@@ -2899,6 +2899,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambiar la fuente de datos desconecta el enlace actual';
 
   @override
+  String get satPhonePitch => 'Inclinación';
+
+  @override
   String get satHeading => 'Rumbo';
 
   @override

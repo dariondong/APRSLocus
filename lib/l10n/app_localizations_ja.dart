@@ -2798,6 +2798,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dataSourceSwitchHint => 'データソースを切り替えると現在の接続は切断されます';
 
   @override
+  String get satPhonePitch => '端末の仰角';
+
+  @override
   String get satHeading => '向き';
 
   @override

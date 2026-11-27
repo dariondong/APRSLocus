@@ -2776,6 +2776,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourceSwitchHint => '切换数据来源会断开当前连接';
 
   @override
+  String get satPhonePitch => '手机仰角';
+
+  @override
   String get satHeading => '航向';
 
   @override
@@ -13453,6 +13456,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dataSourceSwitchHint => '切換資料來源會中斷目前連線';
+
+  @override
+  String get satPhonePitch => '手機仰角';
 
   @override
   String get satHeading => '航向';

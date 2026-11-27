@@ -2882,6 +2882,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Mengganti sumber data akan memutus koneksi saat ini';
 
   @override
+  String get satPhonePitch => 'Kemiringan';
+
+  @override
   String get satHeading => 'Arah';
 
   @override

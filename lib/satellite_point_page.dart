@@ -27,6 +27,8 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
   Timer? _timer;
   double _heading = -1;
   bool _hasCompass = false;
+  double _pitch = 0;
+  bool _hasPitch = false;
 
   /// 过境轨迹缓存：页面 10Hz 重绘，不能每次重算整条弧。
   SatPass? _trailPass;
@@ -50,6 +52,8 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
       setState(() {
         _heading = sample.heading;
         _hasCompass = sample.hasCompass && sample.heading >= 0;
+        _pitch = sample.pitch.abs();
+        _hasPitch = sample.available;
       });
     });
   }
@@ -125,6 +129,9 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
                     rangeLabel: s.satRange,
                     altLabel: s.altitude,
                     headingLabel: s.satHeading,
+                    phonePitchLabel: s.satPhonePitch,
+                    phonePitch: _pitch,
+                    hasPitch: _hasPitch,
                   ),
                 ),
               ),

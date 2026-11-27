@@ -5227,6 +5227,11 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'切换数据来源会断开当前连接'**
   String get dataSourceSwitchHint;
+  /// No description provided for @satPhonePitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机仰角'**
+  String get satPhonePitch;
   /// No description provided for @satHeading.
   ///
   /// In zh, this message translates to:

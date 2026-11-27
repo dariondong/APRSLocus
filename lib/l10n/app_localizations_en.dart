@@ -2885,6 +2885,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Switching the data source disconnects the current link';
 
   @override
+  String get satPhonePitch => 'Phone tilt';
+
+  @override
   String get satHeading => 'Heading';
 
   @override

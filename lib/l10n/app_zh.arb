@@ -5375,6 +5375,7 @@
   "satApply": "应用",
   "satRigOff": "电台未连接：先在「电台控制」里连上 rigctld",
   "satHeading": "航向",
+  "satPhonePitch": "手机仰角",
   "satTone": "亚音",
   "satTune": "调到电台",
   "satLinkNeeded": "卫星需要 TNC / 音频射频链路；当前是网络链路。",

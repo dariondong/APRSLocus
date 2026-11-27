@@ -4696,6 +4696,7 @@
   "satApply": "適用",
   "satRigOff": "無線機未接続：「無線機制御」で rigctld に接続してください",
   "satHeading": "向き",
+  "satPhonePitch": "端末の仰角",
   "satTone": "トーン",
   "satTune": "無線機に合わせる",
   "satLinkNeeded": "衛星には TNC / オーディオの RF リンクが必要です（現在はネットワーク）。",

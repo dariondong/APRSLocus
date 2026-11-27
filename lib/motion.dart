@@ -29,6 +29,12 @@ class MotionSample {
   /// 磁北航向（度，0~360）；< 0 表示不可用
   final double heading;
 
+  /// 手机俯仰角（度）：平放约 0°，抬起顶部变大（原生 orientation pitch）。
+  final double pitch;
+
+  /// 手机横滚角（度），仅备用。
+  final double roll;
+
   /// 线性加速度的 RMS（m/s²，已去重力）：静止约 0.0x，步行 0.5~3
   final double accel;
 
@@ -59,6 +65,8 @@ class MotionSample {
     required this.hasCompass,
     required this.heading,
     required this.accel,
+    this.pitch = 0,
+    this.roll = 0,
     this.steps = -1,
     this.hasSteps = false,
     this.stepsPermission = false,
@@ -185,6 +193,8 @@ class MotionService {
         moving: r['moving'] == true,
         hasCompass: r['hasCompass'] == true,
         heading: (r['heading'] as num?)?.toDouble() ?? -1,
+        pitch: (r['pitch'] as num?)?.toDouble() ?? 0,
+        roll: (r['roll'] as num?)?.toDouble() ?? 0,
         accel: (r['accel'] as num?)?.toDouble() ?? 0,
         steps: (r['steps'] as num?)?.toInt() ?? -1,
         hasSteps: r['hasSteps'] == true,

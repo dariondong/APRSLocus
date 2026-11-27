@@ -4696,6 +4696,7 @@
   "satApply": "Apply",
   "satRigOff": "Radio not connected: connect rigctld under Rig control first",
   "satHeading": "Heading",
+  "satPhonePitch": "Phone tilt",
   "satTone": "Tone",
   "satTune": "Tune radio",
   "satLinkNeeded": "Satellites need a TNC / audio RF link; the current link is network.",

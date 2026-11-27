@@ -4696,6 +4696,7 @@
   "satApply": "Aplicar",
   "satRigOff": "Radio no conectada: conecta rigctld en Control de radio",
   "satHeading": "Rumbo",
+  "satPhonePitch": "Inclinación",
   "satTone": "Tono",
   "satTune": "Sintonizar radio",
   "satLinkNeeded": "Los satélites necesitan un enlace RF TNC / audio; el actual es de red.",

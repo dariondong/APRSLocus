@@ -34,6 +34,8 @@ class SatelliteCompass extends StatefulWidget {
 class _SatelliteCompassState extends State<SatelliteCompass> {
   double _heading = -1;
   bool _hasCompass = false;
+  double _pitch = 0;
+  bool _hasPitch = false;
   Timer? _timer;
   List<SkyPoint> _trail = const [];
 
@@ -74,6 +76,8 @@ class _SatelliteCompassState extends State<SatelliteCompass> {
       setState(() {
         _heading = sample.heading;
         _hasCompass = sample.hasCompass && sample.heading >= 0;
+        _pitch = sample.pitch.abs();
+        _hasPitch = sample.available;
       });
     });
   }
@@ -106,6 +110,9 @@ class _SatelliteCompassState extends State<SatelliteCompass> {
         rangeLabel: s.satRange,
         altLabel: s.altitude,
         headingLabel: s.satHeading,
+        phonePitchLabel: s.satPhonePitch,
+        phonePitch: _pitch,
+        hasPitch: _hasPitch,
       ),
     );
   }
@@ -127,6 +134,9 @@ class SatelliteCompassPainter extends CustomPainter {
   final String rangeLabel;
   final String altLabel;
   final String headingLabel;
+  final String phonePitchLabel;
+  final double phonePitch;
+  final bool hasPitch;
 
   const SatelliteCompassPainter({
     required this.heading,
@@ -143,6 +153,9 @@ class SatelliteCompassPainter extends CustomPainter {
     this.rangeLabel = 'R',
     this.altLabel = 'H',
     this.headingLabel = 'HDG',
+    this.phonePitchLabel = 'Tilt',
+    this.phonePitch = 0,
+    this.hasPitch = false,
   });
 
   @override
@@ -492,8 +505,10 @@ class SatelliteCompassPainter extends CustomPainter {
         '${targetEl.toStringAsFixed(0)}°', C.orange, right: true);
 
     final hdg = hasCompass ? '${heading.round()}°' : '--';
+    final tilt = hasPitch ? '${phonePitch.round()}°' : '--';
     final items = [
       _tp('$headingLabel $hdg', 10, C.slate, FontWeight.w600),
+      _tp('$phonePitchLabel $tilt', 10, C.slate, FontWeight.w600),
       _tp(
           '$altLabel ${altKm <= 0 ? '--' : '${altKm.toStringAsFixed(0)} km'}',
           10,
@@ -506,16 +521,19 @@ class SatelliteCompassPainter extends CustomPainter {
           FontWeight.w600),
     ];
     const gap = 10.0;
-    final total = items.fold<double>(0, (a, t) => a + t.width) +
-        gap * (items.length - 1);
-    final y = size.height - 20;
-    var x = (size.width - total) / 2;
-    if (total > size.width - 16) {
-      // 窄屏：只保留航向和距离，别叠成一团。
-      x = 8;
+    double widthOf(List<TextPainter> list) =>
+        list.fold<double>(0, (a, t) => a + t.width) +
+        gap * (list.length - 1);
+    // 窄屏逐级去掉「高度」「航向」，手机仰角与距离优先保留。
+    var draw = items;
+    if (widthOf(draw) > size.width - 16) {
+      draw = [items[0], items[1], items[3]];
     }
-    final draw = total > size.width - 16 ? [items[0], items[2]] : items;
-    var cx = x;
+    if (widthOf(draw) > size.width - 16) {
+      draw = [items[1], items[3]];
+    }
+    final y = size.height - 20;
+    var cx = (size.width - widthOf(draw)) / 2;
     for (final t in draw) {
       _pill(canvas, Rect.fromLTWH(cx - 6, y - 3, t.width + 12, t.height + 6));
       t.paint(canvas, Offset(cx, y));
