@@ -129,13 +129,26 @@ final class LocationPlugin: NSObject, CLLocationManagerDelegate {
       }
 
     case "showAlarm":
-      // 生命守护强提醒（issue #32）：iOS 侧此前**完全没有**通知实现，
-      // 所以 App 在后台时告警只能靠 Android。这里补上本地通知（响铃/震动/横幅），
-      // 与 Android 的 NotifHelper.showAlarm 对应。
+      // 生命守护强提醒（issue #32）：与 Android 的 NotifHelper.showAlarm 对应。
       let args = call.arguments as? [String: Any]
       let title = (args?["title"] as? String) ?? "APRSLocus"
       let body = (args?["text"] as? String) ?? ""
-      Self.postAlarm(title: title, body: body)
+      Self.post(title: title, body: body, timeSensitive: true)
+      result(true)
+
+    case "showMessage":
+      // 消息通知（issue #40）：此前 iOS 只有强提醒，消息/订阅通知完全没实现。
+      let args = call.arguments as? [String: Any]
+      let title = (args?["from"] as? String) ?? "APRSLocus"
+      let body = (args?["text"] as? String) ?? ""
+      Self.post(title: title, body: body)
+      result(true)
+
+    case "showSubs":
+      let args = call.arguments as? [String: Any]
+      let title = (args?["title"] as? String) ?? "APRSLocus"
+      let body = (args?["text"] as? String) ?? ""
+      Self.post(title: title, body: body)
       result(true)
 
     default:
@@ -219,18 +232,27 @@ final class LocationPlugin: NSObject, CLLocationManagerDelegate {
   ///
   /// 时间敏感级别 .timeSensitive 只在 Info.plist 声明了对应 entitlement 时才生效；
   /// 未声明时系统按普通通知处理，不会崩溃。
-  private static func postAlarm(title: String, body: String) {
+  ///
+  /// issue #40：iOS 之前只有强提醒这一条路，消息/订阅通知根本没实现，
+  /// 启动时也没有申请通知权限。现在普通通知也走这里，并在启动时统一申请。
+  private static func post(
+    title: String, body: String, timeSensitive: Bool = false
+  ) {
     let center = UNUserNotificationCenter.current()
-    center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
-    let content = UNMutableNotificationContent()
-    content.title = title
-    content.body = body
-    content.sound = .default
-    content.interruptionLevel = .timeSensitive
-    let req = UNNotificationRequest(
-      identifier: "aprslocus-\(UUID().uuidString)",
-      content: content, trigger: nil)
-    center.add(req)
+    center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+      guard granted else { return }
+      let content = UNMutableNotificationContent()
+      content.title = title
+      content.body = body
+      content.sound = .default
+      if timeSensitive {
+        content.interruptionLevel = .timeSensitive
+      }
+      let req = UNNotificationRequest(
+        identifier: "aprslocus-\(UUID().uuidString)",
+        content: content, trigger: nil)
+      center.add(req)
+    }
   }
 }
 

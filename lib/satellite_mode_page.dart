@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import 'satellite.dart';
 import 'satellite_point_page.dart';
-import 'sat_overlay.dart';
 import 'sat_passes_page.dart';
 import 'sat_transponders.dart';
 import 'satellites_page.dart';
@@ -43,7 +42,7 @@ class SatelliteModePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     List<Widget> cards() => [
-          _modeCard(context, s),
+          _satCard(context, s),
           const SizedBox(height: 16),
           _passCard(context, s),
           const SizedBox(height: 16),
@@ -52,6 +51,8 @@ class SatelliteModePage extends StatelessWidget {
           _freqCard(context, s),
           const SizedBox(height: 16),
           _transponderCard(context, s),
+          const SizedBox(height: 16),
+          _qsoCard(context, s),
           const SizedBox(height: 24),
         ];
     if (embedded) {
@@ -76,58 +77,17 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-  // ─── 选星 / 同步 ───
+  // ─── 卫星与过境 ───
 
-  List<String> _names() {
-    final out = <String>[];
-    for (final t in state.satTles) {
-      final n = normalizeSatName(t.name);
-      if (n.isNotEmpty && !out.contains(n)) out.add(n);
-    }
-    out.sort();
-    return out;
-  }
-
-  Widget _modeCard(BuildContext context, S s) {
-    final names = _names();
+  Widget _satCard(BuildContext context, S s) {
     return SettingsSectionCard(
-      title: s.satMode,
+      title: s.satSatellite,
       icon: Icons.satellite_alt_rounded,
       color: C.blue,
       children: [
-        SettingsSwitch(
-          s.satMode,
-          value: state.satelliteMode,
-          color: C.blue,
-          onChanged: state.setSatelliteMode,
-        ),
-        SettingsHint(s.satModeDesc),
-        InkWell(
-          onTap: names.isEmpty ? null : () => _pickSat(context, names),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: C.border, width: 0.4)),
-            ),
-            child: Row(
-              children: [
-                Text(s.satSatellite, style: ts(13)),
-                const Spacer(),
-                Text(
-                  state.satName.isEmpty ? s.satNeedSync : state.satName,
-                  style: ts(12.5,
-                      c: state.satName.isEmpty ? C.grey : C.ink,
-                      w: FontWeight.w600),
-                ),
-                const SizedBox(width: 4),
-                Icon(Icons.chevron_right_rounded, size: 16, color: C.grey),
-              ],
-            ),
-          ),
-        ),
         SettingsNavRow(
           title: s.satCatalog,
-          trailing: '${state.satFavorites.length}',
+          trailing: state.satName.isEmpty ? s.satNeedSync : state.satName,
           icon: Icons.satellite_alt_rounded,
           color: C.blue,
           onTap: () => Navigator.push(
@@ -172,8 +132,6 @@ class SatelliteModePage extends StatelessWidget {
   // ─── 过境 ───
 
   Widget _passCard(BuildContext context, S s) {
-    final names = _names();
-    final passes = state.satPasses();
     final pass = state.satPickedPass;
     final tle = state.satSelected;
     final lat = state.myLat;
@@ -184,7 +142,7 @@ class SatelliteModePage extends StatelessWidget {
       icon: Icons.upcoming_rounded,
       color: C.indigo,
       children: [
-        if (names.isEmpty)
+        if (state.satName.isEmpty)
           SettingsHint(s.satNeedSync, color: C.orange)
         else if (pass == null)
           SettingsHint(s.satNoPass, color: C.orange)
@@ -233,16 +191,6 @@ class SatelliteModePage extends StatelessWidget {
             '${s.satAos} / ${s.satLos}',
             '${_hm(pass.aos)} / ${_hm(pass.los)}',
           ),
-          if (passes.length > 1)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 2),
-              child: Column(
-                children: [
-                  for (var i = 0; i < passes.length && i < 6; i++)
-                    _passRow(passes[i], i == state.satPassIndex, i),
-                ],
-              ),
-            ),
           SettingsHint(s.satEstimate),
         ],
       ],
@@ -261,50 +209,6 @@ class SatelliteModePage extends StatelessWidget {
           Text(label, style: ts(9.5, c: C.grey)),
         ],
       );
-
-  Widget _passRow(SatPass p, bool active, int i) {
-    final mins = p.duration.inMinutes;
-    return GestureDetector(
-      onTap: () => state.setSatPassIndex(i),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? C.indigo.withValues(alpha: 0.10) : C.bgSoft,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: active ? C.indigo : C.border,
-            width: active ? 1.2 : 0.6,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              active
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              size: 14,
-              color: active ? C.indigo : C.greyLight,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                '${_when(p.aos)} → ${_hm(p.los)}',
-                style: ts(11.5,
-                    c: active ? C.ink : C.slate,
-                    w: active ? FontWeight.w700 : FontWeight.w500),
-              ),
-            ),
-            Text(
-              '${p.maxElevation.toStringAsFixed(0)}° · $mins min',
-              style: ts(10.5, c: active ? C.indigo : C.grey),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   // ─── 实时仰角 / 方位 / 多普勒 ───
 
@@ -393,6 +297,7 @@ class SatelliteModePage extends StatelessWidget {
           color: C.purple,
           onTap: () => _editPath(context, s),
         ),
+        SettingsHint(s.satPathHint),
         SettingsNavRow(
           title: s.satTone,
           trailing: state.satTone.isEmpty ? '—' : state.satTone,
@@ -400,21 +305,6 @@ class SatelliteModePage extends StatelessWidget {
           color: C.cyan,
           onTap: () => _editTone(context, s),
         ),
-        SettingsHint(s.satPathHint),
-        ListenableBuilder(
-          listenable: SatOverlayController.instance,
-          builder: (context, _) {
-            final on = SatOverlayController.instance.enabled;
-            return SettingsNavRow(
-              title: s.satMini,
-              trailing: on ? s.tncSwitchOn : s.tncSwitchOff,
-              icon: Icons.picture_in_picture_alt_rounded,
-              color: C.blue,
-              onTap: () => SatOverlayController.instance.toggle(context, state),
-            );
-          },
-        ),
-        SettingsHint(s.satMiniTip),
         // 常用 APRS 卫星频点（ISS / NO-84 / PSAT2 / PCSAT 多为 145.825 同频）。
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
@@ -435,13 +325,6 @@ class SatelliteModePage extends StatelessWidget {
           onChanged: state.setSatAutoDoppler,
         ),
         SettingsHint(s.satAutoDopplerHint),
-        SettingsSwitch(
-          s.satQso,
-          value: state.satQsoOn,
-          color: C.blue,
-          onChanged: state.setSatQsoOn,
-        ),
-        SettingsHint(s.satLead),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
           child: Row(
@@ -550,6 +433,25 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
+  // ─── 过境声明 ───
+
+  Widget _qsoCard(BuildContext context, S s) {
+    return SettingsSectionCard(
+      title: s.satQso,
+      icon: Icons.campaign_rounded,
+      color: C.purple,
+      children: [
+        SettingsSwitch(
+          s.satQso,
+          value: state.satQsoOn,
+          color: C.blue,
+          onChanged: state.setSatQsoOn,
+        ),
+        SettingsHint(s.satLead),
+      ],
+    );
+  }
+
   void _applyTransponder(BuildContext context, SatTransponder t) {
     state.setSatFreqs(up: t.upMhz, down: t.downMhz);
     state.setSatTone(t.tone);
@@ -572,89 +474,6 @@ class SatelliteModePage extends StatelessWidget {
     final ok = await state.syncSatEphemeris();
     if (!context.mounted) return;
     _toast(context, ok ? s.satSyncOk : s.satSyncFail);
-  }
-
-  Future<void> _pickSat(BuildContext context, List<String> names) async {
-    final s = S.of(context);
-    final ctrl = TextEditingController();
-    final pick = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: C.surfaceFill,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) {
-          final q = ctrl.text.trim().toLowerCase();
-          final list = q.isEmpty
-              ? names
-              : names.where((n) => n.toLowerCase().contains(q)).toList();
-          return SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(ctx).viewInsets.bottom),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-                    child: Row(
-                      children: [
-                        Text(s.satSatellite, style: ts(14, w: FontWeight.w700)),
-                        const Spacer(),
-                        Text('${names.length}', style: ts(11, c: C.grey)),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                    child: TextField(
-                      controller: ctrl,
-                      onChanged: (_) => setSheet(() {}),
-                      style: ts(13),
-                      decoration: InputDecoration(
-                        hintText: s.search,
-                        hintStyle: ts(13, c: C.greyLight),
-                        prefixIcon: Icon(Icons.search_rounded,
-                            size: 18, color: C.grey),
-                        isDense: true,
-                        filled: true,
-                        fillColor: C.bgSoft,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (final n in list)
-                          ListTile(
-                            dense: true,
-                            title: Text(n, style: ts(13)),
-                            trailing: state.satName == n
-                                ? Icon(Icons.check_rounded,
-                                    size: 16, color: C.blue)
-                                : null,
-                            onTap: () => Navigator.pop(ctx, n),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-    ctrl.dispose();
-    if (pick != null && context.mounted) state.setSatName(pick);
   }
 
   Future<void> _editFreq(BuildContext context, S s, bool up) async {
@@ -788,14 +607,6 @@ class SatelliteModePage extends StatelessWidget {
     final l = t.toLocal();
     return '${l.hour.toString().padLeft(2, '0')}:'
         '${l.minute.toString().padLeft(2, '0')}';
-  }
-
-  String _when(DateTime t) {
-    final l = t.toLocal();
-    final n = DateTime.now();
-    final hm = _hm(t);
-    if (l.year == n.year && l.month == n.month && l.day == n.day) return hm;
-    return '${l.month}/${l.day} $hm';
   }
 
   String _hz(double hz) {

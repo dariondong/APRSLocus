@@ -1,13 +1,29 @@
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private static var notificationDelegate: NotificationDelegate?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let launched = super.application(
+      application, didFinishLaunchingWithOptions: launchOptions)
+    // issue #40：此前 iOS 从不申请通知权限，消息/订阅通知到不了。
+    // 启动时申请一次；已授权/已拒绝时系统立即返回，不会重复弹窗。
+    Self.setupNotifications()
+    return launched
+  }
+
+  private static func setupNotifications() {
+    let center = UNUserNotificationCenter.current()
+    let delegate = NotificationDelegate()
+    notificationDelegate = delegate
+    center.delegate = delegate
+    center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -33,6 +49,23 @@ import UIKit
     // 低版本系统里 ActivityKit 根本不存在，所以整体包在可用性判断里。
     if #available(iOS 16.2, *) {
       LiveActivityPlugin.register(with: messenger)
+    }
+  }
+}
+
+/// 前台也把通知显示成横幅/列表（默认前台会被系统吞掉）。
+/// 单独一个对象，避免和 FlutterAppDelegate 自身的代理协议冲突。
+private final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler:
+      @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    if #available(iOS 14.0, *) {
+      completionHandler([.banner, .list, .sound])
+    } else {
+      completionHandler([.alert, .sound])
     }
   }
 }

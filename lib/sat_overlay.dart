@@ -139,7 +139,7 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
       final st = _state;
       final s = _s;
       if (st == null || s == null) return null;
-      final hasSat = st.satName.isNotEmpty;
+      final hasSat = st.satelliteMode;
       if (hasSat && !st.usingRf) return s.satLinkNeeded;
       if (!st.connected) return s.beaconNotConnected;
       if (!st.myPositionReportable) return s.beaconWaitingFix;
@@ -158,16 +158,19 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
 
   Map<String, Object?> _data(AppState st, S s) {
     final now = DateTime.now().toUtc();
-    final hasSat = st.satName.isNotEmpty;
-    final pass = hasSat ? st.satPickedPass : null;
+    // 非卫星模式不显示任何卫星信息：小窗只当普通 APRS 状态/信标用。
+    final satMode = st.satelliteMode;
+    final satActive = satMode && st.satName.isNotEmpty;
+    final pass = satActive ? st.satPickedPass : null;
     final inPass =
         pass != null && !now.isBefore(pass.aos) && now.isBefore(pass.los);
     final before = pass != null && now.isBefore(pass.aos);
 
     String status;
-    if (!hasSat) {
-      // 标准模式：没有选卫星，就显示本机链路状态，按钮仍可发普通信标。
+    if (!satMode) {
       status = st.connected ? s.connected : s.disconnected;
+    } else if (!satActive) {
+      status = s.satNeedSync;
     } else if (pass == null) {
       status = s.satNoPass;
     } else if (inPass) {
@@ -182,7 +185,7 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     final tle = st.satSelected;
     final lat = st.myLat;
     final lng = st.myLng;
-    if (hasSat && tle != null && lat != null && lng != null) {
+    if (satActive && tle != null && lat != null && lng != null) {
       look = lookAt(tle, lat, lng, now);
     }
     final dUp =
@@ -193,19 +196,19 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     final down = st.satDownMhz + dDown / 1e6;
 
     return {
-      'name': hasSat
+      'name': satActive
           ? st.satName
           : (st.myFullCall.isEmpty ? 'APRSlocus' : st.myFullCall),
       'status': status,
       'az': look == null ? '--' : '${look.azimuthDeg.toStringAsFixed(0)}°',
       'el': look == null ? '--' : '${look.elevationDeg.toStringAsFixed(0)}°',
-      'up': hasSat ? up.toStringAsFixed(3) : '--',
-      'down': hasSat ? down.toStringAsFixed(3) : '--',
-      'tone': hasSat ? st.satTone : '',
+      'up': satActive ? up.toStringAsFixed(3) : '--',
+      'down': satActive ? down.toStringAsFixed(3) : '--',
+      'tone': satActive ? st.satTone : '',
       'tx': s.featureBeacon,
-      'link': hasSat ? st.usingRf : st.connected,
+      'link': satMode ? st.usingRf : st.connected,
       'active': inPass,
-      'noLink': hasSat ? s.satLinkNeeded : s.beaconNotConnected,
+      'noLink': satMode ? s.satLinkNeeded : s.beaconNotConnected,
     };
   }
 
