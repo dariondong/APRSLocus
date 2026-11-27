@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'features.dart';
+import 'sat_overlay.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -31,6 +32,8 @@ class FeaturePage extends StatelessWidget {
         body: Column(
           children: [
             _modesCard(context, s),
+            const SizedBox(height: 16),
+            _miniCard(context, s),
             const SizedBox(height: 16),
             _modulesCard(s),
             const SizedBox(height: 24),
@@ -125,6 +128,33 @@ class FeaturePage extends StatelessWidget {
           ),
         const SizedBox(height: 12),
       ],
+    );
+  }
+
+  /// 小窗不依赖卫星模式：1.0 / 2.0 / 精简下也能开，
+  /// 没选卫星时显示本机链路/呼号，选了卫星就显示过境信息。
+  Widget _miniCard(BuildContext context, S s) {
+    return ListenableBuilder(
+      listenable: SatOverlayController.instance,
+      builder: (context, _) {
+        final on = SatOverlayController.instance.enabled;
+        return SettingsSectionCard(
+          title: s.satMini,
+          icon: Icons.picture_in_picture_alt_rounded,
+          color: C.blue,
+          children: [
+            SettingsSwitch(
+              s.satMini,
+              value: on,
+              color: C.blue,
+              onChanged: (_) {
+                SatOverlayController.instance.toggle(context, state);
+              },
+            ),
+            SettingsHint(s.satMiniTip),
+          ],
+        );
+      },
     );
   }
 

@@ -104,18 +104,31 @@ class _SatelliteShellState extends State<SatelliteShell> {
       '|${st.satAutoDoppler}|${st.satUpMhz}|${st.satDownMhz}'
       '|${st.satTone}|${st.satPath}|${st.satTleText.length}';
 
-  /// 最近 10 分钟听到的、不是自己的、有坐标的最新台站。
+  /// 最近 10 分钟**射频收到**的、不是自己的、有坐标的最新台站。
   Station? _latestStation() {
     Station? best;
     final cutoff = DateTime.now().subtract(const Duration(minutes: 10));
     final me = st.myFullCall.toUpperCase();
     for (final s in st.stations) {
+      if (!st.isRfHeard(s)) continue;
       if (s.call.toUpperCase() == me) continue;
       if (s.lat == 0 && s.lng == 0) continue;
       if (s.lastHeard.isBefore(cutoff)) continue;
       if (best == null || s.lastHeard.isAfter(best.lastHeard)) best = s;
     }
     return best;
+  }
+
+  /// 小地图只画最近 30 分钟**射频收到**的台站。
+  List<Station> _miniStations() {
+    final cutoff = DateTime.now().subtract(const Duration(minutes: 30));
+    return [
+      for (final s in st.stations)
+        if (st.isRfHeard(s) &&
+            !s.lastHeard.isBefore(cutoff) &&
+            (s.lat != 0 || s.lng != 0))
+          s,
+    ];
   }
 
   @override
@@ -133,6 +146,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
       miniLat = sub.lat;
       miniLng = sub.lng;
     }
+    final hasMini = miniLat != null && miniLng != null;
 
     return Scaffold(
       backgroundColor: C.bg,
@@ -144,6 +158,8 @@ class _SatelliteShellState extends State<SatelliteShell> {
               child: Stack(
                 children: [
                   Positioned.fill(
+                    // 给右下角小地图留出位置，罗盘不再被它压住。
+                    bottom: hasMini ? 112 : 0,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
                       child: Center(
@@ -283,6 +299,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
   // ─── 小地图（收到新信标就缩放到那台站）───
 
   Widget _miniMap(BuildContext context, S s, double lat, double lng, Tle? tle) {
+    final rf = _miniStations();
     return GestureDetector(
       onTap: () => _openFullMap(context),
       child: Container(
@@ -320,7 +337,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
                             centerLng: lng,
                             zoom: _miniZoom,
                             tle: tle,
-                            stations: st.stations,
+                            stations: rf,
                             highlight: _beaconCall,
                             myLat: st.myLat,
                             myLng: st.myLng,
@@ -349,6 +366,24 @@ class _SatelliteShellState extends State<SatelliteShell> {
                     ),
                   ),
                 ),
+              Positioned(
+                left: 4,
+                bottom: 4,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: C.bg.withValues(alpha: 0.82),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'RF ${rf.length}',
+                    style: ts(8,
+                        c: rf.isEmpty ? C.grey : C.green,
+                        w: FontWeight.w700),
+                  ),
+                ),
+              ),
               Positioned(
                 right: 4,
                 bottom: 4,
@@ -484,21 +519,21 @@ class _SatelliteShellState extends State<SatelliteShell> {
                   ),
                 ],
               ),
-              if (st.satTone.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Row(
-                  children: [
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  if (st.satTone.isNotEmpty) ...[
                     Text(s.satTone, style: ts(10, c: C.grey)),
                     const SizedBox(width: 6),
                     Text(st.satTone,
                         style: ts(11.5, c: C.ink, w: FontWeight.w700)),
-                    const Spacer(),
-                    if (look != null)
-                      Text('${look.rangeKm.toStringAsFixed(0)} km',
-                          style: ts(10, c: C.grey)),
                   ],
-                ),
-              ],
+                  const Spacer(),
+                  if (look != null)
+                    Text('${look.rangeKm.toStringAsFixed(0)} km',
+                        style: ts(10, c: C.grey)),
+                ],
+              ),
               if (!st.usingRf) ...[
                 const SizedBox(height: 6),
                 Row(
@@ -545,7 +580,10 @@ class _SatelliteShellState extends State<SatelliteShell> {
                           onPressed: () => _tuneNow(context, s),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 11),
+                                horizontal: 10, vertical: 11),
+                            minimumSize: const Size(44, 40),
+                            tapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: Icon(Icons.tune_rounded,
                               size: 16,
@@ -560,7 +598,10 @@ class _SatelliteShellState extends State<SatelliteShell> {
                               .toggle(context, st),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 11),
+                                horizontal: 10, vertical: 11),
+                            minimumSize: const Size(44, 40),
+                            tapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                             backgroundColor: miniOn
                                 ? C.blue.withValues(alpha: 0.10)
                                 : null,
@@ -579,7 +620,9 @@ class _SatelliteShellState extends State<SatelliteShell> {
                         onPressed: () => _openSettings(context),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 11),
+                              horizontal: 10, vertical: 11),
+                          minimumSize: const Size(44, 40),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: Icon(Icons.settings_rounded,
                             size: 16, color: C.slate),

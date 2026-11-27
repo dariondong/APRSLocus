@@ -217,13 +217,22 @@ class SatelliteCompassPainter extends CustomPainter {
     // 过境「经过线」：先画在箭头下面，卫星在地平线下也能看到整条轨迹。
     _drawTrail(canvas, cx, cy, r, center);
 
-    if (!above) return;
-
-    // 目标箭头：相对手机顶部的角度
+    // 卫星在地平线下也照样显示读数（仰角为负），只是不画箭头/准星。
+    if (above) {
+      // 目标箭头：相对手机顶部的角度
     final rel = (hasCompass ? targetAz - heading : targetAz) * math.pi / 180;
+    final elR = r * (1 - targetEl.clamp(0.0, 90.0) / 90) * 0.9;
     canvas.save();
     canvas.translate(cx, cy);
     canvas.rotate(rel);
+    // 从圆心到星位的细线：线的长短就是仰角（圆边 0°，圆心 90°）。
+    canvas.drawLine(
+      Offset(0, -r * 0.10),
+      Offset(0, -elR),
+      Paint()
+        ..strokeWidth = 1.2
+        ..color = C.orange.withValues(alpha: 0.45),
+    );
     canvas.drawLine(
       Offset(0, -r * 0.18),
       Offset(0, -r * 0.62),
@@ -238,15 +247,31 @@ class SatelliteCompassPainter extends CustomPainter {
       ..lineTo(12, -r * 0.55)
       ..close();
     canvas.drawPath(arrow, Paint()..color = C.orange);
-    final elR = r * (1 - targetEl.clamp(0.0, 90.0) / 90) * 0.9;
+
+    // 星位准星：外圈 + 中心点 + 四向刻度，仰角高低一眼能看出来。
+    final point = Offset(0, -elR);
     canvas.drawCircle(
-      Offset(0, -elR),
-      4,
+      point,
+      6.5,
       Paint()
-        ..style = PaintingStyle.fill
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
         ..color = C.orange,
     );
+    canvas.drawCircle(point, 1.8, Paint()..color = C.orange);
+    final tick = Paint()
+      ..strokeWidth = 1.2
+      ..color = C.orange.withValues(alpha: 0.85);
+    for (final d in const [
+      Offset(0, -1),
+      Offset(1, 0),
+      Offset(0, 1),
+      Offset(-1, 0),
+    ]) {
+      canvas.drawLine(point + d * 8.5, point + d * 12, tick);
+    }
     canvas.restore();
+    }
 
     canvas.drawCircle(center, 3, Paint()..color = C.grey);
 

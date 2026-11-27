@@ -6609,6 +6609,13 @@ class AppState extends ChangeNotifier {
   /// 上次同步下来的星历原文（TLE），存字符串直接落盘。
   String satTleText = '';
 
+  /// 是否从射频（TNC / 音频）直接收到的台站；APRS-IS / ACN 不算。
+  ///
+  /// 卫星小地图用它过滤：打卫星时只关心自己电台真正听到的信标，
+  /// 否则 APRS-IS 上不断刷新的台站会把小地图一直带跑。
+  bool isRfHeard(Station s) =>
+      s.heardVia == srcTnc || s.heardVia == srcAudio;
+
   /// 他自己加进来的卫星（每项 = 名称、两行数据，用换行连起来）。
   ///
   /// 星历组里没有的星（新发、临时、军星）只能手填；手填的那条也走同一套解析，
