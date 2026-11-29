@@ -4607,6 +4607,8 @@
   "onAirMode": "モード",
   "onAirExtra": "追加情報",
   "onAirExtraHint": "アンテナ・出力など。空でも可",
+  "onAirLegacyCompat": "旧版との互換",
+  "onAirLegacyCompatHint": "旧版の OAF: セグメントも併記し、2.1.5 以前のクライアントでも読めるようにします（コメントは長くなります）。",
   "onAirSave": "保存",
   "onAirSaved": "保存しました",
   "onAirFreqBad": "周波数は 145.500 のように入力",

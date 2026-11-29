@@ -86,6 +86,15 @@ class OnAirInfo {
     return bits.join(' ');
   }
 
+  /// 旧版 `OAF:` 段。给 2.1.5 及更早的客户端读；新标准段仍在最前面。
+  String encodeLegacy() {
+    if (!configured) return '';
+    final bits = <String>[freq, mode.isEmpty ? 'FM' : mode];
+    final tail = [tone, offset, extra].where((e) => e.isNotEmpty).join(' ');
+    if (tail.isNotEmpty) bits.add(tail);
+    return '$legacyMark${bits.join(':')}';
+  }
+
   /// 从一条备注里解析出来；没有、或格式不对，返回 null。
   ///
   /// 先认旧版的 `OAF:` 私有标记（兼容已经在网上跑的老报文），再认 AFRS

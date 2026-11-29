@@ -2899,6 +2899,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambiar la fuente de datos desconecta el enlace actual';
 
   @override
+  String get onAirLegacyCompat => 'Compatibilidad con versiones antiguas';
+
+  @override
+  String get onAirLegacyCompatHint => 'También escribe el segmento OAF: antiguo para que los clientes 2.1.5 y anteriores lo lean. El comentario se alarga.';
+
+  @override
   String get satPhonePitch => 'Inclinación';
 
   @override

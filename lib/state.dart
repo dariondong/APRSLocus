@@ -1943,6 +1943,14 @@ class AppState extends ChangeNotifier {
     if (v) _publishOnAirNow();
   }
 
+  /// 兼容 2.1.5 及更早：信标备注里同时保留旧的 `OAF:` 段。
+  void setOnAirLegacyCompat(bool v) {
+    if (onAirLegacyCompat == v) return;
+    onAirLegacyCompat = v;
+    persist();
+    _notify();
+  }
+
   /// 保存守听信息。频率归一成 `145.500` 这类写法；填不成返回 false（界面提示一句，
   /// 不把错的值存下来）。
   ///
@@ -6591,6 +6599,10 @@ class AppState extends ChangeNotifier {
   /// 附加参数（天线 / 功率 / CTCSS…），可空。
   String onAirExtra = '';
 
+  /// 兼容旧版：同时写 `OAF:` 私有标记（2.1.5 及更早只认这个）。
+  /// 新标准 AFRS 段仍写在最前面；老客户端读后面的 OAF 段。
+  bool onAirLegacyCompat = true;
+
   // ── 卫星 QSO：星历与过境时间 ──
   //
   // 打开后信标备注里再多一段 `OAS:IO-117:0234Z`（见 lib/satellite.dart 的
@@ -7006,6 +7018,8 @@ class AppState extends ChangeNotifier {
       onAirFreq = p.getString('onAirFreq') ?? onAirFreq;
       onAirMode = p.getString('onAirMode') ?? onAirMode;
       onAirExtra = p.getString('onAirExtra') ?? onAirExtra;
+      onAirLegacyCompat =
+          p.getBool('onAirLegacyCompat') ?? onAirLegacyCompat;
       satQsoOn = p.getBool('satQsoOn') ?? satQsoOn;
       satName = p.getString('satName') ?? satName;
       satPassIndex = p.getInt('satPassIndex') ?? satPassIndex;
@@ -7437,6 +7451,7 @@ class AppState extends ChangeNotifier {
     await p.setString('onAirFreq', onAirFreq);
     await p.setString('onAirMode', onAirMode);
     await p.setString('onAirExtra', onAirExtra);
+    await p.setBool('onAirLegacyCompat', onAirLegacyCompat);
     await p.setBool('satQsoOn', satQsoOn);
     await p.setString('satName', satName);
     await p.setInt('satPassIndex', satPassIndex);
@@ -10466,7 +10481,13 @@ class AppState extends ChangeNotifier {
     // 它。以前放在最后、还用私有 `OAF:` 前缀，只有本 App 能读。
     if (onAirOn && onAirFreq.isNotEmpty) {
       final token = onAirInfo.encode();
-      if (token.isNotEmpty) parts.add(token);
+      if (token.isNotEmpty) {
+        // 兼容 2.1.5 及更早：它们只认 `OAF:` 私有段。
+        // 标准 AFRS 段仍在最前面（电台 TUNE/QSY 只读最前面）。
+        parts.add(onAirLegacyCompat
+            ? '$token ${onAirInfo.encodeLegacy()}'
+            : token);
+      }
     }
     if (beaconIncludeBattery && _battery >= 0) {
       parts.add('Bat:$_battery%');

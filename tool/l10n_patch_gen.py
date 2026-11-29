@@ -61,7 +61,7 @@ KEYS_EXPLICIT = (
     'satNoFavorites', 'satFavAprs', 'sat24h', 'sat48h', 'sat72h',
     'satAutoDoppler', 'satAutoDopplerHint', 'satTransponders',
     'satNoTransponders', 'satApply', 'satRigOff', 'satHeading',
-    'satPhonePitch',
+    'satPhonePitch', 'onAirLegacyCompat', 'onAirLegacyCompatHint',
 )
 
 

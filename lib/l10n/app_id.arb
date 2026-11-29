@@ -4607,6 +4607,8 @@
   "onAirMode": "Mode",
   "onAirExtra": "Tambahan",
   "onAirExtraHint": "Antena, daya; boleh kosong",
+  "onAirLegacyCompat": "Kompatibilitas versi lama",
+  "onAirLegacyCompatHint": "Tulis juga segmen OAF: lama agar klien 2.1.5 dan sebelumnya bisa membacanya. Komentar jadi lebih panjang.",
   "onAirSave": "Simpan",
   "onAirSaved": "Tersimpan",
   "onAirFreqBad": "Tulis frekuensi seperti 145.500",

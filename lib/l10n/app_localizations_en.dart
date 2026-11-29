@@ -2885,6 +2885,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Switching the data source disconnects the current link';
 
   @override
+  String get onAirLegacyCompat => 'Legacy peer compatibility';
+
+  @override
+  String get onAirLegacyCompatHint => 'Also write the legacy OAF: segment so clients from 2.1.5 and earlier can read it. The comment gets longer.';
+
+  @override
   String get satPhonePitch => 'Phone tilt';
 
   @override

@@ -17,6 +17,22 @@ void main() {
       expect(OnAirInfo.decode('HR=72 $token'), info);
     });
 
+    test('兼容段：旧版 OAF 与标准段并存时仍能解析', () {
+      const info = OnAirInfo(
+        freq: '145.500',
+        mode: 'FM',
+        extra: 'T107 +060 GP 5W',
+      );
+      final legacy = info.encodeLegacy();
+      expect(legacy, startsWith('OAF:145.500:FM'));
+      final back = OnAirInfo.decode('${info.encode()} $legacy');
+      expect(back?.freq, '145.500');
+      expect(back?.tone, 'T107');
+      expect(back?.offset, '+060');
+      expect(back?.mode, 'FM');
+      expect(back?.extra, 'GP 5W');
+    });
+
     test('附加参数跟在模式后面', () {
       const info = OnAirInfo(freq: '439.600', mode: 'USB', extra: 'GP 5W');
       expect(info.encode(), '439.600MHz USB GP 5W');

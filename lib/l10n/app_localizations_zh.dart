@@ -2776,6 +2776,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourceSwitchHint => '切换数据来源会断开当前连接';
 
   @override
+  String get onAirLegacyCompat => '兼容旧版备注';
+
+  @override
+  String get onAirLegacyCompatHint => '同时写旧版 OAF: 段，方便 2.1.5 及更早的客户端读取；备注会变长。';
+
+  @override
   String get satPhonePitch => '手机仰角';
 
   @override
@@ -13456,6 +13462,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dataSourceSwitchHint => '切換資料來源會中斷目前連線';
+
+  @override
+  String get onAirLegacyCompat => '相容舊版備註';
+
+  @override
+  String get onAirLegacyCompatHint => '同時寫舊版 OAF: 段，方便 2.1.5 及更早的用戶端讀取；備註會變長。';
 
   @override
   String get satPhonePitch => '手機仰角';

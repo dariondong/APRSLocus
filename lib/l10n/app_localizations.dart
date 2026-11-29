@@ -5227,6 +5227,17 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'切换数据来源会断开当前连接'**
   String get dataSourceSwitchHint;
+  /// No description provided for @onAirLegacyCompat.
+  ///
+  /// In zh, this message translates to:
+  /// **'兼容旧版备注'**
+  String get onAirLegacyCompat;
+
+  /// No description provided for @onAirLegacyCompatHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同时写旧版 OAF: 段，方便 2.1.5 及更早的客户端读取；备注会变长。'**
+  String get onAirLegacyCompatHint;
   /// No description provided for @satPhonePitch.
   ///
   /// In zh, this message translates to:

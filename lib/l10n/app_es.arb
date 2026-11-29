@@ -4607,6 +4607,8 @@
   "onAirMode": "Modo",
   "onAirExtra": "Extra",
   "onAirExtraHint": "Antena, potencia; puede ir vacío",
+  "onAirLegacyCompat": "Compatibilidad con versiones antiguas",
+  "onAirLegacyCompatHint": "También escribe el segmento OAF: antiguo para que los clientes 2.1.5 y anteriores lo lean. El comentario se alarga.",
   "onAirSave": "Guardar",
   "onAirSaved": "Guardado",
   "onAirFreqBad": "Escribe la frecuencia así: 145.500",

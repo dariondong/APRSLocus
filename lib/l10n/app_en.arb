@@ -4607,6 +4607,8 @@
   "onAirMode": "Mode",
   "onAirExtra": "Extra",
   "onAirExtraHint": "Antenna, power; may be blank",
+  "onAirLegacyCompat": "Legacy peer compatibility",
+  "onAirLegacyCompatHint": "Also write the legacy OAF: segment so clients from 2.1.5 and earlier can read it. The comment gets longer.",
   "onAirSave": "Save",
   "onAirSaved": "Saved",
   "onAirFreqBad": "Write the frequency like 145.500",

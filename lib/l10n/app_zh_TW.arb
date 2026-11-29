@@ -5195,6 +5195,8 @@
   "onAirMode": "模式",
   "onAirExtra": "附加參數",
   "onAirExtraHint": "天線、功率，可以留空",
+  "onAirLegacyCompat": "相容舊版備註",
+  "onAirLegacyCompatHint": "同時寫舊版 OAF: 段，方便 2.1.5 及更早的用戶端讀取；備註會變長。",
   "onAirSave": "儲存",
   "onAirSaved": "已儲存",
   "onAirFreqBad": "頻率填 145.500 這樣",

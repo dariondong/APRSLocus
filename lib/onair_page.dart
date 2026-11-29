@@ -318,6 +318,13 @@ class _OnAirCardsState extends State<OnAirCards> {
                 hint: s.onAirExtraHint,
                 onChanged: (_) => setState(() {}),
               ),
+              SettingsSwitch(
+                s.onAirLegacyCompat,
+                value: st.onAirLegacyCompat,
+                color: C.orange,
+                onChanged: st.setOnAirLegacyCompat,
+              ),
+              SettingsHint(s.onAirLegacyCompatHint),
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 child: Row(

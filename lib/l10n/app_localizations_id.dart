@@ -2882,6 +2882,12 @@ class AppLocalizationsId extends AppLocalizations {
       'Mengganti sumber data akan memutus koneksi saat ini';
 
   @override
+  String get onAirLegacyCompat => 'Kompatibilitas versi lama';
+
+  @override
+  String get onAirLegacyCompatHint => 'Tulis juga segmen OAF: lama agar klien 2.1.5 dan sebelumnya bisa membacanya. Komentar jadi lebih panjang.';
+
+  @override
   String get satPhonePitch => 'Kemiringan';
 
   @override

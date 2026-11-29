@@ -2798,6 +2798,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dataSourceSwitchHint => 'データソースを切り替えると現在の接続は切断されます';
 
   @override
+  String get onAirLegacyCompat => '旧版との互換';
+
+  @override
+  String get onAirLegacyCompatHint => '旧版の OAF: セグメントも併記し、2.1.5 以前のクライアントでも読めるようにします（コメントは長くなります）。';
+
+  @override
   String get satPhonePitch => '端末の仰角';
 
   @override
