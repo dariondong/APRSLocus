@@ -2899,6 +2899,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambiar la fuente de datos desconecta el enlace actual';
 
   @override
+  String get updateSigMismatchTitle => 'Firma distinta: no se puede sobrescribir';
+
+  @override
+  String get updateSigMismatchHelp => 'Este APK tiene una firma distinta a la de APRSLocus instalada, así que Android rechazará la instalación. La clave de firma cambió en 2.2.0: si usas 2.1.x o anterior, exporta primero una copia de seguridad, desinstala la versión antigua y luego instala este APK.';
+
+  @override
+  String get updateSigGoBackup => 'Copiar primero';
+
+  @override
   String get onAirLegacyCompat => 'Compatibilidad con versiones antiguas';
 
   @override

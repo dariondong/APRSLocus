@@ -2885,6 +2885,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Switching the data source disconnects the current link';
 
   @override
+  String get updateSigMismatchTitle => 'Signature mismatch - cannot overwrite';
+
+  @override
+  String get updateSigMismatchHelp => 'This APK is signed differently from the APRSLocus installed on this phone, so Android will refuse to install it. The signing key changed in 2.2.0: if you are on 2.1.x or older, export a backup first, uninstall the old app, then install this APK.';
+
+  @override
+  String get updateSigGoBackup => 'Back up first';
+
+  @override
   String get onAirLegacyCompat => 'Legacy peer compatibility';
 
   @override

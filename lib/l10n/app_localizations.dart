@@ -5227,6 +5227,23 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'切换数据来源会断开当前连接'**
   String get dataSourceSwitchHint;
+  /// No description provided for @updateSigMismatchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'签名不一致，不能直接覆盖安装'**
+  String get updateSigMismatchTitle;
+
+  /// No description provided for @updateSigMismatchHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个安装包与手机上的 APRSLocus 签名不同，系统会拒绝安装。2.2.0 起更换过签名：如果你还在 2.1.x 或更早版本，请先在「备份」里导出数据，再卸载旧版，然后安装新包。'**
+  String get updateSigMismatchHelp;
+
+  /// No description provided for @updateSigGoBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'先去备份'**
+  String get updateSigGoBackup;
   /// No description provided for @onAirLegacyCompat.
   ///
   /// In zh, this message translates to:

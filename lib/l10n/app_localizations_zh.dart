@@ -2776,6 +2776,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourceSwitchHint => '切换数据来源会断开当前连接';
 
   @override
+  String get updateSigMismatchTitle => '签名不一致，不能直接覆盖安装';
+
+  @override
+  String get updateSigMismatchHelp => '这个安装包与手机上的 APRSLocus 签名不同，系统会拒绝安装。2.2.0 起更换过签名：如果你还在 2.1.x 或更早版本，请先在「备份」里导出数据，再卸载旧版，然后安装新包。';
+
+  @override
+  String get updateSigGoBackup => '先去备份';
+
+  @override
   String get onAirLegacyCompat => '兼容旧版备注';
 
   @override
@@ -13462,6 +13471,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dataSourceSwitchHint => '切換資料來源會中斷目前連線';
+
+  @override
+  String get updateSigMismatchTitle => '簽名不一致，不能直接覆蓋安裝';
+
+  @override
+  String get updateSigMismatchHelp => '這個安裝包與手機上的 APRSLocus 簽名不同，系統會拒絕安裝。2.2.0 起更換過簽名：如果你還在 2.1.x 或更早版本，請先在「備份」裡匯出資料，再解除安裝舊版，然後安裝新包。';
+
+  @override
+  String get updateSigGoBackup => '先去備份';
 
   @override
   String get onAirLegacyCompat => '相容舊版備註';

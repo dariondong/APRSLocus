@@ -169,10 +169,17 @@ def main() -> int:
         errors.append('%s 里出现了 `launchUrl` —— 分架构之后包要由应用按本机架构'
                       '自己挑着下（不让用户选、也不跳浏览器）' % UPDATE_PAGE)
 
-    # ── ⑤ 把「64 位排第一」算一遍（这是**兜底**那条路的不变量）──
+    # ⑤ 通用包：手动下载选错 ABI / 认不出架构时的兜底
+    if 'APRSLocus_${ver}_universal.apk' not in yml:
+        errors.append('%s 没有生成 `APRSLocus_<版本>_universal.apk` —— '
+                      '32 位 only / 认不出的 ABI 仍会拿到装不上的包' % WORKFLOW)
+    if '_universal.apk' not in pkg:
+        errors.append('%s 的更新兜底不认识 `_universal.apk`' % PACKAGES)
+
+    # ── ⑥ 把「64 位排第一」算一遍（这是**兜底**那条路的不变量）──
     #
-    # 认不出本机架构时（桌面端 / Web / 没见过的 ABI）会回退到「列表里第一个 .apk」，
-    # 那时希望它是 64 位包 —— 命名约定 + 名字升序保证了这一点。
+    # 认不出本机架构时（桌面端 / Web / 没见过的 ABI）会先找通用包，
+    # 没有通用包的旧版本才回退到「列表里第一个 .apk」。
     for ver in ('1.0.0', '2.0.11', '9.9.99', '10.0.0'):
         names = [apk_name(ver, abi) for abi in ABI_SUFFIX]
         first = sorted(names)[0]
@@ -188,9 +195,9 @@ def main() -> int:
         for e in errors:
             print('  -', e)
         return 1
-    print('安卓分架构打包 ok（--split-per-abi；三个包都命名/挂进 Release；'
+    print('安卓分架构打包 ok（--split-per-abi + _universal 通用包；各包都命名/挂进 Release；'
           '更新页按**本机架构**自动挑包、在应用内下载，不让用户选也不跳浏览器；'
-          '认不出架构时回退到名字升序的第一个 = 64 位包）')
+          '认不出架构时优先通用包）')
     return 0
 
 

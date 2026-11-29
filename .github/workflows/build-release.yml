@@ -166,6 +166,22 @@ jobs:
           mv "$a/app-x86_64-release.apk"      "$a/APRSLocus_${ver}_x86_64.apk"
           ls -la "$a"
 
+      # 有些设备（32 位 only / 认不出的 ABI / 手动下载选错包）装不上分架构包。
+      # 额外产一个多架构通用包，Release 页和更新兜底都能用；主包仍是 arm64。
+      - name: Build universal APK (fallback)
+        run: flutter build apk --release --dart-define=QWEATHER_KEY=${{ secrets.QWEATHER_KEY }} --dart-define=QWEATHER_HOST=${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }} --dart-define=TIANDITU_KEY=${{ secrets.TIANDITU_KEY }} --dart-define=CRAC_ENDPOINT=${{ secrets.CRAC_ENDPOINT }}
+
+      - name: Rename universal APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ver=$(grep -E '^version:' pubspec.yaml | head -1 | sed -E 's/version: ([0-9.]+).*/\1/')
+          a=build/app/outputs/flutter-apk
+          test -f "$a/app-release.apk" \
+            || { echo "::error::通用包没有产出 $a/app-release.apk"; exit 1; }
+          mv "$a/app-release.apk" "$a/APRSLocus_${ver}_universal.apk"
+          ls -la "$a"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

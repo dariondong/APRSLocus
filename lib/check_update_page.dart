@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart'
 import 'package:path_provider/path_provider.dart';
 
 import 'device_abi.dart';
+import 'backup_page.dart';
 import 'models.dart';
 import 'pinned_http.dart';
 import 'theme.dart';
@@ -684,6 +685,40 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
 
   /// 弹出安装确认
   void _showInstallDialog(_Pkg p) {
+    // 签名与已安装版本不同：系统一定拒绝覆盖安装。别让用户点完才看到
+    // 「应用未安装」，直接给出「先备份 → 卸载旧版 → 再安装」的路径。
+    if (_sig == 'mismatch') {
+      final s = S.of(context);
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: C.white,
+          title: Text(s.updateSigMismatchTitle,
+              style: ts(15, w: FontWeight.w700)),
+          content: Text(s.updateSigMismatchHelp, style: ts(13, h: 1.5)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(s.cancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: C.blue),
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => BackupPage(state: widget.state),
+                  ),
+                );
+              },
+              child: Text(s.updateSigGoBackup),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(

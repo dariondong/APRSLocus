@@ -62,6 +62,7 @@ KEYS_EXPLICIT = (
     'satAutoDoppler', 'satAutoDopplerHint', 'satTransponders',
     'satNoTransponders', 'satApply', 'satRigOff', 'satHeading',
     'satPhonePitch', 'onAirLegacyCompat', 'onAirLegacyCompatHint',
+    'updateSigMismatchTitle', 'updateSigMismatchHelp', 'updateSigGoBackup',
 )
 
 

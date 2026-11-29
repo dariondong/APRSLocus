@@ -2882,6 +2882,15 @@ class AppLocalizationsId extends AppLocalizations {
       'Mengganti sumber data akan memutus koneksi saat ini';
 
   @override
+  String get updateSigMismatchTitle => 'Tanda tangan berbeda - tidak bisa menimpa';
+
+  @override
+  String get updateSigMismatchHelp => 'APK ini ditandatangani berbeda dari APRSLocus yang terpasang, jadi Android menolak menimpanya. Kunci tanda tangan berubah sejak 2.2.0: jika masih di 2.1.x atau lebih lama, ekspor cadangan dulu, hapus versi lama, lalu pasang APK ini.';
+
+  @override
+  String get updateSigGoBackup => 'Cadangkan dulu';
+
+  @override
   String get onAirLegacyCompat => 'Kompatibilitas versi lama';
 
   @override

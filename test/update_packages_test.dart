@@ -16,6 +16,7 @@ void main() {
   List<Map<String, dynamic>> githubOrder(String ver) => [
         {'name': 'APRSLocus_$ver.apk', 'size': 30 * 1024 * 1024},
         {'name': 'APRSLocus_${ver}_armeabi-v7a.apk', 'size': 29 * 1024 * 1024},
+        {'name': 'APRSLocus_${ver}_universal.apk', 'size': 90 * 1024 * 1024},
         {'name': 'APRSLocus_${ver}_x86_64.apk', 'size': 31 * 1024 * 1024},
         {'name': 'APRSLocus_${ver}_unsigned.ipa', 'size': 15 * 1024 * 1024},
         {'name': 'APRSLocus_Setup_$ver.exe', 'size': 16 * 1024 * 1024},
@@ -33,13 +34,13 @@ void main() {
           'APRSLocus_2.0.11_x86_64.apk');
     });
 
-    test('认不出架构（桌面端 / Web / 没见过的 ABI）→ 回退到第一个 .apk', () {
+    test('认不出架构（桌面端 / Web / 没见过的 ABI）→ 用通用包', () {
       final assets = githubOrder('2.0.11');
       expect(pickUpdateAssetFor(assets, null)!['name'],
-          'APRSLocus_2.0.11.apk');
+          'APRSLocus_2.0.11_universal.apk');
       expect(pickUpdateAssetFor(assets, 'armeabi')!['name'],
-          'APRSLocus_2.0.11.apk',
-          reason: '没见过的标签不能让「挑不到包」，必须回退');
+          'APRSLocus_2.0.11_universal.apk',
+          reason: '没见过的标签不能让「挑不到包」，优先用多架构通用包');
     });
 
     test('没有 apk 时返回 null（拿不到安装包的版本）', () {
@@ -79,6 +80,8 @@ void main() {
       expect(abiLabelOfAssetName('APRSLocus_2.0.11_armeabi-v7a.apk'),
           'armeabi-v7a');
       expect(abiLabelOfAssetName('APRSLocus_2.0.11_x86_64.apk'), 'x86_64');
+      expect(abiLabelOfAssetName('APRSLocus_2.0.11_universal.apk'),
+          'universal');
       // 大小写不敏感（服务端给的名字不保证大小写）
       expect(abiLabelOfAssetName('APRSlocus_2.0.11_ARM64-V8A.APK'),
           'arm64-v8a');
@@ -92,6 +95,7 @@ void main() {
       expect(names, [
         'APRSLocus_2.0.11.apk',
         'APRSLocus_2.0.11_armeabi-v7a.apk',
+        'APRSLocus_2.0.11_universal.apk',
         'APRSLocus_2.0.11_x86_64.apk',
       ]);
       // 而且第一个必须就是「认不出架构」时的兜底结果

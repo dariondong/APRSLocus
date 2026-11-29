@@ -43,9 +43,9 @@ Map<String, dynamic>? pickUpdateAsset(List<Map<String, dynamic>> assets) {
 /// 所以更新页把本机架构（[deviceAbi]）传进来，这里替他挑好 ——
 /// 32 位老机型自动拿到 32 位包，模拟器自动拿到 x86_64，谁都只需要按一次「下载」。
 ///
-/// [deviceAbi] 为 null（桌面端 / Web / 没见过的架构）或找不到匹配时，
-/// 回退到 [pickUpdateAsset]（列表里第一个 `.apk`）—— 也就是**分架构之前的行为**，
-/// 于是认不出来也不会变成「挑不到包」。
+/// [deviceAbi] 为 null（桌面端 / Web / 没见过的架构）或找不到匹配时：
+/// 先找 `_universal.apk`（多架构通用包，任何设备都能装），没有才回退到
+/// [pickUpdateAsset]（列表里第一个 `.apk`）—— 分架构之前的行为。
 Map<String, dynamic>? pickUpdateAssetFor(
   List<Map<String, dynamic>> assets,
   String? deviceAbi,
@@ -55,6 +55,10 @@ Map<String, dynamic>? pickUpdateAssetFor(
       final n = (a['name'] ?? '').toString();
       if (isApkAsset(n) && abiLabelOfAssetName(n) == deviceAbi) return a;
     }
+  }
+  for (final a in assets) {
+    final n = (a['name'] ?? '').toString();
+    if (isApkAsset(n) && abiLabelOfAssetName(n) == 'universal') return a;
   }
   return pickUpdateAsset(assets);
 }
@@ -80,6 +84,7 @@ List<Map<String, dynamic>> apkAssetsOf(List<Map<String, dynamic>> assets) {
 /// 好让应用内更新取到的还是它）。认错的话用户会下到装不上的包。
 String abiLabelOfAssetName(String name) {
   final n = name.toLowerCase();
+  if (n.contains('_universal.apk')) return 'universal';
   for (final abi in const ['armeabi-v7a', 'x86_64', 'arm64-v8a']) {
     if (n.contains('_$abi.apk')) return abi;
   }

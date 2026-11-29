@@ -2798,6 +2798,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dataSourceSwitchHint => 'データソースを切り替えると現在の接続は切断されます';
 
   @override
+  String get updateSigMismatchTitle => '署名が一致しません - 上書きできません';
+
+  @override
+  String get updateSigMismatchHelp => 'この APK は端末にインストールされている APRSLocus と署名が異なるため、Android は上書きインストールを拒否します。2.2.0 で署名を変更しました。2.1.x 以前の場合は、先に「バックアップ」でデータを書き出し、旧版をアンインストールしてから新しい APK をインストールしてください。';
+
+  @override
+  String get updateSigGoBackup => '先にバックアップ';
+
+  @override
   String get onAirLegacyCompat => '旧版との互換';
 
   @override
