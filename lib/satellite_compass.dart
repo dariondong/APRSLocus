@@ -284,6 +284,21 @@ class SatelliteCompassPainter extends CustomPainter {
       canvas.drawLine(point + d * 8.5, point + d * 12, tick);
     }
     canvas.restore();
+
+    // 星位旁边直接标出仰角，别让人去角落找。
+    final px = cx + elR * math.sin(rel);
+    final py = cy - elR * math.cos(rel);
+    final tag = _tp('$elLabel ${targetEl.toStringAsFixed(0)}°', 9.5,
+        C.orange, FontWeight.w800);
+    var tx = px + 10;
+    var ty = py - 18;
+    if (tx + tag.width > size.width - 4) {
+      tx = px - 10 - tag.width;
+    }
+    if (ty < 4) ty = py + 10;
+    _pill(canvas, Rect.fromLTWH(
+        tx - 4, ty - 2, tag.width + 8, tag.height + 4));
+    tag.paint(canvas, Offset(tx, ty));
     }
 
     canvas.drawCircle(center, 3, Paint()..color = C.grey);
