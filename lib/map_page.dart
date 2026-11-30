@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
@@ -231,7 +233,13 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     for (final s in _visible) {
       if (s.effectiveStatus == St.moving) moving++;
     }
-    final need = moving > 0 || sel != null;
+    // 桌面端不做「移动台站扩散圈」：地图上有几十个移动台时，
+    // 这个每帧动画会和拖动/缩放抢帧。选中台站仍保留一个脉冲。
+    final desktop = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.macOS);
+    final need = sel != null || (!desktop && moving > 0);
     if (moving > 12) {
       if (_pulse.isAnimating) {
         _pulse.stop();

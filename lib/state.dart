@@ -9838,10 +9838,19 @@ class AppState extends ChangeNotifier {
     if (_rxNotifyPending) return;
     _rxNotifyPending = true;
     _rxNotifyTimer?.cancel();
-    _rxNotifyTimer = Timer(const Duration(milliseconds: 250), () {
-      _rxNotifyPending = false;
-      if (!_disposed) super.notifyListeners();
-    });
+    // 桌面端把整页刷新压到约 1.2Hz：APRS-IS 繁忙时每 250ms 重建一次
+    // 地图/台站列表，拖动和滚动会明显发涩。手机仍保留 250ms 的实时感。
+    final desktop = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.macOS);
+    _rxNotifyTimer = Timer(
+      Duration(milliseconds: desktop ? 800 : 250),
+      () {
+        _rxNotifyPending = false;
+        if (!_disposed) super.notifyListeners();
+      },
+    );
   }
 
   /// 台站数据版本：位置新增/变化时自增，地图据此立即刷新标记
