@@ -66,6 +66,7 @@ KEYS_EXPLICIT = (
     'rigTxMode', 'rigTxModeKeep',
     'rigDaemonPickModel', 'rigDaemonNoModels', 'rigScanPorts',
     'rigNoPorts', 'rigDaemonPtt', 'rigDaemonLog', 'rigDaemonLogEmpty',
+    'rigDesktopOnlyHint',
 )
 
 

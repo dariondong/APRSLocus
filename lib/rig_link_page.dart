@@ -301,6 +301,19 @@ class _RigCardsState extends State<RigCards> {
     );
   }
 
+  /// 手机 / 平板：本机 daemon 起不了，明确说清楚，别让用户以为坏了。
+  Widget _desktopOnlyCard(S s) {
+    return Column(children: [
+      SettingsSectionCard(
+        title: s.rigDaemonCard,
+        icon: Icons.memory_rounded,
+        color: C.blue,
+        children: [SettingsHint(s.rigDesktopOnlyHint)],
+      ),
+      const SizedBox(height: 16),
+    ]);
+  }
+
   /// 本机 rigctld（安装包自带那份）的开关、型号与串口。
   ///
   /// 四格输入都不预填：型号编号、串口、鲍率、端口都是用户那台电台的事。
@@ -516,7 +529,7 @@ class _RigCardsState extends State<RigCards> {
     return ListenableBuilder(
       listenable: st,
       builder: (context, _) => Column(children: [
-        _localCard(s),
+        if (st.rigDaemon.supported) _localCard(s) else _desktopOnlyCard(s),
         SettingsSectionCard(
           title: s.rigConnection,
           icon: Icons.cable_rounded,

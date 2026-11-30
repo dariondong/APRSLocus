@@ -2776,6 +2776,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourceSwitchHint => '切换数据来源会断开当前连接';
 
   @override
+  String get rigDesktopOnlyHint => '手机 / 平板不能启动本机 rigctld。请在下面的「连接」里填运行 rigctld 的电脑或树莓派地址（同一局域网）；高级用户也可在 Termux 里自己跑 rigctld 后填 127.0.0.1。';
+
+  @override
   String get rigDaemonPickModel => '从列表选择型号';
 
   @override
@@ -10476,10 +10479,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get msgResendStopped => "已取消重发";
 
   @override
-  String get rigLinkTitle => "电台控制";
+  String get rigLinkTitle => 'Hamlib（电脑专用）';
 
   @override
-  String get rigLinkLead => "通过 rigctld 管电台的频率、模式与发射。";
+  String get rigLinkLead => '通过 rigctld 控制频率、模式与 PTT。本机 rigctld 只能跑在 Windows / Linux / macOS；手机可连同一局域网里电脑或树莓派的 rigctld。';
 
   @override
   String get rigConnection => "连接";
@@ -10521,7 +10524,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rigTxFreq => "发报频率";
 
   @override
-  String get rigDaemonCard => "本机 rigctld";
+  String get rigDaemonCard => '本机 rigctld（电脑专用）';
 
   @override
   String get rigDaemonSwitch => "由 APRSLocus 启动";
@@ -13498,6 +13501,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dataSourceSwitchHint => '切換資料來源會中斷目前連線';
+
+  @override
+  String get rigDesktopOnlyHint => '手機 / 平板不能啟動本機 rigctld。請在下面的「連線」裡填執行 rigctld 的電腦或樹莓派位址（同一區域網路）；進階使用者也可在 Termux 裡自行執行 rigctld 後填 127.0.0.1。';
 
   @override
   String get rigDaemonPickModel => '從列表選擇型號';
@@ -21200,10 +21206,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get msgResendStopped => "已取消重發";
 
   @override
-  String get rigLinkTitle => "電台控制";
+  String get rigLinkTitle => 'Hamlib（電腦專用）';
 
   @override
-  String get rigLinkLead => "透過 rigctld 管電台的頻率、模式與發射。";
+  String get rigLinkLead => '透過 rigctld 控制頻率、模式與 PTT。本機 rigctld 只能跑在 Windows / Linux / macOS；手機可連同一區域網路裡電腦或樹莓派的 rigctld。';
 
   @override
   String get rigConnection => "連線";
@@ -21245,7 +21251,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get rigTxFreq => "發報頻率";
 
   @override
-  String get rigDaemonCard => "本機 rigctld";
+  String get rigDaemonCard => '本機 rigctld（電腦專用）';
 
   @override
   String get rigDaemonSwitch => "由 APRSLocus 啟動";

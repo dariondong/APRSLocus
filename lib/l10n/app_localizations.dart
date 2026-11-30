@@ -5227,6 +5227,11 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'切换数据来源会断开当前连接'**
   String get dataSourceSwitchHint;
+  /// No description provided for @rigDesktopOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机 / 平板不能启动本机 rigctld。请在下面的「连接」里填运行 rigctld 的电脑或树莓派地址（同一局域网）；高级用户也可在 Termux 里自己跑 rigctld 后填 127.0.0.1。'**
+  String get rigDesktopOnlyHint;
   /// No description provided for @rigDaemonPickModel.
   ///
   /// In zh, this message translates to:

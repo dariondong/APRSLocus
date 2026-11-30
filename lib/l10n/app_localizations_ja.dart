@@ -2798,6 +2798,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dataSourceSwitchHint => 'データソースを切り替えると現在の接続は切断されます';
 
   @override
+  String get rigDesktopOnlyHint => 'スマートフォン / タブレットではローカル rigctld を起動できません。下の「接続」に同じ LAN 上の PC / Raspberry Pi を指定してください。上級者は Termux で rigctld を動かし 127.0.0.1 を指定することもできます。';
+
+  @override
   String get rigDaemonPickModel => '型番を一覧から選ぶ';
 
   @override
@@ -10576,10 +10579,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get msgResendStopped => "再送を中止";
 
   @override
-  String get rigLinkTitle => "無線機制御";
+  String get rigLinkTitle => 'Hamlib（PC専用）';
 
   @override
-  String get rigLinkLead => "rigctld 経由で周波数・モード・送信を操作します。";
+  String get rigLinkLead => 'rigctld 経由で周波数・モード・PTT を制御します。ローカル rigctld は Windows / Linux / macOS のみ。スマートフォンは同じ LAN 上の PC / Raspberry Pi の rigctld に接続できます。';
 
   @override
   String get rigConnection => "接続";
@@ -10621,7 +10624,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rigTxFreq => "送信周波数";
 
   @override
-  String get rigDaemonCard => "この PC の rigctld";
+  String get rigDaemonCard => 'ローカル rigctld（PC専用）';
 
   @override
   String get rigDaemonSwitch => "APRSLocus から起動";

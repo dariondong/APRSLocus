@@ -2882,6 +2882,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Mengganti sumber data akan memutus koneksi saat ini';
 
   @override
+  String get rigDesktopOnlyHint => 'Ponsel atau tablet tidak dapat menjalankan rigctld lokal. Isi Koneksi dengan PC atau Raspberry Pi yang menjalankan rigctld di LAN yang sama; pengguna mahir dapat menjalankan rigctld di Termux dan memakai 127.0.0.1.';
+
+  @override
   String get rigDaemonPickModel => 'Pilih model dari daftar';
 
   @override
@@ -10865,10 +10868,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get msgResendStopped => "Kirim ulang dibatalkan";
 
   @override
-  String get rigLinkTitle => "Kontrol radio";
+  String get rigLinkTitle => 'Hamlib (PC)';
 
   @override
-  String get rigLinkLead => "Frekuensi, mode, dan transmisi lewat rigctld.";
+  String get rigLinkLead => 'Kontrol frekuensi, mode, dan PTT lewat rigctld. rigctld lokal hanya bisa di Windows / Linux / macOS; ponsel dapat terhubung ke rigctld di PC atau Raspberry Pi pada LAN yang sama.';
 
   @override
   String get rigConnection => "Koneksi";
@@ -10910,7 +10913,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get rigTxFreq => "Frekuensi pancar";
 
   @override
-  String get rigDaemonCard => "rigctld di komputer ini";
+  String get rigDaemonCard => 'rigctld di PC ini (khusus desktop)';
 
   @override
   String get rigDaemonSwitch => "Jalankan dari APRSLocus";
