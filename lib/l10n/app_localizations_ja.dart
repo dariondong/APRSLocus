@@ -10989,4 +10989,42 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get oobeChinaNeedCall => '先に上の欄へコールサインを入力してください。';
+
+  @override
+  String get settingsSearch => '設定を検索';
+
+  @override
+  String get settingsSearchEmpty => '一致する設定がありません';
+
+  @override
+  String get settingsResults => '検索結果';
+
+  @override
+  String get settingsSectionDaily => '無線機と接続';
+
+  @override
+  String get settingsSectionDisplay => '表示とデータ';
+
+  @override
+  String get settingsSectionFeatures => '機能';
+
+  @override
+  String get settingsSectionSystem => 'システムと更新';
+
+  @override
+  String get settingsSectionSupport => 'バックアップとサポート';
+
+  @override
+  String get themeDesc => '配色 · アイコン · フォント';
+
+  @override
+  String get oobeChinaPrompt =>
+      'B コールサインを検出しました。操作免許を確認するとコールサインと passcode が自動入力され、自分で調べる必要はありません。';
+
+  @override
+  String get oobeChinaVerifyFree => '操作免許を確認（passcode 不要）';
+
+  @override
+  String get oobeChinaSkipHint =>
+      '確認しなくても続行できます。passcode は空欄（受信のみ）にするか、コールサインから計算できます。';
 }

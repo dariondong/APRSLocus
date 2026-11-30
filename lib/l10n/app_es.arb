@@ -4745,5 +4745,17 @@
   "oobeChinaConsent": "Acepto enviar mi nombre y número de certificado para esta consulta",
   "oobeChinaDone": "Verificado. Indicativo y passcode rellenados.",
   "oobeChinaOtherCall": "El certificado está registrado con otro indicativo; se ha usado ese.",
-  "oobeChinaNeedCall": "Escribe tu indicativo arriba primero."
+  "oobeChinaNeedCall": "Escribe tu indicativo arriba primero.",
+  "settingsSearch": "Buscar ajustes",
+  "settingsSearchEmpty": "Ningún ajuste coincide",
+  "settingsResults": "Resultados",
+  "settingsSectionDaily": "Radio y enlaces",
+  "settingsSectionDisplay": "Pantalla y datos",
+  "settingsSectionFeatures": "Funciones",
+  "settingsSectionSystem": "Sistema y actualizaciones",
+  "settingsSectionSupport": "Copia y soporte",
+  "themeDesc": "Colores · iconos · fuentes",
+  "oobeChinaPrompt": "Se detectó un indicativo B. Verifica tu licencia CRAC y se rellenarán el indicativo y el passcode, sin buscar el passcode.",
+  "oobeChinaVerifyFree": "Verificar licencia (sin passcode)",
+  "oobeChinaSkipHint": "Puedes continuar sin verificar: deja el passcode vacío para solo recibir o calcúlalo desde el indicativo."
 }

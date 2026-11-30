@@ -4745,5 +4745,17 @@
   "oobeChinaConsent": "Saya setuju mengirim nama dan nomor sertifikat untuk pencarian ini",
   "oobeChinaDone": "Terverifikasi. Callsign dan passcode sudah diisi.",
   "oobeChinaOtherCall": "Sertifikat terdaftar atas callsign lain; callsign tersebut yang diisi.",
-  "oobeChinaNeedCall": "Isi callsign di atas terlebih dahulu."
+  "oobeChinaNeedCall": "Isi callsign di atas terlebih dahulu.",
+  "settingsSearch": "Cari pengaturan",
+  "settingsSearchEmpty": "Tidak ada pengaturan yang cocok",
+  "settingsResults": "Hasil",
+  "settingsSectionDaily": "Radio & koneksi",
+  "settingsSectionDisplay": "Tampilan & data",
+  "settingsSectionFeatures": "Fitur",
+  "settingsSectionSystem": "Sistem & pembaruan",
+  "settingsSectionSupport": "Cadangan & bantuan",
+  "themeDesc": "Warna · ikon · font",
+  "oobeChinaPrompt": "Terdeteksi callsign B. Verifikasi lisensi CRAC dan callsign serta passcode akan diisi — tidak perlu mencari passcode.",
+  "oobeChinaVerifyFree": "Verifikasi lisensi (tanpa passcode)",
+  "oobeChinaSkipHint": "Anda bisa lanjut tanpa verifikasi: kosongkan passcode untuk hanya menerima, atau hitung dari callsign."
 }

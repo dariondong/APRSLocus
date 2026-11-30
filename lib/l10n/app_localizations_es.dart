@@ -11413,4 +11413,42 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get oobeChinaNeedCall => 'Escribe tu indicativo arriba primero.';
+
+  @override
+  String get settingsSearch => 'Buscar ajustes';
+
+  @override
+  String get settingsSearchEmpty => 'Ningún ajuste coincide';
+
+  @override
+  String get settingsResults => 'Resultados';
+
+  @override
+  String get settingsSectionDaily => 'Radio y enlaces';
+
+  @override
+  String get settingsSectionDisplay => 'Pantalla y datos';
+
+  @override
+  String get settingsSectionFeatures => 'Funciones';
+
+  @override
+  String get settingsSectionSystem => 'Sistema y actualizaciones';
+
+  @override
+  String get settingsSectionSupport => 'Copia y soporte';
+
+  @override
+  String get themeDesc => 'Colores · iconos · fuentes';
+
+  @override
+  String get oobeChinaPrompt =>
+      'Se detectó un indicativo B. Verifica tu licencia CRAC y se rellenarán el indicativo y el passcode, sin buscar el passcode.';
+
+  @override
+  String get oobeChinaVerifyFree => 'Verificar licencia (sin passcode)';
+
+  @override
+  String get oobeChinaSkipHint =>
+      'Puedes continuar sin verificar: deja el passcode vacío para solo recibir o calcúlalo desde el indicativo.';
 }

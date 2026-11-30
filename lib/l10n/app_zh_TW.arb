@@ -5333,5 +5333,17 @@
   "oobeChinaConsent": "同意將姓名與證書編號用於本次查詢",
   "oobeChinaDone": "驗證成功，已自動填入呼號與 passcode",
   "oobeChinaOtherCall": "證書登記的呼號與輸入不同，已依證書呼號填入",
-  "oobeChinaNeedCall": "請先在上方填寫呼號"
+  "oobeChinaNeedCall": "請先在上方填寫呼號",
+  "settingsSearch": "搜尋設定",
+  "settingsSearchEmpty": "找不到符合的設定",
+  "settingsResults": "搜尋結果",
+  "settingsSectionDaily": "電台與連線",
+  "settingsSectionDisplay": "顯示與資料",
+  "settingsSectionFeatures": "功能與擴充",
+  "settingsSectionSystem": "系統與更新",
+  "settingsSectionSupport": "備份與支援",
+  "themeDesc": "配色 · 圖示 · 字型",
+  "oobeChinaPrompt": "偵測到 B 呼號：驗證操作證後可自動填好呼號與 passcode，不用自己找 passcode。",
+  "oobeChinaVerifyFree": "驗證操作證（免填 passcode）",
+  "oobeChinaSkipHint": "不驗證也能繼續；passcode 可留空（只接收），或依呼號自動計算。"
 }

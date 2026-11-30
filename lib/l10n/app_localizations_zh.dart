@@ -10862,6 +10862,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oobeChinaNeedCall => '请先在上方填写呼号';
+
+  @override
+  String get settingsSearch => '搜索设置';
+
+  @override
+  String get settingsSearchEmpty => '没有找到匹配的设置';
+
+  @override
+  String get settingsResults => '搜索结果';
+
+  @override
+  String get settingsSectionDaily => '电台与连接';
+
+  @override
+  String get settingsSectionDisplay => '显示与数据';
+
+  @override
+  String get settingsSectionFeatures => '功能与扩展';
+
+  @override
+  String get settingsSectionSystem => '系统与更新';
+
+  @override
+  String get settingsSectionSupport => '备份与支持';
+
+  @override
+  String get themeDesc => '配色 · 图标 · 字体';
+
+  @override
+  String get oobeChinaPrompt =>
+      '检测到 B 呼号：验证操作证后可自动填好呼号与 passcode，不用自己找 passcode。';
+
+  @override
+  String get oobeChinaVerifyFree => '验证操作证（免填 passcode）';
+
+  @override
+  String get oobeChinaSkipHint => '不验证也能继续；passcode 可留空（只接收），或按呼号自动计算。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21721,4 +21758,41 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get oobeChinaNeedCall => '請先在上方填寫呼號';
+
+  @override
+  String get settingsSearch => '搜尋設定';
+
+  @override
+  String get settingsSearchEmpty => '找不到符合的設定';
+
+  @override
+  String get settingsResults => '搜尋結果';
+
+  @override
+  String get settingsSectionDaily => '電台與連線';
+
+  @override
+  String get settingsSectionDisplay => '顯示與資料';
+
+  @override
+  String get settingsSectionFeatures => '功能與擴充';
+
+  @override
+  String get settingsSectionSystem => '系統與更新';
+
+  @override
+  String get settingsSectionSupport => '備份與支援';
+
+  @override
+  String get themeDesc => '配色 · 圖示 · 字型';
+
+  @override
+  String get oobeChinaPrompt =>
+      '偵測到 B 呼號：驗證操作證後可自動填好呼號與 passcode，不用自己找 passcode。';
+
+  @override
+  String get oobeChinaVerifyFree => '驗證操作證（免填 passcode）';
+
+  @override
+  String get oobeChinaSkipHint => '不驗證也能繼續；passcode 可留空（只接收），或依呼號自動計算。';
 }

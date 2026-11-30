@@ -11342,4 +11342,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oobeChinaNeedCall => 'Enter your callsign above first.';
+
+  @override
+  String get settingsSearch => 'Search settings';
+
+  @override
+  String get settingsSearchEmpty => 'No settings match your search';
+
+  @override
+  String get settingsResults => 'Results';
+
+  @override
+  String get settingsSectionDaily => 'Radio & links';
+
+  @override
+  String get settingsSectionDisplay => 'Display & data';
+
+  @override
+  String get settingsSectionFeatures => 'Features';
+
+  @override
+  String get settingsSectionSystem => 'System & updates';
+
+  @override
+  String get settingsSectionSupport => 'Backup & support';
+
+  @override
+  String get themeDesc => 'Colors · icons · fonts';
+
+  @override
+  String get oobeChinaPrompt =>
+      'Detected a B callsign. Verify your CRAC licence and your callsign and passcode will be filled in — no need to look up a passcode.';
+
+  @override
+  String get oobeChinaVerifyFree => 'Verify licence (no passcode needed)';
+
+  @override
+  String get oobeChinaSkipHint =>
+      'You can continue without verifying: leave the passcode empty to receive only, or calculate it from your callsign.';
 }

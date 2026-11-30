@@ -19885,6 +19885,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'请先在上方填写呼号'**
   String get oobeChinaNeedCall;
+
+  /// No description provided for @settingsSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索设置'**
+  String get settingsSearch;
+
+  /// No description provided for @settingsSearchEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到匹配的设置'**
+  String get settingsSearchEmpty;
+
+  /// No description provided for @settingsResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索结果'**
+  String get settingsResults;
+
+  /// No description provided for @settingsSectionDaily.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台与连接'**
+  String get settingsSectionDaily;
+
+  /// No description provided for @settingsSectionDisplay.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示与数据'**
+  String get settingsSectionDisplay;
+
+  /// No description provided for @settingsSectionFeatures.
+  ///
+  /// In zh, this message translates to:
+  /// **'功能与扩展'**
+  String get settingsSectionFeatures;
+
+  /// No description provided for @settingsSectionSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统与更新'**
+  String get settingsSectionSystem;
+
+  /// No description provided for @settingsSectionSupport.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份与支持'**
+  String get settingsSectionSupport;
+
+  /// No description provided for @themeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'配色 · 图标 · 字体'**
+  String get themeDesc;
+
+  /// No description provided for @oobeChinaPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到 B 呼号：验证操作证后可自动填好呼号与 passcode，不用自己找 passcode。'**
+  String get oobeChinaPrompt;
+
+  /// No description provided for @oobeChinaVerifyFree.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证操作证（免填 passcode）'**
+  String get oobeChinaVerifyFree;
+
+  /// No description provided for @oobeChinaSkipHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'不验证也能继续；passcode 可留空（只接收），或按呼号自动计算。'**
+  String get oobeChinaSkipHint;
 }
 
 class _AppLocalizationsDelegate

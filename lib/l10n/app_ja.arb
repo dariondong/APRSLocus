@@ -4745,5 +4745,17 @@
   "oobeChinaConsent": "姓名と証明書番号を今回の照会に送信することに同意します",
   "oobeChinaDone": "確認できました。コールサインと passcode を入力しました。",
   "oobeChinaOtherCall": "証明書の登録コールサインが入力と異なるため、証明書側を入力しました。",
-  "oobeChinaNeedCall": "先に上の欄へコールサインを入力してください。"
+  "oobeChinaNeedCall": "先に上の欄へコールサインを入力してください。",
+  "settingsSearch": "設定を検索",
+  "settingsSearchEmpty": "一致する設定がありません",
+  "settingsResults": "検索結果",
+  "settingsSectionDaily": "無線機と接続",
+  "settingsSectionDisplay": "表示とデータ",
+  "settingsSectionFeatures": "機能",
+  "settingsSectionSystem": "システムと更新",
+  "settingsSectionSupport": "バックアップとサポート",
+  "themeDesc": "配色 · アイコン · フォント",
+  "oobeChinaPrompt": "B コールサインを検出しました。操作免許を確認するとコールサインと passcode が自動入力され、自分で調べる必要はありません。",
+  "oobeChinaVerifyFree": "操作免許を確認（passcode 不要）",
+  "oobeChinaSkipHint": "確認しなくても続行できます。passcode は空欄（受信のみ）にするか、コールサインから計算できます。"
 }

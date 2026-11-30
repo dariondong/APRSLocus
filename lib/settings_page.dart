@@ -17,7 +17,6 @@ import 'guide.dart';
 import 'tnc_page.dart';
 import 'state.dart';
 import 'widgets.dart';
-import 'settings_widgets.dart';
 import 'about_page.dart';
 import 'check_update_page.dart';
 import 'exit_app.dart';
@@ -52,6 +51,27 @@ class _SettingsPageState extends State<SettingsPage> {
   /// 公告入口正在取（见 [_openNotice]）：只用来在行尾换成一个转圈
   bool _noticeLoading = false;
 
+  /// 设置搜索框。设置项多了之后，翻分类找一项比记住它在哪一页更难 ——
+  /// 让它按标题/说明直接筛，比再分一层菜单有效。
+  final TextEditingController _search = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant SettingsPage old) {
+    super.didUpdateWidget(old);
+    // 离开设置页时清空搜索：下次进来看到的是完整目录，而不是上次的关键词。
+    if (!widget.isActive && old.isActive) {
+      _search.clear();
+      _q = '';
+    }
+  }
+
   /// 按时段返回问候前缀（早上好/中午好/下午好/晚上好/夜深了）
   String get _greetingPrefix {
     final s = S.of(context);
@@ -66,18 +86,44 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
+    final tx = Tx.of(context);
     return ListenableBuilder(
       listenable: widget.state,
       builder: (context, _) {
+        final query = _q.trim().toLowerCase();
+        final searching = query.isNotEmpty;
+        // 分组是这一页唯一的「目录」：电台/连接、显示、功能、系统、支持。
+        // 每一项只出现一次，别再让同一个入口同时挂在分类卡和长列表里。
+        final sections = <(String, List<_Entry>)>[
+          (s.settingsSectionDaily, _dailyEntries(s, tx)),
+          (s.settingsSectionDisplay, _displayEntries(s, tx)),
+          (s.settingsSectionFeatures, _featureEntries(s, tx)),
+          (s.settingsSectionSystem, _systemEntries(s, tx)),
+          (s.settingsSectionSupport, _supportEntries(s, tx)),
+        ];
+        final results = <_Entry>[];
+        if (searching) {
+          for (final sec in sections) {
+            for (final e in sec.$2) {
+              if (e.matches(query)) results.add(e);
+            }
+          }
+        }
         return Padding(
           padding: const EdgeInsets.all(20),
           child: SingleChildScrollView(
-            // 卡片逐条淡入上移（`Column` 的替身，见 lib/entrance.dart）：
-            // 只改这一行，下面两百多行 children 一个字节不动。
-            child: StaggerColumn(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              play: widget.isActive,
-              children: [
+            // 卡片逐条淡入上移（`Column` 的替身，见 lib/entrance.dart）。
+            // 现在一屏只有几个「分组卡」，比原先二十多张独立卡片轻得多。
+            // 桌面窗口很宽时限制一列宽度，不然说明文字和右侧箭头会被拉得很散。
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: StaggerColumn(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  play: widget.isActive,
+                  children: [
                 // 页面标题：顶部栏已显示“设置”，这里用问候语（早上好，呼号）避免重复
                 Row(
                   children: [
@@ -94,326 +140,449 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                // 功能引导（首次进入显示；看过后不占位置）
-                GuideTipCard(
-                  guideId: 'settings',
-                  state: widget.state,
-                  margin: EdgeInsets.zero,
-                ),
-                const SizedBox(height: 20),
-                // 操作证书那一小块：已认证 + 类别，姓名与证书编号打码
-                _certChip(),
-                // 连接状态横幅
-                _connBanner(),
-                SizedBox(height: 16),
-                // 分类入口
-                IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _catCard(
-                          icon: Icons.person_rounded,
-                          slot: 'catRadio',
-                          color: C.blue,
-                          title: Tx.of(context).byKey('radioCat'),
-                          onTap: () => _push(StationSettingsPage(state: st)),
-                        ),
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: _catCard(
-                          icon: Icons.my_location_rounded,
-                          slot: 'catBeacon',
-                          color: C.green,
-                          title: Tx.of(context).byKey('beaconCat'),
-                          onTap: () => _push(BeaconSettingsPage(state: st)),
-                        ),
-                      ),
-                    ],
+                // 功能引导（首次进入显示；看过后不占位置）。搜索时先让位。
+                if (!searching)
+                  GuideTipCard(
+                    guideId: 'settings',
+                    state: widget.state,
+                    margin: EdgeInsets.zero,
                   ),
-                ),
-                SizedBox(height: 10),
-                IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _catCard(
-                          icon: Icons.wifi_rounded,
-                          slot: 'catConnection',
-                          color: C.purple,
-                          title: Tx.of(context).byKey('connectionCat'),
-                          onTap: () => _push(ConnectionSettingsPage(state: st)),
-                        ),
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: _catCard(
-                          icon: Icons.palette_rounded,
-                          slot: 'catDisplay',
-                          color: C.cyan,
-                          title: Tx.of(context).byKey('displayCat'),
-                          onTap: () => _push(DisplaySettingsPage(state: st)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 10),
-                IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      // 原「聊天」入口已替换为「设备」（聊天记录清除已并入数据页）
-                      Expanded(
-                        child: _catCard(
-                          icon: Icons.radio_rounded,
-                          slot: 'catDevice',
-                          color: C.indigo,
-                          title: Tx.of(context).byKey('deviceCat'),
-                          onTap: () => _push(DeviceSettingsPage(state: st)),
-                        ),
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: _catCard(
-                          icon: Icons.storage_rounded,
-                          slot: 'catData',
-                          color: C.red,
-                          title: Tx.of(context).byKey('dataCat'),
-                          onTap: () => _push(DataSettingsPage(state: st)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 10),
-                IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _catCard(
-                          icon: Icons.tune_rounded,
-                          slot: 'catAdvanced',
-                          color: C.slate,
-                          title: Tx.of(context).byKey('advancedCat'),
-                          onTap: () => _push(AdvancedSettingsPage(state: st)),
-                        ),
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: _catCard(
-                          icon: Icons.system_update_rounded,
-                          slot: 'catUpdate',
-                          color: const Color(0xFF0EA5A4),
-                          title: Tx.of(context).byKey('updateCat'),
-                          onTap: () => _push(CheckUpdatePage(state: st)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 16),
-                // 模式与功能：精简模式、APRS 卫星模式 + 自选模块。**永远显示** ——
-                // 精简模式就是从这里关掉的，它自己不能跟着模块一起消失。
-                SettingsEntryTile(
-                  icon: Icons.tune_rounded,
-                  fallback: const [Color(0xFF475569), Color(0xFF1E293B)],
-                  title: S.of(context).featureModeTitle,
-                  onTap: () => _push(FeaturePage(state: st)),
-                ),
-                SizedBox(height: 12),
-                // 运动排行榜（issue #22-3：用户要求加在荣誉墙**上方**）
-                if (st.featureEnabled(AppFeature.rank))
-                  SettingsEntryTile(
-                    icon: Icons.leaderboard_rounded,
-                    fallback: const [Color(0xFF16A34A), Color(0xFF0B7A37)],
-                    title: S.of(context).sportRank,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => SportRankPage(state: widget.state)),
-                    ),
-                  ),
-                SizedBox(height: 12),
-                // 荣誉墙（徽章墙 / 成就墙 / FIRST FIX）
-                if (st.featureEnabled(AppFeature.honor))
-                  SettingsEntryTile(
-                    icon: Icons.emoji_events_rounded,
-                    fallback: const [Color(0xFFC9A227), Color(0xFF8A6D1F)],
-                    title: Tx.of(context).byKey('honorWall'),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => HonorWallPage(widget.state.myFullCall,
-                              symbol: widget.state.mySymbol,
-                              symbolTable: '/')),
-                    ),
-                  ),
-                SizedBox(height: 12),
-                // 翻译设置
-                if (st.featureEnabled(AppFeature.translate))
-                  SettingsEntryTile(
-                    icon: Icons.translate_rounded,
-                    fallback: const [Color(0xFF0E7490), Color(0xFF155E75)],
-                    title: Tx.of(context).byKey('translateSettings'),
-                    onTap: () => _push(TranslateSettingsPage(state: st)),
-                  ),
-                SizedBox(height: 12),
-                // 导出 ADIF（按需求置于「关于」上方）
-                if (st.featureEnabled(AppFeature.adif))
-                  SettingsEntryTile(
-                    icon: Icons.file_download_rounded,
-                    fallback: const [Color(0xFF16A34A), Color(0xFF0B7A37)],
-                    title: Tx.of(context).byKey('exportAdif'),
-                    onTap: () => _push(ExportAdifPage(state: widget.state)),
-                  ),
-                SizedBox(height: 12),
-                // 主题（自定义颜色 / 图标 / 文字）
-                SettingsEntryTile(
-                  icon: Icons.brush_rounded,
-                  fallback: const [Color(0xFFDB2777), Color(0xFF9D174D)],
-                  title: S.of(context).themeTitle,
-                  onTap: () => _push(ThemePage(state: widget.state)),
-                ),
-                SizedBox(height: 12),
-                // 历史轨迹（个人按天台账：里程 / 速度 / 时长）
-                if (st.featureEnabled(AppFeature.tracks))
-                  SettingsEntryTile(
-                    icon: Icons.route_rounded,
-                    fallback: const [Color(0xFF16A34A), Color(0xFF0B7A37)],
-                    title: S.of(context).historyTracks,
-                    onTap: () => _push(TrackHistoryPage(state: st)),
-                  ),
-                SizedBox(height: 12),
-                // 订阅：盯住某个台站 / 中继 / 关键词，命中记在那一页
-                SettingsEntryTile(
-                  icon: Icons.notifications_active_rounded,
-                  fallback: const [Color(0xFFEA580C), Color(0xFF9A3412)],
-                  title: S.of(context).subsTitle,
-                  desc: st.subUnread > 0
-                      ? S.of(context).subsHitsCount('${st.subUnread}')
-                      : null,
-                  onTap: () => _push(SubscriptionsPage(state: st)),
-                ),
-                SizedBox(height: 12),
-                // 备份与恢复（与 ADIF 导出并列的数据出入口）
-                SettingsEntryTile(
-                  icon: Icons.settings_backup_restore_rounded,
-                  fallback: const [Color(0xFF7C3AED), Color(0xFF5B21B6)],
-                  title: Tx.of(context).byKey('backupTitle'),
-                  onTap: () => _push(BackupPage(state: widget.state)),
-                ),
-                SizedBox(height: 12),
-                // 公告：**主动查看**的入口（用户：「在设置主页底下添加一个公告进入
-                // 按钮」）。归在最底下这一簇入口里（备份之后、关于之前；退出应用
-                // 那颗销毁性按钮仍留在最底，不把公告排到它下面）。
-                //
-                // 为什么是「按钮」而不是在这个主页也放一条横幅：横幅是**被动可见**的
-                // 通知（主页/地图那条已经在做这件事），而这里要的是「我想看时点一下」。
-                // 两条横幅才是重复的 —— 上一版就因为在设置子页也塞了一条而被指出来。
-                //
-                // ⚠ 点它才联网：不在进入设置页时预拉。公告横幅那个开关的承诺是
-                // 「关了就不在后台联网」（见 notice_banner.dart 顶部），而**用户主动
-                // 点这一下**不是后台行为，所以开关关着时这个入口依旧可用 ——
-                // 不然「不想在主页看到横幅」的人就再也读不到公告了。
-                _noticeEntry(),
-                SizedBox(height: 12),
-                // 赞助与鸣谢（issue #21-7：用户要求把入口从「关于」里挪到设置页
-                // **关于之上**，并把它当成一个正经入口 —— 支持的渠道要看得见，
-                // 而不是藏在关于页的第二屏）。
-                if (st.featureEnabled(AppFeature.sponsor))
-                  SettingsEntryTile(
-                    icon: Icons.favorite_rounded,
-                    fallback: const [Color(0xFFF59E0B), Color(0xFFB45309)],
-                    title: S.of(context).sponsorEntry,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SponsorPage()),
-                    ),
-                  ),
-                SizedBox(height: 12),
-                // 手册：设备怎么接、报文怎么写、发不出去怎么查，都在官网那六章里。
-                // 精简模式下也保留 —— 它是「东西不会用」时唯一的去处，不属于附加模块。
-                SettingsEntryTile(
-                  icon: Icons.menu_book_rounded,
-                  fallback: const [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-                  title: S.of(context).manualTitle,
-                  onTap: () => openManual(context),
-                ),
-                SizedBox(height: 12),
-                // 关于
-                SettingsEntryTile(
-                  icon: Icons.info_rounded,
-                  fallback: const [Color(0xFF0A5CFF), Color(0xFF003D99)],
-                  title: Tx.of(context).byKey('about'),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AboutPage()),
-                  ),
-                ),
-                SizedBox(height: 12),
-                // 反馈（用户要求）：直接开仓库 Issue 列表，省得在关于页里翻。
-                SettingsEntryTile(
-                  icon: Icons.feedback_rounded,
-                  fallback: const [Color(0xFF0EA5E9), Color(0xFF0369A1)],
-                  title: S.of(context).feedback,
-                  onTap: _openIssues,
-                ),
-                SizedBox(height: 12),
-                // 生命守护（issue #22-4）：用户要求「在设置页底下添加一个生命守护页面」。
-                // 放在「关于」之后、退出应用之前 —— 它是设置页最底下的一项，
-                // 与「关于」并列而不是塞进某个业务分组里（它不属于任何一类设置）。
-                if (st.featureEnabled(AppFeature.lifeGuard))
-                  SettingsEntryTile(
-                    icon: Icons.health_and_safety_rounded,
-                    fallback: const [Color(0xFFEF4444), Color(0xFF991B1B)],
-                    title: S.of(context).lifeGuard,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => LifeGuardPage(state: widget.state)),
-                    ),
-                  ),
-                if (defaultTargetPlatform != TargetPlatform.windows) ...[
-                  SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: C.orangeBg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: C.orange.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.lock_clock_rounded,
-                          color: C.orange,
-                          size: 18,
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            S.of(context).backgroundRunTip,
-                            style: ts(
-                              11,
-                              c: C.orange,
-                              w: FontWeight.w600,
-                              h: 1.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                if (!searching) ...[
+                  const SizedBox(height: 20),
+                  // 操作证书那一小块：已认证 + 类别，姓名与证书编号打码
+                  _certChip(),
+                  // 连接状态横幅
+                  _connBanner(),
                 ],
-                // 退出应用（Android / 桌面）：结束后台服务并退出进程
-                if (canShowExitButton) ...[const SizedBox(height: 16), _exitButton()],
-              ],
+                const SizedBox(height: 16),
+                _searchField(s),
+                const SizedBox(height: 18),
+                if (searching)
+                  results.isEmpty
+                      ? _emptySearch(s)
+                      : _group(s.settingsResults, results)
+                else
+                  for (final sec in sections) ...[
+                    _group(sec.$1, sec.$2),
+                    const SizedBox(height: 18),
+                  ],
+                if (!searching) ...[
+                  if (defaultTargetPlatform != TargetPlatform.windows)
+                    _backgroundTip(s),
+                  // 退出应用（Android / 桌面）：结束后台服务并退出进程
+                  if (canShowExitButton) ...[
+                    const SizedBox(height: 16),
+                    _exitButton(),
+                  ],
+                ],
+                  ],
+                ),
+              ),
             ),
           ),
         );
       },
+    );
+  }
+
+  // ─── 搜索框 ───
+
+  Widget _searchField(S s) {
+    return TextField(
+      controller: _search,
+      onChanged: (v) => setState(() => _q = v),
+      textInputAction: TextInputAction.search,
+      style: ts(13, w: FontWeight.w600),
+      decoration: InputDecoration(
+        hintText: s.settingsSearch,
+        hintStyle: ts(13, c: C.grey),
+        prefixIcon: Icon(Icons.search_rounded, size: 20, color: C.grey),
+        suffixIcon: _q.trim().isEmpty
+            ? null
+            : IconButton(
+                tooltip: s.cancel,
+                icon: Icon(Icons.close_rounded, size: 18, color: C.grey),
+                onPressed: () {
+                  _search.clear();
+                  setState(() => _q = '');
+                },
+              ),
+        isDense: true,
+        filled: true,
+        fillColor: C.surfaceFill,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: C.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: C.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: C.blue, width: 1.4),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptySearch(S s) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
+      decoration: cardDeco(),
+      child: Column(
+        children: [
+          Icon(Icons.search_off_rounded, size: 34, color: C.grey),
+          const SizedBox(height: 10),
+          Text(s.settingsSearchEmpty, style: ts(12.5, c: C.slate)),
+        ],
+      ),
+    );
+  }
+
+  // ─── 入口定义（唯一的真源） ───
+
+  List<_Entry> _dailyEntries(S s, Tx tx) => [
+        _Entry(
+          icon: Icons.person_rounded,
+          color: C.blue,
+          slot: 'catRadio',
+          title: tx.byKey('radioCat'),
+          desc: tx.byKey('radioCatDesc'),
+          onTap: () => _push(StationSettingsPage(state: st)),
+        ),
+        _Entry(
+          icon: Icons.my_location_rounded,
+          color: C.green,
+          slot: 'catBeacon',
+          title: tx.byKey('beaconCat'),
+          desc: tx.byKey('beaconCatDesc'),
+          onTap: () => _push(BeaconSettingsPage(state: st)),
+        ),
+        _Entry(
+          icon: Icons.wifi_rounded,
+          color: C.purple,
+          slot: 'catConnection',
+          title: tx.byKey('connectionCat'),
+          desc: tx.byKey('connectionCatDesc'),
+          onTap: () => _push(ConnectionSettingsPage(state: st)),
+        ),
+        _Entry(
+          icon: Icons.radio_rounded,
+          color: C.indigo,
+          slot: 'catDevice',
+          title: tx.byKey('deviceCat'),
+          desc: tx.byKey('deviceCatDesc'),
+          onTap: () => _push(DeviceSettingsPage(state: st)),
+        ),
+      ];
+
+  List<_Entry> _displayEntries(S s, Tx tx) => [
+        _Entry(
+          icon: Icons.palette_rounded,
+          color: C.cyan,
+          slot: 'catDisplay',
+          title: tx.byKey('displayCat'),
+          desc: tx.byKey('displayCatDesc'),
+          onTap: () => _push(DisplaySettingsPage(state: st)),
+        ),
+        _Entry(
+          icon: Icons.brush_rounded,
+          color: const Color(0xFFDB2777),
+          title: s.themeTitle,
+          desc: s.themeDesc,
+          onTap: () => _push(ThemePage(state: widget.state)),
+        ),
+        if (st.featureEnabled(AppFeature.tracks))
+          _Entry(
+            icon: Icons.route_rounded,
+            color: C.green,
+            title: s.historyTracks,
+            desc: s.historyTracksDesc,
+            onTap: () => _push(TrackHistoryPage(state: st)),
+          ),
+        if (st.featureEnabled(AppFeature.adif))
+          _Entry(
+            icon: Icons.file_download_rounded,
+            color: const Color(0xFF16A34A),
+            title: tx.byKey('exportAdif'),
+            desc: s.exportAdifDesc,
+            onTap: () => _push(ExportAdifPage(state: widget.state)),
+          ),
+      ];
+
+  List<_Entry> _featureEntries(S s, Tx tx) => [
+        _Entry(
+          icon: Icons.tune_rounded,
+          color: C.slate,
+          title: s.featureModeTitle,
+          desc: s.featureCatDesc,
+          onTap: () => _push(FeaturePage(state: st)),
+        ),
+        if (st.featureEnabled(AppFeature.rank))
+          _Entry(
+            icon: Icons.leaderboard_rounded,
+            color: const Color(0xFF16A34A),
+            title: s.sportRank,
+            desc: s.sportRankDesc,
+            onTap: () => _push(SportRankPage(state: widget.state)),
+          ),
+        if (st.featureEnabled(AppFeature.honor))
+          _Entry(
+            icon: Icons.emoji_events_rounded,
+            color: const Color(0xFFC9A227),
+            title: s.honorWall,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => HonorWallPage(widget.state.myFullCall,
+                      symbol: widget.state.mySymbol, symbolTable: '/')),
+            ),
+          ),
+        if (st.featureEnabled(AppFeature.translate))
+          _Entry(
+            icon: Icons.translate_rounded,
+            color: const Color(0xFF0E7490),
+            title: s.translateSettings,
+            onTap: () => _push(TranslateSettingsPage(state: st)),
+          ),
+        _Entry(
+          icon: Icons.notifications_active_rounded,
+          color: const Color(0xFFEA580C),
+          title: s.subsTitle,
+          status: st.subUnread > 0 ? '${st.subUnread}' : null,
+          onTap: () => _push(SubscriptionsPage(state: st)),
+        ),
+        if (st.featureEnabled(AppFeature.lifeGuard))
+          _Entry(
+            icon: Icons.health_and_safety_rounded,
+            color: const Color(0xFFEF4444),
+            title: s.lifeGuard,
+            onTap: () => _push(LifeGuardPage(state: widget.state)),
+          ),
+      ];
+
+  List<_Entry> _systemEntries(S s, Tx tx) => [
+        _Entry(
+          icon: Icons.tune_rounded,
+          color: C.slate,
+          slot: 'catAdvanced',
+          title: tx.byKey('advancedCat'),
+          desc: tx.byKey('advancedCatDesc'),
+          onTap: () => _push(AdvancedSettingsPage(state: st)),
+        ),
+        _Entry(
+          icon: Icons.storage_rounded,
+          color: C.red,
+          slot: 'catData',
+          title: tx.byKey('dataCat'),
+          desc: tx.byKey('dataCatDesc'),
+          onTap: () => _push(DataSettingsPage(state: st)),
+        ),
+        _Entry(
+          icon: Icons.system_update_rounded,
+          color: const Color(0xFF0EA5A4),
+          slot: 'catUpdate',
+          title: tx.byKey('updateCat'),
+          desc: tx.byKey('updateCatDesc'),
+          onTap: () => _push(CheckUpdatePage(state: st)),
+        ),
+      ];
+
+  List<_Entry> _supportEntries(S s, Tx tx) => [
+        _Entry(
+          icon: Icons.settings_backup_restore_rounded,
+          color: const Color(0xFF7C3AED),
+          title: tx.byKey('backupTitle'),
+          desc: s.backupDesc,
+          onTap: () => _push(BackupPage(state: widget.state)),
+        ),
+        _Entry(
+          icon: Icons.campaign_rounded,
+          color: const Color(0xFF0891B2),
+          title: s.noticeTitle,
+          desc: s.noticeEntryDesc,
+          onTap: _openNotice,
+          trailing: _noticeLoading
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+        ),
+        _Entry(
+          icon: Icons.menu_book_rounded,
+          color: const Color(0xFF2563EB),
+          title: s.manualTitle,
+          onTap: () => openManual(context),
+        ),
+        if (st.featureEnabled(AppFeature.sponsor))
+          _Entry(
+            icon: Icons.favorite_rounded,
+            color: const Color(0xFFF59E0B),
+            title: s.sponsorEntry,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SponsorPage()),
+            ),
+          ),
+        _Entry(
+          icon: Icons.info_rounded,
+          color: const Color(0xFF0A5CFF),
+          title: tx.byKey('about'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AboutPage()),
+          ),
+        ),
+        _Entry(
+          icon: Icons.feedback_rounded,
+          color: const Color(0xFF0EA5E9),
+          title: s.feedback,
+          onTap: _openIssues,
+        ),
+      ];
+
+  Widget _group(String title, List<_Entry> entries) {
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(
+            title,
+            style: ts(11, c: C.grey, w: FontWeight.w800, ls: 0.4),
+          ),
+        ),
+        Container(
+          decoration: cardDeco(),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(C.radius),
+            child: Column(
+              children: [
+                for (var i = 0; i < entries.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 54,
+                      endIndent: 12,
+                      color: C.border,
+                    ),
+                  _entryRow(entries[i]),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _entryRow(_Entry e) {
+    return InkWell(
+      onTap: e.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: e.color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: e.slot == null
+                  ? Icon(e.icon, color: e.color, size: 17)
+                  : ThemeController.instance.buildSlotIcon(
+                      e.slot!,
+                      size: 17,
+                      color: e.color,
+                      fallbackIcon: e.icon,
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    e.title,
+                    style: ts(13, w: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (e.desc != null) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      e.desc!,
+                      style: ts(10.5, c: C.grey),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (e.status != null) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: C.orangeBg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  e.status!,
+                  style: ts(10, c: C.orange, w: FontWeight.w800),
+                ),
+              ),
+            ],
+            if (e.trailing != null) ...[
+              const SizedBox(width: 6),
+              e.trailing!,
+            ],
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right_rounded, color: C.grey, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 省电 / 后台提醒。原先散在设置页最底部的一整块，现在只在非 Windows
+  /// 和其它入口并列；搜索时也隐藏，避免占满一屏。
+  Widget _backgroundTip(S s) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: C.orangeBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: C.orange.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.lock_clock_rounded, color: C.orange, size: 18),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                s.backgroundRunTip,
+                style: ts(11, c: C.orange, w: FontWeight.w600, h: 1.5),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -458,142 +627,6 @@ class _SettingsPageState extends State<SettingsPage> {
     // 全文用**底部弹层**（用户明确要求不要整页）：与横幅点开的是同一个
     await showNoticeSheet(context,
         markdown: d.body, fetchedAt: d.fetchedAt, fromCache: d.fromCache);
-  }
-
-  /// 公告入口行。样式与上面几个入口（备份 / 关于）保持一致。
-  Widget _noticeEntry() {
-    return GestureDetector(
-      onTap: _openNotice,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: cardDeco(),
-        child: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: C.accentDeco(
-                radius: 8,
-                fallback: const [Color(0xFF0891B2), Color(0xFF155E75)],
-              ),
-              child: const Icon(
-                Icons.campaign_rounded,
-                color: Colors.white,
-                size: 17,
-              ),
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              flex: 2,
-              child: Text(
-                S.of(context).noticeTitle,
-                style: ts(13, w: FontWeight.w700),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              flex: 3,
-              child: Text(
-                S.of(context).noticeEntryDesc,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: Color(0xFF98A2B8),
-                ),
-              ),
-            ),
-            // 取公告时给个转圈：这几百毫秒里若毫无反应，用户会以为没点上
-            // （又一次点击会叠一层弹层）
-            if (_noticeLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 2),
-                child: SizedBox(
-                  width: 14,
-                  height: 14,
-                  // ⚠ 里面没有 C.*，所以 const 合法（check_const_colors 会报）
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else
-              Icon(
-                Icons.chevron_right_rounded,
-                color: C.grey,
-                size: 18,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _catCard({
-    required IconData icon,
-    required Color color,
-    required String title,
-    /// 卡片上的一句话说明。给了就显示，不给就只剩标题 —— 设置主页那几张
-    /// 卡片现在都没给：标题（连接、信标、显示…）已经说清了，多一行灰字只是噪声。
-    String? desc,
-    required VoidCallback onTap,
-    /// 主题图标插槽 id。给了它，这张卡片的图标就能被主题替换；
-    /// 没给则永远用 [icon]（保持旧行为，不必为了接入主题改一圈调用点）。
-    String? slot,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: cardDeco(),
-        child: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: slot == null
-                  ? Icon(icon, color: color, size: 17)
-                  : ThemeController.instance.buildSlotIcon(
-                      slot,
-                      size: 17,
-                      color: color,
-                      fallbackIcon: icon,
-                    ),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: ts(13, w: FontWeight.w700),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (desc != null) ...[
-                    SizedBox(height: 2),
-                    Text(
-                      desc!,
-                      style: ts(10, c: C.grey),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            SizedBox(width: 6),
-            Icon(Icons.chevron_right_rounded, color: C.grey, size: 18),
-          ],
-        ),
-      ),
-    );
   }
 
   /// 操作证书的小框：连接状态条上方一行，左边是「已认证 + 类别」，
@@ -770,4 +803,35 @@ class _SettingsPageState extends State<SettingsPage> {
     await exitApplication();
   }
 
+}
+
+/// 设置主页的一条入口。标题/说明在 build 时按当前语言取好，
+/// 搜索只比对这两个字符串，不碰各子页的内部文案。
+class _Entry {
+  const _Entry({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.onTap,
+    this.desc,
+    this.slot,
+    this.status,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? desc;
+  final String? slot;
+  final String? status;
+  final Widget? trailing;
+  final VoidCallback onTap;
+
+  bool matches(String q) {
+    if (q.isEmpty) return true;
+    if (title.toLowerCase().contains(q)) return true;
+    final d = desc;
+    return d != null && d.toLowerCase().contains(q);
+  }
 }

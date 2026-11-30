@@ -72,6 +72,10 @@ KEYS_EXPLICIT = (
     'oobePasscodeAutoDone', 'oobeChinaTitle', 'oobeChinaDesc',
     'oobeChinaVerify', 'oobeChinaConsent', 'oobeChinaDone',
     'oobeChinaOtherCall', 'oobeChinaNeedCall',
+    'settingsSearch', 'settingsSearchEmpty', 'settingsResults',
+    'settingsSectionDaily', 'settingsSectionDisplay', 'settingsSectionFeatures',
+    'settingsSectionSystem', 'settingsSectionSupport', 'themeDesc',
+    'oobeChinaPrompt', 'oobeChinaVerifyFree', 'oobeChinaSkipHint',
 )
 
 

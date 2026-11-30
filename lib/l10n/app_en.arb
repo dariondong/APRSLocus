@@ -4745,5 +4745,17 @@
   "oobeChinaConsent": "I agree to send my name and certificate number for this lookup",
   "oobeChinaDone": "Verified. Callsign and passcode filled in.",
   "oobeChinaOtherCall": "The certificate is registered to a different callsign; filled that in instead.",
-  "oobeChinaNeedCall": "Enter your callsign above first."
+  "oobeChinaNeedCall": "Enter your callsign above first.",
+  "settingsSearch": "Search settings",
+  "settingsSearchEmpty": "No settings match your search",
+  "settingsResults": "Results",
+  "settingsSectionDaily": "Radio & links",
+  "settingsSectionDisplay": "Display & data",
+  "settingsSectionFeatures": "Features",
+  "settingsSectionSystem": "System & updates",
+  "settingsSectionSupport": "Backup & support",
+  "themeDesc": "Colors · icons · fonts",
+  "oobeChinaPrompt": "Detected a B callsign. Verify your CRAC licence and your callsign and passcode will be filled in — no need to look up a passcode.",
+  "oobeChinaVerifyFree": "Verify licence (no passcode needed)",
+  "oobeChinaSkipHint": "You can continue without verifying: leave the passcode empty to receive only, or calculate it from your callsign."
 }

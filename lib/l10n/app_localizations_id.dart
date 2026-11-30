@@ -11358,4 +11358,42 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get oobeChinaNeedCall => 'Isi callsign di atas terlebih dahulu.';
+
+  @override
+  String get settingsSearch => 'Cari pengaturan';
+
+  @override
+  String get settingsSearchEmpty => 'Tidak ada pengaturan yang cocok';
+
+  @override
+  String get settingsResults => 'Hasil';
+
+  @override
+  String get settingsSectionDaily => 'Radio & koneksi';
+
+  @override
+  String get settingsSectionDisplay => 'Tampilan & data';
+
+  @override
+  String get settingsSectionFeatures => 'Fitur';
+
+  @override
+  String get settingsSectionSystem => 'Sistem & pembaruan';
+
+  @override
+  String get settingsSectionSupport => 'Cadangan & bantuan';
+
+  @override
+  String get themeDesc => 'Warna · ikon · font';
+
+  @override
+  String get oobeChinaPrompt =>
+      'Terdeteksi callsign B. Verifikasi lisensi CRAC dan callsign serta passcode akan diisi — tidak perlu mencari passcode.';
+
+  @override
+  String get oobeChinaVerifyFree => 'Verifikasi lisensi (tanpa passcode)';
+
+  @override
+  String get oobeChinaSkipHint =>
+      'Anda bisa lanjut tanpa verifikasi: kosongkan passcode untuk hanya menerima, atau hitung dari callsign.';
 }
