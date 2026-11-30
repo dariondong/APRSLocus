@@ -20023,6 +20023,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'运行状态'**
   String get beaconStatusSection;
+
+  /// No description provided for @chatNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建'**
+  String get chatNew;
+
+  /// No description provided for @chatSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索会话或呼号'**
+  String get chatSearchHint;
+
+  /// No description provided for @chatNoResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的会话'**
+  String get chatNoResult;
 }
 
 class _AppLocalizationsDelegate

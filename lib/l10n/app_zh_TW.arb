@@ -5356,5 +5356,8 @@
   "msgTxPathTip": "私訊、群發、位置查詢和回執都從這條鏈路發出。位置/狀態報文仍依上面的發射設定傳送。",
   "beaconRateSection": "上報頻率",
   "beaconContentSection": "上報內容",
-  "beaconStatusSection": "運作狀態"
+  "beaconStatusSection": "運作狀態",
+  "chatNew": "新增",
+  "chatSearchHint": "搜尋會話或呼號",
+  "chatNoResult": "沒有符合的會話"
 }

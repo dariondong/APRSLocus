@@ -11431,4 +11431,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get beaconStatusSection => 'Status';
+
+  @override
+  String get chatNew => 'Baru';
+
+  @override
+  String get chatSearchHint => 'Cari percakapan atau callsign';
+
+  @override
+  String get chatNoResult => 'Tidak ada percakapan yang cocok';
 }

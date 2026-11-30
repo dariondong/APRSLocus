@@ -11061,4 +11061,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get beaconStatusSection => '動作状況';
+
+  @override
+  String get chatNew => '新規';
+
+  @override
+  String get chatSearchHint => '会話またはコールサインを検索';
+
+  @override
+  String get chatNoResult => '一致する会話がありません';
 }

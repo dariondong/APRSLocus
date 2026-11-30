@@ -4768,5 +4768,8 @@
   "msgTxPathTip": "Direct messages, bulletins, position requests and acks use this link. Position/status beacons still follow the transmit settings above.",
   "beaconRateSection": "Beacon rate",
   "beaconContentSection": "Beacon content",
-  "beaconStatusSection": "Status"
+  "beaconStatusSection": "Status",
+  "chatNew": "New",
+  "chatSearchHint": "Search conversations or callsigns",
+  "chatNoResult": "No matching conversations"
 }

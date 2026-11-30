@@ -4768,5 +4768,8 @@
   "msgTxPathTip": "ダイレクトメッセージ、一斉送信、位置照会、ACK はこの経路から送ります。位置/状態ビーコンは上の送信設定に従います。",
   "beaconRateSection": "送信頻度",
   "beaconContentSection": "送信内容",
-  "beaconStatusSection": "動作状況"
+  "beaconStatusSection": "動作状況",
+  "chatNew": "新規",
+  "chatSearchHint": "会話またはコールサインを検索",
+  "chatNoResult": "一致する会話がありません"
 }

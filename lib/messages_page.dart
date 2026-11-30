@@ -142,6 +142,10 @@ class _MessagesPageState extends State<MessagesPage> {
   final Set<String> _selCalls = {}; // 选中的单聊呼号
   final Set<String> _selGroups = {}; // 选中的群聊 ID
 
+  // 会话搜索：只筛列表，不改消息数据。
+  bool _searchMode = false;
+  final _searchCtrl = TextEditingController();
+
   Widget get _manualAddField => TextField(
     controller: _manualAddCtrl,
     style: ts(12),
@@ -190,6 +194,7 @@ class _MessagesPageState extends State<MessagesPage> {
     _scrollGroup.dispose();
     _scrollChat.dispose();
     _manualAddCtrl.dispose();
+    _searchCtrl.dispose();
     // 翻译状态监听要显式摘掉：注册表是全局单例，不摘会在页面销毁后
     // 仍持有回调并触发对已卸载 State 的 setState。
     for (final k in _watched) {
@@ -626,6 +631,88 @@ class _MessagesPageState extends State<MessagesPage> {
           Icons.send_rounded,
           color: Colors.white,
           size: 18,
+        ),
+      ),
+    );
+  }
+
+  /// 新建会话 / 广播 / 群聊统一收进一个「＋」菜单，列表顶部不再摆三颗按钮。
+  void _showChatCreateSheet(AppState st) {
+    final s = S.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => MaterialSurface(
+        radius: 20,
+        topOnly: true,
+        child: Material(
+          color: C.sheetFill,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          clipBehavior: Clip.antiAlias,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 8),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: C.grey.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(s.chatNew,
+                        style: ts(15, w: FontWeight.w800)),
+                  ),
+                ),
+                ListTile(
+                  leading: Icon(Icons.add_comment_rounded, color: C.blue),
+                  title: Text(s.newConversation,
+                      style: ts(13.5, w: FontWeight.w600)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showAddConversationDialog(st);
+                  },
+                ),
+                ListTile(
+                  leading: Icon(Icons.campaign_rounded, color: C.purple),
+                  title: Text(s.broadcastShort,
+                      style: ts(13.5, w: FontWeight.w600)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showBroadcastDialog(st);
+                  },
+                ),
+                ListTile(
+                  leading: Icon(Icons.group_add_rounded, color: C.orange),
+                  title: Text(s.newGroup,
+                      style: ts(13.5, w: FontWeight.w600)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    if (!st.groupChatAllowed) {
+                      // 射频模式下群聊广播不可用：入口保留但说明原因，
+                      // 直接隐藏会让用户以为「功能被砍了」。
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(s.tncGroupDisabled),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    } else {
+                      _showCreateGroupDialog(st);
+                    }
+                  },
+                ),
+                const SizedBox(height: 6),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -1357,6 +1444,17 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   Widget _listPane(AppState st, List<String> partners) {
+    final q = _searchCtrl.text.trim().toLowerCase();
+    final groups = q.isEmpty
+        ? st.chatGroups
+        : st.chatGroups
+            .where((g) =>
+                g.name.toLowerCase().contains(q) ||
+                g.groupCall.toLowerCase().contains(q))
+            .toList();
+    final people = q.isEmpty
+        ? partners
+        : partners.where((p) => p.toLowerCase().contains(q)).toList();
     return SoftCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -1373,71 +1471,73 @@ class _MessagesPageState extends State<MessagesPage> {
                   _manageHead(st, partners)
                 else
                   _listHead(st, partners),
+                if (_searchMode) ...[
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _searchCtrl,
+                    autofocus: true,
+                    onChanged: (_) => setState(() {}),
+                    style: ts(13),
+                    decoration: InputDecoration(
+                      hintText: S.of(context).chatSearchHint,
+                      hintStyle: ts(12, c: C.grey),
+                      prefixIcon:
+                          Icon(Icons.search_rounded, size: 18, color: C.grey),
+                      suffixIcon: q.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: S.of(context).clearSearch,
+                              icon: Icon(Icons.close_rounded,
+                                  size: 17, color: C.grey),
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() {});
+                              },
+                            ),
+                      isDense: true,
+                      filled: true,
+                      fillColor: C.bgSoft,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: C.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: C.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: C.blue, width: 1.2),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 if (_manageMode)
-                  Text(S.of(context).chatManageHint, style: ts(10, c: C.grey))
-                else
-                  // 快捷操作：新建会话 / 群发 / 新建群聊
-                  Row(
-                    children: [
-                      _convActionBtn(
-                        Icons.add_comment_rounded,
-                        S.of(context).newConversation,
-                        C.blue,
-                        () {
-                          _showAddConversationDialog(st);
-                        },
-                      ),
-                      SizedBox(width: 6),
-                      _convActionBtn(
-                        Icons.campaign_rounded,
-                        S.of(context).broadcastShort,
-                        C.purple,
-                        () {
-                          _showBroadcastDialog(st);
-                        },
-                      ),
-                      SizedBox(width: 6),
-                      _convActionBtn(
-                        Icons.group_add_rounded,
-                        S.of(context).newGroup,
-                        C.orange,
-                        () {
-                          if (!st.groupChatAllowed) {
-                            // 射频模式下群聊广播不可用：入口保留但说明原因，
-                            // 直接隐藏会让用户以为「功能被砍了」。
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(S.of(context).tncGroupDisabled),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                          } else {
-                                                    _showCreateGroupDialog(st);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
+                  Text(S.of(context).chatManageHint, style: ts(10, c: C.grey)),
               ],
             ),
           ),
           Divider(height: 1),
           // ─── 统一会话列表（群聊 + 单聊） ───
           Expanded(
-            child: st.chatGroups.isEmpty && partners.isEmpty
+            child: groups.isEmpty && people.isEmpty
                 ? Center(
                     child: Text(
-                      S.of(context).noConversations,
+                      q.isNotEmpty
+                          ? S.of(context).chatNoResult
+                          : S.of(context).noConversations,
                       style: ts(12, c: C.grey),
                     ),
                   )
                 : ListView.builder(
-                    itemCount: st.chatGroups.length + partners.length,
+                    itemCount: groups.length + people.length,
                     itemBuilder: (_, i) {
                       // 群聊在前，单聊在后
-                      if (i < st.chatGroups.length) {
-                        final g = st.chatGroups[i];
+                      if (i < groups.length) {
+                        final g = groups[i];
                         return _swipeable(
                           key: 'grp-${g.id}',
                           onDelete: () => _confirmDeleteConversation(
@@ -1448,7 +1548,7 @@ class _MessagesPageState extends State<MessagesPage> {
                           child: _groupListItem(st, g),
                         );
                       }
-                      final p = partners[i - st.chatGroups.length];
+                      final p = people[i - groups.length];
                       return _swipeable(
                         key: 'conv-$p',
                         onDelete: () => _confirmDeleteConversation(st, p, null),
@@ -1465,6 +1565,14 @@ class _MessagesPageState extends State<MessagesPage> {
   // ─── 会话管理（多选删除） ───
   /// 选中项总数
   int get _selCount => _selCalls.length + _selGroups.length;
+
+  /// 进入 / 退出会话搜索。
+  void _toggleSearch() {
+    setState(() {
+      _searchMode = !_searchMode;
+      if (!_searchMode) _searchCtrl.clear();
+    });
+  }
 
   /// 进入 / 退出管理模式
   void _toggleManage() {
@@ -1698,14 +1806,9 @@ class _MessagesPageState extends State<MessagesPage> {
 
   /// 普通模式头部：标题 + 消息计数 + 管理入口
   Widget _listHead(AppState st, List<String> partners) {
+    final hasConvs = st.chatGroups.isNotEmpty || partners.isNotEmpty;
     return Row(
       children: [
-        // 窄屏/横屏（列表栏仅 280 宽）下标题需可缩，否则加了
-        // 「管理」按钮后英文 Conversations 会溢出
-        // 必须用 Expanded（不要 Flexible + Spacer）：两者 flex 都是 1，
-        // 会各分走一半空白；Flexible 没占满的那份又被留到最右侧，
-        // 于是尾部的计数/管理按钮被顶离右边缘 —— 中文短标题「会话」实测偏 37.5px
-        // （英文标题够长会占满份额，碰巧掩盖这个 bug）。Expanded 吃掉全部剩余宽度。
         Expanded(
           child: Text(
             S.of(context).conversations,
@@ -1714,18 +1817,31 @@ class _MessagesPageState extends State<MessagesPage> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        _pill('${st.messages.length}', C.blue, C.blueBg),
-        if (st.chatGroups.isNotEmpty || partners.isNotEmpty) ...[
-          const SizedBox(width: 6),
-          // 可见的「管理」入口：不依赖长按这类隐藏手势
-          _pill(
+        if (hasConvs)
+          _iconBtn(
+            Icons.search_rounded,
+            S.of(context).search,
+            C.slate,
+            C.bgSoft,
+            _toggleSearch,
+          ),
+        if (hasConvs) const SizedBox(width: 6),
+        if (hasConvs)
+          _iconBtn(
+            Icons.checklist_rounded,
             S.of(context).manage,
             C.slate,
             C.bgSoft,
-            onTap: _toggleManage,
-            bold: false,
+            _toggleManage,
           ),
-        ],
+        if (hasConvs) const SizedBox(width: 6),
+        _iconBtn(
+          Icons.add_rounded,
+          S.of(context).chatNew,
+          C.blue,
+          C.blueBg,
+          () => _showChatCreateSheet(st),
+        ),
       ],
     );
   }
@@ -1998,22 +2114,44 @@ class _MessagesPageState extends State<MessagesPage> {
                 ],
               ),
             ),
-            if (unread > 0)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: C.orange,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '$unread',
-                  style: ts(9, c: Colors.white, w: FontWeight.w700),
-                ),
-              ),
+            const SizedBox(width: 8),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (last != null)
+                  Text(_chatClock(last.$3), style: ts(9.5, c: C.grey)),
+                if (last != null && unread > 0) const SizedBox(height: 4),
+                if (unread > 0)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: C.orange,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '$unread',
+                      style: ts(9, c: Colors.white, w: FontWeight.w700),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
     );
+  }
+
+  /// 会话列表右上角的时间：今天只显示 HH:mm，今年显示 MM/dd，跨年带年份。
+  String _chatClock(DateTime t) {
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    if (t.year == now.year && t.month == now.month && t.day == now.day) {
+      return '${two(t.hour)}:${two(t.minute)}';
+    }
+    if (t.year == now.year) return '${two(t.month)}/${two(t.day)}';
+    return '${t.year}/${two(t.month)}/${two(t.day)}';
   }
 
   /// 会话列表的最后一条预览。位置点消息给出可读文案（而不是空/坐标），
@@ -2114,18 +2252,29 @@ class _MessagesPageState extends State<MessagesPage> {
                 ],
               ),
             ),
-            if (unread > 0)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: C.blue,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '$unread',
-                  style: ts(9, c: Colors.white, w: FontWeight.w700),
-                ),
-              ),
+            const SizedBox(width: 8),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (last != null)
+                  Text(_chatClock(last.time), style: ts(9.5, c: C.grey)),
+                if (last != null && unread > 0) const SizedBox(height: 4),
+                if (unread > 0)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: C.blue,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '$unread',
+                      style: ts(9, c: Colors.white, w: FontWeight.w700),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -3351,44 +3500,6 @@ class _MessagesPageState extends State<MessagesPage> {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-        ),
-      ),
-    );
-  }
-
-  Widget _convActionBtn(
-    IconData icon,
-    String label,
-    Color color,
-    VoidCallback onTap,
-  ) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withValues(alpha: 0.25)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 14, color: color),
-              const SizedBox(width: 4),
-              // 英文标签明显更长（New conversation / Broadcast / New group），
-              // 必须 Flexible + ellipsis，否则会溢出 Expanded 分到的宽度
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ts(11, c: color, w: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

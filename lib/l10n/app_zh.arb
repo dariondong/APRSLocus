@@ -5447,5 +5447,8 @@
   "msgTxPathTip": "私聊、群发、位置查询和回执都从这条链路发出。位置/状态报文仍按上面的发射设置发送。",
   "beaconRateSection": "上报频率",
   "beaconContentSection": "上报内容",
-  "beaconStatusSection": "运行状态"
+  "beaconStatusSection": "运行状态",
+  "chatNew": "新建",
+  "chatSearchHint": "搜索会话或呼号",
+  "chatNoResult": "没有匹配的会话"
 }

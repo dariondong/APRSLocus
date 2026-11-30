@@ -80,6 +80,8 @@ KEYS_EXPLICIT = (
     'cracPasscodeGenerated',
     'settingsLayoutTitle', 'settingsLayoutList', 'settingsLayoutClassic',
     'settingsContents',
+    'chatNew',
+    'chatSearchHint', 'chatNoResult',
     'msgTxPath', 'msgTxPathTip',
     'beaconRateSection', 'beaconContentSection', 'beaconStatusSection',
 )

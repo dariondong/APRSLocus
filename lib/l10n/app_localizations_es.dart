@@ -11488,4 +11488,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get beaconStatusSection => 'Estado';
+
+  @override
+  String get chatNew => 'Nuevo';
+
+  @override
+  String get chatSearchHint => 'Buscar conversaciones o indicativos';
+
+  @override
+  String get chatNoResult => 'Ninguna conversación coincide';
 }

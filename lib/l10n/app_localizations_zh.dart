@@ -10932,6 +10932,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconStatusSection => '运行状态';
+
+  @override
+  String get chatNew => '新建';
+
+  @override
+  String get chatSearchHint => '搜索会话或呼号';
+
+  @override
+  String get chatNoResult => '没有匹配的会话';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21861,4 +21870,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get beaconStatusSection => '運作狀態';
+
+  @override
+  String get chatNew => '新增';
+
+  @override
+  String get chatSearchHint => '搜尋會話或呼號';
+
+  @override
+  String get chatNoResult => '沒有符合的會話';
 }
