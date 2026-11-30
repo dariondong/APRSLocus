@@ -1804,7 +1804,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get dataSourceTxHint =>
-      '複数のリンクを同時に有効にして受信できますが、**送信は 1 つだけ**です（右側のドット）。同じコールサインを 2 つのリンクから送ると重複パケットになります。';
+      '位置/状態ビーコンは既定で接続中の全経路に送り、メッセージは「メッセージ送信経路」で選んだ経路だけを使います。';
 
   @override
   String get dataSourceTxBadge => '送信';
@@ -11045,4 +11045,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsContents => '目次';
+
+  @override
+  String get msgTxPath => 'メッセージ送信経路';
+
+  @override
+  String get msgTxPathTip =>
+      'ダイレクトメッセージ、一斉送信、位置照会、ACK はこの経路から送ります。位置/状態ビーコンは上の送信設定に従います。';
 }

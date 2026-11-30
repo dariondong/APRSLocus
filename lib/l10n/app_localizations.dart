@@ -3539,7 +3539,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataSourceTxHint.
   ///
   /// In zh, this message translates to:
-  /// **'可以同时勾选多条链路一起收报文，但**发射只有一条**（右侧圆点为发射来源）——同一个呼号从两条链路发出去会造成重复报文。'**
+  /// **'位置/状态报文默认发往所有已连接链路；消息只走「消息发送路径」选中的那一条。'**
   String get dataSourceTxHint;
 
   /// No description provided for @dataSourceTxBadge.
@@ -19993,6 +19993,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'目录'**
   String get settingsContents;
+
+  /// No description provided for @msgTxPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息发送路径'**
+  String get msgTxPath;
+
+  /// No description provided for @msgTxPathTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'私聊、群发、位置查询和回执都从这条链路发出。位置/状态报文仍按上面的发射设置发送。'**
+  String get msgTxPathTip;
 }
 
 class _AppLocalizationsDelegate

@@ -731,7 +731,7 @@
   "agentToolFailed": "失败",
   "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
   "codeContributionTranslation": "翻译",
-  "dataSourceTxHint": "可以同时勾选多条链路一起收报文，但**发射只有一条**（右侧圆点为发射来源）——同一个呼号从两条链路发出去会造成重复报文。",
+  "dataSourceTxHint": "位置/状态报文默认发往所有已连接链路；消息只走「消息发送路径」选中的那一条。",
   "dataSourceTxBadge": "发射",
   "dataSourceIgateHint": "想当网关（把射频收到的报文转到互联网）就同时勾选 APRS-IS 与 TNC/音频，然后在下面打开「网关」。",
   "igateTitle": "网关（iGate）",
@@ -5442,5 +5442,7 @@
   "settingsLayoutList": "列表",
   "settingsLayoutClassic": "经典卡片",
   "cracPasscodeGenerated": "已按呼号生成 APRS-IS passcode",
-  "settingsContents": "目录"
+  "settingsContents": "目录",
+  "msgTxPath": "消息发送路径",
+  "msgTxPathTip": "私聊、群发、位置查询和回执都从这条链路发出。位置/状态报文仍按上面的发射设置发送。"
 }

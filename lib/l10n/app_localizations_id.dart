@@ -1840,7 +1840,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get dataSourceTxHint =>
-      'Beberapa tautan dapat diaktifkan sekaligus untuk menerima, tetapi **hanya satu yang memancar** (titik di kanan). Mengirim tanda panggil sama lewat dua tautan akan menduplikasi paket.';
+      'Beacon posisi/status dikirim ke semua jalur terhubung secara default; pesan hanya memakai Jalur pesan yang dipilih.';
 
   @override
   String get dataSourceTxBadge => 'TX';
@@ -11415,4 +11415,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsContents => 'Daftar isi';
+
+  @override
+  String get msgTxPath => 'Jalur pesan';
+
+  @override
+  String get msgTxPathTip =>
+      'Pesan langsung, siaran, permintaan posisi, dan ack memakai jalur ini. Beacon posisi/status tetap mengikuti pengaturan transmisi di atas.';
 }

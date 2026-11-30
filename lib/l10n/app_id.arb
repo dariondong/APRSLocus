@@ -682,7 +682,7 @@
   "agentToolFailed": "Gagal",
   "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
   "codeContributionTranslation": "Terjemahan",
-  "dataSourceTxHint": "Beberapa tautan dapat diaktifkan sekaligus untuk menerima, tetapi **hanya satu yang memancar** (titik di kanan). Mengirim tanda panggil sama lewat dua tautan akan menduplikasi paket.",
+  "dataSourceTxHint": "Beacon posisi/status dikirim ke semua jalur terhubung secara default; pesan hanya memakai Jalur pesan yang dipilih.",
   "dataSourceTxBadge": "TX",
   "dataSourceIgateHint": "Untuk menjadi gateway (meneruskan paket RF ke internet), aktifkan APRS-IS dan TNC/audio, lalu nyalakan \"Gateway\" di bawah.",
   "igateTitle": "Gateway (iGate)",
@@ -4763,5 +4763,7 @@
   "settingsLayoutList": "Daftar",
   "settingsLayoutClassic": "Kartu klasik",
   "cracPasscodeGenerated": "Passcode APRS-IS dibuat dari callsign",
-  "settingsContents": "Daftar isi"
+  "settingsContents": "Daftar isi",
+  "msgTxPath": "Jalur pesan",
+  "msgTxPathTip": "Pesan langsung, siaran, permintaan posisi, dan ack memakai jalur ini. Beacon posisi/status tetap mengikuti pengaturan transmisi di atas."
 }

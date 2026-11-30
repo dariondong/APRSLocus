@@ -681,7 +681,7 @@
   "agentToolFailed": "Falló",
   "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
   "codeContributionTranslation": "Traducción",
-  "dataSourceTxHint": "Puedes activar varios enlaces para recibir, pero **solo uno transmite** (el punto a la derecha). Enviar el mismo indicativo por dos enlaces duplicaría paquetes.",
+  "dataSourceTxHint": "Los beacons de posición/estado se envían a todos los enlaces conectados por defecto; los mensajes usan solo la Ruta de mensajes elegida.",
   "dataSourceTxBadge": "TX",
   "dataSourceIgateHint": "Para actuar como pasarela (reenviar paquetes de RF a internet), activa APRS-IS y TNC/audio, y luego enciende «Pasarela» abajo.",
   "igateTitle": "Pasarela (iGate)",
@@ -4763,5 +4763,7 @@
   "settingsLayoutList": "Lista",
   "settingsLayoutClassic": "Tarjetas clásicas",
   "cracPasscodeGenerated": "Passcode de APRS-IS generado desde el indicativo",
-  "settingsContents": "Contenido"
+  "settingsContents": "Contenido",
+  "msgTxPath": "Ruta de mensajes",
+  "msgTxPathTip": "Los mensajes directos, boletines, consultas de posición y acks usan este enlace. Los beacons de posición/estado siguen la configuración de transmisión de arriba."
 }

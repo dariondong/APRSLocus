@@ -731,7 +731,7 @@
   "agentToolFailed": "失敗",
   "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
   "codeContributionTranslation": "翻譯",
-  "dataSourceTxHint": "可以同時勾選多條鏈路一起收報文，但**發射只有一條**（右側圓點為發射來源）——同一個呼號從兩條鏈路發出去會造成重複報文。",
+  "dataSourceTxHint": "位置/狀態報文預設發往所有已連線鏈路；訊息只走「訊息傳送路徑」選中的那一條。",
   "dataSourceTxBadge": "發射",
   "dataSourceIgateHint": "想當閘道（把射頻收到的報文轉到網際網路）就同時勾選 APRS-IS 與 TNC/音訊，然後在下面打開「閘道」。",
   "igateTitle": "閘道（iGate）",
@@ -5351,5 +5351,7 @@
   "settingsLayoutList": "列表",
   "settingsLayoutClassic": "經典卡片",
   "cracPasscodeGenerated": "已依呼號產生 APRS-IS passcode",
-  "settingsContents": "目錄"
+  "settingsContents": "目錄",
+  "msgTxPath": "訊息傳送路徑",
+  "msgTxPathTip": "私訊、群發、位置查詢和回執都從這條鏈路發出。位置/狀態報文仍依上面的發射設定傳送。"
 }

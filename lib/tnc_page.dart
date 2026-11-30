@@ -108,6 +108,20 @@ class DataSourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    // 「消息发送路径」只在有多条可发射链路时才有得选；一条就按它发。
+    final msgOptions = <String>[
+      for (final src in const [
+        AppState.srcAprsIs,
+        AppState.srcAcn,
+        AppState.srcTnc,
+        AppState.srcAudio,
+      ])
+        if (state.enabledSources.contains(src) && AppState.canTransmit(src))
+          src,
+    ];
+    final msgValue = msgOptions.contains(state.dataSourceMsg)
+        ? state.dataSourceMsg
+        : (msgOptions.isNotEmpty ? msgOptions.first : state.dataSourceMsg);
     return SettingsSectionCard(
       title: s.dataSourceTitle,
       // 副标题「报文从哪里来」与下面每一行的说明都是小字，用户的原话是
@@ -230,6 +244,17 @@ class DataSourceCard extends StatelessWidget {
             MaterialPageRoute(builder: (_) => RigLinkPage(state: state)),
           ),
         ),
+        if (msgOptions.length > 1) ...[
+          SettingsChoice<String>(
+            s.msgTxPath,
+            value: msgValue,
+            options: msgOptions,
+            labelOf: (v) => _msgSourceLabel(s, v),
+            tip: s.msgTxPathTip,
+            onChanged: state.setTxMsgSource,
+          ),
+          SettingsHint(s.dataSourceTxHint),
+        ],
         // 「高级连接通道设置」：默认关 —— 关着时位置与状态报文发往所有
         // 已启用且连上的可发射链路（见 posTxTargets），不再逐条打勾；
         // 消息仍按上一次勾的那一条发。打开后每行右侧才出现位置那颗圆点。
@@ -639,6 +664,14 @@ class DataSourceCard extends StatelessWidget {
   /// 左边图标、中间三段文字、右边发射圆点 + 开关 + 箭头。原来的复选框和
   /// 那颗 tune 小按钮都换掉了 —— 复选框与开关做的是同一件事，而 tune 图标
   /// 的可点区域只有 15 px，手指按到边上没反应。
+  /// 消息发射路径下拉框里显示的名字（与上面每一行的标题一致）。
+  String _msgSourceLabel(S s, String src) {
+    if (src == AppState.srcAcn) return s.acnCardTitle;
+    if (src == AppState.srcTnc) return s.dataSourceTnc;
+    if (src == AppState.srcAudio) return s.dataSourceAudio;
+    return s.dataSourceAprsIs;
+  }
+
   Widget _tile(
     BuildContext context, {
     required String key,

@@ -1793,8 +1793,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get codeContributionTranslation => '翻译';
 
   @override
-  String get dataSourceTxHint =>
-      '可以同时勾选多条链路一起收报文，但**发射只有一条**（右侧圆点为发射来源）——同一个呼号从两条链路发出去会造成重复报文。';
+  String get dataSourceTxHint => '位置/状态报文默认发往所有已连接链路；消息只走「消息发送路径」选中的那一条。';
 
   @override
   String get dataSourceTxBadge => '发射';
@@ -10918,6 +10917,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsContents => '目录';
+
+  @override
+  String get msgTxPath => '消息发送路径';
+
+  @override
+  String get msgTxPathTip => '私聊、群发、位置查询和回执都从这条链路发出。位置/状态报文仍按上面的发射设置发送。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12708,8 +12713,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get codeContributionTranslation => '翻譯';
 
   @override
-  String get dataSourceTxHint =>
-      '可以同時勾選多條鏈路一起收報文，但**發射只有一條**（右側圓點為發射來源）——同一個呼號從兩條鏈路發出去會造成重複報文。';
+  String get dataSourceTxHint => '位置/狀態報文預設發往所有已連線鏈路；訊息只走「訊息傳送路徑」選中的那一條。';
 
   @override
   String get dataSourceTxBadge => '發射';
@@ -21833,4 +21837,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsContents => '目錄';
+
+  @override
+  String get msgTxPath => '訊息傳送路徑';
+
+  @override
+  String get msgTxPathTip => '私訊、群發、位置查詢和回執都從這條鏈路發出。位置/狀態報文仍依上面的發射設定傳送。';
 }

@@ -202,62 +202,69 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
           child: MaterialSurface(
             radius: 24,
             topOnly: true,
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: C.grey.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(2),
+            child: Material(
+              color: C.sheetFill,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
+              clipBehavior: Clip.antiAlias,
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: C.grey.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-                    child: Row(
-                      children: [
-                        Icon(Icons.toc_rounded, size: 18, color: widget.color),
-                        const SizedBox(width: 8),
-                        Text(s.settingsContents,
-                            style: ts(15, w: FontWeight.w800)),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+                      child: Row(
+                        children: [
+                          Icon(Icons.toc_rounded,
+                              size: 18, color: widget.color),
+                          const SizedBox(width: 8),
+                          Text(s.settingsContents,
+                              style: ts(15, w: FontWeight.w800)),
+                        ],
+                      ),
                     ),
-                  ),
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.only(bottom: 10),
-                      children: [
-                        for (final sec in widget.sections)
-                          ListTile(
-                            key: ValueKey('settings-jump-$sec'),
-                            dense: true,
-                            title: Text(
-                              sec,
-                              style: ts(
-                                13.5,
-                                w: _activeSection == sec
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                c: _activeSection == sec
-                                    ? widget.color
-                                    : C.slate,
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.only(bottom: 10),
+                        children: [
+                          for (final sec in widget.sections)
+                            ListTile(
+                              key: ValueKey('settings-jump-$sec'),
+                              dense: true,
+                              title: Text(
+                                sec,
+                                style: ts(
+                                  13.5,
+                                  w: _activeSection == sec
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  c: _activeSection == sec
+                                      ? widget.color
+                                      : C.slate,
+                                ),
                               ),
+                              trailing: _activeSection == sec
+                                  ? Icon(Icons.check_rounded,
+                                      size: 18, color: widget.color)
+                                  : null,
+                              onTap: () => Navigator.of(ctx).pop(sec),
                             ),
-                            trailing: _activeSection == sec
-                                ? Icon(Icons.check_rounded,
-                                    size: 18, color: widget.color)
-                                : null,
-                            onTap: () => Navigator.of(ctx).pop(sec),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -889,6 +896,117 @@ class SettingsNavRow extends StatelessWidget {
 /// 三段文字各说一件事：名称、状态行（通不通 + 地址，空字符串就整行不画）、
 /// 副标题（这条链路是什么 / 在哪儿配置）。平台不支持时 [enabled] 为 false：
 /// 开关换成一把锁，副标题把原因写出来。
+/// 设置卡片底部的主/次操作按钮。统一高度、圆角、字号，避免每个子页各写一套
+/// `padding: 7/10/11/12` 的按钮。
+enum SettingsActionKind { primary, secondary, danger }
+
+class SettingsActionButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  final SettingsActionKind kind;
+  final Color? color;
+  final bool expand;
+
+  const SettingsActionButton({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.onPressed,
+    this.kind = SettingsActionKind.primary,
+    this.color,
+    this.expand = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ??
+        (kind == SettingsActionKind.danger ? C.red : C.blue);
+    final primary = kind != SettingsActionKind.secondary;
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 16),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ts(12, w: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+    );
+    final style = primary
+        ? FilledButton.styleFrom(
+            backgroundColor: c,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: C.greyBg,
+            disabledForegroundColor: C.grey,
+            shape: shape,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          )
+        : OutlinedButton.styleFrom(
+            foregroundColor: c,
+            disabledForegroundColor: C.grey,
+            side: BorderSide(color: c.withValues(alpha: 0.45)),
+            shape: shape,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          );
+    final button = primary
+        ? FilledButton(onPressed: onPressed, style: style, child: child)
+        : OutlinedButton(onPressed: onPressed, style: style, child: child);
+    return SizedBox(
+      width: expand ? double.infinity : null,
+      height: 38,
+      child: button,
+    );
+  }
+}
+
+/// 卡片里的紧凑文字操作（清除、重置等）。不占一整行高度，放在统计行右侧。
+class SettingsInlineAction extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  final Color? color;
+
+  const SettingsInlineAction({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.onPressed,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? C.red;
+    final style = TextButton.styleFrom(
+      foregroundColor: c,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      minimumSize: const Size(0, 32),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+    final child = Text(label, style: ts(12, w: FontWeight.w600));
+    return icon == null
+        ? TextButton(onPressed: onPressed, style: style, child: child)
+        : TextButton.icon(
+            onPressed: onPressed,
+            icon: Icon(icon, size: 15),
+            label: child,
+            style: style,
+          );
+  }
+}
+
 class SettingsLinkEntry extends StatelessWidget {
   final String title;
   final String subtitle;

@@ -682,7 +682,7 @@
   "agentToolFailed": "失敗",
   "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
   "codeContributionTranslation": "翻訳",
-  "dataSourceTxHint": "複数のリンクを同時に有効にして受信できますが、**送信は 1 つだけ**です（右側のドット）。同じコールサインを 2 つのリンクから送ると重複パケットになります。",
+  "dataSourceTxHint": "位置/状態ビーコンは既定で接続中の全経路に送り、メッセージは「メッセージ送信経路」で選んだ経路だけを使います。",
   "dataSourceTxBadge": "送信",
   "dataSourceIgateHint": "ゲートウェイとして使う（RF のパケットをインターネットへ中継する）には、APRS-IS と TNC／オーディオの両方を有効にして、下の「ゲートウェイ」をオンにします。",
   "igateTitle": "ゲートウェイ（iGate）",
@@ -4763,5 +4763,7 @@
   "settingsLayoutList": "リスト",
   "settingsLayoutClassic": "クラシックカード",
   "cracPasscodeGenerated": "コールサインから APRS-IS passcode を生成しました",
-  "settingsContents": "目次"
+  "settingsContents": "目次",
+  "msgTxPath": "メッセージ送信経路",
+  "msgTxPathTip": "ダイレクトメッセージ、一斉送信、位置照会、ACK はこの経路から送ります。位置/状態ビーコンは上の送信設定に従います。"
 }

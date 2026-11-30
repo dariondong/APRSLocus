@@ -749,7 +749,7 @@
   "agentToolFailed": "Failed",
   "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
   "codeContributionTranslation": "Translation",
-  "dataSourceTxHint": "You can enable several links at once to receive from all of them, but **only one transmits** (the dot on the right). Sending the same callsign over two links would duplicate packets.",
+  "dataSourceTxHint": "Position/status beacons go to every connected link by default; messages use only the selected Message path.",
   "dataSourceTxBadge": "TX",
   "dataSourceIgateHint": "To run a gateway (relay RF packets to the internet), enable both APRS-IS and TNC/audio, then turn on “Gateway” below.",
   "igateTitle": "Gateway (iGate)",
@@ -4763,5 +4763,7 @@
   "settingsLayoutList": "List",
   "settingsLayoutClassic": "Classic cards",
   "cracPasscodeGenerated": "APRS-IS passcode generated from callsign",
-  "settingsContents": "Contents"
+  "settingsContents": "Contents",
+  "msgTxPath": "Message path",
+  "msgTxPathTip": "Direct messages, bulletins, position requests and acks use this link. Position/status beacons still follow the transmit settings above."
 }

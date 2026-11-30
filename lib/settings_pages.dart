@@ -317,23 +317,11 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
             _advancedMenu(context, st),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  // 未连接时**不发**，只在下面 `_transmit` 里给一句
-                  // 「请先连接链路」——按钮本身不禁用，否则用户不知道
-                  // 为什么点了没反应。
-                  onPressed: () => _transmit(context),
-                  icon: const Icon(Icons.campaign_rounded, size: 16),
-                  label: Text(S.of(context).txButton,
-                      style: ts(12, c: Colors.white, w: FontWeight.w700)),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: C.purple,
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
+              child: SettingsActionButton(
+                label: S.of(context).txButton,
+                icon: Icons.campaign_rounded,
+                color: C.purple,
+                onPressed: () => _transmit(context),
               ),
             ),
           ],
@@ -1364,7 +1352,10 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
                 child: Row(children: [
                   Expanded(
-                    child: OutlinedButton.icon(
+                    child: SettingsActionButton(
+                      label: S.of(context).applyCoordinates,
+                      icon: Icons.my_location_rounded,
+                      color: C.blue,
                       onPressed: () {
                         final lat = double.tryParse(_myLat.text.trim());
                         final lng = double.tryParse(_myLng.text.trim());
@@ -1383,32 +1374,20 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                           ),
                         );
                       },
-                      icon: Icon(Icons.my_location_rounded, size: 15),
-                      label: Text(S.of(context).applyCoordinates),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: C.blue,
-                        side: BorderSide(color: C.blue.withValues(alpha: 0.5)),
-                        padding: const EdgeInsets.symmetric(vertical: 7),
-                        textStyle: ts(11, w: FontWeight.w600),
-                      ),
                     ),
                   ),
                   SizedBox(width: 8),
                   Expanded(
-                    child: OutlinedButton.icon(
+                    child: SettingsActionButton(
+                      label: S.of(context).pickOnMap,
+                      icon: Icons.edit_location_alt_rounded,
+                      kind: SettingsActionKind.secondary,
+                      color: C.orange,
                       onPressed: () {
                         // 先关闭设置子页面，再进入地图选点
                         Navigator.of(context).pop();
                         st.startPick();
                       },
-                      icon: Icon(Icons.edit_location_alt_rounded, size: 15),
-                      label: Text(S.of(context).pickOnMap),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: C.orange,
-                        side: BorderSide(color: C.orange.withValues(alpha: 0.5)),
-                        padding: const EdgeInsets.symmetric(vertical: 7),
-                        textStyle: ts(11, w: FontWeight.w600),
-                      ),
                     ),
                   ),
                 ]),
@@ -1694,27 +1673,21 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             if (st.stepsStatus == StepsStatus.needPermission)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final ok = await st.requestStepsPermission();
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(ok
-                            ? S.of(context).stepsGranted
-                            : S.of(context).stepsDenied),
-                        behavior: SnackBarBehavior.floating,
-                      ));
-                    },
-                    icon: const Icon(Icons.directions_walk_rounded, size: 16),
-                    label: Text(S.of(context).stepsGrant),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: C.orange,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      textStyle: ts(12, w: FontWeight.w600),
-                    ),
-                  ),
+                child: SettingsActionButton(
+                  label: S.of(context).stepsGrant,
+                  icon: Icons.directions_walk_rounded,
+                  kind: SettingsActionKind.secondary,
+                  color: C.orange,
+                  onPressed: () async {
+                    final ok = await st.requestStepsPermission();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(ok
+                          ? S.of(context).stepsGranted
+                          : S.of(context).stepsDenied),
+                      behavior: SnackBarBehavior.floating,
+                    ));
+                  },
                 ),
               ),
             // 卫星数：如实回显「现在几颗」（来源不说就是「—」，不是 0 ——
@@ -1745,28 +1718,23 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     SettingsHint(S.of(context).beaconRfEnableHint,
                         color: C.orange,
                         icon: Icons.warning_amber_rounded),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 40,
-                      child: FilledButton.icon(
-                        onPressed: () async {
-                          await st.enableRfBeacon();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                  '${S.of(context).beaconRfEnabled}'
-                                  ' · ${S.of(context).beaconRfEnableWarn}'),
-                              backgroundColor: C.green,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.wifi_tethering_rounded, size: 16),
-                        label: Text(S.of(context).beaconRfEnableAction,
-                            style: ts(12, c: Colors.white, w: FontWeight.w700)),
-                        style: FilledButton.styleFrom(backgroundColor: C.orange),
-                      ),
+                    SettingsActionButton(
+                      label: S.of(context).beaconRfEnableAction,
+                      icon: Icons.wifi_tethering_rounded,
+                      color: C.orange,
+                      onPressed: () async {
+                        await st.enableRfBeacon();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                                '${S.of(context).beaconRfEnabled}'
+                                ' · ${S.of(context).beaconRfEnableWarn}'),
+                            backgroundColor: C.green,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -1809,19 +1777,13 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             else if (!st.loc.running)
               Padding(
                 padding: const EdgeInsets.all(14),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: st.startTracking,
-                    icon: Icon(Icons.gps_fixed_rounded, size: 16),
-                    label: Text(st.myHasFix ? S.of(context).relocate : S.of(context).startGps),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: C.blue,
-                      side: BorderSide(color: C.blue.withValues(alpha: 0.5)),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      textStyle: ts(12, w: FontWeight.w600),
-                    ),
-                  ),
+                child: SettingsActionButton(
+                  label: st.myHasFix
+                      ? S.of(context).relocate
+                      : S.of(context).startGps,
+                  icon: Icons.gps_fixed_rounded,
+                  color: C.blue,
+                  onPressed: st.startTracking,
                 ),
               )
             else
@@ -2723,21 +2685,14 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
         SettingsHint(S.of(context).connTncSourceHint),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-          child: SizedBox(
-            width: double.infinity,
-            height: 42,
-            child: OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => DeviceSettingsPage(state: st),
-                ),
-              ),
-              icon: const Icon(Icons.tune_rounded, size: 16),
-              label: Text(S.of(context).kissParamsTitle),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: C.indigo,
-                side: BorderSide(color: C.indigo.withValues(alpha: 0.5)),
-                textStyle: ts(12, w: FontWeight.w600),
+          child: SettingsActionButton(
+            label: S.of(context).kissParamsTitle,
+            icon: Icons.tune_rounded,
+            kind: SettingsActionKind.secondary,
+            color: C.indigo,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DeviceSettingsPage(state: st),
               ),
             ),
           ),
@@ -2803,75 +2758,45 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
           child: Row(
             children: [
-              if (isIcom) ...[
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => Ic705DevicePage(state: st),
-                      ),
-                    ),
-                    icon: const Icon(Icons.wifi_tethering_rounded, size: 16),
-                    label: Text(S.of(context).icomLanTitle,
-                        style: ts(12, w: FontWeight.w600)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: C.cyan,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => AudioSettingsPage(state: st),
-                      ),
-                    ),
-                    icon: const Icon(Icons.tune_rounded, size: 16),
-                    label: Text(S.of(context).audioSettings,
-                        style: ts(12, w: FontWeight.w600)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: C.cyan,
-                      side: BorderSide(color: C.cyan.withValues(alpha: 0.5)),
+              Expanded(
+                child: SettingsActionButton(
+                  label: isIcom
+                      ? S.of(context).icomLanTitle
+                      : S.of(context).audioSettings,
+                  icon: isIcom
+                      ? Icons.wifi_tethering_rounded
+                      : Icons.tune_rounded,
+                  kind: SettingsActionKind.primary,
+                  color: C.cyan,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => isIcom
+                          ? Ic705DevicePage(state: st)
+                          : AudioSettingsPage(state: st),
                     ),
                   ),
                 ),
-              ] else ...[
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => AudioSettingsPage(state: st),
-                      ),
-                    ),
-                    icon: const Icon(Icons.tune_rounded, size: 16),
-                    label: Text(S.of(context).audioSettings,
-                        style: ts(12, w: FontWeight.w600)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: C.cyan,
-                      side: BorderSide(color: C.cyan.withValues(alpha: 0.5)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => Ic705DevicePage(state: st),
-                      ),
-                    ),
-                    icon: const Icon(Icons.wifi_tethering_rounded, size: 16),
-                    label: Text(S.of(context).icomLanTitle,
-                        style: ts(12, w: FontWeight.w600)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: C.cyan,
-                      side: BorderSide(color: C.cyan.withValues(alpha: 0.5)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: SettingsActionButton(
+                  label: isIcom
+                      ? S.of(context).audioSettings
+                      : S.of(context).icomLanTitle,
+                  icon: isIcom
+                      ? Icons.tune_rounded
+                      : Icons.wifi_tethering_rounded,
+                  kind: SettingsActionKind.secondary,
+                  color: C.cyan,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => isIcom
+                          ? AudioSettingsPage(state: st)
+                          : Ic705DevicePage(state: st),
                     ),
                   ),
                 ),
-              ],
+              ),
             ],
           ),
         ),
@@ -2915,21 +2840,14 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
         SettingsHint(S.of(context).dataSourcePkwdwplHint, color: C.orange),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-          child: SizedBox(
-            width: double.infinity,
-            height: 42,
-            child: OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => PkwdwplDevicePage(state: st),
-                ),
-              ),
-              icon: const Icon(Icons.tune_rounded, size: 16),
-              label: Text(S.of(context).pkwdwplDeviceTitle,
-                  style: ts(12, w: FontWeight.w600)),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: C.green,
-                side: BorderSide(color: C.green.withValues(alpha: 0.5)),
+          child: SettingsActionButton(
+            label: S.of(context).pkwdwplDeviceTitle,
+            icon: Icons.tune_rounded,
+            kind: SettingsActionKind.secondary,
+            color: C.green,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => PkwdwplDevicePage(state: st),
               ),
             ),
           ),
@@ -4390,21 +4308,14 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                   children: [
                 _clearDataItem(S.of(context).chatHistory,
                     S.of(context).nMessages('${st.messages.length}')),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: SettingsInlineAction(
+                    label: S.of(context).clearMessages,
+                    icon: Icons.delete_sweep_rounded,
+                    color: C.red,
                     onPressed: _confirmClearMessages,
-                    icon: const Icon(Icons.delete_sweep_rounded, size: 16),
-                    label: Text(S.of(context).clearMessages),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: C.red,
-                      side: BorderSide(color: C.red.withValues(alpha: 0.4)),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      textStyle: ts(12, w: FontWeight.w700),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
                   ),
                 ),
               ]),
@@ -4427,22 +4338,15 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                   children: [
                 _clearDataItem(S.of(context).stationList,
                     S.of(context).nItems('${st.stations.length}')),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: SettingsInlineAction(
+                    label: S.of(context).clearStations,
+                    icon: Icons.delete_sweep_rounded,
+                    color: C.red,
                     onPressed:
                         st.stations.isEmpty ? null : _confirmClearStations,
-                    icon: const Icon(Icons.delete_sweep_rounded, size: 16),
-                    label: Text(S.of(context).clearStations),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: C.red,
-                      side: BorderSide(color: C.red.withValues(alpha: 0.4)),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      textStyle: ts(12, w: FontWeight.w700),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
                   ),
                 ),
               ]),
@@ -4491,26 +4395,17 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                   onChanged: (v) => setState(() => _pruneDays = v),
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _pruneDays <= 0 ? null : _confirmPrune,
-                    icon: const Icon(Icons.delete_sweep_rounded, size: 16),
-                    label: Text(_pruneDays <= 0
-                        ? S.of(context).prunePickDays
-                        : st.prunableStationCountFor(_pruneDays) == 0
-                            ? S.of(context).pruneNone
-                            : S.of(context).prunePreview(
-                                '${st.prunableStationCountFor(_pruneDays)}')),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: C.orange,
-                      side: BorderSide(color: C.orange.withValues(alpha: 0.4)),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      textStyle: ts(12, w: FontWeight.w700),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
+                SettingsActionButton(
+                  label: _pruneDays <= 0
+                      ? S.of(context).prunePickDays
+                      : st.prunableStationCountFor(_pruneDays) == 0
+                          ? S.of(context).pruneNone
+                          : S.of(context).prunePreview(
+                              '${st.prunableStationCountFor(_pruneDays)}'),
+                  icon: Icons.delete_sweep_rounded,
+                  kind: SettingsActionKind.secondary,
+                  color: C.orange,
+                  onPressed: _pruneDays <= 0 ? null : _confirmPrune,
                 ),
               ]),
             ),
@@ -4555,19 +4450,11 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                   ]),
                 ),
                 SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _confirmClearAll(),
-                    icon: Icon(Icons.delete_forever_rounded, size: 18),
-                    label: Text(S.of(context).confirmClearAllData),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: C.red,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
+                SettingsActionButton(
+                  label: S.of(context).confirmClearAllData,
+                  icon: Icons.delete_forever_rounded,
+                  kind: SettingsActionKind.danger,
+                  onPressed: () => _confirmClearAll(),
                 ),
               ]),
             ),
@@ -4611,19 +4498,11 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                   ]),
                 ),
                 SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _confirmFactoryReset,
-                    icon: Icon(Icons.settings_backup_restore_rounded, size: 18),
-                    label: Text(S.of(context).factoryResetButton),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: C.red,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
+                SettingsActionButton(
+                  label: S.of(context).factoryResetButton,
+                  icon: Icons.settings_backup_restore_rounded,
+                  kind: SettingsActionKind.danger,
+                  onPressed: _confirmFactoryReset,
                 ),
               ]),
             ),

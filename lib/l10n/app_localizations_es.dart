@@ -1852,7 +1852,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dataSourceTxHint =>
-      'Puedes activar varios enlaces para recibir, pero **solo uno transmite** (el punto a la derecha). Enviar el mismo indicativo por dos enlaces duplicaría paquetes.';
+      'Los beacons de posición/estado se envían a todos los enlaces conectados por defecto; los mensajes usan solo la Ruta de mensajes elegida.';
 
   @override
   String get dataSourceTxBadge => 'TX';
@@ -11472,4 +11472,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsContents => 'Contenido';
+
+  @override
+  String get msgTxPath => 'Ruta de mensajes';
+
+  @override
+  String get msgTxPathTip =>
+      'Los mensajes directos, boletines, consultas de posición y acks usan este enlace. Los beacons de posición/estado siguen la configuración de transmisión de arriba.';
 }

@@ -80,6 +80,7 @@ KEYS_EXPLICIT = (
     'cracPasscodeGenerated',
     'settingsLayoutTitle', 'settingsLayoutList', 'settingsLayoutClassic',
     'settingsContents',
+    'msgTxPath', 'msgTxPathTip',
 )
 
 

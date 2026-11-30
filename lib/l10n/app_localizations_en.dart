@@ -1843,7 +1843,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataSourceTxHint =>
-      'You can enable several links at once to receive from all of them, but **only one transmits** (the dot on the right). Sending the same callsign over two links would duplicate packets.';
+      'Position/status beacons go to every connected link by default; messages use only the selected Message path.';
 
   @override
   String get dataSourceTxBadge => 'TX';
@@ -11401,4 +11401,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsContents => 'Contents';
+
+  @override
+  String get msgTxPath => 'Message path';
+
+  @override
+  String get msgTxPathTip =>
+      'Direct messages, bulletins, position requests and acks use this link. Position/status beacons still follow the transmit settings above.';
 }
