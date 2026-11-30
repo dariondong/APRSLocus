@@ -4757,5 +4757,9 @@
   "themeDesc": "配色 · アイコン · フォント",
   "oobeChinaPrompt": "B コールサインを検出しました。操作免許を確認するとコールサインと passcode が自動入力され、自分で調べる必要はありません。",
   "oobeChinaVerifyFree": "操作免許を確認（passcode 不要）",
-  "oobeChinaSkipHint": "確認しなくても続行できます。passcode は空欄（受信のみ）にするか、コールサインから計算できます。"
+  "oobeChinaSkipHint": "確認しなくても続行できます。passcode は空欄（受信のみ）にするか、コールサインから計算できます。",
+  "oobeChinaNoService": "このビルドには操作免許の照会サービスが設定されていないため、オンライン確認はできません。当面はコールサインから passcode を計算するか、「無線機」ページで後で再試行してください。",
+  "settingsLayoutTitle": "レイアウト",
+  "settingsLayoutList": "リスト",
+  "settingsLayoutClassic": "クラシックカード"
 }

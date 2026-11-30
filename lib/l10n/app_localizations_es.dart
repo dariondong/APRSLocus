@@ -11451,4 +11451,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get oobeChinaSkipHint =>
       'Puedes continuar sin verificar: deja el passcode vacío para solo recibir o calcúlalo desde el indicativo.';
+
+  @override
+  String get oobeChinaNoService =>
+      'Esta compilación no tiene configurado el servicio de consulta de licencias, así que la verificación en línea no está disponible. Calcula el passcode desde el indicativo o reinténtalo más tarde en la página Radio.';
+
+  @override
+  String get settingsLayoutTitle => 'Diseño';
+
+  @override
+  String get settingsLayoutList => 'Lista';
+
+  @override
+  String get settingsLayoutClassic => 'Tarjetas clásicas';
 }

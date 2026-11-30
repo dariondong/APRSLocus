@@ -22,9 +22,9 @@ class FeaturePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: state,
-      builder: (context, _) => SettingsPageShell(
+    return SettingsStateBuilder(
+      state: state,
+      builder: (context) => SettingsPageShell(
         title: s.featureModeTitle,
         subtitle: s.featureModeDesc,
         icon: Icons.tune_rounded,

@@ -172,6 +172,8 @@ const List<BackupGroupSpec> kBackupGroups = [
     // 关窗口时收进托盘（桌面三平台）：与上面几条同类的显示偏好 ——
     // 用户在旧机上把这一档关了，新机上不该又被拦着关不掉窗口。
     'closeToTray',
+    // 设置主页的列表 / 经典布局也是显示偏好，换机后保持用户选的那一种。
+    'settingsLayout',
     'uiScale', 'mapType', 'updateChannel', 'heatLevel',
     // 装上新版以后那个安装包怎么处理（问 / 删 / 留）：用户自己的偏好，
     // 换机后回到「每次询问」不算错，但他选过「自动删除」就该继续照做。

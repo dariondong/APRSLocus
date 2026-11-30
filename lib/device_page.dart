@@ -33,7 +33,8 @@ import 'widgets.dart';
 /// 来源。折叠后默认一屏内能看到 ①②③ 与两个入口。
 class DeviceOverviewPage extends StatefulWidget {
   final AppState state;
-  const DeviceOverviewPage({super.key, required this.state});
+  final String? initialSection;
+  const DeviceOverviewPage({super.key, required this.state, this.initialSection});
 
   @override
   State<DeviceOverviewPage> createState() => _DeviceOverviewPageState();
@@ -48,15 +49,23 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: state,
-      builder: (context, _) => SettingsPageShell(
+    return SettingsStateBuilder(
+      state: state,
+      builder: (context) => SettingsPageShell(
         guideId: 'device',
         title: s.deviceOverviewTitle,
         // 页副标题「数据来源、链路状态与自检」只是把这页有几块念了一遍 ——
         // 用户说「设备页太多小字了」，这类描述结构的小字先删。
         icon: Icons.devices_other_rounded,
         color: C.indigo,
+        initialSection: widget.initialSection,
+        sections: [
+          s.igateTitle,
+          s.deviceCurrentLink,
+          s.deviceEntries,
+          s.diagTitle,
+          s.deviceLogTitle,
+        ],
         body: Column(children: [
           // 数据来源（多选 + 发射来源）
           DataSourceCard(

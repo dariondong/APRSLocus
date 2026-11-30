@@ -11396,4 +11396,17 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get oobeChinaSkipHint =>
       'Anda bisa lanjut tanpa verifikasi: kosongkan passcode untuk hanya menerima, atau hitung dari callsign.';
+
+  @override
+  String get oobeChinaNoService =>
+      'Build ini tidak memiliki layanan pencarian lisensi, jadi verifikasi online tidak tersedia. Hitung passcode dari callsign untuk sementara, atau coba lagi nanti di halaman Radio.';
+
+  @override
+  String get settingsLayoutTitle => 'Tata letak';
+
+  @override
+  String get settingsLayoutList => 'Daftar';
+
+  @override
+  String get settingsLayoutClassic => 'Kartu klasik';
 }

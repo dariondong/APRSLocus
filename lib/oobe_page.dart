@@ -578,6 +578,11 @@ class _OobePageState extends State<OobePage> {
   /// 不同意就什么都不发。未配置查询地址的构建里按钮根本不会出现。
   Future<void> _verifyChinaCert() async {
     final s = S.of(context);
+    // 本地开发包可能没注入查询地址：给一句人话，而不是点完没反应。
+    if (!cracCertConfigured) {
+      _toast(s.oobeChinaNoService);
+      return;
+    }
     final name = TextEditingController();
     final cert = TextEditingController();
     var agreed = false;
@@ -1379,7 +1384,7 @@ class _OobePageState extends State<OobePage> {
               // 非中国呼号不摆这张卡：passcode 已经按呼号自动算好，
               // 再放一块「中国大陆操作员」只会让人以为选错了地区。
               if (!isChina) return const SizedBox.shrink();
-              final canVerify = cracCertConfigured;
+              final available = cracCertConfigured;
               return Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -1411,9 +1416,9 @@ class _OobePageState extends State<OobePage> {
                     ),
                     SizedBox(height: 6),
                     Text(
-                      canVerify
+                      available
                           ? S.of(context).oobeChinaPrompt
-                          : S.of(context).oobeChinaDesc,
+                          : S.of(context).oobeChinaNoService,
                       style: ts(11, c: C.slate, h: 1.5),
                     ),
                     SizedBox(height: 10),
@@ -1423,7 +1428,7 @@ class _OobePageState extends State<OobePage> {
                       children: [
                         // 有证书的人走「验证」这条路：成功后呼号与 passcode
                         // 都会自动填好，所以把它放在第一个。
-                        if (canVerify)
+                        if (available)
                           FilledButton.icon(
                             onPressed: _verifyChinaCert,
                             icon: const Icon(
@@ -1459,7 +1464,7 @@ class _OobePageState extends State<OobePage> {
                         ),
                       ],
                     ),
-                    if (canVerify) ...[
+                    if (available) ...[
                       SizedBox(height: 8),
                       Text(
                         S.of(context).oobeChinaSkipHint,

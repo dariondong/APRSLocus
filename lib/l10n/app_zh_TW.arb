@@ -5345,5 +5345,9 @@
   "themeDesc": "配色 · 圖示 · 字型",
   "oobeChinaPrompt": "偵測到 B 呼號：驗證操作證後可自動填好呼號與 passcode，不用自己找 passcode。",
   "oobeChinaVerifyFree": "驗證操作證（免填 passcode）",
-  "oobeChinaSkipHint": "不驗證也能繼續；passcode 可留空（只接收），或依呼號自動計算。"
+  "oobeChinaSkipHint": "不驗證也能繼續；passcode 可留空（只接收），或依呼號自動計算。",
+  "oobeChinaNoService": "目前建置未設定操作證查詢服務，暫時無法線上驗證；可先依呼號自動計算 passcode，或稍後在「電台」頁重試。",
+  "settingsLayoutTitle": "版面",
+  "settingsLayoutList": "列表",
+  "settingsLayoutClassic": "經典卡片"
 }

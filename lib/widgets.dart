@@ -253,8 +253,10 @@ class SoftCard extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+    // 用普通 Container 而不是 AnimatedContainer：全应用几十张卡片，
+    // 每张都挂一个隐式动画控制器，重建设置页/列表时都要重算一遍 tween。
+    // 卡片底色只在切主题时变，那一瞬间的过渡不值得每次重建都付这笔钱。
+    return Container(
       padding: padding,
       decoration: cardDeco(bg: color, r: radius),
       child: onTap != null

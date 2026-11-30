@@ -40,7 +40,8 @@ import 'agent_ui.dart';
 /// ─── 电台设置 ───
 class StationSettingsPage extends StatefulWidget {
   final AppState state;
-  const StationSettingsPage({super.key, required this.state});
+  final String? initialSection;
+  const StationSettingsPage({super.key, required this.state, this.initialSection});
   @override
   State<StationSettingsPage> createState() => _StationSettingsPageState();
 }
@@ -279,9 +280,9 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsSectionCard(
+    return SettingsStateBuilder(
+      state: st,
+      builder: (context) => SettingsSectionCard(
         title: S.of(context).stationIdentity,
         subtitle: S.of(context).settingsStationIdentitySubtitle,
         icon: Icons.badge_rounded,
@@ -525,13 +526,19 @@ class _StationSettingsPageState extends State<StationSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
+    return SettingsStateBuilder(
+      state: st,
+      builder: (context) => SettingsPageShell(
         title: S.of(context).stationSettings2,
         subtitle: S.of(context).stationSettingsDetail,
         icon: Icons.person_rounded,
         color: C.blue,
+        initialSection: widget.initialSection,
+        sections: [
+          S.of(context).stationIdentity,
+          if (cracCallSupported(st.myBaseCall)) S.of(context).cracCertInfo,
+          S.of(context).displayInfo,
+        ],
         body: Column(children: [
           StationIdentityCard(state: st),
           _certCard(),
@@ -1076,7 +1083,8 @@ List<(String, IconData)> _smartQuickSymbols(S s) => [
 /// ─── 定位上报设置 ───
 class BeaconSettingsPage extends StatefulWidget {
   final AppState state;
-  const BeaconSettingsPage({super.key, required this.state});
+  final String? initialSection;
+  const BeaconSettingsPage({super.key, required this.state, this.initialSection});
   @override
   State<BeaconSettingsPage> createState() => _BeaconSettingsPageState();
 }
@@ -1334,13 +1342,21 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
+    return SettingsStateBuilder(
+      state: st,
+      builder: (context) => SettingsPageShell(
         title: S.of(context).beaconSettings,
         subtitle: S.of(context).beaconSettingsDetail,
         icon: Icons.my_location_rounded,
         color: C.green,
+        initialSection: widget.initialSection,
+        sections: [
+          S.of(context).locationSource,
+          if (!st.useSimLocation) S.of(context).locationMode,
+          S.of(context).powerSave,
+          S.of(context).beaconingSection,
+          S.of(context).consentSection,
+        ],
         body: Column(children: [
           SettingsSectionCard(
           title: S.of(context).locationSource,
@@ -2488,7 +2504,8 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
 /// ─── 连接设置 ───
 class ConnectionSettingsPage extends StatefulWidget {
   final AppState state;
-  const ConnectionSettingsPage({super.key, required this.state});
+  final String? initialSection;
+  const ConnectionSettingsPage({super.key, required this.state, this.initialSection});
   @override
   State<ConnectionSettingsPage> createState() => _ConnectionSettingsPageState();
 }
@@ -2527,9 +2544,9 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) {
+    return SettingsStateBuilder(
+      state: st,
+      builder: (context) {
         // 同步过滤器数值（filterFollow 等模式下可能外部变化）
         _syncFilterControllers(st);
         return SettingsPageShell(
@@ -2537,6 +2554,20 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
           subtitle: S.of(context).connectionSettingsSubtitle,
           icon: Icons.wifi_rounded,
           color: C.purple,
+          initialSection: widget.initialSection,
+          sections: [
+            S.of(context).sourceGroupInternet,
+            S.of(context).filter,
+            if (st.tncOn) S.of(context).dataSourceTncDesc,
+            if (st.audioOn)
+              st.audio.config.source == AudioSource.icomLan
+                  ? S.of(context).icomSwitchTitle(st.audio.config.icomLan.model.id)
+                  : S.of(context).dataSourceAudioDesc,
+            if (st.pkwdwplOn) S.of(context).dataSourcePkwdwplDesc,
+            S.of(context).msgRecvTitle,
+            S.of(context).msgResend,
+            S.of(context).receiveFilter,
+          ],
           body: Column(children: [
             // 一级页只摆两条互联网链路的入口：点进去才是各自的地址、端口、
             // 凭证与发射圆点。用户：「netcn 是等价 is」—— 两条都是「一条 TCP
@@ -3431,7 +3462,8 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
 /// ─── 显示设置 ───
 class DisplaySettingsPage extends StatefulWidget {
   final AppState state;
-  const DisplaySettingsPage({super.key, required this.state});
+  final String? initialSection;
+  const DisplaySettingsPage({super.key, required this.state, this.initialSection});
   @override
   State<DisplaySettingsPage> createState() => _DisplaySettingsPageState();
 }
@@ -3441,13 +3473,15 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
+    return SettingsStateBuilder(
+      state: st,
+      builder: (context) => SettingsPageShell(
         title: S.of(context).displaySettings2,
         subtitle: S.of(context).settingsSubtitle,
         icon: Icons.palette_rounded,
         color: C.cyan,
+        initialSection: widget.initialSection,
+        sections: [S.of(context).all, S.of(context).map],
         body: Column(children: [
           // ⚠ 这个子页里**不再**放公告横幅（用户：「不要在子页留了」）。
           // 公告的入口只有两处：主页/地图那条横幅（[NoticeBanner]），以及
@@ -4325,16 +4359,19 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
 /// 改名只会带来无意义的 churn。
 class DeviceSettingsPage extends StatelessWidget {
   final AppState state;
-  const DeviceSettingsPage({super.key, required this.state});
+  final String? initialSection;
+  const DeviceSettingsPage({super.key, required this.state, this.initialSection});
 
   @override
-  Widget build(BuildContext context) => DeviceOverviewPage(state: state);
+  Widget build(BuildContext context) =>
+      DeviceOverviewPage(state: state, initialSection: initialSection);
 }
 
 /// ─── 数据维护 ───
 class DataSettingsPage extends StatefulWidget {
   final AppState state;
-  const DataSettingsPage({super.key, required this.state});
+  final String? initialSection;
+  const DataSettingsPage({super.key, required this.state, this.initialSection});
   @override
   State<DataSettingsPage> createState() => _DataSettingsPageState();
 }
@@ -4422,13 +4459,23 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
+    return SettingsStateBuilder(
+      state: st,
+      builder: (context) => SettingsPageShell(
         title: S.of(context).dataMaintenance,
         subtitle: S.of(context).dataCatDesc,
         icon: Icons.storage_rounded,
         color: C.red,
+        initialSection: widget.initialSection,
+        sections: [
+          S.of(context).storageLimit,
+          S.of(context).chatRecords,
+          S.of(context).stationList,
+          S.of(context).pruneOldData,
+          S.of(context).clearAllData,
+          S.of(context).factoryReset,
+          S.of(context).offlineMap,
+        ],
         body: Column(children: [
         _storageCard(),
         const SizedBox(height: 16),
@@ -4941,7 +4988,8 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
 /// ─── 高级设置 ───
 class AdvancedSettingsPage extends StatefulWidget {
   final AppState state;
-  const AdvancedSettingsPage({super.key, required this.state});
+  final String? initialSection;
+  const AdvancedSettingsPage({super.key, required this.state, this.initialSection});
   @override
   State<AdvancedSettingsPage> createState() => _AdvancedSettingsPageState();
 }
@@ -5232,13 +5280,15 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
+    return SettingsStateBuilder(
+      state: st,
+      builder: (context) => SettingsPageShell(
         title: S.of(context).advancedSettings2,
         subtitle: S.of(context).advancedDesc,
         icon: Icons.tune_rounded,
         color: C.slate,
+        initialSection: widget.initialSection,
+        sections: [S.of(context).advancedCat, S.of(context).devDesc],
         body: Column(children: [
         SettingsFold(
           title: S.of(context).advancedCat,

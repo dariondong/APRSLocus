@@ -4757,5 +4757,9 @@
   "themeDesc": "Colores · iconos · fuentes",
   "oobeChinaPrompt": "Se detectó un indicativo B. Verifica tu licencia CRAC y se rellenarán el indicativo y el passcode, sin buscar el passcode.",
   "oobeChinaVerifyFree": "Verificar licencia (sin passcode)",
-  "oobeChinaSkipHint": "Puedes continuar sin verificar: deja el passcode vacío para solo recibir o calcúlalo desde el indicativo."
+  "oobeChinaSkipHint": "Puedes continuar sin verificar: deja el passcode vacío para solo recibir o calcúlalo desde el indicativo.",
+  "oobeChinaNoService": "Esta compilación no tiene configurado el servicio de consulta de licencias, así que la verificación en línea no está disponible. Calcula el passcode desde el indicativo o reinténtalo más tarde en la página Radio.",
+  "settingsLayoutTitle": "Diseño",
+  "settingsLayoutList": "Lista",
+  "settingsLayoutClassic": "Tarjetas clásicas"
 }

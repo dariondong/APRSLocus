@@ -11027,4 +11027,17 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get oobeChinaSkipHint =>
       '確認しなくても続行できます。passcode は空欄（受信のみ）にするか、コールサインから計算できます。';
+
+  @override
+  String get oobeChinaNoService =>
+      'このビルドには操作免許の照会サービスが設定されていないため、オンライン確認はできません。当面はコールサインから passcode を計算するか、「無線機」ページで後で再試行してください。';
+
+  @override
+  String get settingsLayoutTitle => 'レイアウト';
+
+  @override
+  String get settingsLayoutList => 'リスト';
+
+  @override
+  String get settingsLayoutClassic => 'クラシックカード';
 }

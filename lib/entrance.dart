@@ -163,6 +163,22 @@ class StaggerColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 桌面/Web 上 [RiseIn] 本来就直接返回 child（见其 build），但仍然会为
+    // 每个区块创建一个 AnimationController + State。设置页一屏十几个区块，
+    // 每次重建都带着这些控制器走一遍，是 Windows 上「打开/重建设置页发涩」
+    // 的固定成本。这里干脆不包，桌面直接给普通 Column。
+    final animated = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS) &&
+        !MediaQuery.of(context).disableAnimations;
+    if (!animated) {
+      return Column(
+        crossAxisAlignment: crossAxisAlignment,
+        mainAxisAlignment: mainAxisAlignment,
+        mainAxisSize: mainAxisSize,
+        children: children,
+      );
+    }
     var slot = 0;
     return Column(
       crossAxisAlignment: crossAxisAlignment,

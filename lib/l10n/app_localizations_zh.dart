@@ -10899,6 +10899,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oobeChinaSkipHint => '不验证也能继续；passcode 可留空（只接收），或按呼号自动计算。';
+
+  @override
+  String get oobeChinaNoService =>
+      '当前构建未配置操作证查询服务，暂时无法在线验证；可先按呼号自动计算 passcode，或稍后在「电台」页重试。';
+
+  @override
+  String get settingsLayoutTitle => '布局';
+
+  @override
+  String get settingsLayoutList => '列表';
+
+  @override
+  String get settingsLayoutClassic => '经典卡片';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21795,4 +21808,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get oobeChinaSkipHint => '不驗證也能繼續；passcode 可留空（只接收），或依呼號自動計算。';
+
+  @override
+  String get oobeChinaNoService =>
+      '目前建置未設定操作證查詢服務，暫時無法線上驗證；可先依呼號自動計算 passcode，或稍後在「電台」頁重試。';
+
+  @override
+  String get settingsLayoutTitle => '版面';
+
+  @override
+  String get settingsLayoutList => '列表';
+
+  @override
+  String get settingsLayoutClassic => '經典卡片';
 }

@@ -4702,6 +4702,19 @@ class AppState extends ChangeNotifier {
   // 界面缩放系数：1.0 = 标准；范围 0.85 ~ 1.3
   double uiScale = 1.0;
 
+  /// 设置主页的布局：`list`（分组列表）/ `classic`（经典双列卡片）。
+  ///
+  /// 两种布局共用同一份入口数据，只是渲染方式不同；换布局不需要重启。
+  String settingsLayout = 'list';
+
+  void setSettingsLayout(String v) {
+    final t = v == 'classic' ? 'classic' : 'list';
+    if (settingsLayout == t) return;
+    settingsLayout = t;
+    persist();
+    _notify();
+  }
+
   /// 设置界面缩放
   void setUiScale(double v) {
     uiScale = v.clamp(0.85, 1.3);
@@ -6097,6 +6110,7 @@ class AppState extends ChangeNotifier {
     locale = '';
     themeColor = '';
     uiScale = 1.0;
+    settingsLayout = 'list';
     uiMaterial = '';
     uiLayout = '';
     liteMode = false;
@@ -6886,6 +6900,8 @@ class AppState extends ChangeNotifier {
       locale = p.getString('locale') ?? locale;
       themeColor = p.getString('themeColor') ?? themeColor;
       uiScale = p.getDouble('uiScale') ?? uiScale;
+      settingsLayout =
+          (p.getString('settingsLayout') == 'classic') ? 'classic' : 'list';
       // 界面材质：认不出的值（改坏 / 将来新增档位）一律回落「关闭」
       uiMaterial = uiMaterialName(
         uiMaterialOf(p.getString('uiMaterial') ?? uiMaterial),
@@ -7384,6 +7400,7 @@ class AppState extends ChangeNotifier {
     await p.setString('locale', locale);
     await p.setString('themeColor', themeColor);
     await p.setDouble('uiScale', uiScale);
+    await p.setString('settingsLayout', settingsLayout);
     await p.setString('uiMaterial', uiMaterial);
     await p.setString('uiLayout', uiLayout);
     await p.setBool('liteMode', liteMode);

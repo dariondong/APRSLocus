@@ -580,6 +580,11 @@ jobs:
       - name: Test APRSdroid import and passcode
         run: flutter test test/aprsdroid_import_test.dart
 
+      # 设置子页的区块跳转/搜索定位：按标题文本 scroll，回归时表现为
+      # 「点了搜索命中，打开子页却停在顶部」。
+      - name: Test settings section jump
+        run: flutter test test/settings_shell_test.dart
+
       # 灵动岛（Live Activity）的 Dart 侧：去重与非 iOS 平台的拦截都会「静默
       # 正常」，只在真机上表现为刷屏限流或每次都失败，所以用 mock 通道钉住。
       - name: Test live activity channel

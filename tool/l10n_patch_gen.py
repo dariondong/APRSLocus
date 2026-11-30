@@ -76,6 +76,8 @@ KEYS_EXPLICIT = (
     'settingsSectionDaily', 'settingsSectionDisplay', 'settingsSectionFeatures',
     'settingsSectionSystem', 'settingsSectionSupport', 'themeDesc',
     'oobeChinaPrompt', 'oobeChinaVerifyFree', 'oobeChinaSkipHint',
+    'oobeChinaNoService',
+    'settingsLayoutTitle', 'settingsLayoutList', 'settingsLayoutClassic',
 )
 
 

@@ -5436,5 +5436,9 @@
   "themeDesc": "配色 · 图标 · 字体",
   "oobeChinaPrompt": "检测到 B 呼号：验证操作证后可自动填好呼号与 passcode，不用自己找 passcode。",
   "oobeChinaVerifyFree": "验证操作证（免填 passcode）",
-  "oobeChinaSkipHint": "不验证也能继续；passcode 可留空（只接收），或按呼号自动计算。"
+  "oobeChinaSkipHint": "不验证也能继续；passcode 可留空（只接收），或按呼号自动计算。",
+  "oobeChinaNoService": "当前构建未配置操作证查询服务，暂时无法在线验证；可先按呼号自动计算 passcode，或稍后在「电台」页重试。",
+  "settingsLayoutTitle": "布局",
+  "settingsLayoutList": "列表",
+  "settingsLayoutClassic": "经典卡片"
 }

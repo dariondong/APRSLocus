@@ -19957,6 +19957,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'不验证也能继续；passcode 可留空（只接收），或按呼号自动计算。'**
   String get oobeChinaSkipHint;
+
+  /// No description provided for @oobeChinaNoService.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前构建未配置操作证查询服务，暂时无法在线验证；可先按呼号自动计算 passcode，或稍后在「电台」页重试。'**
+  String get oobeChinaNoService;
+
+  /// No description provided for @settingsLayoutTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'布局'**
+  String get settingsLayoutTitle;
+
+  /// No description provided for @settingsLayoutList.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表'**
+  String get settingsLayoutList;
+
+  /// No description provided for @settingsLayoutClassic.
+  ///
+  /// In zh, this message translates to:
+  /// **'经典卡片'**
+  String get settingsLayoutClassic;
 }
 
 class _AppLocalizationsDelegate

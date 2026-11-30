@@ -4757,5 +4757,9 @@
   "themeDesc": "Warna · ikon · font",
   "oobeChinaPrompt": "Terdeteksi callsign B. Verifikasi lisensi CRAC dan callsign serta passcode akan diisi — tidak perlu mencari passcode.",
   "oobeChinaVerifyFree": "Verifikasi lisensi (tanpa passcode)",
-  "oobeChinaSkipHint": "Anda bisa lanjut tanpa verifikasi: kosongkan passcode untuk hanya menerima, atau hitung dari callsign."
+  "oobeChinaSkipHint": "Anda bisa lanjut tanpa verifikasi: kosongkan passcode untuk hanya menerima, atau hitung dari callsign.",
+  "oobeChinaNoService": "Build ini tidak memiliki layanan pencarian lisensi, jadi verifikasi online tidak tersedia. Hitung passcode dari callsign untuk sementara, atau coba lagi nanti di halaman Radio.",
+  "settingsLayoutTitle": "Tata letak",
+  "settingsLayoutList": "Daftar",
+  "settingsLayoutClassic": "Kartu klasik"
 }

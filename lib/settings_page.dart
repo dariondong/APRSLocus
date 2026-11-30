@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
 import 'package:url_launcher/url_launcher.dart';
 
 import 'crac_cert.dart';
+import 'audio.dart';
 import 'entrance.dart';
 import 'feature_page.dart';
 import 'manual_page.dart';
@@ -17,8 +18,10 @@ import 'guide.dart';
 import 'tnc_page.dart';
 import 'state.dart';
 import 'widgets.dart';
+import 'settings_widgets.dart';
 import 'about_page.dart';
 import 'check_update_page.dart';
+import 'crac_cert_page.dart';
 import 'exit_app.dart';
 import 'early_member.dart';
 import 'honor_wall_page.dart';
@@ -88,11 +91,13 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final tx = Tx.of(context);
-    return ListenableBuilder(
-      listenable: widget.state,
-      builder: (context, _) {
+    return SettingsStateBuilder(
+      state: widget.state,
+      active: widget.isActive,
+      builder: (context) {
         final query = _q.trim().toLowerCase();
         final searching = query.isNotEmpty;
+        final classic = st.settingsLayout == 'classic';
         // 分组是这一页唯一的「目录」：电台/连接、显示、功能、系统、支持。
         // 每一项只出现一次，别再让同一个入口同时挂在分类卡和长列表里。
         final sections = <(String, List<_Entry>)>[
@@ -102,12 +107,16 @@ class _SettingsPageState extends State<SettingsPage> {
           (s.settingsSectionSystem, _systemEntries(s, tx)),
           (s.settingsSectionSupport, _supportEntries(s, tx)),
         ];
+        // 搜索不只搜主页入口，也搜各子页里的区块：用户记不住「地图只显示最近」
+        // 到底在「显示」还是「数据」里，直接搜「地图」就该跳过去。
+        final searchable = <_Entry>[
+          for (final sec in sections) ...sec.$2,
+          ..._subpageEntries(s, tx),
+        ];
         final results = <_Entry>[];
         if (searching) {
-          for (final sec in sections) {
-            for (final e in sec.$2) {
-              if (e.matches(query)) results.add(e);
-            }
+          for (final e in searchable) {
+            if (e.matches(query)) results.add(e);
           }
         }
         return Padding(
@@ -155,12 +164,23 @@ class _SettingsPageState extends State<SettingsPage> {
                   _connBanner(),
                 ],
                 const SizedBox(height: 16),
-                _searchField(s),
+                Row(
+                  children: [
+                    Expanded(child: _searchField(s)),
+                    const SizedBox(width: 8),
+                    _layoutToggle(s, classic),
+                  ],
+                ),
                 const SizedBox(height: 18),
                 if (searching)
                   results.isEmpty
                       ? _emptySearch(s)
                       : _group(s.settingsResults, results)
+                else if (classic)
+                  for (final sec in sections) ...[
+                    _classicGroup(sec.$1, sec.$2),
+                    const SizedBox(height: 18),
+                  ]
                 else
                   for (final sec in sections) ...[
                     _group(sec.$1, sec.$2),
@@ -223,6 +243,51 @@ class _SettingsPageState extends State<SettingsPage> {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: C.blue, width: 1.4),
+        ),
+      ),
+    );
+  }
+
+  /// 列表 / 经典卡片二选一。放在搜索框右边，随时可切，不占一整行。
+  Widget _layoutToggle(S s, bool classic) {
+    return Container(
+      height: 46,
+      decoration: BoxDecoration(
+        color: C.surfaceFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.border),
+      ),
+      child: PopupMenuButton<String>(
+        tooltip: s.settingsLayoutTitle,
+        padding: EdgeInsets.zero,
+        initialValue: classic ? 'classic' : 'list',
+        onSelected: st.setSettingsLayout,
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: 'list',
+            child: Row(children: [
+              Icon(Icons.view_list_rounded, size: 18, color: C.slate),
+              const SizedBox(width: 10),
+              Text(s.settingsLayoutList, style: ts(13)),
+            ]),
+          ),
+          PopupMenuItem(
+            value: 'classic',
+            child: Row(children: [
+              Icon(Icons.grid_view_rounded, size: 18, color: C.slate),
+              const SizedBox(width: 10),
+              Text(s.settingsLayoutClassic, style: ts(13)),
+            ]),
+          ),
+        ],
+        child: SizedBox(
+          width: 46,
+          height: 44,
+          child: Icon(
+            classic ? Icons.grid_view_rounded : Icons.view_list_rounded,
+            size: 20,
+            color: C.slate,
+          ),
         ),
       ),
     );
@@ -447,6 +512,402 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ];
 
+  /// 子页里的区块也进搜索索引：主页入口只到「显示」，到不了「地图」。
+  ///
+  /// `initial` 决定打开子页后滚到哪：用的是区块标题/副标题的原文，
+  /// 与页面上的 `Text` 完全一致（见 [SettingsPageShell] 的文本定位）。
+  _Entry _subpage(
+    S s, {
+    required String group,
+    required String title,
+    String? desc,
+    required IconData icon,
+    required Color color,
+    List<String> keywords = const [],
+    required Widget Function(String initial) build,
+  }) {
+    return _Entry(
+      icon: icon,
+      color: color,
+      title: title,
+      desc: desc,
+      group: group,
+      keywords: keywords,
+      onTap: () => _push(build(title)),
+    );
+  }
+
+  List<_Entry> _subpageEntries(S s, Tx tx) {
+    final audioInitial =
+        st.audio.config.source == AudioSource.icomLan
+            ? s.icomLanHint
+            : s.dataSourceAudioDesc;
+    return [
+      _subpage(
+        s,
+        group: s.radioCat,
+        title: s.stationIdentity,
+        desc: s.settingsStationIdentitySubtitle,
+        icon: Icons.badge_rounded,
+        color: C.blue,
+        keywords: const ['呼号', 'ssid', '符号', 'callsign', 'call'],
+        build: (i) => StationSettingsPage(state: st, initialSection: i),
+      ),
+      if (cracCallSupported(st.myBaseCall))
+        _subpage(
+          s,
+          group: s.radioCat,
+          title: s.cracCertInfo,
+          desc: s.cracCertLocal,
+          icon: Icons.verified_user_rounded,
+          color: C.green,
+          keywords: const ['操作证', '认证', 'crac', '证书'],
+          build: (i) => StationSettingsPage(state: st, initialSection: i),
+        ),
+      _subpage(
+        s,
+        group: s.radioCat,
+        title: s.displayInfo,
+        desc: s.settingsDisplayInfoSubtitle,
+        icon: Icons.info_outline_rounded,
+        color: C.purple,
+        keywords: const ['符号', '经纬度', '网格'],
+        build: (i) => StationSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.beaconCat,
+        title: s.locationSource,
+        desc: s.settingsLocSourceSubtitle,
+        icon: Icons.gps_fixed_rounded,
+        color: C.green,
+        keywords: const ['gps', '定位', '模拟位置', '手动坐标'],
+        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+      ),
+      if (!st.useSimLocation)
+        _subpage(
+          s,
+          group: s.beaconCat,
+          title: s.locationMode,
+          desc: s.settingsLocModeSubtitle,
+          icon: Icons.satellite_alt_rounded,
+          color: C.cyan,
+          keywords: const ['gps', '定位模式', '外接'],
+          build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+        ),
+      _subpage(
+        s,
+        group: s.beaconCat,
+        title: s.powerSave,
+        icon: Icons.battery_saver_rounded,
+        color: C.green,
+        keywords: const ['省电', '电池', '动画'],
+        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.beaconCat,
+        title: s.beaconingSection,
+        desc: s.settingsBeaconSubtitle,
+        icon: Icons.radio_rounded,
+        color: C.blue,
+        keywords: const ['信标', '间隔', '上报', 'beacon', '路径'],
+        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.beaconCat,
+        title: s.consentSection,
+        desc: s.consentSectionHint,
+        icon: Icons.gavel_rounded,
+        color: C.orange,
+        keywords: const ['同意', '授权', '撤回'],
+        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.connectionCat,
+        title: s.sourceGroupInternet,
+        desc: s.channelsSubtitle,
+        icon: Icons.dns_rounded,
+        color: C.purple,
+        keywords: const ['aprs-is', 'aprsnetcn', '服务器', 'passcode'],
+        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.connectionCat,
+        title: s.filter,
+        desc: s.settingsFilterSubtitle,
+        icon: Icons.filter_alt_rounded,
+        color: C.cyan,
+        keywords: const ['范围', '半径', '过滤', '距离'],
+        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+      ),
+      if (st.tncOn)
+        _subpage(
+          s,
+          group: s.connectionCat,
+          title: s.tncDeviceTitle,
+          desc: s.dataSourceTncDesc,
+          icon: Icons.settings_input_antenna_rounded,
+          color: C.indigo,
+          keywords: const ['tnc', 'kiss', '射频', '蓝牙'],
+          build: (i) =>
+              ConnectionSettingsPage(state: st, initialSection: s.dataSourceTncDesc),
+        ),
+      if (st.audioOn)
+        _subpage(
+          s,
+          group: s.connectionCat,
+          title: s.audioSettings,
+          desc: audioInitial,
+          icon: Icons.graphic_eq_rounded,
+          color: C.cyan,
+          keywords: const ['音频', '声卡', 'icom', 'wlan', '电台'],
+          build: (i) =>
+              ConnectionSettingsPage(state: st, initialSection: audioInitial),
+        ),
+      if (st.pkwdwplOn)
+        _subpage(
+          s,
+          group: s.connectionCat,
+          title: s.pkwdwplDeviceTitle,
+          desc: s.dataSourcePkwdwplDesc,
+          icon: Icons.route_rounded,
+          color: C.green,
+          keywords: const ['pkwdwpl', 'kenwood', '只读'],
+          build: (i) => ConnectionSettingsPage(
+              state: st, initialSection: s.dataSourcePkwdwplDesc),
+        ),
+      _subpage(
+        s,
+        group: s.connectionCat,
+        title: s.msgRecvTitle,
+        icon: Icons.forum_rounded,
+        color: C.purple,
+        keywords: const ['消息', '接收', 'ssid'],
+        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.connectionCat,
+        title: s.msgResend,
+        icon: Icons.sync_rounded,
+        color: C.blue,
+        keywords: const ['消息', '重发', '回执'],
+        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.connectionCat,
+        title: s.receiveFilter,
+        desc: s.settingsReceivePrefSubtitle,
+        icon: Icons.public_rounded,
+        color: C.cyan,
+        keywords: const ['国家', '地区', '筛选', '接收'],
+        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.displayCat,
+        title: s.all,
+        desc: s.settingsGeneralSubtitle,
+        icon: Icons.display_settings_rounded,
+        color: C.cyan,
+        keywords: const ['单位', '坐标', '界面', '语言'],
+        build: (i) => DisplaySettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.displayCat,
+        title: s.map,
+        desc: s.settingsMapSubtitle,
+        icon: Icons.map_rounded,
+        color: C.blue,
+        keywords: const ['地图', '最近', '台站', '标记', '热力', '离线'],
+        build: (i) => DisplaySettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.displayCat,
+        title: s.themeTitle,
+        desc: s.themeDesc,
+        icon: Icons.brush_rounded,
+        color: const Color(0xFFDB2777),
+        keywords: const ['主题', '深色', '颜色', '图标', '字体', 'dark'],
+        build: (i) => ThemePage(state: widget.state),
+      ),
+      _subpage(
+        s,
+        group: s.deviceCat,
+        title: s.dataSourceTitle,
+        icon: Icons.devices_other_rounded,
+        color: C.indigo,
+        keywords: const ['数据来源', 'tnc', '音频', 'icom', 'gps', 'aprs-is'],
+        build: (i) => DeviceSettingsPage(state: st),
+      ),
+      _subpage(
+        s,
+        group: s.deviceCat,
+        title: s.igateTitle,
+        desc: s.igateSubtitle,
+        icon: Icons.router_rounded,
+        color: C.cyan,
+        keywords: const ['igate', '网关', '转发'],
+        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.deviceCat,
+        title: s.deviceCurrentLink,
+        icon: Icons.sensors_rounded,
+        color: C.green,
+        keywords: const ['链路', '状态', '连接'],
+        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.deviceCat,
+        title: s.deviceEntries,
+        icon: Icons.tune_rounded,
+        color: C.cyan,
+        keywords: const ['tnc', 'icom', '音频', 'pkwdwpl', 'gps', '心率', 'garmin'],
+        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.deviceCat,
+        title: s.diagTitle,
+        desc: s.diagSubtitle,
+        icon: Icons.health_and_safety_rounded,
+        color: C.cyan,
+        keywords: const ['自检', '诊断', '测试'],
+        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.deviceCat,
+        title: s.deviceLogTitle,
+        desc: s.deviceLogDesc,
+        icon: Icons.receipt_long_rounded,
+        color: C.slate,
+        keywords: const ['日志', 'log'],
+        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.dataCat,
+        title: s.storageLimit,
+        desc: s.storageLimitSubtitle,
+        icon: Icons.sd_storage_rounded,
+        color: C.red,
+        keywords: const ['上限', '缓存', '保留'],
+        build: (i) => DataSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.dataCat,
+        title: s.chatRecords,
+        desc: s.settingsChatManageSubtitle,
+        icon: Icons.forum_rounded,
+        color: C.purple,
+        keywords: const ['聊天', '消息', '清除'],
+        build: (i) => DataSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.dataCat,
+        title: s.stationList,
+        desc: s.stationListDesc,
+        icon: Icons.sensors_rounded,
+        color: C.green,
+        keywords: const ['台站', '清除'],
+        build: (i) => DataSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.dataCat,
+        title: s.pruneOldData,
+        desc: s.pruneOldDataDesc,
+        icon: Icons.delete_sweep_rounded,
+        color: C.orange,
+        keywords: const ['清理', '过期', '天数', '保留'],
+        build: (i) => DataSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.dataCat,
+        title: s.clearAllData,
+        desc: s.settingsClearDataSubtitle,
+        icon: Icons.delete_forever_rounded,
+        color: C.red,
+        keywords: const ['清除', '全部', '数据'],
+        build: (i) => DataSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.dataCat,
+        title: s.factoryReset,
+        desc: s.factoryResetDesc,
+        icon: Icons.settings_backup_restore_rounded,
+        color: C.red,
+        keywords: const ['恢复出厂', '重置', '重新引导'],
+        build: (i) => DataSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.dataCat,
+        title: s.offlineMap,
+        desc: s.offlineCacheUsageDesc,
+        icon: Icons.download_for_offline_rounded,
+        color: C.blue,
+        keywords: const ['离线地图', '瓦片', '缓存'],
+        build: (i) => DataSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.advancedCat,
+        title: s.advancedCat,
+        desc: s.settingsLabSubtitle,
+        icon: Icons.science_rounded,
+        color: C.cyan,
+        keywords: const ['实验室', '横屏', '智能体'],
+        build: (i) => AdvancedSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.advancedCat,
+        title: s.devDesc,
+        desc: s.settingsDevSubtitle,
+        icon: Icons.bug_report_rounded,
+        color: C.purple,
+        keywords: const ['开发者', '模拟数据', '日志', '口令'],
+        build: (i) => AdvancedSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.updateCat,
+        title: s.updateCat,
+        desc: s.updateCatDesc,
+        icon: Icons.system_update_rounded,
+        color: const Color(0xFF0EA5A4),
+        keywords: const ['更新', '版本', '升级'],
+        build: (i) => CheckUpdatePage(state: st),
+      ),
+      _subpage(
+        s,
+        group: s.radioCat,
+        title: s.cracCertEntry,
+        desc: s.cracCertLocal,
+        icon: Icons.verified_user_rounded,
+        color: C.green,
+        keywords: const ['操作证', '认证', 'crac', '证书'],
+        build: (i) => CracCertPage(state: st),
+      ),
+    ];
+  }
+
   Widget _group(String title, List<_Entry> entries) {
     if (entries.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -481,6 +942,107 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
       ],
+    );
+  }
+
+  /// 经典布局：每个分组仍然是双列小卡（与旧版分类卡观感一致）。
+  Widget _classicGroup(String title, List<_Entry> entries) {
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(
+            title,
+            style: ts(11, c: C.grey, w: FontWeight.w800, ls: 0.4),
+          ),
+        ),
+        LayoutBuilder(
+          builder: (context, c) {
+            final w = (c.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final e in entries)
+                  SizedBox(width: w, child: _classicCard(e, c.maxWidth > 560)),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _classicCard(_Entry e, bool wide) {
+    return GestureDetector(
+      onTap: e.onTap,
+      child: Container(
+        height: 62,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: cardDeco(),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: e.color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: e.slot == null
+                  ? Icon(e.icon, color: e.color, size: 17)
+                  : ThemeController.instance.buildSlotIcon(
+                      e.slot!,
+                      size: 17,
+                      color: e.color,
+                      fallbackIcon: e.icon,
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    e.title,
+                    style: ts(12.5, w: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (wide && e.desc != null) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      e.desc!,
+                      style: ts(9.5, c: C.grey),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (e.status != null) ...[
+              const SizedBox(width: 4),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: C.orangeBg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  e.status!,
+                  style: ts(9.5, c: C.orange, w: FontWeight.w800),
+                ),
+              ),
+            ],
+            Icon(Icons.chevron_right_rounded, color: C.grey, size: 17),
+          ],
+        ),
+      ),
     );
   }
 
@@ -531,6 +1093,18 @@ class _SettingsPageState extends State<SettingsPage> {
                 ],
               ),
             ),
+            if (e.group != null) ...[
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 84),
+                child: Text(
+                  e.group!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(9.5, c: C.grey),
+                ),
+              ),
+            ],
             if (e.status != null) ...[
               const SizedBox(width: 8),
               Container(
@@ -817,6 +1391,8 @@ class _Entry {
     this.slot,
     this.status,
     this.trailing,
+    this.group,
+    this.keywords = const [],
   });
 
   final IconData icon;
@@ -826,12 +1402,23 @@ class _Entry {
   final String? slot;
   final String? status;
   final Widget? trailing;
+
+  /// 搜索结果右侧的小字：这一项属于哪一页（「显示」「数据」…）。
+  final String? group;
+
+  /// 额外的搜索词（英文/别名/同义词）。标题和说明里没有「深色」，
+  /// 但用户会这样搜主题页。
+  final List<String> keywords;
+
   final VoidCallback onTap;
 
   bool matches(String q) {
     if (q.isEmpty) return true;
     if (title.toLowerCase().contains(q)) return true;
     final d = desc;
-    return d != null && d.toLowerCase().contains(q);
+    if (d != null && d.toLowerCase().contains(q)) return true;
+    final g = group;
+    if (g != null && g.toLowerCase().contains(q)) return true;
+    return keywords.any((k) => k.toLowerCase().contains(q));
   }
 }

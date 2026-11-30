@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'theme.dart';
@@ -73,7 +75,7 @@ String icomPhaseLabel(S s, String raw) {
 }
 
 /// 设置子页面外壳：标题 + 返回 + 可滚动内容
-class SettingsPageShell extends StatelessWidget {
+class SettingsPageShell extends StatefulWidget {
   final String title;
   final String subtitle;
   final IconData icon;
@@ -90,6 +92,15 @@ class SettingsPageShell extends StatelessWidget {
   /// 本页的功能引导 id（见 lib/guide.dart）。给上它，顶栏会出现「重看引导」按钮，
   /// 首次进入时正文顶部会多一张小提示卡。
   final String? guideId;
+
+  /// 本页内部的区块标题（与 `SettingsSectionCard.title` 完全一致）。
+  /// 给了就在标题栏下面显示一排可点的「跳到区块」胶囊 —— 子页动辄七八屏，
+  /// 没有目录只能一路滑到底。
+  final List<String> sections;
+
+  /// 从搜索进来时要直接滚到的区块标题。
+  final String? initialSection;
+
   const SettingsPageShell({
     super.key,
     required this.title,
@@ -99,10 +110,109 @@ class SettingsPageShell extends StatelessWidget {
     required this.body,
     this.state,
     this.guideId,
+    this.sections = const [],
+    this.initialSection,
   });
 
   @override
+  State<SettingsPageShell> createState() => _SettingsPageShellState();
+}
+
+class _SettingsPageShellState extends State<SettingsPageShell> {
+  final GlobalKey _bodyKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollInitial();
+  }
+
+  @override
+  void didUpdateWidget(covariant SettingsPageShell old) {
+    super.didUpdateWidget(old);
+    if (old.initialSection != widget.initialSection) _scrollInitial();
+  }
+
+  void _scrollInitial() {
+    final t = widget.initialSection;
+    if (t == null || t.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _jumpTo(t);
+    });
+  }
+
+  /// 按「区块标题文本」滚动，而不是给每个 section 手挂 GlobalKey。
+  ///
+  /// 子页的 section 都是 `SettingsSectionCard(title: xxx)`，标题就是那一行
+  /// 纯 `Text`；这里在首帧后遍历一次找到同一个字符串即可。搜索索引和页面
+  /// 用的是同一份 l10n 文案，所以不会出现「索引里有、页面上找不到」。
+  void _jumpTo(String text) {
+    final root = _bodyKey.currentContext;
+    if (root == null) return;
+    BuildContext? found;
+    void visit(Element e) {
+      if (found != null) return;
+      final w = e.widget;
+      if (w is Text && w.data == text) {
+        found = e;
+        return;
+      }
+      e.visitChildElements(visit);
+    }
+
+    root.visitChildElements(visit);
+    final ctx = found;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      alignment: 0.06,
+    );
+  }
+
+  Widget _jumpBar() {
+    return SizedBox(
+      height: 38,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Row(
+          children: [
+            for (final sec in widget.sections)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InkWell(
+                  key: ValueKey('settings-jump-$sec'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () => _jumpTo(sec),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: widget.color.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      sec,
+                      style: ts(11, c: widget.color, w: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final hasSub = widget.subtitle.isNotEmpty;
+    final hasSec = widget.sections.isNotEmpty;
+    final bottomHeight = hasSub && hasSec ? 70.0 : (hasSub ? 32.0 : 40.0);
     return Scaffold(
       backgroundColor: C.pageFill,
       appBar: MaterialAppBar(
@@ -115,7 +225,7 @@ class SettingsPageShell extends StatelessWidget {
           ),
           // 「重看本页引导」：提示卡关掉之后，用户临时想再看一眼时不必去设置里重置
           actions: [
-            if (guideId != null) GuideHelpButton(guideId: guideId!),
+            if (widget.guideId != null) GuideHelpButton(guideId: widget.guideId!),
           ],
           title: Row(
             children: [
@@ -123,42 +233,54 @@ class SettingsPageShell extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: widget.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: color, size: 18),
+                child: Icon(widget.icon, color: widget.color, size: 18),
               ),
               SizedBox(width: 10),
-              Text(title, style: ts(16, w: FontWeight.w700)),
+              Text(widget.title, style: ts(16, w: FontWeight.w700)),
             ],
           ),
-          bottom: subtitle.isEmpty
+          bottom: (!hasSub && !hasSec)
               ? null
               : PreferredSize(
-                  preferredSize: const Size.fromHeight(32),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 3,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(2),
+                  preferredSize: Size.fromHeight(bottomHeight),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (hasSub)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            hasSec ? 2 : 10,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 3,
+                                height: 12,
+                                decoration: BoxDecoration(
+                                  color: widget.color,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                              SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  widget.subtitle,
+                                  style: ts(11, c: C.grey),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            subtitle,
-                            style: ts(11, c: C.grey),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
+                      if (hasSec) _jumpBar(),
+                    ],
                   ),
                 ),
         ),
@@ -172,28 +294,99 @@ class SettingsPageShell extends StatelessWidget {
         // 所以加上它不会重复留白。
         padding: EdgeInsets.fromLTRB(
           16,
-          16,
+          12,
           16,
           16 + MediaQuery.of(context).viewPadding.bottom,
         ),
-        child: StaggerColumn(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (guideId != null && state != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: GuideTipCard(
-                  guideId: guideId!,
-                  state: state!,
-                  margin: EdgeInsets.zero,
+        child: KeyedSubtree(
+          key: _bodyKey,
+          child: StaggerColumn(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (widget.guideId != null && widget.state != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GuideTipCard(
+                    guideId: widget.guideId!,
+                    state: widget.state!,
+                    margin: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-            body,
-          ],
+              widget.body,
+            ],
+          ),
         ),
       ),
     );
   }
+}
+/// 设置页专用：把 AppState 的连续通知合并成一次重建。
+///
+/// 设置页里几乎每一项都读 `AppState`，但真正需要「立刻」反映的是用户自己
+/// 刚点的开关。APRS-IS/台站更新在桌面本来就被压到约 1.25Hz；如果每个通知
+/// 都重建整页（几十张卡片、几十个输入框），Windows 上会明显发涩。
+/// 这里做两件事：
+///   * 合并通知（默认 80ms 内只重建一次）；
+///   * [active] 为 false 时完全不重建（设置主页在别的页签时仍在 IndexedStack 里）。
+class SettingsStateBuilder extends StatefulWidget {
+  final AppState state;
+  final WidgetBuilder builder;
+  final bool active;
+  final Duration minInterval;
+
+  const SettingsStateBuilder({
+    super.key,
+    required this.state,
+    required this.builder,
+    this.active = true,
+    this.minInterval = const Duration(milliseconds: 80),
+  });
+
+  @override
+  State<SettingsStateBuilder> createState() => _SettingsStateBuilderState();
+}
+
+class _SettingsStateBuilderState extends State<SettingsStateBuilder> {
+  Timer? _timer;
+  bool _pending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.state.addListener(_onState);
+  }
+
+  @override
+  void didUpdateWidget(covariant SettingsStateBuilder old) {
+    super.didUpdateWidget(old);
+    if (old.state != widget.state) {
+      old.state.removeListener(_onState);
+      widget.state.addListener(_onState);
+    }
+    // 从别的页签切回来时父级本来就会重建这一层，不需要在
+    // didUpdateWidget 里再 setState（那会在构建期间多标一次脏）。
+  }
+
+  @override
+  void dispose() {
+    widget.state.removeListener(_onState);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _onState() {
+    if (!widget.active || !mounted || _pending) return;
+    _pending = true;
+    _timer?.cancel();
+    _timer = Timer(widget.minInterval, () {
+      _pending = false;
+      if (!mounted || !widget.active) return;
+      setState(() {});
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }
 
 /// 设置输入行

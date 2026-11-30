@@ -11380,4 +11380,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get oobeChinaSkipHint =>
       'You can continue without verifying: leave the passcode empty to receive only, or calculate it from your callsign.';
+
+  @override
+  String get oobeChinaNoService =>
+      'This build has no certificate lookup service configured, so online verification is unavailable. Calculate the passcode from your callsign for now, or retry later on the Radio page.';
+
+  @override
+  String get settingsLayoutTitle => 'Layout';
+
+  @override
+  String get settingsLayoutList => 'List';
+
+  @override
+  String get settingsLayoutClassic => 'Classic cards';
 }
