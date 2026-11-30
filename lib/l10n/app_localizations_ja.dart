@@ -10941,4 +10941,52 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get qsyManual => '相手が手動 QSY を要求';
+
+  @override
+  String get oobeAdImport => 'APRSdroid から読み込む';
+
+  @override
+  String get oobeAdImportHint =>
+      'APRSdroid を使っていましたか？書き出した .aprs ファイルを選ぶと、コールサイン・SSID・passcode・サーバーをまとめて引き継げます。';
+
+  @override
+  String get oobeAdImportOk => 'APRSdroid の設定を読み込みました';
+
+  @override
+  String get oobeAdImportBad => 'APRSdroid の設定ファイルではありません（.aprs ファイルを選んでください）';
+
+  @override
+  String get oobeAdImportRead => 'ファイルを読み込めませんでした。もう一度選択してください。';
+
+  @override
+  String get oobePasscodeAuto => 'コールサインから passcode を計算';
+
+  @override
+  String get oobePasscodeAutoHint =>
+      'APRS-IS の passcode はコールサインから公開の規則で計算でき、申請は不要です。受信のみなら空欄（-1）のままで構いません。';
+
+  @override
+  String get oobePasscodeAutoDone => 'コールサインに合わせて passcode を入力しました';
+
+  @override
+  String get oobeChinaTitle => '中国本土の運用者（任意）';
+
+  @override
+  String get oobeChinaDesc =>
+      '操作免許をお持ちならここで確認できます。成功すると「無線機」ページに記録され、コールサインと passcode が自動入力されます。証明書がない、または確認しない場合はスキップしてください。';
+
+  @override
+  String get oobeChinaVerify => '操作免許を確認';
+
+  @override
+  String get oobeChinaConsent => '姓名と証明書番号を今回の照会に送信することに同意します';
+
+  @override
+  String get oobeChinaDone => '確認できました。コールサインと passcode を入力しました。';
+
+  @override
+  String get oobeChinaOtherCall => '証明書の登録コールサインが入力と異なるため、証明書側を入力しました。';
+
+  @override
+  String get oobeChinaNeedCall => '先に上の欄へコールサインを入力してください。';
 }

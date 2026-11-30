@@ -5409,5 +5409,20 @@
   "qsySetDone": "已设为守听频率",
   "qsyAuto": "对方请求自动改频（可以拒绝）",
   "qsyNow": "对方请求立即改频",
-  "qsyManual": "对方请求手动改频"
+  "qsyManual": "对方请求手动改频",
+  "oobeAdImport": "从 APRSdroid 导入",
+  "oobeAdImportHint": "已装过 APRSdroid？选择它导出的 .aprs 文件，呼号、后缀、passcode 与服务器一次带过来。",
+  "oobeAdImportOk": "已从 APRSdroid 导入配置",
+  "oobeAdImportBad": "这不是 APRSdroid 导出的配置文件（请选择 .aprs 文件）",
+  "oobeAdImportRead": "读取文件失败，请重新选择",
+  "oobePasscodeAuto": "按呼号自动计算 passcode",
+  "oobePasscodeAutoHint": "APRS-IS passcode 由呼号按公开规则算出，不需要申请。只想接收可留空（-1）。",
+  "oobePasscodeAutoDone": "已按呼号自动填写 passcode",
+  "oobeChinaTitle": "中国大陆操作员（可选）",
+  "oobeChinaDesc": "已考取操作证可在这里验证：验证成功会记录到「电台」页，并自动填好呼号与 passcode；没有证书或不想验证可跳过。",
+  "oobeChinaVerify": "验证操作证",
+  "oobeChinaConsent": "同意将姓名与证书编号用于本次查询",
+  "oobeChinaDone": "验证成功，已自动填写呼号与 passcode",
+  "oobeChinaOtherCall": "证书登记的呼号与输入不同，已按证书呼号填入",
+  "oobeChinaNeedCall": "请先在上方填写呼号"
 }

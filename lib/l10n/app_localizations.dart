@@ -19795,6 +19795,96 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'对方请求手动改频'**
   String get qsyManual;
+
+  /// No description provided for @oobeAdImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 APRSdroid 导入'**
+  String get oobeAdImport;
+
+  /// No description provided for @oobeAdImportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已装过 APRSdroid？选择它导出的 .aprs 文件，呼号、后缀、passcode 与服务器一次带过来。'**
+  String get oobeAdImportHint;
+
+  /// No description provided for @oobeAdImportOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'已从 APRSdroid 导入配置'**
+  String get oobeAdImportOk;
+
+  /// No description provided for @oobeAdImportBad.
+  ///
+  /// In zh, this message translates to:
+  /// **'这不是 APRSdroid 导出的配置文件（请选择 .aprs 文件）'**
+  String get oobeAdImportBad;
+
+  /// No description provided for @oobeAdImportRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取文件失败，请重新选择'**
+  String get oobeAdImportRead;
+
+  /// No description provided for @oobePasscodeAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'按呼号自动计算 passcode'**
+  String get oobePasscodeAuto;
+
+  /// No description provided for @oobePasscodeAutoHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'APRS-IS passcode 由呼号按公开规则算出，不需要申请。只想接收可留空（-1）。'**
+  String get oobePasscodeAutoHint;
+
+  /// No description provided for @oobePasscodeAutoDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已按呼号自动填写 passcode'**
+  String get oobePasscodeAutoDone;
+
+  /// No description provided for @oobeChinaTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'中国大陆操作员（可选）'**
+  String get oobeChinaTitle;
+
+  /// No description provided for @oobeChinaDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'已考取操作证可在这里验证：验证成功会记录到「电台」页，并自动填好呼号与 passcode；没有证书或不想验证可跳过。'**
+  String get oobeChinaDesc;
+
+  /// No description provided for @oobeChinaVerify.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证操作证'**
+  String get oobeChinaVerify;
+
+  /// No description provided for @oobeChinaConsent.
+  ///
+  /// In zh, this message translates to:
+  /// **'同意将姓名与证书编号用于本次查询'**
+  String get oobeChinaConsent;
+
+  /// No description provided for @oobeChinaDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证成功，已自动填写呼号与 passcode'**
+  String get oobeChinaDone;
+
+  /// No description provided for @oobeChinaOtherCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'证书登记的呼号与输入不同，已按证书呼号填入'**
+  String get oobeChinaOtherCall;
+
+  /// No description provided for @oobeChinaNeedCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先在上方填写呼号'**
+  String get oobeChinaNeedCall;
 }
 
 class _AppLocalizationsDelegate

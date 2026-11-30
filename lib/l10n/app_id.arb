@@ -4730,5 +4730,20 @@
   "qsySetDone": "Frekuensi pantau telah diatur",
   "qsyAuto": "Mereka meminta QSY otomatis (bisa ditolak)",
   "qsyNow": "Mereka meminta QSY segera",
-  "qsyManual": "Mereka meminta QSY manual"
+  "qsyManual": "Mereka meminta QSY manual",
+  "oobeAdImport": "Impor dari APRSdroid",
+  "oobeAdImportHint": "Pernah memakai APRSdroid? Pilih file .aprs hasil ekspornya untuk membawa callsign, SSID, passcode, dan server sekaligus.",
+  "oobeAdImportOk": "Profil APRSdroid diimpor",
+  "oobeAdImportBad": "Ini bukan profil APRSdroid (pilih file .aprs)",
+  "oobeAdImportRead": "Gagal membaca file. Silakan pilih lagi.",
+  "oobePasscodeAuto": "Hitung passcode dari callsign",
+  "oobePasscodeAutoHint": "Passcode APRS-IS dihitung dari callsign dengan aturan publik; tidak perlu mengajukan. Biarkan kosong untuk hanya menerima (-1).",
+  "oobePasscodeAutoDone": "Passcode untuk callsign sudah diisi",
+  "oobeChinaTitle": "Operator Tiongkok daratan (opsional)",
+  "oobeChinaDesc": "Jika punya lisensi CRAC, verifikasi di sini. Jika berhasil, data disimpan di halaman Radio dan callsign serta passcode diisi otomatis. Lewati jika tidak punya sertifikat atau tidak ingin memverifikasi.",
+  "oobeChinaVerify": "Verifikasi lisensi",
+  "oobeChinaConsent": "Saya setuju mengirim nama dan nomor sertifikat untuk pencarian ini",
+  "oobeChinaDone": "Terverifikasi. Callsign dan passcode sudah diisi.",
+  "oobeChinaOtherCall": "Sertifikat terdaftar atas callsign lain; callsign tersebut yang diisi.",
+  "oobeChinaNeedCall": "Isi callsign di atas terlebih dahulu."
 }

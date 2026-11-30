@@ -10814,6 +10814,54 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get qsyManual => '对方请求手动改频';
+
+  @override
+  String get oobeAdImport => '从 APRSdroid 导入';
+
+  @override
+  String get oobeAdImportHint =>
+      '已装过 APRSdroid？选择它导出的 .aprs 文件，呼号、后缀、passcode 与服务器一次带过来。';
+
+  @override
+  String get oobeAdImportOk => '已从 APRSdroid 导入配置';
+
+  @override
+  String get oobeAdImportBad => '这不是 APRSdroid 导出的配置文件（请选择 .aprs 文件）';
+
+  @override
+  String get oobeAdImportRead => '读取文件失败，请重新选择';
+
+  @override
+  String get oobePasscodeAuto => '按呼号自动计算 passcode';
+
+  @override
+  String get oobePasscodeAutoHint =>
+      'APRS-IS passcode 由呼号按公开规则算出，不需要申请。只想接收可留空（-1）。';
+
+  @override
+  String get oobePasscodeAutoDone => '已按呼号自动填写 passcode';
+
+  @override
+  String get oobeChinaTitle => '中国大陆操作员（可选）';
+
+  @override
+  String get oobeChinaDesc =>
+      '已考取操作证可在这里验证：验证成功会记录到「电台」页，并自动填好呼号与 passcode；没有证书或不想验证可跳过。';
+
+  @override
+  String get oobeChinaVerify => '验证操作证';
+
+  @override
+  String get oobeChinaConsent => '同意将姓名与证书编号用于本次查询';
+
+  @override
+  String get oobeChinaDone => '验证成功，已自动填写呼号与 passcode';
+
+  @override
+  String get oobeChinaOtherCall => '证书登记的呼号与输入不同，已按证书呼号填入';
+
+  @override
+  String get oobeChinaNeedCall => '请先在上方填写呼号';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21625,4 +21673,52 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get qsyManual => '對方請求手動改頻';
+
+  @override
+  String get oobeAdImport => '從 APRSdroid 匯入';
+
+  @override
+  String get oobeAdImportHint =>
+      '已裝過 APRSdroid？選擇它匯出的 .aprs 檔案，呼號、後綴、passcode 與伺服器一次帶過來。';
+
+  @override
+  String get oobeAdImportOk => '已從 APRSdroid 匯入設定';
+
+  @override
+  String get oobeAdImportBad => '這不是 APRSdroid 匯出的設定檔（請選擇 .aprs 檔案）';
+
+  @override
+  String get oobeAdImportRead => '讀取檔案失敗，請重新選擇';
+
+  @override
+  String get oobePasscodeAuto => '依呼號自動計算 passcode';
+
+  @override
+  String get oobePasscodeAutoHint =>
+      'APRS-IS passcode 由呼號依公開規則算出，不需要申請。只想接收可留空（-1）。';
+
+  @override
+  String get oobePasscodeAutoDone => '已依呼號自動填入 passcode';
+
+  @override
+  String get oobeChinaTitle => '中國大陸操作員（選填）';
+
+  @override
+  String get oobeChinaDesc =>
+      '已考取操作證可在這裡驗證：驗證成功會記錄到「電台」頁，並自動填好呼號與 passcode；沒有證書或不想驗證可跳過。';
+
+  @override
+  String get oobeChinaVerify => '驗證操作證';
+
+  @override
+  String get oobeChinaConsent => '同意將姓名與證書編號用於本次查詢';
+
+  @override
+  String get oobeChinaDone => '驗證成功，已自動填入呼號與 passcode';
+
+  @override
+  String get oobeChinaOtherCall => '證書登記的呼號與輸入不同，已依證書呼號填入';
+
+  @override
+  String get oobeChinaNeedCall => '請先在上方填寫呼號';
 }

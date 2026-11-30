@@ -11290,4 +11290,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qsyManual => 'They ask for a manual QSY';
+
+  @override
+  String get oobeAdImport => 'Import from APRSdroid';
+
+  @override
+  String get oobeAdImportHint =>
+      'Used APRSdroid before? Pick the .aprs file it exports to bring over your callsign, SSID, passcode and server at once.';
+
+  @override
+  String get oobeAdImportOk => 'Imported the APRSdroid profile';
+
+  @override
+  String get oobeAdImportBad =>
+      'This is not an APRSdroid profile (choose a .aprs file)';
+
+  @override
+  String get oobeAdImportRead =>
+      'Could not read the file. Please pick it again.';
+
+  @override
+  String get oobePasscodeAuto => 'Calculate passcode from callsign';
+
+  @override
+  String get oobePasscodeAutoHint =>
+      'An APRS-IS passcode is derived from your callsign by a public rule; you do not need to request one. Leave it empty to receive only (-1).';
+
+  @override
+  String get oobePasscodeAutoDone => 'Filled in the passcode for your callsign';
+
+  @override
+  String get oobeChinaTitle => 'Mainland China operator (optional)';
+
+  @override
+  String get oobeChinaDesc =>
+      'If you hold a CRAC licence, verify it here. On success it is saved on the Radio page and your callsign and passcode are filled in. Skip this if you have no certificate or prefer not to verify.';
+
+  @override
+  String get oobeChinaVerify => 'Verify licence';
+
+  @override
+  String get oobeChinaConsent =>
+      'I agree to send my name and certificate number for this lookup';
+
+  @override
+  String get oobeChinaDone => 'Verified. Callsign and passcode filled in.';
+
+  @override
+  String get oobeChinaOtherCall =>
+      'The certificate is registered to a different callsign; filled that in instead.';
+
+  @override
+  String get oobeChinaNeedCall => 'Enter your callsign above first.';
 }

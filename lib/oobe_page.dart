@@ -7,8 +7,11 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart' show Clipboard, SystemNavigator;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'aprs_passcode.dart';
+import 'aprsdroid_import.dart';
 import 'backup.dart';
 import 'backup_io.dart' if (dart.library.html) 'backup_io_web.dart' as backup_io;
+import 'crac_cert.dart';
 import 'theme.dart';
 import 'state.dart';
 import 'models.dart';
@@ -61,6 +64,15 @@ class _OobePageState extends State<OobePage> {
   bool _receiveOthers = false;
   // 用户协议：已阅读并同意
   bool _agreed = false;
+  // 本次引导里是否已经用操作证验证过；验过就把结果挂在呼号页上，
+  // 免得用户点完「验证」看不到反馈。
+  bool _certVerified = false;
+  String _certType = '';
+  /// passcode 是不是按呼号自动算出来的。呼号改了要重算，不能把上一个
+  /// 呼号的 passcode 留下来（服务器会直接判定无效）。
+  bool _passAuto = false;
+  /// 用户是否亲手改过 passcode（包括清空成只接收）。手改过就不再自动覆盖。
+  bool _passEdited = false;
 
   static const _syms = [
     ('>', '汽车', Icons.directions_car_rounded),
@@ -87,6 +99,14 @@ class _OobePageState extends State<OobePage> {
     _server = TextEditingController(text: rerun ? st.aprs.server : '');
     _port = TextEditingController(text: rerun ? '${st.aprs.port}' : '');
     _pass = TextEditingController(text: rerun ? st.aprs.passcode : '');
+    // 重跑向导时，如果保存的 passcode 正好是当前呼号的公开哈希，
+    // 后面改了呼号就跟着重算；手填的非标准值保持不动。
+    final savedPass = _pass.text.trim();
+    if (rerun &&
+        savedPass.isNotEmpty &&
+        savedPass == aprsIsPasscode(st.myBaseCall)) {
+      _passAuto = true;
+    }
     _symbol = st.mySymbol;
     _ssid = st.mySsid;
     _lang = st.locale;
@@ -147,6 +167,16 @@ class _OobePageState extends State<OobePage> {
         _call.text = base;
         widget.state.myCall = base;
         widget.state.setSsid(_ssid);
+        // 没手填 passcode 就按呼号补上：它是呼号的公开哈希，不是密码。
+        // 不补的话登录会以 -1 只收不发，新手常不知道自己漏了这一步；
+        // 想保持只接收的人可以在下一步清空。呼号改了就跟着重算，
+        // 手改过的 passcode（包括清空）不再覆盖。
+        final code = aprsIsPasscode(base);
+        if (code.isNotEmpty &&
+            (_passAuto || (!_passEdited && _pass.text.trim().isEmpty))) {
+          _pass.text = code;
+          _passAuto = true;
+        }
         widget.state.persist();
         break;
       case 4:
@@ -414,7 +444,290 @@ class _OobePageState extends State<OobePage> {
       _server.text = acn ? st.acnServer : st.aprs.server;
       _port.text = '${acn ? st.acnPort : st.aprs.port}';
       _pass.text = acn ? st.acnPasscode : st.aprs.passcode;
+      // 恢复出来的 passcode 如果是当前呼号的哈希，就当作「自动值」，
+      // 后面改呼号时跟着重算；否则视为用户自己的选择，不覆盖。
+      final restored = _pass.text.trim();
+      _passAuto = restored.isNotEmpty &&
+          restored == aprsIsPasscode(st.myBaseCall);
+      _passEdited = restored.isNotEmpty && !_passAuto;
     });
+  }
+
+  /// 当前输入框里的呼号（去掉 `-SSID`、转大写）。呼号页还没点下一步时
+  /// [AppState.myCall] 仍是旧值，所以这里只能读输入框。
+  String get _baseCallNow {
+    final raw = _call.text.trim().toUpperCase();
+    final dash = raw.indexOf('-');
+    return (dash < 0 ? raw : raw.substring(0, dash)).trim();
+  }
+
+  /// 按呼号算 APRS-IS passcode 并填进服务器页的输入框。
+  ///
+  /// 中国大陆操作员常常拿不到 passcode；其实它只是呼号的公开哈希，
+  /// 对得上呼号就能用。只想接收的人可以再清空（留空 = -1）。
+  void _fillPasscode({bool announce = true}) {
+    final s = S.of(context);
+    final base = _baseCallNow;
+    if (!AppState.isValidCallsign(base)) {
+      _toast(s.oobeChinaNeedCall);
+      return;
+    }
+    final code = aprsIsPasscode(base);
+    if (code.isEmpty) return;
+    _passAuto = true;
+    _passEdited = false;
+    setState(() => _pass.text = code);
+    if (announce) _toast(s.oobePasscodeAutoDone);
+  }
+
+  /// 读一份 APRSdroid 导出文件；Web 版没有文件选择器时退回剪贴板。
+  Future<String?> _pickAprsdroidText(S s) async {
+    backup_io.BackupPickResult r;
+    try {
+      r = await backup_io.pickBackupFile();
+    } catch (_) {
+      r = const backup_io.BackupPickResult.fail(
+        backup_io.BackupPickError.readFailed,
+      );
+    }
+    if (!mounted) return null;
+    final t = r.file?.content;
+    if (t != null) return t;
+    switch (r.error) {
+      case backup_io.BackupPickError.cancelled:
+        return null;
+      case backup_io.BackupPickError.unsupported:
+        Object? text;
+        try {
+          final d = await Clipboard.getData('text/plain');
+          text = d?.text;
+        } catch (_) {}
+        if (!mounted) return null;
+        final raw = (text ?? '').toString();
+        return raw.trim().isEmpty ? null : raw;
+      default:
+        _toast(s.oobeAdImportRead);
+        return null;
+    }
+  }
+
+  /// 从 APRSdroid 的 `.aprs` 配置一次带过呼号 / 后缀 / passcode / 服务器。
+  ///
+  /// 只填本页表单，不立刻写 state：用户可能只是先看看。填完直接跳到呼号页，
+  /// 让他确认一次——「快速开始」不等于替他跳过确认。
+  Future<void> _importAprsdroid() async {
+    if (_restoring) return;
+    final s = S.of(context);
+    setState(() => _restoring = true);
+    final content = await _pickAprsdroidText(s);
+    if (!mounted) return;
+    setState(() => _restoring = false);
+    if (content == null) return;
+    final p = parseAprsdroidProfile(content);
+    if (p == null) {
+      _toast(s.oobeAdImportBad);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _call.text = p.callsign;
+      _ssid = AppState.normalizeSsid(p.ssid) ?? '';
+      if (p.passcode.isNotEmpty) {
+        _pass.text = p.passcode;
+        // 数字 passcode 就是呼号的哈希：跟着导入的呼号走，改呼号时重算。
+        // `-1` 是「只接收」，属于用户选择，不覆盖。
+        _passAuto = p.passcode != '-1';
+        _passEdited = !_passAuto;
+      } else {
+        // 文件里没写 passcode：清掉旧值，让呼号页按新呼号算。
+        _pass.clear();
+        _passAuto = false;
+        _passEdited = false;
+      }
+      if (p.symbol.isNotEmpty && _syms.any((x) => x.$1 == p.symbol)) {
+        _symbol = p.symbol;
+      }
+      if (p.server.isNotEmpty) {
+        _server.text = p.server;
+        _port.text = '${p.port}';
+      }
+      _link = AppState.srcAprsIs;
+      _step = 3;
+    });
+    _toast('${s.oobeAdImportOk} ${p.fullCall}');
+    _goTo(3);
+  }
+
+  /// 中国大陆操作员：用姓名 + 操作证编号查一次 CRAC，成功就把呼号 /
+  /// passcode 补上，并把证书信息记到「电台」页。
+  ///
+  /// 查询要发姓名与证书编号，所以和设置页一样先让用户明确同意；
+  /// 不同意就什么都不发。未配置查询地址的构建里按钮根本不会出现。
+  Future<void> _verifyChinaCert() async {
+    final s = S.of(context);
+    final name = TextEditingController();
+    final cert = TextEditingController();
+    var agreed = false;
+    var busy = false;
+    var error = '';
+
+    final result = await showDialog<CracCertResult>(
+      context: context,
+      builder: (dctx) => StatefulBuilder(
+        builder: (dctx, setD) {
+          Future<void> run() async {
+            if (name.text.trim().isEmpty) {
+              setD(() => error = s.cracCertNeedName);
+              return;
+            }
+            if (cert.text.trim().isEmpty) {
+              setD(() => error = s.cracCertNeedKey);
+              return;
+            }
+            setD(() {
+              busy = true;
+              error = '';
+            });
+            CracCertResult r;
+            try {
+              r = await queryCracCert(name: name.text, certNo: cert.text);
+            } catch (_) {
+              r = const CracCertResult(status: CracCertStatus.failed);
+            }
+            if (!dctx.mounted) return;
+            if (r.ok) {
+              Navigator.of(dctx).pop(r);
+              return;
+            }
+            setD(() {
+              busy = false;
+              error = r.status == CracCertStatus.notFound
+                  ? s.cracCertNotFound
+                  : '${s.cracCertFailed}${r.message}';
+            });
+          }
+
+          return AlertDialog(
+            title: Text(s.oobeChinaVerify, style: ts(16, w: FontWeight.w800)),
+            content: SingleChildScrollView(
+              child: SizedBox(
+                width: 380,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: name,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: s.cracCertName,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: cert,
+                      decoration: InputDecoration(
+                        labelText: s.cracCertNumber,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onSubmitted: (_) {
+                        if (agreed && !busy) run();
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      s.cracCertPrivacy,
+                      style: ts(11, c: C.slate, h: 1.45),
+                    ),
+                    CheckboxListTile(
+                      value: agreed,
+                      onChanged: busy
+                          ? null
+                          : (v) => setD(() => agreed = v ?? false),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      dense: true,
+                      title: Text(s.oobeChinaConsent, style: ts(11.5)),
+                    ),
+                    if (error.isNotEmpty)
+                      Text(error, style: ts(11.5, c: C.red, h: 1.4)),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: busy ? null : () => Navigator.of(dctx).pop(),
+                child: Text(s.cancel, style: ts(13, c: C.slate)),
+              ),
+              FilledButton(
+                onPressed: (!agreed || busy) ? null : run,
+                style: FilledButton.styleFrom(backgroundColor: C.green),
+                child: Text(
+                  busy ? s.cracCertQuerying : s.cracCertQuery,
+                  style: ts(13, c: Colors.white, w: FontWeight.w700),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    name.dispose();
+    cert.dispose();
+    if (!mounted || result == null) return;
+
+    final rec = result.records.first;
+    final typed = _baseCallNow;
+    var call = rec.call.trim().toUpperCase();
+    var ssid = '';
+    final dash = call.indexOf('-');
+    if (dash > 0) {
+      ssid = call.substring(dash + 1);
+      call = call.substring(0, dash);
+    }
+    final changed = call.isNotEmpty && call != typed;
+    if (call.isEmpty) call = typed;
+    if (call.isEmpty) {
+      _toast(s.oobeChinaNeedCall);
+      return;
+    }
+    final code = aprsIsPasscode(call);
+    if (code.isNotEmpty) {
+      _passAuto = true;
+      _passEdited = false;
+    }
+    setState(() {
+      _call.text = call;
+      if (ssid.isNotEmpty) {
+        final v = AppState.normalizeSsid(ssid);
+        if (v != null) _ssid = v;
+      }
+      if (code.isNotEmpty) _pass.text = code;
+      _certVerified = true;
+      _certType = rec.typeLabel;
+    });
+    widget.state.setCracCert(CracCertInfo(
+      call: call,
+      name: rec.name,
+      type: rec.type,
+      certNo: rec.certNo,
+      at: _stamp(),
+    ));
+    _toast(changed ? s.oobeChinaOtherCall : s.oobeChinaDone);
+  }
+
+  /// 查询时间（本机时区，`yyyy-MM-dd HH:mm`），与设置页的验证记录同格式。
+  String _stamp() {
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${now.year}-${two(now.month)}-${two(now.day)} '
+        '${two(now.hour)}:${two(now.minute)}';
   }
 
   void _toast(String msg) {
@@ -861,6 +1174,25 @@ class _OobePageState extends State<OobePage> {
             ),
             style: TextButton.styleFrom(foregroundColor: C.blue),
           ),
+          // 用 APRSdroid 的人比用本应用备份的人多得多：把它的导出文件
+          // 直接读进来，比让人照着旧手机手抄呼号/passcode 现实。
+          TextButton.icon(
+            onPressed: _restoring ? null : _importAprsdroid,
+            icon: const Icon(Icons.file_download_rounded, size: 16),
+            label: Text(
+              S.of(context).oobeAdImport,
+              style: ts(12, w: FontWeight.w600),
+            ),
+            style: TextButton.styleFrom(foregroundColor: C.blue),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              S.of(context).oobeAdImportHint,
+              textAlign: TextAlign.center,
+              style: ts(10.5, c: C.grey, h: 1.5),
+            ),
+          ),
         ],
       ),
     );
@@ -1021,6 +1353,113 @@ class _OobePageState extends State<OobePage> {
                 style: ts(12, c: C.blue, w: FontWeight.w600),
               ),
             ),
+          ),
+          SizedBox(height: 16),
+          // 中国大陆操作员的快捷入口：passcode 可以由呼号直接算出来，
+          // 有操作证的还能在这里验证并顺手把呼号/passcode 填好。
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _call,
+            builder: (_, v, __) {
+              final base = _baseCallNow;
+              final canVerify =
+                  cracCertConfigured && cracCallSupported(base);
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: C.greenBg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: C.green.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.verified_user_rounded,
+                          size: 18,
+                          color: C.green,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            S.of(context).oobeChinaTitle,
+                            style: ts(12.5, c: C.green, w: FontWeight.w800),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      S.of(context).oobeChinaDesc,
+                      style: ts(11, c: C.slate, h: 1.5),
+                    ),
+                    SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => _fillPasscode(),
+                          icon: const Icon(Icons.calculate_rounded, size: 15),
+                          label: Text(S.of(context).oobePasscodeAuto),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: C.green,
+                            side: BorderSide(
+                              color: C.green.withValues(alpha: 0.5),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            textStyle: ts(11.5, w: FontWeight.w700),
+                          ),
+                        ),
+                        if (canVerify)
+                          FilledButton.icon(
+                            onPressed: _verifyChinaCert,
+                            icon: const Icon(
+                              Icons.verified_rounded,
+                              size: 15,
+                            ),
+                            label: Text(S.of(context).oobeChinaVerify),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: C.green,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              textStyle: ts(11.5, c: Colors.white,
+                                  w: FontWeight.w700),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (_certVerified) ...[
+                      SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icon(Icons.check_circle_rounded,
+                              size: 14, color: C.green),
+                          SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _certType.isEmpty
+                                  ? S.of(context).oobeChinaDone
+                                  : '${S.of(context).oobeChinaDone} · $_certType',
+                              style: ts(11, c: C.green, w: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
           ),
           SizedBox(height: 14),
         ],
@@ -1349,8 +1788,43 @@ class _OobePageState extends State<OobePage> {
             children: [
               Expanded(child: _field(S.of(context).port, _port, '14580')),
               SizedBox(width: 10),
-              Expanded(child: _field(S.of(context).passcode, _pass, '-1')),
+              Expanded(
+                child: _field(
+                  S.of(context).passcode,
+                  _pass,
+                  '-1',
+                  onChanged: (_) {
+                    _passEdited = true;
+                    _passAuto = false;
+                  },
+                ),
+              ),
             ],
+          ),
+          SizedBox(height: 8),
+          // 中国大陆操作员（以及其他没申请过 passcode 的人）可以在这里
+          // 一键算出来；留空仍然是 -1（只接收），不会被强迫发信标。
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              S.of(context).oobePasscodeAutoHint,
+              style: ts(10.5, c: C.slate, h: 1.45),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _fillPasscode(),
+              icon: const Icon(Icons.calculate_rounded, size: 15),
+              label: Text(S.of(context).oobePasscodeAuto),
+              style: TextButton.styleFrom(
+                foregroundColor: C.blue,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: ts(11.5, w: FontWeight.w700),
+              ),
+            ),
           ),
           SizedBox(height: 14),
           Container(
@@ -1413,6 +1887,8 @@ class _OobePageState extends State<OobePage> {
     _server.clear();
     _port.clear();
     _pass.clear();
+    _passAuto = false;
+    _passEdited = true;
     _next();
   }
 
@@ -1561,7 +2037,8 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  Widget _field(String label, TextEditingController ctrl, String hint) {
+  Widget _field(String label, TextEditingController ctrl, String hint,
+      {ValueChanged<String>? onChanged}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1573,6 +2050,7 @@ class _OobePageState extends State<OobePage> {
         TextField(
           controller: ctrl,
           style: ts(13, w: FontWeight.w600),
+          onChanged: onChanged,
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: ts(13, c: C.greyLight),

@@ -11307,4 +11307,55 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get qsyManual => 'Mereka meminta QSY manual';
+
+  @override
+  String get oobeAdImport => 'Impor dari APRSdroid';
+
+  @override
+  String get oobeAdImportHint =>
+      'Pernah memakai APRSdroid? Pilih file .aprs hasil ekspornya untuk membawa callsign, SSID, passcode, dan server sekaligus.';
+
+  @override
+  String get oobeAdImportOk => 'Profil APRSdroid diimpor';
+
+  @override
+  String get oobeAdImportBad => 'Ini bukan profil APRSdroid (pilih file .aprs)';
+
+  @override
+  String get oobeAdImportRead => 'Gagal membaca file. Silakan pilih lagi.';
+
+  @override
+  String get oobePasscodeAuto => 'Hitung passcode dari callsign';
+
+  @override
+  String get oobePasscodeAutoHint =>
+      'Passcode APRS-IS dihitung dari callsign dengan aturan publik; tidak perlu mengajukan. Biarkan kosong untuk hanya menerima (-1).';
+
+  @override
+  String get oobePasscodeAutoDone => 'Passcode untuk callsign sudah diisi';
+
+  @override
+  String get oobeChinaTitle => 'Operator Tiongkok daratan (opsional)';
+
+  @override
+  String get oobeChinaDesc =>
+      'Jika punya lisensi CRAC, verifikasi di sini. Jika berhasil, data disimpan di halaman Radio dan callsign serta passcode diisi otomatis. Lewati jika tidak punya sertifikat atau tidak ingin memverifikasi.';
+
+  @override
+  String get oobeChinaVerify => 'Verifikasi lisensi';
+
+  @override
+  String get oobeChinaConsent =>
+      'Saya setuju mengirim nama dan nomor sertifikat untuk pencarian ini';
+
+  @override
+  String get oobeChinaDone =>
+      'Terverifikasi. Callsign dan passcode sudah diisi.';
+
+  @override
+  String get oobeChinaOtherCall =>
+      'Sertifikat terdaftar atas callsign lain; callsign tersebut yang diisi.';
+
+  @override
+  String get oobeChinaNeedCall => 'Isi callsign di atas terlebih dahulu.';
 }

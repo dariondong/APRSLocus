@@ -11361,4 +11361,56 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get qsyManual => 'Piden un QSY manual';
+
+  @override
+  String get oobeAdImport => 'Importar desde APRSdroid';
+
+  @override
+  String get oobeAdImportHint =>
+      '¿Ya usabas APRSdroid? Elige el archivo .aprs que exporta para traer el indicativo, SSID, passcode y servidor de una vez.';
+
+  @override
+  String get oobeAdImportOk => 'Se importó el perfil de APRSdroid';
+
+  @override
+  String get oobeAdImportBad =>
+      'Este no es un perfil de APRSdroid (elige un archivo .aprs)';
+
+  @override
+  String get oobeAdImportRead =>
+      'No se pudo leer el archivo. Vuelve a elegirlo.';
+
+  @override
+  String get oobePasscodeAuto => 'Calcular passcode desde el indicativo';
+
+  @override
+  String get oobePasscodeAutoHint =>
+      'El passcode de APRS-IS se calcula a partir del indicativo con una regla pública; no hace falta solicitarlo. Déjalo vacío para solo recibir (-1).';
+
+  @override
+  String get oobePasscodeAutoDone => 'Se rellenó el passcode del indicativo';
+
+  @override
+  String get oobeChinaTitle => 'Operador de China continental (opcional)';
+
+  @override
+  String get oobeChinaDesc =>
+      'Si tienes licencia CRAC, verifícala aquí. Si se valida, se guarda en la página de Radio y se rellenan el indicativo y el passcode. Omítelo si no tienes certificado o prefieres no verificarlo.';
+
+  @override
+  String get oobeChinaVerify => 'Verificar licencia';
+
+  @override
+  String get oobeChinaConsent =>
+      'Acepto enviar mi nombre y número de certificado para esta consulta';
+
+  @override
+  String get oobeChinaDone => 'Verificado. Indicativo y passcode rellenados.';
+
+  @override
+  String get oobeChinaOtherCall =>
+      'El certificado está registrado con otro indicativo; se ha usado ese.';
+
+  @override
+  String get oobeChinaNeedCall => 'Escribe tu indicativo arriba primero.';
 }

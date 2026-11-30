@@ -97,6 +97,7 @@ Future<BackupPickResult> _pickOnDesktop() async {
           '--file-selection',
           '--title=APRSlocus',
           '--file-filter=APRSlocus backup (*.json) | *.json',
+          '--file-filter=APRSdroid profile (*.aprs) | *.aprs',
           '--file-filter=All files | *',
         ]);
       case TargetPlatform.macOS:
@@ -150,7 +151,7 @@ const String _winPickScript = r'''
 Add-Type -AssemblyName System.Windows.Forms | Out-Null
 $d = New-Object System.Windows.Forms.OpenFileDialog
 $d.Title = 'APRSlocus'
-$d.Filter = 'APRSlocus backup (*.json)|*.json|All files (*.*)|*.*'
+$d.Filter = 'APRSlocus backup (*.json)|*.json|APRSdroid profile (*.aprs)|*.aprs|All files (*.*)|*.*'
 $d.CheckFileExists = $true
 if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
   [Console]::Out.Write($d.FileName)

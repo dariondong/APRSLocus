@@ -67,6 +67,11 @@ KEYS_EXPLICIT = (
     'rigDaemonPickModel', 'rigDaemonNoModels', 'rigScanPorts',
     'rigNoPorts', 'rigDaemonPtt', 'rigDaemonLog', 'rigDaemonLogEmpty',
     'rigDesktopOnlyHint', 'mapRecent', 'rigDaemonEnableHint', 'rigAdvanced',
+    'oobeAdImport', 'oobeAdImportHint', 'oobeAdImportOk', 'oobeAdImportBad',
+    'oobeAdImportRead', 'oobePasscodeAuto', 'oobePasscodeAutoHint',
+    'oobePasscodeAutoDone', 'oobeChinaTitle', 'oobeChinaDesc',
+    'oobeChinaVerify', 'oobeChinaConsent', 'oobeChinaDone',
+    'oobeChinaOtherCall', 'oobeChinaNeedCall',
 )
 
 

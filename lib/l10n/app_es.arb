@@ -4730,5 +4730,20 @@
   "qsySetDone": "Fijada como frecuencia de escucha",
   "qsyAuto": "Piden un QSY automático (puedes rechazar)",
   "qsyNow": "Piden un QSY inmediato",
-  "qsyManual": "Piden un QSY manual"
+  "qsyManual": "Piden un QSY manual",
+  "oobeAdImport": "Importar desde APRSdroid",
+  "oobeAdImportHint": "¿Ya usabas APRSdroid? Elige el archivo .aprs que exporta para traer el indicativo, SSID, passcode y servidor de una vez.",
+  "oobeAdImportOk": "Se importó el perfil de APRSdroid",
+  "oobeAdImportBad": "Este no es un perfil de APRSdroid (elige un archivo .aprs)",
+  "oobeAdImportRead": "No se pudo leer el archivo. Vuelve a elegirlo.",
+  "oobePasscodeAuto": "Calcular passcode desde el indicativo",
+  "oobePasscodeAutoHint": "El passcode de APRS-IS se calcula a partir del indicativo con una regla pública; no hace falta solicitarlo. Déjalo vacío para solo recibir (-1).",
+  "oobePasscodeAutoDone": "Se rellenó el passcode del indicativo",
+  "oobeChinaTitle": "Operador de China continental (opcional)",
+  "oobeChinaDesc": "Si tienes licencia CRAC, verifícala aquí. Si se valida, se guarda en la página de Radio y se rellenan el indicativo y el passcode. Omítelo si no tienes certificado o prefieres no verificarlo.",
+  "oobeChinaVerify": "Verificar licencia",
+  "oobeChinaConsent": "Acepto enviar mi nombre y número de certificado para esta consulta",
+  "oobeChinaDone": "Verificado. Indicativo y passcode rellenados.",
+  "oobeChinaOtherCall": "El certificado está registrado con otro indicativo; se ha usado ese.",
+  "oobeChinaNeedCall": "Escribe tu indicativo arriba primero."
 }

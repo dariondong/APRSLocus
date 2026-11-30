@@ -997,9 +997,15 @@ class MainActivity : FlutterActivity() {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 // 有些文件管理器对 .json 的 MIME 识别成 octet-stream，
                 // 所以 type 用 */* 兜底，只把 json/plain 作为优先提示。
+                // APRSdroid 导出的 .aprs 也常被识别成 octet-stream，
+                // 不列进来时部分文件管理器会把它藏起来。
                 putExtra(
                     Intent.EXTRA_MIME_TYPES,
-                    arrayOf("application/json", "text/plain")
+                    arrayOf(
+                        "application/json",
+                        "text/plain",
+                        "application/octet-stream"
+                    )
                 )
             }
             startActivityForResult(

@@ -575,6 +575,11 @@ jobs:
       - name: Test CRAC certificate lookup
         run: flutter test test/crac_cert_test.dart
 
+      # 首次引导的 APRS-IS passcode 与 APRSdroid 导入：算错会被服务器踢成
+      # 只读，导入解析错会把别人的呼号/passcode 填进来。
+      - name: Test APRSdroid import and passcode
+        run: flutter test test/aprsdroid_import_test.dart
+
       # 灵动岛（Live Activity）的 Dart 侧：去重与非 iOS 平台的拦截都会「静默
       # 正常」，只在真机上表现为刷屏限流或每次都失败，所以用 mock 通道钉住。
       - name: Test live activity channel

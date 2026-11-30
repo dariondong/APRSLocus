@@ -4730,5 +4730,20 @@
   "qsySetDone": "Set as listening frequency",
   "qsyAuto": "They ask for an automatic QSY (you can decline)",
   "qsyNow": "They ask for an immediate QSY",
-  "qsyManual": "They ask for a manual QSY"
+  "qsyManual": "They ask for a manual QSY",
+  "oobeAdImport": "Import from APRSdroid",
+  "oobeAdImportHint": "Used APRSdroid before? Pick the .aprs file it exports to bring over your callsign, SSID, passcode and server at once.",
+  "oobeAdImportOk": "Imported the APRSdroid profile",
+  "oobeAdImportBad": "This is not an APRSdroid profile (choose a .aprs file)",
+  "oobeAdImportRead": "Could not read the file. Please pick it again.",
+  "oobePasscodeAuto": "Calculate passcode from callsign",
+  "oobePasscodeAutoHint": "An APRS-IS passcode is derived from your callsign by a public rule; you do not need to request one. Leave it empty to receive only (-1).",
+  "oobePasscodeAutoDone": "Filled in the passcode for your callsign",
+  "oobeChinaTitle": "Mainland China operator (optional)",
+  "oobeChinaDesc": "If you hold a CRAC licence, verify it here. On success it is saved on the Radio page and your callsign and passcode are filled in. Skip this if you have no certificate or prefer not to verify.",
+  "oobeChinaVerify": "Verify licence",
+  "oobeChinaConsent": "I agree to send my name and certificate number for this lookup",
+  "oobeChinaDone": "Verified. Callsign and passcode filled in.",
+  "oobeChinaOtherCall": "The certificate is registered to a different callsign; filled that in instead.",
+  "oobeChinaNeedCall": "Enter your callsign above first."
 }
