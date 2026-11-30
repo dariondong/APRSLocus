@@ -679,7 +679,10 @@ class DataSourceCard extends StatelessWidget {
       icon: icon,
       color: C.blue,
       txPos: (!disabled && showPosDot) ? posTx : null,
-      txMsg: (!disabled && canTx) ? msgTx : null,
+      // 消息发射圆点也只在高阶模式里出现。默认用户看到的是
+      // 「图标 + 名称/状态 + 开关」，不再每行挂一个橙色小圆点；
+      // 要逐条指定位置/消息发射链路时，打开上面的「高级连接通道设置」。
+      txMsg: (!disabled && canTx && state.advChannels) ? msgTx : null,
       onTxPos: () => state.togglePosTx(
           key == 'icomlan' ? AppState.srcAudio : key),
       onTxMsg: msgTx ? null : (onSetTxMsg ?? () => state.setTxMsgSource(key)),

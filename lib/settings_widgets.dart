@@ -975,17 +975,17 @@ class SettingsLinkEntry extends StatelessWidget {
             border: Border(bottom: BorderSide(color: C.border, width: 0.4))),
         child: Row(children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: color.withValues(alpha: !enabled ? 0.05 : (on ? 0.14 : 0.06)),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon,
-                size: 20,
+                size: 18,
                 color: !enabled ? C.greyLight : (on ? color : C.grey)),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
