@@ -19853,7 +19853,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobeChinaDesc.
   ///
   /// In zh, this message translates to:
-  /// **'已考取操作证可在这里验证：验证成功会记录到「电台」页，APRS-IS passcode 可免填；没有证书或不想验证可跳过。'**
+  /// **'已考取操作证可在这里验证：验证成功会记录到「电台」页，并自动生成、填好 APRS-IS passcode；没有证书或不想验证可跳过（passcode 留空 = 只接收）。'**
   String get oobeChinaDesc;
 
   /// No description provided for @oobeChinaVerify.
@@ -19871,7 +19871,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobeChinaDone.
   ///
   /// In zh, this message translates to:
-  /// **'验证成功，操作证已验证；APRS-IS passcode 可免填'**
+  /// **'验证成功，已自动生成并填好 passcode'**
   String get oobeChinaDone;
 
   /// No description provided for @oobeChinaOtherCall.
@@ -19943,25 +19943,25 @@ abstract class AppLocalizations {
   /// No description provided for @oobeChinaPrompt.
   ///
   /// In zh, this message translates to:
-  /// **'检测到 B 呼号：验证操作证后，APRS-IS passcode 可免填。'**
+  /// **'检测到 B 呼号：验证操作证后，软件会自动生成并填好 APRS-IS passcode，不用自己找。'**
   String get oobeChinaPrompt;
 
   /// No description provided for @oobeChinaVerifyFree.
   ///
   /// In zh, this message translates to:
-  /// **'验证操作证（免填 passcode）'**
+  /// **'验证操作证（自动生成 passcode）'**
   String get oobeChinaVerifyFree;
 
   /// No description provided for @oobeChinaSkipHint.
   ///
   /// In zh, this message translates to:
-  /// **'不验证也能继续；passcode 可留空（只接收），或按呼号自动计算。'**
+  /// **'不验证也能继续；passcode 留空 = 只接收。'**
   String get oobeChinaSkipHint;
 
   /// No description provided for @oobeChinaNoService.
   ///
   /// In zh, this message translates to:
-  /// **'当前构建未配置操作证查询服务，暂时无法在线验证；可先按呼号自动计算 passcode，或稍后在「电台」页重试。'**
+  /// **'当前构建未配置操作证查询服务，暂时无法在线验证；passcode 可留空（只接收），或稍后在「电台」页重试。'**
   String get oobeChinaNoService;
 
   /// No description provided for @settingsLayoutTitle.
@@ -19981,6 +19981,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'经典卡片'**
   String get settingsLayoutClassic;
+
+  /// No description provided for @cracPasscodeGenerated.
+  ///
+  /// In zh, this message translates to:
+  /// **'已按呼号生成 APRS-IS passcode'**
+  String get cracPasscodeGenerated;
 }
 
 class _AppLocalizationsDelegate

@@ -11339,7 +11339,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get oobeChinaDesc =>
-      'Jika punya lisensi CRAC, verifikasi di sini. Jika berhasil, data disimpan di halaman Radio dan passcode APRS-IS boleh dikosongkan. Lewati jika tidak punya sertifikat atau tidak ingin memverifikasi.';
+      'Jika punya lisensi CRAC, verifikasi di sini. Jika berhasil, data disimpan di halaman Radio dan passcode APRS-IS dibuat serta diisi otomatis. Lewati jika tidak punya sertifikat atau tidak ingin memverifikasi (passcode kosong = hanya menerima).';
 
   @override
   String get oobeChinaVerify => 'Verifikasi lisensi';
@@ -11349,8 +11349,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Saya setuju mengirim nama dan nomor sertifikat untuk pencarian ini';
 
   @override
-  String get oobeChinaDone =>
-      'Terverifikasi. Passcode APRS-IS boleh dikosongkan.';
+  String get oobeChinaDone => 'Terverifikasi. Passcode sudah dibuat dan diisi.';
 
   @override
   String get oobeChinaOtherCall =>
@@ -11388,18 +11387,19 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get oobeChinaPrompt =>
-      'Terdeteksi callsign B. Setelah verifikasi lisensi CRAC, passcode APRS-IS boleh dikosongkan.';
+      'Terdeteksi callsign B. Setelah verifikasi lisensi CRAC, aplikasi akan membuat dan mengisi passcode APRS-IS secara otomatis.';
 
   @override
-  String get oobeChinaVerifyFree => 'Verifikasi lisensi (tanpa passcode)';
+  String get oobeChinaVerifyFree =>
+      'Verifikasi lisensi (passcode dibuat otomatis)';
 
   @override
   String get oobeChinaSkipHint =>
-      'Anda bisa lanjut tanpa verifikasi: kosongkan passcode untuk hanya menerima, atau hitung dari callsign.';
+      'Anda bisa lanjut tanpa verifikasi; passcode kosong berarti hanya menerima.';
 
   @override
   String get oobeChinaNoService =>
-      'Build ini tidak memiliki layanan pencarian lisensi, jadi verifikasi online tidak tersedia. Hitung passcode dari callsign untuk sementara, atau coba lagi nanti di halaman Radio.';
+      'Build ini tidak memiliki layanan pencarian lisensi, jadi verifikasi online tidak tersedia. Kosongkan passcode untuk hanya menerima, atau coba lagi nanti di halaman Radio.';
 
   @override
   String get settingsLayoutTitle => 'Tata letak';
@@ -11409,4 +11409,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsLayoutClassic => 'Kartu klasik';
+
+  @override
+  String get cracPasscodeGenerated => 'Passcode APRS-IS dibuat dari callsign';
 }

@@ -13,6 +13,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'aprs_passcode.dart';
 import 'crac_cert.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
@@ -84,6 +85,15 @@ class _CracCertPageState extends State<CracCertPage> {
       return;
     }
     if (call.isEmpty) return;
+    // 验证通过了：软件按呼号生成 APRS-IS passcode 并填好，用户不用自己找。
+    // 两条链路都用同一个 passcode；ACN 留空时本来就继承 APRS-IS。
+    final code = aprsIsPasscode(call);
+    if (code.isNotEmpty) {
+      st.aprs.passcode = code;
+      if (st.acnPasscode.trim().isEmpty || st.acnPasscode.trim() == '-1') {
+        st.acnPasscode = code;
+      }
+    }
     st.setCracCert(CracCertInfo(
       call: call,
       name: rec.name,
@@ -91,7 +101,11 @@ class _CracCertPageState extends State<CracCertPage> {
       certNo: rec.certNo,
       at: _stamp(),
     ));
-    if (mounted) setState(() => _note = s.cracCertSaved(call));
+    if (mounted) {
+      setState(() => _note = code.isEmpty
+          ? s.cracCertSaved(call)
+          : '${s.cracCertSaved(call)} · ${s.cracPasscodeGenerated}');
+    }
   }
 
   /// 查询时间（本机时区，`yyyy-MM-dd HH:mm`）—— 只给人看，不参与判断。

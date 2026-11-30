@@ -77,6 +77,7 @@ KEYS_EXPLICIT = (
     'settingsSectionSystem', 'settingsSectionSupport', 'themeDesc',
     'oobeChinaPrompt', 'oobeChinaVerifyFree', 'oobeChinaSkipHint',
     'oobeChinaNoService',
+    'cracPasscodeGenerated',
     'settingsLayoutTitle', 'settingsLayoutList', 'settingsLayoutClassic',
 )
 

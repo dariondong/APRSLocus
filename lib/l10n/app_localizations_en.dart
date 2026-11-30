@@ -11324,7 +11324,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oobeChinaDesc =>
-      'If you hold a CRAC licence, verify it here. On success it is saved on the Radio page and the APRS-IS passcode can be left empty. Skip this if you have no certificate or prefer not to verify.';
+      'If you hold a CRAC licence, verify it here. On success it is saved on the Radio page and the APRS-IS passcode is generated and filled in. Skip this if you have no certificate or prefer not to verify (an empty passcode means receive-only).';
 
   @override
   String get oobeChinaVerify => 'Verify licence';
@@ -11335,7 +11335,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oobeChinaDone =>
-      'Verified. The APRS-IS passcode can be left empty.';
+      'Verified. The passcode has been generated and filled in.';
 
   @override
   String get oobeChinaOtherCall =>
@@ -11373,18 +11373,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oobeChinaPrompt =>
-      'Detected a B callsign. After verifying your CRAC licence, the APRS-IS passcode can be left empty.';
+      'Detected a B callsign. After verifying your CRAC licence, the app will generate and fill in the APRS-IS passcode for you.';
 
   @override
-  String get oobeChinaVerifyFree => 'Verify licence (no passcode needed)';
+  String get oobeChinaVerifyFree => 'Verify licence (passcode generated)';
 
   @override
   String get oobeChinaSkipHint =>
-      'You can continue without verifying: leave the passcode empty to receive only, or calculate it from your callsign.';
+      'You can continue without verifying; an empty passcode means receive-only.';
 
   @override
   String get oobeChinaNoService =>
-      'This build has no certificate lookup service configured, so online verification is unavailable. Calculate the passcode from your callsign for now, or retry later on the Radio page.';
+      'This build has no certificate lookup service configured, so online verification is unavailable. Leave the passcode empty to receive only, or retry later on the Radio page.';
 
   @override
   String get settingsLayoutTitle => 'Layout';
@@ -11394,4 +11394,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLayoutClassic => 'Classic cards';
+
+  @override
+  String get cracPasscodeGenerated =>
+      'APRS-IS passcode generated from callsign';
 }

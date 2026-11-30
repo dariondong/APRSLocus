@@ -10846,7 +10846,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oobeChinaDesc =>
-      '已考取操作证可在这里验证：验证成功会记录到「电台」页，APRS-IS passcode 可免填；没有证书或不想验证可跳过。';
+      '已考取操作证可在这里验证：验证成功会记录到「电台」页，并自动生成、填好 APRS-IS passcode；没有证书或不想验证可跳过（passcode 留空 = 只接收）。';
 
   @override
   String get oobeChinaVerify => '验证操作证';
@@ -10855,7 +10855,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get oobeChinaConsent => '同意将姓名与证书编号用于本次查询';
 
   @override
-  String get oobeChinaDone => '验证成功，操作证已验证；APRS-IS passcode 可免填';
+  String get oobeChinaDone => '验证成功，已自动生成并填好 passcode';
 
   @override
   String get oobeChinaOtherCall => '证书登记的呼号与输入不同，已按证书呼号填入';
@@ -10891,17 +10891,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeDesc => '配色 · 图标 · 字体';
 
   @override
-  String get oobeChinaPrompt => '检测到 B 呼号：验证操作证后，APRS-IS passcode 可免填。';
+  String get oobeChinaPrompt =>
+      '检测到 B 呼号：验证操作证后，软件会自动生成并填好 APRS-IS passcode，不用自己找。';
 
   @override
-  String get oobeChinaVerifyFree => '验证操作证（免填 passcode）';
+  String get oobeChinaVerifyFree => '验证操作证（自动生成 passcode）';
 
   @override
-  String get oobeChinaSkipHint => '不验证也能继续；passcode 可留空（只接收），或按呼号自动计算。';
+  String get oobeChinaSkipHint => '不验证也能继续；passcode 留空 = 只接收。';
 
   @override
   String get oobeChinaNoService =>
-      '当前构建未配置操作证查询服务，暂时无法在线验证；可先按呼号自动计算 passcode，或稍后在「电台」页重试。';
+      '当前构建未配置操作证查询服务，暂时无法在线验证；passcode 可留空（只接收），或稍后在「电台」页重试。';
 
   @override
   String get settingsLayoutTitle => '布局';
@@ -10911,6 +10912,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsLayoutClassic => '经典卡片';
+
+  @override
+  String get cracPasscodeGenerated => '已按呼号生成 APRS-IS passcode';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21754,7 +21758,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get oobeChinaDesc =>
-      '已考取操作證可在這裡驗證：驗證成功會記錄到「電台」頁，APRS-IS passcode 可免填；沒有證書或不想驗證可跳過。';
+      '已考取操作證可在這裡驗證：驗證成功會記錄到「電台」頁，並自動產生、填好 APRS-IS passcode；沒有證書或不想驗證可跳過（passcode 留空 = 只接收）。';
 
   @override
   String get oobeChinaVerify => '驗證操作證';
@@ -21763,7 +21767,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get oobeChinaConsent => '同意將姓名與證書編號用於本次查詢';
 
   @override
-  String get oobeChinaDone => '驗證成功，操作證已驗證；APRS-IS passcode 可免填';
+  String get oobeChinaDone => '驗證成功，已自動產生並填好 passcode';
 
   @override
   String get oobeChinaOtherCall => '證書登記的呼號與輸入不同，已依證書呼號填入';
@@ -21799,17 +21803,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get themeDesc => '配色 · 圖示 · 字型';
 
   @override
-  String get oobeChinaPrompt => '偵測到 B 呼號：驗證操作證後，APRS-IS passcode 可免填。';
+  String get oobeChinaPrompt =>
+      '偵測到 B 呼號：驗證操作證後，軟體會自動產生並填好 APRS-IS passcode，不用自己找。';
 
   @override
-  String get oobeChinaVerifyFree => '驗證操作證（免填 passcode）';
+  String get oobeChinaVerifyFree => '驗證操作證（自動產生 passcode）';
 
   @override
-  String get oobeChinaSkipHint => '不驗證也能繼續；passcode 可留空（只接收），或依呼號自動計算。';
+  String get oobeChinaSkipHint => '不驗證也能繼續；passcode 留空 = 只接收。';
 
   @override
   String get oobeChinaNoService =>
-      '目前建置未設定操作證查詢服務，暫時無法線上驗證；可先依呼號自動計算 passcode，或稍後在「電台」頁重試。';
+      '目前建置未設定操作證查詢服務，暫時無法線上驗證；passcode 可留空（只接收），或稍後在「電台」頁重試。';
 
   @override
   String get settingsLayoutTitle => '版面';
@@ -21819,4 +21824,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsLayoutClassic => '經典卡片';
+
+  @override
+  String get cracPasscodeGenerated => '已依呼號產生 APRS-IS passcode';
 }

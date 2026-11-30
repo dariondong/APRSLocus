@@ -11395,7 +11395,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get oobeChinaDesc =>
-      'Si tienes licencia CRAC, verifícala aquí. Si se valida, se guarda en la página de Radio y el passcode de APRS-IS puede quedar vacío. Omítelo si no tienes certificado o prefieres no verificarlo.';
+      'Si tienes licencia CRAC, verifícala aquí. Si se valida, se guarda en la página de Radio y el passcode de APRS-IS se genera y rellena. Omítelo si no tienes certificado o prefieres no verificar (passcode vacío = solo recepción).';
 
   @override
   String get oobeChinaVerify => 'Verificar licencia';
@@ -11406,7 +11406,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get oobeChinaDone =>
-      'Verificado. El passcode de APRS-IS puede quedar vacío.';
+      'Verificado. El passcode se ha generado y rellenado.';
 
   @override
   String get oobeChinaOtherCall =>
@@ -11444,18 +11444,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get oobeChinaPrompt =>
-      'Se detectó un indicativo B. Tras verificar tu licencia CRAC, el passcode de APRS-IS puede quedar vacío.';
+      'Se detectó un indicativo B. Tras verificar tu licencia CRAC, la app generará y rellenará el passcode de APRS-IS por ti.';
 
   @override
-  String get oobeChinaVerifyFree => 'Verificar licencia (sin passcode)';
+  String get oobeChinaVerifyFree => 'Verificar licencia (passcode generado)';
 
   @override
   String get oobeChinaSkipHint =>
-      'Puedes continuar sin verificar: deja el passcode vacío para solo recibir o calcúlalo desde el indicativo.';
+      'Puedes continuar sin verificar; un passcode vacío significa solo recepción.';
 
   @override
   String get oobeChinaNoService =>
-      'Esta compilación no tiene configurado el servicio de consulta de licencias, así que la verificación en línea no está disponible. Calcula el passcode desde el indicativo o reinténtalo más tarde en la página Radio.';
+      'Esta compilación no tiene configurado el servicio de consulta de licencias, así que la verificación en línea no está disponible. Deja el passcode vacío para solo recibir o reinténtalo más tarde en la página Radio.';
 
   @override
   String get settingsLayoutTitle => 'Diseño';
@@ -11465,4 +11465,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsLayoutClassic => 'Tarjetas clásicas';
+
+  @override
+  String get cracPasscodeGenerated =>
+      'Passcode de APRS-IS generado desde el indicativo';
 }
