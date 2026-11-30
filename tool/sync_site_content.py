@@ -419,6 +419,27 @@ CARDS = [
 # 只列「重点版本」：中间几十个纯修 bug 的版本归纳进文字说明，完整记录指向 Releases。
 CL = [
     {
+        'ver': 'v2.2.16', 'date': '2026-11-30',
+        'items': [
+            ('new',
+             T('首次引导支持从 APRSdroid 导入呼号、SSID、passcode、符号与服务器；设置中心改为分组目录 + 搜索，并新增消息发送路径。',
+               '首次引導支援從 APRSdroid 匯入呼號、SSID、passcode、符號與伺服器；設定中心改為分組目錄 + 搜尋，並新增訊息傳送路徑。',
+               'OOBE can import callsign, SSID, passcode, symbol and server from APRSdroid; Settings is now a grouped directory with search and a message path selector.')),
+            ('new',
+             T('Hamlib（电脑专用）重做：真实型号列表、串口扫描、PTT 方式、rigctld 日志，填齐后自动启动；支持发射模式与发完恢复接收。',
+               'Hamlib（電腦專用）重做：真實型號列表、串口掃描、PTT 方式、rigctld 日誌，填齊後自動啟動；支援發射模式與發完恢復接收。',
+               'Hamlib (desktop) rebuilt: real model list, serial port scan, PTT method, rigctld log and auto-start; transmit modes and receive restore are supported.')),
+            ('up',
+             T('Windows 性能优化：地图默认只画最近 6 小时台站、台站解析移到后台 isolate、降低接收刷新频率并关闭多余动画。',
+               'Windows 效能最佳化：地圖預設只畫最近 6 小時臺站、臺站解析移到背景 isolate、降低接收刷新頻率並關閉多餘動畫。',
+               'Windows performance: the map defaults to the last 6 hours, station parsing runs in a background isolate, receive refresh is slower and extra animations are off.')),
+            ('fix',
+             T('TNC 写失败按链路断开自动重连；小窗非卫星模式不再显示卫星信息；iOS 通知权限与前台横幅修复。',
+               'TNC 寫入失敗按鏈路斷開自動重連；小視窗非衛星模式不再顯示衛星資訊；iOS 通知權限與前臺橫幅修復。',
+               'A failed TNC write now reconnects automatically; the mini window hides satellite info outside satellite mode; iOS notification permission and foreground banners are fixed.')),
+        ],
+    },
+    {
         'ver': 'v2.2.15', 'date': '2026-11-26',
         'items': [
             ('new',
