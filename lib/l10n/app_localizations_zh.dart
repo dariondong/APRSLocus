@@ -10915,6 +10915,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cracPasscodeGenerated => '已按呼号生成 APRS-IS passcode';
+
+  @override
+  String get settingsContents => '目录';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21827,4 +21830,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get cracPasscodeGenerated => '已依呼號產生 APRS-IS passcode';
+
+  @override
+  String get settingsContents => '目錄';
 }

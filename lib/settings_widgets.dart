@@ -187,134 +187,145 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
     );
   }
 
-  Widget _jumpBar() {
-    return SizedBox(
-      height: 40,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Row(
-          children: [
-            for (final sec in widget.sections)
-              InkWell(
-                key: ValueKey('settings-jump-$sec'),
-                onTap: () => _jumpTo(sec),
-                child: Container(
-                  height: 40,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: _activeSection == sec
-                            ? widget.color
-                            : Colors.transparent,
-                        width: 2,
-                      ),
+  /// 区块目录：不再把一排标签塞进顶栏，改成右侧一个「目录」按钮 + 底部
+  /// 弹层。顶栏只留返回、标题/副标题和帮助，页面内容从更靠上的位置开始。
+  Future<void> _showSections() async {
+    final s = S.of(context);
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.7,
+          ),
+          child: MaterialSurface(
+            radius: 24,
+            topOnly: true,
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 10),
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: C.grey.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  child: Text(
-                    sec,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ts(
-                      12.5,
-                      c: _activeSection == sec ? widget.color : C.slate,
-                      w: _activeSection == sec
-                          ? FontWeight.w700
-                          : FontWeight.w500,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+                    child: Row(
+                      children: [
+                        Icon(Icons.toc_rounded, size: 18, color: widget.color),
+                        const SizedBox(width: 8),
+                        Text(s.settingsContents,
+                            style: ts(15, w: FontWeight.w800)),
+                      ],
                     ),
                   ),
-                ),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.only(bottom: 10),
+                      children: [
+                        for (final sec in widget.sections)
+                          ListTile(
+                            key: ValueKey('settings-jump-$sec'),
+                            dense: true,
+                            title: Text(
+                              sec,
+                              style: ts(
+                                13.5,
+                                w: _activeSection == sec
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                c: _activeSection == sec
+                                    ? widget.color
+                                    : C.slate,
+                              ),
+                            ),
+                            trailing: _activeSection == sec
+                                ? Icon(Icons.check_rounded,
+                                    size: 18, color: widget.color)
+                                : null,
+                            onTap: () => Navigator.of(ctx).pop(sec),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-          ],
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
+    if (picked != null && mounted) _jumpTo(picked);
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final hasSub = widget.subtitle.isNotEmpty;
     final hasSec = widget.sections.isNotEmpty;
-    final bottomHeight =
-        hasSub && hasSec ? 58.0 : (hasSec ? 41.0 : 32.0);
     return Scaffold(
       backgroundColor: C.pageFill,
       appBar: MaterialAppBar(
         AppBar(
           backgroundColor: C.surfaceFillStrong,
           elevation: 0,
+          shape: Border(
+            bottom: BorderSide(color: C.border.withValues(alpha: 0.55)),
+          ),
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: C.slate),
             onPressed: () => Navigator.of(context).pop(),
           ),
-          // 「重看本页引导」：提示卡关掉之后，用户临时想再看一眼时不必去设置里重置
           actions: [
-            if (widget.guideId != null) GuideHelpButton(guideId: widget.guideId!),
+            if (hasSec)
+              IconButton(
+                key: const ValueKey('settings-toc'),
+                tooltip: s.settingsContents,
+                icon: Icon(Icons.toc_rounded, color: C.slate, size: 20),
+                onPressed: _showSections,
+              ),
+            // 「重看本页引导」：提示卡关掉之后，用户临时想再看一眼时不必去设置里重置
+            if (widget.guideId != null)
+              GuideHelpButton(guideId: widget.guideId!),
           ],
           title: Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: widget.color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+              Icon(widget.icon, color: widget.color, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.title,
+                      style: ts(16, w: FontWeight.w800),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (hasSub) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        widget.subtitle,
+                        style: ts(10.5, c: C.grey),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
                 ),
-                child: Icon(widget.icon, color: widget.color, size: 18),
               ),
-              SizedBox(width: 10),
-              Text(widget.title, style: ts(16, w: FontWeight.w700)),
             ],
           ),
-          bottom: (!hasSub && !hasSec)
-              ? null
-              : PreferredSize(
-                  preferredSize: Size.fromHeight(bottomHeight),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (hasSub)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            hasSec ? 0 : 10,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 3,
-                                height: 12,
-                                decoration: BoxDecoration(
-                                  color: widget.color,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                              SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  widget.subtitle,
-                                  style: ts(11, c: C.grey),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (hasSec) ...[
-                        _jumpBar(),
-                        Container(
-                          height: 1,
-                          color: C.border.withValues(alpha: 0.55),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
         ),
       ),
       body: SingleChildScrollView(

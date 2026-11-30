@@ -19987,6 +19987,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已按呼号生成 APRS-IS passcode'**
   String get cracPasscodeGenerated;
+
+  /// No description provided for @settingsContents.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录'**
+  String get settingsContents;
 }
 
 class _AppLocalizationsDelegate

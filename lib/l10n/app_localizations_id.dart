@@ -11412,4 +11412,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get cracPasscodeGenerated => 'Passcode APRS-IS dibuat dari callsign';
+
+  @override
+  String get settingsContents => 'Daftar isi';
 }

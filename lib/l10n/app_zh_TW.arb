@@ -5350,5 +5350,6 @@
   "settingsLayoutTitle": "版面",
   "settingsLayoutList": "列表",
   "settingsLayoutClassic": "經典卡片",
-  "cracPasscodeGenerated": "已依呼號產生 APRS-IS passcode"
+  "cracPasscodeGenerated": "已依呼號產生 APRS-IS passcode",
+  "settingsContents": "目錄"
 }

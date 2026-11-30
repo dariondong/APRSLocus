@@ -11398,4 +11398,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cracPasscodeGenerated =>
       'APRS-IS passcode generated from callsign';
+
+  @override
+  String get settingsContents => 'Contents';
 }

@@ -79,6 +79,7 @@ KEYS_EXPLICIT = (
     'oobeChinaNoService',
     'cracPasscodeGenerated',
     'settingsLayoutTitle', 'settingsLayoutList', 'settingsLayoutClassic',
+    'settingsContents',
 )
 
 

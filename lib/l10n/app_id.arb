@@ -4762,5 +4762,6 @@
   "settingsLayoutTitle": "Tata letak",
   "settingsLayoutList": "Daftar",
   "settingsLayoutClassic": "Kartu klasik",
-  "cracPasscodeGenerated": "Passcode APRS-IS dibuat dari callsign"
+  "cracPasscodeGenerated": "Passcode APRS-IS dibuat dari callsign",
+  "settingsContents": "Daftar isi"
 }

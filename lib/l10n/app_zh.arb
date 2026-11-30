@@ -5441,5 +5441,6 @@
   "settingsLayoutTitle": "布局",
   "settingsLayoutList": "列表",
   "settingsLayoutClassic": "经典卡片",
-  "cracPasscodeGenerated": "已按呼号生成 APRS-IS passcode"
+  "cracPasscodeGenerated": "已按呼号生成 APRS-IS passcode",
+  "settingsContents": "目录"
 }

@@ -11469,4 +11469,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get cracPasscodeGenerated =>
       'Passcode de APRS-IS generado desde el indicativo';
+
+  @override
+  String get settingsContents => 'Contenido';
 }

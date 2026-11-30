@@ -11042,4 +11042,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cracPasscodeGenerated => 'コールサインから APRS-IS passcode を生成しました';
+
+  @override
+  String get settingsContents => '目次';
 }

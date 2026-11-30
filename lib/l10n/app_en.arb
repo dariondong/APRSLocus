@@ -4762,5 +4762,6 @@
   "settingsLayoutTitle": "Layout",
   "settingsLayoutList": "List",
   "settingsLayoutClassic": "Classic cards",
-  "cracPasscodeGenerated": "APRS-IS passcode generated from callsign"
+  "cracPasscodeGenerated": "APRS-IS passcode generated from callsign",
+  "settingsContents": "Contents"
 }

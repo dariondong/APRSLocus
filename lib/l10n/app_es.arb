@@ -4762,5 +4762,6 @@
   "settingsLayoutTitle": "Diseño",
   "settingsLayoutList": "Lista",
   "settingsLayoutClassic": "Tarjetas clásicas",
-  "cracPasscodeGenerated": "Passcode de APRS-IS generado desde el indicativo"
+  "cracPasscodeGenerated": "Passcode de APRS-IS generado desde el indicativo",
+  "settingsContents": "Contenido"
 }

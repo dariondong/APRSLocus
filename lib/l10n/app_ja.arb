@@ -4762,5 +4762,6 @@
   "settingsLayoutTitle": "レイアウト",
   "settingsLayoutList": "リスト",
   "settingsLayoutClassic": "クラシックカード",
-  "cracPasscodeGenerated": "コールサインから APRS-IS passcode を生成しました"
+  "cracPasscodeGenerated": "コールサインから APRS-IS passcode を生成しました",
+  "settingsContents": "目次"
 }
