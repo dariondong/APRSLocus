@@ -120,17 +120,30 @@ class SettingsPageShell extends StatefulWidget {
 
 class _SettingsPageShellState extends State<SettingsPageShell> {
   final GlobalKey _bodyKey = GlobalKey();
+  String? _activeSection;
 
   @override
   void initState() {
     super.initState();
+    _activeSection = widget.initialSection ??
+        (widget.sections.isNotEmpty ? widget.sections.first : null);
     _scrollInitial();
   }
 
   @override
   void didUpdateWidget(covariant SettingsPageShell old) {
     super.didUpdateWidget(old);
-    if (old.initialSection != widget.initialSection) _scrollInitial();
+    // 页面里的区块会随开关增减（TNC / 音频 / PKWDWPL…），选中的那一项
+    // 可能已经不存在了；这里退回第一个，别让顶栏停在空高亮上。
+    if (_activeSection == null ||
+        !widget.sections.contains(_activeSection)) {
+      _activeSection = widget.initialSection ??
+          (widget.sections.isNotEmpty ? widget.sections.first : null);
+    }
+    if (old.initialSection != widget.initialSection) {
+      _activeSection = widget.initialSection ?? _activeSection;
+      _scrollInitial();
+    }
   }
 
   void _scrollInitial() {
@@ -147,6 +160,9 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
   /// 纯 `Text`；这里在首帧后遍历一次找到同一个字符串即可。搜索索引和页面
   /// 用的是同一份 l10n 文案，所以不会出现「索引里有、页面上找不到」。
   void _jumpTo(String text) {
+    if (mounted && _activeSection != text) {
+      setState(() => _activeSection = text);
+    }
     final root = _bodyKey.currentContext;
     if (root == null) return;
     BuildContext? found;
@@ -173,31 +189,40 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
 
   Widget _jumpBar() {
     return SizedBox(
-      height: 38,
+      height: 40,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(
           children: [
             for (final sec in widget.sections)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: InkWell(
-                  key: ValueKey('settings-jump-$sec'),
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => _jumpTo(sec),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
+              InkWell(
+                key: ValueKey('settings-jump-$sec'),
+                onTap: () => _jumpTo(sec),
+                child: Container(
+                  height: 40,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: _activeSection == sec
+                            ? widget.color
+                            : Colors.transparent,
+                        width: 2,
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      color: widget.color.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      sec,
-                      style: ts(11, c: widget.color, w: FontWeight.w700),
+                  ),
+                  child: Text(
+                    sec,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(
+                      12.5,
+                      c: _activeSection == sec ? widget.color : C.slate,
+                      w: _activeSection == sec
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -212,7 +237,8 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
   Widget build(BuildContext context) {
     final hasSub = widget.subtitle.isNotEmpty;
     final hasSec = widget.sections.isNotEmpty;
-    final bottomHeight = hasSub && hasSec ? 70.0 : (hasSub ? 32.0 : 40.0);
+    final bottomHeight =
+        hasSub && hasSec ? 58.0 : (hasSec ? 41.0 : 32.0);
     return Scaffold(
       backgroundColor: C.pageFill,
       appBar: MaterialAppBar(
@@ -255,7 +281,7 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
                             16,
                             0,
                             16,
-                            hasSec ? 2 : 10,
+                            hasSec ? 0 : 10,
                           ),
                           child: Row(
                             children: [
@@ -279,7 +305,13 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
                             ],
                           ),
                         ),
-                      if (hasSec) _jumpBar(),
+                      if (hasSec) ...[
+                        _jumpBar(),
+                        Container(
+                          height: 1,
+                          color: C.border.withValues(alpha: 0.55),
+                        ),
+                      ],
                     ],
                   ),
                 ),
