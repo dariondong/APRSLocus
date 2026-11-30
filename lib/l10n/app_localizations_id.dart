@@ -2882,6 +2882,12 @@ class AppLocalizationsId extends AppLocalizations {
       'Mengganti sumber data akan memutus koneksi saat ini';
 
   @override
+  String get rigTxMode => 'Mode TX';
+
+  @override
+  String get rigTxModeKeep => 'Tetap';
+
+  @override
   String get updateSigMismatchTitle => 'Tanda tangan berbeda - tidak bisa menimpa';
 
   @override

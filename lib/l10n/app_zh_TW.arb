@@ -5163,6 +5163,8 @@
   "rigConnectNow": "連線",
   "rigTxLink": "發報",
   "rigKeyTxTitle": "發報時按下 PTT",
+  "rigTxMode": "發射模式",
+  "rigTxModeKeep": "不改變",
   "rigTxFreq": "發報頻率",
   "rigDaemonCard": "本機 rigctld",
   "rigDaemonSwitch": "由 APRSLocus 啟動",

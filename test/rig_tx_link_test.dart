@@ -249,6 +249,21 @@ void main() {
       expect(rig.ptt, isFalse, reason: '放不开 PTT 会一直压着载波');
     });
 
+    test('发完恢复接收频率和模式', () async {
+      rig.mode = 'USB';
+      await up();
+      final rx = rig.freq;
+      st.setRigTxFreq(144640000);
+      st.setRigTxMode('PKTUSB');
+      expect(await st.debugRigKeyForTx(), isTrue);
+      expect(rig.freq, 144640000);
+      expect(rig.mode, 'PKTUSB');
+      await st.debugRigUnkey();
+      expect(rig.ptt, isFalse);
+      expect(rig.freq, rx, reason: '发完要回到原接收频率');
+      expect(rig.mode, 'USB', reason: '发完要回到原接收模式');
+    });
+
     test('没填发报频率就只按键，不动电台当前的频率', () async {
       await up();
       st.setRigTxFreq(0);

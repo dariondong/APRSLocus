@@ -4575,6 +4575,8 @@
   "rigConnectNow": "Sambungkan",
   "rigTxLink": "Pancar",
   "rigKeyTxTitle": "Tekan PTT saat memancar",
+  "rigTxMode": "Mode TX",
+  "rigTxModeKeep": "Tetap",
   "rigTxFreq": "Frekuensi pancar",
   "rigDaemonCard": "rigctld di komputer ini",
   "rigDaemonSwitch": "Jalankan dari APRSLocus",

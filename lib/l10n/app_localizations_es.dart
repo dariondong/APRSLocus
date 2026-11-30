@@ -2899,6 +2899,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambiar la fuente de datos desconecta el enlace actual';
 
   @override
+  String get rigTxMode => 'Modo TX';
+
+  @override
+  String get rigTxModeKeep => 'Mantener';
+
+  @override
   String get updateSigMismatchTitle => 'Firma distinta: no se puede sobrescribir';
 
   @override

@@ -63,6 +63,7 @@ KEYS_EXPLICIT = (
     'satNoTransponders', 'satApply', 'satRigOff', 'satHeading',
     'satPhonePitch', 'onAirLegacyCompat', 'onAirLegacyCompatHint',
     'updateSigMismatchTitle', 'updateSigMismatchHelp', 'updateSigGoBackup',
+    'rigTxMode', 'rigTxModeKeep',
 )
 
 

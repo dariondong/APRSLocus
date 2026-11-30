@@ -66,7 +66,17 @@ class _RigCardsState extends State<RigCards> {
   AppState get st => widget.state;
 
   /// hamlib 的模式名（大写，就是 `rigctl` 里那几个）。
-  static const _modes = <String>['FM', 'NFM', 'AM', 'USB', 'LSB', 'CW'];
+  static const _modes = <String>[
+    'FM',
+    'NFM',
+    'AM',
+    'USB',
+    'LSB',
+    'CW',
+    'PKTFM',
+    'PKTUSB',
+    'PKTLSB',
+  ];
 
   @override
   void initState() {
@@ -171,6 +181,9 @@ class _RigCardsState extends State<RigCards> {
             badge: st.rigLocalModel <= 0 ? s.oobeDoneUnset : null,
             onChanged: (v) => st.setRigLocalModel(int.tryParse(v.trim()) ?? 0),
           ),
+          SettingsHint(
+            'IC-705 3085 · IC-7300 3073 · FT-891 1036 · dummy 1',
+          ),
           SettingsInput(
             s.rigDaemonDevice,
             _device,
@@ -215,6 +228,25 @@ class _RigCardsState extends State<RigCards> {
                       overflow: TextOverflow.ellipsis),
                 ),
               ]),
+            ),
+          if (st.rigDaemon.log.isNotEmpty &&
+              (!st.rigDaemon.running || err != null))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+              child: Text(
+                st.rigDaemon.log
+                    .split('\n')
+                    .where((e) => e.trim().isNotEmpty)
+                    .toList()
+                    .reversed
+                    .take(3)
+                    .toList()
+                    .reversed
+                    .join('\n'),
+                style: ts(9.5, c: C.grey, h: 1.35),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           if (st.rigLocalOn)
             Padding(
@@ -264,6 +296,10 @@ class _RigCardsState extends State<RigCards> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final txModes = <String>['', ..._modes];
+    if (st.rigTxMode.isNotEmpty && !txModes.contains(st.rigTxMode)) {
+      txModes.add(st.rigTxMode);
+    }
     return ListenableBuilder(
       listenable: st,
       builder: (context, _) => Column(children: [
@@ -403,6 +439,13 @@ class _RigCardsState extends State<RigCards> {
               value: st.rigKeyTx,
               color: C.blue,
               onChanged: st.setRigKeyTx,
+            ),
+            SettingsChoice<String>(
+              s.rigTxMode,
+              value: st.rigTxMode,
+              options: txModes,
+              labelOf: (v) => v.isEmpty ? s.rigTxModeKeep : v,
+              onChanged: st.setRigTxMode,
             ),
             SettingsInput(
               s.rigTxFreq,

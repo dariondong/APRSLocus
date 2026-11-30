@@ -6181,7 +6181,7 @@ class AppState extends ChangeNotifier {
     rigInfo = '';
     rigError = '';
     _rigPollAt = null;
-    _rigAutoTried = false;
+    _rigAutoAt = null;
     rigKeyTx = true;
     rigTxFreqHz = 0;
     onAirOn = false;
@@ -6580,8 +6580,18 @@ class AppState extends ChangeNotifier {
   ///
   /// 不预填任何频点：这里填多少才知道用户那台机器想用哪个频率。
   int rigTxFreqHz = 0;
+
+  /// 发报前切到的模式（Hamlib 名称，空 = 不改变；有发射频率时旧的默认是 FM）。
+  String rigTxMode = '';
+
+  /// 发报前记下接收频率/模式，发完恢复（不恢复的话 SSB/卫星会被留在 FM）。
+  int? _rigPreTxFreq;
+  String _rigPreTxMode = '';
+
   DateTime? _rigPollAt;
-  bool _rigAutoTried = false;
+
+  /// 上次自动重连时间，避免每秒重试。
+  DateTime? _rigAutoAt;
 
   // ── On-Air Friends（在线守听）──
   //
@@ -7009,6 +7019,7 @@ class AppState extends ChangeNotifier {
       rigPort = p.getInt('rigPort') ?? rigPort;
       rigKeyTx = p.getBool('rigKeyTx') ?? rigKeyTx;
       rigTxFreqHz = p.getInt('rigTxFreqHz') ?? rigTxFreqHz;
+      rigTxMode = p.getString('rigTxMode') ?? rigTxMode;
       rigLocalOn = p.getBool('rigLocalOn') ?? rigLocalOn;
       rigLocalModel = p.getInt('rigLocalModel') ?? rigLocalModel;
       rigLocalDevice = p.getString('rigLocalDevice') ?? rigLocalDevice;
@@ -7442,6 +7453,7 @@ class AppState extends ChangeNotifier {
     await p.setInt('rigPort', rigPort);
     await p.setBool('rigKeyTx', rigKeyTx);
     await p.setInt('rigTxFreqHz', rigTxFreqHz);
+    await p.setString('rigTxMode', rigTxMode);
     await p.setBool('rigLocalOn', rigLocalOn);
     await p.setInt('rigLocalModel', rigLocalModel);
     await p.setString('rigLocalDevice', rigLocalDevice);
@@ -8995,6 +9007,8 @@ class AppState extends ChangeNotifier {
     rigFreqHz = null;
     rigMode = '';
     rigInfo = '';
+    _rigPreTxFreq = null;
+    _rigPreTxMode = '';
     if (why.isNotEmpty) rigError = why;
     _notify();
   }
@@ -9075,6 +9089,15 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  /// 发报前要切到的模式（Hamlib 名称）。空 = 不改变。
+  void setRigTxMode(String mode) {
+    final v = mode.trim().toUpperCase();
+    if (rigTxMode == v) return;
+    rigTxMode = v;
+    persist();
+    _notify();
+  }
+
   /// 音频发射前的一步：切频率与模式，再按下 PTT（见 `AudioLink.onTxKey`）。
   ///
   /// 电台控制没开、没连上，或用户关了「发报时按下 PTT」，都直接放行 ——
@@ -9084,15 +9107,28 @@ class AppState extends ChangeNotifier {
   /// 而我们这边会把它记成一次成功的发射。
   Future<bool> _rigKeyForTx() async {
     if (!rigKeyTx || !rigOn || !rigConnected) return true;
-    if (rigTxFreqHz > 0) {
-      if (rigFreqHz != rigTxFreqHz) {
-        if (await rigLink.setFreq(rigTxFreqHz)) rigFreqHz = rigTxFreqHz;
+    _rigPreTxFreq = rigFreqHz;
+    _rigPreTxMode = rigMode;
+    var changed = false;
+    if (rigTxFreqHz > 0 && rigFreqHz != rigTxFreqHz) {
+      if (await rigLink.setFreq(rigTxFreqHz)) {
+        rigFreqHz = rigTxFreqHz;
+        changed = true;
       }
-      // 报文只能走 FM：频率是自己填的，模式也由这里对齐，
-      // 否则「频率切到了、模式还停在 USB」会是一段谁也解不出的音频。
-      if (rigMode.toUpperCase() != 'FM') {
-        if (await rigLink.setMode('FM')) rigMode = 'FM';
+    }
+    // 发射模式由用户选：APRS 语音/数据常用 PKTFM / PKTUSB，
+    // 线性转发器用 USB/LSB；不填时保持旧行为（有发射频率才切 FM）。
+    var txMode = rigTxMode.trim().toUpperCase();
+    if (txMode.isEmpty && rigTxFreqHz > 0) txMode = 'FM';
+    if (txMode.isNotEmpty && rigMode.toUpperCase() != txMode) {
+      if (await rigLink.setMode(txMode)) {
+        rigMode = txMode;
+        changed = true;
       }
+    }
+    if (!changed) {
+      _rigPreTxFreq = null;
+      _rigPreTxMode = '';
     }
     if (_disposed || !rigConnected) return false;
     final ok = await rigLink.setPtt(true);
@@ -9101,9 +9137,27 @@ class AppState extends ChangeNotifier {
       rigError = rigLink.lastError;
       _log(LogLevel.warn, '电台控制',
           'PTT 没按下去（${rigLink.lastError}），这条没有发');
+      // 按键失败别把电台留在发射频率/模式上。
+      await _rigRestoreRx();
     }
     _notify();
     return ok;
+  }
+
+  /// 发完把电台切回发射前的频率/模式（只恢复这次改过的）。
+  Future<void> _rigRestoreRx() async {
+    final f = _rigPreTxFreq;
+    final m = _rigPreTxMode;
+    _rigPreTxFreq = null;
+    _rigPreTxMode = '';
+    if (!rigConnected) return;
+    if (f != null && rigFreqHz != f) {
+      if (await rigLink.setFreq(f)) rigFreqHz = f;
+    }
+    if (m.isNotEmpty && rigMode.toUpperCase() != m.toUpperCase()) {
+      if (await rigLink.setMode(m)) rigMode = m;
+    }
+    _notify();
   }
 
   /// 发完放开 PTT。播放失败、超时也走这里（`AudioLink` 的 finally）。
@@ -9111,6 +9165,8 @@ class AppState extends ChangeNotifier {
     if (!rigPtt) return;
     if (!rigConnected) {
       rigPtt = false;
+      _rigPreTxFreq = null;
+      _rigPreTxMode = '';
       return;
     }
     final ok = await rigLink.setPtt(false);
@@ -9118,6 +9174,7 @@ class AppState extends ChangeNotifier {
     if (!ok) {
       _log(LogLevel.warn, '电台控制', '放开 PTT 失败（${rigLink.lastError}）');
     }
+    await _rigRestoreRx();
     _notify();
   }
 
@@ -12881,22 +12938,24 @@ class AppState extends ChangeNotifier {
   ///
   /// 两件事：启动后自己连一次（用户开着这个开关就说明他想连）；连着的时候
   /// 每 3 秒读一次读数，人在墙上拧旋钮、面板上的频率也会跟着变。
-  /// 掉线**不自动重连**：rigctld 重启是件看得见的事，让用户点一下「重新连接」
-  /// 比在后台默默刷一串失败日志诚实。
+  /// 连不上时每 8 秒重试一次：rigctld 刚起、Wi-Fi 抖动都能自己缓过来。
   void _tickRig() {
     if (_disposed || kIsWeb) return;
+    final now = DateTime.now();
+    // 连接失败后定期重试（rigctld 刚起、网络抖动），不再只试一次。
     if (rigOn &&
         !rigConnected &&
         !rigBusy &&
-        !_rigAutoTried &&
-        rigHost.trim().isNotEmpty &&
-        rigPort > 0) {
-      _rigAutoTried = true;
-      unawaited(_connectRig());
+        rigEffHost.isNotEmpty &&
+        rigEffPort > 0) {
+      final last = _rigAutoAt;
+      if (last == null || now.difference(last).inSeconds >= 8) {
+        _rigAutoAt = now;
+        unawaited(_connectRig());
+      }
       return;
     }
     if (!rigConnected) return;
-    final now = DateTime.now();
     final last = _rigPollAt;
     if (last != null && now.difference(last).inSeconds < 3) return;
     _rigPollAt = now;

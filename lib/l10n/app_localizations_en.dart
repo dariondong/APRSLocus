@@ -2885,6 +2885,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Switching the data source disconnects the current link';
 
   @override
+  String get rigTxMode => 'TX mode';
+
+  @override
+  String get rigTxModeKeep => 'Keep current';
+
+  @override
   String get updateSigMismatchTitle => 'Signature mismatch - cannot overwrite';
 
   @override

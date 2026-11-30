@@ -2776,6 +2776,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourceSwitchHint => '切换数据来源会断开当前连接';
 
   @override
+  String get rigTxMode => '发射模式';
+
+  @override
+  String get rigTxModeKeep => '不改变';
+
+  @override
   String get updateSigMismatchTitle => '签名不一致，不能直接覆盖安装';
 
   @override
@@ -13471,6 +13477,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dataSourceSwitchHint => '切換資料來源會中斷目前連線';
+
+  @override
+  String get rigTxMode => '發射模式';
+
+  @override
+  String get rigTxModeKeep => '不改變';
 
   @override
   String get updateSigMismatchTitle => '簽名不一致，不能直接覆蓋安裝';

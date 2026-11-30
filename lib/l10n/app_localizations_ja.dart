@@ -2798,6 +2798,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dataSourceSwitchHint => 'データソースを切り替えると現在の接続は切断されます';
 
   @override
+  String get rigTxMode => '送信モード';
+
+  @override
+  String get rigTxModeKeep => '変更しない';
+
+  @override
   String get updateSigMismatchTitle => '署名が一致しません - 上書きできません';
 
   @override

@@ -5227,6 +5227,17 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'切换数据来源会断开当前连接'**
   String get dataSourceSwitchHint;
+  /// No description provided for @rigTxMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'发射模式'**
+  String get rigTxMode;
+
+  /// No description provided for @rigTxModeKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'不改变'**
+  String get rigTxModeKeep;
   /// No description provided for @updateSigMismatchTitle.
   ///
   /// In zh, this message translates to:

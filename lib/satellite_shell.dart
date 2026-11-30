@@ -718,7 +718,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
   /// 自动多普勒：过境中持续把下行写进电台。
   /// 只在（自动开 + 电台已连 + 正在过境）时动手，且频率变化 < 40 Hz 不重复发。
   void _autoDoppler() {
-    if (!st.satAutoDoppler || !st.rigConnected) return;
+    if (!st.satAutoDoppler || !st.rigConnected || st.rigPtt) return;
     final pass = st.satPickedPass;
     if (pass == null) return;
     final now = DateTime.now().toUtc();

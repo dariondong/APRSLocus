@@ -4575,6 +4575,8 @@
   "rigConnectNow": "Connect",
   "rigTxLink": "Transmit",
   "rigKeyTxTitle": "Key PTT while transmitting",
+  "rigTxMode": "TX mode",
+  "rigTxModeKeep": "Keep current",
   "rigTxFreq": "Transmit frequency",
   "rigDaemonCard": "rigctld on this computer",
   "rigDaemonSwitch": "Start it from APRSLocus",
