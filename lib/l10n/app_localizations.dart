@@ -18980,6 +18980,12 @@ abstract class AppLocalizations {
   /// **'PTT 方式'**
   String get rigDaemonPtt;
 
+  /// No description provided for @rigAdvanced.
+  ///
+  /// In zh, this message translates to:
+  /// **'高级设置（波特率 / PTT / 端口）'**
+  String get rigAdvanced;
+
   /// No description provided for @rigDaemonLog.
   ///
   /// In zh, this message translates to:

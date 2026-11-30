@@ -4591,6 +4591,7 @@
   "rigScanPorts": "シリアルポートを検索",
   "rigNoPorts": "シリアルポートが見つかりません。手動で入力してください。",
   "rigDaemonPtt": "PTT 方法",
+  "rigAdvanced": "詳細設定（ボーレート / PTT / ポート）",
   "rigDaemonLog": "rigctld ログ",
   "rigDaemonLogEmpty": "出力なし",
   "rigDaemonState": "実行状態",

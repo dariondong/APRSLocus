@@ -63,6 +63,7 @@ class _RigCardsState extends State<RigCards> {
   String _mode = 'FM';
   Timer? _pttTimer;
   bool _showLog = false;
+  bool _showAdvanced = false;
 
   AppState get st => widget.state;
 
@@ -384,6 +385,28 @@ class _RigCardsState extends State<RigCards> {
               ),
             ),
           ),
+          InkWell(
+            onTap: () => setState(() => _showAdvanced = !_showAdvanced),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+              child: Row(children: [
+                Icon(Icons.tune_rounded, size: 16, color: C.slate),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(s.rigAdvanced,
+                      style: ts(12.5, c: C.slate, w: FontWeight.w600)),
+                ),
+                Icon(
+                  _showAdvanced
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                  color: C.grey,
+                ),
+              ]),
+            ),
+          ),
+          if (_showAdvanced) ...[
           SettingsInput(
             s.rigDaemonBaud,
             _baud,
@@ -408,6 +431,7 @@ class _RigCardsState extends State<RigCards> {
             hint: '${AppState.kRigDefaultPort}',
             onChanged: (v) => st.setRigLocalPort(int.tryParse(v.trim()) ?? 0),
           ),
+          ],
           ],
           SettingsRow2(
             s.rigDaemonState,

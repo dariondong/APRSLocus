@@ -4591,6 +4591,7 @@
   "rigScanPorts": "Buscar puertos serie",
   "rigNoPorts": "No se encontraron puertos; escribe uno a mano.",
   "rigDaemonPtt": "Método PTT",
+  "rigAdvanced": "Avanzado (baudios / PTT / puerto)",
   "rigDaemonLog": "Registro de rigctld",
   "rigDaemonLogEmpty": "Sin salida",
   "rigDaemonState": "Estado",

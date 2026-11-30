@@ -5179,6 +5179,7 @@
   "rigScanPorts": "掃描序列埠",
   "rigNoPorts": "沒找到序列埠，可以手動輸入。",
   "rigDaemonPtt": "PTT 方式",
+  "rigAdvanced": "進階設定（鮑率 / PTT / 埠）",
   "rigDaemonLog": "rigctld 日誌",
   "rigDaemonLogEmpty": "暫無輸出",
   "rigDaemonState": "執行狀態",

@@ -10850,6 +10850,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rigDaemonPtt => 'PTT method';
 
   @override
+  String get rigAdvanced => 'Advanced (baud / PTT / port)';
+
+  @override
   String get rigDaemonLog => 'rigctld log';
 
   @override

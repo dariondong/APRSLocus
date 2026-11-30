@@ -10866,6 +10866,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get rigDaemonPtt => 'Metode PTT';
 
   @override
+  String get rigAdvanced => 'Lanjutan (baud / PTT / port)';
+
+  @override
   String get rigDaemonLog => 'Log rigctld';
 
   @override

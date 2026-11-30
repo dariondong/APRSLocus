@@ -8909,6 +8909,7 @@ class AppState extends ChangeNotifier {
     rigLocalModel = n;
     persist();
     _notify();
+    _maybeStartRigDaemon();
   }
 
   void setRigLocalDevice(String v) {
@@ -8917,6 +8918,7 @@ class AppState extends ChangeNotifier {
     rigLocalDevice = t;
     persist();
     _notify();
+    _maybeStartRigDaemon();
   }
 
   void setRigLocalBaud(int v) {
@@ -8943,6 +8945,17 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  /// 本机 rigctld 是否已经具备启动条件（型号 + 串口；dummy=1 不需要串口）。
+  bool get _rigLocalReady =>
+      rigLocalModel > 0 &&
+      (rigLocalDevice.trim().isNotEmpty || rigLocalModel == 1);
+
+  /// 型号/串口填齐后自动起 rigctld：用户不用再找「启动」按钮。
+  void _maybeStartRigDaemon() {
+    if (!rigLocalOn || rigDaemon.running || !_rigLocalReady || _disposed) return;
+    unawaited(startRigDaemon(connect: rigOn));
+  }
+
   /// 「由 APRSLocus 起一份 rigctld」。开就起，关就停。
   Future<void> setRigLocalOn(bool v) async {
     if (rigLocalOn == v) return;
@@ -8951,7 +8964,9 @@ class AppState extends ChangeNotifier {
     persist();
     _notify();
     if (v) {
-      await startRigDaemon();
+      // 还没选型号/串口时先不启动：否则会先报一次「没型号」，
+      // 用户选完型号还得再点一次重启，体验很差。
+      if (_rigLocalReady) await startRigDaemon();
       return;
     }
     await rigDaemon.stop();

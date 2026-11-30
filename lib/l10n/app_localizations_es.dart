@@ -10917,6 +10917,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rigDaemonPtt => 'Método PTT';
 
   @override
+  String get rigAdvanced => 'Avanzado (baudios / PTT / puerto)';
+
+  @override
   String get rigDaemonLog => 'Registro de rigctld';
 
   @override

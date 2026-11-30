@@ -10520,6 +10520,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rigDaemonPtt => 'PTT 方法';
 
   @override
+  String get rigAdvanced => '詳細設定（ボーレート / PTT / ポート）';
+
+  @override
   String get rigDaemonLog => 'rigctld ログ';
 
   @override

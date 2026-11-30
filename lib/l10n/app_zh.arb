@@ -5270,6 +5270,7 @@
   "rigScanPorts": "扫描串口",
   "rigNoPorts": "没找到串口，可以手动输入。",
   "rigDaemonPtt": "PTT 方式",
+  "rigAdvanced": "高级设置（波特率 / PTT / 端口）",
   "rigDaemonLog": "rigctld 日志",
   "rigDaemonLogEmpty": "暂无输出",
   "rigDaemonState": "运行状态",

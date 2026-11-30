@@ -4591,6 +4591,7 @@
   "rigScanPorts": "Scan serial ports",
   "rigNoPorts": "No serial ports found; enter one manually.",
   "rigDaemonPtt": "PTT method",
+  "rigAdvanced": "Advanced (baud / PTT / port)",
   "rigDaemonLog": "rigctld log",
   "rigDaemonLogEmpty": "No output yet",
   "rigDaemonState": "State",

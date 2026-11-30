@@ -4591,6 +4591,7 @@
   "rigScanPorts": "Pindai port serial",
   "rigNoPorts": "Port serial tidak ditemukan; isi manual.",
   "rigDaemonPtt": "Metode PTT",
+  "rigAdvanced": "Lanjutan (baud / PTT / port)",
   "rigDaemonLog": "Log rigctld",
   "rigDaemonLogEmpty": "Belum ada output",
   "rigDaemonState": "Status",

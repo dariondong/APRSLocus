@@ -203,7 +203,17 @@ class TncLink {
       _log('发送失败：$reason');
       _txWait?.complete(-1);
       _txWait = null;
-      onStateChanged?.call();
+      // 写失败基本就是蓝牙/串口已经掉线。有些平台（SPP）不会回调 closed，
+      // 这里主动标记断开，让上层按「链路断开」自动重连，而不是一直假装在线。
+      if (connected) {
+        connected = false;
+        status = TncStatus.error;
+        _log('发送失败，按链路断开处理');
+        onStateChanged?.call();
+        onClosed?.call();
+      } else {
+        onStateChanged?.call();
+      }
     };
     _t.onTxAck = (size) {
       txAckedBytes += size;

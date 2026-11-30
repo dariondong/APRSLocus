@@ -10399,6 +10399,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rigDaemonPtt => 'PTT 方式';
 
   @override
+  String get rigAdvanced => '高级设置（波特率 / PTT / 端口）';
+
+  @override
   String get rigDaemonLog => 'rigctld 日志';
 
   @override
@@ -21205,6 +21208,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get rigDaemonPtt => 'PTT 方式';
+
+  @override
+  String get rigAdvanced => '進階設定（鮑率 / PTT / 埠）';
 
   @override
   String get rigDaemonLog => 'rigctld 日誌';
