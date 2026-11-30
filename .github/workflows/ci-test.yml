@@ -570,11 +570,6 @@ jobs:
       - name: Test IC-705 post-TX delay
         run: flutter test test/icom_lan_post_tx_delay_test.dart
 
-      # 操作证书查询：三张表字段各不相同，解析写错只会表现成「查到了全空白」；
-      # 本地记录解析写错，表现成「徽章指向一个不是本人的呼号」。
-      - name: Test CRAC certificate lookup
-        run: flutter test test/crac_cert_test.dart
-
       # 首次引导的 APRS-IS passcode 与 APRSdroid 导入：算错会被服务器踢成
       # 只读，导入解析错会把别人的呼号/passcode 填进来。
       - name: Test APRSdroid import and passcode

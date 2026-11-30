@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 # 第三方接口的参数与地址一律不进源码（本仓库是公开的）：QWEATHER_KEY /
-# QWEATHER_HOST / TIANDITU_KEY / CRAC_ENDPOINT 都在构建时用 --dart-define 从仓库
+# QWEATHER_HOST / TIANDITU_KEY 都在构建时用 --dart-define 从仓库
 # Secrets 注入，源码里只有 `String.fromEnvironment`。没配置时对应功能自己报
 # 「未配置」，包里也就没有那串地址。
 
@@ -57,7 +57,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Windows (Release)
-        run: flutter build windows --release --dart-define=QWEATHER_KEY=${{ secrets.QWEATHER_KEY }} --dart-define=QWEATHER_HOST=${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }} --dart-define=TIANDITU_KEY=${{ secrets.TIANDITU_KEY }} --dart-define=CRAC_ENDPOINT=${{ secrets.CRAC_ENDPOINT }}
+        run: flutter build windows --release --dart-define=QWEATHER_KEY=${{ secrets.QWEATHER_KEY }} --dart-define=QWEATHER_HOST=${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }} --dart-define=TIANDITU_KEY=${{ secrets.TIANDITU_KEY }}
 
       # hamlib 的 rigctld 随安装包一起走，用户不必自己装 hamlib（见 tool/bundle_hamlib.ps1）。
       - name: Bundle Hamlib rigctld
@@ -145,7 +145,7 @@ jobs:
       # 这样 64 位用户走的还是原来那条路，**应用内更新逻辑一行都不用改**。
       # 这条不变量由 tool/check_release_assets.py 盯着（改名字/改顺序都会当场报红）。
       - name: Build APK (Release, split per ABI)
-        run: flutter build apk --release --split-per-abi --dart-define=QWEATHER_KEY=${{ secrets.QWEATHER_KEY }} --dart-define=QWEATHER_HOST=${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }} --dart-define=TIANDITU_KEY=${{ secrets.TIANDITU_KEY }} --dart-define=CRAC_ENDPOINT=${{ secrets.CRAC_ENDPOINT }}
+        run: flutter build apk --release --split-per-abi --dart-define=QWEATHER_KEY=${{ secrets.QWEATHER_KEY }} --dart-define=QWEATHER_HOST=${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }} --dart-define=TIANDITU_KEY=${{ secrets.TIANDITU_KEY }}
 
       - name: Rename APKs (split per ABI)
         shell: bash
@@ -169,7 +169,7 @@ jobs:
       # 有些设备（32 位 only / 认不出的 ABI / 手动下载选错包）装不上分架构包。
       # 额外产一个多架构通用包，Release 页和更新兜底都能用；主包仍是 arm64。
       - name: Build universal APK (fallback)
-        run: flutter build apk --release --dart-define=QWEATHER_KEY=${{ secrets.QWEATHER_KEY }} --dart-define=QWEATHER_HOST=${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }} --dart-define=TIANDITU_KEY=${{ secrets.TIANDITU_KEY }} --dart-define=CRAC_ENDPOINT=${{ secrets.CRAC_ENDPOINT }}
+        run: flutter build apk --release --dart-define=QWEATHER_KEY=${{ secrets.QWEATHER_KEY }} --dart-define=QWEATHER_HOST=${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }} --dart-define=TIANDITU_KEY=${{ secrets.TIANDITU_KEY }}
 
       - name: Rename universal APK
         shell: bash
@@ -220,7 +220,7 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS (Release, no codesign)
-        run: flutter build ios --release --dart-define=QWEATHER_KEY=${{ secrets.QWEATHER_KEY }} --dart-define=QWEATHER_HOST=${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }} --dart-define=TIANDITU_KEY=${{ secrets.TIANDITU_KEY }} --dart-define=CRAC_ENDPOINT=${{ secrets.CRAC_ENDPOINT }} --no-codesign
+        run: flutter build ios --release --dart-define=QWEATHER_KEY=${{ secrets.QWEATHER_KEY }} --dart-define=QWEATHER_HOST=${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }} --dart-define=TIANDITU_KEY=${{ secrets.TIANDITU_KEY }} --no-codesign
 
       # 把 .app 封成**未签名 .ipa**。为什么非有这一步不可：
       # `.app` 是**目录**，而 action-gh-release 对目录是**静默跳过** ——

@@ -56,7 +56,6 @@ import 'strategy_map.dart';
 import 'igate.dart';
 import 'consent.dart';
 import 'live_activity.dart';
-import 'crac_cert.dart';
 import 'terms_version.dart';
 import 'tnc.dart';
 import 'translate.dart';
@@ -5817,24 +5816,8 @@ class AppState extends ChangeNotifier {
     'status',
   ];
 
-  /// 操作证书验证结果（JSON，见 [CracCertInfo]）。空串 = 没查过。
-  ///
-  /// 查询页（设置 → 高级 → 开发人员）查到就写这里，电台页的「认证信息」
-  /// 那块从它取数；清除也清这里。
-  String cracCertJson = '';
-
-  CracCertInfo? get cracCert => CracCertInfo.fromJson(cracCertJson);
-
   /// 当前呼号去掉 SSID（`BG7LZQ-7` → `BG7LZQ`）。
   String get myBaseCall => _baseCall(myCall);
-
-  void setCracCert(CracCertInfo? info) {
-    final next = info?.encode() ?? '';
-    if (next == cracCertJson) return;
-    cracCertJson = next;
-    persist();
-    _notify();
-  }
 
   int maxStations = 100000; // 台站上限（默认无限制，可下调）
 
@@ -6170,7 +6153,6 @@ class AppState extends ChangeNotifier {
     mapOnlyOnAir = false;
     mapHiddenTypes.clear();
     stationSort = 'call';
-    cracCertJson = '';
     maxStations = 100000;
     maxPackets = 2000;
     onlineWindowMin = 5;
@@ -6999,7 +6981,6 @@ class AppState extends ChangeNotifier {
       if (savedSort != null && stationSorts.contains(savedSort)) {
         stationSort = savedSort;
       }
-      cracCertJson = p.getString('cracCertJson') ?? cracCertJson;
       maxStations = p.getInt('maxStations') ?? maxStations;
       maxPackets = p.getInt('maxPackets') ?? maxPackets;
       onlineWindowMin = p.getInt('onlineWindowMin') ?? onlineWindowMin;
@@ -7457,7 +7438,6 @@ class AppState extends ChangeNotifier {
     await p.setStringList(
         'mapHiddenTypes', mapHiddenTypes.map((g) => g.name).toList());
     await p.setString('stationSort', stationSort);
-    await p.setString('cracCertJson', cracCertJson);
     await p.setInt('maxStations', maxStations);
     await p.setInt('maxPackets', maxPackets);
     await p.setInt('onlineWindowMin', onlineWindowMin);

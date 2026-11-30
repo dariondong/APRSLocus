@@ -11,7 +11,6 @@ import 'aprs_passcode.dart';
 import 'aprsdroid_import.dart';
 import 'backup.dart';
 import 'backup_io.dart' if (dart.library.html) 'backup_io_web.dart' as backup_io;
-import 'crac_cert.dart';
 import 'theme.dart';
 import 'state.dart';
 import 'models.dart';
@@ -64,13 +63,6 @@ class _OobePageState extends State<OobePage> {
   bool _receiveOthers = false;
   // 用户协议：已阅读并同意
   bool _agreed = false;
-  // 本次引导里是否已经用操作证验证过；验过就把结果挂在呼号页上，
-  // 免得用户点完「验证」看不到反馈。
-  bool _certVerified = false;
-  String _certType = '';
-  /// 验证通过时对应的呼号。用户随后改了呼号，就算「没验证过」——
-  /// 证书是跟人/呼号绑定的，不能把前一个呼号的验证结果带过去。
-  String _certCall = '';
   /// passcode 是不是按呼号自动算出来的。呼号改了要重算，不能把上一个
   /// 呼号的 passcode 留下来（服务器会直接判定无效）。
   bool _passAuto = false;
@@ -170,21 +162,11 @@ class _OobePageState extends State<OobePage> {
         _call.text = base;
         widget.state.myCall = base;
         widget.state.setSsid(_ssid);
-        // 中国呼号：验证操作证后由软件按呼号生成 passcode；没验证就保持
-        // 留空（-1 只接收）。非中国呼号仍可直接按呼号补，省得找 passcode。
-        // 换了呼号时，之前验证/生成的 passcode 一并作废，避免对不上。
-        final china = cracCallSupported(base);
-        final verified = _certVerified && _certCall == base;
-        if (china && !verified && _passAuto) {
-          _pass.clear();
-          _passAuto = false;
-        }
+        // 不提供操作证认证后，passcode 直接由软件按呼号生成；用户手改过
+        // （包括清空成 -1 只接收）就不再覆盖。
         final code = aprsIsPasscode(base);
         if (code.isNotEmpty &&
-            (_passAuto ||
-                ((!china || verified) &&
-                    !_passEdited &&
-                    _pass.text.trim().isEmpty))) {
+            (_passAuto || (!_passEdited && _pass.text.trim().isEmpty))) {
           _pass.text = code;
           _passAuto = true;
         }
@@ -567,183 +549,6 @@ class _OobePageState extends State<OobePage> {
     });
     _toast('${s.oobeAdImportOk} ${p.fullCall}');
     _goTo(3);
-  }
-
-  /// 中国大陆操作员：用姓名 + 操作证编号查一次 CRAC，成功就把呼号 /
-  /// passcode 补上，并把证书信息记到「电台」页。
-  ///
-  /// 查询要发姓名与证书编号，所以和设置页一样先让用户明确同意；
-  /// 不同意就什么都不发。未配置查询地址的构建里按钮根本不会出现。
-  Future<void> _verifyChinaCert() async {
-    final s = S.of(context);
-    // 本地开发包可能没注入查询地址：给一句人话，而不是点完没反应。
-    if (!cracCertConfigured) {
-      _toast(s.oobeChinaNoService);
-      return;
-    }
-    final name = TextEditingController();
-    final cert = TextEditingController();
-    var agreed = false;
-    var busy = false;
-    var error = '';
-
-    final result = await showDialog<CracCertResult>(
-      context: context,
-      builder: (dctx) => StatefulBuilder(
-        builder: (dctx, setD) {
-          Future<void> run() async {
-            if (name.text.trim().isEmpty) {
-              setD(() => error = s.cracCertNeedName);
-              return;
-            }
-            if (cert.text.trim().isEmpty) {
-              setD(() => error = s.cracCertNeedKey);
-              return;
-            }
-            setD(() {
-              busy = true;
-              error = '';
-            });
-            CracCertResult r;
-            try {
-              r = await queryCracCert(name: name.text, certNo: cert.text);
-            } catch (_) {
-              r = const CracCertResult(status: CracCertStatus.failed);
-            }
-            if (!dctx.mounted) return;
-            if (r.ok) {
-              Navigator.of(dctx).pop(r);
-              return;
-            }
-            setD(() {
-              busy = false;
-              error = r.status == CracCertStatus.notFound
-                  ? s.cracCertNotFound
-                  : '${s.cracCertFailed}${r.message}';
-            });
-          }
-
-          return AlertDialog(
-            title: Text(s.oobeChinaVerify, style: ts(16, w: FontWeight.w800)),
-            content: SingleChildScrollView(
-              child: SizedBox(
-                width: 380,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: name,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: s.cracCertName,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: cert,
-                      decoration: InputDecoration(
-                        labelText: s.cracCertNumber,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onSubmitted: (_) {
-                        if (agreed && !busy) run();
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      s.cracCertPrivacy,
-                      style: ts(11, c: C.slate, h: 1.45),
-                    ),
-                    CheckboxListTile(
-                      value: agreed,
-                      onChanged: busy
-                          ? null
-                          : (v) => setD(() => agreed = v ?? false),
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      dense: true,
-                      title: Text(s.oobeChinaConsent, style: ts(11.5)),
-                    ),
-                    if (error.isNotEmpty)
-                      Text(error, style: ts(11.5, c: C.red, h: 1.4)),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: busy ? null : () => Navigator.of(dctx).pop(),
-                child: Text(s.cancel, style: ts(13, c: C.slate)),
-              ),
-              FilledButton(
-                onPressed: (!agreed || busy) ? null : run,
-                style: FilledButton.styleFrom(backgroundColor: C.green),
-                child: Text(
-                  busy ? s.cracCertQuerying : s.cracCertQuery,
-                  style: ts(13, c: Colors.white, w: FontWeight.w700),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-    name.dispose();
-    cert.dispose();
-    if (!mounted || result == null) return;
-
-    final rec = result.records.first;
-    final typed = _baseCallNow;
-    var call = rec.call.trim().toUpperCase();
-    var ssid = '';
-    final dash = call.indexOf('-');
-    if (dash > 0) {
-      ssid = call.substring(dash + 1);
-      call = call.substring(0, dash);
-    }
-    final changed = call.isNotEmpty && call != typed;
-    if (call.isEmpty) call = typed;
-    if (call.isEmpty) {
-      _toast(s.oobeChinaNeedCall);
-      return;
-    }
-    // 操作证验证通过后，软件按呼号生成 passcode 并填好，用户不用自己找。
-    final code = aprsIsPasscode(call);
-    _passAuto = code.isNotEmpty;
-    _passEdited = false;
-    setState(() {
-      _call.text = call;
-      if (ssid.isNotEmpty) {
-        final v = AppState.normalizeSsid(ssid);
-        if (v != null) _ssid = v;
-      }
-      if (code.isNotEmpty) _pass.text = code;
-      _certVerified = true;
-      _certType = rec.typeLabel;
-      _certCall = call;
-    });
-    widget.state.setCracCert(CracCertInfo(
-      call: call,
-      name: rec.name,
-      type: rec.type,
-      certNo: rec.certNo,
-      at: _stamp(),
-    ));
-    _toast(changed ? s.oobeChinaOtherCall : s.oobeChinaDone);
-  }
-
-  /// 查询时间（本机时区，`yyyy-MM-dd HH:mm`），与设置页的验证记录同格式。
-  String _stamp() {
-    final now = DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${now.year}-${two(now.month)}-${two(now.day)} '
-        '${two(now.hour)}:${two(now.minute)}';
   }
 
   void _toast(String msg) {
@@ -1370,111 +1175,6 @@ class _OobePageState extends State<OobePage> {
               ),
             ),
           ),
-          SizedBox(height: 16),
-          // 中国大陆操作员的快捷入口：passcode 可以由呼号直接算出来，
-          // 有操作证的还能在这里验证并顺手把呼号/passcode 填好。
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _call,
-            builder: (_, v, __) {
-              final base = _baseCallNow;
-              final isChina = cracCallSupported(base);
-              // 非中国呼号不摆这张卡：passcode 已经按呼号自动算好，
-              // 再放一块「中国大陆操作员」只会让人以为选错了地区。
-              if (!isChina) return const SizedBox.shrink();
-              final available = cracCertConfigured;
-              return Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: C.greenBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: C.green.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.verified_user_rounded,
-                          size: 18,
-                          color: C.green,
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            S.of(context).oobeChinaTitle,
-                            style: ts(12.5, c: C.green, w: FontWeight.w800),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      available
-                          ? S.of(context).oobeChinaPrompt
-                          : S.of(context).oobeChinaNoService,
-                      style: ts(11, c: C.slate, h: 1.5),
-                    ),
-                    SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        // 有证书的人走「验证」这条路：成功后呼号与 passcode
-                        // 都会自动填好，所以把它放在第一个。
-                        if (available)
-                          FilledButton.icon(
-                            onPressed: _verifyChinaCert,
-                            icon: const Icon(
-                              Icons.verified_rounded,
-                              size: 15,
-                            ),
-                            label: Text(S.of(context).oobeChinaVerifyFree),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: C.green,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              textStyle: ts(11.5, c: Colors.white,
-                                  w: FontWeight.w700),
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (available) ...[
-                      SizedBox(height: 8),
-                      Text(
-                        S.of(context).oobeChinaSkipHint,
-                        style: ts(10, c: C.grey, h: 1.4),
-                      ),
-                    ],
-                    if (_certVerified && _certCall == base) ...[
-                      SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(Icons.check_circle_rounded,
-                              size: 14, color: C.green),
-                          SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              _certType.isEmpty
-                                  ? S.of(context).oobeChinaDone
-                                  : '${S.of(context).oobeChinaDone} · $_certType',
-                              style: ts(11, c: C.green, w: FontWeight.w600),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              );
-            },
-          ),
           SizedBox(height: 14),
         ],
       ),
@@ -1752,9 +1452,6 @@ class _OobePageState extends State<OobePage> {
   }
 
   Widget _serverPage() {
-    // 操作证验证通过 = 免填 passcode。这里只认「验证时用的呼号」与当前
-    // 呼号一致的结果，改了呼号就要重新验证。
-    final verifiedChina = _certVerified && _certCall == _baseCallNow;
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
       child: Column(
@@ -1818,161 +1515,32 @@ class _OobePageState extends State<OobePage> {
               ),
             ],
           ),
-          // 中国呼号还没填 passcode 时，在**真正要用的地方**再劝一次验证：
-          // 验证成功后呼号与 passcode 都会自动补上，不用懂 passcode 是什么。
-          // 只监听输入框，输入后不用整页重建就能收起这块。
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _pass,
-            builder: (_, v, __) {
-              final need = cracCertConfigured &&
-                  cracCallSupported(_baseCallNow) &&
-                  !verifiedChina &&
-                  v.text.trim().isEmpty;
-              if (!need) return const SizedBox.shrink();
-              return Container(
-                margin: const EdgeInsets.only(top: 10),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: C.greenBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: C.green.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.verified_user_rounded,
-                            size: 15, color: C.green),
-                        SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            S.of(context).oobeChinaTitle,
-                            style: ts(11.5, c: C.green, w: FontWeight.w800),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      S.of(context).oobeChinaPrompt,
-                      style: ts(10.5, c: C.slate, h: 1.45),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: _verifyChinaCert,
-                        icon: const Icon(Icons.verified_rounded, size: 15),
-                        label: Text(S.of(context).oobeChinaVerifyFree),
-                        style: TextButton.styleFrom(
-                          foregroundColor: C.green,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          minimumSize: const Size(0, 30),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          textStyle: ts(11, w: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
           SizedBox(height: 8),
-          // 这块跟着 passcode 输入框实时变：验证后显示「已生成」；用户清空
-          // 则变成「留空 = 只接收」并给一个重新生成的入口。
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _pass,
-            builder: (_, pv, __) {
-              final hasPass = pv.text.trim().isNotEmpty;
-              if (verifiedChina) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.verified_rounded, size: 15, color: C.green),
-                        SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            hasPass
-                                ? S.of(context).oobeChinaDone
-                                : S.of(context).oobePasscodeAutoHint,
-                            style: ts(11,
-                                c: C.green, w: FontWeight.w600, h: 1.4),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (!hasPass)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => _fillPasscode(),
-                          icon: const Icon(Icons.calculate_rounded, size: 15),
-                          label: Text(S.of(context).oobePasscodeAuto),
-                          style: TextButton.styleFrom(
-                            foregroundColor: C.green,
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            textStyle: ts(11.5, w: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              }
-              if (cracCallSupported(_baseCallNow)) {
-                // 中国呼号未验证：不提供「按呼号算」的绕过入口；
-                // 服务不可用时至少说清楚为什么没得验证。
-                if (cracCertConfigured) return const SizedBox.shrink();
-                return Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    S.of(context).oobeChinaNoService,
-                    style: ts(10.5, c: C.slate, h: 1.45),
-                  ),
-                );
-              }
-              // 非中国呼号：按呼号算，或留空只收。
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      S.of(context).oobePasscodeAutoHint,
-                      style: ts(10.5, c: C.slate, h: 1.45),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => _fillPasscode(),
-                      icon: const Icon(Icons.calculate_rounded, size: 15),
-                      label: Text(S.of(context).oobePasscodeAuto),
-                      style: TextButton.styleFrom(
-                        foregroundColor: C.blue,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        textStyle: ts(11.5, w: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+          // passcode 由呼号算出；留空仍是 -1（只接收）。
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              S.of(context).oobePasscodeAutoHint,
+              style: ts(10.5, c: C.slate, h: 1.45),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _fillPasscode(),
+              icon: const Icon(Icons.calculate_rounded, size: 15),
+              label: Text(S.of(context).oobePasscodeAuto),
+              style: TextButton.styleFrom(
+                foregroundColor: C.blue,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: ts(11.5, w: FontWeight.w700),
+              ),
+            ),
           ),
           SizedBox(height: 14),
-          if (!verifiedChina)
-            Container(
+          Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: C.redBg,
