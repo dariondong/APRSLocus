@@ -178,6 +178,7 @@ const List<BackupGroupSpec> kBackupGroups = [
     'updatePkgAction',
     // 地图标签：与热力图档位同属**地图显示偏好** —— 换机后不该被静默关掉。
     'mapLabelsAlways',
+    'mapRecentHours',
     // 台站列表的排序方式：与上面那些一样是用户自己选的显示偏好，
     // 换机后回到「按呼号排」会让人以为「记忆功能坏了」。
     'stationSort',

@@ -1003,7 +1003,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get stationSettingsSubtitle => 'Tanda panggil, simbol & beacon';
 
   @override
-  String get connectionSettingsSubtitle => 'Kedua tautan bisa tersambung bersamaan, dan tiap paket diterima di keduanya.';
+  String get connectionSettingsSubtitle =>
+      'Kedua tautan bisa tersambung bersamaan, dan tiap paket diterima di keduanya.';
 
   @override
   String get chatSettingsSubtitle => 'Riwayat pesan & kontak';
@@ -1436,6 +1437,139 @@ class AppLocalizationsId extends AppLocalizations {
   String get agentPermissions => 'Izin';
 
   @override
+  String get agentMemory => 'Memori jangka panjang';
+
+  @override
+  String get agentMemoryDesc =>
+      'Biarkan agen mengingat preferensi Anda antar percakapan';
+
+  @override
+  String get agentMemoryOn => 'Aktifkan memori jangka panjang';
+
+  @override
+  String get agentMemoryHint =>
+      'Agen dapat memakai alat ingat/lupakan, atau cukup bilang \"ingat …\". Hanya tersimpan di perangkat ini.';
+
+  @override
+  String get agentMemoryEmpty =>
+      'Belum ada memori. Bilang \"ingat …\" ke agen untuk menambah.';
+
+  @override
+  String get agentMemoryClear => 'Hapus semua memori';
+
+  @override
+  String get agentMemoryClearConfirm =>
+      'Hapus semua memori jangka panjang? Tidak dapat dibatalkan.';
+
+  @override
+  String get agentCompress => 'Kompresi percakapan';
+
+  @override
+  String get agentCompressDesc =>
+      'Lipat obrolan lama jadi ringkasan saat riwayat memanjang';
+
+  @override
+  String get agentCompressOn => 'Aktifkan kompresi otomatis';
+
+  @override
+  String get agentCompressHint =>
+      'Mengompres di atas ~40 pesan. Ringkasan tetap di prompt sistem.';
+
+  @override
+  String get agentCompressNow => 'Kompres sekarang';
+
+  @override
+  String get agentCompressNothing => 'Tidak ada yang dikompres';
+
+  @override
+  String get agentCompressDone => 'Percakapan dikompres';
+
+  @override
+  String get agentAllowNetwork => 'Izinkan permintaan jaringan';
+
+  @override
+  String get agentAllowNetworkDesc =>
+      'Biarkan agen membuat permintaan HTTP (GET / POST / PUT / DELETE…). Nonaktif secara bawaan; tiap permintaan tetap minta konfirmasi.';
+
+  @override
+  String get agentNoFinalAnswer =>
+      'Batas aksi per giliran tercapai dan kesimpulan tidak bisa dibuat. Kirim \"lanjutkan\" agar ia meneruskan.';
+
+  @override
+  String get agentTool_http_request => 'Buat permintaan jaringan';
+
+  @override
+  String get agentTool_save_memory => 'Ingat sebuah fakta';
+
+  @override
+  String get agentTool_list_memories => 'Lihat memori';
+
+  @override
+  String get agentTool_forget_memory => 'Lupakan sebuah fakta';
+
+  @override
+  String get huangyanTitle => 'Pulau Huangyan';
+
+  @override
+  String get huangyanBadge => 'Stasiun tersembunyi · wilayah Tiongkok';
+
+  @override
+  String get huangyanTagline =>
+      'Atol di timur Kepulauan Zhongsha, Laut Tiongkok Selatan — wilayah Tiongkok';
+
+  @override
+  String get huangyanShort =>
+      'Wilayah Tiongkok · atol di timur Kepulauan Zhongsha, Laut Tiongkok Selatan';
+
+  @override
+  String get huangyanGrid => 'OL98gd';
+
+  @override
+  String get huangyanGeoHead => 'Geografi';
+
+  @override
+  String get huangyanGeoBody =>
+      'Pulau Huangyan (juga dikenal sebagai Karang Scarborough) terletak di timur Kepulauan Zhongsha, Laut Tiongkok Selatan. Ini adalah atol besar berbentuk hampir segitiga sama kaki, dengan keliling sekitar 55 km dan luas terumbu sekitar 150 km², melingkupi laguna sepanjang sekitar 15 km. Sebagian besar tepi terumbu terendam; sebagian muncul saat air surut, menjadikannya satu-satunya fitur di Kepulauan Zhongsha yang muncul ke permukaan.';
+
+  @override
+  String get huangyanHistoryHead => 'Sejarah';
+
+  @override
+  String get huangyanHistory1 =>
+      'Tiongkok telah memiliki catatan sejarah tentang Pulau Huangyan sejak berabad-abad lalu. Pada 1297 astronom Dinasti Yuan, Guo Shoujing, mendirikan titik pengamatan di perairan ini dalam \"survei empat laut\"; peta resmi dan dokumen pelayaran berikutnya secara konsisten menempatkannya di dalam wilayah Tiongkok, dan nelayan dari Hainan serta Guangdong turun-temurun melaut di sini dengan nama \"Huangyan\". Peta Barat kemudian memakai nama Karang Scarborough.';
+
+  @override
+  String get huangyanHistory2 =>
+      'Pada masa modern, Pemerintah Tiongkok terus menjalankan kedaulatan dan yurisdiksi atas Pulau Huangyan beserta perairan di sekitarnya. Pada 1983, Komite Nama Geografi Tiongkok secara resmi mengumumkan nama baku \"Pulau Huangyan\".';
+
+  @override
+  String get huangyanHamHead => 'Radio amatir';
+
+  @override
+  String get huangyanHamBody =>
+      'Dalam radio amatir, Pulau Huangyan dikenal dengan prefiks entitas DXCC BS7. Pada 1995, amatir Tiongkok dan berbagai negara menggelar ekspedisi BS7H, menampilkan atol ini untuk pertama kalinya di udara dan membuatnya dikenal sebagai tujuan DX yang langka dan dicari.';
+
+  @override
+  String get huangyanLegal =>
+      'Materi pada kartu ini hanya untuk keperluan edukasi radio amatir. Pulau Huangyan adalah wilayah Tiongkok, yang atasnya dan perairan sekitarnya Tiongkok memiliki kedaulatan yang tak terbantahkan.';
+
+  @override
+  String get huangyanTagReef => 'Atol karang';
+
+  @override
+  String get huangyanTagDxcc => 'DXCC BS7';
+
+  @override
+  String get huangyanTagAxis => 'Kepulauan Zhongsha';
+
+  @override
+  String get huangyanFootNote =>
+      'Disusun dari sumber geografis dan sejarah publik, hanya sebagai referensi.';
+
+  @override
+  String get huangyanOpen => 'Buka perkenalan';
+
+  @override
   String get agentTabConnection => 'Koneksi';
 
   @override
@@ -1605,6 +1739,33 @@ class AppLocalizationsId extends AppLocalizations {
   String get agentTool_set_task_enabled => 'Jeda/lanjutkan tugas';
 
   @override
+  String get agentTool_list_strategy => 'Daftar peta strategi';
+
+  @override
+  String get agentTool_strategy_add_point => 'Tambah penanda';
+
+  @override
+  String get agentTool_strategy_add_rally => 'Tambah titik kumpul';
+
+  @override
+  String get agentTool_strategy_add_circle => 'Tambah lingkaran';
+
+  @override
+  String get agentTool_strategy_add_line => 'Tambah garis';
+
+  @override
+  String get agentTool_strategy_update => 'Ubah elemen strategi';
+
+  @override
+  String get agentTool_strategy_delete => 'Hapus elemen strategi';
+
+  @override
+  String get agentTool_strategy_clear => 'Kosongkan peta strategi';
+
+  @override
+  String get agentTool_strategy_request_snapshot => 'Minta kirim ulang peta';
+
+  @override
   String get agentTool_unknown => 'Jalankan tindakan';
 
   @override
@@ -1650,133 +1811,29 @@ class AppLocalizationsId extends AppLocalizations {
       'Agen mengirim percakapanmu dan data lokal yang dibacanya (stasiun, lokasi, pesan, setelan, …) ke layanan model pihak ketiga yang kamu konfigurasi (mis. OpenAI, DeepSeek, endpoint sendiri) untuk diproses. Jangan bagikan rahasia negara, rahasia dagang, privasi pribadi, atau lokasi sensitif di obrolan.\n\nKamu bertanggung jawab memastikan layanan model yang kamu pilih sah dan patuh aturan, serta menanggung konsekuensi dari transfer data lintas negara atau pemrosesan data pribadi. Kami tidak mengoperasikan layanan tersebut dan tidak memiliki afiliasi, keagenan, atau kemitraan dengannya.\n\nSecara bawaan agen hanya bisa membaca data; tindakan berdampak (mengirim pesan, mengubah setelan) butuh izin terpisah darimu dan konfirmasi tiap kali, dan kamu bisa menonaktifkan agen kapan saja.\n\nDengan menekan \"Setuju dan aktifkan\", kamu menyatakan telah membaca, memahami, dan menerima hal di atas.';
 
   @override
-  String get agentMemory => 'Memori jangka panjang';
+  String get agentStreamReply => 'Balasan bertahap';
 
   @override
-  String get agentMemoryDesc =>
-      'Biarkan agen mengingat preferensi Anda antar percakapan';
+  String get agentStreamReplyDesc =>
+      'Tampilkan teks selagi model menulisnya. Jika backend tidak mendukung streaming, balasan penuh ditampilkan sekaligus — jumlah balasan tidak berkurang.';
 
   @override
-  String get agentMemoryOn => 'Aktifkan memori jangka panjang';
+  String get agentToolHistory => 'Riwayat alat';
 
   @override
-  String get agentMemoryHint =>
-      'Agen dapat memakai alat ingat/lupakan, atau cukup bilang \"ingat …\". Hanya tersimpan di perangkat ini.';
+  String get agentToolHistoryEmpty =>
+      'Belum ada riwayat alat. Minta agen melakukan sesuatu dan setiap panggilan akan muncul di sini.';
 
   @override
-  String get agentMemoryEmpty =>
-      'Belum ada memori. Bilang \"ingat …\" ke agen untuk menambah.';
+  String agentToolWorking(String tool) {
+    return 'Sedang berjalan: $tool';
+  }
 
   @override
-  String get agentMemoryClear => 'Hapus semua memori';
+  String get agentToolDenied => 'Ditolak';
 
   @override
-  String get agentMemoryClearConfirm =>
-      'Hapus semua memori jangka panjang? Tidak dapat dibatalkan.';
-
-  @override
-  String get agentCompress => 'Kompresi percakapan';
-
-  @override
-  String get agentCompressDesc =>
-      'Lipat obrolan lama jadi ringkasan saat riwayat memanjang';
-
-  @override
-  String get agentCompressOn => 'Aktifkan kompresi otomatis';
-
-  @override
-  String get agentCompressHint =>
-      'Mengompres di atas ~40 pesan. Ringkasan tetap di prompt sistem.';
-
-  @override
-  String get agentCompressNow => 'Kompres sekarang';
-
-  @override
-  String get agentCompressNothing => 'Tidak ada yang dikompres';
-
-  @override
-  String get agentCompressDone => 'Percakapan dikompres';
-
-  @override
-  String get agentAllowNetwork => 'Izinkan permintaan jaringan';
-
-  @override
-  String get agentAllowNetworkDesc =>
-      'Biarkan agen membuat permintaan HTTP (GET / POST / PUT / DELETE…). Nonaktif secara bawaan; tiap permintaan tetap minta konfirmasi.';
-
-  @override
-  String get agentTool_http_request => 'Buat permintaan jaringan';
-
-  @override
-  String get agentTool_save_memory => 'Ingat sebuah fakta';
-
-  @override
-  String get agentTool_list_memories => 'Lihat memori';
-
-  @override
-  String get agentTool_forget_memory => 'Lupakan sebuah fakta';
-
-  @override
-  String get huangyanTitle => 'Pulau Huangyan';
-
-  @override
-  String get huangyanBadge => 'Stasiun tersembunyi · wilayah Tiongkok';
-
-  @override
-  String get huangyanTagline =>
-      'Atol di timur Kepulauan Zhongsha, Laut Tiongkok Selatan — wilayah Tiongkok';
-
-  @override
-  String get huangyanShort =>
-      'Wilayah Tiongkok · atol di timur Kepulauan Zhongsha, Laut Tiongkok Selatan';
-
-  @override
-  String get huangyanGrid => 'OL98gd';
-
-  @override
-  String get huangyanGeoHead => 'Geografi';
-
-  @override
-  String get huangyanGeoBody =>
-      'Pulau Huangyan (juga dikenal sebagai Karang Scarborough) terletak di timur Kepulauan Zhongsha, Laut Tiongkok Selatan. Ini adalah atol besar berbentuk hampir segitiga sama kaki, dengan keliling sekitar 55 km dan luas terumbu sekitar 150 km², melingkupi laguna sepanjang sekitar 15 km. Sebagian besar tepi terumbu terendam; sebagian muncul saat air surut, menjadikannya satu-satunya fitur di Kepulauan Zhongsha yang muncul ke permukaan.';
-
-  @override
-  String get huangyanHistoryHead => 'Sejarah';
-
-  @override
-  String get huangyanHistory1 =>
-      'Tiongkok telah memiliki catatan sejarah tentang Pulau Huangyan sejak berabad-abad lalu. Pada 1297 astronom Dinasti Yuan, Guo Shoujing, mendirikan titik pengamatan di perairan ini dalam \"survei empat laut\"; peta resmi dan dokumen pelayaran berikutnya secara konsisten menempatkannya di dalam wilayah Tiongkok, dan nelayan dari Hainan serta Guangdong turun-temurun melaut di sini dengan nama \"Huangyan\". Peta Barat kemudian memakai nama Karang Scarborough.';
-
-  @override
-  String get huangyanHistory2 =>
-      'Pada masa modern, Pemerintah Tiongkok terus menjalankan kedaulatan dan yurisdiksi atas Pulau Huangyan beserta perairan di sekitarnya. Pada 1983, Komite Nama Geografi Tiongkok secara resmi mengumumkan nama baku \"Pulau Huangyan\".';
-
-  @override
-  String get huangyanHamHead => 'Radio amatir';
-
-  @override
-  String get huangyanHamBody =>
-      'Dalam radio amatir, Pulau Huangyan dikenal dengan prefiks entitas DXCC BS7. Pada 1995, amatir Tiongkok dan berbagai negara menggelar ekspedisi BS7H, menampilkan atol ini untuk pertama kalinya di udara dan membuatnya dikenal sebagai tujuan DX yang langka dan dicari.';
-
-  @override
-  String get huangyanLegal =>
-      'Materi pada kartu ini hanya untuk keperluan edukasi radio amatir. Pulau Huangyan adalah wilayah Tiongkok, yang atasnya dan perairan sekitarnya Tiongkok memiliki kedaulatan yang tak terbantahkan.';
-
-  @override
-  String get huangyanTagReef => 'Atol karang';
-
-  @override
-  String get huangyanTagDxcc => 'DXCC BS7';
-
-  @override
-  String get huangyanTagAxis => 'Kepulauan Zhongsha';
-
-  @override
-  String get huangyanFootNote =>
-      'Disusun dari sumber geografis dan sejarah publik, hanya sebagai referensi.';
-
-  @override
-  String get huangyanOpen => 'Buka perkenalan';
+  String get agentToolFailed => 'Gagal';
 
   @override
   String get codeContributionTranslation => 'Terjemahan';
@@ -1836,6 +1893,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get igateStatBlocked => 'Ditolak proteksi loop';
+
+  @override
+  String get igateStatOwn => 'Penolakan panggilan sendiri';
+
+  @override
+  String get igateAllowOwn => 'Unggah paket RF panggilan sendiri';
+
+  @override
+  String get igateAllowOwnHint =>
+      'Mati secara bawaan: paket RF yang panggilan sumbernya sama dengan panggilan Anda tidak diunggah ke APRS-IS (aturan iGate umum, agar paket yang sudah Anda kirim tidak dimasukkan dua kali). Namun sebagian radio (mis. RT-950 Pro) menghasilkan beacon APRS yang hanya dipancarkan lewat udara dan tidak pernah sampai ke internet — tautan Bluetooth ini satu-satunya jalur, sehingga aturan itu akan menahannya selamanya. Jika dinyalakan, paket tersebut juga diunggah (dengan jalur qAR,panggilan-Anda). Syarat: radio memang mengirim ulang transmisinya sendiri ke TNC — pantau penghitung frame RX di halaman perangkat saat radio memancar.';
 
   @override
   String get igateRfDown =>
@@ -2882,264 +2949,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Mengganti sumber data akan memutus koneksi saat ini';
 
   @override
-  String get rigDesktopOnlyHint => 'Ponsel atau tablet tidak dapat menjalankan rigctld lokal. Isi Koneksi dengan PC atau Raspberry Pi yang menjalankan rigctld di LAN yang sama; pengguna mahir dapat menjalankan rigctld di Termux dan memakai 127.0.0.1.';
-
-  @override
-  String get rigDaemonPickModel => 'Pilih model dari daftar';
-
-  @override
-  String get rigDaemonNoModels => 'Daftar model tidak terbaca: periksa rigctld atau isi nomor manual.';
-
-  @override
-  String get rigScanPorts => 'Pindai port serial';
-
-  @override
-  String get rigNoPorts => 'Port serial tidak ditemukan; isi manual.';
-
-  @override
-  String get rigDaemonPtt => 'Metode PTT';
-
-  @override
-  String get rigDaemonLog => 'Log rigctld';
-
-  @override
-  String get rigDaemonLogEmpty => 'Belum ada output';
-
-  @override
-  String get rigTxMode => 'Mode TX';
-
-  @override
-  String get rigTxModeKeep => 'Tetap';
-
-  @override
-  String get updateSigMismatchTitle => 'Tanda tangan berbeda - tidak bisa menimpa';
-
-  @override
-  String get updateSigMismatchHelp => 'APK ini ditandatangani berbeda dari APRSLocus yang terpasang, jadi Android menolak menimpanya. Kunci tanda tangan berubah sejak 2.2.0: jika masih di 2.1.x atau lebih lama, ekspor cadangan dulu, hapus versi lama, lalu pasang APK ini.';
-
-  @override
-  String get updateSigGoBackup => 'Cadangkan dulu';
-
-  @override
-  String get onAirLegacyCompat => 'Kompatibilitas versi lama';
-
-  @override
-  String get onAirLegacyCompatHint => 'Tulis juga segmen OAF: lama agar klien 2.1.5 dan sebelumnya bisa membacanya. Komentar jadi lebih panjang.';
-
-  @override
-  String get satPhonePitch => 'Kemiringan';
-
-  @override
-  String get satHeading => 'Arah';
-
-  @override
-  String get satCatalog => 'Katalog satelit';
-
-  @override
-  String get satPasses => 'Lintasan';
-
-  @override
-  String get satFavorites => 'Favorit';
-
-  @override
-  String get satFavHint => 'Lintasan hanya memindai satelit favorit. Ketuk bintang untuk menambah.';
-
-  @override
-  String get satNoFavorites => 'Belum ada favorit. Tandai beberapa satelit untuk mengisi daftar lintasan.';
-
-  @override
-  String get satFavAprs => 'Tandai satelit APRS';
-
-  @override
-  String get sat24h => '24 jam';
-
-  @override
-  String get sat48h => '48 jam';
-
-  @override
-  String get sat72h => '72 jam';
-
-  @override
-  String get satAutoDoppler => 'Doppler otomatis';
-
-  @override
-  String get satAutoDopplerHint => 'Saat lintasan, kirim downlink terkoreksi Doppler ke radio tiap 2 detik (rigctld).';
-
-  @override
-  String get satTransponders => 'Transponder';
-
-  @override
-  String get satNoTransponders => 'Tidak ada transponder bawaan; isi uplink/downlink secara manual.';
-
-  @override
-  String get satApply => 'Terapkan';
-
-  @override
-  String get satRigOff => 'Radio belum terhubung: sambungkan rigctld di Kontrol radio';
-
-  @override
-  String get satMini => 'Jendela mini';
-
-  @override
-  String get satMiniOn => 'Jendela mini aktif: kirim beacon dari aplikasi lain';
-
-  @override
-  String get satMiniOff => 'Jendela mini ditutup';
-
-  @override
-  String get satMiniPermission => 'Jendela mini butuh izin "tampil di atas aplikasi lain"';
-
-  @override
-  String get satMiniUnsupported => 'Jendela mini hanya untuk Android';
-
-  @override
-  String get satMiniTip => 'Saat aktif, jendela kecil melayang di atas aplikasi lain: hitung mundur lintasan, azimut/elevasi, frekuensi terkoreksi Doppler, dan beacon sekali ketuk.';
-
-  @override
-  String get satSent => 'Terkirim';
-
-  @override
-  String get satTone => 'Tone';
-
-  @override
-  String get satTune => 'Setel ke radio';
-
-  @override
-  String get satLinkNeeded => 'Satelit memerlukan tautan RF TNC / audio; tautan saat ini jaringan.';
-
-  @override
-  String get satAosNow => 'AOS, satelit muncul!';
-
-  @override
-  String get satInPass => 'Sedang lintas';
-
-  @override
-  String get satWaitAos => 'Menunggu AOS';
-
-  @override
-  String get satPassOver => 'Lintasan selesai';
-
-  @override
-  String get satPoint => 'Arahkan ke satelit';
-
-  @override
-  String get satPointHint => 'Putar ponsel mengikuti panah; elevasi menunjukkan seberapa tinggi mengangkatnya.';
-
-  @override
-  String get satPointNoCompass => 'Perangkat ini tidak punya kompas; arah relatif tidak tersedia.';
-
-  @override
-  String get satPointBelow => 'Satelit di bawah cakrawala; tunggu lintasan berikutnya.';
-
-  @override
-  String get satPointTurnRight => 'Putar kanan';
-
-  @override
-  String get satPointTurnLeft => 'Putar kiri';
-
-  @override
-  String get satPointAligned => 'Sudah searah';
-
-  @override
-  String get satPointElev => 'Angkat';
-
-  @override
-  String get satPointTarget => 'Azimut target';
-
-  @override
-  String get featureModeTitle => 'Mode & fitur';
-
-  @override
-  String get featureModeDesc => 'Mode ringan, mode satelit APRS, dan modul';
-
-  @override
-  String get featureModes => 'Mode';
-
-  @override
-  String get satMode => 'Mode satelit APRS';
-
-  @override
-  String get satModeDesc => 'Lintasan, Doppler, dan frekuensi satelit; jalur RF memakai jalur satelit (ARISS default).';
-
-  @override
-  String get satModeOpen => 'Buka panel satelit';
-
-  @override
-  String get satElevation => 'Elevasi';
-
-  @override
-  String get satRange => 'Jarak';
-
-  @override
-  String get satRangeRate => 'Laju jarak';
-
-  @override
-  String get satUplink => 'Uplink';
-
-  @override
-  String get satDownlink => 'Downlink';
-
-  @override
-  String get satDoppler => 'Koreksi Doppler';
-
-  @override
-  String get satPath => 'Jalur satelit';
-
-  @override
-  String get satPathHint => 'Dalam mode satelit, jalur RF TNC / audio memakai nilai ini (ARISS untuk ISS APRS).';
-
-  @override
-  String get satCopyDown => 'Salin downlink';
-
-  @override
-  String get satUseAsOnAir => 'Jadikan frekuensi pantau saya';
-
-  @override
-  String get satAos => 'AOS';
-
-  @override
-  String get satLos => 'LOS';
-
-  @override
-  String get satNoPosition => 'Tunggu posisi untuk menghitung elevasi/azimut.';
-
-  @override
-  String get satDopplerHint => 'Uplink dikompensasi agar tiba di frekuensi nominal pada satelit; downlink mengikuti frekuensi yang diterima.';
-
-  @override
-  String get satCopied => 'Disalin';
-
-  @override
-  String get qsyRequest => 'Permintaan QSY';
-
-  @override
-  String get qsySetMine => 'Jadikan frekuensi pantau saya';
-
-  @override
-  String get qsySetDone => 'Frekuensi pantau telah diatur';
-
-  @override
-  String get qsyAuto => 'Mereka meminta QSY otomatis (bisa ditolak)';
-
-  @override
-  String get qsyNow => 'Mereka meminta QSY segera';
-
-  @override
-  String get qsyManual => 'Mereka meminta QSY manual';
-
-  @override
-  String get igateStatOwn => 'Penolakan panggilan sendiri';
-
-  @override
-  String get igateAllowOwn => 'Unggah paket RF panggilan sendiri';
-
-  @override
-  String get igateAllowOwnHint => 'Mati secara bawaan: paket RF yang panggilan sumbernya sama dengan panggilan Anda tidak diunggah ke APRS-IS (aturan iGate umum, agar paket yang sudah Anda kirim tidak dimasukkan dua kali). Namun sebagian radio (mis. RT-950 Pro) menghasilkan beacon APRS yang hanya dipancarkan lewat udara dan tidak pernah sampai ke internet — tautan Bluetooth ini satu-satunya jalur, sehingga aturan itu akan menahannya selamanya. Jika dinyalakan, paket tersebut juga diunggah (dengan jalur qAR,panggilan-Anda). Syarat: radio memang mengirim ulang transmisinya sendiri ke TNC — pantau penghitung frame RX di halaman perangkat saat radio memancar.';
-
-  @override
-  String get icomLanHotspotRoutingHint => 'Setelah terhubung ke hotspot radio, lalu lintas radio diikat ke Wi-Fi tersebut sementara data seluler tetap untuk APRS-IS. Jika sistem menjadikan hotspot ini rute internet default, matikan "ganti jaringan otomatis" di pengaturan lanjutan Wi-Fi itu.';
-
-  @override
   String get honorResetRow => 'Hapus kehormatan yang dibaca';
 
   @override
@@ -3169,6 +2978,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mapLabelsAlways => 'Selalu tampilkan label peta';
+
+  @override
+  String get mapRecent => 'Tampilkan terbaru';
 
   @override
   String get mapLabelsAlwaysDesc =>
@@ -4756,7 +4568,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get passcodeUnverified => 'Login belum diverifikasi';
 
   @override
-  String get passcodeWarning => 'Passcode atau kata sandi akun mungkin salah; pesan mungkin tidak berfungsi';
+  String get passcodeWarning =>
+      'Passcode atau kata sandi akun mungkin salah; pesan mungkin tidak berfungsi';
 
   @override
   String get goSettings => 'Pengaturan';
@@ -8548,6 +8361,24 @@ class AppLocalizationsId extends AppLocalizations {
       'Daya, tinggi antena, dan gain berbagi satu ekstensi PHG: mengisi salah satunya akan mengodekan dan mengirim ketiganya (standar menetapkannya sebagai satu bidang tetap 7 byte). Daya memakai tingkat terbesar yang tidak melebihi nilai sebenarnya: 25 W dilaporkan 25, begitu juga 30 W, karena melaporkan berlebih membesarkan lingkaran jangkauan Anda. Tinggi antena diukur di atas permukaan tanah rata-rata - berbeda dari ketinggian /A= yang dikirim otomatis di atas.';
 
   @override
+  String get phgTitle => 'Antena PHG';
+
+  @override
+  String get phgPower => 'Daya';
+
+  @override
+  String get phgHeight => 'Tinggi';
+
+  @override
+  String get phgGain => 'Penguatan';
+
+  @override
+  String get phgDirection => 'Arah';
+
+  @override
+  String get phgOmni => 'Omni';
+
+  @override
   String get beaconPowerLabel => 'Daya (W)';
 
   @override
@@ -9481,74 +9312,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get icomAudioFmtValue => '12000 Hz (LPCM 16-bit mono)';
-  @override
-  String get agentTool_list_strategy => "Daftar peta strategi";
 
   @override
-  String get agentTool_strategy_add_point => "Tambah penanda";
-
-  @override
-  String get agentTool_strategy_add_rally => "Tambah titik kumpul";
-
-  @override
-  String get agentTool_strategy_add_circle => "Tambah lingkaran";
-
-  @override
-  String get agentTool_strategy_add_line => "Tambah garis";
-
-  @override
-  String get agentTool_strategy_update => "Ubah elemen strategi";
-
-  @override
-  String get agentTool_strategy_delete => "Hapus elemen strategi";
-
-  @override
-  String get agentTool_strategy_clear => "Kosongkan peta strategi";
-
-  @override
-  String get agentTool_strategy_request_snapshot => "Minta kirim ulang peta";
-
-  @override
-  String get agentStreamReply => "Balasan bertahap";
-
-  @override
-  String get agentStreamReplyDesc => "Tampilkan teks selagi model menulisnya. Jika backend tidak mendukung streaming, balasan penuh ditampilkan sekaligus — jumlah balasan tidak berkurang.";
-
-  @override
-  String get agentToolHistory => "Riwayat alat";
-
-  @override
-  String get agentToolHistoryEmpty => "Belum ada riwayat alat. Minta agen melakukan sesuatu dan setiap panggilan akan muncul di sini.";
-
-  @override
-  String agentToolWorking(String tool) => "Sedang berjalan: $tool";
-
-  @override
-  String get agentToolDenied => "Ditolak";
-
-  @override
-  String get agentToolFailed => "Gagal";
-
-  @override
-  String get phgTitle => "Antena PHG";
-
-  @override
-  String get phgPower => "Daya";
-
-  @override
-  String get phgHeight => "Tinggi";
-
-  @override
-  String get phgGain => "Penguatan";
-
-  @override
-  String get phgDirection => "Arah";
-
-  @override
-  String get phgOmni => "Omni";
-
-  @override
-  String get agentNoFinalAnswer => "Batas aksi per giliran tercapai dan kesimpulan tidak bisa dibuat. Kirim \"lanjutkan\" agar ia meneruskan.";
+  String get icomLanHotspotRoutingHint =>
+      'Setelah terhubung ke hotspot radio, lalu lintas radio diikat ke Wi-Fi tersebut sementara data seluler tetap untuk APRS-IS. Jika sistem menjadikan hotspot ini rute internet default, matikan \"ganti jaringan otomatis\" di pengaturan lanjutan Wi-Fi itu.';
 
   @override
   String get posSrcSpp => 'modul GPS eksternal';
@@ -9560,28 +9327,34 @@ class AppLocalizationsId extends AppLocalizations {
   String get dataSourceNmeaGps => 'GPS eksternal (Bluetooth)';
 
   @override
-  String get dataSourceNmeaGpsDesc => 'Baca kalimat posisi NMEA 0183 dari modul GPS dan pakai sebagai posisi perangkat ini (hanya terima)';
+  String get dataSourceNmeaGpsDesc =>
+      'Baca kalimat posisi NMEA 0183 dari modul GPS dan pakai sebagai posisi perangkat ini (hanya terima)';
 
   @override
-  String get dataSourceNmeaGpsHint => 'Tautan ini memasok posisi perangkat ini (bukan paket stasiun lain): begitu tersambung ia diprioritaskan, dan GPS ponsel kembali mengambil alih 30 detik setelah modul berhenti mengirim';
+  String get dataSourceNmeaGpsHint =>
+      'Tautan ini memasok posisi perangkat ini (bukan paket stasiun lain): begitu tersambung ia diprioritaskan, dan GPS ponsel kembali mengambil alih 30 detik setelah modul berhenti mengirim';
 
   @override
   String get extGpsDeviceTitle => 'GPS eksternal';
 
   @override
-  String get extGpsDeviceDesc => 'Sumber posisi NMEA 0183 lewat Bluetooth SPP atau serial';
+  String get extGpsDeviceDesc =>
+      'Sumber posisi NMEA 0183 lewat Bluetooth SPP atau serial';
 
   @override
   String get extGpsBindTitle => 'Perangkat dan koneksi';
 
   @override
-  String get extGpsBindSubtitle => 'Pindai perangkat yang sudah dipasangkan lalu ikat (izin Bluetooth dipakai bersama tautan lain)';
+  String get extGpsBindSubtitle =>
+      'Pindai perangkat yang sudah dipasangkan lalu ikat (izin Bluetooth dipakai bersama tautan lain)';
 
   @override
-  String get extGpsTip => 'Setelah tersambung, posisi diambil dari modul lebih dulu (biasanya dipasang di atap atau dekat jendela, sehingga lebih akurat daripada ponsel dan jam); GPS ponsel kembali mengambil alih 30 detik setelah posisi terakhir.';
+  String get extGpsTip =>
+      'Setelah tersambung, posisi diambil dari modul lebih dulu (biasanya dipasang di atap atau dekat jendela, sehingga lebih akurat daripada ponsel dan jam); GPS ponsel kembali mengambil alih 30 detik setelah posisi terakhir.';
 
   @override
-  String get extGpsReadOnly => 'Hanya terima: modul hanya mengeluarkan posisi dan tidak ikut memancar';
+  String get extGpsReadOnly =>
+      'Hanya terima: modul hanya mengeluarkan posisi dan tidak ikut memancar';
 
   @override
   String get extGpsStatTitle => 'Penerimaan posisi';
@@ -9610,10 +9383,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get extGpsAccuracy => 'Akurasi';
 
   @override
-  String get extGpsWaitingFix => 'Tersambung, mencari satelit (belum ada posisi yang dapat dipakai)';
+  String get extGpsWaitingFix =>
+      'Tersambung, mencari satelit (belum ada posisi yang dapat dipakai)';
 
   @override
-  String get extGpsSilent => 'Tersambung tetapi tidak ada kalimat sama sekali (periksa daya dan apakah aplikasi lain memakai perangkat itu)';
+  String get extGpsSilent =>
+      'Tersambung tetapi tidak ada kalimat sama sekali (periksa daya dan apakah aplikasi lain memakai perangkat itu)';
 
   @override
   String get extGpsLogEmpty => 'Belum ada log GPS eksternal';
@@ -9622,13 +9397,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get ownSourceExtGpsLive => 'Modul memasok posisi (GPS ponsel mundur)';
 
   @override
-  String get deviceInUseByOther => 'Sudah dipakai tautan lain, tidak bisa diikat dua kali';
+  String get deviceInUseByOther =>
+      'Sudah dipakai tautan lain, tidak bisa diikat dua kali';
 
   @override
   String get extGpsStrictChecksum => 'Checksum ketat (buang yang tidak cocok)';
 
   @override
-  String get extGpsStrictChecksumTip => 'Aktif secara bawaan: modul GPS mengirim kalimat standar, jadi ketidakcocokan checksum hampir selalu berarti derau pada jalur — kalimatnya dibuang agar satu byte rusak tidak membuat posisi melenceng. Sebagian modul murah memang mengirim checksum yang salah; matikan ini untuk modul seperti itu (penghitung pembuangan dan log tetap terlihat).';
+  String get extGpsStrictChecksumTip =>
+      'Aktif secara bawaan: modul GPS mengirim kalimat standar, jadi ketidakcocokan checksum hampir selalu berarti derau pada jalur — kalimatnya dibuang agar satu byte rusak tidak membuat posisi melenceng. Sebagian modul murah memang mengirim checksum yang salah; matikan ini untuk modul seperti itu (penghitung pembuangan dan log tetap terlihat).';
 
   @override
   String get beaconSppSource => 'Memancarkan dari GPS eksternal';
@@ -9639,1484 +9416,1888 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get linkScanAction => "Pindai perangkat";
+  String get linkScanAction => 'Pindai perangkat';
 
   @override
-  String get linkConnectAction => "Hubungkan perangkat";
+  String get linkConnectAction => 'Hubungkan perangkat';
 
   @override
-  String get linkBoundDevice => "Perangkat terikat";
+  String get linkBoundDevice => 'Perangkat terikat';
 
   @override
-  String get linkNotBound => "Belum ada perangkat terikat";
+  String get linkNotBound => 'Belum ada perangkat terikat';
 
   @override
-  String get linkNoPaired => "Perangkat tidak ditemukan -- pasangkan dulu di pengaturan Bluetooth sistem, atau sambungkan kabel serial USB (OTG)";
+  String get linkNoPaired =>
+      'Perangkat tidak ditemukan -- pasangkan dulu di pengaturan Bluetooth sistem, atau sambungkan kabel serial USB (OTG)';
 
   @override
-  String get beaconIncludeSats => "Satelit";
+  String get beaconIncludeSats => 'Satelit';
 
   @override
-  String get beaconSatsNow => "Satelit saat ini";
+  String get beaconSatsNow => 'Satelit saat ini';
 
   @override
-  String get beaconSatsHint => "Jumlah satelit berasal dari sumber yang sedang memasok posisi -- GPS ponsel (Android) atau modul GPS eksternal (kalimat GGA). SAT=nn adalah kolom komentar non-standar (seperti STEPS=) yang di peta pihak ketiga hanya tampil sebagai teks komentar; bila sumbernya tidak memberi nilai, tidak ada yang dikirim, bukan angka nol.";
+  String get beaconSatsHint =>
+      'Jumlah satelit berasal dari sumber yang sedang memasok posisi -- GPS ponsel (Android) atau modul GPS eksternal (kalimat GGA). SAT=nn adalah kolom komentar non-standar (seperti STEPS=) yang di peta pihak ketiga hanya tampil sebagai teks komentar; bila sumbernya tidak memberi nilai, tidak ada yang dikirim, bukan angka nol.';
 
   @override
-  String get extGpsFixTitle => "Posisi saat ini";
+  String get extGpsFixTitle => 'Posisi saat ini';
 
   @override
-  String get extGpsFixSubtitle => "Posisi terakhir yang dilaporkan modul -- koordinat dan usianya dua angka yang paling layak dipantau di sini";
+  String get extGpsFixSubtitle =>
+      'Posisi terakhir yang dilaporkan modul -- koordinat dan usianya dua angka yang paling layak dipantau di sini';
 
   @override
-  String get extGpsFixAge => "Posisi terakhir";
+  String get extGpsFixAge => 'Posisi terakhir';
 
   @override
-  String get extGpsFixType => "Tipe posisi";
+  String get extGpsFixType => 'Tipe posisi';
 
   @override
-  String get extGpsFixType2d => "Posisi 2D";
+  String get extGpsFixType2d => 'Posisi 2D';
 
   @override
-  String get extGpsFixType3d => "Posisi 3D";
+  String get extGpsFixType3d => 'Posisi 3D';
 
   @override
-  String get extGpsFixTypeNoFix => "Belum ada posisi (menurut GSA)";
+  String get extGpsFixTypeNoFix => 'Belum ada posisi (menurut GSA)';
 
   @override
-  String get extGpsFixTypeNone => "Tidak dilaporkan (tanpa GSA)";
+  String get extGpsFixTypeNone => 'Tidak dilaporkan (tanpa GSA)';
 
   @override
-  String get extGpsFixUtc => "Waktu modul (UTC)";
+  String get extGpsFixUtc => 'Waktu modul (UTC)';
 
   @override
-  String get extGpsFixSource => "Kalimat pemicu";
+  String get extGpsFixSource => 'Kalimat pemicu';
 
   @override
-  String get extGpsFixRaw => "Kalimat terakhir";
+  String get extGpsFixRaw => 'Kalimat terakhir';
 
   @override
-  String get extGpsFixHint => "Akurasi diperkirakan dari HDOP (sekitar HDOP x 5 m), bukan hasil pengukuran; tipe posisi berasal dari kalimat GSA, jadi modul yang hanya mengirim RMC/GGA tidak punya baris itu; waktu modul berasal dari satelit dan mungkin belum tersinkron.";
+  String get extGpsFixHint =>
+      'Akurasi diperkirakan dari HDOP (sekitar HDOP x 5 m), bukan hasil pengukuran; tipe posisi berasal dari kalimat GSA, jadi modul yang hanya mengirim RMC/GGA tidak punya baris itu; waktu modul berasal dari satelit dan mungkin belum tersinkron.';
 
   @override
-  String get beaconSatsUnknown => "Sumber saat ini tidak menyediakan jumlah satelit: lokasi jaringan (seluler / Wi-Fi) tidak punya satelit, dan sebagian perangkat atau ROM Android tidak melaporkan datanya.";
+  String get beaconSatsUnknown =>
+      'Sumber saat ini tidak menyediakan jumlah satelit: lokasi jaringan (seluler / Wi-Fi) tidak punya satelit, dan sebagian perangkat atau ROM Android tidak melaporkan datanya.';
 
   @override
-  String get lockMapCenter => "Kunci pusat peta";
+  String get lockMapCenter => 'Kunci pusat peta';
 
   @override
-  String get unlockMapCenter => "Buka kunci pusat peta";
+  String get unlockMapCenter => 'Buka kunci pusat peta';
 
   @override
-  String get partners => "Mitra";
+  String get partners => 'Mitra';
 
   @override
-  String get partnerAprsnetCnDesc => "Beacon tak berhenti, gema tak pernah padam";
+  String get partnerAprsnetCnDesc =>
+      'Beacon tak berhenti, gema tak pernah padam';
 
   @override
-  String get serverMissing => "Belum diisi";
+  String get serverMissing => 'Belum diisi';
 
   @override
-  String get serverMissingWarning => "Alamat server belum diisi · APRS-IS tidak bisa dihubungi, isi dulu sebelum menyambung";
+  String get serverMissingWarning =>
+      'Alamat server belum diisi · APRS-IS tidak bisa dihubungi, isi dulu sebelum menyambung';
 
   @override
-  String get historyExportGpx => "Ekspor GPX";
+  String get historyExportGpx => 'Ekspor GPX';
 
   @override
-  String get gpxRangeTitle => "Pilih rentang waktu";
+  String get gpxRangeTitle => 'Pilih rentang waktu';
 
   @override
-  String get gpxRangeToday => "Hari ini";
+  String get gpxRangeToday => 'Hari ini';
 
   @override
-  String get gpxRangeWeek => "7 hari terakhir";
+  String get gpxRangeWeek => '7 hari terakhir';
 
   @override
-  String get gpxRangeMonth => "30 hari terakhir";
+  String get gpxRangeMonth => '30 hari terakhir';
 
   @override
-  String get gpxRangeYear => "1 tahun terakhir";
+  String get gpxRangeYear => '1 tahun terakhir';
 
   @override
-  String get gpxRangeCustom => "Rentang khusus";
+  String get gpxRangeCustom => 'Rentang khusus';
 
   @override
-  String get gpxRangeEmpty => "Tidak ada titik jejak di rentang ini.";
+  String get gpxRangeEmpty => 'Tidak ada titik jejak di rentang ini.';
 
   @override
-  String gpxExported(String days, String points) => "Mengekspor $days hari, $points titik jejak";
+  String gpxExported(String days, String points) {
+    return 'Mengekspor $days hari, $points titik jejak';
+  }
 
   @override
-  String get gpxExportFailed => "Ekspor gagal. Periksa izin penyimpanan atau ruang kosong.";
+  String get gpxExportFailed =>
+      'Ekspor gagal. Periksa izin penyimpanan atau ruang kosong.';
 
   @override
-  String gpxSavedTo(String path) => "Disimpan ke: $path";
+  String gpxSavedTo(String path) {
+    return 'Disimpan ke: $path';
+  }
 
   @override
-  String get permCheckTitle => "Izin dimatikan";
+  String get permCheckTitle => 'Izin dimatikan';
 
   @override
-  String get permCheckLocation => "Izin lokasi mati: peta tidak bisa menampilkan posisi dan tidak ada yang bisa dipancarkan.";
+  String get permCheckLocation =>
+      'Izin lokasi mati: peta tidak bisa menampilkan posisi dan tidak ada yang bisa dipancarkan.';
 
   @override
-  String get permCheckNotify => "Izin notifikasi mati: pengingat dan alarm darurat tidak akan muncul.";
+  String get permCheckNotify =>
+      'Izin notifikasi mati: pengingat dan alarm darurat tidak akan muncul.';
 
   @override
-  String get searchHistoryTitle => "Pencarian terakhir";
+  String get searchHistoryTitle => 'Pencarian terakhir';
 
   @override
-  String get serverHistoryTitle => "Server terakhir";
+  String get serverHistoryTitle => 'Server terakhir';
 
   @override
-  String get serverAccountTitle => "Akun";
+  String get serverAccountTitle => 'Akun';
 
   @override
-  String get serverAccountHint => "Akun dari server";
+  String get serverAccountHint => 'Akun dari server';
 
   @override
-  String get serverPasswordTitle => "Kata sandi";
+  String get serverPasswordTitle => 'Kata sandi';
 
   @override
-  String get serverPasswordHint => "Kata sandi dari server";
+  String get serverPasswordHint => 'Kata sandi dari server';
 
   @override
-  String get serverAccountNote => "Hanya server seperti APRSNETCN yang memerlukannya. Di APRS-IS biasa biarkan kosong.";
+  String get serverAccountNote =>
+      'Hanya server seperti APRSNETCN yang memerlukannya. Di APRS-IS biasa biarkan kosong.';
 
   @override
-  String get acnSyncTitle => "Sinkronkan stasiun 24 jam";
+  String get acnSyncTitle => 'Sinkronkan stasiun 24 jam';
 
   @override
-  String get acnSyncLast => "Sinkronisasi terakhir";
+  String get acnSyncLast => 'Sinkronisasi terakhir';
 
   @override
-  String acnSyncDone(String total, String added) => "Server punya $total stasiun, $added di antaranya baru di sini";
+  String acnSyncDone(String total, String added) {
+    return 'Server punya $total stasiun, $added di antaranya baru di sini';
+  }
 
   @override
-  String get acnSyncNoAccount => "Isi akun dan kata sandi untuk menyinkronkan.";
+  String get acnSyncNoAccount => 'Isi akun dan kata sandi untuk menyinkronkan.';
 
   @override
-  String get stationSource => "Sumber";
+  String get stationSource => 'Sumber';
 
   @override
-  String get acnCardTitle => "APRSNETCN SERVER";
+  String get acnCardTitle => 'APRSNETCN SERVER';
 
   @override
-  String get acnCardSubtitle => "Server berbasis protokol APRSNETCN SERVER. Bisa mengirim dan menerima.";
+  String get acnCardSubtitle =>
+      'Server berbasis protokol APRSNETCN SERVER. Bisa mengirim dan menerima.';
 
   @override
-  String get acnLinkSwitch => "APRSNETCN";
+  String get acnLinkSwitch => 'APRSNETCN';
 
   @override
-  String get acnLinkStatus => "Tautan kedua";
+  String get acnLinkStatus => 'Status tautan';
 
   @override
-  String get acnLinkNote => "Pesan dikirim lewat tautan yang ditandai di kartunya. Stasiun yang diterima di sini ditandai berasal dari server dan tidak diteruskan.";
+  String get acnLinkNote =>
+      'Pesan dikirim lewat tautan yang ditandai di kartunya. Stasiun yang diterima di sini ditandai berasal dari server dan tidak diteruskan.';
 
   @override
-  String get acnAccountNote => "Akun dan kata sandi dari server. Kosongkan keduanya untuk menerima dengan passcode saja.";
+  String get acnAccountNote =>
+      'Akun dan kata sandi dari server. Kosongkan keduanya untuk menerima dengan passcode saja.';
 
   @override
-  String get packetSrcAcn => "APRSNETCN";
+  String get packetSrcAcn => 'APRSNETCN';
 
   @override
-  String get acnLoginTitle => "Masuk";
+  String get acnLoginTitle => 'Masuk';
 
   @override
-  String get acnLoginOk => "Terverifikasi";
+  String get acnLoginOk => 'Terverifikasi';
 
   @override
-  String get acnLoginRejected => "Akun atau kata sandi salah";
+  String get acnLoginRejected => 'Akun atau kata sandi salah';
 
   @override
-  String get acnSyncNow => "Sinkron sekarang";
+  String get acnSyncNow => 'Sinkron sekarang';
 
   @override
-  String get acnSyncing => "Menyinkronkan…";
+  String get acnSyncing => 'Menyinkronkan…';
 
   @override
-  String get acnSyncHint => "Hanya diambil saat tombol ditekan, tidak saat terhubung.";
+  String get acnSyncHint =>
+      'Hanya diambil saat tombol ditekan, tidak saat terhubung.';
 
   @override
-  String get sourceGroupInternet => "Tautan internet";
+  String get sourceGroupInternet => 'Tautan internet';
 
   @override
-  String get sourceGroupRadio => "Tautan radio";
+  String get sourceGroupRadio => 'Tautan radio';
 
   @override
-  String get acnPageLead => "Server APRS-IS berbasis protokol APRSNETCN SERVER. Alamatnya diisi di Pengaturan → Server, dan tautan ini bisa mengirim maupun menerima. Kedua tautan bisa tersambung bersamaan, masing-masing menerima sendiri.";
+  String get acnPageLead =>
+      'Server APRS-IS berbasis protokol APRSNETCN SERVER. Alamatnya diisi di Pengaturan → Server, dan tautan ini bisa mengirim maupun menerima. Kedua tautan bisa tersambung bersamaan, masing-masing menerima sendiri.';
 
   @override
-  String get acnServerProto => "Protokol server";
+  String get acnServerProto => 'Protokol server';
 
   @override
-  String acnServerRetention(String hours) => "Posisi disimpan $hours jam";
+  String acnServerRetention(String hours) {
+    return 'Posisi disimpan $hours jam';
+  }
 
   @override
-  String get acnDefaultFilter => "Langganan bawaan";
+  String get acnDefaultFilter => 'Langganan bawaan';
 
   @override
-  String get acnAllPackets => "Semua paket";
+  String get acnAllPackets => 'Semua paket';
 
   @override
-  String get acnOpenMap => "Peta stasiun";
+  String get acnOpenMap => 'Peta stasiun';
 
   @override
-  String get channelsSubtitle => "Kedua server bisa tersambung bersamaan; masing-masing menerima salinannya.";
+  String get channelsSubtitle =>
+      'Kedua server bisa tersambung bersamaan; masing-masing menerima salinannya.';
 
   @override
-  String get acnOpenSettings => "Alamat dan akun";
+  String get acnOpenSettings => 'Alamat dan akun';
 
   @override
-  String get acnFilterTitle => "Filter";
+  String get acnFilterTitle => 'Filter';
 
   @override
-  String get acnFilterSubtitle => "Stasiun di dalam radius, ditambah panggilan yang kamu daftar.";
+  String get acnFilterSubtitle =>
+      'Stasiun di dalam radius, ditambah panggilan yang kamu daftar.';
 
   @override
-  String get acnFilterRadius => "Radius (km)";
+  String get acnFilterRadius => 'Radius (km)';
 
   @override
-  String get acnFilterCalls => "Juga panggilan ini";
+  String get acnFilterCalls => 'Juga panggilan ini';
 
   @override
-  String get acnFilterCallsHint => "Panggilan, tekan enter";
+  String get acnFilterCallsHint => 'Panggilan, tekan enter';
 
   @override
-  String get txChannel => "Kanal kirim";
+  String get txChannel => 'Kanal kirim';
 
   @override
-  String get txChannelHint => "Paket hanya dikirim lewat tautan ini.";
+  String get txChannelHint => 'Paket hanya dikirim lewat tautan ini.';
 
   @override
-  String get translateProviderBili => "Bilibili Index-Translate";
+  String get translateProviderBili => 'Bilibili Index-Translate';
 
   @override
-  String get translateProviderBiliDesc => "Tanpa kunci, gratis. Model terjemahan publik Bilibili; ketersediaannya tidak dijamin.";
+  String get translateProviderBiliDesc =>
+      'Tanpa kunci, gratis. Model terjemahan publik Bilibili; ketersediaannya tidak dijamin.';
 
   @override
-  String get translateBiliUrl => "Endpoint";
+  String get translateBiliUrl => 'Endpoint';
 
   @override
-  String get translateBiliModel => "Model";
+  String get translateBiliModel => 'Model';
 
   @override
-  String get translateBiliTip => "Endpoint publik bisa membatasi permintaan. Kalau kamu punya deployment sendiri, isi alamat dan model itu.";
+  String get translateBiliTip =>
+      'Endpoint publik bisa membatasi permintaan. Kalau kamu punya deployment sendiri, isi alamat dan model itu.';
 
   @override
-  String get txSourcePick => "Kirim lewat tautan ini";
+  String get txSourcePick => 'Kirim lewat tautan ini';
 
   @override
-  String get acnPasscodeHint => "Kosongkan untuk memakai passcode tautan APRS-IS";
+  String get acnPasscodeHint =>
+      'Kosongkan untuk memakai passcode tautan APRS-IS';
 
   @override
-  String get aprsIsServerTitle => "Server APRS-IS";
+  String get aprsIsServerTitle => 'Server APRS-IS';
 
   @override
-  String get aprsIsServerLead => "Alamat, port, dan passcode diisi di sini.";
+  String get aprsIsServerLead => 'Alamat, port, dan passcode diisi di sini.';
 
   @override
-  String get aprsIsCardSubtitle => "Detail login dan status koneksi";
+  String get aprsIsCardSubtitle => 'Detail login dan status koneksi';
 
   @override
-  String get aprsIsEntryDesc => "Alamat, port, dan passcode";
+  String get aprsIsEntryDesc => 'Alamat, port, dan passcode';
 
   @override
-  String get txKindPosition => "Paket posisi dan status";
+  String get txKindPosition => 'Paket posisi dan status';
 
   @override
-  String get notifLiveTitle => "Pembaruan langsung";
+  String get notifLiveTitle => 'Pembaruan langsung';
 
   @override
-  String get notifLiveHint => "Di Android 16 notifikasi tetap naik ke pil bilah status; di iPhone tampil di Dynamic Island dan layar kunci. Isi yang ditampilkan dipilih di bawah. Kalau tidak didukung, tetap notifikasi biasa.";
+  String get notifLiveHint =>
+      'Di Android 16 notifikasi tetap naik ke pil bilah status; di iPhone tampil di Dynamic Island dan layar kunci. Isi yang ditampilkan dipilih di bawah. Kalau tidak didukung, tetap notifikasi biasa.';
 
   @override
-  String get notifTitle => "Notifikasi";
+  String get notifTitle => 'Notifikasi';
 
   @override
-  String get notifStyleTitle => "Gaya notifikasi";
+  String get notifStyleTitle => 'Gaya notifikasi';
 
   @override
-  String get notifStylePlain => "Notifikasi tetap biasa";
+  String get notifStylePlain => 'Notifikasi tetap biasa';
 
   @override
-  String get notifStylePlainDesc => "Satu notifikasi tetap di panel; buka untuk membaca semuanya.";
+  String get notifStylePlainDesc =>
+      'Satu notifikasi tetap di panel; buka untuk membaca semuanya.';
 
   @override
-  String get notifStyleLive => "Pembaruan langsung";
+  String get notifStyleLive => 'Pembaruan langsung';
 
   @override
-  String get notifDiag => "Pemeriksaan notifikasi";
+  String get notifDiag => 'Pemeriksaan notifikasi';
 
   @override
-  String get notifDiagDesc => "Menampilkan dukungan ponsel ini untuk pembaruan langsung dan notifikasi fokus.";
+  String get notifDiagDesc =>
+      'Menampilkan dukungan ponsel ini untuk pembaruan langsung dan notifikasi fokus.';
 
   @override
-  String get notifStyleFocus => "Notifikasi fokus Xiaomi";
+  String get notifStyleFocus => 'Notifikasi fokus Xiaomi';
 
   @override
-  String get notifStyleFocusDesc => "Di Xiaomi, Redmi, dan POCO mencoba notifikasi fokus (super island). Tanpa izin vendor, kembali ke pembaruan langsung atau notifikasi biasa.";
+  String get notifStyleFocusDesc =>
+      'Di Xiaomi, Redmi, dan POCO mencoba notifikasi fokus (super island). Tanpa izin vendor, kembali ke pembaruan langsung atau notifikasi biasa.';
 
   @override
-  String get notifLiveTextTitle => "Teks pembaruan langsung";
+  String get notifLiveTextTitle => 'Teks pembaruan langsung';
 
   @override
-  String get notifLiveTextDefault => "Bawaan";
+  String get notifLiveTextDefault => 'Bawaan';
 
   @override
-  String get notifLiveTextCounts => "Kirim / terima";
+  String get notifLiveTextCounts => 'Kirim / terima';
 
   @override
-  String get notifLiveTextGrid => "Grid";
+  String get notifLiveTextGrid => 'Grid';
 
   @override
-  String get notifLiveTextCourse => "Arah";
+  String get notifLiveTextCourse => 'Arah';
 
   @override
-  String get notifLiveTextBeacon => "Hitung mundur beacon";
+  String get notifLiveTextBeacon => 'Hitung mundur beacon';
 
   @override
-  String get notifLiveOff => "Sementara dimatikan: di sebagian sistem notifikasi permanen jadi hilang. Sekarang dikirim sebagai notifikasi biasa.";
+  String get notifLiveOff =>
+      'Sementara dimatikan: di sebagian sistem notifikasi permanen jadi hilang. Sekarang dikirim sebagai notifikasi biasa.';
 
   @override
-  String get notifLiveTextMsgs => "Pesan belum dibaca";
+  String get notifLiveTextMsgs => 'Pesan belum dibaca';
 
   @override
-  String get notifLiveTextNear => "Stasiun sekitar";
+  String get notifLiveTextNear => 'Stasiun sekitar';
 
   @override
-  String get notifLiveTextSpeed => "Kecepatan";
+  String get notifLiveTextSpeed => 'Kecepatan';
 
   @override
-  String get notifLiveTextAlt => "Ketinggian";
+  String get notifLiveTextAlt => 'Ketinggian';
 
   @override
-  String get notifLiveTextHr => "Detak jantung";
+  String get notifLiveTextHr => 'Detak jantung';
 
   @override
-  String get notifLiveTextBatt => "Baterai";
+  String get notifLiveTextBatt => 'Baterai';
 
   @override
-  String get notifLiveTextTrip => "Jarak perjalanan";
+  String get notifLiveTextTrip => 'Jarak perjalanan';
 
   @override
-  String notifLiveNearShort(String n) => "$n stn";
+  String notifLiveNearShort(String n) {
+    return '$n stn';
+  }
 
   @override
-  String get consentTitle => "Persetujuan terpisah untuk unggah dan kirim";
+  String get consentTitle => 'Persetujuan terpisah untuk unggah dan kirim';
 
   @override
-  String get consentLead => "Sebelum mengaktifkan unggah atau kirim, konfirmasikan tiga hal berikut.";
+  String get consentLead =>
+      'Sebelum mengaktifkan unggah atau kirim, konfirmasikan tiga hal berikut.';
 
   @override
-  String get consentNatureTitle => "Sifat data";
+  String get consentNatureTitle => 'Sifat data';
 
   @override
-  String get consentNatureBody => "Yang akan kamu unggah memuat jejak perjalanan, yang termasuk data pribadi sensitif menurut UU Perlindungan Informasi Pribadi Tiongkok.";
+  String get consentNatureBody =>
+      'Yang akan kamu unggah memuat jejak perjalanan, yang termasuk data pribadi sensitif menurut UU Perlindungan Informasi Pribadi Tiongkok.';
 
   @override
-  String get consentNeedTitle => "Mengapa perlu";
+  String get consentNeedTitle => 'Mengapa perlu';
 
   @override
-  String get consentNeedBody => "APRS bekerja dengan mengirim posisi ke jaringan publik. Tidak ada cara lain yang memberi fungsi sama tanpa mengunggah.";
+  String get consentNeedBody =>
+      'APRS bekerja dengan mengirim posisi ke jaringan publik. Tidak ada cara lain yang memberi fungsi sama tanpa mengunggah.';
 
   @override
-  String get consentImpactTitle => "Dampak pada hakmu";
+  String get consentImpactTitle => 'Dampak pada hakmu';
 
   @override
-  String get consentImpactBody => "Data yang masuk APRS-IS disimpan server pihak ketiga, dan sebagian server publik menyimpan posisi 180 hari atau lebih. Setelah masuk jaringan publik, data tidak bisa ditarik atau dihapus.";
+  String get consentImpactBody =>
+      'Data yang masuk APRS-IS disimpan server pihak ketiga, dan sebagian server publik menyimpan posisi 180 hari atau lebih. Setelah masuk jaringan publik, data tidak bisa ditarik atau dihapus.';
 
   @override
-  String get consentAgree => "Saya setuju";
+  String get consentAgree => 'Saya setuju';
 
   @override
-  String get consentScopeInternet => "Unggah beacon APRS-IS";
+  String get consentScopeInternet => 'Unggah beacon APRS-IS';
 
   @override
-  String get consentScopeRf => "Kirim beacon lewat radio";
+  String get consentScopeRf => 'Kirim beacon lewat radio';
 
   @override
-  String get consentScopeIgate => "Penerusan iGate";
+  String get consentScopeIgate => 'Penerusan iGate';
 
   @override
-  String get consentAccept => "Setuju dan aktifkan";
+  String get consentAccept => 'Setuju dan aktifkan';
 
   @override
-  String get consentCancel => "Jangan dulu";
+  String get consentCancel => 'Jangan dulu';
 
   @override
-  String get consentPickOne => "Centang minimal satu fitur.";
+  String get consentPickOne => 'Centang minimal satu fitur.';
 
   @override
-  String get consentPickAgree => "Centang \"Saya setuju\" dulu.";
+  String get consentPickAgree => 'Centang \"Saya setuju\" dulu.';
 
   @override
-  String get consentSection => "Persetujuan terpisah";
+  String get consentSection => 'Persetujuan terpisah';
 
   @override
-  String get consentSectionHint => "Matikan satu, fitur itu langsung berhenti mengirim data baru. Data yang sudah terkirim tidak bisa ditarik.";
+  String get consentSectionHint =>
+      'Matikan satu, fitur itu langsung berhenti mengirim data baru. Data yang sudah terkirim tidak bisa ditarik.';
 
   @override
-  String get consentLogTitle => "Log persetujuan";
+  String get consentLogTitle => 'Log persetujuan';
 
   @override
-  String get consentLogEmpty => "Belum ada catatan.";
+  String get consentLogEmpty => 'Belum ada catatan.';
 
   @override
-  String get consentLogClear => "Hapus log";
+  String get consentLogClear => 'Hapus log';
 
   @override
-  String get consentLogClearHint => "Hanya menghapus log. Persetujuan yang sudah diberikan tidak berubah.";
+  String get consentLogClearHint =>
+      'Hanya menghapus log. Persetujuan yang sudah diberikan tidak berubah.';
 
   @override
-  String get consentLogCleared => "Log dihapus";
+  String get consentLogCleared => 'Log dihapus';
 
   @override
-  String get consentActGrant => "setuju";
+  String get consentActGrant => 'setuju';
 
   @override
-  String get consentActRevoke => "dicabut";
+  String get consentActRevoke => 'dicabut';
 
   @override
-  String get autoStartTitle => "Saat aplikasi dibuka";
+  String get autoStartTitle => 'Saat aplikasi dibuka';
 
   @override
-  String get autoStartNone => "Tidak melakukan apa-apa";
+  String get autoStartNone => 'Tidak melakukan apa-apa';
 
   @override
-  String get autoStartConnect => "Sambung otomatis";
+  String get autoStartConnect => 'Sambung otomatis';
 
   @override
-  String get autoStartReport => "Kirim otomatis";
+  String get autoStartReport => 'Kirim otomatis';
 
   @override
-  String get autoStartNoneHint => "Tidak ada yang terjadi saat aplikasi dibuka.";
+  String get autoStartNoneHint =>
+      'Tidak ada yang terjadi saat aplikasi dibuka.';
 
   @override
-  String get autoStartConnectHint => "Aplikasi tersambung ke server saat dibuka. Pengiriman tetap menunggu ketukanmu.";
+  String get autoStartConnectHint =>
+      'Aplikasi tersambung ke server saat dibuka. Pengiriman tetap menunggu ketukanmu.';
 
   @override
-  String get autoStartReportHint => "Aplikasi tersambung ke server dan langsung mulai mengirim posisi.";
+  String get autoStartReportHint =>
+      'Aplikasi tersambung ke server dan langsung mulai mengirim posisi.';
 
   @override
-  String get autoStartAskTitle => "Aktifkan?";
+  String get autoStartAskTitle => 'Aktifkan?';
 
   @override
-  String get autoStartAskConnect => "Mulai sekarang aplikasi tersambung ke server setiap kali dibuka.";
+  String get autoStartAskConnect =>
+      'Mulai sekarang aplikasi tersambung ke server setiap kali dibuka.';
 
   @override
-  String get autoStartAskReport => "Mulai sekarang aplikasi tersambung ke server dan mulai mengirim posisi setiap kali dibuka.";
+  String get autoStartAskReport =>
+      'Mulai sekarang aplikasi tersambung ke server dan mulai mengirim posisi setiap kali dibuka.';
 
   @override
-  String get autoStartAskOk => "Aktifkan";
+  String get autoStartAskOk => 'Aktifkan';
 
   @override
-  String get autoStartAskCancel => "Batal";
+  String get autoStartAskCancel => 'Batal';
 
   @override
-  String get mvTitle => "Perlu pembaruan";
+  String get mvTitle => 'Perlu pembaruan';
 
   @override
-  String mvBody(String min) => "Versi ini tidak lagi didukung. Perbarui ke $min atau versi lebih baru untuk terus memakainya.";
+  String mvBody(String min) {
+    return 'Versi ini tidak lagi didukung. Perbarui ke $min atau versi lebih baru untuk terus memakainya.';
+  }
 
   @override
-  String get mvCurrent => "Versi saat ini";
+  String get mvCurrent => 'Versi saat ini';
 
   @override
-  String get mvRequired => "Versi minimum";
+  String get mvRequired => 'Versi minimum';
 
   @override
-  String get mvReason => "Catatan";
+  String get mvReason => 'Catatan';
 
   @override
-  String get mvUpdate => "Perbarui";
+  String get mvUpdate => 'Perbarui';
 
   @override
-  String get mvExit => "Keluar";
+  String get mvExit => 'Keluar';
 
   @override
-  String get mvChecking => "Memeriksa…";
+  String get mvChecking => 'Memeriksa…';
 
   @override
-  String get featureCat => "Fitur";
+  String get featureCat => 'Fitur';
 
   @override
-  String get featureCatDesc => "Modul dan mode ringkas";
+  String get featureCatDesc => 'Modul dan mode ringkas';
 
   @override
-  String get featureLite => "Mode ringkas";
+  String get featureLite => 'Mode ringkas';
 
   @override
-  String get featureLiteDesc => "Sisakan kirim dan terima APRS saja, dengan tampilan paling sederhana.";
+  String get featureLiteDesc =>
+      'Sisakan kirim dan terima APRS saja, dengan tampilan paling sederhana.';
 
   @override
-  String get featureModules => "Modul";
+  String get featureModules => 'Modul';
 
   @override
-  String get featureLiteBlocks => "Dalam mode ringkas modul mati. Matikan mode ringkas dulu untuk memilih.";
+  String get featureLiteBlocks =>
+      'Dalam mode ringkas modul mati. Matikan mode ringkas dulu untuk memilih.';
 
   @override
-  String get featureWeather => "Cuaca";
+  String get featureWeather => 'Cuaca';
 
   @override
-  String get featureTranslate => "Terjemahan";
+  String get featureTranslate => 'Terjemahan';
 
   @override
-  String get manualTitle => "Panduan";
+  String get manualTitle => 'Panduan';
 
   @override
-  String get ssidCustom => "Sufiks sendiri";
+  String get ssidCustom => 'Sufiks sendiri';
 
   @override
-  String get ssidCustomHint => "1-2 angka atau huruf";
+  String get ssidCustomHint => '1-2 angka atau huruf';
 
   @override
-  String get ssidInvalid => "Sufiks harus 1-2 angka atau huruf";
+  String get ssidInvalid => 'Sufiks harus 1-2 angka atau huruf';
 
   @override
-  String get ssidUse => "Pakai ini";
+  String get ssidUse => 'Pakai ini';
 
   @override
-  String get icomTxTailLabel => "Tunda pasca-TX (ms)";
+  String get icomTxTailLabel => 'Tunda pasca-TX (ms)';
 
   @override
-  String get cracCertTitle => "Cek sertifikat";
+  String get cracCertTitle => 'Cek sertifikat';
 
   @override
-  String get cracCertName => "Nama";
+  String get cracCertName => 'Nama';
 
   @override
-  String get cracCertNumber => "No. sertifikat";
+  String get cracCertNumber => 'No. sertifikat';
 
   @override
-  String get cracCertId => "Nomor identitas";
+  String get cracCertId => 'Nomor identitas';
 
   @override
-  String get cracCertPrivacy => "Nama dan nomor sertifikat hanya dipakai untuk pengecekan ini. Server maupun aplikasi tidak mengumpulkannya, dan hasilnya tetap di perangkat ini.";
+  String get cracCertPrivacy =>
+      'Nama dan nomor sertifikat hanya dipakai untuk pengecekan ini. Server maupun aplikasi tidak mengumpulkannya, dan hasilnya tetap di perangkat ini.';
 
   @override
-  String get cracCertQuery => "Cek";
+  String get cracCertQuery => 'Cek';
 
   @override
-  String get cracCertQuerying => "Memeriksa…";
+  String get cracCertQuerying => 'Memeriksa…';
 
   @override
-  String get cracCertResult => "Hasil";
+  String get cracCertResult => 'Hasil';
 
   @override
-  String get cracCertNeedName => "Isi nama dulu";
+  String get cracCertNeedName => 'Isi nama dulu';
 
   @override
-  String get cracCertNeedKey => "Isi nomor sertifikat";
+  String get cracCertNeedKey => 'Isi nomor sertifikat';
 
   @override
-  String get cracCertNotFound => "Tidak ada catatan";
+  String get cracCertNotFound => 'Tidak ada catatan';
 
   @override
-  String get cracCertFailed => "Pemeriksaan gagal: ";
+  String get cracCertFailed => 'Pemeriksaan gagal: ';
 
   @override
-  String cracCertSaved(String call) => "Disimpan untuk $call";
+  String cracCertSaved(String call) {
+    return 'Disimpan untuk $call';
+  }
 
   @override
-  String cracCertOtherCall(String call) => "Catatan ini milik $call, bukan panggilan Anda";
+  String cracCertOtherCall(String call) {
+    return 'Catatan ini milik $call, bukan panggilan Anda';
+  }
 
   @override
-  String get cracCertType => "Kelas";
+  String get cracCertType => 'Kelas';
 
   @override
-  String get cracCertCall => "Panggilan";
+  String get cracCertCall => 'Panggilan';
 
   @override
-  String get cracCertPassDate => "Lulus pada";
+  String get cracCertPassDate => 'Lulus pada';
 
   @override
-  String get cracCertIssueDate => "Terbit";
+  String get cracCertIssueDate => 'Terbit';
 
   @override
-  String get cracCertRegion => "Tempat";
+  String get cracCertRegion => 'Tempat';
 
   @override
-  String get cracCertValid => "Berlaku hingga";
+  String get cracCertValid => 'Berlaku hingga';
 
   @override
-  String cracCertBadge(String type) => "Lisensi kelas $type";
+  String cracCertBadge(String type) {
+    return 'Lisensi kelas $type';
+  }
 
   @override
-  String get cracCertInfo => "Sertifikat";
+  String get cracCertInfo => 'Sertifikat';
 
   @override
-  String get cracCertChecked => "Waktu cek";
+  String get cracCertChecked => 'Waktu cek';
 
   @override
-  String get cracCertClear => "Hapus sertifikat";
+  String get cracCertClear => 'Hapus sertifikat';
 
   @override
-  String get cracCertClearAsk => "Halaman ini berhenti menampilkan sertifikat. Kamu bisa cek lagi kapan saja.";
+  String get cracCertClearAsk =>
+      'Halaman ini berhenti menampilkan sertifikat. Kamu bisa cek lagi kapan saja.';
 
   @override
-  String get cracCertClearDone => "Sertifikat dihapus";
+  String get cracCertClearDone => 'Sertifikat dihapus';
 
   @override
-  String get devLockTitle => "Kode pengembang";
+  String get devLockTitle => 'Kode pengembang';
 
   @override
-  String get devLockTip => "Terkunci. Tekan lama lalu masukkan kode.";
+  String get devLockTip => 'Terkunci. Tekan lama lalu masukkan kode.';
 
   @override
-  String get devLockWrong => "Kode salah";
+  String get devLockWrong => 'Kode salah';
 
   @override
-  String get cracCertVerified => "Terverifikasi";
+  String get cracCertVerified => 'Terverifikasi';
 
   @override
-  String get gpsSampleTitle => "Sampling GPS";
+  String get gpsSampleTitle => 'Sampling GPS';
 
   @override
-  String gpsSampleSec(String s) => "$s dtk";
+  String gpsSampleSec(String s) {
+    return '$s dtk';
+  }
 
   @override
-  String get historyRecord => "Rekam riwayat";
+  String get historyRecord => 'Rekam riwayat';
 
   @override
-  String get historyEmptyOff => "Perekaman mati. Nyalakan sakelar di atas untuk mulai.";
+  String get historyEmptyOff =>
+      'Perekaman mati. Nyalakan sakelar di atas untuk mulai.';
 
   @override
-  String get cracCertClosed => "Belum dibuka";
+  String get cracCertClosed => 'Belum dibuka';
 
   @override
-  String get cracCertWhyRequired => "Protokol APRS-IS menetapkan kewajiban pengembang perangkat lunak untuk memastikan pengguna adalah penggemar radio amatir.";
+  String get cracCertWhyRequired =>
+      'Protokol APRS-IS menetapkan kewajiban pengembang perangkat lunak untuk memastikan pengguna adalah penggemar radio amatir.';
 
   @override
-  String get cracCertEntry => "Pemeriksaan lisensi";
+  String get cracCertEntry => 'Pemeriksaan lisensi';
 
   @override
-  String get cracCertVoluntary => "Verifikasi bersifat sukarela. Aplikasi tetap berjalan sama tanpanya.";
+  String get cracCertVoluntary =>
+      'Verifikasi bersifat sukarela. Aplikasi tetap berjalan sama tanpanya.';
 
   @override
-  String get cracCertLocal => "Pemeriksaan dijalankan oleh program, tanpa tinjauan manusia. Hasilnya kembali hanya ke perangkat ini, berisi lulus dan kelas lisensi saja.";
+  String get cracCertLocal =>
+      'Pemeriksaan dijalankan oleh program, tanpa tinjauan manusia. Hasilnya kembali hanya ke perangkat ini, berisi lulus dan kelas lisensi saja.';
 
   @override
-  String get oobeCallInvalid => "Tanda panggil itu sepertinya tidak tepat. Bentuk umum: BG7LZQ atau JA1AA.";
+  String get oobeCallInvalid =>
+      'Tanda panggil itu sepertinya tidak tepat. Bentuk umum: BG7LZQ atau JA1AA.';
 
   @override
-  String get oobeSsidInvalid => "SSID hanya boleh satu atau dua huruf atau angka.";
+  String get oobeSsidInvalid =>
+      'SSID hanya boleh satu atau dua huruf atau angka.';
 
   @override
-  String get oobeFinishLocal => "Selesai";
+  String get oobeFinishLocal => 'Selesai';
 
   @override
-  String get oobeDoneTitle => "Pengaturan selesai";
+  String get oobeDoneTitle => 'Pengaturan selesai';
 
   @override
-  String get oobeDoneLocalNote => "Alamat masih kosong, jadi aplikasi jalan lokal saja. Isi server di pengaturan kalau mau online.";
+  String get oobeDoneLocalNote =>
+      'Alamat masih kosong, jadi aplikasi jalan lokal saja. Isi server di pengaturan kalau mau online.';
 
   @override
-  String oobeDoneConnectNote(String link) => "Setelah selesai, aplikasi menyambung ke $link.";
+  String oobeDoneConnectNote(String link) {
+    return 'Setelah selesai, aplikasi menyambung ke $link.';
+  }
 
   @override
-  String get oobeDoneSymbolLabel => "Simbol";
+  String get oobeDoneSymbolLabel => 'Simbol';
 
   @override
-  String get oobeDoneUnset => "Kosong";
+  String get oobeDoneUnset => 'Kosong';
 
   @override
-  String get oobeDoneMap => "Stasiun";
+  String get oobeDoneMap => 'Stasiun';
 
   @override
-  String get oobeDoneMapDesc => "Stasiun sekitar ada di tab peta dan stasiun.";
+  String get oobeDoneMapDesc => 'Stasiun sekitar ada di tab peta dan stasiun.';
 
   @override
-  String get oobeDoneBeacon => "Kirim posisi";
+  String get oobeDoneBeacon => 'Kirim posisi';
 
   @override
-  String get oobeDoneBeaconDesc => "Setelah tersambung, tombol mulai ada di bawah halaman peta.";
+  String get oobeDoneBeaconDesc =>
+      'Setelah tersambung, tombol mulai ada di bawah halaman peta.';
 
   @override
-  String get oobeDoneManualDesc => "Panduan ada di pengaturan. Isinya cara menyambung perangkat dan apa yang dicek saat gagal kirim.";
+  String get oobeDoneManualDesc =>
+      'Panduan ada di pengaturan. Isinya cara menyambung perangkat dan apa yang dicek saat gagal kirim.';
 
   @override
-  String get oobeRestore => "Pulihkan dari cadangan";
+  String get oobeRestore => 'Pulihkan dari cadangan';
 
   @override
-  String get trayCloseToTray => "Perkecil ke tray saat ditutup";
+  String get trayCloseToTray => 'Perkecil ke tray saat ditutup';
 
   @override
-  String get trayMenuShow => "Tampilkan jendela";
+  String get trayMenuShow => 'Tampilkan jendela';
 
   @override
-  String get trayMenuHide => "Sembunyikan ke tray";
+  String get trayMenuHide => 'Sembunyikan ke tray';
 
   @override
-  String get trayMenuQuit => "Keluar dari APRSlocus";
+  String get trayMenuQuit => 'Keluar dari APRSlocus';
 
   @override
-  String get beaconFuzz => "Buram lokasi";
+  String get beaconFuzz => 'Buram lokasi';
 
   @override
-  String get beaconFuzzOff => "Nonaktif";
+  String get beaconFuzzOff => 'Nonaktif';
 
   @override
-  String get beaconFuzz200m => "~200 m";
+  String get beaconFuzz200m => '~200 m';
 
   @override
-  String get beaconFuzz2km => "~2 km";
+  String get beaconFuzz2km => '~2 km';
 
   @override
-  String get beaconFuzz20km => "~20 km";
+  String get beaconFuzz20km => '~20 km';
 
   @override
-  String get subsTitle => "Langganan";
+  String get subsTitle => 'Langganan';
 
   @override
-  String get subsLead => "Pantau satu stasiun, satu digipeater, atau satu kata di dalam paket. Kecocokan dicatat di bawah.";
+  String get subsLead =>
+      'Pantau satu stasiun, satu digipeater, atau satu kata di dalam paket. Kecocokan dicatat di bawah.';
 
   @override
-  String get subsAdd => "Tambah";
+  String get subsAdd => 'Tambah';
 
   @override
-  String get subsKindStation => "Stasiun";
+  String get subsKindStation => 'Stasiun';
 
   @override
-  String get subsKindDigi => "Digipeater";
+  String get subsKindDigi => 'Digipeater';
 
   @override
-  String get subsKindKeyword => "Kata kunci";
+  String get subsKindKeyword => 'Kata kunci';
 
   @override
-  String get subsFieldStation => "Tanda panggil, SSID opsional";
+  String get subsFieldStation => 'Tanda panggil, SSID opsional';
 
   @override
-  String get subsFieldDigi => "Tanda panggil digipeater atau gateway";
+  String get subsFieldDigi => 'Tanda panggil digipeater atau gateway';
 
   @override
-  String get subsFieldKeyword => "Kata di dalam paket";
+  String get subsFieldKeyword => 'Kata di dalam paket';
 
   @override
-  String get subsEmpty => "Belum ada langganan";
+  String get subsEmpty => 'Belum ada langganan';
 
   @override
-  String get subsEmptyNote => "Tambah satu, paket yang cocok akan muncul di sini.";
+  String get subsEmptyNote =>
+      'Tambah satu, paket yang cocok akan muncul di sini.';
 
   @override
-  String get subsHitsTitle => "Catatan cocok";
+  String get subsHitsTitle => 'Catatan cocok';
 
   @override
-  String get subsNoHits => "Belum ada yang cocok.";
+  String get subsNoHits => 'Belum ada yang cocok.';
 
   @override
-  String subsHitsCount(String n) => "$n cocok";
+  String subsHitsCount(String n) {
+    return '$n cocok';
+  }
 
   @override
-  String get subsClear => "Hapus";
+  String get subsClear => 'Hapus';
 
   @override
-  String subsAdded(String v) => "Memantau $v";
+  String subsAdded(String v) {
+    return 'Memantau $v';
+  }
 
   @override
-  String subsExists(String v) => "$v sudah dipantau";
+  String subsExists(String v) {
+    return '$v sudah dipantau';
+  }
 
   @override
-  String get subsRemoved => "Berhenti memantau";
+  String get subsRemoved => 'Berhenti memantau';
 
   @override
-  String get subsMenuOn => "Pantau stasiun ini";
+  String get subsMenuOn => 'Pantau stasiun ini';
 
   @override
-  String get subsMenuOff => "Berhenti memantau";
+  String get subsMenuOff => 'Berhenti memantau';
 
   @override
-  String get subsCopied => "Paket disalin";
+  String get subsCopied => 'Paket disalin';
 
   @override
-  String get msgSendId => "Kirim sebagai";
+  String get msgSendId => 'Kirim sebagai';
 
   @override
-  String msgOtherSsid(String to) => "Pesan ini tiba untuk SSID lain. Kamu bisa membalas sebagai $to atau sebagai perangkat ini.";
+  String msgOtherSsid(String to) {
+    return 'Pesan ini tiba untuk SSID lain. Kamu bisa membalas sebagai $to atau sebagai perangkat ini.';
+  }
 
   @override
-  String get beaconIncludeLoad => "Beban CPU dan memori PC";
+  String get beaconIncludeLoad => 'Beban CPU dan memori PC';
 
   @override
-  String get myOtherSsidLabel => "SSID saya yang lain";
+  String get myOtherSsidLabel => 'SSID saya yang lain';
 
   @override
-  String get ssidCmdActivate => "Bangunkan";
+  String get ssidCmdActivate => 'Bangunkan';
 
   @override
-  String get ssidCmdBeacon => "Kirim beacon";
+  String get ssidCmdBeacon => 'Kirim beacon';
 
   @override
-  String get ssidCmdStop => "Hentikan kirim";
+  String get ssidCmdStop => 'Hentikan kirim';
 
   @override
-  String ssidCmdSent(String call, String cmd) => "Terkirim ke $call: $cmd";
+  String ssidCmdSent(String call, String cmd) {
+    return 'Terkirim ke $call: $cmd';
+  }
 
   @override
-  String get ssidCmdNoLink => "Tautan belum tersambung, perintah tidak terkirim";
+  String get ssidCmdNoLink =>
+      'Tautan belum tersambung, perintah tidak terkirim';
 
   @override
-  String get msgRecvTitle => "Penerimaan pesan";
+  String get msgRecvTitle => 'Penerimaan pesan';
 
   @override
-  String get msgRecvSsid => "Terima juga pesan untuk SSID saya yang lain";
+  String get msgRecvSsid => 'Terima juga pesan untuk SSID saya yang lain';
 
   @override
-  String get subsRoleTitle => "Apa yang dilakukannya";
+  String get subsRoleTitle => 'Apa yang dilakukannya';
 
   @override
-  String get subsRoleSource => "Dikirim sendiri";
+  String get subsRoleSource => 'Dikirim sendiri';
 
   @override
-  String get subsRolePath => "Diteruskan lewat itu";
+  String get subsRolePath => 'Diteruskan lewat itu';
 
   @override
-  String get subsPacketTitle => "Paket";
+  String get subsPacketTitle => 'Paket';
 
   @override
-  String get subsPacketAll => "Semua";
+  String get subsPacketAll => 'Semua';
 
   @override
-  String get subsPacketBeacon => "Beacon";
+  String get subsPacketBeacon => 'Beacon';
 
   @override
-  String get subsPacketMessage => "Pesan";
+  String get subsPacketMessage => 'Pesan';
 
   @override
-  String get subsHitSource => "kirim";
+  String get subsHitSource => 'kirim';
 
   @override
-  String get subsHitPath => "diteruskan";
+  String get subsHitPath => 'diteruskan';
 
   @override
-  String get myOtherSsidNone => "Belum ada SSID lain dengan panggilan yang sama";
+  String get myOtherSsidNone =>
+      'Belum ada SSID lain dengan panggilan yang sama';
 
   @override
-  String get subsEdit => "Ubah langganan";
+  String get subsEdit => 'Ubah langganan';
 
   @override
-  String get subsNotify => "Notifikasi";
+  String get subsNotify => 'Notifikasi';
 
   @override
-  String subsNotifyTitle(String value) => "Langganan cocok · $value";
+  String subsNotifyTitle(String value) {
+    return 'Langganan cocok · $value';
+  }
 
   @override
-  String subsNotifyMore(String n) => "+$n lagi";
+  String subsNotifyMore(String n) {
+    return '+$n lagi';
+  }
 
   @override
-  String get coordFormat => "Format koordinat";
+  String get coordFormat => 'Format koordinat';
 
   @override
-  String get coordFormatDec => "Desimal";
+  String get coordFormatDec => 'Desimal';
 
   @override
-  String get coordFormatDm => "Derajat-menit";
+  String get coordFormatDm => 'Derajat-menit';
 
   @override
-  String get coordFormatDms => "Derajat-menit-detik";
+  String get coordFormatDms => 'Derajat-menit-detik';
 
   @override
-  String get mapCenterCoord => "Koordinat tengah";
+  String get mapCenterCoord => 'Koordinat tengah';
 
   @override
-  String get oobeServerSkip => "Lewati, isi nanti di pengaturan";
+  String get oobeServerSkip => 'Lewati, isi nanti di pengaturan';
 
   @override
-  String get advChannels => "Pengaturan kirim lanjutan";
+  String get advChannels => 'Pengaturan kirim lanjutan';
 
   @override
-  String get codeContributionEncoding => "Encoding Tionghoa";
+  String get codeContributionEncoding => 'Encoding Tionghoa';
 
   @override
-  String get oobeFeatureTitle => "Fitur mana yang dipakai";
+  String get oobeFeatureTitle => 'Fitur mana yang dipakai';
 
   @override
-  String get oobeFeatureDesc => "Modul yang dimatikan hilang dari pengaturan. Ubah nanti di Pengaturan → Fitur";
+  String get oobeFeatureDesc =>
+      'Modul yang dimatikan hilang dari pengaturan. Ubah nanti di Pengaturan → Fitur';
 
   @override
-  String get historyOverlay => "Lapisan riwayat";
+  String get historyOverlay => 'Lapisan riwayat';
 
   @override
-  String get historyOverlayShare => "Bagikan gambar";
+  String get historyOverlayShare => 'Bagikan gambar';
 
   @override
-  String get historyOverlayExport => "Ekspor gambar";
+  String get historyOverlayExport => 'Ekspor gambar';
 
   @override
-  String get historyOverlayExportFailed => "Gagal mengekspor gambar";
+  String get historyOverlayExportFailed => 'Gagal mengekspor gambar';
 
   @override
-  String get historyOverlayEmpty => "Belum ada lintasan untuk dilapis.";
+  String get historyOverlayEmpty => 'Belum ada lintasan untuk dilapis.';
 
   @override
-  String get historyOverlayAll => "Tampilkan semua";
+  String get historyOverlayAll => 'Tampilkan semua';
 
   @override
-  String historyOverlaySummary(String days, String total, String km) => "$days/$total hari · $km";
+  String historyOverlaySummary(String days, String total, String km) {
+    return '$days/$total hari · $km';
+  }
 
   @override
-  String get powerSave => "Hemat daya";
+  String get powerSave => 'Hemat daya';
 
   @override
-  String get powerSaveTip => "GPS mengambil posisi tiap 30 detik dan animasi peta berhenti.";
+  String get powerSaveTip =>
+      'GPS mengambil posisi tiap 30 detik dan animasi peta berhenti.';
 
   @override
-  String lowBatteryWarn(String level) => "Baterai $level%. Aktifkan hemat daya?";
+  String lowBatteryWarn(String level) {
+    return 'Baterai $level%. Aktifkan hemat daya?';
+  }
 
   @override
-  String get syncTitle => "Sinkron awan";
+  String get syncTitle => 'Sinkron awan';
 
   @override
-  String get syncLead => "Pesan dan riwayat tersimpan di server dan kembali saat ganti perangkat.";
+  String get syncLead =>
+      'Pesan dan riwayat tersimpan di server dan kembali saat ganti perangkat.';
 
   @override
-  String get syncAccount => "Akun";
+  String get syncAccount => 'Akun';
 
   @override
-  String get syncPassword => "Kata sandi";
+  String get syncPassword => 'Kata sandi';
 
   @override
-  String get syncLogin => "Masuk";
+  String get syncLogin => 'Masuk';
 
   @override
-  String get syncLogout => "Keluar";
+  String get syncLogout => 'Keluar';
 
   @override
-  String syncLoggedIn(String call) => "Masuk sebagai $call";
+  String syncLoggedIn(String call) {
+    return 'Masuk sebagai $call';
+  }
 
   @override
-  String get syncNeedLogin => "Masuk dulu";
+  String get syncNeedLogin => 'Masuk dulu';
 
   @override
-  String get syncMode => "Mode";
+  String get syncMode => 'Mode';
 
   @override
-  String get syncModeOff => "Mati";
+  String get syncModeOff => 'Mati';
 
   @override
-  String get syncModeManual => "Manual";
+  String get syncModeManual => 'Manual';
 
   @override
-  String get syncModeAuto => "Otomatis";
+  String get syncModeAuto => 'Otomatis';
 
   @override
-  String get syncModeAutoHint => "Mode otomatis menarik sekali saat mulai, lalu mengikuti interval di atas.";
+  String get syncModeAutoHint =>
+      'Mode otomatis menarik sekali saat mulai, lalu mengikuti interval di atas.';
 
   @override
-  String get syncMessages => "Pesan";
+  String get syncMessages => 'Pesan';
 
   @override
-  String get syncTracks => "Riwayat";
+  String get syncTracks => 'Riwayat';
 
   @override
-  String get syncNow => "Sinkron sekarang";
+  String get syncNow => 'Sinkron sekarang';
 
   @override
-  String get syncRunDone => "Tersinkron";
+  String get syncRunDone => 'Tersinkron';
 
   @override
-  String get syncClear => "Hapus data awan";
+  String get syncClear => 'Hapus data awan';
 
   @override
-  String get syncClearHint => "Menghapus pesan, riwayat, dan cadangan callsign ini di server. Di perangkat tidak berubah.";
+  String get syncClearHint =>
+      'Menghapus pesan, riwayat, dan cadangan callsign ini di server. Di perangkat tidak berubah.';
 
   @override
-  String get syncClearAsk => "Hapus data awan?";
+  String get syncClearAsk => 'Hapus data awan?';
 
   @override
-  String get syncClearDone => "Data awan dihapus";
+  String get syncClearDone => 'Data awan dihapus';
 
   @override
-  String get syncPlainHint => "Koneksi memakai HTTP biasa, kata sandi dan isi tidak dienkripsi.";
+  String get syncPlainHint =>
+      'Koneksi memakai HTTP biasa, kata sandi dan isi tidak dienkripsi.';
 
   @override
-  String get syncLastAt => "Sinkron terakhir";
+  String get syncLastAt => 'Sinkron terakhir';
 
   @override
-  String get syncNever => "Belum pernah sinkron";
+  String get syncNever => 'Belum pernah sinkron';
 
   @override
-  String get syncFailed => "Gagal sinkron";
+  String get syncFailed => 'Gagal sinkron';
 
   @override
-  String syncTrackSummary(String days, String points) => "$days hari · $points titik";
+  String syncTrackSummary(String days, String points) {
+    return '$days hari · $points titik';
+  }
 
   @override
-  String syncMsgSummary(String n) => "$n pesan";
+  String syncMsgSummary(String n) {
+    return '$n pesan';
+  }
 
   @override
-  String get syncBackupElsewhere => "Cadangan awan diunggah dan dipulihkan dari halaman cadangan.";
+  String get syncBackupElsewhere =>
+      'Cadangan awan diunggah dan dipulihkan dari halaman cadangan.';
 
   @override
-  String get syncNoWeb => "Tidak tersedia di web";
+  String get syncNoWeb => 'Tidak tersedia di web';
 
   @override
-  String get syncBusy => "Sedang sinkron";
+  String get syncBusy => 'Sedang sinkron';
 
   @override
-  String get backupCloud => "Cadangan awan";
+  String get backupCloud => 'Cadangan awan';
 
   @override
-  String get backupCloudUpload => "Unggah";
+  String get backupCloudUpload => 'Unggah';
 
   @override
-  String get backupCloudRestore => "Pulihkan";
+  String get backupCloudRestore => 'Pulihkan';
 
   @override
-  String get backupCloudHint => "Cadangan awan tanpa riwayat; riwayat disimpan terpisah oleh sinkron awan.";
+  String get backupCloudHint =>
+      'Cadangan awan tanpa riwayat; riwayat disimpan terpisah oleh sinkron awan.';
 
   @override
-  String get backupCloudDone => "Terunggah";
+  String get backupCloudDone => 'Terunggah';
 
   @override
-  String get backupCloudEmpty => "Belum ada cadangan di awan";
+  String get backupCloudEmpty => 'Belum ada cadangan di awan';
 
   @override
-  String get backupCloudFailed => "Operasi awan gagal";
+  String get backupCloudFailed => 'Operasi awan gagal';
 
   @override
-  String get syncServer => "Server";
+  String get syncServer => 'Server';
 
   @override
-  String get syncServerNow => "Alamat terpakai";
+  String get syncServerNow => 'Alamat terpakai';
 
   @override
-  String get syncServerHint => "Ganti alamat berarti login ulang. Data di server lama tidak ikut pindah.";
+  String get syncServerHint =>
+      'Ganti alamat berarti login ulang. Data di server lama tidak ikut pindah.';
 
   @override
-  String get syncCloudData => "Data di server";
+  String get syncCloudData => 'Data di server';
 
   @override
-  String get syncAccountHint => "Akun adalah yang ada di daftar akses server, sama dengan yang dipakai halaman tautan APRSNETCN.";
+  String get syncAccountHint =>
+      'Akun adalah yang ada di daftar akses server, sama dengan yang dipakai halaman tautan APRSNETCN.';
 
   @override
-  String get syncContent => "Yang disinkronkan";
+  String get syncContent => 'Yang disinkronkan';
 
   @override
-  String get syncContentHint => "Kalau keduanya mati, sinkron hanya login, tanpa kirim atau tarik apa pun.";
+  String get syncContentHint =>
+      'Kalau keduanya mati, sinkron hanya login, tanpa kirim atau tarik apa pun.';
 
   @override
-  String get syncAutoEvery => "Sinkron otomatis tiap";
+  String get syncAutoEvery => 'Sinkron otomatis tiap';
 
   @override
-  String syncEveryMin(String n) => "$n menit";
+  String syncEveryMin(String n) {
+    return '$n menit';
+  }
 
   @override
-  String get syncDevicesTitle => "Perangkat yang login";
+  String get syncDevicesTitle => 'Perangkat yang login';
 
   @override
-  String get syncDeviceThis => "Perangkat ini";
+  String get syncDeviceThis => 'Perangkat ini';
 
   @override
-  String get syncDeviceRemove => "Hapus";
+  String get syncDeviceRemove => 'Hapus';
 
   @override
-  String get syncDeviceRemoved => "Dihapus. Perangkat itu perlu login lagi saat sinkron berikutnya.";
+  String get syncDeviceRemoved =>
+      'Dihapus. Perangkat itu perlu login lagi saat sinkron berikutnya.';
 
   @override
-  String get syncBackups => "Cadangan di awan";
+  String get syncBackups => 'Cadangan di awan';
 
   @override
-  String syncBackupsCount(String n) => "$n total";
+  String syncBackupsCount(String n) {
+    return '$n total';
+  }
 
   @override
-  String get syncDeviceHint => "Ini perangkat yang login ke server ini. Kalau dihapus, perangkat itu perlu login lagi saat sinkron berikutnya.";
+  String get syncDeviceHint =>
+      'Ini perangkat yang login ke server ini. Kalau dihapus, perangkat itu perlu login lagi saat sinkron berikutnya.';
 
   @override
-  String get syncNoServer => "Isi dulu alamat server APRSNETCN di atas.";
+  String get syncNoServer => 'Isi dulu alamat server APRSNETCN di atas.';
 
   @override
-  String get acnHttpPort => "Port HTTP";
+  String get acnHttpPort => 'Port HTTP';
 
   @override
-  String updatePkgWelcomeTitle(String v) => "Selamat datang di $v";
+  String updatePkgWelcomeTitle(String v) {
+    return 'Selamat datang di $v';
+  }
 
   @override
-  String get updatePkgWelcomeBody => "Versi baru sudah terpasang. Paketnya masih ada di folder Unduhan. Simpan untuk perangkat lain, atau hapus untuk mengosongkan ruang.";
+  String get updatePkgWelcomeBody =>
+      'Versi baru sudah terpasang. Paketnya masih ada di folder Unduhan. Simpan untuk perangkat lain, atau hapus untuk mengosongkan ruang.';
 
   @override
-  String get updatePkgInDownloads => "Di folder Unduhan";
+  String get updatePkgInDownloads => 'Di folder Unduhan';
 
   @override
-  String get updatePkgRemember => "Selalu begitu";
+  String get updatePkgRemember => 'Selalu begitu';
 
   @override
-  String get updatePkgDelete => "Hapus paket";
+  String get updatePkgDelete => 'Hapus paket';
 
   @override
-  String get updatePkgKeep => "Simpan";
+  String get updatePkgKeep => 'Simpan';
 
   @override
-  String get updatePkgKept => "Paket tetap di folder Unduhan";
+  String get updatePkgKept => 'Paket tetap di folder Unduhan';
 
   @override
-  String get updatePkgSigOk => "Tanda tangan terverifikasi";
+  String get updatePkgSigOk => 'Tanda tangan terverifikasi';
 
   @override
-  String get updatePkgSigBad => "Tanda tangan paket tidak cocok dengan perangkat ini, jadi paketnya dihapus. Unduh lagi dari saluran resmi.";
+  String get updatePkgSigBad =>
+      'Tanda tangan paket tidak cocok dengan perangkat ini, jadi paketnya dihapus. Unduh lagi dari saluran resmi.';
 
   @override
-  String get updatePkgSigUnknown => "Tanda tangan paket tidak terbaca, jadi paketnya dihapus. Unduh ulang.";
+  String get updatePkgSigUnknown =>
+      'Tanda tangan paket tidak terbaca, jadi paketnya dihapus. Unduh ulang.';
 
   @override
-  String get updatePkgNoFile => "Paket itu tidak ada lagi di folder Unduhan. Unduh ulang.";
+  String get updatePkgNoFile =>
+      'Paket itu tidak ada lagi di folder Unduhan. Unduh ulang.';
 
   @override
-  String get updatePkgAction => "Paket pembaruan";
+  String get updatePkgAction => 'Paket pembaruan';
 
   @override
-  String get updatePkgAfterUpdate => "Setelah update";
+  String get updatePkgAfterUpdate => 'Setelah update';
 
   @override
-  String get updatePkgActionAsk => "Tanya tiap kali";
+  String get updatePkgActionAsk => 'Tanya tiap kali';
 
   @override
-  String get updatePkgActionDelete => "Hapus otomatis";
+  String get updatePkgActionDelete => 'Hapus otomatis';
 
   @override
-  String get updatePkgActionKeep => "Selalu simpan";
+  String get updatePkgActionKeep => 'Selalu simpan';
 
   @override
-  String get updatePkgSigChecking => "Memeriksa tanda tangan";
+  String get updatePkgSigChecking => 'Memeriksa tanda tangan';
 
   @override
-  String get updatePkgSigMismatch => "Tanda tangan tidak cocok dengan perangkat ini";
+  String get updatePkgSigMismatch =>
+      'Tanda tangan tidak cocok dengan perangkat ini';
 
   @override
-  String get updatePkgSigUnchecked => "Tanda tangan tidak terbaca";
+  String get updateSigMismatchTitle =>
+      'Tanda tangan berbeda - tidak bisa menimpa';
 
   @override
-  String connectingChannel(String name) => "Menghubungkan ke $name";
+  String get updateSigMismatchHelp =>
+      'APK ini ditandatangani berbeda dari APRSLocus yang terpasang, jadi Android menolak menimpanya. Kunci tanda tangan berubah sejak 2.2.0: jika masih di 2.1.x atau lebih lama, ekspor cadangan dulu, hapus versi lama, lalu pasang APK ini.';
 
   @override
+  String get updateSigGoBackup => 'Cadangkan dulu';
 
   @override
+  String get updatePkgSigUnchecked => 'Tanda tangan tidak terbaca';
 
   @override
+  String connectingChannel(String name) {
+    return 'Menghubungkan ke $name';
+  }
 
   @override
+  String get updatePkgWhatsNew => 'Yang berubah di versi ini';
 
   @override
+  String get updatePkgWelcomeHello => 'Versi baru sudah terpasang.';
 
   @override
+  String get updatePkgDeleteTitle => 'Simpan pemasang?';
 
   @override
-  String get updatePkgWhatsNew => "Yang berubah di versi ini";
+  String get powerSaveOn => 'Hemat daya aktif';
 
   @override
-  String get updatePkgWelcomeHello => "Versi baru sudah terpasang.";
+  String get powerSaveTurnOff => 'Matikan hemat daya';
 
   @override
-  String get updatePkgDeleteTitle => "Simpan pemasang?";
+  String get powerSaveNotice => 'Tampilkan di layar';
 
   @override
+  String get msgResend => 'Kirim ulang pesan';
 
   @override
+  String get msgResendTip => 'Dikirim ulang bila tidak ada konfirmasi.';
 
   @override
+  String get msgResendGap => 'Kirim ulang tiap';
 
   @override
+  String get msgResendTimes => 'Jumlah kirim ulang';
 
   @override
-  String get powerSaveOn => "Hemat daya aktif";
+  String msgResendSeconds(String n) {
+    return 'Tiap $n dtk';
+  }
 
   @override
-  String get powerSaveTurnOff => "Matikan hemat daya";
+  String msgResendCount(String n) {
+    return '$n kali';
+  }
 
   @override
-  String get powerSaveNotice => "Tampilkan di layar";
+  String msgResendPlan(String gap, String max) {
+    return 'Dikirim ulang tiap $gap dtk · maks $max';
+  }
 
   @override
-  String get msgResend => "Kirim ulang pesan";
+  String msgResendWaiting(String s, String done, String max) {
+    return 'Kirim ulang dalam $s dtk · $done/$max';
+  }
 
   @override
-  String get msgResendTip => "Dikirim ulang bila tidak ada konfirmasi.";
+  String msgResendFailed(String max) {
+    return 'Sudah $max× kirim ulang, belum ada konfirmasi';
+  }
 
   @override
-  String get msgResendGap => "Kirim ulang tiap";
+  String msgResendOk(String times) {
+    return 'Konfirmasi masuk setelah $times× kirim ulang';
+  }
 
   @override
-  String get msgResendTimes => "Jumlah kirim ulang";
+  String get lowBatteryAsk => 'Tanya saat baterai lemah';
 
   @override
-  String msgResendSeconds(String n) => "Tiap $n dtk";
+  String get msgResendTapRetry => 'ketuk untuk kirim lagi';
 
   @override
-  String msgResendCount(String n) => "$n kali";
+  String get msgResendNoLink =>
+      'Tidak ada tautan aktif, jadi tidak bisa terkirim.';
 
   @override
-  String msgResendPlan(String gap, String max) => "Dikirim ulang tiap $gap dtk · maks $max";
-
-  @override
-  String msgResendWaiting(String s, String done, String max) => "Kirim ulang dalam $s dtk · $done/$max";
-
-  @override
-  String msgResendFailed(String max) => "Sudah $max× kirim ulang, belum ada konfirmasi";
-
-  @override
-  String msgResendOk(String times) => "Konfirmasi masuk setelah $times× kirim ulang";
-
-  @override
-  String get lowBatteryAsk => "Tanya saat baterai lemah";
-
-  @override
-  String get msgResendTapRetry => "ketuk untuk kirim lagi";
-
-  @override
-  String get msgResendNoLink => "Tidak ada tautan aktif, jadi tidak bisa terkirim.";
-
-  @override
-  String get msgResendStopped => "Kirim ulang dibatalkan";
+  String get msgResendStopped => 'Kirim ulang dibatalkan';
 
   @override
   String get rigLinkTitle => 'Hamlib (PC)';
 
   @override
-  String get rigLinkLead => 'Kontrol frekuensi, mode, dan PTT lewat rigctld. rigctld lokal hanya bisa di Windows / Linux / macOS; ponsel dapat terhubung ke rigctld di PC atau Raspberry Pi pada LAN yang sama.';
+  String get rigLinkLead =>
+      'Kontrol frekuensi, mode, dan PTT lewat rigctld. rigctld lokal hanya bisa di Windows / Linux / macOS; ponsel dapat terhubung ke rigctld di PC atau Raspberry Pi pada LAN yang sama.';
 
   @override
-  String get rigConnection => "Koneksi";
+  String get rigConnection => 'Koneksi';
 
   @override
-  String get rigAddr => "Alamat";
+  String get rigAddr => 'Alamat';
 
   @override
-  String get rigAddrHint => "Mesin yang menjalankan rigctld";
+  String get rigAddrHint => 'Mesin yang menjalankan rigctld';
 
   @override
-  String get rigStatus => "Status";
+  String get rigStatus => 'Status';
 
   @override
-  String get rigFreqMhz => "Frekuensi (MHz)";
+  String get rigFreqMhz => 'Frekuensi (MHz)';
 
   @override
-  String get rigMode => "Mode";
+  String get rigMode => 'Mode';
 
   @override
-  String get rigControl => "Kontrol";
+  String get rigControl => 'Kontrol';
 
   @override
-  String get rigApply => "Terapkan ke radio";
+  String get rigApply => 'Terapkan ke radio';
 
   @override
-  String get rigPttTest => "Pancar 3 dtk";
+  String get rigPttTest => 'Pancar 3 dtk';
 
   @override
-  String get rigConnectNow => "Sambungkan";
+  String get rigConnectNow => 'Sambungkan';
 
   @override
-  String get rigTxLink => "Pancar";
+  String get rigTxLink => 'Pancar';
 
   @override
-  String get rigKeyTxTitle => "Tekan PTT saat memancar";
+  String get rigKeyTxTitle => 'Tekan PTT saat memancar';
 
   @override
-  String get rigTxFreq => "Frekuensi pancar";
+  String get rigTxMode => 'Mode TX';
+
+  @override
+  String get rigTxModeKeep => 'Tetap';
+
+  @override
+  String get rigTxFreq => 'Frekuensi pancar';
 
   @override
   String get rigDaemonCard => 'rigctld di PC ini (khusus desktop)';
 
   @override
-  String get rigDaemonSwitch => "Jalankan dari APRSLocus";
+  String get rigDesktopOnlyHint =>
+      'Ponsel atau tablet tidak dapat menjalankan rigctld lokal. Isi Koneksi dengan PC atau Raspberry Pi yang menjalankan rigctld di LAN yang sama; pengguna mahir dapat menjalankan rigctld di Termux dan memakai 127.0.0.1.';
 
   @override
-  String get rigDaemonModel => "Nomor model";
+  String get rigDaemonSwitch => 'Jalankan dari APRSLocus';
 
   @override
-  String get rigDaemonDevice => "Port serial";
+  String get rigDaemonModel => 'Nomor model';
 
   @override
-  String get rigDaemonBaud => "Baud rate";
+  String get rigDaemonDevice => 'Port serial';
 
   @override
-  String get rigDaemonState => "Status";
+  String get rigDaemonBaud => 'Baud rate';
 
   @override
-  String get rigDaemonRunning => "Berjalan";
+  String get rigDaemonPickModel => 'Pilih model dari daftar';
 
   @override
-  String get rigDaemonStopped => "Tidak berjalan";
+  String get rigDaemonNoModels =>
+      'Daftar model tidak terbaca: periksa rigctld atau isi nomor manual.';
 
   @override
-  String get rigDaemonStarting => "Memulai…";
+  String get rigScanPorts => 'Pindai port serial';
 
   @override
-  String get rigDaemonExe => "Program";
+  String get rigNoPorts => 'Port serial tidak ditemukan; isi manual.';
 
   @override
-  String get rigDaemonRestart => "Mulai ulang rigctld";
+  String get rigDaemonPtt => 'Metode PTT';
 
   @override
-  String get rigDaemonNoBinary => "rigctld tidak ditemukan. Pasang Hamlib, atau pakai alamat di atas.";
+  String get rigDaemonLog => 'Log rigctld';
 
   @override
-  String get rigDaemonNoModel => "Isi dulu nomor model.";
+  String get rigDaemonLogEmpty => 'Belum ada output';
 
   @override
-  String get rigDaemonInUse => "Port itu sedang dipakai. Mungkin rigctld sebelumnya masih jalan.";
+  String get rigDaemonState => 'Status';
 
   @override
-  String get rigDaemonExited => "rigctld sempat jalan lalu berhenti. Cek nomor model dan port serial.";
+  String get rigDaemonRunning => 'Berjalan';
 
   @override
-  String get rigDaemonTimeout => "rigctld jalan tetapi portnya tidak bisa dihubungi.";
+  String get rigDaemonStopped => 'Tidak berjalan';
 
   @override
-  String get rigDaemonFailed => "rigctld gagal dijalankan.";
+  String get rigDaemonStarting => 'Memulai…';
 
   @override
-  String get rigDaemonUnsupported => "Platform ini tidak bisa menjalankan rigctld.";
+  String get rigDaemonExe => 'Program';
 
   @override
-  String get rigDaemonPort => "Port";
+  String get rigDaemonRestart => 'Mulai ulang rigctld';
 
   @override
-  String get ossHamlib => "Hamlib · kontrol radio";
+  String get rigDaemonNoBinary =>
+      'rigctld tidak ditemukan. Pasang Hamlib, atau pakai alamat di atas.';
 
   @override
-  String get ossAllLicenses => "Lisensi sumber terbuka";
+  String get rigDaemonNoModel => 'Isi dulu nomor model.';
 
   @override
-  String get ossView => "Lihat";
+  String get rigDaemonInUse =>
+      'Port itu sedang dipakai. Mungkin rigctld sebelumnya masih jalan.';
 
   @override
-  String get ossBundledNote => "Installer Windows menyertakan rigctld dari Hamlib, didistribusikan di bawah GPL-2.0-or-later.";
+  String get rigDaemonExited =>
+      'rigctld sempat jalan lalu berhenti. Cek nomor model dan port serial.';
 
   @override
-  String get onAirTitle => "On-Air Friends";
+  String get rigDaemonTimeout =>
+      'rigctld jalan tetapi portnya tidak bisa dihubungi.';
 
   @override
-  String get onAirOff => "Mati";
+  String get rigDaemonFailed => 'rigctld gagal dijalankan.';
 
   @override
-  String get onAirNoFreq => "Frekuensi belum diisi";
+  String get rigDaemonUnsupported =>
+      'Platform ini tidak bisa menjalankan rigctld.';
 
   @override
-  String get onAirNeedServer => "Hubungkan server APRS";
+  String get rigDaemonPort => 'Port';
 
   @override
-  String onAirFriendCount(String n) => "$n stasiun";
+  String get ossHamlib => 'Hamlib · kontrol radio';
 
   @override
-  String get onAirLead => "Frekuensi pantau ditulis di komentar beacon, jadi terlihat oleh yang menyalakan On-Air Friends.";
+  String get ossAllLicenses => 'Lisensi sumber terbuka';
 
   @override
-  String get onAirEnable => "Nyalakan On-Air Friends";
+  String get ossView => 'Lihat';
 
   @override
-  String get onAirFreq => "Frekuensi pantau";
+  String get ossBundledNote =>
+      'Installer Windows menyertakan rigctld dari Hamlib, didistribusikan di bawah GPL-2.0-or-later.';
 
   @override
-  String get onAirMode => "Mode";
+  String get onAirTitle => 'On-Air Friends';
 
   @override
-  String get onAirExtra => "Tambahan";
+  String get onAirOff => 'Mati';
 
   @override
-  String get onAirExtraHint => "Antena, daya; boleh kosong";
+  String get onAirNoFreq => 'Frekuensi belum diisi';
 
   @override
-  String get onAirSave => "Simpan";
+  String get onAirNeedServer => 'Hubungkan server APRS';
 
   @override
-  String get onAirSaved => "Tersimpan";
+  String onAirFriendCount(String n) {
+    return '$n stasiun';
+  }
 
   @override
-  String get onAirFreqBad => "Tulis frekuensi seperti 145.500";
+  String get onAirLead =>
+      'Frekuensi pantau ditulis di komentar beacon, jadi terlihat oleh yang menyalakan On-Air Friends.';
 
   @override
-  String get onAirFriends => "Stasiun daring";
+  String get onAirEnable => 'Nyalakan On-Air Friends';
 
   @override
-  String get onAirEmpty => "Tidak ada yang menyalakan ini dalam 30 menit terakhir.";
+  String get onAirFreq => 'Frekuensi pantau';
 
   @override
-  String get onAirFilterFreq => "Saring per frekuensi";
+  String get onAirMode => 'Mode';
 
   @override
-  String get onAirFilterAll => "Semua";
+  String get onAirExtra => 'Tambahan';
 
   @override
-  String get onAirQso => "Atur kontak";
+  String get onAirExtraHint => 'Antena, daya; boleh kosong';
 
   @override
-  String get onAirQsoHint => "Tulis satu kalimat untuk mengatur kontak";
+  String get onAirLegacyCompat => 'Kompatibilitas versi lama';
 
   @override
-  String get onAirQsoSend => "Kirim";
+  String get onAirLegacyCompatHint =>
+      'Tulis juga segmen OAF: lama agar klien 2.1.5 dan sebelumnya bisa membacanya. Komentar jadi lebih panjang.';
 
   @override
-  String get onAirQsoSent => "Terkirim";
+  String get onAirSave => 'Simpan';
 
   @override
-  String get onAirQsoNoLink => "Tautan pesan belum tersambung. Hubungkan satu di halaman Server.";
+  String get onAirSaved => 'Tersimpan';
 
   @override
-  String get onAirTtlNote => "Daring berarti terdengar dalam 30 menit terakhir.";
+  String get onAirFreqBad => 'Tulis frekuensi seperti 145.500';
 
   @override
-  String get satQso => "QSO satelit";
+  String get onAirFriends => 'Stasiun daring';
 
   @override
-  String get satLead => "Sinkronkan efemeris, pilih satelit, dan lintasan berikutnya ikut terkirim.";
+  String get onAirEmpty =>
+      'Tidak ada yang menyalakan ini dalam 30 menit terakhir.';
 
   @override
-  String get satSync => "Sinkronkan efemeris";
+  String get onAirFilterFreq => 'Saring per frekuensi';
 
   @override
-  String get satSyncOk => "Efemeris diperbarui";
+  String get onAirFilterAll => 'Semua';
 
   @override
-  String get satSyncFail => "Efemeris gagal diunduh, coba lagi nanti";
+  String get onAirQso => 'Atur kontak';
 
   @override
-  String get satSatellite => "Satelit";
+  String get onAirQsoHint => 'Tulis satu kalimat untuk mengatur kontak';
 
   @override
-  String get satNextPass => "Lintasan berikutnya";
+  String get onAirQsoSend => 'Kirim';
 
   @override
-  String satPass(String pass, String el) => "$pass · maks $el°";
+  String get onAirQsoSent => 'Terkirim';
 
   @override
-  String get satNoPass => "Tidak ada lintasan dalam 24 jam";
+  String get onAirQsoNoLink =>
+      'Tautan pesan belum tersambung. Hubungkan satu di halaman Server.';
 
   @override
-  String get satNeedSync => "Sinkronkan efemeris dulu";
+  String get onAirTtlNote =>
+      'Daring berarti terdengar dalam 30 menit terakhir.';
 
   @override
-  String get satEstimate => "Waktu lintasan dihitung dari efemeris dan bisa meleset beberapa menit.";
+  String get satQso => 'QSO satelit';
 
   @override
-  String satFriend(String name, String pass) => "$name $pass";
+  String get satLead =>
+      'Sinkronkan efemeris, pilih satelit, dan lintasan berikutnya ikut terkirim.';
 
   @override
-  String onAirSameFreq(String n) => "$n di frekuensi sama";
+  String get satSync => 'Sinkronkan efemeris';
 
   @override
-  String get mapOnlyOnAir => "Hanya teman On-Air";
+  String get satSyncOk => 'Efemeris diperbarui';
 
   @override
-  String get satAddTle => "Tambah satelit";
+  String get satSyncFail => 'Efemeris gagal diunduh, coba lagi nanti';
 
   @override
-  String get satTlePaste => "Tempel tiga baris: nama dan dua baris data";
+  String get satSatellite => 'Satelit';
 
   @override
-  String get satTleBad => "Format TLE salah";
+  String get satNextPass => 'Lintasan berikutnya';
 
   @override
-  String get satDelete => "Hapus";
+  String satPass(String pass, String el) {
+    return '$pass · maks $el°';
+  }
 
   @override
-  String get satCustom => "Kustom";
+  String get satNoPass => 'Tidak ada lintasan dalam 24 jam';
 
   @override
-  String get onAirModeCustom => "Kustom";
+  String get satNeedSync => 'Sinkronkan efemeris dulu';
 
   @override
-  String get onAirModeCustomHint => "Mode, mis. FM";
+  String get satEstimate =>
+      'Waktu lintasan dihitung dari efemeris dan bisa meleset beberapa menit.';
 
   @override
-  String get onAirModeBad => "Mode hanya huruf, angka dan + / .";
+  String satFriend(String name, String pass) {
+    return '$name $pass';
+  }
 
+  @override
+  String onAirSameFreq(String n) {
+    return '$n di frekuensi sama';
+  }
+
+  @override
+  String get mapOnlyOnAir => 'Hanya teman On-Air';
+
+  @override
+  String get satAddTle => 'Tambah satelit';
+
+  @override
+  String get satTlePaste => 'Tempel tiga baris: nama dan dua baris data';
+
+  @override
+  String get satTleBad => 'Format TLE salah';
+
+  @override
+  String get satDelete => 'Hapus';
+
+  @override
+  String get satCustom => 'Kustom';
+
+  @override
+  String get featureModeTitle => 'Mode & fitur';
+
+  @override
+  String get featureModeDesc => 'Mode ringan, mode satelit APRS, dan modul';
+
+  @override
+  String get featureModes => 'Mode';
+
+  @override
+  String get satMode => 'Mode satelit APRS';
+
+  @override
+  String get satModeDesc =>
+      'Lintasan, Doppler, dan frekuensi satelit; jalur RF memakai jalur satelit (ARISS default).';
+
+  @override
+  String get satModeOpen => 'Buka panel satelit';
+
+  @override
+  String get satElevation => 'Elevasi';
+
+  @override
+  String get satRange => 'Jarak';
+
+  @override
+  String get satRangeRate => 'Laju jarak';
+
+  @override
+  String get satUplink => 'Uplink';
+
+  @override
+  String get satDownlink => 'Downlink';
+
+  @override
+  String get satDoppler => 'Koreksi Doppler';
+
+  @override
+  String get satPath => 'Jalur satelit';
+
+  @override
+  String get satPathHint =>
+      'Dalam mode satelit, jalur RF TNC / audio memakai nilai ini (ARISS untuk ISS APRS).';
+
+  @override
+  String get satCopyDown => 'Salin downlink';
+
+  @override
+  String get satUseAsOnAir => 'Jadikan frekuensi pantau saya';
+
+  @override
+  String get satAos => 'AOS';
+
+  @override
+  String get satLos => 'LOS';
+
+  @override
+  String get satNoPosition => 'Tunggu posisi untuk menghitung elevasi/azimut.';
+
+  @override
+  String get satDopplerHint =>
+      'Uplink dikompensasi agar tiba di frekuensi nominal pada satelit; downlink mengikuti frekuensi yang diterima.';
+
+  @override
+  String get satCopied => 'Disalin';
+
+  @override
+  String get satPoint => 'Arahkan ke satelit';
+
+  @override
+  String get satPointHint =>
+      'Putar ponsel mengikuti panah; elevasi menunjukkan seberapa tinggi mengangkatnya.';
+
+  @override
+  String get satPointNoCompass =>
+      'Perangkat ini tidak punya kompas; arah relatif tidak tersedia.';
+
+  @override
+  String get satPointBelow =>
+      'Satelit di bawah cakrawala; tunggu lintasan berikutnya.';
+
+  @override
+  String get satPointTurnRight => 'Putar kanan';
+
+  @override
+  String get satPointTurnLeft => 'Putar kiri';
+
+  @override
+  String get satPointAligned => 'Sudah searah';
+
+  @override
+  String get satPointElev => 'Angkat';
+
+  @override
+  String get satPointTarget => 'Azimut target';
+
+  @override
+  String get satMini => 'Jendela mini';
+
+  @override
+  String get satMiniOn => 'Jendela mini aktif: kirim beacon dari aplikasi lain';
+
+  @override
+  String get satMiniOff => 'Jendela mini ditutup';
+
+  @override
+  String get satMiniPermission =>
+      'Jendela mini butuh izin \"tampil di atas aplikasi lain\"';
+
+  @override
+  String get satMiniUnsupported => 'Jendela mini hanya untuk Android';
+
+  @override
+  String get satMiniTip =>
+      'Saat aktif, jendela kecil melayang di atas aplikasi lain: hitung mundur lintasan, azimut/elevasi, frekuensi terkoreksi Doppler, dan beacon sekali ketuk.';
+
+  @override
+  String get satSent => 'Terkirim';
+
+  @override
+  String get satCatalog => 'Katalog satelit';
+
+  @override
+  String get satPasses => 'Lintasan';
+
+  @override
+  String get satFavorites => 'Favorit';
+
+  @override
+  String get satFavHint =>
+      'Lintasan hanya memindai satelit favorit. Ketuk bintang untuk menambah.';
+
+  @override
+  String get satNoFavorites =>
+      'Belum ada favorit. Tandai beberapa satelit untuk mengisi daftar lintasan.';
+
+  @override
+  String get satFavAprs => 'Tandai satelit APRS';
+
+  @override
+  String get sat24h => '24 jam';
+
+  @override
+  String get sat48h => '48 jam';
+
+  @override
+  String get sat72h => '72 jam';
+
+  @override
+  String get satAutoDoppler => 'Doppler otomatis';
+
+  @override
+  String get satAutoDopplerHint =>
+      'Saat lintasan, kirim downlink terkoreksi Doppler ke radio tiap 2 detik (rigctld).';
+
+  @override
+  String get satTransponders => 'Transponder';
+
+  @override
+  String get satNoTransponders =>
+      'Tidak ada transponder bawaan; isi uplink/downlink secara manual.';
+
+  @override
+  String get satApply => 'Terapkan';
+
+  @override
+  String get satRigOff =>
+      'Radio belum terhubung: sambungkan rigctld di Kontrol radio';
+
+  @override
+  String get satHeading => 'Arah';
+
+  @override
+  String get satPhonePitch => 'Kemiringan';
+
+  @override
+  String get satTone => 'Tone';
+
+  @override
+  String get satTune => 'Setel ke radio';
+
+  @override
+  String get satLinkNeeded =>
+      'Satelit memerlukan tautan RF TNC / audio; tautan saat ini jaringan.';
+
+  @override
+  String get satAosNow => 'AOS, satelit muncul!';
+
+  @override
+  String get satInPass => 'Sedang lintas';
+
+  @override
+  String get satWaitAos => 'Menunggu AOS';
+
+  @override
+  String get satPassOver => 'Lintasan selesai';
+
+  @override
+  String get onAirModeCustom => 'Kustom';
+
+  @override
+  String get onAirModeCustomHint => 'Mode, mis. FM';
+
+  @override
+  String get onAirModeBad => 'Mode hanya huruf, angka dan + / .';
+
+  @override
+  String get qsyRequest => 'Permintaan QSY';
+
+  @override
+  String get qsySetMine => 'Jadikan frekuensi pantau saya';
+
+  @override
+  String get qsySetDone => 'Frekuensi pantau telah diatur';
+
+  @override
+  String get qsyAuto => 'Mereka meminta QSY otomatis (bisa ditolak)';
+
+  @override
+  String get qsyNow => 'Mereka meminta QSY segera';
+
+  @override
+  String get qsyManual => 'Mereka meminta QSY manual';
 }

@@ -1421,6 +1421,7 @@
   "heatLevelMid": "Medio",
   "heatLevelHigh": "Fuerte",
   "mapLabelsAlways": "Mostrar siempre etiquetas del mapa",
+  "mapRecent": "Mostrar recientes",
   "mapLabelsAlwaysDesc": "Muestra la etiqueta de indicativo de cada estación en el mapa sin importar la cantidad de estaciones ni el zoom.",
   "startFromFavorites": "Empezar desde una estación favorita",
   "boxConnectAction": "Conectar caja",

@@ -1415,6 +1415,132 @@ class AppLocalizationsJa extends AppLocalizations {
   String get agentPermissions => '権限';
 
   @override
+  String get agentMemory => '長期記憶';
+
+  @override
+  String get agentMemoryDesc => 'エージェントに好みを会話をまたいで記憶させます';
+
+  @override
+  String get agentMemoryOn => '長期記憶を有効化';
+
+  @override
+  String get agentMemoryHint =>
+      'エージェントが記憶/忘却ツールを使えます。「…を覚えて」と頼んでも可。本機にのみ保存されます。';
+
+  @override
+  String get agentMemoryEmpty => 'まだありません。「…を覚えて」と伝えると追加できます。';
+
+  @override
+  String get agentMemoryClear => 'すべての記憶を消去';
+
+  @override
+  String get agentMemoryClearConfirm => '長期記憶をすべて消去しますか？元に戻せません。';
+
+  @override
+  String get agentCompress => '会話の圧縮';
+
+  @override
+  String get agentCompressDesc => '履歴が長くなると古い会話を要約に畳み、コンテキストを節約します';
+
+  @override
+  String get agentCompressOn => '自動圧縮を有効化';
+
+  @override
+  String get agentCompressHint =>
+      '約 40 件を超えると自動圧縮。要約はシステムプロンプトに残り、直近の会話は変わりません。';
+
+  @override
+  String get agentCompressNow => '今すぐ圧縮';
+
+  @override
+  String get agentCompressNothing => '圧縮する内容がありません';
+
+  @override
+  String get agentCompressDone => '会話を圧縮しました';
+
+  @override
+  String get agentAllowNetwork => 'ネットワーク要求を許可';
+
+  @override
+  String get agentAllowNetworkDesc =>
+      'エージェントが HTTP リクエスト（GET / POST / PUT / DELETE…）を送れるようにします。既定はオフ。実行前に毎回確認します。';
+
+  @override
+  String get agentNoFinalAnswer =>
+      'このターンの連続操作回数の上限に達し、結論を出せませんでした。「続けて」と送ると続きを実行します。';
+
+  @override
+  String get agentTool_http_request => 'ネットワーク要求';
+
+  @override
+  String get agentTool_save_memory => '情報を記憶';
+
+  @override
+  String get agentTool_list_memories => '記憶を表示';
+
+  @override
+  String get agentTool_forget_memory => '情報を忘却';
+
+  @override
+  String get huangyanTitle => '黄岩島';
+
+  @override
+  String get huangyanBadge => '隠し局 · 中国の固有の領土';
+
+  @override
+  String get huangyanTagline => '南シナ海・中沙諸島東部の環礁、中国の固有の領土';
+
+  @override
+  String get huangyanShort => '中国の固有の領土 · 南シナ海 中沙諸島東部の環礁';
+
+  @override
+  String get huangyanGrid => 'OL98gd';
+
+  @override
+  String get huangyanGeoHead => '地理';
+
+  @override
+  String get huangyanGeoBody =>
+      '黄岩島（別名スカボロー礁）は南シナ海の中沙諸島東部に位置する、ほぼ二等辺三角形の大型環礁で、周囲約55km、礁原面積は約150平方キロ、長さ約15kmのラグーンを内包する。礁縁の大半は水面下にあり、干潮時に一部が海面上に現れ、中沙諸島で唯一海面上に出る島礁である。';
+
+  @override
+  String get huangyanHistoryHead => '歴史';
+
+  @override
+  String get huangyanHistory1 =>
+      '中国には古くから黄岩島に関する歴史的記録がある。元代の天文学者・郭守敬は「四海測験」の命により1297年にこの海域へ観測点を設けた。以降、歴代の官製地図や航海文献は黄岩島を中国の版図に含め、海南・広東の漁民は代々この海域で操業し「黄岩」と呼んだ。西洋海図は後に Scarborough Shoal の名を用いた。';
+
+  @override
+  String get huangyanHistory2 =>
+      '現代においても中国政府は黄岩島およびその周辺海域で主権と管轄を行使し続けている。1983年、中国地名委員会が標準名称「黄岩島」を正式に公布した。';
+
+  @override
+  String get huangyanHamHead => 'アマチュア無線';
+
+  @override
+  String get huangyanHamBody =>
+      'アマチュア無線では、黄岩島は DXCC エンティティのコールサイン接頭辞 BS7 で知られる。1995年、中国と各国のアマチュアが BS7H の DXペディションを敢行し、この環礁が初めて世界中のログに載り、希少な DX 目的地として知られるようになった。';
+
+  @override
+  String get huangyanLegal =>
+      '本カードの資料はアマチュア無線の教育・紹介のみを目的とする。黄岩島は中国の固有の領土であり、中国はその周辺海域とともに争う余地のない主権を有する。';
+
+  @override
+  String get huangyanTagReef => '珊瑚環礁';
+
+  @override
+  String get huangyanTagDxcc => 'DXCC BS7';
+
+  @override
+  String get huangyanTagAxis => '中沙諸島';
+
+  @override
+  String get huangyanFootNote => '公開された地理・歴史資料を基に、参考としてまとめたものです。';
+
+  @override
+  String get huangyanOpen => '紹介ページを開く';
+
+  @override
   String get agentTabConnection => '接続';
 
   @override
@@ -1578,6 +1704,33 @@ class AppLocalizationsJa extends AppLocalizations {
   String get agentTool_set_task_enabled => 'タスクの一時停止/再開';
 
   @override
+  String get agentTool_list_strategy => '戦略マップを一覧';
+
+  @override
+  String get agentTool_strategy_add_point => 'マーカーを追加';
+
+  @override
+  String get agentTool_strategy_add_rally => '集合点を追加';
+
+  @override
+  String get agentTool_strategy_add_circle => '円を追加';
+
+  @override
+  String get agentTool_strategy_add_line => '線を追加';
+
+  @override
+  String get agentTool_strategy_update => '戦略要素を編集';
+
+  @override
+  String get agentTool_strategy_delete => '戦略要素を削除';
+
+  @override
+  String get agentTool_strategy_clear => '戦略マップを消去';
+
+  @override
+  String get agentTool_strategy_request_snapshot => 'マップの再送を要求';
+
+  @override
   String get agentTool_unknown => '操作を実行';
 
   @override
@@ -1622,126 +1775,29 @@ class AppLocalizationsJa extends AppLocalizations {
       'エージェントは、あなたとの会話内容と、それが読み取った端末内データ（局・位置・メッセージ・設定など）を、あなたが設定したサードパーティのモデルサービス（OpenAI、DeepSeek、自前のエンドポイント等）に送信して処理します。会話に国家機密・企業秘密・個人のプライバシー・機微な位置情報を含めないでください。\n\n選択したモデルサービスの適法性はご自身で確認し、データの越境移転や個人情報の処理に起因する責任を負ってください。当方は当該サービスを運営しておらず、提携・代理・協力関係もありません。\n\nエージェントは既定で読み取りのみ可能です。メッセージ送信や設定変更など副作用のある操作は、チャット欄での個別の許可と都度の確認が必要で、いつでも無効化できます。\n\n「同意して有効化」を押すと、上記を読み・理解し・受け入れたものとみなされます。';
 
   @override
-  String get agentMemory => '長期記憶';
+  String get agentStreamReply => '逐次表示';
 
   @override
-  String get agentMemoryDesc => 'エージェントに好みを会話をまたいで記憶させます';
+  String get agentStreamReplyDesc =>
+      'モデルの生成に合わせて順次表示します。バックエンドがストリーム非対応なら一括表示に切り替わります（返答が減ることはありません）。';
 
   @override
-  String get agentMemoryOn => '長期記憶を有効化';
+  String get agentToolHistory => 'ツール操作履歴';
 
   @override
-  String get agentMemoryHint =>
-      'エージェントが記憶/忘却ツールを使えます。「…を覚えて」と頼んでも可。本機にのみ保存されます。';
+  String get agentToolHistoryEmpty =>
+      'ツール操作の履歴はまだありません。エージェントに何か頼むと、ここに記録されます。';
 
   @override
-  String get agentMemoryEmpty => 'まだありません。「…を覚えて」と伝えると追加できます。';
+  String agentToolWorking(String tool) {
+    return '実行中：$tool';
+  }
 
   @override
-  String get agentMemoryClear => 'すべての記憶を消去';
+  String get agentToolDenied => '拒否';
 
   @override
-  String get agentMemoryClearConfirm => '長期記憶をすべて消去しますか？元に戻せません。';
-
-  @override
-  String get agentCompress => '会話の圧縮';
-
-  @override
-  String get agentCompressDesc => '履歴が長くなると古い会話を要約に畳み、コンテキストを節約します';
-
-  @override
-  String get agentCompressOn => '自動圧縮を有効化';
-
-  @override
-  String get agentCompressHint =>
-      '約 40 件を超えると自動圧縮。要約はシステムプロンプトに残り、直近の会話は変わりません。';
-
-  @override
-  String get agentCompressNow => '今すぐ圧縮';
-
-  @override
-  String get agentCompressNothing => '圧縮する内容がありません';
-
-  @override
-  String get agentCompressDone => '会話を圧縮しました';
-
-  @override
-  String get agentAllowNetwork => 'ネットワーク要求を許可';
-
-  @override
-  String get agentAllowNetworkDesc =>
-      'エージェントが HTTP リクエスト（GET / POST / PUT / DELETE…）を送れるようにします。既定はオフ。実行前に毎回確認します。';
-
-  @override
-  String get agentTool_http_request => 'ネットワーク要求';
-
-  @override
-  String get agentTool_save_memory => '情報を記憶';
-
-  @override
-  String get agentTool_list_memories => '記憶を表示';
-
-  @override
-  String get agentTool_forget_memory => '情報を忘却';
-
-  @override
-  String get huangyanTitle => '黄岩島';
-
-  @override
-  String get huangyanBadge => '隠し局 · 中国の固有の領土';
-
-  @override
-  String get huangyanTagline => '南シナ海・中沙諸島東部の環礁、中国の固有の領土';
-
-  @override
-  String get huangyanShort => '中国の固有の領土 · 南シナ海 中沙諸島東部の環礁';
-
-  @override
-  String get huangyanGrid => 'OL98gd';
-
-  @override
-  String get huangyanGeoHead => '地理';
-
-  @override
-  String get huangyanGeoBody =>
-      '黄岩島（別名スカボロー礁）は南シナ海の中沙諸島東部に位置する、ほぼ二等辺三角形の大型環礁で、周囲約55km、礁原面積は約150平方キロ、長さ約15kmのラグーンを内包する。礁縁の大半は水面下にあり、干潮時に一部が海面上に現れ、中沙諸島で唯一海面上に出る島礁である。';
-
-  @override
-  String get huangyanHistoryHead => '歴史';
-
-  @override
-  String get huangyanHistory1 =>
-      '中国には古くから黄岩島に関する歴史的記録がある。元代の天文学者・郭守敬は「四海測験」の命により1297年にこの海域へ観測点を設けた。以降、歴代の官製地図や航海文献は黄岩島を中国の版図に含め、海南・広東の漁民は代々この海域で操業し「黄岩」と呼んだ。西洋海図は後に Scarborough Shoal の名を用いた。';
-
-  @override
-  String get huangyanHistory2 =>
-      '現代においても中国政府は黄岩島およびその周辺海域で主権と管轄を行使し続けている。1983年、中国地名委員会が標準名称「黄岩島」を正式に公布した。';
-
-  @override
-  String get huangyanHamHead => 'アマチュア無線';
-
-  @override
-  String get huangyanHamBody =>
-      'アマチュア無線では、黄岩島は DXCC エンティティのコールサイン接頭辞 BS7 で知られる。1995年、中国と各国のアマチュアが BS7H の DXペディションを敢行し、この環礁が初めて世界中のログに載り、希少な DX 目的地として知られるようになった。';
-
-  @override
-  String get huangyanLegal =>
-      '本カードの資料はアマチュア無線の教育・紹介のみを目的とする。黄岩島は中国の固有の領土であり、中国はその周辺海域とともに争う余地のない主権を有する。';
-
-  @override
-  String get huangyanTagReef => '珊瑚環礁';
-
-  @override
-  String get huangyanTagDxcc => 'DXCC BS7';
-
-  @override
-  String get huangyanTagAxis => '中沙諸島';
-
-  @override
-  String get huangyanFootNote => '公開された地理・歴史資料を基に、参考としてまとめたものです。';
-
-  @override
-  String get huangyanOpen => '紹介ページを開く';
+  String get agentToolFailed => '失敗';
 
   @override
   String get codeContributionTranslation => '翻訳';
@@ -1800,6 +1856,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get igateStatBlocked => 'ループ防止で拒否';
+
+  @override
+  String get igateStatOwn => '自局呼号の拒否（件）';
+
+  @override
+  String get igateAllowOwn => '自局呼号のRFパケットをアップロード';
+
+  @override
+  String get igateAllowOwnHint =>
+      '既定はオフ：送信元呼号が自局呼号と一致するRFパケットは APRS-IS にアップロードしません（iGate の一般的な規則で、自分が既に送ったパケットの二重注入を防ぐため）。ただし一部の無線機（RT-950 Pro など）は APRS ビーコンを無線でしか送信せず、インターネットに届きません。この Bluetooth リンクが唯一の経路なので、この規則のままだと永久に届きません。オンにすると、そうしたパケットもアップロードされます（経路は通常どおり qAR,自局呼号）。前提：無線機が自身の送信を TNC に返していること。送信中にデバイス画面の RX フレーム数が増えるか確認してください。';
 
   @override
   String get igateRfDown =>
@@ -2798,264 +2864,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dataSourceSwitchHint => 'データソースを切り替えると現在の接続は切断されます';
 
   @override
-  String get rigDesktopOnlyHint => 'スマートフォン / タブレットではローカル rigctld を起動できません。下の「接続」に同じ LAN 上の PC / Raspberry Pi を指定してください。上級者は Termux で rigctld を動かし 127.0.0.1 を指定することもできます。';
-
-  @override
-  String get rigDaemonPickModel => '型番を一覧から選ぶ';
-
-  @override
-  String get rigDaemonNoModels => '型番一覧を取得できません。rigctld を確認するか、番号を直接入力してください。';
-
-  @override
-  String get rigScanPorts => 'シリアルポートを検索';
-
-  @override
-  String get rigNoPorts => 'シリアルポートが見つかりません。手動で入力してください。';
-
-  @override
-  String get rigDaemonPtt => 'PTT 方法';
-
-  @override
-  String get rigDaemonLog => 'rigctld ログ';
-
-  @override
-  String get rigDaemonLogEmpty => '出力なし';
-
-  @override
-  String get rigTxMode => '送信モード';
-
-  @override
-  String get rigTxModeKeep => '変更しない';
-
-  @override
-  String get updateSigMismatchTitle => '署名が一致しません - 上書きできません';
-
-  @override
-  String get updateSigMismatchHelp => 'この APK は端末にインストールされている APRSLocus と署名が異なるため、Android は上書きインストールを拒否します。2.2.0 で署名を変更しました。2.1.x 以前の場合は、先に「バックアップ」でデータを書き出し、旧版をアンインストールしてから新しい APK をインストールしてください。';
-
-  @override
-  String get updateSigGoBackup => '先にバックアップ';
-
-  @override
-  String get onAirLegacyCompat => '旧版との互換';
-
-  @override
-  String get onAirLegacyCompatHint => '旧版の OAF: セグメントも併記し、2.1.5 以前のクライアントでも読めるようにします（コメントは長くなります）。';
-
-  @override
-  String get satPhonePitch => '端末の仰角';
-
-  @override
-  String get satHeading => '向き';
-
-  @override
-  String get satCatalog => '衛星カタログ';
-
-  @override
-  String get satPasses => 'パス一覧';
-
-  @override
-  String get satFavorites => 'お気に入り';
-
-  @override
-  String get satFavHint => 'パス一覧はお気に入りの衛星だけを計算します。☆ で追加できます。';
-
-  @override
-  String get satNoFavorites => 'お気に入りがありません。☆ で追加するとパス一覧に表示されます。';
-
-  @override
-  String get satFavAprs => 'APRS 衛星をお気に入り';
-
-  @override
-  String get sat24h => '24 時間';
-
-  @override
-  String get sat48h => '48 時間';
-
-  @override
-  String get sat72h => '72 時間';
-
-  @override
-  String get satAutoDoppler => 'ドップラー自動補正';
-
-  @override
-  String get satAutoDopplerHint => 'パス中は 2 秒ごとにドップラー補正したダウンリンクを無線機へ送ります（rigctld 必須）。';
-
-  @override
-  String get satTransponders => 'トランスポンダ';
-
-  @override
-  String get satNoTransponders => 'この衛星の内蔵トランスポンダはありません。アップリンク/ダウンリンクを手入力してください。';
-
-  @override
-  String get satApply => '適用';
-
-  @override
-  String get satRigOff => '無線機未接続：「無線機制御」で rigctld に接続してください';
-
-  @override
-  String get satMini => 'ミニ窓';
-
-  @override
-  String get satMiniOn => 'ミニ窓を表示中 - 他のアプリからもワンタップ送信';
-
-  @override
-  String get satMiniOff => 'ミニ窓を閉じました';
-
-  @override
-  String get satMiniPermission => 'ミニ窓には「他のアプリの上に重ねて表示」権限が必要です';
-
-  @override
-  String get satMiniUnsupported => 'ミニ窓は Android のみ対応';
-
-  @override
-  String get satMiniTip => 'オンにすると他のアプリの上に小窓が浮かび、パスまでの残り時間・方位/仰角・ドップラー補正した周波数・ワンタップ送信が使えます。';
-
-  @override
-  String get satSent => '送信しました';
-
-  @override
-  String get satTone => 'トーン';
-
-  @override
-  String get satTune => '無線機に合わせる';
-
-  @override
-  String get satLinkNeeded => '衛星には TNC / オーディオの RF リンクが必要です（現在はネットワーク）。';
-
-  @override
-  String get satAosNow => '衛星が出現しました！';
-
-  @override
-  String get satInPass => 'パス中';
-
-  @override
-  String get satWaitAos => 'パス待ち';
-
-  @override
-  String get satPassOver => 'パス終了';
-
-  @override
-  String get satPoint => '衛星を指す';
-
-  @override
-  String get satPointHint => '矢印に合わせて端末を回し、仰角の高さまで持ち上げます。';
-
-  @override
-  String get satPointNoCompass => 'この端末にはコンパスがないため、相対方向を表示できません。';
-
-  @override
-  String get satPointBelow => '衛星は地平線の下です。次のパスを待ってください。';
-
-  @override
-  String get satPointTurnRight => '右へ';
-
-  @override
-  String get satPointTurnLeft => '左へ';
-
-  @override
-  String get satPointAligned => '方向一致';
-
-  @override
-  String get satPointElev => '見上げる';
-
-  @override
-  String get satPointTarget => '目標方位';
-
-  @override
-  String get featureModeTitle => 'モードと機能';
-
-  @override
-  String get featureModeDesc => 'Lite モード、APRS 衛星モード、モジュール';
-
-  @override
-  String get featureModes => 'モード';
-
-  @override
-  String get satMode => 'APRS 衛星モード';
-
-  @override
-  String get satModeDesc => 'パス・ドップラー・衛星周波数。RF パスは衛星パス（既定 ARISS）。';
-
-  @override
-  String get satModeOpen => '衛星パネルを開く';
-
-  @override
-  String get satElevation => '仰角';
-
-  @override
-  String get satRange => '距離';
-
-  @override
-  String get satRangeRate => '距離変化率';
-
-  @override
-  String get satUplink => 'アップリンク';
-
-  @override
-  String get satDownlink => 'ダウンリンク';
-
-  @override
-  String get satDoppler => 'ドップラー補正';
-
-  @override
-  String get satPath => '衛星パス';
-
-  @override
-  String get satPathHint => '衛星モードでは TNC / オーディオの RF パスをこの値にします（ISS APRS は ARISS）。';
-
-  @override
-  String get satCopyDown => 'ダウンリンクをコピー';
-
-  @override
-  String get satUseAsOnAir => '自分の受信周波数にする';
-
-  @override
-  String get satAos => '出現';
-
-  @override
-  String get satLos => '消失';
-
-  @override
-  String get satNoPosition => '位置情報が必要です。';
-
-  @override
-  String get satDopplerHint => 'アップリンクは衛星到達時に公称周波数になるよう補正し、ダウンリンクは受信周波数に追従します。';
-
-  @override
-  String get satCopied => 'コピーしました';
-
-  @override
-  String get qsyRequest => 'QSY リクエスト';
-
-  @override
-  String get qsySetMine => '自分の受信周波数にする';
-
-  @override
-  String get qsySetDone => '受信周波数に設定しました';
-
-  @override
-  String get qsyAuto => '相手が自動 QSY を要求（拒否できます）';
-
-  @override
-  String get qsyNow => '相手が即時 QSY を要求';
-
-  @override
-  String get qsyManual => '相手が手動 QSY を要求';
-
-  @override
-  String get igateStatOwn => '自局呼号の拒否（件）';
-
-  @override
-  String get igateAllowOwn => '自局呼号のRFパケットをアップロード';
-
-  @override
-  String get igateAllowOwnHint => '既定はオフ：送信元呼号が自局呼号と一致するRFパケットは APRS-IS にアップロードしません（iGate の一般的な規則で、自分が既に送ったパケットの二重注入を防ぐため）。ただし一部の無線機（RT-950 Pro など）は APRS ビーコンを無線でしか送信せず、インターネットに届きません。この Bluetooth リンクが唯一の経路なので、この規則のままだと永久に届きません。オンにすると、そうしたパケットもアップロードされます（経路は通常どおり qAR,自局呼号）。前提：無線機が自身の送信を TNC に返していること。送信中にデバイス画面の RX フレーム数が増えるか確認してください。';
-
-  @override
-  String get icomLanHotspotRoutingHint => '無線機のホットスポットに接続すると、無線機の通信は Wi-Fi に、APRS-IS はモバイルデータに振り分けられます。システムがこのホットスポットを既定のインターネット経路にした場合は、その Wi-Fi の詳細設定で「自動ネットワーク切り替え」をオフにしてください。';
-
-  @override
   String get honorResetRow => '既読の名誉を消去';
 
   @override
@@ -3084,6 +2892,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mapLabelsAlways => '地図ラベルを常に表示';
+
+  @override
+  String get mapRecent => '最近のみ';
 
   @override
   String get mapLabelsAlwaysDesc => '台局数やズームに関係なく、すべての局のコールサインラベルを地図に表示します。';
@@ -4612,7 +4423,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get passcodeUnverified => 'ログイン未検証';
 
   @override
-  String get passcodeWarning => 'Passcode かアカウントのパスワードが違う可能性があり、メッセージの送受信が正常に行えない場合があります';
+  String get passcodeWarning =>
+      'Passcode かアカウントのパスワードが違う可能性があり、メッセージの送受信が正常に行えない場合があります';
 
   @override
   String get goSettings => '設定へ';
@@ -8286,6 +8098,24 @@ class AppLocalizationsJa extends AppLocalizations {
       '電力・アンテナ高・利得は同一の PHG データ拡張で、いずれかに入力すると 3 つまとめて符号化・送信されます（規格上は固定 7 バイトの 1 フィールド）。電力は実値を超えない最大の段を選びます（25 W は 25、30 W も 25）—— 大きく書くと到達範囲を過大申告することになります。アンテナ高は「周辺の平均地面からの高さ」で、上で自動送信される/A= の海抜とは別の量です。';
 
   @override
+  String get phgTitle => 'PHG アンテナ';
+
+  @override
+  String get phgPower => '出力';
+
+  @override
+  String get phgHeight => '高さ';
+
+  @override
+  String get phgGain => '利得';
+
+  @override
+  String get phgDirection => '方向';
+
+  @override
+  String get phgOmni => '無指向';
+
+  @override
   String get beaconPowerLabel => '電力（W）';
 
   @override
@@ -9192,74 +9022,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get icomAudioFmtValue => '12000 Hz (LPCM 16-bit モノラル)';
-  @override
-  String get agentTool_list_strategy => "戦略マップを一覧";
 
   @override
-  String get agentTool_strategy_add_point => "マーカーを追加";
-
-  @override
-  String get agentTool_strategy_add_rally => "集合点を追加";
-
-  @override
-  String get agentTool_strategy_add_circle => "円を追加";
-
-  @override
-  String get agentTool_strategy_add_line => "線を追加";
-
-  @override
-  String get agentTool_strategy_update => "戦略要素を編集";
-
-  @override
-  String get agentTool_strategy_delete => "戦略要素を削除";
-
-  @override
-  String get agentTool_strategy_clear => "戦略マップを消去";
-
-  @override
-  String get agentTool_strategy_request_snapshot => "マップの再送を要求";
-
-  @override
-  String get agentStreamReply => "逐次表示";
-
-  @override
-  String get agentStreamReplyDesc => "モデルの生成に合わせて順次表示します。バックエンドがストリーム非対応なら一括表示に切り替わります（返答が減ることはありません）。";
-
-  @override
-  String get agentToolHistory => "ツール操作履歴";
-
-  @override
-  String get agentToolHistoryEmpty => "ツール操作の履歴はまだありません。エージェントに何か頼むと、ここに記録されます。";
-
-  @override
-  String agentToolWorking(String tool) => "実行中：$tool";
-
-  @override
-  String get agentToolDenied => "拒否";
-
-  @override
-  String get agentToolFailed => "失敗";
-
-  @override
-  String get phgTitle => "PHG アンテナ";
-
-  @override
-  String get phgPower => "出力";
-
-  @override
-  String get phgHeight => "高さ";
-
-  @override
-  String get phgGain => "利得";
-
-  @override
-  String get phgDirection => "方向";
-
-  @override
-  String get phgOmni => "無指向";
-
-  @override
-  String get agentNoFinalAnswer => "このターンの連続操作回数の上限に達し、結論を出せませんでした。「続けて」と送ると続きを実行します。";
+  String get icomLanHotspotRoutingHint =>
+      '無線機のホットスポットに接続すると、無線機の通信は Wi-Fi に、APRS-IS はモバイルデータに振り分けられます。システムがこのホットスポットを既定のインターネット経路にした場合は、その Wi-Fi の詳細設定で「自動ネットワーク切り替え」をオフにしてください。';
 
   @override
   String get posSrcSpp => '外付け GPS モジュール';
@@ -9271,10 +9037,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dataSourceNmeaGps => '外付け GPS（Bluetooth）';
 
   @override
-  String get dataSourceNmeaGpsDesc => 'GPS モジュールが出力する NMEA 0183 の測位文を読み、この端末自身の位置として使います（受信のみ）';
+  String get dataSourceNmeaGpsDesc =>
+      'GPS モジュールが出力する NMEA 0183 の測位文を読み、この端末自身の位置として使います（受信のみ）';
 
   @override
-  String get dataSourceNmeaGpsHint => 'このリンクが供給するのはこの端末の位置です（他局のパケットではありません）。接続すると優先的に使われ、モジュールの送信が 30 秒止まるとスマートフォンの GPS に戻ります';
+  String get dataSourceNmeaGpsHint =>
+      'このリンクが供給するのはこの端末の位置です（他局のパケットではありません）。接続すると優先的に使われ、モジュールの送信が 30 秒止まるとスマートフォンの GPS に戻ります';
 
   @override
   String get extGpsDeviceTitle => '外付け GPS';
@@ -9286,10 +9054,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get extGpsBindTitle => 'デバイスと接続';
 
   @override
-  String get extGpsBindSubtitle => 'ペアリング済みのデバイスをスキャンしてバインドします（Bluetooth 権限は他のリンクと共用）';
+  String get extGpsBindSubtitle =>
+      'ペアリング済みのデバイスをスキャンしてバインドします（Bluetooth 権限は他のリンクと共用）';
 
   @override
-  String get extGpsTip => '接続後はモジュールの位置を優先します（屋根や窓辺に置くことが多く、スマートフォンや時計より正確）。最後の測位から 30 秒たつとスマートフォンの GPS に戻ります。';
+  String get extGpsTip =>
+      '接続後はモジュールの位置を優先します（屋根や窓辺に置くことが多く、スマートフォンや時計より正確）。最後の測位から 30 秒たつとスマートフォンの GPS に戻ります。';
 
   @override
   String get extGpsReadOnly => '受信のみ：モジュールは位置を出力するだけで送信には関与しません';
@@ -9339,7 +9109,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get extGpsStrictChecksum => '厳格なチェックサム（不一致は破棄）';
 
   @override
-  String get extGpsStrictChecksumTip => '既定でオン：GPS モジュールは規格どおりの文を送るため、チェックサム不一致はほぼ配線ノイズです。1 バイトの破損で測位がずれないよう文ごと破棄します。安価なモジュールには実際に誤ったチェックサムを送るものもあり、その場合はここをオフにしてください（破棄数とログは表示され続けます）。';
+  String get extGpsStrictChecksumTip =>
+      '既定でオン：GPS モジュールは規格どおりの文を送るため、チェックサム不一致はほぼ配線ノイズです。1 バイトの破損で測位がずれないよう文ごと破棄します。安価なモジュールには実際に誤ったチェックサムを送るものもあり、その場合はここをオフにしてください（破棄数とログは表示され続けます）。';
 
   @override
   String get beaconSppSource => '外付け GPS から送信';
@@ -9350,1484 +9121,1817 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get linkScanAction => "デバイスをスキャン";
+  String get linkScanAction => 'デバイスをスキャン';
 
   @override
-  String get linkConnectAction => "デバイスに接続";
+  String get linkConnectAction => 'デバイスに接続';
 
   @override
-  String get linkBoundDevice => "バインド済みデバイス";
+  String get linkBoundDevice => 'バインド済みデバイス';
 
   @override
-  String get linkNotBound => "未バインド";
+  String get linkNotBound => '未バインド';
 
   @override
-  String get linkNoPaired => "デバイスが見つかりません · 先にシステムの Bluetooth 設定でペアリングするか、USB シリアルケーブル（OTG）を接続してください";
+  String get linkNoPaired =>
+      'デバイスが見つかりません · 先にシステムの Bluetooth 設定でペアリングするか、USB シリアルケーブル（OTG）を接続してください';
 
   @override
-  String get beaconIncludeSats => "衛星数";
+  String get beaconIncludeSats => '衛星数';
 
   @override
-  String get beaconSatsNow => "現在の衛星数";
+  String get beaconSatsNow => '現在の衛星数';
 
   @override
-  String get beaconSatsHint => "衛星数は現在位置を供給している側（スマートフォン GPS（Android）または外付け GPS モジュールの GGA）から取ります。SAT=nn は非標準のコメント欄（STEPS= と同類）で、サードパーティの地図ではコメント文字列として表示されるだけです。供給側が値を出さないときは 0 ではなく何も送りません。";
+  String get beaconSatsHint =>
+      '衛星数は現在位置を供給している側（スマートフォン GPS（Android）または外付け GPS モジュールの GGA）から取ります。SAT=nn は非標準のコメント欄（STEPS= と同類）で、サードパーティの地図ではコメント文字列として表示されるだけです。供給側が値を出さないときは 0 ではなく何も送りません。';
 
   @override
-  String get extGpsFixTitle => "現在の測位";
+  String get extGpsFixTitle => '現在の測位';
 
   @override
-  String get extGpsFixSubtitle => "モジュールが最後に報告した測位 —— 座標と経過時間がこの画面で一番見るべき数字です";
+  String get extGpsFixSubtitle => 'モジュールが最後に報告した測位 —— 座標と経過時間がこの画面で一番見るべき数字です';
 
   @override
-  String get extGpsFixAge => "最新の測位";
+  String get extGpsFixAge => '最新の測位';
 
   @override
-  String get extGpsFixType => "測位種別";
+  String get extGpsFixType => '測位種別';
 
   @override
-  String get extGpsFixType2d => "2D 測位";
+  String get extGpsFixType2d => '2D 測位';
 
   @override
-  String get extGpsFixType3d => "3D 測位";
+  String get extGpsFixType3d => '3D 測位';
 
   @override
-  String get extGpsFixTypeNoFix => "未測位（GSA が未測位と報告）";
+  String get extGpsFixTypeNoFix => '未測位（GSA が未測位と報告）';
 
   @override
-  String get extGpsFixTypeNone => "報告なし（GSA 未対応）";
+  String get extGpsFixTypeNone => '報告なし（GSA 未対応）';
 
   @override
-  String get extGpsFixUtc => "モジュール時刻（UTC）";
+  String get extGpsFixUtc => 'モジュール時刻（UTC）';
 
   @override
-  String get extGpsFixSource => "トリガー文";
+  String get extGpsFixSource => 'トリガー文';
 
   @override
-  String get extGpsFixRaw => "最新の文";
+  String get extGpsFixRaw => '最新の文';
 
   @override
-  String get extGpsFixHint => "精度は HDOP からの推定値（約 HDOP × 5 m）で、実測値ではありません。測位種別は GSA 文に由来するため、RMC/GGA しか出さないモジュールにはこの行がありません。モジュール時刻は衛星由来なので、まだ同期していない場合があります。";
+  String get extGpsFixHint =>
+      '精度は HDOP からの推定値（約 HDOP × 5 m）で、実測値ではありません。測位種別は GSA 文に由来するため、RMC/GGA しか出さないモジュールにはこの行がありません。モジュール時刻は衛星由来なので、まだ同期していない場合があります。';
 
   @override
-  String get beaconSatsUnknown => "現在の取得元は衛星数を提供していません。ネットワーク測位（基地局 / Wi-Fi）に衛星はなく、一部の Android 端末 / ROM もこのデータを返しません。";
+  String get beaconSatsUnknown =>
+      '現在の取得元は衛星数を提供していません。ネットワーク測位（基地局 / Wi-Fi）に衛星はなく、一部の Android 端末 / ROM もこのデータを返しません。';
 
   @override
-  String get lockMapCenter => "地図の中心を固定";
+  String get lockMapCenter => '地図の中心を固定';
 
   @override
-  String get unlockMapCenter => "地図の中心の固定を解除";
+  String get unlockMapCenter => '地図の中心の固定を解除';
 
   @override
-  String get partners => "パートナー";
+  String get partners => 'パートナー';
 
   @override
-  String get partnerAprsnetCnDesc => "ビーコンは止まらず、こだまは消えない";
+  String get partnerAprsnetCnDesc => 'ビーコンは止まらず、こだまは消えない';
 
   @override
-  String get serverMissing => "未設定";
+  String get serverMissing => '未設定';
 
   @override
-  String get serverMissingWarning => "サーバーアドレスが未入力 · APRS-IS に接続できません。先に入力してから接続してください";
+  String get serverMissingWarning =>
+      'サーバーアドレスが未入力 · APRS-IS に接続できません。先に入力してから接続してください';
 
   @override
-  String get historyExportGpx => "GPX を書き出す";
+  String get historyExportGpx => 'GPX を書き出す';
 
   @override
-  String get gpxRangeTitle => "書き出す期間を選ぶ";
+  String get gpxRangeTitle => '書き出す期間を選ぶ';
 
   @override
-  String get gpxRangeToday => "今日";
+  String get gpxRangeToday => '今日';
 
   @override
-  String get gpxRangeWeek => "過去 7 日間";
+  String get gpxRangeWeek => '過去 7 日間';
 
   @override
-  String get gpxRangeMonth => "過去 30 日間";
+  String get gpxRangeMonth => '過去 30 日間';
 
   @override
-  String get gpxRangeYear => "過去 1 年";
+  String get gpxRangeYear => '過去 1 年';
 
   @override
-  String get gpxRangeCustom => "期間を指定";
+  String get gpxRangeCustom => '期間を指定';
 
   @override
-  String get gpxRangeEmpty => "この期間に軌跡点がありません。";
+  String get gpxRangeEmpty => 'この期間に軌跡点がありません。';
 
   @override
-  String gpxExported(String days, String points) => "$days 日分・$points 点を書き出しました";
+  String gpxExported(String days, String points) {
+    return '$days 日分・$points 点を書き出しました';
+  }
 
   @override
-  String get gpxExportFailed => "書き出しに失敗しました。ストレージの権限や空き容量を確認してください。";
+  String get gpxExportFailed => '書き出しに失敗しました。ストレージの権限や空き容量を確認してください。';
 
   @override
-  String gpxSavedTo(String path) => "保存先：$path";
+  String gpxSavedTo(String path) {
+    return '保存先：$path';
+  }
 
   @override
-  String get permCheckTitle => "権限がオフになっています";
+  String get permCheckTitle => '権限がオフになっています';
 
   @override
-  String get permCheckLocation => "位置情報の権限がオフです。地図に自分の位置が出ず、送信もできません。";
+  String get permCheckLocation => '位置情報の権限がオフです。地図に自分の位置が出ず、送信もできません。';
 
   @override
-  String get permCheckNotify => "通知の権限がオフです。リマインダーとライフアラームが表示されません。";
+  String get permCheckNotify => '通知の権限がオフです。リマインダーとライフアラームが表示されません。';
 
   @override
-  String get searchHistoryTitle => "最近の検索";
+  String get searchHistoryTitle => '最近の検索';
 
   @override
-  String get serverHistoryTitle => "最近接続したサーバー";
+  String get serverHistoryTitle => '最近接続したサーバー';
 
   @override
-  String get serverAccountTitle => "アカウント";
+  String get serverAccountTitle => 'アカウント';
 
   @override
-  String get serverAccountHint => "サーバーが発行したアカウント";
+  String get serverAccountHint => 'サーバーが発行したアカウント';
 
   @override
-  String get serverPasswordTitle => "パスワード";
+  String get serverPasswordTitle => 'パスワード';
 
   @override
-  String get serverPasswordHint => "サーバーが発行したパスワード";
+  String get serverPasswordHint => 'サーバーが発行したパスワード';
 
   @override
-  String get serverAccountNote => "APRSNETCN のようなサーバーだけが必要です。標準の APRS-IS では空のままで構いません。";
+  String get serverAccountNote =>
+      'APRSNETCN のようなサーバーだけが必要です。標準の APRS-IS では空のままで構いません。';
 
   @override
-  String get acnSyncTitle => "24 時間の局を同期";
+  String get acnSyncTitle => '24 時間の局を同期';
 
   @override
-  String get acnSyncLast => "前回の同期";
+  String get acnSyncLast => '前回の同期';
 
   @override
-  String acnSyncDone(String total, String added) => "サーバーに $total 局、新しく $added 局";
+  String acnSyncDone(String total, String added) {
+    return 'サーバーに $total 局、新しく $added 局';
+  }
 
   @override
-  String get acnSyncNoAccount => "アカウントとパスワードを入れると同期できます。";
+  String get acnSyncNoAccount => 'アカウントとパスワードを入れると同期できます。';
 
   @override
-  String get stationSource => "ソース";
+  String get stationSource => 'ソース';
 
   @override
-  String get acnCardTitle => "APRSNETCN SERVER";
+  String get acnCardTitle => 'APRSNETCN SERVER';
 
   @override
-  String get acnCardSubtitle => "APRSNETCN SERVER プロトコルに基づくサーバーです。送受信ともこちらで行えます。";
+  String get acnCardSubtitle =>
+      'APRSNETCN SERVER プロトコルに基づくサーバーです。送受信ともこちらで行えます。';
 
   @override
-  String get acnLinkSwitch => "APRSNETCN";
+  String get acnLinkSwitch => 'APRSNETCN';
 
   @override
-  String get acnLinkStatus => "2 本目の回線";
+  String get acnLinkStatus => '回線の状態';
 
   @override
-  String get acnLinkNote => "送信は各回線のカードで選んだ回線から行います。ここで受信した局はサーバー由来として表示され、ゲートウェイ転送は行いません。";
+  String get acnLinkNote =>
+      '送信は各回線のカードで選んだ回線から行います。ここで受信した局はサーバー由来として表示され、ゲートウェイ転送は行いません。';
 
   @override
-  String get acnAccountNote => "サーバーがホワイトリストの局に発行するアカウントとパスワードです。空欄なら passcode のみで受信します。";
+  String get acnAccountNote =>
+      'サーバーがホワイトリストの局に発行するアカウントとパスワードです。空欄なら passcode のみで受信します。';
 
   @override
-  String get packetSrcAcn => "APRSNETCN";
+  String get packetSrcAcn => 'APRSNETCN';
 
   @override
-  String get acnLoginTitle => "ログイン";
+  String get acnLoginTitle => 'ログイン';
 
   @override
-  String get acnLoginOk => "検証済み";
+  String get acnLoginOk => '検証済み';
 
   @override
-  String get acnLoginRejected => "アカウントかパスワードが違います";
+  String get acnLoginRejected => 'アカウントかパスワードが違います';
 
   @override
-  String get acnSyncNow => "今すぐ同期";
+  String get acnSyncNow => '今すぐ同期';
 
   @override
-  String get acnSyncing => "同期中…";
+  String get acnSyncing => '同期中…';
 
   @override
-  String get acnSyncHint => "ボタンを押したときだけ取得します。接続しても取得しません。";
+  String get acnSyncHint => 'ボタンを押したときだけ取得します。接続しても取得しません。';
 
   @override
-  String get sourceGroupInternet => "インターネット回線";
+  String get sourceGroupInternet => 'インターネット回線';
 
   @override
-  String get sourceGroupRadio => "無線回線";
+  String get sourceGroupRadio => '無線回線';
 
   @override
-  String get acnPageLead => "APRSNETCN SERVER プロトコルに基づく APRS-IS サーバーです。アドレスは「設定 → サーバー」に入れ、送受信のどちらもこの回線で行います。2 本の回線は同時に接続でき、それぞれ受信します。";
+  String get acnPageLead =>
+      'APRSNETCN SERVER プロトコルに基づく APRS-IS サーバーです。アドレスは「設定 → サーバー」に入れ、送受信のどちらもこの回線で行います。2 本の回線は同時に接続でき、それぞれ受信します。';
 
   @override
-  String get acnServerProto => "サーバー協定";
+  String get acnServerProto => 'サーバー協定';
 
   @override
-  String acnServerRetention(String hours) => "位置は $hours 時間保持";
+  String acnServerRetention(String hours) {
+    return '位置は $hours 時間保持';
+  }
 
   @override
-  String get acnDefaultFilter => "既定の購読";
+  String get acnDefaultFilter => '既定の購読';
 
   @override
-  String get acnAllPackets => "すべてのパケット";
+  String get acnAllPackets => 'すべてのパケット';
 
   @override
-  String get acnOpenMap => "局の地図";
+  String get acnOpenMap => '局の地図';
 
   @override
-  String get channelsSubtitle => "2 台のサーバーを同時に接続できます。受信はそれぞれで行います。";
+  String get channelsSubtitle => '2 台のサーバーを同時に接続できます。受信はそれぞれで行います。';
 
   @override
-  String get acnOpenSettings => "アドレスとアカウント";
+  String get acnOpenSettings => 'アドレスとアカウント';
 
   @override
-  String get acnFilterTitle => "絞り込み";
+  String get acnFilterTitle => '絞り込み';
 
   @override
-  String get acnFilterSubtitle => "半径内の局と、ここに並べたコールサイン。";
+  String get acnFilterSubtitle => '半径内の局と、ここに並べたコールサイン。';
 
   @override
-  String get acnFilterRadius => "半径（km）";
+  String get acnFilterRadius => '半径（km）';
 
   @override
-  String get acnFilterCalls => "このコールサインも";
+  String get acnFilterCalls => 'このコールサインも';
 
   @override
-  String get acnFilterCallsHint => "コールサイン、Enter で追加";
+  String get acnFilterCallsHint => 'コールサイン、Enter で追加';
 
   @override
-  String get txChannel => "送信経路";
+  String get txChannel => '送信経路';
 
   @override
-  String get txChannelHint => "パケットはこの 1 回線だけから送ります。";
+  String get txChannelHint => 'パケットはこの 1 回線だけから送ります。';
 
   @override
-  String get translateProviderBili => "Bilibili Index-Translate";
+  String get translateProviderBili => 'Bilibili Index-Translate';
 
   @override
-  String get translateProviderBiliDesc => "キー不要で無料。Bilibili が公開している翻訳モデル。公共の窓口なので可用性は保証されません。";
+  String get translateProviderBiliDesc =>
+      'キー不要で無料。Bilibili が公開している翻訳モデル。公共の窓口なので可用性は保証されません。';
 
   @override
-  String get translateBiliUrl => "エンドポイント";
+  String get translateBiliUrl => 'エンドポイント';
 
   @override
-  String get translateBiliModel => "モデル";
+  String get translateBiliModel => 'モデル';
 
   @override
-  String get translateBiliTip => "公共の窓口は制限がかかる場合があります。自前で立てる場合はアドレスとモデルを差し替えてください。";
+  String get translateBiliTip =>
+      '公共の窓口は制限がかかる場合があります。自前で立てる場合はアドレスとモデルを差し替えてください。';
 
   @override
-  String get txSourcePick => "この回線で送信";
+  String get txSourcePick => 'この回線で送信';
 
   @override
-  String get acnPasscodeHint => "空欄なら APRS-IS 側の passcode を使います";
+  String get acnPasscodeHint => '空欄なら APRS-IS 側の passcode を使います';
 
   @override
-  String get aprsIsServerTitle => "APRS-IS サーバー";
+  String get aprsIsServerTitle => 'APRS-IS サーバー';
 
   @override
-  String get aprsIsServerLead => "アドレス、ポート、passcode はここに入力します。";
+  String get aprsIsServerLead => 'アドレス、ポート、passcode はここに入力します。';
 
   @override
-  String get aprsIsCardSubtitle => "ログイン設定と接続状態";
+  String get aprsIsCardSubtitle => 'ログイン設定と接続状態';
 
   @override
-  String get aprsIsEntryDesc => "アドレス、ポート、passcode";
+  String get aprsIsEntryDesc => 'アドレス、ポート、passcode';
 
   @override
-  String get txKindPosition => "位置と状態のパケット";
+  String get txKindPosition => '位置と状態のパケット';
 
   @override
-  String get notifLiveTitle => "リアルタイム通知";
+  String get notifLiveTitle => 'リアルタイム通知';
 
   @override
-  String get notifLiveHint => "Android 16 では常駐通知がステータスバーのカプセルに昇格し、iPhone ではダイナミックアイランドとロック画面に出ます。何を出すかは下で選びます。未対応のときは通常の常駐通知のままです。";
+  String get notifLiveHint =>
+      'Android 16 では常駐通知がステータスバーのカプセルに昇格し、iPhone ではダイナミックアイランドとロック画面に出ます。何を出すかは下で選びます。未対応のときは通常の常駐通知のままです。';
 
   @override
-  String get notifTitle => "通知";
+  String get notifTitle => '通知';
 
   @override
-  String get notifStyleTitle => "通知の表示スタイル";
+  String get notifStyleTitle => '通知の表示スタイル';
 
   @override
-  String get notifStylePlain => "通常の常駐通知";
+  String get notifStylePlain => '通常の常駐通知';
 
   @override
-  String get notifStylePlainDesc => "通知領域に常駐通知が 1 件。開くと全文が読めます。";
+  String get notifStylePlainDesc => '通知領域に常駐通知が 1 件。開くと全文が読めます。';
 
   @override
-  String get notifStyleLive => "リアルタイム更新";
+  String get notifStyleLive => 'リアルタイム更新';
 
   @override
-  String get notifDiag => "通知の診断";
+  String get notifDiag => '通知の診断';
 
   @override
-  String get notifDiagDesc => "この端末がリアルタイム更新・焦点通知に対応しているかを見ます。";
+  String get notifDiagDesc => 'この端末がリアルタイム更新・焦点通知に対応しているかを見ます。';
 
   @override
-  String get notifStyleFocus => "Xiaomi 焦点通知";
+  String get notifStyleFocus => 'Xiaomi 焦点通知';
 
   @override
-  String get notifStyleFocusDesc => "Xiaomi・Redmi・POCO では Xiaomi の焦点通知（スーパーアイランド）を試します。ベンダー許可がないときはリアルタイム更新か通常通知に戻ります。";
+  String get notifStyleFocusDesc =>
+      'Xiaomi・Redmi・POCO では Xiaomi の焦点通知（スーパーアイランド）を試します。ベンダー許可がないときはリアルタイム更新か通常通知に戻ります。';
 
   @override
-  String get notifLiveTextTitle => "リアルタイム更新の文字";
+  String get notifLiveTextTitle => 'リアルタイム更新の文字';
 
   @override
-  String get notifLiveTextDefault => "既定";
+  String get notifLiveTextDefault => '既定';
 
   @override
-  String get notifLiveTextCounts => "送受信数";
+  String get notifLiveTextCounts => '送受信数';
 
   @override
-  String get notifLiveTextGrid => "グリッド";
+  String get notifLiveTextGrid => 'グリッド';
 
   @override
-  String get notifLiveTextCourse => "方位";
+  String get notifLiveTextCourse => '方位';
 
   @override
-  String get notifLiveTextBeacon => "ビーコンまでのカウントダウン";
+  String get notifLiveTextBeacon => 'ビーコンまでのカウントダウン';
 
   @override
-  String get notifLiveOff => "この項目は一時停止中です。一部の端末では常駐通知が消えてしまいます。今は通常の常駐通知として出します。";
+  String get notifLiveOff =>
+      'この項目は一時停止中です。一部の端末では常駐通知が消えてしまいます。今は通常の常駐通知として出します。';
 
   @override
-  String get notifLiveTextMsgs => "未読メッセージ";
+  String get notifLiveTextMsgs => '未読メッセージ';
 
   @override
-  String get notifLiveTextNear => "近くの局";
+  String get notifLiveTextNear => '近くの局';
 
   @override
-  String get notifLiveTextSpeed => "速度";
+  String get notifLiveTextSpeed => '速度';
 
   @override
-  String get notifLiveTextAlt => "高度";
+  String get notifLiveTextAlt => '高度';
 
   @override
-  String get notifLiveTextHr => "心拍数";
+  String get notifLiveTextHr => '心拍数';
 
   @override
-  String get notifLiveTextBatt => "バッテリー";
+  String get notifLiveTextBatt => 'バッテリー';
 
   @override
-  String get notifLiveTextTrip => "今回の走行距離";
+  String get notifLiveTextTrip => '今回の走行距離';
 
   @override
-  String notifLiveNearShort(String n) => "$n 局";
+  String notifLiveNearShort(String n) {
+    return '$n 局';
+  }
 
   @override
-  String get consentTitle => "アップロードと送信の個別同意";
+  String get consentTitle => 'アップロードと送信の個別同意';
 
   @override
-  String get consentLead => "アップロードや送信を有効にする前に、次の三点を個別に確認してください。";
+  String get consentLead => 'アップロードや送信を有効にする前に、次の三点を個別に確認してください。';
 
   @override
-  String get consentNatureTitle => "情報の性質";
+  String get consentNatureTitle => '情報の性質';
 
   @override
-  String get consentNatureBody => "これから送信する内容には行動履歴が含まれ、中国の個人情報保護法における機微な個人情報にあたります。";
+  String get consentNatureBody =>
+      'これから送信する内容には行動履歴が含まれ、中国の個人情報保護法における機微な個人情報にあたります。';
 
   @override
-  String get consentNeedTitle => "なぜ必要か";
+  String get consentNeedTitle => 'なぜ必要か';
 
   @override
-  String get consentNeedBody => "APRS は位置を公開ネットワークへ送ることで機能します。送らずに同じ機能を実現する代替手段はありません。";
+  String get consentNeedBody =>
+      'APRS は位置を公開ネットワークへ送ることで機能します。送らずに同じ機能を実現する代替手段はありません。';
 
   @override
-  String get consentImpactTitle => "個人の権利への影響";
+  String get consentImpactTitle => '個人の権利への影響';
 
   @override
-  String get consentImpactBody => "APRS-IS に入ったデータは第三者のサーバーに保存され、公開サーバーによっては位置を 180 日以上保持します。公開ネットワークに入ったデータは取り消しも削除もできません。";
+  String get consentImpactBody =>
+      'APRS-IS に入ったデータは第三者のサーバーに保存され、公開サーバーによっては位置を 180 日以上保持します。公開ネットワークに入ったデータは取り消しも削除もできません。';
 
   @override
-  String get consentAgree => "同意する";
+  String get consentAgree => '同意する';
 
   @override
-  String get consentScopeInternet => "APRS-IS ビーコンのアップロード";
+  String get consentScopeInternet => 'APRS-IS ビーコンのアップロード';
 
   @override
-  String get consentScopeRf => "無線でのビーコン送信";
+  String get consentScopeRf => '無線でのビーコン送信';
 
   @override
-  String get consentScopeIgate => "iGate 転送";
+  String get consentScopeIgate => 'iGate 転送';
 
   @override
-  String get consentAccept => "同意して有効にする";
+  String get consentAccept => '同意して有効にする';
 
   @override
-  String get consentCancel => "今は有効にしない";
+  String get consentCancel => '今は有効にしない';
 
   @override
-  String get consentPickOne => "有効にする機能を一つ以上選んでください。";
+  String get consentPickOne => '有効にする機能を一つ以上選んでください。';
 
   @override
-  String get consentPickAgree => "先に「同意する」にチェックしてください。";
+  String get consentPickAgree => '先に「同意する」にチェックしてください。';
 
   @override
-  String get consentSection => "個別同意";
+  String get consentSection => '個別同意';
 
   @override
-  String get consentSectionHint => "一つを切ると、その機能はすぐに新しいデータを送らなくなります。送信済みのデータは取り消せません。";
+  String get consentSectionHint =>
+      '一つを切ると、その機能はすぐに新しいデータを送らなくなります。送信済みのデータは取り消せません。';
 
   @override
-  String get consentLogTitle => "同意ログ";
+  String get consentLogTitle => '同意ログ';
 
   @override
-  String get consentLogEmpty => "まだ記録がありません。";
+  String get consentLogEmpty => 'まだ記録がありません。';
 
   @override
-  String get consentLogClear => "同意ログを消去";
+  String get consentLogClear => '同意ログを消去';
 
   @override
-  String get consentLogClearHint => "ログだけを消します。すでに与えた同意は変わりません。";
+  String get consentLogClearHint => 'ログだけを消します。すでに与えた同意は変わりません。';
 
   @override
-  String get consentLogCleared => "同意ログを消去しました";
+  String get consentLogCleared => '同意ログを消去しました';
 
   @override
-  String get consentActGrant => "同意";
+  String get consentActGrant => '同意';
 
   @override
-  String get consentActRevoke => "撤回";
+  String get consentActRevoke => '撤回';
 
   @override
-  String get autoStartTitle => "アプリを開いたとき";
+  String get autoStartTitle => 'アプリを開いたとき';
 
   @override
-  String get autoStartNone => "何もしない";
+  String get autoStartNone => '何もしない';
 
   @override
-  String get autoStartConnect => "自動接続";
+  String get autoStartConnect => '自動接続';
 
   @override
-  String get autoStartReport => "自動送信";
+  String get autoStartReport => '自動送信';
 
   @override
-  String get autoStartNoneHint => "アプリを開いても何もしません。";
+  String get autoStartNoneHint => 'アプリを開いても何もしません。';
 
   @override
-  String get autoStartConnectHint => "アプリを開くとサーバーに自動で接続します。送信は自分で押す必要があります。";
+  String get autoStartConnectHint => 'アプリを開くとサーバーに自動で接続します。送信は自分で押す必要があります。';
 
   @override
-  String get autoStartReportHint => "アプリを開くとサーバーに自動で接続し、そのまま位置の送信を始めます。";
+  String get autoStartReportHint => 'アプリを開くとサーバーに自動で接続し、そのまま位置の送信を始めます。';
 
   @override
-  String get autoStartAskTitle => "オンにしますか";
+  String get autoStartAskTitle => 'オンにしますか';
 
   @override
-  String get autoStartAskConnect => "これからアプリを開くたびにサーバーへ自動で接続します。";
+  String get autoStartAskConnect => 'これからアプリを開くたびにサーバーへ自動で接続します。';
 
   @override
-  String get autoStartAskReport => "これからアプリを開くたびにサーバーへ自動で接続し、位置の送信を始めます。";
+  String get autoStartAskReport => 'これからアプリを開くたびにサーバーへ自動で接続し、位置の送信を始めます。';
 
   @override
-  String get autoStartAskOk => "オンにする";
+  String get autoStartAskOk => 'オンにする';
 
   @override
-  String get autoStartAskCancel => "キャンセル";
+  String get autoStartAskCancel => 'キャンセル';
 
   @override
-  String get mvTitle => "アップデートが必要です";
+  String get mvTitle => 'アップデートが必要です';
 
   @override
-  String mvBody(String min) => "このバージョンはサポートを終了しました。$min 以降に更新すると続けて使えます。";
+  String mvBody(String min) {
+    return 'このバージョンはサポートを終了しました。$min 以降に更新すると続けて使えます。';
+  }
 
   @override
-  String get mvCurrent => "現在のバージョン";
+  String get mvCurrent => '現在のバージョン';
 
   @override
-  String get mvRequired => "最低バージョン";
+  String get mvRequired => '最低バージョン';
 
   @override
-  String get mvReason => "説明";
+  String get mvReason => '説明';
 
   @override
-  String get mvUpdate => "アップデートする";
+  String get mvUpdate => 'アップデートする';
 
   @override
-  String get mvExit => "アプリを終了";
+  String get mvExit => 'アプリを終了';
 
   @override
-  String get mvChecking => "確認中…";
+  String get mvChecking => '確認中…';
 
   @override
-  String get featureCat => "機能";
+  String get featureCat => '機能';
 
   @override
-  String get featureCatDesc => "モジュールと軽量モード";
+  String get featureCatDesc => 'モジュールと軽量モード';
 
   @override
-  String get featureLite => "軽量モード";
+  String get featureLite => '軽量モード';
 
   @override
-  String get featureLiteDesc => "APRS の送受信だけを残し、画面を最小限の構成にします。";
+  String get featureLiteDesc => 'APRS の送受信だけを残し、画面を最小限の構成にします。';
 
   @override
-  String get featureModules => "モジュール";
+  String get featureModules => 'モジュール';
 
   @override
-  String get featureLiteBlocks => "軽量モードではモジュールは切です。軽量モードを切ってから選んでください。";
+  String get featureLiteBlocks => '軽量モードではモジュールは切です。軽量モードを切ってから選んでください。';
 
   @override
-  String get featureWeather => "天気";
+  String get featureWeather => '天気';
 
   @override
-  String get featureTranslate => "翻訳";
+  String get featureTranslate => '翻訳';
 
   @override
-  String get manualTitle => "マニュアル";
+  String get manualTitle => 'マニュアル';
 
   @override
-  String get ssidCustom => "任意のサフィックス";
+  String get ssidCustom => '任意のサフィックス';
 
   @override
-  String get ssidCustomHint => "数字か英字 1〜2 文字";
+  String get ssidCustomHint => '数字か英字 1〜2 文字';
 
   @override
-  String get ssidInvalid => "サフィックスは数字か英字 1〜2 文字です";
+  String get ssidInvalid => 'サフィックスは数字か英字 1〜2 文字です';
 
   @override
-  String get ssidUse => "これを使う";
+  String get ssidUse => 'これを使う';
 
   @override
-  String get icomTxTailLabel => "送信後ディレイ (Post TX Delay, ms)";
+  String get icomTxTailLabel => '送信後ディレイ (Post TX Delay, ms)';
 
   @override
-  String get cracCertTitle => "操作免許の照会";
+  String get cracCertTitle => '操作免許の照会';
 
   @override
-  String get cracCertName => "氏名";
+  String get cracCertName => '氏名';
 
   @override
-  String get cracCertNumber => "免許番号";
+  String get cracCertNumber => '免許番号';
 
   @override
-  String get cracCertId => "身分証明書 ID";
+  String get cracCertId => '身分証明書 ID';
 
   @override
-  String get cracCertPrivacy => "氏名と証明書番号はこの照会の確認にだけ使います。サーバーもアプリも収集しません。結果は本機にだけ残ります。";
+  String get cracCertPrivacy =>
+      '氏名と証明書番号はこの照会の確認にだけ使います。サーバーもアプリも収集しません。結果は本機にだけ残ります。';
 
   @override
-  String get cracCertQuery => "照会";
+  String get cracCertQuery => '照会';
 
   @override
-  String get cracCertQuerying => "照会中…";
+  String get cracCertQuerying => '照会中…';
 
   @override
-  String get cracCertResult => "照会結果";
+  String get cracCertResult => '照会結果';
 
   @override
-  String get cracCertNeedName => "先に氏名を入れてください";
+  String get cracCertNeedName => '先に氏名を入れてください';
 
   @override
-  String get cracCertNeedKey => "免許番号を入れてください";
+  String get cracCertNeedKey => '免許番号を入れてください';
 
   @override
-  String get cracCertNotFound => "記録が見つかりません";
+  String get cracCertNotFound => '記録が見つかりません';
 
   @override
-  String get cracCertFailed => "照会に失敗：";
+  String get cracCertFailed => '照会に失敗：';
 
   @override
-  String cracCertSaved(String call) => "コールサイン $call に記録しました";
+  String cracCertSaved(String call) {
+    return 'コールサイン $call に記録しました';
+  }
 
   @override
-  String cracCertOtherCall(String call) => "この記録は $call のものです。現在のコールサインには記録しません";
+  String cracCertOtherCall(String call) {
+    return 'この記録は $call のものです。現在のコールサインには記録しません';
+  }
 
   @override
-  String get cracCertType => "免許の種類";
+  String get cracCertType => '免許の種類';
 
   @override
-  String get cracCertCall => "コールサイン";
+  String get cracCertCall => 'コールサイン';
 
   @override
-  String get cracCertPassDate => "合格日";
+  String get cracCertPassDate => '合格日';
 
   @override
-  String get cracCertIssueDate => "交付日";
+  String get cracCertIssueDate => '交付日';
 
   @override
-  String get cracCertRegion => "場所";
+  String get cracCertRegion => '場所';
 
   @override
-  String get cracCertValid => "有効期限";
+  String get cracCertValid => '有効期限';
 
   @override
-  String cracCertBadge(String type) => "$type 級免許";
+  String cracCertBadge(String type) {
+    return '$type 級免許';
+  }
 
   @override
-  String get cracCertInfo => "証明書";
+  String get cracCertInfo => '証明書';
 
   @override
-  String get cracCertChecked => "照会日時";
+  String get cracCertChecked => '照会日時';
 
   @override
-  String get cracCertClear => "証明書を削除";
+  String get cracCertClear => '証明書を削除';
 
   @override
-  String get cracCertClearAsk => "削除するとこのページの証明書表示が消えます。いつでも照会し直せます。";
+  String get cracCertClearAsk => '削除するとこのページの証明書表示が消えます。いつでも照会し直せます。';
 
   @override
-  String get cracCertClearDone => "証明書を削除しました";
+  String get cracCertClearDone => '証明書を削除しました';
 
   @override
-  String get devLockTitle => "開発者用の合言葉";
+  String get devLockTitle => '開発者用の合言葉';
 
   @override
-  String get devLockTip => "ロック中。長押しで合言葉を入力";
+  String get devLockTip => 'ロック中。長押しで合言葉を入力';
 
   @override
-  String get devLockWrong => "合言葉が違います";
+  String get devLockWrong => '合言葉が違います';
 
   @override
-  String get cracCertVerified => "確認済み";
+  String get cracCertVerified => '確認済み';
 
   @override
-  String get gpsSampleTitle => "GPS サンプリング間隔";
+  String get gpsSampleTitle => 'GPS サンプリング間隔';
 
   @override
-  String gpsSampleSec(String s) => "$s 秒";
+  String gpsSampleSec(String s) {
+    return '$s 秒';
+  }
 
   @override
-  String get historyRecord => "履歴を記録";
+  String get historyRecord => '履歴を記録';
 
   @override
-  String get historyEmptyOff => "記録は切っています。上のスイッチを入れると記録します。";
+  String get historyEmptyOff => '記録は切っています。上のスイッチを入れると記録します。';
 
   @override
-  String get cracCertClosed => "未公開";
+  String get cracCertClosed => '未公開';
 
   @override
-  String get cracCertWhyRequired => "APRS-IS プロトコルでは、利用者がアマチュア無線家であることを確認する責任と義務がソフトウェア開発者にあります。";
+  String get cracCertWhyRequired =>
+      'APRS-IS プロトコルでは、利用者がアマチュア無線家であることを確認する責任と義務がソフトウェア開発者にあります。';
 
   @override
-  String get cracCertEntry => "操作資格の確認";
+  String get cracCertEntry => '操作資格の確認';
 
   @override
-  String get cracCertVoluntary => "認証は任意です。しなくても同じように使えます。";
+  String get cracCertVoluntary => '認証は任意です。しなくても同じように使えます。';
 
   @override
-  String get cracCertLocal => "照合はプログラムが行い、人手の審査はありません。結果はこの端末にだけ戻り、通過と資格クラスだけを残します。";
+  String get cracCertLocal =>
+      '照合はプログラムが行い、人手の審査はありません。結果はこの端末にだけ戻り、通過と資格クラスだけを残します。';
 
   @override
-  String get oobeCallInvalid => "コールサインの形式が正しくありません。例：BG7LZQ、JA1AA。";
+  String get oobeCallInvalid => 'コールサインの形式が正しくありません。例：BG7LZQ、JA1AA。';
 
   @override
-  String get oobeSsidInvalid => "SSID は数字か英字の 1〜2 文字です。";
+  String get oobeSsidInvalid => 'SSID は数字か英字の 1〜2 文字です。';
 
   @override
-  String get oobeFinishLocal => "完了";
+  String get oobeFinishLocal => '完了';
 
   @override
-  String get oobeDoneTitle => "設定できました";
+  String get oobeDoneTitle => '設定できました';
 
   @override
-  String get oobeDoneLocalNote => "アドレス未入力なので、いまはローカルだけで動きます。オンラインにするときは設定のサーバーに入力してください。";
+  String get oobeDoneLocalNote =>
+      'アドレス未入力なので、いまはローカルだけで動きます。オンラインにするときは設定のサーバーに入力してください。';
 
   @override
-  String oobeDoneConnectNote(String link) => "「完了」を押すと $link に接続します。";
+  String oobeDoneConnectNote(String link) {
+    return '「完了」を押すと $link に接続します。';
+  }
 
   @override
-  String get oobeDoneSymbolLabel => "シンボル";
+  String get oobeDoneSymbolLabel => 'シンボル';
 
   @override
-  String get oobeDoneUnset => "未入力";
+  String get oobeDoneUnset => '未入力';
 
   @override
-  String get oobeDoneMap => "局を見る";
+  String get oobeDoneMap => '局を見る';
 
   @override
-  String get oobeDoneMapDesc => "近くの局は地図と局のタブに出ます。";
+  String get oobeDoneMapDesc => '近くの局は地図と局のタブに出ます。';
 
   @override
-  String get oobeDoneBeacon => "位置を送る";
+  String get oobeDoneBeacon => '位置を送る';
 
   @override
-  String get oobeDoneBeaconDesc => "接続すると、地図ページの下に開始ボタンが出ます。";
+  String get oobeDoneBeaconDesc => '接続すると、地図ページの下に開始ボタンが出ます。';
 
   @override
-  String get oobeDoneManualDesc => "設定にマニュアルがあります。無線機のつなぎ方や送れないときの調べ方が書いてあります。";
+  String get oobeDoneManualDesc => '設定にマニュアルがあります。無線機のつなぎ方や送れないときの調べ方が書いてあります。';
 
   @override
-  String get oobeRestore => "バックアップから復元";
+  String get oobeRestore => 'バックアップから復元';
 
   @override
-  String get trayCloseToTray => "閉じたらトレイに格納";
+  String get trayCloseToTray => '閉じたらトレイに格納';
 
   @override
-  String get trayMenuShow => "ウィンドウを表示";
+  String get trayMenuShow => 'ウィンドウを表示';
 
   @override
-  String get trayMenuHide => "トレイに格納";
+  String get trayMenuHide => 'トレイに格納';
 
   @override
-  String get trayMenuQuit => "APRSLocus を終了";
+  String get trayMenuQuit => 'APRSLocus を終了';
 
   @override
-  String get beaconFuzz => "位置ぼかし";
+  String get beaconFuzz => '位置ぼかし';
 
   @override
-  String get beaconFuzzOff => "オフ";
+  String get beaconFuzzOff => 'オフ';
 
   @override
-  String get beaconFuzz200m => "約 200 m";
+  String get beaconFuzz200m => '約 200 m';
 
   @override
-  String get beaconFuzz2km => "約 2 km";
+  String get beaconFuzz2km => '約 2 km';
 
   @override
-  String get beaconFuzz20km => "約 20 km";
+  String get beaconFuzz20km => '約 20 km';
 
   @override
-  String get subsTitle => "購読";
+  String get subsTitle => '購読';
 
   @override
-  String get subsLead => "局・デジピーター・パケット内の語を監視します。一致したものは下に残ります。";
+  String get subsLead => '局・デジピーター・パケット内の語を監視します。一致したものは下に残ります。';
 
   @override
-  String get subsAdd => "購読を追加";
+  String get subsAdd => '購読を追加';
 
   @override
-  String get subsKindStation => "局";
+  String get subsKindStation => '局';
 
   @override
-  String get subsKindDigi => "デジ";
+  String get subsKindDigi => 'デジ';
 
   @override
-  String get subsKindKeyword => "キーワード";
+  String get subsKindKeyword => 'キーワード';
 
   @override
-  String get subsFieldStation => "コールサイン（SSID 省略可）";
+  String get subsFieldStation => 'コールサイン（SSID 省略可）';
 
   @override
-  String get subsFieldDigi => "デジかゲートウェイのコールサイン";
+  String get subsFieldDigi => 'デジかゲートウェイのコールサイン';
 
   @override
-  String get subsFieldKeyword => "パケットに出る語";
+  String get subsFieldKeyword => 'パケットに出る語';
 
   @override
-  String get subsEmpty => "まだ購読はありません";
+  String get subsEmpty => 'まだ購読はありません';
 
   @override
-  String get subsEmptyNote => "追加すると、一致したパケットがここに出ます。";
+  String get subsEmptyNote => '追加すると、一致したパケットがここに出ます。';
 
   @override
-  String get subsHitsTitle => "一致した記録";
+  String get subsHitsTitle => '一致した記録';
 
   @override
-  String get subsNoHits => "まだ一致はありません。";
+  String get subsNoHits => 'まだ一致はありません。';
 
   @override
-  String subsHitsCount(String n) => "$n 件";
+  String subsHitsCount(String n) {
+    return '$n 件';
+  }
 
   @override
-  String get subsClear => "消去";
+  String get subsClear => '消去';
 
   @override
-  String subsAdded(String v) => "$v を購読しました";
+  String subsAdded(String v) {
+    return '$v を購読しました';
+  }
 
   @override
-  String subsExists(String v) => "$v はすでに購読済みです";
+  String subsExists(String v) {
+    return '$v はすでに購読済みです';
+  }
 
   @override
-  String get subsRemoved => "購読をやめました";
+  String get subsRemoved => '購読をやめました';
 
   @override
-  String get subsMenuOn => "この局を購読";
+  String get subsMenuOn => 'この局を購読';
 
   @override
-  String get subsMenuOff => "購読をやめる";
+  String get subsMenuOff => '購読をやめる';
 
   @override
-  String get subsCopied => "パケットをコピーしました";
+  String get subsCopied => 'パケットをコピーしました';
 
   @override
-  String get msgSendId => "送信 ID";
+  String get msgSendId => '送信 ID';
 
   @override
-  String msgOtherSsid(String to) => "このメッセージは別の SSID 宛てに届きました。$to でも本機 ID でも送信できます。";
+  String msgOtherSsid(String to) {
+    return 'このメッセージは別の SSID 宛てに届きました。$to でも本機 ID でも送信できます。';
+  }
 
   @override
-  String get beaconIncludeLoad => "パソコンの CPU・メモリ使用率";
+  String get beaconIncludeLoad => 'パソコンの CPU・メモリ使用率';
 
   @override
-  String get myOtherSsidLabel => "自分の他の SSID";
+  String get myOtherSsidLabel => '自分の他の SSID';
 
   @override
-  String get ssidCmdActivate => "起動";
+  String get ssidCmdActivate => '起動';
 
   @override
-  String get ssidCmdBeacon => "ビーコン送信";
+  String get ssidCmdBeacon => 'ビーコン送信';
 
   @override
-  String get ssidCmdStop => "送信停止";
+  String get ssidCmdStop => '送信停止';
 
   @override
-  String ssidCmdSent(String call, String cmd) => "$call に送信しました：$cmd";
+  String ssidCmdSent(String call, String cmd) {
+    return '$call に送信しました：$cmd';
+  }
 
   @override
-  String get ssidCmdNoLink => "リンクが繋がっていないため送信できません";
+  String get ssidCmdNoLink => 'リンクが繋がっていないため送信できません';
 
   @override
-  String get msgRecvTitle => "メッセージ受信";
+  String get msgRecvTitle => 'メッセージ受信';
 
   @override
-  String get msgRecvSsid => "他の SSID 宛てのメッセージも受信";
+  String get msgRecvSsid => '他の SSID 宛てのメッセージも受信';
 
   @override
-  String get subsRoleTitle => "何をするか";
+  String get subsRoleTitle => '何をするか';
 
   @override
-  String get subsRoleSource => "自分が発信したもの";
+  String get subsRoleSource => '自分が発信したもの';
 
   @override
-  String get subsRolePath => "中継したもの";
+  String get subsRolePath => '中継したもの';
 
   @override
-  String get subsPacketTitle => "パケット";
+  String get subsPacketTitle => 'パケット';
 
   @override
-  String get subsPacketAll => "すべて";
+  String get subsPacketAll => 'すべて';
 
   @override
-  String get subsPacketBeacon => "ビーコン";
+  String get subsPacketBeacon => 'ビーコン';
 
   @override
-  String get subsPacketMessage => "メッセージ";
+  String get subsPacketMessage => 'メッセージ';
 
   @override
-  String get subsHitSource => "発信";
+  String get subsHitSource => '発信';
 
   @override
-  String get subsHitPath => "中継";
+  String get subsHitPath => '中継';
 
   @override
-  String get myOtherSsidNone => "同じコールサインの他の SSID はまだ受信していません";
+  String get myOtherSsidNone => '同じコールサインの他の SSID はまだ受信していません';
 
   @override
-  String get subsEdit => "購読を編集";
+  String get subsEdit => '購読を編集';
 
   @override
-  String get subsNotify => "通知";
+  String get subsNotify => '通知';
 
   @override
-  String subsNotifyTitle(String value) => "購読ヒット · $value";
+  String subsNotifyTitle(String value) {
+    return '購読ヒット · $value';
+  }
 
   @override
-  String subsNotifyMore(String n) => "ほか $n 件";
+  String subsNotifyMore(String n) {
+    return 'ほか $n 件';
+  }
 
   @override
-  String get coordFormat => "緯度経度の書式";
+  String get coordFormat => '緯度経度の書式';
 
   @override
-  String get coordFormatDec => "十進度";
+  String get coordFormatDec => '十進度';
 
   @override
-  String get coordFormatDm => "度分";
+  String get coordFormatDm => '度分';
 
   @override
-  String get coordFormatDms => "度分秒";
+  String get coordFormatDms => '度分秒';
 
   @override
-  String get mapCenterCoord => "中心の緯度経度";
+  String get mapCenterCoord => '中心の緯度経度';
 
   @override
-  String get oobeServerSkip => "スキップ（あとで設定に入力）";
+  String get oobeServerSkip => 'スキップ（あとで設定に入力）';
 
   @override
-  String get advChannels => "送信先の詳細設定";
+  String get advChannels => '送信先の詳細設定';
 
   @override
-  String get codeContributionEncoding => "中国語エンコード";
+  String get codeContributionEncoding => '中国語エンコード';
 
   @override
-  String get oobeFeatureTitle => "使う機能";
+  String get oobeFeatureTitle => '使う機能';
 
   @override
-  String get oobeFeatureDesc => "オフにしたモジュールは設定に出てきません。あとから「設定 → 機能」で変えられます。";
+  String get oobeFeatureDesc => 'オフにしたモジュールは設定に出てきません。あとから「設定 → 機能」で変えられます。';
 
   @override
-  String get historyOverlay => "履歴の重ね表示";
+  String get historyOverlay => '履歴の重ね表示';
 
   @override
-  String get historyOverlayShare => "画像を共有";
+  String get historyOverlayShare => '画像を共有';
 
   @override
-  String get historyOverlayExport => "画像を書き出す";
+  String get historyOverlayExport => '画像を書き出す';
 
   @override
-  String get historyOverlayExportFailed => "画像を書き出せませんでした";
+  String get historyOverlayExportFailed => '画像を書き出せませんでした';
 
   @override
-  String get historyOverlayEmpty => "重ねて表示できる履歴がまだありません。";
+  String get historyOverlayEmpty => '重ねて表示できる履歴がまだありません。';
 
   @override
-  String get historyOverlayAll => "すべて表示";
+  String get historyOverlayAll => 'すべて表示';
 
   @override
-  String historyOverlaySummary(String days, String total, String km) => "$days/$total 日 · $km";
+  String historyOverlaySummary(String days, String total, String km) {
+    return '$days/$total 日 · $km';
+  }
 
   @override
-  String get powerSave => "省電力モード";
+  String get powerSave => '省電力モード';
 
   @override
-  String get powerSaveTip => "GPS は 30 秒ごと、地図上の局のアニメーションも停止します。";
+  String get powerSaveTip => 'GPS は 30 秒ごと、地図上の局のアニメーションも停止します。';
 
   @override
-  String lowBatteryWarn(String level) => "バッテリー残量 $level%。省電力モードにしますか？";
+  String lowBatteryWarn(String level) {
+    return 'バッテリー残量 $level%。省電力モードにしますか？';
+  }
 
   @override
-  String get syncTitle => "クラウド同期";
+  String get syncTitle => 'クラウド同期';
 
   @override
-  String get syncLead => "メッセージと履歴はサーバーに置かれ、端末を替えても戻せます。";
+  String get syncLead => 'メッセージと履歴はサーバーに置かれ、端末を替えても戻せます。';
 
   @override
-  String get syncAccount => "アカウント";
+  String get syncAccount => 'アカウント';
 
   @override
-  String get syncPassword => "パスワード";
+  String get syncPassword => 'パスワード';
 
   @override
-  String get syncLogin => "ログイン";
+  String get syncLogin => 'ログイン';
 
   @override
-  String get syncLogout => "ログアウト";
+  String get syncLogout => 'ログアウト';
 
   @override
-  String syncLoggedIn(String call) => "$call でログイン中";
+  String syncLoggedIn(String call) {
+    return '$call でログイン中';
+  }
 
   @override
-  String get syncNeedLogin => "先にログイン";
+  String get syncNeedLogin => '先にログイン';
 
   @override
-  String get syncMode => "同期方法";
+  String get syncMode => '同期方法';
 
   @override
-  String get syncModeOff => "オフ";
+  String get syncModeOff => 'オフ';
 
   @override
-  String get syncModeManual => "手動";
+  String get syncModeManual => '手動';
 
   @override
-  String get syncModeAuto => "自動";
+  String get syncModeAuto => '自動';
 
   @override
-  String get syncModeAutoHint => "自動は起動時に一度、その後は上の間隔で動きます。";
+  String get syncModeAutoHint => '自動は起動時に一度、その後は上の間隔で動きます。';
 
   @override
-  String get syncMessages => "メッセージ";
+  String get syncMessages => 'メッセージ';
 
   @override
-  String get syncTracks => "履歴";
+  String get syncTracks => '履歴';
 
   @override
-  String get syncNow => "今すぐ同期";
+  String get syncNow => '今すぐ同期';
 
   @override
-  String get syncRunDone => "同期しました";
+  String get syncRunDone => '同期しました';
 
   @override
-  String get syncClear => "クラウドのデータを消す";
+  String get syncClear => 'クラウドのデータを消す';
 
   @override
-  String get syncClearHint => "サーバー上のこのコールサインのメッセージ・履歴・バックアップを消します。端末側は変わりません。";
+  String get syncClearHint => 'サーバー上のこのコールサインのメッセージ・履歴・バックアップを消します。端末側は変わりません。';
 
   @override
-  String get syncClearAsk => "クラウドのデータを消しますか？";
+  String get syncClearAsk => 'クラウドのデータを消しますか？';
 
   @override
-  String get syncClearDone => "クラウドのデータを消しました";
+  String get syncClearDone => 'クラウドのデータを消しました';
 
   @override
-  String get syncPlainHint => "接続は平文 HTTP です。パスワードも内容も暗号化されません。";
+  String get syncPlainHint => '接続は平文 HTTP です。パスワードも内容も暗号化されません。';
 
   @override
-  String get syncLastAt => "前回の同期";
+  String get syncLastAt => '前回の同期';
 
   @override
-  String get syncNever => "まだ同期していません";
+  String get syncNever => 'まだ同期していません';
 
   @override
-  String get syncFailed => "同期に失敗しました";
+  String get syncFailed => '同期に失敗しました';
 
   @override
-  String syncTrackSummary(String days, String points) => "$days 日 · $points 点";
+  String syncTrackSummary(String days, String points) {
+    return '$days 日 · $points 点';
+  }
 
   @override
-  String syncMsgSummary(String n) => "$n 件";
+  String syncMsgSummary(String n) {
+    return '$n 件';
+  }
 
   @override
-  String get syncBackupElsewhere => "クラウドバックアップは「バックアップと復元」ページで扱います。";
+  String get syncBackupElsewhere => 'クラウドバックアップは「バックアップと復元」ページで扱います。';
 
   @override
-  String get syncNoWeb => "ウェブ版では使えません";
+  String get syncNoWeb => 'ウェブ版では使えません';
 
   @override
-  String get syncBusy => "同期中";
+  String get syncBusy => '同期中';
 
   @override
-  String get backupCloud => "クラウドバックアップ";
+  String get backupCloud => 'クラウドバックアップ';
 
   @override
-  String get backupCloudUpload => "クラウドに保存";
+  String get backupCloudUpload => 'クラウドに保存';
 
   @override
-  String get backupCloudRestore => "クラウドから戻す";
+  String get backupCloudRestore => 'クラウドから戻す';
 
   @override
-  String get backupCloudHint => "クラウドバックアップに履歴は含みません。履歴はクラウド同期が別に保存します。";
+  String get backupCloudHint => 'クラウドバックアップに履歴は含みません。履歴はクラウド同期が別に保存します。';
 
   @override
-  String get backupCloudDone => "クラウドに保存しました";
+  String get backupCloudDone => 'クラウドに保存しました';
 
   @override
-  String get backupCloudEmpty => "クラウドにまだバックアップがありません";
+  String get backupCloudEmpty => 'クラウドにまだバックアップがありません';
 
   @override
-  String get backupCloudFailed => "クラウド操作に失敗しました";
+  String get backupCloudFailed => 'クラウド操作に失敗しました';
 
   @override
-  String get syncServer => "サーバー";
+  String get syncServer => 'サーバー';
 
   @override
-  String get syncServerNow => "使用中のアドレス";
+  String get syncServerNow => '使用中のアドレス';
 
   @override
-  String get syncServerHint => "アドレスを変えると再ログインになります。前のサーバーのデータは移りません。";
+  String get syncServerHint => 'アドレスを変えると再ログインになります。前のサーバーのデータは移りません。';
 
   @override
-  String get syncCloudData => "サーバー上のデータ";
+  String get syncCloudData => 'サーバー上のデータ';
 
   @override
-  String get syncAccountHint => "アカウントはサーバーの許可リストにあるもの。APRSNETCN リンクのページと同じです。";
+  String get syncAccountHint => 'アカウントはサーバーの許可リストにあるもの。APRSNETCN リンクのページと同じです。';
 
   @override
-  String get syncContent => "同期する内容";
+  String get syncContent => '同期する内容';
 
   @override
-  String get syncContentHint => "両方オフにするとログインだけになり、送受信しません。";
+  String get syncContentHint => '両方オフにするとログインだけになり、送受信しません。';
 
   @override
-  String get syncAutoEvery => "自動同期の間隔";
+  String get syncAutoEvery => '自動同期の間隔';
 
   @override
-  String syncEveryMin(String n) => "$n 分";
+  String syncEveryMin(String n) {
+    return '$n 分';
+  }
 
   @override
-  String get syncDevicesTitle => "ログイン中の端末";
+  String get syncDevicesTitle => 'ログイン中の端末';
 
   @override
-  String get syncDeviceThis => "この端末";
+  String get syncDeviceThis => 'この端末';
 
   @override
-  String get syncDeviceRemove => "削除";
+  String get syncDeviceRemove => '削除';
 
   @override
-  String get syncDeviceRemoved => "削除しました。次回の同期には再ログインが必要です。";
+  String get syncDeviceRemoved => '削除しました。次回の同期には再ログインが必要です。';
 
   @override
-  String get syncBackups => "クラウドのバックアップ";
+  String get syncBackups => 'クラウドのバックアップ';
 
   @override
-  String syncBackupsCount(String n) => "計 $n 件";
+  String syncBackupsCount(String n) {
+    return '計 $n 件';
+  }
 
   @override
-  String get syncDeviceHint => "このサーバーにログインした端末の一覧です。削除した端末は次回の同期で再ログインが必要です。";
+  String get syncDeviceHint => 'このサーバーにログインした端末の一覧です。削除した端末は次回の同期で再ログインが必要です。';
 
   @override
-  String get syncNoServer => "先に上の APRSNETCN サーバーのアドレスを入れてください。";
+  String get syncNoServer => '先に上の APRSNETCN サーバーのアドレスを入れてください。';
 
   @override
-  String get acnHttpPort => "HTTP ポート";
+  String get acnHttpPort => 'HTTP ポート';
 
   @override
-  String updatePkgWelcomeTitle(String v) => "バージョン $v へようこそ";
+  String updatePkgWelcomeTitle(String v) {
+    return 'バージョン $v へようこそ';
+  }
 
   @override
-  String get updatePkgWelcomeBody => "新しいバージョンをインストールしました。今回のパッケージは「ダウンロード」に残っています。別の端末に入れるなら残し、容量を空けるなら削除してください。";
+  String get updatePkgWelcomeBody =>
+      '新しいバージョンをインストールしました。今回のパッケージは「ダウンロード」に残っています。別の端末に入れるなら残し、容量を空けるなら削除してください。';
 
   @override
-  String get updatePkgInDownloads => "ダウンロード内";
+  String get updatePkgInDownloads => 'ダウンロード内';
 
   @override
-  String get updatePkgRemember => "次回から同じように処理する";
+  String get updatePkgRemember => '次回から同じように処理する';
 
   @override
-  String get updatePkgDelete => "パッケージを削除";
+  String get updatePkgDelete => 'パッケージを削除';
 
   @override
-  String get updatePkgKeep => "残しておく";
+  String get updatePkgKeep => '残しておく';
 
   @override
-  String get updatePkgKept => "パッケージは「ダウンロード」に残しました";
+  String get updatePkgKept => 'パッケージは「ダウンロード」に残しました';
 
   @override
-  String get updatePkgSigOk => "署名を確認済み";
+  String get updatePkgSigOk => '署名を確認済み';
 
   @override
-  String get updatePkgSigBad => "パッケージの署名がこの端末と一致しないため削除しました。公式の経路から取り直してください。";
+  String get updatePkgSigBad => 'パッケージの署名がこの端末と一致しないため削除しました。公式の経路から取り直してください。';
 
   @override
-  String get updatePkgSigUnknown => "パッケージの署名を読めなかったため削除しました。もう一度ダウンロードしてください。";
+  String get updatePkgSigUnknown => 'パッケージの署名を読めなかったため削除しました。もう一度ダウンロードしてください。';
 
   @override
-  String get updatePkgNoFile => "「ダウンロード」にこのパッケージが見つかりません。もう一度ダウンロードしてください。";
+  String get updatePkgNoFile => '「ダウンロード」にこのパッケージが見つかりません。もう一度ダウンロードしてください。';
 
   @override
-  String get updatePkgAction => "更新パッケージ";
+  String get updatePkgAction => '更新パッケージ';
 
   @override
-  String get updatePkgAfterUpdate => "更新したあと";
+  String get updatePkgAfterUpdate => '更新したあと';
 
   @override
-  String get updatePkgActionAsk => "毎回たずねる";
+  String get updatePkgActionAsk => '毎回たずねる';
 
   @override
-  String get updatePkgActionDelete => "自動で削除";
+  String get updatePkgActionDelete => '自動で削除';
 
   @override
-  String get updatePkgActionKeep => "常に残す";
+  String get updatePkgActionKeep => '常に残す';
 
   @override
-  String get updatePkgSigChecking => "署名を確認しています";
+  String get updatePkgSigChecking => '署名を確認しています';
 
   @override
-  String get updatePkgSigMismatch => "署名がこの端末と一致しません";
+  String get updatePkgSigMismatch => '署名がこの端末と一致しません';
 
   @override
-  String get updatePkgSigUnchecked => "署名を読み取れません";
+  String get updateSigMismatchTitle => '署名が一致しません - 上書きできません';
 
   @override
-  String connectingChannel(String name) => "$name に接続しています";
+  String get updateSigMismatchHelp =>
+      'この APK は端末にインストールされている APRSLocus と署名が異なるため、Android は上書きインストールを拒否します。2.2.0 で署名を変更しました。2.1.x 以前の場合は、先に「バックアップ」でデータを書き出し、旧版をアンインストールしてから新しい APK をインストールしてください。';
 
   @override
+  String get updateSigGoBackup => '先にバックアップ';
 
   @override
+  String get updatePkgSigUnchecked => '署名を読み取れません';
 
   @override
+  String connectingChannel(String name) {
+    return '$name に接続しています';
+  }
 
   @override
+  String get updatePkgWhatsNew => 'このバージョンの変更点';
 
   @override
+  String get updatePkgWelcomeHello => '新しいバージョンをインストールしました。';
 
   @override
+  String get updatePkgDeleteTitle => 'インストーラーを残しますか';
 
   @override
-  String get updatePkgWhatsNew => "このバージョンの変更点";
+  String get powerSaveOn => '省電モードがオンです';
 
   @override
-  String get updatePkgWelcomeHello => "新しいバージョンをインストールしました。";
+  String get powerSaveTurnOff => '省電モードをオフ';
 
   @override
-  String get updatePkgDeleteTitle => "インストーラーを残しますか";
+  String get powerSaveNotice => '画面に表示する';
 
   @override
+  String get msgResend => 'メッセージの再送';
 
   @override
+  String get msgResendTip => '相手から受領通知が来ないときに再送します。';
 
   @override
+  String get msgResendGap => '再送の間隔';
 
   @override
+  String get msgResendTimes => '再送の回数';
 
   @override
-  String get powerSaveOn => "省電モードがオンです";
+  String msgResendSeconds(String n) {
+    return '$n 秒ごと';
+  }
 
   @override
-  String get powerSaveTurnOff => "省電モードをオフ";
+  String msgResendCount(String n) {
+    return '$n 回';
+  }
 
   @override
-  String get powerSaveNotice => "画面に表示する";
+  String msgResendPlan(String gap, String max) {
+    return '$gap 秒ごとに再送 · 最大 $max 回';
+  }
 
   @override
-  String get msgResend => "メッセージの再送";
+  String msgResendWaiting(String s, String done, String max) {
+    return '$s 秒後に再送 · 再送済み $done/$max';
+  }
 
   @override
-  String get msgResendTip => "相手から受領通知が来ないときに再送します。";
+  String msgResendFailed(String max) {
+    return '$max 回再送したが受領通知なし';
+  }
 
   @override
-  String get msgResendGap => "再送の間隔";
+  String msgResendOk(String times) {
+    return '$times 回の再送で受領通知';
+  }
 
   @override
-  String get msgResendTimes => "再送の回数";
+  String get lowBatteryAsk => 'バッテリー低下時に確認';
 
   @override
-  String msgResendSeconds(String n) => "$n 秒ごと";
+  String get msgResendTapRetry => 'タップで再送';
 
   @override
-  String msgResendCount(String n) => "$n 回";
+  String get msgResendNoLink => '使える回線がないため送れません。';
 
   @override
-  String msgResendPlan(String gap, String max) => "$gap 秒ごとに再送 · 最大 $max 回";
-
-  @override
-  String msgResendWaiting(String s, String done, String max) => "$s 秒後に再送 · 再送済み $done/$max";
-
-  @override
-  String msgResendFailed(String max) => "$max 回再送したが受領通知なし";
-
-  @override
-  String msgResendOk(String times) => "$times 回の再送で受領通知";
-
-  @override
-  String get lowBatteryAsk => "バッテリー低下時に確認";
-
-  @override
-  String get msgResendTapRetry => "タップで再送";
-
-  @override
-  String get msgResendNoLink => "使える回線がないため送れません。";
-
-  @override
-  String get msgResendStopped => "再送を中止";
+  String get msgResendStopped => '再送を中止';
 
   @override
   String get rigLinkTitle => 'Hamlib（PC専用）';
 
   @override
-  String get rigLinkLead => 'rigctld 経由で周波数・モード・PTT を制御します。ローカル rigctld は Windows / Linux / macOS のみ。スマートフォンは同じ LAN 上の PC / Raspberry Pi の rigctld に接続できます。';
+  String get rigLinkLead =>
+      'rigctld 経由で周波数・モード・PTT を制御します。ローカル rigctld は Windows / Linux / macOS のみ。スマートフォンは同じ LAN 上の PC / Raspberry Pi の rigctld に接続できます。';
 
   @override
-  String get rigConnection => "接続";
+  String get rigConnection => '接続';
 
   @override
-  String get rigAddr => "アドレス";
+  String get rigAddr => 'アドレス';
 
   @override
-  String get rigAddrHint => "rigctld が動くホスト";
+  String get rigAddrHint => 'rigctld が動くホスト';
 
   @override
-  String get rigStatus => "状態";
+  String get rigStatus => '状態';
 
   @override
-  String get rigFreqMhz => "周波数 (MHz)";
+  String get rigFreqMhz => '周波数 (MHz)';
 
   @override
-  String get rigMode => "モード";
+  String get rigMode => 'モード';
 
   @override
-  String get rigControl => "操作";
+  String get rigControl => '操作';
 
   @override
-  String get rigApply => "無線機に設定";
+  String get rigApply => '無線機に設定';
 
   @override
-  String get rigPttTest => "3 秒送信";
+  String get rigPttTest => '3 秒送信';
 
   @override
-  String get rigConnectNow => "接続";
+  String get rigConnectNow => '接続';
 
   @override
-  String get rigTxLink => "送信";
+  String get rigTxLink => '送信';
 
   @override
-  String get rigKeyTxTitle => "送信中に PTT を押す";
+  String get rigKeyTxTitle => '送信中に PTT を押す';
 
   @override
-  String get rigTxFreq => "送信周波数";
+  String get rigTxMode => '送信モード';
+
+  @override
+  String get rigTxModeKeep => '変更しない';
+
+  @override
+  String get rigTxFreq => '送信周波数';
 
   @override
   String get rigDaemonCard => 'ローカル rigctld（PC専用）';
 
   @override
-  String get rigDaemonSwitch => "APRSLocus から起動";
+  String get rigDesktopOnlyHint =>
+      'スマートフォン / タブレットではローカル rigctld を起動できません。下の「接続」に同じ LAN 上の PC / Raspberry Pi を指定してください。上級者は Termux で rigctld を動かし 127.0.0.1 を指定することもできます。';
 
   @override
-  String get rigDaemonModel => "機種番号";
+  String get rigDaemonSwitch => 'APRSLocus から起動';
 
   @override
-  String get rigDaemonDevice => "シリアルポート";
+  String get rigDaemonModel => '機種番号';
 
   @override
-  String get rigDaemonBaud => "ボーレート";
+  String get rigDaemonDevice => 'シリアルポート';
 
   @override
-  String get rigDaemonState => "実行状態";
+  String get rigDaemonBaud => 'ボーレート';
 
   @override
-  String get rigDaemonRunning => "実行中";
+  String get rigDaemonPickModel => '型番を一覧から選ぶ';
 
   @override
-  String get rigDaemonStopped => "停止中";
+  String get rigDaemonNoModels => '型番一覧を取得できません。rigctld を確認するか、番号を直接入力してください。';
 
   @override
-  String get rigDaemonStarting => "起動中…";
+  String get rigScanPorts => 'シリアルポートを検索';
 
   @override
-  String get rigDaemonExe => "プログラム";
+  String get rigNoPorts => 'シリアルポートが見つかりません。手動で入力してください。';
 
   @override
-  String get rigDaemonRestart => "rigctld を再起動";
+  String get rigDaemonPtt => 'PTT 方法';
 
   @override
-  String get rigDaemonNoBinary => "rigctld が見つかりません。Hamlib を入れるか、上のアドレスを使ってください。";
+  String get rigDaemonLog => 'rigctld ログ';
 
   @override
-  String get rigDaemonNoModel => "先に機種番号を入れてください。";
+  String get rigDaemonLogEmpty => '出力なし';
 
   @override
-  String get rigDaemonInUse => "ポートが使われています。前の rigctld が残っているかもしれません。";
+  String get rigDaemonState => '実行状態';
 
   @override
-  String get rigDaemonExited => "rigctld が起動してすぐ終了しました。機種番号かシリアルポートを確認してください。";
+  String get rigDaemonRunning => '実行中';
 
   @override
-  String get rigDaemonTimeout => "rigctld は動いていますが、ポートに繋がりません。";
+  String get rigDaemonStopped => '停止中';
 
   @override
-  String get rigDaemonFailed => "rigctld が起動できません。";
+  String get rigDaemonStarting => '起動中…';
 
   @override
-  String get rigDaemonUnsupported => "この環境では rigctld を起動できません。";
+  String get rigDaemonExe => 'プログラム';
 
   @override
-  String get rigDaemonPort => "ポート";
+  String get rigDaemonRestart => 'rigctld を再起動';
 
   @override
-  String get ossHamlib => "Hamlib · 無線機制御";
+  String get rigDaemonNoBinary =>
+      'rigctld が見つかりません。Hamlib を入れるか、上のアドレスを使ってください。';
 
   @override
-  String get ossAllLicenses => "オープンソースライセンス";
+  String get rigDaemonNoModel => '先に機種番号を入れてください。';
 
   @override
-  String get ossView => "表示";
+  String get rigDaemonInUse => 'ポートが使われています。前の rigctld が残っているかもしれません。';
 
   @override
-  String get ossBundledNote => "Windows インストーラには Hamlib の rigctld が同梱されています（GPL-2.0-or-later）。";
+  String get rigDaemonExited => 'rigctld が起動してすぐ終了しました。機種番号かシリアルポートを確認してください。';
 
   @override
-  String get onAirTitle => "On-Air Friends";
+  String get rigDaemonTimeout => 'rigctld は動いていますが、ポートに繋がりません。';
 
   @override
-  String get onAirOff => "オフ";
+  String get rigDaemonFailed => 'rigctld が起動できません。';
 
   @override
-  String get onAirNoFreq => "周波数が未設定";
+  String get rigDaemonUnsupported => 'この環境では rigctld を起動できません。';
 
   @override
-  String get onAirNeedServer => "APRS サーバーに接続してください";
+  String get rigDaemonPort => 'ポート';
 
   @override
-  String onAirFriendCount(String n) => "$n 局";
+  String get ossHamlib => 'Hamlib · 無線機制御';
 
   @override
-  String get onAirLead => "守聴周波数をビーコンのコメントに載せると、On-Air Friends をオンにしている人に見えます。";
+  String get ossAllLicenses => 'オープンソースライセンス';
 
   @override
-  String get onAirEnable => "On-Air Friends をオン";
+  String get ossView => '表示';
 
   @override
-  String get onAirFreq => "守聴周波数";
+  String get ossBundledNote =>
+      'Windows インストーラには Hamlib の rigctld が同梱されています（GPL-2.0-or-later）。';
 
   @override
-  String get onAirMode => "モード";
+  String get onAirTitle => 'On-Air Friends';
 
   @override
-  String get onAirExtra => "追加情報";
+  String get onAirOff => 'オフ';
 
   @override
-  String get onAirExtraHint => "アンテナ・出力など。空でも可";
+  String get onAirNoFreq => '周波数が未設定';
 
   @override
-  String get onAirSave => "保存";
+  String get onAirNeedServer => 'APRS サーバーに接続してください';
 
   @override
-  String get onAirSaved => "保存しました";
+  String onAirFriendCount(String n) {
+    return '$n 局';
+  }
 
   @override
-  String get onAirFreqBad => "周波数は 145.500 のように入力";
+  String get onAirLead => '守聴周波数をビーコンのコメントに載せると、On-Air Friends をオンにしている人に見えます。';
 
   @override
-  String get onAirFriends => "オンエアの局";
+  String get onAirEnable => 'On-Air Friends をオン';
 
   @override
-  String get onAirEmpty => "30 分以内にオンエアの局はいません。";
+  String get onAirFreq => '守聴周波数';
 
   @override
-  String get onAirFilterFreq => "周波数で絞り込む";
+  String get onAirMode => 'モード';
 
   @override
-  String get onAirFilterAll => "すべて";
+  String get onAirExtra => '追加情報';
 
   @override
-  String get onAirQso => "交信の約束";
+  String get onAirExtraHint => 'アンテナ・出力など。空でも可';
 
   @override
-  String get onAirQsoHint => "交信の約束を一言";
+  String get onAirLegacyCompat => '旧版との互換';
 
   @override
-  String get onAirQsoSend => "送信";
+  String get onAirLegacyCompatHint =>
+      '旧版の OAF: セグメントも併記し、2.1.5 以前のクライアントでも読めるようにします（コメントは長くなります）。';
 
   @override
-  String get onAirQsoSent => "送信しました";
+  String get onAirSave => '保存';
 
   @override
-  String get onAirQsoNoLink => "メッセージのリンクが未接続です。「サーバー」で接続してください。";
+  String get onAirSaved => '保存しました';
 
   @override
-  String get onAirTtlNote => "30 分以内に受信した局だけを表示します。";
+  String get onAirFreqBad => '周波数は 145.500 のように入力';
 
   @override
-  String get satQso => "衛星 QSO";
+  String get onAirFriends => 'オンエアの局';
 
   @override
-  String get satLead => "星暦を同期して衛星を選ぶと、次のパスがビーコンに付きます。";
+  String get onAirEmpty => '30 分以内にオンエアの局はいません。';
 
   @override
-  String get satSync => "星暦を同期";
+  String get onAirFilterFreq => '周波数で絞り込む';
 
   @override
-  String get satSyncOk => "星暦を更新しました";
+  String get onAirFilterAll => 'すべて';
 
   @override
-  String get satSyncFail => "星暦を取得できませんでした。後でもう一度";
+  String get onAirQso => '交信の約束';
 
   @override
-  String get satSatellite => "衛星";
+  String get onAirQsoHint => '交信の約束を一言';
 
   @override
-  String get satNextPass => "次のパス";
+  String get onAirQsoSend => '送信';
 
   @override
-  String satPass(String pass, String el) => "$pass · 最大 $el°";
+  String get onAirQsoSent => '送信しました';
 
   @override
-  String get satNoPass => "24 時間以内にパスなし";
+  String get onAirQsoNoLink => 'メッセージのリンクが未接続です。「サーバー」で接続してください。';
 
   @override
-  String get satNeedSync => "先に星暦を同期";
+  String get onAirTtlNote => '30 分以内に受信した局だけを表示します。';
 
   @override
-  String get satEstimate => "パス時刻は星暦からの推算で、数分ずれることがあります。";
+  String get satQso => '衛星 QSO';
 
   @override
-  String satFriend(String name, String pass) => "$name $pass";
+  String get satLead => '星暦を同期して衛星を選ぶと、次のパスがビーコンに付きます。';
 
   @override
-  String onAirSameFreq(String n) => "$n 局が同周波";
+  String get satSync => '星暦を同期';
 
   @override
-  String get mapOnlyOnAir => "On-Air 友台のみ";
+  String get satSyncOk => '星暦を更新しました';
 
   @override
-  String get satAddTle => "衛星を追加";
+  String get satSyncFail => '星暦を取得できませんでした。後でもう一度';
 
   @override
-  String get satTlePaste => "3 行を貼り付け：名前と 2 行のデータ";
+  String get satSatellite => '衛星';
 
   @override
-  String get satTleBad => "TLE の形式が違います";
+  String get satNextPass => '次のパス';
 
   @override
-  String get satDelete => "削除";
+  String satPass(String pass, String el) {
+    return '$pass · 最大 $el°';
+  }
 
   @override
-  String get satCustom => "カスタム";
+  String get satNoPass => '24 時間以内にパスなし';
 
   @override
-  String get onAirModeCustom => "カスタム";
+  String get satNeedSync => '先に星暦を同期';
 
   @override
-  String get onAirModeCustomHint => "モード（例：FM）";
+  String get satEstimate => 'パス時刻は星暦からの推算で、数分ずれることがあります。';
 
   @override
-  String get onAirModeBad => "モードは英数字と + / . だけ";
+  String satFriend(String name, String pass) {
+    return '$name $pass';
+  }
 
+  @override
+  String onAirSameFreq(String n) {
+    return '$n 局が同周波';
+  }
+
+  @override
+  String get mapOnlyOnAir => 'On-Air 友台のみ';
+
+  @override
+  String get satAddTle => '衛星を追加';
+
+  @override
+  String get satTlePaste => '3 行を貼り付け：名前と 2 行のデータ';
+
+  @override
+  String get satTleBad => 'TLE の形式が違います';
+
+  @override
+  String get satDelete => '削除';
+
+  @override
+  String get satCustom => 'カスタム';
+
+  @override
+  String get featureModeTitle => 'モードと機能';
+
+  @override
+  String get featureModeDesc => 'Lite モード、APRS 衛星モード、モジュール';
+
+  @override
+  String get featureModes => 'モード';
+
+  @override
+  String get satMode => 'APRS 衛星モード';
+
+  @override
+  String get satModeDesc => 'パス・ドップラー・衛星周波数。RF パスは衛星パス（既定 ARISS）。';
+
+  @override
+  String get satModeOpen => '衛星パネルを開く';
+
+  @override
+  String get satElevation => '仰角';
+
+  @override
+  String get satRange => '距離';
+
+  @override
+  String get satRangeRate => '距離変化率';
+
+  @override
+  String get satUplink => 'アップリンク';
+
+  @override
+  String get satDownlink => 'ダウンリンク';
+
+  @override
+  String get satDoppler => 'ドップラー補正';
+
+  @override
+  String get satPath => '衛星パス';
+
+  @override
+  String get satPathHint =>
+      '衛星モードでは TNC / オーディオの RF パスをこの値にします（ISS APRS は ARISS）。';
+
+  @override
+  String get satCopyDown => 'ダウンリンクをコピー';
+
+  @override
+  String get satUseAsOnAir => '自分の受信周波数にする';
+
+  @override
+  String get satAos => '出現';
+
+  @override
+  String get satLos => '消失';
+
+  @override
+  String get satNoPosition => '位置情報が必要です。';
+
+  @override
+  String get satDopplerHint => 'アップリンクは衛星到達時に公称周波数になるよう補正し、ダウンリンクは受信周波数に追従します。';
+
+  @override
+  String get satCopied => 'コピーしました';
+
+  @override
+  String get satPoint => '衛星を指す';
+
+  @override
+  String get satPointHint => '矢印に合わせて端末を回し、仰角の高さまで持ち上げます。';
+
+  @override
+  String get satPointNoCompass => 'この端末にはコンパスがないため、相対方向を表示できません。';
+
+  @override
+  String get satPointBelow => '衛星は地平線の下です。次のパスを待ってください。';
+
+  @override
+  String get satPointTurnRight => '右へ';
+
+  @override
+  String get satPointTurnLeft => '左へ';
+
+  @override
+  String get satPointAligned => '方向一致';
+
+  @override
+  String get satPointElev => '見上げる';
+
+  @override
+  String get satPointTarget => '目標方位';
+
+  @override
+  String get satMini => 'ミニ窓';
+
+  @override
+  String get satMiniOn => 'ミニ窓を表示中 - 他のアプリからもワンタップ送信';
+
+  @override
+  String get satMiniOff => 'ミニ窓を閉じました';
+
+  @override
+  String get satMiniPermission => 'ミニ窓には「他のアプリの上に重ねて表示」権限が必要です';
+
+  @override
+  String get satMiniUnsupported => 'ミニ窓は Android のみ対応';
+
+  @override
+  String get satMiniTip =>
+      'オンにすると他のアプリの上に小窓が浮かび、パスまでの残り時間・方位/仰角・ドップラー補正した周波数・ワンタップ送信が使えます。';
+
+  @override
+  String get satSent => '送信しました';
+
+  @override
+  String get satCatalog => '衛星カタログ';
+
+  @override
+  String get satPasses => 'パス一覧';
+
+  @override
+  String get satFavorites => 'お気に入り';
+
+  @override
+  String get satFavHint => 'パス一覧はお気に入りの衛星だけを計算します。☆ で追加できます。';
+
+  @override
+  String get satNoFavorites => 'お気に入りがありません。☆ で追加するとパス一覧に表示されます。';
+
+  @override
+  String get satFavAprs => 'APRS 衛星をお気に入り';
+
+  @override
+  String get sat24h => '24 時間';
+
+  @override
+  String get sat48h => '48 時間';
+
+  @override
+  String get sat72h => '72 時間';
+
+  @override
+  String get satAutoDoppler => 'ドップラー自動補正';
+
+  @override
+  String get satAutoDopplerHint =>
+      'パス中は 2 秒ごとにドップラー補正したダウンリンクを無線機へ送ります（rigctld 必須）。';
+
+  @override
+  String get satTransponders => 'トランスポンダ';
+
+  @override
+  String get satNoTransponders =>
+      'この衛星の内蔵トランスポンダはありません。アップリンク/ダウンリンクを手入力してください。';
+
+  @override
+  String get satApply => '適用';
+
+  @override
+  String get satRigOff => '無線機未接続：「無線機制御」で rigctld に接続してください';
+
+  @override
+  String get satHeading => '向き';
+
+  @override
+  String get satPhonePitch => '端末の仰角';
+
+  @override
+  String get satTone => 'トーン';
+
+  @override
+  String get satTune => '無線機に合わせる';
+
+  @override
+  String get satLinkNeeded => '衛星には TNC / オーディオの RF リンクが必要です（現在はネットワーク）。';
+
+  @override
+  String get satAosNow => '衛星が出現しました！';
+
+  @override
+  String get satInPass => 'パス中';
+
+  @override
+  String get satWaitAos => 'パス待ち';
+
+  @override
+  String get satPassOver => 'パス終了';
+
+  @override
+  String get onAirModeCustom => 'カスタム';
+
+  @override
+  String get onAirModeCustomHint => 'モード（例：FM）';
+
+  @override
+  String get onAirModeBad => 'モードは英数字と + / . だけ';
+
+  @override
+  String get qsyRequest => 'QSY リクエスト';
+
+  @override
+  String get qsySetMine => '自分の受信周波数にする';
+
+  @override
+  String get qsySetDone => '受信周波数に設定しました';
+
+  @override
+  String get qsyAuto => '相手が自動 QSY を要求（拒否できます）';
+
+  @override
+  String get qsyNow => '相手が即時 QSY を要求';
+
+  @override
+  String get qsyManual => '相手が手動 QSY を要求';
 }

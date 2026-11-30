@@ -1471,6 +1471,7 @@
   "heatLevelMid": "中",
   "heatLevelHigh": "强",
   "mapLabelsAlways": "始终显示地图标签",
+  "mapRecent": "只显示最近",
   "mapLabelsAlwaysDesc": "无论台站多少、缩放多小，都在地图上显示每个台站的呼号标签。",
   "startFromFavorites": "从收藏台站开始",
   "boxConnectAction": "连接盒子",

@@ -3532,6 +3532,13 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                   value: st.mapLabelsAlways,
                   color: C.blue,
                   onChanged: (v) => st.setMapLabelsAlways(v)),
+              SettingsChoice<int>(
+                S.of(context).mapRecent,
+                value: st.mapRecentHours,
+                options: const [1, 3, 6, 12, 24, 0],
+                labelOf: (v) => v == 0 ? S.of(context).all : '$v h',
+                onChanged: st.setMapRecentHours,
+              ),
               SettingsNavRow(
                 title: S.of(context).offlineMap,
                 subtitle: S.of(context).offlineMapDesc,

@@ -1728,7 +1728,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobeServerTitle.
   ///
   /// In zh, this message translates to:
-  /// **'APRS-IS 服务器（可选）'**
+  /// **'服务器（可选）'**
   String get oobeServerTitle;
 
   /// No description provided for @weatherData.
@@ -1890,13 +1890,13 @@ abstract class AppLocalizations {
   /// No description provided for @connectionCat.
   ///
   /// In zh, this message translates to:
-  /// **'连接'**
+  /// **'服务器'**
   String get connectionCat;
 
   /// No description provided for @connectionCatDesc.
   ///
   /// In zh, this message translates to:
-  /// **'服务器 · 过滤范围'**
+  /// **'两条链路与过滤范围'**
   String get connectionCatDesc;
 
   /// No description provided for @displayCat.
@@ -2034,7 +2034,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectionSettingsSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'APRS-IS 服务器与接收范围'**
+  /// **'两条链路可以同时在线，报文两边各收一份。'**
   String get connectionSettingsSubtitle;
 
   /// No description provided for @chatSettingsSubtitle.
@@ -2805,6 +2805,240 @@ abstract class AppLocalizations {
   /// **'权限'**
   String get agentPermissions;
 
+  /// No description provided for @agentMemory.
+  ///
+  /// In zh, this message translates to:
+  /// **'长期记忆'**
+  String get agentMemory;
+
+  /// No description provided for @agentMemoryDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'让智能体跨对话记住你的偏好与常用信息'**
+  String get agentMemoryDesc;
+
+  /// No description provided for @agentMemoryOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用长期记忆'**
+  String get agentMemoryOn;
+
+  /// No description provided for @agentMemoryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'智能体可自行调用「记住 / 忘记」工具，也可由你直接说「记住…」。记忆只存在本机。'**
+  String get agentMemoryHint;
+
+  /// No description provided for @agentMemoryEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无记忆。对智能体说「记住…」即可添加。'**
+  String get agentMemoryEmpty;
+
+  /// No description provided for @agentMemoryClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空全部记忆'**
+  String get agentMemoryClear;
+
+  /// No description provided for @agentMemoryClearConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定清空全部长期记忆？此操作不可撤销。'**
+  String get agentMemoryClearConfirm;
+
+  /// No description provided for @agentCompress.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话压缩'**
+  String get agentCompress;
+
+  /// No description provided for @agentCompressDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史变长时自动把旧对话折叠成摘要，省上下文'**
+  String get agentCompressDesc;
+
+  /// No description provided for @agentCompressOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用自动压缩'**
+  String get agentCompressOn;
+
+  /// No description provided for @agentCompressHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'超过约 40 条消息时自动压缩。摘要会保留在系统提示里，最近的对话不受影响。'**
+  String get agentCompressHint;
+
+  /// No description provided for @agentCompressNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即压缩'**
+  String get agentCompressNow;
+
+  /// No description provided for @agentCompressNothing.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可压缩的内容'**
+  String get agentCompressNothing;
+
+  /// No description provided for @agentCompressDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已压缩对话'**
+  String get agentCompressDone;
+
+  /// No description provided for @agentAllowNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许联网请求'**
+  String get agentAllowNetwork;
+
+  /// No description provided for @agentAllowNetworkDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许智能体主动发起 HTTP 请求（GET / POST / PUT / DELETE…）。默认关闭；开启后每次请求仍需你确认。'**
+  String get agentAllowNetworkDesc;
+
+  /// No description provided for @agentNoFinalAnswer.
+  ///
+  /// In zh, this message translates to:
+  /// **'已达到本轮的连续操作次数上限，没能给出结论。再发一句「继续」让它接着做。'**
+  String get agentNoFinalAnswer;
+
+  /// No description provided for @agentTool_http_request.
+  ///
+  /// In zh, this message translates to:
+  /// **'发起网络请求'**
+  String get agentTool_http_request;
+
+  /// No description provided for @agentTool_save_memory.
+  ///
+  /// In zh, this message translates to:
+  /// **'记住一条信息'**
+  String get agentTool_save_memory;
+
+  /// No description provided for @agentTool_list_memories.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看记忆'**
+  String get agentTool_list_memories;
+
+  /// No description provided for @agentTool_forget_memory.
+  ///
+  /// In zh, this message translates to:
+  /// **'忘记一条信息'**
+  String get agentTool_forget_memory;
+
+  /// No description provided for @huangyanTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'黄岩岛'**
+  String get huangyanTitle;
+
+  /// No description provided for @huangyanBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏台站 · 中国固有领土'**
+  String get huangyanBadge;
+
+  /// No description provided for @huangyanTagline.
+  ///
+  /// In zh, this message translates to:
+  /// **'南海中沙群岛东部的环礁，中国固有领土'**
+  String get huangyanTagline;
+
+  /// No description provided for @huangyanShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'中国固有领土 · 南海中沙群岛东部环礁'**
+  String get huangyanShort;
+
+  /// No description provided for @huangyanGrid.
+  ///
+  /// In zh, this message translates to:
+  /// **'OL98gd'**
+  String get huangyanGrid;
+
+  /// No description provided for @huangyanGeoHead.
+  ///
+  /// In zh, this message translates to:
+  /// **'地理位置'**
+  String get huangyanGeoHead;
+
+  /// No description provided for @huangyanGeoBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'黄岩岛（又称民主礁）位于南海中沙群岛东部，是一个呈等腰三角形的大环礁，周长约 55 公里，礁盘面积约 150 平方公里，其中包括长约 15 公里的潟湖。礁缘多数隐没于水下，退潮时可见部分礁块露出海面，是中沙群岛中唯一露出水面的岛礁。'**
+  String get huangyanGeoBody;
+
+  /// No description provided for @huangyanHistoryHead.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史由来'**
+  String get huangyanHistoryHead;
+
+  /// No description provided for @huangyanHistory1.
+  ///
+  /// In zh, this message translates to:
+  /// **'中国很早便有关于黄岩岛的历史记载。元代天文学家郭守敬奉旨「四海测验」，1297 年曾在该海域设立观测点；此后历代官方舆图与航海文献均把黄岩岛列入中国版图，海南、广东一带渔民世代在此海域捕鱼作业，并称之为「黄岩」，西方海图后沿称 Scarborough Shoal。'**
+  String get huangyanHistory1;
+
+  /// No description provided for @huangyanHistory2.
+  ///
+  /// In zh, this message translates to:
+  /// **'现代以来，中国政府一直对黄岩岛及其附近海域行使主权和管辖。1983 年，中国地名委员会正式公布标准名称为「黄岩岛」。'**
+  String get huangyanHistory2;
+
+  /// No description provided for @huangyanHamHead.
+  ///
+  /// In zh, this message translates to:
+  /// **'业余无线电'**
+  String get huangyanHamHead;
+
+  /// No description provided for @huangyanHamBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'在业余无线电领域，黄岩岛以 DXCC 实体呼号前缀 BS7 为人熟知。1995 年，中国与多国爱好者联合发起 BS7H 远征，让这片环礁首次出现在全球广播电台的日志之中，此后被称为「稀有而令人向往」的 DX 目的地。'**
+  String get huangyanHamBody;
+
+  /// No description provided for @huangyanLegal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本卡片所引资料仅用于业余无线电科普展示。黄岩岛是中国固有领土，中国对其及其附近海域拥有无可争辩的主权。'**
+  String get huangyanLegal;
+
+  /// No description provided for @huangyanTagReef.
+  ///
+  /// In zh, this message translates to:
+  /// **'珊瑚环礁'**
+  String get huangyanTagReef;
+
+  /// No description provided for @huangyanTagDxcc.
+  ///
+  /// In zh, this message translates to:
+  /// **'DXCC BS7'**
+  String get huangyanTagDxcc;
+
+  /// No description provided for @huangyanTagAxis.
+  ///
+  /// In zh, this message translates to:
+  /// **'中沙群岛'**
+  String get huangyanTagAxis;
+
+  /// No description provided for @huangyanFootNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'资料整理自公开地理与历史文献，仅供科普参考。'**
+  String get huangyanFootNote;
+
+  /// No description provided for @huangyanOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开介绍页'**
+  String get huangyanOpen;
+
   /// No description provided for @agentTabConnection.
   ///
   /// In zh, this message translates to:
@@ -3123,6 +3357,60 @@ abstract class AppLocalizations {
   /// **'暂停/恢复任务'**
   String get agentTool_set_task_enabled;
 
+  /// No description provided for @agentTool_list_strategy.
+  ///
+  /// In zh, this message translates to:
+  /// **'列出策略图层'**
+  String get agentTool_list_strategy;
+
+  /// No description provided for @agentTool_strategy_add_point.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加标点'**
+  String get agentTool_strategy_add_point;
+
+  /// No description provided for @agentTool_strategy_add_rally.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加集合点'**
+  String get agentTool_strategy_add_rally;
+
+  /// No description provided for @agentTool_strategy_add_circle.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加圆圈'**
+  String get agentTool_strategy_add_circle;
+
+  /// No description provided for @agentTool_strategy_add_line.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加划线'**
+  String get agentTool_strategy_add_line;
+
+  /// No description provided for @agentTool_strategy_update.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改策略元素'**
+  String get agentTool_strategy_update;
+
+  /// No description provided for @agentTool_strategy_delete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除策略元素'**
+  String get agentTool_strategy_delete;
+
+  /// No description provided for @agentTool_strategy_clear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空策略图层'**
+  String get agentTool_strategy_clear;
+
+  /// No description provided for @agentTool_strategy_request_snapshot.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求重播图层'**
+  String get agentTool_strategy_request_snapshot;
+
   /// No description provided for @agentTool_unknown.
   ///
   /// In zh, this message translates to:
@@ -3200,233 +3488,47 @@ abstract class AppLocalizations {
   /// **'智能体会把你与它的对话内容，以及它读取到的本机数据（如台站、位置、消息、设置等），发送给你所配置的第三方大模型服务（如 OpenAI、DeepSeek、自建接口等）进行处理。请勿在对话中提供国家秘密、商业秘密、个人隐私或敏感位置信息。\n\n请自行确认你所选择的模型服务合法合规，并自行承担因数据出境、个人信息处理等产生的责任。我们不运营任何上述服务，与其也不存在隶属、代理或合作关系。\n\n智能体默认只能读取数据；发送消息、修改设置等有副作用的操作需要你在聊天框内单独授权并逐次确认，你也可以随时关闭智能体。\n\n点击「同意并启用」表示你已阅读、理解并接受上述内容（详见《用户协议》智能体相关条款）。'**
   String get agentNoticeBody;
 
-  /// No description provided for @agentMemory.
+  /// No description provided for @agentStreamReply.
   ///
   /// In zh, this message translates to:
-  /// **'长期记忆'**
-  String get agentMemory;
+  /// **'逐字回复'**
+  String get agentStreamReply;
 
-  /// No description provided for @agentMemoryDesc.
+  /// No description provided for @agentStreamReplyDesc.
   ///
   /// In zh, this message translates to:
-  /// **'让智能体跨对话记住你的偏好与常用信息'**
-  String get agentMemoryDesc;
+  /// **'模型边生成边显示。后端不支持流式时自动退回整段显示，不会少一句回复。'**
+  String get agentStreamReplyDesc;
 
-  /// No description provided for @agentMemoryOn.
+  /// No description provided for @agentToolHistory.
   ///
   /// In zh, this message translates to:
-  /// **'启用长期记忆'**
-  String get agentMemoryOn;
+  /// **'工具操作历史'**
+  String get agentToolHistory;
 
-  /// No description provided for @agentMemoryHint.
+  /// No description provided for @agentToolHistoryEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'智能体可自行调用「记住 / 忘记」工具，也可由你直接说「记住…」。记忆只存在本机。'**
-  String get agentMemoryHint;
+  /// **'还没有工具操作记录。让智能体帮你做点事，这里会一条条记下来。'**
+  String get agentToolHistoryEmpty;
 
-  /// No description provided for @agentMemoryEmpty.
+  /// No description provided for @agentToolWorking.
   ///
   /// In zh, this message translates to:
-  /// **'暂无记忆。对智能体说「记住…」即可添加。'**
-  String get agentMemoryEmpty;
+  /// **'正在操作：{tool}'**
+  String agentToolWorking(String tool);
 
-  /// No description provided for @agentMemoryClear.
+  /// No description provided for @agentToolDenied.
   ///
   /// In zh, this message translates to:
-  /// **'清空全部记忆'**
-  String get agentMemoryClear;
+  /// **'已拒绝'**
+  String get agentToolDenied;
 
-  /// No description provided for @agentMemoryClearConfirm.
+  /// No description provided for @agentToolFailed.
   ///
   /// In zh, this message translates to:
-  /// **'确定清空全部长期记忆？此操作不可撤销。'**
-  String get agentMemoryClearConfirm;
-
-  /// No description provided for @agentCompress.
-  ///
-  /// In zh, this message translates to:
-  /// **'对话压缩'**
-  String get agentCompress;
-
-  /// No description provided for @agentCompressDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'历史变长时自动把旧对话折叠成摘要，省上下文'**
-  String get agentCompressDesc;
-
-  /// No description provided for @agentCompressOn.
-  ///
-  /// In zh, this message translates to:
-  /// **'启用自动压缩'**
-  String get agentCompressOn;
-
-  /// No description provided for @agentCompressHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'超过约 40 条消息时自动压缩。摘要会保留在系统提示里，最近的对话不受影响。'**
-  String get agentCompressHint;
-
-  /// No description provided for @agentCompressNow.
-  ///
-  /// In zh, this message translates to:
-  /// **'立即压缩'**
-  String get agentCompressNow;
-
-  /// No description provided for @agentCompressNothing.
-  ///
-  /// In zh, this message translates to:
-  /// **'没有可压缩的内容'**
-  String get agentCompressNothing;
-
-  /// No description provided for @agentCompressDone.
-  ///
-  /// In zh, this message translates to:
-  /// **'已压缩对话'**
-  String get agentCompressDone;
-
-  /// No description provided for @agentAllowNetwork.
-  ///
-  /// In zh, this message translates to:
-  /// **'允许联网请求'**
-  String get agentAllowNetwork;
-
-  /// No description provided for @agentAllowNetworkDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'允许智能体主动发起 HTTP 请求（GET / POST / PUT / DELETE…）。默认关闭；开启后每次请求仍需你确认。'**
-  String get agentAllowNetworkDesc;
-
-  /// No description provided for @agentTool_http_request.
-  ///
-  /// In zh, this message translates to:
-  /// **'发起网络请求'**
-  String get agentTool_http_request;
-
-  /// No description provided for @agentTool_save_memory.
-  ///
-  /// In zh, this message translates to:
-  /// **'记住一条信息'**
-  String get agentTool_save_memory;
-
-  /// No description provided for @agentTool_list_memories.
-  ///
-  /// In zh, this message translates to:
-  /// **'查看记忆'**
-  String get agentTool_list_memories;
-
-  /// No description provided for @agentTool_forget_memory.
-  ///
-  /// In zh, this message translates to:
-  /// **'忘记一条信息'**
-  String get agentTool_forget_memory;
-
-  /// No description provided for @huangyanTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'黄岩岛'**
-  String get huangyanTitle;
-
-  /// No description provided for @huangyanBadge.
-  ///
-  /// In zh, this message translates to:
-  /// **'隐藏台站 · 中国固有领土'**
-  String get huangyanBadge;
-
-  /// No description provided for @huangyanTagline.
-  ///
-  /// In zh, this message translates to:
-  /// **'南海中沙群岛东部的环礁，中国固有领土'**
-  String get huangyanTagline;
-
-  /// No description provided for @huangyanShort.
-  ///
-  /// In zh, this message translates to:
-  /// **'中国固有领土 · 南海中沙群岛东部环礁'**
-  String get huangyanShort;
-
-  /// No description provided for @huangyanGrid.
-  ///
-  /// In zh, this message translates to:
-  /// **'OL98gd'**
-  String get huangyanGrid;
-
-  /// No description provided for @huangyanGeoHead.
-  ///
-  /// In zh, this message translates to:
-  /// **'地理位置'**
-  String get huangyanGeoHead;
-
-  /// No description provided for @huangyanGeoBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'黄岩岛（又称民主礁）位于南海中沙群岛东部，是一个呈等腰三角形的大环礁，周长约 55 公里，礁盘面积约 150 平方公里，其中包括长约 15 公里的潟湖。礁缘多数隐没于水下，退潮时可见部分礁块露出海面，是中沙群岛中唯一露出水面的岛礁。'**
-  String get huangyanGeoBody;
-
-  /// No description provided for @huangyanHistoryHead.
-  ///
-  /// In zh, this message translates to:
-  /// **'历史由来'**
-  String get huangyanHistoryHead;
-
-  /// No description provided for @huangyanHistory1.
-  ///
-  /// In zh, this message translates to:
-  /// **'中国很早便有关于黄岩岛的历史记载。元代天文学家郭守敬奉旨「四海测验」，1297 年曾在该海域设立观测点；此后历代官方舆图与航海文献均把黄岩岛列入中国版图，海南、广东一带渔民世代在此海域捕鱼作业，并称之为「黄岩」，西方海图后沿称 Scarborough Shoal。'**
-  String get huangyanHistory1;
-
-  /// No description provided for @huangyanHistory2.
-  ///
-  /// In zh, this message translates to:
-  /// **'现代以来，中国政府一直对黄岩岛及其附近海域行使主权和管辖。1983 年，中国地名委员会正式公布标准名称为「黄岩岛」。'**
-  String get huangyanHistory2;
-
-  /// No description provided for @huangyanHamHead.
-  ///
-  /// In zh, this message translates to:
-  /// **'业余无线电'**
-  String get huangyanHamHead;
-
-  /// No description provided for @huangyanHamBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'在业余无线电领域，黄岩岛以 DXCC 实体呼号前缀 BS7 为人熟知。1995 年，中国与多国爱好者联合发起 BS7H 远征，让这片环礁首次出现在全球广播电台的日志之中，此后被称为「稀有而令人向往」的 DX 目的地。'**
-  String get huangyanHamBody;
-
-  /// No description provided for @huangyanLegal.
-  ///
-  /// In zh, this message translates to:
-  /// **'本卡片所引资料仅用于业余无线电科普展示。黄岩岛是中国固有领土，中国对其及其附近海域拥有无可争辩的主权。'**
-  String get huangyanLegal;
-
-  /// No description provided for @huangyanTagReef.
-  ///
-  /// In zh, this message translates to:
-  /// **'珊瑚环礁'**
-  String get huangyanTagReef;
-
-  /// No description provided for @huangyanTagDxcc.
-  ///
-  /// In zh, this message translates to:
-  /// **'DXCC BS7'**
-  String get huangyanTagDxcc;
-
-  /// No description provided for @huangyanTagAxis.
-  ///
-  /// In zh, this message translates to:
-  /// **'中沙群岛'**
-  String get huangyanTagAxis;
-
-  /// No description provided for @huangyanFootNote.
-  ///
-  /// In zh, this message translates to:
-  /// **'资料整理自公开地理与历史文献，仅供科普参考。'**
-  String get huangyanFootNote;
-
-  /// No description provided for @huangyanOpen.
-  ///
-  /// In zh, this message translates to:
-  /// **'打开介绍页'**
-  String get huangyanOpen;
+  /// **'失败'**
+  String get agentToolFailed;
 
   /// No description provided for @codeContributionTranslation.
   ///
@@ -3535,6 +3637,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'环路拒收（条）'**
   String get igateStatBlocked;
+
+  /// No description provided for @igateStatOwn.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机呼号拒收（条）'**
+  String get igateStatOwn;
+
+  /// No description provided for @igateAllowOwn.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许本机呼号的射频包上传'**
+  String get igateAllowOwn;
+
+  /// No description provided for @igateAllowOwnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认关闭：网关不会把「源呼号等于本机呼号」的射频报文上传 APRS-IS（iGate 规范，避免自己已经发过的报文重复注入）。但有些电台（如 RT-950 Pro）自己的 APRS 信标只在本地发射、不经互联网，唯一出口就是这条蓝牙链路 —— 此时它会被永久挡在互联网之外。打开后这类报文也会上传（路径同样带 qAR,本机呼号）。前提是电台确实把自发帧回传给了 TNC：先在设备页看连接后的「收帧」数有没有随电台发射而增长。'**
+  String get igateAllowOwnHint;
 
   /// No description provided for @igateRfDown.
   ///
@@ -5227,507 +5347,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'切换数据来源会断开当前连接'**
   String get dataSourceSwitchHint;
-  /// No description provided for @rigDesktopOnlyHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机 / 平板不能启动本机 rigctld。请在下面的「连接」里填运行 rigctld 的电脑或树莓派地址（同一局域网）；高级用户也可在 Termux 里自己跑 rigctld 后填 127.0.0.1。'**
-  String get rigDesktopOnlyHint;
-  /// No description provided for @rigDaemonPickModel.
-  ///
-  /// In zh, this message translates to:
-  /// **'从列表选择型号'**
-  String get rigDaemonPickModel;
-
-  /// No description provided for @rigDaemonNoModels.
-  ///
-  /// In zh, this message translates to:
-  /// **'没读到型号列表：确认本机 rigctld 可用，或直接手填编号。'**
-  String get rigDaemonNoModels;
-
-  /// No description provided for @rigScanPorts.
-  ///
-  /// In zh, this message translates to:
-  /// **'扫描串口'**
-  String get rigScanPorts;
-
-  /// No description provided for @rigNoPorts.
-  ///
-  /// In zh, this message translates to:
-  /// **'没找到串口，可以手动输入。'**
-  String get rigNoPorts;
-
-  /// No description provided for @rigDaemonPtt.
-  ///
-  /// In zh, this message translates to:
-  /// **'PTT 方式'**
-  String get rigDaemonPtt;
-
-  /// No description provided for @rigDaemonLog.
-  ///
-  /// In zh, this message translates to:
-  /// **'rigctld 日志'**
-  String get rigDaemonLog;
-
-  /// No description provided for @rigDaemonLogEmpty.
-  ///
-  /// In zh, this message translates to:
-  /// **'暂无输出'**
-  String get rigDaemonLogEmpty;
-  /// No description provided for @rigTxMode.
-  ///
-  /// In zh, this message translates to:
-  /// **'发射模式'**
-  String get rigTxMode;
-
-  /// No description provided for @rigTxModeKeep.
-  ///
-  /// In zh, this message translates to:
-  /// **'不改变'**
-  String get rigTxModeKeep;
-  /// No description provided for @updateSigMismatchTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'签名不一致，不能直接覆盖安装'**
-  String get updateSigMismatchTitle;
-
-  /// No description provided for @updateSigMismatchHelp.
-  ///
-  /// In zh, this message translates to:
-  /// **'这个安装包与手机上的 APRSLocus 签名不同，系统会拒绝安装。2.2.0 起更换过签名：如果你还在 2.1.x 或更早版本，请先在「备份」里导出数据，再卸载旧版，然后安装新包。'**
-  String get updateSigMismatchHelp;
-
-  /// No description provided for @updateSigGoBackup.
-  ///
-  /// In zh, this message translates to:
-  /// **'先去备份'**
-  String get updateSigGoBackup;
-  /// No description provided for @onAirLegacyCompat.
-  ///
-  /// In zh, this message translates to:
-  /// **'兼容旧版备注'**
-  String get onAirLegacyCompat;
-
-  /// No description provided for @onAirLegacyCompatHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'同时写旧版 OAF: 段，方便 2.1.5 及更早的客户端读取；备注会变长。'**
-  String get onAirLegacyCompatHint;
-  /// No description provided for @satPhonePitch.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机仰角'**
-  String get satPhonePitch;
-  /// No description provided for @satHeading.
-  ///
-  /// In zh, this message translates to:
-  /// **'航向'**
-  String get satHeading;
-  /// No description provided for @satCatalog.
-  ///
-  /// In zh, this message translates to:
-  /// **'卫星目录'**
-  String get satCatalog;
-
-  /// No description provided for @satPasses.
-  ///
-  /// In zh, this message translates to:
-  /// **'过境列表'**
-  String get satPasses;
-
-  /// No description provided for @satFavorites.
-  ///
-  /// In zh, this message translates to:
-  /// **'收藏'**
-  String get satFavorites;
-
-  /// No description provided for @satFavHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'过境列表只扫描收藏的卫星；点 ☆ 收藏，列表会跟着变。'**
-  String get satFavHint;
-
-  /// No description provided for @satNoFavorites.
-  ///
-  /// In zh, this message translates to:
-  /// **'还没有收藏卫星：先收藏几颗，过境列表才有内容。'**
-  String get satNoFavorites;
-
-  /// No description provided for @satFavAprs.
-  ///
-  /// In zh, this message translates to:
-  /// **'收藏 APRS 卫星'**
-  String get satFavAprs;
-
-  /// No description provided for @sat24h.
-  ///
-  /// In zh, this message translates to:
-  /// **'24 小时'**
-  String get sat24h;
-
-  /// No description provided for @sat48h.
-  ///
-  /// In zh, this message translates to:
-  /// **'48 小时'**
-  String get sat48h;
-
-  /// No description provided for @sat72h.
-  ///
-  /// In zh, this message translates to:
-  /// **'72 小时'**
-  String get sat72h;
-
-  /// No description provided for @satAutoDoppler.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动多普勒'**
-  String get satAutoDoppler;
-
-  /// No description provided for @satAutoDopplerHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'过境中每 2 秒把多普勒修正后的下行频率写进已连接的电台（需 rigctld）。'**
-  String get satAutoDopplerHint;
-
-  /// No description provided for @satTransponders.
-  ///
-  /// In zh, this message translates to:
-  /// **'转发器'**
-  String get satTransponders;
-
-  /// No description provided for @satNoTransponders.
-  ///
-  /// In zh, this message translates to:
-  /// **'这颗星没有内置转发器；可以手动填写上/下行频率。'**
-  String get satNoTransponders;
-
-  /// No description provided for @satApply.
-  ///
-  /// In zh, this message translates to:
-  /// **'应用'**
-  String get satApply;
-
-  /// No description provided for @satRigOff.
-  ///
-  /// In zh, this message translates to:
-  /// **'电台未连接：先在「电台控制」里连上 rigctld'**
-  String get satRigOff;
-  /// No description provided for @satMini.
-  ///
-  /// In zh, this message translates to:
-  /// **'小窗'**
-  String get satMini;
-
-  /// No description provided for @satMiniOn.
-  ///
-  /// In zh, this message translates to:
-  /// **'小窗已开启：切到其他应用也能一键发信标'**
-  String get satMiniOn;
-
-  /// No description provided for @satMiniOff.
-  ///
-  /// In zh, this message translates to:
-  /// **'小窗已关闭'**
-  String get satMiniOff;
-
-  /// No description provided for @satMiniPermission.
-  ///
-  /// In zh, this message translates to:
-  /// **'开启小窗需要「显示在其他应用上层」权限'**
-  String get satMiniPermission;
-
-  /// No description provided for @satMiniUnsupported.
-  ///
-  /// In zh, this message translates to:
-  /// **'小窗仅支持 Android'**
-  String get satMiniUnsupported;
-
-  /// No description provided for @satMiniTip.
-  ///
-  /// In zh, this message translates to:
-  /// **'开启后小窗浮在其他应用上，显示过境倒计时、方位/仰角和多普勒频率，并可直接发信标。'**
-  String get satMiniTip;
-
-  /// No description provided for @satSent.
-  ///
-  /// In zh, this message translates to:
-  /// **'已发送'**
-  String get satSent;
-  /// No description provided for @satTone.
-  ///
-  /// In zh, this message translates to:
-  /// **'亚音'**
-  String get satTone;
-
-  /// No description provided for @satTune.
-  ///
-  /// In zh, this message translates to:
-  /// **'调到电台'**
-  String get satTune;
-
-  /// No description provided for @satLinkNeeded.
-  ///
-  /// In zh, this message translates to:
-  /// **'卫星需要 TNC / 音频射频链路；当前是网络链路。'**
-  String get satLinkNeeded;
-
-  /// No description provided for @satAosNow.
-  ///
-  /// In zh, this message translates to:
-  /// **'卫星已升起！'**
-  String get satAosNow;
-
-  /// No description provided for @satInPass.
-  ///
-  /// In zh, this message translates to:
-  /// **'过境中'**
-  String get satInPass;
-
-  /// No description provided for @satWaitAos.
-  ///
-  /// In zh, this message translates to:
-  /// **'等待过境'**
-  String get satWaitAos;
-
-  /// No description provided for @satPassOver.
-  ///
-  /// In zh, this message translates to:
-  /// **'过境已结束'**
-  String get satPassOver;
-  /// No description provided for @satPoint.
-  ///
-  /// In zh, this message translates to:
-  /// **'指向卫星'**
-  String get satPoint;
-
-  /// No description provided for @satPointHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'按箭头转动手机；仰角是手机要抬起的高度。'**
-  String get satPointHint;
-
-  /// No description provided for @satPointNoCompass.
-  ///
-  /// In zh, this message translates to:
-  /// **'本机没有指南针，无法显示相对方向。'**
-  String get satPointNoCompass;
-
-  /// No description provided for @satPointBelow.
-  ///
-  /// In zh, this message translates to:
-  /// **'卫星在地平线下，等下一次过境。'**
-  String get satPointBelow;
-
-  /// No description provided for @satPointTurnRight.
-  ///
-  /// In zh, this message translates to:
-  /// **'向右转'**
-  String get satPointTurnRight;
-
-  /// No description provided for @satPointTurnLeft.
-  ///
-  /// In zh, this message translates to:
-  /// **'向左转'**
-  String get satPointTurnLeft;
-
-  /// No description provided for @satPointAligned.
-  ///
-  /// In zh, this message translates to:
-  /// **'方向已对准'**
-  String get satPointAligned;
-
-  /// No description provided for @satPointElev.
-  ///
-  /// In zh, this message translates to:
-  /// **'抬头'**
-  String get satPointElev;
-
-  /// No description provided for @satPointTarget.
-  ///
-  /// In zh, this message translates to:
-  /// **'目标方位'**
-  String get satPointTarget;
-  /// No description provided for @featureModeTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'模式与功能'**
-  String get featureModeTitle;
-
-  /// No description provided for @featureModeDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'精简模式、APRS 卫星模式与模块开关'**
-  String get featureModeDesc;
-
-  /// No description provided for @featureModes.
-  ///
-  /// In zh, this message translates to:
-  /// **'模式'**
-  String get featureModes;
-
-  /// No description provided for @satMode.
-  ///
-  /// In zh, this message translates to:
-  /// **'APRS 卫星模式'**
-  String get satMode;
-
-  /// No description provided for @satModeDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'过境、多普勒与卫星频率；射频路径改用卫星路径（默认 ARISS）。'**
-  String get satModeDesc;
-
-  /// No description provided for @satModeOpen.
-  ///
-  /// In zh, this message translates to:
-  /// **'打开卫星面板'**
-  String get satModeOpen;
-
-  /// No description provided for @satElevation.
-  ///
-  /// In zh, this message translates to:
-  /// **'仰角'**
-  String get satElevation;
-
-  /// No description provided for @satRange.
-  ///
-  /// In zh, this message translates to:
-  /// **'距离'**
-  String get satRange;
-
-  /// No description provided for @satRangeRate.
-  ///
-  /// In zh, this message translates to:
-  /// **'距离变化率'**
-  String get satRangeRate;
-
-  /// No description provided for @satUplink.
-  ///
-  /// In zh, this message translates to:
-  /// **'上行频率'**
-  String get satUplink;
-
-  /// No description provided for @satDownlink.
-  ///
-  /// In zh, this message translates to:
-  /// **'下行频率'**
-  String get satDownlink;
-
-  /// No description provided for @satDoppler.
-  ///
-  /// In zh, this message translates to:
-  /// **'多普勒修正'**
-  String get satDoppler;
-
-  /// No description provided for @satPath.
-  ///
-  /// In zh, this message translates to:
-  /// **'卫星路径'**
-  String get satPath;
-
-  /// No description provided for @satPathHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'卫星模式下，TNC / 音频的射频路径改用此值（ISS APRS 用 ARISS）。'**
-  String get satPathHint;
-
-  /// No description provided for @satCopyDown.
-  ///
-  /// In zh, this message translates to:
-  /// **'复制下行频率'**
-  String get satCopyDown;
-
-  /// No description provided for @satUseAsOnAir.
-  ///
-  /// In zh, this message translates to:
-  /// **'设为我的守听频率'**
-  String get satUseAsOnAir;
-
-  /// No description provided for @satAos.
-  ///
-  /// In zh, this message translates to:
-  /// **'升起'**
-  String get satAos;
-
-  /// No description provided for @satLos.
-  ///
-  /// In zh, this message translates to:
-  /// **'落下'**
-  String get satLos;
-
-  /// No description provided for @satNoPosition.
-  ///
-  /// In zh, this message translates to:
-  /// **'先等定位，才能算仰角/方位。'**
-  String get satNoPosition;
-
-  /// No description provided for @satDopplerHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'上行按到达卫星时落在标称频率补偿；下行按实际接收频率补偿。'**
-  String get satDopplerHint;
-
-  /// No description provided for @satCopied.
-  ///
-  /// In zh, this message translates to:
-  /// **'已复制'**
-  String get satCopied;
-  /// No description provided for @qsyRequest.
-  ///
-  /// In zh, this message translates to:
-  /// **'改频请求'**
-  String get qsyRequest;
-
-  /// No description provided for @qsySetMine.
-  ///
-  /// In zh, this message translates to:
-  /// **'设为我的守听频率'**
-  String get qsySetMine;
-
-  /// No description provided for @qsySetDone.
-  ///
-  /// In zh, this message translates to:
-  /// **'已设为守听频率'**
-  String get qsySetDone;
-
-  /// No description provided for @qsyAuto.
-  ///
-  /// In zh, this message translates to:
-  /// **'对方请求自动改频（可以拒绝）'**
-  String get qsyAuto;
-
-  /// No description provided for @qsyNow.
-  ///
-  /// In zh, this message translates to:
-  /// **'对方请求立即改频'**
-  String get qsyNow;
-
-  /// No description provided for @qsyManual.
-  ///
-  /// In zh, this message translates to:
-  /// **'对方请求手动改频'**
-  String get qsyManual;
-  /// No description provided for @igateStatOwn.
-  ///
-  /// In zh, this message translates to:
-  /// **'本机呼号拒收（条）'**
-  String get igateStatOwn;
-
-  /// No description provided for @igateAllowOwn.
-  ///
-  /// In zh, this message translates to:
-  /// **'允许本机呼号的射频包上传'**
-  String get igateAllowOwn;
-
-  /// No description provided for @igateAllowOwnHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认关闭：网关不会把「源呼号等于本机呼号」的射频报文上传 APRS-IS（iGate 规范，避免自己已经发过的报文重复注入）。但有些电台（如 RT-950 Pro）自己的 APRS 信标只在本地发射、不经互联网，唯一出口就是这条蓝牙链路 —— 此时它会被永久挡在互联网之外。打开后这类报文也会上传（路径同样带 qAR,本机呼号）。前提是电台确实把自发帧回传给了 TNC：先在设备页看连接后的「收帧」数有没有随电台发射而增长。'**
-  String get igateAllowOwnHint;
-  /// No description provided for @icomLanHotspotRoutingHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'连上电台热点后，电台数据会绑定到 Wi-Fi 局域网，移动数据仍用于 APRS-IS 上网；若系统把这条热点当成了默认上网通道，请在该 Wi-Fi 的高级设置里关闭「自动切换网络」。'**
-  String get icomLanHotspotRoutingHint;
 
   /// No description provided for @honorResetRow.
   ///
@@ -5788,6 +5407,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'始终显示地图标签'**
   String get mapLabelsAlways;
+
+  /// No description provided for @mapRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'只显示最近'**
+  String get mapRecent;
 
   /// No description provided for @mapLabelsAlwaysDesc.
   ///
@@ -7004,7 +6629,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectionSettings2.
   ///
   /// In zh, this message translates to:
-  /// **'连接设置'**
+  /// **'服务器'**
   String get connectionSettings2;
 
   /// No description provided for @myCallsign.
@@ -8582,13 +8207,13 @@ abstract class AppLocalizations {
   /// No description provided for @passcodeUnverified.
   ///
   /// In zh, this message translates to:
-  /// **'Passcode 未验证'**
+  /// **'登录未验证'**
   String get passcodeUnverified;
 
   /// No description provided for @passcodeWarning.
   ///
   /// In zh, this message translates to:
-  /// **'登录密码可能错误，无法正常收发消息'**
+  /// **'Passcode 或账号口令可能不对，无法正常收发消息'**
   String get passcodeWarning;
 
   /// No description provided for @goSettings.
@@ -13946,7 +13571,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkTapForSettings.
   ///
   /// In zh, this message translates to:
-  /// **'点一下查看连接设置'**
+  /// **'点一下查看服务器设置'**
   String get linkTapForSettings;
 
   /// No description provided for @uiMaterialGlassFull.
@@ -14786,13 +14411,13 @@ abstract class AppLocalizations {
   /// No description provided for @sourceMovedHint.
   ///
   /// In zh, this message translates to:
-  /// **'要启用 / 切换数据来源（链路），请到「设置 → 设备」'**
+  /// **'电台链路（TNC、WLAN 电台、声卡）在「设置 → 设备」里启用'**
   String get sourceMovedHint;
 
   /// No description provided for @posSourcePrecedence.
   ///
   /// In zh, this message translates to:
-  /// **'同时可用时的优先级：模拟/手动位置 › 佳明（手表有实时数据时）› 手机 GPS'**
+  /// **'同时可用时的优先级：模拟/手动位置 › 外接 GPS 模块 › 佳明（手表有实时数据时）› 手机 GPS'**
   String get posSourcePrecedence;
 
   /// No description provided for @posSourceUsing.
@@ -14932,6 +14557,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'功率 / 天线高度 / 增益同属一个 PHG 数据扩展，填了任一项就一起编码发出（规范里它是固定的 7 字节字段）。功率取不超过实际值的最大档：25 W 报 25、30 W 也只报 25 —— 写大了等于虚报覆盖范围。天线高度是「高于当地平均地面」，与上面自动发送的 /A= 海拔是两个不同的量。'**
   String get beaconPhgTip;
+
+  /// No description provided for @phgTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'PHG 天线信息'**
+  String get phgTitle;
+
+  /// No description provided for @phgPower.
+  ///
+  /// In zh, this message translates to:
+  /// **'功率'**
+  String get phgPower;
+
+  /// No description provided for @phgHeight.
+  ///
+  /// In zh, this message translates to:
+  /// **'天线高度'**
+  String get phgHeight;
+
+  /// No description provided for @phgGain.
+  ///
+  /// In zh, this message translates to:
+  /// **'增益'**
+  String get phgGain;
+
+  /// No description provided for @phgDirection.
+  ///
+  /// In zh, this message translates to:
+  /// **'方向'**
+  String get phgDirection;
+
+  /// No description provided for @phgOmni.
+  ///
+  /// In zh, this message translates to:
+  /// **'全向'**
+  String get phgOmni;
 
   /// No description provided for @beaconPowerLabel.
   ///
@@ -16534,307 +16195,176 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'12000 Hz (LPCM 16-bit 单声道)'**
   String get icomAudioFmtValue;
-  /// No description provided for @agentTool_list_strategy.
+
+  /// No description provided for @icomLanHotspotRoutingHint.
   ///
   /// In zh, this message translates to:
-  /// **'列出策略图层'**
-  String get agentTool_list_strategy;
+  /// **'连上电台热点后，电台数据会绑定到 Wi-Fi 局域网，移动数据仍用于 APRS-IS 上网；若系统把这条热点当成了默认上网通道，请在该 Wi-Fi 的高级设置里关闭「自动切换网络」。'**
+  String get icomLanHotspotRoutingHint;
 
-  /// No description provided for @agentTool_strategy_add_point.
-  ///
-  /// In zh, this message translates to:
-  /// **'添加标点'**
-  String get agentTool_strategy_add_point;
-
-  /// No description provided for @agentTool_strategy_add_rally.
-  ///
-  /// In zh, this message translates to:
-  /// **'添加集合点'**
-  String get agentTool_strategy_add_rally;
-
-  /// No description provided for @agentTool_strategy_add_circle.
-  ///
-  /// In zh, this message translates to:
-  /// **'添加圆圈'**
-  String get agentTool_strategy_add_circle;
-
-  /// No description provided for @agentTool_strategy_add_line.
-  ///
-  /// In zh, this message translates to:
-  /// **'添加划线'**
-  String get agentTool_strategy_add_line;
-
-  /// No description provided for @agentTool_strategy_update.
-  ///
-  /// In zh, this message translates to:
-  /// **'修改策略元素'**
-  String get agentTool_strategy_update;
-
-  /// No description provided for @agentTool_strategy_delete.
-  ///
-  /// In zh, this message translates to:
-  /// **'删除策略元素'**
-  String get agentTool_strategy_delete;
-
-  /// No description provided for @agentTool_strategy_clear.
-  ///
-  /// In zh, this message translates to:
-  /// **'清空策略图层'**
-  String get agentTool_strategy_clear;
-
-  /// No description provided for @agentTool_strategy_request_snapshot.
-  ///
-  /// In zh, this message translates to:
-  /// **'请求重播图层'**
-  String get agentTool_strategy_request_snapshot;
-
-  /// No description provided for @agentStreamReply.
-  ///
-  /// In zh, this message translates to:
-  /// **'逐字回复'**
-  String get agentStreamReply;
-
-  /// No description provided for @agentStreamReplyDesc.
-  ///
-  /// In zh, this message translates to:
-  /// **'模型边生成边显示。后端不支持流式时自动退回整段显示，不会少一句回复。'**
-  String get agentStreamReplyDesc;
-
-  /// No description provided for @agentToolHistory.
-  ///
-  /// In zh, this message translates to:
-  /// **'工具操作历史'**
-  String get agentToolHistory;
-
-  /// No description provided for @agentToolHistoryEmpty.
-  ///
-  /// In zh, this message translates to:
-  /// **'还没有工具操作记录。让智能体帮你做点事，这里会一条条记下来。'**
-  String get agentToolHistoryEmpty;
-
-  /// No description provided for @agentToolWorking.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在操作：{tool}'**
-  String agentToolWorking(String tool);
-
-  /// No description provided for @agentToolDenied.
-  ///
-  /// In zh, this message translates to:
-  /// **'已拒绝'**
-  String get agentToolDenied;
-
-  /// No description provided for @agentToolFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'失败'**
-  String get agentToolFailed;
-
-  /// No description provided for @phgTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'PHG 天线信息'**
-  String get phgTitle;
-
-  /// No description provided for @phgPower.
-  ///
-  /// In zh, this message translates to:
-  /// **'功率'**
-  String get phgPower;
-
-  /// No description provided for @phgHeight.
-  ///
-  /// In zh, this message translates to:
-  /// **'天线高度'**
-  String get phgHeight;
-
-  /// No description provided for @phgGain.
-  ///
-  /// In zh, this message translates to:
-  /// **'增益'**
-  String get phgGain;
-
-  /// No description provided for @phgDirection.
-  ///
-  /// In zh, this message translates to:
-  /// **'方向'**
-  String get phgDirection;
-
-  /// No description provided for @phgOmni.
-  ///
-  /// In zh, this message translates to:
-  /// **'全向'**
-  String get phgOmni;
-
-  /// No description provided for @agentNoFinalAnswer.
-  ///
-  /// In zh, this message translates to:
-  /// **'已达到本轮的连续操作次数上限，没能给出结论。再发一句「继续」让它接着做。'**
-  String get agentNoFinalAnswer;
-
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @posSrcSpp.
   ///
   /// In zh, this message translates to:
   /// **'外接 GPS 模块'**
   String get posSrcSpp;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @locationExtGps.
   ///
   /// In zh, this message translates to:
   /// **'外接 GPS（蓝牙）'**
   String get locationExtGps;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @dataSourceNmeaGps.
   ///
   /// In zh, this message translates to:
   /// **'外接 GPS（蓝牙）'**
   String get dataSourceNmeaGps;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @dataSourceNmeaGpsDesc.
   ///
   /// In zh, this message translates to:
   /// **'读取 GPS 模组输出的 NMEA 0183 定位语句，作为本机位置来源（只收不发）'**
   String get dataSourceNmeaGpsDesc;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @dataSourceNmeaGpsHint.
   ///
   /// In zh, this message translates to:
-  /// **'这条链路供的是**本机位置**（不是别人的报文）：接上后位置优先用它，模组断流 30 秒后自动交回手机 GPS'**
+  /// **'这条链路供的是本机位置（不是别人的报文）：接上后位置优先用它，模组断流 30 秒后自动交回手机 GPS'**
   String get dataSourceNmeaGpsHint;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsDeviceTitle.
   ///
   /// In zh, this message translates to:
   /// **'外接 GPS'**
   String get extGpsDeviceTitle;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsDeviceDesc.
   ///
   /// In zh, this message translates to:
   /// **'蓝牙 SPP / 串口上的 NMEA 0183 位置来源'**
   String get extGpsDeviceDesc;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsBindTitle.
   ///
   /// In zh, this message translates to:
   /// **'设备与连接'**
   String get extGpsBindTitle;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsBindSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'扫描已配对设备并绑定（与 TNC / PKWDWPL 同一套蓝牙权限）'**
+  /// **'扫描已配对设备并绑定（蓝牙权限与其它链路共用）'**
   String get extGpsBindSubtitle;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsTip.
   ///
   /// In zh, this message translates to:
   /// **'接上后位置优先用模组（常架在车顶或窗外，比手机与手表准）；拿不到新定位 30 秒后自动交回手机 GPS。'**
   String get extGpsTip;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsReadOnly.
   ///
   /// In zh, this message translates to:
   /// **'只收不发：模组只输出位置，不参与发射'**
   String get extGpsReadOnly;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsStatTitle.
   ///
   /// In zh, this message translates to:
   /// **'定位接收'**
   String get extGpsStatTitle;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsStats.
   ///
   /// In zh, this message translates to:
   /// **'已收定位 {rx} 条'**
   String extGpsStats(String rx);
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsStatNoFix.
   ///
   /// In zh, this message translates to:
   /// **'语句有效但还没定上'**
   String get extGpsStatNoFix;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsStatMismatch.
   ///
   /// In zh, this message translates to:
   /// **'校验和不符'**
   String get extGpsStatMismatch;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsStatRejected.
   ///
   /// In zh, this message translates to:
   /// **'丢弃/无效语句'**
   String get extGpsStatRejected;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsStatIgnored.
   ///
   /// In zh, this message translates to:
   /// **'其它 NMEA 语句（已忽略）'**
   String get extGpsStatIgnored;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsSatellites.
   ///
   /// In zh, this message translates to:
   /// **'卫星'**
   String get extGpsSatellites;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsAccuracy.
   ///
   /// In zh, this message translates to:
   /// **'精度'**
   String get extGpsAccuracy;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsWaitingFix.
   ///
   /// In zh, this message translates to:
   /// **'已连接，正在搜星（还没有一次可用定位）'**
   String get extGpsWaitingFix;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsSilent.
   ///
   /// In zh, this message translates to:
   /// **'已连接，但没有收到任何语句（查供电 / 是否被别的应用占着）'**
   String get extGpsSilent;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsLogEmpty.
   ///
   /// In zh, this message translates to:
   /// **'暂无外接 GPS 日志'**
   String get extGpsLogEmpty;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @ownSourceExtGpsLive.
   ///
   /// In zh, this message translates to:
   /// **'外接模块供位（手机 GPS 已让位）'**
   String get ownSourceExtGpsLive;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @deviceInUseByOther.
   ///
   /// In zh, this message translates to:
   /// **'已被其它链路占用，不能重复绑定'**
   String get deviceInUseByOther;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsStrictChecksum.
   ///
   /// In zh, this message translates to:
   /// **'严格校验和（不符即丢弃）'**
   String get extGpsStrictChecksum;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @extGpsStrictChecksumTip.
   ///
   /// In zh, this message translates to:
   /// **'默认开启：GPS 模组按标准发语句，校验和不符基本只有线路噪声一种解释 ——整条丢弃，别让一个坏字节把定位带偏。少数杂牌模组确实会发错校验和，那时把这里关掉（丢弃条数与日志会一直显示）。'**
   String get extGpsStrictChecksumTip;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @beaconSppSource.
   ///
   /// In zh, this message translates to:
   /// **'外接 GPS 上报中'**
   String get beaconSppSource;
 
-  /// 外接 GPS 模块（蓝牙 SPP / NMEA 0183）。
+  /// No description provided for @beaconSppNext.
   ///
   /// In zh, this message translates to:
   /// **'外接 GPS 上报 · {s}'**
@@ -17161,7 +16691,7 @@ abstract class AppLocalizations {
   /// No description provided for @acnCardTitle.
   ///
   /// In zh, this message translates to:
-  /// **'APRSNETCN 副链路'**
+  /// **'APRSNETCN SERVER'**
   String get acnCardTitle;
 
   /// No description provided for @acnCardSubtitle.
@@ -17173,19 +16703,19 @@ abstract class AppLocalizations {
   /// No description provided for @acnLinkSwitch.
   ///
   /// In zh, this message translates to:
-  /// **'同时连接 APRSNETCN'**
+  /// **'APRSNETCN'**
   String get acnLinkSwitch;
 
   /// No description provided for @acnLinkStatus.
   ///
   /// In zh, this message translates to:
-  /// **'第二条链路'**
+  /// **'链路状态'**
   String get acnLinkStatus;
 
   /// No description provided for @acnLinkNote.
   ///
   /// In zh, this message translates to:
-  /// **'发报文主链路和这条链路各发一份。这条链路收来的台站会标成来自服务器，也不做网关转递。'**
+  /// **'报文从你在链路卡片上勾选的那条发。这条链路收来的台站会标成来自服务器，也不做网关转递。'**
   String get acnLinkNote;
 
   /// No description provided for @acnAccountNote.
@@ -17251,7 +16781,7 @@ abstract class AppLocalizations {
   /// No description provided for @acnPageLead.
   ///
   /// In zh, this message translates to:
-  /// **'一台基于 APRSNETCN SERVER 协议的 APRS-IS 服务器。地址填进连接设置，收发都走它；在这里打开，是让两条链路同时在线，各收各的。'**
+  /// **'一台基于 APRSNETCN SERVER 协议的 APRS-IS 服务器。地址填在「设置 → 服务器」里，收发都走它。两条链路可以同时在线，各收各的。'**
   String get acnPageLead;
 
   /// No description provided for @acnServerProto.
@@ -17325,9 +16855,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'呼号，按回车加上'**
   String get acnFilterCallsHint;
-
-
-
 
   /// No description provided for @txChannel.
   ///
@@ -17422,7 +16949,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifLiveHint.
   ///
   /// In zh, this message translates to:
-  /// **'开启后，Android 16 会把常驻通知提成状态栏那一小条，显示距下次上报的倒计时。系统不支持或不允许时，还是普通常驻通知。'**
+  /// **'开启后，Android 16 会把常驻通知提成状态栏那一小条，iPhone 上显示在灵动岛和锁屏；显示什么在下面选。系统不支持时还是普通常驻通知。'**
   String get notifLiveHint;
 
   /// No description provided for @notifTitle.
@@ -17950,7 +17477,7 @@ abstract class AppLocalizations {
   /// No description provided for @cracCertPrivacy.
   ///
   /// In zh, this message translates to:
-  /// **'姓名与证件号会发到这个查询接口，结果只留在本机。'**
+  /// **'姓名和证书编号只用于这次查询验证。服务器不收集，软件也不收集，结果只留在本机。'**
   String get cracCertPrivacy;
 
   /// No description provided for @cracCertQuery.
@@ -17980,7 +17507,7 @@ abstract class AppLocalizations {
   /// No description provided for @cracCertNeedKey.
   ///
   /// In zh, this message translates to:
-  /// **'证书编号和证件 ID 填一个'**
+  /// **'证书编号要填'**
   String get cracCertNeedKey;
 
   /// No description provided for @cracCertNotFound.
@@ -18766,7 +18293,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncModeAutoHint.
   ///
   /// In zh, this message translates to:
-  /// **'自动：启动时拉一次，之后每 5 分钟一轮。'**
+  /// **'自动那档启动时拉一次，之后按上面的间隔跑。'**
   String get syncModeAutoHint;
 
   /// No description provided for @syncMessages.
@@ -18802,7 +18329,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncClearHint.
   ///
   /// In zh, this message translates to:
-  /// **'服务器上这个呼号的消息、轨迹、备份一起删掉，本机不动。'**
+  /// **'服务器上这个呼号的消息、轨迹与备份全部删掉，本机不动。'**
   String get syncClearHint;
 
   /// No description provided for @syncClearAsk.
@@ -19003,6 +18530,10 @@ abstract class AppLocalizations {
   /// **'共 {n} 份'**
   String syncBackupsCount(String n);
 
+  /// No description provided for @syncDeviceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表里是登录过这台服务器的设备。移除一台，它下次同步要重新登录。'**
   String get syncDeviceHint;
 
   /// No description provided for @syncNoServer.
@@ -19125,6 +18656,24 @@ abstract class AppLocalizations {
   /// **'签名与本机不一致'**
   String get updatePkgSigMismatch;
 
+  /// No description provided for @updateSigMismatchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'签名不一致，不能直接覆盖安装'**
+  String get updateSigMismatchTitle;
+
+  /// No description provided for @updateSigMismatchHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个安装包与手机上的 APRSLocus 签名不同，系统会拒绝安装。2.2.0 起更换过签名：如果你还在 2.1.x 或更早版本，请先在「备份」里导出数据，再卸载旧版，然后安装新包。'**
+  String get updateSigMismatchHelp;
+
+  /// No description provided for @updateSigGoBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'先去备份'**
+  String get updateSigGoBackup;
+
   /// No description provided for @updatePkgSigUnchecked.
   ///
   /// In zh, this message translates to:
@@ -19136,12 +18685,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'正在连 {name}'**
   String connectingChannel(String name);
-
-
-
-
-
-
 
   /// No description provided for @updatePkgWhatsNew.
   ///
@@ -19160,10 +18703,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'安装包还要不要留'**
   String get updatePkgDeleteTitle;
-
-
-
-
 
   /// No description provided for @powerSaveOn.
   ///
@@ -19270,13 +18809,13 @@ abstract class AppLocalizations {
   /// No description provided for @rigLinkTitle.
   ///
   /// In zh, this message translates to:
-  /// **'电台控制'**
+  /// **'Hamlib（电脑专用）'**
   String get rigLinkTitle;
 
   /// No description provided for @rigLinkLead.
   ///
   /// In zh, this message translates to:
-  /// **'通过 rigctld 管电台的频率、模式与发射。'**
+  /// **'通过 rigctld 控制频率、模式与 PTT。本机 rigctld 只能跑在 Windows / Linux / macOS；手机可连同一局域网里电脑或树莓派的 rigctld。'**
   String get rigLinkLead;
 
   /// No description provided for @rigConnection.
@@ -19351,6 +18890,18 @@ abstract class AppLocalizations {
   /// **'发报时按下 PTT'**
   String get rigKeyTxTitle;
 
+  /// No description provided for @rigTxMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'发射模式'**
+  String get rigTxMode;
+
+  /// No description provided for @rigTxModeKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'不改变'**
+  String get rigTxModeKeep;
+
   /// No description provided for @rigTxFreq.
   ///
   /// In zh, this message translates to:
@@ -19360,8 +18911,14 @@ abstract class AppLocalizations {
   /// No description provided for @rigDaemonCard.
   ///
   /// In zh, this message translates to:
-  /// **'本机 rigctld'**
+  /// **'本机 rigctld（电脑专用）'**
   String get rigDaemonCard;
+
+  /// No description provided for @rigDesktopOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机 / 平板不能启动本机 rigctld。请在下面的「连接」里填运行 rigctld 的电脑或树莓派地址（同一局域网）；高级用户也可在 Termux 里自己跑 rigctld 后填 127.0.0.1。'**
+  String get rigDesktopOnlyHint;
 
   /// No description provided for @rigDaemonSwitch.
   ///
@@ -19384,8 +18941,50 @@ abstract class AppLocalizations {
   /// No description provided for @rigDaemonBaud.
   ///
   /// In zh, this message translates to:
-  /// **'鮑率'**
+  /// **'波特率'**
   String get rigDaemonBaud;
+
+  /// No description provided for @rigDaemonPickModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'从列表选择型号'**
+  String get rigDaemonPickModel;
+
+  /// No description provided for @rigDaemonNoModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'没读到型号列表：确认本机 rigctld 可用，或直接手填编号。'**
+  String get rigDaemonNoModels;
+
+  /// No description provided for @rigScanPorts.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描串口'**
+  String get rigScanPorts;
+
+  /// No description provided for @rigNoPorts.
+  ///
+  /// In zh, this message translates to:
+  /// **'没找到串口，可以手动输入。'**
+  String get rigNoPorts;
+
+  /// No description provided for @rigDaemonPtt.
+  ///
+  /// In zh, this message translates to:
+  /// **'PTT 方式'**
+  String get rigDaemonPtt;
+
+  /// No description provided for @rigDaemonLog.
+  ///
+  /// In zh, this message translates to:
+  /// **'rigctld 日志'**
+  String get rigDaemonLog;
+
+  /// No description provided for @rigDaemonLogEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无输出'**
+  String get rigDaemonLogEmpty;
 
   /// No description provided for @rigDaemonState.
   ///
@@ -19560,6 +19159,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'天线、功率，可以留空'**
   String get onAirExtraHint;
+
+  /// No description provided for @onAirLegacyCompat.
+  ///
+  /// In zh, this message translates to:
+  /// **'兼容旧版备注'**
+  String get onAirLegacyCompat;
+
+  /// No description provided for @onAirLegacyCompatHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同时写旧版 OAF: 段，方便 2.1.5 及更早的客户端读取；备注会变长。'**
+  String get onAirLegacyCompatHint;
 
   /// No description provided for @onAirSave.
   ///
@@ -19753,6 +19364,372 @@ abstract class AppLocalizations {
   /// **'自定义'**
   String get satCustom;
 
+  /// No description provided for @featureModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'模式与功能'**
+  String get featureModeTitle;
+
+  /// No description provided for @featureModeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'精简模式、APRS 卫星模式与模块开关'**
+  String get featureModeDesc;
+
+  /// No description provided for @featureModes.
+  ///
+  /// In zh, this message translates to:
+  /// **'模式'**
+  String get featureModes;
+
+  /// No description provided for @satMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'APRS 卫星模式'**
+  String get satMode;
+
+  /// No description provided for @satModeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'过境、多普勒与卫星频率；射频路径改用卫星路径（默认 ARISS）。'**
+  String get satModeDesc;
+
+  /// No description provided for @satModeOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开卫星面板'**
+  String get satModeOpen;
+
+  /// No description provided for @satElevation.
+  ///
+  /// In zh, this message translates to:
+  /// **'仰角'**
+  String get satElevation;
+
+  /// No description provided for @satRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'距离'**
+  String get satRange;
+
+  /// No description provided for @satRangeRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'距离变化率'**
+  String get satRangeRate;
+
+  /// No description provided for @satUplink.
+  ///
+  /// In zh, this message translates to:
+  /// **'上行频率'**
+  String get satUplink;
+
+  /// No description provided for @satDownlink.
+  ///
+  /// In zh, this message translates to:
+  /// **'下行频率'**
+  String get satDownlink;
+
+  /// No description provided for @satDoppler.
+  ///
+  /// In zh, this message translates to:
+  /// **'多普勒修正'**
+  String get satDoppler;
+
+  /// No description provided for @satPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'卫星路径'**
+  String get satPath;
+
+  /// No description provided for @satPathHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'卫星模式下，TNC / 音频的射频路径改用此值（ISS APRS 用 ARISS）。'**
+  String get satPathHint;
+
+  /// No description provided for @satCopyDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制下行频率'**
+  String get satCopyDown;
+
+  /// No description provided for @satUseAsOnAir.
+  ///
+  /// In zh, this message translates to:
+  /// **'设为我的守听频率'**
+  String get satUseAsOnAir;
+
+  /// No description provided for @satAos.
+  ///
+  /// In zh, this message translates to:
+  /// **'升起'**
+  String get satAos;
+
+  /// No description provided for @satLos.
+  ///
+  /// In zh, this message translates to:
+  /// **'落下'**
+  String get satLos;
+
+  /// No description provided for @satNoPosition.
+  ///
+  /// In zh, this message translates to:
+  /// **'先等定位，才能算仰角/方位。'**
+  String get satNoPosition;
+
+  /// No description provided for @satDopplerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'上行按到达卫星时落在标称频率补偿；下行按实际接收频率补偿。'**
+  String get satDopplerHint;
+
+  /// No description provided for @satCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制'**
+  String get satCopied;
+
+  /// No description provided for @satPoint.
+  ///
+  /// In zh, this message translates to:
+  /// **'指向卫星'**
+  String get satPoint;
+
+  /// No description provided for @satPointHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按箭头转动手机；仰角是手机要抬起的高度。'**
+  String get satPointHint;
+
+  /// No description provided for @satPointNoCompass.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机没有指南针，无法显示相对方向。'**
+  String get satPointNoCompass;
+
+  /// No description provided for @satPointBelow.
+  ///
+  /// In zh, this message translates to:
+  /// **'卫星在地平线下，等下一次过境。'**
+  String get satPointBelow;
+
+  /// No description provided for @satPointTurnRight.
+  ///
+  /// In zh, this message translates to:
+  /// **'向右转'**
+  String get satPointTurnRight;
+
+  /// No description provided for @satPointTurnLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'向左转'**
+  String get satPointTurnLeft;
+
+  /// No description provided for @satPointAligned.
+  ///
+  /// In zh, this message translates to:
+  /// **'方向已对准'**
+  String get satPointAligned;
+
+  /// No description provided for @satPointElev.
+  ///
+  /// In zh, this message translates to:
+  /// **'抬头'**
+  String get satPointElev;
+
+  /// No description provided for @satPointTarget.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标方位'**
+  String get satPointTarget;
+
+  /// No description provided for @satMini.
+  ///
+  /// In zh, this message translates to:
+  /// **'小窗'**
+  String get satMini;
+
+  /// No description provided for @satMiniOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'小窗已开启：切到其他应用也能一键发信标'**
+  String get satMiniOn;
+
+  /// No description provided for @satMiniOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'小窗已关闭'**
+  String get satMiniOff;
+
+  /// No description provided for @satMiniPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启小窗需要「显示在其他应用上层」权限'**
+  String get satMiniPermission;
+
+  /// No description provided for @satMiniUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'小窗仅支持 Android'**
+  String get satMiniUnsupported;
+
+  /// No description provided for @satMiniTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后小窗浮在其他应用上，显示过境倒计时、方位/仰角和多普勒频率，并可直接发信标。'**
+  String get satMiniTip;
+
+  /// No description provided for @satSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已发送'**
+  String get satSent;
+
+  /// No description provided for @satCatalog.
+  ///
+  /// In zh, this message translates to:
+  /// **'卫星目录'**
+  String get satCatalog;
+
+  /// No description provided for @satPasses.
+  ///
+  /// In zh, this message translates to:
+  /// **'过境列表'**
+  String get satPasses;
+
+  /// No description provided for @satFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get satFavorites;
+
+  /// No description provided for @satFavHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'过境列表只扫描收藏的卫星；点 ☆ 收藏，列表会跟着变。'**
+  String get satFavHint;
+
+  /// No description provided for @satNoFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收藏卫星：先收藏几颗，过境列表才有内容。'**
+  String get satNoFavorites;
+
+  /// No description provided for @satFavAprs.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏 APRS 卫星'**
+  String get satFavAprs;
+
+  /// No description provided for @sat24h.
+  ///
+  /// In zh, this message translates to:
+  /// **'24 小时'**
+  String get sat24h;
+
+  /// No description provided for @sat48h.
+  ///
+  /// In zh, this message translates to:
+  /// **'48 小时'**
+  String get sat48h;
+
+  /// No description provided for @sat72h.
+  ///
+  /// In zh, this message translates to:
+  /// **'72 小时'**
+  String get sat72h;
+
+  /// No description provided for @satAutoDoppler.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动多普勒'**
+  String get satAutoDoppler;
+
+  /// No description provided for @satAutoDopplerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'过境中每 2 秒把多普勒修正后的下行频率写进已连接的电台（需 rigctld）。'**
+  String get satAutoDopplerHint;
+
+  /// No description provided for @satTransponders.
+  ///
+  /// In zh, this message translates to:
+  /// **'转发器'**
+  String get satTransponders;
+
+  /// No description provided for @satNoTransponders.
+  ///
+  /// In zh, this message translates to:
+  /// **'这颗星没有内置转发器；可以手动填写上/下行频率。'**
+  String get satNoTransponders;
+
+  /// No description provided for @satApply.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用'**
+  String get satApply;
+
+  /// No description provided for @satRigOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台未连接：先在「电台控制」里连上 rigctld'**
+  String get satRigOff;
+
+  /// No description provided for @satHeading.
+  ///
+  /// In zh, this message translates to:
+  /// **'航向'**
+  String get satHeading;
+
+  /// No description provided for @satPhonePitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机仰角'**
+  String get satPhonePitch;
+
+  /// No description provided for @satTone.
+  ///
+  /// In zh, this message translates to:
+  /// **'亚音'**
+  String get satTone;
+
+  /// No description provided for @satTune.
+  ///
+  /// In zh, this message translates to:
+  /// **'调到电台'**
+  String get satTune;
+
+  /// No description provided for @satLinkNeeded.
+  ///
+  /// In zh, this message translates to:
+  /// **'卫星需要 TNC / 音频射频链路；当前是网络链路。'**
+  String get satLinkNeeded;
+
+  /// No description provided for @satAosNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'卫星已升起！'**
+  String get satAosNow;
+
+  /// No description provided for @satInPass.
+  ///
+  /// In zh, this message translates to:
+  /// **'过境中'**
+  String get satInPass;
+
+  /// No description provided for @satWaitAos.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待过境'**
+  String get satWaitAos;
+
+  /// No description provided for @satPassOver.
+  ///
+  /// In zh, this message translates to:
+  /// **'过境已结束'**
+  String get satPassOver;
+
   /// No description provided for @onAirModeCustom.
   ///
   /// In zh, this message translates to:
@@ -19771,6 +19748,41 @@ abstract class AppLocalizations {
   /// **'模式只填字母数字和 + / .'**
   String get onAirModeBad;
 
+  /// No description provided for @qsyRequest.
+  ///
+  /// In zh, this message translates to:
+  /// **'改频请求'**
+  String get qsyRequest;
+
+  /// No description provided for @qsySetMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'设为我的守听频率'**
+  String get qsySetMine;
+
+  /// No description provided for @qsySetDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已设为守听频率'**
+  String get qsySetDone;
+
+  /// No description provided for @qsyAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'对方请求自动改频（可以拒绝）'**
+  String get qsyAuto;
+
+  /// No description provided for @qsyNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'对方请求立即改频'**
+  String get qsyNow;
+
+  /// No description provided for @qsyManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'对方请求手动改频'**
+  String get qsyManual;
 }
 
 class _AppLocalizationsDelegate

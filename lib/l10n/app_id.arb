@@ -1422,6 +1422,7 @@
   "heatLevelMid": "Sedang",
   "heatLevelHigh": "Kuat",
   "mapLabelsAlways": "Selalu tampilkan label peta",
+  "mapRecent": "Tampilkan terbaru",
   "mapLabelsAlwaysDesc": "Selalu tampilkan label callsign setiap stasiun di peta, berapa pun jumlah stasiun atau tingkat zoom.",
   "startFromFavorites": "Mulai dari stasiun favorit",
   "boxConnectAction": "Sambung kotak",

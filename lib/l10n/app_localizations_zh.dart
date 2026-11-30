@@ -1410,6 +1410,129 @@ class AppLocalizationsZh extends AppLocalizations {
   String get agentPermissions => '权限';
 
   @override
+  String get agentMemory => '长期记忆';
+
+  @override
+  String get agentMemoryDesc => '让智能体跨对话记住你的偏好与常用信息';
+
+  @override
+  String get agentMemoryOn => '启用长期记忆';
+
+  @override
+  String get agentMemoryHint => '智能体可自行调用「记住 / 忘记」工具，也可由你直接说「记住…」。记忆只存在本机。';
+
+  @override
+  String get agentMemoryEmpty => '暂无记忆。对智能体说「记住…」即可添加。';
+
+  @override
+  String get agentMemoryClear => '清空全部记忆';
+
+  @override
+  String get agentMemoryClearConfirm => '确定清空全部长期记忆？此操作不可撤销。';
+
+  @override
+  String get agentCompress => '对话压缩';
+
+  @override
+  String get agentCompressDesc => '历史变长时自动把旧对话折叠成摘要，省上下文';
+
+  @override
+  String get agentCompressOn => '启用自动压缩';
+
+  @override
+  String get agentCompressHint => '超过约 40 条消息时自动压缩。摘要会保留在系统提示里，最近的对话不受影响。';
+
+  @override
+  String get agentCompressNow => '立即压缩';
+
+  @override
+  String get agentCompressNothing => '没有可压缩的内容';
+
+  @override
+  String get agentCompressDone => '已压缩对话';
+
+  @override
+  String get agentAllowNetwork => '允许联网请求';
+
+  @override
+  String get agentAllowNetworkDesc =>
+      '允许智能体主动发起 HTTP 请求（GET / POST / PUT / DELETE…）。默认关闭；开启后每次请求仍需你确认。';
+
+  @override
+  String get agentNoFinalAnswer => '已达到本轮的连续操作次数上限，没能给出结论。再发一句「继续」让它接着做。';
+
+  @override
+  String get agentTool_http_request => '发起网络请求';
+
+  @override
+  String get agentTool_save_memory => '记住一条信息';
+
+  @override
+  String get agentTool_list_memories => '查看记忆';
+
+  @override
+  String get agentTool_forget_memory => '忘记一条信息';
+
+  @override
+  String get huangyanTitle => '黄岩岛';
+
+  @override
+  String get huangyanBadge => '隐藏台站 · 中国固有领土';
+
+  @override
+  String get huangyanTagline => '南海中沙群岛东部的环礁，中国固有领土';
+
+  @override
+  String get huangyanShort => '中国固有领土 · 南海中沙群岛东部环礁';
+
+  @override
+  String get huangyanGrid => 'OL98gd';
+
+  @override
+  String get huangyanGeoHead => '地理位置';
+
+  @override
+  String get huangyanGeoBody =>
+      '黄岩岛（又称民主礁）位于南海中沙群岛东部，是一个呈等腰三角形的大环礁，周长约 55 公里，礁盘面积约 150 平方公里，其中包括长约 15 公里的潟湖。礁缘多数隐没于水下，退潮时可见部分礁块露出海面，是中沙群岛中唯一露出水面的岛礁。';
+
+  @override
+  String get huangyanHistoryHead => '历史由来';
+
+  @override
+  String get huangyanHistory1 =>
+      '中国很早便有关于黄岩岛的历史记载。元代天文学家郭守敬奉旨「四海测验」，1297 年曾在该海域设立观测点；此后历代官方舆图与航海文献均把黄岩岛列入中国版图，海南、广东一带渔民世代在此海域捕鱼作业，并称之为「黄岩」，西方海图后沿称 Scarborough Shoal。';
+
+  @override
+  String get huangyanHistory2 =>
+      '现代以来，中国政府一直对黄岩岛及其附近海域行使主权和管辖。1983 年，中国地名委员会正式公布标准名称为「黄岩岛」。';
+
+  @override
+  String get huangyanHamHead => '业余无线电';
+
+  @override
+  String get huangyanHamBody =>
+      '在业余无线电领域，黄岩岛以 DXCC 实体呼号前缀 BS7 为人熟知。1995 年，中国与多国爱好者联合发起 BS7H 远征，让这片环礁首次出现在全球广播电台的日志之中，此后被称为「稀有而令人向往」的 DX 目的地。';
+
+  @override
+  String get huangyanLegal =>
+      '本卡片所引资料仅用于业余无线电科普展示。黄岩岛是中国固有领土，中国对其及其附近海域拥有无可争辩的主权。';
+
+  @override
+  String get huangyanTagReef => '珊瑚环礁';
+
+  @override
+  String get huangyanTagDxcc => 'DXCC BS7';
+
+  @override
+  String get huangyanTagAxis => '中沙群岛';
+
+  @override
+  String get huangyanFootNote => '资料整理自公开地理与历史文献，仅供科普参考。';
+
+  @override
+  String get huangyanOpen => '打开介绍页';
+
+  @override
   String get agentTabConnection => '连接';
 
   @override
@@ -1573,6 +1696,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get agentTool_set_task_enabled => '暂停/恢复任务';
 
   @override
+  String get agentTool_list_strategy => '列出策略图层';
+
+  @override
+  String get agentTool_strategy_add_point => '添加标点';
+
+  @override
+  String get agentTool_strategy_add_rally => '添加集合点';
+
+  @override
+  String get agentTool_strategy_add_circle => '添加圆圈';
+
+  @override
+  String get agentTool_strategy_add_line => '添加划线';
+
+  @override
+  String get agentTool_strategy_update => '修改策略元素';
+
+  @override
+  String get agentTool_strategy_delete => '删除策略元素';
+
+  @override
+  String get agentTool_strategy_clear => '清空策略图层';
+
+  @override
+  String get agentTool_strategy_request_snapshot => '请求重播图层';
+
+  @override
   String get agentTool_unknown => '执行操作';
 
   @override
@@ -1617,124 +1767,27 @@ class AppLocalizationsZh extends AppLocalizations {
       '智能体会把你与它的对话内容，以及它读取到的本机数据（如台站、位置、消息、设置等），发送给你所配置的第三方大模型服务（如 OpenAI、DeepSeek、自建接口等）进行处理。请勿在对话中提供国家秘密、商业秘密、个人隐私或敏感位置信息。\n\n请自行确认你所选择的模型服务合法合规，并自行承担因数据出境、个人信息处理等产生的责任。我们不运营任何上述服务，与其也不存在隶属、代理或合作关系。\n\n智能体默认只能读取数据；发送消息、修改设置等有副作用的操作需要你在聊天框内单独授权并逐次确认，你也可以随时关闭智能体。\n\n点击「同意并启用」表示你已阅读、理解并接受上述内容（详见《用户协议》智能体相关条款）。';
 
   @override
-  String get agentMemory => '长期记忆';
+  String get agentStreamReply => '逐字回复';
 
   @override
-  String get agentMemoryDesc => '让智能体跨对话记住你的偏好与常用信息';
+  String get agentStreamReplyDesc => '模型边生成边显示。后端不支持流式时自动退回整段显示，不会少一句回复。';
 
   @override
-  String get agentMemoryOn => '启用长期记忆';
+  String get agentToolHistory => '工具操作历史';
 
   @override
-  String get agentMemoryHint => '智能体可自行调用「记住 / 忘记」工具，也可由你直接说「记住…」。记忆只存在本机。';
+  String get agentToolHistoryEmpty => '还没有工具操作记录。让智能体帮你做点事，这里会一条条记下来。';
 
   @override
-  String get agentMemoryEmpty => '暂无记忆。对智能体说「记住…」即可添加。';
+  String agentToolWorking(String tool) {
+    return '正在操作：$tool';
+  }
 
   @override
-  String get agentMemoryClear => '清空全部记忆';
+  String get agentToolDenied => '已拒绝';
 
   @override
-  String get agentMemoryClearConfirm => '确定清空全部长期记忆？此操作不可撤销。';
-
-  @override
-  String get agentCompress => '对话压缩';
-
-  @override
-  String get agentCompressDesc => '历史变长时自动把旧对话折叠成摘要，省上下文';
-
-  @override
-  String get agentCompressOn => '启用自动压缩';
-
-  @override
-  String get agentCompressHint => '超过约 40 条消息时自动压缩。摘要会保留在系统提示里，最近的对话不受影响。';
-
-  @override
-  String get agentCompressNow => '立即压缩';
-
-  @override
-  String get agentCompressNothing => '没有可压缩的内容';
-
-  @override
-  String get agentCompressDone => '已压缩对话';
-
-  @override
-  String get agentAllowNetwork => '允许联网请求';
-
-  @override
-  String get agentAllowNetworkDesc =>
-      '允许智能体主动发起 HTTP 请求（GET / POST / PUT / DELETE…）。默认关闭；开启后每次请求仍需你确认。';
-
-  @override
-  String get agentTool_http_request => '发起网络请求';
-
-  @override
-  String get agentTool_save_memory => '记住一条信息';
-
-  @override
-  String get agentTool_list_memories => '查看记忆';
-
-  @override
-  String get agentTool_forget_memory => '忘记一条信息';
-
-  @override
-  String get huangyanTitle => '黄岩岛';
-
-  @override
-  String get huangyanBadge => '隐藏台站 · 中国固有领土';
-
-  @override
-  String get huangyanTagline => '南海中沙群岛东部的环礁，中国固有领土';
-
-  @override
-  String get huangyanShort => '中国固有领土 · 南海中沙群岛东部环礁';
-
-  @override
-  String get huangyanGrid => 'OL98gd';
-
-  @override
-  String get huangyanGeoHead => '地理位置';
-
-  @override
-  String get huangyanGeoBody =>
-      '黄岩岛（又称民主礁）位于南海中沙群岛东部，是一个呈等腰三角形的大环礁，周长约 55 公里，礁盘面积约 150 平方公里，其中包括长约 15 公里的潟湖。礁缘多数隐没于水下，退潮时可见部分礁块露出海面，是中沙群岛中唯一露出水面的岛礁。';
-
-  @override
-  String get huangyanHistoryHead => '历史由来';
-
-  @override
-  String get huangyanHistory1 =>
-      '中国很早便有关于黄岩岛的历史记载。元代天文学家郭守敬奉旨「四海测验」，1297 年曾在该海域设立观测点；此后历代官方舆图与航海文献均把黄岩岛列入中国版图，海南、广东一带渔民世代在此海域捕鱼作业，并称之为「黄岩」，西方海图后沿称 Scarborough Shoal。';
-
-  @override
-  String get huangyanHistory2 =>
-      '现代以来，中国政府一直对黄岩岛及其附近海域行使主权和管辖。1983 年，中国地名委员会正式公布标准名称为「黄岩岛」。';
-
-  @override
-  String get huangyanHamHead => '业余无线电';
-
-  @override
-  String get huangyanHamBody =>
-      '在业余无线电领域，黄岩岛以 DXCC 实体呼号前缀 BS7 为人熟知。1995 年，中国与多国爱好者联合发起 BS7H 远征，让这片环礁首次出现在全球广播电台的日志之中，此后被称为「稀有而令人向往」的 DX 目的地。';
-
-  @override
-  String get huangyanLegal =>
-      '本卡片所引资料仅用于业余无线电科普展示。黄岩岛是中国固有领土，中国对其及其附近海域拥有无可争辩的主权。';
-
-  @override
-  String get huangyanTagReef => '珊瑚环礁';
-
-  @override
-  String get huangyanTagDxcc => 'DXCC BS7';
-
-  @override
-  String get huangyanTagAxis => '中沙群岛';
-
-  @override
-  String get huangyanFootNote => '资料整理自公开地理与历史文献，仅供科普参考。';
-
-  @override
-  String get huangyanOpen => '打开介绍页';
+  String get agentToolFailed => '失败';
 
   @override
   String get codeContributionTranslation => '翻译';
@@ -1793,6 +1846,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get igateStatBlocked => '环路拒收（条）';
+
+  @override
+  String get igateStatOwn => '本机呼号拒收（条）';
+
+  @override
+  String get igateAllowOwn => '允许本机呼号的射频包上传';
+
+  @override
+  String get igateAllowOwnHint =>
+      '默认关闭：网关不会把「源呼号等于本机呼号」的射频报文上传 APRS-IS（iGate 规范，避免自己已经发过的报文重复注入）。但有些电台（如 RT-950 Pro）自己的 APRS 信标只在本地发射、不经互联网，唯一出口就是这条蓝牙链路 —— 此时它会被永久挡在互联网之外。打开后这类报文也会上传（路径同样带 qAR,本机呼号）。前提是电台确实把自发帧回传给了 TNC：先在设备页看连接后的「收帧」数有没有随电台发射而增长。';
 
   @override
   String get igateRfDown =>
@@ -2776,264 +2839,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourceSwitchHint => '切换数据来源会断开当前连接';
 
   @override
-  String get rigDesktopOnlyHint => '手机 / 平板不能启动本机 rigctld。请在下面的「连接」里填运行 rigctld 的电脑或树莓派地址（同一局域网）；高级用户也可在 Termux 里自己跑 rigctld 后填 127.0.0.1。';
-
-  @override
-  String get rigDaemonPickModel => '从列表选择型号';
-
-  @override
-  String get rigDaemonNoModels => '没读到型号列表：确认本机 rigctld 可用，或直接手填编号。';
-
-  @override
-  String get rigScanPorts => '扫描串口';
-
-  @override
-  String get rigNoPorts => '没找到串口，可以手动输入。';
-
-  @override
-  String get rigDaemonPtt => 'PTT 方式';
-
-  @override
-  String get rigDaemonLog => 'rigctld 日志';
-
-  @override
-  String get rigDaemonLogEmpty => '暂无输出';
-
-  @override
-  String get rigTxMode => '发射模式';
-
-  @override
-  String get rigTxModeKeep => '不改变';
-
-  @override
-  String get updateSigMismatchTitle => '签名不一致，不能直接覆盖安装';
-
-  @override
-  String get updateSigMismatchHelp => '这个安装包与手机上的 APRSLocus 签名不同，系统会拒绝安装。2.2.0 起更换过签名：如果你还在 2.1.x 或更早版本，请先在「备份」里导出数据，再卸载旧版，然后安装新包。';
-
-  @override
-  String get updateSigGoBackup => '先去备份';
-
-  @override
-  String get onAirLegacyCompat => '兼容旧版备注';
-
-  @override
-  String get onAirLegacyCompatHint => '同时写旧版 OAF: 段，方便 2.1.5 及更早的客户端读取；备注会变长。';
-
-  @override
-  String get satPhonePitch => '手机仰角';
-
-  @override
-  String get satHeading => '航向';
-
-  @override
-  String get satCatalog => '卫星目录';
-
-  @override
-  String get satPasses => '过境列表';
-
-  @override
-  String get satFavorites => '收藏';
-
-  @override
-  String get satFavHint => '过境列表只扫描收藏的卫星；点 ☆ 收藏，列表会跟着变。';
-
-  @override
-  String get satNoFavorites => '还没有收藏卫星：先收藏几颗，过境列表才有内容。';
-
-  @override
-  String get satFavAprs => '收藏 APRS 卫星';
-
-  @override
-  String get sat24h => '24 小时';
-
-  @override
-  String get sat48h => '48 小时';
-
-  @override
-  String get sat72h => '72 小时';
-
-  @override
-  String get satAutoDoppler => '自动多普勒';
-
-  @override
-  String get satAutoDopplerHint => '过境中每 2 秒把多普勒修正后的下行频率写进已连接的电台（需 rigctld）。';
-
-  @override
-  String get satTransponders => '转发器';
-
-  @override
-  String get satNoTransponders => '这颗星没有内置转发器；可以手动填写上/下行频率。';
-
-  @override
-  String get satApply => '应用';
-
-  @override
-  String get satRigOff => '电台未连接：先在「电台控制」里连上 rigctld';
-
-  @override
-  String get satMini => '小窗';
-
-  @override
-  String get satMiniOn => '小窗已开启：切到其他应用也能一键发信标';
-
-  @override
-  String get satMiniOff => '小窗已关闭';
-
-  @override
-  String get satMiniPermission => '开启小窗需要「显示在其他应用上层」权限';
-
-  @override
-  String get satMiniUnsupported => '小窗仅支持 Android';
-
-  @override
-  String get satMiniTip => '开启后小窗浮在其他应用上，显示过境倒计时、方位/仰角和多普勒频率，并可直接发信标。';
-
-  @override
-  String get satSent => '已发送';
-
-  @override
-  String get satTone => '亚音';
-
-  @override
-  String get satTune => '调到电台';
-
-  @override
-  String get satLinkNeeded => '卫星需要 TNC / 音频射频链路；当前是网络链路。';
-
-  @override
-  String get satAosNow => '卫星已升起！';
-
-  @override
-  String get satInPass => '过境中';
-
-  @override
-  String get satWaitAos => '等待过境';
-
-  @override
-  String get satPassOver => '过境已结束';
-
-  @override
-  String get satPoint => '指向卫星';
-
-  @override
-  String get satPointHint => '按箭头转动手机；仰角是手机要抬起的高度。';
-
-  @override
-  String get satPointNoCompass => '本机没有指南针，无法显示相对方向。';
-
-  @override
-  String get satPointBelow => '卫星在地平线下，等下一次过境。';
-
-  @override
-  String get satPointTurnRight => '向右转';
-
-  @override
-  String get satPointTurnLeft => '向左转';
-
-  @override
-  String get satPointAligned => '方向已对准';
-
-  @override
-  String get satPointElev => '抬头';
-
-  @override
-  String get satPointTarget => '目标方位';
-
-  @override
-  String get featureModeTitle => '模式与功能';
-
-  @override
-  String get featureModeDesc => '精简模式、APRS 卫星模式与模块开关';
-
-  @override
-  String get featureModes => '模式';
-
-  @override
-  String get satMode => 'APRS 卫星模式';
-
-  @override
-  String get satModeDesc => '过境、多普勒与卫星频率；射频路径改用卫星路径（默认 ARISS）。';
-
-  @override
-  String get satModeOpen => '打开卫星面板';
-
-  @override
-  String get satElevation => '仰角';
-
-  @override
-  String get satRange => '距离';
-
-  @override
-  String get satRangeRate => '距离变化率';
-
-  @override
-  String get satUplink => '上行频率';
-
-  @override
-  String get satDownlink => '下行频率';
-
-  @override
-  String get satDoppler => '多普勒修正';
-
-  @override
-  String get satPath => '卫星路径';
-
-  @override
-  String get satPathHint => '卫星模式下，TNC / 音频的射频路径改用此值（ISS APRS 用 ARISS）。';
-
-  @override
-  String get satCopyDown => '复制下行频率';
-
-  @override
-  String get satUseAsOnAir => '设为我的守听频率';
-
-  @override
-  String get satAos => '升起';
-
-  @override
-  String get satLos => '落下';
-
-  @override
-  String get satNoPosition => '先等定位，才能算仰角/方位。';
-
-  @override
-  String get satDopplerHint => '上行按到达卫星时落在标称频率补偿；下行按实际接收频率补偿。';
-
-  @override
-  String get satCopied => '已复制';
-
-  @override
-  String get qsyRequest => '改频请求';
-
-  @override
-  String get qsySetMine => '设为我的守听频率';
-
-  @override
-  String get qsySetDone => '已设为守听频率';
-
-  @override
-  String get qsyAuto => '对方请求自动改频（可以拒绝）';
-
-  @override
-  String get qsyNow => '对方请求立即改频';
-
-  @override
-  String get qsyManual => '对方请求手动改频';
-
-  @override
-  String get igateStatOwn => '本机呼号拒收（条）';
-
-  @override
-  String get igateAllowOwn => '允许本机呼号的射频包上传';
-
-  @override
-  String get igateAllowOwnHint => '默认关闭：网关不会把「源呼号等于本机呼号」的射频报文上传 APRS-IS（iGate 规范，避免自己已经发过的报文重复注入）。但有些电台（如 RT-950 Pro）自己的 APRS 信标只在本地发射、不经互联网，唯一出口就是这条蓝牙链路 —— 此时它会被永久挡在互联网之外。打开后这类报文也会上传（路径同样带 qAR,本机呼号）。前提是电台确实把自发帧回传给了 TNC：先在设备页看连接后的「收帧」数有没有随电台发射而增长。';
-
-  @override
-  String get icomLanHotspotRoutingHint => '连上电台热点后，电台数据会绑定到 Wi-Fi 局域网，移动数据仍用于 APRS-IS 上网；若系统把这条热点当成了默认上网通道，请在该 Wi-Fi 的高级设置里关闭「自动切换网络」。';
-
-  @override
   String get honorResetRow => '清除已阅读荣誉';
 
   @override
@@ -3062,6 +2867,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mapLabelsAlways => '始终显示地图标签';
+
+  @override
+  String get mapRecent => '只显示最近';
 
   @override
   String get mapLabelsAlwaysDesc => '无论台站多少、缩放多小，都在地图上显示每个台站的呼号标签。';
@@ -8107,7 +7915,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceMovedHint => '电台链路（TNC、WLAN 电台、声卡）在「设置 → 设备」里启用';
 
   @override
-  String get posSourcePrecedence => '同时可用时的优先级：模拟/手动位置 › 外接 GPS 模块 › 佳明（手表有实时数据时）› 手机 GPS';
+  String get posSourcePrecedence =>
+      '同时可用时的优先级：模拟/手动位置 › 外接 GPS 模块 › 佳明（手表有实时数据时）› 手机 GPS';
 
   @override
   String posSourceUsing(String src) {
@@ -8187,6 +7996,24 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get beaconPhgTip =>
       '功率 / 天线高度 / 增益同属一个 PHG 数据扩展，填了任一项就一起编码发出（规范里它是固定的 7 字节字段）。功率取不超过实际值的最大档：25 W 报 25、30 W 也只报 25 —— 写大了等于虚报覆盖范围。天线高度是「高于当地平均地面」，与上面自动发送的 /A= 海拔是两个不同的量。';
+
+  @override
+  String get phgTitle => 'PHG 天线信息';
+
+  @override
+  String get phgPower => '功率';
+
+  @override
+  String get phgHeight => '天线高度';
+
+  @override
+  String get phgGain => '增益';
+
+  @override
+  String get phgDirection => '方向';
+
+  @override
+  String get phgOmni => '全向';
 
   @override
   String get beaconPowerLabel => '功率（瓦）';
@@ -9092,74 +8919,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get icomAudioFmtValue => '12000 Hz (LPCM 16-bit 单声道)';
-  @override
-  String get agentTool_list_strategy => "列出策略图层";
 
   @override
-  String get agentTool_strategy_add_point => "添加标点";
-
-  @override
-  String get agentTool_strategy_add_rally => "添加集合点";
-
-  @override
-  String get agentTool_strategy_add_circle => "添加圆圈";
-
-  @override
-  String get agentTool_strategy_add_line => "添加划线";
-
-  @override
-  String get agentTool_strategy_update => "修改策略元素";
-
-  @override
-  String get agentTool_strategy_delete => "删除策略元素";
-
-  @override
-  String get agentTool_strategy_clear => "清空策略图层";
-
-  @override
-  String get agentTool_strategy_request_snapshot => "请求重播图层";
-
-  @override
-  String get agentStreamReply => "逐字回复";
-
-  @override
-  String get agentStreamReplyDesc => "模型边生成边显示。后端不支持流式时自动退回整段显示，不会少一句回复。";
-
-  @override
-  String get agentToolHistory => "工具操作历史";
-
-  @override
-  String get agentToolHistoryEmpty => "还没有工具操作记录。让智能体帮你做点事，这里会一条条记下来。";
-
-  @override
-  String agentToolWorking(String tool) => "正在操作：$tool";
-
-  @override
-  String get agentToolDenied => "已拒绝";
-
-  @override
-  String get agentToolFailed => "失败";
-
-  @override
-  String get phgTitle => "PHG 天线信息";
-
-  @override
-  String get phgPower => "功率";
-
-  @override
-  String get phgHeight => "天线高度";
-
-  @override
-  String get phgGain => "增益";
-
-  @override
-  String get phgDirection => "方向";
-
-  @override
-  String get phgOmni => "全向";
-
-  @override
-  String get agentNoFinalAnswer => "已达到本轮的连续操作次数上限，没能给出结论。再发一句「继续」让它接着做。";
+  String get icomLanHotspotRoutingHint =>
+      '连上电台热点后，电台数据会绑定到 Wi-Fi 局域网，移动数据仍用于 APRS-IS 上网；若系统把这条热点当成了默认上网通道，请在该 Wi-Fi 的高级设置里关闭「自动切换网络」。';
 
   @override
   String get posSrcSpp => '外接 GPS 模块';
@@ -9171,10 +8934,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourceNmeaGps => '外接 GPS（蓝牙）';
 
   @override
-  String get dataSourceNmeaGpsDesc => '读取 GPS 模组输出的 NMEA 0183 定位语句，作为本机位置来源（只收不发）';
+  String get dataSourceNmeaGpsDesc =>
+      '读取 GPS 模组输出的 NMEA 0183 定位语句，作为本机位置来源（只收不发）';
 
   @override
-  String get dataSourceNmeaGpsHint => '这条链路供的是本机位置（不是别人的报文）：接上后位置优先用它，模组断流 30 秒后自动交回手机 GPS';
+  String get dataSourceNmeaGpsHint =>
+      '这条链路供的是本机位置（不是别人的报文）：接上后位置优先用它，模组断流 30 秒后自动交回手机 GPS';
 
   @override
   String get extGpsDeviceTitle => '外接 GPS';
@@ -9189,7 +8954,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extGpsBindSubtitle => '扫描已配对设备并绑定（蓝牙权限与其它链路共用）';
 
   @override
-  String get extGpsTip => '接上后位置优先用模组（常架在车顶或窗外，比手机与手表准）；拿不到新定位 30 秒后自动交回手机 GPS。';
+  String get extGpsTip =>
+      '接上后位置优先用模组（常架在车顶或窗外，比手机与手表准）；拿不到新定位 30 秒后自动交回手机 GPS。';
 
   @override
   String get extGpsReadOnly => '只收不发：模组只输出位置，不参与发射';
@@ -9239,7 +9005,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extGpsStrictChecksum => '严格校验和（不符即丢弃）';
 
   @override
-  String get extGpsStrictChecksumTip => '默认开启：GPS 模组按标准发语句，校验和不符基本只有线路噪声一种解释 ——整条丢弃，别让一个坏字节把定位带偏。少数杂牌模组确实会发错校验和，那时把这里关掉（丢弃条数与日志会一直显示）。';
+  String get extGpsStrictChecksumTip =>
+      '默认开启：GPS 模组按标准发语句，校验和不符基本只有线路噪声一种解释 ——整条丢弃，别让一个坏字节把定位带偏。少数杂牌模组确实会发错校验和，那时把这里关掉（丢弃条数与日志会一直显示）。';
 
   @override
   String get beaconSppSource => '外接 GPS 上报中';
@@ -9250,1486 +9017,1797 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get linkScanAction => "扫描设备";
+  String get linkScanAction => '扫描设备';
 
   @override
-  String get linkConnectAction => "连接设备";
+  String get linkConnectAction => '连接设备';
 
   @override
-  String get linkBoundDevice => "已绑定设备";
+  String get linkBoundDevice => '已绑定设备';
 
   @override
-  String get linkNotBound => "未绑定设备";
+  String get linkNotBound => '未绑定设备';
 
   @override
-  String get linkNoPaired => "未找到设备 · 请先在系统蓝牙设置里配对，或插上 USB 串口线（OTG）";
+  String get linkNoPaired => '未找到设备 · 请先在系统蓝牙设置里配对，或插上 USB 串口线（OTG）';
 
   @override
-  String get beaconIncludeSats => "卫星数";
+  String get beaconIncludeSats => '卫星数';
 
   @override
-  String get beaconSatsNow => "当前卫星数";
+  String get beaconSatsNow => '当前卫星数';
 
   @override
-  String get beaconSatsHint => "卫星数来自正在供位的那个来源 —— 手机 GPS（Android）或外接 GPS 模组（GGA 语句）。SAT=nn 是非标准备注字段（与 STEPS= 同类），第三方地图只会当备注文字显示；来源不提供这个值时不会发送，而不是发一个 0。";
+  String get beaconSatsHint =>
+      '卫星数来自正在供位的那个来源 —— 手机 GPS（Android）或外接 GPS 模组（GGA 语句）。SAT=nn 是非标准备注字段（与 STEPS= 同类），第三方地图只会当备注文字显示；来源不提供这个值时不会发送，而不是发一个 0。';
 
   @override
-  String get extGpsFixTitle => "当前定位";
+  String get extGpsFixTitle => '当前定位';
 
   @override
-  String get extGpsFixSubtitle => "模组最近报上来的那一条定位 —— 坐标与龄期是这一页最该盯的两个数";
+  String get extGpsFixSubtitle => '模组最近报上来的那一条定位 —— 坐标与龄期是这一页最该盯的两个数';
 
   @override
-  String get extGpsFixAge => "最近定位";
+  String get extGpsFixAge => '最近定位';
 
   @override
-  String get extGpsFixType => "定位类型";
+  String get extGpsFixType => '定位类型';
 
   @override
-  String get extGpsFixType2d => "二维定位（2D）";
+  String get extGpsFixType2d => '二维定位（2D）';
 
   @override
-  String get extGpsFixType3d => "三维定位（3D）";
+  String get extGpsFixType3d => '三维定位（3D）';
 
   @override
-  String get extGpsFixTypeNoFix => "未定位（GSA 说还没定上）";
+  String get extGpsFixTypeNoFix => '未定位（GSA 说还没定上）';
 
   @override
-  String get extGpsFixTypeNone => "模组没报（不发 GSA）";
+  String get extGpsFixTypeNone => '模组没报（不发 GSA）';
 
   @override
-  String get extGpsFixUtc => "模组时间（UTC）";
+  String get extGpsFixUtc => '模组时间（UTC）';
 
   @override
-  String get extGpsFixSource => "触发语句";
+  String get extGpsFixSource => '触发语句';
 
   @override
-  String get extGpsFixRaw => "最近语句";
+  String get extGpsFixRaw => '最近语句';
 
   @override
-  String get extGpsFixHint => "精度是按 HDOP 估算的（≈ HDOP × 5 m），不是实测值；定位类型来自 GSA 语句，只发 RMC/GGA 的模组没有这一项；「模组时间」来自卫星，可能还没同步上。";
+  String get extGpsFixHint =>
+      '精度是按 HDOP 估算的（≈ HDOP × 5 m），不是实测值；定位类型来自 GSA 语句，只发 RMC/GGA 的模组没有这一项；「模组时间」来自卫星，可能还没同步上。';
 
   @override
-  String get beaconSatsUnknown => "当前来源未提供卫星数：网络定位（基站 / Wi-Fi）本身没有卫星，部分 Android 机型 / 系统也不返回该数据。";
+  String get beaconSatsUnknown =>
+      '当前来源未提供卫星数：网络定位（基站 / Wi-Fi）本身没有卫星，部分 Android 机型 / 系统也不返回该数据。';
 
   @override
-  String get lockMapCenter => "锁定地图中心";
+  String get lockMapCenter => '锁定地图中心';
 
   @override
-  String get unlockMapCenter => "取消锁定地图中心";
+  String get unlockMapCenter => '取消锁定地图中心';
 
   @override
-  String get partners => "伙伴";
+  String get partners => '伙伴';
 
   @override
-  String get partnerAprsnetCnDesc => "信标不止，回响不息";
+  String get partnerAprsnetCnDesc => '信标不止，回响不息';
 
   @override
-  String get serverMissing => "未配置";
+  String get serverMissing => '未配置';
 
   @override
-  String get serverMissingWarning => "服务器地址没填 · 连不上 APRS-IS，先填一个服务器地址再连接";
+  String get serverMissingWarning => '服务器地址没填 · 连不上 APRS-IS，先填一个服务器地址再连接';
 
   @override
-  String get historyExportGpx => "导出 GPX";
+  String get historyExportGpx => '导出 GPX';
 
   @override
-  String get gpxRangeTitle => "选择要导出的时间范围";
+  String get gpxRangeTitle => '选择要导出的时间范围';
 
   @override
-  String get gpxRangeToday => "今天";
+  String get gpxRangeToday => '今天';
 
   @override
-  String get gpxRangeWeek => "最近 7 天";
+  String get gpxRangeWeek => '最近 7 天';
 
   @override
-  String get gpxRangeMonth => "最近 30 天";
+  String get gpxRangeMonth => '最近 30 天';
 
   @override
-  String get gpxRangeYear => "最近 1 年";
+  String get gpxRangeYear => '最近 1 年';
 
   @override
-  String get gpxRangeCustom => "自定义时间";
+  String get gpxRangeCustom => '自定义时间';
 
   @override
-  String get gpxRangeEmpty => "这个范围里没有轨迹点。";
+  String get gpxRangeEmpty => '这个范围里没有轨迹点。';
 
   @override
-  String gpxExported(String days, String points) => "已导出 $days 天 · $points 个轨迹点";
+  String gpxExported(String days, String points) {
+    return '已导出 $days 天 · $points 个轨迹点';
+  }
 
   @override
-  String get gpxExportFailed => "导出失败，请检查存储权限或剩余空间";
+  String get gpxExportFailed => '导出失败，请检查存储权限或剩余空间';
 
   @override
-  String gpxSavedTo(String path) => "已保存到：$path";
+  String gpxSavedTo(String path) {
+    return '已保存到：$path';
+  }
 
   @override
-  String get permCheckTitle => "权限被关掉了";
+  String get permCheckTitle => '权限被关掉了';
 
   @override
-  String get permCheckLocation => "定位权限没开，地图标不出位置，也不能上报。";
+  String get permCheckLocation => '定位权限没开，地图标不出位置，也不能上报。';
 
   @override
-  String get permCheckNotify => "通知权限没开，提醒和生命守护告警都看不到。";
+  String get permCheckNotify => '通知权限没开，提醒和生命守护告警都看不到。';
 
   @override
-  String get searchHistoryTitle => "最近搜过的";
+  String get searchHistoryTitle => '最近搜过的';
 
   @override
-  String get serverHistoryTitle => "最近连过的服务器";
+  String get serverHistoryTitle => '最近连过的服务器';
 
   @override
-  String get serverAccountTitle => "账号";
+  String get serverAccountTitle => '账号';
 
   @override
-  String get serverAccountHint => "服务器给的账号";
+  String get serverAccountHint => '服务器给的账号';
 
   @override
-  String get serverPasswordTitle => "口令";
+  String get serverPasswordTitle => '口令';
 
   @override
-  String get serverPasswordHint => "服务器给的口令";
+  String get serverPasswordHint => '服务器给的口令';
 
   @override
-  String get serverAccountNote => "只有 APRSNETCN 这类服务器要账号和口令，标准 APRS-IS 留空就行。";
+  String get serverAccountNote => '只有 APRSNETCN 这类服务器要账号和口令，标准 APRS-IS 留空就行。';
 
   @override
-  String get acnSyncTitle => "同步 24 小时台站";
+  String get acnSyncTitle => '同步 24 小时台站';
 
   @override
-  String get acnSyncLast => "上次同步";
+  String get acnSyncLast => '上次同步';
 
   @override
-  String acnSyncDone(String total, String added) => "服务器上有 $total 台，新并入 $added 台";
+  String acnSyncDone(String total, String added) {
+    return '服务器上有 $total 台，新并入 $added 台';
+  }
 
   @override
-  String get acnSyncNoAccount => "填了账号和口令才能同步。";
+  String get acnSyncNoAccount => '填了账号和口令才能同步。';
 
   @override
-  String get stationSource => "来源";
+  String get stationSource => '来源';
 
   @override
-  String get acnCardTitle => "APRSNETCN SERVER";
+  String get acnCardTitle => 'APRSNETCN SERVER';
 
   @override
-  String get acnCardSubtitle => "基于 APRSNETCN SERVER 协议的服务器，收发都能走它。";
+  String get acnCardSubtitle => '基于 APRSNETCN SERVER 协议的服务器，收发都能走它。';
 
   @override
-  String get acnLinkSwitch => "APRSNETCN";
+  String get acnLinkSwitch => 'APRSNETCN';
 
   @override
-  String get acnLinkStatus => "第二条链路";
+  String get acnLinkStatus => '链路状态';
 
   @override
-  String get acnLinkNote => "报文从你在链路卡片上勾选的那条发。这条链路收来的台站会标成来自服务器，也不做网关转递。";
+  String get acnLinkNote => '报文从你在链路卡片上勾选的那条发。这条链路收来的台站会标成来自服务器，也不做网关转递。';
 
   @override
-  String get acnAccountNote => "服务器发给白名单呼号的账号口令。留空就只按 passcode 收报文。";
+  String get acnAccountNote => '服务器发给白名单呼号的账号口令。留空就只按 passcode 收报文。';
 
   @override
-  String get packetSrcAcn => "APRSNETCN";
+  String get packetSrcAcn => 'APRSNETCN';
 
   @override
-  String get acnLoginTitle => "登录";
+  String get acnLoginTitle => '登录';
 
   @override
-  String get acnLoginOk => "已验证";
+  String get acnLoginOk => '已验证';
 
   @override
-  String get acnLoginRejected => "账号或口令不对";
+  String get acnLoginRejected => '账号或口令不对';
 
   @override
-  String get acnSyncNow => "立即同步";
+  String get acnSyncNow => '立即同步';
 
   @override
-  String get acnSyncing => "同步中…";
+  String get acnSyncing => '同步中…';
 
   @override
-  String get acnSyncHint => "按下按钮才拉，连上链路不会自己拉。";
+  String get acnSyncHint => '按下按钮才拉，连上链路不会自己拉。';
 
   @override
-  String get sourceGroupInternet => "互联网链接";
+  String get sourceGroupInternet => '互联网链接';
 
   @override
-  String get sourceGroupRadio => "电台链路";
+  String get sourceGroupRadio => '电台链路';
 
   @override
-  String get acnPageLead => "一台基于 APRSNETCN SERVER 协议的 APRS-IS 服务器。地址填在「设置 → 服务器」里，收发都走它。两条链路可以同时在线，各收各的。";
+  String get acnPageLead =>
+      '一台基于 APRSNETCN SERVER 协议的 APRS-IS 服务器。地址填在「设置 → 服务器」里，收发都走它。两条链路可以同时在线，各收各的。';
 
   @override
-  String get acnServerProto => "服务器协议";
+  String get acnServerProto => '服务器协议';
 
   @override
-  String acnServerRetention(String hours) => "位置保留 $hours 小时";
+  String acnServerRetention(String hours) {
+    return '位置保留 $hours 小时';
+  }
 
   @override
-  String get acnDefaultFilter => "默认订阅";
+  String get acnDefaultFilter => '默认订阅';
 
   @override
-  String get acnAllPackets => "全部报文";
+  String get acnAllPackets => '全部报文';
 
   @override
-  String get acnOpenMap => "台站地图";
+  String get acnOpenMap => '台站地图';
 
   @override
-  String get channelsSubtitle => "两台服务器可以同时在线，报文两边各收一份。";
+  String get channelsSubtitle => '两台服务器可以同时在线，报文两边各收一份。';
 
   @override
-  String get acnOpenSettings => "地址与账号";
+  String get acnOpenSettings => '地址与账号';
 
   @override
-  String get acnFilterTitle => "筛选";
+  String get acnFilterTitle => '筛选';
 
   @override
-  String get acnFilterSubtitle => "半径内的台站，加上你列的呼号。";
+  String get acnFilterSubtitle => '半径内的台站，加上你列的呼号。';
 
   @override
-  String get acnFilterRadius => "半径（公里）";
+  String get acnFilterRadius => '半径（公里）';
 
   @override
-  String get acnFilterCalls => "再加上这些呼号";
+  String get acnFilterCalls => '再加上这些呼号';
 
   @override
-  String get acnFilterCallsHint => "呼号，按回车加上";
+  String get acnFilterCallsHint => '呼号，按回车加上';
 
   @override
-  String get txChannel => "发送渠道";
+  String get txChannel => '发送渠道';
 
   @override
-  String get txChannelHint => "报文只从这一条发。";
+  String get txChannelHint => '报文只从这一条发。';
 
   @override
-  String get translateProviderBili => "B站 Index-Translate";
+  String get translateProviderBili => 'B站 Index-Translate';
 
   @override
-  String get translateProviderBiliDesc => "免密钥，免费。B 站公开的翻译模型，公共接口不保证一直可用。";
+  String get translateProviderBiliDesc => '免密钥，免费。B 站公开的翻译模型，公共接口不保证一直可用。';
 
   @override
-  String get translateBiliUrl => "接口地址";
+  String get translateBiliUrl => '接口地址';
 
   @override
-  String get translateBiliModel => "模型";
+  String get translateBiliModel => '模型';
 
   @override
-  String get translateBiliTip => "公共接口可能限流。自己部署时把地址和模型换成自己的。";
+  String get translateBiliTip => '公共接口可能限流。自己部署时把地址和模型换成自己的。';
 
   @override
-  String get txSourcePick => "用这条链路发送";
+  String get txSourcePick => '用这条链路发送';
 
   @override
-  String get acnPasscodeHint => "留空就用 APRS-IS 那条链路的 passcode";
+  String get acnPasscodeHint => '留空就用 APRS-IS 那条链路的 passcode';
 
   @override
-  String get aprsIsServerTitle => "APRS-IS 服务器";
+  String get aprsIsServerTitle => 'APRS-IS 服务器';
 
   @override
-  String get aprsIsServerLead => "地址、端口与 passcode 都填在这里。";
+  String get aprsIsServerLead => '地址、端口与 passcode 都填在这里。';
 
   @override
-  String get aprsIsCardSubtitle => "登录参数与连接状态";
+  String get aprsIsCardSubtitle => '登录参数与连接状态';
 
   @override
-  String get aprsIsEntryDesc => "地址、端口与 passcode";
+  String get aprsIsEntryDesc => '地址、端口与 passcode';
 
   @override
-  String get txKindPosition => "位置与状态报文";
+  String get txKindPosition => '位置与状态报文';
 
   @override
-  String get notifLiveTitle => "实时通知";
+  String get notifLiveTitle => '实时通知';
 
   @override
-  String get notifLiveHint => "开启后，Android 16 会把常驻通知提成状态栏那一小条，iPhone 上显示在灵动岛和锁屏；显示什么在下面选。系统不支持时还是普通常驻通知。";
+  String get notifLiveHint =>
+      '开启后，Android 16 会把常驻通知提成状态栏那一小条，iPhone 上显示在灵动岛和锁屏；显示什么在下面选。系统不支持时还是普通常驻通知。';
 
   @override
-  String get notifTitle => "通知";
+  String get notifTitle => '通知';
 
   @override
-  String get notifStyleTitle => "通知显示样式";
+  String get notifStyleTitle => '通知显示样式';
 
   @override
-  String get notifStylePlain => "普通常驻通知";
+  String get notifStylePlain => '普通常驻通知';
 
   @override
-  String get notifStylePlainDesc => "通知栏里一条常驻通知，展开看全部文字。";
+  String get notifStylePlainDesc => '通知栏里一条常驻通知，展开看全部文字。';
 
   @override
-  String get notifStyleLive => "实时更新";
+  String get notifStyleLive => '实时更新';
 
   @override
-  String get notifDiag => "通知诊断";
+  String get notifDiag => '通知诊断';
 
   @override
-  String get notifDiagDesc => "看这台手机支持不支持实时更新、焦点通知，缺哪一环。";
+  String get notifDiagDesc => '看这台手机支持不支持实时更新、焦点通知，缺哪一环。';
 
   @override
-  String get notifStyleFocus => "小米焦点通知";
+  String get notifStyleFocus => '小米焦点通知';
 
   @override
-  String get notifStyleFocusDesc => "小米、Redmi、POCO 上试小米的焦点通知（超级岛）；没有厂商许可时，照样退回实时更新或普通通知。";
+  String get notifStyleFocusDesc =>
+      '小米、Redmi、POCO 上试小米的焦点通知（超级岛）；没有厂商许可时，照样退回实时更新或普通通知。';
 
   @override
-  String get notifLiveTextTitle => "实时更新的文字";
+  String get notifLiveTextTitle => '实时更新的文字';
 
   @override
-  String get notifLiveTextDefault => "默认";
+  String get notifLiveTextDefault => '默认';
 
   @override
-  String get notifLiveTextCounts => "收发数";
+  String get notifLiveTextCounts => '收发数';
 
   @override
-  String get notifLiveTextGrid => "网格";
+  String get notifLiveTextGrid => '网格';
 
   @override
-  String get notifLiveTextCourse => "朝向";
+  String get notifLiveTextCourse => '朝向';
 
   @override
-  String get notifLiveTextBeacon => "发射倒计时";
+  String get notifLiveTextBeacon => '发射倒计时';
 
   @override
-  String get notifLiveOff => "这一档暂时停用：在部分系统上它会把常驻通知弄没。现在按普通常驻通知发。";
+  String get notifLiveOff => '这一档暂时停用：在部分系统上它会把常驻通知弄没。现在按普通常驻通知发。';
 
   @override
-  String get notifLiveTextMsgs => "未读消息";
+  String get notifLiveTextMsgs => '未读消息';
 
   @override
-  String get notifLiveTextNear => "附近台站";
+  String get notifLiveTextNear => '附近台站';
 
   @override
-  String get notifLiveTextSpeed => "速度";
+  String get notifLiveTextSpeed => '速度';
 
   @override
-  String get notifLiveTextAlt => "高度";
+  String get notifLiveTextAlt => '高度';
 
   @override
-  String get notifLiveTextHr => "心率";
+  String get notifLiveTextHr => '心率';
 
   @override
-  String get notifLiveTextBatt => "电量";
+  String get notifLiveTextBatt => '电量';
 
   @override
-  String get notifLiveTextTrip => "本次里程";
+  String get notifLiveTextTrip => '本次里程';
 
   @override
-  String notifLiveNearShort(String n) => "$n 台";
+  String notifLiveNearShort(String n) {
+    return '$n 台';
+  }
 
   @override
-  String get consentTitle => "上传与发射的单独同意";
+  String get consentTitle => '上传与发射的单独同意';
 
   @override
-  String get consentLead => "开启上传或发射之前，先单独确认下面三件事。";
+  String get consentLead => '开启上传或发射之前，先单独确认下面三件事。';
 
   @override
-  String get consentNatureTitle => "信息性质";
+  String get consentNatureTitle => '信息性质';
 
   @override
-  String get consentNatureBody => "你即将上传的内容包含行踪轨迹，属于《个人信息保护法》下的敏感个人信息。";
+  String get consentNatureBody => '你即将上传的内容包含行踪轨迹，属于《个人信息保护法》下的敏感个人信息。';
 
   @override
-  String get consentNeedTitle => "必要性";
+  String get consentNeedTitle => '必要性';
 
   @override
-  String get consentNeedBody => "APRS 功能依赖把位置发到公开网络，不存在不上传就能实现同等功能的替代方式。";
+  String get consentNeedBody => 'APRS 功能依赖把位置发到公开网络，不存在不上传就能实现同等功能的替代方式。';
 
   @override
-  String get consentImpactTitle => "对个人权益的影响";
+  String get consentImpactTitle => '对个人权益的影响';
 
   @override
-  String get consentImpactBody => "数据进入 APRS-IS 后由第三方服务器存储，部分公开服务器对位置的留存可达 180 天或更久。数据一旦进入公开网络，无法撤回，也无法删除。";
+  String get consentImpactBody =>
+      '数据进入 APRS-IS 后由第三方服务器存储，部分公开服务器对位置的留存可达 180 天或更久。数据一旦进入公开网络，无法撤回，也无法删除。';
 
   @override
-  String get consentAgree => "我同意";
+  String get consentAgree => '我同意';
 
   @override
-  String get consentScopeInternet => "APRS-IS 信标上传";
+  String get consentScopeInternet => 'APRS-IS 信标上传';
 
   @override
-  String get consentScopeRf => "射频信标发射";
+  String get consentScopeRf => '射频信标发射';
 
   @override
-  String get consentScopeIgate => "iGate 转发";
+  String get consentScopeIgate => 'iGate 转发';
 
   @override
-  String get consentAccept => "同意并开启";
+  String get consentAccept => '同意并开启';
 
   @override
-  String get consentCancel => "暂不开启";
+  String get consentCancel => '暂不开启';
 
   @override
-  String get consentPickOne => "至少勾选一项要开启的功能。";
+  String get consentPickOne => '至少勾选一项要开启的功能。';
 
   @override
-  String get consentPickAgree => "请先勾选「我同意」。";
+  String get consentPickAgree => '请先勾选「我同意」。';
 
   @override
-  String get consentSection => "单独同意";
+  String get consentSection => '单独同意';
 
   @override
-  String get consentSectionHint => "关掉一项，对应的功能立刻停止发送新的数据。已经发出去的数据收不回来。";
+  String get consentSectionHint => '关掉一项，对应的功能立刻停止发送新的数据。已经发出去的数据收不回来。';
 
   @override
-  String get consentLogTitle => "同意日志";
+  String get consentLogTitle => '同意日志';
 
   @override
-  String get consentLogEmpty => "还没有记录。";
+  String get consentLogEmpty => '还没有记录。';
 
   @override
-  String get consentLogClear => "清除同意日志";
+  String get consentLogClear => '清除同意日志';
 
   @override
-  String get consentLogClearHint => "只清日志，已经作出的同意不受影响。";
+  String get consentLogClearHint => '只清日志，已经作出的同意不受影响。';
 
   @override
-  String get consentLogCleared => "同意日志已清除";
+  String get consentLogCleared => '同意日志已清除';
 
   @override
-  String get consentActGrant => "同意";
+  String get consentActGrant => '同意';
 
   @override
-  String get consentActRevoke => "撤回";
+  String get consentActRevoke => '撤回';
 
   @override
-  String get autoStartTitle => "打开软件时";
+  String get autoStartTitle => '打开软件时';
 
   @override
-  String get autoStartNone => "不做操作";
+  String get autoStartNone => '不做操作';
 
   @override
-  String get autoStartConnect => "自动连接";
+  String get autoStartConnect => '自动连接';
 
   @override
-  String get autoStartReport => "自动上报";
+  String get autoStartReport => '自动上报';
 
   @override
-  String get autoStartNoneHint => "打开软件后什么都不做。";
+  String get autoStartNoneHint => '打开软件后什么都不做。';
 
   @override
-  String get autoStartConnectHint => "打开软件后自动连上服务器，上报仍然要你自己点。";
+  String get autoStartConnectHint => '打开软件后自动连上服务器，上报仍然要你自己点。';
 
   @override
-  String get autoStartReportHint => "打开软件后自动连上服务器，并直接开始上报位置。";
+  String get autoStartReportHint => '打开软件后自动连上服务器，并直接开始上报位置。';
 
   @override
-  String get autoStartAskTitle => "要开启吗";
+  String get autoStartAskTitle => '要开启吗';
 
   @override
-  String get autoStartAskConnect => "以后每次打开软件都会自动连接服务器。";
+  String get autoStartAskConnect => '以后每次打开软件都会自动连接服务器。';
 
   @override
-  String get autoStartAskReport => "以后每次打开软件都会自动连接服务器，并开始上报位置。";
+  String get autoStartAskReport => '以后每次打开软件都会自动连接服务器，并开始上报位置。';
 
   @override
-  String get autoStartAskOk => "开启";
+  String get autoStartAskOk => '开启';
 
   @override
-  String get autoStartAskCancel => "取消";
+  String get autoStartAskCancel => '取消';
 
   @override
-  String get mvTitle => "需要更新";
+  String get mvTitle => '需要更新';
 
   @override
-  String mvBody(String min) => "本版本已停止支持。更新到 $min 或更高版本之后才能继续使用。";
+  String mvBody(String min) {
+    return '本版本已停止支持。更新到 $min 或更高版本之后才能继续使用。';
+  }
 
   @override
-  String get mvCurrent => "当前版本";
+  String get mvCurrent => '当前版本';
 
   @override
-  String get mvRequired => "最低版本";
+  String get mvRequired => '最低版本';
 
   @override
-  String get mvReason => "说明";
+  String get mvReason => '说明';
 
   @override
-  String get mvUpdate => "去更新";
+  String get mvUpdate => '去更新';
 
   @override
-  String get mvExit => "退出应用";
+  String get mvExit => '退出应用';
 
   @override
-  String get mvChecking => "正在检查…";
+  String get mvChecking => '正在检查…';
 
   @override
-  String get featureCat => "功能";
+  String get featureCat => '功能';
 
   @override
-  String get featureCatDesc => "自选模块与精简模式";
+  String get featureCatDesc => '自选模块与精简模式';
 
   @override
-  String get featureLite => "精简模式";
+  String get featureLite => '精简模式';
 
   @override
-  String get featureLiteDesc => "只留 APRS 收发，界面换成极简布局。";
+  String get featureLiteDesc => '只留 APRS 收发，界面换成极简布局。';
 
   @override
-  String get featureModules => "模块";
+  String get featureModules => '模块';
 
   @override
-  String get featureLiteBlocks => "精简模式下模块都关着，关掉精简模式再选。";
+  String get featureLiteBlocks => '精简模式下模块都关着，关掉精简模式再选。';
 
   @override
-  String get featureWeather => "天气";
+  String get featureWeather => '天气';
 
   @override
-  String get featureTranslate => "翻译";
+  String get featureTranslate => '翻译';
 
   @override
-  String get manualTitle => "使用手册";
+  String get manualTitle => '使用手册';
 
   @override
-  String get ssidCustom => "自定义后缀";
+  String get ssidCustom => '自定义后缀';
 
   @override
-  String get ssidCustomHint => "1–2 位数字或字母";
+  String get ssidCustomHint => '1–2 位数字或字母';
 
   @override
-  String get ssidInvalid => "后缀只能是 1–2 位数字或字母";
+  String get ssidInvalid => '后缀只能是 1–2 位数字或字母';
 
   @override
-  String get ssidUse => "用这个";
+  String get ssidUse => '用这个';
 
   @override
-  String get icomTxTailLabel => "发射后置延迟 (Post TX Delay, ms)";
+  String get icomTxTailLabel => '发射后置延迟 (Post TX Delay, ms)';
 
   @override
-  String get cracCertTitle => "操作证书查询";
+  String get cracCertTitle => '操作证书查询';
 
   @override
-  String get cracCertName => "姓名";
+  String get cracCertName => '姓名';
 
   @override
-  String get cracCertNumber => "证书编号";
+  String get cracCertNumber => '证书编号';
 
   @override
-  String get cracCertId => "身份证件 ID";
+  String get cracCertId => '身份证件 ID';
 
   @override
-  String get cracCertPrivacy => "姓名和证书编号只用于这次查询验证。服务器不收集，软件也不收集，结果只留在本机。";
+  String get cracCertPrivacy => '姓名和证书编号只用于这次查询验证。服务器不收集，软件也不收集，结果只留在本机。';
 
   @override
-  String get cracCertQuery => "查询";
+  String get cracCertQuery => '查询';
 
   @override
-  String get cracCertQuerying => "查询中…";
+  String get cracCertQuerying => '查询中…';
 
   @override
-  String get cracCertResult => "查询结果";
+  String get cracCertResult => '查询结果';
 
   @override
-  String get cracCertNeedName => "先填姓名";
+  String get cracCertNeedName => '先填姓名';
 
   @override
-  String get cracCertNeedKey => "证书编号要填";
+  String get cracCertNeedKey => '证书编号要填';
 
   @override
-  String get cracCertNotFound => "没有查到记录";
+  String get cracCertNotFound => '没有查到记录';
 
   @override
-  String get cracCertFailed => "查询失败：";
+  String get cracCertFailed => '查询失败：';
 
   @override
-  String cracCertSaved(String call) => "已记到呼号 $call";
+  String cracCertSaved(String call) {
+    return '已记到呼号 $call';
+  }
 
   @override
-  String cracCertOtherCall(String call) => "这条登记的是 $call，没记到当前呼号";
+  String cracCertOtherCall(String call) {
+    return '这条登记的是 $call，没记到当前呼号';
+  }
 
   @override
-  String get cracCertType => "证书类别";
+  String get cracCertType => '证书类别';
 
   @override
-  String get cracCertCall => "呼号";
+  String get cracCertCall => '呼号';
 
   @override
-  String get cracCertPassDate => "通过日期";
+  String get cracCertPassDate => '通过日期';
 
   @override
-  String get cracCertIssueDate => "核发日期";
+  String get cracCertIssueDate => '核发日期';
 
   @override
-  String get cracCertRegion => "地点";
+  String get cracCertRegion => '地点';
 
   @override
-  String get cracCertValid => "有效期至";
+  String get cracCertValid => '有效期至';
 
   @override
-  String cracCertBadge(String type) => "$type 类操作证";
+  String cracCertBadge(String type) {
+    return '$type 类操作证';
+  }
 
   @override
-  String get cracCertInfo => "认证信息";
+  String get cracCertInfo => '认证信息';
 
   @override
-  String get cracCertChecked => "查询时间";
+  String get cracCertChecked => '查询时间';
 
   @override
-  String get cracCertClear => "清除认证信息";
+  String get cracCertClear => '清除认证信息';
 
   @override
-  String get cracCertClearAsk => "清除后这一页不再显示认证信息，可以重新查。";
+  String get cracCertClearAsk => '清除后这一页不再显示认证信息，可以重新查。';
 
   @override
-  String get cracCertClearDone => "已清除认证信息";
+  String get cracCertClearDone => '已清除认证信息';
 
   @override
-  String get devLockTitle => "开发人员口令";
+  String get devLockTitle => '开发人员口令';
 
   @override
-  String get devLockTip => "已锁定，长按输口令";
+  String get devLockTip => '已锁定，长按输口令';
 
   @override
-  String get devLockWrong => "口令不对";
+  String get devLockWrong => '口令不对';
 
   @override
-  String get cracCertVerified => "已认证";
+  String get cracCertVerified => '已认证';
 
   @override
-  String get gpsSampleTitle => "GPS 采样间隔";
+  String get gpsSampleTitle => 'GPS 采样间隔';
 
   @override
-  String gpsSampleSec(String s) => "$s 秒";
+  String gpsSampleSec(String s) {
+    return '$s 秒';
+  }
 
   @override
-  String get historyRecord => "记录历史轨迹";
+  String get historyRecord => '记录历史轨迹';
 
   @override
-  String get historyEmptyOff => "记录没开。打开上面的开关才会记。";
+  String get historyEmptyOff => '记录没开。打开上面的开关才会记。';
 
   @override
-  String get cracCertClosed => "暂不开放";
+  String get cracCertClosed => '暂不开放';
 
   @override
-  String get cracCertWhyRequired => "APRS-IS 协议 软件开发者有责任与义务验证软件使用者为业余无线电爱好者";
+  String get cracCertWhyRequired => 'APRS-IS 协议 软件开发者有责任与义务验证软件使用者为业余无线电爱好者';
 
   @override
-  String get cracCertEntry => "操作证验证";
+  String get cracCertEntry => '操作证验证';
 
   @override
-  String get cracCertVoluntary => "验证自愿，不验证也能照常用。";
+  String get cracCertVoluntary => '验证自愿，不验证也能照常用。';
 
   @override
-  String get cracCertLocal => "查询由程序直接完成，没有人工审核。结果只回本机，只保留是否通过和证书类别。";
+  String get cracCertLocal => '查询由程序直接完成，没有人工审核。结果只回本机，只保留是否通过和证书类别。';
 
   @override
-  String get oobeCallInvalid => "呼号格式不对。常见的写法是 BG7LZQ 或 JA1AA。";
+  String get oobeCallInvalid => '呼号格式不对。常见的写法是 BG7LZQ 或 JA1AA。';
 
   @override
-  String get oobeSsidInvalid => "后缀只能是一位或两位数字、字母。";
+  String get oobeSsidInvalid => '后缀只能是一位或两位数字、字母。';
 
   @override
-  String get oobeFinishLocal => "完成";
+  String get oobeFinishLocal => '完成';
 
   @override
-  String get oobeDoneTitle => "配置完成";
+  String get oobeDoneTitle => '配置完成';
 
   @override
-  String get oobeDoneLocalNote => "地址留空，现在是纯本地模式。要联网去设置里的服务器。";
+  String get oobeDoneLocalNote => '地址留空，现在是纯本地模式。要联网去设置里的服务器。';
 
   @override
-  String oobeDoneConnectNote(String link) => "点完成后会连接 $link。";
+  String oobeDoneConnectNote(String link) {
+    return '点完成后会连接 $link。';
+  }
 
   @override
-  String get oobeDoneSymbolLabel => "符号";
+  String get oobeDoneSymbolLabel => '符号';
 
   @override
-  String get oobeDoneUnset => "未填";
+  String get oobeDoneUnset => '未填';
 
   @override
-  String get oobeDoneMap => "看台站";
+  String get oobeDoneMap => '看台站';
 
   @override
-  String get oobeDoneMapDesc => "地图和台站两个页签里是附近的台站。";
+  String get oobeDoneMapDesc => '地图和台站两个页签里是附近的台站。';
 
   @override
-  String get oobeDoneBeacon => "发位置";
+  String get oobeDoneBeacon => '发位置';
 
   @override
-  String get oobeDoneBeaconDesc => "连上之后，地图页底部有开始上报的按钮。";
+  String get oobeDoneBeaconDesc => '连上之后，地图页底部有开始上报的按钮。';
 
   @override
-  String get oobeDoneManualDesc => "设置里有使用手册。设备怎么接、发不出去怎么查都写在里面。";
+  String get oobeDoneManualDesc => '设置里有使用手册。设备怎么接、发不出去怎么查都写在里面。';
 
   @override
-  String get oobeRestore => "从备份恢复";
+  String get oobeRestore => '从备份恢复';
 
   @override
-  String get trayCloseToTray => "关闭窗口时最小化到托盘";
+  String get trayCloseToTray => '关闭窗口时最小化到托盘';
 
   @override
-  String get trayMenuShow => "显示主窗口";
+  String get trayMenuShow => '显示主窗口';
 
   @override
-  String get trayMenuHide => "隐藏到托盘";
+  String get trayMenuHide => '隐藏到托盘';
 
   @override
-  String get trayMenuQuit => "退出 APRSLocus";
+  String get trayMenuQuit => '退出 APRSLocus';
 
   @override
-  String get beaconFuzz => "定位模糊";
+  String get beaconFuzz => '定位模糊';
 
   @override
-  String get beaconFuzzOff => "关";
+  String get beaconFuzzOff => '关';
 
   @override
-  String get beaconFuzz200m => "约 200 米";
+  String get beaconFuzz200m => '约 200 米';
 
   @override
-  String get beaconFuzz2km => "约 2 公里";
+  String get beaconFuzz2km => '约 2 公里';
 
   @override
-  String get beaconFuzz20km => "约 20 公里";
+  String get beaconFuzz20km => '约 20 公里';
 
   @override
-  String get subsTitle => "订阅";
+  String get subsTitle => '订阅';
 
   @override
-  String get subsLead => "盯住一个台站、一个中继，或者报文里的一个词。命中记在下面。";
+  String get subsLead => '盯住一个台站、一个中继，或者报文里的一个词。命中记在下面。';
 
   @override
-  String get subsAdd => "加一条订阅";
+  String get subsAdd => '加一条订阅';
 
   @override
-  String get subsKindStation => "台站";
+  String get subsKindStation => '台站';
 
   @override
-  String get subsKindDigi => "中继";
+  String get subsKindDigi => '中继';
 
   @override
-  String get subsKindKeyword => "关键词";
+  String get subsKindKeyword => '关键词';
 
   @override
-  String get subsFieldStation => "呼号，可省略 SSID";
+  String get subsFieldStation => '呼号，可省略 SSID';
 
   @override
-  String get subsFieldDigi => "中继或网关呼号";
+  String get subsFieldDigi => '中继或网关呼号';
 
   @override
-  String get subsFieldKeyword => "报文里出现的词";
+  String get subsFieldKeyword => '报文里出现的词';
 
   @override
-  String get subsEmpty => "还没有订阅";
+  String get subsEmpty => '还没有订阅';
 
   @override
-  String get subsEmptyNote => "加一条之后，命中的报文会出现在这里。";
+  String get subsEmptyNote => '加一条之后，命中的报文会出现在这里。';
 
   @override
-  String get subsHitsTitle => "命中记录";
+  String get subsHitsTitle => '命中记录';
 
   @override
-  String get subsNoHits => "还没有命中。";
+  String get subsNoHits => '还没有命中。';
 
   @override
-  String subsHitsCount(String n) => "$n 条";
+  String subsHitsCount(String n) {
+    return '$n 条';
+  }
 
   @override
-  String get subsClear => "清空";
+  String get subsClear => '清空';
 
   @override
-  String subsAdded(String v) => "已订阅 $v";
+  String subsAdded(String v) {
+    return '已订阅 $v';
+  }
 
   @override
-  String subsExists(String v) => "$v 已经订阅过了";
+  String subsExists(String v) {
+    return '$v 已经订阅过了';
+  }
 
   @override
-  String get subsRemoved => "已取消订阅";
+  String get subsRemoved => '已取消订阅';
 
   @override
-  String get subsMenuOn => "订阅这个台站";
+  String get subsMenuOn => '订阅这个台站';
 
   @override
-  String get subsMenuOff => "取消订阅";
+  String get subsMenuOff => '取消订阅';
 
   @override
-  String get subsCopied => "已复制报文";
+  String get subsCopied => '已复制报文';
 
   @override
-  String get msgSendId => "发送 ID";
+  String get msgSendId => '发送 ID';
 
   @override
-  String msgOtherSsid(String to) => "该消息由其他 SSID 接收，可以选用 $to 或本机 ID 发送。";
+  String msgOtherSsid(String to) {
+    return '该消息由其他 SSID 接收，可以选用 $to 或本机 ID 发送。';
+  }
 
   @override
-  String get beaconIncludeLoad => "电脑 CPU 与内存占用";
+  String get beaconIncludeLoad => '电脑 CPU 与内存占用';
 
   @override
-  String get myOtherSsidLabel => "我的其他 SSID";
+  String get myOtherSsidLabel => '我的其他 SSID';
 
   @override
-  String get ssidCmdActivate => "激活";
+  String get ssidCmdActivate => '激活';
 
   @override
-  String get ssidCmdBeacon => "发信标";
+  String get ssidCmdBeacon => '发信标';
 
   @override
-  String get ssidCmdStop => "停止上报";
+  String get ssidCmdStop => '停止上报';
 
   @override
-  String ssidCmdSent(String call, String cmd) => "已发给 $call：$cmd";
+  String ssidCmdSent(String call, String cmd) {
+    return '已发给 $call：$cmd';
+  }
 
   @override
-  String get ssidCmdNoLink => "链路没连上，指令发不出去";
+  String get ssidCmdNoLink => '链路没连上，指令发不出去';
 
   @override
-  String get msgRecvTitle => "消息接收";
+  String get msgRecvTitle => '消息接收';
 
   @override
-  String get msgRecvSsid => "其他 SSID 的消息也收";
+  String get msgRecvSsid => '其他 SSID 的消息也收';
 
   @override
-  String get subsRoleTitle => "看它做什么";
+  String get subsRoleTitle => '看它做什么';
 
   @override
-  String get subsRoleSource => "自己发出的";
+  String get subsRoleSource => '自己发出的';
 
   @override
-  String get subsRolePath => "经它中继的";
+  String get subsRolePath => '经它中继的';
 
   @override
-  String get subsPacketTitle => "报文";
+  String get subsPacketTitle => '报文';
 
   @override
-  String get subsPacketAll => "全部";
+  String get subsPacketAll => '全部';
 
   @override
-  String get subsPacketBeacon => "信标";
+  String get subsPacketBeacon => '信标';
 
   @override
-  String get subsPacketMessage => "消息";
+  String get subsPacketMessage => '消息';
 
   @override
-  String get subsHitSource => "发出";
+  String get subsHitSource => '发出';
 
   @override
-  String get subsHitPath => "中继";
+  String get subsHitPath => '中继';
 
   @override
-  String get myOtherSsidNone => "还没收到同一呼号的其他 SSID";
+  String get myOtherSsidNone => '还没收到同一呼号的其他 SSID';
 
   @override
-  String get subsEdit => "修改订阅";
+  String get subsEdit => '修改订阅';
 
   @override
-  String get subsNotify => "系统通知";
+  String get subsNotify => '系统通知';
 
   @override
-  String subsNotifyTitle(String value) => "订阅命中 · $value";
+  String subsNotifyTitle(String value) {
+    return '订阅命中 · $value';
+  }
 
   @override
-  String subsNotifyMore(String n) => "另有 $n 条";
+  String subsNotifyMore(String n) {
+    return '另有 $n 条';
+  }
 
   @override
-  String get coordFormat => "经纬度格式";
+  String get coordFormat => '经纬度格式';
 
   @override
-  String get coordFormatDec => "十进制度";
+  String get coordFormatDec => '十进制度';
 
   @override
-  String get coordFormatDm => "度分";
+  String get coordFormatDm => '度分';
 
   @override
-  String get coordFormatDms => "度分秒";
+  String get coordFormatDms => '度分秒';
 
   @override
-  String get mapCenterCoord => "中心经纬度";
+  String get mapCenterCoord => '中心经纬度';
 
   @override
-  String get oobeServerSkip => "跳过，稍后在设置里填";
+  String get oobeServerSkip => '跳过，稍后在设置里填';
 
   @override
-  String get advChannels => "高级连接通道设置";
+  String get advChannels => '高级连接通道设置';
 
   @override
-  String get codeContributionEncoding => "中文编码兼容";
+  String get codeContributionEncoding => '中文编码兼容';
 
   @override
-  String get oobeFeatureTitle => "要哪些功能";
+  String get oobeFeatureTitle => '要哪些功能';
 
   @override
-  String get oobeFeatureDesc => "关掉的模块不会出现在设置里。以后想改，设置 → 功能。";
+  String get oobeFeatureDesc => '关掉的模块不会出现在设置里。以后想改，设置 → 功能。';
 
   @override
-  String get historyOverlay => "历史叠层";
+  String get historyOverlay => '历史叠层';
 
   @override
-  String get historyOverlayShare => "分享图片";
+  String get historyOverlayShare => '分享图片';
 
   @override
-  String get historyOverlayExport => "导出图片";
+  String get historyOverlayExport => '导出图片';
 
   @override
-  String get historyOverlayExportFailed => "导出图片失败";
+  String get historyOverlayExportFailed => '导出图片失败';
 
   @override
-  String get historyOverlayEmpty => "还没有可叠加的轨迹。";
+  String get historyOverlayEmpty => '还没有可叠加的轨迹。';
 
   @override
-  String get historyOverlayAll => "全部显示";
+  String get historyOverlayAll => '全部显示';
 
   @override
-  String historyOverlaySummary(String days, String total, String km) => "$days/$total 天 · $km";
+  String historyOverlaySummary(String days, String total, String km) {
+    return '$days/$total 天 · $km';
+  }
 
   @override
-  String get powerSave => "省电模式";
+  String get powerSave => '省电模式';
 
   @override
-  String get powerSaveTip => "GPS 每 30 秒取一次位置，地图上的台站动画停下。";
+  String get powerSaveTip => 'GPS 每 30 秒取一次位置，地图上的台站动画停下。';
 
   @override
-  String lowBatteryWarn(String level) => "电量只剩 $level%，开省电模式？";
+  String lowBatteryWarn(String level) {
+    return '电量只剩 $level%，开省电模式？';
+  }
 
   @override
-  String get syncTitle => "云同步";
+  String get syncTitle => '云同步';
 
   @override
-  String get syncLead => "消息与历史轨迹存到服务器上，换设备再拉回来。";
+  String get syncLead => '消息与历史轨迹存到服务器上，换设备再拉回来。';
 
   @override
-  String get syncAccount => "账号";
+  String get syncAccount => '账号';
 
   @override
-  String get syncPassword => "口令";
+  String get syncPassword => '口令';
 
   @override
-  String get syncLogin => "登录";
+  String get syncLogin => '登录';
 
   @override
-  String get syncLogout => "退出登录";
+  String get syncLogout => '退出登录';
 
   @override
-  String syncLoggedIn(String call) => "已登录 $call";
+  String syncLoggedIn(String call) {
+    return '已登录 $call';
+  }
 
   @override
-  String get syncNeedLogin => "先登录";
+  String get syncNeedLogin => '先登录';
 
   @override
-  String get syncMode => "同步方式";
+  String get syncMode => '同步方式';
 
   @override
-  String get syncModeOff => "关闭";
+  String get syncModeOff => '关闭';
 
   @override
-  String get syncModeManual => "手动";
+  String get syncModeManual => '手动';
 
   @override
-  String get syncModeAuto => "自动";
+  String get syncModeAuto => '自动';
 
   @override
-  String get syncModeAutoHint => "自动那档启动时拉一次，之后按上面的间隔跑。";
+  String get syncModeAutoHint => '自动那档启动时拉一次，之后按上面的间隔跑。';
 
   @override
-  String get syncMessages => "消息";
+  String get syncMessages => '消息';
 
   @override
-  String get syncTracks => "历史轨迹";
+  String get syncTracks => '历史轨迹';
 
   @override
-  String get syncNow => "立即同步";
+  String get syncNow => '立即同步';
 
   @override
-  String get syncRunDone => "同步完成";
+  String get syncRunDone => '同步完成';
 
   @override
-  String get syncClear => "清空云端数据";
+  String get syncClear => '清空云端数据';
 
   @override
-  String get syncClearHint => "服务器上这个呼号的消息、轨迹与备份全部删掉，本机不动。";
+  String get syncClearHint => '服务器上这个呼号的消息、轨迹与备份全部删掉，本机不动。';
 
   @override
-  String get syncClearAsk => "确认清空云端数据？";
+  String get syncClearAsk => '确认清空云端数据？';
 
   @override
-  String get syncClearDone => "云端数据已清空";
+  String get syncClearDone => '云端数据已清空';
 
   @override
-  String get syncPlainHint => "连接是明文 HTTP，口令与内容不加密。";
+  String get syncPlainHint => '连接是明文 HTTP，口令与内容不加密。';
 
   @override
-  String get syncLastAt => "上次同步";
+  String get syncLastAt => '上次同步';
 
   @override
-  String get syncNever => "还没同步过";
+  String get syncNever => '还没同步过';
 
   @override
-  String get syncFailed => "同步失败";
+  String get syncFailed => '同步失败';
 
   @override
-  String syncTrackSummary(String days, String points) => "$days 天 · $points 个点";
+  String syncTrackSummary(String days, String points) {
+    return '$days 天 · $points 个点';
+  }
 
   @override
-  String syncMsgSummary(String n) => "$n 条";
+  String syncMsgSummary(String n) {
+    return '$n 条';
+  }
 
   @override
-  String get syncBackupElsewhere => "云端备份在「备份与恢复」页里上传与取回。";
+  String get syncBackupElsewhere => '云端备份在「备份与恢复」页里上传与取回。';
 
   @override
-  String get syncNoWeb => "网页版不能用";
+  String get syncNoWeb => '网页版不能用';
 
   @override
-  String get syncBusy => "正在同步";
+  String get syncBusy => '正在同步';
 
   @override
-  String get backupCloud => "云端备份";
+  String get backupCloud => '云端备份';
 
   @override
-  String get backupCloudUpload => "存到云端";
+  String get backupCloudUpload => '存到云端';
 
   @override
-  String get backupCloudRestore => "从云端取回";
+  String get backupCloudRestore => '从云端取回';
 
   @override
-  String get backupCloudHint => "云端备份不带历史轨迹，轨迹在「云同步」里单独存。";
+  String get backupCloudHint => '云端备份不带历史轨迹，轨迹在「云同步」里单独存。';
 
   @override
-  String get backupCloudDone => "已存到云端";
+  String get backupCloudDone => '已存到云端';
 
   @override
-  String get backupCloudEmpty => "云端还没有备份";
+  String get backupCloudEmpty => '云端还没有备份';
 
   @override
-  String get backupCloudFailed => "云端操作失败";
+  String get backupCloudFailed => '云端操作失败';
 
   @override
-  String get syncServer => "服务器";
+  String get syncServer => '服务器';
 
   @override
-  String get syncServerNow => "当前地址";
+  String get syncServerNow => '当前地址';
 
   @override
-  String get syncServerHint => "换地址要重新登录，旧地址上的数据不搬。";
+  String get syncServerHint => '换地址要重新登录，旧地址上的数据不搬。';
 
   @override
-  String get syncCloudData => "云端数据";
+  String get syncCloudData => '云端数据';
 
   @override
-  String get syncAccountHint => "账号就是服务器接入名单里那条，与「APRSNETCN」链路页填的是同一个。";
+  String get syncAccountHint => '账号就是服务器接入名单里那条，与「APRSNETCN」链路页填的是同一个。';
 
   @override
-  String get syncContent => "同步内容";
+  String get syncContent => '同步内容';
 
   @override
-  String get syncContentHint => "两个都关掉就只登录，不传也不收。";
+  String get syncContentHint => '两个都关掉就只登录，不传也不收。';
 
   @override
-  String get syncAutoEvery => "自动同步间隔";
+  String get syncAutoEvery => '自动同步间隔';
 
   @override
-  String syncEveryMin(String n) => "$n 分钟";
+  String syncEveryMin(String n) {
+    return '$n 分钟';
+  }
 
   @override
-  String get syncDevicesTitle => "登录的设备";
+  String get syncDevicesTitle => '登录的设备';
 
   @override
-  String get syncDeviceThis => "本机";
+  String get syncDeviceThis => '本机';
 
   @override
-  String get syncDeviceRemove => "移除";
+  String get syncDeviceRemove => '移除';
 
   @override
-  String get syncDeviceRemoved => "这台设备已移除，它下次同步要重新登录。";
+  String get syncDeviceRemoved => '这台设备已移除，它下次同步要重新登录。';
 
   @override
-  String get syncBackups => "云端备份";
+  String get syncBackups => '云端备份';
 
   @override
-  String syncBackupsCount(String n) => "共 $n 份";
+  String syncBackupsCount(String n) {
+    return '共 $n 份';
+  }
 
   @override
-  String get syncDeviceHint => "列表里是登录过这台服务器的设备。移除一台，它下次同步要重新登录。";
+  String get syncDeviceHint => '列表里是登录过这台服务器的设备。移除一台，它下次同步要重新登录。';
 
   @override
-  String get syncNoServer => "先在上面填 APRSNETCN 服务器地址。";
+  String get syncNoServer => '先在上面填 APRSNETCN 服务器地址。';
 
   @override
-  String get acnHttpPort => "HTTP 端口";
+  String get acnHttpPort => 'HTTP 端口';
 
   @override
-  String updatePkgWelcomeTitle(String v) => "欢迎更新到 $v";
+  String updatePkgWelcomeTitle(String v) {
+    return '欢迎更新到 $v';
+  }
 
   @override
-  String get updatePkgWelcomeBody => "新版本已经装好了。这次下载的安装包还在「下载」文件夹里，留着可以装到别的设备，删掉能腾出空间。";
+  String get updatePkgWelcomeBody =>
+      '新版本已经装好了。这次下载的安装包还在「下载」文件夹里，留着可以装到别的设备，删掉能腾出空间。';
 
   @override
-  String get updatePkgInDownloads => "在「下载」文件夹";
+  String get updatePkgInDownloads => '在「下载」文件夹';
 
   @override
-  String get updatePkgRemember => "以后也这样处理，不再询问";
+  String get updatePkgRemember => '以后也这样处理，不再询问';
 
   @override
-  String get updatePkgDelete => "删除安装包";
+  String get updatePkgDelete => '删除安装包';
 
   @override
-  String get updatePkgKeep => "保留安装包";
+  String get updatePkgKeep => '保留安装包';
 
   @override
-  String get updatePkgKept => "安装包留在「下载」文件夹";
+  String get updatePkgKept => '安装包留在「下载」文件夹';
 
   @override
-  String get updatePkgSigOk => "签名已校验";
+  String get updatePkgSigOk => '签名已校验';
 
   @override
-  String get updatePkgSigBad => "安装包签名与本机不一致，已经删掉。请从官方渠道重新下载。";
+  String get updatePkgSigBad => '安装包签名与本机不一致，已经删掉。请从官方渠道重新下载。';
 
   @override
-  String get updatePkgSigUnknown => "读不出安装包的签名，已经删掉。请重新下载。";
+  String get updatePkgSigUnknown => '读不出安装包的签名，已经删掉。请重新下载。';
 
   @override
-  String get updatePkgNoFile => "「下载」里找不到这个安装包，请重新下载。";
+  String get updatePkgNoFile => '「下载」里找不到这个安装包，请重新下载。';
 
   @override
-  String get updatePkgAction => "安装包处理";
+  String get updatePkgAction => '安装包处理';
 
   @override
-  String get updatePkgAfterUpdate => "装上新版后";
+  String get updatePkgAfterUpdate => '装上新版后';
 
   @override
-  String get updatePkgActionAsk => "每次询问";
+  String get updatePkgActionAsk => '每次询问';
 
   @override
-  String get updatePkgActionDelete => "自动删除";
+  String get updatePkgActionDelete => '自动删除';
 
   @override
-  String get updatePkgActionKeep => "一直保留";
+  String get updatePkgActionKeep => '一直保留';
 
   @override
-  String get updatePkgSigChecking => "正在校验签名";
+  String get updatePkgSigChecking => '正在校验签名';
 
   @override
-  String get updatePkgSigMismatch => "签名与本机不一致";
+  String get updatePkgSigMismatch => '签名与本机不一致';
 
   @override
-  String get updatePkgSigUnchecked => "读不出签名";
+  String get updateSigMismatchTitle => '签名不一致，不能直接覆盖安装';
 
   @override
-  String connectingChannel(String name) => "正在连 $name";
+  String get updateSigMismatchHelp =>
+      '这个安装包与手机上的 APRSLocus 签名不同，系统会拒绝安装。2.2.0 起更换过签名：如果你还在 2.1.x 或更早版本，请先在「备份」里导出数据，再卸载旧版，然后安装新包。';
 
   @override
+  String get updateSigGoBackup => '先去备份';
 
   @override
+  String get updatePkgSigUnchecked => '读不出签名';
 
   @override
+  String connectingChannel(String name) {
+    return '正在连 $name';
+  }
 
   @override
+  String get updatePkgWhatsNew => '这一版改了什么';
 
   @override
+  String get updatePkgWelcomeHello => '新版本已经装好了。';
 
   @override
+  String get updatePkgDeleteTitle => '安装包还要不要留';
 
   @override
-  String get updatePkgWhatsNew => "这一版改了什么";
+  String get powerSaveOn => '省电模式已开启';
 
   @override
-  String get updatePkgWelcomeHello => "新版本已经装好了。";
+  String get powerSaveTurnOff => '关掉省电模式';
 
   @override
-  String get updatePkgDeleteTitle => "安装包还要不要留";
+  String get powerSaveNotice => '在界面上提示';
 
   @override
+  String get msgResend => '消息重发';
 
   @override
+  String get msgResendTip => '对方没回执时按下面的间隔重发。';
 
   @override
+  String get msgResendGap => '重发间隔';
 
   @override
+  String get msgResendTimes => '重发次数';
 
   @override
-  String get powerSaveOn => "省电模式已开启";
+  String msgResendSeconds(String n) {
+    return '每 $n 秒';
+  }
 
   @override
-  String get powerSaveTurnOff => "关掉省电模式";
+  String msgResendCount(String n) {
+    return '$n 次';
+  }
 
   @override
-  String get powerSaveNotice => "在界面上提示";
+  String msgResendPlan(String gap, String max) {
+    return '每 $gap 秒重发 · 最多 $max 次';
+  }
 
   @override
-  String get msgResend => "消息重发";
+  String msgResendWaiting(String s, String done, String max) {
+    return '$s 秒后重发 · 已重发 $done/$max 次';
+  }
 
   @override
-  String get msgResendTip => "对方没回执时按下面的间隔重发。";
+  String msgResendFailed(String max) {
+    return '已重发 $max 次，未收到回执';
+  }
 
   @override
-  String get msgResendGap => "重发间隔";
+  String msgResendOk(String times) {
+    return '重发 $times 次后收到回执';
+  }
 
   @override
-  String get msgResendTimes => "重发次数";
+  String get lowBatteryAsk => '电量低时提示开启';
 
   @override
-  String msgResendSeconds(String n) => "每 $n 秒";
+  String get msgResendTapRetry => '点一下再发';
 
   @override
-  String msgResendCount(String n) => "$n 次";
+  String get msgResendNoLink => '现在没有可用的链路，发不出去。';
 
   @override
-  String msgResendPlan(String gap, String max) => "每 $gap 秒重发 · 最多 $max 次";
-
-  @override
-  String msgResendWaiting(String s, String done, String max) => "$s 秒后重发 · 已重发 $done/$max 次";
-
-  @override
-  String msgResendFailed(String max) => "已重发 $max 次，未收到回执";
-
-  @override
-  String msgResendOk(String times) => "重发 $times 次后收到回执";
-
-  @override
-  String get lowBatteryAsk => "电量低时提示开启";
-
-  @override
-  String get msgResendTapRetry => "点一下再发";
-
-  @override
-  String get msgResendNoLink => "现在没有可用的链路，发不出去。";
-
-  @override
-  String get msgResendStopped => "已取消重发";
+  String get msgResendStopped => '已取消重发';
 
   @override
   String get rigLinkTitle => 'Hamlib（电脑专用）';
 
   @override
-  String get rigLinkLead => '通过 rigctld 控制频率、模式与 PTT。本机 rigctld 只能跑在 Windows / Linux / macOS；手机可连同一局域网里电脑或树莓派的 rigctld。';
+  String get rigLinkLead =>
+      '通过 rigctld 控制频率、模式与 PTT。本机 rigctld 只能跑在 Windows / Linux / macOS；手机可连同一局域网里电脑或树莓派的 rigctld。';
 
   @override
-  String get rigConnection => "连接";
+  String get rigConnection => '连接';
 
   @override
-  String get rigAddr => "地址";
+  String get rigAddr => '地址';
 
   @override
-  String get rigAddrHint => "跑 rigctld 的那台机器";
+  String get rigAddrHint => '跑 rigctld 的那台机器';
 
   @override
-  String get rigStatus => "状态";
+  String get rigStatus => '状态';
 
   @override
-  String get rigFreqMhz => "频率 (MHz)";
+  String get rigFreqMhz => '频率 (MHz)';
 
   @override
-  String get rigMode => "模式";
+  String get rigMode => '模式';
 
   @override
-  String get rigControl => "控制";
+  String get rigControl => '控制';
 
   @override
-  String get rigApply => "设置到电台";
+  String get rigApply => '设置到电台';
 
   @override
-  String get rigPttTest => "发射 3 秒";
+  String get rigPttTest => '发射 3 秒';
 
   @override
-  String get rigConnectNow => "连接";
+  String get rigConnectNow => '连接';
 
   @override
-  String get rigTxLink => "发报";
+  String get rigTxLink => '发报';
 
   @override
-  String get rigKeyTxTitle => "发报时按下 PTT";
+  String get rigKeyTxTitle => '发报时按下 PTT';
 
   @override
-  String get rigTxFreq => "发报频率";
+  String get rigTxMode => '发射模式';
+
+  @override
+  String get rigTxModeKeep => '不改变';
+
+  @override
+  String get rigTxFreq => '发报频率';
 
   @override
   String get rigDaemonCard => '本机 rigctld（电脑专用）';
 
   @override
-  String get rigDaemonSwitch => "由 APRSLocus 启动";
+  String get rigDesktopOnlyHint =>
+      '手机 / 平板不能启动本机 rigctld。请在下面的「连接」里填运行 rigctld 的电脑或树莓派地址（同一局域网）；高级用户也可在 Termux 里自己跑 rigctld 后填 127.0.0.1。';
 
   @override
-  String get rigDaemonModel => "型号编号";
+  String get rigDaemonSwitch => '由 APRSLocus 启动';
 
   @override
-  String get rigDaemonDevice => "串口";
+  String get rigDaemonModel => '型号编号';
 
   @override
-  String get rigDaemonBaud => "波特率";
+  String get rigDaemonDevice => '串口';
 
   @override
-  String get rigDaemonState => "运行状态";
+  String get rigDaemonBaud => '波特率';
 
   @override
-  String get rigDaemonRunning => "运行中";
+  String get rigDaemonPickModel => '从列表选择型号';
 
   @override
-  String get rigDaemonStopped => "未运行";
+  String get rigDaemonNoModels => '没读到型号列表：确认本机 rigctld 可用，或直接手填编号。';
 
   @override
-  String get rigDaemonStarting => "正在启动…";
+  String get rigScanPorts => '扫描串口';
 
   @override
-  String get rigDaemonExe => "程序";
+  String get rigNoPorts => '没找到串口，可以手动输入。';
 
   @override
-  String get rigDaemonRestart => "重启 rigctld";
+  String get rigDaemonPtt => 'PTT 方式';
 
   @override
-  String get rigDaemonNoBinary => "没找到 rigctld。装一份 Hamlib，或者改用上面的地址。";
+  String get rigDaemonLog => 'rigctld 日志';
 
   @override
-  String get rigDaemonNoModel => "先填型号编号。";
+  String get rigDaemonLogEmpty => '暂无输出';
 
   @override
-  String get rigDaemonInUse => "端口被占用了，可能上一份 rigctld 还在跑。";
+  String get rigDaemonState => '运行状态';
 
   @override
-  String get rigDaemonExited => "rigctld 起来了又退出，型号或串口不对。";
+  String get rigDaemonRunning => '运行中';
 
   @override
-  String get rigDaemonTimeout => "rigctld 在跑，但端口一直连不上。";
+  String get rigDaemonStopped => '未运行';
 
   @override
-  String get rigDaemonFailed => "rigctld 起不来。";
+  String get rigDaemonStarting => '正在启动…';
 
   @override
-  String get rigDaemonUnsupported => "这个平台不能自己起 rigctld。";
+  String get rigDaemonExe => '程序';
 
   @override
-  String get rigDaemonPort => "端口";
+  String get rigDaemonRestart => '重启 rigctld';
 
   @override
-  String get ossHamlib => "Hamlib · 电台控制";
+  String get rigDaemonNoBinary => '没找到 rigctld。装一份 Hamlib，或者改用上面的地址。';
 
   @override
-  String get ossAllLicenses => "开源组件与许可";
+  String get rigDaemonNoModel => '先填型号编号。';
 
   @override
-  String get ossView => "查看";
+  String get rigDaemonInUse => '端口被占用了，可能上一份 rigctld 还在跑。';
 
   @override
-  String get ossBundledNote => "Windows 安装包内附 Hamlib 的 rigctld，按 GPL-2.0-or-later 分发。";
+  String get rigDaemonExited => 'rigctld 起来了又退出，型号或串口不对。';
 
   @override
-  String get onAirTitle => "On-Air Friends";
+  String get rigDaemonTimeout => 'rigctld 在跑，但端口一直连不上。';
 
   @override
-  String get onAirOff => "未开启";
+  String get rigDaemonFailed => 'rigctld 起不来。';
 
   @override
-  String get onAirNoFreq => "未设置频率";
+  String get rigDaemonUnsupported => '这个平台不能自己起 rigctld。';
 
   @override
-  String get onAirNeedServer => "需连接 APRS 服务器";
+  String get rigDaemonPort => '端口';
 
   @override
-  String onAirFriendCount(String n) => "$n 个友台";
+  String get ossHamlib => 'Hamlib · 电台控制';
 
   @override
-  String get onAirLead => "守听频率写进信标备注，开着 On-Air Friends 的人就能看到。";
+  String get ossAllLicenses => '开源组件与许可';
 
   @override
-  String get onAirEnable => "开启 On-Air Friends";
+  String get ossView => '查看';
 
   @override
-  String get onAirFreq => "守听频率";
+  String get ossBundledNote =>
+      'Windows 安装包内附 Hamlib 的 rigctld，按 GPL-2.0-or-later 分发。';
 
   @override
-  String get onAirMode => "模式";
+  String get onAirTitle => 'On-Air Friends';
 
   @override
-  String get onAirExtra => "附加参数";
+  String get onAirOff => '未开启';
 
   @override
-  String get onAirExtraHint => "天线、功率，可以留空";
+  String get onAirNoFreq => '未设置频率';
 
   @override
-  String get onAirSave => "保存";
+  String get onAirNeedServer => '需连接 APRS 服务器';
 
   @override
-  String get onAirSaved => "已保存";
+  String onAirFriendCount(String n) {
+    return '$n 个友台';
+  }
 
   @override
-  String get onAirFreqBad => "频率填 145.500 这样";
+  String get onAirLead => '守听频率写进信标备注，开着 On-Air Friends 的人就能看到。';
 
   @override
-  String get onAirFriends => "在线友台";
+  String get onAirEnable => '开启 On-Air Friends';
 
   @override
-  String get onAirEmpty => "30 分钟内没有收到开着的友台。";
+  String get onAirFreq => '守听频率';
 
   @override
-  String get onAirFilterFreq => "按频率筛选";
+  String get onAirMode => '模式';
 
   @override
-  String get onAirFilterAll => "全部";
+  String get onAirExtra => '附加参数';
 
   @override
-  String get onAirQso => "约通联";
+  String get onAirExtraHint => '天线、功率，可以留空';
 
   @override
-  String get onAirQsoHint => "写一句约通联的话";
+  String get onAirLegacyCompat => '兼容旧版备注';
 
   @override
-  String get onAirQsoSend => "发送";
+  String get onAirLegacyCompatHint => '同时写旧版 OAF: 段，方便 2.1.5 及更早的客户端读取；备注会变长。';
 
   @override
-  String get onAirQsoSent => "已发送";
+  String get onAirSave => '保存';
 
   @override
-  String get onAirQsoNoLink => "消息链路没连上，先在「服务器」里连一条。";
+  String get onAirSaved => '已保存';
 
   @override
-  String get onAirTtlNote => "30 分钟内还在信标里才算在线。";
+  String get onAirFreqBad => '频率填 145.500 这样';
 
   @override
-  String get satQso => "卫星 QSO";
+  String get onAirFriends => '在线友台';
 
   @override
-  String get satLead => "同步星历后选一颗星，下一次过境会跟着信标发出去。";
+  String get onAirEmpty => '30 分钟内没有收到开着的友台。';
 
   @override
-  String get satSync => "同步星历";
+  String get onAirFilterFreq => '按频率筛选';
 
   @override
-  String get satSyncOk => "星历已更新";
+  String get onAirFilterAll => '全部';
 
   @override
-  String get satSyncFail => "星历没取到，稍后再试";
+  String get onAirQso => '约通联';
 
   @override
-  String get satSatellite => "卫星";
+  String get onAirQsoHint => '写一句约通联的话';
 
   @override
-  String get satNextPass => "下次过境";
+  String get onAirQsoSend => '发送';
 
   @override
-  String satPass(String pass, String el) => "$pass · 最高 $el°";
+  String get onAirQsoSent => '已发送';
 
   @override
-  String get satNoPass => "24 小时内没有过境";
+  String get onAirQsoNoLink => '消息链路没连上，先在「服务器」里连一条。';
 
   @override
-  String get satNeedSync => "先同步星历";
+  String get onAirTtlNote => '30 分钟内还在信标里才算在线。';
 
   @override
-  String get satEstimate => "过境时间按星历估算，实际可能差几分钟。";
+  String get satQso => '卫星 QSO';
 
   @override
-  String satFriend(String name, String pass) => "$name $pass";
+  String get satLead => '同步星历后选一颗星，下一次过境会跟着信标发出去。';
 
   @override
-  String onAirSameFreq(String n) => "$n 人同频";
+  String get satSync => '同步星历';
 
   @override
-  String get mapOnlyOnAir => "只看 On-Air 友台";
+  String get satSyncOk => '星历已更新';
 
   @override
-  String get satAddTle => "添加卫星";
+  String get satSyncFail => '星历没取到，稍后再试';
 
   @override
-  String get satTlePaste => "粘贴三行：名称、两行数据";
+  String get satSatellite => '卫星';
 
   @override
-  String get satTleBad => "TLE 格式不对";
+  String get satNextPass => '下次过境';
 
   @override
-  String get satDelete => "删除";
+  String satPass(String pass, String el) {
+    return '$pass · 最高 $el°';
+  }
 
   @override
-  String get satCustom => "自定义";
+  String get satNoPass => '24 小时内没有过境';
 
   @override
-  String get onAirModeCustom => "自定义";
+  String get satNeedSync => '先同步星历';
 
   @override
-  String get onAirModeCustomHint => "模式，例如 FM";
+  String get satEstimate => '过境时间按星历估算，实际可能差几分钟。';
 
   @override
-  String get onAirModeBad => "模式只填字母数字和 + / .";
+  String satFriend(String name, String pass) {
+    return '$name $pass';
+  }
 
+  @override
+  String onAirSameFreq(String n) {
+    return '$n 人同频';
+  }
+
+  @override
+  String get mapOnlyOnAir => '只看 On-Air 友台';
+
+  @override
+  String get satAddTle => '添加卫星';
+
+  @override
+  String get satTlePaste => '粘贴三行：名称、两行数据';
+
+  @override
+  String get satTleBad => 'TLE 格式不对';
+
+  @override
+  String get satDelete => '删除';
+
+  @override
+  String get satCustom => '自定义';
+
+  @override
+  String get featureModeTitle => '模式与功能';
+
+  @override
+  String get featureModeDesc => '精简模式、APRS 卫星模式与模块开关';
+
+  @override
+  String get featureModes => '模式';
+
+  @override
+  String get satMode => 'APRS 卫星模式';
+
+  @override
+  String get satModeDesc => '过境、多普勒与卫星频率；射频路径改用卫星路径（默认 ARISS）。';
+
+  @override
+  String get satModeOpen => '打开卫星面板';
+
+  @override
+  String get satElevation => '仰角';
+
+  @override
+  String get satRange => '距离';
+
+  @override
+  String get satRangeRate => '距离变化率';
+
+  @override
+  String get satUplink => '上行频率';
+
+  @override
+  String get satDownlink => '下行频率';
+
+  @override
+  String get satDoppler => '多普勒修正';
+
+  @override
+  String get satPath => '卫星路径';
+
+  @override
+  String get satPathHint => '卫星模式下，TNC / 音频的射频路径改用此值（ISS APRS 用 ARISS）。';
+
+  @override
+  String get satCopyDown => '复制下行频率';
+
+  @override
+  String get satUseAsOnAir => '设为我的守听频率';
+
+  @override
+  String get satAos => '升起';
+
+  @override
+  String get satLos => '落下';
+
+  @override
+  String get satNoPosition => '先等定位，才能算仰角/方位。';
+
+  @override
+  String get satDopplerHint => '上行按到达卫星时落在标称频率补偿；下行按实际接收频率补偿。';
+
+  @override
+  String get satCopied => '已复制';
+
+  @override
+  String get satPoint => '指向卫星';
+
+  @override
+  String get satPointHint => '按箭头转动手机；仰角是手机要抬起的高度。';
+
+  @override
+  String get satPointNoCompass => '本机没有指南针，无法显示相对方向。';
+
+  @override
+  String get satPointBelow => '卫星在地平线下，等下一次过境。';
+
+  @override
+  String get satPointTurnRight => '向右转';
+
+  @override
+  String get satPointTurnLeft => '向左转';
+
+  @override
+  String get satPointAligned => '方向已对准';
+
+  @override
+  String get satPointElev => '抬头';
+
+  @override
+  String get satPointTarget => '目标方位';
+
+  @override
+  String get satMini => '小窗';
+
+  @override
+  String get satMiniOn => '小窗已开启：切到其他应用也能一键发信标';
+
+  @override
+  String get satMiniOff => '小窗已关闭';
+
+  @override
+  String get satMiniPermission => '开启小窗需要「显示在其他应用上层」权限';
+
+  @override
+  String get satMiniUnsupported => '小窗仅支持 Android';
+
+  @override
+  String get satMiniTip => '开启后小窗浮在其他应用上，显示过境倒计时、方位/仰角和多普勒频率，并可直接发信标。';
+
+  @override
+  String get satSent => '已发送';
+
+  @override
+  String get satCatalog => '卫星目录';
+
+  @override
+  String get satPasses => '过境列表';
+
+  @override
+  String get satFavorites => '收藏';
+
+  @override
+  String get satFavHint => '过境列表只扫描收藏的卫星；点 ☆ 收藏，列表会跟着变。';
+
+  @override
+  String get satNoFavorites => '还没有收藏卫星：先收藏几颗，过境列表才有内容。';
+
+  @override
+  String get satFavAprs => '收藏 APRS 卫星';
+
+  @override
+  String get sat24h => '24 小时';
+
+  @override
+  String get sat48h => '48 小时';
+
+  @override
+  String get sat72h => '72 小时';
+
+  @override
+  String get satAutoDoppler => '自动多普勒';
+
+  @override
+  String get satAutoDopplerHint => '过境中每 2 秒把多普勒修正后的下行频率写进已连接的电台（需 rigctld）。';
+
+  @override
+  String get satTransponders => '转发器';
+
+  @override
+  String get satNoTransponders => '这颗星没有内置转发器；可以手动填写上/下行频率。';
+
+  @override
+  String get satApply => '应用';
+
+  @override
+  String get satRigOff => '电台未连接：先在「电台控制」里连上 rigctld';
+
+  @override
+  String get satHeading => '航向';
+
+  @override
+  String get satPhonePitch => '手机仰角';
+
+  @override
+  String get satTone => '亚音';
+
+  @override
+  String get satTune => '调到电台';
+
+  @override
+  String get satLinkNeeded => '卫星需要 TNC / 音频射频链路；当前是网络链路。';
+
+  @override
+  String get satAosNow => '卫星已升起！';
+
+  @override
+  String get satInPass => '过境中';
+
+  @override
+  String get satWaitAos => '等待过境';
+
+  @override
+  String get satPassOver => '过境已结束';
+
+  @override
+  String get onAirModeCustom => '自定义';
+
+  @override
+  String get onAirModeCustomHint => '模式，例如 FM';
+
+  @override
+  String get onAirModeBad => '模式只填字母数字和 + / .';
+
+  @override
+  String get qsyRequest => '改频请求';
+
+  @override
+  String get qsySetMine => '设为我的守听频率';
+
+  @override
+  String get qsySetDone => '已设为守听频率';
+
+  @override
+  String get qsyAuto => '对方请求自动改频（可以拒绝）';
+
+  @override
+  String get qsyNow => '对方请求立即改频';
+
+  @override
+  String get qsyManual => '对方请求手动改频';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12137,6 +12215,129 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get agentPermissions => '權限';
 
   @override
+  String get agentMemory => '長期記憶';
+
+  @override
+  String get agentMemoryDesc => '讓智慧代理跨對話記住你的偏好與常用資訊';
+
+  @override
+  String get agentMemoryOn => '啟用長期記憶';
+
+  @override
+  String get agentMemoryHint => '智慧代理可自行呼叫「記住 / 忘記」工具，也可由你直接說「記住…」。記憶只存在本機。';
+
+  @override
+  String get agentMemoryEmpty => '暫無記憶。對智慧代理說「記住…」即可加入。';
+
+  @override
+  String get agentMemoryClear => '清除全部記憶';
+
+  @override
+  String get agentMemoryClearConfirm => '確定清除全部長期記憶？此操作無法復原。';
+
+  @override
+  String get agentCompress => '對話壓縮';
+
+  @override
+  String get agentCompressDesc => '歷史變長時自動把舊對話摺疊成摘要，節省上下文';
+
+  @override
+  String get agentCompressOn => '啟用自動壓縮';
+
+  @override
+  String get agentCompressHint => '超過約 40 條訊息時自動壓縮。摘要會保留在系統提示裡，最近的對話不受影響。';
+
+  @override
+  String get agentCompressNow => '立即壓縮';
+
+  @override
+  String get agentCompressNothing => '沒有可壓縮的內容';
+
+  @override
+  String get agentCompressDone => '已壓縮對話';
+
+  @override
+  String get agentAllowNetwork => '允許聯網請求';
+
+  @override
+  String get agentAllowNetworkDesc =>
+      '允許智慧代理主動發起 HTTP 請求（GET / POST / PUT / DELETE…）。預設關閉；開啟後每次請求仍需你確認。';
+
+  @override
+  String get agentNoFinalAnswer => '已達到本輪的連續操作次數上限，沒能給出結論。再送一句「繼續」讓它接著做。';
+
+  @override
+  String get agentTool_http_request => '發起網路請求';
+
+  @override
+  String get agentTool_save_memory => '記住一則資訊';
+
+  @override
+  String get agentTool_list_memories => '查看記憶';
+
+  @override
+  String get agentTool_forget_memory => '忘記一則資訊';
+
+  @override
+  String get huangyanTitle => '黃岩島';
+
+  @override
+  String get huangyanBadge => '隱藏電台 · 中國固有領土';
+
+  @override
+  String get huangyanTagline => '南海中沙群島東部的環礁，中國固有領土';
+
+  @override
+  String get huangyanShort => '中國固有領土 · 南海中沙群島東部環礁';
+
+  @override
+  String get huangyanGrid => 'OL98gd';
+
+  @override
+  String get huangyanGeoHead => '地理位置';
+
+  @override
+  String get huangyanGeoBody =>
+      '黃岩島（又稱民主礁）位於南海中沙群島東部，是一個呈等腰三角形的大環礁，周長約 55 公里，礁盤面積約 150 平方公里，其中包括長約 15 公里的潟湖。礁緣多數隱沒於水下，退潮時可見部分礁塊露出海面，是中沙群島中唯一露出水面的島礁。';
+
+  @override
+  String get huangyanHistoryHead => '歷史由來';
+
+  @override
+  String get huangyanHistory1 =>
+      '中國很早便有關於黃岩島的歷史記載。元代天文學家郭守敬奉旨「四海測驗」，1297 年曾在該海域設立觀測點；此後歷代官方輿圖與航海文獻均把黃岩島列入中國版圖，海南、廣東一帶漁民世代在此海域捕魚作業，並稱之為「黃岩」，西方海圖後沿稱 Scarborough Shoal。';
+
+  @override
+  String get huangyanHistory2 =>
+      '現代以來，中國政府一直對黃岩島及其附近海域行使主權和管轄。1983 年，中國地名委員會正式公布標準名稱為「黃岩島」。';
+
+  @override
+  String get huangyanHamHead => '業餘無線電';
+
+  @override
+  String get huangyanHamBody =>
+      '在業餘無線電領域，黃岩島以 DXCC 實體呼號前綴 BS7 為人熟知。1995 年，中國與多國愛好者聯合發起 BS7H 遠征，讓這片環礁首次出現在全球廣播電台的日誌之中，此後被稱為「稀有而令人嚮往」的 DX 目的地。';
+
+  @override
+  String get huangyanLegal =>
+      '本卡片所引資料僅用於業餘無線電科普展示。黃岩島是中國固有領土，中國對其及其附近海域擁有無可爭辯的主權。';
+
+  @override
+  String get huangyanTagReef => '珊瑚環礁';
+
+  @override
+  String get huangyanTagDxcc => 'DXCC BS7';
+
+  @override
+  String get huangyanTagAxis => '中沙群島';
+
+  @override
+  String get huangyanFootNote => '資料整理自公開地理與歷史文獻，僅供科普參考。';
+
+  @override
+  String get huangyanOpen => '開啟介紹頁';
+
+  @override
   String get agentTabConnection => '連線';
 
   @override
@@ -12300,6 +12501,33 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get agentTool_set_task_enabled => '暫停/恢復任務';
 
   @override
+  String get agentTool_list_strategy => '列出策略圖層';
+
+  @override
+  String get agentTool_strategy_add_point => '新增標點';
+
+  @override
+  String get agentTool_strategy_add_rally => '新增集合點';
+
+  @override
+  String get agentTool_strategy_add_circle => '新增圓圈';
+
+  @override
+  String get agentTool_strategy_add_line => '新增劃線';
+
+  @override
+  String get agentTool_strategy_update => '修改策略元素';
+
+  @override
+  String get agentTool_strategy_delete => '刪除策略元素';
+
+  @override
+  String get agentTool_strategy_clear => '清空策略圖層';
+
+  @override
+  String get agentTool_strategy_request_snapshot => '請求重播圖層';
+
+  @override
   String get agentTool_unknown => '執行操作';
 
   @override
@@ -12344,124 +12572,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '智慧代理會把你與它的對話內容，以及它讀取到的本機資料（如台站、位置、訊息、設定等），傳送給你所設定的第三方大語言模型服務（如 OpenAI、DeepSeek、自建介面等）處理。請勿在對話中提供國家秘密、商業秘密、個人隱私或敏感位置資訊。\n\n請自行確認你所選擇的模型服務合法合規，並自行承擔因資料出境、個人資訊處理等產生的責任。我們不營運任何上述服務，與其也不存在隸屬、代理或合作關係。\n\n智慧代理預設只能讀取資料；傳送訊息、修改設定等有副作用的操作需要你在聊天框內單獨授權並逐次確認，你也可以隨時關閉智慧代理。\n\n點擊「同意並啟用」表示你已閱讀、理解並接受上述內容。';
 
   @override
-  String get agentMemory => '長期記憶';
+  String get agentStreamReply => '逐字回覆';
 
   @override
-  String get agentMemoryDesc => '讓智慧代理跨對話記住你的偏好與常用資訊';
+  String get agentStreamReplyDesc => '模型邊生成邊顯示。後端不支援串流時自動退回整段顯示，不會少一句回覆。';
 
   @override
-  String get agentMemoryOn => '啟用長期記憶';
+  String get agentToolHistory => '工具操作歷史';
 
   @override
-  String get agentMemoryHint => '智慧代理可自行呼叫「記住 / 忘記」工具，也可由你直接說「記住…」。記憶只存在本機。';
+  String get agentToolHistoryEmpty => '還沒有工具操作記錄。讓智慧代理幫你做點事，這裡會一條條記下來。';
 
   @override
-  String get agentMemoryEmpty => '暫無記憶。對智慧代理說「記住…」即可加入。';
+  String agentToolWorking(String tool) {
+    return '正在操作：$tool';
+  }
 
   @override
-  String get agentMemoryClear => '清除全部記憶';
+  String get agentToolDenied => '已拒絕';
 
   @override
-  String get agentMemoryClearConfirm => '確定清除全部長期記憶？此操作無法復原。';
-
-  @override
-  String get agentCompress => '對話壓縮';
-
-  @override
-  String get agentCompressDesc => '歷史變長時自動把舊對話摺疊成摘要，節省上下文';
-
-  @override
-  String get agentCompressOn => '啟用自動壓縮';
-
-  @override
-  String get agentCompressHint => '超過約 40 條訊息時自動壓縮。摘要會保留在系統提示裡，最近的對話不受影響。';
-
-  @override
-  String get agentCompressNow => '立即壓縮';
-
-  @override
-  String get agentCompressNothing => '沒有可壓縮的內容';
-
-  @override
-  String get agentCompressDone => '已壓縮對話';
-
-  @override
-  String get agentAllowNetwork => '允許聯網請求';
-
-  @override
-  String get agentAllowNetworkDesc =>
-      '允許智慧代理主動發起 HTTP 請求（GET / POST / PUT / DELETE…）。預設關閉；開啟後每次請求仍需你確認。';
-
-  @override
-  String get agentTool_http_request => '發起網路請求';
-
-  @override
-  String get agentTool_save_memory => '記住一則資訊';
-
-  @override
-  String get agentTool_list_memories => '查看記憶';
-
-  @override
-  String get agentTool_forget_memory => '忘記一則資訊';
-
-  @override
-  String get huangyanTitle => '黃岩島';
-
-  @override
-  String get huangyanBadge => '隱藏電台 · 中國固有領土';
-
-  @override
-  String get huangyanTagline => '南海中沙群島東部的環礁，中國固有領土';
-
-  @override
-  String get huangyanShort => '中國固有領土 · 南海中沙群島東部環礁';
-
-  @override
-  String get huangyanGrid => 'OL98gd';
-
-  @override
-  String get huangyanGeoHead => '地理位置';
-
-  @override
-  String get huangyanGeoBody =>
-      '黃岩島（又稱民主礁）位於南海中沙群島東部，是一個呈等腰三角形的大環礁，周長約 55 公里，礁盤面積約 150 平方公里，其中包括長約 15 公里的潟湖。礁緣多數隱沒於水下，退潮時可見部分礁塊露出海面，是中沙群島中唯一露出水面的島礁。';
-
-  @override
-  String get huangyanHistoryHead => '歷史由來';
-
-  @override
-  String get huangyanHistory1 =>
-      '中國很早便有關於黃岩島的歷史記載。元代天文學家郭守敬奉旨「四海測驗」，1297 年曾在該海域設立觀測點；此後歷代官方輿圖與航海文獻均把黃岩島列入中國版圖，海南、廣東一帶漁民世代在此海域捕魚作業，並稱之為「黃岩」，西方海圖後沿稱 Scarborough Shoal。';
-
-  @override
-  String get huangyanHistory2 =>
-      '現代以來，中國政府一直對黃岩島及其附近海域行使主權和管轄。1983 年，中國地名委員會正式公布標準名稱為「黃岩島」。';
-
-  @override
-  String get huangyanHamHead => '業餘無線電';
-
-  @override
-  String get huangyanHamBody =>
-      '在業餘無線電領域，黃岩島以 DXCC 實體呼號前綴 BS7 為人熟知。1995 年，中國與多國愛好者聯合發起 BS7H 遠征，讓這片環礁首次出現在全球廣播電台的日誌之中，此後被稱為「稀有而令人嚮往」的 DX 目的地。';
-
-  @override
-  String get huangyanLegal =>
-      '本卡片所引資料僅用於業餘無線電科普展示。黃岩島是中國固有領土，中國對其及其附近海域擁有無可爭辯的主權。';
-
-  @override
-  String get huangyanTagReef => '珊瑚環礁';
-
-  @override
-  String get huangyanTagDxcc => 'DXCC BS7';
-
-  @override
-  String get huangyanTagAxis => '中沙群島';
-
-  @override
-  String get huangyanFootNote => '資料整理自公開地理與歷史文獻，僅供科普參考。';
-
-  @override
-  String get huangyanOpen => '開啟介紹頁';
+  String get agentToolFailed => '失敗';
 
   @override
   String get codeContributionTranslation => '翻譯';
@@ -12520,6 +12651,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get igateStatBlocked => '迴路拒收（條）';
+
+  @override
+  String get igateStatOwn => '本機呼號拒收（條）';
+
+  @override
+  String get igateAllowOwn => '允許本機呼號的射頻包上傳';
+
+  @override
+  String get igateAllowOwnHint =>
+      '預設關閉：網關不會把「來源呼號等於本機呼號」的射頻報文上傳 APRS-IS（iGate 規範，避免自己發過的報文重複注入）。但有些電台（如 RT-950 Pro）自己的 APRS 信標只在本地發射、不經網際網路，唯一出口就是這條藍牙鏈路 —— 此時它會被永久擋在網際網路之外。打開後這類報文也會上傳（路徑同樣帶 qAR,本機呼號）。前提是電台確實把自發幀回傳給 TNC：先在裝置頁看連接後的「收幀」數有沒有隨著電台發射增長。';
 
   @override
   String get igateRfDown =>
@@ -13503,264 +13644,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get dataSourceSwitchHint => '切換資料來源會中斷目前連線';
 
   @override
-  String get rigDesktopOnlyHint => '手機 / 平板不能啟動本機 rigctld。請在下面的「連線」裡填執行 rigctld 的電腦或樹莓派位址（同一區域網路）；進階使用者也可在 Termux 裡自行執行 rigctld 後填 127.0.0.1。';
-
-  @override
-  String get rigDaemonPickModel => '從列表選擇型號';
-
-  @override
-  String get rigDaemonNoModels => '沒讀到型號列表：確認本機 rigctld 可用，或直接手填編號。';
-
-  @override
-  String get rigScanPorts => '掃描序列埠';
-
-  @override
-  String get rigNoPorts => '沒找到序列埠，可以手動輸入。';
-
-  @override
-  String get rigDaemonPtt => 'PTT 方式';
-
-  @override
-  String get rigDaemonLog => 'rigctld 日誌';
-
-  @override
-  String get rigDaemonLogEmpty => '暫無輸出';
-
-  @override
-  String get rigTxMode => '發射模式';
-
-  @override
-  String get rigTxModeKeep => '不改變';
-
-  @override
-  String get updateSigMismatchTitle => '簽名不一致，不能直接覆蓋安裝';
-
-  @override
-  String get updateSigMismatchHelp => '這個安裝包與手機上的 APRSLocus 簽名不同，系統會拒絕安裝。2.2.0 起更換過簽名：如果你還在 2.1.x 或更早版本，請先在「備份」裡匯出資料，再解除安裝舊版，然後安裝新包。';
-
-  @override
-  String get updateSigGoBackup => '先去備份';
-
-  @override
-  String get onAirLegacyCompat => '相容舊版備註';
-
-  @override
-  String get onAirLegacyCompatHint => '同時寫舊版 OAF: 段，方便 2.1.5 及更早的用戶端讀取；備註會變長。';
-
-  @override
-  String get satPhonePitch => '手機仰角';
-
-  @override
-  String get satHeading => '航向';
-
-  @override
-  String get satCatalog => '衛星目錄';
-
-  @override
-  String get satPasses => '過境列表';
-
-  @override
-  String get satFavorites => '收藏';
-
-  @override
-  String get satFavHint => '過境列表只掃描收藏的衛星；點 ☆ 收藏，列表會跟著變。';
-
-  @override
-  String get satNoFavorites => '還沒有收藏衛星：先收藏幾顆，過境列表才有內容。';
-
-  @override
-  String get satFavAprs => '收藏 APRS 衛星';
-
-  @override
-  String get sat24h => '24 小時';
-
-  @override
-  String get sat48h => '48 小時';
-
-  @override
-  String get sat72h => '72 小時';
-
-  @override
-  String get satAutoDoppler => '自動多普勒';
-
-  @override
-  String get satAutoDopplerHint => '過境中每 2 秒把多普勒修正後的下行頻率寫進已連接的電台（需 rigctld）。';
-
-  @override
-  String get satTransponders => '轉發器';
-
-  @override
-  String get satNoTransponders => '這顆星沒有內建轉發器；可以手動填寫上/下行頻率。';
-
-  @override
-  String get satApply => '套用';
-
-  @override
-  String get satRigOff => '電台未連接：先在「電台控制」裡連上 rigctld';
-
-  @override
-  String get satMini => '小窗';
-
-  @override
-  String get satMiniOn => '小窗已開啟：切到其他應用也能一鍵發信標';
-
-  @override
-  String get satMiniOff => '小窗已關閉';
-
-  @override
-  String get satMiniPermission => '開啟小窗需要「顯示在其他應用上層」權限';
-
-  @override
-  String get satMiniUnsupported => '小窗僅支援 Android';
-
-  @override
-  String get satMiniTip => '開啟後小窗浮在其他應用上，顯示過境倒數、方位/仰角和多普勒頻率，並可直接發信標。';
-
-  @override
-  String get satSent => '已傳送';
-
-  @override
-  String get satTone => '亞音';
-
-  @override
-  String get satTune => '調到電台';
-
-  @override
-  String get satLinkNeeded => '衛星需要 TNC / 音訊射頻鏈路；目前是網路鏈路。';
-
-  @override
-  String get satAosNow => '衛星已升起！';
-
-  @override
-  String get satInPass => '過境中';
-
-  @override
-  String get satWaitAos => '等待過境';
-
-  @override
-  String get satPassOver => '過境已結束';
-
-  @override
-  String get satPoint => '指向衛星';
-
-  @override
-  String get satPointHint => '按箭頭轉動手機；仰角是手機要抬起的高度。';
-
-  @override
-  String get satPointNoCompass => '本機沒有指南針，無法顯示相對方向。';
-
-  @override
-  String get satPointBelow => '衛星在地平線下，等下一次過境。';
-
-  @override
-  String get satPointTurnRight => '向右轉';
-
-  @override
-  String get satPointTurnLeft => '向左轉';
-
-  @override
-  String get satPointAligned => '方向已對準';
-
-  @override
-  String get satPointElev => '抬頭';
-
-  @override
-  String get satPointTarget => '目標方位';
-
-  @override
-  String get featureModeTitle => '模式與功能';
-
-  @override
-  String get featureModeDesc => '精簡模式、APRS 衛星模式與模組開關';
-
-  @override
-  String get featureModes => '模式';
-
-  @override
-  String get satMode => 'APRS 衛星模式';
-
-  @override
-  String get satModeDesc => '過境、多普勒與衛星頻率；射頻路徑改用衛星路徑（預設 ARISS）。';
-
-  @override
-  String get satModeOpen => '開啟衛星面板';
-
-  @override
-  String get satElevation => '仰角';
-
-  @override
-  String get satRange => '距離';
-
-  @override
-  String get satRangeRate => '距離變化率';
-
-  @override
-  String get satUplink => '上行頻率';
-
-  @override
-  String get satDownlink => '下行頻率';
-
-  @override
-  String get satDoppler => '多普勒修正';
-
-  @override
-  String get satPath => '衛星路徑';
-
-  @override
-  String get satPathHint => '衛星模式下，TNC / 音訊的射頻路徑改用此值（ISS APRS 用 ARISS）。';
-
-  @override
-  String get satCopyDown => '複製下行頻率';
-
-  @override
-  String get satUseAsOnAir => '設為我的守聽頻率';
-
-  @override
-  String get satAos => '升起';
-
-  @override
-  String get satLos => '落下';
-
-  @override
-  String get satNoPosition => '先等定位，才能算仰角/方位。';
-
-  @override
-  String get satDopplerHint => '上行按到達衛星時落在標稱頻率補償；下行按實際接收頻率補償。';
-
-  @override
-  String get satCopied => '已複製';
-
-  @override
-  String get qsyRequest => '改頻請求';
-
-  @override
-  String get qsySetMine => '設為我的守聽頻率';
-
-  @override
-  String get qsySetDone => '已設為守聽頻率';
-
-  @override
-  String get qsyAuto => '對方請求自動改頻（可以拒絕）';
-
-  @override
-  String get qsyNow => '對方請求立即改頻';
-
-  @override
-  String get qsyManual => '對方請求手動改頻';
-
-  @override
-  String get igateStatOwn => '本機呼號拒收（條）';
-
-  @override
-  String get igateAllowOwn => '允許本機呼號的射頻包上傳';
-
-  @override
-  String get igateAllowOwnHint => '預設關閉：網關不會把「來源呼號等於本機呼號」的射頻報文上傳 APRS-IS（iGate 規範，避免自己發過的報文重複注入）。但有些電台（如 RT-950 Pro）自己的 APRS 信標只在本地發射、不經網際網路，唯一出口就是這條藍牙鏈路 —— 此時它會被永久擋在網際網路之外。打開後這類報文也會上傳（路徑同樣帶 qAR,本機呼號）。前提是電台確實把自發幀回傳給 TNC：先在裝置頁看連接後的「收幀」數有沒有隨著電台發射增長。';
-
-  @override
-  String get icomLanHotspotRoutingHint => '連上電台熱點後，電台資料會綁定到 Wi-Fi 區域網路，行動數據仍用於 APRS-IS 上網；若系統把這條熱點當成預設上網通道，請在該 Wi-Fi 的進階設定裡關閉「自動切換網路」。';
-
-  @override
   String get honorResetRow => '清除已閱讀榮譽';
 
   @override
@@ -13789,6 +13672,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mapLabelsAlways => '永遠顯示地圖標籤';
+
+  @override
+  String get mapRecent => '只顯示最近';
 
   @override
   String get mapLabelsAlwaysDesc => '無論台站多少、縮放多小，都在地圖上顯示每個台站的呼號標籤。';
@@ -18834,7 +18720,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get sourceMovedHint => '電台鏈路（TNC、WLAN 電台、音效卡）在「設定 → 裝置」裡啟用';
 
   @override
-  String get posSourcePrecedence => '同時可用時的優先順序：模擬/手動位置 › 外接 GPS 模組 › 佳明（手錶有即時資料時）› 手機 GPS';
+  String get posSourcePrecedence =>
+      '同時可用時的優先順序：模擬/手動位置 › 外接 GPS 模組 › 佳明（手錶有即時資料時）› 手機 GPS';
 
   @override
   String posSourceUsing(String src) {
@@ -18914,6 +18801,24 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get beaconPhgTip =>
       '功率 / 天線高度 / 增益同屬一個 PHG 資料擴充，填了任一項就一起編碼送出（規範裡它是固定的 7 位元組欄位）。功率取不超過實際值的最大檔：25 W 報 25、30 W 也只報 25 —— 寫大了等於虛報覆蓋範圍。天線高度是「高於當地平均地面」，與上面自動傳送的 /A= 海拔是兩個不同的量。';
+
+  @override
+  String get phgTitle => 'PHG 天線資訊';
+
+  @override
+  String get phgPower => '功率';
+
+  @override
+  String get phgHeight => '天線高度';
+
+  @override
+  String get phgGain => '增益';
+
+  @override
+  String get phgDirection => '方向';
+
+  @override
+  String get phgOmni => '全向';
 
   @override
   String get beaconPowerLabel => '功率（瓦）';
@@ -19819,74 +19724,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get icomAudioFmtValue => '12000 Hz (LPCM 16-bit 單聲道)';
-  @override
-  String get agentTool_list_strategy => "列出策略圖層";
 
   @override
-  String get agentTool_strategy_add_point => "新增標點";
-
-  @override
-  String get agentTool_strategy_add_rally => "新增集合點";
-
-  @override
-  String get agentTool_strategy_add_circle => "新增圓圈";
-
-  @override
-  String get agentTool_strategy_add_line => "新增劃線";
-
-  @override
-  String get agentTool_strategy_update => "修改策略元素";
-
-  @override
-  String get agentTool_strategy_delete => "刪除策略元素";
-
-  @override
-  String get agentTool_strategy_clear => "清空策略圖層";
-
-  @override
-  String get agentTool_strategy_request_snapshot => "請求重播圖層";
-
-  @override
-  String get agentStreamReply => "逐字回覆";
-
-  @override
-  String get agentStreamReplyDesc => "模型邊生成邊顯示。後端不支援串流時自動退回整段顯示，不會少一句回覆。";
-
-  @override
-  String get agentToolHistory => "工具操作歷史";
-
-  @override
-  String get agentToolHistoryEmpty => "還沒有工具操作記錄。讓智慧代理幫你做點事，這裡會一條條記下來。";
-
-  @override
-  String agentToolWorking(String tool) => "正在操作：$tool";
-
-  @override
-  String get agentToolDenied => "已拒絕";
-
-  @override
-  String get agentToolFailed => "失敗";
-
-  @override
-  String get phgTitle => "PHG 天線資訊";
-
-  @override
-  String get phgPower => "功率";
-
-  @override
-  String get phgHeight => "天線高度";
-
-  @override
-  String get phgGain => "增益";
-
-  @override
-  String get phgDirection => "方向";
-
-  @override
-  String get phgOmni => "全向";
-
-  @override
-  String get agentNoFinalAnswer => "已達到本輪的連續操作次數上限，沒能給出結論。再送一句「繼續」讓它接著做。";
+  String get icomLanHotspotRoutingHint =>
+      '連上電台熱點後，電台資料會綁定到 Wi-Fi 區域網路，行動數據仍用於 APRS-IS 上網；若系統把這條熱點當成預設上網通道，請在該 Wi-Fi 的進階設定裡關閉「自動切換網路」。';
 
   @override
   String get posSrcSpp => '外接 GPS 模組';
@@ -19898,10 +19739,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get dataSourceNmeaGps => '外接 GPS（藍牙）';
 
   @override
-  String get dataSourceNmeaGpsDesc => '讀取 GPS 模組輸出的 NMEA 0183 定位語句，作為本機位置來源（只收不發）';
+  String get dataSourceNmeaGpsDesc =>
+      '讀取 GPS 模組輸出的 NMEA 0183 定位語句，作為本機位置來源（只收不發）';
 
   @override
-  String get dataSourceNmeaGpsHint => '這條鏈路供的是本機位置（不是別人的報文）：接上後位置優先用它，模組斷流 30 秒後自動交回手機 GPS';
+  String get dataSourceNmeaGpsHint =>
+      '這條鏈路供的是本機位置（不是別人的報文）：接上後位置優先用它，模組斷流 30 秒後自動交回手機 GPS';
 
   @override
   String get extGpsDeviceTitle => '外接 GPS';
@@ -19916,7 +19759,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get extGpsBindSubtitle => '掃描已配對裝置並綁定（藍牙權限與其它鏈路共用）';
 
   @override
-  String get extGpsTip => '接上後位置優先用模組（常架在車頂或窗外，比手機與手錶準）；拿不到新定位 30 秒後自動交回手機 GPS。';
+  String get extGpsTip =>
+      '接上後位置優先用模組（常架在車頂或窗外，比手機與手錶準）；拿不到新定位 30 秒後自動交回手機 GPS。';
 
   @override
   String get extGpsReadOnly => '只收不發：模組只輸出位置，不參與發射';
@@ -19966,7 +19810,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get extGpsStrictChecksum => '嚴格校驗和（不符即丟棄）';
 
   @override
-  String get extGpsStrictChecksumTip => '預設開啟：GPS 模組按標準送語句，校驗和不符基本上只有線路雜訊一種解釋 ——整條丟棄，別讓一個壞位元把定位帶偏。少數雜牌模組確實會送錯校驗和，那時把這裡關掉（丟棄條數與日誌會一直顯示）。';
+  String get extGpsStrictChecksumTip =>
+      '預設開啟：GPS 模組按標準送語句，校驗和不符基本上只有線路雜訊一種解釋 ——整條丟棄，別讓一個壞位元把定位帶偏。少數雜牌模組確實會送錯校驗和，那時把這裡關掉（丟棄條數與日誌會一直顯示）。';
 
   @override
   String get beaconSppSource => '外接 GPS 上報中';
@@ -19977,1484 +19822,1795 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get linkScanAction => "掃描裝置";
+  String get linkScanAction => '掃描裝置';
 
   @override
-  String get linkConnectAction => "連接裝置";
+  String get linkConnectAction => '連接裝置';
 
   @override
-  String get linkBoundDevice => "已綁定裝置";
+  String get linkBoundDevice => '已綁定裝置';
 
   @override
-  String get linkNotBound => "未綁定裝置";
+  String get linkNotBound => '未綁定裝置';
 
   @override
-  String get linkNoPaired => "未找到裝置 · 請先在系統藍牙設定裡配對，或插上 USB 序列埠線（OTG）";
+  String get linkNoPaired => '未找到裝置 · 請先在系統藍牙設定裡配對，或插上 USB 序列埠線（OTG）';
 
   @override
-  String get beaconIncludeSats => "衛星數";
+  String get beaconIncludeSats => '衛星數';
 
   @override
-  String get beaconSatsNow => "目前衛星數";
+  String get beaconSatsNow => '目前衛星數';
 
   @override
-  String get beaconSatsHint => "衛星數來自正在供位的那個來源 —— 手機 GPS（Android）或外接 GPS 模組（GGA 語句）。SAT=nn 是非標準備註欄位（與 STEPS= 同類），第三方地圖只會當備註文字顯示；來源不提供這個值時不會發送，而不是發一個 0。";
+  String get beaconSatsHint =>
+      '衛星數來自正在供位的那個來源 —— 手機 GPS（Android）或外接 GPS 模組（GGA 語句）。SAT=nn 是非標準備註欄位（與 STEPS= 同類），第三方地圖只會當備註文字顯示；來源不提供這個值時不會發送，而不是發一個 0。';
 
   @override
-  String get extGpsFixTitle => "目前定位";
+  String get extGpsFixTitle => '目前定位';
 
   @override
-  String get extGpsFixSubtitle => "模組最近報上來的這一條定位 —— 座標與齡期是這一頁最該盯的兩個數";
+  String get extGpsFixSubtitle => '模組最近報上來的這一條定位 —— 座標與齡期是這一頁最該盯的兩個數';
 
   @override
-  String get extGpsFixAge => "最近定位";
+  String get extGpsFixAge => '最近定位';
 
   @override
-  String get extGpsFixType => "定位類型";
+  String get extGpsFixType => '定位類型';
 
   @override
-  String get extGpsFixType2d => "二維定位（2D）";
+  String get extGpsFixType2d => '二維定位（2D）';
 
   @override
-  String get extGpsFixType3d => "三維定位（3D）";
+  String get extGpsFixType3d => '三維定位（3D）';
 
   @override
-  String get extGpsFixTypeNoFix => "未定位（GSA 說還沒定上）";
+  String get extGpsFixTypeNoFix => '未定位（GSA 說還沒定上）';
 
   @override
-  String get extGpsFixTypeNone => "模組沒報（不發 GSA）";
+  String get extGpsFixTypeNone => '模組沒報（不發 GSA）';
 
   @override
-  String get extGpsFixUtc => "模組時間（UTC）";
+  String get extGpsFixUtc => '模組時間（UTC）';
 
   @override
-  String get extGpsFixSource => "觸發語句";
+  String get extGpsFixSource => '觸發語句';
 
   @override
-  String get extGpsFixRaw => "最近語句";
+  String get extGpsFixRaw => '最近語句';
 
   @override
-  String get extGpsFixHint => "精度是依 HDOP 估算的（≈ HDOP × 5 m），不是實測值；定位類型來自 GSA 語句，只發 RMC/GGA 的模組沒有這一項；「模組時間」來自衛星，可能還沒同步上。";
+  String get extGpsFixHint =>
+      '精度是依 HDOP 估算的（≈ HDOP × 5 m），不是實測值；定位類型來自 GSA 語句，只發 RMC/GGA 的模組沒有這一項；「模組時間」來自衛星，可能還沒同步上。';
 
   @override
-  String get beaconSatsUnknown => "目前來源未提供衛星數：網路定位（基地台 / Wi-Fi）本身沒有衛星，部分 Android 機型 / 系統也不返回該資料。";
+  String get beaconSatsUnknown =>
+      '目前來源未提供衛星數：網路定位（基地台 / Wi-Fi）本身沒有衛星，部分 Android 機型 / 系統也不返回該資料。';
 
   @override
-  String get lockMapCenter => "鎖定地圖中心";
+  String get lockMapCenter => '鎖定地圖中心';
 
   @override
-  String get unlockMapCenter => "取消鎖定地圖中心";
+  String get unlockMapCenter => '取消鎖定地圖中心';
 
   @override
-  String get partners => "夥伴";
+  String get partners => '夥伴';
 
   @override
-  String get partnerAprsnetCnDesc => "信標不止，回響不息";
+  String get partnerAprsnetCnDesc => '信標不止，回響不息';
 
   @override
-  String get serverMissing => "未設定";
+  String get serverMissing => '未設定';
 
   @override
-  String get serverMissingWarning => "伺服器位址沒填 · 連不上 APRS-IS，先填一個伺服器位址再連線";
+  String get serverMissingWarning => '伺服器位址沒填 · 連不上 APRS-IS，先填一個伺服器位址再連線';
 
   @override
-  String get historyExportGpx => "匯出 GPX";
+  String get historyExportGpx => '匯出 GPX';
 
   @override
-  String get gpxRangeTitle => "選擇要匯出的時間範圍";
+  String get gpxRangeTitle => '選擇要匯出的時間範圍';
 
   @override
-  String get gpxRangeToday => "今天";
+  String get gpxRangeToday => '今天';
 
   @override
-  String get gpxRangeWeek => "最近 7 天";
+  String get gpxRangeWeek => '最近 7 天';
 
   @override
-  String get gpxRangeMonth => "最近 30 天";
+  String get gpxRangeMonth => '最近 30 天';
 
   @override
-  String get gpxRangeYear => "最近 1 年";
+  String get gpxRangeYear => '最近 1 年';
 
   @override
-  String get gpxRangeCustom => "自訂時間";
+  String get gpxRangeCustom => '自訂時間';
 
   @override
-  String get gpxRangeEmpty => "這個範圍裡沒有軌跡點。";
+  String get gpxRangeEmpty => '這個範圍裡沒有軌跡點。';
 
   @override
-  String gpxExported(String days, String points) => "已匯出 $days 天 · $points 個軌跡點";
+  String gpxExported(String days, String points) {
+    return '已匯出 $days 天 · $points 個軌跡點';
+  }
 
   @override
-  String get gpxExportFailed => "匯出失敗，請檢查儲存權限或剩餘空間";
+  String get gpxExportFailed => '匯出失敗，請檢查儲存權限或剩餘空間';
 
   @override
-  String gpxSavedTo(String path) => "已儲存到：$path";
+  String gpxSavedTo(String path) {
+    return '已儲存到：$path';
+  }
 
   @override
-  String get permCheckTitle => "權限被關掉了";
+  String get permCheckTitle => '權限被關掉了';
 
   @override
-  String get permCheckLocation => "定位權限沒開，地圖標不出位置，也不能上報。";
+  String get permCheckLocation => '定位權限沒開，地圖標不出位置，也不能上報。';
 
   @override
-  String get permCheckNotify => "通知權限沒開，提醒和生命守護告警都看不到。";
+  String get permCheckNotify => '通知權限沒開，提醒和生命守護告警都看不到。';
 
   @override
-  String get searchHistoryTitle => "最近搜過的";
+  String get searchHistoryTitle => '最近搜過的';
 
   @override
-  String get serverHistoryTitle => "最近連過的伺服器";
+  String get serverHistoryTitle => '最近連過的伺服器';
 
   @override
-  String get serverAccountTitle => "帳號";
+  String get serverAccountTitle => '帳號';
 
   @override
-  String get serverAccountHint => "伺服器給的帳號";
+  String get serverAccountHint => '伺服器給的帳號';
 
   @override
-  String get serverPasswordTitle => "口令";
+  String get serverPasswordTitle => '口令';
 
   @override
-  String get serverPasswordHint => "伺服器給的口令";
+  String get serverPasswordHint => '伺服器給的口令';
 
   @override
-  String get serverAccountNote => "只有 APRSNETCN 這類伺服器要帳號和口令，標準 APRS-IS 留空就行。";
+  String get serverAccountNote => '只有 APRSNETCN 這類伺服器要帳號和口令，標準 APRS-IS 留空就行。';
 
   @override
-  String get acnSyncTitle => "同步 24 小時臺站";
+  String get acnSyncTitle => '同步 24 小時臺站';
 
   @override
-  String get acnSyncLast => "上次同步";
+  String get acnSyncLast => '上次同步';
 
   @override
-  String acnSyncDone(String total, String added) => "伺服器上有 $total 臺，新併入 $added 臺";
+  String acnSyncDone(String total, String added) {
+    return '伺服器上有 $total 臺，新併入 $added 臺';
+  }
 
   @override
-  String get acnSyncNoAccount => "填了帳號和口令才能同步。";
+  String get acnSyncNoAccount => '填了帳號和口令才能同步。';
 
   @override
-  String get stationSource => "來源";
+  String get stationSource => '來源';
 
   @override
-  String get acnCardTitle => "APRSNETCN SERVER";
+  String get acnCardTitle => 'APRSNETCN SERVER';
 
   @override
-  String get acnCardSubtitle => "基於 APRSNETCN SERVER 協定的伺服器，收發都能走它。";
+  String get acnCardSubtitle => '基於 APRSNETCN SERVER 協定的伺服器，收發都能走它。';
 
   @override
-  String get acnLinkSwitch => "APRSNETCN";
+  String get acnLinkSwitch => 'APRSNETCN';
 
   @override
-  String get acnLinkStatus => "第二條鏈路";
+  String get acnLinkStatus => '連線狀態';
 
   @override
-  String get acnLinkNote => "報文從你在鏈路卡片上勾選的那條發。這條鏈路收來的台站會標成來自伺服器，也不做閘道轉遞。";
+  String get acnLinkNote => '報文從你在鏈路卡片上勾選的那條發。這條鏈路收來的台站會標成來自伺服器，也不做閘道轉遞。';
 
   @override
-  String get acnAccountNote => "伺服器發給白名單呼號的帳號密碼。留空就只按 passcode 收報文。";
+  String get acnAccountNote => '伺服器發給白名單呼號的帳號密碼。留空就只按 passcode 收報文。';
 
   @override
-  String get packetSrcAcn => "APRSNETCN";
+  String get packetSrcAcn => 'APRSNETCN';
 
   @override
-  String get acnLoginTitle => "登入";
+  String get acnLoginTitle => '登入';
 
   @override
-  String get acnLoginOk => "已驗證";
+  String get acnLoginOk => '已驗證';
 
   @override
-  String get acnLoginRejected => "帳號或密碼不對";
+  String get acnLoginRejected => '帳號或密碼不對';
 
   @override
-  String get acnSyncNow => "立即同步";
+  String get acnSyncNow => '立即同步';
 
   @override
-  String get acnSyncing => "同步中…";
+  String get acnSyncing => '同步中…';
 
   @override
-  String get acnSyncHint => "按下按鈕才拉，連上鏈路不會自己拉。";
+  String get acnSyncHint => '按下按鈕才拉，連上鏈路不會自己拉。';
 
   @override
-  String get sourceGroupInternet => "網際網路連結";
+  String get sourceGroupInternet => '網際網路連結';
 
   @override
-  String get sourceGroupRadio => "電台鏈路";
+  String get sourceGroupRadio => '電台鏈路';
 
   @override
-  String get acnPageLead => "一台基於 APRSNETCN SERVER 協定的 APRS-IS 伺服器。位址填在「設定 → 伺服器」裡，收發都走它。兩條鏈路可以同時在線，各收各的。";
+  String get acnPageLead =>
+      '一台基於 APRSNETCN SERVER 協定的 APRS-IS 伺服器。位址填在「設定 → 伺服器」裡，收發都走它。兩條鏈路可以同時在線，各收各的。';
 
   @override
-  String get acnServerProto => "伺服器協定";
+  String get acnServerProto => '伺服器協定';
 
   @override
-  String acnServerRetention(String hours) => "位置保留 $hours 小時";
+  String acnServerRetention(String hours) {
+    return '位置保留 $hours 小時';
+  }
 
   @override
-  String get acnDefaultFilter => "預設訂閱";
+  String get acnDefaultFilter => '預設訂閱';
 
   @override
-  String get acnAllPackets => "全部報文";
+  String get acnAllPackets => '全部報文';
 
   @override
-  String get acnOpenMap => "臺站地圖";
+  String get acnOpenMap => '臺站地圖';
 
   @override
-  String get channelsSubtitle => "兩臺伺服器可以同時在線，報文兩邊各收一份。";
+  String get channelsSubtitle => '兩臺伺服器可以同時在線，報文兩邊各收一份。';
 
   @override
-  String get acnOpenSettings => "位址與帳號";
+  String get acnOpenSettings => '位址與帳號';
 
   @override
-  String get acnFilterTitle => "篩選";
+  String get acnFilterTitle => '篩選';
 
   @override
-  String get acnFilterSubtitle => "半徑內的臺站，加上你列的呼號。";
+  String get acnFilterSubtitle => '半徑內的臺站，加上你列的呼號。';
 
   @override
-  String get acnFilterRadius => "半徑（公里）";
+  String get acnFilterRadius => '半徑（公里）';
 
   @override
-  String get acnFilterCalls => "再加上這些呼號";
+  String get acnFilterCalls => '再加上這些呼號';
 
   @override
-  String get acnFilterCallsHint => "呼號，按 Enter 加上";
+  String get acnFilterCallsHint => '呼號，按 Enter 加上';
 
   @override
-  String get txChannel => "發送渠道";
+  String get txChannel => '發送渠道';
 
   @override
-  String get txChannelHint => "報文只從這一條發。";
+  String get txChannelHint => '報文只從這一條發。';
 
   @override
-  String get translateProviderBili => "B 站 Index-Translate";
+  String get translateProviderBili => 'B 站 Index-Translate';
 
   @override
-  String get translateProviderBiliDesc => "免金鑰，免費。B 站公開的翻譯模型，公共介面不保證一直可用。";
+  String get translateProviderBiliDesc => '免金鑰，免費。B 站公開的翻譯模型，公共介面不保證一直可用。';
 
   @override
-  String get translateBiliUrl => "介面位址";
+  String get translateBiliUrl => '介面位址';
 
   @override
-  String get translateBiliModel => "模型";
+  String get translateBiliModel => '模型';
 
   @override
-  String get translateBiliTip => "公共介面可能限流。自己部署時把位址和模型換成自己的。";
+  String get translateBiliTip => '公共介面可能限流。自己部署時把位址和模型換成自己的。';
 
   @override
-  String get txSourcePick => "用這條鏈路發送";
+  String get txSourcePick => '用這條鏈路發送';
 
   @override
-  String get acnPasscodeHint => "留空就用 APRS-IS 那條鏈路的 passcode";
+  String get acnPasscodeHint => '留空就用 APRS-IS 那條鏈路的 passcode';
 
   @override
-  String get aprsIsServerTitle => "APRS-IS 伺服器";
+  String get aprsIsServerTitle => 'APRS-IS 伺服器';
 
   @override
-  String get aprsIsServerLead => "位址、埠與 passcode 都填在這裡。";
+  String get aprsIsServerLead => '位址、埠與 passcode 都填在這裡。';
 
   @override
-  String get aprsIsCardSubtitle => "登入參數與連線狀態";
+  String get aprsIsCardSubtitle => '登入參數與連線狀態';
 
   @override
-  String get aprsIsEntryDesc => "位址、埠與 passcode";
+  String get aprsIsEntryDesc => '位址、埠與 passcode';
 
   @override
-  String get txKindPosition => "位置與狀態報文";
+  String get txKindPosition => '位置與狀態報文';
 
   @override
-  String get notifLiveTitle => "即時通知";
+  String get notifLiveTitle => '即時通知';
 
   @override
-  String get notifLiveHint => "開啟後，Android 16 會把常駐通知提成狀態列那一小條，iPhone 上顯示在靈動島和鎖屏；顯示什麼在下面選。系統不支援時還是普通常駐通知。";
+  String get notifLiveHint =>
+      '開啟後，Android 16 會把常駐通知提成狀態列那一小條，iPhone 上顯示在靈動島和鎖屏；顯示什麼在下面選。系統不支援時還是普通常駐通知。';
 
   @override
-  String get notifTitle => "通知";
+  String get notifTitle => '通知';
 
   @override
-  String get notifStyleTitle => "通知顯示樣式";
+  String get notifStyleTitle => '通知顯示樣式';
 
   @override
-  String get notifStylePlain => "普通常駐通知";
+  String get notifStylePlain => '普通常駐通知';
 
   @override
-  String get notifStylePlainDesc => "通知列裡一條常駐通知，展開看全部文字。";
+  String get notifStylePlainDesc => '通知列裡一條常駐通知，展開看全部文字。';
 
   @override
-  String get notifStyleLive => "即時更新";
+  String get notifStyleLive => '即時更新';
 
   @override
-  String get notifDiag => "通知診斷";
+  String get notifDiag => '通知診斷';
 
   @override
-  String get notifDiagDesc => "看這台手機支援不支援即時更新、焦點通知，缺哪一環。";
+  String get notifDiagDesc => '看這台手機支援不支援即時更新、焦點通知，缺哪一環。';
 
   @override
-  String get notifStyleFocus => "小米焦點通知";
+  String get notifStyleFocus => '小米焦點通知';
 
   @override
-  String get notifStyleFocusDesc => "小米、Redmi、POCO 上試小米的焦點通知（超級島）；沒有廠商許可時，照樣退回即時更新或普通通知。";
+  String get notifStyleFocusDesc =>
+      '小米、Redmi、POCO 上試小米的焦點通知（超級島）；沒有廠商許可時，照樣退回即時更新或普通通知。';
 
   @override
-  String get notifLiveTextTitle => "即時更新的文字";
+  String get notifLiveTextTitle => '即時更新的文字';
 
   @override
-  String get notifLiveTextDefault => "預設";
+  String get notifLiveTextDefault => '預設';
 
   @override
-  String get notifLiveTextCounts => "收發數";
+  String get notifLiveTextCounts => '收發數';
 
   @override
-  String get notifLiveTextGrid => "網格";
+  String get notifLiveTextGrid => '網格';
 
   @override
-  String get notifLiveTextCourse => "朝向";
+  String get notifLiveTextCourse => '朝向';
 
   @override
-  String get notifLiveTextBeacon => "發射倒數";
+  String get notifLiveTextBeacon => '發射倒數';
 
   @override
-  String get notifLiveOff => "這一檔暫時停用：在部分系統上它會把常駐通知弄沒。現在按普通常駐通知發。";
+  String get notifLiveOff => '這一檔暫時停用：在部分系統上它會把常駐通知弄沒。現在按普通常駐通知發。';
 
   @override
-  String get notifLiveTextMsgs => "未讀訊息";
+  String get notifLiveTextMsgs => '未讀訊息';
 
   @override
-  String get notifLiveTextNear => "附近臺站";
+  String get notifLiveTextNear => '附近臺站';
 
   @override
-  String get notifLiveTextSpeed => "速度";
+  String get notifLiveTextSpeed => '速度';
 
   @override
-  String get notifLiveTextAlt => "高度";
+  String get notifLiveTextAlt => '高度';
 
   @override
-  String get notifLiveTextHr => "心率";
+  String get notifLiveTextHr => '心率';
 
   @override
-  String get notifLiveTextBatt => "電量";
+  String get notifLiveTextBatt => '電量';
 
   @override
-  String get notifLiveTextTrip => "本次里程";
+  String get notifLiveTextTrip => '本次里程';
 
   @override
-  String notifLiveNearShort(String n) => "$n 臺";
+  String notifLiveNearShort(String n) {
+    return '$n 臺';
+  }
 
   @override
-  String get consentTitle => "上傳與發射的單獨同意";
+  String get consentTitle => '上傳與發射的單獨同意';
 
   @override
-  String get consentLead => "開啟上傳或發射之前，先單獨確認下面三件事。";
+  String get consentLead => '開啟上傳或發射之前，先單獨確認下面三件事。';
 
   @override
-  String get consentNatureTitle => "信息性質";
+  String get consentNatureTitle => '信息性質';
 
   @override
-  String get consentNatureBody => "你即將上傳的內容包含行蹤軌跡，屬於《個人信息保護法》下的敏感個人信息。";
+  String get consentNatureBody => '你即將上傳的內容包含行蹤軌跡，屬於《個人信息保護法》下的敏感個人信息。';
 
   @override
-  String get consentNeedTitle => "必要性";
+  String get consentNeedTitle => '必要性';
 
   @override
-  String get consentNeedBody => "APRS 功能依賴把位置發到公開網路，不存在不上傳就能實現同等功能的替代方式。";
+  String get consentNeedBody => 'APRS 功能依賴把位置發到公開網路，不存在不上傳就能實現同等功能的替代方式。';
 
   @override
-  String get consentImpactTitle => "對個人權益的影響";
+  String get consentImpactTitle => '對個人權益的影響';
 
   @override
-  String get consentImpactBody => "數據進入 APRS-IS 後由第三方伺服器存儲，部分公開伺服器對位置的留存可達 180 天或更久。數據一旦進入公開網路，無法撤回，也無法刪除。";
+  String get consentImpactBody =>
+      '數據進入 APRS-IS 後由第三方伺服器存儲，部分公開伺服器對位置的留存可達 180 天或更久。數據一旦進入公開網路，無法撤回，也無法刪除。';
 
   @override
-  String get consentAgree => "我同意";
+  String get consentAgree => '我同意';
 
   @override
-  String get consentScopeInternet => "APRS-IS 信標上傳";
+  String get consentScopeInternet => 'APRS-IS 信標上傳';
 
   @override
-  String get consentScopeRf => "射頻信標發射";
+  String get consentScopeRf => '射頻信標發射';
 
   @override
-  String get consentScopeIgate => "iGate 轉發";
+  String get consentScopeIgate => 'iGate 轉發';
 
   @override
-  String get consentAccept => "同意並開啟";
+  String get consentAccept => '同意並開啟';
 
   @override
-  String get consentCancel => "暫不開啟";
+  String get consentCancel => '暫不開啟';
 
   @override
-  String get consentPickOne => "至少勾選一項要開啟的功能。";
+  String get consentPickOne => '至少勾選一項要開啟的功能。';
 
   @override
-  String get consentPickAgree => "請先勾選「我同意」。";
+  String get consentPickAgree => '請先勾選「我同意」。';
 
   @override
-  String get consentSection => "單獨同意";
+  String get consentSection => '單獨同意';
 
   @override
-  String get consentSectionHint => "關掉一項，對應的功能立刻停止發送新的數據。已經發出去的數據收不回來。";
+  String get consentSectionHint => '關掉一項，對應的功能立刻停止發送新的數據。已經發出去的數據收不回來。';
 
   @override
-  String get consentLogTitle => "同意日誌";
+  String get consentLogTitle => '同意日誌';
 
   @override
-  String get consentLogEmpty => "還沒有記錄。";
+  String get consentLogEmpty => '還沒有記錄。';
 
   @override
-  String get consentLogClear => "清除同意日誌";
+  String get consentLogClear => '清除同意日誌';
 
   @override
-  String get consentLogClearHint => "只清日誌，已經作出的同意不受影響。";
+  String get consentLogClearHint => '只清日誌，已經作出的同意不受影響。';
 
   @override
-  String get consentLogCleared => "同意日誌已清除";
+  String get consentLogCleared => '同意日誌已清除';
 
   @override
-  String get consentActGrant => "同意";
+  String get consentActGrant => '同意';
 
   @override
-  String get consentActRevoke => "撤回";
+  String get consentActRevoke => '撤回';
 
   @override
-  String get autoStartTitle => "打開軟體時";
+  String get autoStartTitle => '打開軟體時';
 
   @override
-  String get autoStartNone => "不做操作";
+  String get autoStartNone => '不做操作';
 
   @override
-  String get autoStartConnect => "自動連線";
+  String get autoStartConnect => '自動連線';
 
   @override
-  String get autoStartReport => "自動上報";
+  String get autoStartReport => '自動上報';
 
   @override
-  String get autoStartNoneHint => "打開軟體後什麼都不做。";
+  String get autoStartNoneHint => '打開軟體後什麼都不做。';
 
   @override
-  String get autoStartConnectHint => "打開軟體後自動連上伺服器，上報仍然要你自己點。";
+  String get autoStartConnectHint => '打開軟體後自動連上伺服器，上報仍然要你自己點。';
 
   @override
-  String get autoStartReportHint => "打開軟體後自動連上伺服器，並直接開始上報位置。";
+  String get autoStartReportHint => '打開軟體後自動連上伺服器，並直接開始上報位置。';
 
   @override
-  String get autoStartAskTitle => "要開啟嗎";
+  String get autoStartAskTitle => '要開啟嗎';
 
   @override
-  String get autoStartAskConnect => "以後每次打開軟體都會自動連線伺服器。";
+  String get autoStartAskConnect => '以後每次打開軟體都會自動連線伺服器。';
 
   @override
-  String get autoStartAskReport => "以後每次打開軟體都會自動連線伺服器，並開始上報位置。";
+  String get autoStartAskReport => '以後每次打開軟體都會自動連線伺服器，並開始上報位置。';
 
   @override
-  String get autoStartAskOk => "開啟";
+  String get autoStartAskOk => '開啟';
 
   @override
-  String get autoStartAskCancel => "取消";
+  String get autoStartAskCancel => '取消';
 
   @override
-  String get mvTitle => "需要更新";
+  String get mvTitle => '需要更新';
 
   @override
-  String mvBody(String min) => "本版本已停止支援。更新到 $min 或更高版本之後才能繼續使用。";
+  String mvBody(String min) {
+    return '本版本已停止支援。更新到 $min 或更高版本之後才能繼續使用。';
+  }
 
   @override
-  String get mvCurrent => "目前版本";
+  String get mvCurrent => '目前版本';
 
   @override
-  String get mvRequired => "最低版本";
+  String get mvRequired => '最低版本';
 
   @override
-  String get mvReason => "說明";
+  String get mvReason => '說明';
 
   @override
-  String get mvUpdate => "去更新";
+  String get mvUpdate => '去更新';
 
   @override
-  String get mvExit => "結束應用程式";
+  String get mvExit => '結束應用程式';
 
   @override
-  String get mvChecking => "正在檢查…";
+  String get mvChecking => '正在檢查…';
 
   @override
-  String get featureCat => "功能";
+  String get featureCat => '功能';
 
   @override
-  String get featureCatDesc => "自選模組與精簡模式";
+  String get featureCatDesc => '自選模組與精簡模式';
 
   @override
-  String get featureLite => "精簡模式";
+  String get featureLite => '精簡模式';
 
   @override
-  String get featureLiteDesc => "只留 APRS 收發，介面換成極簡版面。";
+  String get featureLiteDesc => '只留 APRS 收發，介面換成極簡版面。';
 
   @override
-  String get featureModules => "模組";
+  String get featureModules => '模組';
 
   @override
-  String get featureLiteBlocks => "精簡模式下模組都關著，關掉精簡模式再選。";
+  String get featureLiteBlocks => '精簡模式下模組都關著，關掉精簡模式再選。';
 
   @override
-  String get featureWeather => "天氣";
+  String get featureWeather => '天氣';
 
   @override
-  String get featureTranslate => "翻譯";
+  String get featureTranslate => '翻譯';
 
   @override
-  String get manualTitle => "使用手冊";
+  String get manualTitle => '使用手冊';
 
   @override
-  String get ssidCustom => "自訂後綴";
+  String get ssidCustom => '自訂後綴';
 
   @override
-  String get ssidCustomHint => "1–2 位數字或字母";
+  String get ssidCustomHint => '1–2 位數字或字母';
 
   @override
-  String get ssidInvalid => "後綴只能是 1–2 位數字或字母";
+  String get ssidInvalid => '後綴只能是 1–2 位數字或字母';
 
   @override
-  String get ssidUse => "用這個";
+  String get ssidUse => '用這個';
 
   @override
-  String get icomTxTailLabel => "發射後置延遲 (Post TX Delay, ms)";
+  String get icomTxTailLabel => '發射後置延遲 (Post TX Delay, ms)';
 
   @override
-  String get cracCertTitle => "操作證書查詢";
+  String get cracCertTitle => '操作證書查詢';
 
   @override
-  String get cracCertName => "姓名";
+  String get cracCertName => '姓名';
 
   @override
-  String get cracCertNumber => "證書編號";
+  String get cracCertNumber => '證書編號';
 
   @override
-  String get cracCertId => "身分證件 ID";
+  String get cracCertId => '身分證件 ID';
 
   @override
-  String get cracCertPrivacy => "姓名和證書編號只用於這次查詢驗證。伺服器不收集，軟體也不收集，結果只留在本機。";
+  String get cracCertPrivacy => '姓名和證書編號只用於這次查詢驗證。伺服器不收集，軟體也不收集，結果只留在本機。';
 
   @override
-  String get cracCertQuery => "查詢";
+  String get cracCertQuery => '查詢';
 
   @override
-  String get cracCertQuerying => "查詢中…";
+  String get cracCertQuerying => '查詢中…';
 
   @override
-  String get cracCertResult => "查詢結果";
+  String get cracCertResult => '查詢結果';
 
   @override
-  String get cracCertNeedName => "先填姓名";
+  String get cracCertNeedName => '先填姓名';
 
   @override
-  String get cracCertNeedKey => "證書編號要填";
+  String get cracCertNeedKey => '證書編號要填';
 
   @override
-  String get cracCertNotFound => "沒有查到記錄";
+  String get cracCertNotFound => '沒有查到記錄';
 
   @override
-  String get cracCertFailed => "查詢失敗：";
+  String get cracCertFailed => '查詢失敗：';
 
   @override
-  String cracCertSaved(String call) => "已記到呼號 $call";
+  String cracCertSaved(String call) {
+    return '已記到呼號 $call';
+  }
 
   @override
-  String cracCertOtherCall(String call) => "這條登記的是 $call，沒記到目前呼號";
+  String cracCertOtherCall(String call) {
+    return '這條登記的是 $call，沒記到目前呼號';
+  }
 
   @override
-  String get cracCertType => "證書類別";
+  String get cracCertType => '證書類別';
 
   @override
-  String get cracCertCall => "呼號";
+  String get cracCertCall => '呼號';
 
   @override
-  String get cracCertPassDate => "通過日期";
+  String get cracCertPassDate => '通過日期';
 
   @override
-  String get cracCertIssueDate => "核發日期";
+  String get cracCertIssueDate => '核發日期';
 
   @override
-  String get cracCertRegion => "地點";
+  String get cracCertRegion => '地點';
 
   @override
-  String get cracCertValid => "有效期至";
+  String get cracCertValid => '有效期至';
 
   @override
-  String cracCertBadge(String type) => "$type 類操作證";
+  String cracCertBadge(String type) {
+    return '$type 類操作證';
+  }
 
   @override
-  String get cracCertInfo => "認證資訊";
+  String get cracCertInfo => '認證資訊';
 
   @override
-  String get cracCertChecked => "查詢時間";
+  String get cracCertChecked => '查詢時間';
 
   @override
-  String get cracCertClear => "清除認證資訊";
+  String get cracCertClear => '清除認證資訊';
 
   @override
-  String get cracCertClearAsk => "清除後這一頁不再顯示認證資訊，可以重新查。";
+  String get cracCertClearAsk => '清除後這一頁不再顯示認證資訊，可以重新查。';
 
   @override
-  String get cracCertClearDone => "已清除認證資訊";
+  String get cracCertClearDone => '已清除認證資訊';
 
   @override
-  String get devLockTitle => "開發人員密碼";
+  String get devLockTitle => '開發人員密碼';
 
   @override
-  String get devLockTip => "已鎖定，長按輸入密碼";
+  String get devLockTip => '已鎖定，長按輸入密碼';
 
   @override
-  String get devLockWrong => "密碼不對";
+  String get devLockWrong => '密碼不對';
 
   @override
-  String get cracCertVerified => "已認證";
+  String get cracCertVerified => '已認證';
 
   @override
-  String get gpsSampleTitle => "GPS 取樣間隔";
+  String get gpsSampleTitle => 'GPS 取樣間隔';
 
   @override
-  String gpsSampleSec(String s) => "$s 秒";
+  String gpsSampleSec(String s) {
+    return '$s 秒';
+  }
 
   @override
-  String get historyRecord => "記錄歷史軌跡";
+  String get historyRecord => '記錄歷史軌跡';
 
   @override
-  String get historyEmptyOff => "記錄沒開。打開上面的開關才會記。";
+  String get historyEmptyOff => '記錄沒開。打開上面的開關才會記。';
 
   @override
-  String get cracCertClosed => "暫不開放";
+  String get cracCertClosed => '暫不開放';
 
   @override
-  String get cracCertWhyRequired => "APRS-IS 協議 軟體開發者有責任與義務驗證軟體使用者為業餘無線電愛好者";
+  String get cracCertWhyRequired => 'APRS-IS 協議 軟體開發者有責任與義務驗證軟體使用者為業餘無線電愛好者';
 
   @override
-  String get cracCertEntry => "操作證驗證";
+  String get cracCertEntry => '操作證驗證';
 
   @override
-  String get cracCertVoluntary => "驗證自願，不驗證也能照常用。";
+  String get cracCertVoluntary => '驗證自願，不驗證也能照常用。';
 
   @override
-  String get cracCertLocal => "查詢由程式直接完成，沒有任何人工作業。結果只回本機，只保留是否通過和證書類別。";
+  String get cracCertLocal => '查詢由程式直接完成，沒有任何人工作業。結果只回本機，只保留是否通過和證書類別。';
 
   @override
-  String get oobeCallInvalid => "呼號格式不對。常見的寫法是 BG7LZQ 或 JA1AA。";
+  String get oobeCallInvalid => '呼號格式不對。常見的寫法是 BG7LZQ 或 JA1AA。';
 
   @override
-  String get oobeSsidInvalid => "後綴只能是一位或兩位數字、字母。";
+  String get oobeSsidInvalid => '後綴只能是一位或兩位數字、字母。';
 
   @override
-  String get oobeFinishLocal => "完成";
+  String get oobeFinishLocal => '完成';
 
   @override
-  String get oobeDoneTitle => "設定完成";
+  String get oobeDoneTitle => '設定完成';
 
   @override
-  String get oobeDoneLocalNote => "位址留空，現在是純本機模式。要連網去設定裡的伺服器。";
+  String get oobeDoneLocalNote => '位址留空，現在是純本機模式。要連網去設定裡的伺服器。';
 
   @override
-  String oobeDoneConnectNote(String link) => "點完成後會連線 $link。";
+  String oobeDoneConnectNote(String link) {
+    return '點完成後會連線 $link。';
+  }
 
   @override
-  String get oobeDoneSymbolLabel => "符號";
+  String get oobeDoneSymbolLabel => '符號';
 
   @override
-  String get oobeDoneUnset => "未填";
+  String get oobeDoneUnset => '未填';
 
   @override
-  String get oobeDoneMap => "看臺站";
+  String get oobeDoneMap => '看臺站';
 
   @override
-  String get oobeDoneMapDesc => "地圖和臺站兩個頁籤裡是附近的臺站。";
+  String get oobeDoneMapDesc => '地圖和臺站兩個頁籤裡是附近的臺站。';
 
   @override
-  String get oobeDoneBeacon => "發位置";
+  String get oobeDoneBeacon => '發位置';
 
   @override
-  String get oobeDoneBeaconDesc => "連上之後，地圖頁底部有開始上報的按鈕。";
+  String get oobeDoneBeaconDesc => '連上之後，地圖頁底部有開始上報的按鈕。';
 
   @override
-  String get oobeDoneManualDesc => "設定裡有使用手冊。裝置怎麼接、發不出去怎麼查都寫在裡面。";
+  String get oobeDoneManualDesc => '設定裡有使用手冊。裝置怎麼接、發不出去怎麼查都寫在裡面。';
 
   @override
-  String get oobeRestore => "從備份還原";
+  String get oobeRestore => '從備份還原';
 
   @override
-  String get trayCloseToTray => "關閉視窗時最小化到系統匣";
+  String get trayCloseToTray => '關閉視窗時最小化到系統匣';
 
   @override
-  String get trayMenuShow => "顯示主視窗";
+  String get trayMenuShow => '顯示主視窗';
 
   @override
-  String get trayMenuHide => "隱藏到系統匣";
+  String get trayMenuHide => '隱藏到系統匣';
 
   @override
-  String get trayMenuQuit => "結束 APRSLocus";
+  String get trayMenuQuit => '結束 APRSLocus';
 
   @override
-  String get beaconFuzz => "定位模糊";
+  String get beaconFuzz => '定位模糊';
 
   @override
-  String get beaconFuzzOff => "關";
+  String get beaconFuzzOff => '關';
 
   @override
-  String get beaconFuzz200m => "約 200 公尺";
+  String get beaconFuzz200m => '約 200 公尺';
 
   @override
-  String get beaconFuzz2km => "約 2 公里";
+  String get beaconFuzz2km => '約 2 公里';
 
   @override
-  String get beaconFuzz20km => "約 20 公里";
+  String get beaconFuzz20km => '約 20 公里';
 
   @override
-  String get subsTitle => "訂閱";
+  String get subsTitle => '訂閱';
 
   @override
-  String get subsLead => "盯住一個臺站、一個中繼，或者報文裡的一個詞。命中記在下面。";
+  String get subsLead => '盯住一個臺站、一個中繼，或者報文裡的一個詞。命中記在下面。';
 
   @override
-  String get subsAdd => "加一條訂閱";
+  String get subsAdd => '加一條訂閱';
 
   @override
-  String get subsKindStation => "臺站";
+  String get subsKindStation => '臺站';
 
   @override
-  String get subsKindDigi => "中繼";
+  String get subsKindDigi => '中繼';
 
   @override
-  String get subsKindKeyword => "關鍵詞";
+  String get subsKindKeyword => '關鍵詞';
 
   @override
-  String get subsFieldStation => "呼號，可省略 SSID";
+  String get subsFieldStation => '呼號，可省略 SSID';
 
   @override
-  String get subsFieldDigi => "中繼或閘道呼號";
+  String get subsFieldDigi => '中繼或閘道呼號';
 
   @override
-  String get subsFieldKeyword => "報文裡出現的詞";
+  String get subsFieldKeyword => '報文裡出現的詞';
 
   @override
-  String get subsEmpty => "還沒有訂閱";
+  String get subsEmpty => '還沒有訂閱';
 
   @override
-  String get subsEmptyNote => "加一條之後，命中的報文會出現在這裡。";
+  String get subsEmptyNote => '加一條之後，命中的報文會出現在這裡。';
 
   @override
-  String get subsHitsTitle => "命中記錄";
+  String get subsHitsTitle => '命中記錄';
 
   @override
-  String get subsNoHits => "還沒有命中。";
+  String get subsNoHits => '還沒有命中。';
 
   @override
-  String subsHitsCount(String n) => "$n 條";
+  String subsHitsCount(String n) {
+    return '$n 條';
+  }
 
   @override
-  String get subsClear => "清空";
+  String get subsClear => '清空';
 
   @override
-  String subsAdded(String v) => "已訂閱 $v";
+  String subsAdded(String v) {
+    return '已訂閱 $v';
+  }
 
   @override
-  String subsExists(String v) => "$v 已經訂閱過了";
+  String subsExists(String v) {
+    return '$v 已經訂閱過了';
+  }
 
   @override
-  String get subsRemoved => "已取消訂閱";
+  String get subsRemoved => '已取消訂閱';
 
   @override
-  String get subsMenuOn => "訂閱這個臺站";
+  String get subsMenuOn => '訂閱這個臺站';
 
   @override
-  String get subsMenuOff => "取消訂閱";
+  String get subsMenuOff => '取消訂閱';
 
   @override
-  String get subsCopied => "已複製報文";
+  String get subsCopied => '已複製報文';
 
   @override
-  String get msgSendId => "傳送 ID";
+  String get msgSendId => '傳送 ID';
 
   @override
-  String msgOtherSsid(String to) => "該訊息由其他 SSID 接收，可以選用 $to 或本機 ID 傳送。";
+  String msgOtherSsid(String to) {
+    return '該訊息由其他 SSID 接收，可以選用 $to 或本機 ID 傳送。';
+  }
 
   @override
-  String get beaconIncludeLoad => "電腦 CPU 與記憶體佔用";
+  String get beaconIncludeLoad => '電腦 CPU 與記憶體佔用';
 
   @override
-  String get myOtherSsidLabel => "我的其他 SSID";
+  String get myOtherSsidLabel => '我的其他 SSID';
 
   @override
-  String get ssidCmdActivate => "啟用";
+  String get ssidCmdActivate => '啟用';
 
   @override
-  String get ssidCmdBeacon => "發信標";
+  String get ssidCmdBeacon => '發信標';
 
   @override
-  String get ssidCmdStop => "停止上報";
+  String get ssidCmdStop => '停止上報';
 
   @override
-  String ssidCmdSent(String call, String cmd) => "已發給 $call：$cmd";
+  String ssidCmdSent(String call, String cmd) {
+    return '已發給 $call：$cmd';
+  }
 
   @override
-  String get ssidCmdNoLink => "鏈路沒連上，指令發不出去";
+  String get ssidCmdNoLink => '鏈路沒連上，指令發不出去';
 
   @override
-  String get msgRecvTitle => "訊息接收";
+  String get msgRecvTitle => '訊息接收';
 
   @override
-  String get msgRecvSsid => "其他 SSID 的訊息也收";
+  String get msgRecvSsid => '其他 SSID 的訊息也收';
 
   @override
-  String get subsRoleTitle => "看它做什麼";
+  String get subsRoleTitle => '看它做什麼';
 
   @override
-  String get subsRoleSource => "自己發出的";
+  String get subsRoleSource => '自己發出的';
 
   @override
-  String get subsRolePath => "經它中繼的";
+  String get subsRolePath => '經它中繼的';
 
   @override
-  String get subsPacketTitle => "報文";
+  String get subsPacketTitle => '報文';
 
   @override
-  String get subsPacketAll => "全部";
+  String get subsPacketAll => '全部';
 
   @override
-  String get subsPacketBeacon => "信標";
+  String get subsPacketBeacon => '信標';
 
   @override
-  String get subsPacketMessage => "訊息";
+  String get subsPacketMessage => '訊息';
 
   @override
-  String get subsHitSource => "發出";
+  String get subsHitSource => '發出';
 
   @override
-  String get subsHitPath => "中繼";
+  String get subsHitPath => '中繼';
 
   @override
-  String get myOtherSsidNone => "還沒收到同一呼號的其他 SSID";
+  String get myOtherSsidNone => '還沒收到同一呼號的其他 SSID';
 
   @override
-  String get subsEdit => "修改訂閱";
+  String get subsEdit => '修改訂閱';
 
   @override
-  String get subsNotify => "系統通知";
+  String get subsNotify => '系統通知';
 
   @override
-  String subsNotifyTitle(String value) => "訂閱命中 · $value";
+  String subsNotifyTitle(String value) {
+    return '訂閱命中 · $value';
+  }
 
   @override
-  String subsNotifyMore(String n) => "另有 $n 條";
+  String subsNotifyMore(String n) {
+    return '另有 $n 條';
+  }
 
   @override
-  String get coordFormat => "經緯度格式";
+  String get coordFormat => '經緯度格式';
 
   @override
-  String get coordFormatDec => "十進制度";
+  String get coordFormatDec => '十進制度';
 
   @override
-  String get coordFormatDm => "度分";
+  String get coordFormatDm => '度分';
 
   @override
-  String get coordFormatDms => "度分秒";
+  String get coordFormatDms => '度分秒';
 
   @override
-  String get mapCenterCoord => "中心經緯度";
+  String get mapCenterCoord => '中心經緯度';
 
   @override
-  String get oobeServerSkip => "跳過，稍後在設定裡填";
+  String get oobeServerSkip => '跳過，稍後在設定裡填';
 
   @override
-  String get advChannels => "高階連線通道設定";
+  String get advChannels => '高階連線通道設定';
 
   @override
-  String get codeContributionEncoding => "中文編碼相容";
+  String get codeContributionEncoding => '中文編碼相容';
 
   @override
-  String get oobeFeatureTitle => "要哪些功能";
+  String get oobeFeatureTitle => '要哪些功能';
 
   @override
-  String get oobeFeatureDesc => "關掉的模組不會出現在設定裡。以後想改，設定 → 功能。";
+  String get oobeFeatureDesc => '關掉的模組不會出現在設定裡。以後想改，設定 → 功能。';
 
   @override
-  String get historyOverlay => "歷史疊層";
+  String get historyOverlay => '歷史疊層';
 
   @override
-  String get historyOverlayShare => "分享圖片";
+  String get historyOverlayShare => '分享圖片';
 
   @override
-  String get historyOverlayExport => "匯出圖片";
+  String get historyOverlayExport => '匯出圖片';
 
   @override
-  String get historyOverlayExportFailed => "匯出圖片失敗";
+  String get historyOverlayExportFailed => '匯出圖片失敗';
 
   @override
-  String get historyOverlayEmpty => "還沒有可疊加的軌跡。";
+  String get historyOverlayEmpty => '還沒有可疊加的軌跡。';
 
   @override
-  String get historyOverlayAll => "全部顯示";
+  String get historyOverlayAll => '全部顯示';
 
   @override
-  String historyOverlaySummary(String days, String total, String km) => "$days/$total 天 · $km";
+  String historyOverlaySummary(String days, String total, String km) {
+    return '$days/$total 天 · $km';
+  }
 
   @override
-  String get powerSave => "省電模式";
+  String get powerSave => '省電模式';
 
   @override
-  String get powerSaveTip => "GPS 每 30 秒取一次位置，地圖上的臺站動畫停下。";
+  String get powerSaveTip => 'GPS 每 30 秒取一次位置，地圖上的臺站動畫停下。';
 
   @override
-  String lowBatteryWarn(String level) => "電量只剩 $level%，開省電模式？";
+  String lowBatteryWarn(String level) {
+    return '電量只剩 $level%，開省電模式？';
+  }
 
   @override
-  String get syncTitle => "雲端同步";
+  String get syncTitle => '雲端同步';
 
   @override
-  String get syncLead => "訊息與歷史軌跡存到伺服器上，換裝置再拉回來。";
+  String get syncLead => '訊息與歷史軌跡存到伺服器上，換裝置再拉回來。';
 
   @override
-  String get syncAccount => "帳號";
+  String get syncAccount => '帳號';
 
   @override
-  String get syncPassword => "口令";
+  String get syncPassword => '口令';
 
   @override
-  String get syncLogin => "登入";
+  String get syncLogin => '登入';
 
   @override
-  String get syncLogout => "登出";
+  String get syncLogout => '登出';
 
   @override
-  String syncLoggedIn(String call) => "已登入 $call";
+  String syncLoggedIn(String call) {
+    return '已登入 $call';
+  }
 
   @override
-  String get syncNeedLogin => "請先登入";
+  String get syncNeedLogin => '請先登入';
 
   @override
-  String get syncMode => "同步方式";
+  String get syncMode => '同步方式';
 
   @override
-  String get syncModeOff => "關閉";
+  String get syncModeOff => '關閉';
 
   @override
-  String get syncModeManual => "手動";
+  String get syncModeManual => '手動';
 
   @override
-  String get syncModeAuto => "自動";
+  String get syncModeAuto => '自動';
 
   @override
-  String get syncModeAutoHint => "自動時啟動拉一次，之後每 5 分鐘一輪。";
+  String get syncModeAutoHint => '自動那檔啟動時拉一次，之後按上面的間隔跑。';
 
   @override
-  String get syncMessages => "訊息";
+  String get syncMessages => '訊息';
 
   @override
-  String get syncTracks => "歷史軌跡";
+  String get syncTracks => '歷史軌跡';
 
   @override
-  String get syncNow => "立即同步";
+  String get syncNow => '立即同步';
 
   @override
-  String get syncRunDone => "同步完成";
+  String get syncRunDone => '同步完成';
 
   @override
-  String get syncClear => "清空雲端資料";
+  String get syncClear => '清空雲端資料';
 
   @override
-  String get syncClearHint => "伺服器上這個呼號的訊息、軌跡與備份全部刪掉，本機不動。";
+  String get syncClearHint => '伺服器上這個呼號的訊息、軌跡與備份全部刪掉，本機不動。';
 
   @override
-  String get syncClearAsk => "確認清空雲端資料？";
+  String get syncClearAsk => '確認清空雲端資料？';
 
   @override
-  String get syncClearDone => "雲端資料已清空";
+  String get syncClearDone => '雲端資料已清空';
 
   @override
-  String get syncPlainHint => "連線是明文 HTTP，口令與內容不加密。";
+  String get syncPlainHint => '連線是明文 HTTP，口令與內容不加密。';
 
   @override
-  String get syncLastAt => "上次同步";
+  String get syncLastAt => '上次同步';
 
   @override
-  String get syncNever => "還沒同步過";
+  String get syncNever => '還沒同步過';
 
   @override
-  String get syncFailed => "同步失敗";
+  String get syncFailed => '同步失敗';
 
   @override
-  String syncTrackSummary(String days, String points) => "$days 天 · $points 個點";
+  String syncTrackSummary(String days, String points) {
+    return '$days 天 · $points 個點';
+  }
 
   @override
-  String syncMsgSummary(String n) => "$n 條";
+  String syncMsgSummary(String n) {
+    return '$n 條';
+  }
 
   @override
-  String get syncBackupElsewhere => "雲端備份在「備份與還原」頁裡上傳與取回。";
+  String get syncBackupElsewhere => '雲端備份在「備份與還原」頁裡上傳與取回。';
 
   @override
-  String get syncNoWeb => "網頁版不能用";
+  String get syncNoWeb => '網頁版不能用';
 
   @override
-  String get syncBusy => "正在同步";
+  String get syncBusy => '正在同步';
 
   @override
-  String get backupCloud => "雲端備份";
+  String get backupCloud => '雲端備份';
 
   @override
-  String get backupCloudUpload => "存到雲端";
+  String get backupCloudUpload => '存到雲端';
 
   @override
-  String get backupCloudRestore => "從雲端取回";
+  String get backupCloudRestore => '從雲端取回';
 
   @override
-  String get backupCloudHint => "雲端備份不帶歷史軌跡，軌跡在「雲端同步」裡單獨存。";
+  String get backupCloudHint => '雲端備份不帶歷史軌跡，軌跡在「雲端同步」裡單獨存。';
 
   @override
-  String get backupCloudDone => "已存到雲端";
+  String get backupCloudDone => '已存到雲端';
 
   @override
-  String get backupCloudEmpty => "雲端還沒有備份";
+  String get backupCloudEmpty => '雲端還沒有備份';
 
   @override
-  String get backupCloudFailed => "雲端操作失敗";
+  String get backupCloudFailed => '雲端操作失敗';
 
   @override
-  String get syncServer => "伺服器";
+  String get syncServer => '伺服器';
 
   @override
-  String get syncServerNow => "目前位址";
+  String get syncServerNow => '目前位址';
 
   @override
-  String get syncServerHint => "換位址要重新登入，舊位址上的資料不搬。";
+  String get syncServerHint => '換位址要重新登入，舊位址上的資料不搬。';
 
   @override
-  String get syncCloudData => "雲端資料";
+  String get syncCloudData => '雲端資料';
 
   @override
-  String get syncAccountHint => "帳號就是伺服器接入名單裡那條，與「APRSNETCN」鏈路頁填的是同一個。";
+  String get syncAccountHint => '帳號就是伺服器接入名單裡那條，與「APRSNETCN」鏈路頁填的是同一個。';
 
   @override
-  String get syncContent => "同步內容";
+  String get syncContent => '同步內容';
 
   @override
-  String get syncContentHint => "兩個都關掉就只登入，不傳也不收。";
+  String get syncContentHint => '兩個都關掉就只登入，不傳也不收。';
 
   @override
-  String get syncAutoEvery => "自動同步間隔";
+  String get syncAutoEvery => '自動同步間隔';
 
   @override
-  String syncEveryMin(String n) => "$n 分鐘";
+  String syncEveryMin(String n) {
+    return '$n 分鐘';
+  }
 
   @override
-  String get syncDevicesTitle => "登入的裝置";
+  String get syncDevicesTitle => '登入的裝置';
 
   @override
-  String get syncDeviceThis => "本機";
+  String get syncDeviceThis => '本機';
 
   @override
-  String get syncDeviceRemove => "移除";
+  String get syncDeviceRemove => '移除';
 
   @override
-  String get syncDeviceRemoved => "這台裝置已移除，它下次同步要重新登入。";
+  String get syncDeviceRemoved => '這台裝置已移除，它下次同步要重新登入。';
 
   @override
-  String get syncBackups => "雲端備份";
+  String get syncBackups => '雲端備份';
 
   @override
-  String syncBackupsCount(String n) => "共 $n 份";
+  String syncBackupsCount(String n) {
+    return '共 $n 份';
+  }
 
   @override
-  String get syncDeviceHint => "列表裡是登入過這台伺服器的裝置。移除一台，它下次同步要重新登入。";
+  String get syncDeviceHint => '列表裡是登入過這台伺服器的裝置。移除一台，它下次同步要重新登入。';
 
   @override
-  String get syncNoServer => "先在上面填 APRSNETCN 伺服器位址。";
+  String get syncNoServer => '先在上面填 APRSNETCN 伺服器位址。';
 
   @override
-  String get acnHttpPort => "HTTP 埠";
+  String get acnHttpPort => 'HTTP 埠';
 
   @override
-  String updatePkgWelcomeTitle(String v) => "歡迎更新到 $v";
+  String updatePkgWelcomeTitle(String v) {
+    return '歡迎更新到 $v';
+  }
 
   @override
-  String get updatePkgWelcomeBody => "新版本已經裝好了。這次下載的安裝包還在「下載」資料夾裡，留著可以裝到別的裝置，刪掉能騰出空間。";
+  String get updatePkgWelcomeBody =>
+      '新版本已經裝好了。這次下載的安裝包還在「下載」資料夾裡，留著可以裝到別的裝置，刪掉能騰出空間。';
 
   @override
-  String get updatePkgInDownloads => "在「下載」資料夾";
+  String get updatePkgInDownloads => '在「下載」資料夾';
 
   @override
-  String get updatePkgRemember => "以後也這樣處理，不再詢問";
+  String get updatePkgRemember => '以後也這樣處理，不再詢問';
 
   @override
-  String get updatePkgDelete => "刪除安裝包";
+  String get updatePkgDelete => '刪除安裝包';
 
   @override
-  String get updatePkgKeep => "保留安裝包";
+  String get updatePkgKeep => '保留安裝包';
 
   @override
-  String get updatePkgKept => "安裝包留在「下載」資料夾";
+  String get updatePkgKept => '安裝包留在「下載」資料夾';
 
   @override
-  String get updatePkgSigOk => "簽名已校驗";
+  String get updatePkgSigOk => '簽名已校驗';
 
   @override
-  String get updatePkgSigBad => "安裝包簽名與本機不一致，已經刪掉。請從官方管道重新下載。";
+  String get updatePkgSigBad => '安裝包簽名與本機不一致，已經刪掉。請從官方管道重新下載。';
 
   @override
-  String get updatePkgSigUnknown => "讀不出安裝包的簽名，已經刪掉。請重新下載。";
+  String get updatePkgSigUnknown => '讀不出安裝包的簽名，已經刪掉。請重新下載。';
 
   @override
-  String get updatePkgNoFile => "「下載」裡找不到這個安裝包，請重新下載。";
+  String get updatePkgNoFile => '「下載」裡找不到這個安裝包，請重新下載。';
 
   @override
-  String get updatePkgAction => "安裝包處理";
+  String get updatePkgAction => '安裝包處理';
 
   @override
-  String get updatePkgAfterUpdate => "裝上新版後";
+  String get updatePkgAfterUpdate => '裝上新版後';
 
   @override
-  String get updatePkgActionAsk => "每次詢問";
+  String get updatePkgActionAsk => '每次詢問';
 
   @override
-  String get updatePkgActionDelete => "自動刪除";
+  String get updatePkgActionDelete => '自動刪除';
 
   @override
-  String get updatePkgActionKeep => "一直保留";
+  String get updatePkgActionKeep => '一直保留';
 
   @override
-  String get updatePkgSigChecking => "正在校驗簽名";
+  String get updatePkgSigChecking => '正在校驗簽名';
 
   @override
-  String get updatePkgSigMismatch => "簽名與本機不一致";
+  String get updatePkgSigMismatch => '簽名與本機不一致';
 
   @override
-  String get updatePkgSigUnchecked => "讀不出簽名";
+  String get updateSigMismatchTitle => '簽名不一致，不能直接覆蓋安裝';
 
   @override
-  String connectingChannel(String name) => "正在連 $name";
+  String get updateSigMismatchHelp =>
+      '這個安裝包與手機上的 APRSLocus 簽名不同，系統會拒絕安裝。2.2.0 起更換過簽名：如果你還在 2.1.x 或更早版本，請先在「備份」裡匯出資料，再解除安裝舊版，然後安裝新包。';
 
   @override
+  String get updateSigGoBackup => '先去備份';
 
   @override
+  String get updatePkgSigUnchecked => '讀不出簽名';
 
   @override
+  String connectingChannel(String name) {
+    return '正在連 $name';
+  }
 
   @override
+  String get updatePkgWhatsNew => '這一版改了什麼';
 
   @override
+  String get updatePkgWelcomeHello => '新版本已經裝好了。';
 
   @override
+  String get updatePkgDeleteTitle => '安裝包還要不要留';
 
   @override
-  String get updatePkgWhatsNew => "這一版改了什麼";
+  String get powerSaveOn => '省電模式已開啟';
 
   @override
-  String get updatePkgWelcomeHello => "新版本已經裝好了。";
+  String get powerSaveTurnOff => '關掉省電模式';
 
   @override
-  String get updatePkgDeleteTitle => "安裝包還要不要留";
+  String get powerSaveNotice => '在介面上提示';
 
   @override
+  String get msgResend => '訊息重發';
 
   @override
+  String get msgResendTip => '對方沒回執時按下面的間隔重發。';
 
   @override
+  String get msgResendGap => '重發間隔';
 
   @override
+  String get msgResendTimes => '重發次數';
 
   @override
-  String get powerSaveOn => "省電模式已開啟";
+  String msgResendSeconds(String n) {
+    return '每 $n 秒';
+  }
 
   @override
-  String get powerSaveTurnOff => "關掉省電模式";
+  String msgResendCount(String n) {
+    return '$n 次';
+  }
 
   @override
-  String get powerSaveNotice => "在介面上提示";
+  String msgResendPlan(String gap, String max) {
+    return '每 $gap 秒重發 · 最多 $max 次';
+  }
 
   @override
-  String get msgResend => "訊息重發";
+  String msgResendWaiting(String s, String done, String max) {
+    return '$s 秒後重發 · 已重發 $done/$max 次';
+  }
 
   @override
-  String get msgResendTip => "對方沒回執時按下面的間隔重發。";
+  String msgResendFailed(String max) {
+    return '已重發 $max 次，未收到回執';
+  }
 
   @override
-  String get msgResendGap => "重發間隔";
+  String msgResendOk(String times) {
+    return '重發 $times 次後收到回執';
+  }
 
   @override
-  String get msgResendTimes => "重發次數";
+  String get lowBatteryAsk => '電量低時提示開啟';
 
   @override
-  String msgResendSeconds(String n) => "每 $n 秒";
+  String get msgResendTapRetry => '點一下再發';
 
   @override
-  String msgResendCount(String n) => "$n 次";
+  String get msgResendNoLink => '現在沒有可用的鏈路，發不出去。';
 
   @override
-  String msgResendPlan(String gap, String max) => "每 $gap 秒重發 · 最多 $max 次";
-
-  @override
-  String msgResendWaiting(String s, String done, String max) => "$s 秒後重發 · 已重發 $done/$max 次";
-
-  @override
-  String msgResendFailed(String max) => "已重發 $max 次，未收到回執";
-
-  @override
-  String msgResendOk(String times) => "重發 $times 次後收到回執";
-
-  @override
-  String get lowBatteryAsk => "電量低時提示開啟";
-
-  @override
-  String get msgResendTapRetry => "點一下再發";
-
-  @override
-  String get msgResendNoLink => "現在沒有可用的鏈路，發不出去。";
-
-  @override
-  String get msgResendStopped => "已取消重發";
+  String get msgResendStopped => '已取消重發';
 
   @override
   String get rigLinkTitle => 'Hamlib（電腦專用）';
 
   @override
-  String get rigLinkLead => '透過 rigctld 控制頻率、模式與 PTT。本機 rigctld 只能跑在 Windows / Linux / macOS；手機可連同一區域網路裡電腦或樹莓派的 rigctld。';
+  String get rigLinkLead =>
+      '透過 rigctld 控制頻率、模式與 PTT。本機 rigctld 只能跑在 Windows / Linux / macOS；手機可連同一區域網路裡電腦或樹莓派的 rigctld。';
 
   @override
-  String get rigConnection => "連線";
+  String get rigConnection => '連線';
 
   @override
-  String get rigAddr => "位址";
+  String get rigAddr => '位址';
 
   @override
-  String get rigAddrHint => "跑 rigctld 的那台機器";
+  String get rigAddrHint => '跑 rigctld 的那台機器';
 
   @override
-  String get rigStatus => "狀態";
+  String get rigStatus => '狀態';
 
   @override
-  String get rigFreqMhz => "頻率 (MHz)";
+  String get rigFreqMhz => '頻率 (MHz)';
 
   @override
-  String get rigMode => "模式";
+  String get rigMode => '模式';
 
   @override
-  String get rigControl => "控制";
+  String get rigControl => '控制';
 
   @override
-  String get rigApply => "設定到電台";
+  String get rigApply => '設定到電台';
 
   @override
-  String get rigPttTest => "發射 3 秒";
+  String get rigPttTest => '發射 3 秒';
 
   @override
-  String get rigConnectNow => "連線";
+  String get rigConnectNow => '連線';
 
   @override
-  String get rigTxLink => "發報";
+  String get rigTxLink => '發報';
 
   @override
-  String get rigKeyTxTitle => "發報時按下 PTT";
+  String get rigKeyTxTitle => '發報時按下 PTT';
 
   @override
-  String get rigTxFreq => "發報頻率";
+  String get rigTxMode => '發射模式';
+
+  @override
+  String get rigTxModeKeep => '不改變';
+
+  @override
+  String get rigTxFreq => '發報頻率';
 
   @override
   String get rigDaemonCard => '本機 rigctld（電腦專用）';
 
   @override
-  String get rigDaemonSwitch => "由 APRSLocus 啟動";
+  String get rigDesktopOnlyHint =>
+      '手機 / 平板不能啟動本機 rigctld。請在下面的「連線」裡填執行 rigctld 的電腦或樹莓派位址（同一區域網路）；進階使用者也可在 Termux 裡自行執行 rigctld 後填 127.0.0.1。';
 
   @override
-  String get rigDaemonModel => "型號編號";
+  String get rigDaemonSwitch => '由 APRSLocus 啟動';
 
   @override
-  String get rigDaemonDevice => "序列埠";
+  String get rigDaemonModel => '型號編號';
 
   @override
-  String get rigDaemonBaud => "鮑率";
+  String get rigDaemonDevice => '序列埠';
 
   @override
-  String get rigDaemonState => "執行狀態";
+  String get rigDaemonBaud => '鮑率';
 
   @override
-  String get rigDaemonRunning => "執行中";
+  String get rigDaemonPickModel => '從列表選擇型號';
 
   @override
-  String get rigDaemonStopped => "未執行";
+  String get rigDaemonNoModels => '沒讀到型號列表：確認本機 rigctld 可用，或直接手填編號。';
 
   @override
-  String get rigDaemonStarting => "正在啟動…";
+  String get rigScanPorts => '掃描序列埠';
 
   @override
-  String get rigDaemonExe => "程式";
+  String get rigNoPorts => '沒找到序列埠，可以手動輸入。';
 
   @override
-  String get rigDaemonRestart => "重新啟動 rigctld";
+  String get rigDaemonPtt => 'PTT 方式';
 
   @override
-  String get rigDaemonNoBinary => "找不到 rigctld。裝一份 Hamlib，或改用上面的位址。";
+  String get rigDaemonLog => 'rigctld 日誌';
 
   @override
-  String get rigDaemonNoModel => "先填型號編號。";
+  String get rigDaemonLogEmpty => '暫無輸出';
 
   @override
-  String get rigDaemonInUse => "埠被佔用了，可能上一份 rigctld 還在跑。";
+  String get rigDaemonState => '執行狀態';
 
   @override
-  String get rigDaemonExited => "rigctld 起來了又退出，型號或序列埠不對。";
+  String get rigDaemonRunning => '執行中';
 
   @override
-  String get rigDaemonTimeout => "rigctld 在跑，但埠一直連不上。";
+  String get rigDaemonStopped => '未執行';
 
   @override
-  String get rigDaemonFailed => "rigctld 起不來。";
+  String get rigDaemonStarting => '正在啟動…';
 
   @override
-  String get rigDaemonUnsupported => "這個平台不能自己起 rigctld。";
+  String get rigDaemonExe => '程式';
 
   @override
-  String get rigDaemonPort => "埠";
+  String get rigDaemonRestart => '重新啟動 rigctld';
 
   @override
-  String get ossHamlib => "Hamlib · 電台控制";
+  String get rigDaemonNoBinary => '找不到 rigctld。裝一份 Hamlib，或改用上面的位址。';
 
   @override
-  String get ossAllLicenses => "開源元件與授權";
+  String get rigDaemonNoModel => '先填型號編號。';
 
   @override
-  String get ossView => "檢視";
+  String get rigDaemonInUse => '埠被佔用了，可能上一份 rigctld 還在跑。';
 
   @override
-  String get ossBundledNote => "Windows 安裝包內附 Hamlib 的 rigctld，按 GPL-2.0-or-later 分發。";
+  String get rigDaemonExited => 'rigctld 起來了又退出，型號或序列埠不對。';
 
   @override
-  String get onAirTitle => "On-Air Friends";
+  String get rigDaemonTimeout => 'rigctld 在跑，但埠一直連不上。';
 
   @override
-  String get onAirOff => "未開啟";
+  String get rigDaemonFailed => 'rigctld 起不來。';
 
   @override
-  String get onAirNoFreq => "未設定頻率";
+  String get rigDaemonUnsupported => '這個平台不能自己起 rigctld。';
 
   @override
-  String get onAirNeedServer => "需連線 APRS 伺服器";
+  String get rigDaemonPort => '埠';
 
   @override
-  String onAirFriendCount(String n) => "$n 個友台";
+  String get ossHamlib => 'Hamlib · 電台控制';
 
   @override
-  String get onAirLead => "守聽頻率寫進信標備註，開著 On-Air Friends 的人就能看到。";
+  String get ossAllLicenses => '開源元件與授權';
 
   @override
-  String get onAirEnable => "開啟 On-Air Friends";
+  String get ossView => '檢視';
 
   @override
-  String get onAirFreq => "守聽頻率";
+  String get ossBundledNote =>
+      'Windows 安裝包內附 Hamlib 的 rigctld，按 GPL-2.0-or-later 分發。';
 
   @override
-  String get onAirMode => "模式";
+  String get onAirTitle => 'On-Air Friends';
 
   @override
-  String get onAirExtra => "附加參數";
+  String get onAirOff => '未開啟';
 
   @override
-  String get onAirExtraHint => "天線、功率，可以留空";
+  String get onAirNoFreq => '未設定頻率';
 
   @override
-  String get onAirSave => "儲存";
+  String get onAirNeedServer => '需連線 APRS 伺服器';
 
   @override
-  String get onAirSaved => "已儲存";
+  String onAirFriendCount(String n) {
+    return '$n 個友台';
+  }
 
   @override
-  String get onAirFreqBad => "頻率填 145.500 這樣";
+  String get onAirLead => '守聽頻率寫進信標備註，開著 On-Air Friends 的人就能看到。';
 
   @override
-  String get onAirFriends => "線上友台";
+  String get onAirEnable => '開啟 On-Air Friends';
 
   @override
-  String get onAirEmpty => "30 分鐘內沒有收到開著的友台。";
+  String get onAirFreq => '守聽頻率';
 
   @override
-  String get onAirFilterFreq => "依頻率篩選";
+  String get onAirMode => '模式';
 
   @override
-  String get onAirFilterAll => "全部";
+  String get onAirExtra => '附加參數';
 
   @override
-  String get onAirQso => "約通聯";
+  String get onAirExtraHint => '天線、功率，可以留空';
 
   @override
-  String get onAirQsoHint => "寫一句約通聯的話";
+  String get onAirLegacyCompat => '相容舊版備註';
 
   @override
-  String get onAirQsoSend => "傳送";
+  String get onAirLegacyCompatHint => '同時寫舊版 OAF: 段，方便 2.1.5 及更早的用戶端讀取；備註會變長。';
 
   @override
-  String get onAirQsoSent => "已傳送";
+  String get onAirSave => '儲存';
 
   @override
-  String get onAirQsoNoLink => "訊息鏈路沒連上，先在「伺服器」裡連一條。";
+  String get onAirSaved => '已儲存';
 
   @override
-  String get onAirTtlNote => "30 分鐘內還在信標裡才算線上。";
+  String get onAirFreqBad => '頻率填 145.500 這樣';
 
   @override
-  String get satQso => "衛星 QSO";
+  String get onAirFriends => '線上友台';
 
   @override
-  String get satLead => "同步星曆後選一顆星，下一次過境會跟著信標發出去。";
+  String get onAirEmpty => '30 分鐘內沒有收到開著的友台。';
 
   @override
-  String get satSync => "同步星曆";
+  String get onAirFilterFreq => '依頻率篩選';
 
   @override
-  String get satSyncOk => "星曆已更新";
+  String get onAirFilterAll => '全部';
 
   @override
-  String get satSyncFail => "星曆沒取到，稍後再試";
+  String get onAirQso => '約通聯';
 
   @override
-  String get satSatellite => "衛星";
+  String get onAirQsoHint => '寫一句約通聯的話';
 
   @override
-  String get satNextPass => "下次過境";
+  String get onAirQsoSend => '傳送';
 
   @override
-  String satPass(String pass, String el) => "$pass · 最高 $el°";
+  String get onAirQsoSent => '已傳送';
 
   @override
-  String get satNoPass => "24 小時內沒有過境";
+  String get onAirQsoNoLink => '訊息鏈路沒連上，先在「伺服器」裡連一條。';
 
   @override
-  String get satNeedSync => "先同步星曆";
+  String get onAirTtlNote => '30 分鐘內還在信標裡才算線上。';
 
   @override
-  String get satEstimate => "過境時間按星曆估算，實際可能差幾分鐘。";
+  String get satQso => '衛星 QSO';
 
   @override
-  String satFriend(String name, String pass) => "$name $pass";
+  String get satLead => '同步星曆後選一顆星，下一次過境會跟著信標發出去。';
 
   @override
-  String onAirSameFreq(String n) => "$n 人同頻";
+  String get satSync => '同步星曆';
 
   @override
-  String get mapOnlyOnAir => "只看 On-Air 友台";
+  String get satSyncOk => '星曆已更新';
 
   @override
-  String get satAddTle => "新增衛星";
+  String get satSyncFail => '星曆沒取到，稍後再試';
 
   @override
-  String get satTlePaste => "貼上三行：名稱、兩行資料";
+  String get satSatellite => '衛星';
 
   @override
-  String get satTleBad => "TLE 格式不對";
+  String get satNextPass => '下次過境';
 
   @override
-  String get satDelete => "刪除";
+  String satPass(String pass, String el) {
+    return '$pass · 最高 $el°';
+  }
 
   @override
-  String get satCustom => "自訂";
+  String get satNoPass => '24 小時內沒有過境';
 
   @override
-  String get onAirModeCustom => "自訂";
+  String get satNeedSync => '先同步星曆';
 
   @override
-  String get onAirModeCustomHint => "模式，例如 FM";
+  String get satEstimate => '過境時間按星曆估算，實際可能差幾分鐘。';
 
   @override
-  String get onAirModeBad => "模式只填字母數字和 + / .";
+  String satFriend(String name, String pass) {
+    return '$name $pass';
+  }
 
+  @override
+  String onAirSameFreq(String n) {
+    return '$n 人同頻';
+  }
+
+  @override
+  String get mapOnlyOnAir => '只看 On-Air 友台';
+
+  @override
+  String get satAddTle => '新增衛星';
+
+  @override
+  String get satTlePaste => '貼上三行：名稱、兩行資料';
+
+  @override
+  String get satTleBad => 'TLE 格式不對';
+
+  @override
+  String get satDelete => '刪除';
+
+  @override
+  String get satCustom => '自訂';
+
+  @override
+  String get featureModeTitle => '模式與功能';
+
+  @override
+  String get featureModeDesc => '精簡模式、APRS 衛星模式與模組開關';
+
+  @override
+  String get featureModes => '模式';
+
+  @override
+  String get satMode => 'APRS 衛星模式';
+
+  @override
+  String get satModeDesc => '過境、多普勒與衛星頻率；射頻路徑改用衛星路徑（預設 ARISS）。';
+
+  @override
+  String get satModeOpen => '開啟衛星面板';
+
+  @override
+  String get satElevation => '仰角';
+
+  @override
+  String get satRange => '距離';
+
+  @override
+  String get satRangeRate => '距離變化率';
+
+  @override
+  String get satUplink => '上行頻率';
+
+  @override
+  String get satDownlink => '下行頻率';
+
+  @override
+  String get satDoppler => '多普勒修正';
+
+  @override
+  String get satPath => '衛星路徑';
+
+  @override
+  String get satPathHint => '衛星模式下，TNC / 音訊的射頻路徑改用此值（ISS APRS 用 ARISS）。';
+
+  @override
+  String get satCopyDown => '複製下行頻率';
+
+  @override
+  String get satUseAsOnAir => '設為我的守聽頻率';
+
+  @override
+  String get satAos => '升起';
+
+  @override
+  String get satLos => '落下';
+
+  @override
+  String get satNoPosition => '先等定位，才能算仰角/方位。';
+
+  @override
+  String get satDopplerHint => '上行按到達衛星時落在標稱頻率補償；下行按實際接收頻率補償。';
+
+  @override
+  String get satCopied => '已複製';
+
+  @override
+  String get satPoint => '指向衛星';
+
+  @override
+  String get satPointHint => '按箭頭轉動手機；仰角是手機要抬起的高度。';
+
+  @override
+  String get satPointNoCompass => '本機沒有指南針，無法顯示相對方向。';
+
+  @override
+  String get satPointBelow => '衛星在地平線下，等下一次過境。';
+
+  @override
+  String get satPointTurnRight => '向右轉';
+
+  @override
+  String get satPointTurnLeft => '向左轉';
+
+  @override
+  String get satPointAligned => '方向已對準';
+
+  @override
+  String get satPointElev => '抬頭';
+
+  @override
+  String get satPointTarget => '目標方位';
+
+  @override
+  String get satMini => '小窗';
+
+  @override
+  String get satMiniOn => '小窗已開啟：切到其他應用也能一鍵發信標';
+
+  @override
+  String get satMiniOff => '小窗已關閉';
+
+  @override
+  String get satMiniPermission => '開啟小窗需要「顯示在其他應用上層」權限';
+
+  @override
+  String get satMiniUnsupported => '小窗僅支援 Android';
+
+  @override
+  String get satMiniTip => '開啟後小窗浮在其他應用上，顯示過境倒數、方位/仰角和多普勒頻率，並可直接發信標。';
+
+  @override
+  String get satSent => '已傳送';
+
+  @override
+  String get satCatalog => '衛星目錄';
+
+  @override
+  String get satPasses => '過境列表';
+
+  @override
+  String get satFavorites => '收藏';
+
+  @override
+  String get satFavHint => '過境列表只掃描收藏的衛星；點 ☆ 收藏，列表會跟著變。';
+
+  @override
+  String get satNoFavorites => '還沒有收藏衛星：先收藏幾顆，過境列表才有內容。';
+
+  @override
+  String get satFavAprs => '收藏 APRS 衛星';
+
+  @override
+  String get sat24h => '24 小時';
+
+  @override
+  String get sat48h => '48 小時';
+
+  @override
+  String get sat72h => '72 小時';
+
+  @override
+  String get satAutoDoppler => '自動多普勒';
+
+  @override
+  String get satAutoDopplerHint => '過境中每 2 秒把多普勒修正後的下行頻率寫進已連接的電台（需 rigctld）。';
+
+  @override
+  String get satTransponders => '轉發器';
+
+  @override
+  String get satNoTransponders => '這顆星沒有內建轉發器；可以手動填寫上/下行頻率。';
+
+  @override
+  String get satApply => '套用';
+
+  @override
+  String get satRigOff => '電台未連接：先在「電台控制」裡連上 rigctld';
+
+  @override
+  String get satHeading => '航向';
+
+  @override
+  String get satPhonePitch => '手機仰角';
+
+  @override
+  String get satTone => '亞音';
+
+  @override
+  String get satTune => '調到電台';
+
+  @override
+  String get satLinkNeeded => '衛星需要 TNC / 音訊射頻鏈路；目前是網路鏈路。';
+
+  @override
+  String get satAosNow => '衛星已升起！';
+
+  @override
+  String get satInPass => '過境中';
+
+  @override
+  String get satWaitAos => '等待過境';
+
+  @override
+  String get satPassOver => '過境已結束';
+
+  @override
+  String get onAirModeCustom => '自訂';
+
+  @override
+  String get onAirModeCustomHint => '模式，例如 FM';
+
+  @override
+  String get onAirModeBad => '模式只填字母數字和 + / .';
+
+  @override
+  String get qsyRequest => '改頻請求';
+
+  @override
+  String get qsySetMine => '設為我的守聽頻率';
+
+  @override
+  String get qsySetDone => '已設為守聽頻率';
+
+  @override
+  String get qsyAuto => '對方請求自動改頻（可以拒絕）';
+
+  @override
+  String get qsyNow => '對方請求立即改頻';
+
+  @override
+  String get qsyManual => '對方請求手動改頻';
 }

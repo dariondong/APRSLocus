@@ -1445,6 +1445,139 @@ class AppLocalizationsEs extends AppLocalizations {
   String get agentPermissions => 'Permisos';
 
   @override
+  String get agentMemory => 'Memoria a largo plazo';
+
+  @override
+  String get agentMemoryDesc =>
+      'Permite al agente recordar tus preferencias entre chats';
+
+  @override
+  String get agentMemoryOn => 'Activar memoria a largo plazo';
+
+  @override
+  String get agentMemoryHint =>
+      'El agente puede usar las herramientas de recordar/olvidar, o basta con decir «recuerda…». Solo en este dispositivo.';
+
+  @override
+  String get agentMemoryEmpty =>
+      'Aún no hay memorias. Dile al agente «recuerda…» para añadir una.';
+
+  @override
+  String get agentMemoryClear => 'Borrar todas las memorias';
+
+  @override
+  String get agentMemoryClearConfirm =>
+      '¿Borrar todas las memorias? No se puede deshacer.';
+
+  @override
+  String get agentCompress => 'Compresión de conversación';
+
+  @override
+  String get agentCompressDesc =>
+      'Pliega turnos antiguos en un resumen cuando crece el historial';
+
+  @override
+  String get agentCompressOn => 'Activar compresión automática';
+
+  @override
+  String get agentCompressHint =>
+      'Comprime a partir de ~40 mensajes. El resumen queda en el prompt del sistema.';
+
+  @override
+  String get agentCompressNow => 'Comprimir ahora';
+
+  @override
+  String get agentCompressNothing => 'Nada que comprimir';
+
+  @override
+  String get agentCompressDone => 'Conversación comprimida';
+
+  @override
+  String get agentAllowNetwork => 'Permitir solicitudes de red';
+
+  @override
+  String get agentAllowNetworkDesc =>
+      'Permite al agente hacer solicitudes HTTP (GET / POST / PUT / DELETE…). Desactivado por defecto; cada solicitud te pregunta antes.';
+
+  @override
+  String get agentNoFinalAnswer =>
+      'Se alcanzó el límite de acciones por turno y no se pudo dar una conclusión. Envía «continúa» para que siga.';
+
+  @override
+  String get agentTool_http_request => 'Hacer una solicitud de red';
+
+  @override
+  String get agentTool_save_memory => 'Recordar un dato';
+
+  @override
+  String get agentTool_list_memories => 'Ver memorias';
+
+  @override
+  String get agentTool_forget_memory => 'Olvidar un dato';
+
+  @override
+  String get huangyanTitle => 'Isla Huangyan';
+
+  @override
+  String get huangyanBadge => 'Estación oculta · territorio de China';
+
+  @override
+  String get huangyanTagline =>
+      'Un atolón en el este de las islas Zhongsha, mar de China Meridional — territorio de China';
+
+  @override
+  String get huangyanShort =>
+      'Territorio de China · atolón en el este de las islas Zhongsha, mar de China Meridional';
+
+  @override
+  String get huangyanGrid => 'OL98gd';
+
+  @override
+  String get huangyanGeoHead => 'Geografía';
+
+  @override
+  String get huangyanGeoBody =>
+      'La isla Huangyan (también conocida como arrecife Scarborough) se encuentra en el este de las islas Zhongsha, en el mar de China Meridional. Es un gran atolón de forma casi triangular isósceles, con un perímetro de unos 55 km y una superficie de arrecife de unos 150 km², que encierra una laguna de unos 15 km de largo. La mayor parte del borde está sumergida; parte emerge en marea baja, lo que lo convierte en el único elemento de las islas Zhongsha que aflora.';
+
+  @override
+  String get huangyanHistoryHead => 'Historia';
+
+  @override
+  String get huangyanHistory1 =>
+      'China posee registros históricos de la isla Huangyan desde hace siglos. En 1297 el astrónomo de la dinastía Yuan Guo Shoujing estableció un punto de observación en estas aguas durante el «levantamiento de los cuatro mares»; los mapas oficiales y documentos náuticos posteriores la situaron de forma constante dentro del territorio chino, y los pescadores de Hainan y Guangdong faenan estas aguas desde generaciones con el nombre de «Huangyan». Las cartas occidentales adoptaron después el nombre de arrecife Scarborough.';
+
+  @override
+  String get huangyanHistory2 =>
+      'En la época moderna, el Gobierno chino ha ejercido de forma continua su soberanía y jurisdicción sobre la isla Huangyan y sus aguas adyacentes. En 1983, el Comité de Nombres Geográficos de China publicó oficialmente el nombre estándar «isla Huangyan».';
+
+  @override
+  String get huangyanHamHead => 'Radioafición';
+
+  @override
+  String get huangyanHamBody =>
+      'En radioafición, la isla Huangyan es conocida por el prefijo de entidad DXCC BS7. En 1995 aficionados chinos e internacionales realizaron la expedición BS7H, poniendo el atolón en el aire por primera vez y ganándose la reputación de destino DX raro y codiciado.';
+
+  @override
+  String get huangyanLegal =>
+      'El material de esta tarjeta se ofrece únicamente con fines divulgativos sobre radioafición. La isla Huangyan es territorio chino, sobre el que China tiene soberanía indiscutible, al igual que sobre sus aguas adyacentes.';
+
+  @override
+  String get huangyanTagReef => 'Atolón de coral';
+
+  @override
+  String get huangyanTagDxcc => 'DXCC BS7';
+
+  @override
+  String get huangyanTagAxis => 'Islas Zhongsha';
+
+  @override
+  String get huangyanFootNote =>
+      'Recopilado de fuentes geográficas e históricas públicas solo como referencia.';
+
+  @override
+  String get huangyanOpen => 'Abrir la introducción';
+
+  @override
   String get agentTabConnection => 'Conexión';
 
   @override
@@ -1617,6 +1750,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get agentTool_set_task_enabled => 'Pausar/reanudar tarea';
 
   @override
+  String get agentTool_list_strategy => 'Listar capa de estrategia';
+
+  @override
+  String get agentTool_strategy_add_point => 'Añadir marca';
+
+  @override
+  String get agentTool_strategy_add_rally => 'Añadir punto de reunión';
+
+  @override
+  String get agentTool_strategy_add_circle => 'Añadir círculo';
+
+  @override
+  String get agentTool_strategy_add_line => 'Añadir línea';
+
+  @override
+  String get agentTool_strategy_update => 'Editar elemento de estrategia';
+
+  @override
+  String get agentTool_strategy_delete => 'Eliminar elemento de estrategia';
+
+  @override
+  String get agentTool_strategy_clear => 'Borrar capa de estrategia';
+
+  @override
+  String get agentTool_strategy_request_snapshot => 'Pedir reenvío del mapa';
+
+  @override
   String get agentTool_unknown => 'Ejecutar acción';
 
   @override
@@ -1663,133 +1823,29 @@ class AppLocalizationsEs extends AppLocalizations {
       'El agente envía tu conversación y los datos locales que lee (estaciones, ubicación, mensajes, ajustes…) al servicio de modelo de terceros que configures (p. ej. OpenAI, DeepSeek, un endpoint propio) para su procesamiento. No compartas secretos de Estado, secretos comerciales, privacidad personal ni ubicaciones sensibles en el chat.\n\nEres responsable de confirmar que el servicio de modelo que elijas sea lícito y cumpla la normativa, y asumes las consecuencias de cualquier transferencia transfronteriza de datos o tratamiento de datos personales. No operamos dicho servicio ni tenemos afiliación, agencia o sociedad con él.\n\nPor defecto el agente solo puede leer datos; las acciones con efectos (enviar mensajes, cambiar ajustes) requieren tu autorización por separado y confirmación en cada caso, y puedes desactivar el agente cuando quieras.\n\nAl pulsar «Aceptar y activar» declaras haber leído, entendido y aceptado lo anterior.';
 
   @override
-  String get agentMemory => 'Memoria a largo plazo';
+  String get agentStreamReply => 'Respuesta progresiva';
 
   @override
-  String get agentMemoryDesc =>
-      'Permite al agente recordar tus preferencias entre chats';
+  String get agentStreamReplyDesc =>
+      'Muestra el texto mientras el modelo lo escribe. Si el backend no admite streaming, se muestra la respuesta completa de una vez (nunca menos respuestas).';
 
   @override
-  String get agentMemoryOn => 'Activar memoria a largo plazo';
+  String get agentToolHistory => 'Historial de herramientas';
 
   @override
-  String get agentMemoryHint =>
-      'El agente puede usar las herramientas de recordar/olvidar, o basta con decir «recuerda…». Solo en este dispositivo.';
+  String get agentToolHistoryEmpty =>
+      'Aún no hay actividad de herramientas. Pídele algo al agente y cada llamada aparecerá aquí.';
 
   @override
-  String get agentMemoryEmpty =>
-      'Aún no hay memorias. Dile al agente «recuerda…» para añadir una.';
+  String agentToolWorking(String tool) {
+    return 'En curso: $tool';
+  }
 
   @override
-  String get agentMemoryClear => 'Borrar todas las memorias';
+  String get agentToolDenied => 'Denegado';
 
   @override
-  String get agentMemoryClearConfirm =>
-      '¿Borrar todas las memorias? No se puede deshacer.';
-
-  @override
-  String get agentCompress => 'Compresión de conversación';
-
-  @override
-  String get agentCompressDesc =>
-      'Pliega turnos antiguos en un resumen cuando crece el historial';
-
-  @override
-  String get agentCompressOn => 'Activar compresión automática';
-
-  @override
-  String get agentCompressHint =>
-      'Comprime a partir de ~40 mensajes. El resumen queda en el prompt del sistema.';
-
-  @override
-  String get agentCompressNow => 'Comprimir ahora';
-
-  @override
-  String get agentCompressNothing => 'Nada que comprimir';
-
-  @override
-  String get agentCompressDone => 'Conversación comprimida';
-
-  @override
-  String get agentAllowNetwork => 'Permitir solicitudes de red';
-
-  @override
-  String get agentAllowNetworkDesc =>
-      'Permite al agente hacer solicitudes HTTP (GET / POST / PUT / DELETE…). Desactivado por defecto; cada solicitud te pregunta antes.';
-
-  @override
-  String get agentTool_http_request => 'Hacer una solicitud de red';
-
-  @override
-  String get agentTool_save_memory => 'Recordar un dato';
-
-  @override
-  String get agentTool_list_memories => 'Ver memorias';
-
-  @override
-  String get agentTool_forget_memory => 'Olvidar un dato';
-
-  @override
-  String get huangyanTitle => 'Isla Huangyan';
-
-  @override
-  String get huangyanBadge => 'Estación oculta · territorio de China';
-
-  @override
-  String get huangyanTagline =>
-      'Un atolón en el este de las islas Zhongsha, mar de China Meridional — territorio de China';
-
-  @override
-  String get huangyanShort =>
-      'Territorio de China · atolón en el este de las islas Zhongsha, mar de China Meridional';
-
-  @override
-  String get huangyanGrid => 'OL98gd';
-
-  @override
-  String get huangyanGeoHead => 'Geografía';
-
-  @override
-  String get huangyanGeoBody =>
-      'La isla Huangyan (también conocida como arrecife Scarborough) se encuentra en el este de las islas Zhongsha, en el mar de China Meridional. Es un gran atolón de forma casi triangular isósceles, con un perímetro de unos 55 km y una superficie de arrecife de unos 150 km², que encierra una laguna de unos 15 km de largo. La mayor parte del borde está sumergida; parte emerge en marea baja, lo que lo convierte en el único elemento de las islas Zhongsha que aflora.';
-
-  @override
-  String get huangyanHistoryHead => 'Historia';
-
-  @override
-  String get huangyanHistory1 =>
-      'China posee registros históricos de la isla Huangyan desde hace siglos. En 1297 el astrónomo de la dinastía Yuan Guo Shoujing estableció un punto de observación en estas aguas durante el «levantamiento de los cuatro mares»; los mapas oficiales y documentos náuticos posteriores la situaron de forma constante dentro del territorio chino, y los pescadores de Hainan y Guangdong faenan estas aguas desde generaciones con el nombre de «Huangyan». Las cartas occidentales adoptaron después el nombre de arrecife Scarborough.';
-
-  @override
-  String get huangyanHistory2 =>
-      'En la época moderna, el Gobierno chino ha ejercido de forma continua su soberanía y jurisdicción sobre la isla Huangyan y sus aguas adyacentes. En 1983, el Comité de Nombres Geográficos de China publicó oficialmente el nombre estándar «isla Huangyan».';
-
-  @override
-  String get huangyanHamHead => 'Radioafición';
-
-  @override
-  String get huangyanHamBody =>
-      'En radioafición, la isla Huangyan es conocida por el prefijo de entidad DXCC BS7. En 1995 aficionados chinos e internacionales realizaron la expedición BS7H, poniendo el atolón en el aire por primera vez y ganándose la reputación de destino DX raro y codiciado.';
-
-  @override
-  String get huangyanLegal =>
-      'El material de esta tarjeta se ofrece únicamente con fines divulgativos sobre radioafición. La isla Huangyan es territorio chino, sobre el que China tiene soberanía indiscutible, al igual que sobre sus aguas adyacentes.';
-
-  @override
-  String get huangyanTagReef => 'Atolón de coral';
-
-  @override
-  String get huangyanTagDxcc => 'DXCC BS7';
-
-  @override
-  String get huangyanTagAxis => 'Islas Zhongsha';
-
-  @override
-  String get huangyanFootNote =>
-      'Recopilado de fuentes geográficas e históricas públicas solo como referencia.';
-
-  @override
-  String get huangyanOpen => 'Abrir la introducción';
+  String get agentToolFailed => 'Falló';
 
   @override
   String get codeContributionTranslation => 'Traducción';
@@ -1849,6 +1905,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get igateStatBlocked => 'Rechazados por anti-bucle';
+
+  @override
+  String get igateStatOwn => 'Rechazos por indicativo propio';
+
+  @override
+  String get igateAllowOwn => 'Subir paquetes RF del indicativo propio';
+
+  @override
+  String get igateAllowOwnHint =>
+      'Desactivado por defecto: los paquetes RF cuyo indicativo de origen es el tuyo no se suben a APRS-IS (regla habitual de iGate, para no reinyectar lo que ya enviaste). Pero algunas radios (p. ej. RT-950 Pro) emiten balizas APRS solo por radio y nunca llegan a internet; este enlace Bluetooth es su única vía, así que la regla las dejaría fuera para siempre. Al activarlo, esos paquetes también se suben (con la ruta qAR,tu-indicativo). Requisito: que la radio reenvíe sus propias transmisiones al TNC — observa el contador de tramas RX en la página del dispositivo mientras transmite.';
 
   @override
   String get igateRfDown =>
@@ -2899,264 +2965,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambiar la fuente de datos desconecta el enlace actual';
 
   @override
-  String get rigDesktopOnlyHint => 'Un teléfono o tableta no puede iniciar un rigctld local. Usa Conexión para apuntar a un PC o Raspberry Pi con rigctld en la misma LAN; los usuarios avanzados pueden ejecutar rigctld en Termux y usar 127.0.0.1.';
-
-  @override
-  String get rigDaemonPickModel => 'Elegir modelo de la lista';
-
-  @override
-  String get rigDaemonNoModels => 'Sin lista de modelos: comprueba rigctld o escribe el número a mano.';
-
-  @override
-  String get rigScanPorts => 'Buscar puertos serie';
-
-  @override
-  String get rigNoPorts => 'No se encontraron puertos; escribe uno a mano.';
-
-  @override
-  String get rigDaemonPtt => 'Método PTT';
-
-  @override
-  String get rigDaemonLog => 'Registro de rigctld';
-
-  @override
-  String get rigDaemonLogEmpty => 'Sin salida';
-
-  @override
-  String get rigTxMode => 'Modo TX';
-
-  @override
-  String get rigTxModeKeep => 'Mantener';
-
-  @override
-  String get updateSigMismatchTitle => 'Firma distinta: no se puede sobrescribir';
-
-  @override
-  String get updateSigMismatchHelp => 'Este APK tiene una firma distinta a la de APRSLocus instalada, así que Android rechazará la instalación. La clave de firma cambió en 2.2.0: si usas 2.1.x o anterior, exporta primero una copia de seguridad, desinstala la versión antigua y luego instala este APK.';
-
-  @override
-  String get updateSigGoBackup => 'Copiar primero';
-
-  @override
-  String get onAirLegacyCompat => 'Compatibilidad con versiones antiguas';
-
-  @override
-  String get onAirLegacyCompatHint => 'También escribe el segmento OAF: antiguo para que los clientes 2.1.5 y anteriores lo lean. El comentario se alarga.';
-
-  @override
-  String get satPhonePitch => 'Inclinación';
-
-  @override
-  String get satHeading => 'Rumbo';
-
-  @override
-  String get satCatalog => 'Catálogo de satélites';
-
-  @override
-  String get satPasses => 'Pasos';
-
-  @override
-  String get satFavorites => 'Favoritos';
-
-  @override
-  String get satFavHint => 'Los pasos solo calculan satélites favoritos. Toca la estrella para añadir.';
-
-  @override
-  String get satNoFavorites => 'Sin favoritos. Marca algunos satélites para llenar la lista de pasos.';
-
-  @override
-  String get satFavAprs => 'Marcar satélites APRS';
-
-  @override
-  String get sat24h => '24 h';
-
-  @override
-  String get sat48h => '48 h';
-
-  @override
-  String get sat72h => '72 h';
-
-  @override
-  String get satAutoDoppler => 'Doppler automático';
-
-  @override
-  String get satAutoDopplerHint => 'Durante un paso, envía el enlace descendente corregido por Doppler a la radio cada 2 s (rigctld).';
-
-  @override
-  String get satTransponders => 'Transpondedores';
-
-  @override
-  String get satNoTransponders => 'Sin transpondedor integrado; introduce el enlace ascendente/descendente a mano.';
-
-  @override
-  String get satApply => 'Aplicar';
-
-  @override
-  String get satRigOff => 'Radio no conectada: conecta rigctld en Control de radio';
-
-  @override
-  String get satMini => 'Ventana mini';
-
-  @override
-  String get satMiniOn => 'Ventana mini activa: envía balizas desde otra app';
-
-  @override
-  String get satMiniOff => 'Ventana mini cerrada';
-
-  @override
-  String get satMiniPermission => 'La ventana mini necesita el permiso "mostrar sobre otras apps"';
-
-  @override
-  String get satMiniUnsupported => 'La ventana mini solo está disponible en Android';
-
-  @override
-  String get satMiniTip => 'Al activarla, una ventana flota sobre otras apps: cuenta atrás del paso, azimut/elevación, frecuencias con Doppler y baliza en un toque.';
-
-  @override
-  String get satSent => 'Enviado';
-
-  @override
-  String get satTone => 'Tono';
-
-  @override
-  String get satTune => 'Sintonizar radio';
-
-  @override
-  String get satLinkNeeded => 'Los satélites necesitan un enlace RF TNC / audio; el actual es de red.';
-
-  @override
-  String get satAosNow => '¡AOS, satélite visible!';
-
-  @override
-  String get satInPass => 'En paso';
-
-  @override
-  String get satWaitAos => 'Esperando AOS';
-
-  @override
-  String get satPassOver => 'Paso terminado';
-
-  @override
-  String get satPoint => 'Apuntar al satélite';
-
-  @override
-  String get satPointHint => 'Gira el teléfono siguiendo la flecha; la elevación indica cuánto subirlo.';
-
-  @override
-  String get satPointNoCompass => 'Este dispositivo no tiene brújula; no se puede mostrar la dirección relativa.';
-
-  @override
-  String get satPointBelow => 'El satélite está bajo el horizonte; espera el siguiente paso.';
-
-  @override
-  String get satPointTurnRight => 'Gira a la derecha';
-
-  @override
-  String get satPointTurnLeft => 'Gira a la izquierda';
-
-  @override
-  String get satPointAligned => 'Alineado';
-
-  @override
-  String get satPointElev => 'Eleva';
-
-  @override
-  String get satPointTarget => 'Azimut objetivo';
-
-  @override
-  String get featureModeTitle => 'Modos y funciones';
-
-  @override
-  String get featureModeDesc => 'Modo ligero, modo satélite APRS y módulos';
-
-  @override
-  String get featureModes => 'Modos';
-
-  @override
-  String get satMode => 'Modo satélite APRS';
-
-  @override
-  String get satModeDesc => 'Pasos, Doppler y frecuencias; la ruta RF usa la ruta satelital (ARISS por defecto).';
-
-  @override
-  String get satModeOpen => 'Abrir panel satelital';
-
-  @override
-  String get satElevation => 'Elevación';
-
-  @override
-  String get satRange => 'Distancia';
-
-  @override
-  String get satRangeRate => 'Tasa de distancia';
-
-  @override
-  String get satUplink => 'Enlace ascendente';
-
-  @override
-  String get satDownlink => 'Enlace descendente';
-
-  @override
-  String get satDoppler => 'Corrección Doppler';
-
-  @override
-  String get satPath => 'Ruta satelital';
-
-  @override
-  String get satPathHint => 'En modo satélite la ruta RF de TNC / audio usa este valor (ARISS para ISS APRS).';
-
-  @override
-  String get satCopyDown => 'Copiar enlace descendente';
-
-  @override
-  String get satUseAsOnAir => 'Usar como mi frecuencia de escucha';
-
-  @override
-  String get satAos => 'AOS';
-
-  @override
-  String get satLos => 'LOS';
-
-  @override
-  String get satNoPosition => 'Espera una posición para calcular elevación/azimut.';
-
-  @override
-  String get satDopplerHint => 'El enlace ascendente se compensa para llegar a la frecuencia nominal en el satélite; el descendente sigue la frecuencia recibida.';
-
-  @override
-  String get satCopied => 'Copiado';
-
-  @override
-  String get qsyRequest => 'Solicitud QSY';
-
-  @override
-  String get qsySetMine => 'Usar como mi frecuencia de escucha';
-
-  @override
-  String get qsySetDone => 'Fijada como frecuencia de escucha';
-
-  @override
-  String get qsyAuto => 'Piden un QSY automático (puedes rechazar)';
-
-  @override
-  String get qsyNow => 'Piden un QSY inmediato';
-
-  @override
-  String get qsyManual => 'Piden un QSY manual';
-
-  @override
-  String get igateStatOwn => 'Rechazos por indicativo propio';
-
-  @override
-  String get igateAllowOwn => 'Subir paquetes RF del indicativo propio';
-
-  @override
-  String get igateAllowOwnHint => 'Desactivado por defecto: los paquetes RF cuyo indicativo de origen es el tuyo no se suben a APRS-IS (regla habitual de iGate, para no reinyectar lo que ya enviaste). Pero algunas radios (p. ej. RT-950 Pro) emiten balizas APRS solo por radio y nunca llegan a internet; este enlace Bluetooth es su única vía, así que la regla las dejaría fuera para siempre. Al activarlo, esos paquetes también se suben (con la ruta qAR,tu-indicativo). Requisito: que la radio reenvíe sus propias transmisiones al TNC — observa el contador de tramas RX en la página del dispositivo mientras transmite.';
-
-  @override
-  String get icomLanHotspotRoutingHint => 'Al unirte al punto de acceso de la radio, el tráfico de la radio se ata a esa Wi-Fi y los datos móviles siguen para APRS-IS. Si el sistema toma el punto de acceso como ruta de internet predeterminada, desactiva "cambio automático de red" en los ajustes avanzados de esa Wi-Fi.';
-
-  @override
   String get honorResetRow => 'Borrar distinciones leídas';
 
   @override
@@ -3186,6 +2994,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mapLabelsAlways => 'Mostrar siempre etiquetas del mapa';
+
+  @override
+  String get mapRecent => 'Mostrar recientes';
 
   @override
   String get mapLabelsAlwaysDesc =>
@@ -4790,7 +4601,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get passcodeUnverified => 'Acceso sin verificar';
 
   @override
-  String get passcodeWarning => 'Es posible que el passcode o la contraseña de la cuenta sean incorrectos; los mensajes podrían no funcionar';
+  String get passcodeWarning =>
+      'Es posible que el passcode o la contraseña de la cuenta sean incorrectos; los mensajes podrían no funcionar';
 
   @override
   String get goSettings => 'Ajustes';
@@ -8595,6 +8407,24 @@ class AppLocalizationsEs extends AppLocalizations {
       'Potencia, altura de antena y ganancia comparten una extension PHG: al rellenar cualquiera se codifican y envian las tres (la norma lo define como un campo fijo de 7 bytes). La potencia toma el escalon mayor que no supere el valor real: 25 W informa 25, y 30 W tambien, porque sobreinformar infla tu circulo de cobertura. La altura de antena se mide sobre el terreno medio local, una magnitud distinta de la altitud /A= que se envia automaticamente arriba.';
 
   @override
+  String get phgTitle => 'Antena PHG';
+
+  @override
+  String get phgPower => 'Potencia';
+
+  @override
+  String get phgHeight => 'Altura';
+
+  @override
+  String get phgGain => 'Ganancia';
+
+  @override
+  String get phgDirection => 'Dirección';
+
+  @override
+  String get phgOmni => 'Omni';
+
+  @override
   String get beaconPowerLabel => 'Potencia (W)';
 
   @override
@@ -9530,74 +9360,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get icomAudioFmtValue => '12000 Hz (LPCM 16 bits mono)';
-  @override
-  String get agentTool_list_strategy => "Listar capa de estrategia";
 
   @override
-  String get agentTool_strategy_add_point => "Añadir marca";
-
-  @override
-  String get agentTool_strategy_add_rally => "Añadir punto de reunión";
-
-  @override
-  String get agentTool_strategy_add_circle => "Añadir círculo";
-
-  @override
-  String get agentTool_strategy_add_line => "Añadir línea";
-
-  @override
-  String get agentTool_strategy_update => "Editar elemento de estrategia";
-
-  @override
-  String get agentTool_strategy_delete => "Eliminar elemento de estrategia";
-
-  @override
-  String get agentTool_strategy_clear => "Borrar capa de estrategia";
-
-  @override
-  String get agentTool_strategy_request_snapshot => "Pedir reenvío del mapa";
-
-  @override
-  String get agentStreamReply => "Respuesta progresiva";
-
-  @override
-  String get agentStreamReplyDesc => "Muestra el texto mientras el modelo lo escribe. Si el backend no admite streaming, se muestra la respuesta completa de una vez (nunca menos respuestas).";
-
-  @override
-  String get agentToolHistory => "Historial de herramientas";
-
-  @override
-  String get agentToolHistoryEmpty => "Aún no hay actividad de herramientas. Pídele algo al agente y cada llamada aparecerá aquí.";
-
-  @override
-  String agentToolWorking(String tool) => "En curso: $tool";
-
-  @override
-  String get agentToolDenied => "Denegado";
-
-  @override
-  String get agentToolFailed => "Falló";
-
-  @override
-  String get phgTitle => "Antena PHG";
-
-  @override
-  String get phgPower => "Potencia";
-
-  @override
-  String get phgHeight => "Altura";
-
-  @override
-  String get phgGain => "Ganancia";
-
-  @override
-  String get phgDirection => "Dirección";
-
-  @override
-  String get phgOmni => "Omni";
-
-  @override
-  String get agentNoFinalAnswer => "Se alcanzó el límite de acciones por turno y no se pudo dar una conclusión. Envía «continúa» para que siga.";
+  String get icomLanHotspotRoutingHint =>
+      'Al unirte al punto de acceso de la radio, el tráfico de la radio se ata a esa Wi-Fi y los datos móviles siguen para APRS-IS. Si el sistema toma el punto de acceso como ruta de internet predeterminada, desactiva \"cambio automático de red\" en los ajustes avanzados de esa Wi-Fi.';
 
   @override
   String get posSrcSpp => 'módulo GPS externo';
@@ -9609,28 +9375,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get dataSourceNmeaGps => 'GPS externo (Bluetooth)';
 
   @override
-  String get dataSourceNmeaGpsDesc => 'Lee las sentencias de posición NMEA 0183 de un módulo GPS y las usa como posición de este dispositivo (solo recepción)';
+  String get dataSourceNmeaGpsDesc =>
+      'Lee las sentencias de posición NMEA 0183 de un módulo GPS y las usa como posición de este dispositivo (solo recepción)';
 
   @override
-  String get dataSourceNmeaGpsHint => 'Este enlace aporta tu propia posición (no los paquetes de otras estaciones): pasa a tener prioridad al conectar, y el GPS del teléfono vuelve a asumir 30 segundos después de que el módulo deje de enviar';
+  String get dataSourceNmeaGpsHint =>
+      'Este enlace aporta tu propia posición (no los paquetes de otras estaciones): pasa a tener prioridad al conectar, y el GPS del teléfono vuelve a asumir 30 segundos después de que el módulo deje de enviar';
 
   @override
   String get extGpsDeviceTitle => 'GPS externo';
 
   @override
-  String get extGpsDeviceDesc => 'Fuente de posición NMEA 0183 por Bluetooth SPP o serie';
+  String get extGpsDeviceDesc =>
+      'Fuente de posición NMEA 0183 por Bluetooth SPP o serie';
 
   @override
   String get extGpsBindTitle => 'Dispositivo y conexión';
 
   @override
-  String get extGpsBindSubtitle => 'Escanea dispositivos emparejados y vincula uno (el permiso de Bluetooth se comparte con los demás enlaces)';
+  String get extGpsBindSubtitle =>
+      'Escanea dispositivos emparejados y vincula uno (el permiso de Bluetooth se comparte con los demás enlaces)';
 
   @override
-  String get extGpsTip => 'Al conectar, la posición sale primero del módulo (suele ir en el techo o junto a una ventana, así que es más preciso que el teléfono y el reloj); el GPS del teléfono vuelve a asumir 30 segundos después de la última posición.';
+  String get extGpsTip =>
+      'Al conectar, la posición sale primero del módulo (suele ir en el techo o junto a una ventana, así que es más preciso que el teléfono y el reloj); el GPS del teléfono vuelve a asumir 30 segundos después de la última posición.';
 
   @override
-  String get extGpsReadOnly => 'Solo recepción: el módulo solo emite posición y nunca transmite';
+  String get extGpsReadOnly =>
+      'Solo recepción: el módulo solo emite posición y nunca transmite';
 
   @override
   String get extGpsStatTitle => 'Recepción de posición';
@@ -9659,25 +9431,31 @@ class AppLocalizationsEs extends AppLocalizations {
   String get extGpsAccuracy => 'Precisión';
 
   @override
-  String get extGpsWaitingFix => 'Conectado, buscando satélites (aún sin posición utilizable)';
+  String get extGpsWaitingFix =>
+      'Conectado, buscando satélites (aún sin posición utilizable)';
 
   @override
-  String get extGpsSilent => 'Conectado pero sin ninguna sentencia (comprueba la alimentación y si otra aplicación ocupa el dispositivo)';
+  String get extGpsSilent =>
+      'Conectado pero sin ninguna sentencia (comprueba la alimentación y si otra aplicación ocupa el dispositivo)';
 
   @override
   String get extGpsLogEmpty => 'Aún no hay registro del GPS externo';
 
   @override
-  String get ownSourceExtGpsLive => 'El módulo aporta la posición (el GPS del teléfono se aparta)';
+  String get ownSourceExtGpsLive =>
+      'El módulo aporta la posición (el GPS del teléfono se aparta)';
 
   @override
-  String get deviceInUseByOther => 'Ya lo usa otro enlace, no se puede vincular dos veces';
+  String get deviceInUseByOther =>
+      'Ya lo usa otro enlace, no se puede vincular dos veces';
 
   @override
-  String get extGpsStrictChecksum => 'Suma de verificación estricta (descartar discrepancias)';
+  String get extGpsStrictChecksum =>
+      'Suma de verificación estricta (descartar discrepancias)';
 
   @override
-  String get extGpsStrictChecksumTip => 'Activado por defecto: un módulo GPS envía sentencias estándar, así que una discrepancia de suma casi siempre significa ruido en la línea: se descarta la sentencia para que un solo byte defectuoso no desvíe la posición. Algunos módulos baratos sí envían una suma incorrecta; desactívalo en ese caso (el contador de descartes y el registro siguen visibles).';
+  String get extGpsStrictChecksumTip =>
+      'Activado por defecto: un módulo GPS envía sentencias estándar, así que una discrepancia de suma casi siempre significa ruido en la línea: se descarta la sentencia para que un solo byte defectuoso no desvíe la posición. Algunos módulos baratos sí envían una suma incorrecta; desactívalo en ese caso (el contador de descartes y el registro siguen visibles).';
 
   @override
   String get beaconSppSource => 'Balizando desde GPS externo';
@@ -9688,1484 +9466,1892 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get linkScanAction => "Buscar dispositivos";
+  String get linkScanAction => 'Buscar dispositivos';
 
   @override
-  String get linkConnectAction => "Conectar dispositivo";
+  String get linkConnectAction => 'Conectar dispositivo';
 
   @override
-  String get linkBoundDevice => "Dispositivo vinculado";
+  String get linkBoundDevice => 'Dispositivo vinculado';
 
   @override
-  String get linkNotBound => "Sin dispositivo vinculado";
+  String get linkNotBound => 'Sin dispositivo vinculado';
 
   @override
-  String get linkNoPaired => "No se encontró ningún dispositivo: empareja primero en los ajustes de Bluetooth del sistema, o conecta el cable serie USB (OTG)";
+  String get linkNoPaired =>
+      'No se encontró ningún dispositivo: empareja primero en los ajustes de Bluetooth del sistema, o conecta el cable serie USB (OTG)';
 
   @override
-  String get beaconIncludeSats => "Satélites";
+  String get beaconIncludeSats => 'Satélites';
 
   @override
-  String get beaconSatsNow => "Satélites ahora";
+  String get beaconSatsNow => 'Satélites ahora';
 
   @override
-  String get beaconSatsHint => "El número de satélites procede de la fuente que está aportando la posición: el GPS del teléfono (Android) o el módulo GPS externo (sentencia GGA). SAT=nn es un campo de comentario no estándar (como STEPS=) que los mapas de terceros solo muestran como texto; si la fuente no lo aporta, no se envía nada en lugar de un cero.";
+  String get beaconSatsHint =>
+      'El número de satélites procede de la fuente que está aportando la posición: el GPS del teléfono (Android) o el módulo GPS externo (sentencia GGA). SAT=nn es un campo de comentario no estándar (como STEPS=) que los mapas de terceros solo muestran como texto; si la fuente no lo aporta, no se envía nada en lugar de un cero.';
 
   @override
-  String get extGpsFixTitle => "Posición actual";
+  String get extGpsFixTitle => 'Posición actual';
 
   @override
-  String get extGpsFixSubtitle => "La última posición que reportó el módulo: la posición y la antigüedad son los dos datos que conviene mirar aquí";
+  String get extGpsFixSubtitle =>
+      'La última posición que reportó el módulo: la posición y la antigüedad son los dos datos que conviene mirar aquí';
 
   @override
-  String get extGpsFixAge => "Última posición";
+  String get extGpsFixAge => 'Última posición';
 
   @override
-  String get extGpsFixType => "Tipo de posición";
+  String get extGpsFixType => 'Tipo de posición';
 
   @override
-  String get extGpsFixType2d => "Posición 2D";
+  String get extGpsFixType2d => 'Posición 2D';
 
   @override
-  String get extGpsFixType3d => "Posición 3D";
+  String get extGpsFixType3d => 'Posición 3D';
 
   @override
-  String get extGpsFixTypeNoFix => "Sin posición (según GSA)";
+  String get extGpsFixTypeNoFix => 'Sin posición (según GSA)';
 
   @override
-  String get extGpsFixTypeNone => "No lo informa (sin GSA)";
+  String get extGpsFixTypeNone => 'No lo informa (sin GSA)';
 
   @override
-  String get extGpsFixUtc => "Hora del módulo (UTC)";
+  String get extGpsFixUtc => 'Hora del módulo (UTC)';
 
   @override
-  String get extGpsFixSource => "Sentencia que lo produjo";
+  String get extGpsFixSource => 'Sentencia que lo produjo';
 
   @override
-  String get extGpsFixRaw => "Última sentencia";
+  String get extGpsFixRaw => 'Última sentencia';
 
   @override
-  String get extGpsFixHint => "La precisión se estima a partir del HDOP (unos HDOP x 5 m), no es una medida; el tipo de posición viene de la sentencia GSA, así que un módulo que solo envía RMC/GGA no tiene esa línea; la hora del módulo viene de los satélites y puede que aún no esté sincronizada.";
+  String get extGpsFixHint =>
+      'La precisión se estima a partir del HDOP (unos HDOP x 5 m), no es una medida; el tipo de posición viene de la sentencia GSA, así que un módulo que solo envía RMC/GGA no tiene esa línea; la hora del módulo viene de los satélites y puede que aún no esté sincronizada.';
 
   @override
-  String get beaconSatsUnknown => "La fuente actual no proporciona el número de satélites: la ubicación por red (celda / Wi-Fi) no tiene satélites, y algunos dispositivos o ROM de Android no informan del dato.";
+  String get beaconSatsUnknown =>
+      'La fuente actual no proporciona el número de satélites: la ubicación por red (celda / Wi-Fi) no tiene satélites, y algunos dispositivos o ROM de Android no informan del dato.';
 
   @override
-  String get lockMapCenter => "Bloquear el centro del mapa";
+  String get lockMapCenter => 'Bloquear el centro del mapa';
 
   @override
-  String get unlockMapCenter => "Desbloquear el centro del mapa";
+  String get unlockMapCenter => 'Desbloquear el centro del mapa';
 
   @override
-  String get partners => "Socios";
+  String get partners => 'Socios';
 
   @override
-  String get partnerAprsnetCnDesc => "El balizamiento no se detiene, el eco no se apaga";
+  String get partnerAprsnetCnDesc =>
+      'El balizamiento no se detiene, el eco no se apaga';
 
   @override
-  String get serverMissing => "Sin configurar";
+  String get serverMissing => 'Sin configurar';
 
   @override
-  String get serverMissingWarning => "Falta la dirección del servidor · no se puede conectar a APRS-IS, escribe una antes de conectar";
+  String get serverMissingWarning =>
+      'Falta la dirección del servidor · no se puede conectar a APRS-IS, escribe una antes de conectar';
 
   @override
-  String get historyExportGpx => "Exportar GPX";
+  String get historyExportGpx => 'Exportar GPX';
 
   @override
-  String get gpxRangeTitle => "Elige el intervalo";
+  String get gpxRangeTitle => 'Elige el intervalo';
 
   @override
-  String get gpxRangeToday => "Hoy";
+  String get gpxRangeToday => 'Hoy';
 
   @override
-  String get gpxRangeWeek => "Últimos 7 días";
+  String get gpxRangeWeek => 'Últimos 7 días';
 
   @override
-  String get gpxRangeMonth => "Últimos 30 días";
+  String get gpxRangeMonth => 'Últimos 30 días';
 
   @override
-  String get gpxRangeYear => "Último año";
+  String get gpxRangeYear => 'Último año';
 
   @override
-  String get gpxRangeCustom => "Intervalo personalizado";
+  String get gpxRangeCustom => 'Intervalo personalizado';
 
   @override
-  String get gpxRangeEmpty => "No hay puntos de traza en este intervalo.";
+  String get gpxRangeEmpty => 'No hay puntos de traza en este intervalo.';
 
   @override
-  String gpxExported(String days, String points) => "Exportados $days día(s), $points punto(s)";
+  String gpxExported(String days, String points) {
+    return 'Exportados $days día(s), $points punto(s)';
+  }
 
   @override
-  String get gpxExportFailed => "Falló la exportación: revisa el permiso de almacenamiento o el espacio libre.";
+  String get gpxExportFailed =>
+      'Falló la exportación: revisa el permiso de almacenamiento o el espacio libre.';
 
   @override
-  String gpxSavedTo(String path) => "Guardado en: $path";
+  String gpxSavedTo(String path) {
+    return 'Guardado en: $path';
+  }
 
   @override
-  String get permCheckTitle => "Hay permisos desactivados";
+  String get permCheckTitle => 'Hay permisos desactivados';
 
   @override
-  String get permCheckLocation => "El permiso de ubicación está desactivado: el mapa no puede mostrar tu posición y no se puede balizar.";
+  String get permCheckLocation =>
+      'El permiso de ubicación está desactivado: el mapa no puede mostrar tu posición y no se puede balizar.';
 
   @override
-  String get permCheckNotify => "El permiso de notificaciones está desactivado: no se verán los avisos ni la alarma de vida.";
+  String get permCheckNotify =>
+      'El permiso de notificaciones está desactivado: no se verán los avisos ni la alarma de vida.';
 
   @override
-  String get searchHistoryTitle => "Búsquedas recientes";
+  String get searchHistoryTitle => 'Búsquedas recientes';
 
   @override
-  String get serverHistoryTitle => "Servidores recientes";
+  String get serverHistoryTitle => 'Servidores recientes';
 
   @override
-  String get serverAccountTitle => "Cuenta";
+  String get serverAccountTitle => 'Cuenta';
 
   @override
-  String get serverAccountHint => "La cuenta que te dio el servidor";
+  String get serverAccountHint => 'La cuenta que te dio el servidor';
 
   @override
-  String get serverPasswordTitle => "Contraseña";
+  String get serverPasswordTitle => 'Contraseña';
 
   @override
-  String get serverPasswordHint => "La contraseña que te dio el servidor";
+  String get serverPasswordHint => 'La contraseña que te dio el servidor';
 
   @override
-  String get serverAccountNote => "Solo servidores como APRSNETCN los necesitan. En un APRS-IS normal déjalos vacíos.";
+  String get serverAccountNote =>
+      'Solo servidores como APRSNETCN los necesitan. En un APRS-IS normal déjalos vacíos.';
 
   @override
-  String get acnSyncTitle => "Sincronizar estaciones 24 h";
+  String get acnSyncTitle => 'Sincronizar estaciones 24 h';
 
   @override
-  String get acnSyncLast => "Última sincronización";
+  String get acnSyncLast => 'Última sincronización';
 
   @override
-  String acnSyncDone(String total, String added) => "El servidor tenía $total estaciones, $added nuevas aquí";
+  String acnSyncDone(String total, String added) {
+    return 'El servidor tenía $total estaciones, $added nuevas aquí';
+  }
 
   @override
-  String get acnSyncNoAccount => "Rellena la cuenta y la contraseña para sincronizar.";
+  String get acnSyncNoAccount =>
+      'Rellena la cuenta y la contraseña para sincronizar.';
 
   @override
-  String get stationSource => "Origen";
+  String get stationSource => 'Origen';
 
   @override
-  String get acnCardTitle => "APRSNETCN SERVER";
+  String get acnCardTitle => 'APRSNETCN SERVER';
 
   @override
-  String get acnCardSubtitle => "Servidor basado en el protocolo APRSNETCN SERVER. Lleva tráfico en los dos sentidos.";
+  String get acnCardSubtitle =>
+      'Servidor basado en el protocolo APRSNETCN SERVER. Lleva tráfico en los dos sentidos.';
 
   @override
-  String get acnLinkSwitch => "APRSNETCN";
+  String get acnLinkSwitch => 'APRSNETCN';
 
   @override
-  String get acnLinkStatus => "Segundo enlace";
+  String get acnLinkStatus => 'Estado del enlace';
 
   @override
-  String get acnLinkNote => "Los mensajes salen por el enlace marcado en su tarjeta. Las estaciones recibidas aquí se marcan como del servidor y no se reenvían.";
+  String get acnLinkNote =>
+      'Los mensajes salen por el enlace marcado en su tarjeta. Las estaciones recibidas aquí se marcan como del servidor y no se reenvían.';
 
   @override
-  String get acnAccountNote => "Cuenta y contraseña que emite el servidor. Si se dejan vacías, se recibe solo con el passcode.";
+  String get acnAccountNote =>
+      'Cuenta y contraseña que emite el servidor. Si se dejan vacías, se recibe solo con el passcode.';
 
   @override
-  String get packetSrcAcn => "APRSNETCN";
+  String get packetSrcAcn => 'APRSNETCN';
 
   @override
-  String get acnLoginTitle => "Acceso";
+  String get acnLoginTitle => 'Acceso';
 
   @override
-  String get acnLoginOk => "Verificado";
+  String get acnLoginOk => 'Verificado';
 
   @override
-  String get acnLoginRejected => "Cuenta o contraseña incorrectos";
+  String get acnLoginRejected => 'Cuenta o contraseña incorrectos';
 
   @override
-  String get acnSyncNow => "Sincronizar ahora";
+  String get acnSyncNow => 'Sincronizar ahora';
 
   @override
-  String get acnSyncing => "Sincronizando…";
+  String get acnSyncing => 'Sincronizando…';
 
   @override
-  String get acnSyncHint => "Solo se descarga al pulsar el botón. Conectar no descarga nada.";
+  String get acnSyncHint =>
+      'Solo se descarga al pulsar el botón. Conectar no descarga nada.';
 
   @override
-  String get sourceGroupInternet => "Enlaces de internet";
+  String get sourceGroupInternet => 'Enlaces de internet';
 
   @override
-  String get sourceGroupRadio => "Enlaces de radio";
+  String get sourceGroupRadio => 'Enlaces de radio';
 
   @override
-  String get acnPageLead => "Un servidor APRS-IS basado en el protocolo APRSNETCN SERVER. Su dirección va en Ajustes → Servidores, y el enlace sirve para enviar y recibir. Los dos enlaces pueden estar en línea a la vez, cada uno con su propio flujo.";
+  String get acnPageLead =>
+      'Un servidor APRS-IS basado en el protocolo APRSNETCN SERVER. Su dirección va en Ajustes → Servidores, y el enlace sirve para enviar y recibir. Los dos enlaces pueden estar en línea a la vez, cada uno con su propio flujo.';
 
   @override
-  String get acnServerProto => "Protocolo del servidor";
+  String get acnServerProto => 'Protocolo del servidor';
 
   @override
-  String acnServerRetention(String hours) => "Posiciones $hours h";
+  String acnServerRetention(String hours) {
+    return 'Posiciones $hours h';
+  }
 
   @override
-  String get acnDefaultFilter => "Suscripción por defecto";
+  String get acnDefaultFilter => 'Suscripción por defecto';
 
   @override
-  String get acnAllPackets => "Todos los paquetes";
+  String get acnAllPackets => 'Todos los paquetes';
 
   @override
-  String get acnOpenMap => "Mapa de estaciones";
+  String get acnOpenMap => 'Mapa de estaciones';
 
   @override
-  String get channelsSubtitle => "Los dos servidores pueden estar en línea a la vez; cada uno recibe su copia.";
+  String get channelsSubtitle =>
+      'Los dos servidores pueden estar en línea a la vez; cada uno recibe su copia.';
 
   @override
-  String get acnOpenSettings => "Dirección y cuenta";
+  String get acnOpenSettings => 'Dirección y cuenta';
 
   @override
-  String get acnFilterTitle => "Filtro";
+  String get acnFilterTitle => 'Filtro';
 
   @override
-  String get acnFilterSubtitle => "Estaciones dentro del radio, más los indicativos que añadas.";
+  String get acnFilterSubtitle =>
+      'Estaciones dentro del radio, más los indicativos que añadas.';
 
   @override
-  String get acnFilterRadius => "Radio (km)";
+  String get acnFilterRadius => 'Radio (km)';
 
   @override
-  String get acnFilterCalls => "También estos indicativos";
+  String get acnFilterCalls => 'También estos indicativos';
 
   @override
-  String get acnFilterCallsHint => "Indicativo, pulsa enter";
+  String get acnFilterCallsHint => 'Indicativo, pulsa enter';
 
   @override
-  String get txChannel => "Canal de envío";
+  String get txChannel => 'Canal de envío';
 
   @override
-  String get txChannelHint => "Los paquetes salen solo por este enlace.";
+  String get txChannelHint => 'Los paquetes salen solo por este enlace.';
 
   @override
-  String get translateProviderBili => "Bilibili Index-Translate";
+  String get translateProviderBili => 'Bilibili Index-Translate';
 
   @override
-  String get translateProviderBiliDesc => "Sin clave y gratis. Modelo público de traducción de Bilibili; sin garantía de disponibilidad.";
+  String get translateProviderBiliDesc =>
+      'Sin clave y gratis. Modelo público de traducción de Bilibili; sin garantía de disponibilidad.';
 
   @override
-  String get translateBiliUrl => "Endpoint";
+  String get translateBiliUrl => 'Endpoint';
 
   @override
-  String get translateBiliModel => "Modelo";
+  String get translateBiliModel => 'Modelo';
 
   @override
-  String get translateBiliTip => "El punto público puede limitar el uso. Si tienes tu propio despliegue, pon ahí la dirección y el modelo.";
+  String get translateBiliTip =>
+      'El punto público puede limitar el uso. Si tienes tu propio despliegue, pon ahí la dirección y el modelo.';
 
   @override
-  String get txSourcePick => "Enviar por este enlace";
+  String get txSourcePick => 'Enviar por este enlace';
 
   @override
-  String get acnPasscodeHint => "Déjalo vacío para usar el passcode del enlace APRS-IS";
+  String get acnPasscodeHint =>
+      'Déjalo vacío para usar el passcode del enlace APRS-IS';
 
   @override
-  String get aprsIsServerTitle => "Servidor APRS-IS";
+  String get aprsIsServerTitle => 'Servidor APRS-IS';
 
   @override
-  String get aprsIsServerLead => "La dirección, el puerto y el passcode van aquí.";
+  String get aprsIsServerLead =>
+      'La dirección, el puerto y el passcode van aquí.';
 
   @override
-  String get aprsIsCardSubtitle => "Datos de acceso y estado de la conexión";
+  String get aprsIsCardSubtitle => 'Datos de acceso y estado de la conexión';
 
   @override
-  String get aprsIsEntryDesc => "Dirección, puerto y passcode";
+  String get aprsIsEntryDesc => 'Dirección, puerto y passcode';
 
   @override
-  String get txKindPosition => "Paquetes de posición y estado";
+  String get txKindPosition => 'Paquetes de posición y estado';
 
   @override
-  String get notifLiveTitle => "Actualizaciones en vivo";
+  String get notifLiveTitle => 'Actualizaciones en vivo';
 
   @override
-  String get notifLiveHint => "En Android 16 la notificación permanente pasa a la píldora de la barra de estado; en iPhone aparece en la Dynamic Island y en la pantalla bloqueada. Abajo eliges qué muestra. Si el sistema no lo admite, sigue siendo una notificación normal.";
+  String get notifLiveHint =>
+      'En Android 16 la notificación permanente pasa a la píldora de la barra de estado; en iPhone aparece en la Dynamic Island y en la pantalla bloqueada. Abajo eliges qué muestra. Si el sistema no lo admite, sigue siendo una notificación normal.';
 
   @override
-  String get notifTitle => "Notificaciones";
+  String get notifTitle => 'Notificaciones';
 
   @override
-  String get notifStyleTitle => "Estilo de notificación";
+  String get notifStyleTitle => 'Estilo de notificación';
 
   @override
-  String get notifStylePlain => "Notificación permanente normal";
+  String get notifStylePlain => 'Notificación permanente normal';
 
   @override
-  String get notifStylePlainDesc => "Una notificación permanente en la barra; al expandirla se lee todo.";
+  String get notifStylePlainDesc =>
+      'Una notificación permanente en la barra; al expandirla se lee todo.';
 
   @override
-  String get notifStyleLive => "Actualizaciones en vivo";
+  String get notifStyleLive => 'Actualizaciones en vivo';
 
   @override
-  String get notifDiag => "Comprobación de notificaciones";
+  String get notifDiag => 'Comprobación de notificaciones';
 
   @override
-  String get notifDiagDesc => "Muestra qué admite este teléfono para actualizaciones en vivo y notificaciones de foco.";
+  String get notifDiagDesc =>
+      'Muestra qué admite este teléfono para actualizaciones en vivo y notificaciones de foco.';
 
   @override
-  String get notifStyleFocus => "Notificación de foco de Xiaomi";
+  String get notifStyleFocus => 'Notificación de foco de Xiaomi';
 
   @override
-  String get notifStyleFocusDesc => "En Xiaomi, Redmi y POCO prueba la notificación de foco (superisla). Sin permiso del fabricante vuelve a actualizaciones en vivo o a una notificación normal.";
+  String get notifStyleFocusDesc =>
+      'En Xiaomi, Redmi y POCO prueba la notificación de foco (superisla). Sin permiso del fabricante vuelve a actualizaciones en vivo o a una notificación normal.';
 
   @override
-  String get notifLiveTextTitle => "Texto de la actualización en vivo";
+  String get notifLiveTextTitle => 'Texto de la actualización en vivo';
 
   @override
-  String get notifLiveTextDefault => "Predeterminado";
+  String get notifLiveTextDefault => 'Predeterminado';
 
   @override
-  String get notifLiveTextCounts => "Enviados / recibidos";
+  String get notifLiveTextCounts => 'Enviados / recibidos';
 
   @override
-  String get notifLiveTextGrid => "Cuadrícula";
+  String get notifLiveTextGrid => 'Cuadrícula';
 
   @override
-  String get notifLiveTextCourse => "Rumbo";
+  String get notifLiveTextCourse => 'Rumbo';
 
   @override
-  String get notifLiveTextBeacon => "Cuenta atrás del beacon";
+  String get notifLiveTextBeacon => 'Cuenta atrás del beacon';
 
   @override
-  String get notifLiveOff => "En pausa por ahora: en algunos sistemas hace desaparecer la notificación permanente. Se publica como notificación normal.";
+  String get notifLiveOff =>
+      'En pausa por ahora: en algunos sistemas hace desaparecer la notificación permanente. Se publica como notificación normal.';
 
   @override
-  String get notifLiveTextMsgs => "Mensajes sin leer";
+  String get notifLiveTextMsgs => 'Mensajes sin leer';
 
   @override
-  String get notifLiveTextNear => "Estaciones cercanas";
+  String get notifLiveTextNear => 'Estaciones cercanas';
 
   @override
-  String get notifLiveTextSpeed => "Velocidad";
+  String get notifLiveTextSpeed => 'Velocidad';
 
   @override
-  String get notifLiveTextAlt => "Altitud";
+  String get notifLiveTextAlt => 'Altitud';
 
   @override
-  String get notifLiveTextHr => "Frecuencia cardíaca";
+  String get notifLiveTextHr => 'Frecuencia cardíaca';
 
   @override
-  String get notifLiveTextBatt => "Batería";
+  String get notifLiveTextBatt => 'Batería';
 
   @override
-  String get notifLiveTextTrip => "Distancia del viaje";
+  String get notifLiveTextTrip => 'Distancia del viaje';
 
   @override
-  String notifLiveNearShort(String n) => "$n est";
+  String notifLiveNearShort(String n) {
+    return '$n est';
+  }
 
   @override
-  String get consentTitle => "Consentimiento separado para subir y transmitir";
+  String get consentTitle => 'Consentimiento separado para subir y transmitir';
 
   @override
-  String get consentLead => "Antes de activar cualquier función de subida o envío, confirma estos tres puntos.";
+  String get consentLead =>
+      'Antes de activar cualquier función de subida o envío, confirma estos tres puntos.';
 
   @override
-  String get consentNatureTitle => "Qué son los datos";
+  String get consentNatureTitle => 'Qué son los datos';
 
   @override
-  String get consentNatureBody => "Lo que vas a subir contiene trayectos de desplazamiento, que son datos personales sensibles según la ley china de protección de la información personal.";
+  String get consentNatureBody =>
+      'Lo que vas a subir contiene trayectos de desplazamiento, que son datos personales sensibles según la ley china de protección de la información personal.';
 
   @override
-  String get consentNeedTitle => "Por qué es necesario";
+  String get consentNeedTitle => 'Por qué es necesario';
 
   @override
-  String get consentNeedBody => "APRS funciona enviando tu posición a una red pública. No hay forma de lograr lo mismo sin subirla.";
+  String get consentNeedBody =>
+      'APRS funciona enviando tu posición a una red pública. No hay forma de lograr lo mismo sin subirla.';
 
   @override
-  String get consentImpactTitle => "Impacto en tus derechos";
+  String get consentImpactTitle => 'Impacto en tus derechos';
 
   @override
-  String get consentImpactBody => "Los datos que entran en APRS-IS los guardan servidores de terceros, y algunos servidores públicos conservan las posiciones 180 días o más. Una vez que los datos están en una red pública no se pueden retirar ni borrar.";
+  String get consentImpactBody =>
+      'Los datos que entran en APRS-IS los guardan servidores de terceros, y algunos servidores públicos conservan las posiciones 180 días o más. Una vez que los datos están en una red pública no se pueden retirar ni borrar.';
 
   @override
-  String get consentAgree => "Acepto";
+  String get consentAgree => 'Acepto';
 
   @override
-  String get consentScopeInternet => "Subida de balizas a APRS-IS";
+  String get consentScopeInternet => 'Subida de balizas a APRS-IS';
 
   @override
-  String get consentScopeRf => "Envío de balizas por radio";
+  String get consentScopeRf => 'Envío de balizas por radio';
 
   @override
-  String get consentScopeIgate => "Reenvío con iGate";
+  String get consentScopeIgate => 'Reenvío con iGate';
 
   @override
-  String get consentAccept => "Aceptar y activar";
+  String get consentAccept => 'Aceptar y activar';
 
   @override
-  String get consentCancel => "Ahora no";
+  String get consentCancel => 'Ahora no';
 
   @override
-  String get consentPickOne => "Marca al menos una función.";
+  String get consentPickOne => 'Marca al menos una función.';
 
   @override
-  String get consentPickAgree => "Marca primero \"Acepto\".";
+  String get consentPickAgree => 'Marca primero \"Acepto\".';
 
   @override
-  String get consentSection => "Consentimiento separado";
+  String get consentSection => 'Consentimiento separado';
 
   @override
-  String get consentSectionHint => "Si desactivas una, esa función deja de enviar datos nuevos de inmediato. Lo ya enviado no se puede recuperar.";
+  String get consentSectionHint =>
+      'Si desactivas una, esa función deja de enviar datos nuevos de inmediato. Lo ya enviado no se puede recuperar.';
 
   @override
-  String get consentLogTitle => "Registro de consentimiento";
+  String get consentLogTitle => 'Registro de consentimiento';
 
   @override
-  String get consentLogEmpty => "Todavía no hay registros.";
+  String get consentLogEmpty => 'Todavía no hay registros.';
 
   @override
-  String get consentLogClear => "Borrar el registro";
+  String get consentLogClear => 'Borrar el registro';
 
   @override
-  String get consentLogClearHint => "Solo borra el registro. Los consentimientos ya dados no cambian.";
+  String get consentLogClearHint =>
+      'Solo borra el registro. Los consentimientos ya dados no cambian.';
 
   @override
-  String get consentLogCleared => "Registro borrado";
+  String get consentLogCleared => 'Registro borrado';
 
   @override
-  String get consentActGrant => "aceptado";
+  String get consentActGrant => 'aceptado';
 
   @override
-  String get consentActRevoke => "retirado";
+  String get consentActRevoke => 'retirado';
 
   @override
-  String get autoStartTitle => "Al abrir la app";
+  String get autoStartTitle => 'Al abrir la app';
 
   @override
-  String get autoStartNone => "No hacer nada";
+  String get autoStartNone => 'No hacer nada';
 
   @override
-  String get autoStartConnect => "Conexión automática";
+  String get autoStartConnect => 'Conexión automática';
 
   @override
-  String get autoStartReport => "Reporte automático";
+  String get autoStartReport => 'Reporte automático';
 
   @override
-  String get autoStartNoneHint => "Al abrir la app no pasa nada.";
+  String get autoStartNoneHint => 'Al abrir la app no pasa nada.';
 
   @override
-  String get autoStartConnectHint => "Al abrir la app se conecta al servidor. El reporte sigue esperando tu toque.";
+  String get autoStartConnectHint =>
+      'Al abrir la app se conecta al servidor. El reporte sigue esperando tu toque.';
 
   @override
-  String get autoStartReportHint => "Al abrir la app se conecta al servidor y empieza a reportar la posición.";
+  String get autoStartReportHint =>
+      'Al abrir la app se conecta al servidor y empieza a reportar la posición.';
 
   @override
-  String get autoStartAskTitle => "¿Activarlo?";
+  String get autoStartAskTitle => '¿Activarlo?';
 
   @override
-  String get autoStartAskConnect => "Desde ahora la app se conecta al servidor cada vez que la abres.";
+  String get autoStartAskConnect =>
+      'Desde ahora la app se conecta al servidor cada vez que la abres.';
 
   @override
-  String get autoStartAskReport => "Desde ahora la app se conecta al servidor y empieza a reportar cada vez que la abres.";
+  String get autoStartAskReport =>
+      'Desde ahora la app se conecta al servidor y empieza a reportar cada vez que la abres.';
 
   @override
-  String get autoStartAskOk => "Activar";
+  String get autoStartAskOk => 'Activar';
 
   @override
-  String get autoStartAskCancel => "Cancelar";
+  String get autoStartAskCancel => 'Cancelar';
 
   @override
-  String get mvTitle => "Actualización necesaria";
+  String get mvTitle => 'Actualización necesaria';
 
   @override
-  String mvBody(String min) => "Esta versión ya no tiene soporte. Actualiza a $min o posterior para seguir usándola.";
+  String mvBody(String min) {
+    return 'Esta versión ya no tiene soporte. Actualiza a $min o posterior para seguir usándola.';
+  }
 
   @override
-  String get mvCurrent => "Versión actual";
+  String get mvCurrent => 'Versión actual';
 
   @override
-  String get mvRequired => "Versión mínima";
+  String get mvRequired => 'Versión mínima';
 
   @override
-  String get mvReason => "Nota";
+  String get mvReason => 'Nota';
 
   @override
-  String get mvUpdate => "Actualizar";
+  String get mvUpdate => 'Actualizar';
 
   @override
-  String get mvExit => "Salir";
+  String get mvExit => 'Salir';
 
   @override
-  String get mvChecking => "Comprobando…";
+  String get mvChecking => 'Comprobando…';
 
   @override
-  String get featureCat => "Funciones";
+  String get featureCat => 'Funciones';
 
   @override
-  String get featureCatDesc => "Módulos y modo ligero";
+  String get featureCatDesc => 'Módulos y modo ligero';
 
   @override
-  String get featureLite => "Modo ligero";
+  String get featureLite => 'Modo ligero';
 
   @override
-  String get featureLiteDesc => "Deja solo el envío y la recepción de APRS, con una interfaz mínima.";
+  String get featureLiteDesc =>
+      'Deja solo el envío y la recepción de APRS, con una interfaz mínima.';
 
   @override
-  String get featureModules => "Módulos";
+  String get featureModules => 'Módulos';
 
   @override
-  String get featureLiteBlocks => "En modo ligero los módulos están apagados. Desactívalo para elegirlos.";
+  String get featureLiteBlocks =>
+      'En modo ligero los módulos están apagados. Desactívalo para elegirlos.';
 
   @override
-  String get featureWeather => "Tiempo";
+  String get featureWeather => 'Tiempo';
 
   @override
-  String get featureTranslate => "Traducción";
+  String get featureTranslate => 'Traducción';
 
   @override
-  String get manualTitle => "Manual";
+  String get manualTitle => 'Manual';
 
   @override
-  String get ssidCustom => "Sufijo propio";
+  String get ssidCustom => 'Sufijo propio';
 
   @override
-  String get ssidCustomHint => "1-2 dígitos o letras";
+  String get ssidCustomHint => '1-2 dígitos o letras';
 
   @override
-  String get ssidInvalid => "El sufijo debe ser 1-2 dígitos o letras";
+  String get ssidInvalid => 'El sufijo debe ser 1-2 dígitos o letras';
 
   @override
-  String get ssidUse => "Usar este";
+  String get ssidUse => 'Usar este';
 
   @override
-  String get icomTxTailLabel => "Retardo posterior TX (ms)";
+  String get icomTxTailLabel => 'Retardo posterior TX (ms)';
 
   @override
-  String get cracCertTitle => "Consulta de certificado";
+  String get cracCertTitle => 'Consulta de certificado';
 
   @override
-  String get cracCertName => "Nombre";
+  String get cracCertName => 'Nombre';
 
   @override
-  String get cracCertNumber => "N.º de certificado";
+  String get cracCertNumber => 'N.º de certificado';
 
   @override
-  String get cracCertId => "N.º de identidad";
+  String get cracCertId => 'N.º de identidad';
 
   @override
-  String get cracCertPrivacy => "El nombre y el número de certificado se usan solo para esta consulta. Ni el servidor ni la aplicación los recogen, y el resultado queda en este dispositivo.";
+  String get cracCertPrivacy =>
+      'El nombre y el número de certificado se usan solo para esta consulta. Ni el servidor ni la aplicación los recogen, y el resultado queda en este dispositivo.';
 
   @override
-  String get cracCertQuery => "Consultar";
+  String get cracCertQuery => 'Consultar';
 
   @override
-  String get cracCertQuerying => "Consultando…";
+  String get cracCertQuerying => 'Consultando…';
 
   @override
-  String get cracCertResult => "Resultado";
+  String get cracCertResult => 'Resultado';
 
   @override
-  String get cracCertNeedName => "Escribe un nombre primero";
+  String get cracCertNeedName => 'Escribe un nombre primero';
 
   @override
-  String get cracCertNeedKey => "Rellena el n.º de certificado";
+  String get cracCertNeedKey => 'Rellena el n.º de certificado';
 
   @override
-  String get cracCertNotFound => "No se encontró ningún registro";
+  String get cracCertNotFound => 'No se encontró ningún registro';
 
   @override
-  String get cracCertFailed => "Error en la consulta: ";
+  String get cracCertFailed => 'Error en la consulta: ';
 
   @override
-  String cracCertSaved(String call) => "Guardado para $call";
+  String cracCertSaved(String call) {
+    return 'Guardado para $call';
+  }
 
   @override
-  String cracCertOtherCall(String call) => "Este registro es de $call, no de tu indicativo";
+  String cracCertOtherCall(String call) {
+    return 'Este registro es de $call, no de tu indicativo';
+  }
 
   @override
-  String get cracCertType => "Clase";
+  String get cracCertType => 'Clase';
 
   @override
-  String get cracCertCall => "Indicativo";
+  String get cracCertCall => 'Indicativo';
 
   @override
-  String get cracCertPassDate => "Aprobado el";
+  String get cracCertPassDate => 'Aprobado el';
 
   @override
-  String get cracCertIssueDate => "Emitido el";
+  String get cracCertIssueDate => 'Emitido el';
 
   @override
-  String get cracCertRegion => "Lugar";
+  String get cracCertRegion => 'Lugar';
 
   @override
-  String get cracCertValid => "Válido hasta";
+  String get cracCertValid => 'Válido hasta';
 
   @override
-  String cracCertBadge(String type) => "Licencia clase $type";
+  String cracCertBadge(String type) {
+    return 'Licencia clase $type';
+  }
 
   @override
-  String get cracCertInfo => "Certificado";
+  String get cracCertInfo => 'Certificado';
 
   @override
-  String get cracCertChecked => "Consulta";
+  String get cracCertChecked => 'Consulta';
 
   @override
-  String get cracCertClear => "Borrar certificado";
+  String get cracCertClear => 'Borrar certificado';
 
   @override
-  String get cracCertClearAsk => "Esta página dejará de mostrar el certificado. Puedes consultarlo otra vez cuando quieras.";
+  String get cracCertClearAsk =>
+      'Esta página dejará de mostrar el certificado. Puedes consultarlo otra vez cuando quieras.';
 
   @override
-  String get cracCertClearDone => "Certificado borrado";
+  String get cracCertClearDone => 'Certificado borrado';
 
   @override
-  String get devLockTitle => "Código de desarrollador";
+  String get devLockTitle => 'Código de desarrollador';
 
   @override
-  String get devLockTip => "Bloqueado. Mantén pulsado e introduce el código.";
+  String get devLockTip => 'Bloqueado. Mantén pulsado e introduce el código.';
 
   @override
-  String get devLockWrong => "Código incorrecto";
+  String get devLockWrong => 'Código incorrecto';
 
   @override
-  String get cracCertVerified => "Verificado";
+  String get cracCertVerified => 'Verificado';
 
   @override
-  String get gpsSampleTitle => "Muestreo GPS";
+  String get gpsSampleTitle => 'Muestreo GPS';
 
   @override
-  String gpsSampleSec(String s) => "$s s";
+  String gpsSampleSec(String s) {
+    return '$s s';
+  }
 
   @override
-  String get historyRecord => "Registrar historial";
+  String get historyRecord => 'Registrar historial';
 
   @override
-  String get historyEmptyOff => "La grabación está desactivada. Actívala arriba para empezar.";
+  String get historyEmptyOff =>
+      'La grabación está desactivada. Actívala arriba para empezar.';
 
   @override
-  String get cracCertClosed => "Aún no disponible";
+  String get cracCertClosed => 'Aún no disponible';
 
   @override
-  String get cracCertWhyRequired => "El protocolo APRS-IS pone en el desarrollador del software el deber de verificar que los usuarios sean radioaficionados.";
+  String get cracCertWhyRequired =>
+      'El protocolo APRS-IS pone en el desarrollador del software el deber de verificar que los usuarios sean radioaficionados.';
 
   @override
-  String get cracCertEntry => "Verificación de licencia";
+  String get cracCertEntry => 'Verificación de licencia';
 
   @override
-  String get cracCertVoluntary => "La verificación es voluntaria. La app funciona igual sin ella.";
+  String get cracCertVoluntary =>
+      'La verificación es voluntaria. La app funciona igual sin ella.';
 
   @override
-  String get cracCertLocal => "La comprobación la hace el programa, sin revisión humana. El resultado vuelve solo a este dispositivo y guarda únicamente si pasó y la clase.";
+  String get cracCertLocal =>
+      'La comprobación la hace el programa, sin revisión humana. El resultado vuelve solo a este dispositivo y guarda únicamente si pasó y la clase.';
 
   @override
-  String get oobeCallInvalid => "Ese indicativo no parece correcto. Formatos habituales: BG7LZQ o JA1AA.";
+  String get oobeCallInvalid =>
+      'Ese indicativo no parece correcto. Formatos habituales: BG7LZQ o JA1AA.';
 
   @override
-  String get oobeSsidInvalid => "El SSID puede ser una o dos letras o cifras.";
+  String get oobeSsidInvalid => 'El SSID puede ser una o dos letras o cifras.';
 
   @override
-  String get oobeFinishLocal => "Terminar";
+  String get oobeFinishLocal => 'Terminar';
 
   @override
-  String get oobeDoneTitle => "Configuración lista";
+  String get oobeDoneTitle => 'Configuración lista';
 
   @override
-  String get oobeDoneLocalNote => "Sin dirección, la app funciona solo en local. Para conectarte, pon un servidor en ajustes.";
+  String get oobeDoneLocalNote =>
+      'Sin dirección, la app funciona solo en local. Para conectarte, pon un servidor en ajustes.';
 
   @override
-  String oobeDoneConnectNote(String link) => "Al terminar se conectará a $link.";
+  String oobeDoneConnectNote(String link) {
+    return 'Al terminar se conectará a $link.';
+  }
 
   @override
-  String get oobeDoneSymbolLabel => "Símbolo";
+  String get oobeDoneSymbolLabel => 'Símbolo';
 
   @override
-  String get oobeDoneUnset => "Sin rellenar";
+  String get oobeDoneUnset => 'Sin rellenar';
 
   @override
-  String get oobeDoneMap => "Estaciones";
+  String get oobeDoneMap => 'Estaciones';
 
   @override
-  String get oobeDoneMapDesc => "Las estaciones cercanas están en las pestañas de mapa y estaciones.";
+  String get oobeDoneMapDesc =>
+      'Las estaciones cercanas están en las pestañas de mapa y estaciones.';
 
   @override
-  String get oobeDoneBeacon => "Enviar baliza";
+  String get oobeDoneBeacon => 'Enviar baliza';
 
   @override
-  String get oobeDoneBeaconDesc => "Al conectar, el botón de inicio aparece abajo en la página del mapa.";
+  String get oobeDoneBeaconDesc =>
+      'Al conectar, el botón de inicio aparece abajo en la página del mapa.';
 
   @override
-  String get oobeDoneManualDesc => "En ajustes está el manual. Explica cómo conectar un equipo y qué revisar cuando no se envía.";
+  String get oobeDoneManualDesc =>
+      'En ajustes está el manual. Explica cómo conectar un equipo y qué revisar cuando no se envía.';
 
   @override
-  String get oobeRestore => "Restaurar desde una copia";
+  String get oobeRestore => 'Restaurar desde una copia';
 
   @override
-  String get trayCloseToTray => "Minimizar a la bandeja al cerrar";
+  String get trayCloseToTray => 'Minimizar a la bandeja al cerrar';
 
   @override
-  String get trayMenuShow => "Mostrar ventana";
+  String get trayMenuShow => 'Mostrar ventana';
 
   @override
-  String get trayMenuHide => "Ocultar en la bandeja";
+  String get trayMenuHide => 'Ocultar en la bandeja';
 
   @override
-  String get trayMenuQuit => "Salir de APRSLocus";
+  String get trayMenuQuit => 'Salir de APRSLocus';
 
   @override
-  String get beaconFuzz => "Difuminar ubicación";
+  String get beaconFuzz => 'Difuminar ubicación';
 
   @override
-  String get beaconFuzzOff => "Desactivado";
+  String get beaconFuzzOff => 'Desactivado';
 
   @override
-  String get beaconFuzz200m => "~200 m";
+  String get beaconFuzz200m => '~200 m';
 
   @override
-  String get beaconFuzz2km => "~2 km";
+  String get beaconFuzz2km => '~2 km';
 
   @override
-  String get beaconFuzz20km => "~20 km";
+  String get beaconFuzz20km => '~20 km';
 
   @override
-  String get subsTitle => "Suscripciones";
+  String get subsTitle => 'Suscripciones';
 
   @override
-  String get subsLead => "Sigue una estación, un digipeater o una palabra del paquete. Las coincidencias quedan abajo.";
+  String get subsLead =>
+      'Sigue una estación, un digipeater o una palabra del paquete. Las coincidencias quedan abajo.';
 
   @override
-  String get subsAdd => "Añadir";
+  String get subsAdd => 'Añadir';
 
   @override
-  String get subsKindStation => "Estación";
+  String get subsKindStation => 'Estación';
 
   @override
-  String get subsKindDigi => "Digipeater";
+  String get subsKindDigi => 'Digipeater';
 
   @override
-  String get subsKindKeyword => "Palabra";
+  String get subsKindKeyword => 'Palabra';
 
   @override
-  String get subsFieldStation => "Indicativo, SSID opcional";
+  String get subsFieldStation => 'Indicativo, SSID opcional';
 
   @override
-  String get subsFieldDigi => "Indicativo del digipeater o gateway";
+  String get subsFieldDigi => 'Indicativo del digipeater o gateway';
 
   @override
-  String get subsFieldKeyword => "Una palabra del paquete";
+  String get subsFieldKeyword => 'Una palabra del paquete';
 
   @override
-  String get subsEmpty => "Aún no hay suscripciones";
+  String get subsEmpty => 'Aún no hay suscripciones';
 
   @override
-  String get subsEmptyNote => "Añade una y los paquetes coincidentes aparecerán aquí.";
+  String get subsEmptyNote =>
+      'Añade una y los paquetes coincidentes aparecerán aquí.';
 
   @override
-  String get subsHitsTitle => "Coincidencias";
+  String get subsHitsTitle => 'Coincidencias';
 
   @override
-  String get subsNoHits => "Aún sin coincidencias.";
+  String get subsNoHits => 'Aún sin coincidencias.';
 
   @override
-  String subsHitsCount(String n) => "$n coincidencias";
+  String subsHitsCount(String n) {
+    return '$n coincidencias';
+  }
 
   @override
-  String get subsClear => "Borrar";
+  String get subsClear => 'Borrar';
 
   @override
-  String subsAdded(String v) => "Siguiendo $v";
+  String subsAdded(String v) {
+    return 'Siguiendo $v';
+  }
 
   @override
-  String subsExists(String v) => "$v ya se está siguiendo";
+  String subsExists(String v) {
+    return '$v ya se está siguiendo';
+  }
 
   @override
-  String get subsRemoved => "Dejó de seguir";
+  String get subsRemoved => 'Dejó de seguir';
 
   @override
-  String get subsMenuOn => "Seguir esta estación";
+  String get subsMenuOn => 'Seguir esta estación';
 
   @override
-  String get subsMenuOff => "Dejar de seguir";
+  String get subsMenuOff => 'Dejar de seguir';
 
   @override
-  String get subsCopied => "Paquete copiado";
+  String get subsCopied => 'Paquete copiado';
 
   @override
-  String get msgSendId => "Enviar como";
+  String get msgSendId => 'Enviar como';
 
   @override
-  String msgOtherSsid(String to) => "Este mensaje llegó para otro SSID. Puedes responder como $to o como este equipo.";
+  String msgOtherSsid(String to) {
+    return 'Este mensaje llegó para otro SSID. Puedes responder como $to o como este equipo.';
+  }
 
   @override
-  String get beaconIncludeLoad => "CPU y memoria del equipo";
+  String get beaconIncludeLoad => 'CPU y memoria del equipo';
 
   @override
-  String get myOtherSsidLabel => "Mis otros SSID";
+  String get myOtherSsidLabel => 'Mis otros SSID';
 
   @override
-  String get ssidCmdActivate => "Activar";
+  String get ssidCmdActivate => 'Activar';
 
   @override
-  String get ssidCmdBeacon => "Enviar baliza";
+  String get ssidCmdBeacon => 'Enviar baliza';
 
   @override
-  String get ssidCmdStop => "Detener envío";
+  String get ssidCmdStop => 'Detener envío';
 
   @override
-  String ssidCmdSent(String call, String cmd) => "Enviado a $call: $cmd";
+  String ssidCmdSent(String call, String cmd) {
+    return 'Enviado a $call: $cmd';
+  }
 
   @override
-  String get ssidCmdNoLink => "No hay enlace activo, así que el comando no sale";
+  String get ssidCmdNoLink =>
+      'No hay enlace activo, así que el comando no sale';
 
   @override
-  String get msgRecvTitle => "Recepción de mensajes";
+  String get msgRecvTitle => 'Recepción de mensajes';
 
   @override
-  String get msgRecvSsid => "Recibir también mensajes de mis otros SSID";
+  String get msgRecvSsid => 'Recibir también mensajes de mis otros SSID';
 
   @override
-  String get subsRoleTitle => "Qué hace";
+  String get subsRoleTitle => 'Qué hace';
 
   @override
-  String get subsRoleSource => "Enviado por sí mismo";
+  String get subsRoleSource => 'Enviado por sí mismo';
 
   @override
-  String get subsRolePath => "Retransmitido por él";
+  String get subsRolePath => 'Retransmitido por él';
 
   @override
-  String get subsPacketTitle => "Paquetes";
+  String get subsPacketTitle => 'Paquetes';
 
   @override
-  String get subsPacketAll => "Todo";
+  String get subsPacketAll => 'Todo';
 
   @override
-  String get subsPacketBeacon => "Balizas";
+  String get subsPacketBeacon => 'Balizas';
 
   @override
-  String get subsPacketMessage => "Mensajes";
+  String get subsPacketMessage => 'Mensajes';
 
   @override
-  String get subsHitSource => "enviado";
+  String get subsHitSource => 'enviado';
 
   @override
-  String get subsHitPath => "retransmitido";
+  String get subsHitPath => 'retransmitido';
 
   @override
-  String get myOtherSsidNone => "Aún no se ha oído otro SSID de tu indicativo";
+  String get myOtherSsidNone => 'Aún no se ha oído otro SSID de tu indicativo';
 
   @override
-  String get subsEdit => "Editar suscripción";
+  String get subsEdit => 'Editar suscripción';
 
   @override
-  String get subsNotify => "Notificaciones";
+  String get subsNotify => 'Notificaciones';
 
   @override
-  String subsNotifyTitle(String value) => "Coincidencia · $value";
+  String subsNotifyTitle(String value) {
+    return 'Coincidencia · $value';
+  }
 
   @override
-  String subsNotifyMore(String n) => "+$n más";
+  String subsNotifyMore(String n) {
+    return '+$n más';
+  }
 
   @override
-  String get coordFormat => "Formato de coordenadas";
+  String get coordFormat => 'Formato de coordenadas';
 
   @override
-  String get coordFormatDec => "Decimal";
+  String get coordFormatDec => 'Decimal';
 
   @override
-  String get coordFormatDm => "Grados y min";
+  String get coordFormatDm => 'Grados y min';
 
   @override
-  String get coordFormatDms => "Grados-min-seg";
+  String get coordFormatDms => 'Grados-min-seg';
 
   @override
-  String get mapCenterCoord => "Coordenadas del centro";
+  String get mapCenterCoord => 'Coordenadas del centro';
 
   @override
-  String get oobeServerSkip => "Saltar, lo pongo luego en ajustes";
+  String get oobeServerSkip => 'Saltar, lo pongo luego en ajustes';
 
   @override
-  String get advChannels => "Envío por enlace";
+  String get advChannels => 'Envío por enlace';
 
   @override
-  String get codeContributionEncoding => "Codificación china";
+  String get codeContributionEncoding => 'Codificación china';
 
   @override
-  String get oobeFeatureTitle => "Qué extras quieres";
+  String get oobeFeatureTitle => 'Qué extras quieres';
 
   @override
-  String get oobeFeatureDesc => "Un módulo apagado desaparece de los ajustes. Puedes cambiarlo en Ajustes → Funciones.";
+  String get oobeFeatureDesc =>
+      'Un módulo apagado desaparece de los ajustes. Puedes cambiarlo en Ajustes → Funciones.';
 
   @override
-  String get historyOverlay => "Capas de rutas";
+  String get historyOverlay => 'Capas de rutas';
 
   @override
-  String get historyOverlayShare => "Compartir imagen";
+  String get historyOverlayShare => 'Compartir imagen';
 
   @override
-  String get historyOverlayExport => "Exportar imagen";
+  String get historyOverlayExport => 'Exportar imagen';
 
   @override
-  String get historyOverlayExportFailed => "No se pudo exportar la imagen";
+  String get historyOverlayExportFailed => 'No se pudo exportar la imagen';
 
   @override
-  String get historyOverlayEmpty => "Aún no hay rutas que superponer.";
+  String get historyOverlayEmpty => 'Aún no hay rutas que superponer.';
 
   @override
-  String get historyOverlayAll => "Mostrar todo";
+  String get historyOverlayAll => 'Mostrar todo';
 
   @override
-  String historyOverlaySummary(String days, String total, String km) => "$days/$total días · $km";
+  String historyOverlaySummary(String days, String total, String km) {
+    return '$days/$total días · $km';
+  }
 
   @override
-  String get powerSave => "Ahorro de energía";
+  String get powerSave => 'Ahorro de energía';
 
   @override
-  String get powerSaveTip => "El GPS toma una posición cada 30 s y las animaciones del mapa se detienen.";
+  String get powerSaveTip =>
+      'El GPS toma una posición cada 30 s y las animaciones del mapa se detienen.';
 
   @override
-  String lowBatteryWarn(String level) => "Batería al $level%. ¿Activar el ahorro de energía?";
+  String lowBatteryWarn(String level) {
+    return 'Batería al $level%. ¿Activar el ahorro de energía?';
+  }
 
   @override
-  String get syncTitle => "Sincronización";
+  String get syncTitle => 'Sincronización';
 
   @override
-  String get syncLead => "Los mensajes y el historial se guardan en el servidor y vuelven al cambiar de equipo.";
+  String get syncLead =>
+      'Los mensajes y el historial se guardan en el servidor y vuelven al cambiar de equipo.';
 
   @override
-  String get syncAccount => "Cuenta";
+  String get syncAccount => 'Cuenta';
 
   @override
-  String get syncPassword => "Contraseña";
+  String get syncPassword => 'Contraseña';
 
   @override
-  String get syncLogin => "Entrar";
+  String get syncLogin => 'Entrar';
 
   @override
-  String get syncLogout => "Salir";
+  String get syncLogout => 'Salir';
 
   @override
-  String syncLoggedIn(String call) => "Sesión de $call";
+  String syncLoggedIn(String call) {
+    return 'Sesión de $call';
+  }
 
   @override
-  String get syncNeedLogin => "Inicia sesión primero";
+  String get syncNeedLogin => 'Inicia sesión primero';
 
   @override
-  String get syncMode => "Modo";
+  String get syncMode => 'Modo';
 
   @override
-  String get syncModeOff => "Apagado";
+  String get syncModeOff => 'Apagado';
 
   @override
-  String get syncModeManual => "Manual";
+  String get syncModeManual => 'Manual';
 
   @override
-  String get syncModeAuto => "Automático";
+  String get syncModeAuto => 'Automático';
 
   @override
-  String get syncModeAutoHint => "El modo automático trae una vez al arrancar y luego usa el intervalo de arriba.";
+  String get syncModeAutoHint =>
+      'El modo automático trae una vez al arrancar y luego usa el intervalo de arriba.';
 
   @override
-  String get syncMessages => "Mensajes";
+  String get syncMessages => 'Mensajes';
 
   @override
-  String get syncTracks => "Historial";
+  String get syncTracks => 'Historial';
 
   @override
-  String get syncNow => "Sincronizar";
+  String get syncNow => 'Sincronizar';
 
   @override
-  String get syncRunDone => "Sincronizado";
+  String get syncRunDone => 'Sincronizado';
 
   @override
-  String get syncClear => "Borrar datos en la nube";
+  String get syncClear => 'Borrar datos en la nube';
 
   @override
-  String get syncClearHint => "Borra del servidor los mensajes, el historial y las copias de este indicativo. En el equipo no cambia nada.";
+  String get syncClearHint =>
+      'Borra del servidor los mensajes, el historial y las copias de este indicativo. En el equipo no cambia nada.';
 
   @override
-  String get syncClearAsk => "¿Borrar los datos en la nube?";
+  String get syncClearAsk => '¿Borrar los datos en la nube?';
 
   @override
-  String get syncClearDone => "Datos en la nube borrados";
+  String get syncClearDone => 'Datos en la nube borrados';
 
   @override
-  String get syncPlainHint => "La conexión es HTTP sin cifrar; la contraseña y el contenido no van cifrados.";
+  String get syncPlainHint =>
+      'La conexión es HTTP sin cifrar; la contraseña y el contenido no van cifrados.';
 
   @override
-  String get syncLastAt => "Última sincronización";
+  String get syncLastAt => 'Última sincronización';
 
   @override
-  String get syncNever => "Aún no se ha sincronizado";
+  String get syncNever => 'Aún no se ha sincronizado';
 
   @override
-  String get syncFailed => "Error de sincronización";
+  String get syncFailed => 'Error de sincronización';
 
   @override
-  String syncTrackSummary(String days, String points) => "$days días · $points puntos";
+  String syncTrackSummary(String days, String points) {
+    return '$days días · $points puntos';
+  }
 
   @override
-  String syncMsgSummary(String n) => "$n mensajes";
+  String syncMsgSummary(String n) {
+    return '$n mensajes';
+  }
 
   @override
-  String get syncBackupElsewhere => "Las copias en la nube se suben y se recuperan en la página de copias.";
+  String get syncBackupElsewhere =>
+      'Las copias en la nube se suben y se recuperan en la página de copias.';
 
   @override
-  String get syncNoWeb => "No disponible en la web";
+  String get syncNoWeb => 'No disponible en la web';
 
   @override
-  String get syncBusy => "Sincronizando";
+  String get syncBusy => 'Sincronizando';
 
   @override
-  String get backupCloud => "Copia en la nube";
+  String get backupCloud => 'Copia en la nube';
 
   @override
-  String get backupCloudUpload => "Subir";
+  String get backupCloudUpload => 'Subir';
 
   @override
-  String get backupCloudRestore => "Recuperar";
+  String get backupCloudRestore => 'Recuperar';
 
   @override
-  String get backupCloudHint => "Las copias en la nube no incluyen el historial; la sincronización lo guarda aparte.";
+  String get backupCloudHint =>
+      'Las copias en la nube no incluyen el historial; la sincronización lo guarda aparte.';
 
   @override
-  String get backupCloudDone => "Subido";
+  String get backupCloudDone => 'Subido';
 
   @override
-  String get backupCloudEmpty => "Aún no hay copias en la nube";
+  String get backupCloudEmpty => 'Aún no hay copias en la nube';
 
   @override
-  String get backupCloudFailed => "Error en la operación en la nube";
+  String get backupCloudFailed => 'Error en la operación en la nube';
 
   @override
-  String get syncServer => "Servidor";
+  String get syncServer => 'Servidor';
 
   @override
-  String get syncServerNow => "Dirección en uso";
+  String get syncServerNow => 'Dirección en uso';
 
   @override
-  String get syncServerHint => "Cambiar la dirección cierra la sesión. Los datos del servidor anterior no se mueven.";
+  String get syncServerHint =>
+      'Cambiar la dirección cierra la sesión. Los datos del servidor anterior no se mueven.';
 
   @override
-  String get syncCloudData => "Datos en el servidor";
+  String get syncCloudData => 'Datos en el servidor';
 
   @override
-  String get syncAccountHint => "La cuenta es la de la lista de acceso del servidor, la misma que usa la página de la conexión APRSNETCN.";
+  String get syncAccountHint =>
+      'La cuenta es la de la lista de acceso del servidor, la misma que usa la página de la conexión APRSNETCN.';
 
   @override
-  String get syncContent => "Qué se sincroniza";
+  String get syncContent => 'Qué se sincroniza';
 
   @override
-  String get syncContentHint => "Con ambos apagados solo se inicia sesión, sin enviar ni traer nada.";
+  String get syncContentHint =>
+      'Con ambos apagados solo se inicia sesión, sin enviar ni traer nada.';
 
   @override
-  String get syncAutoEvery => "Sincronizar cada";
+  String get syncAutoEvery => 'Sincronizar cada';
 
   @override
-  String syncEveryMin(String n) => "$n min";
+  String syncEveryMin(String n) {
+    return '$n min';
+  }
 
   @override
-  String get syncDevicesTitle => "Dispositivos con sesión";
+  String get syncDevicesTitle => 'Dispositivos con sesión';
 
   @override
-  String get syncDeviceThis => "Este dispositivo";
+  String get syncDeviceThis => 'Este dispositivo';
 
   @override
-  String get syncDeviceRemove => "Quitar";
+  String get syncDeviceRemove => 'Quitar';
 
   @override
-  String get syncDeviceRemoved => "Eliminado. Ese dispositivo tendrá que iniciar sesión otra vez.";
+  String get syncDeviceRemoved =>
+      'Eliminado. Ese dispositivo tendrá que iniciar sesión otra vez.';
 
   @override
-  String get syncBackups => "Copias en la nube";
+  String get syncBackups => 'Copias en la nube';
 
   @override
-  String syncBackupsCount(String n) => "$n en total";
+  String syncBackupsCount(String n) {
+    return '$n en total';
+  }
 
   @override
-  String get syncDeviceHint => "Estos son los dispositivos con sesión en este servidor. Si quitas uno, tendrá que iniciar sesión otra vez.";
+  String get syncDeviceHint =>
+      'Estos son los dispositivos con sesión en este servidor. Si quitas uno, tendrá que iniciar sesión otra vez.';
 
   @override
-  String get syncNoServer => "Primero rellena arriba la dirección del servidor APRSNETCN.";
+  String get syncNoServer =>
+      'Primero rellena arriba la dirección del servidor APRSNETCN.';
 
   @override
-  String get acnHttpPort => "Puerto HTTP";
+  String get acnHttpPort => 'Puerto HTTP';
 
   @override
-  String updatePkgWelcomeTitle(String v) => "Bienvenido a $v";
+  String updatePkgWelcomeTitle(String v) {
+    return 'Bienvenido a $v';
+  }
 
   @override
-  String get updatePkgWelcomeBody => "La nueva versión ya está instalada. El paquete sigue en la carpeta Descargas. Consérvalo para otro dispositivo o bórralo para liberar espacio.";
+  String get updatePkgWelcomeBody =>
+      'La nueva versión ya está instalada. El paquete sigue en la carpeta Descargas. Consérvalo para otro dispositivo o bórralo para liberar espacio.';
 
   @override
-  String get updatePkgInDownloads => "En Descargas";
+  String get updatePkgInDownloads => 'En Descargas';
 
   @override
-  String get updatePkgRemember => "Hacerlo siempre así";
+  String get updatePkgRemember => 'Hacerlo siempre así';
 
   @override
-  String get updatePkgDelete => "Borrar el paquete";
+  String get updatePkgDelete => 'Borrar el paquete';
 
   @override
-  String get updatePkgKeep => "Conservarlo";
+  String get updatePkgKeep => 'Conservarlo';
 
   @override
-  String get updatePkgKept => "El paquete queda en Descargas";
+  String get updatePkgKept => 'El paquete queda en Descargas';
 
   @override
-  String get updatePkgSigOk => "Firma verificada";
+  String get updatePkgSigOk => 'Firma verificada';
 
   @override
-  String get updatePkgSigBad => "La firma del paquete no coincide con la de este dispositivo, así que se borró. Descárgalo otra vez desde un canal oficial.";
+  String get updatePkgSigBad =>
+      'La firma del paquete no coincide con la de este dispositivo, así que se borró. Descárgalo otra vez desde un canal oficial.';
 
   @override
-  String get updatePkgSigUnknown => "No se pudo leer la firma del paquete, así que se borró. Vuelve a descargarlo.";
+  String get updatePkgSigUnknown =>
+      'No se pudo leer la firma del paquete, así que se borró. Vuelve a descargarlo.';
 
   @override
-  String get updatePkgNoFile => "Ese paquete ya no está en Descargas. Descárgalo otra vez.";
+  String get updatePkgNoFile =>
+      'Ese paquete ya no está en Descargas. Descárgalo otra vez.';
 
   @override
-  String get updatePkgAction => "Paquete de actualización";
+  String get updatePkgAction => 'Paquete de actualización';
 
   @override
-  String get updatePkgAfterUpdate => "Tras actualizar";
+  String get updatePkgAfterUpdate => 'Tras actualizar';
 
   @override
-  String get updatePkgActionAsk => "Preguntar cada vez";
+  String get updatePkgActionAsk => 'Preguntar cada vez';
 
   @override
-  String get updatePkgActionDelete => "Borrarlo";
+  String get updatePkgActionDelete => 'Borrarlo';
 
   @override
-  String get updatePkgActionKeep => "Conservar siempre";
+  String get updatePkgActionKeep => 'Conservar siempre';
 
   @override
-  String get updatePkgSigChecking => "Comprobando la firma";
+  String get updatePkgSigChecking => 'Comprobando la firma';
 
   @override
-  String get updatePkgSigMismatch => "La firma no coincide con este dispositivo";
+  String get updatePkgSigMismatch =>
+      'La firma no coincide con este dispositivo';
 
   @override
-  String get updatePkgSigUnchecked => "No se pudo leer la firma";
+  String get updateSigMismatchTitle =>
+      'Firma distinta: no se puede sobrescribir';
 
   @override
-  String connectingChannel(String name) => "Conectando con $name";
+  String get updateSigMismatchHelp =>
+      'Este APK tiene una firma distinta a la de APRSLocus instalada, así que Android rechazará la instalación. La clave de firma cambió en 2.2.0: si usas 2.1.x o anterior, exporta primero una copia de seguridad, desinstala la versión antigua y luego instala este APK.';
 
   @override
+  String get updateSigGoBackup => 'Copiar primero';
 
   @override
+  String get updatePkgSigUnchecked => 'No se pudo leer la firma';
 
   @override
+  String connectingChannel(String name) {
+    return 'Conectando con $name';
+  }
 
   @override
+  String get updatePkgWhatsNew => 'Novedades de esta versión';
 
   @override
+  String get updatePkgWelcomeHello => 'La nueva versión ya está instalada.';
 
   @override
+  String get updatePkgDeleteTitle => '¿Conservar el instalador?';
 
   @override
-  String get updatePkgWhatsNew => "Novedades de esta versión";
+  String get powerSaveOn => 'El ahorro de energía está activo';
 
   @override
-  String get updatePkgWelcomeHello => "La nueva versión ya está instalada.";
+  String get powerSaveTurnOff => 'Desactivar el ahorro';
 
   @override
-  String get updatePkgDeleteTitle => "¿Conservar el instalador?";
+  String get powerSaveNotice => 'Mostrarlo en pantalla';
 
   @override
+  String get msgResend => 'Reenviar mensajes';
 
   @override
+  String get msgResendTip => 'Se reenvía si no llega acuse.';
 
   @override
+  String get msgResendGap => 'Reenviar cada';
 
   @override
+  String get msgResendTimes => 'Intentos';
 
   @override
-  String get powerSaveOn => "El ahorro de energía está activo";
+  String msgResendSeconds(String n) {
+    return 'Cada $n s';
+  }
 
   @override
-  String get powerSaveTurnOff => "Desactivar el ahorro";
+  String msgResendCount(String n) {
+    return '$n veces';
+  }
 
   @override
-  String get powerSaveNotice => "Mostrarlo en pantalla";
+  String msgResendPlan(String gap, String max) {
+    return 'Se reenvía cada $gap s · máx. $max';
+  }
 
   @override
-  String get msgResend => "Reenviar mensajes";
+  String msgResendWaiting(String s, String done, String max) {
+    return 'Reenvía en $s s · $done/$max hechos';
+  }
 
   @override
-  String get msgResendTip => "Se reenvía si no llega acuse.";
+  String msgResendFailed(String max) {
+    return 'Reenviado $max veces sin acuse';
+  }
 
   @override
-  String get msgResendGap => "Reenviar cada";
+  String msgResendOk(String times) {
+    return 'Acuse tras $times reenvío(s)';
+  }
 
   @override
-  String get msgResendTimes => "Intentos";
+  String get lowBatteryAsk => 'Preguntar con batería baja';
 
   @override
-  String msgResendSeconds(String n) => "Cada $n s";
+  String get msgResendTapRetry => 'toca para reenviar';
 
   @override
-  String msgResendCount(String n) => "$n veces";
+  String get msgResendNoLink =>
+      'Ahora no hay enlace disponible, así que no puede salir.';
 
   @override
-  String msgResendPlan(String gap, String max) => "Se reenvía cada $gap s · máx. $max";
-
-  @override
-  String msgResendWaiting(String s, String done, String max) => "Reenvía en $s s · $done/$max hechos";
-
-  @override
-  String msgResendFailed(String max) => "Reenviado $max veces sin acuse";
-
-  @override
-  String msgResendOk(String times) => "Acuse tras $times reenvío(s)";
-
-  @override
-  String get lowBatteryAsk => "Preguntar con batería baja";
-
-  @override
-  String get msgResendTapRetry => "toca para reenviar";
-
-  @override
-  String get msgResendNoLink => "Ahora no hay enlace disponible, así que no puede salir.";
-
-  @override
-  String get msgResendStopped => "Reenvío cancelado";
+  String get msgResendStopped => 'Reenvío cancelado';
 
   @override
   String get rigLinkTitle => 'Hamlib (PC)';
 
   @override
-  String get rigLinkLead => 'Controla frecuencia, modo y PTT mediante rigctld. El rigctld local solo funciona en Windows / Linux / macOS; un teléfono puede conectarse al rigctld de un PC o Raspberry Pi en la misma LAN.';
+  String get rigLinkLead =>
+      'Controla frecuencia, modo y PTT mediante rigctld. El rigctld local solo funciona en Windows / Linux / macOS; un teléfono puede conectarse al rigctld de un PC o Raspberry Pi en la misma LAN.';
 
   @override
-  String get rigConnection => "Conexión";
+  String get rigConnection => 'Conexión';
 
   @override
-  String get rigAddr => "Dirección";
+  String get rigAddr => 'Dirección';
 
   @override
-  String get rigAddrHint => "La máquina donde corre rigctld";
+  String get rigAddrHint => 'La máquina donde corre rigctld';
 
   @override
-  String get rigStatus => "Estado";
+  String get rigStatus => 'Estado';
 
   @override
-  String get rigFreqMhz => "Frecuencia (MHz)";
+  String get rigFreqMhz => 'Frecuencia (MHz)';
 
   @override
-  String get rigMode => "Modo";
+  String get rigMode => 'Modo';
 
   @override
-  String get rigControl => "Control";
+  String get rigControl => 'Control';
 
   @override
-  String get rigApply => "Aplicar a la radio";
+  String get rigApply => 'Aplicar a la radio';
 
   @override
-  String get rigPttTest => "Transmitir 3 s";
+  String get rigPttTest => 'Transmitir 3 s';
 
   @override
-  String get rigConnectNow => "Conectar";
+  String get rigConnectNow => 'Conectar';
 
   @override
-  String get rigTxLink => "Transmisión";
+  String get rigTxLink => 'Transmisión';
 
   @override
-  String get rigKeyTxTitle => "Pulsar PTT al transmitir";
+  String get rigKeyTxTitle => 'Pulsar PTT al transmitir';
 
   @override
-  String get rigTxFreq => "Frecuencia de transmisión";
+  String get rigTxMode => 'Modo TX';
+
+  @override
+  String get rigTxModeKeep => 'Mantener';
+
+  @override
+  String get rigTxFreq => 'Frecuencia de transmisión';
 
   @override
   String get rigDaemonCard => 'rigctld en este PC (solo escritorio)';
 
   @override
-  String get rigDaemonSwitch => "Iniciarlo desde APRSLocus";
+  String get rigDesktopOnlyHint =>
+      'Un teléfono o tableta no puede iniciar un rigctld local. Usa Conexión para apuntar a un PC o Raspberry Pi con rigctld en la misma LAN; los usuarios avanzados pueden ejecutar rigctld en Termux y usar 127.0.0.1.';
 
   @override
-  String get rigDaemonModel => "Número de modelo";
+  String get rigDaemonSwitch => 'Iniciarlo desde APRSLocus';
 
   @override
-  String get rigDaemonDevice => "Puerto serie";
+  String get rigDaemonModel => 'Número de modelo';
 
   @override
-  String get rigDaemonBaud => "Velocidad";
+  String get rigDaemonDevice => 'Puerto serie';
 
   @override
-  String get rigDaemonState => "Estado";
+  String get rigDaemonBaud => 'Velocidad';
 
   @override
-  String get rigDaemonRunning => "En marcha";
+  String get rigDaemonPickModel => 'Elegir modelo de la lista';
 
   @override
-  String get rigDaemonStopped => "Detenido";
+  String get rigDaemonNoModels =>
+      'Sin lista de modelos: comprueba rigctld o escribe el número a mano.';
 
   @override
-  String get rigDaemonStarting => "Iniciando…";
+  String get rigScanPorts => 'Buscar puertos serie';
 
   @override
-  String get rigDaemonExe => "Programa";
+  String get rigNoPorts => 'No se encontraron puertos; escribe uno a mano.';
 
   @override
-  String get rigDaemonRestart => "Reiniciar rigctld";
+  String get rigDaemonPtt => 'Método PTT';
 
   @override
-  String get rigDaemonNoBinary => "No se encontró rigctld. Instala Hamlib o usa la dirección de arriba.";
+  String get rigDaemonLog => 'Registro de rigctld';
 
   @override
-  String get rigDaemonNoModel => "Primero pon el número de modelo.";
+  String get rigDaemonLogEmpty => 'Sin salida';
 
   @override
-  String get rigDaemonInUse => "Ese puerto está ocupado. Puede que otro rigctld siga abierto.";
+  String get rigDaemonState => 'Estado';
 
   @override
-  String get rigDaemonExited => "rigctld arrancó y se cerró. Revisa el modelo y el puerto serie.";
+  String get rigDaemonRunning => 'En marcha';
 
   @override
-  String get rigDaemonTimeout => "rigctld está en marcha pero su puerto no responde.";
+  String get rigDaemonStopped => 'Detenido';
 
   @override
-  String get rigDaemonFailed => "rigctld no arranca.";
+  String get rigDaemonStarting => 'Iniciando…';
 
   @override
-  String get rigDaemonUnsupported => "Esta plataforma no puede iniciar rigctld.";
+  String get rigDaemonExe => 'Programa';
 
   @override
-  String get rigDaemonPort => "Puerto";
+  String get rigDaemonRestart => 'Reiniciar rigctld';
 
   @override
-  String get ossHamlib => "Hamlib · control de radio";
+  String get rigDaemonNoBinary =>
+      'No se encontró rigctld. Instala Hamlib o usa la dirección de arriba.';
 
   @override
-  String get ossAllLicenses => "Licencias de código abierto";
+  String get rigDaemonNoModel => 'Primero pon el número de modelo.';
 
   @override
-  String get ossView => "Ver";
+  String get rigDaemonInUse =>
+      'Ese puerto está ocupado. Puede que otro rigctld siga abierto.';
 
   @override
-  String get ossBundledNote => "El instalador de Windows incluye rigctld de Hamlib, distribuido bajo GPL-2.0-or-later.";
+  String get rigDaemonExited =>
+      'rigctld arrancó y se cerró. Revisa el modelo y el puerto serie.';
 
   @override
-  String get onAirTitle => "On-Air Friends";
+  String get rigDaemonTimeout =>
+      'rigctld está en marcha pero su puerto no responde.';
 
   @override
-  String get onAirOff => "Apagado";
+  String get rigDaemonFailed => 'rigctld no arranca.';
 
   @override
-  String get onAirNoFreq => "Sin frecuencia";
+  String get rigDaemonUnsupported =>
+      'Esta plataforma no puede iniciar rigctld.';
 
   @override
-  String get onAirNeedServer => "Conecta un servidor APRS";
+  String get rigDaemonPort => 'Puerto';
 
   @override
-  String onAirFriendCount(String n) => "$n estaciones";
+  String get ossHamlib => 'Hamlib · control de radio';
 
   @override
-  String get onAirLead => "La frecuencia de escucha va en el comentario del beacon y la ve quien tenga On-Air Friends activo.";
+  String get ossAllLicenses => 'Licencias de código abierto';
 
   @override
-  String get onAirEnable => "Activar On-Air Friends";
+  String get ossView => 'Ver';
 
   @override
-  String get onAirFreq => "Frecuencia de escucha";
+  String get ossBundledNote =>
+      'El instalador de Windows incluye rigctld de Hamlib, distribuido bajo GPL-2.0-or-later.';
 
   @override
-  String get onAirMode => "Modo";
+  String get onAirTitle => 'On-Air Friends';
 
   @override
-  String get onAirExtra => "Extra";
+  String get onAirOff => 'Apagado';
 
   @override
-  String get onAirExtraHint => "Antena, potencia; puede ir vacío";
+  String get onAirNoFreq => 'Sin frecuencia';
 
   @override
-  String get onAirSave => "Guardar";
+  String get onAirNeedServer => 'Conecta un servidor APRS';
 
   @override
-  String get onAirSaved => "Guardado";
+  String onAirFriendCount(String n) {
+    return '$n estaciones';
+  }
 
   @override
-  String get onAirFreqBad => "Escribe la frecuencia así: 145.500";
+  String get onAirLead =>
+      'La frecuencia de escucha va en el comentario del beacon y la ve quien tenga On-Air Friends activo.';
 
   @override
-  String get onAirFriends => "Estaciones en el aire";
+  String get onAirEnable => 'Activar On-Air Friends';
 
   @override
-  String get onAirEmpty => "Nadie con esto activo en los últimos 30 minutos.";
+  String get onAirFreq => 'Frecuencia de escucha';
 
   @override
-  String get onAirFilterFreq => "Filtrar por frecuencia";
+  String get onAirMode => 'Modo';
 
   @override
-  String get onAirFilterAll => "Todo";
+  String get onAirExtra => 'Extra';
 
   @override
-  String get onAirQso => "Quedar en contacto";
+  String get onAirExtraHint => 'Antena, potencia; puede ir vacío';
 
   @override
-  String get onAirQsoHint => "Escribe una línea para quedar";
+  String get onAirLegacyCompat => 'Compatibilidad con versiones antiguas';
 
   @override
-  String get onAirQsoSend => "Enviar";
+  String get onAirLegacyCompatHint =>
+      'También escribe el segmento OAF: antiguo para que los clientes 2.1.5 y anteriores lo lean. El comentario se alarga.';
 
   @override
-  String get onAirQsoSent => "Enviado";
+  String get onAirSave => 'Guardar';
 
   @override
-  String get onAirQsoNoLink => "Ningún enlace de mensajes está conectado. Conecta uno en «Servidor».";
+  String get onAirSaved => 'Guardado';
 
   @override
-  String get onAirTtlNote => "En línea significa oído en los últimos 30 minutos.";
+  String get onAirFreqBad => 'Escribe la frecuencia así: 145.500';
 
   @override
-  String get satQso => "QSO por satélite";
+  String get onAirFriends => 'Estaciones en el aire';
 
   @override
-  String get satLead => "Sincroniza la efeméride, elige un satélite y el próximo paso sale con tu baliza.";
+  String get onAirEmpty => 'Nadie con esto activo en los últimos 30 minutos.';
 
   @override
-  String get satSync => "Sincronizar efeméride";
+  String get onAirFilterFreq => 'Filtrar por frecuencia';
 
   @override
-  String get satSyncOk => "Efeméride actualizada";
+  String get onAirFilterAll => 'Todo';
 
   @override
-  String get satSyncFail => "No se pudo descargar la efeméride, inténtalo más tarde";
+  String get onAirQso => 'Quedar en contacto';
 
   @override
-  String get satSatellite => "Satélite";
+  String get onAirQsoHint => 'Escribe una línea para quedar';
 
   @override
-  String get satNextPass => "Próximo paso";
+  String get onAirQsoSend => 'Enviar';
 
   @override
-  String satPass(String pass, String el) => "$pass · máx $el°";
+  String get onAirQsoSent => 'Enviado';
 
   @override
-  String get satNoPass => "Sin paso en 24 horas";
+  String get onAirQsoNoLink =>
+      'Ningún enlace de mensajes está conectado. Conecta uno en «Servidor».';
 
   @override
-  String get satNeedSync => "Sincroniza la efeméride primero";
+  String get onAirTtlNote =>
+      'En línea significa oído en los últimos 30 minutos.';
 
   @override
-  String get satEstimate => "Los pasos se calculan con la efeméride y pueden desviarse unos minutos.";
+  String get satQso => 'QSO por satélite';
 
   @override
-  String satFriend(String name, String pass) => "$name $pass";
+  String get satLead =>
+      'Sincroniza la efeméride, elige un satélite y el próximo paso sale con tu baliza.';
 
   @override
-  String onAirSameFreq(String n) => "$n en tu frecuencia";
+  String get satSync => 'Sincronizar efeméride';
 
   @override
-  String get mapOnlyOnAir => "Solo amigos On-Air";
+  String get satSyncOk => 'Efeméride actualizada';
 
   @override
-  String get satAddTle => "Añadir satélite";
+  String get satSyncFail =>
+      'No se pudo descargar la efeméride, inténtalo más tarde';
 
   @override
-  String get satTlePaste => "Pega tres líneas: el nombre y las dos líneas de datos";
+  String get satSatellite => 'Satélite';
 
   @override
-  String get satTleBad => "El TLE no es válido";
+  String get satNextPass => 'Próximo paso';
 
   @override
-  String get satDelete => "Eliminar";
+  String satPass(String pass, String el) {
+    return '$pass · máx $el°';
+  }
 
   @override
-  String get satCustom => "Personalizado";
+  String get satNoPass => 'Sin paso en 24 horas';
 
   @override
-  String get onAirModeCustom => "Personalizado";
+  String get satNeedSync => 'Sincroniza la efeméride primero';
 
   @override
-  String get onAirModeCustomHint => "Modo, p. ej. FM";
+  String get satEstimate =>
+      'Los pasos se calculan con la efeméride y pueden desviarse unos minutos.';
 
   @override
-  String get onAirModeBad => "El modo solo admite letras, dígitos y + / .";
+  String satFriend(String name, String pass) {
+    return '$name $pass';
+  }
 
+  @override
+  String onAirSameFreq(String n) {
+    return '$n en tu frecuencia';
+  }
+
+  @override
+  String get mapOnlyOnAir => 'Solo amigos On-Air';
+
+  @override
+  String get satAddTle => 'Añadir satélite';
+
+  @override
+  String get satTlePaste =>
+      'Pega tres líneas: el nombre y las dos líneas de datos';
+
+  @override
+  String get satTleBad => 'El TLE no es válido';
+
+  @override
+  String get satDelete => 'Eliminar';
+
+  @override
+  String get satCustom => 'Personalizado';
+
+  @override
+  String get featureModeTitle => 'Modos y funciones';
+
+  @override
+  String get featureModeDesc => 'Modo ligero, modo satélite APRS y módulos';
+
+  @override
+  String get featureModes => 'Modos';
+
+  @override
+  String get satMode => 'Modo satélite APRS';
+
+  @override
+  String get satModeDesc =>
+      'Pasos, Doppler y frecuencias; la ruta RF usa la ruta satelital (ARISS por defecto).';
+
+  @override
+  String get satModeOpen => 'Abrir panel satelital';
+
+  @override
+  String get satElevation => 'Elevación';
+
+  @override
+  String get satRange => 'Distancia';
+
+  @override
+  String get satRangeRate => 'Tasa de distancia';
+
+  @override
+  String get satUplink => 'Enlace ascendente';
+
+  @override
+  String get satDownlink => 'Enlace descendente';
+
+  @override
+  String get satDoppler => 'Corrección Doppler';
+
+  @override
+  String get satPath => 'Ruta satelital';
+
+  @override
+  String get satPathHint =>
+      'En modo satélite la ruta RF de TNC / audio usa este valor (ARISS para ISS APRS).';
+
+  @override
+  String get satCopyDown => 'Copiar enlace descendente';
+
+  @override
+  String get satUseAsOnAir => 'Usar como mi frecuencia de escucha';
+
+  @override
+  String get satAos => 'AOS';
+
+  @override
+  String get satLos => 'LOS';
+
+  @override
+  String get satNoPosition =>
+      'Espera una posición para calcular elevación/azimut.';
+
+  @override
+  String get satDopplerHint =>
+      'El enlace ascendente se compensa para llegar a la frecuencia nominal en el satélite; el descendente sigue la frecuencia recibida.';
+
+  @override
+  String get satCopied => 'Copiado';
+
+  @override
+  String get satPoint => 'Apuntar al satélite';
+
+  @override
+  String get satPointHint =>
+      'Gira el teléfono siguiendo la flecha; la elevación indica cuánto subirlo.';
+
+  @override
+  String get satPointNoCompass =>
+      'Este dispositivo no tiene brújula; no se puede mostrar la dirección relativa.';
+
+  @override
+  String get satPointBelow =>
+      'El satélite está bajo el horizonte; espera el siguiente paso.';
+
+  @override
+  String get satPointTurnRight => 'Gira a la derecha';
+
+  @override
+  String get satPointTurnLeft => 'Gira a la izquierda';
+
+  @override
+  String get satPointAligned => 'Alineado';
+
+  @override
+  String get satPointElev => 'Eleva';
+
+  @override
+  String get satPointTarget => 'Azimut objetivo';
+
+  @override
+  String get satMini => 'Ventana mini';
+
+  @override
+  String get satMiniOn => 'Ventana mini activa: envía balizas desde otra app';
+
+  @override
+  String get satMiniOff => 'Ventana mini cerrada';
+
+  @override
+  String get satMiniPermission =>
+      'La ventana mini necesita el permiso \"mostrar sobre otras apps\"';
+
+  @override
+  String get satMiniUnsupported =>
+      'La ventana mini solo está disponible en Android';
+
+  @override
+  String get satMiniTip =>
+      'Al activarla, una ventana flota sobre otras apps: cuenta atrás del paso, azimut/elevación, frecuencias con Doppler y baliza en un toque.';
+
+  @override
+  String get satSent => 'Enviado';
+
+  @override
+  String get satCatalog => 'Catálogo de satélites';
+
+  @override
+  String get satPasses => 'Pasos';
+
+  @override
+  String get satFavorites => 'Favoritos';
+
+  @override
+  String get satFavHint =>
+      'Los pasos solo calculan satélites favoritos. Toca la estrella para añadir.';
+
+  @override
+  String get satNoFavorites =>
+      'Sin favoritos. Marca algunos satélites para llenar la lista de pasos.';
+
+  @override
+  String get satFavAprs => 'Marcar satélites APRS';
+
+  @override
+  String get sat24h => '24 h';
+
+  @override
+  String get sat48h => '48 h';
+
+  @override
+  String get sat72h => '72 h';
+
+  @override
+  String get satAutoDoppler => 'Doppler automático';
+
+  @override
+  String get satAutoDopplerHint =>
+      'Durante un paso, envía el enlace descendente corregido por Doppler a la radio cada 2 s (rigctld).';
+
+  @override
+  String get satTransponders => 'Transpondedores';
+
+  @override
+  String get satNoTransponders =>
+      'Sin transpondedor integrado; introduce el enlace ascendente/descendente a mano.';
+
+  @override
+  String get satApply => 'Aplicar';
+
+  @override
+  String get satRigOff =>
+      'Radio no conectada: conecta rigctld en Control de radio';
+
+  @override
+  String get satHeading => 'Rumbo';
+
+  @override
+  String get satPhonePitch => 'Inclinación';
+
+  @override
+  String get satTone => 'Tono';
+
+  @override
+  String get satTune => 'Sintonizar radio';
+
+  @override
+  String get satLinkNeeded =>
+      'Los satélites necesitan un enlace RF TNC / audio; el actual es de red.';
+
+  @override
+  String get satAosNow => '¡AOS, satélite visible!';
+
+  @override
+  String get satInPass => 'En paso';
+
+  @override
+  String get satWaitAos => 'Esperando AOS';
+
+  @override
+  String get satPassOver => 'Paso terminado';
+
+  @override
+  String get onAirModeCustom => 'Personalizado';
+
+  @override
+  String get onAirModeCustomHint => 'Modo, p. ej. FM';
+
+  @override
+  String get onAirModeBad => 'El modo solo admite letras, dígitos y + / .';
+
+  @override
+  String get qsyRequest => 'Solicitud QSY';
+
+  @override
+  String get qsySetMine => 'Usar como mi frecuencia de escucha';
+
+  @override
+  String get qsySetDone => 'Fijada como frecuencia de escucha';
+
+  @override
+  String get qsyAuto => 'Piden un QSY automático (puedes rechazar)';
+
+  @override
+  String get qsyNow => 'Piden un QSY inmediato';
+
+  @override
+  String get qsyManual => 'Piden un QSY manual';
 }

@@ -1,9 +1,9 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
-    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+    show kIsWeb, defaultTargetPlatform, TargetPlatform, compute;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -4744,6 +4744,15 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  /// 地图只显示最近 N 小时听到的台站；0 = 全部。
+  void setMapRecentHours(int v) {
+    final n = v < 0 ? 0 : (v > 72 ? 72 : v);
+    if (mapRecentHours == n) return;
+    mapRecentHours = n;
+    persist();
+    _notify();
+  }
+
   /// 地图「锁定地图中心」的三态：0 关 / 1 锁定中心·正北朝上 / 2 锁定中心·航向朝上。
   ///
   /// 用户要求「航向锁定选择每次启动后都要保持」：它原来是地图页的 State 字段
@@ -5773,6 +5782,10 @@ class AppState extends ChangeNotifier {
   /// 打开后忽略该阈值、**始终**绘制 —— 栅格与矢量两套地图共用。
   bool mapLabelsAlways = false;
 
+  /// 地图上只显示最近 N 小时听到的台站；0 = 全部。
+  /// 桌面/弱机上台站上万时，旧台站会把首帧和拖动拖死。
+  int mapRecentHours = 6;
+
   /// 地图「锁定地图中心」三态（见 [setMapFollowMode]）：0 关 / 1 正北朝上 / 2 航向朝上。
   /// 默认关 —— 与原来一致，不锁就不跟着跑。
   int mapFollowMode = 0;
@@ -6136,6 +6149,7 @@ class AppState extends ChangeNotifier {
     filterRadius = 300;
     heatLevel = 1;
     mapLabelsAlways = false;
+    mapRecentHours = 6;
     mapFollowMode = 0;
     stationFilter = const StationFilter();
     applyFilterToMap = false;
@@ -6739,9 +6753,9 @@ class AppState extends ChangeNotifier {
   final ValueNotifier<int> tick = ValueNotifier<int>(0);
 
   // ─── 设置持久化 ───
-  Future<void> _loadPrefs() async {
+  Future<void> _loadPrefs() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await SharedPreferences.getInstance();
       myCall = p.getString('myCall') ?? myCall;
       // 旧版本存整数（0 = 无后缀，1–15 = 带数字后缀）：两种类型都认，
       // 认不出的值一律回到「无后缀」，而不是把脏字符串当成呼号的一部分发出去。
@@ -6760,7 +6774,7 @@ class AppState extends ChangeNotifier {
       beaconAutoAsked = p.getBool('beaconAutoAsked') ?? beaconAutoAsked;
     dataNoticeAccepted = p.getBool('dataNoticeAccepted') ?? false;
     // 单独同意（用户协议 V2.0 附件一）：与上面那份告知分开存、分开读。
-    await consent.load();
+    await consent.load();
     agentNoticeAccepted = p.getBool('agentNoticeAccepted') ?? false;
       beaconInterval = p.getInt('beaconInterval') ?? beaconInterval;
       beaconNetInterval =
@@ -6943,6 +6957,7 @@ class AppState extends ChangeNotifier {
       filterRadius = p.getInt('filterRadius') ?? filterRadius;
       heatLevel = (p.getInt('heatLevel') ?? heatLevel).clamp(0, 2);
       mapLabelsAlways = p.getBool('mapLabelsAlways') ?? mapLabelsAlways;
+      mapRecentHours = p.getInt('mapRecentHours') ?? mapRecentHours;
       // 地图锁定中心的三态：认不出的值夹回 0..2（改坏 / 旧版不写这一项）
       mapFollowMode = (p.getInt('mapFollowMode') ?? mapFollowMode).clamp(0, 2);
       // 台站筛选：启动后保持上次那一套（含脏值回落，见 StationFilter.fromJson）
@@ -7108,7 +7123,7 @@ class AppState extends ChangeNotifier {
       await audio.load();
       await pkwdwpl.load();
       await nmeaGps.load();
-      await box.load();
+      await box.load();
       // 远程限制名单：启动就查一次（放在配置载入之后 —— 要用到 myFullCall）。
       // ⚠ 用 timeout 把"等它"限制在 400ms：只有 prefs 读 + 缓存比对这么快。
       // 联网那份**不会**被取消（超时只是不再等它），会在后台跑完并自己通知 ——
@@ -7128,7 +7143,7 @@ class AppState extends ChangeNotifier {
           .timeout(const Duration(milliseconds: 400), onTimeout: () {});
       // 强提醒（官网下发）：同样启动就查一次、同样只等 400ms。
       await refreshStrongNotice()
-          .timeout(const Duration(milliseconds: 400), onTimeout: () {});
+          .timeout(const Duration(milliseconds: 400), onTimeout: () {});
       final savedLat = p.getDouble('myLat');
       final savedLng = p.getDouble('myLng');
       if (savedLat != null && savedLng != null) {
@@ -7226,18 +7241,16 @@ class AppState extends ChangeNotifier {
           ..addAll(d.hits);
         _subJson = subRaw;
       }
-      // 加载收藏/手动联系人
-      _loadStations(p);
-      // 数据维护：若用户开启了「台站保留天数」，启动时顺带清一次过时台站
-      // （放在 _loadStations 之后，且不会碰收藏/手动条目）。
-      _autoPruneStations();
+      // 收藏/手动联系人先不在这里解析：几千条台站会让首帧等上几秒。
+      // 先让界面出来，再在首帧之后补加载（见 _afterFirstFrame）。
       // 应用保存的主题（深色/自定义色）——必须在 initialized 前，避免先渲染默认皮肤
       // 主题要在 applySavedTheme 之前加载：后者会读当前主题的令牌覆写
-      await ThemeController.instance.load(p);
+      await ThemeController.instance.load(p);
       applySavedTheme();
       initialized = true;
       _applyOrientation();
       _notify();
+      unawaited(_loadStationsSoon(p));
       // 「本机 rigctld」开着就顺手起一份：开关是用户的意图，不该每次开软件
       // 都回来再点一次。起不来只在电台控制页说一句，不影响别的。
       if (rigLocalOn) unawaited(startRigDaemon());
@@ -7247,6 +7260,16 @@ class AppState extends ChangeNotifier {
       _applyOrientation();
       _notify();
     }
+  }
+
+  /// 首帧之后补加载台站：几千条 JSON 解析不再挡启动画面。
+  Future<void> _loadStationsSoon(SharedPreferences p) async {
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    if (_disposed) return;
+    await _loadStations(p);
+    _autoPruneStations();
+    _bumpStationsVersion();
+    _notify();
   }
 
   /// 保存当前设置到本地（重启后保留）
@@ -7409,6 +7432,7 @@ class AppState extends ChangeNotifier {
     await p.setInt('filterRadius', filterRadius);
     await p.setInt('heatLevel', heatLevel);
     await p.setBool('mapLabelsAlways', mapLabelsAlways);
+    await p.setInt('mapRecentHours', mapRecentHours);
     await p.setInt('mapFollowMode', mapFollowMode);
     await p.setString('stationFilterJson', jsonEncode(stationFilter.toJson()));
     await p.setBool('applyFilterToMap', applyFilterToMap);
@@ -12355,84 +12379,46 @@ class AppState extends ChangeNotifier {
   }
 
   /// 加载台站列表（含收藏和手动添加的）
-  void _loadStations(SharedPreferences p) {
+  Future<void> _loadStations(SharedPreferences p) async {
     final json = p.getString('stations');
     if (json == null || json.isEmpty) return;
+    List<Station> parsed;
     try {
-      final list = jsonDecode(json) as List;
-      for (final j in list) {
-        final m = j as Map<String, dynamic>;
-        final call = m['call'] as String;
-        // 如果台站已从 APRS 收到，只恢复收藏/手动标记
-        final idx = stations.indexWhere((s) => s.call == call);
-        if (idx >= 0) {
-          stations[idx].favorite = m['favorite'] as bool? ?? false;
-          stations[idx].manual = m['manual'] as bool? ?? false;
-          stations[idx].remote = m['remote'] as bool? ?? false;
-          stations[idx].heardVia =
-              m['via'] as String? ?? stations[idx].heardVia;
-          stations[idx].path = m['path'] as String?;
-          final savedToCall = m['toCall'] as String?;
-          if (savedToCall != null && savedToCall.isNotEmpty) {
-            stations[idx].toCall = savedToCall;
-          }
-          final apMap = m['aprslocus'];
-          if (apMap is Map) {
-            stations[idx].aprslocus = apMap.map(
-              (k, v) => MapEntry(k.toString(), v.toString()),
-            );
-          }
-        } else {
-          final apMap = m['aprslocus'];
-          final favorite = m['favorite'] as bool? ?? false;
-          final manual = m['manual'] as bool? ?? false;
-          final sym = m['symbol'] as String? ?? '/';
-          // 国家筛选：非收藏/手动且不匹配所选国家的历史台站不加载
-          // 开启「其他台站」时放行特殊类型（中继 R/#、气象 W/w、FMO i）
-          final special =
-              receiveOthers &&
-              (sym == 'R' ||
-                  sym == '#' ||
-                  sym == 'W' ||
-                  sym == 'w' ||
-                  sym == 'i');
-          if (!favorite && !manual && !_matchReceiveFilter(call) && !special)
-            continue;
-          stations.add(
-            Station(
-              call: call,
-              symbol: sym,
-              lat: (m['lat'] as num?)?.toDouble() ?? 0,
-              lng: (m['lng'] as num?)?.toDouble() ?? 0,
-              lastHeard: DateTime.fromMillisecondsSinceEpoch(
-                m['lastHeard'] as int? ?? 0,
-              ),
-              status: St.values[m['status'] as int? ?? 0],
-              comment: m['comment'] as String?,
-              favorite: favorite,
-              manual: manual,
-              remote: m['remote'] as bool? ?? false,
-              heardVia: m['via'] as String?,
-              path: m['path'] as String?,
-              toCall: (m['toCall'] as String?)?.isNotEmpty == true
-                  ? m['toCall'] as String?
-                  : null,
-              aprslocus: apMap is Map
-                  ? apMap.map((k, v) => MapEntry(k.toString(), v.toString()))
-                  : null,
-            ),
-          );
+      // 几千条台站对象在主 isolate 构造会把首帧/启动卡住；放到后台 isolate。
+      parsed = await compute(_parseSavedStations, json);
+    } catch (_) {
+      return;
+    }
+    for (final saved in parsed) {
+      final idx = stations.indexWhere((s) => s.call == saved.call);
+      if (idx >= 0) {
+        final s = stations[idx];
+        s.favorite = saved.favorite;
+        s.manual = saved.manual;
+        s.remote = saved.remote;
+        s.heardVia = saved.heardVia;
+        s.path = saved.path;
+        if (saved.toCall != null) s.toCall = saved.toCall;
+        s.aprslocus = saved.aprslocus;
+      } else {
+        final sym = saved.symbol;
+        final special = receiveOthers &&
+            (sym == 'R' ||
+                sym == '#' ||
+                sym == 'W' ||
+                sym == 'w' ||
+                sym == 'i');
+        if (!saved.favorite &&
+            !saved.manual &&
+            !_matchReceiveFilter(saved.call) &&
+            !special) {
+          continue;
         }
+        stations.add(saved);
       }
-    } catch (_) {}
+    }
   }
 
-  // ─── 备份 / 恢复 ───
-
-  /// 备份导出前的强制落盘：把只在内存里、还没写进偏好的东西先写下去。
-  ///
-  /// 不加这一步，用户「刚加完收藏就点导出」时导出的会是旧快照 —— 备份功能里
-  /// 这种静默缺失最致命：用户以为备份里有，直到恢复那天才发现没有。
   Future<void> flushForBackup() async {
     await persistNow();
     await _saveMessagesNow();
@@ -14737,4 +14723,36 @@ class ConnStatus {
         return l.connDemoBeacon;
     }
   }
+}
+
+/// 在后台 isolate 里把保存的台站 JSON 变成 [Station]。
+List<Station> _parseSavedStations(String json) {
+  final out = <Station>[];
+  final list = jsonDecode(json) as List;
+  for (final j in list) {
+    final m = j as Map<String, dynamic>;
+    final apMap = m['aprslocus'];
+    final toCall = m['toCall'] as String?;
+    out.add(Station(
+      call: m['call'] as String,
+      symbol: m['symbol'] as String? ?? '/',
+      lat: (m['lat'] as num?)?.toDouble() ?? 0,
+      lng: (m['lng'] as num?)?.toDouble() ?? 0,
+      lastHeard: DateTime.fromMillisecondsSinceEpoch(
+        m['lastHeard'] as int? ?? 0,
+      ),
+      status: St.values[m['status'] as int? ?? 0],
+      comment: m['comment'] as String?,
+      favorite: m['favorite'] as bool? ?? false,
+      manual: m['manual'] as bool? ?? false,
+      remote: m['remote'] as bool? ?? false,
+      heardVia: m['via'] as String?,
+      path: m['path'] as String?,
+      toCall: (toCall != null && toCall.isNotEmpty) ? toCall : null,
+      aprslocus: apMap is Map
+          ? apMap.map((k, v) => MapEntry(k.toString(), v.toString()))
+          : null,
+    ));
+  }
+  return out;
 }

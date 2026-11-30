@@ -561,6 +561,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       widget.state.applyFilterToMap,
       widget.state.mapOnlyOnAir,
       widget.state.stationFilter.key,
+      widget.state.mapRecentHours,
     );
     if (sv == _visibleStationsVersion && filterHash == _visibleFilterHash) {
       return _visibleCache;
@@ -568,6 +569,20 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     var list = widget.state.stations;
     // 国家/地区接收筛选：始终按 stationAllowedFor 过滤（传对象避免线性查找）
     list = list.where(widget.state.stationAllowedFor).toList();
+    // 只画最近 N 小时听到的台站：缓存里几千条旧台站是桌面版首帧/拖动的最大负担。
+    // 收藏、手动台站和自己永远保留（用户明确要找的那几个）。
+    final recentH = widget.state.mapRecentHours;
+    if (recentH > 0) {
+      final cutoff = DateTime.now().subtract(Duration(hours: recentH));
+      final me = widget.state.myFullCall.toUpperCase();
+      list = list
+          .where((s) =>
+              s.favorite ||
+              s.manual ||
+              s.call.toUpperCase() == me ||
+              !s.lastHeard.isBefore(cutoff))
+          .toList();
+    }
     if (q.isNotEmpty) {
       list = list
           .where(
@@ -1171,7 +1186,24 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   List<Widget> _buildMarkers(Size size) {
-    final stations = _visible;
+    var stations = _visible;
+    // 兜底：即便用户把「最近 N 小时」关掉了，桌面版也不要在低缩放下
+    // 一次创建上万个月标 Widget。优先保留选中、收藏、最近听到的。
+    const maxMarkers = 900;
+    if (stations.length > maxMarkers) {
+      final keep = <Station>{if (_selected != null) _selected!};
+      for (final s in stations) {
+        if (keep.length >= maxMarkers) break;
+        if (s.favorite) keep.add(s);
+      }
+      final rest = [...stations]
+        ..sort((a, b) => b.lastHeard.compareTo(a.lastHeard));
+      for (final s in rest) {
+        if (keep.length >= maxMarkers) break;
+        keep.add(s);
+      }
+      stations = keep.toList();
+    }
     // 台站密的时候（或缩得很小）不画呼号标签：文字排版是每个标记最贵的一步。
     // 设置里可强制「无论密度/缩放都显示」（见 AppState.mapLabelsAlways）。
     final showLabels = widget.state.mapLabelsAlways ||
