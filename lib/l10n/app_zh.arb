@@ -5444,5 +5444,8 @@
   "cracPasscodeGenerated": "已按呼号生成 APRS-IS passcode",
   "settingsContents": "目录",
   "msgTxPath": "消息发送路径",
-  "msgTxPathTip": "私聊、群发、位置查询和回执都从这条链路发出。位置/状态报文仍按上面的发射设置发送。"
+  "msgTxPathTip": "私聊、群发、位置查询和回执都从这条链路发出。位置/状态报文仍按上面的发射设置发送。",
+  "beaconRateSection": "上报频率",
+  "beaconContentSection": "上报内容",
+  "beaconStatusSection": "运行状态"
 }

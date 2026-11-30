@@ -11408,4 +11408,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get msgTxPathTip =>
       'Direct messages, bulletins, position requests and acks use this link. Position/status beacons still follow the transmit settings above.';
+
+  @override
+  String get beaconRateSection => 'Beacon rate';
+
+  @override
+  String get beaconContentSection => 'Beacon content';
+
+  @override
+  String get beaconStatusSection => 'Status';
 }

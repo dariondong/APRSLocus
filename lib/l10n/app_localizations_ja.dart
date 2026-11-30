@@ -11052,4 +11052,13 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get msgTxPathTip =>
       'ダイレクトメッセージ、一斉送信、位置照会、ACK はこの経路から送ります。位置/状態ビーコンは上の送信設定に従います。';
+
+  @override
+  String get beaconRateSection => '送信頻度';
+
+  @override
+  String get beaconContentSection => '送信内容';
+
+  @override
+  String get beaconStatusSection => '動作状況';
 }

@@ -10923,6 +10923,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get msgTxPathTip => '私聊、群发、位置查询和回执都从这条链路发出。位置/状态报文仍按上面的发射设置发送。';
+
+  @override
+  String get beaconRateSection => '上报频率';
+
+  @override
+  String get beaconContentSection => '上报内容';
+
+  @override
+  String get beaconStatusSection => '运行状态';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21843,4 +21852,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get msgTxPathTip => '私訊、群發、位置查詢和回執都從這條鏈路發出。位置/狀態報文仍依上面的發射設定傳送。';
+
+  @override
+  String get beaconRateSection => '上報頻率';
+
+  @override
+  String get beaconContentSection => '上報內容';
+
+  @override
+  String get beaconStatusSection => '運作狀態';
 }

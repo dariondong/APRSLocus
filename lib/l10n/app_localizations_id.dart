@@ -11422,4 +11422,13 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get msgTxPathTip =>
       'Pesan langsung, siaran, permintaan posisi, dan ack memakai jalur ini. Beacon posisi/status tetap mengikuti pengaturan transmisi di atas.';
+
+  @override
+  String get beaconRateSection => 'Laju beacon';
+
+  @override
+  String get beaconContentSection => 'Isi beacon';
+
+  @override
+  String get beaconStatusSection => 'Status';
 }

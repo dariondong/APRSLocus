@@ -81,6 +81,7 @@ KEYS_EXPLICIT = (
     'settingsLayoutTitle', 'settingsLayoutList', 'settingsLayoutClassic',
     'settingsContents',
     'msgTxPath', 'msgTxPathTip',
+    'beaconRateSection', 'beaconContentSection', 'beaconStatusSection',
 )
 
 

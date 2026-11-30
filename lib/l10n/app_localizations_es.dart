@@ -11479,4 +11479,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get msgTxPathTip =>
       'Los mensajes directos, boletines, consultas de posición y acks usan este enlace. Los beacons de posición/estado siguen la configuración de transmisión de arriba.';
+
+  @override
+  String get beaconRateSection => 'Frecuencia';
+
+  @override
+  String get beaconContentSection => 'Contenido';
+
+  @override
+  String get beaconStatusSection => 'Estado';
 }

@@ -20005,6 +20005,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'私聊、群发、位置查询和回执都从这条链路发出。位置/状态报文仍按上面的发射设置发送。'**
   String get msgTxPathTip;
+
+  /// No description provided for @beaconRateSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'上报频率'**
+  String get beaconRateSection;
+
+  /// No description provided for @beaconContentSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'上报内容'**
+  String get beaconContentSection;
+
+  /// No description provided for @beaconStatusSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行状态'**
+  String get beaconStatusSection;
 }
 
 class _AppLocalizationsDelegate

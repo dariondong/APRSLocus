@@ -4765,5 +4765,8 @@
   "cracPasscodeGenerated": "Passcode APRS-IS dibuat dari callsign",
   "settingsContents": "Daftar isi",
   "msgTxPath": "Jalur pesan",
-  "msgTxPathTip": "Pesan langsung, siaran, permintaan posisi, dan ack memakai jalur ini. Beacon posisi/status tetap mengikuti pengaturan transmisi di atas."
+  "msgTxPathTip": "Pesan langsung, siaran, permintaan posisi, dan ack memakai jalur ini. Beacon posisi/status tetap mengikuti pengaturan transmisi di atas.",
+  "beaconRateSection": "Laju beacon",
+  "beaconContentSection": "Isi beacon",
+  "beaconStatusSection": "Status"
 }

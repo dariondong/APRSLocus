@@ -1238,8 +1238,11 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
         sections: [
           S.of(context).locationSource,
           if (!st.useSimLocation) S.of(context).locationMode,
-          S.of(context).powerSave,
           S.of(context).beaconingSection,
+          S.of(context).beaconRateSection,
+          S.of(context).beaconContentSection,
+          S.of(context).beaconStatusSection,
+          S.of(context).powerSave,
           S.of(context).consentSection,
         ],
         body: Column(children: [
@@ -1291,6 +1294,40 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
               S.of(context).locationSource,
               S.of(context).posSourceUsing(_posSourceLabel(st, S.of(context))),
             ),
+            Divider(height: 1, color: C.border),
+            // 模拟位置模式：不显示 GPS 启动按钮，改为提示
+            if (st.useSimLocation)
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Icon(Icons.gps_off_rounded, color: C.orange, size: 16),
+                  SizedBox(width: 8),
+                  Text(S.of(context).simLocationHint,
+                      style: ts(12, c: C.orange, w: FontWeight.w600)),
+                ]),
+              )
+            else if (!st.loc.running)
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: SettingsActionButton(
+                  label: st.myHasFix
+                      ? S.of(context).relocate
+                      : S.of(context).startGps,
+                  icon: Icons.gps_fixed_rounded,
+                  color: C.blue,
+                  onPressed: st.startTracking,
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Icon(Icons.gps_fixed_rounded, color: C.green, size: 16),
+                  SizedBox(width: 8),
+                  Text(S.of(context).trackingBeaconing,
+                      style: ts(12, c: C.green, w: FontWeight.w600)),
+                ]),
+              ),
             SizedBox(height: 10),
           ],
         ),
@@ -1476,38 +1513,8 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
           ),
         ],
         const SizedBox(height: 16),
-        // 省电模式：一张自己的卡，而不是塞进「定位模式」里面 —— 它管的不只是
-        // 定位（地图上的动画也会停），而且纯网络 / 模拟定位下这个开关同样
-        // 有意义（仍然会停动画）。
-        SettingsSectionCard(
-          title: S.of(context).powerSave,
-          icon: Icons.battery_saver_rounded,
-          color: C.green,
-          children: [
-            SettingsSwitch(S.of(context).powerSave,
-                value: st.powerSave,
-                color: C.green,
-                onChanged: st.setPowerSave),
-            SettingsHint(S.of(context).powerSaveTip),
-            // 用户要的「省电模式可禁用提示」：关掉后省电照旧生效，只是顶栏
-            // 不再冒出那颗胶囊。
-            SettingsSwitch(S.of(context).powerSaveNotice,
-                value: st.powerSaveNotice,
-                color: C.green,
-                onChanged: st.setPowerSaveNotice),
-            // 用户 2026-11-13：「省电模式可禁用提示，如果电量低的时候不再提示
-            // 它是否要开启省电」—— 这一项管的就是那句低电量弹句。
-            SettingsSwitch(S.of(context).lowBatteryAsk,
-                value: st.lowBatteryAsk,
-                color: C.green,
-                onChanged: st.setLowBatteryAsk),
-            SizedBox(height: 10),
-          ],
-        ),
-        SizedBox(height: 16),
         SettingsSectionCard(
           title: S.of(context).beaconingSection,
-          subtitle: S.of(context).settingsBeaconSubtitle,
           icon: Icons.radio_rounded,
           color: C.blue,
           children: [
@@ -1576,6 +1583,14 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 ],
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SettingsSectionCard(
+          title: S.of(context).beaconRateSection,
+          icon: Icons.schedule_rounded,
+          color: C.blue,
+          children: [
             // 纯网络模式：没有可靠速度 → 智能信标 / 距离 / 转弯都不适用，
             // 改用**专用固定间隔**（见 AppState.beaconNetInterval）。
             if (st.locationMode == 'network')
@@ -1601,19 +1616,20 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                   value: st.smartBeaconEnabled, onChanged: st.setSmartBeaconOn),
               if (st.smartBeaconEnabled) _smartTierArea(),
             ],
+          ],
+        ),
+        const SizedBox(height: 16),
+        SettingsSectionCard(
+          title: S.of(context).beaconContentSection,
+          subtitle: S.of(context).beaconContentDesc,
+          icon: Icons.notes_rounded,
+          color: C.green,
+          children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(children: [
-                    Icon(Icons.tune_rounded, size: 15, color: C.green),
-                    SizedBox(width: 6),
-                    Text(S.of(context).beaconContent, style: ts(12, c: C.green, w: FontWeight.w700)),
-                  ]),
-                  SizedBox(height: 2),
-                  Text(S.of(context).beaconContentDesc, style: ts(10, c: C.slate)),
-                  SizedBox(height: 4),
                   SettingsMiniSwitch(S.of(context).speed, value: st.beaconIncludeSpeed,
                       onChanged: st.setBeaconIncludeSpeed),
                   SettingsMiniSwitch(S.of(context).bearing, value: st.beaconIncludeCourse,
@@ -1701,6 +1717,14 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             // 真正的原因通常是来源不给（网络定位 / 机型差异），见 beaconSatsUnknown。
             if (st.mySats == null)
               SettingsHint(S.of(context).beaconSatsUnknown, color: C.grey),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SettingsSectionCard(
+          title: S.of(context).beaconStatusSection,
+          icon: Icons.monitor_heart_rounded,
+          color: C.blue,
+          children: [
             SettingsRow2(S.of(context).locationStatus,
                 localizedLocationStatus(context, st.locStatus)),
             SettingsRow2(S.of(context).beaconsSent,
@@ -1763,39 +1787,35 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             if (st.beaconPhase == BeaconPhase.coarseForced)
               SettingsHint(S.of(context).beaconCoarseForcedNote,
                   color: C.orange, icon: Icons.gps_off_rounded),
-            // 模拟位置模式：不显示 GPS 启动按钮，改为提示
-            if (st.useSimLocation)
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(children: [
-                  Icon(Icons.gps_off_rounded, color: C.orange, size: 16),
-                  SizedBox(width: 8),
-                  Text(S.of(context).simLocationHint,
-                      style: ts(12, c: C.orange, w: FontWeight.w600)),
-                ]),
-              )
-            else if (!st.loc.running)
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: SettingsActionButton(
-                  label: st.myHasFix
-                      ? S.of(context).relocate
-                      : S.of(context).startGps,
-                  icon: Icons.gps_fixed_rounded,
-                  color: C.blue,
-                  onPressed: st.startTracking,
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(children: [
-                  Icon(Icons.gps_fixed_rounded, color: C.green, size: 16),
-                  SizedBox(width: 8),
-                  Text(S.of(context).trackingBeaconing,
-                      style: ts(12, c: C.green, w: FontWeight.w600)),
-                ]),
-              ),
+          ],
+        ),
+        SizedBox(height: 16),
+        // 省电模式：一张自己的卡，而不是塞进「定位模式」里面 —— 它管的不只是
+        // 定位（地图上的动画也会停），而且纯网络 / 模拟定位下这个开关同样
+        // 有意义（仍然会停动画）。
+        SettingsSectionCard(
+          title: S.of(context).powerSave,
+          icon: Icons.battery_saver_rounded,
+          color: C.green,
+          children: [
+            SettingsSwitch(S.of(context).powerSave,
+                value: st.powerSave,
+                color: C.green,
+                onChanged: st.setPowerSave),
+            SettingsHint(S.of(context).powerSaveTip),
+            // 用户要的「省电模式可禁用提示」：关掉后省电照旧生效，只是顶栏
+            // 不再冒出那颗胶囊。
+            SettingsSwitch(S.of(context).powerSaveNotice,
+                value: st.powerSaveNotice,
+                color: C.green,
+                onChanged: st.setPowerSaveNotice),
+            // 用户 2026-11-13：「省电模式可禁用提示，如果电量低的时候不再提示
+            // 它是否要开启省电」—— 这一项管的就是那句低电量弹句。
+            SettingsSwitch(S.of(context).lowBatteryAsk,
+                value: st.lowBatteryAsk,
+                color: C.green,
+                onChanged: st.setLowBatteryAsk),
+            SizedBox(height: 10),
           ],
         ),
         SizedBox(height: 16),

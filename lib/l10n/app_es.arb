@@ -4765,5 +4765,8 @@
   "cracPasscodeGenerated": "Passcode de APRS-IS generado desde el indicativo",
   "settingsContents": "Contenido",
   "msgTxPath": "Ruta de mensajes",
-  "msgTxPathTip": "Los mensajes directos, boletines, consultas de posición y acks usan este enlace. Los beacons de posición/estado siguen la configuración de transmisión de arriba."
+  "msgTxPathTip": "Los mensajes directos, boletines, consultas de posición y acks usan este enlace. Los beacons de posición/estado siguen la configuración de transmisión de arriba.",
+  "beaconRateSection": "Frecuencia",
+  "beaconContentSection": "Contenido",
+  "beaconStatusSection": "Estado"
 }

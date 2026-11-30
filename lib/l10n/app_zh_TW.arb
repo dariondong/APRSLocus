@@ -5353,5 +5353,8 @@
   "cracPasscodeGenerated": "已依呼號產生 APRS-IS passcode",
   "settingsContents": "目錄",
   "msgTxPath": "訊息傳送路徑",
-  "msgTxPathTip": "私訊、群發、位置查詢和回執都從這條鏈路發出。位置/狀態報文仍依上面的發射設定傳送。"
+  "msgTxPathTip": "私訊、群發、位置查詢和回執都從這條鏈路發出。位置/狀態報文仍依上面的發射設定傳送。",
+  "beaconRateSection": "上報頻率",
+  "beaconContentSection": "上報內容",
+  "beaconStatusSection": "運作狀態"
 }
