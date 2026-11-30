@@ -11339,7 +11339,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get oobeChinaDesc =>
-      'Jika punya lisensi CRAC, verifikasi di sini. Jika berhasil, data disimpan di halaman Radio dan callsign serta passcode diisi otomatis. Lewati jika tidak punya sertifikat atau tidak ingin memverifikasi.';
+      'Jika punya lisensi CRAC, verifikasi di sini. Jika berhasil, data disimpan di halaman Radio dan passcode APRS-IS boleh dikosongkan. Lewati jika tidak punya sertifikat atau tidak ingin memverifikasi.';
 
   @override
   String get oobeChinaVerify => 'Verifikasi lisensi';
@@ -11350,7 +11350,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get oobeChinaDone =>
-      'Terverifikasi. Callsign dan passcode sudah diisi.';
+      'Terverifikasi. Passcode APRS-IS boleh dikosongkan.';
 
   @override
   String get oobeChinaOtherCall =>
@@ -11388,7 +11388,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get oobeChinaPrompt =>
-      'Terdeteksi callsign B. Verifikasi lisensi CRAC dan callsign serta passcode akan diisi — tidak perlu mencari passcode.';
+      'Terdeteksi callsign B. Setelah verifikasi lisensi CRAC, passcode APRS-IS boleh dikosongkan.';
 
   @override
   String get oobeChinaVerifyFree => 'Verifikasi lisensi (tanpa passcode)';

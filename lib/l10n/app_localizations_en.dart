@@ -11324,7 +11324,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oobeChinaDesc =>
-      'If you hold a CRAC licence, verify it here. On success it is saved on the Radio page and your callsign and passcode are filled in. Skip this if you have no certificate or prefer not to verify.';
+      'If you hold a CRAC licence, verify it here. On success it is saved on the Radio page and the APRS-IS passcode can be left empty. Skip this if you have no certificate or prefer not to verify.';
 
   @override
   String get oobeChinaVerify => 'Verify licence';
@@ -11334,7 +11334,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'I agree to send my name and certificate number for this lookup';
 
   @override
-  String get oobeChinaDone => 'Verified. Callsign and passcode filled in.';
+  String get oobeChinaDone =>
+      'Verified. The APRS-IS passcode can be left empty.';
 
   @override
   String get oobeChinaOtherCall =>
@@ -11372,7 +11373,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oobeChinaPrompt =>
-      'Detected a B callsign. Verify your CRAC licence and your callsign and passcode will be filled in — no need to look up a passcode.';
+      'Detected a B callsign. After verifying your CRAC licence, the APRS-IS passcode can be left empty.';
 
   @override
   String get oobeChinaVerifyFree => 'Verify licence (no passcode needed)';

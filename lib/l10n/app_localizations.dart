@@ -19853,7 +19853,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobeChinaDesc.
   ///
   /// In zh, this message translates to:
-  /// **'已考取操作证可在这里验证：验证成功会记录到「电台」页，并自动填好呼号与 passcode；没有证书或不想验证可跳过。'**
+  /// **'已考取操作证可在这里验证：验证成功会记录到「电台」页，APRS-IS passcode 可免填；没有证书或不想验证可跳过。'**
   String get oobeChinaDesc;
 
   /// No description provided for @oobeChinaVerify.
@@ -19871,7 +19871,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobeChinaDone.
   ///
   /// In zh, this message translates to:
-  /// **'验证成功，已自动填写呼号与 passcode'**
+  /// **'验证成功，操作证已验证；APRS-IS passcode 可免填'**
   String get oobeChinaDone;
 
   /// No description provided for @oobeChinaOtherCall.
@@ -19943,7 +19943,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobeChinaPrompt.
   ///
   /// In zh, this message translates to:
-  /// **'检测到 B 呼号：验证操作证后可自动填好呼号与 passcode，不用自己找 passcode。'**
+  /// **'检测到 B 呼号：验证操作证后，APRS-IS passcode 可免填。'**
   String get oobeChinaPrompt;
 
   /// No description provided for @oobeChinaVerifyFree.

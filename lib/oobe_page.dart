@@ -170,23 +170,14 @@ class _OobePageState extends State<OobePage> {
         _call.text = base;
         widget.state.myCall = base;
         widget.state.setSsid(_ssid);
-        // 没手填 passcode 就按呼号补上：它是呼号的公开哈希，不是密码。
-        // 不补的话登录会以 -1 只收不发，新手常不知道自己漏了这一步；
-        // 想保持只接收的人可以在下一步清空。呼号改了就跟着重算，
-        // 手改过的 passcode（包括清空）不再覆盖。
-        //
-        // 中国大陆呼号例外：先让他在呼号页验证操作证（或自己点「自动计算」）。
-        // 没验证就保持留空 = 只接收，免得填了一个「看起来对」的 passcode
-        // 却和本人操作证对不上号。
-        final chinaNeedsVerify =
-            cracCertConfigured && cracCallSupported(base);
+        // 中国呼号不靠「算 passcode」代替操作证验证：验证通过后 passcode
+        // 免填（留空 = -1 只收），未验证也保持留空；只有非中国呼号才按
+        // 呼号自动补，省得他们还要去找 passcode。
+        final china = cracCallSupported(base);
         final code = aprsIsPasscode(base);
-        final verified = _certVerified && _certCall == base;
         if (code.isNotEmpty &&
             (_passAuto ||
-                ((!chinaNeedsVerify || verified) &&
-                    !_passEdited &&
-                    _pass.text.trim().isEmpty))) {
+                (!china && !_passEdited && _pass.text.trim().isEmpty))) {
           _pass.text = code;
           _passAuto = true;
         }
@@ -715,18 +706,16 @@ class _OobePageState extends State<OobePage> {
       _toast(s.oobeChinaNeedCall);
       return;
     }
-    final code = aprsIsPasscode(call);
-    if (code.isNotEmpty) {
-      _passAuto = true;
-      _passEdited = false;
-    }
+    // 验证操作证 = 免填 passcode，不再按呼号算一个值塞进去。
+    // 之前自动算出来的旧值也清掉；用户自己手填的 passcode 不动。
+    if (_passAuto && !_passEdited) _pass.clear();
+    _passAuto = false;
     setState(() {
       _call.text = call;
       if (ssid.isNotEmpty) {
         final v = AppState.normalizeSsid(ssid);
         if (v != null) _ssid = v;
       }
-      if (code.isNotEmpty) _pass.text = code;
       _certVerified = true;
       _certType = rec.typeLabel;
       _certCall = call;
@@ -1446,22 +1435,6 @@ class _OobePageState extends State<OobePage> {
                                   w: FontWeight.w700),
                             ),
                           ),
-                        OutlinedButton.icon(
-                          onPressed: () => _fillPasscode(),
-                          icon: const Icon(Icons.calculate_rounded, size: 15),
-                          label: Text(S.of(context).oobePasscodeAuto),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: C.green,
-                            side: BorderSide(
-                              color: C.green.withValues(alpha: 0.5),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            textStyle: ts(11.5, w: FontWeight.w700),
-                          ),
-                        ),
                       ],
                     ),
                     if (available) ...[
@@ -1771,6 +1744,9 @@ class _OobePageState extends State<OobePage> {
   }
 
   Widget _serverPage() {
+    // 操作证验证通过 = 免填 passcode。这里只认「验证时用的呼号」与当前
+    // 呼号一致的结果，改了呼号就要重新验证。
+    final verifiedChina = _certVerified && _certCall == _baseCallNow;
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
       child: Column(
@@ -1842,6 +1818,7 @@ class _OobePageState extends State<OobePage> {
             builder: (_, v, __) {
               final need = cracCertConfigured &&
                   cracCallSupported(_baseCallNow) &&
+                  !verifiedChina &&
                   v.text.trim().isEmpty;
               if (!need) return const SizedBox.shrink();
               return Container(
@@ -1899,32 +1876,50 @@ class _OobePageState extends State<OobePage> {
             },
           ),
           SizedBox(height: 8),
-          // 中国大陆操作员（以及其他没申请过 passcode 的人）可以在这里
-          // 一键算出来；留空仍然是 -1（只接收），不会被强迫发信标。
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              S.of(context).oobePasscodeAutoHint,
-              style: ts(10.5, c: C.slate, h: 1.45),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => _fillPasscode(),
-              icon: const Icon(Icons.calculate_rounded, size: 15),
-              label: Text(S.of(context).oobePasscodeAuto),
-              style: TextButton.styleFrom(
-                foregroundColor: C.blue,
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: ts(11.5, w: FontWeight.w700),
+          if (verifiedChina)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Row(
+                children: [
+                  Icon(Icons.verified_rounded, size: 15, color: C.green),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      S.of(context).oobeChinaDone,
+                      style: ts(11, c: C.green, w: FontWeight.w600, h: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            // 非中国呼号 / 还没验证的人：可以按呼号算，或干脆留空只收。
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                S.of(context).oobePasscodeAutoHint,
+                style: ts(10.5, c: C.slate, h: 1.45),
               ),
             ),
-          ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _fillPasscode(),
+                icon: const Icon(Icons.calculate_rounded, size: 15),
+                label: Text(S.of(context).oobePasscodeAuto),
+                style: TextButton.styleFrom(
+                  foregroundColor: C.blue,
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: ts(11.5, w: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
           SizedBox(height: 14),
-          Container(
+          if (!verifiedChina)
+            Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: C.redBg,

@@ -10846,7 +10846,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oobeChinaDesc =>
-      '已考取操作证可在这里验证：验证成功会记录到「电台」页，并自动填好呼号与 passcode；没有证书或不想验证可跳过。';
+      '已考取操作证可在这里验证：验证成功会记录到「电台」页，APRS-IS passcode 可免填；没有证书或不想验证可跳过。';
 
   @override
   String get oobeChinaVerify => '验证操作证';
@@ -10855,7 +10855,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get oobeChinaConsent => '同意将姓名与证书编号用于本次查询';
 
   @override
-  String get oobeChinaDone => '验证成功，已自动填写呼号与 passcode';
+  String get oobeChinaDone => '验证成功，操作证已验证；APRS-IS passcode 可免填';
 
   @override
   String get oobeChinaOtherCall => '证书登记的呼号与输入不同，已按证书呼号填入';
@@ -10891,8 +10891,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeDesc => '配色 · 图标 · 字体';
 
   @override
-  String get oobeChinaPrompt =>
-      '检测到 B 呼号：验证操作证后可自动填好呼号与 passcode，不用自己找 passcode。';
+  String get oobeChinaPrompt => '检测到 B 呼号：验证操作证后，APRS-IS passcode 可免填。';
 
   @override
   String get oobeChinaVerifyFree => '验证操作证（免填 passcode）';
@@ -21755,7 +21754,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get oobeChinaDesc =>
-      '已考取操作證可在這裡驗證：驗證成功會記錄到「電台」頁，並自動填好呼號與 passcode；沒有證書或不想驗證可跳過。';
+      '已考取操作證可在這裡驗證：驗證成功會記錄到「電台」頁，APRS-IS passcode 可免填；沒有證書或不想驗證可跳過。';
 
   @override
   String get oobeChinaVerify => '驗證操作證';
@@ -21764,7 +21763,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get oobeChinaConsent => '同意將姓名與證書編號用於本次查詢';
 
   @override
-  String get oobeChinaDone => '驗證成功，已自動填入呼號與 passcode';
+  String get oobeChinaDone => '驗證成功，操作證已驗證；APRS-IS passcode 可免填';
 
   @override
   String get oobeChinaOtherCall => '證書登記的呼號與輸入不同，已依證書呼號填入';
@@ -21800,8 +21799,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get themeDesc => '配色 · 圖示 · 字型';
 
   @override
-  String get oobeChinaPrompt =>
-      '偵測到 B 呼號：驗證操作證後可自動填好呼號與 passcode，不用自己找 passcode。';
+  String get oobeChinaPrompt => '偵測到 B 呼號：驗證操作證後，APRS-IS passcode 可免填。';
 
   @override
   String get oobeChinaVerifyFree => '驗證操作證（免填 passcode）';

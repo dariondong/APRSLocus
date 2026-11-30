@@ -10973,7 +10973,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get oobeChinaDesc =>
-      '操作免許をお持ちならここで確認できます。成功すると「無線機」ページに記録され、コールサインと passcode が自動入力されます。証明書がない、または確認しない場合はスキップしてください。';
+      '操作免許をお持ちならここで確認できます。成功すると「無線機」ページに記録され、APRS-IS passcode は空欄のままで構いません。証明書がない、または確認しない場合はスキップしてください。';
 
   @override
   String get oobeChinaVerify => '操作免許を確認';
@@ -10982,7 +10982,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get oobeChinaConsent => '姓名と証明書番号を今回の照会に送信することに同意します';
 
   @override
-  String get oobeChinaDone => '確認できました。コールサインと passcode を入力しました。';
+  String get oobeChinaDone => '確認できました。APRS-IS passcode は空欄のままで構いません。';
 
   @override
   String get oobeChinaOtherCall => '証明書の登録コールサインが入力と異なるため、証明書側を入力しました。';
@@ -11019,7 +11019,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get oobeChinaPrompt =>
-      'B コールサインを検出しました。操作免許を確認するとコールサインと passcode が自動入力され、自分で調べる必要はありません。';
+      'B コールサインを検出しました。操作免許を確認すると、APRS-IS passcode は空欄のままで構いません。';
 
   @override
   String get oobeChinaVerifyFree => '操作免許を確認（passcode 不要）';
