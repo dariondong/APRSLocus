@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 /// 打开页面时卡片逐条淡入上移（用户要的「线性动画」）。
@@ -108,8 +110,14 @@ class _RiseInState extends State<RiseIn> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    // 系统里关掉动画的（无障碍设置 / 省电）直接给成品，别让人等
-    if (!_live || MediaQuery.of(context).disableAnimations) return widget.child;
+    // 系统里关掉动画的（无障碍设置 / 省电）直接给成品，别让人等。
+    // 桌面/Web 也不做逐卡淡入：几十张卡同时 Opacity+Transform 会让滚动发涩。
+    final mobile = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    if (!_live || !mobile || MediaQuery.of(context).disableAnimations) {
+      return widget.child;
+    }
     return AnimatedBuilder(
       animation: _t,
       // 子节点只建一次：每帧只换 Opacity 与位移，不重建卡片本身

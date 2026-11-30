@@ -1051,13 +1051,15 @@ class SettingsSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
-      title: title,
-      subtitle: subtitle,
-      icon: icon,
-      color: color,
-      trailing: trailing,
-      children: children,
+    return RepaintBoundary(
+      child: SectionCard(
+        title: title,
+        subtitle: subtitle,
+        icon: icon,
+        color: color,
+        trailing: trailing,
+        children: children,
+      ),
     );
   }
 }

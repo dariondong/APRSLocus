@@ -9083,6 +9083,9 @@ class AppState extends ChangeNotifier {
   /// 读回型号、频率、模式。连着的时候每 3 秒一次（见 1 秒 tick）。
   Future<void> _refreshRig() async {
     if (!rigConnected || _disposed) return;
+    final beforeF = rigFreqHz;
+    final beforeM = rigMode;
+    final beforeI = rigInfo;
     final st = await rigLink.status();
     if (_disposed || !rigConnected) return;
     if (st != null) {
@@ -9090,7 +9093,11 @@ class AppState extends ChangeNotifier {
       if (st.mode.isNotEmpty) rigMode = st.mode;
       if (st.info.isNotEmpty) rigInfo = st.info;
     }
-    _notify();
+    // 只有读数真的变了才重建界面：rigctld 每 3 秒轮询一次，
+    // 没变还 notify 会让设置页/电台页在滚动时每 3 秒抖一下。
+    if (beforeF != rigFreqHz || beforeM != rigMode || beforeI != rigInfo) {
+      _notify();
+    }
   }
 
   Future<void> rigSetFreq(int hz) async {

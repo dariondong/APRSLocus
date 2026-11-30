@@ -44,9 +44,15 @@ class _HomePageState extends State<HomePage> {
   String _bubbleText = '';
   Timer? _bubbleTimer;
 
+  /// 地图首帧很重（瓦片/符号/几千个标记）：先让外壳出来，下一帧再建地图。
+  bool _mapReady = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _mapReady = true);
+    });
     // 监听台站列表跳转地图 / 地图选点
     widget.state.addListener(_onStateChanged);
     // 「分享给 APRSlocus」：佳明 App 分享 LiveTrack 链接进来 → 提示 + 引导进设置页。
@@ -372,7 +378,13 @@ class _HomePageState extends State<HomePage> {
       child: IndexedStack(
         index: _tab,
         children: [
-          MapPage(state: widget.state, searchQuery: _search, isActive: _tab == 0),
+          _mapReady
+              ? MapPage(
+                  state: widget.state,
+                  searchQuery: _search,
+                  isActive: _tab == 0,
+                )
+              : const SizedBox.shrink(),
           StationsPage(state: widget.state, searchQuery: _search),
           MessagesPage(state: widget.state, isActive: _tab == 2),
           PacketsPage(state: widget.state),
