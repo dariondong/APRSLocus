@@ -1,5 +1,65 @@
 # 更新日志
 
+## [2.2.16] - 2026-11-30
+
+### 新增
+
+- 首次引导支持从 APRSdroid 导入：呼号、SSID、passcode、符号与 APRS-IS 服务器一次带过来，导入后仍可在呼号页确认。
+- Hamlib（电脑专用）重做：型号从 rigctld 列表搜索选择、串口扫描、PTT 方式、rigctld 日志；型号与串口填齐后自动启动，不再要求先点“启动”。
+- 电台控制支持 PKTFM / PKTUSB / PKTLSB 发射模式；发完（含 PTT 失败）恢复原接收频率与模式；rigctld 掉线每 8 秒重试。
+- 设置中心重做：五个分组目录 + 搜索（覆盖子页区块），支持列表 / 经典双列卡片两种布局；子页顶栏改为极简标题 + 目录弹层。
+- 设备页多链路时新增“消息发送路径”，明确私聊、群发、位置查询与回执走哪条链路；位置/状态仍默认发往所有已连接链路。
+- 卫星：小窗在 1.0 / 2.0 / 精简模式也能用；罗盘星位标注仰角，并显示手机实时俯仰；小地图只画射频收到的台站。
+- On-Air 增加旧版 OAF 备注兼容开关，旧客户端仍能读到频率、模式、音调与偏移。
+- 更新：Release 增加通用 APK，并在签名不一致时引导“备份 → 卸载旧版 → 安装新包”。
+
+### 优化
+
+- Windows 性能：强制 Skia；地图默认只画最近 6 小时台站（上限 900，收藏/手动/自己保留）；台站解析移到后台 isolate；桌面接收刷新降到约 1.25Hz，关闭移动台站扩散动画。
+- 桌面设置页关闭逐卡进场动画，卡片独立重绘；设置数据变更合并刷新；桌面不再为每个区块创建动画控制器。
+- 设置子页统一按钮样式（主操作实心 / 次操作描边 / 危险操作红色）；数据页清理改为行内操作；定位上报页拆成“自动上报 / 上报频率 / 上报内容 / 运行状态”四段。
+- Hamlib 页收起未启用时的型号、串口、波特率、PTT 等高级项，减少滚动；手机只显示远程 rigctld 说明。
+
+### 修复
+
+- TNC 发送写失败按链路断开处理并自动重连（部分蓝牙 SPP 不回调 closed 的机型也能恢复）。
+- 小窗在非卫星模式不再显示卫星过境/频率信息。
+- iOS 启动时申请通知权限，前台也能显示横幅（#40）。
+
+### 变更
+
+- 移除中国大陆操作证认证入口；APRS-IS passcode 由软件按呼号生成，手填或清空为 -1 后不再覆盖。
+
+## [2.2.16] - 2026-11-30 (English)
+
+### Added
+
+- OOBE can import an APRSdroid profile: callsign, SSID, passcode, symbol and APRS-IS server in one go, then confirm on the callsign screen.
+- Hamlib (desktop) rebuilt: pick a model from the real rigctld list, scan serial ports, choose the PTT method and read the rigctld log. Once model and port are set, the daemon starts automatically.
+- Rig control supports PKTFM / PKTUSB / PKTLSB transmit modes, restores the previous receive frequency and mode after unkeying (including PTT failures), and retries rigctld every 8 seconds.
+- Settings centre rebuilt: five groups plus search covering subpage sections, with list and classic two-column layouts; subpages use a minimal title bar with a contents sheet.
+- A Message path selector appears when several links can transmit, so direct messages, bulletins, position requests and acks use the chosen link. Position/status beacons still go to every connected link by default.
+- Satellite: the mini window works in 1.0 / 2.0 / Lite modes; compass labels show elevation and the phone's live pitch; the mini map draws RF-received stations only.
+- On-Air gains a legacy OAF note compatibility switch, so older clients can still read frequency, mode, tone and offset.
+- Releases now include a universal APK, and a signature mismatch guides the user through backup → uninstall → install.
+
+### Improved
+
+- Windows performance: Skia is forced; the map draws only stations heard in the last 6 hours by default (900 marker cap, favourites/manual/self always kept); station parsing runs in a background isolate; desktop receive refresh drops to about 1.25 Hz and the moving-station pulse animation is disabled.
+- Desktop settings no longer run per-card entrance animations; cards get their own repaint boundary; state changes are coalesced, and desktop no longer creates an animation controller for every section.
+- Settings subpages share one button style (filled primary / outlined secondary / red danger); destructive actions on the Data page became inline actions; the Beacon page is split into “Beacon switches / Beacon rate / Beacon content / Status”.
+- The Hamlib page collapses advanced fields until the local daemon is enabled, and phones show only the remote rigctld hint.
+
+### Fixed
+
+- A failed TNC write is treated as a dropped link and triggers automatic reconnect (this also recovers some Bluetooth SPP modules that never call `closed`).
+- The mini window no longer shows satellite passes/frequencies outside satellite mode.
+- iOS requests notification permission on launch and shows banners in the foreground (#40).
+
+### Changed
+
+- The mainland China licence-check entry has been removed; the APRS-IS passcode is generated from the callsign, and a manually entered or cleared (-1) value is left alone.
+
 ## [2.2.15] - 2026-11-26
 
 ### 新增

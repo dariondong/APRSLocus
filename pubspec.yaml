@@ -1,7 +1,7 @@
 name: aprslocus
 description: "APRSlocus - a local APRS client (no server address bundled)"
 publish_to: 'none'
-version: 2.2.15+20215
+version: 2.2.16+20216
 
 environment:
   sdk: ^3.13.1
