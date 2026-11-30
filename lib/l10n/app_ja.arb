@@ -4582,6 +4582,7 @@
   "rigDaemonCard": "ローカル rigctld（PC専用）",
   "rigDesktopOnlyHint": "スマートフォン / タブレットではローカル rigctld を起動できません。下の「接続」に同じ LAN 上の PC / Raspberry Pi を指定してください。上級者は Termux で rigctld を動かし 127.0.0.1 を指定することもできます。",
   "rigDaemonSwitch": "APRSLocus から起動",
+  "rigDaemonEnableHint": "オンにした場合のみ型番・シリアルポート・ボーレートが必要です。スマートフォン/タブレットでは使えません。",
   "rigDaemonModel": "機種番号",
   "rigDaemonDevice": "シリアルポート",
   "rigDaemonBaud": "ボーレート",

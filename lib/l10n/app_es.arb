@@ -4582,6 +4582,7 @@
   "rigDaemonCard": "rigctld en este PC (solo escritorio)",
   "rigDesktopOnlyHint": "Un teléfono o tableta no puede iniciar un rigctld local. Usa Conexión para apuntar a un PC o Raspberry Pi con rigctld en la misma LAN; los usuarios avanzados pueden ejecutar rigctld en Termux y usar 127.0.0.1.",
   "rigDaemonSwitch": "Iniciarlo desde APRSLocus",
+  "rigDaemonEnableHint": "Solo hace falta al activarlo: modelo, puerto serie y baudios. No disponible en móviles/tabletas.",
   "rigDaemonModel": "Número de modelo",
   "rigDaemonDevice": "Puerto serie",
   "rigDaemonBaud": "Velocidad",

@@ -18926,6 +18926,12 @@ abstract class AppLocalizations {
   /// **'由 APRSLocus 启动'**
   String get rigDaemonSwitch;
 
+  /// No description provided for @rigDaemonEnableHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开后才需要型号、串口与波特率；手机/平板不可用。'**
+  String get rigDaemonEnableHint;
+
   /// No description provided for @rigDaemonModel.
   ///
   /// In zh, this message translates to:

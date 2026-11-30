@@ -10372,6 +10372,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rigDaemonSwitch => '由 APRSLocus 启动';
 
   @override
+  String get rigDaemonEnableHint => '打开后才需要型号、串口与波特率；手机/平板不可用。';
+
+  @override
   String get rigDaemonModel => '型号编号';
 
   @override
@@ -21175,6 +21178,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get rigDaemonSwitch => '由 APRSLocus 啟動';
+
+  @override
+  String get rigDaemonEnableHint => '開啟後才需要型號、序列埠與鮑率；手機/平板不可用。';
 
   @override
   String get rigDaemonModel => '型號編號';

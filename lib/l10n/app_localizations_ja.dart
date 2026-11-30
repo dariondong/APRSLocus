@@ -10492,6 +10492,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rigDaemonSwitch => 'APRSLocus から起動';
 
   @override
+  String get rigDaemonEnableHint =>
+      'オンにした場合のみ型番・シリアルポート・ボーレートが必要です。スマートフォン/タブレットでは使えません。';
+
+  @override
   String get rigDaemonModel => '機種番号';
 
   @override

@@ -10837,6 +10837,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get rigDaemonSwitch => 'Jalankan dari APRSLocus';
 
   @override
+  String get rigDaemonEnableHint =>
+      'Hanya perlu saat diaktifkan: model, port serial, dan baud. Tidak tersedia di ponsel/tablet.';
+
+  @override
   String get rigDaemonModel => 'Nomor model';
 
   @override

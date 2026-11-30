@@ -5261,6 +5261,7 @@
   "rigDaemonCard": "本机 rigctld（电脑专用）",
   "rigDesktopOnlyHint": "手机 / 平板不能启动本机 rigctld。请在下面的「连接」里填运行 rigctld 的电脑或树莓派地址（同一局域网）；高级用户也可在 Termux 里自己跑 rigctld 后填 127.0.0.1。",
   "rigDaemonSwitch": "由 APRSLocus 启动",
+  "rigDaemonEnableHint": "打开后才需要型号、串口与波特率；手机/平板不可用。",
   "rigDaemonModel": "型号编号",
   "rigDaemonDevice": "串口",
   "rigDaemonBaud": "波特率",

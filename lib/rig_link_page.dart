@@ -333,6 +333,9 @@ class _RigCardsState extends State<RigCards> {
             enabled: st.rigDaemon.supported,
             onChanged: (v) => unawaited(st.setRigLocalOn(v)),
           ),
+          if (!st.rigLocalOn)
+            SettingsHint(s.rigDaemonEnableHint),
+          if (st.rigLocalOn) ...[
           SettingsInput(
             s.rigDaemonModel,
             _model,
@@ -405,6 +408,7 @@ class _RigCardsState extends State<RigCards> {
             hint: '${AppState.kRigDefaultPort}',
             onChanged: (v) => st.setRigLocalPort(int.tryParse(v.trim()) ?? 0),
           ),
+          ],
           SettingsRow2(
             s.rigDaemonState,
             st.rigDaemonBusy

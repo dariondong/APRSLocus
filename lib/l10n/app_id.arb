@@ -4582,6 +4582,7 @@
   "rigDaemonCard": "rigctld di PC ini (khusus desktop)",
   "rigDesktopOnlyHint": "Ponsel atau tablet tidak dapat menjalankan rigctld lokal. Isi Koneksi dengan PC atau Raspberry Pi yang menjalankan rigctld di LAN yang sama; pengguna mahir dapat menjalankan rigctld di Termux dan memakai 127.0.0.1.",
   "rigDaemonSwitch": "Jalankan dari APRSLocus",
+  "rigDaemonEnableHint": "Hanya perlu saat diaktifkan: model, port serial, dan baud. Tidak tersedia di ponsel/tablet.",
   "rigDaemonModel": "Nomor model",
   "rigDaemonDevice": "Port serial",
   "rigDaemonBaud": "Baud rate",

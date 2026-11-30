@@ -10821,6 +10821,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rigDaemonSwitch => 'Start it from APRSLocus';
 
   @override
+  String get rigDaemonEnableHint =>
+      'Only needed when enabled: model, serial port and baud rate. Not available on phones/tablets.';
+
+  @override
   String get rigDaemonModel => 'Model number';
 
   @override
