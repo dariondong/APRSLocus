@@ -30,12 +30,16 @@ class RigDaemonConfig {
   /// `-T`：监听地址。只给本机用，所以固定回环。
   final String host;
 
+  /// `-P`：PTT 方式（RIG / RTS / DTR / NONE）。RIG = 走 CAT，默认。
+  final String pttType;
+
   const RigDaemonConfig({
     required this.model,
     this.device = '',
     this.baud = 0,
     required this.port,
     this.host = '127.0.0.1',
+    this.pttType = 'RIG',
   });
 }
 
@@ -47,7 +51,11 @@ List<String> rigctldArgs(RigDaemonConfig c) {
   final dev = c.device.trim();
   if (dev.isNotEmpty) args.addAll(['-r', dev]);
   if (c.baud > 0) args.addAll(['-s', '${c.baud}']);
+  final ptt = c.pttType.trim().toUpperCase();
+  if (ptt.isNotEmpty && ptt != 'RIG') args.addAll(['-P', ptt]);
   args.addAll(['-t', '${c.port}', '-T', c.host]);
+  // 一行一级的诊断输出：界面上的「rigctld 日志」靠它。
+  args.add('-v');
   return args;
 }
 
@@ -78,6 +86,13 @@ enum RigDaemonError {
   startFailed,
 }
 
+/// hamlib / rigctld 的一个电台型号（`rigctld -l` 的一行）。
+class RigModel {
+  final int id;
+  final String name;
+  const RigModel(this.id, this.name);
+}
+
 /// 本机 rigctld 的起停接口。
 abstract class RigDaemon {
   /// 这个平台能不能起子进程。
@@ -103,4 +118,10 @@ abstract class RigDaemon {
 
   /// 停掉。停机失败也当停掉了：我们要的是不再占着串口。
   Future<void> stop();
+
+  /// `rigctld -l`：本机这份 hamlib 认识的型号。拿不到时返回空表。
+  Future<List<RigModel>> listModels();
+
+  /// 本机串口（Windows COMx / Linux ttyUSB、ttyACM / macOS cu.*）。
+  Future<List<String>> listPorts();
 }

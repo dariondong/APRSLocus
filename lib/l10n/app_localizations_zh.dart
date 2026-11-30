@@ -2776,6 +2776,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourceSwitchHint => '切换数据来源会断开当前连接';
 
   @override
+  String get rigDaemonPickModel => '从列表选择型号';
+
+  @override
+  String get rigDaemonNoModels => '没读到型号列表：确认本机 rigctld 可用，或直接手填编号。';
+
+  @override
+  String get rigScanPorts => '扫描串口';
+
+  @override
+  String get rigNoPorts => '没找到串口，可以手动输入。';
+
+  @override
+  String get rigDaemonPtt => 'PTT 方式';
+
+  @override
+  String get rigDaemonLog => 'rigctld 日志';
+
+  @override
+  String get rigDaemonLogEmpty => '暂无输出';
+
+  @override
   String get rigTxMode => '发射模式';
 
   @override
@@ -13477,6 +13498,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dataSourceSwitchHint => '切換資料來源會中斷目前連線';
+
+  @override
+  String get rigDaemonPickModel => '從列表選擇型號';
+
+  @override
+  String get rigDaemonNoModels => '沒讀到型號列表：確認本機 rigctld 可用，或直接手填編號。';
+
+  @override
+  String get rigScanPorts => '掃描序列埠';
+
+  @override
+  String get rigNoPorts => '沒找到序列埠，可以手動輸入。';
+
+  @override
+  String get rigDaemonPtt => 'PTT 方式';
+
+  @override
+  String get rigDaemonLog => 'rigctld 日誌';
+
+  @override
+  String get rigDaemonLogEmpty => '暫無輸出';
 
   @override
   String get rigTxMode => '發射模式';

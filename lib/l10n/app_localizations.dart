@@ -5227,6 +5227,47 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'切换数据来源会断开当前连接'**
   String get dataSourceSwitchHint;
+  /// No description provided for @rigDaemonPickModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'从列表选择型号'**
+  String get rigDaemonPickModel;
+
+  /// No description provided for @rigDaemonNoModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'没读到型号列表：确认本机 rigctld 可用，或直接手填编号。'**
+  String get rigDaemonNoModels;
+
+  /// No description provided for @rigScanPorts.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描串口'**
+  String get rigScanPorts;
+
+  /// No description provided for @rigNoPorts.
+  ///
+  /// In zh, this message translates to:
+  /// **'没找到串口，可以手动输入。'**
+  String get rigNoPorts;
+
+  /// No description provided for @rigDaemonPtt.
+  ///
+  /// In zh, this message translates to:
+  /// **'PTT 方式'**
+  String get rigDaemonPtt;
+
+  /// No description provided for @rigDaemonLog.
+  ///
+  /// In zh, this message translates to:
+  /// **'rigctld 日志'**
+  String get rigDaemonLog;
+
+  /// No description provided for @rigDaemonLogEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无输出'**
+  String get rigDaemonLogEmpty;
   /// No description provided for @rigTxMode.
   ///
   /// In zh, this message translates to:

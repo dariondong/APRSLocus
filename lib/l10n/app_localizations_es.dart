@@ -2899,6 +2899,27 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cambiar la fuente de datos desconecta el enlace actual';
 
   @override
+  String get rigDaemonPickModel => 'Elegir modelo de la lista';
+
+  @override
+  String get rigDaemonNoModels => 'Sin lista de modelos: comprueba rigctld o escribe el número a mano.';
+
+  @override
+  String get rigScanPorts => 'Buscar puertos serie';
+
+  @override
+  String get rigNoPorts => 'No se encontraron puertos; escribe uno a mano.';
+
+  @override
+  String get rigDaemonPtt => 'Método PTT';
+
+  @override
+  String get rigDaemonLog => 'Registro de rigctld';
+
+  @override
+  String get rigDaemonLogEmpty => 'Sin salida';
+
+  @override
   String get rigTxMode => 'Modo TX';
 
   @override

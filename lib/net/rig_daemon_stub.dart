@@ -27,4 +27,10 @@ class RigDaemonStub implements RigDaemon {
 
   @override
   Future<void> stop() async {}
+
+  @override
+  Future<List<RigModel>> listModels() async => const [];
+
+  @override
+  Future<List<String>> listPorts() async => const [];
 }

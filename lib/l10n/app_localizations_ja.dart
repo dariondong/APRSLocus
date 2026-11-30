@@ -2798,6 +2798,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dataSourceSwitchHint => 'データソースを切り替えると現在の接続は切断されます';
 
   @override
+  String get rigDaemonPickModel => '型番を一覧から選ぶ';
+
+  @override
+  String get rigDaemonNoModels => '型番一覧を取得できません。rigctld を確認するか、番号を直接入力してください。';
+
+  @override
+  String get rigScanPorts => 'シリアルポートを検索';
+
+  @override
+  String get rigNoPorts => 'シリアルポートが見つかりません。手動で入力してください。';
+
+  @override
+  String get rigDaemonPtt => 'PTT 方法';
+
+  @override
+  String get rigDaemonLog => 'rigctld ログ';
+
+  @override
+  String get rigDaemonLogEmpty => '出力なし';
+
+  @override
   String get rigTxMode => '送信モード';
 
   @override

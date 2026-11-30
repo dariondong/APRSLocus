@@ -2885,6 +2885,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Switching the data source disconnects the current link';
 
   @override
+  String get rigDaemonPickModel => 'Pick model from list';
+
+  @override
+  String get rigDaemonNoModels => 'No model list: check rigctld on this machine, or type the ID manually.';
+
+  @override
+  String get rigScanPorts => 'Scan serial ports';
+
+  @override
+  String get rigNoPorts => 'No serial ports found; enter one manually.';
+
+  @override
+  String get rigDaemonPtt => 'PTT method';
+
+  @override
+  String get rigDaemonLog => 'rigctld log';
+
+  @override
+  String get rigDaemonLogEmpty => 'No output yet';
+
+  @override
   String get rigTxMode => 'TX mode';
 
   @override

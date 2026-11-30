@@ -64,6 +64,8 @@ KEYS_EXPLICIT = (
     'satPhonePitch', 'onAirLegacyCompat', 'onAirLegacyCompatHint',
     'updateSigMismatchTitle', 'updateSigMismatchHelp', 'updateSigGoBackup',
     'rigTxMode', 'rigTxModeKeep',
+    'rigDaemonPickModel', 'rigDaemonNoModels', 'rigScanPorts',
+    'rigNoPorts', 'rigDaemonPtt', 'rigDaemonLog', 'rigDaemonLogEmpty',
 )
 
 

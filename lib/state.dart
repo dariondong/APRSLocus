@@ -6201,6 +6201,7 @@ class AppState extends ChangeNotifier {
     rigLocalModel = 0;
     rigLocalDevice = '';
     rigLocalBaud = 0;
+    rigLocalPttType = 'RIG';
     rigLocalPort = 0;
     rigDaemonBusy = false;
     rigDaemonError = RigDaemonError.none;
@@ -6562,6 +6563,9 @@ class AppState extends ChangeNotifier {
 
   /// `rigctld -s`：波特率。0 = 不指定，用 hamlib 的默认值。
   int rigLocalBaud = 0;
+
+  /// `rigctld -P`：PTT 方式。RIG（CAT）/ RTS / DTR / NONE。
+  String rigLocalPttType = 'RIG';
 
   /// `rigctld -t`：本机那份监听的端口。0 = 用 4532。
   int rigLocalPort = 0;
@@ -7024,6 +7028,7 @@ class AppState extends ChangeNotifier {
       rigLocalModel = p.getInt('rigLocalModel') ?? rigLocalModel;
       rigLocalDevice = p.getString('rigLocalDevice') ?? rigLocalDevice;
       rigLocalBaud = p.getInt('rigLocalBaud') ?? rigLocalBaud;
+      rigLocalPttType = p.getString('rigLocalPttType') ?? rigLocalPttType;
       rigLocalPort = p.getInt('rigLocalPort') ?? rigLocalPort;
       onAirOn = p.getBool('onAirOn') ?? onAirOn;
       onAirFreq = p.getString('onAirFreq') ?? onAirFreq;
@@ -7458,6 +7463,7 @@ class AppState extends ChangeNotifier {
     await p.setInt('rigLocalModel', rigLocalModel);
     await p.setString('rigLocalDevice', rigLocalDevice);
     await p.setInt('rigLocalBaud', rigLocalBaud);
+    await p.setString('rigLocalPttType', rigLocalPttType);
     await p.setInt('rigLocalPort', rigLocalPort);
     await p.setBool('onAirOn', onAirOn);
     await p.setString('onAirFreq', onAirFreq);
@@ -8897,6 +8903,14 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  void setRigLocalPttType(String v) {
+    final t = v.trim().toUpperCase();
+    if (rigLocalPttType == t) return;
+    rigLocalPttType = t.isEmpty ? 'RIG' : t;
+    persist();
+    _notify();
+  }
+
   void setRigLocalPort(int v) {
     final n = v > 65535 ? 0 : (v < 0 ? 0 : v);
     if (rigLocalPort == n) return;
@@ -8948,6 +8962,7 @@ class AppState extends ChangeNotifier {
       device: rigLocalDevice,
       baud: rigLocalBaud,
       port: rigListenPort,
+      pttType: rigLocalPttType,
     );
     final ok = await rigDaemon.start(cfg);
     if (_disposed) return ok;

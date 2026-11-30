@@ -2882,6 +2882,27 @@ class AppLocalizationsId extends AppLocalizations {
       'Mengganti sumber data akan memutus koneksi saat ini';
 
   @override
+  String get rigDaemonPickModel => 'Pilih model dari daftar';
+
+  @override
+  String get rigDaemonNoModels => 'Daftar model tidak terbaca: periksa rigctld atau isi nomor manual.';
+
+  @override
+  String get rigScanPorts => 'Pindai port serial';
+
+  @override
+  String get rigNoPorts => 'Port serial tidak ditemukan; isi manual.';
+
+  @override
+  String get rigDaemonPtt => 'Metode PTT';
+
+  @override
+  String get rigDaemonLog => 'Log rigctld';
+
+  @override
+  String get rigDaemonLogEmpty => 'Belum ada output';
+
+  @override
   String get rigTxMode => 'Mode TX';
 
   @override

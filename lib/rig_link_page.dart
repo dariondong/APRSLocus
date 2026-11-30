@@ -62,6 +62,7 @@ class _RigCardsState extends State<RigCards> {
   late final TextEditingController _localPort;
   String _mode = 'FM';
   Timer? _pttTimer;
+  bool _showLog = false;
 
   AppState get st => widget.state;
 
@@ -155,6 +156,151 @@ class _RigCardsState extends State<RigCards> {
     st.setRigTxFreq((mhz * 1000000).round());
   }
 
+  /// 从 `rigctld -l` 的真实型号表里挑，免得用户抄错编号。
+  Future<void> _pickModel(S s) async {
+    final models = await st.rigDaemon.listModels();
+    if (!mounted) return;
+    if (models.isEmpty) {
+      _toast(s.rigDaemonNoModels);
+      return;
+    }
+    final ctrl = TextEditingController();
+    final pick = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: C.surfaceFill,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final q = ctrl.text.trim().toLowerCase();
+          final list = q.isEmpty
+              ? models
+              : models
+                  .where((m) =>
+                      '${m.id} ${m.name}'.toLowerCase().contains(q))
+                  .toList();
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding:
+                  EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                    child: Row(children: [
+                      Text(s.rigDaemonPickModel,
+                          style: ts(14, w: FontWeight.w700)),
+                      const Spacer(),
+                      Text('${list.length}', style: ts(11, c: C.grey)),
+                    ]),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                    child: TextField(
+                      controller: ctrl,
+                      onChanged: (_) => setSheet(() {}),
+                      style: ts(13),
+                      decoration: InputDecoration(
+                        hintText: s.search,
+                        hintStyle: ts(13, c: C.greyLight),
+                        prefixIcon:
+                            Icon(Icons.search_rounded, size: 18, color: C.grey),
+                        isDense: true,
+                        filled: true,
+                        fillColor: C.bgSoft,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final m in list)
+                          ListTile(
+                            dense: true,
+                            title: Text('${m.id}  ${m.name}', style: ts(12.5)),
+                            trailing: st.rigLocalModel == m.id
+                                ? Icon(Icons.check_rounded,
+                                    size: 16, color: C.blue)
+                                : null,
+                            onTap: () => Navigator.pop(ctx, m.id),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    ctrl.dispose();
+    if (pick != null && mounted) {
+      st.setRigLocalModel(pick);
+      _model.text = '$pick';
+      setState(() {});
+    }
+  }
+
+  /// 列出本机串口，省得用户背 COM 号 / ttyUSB 号。
+  Future<void> _pickPort(S s) async {
+    final ports = await st.rigDaemon.listPorts();
+    if (!mounted) return;
+    if (ports.isEmpty) {
+      _toast(s.rigNoPorts);
+      return;
+    }
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: C.surfaceFill,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+              child: Text(s.rigScanPorts, style: ts(14, w: FontWeight.w700)),
+            ),
+            for (final p in ports)
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.usb_rounded, size: 18, color: C.blue),
+                title: Text(p, style: ts(13)),
+                trailing: st.rigLocalDevice == p
+                    ? Icon(Icons.check_rounded, size: 16, color: C.blue)
+                    : null,
+                onTap: () => Navigator.pop(ctx, p),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (pick != null && mounted) {
+      st.setRigLocalDevice(pick);
+      _device.text = pick;
+      setState(() {});
+    }
+  }
+
+  void _toast(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
+    );
+  }
+
   /// 本机 rigctld（安装包自带那份）的开关、型号与串口。
   ///
   /// 四格输入都不预填：型号编号、串口、鲍率、端口都是用户那台电台的事。
@@ -184,17 +330,61 @@ class _RigCardsState extends State<RigCards> {
           SettingsHint(
             'IC-705 3085 · IC-7300 3073 · FT-891 1036 · dummy 1',
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                ),
+                onPressed: () => _pickModel(s),
+                icon: Icon(Icons.list_alt_rounded, size: 15, color: C.blue),
+                label: Text(s.rigDaemonPickModel,
+                    style: ts(11.5, c: C.blue, w: FontWeight.w700)),
+              ),
+            ),
+          ),
           SettingsInput(
             s.rigDaemonDevice,
             _device,
             hint: 'COM3 / /dev/ttyUSB0',
             onChanged: st.setRigLocalDevice,
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                ),
+                onPressed: () => _pickPort(s),
+                icon: Icon(Icons.usb_rounded, size: 15, color: C.blue),
+                label: Text(s.rigScanPorts,
+                    style: ts(11.5, c: C.blue, w: FontWeight.w700)),
+              ),
+            ),
+          ),
           SettingsInput(
             s.rigDaemonBaud,
             _baud,
             hint: '38400',
             onChanged: (v) => st.setRigLocalBaud(int.tryParse(v.trim()) ?? 0),
+          ),
+          SettingsChoice<String>(
+            s.rigDaemonPtt,
+            value: st.rigLocalPttType,
+            options: const ['RIG', 'RTS', 'DTR', 'NONE'],
+            labelOf: (v) => v == 'RIG' ? 'RIG (CAT)' : v,
+            onChanged: (v) {
+              st.setRigLocalPttType(v);
+              if (st.rigLocalOn) {
+                unawaited(st.startRigDaemon(connect: false));
+              }
+            },
           ),
           SettingsInput(
             s.rigDaemonPort,
@@ -229,22 +419,45 @@ class _RigCardsState extends State<RigCards> {
                 ),
               ]),
             ),
-          if (st.rigDaemon.log.isNotEmpty &&
-              (!st.rigDaemon.running || err != null))
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+          InkWell(
+            onTap: () => setState(() => _showLog = !_showLog),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+              child: Row(children: [
+                Icon(Icons.terminal_rounded, size: 15, color: C.slate),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(s.rigDaemonLog,
+                      style: ts(12, c: C.slate)),
+                ),
+                Text('${st.rigDaemon.log.split('\n').where((e) => e.trim().isNotEmpty).length}',
+                    style: ts(10, c: C.grey)),
+                const SizedBox(width: 4),
+                Icon(
+                  _showLog
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                  color: C.grey,
+                ),
+              ]),
+            ),
+          ),
+          if (_showLog)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: C.bgSoft,
+                borderRadius: BorderRadius.circular(8),
+              ),
               child: Text(
-                st.rigDaemon.log
-                    .split('\n')
-                    .where((e) => e.trim().isNotEmpty)
-                    .toList()
-                    .reversed
-                    .take(3)
-                    .toList()
-                    .reversed
-                    .join('\n'),
-                style: ts(9.5, c: C.grey, h: 1.35),
-                maxLines: 3,
+                st.rigDaemon.log.trim().isEmpty
+                    ? s.rigDaemonLogEmpty
+                    : st.rigDaemon.log.trim(),
+                style: ts(9.5, c: C.slate, h: 1.35),
+                maxLines: 12,
                 overflow: TextOverflow.ellipsis,
               ),
             ),

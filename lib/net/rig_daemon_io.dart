@@ -151,6 +151,74 @@ class RigDaemonIo implements RigDaemon {
     }
   }
 
+  /// `rigctld -l`：让 hamlib 自己报型号表，避免手抄编号。
+  @override
+  Future<List<RigModel>> listModels() async {
+    final path = await locate();
+    if (path.isEmpty) return const [];
+    try {
+      final r = await Process.run(
+        path,
+        <String>['-l'],
+        workingDirectory: File(path).parent.path,
+      );
+      final text = '${r.stdout}\n${r.stderr}';
+      final seen = <int>{};
+      final out = <RigModel>[];
+      // 大致是 `1  Hamlib  Dummy  0.0  Beta`；只认「行首数字 + 名字」。
+      for (final m in RegExp(r'^\s*(\d{1,5})\s+(.+?)\s*$', multiLine: true)
+          .allMatches(text)) {
+        final id = int.tryParse(m.group(1)!);
+        final name = m.group(2)!.replaceAll(RegExp(r'\s+'), ' ').trim();
+        if (id == null || id <= 0 || name.isEmpty) continue;
+        if (!seen.add(id)) continue;
+        out.add(RigModel(id, name));
+      }
+      return out;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// 本机串口：Windows 查注册表，Linux / macOS 列 /dev。
+  @override
+  Future<List<String>> listPorts() async {
+    final out = <String>{};
+    if (Platform.isWindows) {
+      try {
+        final r = await Process.run(
+          'reg',
+          <String>['query', r'HKLM\HARDWARE\DEVICEMAP\SERIALCOMM'],
+        );
+        for (final m in RegExp(r'(COM\d+)', caseSensitive: false)
+            .allMatches('${r.stdout}')) {
+          out.add(m.group(1)!.toUpperCase());
+        }
+      } catch (_) {}
+    } else {
+      Future<void> addDir(String dir, bool Function(String) pick) async {
+        try {
+          final d = Directory(dir);
+          if (!await d.exists()) return;
+          await for (final e in d.list()) {
+            final name = e.path.split(Platform.pathSeparator).last;
+            if (pick(name)) out.add(e.path);
+          }
+        } catch (_) {}
+      }
+
+      if (Platform.isLinux) {
+        await addDir('/dev',
+            (n) => n.startsWith('ttyUSB') || n.startsWith('ttyACM'));
+        await addDir('/dev/serial/by-id', (_) => true);
+      } else if (Platform.isMacOS) {
+        await addDir('/dev',
+            (n) => n.startsWith('cu.') || n.startsWith('tty.usb'));
+      }
+    }
+    return out.toList()..sort();
+  }
+
   /// 端口能不能连上（只开一下就走，不往电台发任何命令）。
   Future<bool> _portOpen(String host, int port) async {
     try {

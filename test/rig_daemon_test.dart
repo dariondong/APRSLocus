@@ -23,6 +23,28 @@ void main() {
           '-s', '38400',
           '-t', '4532',
           '-T', '127.0.0.1',
+          '-v',
+        ],
+      );
+    });
+
+    test('PTT 方式不是 RIG 时写 -P', () {
+      expect(
+        rigctldArgs(const RigDaemonConfig(
+          model: 1036,
+          device: 'COM4',
+          baud: 9600,
+          port: 4532,
+          pttType: 'RTS',
+        )),
+        <String>[
+          '-m', '1036',
+          '-r', 'COM4',
+          '-s', '9600',
+          '-P', 'RTS',
+          '-t', '4532',
+          '-T', '127.0.0.1',
+          '-v',
         ],
       );
     });
@@ -30,7 +52,7 @@ void main() {
     test('虚拟电台：没有串口就不带 -r', () {
       expect(
         rigctldArgs(const RigDaemonConfig(model: 1, port: 4533)),
-        <String>['-m', '1', '-t', '4533', '-T', '127.0.0.1'],
+        <String>['-m', '1', '-t', '4533', '-T', '127.0.0.1', '-v'],
       );
     });
 
@@ -47,6 +69,7 @@ void main() {
           '-r', '/dev/ttyUSB0',
           '-t', '4532',
           '-T', '127.0.0.1',
+          '-v',
         ],
       );
     });
