@@ -358,13 +358,17 @@ class _HomePageState extends State<HomePage> {
   Widget? _cachedPage;
   int _cachedPageTab = -1;
   String _cachedPageSearch = '';
+  bool _cachedMapReady = false;
 
   Widget _page() {
-    if (_cachedPageTab == _tab && _cachedPageSearch == _search) {
+    if (_cachedPageTab == _tab &&
+        _cachedPageSearch == _search &&
+        _cachedMapReady == _mapReady) {
       return _cachedPage!;
     }
     _cachedPageTab = _tab;
     _cachedPageSearch = _search;
+    _cachedMapReady = _mapReady;
     // IndexedStack：所有页面常驻不销毁。
     // 地图页（含矢量 style 缓存、相机位置）切换 tab 后保留，
     // 避免每次切回都重新加载瓦片/重建地图。
