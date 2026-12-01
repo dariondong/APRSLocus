@@ -419,6 +419,19 @@ CARDS = [
 # 只列「重点版本」：中间几十个纯修 bug 的版本归纳进文字说明，完整记录指向 Releases。
 CL = [
     {
+        'ver': 'v2.2.17', 'date': '2026-12-01',
+        'items': [
+            ('new',
+             T('会话列表支持搜索和最后消息时间；新建会话、广播、群聊收进一个「＋」菜单。',
+               '會話列表支援搜尋和最後訊息時間；新建會話、廣播、群組收進一個「＋」選單。',
+               'Conversation search and last-message time; new chat, broadcast and group are folded into one "+" menu.')),
+            ('fix',
+             T('首次引导不再自动生成或填写 APRS-IS passcode；必须自己填写，留空 = -1 只接收。',
+               '首次引導不再自動產生或填入 APRS-IS passcode；必須自行填寫，留空 = -1 只接收。',
+               'OOBE no longer generates or fills an APRS-IS passcode; enter it yourself, or leave it empty for -1 receive-only.')),
+        ],
+    },
+    {
         'ver': 'v2.2.16', 'date': '2026-11-30',
         'items': [
             ('new',

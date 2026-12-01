@@ -1,5 +1,37 @@
 # 更新日志
 
+## [2.2.17] - 2026-12-01
+
+### 新增
+
+- 会话列表支持搜索：按群名或呼号即时过滤，没有结果时给出提示。
+- 会话行与群聊行右侧显示最后一条消息的时间（今天显示时刻，今年显示月/日，跨年带年份）。
+
+### 优化
+
+- 会话列表顶部不再摆「新建会话 / 广播 / 新建群聊」三颗按钮，统一收进一个「＋」菜单；头部只保留搜索、管理和新建。
+- 去掉没有实际意义的「消息总数」胶囊，列表更清爽。
+
+### 修复
+
+- 首次引导不再按呼号自动生成或填充 APRS-IS passcode。passcode 必须由用户自己填写，留空仍表示 `-1` 只接收；APRSdroid 导入仍使用配置文件里原有的 passcode。
+
+## [2.2.17] - 2026-12-01 (English)
+
+### Added
+
+- Conversation search: filter by group name or callsign, with an empty-result hint.
+- Conversation and group rows now show the last message time (time for today, month/day this year, full date across years).
+
+### Improved
+
+- The three buttons for new conversation / broadcast / new group are now one "+" menu; the list header keeps only search, manage and new.
+- Removed the meaningless total-message count pill.
+
+### Fixed
+
+- OOBE no longer generates or fills an APRS-IS passcode from the callsign. The passcode must be entered by the user, and leaving it empty still means `-1` receive-only. APRSdroid import still uses the passcode from the profile.
+
 ## [2.2.16] - 2026-11-30
 
 ### 新增
