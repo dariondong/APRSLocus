@@ -1,5 +1,29 @@
 # 更新日志
 
+## [2.2.18] - 2026-12-01
+
+### 新增
+
+- 识别 APRS 遥测：支持 `T#` 采样、`PARM` / `UNIT` / `EQNS` / `BITS` 定义、二次换算与数字位有效状态；台站详情新增遥测卡。
+- 地图首次使用新增「开始使用」三步清单：设置呼号、选择数据源并连接、收到第一个台站；每步可直接点进对应页面。
+- 设置 → 功能引导新增「常用操作」，集中说明地图/会话/消息手势、长按复制原始报文、设置搜索与目录等；会话空状态也补了下一步提示。
+
+### 修复
+
+- 修复冷启动地图空白、必须切到其他页面再切回来才显示的问题。原因是 1.0 外壳的页面缓存只比较 tab 与搜索词，地图延后创建后仍返回「没有地图」的旧缓存；现在缓存键包含地图就绪状态，首帧后会自动重建并显示地图。
+
+## [2.2.18] - 2026-12-01 (English)
+
+### Added
+
+- APRS telemetry: `T#` samples plus `PARM` / `UNIT` / `EQNS` / `BITS` definitions, quadratic scaling and digital bit states, shown in a new station telemetry card.
+- A three-step "Get started" checklist on the map: callsign, data source and connection, first station received; each step opens the relevant page.
+- Settings → Feature guide gained a "Quick actions" block covering map/chat/message gestures, long-press to copy raw frames, settings search and contents; empty chat states now suggest the next step.
+
+### Fixed
+
+- Fixed a blank map on cold start that only appeared after switching to another tab and back. The 1.0 shell cached its page tree using only the tab and search query, so after the deferred map became ready it kept returning the old "no map" cache; the cache key now includes the map-ready flag and rebuilds once after the first frame.
+
 ## [2.2.17] - 2026-12-01
 
 ### 新增

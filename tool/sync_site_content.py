@@ -419,6 +419,23 @@ CARDS = [
 # 只列「重点版本」：中间几十个纯修 bug 的版本归纳进文字说明，完整记录指向 Releases。
 CL = [
     {
+        'ver': 'v2.2.18', 'date': '2026-12-01',
+        'items': [
+            ('new',
+             T('识别 APRS 遥测：T# 采样与 PARM / UNIT / EQNS / BITS 定义，支持二次换算和数字位状态，台站详情新增遥测卡。',
+               '識別 APRS 遙測：T# 取樣與 PARM / UNIT / EQNS / BITS 定義，支援二次換算和數位位狀態，臺站詳情新增遙測卡。',
+               'APRS telemetry: T# samples with PARM / UNIT / EQNS / BITS definitions, quadratic scaling and digital bit states, plus a telemetry card in station details.')),
+            ('new',
+             T('地图新增「开始使用」三步清单与「常用操作」引导，覆盖地图手势、会话、报文和设置搜索。',
+               '地圖新增「開始使用」三步清單與「常用操作」引導，涵蓋地圖手勢、會話、報文和設定搜尋。',
+               'The map gains a three-step "Get started" checklist and a "Quick actions" guide covering map gestures, chats, frames and settings search.')),
+            ('fix',
+             T('修复冷启动地图空白、必须切到其他页面再切回来才显示的问题。',
+               '修復冷啟動地圖空白、必須切到其他頁面再切回來才顯示的問題。',
+               'Fixed a blank map on cold start that only appeared after switching to another tab and back.')),
+        ],
+    },
+    {
         'ver': 'v2.2.17', 'date': '2026-12-01',
         'items': [
             ('new',
