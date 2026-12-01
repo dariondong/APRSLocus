@@ -20077,6 +20077,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'遥测'**
   String get aprsTelemetry;
+
+  /// No description provided for @startTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始使用'**
+  String get startTitle;
 }
 
 class _AppLocalizationsDelegate

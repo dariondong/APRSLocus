@@ -86,6 +86,7 @@ KEYS_EXPLICIT = (
     'beaconRateSection', 'beaconContentSection', 'beaconStatusSection',
     'aprsTelemetry', 'telemetryWaiting', 'telemetryRawOnly',
     'telemetryAnalog', 'telemetryBits', 'telemetryProject',
+    'startTitle',
 )
 
 

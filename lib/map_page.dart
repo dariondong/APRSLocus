@@ -982,6 +982,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           ),
                         ),
                         children: [
+                          // 首次使用的三步清单：完成前一直贴在左上列最前面。
+                          if (!widget.state.isGuideSeen('startChecklist'))
+                            _startChecklist(widget.state),
                           // 两条**一次性**提示排在列的最前面（选点 / 搜索命中）：进同
                           // 一列顺序排，结构上就压不到别人，宽度也被列宽统一。
                           if (_pickMode) _pickBanner(),
@@ -2033,6 +2036,128 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   /// 以前是单独 `Positioned` 在地图顶端居中，与左边的心率/计数、右边的工具列
   /// 同一个 top —— 宽了就往两边长，把控件糊掉。现在它是左上那一列的**第一项**
   /// （见 build），与其它控件顺序排，结构上不会重叠。
+  /// 首次进入地图时的三步清单：呼号 → 数据源连接 → 收到台站。
+  ///
+  /// 完成或手动关掉后写入 guideSeen，不再出现。每一步都可直接点进对应页面。
+  Widget _startChecklist(AppState st) {
+    if (st.isGuideSeen('startChecklist')) return const SizedBox.shrink();
+    final callDone = st.myCall.trim().isNotEmpty;
+    final linkDone = st.connected;
+    final stationDone = st.stations.isNotEmpty;
+    if (callDone && linkDone && stationDone) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) st.markGuideSeen('startChecklist');
+      });
+      return const SizedBox.shrink();
+    }
+    final s = S.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: C.surfaceFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.blue.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.rocket_launch_rounded, size: 15, color: C.blue),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(s.startTitle,
+                    style: ts(11.5, c: C.blue, w: FontWeight.w800)),
+              ),
+              GestureDetector(
+                onTap: () => st.markGuideSeen('startChecklist'),
+                child: Icon(Icons.close_rounded, size: 14, color: C.grey),
+              ),
+            ],
+          ),
+          _startStep(
+            callDone,
+            s.callsign,
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => StationSettingsPage(state: st),
+              ),
+            ),
+          ),
+          _startStep(
+            linkDone,
+            s.dataSourceTitle,
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => DeviceSettingsPage(state: st),
+              ),
+            ),
+          ),
+          _startStep(
+            stationDone,
+            s.stations,
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => DeviceSettingsPage(state: st),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => st.requestTab(4),
+              style: TextButton.styleFrom(
+                foregroundColor: C.blue,
+                minimumSize: const Size(0, 26),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: ts(10.5, w: FontWeight.w700),
+              ),
+              child: Text(s.settings),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _startStep(bool done, String label, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: done ? null : onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            Icon(
+              done
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 14,
+              color: done ? C.green : C.grey,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                style: ts(11, c: done ? C.grey : C.slate,
+                    w: done ? FontWeight.w500 : FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (!done)
+              Icon(Icons.chevron_right_rounded, size: 14, color: C.grey),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _pickBanner() {
     final s = S.of(context);
     return MapRailItem(

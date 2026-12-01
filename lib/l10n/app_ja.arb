@@ -4777,5 +4777,6 @@
   "telemetryAnalog": "アナログ",
   "telemetryBits": "デジタル",
   "telemetryProject": "プロジェクト",
-  "aprsTelemetry": "テレメトリ"
+  "aprsTelemetry": "テレメトリ",
+  "startTitle": "はじめに"
 }

@@ -11088,4 +11088,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get aprsTelemetry => 'テレメトリ';
+
+  @override
+  String get startTitle => 'はじめに';
 }

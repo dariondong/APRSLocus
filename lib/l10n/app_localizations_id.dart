@@ -11459,4 +11459,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get aprsTelemetry => 'Telemetri';
+
+  @override
+  String get startTitle => 'Mulai';
 }

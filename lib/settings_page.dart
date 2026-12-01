@@ -14,6 +14,7 @@ import 'theme.dart';
 import 'sponsor_page.dart';
 import 'sport_rank_page.dart';
 import 'guide.dart';
+import 'guide_center_page.dart';
 import 'tnc_page.dart';
 import 'state.dart';
 import 'widgets.dart';
@@ -474,6 +475,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : null,
+        ),
+        _Entry(
+          icon: Icons.explore_rounded,
+          color: const Color(0xFF0EA5E9),
+          title: s.guideTitle,
+          onTap: () => _push(GuideCenterPage(state: st)),
         ),
         _Entry(
           icon: Icons.menu_book_rounded,

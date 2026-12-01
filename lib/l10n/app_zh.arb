@@ -5456,5 +5456,6 @@
   "telemetryAnalog": "模拟量",
   "telemetryBits": "数字量",
   "telemetryProject": "项目",
-  "aprsTelemetry": "遥测"
+  "aprsTelemetry": "遥测",
+  "startTitle": "开始使用"
 }

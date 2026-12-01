@@ -4777,5 +4777,6 @@
   "telemetryAnalog": "Analog",
   "telemetryBits": "Digital",
   "telemetryProject": "Project",
-  "aprsTelemetry": "Telemetry"
+  "aprsTelemetry": "Telemetry",
+  "startTitle": "Get started"
 }

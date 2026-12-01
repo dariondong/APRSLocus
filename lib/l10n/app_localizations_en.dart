@@ -11445,4 +11445,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aprsTelemetry => 'Telemetry';
+
+  @override
+  String get startTitle => 'Get started';
 }

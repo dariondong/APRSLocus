@@ -5365,5 +5365,6 @@
   "telemetryAnalog": "類比量",
   "telemetryBits": "數位量",
   "telemetryProject": "專案",
-  "aprsTelemetry": "遙測"
+  "aprsTelemetry": "遙測",
+  "startTitle": "開始使用"
 }

@@ -10959,6 +10959,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aprsTelemetry => '遥测';
+
+  @override
+  String get startTitle => '开始使用';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21915,4 +21918,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get aprsTelemetry => '遙測';
+
+  @override
+  String get startTitle => '開始使用';
 }

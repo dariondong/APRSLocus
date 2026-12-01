@@ -11516,4 +11516,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aprsTelemetry => 'Telemetría';
+
+  @override
+  String get startTitle => 'Empezar';
 }
