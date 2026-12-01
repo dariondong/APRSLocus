@@ -11448,4 +11448,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startTitle => 'Get started';
+
+  @override
+  String get quickTipsTitle => 'Quick actions';
+
+  @override
+  String get tipMapGestures =>
+      'Map: tap a station for details, long-press it to send a quick message, pinch to zoom.';
+
+  @override
+  String get tipChatGestures =>
+      'Chats: swipe left to delete, long-press to manage, and use + for a new chat, broadcast or group.';
+
+  @override
+  String get tipMessageActions =>
+      'Messages: long-press a bubble to copy, translate or resend; tap a failed bubble to retry.';
+
+  @override
+  String get tipCopyRaw =>
+      'Packets / logs: long-press any row to copy the raw frame.';
+
+  @override
+  String get tipSettingsSearch =>
+      'Settings: use the top search, or the contents button on a subpage to jump to a section.';
+
+  @override
+  String get tipBeacon =>
+      'Send position: connect a link and get a fix first, then use the send button on the map or Messages page.';
+
+  @override
+  String get chatEmptyHint =>
+      'Use + in the top-right to start a chat, or pick an existing one on the left.';
+
+  @override
+  String get chatNoConvHint =>
+      'Use + in the top-right to create a chat, broadcast or group.';
 }

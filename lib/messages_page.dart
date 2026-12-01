@@ -503,34 +503,38 @@ class _MessagesPageState extends State<MessagesPage> {
   /// 已翻译条数做成角标：否则用户看不出「这个开关到底生效没」。
   Widget _transBtn({required VoidCallback onTap}) {
     final n = _trans.count;
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(
-              color: C.cyanBg,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(Icons.translate_rounded, size: 15, color: C.cyan),
-          ),
-          if (n > 0)
-            Positioned(
-              right: -4,
-              top: -4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
-                  color: C.cyan,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text('$n',
-                    style: ts(9, c: Colors.white, w: FontWeight.w700)),
+    return Tooltip(
+      message: S.of(context).translateSettings,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: C.cyanBg,
+                borderRadius: BorderRadius.circular(8),
               ),
+              child: Icon(Icons.translate_rounded, size: 15, color: C.cyan),
             ),
-        ],
+            if (n > 0)
+              Positioned(
+                right: -4,
+                top: -4,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: C.cyan,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text('$n',
+                      style: ts(9, c: Colors.white, w: FontWeight.w700)),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -617,20 +621,23 @@ class _MessagesPageState extends State<MessagesPage> {
 
   /// 主操作键「发送」：输入框聚焦/有内容时替换掉「＋」。
   Widget _sendButton() {
-    return GestureDetector(
-      onTap: _send,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: C.blue,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: elev2(),
-        ),
-        child: const Icon(
-          Icons.send_rounded,
-          color: Colors.white,
-          size: 18,
+    return Tooltip(
+      message: S.of(context).send,
+      child: GestureDetector(
+        onTap: _send,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: C.blue,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: elev2(),
+          ),
+          child: const Icon(
+            Icons.send_rounded,
+            color: Colors.white,
+            size: 18,
+          ),
         ),
       ),
     );
@@ -1525,11 +1532,28 @@ class _MessagesPageState extends State<MessagesPage> {
           Expanded(
             child: groups.isEmpty && people.isEmpty
                 ? Center(
-                    child: Text(
-                      q.isNotEmpty
-                          ? S.of(context).chatNoResult
-                          : S.of(context).noConversations,
-                      style: ts(12, c: C.grey),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          q.isNotEmpty
+                              ? S.of(context).chatNoResult
+                              : S.of(context).noConversations,
+                          style: ts(12, c: C.grey),
+                        ),
+                        if (q.isEmpty) ...[
+                          const SizedBox(height: 6),
+                          Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 24),
+                            child: Text(
+                              S.of(context).chatNoConvHint,
+                              textAlign: TextAlign.center,
+                              style: ts(10.5, c: C.greyLight, h: 1.4),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   )
                 : ListView.builder(
@@ -2710,6 +2734,15 @@ class _MessagesPageState extends State<MessagesPage> {
                   S.of(context).selectConversation,
                   style: ts(13, c: C.grey),
                 ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    S.of(context).chatEmptyHint,
+                    textAlign: TextAlign.center,
+                    style: ts(10.5, c: C.greyLight, h: 1.4),
+                  ),
+                ),
               ],
             ),
           )
@@ -2773,14 +2806,20 @@ class _MessagesPageState extends State<MessagesPage> {
                         onTap: () => _openTransSheet(title: _selected),
                       ),
                       const SizedBox(width: 10),
-                      GestureDetector(
-                        onTap: () => st.toggleFavorite(_selected),
-                        child: Icon(
-                          _isFav(st, _selected)
-                              ? Icons.star_rounded
-                              : Icons.star_border_rounded,
-                          size: 22,
-                          color: _isFav(st, _selected) ? C.orange : C.grey,
+                      Tooltip(
+                        message: _isFav(st, _selected)
+                            ? S.of(context).unfavorite
+                            : S.of(context).favorite,
+                        child: GestureDetector(
+                          onTap: () => st.toggleFavorite(_selected),
+                          child: Icon(
+                            _isFav(st, _selected)
+                                ? Icons.star_rounded
+                                : Icons.star_border_rounded,
+                            size: 22,
+                            color:
+                                _isFav(st, _selected) ? C.orange : C.grey,
+                          ),
                         ),
                       ),
                       SizedBox(width: 12),

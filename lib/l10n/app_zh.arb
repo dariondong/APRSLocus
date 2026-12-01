@@ -5457,5 +5457,14 @@
   "telemetryBits": "数字量",
   "telemetryProject": "项目",
   "aprsTelemetry": "遥测",
-  "startTitle": "开始使用"
+  "startTitle": "开始使用",
+  "quickTipsTitle": "常用操作",
+  "tipMapGestures": "地图：点台站看详情；长按台站快速发消息；双指缩放。",
+  "tipChatGestures": "会话：左滑删除；长按进入管理；右上角＋新建会话 / 广播 / 群聊。",
+  "tipMessageActions": "消息：长按气泡复制、翻译或重发；发送失败时点一下气泡可再试。",
+  "tipCopyRaw": "数据包 / 日志：长按任意一条可复制原始报文。",
+  "tipSettingsSearch": "设置：顶部搜索可直接找项；子页右上角目录可跳到指定区块。",
+  "tipBeacon": "发位置：先连接链路并取得定位，再点地图 / 消息页的发送按钮。",
+  "chatEmptyHint": "点右上角＋开始新会话，或从左侧选择已有会话。",
+  "chatNoConvHint": "点右上角＋新建会话、广播或群聊。"
 }

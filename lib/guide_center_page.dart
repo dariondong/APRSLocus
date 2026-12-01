@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'guide.dart';
 import 'material.dart';
+import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -33,6 +34,20 @@ class GuideCenterPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
+          SettingsSectionCard(
+            title: s.quickTipsTitle,
+            icon: Icons.touch_app_rounded,
+            color: C.blue,
+            children: [
+              _tip(Icons.map_rounded, s.tipMapGestures),
+              _tip(Icons.forum_rounded, s.tipChatGestures),
+              _tip(Icons.chat_bubble_outline_rounded, s.tipMessageActions),
+              _tip(Icons.content_copy_rounded, s.tipCopyRaw),
+              _tip(Icons.search_rounded, s.tipSettingsSearch),
+              _tip(Icons.send_rounded, s.tipBeacon),
+            ],
+          ),
+          const SizedBox(height: 16),
           for (final g in guides)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -55,6 +70,22 @@ class GuideCenterPage extends StatelessWidget {
                 textStyle: ts(12, w: FontWeight.w700),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tip(IconData icon, String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 7, 14, 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 15, color: C.blue),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: ts(11.5, c: C.slate, h: 1.45)),
           ),
         ],
       ),

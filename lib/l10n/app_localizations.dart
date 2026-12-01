@@ -20083,6 +20083,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'开始使用'**
   String get startTitle;
+
+  /// No description provided for @quickTipsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'常用操作'**
+  String get quickTipsTitle;
+
+  /// No description provided for @tipMapGestures.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图：点台站看详情；长按台站快速发消息；双指缩放。'**
+  String get tipMapGestures;
+
+  /// No description provided for @tipChatGestures.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话：左滑删除；长按进入管理；右上角＋新建会话 / 广播 / 群聊。'**
+  String get tipChatGestures;
+
+  /// No description provided for @tipMessageActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息：长按气泡复制、翻译或重发；发送失败时点一下气泡可再试。'**
+  String get tipMessageActions;
+
+  /// No description provided for @tipCopyRaw.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据包 / 日志：长按任意一条可复制原始报文。'**
+  String get tipCopyRaw;
+
+  /// No description provided for @tipSettingsSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置：顶部搜索可直接找项；子页右上角目录可跳到指定区块。'**
+  String get tipSettingsSearch;
+
+  /// No description provided for @tipBeacon.
+  ///
+  /// In zh, this message translates to:
+  /// **'发位置：先连接链路并取得定位，再点地图 / 消息页的发送按钮。'**
+  String get tipBeacon;
+
+  /// No description provided for @chatEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点右上角＋开始新会话，或从左侧选择已有会话。'**
+  String get chatEmptyHint;
+
+  /// No description provided for @chatNoConvHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点右上角＋新建会话、广播或群聊。'**
+  String get chatNoConvHint;
 }
 
 class _AppLocalizationsDelegate

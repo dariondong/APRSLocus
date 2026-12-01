@@ -11519,4 +11519,39 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get startTitle => 'Empezar';
+
+  @override
+  String get quickTipsTitle => 'Acciones rápidas';
+
+  @override
+  String get tipMapGestures =>
+      'Mapa: toca una estación para ver detalles, mantén pulsada para enviar un mensaje rápido y pellizca para ampliar.';
+
+  @override
+  String get tipChatGestures =>
+      'Chats: desliza a la izquierda para borrar, mantén pulsado para gestionar y usa + para nuevo chat, difusión o grupo.';
+
+  @override
+  String get tipMessageActions =>
+      'Mensajes: mantén pulsada una burbuja para copiar, traducir o reenviar; toca una fallida para reintentar.';
+
+  @override
+  String get tipCopyRaw =>
+      'Paquetes / registros: mantén pulsada una fila para copiar la trama original.';
+
+  @override
+  String get tipSettingsSearch =>
+      'Ajustes: usa la búsqueda superior o el botón de contenido de una subpágina para ir a una sección.';
+
+  @override
+  String get tipBeacon =>
+      'Enviar posición: conecta un enlace y obtén una posición; luego usa el botón de envío en el mapa o Mensajes.';
+
+  @override
+  String get chatEmptyHint =>
+      'Usa + arriba a la derecha para iniciar un chat o elige uno existente a la izquierda.';
+
+  @override
+  String get chatNoConvHint =>
+      'Usa + arriba a la derecha para crear un chat, una difusión o un grupo.';
 }

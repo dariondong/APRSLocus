@@ -11462,4 +11462,39 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get startTitle => 'Mulai';
+
+  @override
+  String get quickTipsTitle => 'Aksi cepat';
+
+  @override
+  String get tipMapGestures =>
+      'Peta: ketuk stasiun untuk detail, tahan untuk kirim pesan cepat, cubit untuk zoom.';
+
+  @override
+  String get tipChatGestures =>
+      'Obrolan: geser kiri untuk hapus, tahan untuk kelola, dan + untuk obrolan, siaran, atau grup baru.';
+
+  @override
+  String get tipMessageActions =>
+      'Pesan: tahan gelembung untuk salin, terjemahkan, atau kirim ulang; ketuk yang gagal untuk mencoba lagi.';
+
+  @override
+  String get tipCopyRaw =>
+      'Paket / log: tahan baris mana pun untuk menyalin frame asli.';
+
+  @override
+  String get tipSettingsSearch =>
+      'Pengaturan: gunakan pencarian di atas, atau tombol daftar isi di subhalaman untuk melompat ke bagian.';
+
+  @override
+  String get tipBeacon =>
+      'Kirim posisi: sambungkan tautan dan dapatkan posisi dulu, lalu tekan tombol kirim di peta atau halaman Pesan.';
+
+  @override
+  String get chatEmptyHint =>
+      'Gunakan + di kanan atas untuk memulai obrolan, atau pilih yang ada di kiri.';
+
+  @override
+  String get chatNoConvHint =>
+      'Gunakan + di kanan atas untuk membuat obrolan, siaran, atau grup.';
 }

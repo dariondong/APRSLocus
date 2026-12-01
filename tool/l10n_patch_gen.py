@@ -87,6 +87,9 @@ KEYS_EXPLICIT = (
     'aprsTelemetry', 'telemetryWaiting', 'telemetryRawOnly',
     'telemetryAnalog', 'telemetryBits', 'telemetryProject',
     'startTitle',
+    'quickTipsTitle', 'tipMapGestures', 'tipChatGestures',
+    'tipMessageActions', 'tipCopyRaw', 'tipSettingsSearch', 'tipBeacon',
+    'chatEmptyHint', 'chatNoConvHint',
 )
 
 

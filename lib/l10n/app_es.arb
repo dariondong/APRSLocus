@@ -4778,5 +4778,14 @@
   "telemetryBits": "Digital",
   "telemetryProject": "Proyecto",
   "aprsTelemetry": "Telemetría",
-  "startTitle": "Empezar"
+  "startTitle": "Empezar",
+  "quickTipsTitle": "Acciones rápidas",
+  "tipMapGestures": "Mapa: toca una estación para ver detalles, mantén pulsada para enviar un mensaje rápido y pellizca para ampliar.",
+  "tipChatGestures": "Chats: desliza a la izquierda para borrar, mantén pulsado para gestionar y usa + para nuevo chat, difusión o grupo.",
+  "tipMessageActions": "Mensajes: mantén pulsada una burbuja para copiar, traducir o reenviar; toca una fallida para reintentar.",
+  "tipCopyRaw": "Paquetes / registros: mantén pulsada una fila para copiar la trama original.",
+  "tipSettingsSearch": "Ajustes: usa la búsqueda superior o el botón de contenido de una subpágina para ir a una sección.",
+  "tipBeacon": "Enviar posición: conecta un enlace y obtén una posición; luego usa el botón de envío en el mapa o Mensajes.",
+  "chatEmptyHint": "Usa + arriba a la derecha para iniciar un chat o elige uno existente a la izquierda.",
+  "chatNoConvHint": "Usa + arriba a la derecha para crear un chat, una difusión o un grupo."
 }

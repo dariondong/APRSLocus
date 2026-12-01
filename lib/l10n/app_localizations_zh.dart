@@ -10962,6 +10962,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get startTitle => '开始使用';
+
+  @override
+  String get quickTipsTitle => '常用操作';
+
+  @override
+  String get tipMapGestures => '地图：点台站看详情；长按台站快速发消息；双指缩放。';
+
+  @override
+  String get tipChatGestures => '会话：左滑删除；长按进入管理；右上角＋新建会话 / 广播 / 群聊。';
+
+  @override
+  String get tipMessageActions => '消息：长按气泡复制、翻译或重发；发送失败时点一下气泡可再试。';
+
+  @override
+  String get tipCopyRaw => '数据包 / 日志：长按任意一条可复制原始报文。';
+
+  @override
+  String get tipSettingsSearch => '设置：顶部搜索可直接找项；子页右上角目录可跳到指定区块。';
+
+  @override
+  String get tipBeacon => '发位置：先连接链路并取得定位，再点地图 / 消息页的发送按钮。';
+
+  @override
+  String get chatEmptyHint => '点右上角＋开始新会话，或从左侧选择已有会话。';
+
+  @override
+  String get chatNoConvHint => '点右上角＋新建会话、广播或群聊。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21921,4 +21948,31 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get startTitle => '開始使用';
+
+  @override
+  String get quickTipsTitle => '常用操作';
+
+  @override
+  String get tipMapGestures => '地圖：點臺站看詳情；長按臺站快速傳訊息；雙指縮放。';
+
+  @override
+  String get tipChatGestures => '會話：左滑刪除；長按進入管理；右上角＋新建會話 / 廣播 / 群組。';
+
+  @override
+  String get tipMessageActions => '訊息：長按泡泡複製、翻譯或重送；傳送失敗時點一下泡泡可再試。';
+
+  @override
+  String get tipCopyRaw => '封包 / 日誌：長按任一筆可複製原始報文。';
+
+  @override
+  String get tipSettingsSearch => '設定：頂部搜尋可直接找項目；子頁右上角目錄可跳到指定區塊。';
+
+  @override
+  String get tipBeacon => '發位置：先連線並取得定位，再點地圖 / 訊息頁的傳送按鈕。';
+
+  @override
+  String get chatEmptyHint => '點右上角＋開始新會話，或從左側選擇已有會話。';
+
+  @override
+  String get chatNoConvHint => '點右上角＋新建會話、廣播或群組。';
 }

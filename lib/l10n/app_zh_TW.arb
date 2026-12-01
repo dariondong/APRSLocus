@@ -5366,5 +5366,14 @@
   "telemetryBits": "數位量",
   "telemetryProject": "專案",
   "aprsTelemetry": "遙測",
-  "startTitle": "開始使用"
+  "startTitle": "開始使用",
+  "quickTipsTitle": "常用操作",
+  "tipMapGestures": "地圖：點臺站看詳情；長按臺站快速傳訊息；雙指縮放。",
+  "tipChatGestures": "會話：左滑刪除；長按進入管理；右上角＋新建會話 / 廣播 / 群組。",
+  "tipMessageActions": "訊息：長按泡泡複製、翻譯或重送；傳送失敗時點一下泡泡可再試。",
+  "tipCopyRaw": "封包 / 日誌：長按任一筆可複製原始報文。",
+  "tipSettingsSearch": "設定：頂部搜尋可直接找項目；子頁右上角目錄可跳到指定區塊。",
+  "tipBeacon": "發位置：先連線並取得定位，再點地圖 / 訊息頁的傳送按鈕。",
+  "chatEmptyHint": "點右上角＋開始新會話，或從左側選擇已有會話。",
+  "chatNoConvHint": "點右上角＋新建會話、廣播或群組。"
 }

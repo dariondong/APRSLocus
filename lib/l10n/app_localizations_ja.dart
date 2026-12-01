@@ -11091,4 +11091,31 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get startTitle => 'はじめに';
+
+  @override
+  String get quickTipsTitle => 'よく使う操作';
+
+  @override
+  String get tipMapGestures => '地図：局をタップで詳細、長押しでクイックメッセージ、ピンチでズーム。';
+
+  @override
+  String get tipChatGestures => '会話：左スワイプで削除、長押しで管理、右上の＋で新規会話・一斉送信・グループ。';
+
+  @override
+  String get tipMessageActions => 'メッセージ：吹き出しを長押しでコピー・翻訳・再送、失敗した吹き出しをタップで再試行。';
+
+  @override
+  String get tipCopyRaw => 'パケット / ログ：任意の行を長押しで生フレームをコピー。';
+
+  @override
+  String get tipSettingsSearch => '設定：上部の検索、またはサブページ右上の目次で項目へ移動できます。';
+
+  @override
+  String get tipBeacon => '位置送信：先に回線を接続して測位し、地図またはメッセージ頁の送信ボタンを押します。';
+
+  @override
+  String get chatEmptyHint => '右上の＋で新しい会話を始めるか、左から既存の会話を選びます。';
+
+  @override
+  String get chatNoConvHint => '右上の＋から新しい会話・一斉送信・グループを作成できます。';
 }

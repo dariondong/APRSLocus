@@ -4778,5 +4778,14 @@
   "telemetryBits": "Digital",
   "telemetryProject": "Proyek",
   "aprsTelemetry": "Telemetri",
-  "startTitle": "Mulai"
+  "startTitle": "Mulai",
+  "quickTipsTitle": "Aksi cepat",
+  "tipMapGestures": "Peta: ketuk stasiun untuk detail, tahan untuk kirim pesan cepat, cubit untuk zoom.",
+  "tipChatGestures": "Obrolan: geser kiri untuk hapus, tahan untuk kelola, dan + untuk obrolan, siaran, atau grup baru.",
+  "tipMessageActions": "Pesan: tahan gelembung untuk salin, terjemahkan, atau kirim ulang; ketuk yang gagal untuk mencoba lagi.",
+  "tipCopyRaw": "Paket / log: tahan baris mana pun untuk menyalin frame asli.",
+  "tipSettingsSearch": "Pengaturan: gunakan pencarian di atas, atau tombol daftar isi di subhalaman untuk melompat ke bagian.",
+  "tipBeacon": "Kirim posisi: sambungkan tautan dan dapatkan posisi dulu, lalu tekan tombol kirim di peta atau halaman Pesan.",
+  "chatEmptyHint": "Gunakan + di kanan atas untuk memulai obrolan, atau pilih yang ada di kiri.",
+  "chatNoConvHint": "Gunakan + di kanan atas untuk membuat obrolan, siaran, atau grup."
 }

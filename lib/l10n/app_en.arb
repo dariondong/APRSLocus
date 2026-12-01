@@ -4778,5 +4778,14 @@
   "telemetryBits": "Digital",
   "telemetryProject": "Project",
   "aprsTelemetry": "Telemetry",
-  "startTitle": "Get started"
+  "startTitle": "Get started",
+  "quickTipsTitle": "Quick actions",
+  "tipMapGestures": "Map: tap a station for details, long-press it to send a quick message, pinch to zoom.",
+  "tipChatGestures": "Chats: swipe left to delete, long-press to manage, and use + for a new chat, broadcast or group.",
+  "tipMessageActions": "Messages: long-press a bubble to copy, translate or resend; tap a failed bubble to retry.",
+  "tipCopyRaw": "Packets / logs: long-press any row to copy the raw frame.",
+  "tipSettingsSearch": "Settings: use the top search, or the contents button on a subpage to jump to a section.",
+  "tipBeacon": "Send position: connect a link and get a fix first, then use the send button on the map or Messages page.",
+  "chatEmptyHint": "Use + in the top-right to start a chat, or pick an existing one on the left.",
+  "chatNoConvHint": "Use + in the top-right to create a chat, broadcast or group."
 }
