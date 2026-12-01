@@ -5450,5 +5450,11 @@
   "beaconStatusSection": "运行状态",
   "chatNew": "新建",
   "chatSearchHint": "搜索会话或呼号",
-  "chatNoResult": "没有匹配的会话"
+  "chatNoResult": "没有匹配的会话",
+  "telemetryWaiting": "等待遥测数据",
+  "telemetryRawOnly": "未收到参数定义，显示原始值",
+  "telemetryAnalog": "模拟量",
+  "telemetryBits": "数字量",
+  "telemetryProject": "项目",
+  "aprsTelemetry": "遥测"
 }

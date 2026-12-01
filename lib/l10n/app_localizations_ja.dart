@@ -11070,4 +11070,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chatNoResult => '一致する会話がありません';
+
+  @override
+  String get telemetryWaiting => 'テレメトリを待機中';
+
+  @override
+  String get telemetryRawOnly => 'パラメータ定義未受信のため生値を表示';
+
+  @override
+  String get telemetryAnalog => 'アナログ';
+
+  @override
+  String get telemetryBits => 'デジタル';
+
+  @override
+  String get telemetryProject => 'プロジェクト';
+
+  @override
+  String get aprsTelemetry => 'テレメトリ';
 }

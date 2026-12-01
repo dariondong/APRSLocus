@@ -11440,4 +11440,23 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get chatNoResult => 'Tidak ada percakapan yang cocok';
+
+  @override
+  String get telemetryWaiting => 'Menunggu telemetri';
+
+  @override
+  String get telemetryRawOnly =>
+      'Belum ada definisi parameter; menampilkan nilai mentah';
+
+  @override
+  String get telemetryAnalog => 'Analog';
+
+  @override
+  String get telemetryBits => 'Digital';
+
+  @override
+  String get telemetryProject => 'Proyek';
+
+  @override
+  String get aprsTelemetry => 'Telemetri';
 }

@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'aprs_telemetry.dart';
 import 'onair.dart';
 import 'satellite.dart';
 import 'install_mark.dart';
@@ -6240,6 +6241,7 @@ class AppState extends ChangeNotifier {
     chatGroups.clear();
     logs.clear();
     packets.clear();
+    _telemetry.clear();
     _readAt.clear();
     _groupReadAt.clear();
     packetsRx = 0;
@@ -6304,6 +6306,50 @@ class AppState extends ChangeNotifier {
   // 数据
   final List<Station> stations;
   final List<Packet> packets = [];
+
+  /// 收到的 APRS 遥测定义 + 最新采样，按呼号（大写）缓存。
+  ///
+  /// 定义消息（PARM/UNIT/EQNS/BITS）是发给被描述台站的，不一定有台站
+  /// 坐标，所以不能挂在 [Station] 上；台站详情按呼号来查即可。
+  final Map<String, AprsTelemetry> _telemetry = {};
+
+  AprsTelemetry? telemetryFor(String call) =>
+      _telemetry[call.trim().toUpperCase()];
+
+  void _trimTelemetry() {
+    if (_telemetry.length <= 500) return;
+    String? oldestKey;
+    DateTime? oldest;
+    for (final e in _telemetry.entries) {
+      final t = e.value.at;
+      if (oldest == null || (t != null && t.isBefore(oldest))) {
+        oldest = t;
+        oldestKey = e.key;
+      }
+    }
+    if (oldestKey != null) _telemetry.remove(oldestKey);
+  }
+
+  /// 解析 `:CALL    :PARM.` 这类遥测定义消息；命中返回 true（不进聊天）。
+  bool _applyTelemetryMeta(String body) {
+    if (!body.startsWith(':')) return false;
+    final rest = body.substring(1);
+    final colon = rest.indexOf(':');
+    if (colon < 0) return false;
+    final to = rest.substring(0, colon).trim().toUpperCase();
+    final text = rest.substring(colon + 1).trim();
+    if (to.isEmpty) return false;
+    if (!RegExp(r'^(PARM|UNIT|EQNS|BITS)[.,]', caseSensitive: false)
+        .hasMatch(text)) {
+      return false;
+    }
+    final t = _telemetry.putIfAbsent(to, () => AprsTelemetry(to));
+    t.applyMetadata(text);
+    _trimTelemetry();
+    _log(LogLevel.info, '遥测', '收到 $to 的遥测定义：${text.split(',').first}');
+    _notify();
+    return true;
+  }
 
   /// 正在把报文喂进 [_onAprsLine] 的那条链路的来源 id（见 `src*` 常量）。
   ///
@@ -10866,8 +10912,25 @@ class AppState extends ChangeNotifier {
         }
       }
 
+      // APRS 遥测采样：`T#sss,a1..a5,bbbbbbbb`
+      if (body.startsWith('T#')) {
+        final t = parseTelemetryReport(body, call: src);
+        if (t != null) {
+          final cur = _telemetry.putIfAbsent(src.toUpperCase(), () => t);
+          if (!identical(cur, t)) cur.copyReport(t);
+          _trimTelemetry();
+          info = '遥测 T#${t.sequence}';
+          _notify();
+        }
+      }
+
+      // 遥测定义消息（PARM/UNIT/EQNS/BITS）：收件人是被描述的台站，
+      // 通常不是本机，所以要在「只收发给我的」过滤之前截下来。
+      final telemetryMeta = body.startsWith(':') && _applyTelemetryMeta(body);
+      if (telemetryMeta) info = '遥测定义';
+
       // 收到的 APRS 消息 → 仅处理发给本机的 + 自动回 ack
-      if (body.startsWith(':')) {
+      if (!telemetryMeta && body.startsWith(':')) {
         final parsed = _parseIncomingMessage(src, body);
         if (parsed != null) {
           info = parsed.$1;
@@ -10986,6 +11049,8 @@ class AppState extends ChangeNotifier {
     if (body.startsWith(':')) return 'message';
     if (body.startsWith('_')) return 'weather';
     if (body.startsWith('>')) return 'status';
+    // APRS101 §13 遥测数据
+    if (body.startsWith('T#')) return 'telemetry';
     // 对象报告（APRS101 §11）：不分类的话它落到「位置」，数据包页的
     // 「对象」筛选就永远筛不出东西（对象包全被当成了位置）。
     if (body.startsWith(';')) return 'object';
@@ -12464,6 +12529,7 @@ class AppState extends ChangeNotifier {
     messages.clear();
     chatGroups.clear();
     stations.clear();
+    _telemetry.clear();
     _readAt.clear();
     _groupReadAt.clear();
     await _loadPrefs();
@@ -14153,6 +14219,7 @@ class AppState extends ChangeNotifier {
     chatGroups.clear();
     logs.clear();
     packets.clear();
+    _telemetry.clear();
     _readAt.clear();
     _groupReadAt.clear();
     packetsTx = 0;

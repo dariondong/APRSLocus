@@ -20041,6 +20041,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'没有匹配的会话'**
   String get chatNoResult;
+
+  /// No description provided for @telemetryWaiting.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待遥测数据'**
+  String get telemetryWaiting;
+
+  /// No description provided for @telemetryRawOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'未收到参数定义，显示原始值'**
+  String get telemetryRawOnly;
+
+  /// No description provided for @telemetryAnalog.
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟量'**
+  String get telemetryAnalog;
+
+  /// No description provided for @telemetryBits.
+  ///
+  /// In zh, this message translates to:
+  /// **'数字量'**
+  String get telemetryBits;
+
+  /// No description provided for @telemetryProject.
+  ///
+  /// In zh, this message translates to:
+  /// **'项目'**
+  String get telemetryProject;
+
+  /// No description provided for @aprsTelemetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'遥测'**
+  String get aprsTelemetry;
 }
 
 class _AppLocalizationsDelegate

@@ -10941,6 +10941,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatNoResult => '没有匹配的会话';
+
+  @override
+  String get telemetryWaiting => '等待遥测数据';
+
+  @override
+  String get telemetryRawOnly => '未收到参数定义，显示原始值';
+
+  @override
+  String get telemetryAnalog => '模拟量';
+
+  @override
+  String get telemetryBits => '数字量';
+
+  @override
+  String get telemetryProject => '项目';
+
+  @override
+  String get aprsTelemetry => '遥测';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21879,4 +21897,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatNoResult => '沒有符合的會話';
+
+  @override
+  String get telemetryWaiting => '等待遙測資料';
+
+  @override
+  String get telemetryRawOnly => '未收到參數定義，顯示原始值';
+
+  @override
+  String get telemetryAnalog => '類比量';
+
+  @override
+  String get telemetryBits => '數位量';
+
+  @override
+  String get telemetryProject => '專案';
+
+  @override
+  String get aprsTelemetry => '遙測';
 }

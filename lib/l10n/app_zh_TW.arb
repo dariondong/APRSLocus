@@ -5359,5 +5359,11 @@
   "beaconStatusSection": "運作狀態",
   "chatNew": "新增",
   "chatSearchHint": "搜尋會話或呼號",
-  "chatNoResult": "沒有符合的會話"
+  "chatNoResult": "沒有符合的會話",
+  "telemetryWaiting": "等待遙測資料",
+  "telemetryRawOnly": "未收到參數定義，顯示原始值",
+  "telemetryAnalog": "類比量",
+  "telemetryBits": "數位量",
+  "telemetryProject": "專案",
+  "aprsTelemetry": "遙測"
 }

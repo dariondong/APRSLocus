@@ -4771,5 +4771,11 @@
   "beaconStatusSection": "動作状況",
   "chatNew": "新規",
   "chatSearchHint": "会話またはコールサインを検索",
-  "chatNoResult": "一致する会話がありません"
+  "chatNoResult": "一致する会話がありません",
+  "telemetryWaiting": "テレメトリを待機中",
+  "telemetryRawOnly": "パラメータ定義未受信のため生値を表示",
+  "telemetryAnalog": "アナログ",
+  "telemetryBits": "デジタル",
+  "telemetryProject": "プロジェクト",
+  "aprsTelemetry": "テレメトリ"
 }

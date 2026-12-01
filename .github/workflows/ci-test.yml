@@ -575,6 +575,10 @@ jobs:
       - name: Test APRSdroid import and passcode
         run: flutter test test/aprsdroid_import_test.dart
 
+      # APRS 遥测：T# 采样、PARM/UNIT/EQNS/BITS 定义与二次换算。
+      - name: Test APRS telemetry
+        run: flutter test test/aprs_telemetry_test.dart
+
       # 设置子页的区块跳转/搜索定位：按标题文本 scroll，回归时表现为
       # 「点了搜索命中，打开子页却停在顶部」。
       - name: Test settings section jump

@@ -4771,5 +4771,11 @@
   "beaconStatusSection": "Estado",
   "chatNew": "Nuevo",
   "chatSearchHint": "Buscar conversaciones o indicativos",
-  "chatNoResult": "Ninguna conversación coincide"
+  "chatNoResult": "Ninguna conversación coincide",
+  "telemetryWaiting": "Esperando telemetría",
+  "telemetryRawOnly": "Sin definiciones de parámetros; mostrando valores brutos",
+  "telemetryAnalog": "Analógico",
+  "telemetryBits": "Digital",
+  "telemetryProject": "Proyecto",
+  "aprsTelemetry": "Telemetría"
 }

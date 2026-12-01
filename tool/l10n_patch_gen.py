@@ -84,6 +84,8 @@ KEYS_EXPLICIT = (
     'chatSearchHint', 'chatNoResult',
     'msgTxPath', 'msgTxPathTip',
     'beaconRateSection', 'beaconContentSection', 'beaconStatusSection',
+    'aprsTelemetry', 'telemetryWaiting', 'telemetryRawOnly',
+    'telemetryAnalog', 'telemetryBits', 'telemetryProject',
 )
 
 

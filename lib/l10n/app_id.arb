@@ -4771,5 +4771,11 @@
   "beaconStatusSection": "Status",
   "chatNew": "Baru",
   "chatSearchHint": "Cari percakapan atau callsign",
-  "chatNoResult": "Tidak ada percakapan yang cocok"
+  "chatNoResult": "Tidak ada percakapan yang cocok",
+  "telemetryWaiting": "Menunggu telemetri",
+  "telemetryRawOnly": "Belum ada definisi parameter; menampilkan nilai mentah",
+  "telemetryAnalog": "Analog",
+  "telemetryBits": "Digital",
+  "telemetryProject": "Proyek",
+  "aprsTelemetry": "Telemetri"
 }

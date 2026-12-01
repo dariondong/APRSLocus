@@ -11497,4 +11497,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get chatNoResult => 'Ninguna conversación coincide';
+
+  @override
+  String get telemetryWaiting => 'Esperando telemetría';
+
+  @override
+  String get telemetryRawOnly =>
+      'Sin definiciones de parámetros; mostrando valores brutos';
+
+  @override
+  String get telemetryAnalog => 'Analógico';
+
+  @override
+  String get telemetryBits => 'Digital';
+
+  @override
+  String get telemetryProject => 'Proyecto';
+
+  @override
+  String get aprsTelemetry => 'Telemetría';
 }

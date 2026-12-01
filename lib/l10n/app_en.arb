@@ -4771,5 +4771,11 @@
   "beaconStatusSection": "Status",
   "chatNew": "New",
   "chatSearchHint": "Search conversations or callsigns",
-  "chatNoResult": "No matching conversations"
+  "chatNoResult": "No matching conversations",
+  "telemetryWaiting": "Waiting for telemetry",
+  "telemetryRawOnly": "No parameter definitions yet; showing raw values",
+  "telemetryAnalog": "Analog",
+  "telemetryBits": "Digital",
+  "telemetryProject": "Project",
+  "aprsTelemetry": "Telemetry"
 }

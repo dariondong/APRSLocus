@@ -69,6 +69,8 @@ class _PacketsPageState extends State<PacketsPage> {
         return C.yellow;
       case 'status':
         return C.purple;
+      case 'telemetry':
+        return C.cyan;
       default:
         return C.cyan;
     }
@@ -84,6 +86,8 @@ class _PacketsPageState extends State<PacketsPage> {
         return S.of(context).weather;
       case 'status':
         return S.of(context).statusType;
+      case 'telemetry':
+        return S.of(context).aprsTelemetry;
       default:
         return S.of(context).objectType;
     }

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'theme.dart';
 import 'material.dart';
 import 'huangyan_island.dart';
+import 'aprs_telemetry.dart';
 import 'models.dart';
 import 'onair.dart';
 import 'services.dart';
@@ -60,6 +61,166 @@ class _StationDetailState extends State<StationDetail> {
   }
 
   /// 速度/高度变化图表卡片
+  /// APRS 遥测卡：有定义就显示名称/单位/换算值，没有定义就显示原始值。
+  Widget _aprsTelemetryCard(AprsTelemetry t) {
+    final l = S.of(context);
+    final analog = <Widget>[];
+    for (var i = 0; i < t.analog.length && i < 5; i++) {
+      final raw = t.analog[i];
+      final value = t.analogValue(i);
+      final unit = t.analogUnit(i);
+      final changed = (value - raw).abs() > 0.0001;
+      analog.add(
+        Container(
+          constraints: const BoxConstraints(minWidth: 92),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            color: C.bgSoft,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: C.blue.withValues(alpha: 0.2)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t.analogName(i),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ts(10, c: C.slate, w: FontWeight.w600),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_telNum(value),
+                      style: ts(14, c: C.ink, w: FontWeight.w800)),
+                  if (unit.isNotEmpty) ...[
+                    const SizedBox(width: 3),
+                    Text(unit, style: ts(9, c: C.grey)),
+                  ],
+                ],
+              ),
+              if (changed)
+                Text('raw ${_telNum(raw)}', style: ts(8.5, c: C.grey)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final bits = <Widget>[];
+    for (var i = 0; i < t.bits.length && i < 8; i++) {
+      final on = t.bitActive(i);
+      final label = t.bitLabel(i);
+      bits.add(
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: on ? C.greenBg : C.bgSoft,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: on ? C.green.withValues(alpha: 0.3) : C.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                on
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 13,
+                color: on ? C.green : C.grey,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                t.bitName(i),
+                style: ts(10, c: on ? C.green : C.slate, w: FontWeight.w600),
+              ),
+              if (label.isNotEmpty) ...[
+                const SizedBox(width: 4),
+                Text(
+                  on ? label : l.tncSwitchOff,
+                  style: ts(9, c: on ? C.green : C.grey),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    final timeText = t.at == null ? '' : _telTime(t.at!);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(
+        color: C.surfaceFill,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: C.blue.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.sensors_rounded, size: 18, color: C.blue),
+              const SizedBox(width: 6),
+              Text(l.aprsTelemetry,
+                  style: ts(12, c: C.blue, w: FontWeight.w800)),
+              const Spacer(),
+              if (t.sequence.isNotEmpty)
+                Text('T#${t.sequence}', style: mono(9.5, c: C.slate)),
+              if (timeText.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text(timeText, style: ts(9, c: C.grey)),
+              ],
+            ],
+          ),
+          if (t.project.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text('${l.telemetryProject}: ${t.project}',
+                style: ts(10, c: C.slate)),
+          ],
+          if (!t.hasData) ...[
+            const SizedBox(height: 6),
+            Text(l.telemetryWaiting, style: ts(10.5, c: C.grey)),
+          ],
+          if (t.hasData) ...[
+            if (analog.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: analog),
+            ],
+            if (bits.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: bits),
+            ],
+            if (!t.hasMeta) ...[
+              const SizedBox(height: 6),
+              Text(l.telemetryRawOnly, style: ts(9.5, c: C.grey)),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _telNum(double v) {
+    if (v.isNaN || v.isInfinite) return '—';
+    if (v.abs() >= 1000 || v == v.roundToDouble()) {
+      return v.toStringAsFixed(0);
+    }
+    if (v.abs() >= 10) return v.toStringAsFixed(1);
+    return v.toStringAsFixed(2);
+  }
+
+  String _telTime(DateTime t) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(t.hour)}:${two(t.minute)}';
+  }
+
   Widget _trendChartCard(Station s) {
     final (speed, alt) = _telData(s);
     if (speed.isEmpty && alt.isEmpty) return const SizedBox.shrink();
@@ -233,6 +394,7 @@ class _StationDetailState extends State<StationDetail> {
         .where((p) => p.src == s.call)
         .take(5)
         .toList();
+    final telemetry = widget.state.telemetryFor(s.call);
 
     // 同基础呼号的相关台站（含不同 SSID）
     final related =
@@ -780,6 +942,10 @@ class _StationDetailState extends State<StationDetail> {
                               ],
                             ),
                           ),
+                        ],
+                        if (telemetry != null) ...[
+                          SizedBox(height: 12),
+                          _aprsTelemetryCard(telemetry),
                         ],
                         SizedBox(height: 16),
                         // 位置信息
