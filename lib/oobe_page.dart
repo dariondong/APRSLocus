@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart' show Clipboard, SystemNavigator;
 import 'package:url_launcher/url_launcher.dart';
 
-import 'aprs_passcode.dart';
 import 'aprsdroid_import.dart';
 import 'backup.dart';
 import 'backup_io.dart' if (dart.library.html) 'backup_io_web.dart' as backup_io;
@@ -63,11 +62,6 @@ class _OobePageState extends State<OobePage> {
   bool _receiveOthers = false;
   // 用户协议：已阅读并同意
   bool _agreed = false;
-  /// passcode 是不是按呼号自动算出来的。呼号改了要重算，不能把上一个
-  /// 呼号的 passcode 留下来（服务器会直接判定无效）。
-  bool _passAuto = false;
-  /// 用户是否亲手改过 passcode（包括清空成只接收）。手改过就不再自动覆盖。
-  bool _passEdited = false;
 
   static const _syms = [
     ('>', '汽车', Icons.directions_car_rounded),
@@ -94,14 +88,6 @@ class _OobePageState extends State<OobePage> {
     _server = TextEditingController(text: rerun ? st.aprs.server : '');
     _port = TextEditingController(text: rerun ? '${st.aprs.port}' : '');
     _pass = TextEditingController(text: rerun ? st.aprs.passcode : '');
-    // 重跑向导时，如果保存的 passcode 正好是当前呼号的公开哈希，
-    // 后面改了呼号就跟着重算；手填的非标准值保持不动。
-    final savedPass = _pass.text.trim();
-    if (rerun &&
-        savedPass.isNotEmpty &&
-        savedPass == aprsIsPasscode(st.myBaseCall)) {
-      _passAuto = true;
-    }
     _symbol = st.mySymbol;
     _ssid = st.mySsid;
     _lang = st.locale;
@@ -162,14 +148,6 @@ class _OobePageState extends State<OobePage> {
         _call.text = base;
         widget.state.myCall = base;
         widget.state.setSsid(_ssid);
-        // 不提供操作证认证后，passcode 直接由软件按呼号生成；用户手改过
-        // （包括清空成 -1 只接收）就不再覆盖。
-        final code = aprsIsPasscode(base);
-        if (code.isNotEmpty &&
-            (_passAuto || (!_passEdited && _pass.text.trim().isEmpty))) {
-          _pass.text = code;
-          _passAuto = true;
-        }
         widget.state.persist();
         break;
       case 4:
@@ -437,40 +415,7 @@ class _OobePageState extends State<OobePage> {
       _server.text = acn ? st.acnServer : st.aprs.server;
       _port.text = '${acn ? st.acnPort : st.aprs.port}';
       _pass.text = acn ? st.acnPasscode : st.aprs.passcode;
-      // 恢复出来的 passcode 如果是当前呼号的哈希，就当作「自动值」，
-      // 后面改呼号时跟着重算；否则视为用户自己的选择，不覆盖。
-      final restored = _pass.text.trim();
-      _passAuto = restored.isNotEmpty &&
-          restored == aprsIsPasscode(st.myBaseCall);
-      _passEdited = restored.isNotEmpty && !_passAuto;
     });
-  }
-
-  /// 当前输入框里的呼号（去掉 `-SSID`、转大写）。呼号页还没点下一步时
-  /// [AppState.myCall] 仍是旧值，所以这里只能读输入框。
-  String get _baseCallNow {
-    final raw = _call.text.trim().toUpperCase();
-    final dash = raw.indexOf('-');
-    return (dash < 0 ? raw : raw.substring(0, dash)).trim();
-  }
-
-  /// 按呼号算 APRS-IS passcode 并填进服务器页的输入框。
-  ///
-  /// 中国大陆操作员常常拿不到 passcode；其实它只是呼号的公开哈希，
-  /// 对得上呼号就能用。只想接收的人可以再清空（留空 = -1）。
-  void _fillPasscode({bool announce = true}) {
-    final s = S.of(context);
-    final base = _baseCallNow;
-    if (!AppState.isValidCallsign(base)) {
-      _toast(s.oobeChinaNeedCall);
-      return;
-    }
-    final code = aprsIsPasscode(base);
-    if (code.isEmpty) return;
-    _passAuto = true;
-    _passEdited = false;
-    setState(() => _pass.text = code);
-    if (announce) _toast(s.oobePasscodeAutoDone);
   }
 
   /// 读一份 APRSdroid 导出文件；Web 版没有文件选择器时退回剪贴板。
@@ -527,15 +472,8 @@ class _OobePageState extends State<OobePage> {
       _ssid = AppState.normalizeSsid(p.ssid) ?? '';
       if (p.passcode.isNotEmpty) {
         _pass.text = p.passcode;
-        // 数字 passcode 就是呼号的哈希：跟着导入的呼号走，改呼号时重算。
-        // `-1` 是「只接收」，属于用户选择，不覆盖。
-        _passAuto = p.passcode != '-1';
-        _passEdited = !_passAuto;
       } else {
-        // 文件里没写 passcode：清掉旧值，让呼号页按新呼号算。
         _pass.clear();
-        _passAuto = false;
-        _passEdited = false;
       }
       if (p.symbol.isNotEmpty && _syms.any((x) => x.$1 == p.symbol)) {
         _symbol = p.symbol;
@@ -1507,39 +1445,11 @@ class _OobePageState extends State<OobePage> {
                   S.of(context).passcode,
                   _pass,
                   '-1',
-                  onChanged: (_) {
-                    _passEdited = true;
-                    _passAuto = false;
-                  },
                 ),
               ),
             ],
           ),
           SizedBox(height: 8),
-          // passcode 由呼号算出；留空仍是 -1（只接收）。
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              S.of(context).oobePasscodeAutoHint,
-              style: ts(10.5, c: C.slate, h: 1.45),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => _fillPasscode(),
-              icon: const Icon(Icons.calculate_rounded, size: 15),
-              label: Text(S.of(context).oobePasscodeAuto),
-              style: TextButton.styleFrom(
-                foregroundColor: C.blue,
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: ts(11.5, w: FontWeight.w700),
-              ),
-            ),
-          ),
-          SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -1600,8 +1510,6 @@ class _OobePageState extends State<OobePage> {
     _server.clear();
     _port.clear();
     _pass.clear();
-    _passAuto = false;
-    _passEdited = true;
     _next();
   }
 

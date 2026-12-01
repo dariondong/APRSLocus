@@ -1,42 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// APRS-IS passcode 与 APRSdroid 配置导入的回归测试。
+// APRSdroid 配置导入的回归测试。
 //
-// 这两块都在首次引导里跑：算法算错会让用户登录后被服务器踢成只读，
 // 解析错会把别人的呼号/passcode 填进来，所以只测纯函数，不起 UI。
 
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/aprs_passcode.dart';
 import 'package:aprslocus/aprsdroid_import.dart';
 
 void main() {
-  group('APRS-IS passcode', () {
-    test('N0CALL 是公开示例 13023', () {
-      expect(aprsIsPasscode('N0CALL'), '13023');
-    });
-
-    test('呼号大小写、SSID、首尾空格都不影响结果', () {
-      expect(aprsIsPasscode('n0call'), '13023');
-      expect(aprsIsPasscode('N0CALL-9'), '13023');
-      expect(aprsIsPasscode('  N0CALL  '), '13023');
-    });
-
-    test('不像呼号的输入返回空串，而不是 0', () {
-      expect(aprsIsPasscode(''), '');
-      expect(aprsIsPasscode(' '), '');
-      expect(aprsIsPasscode('BG7LZQ_9'), '');
-      expect(aprsIsPasscode('呼号'), '');
-    });
-
-    test('常见中国呼号能算出一个 0–32767 的数', () {
-      final code = aprsIsPasscode('BG7LZQ');
-      expect(int.parse(code), inInclusiveRange(0, 32767));
-      // 同一呼号必须稳定；换 SSID 不能变。
-      expect(aprsIsPasscode('BG7LZQ-7'), code);
-    });
-  });
-
   group('APRSdroid 配置导入', () {
     String profile(Map<String, Object?> extra) => jsonEncode({
       'callsign': 'BG7LZQ',
