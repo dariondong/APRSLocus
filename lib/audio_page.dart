@@ -224,7 +224,11 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   static const int _devDefault = -1;
 
   /// 设备序号 → 名字（用于行尾显示当前选择）。
-  final Map<int, String> _devNames = {};
+  ///
+  /// 输入和输出必须分开存：winmm/WASAPI 的输入/输出序号各自从 0 开始，
+  /// 合在一个 Map 里会让 id=0 的输入名覆盖输出名（页面看起来「设备选错了」）。
+  final Map<int, String> _outDevNames = {};
+  final Map<int, String> _inDevNames = {};
   List<int> _outDevIds = const [];
   List<int> _inDevIds = const [];
 
@@ -239,10 +243,12 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       setState(() {
         _outDevIds = outs.map((d) => d.id).toList();
         _inDevIds = ins.map((d) => d.id).toList();
-        _devNames
+        _outDevNames
           ..clear()
-          ..addEntries(
-              [...outs, ...ins].map((d) => MapEntry(d.id, d.name)));
+          ..addEntries(outs.map((d) => MapEntry(d.id, d.name)));
+        _inDevNames
+          ..clear()
+          ..addEntries(ins.map((d) => MapEntry(d.id, d.name)));
       });
     } catch (_) {
       // 枚举失败不算错：选择器里至少还有「系统默认」可选项
@@ -253,9 +259,10 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   List<Widget> _deviceRows(S s, {required bool output}) {
     if (defaultTargetPlatform != TargetPlatform.windows) return const [];
     final cur = output ? audio.config.outDeviceId : audio.config.inDeviceId;
+    final names = output ? _outDevNames : _inDevNames;
     final name = cur == _devDefault
         ? s.audioDeviceDefault
-        : (_devNames[cur] ?? '#${cur + 1}');
+        : (names[cur] ?? '#${cur + 1}');
     return [
       SettingsNavRow(
         title: output ? s.audioOutDevice : s.audioInDevice,
@@ -274,6 +281,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     if (!mounted) return;
     final ids = output ? _outDevIds : _inDevIds;
     final cur = output ? audio.config.outDeviceId : audio.config.inDeviceId;
+    final names = output ? _outDevNames : _inDevNames;
     final picked = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -313,7 +321,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                           child: Text(
                             id == _devDefault
                                 ? s.audioDeviceDefault
-                                : (_devNames[id] ?? '#${id + 1}'),
+                                : (names[id] ?? '#${id + 1}'),
                             style: ts(12, c: C.ink),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
