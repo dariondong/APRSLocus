@@ -107,6 +107,12 @@ class AudioConfig {
   /// 数据源：系统声卡（默认）或 IC-705 局域网。
   AudioSource source;
 
+  /// Windows 音频后端偏好：自动 / WASAPI / winmm。
+  AudioBackend backend;
+
+  /// 是否采集“系统播放”（WASAPI loopback）。仅 Windows + WASAPI 有效。
+  bool inputLoopback;
+
   /// IC-705 局域网设置（仅 [source] 为 [AudioSource.icomLan] 时使用）。
   IcomLanConfig icomLan;
 
@@ -122,6 +128,8 @@ class AudioConfig {
     this.outDeviceId = kAudioDeviceDefault,
     this.inDeviceId = kAudioDeviceDefault,
     this.source = AudioSource.device,
+    this.backend = AudioBackend.auto,
+    this.inputLoopback = false,
     this.icomLan = const IcomLanConfig(host: '', username: '', password: ''),
   });
 
@@ -137,6 +145,8 @@ class AudioConfig {
         'outDeviceId': outDeviceId,
         'inDeviceId': inDeviceId,
         'source': source.wireName,
+        'backend': backend.wireName,
+        'inputLoopback': inputLoopback,
         'icomLan': icomLan.toJson(),
       };
 
@@ -156,6 +166,8 @@ class AudioConfig {
       outDeviceId: i(j['outDeviceId'], kAudioDeviceDefault),
       inDeviceId: i(j['inDeviceId'], kAudioDeviceDefault),
       source: AudioSource.fromWire(j['source']?.toString()),
+      backend: AudioBackend.fromWire(j['backend']),
+      inputLoopback: b(j['inputLoopback'], false),
       icomLan: IcomLanConfig.fromJson(j['icomLan']),
     );
   }
@@ -175,6 +187,9 @@ class AudioLink {
 
   /// 测试注入的传输层不参与自动替换。
   final bool _injectedTransport;
+
+  /// 当前传输层实际使用的后端；用于判断配置里的 backend 变了要不要重建。
+  AudioBackend _backendInUse = AudioBackend.auto;
 
   /// 当前 IC-705 链路（数据源为电台时非空），供界面读取阶段/日志。
   IcomLanLink? _icomLan;
@@ -351,22 +366,41 @@ class AudioLink {
   Future<void> _selectTransport() async {
     if (_injectedTransport) return;
     final wantIcom = config.source == AudioSource.icomLan;
-    if (wantIcom == usingIcomLan) {
+    if (wantIcom == usingIcomLan && _backendInUse == config.backend) {
       if (wantIcom) _syncIcomSampleRate();
       return;
     }
     await _t.dispose();
     _t = wantIcom
         ? createIcomLanLink(config: config.icomLan)
-        : createAudioTransport();
+        : createAudioTransport(backend: config.backend);
+    _backendInUse = config.backend;
     _icomLan = _t is IcomLanLink ? _t as IcomLanLink : null;
     _log(wantIcom
         ? '数据源切换为 IC-705 Wi-Fi（${config.icomLan.host}）'
-        : '数据源切换回系统声卡');
+        : '数据源切换回系统声卡（${_t.backendName}）');
     _bindTransport();
     if (wantIcom) _syncIcomSampleRate();
     _rebuildModem();
     onStateChanged?.call();
+  }
+
+  /// 用户改了音频后端/回环：重建传输层，连接中则自动重连。
+  Future<void> rebuildTransport() async {
+    if (_injectedTransport) return;
+    final wasConnected = connected;
+    await disconnect(manual: false);
+    await _t.dispose();
+    // 强制重建：即使 source/backend 与旧值相同，也要丢掉旧句柄。
+    _t = config.source == AudioSource.icomLan
+        ? createIcomLanLink(config: config.icomLan)
+        : createAudioTransport(backend: config.backend);
+    _backendInUse = config.backend;
+    _icomLan = _t is IcomLanLink ? _t as IcomLanLink : null;
+    _bindTransport();
+    _rebuildModem();
+    onStateChanged?.call();
+    if (wasConnected) await connect();
   }
 
   /// IC-705 的局域网音频固定 12 kHz（协议协商值），AFSK 参数必须跟着走。
@@ -402,6 +436,7 @@ class AudioLink {
     onStateChanged?.call();
     _rebuildModem();
     // 采集设备必须在打开句柄**之前**告诉后端（Windows 换设备要重开 waveIn）
+    _t.setInputLoopback(config.inputLoopback);
     _t.setInputDevice(config.inDeviceId);
     _t.setOutputDevice(config.outDeviceId);
     final err = await _t.startCapture(sampleRate: config.afsk.sampleRate);

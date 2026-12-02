@@ -5,20 +5,21 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 
 import 'audio_base.dart';
-import 'audio_winmm.dart';
+import 'audio_windows.dart';
 
 /// 平台实现（io 平台）：
 ///   - Android / iOS：原生 AudioRecord + AudioTrack（MethodChannel + EventChannel）
 ///   - Windows：dart:ffi 直调 winmm（见 audio_winmm.dart）
 ///   - Linux / macOS：暂无实时后端 → 占位（上层用 WAV 文件模式）
-AudioTransport createAudioTransport() {
+AudioTransport createAudioTransport(
+    {AudioBackend backend = AudioBackend.auto}) {
   if (kIsWeb) return AudioStub();
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
     case TargetPlatform.iOS:
       return AudioNative();
     case TargetPlatform.windows:
-      return createWinmmAudio();
+      return createWindowsAudio(backend: backend);
     default:
       return AudioStub();
   }
@@ -38,6 +39,12 @@ class AudioNative implements AudioTransport {
 
   @override
   void setInputDevice(int id) {}
+
+  @override
+  bool get supportsLoopback => false;
+
+  @override
+  void setInputLoopback(bool value) {}
 
   @override
   Future<List<AudioDevice>> listOutputDevices() async => const [];
@@ -210,6 +217,12 @@ class AudioStub implements AudioTransport {
 
   @override
   void setInputDevice(int id) {}
+
+  @override
+  bool get supportsLoopback => false;
+
+  @override
+  void setInputLoopback(bool value) {}
 
   @override
   Future<List<AudioDevice>> listOutputDevices() async => const [];

@@ -20,6 +20,12 @@ class IcomLanLinkIo implements IcomLanLink {
   @override
   final IcomLanConfig config;
 
+  @override
+  bool get supportsLoopback => false;
+
+  @override
+  void setInputLoopback(bool value) {}
+
   IcomLanRxSession? _session;
   final List<String> _log = [];
   String _phaseLabel = '未连接';

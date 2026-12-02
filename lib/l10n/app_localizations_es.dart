@@ -2393,6 +2393,40 @@ class AppLocalizationsEs extends AppLocalizations {
   String get audioBackend => 'Motor de audio';
 
   @override
+  String get audioBackendMode => 'Motor de audio';
+
+  @override
+  String get audioBackendAuto => 'Automático (preferir WASAPI)';
+
+  @override
+  String get audioBackendWasapi => 'WASAPI';
+
+  @override
+  String get audioBackendWinmm => 'winmm (compatibilidad)';
+
+  @override
+  String get audioBackendTip =>
+      'WASAPI convierte formatos y permite la captura del sistema; winmm solo es un respaldo de compatibilidad.';
+
+  @override
+  String get audioLoopback => 'Capturar la reproducción del sistema (loopback)';
+
+  @override
+  String get audioLoopbackTip =>
+      'Graba lo que reproduce el equipo sin cable virtual; desactívalo al capturar la entrada de una radio o tarjeta USB.';
+
+  @override
+  String get audioLoopbackDeviceHint =>
+      'La lista muestra dispositivos de reproducción (loopback del sistema)';
+
+  @override
+  String get audioBackendChanged =>
+      'Motor de audio cambiado; reconecta para aplicarlo';
+
+  @override
+  String get audioWasapiFallback => 'WASAPI no disponible; se usó winmm';
+
+  @override
   String get audioUnsupported =>
       'Este sistema no admite audio en tiempo real (el modo WAV sí está disponible)';
 
@@ -3370,6 +3404,30 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tncBindSubtitle => 'Empareja y conecta el TNC de tu radio';
+
+  @override
+  String get tncFraming => 'Tramado del enlace';
+
+  @override
+  String get tncFramingKiss => 'KISS estándar';
+
+  @override
+  String get tncFramingAx25 => 'AX.25 HDLC sin procesar';
+
+  @override
+  String get tncFramingTip =>
+      'Elige AX.25 si tu radio emite tramas 0x7E sin procesar (p. ej. Yaesu DATA/PACKET); no se envían parámetros KISS.';
+
+  @override
+  String get tncFramingRawHint =>
+      'Tramado sin procesar: la temporización de TX la controla la radio; los parámetros KISS y RETURN están desactivados.';
+
+  @override
+  String get tncFramingChanged => 'Tramado cambiado; reconecta para aplicarlo';
+
+  @override
+  String get tncInitRawTip =>
+      'El tramado sin procesar normalmente no necesita cadena de inicialización; rellénala solo si la radio debe entrar primero en modo DATA/PACKET.';
 
   @override
   String get tncBoundDevice => 'Dispositivo emparejado';

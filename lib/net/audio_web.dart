@@ -5,7 +5,9 @@ import 'audio_base.dart';
 /// Web：浏览器可以拿麦克风（getUserMedia）与播放音频，但 Flutter Web 下
 /// 需要 JS 互操作且采样率/缓冲不可控，本版本先不实现 —— 返回「不支持」，
 /// UI 会提示改用 WAV 文件方式。
-AudioTransport createAudioTransport() => AudioStub();
+AudioTransport createAudioTransport(
+        {AudioBackend backend = AudioBackend.auto}) =>
+    AudioStub();
 
 class AudioStub implements AudioTransport {
   // Web 没有「选设备」的概念（浏览器不给），四项只是接口占位。
@@ -14,6 +16,12 @@ class AudioStub implements AudioTransport {
 
   @override
   void setInputDevice(int id) {}
+
+  @override
+  bool get supportsLoopback => false;
+
+  @override
+  void setInputLoopback(bool value) {}
 
   @override
   Future<List<AudioDevice>> listOutputDevices() async => const [];

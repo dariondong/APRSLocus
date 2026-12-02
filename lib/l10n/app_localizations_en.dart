@@ -2382,6 +2382,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioBackend => 'Audio backend';
 
   @override
+  String get audioBackendMode => 'Audio engine';
+
+  @override
+  String get audioBackendAuto => 'Auto (prefer WASAPI)';
+
+  @override
+  String get audioBackendWasapi => 'WASAPI';
+
+  @override
+  String get audioBackendWinmm => 'winmm (compatibility)';
+
+  @override
+  String get audioBackendTip =>
+      'WASAPI converts device formats and supports system loopback; winmm is only a compatibility fallback.';
+
+  @override
+  String get audioLoopback => 'Capture system playback (loopback)';
+
+  @override
+  String get audioLoopbackTip =>
+      'Records what the computer is playing without a virtual cable; turn off when capturing a USB radio or sound card input.';
+
+  @override
+  String get audioLoopbackDeviceHint =>
+      'The list below shows playback devices (system loopback)';
+
+  @override
+  String get audioBackendChanged => 'Audio engine changed; reconnect to apply';
+
+  @override
+  String get audioWasapiFallback => 'WASAPI unavailable; fell back to winmm';
+
+  @override
   String get audioUnsupported =>
       'Real-time audio is not supported on this platform (WAV file mode is available)';
 
@@ -3351,6 +3384,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tncBindSubtitle => 'Bind and connect the TNC on your radio';
+
+  @override
+  String get tncFraming => 'Link framing';
+
+  @override
+  String get tncFramingKiss => 'Standard KISS';
+
+  @override
+  String get tncFramingAx25 => 'Raw AX.25 HDLC';
+
+  @override
+  String get tncFramingTip =>
+      'Choose AX.25 when your radio outputs raw 0x7E frames (e.g. Yaesu DATA/PACKET); KISS parameters are not sent.';
+
+  @override
+  String get tncFramingRawHint =>
+      'Raw framing: transmit timing is controlled by the radio; KISS parameters and RETURN are disabled.';
+
+  @override
+  String get tncFramingChanged => 'Framing changed; reconnect to apply';
+
+  @override
+  String get tncInitRawTip =>
+      'Raw framing usually needs no init string; fill it only if the radio must first enter DATA/PACKET mode.';
 
   @override
   String get tncBoundDevice => 'Bound device';

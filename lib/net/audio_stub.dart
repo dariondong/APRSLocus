@@ -17,6 +17,12 @@ class AudioStub implements AudioTransport {
   void setInputDevice(int id) {}
 
   @override
+  bool get supportsLoopback => false;
+
+  @override
+  void setInputLoopback(bool value) {}
+
+  @override
   Future<List<AudioDevice>> listOutputDevices() async => const [];
 
   @override
@@ -68,4 +74,6 @@ class AudioStub implements AudioTransport {
   Future<void> dispose() async {}
 }
 
-AudioTransport createAudioTransport() => AudioStub();
+AudioTransport createAudioTransport(
+        {AudioBackend backend = AudioBackend.auto}) =>
+    AudioStub();

@@ -14,6 +14,12 @@ class IcomLanStub implements IcomLanLink {
   final IcomLanConfig config;
 
   @override
+  bool get supportsLoopback => false;
+
+  @override
+  void setInputLoopback(bool value) {}
+
+  @override
   Future<bool> get supported async => false;
 
   @override

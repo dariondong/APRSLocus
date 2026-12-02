@@ -35,6 +35,24 @@ class AudioDevice {
 /// 系统默认设备（与 winmm 的 WAVE_MAPPER 对应）。
 const int kAudioDeviceDefault = -1;
 
+/// Windows 音频后端偏好。
+enum AudioBackend {
+  auto('auto'),
+  wasapi('wasapi'),
+  winmm('winmm');
+
+  const AudioBackend(this.wireName);
+  final String wireName;
+
+  static AudioBackend fromWire(Object? value) {
+    final v = value?.toString();
+    return values.firstWhere(
+      (e) => e.wireName == v,
+      orElse: () => AudioBackend.auto,
+    );
+  }
+}
+
 /// 音频后端接口
 abstract class AudioTransport {
   /// 平台是否具备音频能力（Web / 无音频设备时为 false）
@@ -102,6 +120,13 @@ abstract class AudioTransport {
   /// 选择采集设备；[kAudioDeviceDefault] 表示系统默认。
   /// **下一次 `startCapture` 生效**。
   void setInputDevice(int id) {}
+
+  /// 是否支持“采集系统播放”（WASAPI loopback）。默认 false。
+  bool get supportsLoopback => false;
+
+  /// 切换采集源：false = 麦克风/线路输入，true = 系统播放回环。
+  /// 只有 [supportsLoopback] 为 true 的后端需要实现。
+  void setInputLoopback(bool value) {}
 
   /// 可用播放设备；空列表 = 该平台没有「选设备」这个概念（Android/iOS 由系统
   /// 路由决定），UI 据此**不显示**选择器 —— 不给用户一个假的开关。

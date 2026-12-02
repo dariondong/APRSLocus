@@ -28,6 +28,12 @@ class _FakeTransport implements AudioTransport {
   void setOutputDevice(int id) {}
   @override
   void setInputDevice(int id) {}
+
+  @override
+  bool get supportsLoopback => false;
+
+  @override
+  void setInputLoopback(bool value) {}
   @override
   Future<List<AudioDevice>> listOutputDevices() async => const [];
   @override

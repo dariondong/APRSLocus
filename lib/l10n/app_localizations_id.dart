@@ -2378,6 +2378,40 @@ class AppLocalizationsId extends AppLocalizations {
   String get audioBackend => 'Backend audio';
 
   @override
+  String get audioBackendMode => 'Mesin audio';
+
+  @override
+  String get audioBackendAuto => 'Otomatis (utamakan WASAPI)';
+
+  @override
+  String get audioBackendWasapi => 'WASAPI';
+
+  @override
+  String get audioBackendWinmm => 'winmm (kompatibilitas)';
+
+  @override
+  String get audioBackendTip =>
+      'WASAPI mengonversi format perangkat dan mendukung loopback sistem; winmm hanya cadangan kompatibilitas.';
+
+  @override
+  String get audioLoopback => 'Tangkap pemutaran sistem (loopback)';
+
+  @override
+  String get audioLoopbackTip =>
+      'Merekam suara yang sedang diputar komputer tanpa kabel virtual; matikan saat menangkap input radio atau kartu suara USB.';
+
+  @override
+  String get audioLoopbackDeviceHint =>
+      'Daftar ini menampilkan perangkat pemutaran (loopback sistem)';
+
+  @override
+  String get audioBackendChanged =>
+      'Mesin audio diubah; sambungkan ulang untuk menerapkan';
+
+  @override
+  String get audioWasapiFallback => 'WASAPI tidak tersedia; beralih ke winmm';
+
+  @override
   String get audioUnsupported =>
       'Audio waktu-nyata tidak didukung di platform ini (mode berkas WAV tersedia)';
 
@@ -3349,6 +3383,31 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tncBindSubtitle => 'Pasangkan dan hubungkan TNC di radio Anda';
+
+  @override
+  String get tncFraming => 'Format bingkai tautan';
+
+  @override
+  String get tncFramingKiss => 'KISS standar';
+
+  @override
+  String get tncFramingAx25 => 'AX.25 HDLC mentah';
+
+  @override
+  String get tncFramingTip =>
+      'Pilih AX.25 jika radio mengeluarkan bingkai 0x7E mentah (mis. Yaesu DATA/PACKET); parameter KISS tidak dikirim.';
+
+  @override
+  String get tncFramingRawHint =>
+      'Mode bingkai mentah: waktu pancar diatur radio; parameter KISS dan RETURN dinonaktifkan.';
+
+  @override
+  String get tncFramingChanged =>
+      'Format bingkai diubah; sambungkan ulang untuk menerapkan';
+
+  @override
+  String get tncInitRawTip =>
+      'Mode bingkai mentah biasanya tidak memerlukan string inisialisasi; isi hanya jika radio harus masuk mode DATA/PACKET terlebih dahulu.';
 
   @override
   String get tncBoundDevice => 'Perangkat terpasang';

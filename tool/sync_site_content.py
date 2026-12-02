@@ -419,6 +419,23 @@ CARDS = [
 # 只列「重点版本」：中间几十个纯修 bug 的版本归纳进文字说明，完整记录指向 Releases。
 CL = [
     {
+        'ver': 'v2.2.19', 'date': '2026-12-02',
+        'items': [
+            ('new',
+             T('Windows 音频新增 WASAPI：优先 WASAPI、失败自动回退 winmm；支持设备格式自动转换与系统播放回环，虚拟声卡不再是必需。',
+               'Windows 音訊新增 WASAPI：優先 WASAPI、失敗自動回退 winmm；支援裝置格式自動轉換與系統播放回環，虛擬音效卡不再是必需。',
+               'Windows audio gained WASAPI: preferred over winmm with automatic fallback; device-format conversion and system loopback mean no virtual cable is required.')),
+            ('new',
+             T('TNC 新增 AX.25 HDLC 原始帧，兼容八重洲 DATA/PACKET 等 0x7E 输出，自动识别位填充/已去填充；原始帧模式不再下发 KISS 参数。',
+               'TNC 新增 AX.25 HDLC 原始幀，相容八重洲 DATA/PACKET 等 0x7E 輸出，自動識別位填充/已去填充；原始幀模式不再下發 KISS 參數。',
+               'TNC gained raw AX.25 HDLC framing for 0x7E outputs such as Yaesu DATA/PACKET, auto-detecting bit-stuffed and destuffed streams; KISS parameters are not sent in raw mode.')),
+            ('up',
+             T('TNC 设备页与音频页把高级参数收进折叠区，页面更短、更少误触。',
+               'TNC 裝置頁與音訊頁把進階參數收進折疊區，頁面更短、更少誤觸。',
+               'The TNC device and audio pages fold advanced parameters away, making them shorter and less error-prone.')),
+        ],
+    },
+    {
         'ver': 'v2.2.18', 'date': '2026-12-01',
         'items': [
             ('new',

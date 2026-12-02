@@ -2304,6 +2304,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get audioBackend => '音频后端';
 
   @override
+  String get audioBackendMode => '音频引擎';
+
+  @override
+  String get audioBackendAuto => '自动（优先 WASAPI）';
+
+  @override
+  String get audioBackendWasapi => 'WASAPI';
+
+  @override
+  String get audioBackendWinmm => 'winmm（兼容模式）';
+
+  @override
+  String get audioBackendTip => 'WASAPI 支持格式自动转换与系统回环；winmm 仅作兼容回退。';
+
+  @override
+  String get audioLoopback => '采集系统播放（回环）';
+
+  @override
+  String get audioLoopbackTip => '抓取电脑正在播放的声音，不需要虚拟声卡；采集 USB 电台/声卡输入时请关闭。';
+
+  @override
+  String get audioLoopbackDeviceHint => '当前列出的是播放设备（系统回环）';
+
+  @override
+  String get audioBackendChanged => '音频引擎已切换，重连后生效';
+
+  @override
+  String get audioWasapiFallback => 'WASAPI 不可用，已回退 winmm';
+
+  @override
   String get audioUnsupported => '当前平台不支持实时音频（可用 WAV 文件模式）';
 
   @override
@@ -3215,6 +3245,28 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tncBindSubtitle => '绑定并连接电台侧的 TNC';
+
+  @override
+  String get tncFraming => '链路帧格式';
+
+  @override
+  String get tncFramingKiss => '标准 KISS';
+
+  @override
+  String get tncFramingAx25 => 'AX.25 HDLC 原始帧';
+
+  @override
+  String get tncFramingTip =>
+      '八重洲 DATA/PACKET 等输出 0x7E 原始帧时选 AX.25；KISS 参数不会下发。';
+
+  @override
+  String get tncFramingRawHint => '原始帧模式：发射时序由电台自身控制，KISS 参数与 RETURN 已禁用。';
+
+  @override
+  String get tncFramingChanged => '帧格式已切换，重连后生效';
+
+  @override
+  String get tncInitRawTip => '原始帧模式通常不需要初始化串；只有电台要求先进入 DATA/PACKET 模式时才填。';
 
   @override
   String get tncBoundDevice => '已绑定设备';
@@ -13290,6 +13342,36 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get audioBackend => '音訊後端';
 
   @override
+  String get audioBackendMode => '音訊引擎';
+
+  @override
+  String get audioBackendAuto => '自動（優先 WASAPI）';
+
+  @override
+  String get audioBackendWasapi => 'WASAPI';
+
+  @override
+  String get audioBackendWinmm => 'winmm（相容模式）';
+
+  @override
+  String get audioBackendTip => 'WASAPI 支援格式自動轉換與系統回環；winmm 僅作相容回退。';
+
+  @override
+  String get audioLoopback => '擷取系統播放（回環）';
+
+  @override
+  String get audioLoopbackTip => '抓取電腦正在播放的聲音，不需要虛擬音效卡；擷取 USB 電台/音效卡輸入時請關閉。';
+
+  @override
+  String get audioLoopbackDeviceHint => '目前列出的是播放裝置（系統回環）';
+
+  @override
+  String get audioBackendChanged => '音訊引擎已切換，重新連線後生效';
+
+  @override
+  String get audioWasapiFallback => 'WASAPI 無法使用，已回退 winmm';
+
+  @override
   String get audioUnsupported => '目前平台不支援即時音訊（可用 WAV 檔案模式）';
 
   @override
@@ -14201,6 +14283,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tncBindSubtitle => '綁定並連接電台端的 TNC';
+
+  @override
+  String get tncFraming => '鏈路幀格式';
+
+  @override
+  String get tncFramingKiss => '標準 KISS';
+
+  @override
+  String get tncFramingAx25 => 'AX.25 HDLC 原始幀';
+
+  @override
+  String get tncFramingTip =>
+      '八重洲 DATA/PACKET 等輸出 0x7E 原始幀時選 AX.25；KISS 參數不會下發。';
+
+  @override
+  String get tncFramingRawHint => '原始幀模式：發射時序由電台自身控制，KISS 參數與 RETURN 已停用。';
+
+  @override
+  String get tncFramingChanged => '幀格式已切換，重新連線後生效';
+
+  @override
+  String get tncInitRawTip => '原始幀模式通常不需要初始化字串；只有電台要求先進入 DATA/PACKET 模式時才填。';
 
   @override
   String get tncBoundDevice => '已綁定裝置';

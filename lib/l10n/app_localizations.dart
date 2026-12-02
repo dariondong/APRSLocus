@@ -4394,6 +4394,66 @@ abstract class AppLocalizations {
   /// **'音频后端'**
   String get audioBackend;
 
+  /// No description provided for @audioBackendMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'音频引擎'**
+  String get audioBackendMode;
+
+  /// No description provided for @audioBackendAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动（优先 WASAPI）'**
+  String get audioBackendAuto;
+
+  /// No description provided for @audioBackendWasapi.
+  ///
+  /// In zh, this message translates to:
+  /// **'WASAPI'**
+  String get audioBackendWasapi;
+
+  /// No description provided for @audioBackendWinmm.
+  ///
+  /// In zh, this message translates to:
+  /// **'winmm（兼容模式）'**
+  String get audioBackendWinmm;
+
+  /// No description provided for @audioBackendTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'WASAPI 支持格式自动转换与系统回环；winmm 仅作兼容回退。'**
+  String get audioBackendTip;
+
+  /// No description provided for @audioLoopback.
+  ///
+  /// In zh, this message translates to:
+  /// **'采集系统播放（回环）'**
+  String get audioLoopback;
+
+  /// No description provided for @audioLoopbackTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓取电脑正在播放的声音，不需要虚拟声卡；采集 USB 电台/声卡输入时请关闭。'**
+  String get audioLoopbackTip;
+
+  /// No description provided for @audioLoopbackDeviceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前列出的是播放设备（系统回环）'**
+  String get audioLoopbackDeviceHint;
+
+  /// No description provided for @audioBackendChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'音频引擎已切换，重连后生效'**
+  String get audioBackendChanged;
+
+  /// No description provided for @audioWasapiFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'WASAPI 不可用，已回退 winmm'**
+  String get audioWasapiFallback;
+
   /// No description provided for @audioUnsupported.
   ///
   /// In zh, this message translates to:
@@ -6061,6 +6121,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'绑定并连接电台侧的 TNC'**
   String get tncBindSubtitle;
+
+  /// No description provided for @tncFraming.
+  ///
+  /// In zh, this message translates to:
+  /// **'链路帧格式'**
+  String get tncFraming;
+
+  /// No description provided for @tncFramingKiss.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准 KISS'**
+  String get tncFramingKiss;
+
+  /// No description provided for @tncFramingAx25.
+  ///
+  /// In zh, this message translates to:
+  /// **'AX.25 HDLC 原始帧'**
+  String get tncFramingAx25;
+
+  /// No description provided for @tncFramingTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'八重洲 DATA/PACKET 等输出 0x7E 原始帧时选 AX.25；KISS 参数不会下发。'**
+  String get tncFramingTip;
+
+  /// No description provided for @tncFramingRawHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始帧模式：发射时序由电台自身控制，KISS 参数与 RETURN 已禁用。'**
+  String get tncFramingRawHint;
+
+  /// No description provided for @tncFramingChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'帧格式已切换，重连后生效'**
+  String get tncFramingChanged;
+
+  /// No description provided for @tncInitRawTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始帧模式通常不需要初始化串；只有电台要求先进入 DATA/PACKET 模式时才填。'**
+  String get tncInitRawTip;
 
   /// No description provided for @tncBoundDevice.
   ///

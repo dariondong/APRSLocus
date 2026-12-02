@@ -10,6 +10,7 @@ import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'tnc.dart';
+import 'tnc_framing.dart';
 import 'widgets.dart';
 
 /// ─── TNC 设备与参数（设备页的子页）───
@@ -54,6 +55,8 @@ class _TncDevicePageState extends State<TncDevicePage> {
   bool _scanning = false;
   bool _supported = true;
   bool _busy = false;
+  bool _initOpen = false;
+  bool _kissOpen = false;
   String _txTestResult = '';
 
   AppState get st => widget.state;
@@ -233,10 +236,34 @@ class _TncDevicePageState extends State<TncDevicePage> {
     await tnc.persistConfig();
   }
 
+  Future<void> _setFraming(TncFramingMode mode) async {
+    if (tnc.config.framing == mode) return;
+    setState(() => tnc.config.framing = mode);
+    await tnc.persistConfig();
+    if (tnc.connected) {
+      await tnc.disconnect();
+      await tnc.connect();
+    }
+    if (mounted) {
+      _toast(S.of(context).tncFramingChanged, color: C.green);
+    }
+    st.reloadUi();
+  }
+
   Future<void> _apply() async {
     await _collect();
     if (!tnc.connected) {
       _toast(S.of(context).kissNeedConnected, color: C.orange);
+      return;
+    }
+    if (tnc.config.framing == TncFramingMode.ax25Hdlc) {
+      // 原始 HDLC 没有 KISS 参数可下发；这里只把串口/设备设置重新应用。
+      if (tnc.device?.needsBaud == true) {
+        await tnc.disconnect();
+        await tnc.connect();
+      }
+      _toast(S.of(context).tncFramingChanged, color: C.green);
+      setState(() {});
       return;
     }
     tnc.applyKiss();
@@ -359,13 +386,15 @@ class _TncDevicePageState extends State<TncDevicePage> {
         body: Column(children: [
           _bindCard(s),
           const SizedBox(height: 16),
-          _initCard(s),
-          const SizedBox(height: 16),
-          _kissCard(s),
-          const SizedBox(height: 16),
           _txTestCard(s),
           const SizedBox(height: 16),
           _rfCard(s),
+          const SizedBox(height: 16),
+          _initCard(s),
+          if (tnc.config.framing == TncFramingMode.kiss) ...[
+            const SizedBox(height: 16),
+            _kissCard(s),
+          ],
           const SizedBox(height: 24),
         ]),
       ),
@@ -400,6 +429,18 @@ class _TncDevicePageState extends State<TncDevicePage> {
               ? C.green
               : (tnc.connecting ? C.blue : C.slate),
         ),
+        SettingsChoice<TncFramingMode>(
+          s.tncFraming,
+          value: tnc.config.framing,
+          options: const [TncFramingMode.kiss, TncFramingMode.ax25Hdlc],
+          labelOf: (m) => m == TncFramingMode.kiss
+              ? s.tncFramingKiss
+              : s.tncFramingAx25,
+          onChanged: (m) => unawaited(_setFraming(m)),
+          tip: s.tncFramingTip,
+        ),
+        if (tnc.config.framing == TncFramingMode.ax25Hdlc)
+          SettingsHint(s.tncFramingRawHint, color: C.orange),
         if (!_supported) SettingsHint(s.tncSupportedNo, color: C.orange),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
@@ -546,13 +587,20 @@ class _TncDevicePageState extends State<TncDevicePage> {
   /// 这是「能收不能发」最值得先试的一招：不少蓝牙/串口 TNC 模块上电停在
   /// 命令模式，必须先收到 `KISS ON`/`RESTART` 才会进入 KISS 转发。
   Widget _initCard(S s) {
-    return SettingsSectionCard(
+    return SettingsFold(
       title: s.tncInitTitle,
       subtitle: s.tncInitSubtitle,
       icon: Icons.terminal_rounded,
       color: C.purple,
+      open: _initOpen,
+      onToggle: () => setState(() => _initOpen = !_initOpen),
       children: [
-        SettingsHint(s.tncInitTip, color: C.purple),
+        SettingsHint(
+          tnc.config.framing == TncFramingMode.kiss
+              ? s.tncInitTip
+              : s.tncInitRawTip,
+          color: C.purple,
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
           child: TextField(
@@ -562,7 +610,9 @@ class _TncDevicePageState extends State<TncDevicePage> {
             style: ts(12).copyWith(fontFamily: 'monospace'),
             onChanged: (_) => unawaited(_collect()),
             decoration: InputDecoration(
-              hintText: 'KISS ON\nRESTART',
+              hintText: tnc.config.framing == TncFramingMode.kiss
+                  ? 'KISS ON\nRESTART'
+                  : null,
               hintStyle: ts(12, c: C.grey).copyWith(fontFamily: 'monospace'),
               isDense: true,
               filled: true,
@@ -630,11 +680,13 @@ class _TncDevicePageState extends State<TncDevicePage> {
 
   /// ③ KISS 参数
   Widget _kissCard(S s) {
-    return SettingsSectionCard(
+    return SettingsFold(
       title: s.kissParamsTitle,
       subtitle: s.kissParamsSubtitle,
       icon: Icons.tune_rounded,
       color: C.cyan,
+      open: _kissOpen,
+      onToggle: () => setState(() => _kissOpen = !_kissOpen),
       children: [
         // 默认不下发：APRSdroid 也是默认不发，避免用错误的参数覆盖 TNC 配置
         SettingsSwitch(s.tncPushParams, value: tnc.config.pushKissParams,

@@ -1,7 +1,7 @@
 name: aprslocus
 description: "APRSlocus - a local APRS client (no server address bundled)"
 publish_to: 'none'
-version: 2.2.18+20218
+version: 2.2.19+20219
 
 environment:
   sdk: ^3.13.1
@@ -17,6 +17,7 @@ dependencies:
   shared_preferences: ^2.3.0
   url_launcher: ^6.3.1
   gbk_codec: ^0.4.0
+  ffi: ^2.1.0
   path_provider: ^2.1.4
   path_provider_android: 2.2.15
   flutter_map: ^8.3.1

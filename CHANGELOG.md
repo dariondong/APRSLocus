@@ -1,5 +1,35 @@
 # 更新日志
 
+## [2.2.19] - 2026-12-02
+
+### 新增
+
+- Windows 音频新增 WASAPI 后端：优先 WASAPI，失败自动回退 winmm；采集设备支持格式自动转换（22050 / 44100 / 48000），并可直接采集系统播放（回环），不再需要虚拟声卡。设置里可选自动 / WASAPI / winmm，并显示实际使用的后端。
+- TNC 新增 AX.25 HDLC 原始帧格式：兼容八重洲 DATA/PACKET 等输出 0x7E 原始帧的设备，自动识别带位填充和已去填充两种输出；原始帧模式下不再下发 KISS 参数。
+
+### 优化
+
+- TNC 设备页与音频页把初始化串、KISS 参数、调制参数和 WAV 工具收进可折叠的高级设置，缩短页面、减少误触。
+
+### 修复
+
+- 关于页与 APRS-IS 上报的版本号与当前版本同步（此前停在 2.2.15）。
+
+## [2.2.19] - 2026-12-02 (English)
+
+### Added
+
+- Windows audio gained a WASAPI backend: WASAPI is preferred, with automatic fallback to winmm. Capture uses the device's native format with automatic conversion to 22050 / 44100 / 48000, and system playback (loopback) can be captured without a virtual cable. Settings let you choose Auto / WASAPI / winmm and show the backend actually in use.
+- TNC gained a raw AX.25 HDLC framing mode for radios that output 0x7E frames (e.g. Yaesu DATA/PACKET). It detects both bit-stuffed and already-destuffed streams, and KISS parameters are not sent in raw mode.
+
+### Improved
+
+- The TNC device page and audio page now fold the init string, KISS parameters, modulation settings and WAV tools into collapsible advanced sections, making the pages shorter and less error-prone.
+
+### Fixed
+
+- The version shown on the About page and reported to APRS-IS now matches the current release (it had been stuck at 2.2.15).
+
 ## [2.2.18] - 2026-12-01
 
 ### 新增

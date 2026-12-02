@@ -68,6 +68,10 @@ set(CMAKE_VS_INCLUDE_INSTALL_TO_DEFAULT_BUILD 1)
 # 强制安装到构建目录，避免写入 C:\Program Files（需要管理员权限）
 set(CMAKE_INSTALL_PREFIX "${BUILD_BUNDLE_DIR}" CACHE PATH "..." FORCE)
 
+# Small WASAPI helper DLL (lib/net/audio_wasapi.dart). Added after the install
+# prefix is forced so its install() destination lands next to the exe.
+add_subdirectory("audio")
+
 set(INSTALL_BUNDLE_DATA_DIR "${CMAKE_INSTALL_PREFIX}/data")
 set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}")
 

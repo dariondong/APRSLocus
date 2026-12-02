@@ -32,4 +32,10 @@ abstract class IcomLanLink implements AudioTransport {
 
   /// 配置校验；返回 null 表示可用。
   String? validateConfig();
+
+  @override
+  bool get supportsLoopback => false;
+
+  @override
+  void setInputLoopback(bool value) {}
 }

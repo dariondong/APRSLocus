@@ -581,6 +581,12 @@ class WinmmAudio implements AudioTransport {
   void setInputDevice(int id) => _inDev = id;
 
   @override
+  bool get supportsLoopback => false;
+
+  @override
+  void setInputLoopback(bool value) {}
+
+  @override
   Future<List<AudioDevice>> listOutputDevices() async {
     final api = _lib;
     if (api == null) return const [];

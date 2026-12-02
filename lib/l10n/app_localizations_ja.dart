@@ -2320,6 +2320,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get audioBackend => 'オーディオバックエンド';
 
   @override
+  String get audioBackendMode => 'オーディオエンジン';
+
+  @override
+  String get audioBackendAuto => '自動（WASAPI 優先）';
+
+  @override
+  String get audioBackendWasapi => 'WASAPI';
+
+  @override
+  String get audioBackendWinmm => 'winmm（互換モード）';
+
+  @override
+  String get audioBackendTip =>
+      'WASAPI は形式の自動変換とシステムループバックに対応します。winmm は互換用のフォールバックです。';
+
+  @override
+  String get audioLoopback => 'システム再生をキャプチャ（ループバック）';
+
+  @override
+  String get audioLoopbackTip =>
+      '仮想ケーブルなしで PC の再生音を取り込みます。USB 無線機/サウンドカード入力を取り込むときはオフにしてください。';
+
+  @override
+  String get audioLoopbackDeviceHint => '表示中は再生デバイス（システムループバック）です';
+
+  @override
+  String get audioBackendChanged => 'オーディオエンジンを変更しました。再接続で反映されます';
+
+  @override
+  String get audioWasapiFallback => 'WASAPI を利用できないため winmm にフォールバックしました';
+
+  @override
   String get audioUnsupported => 'このプラットフォームはリアルタイム音声に未対応です（WAV ファイル方式は利用可）';
 
   @override
@@ -3246,6 +3278,30 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tncBindSubtitle => '無線機側の TNC を登録して接続します';
+
+  @override
+  String get tncFraming => 'リンクフレーム形式';
+
+  @override
+  String get tncFramingKiss => '標準 KISS';
+
+  @override
+  String get tncFramingAx25 => 'AX.25 HDLC 生フレーム';
+
+  @override
+  String get tncFramingTip =>
+      '八重洲の DATA/PACKET など 0x7E の生フレームを出力する場合は AX.25 を選択。KISS パラメータは送信されません。';
+
+  @override
+  String get tncFramingRawHint =>
+      '生フレームモード：送信タイミングは無線機側で制御されます。KISS パラメータと RETURN は無効です。';
+
+  @override
+  String get tncFramingChanged => 'フレーム形式を変更しました。再接続で反映されます';
+
+  @override
+  String get tncInitRawTip =>
+      '生フレームモードでは通常、初期化文字列は不要です。無線機を DATA/PACKET モードへ切り替える必要がある場合のみ入力してください。';
 
   @override
   String get tncBoundDevice => '登録済みデバイス';

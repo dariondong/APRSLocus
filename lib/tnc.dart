@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'kiss.dart';
 import 'net/tnc.dart';
+import 'tnc_framing.dart';
 
 /// ─── TNC 链路：KISS 参数、AX.25 组帧、设备绑定与状态 ───
 ///
@@ -16,6 +17,9 @@ import 'net/tnc.dart';
 
 /// KISS 参数与射频相关设置
 class TncConfig {
+  /// 链路帧格式：标准 KISS 或 AX.25 HDLC 原始帧（八重洲 DATA 等）。
+  TncFramingMode framing;
+
   /// 发射延时（ms）。KISS 下发单位为 10ms，故发送时除以 10（0-255 → 0-2550ms）
   int txDelayMs;
 
@@ -95,6 +99,7 @@ class TncConfig {
   String txSerialId;
 
   TncConfig({
+    this.framing = TncFramingMode.kiss,
     this.txDelayMs = 300,
     this.txTailMs = 50,
     this.persistence = 63,
@@ -122,6 +127,7 @@ class TncConfig {
   static int kissToMs(int v) => v.clamp(0, 255) * 10;
 
   Map<String, dynamic> toJson() => {
+        'framing': framing.wireName,
         'txDelayMs': txDelayMs,
         'txTailMs': txTailMs,
         'persistence': persistence,
@@ -152,6 +158,7 @@ class TncConfig {
     bool b(String k, bool fb) => j[k] is bool ? j[k] as bool : fb;
     String s(String k, String fb) => j[k]?.toString() ?? fb;
     return TncConfig(
+      framing: TncFramingMode.fromWire(j['framing']),
       txDelayMs: i('txDelayMs', c.txDelayMs),
       txTailMs: i('txTailMs', c.txTailMs),
       persistence: i('persistence', c.persistence).clamp(0, 255),
@@ -224,7 +231,7 @@ class TncLink {
   }
 
   final TncTransport _t;
-  final KissDecoder _dec = KissDecoder();
+  TncFraming _framing = KissFraming();
 
   final TncConfig config = TncConfig();
 
@@ -345,9 +352,15 @@ class TncLink {
     connecting = true;
     status = TncStatus.connecting;
     lastError = '';
-    _dec.reset();
+    _framing = createTncFraming(config.framing);
+    _framing.onControl = (cmd, payload) {
+      // 参数回显 / 命令响应：仅记录，不影响数据通路
+      _log('KISS 响应 cmd=0x${cmd.toRadixString(16)}'
+          '${payload.isEmpty ? '' : ' val=${payload.first}'}');
+    };
+    _framing.reset();
     onStateChanged?.call();
-    _log('连接 ${target.label} …');
+    _log('连接 ${target.label} …（帧格式：${_framing.name}）');
     // 串口类设备（USB-OTG / 桌面串口）把用户配的线速随设备带下去：
     // 传输层接口只有 connect(device)，线速作为设备属性传最自然，
     // 也不必为一个参数去改所有平台实现的签名。蓝牙不需要（无此概念）。
@@ -375,8 +388,10 @@ class TncLink {
     // ② KISS 参数**默认不下发**（与 APRSdroid 一致）：这些参数会覆盖
     //    TNC 自己的配置，推错值可能让它在共享信道上一直退避而不发射。
     //    需要统一管理时可由用户在设备页显式打开。
-    if (config.pushKissParams) {
+    if (config.pushKissParams && _framing.supportsKissParams) {
       applyKiss();
+    } else if (!_framing.supportsKissParams) {
+      _log('当前帧格式不下发 KISS 参数（${_framing.name}）');
     } else {
       _log('跳过 KISS 参数下发（可在设备页打开「连接后下发 KISS 参数」）');
     }
@@ -412,16 +427,10 @@ class TncLink {
 
   void _onBytes(List<int> bytes) {
     rxBytes += bytes.length;
-    for (final f in _dec.feed(bytes)) {
-      if (!f.isData) {
-        // 参数回显 / 命令响应：仅记录，不影响数据通路
-        _log('KISS 响应 cmd=0x${f.command.toRadixString(16)}'
-            '${f.payload.isEmpty ? '' : ' val=${f.payload.first}'}');
-        continue;
-      }
-      final tnc2 = Ax25.decodeToTnc2(f.payload);
+    for (final frame in _framing.feed(bytes)) {
+      final tnc2 = Ax25.decodeToTnc2(frame);
       if (tnc2 == null) {
-        _log('丢弃非法 AX.25 帧（${f.payload.length}B）');
+        _log('丢弃非法 AX.25 帧（${frame.length}B）');
         continue;
       }
       rxFrames++;
@@ -450,7 +459,7 @@ class TncLink {
       onStateChanged?.call();
       return lastError;
     }
-    final bytes = Kiss.dataFrame(config.channel, frame);
+    final bytes = _framing.encode(frame, port: config.channel);
     _t.send(bytes);
     txFrames++;
     txBytes += bytes.length;
@@ -549,6 +558,12 @@ class TncLink {
       lastError = 'not-connected';
       return;
     }
+    if (!_framing.supportsKissParams) {
+      lastError = 'not-kiss-mode';
+      _log('当前帧格式为 ${_framing.name}，KISS 参数不下发');
+      onStateChanged?.call();
+      return;
+    }
     void param(int cmd, int value) =>
         _t.send(Kiss.paramFrame(config.channel, cmd, value));
     param(Kiss.cmdTxDelay, TncConfig.msToKiss(config.txDelayMs));
@@ -574,6 +589,11 @@ class TncLink {
       lastError = 'not-connected';
       return;
     }
+    if (!_framing.supportsKissParams) {
+      lastError = 'not-kiss-mode';
+      _log('当前帧格式为 ${_framing.name}，忽略自定义 KISS 命令');
+      return;
+    }
     if (value == null) {
       _t.send(Kiss.commandFrame(config.channel, cmd));
     } else {
@@ -588,6 +608,11 @@ class TncLink {
   void kissReturn() {
     if (!connected) {
       lastError = 'not-connected';
+      return;
+    }
+    if (!_framing.supportsKissParams) {
+      lastError = 'not-kiss-mode';
+      _log('当前帧格式为 ${_framing.name}，没有 KISS RETURN');
       return;
     }
     _t.send(Kiss.commandFrame(config.channel, Kiss.cmdReturn));
@@ -640,6 +665,7 @@ class TncLink {
 
   static void _copy(TncConfig from, TncConfig to) {
     to
+      ..framing = from.framing
       ..txDelayMs = from.txDelayMs
       ..txTailMs = from.txTailMs
       ..persistence = from.persistence

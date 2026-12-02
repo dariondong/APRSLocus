@@ -583,6 +583,10 @@ jobs:
       # 「点了搜索命中，打开子页却停在顶部」。
       - name: Test settings section jump
         run: flutter test test/settings_shell_test.dart
+      - name: Test TNC framing (KISS / raw AX.25 HDLC)
+        run: flutter test test/tnc_framing_test.dart
+      - name: Test audio backend config
+        run: flutter test test/audio_config_test.dart
 
       # 灵动岛（Live Activity）的 Dart 侧：去重与非 iOS 平台的拦截都会「静默
       # 正常」，只在真机上表现为刷屏限流或每次都失败，所以用 mock 通道钉住。

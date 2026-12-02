@@ -10,9 +10,9 @@ import 'audio.dart';
 import 'l10n/app_localizations.dart';
 import 'link_test_card.dart';
 import 'material.dart';
+import 'net/audio.dart';
 import 'net/audio_export.dart';
 import 'settings_widgets.dart';
-import 'tnc_page.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -66,6 +66,8 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
 
   bool _busy = false;
   bool _supported = true;
+  bool _paramsOpen = false;
+  bool _wavOpen = false;
   String _wavOut = '';
 
   /// 最近一次导出的**真实路径**（用于「复制路径」；为空则不显示该按钮）
@@ -230,6 +232,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   Future<void> _loadDevices() async {
     if (defaultTargetPlatform != TargetPlatform.windows) return;
     try {
+      audio.transport.setInputLoopback(audio.config.inputLoopback);
       final outs = await audio.transport.listOutputDevices();
       final ins = await audio.transport.listInputDevices();
       if (!mounted) return;
@@ -337,6 +340,30 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     });
     await audio.save();
     if (mounted) _toast(s.audioDeviceHint);
+  }
+
+  Future<void> _setBackend(AudioBackend backend) async {
+    if (audio.config.backend == backend) return;
+    setState(() => audio.config.backend = backend);
+    await audio.save();
+    await audio.rebuildTransport();
+    await _probe();
+    await _loadDevices();
+    if (mounted) _toast(S.of(context).audioBackendChanged, color: C.green);
+  }
+
+  Future<void> _setLoopback(bool value) async {
+    if (audio.config.inputLoopback == value) return;
+    setState(() {
+      audio.config.inputLoopback = value;
+      // 回环前后设备 ID 含义不同（采集端点 vs 播放端点），重置为默认。
+      audio.config.inDeviceId = _devDefault;
+    });
+    audio.transport.setInputLoopback(value);
+    await audio.save();
+    if (audio.connected) await audio.rebuildTransport();
+    await _loadDevices();
+    if (mounted) _toast(S.of(context).audioBackendChanged, color: C.green);
   }
 
   void _toast(String msg, {Color? color}) {
@@ -579,11 +606,42 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       icon: Icons.mic_rounded,
       color: C.cyan,
       children: [
-        SettingsRow2(
-          s.audioBackend,
-          _supported ? audio.backendName : s.audioUnsupported,
-          valueColor: _supported ? C.ink : C.orange,
-        ),
+        if (defaultTargetPlatform == TargetPlatform.windows &&
+            audio.config.source == AudioSource.device) ...[
+          SettingsChoice<AudioBackend>(
+            s.audioBackendMode,
+            value: audio.config.backend,
+            options: AudioBackend.values,
+            labelOf: (b) => switch (b) {
+              AudioBackend.auto => s.audioBackendAuto,
+              AudioBackend.wasapi => s.audioBackendWasapi,
+              AudioBackend.winmm => s.audioBackendWinmm,
+            },
+            onChanged: (b) => unawaited(_setBackend(b)),
+            tip: s.audioBackendTip,
+          ),
+          SettingsRow2(
+            s.audioBackend,
+            _supported ? audio.backendName : s.audioUnsupported,
+            valueColor: _supported ? C.ink : C.orange,
+          ),
+          if (audio.transport.supportsLoopback)
+            SettingsSwitch(
+              s.audioLoopback,
+              value: audio.config.inputLoopback,
+              color: C.cyan,
+              onChanged: (v) => unawaited(_setLoopback(v)),
+            ),
+          if (audio.transport.supportsLoopback && audio.config.inputLoopback)
+            SettingsHint(s.audioLoopbackTip, color: C.cyan),
+          if (audio.config.inputLoopback)
+            SettingsHint(s.audioLoopbackDeviceHint, color: C.grey),
+        ] else
+          SettingsRow2(
+            s.audioBackend,
+            _supported ? audio.backendName : s.audioUnsupported,
+            valueColor: _supported ? C.ink : C.orange,
+          ),
         // 采集设备选择（仅 Windows，见 _deviceRows）
         ..._deviceRows(s, output: false),
         SettingsRow2(
@@ -696,11 +754,13 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
 
   /// ② 调制解调参数
   Widget _paramsCard(S s) {
-    return SettingsSectionCard(
+    return SettingsFold(
       title: s.audioSettings,
       subtitle: s.audioSettingsSubtitle,
       icon: Icons.tune_rounded,
       color: C.cyan,
+      open: _paramsOpen,
+      onToggle: () => setState(() => _paramsOpen = !_paramsOpen),
       children: [
         SettingsInput(s.audioSampleRate, _sampleRate,
             tip: s.audioSampleRateTip,
@@ -840,11 +900,13 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
 
   /// ④ WAV 文件模式
   Widget _wavCard(S s) {
-    return SettingsSectionCard(
+    return SettingsFold(
       title: s.audioWavTitle,
       subtitle: s.audioWavDesc,
       icon: Icons.folder_open_rounded,
       color: C.indigo,
+      open: _wavOpen,
+      onToggle: () => setState(() => _wavOpen = !_wavOpen),
       children: [
         SettingsInput(s.audioWavTnC2, _wavTnc2, tip: s.audioTnc2Tip),
         // 桌面端保留路径输入（桌面用户本来就习惯填路径）；
