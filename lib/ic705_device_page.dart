@@ -50,6 +50,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   late WlanRadioModel _selectedModel;
   bool _busy = false;
   bool _logOpen = false;
+  bool _guideOpen = false;
 
   AppState get st => widget.state;
   AudioLink get audio => widget.state.audio;
@@ -536,11 +537,13 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
 
   /// ④ 电台端配网指引
   Widget _buildGuideCard(S s) {
-    return SettingsSectionCard(
+    return SettingsFold(
       title: s.icomGuideTitle,
       subtitle: s.icomGuideSubtitle,
       icon: Icons.menu_book_rounded,
       color: C.green,
+      open: _guideOpen,
+      onToggle: () => setState(() => _guideOpen = !_guideOpen),
       children: [
         Padding(
           padding: const EdgeInsets.all(14),
