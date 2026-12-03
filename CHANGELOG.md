@@ -1,5 +1,29 @@
 # 更新日志
 
+## [2.2.20] - 2026-12-03
+
+### 修复
+
+- 本机 rigctld 的 TCP 端口已被占用时不再直接报错：可以复用已运行的 rigctld，不再启动第二个进程去抢同一个串口。
+- 区分「TCP 端口被占」与「串口被其他程序占用」两种错误。后者会明确提示 Windows 的 COM 口是独占设备，应关闭 WSJT-X / flrig / HRD 等占用者，或让所有程序统一连接本机 rigctld 的 TCP 端口共享 CAT。
+- 音频页电平表改为直接订阅采集电平（约 15Hz），不再受桌面端 800ms UI 刷新节流影响，实时跟随音频流。
+
+### 优化
+
+- Hamlib 卡片新增「复用已运行的 rigctld」开关与「运行中（复用已有）」状态，方便多程序共用同一个电台串口。
+
+## [2.2.20] - 2026-12-03 (English)
+
+### Fixed
+
+- When the local rigctld TCP port is already in use, the app no longer fails immediately: it can reuse the running rigctld instead of starting a second process that fights over the same serial port.
+- "TCP port busy" and "serial port held by another program" are now distinct errors. The latter explains that Windows COM ports are exclusive and suggests closing WSJT-X / flrig / HRD, or pointing every program at the local rigctld TCP port to share CAT.
+- The audio page level meter now subscribes directly to the capture level (about 15 Hz) instead of the 800 ms desktop UI throttle, so it follows the audio stream in real time.
+
+### Improved
+
+- The Hamlib card gained a "Reuse a running rigctld" switch and a "Running (reused)" state, making it easier for several programs to share one radio serial port.
+
 ## [2.2.19] - 2026-12-02
 
 ### 新增

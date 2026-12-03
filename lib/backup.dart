@@ -235,7 +235,7 @@ const List<BackupGroupSpec> kBackupGroups = [
     'rigOn', 'rigHost', 'rigPort', 'rigKeyTx', 'rigTxFreqHz', 'rigTxMode',
     // 本机 rigctld 的那几格（型号、串口、波特率、端口）：换个机器后串口名
     // 往往不同，但型号与波特率不变，带上他手里就有个改的起点。
-    'rigLocalOn', 'rigLocalModel', 'rigLocalDevice', 'rigLocalBaud',
+    'rigLocalOn', 'rigReuseExisting', 'rigLocalModel', 'rigLocalDevice', 'rigLocalBaud',
     'rigLocalPttType',
     'rigLocalPort',
     // On-Air Friends：守听频率/模式/附加参数是用户自己填的那几格，换机后

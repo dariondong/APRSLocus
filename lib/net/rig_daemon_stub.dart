@@ -23,7 +23,11 @@ class RigDaemonStub implements RigDaemon {
   Future<String> locate() async => '';
 
   @override
-  Future<bool> start(RigDaemonConfig cfg) async => false;
+  Future<bool> start(RigDaemonConfig cfg, {bool reuseExisting = false}) async =>
+      false;
+
+  @override
+  bool get reused => false;
 
   @override
   Future<void> stop() async {}

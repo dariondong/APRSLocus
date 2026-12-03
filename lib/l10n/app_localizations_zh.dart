@@ -10423,6 +10423,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rigDaemonSwitch => '由 APRSLocus 启动';
 
   @override
+  String get rigDaemonReuse => '复用已运行的 rigctld';
+
+  @override
+  String get rigDaemonReuseHint =>
+      '端口上已有 rigctld 时直接连它，不再起第二个去抢同一个串口；其他程序也应连这个 TCP 端口。';
+
+  @override
+  String get rigDaemonReused => '运行中（复用已有）';
+
+  @override
   String get rigDaemonEnableHint => '打开后才需要型号、串口与波特率；手机/平板不可用。';
 
   @override
@@ -10483,10 +10493,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rigDaemonNoModel => '先填型号编号。';
 
   @override
-  String get rigDaemonInUse => '端口被占用了，可能上一份 rigctld 还在跑。';
+  String get rigDaemonInUse => 'TCP 端口被占用，但连接测试失败。确认占用该端口的是 rigctld，或换一个端口。';
 
   @override
   String get rigDaemonExited => 'rigctld 起来了又退出，型号或串口不对。';
+
+  @override
+  String get rigDaemonPortBusy =>
+      '串口被其他程序占用（Windows 的 COM 口是独占的）。请关闭 WSJT-X / flrig / HRD 等占用该口的程序，或让它们统一连接本机 rigctld 的 TCP 端口。';
 
   @override
   String get rigDaemonTimeout => 'rigctld 在跑，但端口一直连不上。';
@@ -21461,6 +21475,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get rigDaemonSwitch => '由 APRSLocus 啟動';
 
   @override
+  String get rigDaemonReuse => '沿用已執行的 rigctld';
+
+  @override
+  String get rigDaemonReuseHint =>
+      '連接埠上已有 rigctld 時直接連它，不再啟動第二個去搶同一個序列埠；其他程式也應連這個 TCP 連接埠。';
+
+  @override
+  String get rigDaemonReused => '執行中（沿用既有）';
+
+  @override
   String get rigDaemonEnableHint => '開啟後才需要型號、序列埠與鮑率；手機/平板不可用。';
 
   @override
@@ -21521,10 +21545,14 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get rigDaemonNoModel => '先填型號編號。';
 
   @override
-  String get rigDaemonInUse => '埠被佔用了，可能上一份 rigctld 還在跑。';
+  String get rigDaemonInUse => 'TCP 連接埠被佔用，但連線測試失敗。確認佔用該連接埠的是 rigctld，或換一個連接埠。';
 
   @override
   String get rigDaemonExited => 'rigctld 起來了又退出，型號或序列埠不對。';
+
+  @override
+  String get rigDaemonPortBusy =>
+      '序列埠被其他程式佔用（Windows 的 COM 埠是獨占的）。請關閉 WSJT-X / flrig / HRD 等佔用該埠的程式，或讓它們統一連線本機 rigctld 的 TCP 連接埠。';
 
   @override
   String get rigDaemonTimeout => 'rigctld 在跑，但埠一直連不上。';

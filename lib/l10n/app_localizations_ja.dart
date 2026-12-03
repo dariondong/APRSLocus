@@ -10548,6 +10548,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rigDaemonSwitch => 'APRSLocus から起動';
 
   @override
+  String get rigDaemonReuse => '既存の rigctld を再利用';
+
+  @override
+  String get rigDaemonReuseHint =>
+      'ポートに既に rigctld がある場合は、同じ COM ポートを奪い合う二つ目のプロセスを起動せず、それに接続します。他のアプリも同じ TCP ポートへ接続してください。';
+
+  @override
+  String get rigDaemonReused => '実行中（既存を再利用）';
+
+  @override
   String get rigDaemonEnableHint =>
       'オンにした場合のみ型番・シリアルポート・ボーレートが必要です。スマートフォン/タブレットでは使えません。';
 
@@ -10610,10 +10620,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rigDaemonNoModel => '先に機種番号を入れてください。';
 
   @override
-  String get rigDaemonInUse => 'ポートが使われています。前の rigctld が残っているかもしれません。';
+  String get rigDaemonInUse =>
+      'TCP ポートが占有されていますが、接続テストに失敗しました。占有しているのが rigctld か確認するか、別のポートを選んでください。';
 
   @override
   String get rigDaemonExited => 'rigctld が起動してすぐ終了しました。機種番号かシリアルポートを確認してください。';
+
+  @override
+  String get rigDaemonPortBusy =>
+      'シリアルポートが他のプログラムに占有されています（Windows の COM ポートは排他）。WSJT-X / flrig / HRD など、そのポートを使っているプログラムを終了するか、すべてこの rigctld の TCP ポートへ接続してください。';
 
   @override
   String get rigDaemonTimeout => 'rigctld は動いていますが、ポートに繋がりません。';

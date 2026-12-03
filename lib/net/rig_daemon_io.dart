@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'rig_daemon_base.dart';
+import 'rig_link_io.dart';
 
 RigDaemon createRigDaemon() => RigDaemonIo();
 
@@ -22,17 +23,30 @@ class RigDaemonIo implements RigDaemon {
   String _log = '';
   RigDaemonError _err = RigDaemonError.none;
 
+  /// true = 端口上已经有一份 rigctld，我们只是连过去，不拥有它。
+  bool _external = false;
+
   /// rigctld 输出的最后几行，界面与日志里都用它。
   final List<String> _lines = <String>[];
 
   static const int _maxLines = 12;
+
+  static final RegExp _portBusyRe = RegExp(
+    r'Permission denied|Access is denied|Device or resource busy|'
+    r'could not open|unable to open|open failed|port is busy|already in use|'
+    r'cannot open (the )?(serial|COM)',
+    caseSensitive: false,
+  );
 
   @override
   bool get supported =>
       Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
   @override
-  bool get running => _p != null;
+  bool get running => _p != null || _external;
+
+  @override
+  bool get reused => _external;
 
   @override
   String get exe => _exe;
@@ -78,7 +92,7 @@ class RigDaemonIo implements RigDaemon {
   }
 
   @override
-  Future<bool> start(RigDaemonConfig cfg) async {
+  Future<bool> start(RigDaemonConfig cfg, {bool reuseExisting = false}) async {
     if (!supported) {
       _err = RigDaemonError.unsupported;
       return false;
@@ -91,13 +105,31 @@ class RigDaemonIo implements RigDaemon {
     _err = RigDaemonError.none;
     _lines.clear();
     _log = '';
+    if (await _portOpen(cfg.host, cfg.port)) {
+      if (reuseExisting) {
+        // 端口上已经有服务：先确认它真的是 rigctld，能回一条状态。
+        // 直接复用比再起一个去抢同一个 COM 口可靠得多。
+        final probe = RigIo();
+        try {
+          if (await probe.connect(cfg.host, cfg.port)) {
+            final st = await probe.status();
+            if (st != null) {
+              _external = true;
+              _err = RigDaemonError.none;
+              _log = '复用已运行的 rigctld（${cfg.host}:${cfg.port}）';
+              return true;
+            }
+          }
+        } finally {
+          probe.disconnect();
+        }
+      }
+      _err = RigDaemonError.inUse;
+      return false;
+    }
     final path = await locate();
     if (path.isEmpty) {
       _err = RigDaemonError.noBinary;
-      return false;
-    }
-    if (await _portOpen(cfg.host, cfg.port)) {
-      _err = RigDaemonError.inUse;
       return false;
     }
     try {
@@ -136,6 +168,10 @@ class RigDaemonIo implements RigDaemon {
 
   @override
   Future<void> stop() async {
+    if (_external) {
+      _external = false;
+      return;
+    }
     final p = _p;
     _p = null;
     if (p == null) return;
@@ -235,6 +271,11 @@ class RigDaemonIo implements RigDaemon {
     for (final raw in chunk.split(RegExp(r'\r?\n'))) {
       final line = raw.trim();
       if (line.isEmpty) continue;
+      // 串口被别的程序占着时，rigctld 通常只会打印一行 "Permission denied"
+      // 或 "Device or resource busy"。单靠 exited 看不出根因，单独标出来。
+      if (_err == RigDaemonError.none && _portBusyRe.hasMatch(line)) {
+        _err = RigDaemonError.portBusy;
+      }
       _lines.add(line);
       while (_lines.length > _maxLines) {
         _lines.removeAt(0);

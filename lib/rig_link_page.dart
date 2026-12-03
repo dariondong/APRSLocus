@@ -334,6 +334,15 @@ class _RigCardsState extends State<RigCards> {
             enabled: st.rigDaemon.supported,
             onChanged: (v) => unawaited(st.setRigLocalOn(v)),
           ),
+          if (st.rigLocalOn)
+            SettingsSwitch(
+              s.rigDaemonReuse,
+              value: st.rigReuseExisting,
+              color: C.blue,
+              onChanged: (v) => unawaited(st.setRigReuseExisting(v)),
+            ),
+          if (st.rigLocalOn && st.rigReuseExisting)
+            SettingsHint(s.rigDaemonReuseHint, color: C.blue),
           if (!st.rigLocalOn)
             SettingsHint(s.rigDaemonEnableHint),
           if (st.rigLocalOn) ...[
@@ -438,7 +447,9 @@ class _RigCardsState extends State<RigCards> {
             st.rigDaemonBusy
                 ? s.rigDaemonStarting
                 : (st.rigDaemon.running
-                    ? s.rigDaemonRunning
+                    ? (st.rigDaemon.reused
+                        ? s.rigDaemonReused
+                        : s.rigDaemonRunning)
                     : s.rigDaemonStopped),
             valueColor: st.rigDaemon.running ? C.green : C.slate,
           ),
@@ -538,6 +549,8 @@ class _RigCardsState extends State<RigCards> {
         return s.rigDaemonNoModel;
       case RigDaemonError.inUse:
         return s.rigDaemonInUse;
+      case RigDaemonError.portBusy:
+        return s.rigDaemonPortBusy;
       case RigDaemonError.exited:
         return s.rigDaemonExited;
       case RigDaemonError.timeout:

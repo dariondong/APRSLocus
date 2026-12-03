@@ -10878,6 +10878,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rigDaemonSwitch => 'Start it from APRSLocus';
 
   @override
+  String get rigDaemonReuse => 'Reuse a running rigctld';
+
+  @override
+  String get rigDaemonReuseHint =>
+      'If the port already has rigctld, connect to it instead of starting a second process that fights over the same COM port. Other apps should use the same TCP port.';
+
+  @override
+  String get rigDaemonReused => 'Running (reused)';
+
+  @override
   String get rigDaemonEnableHint =>
       'Only needed when enabled: model, serial port and baud rate. Not available on phones/tablets.';
 
@@ -10942,11 +10952,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rigDaemonInUse =>
-      'That port is taken. An earlier rigctld may still be running.';
+      'The TCP port is occupied, but the connection test failed. Check that rigctld owns it, or choose another port.';
 
   @override
   String get rigDaemonExited =>
       'rigctld started and quit. Check the model and serial port.';
+
+  @override
+  String get rigDaemonPortBusy =>
+      'The serial port is held by another program (Windows COM ports are exclusive). Close WSJT-X / flrig / HRD or whatever owns it, or point them all at this rigctld TCP port.';
 
   @override
   String get rigDaemonTimeout =>

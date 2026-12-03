@@ -19028,6 +19028,24 @@ abstract class AppLocalizations {
   /// **'由 APRSLocus 启动'**
   String get rigDaemonSwitch;
 
+  /// No description provided for @rigDaemonReuse.
+  ///
+  /// In zh, this message translates to:
+  /// **'复用已运行的 rigctld'**
+  String get rigDaemonReuse;
+
+  /// No description provided for @rigDaemonReuseHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'端口上已有 rigctld 时直接连它，不再起第二个去抢同一个串口；其他程序也应连这个 TCP 端口。'**
+  String get rigDaemonReuseHint;
+
+  /// No description provided for @rigDaemonReused.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行中（复用已有）'**
+  String get rigDaemonReused;
+
   /// No description provided for @rigDaemonEnableHint.
   ///
   /// In zh, this message translates to:
@@ -19151,7 +19169,7 @@ abstract class AppLocalizations {
   /// No description provided for @rigDaemonInUse.
   ///
   /// In zh, this message translates to:
-  /// **'端口被占用了，可能上一份 rigctld 还在跑。'**
+  /// **'TCP 端口被占用，但连接测试失败。确认占用该端口的是 rigctld，或换一个端口。'**
   String get rigDaemonInUse;
 
   /// No description provided for @rigDaemonExited.
@@ -19159,6 +19177,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'rigctld 起来了又退出，型号或串口不对。'**
   String get rigDaemonExited;
+
+  /// No description provided for @rigDaemonPortBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'串口被其他程序占用（Windows 的 COM 口是独占的）。请关闭 WSJT-X / flrig / HRD 等占用该口的程序，或让它们统一连接本机 rigctld 的 TCP 端口。'**
+  String get rigDaemonPortBusy;
 
   /// No description provided for @rigDaemonTimeout.
   ///

@@ -76,6 +76,9 @@ enum RigDaemonError {
   /// 端口已经被别的进程占了（常见：上一次的 rigctld 还在跑）。
   inUse,
 
+  /// 串口被别的程序占用（Windows 的 COM 口是独占设备）。
+  portBusy,
+
   /// rigctld 起来了又退出（型号不认识、串口被占、串口不存在都走这条）。
   exited,
 
@@ -98,8 +101,11 @@ abstract class RigDaemon {
   /// 这个平台能不能起子进程。
   bool get supported;
 
-  /// 现在是不是有一份 rigctld 由我们管着。
+  /// 现在是不是有一份 rigctld 由我们管着（含复用已有进程）。
   bool get running;
+
+  /// 当前是复用已有的 rigctld，而不是本进程新起的。
+  bool get reused;
 
   /// 找到的 rigctld 全路径，空串 = 没找到。
   String get exe;
@@ -114,7 +120,10 @@ abstract class RigDaemon {
   Future<String> locate();
 
   /// 起一份。返回 true 只代表「端口能连上」，不代表电台那边通了。
-  Future<bool> start(RigDaemonConfig cfg);
+  ///
+  /// [reuseExisting] 为 true 时，如果端口已经能连上，会先探测它是不是
+  /// rigctld；是就直接复用，不再启动第二个进程去抢同一个串口。
+  Future<bool> start(RigDaemonConfig cfg, {bool reuseExisting = false});
 
   /// 停掉。停机失败也当停掉了：我们要的是不再占着串口。
   Future<void> stop();

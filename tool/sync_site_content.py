@@ -419,6 +419,19 @@ CARDS = [
 # 只列「重点版本」：中间几十个纯修 bug 的版本归纳进文字说明，完整记录指向 Releases。
 CL = [
     {
+        'ver': 'v2.2.20', 'date': '2026-12-03',
+        'items': [
+            ('new',
+             T('本机 rigctld 端口被占用时可复用已运行的实例，不再抢同一个串口；区分 TCP 端口与 COM 口占用，并给出共用 CAT 的指引。',
+               '本機 rigctld 連接埠被佔用時可沿用已執行的實例，不再搶同一個序列埠；區分 TCP 連接埠與 COM 埠佔用，並提供共用 CAT 的指引。',
+               'When the local rigctld TCP port is busy, reuse the running instance instead of fighting over the same serial port; TCP-port and COM-port conflicts are now explained separately, with CAT-sharing guidance.')),
+            ('fix',
+             T('音频页电平表实时跟随采集音频（约 15Hz），不再受桌面端 800ms UI 刷新节流影响。',
+               '音訊頁電平表即時跟隨擷取音訊（約 15Hz），不再受桌面端 800ms 更新節流影響。',
+               'The audio page level meter now follows capture audio in real time (about 15 Hz) instead of the 800 ms desktop UI throttle.')),
+        ],
+    },
+    {
         'ver': 'v2.2.19', 'date': '2026-12-02',
         'items': [
             ('new',

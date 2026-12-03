@@ -10896,6 +10896,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get rigDaemonSwitch => 'Jalankan dari APRSLocus';
 
   @override
+  String get rigDaemonReuse => 'Gunakan ulang rigctld yang berjalan';
+
+  @override
+  String get rigDaemonReuseHint =>
+      'Jika port sudah memiliki rigctld, sambungkan ke sana alih-alih menjalankan proses kedua yang berebut port COM yang sama. Aplikasi lain juga harus memakai port TCP ini.';
+
+  @override
+  String get rigDaemonReused => 'Berjalan (digunakan ulang)';
+
+  @override
   String get rigDaemonEnableHint =>
       'Hanya perlu saat diaktifkan: model, port serial, dan baud. Tidak tersedia di ponsel/tablet.';
 
@@ -10960,11 +10970,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rigDaemonInUse =>
-      'Port itu sedang dipakai. Mungkin rigctld sebelumnya masih jalan.';
+      'Port TCP terpakai, tetapi uji koneksi gagal. Pastikan yang memakai port itu rigctld, atau pilih port lain.';
 
   @override
   String get rigDaemonExited =>
       'rigctld sempat jalan lalu berhenti. Cek nomor model dan port serial.';
+
+  @override
+  String get rigDaemonPortBusy =>
+      'Port serial sedang dipakai program lain (port COM Windows bersifat eksklusif). Tutup WSJT-X / flrig / HRD atau program yang memakainya, atau arahkan semuanya ke port TCP rigctld ini.';
 
   @override
   String get rigDaemonTimeout =>

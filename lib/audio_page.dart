@@ -607,7 +607,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
 
   /// ① 采集：状态 + 电平表 + 开关
   Widget _captureCard(S s) {
-    final level = audio.level.clamp(0.0, 1.0);
     return SettingsSectionCard(
       title: s.audioCaptureTitle,
       subtitle: s.audioCaptureDesc,
@@ -673,34 +672,42 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
           audio.synced ? s.audioSynced : s.audioUnlocked,
           valueColor: audio.synced ? C.green : C.grey,
         ),
-        // 电平表：实时刷新（tick 每秒 1 次 + 数据到达时的节流通知）
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Text(s.audioLevel, style: ts(12, c: C.slate)),
-                const Spacer(),
-                Text('${(level * 100).round()}%',
-                    style: ts(11, c: C.grey)),
-              ]),
-              const SizedBox(height: 5),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: level,
-                  minHeight: 7,
-                  backgroundColor: C.greyBg,
-                  valueColor: AlwaysStoppedAnimation(
-                    audio.channelBusy ? C.orange : C.cyan,
+        // 电平表：直接订阅 levelNotifier（采集回调里 ~15Hz 节流）。
+        // 不能只在 AppState 重建时读 audio.level —— 桌面端 _notifyRx 有 800ms
+        // 节流，电平条会一跳一跳，看起来「不跟音频走」。
+        ValueListenableBuilder<double>(
+          valueListenable: audio.levelNotifier,
+          builder: (context, rawLevel, _) {
+            final level = rawLevel.clamp(0.0, 1.0);
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Text(s.audioLevel, style: ts(12, c: C.slate)),
+                    const Spacer(),
+                    Text('${(level * 100).round()}%',
+                        style: ts(11, c: C.grey)),
+                  ]),
+                  const SizedBox(height: 5),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: level,
+                      minHeight: 7,
+                      backgroundColor: C.greyBg,
+                      valueColor: AlwaysStoppedAnimation(
+                        audio.channelBusy ? C.orange : C.cyan,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  Text(s.audioLevelTip, style: ts(10, c: C.grey, h: 1.35)),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(s.audioLevelTip, style: ts(10, c: C.grey, h: 1.35)),
-            ],
-          ),
+            );
+          },
         ),
         // 解码中止次数只在真的发生时显示：正常信道它是 0，写在常驻行里
         // 反而会让人以为「一直有错误」

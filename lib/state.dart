@@ -174,7 +174,7 @@ enum AppMode { classic, sheet, lite, satellite }
 
 class AppState extends ChangeNotifier {
   /// 应用版本（用于信标备注、APRSlocus 识别）
-  static const appVersion = '2.2.19';
+  static const appVersion = '2.2.20';
   // 我的电台
   String myCall = 'BV2AAA';
 
@@ -6611,6 +6611,9 @@ class AppState extends ChangeNotifier {
   final RigDaemon rigDaemon = createRigDaemon();
   bool rigLocalOn = false;
 
+  /// 端口上已有 rigctld 时直接复用，不再起第二个抢串口。
+  bool rigReuseExisting = true;
+
   /// `rigctld -m`：hamlib 的型号编号。0 = 没填。
   int rigLocalModel = 0;
 
@@ -7083,6 +7086,7 @@ class AppState extends ChangeNotifier {
       rigTxFreqHz = p.getInt('rigTxFreqHz') ?? rigTxFreqHz;
       rigTxMode = p.getString('rigTxMode') ?? rigTxMode;
       rigLocalOn = p.getBool('rigLocalOn') ?? rigLocalOn;
+    rigReuseExisting = p.getBool('rigReuseExisting') ?? rigReuseExisting;
       rigLocalModel = p.getInt('rigLocalModel') ?? rigLocalModel;
       rigLocalDevice = p.getString('rigLocalDevice') ?? rigLocalDevice;
       rigLocalBaud = p.getInt('rigLocalBaud') ?? rigLocalBaud;
@@ -7527,6 +7531,7 @@ class AppState extends ChangeNotifier {
     await p.setInt('rigTxFreqHz', rigTxFreqHz);
     await p.setString('rigTxMode', rigTxMode);
     await p.setBool('rigLocalOn', rigLocalOn);
+    await p.setBool('rigReuseExisting', rigReuseExisting);
     await p.setInt('rigLocalModel', rigLocalModel);
     await p.setString('rigLocalDevice', rigLocalDevice);
     await p.setInt('rigLocalBaud', rigLocalBaud);
@@ -9046,7 +9051,7 @@ class AppState extends ChangeNotifier {
       port: rigListenPort,
       pttType: rigLocalPttType,
     );
-    final ok = await rigDaemon.start(cfg);
+    final ok = await rigDaemon.start(cfg, reuseExisting: rigReuseExisting);
     if (_disposed) return ok;
     rigDaemonBusy = false;
     rigDaemonError = ok ? RigDaemonError.none : rigDaemon.error;
@@ -9071,6 +9076,21 @@ class AppState extends ChangeNotifier {
     rigDaemonBusy = false;
     rigDaemonError = RigDaemonError.none;
     _notify();
+  }
+
+  /// 打开/关闭「复用已有 rigctld」。
+  Future<void> setRigReuseExisting(bool v) async {
+    if (rigReuseExisting == v) return;
+    rigReuseExisting = v;
+    persist();
+    _notify();
+    if (v) {
+      if (rigLocalOn && !rigDaemon.running) {
+        await startRigDaemon(connect: rigOn);
+      }
+    } else if (rigDaemon.reused) {
+      await stopRigDaemon();
+    }
   }
 
   /// 开 / 关电台控制。开就先连一次，关就断开并清掉读数。
