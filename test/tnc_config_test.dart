@@ -20,11 +20,13 @@ void main() {
       final c = TncConfig()
         ..initString = 'KISS ON\nRESTART'
         ..initDelayMs = 500
-        ..pushKissParams = true;
+        ..pushKissParams = true
+        ..toCall = 'APDW15';
       final back = TncConfig.fromJson(c.toJson());
       expect(back.initString, 'KISS ON\nRESTART');
       expect(back.initDelayMs, 500);
       expect(back.pushKissParams, isTrue);
+      expect(back.toCall, 'APDW15');
     });
 
     test('旧配置（无新键）读取后仍用安全默认值，不抛异常', () {

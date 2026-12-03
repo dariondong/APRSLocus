@@ -36,6 +36,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   late final TextEditingController _txDelay;
   late final TextEditingController _txTail;
   late final TextEditingController _rfPath;
+  late final TextEditingController _rfToCall;
 
   /// 失焦提交用的焦点节点（`onEditingComplete` 只在回车时触发，见 [_onBlur]）。
   late final FocusNode _hostFocus;
@@ -46,6 +47,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   late final FocusNode _delayFocus;
   late final FocusNode _tailFocus;
   late final FocusNode _pathFocus;
+  late final FocusNode _toCallFocus;
 
   late WlanRadioModel _selectedModel;
   bool _busy = false;
@@ -81,6 +83,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     // issue #35：WLAN 直连也走射频（audio.config.path 即中继路径），
     // 此前只有 TNC 页 / 音频页能改，这页没有入口 —— 用户抱怨「改了不生效」。
     _rfPath = TextEditingController(text: c.path);
+    _rfToCall = TextEditingController(text: c.toCall);
     _hostFocus = FocusNode();
     _portFocus = FocusNode();
     _userFocus = FocusNode();
@@ -89,6 +92,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     _delayFocus = FocusNode();
     _tailFocus = FocusNode();
     _pathFocus = FocusNode();
+    _toCallFocus = FocusNode();
     // 失焦即落定：`onEditingComplete` 只在按键盘「完成/回车」时触发，
     // **失焦不触发** —— 只挂它的话「填完随手点别处」等于什么都没存
     // （issue #22-1 心率阈值同款，本页此前全部输入框都是这个毛病）。
@@ -101,6 +105,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   List<FocusNode> get _focuses => [
         _hostFocus, _portFocus, _userFocus,
         _passFocus, _civFocus, _delayFocus, _tailFocus, _pathFocus,
+        _toCallFocus,
       ];
 
   /// 整组都不再持有焦点时落定一次（组内转移焦点不提交，避免打断输入）。
@@ -119,6 +124,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     _txDelay.dispose();
     _txTail.dispose();
     _rfPath.dispose();
+    _rfToCall.dispose();
     for (final f in _focuses) {
       f.dispose();
     }
@@ -168,6 +174,8 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     c.afsk = c.afsk.copyWith(txDelayMs: delay);
     // issue #35：中继路径存回共享的音频配置 —— WLAN 与声卡音频同源（audio.config.path）。
     c.path = _rfPath.text.trim();
+    final tc = AppState.normalizeToCall(_rfToCall.text);
+    if (tc != null) c.toCall = tc;
 
     if (enabled != null) {
       if (enabled) {
@@ -521,6 +529,15 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
         ),
         // issue #35：WLAN 直连的射频中继路径（如 WIDE1-1,WIDE2-1）。
         // 与 TNC / 音频页同一个键（audio.config.path），留空 = 不指定中继。
+        SettingsInput(
+          s.rfToCall,
+          _rfToCall,
+          hint: 'APALOC',
+          tip: s.rfToCallTip,
+          focusNode: _toCallFocus,
+          onChanged: (_) => unawaited(_saveConfig()),
+          onEditingComplete: () => unawaited(_saveConfig()),
+        ),
         SettingsInput(
           s.kissRfPath,
           _rfPath,

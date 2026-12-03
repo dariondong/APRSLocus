@@ -422,6 +422,10 @@ CL = [
         'ver': 'v2.2.20', 'date': '2026-12-03',
         'items': [
             ('new',
+             T('TNC / 音频 / Icom WLAN 可设置射频报文的 ToCall（目的呼号），默认 APALOC，可按外部硬件要求改为 APRS、APDW15 等；APRS-IS 仍固定 APALOC,TCPIP*。',
+               'TNC / 音訊 / Icom WLAN 可設定射頻報文的 ToCall（目的呼號），預設 APALOC，可依外部硬體要求改為 APRS、APDW15 等；APRS-IS 仍固定 APALOC,TCPIP*。',
+               'TNC / audio / Icom WLAN links can set the RF packet ToCall (destination), defaulting to APALOC; use APRS, APDW15, etc. as required by the external hardware. APRS-IS still uses APALOC,TCPIP*.')),
+            ('new',
              T('本机 rigctld 端口被占用时可复用已运行的实例，不再抢同一个串口；区分 TCP 端口与 COM 口占用，并给出共用 CAT 的指引。',
                '本機 rigctld 連接埠被佔用時可沿用已執行的實例，不再搶同一個序列埠；區分 TCP 連接埠與 COM 埠佔用，並提供共用 CAT 的指引。',
                'When the local rigctld TCP port is busy, reuse the running instance instead of fighting over the same serial port; TCP-port and COM-port conflicts are now explained separately, with CAT-sharing guidance.')),

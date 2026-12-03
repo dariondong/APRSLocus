@@ -20,6 +20,9 @@ class TncConfig {
   /// 链路帧格式：标准 KISS 或 AX.25 HDLC 原始帧（八重洲 DATA 等）。
   TncFramingMode framing;
 
+  /// 射频报文的目的呼号（ToCall）。默认 APALOC；可按外部 TNC/电台要求修改。
+  String toCall;
+
   /// 发射延时（ms）。KISS 下发单位为 10ms，故发送时除以 10（0-255 → 0-2550ms）
   int txDelayMs;
 
@@ -100,6 +103,7 @@ class TncConfig {
 
   TncConfig({
     this.framing = TncFramingMode.kiss,
+    this.toCall = 'APALOC',
     this.txDelayMs = 300,
     this.txTailMs = 50,
     this.persistence = 63,
@@ -128,6 +132,7 @@ class TncConfig {
 
   Map<String, dynamic> toJson() => {
         'framing': framing.wireName,
+        'toCall': toCall,
         'txDelayMs': txDelayMs,
         'txTailMs': txTailMs,
         'persistence': persistence,
@@ -159,6 +164,7 @@ class TncConfig {
     String s(String k, String fb) => j[k]?.toString() ?? fb;
     return TncConfig(
       framing: TncFramingMode.fromWire(j['framing']),
+      toCall: s('toCall', c.toCall),
       txDelayMs: i('txDelayMs', c.txDelayMs),
       txTailMs: i('txTailMs', c.txTailMs),
       persistence: i('persistence', c.persistence).clamp(0, 255),
@@ -666,6 +672,7 @@ class TncLink {
   static void _copy(TncConfig from, TncConfig to) {
     to
       ..framing = from.framing
+      ..toCall = from.toCall
       ..txDelayMs = from.txDelayMs
       ..txTailMs = from.txTailMs
       ..persistence = from.persistence

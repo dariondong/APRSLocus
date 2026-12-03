@@ -202,6 +202,19 @@ class AppState extends ChangeNotifier {
     return v;
   }
 
+  /// 外部硬件/射频报文头里的目的呼号（ToCall）的形状：
+  /// 1–6 位字母/数字，可带 `-0` … `-15` 的 SSID。
+  static final RegExp toCallPattern =
+      RegExp(r'^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$');
+
+  /// 规整 ToCall：空输入回默认 [apalocToCall]；形状不对返回 null。
+  static String? normalizeToCall(String raw) {
+    final v = raw.trim().toUpperCase().replaceAll(RegExp(r'\s+'), '');
+    if (v.isEmpty) return apalocToCall;
+    if (!toCallPattern.hasMatch(v)) return null;
+    return v;
+  }
+
   /// 设定后缀（会校验、落盘、通知）。形状不对返回 false，什么都不改。
   bool setSsid(String raw) {
     final v = normalizeSsid(raw);
@@ -3900,15 +3913,18 @@ class AppState extends ChangeNotifier {
   /// 收到一条带 `WIDE1-1` 的报文，等于把中继语义交给服务器。
   String pathFor(String src) {
     final s0 = _normalizeSrc(src);
-    if (s0 != srcTnc && s0 != srcAudio) return 'APALOC,TCPIP*';
+    if (s0 != srcTnc && s0 != srcAudio) return '$apalocToCall,TCPIP*';
     // APRS 卫星模式：射频报文改走卫星路径（默认 ARISS）。
     // 只覆盖 TNC / 音频这两条射频来源，APRS-IS 仍是 APALOC,TCPIP*。
     final p = (satelliteMode && satPath.trim().isNotEmpty)
         ? satPath.trim()
         : rfPathOf(s0).trim();
+    // 目的呼号可按外部硬件要求改；默认仍是 APALOC。
+    final rawToCall = s0 == srcTnc ? tnc.config.toCall : audio.config.toCall;
+    final toCall = normalizeToCall(rawToCall) ?? apalocToCall;
     // 去掉头部逗号/空格，避免出现 `APALOC,,WIDE1-1`
     final cleaned = p.replaceAll(RegExp(r'^[,\s]+'), '');
-    return cleaned.isEmpty ? 'APALOC' : 'APALOC,$cleaned';
+    return cleaned.isEmpty ? toCall : '$toCall,$cleaned';
   }
 
   /// 消息那条链路该用的报头路径（[dataSourceMsg] 决定）。

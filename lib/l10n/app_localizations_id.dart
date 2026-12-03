@@ -3534,6 +3534,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Mengirim RETURN (0x0F). Sebagian besar TNC KISS berhenti meneruskan sampai tautan dimulai ulang';
 
   @override
+  String get rfToCall => 'ToCall (tujuan)';
+
+  @override
+  String get rfToCallTip =>
+      'Callsign tujuan di header paket RF/perangkat eksternal. Default APALOC; isi sesuai yang diminta TNC/radio, mis. APRS atau APDW15. APRS-IS tetap memakai APALOC,TCPIP*.';
+
+  @override
   String get kissRfPath => 'Jalur digipeater RF';
 
   @override

@@ -3422,6 +3422,13 @@ class AppLocalizationsJa extends AppLocalizations {
       'RETURN (0x0F) を送ります。多くの KISS TNC は転送を停止し、リンク再起動が必要です';
 
   @override
+  String get rfToCall => 'ToCall（宛先コールサイン）';
+
+  @override
+  String get rfToCallTip =>
+      '外部ハードウェア/無線パケットのヘッダーに入る宛先コールサイン。既定は APALOC。TNC/無線機の指定（APRS、APDW15 など）に合わせてください。APRS-IS は APALOC,TCPIP* のままです。';
+
+  @override
   String get kissRfPath => 'RF デジピータパス';
 
   @override

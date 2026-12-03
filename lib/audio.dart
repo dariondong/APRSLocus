@@ -75,6 +75,9 @@ class AudioConfig {
   /// 与 TNC 各自独立配置 —— 声卡接手持台和接车台的中继策略常常不同。
   String path;
 
+  /// 射频报文的目的呼号（ToCall）。默认 APALOC；可按外部电台要求修改。
+  String toCall;
+
   /// 应用侧 AX.25 帧长上限（字节）。1200bd 下单帧上限约 330 字节，
   /// 超过则**不发送**（而不是让对端丢弃或截断）
   int maxFrame;
@@ -119,6 +122,7 @@ class AudioConfig {
   AudioConfig({
     this.afsk = const AfskParams(),
     this.path = 'WIDE1-1,WIDE2-1',
+    this.toCall = 'APALOC',
     this.maxFrame = 330,
     this.txEnabled = true,
     this.rfBeacon = false,
@@ -136,6 +140,7 @@ class AudioConfig {
   Map<String, dynamic> toJson() => {
         'afsk': afsk.toJson(),
         'path': path,
+        'toCall': toCall,
         'maxFrame': maxFrame,
         'txEnabled': txEnabled,
         'rfBeacon': rfBeacon,
@@ -157,6 +162,7 @@ class AudioConfig {
     return AudioConfig(
       afsk: AfskParams.fromJson(j['afsk']),
       path: j['path']?.toString() ?? 'WIDE1-1,WIDE2-1',
+      toCall: j['toCall']?.toString() ?? 'APALOC',
       maxFrame: i(j['maxFrame'], 330).clamp(16, 512),
       txEnabled: b(j['txEnabled'], true),
       rfBeacon: b(j['rfBeacon'], false),

@@ -1612,6 +1612,8 @@
   "kissParamsSent": "Parameter KISS terkirim",
   "kissBackToCommand": "Kembali ke mode perintah TNC",
   "kissBackToCommandTip": "Mengirim RETURN (0x0F). Sebagian besar TNC KISS berhenti meneruskan sampai tautan dimulai ulang",
+  "rfToCall": "ToCall (tujuan)",
+  "rfToCallTip": "Callsign tujuan di header paket RF/perangkat eksternal. Default APALOC; isi sesuai yang diminta TNC/radio, mis. APRS atau APDW15. APRS-IS tetap memakai APALOC,TCPIP*.",
   "kissRfPath": "Jalur digipeater RF",
   "kissRfPathTip": "Digipeater yang dipakai di udara, mis. WIDE1-1,WIDE2-1; kosongkan bila tidak perlu",
   "kissRfBeacon": "Izinkan beacon RF",

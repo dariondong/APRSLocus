@@ -1611,6 +1611,8 @@
   "kissParamsSent": "Parámetros KISS enviados",
   "kissBackToCommand": "Volver al modo de comandos del TNC",
   "kissBackToCommandTip": "Envía RETURN (0x0F). La mayoría de los TNC KISS dejan de reenviar hasta reiniciar el enlace",
+  "rfToCall": "ToCall (destino)",
+  "rfToCallTip": "Indicativo de destino en la cabecera de radio/hardware externo. Por defecto APALOC; usa el que espere el TNC/radio, p. ej. APRS o APDW15. APRS-IS sigue usando APALOC,TCPIP*.",
   "kissRfPath": "Ruta de digipeadores RF",
   "kissRfPathTip": "Digipeadores usados en el aire, p. ej. WIDE1-1,WIDE2-1; déjalo vacío para ninguno",
   "kissRfBeacon": "Permitir balizas por RF",

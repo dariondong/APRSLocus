@@ -3380,6 +3380,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '发送 RETURN (0x0F)。多数 KISS TNC 会就此停止转发，需重启链路才恢复';
 
   @override
+  String get rfToCall => 'ToCall（目的呼号）';
+
+  @override
+  String get rfToCallTip =>
+      '外部硬件/射频报文头里的目的呼号。默认 APALOC；按 TNC/电台要求填，例如 APRS、APDW15。APRS-IS 仍使用 APALOC,TCPIP*。';
+
+  @override
   String get kissRfPath => '射频中继路径';
 
   @override
@@ -14430,6 +14437,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get kissBackToCommandTip =>
       '發送 RETURN (0x0F)。多數 KISS TNC 會就此停止轉發，需重啟鏈路才恢復';
+
+  @override
+  String get rfToCall => 'ToCall（目的呼號）';
+
+  @override
+  String get rfToCallTip =>
+      '外部硬體/射頻報文頭裡的目的呼號。預設 APALOC；依 TNC/電台要求填，例如 APRS、APDW15。APRS-IS 仍使用 APALOC,TCPIP*。';
 
   @override
   String get kissRfPath => '射頻中繼路徑';

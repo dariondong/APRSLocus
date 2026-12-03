@@ -6380,6 +6380,18 @@ abstract class AppLocalizations {
   /// **'发送 RETURN (0x0F)。多数 KISS TNC 会就此停止转发，需重启链路才恢复'**
   String get kissBackToCommandTip;
 
+  /// No description provided for @rfToCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'ToCall（目的呼号）'**
+  String get rfToCall;
+
+  /// No description provided for @rfToCallTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'外部硬件/射频报文头里的目的呼号。默认 APALOC；按 TNC/电台要求填，例如 APRS、APDW15。APRS-IS 仍使用 APALOC,TCPIP*。'**
+  String get rfToCallTip;
+
   /// No description provided for @kissRfPath.
   ///
   /// In zh, this message translates to:

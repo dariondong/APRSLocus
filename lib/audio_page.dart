@@ -40,6 +40,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   late final TextEditingController _txDelay;
   late final TextEditingController _amplitude;
   late final TextEditingController _path;
+  late final TextEditingController _toCall;
   late final TextEditingController _maxFrame;
   late final TextEditingController _csma;
   final TextEditingController _wavPath = TextEditingController();
@@ -58,6 +59,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   late final FocusNode _amplitudeFocus;
   late final FocusNode _maxFrameFocus;
   late final FocusNode _csmaFocus;
+  late final FocusNode _toCallFocus;
 
   /// 提交串行化的尾链：一次只跑一个 [_applyNow]，后来的排队等前面完成 ——
   /// 既不交叠写盘，也不丢请求（失焦提交 + `applyParams()` 重开链路要几百
@@ -126,6 +128,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     _amplitude =
         TextEditingController(text: c.afsk.amplitude.toStringAsFixed(2));
     _path = TextEditingController(text: c.path);
+    _toCall = TextEditingController(text: c.toCall);
     _maxFrame = TextEditingController(text: '${c.maxFrame}');
     _csma = TextEditingController(text: '${c.csmaWaitMs}');
     _wavTnc2.text = diagSampleFrame;
@@ -139,6 +142,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     _amplitudeFocus = FocusNode()..addListener(_onBlurAmplitude);
     _maxFrameFocus = FocusNode();
     _csmaFocus = FocusNode();
+    _toCallFocus = FocusNode();
     unawaited(_probe());
     unawaited(_loadDevices());
   }
@@ -187,6 +191,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     put(_amplitude, _amplitudeFocus, a.amplitude.toStringAsFixed(2));
     put(_maxFrame, _maxFrameFocus, '${audio.config.maxFrame}');
     put(_csma, _csmaFocus, '${audio.config.csmaWaitMs}');
+    put(_toCall, _toCallFocus, audio.config.toCall);
     setState(() {});
   }
 
@@ -194,12 +199,13 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   void dispose() {
     for (final c in [
       _sampleRate, _baud, _mark, _space, _txDelay, _amplitude,
-      _path, _maxFrame, _csma, _wavPath, _wavTnc2,
+      _path, _toCall, _maxFrame, _csma, _wavPath, _wavTnc2,
     ]) {
       c.dispose();
     }
     for (final f in [
       ..._modFocuses, _amplitudeFocus, _maxFrameFocus, _csmaFocus,
+      _toCallFocus,
     ]) {
       f.dispose();
     }
@@ -436,6 +442,8 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     );
     c.afsk = next;
     c.path = _path.text.trim();
+    final tc = AppState.normalizeToCall(_toCall.text);
+    if (tc != null) c.toCall = tc;
     c.maxFrame = _intOf(_maxFrame, c.maxFrame).clamp(16, 512);
     c.csmaWaitMs = _intOf(_csma, c.csmaWaitMs).clamp(0, 10000);
     // 不回写输入框文本：这里可能被 `onChanged` 每敲一下触发一次，一改写就会
@@ -832,6 +840,13 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
         SettingsInput(s.audioCsmaWait, _csma,
             tip: s.audioCsmaWaitTip,
             focusNode: _csmaFocus,
+            onChanged: (_) => unawaited(_collect()),
+            onEditingComplete: () =>
+                unawaited(_collect().then((_) => _normalizeTexts()))),
+        SettingsInput(s.rfToCall, _toCall,
+            tip: s.rfToCallTip,
+            hint: 'APALOC',
+            focusNode: _toCallFocus,
             onChanged: (_) => unawaited(_collect()),
             onEditingComplete: () =>
                 unawaited(_collect().then((_) => _normalizeTexts()))),

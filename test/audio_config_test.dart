@@ -7,10 +7,12 @@ void main() {
     final c = AudioConfig(
       backend: AudioBackend.wasapi,
       inputLoopback: true,
+      toCall: 'APDW15',
     );
     final back = AudioConfig.fromJson(c.toJson());
     expect(back.backend, AudioBackend.wasapi);
     expect(back.inputLoopback, isTrue);
+    expect(back.toCall, 'APDW15');
   });
 
   test('旧配置没有新键时回退 auto/关闭回环', () {

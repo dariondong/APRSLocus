@@ -90,8 +90,8 @@ Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](h
 ### ⚡ Connection & Background
 - **Several data sources, selectable at once**:
   - **APRS-IS** - internet; your own callsign and passcode, reconnect handled automatically
-  - **TNC** - Bluetooth SPP / USB serial / desktop serial; KISS or **raw AX.25 HDLC** (auto-detects bit-stuffed and destuffed streams), RX/TX
-  - **Audio** - sound-card AFSK 1200 (Bell 202) soft TNC; on Windows **WASAPI** is preferred (automatic winmm fallback), with device-format conversion and **system loopback**, so no virtual cable is required
+  - **TNC** - Bluetooth SPP / USB serial / desktop serial; KISS or **raw AX.25 HDLC** (auto-detects bit-stuffed and destuffed streams), RX/TX; configurable **ToCall** (default APALOC)
+  - **Audio** - sound-card AFSK 1200 (Bell 202) soft TNC; on Windows **WASAPI** is preferred (automatic winmm fallback), with device-format conversion and **system loopback**, so no virtual cable is required; configurable ToCall
   - **PKWDWPL** - reads `$PKWDWPL` NMEA sentences from Kenwood radios, **RX only**
   - **Icom WLAN** - direct Wi-Fi/Ethernet link to IC-705 / IC-9700 / IC-7610 / IC-905: PTT and tuning over CI-V, audio over the network (the audio port stays free)
 

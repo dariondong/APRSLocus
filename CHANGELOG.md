@@ -2,6 +2,10 @@
 
 ## [2.2.20] - 2026-12-03
 
+### 新增
+
+- TNC、音频与 Icom WLAN 的射频报文可设置 ToCall（目的呼号），默认 APALOC；可按外部 TNC/电台要求改为 APRS、APDW15 等。APRS-IS 仍使用 APALOC,TCPIP*。
+
 ### 修复
 
 - 本机 rigctld 的 TCP 端口已被占用时不再直接报错：可以复用已运行的 rigctld，不再启动第二个进程去抢同一个串口。
@@ -13,6 +17,10 @@
 - Hamlib 卡片新增「复用已运行的 rigctld」开关与「运行中（复用已有）」状态，方便多程序共用同一个电台串口。
 
 ## [2.2.20] - 2026-12-03 (English)
+
+### Added
+
+- TNC, audio and Icom WLAN links can set the RF packet ToCall (destination callsign), defaulting to APALOC; use APRS, APDW15, etc. as required by the external TNC/radio. APRS-IS still uses APALOC,TCPIP*.
 
 ### Fixed
 

@@ -90,8 +90,8 @@
 ### ⚡ 連線與後台
 - **資料來源可以多選同時收**：
   - **APRS-IS** —— 網際網路；自己的呼號與 passcode，斷線自動重連
-  - **TNC** —— 藍牙 SPP / USB 序列埠 / 桌面序列埠，KISS 或 **AX.25 HDLC 原始幀**（自動辨識位填充 / 已去填充），可作雙向閘道
-  - **音訊** —— 音效卡 AFSK 1200（Bell 202）軟 TNC；Windows 優先 **WASAPI**（失敗自動回退 winmm），支援裝置格式自動轉換與**系統播放回環**，不需虛擬音效卡
+  - **TNC** —— 藍牙 SPP / USB 序列埠 / 桌面序列埠，KISS 或 **AX.25 HDLC 原始幀**（自動辨識位填充 / 已去填充），可作雙向閘道；報頭 **ToCall 可設定**（預設 APALOC）
+  - **音訊** —— 音效卡 AFSK 1200（Bell 202）軟 TNC；Windows 優先 **WASAPI**（失敗自動回退 winmm），支援裝置格式自動轉換與**系統播放回環**，不需虛擬音效卡；ToCall 可設定
   - **PKWDWPL** —— 讀 Kenwood 電台輸出的 `$PKWDWPL` NMEA 航點語句，**只收不發**
   - **Icom WLAN** —— IC-705 / IC-9700 / IC-7610 / IC-905 走 Wi-Fi 或乙太網路直連電台：PTT 與頻率走 CI-V、音訊走網路，不佔音訊埠
 

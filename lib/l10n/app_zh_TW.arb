@@ -1661,6 +1661,8 @@
   "kissParamsSent": "KISS 參數已下發",
   "kissBackToCommand": "回到 TNC 命令模式",
   "kissBackToCommandTip": "發送 RETURN (0x0F)。多數 KISS TNC 會就此停止轉發，需重啟鏈路才恢復",
+  "rfToCall": "ToCall（目的呼號）",
+  "rfToCallTip": "外部硬體/射頻報文頭裡的目的呼號。預設 APALOC；依 TNC/電台要求填，例如 APRS、APDW15。APRS-IS 仍使用 APALOC,TCPIP*。",
   "kissRfPath": "射頻中繼路徑",
   "kissRfPathTip": "射頻上使用的中繼，如 WIDE1-1,WIDE2-1；留空則不指定",
   "kissRfBeacon": "允許射頻信標",

@@ -3554,6 +3554,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Envía RETURN (0x0F). La mayoría de los TNC KISS dejan de reenviar hasta reiniciar el enlace';
 
   @override
+  String get rfToCall => 'ToCall (destino)';
+
+  @override
+  String get rfToCallTip =>
+      'Indicativo de destino en la cabecera de radio/hardware externo. Por defecto APALOC; usa el que espere el TNC/radio, p. ej. APRS o APDW15. APRS-IS sigue usando APALOC,TCPIP*.';
+
+  @override
   String get kissRfPath => 'Ruta de digipeadores RF';
 
   @override

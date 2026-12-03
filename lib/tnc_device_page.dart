@@ -39,6 +39,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
   late final TextEditingController _channel;
   late final TextEditingController _maxFrame;
   late final TextEditingController _path;
+  late final TextEditingController _toCall;
   late final TextEditingController _hwCmd;
   late final TextEditingController _hwVal;
   late final TextEditingController _initString;
@@ -73,6 +74,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
     _channel = TextEditingController(text: '${c.channel}');
     _maxFrame = TextEditingController(text: '${c.maxFrame}');
     _path = TextEditingController(text: c.path);
+    _toCall = TextEditingController(text: c.toCall);
     _hwCmd =
         TextEditingController(text: c.hardwareCmd < 0 ? '' : '${c.hardwareCmd}');
     _hwVal = TextEditingController(text: '${c.hardwareVal}');
@@ -90,7 +92,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
   void dispose() {
     for (final c in [
       _txDelay, _txTail, _persistence, _slotTime,
-      _channel, _maxFrame, _path, _hwCmd, _hwVal, _initString, _initDelay,
+      _channel, _maxFrame, _path, _toCall, _hwCmd, _hwVal, _initString, _initDelay,
       _baud,
     ]) {
       c.dispose();
@@ -225,6 +227,11 @@ class _TncDevicePageState extends State<TncDevicePage> {
     c.channel = _intOf(_channel, c.channel).clamp(0, 15);
     c.maxFrame = _intOf(_maxFrame, c.maxFrame).clamp(0, 2048);
     c.path = _path.text.trim();
+    final tc = AppState.normalizeToCall(_toCall.text);
+    if (tc != null) {
+      c.toCall = tc;
+      if (_toCall.text != tc) _toCall.text = tc;
+    }
     final cmd = int.tryParse(_hwCmd.text.trim());
     c.hardwareCmd = (cmd == null || cmd < 0) ? -1 : cmd.clamp(0, 15);
     c.hardwareVal = _intOf(_hwVal, c.hardwareVal).clamp(0, 255);
@@ -846,6 +853,10 @@ class _TncDevicePageState extends State<TncDevicePage> {
       icon: Icons.warning_amber_rounded,
       color: C.orange,
       children: [
+        SettingsInput(s.rfToCall, _toCall,
+            tip: s.rfToCallTip,
+            hint: 'APALOC',
+            onChanged: (_) => unawaited(_collect())),
         SettingsSwitch(s.kissRfBeacon, value: tnc.config.rfBeacon,
             color: C.orange, onChanged: (v) => unawaited(_setRfBeacon(v))),
         SettingsHint(s.kissRfBeaconTip, color: C.orange),
