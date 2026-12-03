@@ -10,7 +10,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20iOS%20%7C%20Linux%20%7C%20macOS%20%7C%20Web-lightgrey.svg)]()
-[![Version](https://img.shields.io/badge/Version-2.2.15-green.svg)]()
+[![Version](https://img.shields.io/badge/Version-2.2.20-green.svg)]()
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-blueviolet.svg)](https://flutter.dev)
 
 作者：[BG7LZQ (Darion)](https://theez.top) · 官網：[aprslocus.theez.top](https://aprslocus.theez.top/) · 最新版發布：[GitHub Releases](https://github.com/dariondong/APRSLocus/releases)
@@ -90,13 +90,13 @@
 ### ⚡ 連線與後台
 - **資料來源可以多選同時收**：
   - **APRS-IS** —— 網際網路；自己的呼號與 passcode，斷線自動重連
-  - **TNC** —— 藍牙 SPP 或序列埠，KISS 幀直接收發，收發雙向
-  - **音訊** —— 麥克風 / 喇叭或音效卡線接電台，AFSK 1200（Bell 202）
+  - **TNC** —— 藍牙 SPP / USB 序列埠 / 桌面序列埠，KISS 或 **AX.25 HDLC 原始幀**（自動辨識位填充 / 已去填充），可作雙向閘道
+  - **音訊** —— 音效卡 AFSK 1200（Bell 202）軟 TNC；Windows 優先 **WASAPI**（失敗自動回退 winmm），支援裝置格式自動轉換與**系統播放回環**，不需虛擬音效卡
   - **PKWDWPL** —— 讀 Kenwood 電台輸出的 `$PKWDWPL` NMEA 航點語句，**只收不發**
-  - **Icom WLAN** —— IC-705 / IC-9700 / IC-7610 / IC-905 走 Wi-Fi 或乙太網路直連電台：PTT 與頻率走 CI-V、音訊走網路，不佔音訊埠
   - **Icom WLAN** —— IC-705 / IC-9700 / IC-7610 / IC-905 走 Wi-Fi 或乙太網路直連電台：PTT 與頻率走 CI-V、音訊走網路，不佔音訊埠
 
   多條鏈路可以一起收報文，但**發射只認其中一條**（右側圓點 = 發射來源）。
+- **電台控制（Hamlib / rigctld）**：可一鍵啟動本機 rigctld，也可**沿用已執行的 rigctld**；多個程式統一連 TCP 連接埠共用同一個 CAT 序列埠，避免 Windows 獨占 COM 埠被反覆搶占。
 - TCP 直連桌面 / 行動，WebSocket（Web 平台）雙實現
 - **不預置任何伺服器位址**：位址與連接埠由你自己填寫（留空 = 完全不連）
 - **漸進式重連**（8 → 16 → 32 → 60 秒）
@@ -207,6 +207,7 @@
 | **電臺** | 呼號、SSID、符號、備註、顯示信息、網格、當前位置 |
 | **定位 / 信標** | GPS 來源、信標開關、上報間隔、上報內容（速度 / 航向 / 電量）、手動定位、地圖選點 |
 | **連接** | 伺服器地址、埠、Passcode、WebSocket URL、接收範圍過濾（經緯度 + 半徑）、最大臺站數 |
+| **裝置** | 藍牙 / 序列埠 TNC（KISS / AX.25 HDLC 原始幀）、音效卡音訊（WASAPI / winmm、系統回環）、PKWDWPL 航點、Icom 電台直連、Hamlib rigctld（可沿用既有實例） |
 | **顯示** | 深色模式、自定義主題色、語言切換、界面縮放、重新加載界面、地圖類型 |
 | **數據** | 數據包 / 臺站 / 消息歷史管理 |
 | **高級** | 開發者模式、重新運行設置嚮導、調試日誌、檢查更新 |
@@ -220,7 +221,7 @@
 APRSlocus 發送的位置信標遵循 APRS 1.0 標準：
 
 ```
-BG7LZQ-3>APALOC,TCPIP*:!2148.90N/11049.14E/> /A=000328 090/050 Bat:70% APRSlocus v1.6.18
+BG7LZQ-3>APALOC,TCPIP*:!2148.90N/11049.14E/> /A=000328 090/050 Bat:70% APRSlocus v2.2.20
 ```
 
 - 路徑中的 `APALOC` 標識本臺站使用 APRSlocus 軟體
@@ -248,6 +249,9 @@ BG7LZQ-3>APALOC,TCPIP*:!2148.90N/11049.14E/> /A=000328 090/050 Bat:70% APRSlocus
 | **地圖** | [高德地圖](https://lbs.amap.com)（瓦片）、[天地圖](https://www.tianditu.gov.cn)（瓦片）、[flutter_map](https://pub.dev/packages/flutter_map)、[vector_map_tiles](https://pub.dev/packages/vector_map_tiles)、Carto、OpenStreetMap、OpenTopoMap、Esri ArcGIS |
 | **網絡** | APRS-IS（TCP Socket / WebSocket） |
 | **協議** | APRS 1.0（位置 / 消息 / 氣象 / 狀態 / 物體 / Mic-E 等） |
+| **鏈路層** | KISS / AX.25 HDLC 原始幀（自動辨識位填充 / 已去填充） |
+| **音訊** | Windows WASAPI（優先）+ winmm 回退；WAV 檔案模式 |
+| **電台控制** | Hamlib rigctld（TCP；可沿用已執行實例） |
 | **定位** | Android FusedLocationProvider + 前臺服務 |
 | **國際化** | flutter_localizations + ARB（簡體中文 / 繁體中文 / English） |
 | **CI / 發版** | GitHub Actions（Windows / Android / iOS 構建 + Release 自動發版） |
@@ -276,6 +280,7 @@ APRSLocus/
 │   ├── check_update_page.dart# 檢查更新頁
 │   ├── about_page.dart       # 關於頁
 │   ├── sponsor_page.dart     # 贊助與鳴謝頁
+│   ├── tnc_framing.dart      # KISS / AX.25 HDLC 原始幀編解碼
 │   ├── state.dart            # 全局狀態（連接 / 信標 / 消息 / 設置）
 │   ├── models.dart           # 數據模型（臺站 / 消息 / 群聊 / 符號）
 │   ├── services.dart         # 定位服務 + APRS 包格式化
@@ -283,12 +288,12 @@ APRSLocus/
 │   ├── coord.dart            # WGS-84 / GCJ-02 坐標轉換
 │   ├── theme.dart            # 主題與樣式
 │   ├── l10n/                 # 國際化資源（中 / 英）
-│   └── net/                  # APRS-IS 連接器（TCP / WebSocket）
+│   └── net/                  # APRS-IS / Icom LAN / WASAPI + winmm / TNC / rigctld
 ├── android/                  # Android 工程
 ├── ios/                      # iOS 工程
 ├── linux/                    # Linux 工程
 ├── macos/                    # macOS 工程
-├── windows/                  # Windows 工程
+├── windows/                  # Windows 工程（含 windows/audio WASAPI 原生 DLL）
 ├── web/                      # Web 工程
 ├── assets/                   # 資源（符號圖標 / 地圖頁 / Logo 等）
 ├── APRSicon/                 # APRS 官方符號圖標庫（37 表 3571 圖標）
@@ -320,7 +325,7 @@ flutter pub get
 ```bash
 flutter build windows --release
 # 使用 Inno Setup 打包（版本號自動跟隨 pubspec.yaml）
-ISCC /DMyAppVersion=1.6.18 installer.iss
+ISCC /DMyAppVersion=2.2.20 installer.iss
 ```
 
 ### 構建 Android APK
@@ -341,7 +346,7 @@ flutter build ios --release --no-codesign
 ```
 
 ### 版本號
-- 應用版本統一維護於 `pubspec.yaml`（`version: 1.6.18+10618`）
+- 應用版本統一維護於 `pubspec.yaml`（`version: 2.2.20+20220`）
 - 打 `v*` tag 推送後，[GitHub Actions](.github/workflows/build-release.yml) 自動構建 Windows / Android / iOS 並發布 Release，更新日誌自動從 `CHANGELOG.md` 提取
 
 ---
@@ -382,6 +387,34 @@ Android 端使用前臺服務持續定位以保持 APRS 在線，可在"定位 /
 <summary><b>Q：Windows 上地圖顯示異常？</b></summary>
 
 建議在"顯示 → 地圖類型"中切換為**矢量地圖**（無需 API Key，兼容性最好）；或切換到 Carto / OSM / Esri 等國際圖源。
+</details>
+
+<details>
+<summary><b>Q：Windows 提示序列埠被占用 / 兩個程式不能同時連電台？</b></summary>
+
+Windows 的 COM 埠是**獨占裝置**：一個程式開啟後，另一個程式再開同一個埠一定失敗。`com0com` 之類的虛擬序列埠對或埠鏡像**不能讓兩個程式同時開啟同一個實體序列埠**，只會多出兩個虛擬端點。
+
+正確做法是只讓**一個**程式持有序列埠，其他程式透過 TCP 共用：
+
+1. 只執行一份 rigctld，例如 PMR-171（CAT 相容 FT-817）：
+   ```bat
+   rigctld -m 1020 -r COM4 -s 9600 -t 4532
+   ```
+2. APRSLocus 開啟「由 APRSLocus 啟動」+「沿用已執行的 rigctld」；
+3. WSJT-X / flrig / HRD 等不要再直接選 COM4，改為連線 `127.0.0.1:4532`。
+
+如果序列埠被其他程式直接占著，APRSLocus 會明確提示「序列埠被占用」，而不是只報一個模糊的啟動失敗。
+</details>
+
+<details>
+<summary><b>Q：音效卡有聲音，但解不出報文 / 電平表不刷新？</b></summary>
+
+先在「設定 → 裝置 → 音訊（音效卡）」確認：
+
+- Windows 優先使用 **WASAPI**（失敗會自動回退 winmm）；WASAPI 會把 48kHz / 立體聲 / 32bit float 自動轉成 AFSK 需要的 22050Hz 單聲道，虛擬音效卡不再是必需。
+- 「擷取裝置」要選電台 / USB 音效卡的**輸入**；插拔 USB 後重新點一次「擷取裝置」會重新掃描。
+- PMR-171 等 SDR 電台要把 USB 音效卡輸出模式設為 **USB**，不要選 **SDR / IQ**，否則軟體收到的是 IQ 資料，不是解調後音訊。
+- 電平表已改成即時訂閱擷取電平（約 15Hz），會跟隨音訊流跳動；如果一直是 0，檢查 Windows 麥克風隱私權限和電台音量。
 </details>
 
 <details>

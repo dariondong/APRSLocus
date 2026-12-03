@@ -10,7 +10,7 @@ A lightweight APRS client built for amateur radio enthusiasts — real-time posi
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20iOS%20%7C%20Linux%20%7C%20macOS%20%7C%20Web-lightgrey.svg)]()
-[![Version](https://img.shields.io/badge/Version-2.2.15-green.svg)]()
+[![Version](https://img.shields.io/badge/Version-2.2.20-green.svg)]()
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-blueviolet.svg)](https://flutter.dev)
 
 Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](https://aprslocus.theez.top/) · Latest release: [GitHub Releases](https://github.com/dariondong/APRSLocus/releases)
@@ -90,14 +90,14 @@ Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](h
 ### ⚡ Connection & Background
 - **Several data sources, selectable at once**:
   - **APRS-IS** - internet; your own callsign and passcode, reconnect handled automatically
-  - **TNC** - Bluetooth SPP or serial, KISS frames in and out, RX/TX
-  - **Audio** - microphone / speaker or a sound-card cable to the radio, AFSK 1200 (Bell 202)
+  - **TNC** - Bluetooth SPP / USB serial / desktop serial; KISS or **raw AX.25 HDLC** (auto-detects bit-stuffed and destuffed streams), RX/TX
+  - **Audio** - sound-card AFSK 1200 (Bell 202) soft TNC; on Windows **WASAPI** is preferred (automatic winmm fallback), with device-format conversion and **system loopback**, so no virtual cable is required
   - **PKWDWPL** - reads `$PKWDWPL` NMEA sentences from Kenwood radios, **RX only**
-  - **Icom WLAN** - direct Wi-Fi/Ethernet link to IC-705 / IC-9700 / IC-7610 / IC-905: PTT and tuning over CI-V, audio over the network (the audio port stays free)
   - **Icom WLAN** - direct Wi-Fi/Ethernet link to IC-705 / IC-9700 / IC-7610 / IC-905: PTT and tuning over CI-V, audio over the network (the audio port stays free)
 
   Several links can receive at the same time; **transmitting uses exactly one of them**
   (the dot on the right marks the TX source).
+- **Radio control (Hamlib / rigctld)**: start a local rigctld or **reuse a running instance**; several programs can share one CAT serial port over TCP instead of fighting over an exclusive Windows COM port.
 - TCP socket (desktop / mobile) and WebSocket (web) implementations
 - **No server address is bundled**: enter the address and port yourself (empty = connect to no server at all)
 - **Progressive reconnect** (8 -> 16 -> 32 -> 60 s)
@@ -209,6 +209,7 @@ After the wizard the app connects to APRS-IS, starts reporting position, and rec
 | **Radio** | Callsign, SSID, symbol, comment, display info, grid, current position |
 | **Location / Beacon** | GPS source, beacon on/off, interval, content (speed / course / battery), manual position, pick on map |
 | **Connection** | Server, port, Passcode, WebSocket URL, receive range filter (lat/lng + radius), max stations |
+| **Devices** | Bluetooth/serial TNC (KISS / raw AX.25 HDLC), sound-card audio (WASAPI / winmm, loopback), PKWDWPL, Icom LAN, Hamlib rigctld (reuse a running instance) |
 | **Display** | Dark mode, accent color, language, UI scale, reload UI, map type |
 | **Data** | Packet / station / message history management |
 | **Advanced** | Developer mode, rerun setup wizard, debug log, check update |
@@ -222,7 +223,7 @@ After the wizard the app connects to APRS-IS, starts reporting position, and rec
 APRSlocus position beacons follow the APRS 1.0 standard:
 
 ```
-BG7LZQ-3>APALOC,TCPIP*:!2148.90N/11049.14E/> /A=000328 090/050 Bat:70% APRSlocus v1.6.18
+BG7LZQ-3>APALOC,TCPIP*:!2148.90N/11049.14E/> /A=000328 090/050 Bat:70% APRSlocus v2.2.20
 ```
 
 - `APALOC` in the path marks this station as using APRSlocus
@@ -250,6 +251,9 @@ Full **37 official symbol tables, 3571 standard icons**, all rendered from bundl
 | **Maps** | [AMap](https://lbs.amap.com) (tiles), [Tianditu](https://www.tianditu.gov.cn) (tiles), [flutter_map](https://pub.dev/packages/flutter_map), [vector_map_tiles](https://pub.dev/packages/vector_map_tiles), Carto, OpenStreetMap, OpenTopoMap, Esri ArcGIS |
 | **Network** | APRS-IS (TCP Socket / WebSocket) |
 | **Protocol** | APRS 1.0 (position / message / weather / status / object / Mic-E …) |
+| **Link layer** | KISS / raw AX.25 HDLC (auto-detects bit-stuffed and destuffed frames) |
+| **Audio** | Windows WASAPI (preferred) + winmm fallback; WAV file mode |
+| **Radio control** | Hamlib rigctld over TCP (can reuse a running instance) |
 | **Location** | Android FusedLocationProvider + foreground service |
 | **i18n** | flutter_localizations + ARB (Simplified Chinese / Traditional Chinese / English) |
 | **CI / Release** | GitHub Actions (Windows / Android / iOS builds + auto release) |
@@ -278,6 +282,7 @@ APRSLocus/
 │   ├── check_update_page.dart# Update check
 │   ├── about_page.dart       # About
 │   ├── sponsor_page.dart     # Sponsor & credits
+│   ├── tnc_framing.dart      # KISS / raw AX.25 HDLC framing
 │   ├── state.dart            # Global state (connection / beacon / messages / settings)
 │   ├── models.dart           # Data models (station / message / group / symbol)
 │   ├── services.dart         # Location service + APRS packet formatting
@@ -285,12 +290,12 @@ APRSLocus/
 │   ├── coord.dart            # WGS-84 / GCJ-02 conversion
 │   ├── theme.dart            # Theme & styles
 │   ├── l10n/                 # i18n resources (zh / en / zh-TW)
-│   └── net/                  # APRS-IS connectors (TCP / WebSocket)
+│   └── net/                  # APRS-IS / Icom LAN / WASAPI + winmm / TNC / rigctld
 ├── android/                  # Android project
 ├── ios/                      # iOS project
 ├── linux/                    # Linux project
 ├── macos/                    # macOS project
-├── windows/                  # Windows project
+├── windows/                  # Windows project (includes windows/audio WASAPI DLL)
 ├── web/                      # Web project
 ├── assets/                   # Assets (symbols / maps / logo etc.)
 ├── APRSicon/                 # Official APRS symbol library (37 tables, 3571 icons)
@@ -322,7 +327,7 @@ flutter pub get
 ```bash
 flutter build windows --release
 # Package with Inno Setup (version follows pubspec.yaml)
-ISCC /DMyAppVersion=1.6.18 installer.iss
+ISCC /DMyAppVersion=2.2.20 installer.iss
 ```
 
 ### Build Android APK
@@ -343,7 +348,7 @@ flutter build ios --release --no-codesign
 ```
 
 ### Versioning
-- App version lives in `pubspec.yaml` (`version: 1.6.18+10618`)
+- App version lives in `pubspec.yaml` (`version: 2.2.20+20220`)
 - Pushing a `v*` tag triggers [GitHub Actions](.github/workflows/build-release.yml) to build Windows / Android / iOS and publish a Release; changelog auto-extracted from `CHANGELOG.md`
 
 ---
@@ -384,6 +389,34 @@ Android keeps APRS online with a foreground location service. Adjust the beacon 
 <summary><b>Q: Map looks wrong on Windows?</b></summary>
 
 Switch to **Vector map** under "Display → Map type" (no API key, best compatibility), or try Carto / OSM / Esri international sources.
+</details>
+
+<details>
+<summary><b>Q: Windows says the serial port is busy / two programs cannot use the radio at once?</b></summary>
+
+Windows COM ports are **exclusive**: once one program opens a port, another open of the same port fails. Virtual serial pairs or port mirrors (`com0com` etc.) do **not** let two programs share the same physical port; they only create extra virtual endpoints.
+
+Let exactly **one** program own the serial port and share it over TCP:
+
+1. Run one rigctld, e.g. for a PMR-171 (CAT compatible with FT-817):
+   ```bat
+   rigctld -m 1020 -r COM4 -s 9600 -t 4532
+   ```
+2. In APRSLocus enable "Start it from APRSLocus" and "Reuse a running rigctld".
+3. Point WSJT-X / flrig / HRD at `127.0.0.1:4532` instead of opening COM4 directly.
+
+If another program holds the COM port directly, APRSLocus now reports "serial port is held by another program" instead of a vague startup failure.
+</details>
+
+<details>
+<summary><b>Q: The sound card has audio but no frames decode / the level meter does not move?</b></summary>
+
+Check "Settings → Devices → Audio (sound card)":
+
+- On Windows **WASAPI** is preferred (winmm is the fallback); WASAPI converts 48 kHz / stereo / 32-bit float to the 22050 Hz mono stream AFSK needs, so a virtual cable is no longer required.
+- Select the radio / USB sound card **input** under "Input device"; after plugging or unplugging USB, tap "Input device" again to rescan.
+- SDR radios such as the PMR-171 must set the USB sound-card output mode to **USB**, not **SDR / IQ**; otherwise the app receives IQ data instead of demodulated audio.
+- The level meter now subscribes to the capture level at about 15 Hz and follows the audio stream; if it stays at 0, check Windows microphone privacy and the radio volume.
 </details>
 
 <details>

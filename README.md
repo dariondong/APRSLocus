@@ -10,7 +10,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20iOS%20%7C%20Linux%20%7C%20macOS%20%7C%20Web-lightgrey.svg)]()
-[![Version](https://img.shields.io/badge/Version-2.2.15-green.svg)]()
+[![Version](https://img.shields.io/badge/Version-2.2.20-green.svg)]()
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-blueviolet.svg)](https://flutter.dev)
 
 作者：[BG7LZQ (Darion)](https://theez.top) · 官网：[aprslocus.theez.top](https://aprslocus.theez.top/) · 最新版发布：[GitHub Releases](https://github.com/dariondong/APRSLocus/releases)
@@ -91,13 +91,14 @@
 ### ⚡ 连接与后台
 - **五种数据来源，可多选同时收**：
   - **APRS-IS** —— 互联网接入，公共服务器自动连接，后台保持在线
-  - **TNC** —— 蓝牙 SPP 或串口，KISS 帧直接收发（可作双向网关）
-  - **音频** —— 声卡 AFSK 1200（Bell 202）软 TNC，话筒/扬声器接电台
+  - **TNC** —— 蓝牙 SPP / USB 串口 / 桌面串口，KISS 或 **AX.25 HDLC 原始帧**（自动识别位填充 / 已去填充），可作双向网关
+  - **音频** —— 声卡 AFSK 1200（Bell 202）软 TNC；Windows 优先 **WASAPI**（失败自动回退 winmm），支持设备格式自动转换与**系统播放回环**，不再需要虚拟声卡
   - **PKWDWPL** —— 读 Kenwood 电台输出的 `$PKWDWPL` NMEA 航点语句，**只收不发**
   - **Icom WLAN** —— IC-705 / IC-9700 / IC-7610 / IC-905 走 Wi-Fi 或以太网直连电台：PTT 与频率走 CI-V、音频走网络，不占音频口
 
   多条链路可以一起收报文（都进同一条解析管线），**发射来源单独指定一条**
   （同一呼号从两条链路发出去会造成重复报文）。
+- **电台控制（Hamlib / rigctld）**：可一键启动本机 rigctld，也可**复用已运行的 rigctld**；多个程序统一连 TCP 端口共享同一个 CAT 串口，避免 Windows 独占 COM 口被反复抢占。
 - TCP 直连（桌面 / 移动）与 WebSocket（Web 平台）双实现
 - 服务器地址与端口由你自己填写（留空 = 不连接任何服务器），解析 `# logresp` 验证登录，Passcode 未验证时主页黄色警告横幅
 - **渐进式重连**（8 → 16 → 32 → 60 秒）
@@ -205,7 +206,7 @@
 | **定位 / 信标** | GPS 来源、信标开关、智能信标（按转弯/距离）、上报间隔、上报内容（速度 / 航向 / 电量）、手动定位、地图选点 |
 | **连接** | 服务器地址、端口、Passcode、WebSocket URL、接收范围过滤（经纬度 + 半径）、最大台站数 |
 | **显示** | 深色模式、自定义主题色、界面材质（磨砂玻璃 / 云母）、语言切换、界面缩放、地图类型 |
-| **设备** | 蓝牙 / 串口 TNC、声卡音频（AFSK 1200）、PKWDWPL 航点、Icom 电台直连（IC-705 / IC-9700 / IC-7610 / IC-905） |
+| **设备** | 蓝牙 / 串口 TNC（KISS / AX.25 HDLC 原始帧）、声卡音频（WASAPI / winmm、系统回环）、PKWDWPL 航点、Icom 电台直连、Hamlib rigctld（可复用已有实例） |
 | **数据** | 数据包 / 台站 / 消息历史管理、离线地图瓦片管理、ADIF 日志导出、备份与恢复 |
 | **高级** | 开发者模式、重新运行设置向导、调试日志、佳明 LiveTrack 联动、蓝牙心率带、聊天翻译 |
 | **更新** | 独立检查更新入口（支持 GitHub / GitCode 双渠道） |
@@ -219,7 +220,7 @@
 APRSlocus 发送的位置信标遵循 APRS 1.0 标准：
 
 ```
-BG7LZQ-3>APALOC,TCPIP*:!2148.90N/11049.14E/> /A=000328 090/050 Bat:70% APRSlocus v2.0.26
+BG7LZQ-3>APALOC,TCPIP*:!2148.90N/11049.14E/> /A=000328 090/050 Bat:70% APRSlocus v2.2.20
 ```
 
 - 路径中的 `APALOC` 标识本台站使用 APRSlocus 软件
@@ -247,6 +248,9 @@ BG7LZQ-3>APALOC,TCPIP*:!2148.90N/11049.14E/> /A=000328 090/050 Bat:70% APRSlocus
 | **地图** | [高德地图](https://lbs.amap.com)（瓦片）、[天地图](https://www.tianditu.gov.cn)（瓦片）、[flutter_map](https://pub.dev/packages/flutter_map)、[vector_map_tiles](https://pub.dev/packages/vector_map_tiles)、Carto、OpenStreetMap、OpenTopoMap、Esri ArcGIS |
 | **网络** | APRS-IS（TCP Socket / WebSocket） |
 | **协议** | APRS 1.0（位置 / 消息 / 气象 / 状态 / 物体 / Mic-E 等） |
+| **链路层** | KISS / AX.25 HDLC 原始帧（自动识别位填充 / 已去填充） |
+| **音频** | Windows WASAPI（优先）+ winmm 回退；WAV 文件模式 |
+| **电台控制** | Hamlib rigctld（TCP；支持复用已有实例） |
 | **定位** | Android FusedLocationProvider + 前台服务 |
 | **国际化** | flutter_localizations + ARB（简体中文 / 繁體中文 / English / 日本語 / 印尼语 / 西班牙语） |
 | **CI / 发版** | GitHub Actions（Windows / Android / iOS / macOS 构建 + Release 自动发版） |
@@ -278,6 +282,7 @@ APRSLocus/
 │   ├── ic705_device_page.dart# Icom 电台直连设置页
 │   ├── tnc_device_page.dart  # 蓝牙 / 串口 TNC 设置页
 │   ├── audio_page.dart       # 声卡音频 AFSK 设置页
+│   ├── tnc_framing.dart      # KISS / AX.25 HDLC 原始帧解析与编码
 │   ├── pkwdwpl_device_page.dart# Kenwood PKWDWPL 航点设置页
 │   ├── export_adif_page.dart # ADIF 日志导出页
 │   ├── garmin_page.dart      # 佳明 LiveTrack 联动
@@ -292,12 +297,12 @@ APRSLocus/
 │   ├── coord.dart            # WGS-84 / GCJ-02 / BD-09 坐标转换
 │   ├── theme.dart            # 主题与样式
 │   ├── l10n/                 # 国际化资源（中 / 繁 / 英 / 日 / 印尼 / 西班牙）
-│   └── net/                  # 网络与通信层（APRS-IS / Icom LAN / 音频 WinMM / TNC）
+│   └── net/                  # 网络与通信层（APRS-IS / Icom LAN / WASAPI + winmm / TNC / rigctld）
 ├── android/                  # Android 工程
 ├── ios/                      # iOS 工程
 ├── linux/                    # Linux 工程
 ├── macos/                    # macOS 工程
-├── windows/                  # Windows 工程
+├── windows/                  # Windows 工程（含 windows/audio WASAPI 原生 DLL）
 ├── web/                      # Web 工程
 ├── assets/                   # 资源（符号图标 / 地图页 / Logo 等）
 ├── APRSicon/                 # APRS 官方符号图标库（37 表 3571 图标）
@@ -329,7 +334,7 @@ flutter pub get
 ```bash
 flutter build windows --release
 # 使用 Inno Setup 打包（版本号自动跟随 pubspec.yaml）
-ISCC /DMyAppVersion=2.0.26 installer.iss
+ISCC /DMyAppVersion=2.2.20 installer.iss
 ```
 
 ### 构建 Android APK
@@ -350,7 +355,7 @@ flutter build ios --release --no-codesign
 ```
 
 ### 版本号
-- 应用版本统一维护于 `pubspec.yaml`（`version: 2.0.26+20026`）
+- 应用版本统一维护于 `pubspec.yaml`（`version: 2.2.20+20220`）
 - 打 `v*` tag 推送后，[GitHub Actions](.github/workflows/build-release.yml) 自动构建 Windows / Android / iOS 并发布 Release，更新日志自动从 `CHANGELOG.md` 提取
 
 ---
@@ -391,6 +396,34 @@ Android 端使用前台服务持续定位以保持 APRS 在线，可在"定位 /
 <summary><b>Q：Windows 上地图显示异常？</b></summary>
 
 建议在"显示 → 地图类型"中切换为**矢量地图**（无需 API Key，兼容性最好）；或切换到 Carto / OSM / Esri 等国际图源。
+</details>
+
+<details>
+<summary><b>Q：Windows 提示串口被占用 / 两个程序不能同时连电台？</b></summary>
+
+Windows 的 COM 口是**独占设备**：一个程序打开后，另一个程序再打开同一个口一定失败。`com0com` 之类的虚拟串口对或端口镜像**不能让两个程序同时打开同一个物理串口**，只是多出两个虚拟端点。
+
+正确做法是只让**一个**程序持有串口，其他程序通过 TCP 共享：
+
+1. 只运行一份 rigctld，例如 PMR-171（CAT 兼容 FT-817）：
+   ```bat
+   rigctld -m 1020 -r COM4 -s 9600 -t 4532
+   ```
+2. APRSLocus 打开「由 APRSLocus 启动」+「复用已运行的 rigctld」；
+3. WSJT-X / flrig / HRD 等不要再直接选 COM4，改为连接 `127.0.0.1:4532`。
+
+如果串口被其他程序直接占着，APRSLocus 会明确提示「串口被占用」，而不是只报一个模糊的启动失败。
+</details>
+
+<details>
+<summary><b>Q：声卡有声音，但解不出报文 / 电平表不刷新？</b></summary>
+
+先在「设置 → 设备 → 音频（声卡）」里确认：
+
+- Windows 优先使用 **WASAPI**（失败会自动回退 winmm）；WASAPI 会把 48kHz / 立体声 / 32bit float 自动转成 AFSK 需要的 22050Hz 单声道，虚拟声卡不再是必需。
+- 「采集设备」要选电台/ USB 声卡的**输入**；插拔 USB 后重新点一次「采集设备」会重新扫描。
+- PMR-171 等 SDR 电台要把 USB 声卡输出模式设为 **USB**，不要选 **SDR / IQ**，否则软件收到的是 IQ 数据，不是解调后的音频。
+- 电平表已经改成实时订阅采集电平（约 15Hz），会跟随音频流跳动；如果一直是 0，检查 Windows 麦克风隐私权限和电台音量。
 </details>
 
 <details>
