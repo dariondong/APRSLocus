@@ -1,12 +1,22 @@
-# OA paused: the server is under maintenance
+# OA is back, and you can add your province
 
-The APRSNETCN OA server is under technical maintenance. The activity is paused while it lasts, and full service is expected back by 21 November.
+The APRSNETCN OA server is back up. It has been receiving packets normally since the round on 21 November, one round every Saturday. Packets sent during the maintenance are not collected retroactively; the check-ins and rosters already received are all still there.
 
-Messages sent during the maintenance are not received, and no ACK comes back. The check-ins and the roster already collected are kept, and they carry on after the restart.
+There is one new thing from this round on: a check-in can carry a **province**. Put a **CN44** after your grid and the roster and the certificate will know which province you are in.
 
-This does not affect APRS-IS. Positions, status frames and messages work as usual.
+## 🆕 How to add a province
 
-Once the date is fixed, it goes on the activity page and here.
+Write **CN** plus two digits, for example **CN44**. The two digits are the provincial code used as the first two digits of a Chinese ID card; 44 is Guangdong. It can go after the grid or before your message, and before the grid works too.
+
+**CQ CNNET BG7XXX OL62 CN44 weekend on the hill**
+
+- Leave it out and nothing is shown; **check-in is unaffected**.
+- Upper or lower case both work; cn31 and CN-31 are the same.
+- A code outside the table (CN99, say) is not guessed at; it stays in your message as written.
+
+A few common ones: 11 Beijing, 12 Tianjin, 31 Shanghai, 32 Jiangsu, 33 Zhejiang, 44 Guangdong, 51 Sichuan, 81 Hong Kong. The full table is on the [activity page](https://aprsnet.cn/oa/en/).
+
+The roster now has a **province tally** below it, so you can see at a glance which province sent the most stations this round; stations that gave no province get a row of their own at the end. The certificate shows the province too, in the "Country / Region" column, for example "China · Guangdong".
 
 ---
 
@@ -24,266 +34,25 @@ Questions, ideas, or just a "copy that": you are welcome to drop in.
 
 ---
 
-## 🔔 What is new: 2.2.10
+## ✅ Package verification and official channels
 
-- While the countdown under a message is running, tapping that message cancels the resend.
-- The first time the app connects to a server, a separate registration frame carries this device's install mark.
-- A downloaded update package is checked against the local signature only, with no online digest lookup.
-- The APRSNETCN OA card inside the announcement is laid out as one horizontal band.
+From v2.2.0 on, packages are signed with a new certificate. The old signature (v2.1.43 and earlier) is retired; any future "new version" carrying the old signature should be treated as forged.
 
----
-
-## ✅ Security notice: updates resumed (v2.2.0)
-
-The unauthorised commits of 12 November 2026 have been fully audited. Result: the injected build pipeline never executed, and no build-time secret was ever read. v2.2.0 has been rebuilt with a **new signing certificate**, and updates can resume.
-
-**Severity: resolved · Last updated 12 November 2026, 18:20 (UTC+8)**
-
-### 1. Audit result
-
-- The injected pipeline was triggered by v* tags. Each injection existed for only about 48 seconds before a ci: restore commit reverted it, and no build was ever triggered by it.
-- Build-time secrets (the signing certificate and the object-storage keys) were therefore never read. The earlier statement that the signing keys had been exposed was incorrect.
-- The unauthorised commits and decoy pull requests are gone; no leftover files remain, and the workflows are byte-identical to their pre-incident state.
-
-### 2. This build requires a clean install
-
-- Out of caution the signing certificate is still treated as potentially compromised, so it has been replaced and reissued.
-- **The signature changed, so this build cannot be installed over an older one.** Export a backup, uninstall the old version, then install v2.2.0.
-- The new certificate's SHA-1 and SHA-256 are listed below for you to verify.
-
-### 3. Releases and verification
-
-- v2.2.0 and later are signed with the new certificate.
-- Use only the SHA-256 values published on the official site and GitHub Releases.
 **New signing certificate fingerprints**
 
 SHA-1:   BE:7C:EC:BA:1C:8F:9B:78:64:9A:2E:03:5C:D7:62:9E:BA:B1:4A:0C
 SHA-256: 0F:2C:52:7A:9C:D6:6A:43:A8:71:F3:51:92:C7:5C:B7:5F:C1:B8:5B:6F:63:BA:45:8C:B5:A9:82:0A:2E:38:8A
 
-- The old signature (v2.1.43 and earlier) is retired. Any future "new version" carrying the old signature should be treated as forged.
-
-### 4. What we will never do
+### What we will never do
 
 - We will never ask for your password or verification code through any channel.
 - We will never ask to remotely control your device.
 
-### 5. Channels
+### Channels
 
 - Website: [aprslocus.theez.top](https://aprslocus.theez.top)
 - Feedback and reports: [GitHub Issues](https://github.com/dariondong/APRSLocus/issues)
 - Trusted builds and checksums come from official channels only. Do not forward unverified packages or patches.
-
----
-
-## ✅ The Qingling channel is back
-
-The 2.2.0 build published on the Qingling (清零) channel by mistake has been taken down, and the channel works normally again.
-
-Checking for updates now returns the latest stable version, 2.2.10. If you installed 2.2.0, uninstall it first, then install 2.2.10.
-
-**[Download 2.2.10](https://github.com/dariondong/APRSLocus/releases/download/v2.2.10/APRSLocus_2.2.10.apk)**
-
----
-
-## APRSNETCN OA · #261113
-
-APRSNETCN OA is a weekly APRS message roll call run by APRSNET.CN.
-
-@video https://aprsnet.cn/oa/embed.html
-
-### 1. When
-
-13 November 2026, 00:00–23:59 Beijing time (UTC+8).
-
-Other zones: UTC 16:00 on 12 November to 15:59 on 13 November; Japan (UTC+9) 01:00 on 13 November to 00:59 on 14 November; India (UTC+5:30) 21:30 on 12 November to 21:29 on 13 November; US Eastern (EST, UTC-5) 11:00 on 12 November to 10:59 on 13 November.
-
-### 2. Duty callsign
-
-**BG7LMW-6** (ChenJiaMing).
-
-The duty callsign changes every week. The site's page for the current week is the one to read.
-
-@video https://aprsnet.cn/oa/en/embed.html
-
-### 3. How to check in
-
-- Send an APRS message to **BG7LMW-6** with the body **CQ CNNET**, your own call and your own grid, for example **CQ CNNET BG7XXX OL62**. A grid of 4 or 6 characters both work, and the call in the body is your own.
-- When the ACK arrives, send a new message to **BG7LMW-6** with **U CNNET** alone.
-- Optional: add a sentence after the grid, for example **CQ CNNET BG7XXX OL62 weekend on the hill**. The roster gains a message row.
-
-### 4. Two ways in
-
-- Over the network (APRS-IS): connect a phone or a computer to a server and send.
-- Over the air (RF): send from a handheld or a mobile rig, and a nearby gateway carries it into the network.
-
-Both count. RF counts more.
-
-### 5. Worth knowing
-
-- The message recipient is **BG7LMW-6**, and the call in the body is your own. Do not mix the two up.
-- After the ACK, send a separate **U CNNET**. Do not reply on top of the ACK.
-- One send that day is enough. Sending again adds no row.
-- An extra sentence does not change whether the check-in counts.
-- Transmit under your own call and licence, on the frequency and path your local rules allow.
-
-Activity page: **[Open the activity page](https://oa.aprsnet.cn)**
-
-13 November: one CQ out, one ACK in, one U back.
-
-**APRSNET.CN**
-
----
-
-## APRSNETCN OA · #261107
-
-APRSNETCN OA is a weekly APRS message roll call run by APRSNET.CN.
-
-### 1. When
-
-Saturday, 7 November 2026, 00:00–23:59 Beijing time (UTC+8).
-
-Other zones: UTC 16:00 on 6 November to 15:59 on 7 November; Japan (UTC+9) 01:00 on 7 November to 00:59 on 8 November; India (UTC+5:30) 21:30 on 6 November to 21:29 on 7 November; US Eastern (EST, UTC-5) 11:00 on 6 November to 10:59 on 7 November.
-
-### 2. Duty callsign
-
-**BD3QID-6** (无锡焊铅丝).
-
-The duty callsign changes every week. The site's page for the current week is the one to read.
-
-@video https://aprsnet.cn/oa/en/embed.html
-
-### 3. How to check in
-
-- Send an APRS message to **BD3QID-6** with the body **CQ CNNET**, your own call and your own grid, for example **CQ CNNET BG7XXX OL62**. A grid of 4 or 6 characters both work, and the call in the body is your own.
-- When the ACK arrives, send a new message to **BD3QID-6** with **U CNNET** alone.
-- Optional: add a sentence after the grid, for example **CQ CNNET BG7XXX OL62 weekend on the hill**. The roster gains a message row.
-
-### 4. Two ways in
-
-- Over the network (APRS-IS): connect a phone or a computer to a server and send.
-- Over the air (RF): send from a handheld or a mobile rig, and a nearby gateway carries it into the network.
-
-Both count. RF counts more.
-
-### 5. Worth knowing
-
-- The message recipient is **BD3QID-6**, and the call in the body is your own. Do not mix the two up.
-- After the ACK, send a separate **U CNNET**. Do not reply on top of the ACK.
-- One send that day is enough. Sending again adds no row.
-- An extra sentence does not change whether the check-in counts.
-- Transmit under your own call and licence, on the frequency and path your local rules allow.
-
-### 6. A song
-
-A new song from 星游记, the Chinese animation series. The song is 《再飞行！》, and a line from it runs 真正相信奇迹的家伙，本身就和奇迹一样了不起。
-
-@video https://player.bilibili.com/player.html?isOutside=true&aid=117568270504061&bvid=BV1UB4v67Exr&cid=43375264631&p=1
-
-Activity page: **[Open the activity page](https://oa.aprsnet.cn)**
-
-Saturday, 7 November: one CQ out, one ACK in, one U back.
-
-**APRSNET.CN**
-
----
-
-## APRSNETCN OA · #261031
-
-APRSNETCN OA is a weekly APRS message roll call run by APRSNET.CN.
-
-### 1. When
-
-Saturday, 31 October 2026, 00:00–23:59 Beijing time (UTC+8).
-
-Other zones: UTC 16:00 on 30 October to 15:59 on 31 October; Japan (UTC+9) 01:00 on 31 October to 00:59 on 1 November; India (UTC+5:30) 21:30 on 30 October to 21:29 on 31 October; US Eastern (EDT, UTC-4) 12:00 on 30 October to 11:59 on 31 October.
-
-### 2. Duty callsign
-
-**BG7OSL-6** (ZhangZhanRui).
-
-The duty callsign changes every week. The site's page for the current week is the one to read.
-
-### 3. How to check in
-
-- Send an APRS message to **BG7OSL-6** with the body **CQ CNNET**, your own call and your own grid, for example **CQ CNNET BG7XXX OL62**. A grid of 4 or 6 characters both work, and the call in the body is your own.
-- When the ACK arrives, send a new message to **BG7OSL-6** with **U CNNET** alone.
-- Optional: add a sentence after the grid, for example **CQ CNNET BG7XXX OL62 weekend on the hill**. The roster gains a message row.
-
-### 4. Two ways in
-
-- Over the network (APRS-IS): connect a phone or a computer to a server and send.
-- Over the air (RF): send from a handheld or a mobile rig, and a nearby gateway carries it into the network.
-
-Both count. RF counts more.
-
-### 5. Worth knowing
-
-- The message recipient is **BG7OSL-6**, and the call in the body is your own. Do not mix the two up.
-- After the ACK, send a separate **U CNNET**. Do not reply on top of the ACK.
-- One send that day is enough. Sending again adds no row.
-- An extra sentence does not change whether the check-in counts.
-- Transmit under your own call and licence, on the frequency and path your local rules allow.
-
-Activity page: **[Open the activity page](https://oa.aprsnet.cn)**
-
-Saturday, 31 October: one CQ out, one ACK in, one U back.
-
-**APRSNET.CN**
-
----
-
-## APRSNETCN OA · #261024 Half a Cat Bed
-
-APRSNETCN OA is an APRS message check-in run by APRSNET.CN. It lasts a whole Saturday, Beijing time. OA stands for On Air.
-
-Round #261024 is co-hosted by APRSNETCN and CATHAM 半间猫窝.
-
-One station is on duty each week. Send it a message, it answers with an ACK, and you are on that day's roster. The duty callsign changes every week.
-
-No sign-up, and nothing to be present for.
-
-### 📡 When, and who is on duty
-
-- Round #261024, called 半间猫窝 (Half a Cat Bed)
-- Saturday, 24 October 2026, 00:00–23:59 Beijing time (UTC+8)
-- In UTC that is 16:00 on 23 October to 15:59 on 24 October
-- The duty callsign this week is **BH6RIZ-6**, and zelin is at the key
-
-### 📮 How to join
-
-Address the message to **BH6RIZ-6**.
-
-Send **CQ CNNET BG7XXX OL62** with your own call and your own grid. When the duty station answers with an ACK, send **U CNNET**.
-
-You can also send **CNNET BG7XXX OL62** and skip the CQ step.
-
-A grid of 4 or 6 characters both work, for example OL62 or OL62AA. If a packet arrives without a grid, the duty station answers with a hint; send it once more with the grid in.
-
-Anything you want to pass on to the duty station goes after the grid. That sentence shows up next to your callsign on the roster.
-
-Packets over the network and packets over RF both count, RF first. An RF packet records the digipeaters it went through.
-
-You need a valid callsign and licence, and please follow your local regulations.
-
-### 📋 What shows up
-
-The duty station answers every check-in with an ACK.
-
-Your callsign then appears on the activity page roster, with your grid and the time it arrived.
-
-The roster image and the grid image can be downloaded the same day.
-
-### 🙋 About this round
-
-No scoring, no leaderboard, and no commercial use.
-
-The flow keeps changing; the activity page always carries the current one.
-
-If you miss this one, there is another round next Saturday.
-
-In APRSLocus, open the Messages page and set the recipient to the duty callsign.
-
-The roster for the day is on the activity page. **[Open the activity page](https://oa.aprsnet.cn)**
 
 ---
 

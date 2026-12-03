@@ -73,22 +73,22 @@ PAGES = [
 # ⚠ 换一期公告时这里必须一起改，否则会出现「正文是新的、标题还是上一期」。
 HEAD = {
     'zh': {
-        'kicker': '⚠️ 活动公告',
-        'title': 'OA 活动暂停：服务器技术性维护',
-        'en': 'Maintenance · back 21 Nov 2026',
-        'sub': '维护期间不用发报文。恢复后活动页会写明哪一天接着签到。',
+        'kicker': '✅ 活动公告',
+        'title': 'OA 活动已恢复，签到可以带省份了',
+        'en': 'Resumed 21 Nov 2026 · Provinces',
+        'sub': '服务器恢复，照常每周六收报。这一轮起，网格后面加一个 CN44 这样的代码，名单和奖状上就显示是哪个省。',
     },
     'zh_TW': {
-        'kicker': '⚠️ 活動公告',
-        'title': 'OA 活動暫停：伺服器技術性維護',
-        'en': 'Maintenance · back 21 Nov 2026',
-        'sub': '維護期間不用發報文。恢復後活動頁會寫明哪一天接著簽到。',
+        'kicker': '✅ 活動公告',
+        'title': 'OA 活動已恢復，簽到可以帶省份了',
+        'en': 'Resumed 21 Nov 2026 · Provinces',
+        'sub': '伺服器恢復，照常每週六收報。這一輪起，網格後面加一個 CN44 這樣的代碼，名單和獎狀上就顯示是哪個省。',
     },
     'en': {
-        'kicker': '⚠️ Activity notice',
-        'title': 'OA paused: server maintenance',
-        'en': 'Back on 21 Nov 2026',
-        'sub': 'No need to send messages while it lasts. The activity page will say which Saturday the check-in resumes.',
+        'kicker': '✅ Activity notice',
+        'title': 'OA is back, and check-ins can carry a province',
+        'en': 'Resumed 21 Nov 2026',
+        'sub': 'The server is back, receiving packets every Saturday as before. From this round on, put a code such as CN44 after your grid and the roster and certificate will show your province.',
     },
 }
 
