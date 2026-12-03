@@ -9090,6 +9090,7 @@ class AppState extends ChangeNotifier {
       }
     } else if (rigDaemon.reused) {
       await stopRigDaemon();
+      if (rigOn) await reconnectRig();
     }
   }
 
