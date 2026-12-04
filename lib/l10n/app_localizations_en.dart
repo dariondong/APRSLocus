@@ -3325,6 +3325,54 @@ class AppLocalizationsEn extends AppLocalizations {
       'Bind the radio port and check waypoint reception';
 
   @override
+  String get k10DeviceTitle => 'Quansheng UV-K10 Pro';
+
+  @override
+  String get k10DeviceDesc =>
+      'Read APRS received by the UV-K10 Pro over BLE (receive-only)';
+
+  @override
+  String get k10WaitingDesc => 'Enabled · waiting for the radio';
+
+  @override
+  String get k10Unsupported => 'UV-K10 Pro BLE reception is Android-only';
+
+  @override
+  String get k10BindTitle => 'Radio connection';
+
+  @override
+  String get k10BindSubtitle =>
+      'Turn on APRS and Bluetooth in the radio menu, then scan and pick the device';
+
+  @override
+  String get k10ReadOnly => 'Receive-only · nothing is sent to the radio';
+
+  @override
+  String get k10Hint =>
+      'Once connected, APRS stations heard by the radio appear on the map automatically. If nothing arrives, check that the current channel carries APRS traffic and inspect the raw frames in the log below.';
+
+  @override
+  String get k10StatTitle => 'Reception stats';
+
+  @override
+  String get k10Frames => 'Frames received';
+
+  @override
+  String get k10LastRx => 'Last received';
+
+  @override
+  String get k10RxBytes => 'Bytes received';
+
+  @override
+  String get k10LastFrame => 'Last frame';
+
+  @override
+  String get k10NoFrame => 'No APRS frames yet';
+
+  @override
+  String get k10LogEmpty => 'No K10 log yet';
+
+  @override
   String get pkwdwplBindTitle => 'Device binding and status';
 
   @override

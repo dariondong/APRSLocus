@@ -3187,6 +3187,52 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pkwdwplDeviceDesc => '绑定电台端口 · 查看航点接收状态';
 
   @override
+  String get k10DeviceTitle => '泉盛 UV-K10 Pro';
+
+  @override
+  String get k10DeviceDesc => '通过 BLE 读取 UV-K10 Pro 收到的 APRS（只读）';
+
+  @override
+  String get k10WaitingDesc => '已启用 · 等待连接电台';
+
+  @override
+  String get k10Unsupported => '仅 Android 支持 UV-K10 Pro 的 BLE 接收';
+
+  @override
+  String get k10BindTitle => '电台连接';
+
+  @override
+  String get k10BindSubtitle => '先在电台菜单里打开 APRS 与蓝牙，再扫描并选择设备';
+
+  @override
+  String get k10ReadOnly => '只读接收 · 不会向电台发送任何数据';
+
+  @override
+  String get k10Hint =>
+      '连接后，电台收到的 APRS 台站会自动出现在地图上；长期没有数据时，确认当前频道有 APRS 流量，并在下方日志查看原始帧。';
+
+  @override
+  String get k10StatTitle => '接收统计';
+
+  @override
+  String get k10Frames => '已收报文';
+
+  @override
+  String get k10LastRx => '最近接收';
+
+  @override
+  String get k10RxBytes => '接收字节';
+
+  @override
+  String get k10LastFrame => '最近一条报文';
+
+  @override
+  String get k10NoFrame => '尚未收到 APRS 报文';
+
+  @override
+  String get k10LogEmpty => '暂无 K10 日志';
+
+  @override
   String get pkwdwplBindTitle => '设备绑定与状态';
 
   @override
@@ -14261,6 +14307,52 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pkwdwplDeviceDesc => '綁定電台連接埠 · 檢視航點接收狀態';
+
+  @override
+  String get k10DeviceTitle => '泉盛 UV-K10 Pro';
+
+  @override
+  String get k10DeviceDesc => '透過 BLE 讀取 UV-K10 Pro 收到的 APRS（唯讀）';
+
+  @override
+  String get k10WaitingDesc => '已啟用 · 等待連接電台';
+
+  @override
+  String get k10Unsupported => '僅 Android 支援 UV-K10 Pro 的 BLE 接收';
+
+  @override
+  String get k10BindTitle => '電台連接';
+
+  @override
+  String get k10BindSubtitle => '先在電台選單裡開啟 APRS 與藍牙，再掃描並選擇裝置';
+
+  @override
+  String get k10ReadOnly => '唯讀接收 · 不會向電台發送任何資料';
+
+  @override
+  String get k10Hint =>
+      '連接後，電台收到的 APRS 電台會自動出現在地圖上；長期沒有資料時，確認目前頻道有 APRS 流量，並在下方日誌查看原始幀。';
+
+  @override
+  String get k10StatTitle => '接收統計';
+
+  @override
+  String get k10Frames => '已收報文';
+
+  @override
+  String get k10LastRx => '最近接收';
+
+  @override
+  String get k10RxBytes => '接收位元組';
+
+  @override
+  String get k10LastFrame => '最近一則報文';
+
+  @override
+  String get k10NoFrame => '尚未收到 APRS 報文';
+
+  @override
+  String get k10LogEmpty => '暫無 K10 日誌';
 
   @override
   String get pkwdwplBindTitle => '裝置綁定與狀態';

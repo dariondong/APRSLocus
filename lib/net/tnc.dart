@@ -24,6 +24,12 @@ TncTransport createPkwdwplTransport() => impl.createPkwdwplTransport();
 /// 一个 socket，共用通道会让「管盒子」把正在工作的 TNC 顶掉。
 TncTransport createBoxTransport() => impl.createBoxTransport();
 
+/// Quansheng UV-K10 Pro BLE serial (read-only APRS).
+///
+/// K10 is not a TNC: this transport only receives and only enumerates BLE
+/// devices, so the device page does not show unrelated SPP / USB / COM ports.
+TncTransport createK10Transport() => impl.createK10Transport();
+
 /// 外接 GPS（NMEA 0183）的传输层工厂。
 ///
 /// 走的还是「蓝牙 SPP / 串口」这套字节搬运，只是**又一条独立通道** ——

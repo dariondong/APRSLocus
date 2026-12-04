@@ -3219,6 +3219,53 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pkwdwplDeviceDesc => '無線機のポートを登録し、航点の受信状態を確認します';
 
   @override
+  String get k10DeviceTitle => 'Quansheng UV-K10 Pro';
+
+  @override
+  String get k10DeviceDesc => 'BLE 経由で UV-K10 Pro が受信した APRS を読み取ります（受信のみ）';
+
+  @override
+  String get k10WaitingDesc => '有効 · 無線機の接続待ち';
+
+  @override
+  String get k10Unsupported => 'UV-K10 Pro の BLE 受信は Android のみ対応です';
+
+  @override
+  String get k10BindTitle => '無線機の接続';
+
+  @override
+  String get k10BindSubtitle =>
+      '無線機のメニューで APRS と Bluetooth をオンにしてから、スキャンしてデバイスを選択してください';
+
+  @override
+  String get k10ReadOnly => '受信のみ · 無線機へは何も送信しません';
+
+  @override
+  String get k10Hint =>
+      '接続すると、無線機が受信した APRS 局が地図に自動表示されます。データが来ない場合は、現在のチャンネルに APRS 通信があるか確認し、下のログで生フレームを確認してください。';
+
+  @override
+  String get k10StatTitle => '受信統計';
+
+  @override
+  String get k10Frames => '受信フレーム';
+
+  @override
+  String get k10LastRx => '最終受信';
+
+  @override
+  String get k10RxBytes => '受信バイト';
+
+  @override
+  String get k10LastFrame => '最後のフレーム';
+
+  @override
+  String get k10NoFrame => 'APRS フレームはまだありません';
+
+  @override
+  String get k10LogEmpty => 'K10 ログはまだありません';
+
+  @override
   String get pkwdwplBindTitle => 'デバイス登録と状態';
 
   @override

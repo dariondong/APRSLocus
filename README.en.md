@@ -90,13 +90,14 @@ Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](h
 ### ⚡ Connection & Background
 - **Several data sources, selectable at once**:
   - **APRS-IS** - internet; your own callsign and passcode, reconnect handled automatically
-  - **TNC** - Bluetooth SPP / USB serial / desktop serial; KISS or **raw AX.25 HDLC** (auto-detects bit-stuffed and destuffed streams), RX/TX; configurable **ToCall** (default APALOC); **Quansheng UV-K10 Pro BLE custom frames (APRS read-only)**
+  - **TNC** - Bluetooth SPP / USB serial / desktop serial; KISS or **raw AX.25 HDLC** (auto-detects bit-stuffed and destuffed streams), RX/TX; configurable **ToCall** (default APALOC)
   - **Audio** - sound-card AFSK 1200 (Bell 202) soft TNC; on Windows **WASAPI** is preferred (automatic winmm fallback), with device-format conversion and **system loopback**, so no virtual cable is required; configurable ToCall
   - **PKWDWPL** - reads `$PKWDWPL` NMEA sentences from Kenwood radios, **RX only**
   - **Icom WLAN** - direct Wi-Fi/Ethernet link to IC-705 / IC-9700 / IC-7610 / IC-905: PTT and tuning over CI-V, audio over the network (the audio port stays free)
 
   Several links can receive at the same time; **transmitting uses exactly one of them**
   (the dot on the right marks the TX source).
+- **Quansheng UV-K10 Pro (BLE, receive-only)**: scan and connect under **Settings -> Devices -> Quansheng UV-K10 Pro** to read the APRS the radio receives and show it on the map. It is not a TNC and never becomes a TX source.
 - **Radio control (Hamlib / rigctld)**: start a local rigctld or **reuse a running instance**; several programs can share one CAT serial port over TCP instead of fighting over an exclusive Windows COM port.
 - TCP socket (desktop / mobile) and WebSocket (web) implementations
 - **No server address is bundled**: enter the address and port yourself (empty = connect to no server at all)

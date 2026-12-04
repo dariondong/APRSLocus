@@ -45,6 +45,7 @@ import 'net/rig_link.dart';
 import 'aprsnetcn.dart';
 import 'audio.dart';
 import 'box.dart';
+import 'k10.dart';
 import 'pkwdwpl.dart';
 // ⚠ 外接 GPS 的定位类型（NmeaFix）**定义在 nmea.dart**，而 nmea_gps.dart
 // 只是 import 它（Dart 的 import 不传递）。少了这一行，本机 `flutter analyze`
@@ -3218,6 +3219,12 @@ class AppState extends ChangeNotifier {
   /// TNC 链路（KISS 参数、绑定设备、收发统计）
   final TncLink tnc = TncLink();
 
+  /// 泉盛 UV-K10 Pro 的 BLE 只读 APRS 接收链路。
+  ///
+  /// 它不是 TNC，也不进入 [enabledSources]：没有可选的发射方向，
+  /// 连接后只把电台收到的报文喂给 [_onAprsLine]，台站照常上图。
+  final K10Link k10 = K10Link();
+
   /// 音频链路（AFSK 1200 声卡 TNC：采样/调制解调/收发统计）
   final AudioLink audio = AudioLink();
 
@@ -3709,6 +3716,9 @@ class AppState extends ChangeNotifier {
   /// 盒子链路是否被用户启用（**不在 [enabledSources] 里**，见 [box]）
   bool get boxOn => box.config.enabled;
 
+  /// K10 Pro 接收是否已启用（连接成功后由设备页置 true）。
+  bool get k10On => k10.config.enabled;
+
   /// 是否有多条链路在同时工作（此时界面需要区分「发射来源」）
   bool get multiSource => enabledSources.length > 1;
 
@@ -3740,10 +3750,10 @@ class AppState extends ChangeNotifier {
   /// 优先说出**非发射来源**的那条 —— 发射来源未连时，用户最需要知道的是
   /// 「那到底哪条在收」。
   String get rxSourceLabel {
-    for (final s in [srcTnc, srcAudio, srcPkwdwpl, srcAprsIs]) {
+    for (final s in [srcTnc, srcAudio, srcPkwdwpl, srcK10, srcAprsIs]) {
       if (s != dataSource && isUp(s)) return _sourceName(s);
     }
-    for (final s in [srcAprsIs, srcTnc, srcAudio, srcPkwdwpl]) {
+    for (final s in [srcAprsIs, srcTnc, srcAudio, srcPkwdwpl, srcK10]) {
       if (isUp(s)) return _sourceName(s);
     }
     return '—';
@@ -3768,6 +3778,7 @@ class AppState extends ChangeNotifier {
     if (pkwdwpl.device?.id == deviceId) return srcPkwdwpl;
     if (nmeaGps.device?.id == deviceId) return srcNmeaGps;
     if (box.device?.id == deviceId) return srcBox;
+    if (k10.device?.id == deviceId) return srcK10;
     return null;
   }
 
@@ -3846,7 +3857,9 @@ class AppState extends ChangeNotifier {
               ? 'APRSNETCN'
               : (s == srcPkwdwpl
                   ? 'PKWDWPL（Kenwood）'
-                  : (s == srcNmeaGps ? '外接 GPS（蓝牙）' : 'APRS-IS'))));
+                  : (s == srcNmeaGps
+                      ? '外接 GPS（蓝牙）'
+                      : (s == srcK10 ? '泉盛 K10 Pro（BLE）' : 'APRS-IS')))));
 
   static const String srcAprsIs = 'aprsis';
   static const String srcTnc = 'tnc';
@@ -3854,6 +3867,9 @@ class AppState extends ChangeNotifier {
 
   /// PKWDWPL（Kenwood 航点语句）——**只收不发**的来源
   static const String srcPkwdwpl = 'pkwdwpl';
+
+  /// 泉盛 UV-K10 Pro 的 BLE 只读接收（不是 TNC，也不参与发射）。
+  static const String srcK10 = 'k10';
 
   /// 外接 GPS（蓝牙 SPP / NMEA 0183）——**只收不发**的来源。
   ///
@@ -4158,6 +4174,16 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  /// 设备页手动连/断 **K10 Pro** 之后，把结果同步回 [_linkUp]。
+  ///
+  /// 与盒子同理：K10 只是只读接收端，不进入 [enabledSources]，
+  /// 否则它会被当成可编排的报文来源（实际上不能发）。
+  void adoptK10Link(bool up) {
+    _setLinkUp(srcK10, up);
+    _notify();
+    _updateNotification();
+  }
+
   /// 设备页连接**之前**的守卫：返回 null 表示可以连，否则返回不可连的原因。
   ///
   /// 为什么不能只把关卡放在 [_connectTnc] / [_connectPkwdwpl] 里：那两个方法
@@ -4200,6 +4226,29 @@ class AppState extends ChangeNotifier {
       );
       await nmeaGps.disconnect(manual: false);
       _setLinkUp(srcNmeaGps, false);
+    }
+    // K10 Pro 也是**只读、最低优先**：别的链路要用的设备正被它占着时先让路。
+    if (s0 != srcK10 &&
+        wantId != null &&
+        k10.connected &&
+        k10.device?.id == wantId) {
+      _log(
+        LogLevel.info,
+        '连接',
+        'K10 Pro 正占用 ${k10.device?.label}：已先断开它，把设备让给 '
+            '${_sourceName(s0)}。',
+      );
+      await k10.disconnect(manual: false);
+      _setLinkUp(srcK10, false);
+    }
+    if (s0 == srcK10) {
+      // 只读且优先级最低：设备被任何其它链路绑着就拒绝，绝不抢。
+      final owner = deviceBoundBy(k10.device?.id);
+      if (owner != null && owner != srcK10) {
+        k10.lastError = 'device-in-use';
+        return 'device-in-use';
+      }
+      return null;
     }
     if (s0 == srcBox) {
       final owner = deviceBoundBy(box.device?.id);
@@ -4320,6 +4369,7 @@ class AppState extends ChangeNotifier {
     if (src == srcPkwdwpl) return srcPkwdwpl;
     if (src == srcNmeaGps) return srcNmeaGps;
     if (src == srcBox) return srcBox;
+    if (src == srcK10) return srcK10;
     return srcAprsIs;
   }
 
@@ -4334,6 +4384,8 @@ class AppState extends ChangeNotifier {
         return nmeaGps.device?.id;
       case srcBox:
         return box.device?.id;
+      case srcK10:
+        return k10.device?.id;
       default:
         return null;
     }
@@ -4361,12 +4413,16 @@ class AppState extends ChangeNotifier {
     if (!nmeaGpsOn && isUp(srcNmeaGps)) {
       await nmeaGps.disconnect(manual: false);
     }
+    if (!k10On && isUp(srcK10)) {
+      await k10.disconnect(manual: false);
+    }
     // APRSNETCN 与 APRS-IS 同类：停用就断开，不是留一条挂着。
     if (!acnOn && isUp(srcAcn)) _dropAcn();
     _setLinkUp(srcTnc, tnc.connected);
     _setLinkUp(srcAudio, audio.connected);
     _setLinkUp(srcPkwdwpl, pkwdwpl.connected);
     _setLinkUp(srcNmeaGps, nmeaGps.connected);
+    _setLinkUp(srcK10, k10.connected);
     // 连上新启用的（仅当本来就在工作）
     if (wasActive && !_userDisconnected) await _connect();
   }
@@ -4498,6 +4554,11 @@ class AppState extends ChangeNotifier {
             nmeaGps.lastError == NmeaGpsStatus.noDevice ||
             nmeaGps.lastError == NmeaGpsStatus.unsupported ||
             nmeaGps.lastError == 'device-in-use';
+      case srcK10:
+        return k10.device == null ||
+            k10.lastError == K10Status.noDevice ||
+            k10.lastError == K10Status.unsupported ||
+            k10.lastError == 'device-in-use';
       default:
         return false;
     }
@@ -4511,6 +4572,7 @@ class AppState extends ChangeNotifier {
     // 盒子不在 enabledSources 里（它不是报文来源），但同样是「期望连上」的
     // 一条链路 —— 不把它算进来，它掉线之后重连定时器就再也不会重试。
     if (boxOn && !box.connected && !_permanentlyDown(srcBox)) return false;
+    if (k10On && !k10.connected && !_permanentlyDown(srcK10)) return false;
     return enabledSources.every(
         (s) => isUp(s) || blockedByConflict(s) || _permanentlyDown(s));
   }
@@ -7186,7 +7248,8 @@ class AppState extends ChangeNotifier {
       await audio.load();
       await pkwdwpl.load();
       await nmeaGps.load();
-      await box.load();
+      await box.load();
+      await k10.load();
       // 远程限制名单：启动就查一次（放在配置载入之后 —— 要用到 myFullCall）。
       // ⚠ 用 timeout 把"等它"限制在 400ms：只有 prefs 读 + 缓存比对这么快。
       // 联网那份**不会**被取消（超时只是不再等它），会在后台跑完并自己通知 ——
@@ -7676,6 +7739,7 @@ class AppState extends ChangeNotifier {
     _wireAudio();
     _wirePkwdwpl();
     _wireBox();
+    _wireK10();
     _wireNmeaGps();
     _wireAcnLink();
     // 蓝牙心率带：状态变化只影响 UI 与信标备注，通知一次即可。
@@ -8117,6 +8181,7 @@ class AppState extends ChangeNotifier {
     // TNC 同样有 reader/writer 线程与 socket。
     unawaited(pkwdwpl.disconnect(manual: false));
     nmeaGps.dispose();
+    k10.dispose();
     unawaited(box.disconnect(manual: false));
     unawaited(tnc.disconnect(manual: false));
     unawaited(audio.disconnect(manual: false));
@@ -8523,6 +8588,36 @@ class AppState extends ChangeNotifier {
     };
   }
 
+  /// K10 Pro 只读链路的接线：报文直接进 APRS 解析管线。
+  ///
+  /// `rf: true` 让「台站已听到」、RF→IS 网关等逻辑与 TNC 完全一致；
+  /// `_rxSource` 只用于日志归属，不会把 K10 当成可发射来源。
+  void _wireK10() {
+    k10.onLine = (line) {
+      if (_disposed) return;
+      _onAprsLine(line, rf: true, source: srcK10);
+    };
+    k10.onClosed = () {
+      if (_disposed) return;
+      _setLinkUp(srcK10, false);
+      final manual = _userDisconnected;
+      _log(
+        manual ? LogLevel.info : LogLevel.warn,
+        'K10',
+        manual ? '已手动断开 K10 Pro' : 'K10 Pro 链路断开，稍后自动重连',
+      );
+      _notify();
+      _updateNotification();
+      if (!_userDisconnected && k10.config.autoReconnect) {
+        _scheduleReconnectIfNeeded();
+      }
+    };
+    k10.onStateChanged = () {
+      if (_disposed) return;
+      if (k10On) _notifyRx();
+    };
+  }
+
   void _wirePkwdwpl() {
     pkwdwpl.onFix = (fix) {
       if (_disposed) return;
@@ -8797,6 +8892,7 @@ class AppState extends ChangeNotifier {
       if (pkwdwplOn && !isUp(srcPkwdwpl)) await _connectPkwdwpl();
       if (nmeaGpsOn && !isUp(srcNmeaGps)) await _connectNmeaGps();
       if (boxOn && !box.connected) await _connectBox();
+      if (k10On && !k10.connected) await _connectK10();
     } finally {
       _connectingAll = false;
     }
@@ -9535,6 +9631,27 @@ class AppState extends ChangeNotifier {
     if (ok) {
       _log(LogLevel.info, '盒子', '已连接 ${box.device?.label ?? ''}');
     }
+  }
+
+  /// 自动连接 K10 Pro（只读，不影响 APRS-IS/TNC 的收发）。
+  Future<void> _connectK10() async {
+    if (k10.connected) return;
+    final conflict = await guardDeviceConnect(srcK10);
+    if (conflict != null) {
+      k10.lastError = conflict;
+      k10.lastDetail = conflict;
+      _setLinkUp(srcK10, false);
+      _log(LogLevel.warn, 'K10', '设备被其它链路占用，暂时不连接 K10 Pro');
+      return;
+    }
+    final ok = await k10.connect();
+    _setLinkUp(srcK10, ok);
+    if (ok) {
+      _log(LogLevel.info, 'K10', '已连接 ${k10.device?.label ?? ''}，只读接收 APRS');
+    } else {
+      _log(LogLevel.warn, 'K10', '连接失败：${k10.lastError}');
+    }
+    _notify();
   }
 
   Future<void> _connectPkwdwpl() async {
@@ -10785,6 +10902,10 @@ class AppState extends ChangeNotifier {
     if (boxOn) {
       await box.restart();
       _setLinkUp(srcBox, box.connected);
+    }
+    if (k10On) {
+      await k10.restart();
+      _setLinkUp(srcK10, k10.connected);
     }
     if (!aprsIsOn) {
       _notify();

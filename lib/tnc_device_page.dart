@@ -263,8 +263,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
       _toast(S.of(context).kissNeedConnected, color: C.orange);
       return;
     }
-    if (tnc.config.framing == TncFramingMode.ax25Hdlc ||
-        tnc.config.framing == TncFramingMode.uvK10) {
+    if (tnc.config.framing == TncFramingMode.ax25Hdlc) {
       // 原始 HDLC 没有 KISS 参数可下发；这里只把串口/设备设置重新应用。
       if (tnc.device?.needsBaud == true) {
         await tnc.disconnect();
@@ -443,7 +442,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
           options: const [
             TncFramingMode.kiss,
             TncFramingMode.ax25Hdlc,
-            TncFramingMode.uvK10,
           ],
           labelOf: (m) => switch (m) {
             TncFramingMode.kiss => s.tncFramingKiss,

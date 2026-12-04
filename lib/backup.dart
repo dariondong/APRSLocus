@@ -270,6 +270,8 @@ const List<BackupGroupSpec> kBackupGroups = [
     // 外接 GPS（蓝牙 SPP / NMEA 0183）：绑定的模组与严格校验开关。
     // 与上面几条同属「链路配置」，缺了它换机后要重新配对一次模组。
     'gpsConfigJson', 'gpsDeviceJson',
+    // 泉盛 K10 Pro 的 BLE 只读接收：设备绑定与自动重连开关同属链路配置。
+    'k10ConfigJson', 'k10DeviceJson',
   ]),
   // 台站与联系人：整份 stations JSON（收藏/手动添加/备注）+ 本地屏蔽列表
   // （用户主动隐藏的台站，属于「用户自己攒的台站偏好」，换机后应保留）。

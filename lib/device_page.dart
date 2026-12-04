@@ -8,6 +8,7 @@ import 'ext_gps_device_page.dart';
 import 'garmin_page.dart';
 import 'hr_page.dart';
 import 'ic705_device_page.dart';
+import 'k10_device_page.dart';
 import 'link_test_card.dart';
 import 'pkwdwpl_device_page.dart';
 import 'platform_caps.dart';
@@ -227,11 +228,17 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
       AppState.srcAprsIs,
       AppState.srcAcn,
       AppState.srcTnc,
+      AppState.srcK10,
       AppState.srcAudio,
       AppState.srcPkwdwpl,
       AppState.srcNmeaGps,
     ]) {
-      if (!state.enabledSources.contains(src)) continue;
+      // K10 不在 enabledSources（它不能发射），但连接后同样要出现在链路摘要里。
+      if (src == AppState.srcK10) {
+        if (!state.k10On && !state.k10.connected) continue;
+      } else if (!state.enabledSources.contains(src)) {
+        continue;
+      }
       final up = state.isUp(src);
       final isTx = state.posTxHas(src) || state.dataSourceMsg == src;
       final isIcom = src == AppState.srcAudio &&
@@ -241,6 +248,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         AppState.srcAprsIs => s.dataSourceAprsIs,
         AppState.srcAcn => s.acnCardTitle,
         AppState.srcTnc => s.dataSourceTnc,
+        AppState.srcK10 => s.k10DeviceTitle,
         AppState.srcAudio =>
           isIcom ? 'WLAN 电台（${radioModel.id}）' : s.dataSourceAudio,
         AppState.srcPkwdwpl => s.dataSourcePkwdwpl,
@@ -250,6 +258,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         AppState.srcAprsIs => '${state.aprs.server}:${state.aprs.port}',
         AppState.srcAcn => '${state.acnServer}:${state.acnPort}',
         AppState.srcTnc => state.tnc.device?.label ?? s.tncNotBound,
+        AppState.srcK10 => state.k10.device?.label ?? s.tncNotBound,
         AppState.srcPkwdwpl =>
           state.pkwdwpl.device?.label ?? s.tncNotBound,
         AppState.srcNmeaGps =>
@@ -265,13 +274,16 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         AppState.srcAcn => s.notifRx('${state.acnRx}'),
         AppState.srcTnc => s.tncStats(
             '${state.tnc.rxFrames}', '${state.tnc.txFrames}'),
+        AppState.srcK10 => '${s.k10Frames} ${state.k10.rxFrames}',
         AppState.srcPkwdwpl => s.pkwdwplStats('${state.pkwdwpl.rxFrames}'),
         AppState.srcNmeaGps => s.extGpsStats('${state.nmeaGps.fixes}'),
         _ => s.tncStats(
             '${state.audio.rxFrames}', '${state.audio.txFrames}'),
       };
       // 只读链路额外标一下：否则「只有收没有发」看着像统计坏了
-      final badge = (src == AppState.srcPkwdwpl || src == AppState.srcNmeaGps)
+      final badge = (src == AppState.srcPkwdwpl ||
+              src == AppState.srcNmeaGps ||
+              src == AppState.srcK10)
           ? ' · ${s.pkwdwplRxOnly}'
           : (isTx ? ' · ${s.dataSourceTxBadge}' : '');
       rows.add(SettingsRow2(
@@ -314,6 +326,20 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           page: TncDevicePage(state: state),
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
+        ),
+        // 泉盛 UV-K10 Pro 是**只读 APRS 接收端**，不是 TNC：
+        // 单独一页，避免用户去 TNC 页找 KISS 配置。
+        _entry(
+          context,
+          icon: Icons.radio_rounded,
+          color: C.orange,
+          title: s.k10DeviceTitle,
+          desc: state.k10.connected
+              ? '${s.connected} · ${s.k10Frames} ${state.k10.rxFrames}'
+              : (state.k10On ? s.k10WaitingDesc : s.k10DeviceDesc),
+          page: K10DevicePage(state: state),
+          disabled: !k10PlatformSupported,
+          disabledReason: s.k10Unsupported,
         ),
         _entry(
           context,

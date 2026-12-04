@@ -79,6 +79,21 @@ TncTransport createBoxTransport() {
   }
 }
 
+/// 泉盛 UV-K10 Pro 的 BLE 串口（只读 APRS）。
+///
+/// 只走 BLE，不枚举 SPP / USB / 桌面 COM，避免设备页混入无关端口。
+/// 原生侧复用 [TncNativeBle] 的扫描 / GATT 收发，但通道是独立的。
+TncTransport createK10Transport() {
+  if (kIsWeb) return TncDesktopSerial();
+  switch (defaultTargetPlatform) {
+    case TargetPlatform.android:
+    case TargetPlatform.iOS:
+      return TncNativeBle();
+    default:
+      return TncDesktopSerial();
+  }
+}
+
 /// 外接 GPS（NMEA 0183）的传输层。
 ///
 /// 模组只有一条线 —— 蓝牙 SPP，所以这里**不带 USB 自动选路**：

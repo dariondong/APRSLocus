@@ -1,0 +1,274 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'kiss.dart' show Ax25;
+import 'net/tnc.dart';
+import 'tnc_framing.dart';
+
+/// 泉盛 Quansheng UV-K10 Pro 的只读 APRS 链路。
+///
+/// 它**不是 TNC**：电台不提供 KISS 接口，也不接受本机发射。蓝牙串口上
+/// 跑的是泉盛自己的 `AB CD … DC BA` 帧，因此这里单独实现一条接收链路，
+/// 不占用 [TncLink]、不参与数据源选择，也不向电台写任何业务数据。
+///
+/// 数据流：
+/// ```text
+/// BLE 串口字节 -> UvK10Framing（帧头/CRC/可选 XOR）
+///              -> AX.25 帧 -> TNC2 文本 -> AppState._onAprsLine
+/// ```
+class K10Config {
+  /// 用户是否启用接收。连接成功后置 true；手动断开置 false。
+  /// 下次启动时 AppState 会据此自动连接。
+  bool enabled;
+
+  /// 意外掉线后是否自动重连。
+  bool autoReconnect;
+
+  K10Config({this.enabled = false, this.autoReconnect = true});
+
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        'autoReconnect': autoReconnect,
+      };
+
+  static K10Config fromJson(Object? j) {
+    final c = K10Config();
+    if (j is! Map) return c;
+    if (j['enabled'] is bool) c.enabled = j['enabled'] as bool;
+    if (j['autoReconnect'] is bool) c.autoReconnect = j['autoReconnect'] as bool;
+    return c;
+  }
+}
+
+/// K10 链路状态码，UI 只做本地化映射。
+class K10Status {
+  static const String idle = 'idle';
+  static const String connecting = 'connecting';
+  static const String connected = 'connected';
+  static const String noDevice = 'no-device';
+  static const String unsupported = 'unsupported';
+  static const String openFailed = 'open-failed';
+  static const String closed = 'closed';
+  static const String error = 'error';
+}
+
+/// 只读 K10 链路。
+class K10Link {
+  K10Link({TncTransport? transport}) : _t = transport ?? createK10Transport() {
+    _framing.onRaw = (payload) {
+      final hex = payload
+          .take(32)
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join(' ');
+      _log('原始数据 ${payload.length}B：$hex'
+          '${payload.length > 32 ? ' …' : ''}');
+    };
+    _t.onBytes = _onBytes;
+    _t.onClosed = _onClosed;
+    _t.onStatus = (s) => lastDetail = s;
+  }
+
+  final TncTransport _t;
+  final UvK10Framing _framing = UvK10Framing();
+
+  final K10Config config = K10Config();
+
+  /// 已绑定的 BLE 设备；下次启动自动重连。
+  TncDevice? device;
+
+  /// 最近一次扫描到的设备。
+  List<TncDevice> devices = const [];
+
+  bool connecting = false;
+  bool connected = false;
+
+  String status = K10Status.idle;
+  String lastDetail = '';
+  String lastError = '';
+
+  int rxFrames = 0;
+  int rxBytes = 0;
+  DateTime? lastRxAt;
+
+  /// 最近一条成功解析的 TNC2 报文，便于设备页直接看到收到了什么。
+  String? lastLine;
+
+  /// 链路日志，最多 100 条。
+  final List<String> log = [];
+
+  void Function(String line)? onLine;
+  void Function()? onClosed;
+  void Function()? onStateChanged;
+
+  bool get up => connected;
+
+  void _log(String s) {
+    final ts = DateTime.now().toIso8601String().substring(11, 19);
+    log.insert(0, '$ts  $s');
+    if (log.length > 100) log.removeRange(100, log.length);
+  }
+
+  List<String> get logs => List.unmodifiable(log);
+
+  Future<bool> supported() => _t.supported;
+
+  Future<bool> requestPermissions() => _t.requestPermissions();
+
+  Future<List<TncDevice>> scan() async {
+    devices = await _t.listDevices();
+    _log('扫描到 ${devices.length} 个 BLE 设备');
+    onStateChanged?.call();
+    return devices;
+  }
+
+  void bind(TncDevice? d) {
+    device = d;
+    lastError = '';
+    _log(d == null ? '已解除绑定' : '绑定 ${d.label}');
+    unawaited(_persistDevice());
+    onStateChanged?.call();
+  }
+
+  Future<bool> connect([TncDevice? d]) async {
+    final target = d ?? device;
+    if (connecting) {
+      lastError = 'busy';
+      _log('正在连接中，请稍后再试');
+      return false;
+    }
+    if (connected && target != null && device?.id == target.id) return true;
+    if (target == null) {
+      status = K10Status.noDevice;
+      lastError = 'no-device';
+      onStateChanged?.call();
+      return false;
+    }
+    if (!await supported()) {
+      status = K10Status.unsupported;
+      lastError = 'unsupported';
+      _log('当前平台不支持 BLE 串口');
+      onStateChanged?.call();
+      return false;
+    }
+    device = target;
+    unawaited(_persistDevice());
+    connecting = true;
+    status = K10Status.connecting;
+    lastError = '';
+    _framing.reset();
+    onStateChanged?.call();
+    _log('连接 ${target.label}…');
+    final err = await _t.connect(target);
+    connecting = false;
+    if (err != null) {
+      connected = false;
+      lastError = err;
+      lastDetail = err;
+      status = err.startsWith('open-') ? K10Status.openFailed : K10Status.error;
+      _log('连接失败：$err');
+      onStateChanged?.call();
+      return false;
+    }
+    connected = true;
+    status = K10Status.connected;
+    lastError = '';
+    _log('已连接 ${target.label}，等待 APRS 帧');
+    onStateChanged?.call();
+    return true;
+  }
+
+  Future<void> disconnect({bool manual = true}) async {
+    // 先置 false，避免底层异步 closed 回调把「手动断开」当成掉线。
+    connected = false;
+    connecting = false;
+    status = K10Status.idle;
+    _framing.reset();
+    await _t.disconnect();
+    if (manual) _log('已断开');
+    onStateChanged?.call();
+  }
+
+  Future<bool> restart() async {
+    _log('正在重启链路…');
+    await disconnect(manual: false);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    return connect();
+  }
+
+  void _onClosed() {
+    if (!connected) return;
+    connected = false;
+    status = K10Status.closed;
+    _log('链路已断开');
+    onStateChanged?.call();
+    onClosed?.call();
+  }
+
+  void _onBytes(List<int> bytes) {
+    rxBytes += bytes.length;
+    for (final frame in _framing.feed(bytes)) {
+      final tnc2 = Ax25.decodeToTnc2(frame);
+      if (tnc2 == null) {
+        _log('收到无法解析的 AX.25 帧（${frame.length}B）');
+        continue;
+      }
+      rxFrames++;
+      lastRxAt = DateTime.now();
+      lastLine = tnc2;
+      onLine?.call(tnc2);
+    }
+    onStateChanged?.call();
+  }
+
+  /// K10 链路只读，任何发送请求都拒绝。
+  String? send(String raw) {
+    lastError = 'read-only';
+    _log('只读链路已拒绝发送：$raw');
+    return lastError;
+  }
+
+  static const _kConfig = 'k10ConfigJson';
+  static const _kDevice = 'k10DeviceJson';
+
+  Future<void> load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final c = p.getString(_kConfig);
+      if (c != null && c.isNotEmpty) {
+        final parsed = K10Config.fromJson(jsonDecode(c));
+        config
+          ..enabled = parsed.enabled
+          ..autoReconnect = parsed.autoReconnect;
+      }
+      final d = p.getString(_kDevice);
+      if (d != null && d.isNotEmpty) device = TncDevice.fromJson(jsonDecode(d));
+    } catch (_) {}
+  }
+
+  Future<void> persistConfig() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_kConfig, jsonEncode(config.toJson()));
+    } catch (_) {}
+  }
+
+  Future<void> _persistDevice() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (device == null) {
+        await p.remove(_kDevice);
+      } else {
+        await p.setString(_kDevice, jsonEncode(device!.toJson()));
+      }
+    } catch (_) {}
+  }
+
+  void dispose() {
+    _t.onBytes = null;
+    _t.onClosed = null;
+    _t.onStatus = null;
+    unawaited(_t.disconnect());
+  }
+}

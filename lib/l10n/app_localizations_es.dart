@@ -3339,6 +3339,55 @@ class AppLocalizationsEs extends AppLocalizations {
       'Vincula el puerto del equipo y revisa la recepción de puntos de ruta';
 
   @override
+  String get k10DeviceTitle => 'Quansheng UV-K10 Pro';
+
+  @override
+  String get k10DeviceDesc =>
+      'Lee por BLE el APRS que recibe el UV-K10 Pro (solo recepción)';
+
+  @override
+  String get k10WaitingDesc => 'Activado · esperando la radio';
+
+  @override
+  String get k10Unsupported =>
+      'La recepción BLE del UV-K10 Pro solo está disponible en Android';
+
+  @override
+  String get k10BindTitle => 'Conexión de la radio';
+
+  @override
+  String get k10BindSubtitle =>
+      'Activa APRS y Bluetooth en el menú de la radio, luego escanea y elige el dispositivo';
+
+  @override
+  String get k10ReadOnly => 'Solo recepción · no se envía nada a la radio';
+
+  @override
+  String get k10Hint =>
+      'Al conectar, las estaciones APRS que recibe la radio aparecen en el mapa automáticamente. Si no llega nada, comprueba que el canal actual tenga tráfico APRS y revisa las tramas en el registro.';
+
+  @override
+  String get k10StatTitle => 'Estadísticas de recepción';
+
+  @override
+  String get k10Frames => 'Tramas recibidas';
+
+  @override
+  String get k10LastRx => 'Última recepción';
+
+  @override
+  String get k10RxBytes => 'Bytes recibidos';
+
+  @override
+  String get k10LastFrame => 'Última trama';
+
+  @override
+  String get k10NoFrame => 'Aún no hay tramas APRS';
+
+  @override
+  String get k10LogEmpty => 'Aún no hay registro de K10';
+
+  @override
   String get pkwdwplBindTitle => 'Vinculación y estado';
 
   @override

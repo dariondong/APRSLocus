@@ -162,8 +162,12 @@ class TncConfig {
     int i(String k, int fb) => (j[k] as num?)?.toInt() ?? fb;
     bool b(String k, bool fb) => j[k] is bool ? j[k] as bool : fb;
     String s(String k, String fb) => j[k]?.toString() ?? fb;
+    // K10 Pro 已独立成「只读 APRS 接收」设备，不再作为 TNC 帧格式出现；
+    // 旧版本保存的 uvK10 回落到标准 KISS，避免 TNC 页出现无法选择的模式。
+    var framing = TncFramingMode.fromWire(j['framing']);
+    if (framing == TncFramingMode.uvK10) framing = TncFramingMode.kiss;
     return TncConfig(
-      framing: TncFramingMode.fromWire(j['framing']),
+      framing: framing,
       toCall: s('toCall', c.toCall),
       txDelayMs: i('txDelayMs', c.txDelayMs),
       txTailMs: i('txTailMs', c.txTailMs),
@@ -322,24 +326,10 @@ class TncLink {
     // 用户可能手点了扫描列表里 SPP 那份同名 walkie-talkie，
     // 这里同样纠正一次，避免把错误的 kind 又写回持久化。
     device = d == null ? null : _migrateLegacyKind(d);
-    // 泉盛 UV-K10 Pro 的 BLE 数据不是 KISS；如果当前还是默认 KISS，
-    // 绑定这台设备时自动切到 K10 帧格式，省得用户再去翻高级设置。
-    if (device != null &&
-        _looksLikeK10(device!) &&
-        config.framing == TncFramingMode.kiss) {
-      config.framing = TncFramingMode.uvK10;
-      _log('检测到泉盛 K10 Pro，帧格式切换为 ${config.framing.wireName}');
-      unawaited(persistConfig());
-    }
     lastError = '';
     _log(device == null ? '解除绑定' : '绑定 ${device!.label}');
     unawaited(_persistDevice());
     onStateChanged?.call();
-  }
-
-  static bool _looksLikeK10(TncDevice d) {
-    final n = '${d.name} ${d.id}'.toUpperCase();
-    return n.contains('K10') || n.contains('UV-K10') || n.contains('UVK10');
   }
 
   Future<bool> connect([TncDevice? d]) async {
@@ -369,10 +359,6 @@ class TncLink {
     }
     device = target;
     unawaited(_persistDevice());
-    if (_looksLikeK10(target) && config.framing == TncFramingMode.kiss) {
-      config.framing = TncFramingMode.uvK10;
-      unawaited(persistConfig());
-    }
     connecting = true;
     status = TncStatus.connecting;
     lastError = '';

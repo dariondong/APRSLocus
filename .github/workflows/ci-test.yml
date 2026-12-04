@@ -585,6 +585,8 @@ jobs:
         run: flutter test test/settings_shell_test.dart
       - name: Test TNC framing (KISS / raw AX.25 HDLC)
         run: flutter test test/tnc_framing_test.dart
+      - name: Test K10 read-only APRS link
+        run: flutter test test/k10_test.dart
       - name: Test audio backend config
         run: flutter test test/audio_config_test.dart
       - name: Test rigctld reuse

@@ -3322,6 +3322,56 @@ class AppLocalizationsId extends AppLocalizations {
       'Pasangkan port radio dan lihat status penerimaan waypoint';
 
   @override
+  String get k10DeviceTitle => 'Quansheng UV-K10 Pro';
+
+  @override
+  String get k10DeviceDesc =>
+      'Baca APRS yang diterima UV-K10 Pro lewat BLE (hanya terima)';
+
+  @override
+  String get k10WaitingDesc => 'Aktif · menunggu radio';
+
+  @override
+  String get k10Unsupported =>
+      'Penerimaan BLE UV-K10 Pro hanya tersedia di Android';
+
+  @override
+  String get k10BindTitle => 'Koneksi radio';
+
+  @override
+  String get k10BindSubtitle =>
+      'Aktifkan APRS dan Bluetooth di menu radio, lalu pindai dan pilih perangkat';
+
+  @override
+  String get k10ReadOnly =>
+      'Hanya terima · tidak ada data yang dikirim ke radio';
+
+  @override
+  String get k10Hint =>
+      'Setelah terhubung, stasiun APRS yang diterima radio muncul otomatis di peta. Jika tidak ada data, pastikan kanal saat ini memiliki lalu lintas APRS dan periksa frame mentah di log.';
+
+  @override
+  String get k10StatTitle => 'Statistik penerimaan';
+
+  @override
+  String get k10Frames => 'Frame diterima';
+
+  @override
+  String get k10LastRx => 'Terakhir diterima';
+
+  @override
+  String get k10RxBytes => 'Byte diterima';
+
+  @override
+  String get k10LastFrame => 'Frame terakhir';
+
+  @override
+  String get k10NoFrame => 'Belum ada frame APRS';
+
+  @override
+  String get k10LogEmpty => 'Belum ada log K10';
+
+  @override
   String get pkwdwplBindTitle => 'Pemasangan perangkat dan status';
 
   @override

@@ -422,9 +422,9 @@ CL = [
         'ver': 'v2.2.20', 'date': '2026-12-03',
         'items': [
             ('new',
-             T('设备列表识别泉盛 UV-K10 Pro：解析 BLE 自定义帧读取 APRS 数据（只读）；名称含 K10 时自动切换帧格式。',
-               '裝置列表識別泉盛 UV-K10 Pro：解析 BLE 自訂幀讀取 APRS 資料（唯讀）；名稱含 K10 時自動切換幀格式。',
-               'Device list recognises the Quansheng UV-K10 Pro: parses its custom BLE frames for APRS data (read-only); devices whose name contains K10 switch framing automatically.')),
+             T('新增独立的「泉盛 UV-K10 Pro」设备页：扫描并连接 BLE 读取电台收到的 APRS（只读），不是 TNC。',
+               '新增獨立的「泉盛 UV-K10 Pro」裝置頁：掃描並連接 BLE 讀取電台收到的 APRS（唯讀），不是 TNC。',
+               'Added a dedicated Quansheng UV-K10 Pro device page: scan and connect over BLE to read the APRS the radio receives (receive-only); it is not a TNC.')),
             ('new',
              T('台站面板新增「在奥维地图打开」：通过奥维 Web 第三方接口定位并加临时标签；失败时自动复制坐标。',
                '臺站面板新增「在奧維地圖開啟」：透過奧維 Web 第三方介面定位並加臨時標籤；失敗時自動複製座標。',

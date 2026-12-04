@@ -6014,6 +6014,96 @@ abstract class AppLocalizations {
   /// **'绑定电台端口 · 查看航点接收状态'**
   String get pkwdwplDeviceDesc;
 
+  /// No description provided for @k10DeviceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'泉盛 UV-K10 Pro'**
+  String get k10DeviceTitle;
+
+  /// No description provided for @k10DeviceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'通过 BLE 读取 UV-K10 Pro 收到的 APRS（只读）'**
+  String get k10DeviceDesc;
+
+  /// No description provided for @k10WaitingDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用 · 等待连接电台'**
+  String get k10WaitingDesc;
+
+  /// No description provided for @k10Unsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅 Android 支持 UV-K10 Pro 的 BLE 接收'**
+  String get k10Unsupported;
+
+  /// No description provided for @k10BindTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台连接'**
+  String get k10BindTitle;
+
+  /// No description provided for @k10BindSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在电台菜单里打开 APRS 与蓝牙，再扫描并选择设备'**
+  String get k10BindSubtitle;
+
+  /// No description provided for @k10ReadOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只读接收 · 不会向电台发送任何数据'**
+  String get k10ReadOnly;
+
+  /// No description provided for @k10Hint.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接后，电台收到的 APRS 台站会自动出现在地图上；长期没有数据时，确认当前频道有 APRS 流量，并在下方日志查看原始帧。'**
+  String get k10Hint;
+
+  /// No description provided for @k10StatTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'接收统计'**
+  String get k10StatTitle;
+
+  /// No description provided for @k10Frames.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收报文'**
+  String get k10Frames;
+
+  /// No description provided for @k10LastRx.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近接收'**
+  String get k10LastRx;
+
+  /// No description provided for @k10RxBytes.
+  ///
+  /// In zh, this message translates to:
+  /// **'接收字节'**
+  String get k10RxBytes;
+
+  /// No description provided for @k10LastFrame.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近一条报文'**
+  String get k10LastFrame;
+
+  /// No description provided for @k10NoFrame.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未收到 APRS 报文'**
+  String get k10NoFrame;
+
+  /// No description provided for @k10LogEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无 K10 日志'**
+  String get k10LogEmpty;
+
   /// No description provided for @pkwdwplBindTitle.
   ///
   /// In zh, this message translates to:
