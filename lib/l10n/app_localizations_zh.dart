@@ -9005,6 +9005,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get packetSrcAudio => '声卡';
 
   @override
+  String get packetSrcK10 => 'K10';
+
+  @override
   String get packetSrcPkwdwpl => 'Kenwood';
 
   @override
@@ -20125,6 +20128,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get packetSrcAudio => '音效卡';
+
+  @override
+  String get packetSrcK10 => 'K10';
 
   @override
   String get packetSrcPkwdwpl => 'Kenwood';

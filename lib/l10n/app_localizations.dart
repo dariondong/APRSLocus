@@ -16364,6 +16364,12 @@ abstract class AppLocalizations {
   /// **'声卡'**
   String get packetSrcAudio;
 
+  /// No description provided for @packetSrcK10.
+  ///
+  /// In zh, this message translates to:
+  /// **'K10'**
+  String get packetSrcK10;
+
   /// No description provided for @packetSrcPkwdwpl.
   ///
   /// In zh, this message translates to:

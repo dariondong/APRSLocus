@@ -9409,6 +9409,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get packetSrcAudio => 'Kartu suara';
 
   @override
+  String get packetSrcK10 => 'K10';
+
+  @override
   String get packetSrcPkwdwpl => 'Kenwood';
 
   @override

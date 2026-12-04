@@ -4115,6 +4115,7 @@
   "packetSrcAprsIs": "APRS-IS",
   "packetSrcTnc": "TNC",
   "packetSrcAudio": "Kartu suara",
+  "packetSrcK10": "K10",
   "packetSrcPkwdwpl": "Kenwood",
   "audioTxAmplitude": "Amplitudo keluaran (0.05–1.0)",
   "audioTxAmplitudeTip": "Amplitudo relatif gelombang TX. Clipping (≥99%) menimbulkan harmonisa dan merusak spektrum FSK; terlalu rendah membuat SNR lawan kurang. Nilai 0.6 menyisakan ~4 dB margin; coba 0.5–0.7 ke radio lalu lihat puncak di diagnostik TX.",

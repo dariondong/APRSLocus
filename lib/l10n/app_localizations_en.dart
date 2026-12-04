@@ -9395,6 +9395,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get packetSrcAudio => 'Soundcard';
 
   @override
+  String get packetSrcK10 => 'K10';
+
+  @override
   String get packetSrcPkwdwpl => 'Kenwood';
 
   @override

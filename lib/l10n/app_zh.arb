@@ -4780,6 +4780,7 @@
   "packetSrcAprsIs": "APRS-IS",
   "packetSrcTnc": "TNC",
   "packetSrcAudio": "声卡",
+  "packetSrcK10": "K10",
   "packetSrcPkwdwpl": "Kenwood",
   "audioTxAmplitude": "输出幅度（0.05~1.0）",
   "audioTxAmplitudeTip": "发射波形的相对幅度。削顶（≥99%）会产生谐波、直接毁掉 FSK 频谱；过低则对端信噪比不够。默认 0.6 留约 4dB 余量；接电台时先试 0.5~0.7，再看「发射体检」的峰值。",

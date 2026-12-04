@@ -105,6 +105,8 @@ class _PacketsPageState extends State<PacketsPage> {
         return l.packetSrcAudio;
       case AppState.srcPkwdwpl:
         return l.packetSrcPkwdwpl;
+      case AppState.srcK10:
+        return l.packetSrcK10;
       case AppState.srcAcn:
         return l.packetSrcAcn;
       default:
@@ -123,6 +125,8 @@ class _PacketsPageState extends State<PacketsPage> {
         return C.orange;
       case AppState.srcPkwdwpl:
         return C.purple;
+      case AppState.srcK10:
+        return C.orange;
       case AppState.srcAcn:
         return C.cyan;
       default:

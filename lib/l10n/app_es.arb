@@ -4115,6 +4115,7 @@
   "packetSrcAprsIs": "APRS-IS",
   "packetSrcTnc": "TNC",
   "packetSrcAudio": "Tarjeta de sonido",
+  "packetSrcK10": "K10",
   "packetSrcPkwdwpl": "Kenwood",
   "audioTxAmplitude": "Amplitud de salida (0.05–1.0)",
   "audioTxAmplitudeTip": "Amplitud relativa de la onda TX. El recorte (≥99%) genera armónicos y destruye el espectro FSK; un nivel muy bajo deja al receptor sin SNR. El valor 0.6 deja ~4 dB de margen; empieza en 0.5–0.7 hacia un equipo y observa el pico en el diagnóstico de TX.",

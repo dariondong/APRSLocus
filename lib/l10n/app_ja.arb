@@ -4115,6 +4115,7 @@
   "packetSrcAprsIs": "APRS-IS",
   "packetSrcTnc": "TNC",
   "packetSrcAudio": "サウンドカード",
+  "packetSrcK10": "K10",
   "packetSrcPkwdwpl": "Kenwood",
   "audioTxAmplitude": "出力振幅（0.05~1.0）",
   "audioTxAmplitudeTip": "送信波形の相対振幅。クリップ（≥99%）は高調波を生み FSK スペクトルを壊し、低すぎると相手のSNRが足りません。既定 0.6 は約 4dB の余裕。無線機へは 0.5~0.7 から試し、送信診断のピークを確認してください。",
