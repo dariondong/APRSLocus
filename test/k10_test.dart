@@ -94,6 +94,38 @@ void main() {
       expect(link.lastRxAt, isNotNull);
     });
 
+    test('原厂 0x02E1 上报按有效长度解出 APRS 报文', () async {
+      final t = _FakeTransport();
+      final link = K10Link(transport: t);
+      final got = <String>[];
+      link.onLine = got.add;
+      await link.connect(
+        const TncDevice(id: 'AA:BB:CC:DD:EE:FF', name: 'K10 PRO', kind: 'ble'),
+      );
+
+      const tnc2 = 'N0CALL>APRS:>K10 report';
+      final ax25 = Ax25.encodeTnc2(tnc2)!;
+      final payload = Uint8List(8 + 128)..fillRange(8, 8 + 128, 0xA5);
+      final header = ByteData.sublistView(payload)
+        ..setUint16(0, 0x02E1, Endian.little)
+        ..setUint16(2, payload.length - 4, Endian.little)
+        ..setUint16(4, ax25.length, Endian.little);
+      payload.setRange(8, 8 + ax25.length, ax25);
+
+      final wire = _wrapK10(payload);
+      t.onBytes!(wire.sublist(0, 20));
+      expect(got, isEmpty);
+      t.onBytes!(wire.sublist(20));
+      expect(got, [tnc2]);
+      expect(link.rxFrames, 1);
+      expect(link.rxBytes, wire.length);
+
+      header.setUint16(4, 129, Endian.little);
+      t.onBytes!(_wrapK10(payload));
+      expect(got, [tnc2]);
+      expect(link.rxFrames, 1);
+    });
+
     test('只读链路拒绝发送', () async {
       final link = K10Link(transport: _FakeTransport());
       expect(link.send('BG7LZQ>APRS:test'), 'read-only');
