@@ -91,6 +91,7 @@ class BleTncManager(
 
     private var gatt: BluetoothGatt? = null
     private var txChar: BluetoothGattCharacteristic? = null
+    private var writeChar: BluetoothGattCharacteristic? = null
     private var mtu = DEFAULT_WRITE_CHUNK + 3
     private var connected = false
 
@@ -143,6 +144,7 @@ class BleTncManager(
         }
         gatt = null
         txChar = null
+        writeChar = null
         sink = null
         onLinkChanged()
     }
@@ -300,6 +302,7 @@ class BleTncManager(
                 val wasConnecting = pendingConnect != null
                 connected = false
                 txChar = null
+                writeChar = null
                 writeQueue.clear()
                 writing = false
                 try {
@@ -324,41 +327,40 @@ class BleTncManager(
                 failConnect("SERVICES_FAILED", "发现服务失败（$status）")
                 return
             }
-            // 优先 FFE1；退而求其次找「可写 + 可通知」的特征
-            var ch: BluetoothGattCharacteristic? = null
+            // 优先 FFE1；退而求其次分别找「可通知」和「可写」特征。
+            // 泉盛 UV-K10 Pro 等模块的串口收/发可能是两个不同特征，
+            // 不能再要求同一个特征同时具备 WRITE + NOTIFY。
+            var notify: BluetoothGattCharacteristic? = null
+            var write: BluetoothGattCharacteristic? = null
             for (svc in g.services ?: emptyList()) {
                 for (c in svc.characteristics ?: emptyList()) {
+                    val p = c.properties
+                    val canNotify = (p and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) ||
+                        (p and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0)
+                    val canWrite = (p and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) ||
+                        (p and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0)
                     if (c.uuid == SPP_CHAR) {
-                        ch = c
-                        break
+                        if (canNotify) notify = c
+                        if (canWrite) write = c
                     }
-                }
-                if (ch != null) break
-            }
-            if (ch == null) {
-                outer@ for (svc in g.services ?: emptyList()) {
-                    for (c in svc.characteristics ?: emptyList()) {
-                        val p = c.properties
-                        if ((p and BluetoothGattCharacteristic.PROPERTY_WRITE != 0 ||
-                                p and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) &&
-                            p and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
-                        ) {
-                            ch = c
-                            break@outer
-                        }
-                    }
+                    if (notify == null && canNotify) notify = c
+                    if (write == null && canWrite) write = c
                 }
             }
-            if (ch == null) {
-                failConnect("NO_CHAR", "该设备没有 KISS 串口特征（FFE1）")
+            // 只有一个特征时，收/发都用它（旧模块 FFE1 就是这种）。
+            val n = notify ?: write
+            if (n == null) {
+                failConnect("NO_CHAR", "该设备没有可读写的 BLE 串口特征")
                 try { g.disconnect() } catch (_: Exception) {}
                 return
             }
-            txChar = ch
+            val w = write ?: n
+            txChar = n
+            writeChar = w
             try {
                 // 订阅通知：本地开关 + CCCD，两者缺一不可
-                g.setCharacteristicNotification(ch, true)
-                ch.getDescriptor(CCCD)?.let { d ->
+                g.setCharacteristicNotification(n, true)
+                n.getDescriptor(CCCD)?.let { d ->
                     d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
                     g.writeDescriptor(d)
                 }
@@ -433,6 +435,7 @@ class BleTncManager(
         }
         gatt = null
         txChar = null
+        writeChar = null
         connected = false
         val dev = try {
             a.getRemoteDevice(address)
@@ -488,6 +491,7 @@ class BleTncManager(
         }
         gatt = null
         txChar = null
+        writeChar = null
         emit(mapOf("type" to "state", "state" to "closed", "reason" to "已断开"))
         onLinkChanged()
     }
@@ -514,7 +518,7 @@ class BleTncManager(
     @Suppress("DEPRECATION")
     private fun pumpWrite() {
         if (writing || !connected) return
-        val c = txChar ?: return
+        val c = writeChar ?: txChar ?: return
         val next = writeQueue.poll() ?: return
         writing = true
         activeChunkSize = next.size

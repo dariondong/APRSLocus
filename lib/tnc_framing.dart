@@ -11,6 +11,7 @@
 /// 这样 `TncLink` 的收发逻辑、日志、发射自检都不需要知道底层是哪种格式。
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'afsk.dart' show Hdlc, HdlcDecoder;
@@ -22,12 +23,22 @@ enum TncFramingMode {
   kiss,
 
   /// AX.25 HDLC 原始帧（带 FCS 和位填充）
-  ax25Hdlc;
+  ax25Hdlc,
 
-  String get wireName => this == TncFramingMode.kiss ? 'kiss' : 'ax25';
+  /// 泉盛 UV-K10 Pro 的 BLE 自定义帧（AB CD … DC BA），只读取 APRS
+  uvK10;
+
+  String get wireName => switch (this) {
+        TncFramingMode.kiss => 'kiss',
+        TncFramingMode.ax25Hdlc => 'ax25',
+        TncFramingMode.uvK10 => 'uvk10',
+      };
 
   static TncFramingMode fromWire(Object? value) {
     final v = value?.toString().trim().toLowerCase();
+    if (v == 'uvk10' || v == 'k10' || v == 'quansheng') {
+      return TncFramingMode.uvK10;
+    }
     return v == 'ax25' || v == 'ax25-hdlc' || v == 'hdlc'
         ? TncFramingMode.ax25Hdlc
         : TncFramingMode.kiss;
@@ -42,6 +53,12 @@ abstract class TncFraming {
   /// KISS 参数帧（TxDelay/P/SlotTime 等）是否适用。
   /// 原始 HDLC 由电台自己控制发射时序，下发 KISS 参数没有意义。
   bool get supportsKissParams;
+
+  /// 是否支持从本应用发送。泉盛 K10 Pro 的自定义 BLE 帧目前只做接收。
+  bool get supportsTx => true;
+
+  /// 原始 payload 回调，供 K10 等自定义帧在无法解析时写日志。
+  void Function(List<int> payload)? onRaw;
 
   /// KISS 控制帧（命令响应）回调；原始 HDLC 模式不会触发。
   void Function(int command, List<int> payload)? onControl;
@@ -67,7 +84,13 @@ class KissFraming implements TncFraming {
   bool get supportsKissParams => true;
 
   @override
+  bool get supportsTx => true;
+
+  @override
   void Function(int command, List<int> payload)? onControl;
+
+  @override
+  void Function(List<int> payload)? onRaw;
 
   @override
   List<Uint8List> feed(List<int> bytes) {
@@ -122,7 +145,13 @@ class Ax25HdlcFraming implements TncFraming {
   bool get supportsKissParams => false;
 
   @override
+  bool get supportsTx => true;
+
+  @override
   void Function(int command, List<int> payload)? onControl;
+
+  @override
+  void Function(List<int> payload)? onRaw;
 
   /// 位填充后的原始字节流：HDLC 的 flag 可以跨字节边界，必须按比特解析。
   /// 已去填充的字节流：flag 是完整的 0x7E 字节，按字节切即可。
@@ -209,5 +238,129 @@ class Ax25HdlcFraming implements TncFraming {
   }
 }
 
-TncFraming createTncFraming(TncFramingMode mode) =>
-    mode == TncFramingMode.ax25Hdlc ? Ax25HdlcFraming() : KissFraming();
+/// 泉盛 Quansheng UV-K10 Pro 的 BLE 自定义帧。
+///
+/// 帧格式（逆向报告 A.2）：
+///   `AB CD len_lo len_hi payload... crc_lo crc_hi DC BA`
+/// - CRC-16/X.25（初值 0xFFFF、多项式 0x8408、结果取反）
+/// - payload 可能是 APRS TNC2 文本，也可能是 AX.25 原始帧；
+///   某些固件分支还会用 16 字节密钥做 XOR，这里两种都尝试。
+///
+/// 只做接收：K10 Pro 的发送路径还没有可靠验证，避免误发。
+class UvK10Framing implements TncFraming {
+  /// 逆向报告附录 A.4 的 16 字节 XOR 密钥。
+  static const List<int> _xorKey = <int>[
+    0x7D, 0x18, 0x20, 0x7F, 0x0E, 0xD1, 0x41, 0xEE,
+    0xA3, 0x4D, 0x29, 0x2E, 0x84, 0xF2, 0xA8, 0x71,
+  ];
+
+  static const int _maxPayload = 1024;
+
+  final List<int> _buf = <int>[];
+
+  @override
+  String get name => 'Quansheng K10 Pro';
+
+  @override
+  bool get supportsKissParams => false;
+
+  @override
+  bool get supportsTx => false;
+
+  @override
+  void Function(int command, List<int> payload)? onControl;
+
+  @override
+  void Function(List<int> payload)? onRaw;
+
+  @override
+  List<Uint8List> feed(List<int> bytes) {
+    _buf.addAll(bytes);
+    final out = <Uint8List>[];
+    while (true) {
+      final start = _headerIndex();
+      if (start < 0) {
+        if (_buf.length > 1) _buf.removeRange(0, _buf.length - 1);
+        break;
+      }
+      if (start > 0) _buf.removeRange(0, start);
+      if (_buf.length < 4) break;
+      final len = _buf[2] | (_buf[3] << 8);
+      if (len <= 0 || len > _maxPayload) {
+        _buf.removeAt(0);
+        continue;
+      }
+      final total = 4 + len + 4;
+      if (_buf.length < total) break;
+      final payload = _buf.sublist(4, 4 + len);
+      final crc = _buf[4 + len] | (_buf[5 + len] << 8);
+      final tail0 = _buf[total - 2];
+      final tail1 = _buf[total - 1];
+      final ok = tail0 == 0xDC &&
+          tail1 == 0xBA &&
+          crc == _crc(payload);
+      if (!ok) {
+        _buf.removeAt(0);
+        continue;
+      }
+      final frame = _decodePayload(payload);
+      if (frame != null) {
+        out.add(frame);
+      } else {
+        onRaw?.call(payload);
+      }
+      _buf.removeRange(0, total);
+    }
+    return out;
+  }
+
+  int _headerIndex() {
+    for (var i = 0; i + 1 < _buf.length; i++) {
+      if (_buf[i] == 0xAB && _buf[i + 1] == 0xCD) return i;
+    }
+    return -1;
+  }
+
+  static int _crc(List<int> data) => Hdlc.crc16X25(data) ^ 0xFFFF;
+
+  Uint8List? _decodePayload(List<int> payload) {
+    // 先按明文试；再按报告里的 16 字节 XOR 试。
+    for (final candidate in <List<int>>[payload, _xor(payload)]) {
+      final text = _asText(candidate);
+      if (text.contains('>') && text.contains(':')) {
+        final frame = Ax25.encodeTnc2(text);
+        if (frame != null) return Uint8List.fromList(frame);
+      }
+      if (Ax25.decodeToTnc2(candidate) != null) {
+        return Uint8List.fromList(candidate);
+      }
+    }
+    return null;
+  }
+
+  static List<int> _xor(List<int> data) {
+    final out = List<int>.filled(data.length, 0);
+    for (var i = 0; i < data.length; i++) {
+      out[i] = data[i] ^ _xorKey[i % _xorKey.length];
+    }
+    return out;
+  }
+
+  static String _asText(List<int> data) {
+    final end = data.indexOf(0);
+    final bytes = end >= 0 ? data.sublist(0, end) : data;
+    return latin1.decode(bytes, allowInvalid: true).trim();
+  }
+
+  @override
+  Uint8List encode(List<int> ax25, {int port = 0}) => Uint8List(0);
+
+  @override
+  void reset() => _buf.clear();
+}
+
+TncFraming createTncFraming(TncFramingMode mode) => switch (mode) {
+      TncFramingMode.ax25Hdlc => Ax25HdlcFraming(),
+      TncFramingMode.uvK10 => UvK10Framing(),
+      TncFramingMode.kiss => KissFraming(),
+    };

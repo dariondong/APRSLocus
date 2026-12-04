@@ -13,6 +13,7 @@ import 'state.dart';
 import 'widgets.dart';
 import 'coord.dart';
 import 'coord_format.dart';
+import 'net/ovital.dart';
 import 'early_member.dart';
 import 'honor_wall_page.dart';
 import 'station_note.dart';
@@ -833,6 +834,11 @@ class _StationDetailState extends State<StationDetail> {
                                 _openNavigation(s);
                               },
                             ),
+                            _action(
+                              Icons.explore_rounded,
+                              S.of(context).openInOvital,
+                              () => _openOvital(s),
+                            ),
                             // 在线查询：QRZ（去 SSID 查基础呼号）/ aprs.fi（完整呼号）
                             _action(
                               Icons.badge_rounded,
@@ -1487,6 +1493,23 @@ class _StationDetailState extends State<StationDetail> {
     } catch (_) {
       _toast(S.of(context).linkOpenFailed);
     }
+  }
+
+  /// 打开本机奥维互动地图并定位到台站。
+  ///
+  /// 奥维需要先在「设置 → 高级 → Web 第三方接口」里开启，默认监听
+  /// `127.0.0.1:57699`。连接失败时退回「复制坐标 + 明确提示」，而不是
+  /// 让按钮看起来没反应。
+  Future<void> _openOvital(Station s) async {
+    final ok = await openInOvital(s.lat, s.lng);
+    if (!mounted) return;
+    if (ok) {
+      _toast(S.of(context).ovitalOpened);
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: s.posStr));
+    if (!mounted) return;
+    _toast(S.of(context).ovitalFallback);
   }
 
   Future<void> _openNavigation(Station s) async {

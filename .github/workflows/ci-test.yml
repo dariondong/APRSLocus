@@ -591,6 +591,8 @@ jobs:
         run: flutter test test/rig_daemon_reuse_test.dart
       - name: Test RF ToCall override
         run: flutter test test/rf_to_call_test.dart
+      - name: Test OvitalMap bridge
+        run: flutter test test/ovital_test.dart
 
       # 灵动岛（Live Activity）的 Dart 侧：去重与非 iOS 平台的拦截都会「静默
       # 正常」，只在真机上表现为刷屏限流或每次都失败，所以用 mock 通道钉住。

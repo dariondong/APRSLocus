@@ -765,6 +765,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openInMap => 'View on map';
 
   @override
+  String get openInOvital => 'Open in OvitalMap';
+
+  @override
+  String get ovitalOpened => 'Located in OvitalMap';
+
+  @override
+  String get ovitalFallback =>
+      'Could not reach OvitalMap: enable its Web third-party interface under Settings → Advanced (default port 57699). Coordinates were copied; paste them into OvitalMap\'s search box.';
+
+  @override
   String get navigate => 'Navigate';
 
   @override
@@ -3393,6 +3403,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tncFramingAx25 => 'Raw AX.25 HDLC';
+
+  @override
+  String get tncFramingUvK10 => 'Quansheng K10 Pro (BLE read)';
+
+  @override
+  String get tncFramingUvK10Tip =>
+      'The Quansheng UV-K10 Pro sends custom AB CD … DC BA BLE frames, not KISS; this mode currently reads APRS data only and does not transmit. Binding a device whose name contains K10 switches to it automatically.';
 
   @override
   String get tncFramingTip =>

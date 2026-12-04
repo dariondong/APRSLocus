@@ -765,6 +765,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get openInMap => 'Lihat di peta';
 
   @override
+  String get openInOvital => 'Buka di OvitalMap';
+
+  @override
+  String get ovitalOpened => 'Lokasi ditampilkan di OvitalMap';
+
+  @override
+  String get ovitalFallback =>
+      'Tidak dapat terhubung ke OvitalMap: aktifkan antarmuka web pihak ketiga di Pengaturan → Lanjutan (port 57699). Koordinat sudah disalin; tempel di kotak pencarian OvitalMap.';
+
+  @override
   String get navigate => 'Navigasi';
 
   @override
@@ -3392,6 +3402,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tncFramingAx25 => 'AX.25 HDLC mentah';
+
+  @override
+  String get tncFramingUvK10 => 'Quansheng K10 Pro (baca BLE)';
+
+  @override
+  String get tncFramingUvK10Tip =>
+      'Quansheng UV-K10 Pro mengirim bingkai BLE khusus AB CD … DC BA, bukan KISS; mode ini hanya membaca data APRS dan tidak memancar. Saat perangkat dengan nama mengandung K10 dipasangkan, mode ini dipilih otomatis.';
 
   @override
   String get tncFramingTip =>

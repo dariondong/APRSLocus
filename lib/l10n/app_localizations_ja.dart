@@ -758,6 +758,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get openInMap => '地図で見る';
 
   @override
+  String get openInOvital => 'OvitalMap で開く';
+
+  @override
+  String get ovitalOpened => 'OvitalMap に位置を表示しました';
+
+  @override
+  String get ovitalFallback =>
+      'OvitalMap に接続できません。設定 → 詳細設定で Web サードパーティインターフェース（既定ポート 57699）を有効にしてください。座標はコピー済みなので、OvitalMap の検索欄に貼り付けられます。';
+
+  @override
   String get navigate => 'ナビ';
 
   @override
@@ -3287,6 +3297,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tncFramingAx25 => 'AX.25 HDLC 生フレーム';
+
+  @override
+  String get tncFramingUvK10 => 'Quansheng K10 Pro（BLE 受信）';
+
+  @override
+  String get tncFramingUvK10Tip =>
+      'Quansheng UV-K10 Pro の BLE データは AB CD … DC BA の独自フレームで、KISS ではありません。現在は APRS データの受信のみに対応し、送信は行いません。名前に K10 を含むデバイスを登録すると自動で切り替わります。';
 
   @override
   String get tncFramingTip =>

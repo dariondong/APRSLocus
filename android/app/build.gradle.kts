@@ -26,7 +26,13 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.aprslocus.aprslocus"
+        // 普通构建保持正式包名；设置 ORG_GRADLE_PROJECT_beta=true 时
+        // 生成可并存的 Beta 包（包名加 .beta，名称加 Beta）。
+        val beta = (project.findProperty("beta") as String?)?.toBoolean() == true
+        applicationId = if (beta)
+            "com.aprslocus.aprslocus.beta"
+        else
+            "com.aprslocus.aprslocus"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
@@ -36,7 +42,12 @@ android {
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
         versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        versionName = if (beta)
+            "${flutter.versionName}-beta"
+        else
+            flutter.versionName
+        manifestPlaceholders["appName"] =
+            if (beta) "APRSLocus Beta" else "APRSLocus"
     }
 
     signingConfigs {

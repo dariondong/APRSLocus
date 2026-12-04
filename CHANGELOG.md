@@ -4,6 +4,8 @@
 
 ### 新增
 
+- 设备列表识别泉盛 Quansheng UV-K10 Pro：解析其 BLE 自定义帧（`AB CD … DC BA`，CRC-16/X.25），支持读取 APRS 数据；当前为只读，不做发送。绑定/连接名称含 K10 的设备会自动切换帧格式。
+- 台站面板新增「在奥维地图打开」快捷操作：通过奥维的 Web 第三方接口（默认 `127.0.0.1:57699`）定位并加临时标签；连接失败时自动复制坐标，便于粘贴到奥维搜索框。
 - TNC、音频与 Icom WLAN 的射频报文可设置 ToCall（目的呼号），默认 APALOC；可按外部 TNC/电台要求改为 APRS、APDW15 等。APRS-IS 仍使用 APALOC,TCPIP*。
 
 ### 修复
@@ -20,6 +22,8 @@
 
 ### Added
 
+- Device list recognises the Quansheng UV-K10 Pro: its custom BLE frames (`AB CD … DC BA`, CRC-16/X.25) are parsed for APRS data; currently read-only, no transmit. Binding or connecting a device whose name contains K10 switches the framing automatically.
+- The station panel gained an "Open in OvitalMap" shortcut: it locates the station and adds a temporary label via OvitalMap's Web third-party interface (default `127.0.0.1:57699`); if that fails, the coordinates are copied for pasting into OvitalMap's search box.
 - TNC, audio and Icom WLAN links can set the RF packet ToCall (destination callsign), defaulting to APALOC; use APRS, APDW15, etc. as required by the external TNC/radio. APRS-IS still uses APALOC,TCPIP*.
 
 ### Fixed

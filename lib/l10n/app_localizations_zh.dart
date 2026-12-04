@@ -755,6 +755,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get openInMap => '在地图查看';
 
   @override
+  String get openInOvital => '在奥维地图打开';
+
+  @override
+  String get ovitalOpened => '已在奥维互动地图中定位';
+
+  @override
+  String get ovitalFallback =>
+      '未能连接奥维：请先在奥维「设置 → 高级」开启 Web 第三方接口（默认端口 57699）；坐标已复制，可粘贴到奥维搜索框。';
+
+  @override
   String get navigate => '导航';
 
   @override
@@ -3254,6 +3264,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tncFramingAx25 => 'AX.25 HDLC 原始帧';
+
+  @override
+  String get tncFramingUvK10 => '泉盛 K10 Pro（BLE 读取）';
+
+  @override
+  String get tncFramingUvK10Tip =>
+      '泉盛 UV-K10 Pro 的 BLE 数据是 AB CD … DC BA 自定义帧，不是 KISS；目前只读取 APRS 数据，不做发送。绑定设备名含 K10 时会自动切换。';
 
   @override
   String get tncFramingTip =>
@@ -11814,6 +11831,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get openInMap => '在地圖檢視';
 
   @override
+  String get openInOvital => '在奧維地圖開啟';
+
+  @override
+  String get ovitalOpened => '已在奧維互動地圖中定位';
+
+  @override
+  String get ovitalFallback =>
+      '未能連線奧維：請先在奧維「設定 → 進階」開啟 Web 第三方介面（預設連接埠 57699）；座標已複製，可貼到奧維搜尋框。';
+
+  @override
   String get navigate => '導航';
 
   @override
@@ -14313,6 +14340,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tncFramingAx25 => 'AX.25 HDLC 原始幀';
+
+  @override
+  String get tncFramingUvK10 => '泉盛 K10 Pro（BLE 讀取）';
+
+  @override
+  String get tncFramingUvK10Tip =>
+      '泉盛 UV-K10 Pro 的 BLE 資料是 AB CD … DC BA 自訂幀，不是 KISS；目前只讀取 APRS 資料，不做發送。綁定裝置名稱含 K10 時會自動切換。';
 
   @override
   String get tncFramingTip =>

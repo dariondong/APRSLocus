@@ -263,7 +263,8 @@ class _TncDevicePageState extends State<TncDevicePage> {
       _toast(S.of(context).kissNeedConnected, color: C.orange);
       return;
     }
-    if (tnc.config.framing == TncFramingMode.ax25Hdlc) {
+    if (tnc.config.framing == TncFramingMode.ax25Hdlc ||
+        tnc.config.framing == TncFramingMode.uvK10) {
       // 原始 HDLC 没有 KISS 参数可下发；这里只把串口/设备设置重新应用。
       if (tnc.device?.needsBaud == true) {
         await tnc.disconnect();
@@ -439,10 +440,16 @@ class _TncDevicePageState extends State<TncDevicePage> {
         SettingsChoice<TncFramingMode>(
           s.tncFraming,
           value: tnc.config.framing,
-          options: const [TncFramingMode.kiss, TncFramingMode.ax25Hdlc],
-          labelOf: (m) => m == TncFramingMode.kiss
-              ? s.tncFramingKiss
-              : s.tncFramingAx25,
+          options: const [
+            TncFramingMode.kiss,
+            TncFramingMode.ax25Hdlc,
+            TncFramingMode.uvK10,
+          ],
+          labelOf: (m) => switch (m) {
+            TncFramingMode.kiss => s.tncFramingKiss,
+            TncFramingMode.ax25Hdlc => s.tncFramingAx25,
+            TncFramingMode.uvK10 => s.tncFramingUvK10,
+          },
           onChanged: (m) => unawaited(_setFraming(m)),
           tip: s.tncFramingTip,
         ),
@@ -529,6 +536,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
   Widget _deviceTile(TncDevice d) {
     final s = S.of(context);
     final selected = tnc.device?.id == d.id;
+    final isK10 = '${d.name} ${d.id}'.toUpperCase().contains('K10');
     // 该设备已被 PKWDWPL 绑定？两条链路连同一台设备会瓜分接收字节流，
     // 症状是「TNC 能发不能收」。这里禁止重复绑定。
     final usedByPkwdwpl =
@@ -567,7 +575,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
                     // 同名设备必须能看出协议差别：RT-950 Pro 的 BLE 与经典
                     // SPP 是同一个 MAC、同一个名字，选错必报 read failed -1
                     d.isBle
-                        ? '${d.label}  [BLE]'
+                        ? '${d.label}  [BLE${isK10 ? ' · K10 Pro' : ''}]'
                         : (d.isBluetooth ? '${d.label}  [SPP]' : d.label),
                     style: usedByPkwdwpl
                         ? ts(12, w: FontWeight.w500, c: C.grey)

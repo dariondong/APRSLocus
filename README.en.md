@@ -80,7 +80,7 @@ Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](h
 - **Smart search**: real-time search by callsign / type / comment / grid / device name (debounced, smooth with many stations)
 - **Sorting**: callsign / last heard / distance / status
 - **Details page**: lat/lng, Maidenhead grid, speed, altitude, course, distance & bearing to me, weather, track, forwarding-path visualization (hop chain with tappable digis), recent raw packets
-- **Quick actions**: copy coords / grid, show on map, navigate, and **online lookup (QRZ callsign DB / aprs.fi position & track)**
+- **Quick actions**: copy coords / grid, show on map, navigate, open in OvitalMap, and **online lookup (QRZ callsign DB / aprs.fi position & track)**
 
 ### 📦 Packets & Logs
 - **Raw packet view**: monospace + timestamps, long-press to copy
@@ -90,7 +90,7 @@ Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](h
 ### ⚡ Connection & Background
 - **Several data sources, selectable at once**:
   - **APRS-IS** - internet; your own callsign and passcode, reconnect handled automatically
-  - **TNC** - Bluetooth SPP / USB serial / desktop serial; KISS or **raw AX.25 HDLC** (auto-detects bit-stuffed and destuffed streams), RX/TX; configurable **ToCall** (default APALOC)
+  - **TNC** - Bluetooth SPP / USB serial / desktop serial; KISS or **raw AX.25 HDLC** (auto-detects bit-stuffed and destuffed streams), RX/TX; configurable **ToCall** (default APALOC); **Quansheng UV-K10 Pro BLE custom frames (APRS read-only)**
   - **Audio** - sound-card AFSK 1200 (Bell 202) soft TNC; on Windows **WASAPI** is preferred (automatic winmm fallback), with device-format conversion and **system loopback**, so no virtual cable is required; configurable ToCall
   - **PKWDWPL** - reads `$PKWDWPL` NMEA sentences from Kenwood radios, **RX only**
   - **Icom WLAN** - direct Wi-Fi/Ethernet link to IC-705 / IC-9700 / IC-7610 / IC-905: PTT and tuning over CI-V, audio over the network (the audio port stays free)
@@ -383,6 +383,12 @@ Check whether the target country/region is ticked under "Receive filter" and tha
 <summary><b>Q: Does background location drain battery?</b></summary>
 
 Android keeps APRS online with a foreground location service. Adjust the beacon interval under "Location / Beacon", or disable beaconing and report manually to save power. The notification bar can exit the app in one tap.
+</details>
+
+<details>
+<summary><b>Q: "Open in OvitalMap" does nothing?</b></summary>
+
+Enable the Web third-party interface in OvitalMap first: **Settings → Advanced → Web third-party interface**, default port `57699`, and keep OvitalMap running. APRSLocus registers over `ws://127.0.0.1:57699`, then sends the map location and a temporary label. If the connection fails, the station coordinates are copied automatically so you can paste them into OvitalMap's search box. Some OvitalMap versions require VIP for the Web interface.
 </details>
 
 <details>

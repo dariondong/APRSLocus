@@ -322,10 +322,24 @@ class TncLink {
     // 用户可能手点了扫描列表里 SPP 那份同名 walkie-talkie，
     // 这里同样纠正一次，避免把错误的 kind 又写回持久化。
     device = d == null ? null : _migrateLegacyKind(d);
+    // 泉盛 UV-K10 Pro 的 BLE 数据不是 KISS；如果当前还是默认 KISS，
+    // 绑定这台设备时自动切到 K10 帧格式，省得用户再去翻高级设置。
+    if (device != null &&
+        _looksLikeK10(device!) &&
+        config.framing == TncFramingMode.kiss) {
+      config.framing = TncFramingMode.uvK10;
+      _log('检测到泉盛 K10 Pro，帧格式切换为 ${config.framing.wireName}');
+      unawaited(persistConfig());
+    }
     lastError = '';
     _log(device == null ? '解除绑定' : '绑定 ${device!.label}');
     unawaited(_persistDevice());
     onStateChanged?.call();
+  }
+
+  static bool _looksLikeK10(TncDevice d) {
+    final n = '${d.name} ${d.id}'.toUpperCase();
+    return n.contains('K10') || n.contains('UV-K10') || n.contains('UVK10');
   }
 
   Future<bool> connect([TncDevice? d]) async {
@@ -355,6 +369,10 @@ class TncLink {
     }
     device = target;
     unawaited(_persistDevice());
+    if (_looksLikeK10(target) && config.framing == TncFramingMode.kiss) {
+      config.framing = TncFramingMode.uvK10;
+      unawaited(persistConfig());
+    }
     connecting = true;
     status = TncStatus.connecting;
     lastError = '';
@@ -363,6 +381,14 @@ class TncLink {
       // 参数回显 / 命令响应：仅记录，不影响数据通路
       _log('KISS 响应 cmd=0x${cmd.toRadixString(16)}'
           '${payload.isEmpty ? '' : ' val=${payload.first}'}');
+    };
+    _framing.onRaw = (payload) {
+      final hex = payload
+          .take(48)
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join(' ');
+      _log('K10 原始数据 ${payload.length}B：$hex'
+          '${payload.length > 48 ? ' …' : ''}');
     };
     _framing.reset();
     onStateChanged?.call();
@@ -452,6 +478,11 @@ class TncLink {
   String? sendTnc2(String tnc2) {
     if (!connected) {
       lastError = 'not-connected';
+      return lastError;
+    }
+    if (!_framing.supportsTx) {
+      lastError = 'read-only';
+      _log('当前帧格式（${_framing.name}）只支持接收，未发送');
       return lastError;
     }
     final frame = Ax25.encodeTnc2(tnc2);

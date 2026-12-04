@@ -1563,6 +1563,24 @@ abstract class AppLocalizations {
   /// **'在地图查看'**
   String get openInMap;
 
+  /// No description provided for @openInOvital.
+  ///
+  /// In zh, this message translates to:
+  /// **'在奥维地图打开'**
+  String get openInOvital;
+
+  /// No description provided for @ovitalOpened.
+  ///
+  /// In zh, this message translates to:
+  /// **'已在奥维互动地图中定位'**
+  String get ovitalOpened;
+
+  /// No description provided for @ovitalFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能连接奥维：请先在奥维「设置 → 高级」开启 Web 第三方接口（默认端口 57699）；坐标已复制，可粘贴到奥维搜索框。'**
+  String get ovitalFallback;
+
   /// No description provided for @navigate.
   ///
   /// In zh, this message translates to:
@@ -6139,6 +6157,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'AX.25 HDLC 原始帧'**
   String get tncFramingAx25;
+
+  /// No description provided for @tncFramingUvK10.
+  ///
+  /// In zh, this message translates to:
+  /// **'泉盛 K10 Pro（BLE 读取）'**
+  String get tncFramingUvK10;
+
+  /// No description provided for @tncFramingUvK10Tip.
+  ///
+  /// In zh, this message translates to:
+  /// **'泉盛 UV-K10 Pro 的 BLE 数据是 AB CD … DC BA 自定义帧，不是 KISS；目前只读取 APRS 数据，不做发送。绑定设备名含 K10 时会自动切换。'**
+  String get tncFramingUvK10Tip;
 
   /// No description provided for @tncFramingTip.
   ///

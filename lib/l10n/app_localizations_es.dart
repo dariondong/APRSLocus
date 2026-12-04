@@ -766,6 +766,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get openInMap => 'Ver en el mapa';
 
   @override
+  String get openInOvital => 'Abrir en OvitalMap';
+
+  @override
+  String get ovitalOpened => 'Ubicación mostrada en OvitalMap';
+
+  @override
+  String get ovitalFallback =>
+      'No se pudo conectar con OvitalMap: activa la interfaz web de terceros en Ajustes → Avanzado (puerto 57699). Las coordenadas se copiaron; pégalas en el buscador de OvitalMap.';
+
+  @override
   String get navigate => 'Navegar';
 
   @override
@@ -3413,6 +3423,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tncFramingAx25 => 'AX.25 HDLC sin procesar';
+
+  @override
+  String get tncFramingUvK10 => 'Quansheng K10 Pro (lectura BLE)';
+
+  @override
+  String get tncFramingUvK10Tip =>
+      'El Quansheng UV-K10 Pro envía tramas BLE propias AB CD … DC BA, no KISS; este modo solo lee datos APRS y no transmite. Al vincular un dispositivo cuyo nombre contiene K10 se cambia automáticamente.';
 
   @override
   String get tncFramingTip =>

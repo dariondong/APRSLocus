@@ -89,7 +89,7 @@
     <uses-feature android:name="android.hardware.usb.accessory" android:required="false"/>
 
     <application
-        android:label="APRSlocus"
+        android:label="${appName}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
