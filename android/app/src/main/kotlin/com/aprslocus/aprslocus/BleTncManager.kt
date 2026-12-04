@@ -68,6 +68,12 @@ class BleTncManager(
             UUID.fromString("0000ffe0-0000-1000-8000-00805f9b34fb")
         private val SPP_CHAR: UUID =
             UUID.fromString("0000ffe1-0000-1000-8000-00805f9b34fb")
+        private val K10_SERVICE: UUID =
+            UUID.fromString("0000ff12-0000-1000-8000-00805f9b34fb")
+        private val K10_NOTIFY_CHAR: UUID =
+            UUID.fromString("0000fff3-0000-1000-8000-00805f9b34fb")
+        private val K10_WRITE_CHAR: UUID =
+            UUID.fromString("0000fff2-0000-1000-8000-00805f9b34fb")
         private val CCCD: UUID =
             UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
@@ -346,6 +352,19 @@ class BleTncManager(
                     if (notify == null && canNotify) notify = c
                     if (write == null && canWrite) write = c
                 }
+            }
+            // K10 Pro 把串口数据放在 FF12 下的 FFF3。通用扫描可能先选中
+            // 1801 服务的 2A05（Service Changed），该特征只报告服务变化。
+            val k10Service = g.getService(K10_SERVICE)
+            val k10Notify = k10Service?.getCharacteristic(K10_NOTIFY_CHAR)?.takeIf {
+                it.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
+            }
+            val k10Write = k10Service?.getCharacteristic(K10_WRITE_CHAR)?.takeIf {
+                it.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0
+            }
+            if (k10Notify != null && k10Write != null) {
+                notify = k10Notify
+                write = k10Write
             }
             // 只有一个特征时，收/发都用它（旧模块 FFE1 就是这种）。
             val n = notify ?: write

@@ -326,6 +326,23 @@ class UvK10Framing implements TncFraming {
   Uint8List? _decodePayload(List<int> payload) {
     // 先按明文试；再按报告里的 16 字节 XOR 试。
     for (final candidate in <List<int>>[payload, _xor(payload)]) {
+      // 原厂 0x02E1 在 8 字节头后附带固定的 128 字节数据区。
+      // 偏移 4 的有效长度仅计算 AX.25 数据，不含尾部填充。
+      if (candidate.length >= 8 &&
+          candidate[0] == 0xE1 && candidate[1] == 0x02) {
+        final commandLength = candidate[2] | (candidate[3] << 8);
+        final frameLength = candidate[4] | (candidate[5] << 8);
+        if (commandLength != candidate.length - 4 ||
+            frameLength == 0 || frameLength > 128 ||
+            8 + frameLength > candidate.length) {
+          continue;
+        }
+        final frame = candidate.sublist(8, 8 + frameLength);
+        if (Ax25.decodeToTnc2(frame) != null) {
+          return Uint8List.fromList(frame);
+        }
+        continue;
+      }
       final text = _asText(candidate);
       if (text.contains('>') && text.contains(':')) {
         final frame = Ax25.encodeTnc2(text);
