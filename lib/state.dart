@@ -42,6 +42,9 @@ import 'net/aprs.dart';
 import 'net/http_send.dart';
 import 'net/rig_daemon.dart';
 import 'net/rig_link.dart';
+// TncDevice：设备接管判据（issue #42）要用它的 id / label，
+// 与 net/rig_link.dart 同属传输层类型。
+import 'net/tnc.dart';
 import 'aprsnetcn.dart';
 import 'audio.dart';
 import 'box.dart';
@@ -4285,6 +4288,48 @@ class AppState extends ChangeNotifier {
       return 'device-in-use';
     }
     return null;
+  }
+
+  /// 把设备从「另一条同源链路」手里**接管**过来（issue #42）。
+  ///
+  /// 典型场景：同一台电台先给 TNC 用，回头只想让它输出 `$PKWDWPL`（或反过来）
+  /// —— 电台只有一根线、一个口。旧行为是设备在列表里被标成「已被 TNC 使用，
+  /// 不能重复绑定」，必须先回 TNC 页点一次「解除绑定」，哪怕 TNC 早就断开了。
+  ///
+  /// 判据从「有没有被绑定」换成「有没有**正在被使用**」：
+  ///   * 对方已断开 → 直接接管，并把对方那份绑定清掉（不清的话
+  ///     [tncPkwdwplConflict] 会一直报警，PKWDWPL 还会被
+  ///     [guardDeviceConnect] 当成冲突拒连）；
+  ///   * 对方还连着 → 不抢，返回 false，设备页仍显示「已被 XX 使用」。
+  ///
+  /// 只处理 TNC ↔ PKWDWPL：它们指的本就是同一台电台的两个端口，「换一种读法」
+  /// 时用户换的是链路、不是设备。K10 / 盒子 / 外接 GPS 各有各的设备，不在接管
+  /// 范围（它们的绑定仍由 [deviceBoundBy] 拦住）。
+  bool takeOverDeviceBinding(String src, TncDevice? device) {
+    if (device == null || device.id.isEmpty) return false;
+    final s0 = _normalizeSrc(src);
+    final owner = deviceBoundBy(device.id);
+    if (owner == null || owner == s0) return true;
+    final radioPorts = (s0 == srcTnc && owner == srcPkwdwpl) ||
+        (s0 == srcPkwdwpl && owner == srcTnc);
+    // 用链路自己的 connected 判断（它才是事实来源；[_linkUp] 只是界面账本）。
+    final ownerBusy = owner == srcTnc ? tnc.connected : pkwdwpl.connected;
+    if (!radioPorts || ownerBusy) return false;
+    // 清掉对方的绑定：同一台设备只留一条链路指向它，否则下次连接又会被
+    // 冲突守卫拦下，用户看到的就是「换了个页面还是连不上」。
+    if (owner == srcTnc) {
+      tnc.bind(null);
+    } else {
+      pkwdwpl.bind(null);
+    }
+    _log(
+      LogLevel.info,
+      '设备',
+      '${_sourceName(owner)} 已断开：${device.label} 的绑定转给 '
+          '${_sourceName(s0)}（无需手动解绑）',
+    );
+    _notify();
+    return true;
   }
 
   /// 指定**发射**来源（必须已启用）

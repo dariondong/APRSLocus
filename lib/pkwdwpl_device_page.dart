@@ -282,12 +282,20 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
     final selected = link.device?.id == d.id;
     // 该设备已被 TNC 绑定？两条链路连同一台设备会把**接收**字节流瓜分
     // （串口两个句柄各读一部分 / 蓝牙第二条 RFCOMM 顶掉第一条），
-    // 症状是「TNC 能发不能收」—— 所以这里直接不允许重复绑定。
-    final usedByTnc = !selected && st.deviceBoundBy(d.id) == AppState.srcTnc;
+    // 症状是「TNC 能发不能收」—— 所以只在 TNC **还连着**时才不允许重复绑定。
+    //
+    // TNC 已经断开时不再拦（issue #42）：同一台电台只有一根线，用户关掉 TNC
+    // 想改用 PKWDWPL 收，点一下这台设备就把绑定接管过来 —— 不必先跑回 TNC 页
+    // 点「解除绑定」。
+    final owner = selected ? null : st.deviceBoundBy(d.id);
+    final usedByTnc = owner == AppState.srcTnc;
+    final tncBusy = usedByTnc && st.tnc.connected;
     return InkWell(
-      onTap: usedByTnc
+      onTap: tncBusy
           ? null
           : () async {
+              // 对方已断开：先把绑定挪过来（对方还连着时上面已把 onTap 置空）。
+              st.takeOverDeviceBinding(AppState.srcPkwdwpl, d);
               link.bind(d);
               if (mounted) setState(() {});
             },
@@ -301,7 +309,7 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
           Icon(
             d.isBluetooth ? Icons.bluetooth_rounded : Icons.usb_rounded,
             size: 16,
-            color: usedByTnc ? C.greyLight : (selected ? C.green : C.grey),
+            color: tncBusy ? C.greyLight : (selected ? C.green : C.grey),
           ),
           const SizedBox(width: 9),
           Expanded(
@@ -311,10 +319,10 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
                 Text(d.label,
                     style: ts(12,
                         w: selected ? FontWeight.w700 : FontWeight.w500,
-                        c: usedByTnc ? C.grey : null),
+                        c: tncBusy ? C.grey : null),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
-                if (usedByTnc)
+                if (tncBusy)
                   Text(s.deviceInUseByTnc, style: ts(10, c: C.orange)),
               ],
             ),

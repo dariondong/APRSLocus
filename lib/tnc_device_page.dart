@@ -536,13 +536,20 @@ class _TncDevicePageState extends State<TncDevicePage> {
     final selected = tnc.device?.id == d.id;
     final isK10 = '${d.name} ${d.id}'.toUpperCase().contains('K10');
     // 该设备已被 PKWDWPL 绑定？两条链路连同一台设备会瓜分接收字节流，
-    // 症状是「TNC 能发不能收」。这里禁止重复绑定。
-    final usedByPkwdwpl =
-        !selected && st.deviceBoundBy(d.id) == AppState.srcPkwdwpl;
+    // 症状是「TNC 能发不能收」—— 所以只在 PKWDWPL **还连着**时才不允许重复绑定。
+    //
+    // PKWDWPL 已经断开时不再拦（issue #42）：同一台电台只有一根线，用户关掉
+    // PKWDWPL 想改用 TNC，点一下这台设备就把绑定接管过来 —— 不必先跑回
+    // PKWDWPL 页点「解除绑定」。
+    final owner = selected ? null : st.deviceBoundBy(d.id);
+    final usedByPkwdwpl = owner == AppState.srcPkwdwpl;
+    final pkwdwplBusy = usedByPkwdwpl && st.pkwdwpl.connected;
     return InkWell(
-      onTap: usedByPkwdwpl
+      onTap: pkwdwplBusy
           ? null
           : () async {
+              // 对方已断开：先把绑定挪过来（对方还连着时上面已把 onTap 置空）。
+              st.takeOverDeviceBinding(AppState.srcTnc, d);
               tnc.bind(d);
               if (mounted) setState(() {});
             },
@@ -560,7 +567,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
                     ? Icons.bluetooth_connected_rounded // BLE（RT-950 Pro 走这条）
                     : Icons.bluetooth_rounded), // 经典 SPP
             size: 16,
-            color: usedByPkwdwpl
+            color: pkwdwplBusy
                 ? C.greyLight
                 : (selected ? C.indigo : C.grey),
           ),
@@ -575,7 +582,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
                     d.isBle
                         ? '${d.label}  [BLE${isK10 ? ' · K10 Pro' : ''}]'
                         : (d.isBluetooth ? '${d.label}  [SPP]' : d.label),
-                    style: usedByPkwdwpl
+                    style: pkwdwplBusy
                         ? ts(12, w: FontWeight.w500, c: C.grey)
                         : ts(12,
                             w: selected
@@ -583,7 +590,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
                                 : FontWeight.w500),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
-                if (usedByPkwdwpl)
+                if (pkwdwplBusy)
                   Text(s.deviceInUseByPkwdwpl, style: ts(10, c: C.orange)),
               ],
             ),
