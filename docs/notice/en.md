@@ -1,4 +1,23 @@
-# OA is back, and you can add your province
+# APRSlocus updates paused
+
+For personal reasons, **APRSlocus and APRSlocus Station will pause updates as of today**. Thank you for all the support along the way, and I hope a project member can take this work over so it keeps going with the community.
+
+Over these months APRSlocus grew from a small personal project into an open-source project with many contributors, more than 1,000 users, and a place in the front rank of Chinese APRS software. Thank you to everyone who took part, supported it, or simply followed along, and to everyone who filed feedback, code, or documentation — none of it happened alone.
+
+**The repository will not be deleted, and existing builds remain usable.** Anyone interested is still welcome to take part through Issues and PRs.
+
+APRSNET.CN will continue to be run by the team.
+
+73!
+
+**A big update is definitely coming in June 2027.**
+
+BG7LZQ
+December 2026
+
+---
+
+## 📡 OA is back, and provinces still work
 
 The APRSNETCN OA server is back up. It has been receiving packets normally since the round on 21 November, one round every Saturday. Packets sent during the maintenance are not collected retroactively; the check-ins and rosters already received are all still there.
 
