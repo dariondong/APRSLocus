@@ -338,6 +338,7 @@ class TncNativeBle implements TncTransport {
   static const EventChannel _ev = EventChannel('com.aprslocus/bletnc_events');
 
   StreamSubscription<dynamic>? _sub;
+  String? _connectedAddress;
 
   @override
   bool connected = false;
@@ -380,6 +381,7 @@ class TncNativeBle implements TncTransport {
       onBytes: (b) => onBytes?.call(b),
       onClosed: () {
         connected = false;
+        _connectedAddress = null;
         onClosed?.call();
       },
       onStatus: (s) => onStatus?.call(s),
@@ -416,6 +418,7 @@ class TncNativeBle implements TncTransport {
       await _ch
           .invokeMethod<bool>('connect', {'address': device.id})
           .timeout(const Duration(seconds: 25));
+      _connectedAddress = device.id;
       connected = true;
       return null;
     } on TimeoutException {
@@ -437,12 +440,13 @@ class TncNativeBle implements TncTransport {
       await _ch.invokeMethod<bool>('disconnect');
     } catch (_) {}
     connected = false;
+    _connectedAddress = null;
   }
 
   @override
   void send(Uint8List bytes) {
-    if (!connected) return;
-    _ch.invokeMethod<bool>('send', {'data': bytes}).catchError((Object e) {
+    if (!connected || _connectedAddress == null) return;
+    _ch.invokeMethod<bool>('send', {'data': bytes, 'expectedAddress': _connectedAddress}).catchError((Object e) {
       onStatus?.call('$e');
       onTxFailed?.call('$e');
       return false;

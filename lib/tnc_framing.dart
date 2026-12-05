@@ -258,6 +258,9 @@ class UvK10Framing implements TncFraming {
 
   final List<int> _buf = <int>[];
 
+  /// 写频应答与位置上报共用 BLE 通知，分别送给各自的解析器。
+  void Function(Uint8List body)? onCpsReply;
+
   @override
   String get name => 'Quansheng K10 Pro';
 
@@ -303,13 +306,17 @@ class UvK10Framing implements TncFraming {
         _buf.removeAt(0);
         continue;
       }
+      _buf.removeRange(0, total);
+      if (_isCpsReply(payload)) {
+        onCpsReply?.call(Uint8List.fromList(payload));
+        continue;
+      }
       final frame = _decodePayload(payload);
       if (frame != null) {
         out.add(frame);
       } else {
         onRaw?.call(payload);
       }
-      _buf.removeRange(0, total);
     }
     return out;
   }
@@ -322,6 +329,27 @@ class UvK10Framing implements TncFraming {
   }
 
   static int _crc(List<int> data) => Hdlc.crc16X25(data) ^ 0xFFFF;
+
+  static Uint8List encodeCps(Uint8List body) {
+    final wire = Uint8List(body.length + 8);
+    final view = ByteData.sublistView(wire);
+    view.setUint16(0, 0xABCD);
+    view.setUint16(2, body.length, Endian.little);
+    wire.setRange(4, 4 + body.length, body);
+    view.setUint16(4 + body.length, _crc(body), Endian.little);
+    view.setUint16(6 + body.length, 0xDCBA);
+    return wire;
+  }
+
+  static bool _isCpsReply(List<int> body) {
+    if (body.length < 4 || (body[2] | body[3] << 8) != body.length - 4) return false;
+    return switch (body[0] | body[1] << 8) {
+      0x02BD => body.length == 56,
+      0x02C4 => body.length > 12 && body.length <= 140,
+      0x02C6 => body.length == 8,
+      _ => false,
+    };
+  }
 
   Uint8List? _decodePayload(List<int> payload) {
     // 先按明文试；再按报告里的 16 字节 XOR 试。

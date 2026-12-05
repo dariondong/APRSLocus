@@ -3190,7 +3190,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10DeviceTitle => '泉盛 UV-K10 Pro';
 
   @override
-  String get k10DeviceDesc => '通过 BLE 读取 UV-K10 Pro 收到的 APRS（只读）';
+  String get k10DeviceDesc => '通过蓝牙接收 APRS 和配置 UV-K10 Pro';
 
   @override
   String get k10WaitingDesc => '已启用 · 等待连接电台';
@@ -3203,9 +3203,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get k10BindSubtitle => '先在电台菜单里打开 APRS 与蓝牙，再扫描并选择设备';
-
-  @override
-  String get k10ReadOnly => '只读接收 · 不会向电台发送任何数据';
 
   @override
   String get k10Hint =>
@@ -3231,6 +3228,155 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get k10LogEmpty => '暂无 K10 日志';
+
+  @override
+  String get k10AprsSettings => '电台 APRS 设置';
+
+  @override
+  String get k10AprsModeHint => '在机身主屏依次按 MENU、下键、2 进入蓝牙写频，再读取。握手会同步电台时钟。';
+
+  @override
+  String get k10AprsConnect => '先在设备页连接电台。';
+
+  @override
+  String get k10AprsRead => '读取电台';
+
+  @override
+  String get k10AprsWrite => '保存到电台';
+
+  @override
+  String get k10AprsWorking => '电台正在处理上一项操作。';
+
+  @override
+  String get k10AprsCommError => '电台没有返回有效应答。确认机身在蓝牙写频页，然后重新读取。';
+
+  @override
+  String get k10AprsUnsupportedFirmware => '当前电台固件或参数版本尚未适配。';
+
+  @override
+  String get k10AprsReadOnlyFirmware => '当前固件支持读取 APRS 设置。';
+
+  @override
+  String get k10AprsProtected => '电台启用了编程密码，请使用支持认证的写频软件。';
+
+  @override
+  String get k10AprsEmpty => '读回的 APRS 配置为空。请退出并重新进入机身蓝牙写频页再试。';
+
+  @override
+  String get k10AprsConflict => '电台或设置已变化。请重新读取后再编辑。';
+
+  @override
+  String get k10AprsUncertain => '部分修改可能已经写入。请先重新读取电台确认。';
+
+  @override
+  String k10AprsInvalid(String field) {
+    return '请检查「$field」的输入。';
+  }
+
+  @override
+  String get k10AprsSaved => '已保存并读回校验。按机身 EXIT 返回主屏以应用设置。';
+
+  @override
+  String get k10AprsBeacon => '信标设置';
+
+  @override
+  String get k10AprsFormat => '信标格式';
+
+  @override
+  String get k10AprsSource => '信标位置来源';
+
+  @override
+  String get k10AprsNormalFormat => '普通 APRS';
+
+  @override
+  String get k10AprsRadioGps => '电台 GPS';
+
+  @override
+  String get k10AprsFixed => '固定信标位置';
+
+  @override
+  String get k10AprsPhone => '手机位置';
+
+  @override
+  String get k10AprsPhoneHint => '先保存手机位置来源，再同步 APRSLocus 当前位置。电台重启后需重新同步。';
+
+  @override
+  String get k10AprsSyncPosition => '同步当前位置';
+
+  @override
+  String get k10AprsPositionSynced => '当前位置已同步到电台。';
+
+  @override
+  String get k10AprsNoFix => 'APRSLocus 暂无有效定位。';
+
+  @override
+  String get k10AprsGap => '最短信标间隔';
+
+  @override
+  String get k10AprsInterval => '定时信标周期';
+
+  @override
+  String get k10AprsIntervalHint => '0–7200 秒，0 为关闭定时信标';
+
+  @override
+  String get k10AprsSymbol => '电台图标编号';
+
+  @override
+  String get k10AprsSidetone => '发包侧音';
+
+  @override
+  String get k10AprsDestinationSsid => '目的 SSID';
+
+  @override
+  String get k10AprsComment => '信标备注';
+
+  @override
+  String get k10AprsMessageId => '短信序号';
+
+  @override
+  String get k10AprsAutoReply => '自动回复';
+
+  @override
+  String get k10AprsReplyDelay => '自动回复延时';
+
+  @override
+  String get k10AprsReplyText => '自动回复内容';
+
+  @override
+  String get k10AprsFilter => '电台接收过滤';
+
+  @override
+  String get k10AprsPresets => 'APRS 预设频率与发射参数';
+
+  @override
+  String get k10AprsPreset => '预设频率';
+
+  @override
+  String get k10AprsBandwidth => '预设带宽';
+
+  @override
+  String get k10AprsPower => '预设功率';
+
+  @override
+  String get k10AprsLow => '低功率';
+
+  @override
+  String get k10AprsHigh => '高功率';
+
+  @override
+  String get k10AprsPreamble => '发包前导';
+
+  @override
+  String get k10AprsTone => '发送亚音类型';
+
+  @override
+  String get k10AprsToneValue => '发送亚音值';
+
+  @override
+  String get k10AprsOff => '关闭';
+
+  @override
+  String get k10AprsItem => '项目';
 
   @override
   String get pkwdwplBindTitle => '设备绑定与状态';
@@ -14369,7 +14515,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10DeviceTitle => '泉盛 UV-K10 Pro';
 
   @override
-  String get k10DeviceDesc => '透過 BLE 讀取 UV-K10 Pro 收到的 APRS（唯讀）';
+  String get k10DeviceDesc => '透過藍牙接收 APRS 和設定 UV-K10 Pro';
 
   @override
   String get k10WaitingDesc => '已啟用 · 等待連接電台';
@@ -14382,9 +14528,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10BindSubtitle => '先在電台選單裡開啟 APRS 與藍牙，再掃描並選擇裝置';
-
-  @override
-  String get k10ReadOnly => '唯讀接收 · 不會向電台發送任何資料';
 
   @override
   String get k10Hint =>
@@ -14410,6 +14553,155 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10LogEmpty => '暫無 K10 日誌';
+
+  @override
+  String get k10AprsSettings => '電台 APRS 設定';
+
+  @override
+  String get k10AprsModeHint => '在機身主畫面依序按 MENU、向下、2 進入藍牙寫頻，再讀取。交握會同步電台時鐘。';
+
+  @override
+  String get k10AprsConnect => '先在裝置頁連線電台。';
+
+  @override
+  String get k10AprsRead => '讀取電台';
+
+  @override
+  String get k10AprsWrite => '儲存至電台';
+
+  @override
+  String get k10AprsWorking => '電台正在處理上一項操作。';
+
+  @override
+  String get k10AprsCommError => '電台未回傳有效回應。確認機身在藍牙寫頻頁，再重新讀取。';
+
+  @override
+  String get k10AprsUnsupportedFirmware => '目前的電台韌體或參數版本尚未支援。';
+
+  @override
+  String get k10AprsReadOnlyFirmware => '目前韌體支援讀取 APRS 設定。';
+
+  @override
+  String get k10AprsProtected => '電台已啟用寫頻密碼，請使用支援驗證的寫頻軟體。';
+
+  @override
+  String get k10AprsEmpty => '讀回的 APRS 設定為空。請退出並重新進入機身藍牙寫頻頁再試。';
+
+  @override
+  String get k10AprsConflict => '電台或設定已變更。請重新讀取後再編輯。';
+
+  @override
+  String get k10AprsUncertain => '部分變更可能已寫入。請先重新讀取電台確認。';
+
+  @override
+  String k10AprsInvalid(String field) {
+    return '請檢查「$field」的輸入。';
+  }
+
+  @override
+  String get k10AprsSaved => '已儲存並讀回驗證。按機身 EXIT 返回主畫面以套用設定。';
+
+  @override
+  String get k10AprsBeacon => '信標設定';
+
+  @override
+  String get k10AprsFormat => '信標格式';
+
+  @override
+  String get k10AprsSource => '信標位置來源';
+
+  @override
+  String get k10AprsNormalFormat => '一般 APRS';
+
+  @override
+  String get k10AprsRadioGps => '電台 GPS';
+
+  @override
+  String get k10AprsFixed => '固定信標位置';
+
+  @override
+  String get k10AprsPhone => '手機位置';
+
+  @override
+  String get k10AprsPhoneHint => '先儲存手機位置來源，再同步 APRSLocus 目前位置。電台重啟後需重新同步。';
+
+  @override
+  String get k10AprsSyncPosition => '同步目前位置';
+
+  @override
+  String get k10AprsPositionSynced => '目前位置已同步至電台。';
+
+  @override
+  String get k10AprsNoFix => 'APRSLocus 尚無有效定位。';
+
+  @override
+  String get k10AprsGap => '最短信標間隔';
+
+  @override
+  String get k10AprsInterval => '定時信標週期';
+
+  @override
+  String get k10AprsIntervalHint => '0–7200 秒，0 為關閉定時信標';
+
+  @override
+  String get k10AprsSymbol => '電台圖示編號';
+
+  @override
+  String get k10AprsSidetone => '發包側音';
+
+  @override
+  String get k10AprsDestinationSsid => '目的 SSID';
+
+  @override
+  String get k10AprsComment => '信標備註';
+
+  @override
+  String get k10AprsMessageId => '簡訊序號';
+
+  @override
+  String get k10AprsAutoReply => '自動回覆';
+
+  @override
+  String get k10AprsReplyDelay => '自動回覆延遲';
+
+  @override
+  String get k10AprsReplyText => '自動回覆內容';
+
+  @override
+  String get k10AprsFilter => '電台接收篩選';
+
+  @override
+  String get k10AprsPresets => 'APRS 預設頻率與發射參數';
+
+  @override
+  String get k10AprsPreset => '預設頻率';
+
+  @override
+  String get k10AprsBandwidth => '預設頻寬';
+
+  @override
+  String get k10AprsPower => '預設功率';
+
+  @override
+  String get k10AprsLow => '低功率';
+
+  @override
+  String get k10AprsHigh => '高功率';
+
+  @override
+  String get k10AprsPreamble => '發包前導';
+
+  @override
+  String get k10AprsTone => '發送亞音類型';
+
+  @override
+  String get k10AprsToneValue => '發送亞音值';
+
+  @override
+  String get k10AprsOff => '關閉';
+
+  @override
+  String get k10AprsItem => '項目';
 
   @override
   String get pkwdwplBindTitle => '裝置綁定與狀態';

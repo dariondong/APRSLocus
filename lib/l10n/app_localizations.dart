@@ -6023,7 +6023,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10DeviceDesc.
   ///
   /// In zh, this message translates to:
-  /// **'通过 BLE 读取 UV-K10 Pro 收到的 APRS（只读）'**
+  /// **'通过蓝牙接收 APRS 和配置 UV-K10 Pro'**
   String get k10DeviceDesc;
 
   /// No description provided for @k10WaitingDesc.
@@ -6049,12 +6049,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'先在电台菜单里打开 APRS 与蓝牙，再扫描并选择设备'**
   String get k10BindSubtitle;
-
-  /// No description provided for @k10ReadOnly.
-  ///
-  /// In zh, this message translates to:
-  /// **'只读接收 · 不会向电台发送任何数据'**
-  String get k10ReadOnly;
 
   /// No description provided for @k10Hint.
   ///
@@ -6103,6 +6097,300 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂无 K10 日志'**
   String get k10LogEmpty;
+
+  /// No description provided for @k10AprsSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台 APRS 设置'**
+  String get k10AprsSettings;
+
+  /// No description provided for @k10AprsModeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在机身主屏依次按 MENU、下键、2 进入蓝牙写频，再读取。握手会同步电台时钟。'**
+  String get k10AprsModeHint;
+
+  /// No description provided for @k10AprsConnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在设备页连接电台。'**
+  String get k10AprsConnect;
+
+  /// No description provided for @k10AprsRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取电台'**
+  String get k10AprsRead;
+
+  /// No description provided for @k10AprsWrite.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存到电台'**
+  String get k10AprsWrite;
+
+  /// No description provided for @k10AprsWorking.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台正在处理上一项操作。'**
+  String get k10AprsWorking;
+
+  /// No description provided for @k10AprsCommError.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台没有返回有效应答。确认机身在蓝牙写频页，然后重新读取。'**
+  String get k10AprsCommError;
+
+  /// No description provided for @k10AprsUnsupportedFirmware.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前电台固件或参数版本尚未适配。'**
+  String get k10AprsUnsupportedFirmware;
+
+  /// No description provided for @k10AprsReadOnlyFirmware.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前固件支持读取 APRS 设置。'**
+  String get k10AprsReadOnlyFirmware;
+
+  /// No description provided for @k10AprsProtected.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台启用了编程密码，请使用支持认证的写频软件。'**
+  String get k10AprsProtected;
+
+  /// No description provided for @k10AprsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'读回的 APRS 配置为空。请退出并重新进入机身蓝牙写频页再试。'**
+  String get k10AprsEmpty;
+
+  /// No description provided for @k10AprsConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台或设置已变化。请重新读取后再编辑。'**
+  String get k10AprsConflict;
+
+  /// No description provided for @k10AprsUncertain.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分修改可能已经写入。请先重新读取电台确认。'**
+  String get k10AprsUncertain;
+
+  /// No description provided for @k10AprsInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查「{field}」的输入。'**
+  String k10AprsInvalid(String field);
+
+  /// No description provided for @k10AprsSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存并读回校验。按机身 EXIT 返回主屏以应用设置。'**
+  String get k10AprsSaved;
+
+  /// No description provided for @k10AprsBeacon.
+  ///
+  /// In zh, this message translates to:
+  /// **'信标设置'**
+  String get k10AprsBeacon;
+
+  /// No description provided for @k10AprsFormat.
+  ///
+  /// In zh, this message translates to:
+  /// **'信标格式'**
+  String get k10AprsFormat;
+
+  /// No description provided for @k10AprsSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'信标位置来源'**
+  String get k10AprsSource;
+
+  /// No description provided for @k10AprsNormalFormat.
+  ///
+  /// In zh, this message translates to:
+  /// **'普通 APRS'**
+  String get k10AprsNormalFormat;
+
+  /// No description provided for @k10AprsRadioGps.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台 GPS'**
+  String get k10AprsRadioGps;
+
+  /// No description provided for @k10AprsFixed.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定信标位置'**
+  String get k10AprsFixed;
+
+  /// No description provided for @k10AprsPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机位置'**
+  String get k10AprsPhone;
+
+  /// No description provided for @k10AprsPhoneHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'先保存手机位置来源，再同步 APRSLocus 当前位置。电台重启后需重新同步。'**
+  String get k10AprsPhoneHint;
+
+  /// No description provided for @k10AprsSyncPosition.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步当前位置'**
+  String get k10AprsSyncPosition;
+
+  /// No description provided for @k10AprsPositionSynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前位置已同步到电台。'**
+  String get k10AprsPositionSynced;
+
+  /// No description provided for @k10AprsNoFix.
+  ///
+  /// In zh, this message translates to:
+  /// **'APRSLocus 暂无有效定位。'**
+  String get k10AprsNoFix;
+
+  /// No description provided for @k10AprsGap.
+  ///
+  /// In zh, this message translates to:
+  /// **'最短信标间隔'**
+  String get k10AprsGap;
+
+  /// No description provided for @k10AprsInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'定时信标周期'**
+  String get k10AprsInterval;
+
+  /// No description provided for @k10AprsIntervalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'0–7200 秒，0 为关闭定时信标'**
+  String get k10AprsIntervalHint;
+
+  /// No description provided for @k10AprsSymbol.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台图标编号'**
+  String get k10AprsSymbol;
+
+  /// No description provided for @k10AprsSidetone.
+  ///
+  /// In zh, this message translates to:
+  /// **'发包侧音'**
+  String get k10AprsSidetone;
+
+  /// No description provided for @k10AprsDestinationSsid.
+  ///
+  /// In zh, this message translates to:
+  /// **'目的 SSID'**
+  String get k10AprsDestinationSsid;
+
+  /// No description provided for @k10AprsComment.
+  ///
+  /// In zh, this message translates to:
+  /// **'信标备注'**
+  String get k10AprsComment;
+
+  /// No description provided for @k10AprsMessageId.
+  ///
+  /// In zh, this message translates to:
+  /// **'短信序号'**
+  String get k10AprsMessageId;
+
+  /// No description provided for @k10AprsAutoReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动回复'**
+  String get k10AprsAutoReply;
+
+  /// No description provided for @k10AprsReplyDelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动回复延时'**
+  String get k10AprsReplyDelay;
+
+  /// No description provided for @k10AprsReplyText.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动回复内容'**
+  String get k10AprsReplyText;
+
+  /// No description provided for @k10AprsFilter.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台接收过滤'**
+  String get k10AprsFilter;
+
+  /// No description provided for @k10AprsPresets.
+  ///
+  /// In zh, this message translates to:
+  /// **'APRS 预设频率与发射参数'**
+  String get k10AprsPresets;
+
+  /// No description provided for @k10AprsPreset.
+  ///
+  /// In zh, this message translates to:
+  /// **'预设频率'**
+  String get k10AprsPreset;
+
+  /// No description provided for @k10AprsBandwidth.
+  ///
+  /// In zh, this message translates to:
+  /// **'预设带宽'**
+  String get k10AprsBandwidth;
+
+  /// No description provided for @k10AprsPower.
+  ///
+  /// In zh, this message translates to:
+  /// **'预设功率'**
+  String get k10AprsPower;
+
+  /// No description provided for @k10AprsLow.
+  ///
+  /// In zh, this message translates to:
+  /// **'低功率'**
+  String get k10AprsLow;
+
+  /// No description provided for @k10AprsHigh.
+  ///
+  /// In zh, this message translates to:
+  /// **'高功率'**
+  String get k10AprsHigh;
+
+  /// No description provided for @k10AprsPreamble.
+  ///
+  /// In zh, this message translates to:
+  /// **'发包前导'**
+  String get k10AprsPreamble;
+
+  /// No description provided for @k10AprsTone.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送亚音类型'**
+  String get k10AprsTone;
+
+  /// No description provided for @k10AprsToneValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送亚音值'**
+  String get k10AprsToneValue;
+
+  /// No description provided for @k10AprsOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get k10AprsOff;
+
+  /// No description provided for @k10AprsItem.
+  ///
+  /// In zh, this message translates to:
+  /// **'项目'**
+  String get k10AprsItem;
 
   /// No description provided for @pkwdwplBindTitle.
   ///

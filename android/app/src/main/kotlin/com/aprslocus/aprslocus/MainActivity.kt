@@ -551,6 +551,7 @@ class MainActivity : FlutterActivity() {
                     // notImplemented），界面只表现为报文发不出去。
                     "send" -> {
                         val data = call.argument<ByteArray>("data")
+                        val expectedAddress = call.argument<String>("expectedAddress")
                         if (data == null) {
                             val raw = call.argument<Any>("data")
                             result.error(
@@ -560,6 +561,10 @@ class MainActivity : FlutterActivity() {
                                     "。Dart 侧必须传 Uint8List",
                                 null
                             )
+                        } else if (expectedAddress != null &&
+                            !expectedAddress.equals(bleTncManager.connectedAddress(), ignoreCase = true)
+                        ) {
+                            result.error("DEVICE_CHANGED", "BLE 连接的电台已切换", null)
                         } else {
                             try {
                                 bleTncManager.send(data)

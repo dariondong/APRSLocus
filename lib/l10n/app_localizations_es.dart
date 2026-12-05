@@ -3343,7 +3343,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10DeviceDesc =>
-      'Lee por BLE el APRS que recibe el UV-K10 Pro (solo recepción)';
+      'Recibe APRS y configura el UV-K10 Pro por Bluetooth';
 
   @override
   String get k10WaitingDesc => 'Activado · esperando la radio';
@@ -3358,9 +3358,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get k10BindSubtitle =>
       'Activa APRS y Bluetooth en el menú de la radio, luego escanea y elige el dispositivo';
-
-  @override
-  String get k10ReadOnly => 'Solo recepción · no se envía nada a la radio';
 
   @override
   String get k10Hint =>
@@ -3386,6 +3383,169 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10LogEmpty => 'Aún no hay registro de K10';
+
+  @override
+  String get k10AprsSettings => 'Ajustes APRS de la radio';
+
+  @override
+  String get k10AprsModeHint =>
+      'En la pantalla inicial de la radio pulsa MENU, Abajo y 2 para entrar en la programación por Bluetooth. La conexión sincroniza el reloj de la radio.';
+
+  @override
+  String get k10AprsConnect =>
+      'Conecta primero la radio en la página del dispositivo.';
+
+  @override
+  String get k10AprsRead => 'Leer de la radio';
+
+  @override
+  String get k10AprsWrite => 'Guardar en la radio';
+
+  @override
+  String get k10AprsWorking =>
+      'La operación anterior de la radio sigue en curso.';
+
+  @override
+  String get k10AprsCommError =>
+      'No hubo una respuesta válida. Abre la programación por Bluetooth en la radio y vuelve a leer.';
+
+  @override
+  String get k10AprsUnsupportedFirmware =>
+      'La versión de firmware o de ajustes de esta radio no es compatible.';
+
+  @override
+  String get k10AprsReadOnlyFirmware =>
+      'Este firmware admite la lectura de los ajustes APRS.';
+
+  @override
+  String get k10AprsProtected =>
+      'La radio requiere una contraseña de programación. Usa software que permita autenticarla.';
+
+  @override
+  String get k10AprsEmpty =>
+      'La radio devolvió una configuración APRS vacía. Abre de nuevo la programación por Bluetooth y vuelve a intentarlo.';
+
+  @override
+  String get k10AprsConflict =>
+      'La radio o sus ajustes cambiaron. Vuelve a leer antes de editar.';
+
+  @override
+  String get k10AprsUncertain =>
+      'Es posible que se hayan guardado algunos cambios. Vuelve a leer la radio para comprobarlo.';
+
+  @override
+  String k10AprsInvalid(String field) {
+    return 'Revisa el valor de $field.';
+  }
+
+  @override
+  String get k10AprsSaved =>
+      'Guardado y verificado. Pulsa EXIT en la radio para volver a la pantalla inicial y aplicar los ajustes.';
+
+  @override
+  String get k10AprsBeacon => 'Ajustes de baliza';
+
+  @override
+  String get k10AprsFormat => 'Formato de baliza';
+
+  @override
+  String get k10AprsSource => 'Origen de la posición de la baliza';
+
+  @override
+  String get k10AprsNormalFormat => 'APRS estándar';
+
+  @override
+  String get k10AprsRadioGps => 'GPS de la radio';
+
+  @override
+  String get k10AprsFixed => 'Posición fija de la baliza';
+
+  @override
+  String get k10AprsPhone => 'Posición del teléfono';
+
+  @override
+  String get k10AprsPhoneHint =>
+      'Guarda primero el teléfono como origen y sincroniza la posición actual de APRSLocus. Vuelve a sincronizar después de reiniciar la radio.';
+
+  @override
+  String get k10AprsSyncPosition => 'Sincronizar posición actual';
+
+  @override
+  String get k10AprsPositionSynced =>
+      'La posición actual se sincronizó con la radio.';
+
+  @override
+  String get k10AprsNoFix => 'APRSLocus aún no tiene una posición válida.';
+
+  @override
+  String get k10AprsGap => 'Intervalo mínimo de baliza';
+
+  @override
+  String get k10AprsInterval => 'Intervalo de baliza periódica';
+
+  @override
+  String get k10AprsIntervalHint =>
+      '0–7200 s, 0 desactiva las balizas periódicas';
+
+  @override
+  String get k10AprsSymbol => 'Índice del símbolo de la radio';
+
+  @override
+  String get k10AprsSidetone => 'Tono de monitoreo de paquetes';
+
+  @override
+  String get k10AprsDestinationSsid => 'SSID de destino';
+
+  @override
+  String get k10AprsComment => 'Comentario de baliza';
+
+  @override
+  String get k10AprsMessageId => 'Identificadores de mensaje';
+
+  @override
+  String get k10AprsAutoReply => 'Respuesta automática';
+
+  @override
+  String get k10AprsReplyDelay => 'Retardo de respuesta automática';
+
+  @override
+  String get k10AprsReplyText => 'Texto de respuesta automática';
+
+  @override
+  String get k10AprsFilter => 'Filtro de recepción de la radio';
+
+  @override
+  String get k10AprsPresets => 'Preajustes APRS y ajustes de transmisión';
+
+  @override
+  String get k10AprsPreset => 'Frecuencia preajustada';
+
+  @override
+  String get k10AprsBandwidth => 'Ancho de banda preajustado';
+
+  @override
+  String get k10AprsPower => 'Potencia preajustada';
+
+  @override
+  String get k10AprsLow => 'Baja';
+
+  @override
+  String get k10AprsHigh => 'Alta';
+
+  @override
+  String get k10AprsPreamble => 'Preámbulo de transmisión';
+
+  @override
+  String get k10AprsTone => 'Tipo de tono de transmisión';
+
+  @override
+  String get k10AprsToneValue => 'Valor de tono de transmisión';
+
+  @override
+  String get k10AprsOff => 'Desactivado';
+
+  @override
+  String get k10AprsItem => 'Elemento';
 
   @override
   String get pkwdwplBindTitle => 'Vinculación y estado';
@@ -11707,28 +11867,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get codeContributionK10 => 'APRS BLE UV-K10 Pro';
 
   @override
-  String get codeContributionsSource => 'Lista tomada del repositorio de GitHub · se actualiza al conectarse';
+  String get codeContributionsSource =>
+      'Lista tomada del repositorio de GitHub · se actualiza al conectarse';
 
   @override
   String get quickTexts => 'Textos rápidos';
 
   @override
-  String get quickTextsHint => 'Toca para enviar, mantén pulsado para rellenar el campo';
+  String get quickTextsHint =>
+      'Toca para enviar, mantén pulsado para rellenar el campo';
 
   @override
-  String get quickTextsEmpty => 'Aún no hay textos rápidos: pulsa Gestionar para añadir';
+  String get quickTextsEmpty =>
+      'Aún no hay textos rápidos: pulsa Gestionar para añadir';
 
   @override
   String get quickTextsManage => 'Gestionar textos rápidos';
 
   @override
-  String get quickTextsAddHint => 'Escribe un texto rápido (máx. 67 caracteres)';
+  String get quickTextsAddHint =>
+      'Escribe un texto rápido (máx. 67 caracteres)';
 
   @override
   String get miniShowItems => 'Campos de la ventana';
 
   @override
-  String get miniShowItemsHint => 'Marca las lecturas de la ventana pequeña; en modo satélite se sigue mostrando la cuenta atrás y el azimut/elevación.';
+  String get miniShowItemsHint =>
+      'Marca las lecturas de la ventana pequeña; en modo satélite se sigue mostrando la cuenta atrás y el azimut/elevación.';
 
   @override
   String get miniStyle => 'Estilo de la ventana';

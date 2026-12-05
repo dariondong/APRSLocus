@@ -3,15 +3,16 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'k10_aprs_cps.dart';
 import 'kiss.dart' show Ax25;
 import 'net/tnc.dart';
 import 'tnc_framing.dart';
 
-/// 泉盛 Quansheng UV-K10 Pro 的只读 APRS 链路。
+/// 泉盛 Quansheng UV-K10 Pro 的 APRS 接收及配置链路。
 ///
 /// 它**不是 TNC**：电台不提供 KISS 接口，也不接受本机发射。蓝牙串口上
-/// 跑的是泉盛自己的 `AB CD … DC BA` 帧，因此这里单独实现一条接收链路，
-/// 不占用 [TncLink]、不参与数据源选择，也不向电台写任何业务数据。
+/// 跑的是泉盛自己的 `AB CD … DC BA` 帧。APRS 位置上报交给应用，
+/// 配置命令通过 [K10AprsCps] 交换。
 ///
 /// 数据流：
 /// ```text
@@ -29,15 +30,16 @@ class K10Config {
   K10Config({this.enabled = false, this.autoReconnect = true});
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'autoReconnect': autoReconnect,
-      };
+    'enabled': enabled,
+    'autoReconnect': autoReconnect,
+  };
 
   static K10Config fromJson(Object? j) {
     final c = K10Config();
     if (j is! Map) return c;
     if (j['enabled'] is bool) c.enabled = j['enabled'] as bool;
-    if (j['autoReconnect'] is bool) c.autoReconnect = j['autoReconnect'] as bool;
+    if (j['autoReconnect'] is bool)
+      c.autoReconnect = j['autoReconnect'] as bool;
     return c;
   }
 }
@@ -54,24 +56,33 @@ class K10Status {
   static const String error = 'error';
 }
 
-/// 只读 K10 链路。
 class K10Link {
   K10Link({TncTransport? transport}) : _t = transport ?? createK10Transport() {
+    aprsSettings = K10AprsCps(
+      peer: () => _t.connected ? _connectedId : null,
+      send: _t.send,
+    );
+    _framing.onCpsReply = aprsSettings.acceptReply;
     _framing.onRaw = (payload) {
       final hex = payload
           .take(32)
           .map((b) => b.toRadixString(16).padLeft(2, '0'))
           .join(' ');
-      _log('原始数据 ${payload.length}B：$hex'
-          '${payload.length > 32 ? ' …' : ''}');
+      _log(
+        '原始数据 ${payload.length}B：$hex'
+        '${payload.length > 32 ? ' …' : ''}',
+      );
     };
     _t.onBytes = _onBytes;
     _t.onClosed = _onClosed;
     _t.onStatus = (s) => lastDetail = s;
+    _t.onTxFailed = (_) => aprsSettings.writeFailed();
   }
 
   final TncTransport _t;
   final UvK10Framing _framing = UvK10Framing();
+  late final K10AprsCps aprsSettings;
+  String? _connectedId;
 
   final K10Config config = K10Config();
 
@@ -124,6 +135,7 @@ class K10Link {
   }
 
   void bind(TncDevice? d) {
+    if (connecting || (connected && _connectedId != d?.id)) return;
     device = d;
     lastError = '';
     _log(d == null ? '已解除绑定' : '绑定 ${d.label}');
@@ -138,14 +150,20 @@ class K10Link {
       _log('正在连接中，请稍后再试');
       return false;
     }
-    if (connected && target != null && device?.id == target.id) return true;
+    if (connected) {
+      if (_connectedId == target?.id) return true;
+      lastError = 'device-in-use';
+      return false;
+    }
     if (target == null) {
       status = K10Status.noDevice;
       lastError = 'no-device';
       onStateChanged?.call();
       return false;
     }
+    connecting = true;
     if (!await supported()) {
+      connecting = false;
       status = K10Status.unsupported;
       lastError = 'unsupported';
       _log('当前平台不支持 BLE 串口');
@@ -154,7 +172,6 @@ class K10Link {
     }
     device = target;
     unawaited(_persistDevice());
-    connecting = true;
     status = K10Status.connecting;
     lastError = '';
     _framing.reset();
@@ -172,6 +189,7 @@ class K10Link {
       return false;
     }
     connected = true;
+    _connectedId = target.id;
     status = K10Status.connected;
     lastError = '';
     _log('已连接 ${target.label}，等待 APRS 帧');
@@ -182,6 +200,8 @@ class K10Link {
   Future<void> disconnect({bool manual = true}) async {
     // 先置 false，避免底层异步 closed 回调把「手动断开」当成掉线。
     connected = false;
+    _connectedId = null;
+    aprsSettings.linkClosed();
     connecting = false;
     status = K10Status.idle;
     _framing.reset();
@@ -200,6 +220,9 @@ class K10Link {
   void _onClosed() {
     if (!connected) return;
     connected = false;
+    _connectedId = null;
+    aprsSettings.linkClosed();
+    _framing.reset();
     status = K10Status.closed;
     _log('链路已断开');
     onStateChanged?.call();
@@ -222,7 +245,7 @@ class K10Link {
     onStateChanged?.call();
   }
 
-  /// K10 链路只读，任何发送请求都拒绝。
+  /// 应用的 APRS 报文发射接口。K10 的配置通过独立的 CPS 指令交换。
   String? send(String raw) {
     lastError = 'read-only';
     _log('只读链路已拒绝发送：$raw');
@@ -266,9 +289,12 @@ class K10Link {
   }
 
   void dispose() {
+    _connectedId = null;
+    aprsSettings.linkClosed();
     _t.onBytes = null;
     _t.onClosed = null;
     _t.onStatus = null;
+    _t.onTxFailed = null;
     unawaited(_t.disconnect());
   }
 }
