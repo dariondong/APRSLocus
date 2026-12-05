@@ -1,5 +1,33 @@
 # 更新日志
 
+## [2.2.23] - 2026-12-05
+
+### 新增
+
+- **泉盛 UV-K10 Pro「电台 APRS 设置」**（设备 → 泉盛 UV-K10 Pro）：通过 BLE 读写电台自己的 APRS 配置 —— 普通 APRS / Mic-E 格式，电台 GPS / 固定坐标 / 手机位置三种位置来源，呼号、SSID、目的呼号、中继路径、信标间隔、图标、备注、接收过滤、短信自动回复，以及八组预设频率与发射参数（带宽 / 功率 / 前导 / 亚音）。保存前会重新读取并按字段合并、检查同一字段的并发变更；只写变化的 128 字节块并逐块读回校验。手机位置需单独点一次「同步当前位置」。支持中文固件 8.01.49 / K10V7 读写，英文 8.02.16 仅读取。（实现：guanzi008，PR #51）
+
+### 优化
+
+- 「电台 APRS 设置」页版式统一到设置页现有风格：顶部「连接」卡（状态 / 固件版本 / 阻塞提示 + 读取、保存按钮）、标签 + 全宽框式输入、下拉改用设置页统一的选项行、提示与 toast 颜色统一；长表单滚到底部再给一次保存入口。
+
+### 修复
+
+- BLE 连接在切换电台 / 重新连接时忽略旧的 GATT 回调，发送时带目标地址校验，避免把写频数据发到上一台设备；断开时清空待写队列与 MTU 缓存。
+
+## [2.2.23] - 2026-12-05 (English)
+
+### Added
+
+- **Quansheng UV-K10 Pro "Radio APRS settings"** (Devices → Quansheng UV-K10 Pro): read and write the radio's own APRS configuration over BLE — normal APRS / Mic-E formats, radio GPS / fixed coordinates / phone position for the beacon source, callsign, SSID, destination, digipeater path, beacon interval, symbol, comment, receive filter, SMS auto-reply, plus eight preset frequencies with transmit parameters (bandwidth / power / preamble / tone). Before saving it re-reads the config, merges per-field changes and detects concurrent modifications; only changed 128-byte blocks are written and verified by reading back. Phone position is pushed by a separate "sync current position" action. Chinese firmware 8.01.49 / K10V7 support read and write; English 8.02.16 supports read only. (Implemented by guanzi008, PR #51)
+
+### Improved
+
+- The "Radio APRS settings" page now follows the app's existing settings style: a "Connection" card on top (status / firmware version / blocking hints + Read and Save buttons), labelled full-width input boxes, the shared option rows instead of plain dropdowns, consistent hint and toast colours, and a second save button at the bottom of the long form.
+
+### Fixed
+
+- BLE now ignores stale GATT callbacks when switching or reconnecting the radio, and validates the target address on every write so CPS data can no longer be sent to the previously connected device; the write queue and MTU cache are cleared on disconnect.
+
 ## [2.2.22] - 2026-12-05
 
 ### 新增
