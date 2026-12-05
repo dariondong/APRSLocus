@@ -20491,6 +20491,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'发射倒计时'**
   String get miniBeaconCountdown;
+
+  /// No description provided for @packetLive.
+  ///
+  /// In zh, this message translates to:
+  /// **'实时刷新中'**
+  String get packetLive;
+
+  /// No description provided for @packetPaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停实时刷新'**
+  String get packetPaused;
+
+  /// No description provided for @packetResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复实时'**
+  String get packetResume;
+
+  /// No description provided for @packetCopyFiltered.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制当前筛选结果'**
+  String get packetCopyFiltered;
 }
 
 class _AppLocalizationsDelegate

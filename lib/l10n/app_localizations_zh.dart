@@ -11173,6 +11173,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get miniBeaconCountdown => '发射倒计时';
+
+  @override
+  String get packetLive => '实时刷新中';
+
+  @override
+  String get packetPaused => '已暂停实时刷新';
+
+  @override
+  String get packetResume => '恢复实时';
+
+  @override
+  String get packetCopyFiltered => '复制当前筛选结果';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22343,4 +22355,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get miniBeaconCountdown => '發射倒數';
+
+  @override
+  String get packetLive => '即時重新整理';
+
+  @override
+  String get packetPaused => '已暫停即時重新整理';
+
+  @override
+  String get packetResume => '恢復即時';
+
+  @override
+  String get packetCopyFiltered => '複製目前篩選結果';
 }

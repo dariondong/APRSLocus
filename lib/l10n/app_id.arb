@@ -4846,5 +4846,9 @@
   "miniStyleStandard": "Standar",
   "miniStyleCompact": "Ringkas",
   "miniStyleLarge": "Besar",
-  "miniBeaconCountdown": "Hitung mundur TX"
+  "miniBeaconCountdown": "Hitung mundur TX",
+  "packetLive": "Pembaruan langsung",
+  "packetPaused": "Pembaruan langsung dijeda",
+  "packetResume": "Lanjutkan",
+  "packetCopyFiltered": "Salin hasil filter"
 }
