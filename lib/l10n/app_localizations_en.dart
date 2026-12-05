@@ -11635,4 +11635,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get codeContributionsSource => 'List from the GitHub repo · auto-updates when online';
+
+  @override
+  String get heroPhotoCredit => 'Cover photo BA4JLD';
 }

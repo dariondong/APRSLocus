@@ -5512,5 +5512,6 @@
   "chatEmptyHint": "点右上角＋开始新会话，或从左侧选择已有会话。",
   "chatNoConvHint": "点右上角＋新建会话、广播或群聊。",
   "codeContributionK10": "UV-K10 Pro 蓝牙 APRS",
-  "codeContributionsSource": "名单来自 GitHub 仓库 · 联网时自动更新"
+  "codeContributionsSource": "名单来自 GitHub 仓库 · 联网时自动更新",
+  "heroPhotoCredit": "封面摄影 BA4JLD"
 }
