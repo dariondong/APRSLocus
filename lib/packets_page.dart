@@ -207,109 +207,55 @@ class _PacketsPageState extends State<PacketsPage> {
                 margin: EdgeInsets.zero,
               ),
               const SizedBox(height: 12),
-              // 头部（Wrap 自动换行，避免窄屏溢出）
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              // 头部：标题 + 状态/统计一行灰字 + 右侧三个动作。
+              // 原来这里是四个彩色胶囊（控制台 / 连接 / 统计）+ 三颗按钮：
+              // 标题与页面重复，状态与统计各占一个色块，颜色互相打架。
+              Row(
                 children: [
+                  Text(
+                    S.of(context).packetConsole,
+                    style: ts(15, w: FontWeight.w800),
+                  ),
+                  const SizedBox(width: 10),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
+                    width: 7,
+                    height: 7,
                     decoration: BoxDecoration(
-                      color: C.blueBg,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.cable_rounded, size: 16, color: C.blue),
-                        SizedBox(width: 8),
-                        Text(
-                          S.of(context).packetConsole,
-                          style: ts(13, c: C.blue, w: FontWeight.w700),
-                        ),
-                      ],
+                      shape: BoxShape.circle,
+                      color: st.connected ? C.green : C.greyLight,
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: st.connected ? C.greenBg : C.yellowBg,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: st.connected ? C.green : C.red,
-                          ),
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          st.connected
-                              ? S.of(context).connected
-                              : S.of(context).disconnected,
-                          style: ts(
-                            11,
-                            c: st.connected ? C.green : C.red,
-                            w: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: C.blueBg,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                  const SizedBox(width: 6),
+                  Expanded(
                     child: Text(
-                      S
-                          .of(context)
-                          .packetStats(
-                            st.packetsPerMin,
-                            st.packetsRx,
-                            st.packetsTx,
-                          ),
-                      style: ts(11, c: C.blue, w: FontWeight.w600),
+                      '${st.connected ? S.of(context).connected : S.of(context).disconnected}'
+                      ' · ${S.of(context).packetStats(st.packetsPerMin, st.packetsRx, st.packetsTx)}',
+                      style: ts(10.5, c: C.grey),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   RoundIconBtn(
-                    _paused
-                        ? Icons.play_arrow_rounded
-                        : Icons.pause_rounded,
+                    _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                     color: _paused ? C.orange : C.slate,
                     tooltip: _paused
                         ? S.of(context).packetResume
                         : S.of(context).packetLive,
                     onTap: () => _togglePause(st),
                   ),
+                  const SizedBox(width: 4),
                   RoundIconBtn(
                     Icons.copy_all_rounded,
                     color: C.slate,
                     tooltip: S.of(context).packetCopyFiltered,
                     onTap: () => _copyFiltered(list),
                   ),
+                  const SizedBox(width: 4),
                   RoundIconBtn(
                     _raw ? Icons.code_rounded : Icons.view_list_rounded,
                     color: _raw ? C.blue : C.slate,
-                    tooltip: _raw
-                        ? S.of(context).rawMode
-                        : S.of(context).parsedMode,
+                    tooltip:
+                        _raw ? S.of(context).rawMode : S.of(context).parsedMode,
                     onTap: () => setState(() => _raw = !_raw),
                   ),
                 ],
@@ -365,47 +311,18 @@ class _PacketsPageState extends State<PacketsPage> {
                 ),
               ),
               SizedBox(height: 10),
-              // 来源筛选：排查链路时最常问的就是「这条从哪进来的」。
-              // 与类型筛选、搜索叠加生效（三者同时满足）。
-              Row(children: [
-                Text(S.of(context).packetSource,
-                    style: ts(10, c: C.grey, w: FontWeight.w600)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(children: [
-                      FilterChip2(
-                        label: S.of(context).all,
-                        selected: _source == 'all',
-                        color: C.slate,
-                        onTap: () => setState(() => _source = 'all'),
-                      ),
-                      for (final src in const [
-                        AppState.srcAprsIs,
-                        AppState.srcTnc,
-                        AppState.srcAudio,
-                        AppState.srcPkwdwpl,
-                        AppState.srcK10,
-                        AppState.srcAcn,
-                        'local',
-                      ]) ...[
-                        const SizedBox(width: 6),
-                        FilterChip2(
-                          label: _sn(context, src),
-                          selected: _source == src,
-                          color: _sc(src),
-                          onTap: () => setState(() => _source = src),
-                        ),
-                      ],
-                    ]),
+              // 来源筛选收进一个下拉（七个 chip 平铺一行太长），右侧是
+              // 「筛选后 / 总数」；与类型筛选、搜索叠加生效。
+              Row(
+                children: [
+                  _sourceMenu(context, S.of(context)),
+                  const Spacer(),
+                  Text(
+                    '${list.length}/${st.packets.length}',
+                    style: ts(10, c: C.grey),
                   ),
-                ),
-                const SizedBox(width: 8),
-                // 当前筛选结果条数 / 总数：一眼知道筛掉了多少
-                Text('${list.length}/${st.packets.length}',
-                    style: ts(10, c: C.grey)),
-              ]),
+                ],
+              ),
               SizedBox(height: 10),
               // 搜索
               TextField(
@@ -462,7 +379,7 @@ class _PacketsPageState extends State<PacketsPage> {
                           ]),
                         ),
                   filled: true,
-                  fillColor: C.white,
+                  fillColor: C.surfaceFill,
                   isDense: true,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -474,20 +391,14 @@ class _PacketsPageState extends State<PacketsPage> {
                   ),
                 ),
               ),
-              // 暂停提示：说明列表为什么不动了，并给「恢复实时」入口 + 新包计数
+              // 暂停提示：一行说明 + 恢复入口（原来整条黄底太抢眼）
               if (_paused) ...[
-                Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: C.yellowBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8, left: 2),
                   child: Row(children: [
                     Icon(Icons.pause_circle_outline_rounded,
-                        size: 15, color: C.orange),
-                    const SizedBox(width: 8),
+                        size: 14, color: C.orange),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         (st.packets.length - _frozenTotal).clamp(0, 999) > 0
@@ -505,8 +416,7 @@ class _PacketsPageState extends State<PacketsPage> {
                   ]),
                 ),
               ],
-              SizedBox(height: 14),
-              // 列表
+
               Expanded(
                 child: list.isEmpty
                     ? Center(
@@ -533,7 +443,7 @@ class _PacketsPageState extends State<PacketsPage> {
                         hintText: S.of(context).manualInject,
                         hintStyle: ts(12, c: C.grey),
                         filled: true,
-                        fillColor: C.white,
+                        fillColor: C.surfaceFill,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(color: C.border),
@@ -614,6 +524,56 @@ class _PacketsPageState extends State<PacketsPage> {
       _tx.clear();
       setState(() {});
     }
+  }
+
+  /// 来源筛选下拉：七个来源平铺成一排 chip 太占地方，收进一个胶囊下拉。
+  Widget _sourceMenu(BuildContext context, S l) {
+    final label = _source == 'all' ? l.all : _sn(context, _source);
+    return PopupMenuButton<String>(
+      tooltip: l.packetSource,
+      initialValue: _source,
+      onSelected: (v) => setState(() => _source = v),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'all', child: Text(l.all, style: ts(12))),
+        for (final src in const [
+          AppState.srcAprsIs,
+          AppState.srcTnc,
+          AppState.srcAudio,
+          AppState.srcPkwdwpl,
+          AppState.srcK10,
+          AppState.srcAcn,
+          'local',
+        ])
+          PopupMenuItem(
+            value: src,
+            child: Row(children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration:
+                    BoxDecoration(shape: BoxShape.circle, color: _sc(src)),
+              ),
+              const SizedBox(width: 8),
+              Text(_sn(context, src), style: ts(12)),
+            ]),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: C.controlFill,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: C.border),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.filter_alt_outlined, size: 14, color: C.slate),
+          const SizedBox(width: 5),
+          Text('${l.packetSource} · $label',
+              style: ts(11, c: C.slate, w: FontWeight.w600)),
+          Icon(Icons.arrow_drop_down_rounded, size: 16, color: C.grey),
+        ]),
+      ),
+    );
   }
 
   Widget _parsedList(List<Packet> list) {
