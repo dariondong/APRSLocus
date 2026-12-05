@@ -11638,4 +11638,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get heroPhotoCredit => 'Cover photo BA4JLD';
+
+  @override
+  String get quickTexts => 'Quick texts';
+
+  @override
+  String get quickTextsHint => 'Tap to send immediately, long-press to fill the input';
+
+  @override
+  String get quickTextsEmpty => 'No quick texts yet — tap Manage to add one';
+
+  @override
+  String get quickTextsManage => 'Manage quick texts';
+
+  @override
+  String get quickTextsAddHint => 'Enter a quick text (up to 67 chars)';
+
+  @override
+  String get miniShowItems => 'Small window fields';
+
+  @override
+  String get miniShowItemsHint => 'Tick the readings shown in the small window; satellite mode still shows pass countdown, azimuth and elevation.';
+
+  @override
+  String get miniStyle => 'Window style';
+
+  @override
+  String get miniStyleStandard => 'Standard';
+
+  @override
+  String get miniStyleCompact => 'Compact';
+
+  @override
+  String get miniStyleLarge => 'Large';
+
+  @override
+  String get miniBeaconCountdown => 'TX countdown';
 }

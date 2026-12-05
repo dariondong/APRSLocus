@@ -20419,6 +20419,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'封面摄影 BA4JLD'**
   String get heroPhotoCredit;
+
+  /// No description provided for @quickTexts.
+  ///
+  /// In zh, this message translates to:
+  /// **'常用文本'**
+  String get quickTexts;
+
+  /// No description provided for @quickTextsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点一下直接发送，长按填入输入框'**
+  String get quickTextsHint;
+
+  /// No description provided for @quickTextsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有常用文本，点右侧「管理」添加'**
+  String get quickTextsEmpty;
+
+  /// No description provided for @quickTextsManage.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理常用文本'**
+  String get quickTextsManage;
+
+  /// No description provided for @quickTextsAddHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入一条常用文本（最多 67 字符）'**
+  String get quickTextsAddHint;
+
+  /// No description provided for @miniShowItems.
+  ///
+  /// In zh, this message translates to:
+  /// **'小窗显示内容'**
+  String get miniShowItems;
+
+  /// No description provided for @miniShowItemsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'勾选要显示在小窗里的读数；卫星模式下仍会显示过境倒计时与方位/仰角。'**
+  String get miniShowItemsHint;
+
+  /// No description provided for @miniStyle.
+  ///
+  /// In zh, this message translates to:
+  /// **'小窗样式'**
+  String get miniStyle;
+
+  /// No description provided for @miniStyleStandard.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get miniStyleStandard;
+
+  /// No description provided for @miniStyleCompact.
+  ///
+  /// In zh, this message translates to:
+  /// **'紧凑'**
+  String get miniStyleCompact;
+
+  /// No description provided for @miniStyleLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'大号'**
+  String get miniStyleLarge;
+
+  /// No description provided for @miniBeaconCountdown.
+  ///
+  /// In zh, this message translates to:
+  /// **'发射倒计时'**
+  String get miniBeaconCountdown;
 }
 
 class _AppLocalizationsDelegate

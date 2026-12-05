@@ -5513,5 +5513,17 @@
   "chatNoConvHint": "点右上角＋新建会话、广播或群聊。",
   "codeContributionK10": "UV-K10 Pro 蓝牙 APRS",
   "codeContributionsSource": "名单来自 GitHub 仓库 · 联网时自动更新",
-  "heroPhotoCredit": "封面摄影 BA4JLD"
+  "heroPhotoCredit": "封面摄影 BA4JLD",
+  "quickTexts": "常用文本",
+  "quickTextsHint": "点一下直接发送，长按填入输入框",
+  "quickTextsEmpty": "还没有常用文本，点右侧「管理」添加",
+  "quickTextsManage": "管理常用文本",
+  "quickTextsAddHint": "输入一条常用文本（最多 67 字符）",
+  "miniShowItems": "小窗显示内容",
+  "miniShowItemsHint": "勾选要显示在小窗里的读数；卫星模式下仍会显示过境倒计时与方位/仰角。",
+  "miniStyle": "小窗样式",
+  "miniStyleStandard": "标准",
+  "miniStyleCompact": "紧凑",
+  "miniStyleLarge": "大号",
+  "miniBeaconCountdown": "发射倒计时"
 }

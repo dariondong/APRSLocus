@@ -15,6 +15,10 @@ import 'widgets.dart';
 ///
 /// 原生侧：`SatOverlayService` + `WindowManager` 悬浮窗（SYSTEM_ALERT_WINDOW）。
 /// 本类只负责：权限、把 [AppState] 的实时读数推给原生、接收原生的发信标请求。
+///
+/// 显示内容可自定义（[AppState.miniItems]：速度 / 航向 / 高度 / 网格 / 电量 /
+/// 心率 / 发射倒计时），样式三档（[AppState.miniStyle]）。非卫星模式下，
+/// 过境那两行由原生收起，只显示状态与自定义读数 —— 它同时是「普通 APRS 状态窗」。
 class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   SatOverlayController._();
   static final SatOverlayController instance = SatOverlayController._();
@@ -148,6 +152,14 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
+  /// 显示内容 / 样式刚改过：立刻推一帧给小窗，不用等下一秒的 tick。
+  ///
+  /// 小窗数据是每秒推一次的；但用户在设置页改动选项时，等一秒才看到变化
+  /// 会以为「没生效」，所以这里给一个立即刷新的口子。
+  void refresh() {
+    _push();
+  }
+
   /// 每秒把当前读数推给原生小窗。
   void _push() {
     final st = _state;
@@ -209,7 +221,58 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
       'link': satMode ? st.usingRf : st.connected,
       'active': inPass,
       'noLink': satMode ? s.satLinkNeeded : s.beaconNotConnected,
+      // 非卫星模式：原生把过境那两行藏起来，只留状态 + 自定义读数行
+      'satMode': satMode,
+      // 自定义读数行（label/value 都已本地化）与样式档位
+      'rows': _rows(st, s),
+      'style': st.miniStyle,
     };
+  }
+
+  /// 小窗的自定义读数行（`{label, value}`，已按当前语言本地化）。
+  ///
+  /// 交给原生按行渲染：原生只负责排版，不做 i18n —— 这样加/减读数只需改
+  /// Dart 侧（[AppState.kMiniItemIds]）与这份 switch，Kotlin 不必跟着改。
+  List<Map<String, String>> _rows(AppState st, S s) {
+    final out = <Map<String, String>>[];
+    final hasFix = st.myHasFix;
+    for (final id in st.miniItems) {
+      final String label;
+      final String value;
+      switch (id) {
+        case 'speed':
+          label = s.speed;
+          final v = st.mySpeed;
+          value = (!hasFix || v == null) ? '--' : '${v.round()} km/h';
+        case 'course':
+          label = s.course;
+          final v = st.myCourse;
+          value = (!hasFix || v == null) ? '--' : '${v.round()}°';
+        case 'alt':
+          label = s.altitude;
+          final v = st.myAlt;
+          value = (!hasFix || v == null) ? '--' : '${v.round()} m';
+        case 'grid':
+          label = s.grid;
+          value = hasFix ? st.myGrid : '--';
+        case 'batt':
+          label = s.phoneBattery;
+          final b = st.battery;
+          value = b >= 0 ? '$b%' : '--';
+        case 'hr':
+          label = s.hrCardTitle;
+          final hr = st.myHr;
+          value = (hr == null || hr <= 0) ? '--' : '$hr bpm';
+        case 'beaconIn':
+          label = s.miniBeaconCountdown;
+          // nextBeaconIn 已经是本地化好的短文案（45s / 未连接 / 等待定位 …）
+          value = st.nextBeaconIn;
+        default:
+          continue;
+      }
+      out.add({'label': label, 'value': value});
+    }
+    return out;
   }
 
   void _toast(BuildContext context, String m) {

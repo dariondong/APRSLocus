@@ -4834,5 +4834,17 @@
   "chatNoConvHint": "右上の＋から新しい会話・一斉送信・グループを作成できます。",
   "codeContributionK10": "UV-K10 Pro Bluetooth APRS",
   "codeContributionsSource": "GitHub リポジトリから取得 · オンライン時に自動更新",
-  "heroPhotoCredit": "表紙写真 BA4JLD"
+  "heroPhotoCredit": "表紙写真 BA4JLD",
+  "quickTexts": "定型文",
+  "quickTextsHint": "タップで即送信、長押しで入力欄に挿入",
+  "quickTextsEmpty": "定型文がありません。右の「管理」から追加",
+  "quickTextsManage": "定型文を管理",
+  "quickTextsAddHint": "定型文を入力（最大 67 文字）",
+  "miniShowItems": "小窓の表示項目",
+  "miniShowItemsHint": "小窓に表示する項目を選択。衛星モードではパスまでの残り時間・方位・仰角も表示されます。",
+  "miniStyle": "小窓のスタイル",
+  "miniStyleStandard": "標準",
+  "miniStyleCompact": "コンパクト",
+  "miniStyleLarge": "大",
+  "miniBeaconCountdown": "送信カウントダウン"
 }

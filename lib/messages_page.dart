@@ -1315,6 +1315,7 @@ class _MessagesPageState extends State<MessagesPage> {
       counter,
       _sendAsBar(st),
       tncBanner,
+      _quickTextsBar(st),
       Container(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: C.border)),
@@ -5631,6 +5632,221 @@ class _MessagesPageState extends State<MessagesPage> {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  /// 常用文本条：输入框上方一行「点一下直接发送」的快捷句。
+  ///
+  /// 只在有会话时显示（群聊 / 单聊都行）。点按 = 直接发（APRS 上「73」这种
+  /// 就是一拍的事），长按 = 填进输入框再改，右侧「管理」进编辑面板。
+  Widget _quickTextsBar(AppState st) {
+    if (_selectedGroupId == null && _selected.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final s = S.of(context);
+    final items = st.quickTexts;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: C.border, width: 0.6)),
+      ),
+      child: Row(children: [
+        Expanded(
+          child: items.isEmpty
+              ? Text(s.quickTextsEmpty, style: ts(11, c: C.grey))
+              : SizedBox(
+                  height: 28,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 6),
+                    itemBuilder: (_, i) {
+                      final t = items[i];
+                      return GestureDetector(
+                        onTap: () => _sendQuickText(t),
+                        onLongPress: () {
+                          _input.text = t;
+                          _inputFocus.requestFocus();
+                        },
+                        child: Container(
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: C.blueBg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: C.blue.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Text(
+                            t,
+                            style: ts(11.5, c: C.blue, w: FontWeight.w600),
+                            maxLines: 1,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+        ),
+        IconButton(
+          icon: Icon(Icons.edit_note_rounded, size: 18, color: C.grey),
+          tooltip: s.quickTextsManage,
+          onPressed: _editQuickTexts,
+        ),
+      ]),
+    );
+  }
+
+  /// 点一下快捷句 → 直接按当前会话发送（群聊 / 单聊走各自路径）。
+  Future<void> _sendQuickText(String text) async {
+    final st = widget.state;
+    final s = S.of(context);
+    if (!st.connected) {
+      _snack(s.chatNeedConnect, C.red);
+      return;
+    }
+    final group = _selectedGroupId != null
+        ? st.chatGroups.where((g) => g.id == _selectedGroupId).firstOrNull
+        : null;
+    if (_selectedGroupId != null && group == null) return;
+    if (_selectedGroupId == null && _selected.isEmpty) return;
+    final to = group?.groupCall ?? _selected;
+    if (!await _confirmLength(st, to, text)) return;
+    if (!mounted) return;
+    if (group != null) {
+      st.sendGroupMessage(group.groupCall, text, groupId: group.id);
+      if (_scrollGroup.hasClients) {
+        _scrollGroup.animateTo(0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut);
+      }
+    } else {
+      st.sendMessage(_selected, text);
+      if (_scrollChat.hasClients) {
+        _scrollChat.animateTo(0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut);
+      }
+    }
+  }
+
+  /// 「管理常用文本」：加一条 / 点一下删一条。
+  ///
+  /// 为什么放底部面板而不是新开设置页：用户是在聊天时想临时加一句，
+  /// 跳去设置再回来会把当前会话和输入框状态都打断。
+  Future<void> _editQuickTexts() async {
+    final st = widget.state;
+    final ctrl = TextEditingController();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final s = S.of(ctx);
+          void add() {
+            if (st.addQuickText(ctrl.text)) {
+              ctrl.clear();
+              setSheet(() {});
+            }
+          }
+
+          return MaterialSurface(
+            radius: 18,
+            topOnly: true,
+            child: Container(
+              decoration: BoxDecoration(
+                color: C.sheetFill,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(18)),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                  16, 14, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.quickTextsManage, style: ts(15, w: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(s.quickTextsHint, style: ts(11, c: C.grey, h: 1.4)),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: TextField(
+                        controller: ctrl,
+                        maxLength: AppState.kQuickTextMaxLen,
+                        style: ts(13),
+                        decoration: InputDecoration(
+                          hintText: s.quickTextsAddHint,
+                          hintStyle: ts(12, c: C.grey),
+                          isDense: true,
+                          counterText: '',
+                          filled: true,
+                          fillColor: C.bgSoft,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onSubmitted: (_) => add(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: add,
+                      child: Text(s.add, style: ts(12)),
+                    ),
+                  ]),
+                  const SizedBox(height: 10),
+                  if (st.quickTexts.isEmpty)
+                    Text(s.quickTextsEmpty, style: ts(12, c: C.grey))
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        // 复制一份再遍历：删除会改原表
+                        for (final t in List<String>.from(st.quickTexts))
+                          GestureDetector(
+                            onTap: () {
+                              st.removeQuickText(t);
+                              setSheet(() {});
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+                              decoration: BoxDecoration(
+                                color: C.bgSoft,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: C.border),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(t, style: ts(11.5, c: C.slate)),
+                                  const SizedBox(width: 6),
+                                  Icon(Icons.close_rounded,
+                                      size: 13, color: C.grey),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(s.cancel, style: ts(12)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    ctrl.dispose();
   }
 
   Future<void> _send() async {

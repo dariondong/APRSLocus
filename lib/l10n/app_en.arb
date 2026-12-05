@@ -4834,5 +4834,17 @@
   "chatNoConvHint": "Use + in the top-right to create a chat, broadcast or group.",
   "codeContributionK10": "UV-K10 Pro BLE APRS",
   "codeContributionsSource": "List from the GitHub repo · auto-updates when online",
-  "heroPhotoCredit": "Cover photo BA4JLD"
+  "heroPhotoCredit": "Cover photo BA4JLD",
+  "quickTexts": "Quick texts",
+  "quickTextsHint": "Tap to send immediately, long-press to fill the input",
+  "quickTextsEmpty": "No quick texts yet — tap Manage to add one",
+  "quickTextsManage": "Manage quick texts",
+  "quickTextsAddHint": "Enter a quick text (up to 67 chars)",
+  "miniShowItems": "Small window fields",
+  "miniShowItemsHint": "Tick the readings shown in the small window; satellite mode still shows pass countdown, azimuth and elevation.",
+  "miniStyle": "Window style",
+  "miniStyleStandard": "Standard",
+  "miniStyleCompact": "Compact",
+  "miniStyleLarge": "Large",
+  "miniBeaconCountdown": "TX countdown"
 }
