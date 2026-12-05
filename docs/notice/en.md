@@ -1,6 +1,6 @@
-# APRSlocus updates paused
+# APRSlocus is now maintained by the team
 
-For personal reasons, **APRSlocus and APRSlocus Station will pause updates as of today**. Thank you for all the support along the way, and I hope a project member can take this work over so it keeps going with the community.
+For personal reasons, my own updates to **APRSlocus and APRSlocus Station** pause as of today. Thank you for all the support along the way — the good news is that **the repository is now maintained by the team, and small updates will keep coming**. It does not stop here.
 
 Over these months APRSlocus grew from a small personal project into an open-source project with many contributors, more than 1,000 users, and a place in the front rank of Chinese APRS software. Thank you to everyone who took part, supported it, or simply followed along, and to everyone who filed feedback, code, or documentation — none of it happened alone.
 

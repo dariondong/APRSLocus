@@ -73,22 +73,22 @@ PAGES = [
 # ⚠ 换一期公告时这里必须一起改，否则会出现「正文是新的、标题还是上一期」。
 HEAD = {
     'zh': {
-        'kicker': '📢 项目公告',
-        'title': 'APRSlocus 暂停更新',
-        'en': 'Updates paused · Dec 2026',
-        'sub': '软件暂停更新，但可以照常用下去 —— 仓库保留，已有版本继续有效。',
+        'kicker': '🔄 项目公告',
+        'title': 'APRSlocus 转由团队维护',
+        'en': 'Team-maintained · Dec 2026',
+        'sub': '你手上的版本可以继续用；团队接手之后，仍会有小更新推上来。',
     },
     'zh_TW': {
-        'kicker': '📢 專案公告',
-        'title': 'APRSlocus 暫停更新',
-        'en': 'Updates paused · Dec 2026',
-        'sub': '軟體暫停更新，但可以照常使用下去 —— 倉庫保留，已有版本繼續有效。',
+        'kicker': '🔄 專案公告',
+        'title': 'APRSlocus 轉由團隊維護',
+        'en': 'Team-maintained · Dec 2026',
+        'sub': '你手上的版本可以繼續用；團隊接手之後，仍會有小更新推上來。',
     },
     'en': {
-        'kicker': '📢 Project notice',
-        'title': 'APRSlocus updates paused',
-        'en': 'Paused · Dec 2026',
-        'sub': 'Updates pause, but the app keeps working: the repository stays up and existing builds remain valid.',
+        'kicker': '🔄 Project notice',
+        'title': 'APRSlocus is now maintained by the team',
+        'en': 'Team-maintained · Dec 2026',
+        'sub': 'Your current build keeps working, and the team will still ship small updates.',
     },
 }
 
