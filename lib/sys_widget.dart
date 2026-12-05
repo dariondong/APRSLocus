@@ -61,7 +61,7 @@ List<SysLinkTile> sysLinkTiles(AppState st, AppLocalizations s) {
     one(AppState.srcTnc, 'TNC'),
     one(AppState.srcAudio,
         st.icomLanOn ? st.audio.config.icomLan.model.id : s.sysLinkAudio),
-    one(AppState.srcPkwdwpl, 'PKWDWPL'),
+    one(AppState.srcPkwdwpl, 'WPL'),
   ];
 }
 

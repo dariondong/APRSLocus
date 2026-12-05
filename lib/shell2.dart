@@ -1608,7 +1608,7 @@ class _HomeShell2State extends State<HomeShell2>
           ? st.audio.config.icomLan.model.id
           : S.of(context).dataSourceAudioShort;
     }
-    if (st.dataSource == AppState.srcPkwdwpl) return 'PKWDWPL';
+    if (st.dataSource == AppState.srcPkwdwpl) return 'WPL';
     return 'APRS-IS';
   }
 

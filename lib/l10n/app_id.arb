@@ -547,19 +547,39 @@
   "agentPresetHint": "Isi cepat URL dan model API",
   "agentInterfaceSection": "Konfigurasi API",
   "agentPermissions": "Izin",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
+  "@agentTaskEvery": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentAutoReplyPrompt": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentMessageTaskRunPrompt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "task": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "agentMemory": "Memori jangka panjang",
   "agentMemoryDesc": "Biarkan agen mengingat preferensi Anda antar percakapan",
   "agentMemoryOn": "Aktifkan memori jangka panjang",
@@ -673,9 +693,6 @@
   "agentNoticeAccept": "Setuju dan aktifkan",
   "agentNoticeDecline": "Nanti saja",
   "agentNoticeBody": "Agen mengirim percakapanmu dan data lokal yang dibacanya (stasiun, lokasi, pesan, setelan, …) ke layanan model pihak ketiga yang kamu konfigurasi (mis. OpenAI, DeepSeek, endpoint sendiri) untuk diproses. Jangan bagikan rahasia negara, rahasia dagang, privasi pribadi, atau lokasi sensitif di obrolan.\n\nKamu bertanggung jawab memastikan layanan model yang kamu pilih sah dan patuh aturan, serta menanggung konsekuensi dari transfer data lintas negara atau pemrosesan data pribadi. Kami tidak mengoperasikan layanan tersebut dan tidak memiliki afiliasi, keagenan, atau kemitraan dengannya.\n\nSecara bawaan agen hanya bisa membaca data; tindakan berdampak (mengirim pesan, mengubah setelan) butuh izin terpisah darimu dan konfirmasi tiap kali, dan kamu bisa menonaktifkan agen kapan saja.\n\nDengan menekan \"Setuju dan aktifkan\", kamu menyatakan telah membaca, memahami, dan menerima hal di atas.",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
   "agentStreamReply": "Balasan bertahap",
   "agentStreamReplyDesc": "Tampilkan teks selagi model menulisnya. Jika backend tidak mendukung streaming, balasan penuh ditampilkan sekaligus — jumlah balasan tidak berkurang.",
   "agentToolHistory": "Riwayat alat",
@@ -683,7 +700,13 @@
   "agentToolWorking": "Sedang berjalan: {tool}",
   "agentToolDenied": "Ditolak",
   "agentToolFailed": "Gagal",
-  "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
+  "@agentToolWorking": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "codeContributionTranslation": "Terjemahan",
   "dataSourceTxHint": "Beacon posisi/status dikirim ke semua jalur terhubung secara default; pesan hanya memakai Jalur pesan yang dipilih.",
   "dataSourceTxBadge": "TX",
@@ -1516,12 +1539,12 @@
   "boxPushHint": "Halaman PHONE kotak menampilkan ini; hanya menggambar di layar kotak, tidak dipancarkan. Terpisah dari memasok posisi.",
   "boxPassHint": "Passcode APRS-IS kotak adalah -1 (**hanya terima**): untuk memancar, ubah `pass` di bawah ke passcode Anda - passcode untuk **callsign dasar** (tanpa -SSID)",
   "boxEvtTitle": "Peristiwa kotak",
-  "dataSourcePkwdwpl": "PKWDWPL (waypoint Kenwood)",
-  "dataSourcePkwdwplDesc": "Baca kalimat waypoint Kenwood $PKWDWPL dari radio lewat Bluetooth/serial (hanya terima)",
-  "dataSourcePkwdwplHint": "PKWDWPL adalah tautan **hanya terima**: menerima stasiun tetapi tidak pernah memancar (gunakan APRS-IS / TNC / audio untuk memancar)",
-  "connConnectingPkwdwpl": "Menghubungkan PKWDWPL ({arg})…",
-  "connPkwdwplConnected": "PKWDWPL terhubung · {arg}",
-  "pkwdwplDeviceTitle": "Perangkat PKWDWPL",
+  "dataSourcePkwdwpl": "Waypoint (Kenwood / Yaesu)",
+  "dataSourcePkwdwplDesc": "Baca kalimat waypoint dari radio lewat Bluetooth/serial: Kenwood $PKWDWPL atau Yaesu $GPWPL (hanya terima)",
+  "dataSourcePkwdwplHint": "Waypoint adalah tautan **hanya terima**: menerima stasiun tetapi tidak pernah memancar (gunakan APRS-IS / TNC / audio untuk memancar)",
+  "connConnectingPkwdwpl": "Menghubungkan Waypoint ({arg})…",
+  "connPkwdwplConnected": "Waypoint terhubung · {arg}",
+  "pkwdwplDeviceTitle": "Perangkat Waypoint",
   "pkwdwplDeviceDesc": "Pasangkan port radio dan lihat status penerimaan waypoint",
   "k10DeviceTitle": "Quansheng UV-K10 Pro",
   "k10DeviceDesc": "Terima APRS dan atur UV-K10 Pro lewat Bluetooth",
@@ -1587,13 +1610,13 @@
   "k10AprsOff": "Nonaktif",
   "k10AprsItem": "Item",
   "pkwdwplBindTitle": "Pemasangan perangkat dan status",
-  "pkwdwplBindSubtitle": "Pilih port serial atau Bluetooth yang mengeluarkan kalimat $PKWDWPL",
+  "pkwdwplBindSubtitle": "Pilih port serial atau Bluetooth yang mengeluarkan kalimat waypoint ($PKWDWPL / $GPWPL)",
   "pkwdwplRxOnly": "Hanya terima",
   "pkwdwplReadOnly": "Hanya terima · perangkat ini tidak memancarkan apa pun",
   "deviceConflictTitle": "Dua tautan terikat ke perangkat yang sama",
-  "deviceConflictDesc": "Bila TNC dan PKWDWPL menunjuk perangkat yang sama, data terima dibagi antara keduanya — gejalanya \"bisa kirim tetapi tidak bisa terima\". Gantilah salah satunya ke perangkat lain. TNC diprioritaskan: PKWDWPL akan menolak terhubung.",
+  "deviceConflictDesc": "Bila TNC dan Waypoint menunjuk perangkat yang sama, data terima dibagi antara keduanya — gejalanya \"bisa kirim tetapi tidak bisa terima\". Gantilah salah satunya ke perangkat lain. TNC diprioritaskan: Waypoint akan menolak terhubung.",
   "deviceInUseByTnc": "Sedang dipakai TNC — tidak bisa diikat lagi",
-  "deviceInUseByPkwdwpl": "Sedang dipakai PKWDWPL — tidak bisa diikat lagi",
+  "deviceInUseByPkwdwpl": "Sedang dipakai Waypoint — tidak bisa diikat lagi",
   "rxOnlyBanner": "{arg} terhubung · hanya terima (sumber kirim belum aktif)",
   "@rxOnlyBanner": {
     "placeholders": {
@@ -1602,7 +1625,7 @@
       }
     }
   },
-  "pkwdwplTip": "Setel format keluaran port PC / GPS di radio ke \"$PKWDWPL\" (biasanya 4800 8N1). Tautan ini hanya baca dan tidak memancarkan apa pun.",
+  "pkwdwplTip": "Setel format keluaran port PC / GPS di radio ke \"$PKWDWPL\" (Kenwood) atau \"$GPWPL\" (Yaesu, biasanya 4800 8N1). Tautan ini hanya baca dan tidak memancarkan apa pun.",
   "pkwdwplStrictChecksum": "Checksum ketat (buang jika tidak cocok)",
   "pkwdwplStrictChecksumTip": "Nonaktif secara bawaan: ketidakcocokan hanya ditandai dan dicatat, tidak dibuang, karena pada kabel lokal hal ini biasanya berarti format firmware berbeda dari manual. Membuang semuanya akan membuat layar kosong dan jauh lebih sulit ditelusuri.",
   "pkwdwplErrReadOnly": "tautan hanya terima tidak dapat memancar",
@@ -1611,7 +1634,7 @@
   "pkwdwplStatRejected": "Kalimat dibuang atau tidak valid",
   "pkwdwplStatMismatch": "Ketidakcocokan checksum",
   "pkwdwplStatIgnored": "Kalimat NMEA lain (diabaikan)",
-  "pkwdwplLogEmpty": "Belum ada log PKWDWPL",
+  "pkwdwplLogEmpty": "Belum ada log Waypoint",
   "@connConnectingPkwdwpl": {
     "placeholders": {
       "arg": {
@@ -3492,8 +3515,8 @@
   "guideAudioBody": "Kirim dan terima frame AFSK lewat keluaran audio: pilih perangkat, atur volume dan gain, lalu pakai nada uji sebelum menyambung.",
   "guideTncDeviceTitle": "TNC Bluetooth",
   "guideTncDeviceBody": "Pindai dan pasangkan TNC Bluetooth, lalu pilih sebagai sumber data di halaman tautan.",
-  "guidePkwdwplTitle": "Antarmuka PKWDWPL",
-  "guidePkwdwplBody": "Jalankan antarmuka PKWDWPL lewat port serial: pilih port dan baud rate; antarmuka ini yang memancarkan.",
+  "guidePkwdwplTitle": "Antarmuka Waypoint",
+  "guidePkwdwplBody": "Baca kalimat waypoint dari radio lewat port serial ($PKWDWPL / $GPWPL): pilih port dan baud rate; stasiun lain akan muncul di peta.",
   "guideMoreInSettings": "Anda bisa membukanya lagi di Pengaturan → Tampilkan semua panduan fitur lagi",
   "beaconCoarseFix": "Lokasi jaringan · beacon otomatis dijeda",
   "beaconCoarseHint": "Posisi saat ini berasal dari jaringan (kasar, bisa meleset ratusan meter) — laporan otomatis dijeda dan lanjut setelah GPS kembali. Anda masih bisa memancarkan beacon secara manual.",
@@ -3512,7 +3535,7 @@
   "hrDisconnect": "Putuskan",
   "hrForget": "Lupakan perangkat",
   "hrNotSupported": "Detak jantung Bluetooth tidak tersedia di platform ini (tersedia di Android / iOS)",
-  "hrConflictWithTnc": "Perangkat itu dipakai tautan Bluetooth TNC / PKWDWPL; tidak bisa jadi strap juga",
+  "hrConflictWithTnc": "Perangkat itu dipakai tautan Bluetooth TNC / Waypoint; tidak bisa jadi strap juga",
   "hrStrapHint": "Strap apa pun yang memancarkan layanan HR standar (0x180D) bisa dipakai. TNC memakai Bluetooth klasik dan detak jantung memakai BLE, jadi tidak saling mengganggu.",
   "garminCardTitle": "Garmin LiveTrack",
   "garminCardSubtitle": "Tarik aktivitas jam Garmin dan pancarkan sebagai beacon",
@@ -4249,8 +4272,23 @@
   "gpxExported": "Mengekspor {days} hari, {points} titik jejak",
   "gpxExportFailed": "Ekspor gagal. Periksa izin penyimpanan atau ruang kosong.",
   "gpxSavedTo": "Disimpan ke: {path}",
-  "@gpxExported": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@gpxSavedTo": {"placeholders": {"path": {"type": "String"}}},
+  "@gpxExported": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@gpxSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "permCheckTitle": "Izin dimatikan",
   "permCheckLocation": "Izin lokasi mati: peta tidak bisa menampilkan posisi dan tidak ada yang bisa dipancarkan.",
   "permCheckNotify": "Izin notifikasi mati: pengingat dan alarm darurat tidak akan muncul.",
@@ -4265,7 +4303,16 @@
   "acnSyncLast": "Sinkronisasi terakhir",
   "acnSyncDone": "Server punya {total} stasiun, {added} di antaranya baru di sini",
   "acnSyncNoAccount": "Isi akun dan kata sandi untuk menyinkronkan.",
-  "@acnSyncDone": {"placeholders": {"total": {"type": "String"}, "added": {"type": "String"}}},
+  "@acnSyncDone": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "added": {
+        "type": "String"
+      }
+    }
+  },
   "stationSource": "Sumber",
   "acnCardTitle": "APRSNETCN SERVER",
   "acnCardSubtitle": "Server berbasis protokol APRSNETCN SERVER. Bisa mengirim dan menerima.",
@@ -4288,7 +4335,13 @@
   "acnDefaultFilter": "Langganan bawaan",
   "acnAllPackets": "Semua paket",
   "acnOpenMap": "Peta stasiun",
-  "@acnServerRetention": {"placeholders": {"hours": {"type": "String"}}},
+  "@acnServerRetention": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "channelsSubtitle": "Kedua server bisa tersambung bersamaan; masing-masing menerima salinannya.",
   "acnOpenSettings": "Alamat dan akun",
   "acnFilterTitle": "Filter",
@@ -4336,7 +4389,13 @@
   "notifLiveTextBatt": "Baterai",
   "notifLiveTextTrip": "Jarak perjalanan",
   "notifLiveNearShort": "{n} stn",
-  "@notifLiveNearShort": {"placeholders": {"n": {"type": "String"}}},
+  "@notifLiveNearShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "consentTitle": "Persetujuan terpisah untuk unggah dan kirim",
   "consentLead": "Sebelum mengaktifkan unggah atau kirim, konfirmasikan tiga hal berikut.",
   "consentNatureTitle": "Sifat data",
@@ -4382,7 +4441,13 @@
   "mvUpdate": "Perbarui",
   "mvExit": "Keluar",
   "mvChecking": "Memeriksa…",
-  "@mvBody": {"placeholders": {"min": {"type": "String"}}},
+  "@mvBody": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
   "featureCat": "Fitur",
   "featureCatDesc": "Modul dan mode ringkas",
   "featureLite": "Mode ringkas",
@@ -4418,9 +4483,27 @@
   "cracCertRegion": "Tempat",
   "cracCertValid": "Berlaku hingga",
   "cracCertBadge": "Lisensi kelas {type}",
-  "@cracCertSaved": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertOtherCall": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertBadge": {"placeholders": {"type": {"type": "String"}}},
+  "@cracCertSaved": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertOtherCall": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertBadge": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "cracCertInfo": "Sertifikat",
   "cracCertChecked": "Waktu cek",
   "cracCertClear": "Hapus sertifikat",
@@ -4432,7 +4515,13 @@
   "cracCertVerified": "Terverifikasi",
   "gpsSampleTitle": "Sampling GPS",
   "gpsSampleSec": "{s} dtk",
-  "@gpsSampleSec": {"placeholders": {"s": {"type": "String"}}},
+  "@gpsSampleSec": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
   "historyRecord": "Rekam riwayat",
   "historyEmptyOff": "Perekaman mati. Nyalakan sakelar di atas untuk mulai.",
   "cracCertClosed": "Belum dibuka",
@@ -4453,7 +4542,13 @@
   "oobeDoneBeacon": "Kirim posisi",
   "oobeDoneBeaconDesc": "Setelah tersambung, tombol mulai ada di bawah halaman peta.",
   "oobeDoneManualDesc": "Panduan ada di pengaturan. Isinya cara menyambung perangkat dan apa yang dicek saat gagal kirim.",
-  "@oobeDoneConnectNote": {"placeholders": {"link": {"type": "String"}}},
+  "@oobeDoneConnectNote": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
   "oobeRestore": "Pulihkan dari cadangan",
   "trayCloseToTray": "Perkecil ke tray saat ditutup",
   "trayMenuShow": "Tampilkan jendela",
@@ -4485,12 +4580,36 @@
   "subsMenuOn": "Pantau stasiun ini",
   "subsMenuOff": "Berhenti memantau",
   "subsCopied": "Paket disalin",
-  "@subsHitsCount": {"placeholders": {"n": {"type": "String"}}},
-  "@subsAdded": {"placeholders": {"v": {"type": "String"}}},
-  "@subsExists": {"placeholders": {"v": {"type": "String"}}},
+  "@subsHitsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsAdded": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsExists": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "msgSendId": "Kirim sebagai",
   "msgOtherSsid": "Pesan ini tiba untuk SSID lain. Kamu bisa membalas sebagai {to} atau sebagai perangkat ini.",
-  "@msgOtherSsid": {"placeholders": {"to": {"type": "String"}}},
+  "@msgOtherSsid": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "beaconIncludeLoad": "Beban CPU dan memori PC",
   "myOtherSsidLabel": "SSID saya yang lain",
   "ssidCmdActivate": "Bangunkan",
@@ -4498,7 +4617,16 @@
   "ssidCmdStop": "Hentikan kirim",
   "ssidCmdSent": "Terkirim ke {call}: {cmd}",
   "ssidCmdNoLink": "Tautan belum tersambung, perintah tidak terkirim",
-  "@ssidCmdSent": {"placeholders": {"call": {"type": "String"}, "cmd": {"type": "String"}}},
+  "@ssidCmdSent": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      },
+      "cmd": {
+        "type": "String"
+      }
+    }
+  },
   "msgRecvTitle": "Penerimaan pesan",
   "msgRecvSsid": "Terima juga pesan untuk SSID saya yang lain",
   "subsRoleTitle": "Apa yang dilakukannya",
@@ -4515,8 +4643,20 @@
   "subsNotify": "Notifikasi",
   "subsNotifyTitle": "Langganan cocok · {value}",
   "subsNotifyMore": "+{n} lagi",
-  "@subsNotifyTitle": {"placeholders": {"value": {"type": "String"}}},
-  "@subsNotifyMore": {"placeholders": {"n": {"type": "String"}}},
+  "@subsNotifyTitle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsNotifyMore": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "coordFormat": "Format koordinat",
   "coordFormatDec": "Desimal",
   "coordFormatDm": "Derajat-menit",
@@ -4534,11 +4674,29 @@
   "historyOverlayEmpty": "Belum ada lintasan untuk dilapis.",
   "historyOverlayAll": "Tampilkan semua",
   "historyOverlaySummary": "{days}/{total} hari · {km}",
-  "@historyOverlaySummary": {"placeholders": {"days": {"type": "String"}, "total": {"type": "String"}, "km": {"type": "String"}}},
+  "@historyOverlaySummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
   "powerSave": "Hemat daya",
   "powerSaveTip": "GPS mengambil posisi tiap 30 detik dan animasi peta berhenti.",
   "lowBatteryWarn": "Baterai {level}%. Aktifkan hemat daya?",
-  "@lowBatteryWarn": {"placeholders": {"level": {"type": "String"}}},
+  "@lowBatteryWarn": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "syncTitle": "Sinkron awan",
   "syncLead": "Pesan dan riwayat tersimpan di server dan kembali saat ganti perangkat.",
   "syncAccount": "Akun",
@@ -4576,9 +4734,30 @@
   "backupCloudDone": "Terunggah",
   "backupCloudEmpty": "Belum ada cadangan di awan",
   "backupCloudFailed": "Operasi awan gagal",
-  "@syncLoggedIn": {"placeholders": {"call": {"type": "String"}}},
-  "@syncTrackSummary": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@syncMsgSummary": {"placeholders": {"n": {"type": "String"}}},
+  "@syncLoggedIn": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncTrackSummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncMsgSummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncServer": "Server",
   "syncServerNow": "Alamat terpakai",
   "syncServerHint": "Ganti alamat berarti login ulang. Data di server lama tidak ikut pindah.",
@@ -4595,8 +4774,20 @@
   "syncBackups": "Cadangan di awan",
   "syncBackupsCount": "{n} total",
   "syncDeviceHint": "Ini perangkat yang login ke server ini. Kalau dihapus, perangkat itu perlu login lagi saat sinkron berikutnya.",
-  "@syncEveryMin": {"placeholders": {"n": {"type": "String"}}},
-  "@syncBackupsCount": {"placeholders": {"n": {"type": "String"}}},
+  "@syncEveryMin": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncBackupsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncNoServer": "Isi dulu alamat server APRSNETCN di atas.",
   "acnHttpPort": "Port HTTP",
   "updatePkgWelcomeTitle": "Selamat datang di {v}",
@@ -4615,7 +4806,13 @@
   "updatePkgActionAsk": "Tanya tiap kali",
   "updatePkgActionDelete": "Hapus otomatis",
   "updatePkgActionKeep": "Selalu simpan",
-  "@updatePkgWelcomeTitle": {"placeholders": {"v": {"type": "String"}}},
+  "@updatePkgWelcomeTitle": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgSigChecking": "Memeriksa tanda tangan",
   "updatePkgSigMismatch": "Tanda tangan tidak cocok dengan perangkat ini",
   "updateSigMismatchTitle": "Tanda tangan berbeda - tidak bisa menimpa",
@@ -4623,7 +4820,13 @@
   "updateSigGoBackup": "Cadangkan dulu",
   "updatePkgSigUnchecked": "Tanda tangan tidak terbaca",
   "connectingChannel": "Menghubungkan ke {name}",
-  "@connectingChannel": {"placeholders": {"name": {"type": "String"}}},
+  "@connectingChannel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgWhatsNew": "Yang berubah di versi ini",
   "updatePkgWelcomeHello": "Versi baru sudah terpasang.",
   "updatePkgDeleteTitle": "Simpan pemasang?",
@@ -4640,12 +4843,57 @@
   "msgResendWaiting": "Kirim ulang dalam {s} dtk · {done}/{max}",
   "msgResendFailed": "Sudah {max}× kirim ulang, belum ada konfirmasi",
   "msgResendOk": "Konfirmasi masuk setelah {times}× kirim ulang",
-  "@msgResendSeconds": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendCount": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendPlan": {"placeholders": {"gap": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendWaiting": {"placeholders": {"s": {"type": "String"}, "done": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendFailed": {"placeholders": {"max": {"type": "String"}}},
-  "@msgResendOk": {"placeholders": {"times": {"type": "String"}}},
+  "@msgResendSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendPlan": {
+    "placeholders": {
+      "gap": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendWaiting": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendFailed": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendOk": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
   "lowBatteryAsk": "Tanya saat baterai lemah",
   "msgResendTapRetry": "ketuk untuk kirim lagi",
   "msgResendNoLink": "Tidak ada tautan aktif, jadi tidak bisa terkirim.",
@@ -4730,7 +4978,13 @@
   "onAirQsoSent": "Terkirim",
   "onAirQsoNoLink": "Tautan pesan belum tersambung. Hubungkan satu di halaman Server.",
   "onAirTtlNote": "Daring berarti terdengar dalam 30 menit terakhir.",
-  "@onAirFriendCount": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirFriendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "satQso": "QSO satelit",
   "satLead": "Sinkronkan efemeris, pilih satelit, dan lintasan berikutnya ikut terkirim.",
   "satSync": "Sinkronkan efemeris",
@@ -4743,10 +4997,34 @@
   "satNeedSync": "Sinkronkan efemeris dulu",
   "satEstimate": "Waktu lintasan dihitung dari efemeris dan bisa meleset beberapa menit.",
   "satFriend": "{name} {pass}",
-  "@satPass": {"placeholders": {"pass": {"type": "String"}, "el": {"type": "String"}}},
-  "@satFriend": {"placeholders": {"name": {"type": "String"}, "pass": {"type": "String"}}},
+  "@satPass": {
+    "placeholders": {
+      "pass": {
+        "type": "String"
+      },
+      "el": {
+        "type": "String"
+      }
+    }
+  },
+  "@satFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pass": {
+        "type": "String"
+      }
+    }
+  },
   "onAirSameFreq": "{n} di frekuensi sama",
-  "@onAirSameFreq": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirSameFreq": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "mapOnlyOnAir": "Hanya teman On-Air",
   "satAddTle": "Tambah satelit",
   "satTlePaste": "Tempel tiga baris: nama dan dua baris data",

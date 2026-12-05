@@ -37,6 +37,59 @@ void main() {
     });
   });
 
+  group(r'Yaesu / NMEA 标准 $GPWPL（用户实际抓包）', () {
+    // 样本来自实际串口抓包（Quansheng UV K1 的 APRS TX 应用 / Yaesu 电台），
+    // 老版本只认 $PKWDWPL，于是这些行全被当成「其它 NMEA 语句」忽略。
+    const line = r'$GPWPL,3440.81,N,11225.98,E,BD6JQR-7*26';
+
+    test('能被识别并解析出坐标与呼号', () {
+      expect(PkwdwplParser.isWaypointLine(line), isTrue);
+      final r = PkwdwplParser.parse(line);
+      expect(r.isOk, isTrue);
+      final fix = r.fix!;
+      expect(fix.format, WplFormat.nmea);
+      expect(fix.callsign, 'BD6JQR-7');
+      expect(fix.latitude, closeTo(34 + 40.81 / 60, 1e-9));
+      expect(fix.longitude, closeTo(112 + 25.98 / 60, 1e-9));
+      expect(fix.checksumValid, isTrue);
+      // 没有图标字段：走默认符号（汽车），不能因此丢句
+      expect(fix.symbolTable, '/');
+      expect(fix.comment, contains('WPL'));
+    });
+
+    test('另一条真实语句（BR6LY-10）', () {
+      final r = PkwdwplParser.parse(
+          r'$GPWPL,3439.35,N,11223.75,E,BR6LY-10*5E');
+      expect(r.isOk, isTrue);
+      expect(r.fix!.callsign, 'BR6LY-10');
+    });
+
+    test('前导 NUL 填充不影响识别', () {
+      final r = PkwdwplParser.parse('\x00\x00\$GPWPL,3439.88,N,11224.60,E,'
+          'BG6KJB*34');
+      expect(r.isOk, isTrue);
+      expect(r.fix!.callsign, 'BG6KJB');
+    });
+
+    test('缺呼号 / 坐标损坏分别报对应错误', () {
+      final noCall =
+          PkwdwplParser.parse(r'$GPWPL,3440.81,N,11225.98,E,*26');
+      expect(noCall.isOk, isFalse);
+      expect(noCall.error, PkwdwplErrorCode.noCallsign);
+      final badCoord =
+          PkwdwplParser.parse(r'$GPWPL,3460.81,N,11225.98,E,BD6JQR-7*26');
+      expect(badCoord.isOk, isFalse);
+      expect(badCoord.error, PkwdwplErrorCode.badCoordinate);
+    });
+
+    test(r'$GPGGA 等其它语句仍被拒绝', () {
+      expect(PkwdwplParser.isWaypointLine(r'$GPGGA,123519,4807.038,N'),
+          isFalse);
+      expect(PkwdwplParser.parse(r'$GPGGA,123519,4807.038,N').error,
+          PkwdwplErrorCode.notPkwdwpl);
+    });
+  });
+
   group('度分 → 十进制', () {
     test('3954.98 → 39.9163（纬度）', () {
       final v = PkwdwplParser.dmToDecimal('3954.98', 'N')!;

@@ -614,19 +614,39 @@
   "agentPresetHint": "Quickly fill the API URL and model",
   "agentInterfaceSection": "API configuration",
   "agentPermissions": "Permissions",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
+  "@agentTaskEvery": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentAutoReplyPrompt": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentMessageTaskRunPrompt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "task": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "agentMemory": "Long-term memory",
   "agentMemoryDesc": "Let the agent remember your preferences across chats",
   "agentMemoryOn": "Enable long-term memory",
@@ -740,9 +760,6 @@
   "agentNoticeAccept": "Agree and enable",
   "agentNoticeDecline": "Not now",
   "agentNoticeBody": "The AI agent sends your conversation and the local data it reads (stations, location, messages, settings, …) to the third-party model service you configure (e.g. OpenAI, DeepSeek, a self-hosted endpoint) for processing. Do not share state secrets, trade secrets, personal privacy or sensitive location information in the chat.\n\nYou are responsible for confirming that the model service you choose is lawful and compliant, and you bear the consequences of any cross-border data transfer or personal-data processing. We do not operate any such service and have no affiliation, agency or partnership with it.\n\nBy default the agent can only read data; actions with side effects (sending messages, changing settings) require your separate authorization and per-action confirmation, and you can disable the agent at any time.\n\nTapping \"Agree and enable\" means you have read, understood and accepted the above (see the agent clauses of the User Agreement).",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
   "agentStreamReply": "Stream replies",
   "agentStreamReplyDesc": "Show the text while the model is still writing it. If the backend cannot stream, the whole reply is shown at once instead — never fewer replies.",
   "agentToolHistory": "Tool activity",
@@ -750,7 +767,13 @@
   "agentToolWorking": "Working: {tool}",
   "agentToolDenied": "Denied",
   "agentToolFailed": "Failed",
-  "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
+  "@agentToolWorking": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "codeContributionTranslation": "Translation",
   "dataSourceTxHint": "Position/status beacons go to every connected link by default; messages use only the selected Message path.",
   "dataSourceTxBadge": "TX",
@@ -1583,12 +1606,12 @@
   "boxPushHint": "The box PHONE page shows these; it only draws on the box screen, never on air. Separate from feeding a position.",
   "boxPassHint": "The box APRS-IS passcode is -1 (**receive-only**): to transmit, change `pass` below to your passcode - note it is the one for the **base callsign** (without the -SSID)",
   "boxEvtTitle": "Box events",
-  "dataSourcePkwdwpl": "PKWDWPL (Kenwood waypoints)",
-  "dataSourcePkwdwplDesc": "Read the Kenwood $PKWDWPL waypoint sentences from the radio over Bluetooth or serial (receive-only)",
-  "dataSourcePkwdwplHint": "PKWDWPL is a **receive-only** link: it brings in stations but never transmits (use APRS-IS / TNC / audio for transmitting)",
-  "connConnectingPkwdwpl": "Connecting to PKWDWPL ({arg})…",
-  "connPkwdwplConnected": "PKWDWPL connected · {arg}",
-  "pkwdwplDeviceTitle": "PKWDWPL device",
+  "dataSourcePkwdwpl": "Waypoints (Kenwood / Yaesu)",
+  "dataSourcePkwdwplDesc": "Read waypoint sentences from the radio over Bluetooth or serial: Kenwood $PKWDWPL or Yaesu $GPWPL (receive-only)",
+  "dataSourcePkwdwplHint": "Waypoints is a **receive-only** link: it brings in stations but never transmits (use APRS-IS / TNC / audio for transmitting)",
+  "connConnectingPkwdwpl": "Connecting to Waypoints ({arg})…",
+  "connPkwdwplConnected": "Waypoints connected · {arg}",
+  "pkwdwplDeviceTitle": "Waypoints device",
   "pkwdwplDeviceDesc": "Bind the radio port and check waypoint reception",
   "k10DeviceTitle": "Quansheng UV-K10 Pro",
   "k10DeviceDesc": "Receive APRS and configure UV-K10 Pro over Bluetooth",
@@ -1654,13 +1677,13 @@
   "k10AprsOff": "Off",
   "k10AprsItem": "Item",
   "pkwdwplBindTitle": "Device binding and status",
-  "pkwdwplBindSubtitle": "Pick the serial or Bluetooth port that outputs $PKWDWPL sentences",
+  "pkwdwplBindSubtitle": "Pick the serial or Bluetooth port that outputs waypoint sentences ($PKWDWPL / $GPWPL)",
   "pkwdwplRxOnly": "Receive-only",
   "pkwdwplReadOnly": "Receive-only · this device transmits nothing",
   "deviceConflictTitle": "Two links are bound to the same device",
-  "deviceConflictDesc": "When TNC and PKWDWPL point at the same device, the received data is split between them — the symptom is \"transmits fine but receives nothing\". Give one of them a different device. TNC takes priority: PKWDWPL will refuse to connect.",
+  "deviceConflictDesc": "When TNC and Waypoints point at the same device, the received data is split between them — the symptom is \"transmits fine but receives nothing\". Give one of them a different device. TNC takes priority: Waypoints will refuse to connect.",
   "deviceInUseByTnc": "In use by TNC — cannot bind again",
-  "deviceInUseByPkwdwpl": "In use by PKWDWPL — cannot bind again",
+  "deviceInUseByPkwdwpl": "In use by Waypoints — cannot bind again",
   "rxOnlyBanner": "{arg} connected · receive-only (the transmit source is offline)",
   "@rxOnlyBanner": {
     "placeholders": {
@@ -1669,7 +1692,7 @@
       }
     }
   },
-  "pkwdwplTip": "Set the PC / GPS port output format on the radio to \"$PKWDWPL\" (usually 4800 8N1). This link is read-only and transmits nothing.",
+  "pkwdwplTip": "Set the PC / GPS port output format on the radio to \"$PKWDWPL\" (Kenwood) or \"$GPWPL\" (Yaesu, usually 4800 8N1). This link is read-only and transmits nothing.",
   "pkwdwplStrictChecksum": "Strict checksum (drop mismatches)",
   "pkwdwplStrictChecksumTip": "Off by default: a mismatch is flagged and logged instead of dropped, because on a local cable it usually means the firmware format differs from the manual. Dropping every sentence would leave the screen empty and make diagnosis much harder.",
   "pkwdwplErrReadOnly": "receive-only link cannot transmit",
@@ -1678,7 +1701,7 @@
   "pkwdwplStatRejected": "Dropped or invalid sentences",
   "pkwdwplStatMismatch": "Checksum mismatches",
   "pkwdwplStatIgnored": "Other NMEA sentences (ignored)",
-  "pkwdwplLogEmpty": "No PKWDWPL log yet",
+  "pkwdwplLogEmpty": "No Waypoints log yet",
   "@connConnectingPkwdwpl": {
     "placeholders": {
       "arg": {
@@ -3492,8 +3515,8 @@
   "guideAudioBody": "Send and receive AFSK frames through the audio output: pick the device, set volume and gain, and use the test tone before connecting.",
   "guideTncDeviceTitle": "Bluetooth TNC",
   "guideTncDeviceBody": "Scan and pair your Bluetooth TNC, then pick it as the data source on the links page.",
-  "guidePkwdwplTitle": "PKWDWPL interface",
-  "guidePkwdwplBody": "Drive a PKWDWPL interface over a serial port: choose the port and baud rate; it then handles transmission.",
+  "guidePkwdwplTitle": "Waypoints interface",
+  "guidePkwdwplBody": "Read waypoint sentences from the radio over a serial port ($PKWDWPL / $GPWPL): choose the port and baud rate, then remote stations appear on the map.",
   "guideMoreInSettings": "You can reopen this later under Settings → Show all feature guides again",
   "beaconCoarseFix": "Network fix · auto beacon paused",
   "beaconCoarseHint": "The current fix comes from the network (coarse, often hundreds of metres off) — automatic reports are paused and resume once GPS is back. You can still beacon manually.",
@@ -3512,7 +3535,7 @@
   "hrDisconnect": "Disconnect",
   "hrForget": "Forget device",
   "hrNotSupported": "Bluetooth heart rate is not available on this platform (available on Android / iOS)",
-  "hrConflictWithTnc": "That device is used by the TNC / PKWDWPL Bluetooth link; it cannot be the strap too",
+  "hrConflictWithTnc": "That device is used by the TNC / Waypoints Bluetooth link; it cannot be the strap too",
   "hrStrapHint": "Any strap broadcasting the standard Heart Rate service (0x180D) works — Polar H10, Garmin HRM, Magene, Coospo. TNC uses classic Bluetooth and heart rate uses BLE, so the two links do not interfere.",
   "garminCardTitle": "Garmin LiveTrack",
   "garminCardSubtitle": "Pull your Garmin watch activity in and beacon it",
@@ -4249,8 +4272,23 @@
   "gpxExported": "Exported {days} day(s), {points} track point(s)",
   "gpxExportFailed": "Export failed. Check storage permission or free space.",
   "gpxSavedTo": "Saved to: {path}",
-  "@gpxExported": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@gpxSavedTo": {"placeholders": {"path": {"type": "String"}}},
+  "@gpxExported": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@gpxSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "permCheckTitle": "Permissions are off",
   "permCheckLocation": "Location is off. The map cannot show your position and nothing can be beaconed.",
   "permCheckNotify": "Notifications are off. Reminders and the life-guard alarm will not show.",
@@ -4265,7 +4303,16 @@
   "acnSyncLast": "Last sync",
   "acnSyncDone": "The server had {total} stations, {added} of them new here",
   "acnSyncNoAccount": "Fill in the account and password to sync.",
-  "@acnSyncDone": {"placeholders": {"total": {"type": "String"}, "added": {"type": "String"}}},
+  "@acnSyncDone": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "added": {
+        "type": "String"
+      }
+    }
+  },
   "stationSource": "Source",
   "acnCardTitle": "APRSNETCN SERVER",
   "acnCardSubtitle": "A server built on the APRSNETCN SERVER protocol. It carries traffic both ways.",
@@ -4288,7 +4335,13 @@
   "acnDefaultFilter": "Default feed",
   "acnAllPackets": "All packets",
   "acnOpenMap": "Station map",
-  "@acnServerRetention": {"placeholders": {"hours": {"type": "String"}}},
+  "@acnServerRetention": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "channelsSubtitle": "Both servers can stay online at once; each one collects its own copy.",
   "acnOpenSettings": "Address and account",
   "acnFilterTitle": "Filter",
@@ -4336,7 +4389,13 @@
   "notifLiveTextBatt": "Battery",
   "notifLiveTextTrip": "Trip distance",
   "notifLiveNearShort": "{n} stn",
-  "@notifLiveNearShort": {"placeholders": {"n": {"type": "String"}}},
+  "@notifLiveNearShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "consentTitle": "Separate consent for upload and transmit",
   "consentLead": "Before you turn on any upload or transmit feature, confirm these three points.",
   "consentNatureTitle": "What the data is",
@@ -4382,7 +4441,13 @@
   "mvUpdate": "Update",
   "mvExit": "Quit",
   "mvChecking": "Checking…",
-  "@mvBody": {"placeholders": {"min": {"type": "String"}}},
+  "@mvBody": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
   "featureCat": "Features",
   "featureCatDesc": "Modules and lite mode",
   "featureLite": "Lite mode",
@@ -4418,9 +4483,27 @@
   "cracCertRegion": "Place",
   "cracCertValid": "Valid until",
   "cracCertBadge": "{type} class licence",
-  "@cracCertSaved": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertOtherCall": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertBadge": {"placeholders": {"type": {"type": "String"}}},
+  "@cracCertSaved": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertOtherCall": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertBadge": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "cracCertInfo": "Certificate",
   "cracCertChecked": "Checked",
   "cracCertClear": "Clear certificate",
@@ -4432,7 +4515,13 @@
   "cracCertVerified": "Verified",
   "gpsSampleTitle": "GPS sampling",
   "gpsSampleSec": "{s} s",
-  "@gpsSampleSec": {"placeholders": {"s": {"type": "String"}}},
+  "@gpsSampleSec": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
   "historyRecord": "Track history",
   "historyEmptyOff": "Recording is off. Turn it on above to start.",
   "cracCertClosed": "Not open yet",
@@ -4453,7 +4542,13 @@
   "oobeDoneBeacon": "Send a beacon",
   "oobeDoneBeaconDesc": "Once connected, the start button sits at the bottom of the map page.",
   "oobeDoneManualDesc": "Settings has the manual. It covers hooking up a radio and what to check when sending fails.",
-  "@oobeDoneConnectNote": {"placeholders": {"link": {"type": "String"}}},
+  "@oobeDoneConnectNote": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
   "oobeRestore": "Restore from a backup",
   "trayCloseToTray": "Minimize to tray on close",
   "trayMenuShow": "Show window",
@@ -4485,12 +4580,36 @@
   "subsMenuOn": "Watch this station",
   "subsMenuOff": "Stop watching",
   "subsCopied": "Packet copied",
-  "@subsHitsCount": {"placeholders": {"n": {"type": "String"}}},
-  "@subsAdded": {"placeholders": {"v": {"type": "String"}}},
-  "@subsExists": {"placeholders": {"v": {"type": "String"}}},
+  "@subsHitsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsAdded": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsExists": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "msgSendId": "Send as",
   "msgOtherSsid": "This one arrived for another SSID. You can reply as {to} or as this device.",
-  "@msgOtherSsid": {"placeholders": {"to": {"type": "String"}}},
+  "@msgOtherSsid": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "beaconIncludeLoad": "PC CPU and memory load",
   "myOtherSsidLabel": "My other SSIDs",
   "ssidCmdActivate": "Wake",
@@ -4498,7 +4617,16 @@
   "ssidCmdStop": "Stop reporting",
   "ssidCmdSent": "Sent to {call}: {cmd}",
   "ssidCmdNoLink": "No link is up, so the command cannot go out",
-  "@ssidCmdSent": {"placeholders": {"call": {"type": "String"}, "cmd": {"type": "String"}}},
+  "@ssidCmdSent": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      },
+      "cmd": {
+        "type": "String"
+      }
+    }
+  },
   "msgRecvTitle": "Message reception",
   "msgRecvSsid": "Also receive messages for my other SSIDs",
   "subsRoleTitle": "What it does",
@@ -4515,8 +4643,20 @@
   "subsNotify": "Notifications",
   "subsNotifyTitle": "Subscription hit · {value}",
   "subsNotifyMore": "+{n} more",
-  "@subsNotifyTitle": {"placeholders": {"value": {"type": "String"}}},
-  "@subsNotifyMore": {"placeholders": {"n": {"type": "String"}}},
+  "@subsNotifyTitle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsNotifyMore": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "coordFormat": "Coordinate format",
   "coordFormatDec": "Decimal",
   "coordFormatDm": "Deg-min",
@@ -4534,11 +4674,29 @@
   "historyOverlayEmpty": "No tracks to overlay yet.",
   "historyOverlayAll": "Show all",
   "historyOverlaySummary": "{days}/{total} days · {km}",
-  "@historyOverlaySummary": {"placeholders": {"days": {"type": "String"}, "total": {"type": "String"}, "km": {"type": "String"}}},
+  "@historyOverlaySummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
   "powerSave": "Power saving",
   "powerSaveTip": "GPS updates every 30 seconds and station animations stop.",
   "lowBatteryWarn": "Battery at {level}%. Turn on power saving?",
-  "@lowBatteryWarn": {"placeholders": {"level": {"type": "String"}}},
+  "@lowBatteryWarn": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "syncTitle": "Cloud sync",
   "syncLead": "Messages and track history live on the server, ready when you change devices.",
   "syncAccount": "Account",
@@ -4576,9 +4734,30 @@
   "backupCloudDone": "Uploaded",
   "backupCloudEmpty": "No backups in the cloud yet",
   "backupCloudFailed": "Cloud operation failed",
-  "@syncLoggedIn": {"placeholders": {"call": {"type": "String"}}},
-  "@syncTrackSummary": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@syncMsgSummary": {"placeholders": {"n": {"type": "String"}}},
+  "@syncLoggedIn": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncTrackSummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncMsgSummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncServer": "Server",
   "syncServerNow": "Address in use",
   "syncServerHint": "Changing it signs you out. Nothing moves over from the old server.",
@@ -4595,8 +4774,20 @@
   "syncBackups": "Cloud backups",
   "syncBackupsCount": "{n} in total",
   "syncDeviceHint": "These are the devices signed in to this server. Remove one and it has to sign in again on its next sync.",
-  "@syncEveryMin": {"placeholders": {"n": {"type": "String"}}},
-  "@syncBackupsCount": {"placeholders": {"n": {"type": "String"}}},
+  "@syncEveryMin": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncBackupsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncNoServer": "Fill in the APRSNETCN server address above first.",
   "acnHttpPort": "HTTP port",
   "updatePkgWelcomeTitle": "Welcome to {v}",
@@ -4615,7 +4806,13 @@
   "updatePkgActionAsk": "Ask each time",
   "updatePkgActionDelete": "Delete it",
   "updatePkgActionKeep": "Always keep",
-  "@updatePkgWelcomeTitle": {"placeholders": {"v": {"type": "String"}}},
+  "@updatePkgWelcomeTitle": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgSigChecking": "Checking the signature",
   "updatePkgSigMismatch": "The signature does not match this device",
   "updateSigMismatchTitle": "Signature mismatch - cannot overwrite",
@@ -4623,7 +4820,13 @@
   "updateSigGoBackup": "Back up first",
   "updatePkgSigUnchecked": "Could not read the signature",
   "connectingChannel": "Connecting to {name}",
-  "@connectingChannel": {"placeholders": {"name": {"type": "String"}}},
+  "@connectingChannel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgWhatsNew": "What's new in this version",
   "updatePkgWelcomeHello": "The new version is installed.",
   "updatePkgDeleteTitle": "Keep the installer?",
@@ -4640,12 +4843,57 @@
   "msgResendWaiting": "Resends in {s} s · {done}/{max} sent",
   "msgResendFailed": "Resent {max}× and still no receipt",
   "msgResendOk": "Receipt came after {times}× resend",
-  "@msgResendSeconds": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendCount": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendPlan": {"placeholders": {"gap": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendWaiting": {"placeholders": {"s": {"type": "String"}, "done": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendFailed": {"placeholders": {"max": {"type": "String"}}},
-  "@msgResendOk": {"placeholders": {"times": {"type": "String"}}},
+  "@msgResendSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendPlan": {
+    "placeholders": {
+      "gap": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendWaiting": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendFailed": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendOk": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
   "lowBatteryAsk": "Ask when the battery is low",
   "msgResendTapRetry": "tap to send again",
   "msgResendNoLink": "No link is up right now, so it cannot go out.",
@@ -4730,7 +4978,13 @@
   "onAirQsoSent": "Sent",
   "onAirQsoNoLink": "No message link is up. Connect one on the Server page.",
   "onAirTtlNote": "Online means heard within the last 30 minutes.",
-  "@onAirFriendCount": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirFriendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "satQso": "Satellite QSO",
   "satLead": "Sync the ephemeris, pick a satellite, and the next pass goes out with your beacon.",
   "satSync": "Sync ephemeris",
@@ -4743,10 +4997,34 @@
   "satNeedSync": "Sync the ephemeris first",
   "satEstimate": "Pass times are computed from the ephemeris and may be a few minutes off.",
   "satFriend": "{name} {pass}",
-  "@satPass": {"placeholders": {"pass": {"type": "String"}, "el": {"type": "String"}}},
-  "@satFriend": {"placeholders": {"name": {"type": "String"}, "pass": {"type": "String"}}},
+  "@satPass": {
+    "placeholders": {
+      "pass": {
+        "type": "String"
+      },
+      "el": {
+        "type": "String"
+      }
+    }
+  },
+  "@satFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pass": {
+        "type": "String"
+      }
+    }
+  },
   "onAirSameFreq": "{n} on your frequency",
-  "@onAirSameFreq": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirSameFreq": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "mapOnlyOnAir": "On-Air friends only",
   "satAddTle": "Add satellite",
   "satTlePaste": "Paste three lines: name, then the two data lines",

@@ -72,7 +72,16 @@ class PkwdwplParseResult {
   bool get isOk => fix != null;
 }
 
-/// 一条 `$PKWDWPL` 语句解析出的台站快照。
+/// 航点语句的两种来源格式。
+enum WplFormat {
+  /// Kenwood 专有 `$PKWDWPL`（含时间/状态/图标等字段）
+  kenwood,
+
+  /// NMEA 0183 标准 `$GPWPL`（Yaesu 等）：只有纬度/经度/呼号
+  nmea,
+}
+
+/// 一条航点语句解析出的台站快照。
 ///
 /// 字段编号与协议文档一致（1 起）：
 /// ```text
@@ -115,6 +124,7 @@ class PkwdwplFix {
     this.callsignSuspicious = false,
     this.fieldCountAnomaly = false,
     this.parsedFieldCount = 0,
+    this.format = WplFormat.kenwood,
   });
 
   /// 原始语句（详情页调试用）
@@ -168,6 +178,9 @@ class PkwdwplFix {
 
   final int parsedFieldCount;
 
+  /// 来源格式（Kenwood `$PKWDWPL` / NMEA `$GPWPL`）
+  final WplFormat format;
+
   /// 状态是否有效（`A`）
   bool get statusValid => statusRaw.toUpperCase() == 'A';
 
@@ -180,7 +193,7 @@ class PkwdwplFix {
 
   /// 备注（写进台站信息，便于第三方地图与详情页看懂来源）
   String get comment {
-    final parts = <String>['PKWDWPL'];
+    final parts = <String>[format == WplFormat.nmea ? 'WPL' : 'PKWDWPL'];
     if (!statusValid) parts.add('status:V');
     if (altitudeMeters != null) {
       parts.add('Alt:${altitudeMeters!.toStringAsFixed(0)}m');
@@ -216,6 +229,19 @@ class PkwdwplParser {
   static const int standardFieldCount = 12;
   static const String prefix = r'$PKWDWPL';
 
+  /// NMEA 标准航点语句：任意两字母 talker + `WPL`（Yaesu 用 `$GPWPL`）
+  static final RegExp nmeaWplRe = RegExp(r'^\$[A-Z]{2}WPL(,|$)');
+
+  /// 这行是不是航点语句（Kenwood 专有或 NMEA 标准）。
+  ///
+  /// 先把 NUL 等控制字符去掉：串口抓包里常混进填充字节，
+  /// 直接 trim 掉不掉 `\x00`，会导致前缀匹配失败、整句被丢弃。
+  static bool isWaypointLine(String line) {
+    final s =
+        line.replaceAll(RegExp(r'[\x00-\x1F]'), '').trim().toUpperCase();
+    return s.startsWith(prefix) || nmeaWplRe.hasMatch(s);
+  }
+
   /// 呼号格式：`前缀 数字 字母 后缀`（如 `BG7LZQ` / `BG1UBU-9` / `BI4PGN-11`）
   static final RegExp callsignRe =
       RegExp(r'^[A-Z0-9]{1,3}[0-9][A-Z]{1,3}(-[0-9]{1,2})?$');
@@ -229,11 +255,13 @@ class PkwdwplParser {
     DateTime? now,
     bool strictChecksum = false,
   }) {
-    final raw = line.trim();
+    final raw = line.replaceAll(RegExp(r'[\x00-\x1F]'), '').trim();
     if (raw.isEmpty) {
       return const PkwdwplParseResult.fail(PkwdwplErrorCode.tooFewFields);
     }
-    if (!raw.toUpperCase().startsWith(prefix)) {
+    final upper = raw.toUpperCase();
+    final isNmeaWpl = nmeaWplRe.hasMatch(upper);
+    if (!upper.startsWith(prefix) && !isNmeaWpl) {
       return const PkwdwplParseResult.fail(PkwdwplErrorCode.notPkwdwpl);
     }
 
@@ -260,6 +288,16 @@ class PkwdwplParser {
 
     final parts = body.split(',');
     // parts[0] = 'PKWDWPL'；左锚定 6 个定位字段
+    if (isNmeaWpl) {
+      return _parseNmeaWpl(
+        raw: raw,
+        parts: parts,
+        claimed: claimedLooksValid ? claimed : null,
+        computedHex: computedHex,
+        valid: valid,
+        now: now,
+      );
+    }
     if (parts.length < 9) {
       return const PkwdwplParseResult.fail(PkwdwplErrorCode.tooFewFields);
     }
@@ -326,6 +364,59 @@ class PkwdwplParser {
       callsignSuspicious: !callsignRe.hasMatch(callsign.toUpperCase()),
       fieldCountAnomaly: fieldCount != standardFieldCount,
       parsedFieldCount: fieldCount,
+    ));
+  }
+
+  /// NMEA 标准 `$GPWPL`：`$GPWPL,lat,N,lon,E,call*cs`
+  ///
+  /// 与 Kenwood 的区别：没有时间/状态/图标/高度。时间用收到时刻补，
+  /// 图标留空（下游按默认符号处理）。
+  static PkwdwplParseResult _parseNmeaWpl({
+    required String raw,
+    required List<String> parts,
+    required String? claimed,
+    required String computedHex,
+    required bool valid,
+    DateTime? now,
+  }) {
+    if (parts.length < 6) {
+      return const PkwdwplParseResult.fail(PkwdwplErrorCode.tooFewFields);
+    }
+    final latRaw = parts[1].trim();
+    final ns = parts[2].trim().toUpperCase();
+    final lonRaw = parts[3].trim();
+    final ew = parts[4].trim().toUpperCase();
+    final call = parts[5].trim().toUpperCase();
+    final lat = dmToDecimal(latRaw, ns);
+    final lng = dmToDecimal(lonRaw, ew);
+    if (lat == null || lng == null) {
+      return PkwdwplParseResult.fail(
+        PkwdwplErrorCode.badCoordinate,
+        detail: '$latRaw$ns/$lonRaw$ew',
+      );
+    }
+    if (call.isEmpty) {
+      return const PkwdwplParseResult.fail(PkwdwplErrorCode.noCallsign);
+    }
+    final at = now ?? DateTime.now();
+    final utc = at.toUtc();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return PkwdwplParseResult.ok(PkwdwplFix(
+      raw: raw,
+      callsign: call,
+      latitude: lat,
+      longitude: lng,
+      icon: '',
+      statusRaw: 'A',
+      utcTime: '${two(utc.hour)}${two(utc.minute)}${two(utc.second)}',
+      utcDate: '${two(utc.day)}${two(utc.month)}${two(utc.year % 100)}',
+      receivedAt: at,
+      checksumClaimed: claimed,
+      checksumComputed: computedHex,
+      checksumValid: valid,
+      callsignSuspicious: !callsignRe.hasMatch(call),
+      parsedFieldCount: parts.length - 1,
+      format: WplFormat.nmea,
     ));
   }
 
@@ -626,7 +717,7 @@ class PkwdwplLink {
 
   /// 一行 → 一条台站快照。公开给测试直接调用（不必造字节流）。
   void _handleLine(String line) {
-    if (!line.toUpperCase().startsWith(PkwdwplParser.prefix)) {
+    if (!PkwdwplParser.isWaypointLine(line)) {
       // 电台通常还会吐 $GPGGA/$GPRMC，静默忽略但计数
       ignoredLines++;
       return;
@@ -662,7 +753,7 @@ class PkwdwplLink {
   /// 界面上有据可查。
   String? send(String raw) {
     lastError = 'read-only';
-    _log('PKWDWPL 链路为只读，已拒绝发送：$raw');
+    _log('航点链路为只读，已拒绝发送：$raw');
     return lastError;
   }
 

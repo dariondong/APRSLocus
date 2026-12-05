@@ -547,19 +547,39 @@
   "agentPresetHint": "API URL とモデルをすばやく入力",
   "agentInterfaceSection": "API 設定",
   "agentPermissions": "権限",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
+  "@agentTaskEvery": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentAutoReplyPrompt": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentMessageTaskRunPrompt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "task": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "agentMemory": "長期記憶",
   "agentMemoryDesc": "エージェントに好みを会話をまたいで記憶させます",
   "agentMemoryOn": "長期記憶を有効化",
@@ -673,9 +693,6 @@
   "agentNoticeAccept": "同意して有効化",
   "agentNoticeDecline": "今はしない",
   "agentNoticeBody": "エージェントは、あなたとの会話内容と、それが読み取った端末内データ（局・位置・メッセージ・設定など）を、あなたが設定したサードパーティのモデルサービス（OpenAI、DeepSeek、自前のエンドポイント等）に送信して処理します。会話に国家機密・企業秘密・個人のプライバシー・機微な位置情報を含めないでください。\n\n選択したモデルサービスの適法性はご自身で確認し、データの越境移転や個人情報の処理に起因する責任を負ってください。当方は当該サービスを運営しておらず、提携・代理・協力関係もありません。\n\nエージェントは既定で読み取りのみ可能です。メッセージ送信や設定変更など副作用のある操作は、チャット欄での個別の許可と都度の確認が必要で、いつでも無効化できます。\n\n「同意して有効化」を押すと、上記を読み・理解し・受け入れたものとみなされます。",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
   "agentStreamReply": "逐次表示",
   "agentStreamReplyDesc": "モデルの生成に合わせて順次表示します。バックエンドがストリーム非対応なら一括表示に切り替わります（返答が減ることはありません）。",
   "agentToolHistory": "ツール操作履歴",
@@ -683,7 +700,13 @@
   "agentToolWorking": "実行中：{tool}",
   "agentToolDenied": "拒否",
   "agentToolFailed": "失敗",
-  "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
+  "@agentToolWorking": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "codeContributionTranslation": "翻訳",
   "dataSourceTxHint": "位置/状態ビーコンは既定で接続中の全経路に送り、メッセージは「メッセージ送信経路」で選んだ経路だけを使います。",
   "dataSourceTxBadge": "送信",
@@ -1516,12 +1539,12 @@
   "boxPushHint": "箱の PHONE ページに表示します。箱の画面に描くだけで電波は出しません。位置の供給とは別物です。",
   "boxPassHint": "箱の APRS-IS passcode が -1（**受信のみ**）です：送信するには下の `pass` を自分の passcode に変えてください（**SSID 無しの基本コールサイン**のものです）",
   "boxEvtTitle": "箱のイベント",
-  "dataSourcePkwdwpl": "PKWDWPL（ケンウッド航点）",
-  "dataSourcePkwdwplDesc": "Bluetooth/シリアルで無線機が出力する Kenwood $PKWDWPL 航点文を読み取ります（受信のみ）",
-  "dataSourcePkwdwplHint": "PKWDWPL は**受信専用**リンクです。局を受信しますが送信には使われません（送信は APRS-IS / TNC / オーディオを使用）",
-  "connConnectingPkwdwpl": "PKWDWPL に接続中（{arg}）…",
-  "connPkwdwplConnected": "PKWDWPL 接続済み · {arg}",
-  "pkwdwplDeviceTitle": "PKWDWPL デバイス",
+  "dataSourcePkwdwpl": "ウェイポイント（Kenwood / Yaesu）",
+  "dataSourcePkwdwplDesc": "Bluetooth/シリアルで無線機が出力する航点文（Kenwood $PKWDWPL / Yaesu $GPWPL）を読み取ります（受信のみ）",
+  "dataSourcePkwdwplHint": "ウェイポイント は**受信専用**リンクです。局を受信しますが送信には使われません（送信は APRS-IS / TNC / オーディオを使用）",
+  "connConnectingPkwdwpl": "ウェイポイント に接続中（{arg}）…",
+  "connPkwdwplConnected": "ウェイポイント 接続済み · {arg}",
+  "pkwdwplDeviceTitle": "ウェイポイント デバイス",
   "pkwdwplDeviceDesc": "無線機のポートを登録し、航点の受信状態を確認します",
   "k10DeviceTitle": "Quansheng UV-K10 Pro",
   "k10DeviceDesc": "Bluetooth で APRS を受信し UV-K10 Pro を設定",
@@ -1587,13 +1610,13 @@
   "k10AprsOff": "オフ",
   "k10AprsItem": "項目",
   "pkwdwplBindTitle": "デバイス登録と状態",
-  "pkwdwplBindSubtitle": "$PKWDWPL 文を出力するシリアル / Bluetooth ポートを選択します",
+  "pkwdwplBindSubtitle": "航点文（$PKWDWPL / $GPWPL）を出力するシリアル / Bluetooth ポートを選択します",
   "pkwdwplRxOnly": "受信のみ",
   "pkwdwplReadOnly": "受信専用 · 本機は一切送信しません",
   "deviceConflictTitle": "2 つのリンクが同じデバイスに割り当てられています",
-  "deviceConflictDesc": "TNC と PKWDWPL が同じデバイスを指すと、受信データが 2 つのリンクで分け合われます（送信はできるのに受信できない状態）。どちらかを別のデバイスに変更してください。TNC が優先され、PKWDWPL は接続を拒否します。",
+  "deviceConflictDesc": "TNC と ウェイポイント が同じデバイスを指すと、受信データが 2 つのリンクで分け合われます（送信はできるのに受信できない状態）。どちらかを別のデバイスに変更してください。TNC が優先され、ウェイポイント は接続を拒否します。",
   "deviceInUseByTnc": "TNC が使用中 — 重複して割り当てられません",
-  "deviceInUseByPkwdwpl": "PKWDWPL が使用中 — 重複して割り当てられません",
+  "deviceInUseByPkwdwpl": "ウェイポイント が使用中 — 重複して割り当てられません",
   "rxOnlyBanner": "{arg} 接続済み · 受信のみ（送信元が未接続）",
   "@rxOnlyBanner": {
     "placeholders": {
@@ -1602,7 +1625,7 @@
       }
     }
   },
-  "pkwdwplTip": "無線機のメニューで PC / GPS ポートの出力形式を \"$PKWDWPL\" に設定してください（通常 4800 8N1）。このリンクは受信専用で、一切送信しません。",
+  "pkwdwplTip": "無線機のメニューで PC / GPS ポートの出力形式を \"$PKWDWPL\"（Kenwood）または \"$GPWPL\"（Yaesu、通常 4800 8N1）に設定してください。このリンクは受信専用で、一切送信しません。",
   "pkwdwplStrictChecksum": "厳格なチェックサム（不一致は破棄）",
   "pkwdwplStrictChecksumTip": "既定ではオフ。不一致は破棄せず記録とログのみ行います。ローカル接続での不一致はファームウェアの書式差であることが多く、すべて破棄すると画面が空になり、かえって原因を追いにくくなります。",
   "pkwdwplErrReadOnly": "受信専用リンクのため送信できません",
@@ -1611,7 +1634,7 @@
   "pkwdwplStatRejected": "破棄/無効な文",
   "pkwdwplStatMismatch": "チェックサム不一致",
   "pkwdwplStatIgnored": "その他の NMEA 文（無視）",
-  "pkwdwplLogEmpty": "PKWDWPL のログはまだありません",
+  "pkwdwplLogEmpty": "ウェイポイント のログはまだありません",
   "@connConnectingPkwdwpl": {
     "placeholders": {
       "arg": {
@@ -3492,8 +3515,8 @@
   "guideAudioBody": "オーディオ入出力で AFSK フレームを送受信します。デバイスを選び音量とゲインを調整し、「テストトーン」で確認してから接続してください。",
   "guideTncDeviceTitle": "Bluetooth TNC",
   "guideTncDeviceBody": "Bluetooth TNC を検索してペアリングし、「回線」ページでデータソースとして選びます。",
-  "guidePkwdwplTitle": "PKWDWPL インターフェース",
-  "guidePkwdwplBody": "シリアルポート経由で PKWDWPL を操作します。ポートとボーレートを選ぶと、送信を担当します。",
+  "guidePkwdwplTitle": "ウェイポイント インターフェース",
+  "guidePkwdwplBody": "シリアルポート経由で無線機が出力する航点文（$PKWDWPL / $GPWPL）を読み取ります。ポートとボーレートを選ぶと、地図に相手局が表示されます。",
   "guideMoreInSettings": "あとから「設定 → すべての機能ガイドを再表示」で見られます",
   "beaconCoarseFix": "ネットワーク測位中 · 自動送信を停止",
   "beaconCoarseHint": "現在の測位はネットワーク由来です（粗く、数百メートルずれることも）。自動送信は停止し、GPS が戻れば再開します。手動送信は可能です。",
@@ -3512,7 +3535,7 @@
   "hrDisconnect": "切断",
   "hrForget": "デバイスを削除",
   "hrNotSupported": "この環境では Bluetooth 心拍を利用できません（Android / iOS 版で利用可能）",
-  "hrConflictWithTnc": "そのデバイスは TNC / PKWDWPL の Bluetooth リンクが使用中です（兼用は不可）",
+  "hrConflictWithTnc": "そのデバイスは TNC / ウェイポイント の Bluetooth リンクが使用中です（兼用は不可）",
   "hrStrapHint": "標準 HR サービス（0x180D）を送信する胸／腕ベルトならどれでも（Polar H10、Garmin HRM など）。TNC はクラシック Bluetooth、心拍は BLE なので互いに干渉しません。",
   "garminCardTitle": "Garmin LiveTrack",
   "garminCardSubtitle": "Garmin ウォッチの活動位置を取り込み、ビーコンで送信",
@@ -4249,8 +4272,23 @@
   "gpxExported": "{days} 日分・{points} 点を書き出しました",
   "gpxExportFailed": "書き出しに失敗しました。ストレージの権限や空き容量を確認してください。",
   "gpxSavedTo": "保存先：{path}",
-  "@gpxExported": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@gpxSavedTo": {"placeholders": {"path": {"type": "String"}}},
+  "@gpxExported": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@gpxSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "permCheckTitle": "権限がオフになっています",
   "permCheckLocation": "位置情報の権限がオフです。地図に自分の位置が出ず、送信もできません。",
   "permCheckNotify": "通知の権限がオフです。リマインダーとライフアラームが表示されません。",
@@ -4265,7 +4303,16 @@
   "acnSyncLast": "前回の同期",
   "acnSyncDone": "サーバーに {total} 局、新しく {added} 局",
   "acnSyncNoAccount": "アカウントとパスワードを入れると同期できます。",
-  "@acnSyncDone": {"placeholders": {"total": {"type": "String"}, "added": {"type": "String"}}},
+  "@acnSyncDone": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "added": {
+        "type": "String"
+      }
+    }
+  },
   "stationSource": "ソース",
   "acnCardTitle": "APRSNETCN SERVER",
   "acnCardSubtitle": "APRSNETCN SERVER プロトコルに基づくサーバーです。送受信ともこちらで行えます。",
@@ -4288,7 +4335,13 @@
   "acnDefaultFilter": "既定の購読",
   "acnAllPackets": "すべてのパケット",
   "acnOpenMap": "局の地図",
-  "@acnServerRetention": {"placeholders": {"hours": {"type": "String"}}},
+  "@acnServerRetention": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "channelsSubtitle": "2 台のサーバーを同時に接続できます。受信はそれぞれで行います。",
   "acnOpenSettings": "アドレスとアカウント",
   "acnFilterTitle": "絞り込み",
@@ -4336,7 +4389,13 @@
   "notifLiveTextBatt": "バッテリー",
   "notifLiveTextTrip": "今回の走行距離",
   "notifLiveNearShort": "{n} 局",
-  "@notifLiveNearShort": {"placeholders": {"n": {"type": "String"}}},
+  "@notifLiveNearShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "consentTitle": "アップロードと送信の個別同意",
   "consentLead": "アップロードや送信を有効にする前に、次の三点を個別に確認してください。",
   "consentNatureTitle": "情報の性質",
@@ -4382,7 +4441,13 @@
   "mvUpdate": "アップデートする",
   "mvExit": "アプリを終了",
   "mvChecking": "確認中…",
-  "@mvBody": {"placeholders": {"min": {"type": "String"}}},
+  "@mvBody": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
   "featureCat": "機能",
   "featureCatDesc": "モジュールと軽量モード",
   "featureLite": "軽量モード",
@@ -4418,9 +4483,27 @@
   "cracCertRegion": "場所",
   "cracCertValid": "有効期限",
   "cracCertBadge": "{type} 級免許",
-  "@cracCertSaved": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertOtherCall": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertBadge": {"placeholders": {"type": {"type": "String"}}},
+  "@cracCertSaved": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertOtherCall": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertBadge": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "cracCertInfo": "証明書",
   "cracCertChecked": "照会日時",
   "cracCertClear": "証明書を削除",
@@ -4432,7 +4515,13 @@
   "cracCertVerified": "確認済み",
   "gpsSampleTitle": "GPS サンプリング間隔",
   "gpsSampleSec": "{s} 秒",
-  "@gpsSampleSec": {"placeholders": {"s": {"type": "String"}}},
+  "@gpsSampleSec": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
   "historyRecord": "履歴を記録",
   "historyEmptyOff": "記録は切っています。上のスイッチを入れると記録します。",
   "cracCertClosed": "未公開",
@@ -4453,7 +4542,13 @@
   "oobeDoneBeacon": "位置を送る",
   "oobeDoneBeaconDesc": "接続すると、地図ページの下に開始ボタンが出ます。",
   "oobeDoneManualDesc": "設定にマニュアルがあります。無線機のつなぎ方や送れないときの調べ方が書いてあります。",
-  "@oobeDoneConnectNote": {"placeholders": {"link": {"type": "String"}}},
+  "@oobeDoneConnectNote": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
   "oobeRestore": "バックアップから復元",
   "trayCloseToTray": "閉じたらトレイに格納",
   "trayMenuShow": "ウィンドウを表示",
@@ -4485,12 +4580,36 @@
   "subsMenuOn": "この局を購読",
   "subsMenuOff": "購読をやめる",
   "subsCopied": "パケットをコピーしました",
-  "@subsHitsCount": {"placeholders": {"n": {"type": "String"}}},
-  "@subsAdded": {"placeholders": {"v": {"type": "String"}}},
-  "@subsExists": {"placeholders": {"v": {"type": "String"}}},
+  "@subsHitsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsAdded": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsExists": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "msgSendId": "送信 ID",
   "msgOtherSsid": "このメッセージは別の SSID 宛てに届きました。{to} でも本機 ID でも送信できます。",
-  "@msgOtherSsid": {"placeholders": {"to": {"type": "String"}}},
+  "@msgOtherSsid": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "beaconIncludeLoad": "パソコンの CPU・メモリ使用率",
   "myOtherSsidLabel": "自分の他の SSID",
   "ssidCmdActivate": "起動",
@@ -4498,7 +4617,16 @@
   "ssidCmdStop": "送信停止",
   "ssidCmdSent": "{call} に送信しました：{cmd}",
   "ssidCmdNoLink": "リンクが繋がっていないため送信できません",
-  "@ssidCmdSent": {"placeholders": {"call": {"type": "String"}, "cmd": {"type": "String"}}},
+  "@ssidCmdSent": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      },
+      "cmd": {
+        "type": "String"
+      }
+    }
+  },
   "msgRecvTitle": "メッセージ受信",
   "msgRecvSsid": "他の SSID 宛てのメッセージも受信",
   "subsRoleTitle": "何をするか",
@@ -4515,8 +4643,20 @@
   "subsNotify": "通知",
   "subsNotifyTitle": "購読ヒット · {value}",
   "subsNotifyMore": "ほか {n} 件",
-  "@subsNotifyTitle": {"placeholders": {"value": {"type": "String"}}},
-  "@subsNotifyMore": {"placeholders": {"n": {"type": "String"}}},
+  "@subsNotifyTitle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsNotifyMore": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "coordFormat": "緯度経度の書式",
   "coordFormatDec": "十進度",
   "coordFormatDm": "度分",
@@ -4534,11 +4674,29 @@
   "historyOverlayEmpty": "重ねて表示できる履歴がまだありません。",
   "historyOverlayAll": "すべて表示",
   "historyOverlaySummary": "{days}/{total} 日 · {km}",
-  "@historyOverlaySummary": {"placeholders": {"days": {"type": "String"}, "total": {"type": "String"}, "km": {"type": "String"}}},
+  "@historyOverlaySummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
   "powerSave": "省電力モード",
   "powerSaveTip": "GPS は 30 秒ごと、地図上の局のアニメーションも停止します。",
   "lowBatteryWarn": "バッテリー残量 {level}%。省電力モードにしますか？",
-  "@lowBatteryWarn": {"placeholders": {"level": {"type": "String"}}},
+  "@lowBatteryWarn": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "syncTitle": "クラウド同期",
   "syncLead": "メッセージと履歴はサーバーに置かれ、端末を替えても戻せます。",
   "syncAccount": "アカウント",
@@ -4576,9 +4734,30 @@
   "backupCloudDone": "クラウドに保存しました",
   "backupCloudEmpty": "クラウドにまだバックアップがありません",
   "backupCloudFailed": "クラウド操作に失敗しました",
-  "@syncLoggedIn": {"placeholders": {"call": {"type": "String"}}},
-  "@syncTrackSummary": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@syncMsgSummary": {"placeholders": {"n": {"type": "String"}}},
+  "@syncLoggedIn": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncTrackSummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncMsgSummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncServer": "サーバー",
   "syncServerNow": "使用中のアドレス",
   "syncServerHint": "アドレスを変えると再ログインになります。前のサーバーのデータは移りません。",
@@ -4595,8 +4774,20 @@
   "syncBackups": "クラウドのバックアップ",
   "syncBackupsCount": "計 {n} 件",
   "syncDeviceHint": "このサーバーにログインした端末の一覧です。削除した端末は次回の同期で再ログインが必要です。",
-  "@syncEveryMin": {"placeholders": {"n": {"type": "String"}}},
-  "@syncBackupsCount": {"placeholders": {"n": {"type": "String"}}},
+  "@syncEveryMin": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncBackupsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncNoServer": "先に上の APRSNETCN サーバーのアドレスを入れてください。",
   "acnHttpPort": "HTTP ポート",
   "updatePkgWelcomeTitle": "バージョン {v} へようこそ",
@@ -4615,7 +4806,13 @@
   "updatePkgActionAsk": "毎回たずねる",
   "updatePkgActionDelete": "自動で削除",
   "updatePkgActionKeep": "常に残す",
-  "@updatePkgWelcomeTitle": {"placeholders": {"v": {"type": "String"}}},
+  "@updatePkgWelcomeTitle": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgSigChecking": "署名を確認しています",
   "updatePkgSigMismatch": "署名がこの端末と一致しません",
   "updateSigMismatchTitle": "署名が一致しません - 上書きできません",
@@ -4623,7 +4820,13 @@
   "updateSigGoBackup": "先にバックアップ",
   "updatePkgSigUnchecked": "署名を読み取れません",
   "connectingChannel": "{name} に接続しています",
-  "@connectingChannel": {"placeholders": {"name": {"type": "String"}}},
+  "@connectingChannel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgWhatsNew": "このバージョンの変更点",
   "updatePkgWelcomeHello": "新しいバージョンをインストールしました。",
   "updatePkgDeleteTitle": "インストーラーを残しますか",
@@ -4640,12 +4843,57 @@
   "msgResendWaiting": "{s} 秒後に再送 · 再送済み {done}/{max}",
   "msgResendFailed": "{max} 回再送したが受領通知なし",
   "msgResendOk": "{times} 回の再送で受領通知",
-  "@msgResendSeconds": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendCount": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendPlan": {"placeholders": {"gap": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendWaiting": {"placeholders": {"s": {"type": "String"}, "done": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendFailed": {"placeholders": {"max": {"type": "String"}}},
-  "@msgResendOk": {"placeholders": {"times": {"type": "String"}}},
+  "@msgResendSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendPlan": {
+    "placeholders": {
+      "gap": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendWaiting": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendFailed": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendOk": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
   "lowBatteryAsk": "バッテリー低下時に確認",
   "msgResendTapRetry": "タップで再送",
   "msgResendNoLink": "使える回線がないため送れません。",
@@ -4730,7 +4978,13 @@
   "onAirQsoSent": "送信しました",
   "onAirQsoNoLink": "メッセージのリンクが未接続です。「サーバー」で接続してください。",
   "onAirTtlNote": "30 分以内に受信した局だけを表示します。",
-  "@onAirFriendCount": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirFriendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "satQso": "衛星 QSO",
   "satLead": "星暦を同期して衛星を選ぶと、次のパスがビーコンに付きます。",
   "satSync": "星暦を同期",
@@ -4743,10 +4997,34 @@
   "satNeedSync": "先に星暦を同期",
   "satEstimate": "パス時刻は星暦からの推算で、数分ずれることがあります。",
   "satFriend": "{name} {pass}",
-  "@satPass": {"placeholders": {"pass": {"type": "String"}, "el": {"type": "String"}}},
-  "@satFriend": {"placeholders": {"name": {"type": "String"}, "pass": {"type": "String"}}},
+  "@satPass": {
+    "placeholders": {
+      "pass": {
+        "type": "String"
+      },
+      "el": {
+        "type": "String"
+      }
+    }
+  },
+  "@satFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pass": {
+        "type": "String"
+      }
+    }
+  },
   "onAirSameFreq": "{n} 局が同周波",
-  "@onAirSameFreq": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirSameFreq": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "mapOnlyOnAir": "On-Air 友台のみ",
   "satAddTle": "衛星を追加",
   "satTlePaste": "3 行を貼り付け：名前と 2 行のデータ",
