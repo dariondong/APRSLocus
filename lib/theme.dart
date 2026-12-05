@@ -240,18 +240,25 @@ class C {
     // 同样需要透出图来 —— 以前这里只看 materialOn，于是那批用户的小浮层
     // （公告条、工具钮、图例）全是实心白块。
     if (!hasBackdrop) return white;
-    return white.withValues(
-        alpha: material == UiMaterial.glassFull ? 0.52 : 0.72);
+    if (material == UiMaterial.glassFull) {
+      return white.withValues(alpha: 0.52);
+    }
+    // 云母档略实一点；只设了背景图（没开材质）的用户给 0.50 —— 以前这里是
+    // 实心白，公告条/工具钮压在图上就是一块块白斑。
+    return white.withValues(alpha: materialOn ? 0.62 : 0.50);
   }
 
   /// 顶栏里的**控件底**（搜索框、统计胶囊、小输入框）。
   ///
   /// 没有底时就是 `bgSoft`；有底时用一层更淡的白 + 模糊壳，避免把透出来的
   /// 背景图/地图盖成一块实色。
-  static Color get controlFill => hasBackdrop
-      ? white.withValues(
-          alpha: material == UiMaterial.glassFull ? 0.34 : 0.50)
-      : bgSoft;
+  static Color get controlFill {
+    if (!hasBackdrop) return bgSoft;
+    if (material == UiMaterial.glassFull) {
+      return white.withValues(alpha: 0.34);
+    }
+    return white.withValues(alpha: materialOn ? 0.44 : 0.38);
+  }
 
   /// 小浮层的模糊半径（**随档位变**）。
   ///
@@ -279,12 +286,16 @@ class C {
   static double get _surfaceAlphaEff {
     if (!hasBackdrop) return 1.0;
     final user = (surfaceAlpha / 0.85).clamp(0.5, 1.2);
-    return ((materialOn ? materialAlpha : 0.85) * user).clamp(0.15, 1.0);
+    // 只设背景图、没开材质的那批用户，0.85 的卡片实际是「白块」：图基本被盖住。
+    // 降一档到 0.55（用户还可以用不透明度滑杆继续调）——用户反馈原话是
+    // 「组件存在的地方背景是白块，希望能尽量扩大后面显示的内容」。
+    final base = materialOn ? materialAlpha : (hasBackground ? 0.55 : 0.85);
+    return (base * user).clamp(0.15, 1.0);
   }
 
   static double get _surfaceStrongAlphaEff {
     if (!hasBackdrop) return 1.0;
-    return (_surfaceAlphaEff + 0.12).clamp(0.0, 1.0);
+    return (_surfaceAlphaEff + 0.10).clamp(0.0, 0.88);
   }
 
   /// 卡片表面不透明度（主题可调；仅在真的透出背景时才有意义）
@@ -660,7 +671,7 @@ BoxDecoration cardDeco({Color? bg, double? r, bool shadow = true}) =>
     );
 
 BoxDecoration fieldDeco() => BoxDecoration(
-      color: C.surfaceFillStrong,
+      color: C.controlFill,
       borderRadius: BorderRadius.circular(C.fieldRadius),
       border: Border.all(color: C.border),
     );
