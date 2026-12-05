@@ -11473,4 +11473,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mapSourcesDesc => '地図とタイルは以下のサービスによるものです（ベクター地図はクライアント側で描画）。APRS 局を地図で見られるのはこれらのおかげです。';
+
+  @override
+  String get osMapSources => '地図ソース';
+
+  @override
+  String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 }

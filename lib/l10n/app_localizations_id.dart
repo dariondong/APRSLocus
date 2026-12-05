@@ -11866,4 +11866,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mapSourcesDesc => 'Peta dasar dan ubin berasal dari layanan berikut (peta vektor dirender di klien); berkat mereka stasiun APRS bisa terlihat di peta.';
+
+  @override
+  String get osMapSources => 'Sumber peta';
+
+  @override
+  String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 }

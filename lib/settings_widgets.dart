@@ -542,7 +542,7 @@ class SettingsInput extends StatelessWidget {
               hintStyle: ts(12, c: C.greyLight, w: FontWeight.w400),
               // 有底 + 圆角 + 一圈淡描边：一眼能认出是输入区（静止态不抢眼）
               filled: true,
-              fillColor: C.bgSoft,
+              fillColor: C.controlFill,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: C.border),

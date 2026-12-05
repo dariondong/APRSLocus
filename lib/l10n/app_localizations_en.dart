@@ -11848,4 +11848,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapSourcesDesc => 'Base maps and tiles come from the services below (vector maps are rendered on the client); thanks to them APRS stations can be seen on a map.';
+
+  @override
+  String get osMapSources => 'Map sources';
+
+  @override
+  String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 }

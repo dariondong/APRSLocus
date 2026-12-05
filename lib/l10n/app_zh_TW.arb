@@ -5487,5 +5487,7 @@
   "packetResume": "恢復即時",
   "packetCopyFiltered": "複製目前篩選結果",
   "mapSourcesTitle": "地圖資料來源",
-  "mapSourcesDesc": "底圖與圖磚來自以下服務，向量地圖由客戶端即時渲染；感謝它們讓 APRS 電台有地圖可看。"
+  "mapSourcesDesc": "底圖與圖磚來自以下服務，向量地圖由客戶端即時渲染；感謝它們讓 APRS 電台有地圖可看。",
+  "osMapSources": "地圖圖源",
+  "osMapSourcesDesc": "高德 · 騰訊 · 百度 · 天地圖 · OpenStreetMap · CARTO · Esri · OpenTopoMap"
 }

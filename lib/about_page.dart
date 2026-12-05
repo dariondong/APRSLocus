@@ -1976,10 +1976,12 @@ class _AboutPageState extends State<AboutPage>
             ),
             Expanded(
               child: _ossCell(
-                icon: Icons.web_rounded,
+                icon: Icons.map_rounded,
                 color: C.green,
-                title: t.osAmap,
-                desc: t.osAmapDesc,
+                // 原来这里只写「高德地图」——实际用到的图源不止一家，改成
+                // 「地图图源」并在说明里列全（详细官网链接见上一节）。
+                title: t.osMapSources,
+                desc: t.osMapSourcesDesc,
               ),
             ),
           ],
