@@ -7,6 +7,14 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+/// 泉盛 UV-K10 Pro「电台 APRS 设置」页。
+///
+/// 版式对齐设置页已有的语言（与 K10 设备页 / TNC 设备页同一套）：
+///   * 顶部一张「连接」卡：状态、固件版本、提示，以及「读取 / 保存」两颗动作按钮；
+///   * 下面按「信标 / 身份 / 预设频率 / 消息 / 接收过滤」分 [SettingsSectionCard]；
+///   * 字段用「上方标签 + 全宽输入框」，选项用 [SettingsChoice]，开关用
+///     [SettingsSwitch]，提示用 [SettingsHint] —— 不再用默认样式的
+///     TextFormField/DropdownButton，那些在深色模式下会露出另一套配色。
 class K10AprsSettingsPage extends StatefulWidget {
   const K10AprsSettingsPage({super.key, required this.state});
 
@@ -26,8 +34,12 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
 
   K10AprsCps get _cps => widget.state.k10.aprsSettings;
   bool get _connected => widget.state.k10.connected;
+
+  /// 可以编辑：连着、不是只读固件、没有等待重新读取、也不在通信中。
   bool get _editable =>
       !_busy && !_needsRead && _connected && (_snapshot?.writable ?? false);
+
+  bool get _canSave => _editable && _changes.isNotEmpty;
 
   String _value(K10AprsField field) =>
       _changes[field] ?? _snapshot!.config.value(field);
@@ -44,9 +56,17 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     if (_invalid == field) _invalid = null;
   }
 
-  void _show(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+  /// 与设备页同一套 toast：浮动 + 圆角，颜色区分成功 / 失败。
+  void _show(String message, {Color? color}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: color ?? C.ink,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
   }
 
   void _load(K10AprsSnapshot snapshot) {
@@ -66,89 +86,98 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     } on K10AprsInputError catch (error) {
       if (!mounted) return;
       setState(() => _invalid = error.field);
-      _show(s.k10AprsInvalid(_label(s, error.field)));
+      _show(s.k10AprsInvalid(_label(s, error.field)), color: C.orange);
     } on K10AprsFailure catch (error) {
       if (!mounted) return;
       if (error == K10AprsFailure.conflict ||
           error == K10AprsFailure.uncertain) {
         _needsRead = true;
       }
-      _show(switch (error) {
-        K10AprsFailure.disconnected => s.k10AprsConnect,
-        K10AprsFailure.busy => s.k10AprsWorking,
-        K10AprsFailure.timeout ||
-        K10AprsFailure.transport => s.k10AprsCommError,
-        K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
-        K10AprsFailure.protected => s.k10AprsProtected,
-        K10AprsFailure.empty => s.k10AprsEmpty,
-        K10AprsFailure.conflict => s.k10AprsConflict,
-        K10AprsFailure.uncertain => s.k10AprsUncertain,
-      });
+      _show(
+        switch (error) {
+          K10AprsFailure.disconnected => s.k10AprsConnect,
+          K10AprsFailure.busy => s.k10AprsWorking,
+          K10AprsFailure.timeout ||
+          K10AprsFailure.transport => s.k10AprsCommError,
+          K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
+          K10AprsFailure.protected => s.k10AprsProtected,
+          K10AprsFailure.empty => s.k10AprsEmpty,
+          K10AprsFailure.conflict => s.k10AprsConflict,
+          K10AprsFailure.uncertain => s.k10AprsUncertain,
+        },
+        color: C.red,
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _read() => _run(() async {
-    final snapshot = await _cps.read();
-    if (mounted) _load(snapshot);
-  });
+        final snapshot = await _cps.read();
+        if (mounted) _load(snapshot);
+      });
 
   Future<void> _save() => _run(() async {
-    final snapshot = await _cps.save(_snapshot!, Map.of(_changes));
-    if (!mounted) return;
-    _load(snapshot);
-    _show(S.of(context).k10AprsSaved);
-  });
+        final snapshot = await _cps.save(_snapshot!, Map.of(_changes));
+        if (!mounted) return;
+        _load(snapshot);
+        _show(S.of(context).k10AprsSaved, color: C.green);
+      });
 
   Future<void> _syncPosition() => _run(() async {
-    final state = widget.state;
-    final lat = state.myLat, lng = state.myLng;
-    final s = S.of(context);
-    if (!state.myPositionReportable ||
-        lat == null ||
-        lng == null ||
-        !lat.isFinite ||
-        !lng.isFinite ||
-        lat.abs() > 90 ||
-        lng.abs() > 180) {
-      _show(s.k10AprsNoFix);
-      return;
-    }
-    await _cps.syncPosition(_snapshot!, K10AprsPhoneFix(lat, lng, state.myAlt));
-    if (mounted) _show(s.k10AprsPositionSynced);
-  });
+        final state = widget.state;
+        final lat = state.myLat, lng = state.myLng;
+        final s = S.of(context);
+        if (!state.myPositionReportable ||
+            lat == null ||
+            lng == null ||
+            !lat.isFinite ||
+            !lng.isFinite ||
+            lat.abs() > 90 ||
+            lng.abs() > 180) {
+          _show(s.k10AprsNoFix, color: C.orange);
+          return;
+        }
+        await _cps.syncPosition(
+          _snapshot!,
+          K10AprsPhoneFix(lat, lng, state.myAlt),
+        );
+        if (mounted) _show(s.k10AprsPositionSynced, color: C.green);
+      });
 
   static String _label(S s, K10AprsField field) => switch (field) {
-    K10AprsField.gap => s.k10AprsGap,
-    K10AprsField.interval => s.k10AprsInterval,
-    K10AprsField.source => s.k10AprsSource,
-    K10AprsField.format => s.k10AprsFormat,
-    K10AprsField.symbol => s.k10AprsSymbol,
-    K10AprsField.latitude => s.latitude,
-    K10AprsField.longitude => s.longitude,
-    K10AprsField.altitude => s.altitude,
-    K10AprsField.localCall => s.callsign,
-    K10AprsField.destination => s.deviceToCall,
-    K10AprsField.localSsid => s.ssid,
-    K10AprsField.destinationSsid => s.k10AprsDestinationSsid,
-    K10AprsField.path => s.kissRfPath,
-    K10AprsField.comment => s.k10AprsComment,
-    K10AprsField.sidetone => s.k10AprsSidetone,
-    K10AprsField.messageId => s.k10AprsMessageId,
-    K10AprsField.autoReply => s.k10AprsAutoReply,
-    K10AprsField.replyDelay => s.k10AprsReplyDelay,
-    K10AprsField.replyText => s.k10AprsReplyText,
-    K10AprsField.filter => s.k10AprsFilter,
-    K10AprsField.bandwidth => s.k10AprsBandwidth,
-    K10AprsField.power => s.k10AprsPower,
-    K10AprsField.preamble => s.k10AprsPreamble,
-    K10AprsField.toneType => s.k10AprsTone,
-    K10AprsField.toneValue => s.k10AprsToneValue,
-    _ => '${s.k10AprsPreset} ${1 + K10AprsField.frequencies.indexOf(field)}',
-  };
+        K10AprsField.gap => s.k10AprsGap,
+        K10AprsField.interval => s.k10AprsInterval,
+        K10AprsField.source => s.k10AprsSource,
+        K10AprsField.format => s.k10AprsFormat,
+        K10AprsField.symbol => s.k10AprsSymbol,
+        K10AprsField.latitude => s.latitude,
+        K10AprsField.longitude => s.longitude,
+        K10AprsField.altitude => s.altitude,
+        K10AprsField.localCall => s.callsign,
+        K10AprsField.destination => s.deviceToCall,
+        K10AprsField.localSsid => s.ssid,
+        K10AprsField.destinationSsid => s.k10AprsDestinationSsid,
+        K10AprsField.path => s.kissRfPath,
+        K10AprsField.comment => s.k10AprsComment,
+        K10AprsField.sidetone => s.k10AprsSidetone,
+        K10AprsField.messageId => s.k10AprsMessageId,
+        K10AprsField.autoReply => s.k10AprsAutoReply,
+        K10AprsField.replyDelay => s.k10AprsReplyDelay,
+        K10AprsField.replyText => s.k10AprsReplyText,
+        K10AprsField.filter => s.k10AprsFilter,
+        K10AprsField.bandwidth => s.k10AprsBandwidth,
+        K10AprsField.power => s.k10AprsPower,
+        K10AprsField.preamble => s.k10AprsPreamble,
+        K10AprsField.toneType => s.k10AprsTone,
+        K10AprsField.toneValue => s.k10AprsToneValue,
+        _ =>
+          '${s.k10AprsPreset} ${1 + K10AprsField.frequencies.indexOf(field)}',
+      };
 
-  Widget _input(
+  /// 文本 / 数字字段：「上方标签 + 全宽输入框」，与外接 GPS、TNC 那几页的
+  /// 框式输入一致（浅底 + 圆角 + 聚焦变主题蓝），单位放在标签行右侧。
+  Widget _field(
     S s,
     K10AprsField field, {
     String? hint,
@@ -158,120 +187,321 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     final tone = field == K10AprsField.toneValue
         ? _value(K10AprsField.toneType)
         : null;
+    final error = _invalid == field;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: C.border),
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-      child: TextFormField(
-        key: ValueKey((field, _formRevision, tone)),
-        initialValue: _value(field),
-        enabled: _editable,
-        keyboardType: keyboard,
-        onChanged: (value) => setState(() => _update(field, value)),
-        decoration: InputDecoration(
-          labelText: _label(s, field),
-          helperText: hint,
-          helperMaxLines: 2,
-          suffixText: suffix,
-          errorText: _invalid == field
-              ? s.k10AprsInvalid(_label(s, field))
-              : null,
-          border: const OutlineInputBorder(),
-        ),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(
+              child: Text(
+                _label(s, field),
+                style: ts(12, c: C.slate),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (suffix != null) ...[
+              const SizedBox(width: 8),
+              Text(suffix, style: ts(10, c: C.grey)),
+            ],
+          ]),
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(hint, style: ts(9.5, c: C.greyLight, h: 1.3)),
+            ),
+          const SizedBox(height: 6),
+          TextFormField(
+            key: ValueKey((field, _formRevision, tone)),
+            initialValue: _value(field),
+            enabled: _editable,
+            keyboardType: keyboard,
+            style: ts(13.5, w: FontWeight.w500),
+            onChanged: (value) => setState(() => _update(field, value)),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              filled: true,
+              fillColor: C.bgSoft,
+              border: border,
+              enabledBorder: border,
+              disabledBorder: border,
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(
+                  color: error ? C.red : C.blue,
+                  width: 1.4,
+                ),
+              ),
+              errorText: error ? s.k10AprsInvalid(_label(s, field)) : null,
+              errorStyle: ts(9.5, c: C.red),
+            ),
+          ),
+        ],
       ),
     );
   }
 
+  /// 固定选项：用设置页统一的 [SettingsChoice] 行；没有写权限时降级成只读行
+  /// （下拉框在只读状态下仍然能点开会让人以为能改）。
   Widget _choice(S s, K10AprsField field, List<String> labels) {
-    final value = int.tryParse(_value(field));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-      child: DropdownButton<int>(
-        isExpanded: true,
-        value: value != null && value >= 0 && value < labels.length
-            ? value
-            : null,
-        hint: Text(_label(s, field)),
-        items: [
-          for (var i = 0; i < labels.length; i++)
-            DropdownMenuItem(value: i, child: Text(labels[i])),
-        ],
-        selectedItemBuilder: (context) => [
-          for (final label in labels)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                '${_label(s, field)} · $label',
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-        ],
-        onChanged: !_editable
-            ? null
-            : (index) {
-                if (index == null) return;
-                setState(() {
-                  _update(field, '$index');
-                  if (field == K10AprsField.toneType) {
-                    _changes.remove(K10AprsField.toneValue);
-                    if (index != 0 &&
-                        '$index' != _snapshot!.config.value(field)) {
-                      _update(K10AprsField.toneValue, switch (index) {
-                        1 => '100.0',
-                        2 || 3 => '023',
-                        _ => '0',
-                      });
-                    }
-                  }
-                });
+    final raw = int.tryParse(_value(field));
+    final safe = (raw != null && raw >= 0 && raw < labels.length) ? raw : 0;
+    if (!_editable) {
+      return SettingsRow2(_label(s, field), labels[safe]);
+    }
+    return SettingsChoice<int>(
+      _label(s, field),
+      value: safe,
+      options: [for (var i = 0; i < labels.length; i++) i],
+      labelOf: (i) => labels[i],
+      onChanged: (index) => setState(() {
+        _update(field, '$index');
+        if (field == K10AprsField.toneType) {
+          _changes.remove(K10AprsField.toneValue);
+          if (index != 0 && '$index' != _snapshot!.config.value(field)) {
+            _update(
+              K10AprsField.toneValue,
+              switch (index) {
+                1 => '100.0',
+                2 || 3 => '023',
+                _ => '0',
               },
-      ),
+            );
+          }
+        }
+      }),
     );
   }
 
   Widget _switch(S s, K10AprsField field) => SettingsSwitch(
-    _label(s, field),
-    value: _value(field) == '1',
-    color: C.orange,
-    enabled: _editable,
-    onChanged: (value) => setState(() => _update(field, value ? '1' : '0')),
-  );
+        _label(s, field),
+        value: _value(field) == '1',
+        color: C.orange,
+        enabled: _editable,
+        onChanged: (value) => setState(() => _update(field, value ? '1' : '0')),
+      );
 
-  Widget _actions(S s, {bool top = false}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-    child: Wrap(
-      spacing: 10,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
+  /// ① 连接与读/写：状态、固件版本、各种阻塞提示，以及两颗动作按钮。
+  Widget _connCard(S s) {
+    final snapshot = _snapshot;
+    return SettingsSectionCard(
+      title: s.connection,
+      icon: Icons.link_rounded,
+      color: C.blue,
       children: [
-        if (top)
-          OutlinedButton.icon(
-            onPressed: _connected && !_busy ? _read : null,
-            icon: const Icon(Icons.download_rounded),
-            label: Text(s.k10AprsRead),
-          ),
-        if (_snapshot != null)
-          FilledButton.icon(
-            onPressed: _editable && _changes.isNotEmpty ? _save : null,
-            icon: const Icon(Icons.save_outlined),
-            label: Text(s.k10AprsWrite),
-          ),
-        if (_busy && top)
-          const SizedBox.square(
-            dimension: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+        SettingsRow2(
+          s.connection,
+          _connected ? s.connected : s.disconnected,
+          valueColor: _connected ? C.green : C.red,
+        ),
+        if (snapshot != null) SettingsRow2(s.version, snapshot.version),
+        if (!_connected)
+          SettingsHint(s.k10AprsConnect, color: C.orange)
+        else
+          SettingsHint(s.k10AprsModeHint),
+        if (snapshot != null && !snapshot.writable)
+          SettingsHint(s.k10AprsReadOnlyFirmware, color: C.orange),
+        if (_needsRead) SettingsHint(s.k10AprsConflict, color: C.red),
+        if (_busy) SettingsHint(s.k10AprsWorking, color: C.blue),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: Row(children: [
+            Expanded(
+              child: SettingsActionButton(
+                label: s.k10AprsRead,
+                icon: Icons.download_rounded,
+                kind: SettingsActionKind.secondary,
+                color: C.blue,
+                onPressed: _connected && !_busy ? _read : null,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SettingsActionButton(
+                label: s.k10AprsWrite,
+                icon: Icons.save_outlined,
+                color: C.orange,
+                onPressed: _canSave ? _save : null,
+              ),
+            ),
+          ]),
+        ),
       ],
-    ),
-  );
+    );
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
+  /// ② 信标设置
+  Widget _beaconCard(S s) {
     const number = TextInputType.number;
     const decimal = TextInputType.numberWithOptions(
       decimal: true,
       signed: true,
     );
-    final beacon = s.k10AprsBeacon;
+    return SettingsSectionCard(
+      title: s.k10AprsBeacon,
+      icon: Icons.pin_drop_outlined,
+      color: C.orange,
+      children: [
+        _choice(s, K10AprsField.format, [s.k10AprsNormalFormat, 'Mic-E']),
+        _choice(s, K10AprsField.source, [
+          s.k10AprsRadioGps,
+          s.k10AprsFixed,
+          s.k10AprsPhone,
+        ]),
+        if (_value(K10AprsField.source) == '2') ...[
+          SettingsHint(s.k10AprsPhoneHint),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SettingsActionButton(
+                label: s.k10AprsSyncPosition,
+                icon: Icons.my_location_rounded,
+                kind: SettingsActionKind.secondary,
+                color: C.blue,
+                expand: false,
+                onPressed: _editable &&
+                        _snapshot!.config.value(K10AprsField.source) == '2'
+                    ? _syncPosition
+                    : null,
+              ),
+            ),
+          ),
+        ],
+        SettingsHint(s.k10AprsFixed),
+        _field(s, K10AprsField.latitude, suffix: '°', keyboard: decimal),
+        _field(s, K10AprsField.longitude, suffix: '°', keyboard: decimal),
+        _field(s, K10AprsField.altitude, suffix: 'm', keyboard: number),
+        _field(s, K10AprsField.gap, hint: '0–60 s', keyboard: number),
+        _field(
+          s,
+          K10AprsField.interval,
+          hint: s.k10AprsIntervalHint,
+          keyboard: number,
+        ),
+        _field(s, K10AprsField.symbol, hint: '0–147', keyboard: number),
+        _switch(s, K10AprsField.sidetone),
+      ],
+    );
+  }
+
+  /// ③ 电台身份
+  Widget _identityCard(S s) {
+    const number = TextInputType.number;
+    return SettingsSectionCard(
+      title: s.stationIdentity,
+      icon: Icons.badge_outlined,
+      color: C.blue,
+      children: [
+        _field(s, K10AprsField.localCall),
+        _field(s, K10AprsField.localSsid, hint: '0–15', keyboard: number),
+        _field(s, K10AprsField.destination),
+        _field(
+          s,
+          K10AprsField.destinationSsid,
+          hint: '0–15',
+          keyboard: number,
+        ),
+        _field(s, K10AprsField.path, hint: 'WIDE1-1,WIDE2-1'),
+        _field(s, K10AprsField.comment),
+      ],
+    );
+  }
+
+  /// ④ APRS 预设频率与发射参数
+  Widget _presetsCard(S s) {
+    const number = TextInputType.number;
+    const decimal = TextInputType.numberWithOptions(
+      decimal: true,
+      signed: true,
+    );
+    return SettingsSectionCard(
+      title: s.k10AprsPresets,
+      icon: Icons.radio_rounded,
+      color: C.orange,
+      children: [
+        for (final field in K10AprsField.frequencies)
+          _field(s, field, suffix: 'MHz', keyboard: decimal),
+        _choice(s, K10AprsField.bandwidth, ['25 kHz', '12.5 kHz']),
+        _choice(s, K10AprsField.power, [s.k10AprsLow, s.k10AprsHigh]),
+        _field(s, K10AprsField.preamble, hint: '30–1000 ms', keyboard: number),
+        _choice(s, K10AprsField.toneType, [
+          s.k10AprsOff,
+          'CTCSS',
+          'DCS N',
+          'DCS I',
+          'RAW 23 bit',
+          'RAW 24 bit',
+        ]),
+        if (const ['1', '2', '3', '4', '5']
+            .contains(_value(K10AprsField.toneType)))
+          _field(
+            s,
+            K10AprsField.toneValue,
+            keyboard: decimal,
+            hint: switch (_value(K10AprsField.toneType)) {
+              '1' => '60.0–260.0 Hz',
+              '2' || '3' => '000–777',
+              _ => null,
+            },
+          ),
+      ],
+    );
+  }
+
+  /// ⑤ 消息
+  Widget _messagesCard(S s) {
+    const number = TextInputType.number;
+    return SettingsSectionCard(
+      title: s.messages,
+      icon: Icons.sms_outlined,
+      color: C.blue,
+      children: [
+        _switch(s, K10AprsField.messageId),
+        _switch(s, K10AprsField.autoReply),
+        _field(s, K10AprsField.replyDelay, hint: '0–60 s', keyboard: number),
+        _field(s, K10AprsField.replyText),
+      ],
+    );
+  }
+
+  /// ⑥ 接收过滤（位掩码，一项一个开关）
+  Widget _filterCard(S s, List<String> types) {
+    return SettingsSectionCard(
+      title: s.k10AprsFilter,
+      icon: Icons.filter_alt_outlined,
+      color: C.orange,
+      children: [
+        for (var i = 0; i < types.length; i++)
+          SettingsSwitch(
+            types[i],
+            value: int.parse(_value(K10AprsField.filter)) & (1 << i) != 0,
+            color: C.orange,
+            enabled: _editable,
+            onChanged: (value) => setState(() {
+              final mask = int.parse(_value(K10AprsField.filter));
+              _update(
+                K10AprsField.filter,
+                '${value ? mask | (1 << i) : mask & ~(1 << i)}',
+              );
+            }),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final snapshot = _snapshot;
     final types = [
       s.position,
       'Mic-E',
@@ -289,10 +519,10 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         title: s.k10AprsSettings,
         icon: Icons.tune_rounded,
         color: C.orange,
-        sections: _snapshot == null
+        sections: snapshot == null
             ? const []
             : [
-                beacon,
+                s.k10AprsBeacon,
                 s.stationIdentity,
                 s.k10AprsPresets,
                 s.messages,
@@ -301,187 +531,27 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SettingsHint(_connected ? s.k10AprsModeHint : s.k10AprsConnect),
-            if (_snapshot case final snapshot?) ...[
-              SettingsRow2(s.version, snapshot.version),
-              if (!snapshot.writable) SettingsHint(s.k10AprsReadOnlyFirmware),
-            ],
-            _actions(s, top: true),
-            if (_snapshot != null) ...[
-              SettingsSectionCard(
-                title: beacon,
-                icon: Icons.pin_drop_outlined,
+            _connCard(s),
+            if (snapshot != null) ...[
+              const SizedBox(height: 14),
+              _beaconCard(s),
+              const SizedBox(height: 14),
+              _identityCard(s),
+              const SizedBox(height: 14),
+              _presetsCard(s),
+              const SizedBox(height: 14),
+              _messagesCard(s),
+              const SizedBox(height: 14),
+              _filterCard(s, types),
+              // 长表单滚到底后再给一次保存，不用再滚回顶部
+              const SizedBox(height: 16),
+              SettingsActionButton(
+                label: s.k10AprsWrite,
+                icon: Icons.save_outlined,
                 color: C.orange,
-                children: [
-                  _choice(s, K10AprsField.format, [
-                    s.k10AprsNormalFormat,
-                    'Mic-E',
-                  ]),
-                  _choice(s, K10AprsField.source, [
-                    s.k10AprsRadioGps,
-                    s.k10AprsFixed,
-                    s.k10AprsPhone,
-                  ]),
-                  if (_value(K10AprsField.source) == '2') ...[
-                    SettingsHint(s.k10AprsPhoneHint),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
-                      child: OutlinedButton.icon(
-                        onPressed:
-                            _editable &&
-                                _snapshot!.config.value(K10AprsField.source) ==
-                                    '2'
-                            ? _syncPosition
-                            : null,
-                        icon: const Icon(Icons.my_location_rounded),
-                        label: Text(s.k10AprsSyncPosition),
-                      ),
-                    ),
-                  ],
-                  SettingsHint(s.k10AprsFixed),
-                  _input(
-                    s,
-                    K10AprsField.latitude,
-                    suffix: '°',
-                    keyboard: decimal,
-                  ),
-                  _input(
-                    s,
-                    K10AprsField.longitude,
-                    suffix: '°',
-                    keyboard: decimal,
-                  ),
-                  _input(
-                    s,
-                    K10AprsField.altitude,
-                    suffix: 'm',
-                    keyboard: number,
-                  ),
-                  _input(s, K10AprsField.gap, hint: '0–60 s', keyboard: number),
-                  _input(
-                    s,
-                    K10AprsField.interval,
-                    hint: s.k10AprsIntervalHint,
-                    keyboard: number,
-                  ),
-                  _input(
-                    s,
-                    K10AprsField.symbol,
-                    hint: '0–147',
-                    keyboard: number,
-                  ),
-                  _switch(s, K10AprsField.sidetone),
-                ],
+                onPressed: _canSave ? _save : null,
               ),
-              const SizedBox(height: 14),
-              SettingsSectionCard(
-                title: s.stationIdentity,
-                icon: Icons.badge_outlined,
-                color: C.blue,
-                children: [
-                  _input(s, K10AprsField.localCall),
-                  _input(
-                    s,
-                    K10AprsField.localSsid,
-                    hint: '0–15',
-                    keyboard: number,
-                  ),
-                  _input(s, K10AprsField.destination),
-                  _input(
-                    s,
-                    K10AprsField.destinationSsid,
-                    hint: '0–15',
-                    keyboard: number,
-                  ),
-                  _input(s, K10AprsField.path, hint: 'WIDE1-1,WIDE2-1'),
-                  _input(s, K10AprsField.comment),
-                ],
-              ),
-              const SizedBox(height: 14),
-              SettingsSectionCard(
-                title: s.k10AprsPresets,
-                icon: Icons.radio_rounded,
-                color: C.orange,
-                children: [
-                  for (final field in K10AprsField.frequencies)
-                    _input(s, field, suffix: 'MHz', keyboard: decimal),
-                  _choice(s, K10AprsField.bandwidth, ['25 kHz', '12.5 kHz']),
-                  _choice(s, K10AprsField.power, [s.k10AprsLow, s.k10AprsHigh]),
-                  _input(
-                    s,
-                    K10AprsField.preamble,
-                    hint: '30–1000 ms',
-                    keyboard: number,
-                  ),
-                  _choice(s, K10AprsField.toneType, [
-                    s.k10AprsOff,
-                    'CTCSS',
-                    'DCS N',
-                    'DCS I',
-                    'RAW 23 bit',
-                    'RAW 24 bit',
-                  ]),
-                  if (const [
-                    '1',
-                    '2',
-                    '3',
-                    '4',
-                    '5',
-                  ].contains(_value(K10AprsField.toneType)))
-                    _input(
-                      s,
-                      K10AprsField.toneValue,
-                      keyboard: decimal,
-                      hint: switch (_value(K10AprsField.toneType)) {
-                        '1' => '60.0–260.0 Hz',
-                        '2' || '3' => '000–777',
-                        _ => null,
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              SettingsSectionCard(
-                title: s.messages,
-                icon: Icons.sms_outlined,
-                color: C.blue,
-                children: [
-                  _switch(s, K10AprsField.messageId),
-                  _switch(s, K10AprsField.autoReply),
-                  _input(
-                    s,
-                    K10AprsField.replyDelay,
-                    hint: '0–60 s',
-                    keyboard: number,
-                  ),
-                  _input(s, K10AprsField.replyText),
-                ],
-              ),
-              const SizedBox(height: 14),
-              SettingsSectionCard(
-                title: s.k10AprsFilter,
-                icon: Icons.filter_alt_outlined,
-                color: C.orange,
-                children: [
-                  for (var i = 0; i < types.length; i++)
-                    SettingsSwitch(
-                      types[i],
-                      value:
-                          int.parse(_value(K10AprsField.filter)) & (1 << i) !=
-                          0,
-                      color: C.orange,
-                      enabled: _editable,
-                      onChanged: (value) => setState(() {
-                        final mask = int.parse(_value(K10AprsField.filter));
-                        _update(
-                          K10AprsField.filter,
-                          '${value ? mask | (1 << i) : mask & ~(1 << i)}',
-                        );
-                      }),
-                    ),
-                ],
-              ),
-              _actions(s),
+              const SizedBox(height: 22),
             ],
           ],
         ),
