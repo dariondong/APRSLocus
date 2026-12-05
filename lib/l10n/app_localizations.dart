@@ -20401,6 +20401,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'点右上角＋新建会话、广播或群聊。'**
   String get chatNoConvHint;
+
+  /// No description provided for @codeContributionK10.
+  ///
+  /// In zh, this message translates to:
+  /// **'UV-K10 Pro 蓝牙 APRS'**
+  String get codeContributionK10;
 }
 
 class _AppLocalizationsDelegate

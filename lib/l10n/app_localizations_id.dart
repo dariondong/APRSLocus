@@ -11647,4 +11647,7 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get chatNoConvHint =>
       'Gunakan + di kanan atas untuk membuat obrolan, siaran, atau grup.';
+
+  @override
+  String get codeContributionK10 => 'APRS BLE UV-K10 Pro';
 }

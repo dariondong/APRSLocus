@@ -4831,5 +4831,6 @@
   "tipSettingsSearch": "Settings: use the top search, or the contents button on a subpage to jump to a section.",
   "tipBeacon": "Send position: connect a link and get a fix first, then use the send button on the map or Messages page.",
   "chatEmptyHint": "Use + in the top-right to start a chat, or pick an existing one on the left.",
-  "chatNoConvHint": "Use + in the top-right to create a chat, broadcast or group."
+  "chatNoConvHint": "Use + in the top-right to create a chat, broadcast or group.",
+  "codeContributionK10": "UV-K10 Pro BLE APRS"
 }

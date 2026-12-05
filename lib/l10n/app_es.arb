@@ -4831,5 +4831,6 @@
   "tipSettingsSearch": "Ajustes: usa la búsqueda superior o el botón de contenido de una subpágina para ir a una sección.",
   "tipBeacon": "Enviar posición: conecta un enlace y obtén una posición; luego usa el botón de envío en el mapa o Mensajes.",
   "chatEmptyHint": "Usa + arriba a la derecha para iniciar un chat o elige uno existente a la izquierda.",
-  "chatNoConvHint": "Usa + arriba a la derecha para crear un chat, una difusión o un grupo."
+  "chatNoConvHint": "Usa + arriba a la derecha para crear un chat, una difusión o un grupo.",
+  "codeContributionK10": "APRS BLE UV-K10 Pro"
 }
