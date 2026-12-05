@@ -4846,5 +4846,9 @@
   "miniStyleStandard": "標準",
   "miniStyleCompact": "コンパクト",
   "miniStyleLarge": "大",
-  "miniBeaconCountdown": "送信カウントダウン"
+  "miniBeaconCountdown": "送信カウントダウン",
+  "packetLive": "リアルタイム更新中",
+  "packetPaused": "リアルタイム更新を一時停止",
+  "packetResume": "再開",
+  "packetCopyFiltered": "絞り込み結果をコピー"
 }

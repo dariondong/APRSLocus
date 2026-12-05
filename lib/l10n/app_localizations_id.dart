@@ -11692,4 +11692,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get miniBeaconCountdown => 'Hitung mundur TX';
+
+  @override
+  String get packetLive => 'Pembaruan langsung';
+
+  @override
+  String get packetPaused => 'Pembaruan langsung dijeda';
+
+  @override
+  String get packetResume => 'Lanjutkan';
+
+  @override
+  String get packetCopyFiltered => 'Salin hasil filter';
 }

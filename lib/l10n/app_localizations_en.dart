@@ -11674,4 +11674,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get miniBeaconCountdown => 'TX countdown';
+
+  @override
+  String get packetLive => 'Live updates on';
+
+  @override
+  String get packetPaused => 'Live updates paused';
+
+  @override
+  String get packetResume => 'Resume live';
+
+  @override
+  String get packetCopyFiltered => 'Copy filtered results';
 }

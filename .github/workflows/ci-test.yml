@@ -652,6 +652,11 @@ jobs:
       - name: Test satellite mini window prefs
         run: flutter test test/sat_mini_test.dart
 
+      # 数据包页的过滤（类型 / 来源 / 搜索）：三个条件叠加。错了只会表现成
+      # 「明明有却搜不到」或「选了来源还混着别的」，编译与 analyze 都拦不住。
+      - name: Test packet filtering
+        run: flutter test test/packet_filter_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

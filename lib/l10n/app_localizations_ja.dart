@@ -11308,4 +11308,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get miniBeaconCountdown => '送信カウントダウン';
+
+  @override
+  String get packetLive => 'リアルタイム更新中';
+
+  @override
+  String get packetPaused => 'リアルタイム更新を一時停止';
+
+  @override
+  String get packetResume => '再開';
+
+  @override
+  String get packetCopyFiltered => '絞り込み結果をコピー';
 }

@@ -4846,5 +4846,9 @@
   "miniStyleStandard": "Estándar",
   "miniStyleCompact": "Compacto",
   "miniStyleLarge": "Grande",
-  "miniBeaconCountdown": "Cuenta atrás TX"
+  "miniBeaconCountdown": "Cuenta atrás TX",
+  "packetLive": "Actualización en vivo",
+  "packetPaused": "Actualizaciones en vivo en pausa",
+  "packetResume": "Reanudar",
+  "packetCopyFiltered": "Copiar resultados filtrados"
 }

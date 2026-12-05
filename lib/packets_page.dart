@@ -7,6 +7,7 @@ import 'theme.dart';
 import 'guide.dart';
 import 'input_history.dart';
 import 'models.dart';
+import 'packet_filter.dart';
 import 'state.dart';
 import 'widgets.dart';
 import 'station_detail.dart';
@@ -20,6 +21,19 @@ class PacketsPage extends StatefulWidget {
 
 class _PacketsPageState extends State<PacketsPage> {
   String _filter = 'all';
+
+  /// 来源筛选：`all` 或 [AppState] 的 `src*`（`local` = 本机生成 / 手动注入）。
+  String _source = 'all';
+
+  /// 暂停实时刷新：正在翻旧包时新包不断插到最上面，列表会一直往上顶。
+  /// 暂停后冻结当前快照，新到的包只计数，点「恢复实时」再回到最新。
+  bool _paused = false;
+  List<Packet>? _frozen;
+  int _frozenTotal = 0;
+
+  /// 列表滚动控制器：恢复实时时回到最上面（新包在上）。
+  final _scroll = ScrollController();
+
   bool _raw = false;
   final _tx = TextEditingController();
   final _search = TextEditingController();
@@ -42,21 +56,51 @@ class _PacketsPageState extends State<PacketsPage> {
   }
 
   List<Packet> _list(AppState st) {
-    var p = st.packets;
-    if (_filter != 'all') p = p.where((p) => p.type == _filter).toList();
-    final q = _search.text.trim().toUpperCase();
-    if (q.isNotEmpty) {
-      p = p
-          .where(
-            (p) =>
-                p.src.toUpperCase().contains(q) ||
-                p.dest.toUpperCase().contains(q) ||
-                p.raw.toUpperCase().contains(q) ||
-                (p.info?.toUpperCase().contains(q) ?? false),
-          )
-          .toList();
-    }
-    return p;
+    // 暂停时用冻结快照当「源」：类型 / 来源 / 搜索仍可继续筛，
+    // 但不会因为新包进来而整列往上顶。
+    final base = (_paused && _frozen != null) ? _frozen! : st.packets;
+    return filterPackets(
+      base,
+      type: _filter,
+      source: _source,
+      query: _search.text,
+    );
+  }
+
+  /// 暂停 / 恢复实时刷新。暂停期间新包只计数（[_frozenTotal] 是暂停那一刻的
+  /// 总数），恢复时回到列表顶部（新包在上）。
+  void _togglePause(AppState st) {
+    setState(() {
+      _paused = !_paused;
+      if (_paused) {
+        _frozen = List<Packet>.from(st.packets);
+        _frozenTotal = st.packets.length;
+      } else {
+        _frozen = null;
+        _frozenTotal = 0;
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+      }
+    });
+  }
+
+  /// 把**当前筛选结果**（不是全部）的原始报文复制到剪贴板。
+  ///
+  /// 排查问题时经常要把「射频上收到的那几条」发给别人看；一条条长按复制太慢。
+  void _copyFiltered(List<Packet> list) {
+    if (list.isEmpty) return;
+    final text = list.map((p) => p.raw).join('\n');
+    Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${S.of(context).copiedPacket} (${list.length})',
+          style: ts(12),
+        ),
+        duration: const Duration(seconds: 1),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Color _tc(String t) {
@@ -138,6 +182,7 @@ class _PacketsPageState extends State<PacketsPage> {
   void dispose() {
     _searchFocus.removeListener(_onSearchFocus);
     _searchFocus.dispose();
+    _scroll.dispose();
     _tx.dispose();
     _search.dispose();
     super.dispose();
@@ -244,6 +289,22 @@ class _PacketsPageState extends State<PacketsPage> {
                     ),
                   ),
                   RoundIconBtn(
+                    _paused
+                        ? Icons.play_arrow_rounded
+                        : Icons.pause_rounded,
+                    color: _paused ? C.orange : C.slate,
+                    tooltip: _paused
+                        ? S.of(context).packetResume
+                        : S.of(context).packetLive,
+                    onTap: () => _togglePause(st),
+                  ),
+                  RoundIconBtn(
+                    Icons.copy_all_rounded,
+                    color: C.slate,
+                    tooltip: S.of(context).packetCopyFiltered,
+                    onTap: () => _copyFiltered(list),
+                  ),
+                  RoundIconBtn(
                     _raw ? Icons.code_rounded : Icons.view_list_rounded,
                     color: _raw ? C.blue : C.slate,
                     tooltip: _raw
@@ -303,6 +364,48 @@ class _PacketsPageState extends State<PacketsPage> {
                   ],
                 ),
               ),
+              SizedBox(height: 10),
+              // 来源筛选：排查链路时最常问的就是「这条从哪进来的」。
+              // 与类型筛选、搜索叠加生效（三者同时满足）。
+              Row(children: [
+                Text(S.of(context).packetSource,
+                    style: ts(10, c: C.grey, w: FontWeight.w600)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      FilterChip2(
+                        label: S.of(context).all,
+                        selected: _source == 'all',
+                        color: C.slate,
+                        onTap: () => setState(() => _source = 'all'),
+                      ),
+                      for (final src in const [
+                        AppState.srcAprsIs,
+                        AppState.srcTnc,
+                        AppState.srcAudio,
+                        AppState.srcPkwdwpl,
+                        AppState.srcK10,
+                        AppState.srcAcn,
+                        'local',
+                      ]) ...[
+                        const SizedBox(width: 6),
+                        FilterChip2(
+                          label: _sn(context, src),
+                          selected: _source == src,
+                          color: _sc(src),
+                          onTap: () => setState(() => _source = src),
+                        ),
+                      ],
+                    ]),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // 当前筛选结果条数 / 总数：一眼知道筛掉了多少
+                Text('${list.length}/${st.packets.length}',
+                    style: ts(10, c: C.grey)),
+              ]),
               SizedBox(height: 10),
               // 搜索
               TextField(
@@ -371,6 +474,37 @@ class _PacketsPageState extends State<PacketsPage> {
                   ),
                 ),
               ),
+              // 暂停提示：说明列表为什么不动了，并给「恢复实时」入口 + 新包计数
+              if (_paused) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: C.yellowBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(children: [
+                    Icon(Icons.pause_circle_outline_rounded,
+                        size: 15, color: C.orange),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        (st.packets.length - _frozenTotal).clamp(0, 999) > 0
+                            ? '${S.of(context).packetPaused} · '
+                                '${st.packets.length - _frozenTotal}'
+                            : S.of(context).packetPaused,
+                        style: ts(11, c: C.orange, w: FontWeight.w600),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _togglePause(st),
+                      child: Text(S.of(context).packetResume,
+                          style: ts(11, c: C.blue, w: FontWeight.w600)),
+                    ),
+                  ]),
+                ),
+              ],
               SizedBox(height: 14),
               // 列表
               Expanded(
@@ -484,6 +618,7 @@ class _PacketsPageState extends State<PacketsPage> {
 
   Widget _parsedList(List<Packet> list) {
     return ListView.separated(
+      controller: _scroll,
       itemCount: list.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (_, i) {
@@ -619,6 +754,7 @@ class _PacketsPageState extends State<PacketsPage> {
 
   Widget _rawList(List<Packet> list) {
     return ListView.builder(
+      controller: _scroll,
       itemCount: list.length,
       itemBuilder: (_, i) {
         final p = list[i];

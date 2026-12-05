@@ -5434,5 +5434,9 @@
   "miniStyleStandard": "標準",
   "miniStyleCompact": "緊湊",
   "miniStyleLarge": "大號",
-  "miniBeaconCountdown": "發射倒數"
+  "miniBeaconCountdown": "發射倒數",
+  "packetLive": "即時重新整理",
+  "packetPaused": "已暫停即時重新整理",
+  "packetResume": "恢復即時",
+  "packetCopyFiltered": "複製目前篩選結果"
 }

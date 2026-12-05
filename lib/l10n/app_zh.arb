@@ -5525,5 +5525,9 @@
   "miniStyleStandard": "标准",
   "miniStyleCompact": "紧凑",
   "miniStyleLarge": "大号",
-  "miniBeaconCountdown": "发射倒计时"
+  "miniBeaconCountdown": "发射倒计时",
+  "packetLive": "实时刷新中",
+  "packetPaused": "已暂停实时刷新",
+  "packetResume": "恢复实时",
+  "packetCopyFiltered": "复制当前筛选结果"
 }
