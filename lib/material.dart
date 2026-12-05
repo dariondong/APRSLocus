@@ -135,14 +135,13 @@ class MaterialSurface extends StatelessWidget {
   /// 这正好就是「磨砂玻璃」的定义。
   @override
   Widget build(BuildContext context) {
-    if (!C.materialOn) return child;
-    // 说明：这里**没有**「动画期关掉模糊」这类开关，见文件顶部关于 blurWhen
-    // 为何被删掉的那一段 —— 责任在调用点：要用模糊，就得保证几何稳定。
     final sigma = blurSigma ?? C.materialBlur;
     // 显式 0：调用点明确要实心（小浮层都是这么写的，见文件顶部的说明）
     if (sigma <= 0) return child;
     // 背后只有渐变壁纸：模糊它没有视觉收益，只有每帧一次 pass 收尾/重开
     if (overWallpaper && !C.wallpaperHasDetail) return child;
+    // 材质关闭时，显式给了 blurSigma 的浮层（压在地图上）仍需模糊。
+    if (!C.materialOn && blurSigma == null) return child;
     return _blurred(sigma);
   }
 
