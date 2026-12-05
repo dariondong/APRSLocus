@@ -1,5 +1,19 @@
 # 更新日志
 
+## [2.2.24] - 2026-12-05
+
+### 修复
+
+- **Windows 串口连不上**：旧实现用 `dart:io` 的 `File` 开读写两个句柄，而通信资源要求 `OPEN_EXISTING` + 共享模式 0（`FileMode.append/write` 用的是 `OPEN_ALWAYS/CREATE_ALWAYS`），写句柄必然打不开 —— 表现是「COM 口能列出来，但一点连接就失败」，TNC / 蓝牙 SPP / 外接 GPS 等所有串口链路都中招。现在改用 `dart:ffi` 直调 kernel32：`CreateFileW` 单句柄读写、`SetCommTimeouts` 读超时 + `PurgeComm`、读在独立 isolate、写留在主 isolate；失败时给出具体 Win32 原因（被占用 / 设备未连接 / 找不到端口）。
+- **Windows 串口枚举**：PowerShell 不可用时，`mode` 输出里的 `Status for device COM3:` 现在也能识别（之前会得到空列表，看起来像「一个串口都没有」）。
+
+## [2.2.24] - 2026-12-05 (English)
+
+### Fixed
+
+- **Windows serial ports could not connect**: the old code opened two `dart:io` `File` handles (read + append), but a communications resource requires `OPEN_EXISTING` with `dwShareMode = 0` — `FileMode.append/write` use `OPEN_ALWAYS`/`CREATE_ALWAYS`, so the write handle could never open. The symptom was "the COM port is listed, but connecting always fails", affecting every serial link (TNC, Bluetooth SPP, external GPS). Windows now uses `dart:ffi` against kernel32 directly: a single `CreateFileW` handle for both directions, `SetCommTimeouts` + `PurgeComm`, blocking reads in a dedicated isolate and writes on the main isolate, with concrete Win32 error reasons on failure.
+- **Windows serial enumeration**: when PowerShell is unavailable, `Status for device COM3:` lines from `mode` are now recognised as well (previously the device list came back empty, as if no serial port existed).
+
 ## [2.2.23] - 2026-12-05
 
 ### 新增
