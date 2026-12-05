@@ -1,5 +1,27 @@
 # 更新日志
 
+## [2.2.21] - 2026-12-05
+
+### 修复
+
+- 设备绑定：TNC / PKWDWPL 断开后可以直接改绑同一台设备，不再需要先「解除绑定」（issue #42）。判据从「有没有被绑定」改为「有没有正在被使用」——对方还连着时仍然不抢（两条链路同时读同一台设备会瓜分接收字节流，表现是「能发不能收」）。
+- 泉盛 UV-K10 Pro：修复 BLE 订阅特征选错（写到通用的 Service Changed）导致「显示已连接、接收字节一直是 0 B」的问题，并按原生 `0x02E1` 上报的内部有效长度解包（PR #41，感谢 guanzi008）。
+
+### 优化
+
+- 关于页「代码贡献」列出全部贡献者，名单改为打开页面时从 GitHub 仓库获取：拉到就用 GitHub 的（新 PR 合并后自动出现），拉不到（离线 / 被墙 / 限流）回退内置快照；缓存 6 小时、失败不写缓存。机器人 / `web-flow` / 作者本人不会出现在名单里。
+
+## [2.2.21] - 2026-12-05 (English)
+
+### Fixed
+
+- Device binding: after TNC / PKWDWPL is disconnected, the same device can be bound to the other link directly — no need to unbind first (issue #42). The rule changed from "is it bound" to "is it in use": while the other link is still connected we still refuse (two links reading one device split the receive byte stream, which looks like "can transmit but cannot receive").
+- Quansheng UV-K10 Pro: fixed the BLE subscription characteristic (the app wrote to the generic Service Changed instead of `FF12` / `FFF3`), which made the app show "connected" while received bytes stayed at 0 B; native `0x02E1` reports are now unwrapped using their internal length (PR #41, thanks guanzi008).
+
+### Improved
+
+- The About page "Code contributions" section now lists every contributor and fetches the list from GitHub when the page opens: when reachable, GitHub's list is used (new merged PRs show up automatically); otherwise it falls back to a built-in snapshot. Cached for 6 hours and never overwritten on failure. Bots / `web-flow` / the author are filtered out.
+
 ## [2.2.20] - 2026-12-03
 
 ### 新增
