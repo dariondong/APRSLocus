@@ -659,6 +659,11 @@ jobs:
       - name: Test packet filtering
         run: flutter test test/packet_filter_test.dart
 
+      # Windows 串口的纯逻辑：COM 路径规范化与 Win32 错误码翻译（不碰 kernel32）。
+      # 错了不会编译失败，只会表现成「COM10 打不开」或用户只看到一句连接失败。
+      - name: Test Windows serial helpers
+        run: flutter test test/serial_win32_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |
