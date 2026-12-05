@@ -26,9 +26,14 @@ class Contributor {
   /// 该账号在仓库里的提交数（GitHub 的 `contributions`）
   final int commits;
 
-  const Contributor(this.login, this.commits);
+  /// GitHub 头像地址（`avatar_url`）。可能为空（老缓存 / 匿名条目），
+  /// 界面此时退回「账号首字符」的色块。
+  final String avatar;
 
-  Map<String, dynamic> toJson() => {'login': login, 'contributions': commits};
+  const Contributor(this.login, this.commits, {this.avatar = ''});
+
+  Map<String, dynamic> toJson() =>
+      {'login': login, 'contributions': commits, 'avatar_url': avatar};
 
   static Contributor? fromJson(Object? j) {
     if (j is! Map) return null;
@@ -36,7 +41,11 @@ class Contributor {
     if (login.isEmpty) return null;
     final raw = j['contributions'];
     final n = raw is int ? raw : int.tryParse('$raw') ?? 0;
-    return Contributor(login, n < 0 ? 0 : n);
+    return Contributor(
+      login,
+      n < 0 ? 0 : n,
+      avatar: (j['avatar_url'] ?? '').toString().trim(),
+    );
   }
 }
 
@@ -57,14 +66,45 @@ class Contributors {
   /// 内置快照：**拉不到时用**，内容 = 上一次从 GitHub 拉到的名单（按提交数）。
   /// 新增贡献者后不需要手改这里 —— 下次联网成功自然会被 GitHub 名单覆盖；
   /// 只有想改「离线时的默认值」时才动它。
+  ///
+  /// 头像地址一并写死：离线时即便图片拉不到（会退回首字符色块），也尽量保留
+  /// 上一次能显示的样子；这几个 u/<id> 是 GitHub 的稳定地址。
   static const List<Contributor> kSnapshot = [
-    Contributor('nimenhagg', 44), // BD3QID：WLAN 电台直连 · 国际化
-    Contributor('xaxovo', 5), // 清零（BG2HCB）：设置页 / 更新通道 / 彩蛋
-    Contributor('FengziLeo', 1), // BH7GZB：位置报文数据扩展
-    Contributor('ju1c3rSH', 1), // BA7KSM：繁體中文協議
-    Contributor('zhwb187', 1), // BG7PFE：中文编码兼容
-    Contributor('guanzi008', 1), // UV-K10 Pro 蓝牙解包
-    Contributor('Liyuchen0118', 1), // BA4UAX：繁體中文翻譯
+    Contributor(
+      'nimenhagg',
+      44,
+      avatar: 'https://avatars.githubusercontent.com/u/119995761?v=4',
+    ), // BD3QID：WLAN 电台直连 · 国际化
+    Contributor(
+      'xaxovo',
+      5,
+      avatar: 'https://avatars.githubusercontent.com/u/224216966?v=4',
+    ), // 清零（BG2HCB）：设置页 / 更新通道 / 彩蛋
+    Contributor(
+      'FengziLeo',
+      1,
+      avatar: 'https://avatars.githubusercontent.com/u/115516738?v=4',
+    ), // BH7GZB：位置报文数据扩展
+    Contributor(
+      'ju1c3rSH',
+      1,
+      avatar: 'https://avatars.githubusercontent.com/u/88557604?v=4',
+    ), // BA7KSM：繁體中文協議
+    Contributor(
+      'zhwb187',
+      1,
+      avatar: 'https://avatars.githubusercontent.com/u/40254842?v=4',
+    ), // BG7PFE：中文编码兼容
+    Contributor(
+      'guanzi008',
+      1,
+      avatar: 'https://avatars.githubusercontent.com/u/20619190?v=4',
+    ), // UV-K10 Pro 蓝牙解包
+    Contributor(
+      'Liyuchen0118',
+      1,
+      avatar: 'https://avatars.githubusercontent.com/u/49066016?v=4',
+    ), // BA4UAX：繁體中文翻譯
   ];
 
   /// 解析 GitHub 的 contributors 响应（也用于解析本地缓存）。
