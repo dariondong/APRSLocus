@@ -1,5 +1,33 @@
 # 更新日志
 
+## [2.2.22] - 2026-12-05
+
+### 新增
+
+- **悬浮小窗**（Android）不再只服务卫星：非卫星模式下可显示 速度 / 航向（方位角）/ 高度 / 网格 / 电量 / 心率 / **发射倒计时**（默认速度 + 倒计时）；显示内容可自由勾选，样式支持 标准 / 紧凑 / 大号 三档，改动即时生效。卫星模式下仍显示过境倒计时与方位/仰角。
+- **聊天常用文本**：输入栏上方一行快捷句，点一下直接发送、长按填进输入框再改；右侧「管理」可加/删。默认 `73`，最多 12 条、单条按 APRS101 的 67 字符截断；群聊 / 单聊都支持，随备份走。
+- **数据包页**：新增**来源筛选**（APRS-IS / TNC / 音频 / PKWDWPL / K10 / APRSNETCN / 本地）与类型、搜索叠加；新增**暂停实时刷新**（翻旧包时列表不再被新包顶走，暂停期间显示新包数，一键恢复）；新增**复制当前筛选结果**；筛选行右侧显示「当前结果 / 总数」。
+
+### 优化
+
+- **音频 AFSK 解调**按 Dire Wolf 1.7 的 profile A 重写：前端带通 FIR、两路混频 + RRC 低通、双路峰值/谷值 AGC、归一化判决量 + DPLL。本地基准：白噪声 SNR 3dB 解出率 92% → 100%，0dB 4% → 59%，900Hz 带外强干扰 0/100 → 100/100；干净信号 / 极端电平 / 直流 / 时钟偏差保持 100%。
+- **关于页「代码贡献」**改为 GitHub 头像榜：每行显示 GitHub 头像、呼号与贡献内容；名单在打开页面时从 GitHub 仓库获取（6 小时缓存，离线/被墙回退内置快照），机器人、`web-flow` 与作者本人自动过滤。
+- **关于页封面**换成 BA4JLD 提供的照片（西部航空 A320），并在封面左上角署名「封面摄影 BA4JLD」。
+
+## [2.2.22] - 2026-12-05 (English)
+
+### Added
+
+- **Floating mini window** (Android) is no longer satellite-only: in normal mode it can show speed, course (azimuth), altitude, grid, battery, heart rate and the **TX countdown** (speed + countdown by default). The readings are individually selectable, and the window supports Standard / Compact / Large styles applied immediately. Satellite mode still shows the pass countdown, azimuth and elevation.
+- **Chat quick texts**: a row of canned messages above the input — tap to send immediately, long-press to put it into the input field for editing; the Manage sheet adds/removes entries. Ships with `73`, up to 12 entries, each truncated to the APRS101 67-character limit; works in both 1:1 and group chats and is included in backups.
+- **Packet console**: new **source filter** (APRS-IS / TNC / audio / PKWDWPL / K10 / APRSNETCN / local) combined with type filter and search; new **pause live updates** (the list no longer shifts while reading older packets — the paused banner counts new packets and offers one-tap resume); new **copy filtered results**; the filter row also shows "shown / total".
+
+### Improved
+
+- **Audio AFSK demodulator** rewritten following Dire Wolf 1.7 "profile A": front-end bandpass FIR, two-tone mixing + RRC low-pass, per-tone peak/valley AGC, normalized decision and DPLL. Local benchmark: AWGN SNR 3dB decode rate 92% → 100%, 0dB 4% → 59%, a 900 Hz out-of-band interferer 0/100 → 100/100; clean / extreme levels / DC offset / clock skew stay at 100%.
+- **About page "Code contributions"** is now a GitHub avatar wall: each row shows the GitHub avatar, callsign and contribution; the list is fetched from the GitHub repository when the page opens (6-hour cache, built-in snapshot fallback offline), with bots, `web-flow` and the author filtered out.
+- **About page hero** now uses a photo by BA4JLD (West Air A320) with a "Cover photo BA4JLD" credit chip on the image.
+
 ## [2.2.21] - 2026-12-05
 
 ### 修复
