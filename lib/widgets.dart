@@ -410,7 +410,7 @@ class SourceBadge extends StatelessWidget {
       label = s.dataSourceAudio;
       c = C.orange;
     } else if (v == AppState.srcPkwdwpl) {
-      label = 'PKWDWPL';
+      label = 'WPL';
       c = C.orange;
     } else if (v == AppState.srcAcn) {
       label = s.packetSrcAcn;

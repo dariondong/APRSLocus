@@ -1423,7 +1423,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get agentOpenSettings => 'Setelan agen';
 
   @override
-  String get agentNeedsEnable => 'Aktifkan \"Mode agen\" di fitur Lab dulu';
+  String get agentNeedsEnable => 'Aktifkan "Mode agen" di fitur Lab dulu';
 
   @override
   String agentToolCalling(String name) {
@@ -2328,7 +2328,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get audioRestart => 'Mulai ulang tautan audio';
 
   @override
-  String get audioTxDisabled => '\"Izinkan pancar\" mati — hanya menerima';
+  String get audioTxDisabled => '"Izinkan pancar" mati — hanya menerima';
 
   @override
   String get audioLoopbackHint =>
@@ -3294,7 +3294,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get boxEvtTitle => 'Peristiwa kotak';
 
   @override
-  String get dataSourcePkwdwpl => 'PKWDWPL (waypoint Kenwood)';
+  String get dataSourcePkwdwpl => 'Waypoint (Kenwood / Yaesu)';
 
   @override
   String get dataSourcePkwdwplDesc =>
@@ -3315,7 +3315,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get pkwdwplDeviceTitle => 'Perangkat PKWDWPL';
+  String get pkwdwplDeviceTitle => 'Perangkat Waypoint';
 
   @override
   String get pkwdwplDeviceDesc =>
@@ -3591,7 +3591,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get pkwdwplStatIgnored => 'Kalimat NMEA lain (diabaikan)';
 
   @override
-  String get pkwdwplLogEmpty => 'Belum ada log PKWDWPL';
+  String get pkwdwplLogEmpty => 'Belum ada log Waypoint';
 
   @override
   String get tncBindTitle => 'TNC Bluetooth';
@@ -4466,7 +4466,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Cache ubin tidak tersedia di platform ini';
 
   @override
-  String get offlineSwitchFirst => 'Aktifkan \"Cache ubin peta\" dulu';
+  String get offlineSwitchFirst => 'Aktifkan "Cache ubin peta" dulu';
 
   @override
   String get offlineOnlyWarn =>
@@ -8368,7 +8368,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Pindai dan pasangkan TNC Bluetooth, lalu pilih sebagai sumber data di halaman tautan.';
 
   @override
-  String get guidePkwdwplTitle => 'Antarmuka PKWDWPL';
+  String get guidePkwdwplTitle => 'Antarmuka Waypoint';
 
   @override
   String get guidePkwdwplBody =>
@@ -10155,7 +10155,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get consentPickOne => 'Centang minimal satu fitur.';
 
   @override
-  String get consentPickAgree => 'Centang \"Saya setuju\" dulu.';
+  String get consentPickAgree => 'Centang "Saya setuju" dulu.';
 
   @override
   String get consentSection => 'Persetujuan terpisah';

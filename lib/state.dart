@@ -8796,7 +8796,7 @@ class AppState extends ChangeNotifier {
       _log(
         manual ? LogLevel.info : LogLevel.warn,
         '连接',
-        manual ? '已手动断开 PKWDWPL 链路' : 'PKWDWPL 链路断开，稍后自动重连',
+        manual ? '已手动断开航点链路' : '航点链路断开，稍后自动重连',
       );
       _notify();
       _updateNotification();
@@ -8897,14 +8897,14 @@ class AppState extends ChangeNotifier {
       p,
       // raw 原样存：详情页要能看到原始 NMEA 语句（排查电台输出格式用）
       raw: fix.raw,
-      path: 'PKWDWPL',
-      toCall: 'PKWDWPL',
+      path: fix.format == WplFormat.nmea ? 'WPL' : 'PKWDWPL',
+      toCall: fix.format == WplFormat.nmea ? 'WPL' : 'PKWDWPL',
       via: srcPkwdwpl,
     );
     _pushPacket(Packet(
       fix.raw,
       fix.callsign,
-      'PKWDWPL',
+      'WPL',
       'position',
       DateTime.now(),
       source: srcPkwdwpl,
@@ -8914,7 +8914,7 @@ class AppState extends ChangeNotifier {
           '${fix.checksumValid ? '' : ' · 校验不符'}',
     ));
     if (!fix.statusValid) {
-      _log(LogLevel.debug, 'PKWDWPL', '${fix.callsign} 状态为 V（GPS 未定位）');
+      _log(LogLevel.debug, '航点', '${fix.callsign} 状态为 V（GPS 未定位）');
     }
     _notify();
   }
@@ -9830,9 +9830,9 @@ class AppState extends ChangeNotifier {
       _log(
         LogLevel.warn,
         '连接',
-        'PKWDWPL 与 TNC 绑定了同一台设备（${tnc.device?.label}），已拒绝连接：'
+        '航点链路与 TNC 绑定了同一台设备（${tnc.device?.label}），已拒绝连接：'
             '两条链路同时连会互相抢走接收数据（发送正常、收不到报文）。'
-            '请到设备页给 PKWDWPL 换一台设备。',
+            '请到设备页给航点链路换一台设备。',
       );
       _notify();
       _updateNotification();
@@ -9841,7 +9841,7 @@ class AppState extends ChangeNotifier {
     connecting = true;
     final name = pkwdwpl.device?.label ?? '未绑定设备';
     setConnStatus(ConnPhase.connectingPkwdwpl, arg: name);
-    _log(LogLevel.info, '连接', '正在连接 PKWDWPL：$name');
+    _log(LogLevel.info, '连接', '正在连接航点链路：$name');
     _notify();
     _updateNotification();
     final ok = await pkwdwpl.connect();
@@ -9851,12 +9851,12 @@ class AppState extends ChangeNotifier {
       _userDisconnected = false;
       _reconnectAttempt = 0;
       setConnStatus(ConnPhase.pkwdwplConnected, arg: name);
-      _log(LogLevel.info, '连接', 'PKWDWPL 链路已建立 · $name（只收不发）');
+      _log(LogLevel.info, '连接', '航点链路已建立 · $name（只收不发）');
     } else {
       // 只读链路失败不应占用「发射来源」的连接状态文案：
       // 记日志 + 自己的状态码就够了（界面上链路那行会显示红点）。
       _log(LogLevel.error, '连接',
-          'PKWDWPL 连接失败（${pkwdwpl.lastError}），稍后自动重试');
+          '航点连接失败（${pkwdwpl.lastError}），稍后自动重试');
     }
     _notify();
     _updateNotification();

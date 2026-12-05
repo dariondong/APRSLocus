@@ -2332,7 +2332,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioRestart => 'Restart audio link';
 
   @override
-  String get audioTxDisabled => '\"Allow transmit\" is off — receiving only';
+  String get audioTxDisabled => '"Allow transmit" is off — receiving only';
 
   @override
   String get audioLoopbackHint =>
@@ -3297,7 +3297,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boxEvtTitle => 'Box events';
 
   @override
-  String get dataSourcePkwdwpl => 'PKWDWPL (Kenwood waypoints)';
+  String get dataSourcePkwdwpl => 'Waypoints (Kenwood / Yaesu)';
 
   @override
   String get dataSourcePkwdwplDesc =>
@@ -3318,7 +3318,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pkwdwplDeviceTitle => 'PKWDWPL device';
+  String get pkwdwplDeviceTitle => 'Waypoints device';
 
   @override
   String get pkwdwplDeviceDesc =>
@@ -3552,7 +3552,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceInUseByTnc => 'In use by TNC — cannot bind again';
 
   @override
-  String get deviceInUseByPkwdwpl => 'In use by PKWDWPL — cannot bind again';
+  String get deviceInUseByPkwdwpl => 'In use by Waypoints — cannot bind again';
 
   @override
   String rxOnlyBanner(String arg) {
@@ -3591,7 +3591,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pkwdwplStatIgnored => 'Other NMEA sentences (ignored)';
 
   @override
-  String get pkwdwplLogEmpty => 'No PKWDWPL log yet';
+  String get pkwdwplLogEmpty => 'No Waypoints log yet';
 
   @override
   String get tncBindTitle => 'Bluetooth TNC';
@@ -4464,7 +4464,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineCacheDisabled => 'Tile cache unavailable on this platform';
 
   @override
-  String get offlineSwitchFirst => 'Turn on \"Cache map tiles\" first';
+  String get offlineSwitchFirst => 'Turn on "Cache map tiles" first';
 
   @override
   String get offlineOnlyWarn =>
@@ -8359,7 +8359,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Scan and pair your Bluetooth TNC, then pick it as the data source on the links page.';
 
   @override
-  String get guidePkwdwplTitle => 'PKWDWPL interface';
+  String get guidePkwdwplTitle => 'Waypoints interface';
 
   @override
   String get guidePkwdwplBody =>
@@ -10143,7 +10143,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentPickOne => 'Tick at least one feature.';
 
   @override
-  String get consentPickAgree => 'Tick \"I agree\" first.';
+  String get consentPickAgree => 'Tick "I agree" first.';
 
   @override
   String get consentSection => 'Separate consent';

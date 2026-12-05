@@ -3311,7 +3311,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get boxEvtTitle => 'Eventos de la caja';
 
   @override
-  String get dataSourcePkwdwpl => 'PKWDWPL (puntos de ruta Kenwood)';
+  String get dataSourcePkwdwpl => 'Puntos de ruta (Kenwood / Yaesu)';
 
   @override
   String get dataSourcePkwdwplDesc =>
@@ -3332,7 +3332,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get pkwdwplDeviceTitle => 'Dispositivo PKWDWPL';
+  String get pkwdwplDeviceTitle => 'Dispositivo Puntos de ruta';
 
   @override
   String get pkwdwplDeviceDesc =>
@@ -3616,7 +3616,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pkwdwplStatIgnored => 'Otras sentencias NMEA (ignoradas)';
 
   @override
-  String get pkwdwplLogEmpty => 'Aún no hay registro de PKWDWPL';
+  String get pkwdwplLogEmpty => 'Aún no hay registro de Puntos de ruta';
 
   @override
   String get tncBindTitle => 'TNC Bluetooth';
@@ -8417,7 +8417,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Busca y empareja tu TNC Bluetooth y luego elígelo como fuente de datos en la página de enlaces.';
 
   @override
-  String get guidePkwdwplTitle => 'Interfaz PKWDWPL';
+  String get guidePkwdwplTitle => 'Interfaz Puntos de ruta';
 
   @override
   String get guidePkwdwplBody =>
@@ -10210,7 +10210,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get consentPickOne => 'Marca al menos una función.';
 
   @override
-  String get consentPickAgree => 'Marca primero \"Acepto\".';
+  String get consentPickAgree => 'Marca primero "Acepto".';
 
   @override
   String get consentSection => 'Consentimiento separado';

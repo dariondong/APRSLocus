@@ -596,19 +596,39 @@
   "agentPresetHint": "快速填入介面與模型",
   "agentInterfaceSection": "介面設定",
   "agentPermissions": "權限",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
+  "@agentTaskEvery": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentAutoReplyPrompt": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentMessageTaskRunPrompt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "task": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "agentMemory": "長期記憶",
   "agentMemoryDesc": "讓智慧代理跨對話記住你的偏好與常用資訊",
   "agentMemoryOn": "啟用長期記憶",
@@ -722,9 +742,6 @@
   "agentNoticeAccept": "同意並啟用",
   "agentNoticeDecline": "暫不啟用",
   "agentNoticeBody": "智慧代理會把你與它的對話內容，以及它讀取到的本機資料（如台站、位置、訊息、設定等），傳送給你所設定的第三方大語言模型服務（如 OpenAI、DeepSeek、自建介面等）處理。請勿在對話中提供國家秘密、商業秘密、個人隱私或敏感位置資訊。\n\n請自行確認你所選擇的模型服務合法合規，並自行承擔因資料出境、個人資訊處理等產生的責任。我們不營運任何上述服務，與其也不存在隸屬、代理或合作關係。\n\n智慧代理預設只能讀取資料；傳送訊息、修改設定等有副作用的操作需要你在聊天框內單獨授權並逐次確認，你也可以隨時關閉智慧代理。\n\n點擊「同意並啟用」表示你已閱讀、理解並接受上述內容。",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
   "agentStreamReply": "逐字回覆",
   "agentStreamReplyDesc": "模型邊生成邊顯示。後端不支援串流時自動退回整段顯示，不會少一句回覆。",
   "agentToolHistory": "工具操作歷史",
@@ -732,7 +749,13 @@
   "agentToolWorking": "正在操作：{tool}",
   "agentToolDenied": "已拒絕",
   "agentToolFailed": "失敗",
-  "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
+  "@agentToolWorking": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "codeContributionTranslation": "翻譯",
   "dataSourceTxHint": "位置/狀態報文預設發往所有已連線鏈路；訊息只走「訊息傳送路徑」選中的那一條。",
   "dataSourceTxBadge": "發射",
@@ -1565,12 +1588,12 @@
   "boxPushHint": "盒子 PHONE 頁顯示這些；只寫盒子螢幕，不上射頻。與「餵位置」是兩件事。",
   "boxPassHint": "盒子的 APRS-IS passcode 是 -1（**只收不發**）：要發射就在下面把 `pass` 改成你的 passcode —— 注意要**基礎呼號**（不含 -SSID）的那個",
   "boxEvtTitle": "盒子事件",
-  "dataSourcePkwdwpl": "PKWDWPL（Kenwood 航點）",
-  "dataSourcePkwdwplDesc": "用藍牙/串列埠讀取電台輸出的 Kenwood $PKWDWPL 航點語句（只收不發）",
-  "dataSourcePkwdwplHint": "PKWDWPL 是**唯讀**鏈路：能收台站、不參與發射（發射請用 APRS-IS / TNC / 音訊）",
-  "connConnectingPkwdwpl": "正在連線 PKWDWPL（{arg}）…",
-  "connPkwdwplConnected": "PKWDWPL 已連線 · {arg}",
-  "pkwdwplDeviceTitle": "PKWDWPL 裝置",
+  "dataSourcePkwdwpl": "航點（Kenwood / Yaesu）",
+  "dataSourcePkwdwplDesc": "用藍牙/串列埠讀取電台輸出的航點語句：Kenwood $PKWDWPL 或 Yaesu $GPWPL（只收不發）",
+  "dataSourcePkwdwplHint": "航點 是**唯讀**鏈路：能收台站、不參與發射（發射請用 APRS-IS / TNC / 音訊）",
+  "connConnectingPkwdwpl": "正在連線 航點（{arg}）…",
+  "connPkwdwplConnected": "航點 已連線 · {arg}",
+  "pkwdwplDeviceTitle": "航點 裝置",
   "pkwdwplDeviceDesc": "綁定電台連接埠 · 檢視航點接收狀態",
   "k10DeviceTitle": "泉盛 UV-K10 Pro",
   "k10DeviceDesc": "透過藍牙接收 APRS 和設定 UV-K10 Pro",
@@ -1636,13 +1659,13 @@
   "k10AprsOff": "關閉",
   "k10AprsItem": "項目",
   "pkwdwplBindTitle": "裝置綁定與狀態",
-  "pkwdwplBindSubtitle": "選擇輸出 $PKWDWPL 語句的那個串列埠 / 藍牙埠",
+  "pkwdwplBindSubtitle": "選擇輸出航點語句（$PKWDWPL / $GPWPL）的串列埠 / 藍牙埠",
   "pkwdwplRxOnly": "只收不發",
   "pkwdwplReadOnly": "唯讀接收中 · 本機不會發射任何報文",
   "deviceConflictTitle": "兩條鏈路綁定了同一臺裝置",
-  "deviceConflictDesc": "TNC 與 PKWDWPL 指向同一臺裝置時，接收到的資料會被兩條鏈路瓜分 —— 表現是「能發不能收」（發送正常、收不到報文）。請給其中一條換一臺裝置。TNC 優先：PKWDWPL 會拒絕連線。",
+  "deviceConflictDesc": "TNC 與 航點 指向同一臺裝置時，接收到的資料會被兩條鏈路瓜分 —— 表現是「能發不能收」（發送正常、收不到報文）。請給其中一條換一臺裝置。TNC 優先：航點 會拒絕連線。",
   "deviceInUseByTnc": "已被 TNC 使用，不能重複綁定",
-  "deviceInUseByPkwdwpl": "已被 PKWDWPL 使用，不能重複綁定",
+  "deviceInUseByPkwdwpl": "已被 航點 使用，不能重複綁定",
   "rxOnlyBanner": "{arg} 已連線 · 僅接收（目前發射來源未連線）",
   "@rxOnlyBanner": {
     "placeholders": {
@@ -1651,7 +1674,7 @@
       }
     }
   },
-  "pkwdwplTip": "在電台選單裡把 PC / GPS 埠的輸出格式設為 \"$PKWDWPL\"（一般 4800 8N1）；這條鏈路唯讀，不會發射任何報文",
+  "pkwdwplTip": "在電台選單裡把 PC / GPS 埠的輸出格式設為 \"$PKWDWPL\"（Kenwood）或 \"$GPWPL\"（Yaesu，一般 4800 8N1）；這條鏈路唯讀，不會發射任何報文",
   "pkwdwplStrictChecksum": "嚴格校驗和（不符即丟棄）",
   "pkwdwplStrictChecksumTip": "預設關閉：驗證不符時只標註並記日誌，不丟句子 —— 本機線纜上的不符多半是韌體格式與手冊有出入，整條丟棄會讓介面「什麼都不顯示」，反而更難排查",
   "pkwdwplErrReadOnly": "唯讀鏈路，不能發射",
@@ -1660,7 +1683,7 @@
   "pkwdwplStatRejected": "丟棄/無效語句",
   "pkwdwplStatMismatch": "校驗和不符",
   "pkwdwplStatIgnored": "其它 NMEA 語句（已忽略）",
-  "pkwdwplLogEmpty": "暫無 PKWDWPL 日誌",
+  "pkwdwplLogEmpty": "暫無 航點 日誌",
   "@connConnectingPkwdwpl": {
     "placeholders": {
       "arg": {
@@ -4080,8 +4103,8 @@
   "guideAudioBody": "用耳機孔 / 音效卡收發 AFSK 報文：選音訊裝置、調音量與增益，先「測試音」再連線。",
   "guideTncDeviceTitle": "藍牙 TNC",
   "guideTncDeviceBody": "搜尋並配對藍牙 TNC；配對後回到「鏈路」頁把它選作資料來源。",
-  "guidePkwdwplTitle": "PKWDWPL 連接器",
-  "guidePkwdwplBody": "透過串列埠驅動 PKWDWPL：選連接埠與鮑率，連上後由它負責發射。",
+  "guidePkwdwplTitle": "航點 連接器",
+  "guidePkwdwplBody": "透過串列埠讀取電台輸出的航點語句（$PKWDWPL / $GPWPL）：選連接埠與鮑率，連上後地圖上會出現對方台站。",
   "guideMoreInSettings": "之後可在「設定 → 重新查看功能導覽」裡再看",
   "beaconCoarseFix": "網路定位中 · 暫不自動上報",
   "beaconCoarseHint": "目前定位來自網路（粗，誤差常達幾百公尺）—— 自動上報已暫停，GPS 恢復後自動繼續；期間仍可手動上報。",
@@ -4100,7 +4123,7 @@
   "hrDisconnect": "斷開",
   "hrForget": "忘記該裝置",
   "hrNotSupported": "本機不支援藍牙心率（該功能在 Android / iOS 版提供）",
-  "hrConflictWithTnc": "這個裝置正被 TNC / PKWDWPL 的藍牙鏈路使用，不能同時當心率帶",
+  "hrConflictWithTnc": "這個裝置正被 TNC / 航點 的藍牙鏈路使用，不能同時當心率帶",
   "hrStrapHint": "支援標準心率服務（0x180D）的胸帶／臂帶都行，例如 Polar H10、Garmin HRM、邁金、Coospo。TNC 走經典藍牙、心率走 BLE，兩條鏈路互不干擾。",
   "garminCardTitle": "佳明 LiveTrack",
   "garminCardSubtitle": "把佳明手錶的活動即時位置接進來，隨信標上報",
@@ -4837,8 +4860,23 @@
   "gpxExported": "已匯出 {days} 天 · {points} 個軌跡點",
   "gpxExportFailed": "匯出失敗，請檢查儲存權限或剩餘空間",
   "gpxSavedTo": "已儲存到：{path}",
-  "@gpxExported": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@gpxSavedTo": {"placeholders": {"path": {"type": "String"}}},
+  "@gpxExported": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@gpxSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "permCheckTitle": "權限被關掉了",
   "permCheckLocation": "定位權限沒開，地圖標不出位置，也不能上報。",
   "permCheckNotify": "通知權限沒開，提醒和生命守護告警都看不到。",
@@ -4853,7 +4891,16 @@
   "acnSyncLast": "上次同步",
   "acnSyncDone": "伺服器上有 {total} 臺，新併入 {added} 臺",
   "acnSyncNoAccount": "填了帳號和口令才能同步。",
-  "@acnSyncDone": {"placeholders": {"total": {"type": "String"}, "added": {"type": "String"}}},
+  "@acnSyncDone": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "added": {
+        "type": "String"
+      }
+    }
+  },
   "stationSource": "來源",
   "acnCardTitle": "APRSNETCN SERVER",
   "acnCardSubtitle": "基於 APRSNETCN SERVER 協定的伺服器，收發都能走它。",
@@ -4876,7 +4923,13 @@
   "acnDefaultFilter": "預設訂閱",
   "acnAllPackets": "全部報文",
   "acnOpenMap": "臺站地圖",
-  "@acnServerRetention": {"placeholders": {"hours": {"type": "String"}}},
+  "@acnServerRetention": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "channelsSubtitle": "兩臺伺服器可以同時在線，報文兩邊各收一份。",
   "acnOpenSettings": "位址與帳號",
   "acnFilterTitle": "篩選",
@@ -4924,7 +4977,13 @@
   "notifLiveTextBatt": "電量",
   "notifLiveTextTrip": "本次里程",
   "notifLiveNearShort": "{n} 臺",
-  "@notifLiveNearShort": {"placeholders": {"n": {"type": "String"}}},
+  "@notifLiveNearShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "consentTitle": "上傳與發射的單獨同意",
   "consentLead": "開啟上傳或發射之前，先單獨確認下面三件事。",
   "consentNatureTitle": "信息性質",
@@ -4970,7 +5029,13 @@
   "mvUpdate": "去更新",
   "mvExit": "結束應用程式",
   "mvChecking": "正在檢查…",
-  "@mvBody": {"placeholders": {"min": {"type": "String"}}},
+  "@mvBody": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
   "featureCat": "功能",
   "featureCatDesc": "自選模組與精簡模式",
   "featureLite": "精簡模式",
@@ -5006,9 +5071,27 @@
   "cracCertRegion": "地點",
   "cracCertValid": "有效期至",
   "cracCertBadge": "{type} 類操作證",
-  "@cracCertSaved": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertOtherCall": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertBadge": {"placeholders": {"type": {"type": "String"}}},
+  "@cracCertSaved": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertOtherCall": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertBadge": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "cracCertInfo": "認證資訊",
   "cracCertChecked": "查詢時間",
   "cracCertClear": "清除認證資訊",
@@ -5020,7 +5103,13 @@
   "cracCertVerified": "已認證",
   "gpsSampleTitle": "GPS 取樣間隔",
   "gpsSampleSec": "{s} 秒",
-  "@gpsSampleSec": {"placeholders": {"s": {"type": "String"}}},
+  "@gpsSampleSec": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
   "historyRecord": "記錄歷史軌跡",
   "historyEmptyOff": "記錄沒開。打開上面的開關才會記。",
   "cracCertClosed": "暫不開放",
@@ -5041,7 +5130,13 @@
   "oobeDoneBeacon": "發位置",
   "oobeDoneBeaconDesc": "連上之後，地圖頁底部有開始上報的按鈕。",
   "oobeDoneManualDesc": "設定裡有使用手冊。裝置怎麼接、發不出去怎麼查都寫在裡面。",
-  "@oobeDoneConnectNote": {"placeholders": {"link": {"type": "String"}}},
+  "@oobeDoneConnectNote": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
   "oobeRestore": "從備份還原",
   "trayCloseToTray": "關閉視窗時最小化到系統匣",
   "trayMenuShow": "顯示主視窗",
@@ -5073,12 +5168,36 @@
   "subsMenuOn": "訂閱這個臺站",
   "subsMenuOff": "取消訂閱",
   "subsCopied": "已複製報文",
-  "@subsHitsCount": {"placeholders": {"n": {"type": "String"}}},
-  "@subsAdded": {"placeholders": {"v": {"type": "String"}}},
-  "@subsExists": {"placeholders": {"v": {"type": "String"}}},
+  "@subsHitsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsAdded": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsExists": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "msgSendId": "傳送 ID",
   "msgOtherSsid": "該訊息由其他 SSID 接收，可以選用 {to} 或本機 ID 傳送。",
-  "@msgOtherSsid": {"placeholders": {"to": {"type": "String"}}},
+  "@msgOtherSsid": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "beaconIncludeLoad": "電腦 CPU 與記憶體佔用",
   "myOtherSsidLabel": "我的其他 SSID",
   "ssidCmdActivate": "啟用",
@@ -5086,7 +5205,16 @@
   "ssidCmdStop": "停止上報",
   "ssidCmdSent": "已發給 {call}：{cmd}",
   "ssidCmdNoLink": "鏈路沒連上，指令發不出去",
-  "@ssidCmdSent": {"placeholders": {"call": {"type": "String"}, "cmd": {"type": "String"}}},
+  "@ssidCmdSent": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      },
+      "cmd": {
+        "type": "String"
+      }
+    }
+  },
   "msgRecvTitle": "訊息接收",
   "msgRecvSsid": "其他 SSID 的訊息也收",
   "subsRoleTitle": "看它做什麼",
@@ -5103,8 +5231,20 @@
   "subsNotify": "系統通知",
   "subsNotifyTitle": "訂閱命中 · {value}",
   "subsNotifyMore": "另有 {n} 條",
-  "@subsNotifyTitle": {"placeholders": {"value": {"type": "String"}}},
-  "@subsNotifyMore": {"placeholders": {"n": {"type": "String"}}},
+  "@subsNotifyTitle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsNotifyMore": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "coordFormat": "經緯度格式",
   "coordFormatDec": "十進制度",
   "coordFormatDm": "度分",
@@ -5122,11 +5262,29 @@
   "historyOverlayEmpty": "還沒有可疊加的軌跡。",
   "historyOverlayAll": "全部顯示",
   "historyOverlaySummary": "{days}/{total} 天 · {km}",
-  "@historyOverlaySummary": {"placeholders": {"days": {"type": "String"}, "total": {"type": "String"}, "km": {"type": "String"}}},
+  "@historyOverlaySummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
   "powerSave": "省電模式",
   "powerSaveTip": "GPS 每 30 秒取一次位置，地圖上的臺站動畫停下。",
   "lowBatteryWarn": "電量只剩 {level}%，開省電模式？",
-  "@lowBatteryWarn": {"placeholders": {"level": {"type": "String"}}},
+  "@lowBatteryWarn": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "syncTitle": "雲端同步",
   "syncLead": "訊息與歷史軌跡存到伺服器上，換裝置再拉回來。",
   "syncAccount": "帳號",
@@ -5164,9 +5322,30 @@
   "backupCloudDone": "已存到雲端",
   "backupCloudEmpty": "雲端還沒有備份",
   "backupCloudFailed": "雲端操作失敗",
-  "@syncLoggedIn": {"placeholders": {"call": {"type": "String"}}},
-  "@syncTrackSummary": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@syncMsgSummary": {"placeholders": {"n": {"type": "String"}}},
+  "@syncLoggedIn": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncTrackSummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncMsgSummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncServer": "伺服器",
   "syncServerNow": "目前位址",
   "syncServerHint": "換位址要重新登入，舊位址上的資料不搬。",
@@ -5183,8 +5362,20 @@
   "syncBackups": "雲端備份",
   "syncBackupsCount": "共 {n} 份",
   "syncDeviceHint": "列表裡是登入過這台伺服器的裝置。移除一台，它下次同步要重新登入。",
-  "@syncEveryMin": {"placeholders": {"n": {"type": "String"}}},
-  "@syncBackupsCount": {"placeholders": {"n": {"type": "String"}}},
+  "@syncEveryMin": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncBackupsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncNoServer": "先在上面填 APRSNETCN 伺服器位址。",
   "acnHttpPort": "HTTP 埠",
   "updatePkgWelcomeTitle": "歡迎更新到 {v}",
@@ -5203,7 +5394,13 @@
   "updatePkgActionAsk": "每次詢問",
   "updatePkgActionDelete": "自動刪除",
   "updatePkgActionKeep": "一直保留",
-  "@updatePkgWelcomeTitle": {"placeholders": {"v": {"type": "String"}}},
+  "@updatePkgWelcomeTitle": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgSigChecking": "正在校驗簽名",
   "updatePkgSigMismatch": "簽名與本機不一致",
   "updateSigMismatchTitle": "簽名不一致，不能直接覆蓋安裝",
@@ -5211,7 +5408,13 @@
   "updateSigGoBackup": "先去備份",
   "updatePkgSigUnchecked": "讀不出簽名",
   "connectingChannel": "正在連 {name}",
-  "@connectingChannel": {"placeholders": {"name": {"type": "String"}}},
+  "@connectingChannel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgWhatsNew": "這一版改了什麼",
   "updatePkgWelcomeHello": "新版本已經裝好了。",
   "updatePkgDeleteTitle": "安裝包還要不要留",
@@ -5228,12 +5431,57 @@
   "msgResendWaiting": "{s} 秒後重發 · 已重發 {done}/{max} 次",
   "msgResendFailed": "已重發 {max} 次，未收到回執",
   "msgResendOk": "重發 {times} 次後收到回執",
-  "@msgResendSeconds": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendCount": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendPlan": {"placeholders": {"gap": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendWaiting": {"placeholders": {"s": {"type": "String"}, "done": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendFailed": {"placeholders": {"max": {"type": "String"}}},
-  "@msgResendOk": {"placeholders": {"times": {"type": "String"}}},
+  "@msgResendSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendPlan": {
+    "placeholders": {
+      "gap": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendWaiting": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendFailed": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendOk": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
   "lowBatteryAsk": "電量低時提示開啟",
   "msgResendTapRetry": "點一下再發",
   "msgResendNoLink": "現在沒有可用的鏈路，發不出去。",
@@ -5318,7 +5566,13 @@
   "onAirQsoSent": "已傳送",
   "onAirQsoNoLink": "訊息鏈路沒連上，先在「伺服器」裡連一條。",
   "onAirTtlNote": "30 分鐘內還在信標裡才算線上。",
-  "@onAirFriendCount": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirFriendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "satQso": "衛星 QSO",
   "satLead": "同步星曆後選一顆星，下一次過境會跟著信標發出去。",
   "satSync": "同步星曆",
@@ -5331,10 +5585,34 @@
   "satNeedSync": "先同步星曆",
   "satEstimate": "過境時間按星曆估算，實際可能差幾分鐘。",
   "satFriend": "{name} {pass}",
-  "@satPass": {"placeholders": {"pass": {"type": "String"}, "el": {"type": "String"}}},
-  "@satFriend": {"placeholders": {"name": {"type": "String"}, "pass": {"type": "String"}}},
+  "@satPass": {
+    "placeholders": {
+      "pass": {
+        "type": "String"
+      },
+      "el": {
+        "type": "String"
+      }
+    }
+  },
+  "@satFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pass": {
+        "type": "String"
+      }
+    }
+  },
   "onAirSameFreq": "{n} 人同頻",
-  "@onAirSameFreq": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirSameFreq": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "mapOnlyOnAir": "只看 On-Air 友台",
   "satAddTle": "新增衛星",
   "satTlePaste": "貼上三行：名稱、兩行資料",

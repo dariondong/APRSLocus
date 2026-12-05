@@ -546,19 +546,39 @@
   "agentPresetHint": "Rellena rápidamente la URL y el modelo",
   "agentInterfaceSection": "Configuración de la API",
   "agentPermissions": "Permisos",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
+  "@agentTaskEvery": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@agentAutoReplyPrompt": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@agentMessageTaskRunPrompt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "task": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "agentMemory": "Memoria a largo plazo",
   "agentMemoryDesc": "Permite al agente recordar tus preferencias entre chats",
   "agentMemoryOn": "Activar memoria a largo plazo",
@@ -672,9 +692,6 @@
   "agentNoticeAccept": "Aceptar y activar",
   "agentNoticeDecline": "Ahora no",
   "agentNoticeBody": "El agente envía tu conversación y los datos locales que lee (estaciones, ubicación, mensajes, ajustes…) al servicio de modelo de terceros que configures (p. ej. OpenAI, DeepSeek, un endpoint propio) para su procesamiento. No compartas secretos de Estado, secretos comerciales, privacidad personal ni ubicaciones sensibles en el chat.\n\nEres responsable de confirmar que el servicio de modelo que elijas sea lícito y cumpla la normativa, y asumes las consecuencias de cualquier transferencia transfronteriza de datos o tratamiento de datos personales. No operamos dicho servicio ni tenemos afiliación, agencia o sociedad con él.\n\nPor defecto el agente solo puede leer datos; las acciones con efectos (enviar mensajes, cambiar ajustes) requieren tu autorización por separado y confirmación en cada caso, y puedes desactivar el agente cuando quieras.\n\nAl pulsar «Aceptar y activar» declaras haber leído, entendido y aceptado lo anterior.",
-  "@agentTaskEvery": {"placeholders": {"n": {"type": "int"}}},
-  "@agentAutoReplyPrompt": {"placeholders": {"from": {"type": "String"}, "text": {"type": "String"}}},
-  "@agentMessageTaskRunPrompt": {"placeholders": {"n": {"type": "int"}, "task": {"type": "String"}, "from": {"type": "String"}, "text": {"type": "String"}}},
   "agentStreamReply": "Respuesta progresiva",
   "agentStreamReplyDesc": "Muestra el texto mientras el modelo lo escribe. Si el backend no admite streaming, se muestra la respuesta completa de una vez (nunca menos respuestas).",
   "agentToolHistory": "Historial de herramientas",
@@ -682,7 +699,13 @@
   "agentToolWorking": "En curso: {tool}",
   "agentToolDenied": "Denegado",
   "agentToolFailed": "Falló",
-  "@agentToolWorking": {"placeholders": {"tool": {"type": "String"}}},
+  "@agentToolWorking": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
   "codeContributionTranslation": "Traducción",
   "dataSourceTxHint": "Los beacons de posición/estado se envían a todos los enlaces conectados por defecto; los mensajes usan solo la Ruta de mensajes elegida.",
   "dataSourceTxBadge": "TX",
@@ -1515,12 +1538,12 @@
   "boxPushHint": "La página PHONE de la caja muestra esto; solo se dibuja en la pantalla de la caja, nunca sale al aire. Es distinto de enviar una posición.",
   "boxPassHint": "El passcode APRS-IS de la caja es -1 (**solo recepción**): para transmitir, cambia `pass` abajo por tu passcode - el del **indicativo base** (sin el -SSID)",
   "boxEvtTitle": "Eventos de la caja",
-  "dataSourcePkwdwpl": "PKWDWPL (puntos de ruta Kenwood)",
-  "dataSourcePkwdwplDesc": "Lee las sentencias Kenwood $PKWDWPL que emite el equipo por Bluetooth o serie (solo recepción)",
-  "dataSourcePkwdwplHint": "PKWDWPL es un enlace de **solo recepción**: recibe estaciones pero nunca transmite (para transmitir usa APRS-IS / TNC / audio)",
-  "connConnectingPkwdwpl": "Conectando a PKWDWPL ({arg})…",
-  "connPkwdwplConnected": "PKWDWPL conectado · {arg}",
-  "pkwdwplDeviceTitle": "Dispositivo PKWDWPL",
+  "dataSourcePkwdwpl": "Puntos de ruta (Kenwood / Yaesu)",
+  "dataSourcePkwdwplDesc": "Lee sentencias de puntos de ruta del equipo por Bluetooth o serie: Kenwood $PKWDWPL o Yaesu $GPWPL (solo recepción)",
+  "dataSourcePkwdwplHint": "Puntos de ruta es un enlace de **solo recepción**: recibe estaciones pero nunca transmite (para transmitir usa APRS-IS / TNC / audio)",
+  "connConnectingPkwdwpl": "Conectando a Puntos de ruta ({arg})…",
+  "connPkwdwplConnected": "Puntos de ruta conectado · {arg}",
+  "pkwdwplDeviceTitle": "Dispositivo Puntos de ruta",
   "pkwdwplDeviceDesc": "Vincula el puerto del equipo y revisa la recepción de puntos de ruta",
   "k10DeviceTitle": "Quansheng UV-K10 Pro",
   "k10DeviceDesc": "Recibe APRS y configura el UV-K10 Pro por Bluetooth",
@@ -1586,13 +1609,13 @@
   "k10AprsOff": "Desactivado",
   "k10AprsItem": "Elemento",
   "pkwdwplBindTitle": "Vinculación y estado",
-  "pkwdwplBindSubtitle": "Elige el puerto serie o Bluetooth que emite sentencias $PKWDWPL",
+  "pkwdwplBindSubtitle": "Elige el puerto serie o Bluetooth que emite sentencias de puntos de ruta ($PKWDWPL / $GPWPL)",
   "pkwdwplRxOnly": "Solo recepción",
   "pkwdwplReadOnly": "Solo recepción · este equipo no transmite nada",
   "deviceConflictTitle": "Dos enlaces están vinculados al mismo dispositivo",
-  "deviceConflictDesc": "Cuando TNC y PKWDWPL apuntan al mismo dispositivo, los datos recibidos se reparten entre ambos — el síntoma es «transmite bien pero no recibe». Asigne otro dispositivo a uno de ellos. TNC tiene prioridad: PKWDWPL se negará a conectar.",
+  "deviceConflictDesc": "Cuando TNC y Puntos de ruta apuntan al mismo dispositivo, los datos recibidos se reparten entre ambos — el síntoma es «transmite bien pero no recibe». Asigne otro dispositivo a uno de ellos. TNC tiene prioridad: Puntos de ruta se negará a conectar.",
   "deviceInUseByTnc": "En uso por TNC — no se puede vincular de nuevo",
-  "deviceInUseByPkwdwpl": "En uso por PKWDWPL — no se puede vincular de nuevo",
+  "deviceInUseByPkwdwpl": "En uso por Puntos de ruta — no se puede vincular de nuevo",
   "rxOnlyBanner": "{arg} conectado · solo recepción (la fuente de transmisión está desconectada)",
   "@rxOnlyBanner": {
     "placeholders": {
@@ -1601,7 +1624,7 @@
       }
     }
   },
-  "pkwdwplTip": "Configura el formato de salida del puerto PC / GPS del equipo como \"$PKWDWPL\" (normalmente 4800 8N1). Este enlace es de solo lectura y no transmite nada.",
+  "pkwdwplTip": "Configura el formato de salida del puerto PC / GPS del equipo como \"$PKWDWPL\" (Kenwood) o \"$GPWPL\" (Yaesu, normalmente 4800 8N1). Este enlace es de solo lectura y no transmite nada.",
   "pkwdwplStrictChecksum": "Suma de comprobación estricta (descarta si no coincide)",
   "pkwdwplStrictChecksumTip": "Desactivado por defecto: una discrepancia se marca y se registra en lugar de descartarse, porque en un cable local suele significar que el formato del firmware difiere del manual. Descartar todo dejaría la pantalla vacía y dificultaría mucho el diagnóstico.",
   "pkwdwplErrReadOnly": "el enlace de solo recepción no puede transmitir",
@@ -1610,7 +1633,7 @@
   "pkwdwplStatRejected": "Sentencias descartadas o inválidas",
   "pkwdwplStatMismatch": "Discrepancias de suma",
   "pkwdwplStatIgnored": "Otras sentencias NMEA (ignoradas)",
-  "pkwdwplLogEmpty": "Aún no hay registro de PKWDWPL",
+  "pkwdwplLogEmpty": "Aún no hay registro de Puntos de ruta",
   "@connConnectingPkwdwpl": {
     "placeholders": {
       "arg": {
@@ -3492,8 +3515,8 @@
   "guideAudioBody": "Envía y recibe tramas AFSK por la salida de audio: elige el dispositivo, ajusta volumen y ganancia y usa el tono de prueba antes de conectar.",
   "guideTncDeviceTitle": "TNC Bluetooth",
   "guideTncDeviceBody": "Busca y empareja tu TNC Bluetooth y luego elígelo como fuente de datos en la página de enlaces.",
-  "guidePkwdwplTitle": "Interfaz PKWDWPL",
-  "guidePkwdwplBody": "Controla una interfaz PKWDWPL por puerto serie: elige el puerto y la velocidad; ella se encarga de transmitir.",
+  "guidePkwdwplTitle": "Interfaz Puntos de ruta",
+  "guidePkwdwplBody": "Lee sentencias de puntos de ruta del equipo por puerto serie ($PKWDWPL / $GPWPL): elige el puerto y la velocidad; las estaciones aparecerán en el mapa.",
   "guideMoreInSettings": "Puedes volver a verla en Ajustes → Ver otra vez las guías de funciones",
   "beaconCoarseFix": "Posición de red · baliza automática en pausa",
   "beaconCoarseHint": "La posición actual viene de la red (aproximada, a menudo cientos de metros) — los informes automáticos están en pausa y se reanudan al volver el GPS. Aún puedes balizar manualmente.",
@@ -3512,7 +3535,7 @@
   "hrDisconnect": "Desconectar",
   "hrForget": "Olvidar dispositivo",
   "hrNotSupported": "El pulso por Bluetooth no está disponible en esta plataforma (disponible en Android / iOS)",
-  "hrConflictWithTnc": "Ese dispositivo lo usa el enlace Bluetooth de TNC / PKWDWPL; no puede ser la banda",
+  "hrConflictWithTnc": "Ese dispositivo lo usa el enlace Bluetooth de TNC / Puntos de ruta; no puede ser la banda",
   "hrStrapHint": "Sirve cualquier banda que emita el servicio HR estándar (0x180D): Polar H10, Garmin HRM. TNC usa Bluetooth clásico y el pulso usa BLE, así que no interfieren.",
   "garminCardTitle": "Garmin LiveTrack",
   "garminCardSubtitle": "Trae la actividad de tu reloj Garmin y balízala",
@@ -4249,8 +4272,23 @@
   "gpxExported": "Exportados {days} día(s), {points} punto(s)",
   "gpxExportFailed": "Falló la exportación: revisa el permiso de almacenamiento o el espacio libre.",
   "gpxSavedTo": "Guardado en: {path}",
-  "@gpxExported": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@gpxSavedTo": {"placeholders": {"path": {"type": "String"}}},
+  "@gpxExported": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@gpxSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "permCheckTitle": "Hay permisos desactivados",
   "permCheckLocation": "El permiso de ubicación está desactivado: el mapa no puede mostrar tu posición y no se puede balizar.",
   "permCheckNotify": "El permiso de notificaciones está desactivado: no se verán los avisos ni la alarma de vida.",
@@ -4265,7 +4303,16 @@
   "acnSyncLast": "Última sincronización",
   "acnSyncDone": "El servidor tenía {total} estaciones, {added} nuevas aquí",
   "acnSyncNoAccount": "Rellena la cuenta y la contraseña para sincronizar.",
-  "@acnSyncDone": {"placeholders": {"total": {"type": "String"}, "added": {"type": "String"}}},
+  "@acnSyncDone": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "added": {
+        "type": "String"
+      }
+    }
+  },
   "stationSource": "Origen",
   "acnCardTitle": "APRSNETCN SERVER",
   "acnCardSubtitle": "Servidor basado en el protocolo APRSNETCN SERVER. Lleva tráfico en los dos sentidos.",
@@ -4288,7 +4335,13 @@
   "acnDefaultFilter": "Suscripción por defecto",
   "acnAllPackets": "Todos los paquetes",
   "acnOpenMap": "Mapa de estaciones",
-  "@acnServerRetention": {"placeholders": {"hours": {"type": "String"}}},
+  "@acnServerRetention": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "channelsSubtitle": "Los dos servidores pueden estar en línea a la vez; cada uno recibe su copia.",
   "acnOpenSettings": "Dirección y cuenta",
   "acnFilterTitle": "Filtro",
@@ -4336,7 +4389,13 @@
   "notifLiveTextBatt": "Batería",
   "notifLiveTextTrip": "Distancia del viaje",
   "notifLiveNearShort": "{n} est",
-  "@notifLiveNearShort": {"placeholders": {"n": {"type": "String"}}},
+  "@notifLiveNearShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "consentTitle": "Consentimiento separado para subir y transmitir",
   "consentLead": "Antes de activar cualquier función de subida o envío, confirma estos tres puntos.",
   "consentNatureTitle": "Qué son los datos",
@@ -4382,7 +4441,13 @@
   "mvUpdate": "Actualizar",
   "mvExit": "Salir",
   "mvChecking": "Comprobando…",
-  "@mvBody": {"placeholders": {"min": {"type": "String"}}},
+  "@mvBody": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
   "featureCat": "Funciones",
   "featureCatDesc": "Módulos y modo ligero",
   "featureLite": "Modo ligero",
@@ -4418,9 +4483,27 @@
   "cracCertRegion": "Lugar",
   "cracCertValid": "Válido hasta",
   "cracCertBadge": "Licencia clase {type}",
-  "@cracCertSaved": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertOtherCall": {"placeholders": {"call": {"type": "String"}}},
-  "@cracCertBadge": {"placeholders": {"type": {"type": "String"}}},
+  "@cracCertSaved": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertOtherCall": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@cracCertBadge": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "cracCertInfo": "Certificado",
   "cracCertChecked": "Consulta",
   "cracCertClear": "Borrar certificado",
@@ -4432,7 +4515,13 @@
   "cracCertVerified": "Verificado",
   "gpsSampleTitle": "Muestreo GPS",
   "gpsSampleSec": "{s} s",
-  "@gpsSampleSec": {"placeholders": {"s": {"type": "String"}}},
+  "@gpsSampleSec": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
   "historyRecord": "Registrar historial",
   "historyEmptyOff": "La grabación está desactivada. Actívala arriba para empezar.",
   "cracCertClosed": "Aún no disponible",
@@ -4453,7 +4542,13 @@
   "oobeDoneBeacon": "Enviar baliza",
   "oobeDoneBeaconDesc": "Al conectar, el botón de inicio aparece abajo en la página del mapa.",
   "oobeDoneManualDesc": "En ajustes está el manual. Explica cómo conectar un equipo y qué revisar cuando no se envía.",
-  "@oobeDoneConnectNote": {"placeholders": {"link": {"type": "String"}}},
+  "@oobeDoneConnectNote": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
   "oobeRestore": "Restaurar desde una copia",
   "trayCloseToTray": "Minimizar a la bandeja al cerrar",
   "trayMenuShow": "Mostrar ventana",
@@ -4485,12 +4580,36 @@
   "subsMenuOn": "Seguir esta estación",
   "subsMenuOff": "Dejar de seguir",
   "subsCopied": "Paquete copiado",
-  "@subsHitsCount": {"placeholders": {"n": {"type": "String"}}},
-  "@subsAdded": {"placeholders": {"v": {"type": "String"}}},
-  "@subsExists": {"placeholders": {"v": {"type": "String"}}},
+  "@subsHitsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsAdded": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsExists": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "msgSendId": "Enviar como",
   "msgOtherSsid": "Este mensaje llegó para otro SSID. Puedes responder como {to} o como este equipo.",
-  "@msgOtherSsid": {"placeholders": {"to": {"type": "String"}}},
+  "@msgOtherSsid": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "beaconIncludeLoad": "CPU y memoria del equipo",
   "myOtherSsidLabel": "Mis otros SSID",
   "ssidCmdActivate": "Activar",
@@ -4498,7 +4617,16 @@
   "ssidCmdStop": "Detener envío",
   "ssidCmdSent": "Enviado a {call}: {cmd}",
   "ssidCmdNoLink": "No hay enlace activo, así que el comando no sale",
-  "@ssidCmdSent": {"placeholders": {"call": {"type": "String"}, "cmd": {"type": "String"}}},
+  "@ssidCmdSent": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      },
+      "cmd": {
+        "type": "String"
+      }
+    }
+  },
   "msgRecvTitle": "Recepción de mensajes",
   "msgRecvSsid": "Recibir también mensajes de mis otros SSID",
   "subsRoleTitle": "Qué hace",
@@ -4515,8 +4643,20 @@
   "subsNotify": "Notificaciones",
   "subsNotifyTitle": "Coincidencia · {value}",
   "subsNotifyMore": "+{n} más",
-  "@subsNotifyTitle": {"placeholders": {"value": {"type": "String"}}},
-  "@subsNotifyMore": {"placeholders": {"n": {"type": "String"}}},
+  "@subsNotifyTitle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "@subsNotifyMore": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "coordFormat": "Formato de coordenadas",
   "coordFormatDec": "Decimal",
   "coordFormatDm": "Grados y min",
@@ -4534,11 +4674,29 @@
   "historyOverlayEmpty": "Aún no hay rutas que superponer.",
   "historyOverlayAll": "Mostrar todo",
   "historyOverlaySummary": "{days}/{total} días · {km}",
-  "@historyOverlaySummary": {"placeholders": {"days": {"type": "String"}, "total": {"type": "String"}, "km": {"type": "String"}}},
+  "@historyOverlaySummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
   "powerSave": "Ahorro de energía",
   "powerSaveTip": "El GPS toma una posición cada 30 s y las animaciones del mapa se detienen.",
   "lowBatteryWarn": "Batería al {level}%. ¿Activar el ahorro de energía?",
-  "@lowBatteryWarn": {"placeholders": {"level": {"type": "String"}}},
+  "@lowBatteryWarn": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "syncTitle": "Sincronización",
   "syncLead": "Los mensajes y el historial se guardan en el servidor y vuelven al cambiar de equipo.",
   "syncAccount": "Cuenta",
@@ -4576,9 +4734,30 @@
   "backupCloudDone": "Subido",
   "backupCloudEmpty": "Aún no hay copias en la nube",
   "backupCloudFailed": "Error en la operación en la nube",
-  "@syncLoggedIn": {"placeholders": {"call": {"type": "String"}}},
-  "@syncTrackSummary": {"placeholders": {"days": {"type": "String"}, "points": {"type": "String"}}},
-  "@syncMsgSummary": {"placeholders": {"n": {"type": "String"}}},
+  "@syncLoggedIn": {
+    "placeholders": {
+      "call": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncTrackSummary": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncMsgSummary": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncServer": "Servidor",
   "syncServerNow": "Dirección en uso",
   "syncServerHint": "Cambiar la dirección cierra la sesión. Los datos del servidor anterior no se mueven.",
@@ -4595,8 +4774,20 @@
   "syncBackups": "Copias en la nube",
   "syncBackupsCount": "{n} en total",
   "syncDeviceHint": "Estos son los dispositivos con sesión en este servidor. Si quitas uno, tendrá que iniciar sesión otra vez.",
-  "@syncEveryMin": {"placeholders": {"n": {"type": "String"}}},
-  "@syncBackupsCount": {"placeholders": {"n": {"type": "String"}}},
+  "@syncEveryMin": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@syncBackupsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "syncNoServer": "Primero rellena arriba la dirección del servidor APRSNETCN.",
   "acnHttpPort": "Puerto HTTP",
   "updatePkgWelcomeTitle": "Bienvenido a {v}",
@@ -4615,7 +4806,13 @@
   "updatePkgActionAsk": "Preguntar cada vez",
   "updatePkgActionDelete": "Borrarlo",
   "updatePkgActionKeep": "Conservar siempre",
-  "@updatePkgWelcomeTitle": {"placeholders": {"v": {"type": "String"}}},
+  "@updatePkgWelcomeTitle": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgSigChecking": "Comprobando la firma",
   "updatePkgSigMismatch": "La firma no coincide con este dispositivo",
   "updateSigMismatchTitle": "Firma distinta: no se puede sobrescribir",
@@ -4623,7 +4820,13 @@
   "updateSigGoBackup": "Copiar primero",
   "updatePkgSigUnchecked": "No se pudo leer la firma",
   "connectingChannel": "Conectando con {name}",
-  "@connectingChannel": {"placeholders": {"name": {"type": "String"}}},
+  "@connectingChannel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "updatePkgWhatsNew": "Novedades de esta versión",
   "updatePkgWelcomeHello": "La nueva versión ya está instalada.",
   "updatePkgDeleteTitle": "¿Conservar el instalador?",
@@ -4640,12 +4843,57 @@
   "msgResendWaiting": "Reenvía en {s} s · {done}/{max} hechos",
   "msgResendFailed": "Reenviado {max} veces sin acuse",
   "msgResendOk": "Acuse tras {times} reenvío(s)",
-  "@msgResendSeconds": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendCount": {"placeholders": {"n": {"type": "String"}}},
-  "@msgResendPlan": {"placeholders": {"gap": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendWaiting": {"placeholders": {"s": {"type": "String"}, "done": {"type": "String"}, "max": {"type": "String"}}},
-  "@msgResendFailed": {"placeholders": {"max": {"type": "String"}}},
-  "@msgResendOk": {"placeholders": {"times": {"type": "String"}}},
+  "@msgResendSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendPlan": {
+    "placeholders": {
+      "gap": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendWaiting": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendFailed": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "@msgResendOk": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
   "lowBatteryAsk": "Preguntar con batería baja",
   "msgResendTapRetry": "toca para reenviar",
   "msgResendNoLink": "Ahora no hay enlace disponible, así que no puede salir.",
@@ -4730,7 +4978,13 @@
   "onAirQsoSent": "Enviado",
   "onAirQsoNoLink": "Ningún enlace de mensajes está conectado. Conecta uno en «Servidor».",
   "onAirTtlNote": "En línea significa oído en los últimos 30 minutos.",
-  "@onAirFriendCount": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirFriendCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "satQso": "QSO por satélite",
   "satLead": "Sincroniza la efeméride, elige un satélite y el próximo paso sale con tu baliza.",
   "satSync": "Sincronizar efeméride",
@@ -4743,10 +4997,34 @@
   "satNeedSync": "Sincroniza la efeméride primero",
   "satEstimate": "Los pasos se calculan con la efeméride y pueden desviarse unos minutos.",
   "satFriend": "{name} {pass}",
-  "@satPass": {"placeholders": {"pass": {"type": "String"}, "el": {"type": "String"}}},
-  "@satFriend": {"placeholders": {"name": {"type": "String"}, "pass": {"type": "String"}}},
+  "@satPass": {
+    "placeholders": {
+      "pass": {
+        "type": "String"
+      },
+      "el": {
+        "type": "String"
+      }
+    }
+  },
+  "@satFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pass": {
+        "type": "String"
+      }
+    }
+  },
   "onAirSameFreq": "{n} en tu frecuencia",
-  "@onAirSameFreq": {"placeholders": {"n": {"type": "String"}}},
+  "@onAirSameFreq": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "mapOnlyOnAir": "Solo amigos On-Air",
   "satAddTle": "Añadir satélite",
   "satTlePaste": "Pega tres líneas: el nombre y las dos líneas de datos",

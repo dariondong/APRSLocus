@@ -3192,7 +3192,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boxEvtTitle => '箱のイベント';
 
   @override
-  String get dataSourcePkwdwpl => 'PKWDWPL（ケンウッド航点）';
+  String get dataSourcePkwdwpl => 'ウェイポイント（Kenwood / Yaesu）';
 
   @override
   String get dataSourcePkwdwplDesc =>
@@ -3213,7 +3213,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get pkwdwplDeviceTitle => 'PKWDWPL デバイス';
+  String get pkwdwplDeviceTitle => 'ウェイポイント デバイス';
 
   @override
   String get pkwdwplDeviceDesc => '無線機のポートを登録し、航点の受信状態を確認します';
@@ -3439,7 +3439,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deviceInUseByTnc => 'TNC が使用中 — 重複して割り当てられません';
 
   @override
-  String get deviceInUseByPkwdwpl => 'PKWDWPL が使用中 — 重複して割り当てられません';
+  String get deviceInUseByPkwdwpl => 'ウェイポイント が使用中 — 重複して割り当てられません';
 
   @override
   String rxOnlyBanner(String arg) {
@@ -3478,7 +3478,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pkwdwplStatIgnored => 'その他の NMEA 文（無視）';
 
   @override
-  String get pkwdwplLogEmpty => 'PKWDWPL のログはまだありません';
+  String get pkwdwplLogEmpty => 'ウェイポイント のログはまだありません';
 
   @override
   String get tncBindTitle => 'Bluetooth TNC';
@@ -4166,7 +4166,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get donateAlipayDesc => '作者に連絡して QR コードを取得してください';
 
   @override
-  String get nonprofitNote => '本プロジェクトは非営利の学習・交流プロジェクトです。\n支援はサーバーと開発費にのみ使用します';
+  String get nonprofitNote => '本プロジェクトは非営利の学習・交流プロジェクトです。
+支援はサーバーと開発費にのみ使用します';
 
   @override
   String get myStation => 'マイ無線局';
@@ -8104,7 +8105,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'Bluetooth TNC を検索してペアリングし、「回線」ページでデータソースとして選びます。';
 
   @override
-  String get guidePkwdwplTitle => 'PKWDWPL インターフェース';
+  String get guidePkwdwplTitle => 'ウェイポイント インターフェース';
 
   @override
   String get guidePkwdwplBody =>

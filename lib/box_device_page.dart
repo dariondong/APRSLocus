@@ -362,7 +362,7 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     // 外接 GPS 则取本地化名字 —— 写死中文会让非中文界面漏出中文。
     final ownerName = switch (owner) {
       AppState.srcTnc => 'TNC',
-      AppState.srcPkwdwpl => 'PKWDWPL',
+      AppState.srcPkwdwpl => 'WPL',
       AppState.srcNmeaGps => s.dataSourceNmeaGps,
       _ => '',
     };
