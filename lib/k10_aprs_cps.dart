@@ -1,0 +1,284 @@
+import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'k10_aprs_settings.dart';
+import 'tnc_framing.dart';
+
+enum K10AprsFailure implements Exception {
+  disconnected,
+  busy,
+  timeout,
+  transport,
+  unsupported,
+  protected,
+  empty,
+  conflict,
+  uncertain,
+}
+
+class K10AprsSnapshot {
+  const K10AprsSnapshot._(this._peer, this.version, this.config);
+
+  final String _peer;
+  final String version;
+  final K10AprsConfig config;
+
+  bool get writable => version == '8.01.49' || version == 'K10V7';
+}
+
+typedef _Session = ({String peer, int generation, int nonce});
+
+/// 官方 Android CPS 的普通写频协议，地址限定在 APRS 的两个配置块。
+class K10AprsCps {
+  K10AprsCps({required this._peer, required this._send});
+
+  static const _blockSize = 128;
+  static const _replyTimeout = Duration(seconds: 4);
+  static const _spacing = Duration(milliseconds: 120);
+  final String? Function() _peer;
+  final void Function(Uint8List) _send;
+  final _sendClock = Stopwatch();
+  int _generation = 0;
+  bool _busy = false;
+  ({int command, int? address, Completer<Uint8List> result})? _pending;
+
+  void linkClosed() {
+    _generation++;
+    _reject(K10AprsFailure.disconnected);
+  }
+
+  void writeFailed() => _reject(K10AprsFailure.transport);
+
+  void _reject(K10AprsFailure error) {
+    final pending = _pending;
+    if (pending != null && !pending.result.isCompleted) {
+      pending.result.completeError(error);
+    }
+  }
+
+  void acceptReply(Uint8List body) {
+    final pending = _pending;
+    if (pending == null || pending.result.isCompleted) return;
+    final view = ByteData.sublistView(body);
+    if (view.getUint16(0, Endian.little) != pending.command ||
+        (pending.address != null &&
+            view.getUint32(4, Endian.little) != pending.address)) {
+      return;
+    }
+    pending.result.complete(body);
+  }
+
+  Future<K10AprsSnapshot> read() => _run((session) async {
+    final version = await _hello(session);
+    final raw = await _readConfig(session);
+    return K10AprsSnapshot._(session.peer, version, K10AprsConfig(raw));
+  });
+
+  Future<K10AprsSnapshot> save(
+    K10AprsSnapshot snapshot,
+    Map<K10AprsField, String> changes,
+  ) async {
+    final original = snapshot.config.copyBytes();
+    final edited = snapshot.config.edit(changes).copyBytes();
+    if (_sameBytes(original, edited)) return snapshot;
+    return _run((session) async {
+      await _checkSnapshot(session, snapshot);
+      final current = await _readConfig(session);
+      final desired = Uint8List.fromList(current);
+      for (final field in changes.keys) {
+        final offsets = field.offsets;
+        if (offsets.every((i) => edited[i] == original[i])) continue;
+        if (offsets.any((i) => current[i] != original[i]) &&
+            offsets.any((i) => current[i] != edited[i])) {
+          throw K10AprsFailure.conflict;
+        }
+        for (final i in offsets) {
+          desired[i] = edited[i];
+        }
+      }
+
+      // 先更新预设及长文本后半，再更新信标格式和来源所在的块。
+      // 逐块 ACK 再逐块读回。ACK 本身无法表明原厂是否执行了写入。
+      var writeAttempted = false;
+      try {
+        for (final offset in [_blockSize, 0]) {
+          final page = desired.sublist(offset, offset + _blockSize);
+          if (_sameBytes(page, current.sublist(offset, offset + _blockSize))) {
+            continue;
+          }
+          writeAttempted = true;
+          final address = K10AprsConfig.address + offset;
+          await _writeBlock(session, address, page);
+          if (!_sameBytes(page, await _readBlock(session, address))) {
+            throw K10AprsFailure.uncertain;
+          }
+        }
+      } on K10AprsFailure {
+        if (writeAttempted) throw K10AprsFailure.uncertain;
+        rethrow;
+      }
+      return K10AprsSnapshot._(
+        session.peer,
+        snapshot.version,
+        K10AprsConfig(desired),
+      );
+    });
+  }
+
+  Future<void> syncPosition(K10AprsSnapshot snapshot, K10AprsPhoneFix fix) =>
+      _run((session) async {
+        await _checkSnapshot(session, snapshot);
+        await _hello(session, fix: fix);
+      });
+
+  Future<void> _checkSnapshot(
+    _Session session,
+    K10AprsSnapshot snapshot,
+  ) async {
+    if (session.peer != snapshot._peer) throw K10AprsFailure.conflict;
+    if (!snapshot.writable || await _hello(session) != snapshot.version) {
+      throw K10AprsFailure.unsupported;
+    }
+  }
+
+  Future<T> _run<T>(Future<T> Function(_Session) operation) async {
+    if (_busy) throw K10AprsFailure.busy;
+    final peer = _peer();
+    if (peer == null) throw K10AprsFailure.disconnected;
+    _busy = true;
+    try {
+      return await operation((
+        peer: peer,
+        generation: _generation,
+        nonce: Random.secure().nextInt(0xFFFFFFFE) + 1,
+      ));
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<Uint8List> _exchange(
+    _Session session,
+    Uint8List body,
+    int response, {
+    int? address,
+  }) async {
+    final wait = _spacing - _sendClock.elapsed;
+    if (_sendClock.isRunning && wait > Duration.zero) {
+      await Future<void>.delayed(wait);
+    }
+    if (session.generation != _generation || session.peer != _peer()) {
+      throw K10AprsFailure.disconnected;
+    }
+    final result = Completer<Uint8List>();
+    _pending = (command: response, address: address, result: result);
+    final reply = result.future.timeout(
+      _replyTimeout,
+      onTimeout: () => throw K10AprsFailure.timeout,
+    );
+    try {
+      _sendClock
+        ..reset()
+        ..start();
+      try {
+        _send(UvK10Framing.encodeCps(body));
+      } catch (_) {
+        writeFailed();
+      }
+      return await reply;
+    } finally {
+      _pending = null;
+    }
+  }
+
+  Future<String> _hello(_Session session, {K10AprsPhoneFix? fix}) async {
+    final body = Uint8List(28);
+    final view = ByteData.sublistView(body)
+      ..setUint16(0, 0x02BC, Endian.little)
+      ..setUint16(2, 24, Endian.little)
+      ..setUint32(4, session.nonce, Endian.little)
+      ..setUint32(
+        8,
+        DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        Endian.little,
+      );
+    fix?.writeToHello(view);
+    final reply = await _exchange(session, body, 0x02BD);
+    final version = String.fromCharCodes(
+      reply
+          .sublist(4, 20)
+          .takeWhile((byte) => byte >= 0x20 && byte <= 0x7E && byte != 0x40),
+    ).trim();
+    if (reply[22] != 0 ||
+        !const ['8.01.49', '8.02.16', 'K10V7'].contains(version)) {
+      throw K10AprsFailure.unsupported;
+    }
+    if (reply[20] != 0) throw K10AprsFailure.protected;
+    return version;
+  }
+
+  Future<Uint8List> _readConfig(_Session session) async {
+    final first = await _readBlock(session, K10AprsConfig.address);
+    final second = await _readBlock(
+      session,
+      K10AprsConfig.address + _blockSize,
+    );
+    final raw = Uint8List.fromList([...first, ...second]);
+    if (raw.every((value) => value == 0) ||
+        raw.every((value) => value == 0xFF)) {
+      throw K10AprsFailure.empty;
+    }
+    return raw;
+  }
+
+  Uint8List _block(_Session session, int address, {Uint8List? write}) {
+    final body = Uint8List(16 + (write?.length ?? 0));
+    final view = ByteData.sublistView(body)
+      ..setUint16(0, write == null ? 0x02C3 : 0x02C5, Endian.little)
+      ..setUint16(2, body.length - 4, Endian.little)
+      ..setUint32(4, address, Endian.little)
+      ..setUint16(8, _blockSize, Endian.little)
+      ..setUint32(12, session.nonce, Endian.little);
+    if (write != null) {
+      view.setUint8(10, 1);
+      body.setRange(16, body.length, write);
+    }
+    return body;
+  }
+
+  Future<Uint8List> _readBlock(_Session session, int address) async {
+    final reply = await _exchange(
+      session,
+      _block(session, address),
+      0x02C4,
+      address: address,
+    );
+    if (reply.length != 12 + _blockSize ||
+        ByteData.sublistView(reply).getUint16(8, Endian.little) != _blockSize) {
+      throw K10AprsFailure.transport;
+    }
+    return Uint8List.sublistView(reply, 12);
+  }
+
+  Future<void> _writeBlock(
+    _Session session,
+    int address,
+    Uint8List data,
+  ) async {
+    await _exchange(
+      session,
+      _block(session, address, write: data),
+      0x02C6,
+      address: address,
+    );
+  }
+}
+
+bool _sameBytes(Uint8List left, Uint8List right) {
+  if (left.length != right.length) return false;
+  for (var i = 0; i < left.length; i++) {
+    if (left[i] != right[i]) return false;
+  }
+  return true;
+}

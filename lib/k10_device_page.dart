@@ -3,16 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'k10.dart';
+import 'k10_aprs_settings_page.dart';
 import 'net/tnc.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 泉盛 UV-K10 Pro 的只读 APRS 设备页。
-///
-/// K10 **不是 TNC**：它不提供 KISS 接口，也不接受本机发射。这里只做
-/// 「扫描 BLE → 连接 → 收报文」三件事，把电台收到的 APRS 台站喂给主界面。
+/// 泉盛 UV-K10 Pro 的 APRS 接收与设置入口。
 class K10DevicePage extends StatefulWidget {
   final AppState state;
   const K10DevicePage({super.key, required this.state});
@@ -147,6 +145,17 @@ class _K10DevicePageState extends State<K10DevicePage> {
         body: Column(children: [
           _bindCard(s),
           const SizedBox(height: 16),
+          if (_supported) ...[
+            SettingsEntryTile(
+              icon: Icons.tune_rounded,
+              title: s.k10AprsSettings,
+              fallback: [C.orange, C.red],
+              onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+                builder: (_) => K10AprsSettingsPage(state: st),
+              )),
+            ),
+            const SizedBox(height: 16),
+          ],
           _statCard(s),
           const SizedBox(height: 24),
         ]),
@@ -175,11 +184,6 @@ class _K10DevicePageState extends State<K10DevicePage> {
           valueColor: link.connected
               ? C.green
               : (link.connecting ? C.blue : C.slate),
-        ),
-        SettingsRow2(
-          s.k10DeviceTitle,
-          s.k10ReadOnly,
-          valueColor: C.orange,
         ),
         if (!_supported) SettingsHint(s.k10Unsupported, color: C.orange),
         SettingsHint(s.k10Hint),
@@ -272,7 +276,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
     final owner = selected ? null : st.deviceBoundBy(d.id);
     final usedByOther = owner != null && owner != AppState.srcK10;
     return InkWell(
-      onTap: usedByOther
+      onTap: usedByOther || link.connecting || (link.connected && !selected)
           ? null
           : () async {
               link.bind(d);

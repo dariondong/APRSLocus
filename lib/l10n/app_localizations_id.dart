@@ -3325,8 +3325,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10DeviceTitle => 'Quansheng UV-K10 Pro';
 
   @override
-  String get k10DeviceDesc =>
-      'Baca APRS yang diterima UV-K10 Pro lewat BLE (hanya terima)';
+  String get k10DeviceDesc => 'Terima APRS dan atur UV-K10 Pro lewat Bluetooth';
 
   @override
   String get k10WaitingDesc => 'Aktif · menunggu radio';
@@ -3341,10 +3340,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get k10BindSubtitle =>
       'Aktifkan APRS dan Bluetooth di menu radio, lalu pindai dan pilih perangkat';
-
-  @override
-  String get k10ReadOnly =>
-      'Hanya terima · tidak ada data yang dikirim ke radio';
 
   @override
   String get k10Hint =>
@@ -3370,6 +3365,166 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10LogEmpty => 'Belum ada log K10';
+
+  @override
+  String get k10AprsSettings => 'Pengaturan APRS radio';
+
+  @override
+  String get k10AprsModeHint =>
+      'Di layar utama radio, tekan MENU, Bawah, lalu 2 untuk masuk ke mode pemrograman Bluetooth. Jabat tangan menyinkronkan jam radio.';
+
+  @override
+  String get k10AprsConnect =>
+      'Hubungkan radio di halaman perangkat terlebih dahulu.';
+
+  @override
+  String get k10AprsRead => 'Baca dari radio';
+
+  @override
+  String get k10AprsWrite => 'Simpan ke radio';
+
+  @override
+  String get k10AprsWorking => 'Operasi radio sebelumnya masih berjalan.';
+
+  @override
+  String get k10AprsCommError =>
+      'Tidak ada respons radio yang valid. Buka pemrograman Bluetooth pada radio, lalu baca lagi.';
+
+  @override
+  String get k10AprsUnsupportedFirmware =>
+      'Versi firmware atau pengaturan radio ini belum didukung.';
+
+  @override
+  String get k10AprsReadOnlyFirmware =>
+      'Firmware ini mendukung pembacaan pengaturan APRS.';
+
+  @override
+  String get k10AprsProtected =>
+      'Radio memerlukan kata sandi pemrograman. Gunakan perangkat lunak yang mendukung autentikasi.';
+
+  @override
+  String get k10AprsEmpty =>
+      'Radio mengembalikan konfigurasi APRS kosong. Buka ulang pemrograman Bluetooth dan coba lagi.';
+
+  @override
+  String get k10AprsConflict =>
+      'Radio atau pengaturannya berubah. Baca ulang sebelum mengedit.';
+
+  @override
+  String get k10AprsUncertain =>
+      'Sebagian perubahan mungkin sudah tersimpan. Baca ulang radio untuk memeriksanya.';
+
+  @override
+  String k10AprsInvalid(String field) {
+    return 'Periksa nilai untuk $field.';
+  }
+
+  @override
+  String get k10AprsSaved =>
+      'Tersimpan dan terverifikasi. Tekan EXIT pada radio untuk kembali ke layar utama dan menerapkan pengaturan.';
+
+  @override
+  String get k10AprsBeacon => 'Pengaturan suar';
+
+  @override
+  String get k10AprsFormat => 'Format suar';
+
+  @override
+  String get k10AprsSource => 'Sumber posisi suar';
+
+  @override
+  String get k10AprsNormalFormat => 'APRS standar';
+
+  @override
+  String get k10AprsRadioGps => 'GPS radio';
+
+  @override
+  String get k10AprsFixed => 'Posisi suar tetap';
+
+  @override
+  String get k10AprsPhone => 'Posisi ponsel';
+
+  @override
+  String get k10AprsPhoneHint =>
+      'Simpan ponsel sebagai sumber posisi, lalu sinkronkan posisi APRSLocus saat ini. Ulangi setelah radio dinyalakan ulang.';
+
+  @override
+  String get k10AprsSyncPosition => 'Sinkronkan posisi saat ini';
+
+  @override
+  String get k10AprsPositionSynced => 'Posisi saat ini disinkronkan ke radio.';
+
+  @override
+  String get k10AprsNoFix => 'APRSLocus belum memiliki posisi yang valid.';
+
+  @override
+  String get k10AprsGap => 'Jeda minimum suar';
+
+  @override
+  String get k10AprsInterval => 'Interval suar berkala';
+
+  @override
+  String get k10AprsIntervalHint => '0–7200 dtk, 0 menonaktifkan suar berkala';
+
+  @override
+  String get k10AprsSymbol => 'Indeks simbol radio';
+
+  @override
+  String get k10AprsSidetone => 'Nada monitor paket';
+
+  @override
+  String get k10AprsDestinationSsid => 'SSID tujuan';
+
+  @override
+  String get k10AprsComment => 'Komentar suar';
+
+  @override
+  String get k10AprsMessageId => 'ID pesan';
+
+  @override
+  String get k10AprsAutoReply => 'Balasan otomatis';
+
+  @override
+  String get k10AprsReplyDelay => 'Jeda balasan otomatis';
+
+  @override
+  String get k10AprsReplyText => 'Teks balasan otomatis';
+
+  @override
+  String get k10AprsFilter => 'Filter penerimaan radio';
+
+  @override
+  String get k10AprsPresets => 'Prasetel APRS dan pengaturan TX';
+
+  @override
+  String get k10AprsPreset => 'Frekuensi prasetel';
+
+  @override
+  String get k10AprsBandwidth => 'Lebar pita prasetel';
+
+  @override
+  String get k10AprsPower => 'Daya prasetel';
+
+  @override
+  String get k10AprsLow => 'Rendah';
+
+  @override
+  String get k10AprsHigh => 'Tinggi';
+
+  @override
+  String get k10AprsPreamble => 'Preambul TX';
+
+  @override
+  String get k10AprsTone => 'Jenis nada TX';
+
+  @override
+  String get k10AprsToneValue => 'Nilai nada TX';
+
+  @override
+  String get k10AprsOff => 'Nonaktif';
+
+  @override
+  String get k10AprsItem => 'Item';
 
   @override
   String get pkwdwplBindTitle => 'Pemasangan perangkat dan status';
@@ -11652,16 +11807,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get codeContributionK10 => 'APRS BLE UV-K10 Pro';
 
   @override
-  String get codeContributionsSource => 'Daftar diambil dari repositori GitHub · diperbarui saat daring';
+  String get codeContributionsSource =>
+      'Daftar diambil dari repositori GitHub · diperbarui saat daring';
 
   @override
   String get quickTexts => 'Teks cepat';
 
   @override
-  String get quickTextsHint => 'Ketuk untuk langsung kirim, tekan lama untuk mengisi kolom';
+  String get quickTextsHint =>
+      'Ketuk untuk langsung kirim, tekan lama untuk mengisi kolom';
 
   @override
-  String get quickTextsEmpty => 'Belum ada teks cepat — ketuk Kelola untuk menambah';
+  String get quickTextsEmpty =>
+      'Belum ada teks cepat — ketuk Kelola untuk menambah';
 
   @override
   String get quickTextsManage => 'Kelola teks cepat';
@@ -11673,7 +11831,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get miniShowItems => 'Item jendela kecil';
 
   @override
-  String get miniShowItemsHint => 'Pilih pembacaan di jendela kecil; mode satelit tetap menampilkan hitung mundur dan azimut/elevasi.';
+  String get miniShowItemsHint =>
+      'Pilih pembacaan di jendela kecil; mode satelit tetap menampilkan hitung mundur dan azimut/elevasi.';
 
   @override
   String get miniStyle => 'Gaya jendela';

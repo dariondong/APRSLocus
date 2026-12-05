@@ -98,7 +98,7 @@ class BleTncManager(
     private var gatt: BluetoothGatt? = null
     private var txChar: BluetoothGattCharacteristic? = null
     private var writeChar: BluetoothGattCharacteristic? = null
-    private var mtu = DEFAULT_WRITE_CHUNK + 3
+    private var mtu = DEFAULT_WRITE_CHUNK
     private var connected = false
 
     /** 待写分片队列：BLE 写入必须串行，且每片之间留间隔，否则部分模块会丢帧。 */
@@ -298,6 +298,7 @@ class BleTncManager(
 
     private val gattCallback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt?, status: Int, newState: Int) {
+            if (g == null || g !== gatt) return
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 emit(mapOf("type" to "state", "state" to "connecting"))
                 try {
@@ -329,7 +330,8 @@ class BleTncManager(
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt?, status: Int) {
-            if (status != BluetoothGatt.GATT_SUCCESS || g == null) {
+            if (g == null || g !== gatt) return
+            if (status != BluetoothGatt.GATT_SUCCESS) {
                 failConnect("SERVICES_FAILED", "发现服务失败（$status）")
                 return
             }
@@ -402,7 +404,7 @@ class BleTncManager(
         }
 
         override fun onMtuChanged(g: BluetoothGatt?, mtu: Int, status: Int) {
-            if (status == BluetoothGatt.GATT_SUCCESS) {
+            if (g != null && g == gatt && status == BluetoothGatt.GATT_SUCCESS) {
                 this@BleTncManager.mtu = (mtu - 3).coerceAtLeast(DEFAULT_WRITE_CHUNK)
             }
         }
@@ -412,6 +414,7 @@ class BleTncManager(
             g: BluetoothGatt?,
             ch: BluetoothGattCharacteristic?,
         ) {
+            if (g == null || g !== gatt) return
             val c = txChar ?: return
             if (ch?.uuid != c.uuid) return
             val data = ch.value ?: return
@@ -426,6 +429,7 @@ class BleTncManager(
             status: Int,
         ) {
             main.post {
+                if (g == null || g !== gatt) return@post
                 writeSeq++
                 writing = false
                 if (status == BluetoothGatt.GATT_SUCCESS) {
@@ -456,6 +460,9 @@ class BleTncManager(
         txChar = null
         writeChar = null
         connected = false
+        writeQueue.clear()
+        writing = false
+        mtu = DEFAULT_WRITE_CHUNK
         val dev = try {
             a.getRemoteDevice(address)
         } catch (_: Exception) {
@@ -501,6 +508,7 @@ class BleTncManager(
         pendingConnect?.error("DISCONNECTED", "已断开", null)
         pendingConnect = null
         connected = false
+        mtu = DEFAULT_WRITE_CHUNK
         writeQueue.clear()
         writing = false
         try {

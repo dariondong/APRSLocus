@@ -3329,7 +3329,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10DeviceDesc =>
-      'Read APRS received by the UV-K10 Pro over BLE (receive-only)';
+      'Receive APRS and configure UV-K10 Pro over Bluetooth';
 
   @override
   String get k10WaitingDesc => 'Enabled · waiting for the radio';
@@ -3343,9 +3343,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get k10BindSubtitle =>
       'Turn on APRS and Bluetooth in the radio menu, then scan and pick the device';
-
-  @override
-  String get k10ReadOnly => 'Receive-only · nothing is sent to the radio';
 
   @override
   String get k10Hint =>
@@ -3371,6 +3368,165 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10LogEmpty => 'No K10 log yet';
+
+  @override
+  String get k10AprsSettings => 'Radio APRS settings';
+
+  @override
+  String get k10AprsModeHint =>
+      'On the radio home screen, press MENU, Down, then 2 to enter Bluetooth programming. The connection handshake syncs the radio clock.';
+
+  @override
+  String get k10AprsConnect => 'Connect the radio on the device page first.';
+
+  @override
+  String get k10AprsRead => 'Read from radio';
+
+  @override
+  String get k10AprsWrite => 'Save to radio';
+
+  @override
+  String get k10AprsWorking => 'The previous radio operation is still running.';
+
+  @override
+  String get k10AprsCommError =>
+      'No valid reply from the radio. Open Bluetooth programming on the radio and read again.';
+
+  @override
+  String get k10AprsUnsupportedFirmware =>
+      'This radio firmware or settings version is unsupported.';
+
+  @override
+  String get k10AprsReadOnlyFirmware =>
+      'Reading APRS settings is available for this firmware.';
+
+  @override
+  String get k10AprsProtected =>
+      'The radio requires a programming password. Use software that supports password authentication.';
+
+  @override
+  String get k10AprsEmpty =>
+      'The radio returned an empty APRS configuration. Reopen Bluetooth programming on the radio and try again.';
+
+  @override
+  String get k10AprsConflict =>
+      'The radio or its settings changed. Read again before editing.';
+
+  @override
+  String get k10AprsUncertain =>
+      'Some changes may have been saved. Read the radio again to check.';
+
+  @override
+  String k10AprsInvalid(String field) {
+    return 'Check the value for $field.';
+  }
+
+  @override
+  String get k10AprsSaved =>
+      'Saved and verified. Press EXIT on the radio to return to the home screen and apply the settings.';
+
+  @override
+  String get k10AprsBeacon => 'Beacon settings';
+
+  @override
+  String get k10AprsFormat => 'Beacon format';
+
+  @override
+  String get k10AprsSource => 'Beacon position source';
+
+  @override
+  String get k10AprsNormalFormat => 'Standard APRS';
+
+  @override
+  String get k10AprsRadioGps => 'Radio GPS';
+
+  @override
+  String get k10AprsFixed => 'Fixed beacon position';
+
+  @override
+  String get k10AprsPhone => 'Phone position';
+
+  @override
+  String get k10AprsPhoneHint =>
+      'Save the phone position source first, then sync the current APRSLocus position. Sync again after the radio restarts.';
+
+  @override
+  String get k10AprsSyncPosition => 'Sync current position';
+
+  @override
+  String get k10AprsPositionSynced => 'Current position synced to the radio.';
+
+  @override
+  String get k10AprsNoFix => 'APRSLocus has no valid position yet.';
+
+  @override
+  String get k10AprsGap => 'Minimum beacon gap';
+
+  @override
+  String get k10AprsInterval => 'Periodic beacon interval';
+
+  @override
+  String get k10AprsIntervalHint => '0–7200 s, 0 turns off periodic beacons';
+
+  @override
+  String get k10AprsSymbol => 'Radio symbol index';
+
+  @override
+  String get k10AprsSidetone => 'Packet sidetone';
+
+  @override
+  String get k10AprsDestinationSsid => 'Destination SSID';
+
+  @override
+  String get k10AprsComment => 'Beacon comment';
+
+  @override
+  String get k10AprsMessageId => 'Message IDs';
+
+  @override
+  String get k10AprsAutoReply => 'Automatic reply';
+
+  @override
+  String get k10AprsReplyDelay => 'Auto-reply delay';
+
+  @override
+  String get k10AprsReplyText => 'Auto-reply text';
+
+  @override
+  String get k10AprsFilter => 'Radio receive filter';
+
+  @override
+  String get k10AprsPresets => 'APRS presets and TX settings';
+
+  @override
+  String get k10AprsPreset => 'Preset frequency';
+
+  @override
+  String get k10AprsBandwidth => 'Preset bandwidth';
+
+  @override
+  String get k10AprsPower => 'Preset power';
+
+  @override
+  String get k10AprsLow => 'Low';
+
+  @override
+  String get k10AprsHigh => 'High';
+
+  @override
+  String get k10AprsPreamble => 'TX preamble';
+
+  @override
+  String get k10AprsTone => 'TX tone type';
+
+  @override
+  String get k10AprsToneValue => 'TX tone value';
+
+  @override
+  String get k10AprsOff => 'Off';
+
+  @override
+  String get k10AprsItem => 'Item';
 
   @override
   String get pkwdwplBindTitle => 'Device binding and status';
@@ -11634,13 +11790,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get codeContributionK10 => 'UV-K10 Pro BLE APRS';
 
   @override
-  String get codeContributionsSource => 'List from the GitHub repo · auto-updates when online';
+  String get codeContributionsSource =>
+      'List from the GitHub repo · auto-updates when online';
 
   @override
   String get quickTexts => 'Quick texts';
 
   @override
-  String get quickTextsHint => 'Tap to send immediately, long-press to fill the input';
+  String get quickTextsHint =>
+      'Tap to send immediately, long-press to fill the input';
 
   @override
   String get quickTextsEmpty => 'No quick texts yet — tap Manage to add one';
@@ -11655,7 +11813,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get miniShowItems => 'Small window fields';
 
   @override
-  String get miniShowItemsHint => 'Tick the readings shown in the small window; satellite mode still shows pass countdown, azimuth and elevation.';
+  String get miniShowItemsHint =>
+      'Tick the readings shown in the small window; satellite mode still shows pass countdown, azimuth and elevation.';
 
   @override
   String get miniStyle => 'Window style';

@@ -3222,7 +3222,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10DeviceTitle => 'Quansheng UV-K10 Pro';
 
   @override
-  String get k10DeviceDesc => 'BLE 経由で UV-K10 Pro が受信した APRS を読み取ります（受信のみ）';
+  String get k10DeviceDesc => 'Bluetooth で APRS を受信し UV-K10 Pro を設定';
 
   @override
   String get k10WaitingDesc => '有効 · 無線機の接続待ち';
@@ -3236,9 +3236,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get k10BindSubtitle =>
       '無線機のメニューで APRS と Bluetooth をオンにしてから、スキャンしてデバイスを選択してください';
-
-  @override
-  String get k10ReadOnly => '受信のみ · 無線機へは何も送信しません';
 
   @override
   String get k10Hint =>
@@ -3264,6 +3261,159 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get k10LogEmpty => 'K10 ログはまだありません';
+
+  @override
+  String get k10AprsSettings => '無線機の APRS 設定';
+
+  @override
+  String get k10AprsModeHint =>
+      '無線機のホーム画面で MENU、下、2 の順に押して Bluetooth 書き込みモードを開きます。接続時に無線機の時計が同期されます。';
+
+  @override
+  String get k10AprsConnect => '先にデバイス画面で無線機を接続してください。';
+
+  @override
+  String get k10AprsRead => '無線機から読み取る';
+
+  @override
+  String get k10AprsWrite => '無線機に保存';
+
+  @override
+  String get k10AprsWorking => '無線機の前の処理が進行中です。';
+
+  @override
+  String get k10AprsCommError =>
+      '無線機から有効な応答がありません。Bluetooth 書き込み画面を開き、再度読み取ってください。';
+
+  @override
+  String get k10AprsUnsupportedFirmware => 'この無線機のファームウェアまたは設定バージョンは未対応です。';
+
+  @override
+  String get k10AprsReadOnlyFirmware => 'このファームウェアでは APRS 設定を読み取れます。';
+
+  @override
+  String get k10AprsProtected =>
+      '無線機に書き込みパスワードが設定されています。認証に対応した書き込みソフトを使用してください。';
+
+  @override
+  String get k10AprsEmpty => '無線機から空の APRS 設定が返されました。Bluetooth 書き込みを開き直してください。';
+
+  @override
+  String get k10AprsConflict => '無線機または設定が変わりました。再度読み取ってから編集してください。';
+
+  @override
+  String get k10AprsUncertain => '一部の変更が書き込まれた可能性があります。再度読み取って確認してください。';
+
+  @override
+  String k10AprsInvalid(String field) {
+    return '「$field」の入力を確認してください。';
+  }
+
+  @override
+  String get k10AprsSaved => '保存して読み戻しを確認しました。無線機の EXIT でホーム画面に戻ると設定が反映されます。';
+
+  @override
+  String get k10AprsBeacon => 'ビーコン設定';
+
+  @override
+  String get k10AprsFormat => 'ビーコン形式';
+
+  @override
+  String get k10AprsSource => 'ビーコンの位置情報源';
+
+  @override
+  String get k10AprsNormalFormat => '標準 APRS';
+
+  @override
+  String get k10AprsRadioGps => '無線機の GPS';
+
+  @override
+  String get k10AprsFixed => 'ビーコンの固定位置';
+
+  @override
+  String get k10AprsPhone => 'スマートフォンの位置';
+
+  @override
+  String get k10AprsPhoneHint =>
+      '先に位置情報源をスマートフォンに設定して保存し、APRSLocus の現在位置を同期します。無線機を再起動したら再同期してください。';
+
+  @override
+  String get k10AprsSyncPosition => '現在位置を同期';
+
+  @override
+  String get k10AprsPositionSynced => '現在位置を無線機に同期しました。';
+
+  @override
+  String get k10AprsNoFix => 'APRSLocus に有効な位置情報がありません。';
+
+  @override
+  String get k10AprsGap => 'ビーコンの最短間隔';
+
+  @override
+  String get k10AprsInterval => '定期ビーコンの間隔';
+
+  @override
+  String get k10AprsIntervalHint => '0–7200 秒、0 で定期ビーコンをオフ';
+
+  @override
+  String get k10AprsSymbol => '無線機のシンボル番号';
+
+  @override
+  String get k10AprsSidetone => '送信モニター音';
+
+  @override
+  String get k10AprsDestinationSsid => '宛先 SSID';
+
+  @override
+  String get k10AprsComment => 'ビーコンのコメント';
+
+  @override
+  String get k10AprsMessageId => 'メッセージ番号';
+
+  @override
+  String get k10AprsAutoReply => '自動応答';
+
+  @override
+  String get k10AprsReplyDelay => '自動応答の遅延';
+
+  @override
+  String get k10AprsReplyText => '自動応答の本文';
+
+  @override
+  String get k10AprsFilter => '無線機の受信フィルター';
+
+  @override
+  String get k10AprsPresets => 'APRS プリセットと送信設定';
+
+  @override
+  String get k10AprsPreset => 'プリセット周波数';
+
+  @override
+  String get k10AprsBandwidth => 'プリセット帯域幅';
+
+  @override
+  String get k10AprsPower => 'プリセット出力';
+
+  @override
+  String get k10AprsLow => '低出力';
+
+  @override
+  String get k10AprsHigh => '高出力';
+
+  @override
+  String get k10AprsPreamble => '送信プリアンブル';
+
+  @override
+  String get k10AprsTone => '送信トーンタイプ';
+
+  @override
+  String get k10AprsToneValue => '送信トーン値';
+
+  @override
+  String get k10AprsOff => 'オフ';
+
+  @override
+  String get k10AprsItem => '項目';
 
   @override
   String get pkwdwplBindTitle => 'デバイス登録と状態';
