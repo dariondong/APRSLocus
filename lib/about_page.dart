@@ -16,6 +16,7 @@ import 'sponsor_page.dart';
 import 'terms_page.dart';
 import 'story_page.dart';
 import 'material.dart';
+import 'contributors.dart';
 
 /// 彩蛋呼号 → 台词
 
@@ -32,6 +33,9 @@ class _AboutPageState extends State<AboutPage>
 
   /// 本机安装标识：与远程限制名单里比对的是**同一个值**（只在本机生成，不上传）
   String _deviceId = '';
+
+  /// 「代码贡献」名单：默认内置快照，打开页面时先用缓存、再按需从 GitHub 更新。
+  List<Contributor> _contributors = Contributors.kSnapshot;
 
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -376,6 +380,8 @@ class _AboutPageState extends State<AboutPage>
     Blacklist.deviceId().then((v) {
       if (mounted && v.isNotEmpty) setState(() => _deviceId = v);
     });
+    // 「代码贡献」名单：先用缓存/快照把界面填上，再按需（6 小时内不重复）拉 GitHub。
+    unawaited(_loadContributors());
     _ctrl =
         AnimationController(
           vsync: this,
@@ -401,6 +407,91 @@ class _AboutPageState extends State<AboutPage>
     _flipCtrl.dispose();
     _heroScroll.dispose();
     super.dispose();
+  }
+
+  /// 拉一次「代码贡献」名单：先把缓存填上，再按需（6 小时内不重复）从 GitHub 更新。
+  ///
+  /// 失败不做事 —— 界面继续用内置快照（见 lib/contributors.dart 的类注释）。
+  Future<void> _loadContributors() async {
+    final cached = await Contributors.cached();
+    if (!mounted) return;
+    if (cached != null && cached.isNotEmpty) {
+      setState(() => _contributors = cached);
+    }
+    final fresh = await Contributors.refreshIfStale();
+    if (mounted && fresh != null && fresh.isNotEmpty) {
+      setState(() => _contributors = fresh);
+    }
+  }
+
+  /// 「代码贡献」一行的文案：GitHub 账号 → (呼号, 贡献内容)。
+  ///
+  /// 已知账号在这里配好 —— 改名单时**两边一起改**（GitHub 账号 + 呼号 / 贡献）；
+  /// 没登记过的新贡献者显示账号 + 通用「贡献代码」：名字已经由 GitHub 自动带出来，
+  /// 不会漏人，只是文案朴素一点。
+  static (String, String) _contributorMeta(S t, String login) {
+    switch (login.toLowerCase()) {
+      // nimenhagg：PR #1 英文界面；#29 / #30 WLAN 电台直连与泛化型号支持。
+      case 'nimenhagg':
+        return (
+          'BD3QID',
+          '${t.codeContributionIcomLan} · ${t.codeContributionI18n}',
+        );
+      // Liyuchen0118：PR #7 Docs / i18n zh-TW（繁中翻譯）。
+      case 'liyuchen0118':
+        return ('BA4UAX', t.codeContributionZhTw);
+      // ju1c3rSH：PR #10 协议页支持繁體中文（繁中翻譯）。
+      case 'ju1c3rsh':
+        return ('BA7KSM', t.codeContributionTranslation);
+      // xaxovo：PR #2 设置页 UI 统一；#4 / #5 BG2HCB 彩蛋；#34 清零更新通道。
+      case 'xaxovo':
+        return ('清零（BG2HCB）', t.settingsContribCodeOptimization);
+      // FengziLeo：PR #11 位置报文数据扩展与独立状态报文。
+      case 'fengzileo':
+        return ('BH7GZB', t.codeContribution);
+      // zhwb187：PR #38 UTF-8 / GBK 自动识别。
+      case 'zhwb187':
+        return ('BG7PFE', t.codeContributionEncoding);
+      // guanzi008：PR #41 UV-K10 Pro 的 BLE 订阅与原生 0x02E1 解包。
+      case 'guanzi008':
+        return ('guanzi008', t.codeContributionK10);
+      default:
+        return (login, t.codeContribution);
+    }
+  }
+
+  /// 名单展示顺序：已知贡献者按固定顺序（与 GitHub 上出现先后一致，不会因为
+  /// 提交数变化而跳来跳去），新账号按提交数从多到少接在后面。
+  List<Contributor> _orderedContributors() {
+    const known = [
+      'nimenhagg',
+      'liyuchen0118',
+      'ju1c3rsh',
+      'xaxovo',
+      'fengzileo',
+      'zhwb187',
+      'guanzi008',
+    ];
+    final byLogin = <String, Contributor>{
+      for (final c in _contributors) c.login.toLowerCase(): c,
+    };
+    final out = <Contributor>[];
+    for (final l in known) {
+      final c = byLogin.remove(l);
+      if (c != null) out.add(c);
+    }
+    final rest = byLogin.values.toList()
+      ..sort((a, b) => b.commits.compareTo(a.commits));
+    return out..addAll(rest);
+  }
+
+  /// 一位贡献者一行；清零（BG2HCB）保留长按彩蛋。
+  Widget _contributorRow(S t, Contributor c) {
+    final (call, role) = _contributorMeta(t, c.login);
+    if (c.login.toLowerCase() == 'xaxovo') {
+      return _row(role, call, onLongPress: () => _onEggTap('BG2HCB'));
+    }
+    return _eggRow(role, call);
   }
 
   void _onEggTap(String call) {
@@ -572,42 +663,19 @@ class _AboutPageState extends State<AboutPage>
                           padding: EdgeInsets.zero,
                           child: Column(
                             children: [
-                              // 这一节的名单**来源是 GitHub 仓库**：一位贡献者一行，
-                              // 不再只挑几位列（用户要求「关于页列出所有贡献者」）。
-                              // 括号里是 GitHub 账号 —— 呼号与账号的对应关系以仓库
-                              // README / PR 作者为准，改名单时两条都要对。
-                              //
-                              // nimenhagg：PR #1 英文界面；PR #29 / #30 WLAN 电台直连
-                              // 与泛化型号支持。
-                              _eggRow(
-                                '${t.codeContributionIcomLan} · ${t.codeContributionI18n}',
-                                'BD3QID',
+                              // 名单**从 GitHub 拉**（见 lib/contributors.dart）：拉到
+                              // 就用 GitHub 的，拉不到（离线 / 被墙 / 限流）用内置快照。
+                              // 新 PR 合并后不用再改这里 —— 名单会自己长出来。
+                              for (final c in _orderedContributors())
+                                _contributorRow(t, c),
+                              // 说明来源：避免「为什么这里没有我」的疑问。
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(14, 10, 14, 2),
+                                child: Text(t.codeContributionsSource,
+                                    style: ts(11, c: C.grey, h: 1.5)),
                               ),
-                              // Liyuchen0118：PR #7 Docs / i18n zh-TW（繁中翻譯）。
-                              _eggRow(t.codeContributionZhTw, 'BA4UAX'),
-                              // ju1c3rSH：PR #10 协议页支持繁體中文（繁中翻譯）。
-                              _eggRow(t.codeContributionTranslation, 'BA7KSM'),
-                              // xaxovo：PR #2 设置页 UI 统一、PR #4 / #5 BG2HCB 彩蛋、
-                              // PR #34 清零更新通道。
-                              _row(
-                                t.settingsContribCodeOptimization,
-                                '清零（BG2HCB）',
-                                onLongPress: () => _onEggTap('BG2HCB'),
-                              ),
-                              // FengziLeo：PR #11 位置报文数据扩展 `/A=` 高度与
-                              // `PHGphgd` 功率 / 天线高度 / 增益，以及独立状态报文的
-                              // 收发与显示。
-                              _eggRow(t.codeContribution, 'BH7GZB'),
-                              // zhwb187：PR #38 报文文本自动识别 UTF-8 / GBK，
-                              // APRS-IS 与 TNC / 声卡两条链路的解码都走它。
-                              _eggRow(t.codeContributionEncoding, 'BG7PFE'),
-                              // guanzi008：PR #41 UV-K10 Pro 的 BLE 订阅特征
-                              // （FF12 / FFF3，而不是通用的 Service Changed）与
-                              // 原生 0x02E1 上报的内部长度解包，修好了「显示已连接
-                              // 但接收字节一直是 0 B」。
-                              _eggRow(t.codeContributionK10, 'guanzi008'),
-                              // 以上名单由 GitHub 的 PR / 贡献者图表维护；这里给一个
-                              // 入口，方便看头像版与每个人的提交数。
+                              // 再给一个 GitHub 上的完整入口（头像版 / 提交数）。
                               _linkRow(
                                 icon: Icons.code_rounded,
                                 label: t.codeContributions,

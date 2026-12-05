@@ -51,6 +51,11 @@ EXCLUDE = {
     # 公告缓存（正文/语言/时间戳）：它只是**官网那份公告的副本**，换机后把旧公告
     # 恢复过去只会显示过期内容，而联网后本来就会重新拉一份。
     # 与上面两条同类：属于「可再生」数据。
+    # 关于页「代码贡献」名单：从 GitHub contributors 接口拉的缓存 + 拉取时间戳。
+    # 属于「可再生」数据 —— 换机后联网会自己重新拉一份；带过去只会把旧名单
+    # 盖到新装机上（而 GitHub 上的名单才是真的）。
+    'contributorsCacheJson': 'GitHub 贡献者名单的本地缓存（可再生）',
+    'contributorsCheckedAt': '贡献者名单的拉取时间戳',
     'noticeCacheBody': '官网公告的本地副本（可再生）',
     'noticeCacheLang': '公告副本对应的语言',
     'noticeCacheAt': '公告副本的拉取时间戳',

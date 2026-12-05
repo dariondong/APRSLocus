@@ -11705,4 +11705,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get codeContributionK10 => 'APRS BLE UV-K10 Pro';
+
+  @override
+  String get codeContributionsSource => 'Lista tomada del repositorio de GitHub · se actualiza al conectarse';
 }

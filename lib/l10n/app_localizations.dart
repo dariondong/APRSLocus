@@ -20407,6 +20407,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'UV-K10 Pro 蓝牙 APRS'**
   String get codeContributionK10;
+
+  /// No description provided for @codeContributionsSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'名单来自 GitHub 仓库 · 联网时自动更新'**
+  String get codeContributionsSource;
 }
 
 class _AppLocalizationsDelegate

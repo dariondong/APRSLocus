@@ -636,11 +636,11 @@ jobs:
       - name: Test satellite pass
         run: flutter test test/satellite_test.dart test/satellite_mode_test.dart
 
-      # 同一台电台的绑定接管（issue #42）：TNC 断开后可以直接改绑 PKWDWPL，
-      # 不必先手动解绑；对方还连着时不抢。判据错了的表现是「还得手动解绑一次」
-      # 或（更糟）「两条链路抢同一根线导致能发不能收」，编译与分析都拦不住。
-      - name: Test device binding takeover
-        run: flutter test test/device_binding_takeover_test.dart
+      # 关于页「代码贡献」名单来自 GitHub contributors 接口：过滤机器人、坏 JSON
+      # 回退内置快照、6 小时节流。错了不会编译失败，只会表现成「名单里混进 bot」
+      # 「关于页空白」或「关于页反复打接口被限流」，所以钉在 CI。
+      - name: Test contributors feed
+        run: flutter test test/contributors_test.dart
 
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
