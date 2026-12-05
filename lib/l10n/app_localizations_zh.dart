@@ -11131,6 +11131,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get codeContributionK10 => 'UV-K10 Pro 蓝牙 APRS';
+
+  @override
+  String get codeContributionsSource => '名单来自 GitHub 仓库 · 联网时自动更新';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22259,4 +22262,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get codeContributionK10 => 'UV-K10 Pro 藍牙 APRS';
+
+  @override
+  String get codeContributionsSource => '名單來自 GitHub 倉庫 · 聯網時自動更新';
 }

@@ -5420,5 +5420,6 @@
   "tipBeacon": "發位置：先連線並取得定位，再點地圖 / 訊息頁的傳送按鈕。",
   "chatEmptyHint": "點右上角＋開始新會話，或從左側選擇已有會話。",
   "chatNoConvHint": "點右上角＋新建會話、廣播或群組。",
-  "codeContributionK10": "UV-K10 Pro 藍牙 APRS"
+  "codeContributionK10": "UV-K10 Pro 藍牙 APRS",
+  "codeContributionsSource": "名單來自 GitHub 倉庫 · 聯網時自動更新"
 }

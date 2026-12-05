@@ -11266,4 +11266,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get codeContributionK10 => 'UV-K10 Pro Bluetooth APRS';
+
+  @override
+  String get codeContributionsSource => 'GitHub リポジトリから取得 · オンライン時に自動更新';
 }
