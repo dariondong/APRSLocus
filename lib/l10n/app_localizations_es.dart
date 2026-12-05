@@ -11711,4 +11711,40 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get heroPhotoCredit => 'Foto de portada BA4JLD';
+
+  @override
+  String get quickTexts => 'Textos rápidos';
+
+  @override
+  String get quickTextsHint => 'Toca para enviar, mantén pulsado para rellenar el campo';
+
+  @override
+  String get quickTextsEmpty => 'Aún no hay textos rápidos: pulsa Gestionar para añadir';
+
+  @override
+  String get quickTextsManage => 'Gestionar textos rápidos';
+
+  @override
+  String get quickTextsAddHint => 'Escribe un texto rápido (máx. 67 caracteres)';
+
+  @override
+  String get miniShowItems => 'Campos de la ventana';
+
+  @override
+  String get miniShowItemsHint => 'Marca las lecturas de la ventana pequeña; en modo satélite se sigue mostrando la cuenta atrás y el azimut/elevación.';
+
+  @override
+  String get miniStyle => 'Estilo de la ventana';
+
+  @override
+  String get miniStyleStandard => 'Estándar';
+
+  @override
+  String get miniStyleCompact => 'Compacto';
+
+  @override
+  String get miniStyleLarge => 'Grande';
+
+  @override
+  String get miniBeaconCountdown => 'Cuenta atrás TX';
 }

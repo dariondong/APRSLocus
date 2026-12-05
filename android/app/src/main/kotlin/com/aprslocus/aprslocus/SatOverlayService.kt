@@ -12,6 +12,9 @@ import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -29,6 +32,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
 
@@ -200,6 +204,10 @@ class SatOverlayService : Service() {
     private var hintView: TextView? = null
     private var txView: TextView? = null
     private var dot: View? = null
+    private var cardView: LinearLayout? = null
+    private var rowsBox: LinearLayout? = null
+    private val rowViews = mutableListOf<TextView>()
+    private var currentStyle = "standard"
 
     private var linkOk = true
     private var noLink = ""
@@ -302,6 +310,7 @@ class SatOverlayService : Service() {
             setPadding(dp(12), dp(9), dp(10), dp(11))
             background = rounded(cardBg, dp(14), 0x26FFFFFF, dp(1))
         }
+        cardView = card
 
         // 标题行：状态点 + 卫星名 + ×（拖动只在这行，按钮区不受影响）
         val title = LinearLayout(this).apply {
@@ -353,6 +362,14 @@ class SatOverlayService : Service() {
         }
         freqView = freq
         card.addView(freq)
+
+        // 自定义读数行（速度 / 发射倒计时 / 电量 …）：Dart 按用户勾选下发，
+        // 原生只按行排版 —— 加/减读数不需要改 Kotlin。
+        val rows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        rowsBox = rows
+        card.addView(rows)
 
         val tx = text(12.5f, textMain, true).apply {
             text = "TX"
@@ -456,6 +473,15 @@ class SatOverlayService : Service() {
             if (tone.isNotEmpty()) append("   T ").append(tone)
         }
 
+        // 非卫星模式：把过境那两行收起来，小窗当普通 APRS 状态窗用
+        val satMode = o.optBoolean("satMode", true)
+        lookView?.visibility = if (satMode) View.VISIBLE else View.GONE
+        freqView?.visibility = if (satMode) View.VISIBLE else View.GONE
+
+        // 样式档（标准/紧凑/大号）与用户勾选的自定义读数行
+        applyStyle(o.optString("style", "standard"))
+        renderRows(o.optJSONArray("rows"))
+
         txView?.text = o.optString("tx", txView?.text?.toString() ?: "TX")
         linkOk = o.optBoolean("link", true)
         noLink = o.optString("noLink", "")
@@ -463,6 +489,99 @@ class SatOverlayService : Service() {
         txView?.alpha = if (linkOk) 1f else 0.55f
         renderHint()
         refreshNotification()
+    }
+
+    /** 自定义读数行：最多 8 行，label 暗色、value 亮色。 */
+    private fun renderRows(arr: JSONArray?) {
+        val box = rowsBox ?: return
+        val n = minOf(arr?.length() ?: 0, 8)
+        while (rowViews.size < n) {
+            val t = text(rowSp(), textMain, false).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, dp(2), 0, 0)
+            }
+            rowViews.add(t)
+            box.addView(t)
+        }
+        for (i in rowViews.indices) {
+            val t = rowViews[i]
+            if (i >= n) {
+                t.visibility = View.GONE
+                continue
+            }
+            val obj = arr?.optJSONObject(i) ?: continue
+            val label = obj.optString("label", "")
+            val value = obj.optString("value", "")
+            val sb = SpannableStringBuilder()
+            if (label.isNotEmpty()) {
+                sb.append(label)
+                sb.setSpan(
+                    ForegroundColorSpan(textDim), 0, label.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                if (value.isNotEmpty()) sb.append("  ")
+            }
+            sb.append(value)
+            t.text = sb
+            t.visibility = View.VISIBLE
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, rowSp())
+        }
+        box.visibility = if (n > 0) View.VISIBLE else View.GONE
+    }
+
+    /** 读数行字号随样式档变。 */
+    private fun rowSp(): Float = when (currentStyle) {
+        "compact" -> 9.5f
+        "large" -> 12.5f
+        else -> 10.5f
+    }
+
+    /**
+     * 样式档：标准 / 紧凑 / 大号。
+     *
+     * 只改**宽度、内边距与字号**，不重排控件结构 —— 布局不变、只换尺寸，
+     * 是这类「用户可选外观」改动里风险最小的一种。认不出的值按标准档。
+     */
+    private fun applyStyle(style: String) {
+        if (style != "compact" && style != "large" && style != "standard") {
+            return applyStyle("standard")
+        }
+        if (style == currentStyle) return
+        currentStyle = style
+        val compact = style == "compact"
+        val large = style == "large"
+        params?.let { p ->
+            p.width = dp(if (compact) 176 else if (large) 248 else 198)
+            try {
+                wm?.updateViewLayout(root, p)
+            } catch (_: Exception) {
+            }
+        }
+        cardView?.setPadding(
+            dp(if (compact) 10 else 12),
+            dp(if (compact) 7 else 9),
+            dp(if (compact) 9 else 10),
+            dp(if (compact) 9 else 11)
+        )
+        nameView?.setTextSize(
+            TypedValue.COMPLEX_UNIT_SP,
+            if (compact) 11.5f else if (large) 15f else 12.5f
+        )
+        statusView?.setTextSize(
+            TypedValue.COMPLEX_UNIT_SP,
+            if (compact) 10f else if (large) 13f else 11f
+        )
+        val sub = if (compact) 9.5f else if (large) 12.5f else 10.5f
+        lookView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, sub)
+        freqView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, sub)
+        txView?.setTextSize(
+            TypedValue.COMPLEX_UNIT_SP,
+            if (compact) 11.5f else if (large) 15f else 12.5f
+        )
+        for (v in rowViews) {
+            v.setTextSize(TypedValue.COMPLEX_UNIT_SP, rowSp())
+        }
     }
 
     private fun renderHint() {

@@ -5422,5 +5422,17 @@
   "chatNoConvHint": "點右上角＋新建會話、廣播或群組。",
   "codeContributionK10": "UV-K10 Pro 藍牙 APRS",
   "codeContributionsSource": "名單來自 GitHub 倉庫 · 聯網時自動更新",
-  "heroPhotoCredit": "封面攝影 BA4JLD"
+  "heroPhotoCredit": "封面攝影 BA4JLD",
+  "quickTexts": "常用文字",
+  "quickTextsHint": "點一下直接傳送，長按填入輸入框",
+  "quickTextsEmpty": "還沒有常用文字，點右側「管理」新增",
+  "quickTextsManage": "管理常用文字",
+  "quickTextsAddHint": "輸入一條常用文字（最多 67 字元）",
+  "miniShowItems": "小窗顯示內容",
+  "miniShowItemsHint": "勾選要顯示在小窗裡的讀數；衛星模式下仍會顯示過境倒數與方位/仰角。",
+  "miniStyle": "小窗樣式",
+  "miniStyleStandard": "標準",
+  "miniStyleCompact": "緊湊",
+  "miniStyleLarge": "大號",
+  "miniBeaconCountdown": "發射倒數"
 }

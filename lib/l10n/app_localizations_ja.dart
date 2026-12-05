@@ -11272,4 +11272,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get heroPhotoCredit => '表紙写真 BA4JLD';
+
+  @override
+  String get quickTexts => '定型文';
+
+  @override
+  String get quickTextsHint => 'タップで即送信、長押しで入力欄に挿入';
+
+  @override
+  String get quickTextsEmpty => '定型文がありません。右の「管理」から追加';
+
+  @override
+  String get quickTextsManage => '定型文を管理';
+
+  @override
+  String get quickTextsAddHint => '定型文を入力（最大 67 文字）';
+
+  @override
+  String get miniShowItems => '小窓の表示項目';
+
+  @override
+  String get miniShowItemsHint => '小窓に表示する項目を選択。衛星モードではパスまでの残り時間・方位・仰角も表示されます。';
+
+  @override
+  String get miniStyle => '小窓のスタイル';
+
+  @override
+  String get miniStyleStandard => '標準';
+
+  @override
+  String get miniStyleCompact => 'コンパクト';
+
+  @override
+  String get miniStyleLarge => '大';
+
+  @override
+  String get miniBeaconCountdown => '送信カウントダウン';
 }

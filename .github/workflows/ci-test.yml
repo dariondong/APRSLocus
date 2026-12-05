@@ -642,6 +642,16 @@ jobs:
       - name: Test contributors feed
         run: flutter test test/contributors_test.dart
 
+      # 聊天「常用文本」：默认值 / trim / 去重 / 67 字符截断 / 条数上限 /
+      # 从偏好读回时的清洗。存坏了不会编译失败，只会「加进去的句子变样」。
+      - name: Test chat quick texts
+        run: flutter test test/quick_texts_test.dart
+
+      # 悬浮小窗的显示内容/样式设置：默认值、固定顺序、脏数据清洗。错了只会
+      # 表现成「勾了不显示 / 顺序乱跳 / 重启变回去」，编译与 analyze 都拦不住。
+      - name: Test satellite mini window prefs
+        run: flutter test test/sat_mini_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

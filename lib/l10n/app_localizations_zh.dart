@@ -11137,6 +11137,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get heroPhotoCredit => '封面摄影 BA4JLD';
+
+  @override
+  String get quickTexts => '常用文本';
+
+  @override
+  String get quickTextsHint => '点一下直接发送，长按填入输入框';
+
+  @override
+  String get quickTextsEmpty => '还没有常用文本，点右侧「管理」添加';
+
+  @override
+  String get quickTextsManage => '管理常用文本';
+
+  @override
+  String get quickTextsAddHint => '输入一条常用文本（最多 67 字符）';
+
+  @override
+  String get miniShowItems => '小窗显示内容';
+
+  @override
+  String get miniShowItemsHint => '勾选要显示在小窗里的读数；卫星模式下仍会显示过境倒计时与方位/仰角。';
+
+  @override
+  String get miniStyle => '小窗样式';
+
+  @override
+  String get miniStyleStandard => '标准';
+
+  @override
+  String get miniStyleCompact => '紧凑';
+
+  @override
+  String get miniStyleLarge => '大号';
+
+  @override
+  String get miniBeaconCountdown => '发射倒计时';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22271,4 +22307,40 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get heroPhotoCredit => '封面攝影 BA4JLD';
+
+  @override
+  String get quickTexts => '常用文字';
+
+  @override
+  String get quickTextsHint => '點一下直接傳送，長按填入輸入框';
+
+  @override
+  String get quickTextsEmpty => '還沒有常用文字，點右側「管理」新增';
+
+  @override
+  String get quickTextsManage => '管理常用文字';
+
+  @override
+  String get quickTextsAddHint => '輸入一條常用文字（最多 67 字元）';
+
+  @override
+  String get miniShowItems => '小窗顯示內容';
+
+  @override
+  String get miniShowItemsHint => '勾選要顯示在小窗裡的讀數；衛星模式下仍會顯示過境倒數與方位/仰角。';
+
+  @override
+  String get miniStyle => '小窗樣式';
+
+  @override
+  String get miniStyleStandard => '標準';
+
+  @override
+  String get miniStyleCompact => '緊湊';
+
+  @override
+  String get miniStyleLarge => '大號';
+
+  @override
+  String get miniBeaconCountdown => '發射倒數';
 }

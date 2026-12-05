@@ -11656,4 +11656,40 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get heroPhotoCredit => 'Foto sampul BA4JLD';
+
+  @override
+  String get quickTexts => 'Teks cepat';
+
+  @override
+  String get quickTextsHint => 'Ketuk untuk langsung kirim, tekan lama untuk mengisi kolom';
+
+  @override
+  String get quickTextsEmpty => 'Belum ada teks cepat — ketuk Kelola untuk menambah';
+
+  @override
+  String get quickTextsManage => 'Kelola teks cepat';
+
+  @override
+  String get quickTextsAddHint => 'Masukkan teks cepat (maks. 67 karakter)';
+
+  @override
+  String get miniShowItems => 'Item jendela kecil';
+
+  @override
+  String get miniShowItemsHint => 'Pilih pembacaan di jendela kecil; mode satelit tetap menampilkan hitung mundur dan azimut/elevasi.';
+
+  @override
+  String get miniStyle => 'Gaya jendela';
+
+  @override
+  String get miniStyleStandard => 'Standar';
+
+  @override
+  String get miniStyleCompact => 'Ringkas';
+
+  @override
+  String get miniStyleLarge => 'Besar';
+
+  @override
+  String get miniBeaconCountdown => 'Hitung mundur TX';
 }

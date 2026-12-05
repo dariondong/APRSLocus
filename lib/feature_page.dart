@@ -152,11 +152,64 @@ class FeaturePage extends StatelessWidget {
               },
             ),
             SettingsHint(s.satMiniTip),
+            // ── 小窗显示内容：勾选要显示哪些读数（默认速度 + 发射倒计时）──
+            SettingsHint(s.miniShowItemsHint),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+              child: Text(s.miniShowItems, style: ts(11, c: C.grey)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final id in AppState.kMiniItemIds)
+                    FilterChip2(
+                      label: _miniItemLabel(s, id),
+                      selected: state.miniHas(id),
+                      color: C.blue,
+                      onTap: () {
+                        state.toggleMiniItem(id);
+                        // 立刻推一帧，不用等下一秒的 tick
+                        SatOverlayController.instance.refresh();
+                      },
+                    ),
+                ],
+              ),
+            ),
+            // ── 小窗样式：标准 / 紧凑 / 大号（原生按档改字号与宽度）──
+            SettingsChoice<String>(
+              s.miniStyle,
+              value: state.miniStyle,
+              options: AppState.kMiniStyles,
+              labelOf: (v) => switch (v) {
+                'compact' => s.miniStyleCompact,
+                'large' => s.miniStyleLarge,
+                _ => s.miniStyleStandard,
+              },
+              onChanged: (v) {
+                state.setMiniStyle(v);
+                SatOverlayController.instance.refresh();
+              },
+            ),
           ],
         );
       },
     );
   }
+
+  /// 小窗可选读数 id → 当前语言的名字（开关/标签都用它）。
+  String _miniItemLabel(S s, String id) => switch (id) {
+        'speed' => s.speed,
+        'course' => s.course,
+        'alt' => s.altitude,
+        'grid' => s.grid,
+        'batt' => s.phoneBattery,
+        'hr' => s.hrCardTitle,
+        'beaconIn' => s.miniBeaconCountdown,
+        _ => id,
+      };
 
   Widget _modulesCard(S s) {
     // 精简模式下模块一律不显示在界面上，开关也就该置灰 —— 留着能点会让人

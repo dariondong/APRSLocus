@@ -4834,5 +4834,17 @@
   "chatNoConvHint": "Gunakan + di kanan atas untuk membuat obrolan, siaran, atau grup.",
   "codeContributionK10": "APRS BLE UV-K10 Pro",
   "codeContributionsSource": "Daftar diambil dari repositori GitHub · diperbarui saat daring",
-  "heroPhotoCredit": "Foto sampul BA4JLD"
+  "heroPhotoCredit": "Foto sampul BA4JLD",
+  "quickTexts": "Teks cepat",
+  "quickTextsHint": "Ketuk untuk langsung kirim, tekan lama untuk mengisi kolom",
+  "quickTextsEmpty": "Belum ada teks cepat — ketuk Kelola untuk menambah",
+  "quickTextsManage": "Kelola teks cepat",
+  "quickTextsAddHint": "Masukkan teks cepat (maks. 67 karakter)",
+  "miniShowItems": "Item jendela kecil",
+  "miniShowItemsHint": "Pilih pembacaan di jendela kecil; mode satelit tetap menampilkan hitung mundur dan azimut/elevasi.",
+  "miniStyle": "Gaya jendela",
+  "miniStyleStandard": "Standar",
+  "miniStyleCompact": "Ringkas",
+  "miniStyleLarge": "Besar",
+  "miniBeaconCountdown": "Hitung mundur TX"
 }

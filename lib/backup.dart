@@ -252,9 +252,14 @@ const List<BackupGroupSpec> kBackupGroups = [
     'satFavorites', 'satAutoDoppler',
     // 选中的是三天内第几个过境，也一并带上
     'satPassIndex',
+    // 悬浮小窗显示哪些读数、用哪档样式：跟着设置走（换机后不用重调）
+    'miniItems', 'miniStyle',
     // 自己填的星历（星历组里没有的星），换机后不必重贴一遍
     'satCustomTles',
     'igateEnabled', 'igateTwoWay', 'igateAllowOwn',
+    // 聊天的「常用文本」：用户自己攒的快捷句（73 / QTH? / 收到）。
+    // 换机后重敲一遍最烦，属于「设置」随备份走。
+    'quickTexts',
     'myLat', 'myLng',
     // 链路配置（TNC / 声卡 TNC / PKWDWPL / 小盒子 / 外接 GPS）与各自上次选的设备。
     //

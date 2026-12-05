@@ -4834,5 +4834,17 @@
   "chatNoConvHint": "Usa + arriba a la derecha para crear un chat, una difusión o un grupo.",
   "codeContributionK10": "APRS BLE UV-K10 Pro",
   "codeContributionsSource": "Lista tomada del repositorio de GitHub · se actualiza al conectarse",
-  "heroPhotoCredit": "Foto de portada BA4JLD"
+  "heroPhotoCredit": "Foto de portada BA4JLD",
+  "quickTexts": "Textos rápidos",
+  "quickTextsHint": "Toca para enviar, mantén pulsado para rellenar el campo",
+  "quickTextsEmpty": "Aún no hay textos rápidos: pulsa Gestionar para añadir",
+  "quickTextsManage": "Gestionar textos rápidos",
+  "quickTextsAddHint": "Escribe un texto rápido (máx. 67 caracteres)",
+  "miniShowItems": "Campos de la ventana",
+  "miniShowItemsHint": "Marca las lecturas de la ventana pequeña; en modo satélite se sigue mostrando la cuenta atrás y el azimut/elevación.",
+  "miniStyle": "Estilo de la ventana",
+  "miniStyleStandard": "Estándar",
+  "miniStyleCompact": "Compacto",
+  "miniStyleLarge": "Grande",
+  "miniBeaconCountdown": "Cuenta atrás TX"
 }

@@ -6520,6 +6520,42 @@ class AppState extends ChangeNotifier {
   bool _stationsDirty = false; // 台站列表有变更，待节流保存
   final List<LogEntry> logs = [];
   int unreadMessages = 0; // 未读消息数（侧边栏/底部导航角标）
+
+  // ─── 聊天「常用文本」 ───
+
+  /// 聊天输入栏上方的常用文本条：**点一下直接发送**（APRS 上「73」「QTH?」
+  /// 这一拍就发出去了），长按则填进输入框再改。
+  ///
+  /// 内容全由用户维护（不是界面文案）；默认只放一条 `73` —— 业余无线电通用
+  /// 收尾语，各语言里都这么写，不会出现「中文提示词混进英文界面」。
+  List<String> quickTexts = <String>['73'];
+
+  /// 最多存几条：再多会把输入栏上方占满，反而找不到。
+  static const int kQuickTextMax = 12;
+
+  /// 单条上限：按 APRS101 的单条消息上限 67 字符截断 —— 与其发送前被拦，
+  /// 不如加的时候就截好。
+  static const int kQuickTextMaxLen = 67;
+
+  /// 加一条常用文本。返回是否真的加进去了（重复 / 空 / 超条数返回 false）。
+  bool addQuickText(String raw) {
+    final t = raw.trim();
+    if (t.isEmpty) return false;
+    final clipped =
+        t.length > kQuickTextMaxLen ? t.substring(0, kQuickTextMaxLen) : t;
+    if (quickTexts.contains(clipped)) return false;
+    if (quickTexts.length >= kQuickTextMax) return false;
+    quickTexts.add(clipped);
+    persist();
+    return true;
+  }
+
+  /// 删一条常用文本。
+  bool removeQuickText(String t) {
+    if (!quickTexts.remove(t)) return false;
+    persist();
+    return true;
+  }
   final Map<String, DateTime> _readAt = {}; // 会话已读时间点（呼号 → 时间）
   final Map<String, DateTime> _groupReadAt = {};
 
@@ -6848,6 +6884,56 @@ class AppState extends ChangeNotifier {
   /// 卫星亚音（如 `67.0` / `T107`）。只用于操作台读数，不参与 APRS 发射。
   String satTone = '';
 
+  // ─── Android 悬浮小窗：显示内容与样式 ───
+
+  /// 小窗里显示哪些读数（顺序即显示顺序，可选值见 [kMiniItemIds]）。
+  /// 默认「速度 + 发射倒计时」：非卫星模式下最常用的两行。
+  List<String> miniItems = <String>['speed', 'beaconIn'];
+
+  /// 小窗样式：`standard` / `compact` / `large`（原生按这档改字号与宽度）。
+  String miniStyle = 'standard';
+
+  /// 可选读数。顺序固定：界面按这个顺序排，切换显示不会让行序跳来跳去。
+  static const List<String> kMiniItemIds = <String>[
+    'speed',
+    'course',
+    'alt',
+    'grid',
+    'batt',
+    'hr',
+    'beaconIn',
+  ];
+
+  static const List<String> kMiniStyles = <String>[
+    'standard',
+    'compact',
+    'large',
+  ];
+
+  bool miniHas(String id) => miniItems.contains(id);
+
+  /// 切换某个读数的显示（保持 [kMiniItemIds] 的固定顺序）。
+  void toggleMiniItem(String id) {
+    if (!kMiniItemIds.contains(id)) return;
+    if (miniItems.contains(id)) {
+      miniItems.remove(id);
+    } else {
+      miniItems.add(id);
+      miniItems.sort((a, b) =>
+          kMiniItemIds.indexOf(a).compareTo(kMiniItemIds.indexOf(b)));
+    }
+    persist();
+  }
+
+  /// 设置小窗样式（认不出的值忽略）。
+  void setMiniStyle(String v) {
+    if (!kMiniStyles.contains(v) || miniStyle == v) return;
+    miniStyle = v;
+    persist();
+  }
+
+  int _miniItemOrder(String id) => kMiniItemIds.indexOf(id);
+
   /// 卫星上行 / 下行频率（MHz）。默认 ISS APRS 的 145.825 同频。
   double satUpMhz = 145.825;
   double satDownMhz = 145.825;
@@ -7155,6 +7241,21 @@ class AppState extends ChangeNotifier {
       }
       maxStations = p.getInt('maxStations') ?? maxStations;
       maxPackets = p.getInt('maxPackets') ?? maxPackets;
+      // 常用文本：过滤空串 / 去重 / 截断 / 超条数截掉，坏数据不带到界面上
+      final quick = p.getStringList('quickTexts');
+      if (quick != null) {
+        final out = <String>[];
+        for (final raw in quick) {
+          final t = raw.trim();
+          if (t.isEmpty) continue;
+          final clipped =
+              t.length > kQuickTextMaxLen ? t.substring(0, kQuickTextMaxLen) : t;
+          if (out.contains(clipped)) continue;
+          out.add(clipped);
+          if (out.length >= kQuickTextMax) break;
+        }
+        quickTexts = out;
+      }
       onlineWindowMin = p.getInt('onlineWindowMin') ?? onlineWindowMin;
       // 同步到模型层，供 effectiveStatus / 地图绘制使用
       _applyOnlineWindow();
@@ -7234,6 +7335,21 @@ class AppState extends ChangeNotifier {
       satDownMhz = p.getDouble('satDownMhz') ?? satDownMhz;
       satFavorites = p.getStringList('satFavorites') ?? satFavorites;
       satAutoDoppler = p.getBool('satAutoDoppler') ?? satAutoDoppler;
+      final miniRaw = p.getStringList('miniItems');
+      if (miniRaw != null) {
+        // 去重 + 丢无效 id + 按固定顺序排：手改/旧版本写进去的脏数据不能
+        // 让同一行在界面上出现两次，也不能把顺序搞乱。
+        final seen = <String>{};
+        miniItems = <String>[];
+        for (final id in miniRaw) {
+          if (!kMiniItemIds.contains(id) || !seen.add(id)) continue;
+          miniItems.add(id);
+        }
+        miniItems.sort(
+            (a, b) => _miniItemOrder(a).compareTo(_miniItemOrder(b)));
+      }
+      final miniSt = p.getString('miniStyle');
+      if (miniSt != null && kMiniStyles.contains(miniSt)) miniStyle = miniSt;
       final httpPort = p.getInt('acnHttpPort') ?? acnHttpPort;
       if (httpPort > 0 && httpPort <= 65535) acnHttpPort = httpPort;
       acnPasscode = p.getString('acnPasscode') ?? acnPasscode;
@@ -7614,6 +7730,7 @@ class AppState extends ChangeNotifier {
     await p.setString('stationSort', stationSort);
     await p.setInt('maxStations', maxStations);
     await p.setInt('maxPackets', maxPackets);
+    await p.setStringList('quickTexts', quickTexts);
     await p.setInt('onlineWindowMin', onlineWindowMin);
     await p.setInt('maxTrackPts', maxTrackPts);
     await p.setInt('stationRetentionDays', stationRetentionDays);
@@ -7679,6 +7796,8 @@ class AppState extends ChangeNotifier {
     await p.setDouble('satDownMhz', satDownMhz);
     await p.setStringList('satFavorites', satFavorites);
     await p.setBool('satAutoDoppler', satAutoDoppler);
+    await p.setStringList('miniItems', miniItems);
+    await p.setString('miniStyle', miniStyle);
     await p.setBool('igateEnabled', igateEnabled);
     await p.setBool('igateTwoWay', igateTwoWay);
     await p.setBool('igateAllowOwn', igateAllowOwn);
