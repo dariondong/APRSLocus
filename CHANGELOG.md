@@ -1,5 +1,19 @@
 # 更新日志
 
+## [2.2.28] - 2026-12-05
+
+广东怎么那么热🤔我要和奶茶！！！！
+
+### 修复
+
+- 公告与连接横幅浮在页面之上时不再压住内容：地图页把浮层高度作为 `topInset` / `bottomInset` 传给地图（工具列、图例、坐标条整体让开），台站 / 消息 / 数据包 / 设置页留出同样的上下内边距。
+
+## [2.2.28] - 2026-12-05 (English)
+
+### Fixed
+
+- The floating announcement and connection banners no longer cover page content: the map page receives their heights as `topInset` / `bottomInset` (tool column, legend and coordinate bar move out of the way), and the stations / messages / packets / settings pages reserve matching top and bottom padding.
+
 ## [2.2.27] - 2026-12-05
 
 ### 修复
