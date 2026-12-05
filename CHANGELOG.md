@@ -5,12 +5,16 @@
 ### 修复
 
 - **2.0 主页浮层不再是实心白块**：公告条、顶栏胶囊、地图工具钮、左上信息卡、底部连接横幅这些压在地图上的组件，默认改为半透明 + 磨砂，能看到后面的地图；材质关闭时也给它们 12px 模糊，保证文字可读。
+- **公告与连接横幅改为浮层**：不再占用布局高度，浮在地图与各个页面之上（1.0 / 2.0 都改了），页面内容能一直延伸到底部导航。
+- **航点链路兼容 Yaesu / NMEA 标准 `$GPWPL`**：以前只认 Kenwood `$PKWDWPL`，Yaesu 等电台输出的 `$GPWPL` 会被忽略；现在两种都收（缺的时间/图标字段用收到时刻与默认符号补），并容忍串口抓包里的 NUL 填充字节。界面名字统一改为「航点（Kenwood / Yaesu）」，短标签用 `WPL`。
 
 ## [2.2.27] - 2026-12-05 (English)
 
 ### Fixed
 
 - **UI 2.0 map overlays are no longer solid white blocks**: the announcement strip, top-bar pills, map tool buttons, the info card at the top-left and the bottom connection banner are now translucent and frosted by default, so the map shows through; with material presets off they still get a 12px blur to keep text readable.
+- **Announcement and connection banners now float**: they no longer take layout height and float above the map and every page (both UI 1.0 and 2.0), so page content extends down to the bottom navigation.
+- **Waypoint link now accepts Yaesu / NMEA `$GPWPL`**: previously only Kenwood `$PKWDWPL` was parsed and `$GPWPL` from Yaesu radios was ignored; both are accepted now (missing time/icon fields are filled from the receive time and the default symbol), and NUL padding bytes from serial captures are tolerated. The UI name is now "Waypoints (Kenwood / Yaesu)" with the short tag `WPL`.
 
 ## [2.2.26] - 2026-12-05
 
