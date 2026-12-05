@@ -1,5 +1,17 @@
 # 更新日志
 
+## [2.2.27] - 2026-12-05
+
+### 修复
+
+- **2.0 主页浮层不再是实心白块**：公告条、顶栏胶囊、地图工具钮、左上信息卡、底部连接横幅这些压在地图上的组件，默认改为半透明 + 磨砂，能看到后面的地图；材质关闭时也给它们 12px 模糊，保证文字可读。
+
+## [2.2.27] - 2026-12-05 (English)
+
+### Fixed
+
+- **UI 2.0 map overlays are no longer solid white blocks**: the announcement strip, top-bar pills, map tool buttons, the info card at the top-left and the bottom connection banner are now translucent and frosted by default, so the map shows through; with material presets off they still get a 12px blur to keep text readable.
+
 ## [2.2.26] - 2026-12-05
 
 ### 优化
