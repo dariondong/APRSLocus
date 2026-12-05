@@ -651,10 +651,11 @@ class TncDesktopSerial implements TncTransport {
 
   /// Windows 串口连接：先设串口参数（mode），再用 FFI 打开单句柄读写口。
   Future<String?> _connectWindows(TncDevice device) async {
-    final berr = await _applySerialParams(device);
-    if (berr != null) onStatus?.call('串口参数未设置：$berr');
+    // 串口参数（波特率 / 8N1 / 无流控 / DTR+RTS）由 FFI 侧 SetCommState 一次配好，
+    // 不再调 `mode`：mode 会自己打开/关闭一次端口，蓝牙 SPP 上还经常失败。
     final port = openWin32Serial(
       device.id,
+      baud: device.baud > 0 ? device.baud : 9600,
       onBytes: (b) => onBytes?.call(b),
       onStatus: (m) => onStatus?.call(m),
       onClosed: () {
@@ -675,12 +676,9 @@ class TncDesktopSerial implements TncTransport {
     // 发射专用串口（issue #14）：另配了 COM 口时单独打开一个只发句柄。
     final txId = device.txSerialId;
     if (txId.isNotEmpty && txId != device.id) {
-      final terr = await _applySerialParams(
-        TncDevice(id: txId, name: txId, kind: device.kind, baud: device.baud),
-      );
-      if (terr != null) onStatus?.call('发射串口参数未设置：$terr');
       final tx = openWin32Serial(
         txId,
+        baud: device.baud > 0 ? device.baud : 9600,
         onBytes: (_) {},
         onStatus: (m) => onStatus?.call('发射串口：$m'),
         onClosed: () {},

@@ -16,7 +16,7 @@
 ### 修复
 
 - 只设了背景图、没开材质的用户，公告条与工具钮等小浮层此前仍是实心白块（`chipFill` 的判据只看材质，没看背景图）。
-- **Windows 串口连上了却收不到数据**：打开端口后置位 DTR / RTS —— 不少 USB 串口 TNC（CH340 / CP2102 / FTDI 等）不置 DTR 就不会输出数据；同时加上接收诊断（打开成功、首批数据、串口参数/信号失败都会写进「设备页 → 调试日志」），下次能直接分清「字节没到」还是「到了但解析不上」。
+- **Windows 串口连上了却收不到数据**：打开端口后置位 DTR / RTS —— 不少 USB 串口 TNC（CH340 / CP2102 / FTDI 等）不置 DTR 就不会输出数据；同时加上接收诊断（打开成功、首批数据、串口参数/信号失败都会写进「设备页 → 调试日志」），下次能直接分清「字节没到」还是「到了但解析不上」。更进一步，Windows 串口改为**自己配置 DCB**（`SetCommState`：波特率 + 8N1 + 无流控 + DTR/RTS）—— 蓝牙 SPP 等虚拟 COM 口的默认 DCB 在部分驱动上是无效的，`ReadFile` 会直接报错、一个字节都读不到；`mode` 命令在 SPP 口上又经常失败。
 
 ## [2.2.25] - 2026-12-05 (English)
 
@@ -34,7 +34,7 @@
 ### Fixed
 
 - Users who set a background image without enabling glass material still saw solid white pills for small floating surfaces (announcement strip, tool buttons) — `chipFill` only checked the material setting, not the background image.
-- **Windows serial connected but received no data**: DTR / RTS are now asserted after opening the port (many USB-serial TNCs such as CH340 / CP2102 / FTDI stay silent until DTR is set), and receive diagnostics were added (open success, first bytes, port-parameter/signal failures are written to the debug log under Devices), so "bytes never arrived" and "bytes arrived but were not parsed" can be told apart next time.
+- **Windows serial connected but received no data**: DTR / RTS are now asserted after opening the port (many USB-serial TNCs such as CH340 / CP2102 / FTDI stay silent until DTR is set), and receive diagnostics were added (open success, first bytes, port-parameter/signal failures are written to the debug log under Devices), so "bytes never arrived" and "bytes arrived but were not parsed" can be told apart next time. Windows serial ports now also configure the DCB themselves (`SetCommState`: baud rate + 8N1 + no flow control + DTR/RTS) — virtual COM ports such as Bluetooth SPP may come up with an invalid default DCB on some drivers, where `ReadFile` fails immediately and not a single byte is delivered (and the `mode` command often fails on SPP ports).
 
 ## [2.2.24] - 2026-12-05
 

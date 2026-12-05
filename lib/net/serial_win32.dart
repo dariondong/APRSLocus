@@ -51,6 +51,58 @@ const int _errorSemTimeout = 121;
 const int _errorOperationAborted = 995;
 const int _errorInvalidHandle = 6;
 
+/// DCB（winbase.h）。**位域**在 FFI 里没法直接声明，按 MSDN 的位序手工打包
+/// 到 flags 这一个 DWORD 里（顺序：DCBlength / BaudRate / flags / …）。
+final class _Dcb extends Struct {
+  @Uint32()
+  external int dcBLength;
+  @Uint32()
+  external int baudRate;
+  @Uint32()
+  external int flags;
+  @Uint16()
+  external int wReserved;
+  @Uint16()
+  external int xonLim;
+  @Uint16()
+  external int xoffLim;
+  @Uint8()
+  external int byteSize;
+  @Uint8()
+  external int parity;
+  @Uint8()
+  external int stopBits;
+  @Uint8()
+  external int xonChar;
+  @Uint8()
+  external int xoffChar;
+  @Uint8()
+  external int errorChar;
+  @Uint8()
+  external int eofChar;
+  @Uint8()
+  external int evtChar;
+  @Uint16()
+  external int wReserved1;
+}
+
+// DCB.flags 的位序（MSDN）
+const int _fBinary = 1 << 0;
+const int _fParity = 1 << 1;
+const int _fOutxCtsFlow = 1 << 2;
+const int _fOutxDsrFlow = 1 << 3;
+const int _fDsrSensitivity = 1 << 6;
+const int _fTxContinueOnXoff = 1 << 7;
+const int _fOutX = 1 << 8;
+const int _fInX = 1 << 9;
+const int _fErrorChar = 1 << 10;
+const int _fNull = 1 << 11;
+const int _fAbortOnError = 1 << 14;
+const int _dtrControlEnable = 1 << 4; // fDtrControl 位 4-5 = 01
+const int _rtsControlEnable = 1 << 12; // fRtsControl 位 12-13 = 01
+const int _noparity = 0;
+const int _onesTOPBIT = 0;
+
 /// COMMTIMEOUTS（winbase.h）
 final class _CommTimeouts extends Struct {
   @Uint32()
@@ -97,6 +149,14 @@ class _K32 {
     escapeCommFunction =
         lib.lookupFunction<Int32 Function(IntPtr, Uint32), int Function(int, int)>(
             'EscapeCommFunction');
+    getCommState = lib.lookupFunction<
+        Int32 Function(IntPtr, Pointer<_Dcb>),
+        int Function(int, Pointer<_Dcb>)>('GetCommState');
+    setCommState = lib.lookupFunction<
+        Int32 Function(IntPtr, Pointer<_Dcb>),
+        int Function(int, Pointer<_Dcb>)>('SetCommState');
+    setupComm = lib.lookupFunction<Int32 Function(IntPtr, Uint32, Uint32),
+        int Function(int, int, int)>('SetupComm');
   }
 
   late final int Function(Pointer<Uint16>, int, int, Pointer<Void>, int, int, int)
@@ -110,6 +170,9 @@ class _K32 {
   late final int Function(int, Pointer<_CommTimeouts>) setCommTimeouts;
   late final int Function(int, int) purgeComm;
   late final int Function(int, int) escapeCommFunction;
+  late final int Function(int, Pointer<_Dcb>) getCommState;
+  late final int Function(int, Pointer<_Dcb>) setCommState;
+  late final int Function(int, int, int) setupComm;
 }
 
 _K32? _apiCache;
@@ -176,7 +239,7 @@ class Win32Serial {
   /// 打开串口。失败返回 null，错误码在 [lastError]。
   ///
   /// [path] 用 [windowsComPath] 规范化过。
-  static Win32Serial? open(String path) {
+  static Win32Serial? open(String path, {int baud = 9600}) {
     final wide = _toWide(path);
     final handle = _api.createFileW(
       wide,
@@ -193,6 +256,54 @@ class Win32Serial {
       return null;
     }
     final port = Win32Serial._(handle);
+    // ① 显式配置 DCB：蓝牙 SPP 的虚拟 COM 口在不同驱动上默认 DCB 可能是
+    // 「未配置」，此时 ReadFile 直接返回 ERROR_INVALID_PARAMETER(87)，
+    // 表现就是「打开成功、一个字节都读不到」（mode 命令在 SPP 口上又经常失败）。
+    final dcb = calloc<_Dcb>();
+    final got = _api.getCommState(handle, dcb);
+    if (got == 0) {
+      dcb.ref
+        ..dcBLength = sizeOf<_Dcb>()
+        ..wReserved = 0
+        ..xonLim = 0
+        ..xoffLim = 0
+        ..xonChar = 0
+        ..xoffChar = 0
+        ..errorChar = 0
+        ..eofChar = 0
+        ..evtChar = 0
+        ..wReserved1 = 0;
+    }
+    final baudValue = baud > 0 ? baud : 9600;
+    dcb.ref
+      ..dcBLength = sizeOf<_Dcb>()
+      ..baudRate = baudValue
+      ..byteSize = 8
+      ..parity = _noparity
+      ..stopBits = _onesTOPBIT
+      ..flags = (dcb.ref.flags &
+              ~(_fParity |
+                  _fOutxCtsFlow |
+                  _fOutxDsrFlow |
+                  _fDsrSensitivity |
+                  _fTxContinueOnXoff |
+                  _fOutX |
+                  _fInX |
+                  _fErrorChar |
+                  _fNull |
+                  _fAbortOnError)) |
+          _fBinary |
+          _dtrControlEnable |
+          _rtsControlEnable;
+    final applied = _api.setCommState(handle, dcb);
+    final dcbErr = applied == 0 ? _api.getLastError() : 0;
+    calloc.free(dcb);
+    if (applied == 0) {
+      _api.closeHandle(handle);
+      lastError = dcbErr;
+      return null;
+    }
+    _api.setupComm(handle, 4096, 4096);
     // 读超时：没数据时 ~60ms 返回一次，好让读 isolate 有机会响应关闭。
     final t = calloc<_CommTimeouts>();
     t.ref
@@ -371,8 +482,9 @@ Win32Serial? openWin32Serial(
   required void Function(String) onStatus,
   required void Function() onClosed,
   bool read = true,
+  int baud = 9600,
 }) {
-  final port = Win32Serial.open(windowsComPath(comName));
+  final port = Win32Serial.open(windowsComPath(comName), baud: baud);
   if (port == null) return null;
   port.onBytes = onBytes;
   port.onStatus = onStatus;
