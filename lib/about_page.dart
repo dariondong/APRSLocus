@@ -534,16 +534,23 @@ class _AboutPageState extends State<AboutPage>
   }
 
   /// 头像：40 的圆，加载中 / 失败都先给首字符色块（不闪白）。
+  /// 头像：**已知账号优先用随包资源**（国内网络下 avatars.githubusercontent.com
+  /// 时通时不通，若只走网络就会整屏首字母）；没有随包头像的新贡献者走网络，
+  /// 再失败才退回首字符色块。
   Widget _contributorAvatar(Contributor c) {
     const size = 40.0;
     final fallback = _initialAvatar(c, size);
-    if (c.avatar.isEmpty) return fallback;
+    final local = Contributors.localAvatarOf(c.login);
+    final ImageProvider? provider = local != null
+        ? AssetImage(local)
+        : (c.avatar.isEmpty ? null : NetworkImage(c.avatar));
+    if (provider == null) return fallback;
     return SizedBox(
       width: size,
       height: size,
       child: ClipOval(
-        child: Image.network(
-          c.avatar,
+        child: Image(
+          image: provider,
           width: size,
           height: size,
           fit: BoxFit.cover,
@@ -1244,24 +1251,6 @@ class _AboutPageState extends State<AboutPage>
                         children: [
                           Row(
                             children: [
-                              // 封面照片不是自己的：把摄影者写在图上，
-                              // 别让一张借来的照片看起来像项目自拍。
-                              _glassBox(
-                                radius: 99,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                child: Text(
-                                  S.of(context).heroPhotoCredit,
-                                  style: ts(
-                                    9.5,
-                                    c: Colors.white.withValues(alpha: 0.92),
-                                    w: FontWeight.w600,
-                                    ls: 0.2,
-                                  ),
-                                ),
-                              ),
                               const Spacer(),
                               _glassBox(
                                 radius: 99,
@@ -1549,9 +1538,10 @@ class _AboutPageState extends State<AboutPage>
           ),
         ),
         const SizedBox(height: 22),
-        // 摄影署名（与关于页 Hero 底图对应）
+        // 摄影署名（与关于页 Hero 底图对应）：照片换了，署名跟着换 ——
+        // 关于页只在页脚保留这一处，不在封面上再压一条重复的。
         Text(
-          '封面摄影 · Pixabay / frankpotters7',
+          '封面摄影 · BA4JLD',
           textAlign: TextAlign.center,
           style: ts(9.5, c: C.greyLight, ls: 0.2),
         ),

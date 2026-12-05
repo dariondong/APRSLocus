@@ -12,7 +12,7 @@
 
 - **音频 AFSK 解调**按 Dire Wolf 1.7 的 profile A 重写：前端带通 FIR、两路混频 + RRC 低通、双路峰值/谷值 AGC、归一化判决量 + DPLL。本地基准：白噪声 SNR 3dB 解出率 92% → 100%，0dB 4% → 59%，900Hz 带外强干扰 0/100 → 100/100；干净信号 / 极端电平 / 直流 / 时钟偏差保持 100%。
 - **关于页「代码贡献」**改为 GitHub 头像榜：每行显示 GitHub 头像、呼号与贡献内容；名单在打开页面时从 GitHub 仓库获取（6 小时缓存，离线/被墙回退内置快照），机器人、`web-flow` 与作者本人自动过滤。
-- **关于页封面**换成 BA4JLD 提供的照片（西部航空 A320），并在封面左上角署名「封面摄影 BA4JLD」。
+- **关于页封面**换成 BA4JLD 提供的照片（西部航空 A320）；页脚原有的摄影署名同步更新为「封面摄影 · BA4JLD」。
 
 ## [2.2.22] - 2026-12-05 (English)
 
@@ -26,7 +26,7 @@
 
 - **Audio AFSK demodulator** rewritten following Dire Wolf 1.7 "profile A": front-end bandpass FIR, two-tone mixing + RRC low-pass, per-tone peak/valley AGC, normalized decision and DPLL. Local benchmark: AWGN SNR 3dB decode rate 92% → 100%, 0dB 4% → 59%, a 900 Hz out-of-band interferer 0/100 → 100/100; clean / extreme levels / DC offset / clock skew stay at 100%.
 - **About page "Code contributions"** is now a GitHub avatar wall: each row shows the GitHub avatar, callsign and contribution; the list is fetched from the GitHub repository when the page opens (6-hour cache, built-in snapshot fallback offline), with bots, `web-flow` and the author filtered out.
-- **About page hero** now uses a photo by BA4JLD (West Air A320) with a "Cover photo BA4JLD" credit chip on the image.
+- **About page hero** now uses a photo by BA4JLD (West Air A320); the existing footer photo credit is updated to "封面摄影 · BA4JLD".
 
 ## [2.2.21] - 2026-12-05
 

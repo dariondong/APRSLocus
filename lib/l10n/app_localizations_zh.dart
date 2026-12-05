@@ -11136,9 +11136,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get codeContributionsSource => '名单来自 GitHub 仓库 · 联网时自动更新';
 
   @override
-  String get heroPhotoCredit => '封面摄影 BA4JLD';
-
-  @override
   String get quickTexts => '常用文本';
 
   @override
@@ -22316,9 +22313,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get codeContributionsSource => '名單來自 GitHub 倉庫 · 聯網時自動更新';
-
-  @override
-  String get heroPhotoCredit => '封面攝影 BA4JLD';
 
   @override
   String get quickTexts => '常用文字';

@@ -52,6 +52,7 @@ flutter:
     - assets/aprs_device/
     - assets/osl.png
     - assets/about_hero.jpg
+    - assets/avatars/
     - assets/WechatPay.jpg
     - assets/bg2hcb.jpg
     - assets/terms_zh.txt

@@ -107,6 +107,25 @@ class Contributors {
     ), // BA4UAX：繁體中文翻譯
   ];
 
+  /// 已知贡献者的头像**随包携带**（`assets/avatars/<login>.*`）。
+  ///
+  /// 为什么不只依赖 `avatars.githubusercontent.com`：国内网络下它时通时不通，
+  /// 而「头像榜」最怕的是一屏彩色首字母 —— 那看起来就像功能没做完。
+  /// 包里这 7 张是打包时从 GitHub 取的同款头像（120px，共约 100KB）。
+  static const Map<String, String> kAvatarAssets = {
+    'nimenhagg': 'assets/avatars/nimenhagg.png',
+    'xaxovo': 'assets/avatars/xaxovo.png',
+    'fengzileo': 'assets/avatars/fengzileo.jpg',
+    'ju1c3rsh': 'assets/avatars/ju1c3rsh.png',
+    'zhwb187': 'assets/avatars/zhwb187.png',
+    'guanzi008': 'assets/avatars/guanzi008.png',
+    'liyuchen0118': 'assets/avatars/liyuchen0118.jpg',
+  };
+
+  /// 已知账号的随包头像路径（没有 → null，界面退回网络头像 / 首字母色块）。
+  static String? localAvatarOf(String login) =>
+      kAvatarAssets[login.toLowerCase()];
+
   /// 解析 GitHub 的 contributors 响应（也用于解析本地缓存）。
   ///
   /// 坏 JSON / 不是数组 → null（调用方按「拉不到」处理，回退快照）。

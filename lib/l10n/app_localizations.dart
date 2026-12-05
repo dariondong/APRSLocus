@@ -20414,12 +20414,6 @@ abstract class AppLocalizations {
   /// **'名单来自 GitHub 仓库 · 联网时自动更新'**
   String get codeContributionsSource;
 
-  /// No description provided for @heroPhotoCredit.
-  ///
-  /// In zh, this message translates to:
-  /// **'封面摄影 BA4JLD'**
-  String get heroPhotoCredit;
-
   /// No description provided for @quickTexts.
   ///
   /// In zh, this message translates to:

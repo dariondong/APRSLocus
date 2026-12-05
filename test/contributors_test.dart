@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:aprslocus/contributors.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +84,15 @@ void main() {
       final logins = Contributors.kSnapshot.map((e) => e.login.toLowerCase());
       expect(logins, isNot(contains(Contributors.kOwner)));
       expect(logins.toSet().length, logins.length, reason: '同一账号不能列两行');
+    });
+
+    test('每位快照贡献者都有随包头像（网络不通也能显示 GitHub 头像）', () {
+      for (final c in Contributors.kSnapshot) {
+        final path = Contributors.localAvatarOf(c.login);
+        expect(path, isNotNull, reason: '${c.login} 没有随包头像');
+        expect(File(path!).existsSync(), isTrue,
+            reason: '${c.login} 的随包头像文件不存在：$path');
+      }
     });
 
     test('快照里每个账号都带头像地址（离线也尽量显示头像）', () {

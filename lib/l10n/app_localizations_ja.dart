@@ -11271,9 +11271,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get codeContributionsSource => 'GitHub リポジトリから取得 · オンライン時に自動更新';
 
   @override
-  String get heroPhotoCredit => '表紙写真 BA4JLD';
-
-  @override
   String get quickTexts => '定型文';
 
   @override
