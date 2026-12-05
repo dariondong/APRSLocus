@@ -1,5 +1,41 @@
 # 更新日志
 
+## [2.2.25] - 2026-12-05
+
+### 新增
+
+- **关于页名片卡**左侧加上作者头像（随包资源，加载失败退回首字母），与「代码贡献」头像榜同一套离线优先做法。
+- **关于页新增「地图数据来源」**：原来只提了高德，实际图源还有腾讯、百度、天地图、OpenStreetMap、CARTO、Esri、OpenTopoMap —— 现在逐个列出并附官网链接与版权声明。
+
+### 优化
+
+- **数据包页精简**：头部四个彩色胶囊 + 三颗按钮收成「标题 + 一行灰字状态 + 三颗图标按钮」；来源筛选从七个平铺 chip 改成下拉胶囊（右侧显示筛选后/总数）；暂停提示从整条黄底改成一行文字；搜索框与手动注入框跟随主题表面色。
+- **主页面透明化**：顶部公告条、底部连接横幅、顶栏搜索框与统计胶囊在设了背景图或开启材质后改为半透明（公告/工具钮这类小浮层还会模糊），不再是一块盖住背景的实色。
+- **On-Air Friends 人多不再卡**：好友列表原来是逐行塞进 Column 的全量构建（每行还各有一个横向滚动 Ticker），在线几百位时打开/停留都会掉帧；现在超过 8 位改用固定高度的懒加载列表，只构建可见行。
+
+### 修复
+
+- 只设了背景图、没开材质的用户，公告条与工具钮等小浮层此前仍是实心白块（`chipFill` 的判据只看材质，没看背景图）。
+- **Windows 串口连上了却收不到数据**：打开端口后置位 DTR / RTS —— 不少 USB 串口 TNC（CH340 / CP2102 / FTDI 等）不置 DTR 就不会输出数据；同时加上接收诊断（打开成功、首批数据、串口参数/信号失败都会写进「设备页 → 调试日志」），下次能直接分清「字节没到」还是「到了但解析不上」。
+
+## [2.2.25] - 2026-12-05 (English)
+
+### Added
+
+- The About page profile card now shows the author's avatar (bundled asset, falls back to the initial letter), matching the offline-first approach used by the contributors list.
+- **New "Map data sources" section on the About page**: it used to credit only Amap, but the app also relies on Tencent, Baidu, Tianditu, OpenStreetMap, CARTO, Esri and OpenTopoMap — each is now listed with a link and attribution notice.
+
+### Improved
+
+- **Packets page cleanup**: the header's four coloured pills and three buttons became a title + one grey status line + three icon buttons; the seven source-filter chips became a dropdown pill (with the filtered/total count on the right); the paused notice became a single line; the search and manual-inject fields now follow the theme surface colour.
+- **Home page transparency**: the announcement strip, the bottom connection banner and the top-bar search/stats controls are now translucent when a background image or material is enabled, instead of solid blocks covering the backdrop.
+- **On-Air Friends no longer stutters with many stations**: the friend list was built eagerly into a Column (with one auto-scrolling ticker per row), which dropped frames with hundreds of stations online; lists longer than 8 entries now use a fixed-height lazy list that only builds visible rows.
+
+### Fixed
+
+- Users who set a background image without enabling glass material still saw solid white pills for small floating surfaces (announcement strip, tool buttons) — `chipFill` only checked the material setting, not the background image.
+- **Windows serial connected but received no data**: DTR / RTS are now asserted after opening the port (many USB-serial TNCs such as CH340 / CP2102 / FTDI stay silent until DTR is set), and receive diagnostics were added (open success, first bytes, port-parameter/signal failures are written to the debug log under Devices), so "bytes never arrived" and "bytes arrived but were not parsed" can be told apart next time.
+
 ## [2.2.24] - 2026-12-05
 
 ### 修复
