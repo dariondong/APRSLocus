@@ -485,13 +485,96 @@ class _AboutPageState extends State<AboutPage>
     return out..addAll(rest);
   }
 
-  /// 一位贡献者一行；清零（BG2HCB）保留长按彩蛋。
+  /// 一位贡献者一行（GitHub 头像版）：头像 + 呼号 + 贡献内容。
+  ///
+  /// 头像走 `avatars.githubusercontent.com`（GitHub 的 `avatar_url`）；拉不到时
+  /// 退回「账号首字符」的色块 —— 离线 / 被墙都不该让这一行空成灰条。
+  /// 清零（BG2HCB）保留长按彩蛋。
   Widget _contributorRow(S t, Contributor c) {
     final (call, role) = _contributorMeta(t, c.login);
+    final row = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: C.border, width: 0.4)),
+      ),
+      child: Row(
+        children: [
+          _contributorAvatar(c),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  call,
+                  style: ts(13, w: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  role,
+                  style: ts(11, c: C.grey),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
     if (c.login.toLowerCase() == 'xaxovo') {
-      return _row(role, call, onLongPress: () => _onEggTap('BG2HCB'));
+      return GestureDetector(
+        onLongPress: () => _onEggTap('BG2HCB'),
+        child: row,
+      );
     }
-    return _eggRow(role, call);
+    return row;
+  }
+
+  /// 头像：40 的圆，加载中 / 失败都先给首字符色块（不闪白）。
+  Widget _contributorAvatar(Contributor c) {
+    const size = 40.0;
+    final fallback = _initialAvatar(c, size);
+    if (c.avatar.isEmpty) return fallback;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: ClipOval(
+        child: Image.network(
+          c.avatar,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          // 头像只有 40 逻辑像素：按 3 倍密度解码足够，别把整张原图读进内存
+          cacheWidth: (size * 3).round(),
+          errorBuilder: (_, __, ___) => fallback,
+          frameBuilder: (context, child, frame, wasSync) =>
+              frame == null && !wasSync ? fallback : child,
+        ),
+      ),
+    );
+  }
+
+  /// 首字符色块：颜色按账号散列固定（同一账号每次都是同一种颜色）。
+  Widget _initialAvatar(Contributor c, double size) {
+    final name = c.login.trim();
+    final ch = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
+    final hue = (name.toLowerCase().hashCode.abs() % 360).toDouble();
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: HSLColor.fromAHSL(1, hue, 0.5, 0.55).toColor(),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        ch,
+        style: ts(15, c: Colors.white, w: FontWeight.w700),
+      ),
+    );
   }
 
   void _onEggTap(String call) {
