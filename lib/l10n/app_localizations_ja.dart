@@ -11263,4 +11263,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chatNoConvHint => '右上の＋から新しい会話・一斉送信・グループを作成できます。';
+
+  @override
+  String get codeContributionK10 => 'UV-K10 Pro Bluetooth APRS';
 }

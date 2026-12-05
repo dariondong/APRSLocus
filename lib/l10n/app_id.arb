@@ -4831,5 +4831,6 @@
   "tipSettingsSearch": "Pengaturan: gunakan pencarian di atas, atau tombol daftar isi di subhalaman untuk melompat ke bagian.",
   "tipBeacon": "Kirim posisi: sambungkan tautan dan dapatkan posisi dulu, lalu tekan tombol kirim di peta atau halaman Pesan.",
   "chatEmptyHint": "Gunakan + di kanan atas untuk memulai obrolan, atau pilih yang ada di kiri.",
-  "chatNoConvHint": "Gunakan + di kanan atas untuk membuat obrolan, siaran, atau grup."
+  "chatNoConvHint": "Gunakan + di kanan atas untuk membuat obrolan, siaran, atau grup.",
+  "codeContributionK10": "APRS BLE UV-K10 Pro"
 }

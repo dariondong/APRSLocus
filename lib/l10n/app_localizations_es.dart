@@ -11702,4 +11702,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get chatNoConvHint =>
       'Usa + arriba a la derecha para crear un chat, una difusión o un grupo.';
+
+  @override
+  String get codeContributionK10 => 'APRS BLE UV-K10 Pro';
 }

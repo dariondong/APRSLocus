@@ -572,22 +572,48 @@ class _AboutPageState extends State<AboutPage>
                           padding: EdgeInsets.zero,
                           child: Column(
                             children: [
+                              // 这一节的名单**来源是 GitHub 仓库**：一位贡献者一行，
+                              // 不再只挑几位列（用户要求「关于页列出所有贡献者」）。
+                              // 括号里是 GitHub 账号 —— 呼号与账号的对应关系以仓库
+                              // README / PR 作者为准，改名单时两条都要对。
+                              //
+                              // nimenhagg：PR #1 英文界面；PR #29 / #30 WLAN 电台直连
+                              // 与泛化型号支持。
                               _eggRow(
                                 '${t.codeContributionIcomLan} · ${t.codeContributionI18n}',
                                 'BD3QID',
                               ),
+                              // Liyuchen0118：PR #7 Docs / i18n zh-TW（繁中翻譯）。
                               _eggRow(t.codeContributionZhTw, 'BA4UAX'),
+                              // ju1c3rSH：PR #10 协议页支持繁體中文（繁中翻譯）。
                               _eggRow(t.codeContributionTranslation, 'BA7KSM'),
-                              // BH7GZB：贡献代码（PR #11 —— 位置报文数据扩展 `/A=` 高度与
-                              // `PHGphgd` 功率 / 天线高度 / 增益，以及独立状态报文的收发与显示）。
-                              _eggRow(t.codeContribution, 'BH7GZB'),
-                              // BG7PFE：中文编码兼容（PR #38 —— 报文文本自动识别
-                              // UTF-8 / GBK，APRS-IS 与 TNC / 声卡两条链路的解码都走它）。
-                              _eggRow(t.codeContributionEncoding, 'BG7PFE'),
+                              // xaxovo：PR #2 设置页 UI 统一、PR #4 / #5 BG2HCB 彩蛋、
+                              // PR #34 清零更新通道。
                               _row(
                                 t.settingsContribCodeOptimization,
                                 '清零（BG2HCB）',
                                 onLongPress: () => _onEggTap('BG2HCB'),
+                              ),
+                              // FengziLeo：PR #11 位置报文数据扩展 `/A=` 高度与
+                              // `PHGphgd` 功率 / 天线高度 / 增益，以及独立状态报文的
+                              // 收发与显示。
+                              _eggRow(t.codeContribution, 'BH7GZB'),
+                              // zhwb187：PR #38 报文文本自动识别 UTF-8 / GBK，
+                              // APRS-IS 与 TNC / 声卡两条链路的解码都走它。
+                              _eggRow(t.codeContributionEncoding, 'BG7PFE'),
+                              // guanzi008：PR #41 UV-K10 Pro 的 BLE 订阅特征
+                              // （FF12 / FFF3，而不是通用的 Service Changed）与
+                              // 原生 0x02E1 上报的内部长度解包，修好了「显示已连接
+                              // 但接收字节一直是 0 B」。
+                              _eggRow(t.codeContributionK10, 'guanzi008'),
+                              // 以上名单由 GitHub 的 PR / 贡献者图表维护；这里给一个
+                              // 入口，方便看头像版与每个人的提交数。
+                              _linkRow(
+                                icon: Icons.code_rounded,
+                                label: t.codeContributions,
+                                value: 'GitHub',
+                                url:
+                                    'https://github.com/dariondong/APRSLocus/graphs/contributors',
                               ),
                             ],
                           ),

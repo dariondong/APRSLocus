@@ -11128,6 +11128,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatNoConvHint => '点右上角＋新建会话、广播或群聊。';
+
+  @override
+  String get codeContributionK10 => 'UV-K10 Pro 蓝牙 APRS';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22253,4 +22256,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatNoConvHint => '點右上角＋新建會話、廣播或群組。';
+
+  @override
+  String get codeContributionK10 => 'UV-K10 Pro 藍牙 APRS';
 }
