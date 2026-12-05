@@ -140,13 +140,8 @@ class MaterialSurface extends StatelessWidget {
     if (sigma <= 0) return child;
     // 背后只有渐变壁纸：模糊它没有视觉收益，只有每帧一次 pass 收尾/重开
     if (overWallpaper && !C.wallpaperHasDetail) return child;
-    if (!C.materialOn) {
-      // 材质关闭时，**显式声明压内容上**的浮层也要模糊：2.0 主页的公告条、
-      // 顶栏胶囊、地图工具钮、连接横幅背后是真实的地图瓦片 —— 只给半透明
-      // 不模糊的话，瓦片线条会和字糊在一起（这正是「小浮层=chipFill+chipBlur」
-      // 这套配对存在的理由）。没有显式给半径的大面板保持原样。
-      if (blurSigma == null) return child;
-    }
+    // 材质关闭时，显式给了 blurSigma 的浮层（压在地图上）仍需模糊。
+    if (!C.materialOn && blurSigma == null) return child;
     return _blurred(sigma);
   }
 
