@@ -669,6 +669,9 @@ class TncDesktopSerial implements TncTransport {
       return 'open-read-failed: ${win32ErrorText(Win32Serial.lastError)}';
     }
     _win = port;
+    onStatus?.call('Windows 串口已打开：${device.id}（等待数据…）');
+    final note = port.openNote;
+    if (note != null) onStatus?.call(note);
     // 发射专用串口（issue #14）：另配了 COM 口时单独打开一个只发句柄。
     final txId = device.txSerialId;
     if (txId.isNotEmpty && txId != device.id) {

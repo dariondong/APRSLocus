@@ -212,6 +212,9 @@ class TncLink {
     _t.onClosed = _onClosed;
     _t.onStatus = (s) {
       lastDetail = s;
+      // 也进链路日志：串口「连上但没数据」这类问题只能靠这些行判断
+      // （串口参数是否设上、DTR/RTS 是否置位、首批数据有没有来）。
+      _log(s);
     };
     _t.onTxFailed = (reason) {
       txErrors++;

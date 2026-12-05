@@ -38,6 +38,10 @@ const int _fileAttributeNormal = 0x80;
 const int _invalidHandleValue = -1;
 const int _infinity = 0xFFFFFFFF;
 
+/// EscapeCommFunction 的扩展功能码：DTR / RTS 置位
+const int _setDtr = 5;
+const int _setRts = 3;
+
 /// PurgeComm 标志：清空收发缓冲（打开后先清一次，避免读到上一次的残留）
 const int _purgeRxClear = 0x0008;
 const int _purgeTxClear = 0x0004;
@@ -90,6 +94,9 @@ class _K32 {
     purgeComm =
         lib.lookupFunction<Int32 Function(IntPtr, Uint32), int Function(int, int)>(
             'PurgeComm');
+    escapeCommFunction =
+        lib.lookupFunction<Int32 Function(IntPtr, Uint32), int Function(int, int)>(
+            'EscapeCommFunction');
   }
 
   late final int Function(Pointer<Uint16>, int, int, Pointer<Void>, int, int, int)
@@ -102,6 +109,7 @@ class _K32 {
   late final int Function() getLastError;
   late final int Function(int, Pointer<_CommTimeouts>) setCommTimeouts;
   late final int Function(int, int) purgeComm;
+  late final int Function(int, int) escapeCommFunction;
 }
 
 _K32? _apiCache;
@@ -144,6 +152,14 @@ class Win32Serial {
 
   final int _handle;
   bool _closed = false;
+
+  /// 打开时的小提示（DTR/RTS/超时设置失败等），由调用方写进链路日志。
+  String? _openNote;
+  String? get openNote => _openNote;
+
+  /// 累计收到的字节数 / 次数（诊断「连上了但没数据」用）
+  int rxBytes = 0;
+  int rxChunks = 0;
 
   /// 读到数据（在 Dart 主 isolate 回调）
   void Function(Uint8List bytes)? onBytes;
@@ -191,6 +207,15 @@ class Win32Serial {
       port.onStatus?.call('SetCommTimeouts 失败：${win32ErrorText(_api.getLastError())}');
     }
     _api.purgeComm(handle, _purgeRxClear | _purgeTxClear);
+    // 置位 DTR / RTS：不少 USB 串口 TNC（CH340/CP2102/FTDI）不置 DTR 就不开始
+    // 输出数据 —— 表现为「端口打开成功、但一个字节都收不到」。蓝牙 SPP 端口
+    // 忽略这两个信号，失败也不影响；错误只记进链路日志，不阻断连接。
+    final dtr = _api.escapeCommFunction(handle, _setDtr);
+    final rts = _api.escapeCommFunction(handle, _setRts);
+    if (dtr == 0 || rts == 0) {
+      port._openNote = 'DTR/RTS 置位失败（DTR=${dtr == 0 ? _api.getLastError() : 0}'
+          '，RTS=${rts == 0 ? _api.getLastError() : 0}）';
+    }
     return port;
   }
 
@@ -210,6 +235,11 @@ class Win32Serial {
         return;
       }
       if (message is Uint8List) {
+        rxBytes += message.length;
+        rxChunks++;
+        if (rxChunks == 1) {
+          onStatus?.call('串口收到首批数据（${message.length} 字节）');
+        }
         onBytes?.call(message);
         return;
       }
