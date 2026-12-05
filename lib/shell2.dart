@@ -531,39 +531,6 @@ class _HomeShell2State extends State<HomeShell2>
             ),
           ),
 
-          // ② 浮层顶栏
-          Positioned(
-            top: barTop,
-            left: _kGutter,
-            right: _kGutter,
-            child: KeyedSubtree(key: _barKey, child: _topBarCluster()),
-          ),
-
-                  // ②a 公告横幅（压在地图上、顶栏之下；见 [NoticeBanner]）
-          //     放在未连接横幅**上面**：后者是更紧急的状态提示（发不出去），
-          //     离眼睛更近才对。两者的高度都已算进 topInset。
-          if (widget.state.noticeBanner)
-            Positioned(
-              top: barTop + _barH + 6,
-              left: _kGutter,
-              right: _kGutter,
-              child: NoticeBanner(state: widget.state),
-            ),
-
-          // ②b 未连接横幅（压在地图上、顶栏之下；见 [_linkBanner]）
-          if (showLink)
-            Positioned(
-              top: barTop +
-                  _barH +
-                  6 +
-                  (widget.state.noticeBanner
-                      ? NoticeBanner.stripHeight + 6
-                      : 0),
-              left: _kGutter,
-              right: _kGutter,
-              child: _linkBanner(widget.state),
-            ),
-
           // ③ 内容面板（可拖拽，只装内容；头部只有一根把手）
                   if (showSheet)
                     Positioned(
@@ -636,6 +603,39 @@ class _HomeShell2State extends State<HomeShell2>
                         ),
                       ),
                     ),
+
+          // ⑥ 浮层顶栏（画在各个页面之上）
+          Positioned(
+            top: barTop,
+            left: _kGutter,
+            right: _kGutter,
+            child: KeyedSubtree(key: _barKey, child: _topBarCluster()),
+          ),
+
+                  // ⑥a 公告横幅（压在地图上、顶栏之下；见 [NoticeBanner]）
+          //     放在未连接横幅**上面**：后者是更紧急的状态提示（发不出去），
+          //     离眼睛更近才对。两者的高度都已算进 topInset。
+          if (widget.state.noticeBanner)
+            Positioned(
+              top: barTop + _barH + 6,
+              left: _kGutter,
+              right: _kGutter,
+              child: NoticeBanner(state: widget.state),
+            ),
+
+          // ⑥b 未连接横幅（压在地图上、顶栏之下；见 [_linkBanner]）
+          if (showLink)
+            Positioned(
+              top: barTop +
+                  _barH +
+                  6 +
+                  (widget.state.noticeBanner
+                      ? NoticeBanner.stripHeight + 6
+                      : 0),
+              left: _kGutter,
+              right: _kGutter,
+              child: _linkBanner(widget.state),
+            ),
 
           // ④ 底部悬浮导航（固定位置，永不随内容移动）
           Positioned(
