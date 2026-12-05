@@ -359,16 +359,40 @@ class _HomePageState extends State<HomePage> {
   int _cachedPageTab = -1;
   String _cachedPageSearch = '';
   bool _cachedMapReady = false;
+  bool _cachedNoticeOn = false;
+  bool _cachedConnOn = false;
+
+  /// 未连接横幅是否显示（与 [_connBanner] 的判据保持一致）。
+  bool get _connBannerOn {
+    final st = widget.state;
+    return !st.connected || (st.connected && st.passcodeInvalid);
+  }
 
   Widget _page() {
+    final noticeOn = widget.state.noticeBanner;
+    final connOn = _connBannerOn;
     if (_cachedPageTab == _tab &&
         _cachedPageSearch == _search &&
-        _cachedMapReady == _mapReady) {
+        _cachedMapReady == _mapReady &&
+        _cachedNoticeOn == noticeOn &&
+        _cachedConnOn == connOn) {
       return _cachedPage!;
     }
     _cachedPageTab = _tab;
     _cachedPageSearch = _search;
     _cachedMapReady = _mapReady;
+    _cachedNoticeOn = noticeOn;
+    _cachedConnOn = connOn;
+
+    // 公告与连接横幅浮在页面之上，内容要给它们让位：
+    // 地图把让位量交给 MapPage（它自己的工具列/坐标条会整体下移），
+    // 其它页面在内容区留出同样的上下内边距。
+    final topInset = noticeOn ? NoticeBanner.stripHeight + 10 : 0.0;
+    final bottomInset = connOn ? (_compact ? 64.0 : 72.0) : 0.0;
+    Widget padRest(Widget w) => Padding(
+          padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
+          child: w,
+        );
     // IndexedStack：所有页面常驻不销毁。
     // 地图页（含矢量 style 缓存、相机位置）切换 tab 后保留，
     // 避免每次切回都重新加载瓦片/重建地图。
@@ -387,14 +411,16 @@ class _HomePageState extends State<HomePage> {
                   state: widget.state,
                   searchQuery: _search,
                   isActive: _tab == 0,
+                  topInset: topInset,
+                  bottomInset: bottomInset,
                 )
               : const SizedBox.shrink(),
-          StationsPage(state: widget.state, searchQuery: _search),
-          MessagesPage(state: widget.state, isActive: _tab == 2),
-          PacketsPage(state: widget.state),
+          padRest(StationsPage(state: widget.state, searchQuery: _search)),
+          padRest(MessagesPage(state: widget.state, isActive: _tab == 2)),
+          padRest(PacketsPage(state: widget.state)),
           // 卡片逐条淡入上移跟着页签走：它是常驻子页，不传这一条就会在开
           // 机那一刻把动画跑完，用户点开设置时什么都看不到。
-          SettingsPage(state: widget.state, isActive: _tab == 4),
+          padRest(SettingsPage(state: widget.state, isActive: _tab == 4)),
         ],
       ),
     );
