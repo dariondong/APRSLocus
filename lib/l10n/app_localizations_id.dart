@@ -11860,4 +11860,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get packetCopyFiltered => 'Salin hasil filter';
+
+  @override
+  String get mapSourcesTitle => 'Sumber data peta';
+
+  @override
+  String get mapSourcesDesc => 'Peta dasar dan ubin berasal dari layanan berikut (peta vektor dirender di klien); berkat mereka stasiun APRS bisa terlihat di peta.';
 }

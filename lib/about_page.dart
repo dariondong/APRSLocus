@@ -28,6 +28,10 @@ class AboutPage extends StatefulWidget {
 
 class _AboutPageState extends State<AboutPage>
     with TickerProviderStateMixin {
+  /// 作者本人头像（随包携带：与「代码贡献」那块同一套思路 ——
+  /// avatars.githubusercontent.com 国内时通时不通，头像榜不能整屏首字母）。
+  static const String _authorAvatarAsset = 'assets/avatars/dariondong.jpg';
+
   /// 分享通道：Android 调用系统分享面板（ACTION_SEND）
   static const _shareChannel = MethodChannel('com.aprslocus/share');
 
@@ -844,6 +848,92 @@ class _AboutPageState extends State<AboutPage>
                         ),
                         const SizedBox(height: 22),
 
+                        // ── 地图数据来源（**不止高德**：国内高德/腾讯/百度 +
+                        // 天地图 + 国际 OSM/CARTO/Esri/OpenTopo，各图源都要写清楚）──
+                        _sectionHeader(
+                          t.mapSourcesTitle,
+                          Icons.map_rounded,
+                          C.blue,
+                        ),
+                        const SizedBox(height: 12),
+                        SoftCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              // 品牌名保留原文（商标），右侧放域名，点击进官网
+                              _linkRow(
+                                icon: Icons.map_outlined,
+                                label: 'Amap',
+                                value: 'lbs.amap.com',
+                                url: 'https://lbs.amap.com/',
+                              ),
+                              _linkRow(
+                                icon: Icons.map_outlined,
+                                label: 'Tencent Maps',
+                                value: 'lbs.qq.com',
+                                url: 'https://lbs.qq.com/',
+                              ),
+                              _linkRow(
+                                icon: Icons.map_outlined,
+                                label: 'Baidu Maps',
+                                value: 'lbsyun.baidu.com',
+                                url: 'https://lbsyun.baidu.com/',
+                              ),
+                              _linkRow(
+                                icon: Icons.map_outlined,
+                                label: 'Tianditu',
+                                value: 'tianditu.gov.cn',
+                                url: 'https://www.tianditu.gov.cn/',
+                              ),
+                              _linkRow(
+                                icon: Icons.public_rounded,
+                                label: 'OpenStreetMap',
+                                value: 'openstreetmap.org',
+                                url: 'https://www.openstreetmap.org/copyright',
+                              ),
+                              _linkRow(
+                                icon: Icons.public_rounded,
+                                label: 'CARTO',
+                                value: 'carto.com',
+                                url: 'https://carto.com/attributions',
+                              ),
+                              _linkRow(
+                                icon: Icons.public_rounded,
+                                label: 'Esri',
+                                value: 'esri.com',
+                                url: 'https://www.esri.com/',
+                              ),
+                              _linkRow(
+                                icon: Icons.terrain_rounded,
+                                label: 'OpenTopoMap',
+                                value: 'opentopomap.org',
+                                url: 'https://opentopomap.org/',
+                              ),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(14, 10, 14, 2),
+                                child: Text(
+                                  t.mapSourcesDesc,
+                                  style: ts(11, c: C.grey, h: 1.5),
+                                ),
+                              ),
+                              // 版权声明本身是法律文本，按各图源要求原样保留
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(14, 2, 14, 12),
+                                child: Text(
+                                  '© OpenStreetMap contributors (ODbL) · '
+                                  '© CARTO · © Esri · '
+                                  '© OpenTopoMap (CC-BY-SA) · '
+                                  'Tianditu © NGCC',
+                                  style: ts(9.5, c: C.greyLight, h: 1.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+
                         // ── 致谢名单（测试成员 + AI 算力 + 赞助入口并成一节） ──
                         _sectionHeader(
                           t.creditsSection,
@@ -1365,6 +1455,8 @@ class _AboutPageState extends State<AboutPage>
               padding: const EdgeInsets.fromLTRB(16, 15, 14, 13),
               child: Row(
                 children: [
+                  _authorAvatar(),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1409,6 +1501,41 @@ class _AboutPageState extends State<AboutPage>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// 作者头像：44 的圆，外面一圈细边（与卡片描边同色），加载失败退回首字母。
+  Widget _authorAvatar() {
+    const size = 44.0;
+    // 内圈实际可用尺寸 = 44 - 2 * 1.5（描边内边距），fallback 按它给，
+    // 否则在 ClipOval 里会溢出（debug 下会报 overflow 斑马条）。
+    final inner = size - 3;
+    final fallback = Container(
+      width: inner,
+      height: inner,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: C.indigo.withValues(alpha: 0.9),
+      ),
+      alignment: Alignment.center,
+      child: Text('D', style: ts(16, c: Colors.white, w: FontWeight.w700)),
+    );
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: C.border),
+      ),
+      padding: const EdgeInsets.all(1.5),
+      child: ClipOval(
+        child: Image.asset(
+          _authorAvatarAsset,
+          fit: BoxFit.cover,
+          cacheWidth: (size * 3).round(),
+          errorBuilder: (_, __, ___) => fallback,
+        ),
       ),
     );
   }

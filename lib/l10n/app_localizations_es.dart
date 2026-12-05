@@ -11921,4 +11921,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get packetCopyFiltered => 'Copiar resultados filtrados';
+
+  @override
+  String get mapSourcesTitle => 'Fuentes de mapas';
+
+  @override
+  String get mapSourcesDesc => 'Los mapas base y las teselas provienen de los servicios siguientes (los mapas vectoriales se renderizan en el cliente); gracias a ellos las estaciones APRS pueden verse en un mapa.';
 }

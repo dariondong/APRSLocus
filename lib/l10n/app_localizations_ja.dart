@@ -11467,4 +11467,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get packetCopyFiltered => '絞り込み結果をコピー';
+
+  @override
+  String get mapSourcesTitle => '地図データ提供';
+
+  @override
+  String get mapSourcesDesc => '地図とタイルは以下のサービスによるものです（ベクター地図はクライアント側で描画）。APRS 局を地図で見られるのはこれらのおかげです。';
 }

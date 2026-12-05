@@ -5577,5 +5577,7 @@
   "packetLive": "实时刷新中",
   "packetPaused": "已暂停实时刷新",
   "packetResume": "恢复实时",
-  "packetCopyFiltered": "复制当前筛选结果"
+  "packetCopyFiltered": "复制当前筛选结果",
+  "mapSourcesTitle": "地图数据来源",
+  "mapSourcesDesc": "底图与瓦片来自以下服务，矢量地图由客户端实时渲染；感谢它们让 APRS 台站有地图可看。"
 }

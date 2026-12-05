@@ -4897,5 +4897,7 @@
   "packetLive": "Actualización en vivo",
   "packetPaused": "Actualizaciones en vivo en pausa",
   "packetResume": "Reanudar",
-  "packetCopyFiltered": "Copiar resultados filtrados"
+  "packetCopyFiltered": "Copiar resultados filtrados",
+  "mapSourcesTitle": "Fuentes de mapas",
+  "mapSourcesDesc": "Los mapas base y las teselas provienen de los servicios siguientes (los mapas vectoriales se renderizan en el cliente); gracias a ellos las estaciones APRS pueden verse en un mapa."
 }

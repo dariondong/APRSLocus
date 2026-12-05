@@ -5485,5 +5485,7 @@
   "packetLive": "即時重新整理",
   "packetPaused": "已暫停即時重新整理",
   "packetResume": "恢復即時",
-  "packetCopyFiltered": "複製目前篩選結果"
+  "packetCopyFiltered": "複製目前篩選結果",
+  "mapSourcesTitle": "地圖資料來源",
+  "mapSourcesDesc": "底圖與圖磚來自以下服務，向量地圖由客戶端即時渲染；感謝它們讓 APRS 電台有地圖可看。"
 }
