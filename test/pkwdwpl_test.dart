@@ -37,7 +37,7 @@ void main() {
     });
   });
 
-  group('Yaesu / NMEA 标准 $GPWPL（用户实际抓包）', () {
+  group(r'Yaesu / NMEA 标准 $GPWPL（用户实际抓包）', () {
     // 样本来自实际串口抓包（Quansheng UV K1 的 APRS TX 应用 / Yaesu 电台），
     // 老版本只认 $PKWDWPL，于是这些行全被当成「其它 NMEA 语句」忽略。
     const line = r'$GPWPL,3440.81,N,11225.98,E,BD6JQR-7*26';
@@ -82,7 +82,7 @@ void main() {
       expect(badCoord.error, PkwdwplErrorCode.badCoordinate);
     });
 
-    test('$GPGGA 等其它语句仍被拒绝', () {
+    test(r'$GPGGA 等其它语句仍被拒绝', () {
       expect(PkwdwplParser.isWaypointLine(r'$GPGGA,123519,4807.038,N'),
           isFalse);
       expect(PkwdwplParser.parse(r'$GPGGA,123519,4807.038,N').error,
