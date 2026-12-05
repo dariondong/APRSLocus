@@ -1,5 +1,19 @@
 # 更新日志
 
+## [2.2.26] - 2026-12-05
+
+### 优化
+
+- **设了背景图时，组件不再是一块块白底**：卡片默认不透明度 0.85 → 0.55，顶栏/侧栏/底栏上限 0.97 → 0.88，公告条与工具钮这类小浮层 0.72 → 0.50，搜索框/统计胶囊等控件底 0.50 → 0.38；输入框也改用更透的控件底。背景图能透出来更多，仍可用主题里的「不透明度」滑杆继续微调。材质（磨砂玻璃 / 云母）档位的基准不变。
+- **关于页「开源与许可」不再只提高德地图**：原来那一格写死「高德地图」，实际图源不止一家；现在改成「地图图源」，说明里列全 高德 · 腾讯 · 百度 · 天地图 · OpenStreetMap · CARTO · Esri · OpenTopoMap（上一节「地图数据来源」仍是逐家带官网链接的列表）。
+
+## [2.2.26] - 2026-12-05 (English)
+
+### Improved
+
+- **With a background image, surfaces are no longer solid white blocks**: card opacity 0.85 → 0.55, top bar / sidebar / bottom nav capped at 0.88 instead of 0.97, small floating surfaces such as the announcement strip and tool buttons 0.72 → 0.50, control fills (search box, stats pill) 0.50 → 0.38, and input fields now use the more translucent control fill. The background image shows through much more, and the theme's opacity slider still fine-tunes it. Material presets (frosted glass / mica) keep their original baselines.
+- **The About page "Open source & licenses" section no longer mentions only Amap**: that cell used to say "AMap / Map tile service", but more than one map source is used; it is now "Map sources", listing Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap (the "Map data sources" section above still lists each provider with its own link).
+
 ## [2.2.25] - 2026-12-05
 
 ### 新增
