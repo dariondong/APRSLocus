@@ -427,10 +427,40 @@ class _OnAirCardsState extends State<OnAirCards> {
                 child: Text(s.onAirEmpty, style: ts(12, c: C.grey)),
               )
             else
-              for (final f in list) _friendRow(f),
+              _friendList(list),
           ],
         ),
       ],
+    );
+  }
+
+  /// 友台列表。
+  ///
+  /// 人多的时候（APRS-IS 上在线几百位守听友台很常见）**不能把每一行都塞进
+  /// Column**：外层 `ListenableBuilder` 监听整个 AppState，每收到一个包就可能
+  /// 重建一次，而每行的长文本又是自动横向滚动的（一行一个 Ticker）——
+  /// 全量构建 + 几百个 Ticker 一起转，就是「打开很卡、滚动也卡」的来源。
+  ///
+  /// 行数少时仍让卡片自适应高度；超过一屏就固定高度、交给
+  /// [ListView.builder] 懒加载，只构建可见的那几行（行高不一时不能用
+  /// itemExtent，所以高度是固定的容器、不是每行定高）。
+  Widget _friendList(List<OnAirFriend> list) {
+    if (list.length <= 8) {
+      return ListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        itemCount: list.length,
+        itemBuilder: (_, i) => _friendRow(list[i]),
+      );
+    }
+    return SizedBox(
+      height: 420,
+      child: ListView.builder(
+        padding: EdgeInsets.zero,
+        itemCount: list.length,
+        itemBuilder: (_, i) => _friendRow(list[i]),
+      ),
     );
   }
 
