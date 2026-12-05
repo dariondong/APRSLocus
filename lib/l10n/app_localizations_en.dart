@@ -11842,4 +11842,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get packetCopyFiltered => 'Copy filtered results';
+
+  @override
+  String get mapSourcesTitle => 'Map data sources';
+
+  @override
+  String get mapSourcesDesc => 'Base maps and tiles come from the services below (vector maps are rendered on the client); thanks to them APRS stations can be seen on a map.';
 }

@@ -4897,5 +4897,7 @@
   "packetLive": "Pembaruan langsung",
   "packetPaused": "Pembaruan langsung dijeda",
   "packetResume": "Lanjutkan",
-  "packetCopyFiltered": "Salin hasil filter"
+  "packetCopyFiltered": "Salin hasil filter",
+  "mapSourcesTitle": "Sumber data peta",
+  "mapSourcesDesc": "Peta dasar dan ubin berasal dari layanan berikut (peta vektor dirender di klien); berkat mereka stasiun APRS bisa terlihat di peta."
 }

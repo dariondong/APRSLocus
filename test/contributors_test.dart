@@ -79,6 +79,10 @@ void main() {
   });
 
   group('内置快照（离线时的默认名单）', () {
+    test('作者头像也随包携带（关于页名片卡用）', () {
+      expect(File('assets/avatars/dariondong.jpg').existsSync(), isTrue);
+    });
+
     test('非空、没有所有者、没有重复账号', () {
       expect(Contributors.kSnapshot, isNotEmpty);
       final logins = Contributors.kSnapshot.map((e) => e.login.toLowerCase());

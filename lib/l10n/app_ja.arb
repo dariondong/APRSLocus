@@ -4897,5 +4897,7 @@
   "packetLive": "リアルタイム更新中",
   "packetPaused": "リアルタイム更新を一時停止",
   "packetResume": "再開",
-  "packetCopyFiltered": "絞り込み結果をコピー"
+  "packetCopyFiltered": "絞り込み結果をコピー",
+  "mapSourcesTitle": "地図データ提供",
+  "mapSourcesDesc": "地図とタイルは以下のサービスによるものです（ベクター地図はクライアント側で描画）。APRS 局を地図で見られるのはこれらのおかげです。"
 }

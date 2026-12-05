@@ -20797,6 +20797,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'复制当前筛选结果'**
   String get packetCopyFiltered;
+
+  /// No description provided for @mapSourcesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图数据来源'**
+  String get mapSourcesTitle;
+
+  /// No description provided for @mapSourcesDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'底图与瓦片来自以下服务，矢量地图由客户端实时渲染；感谢它们让 APRS 台站有地图可看。'**
+  String get mapSourcesDesc;
 }
 
 class _AppLocalizationsDelegate
