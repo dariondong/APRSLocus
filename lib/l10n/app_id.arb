@@ -4899,5 +4899,7 @@
   "packetResume": "Lanjutkan",
   "packetCopyFiltered": "Salin hasil filter",
   "mapSourcesTitle": "Sumber data peta",
-  "mapSourcesDesc": "Peta dasar dan ubin berasal dari layanan berikut (peta vektor dirender di klien); berkat mereka stasiun APRS bisa terlihat di peta."
+  "mapSourcesDesc": "Peta dasar dan ubin berasal dari layanan berikut (peta vektor dirender di klien); berkat mereka stasiun APRS bisa terlihat di peta.",
+  "osMapSources": "Sumber peta",
+  "osMapSourcesDesc": "Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap"
 }

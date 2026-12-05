@@ -11334,6 +11334,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mapSourcesDesc => '底图与瓦片来自以下服务，矢量地图由客户端实时渲染；感谢它们让 APRS 台站有地图可看。';
+
+  @override
+  String get osMapSources => '地图图源';
+
+  @override
+  String get osMapSourcesDesc => '高德 · 腾讯 · 百度 · 天地图 · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22665,4 +22671,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mapSourcesDesc => '底圖與圖磚來自以下服務，向量地圖由客戶端即時渲染；感謝它們讓 APRS 電台有地圖可看。';
+
+  @override
+  String get osMapSources => '地圖圖源';
+
+  @override
+  String get osMapSourcesDesc => '高德 · 騰訊 · 百度 · 天地圖 · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 }

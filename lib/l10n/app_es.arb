@@ -4899,5 +4899,7 @@
   "packetResume": "Reanudar",
   "packetCopyFiltered": "Copiar resultados filtrados",
   "mapSourcesTitle": "Fuentes de mapas",
-  "mapSourcesDesc": "Los mapas base y las teselas provienen de los servicios siguientes (los mapas vectoriales se renderizan en el cliente); gracias a ellos las estaciones APRS pueden verse en un mapa."
+  "mapSourcesDesc": "Los mapas base y las teselas provienen de los servicios siguientes (los mapas vectoriales se renderizan en el cliente); gracias a ellos las estaciones APRS pueden verse en un mapa.",
+  "osMapSources": "Fuentes de mapas",
+  "osMapSourcesDesc": "Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap"
 }

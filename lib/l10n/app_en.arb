@@ -4899,5 +4899,7 @@
   "packetResume": "Resume live",
   "packetCopyFiltered": "Copy filtered results",
   "mapSourcesTitle": "Map data sources",
-  "mapSourcesDesc": "Base maps and tiles come from the services below (vector maps are rendered on the client); thanks to them APRS stations can be seen on a map."
+  "mapSourcesDesc": "Base maps and tiles come from the services below (vector maps are rendered on the client); thanks to them APRS stations can be seen on a map.",
+  "osMapSources": "Map sources",
+  "osMapSourcesDesc": "Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap"
 }

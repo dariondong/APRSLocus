@@ -20809,6 +20809,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'底图与瓦片来自以下服务，矢量地图由客户端实时渲染；感谢它们让 APRS 台站有地图可看。'**
   String get mapSourcesDesc;
+
+  /// No description provided for @osMapSources.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图图源'**
+  String get osMapSources;
+
+  /// No description provided for @osMapSourcesDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'高德 · 腾讯 · 百度 · 天地图 · OpenStreetMap · CARTO · Esri · OpenTopoMap'**
+  String get osMapSourcesDesc;
 }
 
 class _AppLocalizationsDelegate

@@ -11927,4 +11927,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mapSourcesDesc => 'Los mapas base y las teselas provienen de los servicios siguientes (los mapas vectoriales se renderizan en el cliente); gracias a ellos las estaciones APRS pueden verse en un mapa.';
+
+  @override
+  String get osMapSources => 'Fuentes de mapas';
+
+  @override
+  String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 }
