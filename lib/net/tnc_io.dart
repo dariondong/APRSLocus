@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+import 'serial_win32.dart';
 
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
@@ -471,16 +472,24 @@ class TncNativeBle implements TncTransport {
 /// ─── Windows / Linux / macOS：串口 TNC ───
 ///
 /// 说明：APRS 的串口 TNC（如 Kenwood、Yaesu 内置 TNC、Direwolf 直连）走
-/// 标准 KISS-over-serial。Dart 的 `dart:io` 没有串口 API（无法设置波特率），
-/// 所以这里**读写各持一个句柄**：Linux/macOS 的 tty 设备支持重复打开，
-/// Linux/macOS 可用；Windows 的 COM 口是独占设备，第二次打开会失败 ——
-/// 此时返回明确的错误提示，而不是静默不工作。
+/// 标准 KISS-over-serial。
+///
+/// * **Windows**：`dart:io` 的 `FileMode.append/write` 对 COM 口用
+///   `OPEN_ALWAYS/CREATE_ALWAYS`，写句柄必打不开（表现为「COM 口列出来了，
+///   但一点连接就失败」）。所以 Windows 走 [serial_win32.dart] 的
+///   `dart:ffi` 实现：按 MSDN 对通信资源的要求 `OPEN_EXISTING` + 共享模式 0，
+///   **单句柄**同时收发。
+/// * **Linux / macOS**：tty 设备支持重复打开，继续用 `dart:io` 读写各持一个句柄。
 ///
 /// 波特率由操作系统/驱动决定（蓝牙 SPP 无波特率概念；USB 串口通常沿用
 /// 驱动默认值），如需精确控制请在系统设备管理器里设置。
 class TncDesktopSerial implements TncTransport {
   RandomAccessFile? _read;
   RandomAccessFile? _write;
+
+  /// Windows 用 FFI 单句柄串口（见 serial_win32.dart）；Linux/macOS 为 null。
+  Win32Serial? _win;
+  Win32Serial? _winTx;
   bool _closing = false;
 
   @override
@@ -561,10 +570,16 @@ class TncDesktopSerial implements TncTransport {
     } catch (_) {}
     try {
       final r = await Process.run('mode', const []);
-      final re = RegExp(r'^(COM\d+):', multiLine: true);
+      // `mode`（不带参数）的输出形如「Status for device COM3:」，COM 名**不在
+      // 行首**；只匹配行首会得到空列表 —— PowerShell 一失败就表现为「枚举不到
+      // 任何串口」。两种形状都认。
+      final re = RegExp(r'(?:Status for device\s+)?\b(COM\d+):');
       final out = <TncDevice>[];
+      final seen = <String>{};
       for (final m in re.allMatches('${r.stdout}')) {
-        out.add(TncDevice(id: m.group(1)!, kind: 'serial'));
+        final id = m.group(1)!;
+        if (!seen.add(id)) continue;
+        out.add(TncDevice(id: id, kind: 'serial'));
       }
       return out;
     } catch (_) {
@@ -585,6 +600,11 @@ class TncDesktopSerial implements TncTransport {
 
   Future<String?> connect(TncDevice device) async {
     await disconnect();
+    // Windows：COM 口是独占通信资源，必须 OPEN_EXISTING + 共享模式 0，
+    // dart:io 的 FileMode 满足不了（写句柄必失败）—— 走 dart:ffi。
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      return _connectWindows(device);
+    }
     // 串口参数（波特率 / 8N1 / raw）：dart:io 没有串口 API，但**系统有工具** ——
     // Linux `stty -F`、macOS `stty -f`、Windows `mode COMx: BAUD=...`。
     // 先设好再开句柄：这些工具自己开一次设备、设参数、关闭，而 tty 参数
@@ -629,6 +649,53 @@ class TncDesktopSerial implements TncTransport {
     return null;
   }
 
+  /// Windows 串口连接：先设串口参数（mode），再用 FFI 打开单句柄读写口。
+  Future<String?> _connectWindows(TncDevice device) async {
+    final berr = await _applySerialParams(device);
+    if (berr != null) onStatus?.call('串口参数未设置：$berr');
+    final port = openWin32Serial(
+      device.id,
+      onBytes: (b) => onBytes?.call(b),
+      onStatus: (m) => onStatus?.call(m),
+      onClosed: () {
+        if (_closing) return;
+        connected = false;
+        onClosed?.call();
+      },
+    );
+    if (port == null) {
+      // 用 open-read-failed 这个错误码：界面已有对应文案；具体 Win32 原因
+      // 跟在冒号后面，会进链路详情与调试日志。
+      return 'open-read-failed: ${win32ErrorText(Win32Serial.lastError)}';
+    }
+    _win = port;
+    // 发射专用串口（issue #14）：另配了 COM 口时单独打开一个只发句柄。
+    final txId = device.txSerialId;
+    if (txId.isNotEmpty && txId != device.id) {
+      final terr = await _applySerialParams(
+        TncDevice(id: txId, name: txId, kind: device.kind, baud: device.baud),
+      );
+      if (terr != null) onStatus?.call('发射串口参数未设置：$terr');
+      final tx = openWin32Serial(
+        txId,
+        onBytes: (_) {},
+        onStatus: (m) => onStatus?.call('发射串口：$m'),
+        onClosed: () {},
+        read: false,
+      );
+      if (tx == null) {
+        onStatus?.call(
+          '发射串口打开失败：${win32ErrorText(Win32Serial.lastError)}',
+        );
+      } else {
+        _winTx = tx;
+      }
+    }
+    _closing = false;
+    connected = true;
+    return null;
+  }
+
   Future<void> _readLoop() async {
     final raf = _read;
     if (raf == null) return;
@@ -655,6 +722,20 @@ class TncDesktopSerial implements TncTransport {
   Future<void> disconnect() async {
     _closing = true;
     connected = false;
+    final win = _win;
+    final winTx = _winTx;
+    _win = null;
+    _winTx = null;
+    if (win != null) {
+      try {
+        await win.close();
+      } catch (_) {}
+    }
+    if (winTx != null) {
+      try {
+        await winTx.close();
+      } catch (_) {}
+    }
     final r = _read;
     final w = _write;
     _read = null;
@@ -669,6 +750,12 @@ class TncDesktopSerial implements TncTransport {
 
   @override
   void send(Uint8List bytes) {
+    final win = _winTx ?? _win;
+    if (win != null) {
+      win.write(bytes);
+      onTxAck?.call(bytes.length);
+      return;
+    }
     final w = _write;
     if (w == null) {
       onStatus?.call('串口未打开，丢弃 ${bytes.length} 字节');
