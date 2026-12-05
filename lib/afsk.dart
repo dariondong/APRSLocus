@@ -18,14 +18,16 @@
 ///   * 帧定界：flag 0x7E（HDLC 位反转后仍是自身，故收发方向无关）。
 ///
 /// 解调算法（确定性、可单测，不依赖任何平台音频 API）：
-///   ① 一阶高通去直流（声卡常有直流偏置）；
-///   ② 一比特长滑窗**复数相关**：分别求 1200 Hz 与 2200 Hz 的能量，
-///      判别量 d = |corr(1200)|² − |corr(2200)|²（d > 0 判标号）；
-///   ③ 数字锁相（DPLL）：d 过零点即「比特中心」（因果滑窗带来半比特群时延），
-///      用误差按比例微调相位，几十个前导 flag 内即可锁定；
-///   ④ 相位归零处取样 → NRZI 解码 → HDLC 解填充 → FCS 校验 → AX.25 帧。
+///   ① 前端带通 FIR（mark/space 两侧各留 0.155×baud）先去带外噪声与直流；
+///   ② 分别与 mark / space 复本振混频，再用 RRC 低通取 I/Q 包络
+///      （宽度 2.8 符号、滚降 0.2，抑制码间干扰）；
+///   ③ 两路包络各做峰值/谷值 AGC 后相减（归一化判决量），
+///      不再直接比较两路原始能量 —— 前级去加重不一致时也不会判偏；
+///   ④ 判决量过零点牵引 DPLL，在比特中心取样 → NRZI → HDLC 解填充 →
+///      FCS 校验 → AX.25 帧。
 ///
-/// 参考实现：Bell 202 / AX.25（APRS101 第 9 章）、Dire Wolf、
+/// 参考实现：Bell 202 / AX.25（APRS101 第 9 章）、Dire Wolf 1.7 的
+/// 「profile A」解调器（WB2OSZ, GPL-2+，本实现按其公开算法重写）、
 /// `kiss.c`（Phil Karn KA9Q）。
 library;
 
@@ -360,24 +362,58 @@ class AfskModulator {
 ///
 /// 使用方式（流式）：不断 `feed` / `feedBytes`，解出的帧通过 [onFrame] 回调
 /// 或返回值拿到。内部状态可长期保持 —— 相邻报文共享 DPLL 相位，锁定更快。
+///
+/// ─── 解调算法（参考 Dire Wolf 1.7 的「profile A」, WB2OSZ, GPL-2+）───
+///
+/// 旧实现是「一比特滑窗复数相关 + 相关能量差分 + 单极点 PLL」，干净信号没问题，
+/// 但弱信号下有两个先天缺口：**前端没有带通**（噪声全进相关器），以及
+/// **直接比较两路相关能量**（前级去加重不一致时 mark/space 幅度会被做偏）。
+///
+/// 现在按 Dire Wolf 的做法重写：
+///   ① **前端带通 FIR**：`mark − 0.155×baud` ~ `space + 0.155×baud`
+///      （1200bd 时 1014~2386 Hz），约 10.4 个符号长、矩形窗、中频归一化。
+///      先把带外噪声/语音/直流滤掉 —— 弱信号下这是最值钱的一步；
+///   ② **两路复本振混频 + RRC 低通**：分别与 1200 / 2200 Hz 混频，
+///      再走 RRC（宽度 2.8 符号、滚降 0.2）取 I/Q 包络，抑制码间干扰；
+///   ③ **两路峰值/谷值 AGC**（快攻 0.70 / 慢放 0.00009）：把两路包络归一到
+///      同一量级（各约 −0.5~+0.5），两路差异（去加重、滤波不匹配）不再影响判决；
+///   ④ **归一化判决量** `mark_norm − space_norm` 的过零点牵引 DPLL，
+///      在比特中心取样 → NRZI 解码 → HDLC 解填充 → FCS 校验。
+///
+/// 本地基准见 `tool/afsk_bench.dart`（纯 Dart，可直接 `dart run`）：
+/// 旧实现在 SNR 0dB 时几乎全丢，新实现在同一基准上明显更高（具体数字见该脚本输出）。
 class AfskDemodulator {
   AfskDemodulator(this.params, {this.onFrame}) {
-    final n = params.samplesPerBit.round();
-    _n = n < 4 ? 4 : n;
-    _spb = params.samplesPerBit;
-    _ring = Float64List(_n);
-    _cos1 = Float64List(_n);
-    _sin1 = Float64List(_n);
-    _cos2 = Float64List(_n);
-    _sin2 = Float64List(_n);
-    final w1 = 2 * math.pi * params.markHz / params.sampleRate;
-    final w2 = 2 * math.pi * params.spaceHz / params.sampleRate;
-    for (var k = 0; k < _n; k++) {
-      _cos1[k] = math.cos(w1 * k);
-      _sin1[k] = math.sin(w1 * k);
-      _cos2[k] = math.cos(w2 * k);
-      _sin2[k] = math.sin(w2 * k);
-    }
+    final sr = params.sampleRate.toDouble();
+    _sps = params.samplesPerBit;
+    if (_sps < 4) _sps = 4;
+
+    // ① 前端带通：f1 = mark − 0.155·baud，f2 = space + 0.155·baud
+    final baud = params.baud;
+    final lo = (params.markHz < params.spaceHz ? params.markHz : params.spaceHz) -
+        0.155 * baud;
+    final hi = (params.markHz > params.spaceHz ? params.markHz : params.spaceHz) +
+        0.155 * baud;
+    var preTaps = (10.42 * _sps).round();
+    if (preTaps.isEven) preTaps++;
+    if (preTaps < 31) preTaps = 31;
+    _preTaps = preTaps;
+    _preCoeffs = _bandpass(lo / sr, hi / sr, preTaps);
+    _preRing = Float64List(preTaps);
+
+    // ② RRC 低通：宽度 2.8 符号、滚降 0.2
+    var rrcTaps = (2.80 * _sps).round();
+    if (rrcTaps.isEven) rrcTaps++;
+    if (rrcTaps < 9) rrcTaps = 9;
+    _rrcTaps = rrcTaps;
+    _rrcCoeffs = _rrcLowpass(2.8, 0.20, _sps);
+    _mI = Float64List(rrcTaps);
+    _mQ = Float64List(rrcTaps);
+    _sI = Float64List(rrcTaps);
+    _sQ = Float64List(rrcTaps);
+
+    _mDelta = 2 * math.pi * params.markHz / sr;
+    _sDelta = 2 * math.pi * params.spaceHz / sr;
     _hdlc = HdlcDecoder();
   }
 
@@ -386,23 +422,32 @@ class AfskDemodulator {
   /// 解出一帧（不含 FCS 的 AX.25 帧）
   void Function(Uint8List frame)? onFrame;
 
-  late final int _n; // 相关窗口长度（≈1 比特整点数）
-  late final double _spb; // 每比特采样数（可为小数，DPLL 用它）
-  late final Float64List _ring;
-  late final Float64List _cos1;
-  late final Float64List _sin1;
-  late final Float64List _cos2;
-  late final Float64List _sin2;
+  late final double _sps; // 每比特采样数（可为小数，如 22050 / 1200 = 18.375）
+  late final int _preTaps;
+  late final Float64List _preCoeffs;
+  late final Float64List _preRing;
+  late final int _rrcTaps;
+  late final Float64List _rrcCoeffs;
+  late final Float64List _mI, _mQ, _sI, _sQ;
+  late final double _mDelta, _sDelta;
+
+  int _preIdx = 0;
+  int _rrcIdx = 0;
+  double _mPhase = 0;
+  double _sPhase = 0;
   late final HdlcDecoder _hdlc;
 
-  int _idx = 0;
-  // 一阶高通（去直流）
-  double _x1 = 0;
-  double _y1 = 0;
-  // DPLL：相位以采样点计，0 = 比特边界（取样点），_spb/2 = 比特中心（过零点）
+  // AGC（每路一套峰值/谷值）
+  double _mPeak = 0, _mValley = 0;
+  double _sPeak = 0, _sValley = 0;
+
+  // DPLL：相位以采样点计，取样点 = 相位回绕处（比特中心）
   double _phase = 0;
-  int _lastSign = 0;
-  int _lastTone = -1;
+  int _lastSign = 0; // 判决量的符号（DPLL 过零牵引用）
+  int _lastTone = -1; // NRZI 的上一个音调（-1 = 还没收到第一个比特）
+  bool _synced = false;
+  int _goodRun = 0;
+  int _badRun = 0;
 
   // 电平/质量指标（供 UI 电平表与日志）
   double _level = 0;
@@ -424,14 +469,16 @@ class AfskDemodulator {
 
   /// DPLL 是否已锁定（有信号且相位误差稳定）
   bool get synced => _synced;
-  bool _synced = false;
-  int _goodRun = 0;
-  int _badRun = 0;
 
   void reset() {
-    _idx = 0;
-    _x1 = 0;
-    _y1 = 0;
+    _preIdx = 0;
+    _rrcIdx = 0;
+    _mPhase = 0;
+    _sPhase = 0;
+    _mPeak = 0;
+    _mValley = 0;
+    _sPeak = 0;
+    _sValley = 0;
     _phase = 0;
     _lastSign = 0;
     _lastTone = -1;
@@ -440,6 +487,11 @@ class AfskDemodulator {
     _synced = false;
     _goodRun = 0;
     _badRun = 0;
+    _fill(_preRing, 0);
+    _fill(_mI, 0);
+    _fill(_mQ, 0);
+    _fill(_sI, 0);
+    _fill(_sQ, 0);
     _hdlc.reset();
   }
 
@@ -475,64 +527,101 @@ class AfskDemodulator {
   }
 
   void _processSample(double x) {
-    // ① 去直流：声卡/电台线路输入常带直流偏置，会压缩相关器动态范围
-    final y = x - _x1 + 0.995 * _y1;
-    _x1 = x;
-    _y1 = y;
-    _ring[_idx] = y;
-    // ② 一比特长滑窗复数相关（环形缓冲顺序读取，避免取模）
-    double c1 = 0, s1 = 0, c2 = 0, s2 = 0;
-    var j = _idx;
-    for (var k = 0; k < _n; k++) {
-      final v = _ring[j];
-      c1 += v * _cos1[k];
-      s1 += v * _sin1[k];
-      c2 += v * _cos2[k];
-      s2 += v * _sin2[k];
-      if (--j < 0) j = _n - 1;
-    }
-    _idx++;
-    if (_idx >= _n) _idx = 0;
-    final m1 = c1 * c1 + s1 * s1;
-    final m2 = c2 * c2 + s2 * s2;
-    final d = m1 - m2;
-    // 电平：满幅单音相关幅度 ≈ N/2，故 /(N/2) 归一到 0~1
-    final half = _n / 2.0;
-    final lv = math.sqrt(m1 + m2) / half;
+    // ① 前端带通（直流/语音/带外噪声在这里就被滤掉）
+    var fsam = _convolveInto(_preRing, _preTaps, _preIdx, x, _preCoeffs);
+    if (++_preIdx >= _preTaps) _preIdx = 0;
+
+    // ② 两路混频 + RRC 低通
+    final mCos = math.cos(_mPhase);
+    final mSin = math.sin(_mPhase);
+    final sCos = math.cos(_sPhase);
+    final sSin = math.sin(_sPhase);
+    _mPhase += _mDelta;
+    if (_mPhase >= 2 * math.pi) _mPhase -= 2 * math.pi;
+    _sPhase += _sDelta;
+    if (_sPhase >= 2 * math.pi) _sPhase -= 2 * math.pi;
+
+    final mI = _convolveInto(_mI, _rrcTaps, _rrcIdx, fsam * mCos, _rrcCoeffs);
+    final mQ = _convolveInto(_mQ, _rrcTaps, _rrcIdx, fsam * mSin, _rrcCoeffs);
+    final sI = _convolveInto(_sI, _rrcTaps, _rrcIdx, fsam * sCos, _rrcCoeffs);
+    final sQ = _convolveInto(_sQ, _rrcTaps, _rrcIdx, fsam * sSin, _rrcCoeffs);
+    if (++_rrcIdx >= _rrcTaps) _rrcIdx = 0;
+
+    final mAmp = math.sqrt(mI * mI + mQ * mQ);
+    final sAmp = math.sqrt(sI * sI + sQ * sQ);
+
+    // 电平表：混频把幅度减半（复单边带），×2 归一到「满幅单音 ≈ 1」
+    final lv = 2.0 * (mAmp > sAmp ? mAmp : sAmp);
     _level = lv > 1.0 ? 1.0 : lv;
     if (_level > _peak) {
       _peak = _level;
     } else {
       _peak *= 0.9995;
     }
-    // ③ DPLL：d 过零 = 比特中心（因果窗半比特群时延）；相位在 0（边界）取样
-    final sign = d > 0 ? 1 : (d < 0 ? -1 : _lastSign);
+
+    // ③ 两路 AGC（快攻 / 慢放），把 mark、space 归一到同一量级
+    final mNorm = _agc(mAmp, _mPeak, _mValley);
+    if (mAmp >= _mPeak) {
+      _mPeak = mAmp * 0.70 + _mPeak * 0.30;
+    } else {
+      _mPeak = mAmp * 0.00009 + _mPeak * 0.99991;
+    }
+    if (mAmp <= _mValley) {
+      _mValley = mAmp * 0.70 + _mValley * 0.30;
+    } else {
+      _mValley = mAmp * 0.00009 + _mValley * 0.99991;
+    }
+    final sNorm = _agc(sAmp, _sPeak, _sValley);
+    if (sAmp >= _sPeak) {
+      _sPeak = sAmp * 0.70 + _sPeak * 0.30;
+    } else {
+      _sPeak = sAmp * 0.00009 + _sPeak * 0.99991;
+    }
+    if (sAmp <= _sValley) {
+      _sValley = sAmp * 0.70 + _sValley * 0.30;
+    } else {
+      _sValley = sAmp * 0.00009 + _sValley * 0.99991;
+    }
+
+    // ④ 判决量：两路归一化幅度之差（约 −1~+1）
+    final demodOut = mNorm - sNorm;
+    final sign = demodOut > 0 ? 1 : (demodOut < 0 ? -1 : 0);
+
+    // DPLL：过零（音调切换）牵引，相位回绕处（比特中心）取样
     if (sign != 0 && _lastSign != 0 && sign != _lastSign) {
-      var err = _spb / 2 - _phase; // 理想相位 = 半比特
-      if (err > _spb / 2) {
-        err -= _spb;
-      } else if (err < -_spb / 2) {
-        err += _spb;
+      var err = _phase - _sps / 2; // 理想：切换点落在两个取样点中间
+      if (err > _sps / 2) {
+        err -= _sps;
+      } else if (err < -_sps / 2) {
+        err += _sps;
       }
-      // 只在「离理想位置不远」时牵引，避免锁到噪声引起的假过零
-      if (err.abs() < _spb * 0.35) {
-        _phase += err * 0.22;
+      // 搜索期拉得动，锁定后只做小幅修正，避免噪声把相位拽跑
+      final gain = _synced ? 0.055 : 0.20;
+      _phase -= err * gain;
+      if (err.abs() < _sps * 0.18) {
         _goodRun++;
         _badRun = 0;
         if (_goodRun > 24) _synced = true;
+      } else {
+        _badRun++;
+        if (_badRun > 40) {
+          _synced = false;
+          _goodRun = 0;
+        }
       }
     } else {
       _badRun++;
-      if (_badRun > 200) {
+      if (_badRun > 400) {
         _synced = false;
         _goodRun = 0;
       }
     }
-    _lastSign = sign;
+    if (sign != 0) _lastSign = sign;
+
     _phase += 1.0;
-    if (_phase >= _spb) {
-      _phase -= _spb;
-      final tone = d > 0 ? 1 : 0;
+    if (_phase >= _sps) {
+      _phase -= _sps;
+      final tone = demodOut > 0 ? 1 : 0;
       if (_lastTone < 0) {
         _lastTone = tone;
       } else {
@@ -544,5 +633,99 @@ class AfskDemodulator {
         if (before && !_hdlc.inFrame) _badFrames++;
       }
     }
+  }
+
+  /// 峰值/谷值 AGC：把输入线性归一到 −0.5~+0.5（Dire Wolf 同款做法）
+  double _agc(double v, double peak, double valley) {
+    if (peak <= valley + 1e-12) return 0.0;
+    var x = v;
+    if (x > peak) x = peak;
+    if (x < valley) x = valley;
+    return (x - 0.5 * (peak + valley)) / (peak - valley);
+  }
+
+  void _fill(Float64List a, double v) {
+    for (var i = 0; i < a.length; i++) {
+      a[i] = v;
+    }
+  }
+
+  /// 环形缓冲写入 + 卷积。返回「最新采样经过滤波后」的值。
+  double _convolveInto(
+      Float64List ring, int taps, int idx, double sample, Float64List coeffs) {
+    ring[idx] = sample;
+    var sum = 0.0;
+    var j = idx;
+    for (var k = 0; k < taps; k++) {
+      sum += ring[j] * coeffs[k];
+      if (--j < 0) j = taps - 1;
+    }
+    return sum;
+  }
+
+  /// 带通 FIR（矩形窗，中频归一化）——与 Dire Wolf `gen_bandpass` 同式。
+  static Float64List _bandpass(double f1, double f2, int taps) {
+    final c = Float64List(taps);
+    final center = 0.5 * (taps - 1);
+    for (var j = 0; j < taps; j++) {
+      final d = j - center;
+      final double sinc;
+      if (d == 0) {
+        sinc = 2 * (f2 - f1);
+      } else {
+        sinc = math.sin(2 * math.pi * f2 * d) / (math.pi * d) -
+            math.sin(2 * math.pi * f1 * d) / (math.pi * d);
+      }
+      c[j] = sinc; // 矩形窗（Dire Wolf BP_WINDOW_TRUNCATED）
+    }
+    // 中频归一化（不能按 DC 归一化：带通在 DC 的增益就是 0）
+    final w = 2 * math.pi * (f1 + f2) / 2;
+    var g = 0.0;
+    for (var j = 0; j < taps; j++) {
+      g += 2 * c[j] * math.cos((j - center) * w);
+    }
+    if (g.abs() > 1e-12) {
+      for (var j = 0; j < taps; j++) {
+        c[j] /= g;
+      }
+    }
+    return c;
+  }
+
+  /// 根升余弦低通（DC 归一化为 1）
+  static Float64List _rrcLowpass(double widthSym, double rolloff, double sps) {
+    var taps = (widthSym * sps).round();
+    if (taps.isEven) taps++;
+    if (taps < 9) taps = 9;
+    final c = Float64List(taps);
+    final center = (taps - 1) / 2.0;
+    for (var k = 0; k < taps; k++) {
+      final t = (k - center) / sps;
+      final a = rolloff;
+      final double sinc;
+      if (t.abs() < 1e-3) {
+        sinc = 1.0;
+      } else {
+        sinc = math.sin(math.pi * t) / (math.pi * t);
+      }
+      final double window;
+      if ((a * t).abs() > 0.499 && (a * t).abs() < 0.501) {
+        window = math.pi / 4;
+      } else {
+        window = math.cos(math.pi * a * t) /
+            (1 - math.pow(2 * a * t, 2)).toDouble();
+      }
+      c[k] = sinc * window;
+    }
+    var sum = 0.0;
+    for (var k = 0; k < taps; k++) {
+      sum += c[k];
+    }
+    if (sum.abs() > 1e-12) {
+      for (var k = 0; k < taps; k++) {
+        c[k] /= sum;
+      }
+    }
+    return c;
   }
 }
