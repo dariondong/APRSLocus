@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// 只是「对方收不到」——所以用固定期望值锁住行为：
 ///   * CRC 用公开校验值（"123456789" → 0x906E）；
 ///   * HDLC 用「编码后解回同一帧」+ 位填充边界（0x7E/0xFF）；
-///   * 调制解调做往返（含分块喂入、噪声、直流、频偏）；
+///   * 调制解调做往返（含分块喂入、噪声、直流、频偏、带外干扰）；
 ///   * 参考音频由**独立的 Python 实现**生成（tool/afsk_reference.py），
 ///     避免「自己编自己解」把同一个理解错误两头都掩盖掉。
 void main() {
@@ -182,6 +182,41 @@ void main() {
       final frame = Ax25.encodeTnc2(tnc2Position)!;
       final audio = AfskModulator(tx).modulate(frame);
       expect(AfskDemodulator(rx).feed(audio), [frame]);
+    });
+
+    test('弱信号：6dB SNR 白噪声（固定种子）仍可解 —— 前端带通 + 双路 AGC', () {
+      // 旧实现（一比特相关 + 直接比能量）在这一档几乎全丢；对齐 Dire Wolf
+      // profile A 后（前端带通 → 混频 + RRC → 两路 AGC → 归一化判决），
+      // 同一段噪声能稳定解出。噪声固定种子，结果可复现（不是概率性通过）。
+      const p = AfskParams(sampleRate: 22050, txDelayMs: 100);
+      final frame = Ax25.encodeTnc2(tnc2Message)!;
+      final audio = AfskModulator(p).modulate(frame);
+      final rnd = Random(11);
+      final out = Int16List(audio.length);
+      // 单音幅度 0.6 → RMS = 0.6/√2；据此按 6dB 反推噪声 σ
+      final sigma = (0.6 / sqrt(2)) / sqrt(pow(10, 6 / 10)) * 32767;
+      for (var i = 0; i < audio.length; i++) {
+        final u1 = rnd.nextDouble().clamp(1e-12, 1.0);
+        final u2 = rnd.nextDouble();
+        final n = sqrt(-2 * log(u1)) * cos(2 * pi * u2) * sigma;
+        out[i] = (audio[i] + n).round().clamp(-32768, 32767);
+      }
+      expect(AfskDemodulator(p).feed(out), [frame]);
+    });
+
+    test('带外强干扰（900Hz 单音，幅度接近信号）仍可解 —— 前端带通的价值', () {
+      // 900Hz 离 1200Hz 只有 300Hz：旧实现（没有前端带通）的相关器会被它带偏，
+      // 本地基准里 100 次全丢；加了 1014~2386Hz 的带通之后 100 次全解。
+      // 这条用固定单音（无 RNG），结果完全确定。
+      const p = AfskParams(sampleRate: 22050, txDelayMs: 100);
+      final frame = Ax25.encodeTnc2(tnc2Position)!;
+      final audio = AfskModulator(p).modulate(frame);
+      final out = Int16List(audio.length);
+      for (var i = 0; i < audio.length; i++) {
+        final tone = sin(2 * pi * 900 * i / 22050) * 0.5 * 32767;
+        out[i] = (audio[i] + tone).round().clamp(-32768, 32767);
+      }
+      expect(AfskDemodulator(p).feed(out), [frame]);
     });
 
     test('纯噪声不产生伪帧（RNG 固定，结果可复现）', () {
