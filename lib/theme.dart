@@ -236,15 +236,14 @@ class C {
   /// 满血档更透（0.52），其余材质档 0.72：透明度与 [chipBlur] 是一对，
   /// 模糊越强就可以越透（背后被糊掉了，不怕看清瓦片）。
   static Color get chipFill {
-    // 判据是「有没有底」，不是「开没开材质」：只设了背景图、没开材质的用户
-    // 同样需要透出图来 —— 以前这里只看 materialOn，于是那批用户的小浮层
-    // （公告条、工具钮、图例）全是实心白块。
-    if (!hasBackdrop) return white;
+    // 小浮层（公告条、顶栏胶囊、地图工具钮、连接横幅、地图左上的信息卡）
+    // 在 2.0 里**一直压在地图上**，所以默认就该是半透明的 —— 以前只在
+    // 「有壁纸/开了材质」时才透，于是普通用户的 2.0 主页看起来是一块块白斑
+    // （用户截图原话：「组件他存在的地方背景是白块」）。
     if (material == UiMaterial.glassFull) {
       return white.withValues(alpha: 0.52);
     }
-    // 云母档略实一点；只设了背景图（没开材质）的用户给 0.50 —— 以前这里是
-    // 实心白，公告条/工具钮压在图上就是一块块白斑。
+    if (!hasBackdrop) return white.withValues(alpha: 0.70);
     return white.withValues(alpha: materialOn ? 0.62 : 0.50);
   }
 
