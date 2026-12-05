@@ -541,9 +541,15 @@ class _AboutPageState extends State<AboutPage>
     const size = 40.0;
     final fallback = _initialAvatar(c, size);
     final local = Contributors.localAvatarOf(c.login);
+    // 头像只有 40 逻辑像素：解码时按 3 倍密度裁，别把整张原图读进内存。
+    // （Image(image:) 没有 cacheWidth 参数，要包一层 ResizeImage ——
+    //   Image.network/asset 的 cacheWidth 只是它的语法糖。）
+    final int cache = (size * 3).round();
     final ImageProvider? provider = local != null
-        ? AssetImage(local)
-        : (c.avatar.isEmpty ? null : NetworkImage(c.avatar));
+        ? ResizeImage(AssetImage(local), width: cache)
+        : (c.avatar.isEmpty
+            ? null
+            : ResizeImage(NetworkImage(c.avatar), width: cache));
     if (provider == null) return fallback;
     return SizedBox(
       width: size,
@@ -554,8 +560,6 @@ class _AboutPageState extends State<AboutPage>
           width: size,
           height: size,
           fit: BoxFit.cover,
-          // 头像只有 40 逻辑像素：按 3 倍密度解码足够，别把整张原图读进内存
-          cacheWidth: (size * 3).round(),
           errorBuilder: (_, __, ___) => fallback,
           frameBuilder: (context, child, frame, wasSync) =>
               frame == null && !wasSync ? fallback : child,
