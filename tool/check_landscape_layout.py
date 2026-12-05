@@ -122,12 +122,13 @@
      （呼号可省略 / 群聊操作换行 `Wrap`）。
 
  10. **关于页封面必须铺满整张卡**（v1.6.164）。
-     早先超宽屏走 `BoxFit.contain`（怕裁掉火山），但卡片高度上限 300、容器宽到 600
+     早先超宽屏走 `BoxFit.contain`（怕裁掉主体），但卡片高度上限 300、容器宽到 600
      —— 「容器比例 2.0 > 图片比例 1.5」在**任何 ≥600 宽**的屏幕上都成立，于是每次
      都走 contain：照片缩成中间一条、两侧各空 75px，**Logo 那张玻璃卡坐在左边空白上**
      （用户报的「横屏 logo 背景没有完全填充」）。
-     判据：封面必须 `BoxFit.cover` + `Alignment.topCenter`（铺满并保住雪顶，
-     裁掉的是信息量最低的近景岩石），且不得再出现 `tooWide` 这条 contain 分支。
+     判据：封面必须 `BoxFit.cover` + `Alignment.center`（铺满整张卡；封面已换成
+     BA4JLD 的飞机照，主体在正中，顶对齐会切掉起落架，被裁掉的是上下纯天空），
+     且不得再出现 `tooWide` 这条 contain 分支。
 """
 import io
 import os
@@ -471,9 +472,9 @@ def main() -> int:
         seg = about[i:i + 2000]
         if 'fit: BoxFit.cover,' not in seg:
             errors.append('关于页封面不是 BoxFit.cover —— 铺不满整张卡')
-        if 'alignment: Alignment.topCenter,' not in seg:
-            errors.append('关于页封面没给 topCenter 对齐 —— cover 后会从中间裁，'
-                          '雪顶有被裁掉的风险')
+        if 'alignment: Alignment.center,' not in seg:
+            errors.append('关于页封面没给 center 对齐 —— cover 后按顶对齐会把'
+                          '主体（飞机起落架）切掉')
     # 分享弹层：标题与副标题之间必须有间隙（用户报的「APRSlocus 的下面太挤」）
     a = about.find('S.of(context).shareApp,')
     b = about.find("'APRSlocus \u00b7 v" + '$' + "{AppState.appVersion}',")

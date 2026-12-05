@@ -11653,4 +11653,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get codeContributionsSource => 'Daftar diambil dari repositori GitHub · diperbarui saat daring';
+
+  @override
+  String get heroPhotoCredit => 'Foto sampul BA4JLD';
 }

@@ -4833,5 +4833,6 @@
   "chatEmptyHint": "Use + in the top-right to start a chat, or pick an existing one on the left.",
   "chatNoConvHint": "Use + in the top-right to create a chat, broadcast or group.",
   "codeContributionK10": "UV-K10 Pro BLE APRS",
-  "codeContributionsSource": "List from the GitHub repo · auto-updates when online"
+  "codeContributionsSource": "List from the GitHub repo · auto-updates when online",
+  "heroPhotoCredit": "Cover photo BA4JLD"
 }

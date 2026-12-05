@@ -11708,4 +11708,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get codeContributionsSource => 'Lista tomada del repositorio de GitHub · se actualiza al conectarse';
+
+  @override
+  String get heroPhotoCredit => 'Foto de portada BA4JLD';
 }

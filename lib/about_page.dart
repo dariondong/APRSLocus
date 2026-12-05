@@ -1195,23 +1195,24 @@ class _AboutPageState extends State<AboutPage>
                         child: Transform.translate(
                           offset: Offset(0, -_heroScroll.value * 0.035),
                           child: Image.asset(
+                            // 封面照片由 BA4JLD 提供（飞机：西部航空 A320）。
                             'assets/about_hero.jpg',
                             // **永远 cover**：不让底图两侧留空。
                             //
-                            // 早先的超宽屏分支用 `BoxFit.contain`（怕裁掉火山），
+                            // 早先的超宽屏分支用 `BoxFit.contain`（怕裁掉主体），
                             // 但卡片高度有 300 的上限、而容器宽到 600 —— 也就是
                             // 「容器比例 2.0 > 图片比例 1.5」在任何 ≥600 宽的屏幕上
                             // 都成立，于是**每次**都走 contain：照片缩成中间一条，
                             // 两侧各空 75px。后果在横屏最明显 —— Logo 那张玻璃卡
                             // 坐在左边空白上（用户报的「logo 背景没有完全填充」）。
                             //
-                            // 改成 cover + `Alignment.topCenter`：铺满整张卡，同时
-                            // 保住雪顶（在图片 27% 高处）与天空；被裁掉的是最下面
-                            // 那一带近景岩石 —— 那张图里信息量最低的部分。
+                            // 改成 cover + `Alignment.center`：铺满整张卡，同时把
+                            // 飞机完整留在可视区（这张图主体在正中，顶对齐会切掉
+                            // 起落架；被裁掉的是画面最上/最下的纯天空）。
                             // 视差把底图放大 12%（上下各多出 6%），足够容纳最大
                             // 8.4px 的上移，不会露边。
                             fit: BoxFit.cover,
-                            alignment: Alignment.topCenter,
+                            alignment: Alignment.center,
                             filterQuality: FilterQuality.medium,
                           ),
                         ),
@@ -1243,6 +1244,24 @@ class _AboutPageState extends State<AboutPage>
                         children: [
                           Row(
                             children: [
+                              // 封面照片不是自己的：把摄影者写在图上，
+                              // 别让一张借来的照片看起来像项目自拍。
+                              _glassBox(
+                                radius: 99,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                child: Text(
+                                  S.of(context).heroPhotoCredit,
+                                  style: ts(
+                                    9.5,
+                                    c: Colors.white.withValues(alpha: 0.92),
+                                    w: FontWeight.w600,
+                                    ls: 0.2,
+                                  ),
+                                ),
+                              ),
                               const Spacer(),
                               _glassBox(
                                 radius: 99,
