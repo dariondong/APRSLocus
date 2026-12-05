@@ -774,7 +774,7 @@ class _HomePageState extends State<HomePage> {
       width: width,
       height: _kTopCtrlH,
       decoration: BoxDecoration(
-        color: C.bgSoft,
+        color: C.controlFill,
         borderRadius: BorderRadius.circular(C.fieldRadius),
       ),
       child: TextField(
@@ -820,7 +820,7 @@ class _HomePageState extends State<HomePage> {
       height: _kTopCtrlH,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: C.bgSoft,
+        color: C.controlFill,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -1031,15 +1031,28 @@ class _HomePageState extends State<HomePage> {
     bool spinner = false,
   }) {
     final h = compact ? 8.0 : 10.0;
-    return Container(
-      margin: EdgeInsets.fromLTRB(
+    // 有底（背景图/材质/地图压在下层）时不能再拍一块实色：横幅会像贴在
+    // 地图上的补丁。改成「磨砂壳 + 一层淡色」；没底时保持原来的实色。
+    final radius = compact ? 10.0 : 12.0;
+    // 有底时用「主题表面色 + 一抹 tint」，而不是纯 tint：纯 tint 太透，
+    // 文字压在背景图/地图上会花；surfaceFill 本身是半透的，既透底又保可读。
+    final fill = C.hasBackdrop
+        ? Color.alphaBlend(tint.withValues(alpha: 0.12), C.surfaceFill)
+        : bg;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
           compact ? 10 : 12, 0, compact ? 10 : 12, compact ? 6 : 10),
-      padding: EdgeInsets.fromLTRB(compact ? 10 : 12, h, 8, h),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(compact ? 10 : 12),
-        border: Border.all(color: tint.withValues(alpha: 0.40)),
-      ),
+      child: MaterialSurface(
+        // 横幅在 Column 里、背后只有底色/壁纸，不必为它多付一次模糊
+        overWallpaper: true,
+        radius: radius,
+        child: Container(
+          padding: EdgeInsets.fromLTRB(compact ? 10 : 12, h, 8, h),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: tint.withValues(alpha: 0.40)),
+          ),
       child: Row(
         children: [
           SizedBox(
@@ -1095,9 +1108,11 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-        ],
+          ],
+        ),
       ),
-    );
+    ),
+  );
   }
 
   // ─── 底部导航（窄屏） ───

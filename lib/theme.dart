@@ -236,10 +236,22 @@ class C {
   /// 满血档更透（0.52），其余材质档 0.72：透明度与 [chipBlur] 是一对，
   /// 模糊越强就可以越透（背后被糊掉了，不怕看清瓦片）。
   static Color get chipFill {
-    if (!materialOn) return white;
+    // 判据是「有没有底」，不是「开没开材质」：只设了背景图、没开材质的用户
+    // 同样需要透出图来 —— 以前这里只看 materialOn，于是那批用户的小浮层
+    // （公告条、工具钮、图例）全是实心白块。
+    if (!hasBackdrop) return white;
     return white.withValues(
         alpha: material == UiMaterial.glassFull ? 0.52 : 0.72);
   }
+
+  /// 顶栏里的**控件底**（搜索框、统计胶囊、小输入框）。
+  ///
+  /// 没有底时就是 `bgSoft`；有底时用一层更淡的白 + 模糊壳，避免把透出来的
+  /// 背景图/地图盖成一块实色。
+  static Color get controlFill => hasBackdrop
+      ? white.withValues(
+          alpha: material == UiMaterial.glassFull ? 0.34 : 0.50)
+      : bgSoft;
 
   /// 小浮层的模糊半径（**随档位变**）。
   ///
