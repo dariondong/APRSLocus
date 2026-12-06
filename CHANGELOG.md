@@ -1,5 +1,19 @@
 # 更新日志
 
+## [2.2.31] - 2026-12-06
+
+### 修复
+
+- **撤回「航点上传到 APRS-IS」**：航点是电台 GPS/PC 口输出的 NMEA 位置，不是该台站发出的 APRS 报文；把它拼成 TNC2 报文、以对方呼号上传，等于替别人发报文、篡改了内容。网关现在只转**真正在射频上收到的 AX.25 报文**（TNC / 音频 / K10）；航点与 K10 的解析仍保留，航点只在本机显示、不上传。
+- 说明：2.2.29 / 2.2.30 期间由本机网关合成的报文已经进入 APRS-IS，**无法撤回**；2.2.31 起不会再产生。
+
+## [2.2.31] - 2026-12-06 (English)
+
+### Fixed
+
+- **Reverted "waypoint upload to APRS-IS"**: waypoints are NMEA positions emitted by the radio's GPS/PC port, not APRS packets sent by that station. Turning them into TNC2 packets and uploading them under the other station's callsign effectively transmits on their behalf and alters the content. The gateway now only relays **AX.25 packets actually received on RF** (TNC / audio / K10); waypoints and K10 parsing remain, but waypoints are shown locally only and are never uploaded.
+- Note: packets synthesized by this gateway during 2.2.29 / 2.2.30 are already on APRS-IS and **cannot be recalled**; 2.2.31 no longer creates any.
+
 ## [2.2.30] - 2026-12-06
 
 ### 修复
