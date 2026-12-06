@@ -1834,10 +1834,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get igateHint =>
-      'RF で受信したパケットを APRS-IS へ転送します（qAr/qAR とあなたのコールサインで経路を明示）。APRS-IS と RF ソース（TNC／オーディオ／K10）の両方が必要です。';
+      'RF で受信したパケットを APRS-IS へ転送します（qAr/qAR とあなたのコールサインで経路を明示）。APRS-IS と RF ソース（TNC／オーディオ／K10／航点）の両方が必要です。';
 
   @override
-  String get igateNeedRf => 'RF ソースがありません。上の「データソース」で TNC・オーディオ・K10 を有効にしてください。';
+  String get igateNeedRf => 'RF ソースがありません。上の「データソース」で TNC・オーディオ・K10・航点を有効にしてください。';
 
   @override
   String get igateNeedIs => 'APRS-IS が有効になっていません。上で有効にしてください。';
@@ -1879,7 +1879,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      'RF リンクが未接続のため、ゲートウェイは何も中継できません。「RF 受信」が 0 のままならパケットがそもそも届いていません。TNC／オーディオ／K10 の状態（シリアル速度・電源）を確認してください。';
+      'RF リンクが未接続のため、ゲートウェイは何も中継できません。「RF 受信」が 0 のままならパケットがそもそも届いていません。TNC／オーディオ／K10／航点の状態（シリアル速度・電源）を確認してください。';
 
   @override
   String get igateIsDown =>
