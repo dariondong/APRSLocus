@@ -50,6 +50,7 @@ import 'audio.dart';
 import 'box.dart';
 import 'gps_adaptive.dart';
 import 'k10.dart';
+import 'k10_aprs_cps.dart';
 import 'k10_aprs_tx.dart';
 import 'pkwdwpl.dart';
 // ⚠ 外接 GPS 的定位类型（NmeaFix）**定义在 nmea.dart**，而 nmea_gps.dart
@@ -3676,6 +3677,12 @@ class AppState extends ChangeNotifier {
 
   /// K10 独立计时的间隔（秒）；实际发射还会受电台「最短信标间隔」限制。
   int k10AutoIntervalSec = 300;
+
+  bool _k10PositionReadyNow() =>
+      myPositionReportable &&
+      myLat != null &&
+      myLng != null &&
+      (!myFixCoarse || beaconForceCoarse || locationMode == 'network');
 
   bool get _k10PositionReady =>
       myPositionReportable &&
