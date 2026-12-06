@@ -3529,6 +3529,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get k10AprsItem => 'Item';
 
   @override
+  String get k10TxTitle => 'Bluetooth APRS transmission';
+
+  @override
+  String get k10TxAuto => 'Transmit beacons automatically';
+
+  @override
+  String get k10TxHint =>
+      'Beacons use the phone’s current position. Automatic transmission follows the app’s reporting interval, with a 30-second minimum, and turns off when Bluetooth disconnects. Check the radio’s transmit frequency first.';
+
+  @override
+  String get k10TxNativeTimer =>
+      'Set the radio’s own beacon interval to 0 and save before enabling automatic transmission from the phone, to avoid duplicate beacons.';
+
+  @override
+  String get k10TxInvalid =>
+      'Check the callsign, position, or packet length. Messages must use at most 67 printable ASCII characters, without an opening brace.';
+
+  @override
+  String get k10TxAccepted =>
+      'The radio accepted the request. Reception over the air is not confirmed.';
+
+  @override
+  String get k10TxRejected =>
+      'The radio rejected transmission. Check its transmit channel, battery and settings.';
+
+  @override
+  String get k10TxUncertain =>
+      'Transmission could not be confirmed and will not be retried. Check the radio and reconnect Bluetooth.';
+
+  @override
+  String get k10TxCancelled => 'Transmission cancelled.';
+
+  @override
   String get pkwdwplBindTitle => 'Device binding and status';
 
   @override

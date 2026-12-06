@@ -6392,6 +6392,60 @@ abstract class AppLocalizations {
   /// **'项目'**
   String get k10AprsItem;
 
+  /// No description provided for @k10TxTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'蓝牙 APRS 发射'**
+  String get k10TxTitle;
+
+  /// No description provided for @k10TxAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动发射信标'**
+  String get k10TxAuto;
+
+  /// No description provided for @k10TxHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'信标使用手机当前位置。自动发射沿用应用的上报间隔，至少间隔 30 秒，断开蓝牙后关闭。发射使用电台当前设置，请先确认频率。'**
+  String get k10TxHint;
+
+  /// No description provided for @k10TxNativeTimer.
+  ///
+  /// In zh, this message translates to:
+  /// **'要由手机自动发射，请先将电台的定时信标周期设为 0 并保存，避免重复发射。'**
+  String get k10TxNativeTimer;
+
+  /// No description provided for @k10TxInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查呼号、位置或报文长度。短信限 67 个可打印 ASCII 字符，不含左花括号。'**
+  String get k10TxInvalid;
+
+  /// No description provided for @k10TxAccepted.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台已接受发射请求，尚未确认空中接收。'**
+  String get k10TxAccepted;
+
+  /// No description provided for @k10TxRejected.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台拒绝发射。请检查发射信道、电量和机身设置。'**
+  String get k10TxRejected;
+
+  /// No description provided for @k10TxUncertain.
+  ///
+  /// In zh, this message translates to:
+  /// **'未确认电台是否发射，不会重试。请检查电台后重新连接蓝牙。'**
+  String get k10TxUncertain;
+
+  /// No description provided for @k10TxCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'发射已取消。'**
+  String get k10TxCancelled;
+
   /// No description provided for @pkwdwplBindTitle.
   ///
   /// In zh, this message translates to:

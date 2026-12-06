@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import 'consent.dart';
+import 'consent_page.dart';
 import 'k10_aprs_cps.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_symbols.dart';
+import 'k10_aprs_tx.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -98,33 +102,195 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           error == K10AprsFailure.uncertain) {
         _needsRead = true;
       }
-      _show(switch (error) {
-        K10AprsFailure.disconnected => s.k10AprsConnect,
-        K10AprsFailure.busy => s.k10AprsWorking,
-        K10AprsFailure.timeout ||
-        K10AprsFailure.transport => s.k10AprsCommError,
-        K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
-        K10AprsFailure.protected => s.k10AprsProtected,
-        K10AprsFailure.empty => s.k10AprsEmpty,
-        K10AprsFailure.conflict => s.k10AprsConflict,
-        K10AprsFailure.uncertain => s.k10AprsUncertain,
-      }, color: C.red);
+      _show(_failureText(s, error), color: C.red);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  String _failureText(S s, K10AprsFailure error) => switch (error) {
+    K10AprsFailure.disconnected => s.k10AprsConnect,
+    K10AprsFailure.busy => s.k10AprsWorking,
+    K10AprsFailure.timeout || K10AprsFailure.transport => s.k10AprsCommError,
+    K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
+    K10AprsFailure.protected => s.k10AprsProtected,
+    K10AprsFailure.empty => s.k10AprsEmpty,
+    K10AprsFailure.conflict => s.k10AprsConflict,
+    K10AprsFailure.uncertain => s.k10AprsUncertain,
+    K10AprsFailure.txRejected => s.k10TxRejected,
+    K10AprsFailure.txUncertain => s.k10TxUncertain,
+    K10AprsFailure.txCancelled => s.k10TxCancelled,
+    K10AprsFailure.txInvalid => s.k10TxInvalid,
+  };
+
   Future<void> _read() => _run(() async {
+    widget.state.k10.stopAutoBeacon();
     final snapshot = await _cps.read();
     if (mounted) _load(snapshot);
   });
 
   Future<void> _save() => _run(() async {
+    widget.state.k10.stopAutoBeacon();
     final snapshot = await _cps.save(_snapshot!, Map.of(_changes));
     if (!mounted) return;
     _load(snapshot);
     _show(S.of(context).k10AprsSaved, color: C.green);
   });
+
+  bool get _canTransmit {
+    final snapshot = _snapshot;
+    return _editable &&
+        snapshot != null &&
+        snapshot.supportsTx &&
+        _changes.isEmpty &&
+        !_cps.busy &&
+        !_cps.txUncertain &&
+        _cps.isCurrent(snapshot);
+  }
+
+  Future<bool> _confirmRfConsent() async {
+    final state = widget.state;
+    if (state.ensureRfConsent()) return true;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (routeContext) => ConsentPage(
+          state: state,
+          onFinished: () => Navigator.of(routeContext).pop(),
+        ),
+      ),
+    );
+    if (state.pendingConsent.contains(ConsentScope.rf)) state.declineConsent();
+    return mounted && state.hasConsent(ConsentScope.rf);
+  }
+
+  Future<void> _setAutoBeacon(bool enabled) async {
+    final state = widget.state;
+    if (!enabled) {
+      state.k10.stopAutoBeacon();
+      setState(() {});
+      return;
+    }
+    final snapshot = _snapshot;
+    if (!_canTransmit || snapshot == null || !await _confirmRfConsent()) return;
+    if (!mounted ||
+        !_canTransmit ||
+        _snapshot != snapshot ||
+        !state.canK10Transmit) {
+      return;
+    }
+    setState(() => state.k10.armAutoBeacon(snapshot, DateTime.now()));
+  }
+
+  Future<void> _sendPacket({(String, String)? message}) async {
+    final snapshot = _snapshot;
+    if (!_canTransmit || snapshot == null) return;
+    final state = widget.state;
+    final s = S.of(context);
+    final latitude = state.myLat, longitude = state.myLng;
+    if (message == null &&
+        (!state.myPositionReportable ||
+            latitude == null ||
+            longitude == null)) {
+      _show(s.k10AprsNoFix, color: C.orange);
+      return;
+    }
+    final K10AprsPacket packet;
+    try {
+      packet = message != null
+          ? K10AprsTx.message(snapshot.config, message.$1, message.$2)
+          : K10AprsTx.beacon(
+              snapshot.config,
+              latitude!,
+              longitude!,
+              ambiguity: state.beaconAmbiguity,
+            );
+    } on K10AprsInputError catch (error) {
+      _show(s.k10AprsInvalid(_label(s, error.field)), color: C.orange);
+      return;
+    } on FormatException {
+      _show(s.k10TxInvalid, color: C.orange);
+      return;
+    }
+    if (!await _confirmRfConsent() ||
+        !mounted ||
+        !_canTransmit ||
+        _snapshot != snapshot) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.k10TxTitle),
+        content: SelectableText(packet.preview),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(s.txButton),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || !_canTransmit || _snapshot != snapshot) {
+      return;
+    }
+    await _run(() async {
+      await _cps.transmit(
+        snapshot,
+        packet.bytes,
+        allowed: () =>
+            mounted &&
+            state.canK10Transmit &&
+            _snapshot == snapshot &&
+            (message != null || state.myPositionReportable),
+      );
+      _show(s.k10TxAccepted, color: C.green);
+    });
+  }
+
+  Future<void> _composeMessage() async {
+    final s = S.of(context);
+    final message = await showDialog<(String, String)>(
+      context: context,
+      builder: (dialogContext) {
+        var recipient = '', text = '';
+        return AlertDialog(
+          title: Text(s.message),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                decoration: InputDecoration(labelText: s.sendTo),
+                textCapitalization: TextCapitalization.characters,
+                inputFormatters: [LengthLimitingTextInputFormatter(9)],
+                onChanged: (value) => recipient = value,
+              ),
+              TextField(
+                decoration: InputDecoration(labelText: s.message),
+                maxLength: 67,
+                onChanged: (value) => text = value,
+              ),
+            ],
+          ),
+          scrollable: true,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(s.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, (recipient, text)),
+              child: Text(s.confirm),
+            ),
+          ],
+        );
+      },
+    );
+    if (mounted && message != null) await _sendPacket(message: message);
+  }
 
   Future<void> _syncPosition() => _run(() async {
     final state = widget.state;
@@ -655,6 +821,54 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
+  Widget _txCard(S s, K10AprsSnapshot snapshot) {
+    final link = widget.state.k10;
+    final nativeInterval = snapshot.config.value(K10AprsField.interval);
+    final failure = _cps.txUncertain
+        ? K10AprsFailure.txUncertain
+        : link.autoBeaconFailure;
+    return _section(
+      section: _AprsSection.transmit,
+      title: s.k10TxTitle,
+      icon: Icons.cell_tower_rounded,
+      color: C.orange,
+      children: [
+        SettingsHint(s.k10TxHint),
+        if (nativeInterval != '0')
+          SettingsHint(s.k10TxNativeTimer, color: C.orange),
+        if (failure != null)
+          SettingsHint(_failureText(s, failure), color: C.orange),
+        SettingsSwitch(
+          s.k10TxAuto,
+          value: link.autoBeaconEnabled,
+          enabled:
+              link.autoBeaconEnabled || (_canTransmit && nativeInterval == '0'),
+          onChanged: _setAutoBeacon,
+          color: C.orange,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: Column(
+            children: [
+              SettingsActionButton(
+                label: s.sendBeacon,
+                icon: Icons.my_location_rounded,
+                onPressed: _canTransmit ? _sendPacket : null,
+              ),
+              const SizedBox(height: 8),
+              SettingsActionButton(
+                label: s.message,
+                icon: Icons.sms_outlined,
+                kind: SettingsActionKind.secondary,
+                onPressed: _canTransmit ? _composeMessage : null,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   /// ⑥ 接收过滤（位掩码，一项一个开关）
   Widget _filterCard(S s, List<String> types) {
     return _section(
@@ -706,6 +920,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             ? const []
             : [
                 s.k10AprsBeacon,
+                if (snapshot.supportsTx) s.k10TxTitle,
                 s.stationIdentity,
                 s.k10AprsPresets,
                 s.messages,
@@ -716,6 +931,10 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           children: [
             _connCard(s),
             if (snapshot != null) ...[
+              if (snapshot.supportsTx) ...[
+                const SizedBox(height: 14),
+                _txCard(s, snapshot),
+              ],
               const SizedBox(height: 14),
               _beaconCard(s),
               const SizedBox(height: 14),
@@ -743,4 +962,4 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   }
 }
 
-enum _AprsSection { beacon, identity, presets, messages, filter }
+enum _AprsSection { beacon, identity, presets, messages, filter, transmit }

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'k10_aprs_settings.dart';
+import 'k10_aprs_tx.dart';
 import 'tnc_framing.dart';
 
 enum K10AprsFailure implements Exception {
@@ -15,16 +16,27 @@ enum K10AprsFailure implements Exception {
   empty,
   conflict,
   uncertain,
+  txRejected,
+  txUncertain,
+  txCancelled,
+  txInvalid,
 }
 
 class K10AprsSnapshot {
-  const K10AprsSnapshot._(this._peer, this.version, this.config);
+  const K10AprsSnapshot._(
+    this._peer,
+    this._generation,
+    this.version,
+    this.config,
+  );
 
   final String _peer;
+  final int _generation;
   final String version;
   final K10AprsConfig config;
 
   bool get writable => version == '8.01.49' || version == 'K10V7';
+  bool get supportsTx => version == '8.01.49';
 }
 
 typedef _Session = ({String peer, int generation, int nonce});
@@ -41,10 +53,18 @@ class K10AprsCps {
   final _sendClock = Stopwatch();
   int _generation = 0;
   bool _busy = false;
+  bool _txUncertain = false;
   ({int command, int? address, Completer<Uint8List> result})? _pending;
+
+  bool get busy => _busy;
+  bool get txUncertain => _txUncertain;
+
+  bool isCurrent(K10AprsSnapshot snapshot) =>
+      snapshot._peer == _peer() && snapshot._generation == _generation;
 
   void linkClosed() {
     _generation++;
+    _txUncertain = false;
     _reject(K10AprsFailure.disconnected);
   }
 
@@ -72,7 +92,12 @@ class K10AprsCps {
   Future<K10AprsSnapshot> read() => _run((session) async {
     final version = await _hello(session);
     final raw = await _readConfig(session);
-    return K10AprsSnapshot._(session.peer, version, K10AprsConfig(raw));
+    return K10AprsSnapshot._(
+      session.peer,
+      session.generation,
+      version,
+      K10AprsConfig(raw),
+    );
   });
 
   Future<K10AprsSnapshot> save(
@@ -120,6 +145,7 @@ class K10AprsCps {
       }
       return K10AprsSnapshot._(
         session.peer,
+        session.generation,
         snapshot.version,
         K10AprsConfig(desired),
       );
@@ -131,6 +157,49 @@ class K10AprsCps {
         await _checkSnapshot(session, snapshot);
         await _hello(session, fix: fix);
       });
+
+  Future<void> transmit(
+    K10AprsSnapshot snapshot,
+    List<int> frame, {
+    required bool Function() allowed,
+  }) async {
+    if (!snapshot.supportsTx) throw K10AprsFailure.unsupported;
+    if (_txUncertain) throw K10AprsFailure.txUncertain;
+    if (frame.length < 16 || frame.length > K10AprsTx.maxFrameLength) {
+      throw const FormatException('APRS frame length');
+    }
+    final body = Uint8List(8 + K10AprsTx.maxFrameLength);
+    ByteData.sublistView(body)
+      ..setUint16(0, 0x02DD, Endian.little)
+      ..setUint16(2, body.length - 4, Endian.little)
+      ..setUint16(4, frame.length, Endian.little);
+    body.setRange(8, 8 + frame.length, frame);
+    await _run((session) async {
+      if (!allowed()) throw K10AprsFailure.txCancelled;
+      if (!isCurrent(snapshot)) throw K10AprsFailure.conflict;
+      if (await _hello(session) != snapshot.version) {
+        throw K10AprsFailure.unsupported;
+      }
+      Uint8List reply;
+      try {
+        reply = await _exchange(
+          session,
+          body,
+          0x02DE,
+          timeout: const Duration(seconds: 10),
+          allowed: allowed,
+        );
+      } on K10AprsFailure catch (error) {
+        if (error == K10AprsFailure.timeout ||
+            error == K10AprsFailure.transport) {
+          if (session.generation == _generation) _txUncertain = true;
+          throw K10AprsFailure.txUncertain;
+        }
+        rethrow;
+      }
+      if (reply[4] != 0) throw K10AprsFailure.txRejected;
+    });
+  }
 
   Future<void> _checkSnapshot(
     _Session session,
@@ -163,6 +232,8 @@ class K10AprsCps {
     Uint8List body,
     int response, {
     int? address,
+    Duration timeout = _replyTimeout,
+    bool Function()? allowed,
   }) async {
     final wait = _spacing - _sendClock.elapsed;
     if (_sendClock.isRunning && wait > Duration.zero) {
@@ -171,10 +242,11 @@ class K10AprsCps {
     if (session.generation != _generation || session.peer != _peer()) {
       throw K10AprsFailure.disconnected;
     }
+    if (allowed != null && !allowed()) throw K10AprsFailure.txCancelled;
     final result = Completer<Uint8List>();
     _pending = (command: response, address: address, result: result);
     final reply = result.future.timeout(
-      _replyTimeout,
+      timeout,
       onTimeout: () => throw K10AprsFailure.timeout,
     );
     try {

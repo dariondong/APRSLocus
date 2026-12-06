@@ -3527,6 +3527,39 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10AprsItem => 'Item';
 
   @override
+  String get k10TxTitle => 'Transmisi APRS Bluetooth';
+
+  @override
+  String get k10TxAuto => 'Kirim beacon secara otomatis';
+
+  @override
+  String get k10TxHint =>
+      'Beacon memakai posisi ponsel saat ini. Transmisi otomatis mengikuti interval aplikasi, minimal 30 detik, dan berhenti saat Bluetooth terputus. Periksa frekuensi pancar radio terlebih dahulu.';
+
+  @override
+  String get k10TxNativeTimer =>
+      'Agar beacon tidak terkirim dua kali, atur interval beacon radio ke 0 dan simpan sebelum mengaktifkan transmisi otomatis dari ponsel.';
+
+  @override
+  String get k10TxInvalid =>
+      'Periksa tanda panggil, posisi, atau panjang paket. Pesan maksimal 67 karakter ASCII yang dapat dicetak, tanpa kurung kurawal buka.';
+
+  @override
+  String get k10TxAccepted =>
+      'Radio menerima permintaan transmisi. Penerimaan melalui radio belum dikonfirmasi.';
+
+  @override
+  String get k10TxRejected =>
+      'Radio menolak transmisi. Periksa kanal pancar, baterai, dan pengaturannya.';
+
+  @override
+  String get k10TxUncertain =>
+      'Transmisi tidak dapat dikonfirmasi dan tidak akan dicoba ulang. Periksa radio dan sambungkan kembali Bluetooth.';
+
+  @override
+  String get k10TxCancelled => 'Transmisi dibatalkan.';
+
+  @override
   String get pkwdwplBindTitle => 'Pemasangan perangkat dan status';
 
   @override

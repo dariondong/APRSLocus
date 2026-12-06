@@ -3548,6 +3548,39 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10AprsItem => 'Elemento';
 
   @override
+  String get k10TxTitle => 'Transmisión APRS por Bluetooth';
+
+  @override
+  String get k10TxAuto => 'Transmitir balizas automáticamente';
+
+  @override
+  String get k10TxHint =>
+      'Las balizas usan la posición actual del teléfono. La transmisión automática sigue el intervalo de la aplicación, con un mínimo de 30 segundos, y se desactiva al desconectar Bluetooth. Comprueba primero la frecuencia de transmisión de la radio.';
+
+  @override
+  String get k10TxNativeTimer =>
+      'Para evitar balizas duplicadas, configura el intervalo de la radio en 0 y guarda antes de activar la transmisión automática desde el teléfono.';
+
+  @override
+  String get k10TxInvalid =>
+      'Comprueba el indicativo, la posición o la longitud del paquete. Los mensajes admiten hasta 67 caracteres ASCII imprimibles, sin llave de apertura.';
+
+  @override
+  String get k10TxAccepted =>
+      'La radio aceptó la solicitud. No se ha confirmado la recepción por radio.';
+
+  @override
+  String get k10TxRejected =>
+      'La radio rechazó la transmisión. Comprueba el canal, la batería y la configuración.';
+
+  @override
+  String get k10TxUncertain =>
+      'La transmisión no se pudo confirmar y no se reintentará. Comprueba la radio y vuelve a conectar Bluetooth.';
+
+  @override
+  String get k10TxCancelled => 'Transmisión cancelada.';
+
+  @override
   String get pkwdwplBindTitle => 'Vinculación y estado';
 
   @override

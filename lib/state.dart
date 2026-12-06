@@ -49,6 +49,7 @@ import 'aprsnetcn.dart';
 import 'audio.dart';
 import 'box.dart';
 import 'k10.dart';
+import 'k10_aprs_tx.dart';
 import 'pkwdwpl.dart';
 // ⚠ 外接 GPS 的定位类型（NmeaFix）**定义在 nmea.dart**，而 nmea_gps.dart
 // 只是 import 它（Dart 的 import 不传递）。少了这一行，本机 `flutter analyze`
@@ -3367,6 +3368,7 @@ class AppState extends ChangeNotifier {
   /// 撤回一项同意。对应功能立即停（闸门读 [consent]）。
   Future<void> revokeConsent(ConsentScope s) async {
     await consent.revoke(s, kTermsVersion);
+    if (s == ConsentScope.rf) k10.stopAutoBeacon();
     pendingConsent = {};
     _consentThen = null;
     // 撤回后必须回到「待确认上报」：否则 beaconArmed 还留着，界面会显示一个
@@ -3661,6 +3663,28 @@ class AppState extends ChangeNotifier {
 
   /// K10 Pro 接收是否已启用（连接成功后由设备页置 true）。
   bool get k10On => k10.config.enabled;
+
+  bool get canK10Transmit => !_disposed &&
+      k10.connected &&
+      blacklistHit == null &&
+      !versionBlocked &&
+      hasConsent(ConsentScope.rf);
+
+  void _tickK10Beacon() {
+    if (!k10.autoBeaconEnabled) return;
+    unawaited(k10.tickAutoBeacon(
+      DateTime.now(),
+      intervalSeconds: beaconIntervalNow,
+      allowed: () => k10On && canK10Transmit,
+      positionReady: () => myPositionReportable && myLat != null &&
+          myLng != null &&
+          (!myFixCoarse || beaconForceCoarse || locationMode == 'network'),
+      packet: (config) {
+        return K10AprsTx.beacon(config, myLat!, myLng!,
+            ambiguity: beaconAmbiguity).bytes;
+      },
+    ));
+  }
 
   /// 是否有多条链路在同时工作（此时界面需要区分「发射来源」）
   bool get multiSource => enabledSources.length > 1;
@@ -7808,6 +7832,7 @@ class AppState extends ChangeNotifier {
       // 外接 GPS 的静默检测（连着但久久没有字节 → 状态转 silent）。
       // 它刻意不自起 Timer：已经在跑的秒 tick 就是天然的心跳。
       nmeaGps.heartbeat();
+      _tickK10Beacon();
       // 消息重发：没收到回执的私聊按设定的间隔与次数重试（开关在设置里）。
       _tickMsgResend(DateTime.now());
       // 电台控制：启动后自己连一次，连着时每 3 秒读一次读数。
@@ -10893,6 +10918,7 @@ class AppState extends ChangeNotifier {
       // 计划内断开：压住自动重连，并作废「开始上报」确认（下次连接重新确认）。
       _plannedLinkChange(disconnecting: true);
       _reconnectAttempt = 0; // 手动断开，重置重试计数
+      k10.stopAutoBeacon();
       _reconnectTimer?.cancel();
       if (aprsIsOn) aprs.disconnect();
       if (acnOn || isUp(srcAcn)) _dropAcn();

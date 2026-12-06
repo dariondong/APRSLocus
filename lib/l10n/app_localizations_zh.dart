@@ -3379,6 +3379,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10AprsItem => '項目';
 
   @override
+  String get k10TxTitle => '蓝牙 APRS 发射';
+
+  @override
+  String get k10TxAuto => '自动发射信标';
+
+  @override
+  String get k10TxHint =>
+      '信标使用手机当前位置。自动发射沿用应用的上报间隔，至少间隔 30 秒，断开蓝牙后关闭。发射使用电台当前设置，请先确认频率。';
+
+  @override
+  String get k10TxNativeTimer => '要由手机自动发射，请先将电台的定时信标周期设为 0 并保存，避免重复发射。';
+
+  @override
+  String get k10TxInvalid => '请检查呼号、位置或报文长度。短信限 67 个可打印 ASCII 字符，不含左花括号。';
+
+  @override
+  String get k10TxAccepted => '电台已接受发射请求，尚未确认空中接收。';
+
+  @override
+  String get k10TxRejected => '电台拒绝发射。请检查发射信道、电量和机身设置。';
+
+  @override
+  String get k10TxUncertain => '未确认电台是否发射，不会重试。请检查电台后重新连接蓝牙。';
+
+  @override
+  String get k10TxCancelled => '发射已取消。';
+
+  @override
   String get pkwdwplBindTitle => '裝置綁定與狀態';
 
   @override
@@ -14729,6 +14757,34 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10AprsItem => '項目';
+
+  @override
+  String get k10TxTitle => '藍牙 APRS 發射';
+
+  @override
+  String get k10TxAuto => '自動發射信標';
+
+  @override
+  String get k10TxHint =>
+      '信標使用手機目前位置。自動發射沿用應用程式的回報間隔，至少間隔 30 秒，藍牙中斷後關閉。發射使用電台目前設定，請先確認頻率。';
+
+  @override
+  String get k10TxNativeTimer => '若要由手機自動發射，請先將電台的定時信標週期設為 0 並儲存，避免重複發射。';
+
+  @override
+  String get k10TxInvalid => '請檢查呼號、位置或封包長度。簡訊限 67 個可列印 ASCII 字元，不含左大括號。';
+
+  @override
+  String get k10TxAccepted => '電台已接受發射請求，尚未確認空中接收。';
+
+  @override
+  String get k10TxRejected => '電台拒絕發射。請檢查發射頻道、電量和機身設定。';
+
+  @override
+  String get k10TxUncertain => '未確認電台是否已發射，不會重試。請檢查電台後重新連線藍牙。';
+
+  @override
+  String get k10TxCancelled => '發射已取消。';
 
   @override
   String get pkwdwplBindTitle => '裝置綁定與狀態';

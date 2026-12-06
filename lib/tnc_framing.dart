@@ -356,6 +356,7 @@ class UvK10Framing implements TncFraming {
       0x02BD => body.length == 56,
       0x02C4 => body.length > 12 && body.length <= 140,
       0x02C6 => body.length == 8,
+      0x02DE => body.length == 8,
       _ => false,
     };
   }
