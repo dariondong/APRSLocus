@@ -5193,5 +5193,7 @@
   "tncFramingTextHint": "Not a TNC: the radio emits two text lines (header + info body) on its PC / GPS port and the app reads them directly — no AX.25, no KISS. Receive-only; received packets still appear on the map and can be gated to APRS-IS.",
   "onAirTtlMinutes": "Time range (minutes)",
   "onAirMaxKm": "Distance range (km, 0 = unlimited)",
-  "onAirRangeHint": "Only friends inside the range are shown; distance uses your position, and friends without coordinates are not filtered by distance."
+  "onAirRangeHint": "Only friends inside the range are shown; distance uses your position, and friends without coordinates are not filtered by distance.",
+  "gpsAdaptive": "Slow down when still",
+  "gpsAdaptiveHint": "When moving slowly or standing still, GPS sampling backs off to 5–15 s and returns to your interval once you move. Saves power and heat."
 }

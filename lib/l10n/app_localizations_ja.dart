@@ -11525,4 +11525,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get onAirRangeHint => '範囲内の友台のみ表示します。距離は自局の位置で計算し、座標のない友台は距離で絞り込みません。';
+
+  @override
+  String get gpsAdaptive => '静止時に間隔を延長';
+
+  @override
+  String get gpsAdaptiveHint => '低速・静止時は GPS サンプリングを 5〜15 秒に延ばし、動き出すと上の間隔に戻します。省電力・発熱対策。';
 }

@@ -642,6 +642,11 @@ jobs:
       - name: Test satellite pass
         run: flutter test test/satellite_test.dart test/satellite_mode_test.dart
 
+      # 自适应 GPS 采样：静止/慢速降频的档位与迟滞（错了只会表现为耗电、
+      # 发热或定位迟钝，编译与 analyze 都拦不住）。
+      - name: Test adaptive GPS sampling
+        run: flutter test test/gps_adaptive_test.dart
+
       # 关于页「代码贡献」名单来自 GitHub contributors 接口：过滤机器人、坏 JSON
       # 回退内置快照、6 小时节流。错了不会编译失败，只会表现成「名单里混进 bot」
       # 「关于页空白」或「关于页反复打接口被限流」，所以钉在 CI。

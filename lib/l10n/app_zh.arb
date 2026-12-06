@@ -5879,5 +5879,7 @@
   "tncFramingTextHint": "不是 TNC：直接读电台 PC / GPS 口的两行文本，不组 AX.25。只收不发，报文照常上图、走网关。",
   "onAirTtlMinutes": "时间范围（分钟）",
   "onAirMaxKm": "距离范围（km，0 = 不限）",
-  "onAirRangeHint": "只显示范围内的友台；距离按本机定位计算，没有坐标的友台不参与距离过滤。"
+  "onAirRangeHint": "只显示范围内的友台；距离按本机定位计算，没有坐标的友台不参与距离过滤。",
+  "gpsAdaptive": "静止时自动降频",
+  "gpsAdaptiveHint": "低速或静止时自动把 GPS 采样降到 5–15 秒，移动后恢复上面选的间隔；省电，也降低发热。"
 }

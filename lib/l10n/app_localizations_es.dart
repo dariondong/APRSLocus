@@ -11981,4 +11981,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get onAirRangeHint => 'Solo se muestran los amigos dentro del rango; la distancia usa tu posición y los amigos sin coordenadas no se filtran.';
+
+  @override
+  String get gpsAdaptive => 'Bajar frecuencia en reposo';
+
+  @override
+  String get gpsAdaptiveHint => 'En reposo o a baja velocidad, el muestreo GPS baja a 5–15 s y vuelve a tu intervalo al moverte. Ahorra batería y calor.';
 }

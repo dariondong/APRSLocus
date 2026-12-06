@@ -11902,4 +11902,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onAirRangeHint => 'Only friends inside the range are shown; distance uses your position, and friends without coordinates are not filtered by distance.';
+
+  @override
+  String get gpsAdaptive => 'Slow down when still';
+
+  @override
+  String get gpsAdaptiveHint => 'When moving slowly or standing still, GPS sampling backs off to 5–15 s and returns to your interval once you move. Saves power and heat.';
 }

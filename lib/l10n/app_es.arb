@@ -5193,5 +5193,7 @@
   "tncFramingTextHint": "No es un TNC: el equipo emite dos líneas de texto (cabecera + cuerpo) por su puerto PC / GPS y la app las lee directamente, sin AX.25 ni KISS. Solo recepción; los paquetes siguen apareciendo en el mapa y pueden pasar por la pasarela.",
   "onAirTtlMinutes": "Rango de tiempo (min)",
   "onAirMaxKm": "Rango de distancia (km, 0 = sin límite)",
-  "onAirRangeHint": "Solo se muestran los amigos dentro del rango; la distancia usa tu posición y los amigos sin coordenadas no se filtran."
+  "onAirRangeHint": "Solo se muestran los amigos dentro del rango; la distancia usa tu posición y los amigos sin coordenadas no se filtran.",
+  "gpsAdaptive": "Bajar frecuencia en reposo",
+  "gpsAdaptiveHint": "En reposo o a baja velocidad, el muestreo GPS baja a 5–15 s y vuelve a tu intervalo al moverte. Ahorra batería y calor."
 }
