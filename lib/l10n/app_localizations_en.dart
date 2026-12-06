@@ -11908,4 +11908,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gpsAdaptiveHint => 'When moving slowly or standing still, GPS sampling backs off to 5–15 s and returns to your interval once you move. Saves power and heat.';
+
+  @override
+  String get k10TxSchedule => 'Schedule';
+
+  @override
+  String get k10TxScheduleFollow => 'Follow app timer';
+
+  @override
+  String get k10TxScheduleIndependent => 'Independent timer';
+
+  @override
+  String get k10TxInterval => 'Independent interval (s)';
+
+  @override
+  String get k10TxFollowHint => 'Follow mode: when the app sends an automatic beacon, the K10 sends one frame on RF too; nothing extra when the app itself is already on RF.';
+
+  @override
+  String get k10TxIndependentHint => 'Independent mode: the K10 transmits on its own interval regardless of the app auto-report switch; the radio minimum beacon interval still applies.';
+
+  @override
+  String get k10TxFollowNeedsApp => 'Turn on Auto report on the home page first; the follow timer needs it.';
+
+  @override
+  String get k10TxFollowUseIndependent => 'The app is already transmitting on RF, so follow mode would duplicate; use the independent timer or change the transmit source.';
+
+  @override
+  String get k10TxDuplicateRf => 'The app RF beacon is on; adding the K10 independent timer would duplicate traffic. Turn off the RF beacon first.';
+
+  @override
+  String get k10TxMessage => 'Message';
 }

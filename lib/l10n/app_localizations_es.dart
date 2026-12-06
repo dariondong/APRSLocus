@@ -11987,4 +11987,34 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get gpsAdaptiveHint => 'En reposo o a baja velocidad, el muestreo GPS baja a 5–15 s y vuelve a tu intervalo al moverte. Ahorra batería y calor.';
+
+  @override
+  String get k10TxSchedule => 'Programación';
+
+  @override
+  String get k10TxScheduleFollow => 'Seguir temporizador de la app';
+
+  @override
+  String get k10TxScheduleIndependent => 'Temporizador independiente';
+
+  @override
+  String get k10TxInterval => 'Intervalo independiente (s)';
+
+  @override
+  String get k10TxFollowHint => 'Modo seguir: cuando la app envía un baliza automática, el K10 envía una trama por RF; no duplica si la app ya usa RF.';
+
+  @override
+  String get k10TxIndependentHint => 'Modo independiente: el K10 transmite con su propio intervalo, sin depender del interruptor de autoinforme de la app; se respeta el intervalo mínimo de la radio.';
+
+  @override
+  String get k10TxFollowNeedsApp => 'Activa primero el informe automático en la página principal; el modo seguir lo necesita.';
+
+  @override
+  String get k10TxFollowUseIndependent => 'La app ya transmite por RF; el modo seguir duplicaría. Usa el temporizador independiente o cambia la fuente.';
+
+  @override
+  String get k10TxDuplicateRf => 'El baliza RF de la app está activo; añadir el temporizador independiente del K10 duplicaría. Desactiva el baliza RF primero.';
+
+  @override
+  String get k10TxMessage => 'Mensaje';
 }

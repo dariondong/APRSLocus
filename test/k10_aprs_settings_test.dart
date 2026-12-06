@@ -119,6 +119,30 @@ class _SettingsState extends ChangeNotifier implements AppState {
   bool get canK10Transmit => true;
 
   @override
+  bool k10AutoFollow = false;
+
+  @override
+  int k10AutoIntervalSec = 300;
+
+  @override
+  bool get beaconEnabled => true;
+
+  @override
+  bool get usingRf => false;
+
+  @override
+  bool get rfBeaconEnabled => false;
+
+  @override
+  void setK10AutoFollow(bool v) => k10AutoFollow = v;
+
+  @override
+  void setK10AutoIntervalSec(int v) => k10AutoIntervalSec = v;
+
+  @override
+  void noteK10Tx(String tnc2, {String kind = 'position', String? info}) {}
+
+  @override
   bool ensureRfConsent([VoidCallback? then]) => true;
 
   @override
@@ -212,7 +236,7 @@ void main() {
       intervalSeconds: 30,
       allowed: () => allowed,
       positionReady: () => positionReady,
-      packet: (config) => K10AprsTx.beacon(config, 24, 118, ambiguity: 0).bytes,
+      packet: (config) => K10AprsTx.beacon(config, 24, 118, ambiguity: 0),
     );
     await link.connect(k10TestRadio);
     final snapshot = await link.aprsSettings.read();
@@ -238,6 +262,31 @@ void main() {
     await link.connect(k10TestRadio);
     radio.data[K10AprsField.interval.offset] = 60;
     expect(link.armAutoBeacon(await link.aprsSettings.read(), start), isFalse);
+  });
+
+  test('跟随发射：授权取消不发，成功才返回 true', () async {
+    final radio = _CpsRadio()..data.setAll(0, txConfig().copyBytes());
+    final link = K10Link(transport: radio);
+    await link.connect(k10TestRadio);
+    final snapshot = await link.aprsSettings.read();
+    final packet = K10AprsTx.beacon(snapshot.config, 24, 118, ambiguity: 0);
+    expect(link.armAutoBeacon(snapshot, DateTime(2026)), isTrue);
+    expect(
+      await link.followBeacon(snapshot, packet, allowed: () => true),
+      isTrue,
+    );
+    expect(radio.transmitted, hasLength(1));
+    expect(
+      await link.followBeacon(snapshot, packet, allowed: () => false),
+      isFalse,
+    );
+    expect(radio.transmitted, hasLength(1));
+    await link.disconnect();
+    expect(link.autoBeaconEnabled, isFalse);
+    expect(
+      await link.followBeacon(snapshot, packet, allowed: () => true),
+      isFalse,
+    );
   });
 
   test('发射握手后再检查开关，不重发不确定结果', () async {

@@ -20917,6 +20917,66 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'低速或静止时自动把 GPS 采样降到 5–15 秒，移动后恢复上面选的间隔；省电，也降低发热。'**
   String get gpsAdaptiveHint;
+
+  /// No description provided for @k10TxSchedule.
+  ///
+  /// In zh, this message translates to:
+  /// **'计时方式'**
+  String get k10TxSchedule;
+
+  /// No description provided for @k10TxScheduleFollow.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随应用计时'**
+  String get k10TxScheduleFollow;
+
+  /// No description provided for @k10TxScheduleIndependent.
+  ///
+  /// In zh, this message translates to:
+  /// **'独立计时'**
+  String get k10TxScheduleIndependent;
+
+  /// No description provided for @k10TxInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'独立间隔（秒）'**
+  String get k10TxInterval;
+
+  /// No description provided for @k10TxFollowHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随模式：应用自动上报发信标时，K10 同步在射频上发一帧；应用本身已走射频时不会重复发。'**
+  String get k10TxFollowHint;
+
+  /// No description provided for @k10TxIndependentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'独立模式：K10 按自己的间隔发射，不受应用自动上报开关影响；实际间隔还会取电台配置里的最短信标间隔。'**
+  String get k10TxIndependentHint;
+
+  /// No description provided for @k10TxFollowNeedsApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'先在主页开启「自动上报」，跟随计时才有来源。'**
+  String get k10TxFollowNeedsApp;
+
+  /// No description provided for @k10TxFollowUseIndependent.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用的发射来源本身是射频，跟随模式会重复发射；请改用独立计时，或换发射来源。'**
+  String get k10TxFollowUseIndependent;
+
+  /// No description provided for @k10TxDuplicateRf.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用「射频信标」已开启，再开 K10 独立计时会重复占用信道；请先关闭射频信标。'**
+  String get k10TxDuplicateRf;
+
+  /// No description provided for @k10TxMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'短信'**
+  String get k10TxMessage;
 }
 
 class _AppLocalizationsDelegate

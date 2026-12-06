@@ -11389,6 +11389,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get gpsAdaptiveHint => '低速或静止时自动把 GPS 采样降到 5–15 秒，移动后恢复上面选的间隔；省电，也降低发热。';
+
+  @override
+  String get k10TxSchedule => '计时方式';
+
+  @override
+  String get k10TxScheduleFollow => '跟随应用计时';
+
+  @override
+  String get k10TxScheduleIndependent => '独立计时';
+
+  @override
+  String get k10TxInterval => '独立间隔（秒）';
+
+  @override
+  String get k10TxFollowHint => '跟随模式：应用自动上报发信标时，K10 同步在射频上发一帧；应用本身已走射频时不会重复发。';
+
+  @override
+  String get k10TxIndependentHint => '独立模式：K10 按自己的间隔发射，不受应用自动上报开关影响；实际间隔还会取电台配置里的最短信标间隔。';
+
+  @override
+  String get k10TxFollowNeedsApp => '先在主页开启「自动上报」，跟随计时才有来源。';
+
+  @override
+  String get k10TxFollowUseIndependent => '应用的发射来源本身是射频，跟随模式会重复发射；请改用独立计时，或换发射来源。';
+
+  @override
+  String get k10TxDuplicateRf => '应用「射频信标」已开启，再开 K10 独立计时会重复占用信道；请先关闭射频信标。';
+
+  @override
+  String get k10TxMessage => '短信';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22775,4 +22805,34 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get gpsAdaptiveHint => '低速或靜止時自動把 GPS 取樣降到 5–15 秒，移動後恢復上面選的間隔；省電，也降低發熱。';
+
+  @override
+  String get k10TxSchedule => '計時方式';
+
+  @override
+  String get k10TxScheduleFollow => '跟隨應用計時';
+
+  @override
+  String get k10TxScheduleIndependent => '獨立計時';
+
+  @override
+  String get k10TxInterval => '獨立間隔（秒）';
+
+  @override
+  String get k10TxFollowHint => '跟隨模式：應用自動上報發信標時，K10 同步在射頻上發一幀；應用本身已走射頻時不會重複發。';
+
+  @override
+  String get k10TxIndependentHint => '獨立模式：K10 按自己的間隔發射，不受應用自動上報開關影響；實際間隔還會取電台設定裡的最短信標間隔。';
+
+  @override
+  String get k10TxFollowNeedsApp => '先在主頁開啟「自動上報」，跟隨計時才有來源。';
+
+  @override
+  String get k10TxFollowUseIndependent => '應用的發射來源本身是射頻，跟隨模式會重複發射；請改用獨立計時，或換發射來源。';
+
+  @override
+  String get k10TxDuplicateRf => '應用「射頻信標」已開啟，再開 K10 獨立計時會重複佔用頻道；請先關閉射頻信標。';
+
+  @override
+  String get k10TxMessage => '簡訊';
 }

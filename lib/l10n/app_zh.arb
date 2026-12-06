@@ -5881,5 +5881,15 @@
   "onAirMaxKm": "距离范围（km，0 = 不限）",
   "onAirRangeHint": "只显示范围内的友台；距离按本机定位计算，没有坐标的友台不参与距离过滤。",
   "gpsAdaptive": "静止时自动降频",
-  "gpsAdaptiveHint": "低速或静止时自动把 GPS 采样降到 5–15 秒，移动后恢复上面选的间隔；省电，也降低发热。"
+  "gpsAdaptiveHint": "低速或静止时自动把 GPS 采样降到 5–15 秒，移动后恢复上面选的间隔；省电，也降低发热。",
+  "k10TxSchedule": "计时方式",
+  "k10TxScheduleFollow": "跟随应用计时",
+  "k10TxScheduleIndependent": "独立计时",
+  "k10TxInterval": "独立间隔（秒）",
+  "k10TxFollowHint": "跟随模式：应用自动上报发信标时，K10 同步在射频上发一帧；应用本身已走射频时不会重复发。",
+  "k10TxIndependentHint": "独立模式：K10 按自己的间隔发射，不受应用自动上报开关影响；实际间隔还会取电台配置里的最短信标间隔。",
+  "k10TxFollowNeedsApp": "先在主页开启「自动上报」，跟随计时才有来源。",
+  "k10TxFollowUseIndependent": "应用的发射来源本身是射频，跟随模式会重复发射；请改用独立计时，或换发射来源。",
+  "k10TxDuplicateRf": "应用「射频信标」已开启，再开 K10 独立计时会重复占用信道；请先关闭射频信标。",
+  "k10TxMessage": "短信"
 }

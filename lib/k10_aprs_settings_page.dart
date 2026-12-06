@@ -1,8 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'consent.dart';
-import 'consent_page.dart';
 import 'k10_aprs_cps.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_symbols.dart';
@@ -37,6 +37,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   bool _busy = false;
   bool _needsRead = false;
   int _formRevision = 0;
+  Timer? _intervalDebounce;
 
   K10AprsCps get _cps => widget.state.k10.aprsSettings;
   bool get _connected => widget.state.k10.connected;
@@ -73,6 +74,12 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _intervalDebounce?.cancel();
+    super.dispose();
   }
 
   void _load(K10AprsSnapshot snapshot) {
@@ -148,19 +155,12 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         _cps.isCurrent(snapshot);
   }
 
-  Future<bool> _confirmRfConsent() async {
+  /// 射频发射授权：交给全局同意书（[app.dart] 负责整页显示），同意后继续。
+  void _withRfConsent(Future<void> Function() action) {
     final state = widget.state;
-    if (state.ensureRfConsent()) return true;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (routeContext) => ConsentPage(
-          state: state,
-          onFinished: () => Navigator.of(routeContext).pop(),
-        ),
-      ),
-    );
-    if (state.pendingConsent.contains(ConsentScope.rf)) state.declineConsent();
-    return mounted && state.hasConsent(ConsentScope.rf);
+    void start() => unawaited(action());
+    if (!state.ensureRfConsent(start)) return;
+    start();
   }
 
   Future<void> _setAutoBeacon(bool enabled) async {
@@ -171,14 +171,36 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       return;
     }
     final snapshot = _snapshot;
-    if (!_canTransmit || snapshot == null || !await _confirmRfConsent()) return;
-    if (!mounted ||
-        !_canTransmit ||
-        _snapshot != snapshot ||
-        !state.canK10Transmit) {
+    if (!_canTransmit || snapshot == null) return;
+    final s = S.of(context);
+    if (state.k10AutoFollow) {
+      if (!state.beaconEnabled) {
+        _show(s.k10TxFollowNeedsApp, color: C.orange);
+        return;
+      }
+      if (state.usingRf) {
+        _show(s.k10TxFollowUseIndependent, color: C.orange);
+        return;
+      }
+    } else if (state.usingRf && state.rfBeaconEnabled) {
+      // 应用本身已经在射频上自动发信标：再开 K10 独立计时就是同一呼号
+      // 两份重复报文，先把应用那条关掉再来。
+      _show(s.k10TxDuplicateRf, color: C.orange);
       return;
     }
-    setState(() => state.k10.armAutoBeacon(snapshot, DateTime.now()));
+    _withRfConsent(() async {
+      final state = widget.state;
+      if (!mounted ||
+          !_canTransmit ||
+          _snapshot != snapshot ||
+          !state.canK10Transmit) {
+        return;
+      }
+      final ok = state.k10.armAutoBeacon(snapshot, DateTime.now());
+      if (!mounted) return;
+      setState(() {});
+      if (!ok) _show(S.of(context).k10TxNativeTimer, color: C.orange);
+    });
   }
 
   Future<void> _sendPacket({(String, String)? message}) async {
@@ -211,12 +233,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       _show(s.k10TxInvalid, color: C.orange);
       return;
     }
-    if (!await _confirmRfConsent() ||
-        !mounted ||
-        !_canTransmit ||
-        _snapshot != snapshot) {
-      return;
-    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -234,20 +250,37 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         ],
       ),
     );
-    if (confirmed != true || !mounted || !_canTransmit || _snapshot != snapshot) {
+    if (confirmed != true ||
+        !mounted ||
+        !_canTransmit ||
+        _snapshot != snapshot) {
       return;
     }
+    _withRfConsent(
+      () => _transmit(snapshot, packet, isMessage: message != null),
+    );
+  }
+
+  Future<void> _transmit(
+    K10AprsSnapshot snapshot,
+    K10AprsPacket packet, {
+    required bool isMessage,
+  }) async {
+    final state = widget.state;
+    final s = S.of(context);
+    if (!mounted || !_canTransmit || _snapshot != snapshot) return;
     await _run(() async {
       await _cps.transmit(
         snapshot,
         packet.bytes,
-        allowed: () =>
-            mounted &&
-            state.canK10Transmit &&
-            _snapshot == snapshot &&
-            (message != null || state.myPositionReportable),
+        allowed: () => mounted && state.canK10Transmit && _snapshot == snapshot,
       );
+      if (!mounted) return;
       _show(s.k10TxAccepted, color: C.green);
+      state.noteK10Tx(
+        packet.preview,
+        kind: isMessage ? 'message' : 'position',
+      );
     });
   }
 
@@ -258,7 +291,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       builder: (dialogContext) {
         var recipient = '', text = '';
         return AlertDialog(
-          title: Text(s.message),
+          title: Text(s.k10TxMessage),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -852,7 +885,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   }
 
   Widget _txCard(S s, K10AprsSnapshot snapshot) {
-    final link = widget.state.k10;
+    final state = widget.state;
+    final link = state.k10;
     final nativeInterval = snapshot.config.value(K10AprsField.interval);
     final failure = _cps.txUncertain
         ? K10AprsFailure.txUncertain
@@ -868,6 +902,25 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           SettingsHint(s.k10TxNativeTimer, color: C.orange),
         if (failure != null)
           SettingsHint(_failureText(s, failure), color: C.orange),
+        SettingsChoice<bool>(
+          s.k10TxSchedule,
+          value: state.k10AutoFollow,
+          options: const [true, false],
+          labelOf: (v) =>
+              v ? s.k10TxScheduleFollow : s.k10TxScheduleIndependent,
+          onChanged: (v) {
+            state.setK10AutoFollow(v);
+            setState(() {});
+          },
+        ),
+        if (state.k10AutoFollow)
+          SettingsHint(s.k10TxFollowHint)
+        else ...[
+          _intervalField(s),
+          SettingsHint(s.k10TxIndependentHint),
+        ],
+        if (state.usingRf && state.rfBeaconEnabled)
+          SettingsHint(s.k10TxDuplicateRf, color: C.orange),
         SettingsSwitch(
           s.k10TxAuto,
           value: link.autoBeaconEnabled,
@@ -896,6 +949,47 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _intervalField(S s) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.k10TxInterval, style: ts(12, c: C.slate)),
+          const SizedBox(height: 6),
+          TextFormField(
+            initialValue: '${widget.state.k10AutoIntervalSec}',
+            keyboardType: TextInputType.number,
+            style: ts(13.5, w: FontWeight.w500),
+            onChanged: (text) {
+              final n = int.tryParse(text.trim());
+              if (n == null) return;
+              _intervalDebounce?.cancel();
+              _intervalDebounce = Timer(const Duration(milliseconds: 300), () {
+                if (!mounted) return;
+                widget.state.setK10AutoIntervalSec(n);
+                setState(() {});
+              });
+            },
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              filled: true,
+              fillColor: C.bgSoft,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: C.border),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

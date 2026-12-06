@@ -11926,4 +11926,34 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get gpsAdaptiveHint => 'Saat lambat atau diam, sampling GPS turun ke 5–15 dtk dan kembali ke interval pilihanmu saat bergerak. Hemat daya dan panas.';
+
+  @override
+  String get k10TxSchedule => 'Penjadwalan';
+
+  @override
+  String get k10TxScheduleFollow => 'Ikuti timer aplikasi';
+
+  @override
+  String get k10TxScheduleIndependent => 'Timer mandiri';
+
+  @override
+  String get k10TxInterval => 'Interval mandiri (dtk)';
+
+  @override
+  String get k10TxFollowHint => 'Mode ikuti: saat aplikasi mengirim beacon otomatis, K10 juga mengirim satu frame via RF; tidak dobel bila aplikasi sudah memakai RF.';
+
+  @override
+  String get k10TxIndependentHint => 'Mode mandiri: K10 mengirim dengan interval sendiri, tidak bergantung sakelar laporan otomatis aplikasi; interval minimum radio tetap berlaku.';
+
+  @override
+  String get k10TxFollowNeedsApp => 'Aktifkan laporan otomatis di halaman utama dulu; mode ikuti membutuhkannya.';
+
+  @override
+  String get k10TxFollowUseIndependent => 'Aplikasi sudah memancar via RF; mode ikuti akan dobel. Pakai timer mandiri atau ganti sumber kirim.';
+
+  @override
+  String get k10TxDuplicateRf => 'Beacon RF aplikasi aktif; menambah timer mandiri K10 akan dobel. Matikan beacon RF dulu.';
+
+  @override
+  String get k10TxMessage => 'Pesan';
 }

@@ -5195,5 +5195,15 @@
   "onAirMaxKm": "Distance range (km, 0 = unlimited)",
   "onAirRangeHint": "Only friends inside the range are shown; distance uses your position, and friends without coordinates are not filtered by distance.",
   "gpsAdaptive": "Slow down when still",
-  "gpsAdaptiveHint": "When moving slowly or standing still, GPS sampling backs off to 5–15 s and returns to your interval once you move. Saves power and heat."
+  "gpsAdaptiveHint": "When moving slowly or standing still, GPS sampling backs off to 5–15 s and returns to your interval once you move. Saves power and heat.",
+  "k10TxSchedule": "Schedule",
+  "k10TxScheduleFollow": "Follow app timer",
+  "k10TxScheduleIndependent": "Independent timer",
+  "k10TxInterval": "Independent interval (s)",
+  "k10TxFollowHint": "Follow mode: when the app sends an automatic beacon, the K10 sends one frame on RF too; nothing extra when the app itself is already on RF.",
+  "k10TxIndependentHint": "Independent mode: the K10 transmits on its own interval regardless of the app auto-report switch; the radio minimum beacon interval still applies.",
+  "k10TxFollowNeedsApp": "Turn on Auto report on the home page first; the follow timer needs it.",
+  "k10TxFollowUseIndependent": "The app is already transmitting on RF, so follow mode would duplicate; use the independent timer or change the transmit source.",
+  "k10TxDuplicateRf": "The app RF beacon is on; adding the K10 independent timer would duplicate traffic. Turn off the RF beacon first.",
+  "k10TxMessage": "Message"
 }
