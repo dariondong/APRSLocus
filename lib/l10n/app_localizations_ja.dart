@@ -11531,4 +11531,34 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get gpsAdaptiveHint => '低速・静止時は GPS サンプリングを 5〜15 秒に延ばし、動き出すと上の間隔に戻します。省電力・発熱対策。';
+
+  @override
+  String get k10TxSchedule => '計時方法';
+
+  @override
+  String get k10TxScheduleFollow => 'アプリのタイマーに従う';
+
+  @override
+  String get k10TxScheduleIndependent => '独立タイマー';
+
+  @override
+  String get k10TxInterval => '独立間隔（秒）';
+
+  @override
+  String get k10TxFollowHint => '追従モード：アプリの自動ビーコン送信時に K10 も RF で 1 フレーム送信します。アプリ自体が RF の場合は重複送信しません。';
+
+  @override
+  String get k10TxIndependentHint => '独立モード：K10 は独自の間隔で送信します（アプリの自動送信スイッチに依存しません）。無線機の最短信标間隔は引き続き適用されます。';
+
+  @override
+  String get k10TxFollowNeedsApp => '先にホームで「自動送信」をオンにしてください。追従タイマーの元になります。';
+
+  @override
+  String get k10TxFollowUseIndependent => 'アプリの送信元が既に RF のため、追従モードは重複送信になります。独立タイマーにするか送信元を変更してください。';
+
+  @override
+  String get k10TxDuplicateRf => 'アプリの「RF ビーコン」がオンのため、K10 の独立タイマーを足すと重複します。先に RF ビーコンをオフにしてください。';
+
+  @override
+  String get k10TxMessage => 'メッセージ';
 }

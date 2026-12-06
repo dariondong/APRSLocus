@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'k10_aprs_cps.dart';
 import 'k10_aprs_settings.dart';
+import 'k10_aprs_tx.dart';
 import 'kiss.dart' show Ax25;
 import 'net/tnc.dart';
 import 'tnc_framing.dart';
@@ -89,6 +90,7 @@ class K10Link {
   K10AprsFailure? _autoBeaconFailure;
 
   bool get autoBeaconEnabled => _autoBeacon != null;
+  K10AprsSnapshot? get autoBeaconSnapshot => _autoBeacon;
   K10AprsFailure? get autoBeaconFailure => _autoBeaconFailure;
 
   bool armAutoBeacon(K10AprsSnapshot snapshot, DateTime now) {
@@ -119,7 +121,8 @@ class K10Link {
     required int intervalSeconds,
     required bool Function() allowed,
     required bool Function() positionReady,
-    required List<int>? Function(K10AprsConfig) packet,
+    required K10AprsPacket? Function(K10AprsConfig) packet,
+    void Function(K10AprsPacket packet)? onSent,
   }) async {
     final snapshot = _autoBeacon;
     if (snapshot == null) return;
@@ -136,13 +139,16 @@ class K10Link {
       return;
     }
     try {
-      final frame = packet(snapshot.config);
-      if (frame == null) return;
+      final built = packet(snapshot.config);
+      if (built == null) return;
       _lastAutoAttempt = now;
-      await aprsSettings.transmit(snapshot, frame,
+      await aprsSettings.transmit(snapshot, built.bytes,
           allowed: () => _autoBeacon == snapshot && allowed() && positionReady());
+      onSent?.call(built);
     } on K10AprsFailure catch (error) {
-      if (_autoBeacon != snapshot || error == K10AprsFailure.txCancelled) {
+      if (_autoBeacon != snapshot) return;
+      // busy 只是「用户同时在做读取/同步」的瞬时状态，不该把自动发射停掉。
+      if (error == K10AprsFailure.txCancelled || error == K10AprsFailure.busy) {
         return;
       }
       _log('APRS TX: ${error.name}');
@@ -152,6 +158,35 @@ class K10Link {
       stopAutoBeacon(failure: K10AprsFailure.txInvalid);
     } on FormatException {
       stopAutoBeacon(failure: K10AprsFailure.txInvalid);
+    }
+  }
+
+  /// 跟随应用自动上报：应用每次真正发出自动信标时，顺手在 K10 上发同一帧。
+  ///
+  /// 只在自动发射已布防、且应用本身不占射频时调用（见 AppState 的跟随钩子）。
+  Future<bool> followBeacon(
+    K10AprsSnapshot snapshot,
+    K10AprsPacket packet, {
+    required bool Function() allowed,
+  }) async {
+    if (_autoBeacon != snapshot) return false;
+    try {
+      await aprsSettings.transmit(
+        snapshot,
+        packet.bytes,
+        allowed: () => _autoBeacon == snapshot && allowed(),
+      );
+      return true;
+    } on K10AprsFailure catch (error) {
+      if (error == K10AprsFailure.txCancelled || error == K10AprsFailure.busy) {
+        return false;
+      }
+      _log('APRS TX: ${error.name}');
+      stopAutoBeacon(failure: error);
+      rethrow;
+    } on FormatException {
+      stopAutoBeacon(failure: K10AprsFailure.txInvalid);
+      rethrow;
     }
   }
 

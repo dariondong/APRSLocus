@@ -280,6 +280,8 @@ const List<BackupGroupSpec> kBackupGroups = [
     'gpsConfigJson', 'gpsDeviceJson',
     // 泉盛 K10 Pro 的 BLE 只读接收：设备绑定与自动重连开关同属链路配置。
     'k10ConfigJson', 'k10DeviceJson',
+    // K10 蓝牙发射的计时偏好（跟随应用 / 独立计时 + 间隔）
+    'k10AutoFollow', 'k10AutoIntervalSec',
   ]),
   // 台站与联系人：整份 stations JSON（收藏/手动添加/备注）+ 本地屏蔽列表
   // （用户主动隐藏的台站，属于「用户自己攒的台站偏好」，换机后应保留）。

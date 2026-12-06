@@ -50,6 +50,7 @@ import 'audio.dart';
 import 'box.dart';
 import 'gps_adaptive.dart';
 import 'k10.dart';
+import 'k10_aprs_cps.dart';
 import 'k10_aprs_tx.dart';
 import 'pkwdwpl.dart';
 // ⚠ 外接 GPS 的定位类型（NmeaFix）**定义在 nmea.dart**，而 nmea_gps.dart
@@ -3671,20 +3672,106 @@ class AppState extends ChangeNotifier {
       !versionBlocked &&
       hasConsent(ConsentScope.rf);
 
+  /// K10 自动发射的计时方式：跟随应用自动上报（true）还是独立计时（false）。
+  bool k10AutoFollow = false;
+
+  /// K10 独立计时的间隔（秒）；实际发射还会受电台「最短信标间隔」限制。
+  int k10AutoIntervalSec = 300;
+
+  bool _k10PositionReadyNow() =>
+      myPositionReportable &&
+      myLat != null &&
+      myLng != null &&
+      (!myFixCoarse || beaconForceCoarse || locationMode == 'network');
+
+  bool get _k10PositionReady =>
+      myPositionReportable &&
+      myLat != null &&
+      myLng != null &&
+      (!myFixCoarse || beaconForceCoarse || locationMode == 'network');
+
+  void setK10AutoFollow(bool v) {
+    if (k10AutoFollow == v) return;
+    k10AutoFollow = v;
+    k10.stopAutoBeacon();
+    persist();
+  }
+
+  void setK10AutoIntervalSec(int v) {
+    final n = v.clamp(30, 3600);
+    if (k10AutoIntervalSec == n) return;
+    k10AutoIntervalSec = n;
+    persist();
+  }
+
+  /// K10 手动/自动发射成功后的统一记账：数据包页、发帧统计、日志与看门狗。
+  void noteK10Tx(String tnc2, {String kind = 'position', String? info}) {
+    if (_disposed) return;
+    final now = DateTime.now();
+    _lastTx = now;
+    packetsTx++;
+    _pushPacket(Packet(
+      tnc2,
+      myFullCall,
+      'APRS',
+      kind,
+      now,
+      source: srcK10,
+      info: info ?? '蓝牙 APRS 发射',
+    ));
+    _log(LogLevel.info, 'K10', '已发出：${_trunc(tnc2)}');
+    _notify();
+  }
+
+  /// 独立计时：K10 按自己的间隔发射（不受应用自动上报开关影响）。
   void _tickK10Beacon() {
-    if (!k10.autoBeaconEnabled) return;
+    if (!k10.autoBeaconEnabled || k10AutoFollow) return;
     unawaited(k10.tickAutoBeacon(
       DateTime.now(),
-      intervalSeconds: beaconIntervalNow,
+      intervalSeconds: k10AutoIntervalSec,
       allowed: () => k10On && canK10Transmit,
-      positionReady: () => myPositionReportable && myLat != null &&
-          myLng != null &&
-          (!myFixCoarse || beaconForceCoarse || locationMode == 'network'),
-      packet: (config) {
-        return K10AprsTx.beacon(config, myLat!, myLng!,
-            ambiguity: beaconAmbiguity).bytes;
-      },
+      positionReady: _k10PositionReadyNow,
+      packet: (config) => K10AprsTx.beacon(
+        config,
+        myLat!,
+        myLng!,
+        ambiguity: beaconAmbiguity,
+      ),
+      onSent: (packet) => noteK10Tx(packet.preview),
     ));
+  }
+
+  /// 跟随计时：应用每次真正发出自动信标时，K10 同步在射频上发一帧。
+  ///
+  /// 应用本身已经是射频来源（TNC/音频）时不再重复发 —— 同一呼号从两条
+  /// 射频路径同时出去就是重复报文。
+  void _k10FollowBeacon() {
+    if (!k10AutoFollow || !k10.autoBeaconEnabled || usingRf) return;
+    if (!k10On || !canK10Transmit || !_k10PositionReadyNow()) return;
+    final snapshot = k10.autoBeaconSnapshot;
+    if (snapshot == null) return;
+    final K10AprsPacket packet;
+    try {
+      packet = K10AprsTx.beacon(
+        snapshot.config,
+        myLat!,
+        myLng!,
+        ambiguity: beaconAmbiguity,
+      );
+    } on FormatException {
+      k10.stopAutoBeacon(failure: K10AprsFailure.txInvalid);
+      return;
+    }
+    unawaited(() async {
+      try {
+        final sent = await k10.followBeacon(
+          snapshot,
+          packet,
+          allowed: () => k10On && canK10Transmit && _k10PositionReadyNow(),
+        );
+        if (sent) noteK10Tx(packet.preview);
+      } catch (_) {}
+    }());
   }
 
   /// 是否有多条链路在同时工作（此时界面需要区分「发射来源」）
@@ -6190,6 +6277,8 @@ class AppState extends ChangeNotifier {
     loc.mode = locationMode;
     gpsIntervalSec = 1;
     gpsAdaptive = true;
+    k10AutoFollow = false;
+    k10AutoIntervalSec = 300;
     powerSave = false;
     powerSaveNotice = true;
     lowBatteryAsk = true;
@@ -7126,6 +7215,9 @@ class AppState extends ChangeNotifier {
       locationMode = p.getString('locationMode') ?? locationMode;
       loc.mode = locationMode;
       gpsIntervalSec = p.getInt('gpsIntervalSec') ?? gpsIntervalSec;
+      k10AutoFollow = p.getBool('k10AutoFollow') ?? k10AutoFollow;
+      k10AutoIntervalSec =
+          (p.getInt('k10AutoIntervalSec') ?? k10AutoIntervalSec).clamp(30, 3600);
       gpsAdaptive = p.getBool('gpsAdaptive') ?? gpsAdaptive;
       // 认不出的档位夹回默认，并把值交给定位服务（启动时就要带上）。
       if (!gpsSampleChoices.contains(gpsIntervalSec)) gpsIntervalSec = 1;
@@ -7625,6 +7717,8 @@ class AppState extends ChangeNotifier {
     await p.setString('locationMode', locationMode);
     await p.setInt('gpsIntervalSec', gpsIntervalSec);
     await p.setBool('gpsAdaptive', gpsAdaptive);
+    await p.setBool('k10AutoFollow', k10AutoFollow);
+    await p.setInt('k10AutoIntervalSec', k10AutoIntervalSec);
     await p.setBool('powerSave', powerSave);
     await p.setBool('powerSaveNotice', powerSaveNotice);
     await p.setBool('lowBatteryAsk', lowBatteryAsk);
@@ -10684,6 +10778,7 @@ class AppState extends ChangeNotifier {
     if (connected) {
       _sendRaw(raw);
       _lastTx = DateTime.now();
+      if (!force) _k10FollowBeacon();
       // 记下「这个点真的发出去了」并交给地图标注（见 [beaconMarks]）。
       // 放在 connected 分支内：未连接时只是本地记录，不算「发送到服务器的点」。
       final mark = TrackPt(lat, lng, DateTime.now());
