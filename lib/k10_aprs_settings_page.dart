@@ -328,77 +328,93 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             ),
           )
         : null;
-    return Column(children: [
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: C.border, width: 0.4)),
-        ),
-        child: Row(children: [
-          Flexible(
-            child: Text(
-              _label(s, field),
-              style: ts(12, c: C.slate),
-              overflow: TextOverflow.ellipsis,
-            ),
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: C.border, width: 0.4)),
           ),
-          const Spacer(),
-          DropdownButton<int>(
-            key: const ValueKey(K10AprsField.symbol),
-            value: index,
-            isDense: true,
-            underline: const SizedBox.shrink(),
-            borderRadius: BorderRadius.circular(12),
-            dropdownColor: C.surfaceFill,
-            menuMaxHeight: 360,
-            style: ts(13, w: FontWeight.w600, c: C.blue),
-            icon: Icon(
-              Icons.expand_more_rounded,
-              size: 18,
-              color: _editable ? C.blue : C.grey,
-            ),
-            selectedItemBuilder: (_) => [
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                if (entry != null)
-                  AprsSymbolImage(entry.$1[1], entry.$1[0], size: 22)
-                else
-                  Icon(Icons.help_outline_rounded, size: 22, color: C.grey),
-                const SizedBox(width: 6),
-                Text(
-                  fallback,
-                  style: ts(13, w: FontWeight.w600),
-                  maxLines: 1,
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  _label(s, field),
+                  style: ts(12, c: C.slate),
                   overflow: TextOverflow.ellipsis,
                 ),
-              ]),
-            ],
-            items: [
-              if (entry == null)
-                DropdownMenuItem<int>(
+              ),
+              const Spacer(),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 230),
+                child: DropdownButton<int>(
+                  key: const ValueKey(K10AprsField.symbol),
                   value: index,
-                  enabled: false,
-                  child: _symbolOption(s, index),
+                  isDense: true,
+                  underline: const SizedBox.shrink(),
+                  borderRadius: BorderRadius.circular(12),
+                  dropdownColor: C.surfaceFill,
+                  menuMaxHeight: 360,
+                  style: ts(13, w: FontWeight.w600, c: C.blue),
+                  icon: Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: _editable ? C.blue : C.grey,
+                  ),
+                  selectedItemBuilder: (_) => [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (entry != null)
+                          AprsSymbolImage(entry.$1[1], entry.$1[0], size: 22)
+                        else
+                          Icon(
+                            Icons.help_outline_rounded,
+                            size: 22,
+                            color: C.grey,
+                          ),
+                        const SizedBox(width: 6),
+                        Text('#$index', style: ts(13, w: FontWeight.w600)),
+                      ],
+                    ),
+                  ],
+                  items: [
+                    if (entry == null)
+                      DropdownMenuItem<int>(
+                        value: index,
+                        enabled: false,
+                        child: SizedBox(
+                          width: 210,
+                          child: _symbolOption(s, index),
+                        ),
+                      ),
+                    for (
+                      var option = 0;
+                      option < K10AprsSymbols.entries.length;
+                      option++
+                    )
+                      DropdownMenuItem<int>(
+                        value: option,
+                        child: SizedBox(
+                          width: 210,
+                          child: _symbolOption(s, option),
+                        ),
+                      ),
+                  ],
+                  onChanged: _editable
+                      ? (value) {
+                          if (value != null)
+                            setState(() => _update(field, '$value'));
+                        }
+                      : null,
                 ),
-              for (
-                var option = 0;
-                option < K10AprsSymbols.entries.length;
-                option++
-              )
-                DropdownMenuItem<int>(
-                  value: option,
-                  child: _symbolOption(s, option),
-                ),
+              ),
             ],
-            onChanged: _editable
-                ? (value) {
-                    if (value != null) setState(() => _update(field, '$value'));
-                  }
-                : null,
           ),
-        ]),
-      ),
-      if (errorText != null) errorText,
-    ]);
+        ),
+        if (errorText != null) errorText,
+      ],
+    );
   }
 
   static _AprsSection _sectionOf(K10AprsField field) => switch (field) {
