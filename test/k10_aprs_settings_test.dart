@@ -3,9 +3,19 @@ import 'dart:typed_data';
 import 'package:aprslocus/k10.dart';
 import 'package:aprslocus/k10_aprs_cps.dart';
 import 'package:aprslocus/k10_aprs_settings.dart';
+import 'package:aprslocus/k10_aprs_settings_page.dart';
+import 'package:aprslocus/k10_aprs_symbols.dart';
+import 'package:aprslocus/k10_device_page.dart';
 import 'package:aprslocus/kiss.dart';
+import 'package:aprslocus/models.dart';
 import 'package:aprslocus/net/tnc.dart';
+import 'package:aprslocus/settings_widgets.dart';
+import 'package:aprslocus/state.dart';
+import 'package:aprslocus/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/k10_transport.dart';
 
@@ -83,7 +93,155 @@ class _CpsRadio extends K10TestTransport {
   }
 }
 
+class _SettingsState extends ChangeNotifier implements AppState {
+  _SettingsState(this.k10);
+
+  @override
+  final K10Link k10;
+
+  @override
+  String? deviceBoundBy(String? deviceId) => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Widget _settingsApp(Widget page) => MaterialApp(
+  localizationsDelegates: S.localizationsDelegates,
+  supportedLocales: S.supportedLocales,
+  locale: const Locale('en'),
+  home: page,
+);
+
+Future<void> _pumpRadio(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('原厂 148 项图标按电台编号保留，所有符号码都有图片', () async {
+    final entries = K10AprsSymbols.entries;
+    expect(entries, hasLength(148));
+    expect(entries[0], ('/!', 'Police'));
+    expect(entries[1], ('/#', 'Digi'));
+    expect(entries[10], ('/-', 'House QTH (VHF)'));
+    expect(entries[27], ('/>', 'Car'));
+    expect(entries[49], (r'\>', 'Car'));
+    expect(entries[5].$1, entries[78].$1);
+    expect(entries[37].$1, entries[106].$1);
+    expect(entries[147], (r'\q', 'QuanSheng'));
+    expect(K10AprsSymbols.at(-1), isNull);
+    expect(K10AprsSymbols.at(148), isNull);
+    expect(K10AprsSymbols.at(255), isNull);
+    for (final (code, _) in entries) {
+      expect(code, hasLength(2));
+      final asset = AprsSym.iconAsset(code[0], code[1]);
+      expect(asset, isNotNull);
+      expect((await rootBundle.load(asset!)).lengthInBytes, greaterThan(0));
+    }
+  });
+
+  testWidgets('APRS 分组默认折叠，图标草稿在折叠后保留并按编号保存', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio()..data[6] = 27;
+    final link = K10Link(transport: radio);
+    final state = _SettingsState(link);
+    await link.connect(k10TestRadio);
+    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpAndSettle();
+    final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
+    final picker = find.byKey(const ValueKey(K10AprsField.symbol));
+    await tester.tap(find.text(strings.k10AprsRead));
+    await _pumpRadio(tester);
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.byType(DropdownButton<int>), findsNothing);
+    expect(find.byType(SettingsSwitch), findsNothing);
+    final beacon = find.text(strings.k10AprsBeacon);
+    await tester.tap(beacon);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(picker);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DropdownButton<int>>(picker).value, 27);
+    expect(tester.widget<DropdownButton<int>>(picker).items, hasLength(148));
+    final preview = find.descendant(
+      of: picker,
+      matching: find.byType(AprsSymbolImage),
+    );
+    expect(tester.widget<AprsSymbolImage>(preview).symbol, '>');
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('File Server').hitTestable());
+    await tester.pumpAndSettle();
+    expect(tester.widget<DropdownButton<int>>(picker).value, 28);
+    expect(radio.writes, isEmpty);
+    await tester.ensureVisible(beacon);
+    await tester.tap(beacon);
+    await tester.pumpAndSettle();
+    expect(picker, findsNothing);
+    await tester.tap(beacon);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DropdownButton<int>>(picker).value, 28);
+    await tester.ensureVisible(beacon);
+    await tester.tap(beacon);
+    await tester.pumpAndSettle();
+    final save = find.text(strings.k10AprsWrite).first;
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await _pumpRadio(tester);
+    expect(radio.data[6], 28);
+    expect(radio.writes, [K10AprsConfig.address]);
+    expect(picker, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await link.disconnect();
+    state.dispose();
+  });
+
+  testWidgets('只读固件的未知图标编号原样显示，不开放修改', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio(version: '8.02.16')..data[6] = 255;
+    final link = K10Link(transport: radio);
+    final state = _SettingsState(link);
+    await link.connect(k10TestRadio);
+    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpAndSettle();
+    final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
+    await tester.tap(find.text(strings.k10AprsRead));
+    await _pumpRadio(tester);
+    await tester.tap(find.text(strings.k10AprsBeacon));
+    await tester.pumpAndSettle();
+    final picker = tester.widget<DropdownButton<int>>(
+      find.byKey(const ValueKey(K10AprsField.symbol)),
+    );
+    expect(picker.value, 255);
+    expect(picker.onChanged, isNull);
+    expect(radio.writes, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await link.disconnect();
+    state.dispose();
+  });
+
+  testWidgets('扫描结果很多时 APRS 设置入口仍在扫描卡片上方', (tester) async {
+    final link = K10Link(transport: K10TestTransport());
+    final state = _SettingsState(link);
+    link.devices = [
+      for (var i = 0; i < 30; i++)
+        TncDevice(id: 'test-$i', name: 'BLE $i', kind: 'ble'),
+    ];
+    await tester.pumpWidget(_settingsApp(K10DevicePage(state: state)));
+    await tester.pumpAndSettle();
+    final strings = S.of(tester.element(find.byType(K10DevicePage)));
+    final entry = find.text(strings.k10AprsSettings);
+    final scan = find.text(strings.linkScanAction);
+    expect(entry.hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(entry).dy, lessThan(tester.getTopLeft(scan).dy));
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
   group('K10 APRS configuration', () {
     test('写入两个 APRS 块并读回，CPS 应答与实时 APRS 共用 BLE', () async {
       final radio = _CpsRadio()..sendBeacon = true;
