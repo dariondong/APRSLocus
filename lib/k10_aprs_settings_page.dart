@@ -293,22 +293,29 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     return Row(
       children: [
         if (entry != null)
-          AprsSymbolImage(entry.$1[1], entry.$1[0], size: 28)
+          AprsSymbolImage(entry.$1[1], entry.$1[0], size: 26)
         else
-          Icon(Icons.help_outline_rounded, size: 28, color: C.grey),
-        const SizedBox(width: 10),
+          Icon(Icons.help_outline_rounded, size: 26, color: C.grey),
+        const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            entry?.$2 ?? s.unknown,
-            style: ts(13, w: FontWeight.w600),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                entry?.$2 ?? s.unknown,
+                style: ts(12.5, w: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                entry == null ? '#$index' : '#$index · ${entry.$1}',
+                style: ts(9.5, c: C.grey),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          entry == null ? '#$index' : '#$index · ${entry.$1}',
-          style: ts(11, c: C.grey),
         ),
       ],
     );
@@ -318,7 +325,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     const field = K10AprsField.symbol;
     final index = int.parse(_value(field));
     final entry = K10AprsSymbols.at(index);
-    final fallback = entry?.$2 ?? s.unknown;
     final errorText = _invalid == field
         ? Padding(
             padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
@@ -346,7 +352,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
               ),
               const Spacer(),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 230),
+                constraints: const BoxConstraints(maxWidth: 240),
                 child: DropdownButton<int>(
                   key: const ValueKey(K10AprsField.symbol),
                   value: index,
@@ -361,23 +367,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                     size: 18,
                     color: _editable ? C.blue : C.grey,
                   ),
-                  selectedItemBuilder: (_) => [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (entry != null)
-                          AprsSymbolImage(entry.$1[1], entry.$1[0], size: 22)
-                        else
-                          Icon(
-                            Icons.help_outline_rounded,
-                            size: 22,
-                            color: C.grey,
-                          ),
-                        const SizedBox(width: 6),
-                        Text('#$index', style: ts(13, w: FontWeight.w600)),
-                      ],
-                    ),
-                  ],
                   items: [
                     if (entry == null)
                       DropdownMenuItem<int>(
