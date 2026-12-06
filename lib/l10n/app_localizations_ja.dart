@@ -4166,8 +4166,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get donateAlipayDesc => '作者に連絡して QR コードを取得してください';
 
   @override
-  String get nonprofitNote => '本プロジェクトは非営利の学習・交流プロジェクトです。
-支援はサーバーと開発費にのみ使用します';
+  String get nonprofitNote => '本プロジェクトは非営利の学習・交流プロジェクトです。\n支援はサーバーと開発費にのみ使用します';
 
   @override
   String get myStation => 'マイ無線局';
