@@ -8447,7 +8447,7 @@ class AppState extends ChangeNotifier {
   /// 判据与改写都在 [Igate] 里（纯函数、有测试），这里只负责
   /// 「取条件 → 去重 → 发送 → 计账」。**去重是必须的**：同一帧会经不同
   /// 中继路径多次到达，不去重会让互联网上出现多条一模一样的报文。
-  void _gateRfToIs(String line) {
+  bool _gateRfToIs(String line) {
     // 先记账再判条件：射频到底有没有收到报文，与网关开不开、IS 通不通无关。
     // 这是「统计恒为 0」时唯一能自证的数字（见 [igateRfSeen] 的注释）。
     //
@@ -8455,9 +8455,9 @@ class AppState extends ChangeNotifier {
     // 只能说明**有别的链路在往同一条管线里灌**（同时绑了同一台设备、
     // APRS-IS 被当成射频…）。那时这个数就是假的 —— 而“假的自证数字”
     // 比“没有数字”更糟：用户会拿它去证明「射频没问题」，然后往错的方向查。
-    if (!igateRfUp) return;
+    if (!igateRfUp) return false;
     igateRfSeen++;
-    if (!igateEnabled || !isUp(srcAprsIs)) return;
+    if (!igateEnabled || !isUp(srcAprsIs)) return false;
     final d = Igate.toIs(
       tnc2: line,
       myFullCall: myFullCall,
@@ -8488,25 +8488,26 @@ class AppState extends ChangeNotifier {
         _log(LogLevel.debug, '网关',
             '未转递（${d.reason}）· 射频已收 $igateRfSeen 条：${_trunc(line)}');
       }
-      return;
+      return false;
     }
     if (!_igateDedupe.accept(Igate.dedupeKey(line),
         window: Igate.dedupeWindow)) {
       igateDupDropped++;
-      return;
+      return false;
     }
     final out = Igate.toIsLine(
       tnc2: line,
       myFullCall: myFullCall,
       twoWay: igateTwoWay,
     );
-    if (out == null) return;
+    if (out == null) return false;
     _sendAprs(out);
     igateGated++;
     _lastTx = DateTime.now();
     if (_packetsGatedLog++ % 10 == 1) {
       _log(LogLevel.info, '网关', '已转递 $igateGated 条 → APRS-IS');
     }
+    return true;
   }
 
   /// 累计被拒的 RF→IS 转递数（含环路拒收），仅用于日志节流与诊断
@@ -8923,7 +8924,7 @@ class AppState extends ChangeNotifier {
     // 航点解析结果 → 网关：拼成 TNC2 位置报文走 RF→IS（与 TNC/音频同一条
     // 判定：q 构造、去重、本机呼号规则照旧）。同一位址不反复上传 ——
     // 很多电台每收到一次就重发一遍同样的 WPL。
-    if (fix.statusValid) {
+    if (fix.statusValid && igateEnabled) {
       final key = '${fix.callsign}|${fix.latitude.toStringAsFixed(5)}|'
           '${fix.longitude.toStringAsFixed(5)}';
       if (!_gatedWaypoints.contains(key)) {
@@ -8936,9 +8937,11 @@ class AppState extends ChangeNotifier {
           comment: fix.comment,
         );
         if (line != null) {
-          if (_gatedWaypoints.length > 2000) _gatedWaypoints.clear();
-          _gatedWaypoints.add(key);
-          _gateRfToIs(line);
+          final gated = _gateRfToIs(line);
+          if (gated) {
+            if (_gatedWaypoints.length > 2000) _gatedWaypoints.clear();
+            _gatedWaypoints.add(key);
+          }
         }
       }
     }
