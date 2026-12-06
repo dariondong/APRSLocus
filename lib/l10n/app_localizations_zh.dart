@@ -983,7 +983,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oobeServerDesc =>
-      '留空即不连接任何服务器，软件只在本地工作。本软件不提供、也不推荐任何服务器地址；需要联网时，请自行填写你信任的服务器与端口。';
+      '留空即不连服务器，软件只在本地工作。联网时请填写你信任的服务器与端口。';
 
   @override
   String get wizard => '設定精靈';
@@ -1065,7 +1065,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get icomTitleSubtitle =>
-      '局域网直连 Icom 电台（IC-705 / IC-9700 / IC-7610 / IC-905），收发 12 kHz PCM 音频与 CI-V 控制';
+      '局域网直连 Icom 电台（IC-705 / IC-9700 / IC-7610 / IC-905），12 kHz PCM 音频与 CI-V 控制。';
 
   @override
   String get icomLinkStatusTitle => '電台鏈路狀態';
@@ -1156,7 +1156,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get icomGuide1Body =>
-      'IC-705 可在 MENU → SET → WLAN Set 中选择 Connect to Network 连接路由器 Wi-Fi，或选择 Access Point 开启热点供手机直连；IC-9700 / IC-7610 / IC-905 可直接连接路由器 LAN 口，或通过无线网桥接入局域网。';
+      'IC-705 在 MENU → SET → WLAN Set 里连路由器 Wi-Fi，或开热点给手机直连；IC-9700 / 7610 / 905 可直接接 LAN 口。';
 
   @override
   String get icomGuide2Title => '新增網路使用者';
@@ -1774,7 +1774,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get agentNoticeBody =>
-      '智能体会把你与它的对话内容，以及它读取到的本机数据（如台站、位置、消息、设置等），发送给你所配置的第三方大模型服务（如 OpenAI、DeepSeek、自建接口等）进行处理。请勿在对话中提供国家秘密、商业秘密、个人隐私或敏感位置信息。\n\n请自行确认你所选择的模型服务合法合规，并自行承担因数据出境、个人信息处理等产生的责任。我们不运营任何上述服务，与其也不存在隶属、代理或合作关系。\n\n智能体默认只能读取数据；发送消息、修改设置等有副作用的操作需要你在聊天框内单独授权并逐次确认，你也可以随时关闭智能体。\n\n点击「同意并启用」表示你已阅读、理解并接受上述内容（详见《用户协议》智能体相关条款）。';
+      '智能体会把对话内容与读取到的本机数据（台站、位置、消息、设置等）发送给你配置的大模型服务。';
 
   @override
   String get agentStreamReply => '逐字回覆';
@@ -1826,7 +1826,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '射频上收到的报文会被送上 APRS-IS（自动加上 qAr/qAR 与你的呼号标识来路）。需要同时启用 APRS-IS 和一个射频来源（TNC / 音频 / K10 / 航点）。';
 
   @override
-  String get igateNeedRf => '还差一个射频来源：请在上面的「数据来源」里勾选 TNC、音频、K10 或航点，否则网关没有可转递的射频链路。';
+  String get igateNeedRf => '还差射频来源：勾选 TNC、音频、K10 或航点。';
 
   @override
   String get igateNeedIs => '還沒啟用 APRS-IS：請在上面勾選 APRS-IS，否則閘道沒有可轉遞的目標網路。';
@@ -1836,7 +1836,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get igateTwoWayHint =>
-      '打开后会**在射频上真实发射**：只转「发给最近在射频上听到过的台站」的点对点消息（位置/天气等广播不转，避免占满信道）。关闭时只做 RF→IS。';
+      '开启后会真的在射频发射：只转给最近听到的台站的点对点消息，广播不转。';
 
   @override
   String get igateStatToIs => '已轉遞 → APRS-IS（條）';
@@ -1864,22 +1864,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get igateAllowOwnHint =>
-      '默认关闭：网关不会把「源呼号等于本机呼号」的射频报文上传 APRS-IS（iGate 规范，避免自己已经发过的报文重复注入）。但有些电台（如 RT-950 Pro）自己的 APRS 信标只在本地发射、不经互联网，唯一出口就是这条蓝牙链路 —— 此时它会被永久挡在互联网之外。打开后这类报文也会上传（路径同样带 qAR,本机呼号）。前提是电台确实把自发帧回传给了 TNC：先在设备页看连接后的「收帧」数有没有随电台发射而增长。';
+      '默认关闭：本机呼号的射频包不上传 APRS-IS。个别电台只能经这条链路上网，需要时再打开。';
 
   @override
   String get igateRfDown =>
-      '射频链路没连上：网关现在什么都转不了。上面的「射频收到」如果一直是 0，说明报文根本没进来 —— 先查设备页里的 TNC / 音频 / K10 / 航点状态（串口线速、设备是否开机），而不是怀疑网关。';
+      '射频链路没连上，网关无法转递。先查设备页里 TNC / 音频 / K10 / 航点是否已连接。';
 
   @override
   String get igateIsDown => 'APRS-IS 沒連上：閘道沒有可轉遞的目標網路。等它連上（鏈路狀態卡裡能看到）後數字才會開始漲。';
 
   @override
   String get igateNoRfTraffic =>
-      '射频上一条报文都没收到：网关的条件已经全齐，但它**无报文可转**。这不是网关的问题 —— 报文根本没进到应用里。查上游：电台音量与静噪、天线、对方是否真的在发射，也可以在日志页确认有没有任何射频报文。';
+      '射频上一条报文都没收到：网关条件齐了但无报文可转。查电台音量 / 静噪、天线和日志。';
 
   @override
   String get igateAllRejected =>
-      '收到了射频报文，但全被环路防护拒收：报文里带 TCPIP*/TCPXX* 或 q 构造，说明它本来就从互联网来，再送回 APRS-IS 会让同一条报文无限增殖。这是**在正确工作**，不是故障。';
+      '收到了射频报文但全被环路防护拒收：它们带 TCPIP* / q 构造，本来就从互联网来。这是正常保护。';
 
   @override
   String grpSysJoined(String call) {
@@ -1963,7 +1963,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tncInitTip =>
-      '若 TNC「能收不能发」，先在这里试：很多蓝牙/串口 TNC 模块上电停在命令模式，必须先收到 KISS ON、RESTART 等指令才进入 KISS 转发状态。每行一条命令（发送时自动补 CRLF）。';
+      'TNC 能收不能发时先试这里：很多模块上电停在命令模式，需要先收到 KISS ON、RESTART。';
 
   @override
   String get tncInitDelay => '行間隔 (ms)';
@@ -1987,7 +1987,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tncPushParamsTip =>
-      '默认关闭（与 APRSdroid 一致）。打开后连接时会把上面的参数推给 TNC，覆盖它自己的配置 —— 参数不合适可能让它一直退避而不发射，所以只在需要统一管理时打开。';
+      '默认关闭（与 APRSdroid 一致）。打开后连接时会把上面的参数推给 TNC，覆盖它自己的配置；参数不合适可能让它一直退避不发射。';
 
   @override
   String get tncTxTestTitle => '發射自檢';
@@ -1997,7 +1997,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tncTxTestHint =>
-      '发的是一帧状态包（不含坐标），不会把台站在 aprs.fi 上挪位置。若这里显示「已写入」却仍然不发射，问题在 TNC 侧：先试初始化串（KISS ON / RESTART），再检查 TxDelay 与信道占用。';
+      '发出的是状态包（不含坐标），不会移动台站位置。显示已写入却不发射，先查 KISS 初始化串与 TxDelay。';
 
   @override
   String get tncTxTestAction => '寫入測試幀';
@@ -2048,7 +2048,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconRfEnableHint =>
-      '射频来源的自动发射需要显式打开「射频信标」。在此之前不会自动发射位置（倒计时也不会走动）。';
+      '射频来源需要先打开「射频信标」才会自动发射位置。';
 
   @override
   String get beaconRfEnableAction => '開啟射頻信標';
@@ -2366,7 +2366,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get audioSampleRateTip =>
-      '22050Hz 是声卡 TNC 常用值；设备不支持时改用 44100/48000。修改会重启采集';
+      '22050Hz 是声卡 TNC 常用值；设备不支持就改 44100 / 48000，改完重启采集。';
 
   @override
   String get audioLevel => '輸入電平';
@@ -2414,13 +2414,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get audioMarkTip =>
-      'Bell 202 规定标号 1200Hz、空号 2200Hz；只有 ±几 Hz 的容差，不要随意改';
+      'Bell 202：标号 1200Hz、空号 2200Hz，只有几 Hz 容差，别随意改。';
 
   @override
   String get audioSpaceTip => '空號音調。與標號音調一起決定 FSK 頻偏（標準為 1000Hz）';
 
   @override
-  String get audioBaudTip => 'APRS 在 VHF 上固定 1200 bd（Bell 202），HF 才用 300';
+  String get audioBaudTip => 'VHF APRS 固定 1200 bd（Bell 202），HF 才用 300。';
 
   @override
   String get audioTxDelayLabel => '發射前導 (ms)';
@@ -3018,7 +3018,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get blContact =>
-      '如果你认为这是误判，请通过 GitHub 仓库提交 Issue，并附上上面的安装标识 —— 那是我们核对时的唯一依据。';
+      '如果你认为这是误判，请通过 GitHub 仓库提交 Issue，并附上上面的安装标识，那是我们核对时的唯一依据。';
 
   @override
   String get blRetry => '重新檢查';
@@ -3041,11 +3041,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get boxModeTip =>
-      '盒子的「链路模式」要先设成 bt 或 both，蓝牙才可用；wifi 模式下请用 USB 串口连。link 与 bt 改完要重启盒子才生效。';
+      '盒子链路模式要先设成 bt 或 both 才能用蓝牙；wifi 模式请用 USB 串口。改完重启。';
 
   @override
   String get boxBtLinkWarn =>
-      '盒子现在是 link = wifi：蓝牙管理用不了 —— 改成 bt/both 并重启盒子，或者插 USB 串口';
+      '盒子当前 link = wifi，蓝牙不可用：改成 bt / both 并重启，或插 USB 串口。';
 
   @override
   String get boxBaud => '串列埠線速（USB / 桌面）';
@@ -3084,7 +3084,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get boxCfgRead => '讀取設定';
 
   @override
-  String get boxCfgEmpty => '還沒讀到設定 —— 先連線，再點「讀取設定」';
+  String get boxCfgEmpty => '还没读到配置，先连接，再点「读取配置」';
 
   @override
   String get boxCfgRebootHint => 'link 與 bt 是開機設定：改完必須重啟盒子才生效';
@@ -3120,7 +3120,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get boxFeedStop => '停止餵位置';
 
   @override
-  String get boxFeedNoFix => '手機還沒有定位 —— 先在首頁取得定位';
+  String get boxFeedNoFix => '手机还没有定位，先在主页拿到定位';
 
   @override
   String get boxActTitle => '盒子動作';
@@ -3150,11 +3150,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get boxPushStatus => '推送即時狀態（心率 / 速度 / 倒計時 / 里程 / 附近台站）';
 
   @override
-  String get boxPushHint => '盒子 PHONE 頁顯示這些；只寫盒子螢幕，不上射頻。與「餵位置」是兩件事。';
+  String get boxPushHint => '只写盒子屏幕，不上射频；与「喂位置」是两件事。';
 
   @override
   String get boxPassHint =>
-      '盒子的 APRS-IS passcode 是 -1（**只收不发**）：要发射就在下面把 `pass` 改成你的 passcode —— 注意要**基础呼号**（不含 -SSID）的那个';
+      '盒子 passcode 是 -1（只收不发）。要发射就改成基础呼号的 passcode（不含 -SSID）。';
 
   @override
   String get boxEvtTitle => '盒子事件';
@@ -3164,11 +3164,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dataSourcePkwdwplDesc =>
-      '用蓝牙/串口读取电台输出的 Kenwood \$PKWDWPL 航点语句（只收不发）';
+      '读取电台输出的航点语句（Kenwood \$PKWDWPL / Yaesu \$GPWPL），只收不发。';
 
   @override
   String get dataSourcePkwdwplHint =>
-      'PKWDWPL 是**只读**链路：能收台站、不参与发射（发射请用 APRS-IS / TNC / 音频）';
+      '航点 是只读链路：能收台站、不参与发射（发射请用 APRS-IS / TNC / 音频）';
 
   @override
   String connConnectingPkwdwpl(String arg) {
@@ -3206,7 +3206,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get k10Hint =>
-      '连接后，电台收到的 APRS 台站会自动出现在地图上；长期没有数据时，确认当前频道有 APRS 流量，并在下方日志查看原始帧。';
+      '连接后，电台收到的 APRS 台站会自动出现在地图上。';
 
   @override
   String get k10StatTitle => '接收統計';
@@ -3382,7 +3382,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pkwdwplBindTitle => '裝置綁定與狀態';
 
   @override
-  String get pkwdwplBindSubtitle => '選擇輸出航點語句（$PKWDWPL / $GPWPL）的串列埠 / 藍牙埠';
+  String get pkwdwplBindSubtitle => '選擇輸出航點語句（\$PKWDWPL / \$GPWPL）的串列埠 / 藍牙埠';
 
   @override
   String get pkwdwplRxOnly => '只收不發';
@@ -3395,7 +3395,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deviceConflictDesc =>
-      'TNC 与 PKWDWPL 指向同一台设备时，接收到的数据会被两条链路瓜分 —— 表现是「能发不能收」（发送正常、收不到报文）。请给其中一条换一台设备。TNC 优先：PKWDWPL 会拒绝连接。';
+      'TNC 与航点链路绑同一台设备会互相抢数据（能发不能收），请换一台设备。';
 
   @override
   String get deviceInUseByTnc => '已被 TNC 使用，不能重複綁定';
@@ -3410,14 +3410,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pkwdwplTip =>
-      '在电台菜单里把 PC / GPS 端口的输出格式设为 \"\$PKWDWPL\"（一般 4800 8N1）；这条链路只读，不会发射任何报文';
+      '电台菜单里把 PC / GPS 口输出设为 "\$PKWDWPL"（Kenwood）或 "\$GPWPL"（Yaesu），一般 4800 8N1。';
 
   @override
   String get pkwdwplStrictChecksum => '嚴格校驗和（不符即丟棄）';
 
   @override
   String get pkwdwplStrictChecksumTip =>
-      '默认关闭：验证不符时只标注并记日志，不丢句子 —— 本地线缆上的不符多半是固件格式与手册有出入，整条丢弃会让界面「什么都不显示」，反而更难排查';
+      '默认关闭：校验不符只标注、不丢句；本地线缆上的不符多半是固件与手册有出入。';
 
   @override
   String get pkwdwplErrReadOnly => '唯讀鏈路，不能發射';
@@ -3466,10 +3466,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tncFramingTip =>
-      '八重洲 DATA/PACKET 等输出 0x7E 原始帧时选 AX.25；KISS 参数不会下发。';
+      '八重洲 DATA / PACKET 输出 0x7E 原始帧时选 AX.25；KISS 参数不下发。';
 
   @override
-  String get tncFramingRawHint => '原始幀模式：發射時序由電台自身控制，KISS 參數與 RETURN 已停用。';
+  String get tncFramingRawHint => '原始帧模式：发射时序由电台控制，KISS 参数与 RETURN 已禁用。';
 
   @override
   String get tncFramingChanged => '幀格式已切換，重新連線後生效';
@@ -3593,7 +3593,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rfToCallTip =>
-      '外部硬件/射频报文头里的目的呼号。默认 APALOC；按 TNC/电台要求填，例如 APRS、APDW15。APRS-IS 仍使用 APALOC,TCPIP*。';
+      '外部硬件/射频报文头里的目的呼号。默认 APALOC；按 TNC/电台要求填，例如 APRS、APDW15。';
 
   @override
   String get kissRfPath => '射頻中繼路徑';
@@ -3671,7 +3671,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oobeAgreeBody =>
-      '欢迎使用 APRSlocus！在使用前，请阅读并同意以下条款。请注意：APRS 数据是公开信息，一旦发送即代表其可能被全球 APRS 网络接收、存储与转发。';
+      '欢迎使用 APRSlocus！在使用前，请阅读并同意以下条款。';
 
   @override
   String get oobeAgreeCheck => '我已閱讀並同意《使用者協議》與 GPL-3.0 開源許可證';
@@ -4118,8 +4118,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get donateAlipayDesc => '聯絡作者獲取讚賞碼';
 
   @override
-  String get nonprofitNote => '本專案為非盈利學習交流專案
-贊助僅用於伺服器與開發成本';
+  String get nonprofitNote => '本專案為非盈利學習交流專案\n贊助僅用於伺服器與開發成本';
 
   @override
   String get myStation => '我的電臺';
@@ -4675,7 +4674,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backgroundRunTip =>
-      '后台运行提示：为保证后台持续定位上报，请到系统设置中允许 APRSlocus 后台运行、关闭省电优化，并允许自启动。';
+      '为保证后台持续定位，请在系统设置里允许后台运行、关闭省电优化。';
 
   @override
   String get connectedAprsIs => '已連線 APRS-IS';
@@ -4882,8 +4881,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get thanks => '感謝';
 
   @override
-  String get usageNotice => '本軟體僅供業餘無線電愛好者學習交流使用
-請遵守當地無線電管理法規';
+  String get usageNotice => '本軟體僅供業餘無線電愛好者學習交流使用\n請遵守當地無線電管理法規';
 
   @override
   String get licenseNotice => 'GNU GPL v3 開源協議 · Copyright © BG7LZQ';
@@ -5436,7 +5434,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get locModeNetworkHint =>
-      '纯网络模式下只有基站 / Wi-Fi 定位：误差常在几百米，且**不会**写进轨迹与历史；除非打开「强制接受网络定位自动上报」，否则不会自动发信标。';
+      '纯网络模式下只有基站 / Wi-Fi 定位：误差常在几百米，且不会写进轨迹与历史。';
 
   @override
   String get beaconingSection => '自動上報';
@@ -5449,7 +5447,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconNetIntervalTip =>
-      '纯网络模式使用固定间隔；网络定位没有可靠速度，不使用智能信标（按速度 / 距离 / 转弯）';
+      '纯网络模式用固定间隔；网络定位没有可靠速度，不做智能信标。';
 
   @override
   String get beaconContent => '信標上報內容';
@@ -5465,7 +5463,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get iosFeatureUnsupported =>
-      'iOS 不支持经典蓝牙 / USB 串口链路（仅 MFi 认证配件可用），此功能无法开启；可改用 APRS-IS 联网接入。';
+      'iOS 不支持经典蓝牙 / USB 串口链路（仅 MFi 认证配件可用），此功能无法开启。';
 
   @override
   String get phoneBattery => '手機電量';
@@ -6859,7 +6857,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportAdif => '匯出 ADIF';
 
   @override
-  String get exportAdifDesc => '把會話匯出為 ADIF 日誌檔案，可匯入 Log4OM、N3FJP 等日誌軟體';
+  String get exportAdifDesc => '把会话导出为 ADIF，可导入 Log4OM、N3FJP 等日志软件。';
 
   @override
   String get export => '匯出';
@@ -6985,7 +6983,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupEntryDesc => '打包設定與資料為 JSON 檔';
 
   @override
-  String get backupDesc => '備份檔是 JSON 文字，換機或重裝後可還原；匯入會依分組覆蓋，無法復原。';
+  String get backupDesc => '备份是 JSON 文本，换机 / 重装可恢复；导入按分组覆盖，不能撤销。';
 
   @override
   String get backupExport => '匯出備份';
@@ -7605,7 +7603,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get audioWavMobileHint =>
-      'Android 不能写任意目录：导出会保存到「下载/APRSlocusAudio」，无需填路径；拷到电脑后即可喂给 Direwolf 或电台';
+      'Android 导出到「下载 / APRSlocusAudio」，无需填路径；可拷到电脑给 Direwolf 或电台。';
 
   @override
   String get audioWavPickHint => '桌面端請在下方填寫 WAV 路徑';
@@ -7629,7 +7627,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get audioWiringHint =>
-      '接电台请用音频线（耳机口 → 电台数据口/话筒）；手机扬声器在 2200Hz 衰减很大，对着麦克风很难解出。对端是电脑上的 Direwolf 时，先用「导出」出的 WAV 验证一遍，能解出就说明问题在音频通路而不是协议';
+      '接电台请用音频线，手机扬声器在 2200Hz 衰减很大。可用「导出」的 WAV 先验证音频通路。';
 
   @override
   String packetLimitRf(int bytes, int max) {
@@ -7659,7 +7657,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tncSerialBaudTip =>
-      'USB 串口线与电台数据口必须同速，否则一个字节都收不到。常见值：9600 / 19200 / 38400 / 57600 / 115200。蓝牙 SPP 没有波特率概念，绑蓝牙设备时此项不生效。';
+      '串口线与电台数据口必须同速，否则收不到。常见 9600 / 19200 / 38400 / 115200。';
 
   @override
   String get tncSerialBaudHint => '改完線速後需要重新連線才會生效（點「下發參數」會自動重連一次）';
@@ -7734,7 +7732,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiMaterialGlassFullDesc =>
-      '最透、最糊，而且**小组件也一起糊**（工具钮 / 图例 / 小提示都有磨砂）—— 观感最重，也最吃显卡';
+      '最透、最糊，而且小组件也一起糊（工具钮 / 图例 / 小提示都有磨砂）， 观感最重，也最吃显卡';
 
   @override
   String get posAccuracy => '位置精度';
@@ -7808,7 +7806,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get locModeNetHint =>
-      '网络/基站定位误差常在几百米。为免地图上的「我」来回跳，只有 GPS 停更 5 分钟后才用它兜底；粗定位点不写进轨迹与历史，也不会触发自动上报。';
+      '网络/基站定位误差常在几百米。为免地图上的「我」来回跳，只有 GPS 停更 5 分钟后才用它兜底。';
 
   @override
   String get tierMinDist => '移動距離 (公尺)';
@@ -8002,7 +8000,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get guidePkwdwplTitle => '航點 連接器';
 
   @override
-  String get guidePkwdwplBody => '透過串列埠讀取電台輸出的航點語句（$PKWDWPL / $GPWPL）：選連接埠與鮑率，連上後地圖上會出現對方台站。';
+  String get guidePkwdwplBody => '透過串列埠讀取電台輸出的航點語句（\$PKWDWPL / \$GPWPL）：選連接埠與鮑率，連上後地圖上會出現對方台站。';
 
   @override
   String get guideMoreInSettings => '之後可在「設定 → 重新查看功能導覽」裡再看';
@@ -8012,7 +8010,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconCoarseHint =>
-      '当前定位来自网络（粗，误差常达几百米）—— 自动上报已暂停，GPS 恢复后自动继续；期间仍可手动上报。';
+      '当前是网络定位（误差常达几百米），自动上报已暂停，GPS 恢复后继续。';
 
   @override
   String get locationGarmin => '佳明 LiveTrack';
@@ -8218,7 +8216,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconForceCoarseHint =>
-      '默认不开启：网络定位（基站 / Wi-Fi）常偏几百米，自动发出去等于向全网宣告一个错坐标。只有设备没有 GPS（平板 / 只有网络定位）时才建议打开 —— 打开后粗定位也会自动发射；地图与轨迹仍按原样过滤粗点，不会因此变乱。手动「立即上报」不受这个开关影响。';
+      '默认不开：网络定位误差常达几百米，自动发出去等于误报坐标。没有 GPS 的设备才建议打开。';
 
   @override
   String beaconCoarseForced(String s) {
@@ -8236,7 +8234,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aprsStatusHint =>
-      '这一点发的是**独立一帧**状态报文（`>` 开头、不含坐标、不会移动你在 aprs.fi 上的位置），与上面那行备注是两种不同的 APRS 报文。留空则发送内置的 APRSlocus 在线帧。';
+      '这里发一条独立的状态报文（> 开头、不含坐标、不影响位置），与上面备注是两条报文。留空用内置在线帧。';
 
   @override
   String get beaconAltLabel => '高度（公尺，留空跟隨定位）';
@@ -8246,7 +8244,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconAltTip =>
-      '填了就用手填的这个海拔（更可靠：无气压计机型、室内、只有网络定位时 GPS 海拔常不可用），留空则跟随定位的海拔。发送时按英尺编成 `/A=aaaaaa` 六位；这是台站**海拔**，与下面 PHG 里的「天线高度」（高于当地平均地面）是两个不同的量。';
+      '填了用手填海拔，留空跟随定位。发送时按英尺编成 /A=aaaaaa，与 PHG 的天线高度不是一个量。';
 
   @override
   String get beaconAltWillSend => '目前將發出：';
@@ -8264,7 +8262,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconPhgTip =>
-      '功率 / 天线高度 / 增益同属一个 PHG 数据扩展，填了任一项就一起编码发出（规范里它是固定的 7 字节字段）。功率取不超过实际值的最大档：25 W 报 25、30 W 也只报 25 —— 写大了等于虚报覆盖范围。天线高度是「高于当地平均地面」，与上面自动发送的 /A= 海拔是两个不同的量。';
+      '功率 / 天线高度 / 增益同属一个 PHG 字段，填一项就一起发出。功率按实际值取最大档，不要虚报。';
 
   @override
   String get phgTitle => 'PHG 天線資訊';
@@ -8430,7 +8428,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get extGpsStandbyTip =>
-      '外置 GPS（佳明 LiveTrack）在推数据时，停掉手机的定位以省电；外置失效时会自动切回手机 GPS，并在状态栏与日志里说明。关掉它也不会让位置变错——位置优先级本来就是「外置优先」。';
+      '外置 GPS 在推数据时停掉手机定位省电；外置失效会自动切回手机 GPS。';
 
   @override
   String get sponsorEntry => '贊助與鳴謝';
@@ -8734,7 +8732,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get icomLanHint =>
-      '在电台 WLAN 设置里开启遥控并设置 Network User 名/密码，手机与电台保持同一网段。WLAN 电台局域网音频固定 12000 Hz。';
+      '在电台 WLAN 设置里开启遥控并设用户名 / 密码，手机与电台上同一网段；音频固定 12000 Hz。';
 
   @override
   String get codeContributionIcomLan => 'WLAN 電台直連';
@@ -8806,7 +8804,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stationRetentionTip =>
-      '超过这个天数没再听到的台站，会在启动时自动清理。0 = 关闭自动清理（仍可手动清理）。收藏 / 手动添加 / 你自己的台站永不清理。';
+      '超过这个天数没再听到的台站，会在启动时自动清理。0 = 关闭自动清理（仍可手动清理）。';
 
   @override
   String get pruneOldData => '清理過時台站';
@@ -8851,7 +8849,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pruneWithinTip =>
-      '手动清理使用的天数，与上面的自动清理保留天数**相互独立** —— 选几天就只清掉「这么多天没再听到」的普通台站。';
+      '手动清理使用的天数，与上面的自动清理保留天数相互独立，选几天就只清掉「这么多天没再听到」的普通台站。';
 
   @override
   String get prunePickDays => '請先選擇天數';
@@ -8879,7 +8877,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get factoryResetConfirm =>
-      '将清除呼号、服务器、信标与界面等**全部设置**，以及台站、消息、日志、轨迹等**全部数据**，然后重新运行首次引导。此操作**不可恢复**。确定继续吗？';
+      '将清除呼号、服务器、信标与界面等全部设置，以及台站、消息、日志、轨迹等全部数据，然后重新运行首次引导。此操作不可恢复。';
 
   @override
   String get reportActions => '上報';
@@ -9163,7 +9161,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get audioTxAmplitudeTip =>
-      '发射波形的相对幅度。削顶（≥99%）会产生谐波、直接毁掉 FSK 频谱；过低则对端信噪比不够。默认 0.6 留约 4dB 余量；接电台时先试 0.5~0.7，再看「发射体检」的峰值。';
+      '发射波形幅度。削顶会毁掉频谱，过低对端收不到。默认 0.6，接电台先试 0.5~0.7。';
 
   @override
   String get audioTxSourceRow => '發射來源';
@@ -9178,7 +9176,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get audioTxPttHint =>
-      '音频链路不会去按电台的 PTT —— 它只是播放一段 AFSK 音频。要让电台真的发射，必须由电台自己键控：把电台设为 VOX 声控发射，或用支持声控/数据口PTT 的接线。若电台一直不发射，先查这一条。';
+      '音频链路不按 PTT，只播放 AFSK。要发射需电台自身键控：VOX 或支持 PTT 的数据线。';
 
   @override
   String get updateChannelAliyunHint => '⚠️ 由開發團隊付費，請少量使用 🙏';
@@ -9194,7 +9192,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get icomLanHotspotRoutingHint =>
-      '连上电台热点后，电台数据会绑定到 Wi-Fi 局域网，移动数据仍用于 APRS-IS 上网；若系统把这条热点当成了默认上网通道，请在该 Wi-Fi 的高级设置里关闭「自动切换网络」。';
+      '连上电台热点后，电台数据会绑定到 Wi-Fi 局域网，移动数据仍用于 APRS-IS 上网。';
 
   @override
   String get posSrcSpp => '外接 GPS 模組';
@@ -9278,7 +9276,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get extGpsStrictChecksumTip =>
-      '默认开启：GPS 模组按标准发语句，校验和不符基本只有线路噪声一种解释 ——整条丢弃，别让一个坏字节把定位带偏。少数杂牌模组确实会发错校验和，那时把这里关掉（丢弃条数与日志会一直显示）。';
+      '默认开启：校验和不符的 GPS 语句整条丢弃，避免坏字节带偏定位。杂牌模组可关掉。';
 
   @override
   String get beaconSppSource => '外接 GPS 上報中';
@@ -9317,7 +9315,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extGpsFixTitle => '目前定位';
 
   @override
-  String get extGpsFixSubtitle => '模組最近報上來的這一條定位 —— 座標與齡期是這一頁最該盯的兩個數';
+  String get extGpsFixSubtitle => '模组最近一条定位；坐标与龄期是这页最该看的两个数。';
 
   @override
   String get extGpsFixAge => '最近定位';
@@ -9352,7 +9350,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconSatsUnknown =>
-      '当前来源未提供卫星数：网络定位（基站 / Wi-Fi）本身没有卫星，部分 Android 机型 / 系统也不返回该数据。';
+      '当前来源没有卫星数：网络定位本来就没有，部分机型也不返回。';
 
   @override
   String get lockMapCenter => '鎖定地圖中心';
@@ -9590,7 +9588,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notifLiveHint =>
-      '开启后，Android 16 会把常驻通知提成状态栏那一小条，iPhone 上显示在灵动岛和锁屏；显示什么在下面选。系统不支持时还是普通常驻通知。';
+      '开启后，Android 16 会把常驻通知提成状态栏那一小条，iPhone 上显示在灵动岛和锁屏；显示什么在下面选。';
 
   @override
   String get notifTitle => '通知';
@@ -9690,7 +9688,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get consentImpactBody =>
-      '数据进入 APRS-IS 后由第三方服务器存储，部分公开服务器对位置的留存可达 180 天或更久。数据一旦进入公开网络，无法撤回，也无法删除。';
+      '数据进入 APRS-IS 后由第三方服务器存储，部分公开服务器对位置的留存可达 180 天或更久。';
 
   @override
   String get consentAgree => '我同意';
@@ -9720,7 +9718,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get consentSection => '單獨同意';
 
   @override
-  String get consentSectionHint => '關掉一項，對應的功能立刻停止發送新的數據。已經發出去的數據收不回來。';
+  String get consentSectionHint => '关掉一项，对应功能立刻停止发送新数据；已经发出去的收不回。';
 
   @override
   String get consentLogTitle => '同意日誌';
@@ -11347,7 +11345,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tncFramingText => '电台文本输出（直读）';
 
   @override
-  String get tncFramingTextHint => '不是 TNC：电台 PC / GPS 口直接输出「头行 + 信息体」两行文本，App 直接读取并解析，不组 AX.25、不下发 KISS。只收不发，收到的真实报文照常上图并走网关上传。';
+  String get tncFramingTextHint => '不是 TNC：直接读电台 PC / GPS 口的两行文本，不组 AX.25。只收不发，报文照常上图、走网关。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
