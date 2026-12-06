@@ -1882,11 +1882,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get igateHint =>
-      'Los paquetes oídos por RF se reenvían a APRS-IS, marcados con qAr/qAR y tu indicativo. Requiere APRS-IS y una fuente de RF (TNC/audio) activas.';
+      'Los paquetes oídos por RF se reenvían a APRS-IS, marcados con qAr/qAR y tu indicativo. Requiere APRS-IS y una fuente de RF (TNC/audio/K10) activas.';
 
   @override
   String get igateNeedRf =>
-      'Falta una fuente de RF: marca TNC o audio en «Fuente de datos» arriba.';
+      'Falta una fuente de RF: marca TNC, audio o K10 en «Fuente de datos» arriba.';
 
   @override
   String get igateNeedIs => 'APRS-IS no está activo: márcalo arriba.';
@@ -1928,7 +1928,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      'El enlace de RF está caído: la pasarela no puede reenviar nada. Si «Oídos por RF» sigue en 0, no llega ningún paquete — revisa el estado del TNC/audio/K10/puntos de ruta (velocidad serie, equipo encendido), no la pasarela.';
+      'El enlace de RF está caído: la pasarela no puede reenviar nada. Si «Oídos por RF» sigue en 0, no llega ningún paquete — revisa el estado del TNC/audio/K10 (velocidad serie, equipo encendido), no la pasarela.';
 
   @override
   String get igateIsDown =>
