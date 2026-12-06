@@ -1,5 +1,17 @@
 # 更新日志
 
+## [2.2.30] - 2026-12-06
+
+### 修复
+
+- **只有网关打开才会上传**：网关关闭时，航点与 K10 收到的报文**不构造、不记账、不上传**；开启网关且 APRS-IS 在线后才转递。顺带修正一个隐患：以前航点会在网关关闭时先记「已传」，导致之后再开网关同一位置反而漏传；现在只有真正转递成功才记为已传，APRS-IS 断线期间收到、重连后仍会补传。同一呼号 + 同一坐标依旧只上传一次。
+
+## [2.2.30] - 2026-12-06 (English)
+
+### Fixed
+
+- **Uploads only happen while the gateway is enabled**: with the gateway off, waypoints and K10 packets are not built, not recorded and not uploaded; they are relayed only when the gateway is enabled and APRS-IS is online. This also fixes a subtle bug where a waypoint received while the gateway was off was still marked as "already gated", so the same position was skipped after the gateway was enabled. A position is now marked only after a successful relay, so positions received while APRS-IS was down are still uploaded once it reconnects. Each callsign + position pair is still uploaded only once.
+
 ## [2.2.29] - 2026-12-06
 
 ### 新增
