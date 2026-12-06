@@ -317,63 +317,88 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   Widget _symbolPicker(S s) {
     const field = K10AprsField.symbol;
     final index = int.parse(_value(field));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(_label(s, field), style: ts(12, c: C.slate)),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: C.bgSoft,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: _invalid == field ? C.red : C.border),
+    final entry = K10AprsSymbols.at(index);
+    final fallback = entry?.$2 ?? s.unknown;
+    final errorText = _invalid == field
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+            child: Text(
+              s.k10AprsInvalid(_label(s, field)),
+              style: ts(10, c: C.red),
             ),
-            child: DropdownButton<int>(
-              key: const ValueKey(K10AprsField.symbol),
-              value: index,
-              isExpanded: true,
-              underline: const SizedBox.shrink(),
-              borderRadius: BorderRadius.circular(12),
-              dropdownColor: C.white,
-              menuMaxHeight: 360,
-              icon: Icon(
-                Icons.expand_more_rounded,
-                color: _editable ? C.blue : C.grey,
-              ),
-              items: [
-                if (K10AprsSymbols.at(index) == null)
-                  DropdownMenuItem<int>(
-                    value: index,
-                    enabled: false,
-                    child: _symbolOption(s, index),
-                  ),
-                for (
-                  var option = 0;
-                  option < K10AprsSymbols.entries.length;
-                  option++
-                )
-                  DropdownMenuItem<int>(
-                    value: option,
-                    child: _symbolOption(s, option),
-                  ),
-              ],
-              onChanged: _editable
-                  ? (value) {
-                      if (value != null && _editable) {
-                        setState(() => _update(field, '$value'));
-                      }
-                    }
-                  : null,
+          )
+        : null;
+    return Column(children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: C.border, width: 0.4)),
+        ),
+        child: Row(children: [
+          Flexible(
+            child: Text(
+              _label(s, field),
+              style: ts(12, c: C.slate),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (_invalid == field)
-            Text(s.k10AprsInvalid(_label(s, field)), style: ts(9.5, c: C.red)),
-        ],
+          const Spacer(),
+          DropdownButton<int>(
+            key: const ValueKey(K10AprsField.symbol),
+            value: index,
+            isDense: true,
+            underline: const SizedBox.shrink(),
+            borderRadius: BorderRadius.circular(12),
+            dropdownColor: C.surfaceFill,
+            menuMaxHeight: 360,
+            style: ts(13, w: FontWeight.w600, c: C.blue),
+            icon: Icon(
+              Icons.expand_more_rounded,
+              size: 18,
+              color: _editable ? C.blue : C.grey,
+            ),
+            selectedItemBuilder: (_) => [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                if (entry != null)
+                  AprsSymbolImage(entry.$1[1], entry.$1[0], size: 22)
+                else
+                  Icon(Icons.help_outline_rounded, size: 22, color: C.grey),
+                const SizedBox(width: 6),
+                Text(
+                  fallback,
+                  style: ts(13, w: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ]),
+            ],
+            items: [
+              if (entry == null)
+                DropdownMenuItem<int>(
+                  value: index,
+                  enabled: false,
+                  child: _symbolOption(s, index),
+                ),
+              for (
+                var option = 0;
+                option < K10AprsSymbols.entries.length;
+                option++
+              )
+                DropdownMenuItem<int>(
+                  value: option,
+                  child: _symbolOption(s, option),
+                ),
+            ],
+            onChanged: _editable
+                ? (value) {
+                    if (value != null) setState(() => _update(field, '$value'));
+                  }
+                : null,
+          ),
+        ]),
       ),
-    );
+      if (errorText != null) errorText,
+    ]);
   }
 
   static _AprsSection _sectionOf(K10AprsField field) => switch (field) {
