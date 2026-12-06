@@ -129,55 +129,6 @@ void main() {
     });
   });
 
-  group('航点 → TNC2（供 RF→IS 上传）', () {
-    test('位置/方向/符号按 APRS 格式拼接', () {
-      final line = Igate.waypointTnc2(
-        callsign: 'bd6jqr-7',
-        lat: 34 + 40.81 / 60,
-        lng: 112 + 25.98 / 60,
-        symbolTable: '/',
-        symbolCode: '>',
-        comment: 'TEST by UV K1',
-      )!;
-      expect(line, startsWith('BD6JQR-7>APRS:!'));
-      expect(line, contains('N/'));
-      expect(line, contains('E>'));
-      expect(line, contains('TEST by UV K1'));
-    });
-
-    test('呼号/坐标非法时拒绝', () {
-      expect(
-          Igate.waypointTnc2(
-              callsign: '',
-              lat: 1,
-              lng: 1,
-              symbolTable: '/',
-              symbolCode: '>'),
-          isNull);
-      expect(
-          Igate.waypointTnc2(
-              callsign: 'OK-1',
-              lat: 100,
-              lng: 1,
-              symbolTable: '/',
-              symbolCode: '>'),
-          isNull);
-    });
-
-    test('注释里的控制字符会被清掉', () {
-      final line = Igate.waypointTnc2(
-        callsign: 'BG7LZQ',
-        lat: 22,
-        lng: 114,
-        symbolTable: '/',
-        symbolCode: '>',
-        comment: 'a\nb\x00c',
-      )!;
-      expect(line.contains('\n'), isFalse);
-      expect(line.contains('\x00'), isFalse);
-    });
-  });
-
   group('IS → RF：只转点对点消息，且收件人必须刚在射频上听到过', () {
     test('转给「刚听到过」的台站', () {
       final d = Igate.toRf(

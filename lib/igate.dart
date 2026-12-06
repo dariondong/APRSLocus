@@ -180,46 +180,6 @@ class Igate {
     return '$src>$path:$body';
   }
 
-  /// 把航点（`$PKWDWPL` / `$GPWPL`）解析结果拼成 TNC2 位置报文，
-  /// 供 RF→IS 网关上传。
-  ///
-  /// 航点数据不是原始 AX.25 帧：目标地址用 `APRS`，不带中继路径 ——
-  /// 网关会按规范补 `qAr` / `qAR` 与本机呼号。坐标按 APRS 位置格式
-  /// `!lat/lon<symbol>` 输出，符号默认从航点解析结果来（缺省 `/` + `>`）。
-  static String? waypointTnc2({
-    required String callsign,
-    required double lat,
-    required double lng,
-    required String symbolTable,
-    required String symbolCode,
-    String comment = '',
-  }) {
-    final call = callsign.trim().toUpperCase();
-    if (call.isEmpty || !RegExp(r'^[A-Z0-9]{1,6}(-[0-9]{1,2})?$').hasMatch(call)) {
-      return null;
-    }
-    if (!lat.isFinite || !lng.isFinite) return null;
-    if (lat.abs() > 90 || lng.abs() > 180) return null;
-    String dm(double v, int degDigits) {
-      final abs = v.abs();
-      final deg = abs.floor();
-      final min = (abs - deg) * 60;
-      return '${deg.toString().padLeft(degDigits, '0')}'
-          '${min.toStringAsFixed(2).padLeft(5, '0')}';
-    }
-
-    final table = symbolTable.isEmpty ? '/' : symbolTable[0];
-    final code = symbolCode.isEmpty ? '>' : symbolCode[0];
-    final note = comment
-        .replaceAll(RegExp(r'[\x00-\x1F]'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    final body = '!${dm(lat, 2)}${lat >= 0 ? 'N' : 'S'}/'
-        '${dm(lng, 3)}${lng >= 0 ? 'E' : 'W'}$table$code'
-        '${note.isEmpty ? '' : ' $note'}';
-    return '$call>APRS:$body';
-  }
-
   // ─── IS → RF ───
 
   /// APRS 消息体的收件人字段（`:` 后 9 字符，空格补齐）

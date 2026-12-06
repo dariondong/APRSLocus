@@ -1873,11 +1873,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get igateHint =>
-      'Packets heard on RF are forwarded to APRS-IS, tagged with qAr/qAR and your callsign to mark their origin. Requires both APRS-IS and an RF source (TNC / audio) enabled.';
+      'Packets heard on RF are forwarded to APRS-IS, tagged with qAr/qAR and your callsign to mark their origin. Requires both APRS-IS and an RF source (TNC / audio / K10) enabled.';
 
   @override
   String get igateNeedRf =>
-      'No RF source yet: tick TNC or audio under “Data source” above, otherwise the gateway has nothing to relay from.';
+      'No RF source yet: tick TNC, audio or K10 under “Data source” above, otherwise the gateway has nothing to relay from.';
 
   @override
   String get igateNeedIs =>
@@ -1920,7 +1920,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      'The RF link is down, so the gateway cannot relay anything right now. If “Heard on RF” stays 0, no packets are arriving at all — check the TNC/audio/K10/waypoint status on the device page (serial baud, device powered on) before suspecting the gateway.';
+      'The RF link is down, so the gateway cannot relay anything right now. If “Heard on RF” stays 0, no packets are arriving at all — check the TNC/audio/K10 status on the device page (serial baud, device powered on) before suspecting the gateway.';
 
   @override
   String get igateIsDown =>
