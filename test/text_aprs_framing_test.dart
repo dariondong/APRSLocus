@@ -26,7 +26,7 @@ void main() {
       );
       expect(
         tnc2,
-        'BG6KJB>DM9100,WIDE1*,WIDE2*:!3439.88N/11224.60E-439.875 -9 T88.5',
+        'BG6KJB>DM9100,WIDE1,WIDE2:!3439.88N/11224.60E-439.875 -9 T88.5',
       );
     });
 
@@ -48,7 +48,7 @@ void main() {
         'BG7LZQ>APRS [26/12/05 17:10:02] <UI>:\r\n'
         ':BG6KJB-9 :hello: world\r\n',
       );
-      expect(tnc2, ':BG6KJB-9 :hello: world');
+      expect(tnc2, 'BG7LZQ>APRS::BG6KJB-9 :hello: world');
     });
 
     test('没有头行的孤立信息体丢弃', () {
