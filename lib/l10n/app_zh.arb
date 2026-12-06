@@ -5867,5 +5867,8 @@
   "osMapSources": "地图图源",
   "osMapSourcesDesc": "高德 · 腾讯 · 百度 · 天地图 · OpenStreetMap · CARTO · Esri · OpenTopoMap",
   "tncFramingText": "电台文本输出（直读）",
-  "tncFramingTextHint": "不是 TNC：直接读电台 PC / GPS 口的两行文本，不组 AX.25。只收不发，报文照常上图、走网关。"
+  "tncFramingTextHint": "不是 TNC：直接读电台 PC / GPS 口的两行文本，不组 AX.25。只收不发，报文照常上图、走网关。",
+  "onAirTtlMinutes": "时间范围（分钟）",
+  "onAirMaxKm": "距离范围（km，0 = 不限）",
+  "onAirRangeHint": "只显示范围内的友台；距离按本机定位计算，没有坐标的友台不参与距离过滤。"
 }

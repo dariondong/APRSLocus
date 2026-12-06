@@ -1882,8 +1882,16 @@ class AppState extends ChangeNotifier {
   bool get onAirServerUp => isUp(srcAprsIs) || isUp(srcAcn);
 
   /// 在线友台（已开启、未过期）。自己不算。
-  List<OnAirFriend> get onAirFriends =>
-      onAirFriendsOf(stations, self: myFullCall);
+  List<OnAirFriend> get onAirFriends => filterOnAirByDistance(
+        onAirFriendsOf(
+          stations,
+          self: myFullCall,
+          ttl: Duration(minutes: onAirTtlMinutes.clamp(1, 1440)),
+        ),
+        myLat: myLat,
+        myLng: myLng,
+        maxKm: onAirMaxKm,
+      );
 
   /// 开关。关掉只影响**之后**的信标（已经发出去的那些收不回来）。
   void setOnAirOn(bool v) {
@@ -1895,6 +1903,22 @@ class AppState extends ChangeNotifier {
   }
 
   /// 兼容 2.1.5 及更早：信标备注里同时保留旧的 `OAF:` 段。
+  void setOnAirTtlMinutes(int v) {
+    final n = v.clamp(1, 1440);
+    if (onAirTtlMinutes == n) return;
+    onAirTtlMinutes = n;
+    persist();
+    _notify();
+  }
+
+  void setOnAirMaxKm(int v) {
+    final n = v.clamp(0, 20000);
+    if (onAirMaxKm == n) return;
+    onAirMaxKm = n;
+    persist();
+    _notify();
+  }
+
   void setOnAirLegacyCompat(bool v) {
     if (onAirLegacyCompat == v) return;
     onAirLegacyCompat = v;
@@ -6180,6 +6204,8 @@ class AppState extends ChangeNotifier {
     onAirFreq = '';
     onAirMode = 'FM';
     onAirExtra = '';
+    onAirTtlMinutes = 30;
+    onAirMaxKm = 0;
     satQsoOn = false;
     satName = '';
     satPassIndex = 0;
@@ -6686,6 +6712,12 @@ class AppState extends ChangeNotifier {
 
   bool onAirLegacyCompat = true;
 
+  /// 友台列表的时间范围（分钟）：只显示最近这么久内听到的。
+  int onAirTtlMinutes = 30;
+
+  /// 友台列表的距离范围（km，0 = 不限）。
+  int onAirMaxKm = 0;
+
   // ── 卫星 QSO：星历与过境时间 ──
   //
   // 打开后信标备注里再多一段 `OAS:IO-117:0234Z`（见 lib/satellite.dart 的
@@ -7166,6 +7198,8 @@ class AppState extends ChangeNotifier {
       onAirExtra = p.getString('onAirExtra') ?? onAirExtra;
       onAirLegacyCompat =
           p.getBool('onAirLegacyCompat') ?? onAirLegacyCompat;
+      onAirTtlMinutes = p.getInt('onAirTtlMinutes') ?? onAirTtlMinutes;
+      onAirMaxKm = p.getInt('onAirMaxKm') ?? onAirMaxKm;
       satQsoOn = p.getBool('satQsoOn') ?? satQsoOn;
       satName = p.getString('satName') ?? satName;
       satPassIndex = p.getInt('satPassIndex') ?? satPassIndex;
@@ -7611,6 +7645,8 @@ class AppState extends ChangeNotifier {
     await p.setString('onAirMode', onAirMode);
     await p.setString('onAirExtra', onAirExtra);
     await p.setBool('onAirLegacyCompat', onAirLegacyCompat);
+    await p.setInt('onAirTtlMinutes', onAirTtlMinutes);
+    await p.setInt('onAirMaxKm', onAirMaxKm);
     await p.setBool('satQsoOn', satQsoOn);
     await p.setString('satName', satName);
     await p.setInt('satPassIndex', satPassIndex);

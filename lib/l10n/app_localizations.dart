@@ -20833,6 +20833,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'电台 PC / GPS 口以「头行 + 信息体」两行文本输出报文（如八重洲内置 TNC 的文本模式）；只收不发，收到的真实报文可以照常上图并走网关上传。'**
   String get tncFramingTextHint;
+
+  /// No description provided for @onAirTtlMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间范围（分钟）'**
+  String get onAirTtlMinutes;
+
+  /// No description provided for @onAirMaxKm.
+  ///
+  /// In zh, this message translates to:
+  /// **'距离范围（km，0 = 不限）'**
+  String get onAirMaxKm;
+
+  /// No description provided for @onAirRangeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只显示范围内的友台；距离按本机定位计算，没有坐标的友台不参与距离过滤。'**
+  String get onAirRangeHint;
 }
 
 class _AppLocalizationsDelegate
