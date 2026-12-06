@@ -1916,7 +1916,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      'Tautan RF terputus, gateway tidak dapat meneruskan apa pun. Jika “Diterima di RF” tetap 0, paket tidak sampai — periksa status TNC/audio (baud serial, perangkat menyala), bukan gateway-nya.';
+      'Tautan RF terputus, gateway tidak dapat meneruskan apa pun. Jika “Diterima di RF” tetap 0, paket tidak sampai — periksa status TNC/audio/K10/waypoint (baud serial, perangkat menyala), bukan gateway-nya.';
 
   @override
   String get igateIsDown =>

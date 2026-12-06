@@ -1879,7 +1879,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      'RF リンクが未接続のため、ゲートウェイは何も中継できません。「RF 受信」が 0 のままならパケットがそもそも届いていません。TNC／オーディオの状態（シリアル速度・電源）を確認してください。';
+      'RF リンクが未接続のため、ゲートウェイは何も中継できません。「RF 受信」が 0 のままならパケットがそもそも届いていません。TNC／オーディオ／K10／航点の状態（シリアル速度・電源）を確認してください。';
 
   @override
   String get igateIsDown =>
