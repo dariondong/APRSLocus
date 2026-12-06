@@ -3205,6 +3205,9 @@ class AppState extends ChangeNotifier {
   /// 没有这个分子，界面上只有一连串 0，排查只能靠猜。
   int igateRfSeen = 0;
 
+  /// 已上传过的航点位址（同一坐标不反复注入 APRS-IS）
+  final Set<String> _gatedWaypoints = <String>{};
+
 
   /// 网关已转递到 APRS-IS 的报文数
   int igateGated = 0;
@@ -3808,13 +3811,14 @@ class AppState extends ChangeNotifier {
   /// 注意这是「配了没有」，不是「通不通」—— 真正能不能转递要看 [igateActive]。
   /// 两者必须分开：勾选状态用来提示「去勾 TNC/音频」，连通状态用来提示
   /// 「链路没连上」，两者混成一个判断会让提示指向错误的方向。
-  bool get igateReady => tncOn || audioOn || k10On;
+  bool get igateReady => tncOn || audioOn || k10On || pkwdwplOn;
 
   /// 射频来源是否**真的有链路在收**（与 [_gateRfToIs] 的真条件一致）。
   bool get igateRfUp =>
       (tncOn && isUp(srcTnc)) ||
       (audioOn && isUp(srcAudio)) ||
-      (k10On && isUp(srcK10));
+      (k10On && isUp(srcK10)) ||
+      (pkwdwplOn && isUp(srcPkwdwpl));
 
   /// 网关此刻是否真的在转递：开关开着 + 射频在收 + APRS-IS 连着。
   ///
@@ -8918,6 +8922,25 @@ class AppState extends ChangeNotifier {
           '${fix.courseDegrees == null ? '' : ' · ${fix.courseDegrees!.toStringAsFixed(0)}°'}'
           '${fix.checksumValid ? '' : ' · 校验不符'}',
     ));
+    // 航点 → 网关：与 TNC/音频同一条 RF→IS 路径（q 构造、去重、本机呼号
+    // 规则都照旧）。只发原始坐标与符号，不追加网关备注。
+    if (fix.statusValid && igateEnabled) {
+      final key = '${fix.callsign}|${fix.latitude.toStringAsFixed(5)}|'
+          '${fix.longitude.toStringAsFixed(5)}';
+      if (!_gatedWaypoints.contains(key)) {
+        final line = Igate.waypointTnc2(
+          callsign: fix.callsign,
+          lat: fix.latitude,
+          lng: fix.longitude,
+          symbolTable: fix.symbolTable,
+          symbolCode: fix.symbolCode,
+        );
+        if (line != null && _gateRfToIs(line)) {
+          if (_gatedWaypoints.length > 2000) _gatedWaypoints.clear();
+          _gatedWaypoints.add(key);
+        }
+      }
+    }
     if (!fix.statusValid) {
       _log(LogLevel.debug, '航点', '${fix.callsign} 状态为 V（GPS 未定位）');
     }

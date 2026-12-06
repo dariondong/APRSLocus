@@ -1823,10 +1823,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get igateHint =>
-      '射频上收到的报文会被送上 APRS-IS（自动加上 qAr/qAR 与你的呼号标识来路）。需要同时启用 APRS-IS 和一个射频来源（TNC / 音频 / K10）。';
+      '射频上收到的报文会被送上 APRS-IS（自动加上 qAr/qAR 与你的呼号标识来路）。需要同时启用 APRS-IS 和一个射频来源（TNC / 音频 / K10 / 航点）。';
 
   @override
-  String get igateNeedRf => '还差一个射频来源：请在上面的「数据来源」里勾选 TNC、音频或 K10，否则网关没有可转递的射频链路。';
+  String get igateNeedRf => '还差一个射频来源：请在上面的「数据来源」里勾选 TNC、音频、K10 或航点，否则网关没有可转递的射频链路。';
 
   @override
   String get igateNeedIs => '還沒啟用 APRS-IS：請在上面勾選 APRS-IS，否則閘道沒有可轉遞的目標網路。';
@@ -1868,7 +1868,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      '射频链路没连上：网关现在什么都转不了。上面的「射频收到」如果一直是 0，说明报文根本没进来 —— 先查设备页里的 TNC / 音频 / K10 状态（串口线速、设备是否开机），而不是怀疑网关。';
+      '射频链路没连上：网关现在什么都转不了。上面的「射频收到」如果一直是 0，说明报文根本没进来 —— 先查设备页里的 TNC / 音频 / K10 / 航点状态（串口线速、设备是否开机），而不是怀疑网关。';
 
   @override
   String get igateIsDown => 'APRS-IS 沒連上：閘道沒有可轉遞的目標網路。等它連上（鏈路狀態卡裡能看到）後數字才會開始漲。';
@@ -13162,10 +13162,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get igateHint =>
-      '射頻上收到的報文會被送上 APRS-IS（自動加上 qAr/qAR 與你的呼號標識來路）。需要同時啟用 APRS-IS 和一個射頻來源（TNC / 音訊 / K10）。';
+      '射頻上收到的報文會被送上 APRS-IS（自動加上 qAr/qAR 與你的呼號標識來路）。需要同時啟用 APRS-IS 和一個射頻來源（TNC / 音訊 / K10 / 航點）。';
 
   @override
-  String get igateNeedRf => '還差一個射頻來源：請在上面的「資料來源」裡勾選 TNC、音訊或 K10，否則閘道沒有可轉遞的射頻鏈路。';
+  String get igateNeedRf => '還差一個射頻來源：請在上面的「資料來源」裡勾選 TNC、音訊、K10 或航點，否則閘道沒有可轉遞的射頻鏈路。';
 
   @override
   String get igateNeedIs => '還沒啟用 APRS-IS：請在上面勾選 APRS-IS，否則閘道沒有可轉遞的目標網路。';
@@ -13207,7 +13207,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get igateRfDown =>
-      '射頻鏈路沒連上：閘道現在什麼都轉不了。上面的「射頻收到」如果一直是 0，說明報文根本沒進來 —— 先查裝置頁裡的 TNC / 音訊 / K10 狀態（串列埠線速、裝置是否開機），而不是懷疑閘道。';
+      '射頻鏈路沒連上：閘道現在什麼都轉不了。上面的「射頻收到」如果一直是 0，說明報文根本沒進來 —— 先查裝置頁裡的 TNC / 音訊 / K10 / 航點狀態（串列埠線速、裝置是否開機），而不是懷疑閘道。';
 
   @override
   String get igateIsDown => 'APRS-IS 沒連上：閘道沒有可轉遞的目標網路。等它連上（鏈路狀態卡裡能看到）後數字才會開始漲。';

@@ -8,6 +8,41 @@ import 'package:flutter_test/flutter_test.dart';
 ///      无限增殖。判据是 q 构造与 TCPIP*/TCPXX* 路径项。
 ///   ② **重复注入** —— 同一帧经不同中继路径多次到达，IS 上出现多条相同报文。
 void main() {
+  group('航点 → TNC2（与 TNC 同一条网关路径）', () {
+    test('只发原始坐标与符号，不追加网关备注', () {
+      final line = Igate.waypointTnc2(
+        callsign: 'bd6jqr-7',
+        lat: 34 + 40.81 / 60,
+        lng: 112 + 25.98 / 60,
+        symbolTable: '/',
+        symbolCode: '>',
+      )!;
+      expect(line, startsWith('BD6JQR-7>APRS:!'));
+      expect(line, contains('N/'));
+      expect(line, contains('E>'));
+      expect(line.contains('WPL'), isFalse);
+    });
+
+    test('非法呼号/坐标拒绝', () {
+      expect(
+          Igate.waypointTnc2(
+              callsign: '',
+              lat: 1,
+              lng: 1,
+              symbolTable: '/',
+              symbolCode: '>'),
+          isNull);
+      expect(
+          Igate.waypointTnc2(
+              callsign: 'OK-1',
+              lat: 100,
+              lng: 1,
+              symbolTable: '/',
+              symbolCode: '>'),
+          isNull);
+    });
+  });
+
   group('RF → IS：环路防护（最关键）', () {
     test('路径含 TCPIP* / TCPXX* 的报文绝不能再送回 IS', () {
       for (final line in [

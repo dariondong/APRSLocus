@@ -1,4 +1,5 @@
 import 'package:aprslocus/kiss.dart';
+import 'package:aprslocus/pkwdwpl.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -83,6 +84,41 @@ void main() {
       st.adoptDeviceLink(AppState.srcTnc, true);
       st.tnc.onLine!(rfLine);
       expect(st.igateRfSeen, 1);
+      expect(st.igateGated, 1);
+      st.dispose();
+    });
+  });
+
+  group('航点走与 TNC 相同的网关路径', () {
+    PkwdwplFix wplFix() =>
+        PkwdwplParser.parse(r'$GPWPL,3440.81,N,11225.98,E,BD6JQR-7*26').fix!;
+
+    test('网关没开时不上传；开了且 APRS-IS 在线才转递', () async {
+      final st = await fresh();
+      await st.toggleSource(AppState.srcPkwdwpl, true);
+      st.adoptDeviceLink(AppState.srcPkwdwpl, true);
+      st.adoptDeviceLink(AppState.srcAprsIs, true);
+      expect(st.igateEnabled, isFalse);
+      expect(st.pkwdwpl.onFix, isNotNull);
+
+      st.pkwdwpl.onFix!(wplFix());
+      expect(st.igateRfSeen, 1);
+      expect(st.igateGated, 0, reason: '网关没开，一条都不能上传');
+
+      st.setIgateEnabled(true);
+      st.pkwdwpl.onFix!(wplFix());
+      expect(st.igateGated, 1);
+      st.dispose();
+    });
+
+    test('同一呼号 + 同一坐标只上传一次', () async {
+      final st = await fresh();
+      await st.toggleSource(AppState.srcPkwdwpl, true);
+      st.adoptDeviceLink(AppState.srcPkwdwpl, true);
+      st.adoptDeviceLink(AppState.srcAprsIs, true);
+      st.setIgateEnabled(true);
+      st.pkwdwpl.onFix!(wplFix());
+      st.pkwdwpl.onFix!(wplFix());
       expect(st.igateGated, 1);
       st.dispose();
     });

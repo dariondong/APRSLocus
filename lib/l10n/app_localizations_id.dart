@@ -1870,11 +1870,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get igateHint =>
-      'Paket yang diterima di RF diteruskan ke APRS-IS, ditandai qAr/qAR dan tanda panggil Anda. Perlu APRS-IS dan sumber RF (TNC/audio/K10) aktif.';
+      'Paket yang diterima di RF diteruskan ke APRS-IS, ditandai qAr/qAR dan tanda panggil Anda. Perlu APRS-IS dan sumber RF (TNC/audio/K10/waypoint) aktif.';
 
   @override
   String get igateNeedRf =>
-      'Belum ada sumber RF: centang TNC, audio, atau K10 di "Sumber data" di atas.';
+      'Belum ada sumber RF: centang TNC, audio, K10, atau waypoint di "Sumber data" di atas.';
 
   @override
   String get igateNeedIs => 'APRS-IS belum aktif: centang di atas.';
@@ -1916,7 +1916,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      'Tautan RF terputus, gateway tidak dapat meneruskan apa pun. Jika “Diterima di RF” tetap 0, paket tidak sampai — periksa status TNC/audio/K10 (baud serial, perangkat menyala), bukan gateway-nya.';
+      'Tautan RF terputus, gateway tidak dapat meneruskan apa pun. Jika “Diterima di RF” tetap 0, paket tidak sampai — periksa status TNC/audio/K10/waypoint (baud serial, perangkat menyala), bukan gateway-nya.';
 
   @override
   String get igateIsDown =>
