@@ -8938,7 +8938,6 @@ class AppState extends ChangeNotifier {
         if (line != null) {
           if (_gatedWaypoints.length > 2000) _gatedWaypoints.clear();
           _gatedWaypoints.add(key);
-          _lastGatedWaypoint = key;
           _gateRfToIs(line);
         }
       }
