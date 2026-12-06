@@ -81,12 +81,6 @@ class SettingsPageShell extends StatefulWidget {
   final IconData icon;
   final Color color;
   final Widget body;
-  /// **只服务于本页的引导卡**（见 build 里的 GuideTipCard）。
-  ///
-  /// ⚠ 它**不会**让本页跟着 state 实时刷新 —— 这里曾经写着「传入后自动监听刷新」，
-  /// 于是新页面（生命守护）照字面理解只传了 state、没自己包 ListenableBuilder，
-  /// 开关点了界面纹丝不动（issue #24）。要实时刷新请自己包：
-  /// `ListenableBuilder(listenable: state, builder: ...)`。
   final AppState? state;
 
   /// 本页的功能引导 id（见 lib/guide.dart）。给上它，顶栏会出现「重看引导」按钮，
@@ -1320,7 +1314,6 @@ class SettingsExpandable extends StatefulWidget {
   final bool open;
   final List<Widget> children;
 
-  /// 与 [SettingsFold] 原来的展开时长保持一致（200ms）。
   final Duration duration;
 
   const SettingsExpandable({

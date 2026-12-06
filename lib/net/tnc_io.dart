@@ -120,11 +120,6 @@ TncTransport createGpsTransport() {
 ///
 /// Dart 侧不做任何协议处理，只搬运字节；KISS 组帧在 `kiss.dart`。
 class TncNativeBluetooth implements TncTransport {
-  /// 平台通道名。
-  ///
-  /// 参数化而不是写死常量，是为了让 **PKWDWPL 链路**复用这套**已经踩过所有坑**
-  /// 的蓝牙实现（代次隔离、写队列、权限回调），只换通道名 ——
-  /// 复制一份必然漏掉其中某个修复。默认值仍是原来的 TNC 通道。
   final MethodChannel _ch;
   final EventChannel _ev;
 
@@ -171,14 +166,6 @@ class TncNativeBluetooth implements TncTransport {
     return _supported;
   }
 
-  /// 处理原生事件流。
-  ///
-  /// 本方法被蓝牙与 **USB 串口**共用：两者的原生实现是同一套事件协议
-  /// （bytes / state / txok / txfail），分成两份必然漏掉其中一个修复 ——
-  /// 事实也正是如此：`txok` / `txfail` 以前**两边都没人处理**，
-  /// 于是 `TncLink.txSelfTest` 的「写出确认」从来收不到回应，
-  /// 每次都会退化成「已入队但未收到写出确认」——看起来像「没确认」，
-  /// 实际是「根本没人听」。
   static StreamSubscription<dynamic> wireEvents(
     Stream<dynamic> stream, {
     required void Function(List<int> bytes) onBytes,
@@ -766,7 +753,6 @@ class TncDesktopSerial implements TncTransport {
       w.writeFrom(bytes);
       onTxAck?.call(bytes.length);
     } catch (e) {
-      // 串口写失败同样要可见（此前被吞掉）
       onStatus?.call('串口写入失败：$e');
       onTxFailed?.call('$e');
     }

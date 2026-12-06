@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 /// 出现「半透明但没模糊」（文字与瓦片糊在一起）这种不可用的中间态。
 /// 想细调不透明度的人用主题里的 `surfaceAlpha`（它在这里是有意义的乘数）。
 enum UiMaterial {
-  /// 关闭：表面实色，与旧版逐像素一致（**默认值**）
   none,
 
   /// 磨砂玻璃：更透（0.55）、模糊更强，像 Win11 Acrylic
@@ -46,14 +45,6 @@ UiMaterial uiMaterialOf(String? raw) {
   return UiMaterial.none;
 }
 
-/// ─── 界面布局（1.0 经典 / 2.0 地图为基底）───
-///
-/// 与 [UiMaterial] 一样，这是**显示偏好**而不是主题的一部分：主题管颜色，布局管
-/// 结构；两者正交，可以任意组合（2.0 + 云母、1.0 + 磨砂玻璃都成立）。
-///
-/// 为什么默认 [classic]：2.0 会把导航从「左侧栏/底部栏」换成「底部可拖拽卡片 + 浮层
-/// 顶栏」—— 这是改变肌肉记忆级别的改动，不能替老用户决定。默认值 = 升级后与旧版
-/// 一模一样，这才是兼容底线。
 enum UiLayout {
   /// 1.0 经典：宽屏左侧栏 + 窄屏底部导航 + 顶栏
   classic,
@@ -282,9 +273,6 @@ class C {
   static double get _surfaceAlphaEff {
     if (!hasBackdrop) return 1.0;
     final user = (surfaceAlpha / 0.85).clamp(0.5, 1.2);
-    // 只设背景图、没开材质的那批用户，0.85 的卡片实际是「白块」：图基本被盖住。
-    // 降一档到 0.55（用户还可以用不透明度滑杆继续调）——用户反馈原话是
-    // 「组件存在的地方背景是白块，希望能尽量扩大后面显示的内容」。
     final base = materialOn ? materialAlpha : (hasBackground ? 0.55 : 0.85);
     return (base * user).clamp(0.15, 1.0);
   }
@@ -308,8 +296,6 @@ class C {
   static Color accentFrom = const Color(0xFF2563EB);
   static Color accentTo = const Color(0xFF1D4ED8);
 
-  /// 皮肤是否把各入口卡片统一成同一套强调渐变。
-  /// 默认 false —— 保持每张卡片原本各自的配色，界面与旧版一模一样。
   static bool uniformAccent = false;
 
   /// 当前界面材质（磨砂玻璃 / 云母）。由 AppState 在 applySavedTheme 里写入。
@@ -331,12 +317,6 @@ class C {
   /// 反的，而写反了的表现是「整个界面变成另一套布局、但不报错」。
   static bool get sheetLayout => layout == UiLayout.sheet;
 
-  /// 精简模式（设置 → 功能）。由 AppState 在 applySavedTheme 里写入。
-  ///
-  /// 它**不是**第三套布局，与 [layout] 也不互相改写：精简模式选中的时候外壳换
-  /// 成 lite_shell.dart 那套极简布局，关掉之后回到用户自己选的 1.0 / 2.0。
-  /// 写成「选精简模式就把 uiLayout 改成某个值」的话，用户关掉精简模式就再也
-  /// 回不到原来那一套了（而他从没要求换掉它）。
   static bool liteMode = false;
 
   /// 是否有材质（= 表面要半透明 + 壁纸要画出来）
@@ -365,14 +345,6 @@ class C {
   /// 只会变成一团脏颜色。此时材质只负责「把顶栏/浮层模糊掉」，不再造背景。
   static bool get materialWallpaper => materialOn && !hasBackground;
 
-  /// 材质下的表面不透明度。
-  ///
-  /// 玻璃必须比云母透：Acrylic 的观感就是「能认出背后是什么」，而 Mica 是
-  /// 「只有一点色调」。这两个数字与模糊半径是一套的，改一个就要回头看另一个。
-  ///
-  /// 材质开启时它**就是**基准（即使用户也有背景图）：用户刚选的那一档应该说了算，
-  /// 否则会出现「选了磨砂玻璃但比之前还不透」。背景图用户的对比度由那层自动
-  /// 遮罩（[hasBackground] 那套）与 `surfaceAlpha` 滑杆兜底。
   static double get materialAlpha => uiMaterialAlphaOf(material);
 
   /// 材质下的模糊半径（sigma）
@@ -399,10 +371,6 @@ class C {
   /// 按密度缩放一个统一内边距
   static EdgeInsets padAll(double v) => EdgeInsets.all(v * density);
 
-  /// 强调渐变装饰（各入口卡片的图标块共用）。
-  ///
-  /// [fallback] 是该卡片**原本**的配色：皮肤没要求统一时原样用它，
-  /// 这样默认观感与旧版逐像素一致，皮肤开启统一后才换成 accentFrom/To。
   static BoxDecoration accentDeco({double radius = 9, List<Color>? fallback}) {
     final colors = (!uniformAccent && fallback != null)
         ? fallback
@@ -421,11 +389,6 @@ class C {
   static double get fieldRadius =>
       (radius - 4) < 6 ? 6 : (radius - 4);
 
-  /// 应用主题：深色 / 主色 / 令牌覆写。
-  ///
-  /// [tokens] 的键是 theme_model.dart 里的 [ThemeColorToken.id]。
-  /// 不传（或传空）时行为与旧版完全一致 —— 这是**有意的兼容保证**：
-  /// 老用户只有 `themeColor`，他们的界面不能被这次改动改掉。
   static void applyTheme({
     required bool isDark,
     Color? primary,

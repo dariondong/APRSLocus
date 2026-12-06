@@ -7,14 +7,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 功能启用页 ───
-///
-/// 分两段：最上面是精简模式（整套外壳换成极简布局），下面是模块开关
-/// （天气、排行榜、荣誉墙、赞助、生命守护、翻译、轨迹、ADIF）。
-///
-/// 两个开关组**互不改写**：精简模式按掉全部模块，但不动用户自己关过的那几个；
-/// 关掉精简模式，他原来的选择原样回来。合并成一份状态的话，「试一下精简模式」
-/// 就等于「把我调好的模块全丢了」。
 class FeaturePage extends StatelessWidget {
   final AppState state;
   const FeaturePage({super.key, required this.state});

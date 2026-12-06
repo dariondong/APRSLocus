@@ -84,13 +84,6 @@ class TncConfig {
   /// 一直退避而不发射。需要时可在设备页显式打开或手动下发一次。
   bool pushKissParams;
 
-  /// 串口线速（bd）。**只管 USB 串口与桌面串口**；蓝牙 SPP 没有波特率概念。
-  ///
-  /// 为什么必须让用户能设：USB 串口线两端必须同速，而 TNC/电台的速率
-  /// 五花八门（9600 / 19200 / 38400 / 57600 / 115200）。此前桌面串口完全
-  /// 没法设（注释写的是「由系统/驱动决定」），Windows 上 COM 口还是独占
-  /// 设备、开两个句柄会失败 —— 等于那条路根本没通。Android 的 USB-OTG
-  /// 更是从无到有。默认 9600（APRS 串口 TNC 最常见）。
   int serialBaud;
 
   /// **发射专用串口**（如 `COM5`；留空 = 与接收设备同一个口，issue #14）。
@@ -162,8 +155,6 @@ class TncConfig {
     int i(String k, int fb) => (j[k] as num?)?.toInt() ?? fb;
     bool b(String k, bool fb) => j[k] is bool ? j[k] as bool : fb;
     String s(String k, String fb) => j[k]?.toString() ?? fb;
-    // K10 Pro 已独立成「只读 APRS 接收」设备，不再作为 TNC 帧格式出现；
-    // 旧版本保存的 uvK10 回落到标准 KISS，避免 TNC 页出现无法选择的模式。
     var framing = TncFramingMode.fromWire(j['framing']);
     if (framing == TncFramingMode.uvK10) framing = TncFramingMode.kiss;
     return TncConfig(
@@ -542,14 +533,6 @@ class TncLink {
   ///   * 没连上 / 帧长超限 / 报文格式错 → 立刻返回错误码；
   ///   * **字节没送出去**（原生拒收，例如 Dart 传的字节类型不对使
   ///     Kotlin 取不到 ByteArray）→ 等 [settle] 纳秒内捕获到
-  ///     `onTxFailed`，返回 'send-failed'；
-  ///   * 写成功但电台不发射 → 自检通过，说明问题在 TNC 侧（未进 KISS
-  ///     模式 / 参数不对 / 模块问题），据此提示配置初始化串。
-  ///
-  /// ⚠️ 必须等这一拍：写入是异步的。此前直接看 `txFrames++`
-  /// （发送后无条件自增）会**误报成功** —— 明明一个字节都没出去。
-  ///
-  /// 用的是**状态包**（不含坐标），不会把台站挪到某个位置。
   Future<String?> txSelfTest(
     String fullCall,
     String path, {
@@ -685,13 +668,6 @@ class TncLink {
     } catch (_) {}
   }
 
-  /// 修复旧版绑定残留的 kind：早期版本只支持经典蓝牙 SPP，把 RT-950 Pro
-  /// 的 `walkie-talkie` 存成了 `kind='bluetooth'`。升级到带 BLE 通道的新版后
-  /// 若原样恢复，connect() 会按 kind 误选 SPP → 报 `read failed, socket might
-  /// closed or timeout, read ret: -1`（正是用户反复看到的那条）。
-  ///
-  /// 判断刻意收窄：只纠正 kind='bluetooth' 且名字含 walkie 的设备，
-  /// 避免误伤真正走经典 SPP 的其它串口设备。
   static TncDevice _migrateLegacyKind(TncDevice d) {
     if (d.kind == 'bluetooth' && d.name.toLowerCase().contains('walkie')) {
       return d.copyWith(kind: 'ble');
@@ -720,14 +696,6 @@ class TncLink {
       ..initDelayMs = from.initDelayMs
       ..pushKissParams = from.pushKissParams
       // serialBaud **必须在这里也抄一遍**。
-      //
-      // 这里是一段**手写的逐字段拷贝**，而真正读配置走的就是它
-      // （[load] → [_copy]）。之前 `toJson`/`fromJson` 都带上了 serialBaud，
-      // 测试也只验了 JSON 往返，于是看起来「已经修好了」—— 但 load() 仍然
-      // 把它丢在门外：串口 TNC 设了 38400，重启后又按 9600 打开，
-      // **一个字节都收不到**，而界面上没有任何地方能看出线速变了
-      // （症状是台站不上图、网关统计恒为 0，像是「射频坏了」）。
-      // 教训：漏字段 = 静默复位，与「没持久化」完全等价，所以拷贝必须成对。
       ..serialBaud = from.serialBaud
       ..txSerialId = from.txSerialId;
   }

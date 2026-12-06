@@ -67,9 +67,6 @@ import 'translate.dart';
 import 'agent.dart';
 import 'early_member.dart';
 import 'achievements.dart';
-// 说明：状态层要用 theme.dart 里的 C（应用材质）与 uiMaterialOf / uiMaterialName。
-// 以前它只经过 theme_store.dart 间接用到主题，改成直接用 theme.dart 之后
-// 新增的这几个名字才能解析 —— CI 的 analyze 就是这么报出来的。
 import 'theme.dart';
 import 'theme_store.dart';
 import 'tile_cache.dart';
@@ -182,11 +179,6 @@ class AppState extends ChangeNotifier {
   // 我的电台
   String myCall = 'BV2AAA';
 
-  /// 呼号后缀（SSID），**不含前导 -**。空串 = 没有后缀。
-  ///
-  /// 存字符串而不是数字：APRS-IS 主网只认 0–15，但我们自己的 APRSNETCN 服务器
-  /// 收字母后缀（`BI1QKA-B` 这种），所以后缀写成 1–2 位数字或字母都行。
-  /// 旧版本存的是整数（0 = 无后缀），加载时在那里迁移（见 _loadPrefs）。
   String mySsid = '';
 
   /// 后缀的合法形状：1–2 位数字或大写字母。
@@ -367,10 +359,6 @@ class AppState extends ChangeNotifier {
   double? mySpeed, myCourse;
   String locStatus = '未定位';
 
-  /// 最近一次实时定位的**水平精度**（米，1σ）；0 表示平台没给这个值。
-  /// 用来：① 界面如实显示「±40 m」；② 太差的点不写轨迹；③ 给地图上的「我」
-  /// 画不确定圈。以前这个值在 Dart 侧被丢掉（原生算了但没人读）。
-  /// 自己位置的精度（米）。粗定位时不是系统原值，见 [_kCoarseAccuracyFloorM]
   double myAccuracy = 0;
 
   /// 当前这个定位**参与定轨的卫星数**（null = 正在供位的来源不提供这个值）。
@@ -629,10 +617,6 @@ class AppState extends ChangeNotifier {
     if (_disposed) return;
     final url = extractLiveTrackUrl(text);
     if (url == null) {
-      // **失败必须可见**：以前这里直接 return —— 用户分享完什么都没发生、
-      // 也没有任何解释，只能来问「为什么没识别」。
-      // 日志里带上原文前 120 字（去掉换行），否则无从判断到底是佳明改了格式，
-      // 还是分享过来的根本不是链接。
       final brief = text.replaceAll(RegExp(r'\s+'), ' ').trim();
       _log(
         LogLevel.warn,
@@ -696,8 +680,6 @@ class AppState extends ChangeNotifier {
     myHasFix = true;
     myFixAt = DateTime.now(); // 手动选点也是「刚刚的」位置
     useSimLocation = true;
-    // 之前在真正定位（GPS/网络）就停掉它 —— 模拟位置由手动坐标供位。
-    // 已经在保活模式时**不要**停：stop() 会把前台服务一并关掉。
     if (loc.running) loc.stop();
     // ⚠ 手动选点后必须让**保活前台服务**继续在后台跑：模拟位置模式下 APRS-IS 连接
     // 与信标定时器仍要靠它存活，常驻通知也来自它。原先这里无条件 loc.stop() 却没再
@@ -745,12 +727,6 @@ class AppState extends ChangeNotifier {
   double? _lastBeaconLat;
   double? _lastBeaconLng;
 
-  /// 转弯打点的航向过滤层（见 lib/turn_dot.dart）：只把「物理上不可能的一帧航向」
-  /// 丢掉，基准航向与判据都在它内部（[beaconTurnDeg] 读的就是它）。
-  ///
-  /// 以前这里是一个裸的 `_lastBeaconCourse`，判据直接拿 `myCourse` 去减它 ——
-  /// 于是多径/低速下那种「一帧跳 60°」的野值会被当成一次真实转向：直路上凭空
-  /// 多发点，而且野值被钉成新基准之后还会再触发一次。
   final TurnDotDetector _turnDot = TurnDotDetector();
   int beaconsSent = 0;
 
@@ -776,14 +752,6 @@ class AppState extends ChangeNotifier {
   ///   * **计划内**（用户自己点连接 / 断开 / 恢复出厂）→ 复位，要重新确认；
   ///   * **计划外**（链路抖动、被服务器踢、自动重连、发射来源切换）→ **保留**
   ///     确认，直接接着上报。
-  ///
-  /// 为什么计划外要保留：以前只要 `connected` 翻转就复位，链路一抖用户刚点过
-  /// 的确认就没了 —— 上报停住，界面与常驻通知又跳回「待确认上报」，在部分
-  /// ROM 上还会连着弹（用户报的「反复弹出待确认上报」）。对用户来说，一条自己
-  /// 掉线又自己连回来的链路仍然是同一次连接。
-  ///
-  /// ⚠️ 不持久化是刻意的：持久化就等于「确认一次，以后永远自动」，
-  /// 又绕回用户反对的「连上就自动上报」。
   bool beaconArmed = false;
 
   /// 用户点了正式的「开始上报」按钮 → 本次连接内放行自动上报。
@@ -810,12 +778,6 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
-  /// ── 打开软件时自动做什么 ──
-  ///
-  /// 0 = 不做操作（默认）、1 = 自动连接服务器、2 = 自动连接并直接进入上报。
-  ///
-  /// 默认 0：一开机就联网、就发位置属于**替用户做决定**，必须他自己选。
-  /// 界面在打开它之前先把后果说清楚（见上报设置页的确认框）。
   int autoStartMode = 0;
 
   /// 改「打开软件时」的档位（非法值夹回 0..2）。提示与确认框由界面承担。
@@ -1055,7 +1017,6 @@ class AppState extends ChangeNotifier {
   /// 「一升级步数就清零」。
   int stepsToday = 0;
 
-  /// 今日步数里「设备重启之前」已经攒下的部分（见上）。
   int _stepsCarry = 0;
 
   /// 基线：当天第一次读到硬件累计值时的那个值。
@@ -1070,11 +1031,6 @@ class AppState extends ChangeNotifier {
   /// 设备上有没有计步传感器（决定界面说「不支持」还是给授权按钮）。
   bool hasStepSensor = false;
 
-  /// 有没有读计步器所需的权限（Android 10+ 的 ACTIVITY_RECOGNITION）。
-  ///
-  /// 与 [stepsRaw] **必须分开**：没权限时系统只是不派发事件，所以「没权限」
-  /// 「没传感器」「还没收到第一个事件」在读数上都表现为 -1。之前把后者当成
-  /// 前者，用户明明授权了却一直看到「请授权」（issue #23）。
   bool stepsPermission = false;
 
   /// 步数在界面上该怎么呈现。
@@ -1198,14 +1154,6 @@ class AppState extends ChangeNotifier {
   }
 
   /// 每秒 tick 调一次：把手机定位的启停与外置源的鲜度对齐。
-  ///
-  /// 很便宜：只在**状态翻转**时才做事（不翻转时就是两次判断）。
-  ///
-  /// ⚠ 待机用的是 `loc.pauseForExternal()`（只切原生定位模式），**不是**
-  /// `loc.stop()`。`stop()` 会把前台服务、WakeLock 与定位事件订阅一起拆掉，
-  /// 退到后台后系统随即冻结 Dart 隔离区：APRS-IS 连接静默失效、信标定时器停摆，
-  /// 而界面上的「已连接」还亮着 —— 用户报的「断开外置 GPS 后自动上报停了、
-  /// 手动上报只有报文没有位置」正是这条路径（之前这里就是 `loc.stop()`）。
   void _syncPhoneGps() {
     if (useSimLocation) return;
     final ext = externalFixFresh;
@@ -1304,7 +1252,6 @@ class AppState extends ChangeNotifier {
   /// 胶囊里那些「非秒级」读数的刷新节拍（见 1 秒 tick）。
   int _notifPollTick = 0;
 
-  /// 首次采样时把序号对齐，避免把「进应用之前发生的事」当成新事件。
   bool _crashSeqInited = false;
 
   void setCrashDetectEnabled(bool v) {
@@ -1653,12 +1600,6 @@ class AppState extends ChangeNotifier {
   /// 电量的读取时刻（null = 从没读到过）。
   DateTime? get batteryAt => _batteryAt;
 
-  /// 最近一次读到电量的时刻。
-  ///
-  /// 为什么需要它：电量以前**只在定位回调里**刷新（而且只在"随信标发手机电量"开着时）——
-  /// 手机放着不动时系统会停发定位点，那一刻电量就冻在旧值上；而盒子每 5 秒推一次
-  /// `TEL bat=…`，推的一直是那个旧数（用户看到的"电量同步不及时"）。
-  /// 现在改成**按时间自己刷新**，与定位无关、也与那个开关无关。
   DateTime? _batteryAt;
 
   /// **强制接受网络定位自动上报**（默认关）。
@@ -1822,13 +1763,6 @@ class AppState extends ChangeNotifier {
   /// 40°/秒以上（多径反射、地库出口那个量级）的航向不会参与判断，也不会被钉成
   /// 新基准。理由与实测数据见 lib/turn_dot.dart 的文件头。
   double get beaconTurnDeg => _turnDot.deviationDeg;
-
-  // ─── 上报状态栏（详细档）要用的几个量（issue #21-2）───
-  //
-  // 「还有一个判据离触发差多少」必须由 state 算，UI 不能自己拿门限去减：
-  // 门限有两个来源（智能档 / 固定间隔 / 纯网络），谁生效由 state 决定；
-  // 界面再算一遍就迟早会出现「显示还差 10 秒，实际永远不会发」那种漂移
-  // （本仓库在 beaconPhase 上已经踩过一次）。
 
   /// 距上次**真的发出去**过了多少秒（没发过时返回 0）。
   int get beaconSecsSinceLast {
@@ -2793,10 +2727,6 @@ class AppState extends ChangeNotifier {
   /// 空列表表示不匹配任何国家（普通台站隐藏，仅保留收藏/手动与「其他台站」特殊类型）
   final Map<String, bool> _matchCache = {};
   bool _matchReceiveFilter(String call) {
-    // 未选择任何国家/地区 = 不做限制，全部接收。
-    // （与「接收其他台站」及上报入口的语义保持一致；此前返回 false 会让
-    //   台站虽已正常接收入库，却在台站列表/地图/统计上全部不可见。）
-    // 提前返回且不写缓存，避免缓存与筛选状态不一致。
     if (receiveCountries.isEmpty) return true;
     final up = call.toUpperCase();
     final cached = _matchCache[up];
@@ -2897,10 +2827,6 @@ class AppState extends ChangeNotifier {
   /// 是否把台站面板的筛选同时应用到地图（默认关闭，避免误隐藏台站）
   bool applyFilterToMap = false;
 
-  /// 地图「图层筛选」里被关掉的台站类型（只作用于地图）。
-  ///
-  /// 用户要求「地图筛选也要记住」：它原来只活在地图页的 State 里（页面重建就回
-  /// 到「全部显示」），而那颗按钮所在的图层面板每点一下都在提醒他改过什么。
   final Set<TypeGroup> mapHiddenTypes = <TypeGroup>{};
 
   /// 切换某个类型在地图上的显隐（[mapHiddenTypes] 的反向操作），并落盘。
@@ -2916,10 +2842,6 @@ class AppState extends ChangeNotifier {
     persist();
   }
 
-  /// 更新台站筛选；推进台站版本让台站页与地图（共用同一条台站流）同步刷新。
-  ///
-  /// 落盘（用户要求「记住台站筛选」）：它原来只活在台站面板的 State 里，关掉应用
-  /// 就回到「全部」，下次打开要在几个 chips 之间重新点一遍。没有变化时不写盘。
   void setStationFilter(StationFilter f) {
     if (f.key == stationFilter.key) return;
     stationFilter = f;
@@ -3083,13 +3005,6 @@ class AppState extends ChangeNotifier {
   /// 前要问的是这一条，问错了就会出现「消息没发出去但界面说已发送」。
   bool get msgLinkUp => isUp(dataSourceMsg);
   bool connecting = false;
-  /// 连接状态（结构化）。
-  ///
-  /// **不要用中文字符串表示状态**：此前 `connInfo` 存中文，UI 侧靠
-  /// `localizedConnectionInfo()` 拿中文当哨兵再映射回 l10n —— 一旦新增
-  /// 状态忘了登记映射，界面在所有语言下都会漏出中文（这正是 TNC 状态
-  /// 串当初的表现）。改为结构化枚举 + 参数，由本类的 [connInfo] 直接
-  /// 用当前语言生成文案，与 `BeaconPhase` 同一套做法。
   ConnStatus _conn = const ConnStatus(ConnPhase.idle);
 
   /// 设置连接状态（自动通知刷新）
@@ -3407,7 +3322,6 @@ class AppState extends ChangeNotifier {
   /// 用户在同意书上勾选并确认。[picked] 是那一页上真正勾上的功能项。
   Future<void> acceptConsent(Set<ConsentScope> picked) async {
     final want = pendingConsent;
-    // 之前已经签过的项不算「新同意」（[ConsentStore.grant] 幂等，不重复写日志）。
     await consent.grant(picked, kTermsVersion);
     pendingConsent = {};
     final then = _consentThen;
@@ -3566,8 +3480,6 @@ class AppState extends ChangeNotifier {
             ok ? '本机已获智能体授权' : '本机未获智能体授权（呼号不在白名单）');
         _notify();
       }
-      // 兜底强制关闭：配置可能来自备份/旧版本（那时还没这道闸），一旦确认未授权
-      // 就把智能体关掉 —— 授权是使用它的前提，不能靠"当初是怎么开的"绕过。
       if (!ok && AgentService.instance.config.enabled) {
         AgentService.instance.config.enabled = false;
         unawaited(AgentService.instance.saveConfig());
@@ -3930,14 +3842,6 @@ class AppState extends ChangeNotifier {
 
   /// **某一条链路**该用的报头路径（目的呼号 + 中继）。
   ///
-  /// 为什么必须按链路算，而不是只算一条：位置/状态报文可以同时发往多条
-  /// 链路（见 [posTxExtra]），消息那条链路（[dataSourceMsg]）也可以与位置
-  /// 不同。以前整个发送路径只用 [dataSource] 算一次 `txPath`，逐条链路复用
-  /// 同一个字符串，于是「位置走射频、同时再发一份 APRS-IS」时射频那一份
-  /// 带着 `TCPIP*` 出去 —— Ax25 会把它剔掉，而它是射频路径上唯一的一项，
-  /// 于是**中继路径整段消失**；日志里也写着 `>APALOC,TCPIP*:`，看起来就像
-  /// 发的是网络报文。反过来（主链路射频、另发一份互联网）则会让 APRS-IS
-  /// 收到一条带 `WIDE1-1` 的报文，等于把中继语义交给服务器。
   String pathFor(String src) {
     final s0 = _normalizeSrc(src);
     if (s0 != srcTnc && s0 != srcAudio) return '$apalocToCall,TCPIP*';
@@ -4024,11 +3928,6 @@ class AppState extends ChangeNotifier {
       }
     }
     if (s0 == srcTnc || s0 == srcAudio) {
-      // 射频链路的去重表与「听到过」列表都是**跨会话累积**的：换了设备、
-      // 线速或频段之后，旧表会把新链路上的**首次**报文当成重复丢掉，
-      // 表现正是「网关统计一直是 0」（连「重复丢弃」也不涨时最难查）。
-      // 表该清；但**统计不该清** —— 用户正需要它来对比「换配置之前 / 之后」
-      // 到底有没有好转，清了就再也比不出来。
       _igateDedupe.clear();
       _heard.clear();
     }
@@ -4517,8 +4416,6 @@ class AppState extends ChangeNotifier {
   void debugFeedLine(String line) =>
       _onAprsLine(line, rf: false, source: srcAprsIs);
 
-  /// 测试口子：把某条订阅「上次弹通知」的时刻推回 [ago] 之前，
-  /// 用来验证限流窗口前后两种行为（等 30 秒的测试不可接受）。
   @visibleForTesting
   void debugAgeSubNotify(String ruleId, Duration ago) {
     if (!_subNotifiedAt.containsKey(ruleId)) return;
@@ -4554,13 +4451,6 @@ class AppState extends ChangeNotifier {
     final wasConnected = connected;
     _linkUp[src] = up;
     _refreshConnected();
-    // ⚠️ 这里**不再**复位「开始上报」的确认（以前是「connected 一翻转就复位」）。
-    //
-    // 那正是「计划外断开」被当成新连接的根源：链路抖一下、APRS-IS 被踢一次、
-    // 自动重连成功、换一次发射来源，用户已经点过的确认就没了 —— 上报停住，
-    // 界面与常驻通知反复跳回「待确认上报」（用户报的 bug）。
-    // 现在的分工：计划内的连接变动在 [_plannedLinkChange] 里复位，这里只负责
-    // 把「链路可用性变了」通知给界面。
     if (connected != wasConnected) _notify();
   }
 
@@ -4897,11 +4787,6 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
-  /// 地图「锁定地图中心」的三态：0 关 / 1 锁定中心·正北朝上 / 2 锁定中心·航向朝上。
-  ///
-  /// 用户要求「航向锁定选择每次启动后都要保持」：它原来是地图页的 State 字段
-  /// `_followMode`，冷启动就回到 0，于是每次重新打开地图都要再点两下。落盘
-  /// 之后只认三档，其它值一律夹回合法范围（不写脏值）。
   void setMapFollowMode(int v) {
     final n = v.clamp(0, 2);
     if (n == mapFollowMode) return;
@@ -4946,10 +4831,6 @@ class AppState extends ChangeNotifier {
     return Color(0xFF000000 | v);
   }
 
-  /// 应用已保存的主题（App 启动时调用）。
-  ///
-  /// 颜色来源分两层：**主题的令牌覆写优先，其次才是旧版的单一 themeColor**。
-  /// 保留第二层是有意的：老用户只存过 `themeColor`，升级后颜色必须原样不变。
   void applySavedTheme() {
     // 材质与布局要在 applyColors **之后**写：后者会重算整套调色板（并且自己也读
     // C.materialOn 来决定页面底色透不透），所以两者必须先落定，
@@ -4997,14 +4878,6 @@ class AppState extends ChangeNotifier {
   // 定位模式：'gps' = 纯 GPS；'gps_network' = GPS + 网络辅助；'network' = 纯网络
   String locationMode = 'gps_network';
 
-  /// GPS 采样间隔（秒）：用户可以自己调。
-  ///
-  /// 原生侧原来是写死的（GPS 1 秒 / 5 米，见 LocationService.kt），嫌耗电的人
-  /// 没地方改。现在是一个下拉档位：1 秒最细（导航类应用的常规取样率，轨迹
-  /// 拐弯不被切角），想省电就往大调。只作用于 **GPS** provider：网络定位仍固定
-  /// 10 秒 —— 基站/Wi-Fi 本来也不会更新得更频。
-  ///
-  /// 可选值写在 [gpsSampleChoices] 里，别处不另开一套：脏值（改坏偏好）一律夹回默认。
   int gpsIntervalSec = 1;
   static const gpsSampleChoices = <int>[1, 2, 3, 5, 10, 30];
 
@@ -5017,10 +4890,6 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
-  /// 省电模式的 GPS 采样间隔：不论用户原来选的多快，都压到不低于 30 秒。
-  ///
-  /// 30 秒是采样档位里最省的那一档（同一个下拉里的 30 秒），不再另造一档：
-  /// 多一档就多一个「档位与省电到底谁说了算」的解释。
   static const int powerSaveGpsSec = 30;
 
   /// 省电模式。
@@ -5140,12 +5009,6 @@ class AppState extends ChangeNotifier {
 
   bool get syncReady => syncMode != 'off' && syncToken.isNotEmpty;
 
-  /// 链路换了服务器：云端那台也就换了，把这台设备的登录丢掉。
-  ///
-  /// 令牌是原来那台服务器发的，带到另一台上只会一直 401；上次同步的时间、
-  /// 两份上传标记也属于原来那台，一起清掉。云端上的数据不动。
-  /// [oldServer] 是改之前那条链路的地址，[oldPort] 是改之前的 HTTP 端口，
-  /// 都由改设置的地方传进来。
   void dropSyncSessionIfMoved(String oldServer, [int? oldPort]) {
     if (syncToken.isEmpty && syncCall.isEmpty) return;
     if (SyncApi.baseFor(oldServer, oldPort ?? acnHttpPort) == syncBase) return;
@@ -5667,9 +5530,6 @@ class AppState extends ChangeNotifier {
   String strongNoticeSeen = '';
   bool _strongNoticeFetched = false;
 
-  /// 同一会话里重拉的间隔。以前是 6 小时 —— 改一句话要等到第二天才生效，
-  /// 用户反馈「只在安装时弹一次，内容更新了不触发」。这份文件只有几 KB，
-  /// 10 分钟一档不贵；冷启动那一次不管多久都重拉（见 refreshStrongNotice）。
   static const int strongNoticeTtlMs = 10 * 60 * 1000;
 
   Set<String> get strongNoticeSeenIds => strongNoticeSeen.isEmpty
@@ -5713,8 +5573,6 @@ class AppState extends ChangeNotifier {
   /// 上次那份好的—— 官网写崩了不该把用户手里那份好的盖掉。
   Future<void> refreshStrongNotice({bool force = false}) async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    // 每次冷启动必拉一次（这一会话还没拉过），否则上一次的时间戳会把
-    // 新内容挡在门外—— 旧版就是这一条把「每次打开都拉」变成了「六小时拉一次」。
     if (!force &&
         _strongNoticeFetched &&
         strongNoticeAt > 0 &&
@@ -5930,8 +5788,6 @@ class AppState extends ChangeNotifier {
   /// 桌面/弱机上台站上万时，旧台站会把首帧和拖动拖死。
   int mapRecentHours = 6;
 
-  /// 地图「锁定地图中心」三态（见 [setMapFollowMode]）：0 关 / 1 正北朝上 / 2 航向朝上。
-  /// 默认关 —— 与原来一致，不锁就不跟着跑。
   int mapFollowMode = 0;
 
   /// 台站列表的排序方式（台站面板统计行右端那颗排序入口）。
@@ -5991,12 +5847,6 @@ class AppState extends ChangeNotifier {
   /// 最近一次把位置喂给盒子的时刻（喂位置按 30 秒节流：盒子侧 60 秒内算新鲜）
   DateTime? _lastBoxFeed;
 
-  /// 盒子推送的节流时刻：手机状态 **5 秒**、附近台站 **15 秒**。
-  ///
-  /// 为什么分开节流：状态是"我自己的数字"（变得快、报文短 —— 心率/速度要跟上人），
-  /// 台站列表一次要发 8 行。用户反馈过"信息不够实时"，所以这两条都收紧了一档；
-  /// 更省的做法是让**盒子自己把倒计时走完**（固件已经这么做），这里只负责把
-  /// "当下的事实"尽快送过去。
   DateTime? _lastBoxPushApp;
   DateTime? _lastBoxPushNear;
 
@@ -6770,11 +6620,6 @@ class AppState extends ChangeNotifier {
   String rigMode = '';
   bool rigPtt = false;
 
-  // ── 本机 rigctld（安装包自带那份）──
-  //
-  // 以前用户得自己在终端里起 `rigctld -m <型号> -r <串口>`，Windows 上还得
-  // 先找 hamlib 的 w64 包。现在由应用自己起一份：开关是用户的意图，串口与
-  // 型号是他自己填的（不预填），起好之后地址就是 127.0.0.1:本机端口。
   final RigDaemon rigDaemon = createRigDaemon();
   bool rigLocalOn = false;
 
@@ -6839,8 +6684,6 @@ class AppState extends ChangeNotifier {
   /// 附加参数（天线 / 功率 / CTCSS…），可空。
   String onAirExtra = '';
 
-  /// 兼容旧版：同时写 `OAF:` 私有标记（2.1.5 及更早只认这个）。
-  /// 新标准 AFRS 段仍写在最前面；老客户端读后面的 OAF 段。
   bool onAirLegacyCompat = true;
 
   // ── 卫星 QSO：星历与过境时间 ──
@@ -7019,8 +6862,6 @@ class AppState extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       myCall = p.getString('myCall') ?? myCall;
-      // 旧版本存整数（0 = 无后缀，1–15 = 带数字后缀）：两种类型都认，
-      // 认不出的值一律回到「无后缀」，而不是把脏字符串当成呼号的一部分发出去。
       final rawSsid = p.get('mySsid');
       if (rawSsid is int) {
         mySsid = rawSsid == 0 ? '' : '$rawSsid';
@@ -7116,7 +6957,6 @@ class AppState extends ChangeNotifier {
       totalMileageKm = p.getDouble('totalMileageKm') ?? totalMileageKm;
       beaconForceCoarse =
           p.getBool('beaconForceCoarse') ?? beaconForceCoarse;
-      // 打开软件时自动做什么：认不出的值（改坏 / 旧版不写这一项）回到「不做操作」
       autoStartMode = (p.getInt('autoStartMode') ?? autoStartMode).clamp(0, 2);
       acceptOtherSsidMsgs =
           p.getBool('acceptOtherSsidMsgs') ?? acceptOtherSsidMsgs;
@@ -7191,8 +7031,6 @@ class AppState extends ChangeNotifier {
       gpsIntervalSec = p.getInt('gpsIntervalSec') ?? gpsIntervalSec;
       // 认不出的档位夹回默认，并把值交给定位服务（启动时就要带上）。
       if (!gpsSampleChoices.contains(gpsIntervalSec)) gpsIntervalSec = 1;
-      // 省电模式必须在算采样间隔**之前**读回来，否则冷启那一瞬间会按
-      // 用户原来的档位去注册 GPS，下一次 tick 才纠正
       powerSave = p.getBool('powerSave') ?? powerSave;
       powerSaveNotice = p.getBool('powerSaveNotice') ?? powerSaveNotice;
       lowBatteryAsk = p.getBool('lowBatteryAsk') ?? lowBatteryAsk;
@@ -7222,7 +7060,6 @@ class AppState extends ChangeNotifier {
       heatLevel = (p.getInt('heatLevel') ?? heatLevel).clamp(0, 2);
       mapLabelsAlways = p.getBool('mapLabelsAlways') ?? mapLabelsAlways;
       mapRecentHours = p.getInt('mapRecentHours') ?? mapRecentHours;
-      // 地图锁定中心的三态：认不出的值夹回 0..2（改坏 / 旧版不写这一项）
       mapFollowMode = (p.getInt('mapFollowMode') ?? mapFollowMode).clamp(0, 2);
       // 台站筛选：启动后保持上次那一套（含脏值回落，见 StationFilter.fromJson）
       try {
@@ -7242,7 +7079,6 @@ class AppState extends ChangeNotifier {
             ..addAll(hid.map(typeGroupByName).whereType<TypeGroup>());
         }
       } catch (_) {}
-      // 台站排序：认不出的值（改坏 / 旧版本号）回到默认的按呼号排
       final savedSort = p.getString('stationSort');
       if (savedSort != null && stationSorts.contains(savedSort)) {
         stationSort = savedSort;
@@ -7345,8 +7181,6 @@ class AppState extends ChangeNotifier {
       satAutoDoppler = p.getBool('satAutoDoppler') ?? satAutoDoppler;
       final miniRaw = p.getStringList('miniItems');
       if (miniRaw != null) {
-        // 去重 + 丢无效 id + 按固定顺序排：手改/旧版本写进去的脏数据不能
-        // 让同一行在界面上出现两次，也不能把顺序搞乱。
         final seen = <String>{};
         miniItems = <String>[];
         for (final id in miniRaw) {
@@ -7372,12 +7206,9 @@ class AppState extends ChangeNotifier {
       if (!canTransmit(dataSource)) {
         dataSource = srcAprsIs;
       }
-      // 消息的发射来源同一条规矩；旧版本没存过这个键，就跟位置那条一致。
       if (!canTransmit(dataSourceMsg)) {
         dataSourceMsg = dataSource;
       }
-      // 多选来源：旧版本只存了单个 dataSource，这里做一次迁移
-      // （把旧值当成唯一启用项），避免升级后「什么都没启用」。
       final savedSrcs = p.getStringList('enabledSources');
       enabledSources.clear();
       if (savedSrcs != null && savedSrcs.isNotEmpty) {
@@ -7388,7 +7219,6 @@ class AppState extends ChangeNotifier {
       } else {
         enabledSources.add(dataSource);
       }
-      // 旧版本的「同时连接 APRSNETCN」补成一条来源。
       if (legacyAcnOn) enabledSources.add(srcAcn);
       // 发射来源必须落在已启用集合里，否则启动后永远连不上。
       // 注意不能直接取 first：集合里可能只有 pkwdwpl（只读），那样发射就没有落点。
@@ -7451,12 +7281,6 @@ class AppState extends ChangeNotifier {
         _pendingSavedPos = true;
         locStatus = '已保存位置';
       }
-      // 模拟位置（手动定位）模式下，保存的 myLat/myLng **就是**用户选定的坐标，
-      // 不是「上一次的实时定位」—— 上面那套「先关着上报闸」对它不适用。
-      // 而系统 GPS 的那条自动定位路径（见构造器里的延时 startTracking）会被
-      // useSimLocation 挡掉，所以这里必须放行：否则启动后坐标虽然装回来了，
-      // 上报闸却一直关着（locStatus 停在「已保存位置」/界面显示「等待定位」），
-      // 用户得再点一次「应用坐标」才恢复 —— 正是用户反馈的现象。
       if (useSimLocation && savedLat != null && savedLng != null) {
         _pendingSavedPos = false;
         locStatus = '模拟位置';
@@ -7536,10 +7360,6 @@ class AppState extends ChangeNotifier {
           ..addAll(d.hits);
         _subJson = subRaw;
       }
-      // 收藏/手动联系人先不在这里解析：几千条台站会让首帧等上几秒。
-      // 先让界面出来，再在首帧之后补加载（见 _afterFirstFrame）。
-      // 应用保存的主题（深色/自定义色）——必须在 initialized 前，避免先渲染默认皮肤
-      // 主题要在 applySavedTheme 之前加载：后者会读当前主题的令牌覆写
       await ThemeController.instance.load(p);
       applySavedTheme();
       initialized = true;
@@ -7987,10 +7807,6 @@ class AppState extends ChangeNotifier {
       // 台站“有效状态”翻转（如超 5 分钟变离线、移动→静止）时才推进版本并通知，
       // 否则不触发任何页面重建；无翻转只刷新秒级 UI（tick）。
       if (_bumpStatusVersionIfChanged()) _notify();
-      // 不用为倒计时的「下一秒」重发通知：那由系统的 chronometer 自己走。
-      // 以前这里每秒重发一次，前台服务通知被反复重建，通知容易消失，也费电。
-      // 但胶囊那条短文本得我们自己推：每 **5 秒** 推一次，既能看见它在动，
-      // 又不会把通知一秒重建一次。
       if (notifLiveUpdates &&
           notifLiveText == 'beacon' &&
           (beaconPhase == BeaconPhase.counting ||
@@ -8160,14 +7976,6 @@ class AppState extends ChangeNotifier {
         }
       }
       // 保活：**只发一帧**状态报文 —— 谁有内容发谁：
-      //   * 填了自定义状态文本 → 发自定义帧；
-      //   * 没填 → 发内置默认帧（`>APRSlocus CONNECT vX.Y.Z 平台`）。
-      // CONNECT 身份帧只在上线那一下发一次（见 [_connectAprsIs]）。以前每 15s
-      // 都先发一帧 CONNECT、再由自定义帧把它顶回来，既白占一帧，又让 aprs.fi 上
-      // 的「台站状态」在 CONNECT 与自定义之间反复闪（用户看到的现象）。
-      //
-      // 这里**不走 [sendStatus]**：那条路会改连接状态、写日志、_notify()，
-      // 于是界面每 15 秒弹一次「状态已发送」—— 保活是后台行为，不该打扰用户。
       final frame = _customStatusFrame();
       if (frame != null) {
         // 写失败（socket 抖动/半开）就记下来：这帧没进链路。下个 tick 由上面的
@@ -8184,12 +7992,6 @@ class AppState extends ChangeNotifier {
     // 首次启动的权限请求移到 OOBE 完成后由 _requestLocationAfterOobe 触发。
     Future.delayed(const Duration(milliseconds: 900), () async {
       if (_disposed) return;
-      // ⚠ 必须等初始化**真的**落地，不能只看「900ms 到点了没有」。
-      // `_loadPrefs()` 是异步的（各设备配置 + 本地库 + 三条开机自检各带 400ms
-      // 上限），冷启动时经常超过 900ms。以前这里只判一次
-      // 「初始化好了没」，没好就直接 return，于是加载慢过 900ms 时
-      // 「启动自动定位」这条**唯一**的全自动路径就整个丢掉了：界面一直停在
-      // 「已保存位置」，用户得去「模拟位置」再切回 GPS 才恢复（用户报的正是这个）。
       await _waitInitialized();
       if (!initialized) return; // 加载卡到 30 秒上限：这一轮不自动起定位
       if (!oobeDone) return;
@@ -8449,13 +8251,6 @@ class AppState extends ChangeNotifier {
   /// 「取条件 → 去重 → 发送 → 计账」。**去重是必须的**：同一帧会经不同
   /// 中继路径多次到达，不去重会让互联网上出现多条一模一样的报文。
   bool _gateRfToIs(String line) {
-    // 先记账再判条件：射频到底有没有收到报文，与网关开不开、IS 通不通无关。
-    // 这是「统计恒为 0」时唯一能自证的数字（见 [igateRfSeen] 的注释）。
-    //
-    // 但「链路没连上」这一条必须排在记账之前：射频链路是断的却还在冒数，
-    // 只能说明**有别的链路在往同一条管线里灌**（同时绑了同一台设备、
-    // APRS-IS 被当成射频…）。那时这个数就是假的 —— 而“假的自证数字”
-    // 比“没有数字”更糟：用户会拿它去证明「射频没问题」，然后往错的方向查。
     if (!igateRfUp) return false;
     igateRfSeen++;
     if (!igateEnabled || !isUp(srcAprsIs)) return false;
@@ -8575,10 +8370,6 @@ class AppState extends ChangeNotifier {
       igateLastReject = 'malformed';
       return;
     }
-    // **只有真的交给链路才计数**。
-    // 之前无论成败都 `igateToRf++`，于是「允许发射」关掉时界面照样显示
-    // 「已转递 N 条」，而信道上一个字节都没出去 —— 这正是本次要修的
-    // 那类「看起来在工作」的假象。
     final err = _sendVia(rfSrc, out);
     if (err != null) {
       igateLastReject = 'tx-refused: $err';
@@ -8632,13 +8423,6 @@ class AppState extends ChangeNotifier {
       if (igateActive) {
         _log(LogLevel.info, '网关', '网关条件已齐：射频接收 → APRS-IS 开始转递');
       }
-      // 这里**刻意不清空统计**。
-      //
-      // 清空统计是 [resetIgateStats] 的职责（按钮，以及切换数据来源时）。
-      // 若这里也清一遍，「统计一直是 0」就会被这个开关本身制造出来：
-      // 数字不涨 → 用户把网关关了再开（最自然的第一反应）→ 数字归零 →
-      // 再开回来也永远看不到它曾经涨过。诊断路径被自己的界面堵死，
-      // 而且看起来像是「网关重新开始工作但依然什么都不转」。
       _igateDedupe.clear();
       _heard.clear();
     }
@@ -8724,8 +8508,6 @@ class AppState extends ChangeNotifier {
       if (_disposed) return;
       if (usingAudio) _notifyRx();
     };
-    // 电台控制与音频链路是一体的：音频要发射，先让电台按键，播完再放开。
-    // 不挂这两支时 AudioLink 的行为与以前逐字节一致（见 [_rigKeyForTx]）。
     audio.onTxKey = _rigKeyForTx;
     audio.onTxUnkey = _rigUnkey;
   }
@@ -9614,7 +9396,6 @@ class AppState extends ChangeNotifier {
   Future<void> debugRigUnkey() => _rigUnkey();
 
 
-  /// APRS-IS 连接（原来的 `_connect` 主体）
   Future<void> _connectAprsIs() async {
     // 已经连着就别重建。
     //
@@ -9647,9 +9428,6 @@ class AppState extends ChangeNotifier {
       _lastFilter = aprs.filter; // 记录本次连接的过滤器
       setConnStatus(ConnPhase.online, arg: myCall);
       _log(LogLevel.info, '连接', '已连接 · $myCall 在线 (过滤: $filterString)');
-      // ① 装好后第一次上线：单独发一帧注册帧，正文只有本机安装标识
-      // （用户 2026-11-13：「直接改成发送单独注册一帧」）。它排在身份状态帧之前，
-      // 所以 aprs.fi 上「台站状态」留的还是后面那帧。
       if (markText != null &&
           _sendAprs('$myFullCall>APALOC,TCPIP*:>$markText')) {
         // 真发出去了才记账：socket 刚建好就抖动的那一次，留给下次上线重报。
@@ -9954,12 +9732,6 @@ class AppState extends ChangeNotifier {
   /// （私聊 / 群发 / 位置点 / ack）走 [_sendRawMsg]，两条来源可以不同。
   void _sendRaw(String raw) {
     for (final src in posTxTargets) {
-      // **发射数就在这里数**：信标、状态帧、测试帧走的都是这条路。
-      // 以前只有发消息时 packetsTx++，于是胶囊里的「发射数」永远是 0 ——
-      // 用户看着实际发了报，数字却一动不动。
-      //
-      // 逐条链路重新算报头路径（[lineForLink]）：同时发往射频与互联网时，
-      // 两边该带的路径不同，不能一份报文两处照抄。
       if (_sendVia(src, lineForLink(src, raw)) == null) packetsTx++;
     }
   }
@@ -9969,12 +9741,6 @@ class AppState extends ChangeNotifier {
     _sendVia(dataSourceMsg, lineForLink(dataSourceMsg, raw));
   }
 
-  /// 按指定来源发送（网关向射频转递时需要指定，而不是走「发射来源」——
-  /// 否则把消息转给射频时会错误地从 APRS-IS 发出去，等于没转）。
-  ///
-  /// 返回 null 表示已交给链路，否则是错误码。返回值专门为网关而加：
-  /// 网关必须知道「到底发出去了没有」，否则会像以前那样把失败也计入
-  /// 「已转递」。
   String? _sendVia(String src, String raw) {
     // 只读链路：明确拒绝并留日志，而不是静默丢弃 ——
     // 「以为发出去了其实没发」比报错难查得多。
@@ -10194,14 +9960,6 @@ class AppState extends ChangeNotifier {
   int get rfMaxFrame => usingTnc ? tnc.config.maxFrame : audio.config.maxFrame;
 
   /// 群聊是否可用。
-  ///
-  /// 曾经射频下禁用：理由是群呼号不是真实台站、无人应答。但射频群里
-  /// **队友都在守听这个群呼号**，他们确实收得到 —— 「无人应答」混淆了
-  /// 「不能确认送达」与「不能通联」。策略地图也是群维度功能，禁用群聊
-  /// 等于把射频用户挡在门外。现在射频下同样开放：
-  /// * 群聊/策略帧用 no-ack 广播（避免多人同时回 ack 的噪声）；
-  /// * 射频下策略帧改用带 ack 的格式发送，靠**标准自动 ack** 判断送达
-  ///   （见 [_sendStrategyFrame]），丢包时可在策略地图页手动重发。
   bool get groupChatAllowed => true;
 
   /// 当前是否处于「有实际发射能力」的状态（用于 UI 提示）
@@ -10461,14 +10219,6 @@ class AppState extends ChangeNotifier {
     //     粗点就在缝里把标记拉走再拉回，来回横跳；
     //   * GPS 真的停了 [_kCoarseHoldSec] 秒以上（室内/隧道）才允许粗点推动标记
     //     —— 宁可把它当「最后的保底」，也不能让它参与每一次抖动；
-    //   * 粗点绝不进入静止防抖的滑窗、绝不推参照点、绝不写轨迹与历史台账、
-    //     **绝不自动上报**（见 canAutoBeacon）、也不推动 APRS-IS 过滤中心。
-    //
-    // 也就是说：粗点的全部作用就是「GPS 真的没了时，地图上还给个大概位置」。
-    // 它不产生任何对外的影响（信道、链路、轨迹、历史）。
-    //
-    // 还有一条容易漏的：闸必须在**传感器采样之前** —— 被丢掉的点没必要
-    // 多跑一次平台通道。
     final coarse = !lastKnown && (source == 'network' || source == 'passive');
     // ── 粗定位点绝不许覆盖「佳明给的位置」──
     //
@@ -10482,14 +10232,6 @@ class AppState extends ChangeNotifier {
     // 上报横杠多半显示着正常的倒计时（beaconPhase = counting），
     // 用户完全看不出「正在发一个错坐标」。宁可保持上一个（手表的）位置，等真 GPS 接回来。
     if (coarse && garmin.on) return;
-    // ── 外接 GPS 模块：**不再单独挡粗点** ──
-    //
-    // 这里原来有一行「只要是粗点、且模块启用着就 return」。它比上面那道「模块
-    // 新鲜就让位」更狠：只要模块**启用着**（哪怕早已断流、早已拔掉），手机侧的
-    // 网络定位就永远进不来。室内或纯网络模式下这等于没有位置 —— 用户报的
-    // 「断开外置 GPS 后一直没有位置，手动上报只剩一帧状态报文」就是它。
-    // 模块真在供位时上面那道 return 已经把手机点全挡了；断流之后交给下面通用
-    // 那两关（GPS 刚更新过 300 秒内 / 粗点自己跳太远）判断，与其它来源一致。
     if (coarse) {
       final gapSec = _lastFixTime == null
           ? 1 << 30
@@ -10992,9 +10734,6 @@ class AppState extends ChangeNotifier {
     // 电量 / 心率 / 里程 / 用户备注）—— 它们之间照常用空格分隔。
     final parts = <String>[];
     if (ext.isNotEmpty) parts.add(ext.toString());
-    // On-Air Friends：AFRS/QSY 标准频率段（`145.500MHz FM`）必须放在**自由
-    // 文本的最前面**（数据扩展之后）—— 电台的 TUNE/QSY 键只在靠前的位置找
-    // 它。以前放在最后、还用私有 `OAF:` 前缀，只有本 App 能读。
     if (onAirOn && onAirFreq.isNotEmpty) {
       final token = onAirInfo.encode();
       if (token.isNotEmpty) {
@@ -11149,8 +10888,6 @@ class AppState extends ChangeNotifier {
       markConnectNoServer();
       return;
     }
-    // 用户自己发起连接（[toggleConnect] 的入口有 7 处）：算新的一次连接，
-    // 不论之前确认过没有都要重新确认 —— 这正是「连上就自动上报」的反面。
     _plannedLinkChange(disconnecting: false);
     await _connect();
   }
@@ -11161,10 +10898,6 @@ class AppState extends ChangeNotifier {
     if (fromAcn && _isMainMirror(line)) return;
     if (fromAcn && !line.startsWith('#')) acnRx++;
     if (!fromAcn) _noteMainLine(line);
-    // 网关转递必须在**解析之前**做：无论这条报文能否解析成台站/消息，
-    // 只要它该被转递就得转递（很多报文类型本应用并不解析，但网关该转发）。
-    // 第二条链路（APRSNETCN）收到的报文不做网关转递：同一条报文可能从两条
-    // 链路都收到，转两遍就是白占一次射频时隙。
     if (!fromAcn) {
       if (rf) {
         _gateRfToIs(line);
@@ -11234,14 +10967,6 @@ class AppState extends ChangeNotifier {
       // （版本号自 v1.6.80 起从位置包移到这里，见 _mergeApStatus）
       if (body.startsWith('>')) {
         // 独立状态报文（DTI `>`）的文本落进台站，供台站详情 / 地图信息窗显示。
-        //
-        // 为什么必须单独一段：此前**只有**「APRSlocus 自己的」与「路径含 APFMO 的」
-        // 状态包会被提取，其余（如中继台的 `Powered by W0CHP-PiStar-Dash`）虽然
-        // 在数据包页看得到原文，却在台站详情里彻底看不到 —— Station 上根本没有
-        // 存放状态文本的字段。这里补上那个落点。
-        //
-        // 台站还不存在（只发状态、位置包还没到）时不建台站：没有坐标的台站会被
-        // 画到 (0,0)，比不显示更糟；该台站的位置包到达后更新的自然是最新状态。
         final stText = _statusTextOf(body);
         if (stText != null) {
           final si = stations.indexWhere((s) => s.call == src);
@@ -11274,8 +10999,6 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      // 遥测定义消息（PARM/UNIT/EQNS/BITS）：收件人是被描述的台站，
-      // 通常不是本机，所以要在「只收发给我的」过滤之前截下来。
       final telemetryMeta = body.startsWith(':') && _applyTelemetryMeta(body);
       if (telemetryMeta) info = '遥测定义';
 
@@ -11388,13 +11111,6 @@ class AppState extends ChangeNotifier {
       body.startsWith("'") ||
       body.startsWith('`');
 
-  /// 按信息字段首字符（DTI）判类型。
-  ///
-  /// **接收路径与「手动注入」共用这一个出口**：以前两处各写一份，同一个包
-  /// 在注入时显示「未知」、在真机上显示「消息」—— 排查时最容易被带偏。
-  ///
-  /// 兜底是 `position`：数据包页只有五个筛选条，没有「其它」，不认识的 DTI
-  /// 与解析失败的位置包都落到这里（与此前行为一致）。
   static String _packetType(String body) {
     if (body.startsWith(':')) return 'message';
     if (body.startsWith('_')) return 'weather';
@@ -11624,9 +11340,6 @@ class AppState extends ChangeNotifier {
       DateTime.now(),
       groupId: groupId,
     );
-    // 两条链路同时在线时，同一句话会各来一份。只在这种情况下按
-    // 「谁说的 + 说了什么」在 20 秒内去一次重：单链路时（含射频+网关回环）
-    // 这个判断不该改人原来的行为。
     if (acnOn && acnConnected) {
       final mk = 'MSG|${src.toUpperCase()}|${text.toUpperCase()}';
       final mn = DateTime.now();
@@ -11647,11 +11360,6 @@ class AppState extends ChangeNotifier {
         _saveChatGroups();
       }
     }
-    // 未读数改为**派生重算**，而不是在这里手动 ++。
-    //
-    // 手动 ++ 与「已读时间点」是两套状态，必然脱节：曾经群消息完全不 ++，
-    // 于是红点要等别的操作触发重算才突然冒出，而读了群又不消（表现为
-    // 「小红点有时候不消」）。统一在 _recalcUnread 里算，就不会再有分歧。
     _recalcUnread();
     _saveMessages();
     AchievementCenter.instance.bump('receiveMsg'); // 听没听到
@@ -11857,12 +11565,6 @@ class AppState extends ChangeNotifier {
   /// 合并到台站的 aprslocus 字段，保证第三方台站的版本照样能显示。
   final Map<String, Map<String, String>> _apStatusCache = {};
 
-  /// 解析 FMO 状态包体 `>地区,状态,在线/峰值:29/54,描述`
-  /// 解析 APRSlocus 状态包（`>APRSlocus CONNECT vX.Y.Z 平台`），
-  /// 缓存版本/平台并合入已有台站。
-  ///
-  /// 位置包旧格式 `APRSlocus v1.2.6 Win` 仍由 `_upsertStation` 解析，
-  /// 两个正则都容忍可选的 `CONNECT`，因此新旧版本互通。
   void _mergeApStatus(String call, String body) {
     final up = body.toUpperCase();
     if (!up.contains('APRSLOCUS') && !up.contains('APOLOCUS')) return;
@@ -11950,14 +11652,6 @@ class AppState extends ChangeNotifier {
   /// ⚠ 这里**故意不做任何“位置质量/防抖”处理**（去重、时序判旧帧、速度门控、
   /// 自适应抽稀），也不画不确定圈/推测位置/平滑轨迹。
   ///
-  /// v1.6.145 加过这一整套，v1.6.147 按用户反馈**全部撤掉**：接收侧那些判据每帧
-  /// 都要跑（平滑每次重绘重建列表、推测定位每秒对每个可见台站算三角函数、
-  /// 那一层还每秒强制重绘），而它们改善的是“别人的点准不准”—— 代价与收益不成比例。
-  /// 用户的原话是「不要给别人加防抖，浪费」。
-  ///
-  /// 因此接收台站回到「收到就更新，位移超过 20m 记一个轨迹点」的朴素行为；
-  /// **自己**的位置防抖（`SelfFixFilter`）与精度显示仍保留 —— 那才是每天看得见的东西。
-  /// 若将来想重做这一层，请先回答“它能省下多少帧”再动手。
   void _upsertStation(String call, ParsedPos p,
       {String? raw,
       String? path,
@@ -12011,11 +11705,6 @@ class AppState extends ChangeNotifier {
     // 使图标与其它 APRS 地图一致；FMO 分类由 fmo 结构化字段决定
     final symbol = p.symbol;
     final symbolTable = p.symbolTable;
-    // 台站备注**整句保留**，不再截断。原来这里留 60 字（多出来的换成「…」），
-    // 长备注（中继频点表、活动通知、台站自述）到详情面板与台站列表里只剩半句，
-    // 看着像「这条报文没说完」。界面那头本来就按需换行（StationNote 不限行数），
-    // 数据层先砍一刀只会丢信息、不会省版面。FMO 那类超长证书数据仍由
-    // _cleanFmoComment 收拾。
     final comment = isFmo ? _cleanFmoComment(p.comment) : p.comment;
     // APRSlocus 专属信息（版本等）
     Map<String, String>? apInfo;
@@ -12050,7 +11739,6 @@ class AppState extends ChangeNotifier {
       ).firstMatch(p.comment!);
       if (bm != null) apInfo['电量'] = '${bm.group(1)}%';
     }
-    // FMO 位置包结构化字段 + 合并此前缓存的状态信息
     Map<String, String>? fmoInfo;
     if (isFmo && p.comment != null) {
       fmoInfo = <String, String>{};
@@ -12064,8 +11752,6 @@ class AppState extends ChangeNotifier {
     } else if (isFmo) {
       fmoInfo = <String, String>{'类型': 'FMO'};
     }
-    // 合并此前由状态包缓存的版本/平台（自 v1.6.80 起版本号随状态包上报，
-    // 见 _mergeApStatus），否则其它 APRSlocus 台站的版本会显示不出来。
     final cachedAp = _apStatusCache[call];
     if (cachedAp != null) apInfo = {...?apInfo, ...cachedAp};
     final idx = stations.indexWhere((s) => s.call == call);
@@ -12595,11 +12281,6 @@ class AppState extends ChangeNotifier {
     return line.length > 140 ? '${line.substring(0, 140)}…' : line;
   }
 
-  // ─── 台站屏蔽（本地不上图，包仍接收）───
-  //
-  // 为什么需要：此前只有 [receiveOthers] 这个**全局**收发闸门，要么全看要么全不看。
-  // 被某个台站刷屏时，用户想要的是「只看不画这一个」，而不是关掉全世界。
-  // 屏蔽表只影响展示与地图，不影响数据包接收（数据包页仍能看到它的原文）。
   final Set<String> ignoredStations = {};
 
   bool isStationIgnored(String call) =>
@@ -13247,15 +12928,6 @@ class AppState extends ChangeNotifier {
 
   // ─── 消息重发（对方没回执时按设定重试）──
   //
-  // 只对**私聊**生效：群发用的是 `messageNoAck`（帧里没有 `{编号`），对方
-  // 本来就不回执，重发只会把同一句话在频道上刷很多遍。
-  //
-  // 三条规则，都是为了不把频道刷满：
-  //   * 链路没连上时不计次、不重发（等连上再说，秒表也停在原地）；
-  //   * 每重发一次都**用原来那个编号**（同一个 id）—— 对方在射频上收到两
-  //     份时按 msgid 去重，这正是「重发不等于重复」的前提；
-  //   * 次数用完就不再试，气泡上如实写「已重发 N 次，未收到回执」。
-
   /// 消息重发总开关（用户要求可以自己选择开或关，默认开）。
   bool msgResend = true;
 
@@ -13355,7 +13027,6 @@ class AppState extends ChangeNotifier {
   /// 把一条刚发出的私聊排上重发。链路没连上就不排（那一包根本没发出去）。
   void _armMsgResend(String id, String raw, String to) {
     if (!msgResend) return;
-    // 重新排上就是「又开始等着了」：之前取消过的那句说明要撤掉。
     _msgResendStopped.remove(id);
     _msgResend[id] = MsgResend(
       id,
@@ -13465,11 +13136,6 @@ class AppState extends ChangeNotifier {
       m.tries > 0 &&
       _msgResend[m.id] == null;
 
-  /// 重建一条已发出的消息的报文行（手动重发用）。
-  ///
-  /// 编号沿用原来那个（对方按 msgid 去重），路径由 [lineForLink] 发送时重算 ——
-  /// 所以换过链路之后手动重发依然带对路径。位置点消息的正文是策略帧，
-  /// 不能拿气泡上的「位置点」几个字去拼，要按坐标重新编一帧。
   String? _frameFor(AprsMsg m) {
     final id = m.id;
     if (id == null || id.isEmpty) return null;
@@ -14329,12 +13995,6 @@ class AppState extends ChangeNotifier {
     ), notifyChat: true);
   }
 
-  /// 落图 + 冲突消解（同一 ID 后写胜；「后写」以本地到达顺序为准）。
-  ///
-  /// [notifyChat] 只对**收到**的元素为真：新元素或**内容确有变化**时在群里留
-  /// 一条可点击提示。判据不看 owner —— 快照重播（`S`）会把自己早先的元素再发
-  /// 一遍，用内容比对（[_sameStrategyContent]）挡掉这种重播，既不漏「改动」，
-  /// 也不因为每次同步就刷一屏提示。
   void _upsertStrategy(StrategyItem it, {bool notifyChat = false}) {
     final prev = strategyItems[it.key];
     final isNew = prev == null;
@@ -14558,7 +14218,6 @@ class AppState extends ChangeNotifier {
   /// 清除所有本地数据
   void clearAllData() {
     stations.clear();
-    // 自己的轨迹不在 stations 里，以前清空数据后会残留一条自己的线
     myTrack.clear();
     // 信标标记与轨迹同属「我的位置」这一组：清了轨迹却留着标记，
     // 地图上会剩下一串没有轨迹穿过的孤点。
@@ -14719,11 +14378,6 @@ class AppState extends ChangeNotifier {
     return remain > 0 ? remain : 0;
   }
 
-  /// 自动上报所处阶段。
-  ///
-  /// **不要用中文字符串表示状态**：此前 `nextBeaconIn` 直接返回
-  /// '未连接'/'已关闭'/'等待定位'/'45s'/'即将'，UI 还得拿 `== '即将'` 比较，
-  /// 既无法本地化又极易出错。现改为结构化枚举，由 UI 负责本地化。
   BeaconPhase get beaconPhase {
     if (!beaconEnabled) return BeaconPhase.off;
     if (!connected) return BeaconPhase.disconnected;
@@ -14948,10 +14602,6 @@ class AppState extends ChangeNotifier {
   }
 }
 
-/// **当前在供位置的那个来源**（见 [AppState.positionSourceNow]）。
-///
-/// 抽成枚举而不是字符串：界面要按它选文案/颜色，用中文串比较必然漂
-/// （本仓库在 [BeaconPhase] 上已经踩过一次）。
 enum PositionSourceNow { sim, spp, garmin, phone, none }
 
 /// **哪个输入框的历史**（见 [AppState.rememberInput]）。
@@ -14966,11 +14616,6 @@ enum InputHistory {
   server,
 }
 
-/// 步数在界面上的四种状态（issue #23）。
-///
-/// 「读数 = -1」有三种完全不同的原因（没有传感器 / 没有权限 / 还没收到硬件事件），
-/// 而界面要给出**不同的话和不同的按钮** —— 判定只留 [AppState.stepsStatus] 一个出口，
-/// 免得像之前那样两个页面各写一遍、其中一处漏档。
 enum StepsStatus {
   /// 这台设备没有计步传感器
   unsupported,

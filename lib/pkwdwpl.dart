@@ -458,10 +458,6 @@ class PkwdwplParser {
   }
 }
 
-/// NMEA 0183 XOR 校验和。
-///
-/// 规则：`$` 之后、`*` 之前的**每个字符（含逗号）**逐字符 XOR，取两位大写十六进制。
-/// 权威示例：`$GPGGA,123519,4807.038,N,...*47` → `0x47`。
 class PkwdwplChecksum {
   const PkwdwplChecksum._();
 

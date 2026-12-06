@@ -317,11 +317,6 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  /// 页签的图标与文案都来自主题：
-  /// - 文案：[Tx] 先问主题有没有覆写，没有才回退 l10n；
-  /// - 图标：交给 [ThemeController.buildSlotIcon]，它会在「用户导入了图片」
-  ///   与「内置图标」之间选择，并在图片坏掉时回退。
-  /// 元组第三项保留「默认图标名」，作为没装主题时的兜底，行为与旧版一致。
   static const _navSlots = [
     ('navMap', 'map_rounded'),
     ('navStations', 'cell_tower_rounded'),
@@ -580,19 +575,12 @@ class _HomePageState extends State<HomePage> {
       overWallpaper: true,
       child: Container(
         width: width,
-        // 侧栏右沿一条 1px 分隔线。原来侧栏与内容同是白底，只有用户设了
-        // 背景图 / 材质时才分得开；一条线把骨架立起来（2.0 的顶栏横条也这么做）。
         decoration: BoxDecoration(
           color: C.surfaceFillStrong,
           border: Border(right: BorderSide(color: C.border)),
         ),
         child: Column(
           children: [
-            // Logo
-            //
-            // 左内边距刻意与下面导航项**同一左基线**（列表 8/12 + 项内 10/14）：
-            // 原来是 12/20，Logo 图标比那五个图标各自偏出去 6 ~ 8 px，
-            // 整列看着就是歪的 —— 这不是配色问题，是对不齐。
             Padding(
               padding: compact
                   ? const EdgeInsets.fromLTRB(18, 12, 18, 10)
@@ -642,8 +630,6 @@ class _HomePageState extends State<HomePage> {
                 itemBuilder: (_, i) {
                   final sel = _tab == i;
                   final item = _nav[i];
-                  // 圆角取主题令牌（与卡片/输入框同一套，默认 12）：
-                  // 原来写死 12，用户把卡片圆角调大后侧栏不跟，壳和内容两种圆角。
                   final itemRadius = BorderRadius.circular(C.fieldRadius);
                   final itemAccent = ThemeController.instance.tabAccent(
                         item.$1,
@@ -733,13 +719,8 @@ class _HomePageState extends State<HomePage> {
 
   // ─── 顶栏 ───
 
-  /// 顶栏右侧那排控件共用的高度。
-  ///
-  /// 原来是三个数：搜索框 38、统计胶囊 ~25、设备按钮 34 —— 并排站在一起
-  /// 高低不齐，整条顶栏看着就是散的。现在统一到一条基线上。
   static const double _kTopCtrlH = 34;
 
-  /// 顶栏控件的间距（原来 8 与 12 混用）。
   static const double _kTopGap = 8;
 
   Widget _topBar() {
@@ -845,11 +826,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// 顶栏的三项统计：收成**一只中性胶囊**，段间一条细竖线。
-  ///
-  /// 原来三个各自上色的彩块（绿底 / 蓝底 / 灰底）并排在一条顶栏里，加上搜索框、
-  /// 天气胶囊、设备按钮，一块地方四种底色，又碎又抢眼。现在底色只留一层，
-  /// 颜色退到每个数值前的小圆点上，「在线 / 移动 / 收包」照样一眼分得开。
   Widget _statGroup({bool moving = true, bool packets = true}) {
     final st = widget.state;
     final s = S.of(context);
@@ -903,9 +879,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// 设备快捷面板入口：与 2.0 外壳顶栏那颗同一份实现（[showLinkSheet]）。
-  ///
-  /// 换链路是高频动作，而它原来藏在设置 → 设备 → 数据来源卡片里。
   Widget _quickPanelBtn() {
     return Tooltip(
       message: S.of(context).dataSourceTitle,
@@ -1048,13 +1021,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// 未连接 / 验证码这两条横幅的**同一个形状**。
-  ///
-  /// 原来两条各写一遍：一条蓝→紫渐变、一条写死的琥珀渐变（`0xFFF59E0B`），
-  /// 与整页的令牌色、与上面那条公告横幅都不是一套；两条的形状也不一样
-  /// （16 圆角 + 投影 vs 16 圆角 + 投影，但内边距与按钮各是一套）。
-  /// 现在统一成：主题淡底 + 同色描边 + 一枚小图标，只有动作按钮是实色 ——
-  /// 一屏里强调色只出现一次，也不再有不随主题走的写死颜色。
   Widget _bannerCard({
     required bool compact,
     required IconData icon,
@@ -1068,8 +1034,6 @@ class _HomePageState extends State<HomePage> {
     bool spinner = false,
   }) {
     final h = compact ? 8.0 : 10.0;
-    // 有底（背景图/材质/地图压在下层）时不能再拍一块实色：横幅会像贴在
-    // 地图上的补丁。改成「磨砂壳 + 一层淡色」；没底时保持原来的实色。
     final radius = compact ? 10.0 : 12.0;
     // 有底时用「主题表面色 + 一抹 tint」，而不是纯 tint：纯 tint 太透，
     // 文字压在背景图/地图上会花；surfaceFill 本身是半透的，既透底又保可读。
@@ -1170,9 +1134,6 @@ class _HomePageState extends State<HomePage> {
             child: Row(
               children: List.generate(_nav.length, (i) {
                 final sel = _tab == i;
-                // 与侧栏的导航项同一套选中态：同一个 tabAccent、同一档淡底
-                // （侧栏 12% 的圆角块）。原来底栏只有图标变色，
-                // 竖屏与横屏看同一件事却是两种样子。
                 final accent = ThemeController.instance.tabAccent(
                       _nav[i].$1,
                       isDark: C.dark,
