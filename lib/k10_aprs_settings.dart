@@ -101,12 +101,13 @@ class K10AprsConfig {
         if (field == K10AprsField.destination && _bytes[field.offset] == 0xFF) {
           return 'APQSK8';
         }
-        return gbk_bytes.decode(
-          _bytes
-              .sublist(field.offset, field.offset + field.length)
-              .takeWhile((byte) => byte != 0 && byte != 0xFF)
-              .toList(),
-        );
+        final bytes = _bytes
+            .sublist(field.offset, field.offset + field.length)
+            .takeWhile((byte) => byte != 0 && byte != 0xFF)
+            .toList();
+        return bytes.every((byte) => byte < 0x80)
+            ? String.fromCharCodes(bytes)
+            : gbk_bytes.decode(bytes);
       case K10AprsField.latitude:
       case K10AprsField.longitude:
         final latitude = field == K10AprsField.latitude;

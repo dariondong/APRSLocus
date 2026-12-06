@@ -5,6 +5,7 @@ import 'package:aprslocus/k10_aprs_cps.dart';
 import 'package:aprslocus/k10_aprs_settings.dart';
 import 'package:aprslocus/k10_aprs_settings_page.dart';
 import 'package:aprslocus/k10_aprs_symbols.dart';
+import 'package:aprslocus/k10_aprs_tx.dart';
 import 'package:aprslocus/k10_device_page.dart';
 import 'package:aprslocus/kiss.dart';
 import 'package:aprslocus/models.dart';
@@ -34,6 +35,9 @@ class _CpsRadio extends K10TestTransport {
   final commands = <int>[];
   final writes = <int>[];
   final hellos = <Uint8List>[];
+  final transmitted = <String>[];
+  int txResult = 0;
+  bool dropTxReply = false;
   int session = 0;
   bool dropWrites = false;
   bool sendBeacon = false;
@@ -54,6 +58,15 @@ class _CpsRadio extends K10TestTransport {
       result = Uint8List(56)
         ..setRange(4, 4 + version.length, version.codeUnits);
       result[20] = password ? 1 : 0;
+    } else if (command == 0x02DD) {
+      expect(body.length, 136);
+      final length = view.getUint16(4, Endian.little);
+      expect(length, inInclusiveRange(16, 128));
+      expect(view.getUint16(6, Endian.little), 0);
+      expect(body.skip(8 + length), everyElement(0));
+      transmitted.add(Ax25.decodeToTnc2(body.sublist(8, 8 + length))!);
+      if (dropTxReply) return;
+      result = Uint8List(8)..[4] = txResult;
     } else {
       expect(command, anyOf(0x02C3, 0x02C5));
       final address = view.getUint32(4, Endian.little);
@@ -103,6 +116,12 @@ class _SettingsState extends ChangeNotifier implements AppState {
   String? deviceBoundBy(String? deviceId) => null;
 
   @override
+  bool get canK10Transmit => true;
+
+  @override
+  bool ensureRfConsent([VoidCallback? then]) => true;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -122,6 +141,163 @@ Future<void> _pumpRadio(WidgetTester tester) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  const txFields = {
+    K10AprsField.localCall: 'N0CALL',
+    K10AprsField.localSsid: '7',
+    K10AprsField.destination: 'APALOC',
+    K10AprsField.path: 'WIDE1-1',
+    K10AprsField.symbol: '49',
+  };
+
+  K10AprsConfig txConfig([Map<K10AprsField, String> changes = const {}]) =>
+      K10AprsConfig(Uint8List(256)).edit({...txFields, ...changes});
+
+  test('发射报文使用电台呼号、中继路径、符号表和位置精度', () {
+    final config = txConfig();
+    final beacon = K10AprsTx.beacon(config, -24.5, 118.25, ambiguity: 0);
+    expect(beacon.preview, r'N0CALL-7>APALOC,WIDE1-1:!2430.00S\11815.00E>');
+    expect(
+      Ax25.decodeToTnc2(beacon.bytes),
+      r'N0CALL-7>APALOC,WIDE1-1*:!2430.00S\11815.00E>',
+    );
+    expect(beacon.bytes[20] & 0x80, 0);
+    expect(
+      K10AprsTx.message(config, 'N1ABC-2', 'test').preview,
+      'N0CALL-7>APALOC,WIDE1-1::N1ABC-2  :test',
+    );
+    expect(() => K10AprsTx.message(config, 'A', '你好'), throwsFormatException);
+    expect(
+      () => K10AprsTx.beacon(config, double.nan, 0, ambiguity: 0),
+      throwsFormatException,
+    );
+  });
+
+  test('发射使用独立应答、不写配置，且拒绝失效会话', () async {
+    final radio = _CpsRadio()
+      ..data.setAll(0, txConfig({K10AprsField.gap: '30'}).copyBytes());
+    final link = K10Link(transport: radio);
+    await link.connect(k10TestRadio);
+    final cps = link.aprsSettings;
+    final snapshot = await cps.read();
+    final frame = K10AprsTx.message(snapshot.config, 'N1ABC', 'test').bytes;
+    await cps.transmit(snapshot, frame, allowed: () => true);
+    expect(radio.commands, [0x02BC, 0x02C3, 0x02C3, 0x02BC, 0x02DD]);
+    expect(radio.transmitted, ['N0CALL-7>APALOC,WIDE1-1*::N1ABC    :test']);
+    expect(radio.writes, isEmpty);
+    expect(link.rxFrames, 0);
+    radio.txResult = 1;
+    await expectLater(
+      cps.transmit(snapshot, frame, allowed: () => true),
+      throwsA(K10AprsFailure.txRejected),
+    );
+    await link.disconnect();
+    await link.connect(k10TestRadio);
+    await expectLater(
+      cps.transmit(snapshot, frame, allowed: () => true),
+      throwsA(K10AprsFailure.conflict),
+    );
+    expect(radio.transmitted, hasLength(2));
+  });
+
+  test('自动发射默认关闭，按间隔发送，越权或断开后停止', () async {
+    final radio = _CpsRadio()
+      ..data.setAll(0, txConfig({K10AprsField.gap: '45'}).copyBytes());
+    final link = K10Link(transport: radio);
+    final start = DateTime(2026);
+    var allowed = true;
+    var positionReady = false;
+    Future<void> tick(int seconds) => link.tickAutoBeacon(
+      start.add(Duration(seconds: seconds)),
+      intervalSeconds: 30,
+      allowed: () => allowed,
+      positionReady: () => positionReady,
+      packet: (config) => K10AprsTx.beacon(config, 24, 118, ambiguity: 0).bytes,
+    );
+    await link.connect(k10TestRadio);
+    final snapshot = await link.aprsSettings.read();
+    await tick(60);
+    expect(radio.transmitted, isEmpty);
+    expect(link.armAutoBeacon(snapshot, start), isTrue);
+    await tick(45);
+    expect(radio.transmitted, isEmpty);
+    positionReady = true;
+    await tick(44);
+    expect(radio.transmitted, isEmpty);
+    await tick(45);
+    expect(radio.transmitted, hasLength(1));
+    await tick(89);
+    expect(radio.transmitted, hasLength(1));
+    allowed = false;
+    await tick(90);
+    expect(link.autoBeaconEnabled, isFalse);
+    expect(radio.transmitted, hasLength(1));
+    expect(link.armAutoBeacon(snapshot, start), isTrue);
+    await link.disconnect();
+    expect(link.autoBeaconEnabled, isFalse);
+    await link.connect(k10TestRadio);
+    radio.data[K10AprsField.interval.offset] = 60;
+    expect(link.armAutoBeacon(await link.aprsSettings.read(), start), isFalse);
+  });
+
+  test('发射握手后再检查开关，不重发不确定结果', () async {
+    final radio = _CpsRadio()..data.setAll(0, txConfig().copyBytes());
+    final link = K10Link(transport: radio);
+    await link.connect(k10TestRadio);
+    final cps = link.aprsSettings;
+    final snapshot = await cps.read();
+    final frame = K10AprsTx.message(snapshot.config, 'N1ABC', 'test').bytes;
+    var checks = 0;
+    await expectLater(
+      cps.transmit(snapshot, frame, allowed: () => checks++ == 0),
+      throwsA(K10AprsFailure.txCancelled),
+    );
+    expect(radio.transmitted, isEmpty);
+    final answer = radio.onSend!;
+    radio.dropTxReply = true;
+    radio.onSend = (bytes) {
+      answer(bytes);
+      if (radio.commands.last == 0x02DD) radio.onTxFailed!('write-failed');
+    };
+    await expectLater(
+      cps.transmit(snapshot, frame, allowed: () => true),
+      throwsA(K10AprsFailure.txUncertain),
+    );
+    await expectLater(
+      cps.transmit(snapshot, frame, allowed: () => true),
+      throwsA(K10AprsFailure.txUncertain),
+    );
+    expect(radio.transmitted, hasLength(1));
+  });
+
+  testWidgets('蓝牙发射默认折叠，开关只在当前会话启用', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio()..data.setAll(0, txConfig().copyBytes());
+    final link = K10Link(transport: radio);
+    final state = _SettingsState(link);
+    await link.connect(k10TestRadio);
+    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpAndSettle();
+    final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
+    await tester.tap(find.text(strings.k10AprsRead));
+    await _pumpRadio(tester);
+    expect(find.text(strings.k10TxAuto), findsNothing);
+    await tester.tap(find.text(strings.k10TxTitle));
+    await tester.pumpAndSettle();
+    final toggle = find.byType(Switch);
+    await tester.ensureVisible(toggle);
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(link.autoBeaconEnabled, isTrue);
+    expect(radio.transmitted, isEmpty);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(link.autoBeaconEnabled, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await link.disconnect();
+    state.dispose();
+  });
 
   test('原厂 148 项图标按电台编号保留，所有符号码都有图片', () async {
     final entries = K10AprsSymbols.entries;

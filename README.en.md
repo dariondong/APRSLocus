@@ -97,7 +97,7 @@ Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](h
 
   Several links can receive at the same time; **transmitting uses exactly one of them**
   (the dot on the right marks the TX source).
-- **Quansheng UV-K10 Pro (BLE, receive-only)**: scan and connect under **Settings -> Devices -> Quansheng UV-K10 Pro** to read the APRS the radio receives and show it on the map. It is not a TNC and never becomes a TX source.
+- **Quansheng UV-K10 Pro (Bluetooth)**: connect under **Settings -> Devices -> Quansheng UV-K10 Pro** to receive APRS on the map. On stock Chinese firmware `8.01.49`, **Radio APRS Settings -> Bluetooth APRS transmission** offers manual beacons, messages, and automatic beacons. Before enabling automatic transmission, grant RF consent and set the radio’s own beacon interval to `0`, then save and apply the settings to avoid duplicates. Automatic transmission is off by default and stops on Bluetooth disconnect. The radio is not a general-purpose TNC source.
 - **Radio control (Hamlib / rigctld)**: start a local rigctld or **reuse a running instance**; several programs can share one CAT serial port over TCP instead of fighting over an exclusive Windows COM port.
 - TCP socket (desktop / mobile) and WebSocket (web) implementations
 - **No server address is bundled**: enter the address and port yourself (empty = connect to no server at all)

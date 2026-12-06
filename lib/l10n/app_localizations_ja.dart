@@ -3416,6 +3416,37 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10AprsItem => '項目';
 
   @override
+  String get k10TxTitle => 'Bluetooth APRS 送信';
+
+  @override
+  String get k10TxAuto => 'ビーコンを自動送信';
+
+  @override
+  String get k10TxHint =>
+      'ビーコンはスマートフォンの現在位置を使用します。自動送信はアプリの間隔設定に従い、最低 30 秒間隔で、Bluetooth 切断時に停止します。無線機の送信周波数を事前に確認してください。';
+
+  @override
+  String get k10TxNativeTimer =>
+      '重複送信を防ぐため、スマートフォンから自動送信する前に無線機の定時ビーコン間隔を 0 に設定して保存してください。';
+
+  @override
+  String get k10TxInvalid =>
+      'コールサイン、位置、パケット長を確認してください。メッセージには左波括弧を除く印字可能な ASCII 文字を 67 文字まで使用できます。';
+
+  @override
+  String get k10TxAccepted => '無線機が送信要求を受け付けました。無線での受信は確認されていません。';
+
+  @override
+  String get k10TxRejected => '無線機が送信を拒否しました。送信チャンネル、電池残量、設定を確認してください。';
+
+  @override
+  String get k10TxUncertain =>
+      '送信を確認できなかったため、再試行しません。無線機を確認して Bluetooth を再接続してください。';
+
+  @override
+  String get k10TxCancelled => '送信を取り消しました。';
+
+  @override
   String get pkwdwplBindTitle => 'デバイス登録と状態';
 
   @override

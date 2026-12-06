@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import 'consent.dart';
@@ -19,7 +17,8 @@ import 'widgets.dart';
 ///     开关读的是同一份同意状态（[AppState.consent]）。
 class ConsentPage extends StatefulWidget {
   final AppState state;
-  const ConsentPage({super.key, required this.state});
+  final VoidCallback? onFinished;
+  const ConsentPage({super.key, required this.state, this.onFinished});
 
   @override
   State<ConsentPage> createState() => _ConsentPageState();
@@ -35,7 +34,7 @@ class _ConsentPageState extends State<ConsentPage> {
   // 所有方框默认**不勾**（附件一：「请主动勾选，默认不勾选」）。
   // 连「刚才点的那一项」也不预勾 —— 预勾等于替他做了那个决定。
 
-  void _submit() {
+  Future<void> _submit() async {
     final s = S.of(context);
     if (!_agree) {
       setState(() => _error = s.consentPickAgree);
@@ -45,7 +44,8 @@ class _ConsentPageState extends State<ConsentPage> {
       setState(() => _error = s.consentPickOne);
       return;
     }
-    unawaited(st.acceptConsent({..._picked}));
+    await st.acceptConsent({..._picked});
+    if (mounted) widget.onFinished?.call();
   }
 
   @override
@@ -133,7 +133,10 @@ class _ConsentPageState extends State<ConsentPage> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: st.declineConsent,
+                      onPressed: () {
+                        st.declineConsent();
+                        widget.onFinished?.call();
+                      },
                       child: Text(s.consentCancel),
                     ),
                   ),

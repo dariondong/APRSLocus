@@ -4,15 +4,16 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'k10_aprs_cps.dart';
+import 'k10_aprs_settings.dart';
 import 'kiss.dart' show Ax25;
 import 'net/tnc.dart';
 import 'tnc_framing.dart';
 
 /// 泉盛 Quansheng UV-K10 Pro 的 APRS 接收及配置链路。
 ///
-/// 它**不是 TNC**：电台不提供 KISS 接口，也不接受本机发射。蓝牙串口上
+/// 它**不是 TNC**：电台不提供 KISS 接口。蓝牙串口上
 /// 跑的是泉盛自己的 `AB CD … DC BA` 帧。APRS 位置上报交给应用，
-/// 配置命令通过 [K10AprsCps] 交换。
+/// 配置和手动、定时发射通过 [K10AprsCps] 交换。
 ///
 /// 数据流：
 /// ```text
@@ -83,6 +84,76 @@ class K10Link {
   final UvK10Framing _framing = UvK10Framing();
   late final K10AprsCps aprsSettings;
   String? _connectedId;
+  K10AprsSnapshot? _autoBeacon;
+  DateTime? _lastAutoAttempt;
+  K10AprsFailure? _autoBeaconFailure;
+
+  bool get autoBeaconEnabled => _autoBeacon != null;
+  K10AprsFailure? get autoBeaconFailure => _autoBeaconFailure;
+
+  bool armAutoBeacon(K10AprsSnapshot snapshot, DateTime now) {
+    if (!snapshot.supportsTx ||
+        !aprsSettings.isCurrent(snapshot) ||
+        aprsSettings.busy ||
+        aprsSettings.txUncertain ||
+        snapshot.config.value(K10AprsField.interval) != '0') {
+      return false;
+    }
+    _autoBeacon = snapshot;
+    _lastAutoAttempt = now;
+    _autoBeaconFailure = null;
+    onStateChanged?.call();
+    return true;
+  }
+
+  void stopAutoBeacon({K10AprsFailure? failure}) {
+    if (_autoBeacon == null && _autoBeaconFailure == failure) return;
+    _autoBeacon = null;
+    _lastAutoAttempt = null;
+    _autoBeaconFailure = failure;
+    onStateChanged?.call();
+  }
+
+  Future<void> tickAutoBeacon(
+    DateTime now, {
+    required int intervalSeconds,
+    required bool Function() allowed,
+    required bool Function() positionReady,
+    required List<int>? Function(K10AprsConfig) packet,
+  }) async {
+    final snapshot = _autoBeacon;
+    if (snapshot == null) return;
+    if (!allowed() || !aprsSettings.isCurrent(snapshot)) {
+      stopAutoBeacon();
+      return;
+    }
+    final gap = int.parse(snapshot.config.value(K10AprsField.gap));
+    final minimumInterval = intervalSeconds < 30 ? 30 : intervalSeconds;
+    final interval = gap > minimumInterval ? gap : minimumInterval;
+    if (!positionReady() ||
+        aprsSettings.busy ||
+        now.difference(_lastAutoAttempt!).inSeconds < interval) {
+      return;
+    }
+    try {
+      final frame = packet(snapshot.config);
+      if (frame == null) return;
+      _lastAutoAttempt = now;
+      await aprsSettings.transmit(snapshot, frame,
+          allowed: () => _autoBeacon == snapshot && allowed() && positionReady());
+    } on K10AprsFailure catch (error) {
+      if (_autoBeacon != snapshot || error == K10AprsFailure.txCancelled) {
+        return;
+      }
+      _log('APRS TX: ${error.name}');
+      stopAutoBeacon(failure: error);
+    } on K10AprsInputError catch (error) {
+      _log('APRS TX: ${error.field.name}');
+      stopAutoBeacon(failure: K10AprsFailure.txInvalid);
+    } on FormatException {
+      stopAutoBeacon(failure: K10AprsFailure.txInvalid);
+    }
+  }
 
   final K10Config config = K10Config();
 
@@ -202,6 +273,7 @@ class K10Link {
     connected = false;
     _connectedId = null;
     aprsSettings.linkClosed();
+    stopAutoBeacon();
     connecting = false;
     status = K10Status.idle;
     _framing.reset();
@@ -222,6 +294,7 @@ class K10Link {
     connected = false;
     _connectedId = null;
     aprsSettings.linkClosed();
+    stopAutoBeacon();
     _framing.reset();
     status = K10Status.closed;
     _log('链路已断开');
@@ -245,7 +318,7 @@ class K10Link {
     onStateChanged?.call();
   }
 
-  /// 应用的 APRS 报文发射接口。K10 的配置通过独立的 CPS 指令交换。
+  /// 不接受通用链路发送；专用发射必须走 CPS 握手、授权和应答。
   String? send(String raw) {
     lastError = 'read-only';
     _log('只读链路已拒绝发送：$raw');
@@ -290,6 +363,7 @@ class K10Link {
 
   void dispose() {
     _connectedId = null;
+    _autoBeacon = null;
     aprsSettings.linkClosed();
     _t.onBytes = null;
     _t.onClosed = null;
