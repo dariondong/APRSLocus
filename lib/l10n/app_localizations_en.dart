@@ -11938,4 +11938,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10TxMessage => 'Message';
+
+  @override
+  String get autoPerf => 'Automatic performance mode';
+
+  @override
+  String get autoPerfHint => 'When frames keep dropping, frosted glass and pulse animations turn off; they come back when the frame rate recovers. Turn this off to keep the current look always.';
 }

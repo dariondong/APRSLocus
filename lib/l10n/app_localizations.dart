@@ -20977,6 +20977,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'短信'**
   String get k10TxMessage;
+
+  /// No description provided for @autoPerf.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动性能模式'**
+  String get autoPerf;
+
+  /// No description provided for @autoPerfHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到持续掉帧时自动关闭磨砂玻璃与脉冲动画，帧率恢复后自动还原；关掉则始终用当前画质。'**
+  String get autoPerfHint;
 }
 
 class _AppLocalizationsDelegate

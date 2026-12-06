@@ -140,10 +140,9 @@ class MaterialSurface extends StatelessWidget {
     if (sigma <= 0) return child;
     // 背后只有渐变壁纸：模糊它没有视觉收益，只有每帧一次 pass 收尾/重开
     if (overWallpaper && !C.wallpaperHasDetail) return child;
-    // 材质关闭：不插任何模糊层。默认 UI 不做磨砂 —— 每个 BackdropFilter
+    // 材质关闭（或自动性能模式生效）：不插任何模糊层。每个 BackdropFilter
     // 都是一次整屏离屏采样 + render pass 收尾/重开，低端机每帧付不起。
-    // 只有用户显式开了「界面材质」才走下面的模糊层。
-    if (!C.materialOn) return child;
+    if (!C.materialOn || C.perfMode) return child;
     return _blurred(sigma);
   }
 

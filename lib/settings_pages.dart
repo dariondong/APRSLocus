@@ -3355,6 +3355,12 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
               if (ThemeController.instance.active.overridesColor('primary'))
                 SettingsHint(S.of(context).themeFixedPrimary, color: C.orange),
               _uiMaterialSelector(st),
+              SettingsSwitch(
+                S.of(context).autoPerf,
+                value: st.autoPerfMode,
+                onChanged: st.setAutoPerfMode,
+              ),
+              SettingsHint(S.of(context).autoPerfHint),
               // 精简模式下这套外壳不用了（有它自己的一套），所以这一行不显示 ——
               // 留着能选会让人以为「选了却看不出来」。
               // 桌面三平台才有系统托盘（手机/Web 上不出现这一行，也没意义）。

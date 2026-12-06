@@ -11419,6 +11419,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get k10TxMessage => '短信';
+
+  @override
+  String get autoPerf => '自动性能模式';
+
+  @override
+  String get autoPerfHint => '检测到持续掉帧时自动关闭磨砂玻璃与脉冲动画，帧率恢复后自动还原；关掉则始终用当前画质。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22835,4 +22841,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10TxMessage => '簡訊';
+
+  @override
+  String get autoPerf => '自動效能模式';
+
+  @override
+  String get autoPerfHint => '偵測到持續掉幀時自動關閉磨砂玻璃與脈衝動畫，幀率恢復後自動還原；關掉則始終用目前畫質。';
 }

@@ -11956,4 +11956,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10TxMessage => 'Pesan';
+
+  @override
+  String get autoPerf => 'Mode performa otomatis';
+
+  @override
+  String get autoPerfHint => 'Saat frame sering drop, kaca buram dan animasi pulsa dimatikan; pulih lagi setelah frame stabil. Matikan untuk selalu memakai tampilan saat ini.';
 }

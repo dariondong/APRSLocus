@@ -11561,4 +11561,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get k10TxMessage => 'メッセージ';
+
+  @override
+  String get autoPerf => '自動パフォーマンスモード';
+
+  @override
+  String get autoPerfHint => 'フレーム落ちが続くと磨砂ガラスとパルスアニメを自動で止め、回復後に戻します。オフにすると現在の見た目を維持します。';
 }

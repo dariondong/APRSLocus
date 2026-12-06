@@ -319,6 +319,12 @@ class C {
 
   static bool liteMode = false;
 
+  /// 自动性能模式是否正在生效（由 AppState 按真实帧耗时切换）。
+  ///
+  /// 这里只存「有没有降级」，不动用户选的 [material]/[layout]：
+  /// 恢复时把标志翻回去就行，不会把用户开着的磨砂玻璃设置弄丢。
+  static bool perfMode = false;
+
   /// 是否有材质（= 表面要半透明 + 壁纸要画出来）
   static bool get materialOn => material != UiMaterial.none;
 
