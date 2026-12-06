@@ -11872,4 +11872,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+
+  @override
+  String get tncFramingText => 'Keluaran teks radio (baca langsung)';
+
+  @override
+  String get tncFramingTextHint => 'Ini bukan TNC: radio mengeluarkan dua baris teks (header + isi) di port PC / GPS dan aplikasi membaca langsung, tanpa AX.25 atau KISS. Hanya terima; paket tetap muncul di peta dan dapat diteruskan lewat gateway.';
 }

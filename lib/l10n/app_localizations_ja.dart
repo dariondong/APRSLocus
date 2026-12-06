@@ -11480,4 +11480,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+
+  @override
+  String get tncFramingText => '無線機テキスト出力（直接読取）';
+
+  @override
+  String get tncFramingTextHint => 'TNC ではありません。無線機の PC / GPS ポートが「ヘッダ行 + 情報行」の2行テキストを直接出力し、アプリがそのまま読み取ります（AX.25 も KISS も使いません）。受信専用で、受信したパケットは地図表示とゲートウェイ転送に使えます。';
 }

@@ -11342,6 +11342,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get osMapSourcesDesc => '高德 · 騰訊 · 百度 · 天地圖 · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+
+  @override
+  String get tncFramingText => '电台文本输出（直读）';
+
+  @override
+  String get tncFramingTextHint => '不是 TNC：电台 PC / GPS 口直接输出「头行 + 信息体」两行文本，App 直接读取并解析，不组 AX.25、不下发 KISS。只收不发，收到的真实报文照常上图并走网关上传。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22679,4 +22685,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get osMapSourcesDesc => '高德 · 騰訊 · 百度 · 天地圖 · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+
+  @override
+  String get tncFramingText => '電台文字輸出（直讀）';
+
+  @override
+  String get tncFramingTextHint => '不是 TNC：電台 PC / GPS 埠直接輸出「頭行 + 資訊體」兩行文字，App 直接讀取並解析，不組 AX.25、不下發 KISS。只收不發，收到的真實報文照常上圖並走閘道上傳。';
 }

@@ -11854,4 +11854,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+
+  @override
+  String get tncFramingText => 'Radio text output (read directly)';
+
+  @override
+  String get tncFramingTextHint => 'Not a TNC: the radio emits two text lines (header + info body) on its PC / GPS port and the app reads them directly — no AX.25, no KISS. Receive-only; received packets still appear on the map and can be gated to APRS-IS.';
 }
