@@ -1,5 +1,19 @@
 # 更新日志
 
+## [2.2.32] - 2026-12-06
+
+### 新增
+
+- **航点走与 TNC 相同的网关路径**：航点链路（Kenwood `$PKWDWPL` / Yaesu `$GPWPL`）解析出位置后，进入 RF→IS 网关上传 —— 跟 TNC/音频同一套规则（自动补 `qAr`/`qAR` 与本机呼号、30s 去重、本机呼号规则、网关未开或 APRS-IS 不在线时不上传）。
+- 上传的报文**只包含原始坐标与符号**（`!lat/lon符号`），不追加任何网关备注，避免看起来改过对方内容；同一呼号 + 同一坐标只上传一次；K10 收到的报文同样计入射频来源。
+
+## [2.2.32] - 2026-12-06 (English)
+
+### Added
+
+- **Waypoints now take the same gateway path as TNC**: after the waypoint link (Kenwood `$PKWDWPL` / Yaesu `$GPWPL`) parses a position, it goes through the RF→IS gateway with the same rules as TNC / audio (automatic `qAr`/`qAR` and your callsign, 30 s dedupe, own-callsign rule, and no upload while the gateway is off or APRS-IS is offline).
+- The uploaded report contains **only the original coordinates and symbol** (`!lat/lon<symbol>`), with no gateway note appended, so it does not look like the station's content was altered; each callsign + position pair is uploaded only once. Packets received via K10 still count as an RF source too.
+
 ## [2.2.31] - 2026-12-06
 
 ### 修复
