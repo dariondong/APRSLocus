@@ -1,5 +1,25 @@
 # 更新日志
 
+## [2.2.29] - 2026-12-06
+
+### 新增
+
+- **网关可以把航点与 K10 的报文上传到 APRS-IS**：航点链路（Kenwood `$PKWDWPL` / Yaesu `$GPWPL`）解析出位置后，会拼成标准 APRS 位置报文（目标 `APRS`，网关自动补 `qAr`/`qAR` 与本机呼号）走 RF→IS；同一呼号 + 同一坐标只上传一次，不会被电台反复重发的 WPL 刷屏。K10 收到的报文也计入网关的射频来源（以前只有 TNC / 音频会转）。
+
+### 优化
+
+- 网关说明里可用的射频来源补全为 TNC / 音频 / K10 / 航点（6 语言同步）。
+
+## [2.2.29] - 2026-12-06 (English)
+
+### Added
+
+- **The gateway can now upload waypoints and K10 packets to APRS-IS**: after the waypoint link (Kenwood `$PKWDWPL` / Yaesu `$GPWPL`) parses a position, it is turned into a standard APRS position report (destination `APRS`; the gateway appends `qAr`/`qAR` and your callsign) and sent through RF→IS. Each callsign + position pair is uploaded only once, so radios that repeat the same WPL do not flood APRS-IS. Packets received via K10 now also count as an RF source for the gateway (previously only TNC / audio were relayed).
+
+### Improved
+
+- The gateway hint now lists the available RF sources as TNC / audio / K10 / waypoints (all six languages).
+
 ## [2.2.28] - 2026-12-05
 
 广东怎么那么热🤔我要和奶茶！！！！
