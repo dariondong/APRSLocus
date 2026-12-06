@@ -1,5 +1,17 @@
 # 更新日志
 
+## [2.2.33] - 2026-12-06
+
+### 新增
+
+- **直读电台文本输出（不是 TNC）**：设备页的「链路帧格式」新增「电台文本输出（直读）」——电台 PC / GPS 口输出 `数据头行 + 信息体` 两行文本时，App **直接读取并解析**，不组 AX.25、不封 KISS，也不需要外部 ser2kiss 转换脚本。支持 `<UI>` / `<UI R>` / `<UI C>`、时间戳、信息体里的冒号（消息）与中文；只收不发，收到的真实报文照常上图、发消息，网关开启时也照常走 RF→IS。
+
+## [2.2.33] - 2026-12-06 (English)
+
+### Added
+
+- **Read the radio's text output directly (this is not a TNC)**: the TNC page's "link framing" now offers "Radio text output (read directly)" — when the radio's PC / GPS port emits two text lines (`header + info body`), the app reads and parses them as-is, without building AX.25, without KISS and without the external ser2kiss bridge. `<UI>` / `<UI R>` / `<UI C>`, timestamps, colons in the info field (messages) and Chinese text are all supported. Receive-only; received packets still appear on the map, support messaging, and are gated to APRS-IS when the gateway is enabled.
+
 ## [2.2.32] - 2026-12-06
 
 ### 新增
