@@ -144,10 +144,6 @@ class _HomeShell2State extends State<HomeShell2>
   /// 把手触摸区高度（药丸本身只有 40×5，但整条都能拖/能点）
   static const double _kHandle = 44;
 
-  /// 横屏左侧导航宽度：**矮横屏 / 高窗口两档**（口径同 1.0 侧栏的那两个值）。
-  ///
-  /// 70px 那一版只有图标、没有品牌行与文字横排的余地，用户反馈「2.0 横屏没有
-  /// 1.0 横屏好看」——宽度是其中一半原因（见 [_landscapeBody] 的文档注释）。
   static const double _kRailW = 108;
 
   /// 高窗口（桌面 / 平板横放）用的宽档：与 1.0 的非紧凑侧栏同宽 ——
@@ -165,11 +161,6 @@ class _HomeShell2State extends State<HomeShell2>
   /// 桌面窗口（≥700）放得下。就算估矮了一点也不会溢出：面板那块自己可滚。
   static const double _kRailTallEnough = 660;
 
-  /// 统一外边距（左右 / 面板与导航之间 / 导航距底）。
-  ///
-  /// 原来左右是 10、面板与导航之间是 8、导航距底又是 10 —— 同一组悬浮元素用三个
-  /// 不同的间距，这种不一致最容易被看出来「没收拾过」。统一成一个常数后，
-  /// 想调就一处调，也不会再各自漂移。
   static const double _kGutter = 10;
 
   /// 内容面板的「半屏」档（比例）
@@ -318,28 +309,12 @@ class _HomeShell2State extends State<HomeShell2>
   ///
   /// ── 这是「磨砂玻璃卡」最主要的成因 ──
   ///
-  /// AppState 每秒 tick 一次、每次收包（250ms 节流）也会 notify；原来这里无条件
-  /// `setState`，于是**整个外壳每秒被重建好几次**，而外壳里就挂着那几层
-  /// `BackdropFilter` —— 每次重建都会重建这些层，模糊跟着重算。
-  ///
-  /// 外壳实际显示的东西只有这几项：连接状态、在线数、未读数、天气开关、
-  /// 有无定位（定位按钮要用）。其余状态（收到的报文、台站列表、消息…）都由
-  /// 各页**自己**监听 AppState 更新（ListenableBuilder / StreamBuilder），
-  /// 不需要外壳代劳 —— 于是重建频率从「每秒数次」降到「状态真的变了才一次」。
   void _onState() {
     if (!mounted) return;
     final st = widget.state;
     // ── ① 跨页请求：页面让外壳做一件事 ──
     //
     // 这些请求**不改变外壳自己显示的值**，所以必须放在下面那个
-    // 「显示值没变就 return」之前 —— 否则它们会被那行提前返回吃掉。
-    //
-    // 「在地图查看」（[AppState.focusOnMap]）与「在地图选点」都只是改了
-    // 状态：地图那边的 `_handleViewFocus` 会把视野飞过去，而**外壳还得
-    // 把页签切回地图**。1.0 里这件事在 `HomePage._onStateChanged` 做，
-    // 我重写 2.0 外壳时整段漏掉了 —— 结果是台站页点「在地图查看」之后，
-    // 地图在背后悄悄飞到了那个台站，用户却还停在台站面板上，看着就像
-    // 「点了没反应」。
     if (st.mapFocusSeq != _lastFocusSeq ||
         st.pickSeq != _lastPickSeq ||
         st.strategyJumpSeq != _lastStrategyJumpSeq) {
@@ -478,10 +453,6 @@ class _HomeShell2State extends State<HomeShell2>
     final maxSheetH = _maxSheetH(size, navSpace, topInset);
     final sheetH = (size.height * _extent).clamp(0.0, maxSheetH);
     final showSheet = _extent > 0.02;
-    // 内容**固定**按「展开到最大时可视区的高度」布局，只裁显示区。两个理由：
-    //   * 拖动时这个高度不变 → 不会逐帧重新布局（这才是这套设计的全部意义）；
-    //   * 必须减掉把手：不减的话内容比可视区高一个把手，底部那一条被裁掉且滚不到
-    //     （原来就是按当前的 sheetH 布局，等于每帧重排 + 底部永远有 44px 看不见）。
     final pageH = (maxSheetH - _kHandle).clamp(0.0, size.height);
 
     // 返回键（含 Android 手势返回 / 预测式返回）：
@@ -519,14 +490,6 @@ class _HomeShell2State extends State<HomeShell2>
               topInset: topInset,
               // 底部被占用的边界 B（自屏幕底算起）＝ 导航条 + 间隙。
               //
-              // **不含内容面板**：面板是别的页的底层，它开合一次只改「盖住多少
-              // 地图」，与地图自己的控件怎么摆、摆在哪毫无关系。以前把它算进
-              // 让位量，一开面板工具列与贴底控件就被顶上去（矮屏时还多分一列），
-              // 看起来就是「地图控件被重排了」（用户报的「地图页的控件不应受 UI 2.0
-              // 其他页面底层的影响，目前触发了重新排序」）。现在面板只是盖在上面，
-              // 地图控件的排列与位置一份不变 —— 收起面板看到的就是刚才那份。
-              //
-              // 地图那边的口径是「相对安全区」，所以这里减去 pad.bottom。
               bottomInset: navSpace - pad.bottom,
             ),
           ),
@@ -540,11 +503,6 @@ class _HomeShell2State extends State<HomeShell2>
                       child: SizedBox(
                         height: sheetH, // 可视高度（拖动/动画时在变）
                         child: ClipRRect(
-                          // 裁口的**底边要圆角**（与面板自身同为 24）：这个裁口就是用户
-                          // 半开时看到的「卡片下沿」——直角裁口会把面板下面切成直角
-                          // （用户反馈过）；圆角后任意高度都像一张完整的圆角卡。全开时
-                          // `sheetH == maxSheetH`，裁口恰好落在面板自身的圆角上，两个
-                          // 圆角重合，不会出现「圆角套圆角」。
                           borderRadius: const BorderRadius.vertical(
                             bottom: Radius.circular(24),
                           ),
@@ -554,14 +512,6 @@ class _HomeShell2State extends State<HomeShell2>
                           //
                           // `BackdropFilter` 的代价与它的**几何**直接相关：面板高度每帧都在
                           // 变时，每帧都要重做一次离屏模糊（拖一下就是十几次全屏模糊）——
-                          // 那是「卡」；而之前为了不卡，只好在拖动期间**关掉模糊并把填色换成
-                          // 不透明的白**，于是又出现「莫名其妙变白」（正常态 `sheetFill` 只有
-                          // 58% alpha，跳成实白非常显眼）。
-                          //
-                          // 固定高度之后，模糊层的几何在拖动中**完全不变**；再叠加地图那侧
-                          // 的 `frozen`（底图不变 → 模糊结果可复用），就能**一直开着模糊**：
-                          // 既不变白、也不每帧重算。裁切只影响可见区域，观感与「高度真的在变」
-                          // 完全一致。
                           child: OverflowBox(
                             alignment: Alignment.topCenter,
                             minHeight: maxSheetH,
@@ -673,8 +623,6 @@ class _HomeShell2State extends State<HomeShell2>
         _snapTo(_extent >= (_kHalf + full) / 2 ? _kHalf : full);
       },
       behavior: HitTestBehavior.opaque,
-      // 触摸目标 44（iOS 的最小推荐值）：原来是 22，用户反馈「很难活动」。
-      // 药丸本身仍然很小（40×5），但整条 44 高的区域都能抓、能点、能拖。
       child: SizedBox(
         height: _kHandle,
         width: double.infinity,
@@ -725,18 +673,9 @@ class _HomeShell2State extends State<HomeShell2>
   /// 内容滚到顶后继续下拉 → 收面板；滚动结束 → 吸附到最近档位
   ///
   /// ── 只对「正向（非 reverse）列表」生效，这一条是踩出来的 ──
-  ///
-  /// 消息页的会话/聊天列表是 `reverse: true`（最新消息在底部，往上滑看历史）。
-  /// 在反向列表里，用户「往下拉」是朝**最新消息**方向，那不是「到顶了还想再拉」，
-  /// 却被这里当成了收面板 —— 用户反馈「消息页往下拉，面板就缩下去了」。
-  ///
-  /// 所以加一道方向门控：只有正向竖向列表（`AxisDirection.down`）才允许
-  /// 「滚到顶继续下拉 → 收面板」。反向列表（消息页）与横向列表（筛选芯片那一行）
-  /// 一律不参与 —— 这两类列表的 overscroll 语义与「把面板拉下去」无关。
   bool _onScrollNotification(ScrollNotification n) {
     final ongoing = _movedByScroll;
     if (n is! ScrollEndNotification && n.metrics.axisDirection != AxisDirection.down) {
-      // 反向/横向：如果之前已经动过面板，仍然要让 ScrollEnd 把它吸附回去
       return false;
     }
     if (n is OverscrollNotification &&
@@ -747,14 +686,6 @@ class _HomeShell2State extends State<HomeShell2>
       //   * 到底继续上推（overscroll > 0）→ 展开面板。
       // 同一个公式两向通用：overscroll 的符号与「手指方向」一致
       // （负＝手指向下拽＝收；正＝手指向上提＝开）。
-      //
-      // `dragDetails != null` 只认**手指还在拖**的越界：惯性撞墙、iOS 回弹
-      // 也发 OverscrollNotification，那两种不该拽面板（松手后会被莫名吸一下）。
-      //
-      // 这是「内容可滚动时整页可拖」的入口，与把手/导航条并列。手势竞技场里
-      // 列表在中间位置时永远赢（那一段必须留给滚动），但**到边后**手指还越界的
-      // 部分本来无处可去 —— 正好交棒。用户反馈「抓不住：抓哪儿都变滚动」，
-      // 就是只做了到顶下拉这半边、缺了到底上推。
       _anim.stop();
       _movedByScroll = true;
       setState(() => _extent =
@@ -1013,11 +944,6 @@ class _HomeShell2State extends State<HomeShell2>
     final double railRight = safeL + railW;
     // 右侧那一列（顶栏 + 内容面板）的左缘。
     final double colLeft = railRight + _kColGap;
-    // 内容面板宽度：屏幕的 34%，但**先保证给地图留够 260**，再夹到 240~560。
-    //
-    // ⚠ 顺序有讲究（早期踩过）：先算「面板最多能给多少」，下限只作极窄屏的兜底 ——
-    // 反过来「先按比例取小、再 clamp(下限)」会让下限把「留 260」的保护整个顶掉：
-    // 600 宽的窄横屏算出面板 300、地图只剩 219，既不满足「留 260」也不是 34%。
     const double minMapW = 260;
     final double mapCap = size.width - colLeft - minMapW;
     final double contentW = (size.width * 0.34 < mapCap
@@ -1028,14 +954,6 @@ class _HomeShell2State extends State<HomeShell2>
     // pad.bottom：某些 ROM 只报 viewPadding，裸读会算成 0（issue #12）。
     final double paneBottom = _kGutter + _sysBottom(context);
     final bool showPane = _tab != 0;
-    // 地图贴左控件要避开的宽度：竖条 + 间距，加上展开时**压在地图上**的内容面板。
-    // 不让开的话，信息条/沉浸入口/上报横杠/底部坐标条会压在工作区背后。
-    // （v1.6.176 之前那张卡是半透明的，表现是「控件在卡后面若隐若现、像渲染坏了」；
-    // 现在卡改成实底，表现变成干脆「被挡住」—— 两种都不对，让位量照旧必须算全。）
-    //
-    // ⚠ `safeL` 里含 `pad.left`：地图那边**只在底部自己加了一次安全区**
-    // （`bottomInset` 的调用点必须把 pad.bottom 减掉），左侧没有 —— 两个 insets
-    // 的口径并不对称，别只看 MapPage 的注释想当然。
     final double mapLeftInset =
         safeL + railW + _kColGap + (showPane ? contentW + _kColGap : 0.0);
 
@@ -1079,8 +997,6 @@ class _HomeShell2State extends State<HomeShell2>
             right: safeR,
             child: _linkBanner(widget.state),
           ),
-        // ③ 左侧导航：**贴顶通高**。以前它在「地图」页是垂直居中飘着的一小条，
-        //    展开后却变成通高 —— 同一个导航两个位置，正是「不如 1.0」的一条。
         Positioned(
           left: safeL,
           top: barTop,
@@ -1156,9 +1072,6 @@ class _HomeShell2State extends State<HomeShell2>
       radius: 18,
       child: Container(
         width: railW,
-        // 实底：与 1.0 的侧栏同一个色（C.surfaceFillStrong 的语义就是
-        // 「压在内容之上的壳」）。用户反馈的「不如 1.0 好看」里，有一半是
-        // 半透明面板把背后的瓦片透出来、字发灰 —— 壳就该是实的。
         decoration: BoxDecoration(
           color: C.surfaceFillStrong,
           borderRadius: BorderRadius.circular(18),
@@ -1171,9 +1084,6 @@ class _HomeShell2State extends State<HomeShell2>
     );
   }
 
-  /// 竖条顶部的品牌行（与 1.0 侧栏同一个形态：Logo + 应用名）。
-  ///
-  /// 竖条加宽之前这里没有它 —— 而「左上角是空的」正是「看着不像一个 app」的一部分。
   Widget _railBrand(bool roomy) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
@@ -1213,14 +1123,6 @@ class _HomeShell2State extends State<HomeShell2>
   /// 顶栏高度：横贯的那一条（**横屏**用）。竖屏的浮层顶栏高度由 `_barKey` 量出。
   static const double _kBarStripH = 44;
 
-  /// 横屏顶栏：**横贯一条**（浅底 + 下沿分隔线），左端当前页标题、右端那簇胶囊。
-  ///
-  /// 以前这里只有右上角一簇悬浮胶囊，屏幕上沿整条是空的 —— 没有横贯的骨架，
-  /// 这也是「2.0 横屏不如 1.0」观感的一部分。标题与 1.0 顶栏取同一个来源
-  /// （`_labelOf`），不新造一套文案。
-  ///
-  /// `_barKey` 包在**整条**上（而不是只包右端那簇）：地图的顶部让位量 `_topInset()`
-  /// 直接依赖量出来的 `_barH`，量错就会让地图控件压在这条下面。
   Widget _topBarStrip() {
     return KeyedSubtree(
       key: _barKey,
@@ -1256,11 +1158,6 @@ class _HomeShell2State extends State<HomeShell2>
     );
   }
 
-  /// 横屏的内容面板：**实底**，与竖条同色同圆角（两块是同一套壳）。
-  ///
-  /// 上一版这里是 `C.sheetFill`（半透明 + 磨砂），面板里的列表后面直接透出地图
-  /// 瓦片 —— 文字和瓦片叠在一起，读起来发灰发脏。1.0 的内容区是实底，
-  /// 「不如 1.0 好看」有一半出在这里。
   Widget _pane() {
     return MaterialSurface(
       radius: 18,
@@ -1373,14 +1270,6 @@ class _HomeShell2State extends State<HomeShell2>
 
   /// **未连接横幅**：把「现在发不出去」这件事明确说出来，并给一个能立刻点的动作。
   ///
-  /// 为什么需要（用户反馈「强化未连接提示」）：2.0 里连接状态只由右上角那颗
-  /// 小胶囊（● APRS-IS · 未连接）表达，和天气、连接钮、定位钮挤在一起 ——
-  /// 未连接时整屏看起来「一切正常」，而实际上**发送、信标、消息全都发不出去**。
-  /// 1.0 里有一条明显的横幅，重写 2.0 外壳时只留了胶囊。
-  ///
-  /// 位置与几何：整条都是按钮（点一下即连接），并且它占用的高度会**从地图的
-  /// 顶部让位量里扣掉**（见 build 里的 `linkBannerH`）—— 否则它会压住地图自己
-  /// 的顶部浮层（信息条 / 图例 / 工具列），而那几件是按 topInset 摆的。
   Widget _linkBanner(AppState st) {
     final s = S.of(context);
     return ClickCursor(
@@ -1414,9 +1303,6 @@ class _HomeShell2State extends State<HomeShell2>
                           style: ts(11, w: FontWeight.w700, h: 1.1),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
-                      // 副文案改成**说清现在缺什么**（issue #21-3）：2.0 里这条
-                      // 横幅原来只重复一句「未连接」，用户点进设置也不知道该改哪一
-                      // 项 —— 服务器地址/验证码没填时点多少次连接都不会成功。
                       Text(_linkReason(st),
                           style: ts(9, c: C.grey, h: 1.1),
                           maxLines: 1,
@@ -1457,9 +1343,6 @@ class _HomeShell2State extends State<HomeShell2>
             color: C.blue.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          // 不能 const：C.blue 是 static 字段（非常量），
-          // `const Padding(... color: C.blue)` 会报 invalid_constant ——
-          // 仓库里别处也踩过同一个坑（station_detail.dart 有注释记着）。
           child: Padding(
             padding: const EdgeInsets.all(7),
             child: CircularProgressIndicator(strokeWidth: 2, color: C.blue),
@@ -1514,12 +1397,6 @@ class _HomeShell2State extends State<HomeShell2>
     );
   }
 
-  /// 快捷面板按钮：呼出「数据来源」面板（APRS-IS / APRSNETCN / TNC / 音频…
-  /// 一屏切换，面板里每一行还能点进它自己的设置页）。
-  ///
-  /// 这一颗原来是「定位」（回到地图并居中到我）。用户要求把它换掉：定位在
-  /// 地图页右侧工具列里本来就有一颗，而换链路是更高频的动作 —— 原来得先进
-  /// 设置、进设备页、再滚到数据来源卡片。
   Widget _quickPanelBtn(AppState st) {
     return _iconBtn(
       Icons.devices_other_rounded,
@@ -1540,14 +1417,6 @@ class _HomeShell2State extends State<HomeShell2>
   /// 现在如实拆开：**来源 · 状态**。来源取自 `dataSource`（APRS-IS / TNC / 音频 /
   /// PKWDWPL），状态用 `connected`（发射链路）：
   ///
-  /// * 已连接 → 绿；
-  /// * 连接中 → 蓝；
-  /// * **只收不发**（只启用 PKWDWPL 这类只读来源）→ 青，并直说「只收不发」——
-  ///   这不是故障，1.0 的横幅也是这么区分的；
-  /// * 未连接 → 灰。
-  ///
-  /// 点一下进连接设置（原来是暗示都没有，只在 tooltip 里说 —— tooltip 在手机上
-  /// 根本看不到，这也是「不明确」的一部分）。
   Widget _statusPill(AppState st) {
     final s = S.of(context);
     final source = _sourceLabel(st);
@@ -1624,8 +1493,6 @@ class _HomeShell2State extends State<HomeShell2>
     return (s.linkNotConnected, C.slate);
   }
 
-  /// tooltip 里的细节：具体连到哪儿（服务器地址 / 设备名），让「点进去看」之前
-  /// 就有个判断依据
   String _linkDetail(AppState st) {
     if (st.dataSource == AppState.srcTnc) {
       return st.tnc.device?.label ?? S.of(context).tncNotBound;

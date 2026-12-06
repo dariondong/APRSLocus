@@ -207,9 +207,6 @@ class _PacketsPageState extends State<PacketsPage> {
                 margin: EdgeInsets.zero,
               ),
               const SizedBox(height: 12),
-              // 头部：标题 + 状态/统计一行灰字 + 右侧三个动作。
-              // 原来这里是四个彩色胶囊（控制台 / 连接 / 统计）+ 三颗按钮：
-              // 标题与页面重复，状态与统计各占一个色块，颜色互相打架。
               Row(
                 children: [
                   Text(
@@ -391,7 +388,6 @@ class _PacketsPageState extends State<PacketsPage> {
                   ),
                 ),
               ),
-              // 暂停提示：一行说明 + 恢复入口（原来整条黄底太抢眼）
               if (_paused) ...[
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8, left: 2),
@@ -468,9 +464,6 @@ class _PacketsPageState extends State<PacketsPage> {
                 ],
               ),
               SizedBox(height: 6),
-              // 发送前就把「会走哪条链路、限长多少」写出来：手写报文最常踩的
-              // 两个坑就是「格式不合法」与「拿到 APRS-IS 的报文直接往射频发」，
-              // 这两件事在点发送之前就能提醒到。
               _injectHint(st, S.of(context)),
             ],
           ),
@@ -665,8 +658,6 @@ class _PacketsPageState extends State<PacketsPage> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    // 呼号 → 目标单独一行：原来和徽标、时间挤在同一行，窄屏上
-                    // src/dest 会被省略号吃掉，反而看不清「谁发给谁」。
                     Row(children: [
                       Flexible(
                         child: Text(
@@ -749,9 +740,6 @@ class _PacketsPageState extends State<PacketsPage> {
                 ),
                 SizedBox(width: 10),
                 Expanded(
-                  // 原始报文**完整可读**：以前截到两行加省略号，正好把报文的
-                  // 关键尾巴（路径 / 数据扩展 / 备注）吃掉 —— 这是「原始模式」
-                  // 存在的意义，不能省略。长报文换行显示，长按复制。
                   child: Text(
                     p.raw,
                     style: mono(11, c: C.green),

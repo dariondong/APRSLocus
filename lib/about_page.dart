@@ -120,9 +120,6 @@ class _AboutPageState extends State<AboutPage>
                             S.of(context).shareApp,
                             style: ts(16, w: FontWeight.w800),
                           ),
-                          // 标题与副标题之间必须留一行间隙：原来两行贴着（0px），
-                          // 「分享 APRSLocus」下面紧接着「APRSlocus · v1.6.x」，
-                          // 看起来就是被挤在一起（用户反馈「APRSlocus 的下面太挤了」）。
                           const SizedBox(height: 3),
                           Text(
                             'APRSlocus · v${AppState.appVersion}',
@@ -727,8 +724,6 @@ class _AboutPageState extends State<AboutPage>
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              // 封面、名片卡与各分节共用**同一个限宽容器**：桌面宽屏下它们同宽，
-              // 边缘才对得齐（以前正文 640、封面 560，宽屏上两套宽度错开一截）
               Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 600),
@@ -739,13 +734,8 @@ class _AboutPageState extends State<AboutPage>
                       children: [
                         _heroCard(context),
 
-                        // 名片卡放在封面**下方**，不压封面：早先让它上骑 14px 压住照片
-                        // 下缘，结果照片被挡掉一条，看着像没对齐。现在留 14px 间隙。
                         const SizedBox(height: 14),
                         _profileCard(context),
-                        // 名片卡 → 下面第一个板块：原来只有 0（名片卡下面直接就是
-                        // 「代码贡献」的节标题），用户反馈「名片跟下面那个板块靠太近」。
-                        // 22 与其它节之间的间距一致（节间距本来就是 22）。
                         const SizedBox(height: 22),
 
                         // ── 代码贡献 ──
@@ -754,8 +744,6 @@ class _AboutPageState extends State<AboutPage>
                           Icons.code_rounded,
                           C.purple,
                         ),
-                        // 节标题与卡片之间留 12：原来是 8，标题那行自带 24 高的图标底托，
-                        // 8px 会让标题看起来「贴在卡片上」（用户反馈空隙不够）。
                         const SizedBox(height: 12),
                         SoftCard(
                           padding: EdgeInsets.zero,
@@ -971,24 +959,12 @@ class _AboutPageState extends State<AboutPage>
                               Padding(
                                 padding:
                                     const EdgeInsets.fromLTRB(14, 6, 14, 14),
-                                // BA3RZL **必须单独一行**（用户明确要求，且说「这很重要」）。
-                                // 原来写成一整行『AI 算力支持 · BA3RZL 养生』：扫过去只看到
-                                // 那个「标签」，提供算力的人被 `·` 混在句子中间、一眼看不见。
-                                // 现在标签一行、呼号胶囊一行 —— 谁做了什么是两行分别可读的。
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(t.aiSupport, style: ts(10.5, c: C.greyLight)),
                                     const SizedBox(height: 8),
                                     // **与上面测试成员同一套呼号胶囊**。
-                                    //
-                                    // 用户原话：「关于页 BA3RZL 单独一行 这很重要！」→
-                                    // 接着又问「跟上面呼号一样吗，这是个重要人物」——
-                                    // 也就是说：光把 `AI 算力支持 · BA3RZL 养生` 拆成一行
-                                    // 普通文字还不够，**样式也得和上面那几个呼号一致**，
-                                    // 否则他在这一节里看着仍然不像「被点名的人」。
-                                    // 所以这里用同一个 `_memberChip`（同一颗绿色胶囊 +
-                                    // 天线图标），把「养生」留作胶囊后面的小字备注。
                                     Wrap(
                                       spacing: 8,
                                       runSpacing: 8,
@@ -1007,7 +983,6 @@ class _AboutPageState extends State<AboutPage>
                         ),
                         const SizedBox(height: 22),
 
-                        // ── 用户反馈 ──
                         _sectionHeader(
                           t.feedback,
                           Icons.forum_rounded,
@@ -1434,14 +1409,6 @@ class _AboutPageState extends State<AboutPage>
   /// 名片卡：封面下方的一张小卡，把「身份 + 官网 + 分享」收在一处。
   ///
   /// 以前这三样拆成「作者」分节 + 一张独立的分享卡，一页光这两块就占两个分节；
-  /// 并成一张卡之后整页少一个分节，封面与身份也连成了一体。
-  /// **不放作者个人站**：那是作者自己的站，跟 App 官网不是一回事，这里只留官网。
-  ///
-  /// v1.6.163 重排了一圈留白（用户反馈「名片有点太挤」）：原来头部内边距是
-  /// `14/12/10`、两行文字之间只有 2px、右边那颗官网图标离卡片边缘也只有 12 ——
-  /// 窄屏（两行文字 + 图标挤在一行）上整块看着像被压扁了。现在按「每行都有自己的
-  /// 呼吸」给：标题/副标题间距 4px，头部 16/15/14/13，分享行 16/13，并把官网图标
-  /// 放到 34×34 加 tooltip（顺带给桌面端鼠标悬停一个「这是官网」的说明）。
   Widget _profileCard(BuildContext context) {
     final t = S.of(context);
     return Container(

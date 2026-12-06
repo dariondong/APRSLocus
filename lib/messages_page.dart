@@ -63,11 +63,6 @@ class _MessagesPageState extends State<MessagesPage> {
   /// （与 state 的 convKeyOfMsg 同一套前缀，便于「当前会话」判定）
   String get _convKey => convKeyOf(groupId: _selectedGroupId, call: _selected);
 
-  /// 把「当前正在看的会话」同步给状态层。
-  ///
-  /// 未读数会据此跳过当前会话 —— 否则「正看着的会话来新消息」会留下一个
-  /// 必须退出再进才能消掉的红点（用户反馈的「小红点有时候不消」之一）。
-  /// 页面不在前台（isActive=false）或停在列表上时传 null。
   void _syncActiveConversation() {
     if (!widget.isActive || _showList) {
       widget.state.setActiveConversation();
@@ -277,7 +272,6 @@ class _MessagesPageState extends State<MessagesPage> {
   /// 群聊消息：合并所有群成员的收发消息，返回 (消息, 发送者呼号) 按时间倒序
   List<(AprsMsg, String)> _groupMessages(AppState st, {ChatGroup? group}) {
     final result = <(AprsMsg, String)>[];
-    // 兼容旧版：未指定 group 时用 _groupRecipients
     final members = group?.confirmedMembers ?? _groupRecipients;
     for (final m in st.messages) {
       // 新版：通过 groupId 匹配（不依赖成员是否已确认）
@@ -286,7 +280,6 @@ class _MessagesPageState extends State<MessagesPage> {
         result.add((m, sender));
         continue;
       }
-      // 兼容旧版群发（无 groupId）：按成员过滤
       if (group == null) {
         if (members.isEmpty) continue;
         if (m.sent) {
@@ -330,9 +323,6 @@ class _MessagesPageState extends State<MessagesPage> {
         if (_selected.isEmpty && partners.isNotEmpty)
           _selected = partners.first;
 
-        // 点聊天框以外任意处 → 收起键盘并取消输入框聚焦（用户反馈：点别处
-        // 取消不了聚焦）。用 opaque 让空白处也可命中；落在子控件（按钮、链接、
-        // 可点气泡）上的点击由子控件先消费，不会误触发。
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _inputFocus.unfocus(),
@@ -353,14 +343,6 @@ class _MessagesPageState extends State<MessagesPage> {
                   _availW = constraints.maxWidth;
                   // 单栏还是「列表 + 会话」双栏，**只看可用宽度，不看朝向**。
                   //
-                  // 原来写成 `!landscape && maxWidth < 720` —— 等价于「只要是横屏就走
-                  // 双栏」。而 2.0 横屏把消息页装进**左侧面板**（宽 ≤560，手机上常
-                  // 200~280），双栏里那个**固定 280** 的列表栏直接把会话区挤成负宽度：
-                  // 两栏一起溢出、右侧被裁掉 —— 用户报的「手机的消息面板显示不全」
-                  // 就是这个。朝向不决定有多少宽度可用，可用宽度才决定。
-                  //
-                  // 640 的依据：双栏要 240~280 的列表 + 16 间隙 + 会话区还得好用
-                  // （气泡按 55% 取宽，会话区窄于 ~350 时气泡只剩一百来像素）。
                   final narrow = constraints.maxWidth < 640;
                   // 「窄容器」：个别**行内**元素要降级（见 _compactPane）。
                   _compactPane = constraints.maxWidth < 520;
@@ -370,14 +352,6 @@ class _MessagesPageState extends State<MessagesPage> {
                   //
                   // 为什么必须有这一步：2.0 的面板**按最高档高度布局、只裁出可视区**
                   // （治「拖动卡 + 一拖就变白」的设计，见 shell2），于是半屏档下页面
-                  // 只露出上半部分。而输入框在页面最底部 —— 正好落在裁切线之下，
-                  // 用户看不到、也点不到，必须先手动把面板拉到最高才能打字
-                  // （用户反馈「那个输入控件很容易藏在底下」）。
-                  //
-                  // 放在这里（按 `_showList` 判）而不是每个「点开会话」的入口：
-                  // 会话有七八个入口（会话列表、搜索、群组、通知跳转、站内链接…），
-                  // 逐个加必然漏一个。用一个标志位保证每次进入只请求一次，
-                  // 退回列表时复位。
                   if (!_showList) {
                     if (!_askedSheetExpand) {
                       _askedSheetExpand = true;
@@ -412,13 +386,6 @@ class _MessagesPageState extends State<MessagesPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // 页面标题 + 右侧「发射位置信标」。（原来这里还有「瀑布流 / 会话」
-                          // 切换器；瀑布流已按需求移除，切换器随之删掉 —— 一个只有一边的
-                          // 开关比没有更让人困惑。）
-                          //
-                          // 标题用 Expanded 吃掉剩余宽度（与 _listHead 同理）：长标题（英文）
-                          // 否则会把右侧按钮顶出容器；窄面板（2.0 横屏把本页装进 ≤560 的
-                          // 左栏）下按钮降级成纯图标，文案走 Tooltip。
                           Row(
                             children: [
                               Expanded(
@@ -1266,13 +1233,6 @@ class _MessagesPageState extends State<MessagesPage> {
         : _selected.isNotEmpty
         ? S.of(context).sendToCallHint(_selected)
         : S.of(context).selectMessageReply;
-    // 长度计数器：APRS-IS 与射频都会「太长就解析不出来」，但此前只有
-    // 射频侧在发送时才拦。这里把实际占用（字符 + 整包字节）实时显示出来，
-    // 让用户在打字过程中就知道自己在逼近哪条线 —— 发送前的弹窗只作兜底。
-    //
-    // ⚠ 它**自己监听输入控制器**（见 [MsgLenCounter]），所以不需要在这里 setState。
-    //    以前这里直接读 `_input.text` 拼一行 —— 那只在页面因别的原因重建时才刷新，
-    //    用户看到的现象就是「数字不跟着打字变，要等输入框失去焦点才变」（用户上报）。
     final counter = MsgLenCounter(
       controller: _input,
       from: st.myFullCall,
@@ -1356,9 +1316,6 @@ class _MessagesPageState extends State<MessagesPage> {
                   ),
                   onSubmitted: (_) => _send(),
                   onTap: _onFocusChange,
-                  // 输入一旦改动，之前基于旧文本的译文就失效 —— 否则会出现
-                  // 「改了字却发出去旧译文」（射频上不可撤销）。
-                  // 同时切换主操作键：有内容=发送、清空=＋。
                   onChanged: (v) {
                     if (_outPreview != null && v.trim() != _outPreviewSrc) {
                       _clearOutPreview();
@@ -1684,10 +1641,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 「消息接收」入口：收件人口径（要不要连其它 SSID 的消息一起收）。
-  ///
-  /// 用户反馈：设置里那张「消息接收」卡在「服务器」页底部，根本找不到。
-  /// 收什么消息是消息页的事，所以入口就放在消息页标题栏。
   Widget _recvButton(BuildContext context, AppState st) {
     return Tooltip(
       message: S.of(context).msgRecvTitle,
@@ -2713,10 +2666,6 @@ class _MessagesPageState extends State<MessagesPage> {
         ),
       );
     }
-    // ─── 单聊视图 ───
-    // 与群聊一致：**每次重建都标记已读**。
-    // 原来只在点开会话时标一次，于是「会话开着时来了新消息」会一直计为未读，
-    // 必须退出再进才消 —— 这是红点不消的另一个来源。
     if (_selected.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _selectedGroupId == null && _selected.isNotEmpty) {
@@ -2763,10 +2712,6 @@ class _MessagesPageState extends State<MessagesPage> {
                         child: Icon(Icons.arrow_back_rounded, color: C.grey),
                       ),
                       SizedBox(width: 10),
-                      // 必须用 Expanded（不要 Flexible + Spacer）：Flexible 与
-                      // Spacer 的 flex 都是 1，会各分走一半空白，呼号明明放得下
-                      // 也会被压窄、提前省略号（用户反馈的「呼号缩在一起」）。
-                      // Expanded 吃掉全部剩余宽度，右侧按钮照样被顶到边上。
                       Expanded(
                         child: GestureDetector(
                           onTap: () => _openStation(st, _selected),
@@ -3116,8 +3061,6 @@ class _MessagesPageState extends State<MessagesPage> {
     VoidCallback? onSenderTap,
   }) {
     final mine = m.sent;
-    // 位置点消息：可点气泡（跳主地图聚焦该坐标）。它不是系统消息，所以要在
-    // 系统消息分支之前单独处理 —— 否则会走普通文字气泡，用户只看到一个「位置点」。
     if (m.type == 'location' && m.lat != null && m.lng != null) {
       return _locationBubble(m);
     }
@@ -3245,8 +3188,6 @@ class _MessagesPageState extends State<MessagesPage> {
               _qsyCard(m),
               // 「已译发」：这条当时是按对方语言发出的，显示实际发出的文本
               sentAsBlock(context: context, m: m),
-              // 译文块：会话/群聊气泡与瀑布流气泡**必须都渲染**，
-              // 否则会出现「长按翻译成功但界面不显示」（曾经的实际 bug）
               translationBlock(
                 context: context,
                 m: m,
@@ -3771,10 +3712,6 @@ class _MessagesPageState extends State<MessagesPage> {
     if (call.isEmpty || call == st.myFullCall.toUpperCase()) return;
     // 添加到联系人（若不在列表）
     st.addManualStation(call);
-    // 只有「新建会话对话框还开着」时才关它。
-    // ⚠ 从「收藏台站」进来时，对话框在弹收藏面板**之前**就已经被关掉了
-    //（见上面那个按钮的注释：同一时刻只留一层弹层）—— 这里若再 pop 一次，
-    // 弹掉的就不是对话框而是**整个消息页**，结果是一片黑屏。
     if (closeDialog && mounted) Navigator.pop(context);
     setState(() {
       _selectedGroupId = null;
