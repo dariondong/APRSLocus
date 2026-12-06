@@ -7579,9 +7579,16 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
-  /// 保存当前设置到本地（重启后保留）
+  /// 保存当前设置到本地（重启后保留）。
+  ///
+  /// 800ms 合并：设置页连着改几项只落一次盘，别每敲一下都写一遍，
+  /// 也别在包洪峰时被无关的偏好写入抢时间。退出前会强制 flush。
   void persist() {
-    unawaited(persistNow());
+    _persistTimer?.cancel();
+    _persistTimer = Timer(const Duration(milliseconds: 800), () {
+      _persistTimer = null;
+      if (!_disposed) unawaited(persistNow());
+    });
     _notify();
   }
 
@@ -8334,6 +8341,9 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    unawaited(persistNow());
     _disposed = true;
     _simTimer?.cancel();
     _tickTimer?.cancel();
@@ -12026,24 +12036,19 @@ class AppState extends ChangeNotifier {
       }
       _stationsDirty = true;
     } else {
-      // 新台站：容量满时移除最旧的（优先保留收藏/手动台站）
+      // 新台站：满员时踢掉一个最久没听到的普通台站。
+      // 收藏/手动的不动；只删一个——这次只新增一个。
       if (stations.length >= maxStations) {
-        // 排序：收藏/手动台站排前面，普通台站按最近活跃（新）在前
-        // 删除时跳过所有收藏台站，从尾部删除最旧的普通台站
-        stations.sort((a, b) {
-          final aKeep = a.favorite || a.manual;
-          final bKeep = b.favorite || b.manual;
-          if (aKeep != bKeep) return aKeep ? -1 : 1; // 收藏/手动排前
-          return b.lastHeard.compareTo(a.lastHeard); // 新的在前
-        });
-        final keepers = stations.where((s) => s.favorite || s.manual).length;
-        final needRemove = stations.length - (maxStations - 1);
-        // 仅删除可删的普通台站（不删收藏）
-        final canRemove = stations.length - keepers;
-        if (needRemove > 0 && canRemove > 0) {
-          final doRemove = needRemove < canRemove ? needRemove : canRemove;
-          stations.removeRange(stations.length - doRemove, stations.length);
+        var victim = -1;
+        for (var i = 0; i < stations.length; i++) {
+          final s = stations[i];
+          if (s.favorite || s.manual) continue;
+          if (victim < 0 ||
+              s.lastHeard.isBefore(stations[victim].lastHeard)) {
+            victim = i;
+          }
         }
+        if (victim >= 0) stations.removeAt(victim);
       }
       _bumpStationsVersion();
       stations.add(
@@ -12252,6 +12257,7 @@ class AppState extends ChangeNotifier {
   int subUnread = 0;
   static const int subHitMax = 200;
   Timer? _subSaveTimer;
+  Timer? _persistTimer;
 
   /// 待写盘的订阅 JSON（命中太密时不每次都落盘）
   String? _subJson;
