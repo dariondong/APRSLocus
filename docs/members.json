@@ -1,6 +1,6 @@
 {
-  "version": 71,
-  "updated": "2026-11-09",
+  "version": 72,
+  "updated": "2026-12-06",
   "developers": [
     {
       "call": "BG7LZQ",
@@ -2198,6 +2198,54 @@
       "primary": "earlyMember",
       "grp": "test",
       "c": "#B08A34"
+    },
+    {
+      "call": "BD6JQR",
+      "who": {
+        "zh": "BD6JQR",
+        "zh-TW": "BD6JQR",
+        "en": "BD6JQR"
+      },
+      "role": {
+        "zh": "赞助支持",
+        "zh-TW": "贊助支持",
+        "en": "Sponsorship support"
+      },
+      "brief": {
+        "zh": "以琼琚相赠，愿这束电波有去有回。",
+        "zh-TW": "以瓊琚相贈，願這束電波有去有回。",
+        "en": "Gifted with jade, so this signal may go out and come back."
+      },
+      "contrib": {
+        "zh": "馈赠支持 APRSlocus 的持续开发与运营，让这盏信标灯一直亮着。",
+        "zh-TW": "饋贈支持 APRSlocus 的持續開發與營運，讓這盞信標燈一直亮著。",
+        "en": "Gifted support for APRSlocus's ongoing development and operation, keeping the beacon lit."
+      },
+      "quote": {
+        "zh": "琼琚在手，回响不息。",
+        "zh-TW": "瓊琚在手，回響不息。",
+        "en": "Jade in hand — the echo goes on."
+      },
+      "tags": {
+        "zh": [
+          "馈赠支持",
+          "赞助"
+        ],
+        "zh-TW": [
+          "饋贈支持",
+          "贊助"
+        ],
+        "en": [
+          "Gift support",
+          "Sponsorship"
+        ]
+      },
+      "c": "#0EA5B7",
+      "grp": "support",
+      "honors": [
+        "jadeGift"
+      ],
+      "primary": "jadeGift"
     }
   ],
   "groups": [
