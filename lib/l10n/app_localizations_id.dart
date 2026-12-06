@@ -11878,4 +11878,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tncFramingTextHint => 'Ini bukan TNC: radio mengeluarkan dua baris teks (header + isi) di port PC / GPS dan aplikasi membaca langsung, tanpa AX.25 atau KISS. Hanya terima; paket tetap muncul di peta dan dapat diteruskan lewat gateway.';
+
+  @override
+  String get onAirTtlMinutes => 'Rentang waktu (menit)';
+
+  @override
+  String get onAirMaxKm => 'Rentang jarak (km, 0 = tanpa batas)';
+
+  @override
+  String get onAirRangeHint => 'Hanya teman dalam rentang yang ditampilkan; jarak memakai posisi Anda, dan teman tanpa koordinat tidak disaring.';
 }

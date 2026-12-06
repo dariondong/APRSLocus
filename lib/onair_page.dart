@@ -67,6 +67,11 @@ class _OnAirCardsState extends State<OnAirCards> {
   String _fltMode = '';
   Timer? _fltDebounce;
 
+  /// 友台列表的筛选范围（时间 / 距离）。
+  late final TextEditingController _ttlCtl;
+  late final TextEditingController _kmCtl;
+  Timer? _rangeDebounce;
+
   /// 能填的模式。都是 ham 里常见的；填别的接不住也没关系 —— 收端只当字符串显示。
   static const _modes = <String>[
     'FM',
@@ -92,6 +97,8 @@ class _OnAirCardsState extends State<OnAirCards> {
     _freq = TextEditingController(text: st.onAirFreq);
     _extra = TextEditingController(text: st.onAirExtra);
     _filter = TextEditingController();
+    _ttlCtl = TextEditingController(text: '${st.onAirTtlMinutes}');
+    _kmCtl = TextEditingController(text: '${st.onAirMaxKm}');
     _modeCtl = TextEditingController(
         text: _modes.contains(st.onAirMode) ? '' : st.onAirMode);
     _customMode = st.onAirMode.isNotEmpty && !_modes.contains(st.onAirMode);
@@ -101,11 +108,26 @@ class _OnAirCardsState extends State<OnAirCards> {
   @override
   void dispose() {
     _fltDebounce?.cancel();
+    _rangeDebounce?.cancel();
+    _ttlCtl.dispose();
+    _kmCtl.dispose();
     _freq.dispose();
     _extra.dispose();
     _filter.dispose();
     _modeCtl.dispose();
     super.dispose();
+  }
+
+  /// 时间 / 距离范围：输入停下 300ms 后写入状态（每敲一个字就持久化太吵）。
+  void _rangeChanged() {
+    _rangeDebounce?.cancel();
+    _rangeDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      final ttl = int.tryParse(_ttlCtl.text.trim());
+      final km = int.tryParse(_kmCtl.text.trim());
+      if (ttl != null) st.setOnAirTtlMinutes(ttl);
+      if (km != null) st.setOnAirMaxKm(km);
+    });
   }
 
   void _toast(String text) {
@@ -365,6 +387,19 @@ class _OnAirCardsState extends State<OnAirCards> {
             style: ts(13, w: FontWeight.w700),
           ),
           children: [
+            SettingsInput(
+              s.onAirTtlMinutes,
+              _ttlCtl,
+              hint: '30',
+              onChanged: (_) => _rangeChanged(),
+            ),
+            SettingsInput(
+              s.onAirMaxKm,
+              _kmCtl,
+              hint: s.onAirRangeHint,
+              onChanged: (_) => _rangeChanged(),
+            ),
+            SettingsHint(s.onAirRangeHint),
             if (all.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),

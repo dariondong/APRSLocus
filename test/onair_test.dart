@@ -269,6 +269,40 @@ void main() {
       );
     });
 
+    test('距离范围：maxKm>0 只留范围内，无坐标不参与过滤', () {
+      Station at(String call, double lat, double lng) => Station(
+            call: call,
+            symbol: '>',
+            lat: lat,
+            lng: lng,
+            lastHeard: now,
+            comment: '145.500MHz FM',
+          );
+      final friends = onAirFriendsOf([
+        at('A1AAA-1', 22.5, 114.0),
+        at('A2AAA-2', 23.5, 114.0),
+        at('A3AAA-3', 0, 0),
+      ], now: now);
+      final out = filterOnAirByDistance(
+        friends,
+        myLat: 22.5,
+        myLng: 114.0,
+        maxKm: 50,
+      );
+      expect(out.map((f) => f.call), containsAll(['A1AAA-1', 'A3AAA-3']));
+      expect(out.map((f) => f.call), isNot(contains('A2AAA-2')));
+    });
+
+    test('距离范围 0 表示不限', () {
+      final friends = onAirFriendsOf([
+        station('A1AAA-1', '145.500MHz FM', now),
+      ], now: now);
+      expect(
+        filterOnAirByDistance(friends, myLat: 22.5, myLng: 114.0, maxKm: 0),
+        hasLength(1),
+      );
+    });
+
     test('模式统计：多的在前，同名按字母', () {
       final list = [
         station('A1AAA-1', '145.500MHz FM', now),

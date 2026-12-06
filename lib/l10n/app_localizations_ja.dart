@@ -11485,4 +11485,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tncFramingTextHint => 'TNC ではありません。無線機の PC / GPS ポートが「ヘッダ行 + 情報行」の2行テキストを直接出力し、アプリがそのまま読み取ります（AX.25 も KISS も使いません）。受信専用で、受信したパケットは地図表示とゲートウェイ転送に使えます。';
+
+  @override
+  String get onAirTtlMinutes => '時間範囲（分）';
+
+  @override
+  String get onAirMaxKm => '距離範囲（km、0 = 無制限）';
+
+  @override
+  String get onAirRangeHint => '範囲内の友台のみ表示します。距離は自局の位置で計算し、座標のない友台は距離で絞り込みません。';
 }

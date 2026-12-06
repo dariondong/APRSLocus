@@ -348,6 +348,23 @@ class OnAirFriend {
 /// 或不在服务区了。再长会让列表里挂着一堆早就走掉的人，再短则网络抖动就掉。
 const Duration kOnAirTtl = Duration(minutes: 30);
 
+/// 按「距离上限」过滤友台（[maxKm] <= 0 表示不限）。
+///
+/// 没有坐标的友台不参与距离过滤（否则会被静默隐藏，用户不知道为什么）。
+List<OnAirFriend> filterOnAirByDistance(
+  List<OnAirFriend> friends, {
+  double? myLat,
+  double? myLng,
+  int maxKm = 0,
+}) {
+  if (maxKm <= 0 || myLat == null || myLng == null) return friends;
+  return friends.where((f) {
+    final s = f.station;
+    if (s.lat == 0 && s.lng == 0) return true;
+    return s.distKm(myLat, myLng) <= maxKm;
+  }).toList();
+}
+
 /// 从台站列表里挑出「开着 On-Air Friends 且没过期」的那些，按最后听到倒序。
 ///
 /// [self] 是本机完整呼号（含 SSID）：自己发的信标也能收回来，但「在线友台」

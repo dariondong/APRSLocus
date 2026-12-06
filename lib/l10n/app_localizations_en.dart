@@ -11860,4 +11860,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tncFramingTextHint => 'Not a TNC: the radio emits two text lines (header + info body) on its PC / GPS port and the app reads them directly — no AX.25, no KISS. Receive-only; received packets still appear on the map and can be gated to APRS-IS.';
+
+  @override
+  String get onAirTtlMinutes => 'Time range (minutes)';
+
+  @override
+  String get onAirMaxKm => 'Distance range (km, 0 = unlimited)';
+
+  @override
+  String get onAirRangeHint => 'Only friends inside the range are shown; distance uses your position, and friends without coordinates are not filtered by distance.';
 }

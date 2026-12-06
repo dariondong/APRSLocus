@@ -11346,6 +11346,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tncFramingTextHint => '不是 TNC：直接读电台 PC / GPS 口的两行文本，不组 AX.25。只收不发，报文照常上图、走网关。';
+
+  @override
+  String get onAirTtlMinutes => '时间范围（分钟）';
+
+  @override
+  String get onAirMaxKm => '距离范围（km，0 = 不限）';
+
+  @override
+  String get onAirRangeHint => '只显示范围内的友台；距离按本机定位计算，没有坐标的友台不参与距离过滤。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22689,4 +22698,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tncFramingTextHint => '不是 TNC：電台 PC / GPS 埠直接輸出「頭行 + 資訊體」兩行文字，App 直接讀取並解析，不組 AX.25、不下發 KISS。只收不發，收到的真實報文照常上圖並走閘道上傳。';
+
+  @override
+  String get onAirTtlMinutes => '時間範圍（分鐘）';
+
+  @override
+  String get onAirMaxKm => '距離範圍（km，0 = 不限）';
+
+  @override
+  String get onAirRangeHint => '只顯示範圍內的友台；距離按本機定位計算，沒有座標的友台不參與距離過濾。';
 }

@@ -5181,5 +5181,8 @@
   "osMapSources": "Fuentes de mapas",
   "osMapSourcesDesc": "Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap",
   "tncFramingText": "Salida de texto del equipo (lectura directa)",
-  "tncFramingTextHint": "No es un TNC: el equipo emite dos líneas de texto (cabecera + cuerpo) por su puerto PC / GPS y la app las lee directamente, sin AX.25 ni KISS. Solo recepción; los paquetes siguen apareciendo en el mapa y pueden pasar por la pasarela."
+  "tncFramingTextHint": "No es un TNC: el equipo emite dos líneas de texto (cabecera + cuerpo) por su puerto PC / GPS y la app las lee directamente, sin AX.25 ni KISS. Solo recepción; los paquetes siguen apareciendo en el mapa y pueden pasar por la pasarela.",
+  "onAirTtlMinutes": "Rango de tiempo (min)",
+  "onAirMaxKm": "Rango de distancia (km, 0 = sin límite)",
+  "onAirRangeHint": "Solo se muestran los amigos dentro del rango; la distancia usa tu posición y los amigos sin coordenadas no se filtran."
 }

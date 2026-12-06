@@ -11939,4 +11939,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tncFramingTextHint => 'No es un TNC: el equipo emite dos líneas de texto (cabecera + cuerpo) por su puerto PC / GPS y la app las lee directamente, sin AX.25 ni KISS. Solo recepción; los paquetes siguen apareciendo en el mapa y pueden pasar por la pasarela.';
+
+  @override
+  String get onAirTtlMinutes => 'Rango de tiempo (min)';
+
+  @override
+  String get onAirMaxKm => 'Rango de distancia (km, 0 = sin límite)';
+
+  @override
+  String get onAirRangeHint => 'Solo se muestran los amigos dentro del rango; la distancia usa tu posición y los amigos sin coordenadas no se filtran.';
 }

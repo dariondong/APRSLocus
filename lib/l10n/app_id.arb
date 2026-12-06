@@ -5181,5 +5181,8 @@
   "osMapSources": "Sumber peta",
   "osMapSourcesDesc": "Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap",
   "tncFramingText": "Keluaran teks radio (baca langsung)",
-  "tncFramingTextHint": "Ini bukan TNC: radio mengeluarkan dua baris teks (header + isi) di port PC / GPS dan aplikasi membaca langsung, tanpa AX.25 atau KISS. Hanya terima; paket tetap muncul di peta dan dapat diteruskan lewat gateway."
+  "tncFramingTextHint": "Ini bukan TNC: radio mengeluarkan dua baris teks (header + isi) di port PC / GPS dan aplikasi membaca langsung, tanpa AX.25 atau KISS. Hanya terima; paket tetap muncul di peta dan dapat diteruskan lewat gateway.",
+  "onAirTtlMinutes": "Rentang waktu (menit)",
+  "onAirMaxKm": "Rentang jarak (km, 0 = tanpa batas)",
+  "onAirRangeHint": "Hanya teman dalam rentang yang ditampilkan; jarak memakai posisi Anda, dan teman tanpa koordinat tidak disaring."
 }
