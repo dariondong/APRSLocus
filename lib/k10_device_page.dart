@@ -143,8 +143,6 @@ class _K10DevicePageState extends State<K10DevicePage> {
         icon: Icons.radio_rounded,
         color: C.orange,
         body: Column(children: [
-          _bindCard(s),
-          const SizedBox(height: 16),
           if (_supported) ...[
             SettingsEntryTile(
               icon: Icons.tune_rounded,
@@ -156,6 +154,8 @@ class _K10DevicePageState extends State<K10DevicePage> {
             ),
             const SizedBox(height: 16),
           ],
+          _bindCard(s),
+          const SizedBox(height: 16),
           _statCard(s),
           const SizedBox(height: 24),
         ]),

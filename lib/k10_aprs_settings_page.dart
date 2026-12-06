@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'k10_aprs_cps.dart';
 import 'k10_aprs_settings.dart';
+import 'k10_aprs_symbols.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -11,7 +12,7 @@ import 'widgets.dart';
 ///
 /// 版式对齐设置页已有的语言（与 K10 设备页 / TNC 设备页同一套）：
 ///   * 顶部一张「连接」卡：状态、固件版本、提示，以及「读取 / 保存」两颗动作按钮；
-///   * 下面按「信标 / 身份 / 预设频率 / 消息 / 接收过滤」分 [SettingsSectionCard]；
+///   * 下面按「信标 / 身份 / 预设频率 / 消息 / 接收过滤」分组，默认收起；
 ///   * 字段用「上方标签 + 全宽输入框」，选项用 [SettingsChoice]，开关用
 ///     [SettingsSwitch]，提示用 [SettingsHint] —— 不再用默认样式的
 ///     TextFormField/DropdownButton，那些在深色模式下会露出另一套配色。
@@ -27,6 +28,7 @@ class K10AprsSettingsPage extends StatefulWidget {
 class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   K10AprsSnapshot? _snapshot;
   final _changes = <K10AprsField, String>{};
+  final _expanded = <_AprsSection>{};
   K10AprsField? _invalid;
   bool _busy = false;
   bool _needsRead = false;
@@ -85,7 +87,10 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       await operation();
     } on K10AprsInputError catch (error) {
       if (!mounted) return;
-      setState(() => _invalid = error.field);
+      setState(() {
+        _invalid = error.field;
+        _expanded.add(_sectionOf(error.field));
+      });
       _show(s.k10AprsInvalid(_label(s, error.field)), color: C.orange);
     } on K10AprsFailure catch (error) {
       if (!mounted) return;
@@ -93,87 +98,80 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           error == K10AprsFailure.uncertain) {
         _needsRead = true;
       }
-      _show(
-        switch (error) {
-          K10AprsFailure.disconnected => s.k10AprsConnect,
-          K10AprsFailure.busy => s.k10AprsWorking,
-          K10AprsFailure.timeout ||
-          K10AprsFailure.transport => s.k10AprsCommError,
-          K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
-          K10AprsFailure.protected => s.k10AprsProtected,
-          K10AprsFailure.empty => s.k10AprsEmpty,
-          K10AprsFailure.conflict => s.k10AprsConflict,
-          K10AprsFailure.uncertain => s.k10AprsUncertain,
-        },
-        color: C.red,
-      );
+      _show(switch (error) {
+        K10AprsFailure.disconnected => s.k10AprsConnect,
+        K10AprsFailure.busy => s.k10AprsWorking,
+        K10AprsFailure.timeout ||
+        K10AprsFailure.transport => s.k10AprsCommError,
+        K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
+        K10AprsFailure.protected => s.k10AprsProtected,
+        K10AprsFailure.empty => s.k10AprsEmpty,
+        K10AprsFailure.conflict => s.k10AprsConflict,
+        K10AprsFailure.uncertain => s.k10AprsUncertain,
+      }, color: C.red);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _read() => _run(() async {
-        final snapshot = await _cps.read();
-        if (mounted) _load(snapshot);
-      });
+    final snapshot = await _cps.read();
+    if (mounted) _load(snapshot);
+  });
 
   Future<void> _save() => _run(() async {
-        final snapshot = await _cps.save(_snapshot!, Map.of(_changes));
-        if (!mounted) return;
-        _load(snapshot);
-        _show(S.of(context).k10AprsSaved, color: C.green);
-      });
+    final snapshot = await _cps.save(_snapshot!, Map.of(_changes));
+    if (!mounted) return;
+    _load(snapshot);
+    _show(S.of(context).k10AprsSaved, color: C.green);
+  });
 
   Future<void> _syncPosition() => _run(() async {
-        final state = widget.state;
-        final lat = state.myLat, lng = state.myLng;
-        final s = S.of(context);
-        if (!state.myPositionReportable ||
-            lat == null ||
-            lng == null ||
-            !lat.isFinite ||
-            !lng.isFinite ||
-            lat.abs() > 90 ||
-            lng.abs() > 180) {
-          _show(s.k10AprsNoFix, color: C.orange);
-          return;
-        }
-        await _cps.syncPosition(
-          _snapshot!,
-          K10AprsPhoneFix(lat, lng, state.myAlt),
-        );
-        if (mounted) _show(s.k10AprsPositionSynced, color: C.green);
-      });
+    final state = widget.state;
+    final lat = state.myLat, lng = state.myLng;
+    final s = S.of(context);
+    if (!state.myPositionReportable ||
+        lat == null ||
+        lng == null ||
+        !lat.isFinite ||
+        !lng.isFinite ||
+        lat.abs() > 90 ||
+        lng.abs() > 180) {
+      _show(s.k10AprsNoFix, color: C.orange);
+      return;
+    }
+    await _cps.syncPosition(_snapshot!, K10AprsPhoneFix(lat, lng, state.myAlt));
+    if (mounted) _show(s.k10AprsPositionSynced, color: C.green);
+  });
 
   static String _label(S s, K10AprsField field) => switch (field) {
-        K10AprsField.gap => s.k10AprsGap,
-        K10AprsField.interval => s.k10AprsInterval,
-        K10AprsField.source => s.k10AprsSource,
-        K10AprsField.format => s.k10AprsFormat,
-        K10AprsField.symbol => s.k10AprsSymbol,
-        K10AprsField.latitude => s.latitude,
-        K10AprsField.longitude => s.longitude,
-        K10AprsField.altitude => s.altitude,
-        K10AprsField.localCall => s.callsign,
-        K10AprsField.destination => s.deviceToCall,
-        K10AprsField.localSsid => s.ssid,
-        K10AprsField.destinationSsid => s.k10AprsDestinationSsid,
-        K10AprsField.path => s.kissRfPath,
-        K10AprsField.comment => s.k10AprsComment,
-        K10AprsField.sidetone => s.k10AprsSidetone,
-        K10AprsField.messageId => s.k10AprsMessageId,
-        K10AprsField.autoReply => s.k10AprsAutoReply,
-        K10AprsField.replyDelay => s.k10AprsReplyDelay,
-        K10AprsField.replyText => s.k10AprsReplyText,
-        K10AprsField.filter => s.k10AprsFilter,
-        K10AprsField.bandwidth => s.k10AprsBandwidth,
-        K10AprsField.power => s.k10AprsPower,
-        K10AprsField.preamble => s.k10AprsPreamble,
-        K10AprsField.toneType => s.k10AprsTone,
-        K10AprsField.toneValue => s.k10AprsToneValue,
-        _ =>
-          '${s.k10AprsPreset} ${1 + K10AprsField.frequencies.indexOf(field)}',
-      };
+    K10AprsField.gap => s.k10AprsGap,
+    K10AprsField.interval => s.k10AprsInterval,
+    K10AprsField.source => s.k10AprsSource,
+    K10AprsField.format => s.k10AprsFormat,
+    K10AprsField.symbol => s.k10AprsSymbol,
+    K10AprsField.latitude => s.latitude,
+    K10AprsField.longitude => s.longitude,
+    K10AprsField.altitude => s.altitude,
+    K10AprsField.localCall => s.callsign,
+    K10AprsField.destination => s.deviceToCall,
+    K10AprsField.localSsid => s.ssid,
+    K10AprsField.destinationSsid => s.k10AprsDestinationSsid,
+    K10AprsField.path => s.kissRfPath,
+    K10AprsField.comment => s.k10AprsComment,
+    K10AprsField.sidetone => s.k10AprsSidetone,
+    K10AprsField.messageId => s.k10AprsMessageId,
+    K10AprsField.autoReply => s.k10AprsAutoReply,
+    K10AprsField.replyDelay => s.k10AprsReplyDelay,
+    K10AprsField.replyText => s.k10AprsReplyText,
+    K10AprsField.filter => s.k10AprsFilter,
+    K10AprsField.bandwidth => s.k10AprsBandwidth,
+    K10AprsField.power => s.k10AprsPower,
+    K10AprsField.preamble => s.k10AprsPreamble,
+    K10AprsField.toneType => s.k10AprsTone,
+    K10AprsField.toneValue => s.k10AprsToneValue,
+    _ => '${s.k10AprsPreset} ${1 + K10AprsField.frequencies.indexOf(field)}',
+  };
 
   /// 文本 / 数字字段：「上方标签 + 全宽输入框」，与外接 GPS、TNC 那几页的
   /// 框式输入一致（浅底 + 圆角 + 聚焦变主题蓝），单位放在标签行右侧。
@@ -197,20 +195,22 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Expanded(
-              child: Text(
-                _label(s, field),
-                style: ts(12, c: C.slate),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _label(s, field),
+                  style: ts(12, c: C.slate),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            if (suffix != null) ...[
-              const SizedBox(width: 8),
-              Text(suffix, style: ts(10, c: C.grey)),
+              if (suffix != null) ...[
+                const SizedBox(width: 8),
+                Text(suffix, style: ts(10, c: C.grey)),
+              ],
             ],
-          ]),
+          ),
           if (hint != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -226,8 +226,10 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             onChanged: (value) => setState(() => _update(field, value)),
             decoration: InputDecoration(
               isDense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
               filled: true,
               fillColor: C.bgSoft,
               border: border,
@@ -267,14 +269,11 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         if (field == K10AprsField.toneType) {
           _changes.remove(K10AprsField.toneValue);
           if (index != 0 && '$index' != _snapshot!.config.value(field)) {
-            _update(
-              K10AprsField.toneValue,
-              switch (index) {
-                1 => '100.0',
-                2 || 3 => '023',
-                _ => '0',
-              },
-            );
+            _update(K10AprsField.toneValue, switch (index) {
+              1 => '100.0',
+              2 || 3 => '023',
+              _ => '0',
+            });
           }
         }
       }),
@@ -282,12 +281,188 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   }
 
   Widget _switch(S s, K10AprsField field) => SettingsSwitch(
-        _label(s, field),
-        value: _value(field) == '1',
-        color: C.orange,
-        enabled: _editable,
-        onChanged: (value) => setState(() => _update(field, value ? '1' : '0')),
-      );
+    _label(s, field),
+    value: _value(field) == '1',
+    color: C.orange,
+    enabled: _editable,
+    onChanged: (value) => setState(() => _update(field, value ? '1' : '0')),
+  );
+
+  Widget _symbolOption(S s, int index) {
+    final entry = K10AprsSymbols.at(index);
+    return Row(
+      children: [
+        if (entry != null)
+          AprsSymbolImage(entry.$1[1], entry.$1[0], size: 28)
+        else
+          Icon(Icons.help_outline_rounded, size: 28, color: C.grey),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            entry?.$2 ?? s.unknown,
+            style: ts(13, w: FontWeight.w600),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          entry == null ? '#$index' : '#$index · ${entry.$1}',
+          style: ts(11, c: C.grey),
+        ),
+      ],
+    );
+  }
+
+  Widget _symbolPicker(S s) {
+    const field = K10AprsField.symbol;
+    final index = int.parse(_value(field));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_label(s, field), style: ts(12, c: C.slate)),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: C.bgSoft,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _invalid == field ? C.red : C.border),
+            ),
+            child: DropdownButton<int>(
+              key: const ValueKey(K10AprsField.symbol),
+              value: index,
+              isExpanded: true,
+              underline: const SizedBox.shrink(),
+              borderRadius: BorderRadius.circular(12),
+              dropdownColor: C.white,
+              menuMaxHeight: 360,
+              icon: Icon(
+                Icons.expand_more_rounded,
+                color: _editable ? C.blue : C.grey,
+              ),
+              items: [
+                if (K10AprsSymbols.at(index) == null)
+                  DropdownMenuItem<int>(
+                    value: index,
+                    enabled: false,
+                    child: _symbolOption(s, index),
+                  ),
+                for (
+                  var option = 0;
+                  option < K10AprsSymbols.entries.length;
+                  option++
+                )
+                  DropdownMenuItem<int>(
+                    value: option,
+                    child: _symbolOption(s, option),
+                  ),
+              ],
+              onChanged: _editable
+                  ? (value) {
+                      if (value != null && _editable) {
+                        setState(() => _update(field, '$value'));
+                      }
+                    }
+                  : null,
+            ),
+          ),
+          if (_invalid == field)
+            Text(s.k10AprsInvalid(_label(s, field)), style: ts(9.5, c: C.red)),
+        ],
+      ),
+    );
+  }
+
+  static _AprsSection _sectionOf(K10AprsField field) => switch (field) {
+    K10AprsField.localCall ||
+    K10AprsField.destination ||
+    K10AprsField.localSsid ||
+    K10AprsField.destinationSsid ||
+    K10AprsField.path ||
+    K10AprsField.comment => _AprsSection.identity,
+    K10AprsField.messageId ||
+    K10AprsField.autoReply ||
+    K10AprsField.replyDelay ||
+    K10AprsField.replyText => _AprsSection.messages,
+    K10AprsField.filter => _AprsSection.filter,
+    K10AprsField.bandwidth ||
+    K10AprsField.power ||
+    K10AprsField.preamble ||
+    K10AprsField.toneType ||
+    K10AprsField.toneValue => _AprsSection.presets,
+    _ =>
+      K10AprsField.frequencies.contains(field)
+          ? _AprsSection.presets
+          : _AprsSection.beacon,
+  };
+
+  Widget _section({
+    required _AprsSection section,
+    required String title,
+    required IconData icon,
+    required Color color,
+    required List<Widget> children,
+  }) {
+    final expanded = _expanded.contains(section);
+    return SoftCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            expanded: expanded,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                setState(() {
+                  if (expanded) {
+                    _expanded.remove(section);
+                  } else {
+                    _expanded.add(section);
+                  }
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(icon, color: color, size: 17),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: ts(13, c: color, w: FontWeight.w700),
+                      ),
+                    ),
+                    Icon(
+                      expanded
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      color: C.grey,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (expanded) ...[Divider(height: 1, color: C.border), ...children],
+        ],
+      ),
+    );
+  }
 
   /// ① 连接与读/写：状态、固件版本、各种阻塞提示，以及两颗动作按钮。
   Widget _connCard(S s) {
@@ -313,26 +488,28 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         if (_busy) SettingsHint(s.k10AprsWorking, color: C.blue),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: Row(children: [
-            Expanded(
-              child: SettingsActionButton(
-                label: s.k10AprsRead,
-                icon: Icons.download_rounded,
-                kind: SettingsActionKind.secondary,
-                color: C.blue,
-                onPressed: _connected && !_busy ? _read : null,
+          child: Row(
+            children: [
+              Expanded(
+                child: SettingsActionButton(
+                  label: s.k10AprsRead,
+                  icon: Icons.download_rounded,
+                  kind: SettingsActionKind.secondary,
+                  color: C.blue,
+                  onPressed: _connected && !_busy ? _read : null,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: SettingsActionButton(
-                label: s.k10AprsWrite,
-                icon: Icons.save_outlined,
-                color: C.orange,
-                onPressed: _canSave ? _save : null,
+              const SizedBox(width: 10),
+              Expanded(
+                child: SettingsActionButton(
+                  label: s.k10AprsWrite,
+                  icon: Icons.save_outlined,
+                  color: C.orange,
+                  onPressed: _canSave ? _save : null,
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ],
     );
@@ -345,7 +522,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       decimal: true,
       signed: true,
     );
-    return SettingsSectionCard(
+    return _section(
+      section: _AprsSection.beacon,
       title: s.k10AprsBeacon,
       icon: Icons.pin_drop_outlined,
       color: C.orange,
@@ -368,7 +546,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                 kind: SettingsActionKind.secondary,
                 color: C.blue,
                 expand: false,
-                onPressed: _editable &&
+                onPressed:
+                    _editable &&
                         _snapshot!.config.value(K10AprsField.source) == '2'
                     ? _syncPosition
                     : null,
@@ -387,7 +566,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           hint: s.k10AprsIntervalHint,
           keyboard: number,
         ),
-        _field(s, K10AprsField.symbol, hint: '0–147', keyboard: number),
+        _symbolPicker(s),
         _switch(s, K10AprsField.sidetone),
       ],
     );
@@ -396,7 +575,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   /// ③ 电台身份
   Widget _identityCard(S s) {
     const number = TextInputType.number;
-    return SettingsSectionCard(
+    return _section(
+      section: _AprsSection.identity,
       title: s.stationIdentity,
       icon: Icons.badge_outlined,
       color: C.blue,
@@ -404,12 +584,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         _field(s, K10AprsField.localCall),
         _field(s, K10AprsField.localSsid, hint: '0–15', keyboard: number),
         _field(s, K10AprsField.destination),
-        _field(
-          s,
-          K10AprsField.destinationSsid,
-          hint: '0–15',
-          keyboard: number,
-        ),
+        _field(s, K10AprsField.destinationSsid, hint: '0–15', keyboard: number),
         _field(s, K10AprsField.path, hint: 'WIDE1-1,WIDE2-1'),
         _field(s, K10AprsField.comment),
       ],
@@ -423,7 +598,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       decimal: true,
       signed: true,
     );
-    return SettingsSectionCard(
+    return _section(
+      section: _AprsSection.presets,
       title: s.k10AprsPresets,
       icon: Icons.radio_rounded,
       color: C.orange,
@@ -441,8 +617,13 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           'RAW 23 bit',
           'RAW 24 bit',
         ]),
-        if (const ['1', '2', '3', '4', '5']
-            .contains(_value(K10AprsField.toneType)))
+        if (const [
+          '1',
+          '2',
+          '3',
+          '4',
+          '5',
+        ].contains(_value(K10AprsField.toneType)))
           _field(
             s,
             K10AprsField.toneValue,
@@ -460,7 +641,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   /// ⑤ 消息
   Widget _messagesCard(S s) {
     const number = TextInputType.number;
-    return SettingsSectionCard(
+    return _section(
+      section: _AprsSection.messages,
       title: s.messages,
       icon: Icons.sms_outlined,
       color: C.blue,
@@ -475,7 +657,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
 
   /// ⑥ 接收过滤（位掩码，一项一个开关）
   Widget _filterCard(S s, List<String> types) {
-    return SettingsSectionCard(
+    return _section(
+      section: _AprsSection.filter,
       title: s.k10AprsFilter,
       icon: Icons.filter_alt_outlined,
       color: C.orange,
@@ -559,3 +742,5 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 }
+
+enum _AprsSection { beacon, identity, presets, messages, filter }
