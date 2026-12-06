@@ -811,7 +811,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get confirmRestartOobe =>
-      '将重新进入首次启动向导，可重新设置呼号、接收地区等。\n当前设置不会丢失，完成向导后继续使用。';
+      '将重新进入首次启动向导，可重新设置呼号、接收地区等。 当前设置不会丢失，完成向导后继续使用。';
 
   @override
   String get restartWizard => '重新執行設定精靈';
@@ -1823,7 +1823,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get igateHint =>
-      '射频上收到的报文会被送上 APRS-IS（自动加上 qAr/qAR 与你的呼号标识来路）。需要同时启用 APRS-IS 和一个射频来源（TNC / 音频 / K10 / 航点）。';
+      '射频收到的报文会转发到 APRS-IS（带 qAr / qAR 与你的呼号）。需同时启用 APRS-IS 和射频来源。';
 
   @override
   String get igateNeedRf => '还差射频来源：勾选 TNC、音频、K10 或航点。';
@@ -2233,7 +2233,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get testTxNeedsConnect => '請先連接鏈路';
 
   @override
-  String get testTxHint => '這是**真實發射**（狀態報文，不含座標）。射頻發射請確認在自己的呼號與執照範圍內';
+  String get testTxHint => '这是真实发射（状态报文，不含坐标），请确认在呼号与执照范围内。';
 
   @override
   String get audioStatsTitle => '音訊統計';
@@ -2511,7 +2511,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tncErrOpenRead => '無法開啟裝置（讀）';
 
   @override
-  String get tncErrOpenWrite => '無法開啟裝置（寫）—— Windows 的 COM 埠是獨佔裝置，檢查是否被其他軟體佔用';
+  String get tncErrOpenWrite => '无法打开设备（写）， Windows 的 COM 口是独占设备，检查是否被其他软件占用';
 
   @override
   String get tncErrBadFormat => '報文格式不合法';
@@ -2930,7 +2930,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dataNoticeBody =>
-      '连接第三方 APRS 服务器是您自己的选择。本软件不提供、不运营、也不推荐任何服务器地址。\n\n连接后，您的呼号、位置、消息等内容会经该服务器与 APRS-IS 网络传输，可能被他人接收、存储或公开存档；APRS 是明文的，请勿发送国家秘密、商业秘密、个人隐私或敏感位置信息。\n\n请自行确认所连接的服务器以及您的使用行为合法合规，并自行承担因数据出境、个人信息处理、无线电管理等产生的责任。我们不运营任何服务器，与任何第三方服务器之间也不存在隶属、代理或合作关系。\n\n点击「同意并连接」表示您已阅读、理解并接受上述内容（详见《用户协议》第 2.4、2.5、4.8 条）。';
+      '连接第三方 APRS 服务器是您自己的选择。本软件不提供、不运营、也不推荐任何服务器地址。 连接后，您的呼号、位置、消息等内容会经该服务器与 APRS-IS 网络传输，可能被他人接收、存储或公开存档；APRS 是明文的，请勿发送国家秘密、商业秘密、个人隐私或敏感位置信息。 请自行确认所连接的服务器以及您的使用行为合法合规，并自行承担因数据出境、个人信息处理、无线电管理等产生的责任。我们不运营任何服务器，与任何第三方服务器之间也不存在隶属、代理或合作关系。 点击「同意并连接」表示您已阅读、理解并接受上述内容（详见《用户协议》第 2.4、2.5、4.8 条）。';
 
   @override
   String get dataNoticeAccept => '同意並連線';
@@ -3462,7 +3462,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tncFramingUvK10Tip =>
-      '泉盛 UV-K10 Pro 的 BLE 数据是 AB CD … DC BA 自定义帧，不是 KISS；目前只读取 APRS 数据，不做发送。绑定设备名含 K10 时会自动切换。';
+      '泉盛 K10 Pro 的 BLE 是自定义帧，不是 KISS，只读取。绑定名含 K10 会自动切换。';
 
   @override
   String get tncFramingTip =>
@@ -3751,7 +3751,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get shareText =>
-      'APRSlocus —— 业余无线电 APRS 定位追踪与地图 📡\n实时台站追踪、消息收发、信标上报，Android / Windows 全平台可用。\n官网：https://aprslocus.theez.top/\n下载：https://github.com/dariondong/APRSLocus/releases';
+      'APRSlocus · 业余无线电 APRS 定位追踪与地图 📡 实时台站追踪、消息收发、信标上报，Android / Windows 全平台可用。 官网：https://aprslocus.theez.top/ 下载：https://github.com/dariondong/APRSLocus/releases';
 
   @override
   String get enterCallsign => '請輸入你的呼號';
@@ -4118,7 +4118,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get donateAlipayDesc => '聯絡作者獲取讚賞碼';
 
   @override
-  String get nonprofitNote => '本專案為非盈利學習交流專案\n贊助僅用於伺服器與開發成本';
+  String get nonprofitNote => '本项目为非盈利学习交流项目 赞助仅用于服务器与开发成本';
 
   @override
   String get myStation => '我的電臺';
@@ -4881,7 +4881,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get thanks => '感謝';
 
   @override
-  String get usageNotice => '本軟體僅供業餘無線電愛好者學習交流使用\n請遵守當地無線電管理法規';
+  String get usageNotice => '本软件仅供业余无线电爱好者学习交流使用 请遵守当地无线电管理法规';
 
   @override
   String get licenseNotice => 'GNU GPL v3 開源協議 · Copyright © BG7LZQ';
@@ -5638,7 +5638,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get packetParseHint =>
-      '粘贴原始 APRS 包，如：\nBV2XYZ>APRS,TCPIP*:!3904.25N/11624.44E>Test station';
+      '粘贴原始 APRS 包，如： BV2XYZ>APRS,TCPIP*:!3904.25N/11624.44E>Test station';
 
   @override
   String get parseAndApply => '解析並套用';
@@ -5648,7 +5648,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oobePasscodeMissingDesc =>
-      'Passcode 是 APRS-IS 登录验证码，用于识别你的呼号。\n\n使用默认值 -1（未验证）虽然可以连接，但将无法正常收发消息与群组。\n\n建议在 https://aprs.cool/AprsPG 输入呼号查询正确 Passcode 后填写。';
+      'Passcode 是 APRS-IS 登录验证码，用于识别你的呼号。默认 -1 可连接，但无法正常收发消息；建议到 https://aprs.cool/AprsPG 查询后填写。';
 
   @override
   String get continueAnyway => '仍然繼續';
@@ -5932,7 +5932,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get installPermissionDesc =>
-      '检测到系统未允许 APRSlocus 安装应用。\n\n请点击“去设置”，在“安装未知应用”中允许本应用安装应用，然后返回重新安装。';
+      '检测到系统未允许 APRSlocus 安装应用。 请点击“去设置”，在“安装未知应用”中允许本应用安装应用，然后返回重新安装。';
 
   @override
   String get recheck => '重新檢查';
@@ -6127,7 +6127,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconAutoAskDesc =>
-      '是否让 APRSlocus 在连接后自动定时上报你的位置（信标）？移动台建议开启；若只想接收消息与看周边台站，可关闭（随时可手动上报一次）。';
+      '连接后是否自动定时上报位置（信标）？移动台建议开启；只想接收可关闭，之后也能手动上报。';
 
   @override
   String get beaconAutoYes => '自動上報';
@@ -8026,7 +8026,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hrIncludeHint =>
-      '开启后在位置包的备注里加 HR=nn（APRS 的通行写法，第三方地图会当备注显示）。没有读数时不会发 HR=0 —— 那会被收端当成「心率 0」而不是「没测」。';
+      '开启后在位置备注里加 HR=nn；没有读数时不发 HR=0，避免被当成「心率 0」。';
 
   @override
   String hrConnected(Object name) {
@@ -8065,7 +8065,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hrStrapHint =>
-      '支持标准心率服务（0x180D）的胸带/臂带都行，例如 Polar H10、Garmin HRM、迈金、Coospo。TNC 走经典蓝牙、心率走 BLE，两条链路互不干扰。';
+      '支持标准心率服务（0x180D）的胸带 / 臂带都行，如 Polar H10、Garmin HRM。心率走 BLE，与 TNC 不冲突。';
 
   @override
   String get garminCardTitle => '佳明 LiveTrack';
@@ -8107,7 +8107,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get garminHowTo =>
-      '怎么拿到链接：在佳明 Connect App 里打开该活动 → 分享 → 选「APRSlocus」（本应用已注册系统分享入口），链接会自动填到这里并开始追踪；也可以手动复制链接后粘贴到上面。';
+      '在佳明 Connect App 打开活动 → 分享 → 选「APRSlocus」，链接会自动填入并开始追踪；也可手动粘贴。';
 
   @override
   String get garminSharedToast => '已收到佳明分享連結';
@@ -8550,7 +8550,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lifeGuardIntroBody =>
-      '连接外置心率设备（蓝牙心率带或佳明 LiveTrack）时，读数越过你设的上/下限会弹出告警，并出现在系统通知栏。告警里给两条路：拨打紧急电话，或向附近的台站发出求助信息。\n\n它只提醒、不代替你行动 —— 拨号与发求助都必须你亲手按。误报的代价是不对称的：静默不动只是错过一次提醒，而自动发出去的求救会让一群人真的出动。';
+      '连接心率设备后，读数越过上下限会告警并弹系统通知。告警里可拨打急救电话，或向附近台站求助，两者都需要你亲手按。';
 
   @override
   String get lifeGuardCondTitle => '開啟條件';
@@ -8560,11 +8560,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lifeGuardCondBody =>
-      '① 上面的开关打开；② 外置心率设备已连接、且在正常推数据；③ 读数**达到或越过**你设的上/下限；④ 距上次告警超过 3 分钟。\n\n读数过期时不报警（设备断开、佳明停止推送时读数会被清空），恢复正常后告警自动收起 —— 不用管它。';
+      '条件：开关已开、心率设备在推数据、读数越过上下限、距上次告警超过 3 分钟。读数过期不报警。';
 
   @override
   String get lifeGuardNearbyNote =>
-      '「向附近台站求助」只在告警弹窗里手动触发：取 100 公里内**最近的 5 个**台站各发一条短信 （`SOS HR=… 坐标`），发送前会再确认一次。它不会自动广播，也不会代替你判断该不该求助。';
+      '「向附近台站求助」只在告警里手动触发：给 100 公里内最近 5 个台站各发一条求助短信，发送前再确认一次。';
 
   @override
   String get lifeGuardMovedHint => '已移到「設定 → 生命守護」';
@@ -8574,7 +8574,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hrAlarmRangeNote =>
-      '可填范围：上限 80~240、下限 20~100。这两条线是「明显不正常」，不是运动区间 —— 普通运动心率不该把上限设在 150 以下。';
+      '上限 80~240、下限 20~100。这是「明显不正常」的线，不是运动区间。';
 
   @override
   String get beaconIncludeSteps => '步數';
@@ -8604,7 +8604,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stepsHint =>
-      '步数来自手机的计步传感器（硬件计数，比用加速度计估算准）。可以随信标一起发出（`STEPS=`），对方也是 APRSlocus 时就能在运动排行榜里看到你。';
+      '步数来自手机计步传感器，可随信标发出（STEPS=），对方也是 APRSlocus 就能在排行榜看到你。';
 
   @override
   String get sportRank => '運動排行榜';
@@ -8620,7 +8620,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sportRankNote =>
-      '**口径要说清**：这里的排名只统计**本机收到的报文**（APRS-IS 的过滤范围、射频接收范围决定你能看到谁），而且**对方要在信标里开启「步数」**才会出现 —— 所以这是一份「我听得到的邻居」的排行，不是全网排行。你自己那一行来自手机计步传感器。';
+      '排名只统计本机收到的报文，且对方信标里要开着「步数」，所以这是「我听得到的邻居」排行，不是全网。';
 
   @override
   String get sportRankNoSteps => '未附帶步數';
@@ -8639,11 +8639,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sportRankGateBody =>
-      '榜单上每一个数字都是**别人主动发出来的**（信标备注里的 `STEPS=`）。只收不发的人拿得到别人的步数，却不贡献自己那一份 —— 所以这里改成互相可见：**你开了上传，才看得到别人上传的**。';
+      '榜单上的数字来自别人主动发出的 STEPS=。这里改成互相可见：你开了上传，才看得到别人的。';
 
   @override
   String get sportRankGateWhatSent =>
-      '打开后会发出什么：信标备注里多一个 `STEPS=<今天步数>`（与 `TRV:`/`ODO:` 同类的非标准字段，只在真有步数时发）。对方也是 APRSlocus 时才看得懂。';
+      '打开后信标备注里多一个 STEPS=<今天步数>，对方也是 APRSlocus 才看得懂。';
 
   @override
   String get sportRankGateEnable => '打開上傳，查看榜單';
@@ -8674,7 +8674,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sportRankGateNoSensor =>
-      '这台设备没有计步传感器：开关打开也**不会真的发出步数**（本来就没有步数可发）。打开它只是让你能看别人的榜单 —— 这没问题，看得到别人是因为你同意了「互相可见」这套规则。';
+      '这台设备没有计步传感器：打开也发不出步数，只是让你能看别人的榜单。';
 
   @override
   String get stepsWaiting => '等待步數資料 · 走幾步就會出現';
@@ -8690,7 +8690,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get crashHowItWorks =>
-      '判据分两种：**摔倒**要①先有一段自由落体（失重，总加速度接近 0）②落地冲击③之后连续 12 秒几乎没有运动；**碰撞**没有失重可依据，就要求那次冲击**明显更狠**（约为灵敏度的两倍），再加「之后连续 12 秒几乎不动」。\n\n为什么要这些条件：只看一个尖峰的话，**把手机放在桌上稍微使劲、过减速带、甩一甩**全都算 —— 一天响好几次就没人再看了。区分「摔倒（有失重）」与「碰撞（无失重、要更狠）」正是为了挡掉「放手机」这类日常动作。代价是**轻微碰撞不会提醒** —— 这个功能的定位是「人已经动不了了」，不是「发生过撞击」。';
+      '摔倒：先失重（总加速度接近 0）、落地冲击、之后 12 秒几乎不动。碰撞：没有失重，冲击要约两倍灵敏度，再加 12 秒不动。只看单个尖峰会把手放桌上、过减速带都算进去，所以加了这些条件。';
 
   @override
   String get crashNoSensor => '這台裝置沒有加速度計，無法偵測';
@@ -8700,14 +8700,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get crashFalsePositive =>
-      '**它会误报**：过减速带之后正好停了 12 秒（等红灯）就满足两段判据。提醒里第一个按钮就是「我没事」，按掉即可，不影响其它功能。';
+      '会误报：过减速带后正好停了 12 秒就满足判据。按「我没事」即可。';
 
   @override
   String get crashAlarmTitle => '偵測到疑似碰撞或摔倒';
 
   @override
   String get crashAlarmBody =>
-      '手机检测到一次强烈的冲击，之后一直没有明显移动（约 12 秒）。\n\n如果你没事，按「我没事」即可；如果身体不适或无法行动，请立即拨打急救电话，或向附近 100 公里内的台站发出求助信息。\n\n**这是启发式判断，不是工程级碰撞检测**。';
+      '检测到强烈冲击后一直没有明显移动（约 12 秒）。如果你没事，按「我没事」；如果无法行动，请拨打急救电话，或向附近 100 公里内的台站求助。这是启发式判断，不是工程级检测。';
 
   @override
   String get crashNotif => '生命守護：偵測到疑似碰撞';
@@ -8766,11 +8766,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get choosePackageHint =>
-      '64 位包用于绝大多数手机（应用内更新下的是这个）；带 _armeabi-v7a 的是 32 位老机型；_x86_64 只用于模拟器 / Chromebook。点一行会打开该包的下载地址。';
+      '64 位包给绝大多数手机（应用内更新也用它）；_armeabi-v7a 是 32 位老机型；_x86_64 只用于模拟器 / Chromebook。';
 
   @override
   String get lifeGuardStrongHint =>
-      '告警会通过**高优先级系统通知**提醒（响铃 / 震动 / 锁屏横幅），不只是应用内弹窗 —— 手机放在兜里或没看屏幕时，弹窗是看不见的。请确保系统允许本应用通知，并关闭该通知渠道的免打扰。';
+      '告警走高优先级系统通知（响铃 / 震动 / 锁屏横幅），请允许本应用通知并关闭免打扰。';
 
   @override
   String get crashSensitivity => '偵測靈敏度';
@@ -8786,18 +8786,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get crashSensHint =>
-      '灵敏度决定「多大的冲击才算数」：摔倒按此阈值，碰撞则要求约两倍。手机放裤兜里骑车，正常颠簸就用「抗颠簸」；固定在车把上同理。默认「标准」。灵敏度只影响**检测**（哪个撞击算数），不影响后续的告警动作。';
+      '决定多大的冲击才算数：摔倒按阈值，碰撞要求约两倍。骑车颠簸用「抗颠簸」，默认「标准」。';
 
   @override
   String get crashFallAlarmTitle => '偵測到疑似摔倒';
 
   @override
   String get crashFallAlarmBody =>
-      '手机先自由落体、随后一次落地冲击，再之后一直没有明显移动（约 12 秒）—— 这是摔倒的典型加速度特征。\n\n如果你没事，按「我没事」即可；如果身体不适或无法行动，请立即拨打急救电话，或向附近 100 公里内的台站发出求助信息。\n\n**这是启发式判断，不是工程级检测**。';
+      '手机先自由落体、随后落地冲击，再之后约 12 秒没有明显移动。若你没事按「我没事」；无法行动就拨打急救电话，或向附近 100 公里内的台站求助。这是启发式判断。';
 
   @override
   String get crashKindHint =>
-      '会区分**碰撞**与**摔倒**：摔倒几乎总是先有一段自由落体（失重，总加速度接近 0），再是落地冲击；车祸撞击没有那一段。所以判据是 —— 有失重就按「摔倒」（用灵敏度阈值）；没有失重就按「碰撞」，并要求冲击约两倍于阈值才认（这样「把手机放在桌上」这类动作不会误报）。这只是把判断说得更准，两类的处理方式完全一样（都是我没事 / 打电话 / 求助）。';
+      '摔倒通常先失重、再落地冲击；碰撞没有失重，冲击要约两倍阈值才认。两者处理方式相同。';
 
   @override
   String get stationRetention => '台站保留天數';
@@ -8989,7 +8989,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get strategyShared => '已分享至群組';
 
   @override
-  String get strategyEmpty => '圖層還是空的 —— 用下方工具放一個標點或集合點';
+  String get strategyEmpty => '图层还是空的，用下方工具放一个标点或集合点。';
 
   @override
   String get strategySnapshot => '同步';
@@ -9309,7 +9309,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get beaconSatsHint =>
-      '卫星数来自正在供位的那个来源 —— 手机 GPS（Android）或外接 GPS 模组（GGA 语句）。SAT=nn 是非标准备注字段（与 STEPS= 同类），第三方地图只会当备注文字显示；来源不提供这个值时不会发送，而不是发一个 0。';
+      '卫星数来自供位来源（手机 GPS 或外接 GPS 的 GGA）。SAT=nn 是非标准备注，第三方地图只当文字显示；没有值时不发 0。';
 
   @override
   String get extGpsFixTitle => '目前定位';
@@ -9346,7 +9346,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get extGpsFixHint =>
-      '精度是按 HDOP 估算的（≈ HDOP × 5 m），不是实测值；定位类型来自 GSA 语句，只发 RMC/GGA 的模组没有这一项；「模组时间」来自卫星，可能还没同步上。';
+      '精度按 HDOP 估算（≈ HDOP × 5 m），不是实测；定位类型来自 GSA，只发 RMC / GGA 的模组没有这项。';
 
   @override
   String get beaconSatsUnknown =>
@@ -9501,7 +9501,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get acnPageLead =>
-      '一台基于 APRSNETCN SERVER 协议的 APRS-IS 服务器。地址填在「设置 → 服务器」里，收发都走它。两条链路可以同时在线，各收各的。';
+      '基于 APRSNETCN SERVER 协议的 APRS-IS 服务器。地址在「设置 → 服务器」里填，收发都走它；两条链路可同时在线。';
 
   @override
   String get acnServerProto => '伺服器協定';
@@ -10494,7 +10494,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateSigMismatchHelp =>
-      '这个安装包与手机上的 APRSLocus 签名不同，系统会拒绝安装。2.2.0 起更换过签名：如果你还在 2.1.x 或更早版本，请先在「备份」里导出数据，再卸载旧版，然后安装新包。';
+      '安装包与手机上 APRSlocus 的签名不同，系统会拒绝安装。2.2.0 起换过签名：旧版本请先在「备份」导出数据，卸载旧版后再装新包。';
 
   @override
   String get updateSigGoBackup => '先去備份';
@@ -10584,7 +10584,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rigLinkLead =>
-      '通过 rigctld 控制频率、模式与 PTT。本机 rigctld 只能跑在 Windows / Linux / macOS；手机可连同一局域网里电脑或树莓派的 rigctld。';
+      '通过 rigctld 控制频率、模式与 PTT。本机 rigctld 支持 Windows / Linux / macOS；手机可连局域网里的电脑或树莓派。';
 
   @override
   String get rigConnection => '連線';
@@ -10636,7 +10636,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rigDesktopOnlyHint =>
-      '手机 / 平板不能启动本机 rigctld。请在下面的「连接」里填运行 rigctld 的电脑或树莓派地址（同一局域网）；高级用户也可在 Termux 里自己跑 rigctld 后填 127.0.0.1。';
+      '手机不能跑本机 rigctld。请填同一局域网内电脑 / 树莓派的地址；高级用户可在 Termux 自跑后填 127.0.0.1。';
 
   @override
   String get rigDaemonSwitch => '由 APRSLocus 啟動';
@@ -10719,7 +10719,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rigDaemonPortBusy =>
-      '串口被其他程序占用（Windows 的 COM 口是独占的）。请关闭 WSJT-X / flrig / HRD 等占用该口的程序，或让它们统一连接本机 rigctld 的 TCP 端口。';
+      '串口被其他程序占用（Windows 的 COM 口独占）。请关闭 WSJTX / flrig / HRD 等程序，或让它们连本机 rigctld。';
 
   @override
   String get rigDaemonTimeout => 'rigctld 在跑，但埠一直連不上。';
@@ -11130,7 +11130,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get oobeChinaDesc =>
-      '已考取操作证可在这里验证：验证成功会记录到「电台」页，并自动生成、填好 APRS-IS passcode；没有证书或不想验证可跳过（passcode 留空 = 只接收）。';
+      '已考取操作证可在这里验证；成功后会记录到「电台」页并自动填好 passcode。没有证书可跳过（留空 = 只接收）。';
 
   @override
   String get oobeChinaVerify => '驗證操作證';
