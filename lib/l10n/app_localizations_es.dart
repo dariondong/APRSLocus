@@ -1928,7 +1928,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      'El enlace de RF está caído: la pasarela no puede reenviar nada. Si «Oídos por RF» sigue en 0, no llega ningún paquete — revisa el estado del TNC/audio (velocidad serie, equipo encendido), no la pasarela.';
+      'El enlace de RF está caído: la pasarela no puede reenviar nada. Si «Oídos por RF» sigue en 0, no llega ningún paquete — revisa el estado del TNC/audio/K10/puntos de ruta (velocidad serie, equipo encendido), no la pasarela.';
 
   @override
   String get igateIsDown =>

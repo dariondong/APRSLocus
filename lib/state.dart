@@ -3205,6 +3205,9 @@ class AppState extends ChangeNotifier {
   /// 没有这个分子，界面上只有一连串 0，排查只能靠猜。
   int igateRfSeen = 0;
 
+  /// 已上传过的航点位址（避免同一坐标反复注入 APRS-IS）
+  final Set<String> _gatedWaypoints = <String>{};
+
   /// 网关已转递到 APRS-IS 的报文数
   int igateGated = 0;
 
@@ -3807,10 +3810,14 @@ class AppState extends ChangeNotifier {
   /// 注意这是「配了没有」，不是「通不通」—— 真正能不能转递要看 [igateActive]。
   /// 两者必须分开：勾选状态用来提示「去勾 TNC/音频」，连通状态用来提示
   /// 「链路没连上」，两者混成一个判断会让提示指向错误的方向。
-  bool get igateReady => tncOn || audioOn;
+  bool get igateReady => tncOn || audioOn || k10On || pkwdwplOn;
 
   /// 射频来源是否**真的有链路在收**（与 [_gateRfToIs] 的真条件一致）。
-  bool get igateRfUp => (tncOn && isUp(srcTnc)) || (audioOn && isUp(srcAudio));
+  bool get igateRfUp =>
+      (tncOn && isUp(srcTnc)) ||
+      (audioOn && isUp(srcAudio)) ||
+      (k10On && isUp(srcK10)) ||
+      (pkwdwplOn && isUp(srcPkwdwpl));
 
   /// 网关此刻是否真的在转递：开关开着 + 射频在收 + APRS-IS 连着。
   ///
@@ -8913,6 +8920,29 @@ class AppState extends ChangeNotifier {
           '${fix.courseDegrees == null ? '' : ' · ${fix.courseDegrees!.toStringAsFixed(0)}°'}'
           '${fix.checksumValid ? '' : ' · 校验不符'}',
     ));
+    // 航点解析结果 → 网关：拼成 TNC2 位置报文走 RF→IS（与 TNC/音频同一条
+    // 判定：q 构造、去重、本机呼号规则照旧）。同一位址不反复上传 ——
+    // 很多电台每收到一次就重发一遍同样的 WPL。
+    if (fix.statusValid) {
+      final key = '${fix.callsign}|${fix.latitude.toStringAsFixed(5)}|'
+          '${fix.longitude.toStringAsFixed(5)}';
+      if (!_gatedWaypoints.contains(key)) {
+        final line = Igate.waypointTnc2(
+          callsign: fix.callsign,
+          lat: fix.latitude,
+          lng: fix.longitude,
+          symbolTable: fix.symbolTable,
+          symbolCode: fix.symbolCode,
+          comment: fix.comment,
+        );
+        if (line != null) {
+          if (_gatedWaypoints.length > 2000) _gatedWaypoints.clear();
+          _gatedWaypoints.add(key);
+          _lastGatedWaypoint = key;
+          _gateRfToIs(line);
+        }
+      }
+    }
     if (!fix.statusValid) {
       _log(LogLevel.debug, '航点', '${fix.callsign} 状态为 V（GPS 未定位）');
     }

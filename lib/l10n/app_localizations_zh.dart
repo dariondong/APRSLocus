@@ -1868,7 +1868,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      '射频链路没连上：网关现在什么都转不了。上面的「射频收到」如果一直是 0，说明报文根本没进来 —— 先查设备页里的 TNC / 音频状态（串口线速、设备是否开机），而不是怀疑网关。';
+      '射频链路没连上：网关现在什么都转不了。上面的「射频收到」如果一直是 0，说明报文根本没进来 —— 先查设备页里的 TNC / 音频 / K10 / 航点状态（串口线速、设备是否开机），而不是怀疑网关。';
 
   @override
   String get igateIsDown => 'APRS-IS 沒連上：閘道沒有可轉遞的目標網路。等它連上（鏈路狀態卡裡能看到）後數字才會開始漲。';
@@ -13207,7 +13207,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get igateRfDown =>
-      '射頻鏈路沒連上：閘道現在什麼都轉不了。上面的「射頻收到」如果一直是 0，說明報文根本沒進來 —— 先查裝置頁裡的 TNC / 音訊狀態（串列埠線速、裝置是否開機），而不是懷疑閘道。';
+      '射頻鏈路沒連上：閘道現在什麼都轉不了。上面的「射頻收到」如果一直是 0，說明報文根本沒進來 —— 先查裝置頁裡的 TNC / 音訊 / K10 / 航點狀態（串列埠線速、裝置是否開機），而不是懷疑閘道。';
 
   @override
   String get igateIsDown => 'APRS-IS 沒連上：閘道沒有可轉遞的目標網路。等它連上（鏈路狀態卡裡能看到）後數字才會開始漲。';

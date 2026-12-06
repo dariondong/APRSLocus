@@ -1920,7 +1920,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get igateRfDown =>
-      'The RF link is down, so the gateway cannot relay anything right now. If “Heard on RF” stays 0, no packets are arriving at all — check the TNC/audio status on the device page (serial baud, device powered on) before suspecting the gateway.';
+      'The RF link is down, so the gateway cannot relay anything right now. If “Heard on RF” stays 0, no packets are arriving at all — check the TNC/audio/K10/waypoint status on the device page (serial baud, device powered on) before suspecting the gateway.';
 
   @override
   String get igateIsDown =>
