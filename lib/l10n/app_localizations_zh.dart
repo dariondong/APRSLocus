@@ -11383,6 +11383,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onAirRangeHint => '只显示范围内的友台；距离按本机定位计算，没有坐标的友台不参与距离过滤。';
+
+  @override
+  String get gpsAdaptive => '静止时自动降频';
+
+  @override
+  String get gpsAdaptiveHint => '低速或静止时自动把 GPS 采样降到 5–15 秒，移动后恢复上面选的间隔；省电，也降低发热。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22763,4 +22769,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get onAirRangeHint => '只顯示範圍內的友台；距離按本機定位計算，沒有座標的友台不參與距離過濾。';
+
+  @override
+  String get gpsAdaptive => '靜止時自動降頻';
+
+  @override
+  String get gpsAdaptiveHint => '低速或靜止時自動把 GPS 取樣降到 5–15 秒，移動後恢復上面選的間隔；省電，也降低發熱。';
 }

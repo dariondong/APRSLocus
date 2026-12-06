@@ -20905,6 +20905,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'只显示范围内的友台；距离按本机定位计算，没有坐标的友台不参与距离过滤。'**
   String get onAirRangeHint;
+
+  /// No description provided for @gpsAdaptive.
+  ///
+  /// In zh, this message translates to:
+  /// **'静止时自动降频'**
+  String get gpsAdaptive;
+
+  /// No description provided for @gpsAdaptiveHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'低速或静止时自动把 GPS 采样降到 5–15 秒，移动后恢复上面选的间隔；省电，也降低发热。'**
+  String get gpsAdaptiveHint;
 }
 
 class _AppLocalizationsDelegate

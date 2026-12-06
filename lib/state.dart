@@ -48,6 +48,7 @@ import 'net/tnc.dart';
 import 'aprsnetcn.dart';
 import 'audio.dart';
 import 'box.dart';
+import 'gps_adaptive.dart';
 import 'k10.dart';
 import 'k10_aprs_tx.dart';
 import 'pkwdwpl.dart';
@@ -4929,13 +4930,50 @@ class AppState extends ChangeNotifier {
   int gpsIntervalSec = 1;
   static const gpsSampleChoices = <int>[1, 2, 3, 5, 10, 30];
 
+  /// 自适应采样：静止/低速时自动把 GPS 采样降到 5 / 15 秒，移动后回到
+  /// [gpsIntervalSec]。默认开启 —— 大部分发热投诉都来自 1 秒采样的常驻 GPS。
+  bool gpsAdaptive = true;
+
   void setGpsIntervalSec(int v) {
     if (!gpsSampleChoices.contains(v)) return;
     gpsIntervalSec = v;
+    _gpsAdaptive.reset();
     // 服务在跑就立即生效；没在跑只记下来，下次 startService 带上。
     unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));
     persist();
     _notify();
+  }
+
+  void setGpsAdaptive(bool v) {
+    if (gpsAdaptive == v) return;
+    gpsAdaptive = v;
+    _gpsAdaptive.reset();
+    unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));
+    persist();
+    _notify();
+  }
+
+  /// 把自适应结果下发给原生（只在真的换档时才会调）。
+  ///
+  /// 跳过条件：省电模式（已经固定 30s）、纯网络模式（没有 GPS provider）、
+  /// 外接 GPS/佳明在供位（手机侧采样本来就让位了）。
+  void _adaptGpsSampling({
+    required double lat,
+    required double lng,
+    required double speed,
+    required double accuracy,
+  }) {
+    if (!gpsAdaptive || powerSave || locationMode == 'network') return;
+    if (nmeaGpsSupplying || (garmin.on && garmin.fresh)) return;
+    final ms = _gpsAdaptive.update(
+      at: DateTime.now(),
+      lat: lat,
+      lng: lng,
+      speedMps: speed.isFinite && speed >= 0 ? speed : null,
+      accuracyM: accuracy > 0 ? accuracy : null,
+      userSec: gpsIntervalSec,
+    );
+    if (ms != null) unawaited(loc.setSampling(ms));
   }
 
   static const int powerSaveGpsSec = 30;
@@ -4990,6 +5028,7 @@ class AppState extends ChangeNotifier {
   void setPowerSave(bool v) {
     if (powerSave == v) return;
     powerSave = v;
+    _gpsAdaptive.reset();
     // 采样率立即生效（服务在跑就改请求频率；没在跑只记下来）
     unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));
     if (v) _lowBatteryWarned = -1; // 开了就不再提
@@ -6150,6 +6189,7 @@ class AppState extends ChangeNotifier {
     locationMode = 'gps_network';
     loc.mode = locationMode;
     gpsIntervalSec = 1;
+    gpsAdaptive = true;
     powerSave = false;
     powerSaveNotice = true;
     lowBatteryAsk = true;
@@ -6557,6 +6597,7 @@ class AppState extends ChangeNotifier {
       : null;
 
   final LocService loc = LocService();
+  final GpsAdaptiveSampling _gpsAdaptive = GpsAdaptiveSampling();
   final AprsConnector aprs = createAprs();
 
   /// APRSNETCN 的 24 小时台站接口（见 lib/aprsnetcn.dart）。
@@ -7085,6 +7126,7 @@ class AppState extends ChangeNotifier {
       locationMode = p.getString('locationMode') ?? locationMode;
       loc.mode = locationMode;
       gpsIntervalSec = p.getInt('gpsIntervalSec') ?? gpsIntervalSec;
+      gpsAdaptive = p.getBool('gpsAdaptive') ?? gpsAdaptive;
       // 认不出的档位夹回默认，并把值交给定位服务（启动时就要带上）。
       if (!gpsSampleChoices.contains(gpsIntervalSec)) gpsIntervalSec = 1;
       powerSave = p.getBool('powerSave') ?? powerSave;
@@ -7582,6 +7624,7 @@ class AppState extends ChangeNotifier {
     await p.setBool('adifStripSsid', adifStripSsid);
     await p.setString('locationMode', locationMode);
     await p.setInt('gpsIntervalSec', gpsIntervalSec);
+    await p.setBool('gpsAdaptive', gpsAdaptive);
     await p.setBool('powerSave', powerSave);
     await p.setBool('powerSaveNotice', powerSaveNotice);
     await p.setBool('lowBatteryAsk', lowBatteryAsk);
@@ -10313,6 +10356,16 @@ class AppState extends ChangeNotifier {
         _notify();
         return;
       }
+    }
+
+    // 自适应采样：吃原始 GPS 点（速度/位移/精度），静止或低频运动时降频。
+    if (!coarse && !lastKnown) {
+      _adaptGpsSampling(
+        lat: lat,
+        lng: lng,
+        speed: speed,
+        accuracy: accuracy,
+      );
     }
 
     // 传感器辅助：拉一次最新的加速度计/指南针状态。

@@ -5781,5 +5781,7 @@
   "tncFramingTextHint": "不是 TNC：電台 PC / GPS 埠直接輸出「頭行 + 資訊體」兩行文字，App 直接讀取並解析，不組 AX.25、不下發 KISS。只收不發，收到的真實報文照常上圖並走閘道上傳。",
   "onAirTtlMinutes": "時間範圍（分鐘）",
   "onAirMaxKm": "距離範圍（km，0 = 不限）",
-  "onAirRangeHint": "只顯示範圍內的友台；距離按本機定位計算，沒有座標的友台不參與距離過濾。"
+  "onAirRangeHint": "只顯示範圍內的友台；距離按本機定位計算，沒有座標的友台不參與距離過濾。",
+  "gpsAdaptive": "靜止時自動降頻",
+  "gpsAdaptiveHint": "低速或靜止時自動把 GPS 取樣降到 5–15 秒，移動後恢復上面選的間隔；省電，也降低發熱。"
 }

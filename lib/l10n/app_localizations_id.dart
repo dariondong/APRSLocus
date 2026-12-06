@@ -11920,4 +11920,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get onAirRangeHint => 'Hanya teman dalam rentang yang ditampilkan; jarak memakai posisi Anda, dan teman tanpa koordinat tidak disaring.';
+
+  @override
+  String get gpsAdaptive => 'Perlambat saat diam';
+
+  @override
+  String get gpsAdaptiveHint => 'Saat lambat atau diam, sampling GPS turun ke 5–15 dtk dan kembali ke interval pilihanmu saat bergerak. Hemat daya dan panas.';
 }
