@@ -1868,9 +1868,13 @@ class _AboutPageState extends State<AboutPage>
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              value,
-              style: ts(12, c: C.blue, w: FontWeight.w600),
+            Flexible(
+              child: Text(
+                value,
+                style: ts(12, c: C.blue, w: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             const SizedBox(width: 4),
             Icon(Icons.open_in_new_rounded, size: 14, color: C.grey),
@@ -1961,61 +1965,51 @@ class _AboutPageState extends State<AboutPage>
   /// 减半，宽屏下也不至于每行只有几个字。
   Widget _ossGrid(BuildContext context) {
     final t = S.of(context);
+    // 两列等高：同一行的两格用 IntrinsicHeight 拉到一样高，长说明（例如
+    // 地图图源那一长串）不会把其中一格撑得比另一格高、也不会在窄屏溢出。
+    Widget row(Widget left, Widget right) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [Expanded(child: left), Expanded(child: right)],
+          ),
+        );
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _ossCell(
-                icon: Icons.flutter_dash,
-                color: C.blue,
-                title: t.osFlutter,
-                desc: t.osFlutterDesc,
-                right: true,
-              ),
-            ),
-            Expanded(
-              child: _ossCell(
-                icon: Icons.map_rounded,
-                color: C.green,
-                // 原来这里只写「高德地图」——实际用到的图源不止一家，改成
-                // 「地图图源」并在说明里列全（详细官网链接见上一节）。
-                title: t.osMapSources,
-                desc: t.osMapSourcesDesc,
-              ),
-            ),
-          ],
+        row(
+          _ossCell(
+            icon: Icons.flutter_dash,
+            color: C.blue,
+            title: t.osFlutter,
+            desc: t.osFlutterDesc,
+            right: true,
+          ),
+          _ossCell(
+            icon: Icons.map_rounded,
+            color: C.green,
+            // 实际用到的图源不止一家，说明里列全（官网链接见上一节）。
+            title: t.osMapSources,
+            desc: t.osMapSourcesDesc,
+          ),
         ),
-        Row(
-          children: [
-            Expanded(
-              child: _ossCell(
-                icon: Icons.cell_tower_rounded,
-                color: C.purple,
-                title: t.osAprs,
-                desc: t.osAprsDesc,
-                right: true,
-              ),
-            ),
-            Expanded(
-              child: _ossCell(
-                icon: Icons.group_rounded,
-                color: C.orange,
-                title: t.osHam,
-                desc: t.osHamDesc,
-              ),
-            ),
-          ],
+        row(
+          _ossCell(
+            icon: Icons.cell_tower_rounded,
+            color: C.purple,
+            title: t.osAprs,
+            desc: t.osAprsDesc,
+            right: true,
+          ),
+          _ossCell(
+            icon: Icons.group_rounded,
+            color: C.orange,
+            title: t.osHam,
+            desc: t.osHamDesc,
+          ),
         ),
       ],
     );
   }
 
-  /// 2×2 网格里的一格：淡色底托图标 + 标题 + 说明。
-  ///
-  /// 格子之间用**边框**而不是竖直分割线：`Row` 里那条 `Container(width: 0.4)` 得
-  /// 靠 `IntrinsicHeight` + `stretch` 才撑得满高（多一次固有尺寸测量），而两格的
-  /// 说明文字行数未必一样——边框方案不受影响。
   Widget _ossCell({
     required IconData icon,
     required Color color,
@@ -2061,7 +2055,12 @@ class _AboutPageState extends State<AboutPage>
             ],
           ),
           const SizedBox(height: 5),
-          Text(desc, style: ts(11, c: C.grey, h: 1.4)),
+          Text(
+            desc,
+            style: ts(11, c: C.grey, h: 1.4),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
