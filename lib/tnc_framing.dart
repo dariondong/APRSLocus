@@ -26,18 +26,27 @@ enum TncFramingMode {
   ax25Hdlc,
 
   /// 泉盛 UV-K10 Pro 的 BLE 自定义帧（AB CD … DC BA），只读取 APRS
-  uvK10;
+  uvK10,
+
+  /// 电台 PC / GPS 口输出的**行式文本 APRS**：
+  ///   头行 `SRC>DST,PATH [时间] <UI>:` + 下一行信息体。
+  /// 常见于八重洲等内置 TNC 的「文本输出」模式；只收不发。
+  textAprs;
 
   String get wireName => switch (this) {
         TncFramingMode.kiss => 'kiss',
         TncFramingMode.ax25Hdlc => 'ax25',
         TncFramingMode.uvK10 => 'uvk10',
+        TncFramingMode.textAprs => 'text',
       };
 
   static TncFramingMode fromWire(Object? value) {
     final v = value?.toString().trim().toLowerCase();
     if (v == 'uvk10' || v == 'k10' || v == 'quansheng') {
       return TncFramingMode.uvK10;
+    }
+    if (v == 'text' || v == 'textaprs' || v == 'text-aprs' || v == 'line') {
+      return TncFramingMode.textAprs;
     }
     return v == 'ax25' || v == 'ax25-hdlc' || v == 'hdlc'
         ? TncFramingMode.ax25Hdlc
@@ -404,8 +413,98 @@ class UvK10Framing implements TncFraming {
   void reset() => _buf.clear();
 }
 
+/// 电台 PC / GPS 口输出的**行式文本 APRS**（不是 TNC，也不做 AX.25 转换）。
+///
+/// 电台把收到的报文以两行文本吐出（八重洲内置 TNC 的文本输出常见）：
+/// ```text
+/// BG6KJB>DM9100,WIDE1,WIDE2 [26/12/05 17:10:02] <UI>:
+/// !3439.88N/11224.60E-439.875 -9 T88.5
+/// ```
+/// [feedLines] 把「头行 + 下一行」直接拼成 TNC2 文本返回，由 TncLink 原样
+/// 送进解析管线 —— 不组 AX.25、不封 KISS。只收不发。
+class TextAprsFraming implements TncFraming {
+  final StringBuffer _buf = StringBuffer();
+  String? _header;
+  DateTime? _headerAt;
+
+  /// 头行最长等待时间：超时丢弃，避免「头行 + 无关行」拼成报文。
+  static const Duration _pairTimeout = Duration(seconds: 3);
+
+  /// 头行：`SRC>DST,PATH [时间] <UI>:`（`<UI R>` / `<UI C>` 也认）
+  static final RegExp headerRe =
+      RegExp(r'^([A-Z0-9\-\*>]+>.+?)\s+\[[^\]]*\]\s+<[^>]*>:\s*$');
+
+  @override
+  String get name => '文本 APRS';
+
+  @override
+  bool get supportsKissParams => false;
+
+  @override
+  bool get supportsTx => false;
+
+  @override
+  void Function(int command, List<int> payload)? onControl;
+
+  @override
+  void Function(List<int> payload)? onRaw;
+
+  /// 喂入字节，返回本次拼好的 TNC2 行（不是 AX.25 帧）。
+  List<String> feedLines(List<int> bytes) {
+    _buf.write(utf8.decode(bytes, allowMalformed: true));
+    final out = <String>[];
+    final text = _buf.toString();
+    var start = 0;
+    for (var i = 0; i < text.length; i++) {
+      if (text.codeUnitAt(i) != 0x0A) continue;
+      final line = text.substring(start, i).replaceAll('\r', '');
+      start = i + 1;
+      final tnc2 = _onLine(line);
+      if (tnc2 != null) out.add(tnc2);
+    }
+    final rest = text.substring(start);
+    _buf.clear();
+    _buf.write(rest);
+    if (_header != null &&
+        DateTime.now().difference(_headerAt ?? DateTime.now()) > _pairTimeout) {
+      _header = null;
+      _headerAt = null;
+    }
+    return out;
+  }
+
+  String? _onLine(String line) {
+    if (line.trim().isEmpty) return null;
+    final m = headerRe.firstMatch(line.trim());
+    if (m != null) {
+      _header = m.group(1);
+      _headerAt = DateTime.now();
+      return null;
+    }
+    final header = _header;
+    if (header == null) return null; // 孤立信息行：丢弃
+    _header = null;
+    _headerAt = null;
+    return '$header:$line';
+  }
+
+  @override
+  List<Uint8List> feed(List<int> bytes) => const [];
+
+  @override
+  Uint8List encode(List<int> ax25, {int port = 0}) => Uint8List(0);
+
+  @override
+  void reset() {
+    _buf.clear();
+    _header = null;
+    _headerAt = null;
+  }
+}
+
 TncFraming createTncFraming(TncFramingMode mode) => switch (mode) {
       TncFramingMode.ax25Hdlc => Ax25HdlcFraming(),
       TncFramingMode.uvK10 => UvK10Framing(),
+      TncFramingMode.textAprs => TextAprsFraming(),
       TncFramingMode.kiss => KissFraming(),
     };

@@ -5179,5 +5179,7 @@
   "mapSourcesTitle": "地図データ提供",
   "mapSourcesDesc": "地図とタイルは以下のサービスによるものです（ベクター地図はクライアント側で描画）。APRS 局を地図で見られるのはこれらのおかげです。",
   "osMapSources": "地図ソース",
-  "osMapSourcesDesc": "Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap"
+  "osMapSourcesDesc": "Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap",
+  "tncFramingText": "無線機テキスト出力（直接読取）",
+  "tncFramingTextHint": "TNC ではありません。無線機の PC / GPS ポートが「ヘッダ行 + 情報行」の2行テキストを直接出力し、アプリがそのまま読み取ります（AX.25 も KISS も使いません）。受信専用で、受信したパケットは地図表示とゲートウェイ転送に使えます。"
 }

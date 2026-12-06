@@ -263,8 +263,10 @@ class _TncDevicePageState extends State<TncDevicePage> {
       _toast(S.of(context).kissNeedConnected, color: C.orange);
       return;
     }
-    if (tnc.config.framing == TncFramingMode.ax25Hdlc) {
-      // 原始 HDLC 没有 KISS 参数可下发；这里只把串口/设备设置重新应用。
+    if (tnc.config.framing == TncFramingMode.ax25Hdlc ||
+        tnc.config.framing == TncFramingMode.textAprs) {
+      // 原始 HDLC / 文本 APRS 都没有 KISS 参数可下发；这里只把串口/设备设置
+      // 重新应用。
       if (tnc.device?.needsBaud == true) {
         await tnc.disconnect();
         await tnc.connect();
@@ -442,17 +444,21 @@ class _TncDevicePageState extends State<TncDevicePage> {
           options: const [
             TncFramingMode.kiss,
             TncFramingMode.ax25Hdlc,
+            TncFramingMode.textAprs,
           ],
           labelOf: (m) => switch (m) {
             TncFramingMode.kiss => s.tncFramingKiss,
             TncFramingMode.ax25Hdlc => s.tncFramingAx25,
             TncFramingMode.uvK10 => s.tncFramingUvK10,
+            TncFramingMode.textAprs => s.tncFramingText,
           },
           onChanged: (m) => unawaited(_setFraming(m)),
           tip: s.tncFramingTip,
         ),
         if (tnc.config.framing == TncFramingMode.ax25Hdlc)
           SettingsHint(s.tncFramingRawHint, color: C.orange),
+        if (tnc.config.framing == TncFramingMode.textAprs)
+          SettingsHint(s.tncFramingTextHint, color: C.orange),
         if (!_supported) SettingsHint(s.tncSupportedNo, color: C.orange),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),

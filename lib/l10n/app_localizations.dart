@@ -20821,6 +20821,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'高德 · 腾讯 · 百度 · 天地图 · OpenStreetMap · CARTO · Esri · OpenTopoMap'**
   String get osMapSourcesDesc;
+
+  /// No description provided for @tncFramingText.
+  ///
+  /// In zh, this message translates to:
+  /// **'文本 APRS（行式）'**
+  String get tncFramingText;
+
+  /// No description provided for @tncFramingTextHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台 PC / GPS 口以「头行 + 信息体」两行文本输出报文（如八重洲内置 TNC 的文本模式）；只收不发，收到的真实报文可以照常上图并走网关上传。'**
+  String get tncFramingTextHint;
 }
 
 class _AppLocalizationsDelegate

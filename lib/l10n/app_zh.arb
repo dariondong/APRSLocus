@@ -5865,5 +5865,7 @@
   "mapSourcesTitle": "地图数据来源",
   "mapSourcesDesc": "底图与瓦片来自以下服务，矢量地图由客户端实时渲染；感谢它们让 APRS 台站有地图可看。",
   "osMapSources": "地图图源",
-  "osMapSourcesDesc": "高德 · 腾讯 · 百度 · 天地图 · OpenStreetMap · CARTO · Esri · OpenTopoMap"
+  "osMapSourcesDesc": "高德 · 腾讯 · 百度 · 天地图 · OpenStreetMap · CARTO · Esri · OpenTopoMap",
+  "tncFramingText": "电台文本输出（直读）",
+  "tncFramingTextHint": "不是 TNC：电台 PC / GPS 口直接输出「头行 + 信息体」两行文本，App 直接读取并解析，不组 AX.25、不下发 KISS。只收不发，收到的真实报文照常上图并走网关上传。"
 }

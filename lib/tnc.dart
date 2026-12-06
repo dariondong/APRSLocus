@@ -448,6 +448,16 @@ class TncLink {
 
   void _onBytes(List<int> bytes) {
     rxBytes += bytes.length;
+    // 文本 APRS 不是 TNC：电台直接吐 TNC2 文本行，不组 AX.25 / 不封 KISS。
+    if (_framing is TextAprsFraming) {
+      for (final tnc2 in (_framing as TextAprsFraming).feedLines(bytes)) {
+        rxFrames++;
+        lastRxAt = DateTime.now();
+        onLine?.call(tnc2);
+      }
+      onStateChanged?.call();
+      return;
+    }
     for (final frame in _framing.feed(bytes)) {
       final tnc2 = Ax25.decodeToTnc2(frame);
       if (tnc2 == null) {

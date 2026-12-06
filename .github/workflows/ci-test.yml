@@ -587,6 +587,10 @@ jobs:
         run: flutter test test/tnc_framing_test.dart
       - name: Test K10 read-only APRS link
         run: flutter test test/k10_test.dart
+      # 行式文本 APRS（电台 PC/GPS 口两行输出）→ TNC2
+      - name: Test text APRS framing
+        run: flutter test test/text_aprs_framing_test.dart
+
       - name: Test K10 APRS settings and CPS readback
         run: flutter test test/k10_aprs_settings_test.dart
       - name: Test audio backend config

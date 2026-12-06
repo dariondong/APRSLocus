@@ -11933,4 +11933,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+
+  @override
+  String get tncFramingText => 'Salida de texto del equipo (lectura directa)';
+
+  @override
+  String get tncFramingTextHint => 'No es un TNC: el equipo emite dos líneas de texto (cabecera + cuerpo) por su puerto PC / GPS y la app las lee directamente, sin AX.25 ni KISS. Solo recepción; los paquetes siguen apareciendo en el mapa y pueden pasar por la pasarela.';
 }

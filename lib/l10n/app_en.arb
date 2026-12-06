@@ -5179,5 +5179,7 @@
   "mapSourcesTitle": "Map data sources",
   "mapSourcesDesc": "Base maps and tiles come from the services below (vector maps are rendered on the client); thanks to them APRS stations can be seen on a map.",
   "osMapSources": "Map sources",
-  "osMapSourcesDesc": "Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap"
+  "osMapSourcesDesc": "Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap",
+  "tncFramingText": "Radio text output (read directly)",
+  "tncFramingTextHint": "Not a TNC: the radio emits two text lines (header + info body) on its PC / GPS port and the app reads them directly — no AX.25, no KISS. Receive-only; received packets still appear on the map and can be gated to APRS-IS."
 }
