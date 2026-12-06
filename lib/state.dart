@@ -7581,11 +7581,11 @@ class AppState extends ChangeNotifier {
 
   /// 保存当前设置到本地（重启后保留）。
   ///
-  /// 800ms 合并：设置页连着改几项只落一次盘，别每敲一下都写一遍，
-  /// 也别在包洪峰时被无关的偏好写入抢时间。退出前会强制 flush。
+  /// 100ms 合并：设置页连着改几项只落一次盘，别每敲一下都写一遍；
+  /// 不做更长是因为「改完立刻杀进程」的窗口得小，退出时也会强制 flush。
   void persist() {
     _persistTimer?.cancel();
-    _persistTimer = Timer(const Duration(milliseconds: 800), () {
+    _persistTimer = Timer(const Duration(milliseconds: 100), () {
       _persistTimer = null;
       if (!_disposed) unawaited(persistNow());
     });
