@@ -21031,6 +21031,150 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'App 负责计时与组报文，K10 只当射频输出（仅原厂 8.01.49）；电台自己的定时信标要设为 0。'**
   String get k10AppModeHint;
+
+  /// No description provided for @rfRelayTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'射频中继与反馈'**
+  String get rfRelayTitle;
+
+  /// No description provided for @rfRelayHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'TNC、声卡/WLAN 和 K10 共用中继规则；一次只选一条射频链路。下行复用上方双向网关开关，断开后需重新开启中继。'**
+  String get rfRelayHint;
+
+  /// No description provided for @rfK10Arm.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许本次连接参与公共中继与网关'**
+  String get rfK10Arm;
+
+  /// No description provided for @rfK10Hint.
+  ///
+  /// In zh, this message translates to:
+  /// **'中继、白名单和反馈在「设置 → 设备 → 射频中继与反馈」统一配置。K10 需使用 APP 模式、相同呼号，并关闭电台定时信标。'**
+  String get rfK10Hint;
+
+  /// No description provided for @k10RfExtensionsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'实验性射频扩展：仅本次连接生效。设备忙时丢弃，不自动重试。网关下行需要启用全局双向网关，且本机呼号与电台一致。仅原始 AX.25 帧可参与数字中继。'**
+  String get k10RfExtensionsHint;
+
+  /// No description provided for @k10RfDigi.
+  ///
+  /// In zh, this message translates to:
+  /// **'数字中继（RF → RF）'**
+  String get k10RfDigi;
+
+  /// No description provided for @k10RfWideLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'最大 WIDE 类别 n'**
+  String get k10RfWideLimit;
+
+  /// No description provided for @k10RfWideHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认只处理 WIDE1-1；可选择 WIDE2 至 WIDE7。仅在符合当地 APRS 中继规划时提高上限，避免占用信道。'**
+  String get k10RfWideHint;
+
+  /// No description provided for @k10RfGate.
+  ///
+  /// In zh, this message translates to:
+  /// **'网关下行（APRS-IS → RF）'**
+  String get k10RfGate;
+
+  /// No description provided for @k10RfAllowlist.
+  ///
+  /// In zh, this message translates to:
+  /// **'位置信标呼号白名单（逗号分隔，提交生效）'**
+  String get k10RfAllowlist;
+
+  /// No description provided for @k10RfAutoAck.
+  ///
+  /// In zh, this message translates to:
+  /// **'射频自动 ACK'**
+  String get k10RfAutoAck;
+
+  /// No description provided for @k10RfBeaconFeedback.
+  ///
+  /// In zh, this message translates to:
+  /// **'射频信标接收反馈'**
+  String get k10RfBeaconFeedback;
+
+  /// No description provided for @k10RfWaitIngress.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待射频网关反馈（120 秒）'**
+  String get k10RfWaitIngress;
+
+  /// No description provided for @k10RfIngress.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到射频网关接收'**
+  String get k10RfIngress;
+
+  /// No description provided for @k10RfNoIngress.
+  ///
+  /// In zh, this message translates to:
+  /// **'未观察到射频网关反馈（不代表发射失败）'**
+  String get k10RfNoIngress;
+
+  /// No description provided for @k10RfWaitAck.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待消息 ACK（5 分钟）'**
+  String get k10RfWaitAck;
+
+  /// No description provided for @k10RfAck.
+  ///
+  /// In zh, this message translates to:
+  /// **'收到消息 ACK'**
+  String get k10RfAck;
+
+  /// No description provided for @k10RfRej.
+  ///
+  /// In zh, this message translates to:
+  /// **'收到消息 REJ'**
+  String get k10RfRej;
+
+  /// No description provided for @k10RfNoAck.
+  ///
+  /// In zh, this message translates to:
+  /// **'未观察到 ACK（不代表发送失败）'**
+  String get k10RfNoAck;
+
+  /// No description provided for @k10RfTxAccepted.
+  ///
+  /// In zh, this message translates to:
+  /// **'链路已接受发射请求（非送达确认）'**
+  String get k10RfTxAccepted;
+
+  /// No description provided for @k10RfTxUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'发射未确认，请检查电台与连接'**
+  String get k10RfTxUnconfirmed;
+
+  /// No description provided for @rfDigiConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启射频中继？'**
+  String get rfDigiConfirmTitle;
+
+  /// No description provided for @rfDigiConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'会把收到的其他台站报文原样转发到射频，占用本地信道；请确认符合当地法规与你的执照范围。只在本次连接有效。'**
+  String get rfDigiConfirmBody;
+
+  /// No description provided for @rfForwardCallsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如 N0CALL, BG7LZQ-9（留空 = 不转发下行信标）'**
+  String get rfForwardCallsHint;
 }
 
 class _AppLocalizationsDelegate

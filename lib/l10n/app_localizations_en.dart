@@ -11965,4 +11965,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10AppModeHint => 'The app owns timing and packets; the K10 only acts as RF output (stock 8.01.49 only). Set the radio’s own beacon interval to 0.';
+
+  @override
+  String get rfRelayTitle => 'RF relay and feedback';
+
+  @override
+  String get rfRelayHint =>
+      'TNC, audio/WLAN and K10 share relay rules. Select one RF link. Downlink uses the existing two-way iGate switch; re-enable relaying after disconnecting.';
+
+  @override
+  String get rfK10Arm => 'Allow shared relay and iGate for this connection';
+
+  @override
+  String get rfK10Hint =>
+      'Configure relay, allowlist and feedback under Settings → Devices → RF relay and feedback. K10 requires APP mode, matching callsigns and its own beacon timer disabled.';
+
+  @override
+  String get k10RfExtensionsHint => 'Experimental RF extensions: session only; drop when the device is busy, with no automatic retry. Downlink needs the global two-way iGate and matching callsigns. Only native AX.25 frames can be digipeated.';
+
+  @override
+  String get k10RfDigi => 'Digipeater (RF → RF)';
+
+  @override
+  String get k10RfWideLimit => 'Maximum WIDE class n';
+
+  @override
+  String get k10RfWideHint => 'Default: WIDE1-1 only. WIDE2 through WIDE7 are available; raise the limit only in line with the local APRS digipeater plan to avoid channel congestion.';
+
+  @override
+  String get k10RfGate => 'iGate downlink (APRS-IS → RF)';
+
+  @override
+  String get k10RfAllowlist => 'Position callsign allowlist (comma-separated; submit to apply)';
+
+  @override
+  String get k10RfAutoAck => 'Automatic RF ACK';
+
+  @override
+  String get k10RfBeaconFeedback => 'RF beacon reception feedback';
+
+  @override
+  String get k10RfWaitIngress => 'Waiting for RF ingress (120 s)';
+
+  @override
+  String get k10RfIngress => 'RF ingress observed';
+
+  @override
+  String get k10RfNoIngress => 'No RF ingress observed (not proof of TX failure)';
+
+  @override
+  String get k10RfWaitAck => 'Waiting for message ACK (5 min)';
+
+  @override
+  String get k10RfAck => 'Message ACK received';
+
+  @override
+  String get k10RfRej => 'Message REJ received';
+
+  @override
+  String get k10RfNoAck => 'No ACK observed (not proof of delivery failure)';
+
+  @override
+  String get k10RfTxAccepted =>
+      'Link accepted TX request (not delivery confirmation)';
+
+  @override
+  String get k10RfTxUnconfirmed => 'TX not confirmed; check the radio and connection';
+
+  @override
+  String get rfDigiConfirmTitle => 'Enable RF digipeating?';
+
+  @override
+  String get rfDigiConfirmBody => 'Packets from other stations will be repeated on RF as-is, occupying the local channel. Make sure it is legal and within your licence. Applies to this connection only.';
+
+  @override
+  String get rfForwardCallsHint => 'e.g. N0CALL, BG7LZQ-9 (empty = no downlink beacons)';
 }

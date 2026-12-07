@@ -286,9 +286,11 @@ class AudioLink {
 
   /// 解出的 TNC2 报文
   void Function(String line)? onLine;
+  void Function(List<int> frame)? onRawAprsFrame;
 
   /// 链路断开（被动）
   void Function()? onClosed;
+  void Function()? onSessionEnded;
 
   /// 状态变化（连接/断开/错误/电平刷新）
   void Function()? onStateChanged;
@@ -464,6 +466,7 @@ class AudioLink {
   }
 
   Future<void> disconnect({bool manual = true}) async {
+    onSessionEnded?.call();
     // 与 TncLink 同理：**先**把 connected 置 false 再停采集。
     // 原生 `captureClosed` 事件是异步到达的，若那时 connected 仍为 true，
     // 会被当成「采集被系统中断」→ 上层自动重连（用户点了停止却又自己开）。
@@ -486,6 +489,7 @@ class AudioLink {
     // 已经不在「已连接」状态 → 这是主动停止采集的回声，不是链路丢失
     if (!connected) return;
     connected = false;
+    onSessionEnded?.call();
     status = AudioStatus.closed;
     levelNotifier.value = 0;
     _log('音频采集被系统中断');
@@ -543,6 +547,7 @@ class AudioLink {
       }
       rxFrames++;
       lastRxAt = DateTime.now();
+      onRawAprsFrame?.call(List<int>.of(f));
       onLine?.call(tnc2);
     }
     onStateChanged?.call();
@@ -550,7 +555,7 @@ class AudioLink {
 
   // ─── 发 ───
 
-  final List<String> _txQueue = [];
+  final List<({List<int> frame, String preview, bool Function()? allowed})> _txQueue = [];
   bool _txRunning = false;
   Completer<void>? _playDone;
 
@@ -560,17 +565,22 @@ class AudioLink {
   /// 因此这里只做「能否接受」的同步校验，真正的失败通过 [onStateChanged]
   /// 与日志上报 —— 调用方（`AppState._sendRaw`）无需改成异步。
   String? sendTnc2(String tnc2) {
+    final frame = Ax25.encodeTnc2(tnc2);
+    if (frame == null) {
+      lastError = 'bad-format';
+      return lastError;
+    }
+    return sendAx25(frame, preview: tnc2);
+  }
+
+  String? sendAx25(List<int> frame,
+      {String? preview, bool Function()? allowed}) {
     if (!connected) {
       lastError = 'not-connected';
       return lastError;
     }
     if (!config.txEnabled) {
       lastError = 'tx-disabled';
-      return lastError;
-    }
-    final frame = Ax25.encodeTnc2(tnc2);
-    if (frame == null) {
-      lastError = 'bad-format';
       return lastError;
     }
     if (config.maxFrame > 0 && frame.length > config.maxFrame) {
@@ -585,7 +595,8 @@ class AudioLink {
       onStateChanged?.call();
       return lastError;
     }
-    _txQueue.add(tnc2);
+    _txQueue.add((frame: List<int>.of(frame),
+        preview: preview ?? Ax25.decodeToTnc2(frame) ?? '', allowed: allowed));
     lastError = '';
     unawaited(_pumpTx());
     return null;
@@ -596,8 +607,8 @@ class AudioLink {
     _txRunning = true;
     try {
       while (_txQueue.isNotEmpty && connected) {
-        final line = _txQueue.removeAt(0);
-        await _txOne(line);
+        final packet = _txQueue.removeAt(0);
+        await _txOne(packet.frame, packet.preview, allowed: packet.allowed);
       }
     } finally {
       _txRunning = false;
@@ -605,8 +616,9 @@ class AudioLink {
     }
   }
 
-  Future<void> _txOne(String tnc2) async {
-    if (!connected) return;
+  Future<void> _txOne(List<int> frame, String tnc2,
+      {bool Function()? allowed}) async {
+    if (!connected || allowed?.call() == false) return;
     // ① CSMA：射频频段是共享资源，先听再发（最多等 config.csmaWaitMs）
     if (config.csmaWaitMs > 0 && channelBusy) {
       final deadline = DateTime.now().add(Duration(milliseconds: config.csmaWaitMs));
@@ -615,13 +627,7 @@ class AudioLink {
       }
       if (channelBusy) _log('信道持续占用，延后发射');
     }
-    if (!connected) return;
-
-    final frame = Ax25.encodeTnc2(tnc2);
-    if (frame == null) {
-      _log('发射中止：报文格式不合法');
-      return;
-    }
+    if (!connected || allowed?.call() == false) return;
     final audio = _mod.modulate(frame);
     final pcm = Uint8List.view(audio.buffer, audio.offsetInBytes, audio.lengthInBytes);
     final seconds = audio.length / config.afsk.sampleRate;
@@ -660,6 +666,7 @@ class AudioLink {
     }
     try {
       // ③ 半双工：发射期间不喂解调器；结束后复位，避免把发射尾音当半帧
+      if (allowed?.call() == false) return;
       _txActive = true;
       _playing = true;
       _playDone = Completer<void>();
