@@ -12119,4 +12119,31 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rfForwardCallsHint => 'p. ej. N0CALL, BG7LZQ-9 (vacío = sin balizas de bajada)';
+
+  @override
+  String get rfBlockMode => 'Cambia a modo «App» primero';
+
+  @override
+  String get rfBlockLink => 'Conecta la radio primero';
+
+  @override
+  String get rfBlockConsent => 'Falta el consentimiento de emisión RF';
+
+  @override
+  String get rfBlockNoSnapshot => 'Lee la configuración en ajustes APRS primero';
+
+  @override
+  String get rfBlockFirmware => 'Solo 8.01.49 original';
+
+  @override
+  String get rfBlockStale => 'Configuración desactualizada, vuelve a leerla';
+
+  @override
+  String get rfBlockInterval => 'Pon el intervalo de baliza de la radio en 0';
+
+  @override
+  String get rfBlockCall => 'El indicativo de la radio no coincide con la app';
+
+  @override
+  String get rfBlockUncertain => 'El último envío es incierto; reconecta y reintenta';
 }

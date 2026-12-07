@@ -181,6 +181,19 @@ class MsgResend {
 /// 四者**互斥**：`app.dart` 按它选一整套外壳，而不是在同一个外壳里叠开关。
 enum AppMode { classic, sheet, lite, satellite }
 
+/// K10 参与公共中继/网关还缺哪些条件（界面逐条显示）。
+enum K10RfBlocker {
+  mode,
+  link,
+  rfConsent,
+  noSnapshot,
+  firmware,
+  stale,
+  interval,
+  call,
+  uncertain,
+}
+
 class AppState extends ChangeNotifier {
   /// 应用版本（用于信标备注、APRSlocus 识别）
   static const appVersion = '2.2.37';
@@ -3825,6 +3838,30 @@ class AppState extends ChangeNotifier {
 
   bool get k10ForwardArmed => _k10ForwardArmed;
   bool get canArmK10Forwarding => _k10RfReady;
+
+  /// 为什么「本次连接参与中继/网关」还开不了：按顺序列缺哪几条，
+  /// 界面直接显示，免得一个灰开关让人猜。
+  List<K10RfBlocker> get k10RfBlockers {
+    final out = <K10RfBlocker>[];
+    if (k10Mode != 'app') out.add(K10RfBlocker.mode);
+    if (!k10.connected || !k10On) out.add(K10RfBlocker.link);
+    if (!hasConsent(ConsentScope.rf)) out.add(K10RfBlocker.rfConsent);
+    final snapshot = k10.aprsSettings.lastSnapshot;
+    if (snapshot == null) {
+      out.add(K10RfBlocker.noSnapshot);
+      return out;
+    }
+    if (!snapshot.supportsTx) out.add(K10RfBlocker.firmware);
+    if (!k10.aprsSettings.isCurrent(snapshot)) {
+      out.add(K10RfBlocker.stale);
+    }
+    if (snapshot.config.value(K10AprsField.interval) != '0') {
+      out.add(K10RfBlocker.interval);
+    }
+    if (_k10LocalCall == null) out.add(K10RfBlocker.call);
+    if (k10.aprsSettings.txUncertain) out.add(K10RfBlocker.uncertain);
+    return out;
+  }
   bool get rfRelayReady => _rfSourceReady(rfRelaySource) &&
       (rfRelaySource != srcK10 || _k10ForwardArmed);
 

@@ -11520,6 +11520,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rfForwardCallsHint => '例如 N0CALL, BG7LZQ-9（留空 = 不转发下行信标）';
+
+  @override
+  String get rfBlockMode => '先切到「App 计时」模式';
+
+  @override
+  String get rfBlockLink => '先连接电台';
+
+  @override
+  String get rfBlockConsent => '缺少「射频发射」授权';
+
+  @override
+  String get rfBlockNoSnapshot => '先到「电台 APRS 设置」读取配置';
+
+  @override
+  String get rfBlockFirmware => '仅支持原厂 8.01.49';
+
+  @override
+  String get rfBlockStale => '配置已过期，重新读取';
+
+  @override
+  String get rfBlockInterval => '电台定时信标需设为 0';
+
+  @override
+  String get rfBlockCall => '电台呼号与 App 不一致';
+
+  @override
+  String get rfBlockUncertain => '上次发射结果不确定，重连后再试';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23037,4 +23064,31 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get rfForwardCallsHint => '例如 N0CALL, BG7LZQ-9（留空 = 不轉發下行信標）';
+
+  @override
+  String get rfBlockMode => '先切到「App 計時」模式';
+
+  @override
+  String get rfBlockLink => '先連接電台';
+
+  @override
+  String get rfBlockConsent => '缺少「射頻發射」授權';
+
+  @override
+  String get rfBlockNoSnapshot => '先到「電台 APRS 設定」讀取設定';
+
+  @override
+  String get rfBlockFirmware => '僅支援原廠 8.01.49';
+
+  @override
+  String get rfBlockStale => '設定已過期，重新讀取';
+
+  @override
+  String get rfBlockInterval => '電台定時信標需設為 0';
+
+  @override
+  String get rfBlockCall => '電台呼號與 App 不一致';
+
+  @override
+  String get rfBlockUncertain => '上次發射結果不確定，重連後再試';
 }

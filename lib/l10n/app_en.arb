@@ -5238,5 +5238,14 @@
   "k10RfTxUnconfirmed": "TX not confirmed; check the radio and connection",
   "rfDigiConfirmTitle": "Enable RF digipeating?",
   "rfDigiConfirmBody": "Packets from other stations will be repeated on RF as-is, occupying the local channel. Make sure it is legal and within your licence. Applies to this connection only.",
-  "rfForwardCallsHint": "e.g. N0CALL, BG7LZQ-9 (empty = no downlink beacons)"
+  "rfForwardCallsHint": "e.g. N0CALL, BG7LZQ-9 (empty = no downlink beacons)",
+  "rfBlockMode": "Switch to App timer mode first",
+  "rfBlockLink": "Connect the radio first",
+  "rfBlockConsent": "RF transmit consent is missing",
+  "rfBlockNoSnapshot": "Read the radio config in APRS settings first",
+  "rfBlockFirmware": "Stock 8.01.49 only",
+  "rfBlockStale": "Config is stale, read it again",
+  "rfBlockInterval": "Set the radio beacon interval to 0",
+  "rfBlockCall": "Radio callsign differs from the app",
+  "rfBlockUncertain": "Last TX result is uncertain; reconnect and retry"
 }

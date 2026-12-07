@@ -12040,4 +12040,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rfForwardCallsHint => 'e.g. N0CALL, BG7LZQ-9 (empty = no downlink beacons)';
+
+  @override
+  String get rfBlockMode => 'Switch to App timer mode first';
+
+  @override
+  String get rfBlockLink => 'Connect the radio first';
+
+  @override
+  String get rfBlockConsent => 'RF transmit consent is missing';
+
+  @override
+  String get rfBlockNoSnapshot => 'Read the radio config in APRS settings first';
+
+  @override
+  String get rfBlockFirmware => 'Stock 8.01.49 only';
+
+  @override
+  String get rfBlockStale => 'Config is stale, read it again';
+
+  @override
+  String get rfBlockInterval => 'Set the radio beacon interval to 0';
+
+  @override
+  String get rfBlockCall => 'Radio callsign differs from the app';
+
+  @override
+  String get rfBlockUncertain => 'Last TX result is uncertain; reconnect and retry';
 }

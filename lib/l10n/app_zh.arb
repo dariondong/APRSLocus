@@ -5924,5 +5924,14 @@
   "k10RfTxUnconfirmed": "发射未确认，请检查电台与连接",
   "rfDigiConfirmTitle": "开启射频中继？",
   "rfDigiConfirmBody": "会把收到的其他台站报文原样转发到射频，占用本地信道；请确认符合当地法规与你的执照范围。只在本次连接有效。",
-  "rfForwardCallsHint": "例如 N0CALL, BG7LZQ-9（留空 = 不转发下行信标）"
+  "rfForwardCallsHint": "例如 N0CALL, BG7LZQ-9（留空 = 不转发下行信标）",
+  "rfBlockMode": "先切到「App 计时」模式",
+  "rfBlockLink": "先连接电台",
+  "rfBlockConsent": "缺少「射频发射」授权",
+  "rfBlockNoSnapshot": "先到「电台 APRS 设置」读取配置",
+  "rfBlockFirmware": "仅支持原厂 8.01.49",
+  "rfBlockStale": "配置已过期，重新读取",
+  "rfBlockInterval": "电台定时信标需设为 0",
+  "rfBlockCall": "电台呼号与 App 不一致",
+  "rfBlockUncertain": "上次发射结果不确定，重连后再试"
 }

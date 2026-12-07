@@ -21175,6 +21175,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'例如 N0CALL, BG7LZQ-9（留空 = 不转发下行信标）'**
   String get rfForwardCallsHint;
+
+  /// No description provided for @rfBlockMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'先切到「App 计时」模式'**
+  String get rfBlockMode;
+
+  /// No description provided for @rfBlockLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'先连接电台'**
+  String get rfBlockLink;
+
+  /// No description provided for @rfBlockConsent.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺少「射频发射」授权'**
+  String get rfBlockConsent;
+
+  /// No description provided for @rfBlockNoSnapshot.
+  ///
+  /// In zh, this message translates to:
+  /// **'先到「电台 APRS 设置」读取配置'**
+  String get rfBlockNoSnapshot;
+
+  /// No description provided for @rfBlockFirmware.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅支持原厂 8.01.49'**
+  String get rfBlockFirmware;
+
+  /// No description provided for @rfBlockStale.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置已过期，重新读取'**
+  String get rfBlockStale;
+
+  /// No description provided for @rfBlockInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台定时信标需设为 0'**
+  String get rfBlockInterval;
+
+  /// No description provided for @rfBlockCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台呼号与 App 不一致'**
+  String get rfBlockCall;
+
+  /// No description provided for @rfBlockUncertain.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次发射结果不确定，重连后再试'**
+  String get rfBlockUncertain;
 }
 
 class _AppLocalizationsDelegate

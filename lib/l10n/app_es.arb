@@ -5238,5 +5238,14 @@
   "k10RfTxUnconfirmed": "TX sin confirmar; comprueba la radio y la conexión",
   "rfDigiConfirmTitle": "¿Activar retransmisión RF?",
   "rfDigiConfirmBody": "Se repetirán por RF paquetes de otras estaciones, ocupando el canal local. Confirma que es legal y entra en tu licencia. Solo para esta conexión.",
-  "rfForwardCallsHint": "p. ej. N0CALL, BG7LZQ-9 (vacío = sin balizas de bajada)"
+  "rfForwardCallsHint": "p. ej. N0CALL, BG7LZQ-9 (vacío = sin balizas de bajada)",
+  "rfBlockMode": "Cambia a modo «App» primero",
+  "rfBlockLink": "Conecta la radio primero",
+  "rfBlockConsent": "Falta el consentimiento de emisión RF",
+  "rfBlockNoSnapshot": "Lee la configuración en ajustes APRS primero",
+  "rfBlockFirmware": "Solo 8.01.49 original",
+  "rfBlockStale": "Configuración desactualizada, vuelve a leerla",
+  "rfBlockInterval": "Pon el intervalo de baliza de la radio en 0",
+  "rfBlockCall": "El indicativo de la radio no coincide con la app",
+  "rfBlockUncertain": "El último envío es incierto; reconecta y reintenta"
 }
