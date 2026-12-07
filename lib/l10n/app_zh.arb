@@ -5953,5 +5953,6 @@
   "clockShowGrid": "显示网格",
   "clockShowBands": "显示波段条件",
   "clockShowStats": "显示收包统计",
-  "clockApply": "应用"
+  "clockApply": "应用",
+  "clockLayoutHamclock": "HamClock 仪表盘"
 }

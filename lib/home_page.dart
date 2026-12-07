@@ -17,6 +17,7 @@ import 'stations_page.dart';
 import 'messages_page.dart';
 import 'packets_page.dart';
 import 'settings_page.dart';
+import 'clock_mode_page.dart';
 import 'settings_pages.dart';
 import 'my_panel.dart';
 import 'weather.dart';
@@ -779,6 +780,8 @@ class _HomePageState extends State<HomePage> {
                 // 设备快捷面板：APRS-IS / APRSNETCN / TNC / 音频一屏切换。
                 // 与 2.0 顶栏那颗同一个入口、同一个面板（[showLinkSheet]）。
                 _quickPanelBtn(),
+                const SizedBox(width: _kTopGap),
+                _clockModeBtn(),
               ],
             );
           },
@@ -786,6 +789,27 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+
+  Widget _clockModeBtn() => Tooltip(
+        message: S.of(context).clockMode,
+        child: ClickCursor(
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => ClockModePage(state: widget.state)),
+            ),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              width: _kTopCtrlH,
+              height: _kTopCtrlH,
+              decoration: BoxDecoration(
+                color: C.cyan.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.schedule_rounded, size: 18, color: C.cyan),
+            ),
+          ),
+        ),
+      );
 
   Widget _searchBox(double width) {
     return Container(

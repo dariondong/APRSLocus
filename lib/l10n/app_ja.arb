@@ -5267,5 +5267,6 @@
   "clockShowGrid": "グリッドを表示",
   "clockShowBands": "バンド状況を表示",
   "clockShowStats": "受信統計を表示",
-  "clockApply": "適用"
+  "clockApply": "適用",
+  "clockLayoutHamclock": "HamClock ボード"
 }

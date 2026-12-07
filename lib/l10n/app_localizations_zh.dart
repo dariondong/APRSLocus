@@ -11609,6 +11609,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clockApply => '应用';
+
+  @override
+  String get clockLayoutHamclock => 'HamClock 仪表盘';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23215,4 +23218,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get clockApply => '套用';
+
+  @override
+  String get clockLayoutHamclock => 'HamClock 儀表板';
 }

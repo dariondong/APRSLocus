@@ -12209,4 +12209,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get clockApply => 'Aplicar';
+
+  @override
+  String get clockLayoutHamclock => 'Panel HamClock';
 }

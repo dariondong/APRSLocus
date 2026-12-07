@@ -104,6 +104,7 @@ class _ClockModePageState extends State<ClockModePage> {
   Widget _layout(BuildContext context, _Palette p, HfNow? hf) {
     final s = S.of(context);
     return switch (cfg.layout) {
+      ClockLayout.hamclock => _hamclock(s, p, hf),
       ClockLayout.classic => _classic(s, p, hf),
       ClockLayout.minimal => _minimal(s, p, hf),
       ClockLayout.retro => _retro(s, p, hf),
@@ -134,6 +135,302 @@ class _ClockModePageState extends State<ClockModePage> {
           child: Icon(icon, size: 20, color: p.fg.withValues(alpha: 0.8)),
         ),
       );
+
+  // ── 0. HamClock 风格仪表盘（参考 BI9BEH 的板子）──
+  Widget _hamclock(S s, _Palette p, HfNow? hf) {
+    final fs = cfg.fontScale;
+    final now = _now.value;
+    final utc = now.toUtc();
+    final off = now.timeZoneOffset;
+    return LayoutBuilder(builder: (context, c) {
+      final compact = c.maxHeight < 560;
+      final pad = compact ? 12.0 : 18.0;
+      return Padding(
+        padding: EdgeInsets.all(pad),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // 顶部：国旗 + 呼号 + 网格
+          Row(children: [
+            _flag(p, compact ? 34 : 44),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  st.myFullCall,
+                  style: TextStyle(
+                    fontSize: (compact ? 44 : 62) * fs,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 2,
+                    color: const Color(0xFF8B7CFF),
+                    shadows: const [Shadow(color: Color(0xFF3B2FBF), offset: Offset(0, 2))],
+                  ),
+                ),
+              ),
+            ),
+            if (cfg.showGrid && st.myGrid.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Text(st.myGrid,
+                  style: _font(p, (compact ? 14 : 18) * fs,
+                      c: const Color(0xFFFFA630), w: FontWeight.w700, spacing: 1)),
+            ],
+          ]),
+          SizedBox(height: compact ? 8 : 12),
+          // 时钟区 + 指数卡
+          Expanded(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(
+                flex: 5,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  _hamClockLine('UTC', '${utc.hour.toString().padLeft(2, '0')}:${utc.minute.toString().padLeft(2, '0')}:${utc.second.toString().padLeft(2, '0')}',
+                      const Color(0xFF3EDBF0), _zone(off), fs, compact),
+                  SizedBox(height: compact ? 6 : 10),
+                  _hamClockLine('LOC', '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}',
+                      const Color(0xFFFF3EC8), _zone(off, local: true), fs, compact),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 4,
+                child: Column(children: [
+                  Expanded(
+                    child: Row(children: [
+                      Expanded(child: _statCard('SFI', hf?.sfi ?? '--', const Color(0xFF19C3E6), fs, compact)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _statCard('SUN', hf?.sunspots ?? '--', const Color(0xFF2E7BFF), fs, compact)),
+                    ]),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: Row(children: [
+                      Expanded(child: _statCard('K', hf?.kIndex ?? '--', const Color(0xFFD62EC8), fs, compact)),
+                      const SizedBox(width: 8),
+                      Expanded(child: _statCard('A', hf?.aIndex ?? '--', const Color(0xFF8B5CF6), fs, compact)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+          SizedBox(height: compact ? 8 : 10),
+          // 波段条件
+          if (cfg.showBands) _bandChips(hf, fs, compact),
+          SizedBox(height: compact ? 6 : 8),
+          // 七日报：日期 + 日出/日落
+          _forecast(s, p, fs, compact),
+        ]),
+      );
+    });
+  }
+
+  Widget _flag(_Palette p, double h) => Container(
+        width: h * 1.5,
+        height: h,
+        decoration: BoxDecoration(
+          color: const Color(0xFFDE2910),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: p.fg.withValues(alpha: 0.25)),
+        ),
+        child: Stack(children: [
+          Positioned(
+            left: h * 0.14,
+            top: h * 0.18,
+            child: Icon(Icons.star_rounded, color: const Color(0xFFFFDE00), size: h * 0.34),
+          ),
+          Positioned(
+            left: h * 0.12,
+            top: h * 0.5,
+            child: Row(children: [
+              Icon(Icons.star_rounded, color: const Color(0xFFFFDE00), size: h * 0.16),
+              SizedBox(width: h * 0.04),
+              Icon(Icons.star_rounded, color: const Color(0xFFFFDE00), size: h * 0.16),
+            ]),
+          ),
+        ]),
+      );
+
+  Widget _hamClockLine(String label, String time, Color color, String zone,
+      double fs, bool compact) =>
+      Row(children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              color: color,
+              child: Text(label,
+                  style: TextStyle(
+                      color: const Color(0xFF06121C),
+                      fontSize: (compact ? 10 : 13) * fs,
+                      fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(height: 2),
+            Text(zone,
+                style: _font(const _Palette(Color(0xFF070B10), Color(0xFF8FA6BB),
+                    Color(0xFF8FA6BB), Color(0xFF8FA6BB)), 9 * fs,
+                    c: Color(0xFF8FA6BB))),
+          ],
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(time,
+                style: TextStyle(
+                    color: color,
+                    fontSize: (compact ? 54 : 72) * fs,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    shadows: [Shadow(color: color.withValues(alpha: 0.45), blurRadius: 12)])),
+          ),
+        ),
+      ]);
+
+  Widget _statCard(String label, String value, Color color, double fs, bool compact) =>
+      Container(
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 4 : 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: color.withValues(alpha: 0.45)),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value,
+                  style: TextStyle(
+                      color: color,
+                      fontSize: (compact ? 26 : 34) * fs,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()])),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(label,
+              style: _font(const _Palette(Color(0xFF070B10), Color(0xFF9FB3C8),
+                  Color(0xFF9FB3C8), Color(0xFF9FB3C8)), (compact ? 9 : 11) * fs,
+                  c: const Color(0xFF9FB3C8), w: FontWeight.w700, spacing: 1)),
+        ]),
+      );
+
+  static const _bands = ['40m', '30m', '20m', '17m', '15m', '12m', '10m'];
+
+  Widget _bandChips(HfNow? hf, double fs, bool compact) {
+    String cond(String band) {
+      final src = switch (band) {
+        '40m' || '30m' => hf?.band('80m-40m') ?? hf?.band('30m-20m'),
+        '20m' => hf?.band('30m-20m'),
+        '17m' || '15m' => hf?.band('17m-15m'),
+        _ => hf?.band('12m-10m'),
+      };
+      return src?.best ?? '';
+    }
+
+    Color colorOf(String c) {
+      final u = c.toUpperCase();
+      if (u.contains('GOOD')) return const Color(0xFF35D07F);
+      if (u.contains('FAIR')) return const Color(0xFFE8D44D);
+      if (u.contains('POOR') || u.contains('CLOSED')) return const Color(0xFFE5484D);
+      return const Color(0xFF4B5563);
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (final b in _bands)
+          Expanded(
+            child: Container(
+              height: (compact ? 26 : 34) * fs,
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colorOf(cond(b)),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(b,
+                  style: TextStyle(
+                      color: const Color(0xFF08111A),
+                      fontSize: (compact ? 10 : 12) * fs,
+                      fontWeight: FontWeight.w800)),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _forecast(S s, _Palette p, double fs, bool compact) {
+    final lat = st.myLat ?? 0, lng = st.myLng ?? 0;
+    final today = DateTime.now();
+    final items = <Widget>[];
+    for (var i = 0; i < 7; i++) {
+      final d = DateTime(today.year, today.month, today.day + i);
+      final sun = _sunTimes(d, lat, lng);
+      final label = i == 0 ? 'NOW' : _weekday(s, d);
+      items.add(Expanded(
+        child: Column(children: [
+          Text(label, style: _font(p, (compact ? 9 : 11) * fs, w: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text('${d.month}/${d.day}', style: _font(p, (compact ? 8 : 10) * fs, c: p.dim)),
+          const SizedBox(height: 2),
+          Text('☀ ${_hm(sun.$1)}', style: _font(p, (compact ? 8 : 10) * fs, c: const Color(0xFFFFC857))),
+          Text('☾ ${_hm(sun.$2)}', style: _font(p, (compact ? 8 : 10) * fs, c: const Color(0xFF9AD0FF))),
+        ]),
+      ));
+    }
+    return Row(children: items);
+  }
+
+  String _hm(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  String _weekday(S s, DateTime d) {
+    const zh = ['一', '二', '三', '四', '五', '六', '日'];
+    return '周${zh[d.weekday - 1]}';
+  }
+
+  String _zone(Duration off, {bool local = false}) {
+    final sign = off.isNegative ? '-' : '+';
+    final h = off.inHours.abs().toString().padLeft(2, '0');
+    final m = (off.inMinutes.abs() % 60).toString().padLeft(2, '0');
+    return local ? '$sign$h:$m' : '$sign$h';
+  }
+
+  /// 简化 NOAA 日出/日落（分钟精度，用于信息板展示）。
+  (DateTime, DateTime) _sunTimes(DateTime date, double lat, double lng) {
+    final n = date.difference(DateTime(date.year, 1, 1)).inDays + 1;
+    double rad(double d) => d * math.pi / 180;
+    final gamma = 2 * math.pi / 365 * (n - 1);
+    final eqTime = 229.18 *
+        (0.000075 +
+            0.001868 * math.cos(gamma) -
+            0.032077 * math.sin(gamma) -
+            0.014615 * math.cos(2 * gamma) -
+            0.040849 * math.sin(2 * gamma));
+    final decl = 0.006918 -
+        0.399912 * math.cos(gamma) +
+        0.070257 * math.sin(gamma) -
+        0.006758 * math.cos(2 * gamma) +
+        0.000907 * math.sin(2 * gamma) -
+        0.002697 * math.cos(3 * gamma) +
+        0.00148 * math.sin(3 * gamma);
+    final cosHa = (math.cos(rad(90.833)) / (math.cos(rad(lat)) * math.cos(decl))) -
+        math.tan(rad(lat)) * math.tan(decl);
+    if (cosHa < -1 || cosHa > 1) {
+      // 极昼/极夜：给个近似，不让信息板空着。
+      return (DateTime(date.year, date.month, date.day, 6), DateTime(date.year, date.month, date.day, 18));
+    }
+    final ha = math.acos(cosHa) * 180 / math.pi;
+    final sunriseUtc = 720 - 4 * (lng + ha) - eqTime;
+    final sunsetUtc = 720 - 4 * (lng - ha) - eqTime;
+    DateTime local(double minutes) {
+      final base = DateTime.utc(date.year, date.month, date.day).add(Duration(minutes: minutes.round()));
+      return base.toLocal();
+    }
+    return (local(sunriseUtc), local(sunsetUtc));
+  }
 
   // ── A. 经典双栏 ──
   Widget _classic(S s, _Palette p, HfNow? hf) {
@@ -520,6 +817,7 @@ class _ClockConfigSheetState extends State<_ClockConfigSheet> {
                 value: _c.layout,
                 options: ClockLayout.values,
                 labelOf: (v) => switch (v) {
+                  ClockLayout.hamclock => s.clockLayoutHamclock,
                   ClockLayout.classic => s.clockLayoutClassic,
                   ClockLayout.minimal => s.clockLayoutMinimal,
                   ClockLayout.retro => s.clockLayoutRetro,

@@ -10,7 +10,6 @@ import 'desktop_metrics.dart';
 import 'models.dart';
 import 'coord_format.dart';
 import 'widgets.dart';
-import 'clock_mode_page.dart';
 import 'settings_widgets.dart';
 import 'garmin_page.dart';
 import 'hr_card.dart';
@@ -3356,17 +3355,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
               if (ThemeController.instance.active.overridesColor('primary'))
                 SettingsHint(S.of(context).themeFixedPrimary, color: C.orange),
               _uiMaterialSelector(st),
-              SettingsNavRow(
-                title: S.of(context).clockMode,
-                subtitle: S.of(context).clockModeDesc,
-                icon: Icons.schedule_rounded,
-                color: C.cyan,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ClockModePage(state: st),
-                  ),
-                ),
-              ),
               SettingsSwitch(
                 S.of(context).autoPerf,
                 value: st.autoPerfMode,
