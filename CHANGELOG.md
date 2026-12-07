@@ -8,6 +8,8 @@
 - **发射与喂位置提到 K10 主页**：手动发信标 / 短信、自动发射设置、手机位置→电台，都从「电台 APRS 设置」子页挪到 K10 设备页；APRS 设置子页只留电台参数。
 - **链路快捷面板**：加上 K10 与 APRSlocus 盒子入口，直达设备页。
 
+- **K10 主页发射卡与双模式互联**：手动发信标/短信、自动发射设置、手机位置→电台都挪到 K10 设备页；新增「电台主导（自动喂位置，电台自己发）/ App 主导（实验，App 计时、K10 当射频输出）」两种互联模式，设备页可切换。
+
 ## [2.2.36] - 2026-12-07 (English)
 
 ### Fixed / Changed
@@ -15,6 +17,8 @@
 - **Manual report now follows K10 transmission too**: with follow mode on, tapping "Report now" on the home page also sends a K10 frame (previously only automatic beacons did).
 - **Transmit and feed-position moved to the K10 main page**: manual beacon/message, automatic transmit settings and phone-position-to-radio now live on the K10 device page; the APRS settings subpage keeps radio parameters only.
 - **Link quick panel**: added K10 and APRSlocus box entries that open their device pages directly.
+
+- **K10 main-page transmit card and dual interop modes**: manual beacon/message, automatic transmit settings and phone-position-to-radio moved to the K10 device page; added "radio-led" (auto-feed position, the radio beacons itself) and "app-led" (experimental: the app owns timing and the K10 acts as RF output) modes, switchable on that page.
 
 ## [2.2.35] - 2026-12-07
 
