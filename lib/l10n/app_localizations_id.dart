@@ -11962,4 +11962,25 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get autoPerfHint => 'Saat frame sering drop, kaca buram dan animasi pulsa dimatikan; pulih lagi setelah frame stabil. Matikan untuk selalu memakai tampilan saat ini.';
+
+  @override
+  String get k10InteropTitle => 'Integrasi K10';
+
+  @override
+  String get k10InteropMode => 'Siapa yang beacon';
+
+  @override
+  String get k10ModeRadio => 'Radio memancar (disarankan)';
+
+  @override
+  String get k10ModeApp => 'Timer aplikasi (eksperimental)';
+
+  @override
+  String get k10AutoFeed => 'Sinkron posisi otomatis';
+
+  @override
+  String get k10AutoFeedHint => 'Saat terhubung, posisi ponsel dikirim ke radio tiap 30 dtk (layar radio menampilkan titik); beacon tetap memakai interval radio.';
+
+  @override
+  String get k10AppModeHint => 'Aplikasi mengatur waktu dan paket; K10 hanya memancar RF (hanya 8.01.49). Setel interval beacon radio ke 0.';
 }

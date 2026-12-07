@@ -11567,4 +11567,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get autoPerfHint => 'フレーム落ちが続くと磨砂ガラスとパルスアニメを自動で止め、回復後に戻します。オフにすると現在の見た目を維持します。';
+
+  @override
+  String get k10InteropTitle => 'K10 連携';
+
+  @override
+  String get k10InteropMode => 'ビーコン送信の主体';
+
+  @override
+  String get k10ModeRadio => '無線機が送信（推奨）';
+
+  @override
+  String get k10ModeApp => 'アプリ計時（実験）';
+
+  @override
+  String get k10AutoFeed => '位置を自動同期';
+
+  @override
+  String get k10AutoFeedHint => '接続中は 30 秒ごとにスマホの位置を無線機へ書き込みます（無線機の画面に表示）。ビーコンは無線機自身の周期で送信します。';
+
+  @override
+  String get k10AppModeHint => '計時とパケット生成はアプリ、K10 は RF 出力のみ（純正 8.01.49 限定）。無線機側の定時ビーコンは 0 にしてください。';
 }

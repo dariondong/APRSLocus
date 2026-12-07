@@ -11944,4 +11944,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoPerfHint => 'When frames keep dropping, frosted glass and pulse animations turn off; they come back when the frame rate recovers. Turn this off to keep the current look always.';
+
+  @override
+  String get k10InteropTitle => 'K10 integration';
+
+  @override
+  String get k10InteropMode => 'Who beacons';
+
+  @override
+  String get k10ModeRadio => 'Radio beacons (recommended)';
+
+  @override
+  String get k10ModeApp => 'App timer (experimental)';
+
+  @override
+  String get k10AutoFeed => 'Auto-sync position to radio';
+
+  @override
+  String get k10AutoFeedHint => 'While connected, push the phone position into the radio every 30 s (the radio screen shows the current point); beacons still use the radio’s own interval.';
+
+  @override
+  String get k10AppModeHint => 'The app owns timing and packets; the K10 only acts as RF output (stock 8.01.49 only). Set the radio’s own beacon interval to 0.';
 }

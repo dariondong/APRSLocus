@@ -57,6 +57,11 @@ class K10AprsCps {
   ({int command, int? address, Completer<Uint8List> result})? _pending;
 
   bool get busy => _busy;
+  K10AprsSnapshot? _lastSnapshot;
+
+  /// 最近一次 read()/save() 拿到的电台配置；自动喂位置/主页卡片复用，
+  /// 不必每 30 秒重读一遍配置。
+  K10AprsSnapshot? get lastSnapshot => _lastSnapshot;
   bool get txUncertain => _txUncertain;
 
   bool isCurrent(K10AprsSnapshot snapshot) =>
@@ -64,6 +69,7 @@ class K10AprsCps {
 
   void linkClosed() {
     _generation++;
+    _lastSnapshot = null;
     _txUncertain = false;
     _reject(K10AprsFailure.disconnected);
   }

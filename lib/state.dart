@@ -3680,6 +3680,48 @@ class AppState extends ChangeNotifier {
   /// K10 独立计时的间隔（秒）；实际发射还会受电台「最短信标间隔」限制。
   int k10AutoIntervalSec = 300;
 
+  /// K10 互联模式：'radio' = 电台自己发信标（App 只喂位置）；
+  /// 'app' = App 主导计时、K10 当射频输出（实验，仅 8.01.49）。
+  String k10Mode = 'radio';
+
+  /// 电台模式时，把手机定位自动写给电台的屏幕/菜单（30 秒节流）。
+  bool k10AutoFeed = true;
+  DateTime? _lastK10FeedAt;
+
+  void setK10Mode(String v) {
+    final m = v == 'app' ? 'app' : 'radio';
+    if (k10Mode == m) return;
+    k10Mode = m;
+    k10.stopAutoBeacon();
+    persist();
+    _notify();
+  }
+
+  void setK10AutoFeed(bool v) {
+    if (k10AutoFeed == v) return;
+    k10AutoFeed = v;
+    persist();
+    _notify();
+  }
+
+  /// 电台主导模式：位置更新后自动同步给电台（30 秒节流），
+  /// 让电台屏幕与 App 的位置一致，用户不用再点「喂位置」。
+  void _maybeFeedK10Position() {
+    if (k10Mode != 'radio' || !k10AutoFeed || !k10On || !k10.connected) return;
+    if (!canK10Transmit) return;
+    final snapshot = k10.aprsSettings.lastSnapshot;
+    if (snapshot == null) return;
+    final now = DateTime.now();
+    final last = _lastK10FeedAt;
+    if (last != null && now.difference(last).inSeconds < 30) return;
+    final lat = myLat, lng = myLng;
+    if (lat == null || lng == null || !myPositionReportable) return;
+    _lastK10FeedAt = now;
+    unawaited(k10.aprsSettings
+        .syncPosition(snapshot, K10AprsPhoneFix(lat, lng, myAlt))
+        .catchError((_) {}));
+  }
+
   bool _k10PositionReadyNow() =>
       myPositionReportable &&
       myLat != null &&
@@ -6282,6 +6324,8 @@ class AppState extends ChangeNotifier {
     autoPerfMode = true;
     k10AutoFollow = false;
     k10AutoIntervalSec = 300;
+    k10Mode = 'radio';
+    k10AutoFeed = true;
     powerSave = false;
     powerSaveNotice = true;
     lowBatteryAsk = true;
@@ -7219,6 +7263,9 @@ class AppState extends ChangeNotifier {
       loc.mode = locationMode;
       gpsIntervalSec = p.getInt('gpsIntervalSec') ?? gpsIntervalSec;
       k10AutoFollow = p.getBool('k10AutoFollow') ?? k10AutoFollow;
+      final mode = p.getString('k10Mode');
+      k10Mode = mode == 'app' ? 'app' : 'radio';
+      k10AutoFeed = p.getBool('k10AutoFeed') ?? k10AutoFeed;
       k10AutoIntervalSec =
           (p.getInt('k10AutoIntervalSec') ?? k10AutoIntervalSec).clamp(30, 3600);
       gpsAdaptive = p.getBool('gpsAdaptive') ?? gpsAdaptive;
@@ -7734,6 +7781,8 @@ class AppState extends ChangeNotifier {
     await p.setBool('gpsAdaptive', gpsAdaptive);
     await p.setBool('autoPerfMode', autoPerfMode);
     await p.setBool('k10AutoFollow', k10AutoFollow);
+    await p.setString('k10Mode', k10Mode);
+    await p.setBool('k10AutoFeed', k10AutoFeed);
     await p.setInt('k10AutoIntervalSec', k10AutoIntervalSec);
     await p.setBool('powerSave', powerSave);
     await p.setBool('powerSaveNotice', powerSaveNotice);
@@ -10529,6 +10578,7 @@ class AppState extends ChangeNotifier {
         speed: speed,
         accuracy: accuracy,
       );
+      _maybeFeedK10Position();
     }
 
     // 传感器辅助：拉一次最新的加速度计/指南针状态。

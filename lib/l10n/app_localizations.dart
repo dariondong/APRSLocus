@@ -20989,6 +20989,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'检测到持续掉帧时自动关闭磨砂玻璃与脉冲动画，帧率恢复后自动还原；关掉则始终用当前画质。'**
   String get autoPerfHint;
+
+  /// No description provided for @k10InteropTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'K10 互联'**
+  String get k10InteropTitle;
+
+  /// No description provided for @k10InteropMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'谁来发信标'**
+  String get k10InteropMode;
+
+  /// No description provided for @k10ModeRadio.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台自己发（推荐）'**
+  String get k10ModeRadio;
+
+  /// No description provided for @k10ModeApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'App 计时（实验）'**
+  String get k10ModeApp;
+
+  /// No description provided for @k10AutoFeed.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动同步位置到电台'**
+  String get k10AutoFeed;
+
+  /// No description provided for @k10AutoFeedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台连上后，每 30 秒把手机定位写进电台（电台屏幕/菜单能看到当前点）；信标仍由电台自己的周期发。'**
+  String get k10AutoFeedHint;
+
+  /// No description provided for @k10AppModeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'App 负责计时与组报文，K10 只当射频输出（仅原厂 8.01.49）；电台自己的定时信标要设为 0。'**
+  String get k10AppModeHint;
 }
 
 class _AppLocalizationsDelegate
