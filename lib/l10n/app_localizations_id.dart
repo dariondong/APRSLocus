@@ -3442,6 +3442,20 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10AprsFixed => 'Posisi suar tetap';
 
   @override
+  String get k10AprsPositionFieldsHint =>
+      'Koordinat dan ketinggian ini adalah pengaturan beacon tetap yang disimpan radio, bukan pembacaan GPS radio langsung. Memilih GPS radio atau posisi ponsel tidak memperbarui kolom ini. Kosong berarti belum diatur atau tidak valid.';
+
+  @override
+  String get k10AprsAppPosition => 'Posisi APP valid saat ini';
+
+  @override
+  String get k10AprsFillFixedPosition => 'Isi beacon tetap dari posisi APP';
+
+  @override
+  String get k10AprsFillFixedHint =>
+      'Hanya mengisi draf: tidak mengubah sumber, memancarkan, atau menyimpan. Untuk beacon tetap, pilih Posisi suar tetap lalu simpan. Untuk posisi ponsel, pilih sumber tersebut, simpan, lalu sinkronkan.';
+
+  @override
   String get k10AprsPhone => 'Posisi ponsel';
 
   @override

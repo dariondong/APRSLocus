@@ -6224,6 +6224,30 @@ abstract class AppLocalizations {
   /// **'固定信标位置'**
   String get k10AprsFixed;
 
+  /// No description provided for @k10AprsPositionFieldsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'下面经纬度和海拔来自电台保存的固定信标配置，不是机身 GPS 实时读数。选择电台 GPS 或手机位置不会自动更新这些字段；空值表示该固定字段未设置或无效。'**
+  String get k10AprsPositionFieldsHint;
+
+  /// No description provided for @k10AprsAppPosition.
+  ///
+  /// In zh, this message translates to:
+  /// **'APP 当前有效定位'**
+  String get k10AprsAppPosition;
+
+  /// No description provided for @k10AprsFillFixedPosition.
+  ///
+  /// In zh, this message translates to:
+  /// **'用 APP 当前位置填写固定信标'**
+  String get k10AprsFillFixedPosition;
+
+  /// No description provided for @k10AprsFillFixedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只填写草稿，不改变位置来源，不发射也不保存。固定信标请选「固定信标位置」后保存；手机位置请选对应来源、保存后再同步。'**
+  String get k10AprsFillFixedHint;
+
   /// No description provided for @k10AprsPhone.
   ///
   /// In zh, this message translates to:

@@ -114,6 +114,12 @@ class _SettingsState extends ChangeNotifier implements AppState {
   final K10Link k10;
 
   @override
+  double? myLat, myLng, myAlt;
+
+  @override
+  bool myPositionReportable = false;
+
+  @override
   String? deviceBoundBy(String? deviceId) => null;
 
   @override
@@ -166,6 +172,144 @@ Future<void> _pumpRadio(WidgetTester tester) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('数字半球按原厂固件回落为北纬东经，原始配置保持不变', () {
+    final bytes = Uint8List(256);
+    ByteData.sublistView(bytes)
+      ..setUint32(0x14, 40, Endian.little)
+      ..setUint32(0x18, 24550000, Endian.little)
+      ..setUint32(0x1c, 118080000, Endian.little);
+    for (final direction in [0, 1]) {
+      bytes[0x20] = bytes[0x21] = direction;
+      final config = K10AprsConfig(bytes);
+      expect(config.value(K10AprsField.latitude), '24.916667');
+      expect(config.value(K10AprsField.longitude), '118.133333');
+      expect(config.value(K10AprsField.altitude), '40');
+      expect(config.copyBytes(), bytes);
+      final unrelated = config.edit({K10AprsField.symbol: '27'}).copyBytes();
+      expect(unrelated[0x20], direction);
+      expect(unrelated[0x21], direction);
+      final edited = config.edit({
+        K10AprsField.latitude: '24.916667',
+        K10AprsField.longitude: '118.133333',
+      });
+      expect(edited.copyBytes()[0x20], 'N'.codeUnitAt(0));
+      expect(edited.copyBytes()[0x21], 'E'.codeUnitAt(0));
+    }
+  });
+
+  test('字母半球格式继续支持，未初始化或无效坐标仍显示为空', () {
+    final bytes = Uint8List(256);
+    final view = ByteData.sublistView(bytes)
+      ..setUint32(0x18, 31123456, Endian.little)
+      ..setUint32(0x1c, 120490200, Endian.little);
+    for (final directions in ['NE', 'SW']) {
+      bytes[0x20] = directions.codeUnitAt(0);
+      bytes[0x21] = directions.codeUnitAt(1);
+      final config = K10AprsConfig(bytes);
+      final prefix = directions == 'NE' ? '' : '-';
+      expect(config.value(K10AprsField.latitude), '${prefix}31.205760');
+      expect(config.value(K10AprsField.longitude), '${prefix}120.817000');
+    }
+    bytes[0x20] = bytes[0x21] = 0xff;
+    expect(K10AprsConfig(bytes).value(K10AprsField.latitude), isEmpty);
+    expect(K10AprsConfig(bytes).value(K10AprsField.longitude), isEmpty);
+    bytes[0x20] = bytes[0x21] = 0;
+    view.setUint32(0x18, 24600000, Endian.little);
+    view.setUint32(0x1c, 180000001, Endian.little);
+    expect(K10AprsConfig(bytes).value(K10AprsField.latitude), isEmpty);
+    expect(K10AprsConfig(bytes).value(K10AprsField.longitude), isEmpty);
+  });
+
+  testWidgets('读取固定位置并显示 APP 实时定位，填入只改草稿且保存后可读回', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio();
+    ByteData.sublistView(radio.data)
+      ..setUint32(0x14, 40, Endian.little)
+      ..setUint32(0x18, 24550000, Endian.little)
+      ..setUint32(0x1c, 118080000, Endian.little);
+    final link = K10Link(transport: radio);
+    final state = _SettingsState(link)
+      ..myLat = -31.20576
+      ..myLng = -120.817
+      ..myAlt = 38
+      ..myPositionReportable = true;
+    await link.connect(k10TestRadio);
+    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpAndSettle();
+    final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
+    await tester.tap(find.text(strings.k10AprsRead));
+    await _pumpRadio(tester);
+    await tester.tap(find.text(strings.k10AprsBeacon));
+    await tester.pumpAndSettle();
+    String fieldValue(K10AprsField field, int revision) {
+      final form = find.byKey(
+        ValueKey<(K10AprsField, int, String?)>((field, revision, null)),
+      );
+      final editable = find.descendant(
+        of: form,
+        matching: find.byType(EditableText),
+      );
+      return tester.widget<EditableText>(editable).controller.text;
+    }
+
+    expect(fieldValue(K10AprsField.latitude, 1), '24.916667');
+    expect(fieldValue(K10AprsField.longitude, 1), '118.133333');
+    expect(fieldValue(K10AprsField.altitude, 1), '40');
+    expect(find.text('-31.205760°, -120.817000°'), findsOneWidget);
+    expect(find.text(strings.k10AprsPositionFieldsHint), findsOneWidget);
+    final fill = find.byKey(const ValueKey('k10-fill-fixed-position'));
+    await tester.ensureVisible(fill);
+    await tester.pumpAndSettle();
+    await tester.tap(fill);
+    await tester.pumpAndSettle();
+    expect(fieldValue(K10AprsField.latitude, 2), '-31.205760');
+    expect(fieldValue(K10AprsField.longitude, 2), '-120.817000');
+    expect(fieldValue(K10AprsField.altitude, 2), '38');
+    expect(radio.data[5], 0);
+    expect(radio.writes, isEmpty);
+    expect(radio.transmitted, isEmpty);
+    final save = find.text(strings.k10AprsWrite).first;
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await _pumpRadio(tester);
+    expect(radio.data[0x20], 'S'.codeUnitAt(0));
+    expect(radio.data[0x21], 'W'.codeUnitAt(0));
+    expect(radio.data[5], 0);
+    expect(fieldValue(K10AprsField.latitude, 3), '-31.205760');
+    expect(fieldValue(K10AprsField.longitude, 3), '-120.817000');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await link.disconnect();
+    state.dispose();
+  });
+
+  testWidgets('缓存位置和无定位不开放填写，也不伪装成电台 GPS 数据', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio()..data.fillRange(0x14, 0x22, 0xff);
+    final link = K10Link(transport: radio);
+    final state = _SettingsState(link)
+      ..myLat = 24
+      ..myLng = 118;
+    await link.connect(k10TestRadio);
+    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpAndSettle();
+    final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
+    await tester.tap(find.text(strings.k10AprsRead));
+    await _pumpRadio(tester);
+    await tester.tap(find.text(strings.k10AprsBeacon));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.k10AprsNoFix), findsOneWidget);
+    final button = tester.widget<SettingsActionButton>(
+      find.byKey(const ValueKey('k10-fill-fixed-position')),
+    );
+    expect(button.onPressed, isNull);
+    expect(radio.writes, isEmpty);
+    expect(radio.transmitted, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await link.disconnect();
+    state.dispose();
+  });
 
   const txFields = {
     K10AprsField.localCall: 'N0CALL',
@@ -327,9 +471,13 @@ void main() {
     final link = K10Link(transport: radio);
     final state = _SettingsState(link);
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(
-      Scaffold(body: SingleChildScrollView(child: K10TxCard(state: state))),
-    ));
+    await tester.pumpWidget(
+      _settingsApp(
+        Scaffold(
+          body: SingleChildScrollView(child: K10TxCard(state: state)),
+        ),
+      ),
+    );
     // 卡片进入时异步读取电台配置；给它几拍把结果画出来。
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -426,7 +574,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final radio = _CpsRadio(version: '8.02.16')..data[6] = 255;
     final link = K10Link(transport: radio);
-    final state = _SettingsState(link);
+    final state = _SettingsState(link)
+      ..myLat = 24
+      ..myLng = 118
+      ..myPositionReportable = true;
     await link.connect(k10TestRadio);
     await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
     await tester.pumpAndSettle();
@@ -440,6 +591,14 @@ void main() {
     );
     expect(picker.value, 255);
     expect(picker.onChanged, isNull);
+    expect(
+      tester
+          .widget<SettingsActionButton>(
+            find.byKey(const ValueKey('k10-fill-fixed-position')),
+          )
+          .onPressed,
+      isNull,
+    );
     expect(radio.writes, isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
     await link.disconnect();

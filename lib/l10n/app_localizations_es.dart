@@ -3461,6 +3461,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10AprsFixed => 'Posición fija de la baliza';
 
   @override
+  String get k10AprsPositionFieldsHint =>
+      'Estas coordenadas y altitud son la configuración fija guardada en la radio, no lecturas GPS en directo. Seleccionar GPS de la radio o posición del teléfono no actualiza estos campos. En blanco significa sin configurar o no válido.';
+
+  @override
+  String get k10AprsAppPosition => 'Posición válida actual de la APP';
+
+  @override
+  String get k10AprsFillFixedPosition =>
+      'Rellenar baliza fija con la posición de la APP';
+
+  @override
+  String get k10AprsFillFixedHint =>
+      'Solo rellena el borrador: no cambia la fuente, transmite ni guarda. Para una baliza fija, selecciona Posición fija de la baliza y guarda. Para usar el teléfono, selecciona esa fuente, guarda y sincroniza.';
+
+  @override
   String get k10AprsPhone => 'Posición del teléfono';
 
   @override

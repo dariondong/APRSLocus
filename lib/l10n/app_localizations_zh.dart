@@ -3295,6 +3295,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10AprsFixed => '固定信標位置';
 
   @override
+  String get k10AprsPositionFieldsHint =>
+      '下面经纬度和海拔来自电台保存的固定信标配置，不是机身 GPS 实时读数。选择电台 GPS 或手机位置不会自动更新这些字段；空值表示该固定字段未设置或无效。';
+
+  @override
+  String get k10AprsAppPosition => 'APP 当前有效定位';
+
+  @override
+  String get k10AprsFillFixedPosition => '用 APP 当前位置填写固定信标';
+
+  @override
+  String get k10AprsFillFixedHint =>
+      '只填写草稿，不改变位置来源，不发射也不保存。固定信标请选「固定信标位置」后保存；手机位置请选对应来源、保存后再同步。';
+
+  @override
   String get k10AprsPhone => '手機位置';
 
   @override
@@ -14837,6 +14851,20 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10AprsFixed => '固定信標位置';
+
+  @override
+  String get k10AprsPositionFieldsHint =>
+      '以下經緯度與海拔來自電台儲存的固定信標設定，不是機身 GPS 即時讀數。選擇電台 GPS 或手機位置不會自動更新這些欄位；空白表示固定欄位未設定或無效。';
+
+  @override
+  String get k10AprsAppPosition => 'APP 目前有效定位';
+
+  @override
+  String get k10AprsFillFixedPosition => '以 APP 目前位置填入固定信標';
+
+  @override
+  String get k10AprsFillFixedHint =>
+      '只填入草稿，不變更位置來源，不發射也不儲存。固定信標請選「固定信標位置」後儲存；手機位置請選對應來源、儲存後再同步。';
 
   @override
   String get k10AprsPhone => '手機位置';
