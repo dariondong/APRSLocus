@@ -53,6 +53,7 @@ import 'gps_adaptive.dart';
 import 'perf_guard.dart';
 import 'k10.dart';
 import 'k10_aprs_cps.dart';
+import 'k10_aprs_settings.dart';
 import 'k10_aprs_tx.dart';
 import 'pkwdwpl.dart';
 // ⚠ 外接 GPS 的定位类型（NmeaFix）**定义在 nmea.dart**，而 nmea_gps.dart
