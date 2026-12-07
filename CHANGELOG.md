@@ -1,5 +1,17 @@
 # 更新日志
 
+## [2.2.35] - 2026-12-07
+
+### 新增
+
+- **主界面「已连接设备」快捷卡**：连上 TNC / 音频（含 IC-705 局域网）/ 泉盛 K10 Pro / 航点 / 外接 GPS / APRSlocus 盒子后，地图页左上浮层列会自动出现一张卡片（与 On-Air Friends 卡片同一套样式），点一下直接进对应设备页。没连的链路不出现，不占位置。
+
+## [2.2.35] - 2026-12-07 (English)
+
+### Added
+
+- **Connected-device shortcuts on the main screen**: once a TNC, audio link (including IC-705 over LAN), Quansheng K10 Pro, waypoint link, external GPS or APRSlocus box is connected, a card appears in the map page's left rail (same style as the On-Air Friends card) and opens the matching device page in one tap. Disconnected links are not shown.
+
 ## [2.2.34] - 2026-12-07
 
 ### 新增
