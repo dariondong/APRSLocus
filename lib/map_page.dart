@@ -23,6 +23,7 @@ import 'coord.dart';
 import 'coord_format.dart';
 import 'map_rail.dart';
 import 'map_toolbar.dart';
+import 'device_quick_chip.dart';
 import 'material.dart';
 import 'onair.dart';
 import 'onair_page.dart';
@@ -997,6 +998,10 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           // On-Air Friends：只连服务器（APRS-IS / APRSNETCN）且呼号合法时
                           // 才有。摆在**这一列的最后一个**：它出现 / 消失不会把上面的心
                           // 率、计数、沉浸入口推来推去（那正是「控件被重排」的那类毛病）。
+                          // 已连接的设备：一链一行，点一下直接进设备页。
+                          // 放在 OnAir 之前，OnAir 仍然压在这列最后（出现/消失
+                          // 不会把上面推来推去的那条规则不变）。
+                          ...deviceQuickChips(context, widget.state),
                           if (widget.state.onAirVisible)
                             OnAirChip(state: widget.state),
                         ],
