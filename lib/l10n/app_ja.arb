@@ -5238,5 +5238,14 @@
   "k10RfTxUnconfirmed": "送信未確認。無線機と接続を確認してください",
   "rfDigiConfirmTitle": "RF 中継を有効にしますか？",
   "rfDigiConfirmBody": "他局のパケットをそのまま RF で中継し、ローカルチャンネルを占有します。法令と免許の範囲内か確認してください。この接続のみ有効です。",
-  "rfForwardCallsHint": "例: N0CALL, BG7LZQ-9（空 = ダウンリンクビーコンなし）"
+  "rfForwardCallsHint": "例: N0CALL, BG7LZQ-9（空 = ダウンリンクビーコンなし）",
+  "rfBlockMode": "先に「アプリ計時」へ切り替え",
+  "rfBlockLink": "先に無線機へ接続",
+  "rfBlockConsent": "「RF 送信」の同意がありません",
+  "rfBlockNoSnapshot": "先に APRS 設定で設定を読み込む",
+  "rfBlockFirmware": "純正 8.01.49 のみ",
+  "rfBlockStale": "設定が古いので再読み込み",
+  "rfBlockInterval": "無線機の定時ビーコンを 0 に設定",
+  "rfBlockCall": "無線機のコールサインがアプリと不一致",
+  "rfBlockUncertain": "前回送信結果が不明。再接続して再試行"
 }

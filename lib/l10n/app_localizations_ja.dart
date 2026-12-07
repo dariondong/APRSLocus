@@ -11662,4 +11662,31 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rfForwardCallsHint => '例: N0CALL, BG7LZQ-9（空 = ダウンリンクビーコンなし）';
+
+  @override
+  String get rfBlockMode => '先に「アプリ計時」へ切り替え';
+
+  @override
+  String get rfBlockLink => '先に無線機へ接続';
+
+  @override
+  String get rfBlockConsent => '「RF 送信」の同意がありません';
+
+  @override
+  String get rfBlockNoSnapshot => '先に APRS 設定で設定を読み込む';
+
+  @override
+  String get rfBlockFirmware => '純正 8.01.49 のみ';
+
+  @override
+  String get rfBlockStale => '設定が古いので再読み込み';
+
+  @override
+  String get rfBlockInterval => '無線機の定時ビーコンを 0 に設定';
+
+  @override
+  String get rfBlockCall => '無線機のコールサインがアプリと不一致';
+
+  @override
+  String get rfBlockUncertain => '前回送信結果が不明。再接続して再試行';
 }

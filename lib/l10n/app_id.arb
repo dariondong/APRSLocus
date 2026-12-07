@@ -5238,5 +5238,14 @@
   "k10RfTxUnconfirmed": "TX belum terkonfirmasi; periksa radio dan koneksi",
   "rfDigiConfirmTitle": "Aktifkan relay RF?",
   "rfDigiConfirmBody": "Paket stasiun lain akan dipancarkan ulang via RF dan memakai kanal lokal. Pastikan legal dan sesuai lisensi Anda. Hanya untuk koneksi ini.",
-  "rfForwardCallsHint": "mis. N0CALL, BG7LZQ-9 (kosong = tanpa beacon downlink)"
+  "rfForwardCallsHint": "mis. N0CALL, BG7LZQ-9 (kosong = tanpa beacon downlink)",
+  "rfBlockMode": "Pindah ke mode Timer aplikasi dulu",
+  "rfBlockLink": "Hubungkan radio dulu",
+  "rfBlockConsent": "Izin pancar RF belum ada",
+  "rfBlockNoSnapshot": "Baca konfigurasi di pengaturan APRS dulu",
+  "rfBlockFirmware": "Hanya 8.01.49 stok",
+  "rfBlockStale": "Konfigurasi kedaluwarsa, baca ulang",
+  "rfBlockInterval": "Setel interval beacon radio ke 0",
+  "rfBlockCall": "Tanda panggil radio berbeda dari aplikasi",
+  "rfBlockUncertain": "Hasil pancar terakhir tidak pasti; sambungkan ulang"
 }

@@ -12058,4 +12058,31 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rfForwardCallsHint => 'mis. N0CALL, BG7LZQ-9 (kosong = tanpa beacon downlink)';
+
+  @override
+  String get rfBlockMode => 'Pindah ke mode Timer aplikasi dulu';
+
+  @override
+  String get rfBlockLink => 'Hubungkan radio dulu';
+
+  @override
+  String get rfBlockConsent => 'Izin pancar RF belum ada';
+
+  @override
+  String get rfBlockNoSnapshot => 'Baca konfigurasi di pengaturan APRS dulu';
+
+  @override
+  String get rfBlockFirmware => 'Hanya 8.01.49 stok';
+
+  @override
+  String get rfBlockStale => 'Konfigurasi kedaluwarsa, baca ulang';
+
+  @override
+  String get rfBlockInterval => 'Setel interval beacon radio ke 0';
+
+  @override
+  String get rfBlockCall => 'Tanda panggil radio berbeda dari aplikasi';
+
+  @override
+  String get rfBlockUncertain => 'Hasil pancar terakhir tidak pasti; sambungkan ulang';
 }

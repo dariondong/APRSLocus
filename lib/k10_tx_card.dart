@@ -12,6 +12,18 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+String _rfBlockTextTop(S s, K10RfBlocker b) => switch (b) {
+  K10RfBlocker.mode => s.rfBlockMode,
+  K10RfBlocker.link => s.rfBlockLink,
+  K10RfBlocker.rfConsent => s.rfBlockConsent,
+  K10RfBlocker.noSnapshot => s.rfBlockNoSnapshot,
+  K10RfBlocker.firmware => s.rfBlockFirmware,
+  K10RfBlocker.stale => s.rfBlockStale,
+  K10RfBlocker.interval => s.rfBlockInterval,
+  K10RfBlocker.call => s.rfBlockCall,
+  K10RfBlocker.uncertain => s.rfBlockUncertain,
+};
+
 /// K10 主页上的「发射与位置」卡：手动发信标 / 短信、自动发射开关、手机喂位置。
 ///
 /// 这些原来藏在「电台 APRS 设置」子页的最后，要发一次得点进子页再展开。
@@ -312,6 +324,18 @@ class _K10TxCardState extends State<K10TxCard> {
     );
   }
 
+  String _rfBlockText(S s, K10RfBlocker b) => switch (b) {
+    K10RfBlocker.mode => s.rfBlockMode,
+    K10RfBlocker.link => s.rfBlockLink,
+    K10RfBlocker.rfConsent => s.rfBlockConsent,
+    K10RfBlocker.noSnapshot => s.rfBlockNoSnapshot,
+    K10RfBlocker.firmware => s.rfBlockFirmware,
+    K10RfBlocker.stale => s.rfBlockStale,
+    K10RfBlocker.interval => s.rfBlockInterval,
+    K10RfBlocker.call => s.rfBlockCall,
+    K10RfBlocker.uncertain => s.rfBlockUncertain,
+  };
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -447,8 +471,14 @@ class _K10InteropCardState extends State<K10InteropCard> {
           SettingsHint(s.k10AppModeHint),
           SettingsHint(s.rfK10Hint),
           SettingsSwitch(s.rfK10Arm, value: st.k10ForwardArmed,
-              enabled: st.k10ForwardArmed || st.canArmK10Forwarding,
+              enabled: st.k10ForwardArmed ||
+                  (st.k10.connected && st.k10Mode == 'app'),
               onChanged: st.armK10Forwarding, color: C.blue),
+          if (!st.k10ForwardArmed && st.k10RfBlockers.isNotEmpty)
+            SettingsHint(
+              st.k10RfBlockers.map((b) => _rfBlockTextTop(s, b)).join(' · '),
+              color: C.orange,
+            ),
         ],
       ],
     );
