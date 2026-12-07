@@ -158,8 +158,8 @@ class _K10DevicePageState extends State<K10DevicePage> {
           ],
           _bindCard(s),
           const SizedBox(height: 16),
-          if (state.k10.connected) ...[
-            K10TxCard(state: state),
+          if (st.k10.connected) ...[
+            K10TxCard(state: st),
             const SizedBox(height: 16),
           ],
           _statCard(s),
