@@ -21349,6 +21349,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'应用'**
   String get clockApply;
+
+  /// No description provided for @clockLayoutHamclock.
+  ///
+  /// In zh, this message translates to:
+  /// **'HamClock 儀表板'**
+  String get clockLayoutHamclock;
 }
 
 class _AppLocalizationsDelegate

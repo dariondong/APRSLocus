@@ -12129,4 +12129,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clockApply => 'Apply';
+
+  @override
+  String get clockLayoutHamclock => 'HamClock board';
 }

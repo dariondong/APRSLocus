@@ -1,19 +1,21 @@
 import 'dart:convert';
 
-enum ClockLayout { classic, minimal, retro }
+enum ClockLayout { hamclock, classic, minimal, retro }
 
 enum ClockStyle { darkSpace, amber }
 
 ClockLayout clockLayoutOf(String? v) => switch (v) {
+      'classic' => ClockLayout.classic,
       'minimal' => ClockLayout.minimal,
       'retro' => ClockLayout.retro,
-      _ => ClockLayout.classic,
+      _ => ClockLayout.hamclock,
     };
 
 ClockStyle clockStyleOf(String? v) =>
     v == 'amber' ? ClockStyle.amber : ClockStyle.darkSpace;
 
 String clockLayoutName(ClockLayout v) => switch (v) {
+      ClockLayout.hamclock => 'hamclock',
       ClockLayout.classic => 'classic',
       ClockLayout.minimal => 'minimal',
       ClockLayout.retro => 'retro',
@@ -35,7 +37,7 @@ class ClockModeConfig {
   final double fontScale;
 
   const ClockModeConfig({
-    this.layout = ClockLayout.classic,
+    this.layout = ClockLayout.hamclock,
     this.style = ClockStyle.darkSpace,
     this.showSeconds = true,
     this.showLocal = true,

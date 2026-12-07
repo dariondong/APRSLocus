@@ -5267,5 +5267,6 @@
   "clockShowGrid": "Tampilkan grid",
   "clockShowBands": "Kondisi band",
   "clockShowStats": "Statistik paket",
-  "clockApply": "Terapkan"
+  "clockApply": "Terapkan",
+  "clockLayoutHamclock": "Papan HamClock"
 }

@@ -11,6 +11,7 @@ import 'messages_page.dart';
 import 'my_panel.dart';
 import 'packets_page.dart';
 import 'settings_page.dart';
+import 'clock_mode_page.dart';
 import 'settings_pages.dart';
 import 'state.dart';
 import 'stations_page.dart';
@@ -1236,6 +1237,8 @@ class _HomeShell2State extends State<HomeShell2>
           _connBtn(st),
           const SizedBox(width: 6),
           _quickPanelBtn(st),
+          const SizedBox(width: 6),
+          _clockModeBtn(st),
         ],
         ),
         ),
@@ -1396,6 +1399,14 @@ class _HomeShell2State extends State<HomeShell2>
       ),
     );
   }
+
+  Widget _clockModeBtn(AppState st) => _iconBtn(
+        Icons.schedule_rounded,
+        C.cyan,
+        () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => ClockModePage(state: st)),
+        ),
+      );
 
   Widget _quickPanelBtn(AppState st) {
     return _iconBtn(

@@ -12147,4 +12147,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clockApply => 'Terapkan';
+
+  @override
+  String get clockLayoutHamclock => 'Papan HamClock';
 }

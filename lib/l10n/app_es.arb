@@ -5267,5 +5267,6 @@
   "clockShowGrid": "Mostrar cuadrícula",
   "clockShowBands": "Condiciones de banda",
   "clockShowStats": "Estadísticas de paquetes",
-  "clockApply": "Aplicar"
+  "clockApply": "Aplicar",
+  "clockLayoutHamclock": "Panel HamClock"
 }

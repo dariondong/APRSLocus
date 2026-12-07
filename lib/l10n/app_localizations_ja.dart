@@ -11751,4 +11751,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get clockApply => '適用';
+
+  @override
+  String get clockLayoutHamclock => 'HamClock ボード';
 }

@@ -5267,5 +5267,6 @@
   "clockShowGrid": "Show grid",
   "clockShowBands": "Show band conditions",
   "clockShowStats": "Show packet stats",
-  "clockApply": "Apply"
+  "clockApply": "Apply",
+  "clockLayoutHamclock": "HamClock board"
 }
