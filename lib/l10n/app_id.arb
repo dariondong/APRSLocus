@@ -5251,5 +5251,21 @@
   "rfBlockStale": "Konfigurasi kedaluwarsa, baca ulang",
   "rfBlockInterval": "Setel interval beacon radio ke 0",
   "rfBlockCall": "Tanda panggil radio berbeda dari aplikasi",
-  "rfBlockUncertain": "Hasil pancar terakhir tidak pasti; sambungkan ulang"
+  "rfBlockUncertain": "Hasil pancar terakhir tidak pasti; sambungkan ulang",
+  "clockMode": "Mode jam",
+  "clockModeDesc": "Tampilan lanskap: tanda panggil, UTC, propagasi",
+  "clockLayout": "Tata letak",
+  "clockLayoutClassic": "Kolom klasik",
+  "clockLayoutMinimal": "Minimal besar",
+  "clockLayoutRetro": "Panel retro",
+  "clockStyle": "Gaya",
+  "clockStyleDark": "Luar angkasa",
+  "clockStyleAmber": "Amber CRT",
+  "clockShowSeconds": "Tampilkan detik",
+  "clockShowLocal": "Waktu lokal",
+  "clockShowDate": "Tampilkan tanggal",
+  "clockShowGrid": "Tampilkan grid",
+  "clockShowBands": "Kondisi band",
+  "clockShowStats": "Statistik paket",
+  "clockApply": "Terapkan"
 }

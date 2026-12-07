@@ -11703,4 +11703,52 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rfBlockUncertain => '前回送信結果が不明。再接続して再試行';
+
+  @override
+  String get clockMode => 'クロックモード';
+
+  @override
+  String get clockModeDesc => '横向き表示：コールサイン・UTC・伝搬';
+
+  @override
+  String get clockLayout => 'レイアウト';
+
+  @override
+  String get clockLayoutClassic => 'クラシック2列';
+
+  @override
+  String get clockLayoutMinimal => 'ミニマル大時計';
+
+  @override
+  String get clockLayoutRetro => 'レトロパネル';
+
+  @override
+  String get clockStyle => 'スタイル';
+
+  @override
+  String get clockStyleDark => 'ディープスペース';
+
+  @override
+  String get clockStyleAmber => 'アンバー';
+
+  @override
+  String get clockShowSeconds => '秒を表示';
+
+  @override
+  String get clockShowLocal => 'ローカル時刻';
+
+  @override
+  String get clockShowDate => '日付を表示';
+
+  @override
+  String get clockShowGrid => 'グリッドを表示';
+
+  @override
+  String get clockShowBands => 'バンド状況を表示';
+
+  @override
+  String get clockShowStats => '受信統計を表示';
+
+  @override
+  String get clockApply => '適用';
 }

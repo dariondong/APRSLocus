@@ -5937,5 +5937,21 @@
   "rfBlockStale": "配置已过期，重新读取",
   "rfBlockInterval": "电台定时信标需设为 0",
   "rfBlockCall": "电台呼号与 App 不一致",
-  "rfBlockUncertain": "上次发射结果不确定，重连后再试"
+  "rfBlockUncertain": "上次发射结果不确定，重连后再试",
+  "clockMode": "时钟模式",
+  "clockModeDesc": "横屏信息板：呼号、UTC 时间与传播",
+  "clockLayout": "布局",
+  "clockLayoutClassic": "经典双栏",
+  "clockLayoutMinimal": "极简大字",
+  "clockLayoutRetro": "复古面板",
+  "clockStyle": "风格",
+  "clockStyleDark": "深空黑",
+  "clockStyleAmber": "琥珀荧光",
+  "clockShowSeconds": "显示秒",
+  "clockShowLocal": "显示本地时间",
+  "clockShowDate": "显示日期",
+  "clockShowGrid": "显示网格",
+  "clockShowBands": "显示波段条件",
+  "clockShowStats": "显示收包统计",
+  "clockApply": "应用"
 }

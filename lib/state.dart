@@ -49,6 +49,7 @@ import 'net/tnc.dart';
 import 'aprsnetcn.dart';
 import 'audio.dart';
 import 'box.dart';
+import 'clock_mode_config.dart';
 import 'gps_adaptive.dart';
 import 'packet_store.dart';
 import 'perf_guard.dart';
@@ -6704,6 +6705,7 @@ class AppState extends ChangeNotifier {
     gpsIntervalSec = 1;
     gpsAdaptive = true;
     autoPerfMode = true;
+    clockMode = const ClockModeConfig();
     k10AutoFollow = false;
     k10AutoIntervalSec = 300;
     k10Mode = 'radio';
@@ -7652,6 +7654,7 @@ class AppState extends ChangeNotifier {
           (p.getInt('k10AutoIntervalSec') ?? k10AutoIntervalSec).clamp(30, 3600);
       gpsAdaptive = p.getBool('gpsAdaptive') ?? gpsAdaptive;
       autoPerfMode = p.getBool('autoPerfMode') ?? autoPerfMode;
+      clockMode = ClockModeConfig.fromJson(p.getString('clockModeJson'));
       if (!autoPerfMode) {
         _perfGuard.reset();
         C.perfMode = false;
@@ -8162,6 +8165,7 @@ class AppState extends ChangeNotifier {
     await p.setInt('gpsIntervalSec', gpsIntervalSec);
     await p.setBool('gpsAdaptive', gpsAdaptive);
     await p.setBool('autoPerfMode', autoPerfMode);
+    await p.setString('clockModeJson', jsonEncode(clockMode.toJson()));
     await p.setBool('k10AutoFollow', k10AutoFollow);
     await p.setString('k10Mode', k10Mode);
     await p.setBool('k10AutoFeed', k10AutoFeed);
@@ -12703,6 +12707,15 @@ class AppState extends ChangeNotifier {
       if (region.isNotEmpty) return region;
     }
     return 'FMO 台站';
+  }
+
+  /// 时钟模式的布局 / 风格 / 字段配置。
+  ClockModeConfig clockMode = const ClockModeConfig();
+
+  void setClockMode(ClockModeConfig v) {
+    clockMode = v;
+    persist();
+    _notify();
   }
 
   /// 数据包历史（SQLite）。Web 上是空实现，退回纯内存。

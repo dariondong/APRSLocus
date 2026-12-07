@@ -11561,6 +11561,54 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rfBlockUncertain => '上次发射结果不确定，重连后再试';
+
+  @override
+  String get clockMode => '时钟模式';
+
+  @override
+  String get clockModeDesc => '横屏信息板：呼号、UTC 时间与传播';
+
+  @override
+  String get clockLayout => '布局';
+
+  @override
+  String get clockLayoutClassic => '经典双栏';
+
+  @override
+  String get clockLayoutMinimal => '极简大字';
+
+  @override
+  String get clockLayoutRetro => '复古面板';
+
+  @override
+  String get clockStyle => '风格';
+
+  @override
+  String get clockStyleDark => '深空黑';
+
+  @override
+  String get clockStyleAmber => '琥珀荧光';
+
+  @override
+  String get clockShowSeconds => '显示秒';
+
+  @override
+  String get clockShowLocal => '显示本地时间';
+
+  @override
+  String get clockShowDate => '显示日期';
+
+  @override
+  String get clockShowGrid => '显示网格';
+
+  @override
+  String get clockShowBands => '显示波段条件';
+
+  @override
+  String get clockShowStats => '显示收包统计';
+
+  @override
+  String get clockApply => '应用';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23119,4 +23167,52 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get rfBlockUncertain => '上次發射結果不確定，重連後再試';
+
+  @override
+  String get clockMode => '時鐘模式';
+
+  @override
+  String get clockModeDesc => '橫屏資訊板：呼號、UTC 時間與傳播';
+
+  @override
+  String get clockLayout => '佈局';
+
+  @override
+  String get clockLayoutClassic => '經典雙欄';
+
+  @override
+  String get clockLayoutMinimal => '極簡大字';
+
+  @override
+  String get clockLayoutRetro => '復古面板';
+
+  @override
+  String get clockStyle => '風格';
+
+  @override
+  String get clockStyleDark => '深空黑';
+
+  @override
+  String get clockStyleAmber => '琥珀螢光';
+
+  @override
+  String get clockShowSeconds => '顯示秒';
+
+  @override
+  String get clockShowLocal => '顯示本地時間';
+
+  @override
+  String get clockShowDate => '顯示日期';
+
+  @override
+  String get clockShowGrid => '顯示網格';
+
+  @override
+  String get clockShowBands => '顯示波段條件';
+
+  @override
+  String get clockShowStats => '顯示收封包統計';
+
+  @override
+  String get clockApply => '套用';
 }

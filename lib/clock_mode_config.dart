@@ -1,0 +1,103 @@
+import 'dart:convert';
+
+enum ClockLayout { classic, minimal, retro }
+
+enum ClockStyle { darkSpace, amber }
+
+ClockLayout clockLayoutOf(String? v) => switch (v) {
+      'minimal' => ClockLayout.minimal,
+      'retro' => ClockLayout.retro,
+      _ => ClockLayout.classic,
+    };
+
+ClockStyle clockStyleOf(String? v) =>
+    v == 'amber' ? ClockStyle.amber : ClockStyle.darkSpace;
+
+String clockLayoutName(ClockLayout v) => switch (v) {
+      ClockLayout.classic => 'classic',
+      ClockLayout.minimal => 'minimal',
+      ClockLayout.retro => 'retro',
+    };
+
+String clockStyleName(ClockStyle v) =>
+    v == ClockStyle.amber ? 'amber' : 'darkSpace';
+
+/// 时钟模式的显示配置（持久化到 preferences，随备份走）。
+class ClockModeConfig {
+  final ClockLayout layout;
+  final ClockStyle style;
+  final bool showSeconds;
+  final bool showLocal;
+  final bool showDate;
+  final bool showGrid;
+  final bool showBands;
+  final bool showStats;
+  final double fontScale;
+
+  const ClockModeConfig({
+    this.layout = ClockLayout.classic,
+    this.style = ClockStyle.darkSpace,
+    this.showSeconds = true,
+    this.showLocal = true,
+    this.showDate = true,
+    this.showGrid = true,
+    this.showBands = true,
+    this.showStats = true,
+    this.fontScale = 1.0,
+  });
+
+  ClockModeConfig copyWith({
+    ClockLayout? layout,
+    ClockStyle? style,
+    bool? showSeconds,
+    bool? showLocal,
+    bool? showDate,
+    bool? showGrid,
+    bool? showBands,
+    bool? showStats,
+    double? fontScale,
+  }) =>
+      ClockModeConfig(
+        layout: layout ?? this.layout,
+        style: style ?? this.style,
+        showSeconds: showSeconds ?? this.showSeconds,
+        showLocal: showLocal ?? this.showLocal,
+        showDate: showDate ?? this.showDate,
+        showGrid: showGrid ?? this.showGrid,
+        showBands: showBands ?? this.showBands,
+        showStats: showStats ?? this.showStats,
+        fontScale: fontScale ?? this.fontScale,
+      );
+
+  Map<String, Object?> toJson() => {
+        'layout': clockLayoutName(layout),
+        'style': clockStyleName(style),
+        'seconds': showSeconds,
+        'local': showLocal,
+        'date': showDate,
+        'grid': showGrid,
+        'bands': showBands,
+        'stats': showStats,
+        'scale': fontScale,
+      };
+
+  static ClockModeConfig fromJson(String? raw) {
+    if (raw == null || raw.isEmpty) return const ClockModeConfig();
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return ClockModeConfig(
+        layout: clockLayoutOf(map['layout'] as String?),
+        style: clockStyleOf(map['style'] as String?),
+        showSeconds: map['seconds'] as bool? ?? true,
+        showLocal: map['local'] as bool? ?? true,
+        showDate: map['date'] as bool? ?? true,
+        showGrid: map['grid'] as bool? ?? true,
+        showBands: map['bands'] as bool? ?? true,
+        showStats: map['stats'] as bool? ?? true,
+        fontScale: ((map['scale'] as num?) ?? 1.0).clamp(0.7, 1.6).toDouble(),
+      );
+    } catch (_) {
+      return const ClockModeConfig();
+    }
+  }
+}

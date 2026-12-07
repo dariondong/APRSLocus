@@ -5251,5 +5251,21 @@
   "rfBlockStale": "Configuración desactualizada, vuelve a leerla",
   "rfBlockInterval": "Pon el intervalo de baliza de la radio en 0",
   "rfBlockCall": "El indicativo de la radio no coincide con la app",
-  "rfBlockUncertain": "El último envío es incierto; reconecta y reintenta"
+  "rfBlockUncertain": "El último envío es incierto; reconecta y reintenta",
+  "clockMode": "Modo reloj",
+  "clockModeDesc": "Pantalla horizontal: indicativo, UTC y propagación",
+  "clockLayout": "Diseño",
+  "clockLayoutClassic": "Columnas clásicas",
+  "clockLayoutMinimal": "Minimalista",
+  "clockLayoutRetro": "Panel retro",
+  "clockStyle": "Estilo",
+  "clockStyleDark": "Espacio profundo",
+  "clockStyleAmber": "Ámbar CRT",
+  "clockShowSeconds": "Mostrar segundos",
+  "clockShowLocal": "Hora local",
+  "clockShowDate": "Mostrar fecha",
+  "clockShowGrid": "Mostrar cuadrícula",
+  "clockShowBands": "Condiciones de banda",
+  "clockShowStats": "Estadísticas de paquetes",
+  "clockApply": "Aplicar"
 }

@@ -12099,4 +12099,52 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rfBlockUncertain => 'Hasil pancar terakhir tidak pasti; sambungkan ulang';
+
+  @override
+  String get clockMode => 'Mode jam';
+
+  @override
+  String get clockModeDesc => 'Tampilan lanskap: tanda panggil, UTC, propagasi';
+
+  @override
+  String get clockLayout => 'Tata letak';
+
+  @override
+  String get clockLayoutClassic => 'Kolom klasik';
+
+  @override
+  String get clockLayoutMinimal => 'Minimal besar';
+
+  @override
+  String get clockLayoutRetro => 'Panel retro';
+
+  @override
+  String get clockStyle => 'Gaya';
+
+  @override
+  String get clockStyleDark => 'Luar angkasa';
+
+  @override
+  String get clockStyleAmber => 'Amber CRT';
+
+  @override
+  String get clockShowSeconds => 'Tampilkan detik';
+
+  @override
+  String get clockShowLocal => 'Waktu lokal';
+
+  @override
+  String get clockShowDate => 'Tampilkan tanggal';
+
+  @override
+  String get clockShowGrid => 'Tampilkan grid';
+
+  @override
+  String get clockShowBands => 'Kondisi band';
+
+  @override
+  String get clockShowStats => 'Statistik paket';
+
+  @override
+  String get clockApply => 'Terapkan';
 }

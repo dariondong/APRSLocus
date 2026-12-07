@@ -21253,6 +21253,102 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'上次发射结果不确定，重连后再试'**
   String get rfBlockUncertain;
+
+  /// No description provided for @clockMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'时钟模式'**
+  String get clockMode;
+
+  /// No description provided for @clockModeDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'横屏信息板：呼号、UTC 时间与传播'**
+  String get clockModeDesc;
+
+  /// No description provided for @clockLayout.
+  ///
+  /// In zh, this message translates to:
+  /// **'布局'**
+  String get clockLayout;
+
+  /// No description provided for @clockLayoutClassic.
+  ///
+  /// In zh, this message translates to:
+  /// **'经典双栏'**
+  String get clockLayoutClassic;
+
+  /// No description provided for @clockLayoutMinimal.
+  ///
+  /// In zh, this message translates to:
+  /// **'极简大字'**
+  String get clockLayoutMinimal;
+
+  /// No description provided for @clockLayoutRetro.
+  ///
+  /// In zh, this message translates to:
+  /// **'复古面板'**
+  String get clockLayoutRetro;
+
+  /// No description provided for @clockStyle.
+  ///
+  /// In zh, this message translates to:
+  /// **'风格'**
+  String get clockStyle;
+
+  /// No description provided for @clockStyleDark.
+  ///
+  /// In zh, this message translates to:
+  /// **'深空黑'**
+  String get clockStyleDark;
+
+  /// No description provided for @clockStyleAmber.
+  ///
+  /// In zh, this message translates to:
+  /// **'琥珀荧光'**
+  String get clockStyleAmber;
+
+  /// No description provided for @clockShowSeconds.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示秒'**
+  String get clockShowSeconds;
+
+  /// No description provided for @clockShowLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示本地时间'**
+  String get clockShowLocal;
+
+  /// No description provided for @clockShowDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示日期'**
+  String get clockShowDate;
+
+  /// No description provided for @clockShowGrid.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示网格'**
+  String get clockShowGrid;
+
+  /// No description provided for @clockShowBands.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示波段条件'**
+  String get clockShowBands;
+
+  /// No description provided for @clockShowStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示收包统计'**
+  String get clockShowStats;
+
+  /// No description provided for @clockApply.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用'**
+  String get clockApply;
 }
 
 class _AppLocalizationsDelegate
