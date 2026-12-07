@@ -10847,7 +10847,9 @@ class AppState extends ChangeNotifier {
     if (connected) {
       _sendRaw(raw);
       _lastTx = DateTime.now();
-      if (!force) _k10FollowBeacon();
+      // 手动上报也跟随：跟随模式的意义就是「App 发我就发」，
+      // 不该因为按的是手动按钮就漏掉 K10 这一路。
+      _k10FollowBeacon();
       // 记下「这个点真的发出去了」并交给地图标注（见 [beaconMarks]）。
       // 放在 connected 分支内：未连接时只是本地记录，不算「发送到服务器的点」。
       final mark = TrackPt(lat, lng, DateTime.now());
