@@ -1,5 +1,21 @@
 # 更新日志
 
+## [2.2.40] - 2026-12-08
+
+### 新增 / 调整
+
+- **时钟模式入口移到主界面**：不再藏在「设置 → 显示」。经典布局与 2.0 顶栏各加一颗时钟按钮，直接进横屏信息板。
+- **新增 HamClock 仪表盘布局（默认）**：国旗 + 呼号 + Maidenhead 网格；UTC 青色 / 本地洋红双大钟（带 UTC 偏移）；SFI / Sunspots / K / A 四枚指数卡；40m–10m 波段条件色块（Good/Fair/Poor·Closed）；底部七日星期、日期与本地计算的日出/日落。
+- 原有的经典双栏 / 极简大字 / 复古指针面板布局与深空黑 / 琥珀风格全部保留，页内可切。
+
+## [2.2.40] - 2026-12-08 (English)
+
+### Added / Changed
+
+- **Clock mode entry moved to the main screen**: no longer buried under Settings → Display. Both the classic and 2.0 top bars get a clock button that opens the landscape board directly.
+- **New HamClock-style layout (default)**: flag + callsign + Maidenhead grid; large cyan UTC and magenta local clocks with UTC offset; SFI / Sunspots / K / A index cards; 40m–10m band-condition chips (Good/Fair/Poor·Closed); a seven-day strip with weekday, date and locally computed sunrise/sunset.
+- The classic columns, minimal large and retro gauge layouts plus the deep-space/amber styles are all still available in the page settings.
+
 ## [2.2.39] - 2026-12-07
 
 ### 新增
