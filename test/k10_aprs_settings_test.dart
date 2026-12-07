@@ -173,7 +173,7 @@ Future<void> _pumpRadio(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('原厂备份中的数字半球字段可读取，原始配置保持不变', () {
+  test('数字半球按原厂固件回落为北纬东经，原始配置保持不变', () {
     final bytes = Uint8List(256);
     ByteData.sublistView(bytes)
       ..setUint32(0x14, 40, Endian.little)
@@ -182,26 +182,19 @@ void main() {
     for (final direction in [0, 1]) {
       bytes[0x20] = bytes[0x21] = direction;
       final config = K10AprsConfig(bytes);
-      final prefix = direction == 0 ? '' : '-';
-      expect(config.value(K10AprsField.latitude), '${prefix}24.916667');
-      expect(config.value(K10AprsField.longitude), '${prefix}118.133333');
+      expect(config.value(K10AprsField.latitude), '24.916667');
+      expect(config.value(K10AprsField.longitude), '118.133333');
       expect(config.value(K10AprsField.altitude), '40');
       expect(config.copyBytes(), bytes);
       final unrelated = config.edit({K10AprsField.symbol: '27'}).copyBytes();
       expect(unrelated[0x20], direction);
       expect(unrelated[0x21], direction);
       final edited = config.edit({
-        K10AprsField.latitude: '${prefix}24.916667',
-        K10AprsField.longitude: '${prefix}118.133333',
+        K10AprsField.latitude: '24.916667',
+        K10AprsField.longitude: '118.133333',
       });
-      expect(
-        edited.copyBytes()[0x20],
-        (direction == 0 ? 'N' : 'S').codeUnitAt(0),
-      );
-      expect(
-        edited.copyBytes()[0x21],
-        (direction == 0 ? 'E' : 'W').codeUnitAt(0),
-      );
+      expect(edited.copyBytes()[0x20], 'N'.codeUnitAt(0));
+      expect(edited.copyBytes()[0x21], 'E'.codeUnitAt(0));
     }
   });
 

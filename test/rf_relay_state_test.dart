@@ -254,10 +254,13 @@ void main() {
     state.tnc.connected = true;
     state.debugSetLinkUp(AppState.srcTnc, true);
     state.tnc.onLine!(
-        'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :hello{54321');
+      'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :hello{54321',
+    );
     await Future<void>.delayed(Duration.zero);
-    expect(Ax25.decodeToTnc2(state.tnc.frames.single),
-        'N0CALL-7>APALOC::N1ABC    :ack54321');
+    expect(
+      Ax25.decodeToTnc2(state.tnc.frames.single),
+      'N0CALL-7>APALOC::N1ABC    :ack54321',
+    );
     expect(state.audio.frames, isEmpty);
   });
 
@@ -303,5 +306,60 @@ void main() {
     state.setRfRelaySource(AppState.srcAudio);
     state.debugFeedLine(message);
     expect(state.audio.frames, isEmpty);
+  });
+
+  test('远端合成台站经网络向本地 K10 附近台站发短信和信标', () async {
+    final (state, radio) = await fresh();
+    expect(RfRelay.validCall('TOOLONG'), isFalse);
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    state.setK10Mode('app');
+    state.setRfRelaySource(AppState.srcK10);
+    state.armK10Forwarding(true);
+    state.setIgateTwoWay(true);
+    const message = 'N2ABC-5>APALOC,TCPIP*,qAC,SERVER::N1ABC    :hello';
+    state.debugFeedLine(message);
+    expect(radio.transmitted, isEmpty);
+    state.k10.onLine!('N1ABC>APRS:>local RF station');
+    expect(state.igateHeardCount, 1);
+    state.debugFeedLine(message);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(radio.transmitted, hasLength(1));
+    expect(
+      Ax25.decodeToTnc2(radio.transmitted.single),
+      'N0CALL-7>APALOC:}N2ABC-5>APALOC,TCPIP,N0CALL-7*::N1ABC    :hello',
+    );
+    expect(state.rfDigipeater, isFalse);
+    expect(state.igateToRf, 1);
+    state.debugFeedLine('N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>');
+    expect(radio.transmitted, hasLength(1));
+    state.setRfOptions(calls: {'N2ABC-5'});
+    expect(state.rfForwardCalls, contains('N2ABC-5'));
+    expect(state.filterString, contains('t/m'));
+  });
+
+  test('远端位置只在听到本地台站并添加合成测试呼号白名单后下发', () async {
+    final (state, radio) = await fresh();
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    state.setK10Mode('app');
+    state.setRfRelaySource(AppState.srcK10);
+    state.armK10Forwarding(true);
+    state.setIgateTwoWay(true);
+    const position = 'N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>';
+    state.debugFeedLine(position);
+    expect(radio.transmitted, isEmpty);
+    state.k10.onLine!('N1ABC>APRS:>local RF station');
+    state.debugFeedLine(position);
+    expect(radio.transmitted, isEmpty);
+    state.setRfOptions(calls: {'N2ABC-5'});
+    state.debugFeedLine(position);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(radio.transmitted, hasLength(1));
+    expect(Ax25.decodeToTnc2(radio.transmitted.single),
+        'N0CALL-7>APALOC:}N2ABC-5>APALOC,TCPIP,N0CALL-7*:!4807.20N/01130.00E>');
+    expect(state.rfDigipeater, isFalse);
   });
 }

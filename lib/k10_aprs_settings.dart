@@ -124,7 +124,7 @@ class K10AprsConfig {
             ![0, 1, positive, negative].contains(direction)) {
           return '';
         }
-        final sign = direction == 1 || direction == negative ? -1 : 1;
+        final sign = direction == negative ? -1 : 1;
         return (sign * (degrees + minutes / 600000)).toStringAsFixed(6);
       case K10AprsField.toneValue:
         return switch (_number(K10AprsField.toneType)) {
