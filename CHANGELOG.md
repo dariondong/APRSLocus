@@ -1,5 +1,45 @@
 # 更新日志
 
+## [2.2.34] - 2026-12-07
+
+### 新增
+
+- **泉盛 UV-K10 Pro 蓝牙 APRS 发射**（原厂中文 `8.01.49`，由 @guanzi008 贡献）：电台 APRS 设置里可手动发信标 / 短信，也能开自动发射。计时方式可选「跟随应用计时」（应用发自动信标时 K10 同步发 RF）或「独立计时」（自己的间隔）；发射前授权与预览确认，失败不重试。
+- **K10 APRS 图标选择**：按原厂 148 项图标表编号映射，选中即预览实际符号；设置分组默认收起，扫描结果再多也挡不住入口。
+- **On-Air Friends 筛选范围**：可自己设时间范围（最近 N 分钟）和距离范围（N 公里），没坐标的友台不参与距离过滤。
+- **GPS 自适应采样**：静止时降到 15 秒、慢走 5 秒，移动后恢复你选的间隔；省电也降发热，可在定位设置里关掉。
+- **自动性能模式**：按真实帧耗时判断，持续掉帧时自动关磨砂玻璃与脉冲动画，帧率恢复后还原；显示设置可关。
+
+### 优化
+
+- 默认界面**不再启用磨砂玻璃**：只有主动开「界面材质」才插 BackdropFilter，低端机不再每帧离屏采样。
+- 设置项改为 100ms 合并落盘，退出前强制 flush；台站满员淘汰不再全量排序。
+- 设置页与各处的文案全面收短（去掉加粗、长破折号与重复解释），并清理历史叙述型无用注释。
+
+### 修复
+
+- 修复 l10n 生成物里历史遗留的未转义换行与 `$` 插值问题。
+
+## [2.2.34] - 2026-12-07 (English)
+
+### Added
+
+- **Bluetooth APRS transmission on the Quansheng UV-K10 Pro** (stock Chinese firmware `8.01.49`, contributed by @guanzi008): send a beacon or message manually from the radio's APRS settings, or enable automatic transmission. The timer can follow the app timer (K10 sends on RF whenever the app sends an automatic beacon) or run independently; RF consent and a preview are required, and failures are not retried.
+- **K10 APRS symbol picker**: mapped to the stock 148-entry symbol table, with a live preview of the actual symbol; settings groups collapse by default and the entry stays above long scan lists.
+- **On-Air Friends range filter**: set a time window (last N minutes) and a distance range (N km); friends without coordinates are not filtered by distance.
+- **Adaptive GPS sampling**: backs off to 15 s when still and 5 s when walking slowly, returning to your interval when moving. Saves power and heat; can be turned off in location settings.
+- **Automatic performance mode**: measures real frame timings, turns off frosted glass and pulse animations when frames keep dropping, and restores them when the frame rate recovers. Can be disabled in display settings.
+
+### Improved
+
+- Frosted glass is **off by default**: BackdropFilter is only inserted when you explicitly enable UI material, so low-end devices no longer pay for an offscreen sample every frame.
+- Settings are now persisted in 100 ms batches with a forced flush on exit; station eviction no longer sorts the whole table.
+- Shorter, plainer copy across settings and the rest of the app (no bold markers, long dashes or repeated explanations), plus removal of obsolete historical comments.
+
+### Fixed
+
+- Fixed legacy unescaped newlines and `$` interpolation in generated l10n files.
+
 ## [2.2.33] - 2026-12-06
 
 ### 新增
