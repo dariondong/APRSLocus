@@ -20,6 +20,10 @@ dependencies:
   ffi: ^2.1.0
   path_provider: ^2.1.4
   path_provider_android: 2.2.15
+  # 数据包历史：SQLite 落盘（移动端用 sqflite，桌面用 FFI；Web 走空实现）。
+  sqflite: ^2.4.1
+  sqflite_common_ffi: ^2.3.4
+  sqlite3_flutter_libs: ^0.5.30
   flutter_map: ^8.3.1
   vector_map_tiles: ^9.0.0-beta.11
   flutter_svg: ^2.3.0

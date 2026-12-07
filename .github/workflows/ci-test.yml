@@ -593,6 +593,9 @@ jobs:
 
       - name: Test K10 APRS settings and CPS readback
         run: flutter test test/k10_aprs_settings_test.dart
+      # 数据包历史 SQLite：落盘/重启可见/倒序/回收（桌面用 FFI，CI 走 Linux）。
+      - name: Test packet history storage
+        run: flutter test test/packet_store_test.dart
       - name: Test shared RF relay policies
         run: flutter test test/rf_relay_test.dart
       - name: Test shared RF relay state and consent

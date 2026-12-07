@@ -50,6 +50,7 @@ import 'aprsnetcn.dart';
 import 'audio.dart';
 import 'box.dart';
 import 'gps_adaptive.dart';
+import 'packet_store.dart';
 import 'perf_guard.dart';
 import 'k10.dart';
 import 'k10_aprs_cps.dart';
@@ -8328,6 +8329,7 @@ class AppState extends ChangeNotifier {
 
   AppState() : stations = <Station>[], messages = <AprsMsg>[] {
     _initDeviceDb();
+    unawaited(_initPacketHistory());
     _startPerfGuard();
     // 翻译配置（接口、密钥、语言、每会话偏好）在启动时载入：
     // 消息页可能在用户还没进设置前就要用它（自动翻译）。
@@ -8787,6 +8789,7 @@ class AppState extends ChangeNotifier {
       _timingsCallback = null;
     }
     C.perfMode = false;
+    unawaited(packetStore.close());
     _persistTimer?.cancel();
     _persistTimer = null;
     unawaited(persistNow());
@@ -12702,8 +12705,35 @@ class AppState extends ChangeNotifier {
     return 'FMO 台站';
   }
 
+  /// 数据包历史（SQLite）。Web 上是空实现，退回纯内存。
+  final PacketStore packetStore = createPacketStore();
+
+  /// 启动时把最近的历史包接回内存列表：重启不再清零。
+  Future<void> _initPacketHistory() async {
+    try {
+      await packetStore.init();
+      final rows = await packetStore.recent(limit: maxPackets > 300 ? 300 : maxPackets);
+      if (_disposed || rows.isEmpty) return;
+      final seen = packets
+          .map((p) => '${p.time.millisecondsSinceEpoch}|${p.raw}')
+          .toSet();
+      final add = rows
+          .where((p) => !seen.contains('${p.time.millisecondsSinceEpoch}|${p.raw}'))
+          .toList()
+        ..sort((a, b) => b.time.compareTo(a.time));
+      packets.addAll(add);
+      if (packets.length > maxPackets) {
+        packets.removeRange(maxPackets, packets.length);
+      }
+      _notifyRx();
+    } catch (_) {
+      // 数据库坏了也不能影响收发：静默退回内存模式。
+    }
+  }
+
   void _pushPacket(Packet p) {
     packets.insert(0, p);
+    unawaited(packetStore.insert(p));
     packetsRx++;
     _noteSubscriptions(p);
     AchievementCenter.instance.bump('worldListener'); // 世界聆听者(累计3万)
