@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设备与中继 — APRSlocus</title>
+<meta name="description" content="目标：把电台和设备接上、看清连接状态；需要时再开射频发射、中继与反馈。">
+<meta name="theme-color" content="#0a0e12">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="APRSlocus">
+<meta property="og:title" content="设备与中继 — APRSlocus">
+<meta property="og:description" content="目标：把电台和设备接上、看清连接状态；需要时再开射频发射、中继与反馈。">
+<meta property="og:url" content="https://aprslocus.theez.top/manual/devices.html">
+<meta property="og:image" content="https://aprslocus.theez.top/assets/logo.png">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="设备与中继 — APRSlocus">
+<meta name="twitter:description" content="目标：把电台和设备接上、看清连接状态；需要时再开射频发射、中继与反馈。">
+<link rel="canonical" href="https://aprslocus.theez.top/manual/devices.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/devices.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://aprslocus.theez.top/zh-TW/manual/devices.html">
+    <link rel="alternate" hreflang="en" href="https://aprslocus.theez.top/en/manual/devices.html">
+    <link rel="alternate" hreflang="x-default" href="https://aprslocus.theez.top/manual/devices.html">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="stylesheet" href="../css/style.css?v=8">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+<script>
+/* 主题：localStorage 优先，没存过就用深色（本站默认皮肤 = 深空黑）；首帧前执行防闪底 */
+(function () {
+  try {
+    var t = localStorage.getItem('theme');
+    if (t !== 'dark' && t !== 'light') t = 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t === 'dark' ? '#0a0e12' : '#f4f7fc');
+  } catch (e) {}
+})();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "name": "设备与中继 — APRSlocus",
+  "description": "目标：把电台和设备接上、看清连接状态；需要时再开射频发射、中继与反馈。",
+  "url": "https://aprslocus.theez.top/manual/devices.html",
+  "inLanguage": "zh-CN",
+  "dateModified": "2026-12-07",
+  "articleSection": "设备与中继 — APRSlocus",
+  "author": {
+    "@type": "Person",
+    "name": "BG7LZQ (Darion)"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "APRSlocus",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://aprslocus.theez.top/assets/logo.png"
+    }
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://aprslocus.theez.top/manual/devices.html"
+  },
+  "breadcrumb": {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "APRSlocus",
+        "item": "https://aprslocus.theez.top/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "手册",
+        "item": "https://aprslocus.theez.top/manual/index.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "设备与中继 — APRSlocus",
+        "item": "https://aprslocus.theez.top/manual/devices.html"
+      }
+    ]
+  }
+}
+</script>
+<noscript><style>.reveal{opacity:1;transform:none}.manual-tools{display:none}</style></noscript>
+</head>
+<body>
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<div class="bg-blobs" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span>
+  <span class="blob b3"></span><span class="blob b4"></span>
+</div>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../">
+      <img class="brand-logo" src="../assets/logo.png" alt="APRSlocus">
+      <span class="brand-name">APRSlocus</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="../">首页</a>
+      <a href="../#features">功能</a>
+      <a href="../faq.html">帮助中心</a>
+      <a href="index.html" class="active">手册</a>
+      <a class="nav-cta" href="https://github.com/dariondong/APRSLocus/releases" target="_blank" rel="noopener">下载</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="切换深色模式" title="切换深色模式" data-label-dark="切换浅色模式" data-label-light="切换深色模式"><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
+      <span class="lang-switch-group"><a class="lang-switch active" href="devices.html" hreflang="zh-Hans">简中</a><a class="lang-switch" href="../zh-TW/manual/devices.html" hreflang="zh-Hant">繁中</a><a class="lang-switch" href="../en/manual/devices.html" hreflang="en">EN</a></span>
+    </nav>
+    <button class="nav-burger" id="navBurger" aria-label="菜单" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<section class="section" id="manual">
+  <nav class="doc-crumb reveal" aria-label="手册">
+    <a href="../">首页</a><span aria-hidden="true">/</span>
+    <a href="index.html">手册</a><span aria-hidden="true">/</span>
+    <span aria-current="page">设备与中继</span>
+  </nav>
+  <div class="section-head reveal">
+    <h1>设备与中继</h1>
+    <p>目标：把电台和设备接上、看清连接状态；需要时再开射频发射、中继与反馈。</p>
+  </div>
+
+  <div class="manual-tools reveal">
+    <div class="faq-search">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" id="manualFilter" placeholder="搜索整本手册，比如「信标」「Passcode」「离线」…" aria-label="搜索整本手册" autocomplete="off">
+    </div>
+    <p class="faq-nohit" id="manualNohit" hidden>没有匹配的小节，换个关键词试试。</p>
+    <ul class="ms-results" id="manualResults" hidden></ul>
+    <p class="ms-none" id="manualNone" hidden>手册其它页面也没有匹配。</p>
+  </div>
+
+  <div class="manual-layout">
+    <nav class="manual-nav reveal" aria-label="手册目录">
+      <div class="mn-title">手册目录</div>
+        <a href="index.html">手册首页</a>
+        <a href="start.html">快速上手</a>
+        <a href="interface.html">界面导览</a>
+        <a href="connections.html">连接与数据来源</a>
+        <a href="devices.html" class="active">设备与中继</a>
+        <a href="beacon.html">位置信标</a>
+        <a href="messaging.html">消息与群聊</a>
+        <a href="maps.html">地图与显示</a>
+        <a href="stations.html">台站与筛选</a>
+        <a href="data.html">导出 · 备份 · 轨迹</a>
+        <a href="widgets.html">桌面组件与短波</a>
+        <a href="settings.html">设置参考</a>
+        <a href="platform.html">平台差异</a>
+        <a href="troubleshooting.html">故障排查</a>
+      <div class="mn-title">本页目录</div>
+        <a href="#quickcards">设备快捷卡</a>
+        <a href="#k10">UV-K10 Pro：连接与两种模式</a>
+        <a href="#tx">发射与喂位置</a>
+        <a href="#relay">射频中继与反馈</a>
+        <a href="#power">省电与性能</a>
+    </nav>
+    <div class="manual-body">
+  <section class="chapter reveal" id="quickcards">
+    <h2 id="quickcards">设备快捷卡<a class="hdr-anchor" href="#quickcards" aria-label="本节永久链接" title="本节永久链接">#</a></h2>
+<p>连上任意一条设备链路后，地图页左上那条浮层列会自动多一张卡（和 On-Air Friends 同一套样式）：TNC、音频（含 IC-705 局域网）、泉盛 K10 Pro、航点、外接 GPS、APRSlocus 盒子。点一下直接进对应设备页；没连的链路不出现。</p>
+<p>右上角那颗「设备」图标（1.0 布局在顶栏）打开<b>链路快捷面板</b>，里面也能切数据来源，并直接进 K10 / 盒子的设备页。</p>
+<div class="callout tip"><span class="co-ic">💡</span><div><p>连上但不知道卡在哪一层时，先看这张卡上的状态：<b>已连接 · 已收报文 N</b> 说明链路和解析都通了；数字不动才去设备页看日志。</p></div></div>
+  </section>
+  <section class="chapter reveal" id="k10">
+    <h2 id="k10">UV-K10 Pro：连接与两种模式<a class="hdr-anchor" href="#k10" aria-label="本节永久链接" title="本节永久链接">#</a></h2>
+<p>入口 <b>设置 → 设备 → 泉盛 UV-K10 Pro</b>。先在电台菜单里打开 APRS 与蓝牙，再扫描、绑定；连上后在「电台 APRS 设置」里<b>读取配置</b>，之后才有配置缓存可看。</p>
+<div class="doc-table-wrap"><table class="doc-table">
+<thead><tr><th>模式</th><th>谁发信标</th><th>怎么用</th></tr></thead><tbody>
+<tr><td><b>电台自己发</b>（默认，推荐）</td><td>K10 按自己的定时信标周期发</td><td>App 每 30 秒把手机定位写进电台；电台屏幕显示当前位置。射频上只有一路发射。</td></tr>
+<tr><td><b>App 计时</b>（实验，仅原厂 8.01.49）</td><td>App 计时、组报文，K10 只当射频输出</td><td>需要：App 计时模式、电台呼号/SSID 与 App 相同、电台定时信标设为 <code>0</code>、本次连接授权。</td></tr>
+</tbody></table></div>
+<p>两种模式在 K10 设备页的「K10 互联」里切换。切到 App 计时后，下面会出现「蓝牙 APRS 发射」卡。</p>
+  </section>
+  <section class="chapter reveal" id="tx">
+    <h2 id="tx">发射与喂位置<a class="hdr-anchor" href="#tx" aria-label="本节永久链接" title="本节永久链接">#</a></h2>
+<p>App 计时模式下，K10 设备页的「蓝牙 APRS 发射」卡里：<b>发信标</b>（先预览报文再确认）、<b>发短信</b>（收件人 + ≤67 字符）、<b>自动发射</b>（选择跟随应用计时或独立计时、独立间隔），以及 <b>同步当前位置</b>（把手机定位写进电台）。</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>电台只回「接受/拒绝」，<b>不代表空中送达</b>。要看是否发出去，只能靠远端回执或传播反馈。</p></div></div>
+<p>「允许本次连接参与公共中继与网关」开关灰/不可用时，下方会逐条列出缺的条件：先读配置、射频发射授权、原厂 8.01.49、配置过期、电台定时信标为 0、呼号不一致、上次发射不确定。补齐后即可打开。</p>
+  </section>
+  <section class="chapter reveal" id="relay">
+    <h2 id="relay">射频中继与反馈<a class="hdr-anchor" href="#relay" aria-label="本节永久链接" title="本节永久链接">#</a></h2>
+<p>入口 <b>设置 → 设备 → 射频中继与反馈</b>（默认折叠）。先选一条射频链路（TNC / 声卡 / K10），再按需开：</p>
+<ul>
+<li><b>RF→RF 中继</b>：默认关，开启前会确认；默认只转 <code>WIDE1-1</code>，可调 <code>WIDE1–WIDE7</code>。只中继 WIDEn-N 且 H 位合法的报文，保留原始 AX.25 字节。</li>
+<li><b>双向网关下行</b>：需要先在 iGate 卡开网关 +「双向」；消息按所选链路近期听到的台站放行，位置信标只给白名单呼号。</li>
+<li><b>自动 ACK</b>：射频收到的消息沿原链路回 ACK。</li>
+<li><b>传播反馈</b>：显示链路接受 / 远端回执 / 未观察到反馈。</li>
+</ul>
+<p>这些开关<b>默认全关，且只在本次连接有效</b>；断开、切链路、撤回授权都会清空。K10 需要额外满足 App 计时模式、同呼号、8.01.49、电台定时信标为 0，并打开本次连接授权。</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>中继是替其他台站发射，会占用本地信道。长期开启前确认符合当地法规与执照范围，并先小范围实测。</p></div></div>
+  </section>
+  <section class="chapter reveal" id="power">
+    <h2 id="power">省电与性能<a class="hdr-anchor" href="#power" aria-label="本节永久链接" title="本节永久链接">#</a></h2>
+<p><b>GPS 自适应采样</b>（设置 → 定位，默认开）：静止约 45 秒后采样降到 15 秒，慢走降到 5 秒，重新移动后回到你选的间隔；精度 &gt;60 m 的粗点不参与判断。</p>
+<p><b>自动性能模式</b>（设置 → 显示，默认开）：按真实帧耗时判断，持续掉帧时自动关掉磨砂玻璃与地图脉冲动画，帧率恢复后还原；关掉它就始终用当前画质。</p>
+<p>默认界面<b>不做磨砂</b>；想要玻璃/云母观感再去「界面材质」里显式开启。</p>
+  </section>
+
+    <aside class="m-related reveal" aria-label="相关章节">
+      <div class="mr-title">相关章节</div>
+      <div class="mr-links"><a href="connections.html#rf">接电台：TNC / 音频 / PKWDWPL / Icom</a><a href="devices.html#relay">射频中继与反馈</a><a href="troubleshooting.html#matrix">症状 → 原因 → 动作</a></div>
+    </aside>
+    </div>
+  </div>
+
+  <nav class="doc-pager" aria-label="下一页"><a class="pg-prev" href="connections.html">← 连接与数据来源</a><a class="pg-next" href="beacon.html">位置信标 →</a></nav>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img src="../assets/logo.png" alt="APRSlocus">
+        <div><b>APRSlocus</b><span>APR Tracking &amp; Mapping</span></div>
+      </div>
+      <div class="footer-links">
+        <a href="../">首页</a>
+        <a href="../#features">功能</a>
+        <a href="../#faq">问答</a>
+        <a href="../faq.html">帮助中心</a>
+        <a href="index.html">手册</a>
+        <a href="https://github.com/dariondong/APRSLocus/releases" target="_blank" rel="noopener">Releases</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> BG7LZQ (Darion) · <a href="https://github.com/dariondong/APRSLocus/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> · <a href="../terms.html">用户协议</a></span>
+      <span class="disclaimer">本软件仅供业余无线电爱好者学习交流使用，请遵守当地无线电管理法规。</span>
+    </div>
+  </div>
+</footer>
+
+<a class="backtop" id="backTop" href="#manual" aria-label="回到顶部">
+  <svg class="backtop-ring" viewBox="0 0 40 40">
+    <circle class="ring-bg" cx="20" cy="20" r="17"/>
+    <circle class="ring-fg" id="ringFg" cx="20" cy="20" r="17"/>
+  </svg>
+  <svg class="backtop-arrow" viewBox="0 0 24 24"><path d="M12 5l7 7-1.4 1.4L13 8.8V20h-2V8.8l-4.6 4.6L5 12l7-7z"/></svg>
+</a>
+
+<script src="../js/main.js?v=8"></script>
+<script>
+/* 手册页专属：小节搜索 + 侧栏 scrollspy（无 JS 时正文照常可读） */
+(function () {
+  "use strict";
+  var input = document.getElementById('manualFilter');
+  var nohit = document.getElementById('manualNohit');
+  var res = document.getElementById('manualResults');
+  var none = document.getElementById('manualNone');
+  var chapters = Array.prototype.slice.call(document.querySelectorAll('.chapter'));
+  var here = (location.pathname.split('/').pop()) || 'index.html';
+  var idx = null, loading = false;
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c];
+    });
+  }
+  function loadIdx() {
+    if (idx || loading) return;
+    loading = true;
+    fetch('_index.json')
+      .then(function (r) { return r.json(); })
+      .then(function (d) { idx = d; drawOthers(); })
+      .catch(function () { idx = []; });
+  }
+  function drawOthers() {
+    if (!res || !idx) return;
+    var kw = input.value.trim().toLowerCase();
+    res.innerHTML = '';
+    if (!kw) { res.hidden = true; if (none) none.hidden = true; return; }
+    var hits = idx.filter(function (e) {
+      if (e.u.split('#')[0] === here) return false;
+      return (e.s || '').toLowerCase().indexOf(kw) !== -1 ||
+             (e.p || '').toLowerCase().indexOf(kw) !== -1 ||
+             (e.t || '').toLowerCase().indexOf(kw) !== -1;
+    }).slice(0, 8);
+    var frag = document.createDocumentFragment();
+    hits.forEach(function (e) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = e.u;
+      a.innerHTML = '<b>' + esc(e.s || e.p) + '</b>' +
+        (e.s ? '<span>' + esc(e.p) + '</span>' : '');
+      li.appendChild(a);
+      frag.appendChild(li);
+    });
+    res.appendChild(frag);
+    res.hidden = hits.length === 0;
+    if (none) none.hidden = hits.length !== 0;
+  }
+  if (input) {
+    input.addEventListener('focus', loadIdx);
+    input.addEventListener('input', function () {
+      var kw = input.value.trim().toLowerCase();
+      var hits = 0;
+      chapters.forEach(function (sec) {
+        var ok = !kw || (sec.textContent || '').toLowerCase().indexOf(kw) !== -1;
+        sec.hidden = !ok;
+        if (ok) hits++;
+      });
+      if (nohit) nohit.hidden = hits !== 0;
+      loadIdx();
+      drawOthers();
+    });
+    document.addEventListener('click', function (ev) {
+      if (res && !res.contains(ev.target) && ev.target !== input) res.hidden = true;
+    });
+  }
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.manual-nav a[href^="#"]'));
+  if ('IntersectionObserver' in window && tocLinks.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        tocLinks.forEach(function (a) {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+        });
+      });
+    }, {rootMargin: '-30% 0px -60% 0px'});
+    chapters.forEach(function (s) { io.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>

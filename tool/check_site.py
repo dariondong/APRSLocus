@@ -574,7 +574,7 @@ def main():
             n = s.count(t)
             chk('%s : %s' % (os.path.basename(f), t), (n > 0) == want, 'count=%d' % n)
 
-    print('[manual x39 多页]')
+    print('[manual x42 多页]')
     MANUAL = ['index', 'start', 'interface', 'connections', 'beacon', 'messaging', 'maps',
               'stations', 'data', 'widgets', 'settings', 'platform', 'troubleshooting']
     BASES = [('docs/manual', 'docs/manual.html'),
@@ -655,7 +655,7 @@ def main():
         if not os.path.exists(os.path.join(ROOT, 'docs', rel)):
             missing.append(rel)
     chk('sitemap entries reachable (%d)' % len(locs), not missing, missing)
-    chk('sitemap manual x39', sum(1 for l in locs if '/manual/' in l) == 39,
+    chk('sitemap manual x42', sum(1 for l in locs if '/manual/' in l) == 42,
         sum(1 for l in locs if '/manual/' in l))
     chk('robots -> sitemap',
         'Sitemap: https://aprslocus.theez.top/sitemap.xml' in read('docs/robots.txt'))
@@ -826,10 +826,10 @@ def main():
             chk('%s _index.json 可解析' % base, False, e)
     bad_anchor = [b0 + '/' + n for b0, _ in BASES for n in MANUAL
                   if 'hdr-anchor' not in read(b0 + '/' + n + '.html')]
-    chk('hdr-anchor 39 页全有', not bad_anchor, bad_anchor[:3])
+    chk('hdr-anchor 42 页全有', not bad_anchor, bad_anchor[:3])
     bad_rel = [b0 + '/' + n for b0, _ in BASES for n in MANUAL
                if 'm-related' not in read(b0 + '/' + n + '.html')]
-    chk('m-related 39 页全有', not bad_rel, bad_rel[:3])
+    chk('m-related 42 页全有', not bad_rel, bad_rel[:3])
     chk('跨页搜索容器 + 脚本',
         all('manualResults' in read(b0 + '/start.html')
             and "fetch('_index.json')" in read(b0 + '/start.html') for b0, _ in BASES))

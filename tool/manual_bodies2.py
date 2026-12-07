@@ -724,4 +724,102 @@ from the Packets tab plus the <b>link log</b> → <a href="https://github.com/da
 ③ one complete frame (header included) from the Packets tab; ④ ticked data sources and the filter radius.</p></div></div>
 '''),
 ],
+'devices': [
+    ('quickcards', T('设备快捷卡', '裝置快捷卡', 'Device quick cards'), '''
+<p>连上任意一条设备链路后，地图页左上那条浮层列会自动多一张卡（和 On-Air Friends 同一套样式）：TNC、音频（含 IC-705 局域网）、泉盛 K10 Pro、航点、外接 GPS、APRSlocus 盒子。点一下直接进对应设备页；没连的链路不出现。</p>
+<p>右上角那颗「设备」图标（1.0 布局在顶栏）打开<b>链路快捷面板</b>，里面也能切数据来源，并直接进 K10 / 盒子的设备页。</p>
+<div class="callout tip"><span class="co-ic">💡</span><div><p>连上但不知道卡在哪一层时，先看这张卡上的状态：<b>已连接 · 已收报文 N</b> 说明链路和解析都通了；数字不动才去设备页看日志。</p></div></div>
+''', '''
+<p>連上任一條裝置鏈路後，地圖頁左上那條浮層列會自動多一張卡（和 On-Air Friends 同一套樣式）：TNC、音訊（含 IC-705 區域網路）、泉盛 K10 Pro、航點、外接 GPS、APRSlocus 盒子。點一下直接進對應裝置頁；沒連的鏈路不出現。</p>
+<p>右上角那顆「裝置」圖示（1.0 佈局在頂欄）打開<b>鏈路快捷面板</b>，裡面也能切資料來源，並直接進 K10 / 盒子的裝置頁。</p>
+<div class="callout tip"><span class="co-ic">💡</span><div><p>連上但不知道卡在哪一層時，先看這張卡上的狀態：<b>已連線 · 已收封包 N</b> 說明鏈路和解析都通了；數字不動才去裝置頁看日誌。</p></div></div>
+''', '''
+<p>Once any device link is connected, the map page's left rail grows a card in the same style as On-Air Friends: TNC, audio (including IC-705 over LAN), Quansheng K10 Pro, waypoint, external GPS and the APRSlocus box. Tap it to open that device page; disconnected links are not shown.</p>
+<p>The devices icon in the top-right (top bar in the classic layout) opens the <b>quick link panel</b>, where you can switch data sources and jump straight to the K10 or box page.</p>
+<div class="callout tip"><span class="co-ic">💡</span><div><p>Connected but not sure which layer is broken? The card already says <b>connected · N packets received</b>: if that number moves, the link and parser are fine; only the device page log can tell you more.</p></div></div>
+'''),
+    ('k10', T('UV-K10 Pro：连接与两种模式', 'UV-K10 Pro：連線與兩種模式', 'UV-K10 Pro: connect & two modes'), '''
+<p>入口 <b>设置 → 设备 → 泉盛 UV-K10 Pro</b>。先在电台菜单里打开 APRS 与蓝牙，再扫描、绑定；连上后在「电台 APRS 设置」里<b>读取配置</b>，之后才有配置缓存可看。</p>
+<div class="doc-table-wrap"><table class="doc-table">
+<thead><tr><th>模式</th><th>谁发信标</th><th>怎么用</th></tr></thead><tbody>
+<tr><td><b>电台自己发</b>（默认，推荐）</td><td>K10 按自己的定时信标周期发</td><td>App 每 30 秒把手机定位写进电台；电台屏幕显示当前位置。射频上只有一路发射。</td></tr>
+<tr><td><b>App 计时</b>（实验，仅原厂 8.01.49）</td><td>App 计时、组报文，K10 只当射频输出</td><td>需要：App 计时模式、电台呼号/SSID 与 App 相同、电台定时信标设为 <code>0</code>、本次连接授权。</td></tr>
+</tbody></table></div>
+<p>两种模式在 K10 设备页的「K10 互联」里切换。切到 App 计时后，下面会出现「蓝牙 APRS 发射」卡。</p>
+''', '''
+<p>入口 <b>設定 → 裝置 → 泉盛 UV-K10 Pro</b>。先在電臺選單裡開啟 APRS 與藍牙，再掃描、綁定；連上後在「電臺 APRS 設定」裡<b>讀取設定</b>，之後才有設定快取可看。</p>
+<div class="doc-table-wrap"><table class="doc-table">
+<thead><tr><th>模式</th><th>誰發信標</th><th>怎麼用</th></tr></thead><tbody>
+<tr><td><b>電臺自己發</b>（預設，推薦）</td><td>K10 按自己的定時信標週期發</td><td>App 每 30 秒把手機定位寫進電臺；電臺螢幕顯示目前位置。射頻上只有一路發射。</td></tr>
+<tr><td><b>App 計時</b>（實驗，僅原廠 8.01.49）</td><td>App 計時、組封包，K10 只當射頻輸出</td><td>需要：App 計時模式、電臺呼號/SSID 與 App 相同、電臺定時信標設為 <code>0</code>、本次連線授權。</td></tr>
+</tbody></table></div>
+<p>兩種模式在 K10 裝置頁的「K10 互聯」裡切換。切到 App 計時後，下面會出現「藍牙 APRS 發射」卡。</p>
+''', '''
+<p>Open <b>Settings → Devices → Quansheng UV-K10 Pro</b>. Enable APRS and Bluetooth in the radio menu first, then scan and bind. After connecting, hit <b>Read</b> in “Radio APRS settings” so the app has a config snapshot.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+<thead><tr><th>Mode</th><th>Who beacons</th><th>How</th></tr></thead><tbody>
+<tr><td><b>Radio-led</b> (default, recommended)</td><td>The K10 beacons on its own interval</td><td>The app pushes the phone position into the radio every 30 s; the radio screen shows it. Only one RF transmitter.</td></tr>
+<tr><td><b>App-timer</b> (experimental, stock 8.01.49 only)</td><td>The app times and builds frames; the K10 is RF output only</td><td>Requires app-timer mode, the same callsign/SSID on both sides, the radio beacon interval set to <code>0</code>, and a per-connection grant.</td></tr>
+</tbody></table></div>
+<p>Switch modes under “K10 integration” on the K10 device page; the “Bluetooth APRS transmit” card appears in app-timer mode.</p>
+'''),
+    ('tx', T('发射与喂位置', '發射與餵位置', 'Transmit & feed position'), '''
+<p>App 计时模式下，K10 设备页的「蓝牙 APRS 发射」卡里：<b>发信标</b>（先预览报文再确认）、<b>发短信</b>（收件人 + ≤67 字符）、<b>自动发射</b>（选择跟随应用计时或独立计时、独立间隔），以及 <b>同步当前位置</b>（把手机定位写进电台）。</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>电台只回「接受/拒绝」，<b>不代表空中送达</b>。要看是否发出去，只能靠远端回执或传播反馈。</p></div></div>
+<p>「允许本次连接参与公共中继与网关」开关灰/不可用时，下方会逐条列出缺的条件：先读配置、射频发射授权、原厂 8.01.49、配置过期、电台定时信标为 0、呼号不一致、上次发射不确定。补齐后即可打开。</p>
+''', '''
+<p>App 計時模式下，K10 裝置頁的「藍牙 APRS 發射」卡裡：<b>發信標</b>（先預覽封包再確認）、<b>發簡訊</b>（收件人 + ≤67 字元）、<b>自動發射</b>（選擇跟隨應用計時或獨立計時、獨立間隔），以及 <b>同步目前位置</b>（把手機定位寫進電臺）。</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>電臺只回「接受/拒絕」，<b>不代表空中送達</b>。要看是否發出去，只能靠遠端回執或傳播回饋。</p></div></div>
+<p>「允許本次連線參與公共中繼與閘道」開關灰/不可用時，下方會逐條列出缺的條件：先讀設定、射頻發射授權、原廠 8.01.49、設定過期、電臺定時信標為 0、呼號不一致、上次發射不確定。補齊後即可打開。</p>
+''', '''
+<p>In app-timer mode, the K10 page's “Bluetooth APRS transmit” card has: <b>send beacon</b> (preview then confirm), <b>send message</b> (recipient + up to 67 characters), <b>automatic transmit</b> (follow the app timer or an independent interval) and <b>sync current position</b> (write the phone fix into the radio).</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>The radio only acks accept/reject — that is <b>not</b> proof of on-air delivery. Only a remote ack or the propagation feedback can tell you that.</p></div></div>
+<p>When the “allow this connection to join public relay and gateway” switch is grey, the rows below list what is missing: read the config, RF consent, stock 8.01.49, stale config, radio beacon interval must be 0, callsign mismatch, uncertain last TX. Fix those and it becomes tappable.</p>
+'''),
+    ('relay', T('射频中继与反馈', '射頻中繼與回饋', 'RF relay & feedback'), '''
+<p>入口 <b>设置 → 设备 → 射频中继与反馈</b>（默认折叠）。先选一条射频链路（TNC / 声卡 / K10），再按需开：</p>
+<ul>
+<li><b>RF→RF 中继</b>：默认关，开启前会确认；默认只转 <code>WIDE1-1</code>，可调 <code>WIDE1–WIDE7</code>。只中继 WIDEn-N 且 H 位合法的报文，保留原始 AX.25 字节。</li>
+<li><b>双向网关下行</b>：需要先在 iGate 卡开网关 +「双向」；消息按所选链路近期听到的台站放行，位置信标只给白名单呼号。</li>
+<li><b>自动 ACK</b>：射频收到的消息沿原链路回 ACK。</li>
+<li><b>传播反馈</b>：显示链路接受 / 远端回执 / 未观察到反馈。</li>
+</ul>
+<p>这些开关<b>默认全关，且只在本次连接有效</b>；断开、切链路、撤回授权都会清空。K10 需要额外满足 App 计时模式、同呼号、8.01.49、电台定时信标为 0，并打开本次连接授权。</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>中继是替其他台站发射，会占用本地信道。长期开启前确认符合当地法规与执照范围，并先小范围实测。</p></div></div>
+''', '''
+<p>入口 <b>設定 → 裝置 → 射頻中繼與回饋</b>（預設折疊）。先選一條射頻鏈路（TNC / 音效卡 / K10），再按需開：</p>
+<ul>
+<li><b>RF→RF 中繼</b>：預設關，開啟前會確認；預設只轉 <code>WIDE1-1</code>，可調 <code>WIDE1–WIDE7</code>。只中繼 WIDEn-N 且 H 位合法的封包，保留原始 AX.25 位元組。</li>
+<li><b>雙向閘道下行</b>：需要先在 iGate 卡開閘道 +「雙向」；訊息按所選鏈路近期聽到的臺站放行，位置信標只給白名單呼號。</li>
+<li><b>自動 ACK</b>：射頻收到的訊息沿原鏈路回 ACK。</li>
+<li><b>傳播回饋</b>：顯示鏈路接受 / 遠端回執 / 未觀察到回饋。</li>
+</ul>
+<p>這些開關<b>預設全關，且只在本次連線有效</b>；斷線、切鏈路、撤回授權都會清空。K10 需要額外滿足 App 計時模式、同呼號、8.01.49、電臺定時信標為 0，並開啟本次連線授權。</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>中繼是替其他臺站發射，會佔用本地頻道。長期開啟前確認符合當地法規與執照範圍，並先小範圍實測。</p></div></div>
+''', '''
+<p>Open <b>Settings → Devices → RF relay &amp; feedback</b> (collapsed by default). Pick one RF link (TNC / audio / K10), then enable what you need:</p>
+<ul>
+<li><b>RF→RF digipeating</b>: off by default and confirmed before enabling; WIDE1-1 only unless widened to WIDE1–WIDE7. Only WIDEn-N frames with valid H bits are repeated, with the original AX.25 bytes preserved.</li>
+<li><b>Two-way gateway downlink</b>: enable the iGate and its “two-way” switch first; messages follow stations recently heard on the selected link, position beacons only go to the allowlist.</li>
+<li><b>Automatic ACK</b>: messages heard on RF are acked on the same link.</li>
+<li><b>Propagation feedback</b>: shows accepted / remote ack / no feedback observed.</li>
+</ul>
+<p>All of these are <b>off by default and valid for the current connection only</b>; disconnecting, switching links or revoking consent clears them. K10 additionally needs app-timer mode, matching callsign, 8.01.49, radio beacon interval 0, and the per-connection grant.</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>Relaying transmits on behalf of other stations and occupies the local channel. Check local rules and your licence before leaving it on, and test with a small setup first.</p></div></div>
+'''),
+    ('power', T('省电与性能', '省電與效能', 'Battery & performance'), '''
+<p><b>GPS 自适应采样</b>（设置 → 定位，默认开）：静止约 45 秒后采样降到 15 秒，慢走降到 5 秒，重新移动后回到你选的间隔；精度 &gt;60 m 的粗点不参与判断。</p>
+<p><b>自动性能模式</b>（设置 → 显示，默认开）：按真实帧耗时判断，持续掉帧时自动关掉磨砂玻璃与地图脉冲动画，帧率恢复后还原；关掉它就始终用当前画质。</p>
+<p>默认界面<b>不做磨砂</b>；想要玻璃/云母观感再去「界面材质」里显式开启。</p>
+''', '''
+<p><b>GPS 自適應取樣</b>（設定 → 定位，預設開）：靜止約 45 秒後取樣降到 15 秒，慢走降到 5 秒，重新移動後回到你選的間隔；精度 &gt;60 m 的粗點不參與判斷。</p>
+<p><b>自動效能模式</b>（設定 → 顯示，預設開）：依真實影格耗時判斷，持續掉幀時自動關掉磨砂玻璃與地圖脈衝動畫，幀率恢復後還原；關掉它就始終用目前畫質。</p>
+<p>預設介面<b>不做磨砂</b>；想要玻璃/雲母觀感再去「介面材質」裡明確開啟。</p>
+''', '''
+<p><b>Adaptive GPS sampling</b> (Settings → Location, on by default): after ~45 s still, sampling backs off to 15 s, to 5 s while walking slowly, and returns to your chosen interval once moving again. Coarse fixes over 60 m are ignored.</p>
+<p><b>Automatic performance mode</b> (Settings → Display, on by default): watches real frame timings, drops frosted glass and map pulse animations while frames keep missing, and restores them when the frame rate recovers. Turn it off to keep the current look always.</p>
+<p>The default UI has <b>no frosted glass</b>; enable “UI material” if you want the glass/mica look.</p>
+'''),
+],
+
 }

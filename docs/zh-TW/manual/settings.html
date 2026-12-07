@@ -44,7 +44,7 @@
   "description": "設定的逐項參考：名稱、控件、預設值、說明 —— 全部由程式碼與官方文案產生，改了程式碼重新產生即可對齊。",
   "url": "https://aprslocus.theez.top/zh-TW/manual/settings.html",
   "inLanguage": "zh-TW",
-  "dateModified": "2026-09-23",
+  "dateModified": "2026-12-07",
   "articleSection": "設定參考 — APRSlocus",
   "author": {
     "@type": "Person",
@@ -149,6 +149,7 @@
         <a href="start.html">快速上手</a>
         <a href="interface.html">介面導覽</a>
         <a href="connections.html">連線與資料來源</a>
+        <a href="devices.html">裝置與中繼</a>
         <a href="beacon.html">位置信標</a>
         <a href="messaging.html">訊息與群組</a>
         <a href="maps.html">地圖與顯示</a>
@@ -173,9 +174,9 @@
         <a href="#g11">TNC 裝置與參數</a>
         <a href="#g12">WLAN 電台直連</a>
         <a href="#g13">音訊（音效卡 TNC）</a>
-        <a href="#g14">PKWDWPL 裝置</a>
+        <a href="#g14">航點 裝置</a>
         <a href="#g15">外接 GPS</a>
-        <a href="#g16">功能</a>
+        <a href="#g16">模式與功能</a>
         <a href="#g17">翻譯設定</a>
         <a href="#g18">主題</a>
         <a href="#g19">備份與還原</a>
@@ -187,30 +188,6 @@
       <h3 id="g0">設定<a class="hdr-anchor" href="#g0" aria-label="本節永久連結" title="本節永久連結">#</a></h3>
       <p class="m-grp-sub">電台、定位、鏈路與資料</p>
       <p>設定頁頂部是 <b>8 張分組卡</b>（點進去是子頁面），下面還有 11 個直達入口。本頁把每個子頁裡的設定項逐條列出：名稱、控件、預設值、說明。預設值直接取自程式碼，改了程式碼重新產生即對齊。</p>
-      <div class="m-sub">
-        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
-<tr><td><b>電臺</b></td><td><span class="m-kind">分組卡</span></td><td class="m-def">—</td><td>呼號 · SSID · 符號</td></tr>
-<tr><td><b>定位上報</b></td><td><span class="m-kind">分組卡</span></td><td class="m-def">—</td><td>GPS · 信標 · 手動定位</td></tr>
-<tr><td><b>伺服器</b></td><td><span class="m-kind">分組卡</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>顯示</b></td><td><span class="m-kind">分組卡</span></td><td class="m-def">—</td><td>座標 · 主題</td></tr>
-<tr><td><b>裝置</b></td><td><span class="m-kind">分組卡</span></td><td class="m-def">—</td><td>資料來源 · 鏈路與閘道</td></tr>
-<tr><td><b>資料</b></td><td><span class="m-kind">分組卡</span></td><td class="m-def">—</td><td>清除本機資料</td></tr>
-<tr><td><b>高階</b></td><td><span class="m-kind">分組卡</span></td><td class="m-def">—</td><td>實驗室 · 開發者</td></tr>
-<tr><td><b>更新</b></td><td><span class="m-kind">分組卡</span></td><td class="m-def">—</td><td>檢查新版本</td></tr>
-<tr><td><b>功能</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>運動排行榜</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td>今日步數排行（只統計本機收到的報文）</td></tr>
-<tr><td><b>榮譽牆</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td>我的徽章與成就</td></tr>
-<tr><td><b>翻譯設定</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td>翻譯介面、語言與自動翻譯</td></tr>
-<tr><td><b>匯出 ADIF</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td>會話匯出為日誌檔案</td></tr>
-<tr><td><b>主題</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td>自訂顏色、圖示與文字</td></tr>
-<tr><td><b>歷史軌跡</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td>按天記錄自己的速度與里程，儲存在本機</td></tr>
-<tr><td><b>訂閱</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>備份與還原</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td>打包設定與資料為 JSON 檔</td></tr>
-<tr><td><b>贊助與鳴謝</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td>名單與贊助方式（伺服器與地圖流量都靠它）</td></tr>
-<tr><td><b>關於</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>生命守護</b></td><td><span class="m-kind">直達入口</span></td><td class="m-def">—</td><td>心率異常時告警、撥打急救、向附近臺站求助</td></tr>
-</tbody></table></div>
-      </div>
   </section>
   <section class="chapter reveal" id="g1">
     <h2 id="g1">電臺<a class="hdr-anchor" href="#g1" aria-label="本節永久連結" title="本節永久連結">#</a></h2>
@@ -232,7 +209,6 @@
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>呼號</b> <code class="m-field">myCall</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>BV2AAA</code></td><td>APRS 呼號，如 BV2AAA</td></tr>
 <tr><td><b>臺站備註</b> <code class="m-field">myComment</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def">（空）</td><td>信標傳送時的備註內容</td></tr>
-<tr><td><b>發射</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -243,7 +219,7 @@
 <tr><td><b>我的位置</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 </tbody></table></div>
       </div>
-        </section>
+  </section>
   <section class="chapter reveal" id="g2">
     <h2 id="g2">定位上報<a class="hdr-anchor" href="#g2" aria-label="本節永久連結" title="本節永久連結">#</a></h2>
       <h3 id="g2">定位上報<a class="hdr-anchor" href="#g2" aria-label="本節永久連結" title="本節永久連結">#</a></h3>
@@ -263,27 +239,32 @@
         <p class="m-grp-sub">選擇定位方式</p>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>純 GPS<span class="m-opts">GPS + 網路 · 純網路</span></b> <code class="m-field">locationMode</code></td><td><span class="m-kind">選項卡</span></td><td class="m-def"><code>gps_network</code></td><td>僅衛星定位，更省電 / GPS + 網路：網路僅作兜底（GPS 停更時），粗定位不寫軌跡 / 純網路：僅基地台 / Wi-Fi，誤差百公尺級；最省電，適合沒有 GPS 的裝置</td></tr>
-<tr><td><b>GPS 取樣間隔</b> <code class="m-field">gpsIntervalSec</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def"><code>1</code></td><td>網路/基地台定位誤差常在幾百公尺。為免地圖上的「我」來回跳，只有 GPS 停更 5 分鐘後才用它兜底；粗定位點不寫進軌跡與歷史，也不會觸發自動上報。</td></tr>
+<tr><td><b>GPS 取樣間隔</b> <code class="m-field">gpsIntervalSec</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def"><code>1</code></td><td></td></tr>
+<tr><td><b>靜止時自動降頻</b> <code class="m-field">gpsAdaptive</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>網路/基地台定位誤差常在幾百公尺。為免地圖上的「我」來回跳，只有 GPS 停更 5 分鐘後才用它兜底；粗定位點不寫進軌跡與歷史，也不會觸發自動上報。</td></tr>
 <tr><td><b>網路定位時的臺站圖示</b></td><td><span class="m-kind">入口</span></td><td class="m-def">—</td><td>純網路定位的點可能偏幾百公尺到幾公里，換一個圖示能讓別人一眼看出「這是網路標的位」。預設跟隨「我的符號」。</td></tr>
 <tr><td><b>外接 GPS 優先時手機 GPS 待機</b> <code class="m-field">extGpsStandby</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>外接 GPS（Garmin LiveTrack）推送資料時，停掉手機的定位以省電；外接失效時會自動切回手機 GPS，並在狀態列與日誌中說明。關掉它也不會讓位置變錯——位置優先順序本來就是「外接優先」。</td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
-        <h4>省電模式</h4>
-        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
-<tr><td><b>省電模式</b> <code class="m-field">powerSave</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>GPS 每 30 秒取一次位置，地圖上的臺站動畫停下。</td></tr>
-</tbody></table></div>
-      </div>
-      <div class="m-sub">
         <h4>自動上報</h4>
-        <p class="m-grp-sub">上報開關、間隔與內容</p>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>自動上報</b> <code class="m-field">beaconEnabled</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>經典＝一行（狀態 + 立即上報）；詳細＝多一行判據：目前檔位、還差多少秒、距離打點還差多少公尺、轉彎還差多少度，並每秒更新一次。</td></tr>
 <tr><td><b>定位模糊<span class="m-opts">關 · 約 200 公尺 · 約 2 公里 · 約 20 公里</span></b> <code class="m-field">beaconAmbiguity</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def">關</td><td></td></tr>
 <tr><td><b>打開軟體時<span class="m-opts">不做操作 · 自動連線 · 自動上報</span></b> <code class="m-field">autoStartMode</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def">不做操作</td><td></td></tr>
+</tbody></table></div>
+      </div>
+      <div class="m-sub">
+        <h4>上報頻率</h4>
+        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>純網路上報間隔（秒）</b> <code class="m-field">beaconNetInterval</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>300</code></td><td>純網路模式使用固定間隔；網路定位沒有可靠速度，不使用智慧信標（依速度 / 距離 / 轉彎）</td></tr>
 <tr><td><b>上報間隔(秒)</b> <code class="m-field">beaconInterval</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>60</code></td><td>位置信標的傳送間隔，至少 5 秒</td></tr>
 <tr><td><b>智慧信標(依速度分檔)</b> <code class="m-field">smartBeaconEnabled</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td></td></tr>
+</tbody></table></div>
+      </div>
+      <div class="m-sub">
+        <h4>上報內容</h4>
+        <p class="m-grp-sub">隨位置信標一起傳送</p>
+        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>速度</b> <code class="m-field">beaconIncludeSpeed</code></td><td><span class="m-kind">小開關</span></td><td class="m-def">開</td><td></td></tr>
 <tr><td><b>方位角</b> <code class="m-field">beaconIncludeCourse</code></td><td><span class="m-kind">小開關</span></td><td class="m-def">開</td><td></td></tr>
 <tr><td><b>手機電量</b> <code class="m-field">beaconIncludeBattery</code></td><td><span class="m-kind">小開關</span></td><td class="m-def">開</td><td></td></tr>
@@ -293,14 +274,24 @@
 <tr><td><b>衛星數</b> <code class="m-field">beaconIncludeSats</code></td><td><span class="m-kind">小開關</span></td><td class="m-def">關</td><td></td></tr>
 <tr><td><b>電腦 CPU 與記憶體佔用</b> <code class="m-field">beaconIncludeDeskLoad</code></td><td><span class="m-kind">小開關</span></td><td class="m-def">關</td><td></td></tr>
 <tr><td><b>今日步數</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>授予「身體活動」權限</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>目前衛星數</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>目前來源未提供衛星數：網路定位（基地台 / Wi-Fi）本身沒有衛星，部分 Android 機型 / 系統也不返回該資料。</td></tr>
+</tbody></table></div>
+      </div>
+      <div class="m-sub">
+        <h4>運作狀態</h4>
+        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>定位狀態</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>信標傳送次數</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>下次上報</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>目前定位來自網路（粗，誤差常達幾百公尺）—— 自動上報已暫停，GPS 恢復後自動繼續；期間仍可手動上報。</td></tr>
-<tr><td><b>開啟射頻信標</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>強制接受網路定位自動上報</b> <code class="m-field">beaconForceCoarse</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>正在用網路定位（粗）上報</td></tr>
-<tr><td><b>重新定位</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
+</tbody></table></div>
+      </div>
+      <div class="m-sub">
+        <h4>省電模式</h4>
+        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
+<tr><td><b>省電模式</b> <code class="m-field">powerSave</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>GPS 每 30 秒取一次位置，地圖上的臺站動畫停下。</td></tr>
+<tr><td><b>在介面上提示</b> <code class="m-field">powerSaveNotice</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td></td></tr>
+<tr><td><b>電量低時提示開啟</b> <code class="m-field">lowBatteryAsk</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td></td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -439,6 +430,7 @@
 <tr><td><b>深色模式</b> <code class="m-field">darkMode</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td></td></tr>
 <tr><td><b>天氣元件</b> <code class="m-field">weatherEnabled</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td></td></tr>
 <tr><td><b>公告</b> <code class="m-field">noticeBanner</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>目前主題已固定主色，請到「主題」頁修改</td></tr>
+<tr><td><b>自動效能模式</b> <code class="m-field">autoPerfMode</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>偵測到持續掉幀時自動關閉磨砂玻璃與脈衝動畫，幀率恢復後自動還原；關掉則始終用目前畫質。</td></tr>
 <tr><td><b>關閉視窗時最小化到系統匣</b> <code class="m-field">closeToTray</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td></td></tr>
 <tr><td><b>單位</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>網格</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
@@ -451,6 +443,7 @@
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>中心經緯度</b> <code class="m-field">mapCenterCoord</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td></td></tr>
 <tr><td><b>永遠顯示地圖標籤</b> <code class="m-field">mapLabelsAlways</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>無論台站多少、縮放多小，都在地圖上顯示每個台站的呼號標籤。</td></tr>
+<tr><td><b>只顯示最近</b> <code class="m-field">mapRecentHours</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def"><code>6</code></td><td></td></tr>
 <tr><td><b>離線地圖</b></td><td><span class="m-kind">入口</span></td><td class="m-def">—</td><td>目前主題用了背景圖：材質不再另畫底色，只把頂欄與浮層做成磨砂。 / 先把地圖圖磚下載到本機，沒有網路時也能看地圖</td></tr>
 <tr><td><b>通知診斷</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>重新載入介面</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
@@ -477,7 +470,6 @@
         <p class="m-grp-sub">聯絡人與聊天資料</p>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>聊天記錄</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>清空全部聊天記錄</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -485,7 +477,6 @@
         <p class="m-grp-sub">收到的臺站與它們的軌跡，保存在本機</p>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>台站列表</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>清除臺站清單</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -494,7 +485,6 @@
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>台站保留天數</b> <code class="m-field">stationRetentionDays</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def"><code>0</code></td><td>超過這個天數沒再聽到的台站，會在啟動時自動清理。0 = 關閉自動清理（仍可手動清理）。收藏 / 手動新增 / 你自己的台站永不清理。</td></tr>
 <tr><td><b>清理多少天前的台站</b></td><td><span class="m-kind">下拉選單</span></td><td class="m-def">—</td><td>手動清理使用的天數，與上面的自動清理保留天數<b>相互獨立</b> —— 選幾天就只清掉「這麼多天沒再聽到」的一般台站。</td></tr>
-<tr><td><b>請先選擇天數</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -506,7 +496,6 @@
 <tr><td><b>群組聊天</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>日誌</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>資料包</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>確認清除所有資料</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -515,7 +504,6 @@
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>呼號與 SSID</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>伺服器、信標、介面等全部設定</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>清除所有資料並重新初始化</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -540,7 +528,6 @@
 <tr><td><b>收包 / 發包</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>臺站數量</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>連線</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
-
 </tbody></table></div>
       </div>
   </section>
@@ -554,28 +541,38 @@
         <p class="m-grp-sub">把射頻收到的報文送上 APRS-IS</p>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>啟用閘道</b> <code class="m-field">igateEnabled</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td></td></tr>
-<tr><td><b>雙向閘道（向射頻轉遞訊息）</b> <code class="m-field">igateTwoWay</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>射頻上一條報文都沒收到：閘道的條件已經全齊，但它<b>無報文可轉</b>。這不是閘道的問題 —— 報文根本沒進到應用程式裡。查上游：電台音量與靜噪、天線、對方是否真的在發射，也可以在日誌頁確認有沒有任何射頻報文。</td></tr>
+<tr><td><b>雙向閘道（向射頻轉遞訊息）</b> <code class="m-field">igateTwoWay</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>打開後會<b>在射頻上真實發射</b>：只轉「發給最近在射頻上聽到過的台站」的點對點訊息（位置/天氣等廣播不轉，避免佔滿通道）。關閉時只做 RF→IS。</td></tr>
+<tr><td><b>允許本機呼號的射頻包上傳</b> <code class="m-field">igateAllowOwn</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>射頻上一條報文都沒收到：閘道的條件已經全齊，但它<b>無報文可轉</b>。這不是閘道的問題 —— 報文根本沒進到應用程式裡。查上游：電台音量與靜噪、天線、對方是否真的在發射，也可以在日誌頁確認有沒有任何射頻報文。</td></tr>
 <tr><td><b>射頻收到（條）</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>已轉遞 → APRS-IS（條）</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>已轉遞 → 射頻（條）</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>重複丟棄（條）</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>迴路拒收（條）</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
+<tr><td><b>本機呼號拒收（條）</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>清空統計</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>允許射頻信標</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
         <h4>目前鏈路</h4>
+        <div class="callout info"><span class="co-ic">ℹ️</span><div><p>TNC、音效卡/WLAN 和 K10 共用中繼規則；一次只選一條射頻鏈路。下行沿用上方雙向閘道開關，中斷後須重新開啟中繼。</p></div></div>
+        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
+<tr><td><b>發送渠道<span class="m-opts">泉盛 UV-K10 Pro · TNC · 音訊（音效卡）</span></b></td><td><span class="m-kind">下拉選單</span></td><td class="m-def">—</td><td></td></tr>
+<tr><td><b>數位中繼（RF → RF）</b> <code class="m-field">rfDigipeater</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td></td></tr>
+<tr><td><b>最大 WIDE 類別 n</b> <code class="m-field">rfWideLimit</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def"><code>1</code></td><td></td></tr>
+<tr><td><b>自動回覆 ACK</b></td><td><span class="m-kind">開關</span></td><td class="m-def">—</td><td></td></tr>
+<tr><td><b>射頻信標接收回饋</b> <code class="m-field">rfFeedbackEnabled</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td></td></tr>
+</tbody></table></div>
       </div>
       <div class="m-sub">
         <h4>裝置與參數</h4>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>TNC 裝置與參數</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td>藍牙/序列綁定、初始化串、KISS 參數與發射自檢</td></tr>
+<tr><td><b>泉盛 UV-K10 Pro<span class="m-opts">APRSlocusBOX</span></b> <code class="m-field">connected</code></td><td><span class="m-kind">選項卡</span></td><td class="m-def">關</td><td>已連線 / APRSlocusBOX：已連線</td></tr>
 <tr><td><b>WLAN 電台直連</b> <code class="m-field">source</code></td><td><span class="m-kind">選項卡</span></td><td class="m-def"><code>AudioSource.device</code></td><td>已連線</td></tr>
 <tr><td><b>音訊（音效卡 TNC）</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td>用音效卡收發 AFSK 1200 報文</td></tr>
-<tr><td><b>PKWDWPL 裝置</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td>綁定電台連接埠 · 檢視航點接收狀態</td></tr>
+<tr><td><b>航點 裝置</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td>綁定電台連接埠 · 檢視航點接收狀態</td></tr>
 <tr><td><b>外接 GPS</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td>藍牙 SPP / 串列埠上的 NMEA 0183 位置來源</td></tr>
-<tr><td><b>APRSlocusBOX</b> <code class="m-field">connected</code></td><td><span class="m-kind">選項卡</span></td><td class="m-def">關</td><td>已連線</td></tr>
 <tr><td><b>心率</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td>藍牙心率帶（標準心率服務），可隨信標一起上報</td></tr>
 <tr><td><b>佳明 LiveTrack</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td>暫無日誌 / 把佳明手錶的活動即時位置接進來，隨信標上報</td></tr>
 </tbody></table></div>
@@ -592,29 +589,14 @@
         <div class="callout info"><span class="co-ic">ℹ️</span><div><p>兩條鏈路綁定了同一臺裝置</p></div></div>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>已綁定裝置</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>連線</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>找不到裝置 · 請先在系統藍牙設定裡配對 TNC，或插上 USB 串列線（OTG）</td></tr>
+<tr><td><b>連線</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
+<tr><td><b>鏈路幀格式<span class="m-opts">電台文字輸出（直讀） · 標準 KISS · AX.25 HDLC 原始幀 · 泉盛 K10 Pro（BLE 讀取）</span></b> <code class="m-field">framing</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def"><code>TncFramingMode.kiss</code></td><td>八重洲 DATA/PACKET 等輸出 0x7E 原始幀時選 AX.25；KISS 參數不會下發。</td></tr>
 <tr><td><b>掃描裝置（藍牙已配對 + USB 串列）</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>斷開連線<span class="m-opts">重啟鏈路</span></b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td>已連線</td></tr>
 <tr><td><b>解除綁定</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
-</tbody></table></div>
-      </div>
-      <div class="m-sub">
-        <h4>TNC 初始化字串</h4>
-        <p class="m-grp-sub">連線後逐行傳送（等價 APRSdroid 的 kiss.init）</p>
-        <div class="callout info"><span class="co-ic">ℹ️</span><div><p>若 TNC「能收不能發」，先在這裡試：很多藍牙/序列 TNC 模組上電停在命令模式，必須先收到 KISS ON、RESTART 等指令才進入 KISS 轉發狀態。每行一條命令（傳送時自動補 CRLF）。</p></div></div>
-        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
-<tr><td><b>立即傳送初始化字串</b> <code class="m-field">initString</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def">（空）</td><td></td></tr>
 <tr><td><b>行間隔 (ms)</b> <code class="m-field">initDelayMs</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>300</code></td><td>每行命令之間的等待時間。模組處理命令需要時間，太短會丟命令</td></tr>
 <tr><td><b>串列埠線速 (bd)</b> <code class="m-field">serialBaud</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>9600</code></td><td>USB 串列線與電台資料埠必須同速，否則一個位元組都收不到。常見值：9600 / 19200 / 38400 / 57600 / 115200。藍牙 SPP 沒有線速概念，綁藍牙裝置時此項不生效。</td></tr>
 <tr><td><b>發射串口</b></td><td><span class="m-kind">入口</span></td><td class="m-def">—</td><td>目前綁的是藍牙裝置：藍牙 SPP 沒有線速概念，此項不生效 / 已儲存。預設與接收共用一個埠；分開埠可避免 Windows 上讀寫爭用同一 COM 埠。</td></tr>
-<tr><td><b>立即傳送初始化字串</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td>已連線</td></tr>
-<tr><td><b>未填寫初始化字串</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
-</tbody></table></div>
-      </div>
-      <div class="m-sub">
-        <h4>KISS 參數</h4>
-        <p class="m-grp-sub">直接下發到 TNC 的鏈路層參數</p>
-        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>連線後下發 KISS 參數</b> <code class="m-field">pushKissParams</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>預設關閉（與 APRSdroid 一致）。打開後連線時會把上面的參數推給 TNC，覆蓋它自己的設定 —— 參數不合適可能讓它一直退避而不發射，所以只在需要統一管理時打開。</td></tr>
 <tr><td><b>發射延時 (ms)</b> <code class="m-field">txDelayMs</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>300</code></td><td>KISS TXDELAY，單位 10ms。發射前留給自己 PTT 建立的時間</td></tr>
 <tr><td><b>發射尾音 (ms)</b> <code class="m-field">txTailMs</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>50</code></td><td>KISS TXTAIL，單位 10ms。某些電台需要尾部保持才能收全</td></tr>
@@ -626,10 +608,6 @@
 <tr><td><b>射頻中繼路徑</b> <code class="m-field">path</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>WIDE1-1,WIDE2-1</code></td><td>射頻上使用的中繼，如 WIDE1-1,WIDE2-1；留空則不指定</td></tr>
 <tr><td><b>廠商命令碼</b> <code class="m-field">hardwareCmd</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>-1</code></td><td>KISS SETHARDWARE (0x06)，廠商自訂；-1 表示不下發</td></tr>
 <tr><td><b>參數值</b> <code class="m-field">hardwareVal</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>0</code></td><td>KISS SETHARDWARE (0x06)，廠商自訂；-1 表示不下發</td></tr>
-<tr><td><b>下發參數</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>回到 TNC 命令模式</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td>已連線</td></tr>
-<tr><td><b>請先連接 TNC</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>回到 TNC 命令模式</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td>KISS SETHARDWARE (0x06)，廠商自訂；-1 表示不下發</td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -644,6 +622,7 @@
         <h4>射頻（TNC）模式</h4>
         <p class="m-grp-sub">射頻信道是共享資源，訊息能力相應受限</p>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
+<tr><td><b>ToCall（目的呼號）</b> <code class="m-field">toCall</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>APALOC</code></td><td>外部硬體/射頻報文頭裡的目的呼號。預設 APALOC；依 TNC/電台要求填，例如 APRS、APDW15。APRS-IS 仍使用 APALOC,TCPIP*。</td></tr>
 <tr><td><b>允許射頻信標</b> <code class="m-field">rfBeacon</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>打開後才會在射頻上定時發射位置。發射需以自己的呼號並在執照範圍內操作</td></tr>
 <tr><td><b>自動回覆 ACK</b> <code class="m-field">autoAck</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>關閉後不回覆收到的訊息回執，可減少射頻佔用</td></tr>
 <tr><td><b>斷開後自動重連</b> <code class="m-field">autoReconnect</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>暫無 PKWDWPL 日誌</td></tr>
@@ -683,18 +662,9 @@
 <tr><td><b>發射前導延遲 (TX Delay, ms)</b> <code class="m-field">txDelayMs</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>300</code></td><td>KISS TXDELAY，單位 10ms。發射前留給自己 PTT 建立的時間</td></tr>
 <tr><td><b>發射後置延遲 (Post TX Delay, ms)</b></td><td><span class="m-kind">輸入框</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>電台 CI-V 位址 (十六進位)</b></td><td><span class="m-kind">輸入框</span></td><td class="m-def">—</td><td></td></tr>
+<tr><td><b>ToCall（目的呼號）</b> <code class="m-field">toCall</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>APALOC</code></td><td>外部硬體/射頻報文頭裡的目的呼號。預設 APALOC；依 TNC/電台要求填，例如 APRS、APDW15。APRS-IS 仍使用 APALOC,TCPIP*。</td></tr>
 <tr><td><b>射頻中繼路徑</b> <code class="m-field">path</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>WIDE1-1,WIDE2-1</code></td><td>射頻上使用的中繼，如 WIDE1-1,WIDE2-1；留空則不指定</td></tr>
 <tr><td><b>控制器位址</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
-</tbody></table></div>
-      </div>
-      <div class="m-sub">
-        <h4>電台設定指引</h4>
-        <p class="m-grp-sub">在 Icom 電台上的必要準備步驟</p>
-        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
-<tr><td><b>1</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>2</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>3</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>4</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td></td></tr>
 </tbody></table></div>
       </div>
   </section>
@@ -712,16 +682,13 @@
         <h4>音訊擷取</h4>
         <p class="m-grp-sub">從麥克風/線路輸入解調 AFSK 1200</p>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
-<tr><td><b>音訊後端</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
+<tr><td><b>音訊引擎<span class="m-opts">winmm（相容模式） · 自動（優先 WASAPI） · WASAPI</span></b> <code class="m-field">backend</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def"><code>AudioBackend.auto</code></td><td>WASAPI 支援格式自動轉換與系統回環；winmm 僅作相容回退。</td></tr>
+<tr><td><b>音訊後端<span class="m-opts">音訊後端</span></b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
+<tr><td><b>擷取系統播放（回環）</b> <code class="m-field">inputLoopback</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>目前列出的是播放裝置（系統回環）</td></tr>
 <tr><td><b>連線<span class="m-opts">停止擷取 · 重啟音訊鏈路</span></b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>已連線</td></tr>
 <tr><td><b>發射來源</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>音訊鏈路已連上，但目前發射來源不是它 —— 訊息與信標會從「…」發出。需要從音訊發射時，去「設定 → 裝置」把音訊選為發射來源。</td></tr>
 <tr><td><b>解調鎖定</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>解碼中止 … 次（雜訊/失步）</td></tr>
 <tr><td><b></b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>目前平台不支援即時音訊（可用 WAV 檔案模式）</td></tr>
-</tbody></table></div>
-      </div>
-      <div class="m-sub">
-        <p class="m-grp-sub">用音效卡收發 AFSK 1200 報文</p>
-        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>取樣率</b> <code class="m-field">sampleRate</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>22050</code></td><td>22050Hz 是音效卡 TNC 常用值；裝置不支援時改用 44100/48000。修改會重啟擷取</td></tr>
 <tr><td><b>位元率</b></td><td><span class="m-kind">輸入框</span></td><td class="m-def">—</td><td>APRS 在 VHF 上固定 1200 bd（Bell 202），HF 才用 300</td></tr>
 <tr><td><b>標號頻率 (Hz)</b></td><td><span class="m-kind">輸入框</span></td><td class="m-def">—</td><td>Bell 202 規定標號 1200Hz、空號 2200Hz；只有 ±幾 Hz 的容差，不要隨意改</td></tr>
@@ -736,6 +703,7 @@
 <tr><td><b>允許發射</b> <code class="m-field">txEnabled</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>關閉後只接收不發射（只想聽信標時最省心）</td></tr>
 <tr><td><b>允許射頻信標</b> <code class="m-field">rfBeacon</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>打開後才會在射頻上定時發射位置。發射需以自己的呼號並在執照範圍內操作</td></tr>
 <tr><td><b>發射前等待通道空閒 (ms)</b> <code class="m-field">csmaWaitMs</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>3000</code></td><td>偵測到通道佔用時最多等待多久；0 = 不等待直接發射</td></tr>
+<tr><td><b>ToCall（目的呼號）</b> <code class="m-field">toCall</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>APALOC</code></td><td>外部硬體/射頻報文頭裡的目的呼號。預設 APALOC；依 TNC/電台要求填，例如 APRS、APDW15。APRS-IS 仍使用 APALOC,TCPIP*。</td></tr>
 <tr><td><b>射頻中繼路徑</b> <code class="m-field">path</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>WIDE1-1,WIDE2-1</code></td><td>射頻上使用的中繼，如 WIDE1-1,WIDE2-1；留空則不指定</td></tr>
 <tr><td><b>幀長上限 (位元組)</b> <code class="m-field">maxFrame</code></td><td><span class="m-kind">輸入框</span></td><td class="m-def"><code>330</code></td><td>超過此長度的報文不會發出（1200bd 下 AX.25 單幀約 330 位元組）</td></tr>
 <tr><td><b>輸出幅度（0.05~1.0）</b></td><td><span class="m-kind">輸入框</span></td><td class="m-def">—</td><td>發射波形的相對幅度。削頂（≥99%）會產生諧波、直接毀掉 FSK 頻譜；過低則對端信噪比不夠。預設 0.6 留約 4dB 餘量；接電台時先試 0.5~0.7，再看「發射體檢」的峰值。</td></tr>
@@ -743,18 +711,8 @@
 <tr><td><b>自動回覆 ACK</b> <code class="m-field">autoAck</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>關閉後不回覆收到的訊息回執，可減少射頻佔用</td></tr>
 <tr><td><b>斷開後自動重連</b> <code class="m-field">autoReconnect</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>暫無 PKWDWPL 日誌</td></tr>
 <tr><td><b>停止發射</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
-</tbody></table></div>
-      </div>
-      <div class="m-sub">
-        <h4>WAV 檔案模式</h4>
-        <p class="m-grp-sub">離線解碼一段錄音，或把報文匯出成音訊檔案</p>
-        <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>待匯出報文 (TNC2)</b></td><td><span class="m-kind">輸入框</span></td><td class="m-def">—</td><td>格式 SRC&gt;DEST,PATH:info，例如 BG7LZQ-9&gt;APALOC:&gt;TEST</td></tr>
 <tr><td><b>檔案路徑</b></td><td><span class="m-kind">輸入框</span></td><td class="m-def">—</td><td>離線解碼一段錄音，或把報文匯出成音訊檔案</td></tr>
-<tr><td><b>選擇 WAV 檔案</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>匯出到下載目錄</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>複製路徑</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>路徑已複製</b></td><td><span class="m-kind">選項卡</span></td><td class="m-def">—</td><td>接電台請用音訊線（耳機孔 → 電台資料孔/麥克風）；手機喇叭在 2200Hz 衰減很大，對著麥克風很難解出。對端是電腦上的 Direwolf 時，先用「匯出」出的 WAV 驗證一遍，能解出就說明問題在音訊通路而不是協定</td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -763,18 +721,17 @@
       </div>
   </section>
   <section class="chapter reveal" id="g14">
-    <h2 id="g14">PKWDWPL 裝置<a class="hdr-anchor" href="#g14" aria-label="本節永久連結" title="本節永久連結">#</a></h2>
-      <h3 id="g14">PKWDWPL 裝置<a class="hdr-anchor" href="#g14" aria-label="本節永久連結" title="本節永久連結">#</a></h3>
+    <h2 id="g14">航點 裝置<a class="hdr-anchor" href="#g14" aria-label="本節永久連結" title="本節永久連結">#</a></h2>
+      <h3 id="g14">航點 裝置<a class="hdr-anchor" href="#g14" aria-label="本節永久連結" title="本節永久連結">#</a></h3>
       <p class="m-grp-sub">綁定電台連接埠 · 檢視航點接收狀態</p>
-      <p>Kenwood 航點唯讀鏈路：綁定與狀態、收到的航點計數、嚴格校驗和（預設關，只標註不丟棄）。</p>
       <div class="m-sub">
         <h4>裝置綁定與狀態</h4>
-        <p class="m-grp-sub">選擇輸出  語句的那個串列埠 / 藍牙埠</p>
+        <p class="m-grp-sub">選擇輸出航點語句（ / ）的串列埠 / 藍牙埠</p>
         <div class="callout info"><span class="co-ic">ℹ️</span><div><p>兩條鏈路綁定了同一臺裝置</p></div></div>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
 <tr><td><b>已綁定裝置</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>連線</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
-<tr><td><b>PKWDWPL（Kenwood 航點）</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>未找到裝置 · 請先在系統藍牙設定裡配對，或插上 USB 序列埠線（OTG）</td></tr>
+<tr><td><b>航點（Kenwood / Yaesu）</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>未找到裝置 · 請先在系統藍牙設定裡配對，或插上 USB 序列埠線（OTG）</td></tr>
 <tr><td><b>掃描裝置</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>斷開連線<span class="m-opts">重啟鏈路</span></b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td>已連線</td></tr>
 <tr><td><b>解除綁定</b></td><td><span class="m-kind">按鈕</span></td><td class="m-def">—</td><td></td></tr>
@@ -789,7 +746,7 @@
 <tr><td><b>校驗和不符</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td></td></tr>
 <tr><td><b>其它 NMEA 語句（已忽略）</b></td><td><span class="m-kind">唯讀狀態</span></td><td class="m-def">—</td><td>帧缓冲溢出 $… 字节</td></tr>
 <tr><td><b>嚴格校驗和（不符即丟棄）</b> <code class="m-field">strictChecksum</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>預設關閉：驗證不符時只標註並記日誌，不丟句子 —— 本機線纜上的不符多半是韌體格式與手冊有出入，整條丟棄會讓介面「什麼都不顯示」，反而更難排查</td></tr>
-<tr><td><b>斷開後自動重連</b> <code class="m-field">autoReconnect</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>暫無 PKWDWPL 日誌</td></tr>
+<tr><td><b>斷開後自動重連</b> <code class="m-field">autoReconnect</code></td><td><span class="m-kind">開關</span></td><td class="m-def">開</td><td>暫無 航點 日誌</td></tr>
 </tbody></table></div>
       </div>
   </section>
@@ -843,14 +800,17 @@
       </div>
   </section>
   <section class="chapter reveal" id="g16">
-    <h2 id="g16">功能<a class="hdr-anchor" href="#g16" aria-label="本節永久連結" title="本節永久連結">#</a></h2>
-      <h3 id="g16">功能<a class="hdr-anchor" href="#g16" aria-label="本節永久連結" title="本節永久連結">#</a></h3>
-      <p class="m-grp-sub">自選模組與精簡模式</p>
-      <p>上半是精簡模式，下半是模組開關。精簡模式只換介面，你關過的模組原樣保留；關掉某個模組，它在設定裡那個入口就不再出現。</p>
+    <h2 id="g16">模式與功能<a class="hdr-anchor" href="#g16" aria-label="本節永久連結" title="本節永久連結">#</a></h2>
+      <h3 id="g16">模式與功能<a class="hdr-anchor" href="#g16" aria-label="本節永久連結" title="本節永久連結">#</a></h3>
+      <p class="m-grp-sub">精簡模式、APRS 衛星模式與模組開關</p>
       <div class="m-sub">
-        <h4>精簡模式</h4>
+        <h4>模式</h4>
+      </div>
+      <div class="m-sub">
+        <h4>小窗</h4>
         <div class="doc-table-wrap"><table class="doc-table set-table"><thead><tr><th>設定項</th><th>控件</th><th>預設值</th><th>說明</th></tr></thead><tbody>
-<tr><td><b>精簡模式</b> <code class="m-field">liteMode</code></td><td><span class="m-kind">開關</span></td><td class="m-def">關</td><td>只留 APRS 收發，介面換成極簡版面。</td></tr>
+<tr><td><b>小窗</b></td><td><span class="m-kind">開關</span></td><td class="m-def">—</td><td>勾選要顯示在小窗裡的讀數；衛星模式下仍會顯示過境倒數與方位/仰角。</td></tr>
+<tr><td><b>小窗樣式<span class="m-opts">標準 · 緊湊 · 大號</span></b> <code class="m-field">miniStyle</code></td><td><span class="m-kind">下拉選單</span></td><td class="m-def"><code>standard</code></td><td></td></tr>
 </tbody></table></div>
       </div>
       <div class="m-sub">
@@ -1059,7 +1019,7 @@
 
     <aside class="m-related reveal" aria-label="相關章節">
       <div class="mr-title">相關章節</div>
-      <div class="mr-links"><a href="start.html#wizard">首次啟動：七步引導</a><a href="connections.html#rf">接電臺：TNC / 音訊 / PKWDWPL / Icom</a><a href="troubleshooting.html">故障排除</a></div>
+      <div class="mr-links"><a href="start.html#wizard">首次啟動：七步引導</a><a href="connections.html#rf">接電臺：TNC / 音訊 / PKWDWPL / Icom</a><a href="devices.html#relay">射頻中繼與回饋</a><a href="troubleshooting.html">故障排除</a></div>
     </aside>
     </div>
   </div>

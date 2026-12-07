@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Devices &amp; relay — APRSlocus</title>
+<meta name="description" content="Goal: connect radios and devices, keep an eye on link status, then add RF transmit, relaying and feedback when needed.">
+<meta name="theme-color" content="#0a0e12">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="APRSlocus">
+<meta property="og:title" content="Devices &amp; relay — APRSlocus">
+<meta property="og:description" content="Goal: connect radios and devices, keep an eye on link status, then add RF transmit, relaying and feedback when needed.">
+<meta property="og:url" content="https://aprslocus.theez.top/en/manual/devices.html">
+<meta property="og:image" content="https://aprslocus.theez.top/assets/logo.png">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Devices &amp; relay — APRSlocus">
+<meta name="twitter:description" content="Goal: connect radios and devices, keep an eye on link status, then add RF transmit, relaying and feedback when needed.">
+<link rel="canonical" href="https://aprslocus.theez.top/en/manual/devices.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/devices.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://aprslocus.theez.top/zh-TW/manual/devices.html">
+    <link rel="alternate" hreflang="en" href="https://aprslocus.theez.top/en/manual/devices.html">
+    <link rel="alternate" hreflang="x-default" href="https://aprslocus.theez.top/manual/devices.html">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<link rel="stylesheet" href="../../css/style.css?v=8">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+<script>
+/* 主题：localStorage 优先，没存过就用深色（本站默认皮肤 = 深空黑）；首帧前执行防闪底 */
+(function () {
+  try {
+    var t = localStorage.getItem('theme');
+    if (t !== 'dark' && t !== 'light') t = 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t === 'dark' ? '#0a0e12' : '#f4f7fc');
+  } catch (e) {}
+})();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "name": "Devices & relay — APRSlocus",
+  "description": "Goal: connect radios and devices, keep an eye on link status, then add RF transmit, relaying and feedback when needed.",
+  "url": "https://aprslocus.theez.top/en/manual/devices.html",
+  "inLanguage": "en",
+  "dateModified": "2026-12-07",
+  "articleSection": "Devices & relay — APRSlocus",
+  "author": {
+    "@type": "Person",
+    "name": "BG7LZQ (Darion)"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "APRSlocus",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://aprslocus.theez.top/assets/logo.png"
+    }
+  },
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://aprslocus.theez.top/en/manual/devices.html"
+  },
+  "breadcrumb": {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "APRSlocus",
+        "item": "https://aprslocus.theez.top/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Guide",
+        "item": "https://aprslocus.theez.top/en/manual/index.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Devices & relay — APRSlocus",
+        "item": "https://aprslocus.theez.top/en/manual/devices.html"
+      }
+    ]
+  }
+}
+</script>
+<noscript><style>.reveal{opacity:1;transform:none}.manual-tools{display:none}</style></noscript>
+</head>
+<body>
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<div class="bg-blobs" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span>
+  <span class="blob b3"></span><span class="blob b4"></span>
+</div>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="../">
+      <img class="brand-logo" src="../../assets/logo.png" alt="APRSlocus">
+      <span class="brand-name">APRSlocus</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="../">Home</a>
+      <a href="../#features">Features</a>
+      <a href="../faq.html">Help Center</a>
+      <a href="index.html" class="active">Guide</a>
+      <a class="nav-cta" href="https://github.com/dariondong/APRSLocus/releases" target="_blank" rel="noopener">Download</a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode" data-label-dark="Switch to light mode" data-label-light="Switch to dark mode"><i class="fa-solid fa-moon" aria-hidden="true"></i></button>
+      <span class="lang-switch-group"><a class="lang-switch" href="../../manual/devices.html" hreflang="zh-Hans">简中</a><a class="lang-switch" href="../../zh-TW/manual/devices.html" hreflang="zh-Hant">繁中</a><a class="lang-switch active" href="devices.html" hreflang="en">EN</a></span>
+    </nav>
+    <button class="nav-burger" id="navBurger" aria-label="Menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<section class="section" id="manual">
+  <nav class="doc-crumb reveal" aria-label="Guide">
+    <a href="../">Home</a><span aria-hidden="true">/</span>
+    <a href="index.html">Guide</a><span aria-hidden="true">/</span>
+    <span aria-current="page">Devices &amp; relay</span>
+  </nav>
+  <div class="section-head reveal">
+    <h1>Devices &amp; relay</h1>
+    <p>Goal: connect radios and devices, keep an eye on link status, then add RF transmit, relaying and feedback when needed.</p>
+  </div>
+
+  <div class="manual-tools reveal">
+    <div class="faq-search">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" id="manualFilter" placeholder="Search the whole guide, e.g. “beacon”, “Passcode”, “offline”…" aria-label="Search the whole guide" autocomplete="off">
+    </div>
+    <p class="faq-nohit" id="manualNohit" hidden>No matching section — try another keyword.</p>
+    <ul class="ms-results" id="manualResults" hidden></ul>
+    <p class="ms-none" id="manualNone" hidden>No matches elsewhere in the guide.</p>
+  </div>
+
+  <div class="manual-layout">
+    <nav class="manual-nav reveal" aria-label="Guide contents">
+      <div class="mn-title">Guide contents</div>
+        <a href="index.html">Guide Home</a>
+        <a href="start.html">Quick Start</a>
+        <a href="interface.html">Interface</a>
+        <a href="connections.html">Connections</a>
+        <a href="devices.html" class="active">Devices & relay</a>
+        <a href="beacon.html">Beaconing</a>
+        <a href="messaging.html">Messaging</a>
+        <a href="maps.html">Maps & Display</a>
+        <a href="stations.html">Stations</a>
+        <a href="data.html">Export & Backup</a>
+        <a href="widgets.html">Widgets & HF</a>
+        <a href="settings.html">Settings Reference</a>
+        <a href="platform.html">Platforms</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+      <div class="mn-title">On this page</div>
+        <a href="#quickcards">Device quick cards</a>
+        <a href="#k10">UV-K10 Pro: connect & two modes</a>
+        <a href="#tx">Transmit & feed position</a>
+        <a href="#relay">RF relay & feedback</a>
+        <a href="#power">Battery & performance</a>
+    </nav>
+    <div class="manual-body">
+  <section class="chapter reveal" id="quickcards">
+    <h2 id="quickcards">Device quick cards<a class="hdr-anchor" href="#quickcards" aria-label="Permalink to this section" title="Permalink to this section">#</a></h2>
+<p>Once any device link is connected, the map page's left rail grows a card in the same style as On-Air Friends: TNC, audio (including IC-705 over LAN), Quansheng K10 Pro, waypoint, external GPS and the APRSlocus box. Tap it to open that device page; disconnected links are not shown.</p>
+<p>The devices icon in the top-right (top bar in the classic layout) opens the <b>quick link panel</b>, where you can switch data sources and jump straight to the K10 or box page.</p>
+<div class="callout tip"><span class="co-ic">💡</span><div><p>Connected but not sure which layer is broken? The card already says <b>connected · N packets received</b>: if that number moves, the link and parser are fine; only the device page log can tell you more.</p></div></div>
+  </section>
+  <section class="chapter reveal" id="k10">
+    <h2 id="k10">UV-K10 Pro: connect &amp; two modes<a class="hdr-anchor" href="#k10" aria-label="Permalink to this section" title="Permalink to this section">#</a></h2>
+<p>Open <b>Settings → Devices → Quansheng UV-K10 Pro</b>. Enable APRS and Bluetooth in the radio menu first, then scan and bind. After connecting, hit <b>Read</b> in “Radio APRS settings” so the app has a config snapshot.</p>
+<div class="doc-table-wrap"><table class="doc-table">
+<thead><tr><th>Mode</th><th>Who beacons</th><th>How</th></tr></thead><tbody>
+<tr><td><b>Radio-led</b> (default, recommended)</td><td>The K10 beacons on its own interval</td><td>The app pushes the phone position into the radio every 30 s; the radio screen shows it. Only one RF transmitter.</td></tr>
+<tr><td><b>App-timer</b> (experimental, stock 8.01.49 only)</td><td>The app times and builds frames; the K10 is RF output only</td><td>Requires app-timer mode, the same callsign/SSID on both sides, the radio beacon interval set to <code>0</code>, and a per-connection grant.</td></tr>
+</tbody></table></div>
+<p>Switch modes under “K10 integration” on the K10 device page; the “Bluetooth APRS transmit” card appears in app-timer mode.</p>
+  </section>
+  <section class="chapter reveal" id="tx">
+    <h2 id="tx">Transmit &amp; feed position<a class="hdr-anchor" href="#tx" aria-label="Permalink to this section" title="Permalink to this section">#</a></h2>
+<p>In app-timer mode, the K10 page's “Bluetooth APRS transmit” card has: <b>send beacon</b> (preview then confirm), <b>send message</b> (recipient + up to 67 characters), <b>automatic transmit</b> (follow the app timer or an independent interval) and <b>sync current position</b> (write the phone fix into the radio).</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>The radio only acks accept/reject — that is <b>not</b> proof of on-air delivery. Only a remote ack or the propagation feedback can tell you that.</p></div></div>
+<p>When the “allow this connection to join public relay and gateway” switch is grey, the rows below list what is missing: read the config, RF consent, stock 8.01.49, stale config, radio beacon interval must be 0, callsign mismatch, uncertain last TX. Fix those and it becomes tappable.</p>
+  </section>
+  <section class="chapter reveal" id="relay">
+    <h2 id="relay">RF relay &amp; feedback<a class="hdr-anchor" href="#relay" aria-label="Permalink to this section" title="Permalink to this section">#</a></h2>
+<p>Open <b>Settings → Devices → RF relay &amp; feedback</b> (collapsed by default). Pick one RF link (TNC / audio / K10), then enable what you need:</p>
+<ul>
+<li><b>RF→RF digipeating</b>: off by default and confirmed before enabling; WIDE1-1 only unless widened to WIDE1–WIDE7. Only WIDEn-N frames with valid H bits are repeated, with the original AX.25 bytes preserved.</li>
+<li><b>Two-way gateway downlink</b>: enable the iGate and its “two-way” switch first; messages follow stations recently heard on the selected link, position beacons only go to the allowlist.</li>
+<li><b>Automatic ACK</b>: messages heard on RF are acked on the same link.</li>
+<li><b>Propagation feedback</b>: shows accepted / remote ack / no feedback observed.</li>
+</ul>
+<p>All of these are <b>off by default and valid for the current connection only</b>; disconnecting, switching links or revoking consent clears them. K10 additionally needs app-timer mode, matching callsign, 8.01.49, radio beacon interval 0, and the per-connection grant.</p>
+<div class="callout warn"><span class="co-ic">⚠️</span><div><p>Relaying transmits on behalf of other stations and occupies the local channel. Check local rules and your licence before leaving it on, and test with a small setup first.</p></div></div>
+  </section>
+  <section class="chapter reveal" id="power">
+    <h2 id="power">Battery &amp; performance<a class="hdr-anchor" href="#power" aria-label="Permalink to this section" title="Permalink to this section">#</a></h2>
+<p><b>Adaptive GPS sampling</b> (Settings → Location, on by default): after ~45 s still, sampling backs off to 15 s, to 5 s while walking slowly, and returns to your chosen interval once moving again. Coarse fixes over 60 m are ignored.</p>
+<p><b>Automatic performance mode</b> (Settings → Display, on by default): watches real frame timings, drops frosted glass and map pulse animations while frames keep missing, and restores them when the frame rate recovers. Turn it off to keep the current look always.</p>
+<p>The default UI has <b>no frosted glass</b>; enable “UI material” if you want the glass/mica look.</p>
+  </section>
+
+    <aside class="m-related reveal" aria-label="Related sections">
+      <div class="mr-title">Related sections</div>
+      <div class="mr-links"><a href="connections.html#rf">Into a radio: TNC / audio / PKWDWPL / Icom</a><a href="devices.html#relay">RF relay &amp; feedback</a><a href="troubleshooting.html#matrix">Symptom → cause → action</a></div>
+    </aside>
+    </div>
+  </div>
+
+  <nav class="doc-pager" aria-label="Next"><a class="pg-prev" href="connections.html">← Connections</a><a class="pg-next" href="beacon.html">Beaconing →</a></nav>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img src="../../assets/logo.png" alt="APRSlocus">
+        <div><b>APRSlocus</b><span>APR Tracking &amp; Mapping</span></div>
+      </div>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="../#features">Features</a>
+        <a href="../#faq">FAQ</a>
+        <a href="../faq.html">Help Center</a>
+        <a href="index.html">Guide</a>
+        <a href="https://github.com/dariondong/APRSLocus/releases" target="_blank" rel="noopener">Releases</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> BG7LZQ (Darion) · <a href="https://github.com/dariondong/APRSLocus/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> · <a href="../terms.html">Terms</a></span>
+      <span class="disclaimer">For amateur radio study and exchange only — comply with your local radio regulations.</span>
+    </div>
+  </div>
+</footer>
+
+<a class="backtop" id="backTop" href="#manual" aria-label="Back to top">
+  <svg class="backtop-ring" viewBox="0 0 40 40">
+    <circle class="ring-bg" cx="20" cy="20" r="17"/>
+    <circle class="ring-fg" id="ringFg" cx="20" cy="20" r="17"/>
+  </svg>
+  <svg class="backtop-arrow" viewBox="0 0 24 24"><path d="M12 5l7 7-1.4 1.4L13 8.8V20h-2V8.8l-4.6 4.6L5 12l7-7z"/></svg>
+</a>
+
+<script src="../../js/main.js?v=8"></script>
+<script>
+/* 手册页专属：小节搜索 + 侧栏 scrollspy（无 JS 时正文照常可读） */
+(function () {
+  "use strict";
+  var input = document.getElementById('manualFilter');
+  var nohit = document.getElementById('manualNohit');
+  var res = document.getElementById('manualResults');
+  var none = document.getElementById('manualNone');
+  var chapters = Array.prototype.slice.call(document.querySelectorAll('.chapter'));
+  var here = (location.pathname.split('/').pop()) || 'index.html';
+  var idx = null, loading = false;
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c];
+    });
+  }
+  function loadIdx() {
+    if (idx || loading) return;
+    loading = true;
+    fetch('_index.json')
+      .then(function (r) { return r.json(); })
+      .then(function (d) { idx = d; drawOthers(); })
+      .catch(function () { idx = []; });
+  }
+  function drawOthers() {
+    if (!res || !idx) return;
+    var kw = input.value.trim().toLowerCase();
+    res.innerHTML = '';
+    if (!kw) { res.hidden = true; if (none) none.hidden = true; return; }
+    var hits = idx.filter(function (e) {
+      if (e.u.split('#')[0] === here) return false;
+      return (e.s || '').toLowerCase().indexOf(kw) !== -1 ||
+             (e.p || '').toLowerCase().indexOf(kw) !== -1 ||
+             (e.t || '').toLowerCase().indexOf(kw) !== -1;
+    }).slice(0, 8);
+    var frag = document.createDocumentFragment();
+    hits.forEach(function (e) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = e.u;
+      a.innerHTML = '<b>' + esc(e.s || e.p) + '</b>' +
+        (e.s ? '<span>' + esc(e.p) + '</span>' : '');
+      li.appendChild(a);
+      frag.appendChild(li);
+    });
+    res.appendChild(frag);
+    res.hidden = hits.length === 0;
+    if (none) none.hidden = hits.length !== 0;
+  }
+  if (input) {
+    input.addEventListener('focus', loadIdx);
+    input.addEventListener('input', function () {
+      var kw = input.value.trim().toLowerCase();
+      var hits = 0;
+      chapters.forEach(function (sec) {
+        var ok = !kw || (sec.textContent || '').toLowerCase().indexOf(kw) !== -1;
+        sec.hidden = !ok;
+        if (ok) hits++;
+      });
+      if (nohit) nohit.hidden = hits !== 0;
+      loadIdx();
+      drawOthers();
+    });
+    document.addEventListener('click', function (ev) {
+      if (res && !res.contains(ev.target) && ev.target !== input) res.hidden = true;
+    });
+  }
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.manual-nav a[href^="#"]'));
+  if ('IntersectionObserver' in window && tocLinks.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        tocLinks.forEach(function (a) {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+        });
+      });
+    }, {rootMargin: '-30% 0px -60% 0px'});
+    chapters.forEach(function (s) { io.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>

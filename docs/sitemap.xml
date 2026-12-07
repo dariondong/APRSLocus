@@ -135,7 +135,7 @@
 
   <url>
     <loc>https://aprslocus.theez.top/manual/index.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/index.html"/>
@@ -145,7 +145,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/start.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/start.html"/>
@@ -155,7 +155,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/interface.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/interface.html"/>
@@ -165,7 +165,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/connections.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/connections.html"/>
@@ -174,8 +174,38 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://aprslocus.theez.top/manual/connections.html"/>
   </url>
   <url>
+    <loc>https://aprslocus.theez.top/manual/devices.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/devices.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://aprslocus.theez.top/zh-TW/manual/devices.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aprslocus.theez.top/en/manual/devices.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aprslocus.theez.top/manual/devices.html"/>
+  </url>
+  <url>
+    <loc>https://aprslocus.theez.top/zh-TW/manual/devices.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/devices.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://aprslocus.theez.top/zh-TW/manual/devices.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aprslocus.theez.top/en/manual/devices.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aprslocus.theez.top/manual/devices.html"/>
+  </url>
+  <url>
+    <loc>https://aprslocus.theez.top/en/manual/devices.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/devices.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://aprslocus.theez.top/zh-TW/manual/devices.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aprslocus.theez.top/en/manual/devices.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aprslocus.theez.top/manual/devices.html"/>
+  </url>
+  <url>
     <loc>https://aprslocus.theez.top/manual/beacon.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/beacon.html"/>
@@ -185,7 +215,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/messaging.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/messaging.html"/>
@@ -195,7 +225,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/maps.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/maps.html"/>
@@ -205,7 +235,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/stations.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/stations.html"/>
@@ -215,7 +245,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/data.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/data.html"/>
@@ -225,7 +255,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/widgets.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/widgets.html"/>
@@ -235,7 +265,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/settings.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/settings.html"/>
@@ -245,7 +275,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/platform.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/platform.html"/>
@@ -255,7 +285,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/manual/troubleshooting.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/troubleshooting.html"/>
@@ -265,7 +295,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/index.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/index.html"/>
@@ -275,7 +305,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/start.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/start.html"/>
@@ -285,7 +315,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/interface.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/interface.html"/>
@@ -295,7 +325,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/connections.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/connections.html"/>
@@ -305,7 +335,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/beacon.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/beacon.html"/>
@@ -315,7 +345,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/messaging.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/messaging.html"/>
@@ -325,7 +355,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/maps.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/maps.html"/>
@@ -335,7 +365,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/stations.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/stations.html"/>
@@ -345,7 +375,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/data.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/data.html"/>
@@ -355,7 +385,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/widgets.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/widgets.html"/>
@@ -365,7 +395,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/settings.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/settings.html"/>
@@ -375,7 +405,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/platform.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/platform.html"/>
@@ -385,7 +415,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/zh-TW/manual/troubleshooting.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/troubleshooting.html"/>
@@ -395,7 +425,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/index.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/index.html"/>
@@ -405,7 +435,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/start.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/start.html"/>
@@ -415,7 +445,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/interface.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/interface.html"/>
@@ -425,7 +455,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/connections.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/connections.html"/>
@@ -435,7 +465,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/beacon.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/beacon.html"/>
@@ -445,7 +475,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/messaging.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/messaging.html"/>
@@ -455,7 +485,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/maps.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/maps.html"/>
@@ -465,7 +495,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/stations.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/stations.html"/>
@@ -475,7 +505,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/data.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/data.html"/>
@@ -485,7 +515,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/widgets.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/widgets.html"/>
@@ -495,7 +525,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/settings.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/settings.html"/>
@@ -505,7 +535,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/platform.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/platform.html"/>
@@ -515,7 +545,7 @@
   </url>
   <url>
     <loc>https://aprslocus.theez.top/en/manual/troubleshooting.html</loc>
-    <lastmod>2026-09-22</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aprslocus.theez.top/manual/troubleshooting.html"/>
