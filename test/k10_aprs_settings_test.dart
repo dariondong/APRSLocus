@@ -6,6 +6,7 @@ import 'package:aprslocus/k10_aprs_settings.dart';
 import 'package:aprslocus/k10_aprs_settings_page.dart';
 import 'package:aprslocus/k10_aprs_symbols.dart';
 import 'package:aprslocus/k10_aprs_tx.dart';
+import 'package:aprslocus/k10_tx_card.dart';
 import 'package:aprslocus/k10_device_page.dart';
 import 'package:aprslocus/kiss.dart';
 import 'package:aprslocus/models.dart';
@@ -319,27 +320,22 @@ void main() {
     expect(radio.transmitted, hasLength(1));
   });
 
-  testWidgets('蓝牙发射默认折叠，开关只在当前会话启用', (tester) async {
+  testWidgets('K10 主页发射卡：读取配置后开关可控', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final radio = _CpsRadio()..data.setAll(0, txConfig().copyBytes());
     final link = K10Link(transport: radio);
     final state = _SettingsState(link);
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(
+      Scaffold(body: SingleChildScrollView(child: K10TxCard(state: state))),
+    ));
     await tester.pumpAndSettle();
-    final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
-    await tester.tap(find.text(strings.k10AprsRead));
-    await _pumpRadio(tester);
-    expect(find.text(strings.k10TxAuto), findsNothing);
-    await tester.tap(find.text(strings.k10TxTitle));
-    await tester.pumpAndSettle();
+    expect(link.autoBeaconEnabled, isFalse);
     final toggle = find.byType(Switch);
     await tester.ensureVisible(toggle);
-    expect(tester.widget<Switch>(toggle).value, isFalse);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(link.autoBeaconEnabled, isTrue);
-    expect(radio.transmitted, isEmpty);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(link.autoBeaconEnabled, isFalse);

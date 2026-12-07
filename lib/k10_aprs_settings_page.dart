@@ -1,12 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'k10_aprs_cps.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_symbols.dart';
-import 'k10_aprs_tx.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -37,7 +33,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   bool _busy = false;
   bool _needsRead = false;
   int _formRevision = 0;
-  Timer? _intervalDebounce;
 
   K10AprsCps get _cps => widget.state.k10.aprsSettings;
   bool get _connected => widget.state.k10.connected;
@@ -74,12 +69,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _intervalDebounce?.cancel();
-    super.dispose();
   }
 
   void _load(K10AprsSnapshot snapshot) {
@@ -153,176 +142,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         !_cps.busy &&
         !_cps.txUncertain &&
         _cps.isCurrent(snapshot);
-  }
-
-  /// 射频发射授权：交给全局同意书（[app.dart] 负责整页显示），同意后继续。
-  void _withRfConsent(Future<void> Function() action) {
-    final state = widget.state;
-    void start() => unawaited(action());
-    if (!state.ensureRfConsent(start)) return;
-    start();
-  }
-
-  Future<void> _setAutoBeacon(bool enabled) async {
-    final state = widget.state;
-    if (!enabled) {
-      state.k10.stopAutoBeacon();
-      setState(() {});
-      return;
-    }
-    final snapshot = _snapshot;
-    if (!_canTransmit || snapshot == null) return;
-    final s = S.of(context);
-    if (state.k10AutoFollow) {
-      if (!state.beaconEnabled) {
-        _show(s.k10TxFollowNeedsApp, color: C.orange);
-        return;
-      }
-      if (state.usingRf) {
-        _show(s.k10TxFollowUseIndependent, color: C.orange);
-        return;
-      }
-    } else if (state.usingRf && state.rfBeaconEnabled) {
-      // 应用本身已经在射频上自动发信标：再开 K10 独立计时就是同一呼号
-      // 两份重复报文，先把应用那条关掉再来。
-      _show(s.k10TxDuplicateRf, color: C.orange);
-      return;
-    }
-    _withRfConsent(() async {
-      final state = widget.state;
-      if (!mounted ||
-          !_canTransmit ||
-          _snapshot != snapshot ||
-          !state.canK10Transmit) {
-        return;
-      }
-      final ok = state.k10.armAutoBeacon(snapshot, DateTime.now());
-      if (!mounted) return;
-      setState(() {});
-      if (!ok) _show(S.of(context).k10TxNativeTimer, color: C.orange);
-    });
-  }
-
-  Future<void> _sendPacket({(String, String)? message}) async {
-    final snapshot = _snapshot;
-    if (!_canTransmit || snapshot == null) return;
-    final state = widget.state;
-    final s = S.of(context);
-    final latitude = state.myLat, longitude = state.myLng;
-    if (message == null &&
-        (!state.myPositionReportable ||
-            latitude == null ||
-            longitude == null)) {
-      _show(s.k10AprsNoFix, color: C.orange);
-      return;
-    }
-    final K10AprsPacket packet;
-    try {
-      packet = message != null
-          ? K10AprsTx.message(snapshot.config, message.$1, message.$2)
-          : K10AprsTx.beacon(
-              snapshot.config,
-              latitude!,
-              longitude!,
-              ambiguity: state.beaconAmbiguity,
-            );
-    } on K10AprsInputError catch (error) {
-      _show(s.k10AprsInvalid(_label(s, error.field)), color: C.orange);
-      return;
-    } on FormatException {
-      _show(s.k10TxInvalid, color: C.orange);
-      return;
-    }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(s.k10TxTitle),
-        content: SelectableText(packet.preview),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(s.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(s.txButton),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true ||
-        !mounted ||
-        !_canTransmit ||
-        _snapshot != snapshot) {
-      return;
-    }
-    _withRfConsent(
-      () => _transmit(snapshot, packet, isMessage: message != null),
-    );
-  }
-
-  Future<void> _transmit(
-    K10AprsSnapshot snapshot,
-    K10AprsPacket packet, {
-    required bool isMessage,
-  }) async {
-    final state = widget.state;
-    final s = S.of(context);
-    if (!mounted || !_canTransmit || _snapshot != snapshot) return;
-    await _run(() async {
-      await _cps.transmit(
-        snapshot,
-        packet.bytes,
-        allowed: () => mounted && state.canK10Transmit && _snapshot == snapshot,
-      );
-      if (!mounted) return;
-      _show(s.k10TxAccepted, color: C.green);
-      state.noteK10Tx(
-        packet.preview,
-        kind: isMessage ? 'message' : 'position',
-      );
-    });
-  }
-
-  Future<void> _composeMessage() async {
-    final s = S.of(context);
-    final message = await showDialog<(String, String)>(
-      context: context,
-      builder: (dialogContext) {
-        var recipient = '', text = '';
-        return AlertDialog(
-          title: Text(s.k10TxMessage),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                decoration: InputDecoration(labelText: s.sendTo),
-                textCapitalization: TextCapitalization.characters,
-                inputFormatters: [LengthLimitingTextInputFormatter(9)],
-                onChanged: (value) => recipient = value,
-              ),
-              TextField(
-                decoration: InputDecoration(labelText: s.message),
-                maxLength: 67,
-                onChanged: (value) => text = value,
-              ),
-            ],
-          ),
-          scrollable: true,
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(s.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, (recipient, text)),
-              child: Text(s.confirm),
-            ),
-          ],
-        );
-      },
-    );
-    if (mounted && message != null) await _sendPacket(message: message);
   }
 
   Future<void> _syncPosition() => _run(() async {
@@ -884,115 +703,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  Widget _txCard(S s, K10AprsSnapshot snapshot) {
-    final state = widget.state;
-    final link = state.k10;
-    final nativeInterval = snapshot.config.value(K10AprsField.interval);
-    final failure = _cps.txUncertain
-        ? K10AprsFailure.txUncertain
-        : link.autoBeaconFailure;
-    return _section(
-      section: _AprsSection.transmit,
-      title: s.k10TxTitle,
-      icon: Icons.cell_tower_rounded,
-      color: C.orange,
-      children: [
-        SettingsHint(s.k10TxHint),
-        if (nativeInterval != '0')
-          SettingsHint(s.k10TxNativeTimer, color: C.orange),
-        if (failure != null)
-          SettingsHint(_failureText(s, failure), color: C.orange),
-        SettingsChoice<bool>(
-          s.k10TxSchedule,
-          value: state.k10AutoFollow,
-          options: const [true, false],
-          labelOf: (v) =>
-              v ? s.k10TxScheduleFollow : s.k10TxScheduleIndependent,
-          onChanged: (v) {
-            state.setK10AutoFollow(v);
-            setState(() {});
-          },
-        ),
-        if (state.k10AutoFollow)
-          SettingsHint(s.k10TxFollowHint)
-        else ...[
-          _intervalField(s),
-          SettingsHint(s.k10TxIndependentHint),
-        ],
-        if (state.usingRf && state.rfBeaconEnabled)
-          SettingsHint(s.k10TxDuplicateRf, color: C.orange),
-        SettingsSwitch(
-          s.k10TxAuto,
-          value: link.autoBeaconEnabled,
-          enabled:
-              link.autoBeaconEnabled || (_canTransmit && nativeInterval == '0'),
-          onChanged: _setAutoBeacon,
-          color: C.orange,
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: Column(
-            children: [
-              SettingsActionButton(
-                label: s.sendBeacon,
-                icon: Icons.my_location_rounded,
-                onPressed: _canTransmit ? _sendPacket : null,
-              ),
-              const SizedBox(height: 8),
-              SettingsActionButton(
-                label: s.message,
-                icon: Icons.sms_outlined,
-                kind: SettingsActionKind.secondary,
-                onPressed: _canTransmit ? _composeMessage : null,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _intervalField(S s) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s.k10TxInterval, style: ts(12, c: C.slate)),
-          const SizedBox(height: 6),
-          TextFormField(
-            initialValue: '${widget.state.k10AutoIntervalSec}',
-            keyboardType: TextInputType.number,
-            style: ts(13.5, w: FontWeight.w500),
-            onChanged: (text) {
-              final n = int.tryParse(text.trim());
-              if (n == null) return;
-              _intervalDebounce?.cancel();
-              _intervalDebounce = Timer(const Duration(milliseconds: 300), () {
-                if (!mounted) return;
-                widget.state.setK10AutoIntervalSec(n);
-                setState(() {});
-              });
-            },
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              filled: true,
-              fillColor: C.bgSoft,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: C.border),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// ⑥ 接收过滤（位掩码，一项一个开关）
   Widget _filterCard(S s, List<String> types) {
     return _section(
@@ -1044,7 +754,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             ? const []
             : [
                 s.k10AprsBeacon,
-                if (snapshot.supportsTx) s.k10TxTitle,
                 s.stationIdentity,
                 s.k10AprsPresets,
                 s.messages,
@@ -1055,10 +764,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           children: [
             _connCard(s),
             if (snapshot != null) ...[
-              if (snapshot.supportsTx) ...[
-                const SizedBox(height: 14),
-                _txCard(s, snapshot),
-              ],
               const SizedBox(height: 14),
               _beaconCard(s),
               const SizedBox(height: 14),
@@ -1086,4 +791,4 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   }
 }
 
-enum _AprsSection { beacon, identity, presets, messages, filter, transmit }
+enum _AprsSection { beacon, identity, presets, messages, filter }
