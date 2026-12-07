@@ -4,10 +4,12 @@ import 'settings_widgets.dart';
 import 'acn_link_page.dart';
 import 'aprs_is_cards.dart';
 import 'audio_page.dart';
+import 'box_device_page.dart';
 import 'ext_gps_device_page.dart';
 import 'garmin_page.dart';
 import 'hr_page.dart';
 import 'ic705_device_page.dart';
+import 'k10_device_page.dart';
 import 'pkwdwpl_device_page.dart';
 import 'rig_link_page.dart';
 import 'models.dart';
@@ -242,6 +244,35 @@ class DataSourceCard extends StatelessWidget {
           onToggle: (v) => state.setRigOn(v),
           onConfigure: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => RigLinkPage(state: state)),
+          ),
+        ),
+        // 泉盛 K10 与 APRSlocus 盒子：都不是报文来源（K10 只读、盒子自己上
+        // APRS-IS），所以没有来源圆点；但都是「要用手机管的设备」——在快捷
+        // 面板里给一条直达设备页的入口，免得每次都翻设置 → 设备。
+        SettingsNavRow(
+          title: s.k10DeviceTitle,
+          subtitle: state.k10.connected
+              ? '${s.connected} · ${s.k10Frames} ${state.k10.rxFrames}'
+              : (state.k10On ? s.k10WaitingDesc : s.k10DeviceDesc),
+          icon: Icons.radio_rounded,
+          color: C.orange,
+          trailing: state.k10.connected ? s.connected : s.disconnected,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => K10DevicePage(state: state)),
+          ),
+        ),
+        SettingsNavRow(
+          title: s.boxDeviceTitle,
+          subtitle: state.box.config.enabled
+              ? (state.box.connected
+                  ? '${s.connected}${state.box.device?.name == null ? '' : ' · ${state.box.device!.name}'}'
+                  : s.disconnected)
+              : s.boxDeviceDesc,
+          icon: Icons.developer_board_rounded,
+          color: C.indigo,
+          trailing: state.box.connected ? s.connected : s.disconnected,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => BoxDevicePage(state: state)),
           ),
         ),
         if (msgOptions.length > 1) ...[
