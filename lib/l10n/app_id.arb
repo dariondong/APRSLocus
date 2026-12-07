@@ -5207,5 +5207,12 @@
   "k10TxDuplicateRf": "Beacon RF aplikasi aktif; menambah timer mandiri K10 akan dobel. Matikan beacon RF dulu.",
   "k10TxMessage": "Pesan",
   "autoPerf": "Mode performa otomatis",
-  "autoPerfHint": "Saat frame sering drop, kaca buram dan animasi pulsa dimatikan; pulih lagi setelah frame stabil. Matikan untuk selalu memakai tampilan saat ini."
+  "autoPerfHint": "Saat frame sering drop, kaca buram dan animasi pulsa dimatikan; pulih lagi setelah frame stabil. Matikan untuk selalu memakai tampilan saat ini.",
+  "k10InteropTitle": "Integrasi K10",
+  "k10InteropMode": "Siapa yang beacon",
+  "k10ModeRadio": "Radio memancar (disarankan)",
+  "k10ModeApp": "Timer aplikasi (eksperimental)",
+  "k10AutoFeed": "Sinkron posisi otomatis",
+  "k10AutoFeedHint": "Saat terhubung, posisi ponsel dikirim ke radio tiap 30 dtk (layar radio menampilkan titik); beacon tetap memakai interval radio.",
+  "k10AppModeHint": "Aplikasi mengatur waktu dan paket; K10 hanya memancar RF (hanya 8.01.49). Setel interval beacon radio ke 0."
 }

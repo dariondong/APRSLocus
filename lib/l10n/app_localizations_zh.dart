@@ -11425,6 +11425,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autoPerfHint => '检测到持续掉帧时自动关闭磨砂玻璃与脉冲动画，帧率恢复后自动还原；关掉则始终用当前画质。';
+
+  @override
+  String get k10InteropTitle => 'K10 互联';
+
+  @override
+  String get k10InteropMode => '谁来发信标';
+
+  @override
+  String get k10ModeRadio => '电台自己发（推荐）';
+
+  @override
+  String get k10ModeApp => 'App 计时（实验）';
+
+  @override
+  String get k10AutoFeed => '自动同步位置到电台';
+
+  @override
+  String get k10AutoFeedHint => '电台连上后，每 30 秒把手机定位写进电台（电台屏幕/菜单能看到当前点）；信标仍由电台自己的周期发。';
+
+  @override
+  String get k10AppModeHint => 'App 负责计时与组报文，K10 只当射频输出（仅原厂 8.01.49）；电台自己的定时信标要设为 0。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22847,4 +22868,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get autoPerfHint => '偵測到持續掉幀時自動關閉磨砂玻璃與脈衝動畫，幀率恢復後自動還原；關掉則始終用目前畫質。';
+
+  @override
+  String get k10InteropTitle => 'K10 互聯';
+
+  @override
+  String get k10InteropMode => '誰來發信標';
+
+  @override
+  String get k10ModeRadio => '電台自己發（推薦）';
+
+  @override
+  String get k10ModeApp => 'App 計時（實驗）';
+
+  @override
+  String get k10AutoFeed => '自動同步位置到電台';
+
+  @override
+  String get k10AutoFeedHint => '電台連上後，每 30 秒把手機定位寫進電台（電台螢幕/選單能看到目前位置）；信標仍由電台自己的週期發。';
+
+  @override
+  String get k10AppModeHint => 'App 負責計時與組報文，K10 只當射頻輸出（僅原廠 8.01.49）；電台自己的定時信標要設為 0。';
 }

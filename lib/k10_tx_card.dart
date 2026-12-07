@@ -398,3 +398,52 @@ class _K10TxCardState extends State<K10TxCard> {
     );
   }
 }
+
+/// K10 互联模式卡：电台主导（推荐）/ App 主导（实验）。
+class K10InteropCard extends StatefulWidget {
+  final AppState state;
+  const K10InteropCard({super.key, required this.state});
+
+  @override
+  State<K10InteropCard> createState() => _K10InteropCardState();
+}
+
+class _K10InteropCardState extends State<K10InteropCard> {
+  AppState get st => widget.state;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final snapshot = st.k10.aprsSettings.lastSnapshot;
+    final interval = snapshot?.config.value(K10AprsField.interval);
+    return SettingsSectionCard(
+      title: s.k10InteropTitle,
+      icon: Icons.sync_alt_rounded,
+      color: C.blue,
+      children: [
+        SettingsChoice<String>(
+          s.k10InteropMode,
+          value: st.k10Mode,
+          options: const ['radio', 'app'],
+          labelOf: (v) => v == 'app' ? s.k10ModeApp : s.k10ModeRadio,
+          onChanged: (v) {
+            st.setK10Mode(v);
+            setState(() {});
+          },
+        ),
+        if (st.k10Mode == 'radio') ...[
+          SettingsSwitch(
+            s.k10AutoFeed,
+            value: st.k10AutoFeed,
+            onChanged: st.setK10AutoFeed,
+            color: C.blue,
+          ),
+          SettingsHint(s.k10AutoFeedHint),
+          if (interval != null)
+            SettingsRow2(s.k10AprsInterval, '$interval s'),
+        ] else
+          SettingsHint(s.k10AppModeHint),
+      ],
+    );
+  }
+}

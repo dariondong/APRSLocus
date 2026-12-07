@@ -5207,5 +5207,12 @@
   "k10TxDuplicateRf": "The app RF beacon is on; adding the K10 independent timer would duplicate traffic. Turn off the RF beacon first.",
   "k10TxMessage": "Message",
   "autoPerf": "Automatic performance mode",
-  "autoPerfHint": "When frames keep dropping, frosted glass and pulse animations turn off; they come back when the frame rate recovers. Turn this off to keep the current look always."
+  "autoPerfHint": "When frames keep dropping, frosted glass and pulse animations turn off; they come back when the frame rate recovers. Turn this off to keep the current look always.",
+  "k10InteropTitle": "K10 integration",
+  "k10InteropMode": "Who beacons",
+  "k10ModeRadio": "Radio beacons (recommended)",
+  "k10ModeApp": "App timer (experimental)",
+  "k10AutoFeed": "Auto-sync position to radio",
+  "k10AutoFeedHint": "While connected, push the phone position into the radio every 30 s (the radio screen shows the current point); beacons still use the radio’s own interval.",
+  "k10AppModeHint": "The app owns timing and packets; the K10 only acts as RF output (stock 8.01.49 only). Set the radio’s own beacon interval to 0."
 }

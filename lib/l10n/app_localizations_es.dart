@@ -12023,4 +12023,25 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get autoPerfHint => 'Si caen los FPS, se desactivan el cristal esmerilado y las animaciones de pulso; se restauran al recuperarse. Desactívalo para mantener siempre el aspecto actual.';
+
+  @override
+  String get k10InteropTitle => 'Integración K10';
+
+  @override
+  String get k10InteropMode => 'Quién emite';
+
+  @override
+  String get k10ModeRadio => 'La radio emite (recomendado)';
+
+  @override
+  String get k10ModeApp => 'Temporizador de la app (experimental)';
+
+  @override
+  String get k10AutoFeed => 'Sincronizar posición automáticamente';
+
+  @override
+  String get k10AutoFeedHint => 'Conectado, envía la posición del móvil a la radio cada 30 s (la pantalla muestra el punto actual); el baliza sigue usando el intervalo de la radio.';
+
+  @override
+  String get k10AppModeHint => 'La app gestiona tiempos y paquetes; la K10 solo emite RF (solo 8.01.49). Pon el intervalo de baliza de la radio a 0.';
 }
