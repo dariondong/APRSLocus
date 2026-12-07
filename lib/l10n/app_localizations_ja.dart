@@ -3331,6 +3331,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10AprsFixed => 'ビーコンの固定位置';
 
   @override
+  String get k10AprsPositionFieldsHint =>
+      '以下の座標と高度は無線機に保存された固定ビーコン設定であり、無線機 GPS の現在値ではありません。無線機 GPS やスマートフォン位置を選択しても、この欄は自動更新されません。空欄は未設定または無効です。';
+
+  @override
+  String get k10AprsAppPosition => 'APP の現在の有効位置';
+
+  @override
+  String get k10AprsFillFixedPosition => 'APP の現在位置を固定ビーコンに入力';
+
+  @override
+  String get k10AprsFillFixedHint =>
+      '下書きに入力するだけで、位置ソースの変更、送信、保存はしません。固定位置を使う場合は固定ビーコン位置を選んで保存してください。スマートフォン位置はソースを保存した後に同期します。';
+
+  @override
   String get k10AprsPhone => 'スマートフォンの位置';
 
   @override

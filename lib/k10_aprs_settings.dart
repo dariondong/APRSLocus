@@ -116,13 +116,15 @@ class K10AprsConfig {
         final degrees = raw ~/ 1000000;
         final minutes = raw % 1000000;
         final limit = latitude ? 90 : 180;
+        final positive = latitude ? 78 : 69;
+        final negative = latitude ? 83 : 87;
         if (degrees > limit ||
             minutes >= 600000 ||
             (degrees == limit && minutes != 0) ||
-            !(latitude ? const [78, 83] : const [69, 87]).contains(direction)) {
+            ![0, 1, positive, negative].contains(direction)) {
           return '';
         }
-        final sign = (direction == 83 || direction == 87) ? -1 : 1;
+        final sign = direction == 1 || direction == negative ? -1 : 1;
         return (sign * (degrees + minutes / 600000)).toStringAsFixed(6);
       case K10AprsField.toneValue:
         return switch (_number(K10AprsField.toneType)) {

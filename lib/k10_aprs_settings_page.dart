@@ -133,15 +133,61 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     _show(S.of(context).k10AprsSaved, color: C.green);
   });
 
-  bool get _canTransmit {
-    final snapshot = _snapshot;
-    return _editable &&
-        snapshot != null &&
-        snapshot.supportsTx &&
-        _changes.isEmpty &&
-        !_cps.busy &&
-        !_cps.txUncertain &&
-        _cps.isCurrent(snapshot);
+  K10AprsPhoneFix? get _phoneFix {
+    final state = widget.state;
+    final latitude = state.myLat, longitude = state.myLng;
+    if (!state.myPositionReportable ||
+        latitude == null ||
+        longitude == null ||
+        !latitude.isFinite ||
+        !longitude.isFinite ||
+        latitude.abs() > 90 ||
+        longitude.abs() > 180) {
+      return null;
+    }
+    return K10AprsPhoneFix(latitude, longitude, state.myAlt);
+  }
+
+  void _fillFixedPosition() {
+    final fix = _phoneFix;
+    if (!_editable || fix == null) return;
+    setState(() {
+      _update(K10AprsField.latitude, fix.latitude.toStringAsFixed(6));
+      _update(K10AprsField.longitude, fix.longitude.toStringAsFixed(6));
+      final altitude = fix.altitude;
+      if (altitude != null &&
+          altitude.isFinite &&
+          altitude >= 0 &&
+          altitude <= 300000) {
+        _update(K10AprsField.altitude, '${altitude.round()}');
+      }
+      _formRevision++;
+    });
+  }
+
+  Widget _currentPosition(S s) {
+    final fix = _phoneFix;
+    return Column(
+      children: [
+        SettingsRow2(
+          s.k10AprsAppPosition,
+          fix == null
+              ? s.k10AprsNoFix
+              : '${fix.latitude.toStringAsFixed(6)}°, ${fix.longitude.toStringAsFixed(6)}°',
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+          child: SettingsActionButton(
+            key: const ValueKey('k10-fill-fixed-position'),
+            label: s.k10AprsFillFixedPosition,
+            icon: Icons.edit_location_alt_outlined,
+            kind: SettingsActionKind.secondary,
+            onPressed: _editable && fix != null ? _fillFixedPosition : null,
+          ),
+        ),
+        SettingsHint(s.k10AprsFillFixedHint),
+      ],
+    );
   }
 
   Future<void> _syncPosition() => _run(() async {
@@ -603,6 +649,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             ),
           ),
         ],
+        SettingsHint(s.k10AprsPositionFieldsHint),
+        _currentPosition(s),
         SettingsHint(s.k10AprsFixed),
         _field(s, K10AprsField.latitude, suffix: '°', keyboard: decimal),
         _field(s, K10AprsField.longitude, suffix: '°', keyboard: decimal),

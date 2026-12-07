@@ -3444,6 +3444,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get k10AprsFixed => 'Fixed beacon position';
 
   @override
+  String get k10AprsPositionFieldsHint =>
+      'These coordinates and altitude are the radio’s saved fixed-beacon settings, not live radio GPS readings. Selecting radio GPS or phone position does not update these fields. Blank means the fixed field is unset or invalid.';
+
+  @override
+  String get k10AprsAppPosition => 'Current valid APP position';
+
+  @override
+  String get k10AprsFillFixedPosition => 'Fill fixed beacon from APP position';
+
+  @override
+  String get k10AprsFillFixedHint =>
+      'Fills the draft only: no source change, transmission or saving. For a fixed beacon, select Fixed beacon position and save. For phone position, select that source, save, then sync.';
+
+  @override
   String get k10AprsPhone => 'Phone position';
 
   @override
