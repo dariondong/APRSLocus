@@ -20,7 +20,7 @@ void main() {
           'RAW$i',
           'APRS',
           'position',
-          DateTime(2026, 1, 1, 12, 0, i),
+          DateTime.now().subtract(Duration(seconds: 2 - i)),
           source: 'tnc',
           info: 'i=$i',
         ));
