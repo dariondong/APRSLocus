@@ -1,5 +1,17 @@
 # 更新日志
 
+## [2.2.38] - 2026-12-07
+
+### 修复
+
+- **K10「参与公共中继与网关」开关不再无故灰色**：现在只要电台已连接、处于 App 计时模式就能点；不满足条件时，开关下方会逐条列出缺的那一项（先读配置 / 射频发射授权 / 原厂 8.01.49 / 配置过期 / 电台定时信标需为 0 / 呼号不一致 / 上次发射不确定），并可直接点开关去补授权。
+
+## [2.2.38] - 2026-12-07 (English)
+
+### Fixed
+
+- **The K10 "join public relay and gateway for this connection" switch is no longer greyed out for no visible reason**: it is tappable whenever the radio is connected in app-timer mode, and when a condition is missing it lists exactly what is missing (read the config, RF consent, stock 8.01.49, stale config, radio beacon interval must be 0, callsign mismatch, uncertain last TX) so tapping the switch can request the missing consent.
+
 ## [2.2.37] - 2026-12-07
 
 ### 新增（实验）
