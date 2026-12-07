@@ -1,5 +1,35 @@
 # 更新日志
 
+## [2.2.37] - 2026-12-07
+
+### 新增（实验）
+
+- **射频中继与反馈**：设置 → 设备 → 「射频中继与反馈」，TNC / 声卡（含 IC-705 局域网）/ K10 共用一套策略。
+  - **RF→RF 中继**：按 WIDEn-N 消费第一跳、校验 H 位、限频去重，默认只 WIDE1-1；保留原始 AX.25 地址与信息字节，不重新编码文本。
+  - **APRS-IS→RF 下行**：复用双向 iGate 的开关与授权；消息按所选链路近期听到的台站放行，位置信标只走白名单。
+  - **ACK 沿原路回**：射频收到的消息从原接收链路回 ACK，支持 1–5 位消息编号；K10 的 ACK 同样要求本次连接的转发授权。
+  - **传播反馈**：发射后区分「链路接受 / 远端回执 / 未观察到反馈」，不承诺空中送达。
+  - 以上默认全关、仅本次连接有效；开启 RF→RF 中继前会先确认。K10 另要求 App 主导模式、原厂 8.01.49、与 App 相同呼号、电台定时信标为 0。
+
+### 说明
+
+- 该功能涉及真实射频转发，建议先小范围实测（TNC / 声卡 / K10 各一条），确认半双工与法规边界后再长期开启。
+
+## [2.2.37] - 2026-12-07 (English)
+
+### Added (experimental)
+
+- **RF relay and feedback**: Settings → Devices → "RF relay & feedback"; TNC, audio (including IC-705 over LAN) and K10 share one policy.
+  - **RF→RF digipeating**: consumes the first unused WIDEn-N hop, validates H bits, rate-limits and dedupes; WIDE1-1 by default. Keeps the original AX.25 addresses and information bytes instead of re-encoding text.
+  - **APRS-IS→RF downlink**: reuses the existing two-way iGate switch and consent; messages are limited to stations recently heard on the selected link, position beacons only to an allowlist.
+  - **ACKs return on the same link**: RF messages are acked on the receiving link, supporting 1–5 character message IDs; K10 ACKs also require the per-connection forwarding grant.
+  - **Propagation feedback**: after TX it distinguishes link accepted / remote ack / no feedback observed, without promising on-air delivery.
+  - Everything is off by default and applies to the current connection only; enabling RF→RF asks for confirmation first. K10 additionally requires app-led mode, stock 8.01.49, the same callsign, and the radio's own beacon interval set to 0.
+
+### Note
+
+- This involves real RF relaying. Test it in a small setup first (one path each for TNC / audio / K10) and check half-duplex and regulatory limits before leaving it on.
+
 ## [2.2.36] - 2026-12-07
 
 ### 修复 / 调整
