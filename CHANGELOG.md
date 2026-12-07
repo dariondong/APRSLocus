@@ -1,5 +1,39 @@
 # 更新日志
 
+## [2.2.39] - 2026-12-07
+
+### 新增
+
+- **横屏时钟模式**：设置 → 显示 → 时钟模式。锁横屏 + 沉浸式，显示呼号、UTC/本地时间、日期、网格与 hamqsl 传播（SFI/A/K、波段昼/夜条件）。三套布局（经典双栏 / 极简大字 / 复古指针面板）× 两套风格（深空黑 / 琥珀），可在页内开关字段与调字号；配置随备份走。
+- **数据包历史用 SQLite 落盘**：重启不再清零。移动端 sqflite、桌面 FFI、Web 降级内存；启动接回最近 300 条，写入按 1 秒/200 条批量提交，默认保留 30 天或 5 万条。
+
+### 修复
+
+- **K10 固定坐标读回**：原厂 8.01.49 的 NOR 半球字段是数字 0/1，两个值都按北纬/东经读回（与机身实际信标一致）；写回仍用 N/S/E/W。
+- K10 页面可一键把 App 当前定位填进固定信标草稿（只改草稿，不保存、不发射）。
+- K10「参与公共中继与网关」开关不再无故灰色：不满足条件时逐条显示缺哪一项，并可直接点开关补授权。
+
+### 文档
+
+- 新增「设备与中继」手册页（TNC/声卡/K10 共用中继、双向网关、ACK、反馈、K10 两种互联模式），手册 14 页 × 三语。
+
+## [2.2.39] - 2026-12-07 (English)
+
+### Added
+
+- **Landscape clock mode**: Settings → Display → Clock mode. Locks landscape and goes immersive, showing callsign, UTC/local time, date, grid and hamqsl propagation (SFI/A/K, day/night band conditions). Three layouts (classic columns / minimal large / retro gauges) × two styles (deep space / amber), with per-field toggles and font scale; the config follows backups.
+- **Packet history in SQLite**: packets survive a restart. sqflite on mobile, FFI on desktop, in-memory fallback on web; the last 300 packets are loaded at startup, writes are batched every 1 s / 200 rows, and the default retention is 30 days or 50k rows.
+
+### Fixed
+
+- **K10 fixed-coordinate readback**: the stock 8.01.49 NOR stores the hemisphere as numeric 0/1 and both read back as N/E (matching what the radio actually transmits); writes still use N/S/E/W.
+- The K10 page can fill the fixed-beacon draft with the app's current position (draft only — no save, no transmit).
+- The K10 "join public relay and gateway" switch is no longer greyed out without explanation: when a condition is missing it lists exactly what is missing, and tapping it can request the missing consent.
+
+### Docs
+
+- New "Devices & relay" manual page (shared relay for TNC/audio/K10, two-way gateway, ACK, feedback, K10 interop modes); the manual is now 14 pages in three languages.
+
 ## [2.2.38] - 2026-12-07
 
 ### 修复
