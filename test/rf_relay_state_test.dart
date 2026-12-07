@@ -1,0 +1,307 @@
+import 'dart:typed_data';
+
+import 'package:aprslocus/audio.dart';
+import 'package:aprslocus/consent.dart';
+import 'package:aprslocus/device_page.dart';
+import 'package:aprslocus/k10.dart';
+import 'package:aprslocus/k10_aprs_settings.dart';
+import 'package:aprslocus/kiss.dart';
+import 'package:aprslocus/rf_relay.dart';
+import 'package:aprslocus/state.dart';
+import 'package:aprslocus/tnc.dart';
+import 'package:aprslocus/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/k10_transport.dart';
+
+class _Radio extends K10TestTransport {
+  _Radio() {
+    data = K10AprsConfig(Uint8List(256)).edit({
+      K10AprsField.localCall: 'N0CALL',
+      K10AprsField.localSsid: '7',
+      K10AprsField.destination: 'APALOC',
+    }).copyBytes();
+    onSend = (wire) {
+      final request = ByteData.sublistView(wire, 4);
+      final command = request.getUint16(0, Endian.little);
+      late Uint8List response;
+      if (command == 0x02BC) {
+        response = Uint8List(56)..setAll(4, '8.01.49'.codeUnits);
+      } else if (command == 0x02C3) {
+        final address = request.getUint32(4, Endian.little);
+        final offset = address - K10AprsConfig.address;
+        response = Uint8List(140)
+          ..setAll(12, data.sublist(offset, offset + 128));
+        ByteData.sublistView(response)
+          ..setUint32(4, address, Endian.little)
+          ..setUint16(8, 128, Endian.little);
+      } else {
+        response = Uint8List(8);
+        if (command == 0x02DD) {
+          transmitted.add(
+            Uint8List.sublistView(
+              wire,
+              12,
+              12 + request.getUint16(4, Endian.little),
+            ),
+          );
+        }
+      }
+      ByteData.sublistView(response)
+        ..setUint16(0, command + 1, Endian.little)
+        ..setUint16(2, response.length - 4, Endian.little);
+      onBytes!(wrapK10TestFrame(response));
+    };
+  }
+
+  late final Uint8List data;
+  final transmitted = <List<int>>[];
+}
+
+class _Tnc extends TncLink {
+  final frames = <List<int>>[];
+  @override
+  String? sendAx25(List<int> frame) {
+    frames.add(List<int>.of(frame));
+    return null;
+  }
+}
+
+class _Audio extends AudioLink {
+  final frames = <List<int>>[];
+  @override
+  String? sendAx25(
+    List<int> frame, {
+    String? preview,
+    bool Function()? allowed,
+  }) {
+    if (allowed?.call() != false) frames.add(List<int>.of(frame));
+    return null;
+  }
+}
+
+class _State extends AppState {
+  _State(this.k10, this.tnc, this.audio);
+  @override
+  final K10Link k10;
+  @override
+  final _Tnc tnc;
+  @override
+  final _Audio audio;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  Future<(_State, _Radio)> fresh({bool consent = true}) async {
+    final radio = _Radio();
+    final state = _State(K10Link(transport: radio), _Tnc(), _Audio());
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    state.myCall = 'N0CALL';
+    state.mySsid = '7';
+    if (consent) state.debugGrantConsent();
+    addTearDown(state.dispose);
+    return (state, radio);
+  }
+
+  testWidgets('公共设备页提供折叠中继入口，并可选择所有射频适配器', (tester) async {
+    final (state, _) = (await tester.runAsync(() => fresh()))!;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: S.localizationsDelegates,
+        supportedLocales: S.supportedLocales,
+        locale: const Locale('en'),
+        home: DeviceOverviewPage(state: state),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final strings = S.of(tester.element(find.byType(DeviceOverviewPage)));
+    final title = find.text(strings.rfRelayTitle);
+    expect(title, findsOneWidget);
+    expect(find.text(strings.k10RfDigi).hitTestable(), findsNothing);
+    await tester.ensureVisible(title);
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    final selector = find.byWidgetPredicate(
+      (widget) =>
+          widget is DropdownButton<String> &&
+          widget.items?.any((item) => item.value == AppState.srcK10) == true &&
+          widget.items?.any((item) => item.value == AppState.srcAudio) == true,
+    );
+    expect(selector, findsOneWidget);
+    await tester.ensureVisible(selector);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('公共中继在 TNC 与音频使用同一规则，保留原始信息字节', () async {
+    for (final source in [AppState.srcTnc, AppState.srcAudio]) {
+      final (state, _) = await fresh();
+      state.enabledSources.add(source);
+      state.tnc.connected = state.audio.connected = true;
+      state.debugSetLinkUp(source, true);
+      state.setRfRelaySource(source);
+      state.setRfOptions(digi: true);
+      final frame = Ax25.encodeUi(
+        source: 'N1ABC',
+        dest: 'APRS',
+        digis: ['WIDE1-1'],
+        info: '!test',
+      )..addAll([0xff, 0x81]);
+      if (source == AppState.srcTnc) {
+        state.tnc.onRawAprsFrame!(frame);
+      } else {
+        state.audio.onRawAprsFrame!(frame);
+      }
+      await Future<void>.delayed(Duration.zero);
+      final frames = source == AppState.srcTnc
+          ? state.tnc.frames
+          : state.audio.frames;
+      expect(frames, hasLength(1));
+      expect(frames.single.sublist(21), frame.sublist(21));
+      expect(Ax25.readAddress(frames.single, 14), ('N0CALL', 7, true));
+      state.tnc.onRawAprsFrame!(frame);
+      state.audio.onRawAprsFrame!(frame);
+      expect(frames, hasLength(1));
+      state.adoptDeviceLink(source, false);
+      expect(state.rfDigipeater, isFalse);
+    }
+  });
+
+  test('没有转发授权不启用公共中继', () async {
+    final (state, _) = await fresh(consent: false);
+    state.setRfOptions(digi: true);
+    expect(state.rfDigipeater, isFalse);
+    expect(
+      state.pendingConsent,
+      containsAll([ConsentScope.rf, ConsentScope.igate]),
+    );
+  });
+
+  test('待同意时切换链路或断开，旧回调不能重新开启中继', () async {
+    final (state, _) = await fresh(consent: false);
+    state.setRfRelaySource(AppState.srcTnc);
+    state.setRfOptions(digi: true);
+    state.setRfRelaySource(AppState.srcAudio);
+    await state.acceptConsent({ConsentScope.rf, ConsentScope.igate});
+    expect(state.rfDigipeater, isFalse);
+  });
+
+  test('本链路断开和撤回授权清除中继与排队状态', () async {
+    final (state, _) = await fresh();
+    state.enabledSources.add(AppState.srcTnc);
+    state.tnc.connected = true;
+    state.debugSetLinkUp(AppState.srcTnc, true);
+    state.setRfRelaySource(AppState.srcTnc);
+    state.setRfOptions(digi: true, feedback: true);
+    await state.revokeConsent(ConsentScope.igate);
+    expect(state.rfDigipeater, isFalse);
+    expect(state.rfFeedbackEnabled, isFalse);
+    expect(state.rfForwardCalls, isEmpty);
+  });
+
+  test('K10 缓存成功读回，手动断开清除授权且重连不恢复', () async {
+    final (state, radio) = await fresh();
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    final snapshot = await state.k10.aprsSettings.read();
+    expect(state.k10.aprsSettings.lastSnapshot, same(snapshot));
+    state.setK10Mode('app');
+    state.setRfRelaySource(AppState.srcK10);
+    state.armK10Forwarding(true);
+    state.setRfOptions(digi: true, ack: true);
+    state.k10.onRawAprsFrame!(
+      Ax25.encodeUi(
+        source: 'N1ABC',
+        dest: 'APRS',
+        digis: ['WIDE1-1'],
+        info: '!test',
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(radio.transmitted, hasLength(1));
+    await state.k10.disconnect();
+    expect(state.rfDigipeater, isFalse);
+    expect(state.k10ForwardArmed, isFalse);
+    expect(state.rfAutoAck, isFalse);
+    expect(state.k10.aprsSettings.lastSnapshot, isNull);
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    expect(state.k10ForwardArmed, isFalse);
+  });
+
+  test('五位消息编号沿原始射频链路 ACK，不走网络或其他电台', () async {
+    final (state, _) = await fresh();
+    state.enabledSources.add(AppState.srcTnc);
+    state.tnc.connected = true;
+    state.debugSetLinkUp(AppState.srcTnc, true);
+    state.tnc.onLine!('N1ABC>APRS::N0CALL-7 :hello{12345');
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      Ax25.decodeToTnc2(state.tnc.frames.single),
+      'N0CALL-7>APALOC::N1ABC    :ack12345',
+    );
+    expect(state.audio.frames, isEmpty);
+  });
+
+  test('第三方封装下发的消息也从原射频链路回复完整 ACK', () async {
+    final (state, _) = await fresh();
+    state.enabledSources.add(AppState.srcTnc);
+    state.tnc.connected = true;
+    state.debugSetLinkUp(AppState.srcTnc, true);
+    state.tnc.onLine!(
+        'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :hello{54321');
+    await Future<void>.delayed(Duration.zero);
+    expect(Ax25.decodeToTnc2(state.tnc.frames.single),
+        'N0CALL-7>APALOC::N1ABC    :ack54321');
+    expect(state.audio.frames, isEmpty);
+  });
+
+  test('反馈使用公共解包管线接受第三方 ACK 和单向网关 qAr', () async {
+    final (state, _) = await fresh();
+    state.setRfOptions(feedback: true);
+    state.noteK10Tx('N0CALL-7>APALOC::N1ABC    :test{12345', kind: 'message');
+    state.debugFeedLine(
+      'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :ack12345',
+    );
+    expect(state.rfMessageFeedback, RfStatus.ack);
+    state.noteK10Tx('N0CALL-7>APALOC::N1ABC    :test{54321', kind: 'message');
+    state.debugFeedLine(
+      'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :rej54321',
+    );
+    expect(state.rfMessageFeedback, RfStatus.rej);
+    state.noteK10Tx('N0CALL-7>APALOC:!test');
+    state.debugFeedLine('N0CALL-7>APALOC,qAr,N1GATE:!test');
+    expect(state.rfFeedback, RfStatus.ingress);
+  });
+
+  test('网关下行复用全局开关并按射频链路 heard 列表隔离', () async {
+    final (state, _) = await fresh();
+    state.enabledSources.addAll([AppState.srcTnc, AppState.srcAudio]);
+    state.tnc.connected = state.audio.connected = true;
+    state.debugSetLinkUp(AppState.srcTnc, true);
+    state.debugSetLinkUp(AppState.srcAudio, true);
+    state.setRfRelaySource(AppState.srcTnc);
+    state.tnc.onLine!('N1ABC>APRS:>online');
+    const message = 'N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello';
+    state.debugFeedLine(message);
+    expect(state.tnc.frames, isEmpty);
+    state.setIgateTwoWay(true);
+    state.debugFeedLine(message);
+    await Future<void>.delayed(Duration.zero);
+    expect(state.tnc.frames, hasLength(1));
+    expect(
+      Ax25.decodeToTnc2(state.tnc.frames.single),
+      contains(':}N2ABC>APRS,TCPIP,N0CALL-7*:'),
+    );
+    expect(state.igateToRf, 1);
+    expect(state.audio.frames, isEmpty);
+    state.setRfRelaySource(AppState.srcAudio);
+    state.debugFeedLine(message);
+    expect(state.audio.frames, isEmpty);
+  });
+}

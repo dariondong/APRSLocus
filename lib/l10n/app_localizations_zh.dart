@@ -11446,6 +11446,80 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get k10AppModeHint => 'App 负责计时与组报文，K10 只当射频输出（仅原厂 8.01.49）；电台自己的定时信标要设为 0。';
+
+  @override
+  String get rfRelayTitle => '射频中继与反馈';
+
+  @override
+  String get rfRelayHint =>
+      'TNC、声卡/WLAN 和 K10 共用中继规则；一次只选一条射频链路。下行复用上方双向网关开关，断开后需重新开启中继。';
+
+  @override
+  String get rfK10Arm => '允许本次连接参与公共中继与网关';
+
+  @override
+  String get rfK10Hint =>
+      '中继、白名单和反馈在「设置 → 设备 → 射频中继与反馈」统一配置。K10 需使用 APP 模式、相同呼号，并关闭电台定时信标。';
+
+  @override
+  String get k10RfExtensionsHint => '实验性射频扩展：仅本次连接生效。设备忙时丢弃，不自动重试。网关下行需要启用全局双向网关，且本机呼号与电台一致。仅原始 AX.25 帧可参与数字中继。';
+
+  @override
+  String get k10RfDigi => '数字中继（RF → RF）';
+
+  @override
+  String get k10RfWideLimit => '最大 WIDE 类别 n';
+
+  @override
+  String get k10RfWideHint => '默认只处理 WIDE1-1；可选择 WIDE2 至 WIDE7。仅在符合当地 APRS 中继规划时提高上限，避免占用信道。';
+
+  @override
+  String get k10RfGate => '网关下行（APRS-IS → RF）';
+
+  @override
+  String get k10RfAllowlist => '位置信标呼号白名单（逗号分隔，提交生效）';
+
+  @override
+  String get k10RfAutoAck => '射频自动 ACK';
+
+  @override
+  String get k10RfBeaconFeedback => '射频信标接收反馈';
+
+  @override
+  String get k10RfWaitIngress => '等待射频网关反馈（120 秒）';
+
+  @override
+  String get k10RfIngress => '检测到射频网关接收';
+
+  @override
+  String get k10RfNoIngress => '未观察到射频网关反馈（不代表发射失败）';
+
+  @override
+  String get k10RfWaitAck => '等待消息 ACK（5 分钟）';
+
+  @override
+  String get k10RfAck => '收到消息 ACK';
+
+  @override
+  String get k10RfRej => '收到消息 REJ';
+
+  @override
+  String get k10RfNoAck => '未观察到 ACK（不代表发送失败）';
+
+  @override
+  String get k10RfTxAccepted => '链路已接受发射请求（非送达确认）';
+
+  @override
+  String get k10RfTxUnconfirmed => '发射未确认，请检查电台与连接';
+
+  @override
+  String get rfDigiConfirmTitle => '开启射频中继？';
+
+  @override
+  String get rfDigiConfirmBody => '会把收到的其他台站报文原样转发到射频，占用本地信道；请确认符合当地法规与你的执照范围。只在本次连接有效。';
+
+  @override
+  String get rfForwardCallsHint => '例如 N0CALL, BG7LZQ-9（留空 = 不转发下行信标）';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -22889,4 +22963,78 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10AppModeHint => 'App 負責計時與組報文，K10 只當射頻輸出（僅原廠 8.01.49）；電台自己的定時信標要設為 0。';
+
+  @override
+  String get rfRelayTitle => '射頻中繼與回饋';
+
+  @override
+  String get rfRelayHint =>
+      'TNC、音效卡/WLAN 和 K10 共用中繼規則；一次只選一條射頻鏈路。下行沿用上方雙向閘道開關，中斷後須重新開啟中繼。';
+
+  @override
+  String get rfK10Arm => '允許本次連線參與共用中繼與閘道';
+
+  @override
+  String get rfK10Hint =>
+      '中繼、允許清單與回饋在「設定 → 裝置 → 射頻中繼與回饋」統一設定。K10 須使用 APP 模式、相同呼號，並關閉電台定時信標。';
+
+  @override
+  String get k10RfExtensionsHint => '實驗性射頻擴充：僅本次連線有效。裝置忙碌時捨棄，不自動重試。閘道下行需要啟用全域雙向閘道，且本機呼號與電台一致。僅原始 AX.25 訊框可參與數位中繼。';
+
+  @override
+  String get k10RfDigi => '數位中繼（RF → RF）';
+
+  @override
+  String get k10RfWideLimit => '最大 WIDE 類別 n';
+
+  @override
+  String get k10RfWideHint => '預設只處理 WIDE1-1；可選擇 WIDE2 至 WIDE7。僅在符合當地 APRS 中繼規劃時提高上限，避免佔用頻道。';
+
+  @override
+  String get k10RfGate => '閘道下行（APRS-IS → RF）';
+
+  @override
+  String get k10RfAllowlist => '位置信標呼號允許清單（逗號分隔，送出生效）';
+
+  @override
+  String get k10RfAutoAck => '射頻自動 ACK';
+
+  @override
+  String get k10RfBeaconFeedback => '射頻信標接收回饋';
+
+  @override
+  String get k10RfWaitIngress => '等待射頻閘道回饋（120 秒）';
+
+  @override
+  String get k10RfIngress => '偵測到射頻閘道接收';
+
+  @override
+  String get k10RfNoIngress => '未觀察到射頻閘道回饋（不代表發射失敗）';
+
+  @override
+  String get k10RfWaitAck => '等待訊息 ACK（5 分鐘）';
+
+  @override
+  String get k10RfAck => '收到訊息 ACK';
+
+  @override
+  String get k10RfRej => '收到訊息 REJ';
+
+  @override
+  String get k10RfNoAck => '未觀察到 ACK（不代表傳送失敗）';
+
+  @override
+  String get k10RfTxAccepted => '鏈路已接受發射請求（非送達確認）';
+
+  @override
+  String get k10RfTxUnconfirmed => '發射未確認，請檢查電台與連線';
+
+  @override
+  String get rfDigiConfirmTitle => '開啟射頻中繼？';
+
+  @override
+  String get rfDigiConfirmBody => '會把收到的其他電台報文原樣轉發到射頻，佔用本地頻道；請確認符合當地法規與你的執照範圍。只在本次連線有效。';
+
+  @override
+  String get rfForwardCallsHint => '例如 N0CALL, BG7LZQ-9（留空 = 不轉發下行信標）';
 }

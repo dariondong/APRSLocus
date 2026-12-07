@@ -12,6 +12,7 @@ import 'k10_device_page.dart';
 import 'link_test_card.dart';
 import 'pkwdwpl_device_page.dart';
 import 'platform_caps.dart';
+import 'rf_relay.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -44,8 +45,15 @@ class DeviceOverviewPage extends StatefulWidget {
 class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
   bool _testOpen = false;
   bool _logOpen = false;
+  bool _relayOpen = false;
 
   AppState get state => widget.state;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.initialSection == S.of(context).rfRelayTitle) _relayOpen = true;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +70,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         initialSection: widget.initialSection,
         sections: [
           s.igateTitle,
+          s.rfRelayTitle,
           s.deviceCurrentLink,
           s.deviceEntries,
           s.diagTitle,
@@ -76,6 +85,8 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           const SizedBox(height: 16),
           // ① 网关
           _igateCard(context, s),
+          const SizedBox(height: 16),
+          _rfCard(s),
           const SizedBox(height: 16),
           // ② 每条链路的状态（只读结论，避免在概览页误改参数）
           _linksCard(context, s),
@@ -308,6 +319,94 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
       children: rows,
     );
   }
+
+  Widget _rfCard(S s) => SettingsFold(
+    title: s.rfRelayTitle,
+    icon: Icons.cell_tower_rounded,
+    color: C.cyan,
+    open: _relayOpen,
+    onToggle: () => setState(() => _relayOpen = !_relayOpen),
+    children: [
+      SettingsHint(s.rfRelayHint),
+      if (!state.rfRelayReady) SettingsHint(s.igateRfDown, color: C.orange),
+      if (state.rfRelaySource == AppState.srcK10) SettingsHint(s.rfK10Hint),
+      SettingsChoice<String>(
+        s.txChannel,
+        value: state.rfRelaySource,
+        options: const [AppState.srcTnc, AppState.srcAudio, AppState.srcK10],
+        labelOf: (source) => switch (source) {
+          AppState.srcTnc => s.dataSourceTnc,
+          AppState.srcAudio => s.dataSourceAudio,
+          _ => s.k10DeviceTitle,
+        },
+        onChanged: state.setRfRelaySource,
+      ),
+      SettingsSwitch(s.k10RfDigi, value: state.rfDigipeater,
+          onChanged: (enabled) async {
+        // RF→RF 中继会替别人发射，属于有法规责任的动作：开之前先确认一次。
+        if (enabled) {
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(s.rfDigiConfirmTitle),
+              content: Text(s.rfDigiConfirmBody),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(s.cancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(s.confirm),
+                ),
+              ],
+            ),
+          );
+          if (ok != true || !mounted) return;
+        }
+        state.setRfOptions(digi: enabled);
+      }),
+      if (state.rfDigipeater) ...[
+        SettingsChoice<int>(s.k10RfWideLimit,
+          value: state.rfWideLimit,
+          options: const [1, 2, 3, 4, 5, 6, 7],
+          labelOf: (limit) => limit == 1 ? 'WIDE1-1' : 'WIDE1–WIDE$limit',
+          onChanged: (limit) => state.setRfOptions(wideLimit: limit)),
+        SettingsHint(s.k10RfWideHint),
+      ],
+      SettingsHint(s.igateTwoWayHint),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: TextFormField(
+          key: ValueKey(state.rfRelaySource),
+          initialValue: state.rfForwardCalls.join(', '),
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(
+            labelText: s.k10RfAllowlist,
+            hintText: s.rfForwardCallsHint,
+          ),
+          onFieldSubmitted: (value) => state.setRfOptions(calls: value
+              .toUpperCase()
+              .split(',')
+              .map((call) => call.trim())
+              .where(RfRelay.validCall)
+              .toSet()),
+        ),
+      ),
+      if (state.rfForwardCalls.isNotEmpty)
+        SettingsHint(state.rfForwardCalls.join(', ')),
+      SettingsSwitch(s.kissAutoAck, value: state.rfAutoAck,
+          onChanged: (enabled) => state.setRfOptions(ack: enabled)),
+      SettingsSwitch(s.k10RfBeaconFeedback, value: state.rfFeedbackEnabled,
+          onChanged: (enabled) => state.setRfOptions(feedback: enabled)),
+      if (state.rfFeedback != RfStatus.idle)
+        SettingsHint(state.rfFeedbackText(s)),
+      if (state.rfMessageFeedback != RfStatus.idle)
+        SettingsHint(state.rfMessageFeedbackText(s)),
+      if (state.rfRelayStatus != RfStatus.idle)
+        SettingsHint(state.rfRelayStatusText(s)),
+    ],
+  );
 
   /// ③ 子页入口
   Widget _entriesCard(BuildContext context, S s) {

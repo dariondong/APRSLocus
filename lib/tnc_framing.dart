@@ -266,6 +266,10 @@ class UvK10Framing implements TncFraming {
   static const int _maxPayload = 1024;
 
   final List<int> _buf = <int>[];
+  final Set<Uint8List> _nativeFrames = Set<Uint8List>.identity();
+
+  /// Text fallback frames are for display only, not lossless RF relay.
+  bool isNativeAx25(Uint8List frame) => _nativeFrames.contains(frame);
 
   /// 写频应答与位置上报共用 BLE 通知，分别送给各自的解析器。
   void Function(Uint8List body)? onCpsReply;
@@ -287,6 +291,7 @@ class UvK10Framing implements TncFraming {
 
   @override
   List<Uint8List> feed(List<int> bytes) {
+    _nativeFrames.clear();
     _buf.addAll(bytes);
     final out = <Uint8List>[];
     while (true) {
@@ -320,9 +325,11 @@ class UvK10Framing implements TncFraming {
         onCpsReply?.call(Uint8List.fromList(payload));
         continue;
       }
-      final frame = _decodePayload(payload);
-      if (frame != null) {
+      final decoded = _decodePayload(payload);
+      if (decoded != null) {
+        final (frame, native) = decoded;
         out.add(frame);
+        if (native) _nativeFrames.add(frame);
       } else {
         onRaw?.call(payload);
       }
@@ -361,7 +368,7 @@ class UvK10Framing implements TncFraming {
     };
   }
 
-  Uint8List? _decodePayload(List<int> payload) {
+  (Uint8List, bool)? _decodePayload(List<int> payload) {
     // 先按明文试；再按报告里的 16 字节 XOR 试。
     for (final candidate in <List<int>>[payload, _xor(payload)]) {
       // 原厂 0x02E1 在 8 字节头后附带固定的 128 字节数据区。
@@ -377,17 +384,17 @@ class UvK10Framing implements TncFraming {
         }
         final frame = candidate.sublist(8, 8 + frameLength);
         if (Ax25.decodeToTnc2(frame) != null) {
-          return Uint8List.fromList(frame);
+          return (Uint8List.fromList(frame), true);
         }
         continue;
       }
       final text = _asText(candidate);
       if (text.contains('>') && text.contains(':')) {
         final frame = Ax25.encodeTnc2(text);
-        if (frame != null) return Uint8List.fromList(frame);
+        if (frame != null) return (Uint8List.fromList(frame), false);
       }
       if (Ax25.decodeToTnc2(candidate) != null) {
-        return Uint8List.fromList(candidate);
+        return (Uint8List.fromList(candidate), true);
       }
     }
     return null;
@@ -411,7 +418,10 @@ class UvK10Framing implements TncFraming {
   Uint8List encode(List<int> ax25, {int port = 0}) => Uint8List(0);
 
   @override
-  void reset() => _buf.clear();
+  void reset() {
+    _buf.clear();
+    _nativeFrames.clear();
+  }
 }
 
 /// 电台 PC / GPS 口输出的**行式文本 APRS**（不是 TNC，也不做 AX.25 转换）。

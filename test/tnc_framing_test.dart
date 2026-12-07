@@ -17,7 +17,7 @@ void main() {
       expect(wire.last, Kiss.fend);
       final out = f.feed(wire);
       expect(out, hasLength(1));
-      expect(Ax25.decodeToTnc2(out.first), 'BG7LZQ-9>APRS,WIDE1-1*,WIDE2-1*:>test 123');
+      expect(Ax25.decodeToTnc2(out.first), 'BG7LZQ-9>APRS,WIDE1-1,WIDE2-1:>test 123');
     });
 
     test('控制帧回调，不混进数据帧', () {
@@ -39,7 +39,7 @@ void main() {
       // HDLC 空闲填充（1），因此不要求 wire.last == 0x7E。
       final out = f.feed(wire);
       expect(out, hasLength(1));
-      expect(Ax25.decodeToTnc2(out.first), 'BG7LZQ-9>APRS,WIDE1-1*,WIDE2-1*:>test 123');
+      expect(Ax25.decodeToTnc2(out.first), 'BG7LZQ-9>APRS,WIDE1-1,WIDE2-1:>test 123');
     });
 
     test('分块喂入（模拟串口 read 512）', () {
@@ -59,7 +59,7 @@ void main() {
       final wire = <int>[Hdlc.flag, ...body, Hdlc.flag];
       final out = f.feed(wire);
       expect(out, hasLength(1));
-      expect(Ax25.decodeToTnc2(out.first), 'BG7LZQ-9>APRS,WIDE1-1*,WIDE2-1*:>test 123');
+      expect(Ax25.decodeToTnc2(out.first), 'BG7LZQ-9>APRS,WIDE1-1,WIDE2-1:>test 123');
     });
 
     test('收到已去填充帧后，发送也切到去填充格式', () {
@@ -114,7 +114,8 @@ void main() {
       final out = f.feed(wire);
       expect(out, hasLength(1));
       expect(Ax25.decodeToTnc2(out.first),
-          'BG7LZQ-9>APRS,WIDE1-1*:>K10 TEST');
+          'BG7LZQ-9>APRS,WIDE1-1:>K10 TEST');
+      expect(f.isNativeAx25(out.first), isFalse);
       expect(f.supportsTx, isFalse);
     });
 

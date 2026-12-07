@@ -105,8 +105,9 @@ class K10AprsTx {
   static K10AprsPacket message(
     K10AprsConfig config,
     String recipient,
-    String text,
-  ) {
+    String text, {
+    String? messageId,
+  }) {
     final call = recipient.trim().toUpperCase();
     final message = text.trim();
     if (!_hop.hasMatch(call) ||
@@ -115,6 +116,10 @@ class K10AprsTx {
         message.contains('{')) {
       throw const FormatException();
     }
-    return _packet(config, ':${call.padRight(9)}:$message');
+    if (messageId != null && !RegExp(r'^[A-Za-z0-9]{1,5}$').hasMatch(messageId)) {
+      throw const FormatException();
+    }
+    final suffix = messageId == null ? '' : '{$messageId';
+    return _packet(config, ':${call.padRight(9)}:$message$suffix');
   }
 }

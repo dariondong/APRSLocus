@@ -216,7 +216,9 @@ class K10Link {
   final List<String> log = [];
 
   void Function(String line)? onLine;
+  void Function(List<int> frame)? onRawAprsFrame;
   void Function()? onClosed;
+  void Function()? onSessionEnded;
   void Function()? onStateChanged;
 
   bool get up => connected;
@@ -308,6 +310,7 @@ class K10Link {
     connected = false;
     _connectedId = null;
     aprsSettings.linkClosed();
+    onSessionEnded?.call();
     stopAutoBeacon();
     connecting = false;
     status = K10Status.idle;
@@ -329,6 +332,7 @@ class K10Link {
     connected = false;
     _connectedId = null;
     aprsSettings.linkClosed();
+    onSessionEnded?.call();
     stopAutoBeacon();
     _framing.reset();
     status = K10Status.closed;
@@ -348,6 +352,9 @@ class K10Link {
       rxFrames++;
       lastRxAt = DateTime.now();
       lastLine = tnc2;
+      if (_framing.isNativeAx25(frame)) {
+        onRawAprsFrame?.call(List<int>.of(frame));
+      }
       onLine?.call(tnc2);
     }
     onStateChanged?.call();
@@ -400,6 +407,7 @@ class K10Link {
     _connectedId = null;
     _autoBeacon = null;
     aprsSettings.linkClosed();
+    onSessionEnded?.call();
     _t.onBytes = null;
     _t.onClosed = null;
     _t.onStatus = null;

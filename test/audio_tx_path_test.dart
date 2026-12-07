@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -87,6 +88,48 @@ Int16List _pcm(Uint8List bytes) {
 
 void main() {
   const line = 'BG7LZQ-9>APALOC,WIDE1-1:>APRSlocus TX PATH TEST';
+
+  test('等待 PTT 时撤销转发授权，不播放且一定释放 PTT', () async {
+    final transport = _FakeTransport();
+    final link = AudioLink(transport: transport);
+    await link.connect();
+    final key = Completer<bool>();
+    var allowed = true;
+    var released = false;
+    link.onTxKey = () => key.future;
+    link.onTxUnkey = () async => released = true;
+    final frame = Ax25.encodeTnc2(line)!;
+    expect(link.sendAx25(frame, allowed: () => allowed), isNull);
+    allowed = false;
+    key.complete(true);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(transport.playCount, 0);
+    expect(released, isTrue);
+    await link.disconnect();
+  });
+
+  test('中继原始帧保留信息字节，排队后取消授权不会播放', () async {
+    final transport = _FakeTransport();
+    final link = AudioLink(transport: transport);
+    await link.connect();
+    final frame = Ax25.encodeUi(
+      source: 'N1ABC',
+      dest: 'APRS',
+      digis: ['N0CALL*'],
+      info: '!raw',
+    )..addAll([0xff, 0x81]);
+    expect(link.sendAx25(frame), isNull);
+    for (var attempt = 0; attempt < 60 && link.transmitting; attempt++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    final received = AfskDemodulator(link.config.afsk)
+        .feed(_pcm(Uint8List.fromList(transport.played)));
+    expect(received.single, frame);
+    expect(link.sendAx25(frame, allowed: () => false), isNull);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(transport.playCount, 1);
+    await link.disconnect();
+  });
 
   test('发射链路出口的音频能被解出（协议与流水线都没问题）', () async {
     final t = _FakeTransport();

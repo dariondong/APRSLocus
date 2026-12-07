@@ -11983,4 +11983,79 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10AppModeHint => 'Aplikasi mengatur waktu dan paket; K10 hanya memancar RF (hanya 8.01.49). Setel interval beacon radio ke 0.';
+
+  @override
+  String get rfRelayTitle => 'Relai RF dan umpan balik';
+
+  @override
+  String get rfRelayHint =>
+      'TNC, audio/WLAN dan K10 memakai aturan relai yang sama. Pilih satu tautan RF. Downlink memakai iGate dua arah yang ada; aktifkan relai kembali setelah terputus.';
+
+  @override
+  String get rfK10Arm => 'Izinkan relai dan iGate bersama pada koneksi ini';
+
+  @override
+  String get rfK10Hint =>
+      'Atur relai, daftar izin dan umpan balik di Pengaturan → Perangkat → Relai RF dan umpan balik. K10 memerlukan mode APP, tanda panggil sama, dan timer beacon internal dimatikan.';
+
+  @override
+  String get k10RfExtensionsHint => 'Ekstensi RF eksperimental: hanya berlaku pada koneksi ini. Paket dibuang saat perangkat sibuk, tanpa pengiriman ulang otomatis. Downlink memerlukan iGate dua arah global dan tanda panggil yang sama. Hanya frame AX.25 asli yang dapat diteruskan.';
+
+  @override
+  String get k10RfDigi => 'Digipeater (RF → RF)';
+
+  @override
+  String get k10RfWideLimit => 'Kelas WIDE maksimum n';
+
+  @override
+  String get k10RfWideHint => 'Bawaan hanya WIDE1-1. WIDE2 hingga WIDE7 tersedia; naikkan batas hanya sesuai rencana digipeater APRS setempat agar kanal tidak padat.';
+
+  @override
+  String get k10RfGate => 'Downlink iGate (APRS-IS → RF)';
+
+  @override
+  String get k10RfAllowlist => 'Daftar tanda panggil posisi yang diizinkan (pisahkan koma; kirim untuk menerapkan)';
+
+  @override
+  String get k10RfAutoAck => 'ACK RF otomatis';
+
+  @override
+  String get k10RfBeaconFeedback => 'Umpan balik penerimaan beacon RF';
+
+  @override
+  String get k10RfWaitIngress => 'Menunggu penerimaan RF (120 dtk)';
+
+  @override
+  String get k10RfIngress => 'Penerimaan oleh iGate RF terdeteksi';
+
+  @override
+  String get k10RfNoIngress => 'Tidak ada penerimaan RF teramati (bukan bukti TX gagal)';
+
+  @override
+  String get k10RfWaitAck => 'Menunggu ACK pesan (5 mnt)';
+
+  @override
+  String get k10RfAck => 'ACK pesan diterima';
+
+  @override
+  String get k10RfRej => 'REJ pesan diterima';
+
+  @override
+  String get k10RfNoAck => 'ACK tidak teramati (bukan bukti pesan gagal dikirim)';
+
+  @override
+  String get k10RfTxAccepted =>
+      'Tautan menerima permintaan TX (bukan konfirmasi pesan sampai)';
+
+  @override
+  String get k10RfTxUnconfirmed => 'TX belum terkonfirmasi; periksa radio dan koneksi';
+
+  @override
+  String get rfDigiConfirmTitle => 'Aktifkan relay RF?';
+
+  @override
+  String get rfDigiConfirmBody => 'Paket stasiun lain akan dipancarkan ulang via RF dan memakai kanal lokal. Pastikan legal dan sesuai lisensi Anda. Hanya untuk koneksi ini.';
+
+  @override
+  String get rfForwardCallsHint => 'mis. N0CALL, BG7LZQ-9 (kosong = tanpa beacon downlink)';
 }

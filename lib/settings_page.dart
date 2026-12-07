@@ -779,6 +779,15 @@ class _SettingsPageState extends State<SettingsPage> {
       _subpage(
         s,
         group: s.deviceCat,
+        title: s.rfRelayTitle,
+        icon: Icons.cell_tower_rounded,
+        color: C.cyan,
+        keywords: const ['中继', 'digipeater', 'relay', 'wide', 'ack', '反馈'],
+        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+      ),
+      _subpage(
+        s,
+        group: s.deviceCat,
         title: s.deviceCurrentLink,
         icon: Icons.sensors_rounded,
         color: C.green,

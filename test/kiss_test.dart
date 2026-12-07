@@ -182,7 +182,7 @@ void main() {
       expect(frame, isNotNull);
       final back = Ax25.decodeToTnc2(frame!);
       expect(back, isNotNull);
-      expect(back, startsWith('BG7LZQ-9>APALOC,WIDE1-1*,WIDE2-1*:'));
+      expect(back, startsWith('BG7LZQ-9>APALOC,WIDE1-1,WIDE2-1:'));
       expect(back, endsWith('!2230.00N/11400.00E>测试'));
     });
 

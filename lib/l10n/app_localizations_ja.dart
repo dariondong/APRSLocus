@@ -11588,4 +11588,78 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get k10AppModeHint => '計時とパケット生成はアプリ、K10 は RF 出力のみ（純正 8.01.49 限定）。無線機側の定時ビーコンは 0 にしてください。';
+
+  @override
+  String get rfRelayTitle => 'RF 中継と受信確認';
+
+  @override
+  String get rfRelayHint =>
+      'TNC、音声/WLAN、K10 は中継ルールを共有します。RF リンクを一つ選択してください。ダウンリンクは既存の双方向 iGate 設定を使用し、切断後は中継を再度有効にします。';
+
+  @override
+  String get rfK10Arm => '今回の接続で共通中継と iGate を許可';
+
+  @override
+  String get rfK10Hint =>
+      '中継、許可リスト、受信確認は「設定 → デバイス → RF 中継と受信確認」で設定します。K10 は APP モード、同じコールサイン、内部ビーコンタイマーの無効化が必要です。';
+
+  @override
+  String get k10RfExtensionsHint => '実験的な RF 拡張：今回の接続中のみ有効です。機器がビジーの場合は破棄し、自動再送しません。ダウンリンクには全体設定の双方向 iGate と一致するコールサインが必要です。元の AX.25 フレームのみ中継できます。';
+
+  @override
+  String get k10RfDigi => 'デジピーター（RF → RF）';
+
+  @override
+  String get k10RfWideLimit => 'WIDE の最大クラス n';
+
+  @override
+  String get k10RfWideHint => '既定は WIDE1-1 のみです。WIDE2〜WIDE7 も選択できますが、チャネル混雑を避けるため地域の APRS 中継計画に従って設定してください。';
+
+  @override
+  String get k10RfGate => 'iGate ダウンリンク（APRS-IS → RF）';
+
+  @override
+  String get k10RfAllowlist => '位置ビーコンの許可コールサイン（カンマ区切り、確定で適用）';
+
+  @override
+  String get k10RfAutoAck => 'RF 自動 ACK';
+
+  @override
+  String get k10RfBeaconFeedback => 'RF ビーコン受信確認';
+
+  @override
+  String get k10RfWaitIngress => 'RF ゲートウェイの受信を待っています（120 秒）';
+
+  @override
+  String get k10RfIngress => 'RF ゲートウェイでの受信を検出';
+
+  @override
+  String get k10RfNoIngress => 'RF ゲートウェイからの受信確認なし（送信失敗とは限りません）';
+
+  @override
+  String get k10RfWaitAck => 'メッセージ ACK を待っています（5 分）';
+
+  @override
+  String get k10RfAck => 'メッセージ ACK を受信';
+
+  @override
+  String get k10RfRej => 'メッセージ REJ を受信';
+
+  @override
+  String get k10RfNoAck => 'ACK 未確認（配信失敗とは限りません）';
+
+  @override
+  String get k10RfTxAccepted => 'リンクが送信要求を受理しました（配信確認ではありません）';
+
+  @override
+  String get k10RfTxUnconfirmed => '送信未確認。無線機と接続を確認してください';
+
+  @override
+  String get rfDigiConfirmTitle => 'RF 中継を有効にしますか？';
+
+  @override
+  String get rfDigiConfirmBody => '他局のパケットをそのまま RF で中継し、ローカルチャンネルを占有します。法令と免許の範囲内か確認してください。この接続のみ有効です。';
+
+  @override
+  String get rfForwardCallsHint => '例: N0CALL, BG7LZQ-9（空 = ダウンリンクビーコンなし）';
 }

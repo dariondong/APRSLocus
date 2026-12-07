@@ -96,9 +96,10 @@ class K10AprsCps {
   }
 
   Future<K10AprsSnapshot> read() => _run((session) async {
+    _lastSnapshot = null;
     final version = await _hello(session);
     final raw = await _readConfig(session);
-    return K10AprsSnapshot._(
+    return _lastSnapshot = K10AprsSnapshot._(
       session.peer,
       session.generation,
       version,
@@ -114,6 +115,7 @@ class K10AprsCps {
     final edited = snapshot.config.edit(changes).copyBytes();
     if (_sameBytes(original, edited)) return snapshot;
     return _run((session) async {
+      _lastSnapshot = null;
       await _checkSnapshot(session, snapshot);
       final current = await _readConfig(session);
       final desired = Uint8List.fromList(current);
@@ -149,7 +151,7 @@ class K10AprsCps {
         if (writeAttempted) throw K10AprsFailure.uncertain;
         rethrow;
       }
-      return K10AprsSnapshot._(
+      return _lastSnapshot = K10AprsSnapshot._(
         session.peer,
         session.generation,
         snapshot.version,
@@ -211,7 +213,7 @@ class K10AprsCps {
     _Session session,
     K10AprsSnapshot snapshot,
   ) async {
-    if (session.peer != snapshot._peer) throw K10AprsFailure.conflict;
+    if (!isCurrent(snapshot)) throw K10AprsFailure.conflict;
     if (!snapshot.writable || await _hello(session) != snapshot.version) {
       throw K10AprsFailure.unsupported;
     }
