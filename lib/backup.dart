@@ -206,6 +206,8 @@ const List<BackupGroupSpec> kBackupGroups = [
     'gpsAdaptive',
     // 自动性能模式：关掉的人多半是故意保画质，换机后要跟着关。
     'autoPerfMode',
+    // 时钟模式的布局/风格偏好（换机后保持同一套摆放）。
+    'clockModeJson',
     // 省电模式：它改的是 GPS 采样与地图动画，跟 `gpsIntervalSec` 是同一件事
     // 的两种说法，换机后静默关掉会让用户以为「省电设置不管用」。
     'powerSave',

@@ -5251,5 +5251,21 @@
   "rfBlockStale": "Config is stale, read it again",
   "rfBlockInterval": "Set the radio beacon interval to 0",
   "rfBlockCall": "Radio callsign differs from the app",
-  "rfBlockUncertain": "Last TX result is uncertain; reconnect and retry"
+  "rfBlockUncertain": "Last TX result is uncertain; reconnect and retry",
+  "clockMode": "Clock mode",
+  "clockModeDesc": "Landscape display: callsign, UTC and propagation",
+  "clockLayout": "Layout",
+  "clockLayoutClassic": "Classic columns",
+  "clockLayoutMinimal": "Minimal large",
+  "clockLayoutRetro": "Retro panel",
+  "clockStyle": "Style",
+  "clockStyleDark": "Deep space",
+  "clockStyleAmber": "Amber CRT",
+  "clockShowSeconds": "Show seconds",
+  "clockShowLocal": "Show local time",
+  "clockShowDate": "Show date",
+  "clockShowGrid": "Show grid",
+  "clockShowBands": "Show band conditions",
+  "clockShowStats": "Show packet stats",
+  "clockApply": "Apply"
 }

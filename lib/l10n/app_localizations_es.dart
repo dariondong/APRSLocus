@@ -12161,4 +12161,52 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rfBlockUncertain => 'El último envío es incierto; reconecta y reintenta';
+
+  @override
+  String get clockMode => 'Modo reloj';
+
+  @override
+  String get clockModeDesc => 'Pantalla horizontal: indicativo, UTC y propagación';
+
+  @override
+  String get clockLayout => 'Diseño';
+
+  @override
+  String get clockLayoutClassic => 'Columnas clásicas';
+
+  @override
+  String get clockLayoutMinimal => 'Minimalista';
+
+  @override
+  String get clockLayoutRetro => 'Panel retro';
+
+  @override
+  String get clockStyle => 'Estilo';
+
+  @override
+  String get clockStyleDark => 'Espacio profundo';
+
+  @override
+  String get clockStyleAmber => 'Ámbar CRT';
+
+  @override
+  String get clockShowSeconds => 'Mostrar segundos';
+
+  @override
+  String get clockShowLocal => 'Hora local';
+
+  @override
+  String get clockShowDate => 'Mostrar fecha';
+
+  @override
+  String get clockShowGrid => 'Mostrar cuadrícula';
+
+  @override
+  String get clockShowBands => 'Condiciones de banda';
+
+  @override
+  String get clockShowStats => 'Estadísticas de paquetes';
+
+  @override
+  String get clockApply => 'Aplicar';
 }

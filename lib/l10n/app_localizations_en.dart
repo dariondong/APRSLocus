@@ -12081,4 +12081,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rfBlockUncertain => 'Last TX result is uncertain; reconnect and retry';
+
+  @override
+  String get clockMode => 'Clock mode';
+
+  @override
+  String get clockModeDesc => 'Landscape display: callsign, UTC and propagation';
+
+  @override
+  String get clockLayout => 'Layout';
+
+  @override
+  String get clockLayoutClassic => 'Classic columns';
+
+  @override
+  String get clockLayoutMinimal => 'Minimal large';
+
+  @override
+  String get clockLayoutRetro => 'Retro panel';
+
+  @override
+  String get clockStyle => 'Style';
+
+  @override
+  String get clockStyleDark => 'Deep space';
+
+  @override
+  String get clockStyleAmber => 'Amber CRT';
+
+  @override
+  String get clockShowSeconds => 'Show seconds';
+
+  @override
+  String get clockShowLocal => 'Show local time';
+
+  @override
+  String get clockShowDate => 'Show date';
+
+  @override
+  String get clockShowGrid => 'Show grid';
+
+  @override
+  String get clockShowBands => 'Show band conditions';
+
+  @override
+  String get clockShowStats => 'Show packet stats';
+
+  @override
+  String get clockApply => 'Apply';
 }
