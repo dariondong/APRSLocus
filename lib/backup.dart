@@ -204,6 +204,8 @@ const List<BackupGroupSpec> kBackupGroups = [
     // 自适应采样：静止时自动降频（默认开），换机后要跟着；关掉的人
     // 多半是故意要「一直 1 秒」，不能悄悄给他开回来。
     'gpsAdaptive',
+    // 自动性能模式：关掉的人多半是故意保画质，换机后要跟着关。
+    'autoPerfMode',
     // 省电模式：它改的是 GPS 采样与地图动画，跟 `gpsIntervalSec` 是同一件事
     // 的两种说法，换机后静默关掉会让用户以为「省电设置不管用」。
     'powerSave',

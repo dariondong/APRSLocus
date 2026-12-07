@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform, compute;
 import 'package:flutter/services.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -49,6 +50,7 @@ import 'aprsnetcn.dart';
 import 'audio.dart';
 import 'box.dart';
 import 'gps_adaptive.dart';
+import 'perf_guard.dart';
 import 'k10.dart';
 import 'k10_aprs_cps.dart';
 import 'k10_aprs_tx.dart';
@@ -6277,6 +6279,7 @@ class AppState extends ChangeNotifier {
     loc.mode = locationMode;
     gpsIntervalSec = 1;
     gpsAdaptive = true;
+    autoPerfMode = true;
     k10AutoFollow = false;
     k10AutoIntervalSec = 300;
     powerSave = false;
@@ -7219,6 +7222,11 @@ class AppState extends ChangeNotifier {
       k10AutoIntervalSec =
           (p.getInt('k10AutoIntervalSec') ?? k10AutoIntervalSec).clamp(30, 3600);
       gpsAdaptive = p.getBool('gpsAdaptive') ?? gpsAdaptive;
+      autoPerfMode = p.getBool('autoPerfMode') ?? autoPerfMode;
+      if (!autoPerfMode) {
+        _perfGuard.reset();
+        C.perfMode = false;
+      }
       // 认不出的档位夹回默认，并把值交给定位服务（启动时就要带上）。
       if (!gpsSampleChoices.contains(gpsIntervalSec)) gpsIntervalSec = 1;
       powerSave = p.getBool('powerSave') ?? powerSave;
@@ -7724,6 +7732,7 @@ class AppState extends ChangeNotifier {
     await p.setString('locationMode', locationMode);
     await p.setInt('gpsIntervalSec', gpsIntervalSec);
     await p.setBool('gpsAdaptive', gpsAdaptive);
+    await p.setBool('autoPerfMode', autoPerfMode);
     await p.setBool('k10AutoFollow', k10AutoFollow);
     await p.setInt('k10AutoIntervalSec', k10AutoIntervalSec);
     await p.setBool('powerSave', powerSave);
@@ -7889,6 +7898,7 @@ class AppState extends ChangeNotifier {
 
   AppState() : stations = <Station>[], messages = <AprsMsg>[] {
     _initDeviceDb();
+    _startPerfGuard();
     // 翻译配置（接口、密钥、语言、每会话偏好）在启动时载入：
     // 消息页可能在用户还没进设置前就要用它（自动翻译）。
     unawaited(TranslateService.instance.load());
@@ -8341,6 +8351,12 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    final timings = _timingsCallback;
+    if (timings != null) {
+      SchedulerBinding.instance.removeTimingsCallback(timings);
+      _timingsCallback = null;
+    }
+    C.perfMode = false;
     _persistTimer?.cancel();
     _persistTimer = null;
     unawaited(persistNow());
@@ -10178,6 +10194,49 @@ class AppState extends ChangeNotifier {
   bool get isDisposed => _disposed;
 
   /// 安全通知：dispose 后不再触发
+  // ── 自动性能模式 ──
+  final PerfGuard _perfGuard = PerfGuard();
+
+  /// 用户是否允许按真实掉帧自动降级渲染（默认开）。
+  bool autoPerfMode = true;
+
+  TimingsCallback? _timingsCallback;
+
+  void _startPerfGuard() {
+    if (_timingsCallback != null) return;
+    _timingsCallback = _onFrameTimings;
+    SchedulerBinding.instance.addTimingsCallback(_timingsCallback!);
+  }
+
+  void _onFrameTimings(List<FrameTiming> timings) {
+    if (_disposed || !autoPerfMode) return;
+    var changed = false;
+    final now = DateTime.now();
+    for (final t in timings) {
+      final ms = t.totalSpan.inMicroseconds / 1000.0;
+      if (_perfGuard.add(ms, now)) changed = true;
+    }
+    if (!changed) return;
+    C.perfMode = _perfGuard.bad;
+    _log(
+      LogLevel.info,
+      '性能',
+      C.perfMode ? '掉帧偏多，已关闭磨砂与脉冲动画' : '帧率恢复，已回到常规渲染',
+    );
+    _notify();
+  }
+
+  void setAutoPerfMode(bool v) {
+    if (autoPerfMode == v) return;
+    autoPerfMode = v;
+    if (!v) {
+      _perfGuard.reset();
+      C.perfMode = false;
+    }
+    persist();
+    _notify();
+  }
+
   void _notify() {
     if (_disposed) return;
     super.notifyListeners();

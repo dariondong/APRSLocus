@@ -5205,5 +5205,7 @@
   "k10TxFollowNeedsApp": "Turn on Auto report on the home page first; the follow timer needs it.",
   "k10TxFollowUseIndependent": "The app is already transmitting on RF, so follow mode would duplicate; use the independent timer or change the transmit source.",
   "k10TxDuplicateRf": "The app RF beacon is on; adding the K10 independent timer would duplicate traffic. Turn off the RF beacon first.",
-  "k10TxMessage": "Message"
+  "k10TxMessage": "Message",
+  "autoPerf": "Automatic performance mode",
+  "autoPerfHint": "When frames keep dropping, frosted glass and pulse animations turn off; they come back when the frame rate recovers. Turn this off to keep the current look always."
 }

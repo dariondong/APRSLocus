@@ -5205,5 +5205,7 @@
   "k10TxFollowNeedsApp": "Activa primero el informe automático en la página principal; el modo seguir lo necesita.",
   "k10TxFollowUseIndependent": "La app ya transmite por RF; el modo seguir duplicaría. Usa el temporizador independiente o cambia la fuente.",
   "k10TxDuplicateRf": "El baliza RF de la app está activo; añadir el temporizador independiente del K10 duplicaría. Desactiva el baliza RF primero.",
-  "k10TxMessage": "Mensaje"
+  "k10TxMessage": "Mensaje",
+  "autoPerf": "Modo de rendimiento automático",
+  "autoPerfHint": "Si caen los FPS, se desactivan el cristal esmerilado y las animaciones de pulso; se restauran al recuperarse. Desactívalo para mantener siempre el aspecto actual."
 }

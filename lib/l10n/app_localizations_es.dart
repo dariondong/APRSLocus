@@ -12017,4 +12017,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10TxMessage => 'Mensaje';
+
+  @override
+  String get autoPerf => 'Modo de rendimiento automático';
+
+  @override
+  String get autoPerfHint => 'Si caen los FPS, se desactivan el cristal esmerilado y las animaciones de pulso; se restauran al recuperarse. Desactívalo para mantener siempre el aspecto actual.';
 }

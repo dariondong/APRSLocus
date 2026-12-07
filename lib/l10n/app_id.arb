@@ -5205,5 +5205,7 @@
   "k10TxFollowNeedsApp": "Aktifkan laporan otomatis di halaman utama dulu; mode ikuti membutuhkannya.",
   "k10TxFollowUseIndependent": "Aplikasi sudah memancar via RF; mode ikuti akan dobel. Pakai timer mandiri atau ganti sumber kirim.",
   "k10TxDuplicateRf": "Beacon RF aplikasi aktif; menambah timer mandiri K10 akan dobel. Matikan beacon RF dulu.",
-  "k10TxMessage": "Pesan"
+  "k10TxMessage": "Pesan",
+  "autoPerf": "Mode performa otomatis",
+  "autoPerfHint": "Saat frame sering drop, kaca buram dan animasi pulsa dimatikan; pulih lagi setelah frame stabil. Matikan untuk selalu memakai tampilan saat ini."
 }
