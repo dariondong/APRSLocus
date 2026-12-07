@@ -445,6 +445,7 @@ void _seedDefaults() {
     'BG5WRY': ['jadeGift'],
     'BI2RPW': ['earlyMember'],
     'BD6JQR': ['jadeGift'],
+    'BG0EBT': ['sower'],
   };
   _primariesCache = {
     'BG7LZQ': 'kaishan',
@@ -472,6 +473,7 @@ void _seedDefaults() {
     'BG5WRY': 'jadeGift',
     'BI2RPW': 'earlyMember',
     'BD6JQR': 'jadeGift',
+    'BG0EBT': 'sower',
   };
 }
 
