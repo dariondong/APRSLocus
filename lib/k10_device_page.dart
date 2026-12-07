@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'k10_tx_card.dart';
+
 import 'k10.dart';
 import 'k10_aprs_settings_page.dart';
 import 'net/tnc.dart';
@@ -156,6 +158,10 @@ class _K10DevicePageState extends State<K10DevicePage> {
           ],
           _bindCard(s),
           const SizedBox(height: 16),
+          if (st.k10.connected) ...[
+            K10TxCard(state: st),
+            const SizedBox(height: 16),
+          ],
           _statCard(s),
           const SizedBox(height: 24),
         ]),
