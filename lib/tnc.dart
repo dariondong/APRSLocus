@@ -218,6 +218,7 @@ class TncLink {
       // 这里主动标记断开，让上层按「链路断开」自动重连，而不是一直假装在线。
       if (connected) {
         connected = false;
+        onSessionEnded?.call();
         status = TncStatus.error;
         _log('发送失败，按链路断开处理');
         onStateChanged?.call();
@@ -284,14 +285,17 @@ class TncLink {
 
   /// 解出的 TNC2 报文
   void Function(String line)? onLine;
+  void Function(List<int> frame)? onRawAprsFrame;
 
   /// 链路断开（被动）
   void Function()? onClosed;
+  void Function()? onSessionEnded;
 
   /// 状态变化（已连接/断开/错误）
   void Function()? onStateChanged;
 
   bool get up => connected;
+  bool get supportsTx => _framing.supportsTx;
 
   void _log(String s) {
     final ts = DateTime.now().toIso8601String().substring(11, 19);
@@ -417,6 +421,7 @@ class TncLink {
     // true，就会被当成「链路意外丢失」→ 上层自动重连 ——「用户点了断开，
     // 8 秒后自己又连上」正是这么来的。
     connected = false;
+    onSessionEnded?.call();
     connecting = false;
     status = TncStatus.idle;
     await _t.disconnect();
@@ -429,6 +434,7 @@ class TncLink {
     // 只有「我们以为还连着」时到达的 closed 才是真的链路丢失。
     if (!connected) return;
     connected = false;
+    onSessionEnded?.call();
     status = TncStatus.closed;
     _log('链路断开');
     onStateChanged?.call();
@@ -457,6 +463,10 @@ class TncLink {
       }
       rxFrames++;
       lastRxAt = DateTime.now();
+      if (_framing is! UvK10Framing ||
+          (_framing as UvK10Framing).isNativeAx25(frame)) {
+        onRawAprsFrame?.call(List<int>.of(frame));
+      }
       onLine?.call(tnc2);
     }
     onStateChanged?.call();
@@ -466,6 +476,15 @@ class TncLink {
 
   /// 发送一条 TNC2 报文；返回错误描述，null 表示已交给链路
   String? sendTnc2(String tnc2) {
+    final frame = Ax25.encodeTnc2(tnc2);
+    if (frame == null) {
+      lastError = 'bad-format';
+      return lastError;
+    }
+    return sendAx25(frame);
+  }
+
+  String? sendAx25(List<int> frame) {
     if (!connected) {
       lastError = 'not-connected';
       return lastError;
@@ -473,11 +492,6 @@ class TncLink {
     if (!_framing.supportsTx) {
       lastError = 'read-only';
       _log('当前帧格式（${_framing.name}）只支持接收，未发送');
-      return lastError;
-    }
-    final frame = Ax25.encodeTnc2(tnc2);
-    if (frame == null) {
-      lastError = 'bad-format';
       return lastError;
     }
     if (config.maxFrame > 0 && frame.length > config.maxFrame) {

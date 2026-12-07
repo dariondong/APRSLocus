@@ -184,7 +184,7 @@ void main() {
     expect(beacon.preview, r'N0CALL-7>APALOC,WIDE1-1:!2430.00S\11815.00E>');
     expect(
       Ax25.decodeToTnc2(beacon.bytes),
-      r'N0CALL-7>APALOC,WIDE1-1*:!2430.00S\11815.00E>',
+      r'N0CALL-7>APALOC,WIDE1-1:!2430.00S\11815.00E>',
     );
     expect(beacon.bytes[20] & 0x80, 0);
     expect(
@@ -208,7 +208,7 @@ void main() {
     final frame = K10AprsTx.message(snapshot.config, 'N1ABC', 'test').bytes;
     await cps.transmit(snapshot, frame, allowed: () => true);
     expect(radio.commands, [0x02BC, 0x02C3, 0x02C3, 0x02BC, 0x02DD]);
-    expect(radio.transmitted, ['N0CALL-7>APALOC,WIDE1-1*::N1ABC    :test']);
+    expect(radio.transmitted, ['N0CALL-7>APALOC,WIDE1-1::N1ABC    :test']);
     expect(radio.writes, isEmpty);
     expect(link.rxFrames, 0);
     radio.txResult = 1;
@@ -297,6 +297,7 @@ void main() {
     final cps = link.aprsSettings;
     final snapshot = await cps.read();
     final frame = K10AprsTx.message(snapshot.config, 'N1ABC', 'test').bytes;
+    expect(cps.lastSnapshot, same(snapshot));
     var checks = 0;
     await expectLater(
       cps.transmit(snapshot, frame, allowed: () => checks++ == 0),
@@ -490,6 +491,7 @@ void main() {
         K10AprsField.frequency1: '144.64000',
         K10AprsField.replyText: '你好',
       });
+      expect(link.aprsSettings.lastSnapshot, same(after));
       expect(after.config.copyBytes(), radio.data);
       expect(radio.writes, [0x1E080, 0x1E000]);
       expect(radio.commands, [

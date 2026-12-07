@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -168,7 +169,8 @@ class _K10TxCardState extends State<K10TxCard> {
     final K10AprsPacket packet;
     try {
       packet = message != null
-          ? K10AprsTx.message(snapshot.config, message.$1, message.$2)
+          ? K10AprsTx.message(snapshot.config, message.$1, message.$2,
+              messageId: Random.secure().nextInt(90000).toString().padLeft(5, '0'))
           : K10AprsTx.beacon(snapshot.config, lat!, lng!,
               ambiguity: st.beaconAmbiguity);
     } on K10AprsInputError {
@@ -441,8 +443,13 @@ class _K10InteropCardState extends State<K10InteropCard> {
           SettingsHint(s.k10AutoFeedHint),
           if (interval != null)
             SettingsRow2(s.k10AprsInterval, '$interval s'),
-        ] else
+        ] else ...[
           SettingsHint(s.k10AppModeHint),
+          SettingsHint(s.rfK10Hint),
+          SettingsSwitch(s.rfK10Arm, value: st.k10ForwardArmed,
+              enabled: st.k10ForwardArmed || st.canArmK10Forwarding,
+              onChanged: st.armK10Forwarding, color: C.blue),
+        ],
       ],
     );
   }

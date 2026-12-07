@@ -12044,4 +12044,70 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10AppModeHint => 'La app gestiona tiempos y paquetes; la K10 solo emite RF (solo 8.01.49). Pon el intervalo de baliza de la radio a 0.';
+
+  @override
+  String get rfRelayTitle => 'Repetidor RF y confirmaciones';
+
+  @override
+  String get rfRelayHint =>
+      'TNC, audio/WLAN y K10 comparten las reglas. Selecciona un enlace RF. La bajada usa el iGate bidireccional existente; reactiva el repetidor tras desconectar.';
+
+  @override
+  String get rfK10Arm => 'Permitir repetidor e iGate en esta conexión';
+
+  @override
+  String get rfK10Hint =>
+      'Configura repetidor, lista permitida y confirmaciones en Ajustes → Dispositivos → Repetidor RF y confirmaciones. K10 requiere modo APP, indicativos iguales y temporizador propio desactivado.';
+
+  @override
+  String get k10RfExtensionsHint => 'Extensiones RF experimentales: solo durante esta conexión. Si el dispositivo está ocupado, se descarta sin reintento automático. La bajada requiere el iGate bidireccional global y distintivos coincidentes. Solo se repiten tramas AX.25 originales.';
+
+  @override
+  String get k10RfDigi => 'Repetidor digital (RF → RF)';
+
+  @override
+  String get k10RfWideLimit => 'Clase WIDE máxima n';
+
+  @override
+  String get k10RfWideHint => 'Por defecto, solo WIDE1-1. Se puede elegir WIDE2 a WIDE7; aumenta el límite solo según el plan APRS local para evitar congestión del canal.';
+
+  @override
+  String get k10RfGate => 'Bajada iGate (APRS-IS → RF)';
+
+  @override
+  String get k10RfAllowlist => 'Lista de distintivos autorizados para posiciones (separados por comas; confirma para aplicar)';
+
+  @override
+  String get k10RfAutoAck => 'ACK automático por RF';
+
+  @override
+  String get k10RfBeaconFeedback => 'Confirmación de recepción de balizas RF';
+
+  @override
+  String get k10RfWaitIngress => 'Esperando recepción RF (120 s)';
+
+  @override
+  String get k10RfIngress => 'Recepción por iGate RF detectada';
+
+  @override
+  String get k10RfNoIngress => 'No se observó recepción RF (no demuestra un fallo de transmisión)';
+
+  @override
+  String get k10RfWaitAck => 'Esperando ACK del mensaje (5 min)';
+
+  @override
+  String get k10RfAck => 'ACK del mensaje recibido';
+
+  @override
+  String get k10RfRej => 'REJ del mensaje recibido';
+
+  @override
+  String get k10RfNoAck => 'No se observó ACK (no demuestra un fallo de entrega)';
+
+  @override
+  String get k10RfTxAccepted =>
+      'El enlace aceptó la solicitud TX (no confirma la entrega)';
+
+  @override
+  String get k10RfTxUnconfirmed => 'TX sin confirmar; comprueba la radio y la conexión';
 }

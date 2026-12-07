@@ -593,6 +593,14 @@ jobs:
 
       - name: Test K10 APRS settings and CPS readback
         run: flutter test test/k10_aprs_settings_test.dart
+      - name: Test shared RF relay policies
+        run: flutter test test/rf_relay_test.dart
+      - name: Test shared RF relay state and consent
+        run: flutter test test/rf_relay_state_test.dart
+      - name: Test RF relay localizations
+        run: flutter test test/rf_relay_localizations_test.dart
+      - name: Test raw audio transmission path
+        run: flutter test test/audio_tx_path_test.dart
       - name: Test audio backend config
         run: flutter test test/audio_config_test.dart
       - name: Test rigctld reuse

@@ -252,9 +252,13 @@ class Ax25 {
     final out = <int>[];
     out.addAll(address(dest, last: false, dest: true));
     out.addAll(address(source, last: digis.isEmpty));
+    // TNC2 may mark only the last used hop with '*'. Earlier hops are used too.
+    final lastUsed = digis.lastIndexWhere((d) => d.endsWith('*'));
     for (var i = 0; i < digis.length; i++) {
-      // 中继是否「已使用」由 TNC/中继自己标记，这里统一发未使用
-      out.addAll(address(digis[i], last: i == digis.length - 1));
+      final hop = digis[i].replaceAll('*', '');
+      final addr = address(hop, last: i == digis.length - 1);
+      if (i <= lastUsed) addr[6] |= 0x80;
+      out.addAll(addr);
     }
     out.add(0x03); // UI 帧
     out.add(0xF0); // PID：无连接信息
@@ -270,7 +274,8 @@ class Ax25 {
   static String? decodeToTnc2(List<int> frame) {
     if (frame.length < 16) return null;
     var off = 0;
-    final (dest, _, destLast) = readAddress(frame, off);
+    final (dest, destSsid, destLast) = readAddress(frame, off);
+    if (destLast) return null;
     off += 7;
     if (off + 7 > frame.length) return null;
     final (src, srcSsid, srcLast) = readAddress(frame, off);
@@ -280,14 +285,15 @@ class Ax25 {
     // 最多 8 个中继地址
     while (!last && off + 7 <= frame.length && digis.length < 8) {
       final (dCall, dSsid, dLast) = readAddress(frame, off);
+      final used = (frame[off + 6] & 0x80) != 0;
       off += 7;
       last = dLast;
       var s = dCall;
       if (dSsid > 0) s = '$s-$dSsid';
-      if (!s.contains('*')) s = '$s*';
+      if (used) s = '$s*';
       digis.add(s);
     }
-    if (off + 2 > frame.length) return null;
+    if (!last || off + 2 > frame.length) return null;
     final ctrl = frame[off];
     off++;
     // 只认 UI 帧（0x03）与 UI 的 PF 变体
@@ -297,7 +303,8 @@ class Ax25 {
     final bytes = frame.sublist(off);
     final info = _decodeInfo(bytes);
     final srcFull = srcSsid > 0 ? '$src-$srcSsid' : src;
-    final head = digis.isEmpty ? '$srcFull>$dest' : '$srcFull>$dest,${digis.join(',')}';
+    final destFull = destSsid > 0 ? '$dest-$destSsid' : dest;
+    final head = digis.isEmpty ? '$srcFull>$destFull' : '$srcFull>$destFull,${digis.join(',')}';
     return '$head:$info';
   }
 
