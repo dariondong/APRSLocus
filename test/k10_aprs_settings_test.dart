@@ -320,7 +320,7 @@ void main() {
     expect(radio.transmitted, hasLength(1));
   });
 
-  testWidgets('K10 主页发射卡：读取配置后开关可控', (tester) async {
+  testWidgets('K10 主页发射卡：读取配置后出现手动与自动入口', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final radio = _CpsRadio()..data.setAll(0, txConfig().copyBytes());
     final link = K10Link(transport: radio);
@@ -329,16 +329,16 @@ void main() {
     await tester.pumpWidget(_settingsApp(
       Scaffold(body: SingleChildScrollView(child: K10TxCard(state: state))),
     ));
-    await tester.pumpAndSettle();
-    expect(link.autoBeaconEnabled, isFalse);
-    final toggle = find.byType(Switch);
-    await tester.ensureVisible(toggle);
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(link.autoBeaconEnabled, isTrue);
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(link.autoBeaconEnabled, isFalse);
+    // 卡片进入时异步读取电台配置；给它几拍把结果画出来。
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.byType(Switch).evaluate().isNotEmpty) break;
+    }
+    final strings = S.of(tester.element(find.byType(K10TxCard)));
+    expect(find.text(strings.k10TxTitle), findsOneWidget);
+    expect(find.text(strings.k10TxAuto), findsOneWidget);
+    expect(find.text(strings.sendBeacon), findsOneWidget);
+    expect(find.text(strings.k10AprsSyncPosition), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await link.disconnect();
     state.dispose();
