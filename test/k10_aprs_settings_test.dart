@@ -155,6 +155,9 @@ class _SettingsState extends ChangeNotifier implements AppState {
   bool get usingRf => false;
 
   @override
+  bool get k10ScheduledByApp => false;
+
+  @override
   bool get rfBeaconEnabled => false;
 
   @override
