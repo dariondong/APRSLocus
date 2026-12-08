@@ -1,5 +1,27 @@
 # 更新日志
 
+## [2.2.44] - 2026-12-08
+
+### 调整
+
+- **时钟字号整体加大**：HamClock 布局字号乘 1.22，UTC、本地时间与四项指数都大一号。
+- **三种仪表盘模式**（页内「仪表盘模式」切换）：
+  - **标准**：SFI / Sunspots / K / A 四项指数；
+  - **竞赛**：SFI / K + 收包数 / 台站数，一眼看现在忙不忙；
+  - **传播**：八项 —— SFI、Sunspots、K、A、X-Ray、太阳风速、地磁、底噪。
+- 同时包含 2.2.43 修复：时钟页不再写死 `DARION`，只显示呼号与网格；以及 2.2.42 的 G 布局、规范国旗、每秒刷新。
+
+## [2.2.44] - 2026-12-08 (English)
+
+### Changed
+
+- **Larger text on the clock board**: the HamClock layout is scaled by 1.22, so UTC, local time and the index values are all one size up.
+- **Three dashboard modes** (switch inside the page):
+  - **Standard**: SFI / Sunspots / K / A;
+  - **Contest**: SFI / K plus packets received / stations, showing how busy it is at a glance;
+  - **Propagation**: eight rows — SFI, Sunspots, K, A, X-Ray, solar wind, geomagnetic state, noise floor.
+- Includes the 2.2.43 fix (no hardcoded `DARION`; callsign and grid only) and 2.2.42's G layout, proper flag and per-second refresh.
+
 ## [2.2.43] - 2026-12-08
 
 ### 修复
