@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=APRSLocus
+Comment=APRS client and radio tools
+Comment[zh_CN]=APRS 客户端与电台工具
+Comment[zh_TW]=APRS 用戶端與電台工具
+Exec=aprslocus
+Icon=com.aprslocus.aprslocus
+Terminal=false
+Categories=Network;HamRadio;
+StartupWMClass=com.aprslocus.aprslocus

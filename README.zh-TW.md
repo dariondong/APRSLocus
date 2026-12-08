@@ -139,7 +139,7 @@
 | **Android** | ✅ 完整支持 | 最低 Android 5.0，APK 直裝 |
 | **Windows** | ✅ 完整支持 | 綠色單文件 EXE + Inno Setup 安裝包 |
 | **iOS** | 🧪 可構建 | CI 已支持編譯（無籤名驗證），需自行籤名部署 |
-| **Linux** | 🔧 工程就緒 | Flutter Linux runner 已配置 |
+| **Linux** | 📦 Deepin 25 | amd64 / arm64 原生建置的 DEB 安裝包 |
 | **macOS** | 🔧 工程就緒 | Flutter macOS runner 已配置 |
 | **Web** | 🔧 工程就緒 | WebSocket 連接 APRS-IS，自動定位暫未支持（可手動輸入坐標） |
 
@@ -157,6 +157,13 @@
 ### Windows
 1. 下載 `APRSlocus-<版本號>-setup.exe`（Inno Setup 安裝包）或綠色單文件 EXE
 2. 雙擊即用，無需額外依賴
+
+### Linux（Deepin 25）
+1. 執行 `dpkg --print-architecture`，下載對應的 `APRSLocus_<版本號>_deepin25_amd64.deb`（Intel / AMD 64 位元）或 `APRSLocus_<版本號>_deepin25_arm64.deb`（ARM 64 位元）。
+2. 在下載目錄執行 `sudo apt install ./APRSLocus_*_deepin25_$(dpkg --print-architecture).deb`，由 APT 安裝執行依賴；目錄中只保留要安裝的一個版本。
+3. 從應用程式選單開啟 APRSLocus，或執行 `aprslocus`。升級也用相同安裝命令；`sudo apt remove aprslocus` 解除安裝，不會主動刪除使用者設定。
+
+序列埠使用前檢查 `/dev/ttyUSB*` / `/dev/ttyACM*` 所屬群組，通常執行 `sudo usermod -aG dialout "$USER"` 後登出再登入即可。不要以 root 執行或開放所有人的裝置權限。本機 rigctld 可另裝 `libhamlib-utils`，也可連接既有遠端實例。Linux 尚無原生即時音效卡擷取 / 播放後端；安裝包不代表新增音效卡軟 TNC 支援，序列埠 / TCP KISS、APRS-IS 等仍使用專案既有鏈路。Linux 暫以手動下載 DEB 升級，不使用 Android / Windows 的應用程式內安裝器。其他發行版未經相容性驗證。
 
 ---
 
@@ -256,7 +263,7 @@ BG7LZQ-3>APALOC,TCPIP*:!2148.90N/11049.14E/> /A=000328 090/050 Bat:70% APRSlocus
 | **電台控制** | Hamlib rigctld（TCP；可沿用已執行實例） |
 | **定位** | Android FusedLocationProvider + 前臺服務 |
 | **國際化** | flutter_localizations + ARB（簡體中文 / 繁體中文 / English） |
-| **CI / 發版** | GitHub Actions（Windows / Android / iOS 構建 + Release 自動發版） |
+| **CI / 發版** | GitHub Actions（Windows / Android / iOS / Deepin 25 雙架構建置 + Release 自動發版） |
 
 ---
 
@@ -336,6 +343,24 @@ flutter build apk --release
 # 產物：build/app/outputs/flutter-apk/app-release.apk
 ```
 
+### 建置 Linux DEB（Deepin 25）
+在對應架構的 Deepin 25 上原生建置，不可將 amd64 產物改名為 arm64：
+
+```bash
+sudo apt update
+sudo apt install ca-certificates curl git unzip xz-utils clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev liblzma-dev libstdc++-12-dev python3 dpkg-dev binutils
+bash tool/setup_linux_flutter.sh "$HOME/flutter-aprslocus"
+export PATH="$HOME/flutter-aprslocus/bin:$PATH"
+flutter pub get
+arch=$(dpkg --print-architecture)
+case "$arch" in amd64) target=x64 ;; arm64) target=arm64 ;; *) exit 1 ;; esac
+flutter build linux --release --target-platform "linux-$target"
+python3 tool/make_deb.py --arch "$arch"
+# 產物：output/linux/*.deb 與 *.deb.sha256
+```
+
+版本取自 `pubspec.yaml`，保留建置號並以 Debian 的 `~` 表示預發布版本。腳本驗證所有 ELF 架構、保留完整 Flutter 資源 / 外掛 / SQLite，並用 `dpkg-shlibdeps` 產生執行依賴。[Linux 工作流程](.github/workflows/linux-build.yml) 在固定摘要的官方 Deepin 25 容器內，分別使用原生 amd64 / arm64 runner 建置、安裝並以非 root 使用者檢查桌面啟動；ARM64 從固定 Flutter 原始碼版本啟動 SDK，不依賴僅有 x64 的 Linux SDK 壓縮包。也可單獨手動執行工作流程。
+
 ### 一鍵打包（Windows PowerShell）
 ```bash
 # 自動同步版本 + 構建 APK / 安裝包 + Inno Setup 打包
@@ -349,7 +374,7 @@ flutter build ios --release --no-codesign
 
 ### 版本號
 - 應用版本統一維護於 `pubspec.yaml`（`version: 2.2.20+20220`）
-- 打 `v*` tag 推送後，[GitHub Actions](.github/workflows/build-release.yml) 自動構建 Windows / Android / iOS 並發布 Release，更新日誌自動從 `CHANGELOG.md` 提取
+- 打 `v*` tag 推送後，[GitHub Actions](.github/workflows/build-release.yml) 自動建置 Windows / Android / iOS / Deepin 25（amd64、arm64）並發布 Release，更新日誌自動從 `CHANGELOG.md` 提取
 
 ---
 

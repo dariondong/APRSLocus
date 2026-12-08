@@ -1,0 +1,112 @@
+name: Build Deepin 25 packages
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ''
+    secrets:
+      QWEATHER_KEY:
+        required: false
+      QWEATHER_HOST:
+        required: false
+      TIANDITU_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version override (leave empty to use pubspec)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Deepin 25 (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            target: x64
+            runner: ubuntu-24.04
+            image: linuxdeepin/deepin@sha256:1f988aeed0675f2c594d253095dfda4e9f0242d2110f8a8618d9336695df66e1
+          - arch: arm64
+            target: arm64
+            runner: ubuntu-24.04-arm
+            image: linuxdeepin/deepin@sha256:85cb7e3ee7d4c4eaf3bc71b28de61c08331c98c3c34128518c1506a6195c32df
+    container:
+      image: ${{ matrix.image }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install Deepin build dependencies
+        run: |
+          set -euo pipefail
+          . /etc/os-release
+          test "$ID" = deepin && test "$VERSION_ID" = 25
+          test "$(dpkg --print-architecture)" = "${{ matrix.arch }}"
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl git unzip xz-utils clang cmake ninja-build pkg-config \
+            libgtk-3-dev libayatana-appindicator3-dev liblzma-dev libstdc++-12-dev \
+            python3 dpkg-dev binutils xvfb xauth dbus-x11 desktop-file-utils \
+            libegl1 libgl1-mesa-dri xdg-utils fonts-noto-cjk
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup native Flutter SDK
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash tool/setup_linux_flutter.sh /opt/flutter
+          echo /opt/flutter/bin >> "$GITHUB_PATH"
+
+      - name: Sync release version
+        env:
+          VERSION_OVERRIDE: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="$VERSION_OVERRIDE"
+          if [[ -z "$version" && "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF#refs/tags/v}"
+          fi
+          if [[ -n "$version" ]]; then
+            python3 tool/sync_version.py "$version"
+          fi
+
+      - name: Install Dart dependencies
+        run: flutter pub get
+
+      - name: Test Linux packaging
+        run: python3 tool/check_linux_packaging.py
+
+      - name: Build native Linux release
+        env:
+          QWEATHER_KEY: ${{ secrets.QWEATHER_KEY }}
+          QWEATHER_HOST: ${{ secrets.QWEATHER_HOST || 'pf4ewvjfqj.re.qweatherapi.com' }}
+          TIANDITU_KEY: ${{ secrets.TIANDITU_KEY }}
+        run: |
+          flutter build linux --release --target-platform linux-${{ matrix.target }} \
+            --dart-define="QWEATHER_KEY=$QWEATHER_KEY" \
+            --dart-define="QWEATHER_HOST=$QWEATHER_HOST" \
+            --dart-define="TIANDITU_KEY=$TIANDITU_KEY"
+
+      - name: Package DEB
+        run: python3 tool/make_deb.py --arch ${{ matrix.arch }}
+
+      - name: Install and smoke-test desktop
+        run: bash tool/smoke_linux_deb.sh output/linux/*.deb
+
+      - name: Upload installer and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: APRSLocus-Linux-${{ matrix.arch }}
+          path: output/linux/*
+          if-no-files-found: error

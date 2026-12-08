@@ -26,6 +26,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build-linux:
+    name: Build Linux DEB
+    uses: ./.github/workflows/linux-build.yml
+    with:
+      version: ${{ inputs.version || '' }}
+    secrets: inherit
+
   build-windows:
     name: Build Windows Installer
     runs-on: windows-latest
@@ -262,7 +269,7 @@ jobs:
 
   release:
     name: Publish Release
-    needs: [build-windows, build-android, build-ios]
+    needs: [build-windows, build-android, build-ios, build-linux]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
@@ -315,10 +322,10 @@ jobs:
             echo ""
             echo "### 安装包 SHA-256"
             echo ""
-            find APRSLocus-Android APRSLocus-Windows APRSLocus-iOS -type f 2>/dev/null \
+            find APRSLocus-Android APRSLocus-Windows APRSLocus-iOS APRSLocus-Linux-* -type f 2>/dev/null \
               | sort | while read -r f; do
                   case "$f" in
-                    *.apk|*.exe|*.ipa) ;;
+                    *.apk|*.exe|*.ipa|*.deb) ;;
                     *) continue ;;
                   esac
                   [ -s "$f" ] || continue
@@ -345,6 +352,8 @@ jobs:
             APRSLocus-Windows/*.exe
             APRSLocus-Android/*.apk
             APRSLocus-iOS/*.ipa
+            APRSLocus-Linux-*/*.deb
+            APRSLocus-Linux-*/*.deb.sha256
 
   # ─────────────────────────────────────────────────────────────────────────
   # 阿里云 OSS 更新渠道（**可选**）：把安装包 + 一份 GitHub 同格式的 releases
@@ -367,7 +376,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────────────────
   publish-oss:
     name: Publish to Aliyun OSS
-    needs: [build-windows, build-android, build-ios]
+    needs: [build-windows, build-android, build-ios, build-linux]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     env:
@@ -422,7 +431,7 @@ jobs:
           ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           shopt -s nullglob
-          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa)
+          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa APRSLocus-Linux-*/*.deb)
           test "${#files[@]}" -gt 0 || { echo "::error::没有可上传的安装包产物"; exit 1; }
           for f in "${files[@]}"; do
             # 目标对象名由 tool/oss_index.py 的同一套规则给出：OSS 默认域名对
@@ -447,7 +456,7 @@ jobs:
           ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           shopt -s nullglob
-          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa)
+          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa APRSLocus-Linux-*/*.deb)
           # 广州：url-base 用默认域名（客户端就读这个）。线上旧索引可能不存在 → 忽略。
           ossgz cp "oss://${OSS_BUCKET}/${OSS_INDEX_KEY}" /tmp/existing_gz.json -f || true
           python3 tool/oss_index.py --ver "$ver" \
