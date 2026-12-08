@@ -222,6 +222,8 @@ class _ClockModePageState extends State<ClockModePage> {
     return '${u.year}-${two(u.month)}-${two(u.day)}';
   }
 
+  static const _bands = ['40m', '30m', '20m', '17m', '15m', '12m', '10m'];
+
   Color _bandColor(HfNow? hf, String band) {
     String cond;
     switch (band) {
