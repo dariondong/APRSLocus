@@ -1,5 +1,19 @@
 # 更新日志
 
+## [2.2.43] - 2026-12-08
+
+### 修复
+
+- **时钟页不再写死名字**：此前头部把开发者名字 `DARION` 固定写在所有人界面上，现在只显示呼号与 Maidenhead 网格。
+- 同时包含 2.2.42 的全部内容：G 布局（左时钟 / 右指数 / 底部波段）、规范国旗（一大四小）、时钟每秒自动刷新、AX.25 自检误报修复。
+
+## [2.2.43] - 2026-12-08 (English)
+
+### Fixed
+
+- **No more hardcoded name on the clock board**: the header used to print the developer name `DARION` for every user; it now shows only the callsign and Maidenhead grid.
+- Includes everything from 2.2.42: the G layout (clocks left / indices right / band rail at the bottom), the properly drawn flag (one large star, four small), per-second clock refresh, and the AX.25 self-test false-failure fix.
+
 ## [2.2.42] - 2026-12-08
 
 ### 调整
