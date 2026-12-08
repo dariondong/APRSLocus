@@ -95,10 +95,9 @@ CREATE TABLE packets(
       'source': packet.source,
       'info': packet.info,
     });
-    if (_db == null) {
-      unawaited(init());
-      return;
-    }
+    // 只入队，不在这里主动 init：init 失败时 unawaited 的 future 会变成
+    // 未处理异步错误（测试会报 "failed after completion"）。等正常启动流程来开。
+    if (_db == null) return;
     // 收包洪峰时一包一次写盘太贵：攒 1 秒批量提交。
     _flushTimer ??= Timer(const Duration(seconds: 1), _flush);
     if (_pending.length >= 200) await _flush();
