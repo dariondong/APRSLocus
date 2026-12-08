@@ -30,6 +30,7 @@ def main():
     from replay_bluetooth import Factory, R, crc16, frame, unpack
     from replay_bt_accessory import Original
     import unicorn
+    from unicorn.arm_const import UC_ARM_REG_PC
 
     container = args.firmware.read_bytes()
     firmware = unpack_firmware(container)
@@ -39,10 +40,14 @@ def main():
     assert len(baseline) == 4 * 1024 * 1024
     app = Path(__file__).resolve().parents[1]
 
-    def inspect(image):
+    def connect(image):
         machine = Factory(firmware.raw, bytearray(image))
+        machine.send(frame(0x322))
+        machine.send(frame(0x323, b'\x01\x00\x00\x00'))
+        return machine
+
+    def inspect(machine):
         before = bytes(machine.nor)
-        machine.run(0x0800F704, max_instructions=200000)
         runtime = bytes(machine.uc.mem_read(0x200029DC, 14))
         altitude, latitude, longitude, north, east = struct.unpack('<IIIcc', runtime)
         machine.run(0x08005280, 0x080052CC,
@@ -65,6 +70,23 @@ def main():
             'beacon_frame_with_fcs': packet.hex(),
             'inspection_nor_unchanged': True,
         }
+
+    def reboot(machine, request):
+        image = bytes(machine.nor)
+        machine.uc.mem_map(0xE000E000, 0x1000)
+        reset_request = []
+
+        def system_reset(uc, access, address, size, value, context):
+            reset_request.append((size, value))
+            uc.reg_write(UC_ARM_REG_PC, machine.stop_pc)
+            uc.emu_stop()
+
+        machine.uc.hook_add(unicorn.UC_HOOK_MEM_WRITE, system_reset,
+                            begin=0xE000ED0C, end=0xE000ED0C)
+        assert not machine.send(request)
+        assert reset_request == [(4, 0x05FA0004)]
+        assert bytes(machine.nor) == image
+        return connect(image)
 
     results = {}
     process = None
@@ -97,22 +119,26 @@ def main():
                                          38, 31123456, 120490200)
                         image[0x1E028:0x1E02E] = b'N0CALL'
                         initial = bytes(image)
-                        machine = Factory(firmware.raw, image)
-                        machine.send(frame(0x322))
-                        machine.send(frame(0x323, b'\x01\x00\x00\x00'))
+                        machine = connect(image)
                         results[current] = {'commands': [], 'snapshots': []}
                         connection.sendall((json.dumps({'selected': current}) + '\n').encode())
                     elif 'request' in event:
                         request = bytes.fromhex(event['request'])
                         command, payload = unpack(request)
-                        assert command in (0x02BC, 0x02C3, 0x02C5)
+                        assert command in (0x02BC, 0x02C3, 0x02C5, 0x05DD)
                         if command in (0x02C3, 0x02C5):
                             address, count = struct.unpack_from('<IH', payload)
                             assert address in (0x1E000, 0x1E080) and count == 128
                         results[current]['commands'].append(hex(command))
-                        reply = machine.send(request)
-                        assert unpack(reply)[0] == command + 1
-                        connection.sendall((json.dumps({'reply': reply.hex()}) + '\n').encode())
+                        if command == 0x05DD:
+                            assert not payload
+                            machine = reboot(machine, request)
+                            response = {'written': len(request)}
+                        else:
+                            reply = machine.send(request)
+                            assert unpack(reply)[0] == command + 1
+                            response = {'reply': reply.hex()}
+                        connection.sendall((json.dumps(response) + '\n').encode())
                     elif 'snapshot' in event:
                         image = bytes(machine.nor)
                         block = image[0x1E000:0x1E100]
@@ -126,11 +152,28 @@ def main():
                                    for offset, value in enumerate(block)
                                    if offset not in editable)
                         snapshot = {key: value for key, value in event.items() if key != 'bytes'}
+                        runtime_source = machine.uc.mem_read(0x200029CD, 1)[0]
+                        snapshot['runtime_source'] = runtime_source
+                        assert runtime_source == (1 if event['snapshot'] == 'saved_phone' else int(event['source']))
                         if event['source'] == '1':
-                            snapshot.update(inspect(image))
+                            snapshot.update(inspect(machine))
                             negative = snapshot['runtime_hemispheres'] == 'SW'
-                            assert event['latitude'].startswith('-') == negative
-                            assert event['longitude'].startswith('-') == negative
+                            stored_negative = event['latitude'].startswith('-')
+                            if event['snapshot'] == 'saved_fixed':
+                                assert stored_negative and not negative
+                                assert snapshot['runtime_latitude'] == 31123456
+                                assert snapshot['runtime_longitude'] == 120490200
+                                assert snapshot['runtime_altitude'] == 38
+                            else:
+                                assert stored_negative == negative == event['longitude'].startswith('-')
+                            if event['snapshot'] == 'applied_fixed':
+                                assert snapshot['runtime_latitude'] == 32245000
+                                assert snapshot['runtime_longitude'] == 121075000
+                                assert snapshot['runtime_altitude'] == 57
+                                assert '3224.50S' in snapshot['beacon_information']
+                                assert '12107.50W' in snapshot['beacon_information']
+                        if event['snapshot'] == 'applied_phone':
+                            assert machine.uc.mem_read(0x20000164, 1)[0] == 0
                         if event['snapshot'] == 'synced_phone':
                             snapshot['phone_menu'] = [
                                 Original.display(machine, 4, axis).replace('\x7f', '°')

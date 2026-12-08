@@ -79,6 +79,7 @@ class K10Link {
     _t.onClosed = _onClosed;
     _t.onStatus = (s) => lastDetail = s;
     _t.onTxFailed = (_) => aprsSettings.writeFailed();
+    _t.onTxAck = aprsSettings.acceptWriteAck;
   }
 
   final TncTransport _t;
@@ -325,6 +326,11 @@ class K10Link {
     await disconnect(manual: false);
     await Future<void>.delayed(const Duration(milliseconds: 400));
     return connect();
+  }
+
+  Future<void> rebootAfterAprsSave(K10AprsSnapshot snapshot) async {
+    await aprsSettings.rebootAfterSave(snapshot);
+    if (aprsSettings.isCurrent(snapshot)) await disconnect(manual: false);
   }
 
   void _onClosed() {

@@ -3443,6 +3443,21 @@ class AppLocalizationsEs extends AppLocalizations {
       'Guardado y verificado. Pulsa EXIT en la radio para volver a la pantalla inicial y aplicar los ajustes.';
 
   @override
+  String get k10AprsWriteAndReboot => 'Guardar y reiniciar';
+
+  @override
+  String get k10AprsRebootHint =>
+      'Tras verificar los ajustes guardados, la app solicita reiniciar la radio y desconecta el Bluetooth. Si usas la posición del teléfono, vuelve a sincronizarla al reconectar.';
+
+  @override
+  String get k10AprsRebootSent =>
+      'Ajustes verificados. Orden de reinicio enviada. Comprueba que la radio vuelve a su pantalla de inicio y reconecta el Bluetooth.';
+
+  @override
+  String get k10AprsRebootUnconfirmed =>
+      'Ajustes guardados. No se pudo confirmar el envío de la orden de reinicio. Reinicia la radio manualmente para aplicar los ajustes.';
+
+  @override
   String get k10AprsBeacon => 'Ajustes de baliza';
 
   @override

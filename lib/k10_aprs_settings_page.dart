@@ -36,10 +36,15 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
 
   K10AprsCps get _cps => widget.state.k10.aprsSettings;
   bool get _connected => widget.state.k10.connected;
+  bool get _rebootsOnSave => _snapshot?.supportsReboot ?? false;
 
   /// 可以编辑：连着、不是只读固件、没有等待重新读取、也不在通信中。
   bool get _editable =>
-      !_busy && !_needsRead && _connected && (_snapshot?.writable ?? false);
+      !_busy &&
+      !_needsRead &&
+      _connected &&
+      (_snapshot?.writable ?? false) &&
+      _cps.isCurrent(_snapshot!);
 
   bool get _canSave => _editable && _changes.isNotEmpty;
 
@@ -126,11 +131,25 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   });
 
   Future<void> _save() => _run(() async {
-    widget.state.k10.stopAutoBeacon();
-    final snapshot = await _cps.save(_snapshot!, Map.of(_changes));
-    if (!mounted) return;
-    _load(snapshot);
-    _show(S.of(context).k10AprsSaved, color: C.green);
+    final state = widget.state;
+    final link = state.k10;
+    final strings = S.of(context);
+    final original = _snapshot!;
+    link.stopAutoBeacon();
+    final snapshot = await _cps.save(original, Map.of(_changes));
+    if (mounted) _load(snapshot);
+    if (identical(snapshot, original)) return;
+    if (!snapshot.supportsReboot) {
+      _show(strings.k10AprsSaved, color: C.green);
+      return;
+    }
+    try {
+      await link.rebootAfterAprsSave(snapshot);
+      if (!link.connected) state.adoptK10Link(false);
+      _show(strings.k10AprsRebootSent, color: C.green);
+    } on K10AprsFailure {
+      _show(strings.k10AprsRebootUnconfirmed, color: C.orange);
+    }
   });
 
   K10AprsPhoneFix? get _phoneFix {
@@ -578,6 +597,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           SettingsHint(s.k10AprsModeHint),
         if (snapshot != null && !snapshot.writable)
           SettingsHint(s.k10AprsReadOnlyFirmware, color: C.orange),
+        if (_rebootsOnSave) SettingsHint(s.k10AprsRebootHint),
         if (_needsRead) SettingsHint(s.k10AprsConflict, color: C.red),
         if (_busy) SettingsHint(s.k10AprsWorking, color: C.blue),
         Padding(
@@ -596,7 +616,9 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: SettingsActionButton(
-                  label: s.k10AprsWrite,
+                  label: _rebootsOnSave
+                      ? s.k10AprsWriteAndReboot
+                      : s.k10AprsWrite,
                   icon: Icons.save_outlined,
                   color: C.orange,
                   onPressed: _canSave ? _save : null,
@@ -825,7 +847,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
               // 长表单滚到底后再给一次保存，不用再滚回顶部
               const SizedBox(height: 16),
               SettingsActionButton(
-                label: s.k10AprsWrite,
+                label: _rebootsOnSave ? s.k10AprsWriteAndReboot : s.k10AprsWrite,
                 icon: Icons.save_outlined,
                 color: C.orange,
                 onPressed: _canSave ? _save : null,

@@ -3424,6 +3424,21 @@ class AppLocalizationsId extends AppLocalizations {
       'Tersimpan dan terverifikasi. Tekan EXIT pada radio untuk kembali ke layar utama dan menerapkan pengaturan.';
 
   @override
+  String get k10AprsWriteAndReboot => 'Simpan dan mulai ulang';
+
+  @override
+  String get k10AprsRebootHint =>
+      'Setelah memverifikasi pengaturan, aplikasi meminta radio untuk memulai ulang dan memutus Bluetooth. Jika memakai posisi ponsel, sinkronkan lagi setelah tersambung kembali.';
+
+  @override
+  String get k10AprsRebootSent =>
+      'Pengaturan terverifikasi dan perintah mulai ulang terkirim. Pastikan radio kembali ke layar utama, lalu sambungkan ulang Bluetooth.';
+
+  @override
+  String get k10AprsRebootUnconfirmed =>
+      'Pengaturan tersimpan. Pengiriman perintah mulai ulang belum terkonfirmasi. Mulai ulang radio secara manual untuk menerapkan pengaturan.';
+
+  @override
   String get k10AprsBeacon => 'Pengaturan suar';
 
   @override

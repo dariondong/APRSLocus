@@ -39,6 +39,8 @@ void main() {
             final event = jsonDecode(line) as Map<String, dynamic>;
             if (event.containsKey('selected')) {
               selected!.complete();
+            } else if (event['written'] case final int size) {
+              cps.acceptWriteAck(size);
             } else {
               final encoded = event['reply'] as String;
               final bytes = Uint8List.fromList([
@@ -92,20 +94,33 @@ void main() {
           snapshot('read', original);
           if (entry.$1 != 'numeric_zero') continue;
           final fixed = await cps.save(original, {
-            K10AprsField.latitude: '-31.205760',
-            K10AprsField.longitude: '-120.817000',
-            K10AprsField.altitude: '38',
+            K10AprsField.latitude: '-32.408333',
+            K10AprsField.longitude: '-121.125000',
+            K10AprsField.altitude: '57',
             K10AprsField.source: '1',
           });
           expect(fixed.config.copyBytes()[0x20], 83);
           expect(fixed.config.copyBytes()[0x21], 87);
           snapshot('saved_fixed', fixed);
-          final phone = await cps.save(fixed, {K10AprsField.source: '2'});
+          await cps.rebootAfterSave(fixed);
+          cps.linkClosed();
+          framing.reset();
+          final appliedFixed = await cps.read();
+          expect(appliedFixed.config.copyBytes(), fixed.config.copyBytes());
+          snapshot('applied_fixed', appliedFixed);
+          final phone = await cps.save(appliedFixed, {K10AprsField.source: '2'});
+          snapshot('saved_phone', phone);
+          await cps.rebootAfterSave(phone);
+          cps.linkClosed();
+          framing.reset();
+          final appliedPhone = await cps.read();
+          expect(appliedPhone.config.copyBytes(), phone.config.copyBytes());
+          snapshot('applied_phone', appliedPhone);
           await cps.syncPosition(
-            phone,
+            appliedPhone,
             K10AprsPhoneFix(-31.205760, -120.817, 38),
           );
-          snapshot('synced_phone', phone);
+          snapshot('synced_phone', appliedPhone);
           final reread = await cps.read();
           expect(reread.config.copyBytes(), phone.config.copyBytes());
           snapshot('reread_after_sync', reread);

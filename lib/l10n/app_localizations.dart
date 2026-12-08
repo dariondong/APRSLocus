@@ -6188,6 +6188,30 @@ abstract class AppLocalizations {
   /// **'已保存并读回校验。按机身 EXIT 返回主屏以应用设置。'**
   String get k10AprsSaved;
 
+  /// No description provided for @k10AprsWriteAndReboot.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并重启'**
+  String get k10AprsWriteAndReboot;
+
+  /// No description provided for @k10AprsRebootHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'读回校验通过后，APP 会请求电台重启以应用设置，蓝牙会断开。选择手机位置时，重连后请重新同步定位。'**
+  String get k10AprsRebootHint;
+
+  /// No description provided for @k10AprsRebootSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已校验保存并发送重启命令。请确认电台回到主屏，再连接蓝牙。'**
+  String get k10AprsRebootSent;
+
+  /// No description provided for @k10AprsRebootUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置已保存。重启命令的发送未确认，请手动重启电台以应用设置。'**
+  String get k10AprsRebootUnconfirmed;
+
   /// No description provided for @k10AprsBeacon.
   ///
   /// In zh, this message translates to:
