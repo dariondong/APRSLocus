@@ -5954,5 +5954,9 @@
   "clockShowBands": "显示波段条件",
   "clockShowStats": "显示收包统计",
   "clockApply": "应用",
-  "clockLayoutHamclock": "HamClock 仪表盘"
+  "clockLayoutHamclock": "HamClock 仪表盘",
+  "clockBoardMode": "仪表盘模式",
+  "clockBoardStandard": "标准",
+  "clockBoardContest": "竞赛",
+  "clockBoardPropagation": "传播"
 }

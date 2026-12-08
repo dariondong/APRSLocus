@@ -5856,5 +5856,9 @@
   "clockShowBands": "顯示波段條件",
   "clockShowStats": "顯示收封包統計",
   "clockApply": "套用",
-  "clockLayoutHamclock": "HamClock 儀表板"
+  "clockLayoutHamclock": "HamClock 儀表板",
+  "clockBoardMode": "儀表板模式",
+  "clockBoardStandard": "標準",
+  "clockBoardContest": "競賽",
+  "clockBoardPropagation": "傳播"
 }

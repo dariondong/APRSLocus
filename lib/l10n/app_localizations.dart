@@ -21355,6 +21355,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'HamClock 儀表板'**
   String get clockLayoutHamclock;
+
+  /// No description provided for @clockBoardMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'仪表盘模式'**
+  String get clockBoardMode;
+
+  /// No description provided for @clockBoardStandard.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get clockBoardStandard;
+
+  /// No description provided for @clockBoardContest.
+  ///
+  /// In zh, this message translates to:
+  /// **'竞赛'**
+  String get clockBoardContest;
+
+  /// No description provided for @clockBoardPropagation.
+  ///
+  /// In zh, this message translates to:
+  /// **'传播'**
+  String get clockBoardPropagation;
 }
 
 class _AppLocalizationsDelegate

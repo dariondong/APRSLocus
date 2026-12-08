@@ -4,6 +4,9 @@ enum ClockLayout { hamclock, classic, minimal, retro }
 
 enum ClockStyle { darkSpace, amber }
 
+/// 仪表盘信息侧重（只影响 HamClock 布局）。
+enum ClockBoardMode { standard, contest, propagation }
+
 ClockLayout clockLayoutOf(String? v) => switch (v) {
       'classic' => ClockLayout.classic,
       'minimal' => ClockLayout.minimal,
@@ -13,6 +16,18 @@ ClockLayout clockLayoutOf(String? v) => switch (v) {
 
 ClockStyle clockStyleOf(String? v) =>
     v == 'amber' ? ClockStyle.amber : ClockStyle.darkSpace;
+
+ClockBoardMode clockBoardModeOf(String? v) => switch (v) {
+      'contest' => ClockBoardMode.contest,
+      'propagation' => ClockBoardMode.propagation,
+      _ => ClockBoardMode.standard,
+    };
+
+String clockBoardModeName(ClockBoardMode v) => switch (v) {
+      ClockBoardMode.contest => 'contest',
+      ClockBoardMode.propagation => 'propagation',
+      ClockBoardMode.standard => 'standard',
+    };
 
 String clockLayoutName(ClockLayout v) => switch (v) {
       ClockLayout.hamclock => 'hamclock',
@@ -35,6 +50,7 @@ class ClockModeConfig {
   final bool showBands;
   final bool showStats;
   final double fontScale;
+  final ClockBoardMode boardMode;
 
   const ClockModeConfig({
     this.layout = ClockLayout.hamclock,
@@ -46,6 +62,7 @@ class ClockModeConfig {
     this.showBands = true,
     this.showStats = true,
     this.fontScale = 1.0,
+    this.boardMode = ClockBoardMode.standard,
   });
 
   ClockModeConfig copyWith({
@@ -58,6 +75,7 @@ class ClockModeConfig {
     bool? showBands,
     bool? showStats,
     double? fontScale,
+    ClockBoardMode? boardMode,
   }) =>
       ClockModeConfig(
         layout: layout ?? this.layout,
@@ -69,6 +87,7 @@ class ClockModeConfig {
         showBands: showBands ?? this.showBands,
         showStats: showStats ?? this.showStats,
         fontScale: fontScale ?? this.fontScale,
+        boardMode: boardMode ?? this.boardMode,
       );
 
   Map<String, Object?> toJson() => {
@@ -81,6 +100,7 @@ class ClockModeConfig {
         'bands': showBands,
         'stats': showStats,
         'scale': fontScale,
+        'board': clockBoardModeName(boardMode),
       };
 
   static ClockModeConfig fromJson(String? raw) {
@@ -97,6 +117,7 @@ class ClockModeConfig {
         showBands: map['bands'] as bool? ?? true,
         showStats: map['stats'] as bool? ?? true,
         fontScale: ((map['scale'] as num?) ?? 1.0).clamp(0.7, 1.6).toDouble(),
+        boardMode: clockBoardModeOf(map['board'] as String?),
       );
     } catch (_) {
       return const ClockModeConfig();

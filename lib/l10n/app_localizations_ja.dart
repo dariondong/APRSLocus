@@ -11754,4 +11754,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get clockLayoutHamclock => 'HamClock ボード';
+
+  @override
+  String get clockBoardMode => 'ボードモード';
+
+  @override
+  String get clockBoardStandard => '標準';
+
+  @override
+  String get clockBoardContest => 'コンテスト';
+
+  @override
+  String get clockBoardPropagation => '伝搬';
 }

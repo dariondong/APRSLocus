@@ -5268,5 +5268,9 @@
   "clockShowBands": "Condiciones de banda",
   "clockShowStats": "Estadísticas de paquetes",
   "clockApply": "Aplicar",
-  "clockLayoutHamclock": "Panel HamClock"
+  "clockLayoutHamclock": "Panel HamClock",
+  "clockBoardMode": "Modo de panel",
+  "clockBoardStandard": "Estándar",
+  "clockBoardContest": "Concurso",
+  "clockBoardPropagation": "Propagación"
 }

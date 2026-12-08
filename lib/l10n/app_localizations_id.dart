@@ -12150,4 +12150,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clockLayoutHamclock => 'Papan HamClock';
+
+  @override
+  String get clockBoardMode => 'Mode papan';
+
+  @override
+  String get clockBoardStandard => 'Standar';
+
+  @override
+  String get clockBoardContest => 'Kontes';
+
+  @override
+  String get clockBoardPropagation => 'Propagasi';
 }

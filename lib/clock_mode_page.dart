@@ -140,19 +140,37 @@ class _ClockModePageState extends State<ClockModePage> {
 
   // ── G. 左右分栏（左时钟 / 右指数，底部波段）──
   Widget _hamclock(S s, _Palette p, HfNow? hf) {
-    final fs = cfg.fontScale;
+    final fs = cfg.fontScale * 1.22;
     final now = _now.value;
     final utc = now.toUtc();
     String two(int v) => v.toString().padLeft(2, '0');
     return LayoutBuilder(builder: (context, c) {
       final compact = c.maxHeight < 560;
       final pad = compact ? 18.0 : 36.0;
-      final metrics = [
-        ('SFI', hf?.sfi ?? '--'),
-        ('SUNSPOTS', hf?.sunspots ?? '--'),
-        ('K-INDEX', hf?.kIndex ?? '--'),
-        ('A-INDEX', hf?.aIndex ?? '--'),
-      ];
+      final metrics = switch (cfg.boardMode) {
+        ClockBoardMode.contest => [
+            ('SFI', hf?.sfi ?? '--'),
+            ('K-INDEX', hf?.kIndex ?? '--'),
+            ('RX', '${st.packetsRx}'),
+            ('STATIONS', '${st.stations.length}'),
+          ],
+        ClockBoardMode.propagation => [
+            ('SFI', hf?.sfi ?? '--'),
+            ('SUNSPOTS', hf?.sunspots ?? '--'),
+            ('K-INDEX', hf?.kIndex ?? '--'),
+            ('A-INDEX', hf?.aIndex ?? '--'),
+            ('X-RAY', hf?.xray ?? '--'),
+            ('SOLAR WIND', hf?.solarWind ?? '--'),
+            ('GEOMAG', hf?.geomag ?? '--'),
+            ('NOISE', hf?.noise ?? '--'),
+          ],
+        ClockBoardMode.standard => [
+            ('SFI', hf?.sfi ?? '--'),
+            ('SUNSPOTS', hf?.sunspots ?? '--'),
+            ('K-INDEX', hf?.kIndex ?? '--'),
+            ('A-INDEX', hf?.aIndex ?? '--'),
+          ],
+      };
       return Padding(
         padding: EdgeInsets.fromLTRB(pad, compact ? 12 : 22, pad, compact ? 10 : 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -198,10 +216,10 @@ class _ClockModePageState extends State<ClockModePage> {
                       Divider(color: p.fg.withValues(alpha: 0.08), height: compact ? 8 : 12),
                     Row(children: [
                       Text(metrics[i].$1,
-                          style: _font(p, (compact ? 9 : 11) * fs, c: p.dim, w: FontWeight.w700, spacing: 1)),
+                          style: _font(p, (compact ? 8 : 10) * fs, c: p.dim, w: FontWeight.w700, spacing: 1)),
                       const Spacer(),
                       Text(metrics[i].$2,
-                          style: _font(p, (compact ? 22 : 32) * fs, w: FontWeight.w300)),
+                          style: _font(p, (metrics.length > 5 ? (compact ? 14 : 18) : (compact ? 24 : 34)) * fs, w: FontWeight.w300)),
                     ]),
                   ],
                 ]),
@@ -364,7 +382,7 @@ class _ClockModePageState extends State<ClockModePage> {
 
   // ── A. 经典双栏 ──
   Widget _classic(S s, _Palette p, HfNow? hf) {
-    final fs = cfg.fontScale;
+    final fs = cfg.fontScale * 1.22;
     return LayoutBuilder(builder: (context, c) {
       final narrow = c.maxWidth < 760;
       return Padding(
@@ -393,7 +411,7 @@ class _ClockModePageState extends State<ClockModePage> {
 
   // ── B. 极简大字 ──
   Widget _minimal(S s, _Palette p, HfNow? hf) {
-    final fs = cfg.fontScale;
+    final fs = cfg.fontScale * 1.22;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 28, vertical: 18),
       child: Column(children: [
@@ -440,7 +458,7 @@ class _ClockModePageState extends State<ClockModePage> {
 
   // ── D. 复古电台面板 ──
   Widget _retro(S s, _Palette p, HfNow? hf) {
-    final fs = cfg.fontScale;
+    final fs = cfg.fontScale * 1.22;
     return Padding(
       padding: const EdgeInsets.all(20),
       child: DecoratedBox(
@@ -803,6 +821,18 @@ class _ClockConfigSheetState extends State<_ClockConfigSheet> {
                     : s.clockStyleDark,
                 onChanged: (v) => _set(_c.copyWith(style: v)),
               ),
+              if (_c.layout == ClockLayout.hamclock)
+                SettingsChoice<ClockBoardMode>(
+                  s.clockBoardMode,
+                  value: _c.boardMode,
+                  options: ClockBoardMode.values,
+                  labelOf: (v) => switch (v) {
+                    ClockBoardMode.contest => s.clockBoardContest,
+                    ClockBoardMode.propagation => s.clockBoardPropagation,
+                    ClockBoardMode.standard => s.clockBoardStandard,
+                  },
+                  onChanged: (v) => _set(_c.copyWith(boardMode: v)),
+                ),
               SettingsSwitch(s.clockShowSeconds,
                   value: _c.showSeconds, onChanged: (v) => _set(_c.copyWith(showSeconds: v))),
               SettingsSwitch(s.clockShowLocal,

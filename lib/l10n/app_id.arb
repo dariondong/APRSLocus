@@ -5268,5 +5268,9 @@
   "clockShowBands": "Kondisi band",
   "clockShowStats": "Statistik paket",
   "clockApply": "Terapkan",
-  "clockLayoutHamclock": "Papan HamClock"
+  "clockLayoutHamclock": "Papan HamClock",
+  "clockBoardMode": "Mode papan",
+  "clockBoardStandard": "Standar",
+  "clockBoardContest": "Kontes",
+  "clockBoardPropagation": "Propagasi"
 }

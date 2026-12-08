@@ -5268,5 +5268,9 @@
   "clockShowBands": "Show band conditions",
   "clockShowStats": "Show packet stats",
   "clockApply": "Apply",
-  "clockLayoutHamclock": "HamClock board"
+  "clockLayoutHamclock": "HamClock board",
+  "clockBoardMode": "Board mode",
+  "clockBoardStandard": "Standard",
+  "clockBoardContest": "Contest",
+  "clockBoardPropagation": "Propagation"
 }

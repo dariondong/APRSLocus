@@ -12132,4 +12132,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clockLayoutHamclock => 'HamClock board';
+
+  @override
+  String get clockBoardMode => 'Board mode';
+
+  @override
+  String get clockBoardStandard => 'Standard';
+
+  @override
+  String get clockBoardContest => 'Contest';
+
+  @override
+  String get clockBoardPropagation => 'Propagation';
 }
