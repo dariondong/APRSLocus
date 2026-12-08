@@ -162,7 +162,7 @@ class _ClockModePageState extends State<ClockModePage> {
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(st.myFullCall, style: _font(p, (compact ? 22 : 30) * fs, w: FontWeight.w800, spacing: 0.5)),
               if (cfg.showGrid && st.myGrid.isNotEmpty)
-                Text('DARION   ·   ${st.myGrid}',
+                Text(st.myGrid,
                     style: _font(p, (compact ? 8 : 10) * fs, c: p.dim, spacing: 2)),
             ]),
             const Spacer(),
