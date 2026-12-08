@@ -4325,10 +4325,15 @@ class AppState extends ChangeNotifier {
   /// （射频下群聊现也开放 —— 见 [groupChatAllowed]；发射路径走 [pathFor]。）
   /// 因此射频相关判断统一用本 getter，避免只改 TNC 漏改音频
   /// （那会导致音频模式下群聊被放行、限长失效这类静默错误）。
-  bool get usingRf => usingTnc || usingAudio;
+  bool get usingK10 => dataSource == srcK10;
+
+  bool get usingK10Msg => dataSourceMsg == srcK10;
+
+  bool get usingRf => usingTnc || usingAudio || usingK10;
 
   /// 消息那条链路是不是射频（策略帧按它决定带不带 ack）。
-  bool get usingRfMsg => dataSourceMsg == srcTnc || dataSourceMsg == srcAudio;
+  bool get usingRfMsg =>
+      dataSourceMsg == srcTnc || dataSourceMsg == srcAudio || usingK10Msg;
 
   /// 数据来源的中文名（日志用；界面文案一律走 l10n）
   String _sourceName(String s) => s == srcTnc
@@ -9390,8 +9395,11 @@ class AppState extends ChangeNotifier {
   ///
   /// APRS-IS 无此概念（恒为 true）；TNC / 音频各自独立配置 —— 声卡接手持台
   /// 与蓝牙接车台的中继策略、发射许可常常不同，共用一个开关会互相干扰。
-  bool get rfBeaconEnabled =>
-      !usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon);
+  /// TNC / 音频各自的「射频信标」开关；K10 没有这项配置，视为允许。
+  bool get _rfBeaconGate =>
+      usingTnc ? tnc.config.rfBeacon : (usingAudio ? audio.config.rfBeacon : true);
+
+  bool get rfBeaconEnabled => !usingRf || _rfBeaconGate;
 
   /// 射频来源下「信标开着、但射频信标没开」——即倒计时不会走动、也不会发射。
   ///
@@ -9493,7 +9501,7 @@ class AppState extends ChangeNotifier {
       // 与发送口子里的那道闸同一个判据。
       consentSatisfied &&
       (!myFixCoarse || beaconForceCoarse || locationMode == 'network') &&
-      (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon));
+      (!usingRf || _rfBeaconGate);
 
   /// 连接**所有已启用**来源（多选）。
   ///
@@ -10634,7 +10642,7 @@ class AppState extends ChangeNotifier {
   /// 是否自动回复 ack。TNC 模式下可由用户在设备页关闭 ——
   /// 射频信道上每个 ack 都是一次真实发射，共用信道时需要能关掉。
   bool get _autoAckEnabled =>
-      !usingRf || (usingTnc ? tnc.config.autoAck : audio.config.autoAck);
+      !usingRf || (usingK10 ? true : (usingTnc ? tnc.config.autoAck : audio.config.autoAck));
 
   // ─── TNC（射频）模式的消息能力限制 ───
 
@@ -10648,7 +10656,9 @@ class AppState extends ChangeNotifier {
   ///
   /// 手写报文（数据包控制台）也要按它提示 —— 超限在射频上是直接拒发，
   /// 而 APRS-IS 那边是按 512 字节整行算，两者的限制不是一回事。
-  int get rfMaxFrame => usingTnc ? tnc.config.maxFrame : audio.config.maxFrame;
+  int get rfMaxFrame => usingK10
+      ? K10AprsTx.maxFrameLength
+      : (usingTnc ? tnc.config.maxFrame : audio.config.maxFrame);
 
   /// 群聊是否可用。
   bool get groupChatAllowed => true;
@@ -15312,9 +15322,7 @@ class AppState extends ChangeNotifier {
     }
     // 信标倒计时仅在真会发射时显示：TNC 模式下未开启射频信标时显示倒计时
     // 会让用户误以为正在发射；只读模式下同理（压根没有发射链路）。
-    if (beaconEnabled &&
-        !readOnlyMode &&
-        (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon))) {
+    if (beaconEnabled && !readOnlyMode && (!usingRf || _rfBeaconGate)) {
       parts.add(l.notifBeacon(nextBeaconIn));
     }
     // 实时更新的胶囊里只放一行超短文本（建议 ≤7 字符），内容可选。
