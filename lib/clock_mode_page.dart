@@ -91,7 +91,9 @@ class _ClockModePageState extends State<ClockModePage> {
         child: Stack(children: [
           Positioned.fill(
             child: ListenableBuilder(
-              listenable: HfCenter.instance.version,
+              // 时钟每秒走、传播更新也要重画；只挂 HfCenter 的话，
+              // 页面要等下一次点击（setState）才会刷新 —— 就是「点一下才更新」。
+              listenable: Listenable.merge([_now, HfCenter.instance.version]),
               builder: (context, _) => _layout(context, style, HfCenter.instance.now),
             ),
           ),
@@ -228,26 +230,13 @@ class _ClockModePageState extends State<ClockModePage> {
         width: h * 1.5,
         height: h,
         decoration: BoxDecoration(
-          color: const Color(0xFFDE2910),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(3),
           border: Border.all(color: p.fg.withValues(alpha: 0.25)),
         ),
-        child: Stack(children: [
-          Positioned(
-            left: h * 0.14,
-            top: h * 0.18,
-            child: Icon(Icons.star_rounded, color: const Color(0xFFFFDE00), size: h * 0.34),
-          ),
-          Positioned(
-            left: h * 0.12,
-            top: h * 0.5,
-            child: Row(children: [
-              Icon(Icons.star_rounded, color: const Color(0xFFFFDE00), size: h * 0.16),
-              SizedBox(width: h * 0.04),
-              Icon(Icons.star_rounded, color: const Color(0xFFFFDE00), size: h * 0.16),
-            ]),
-          ),
-        ]),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: CustomPaint(painter: _FlagPainter()),
+        ),
       );
 
   Widget _hamClockLine(String label, String time, Color color, String zone,
@@ -723,6 +712,46 @@ class _Palette {
         ClockStyle.amber => const _Palette(
             Color(0xFF0F0900), Color(0xFFFFB000), Color(0xFF8A6A2A), Color(0xFFFFD166)),
       };
+}
+
+/// 中国国旗：30×20 单位，大星中心 (5,5) R=3，四颗小星 R=1 且各有一个角指向大星中心。
+class _FlagPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.height / 20;
+    canvas.drawRect(
+        Offset.zero & size, Paint()..color = const Color(0xFFDE2910));
+    void star(Offset center, double radius, {double? pointTo}) {
+      final path = Path();
+      final inner = radius * 0.382;
+      for (var i = 0; i < 10; i++) {
+        final r = i.isEven ? radius : inner;
+        final a = (pointTo ?? -math.pi / 2) + i * math.pi / 5;
+        final pt = center + Offset(math.cos(a) * r, math.sin(a) * r);
+        if (i == 0) {
+          path.moveTo(pt.dx, pt.dy);
+        } else {
+          path.lineTo(pt.dx, pt.dy);
+        }
+      }
+      path.close();
+      canvas.drawPath(path, Paint()..color = const Color(0xFFFFDE00));
+    }
+
+    final big = Offset(5 * u, 5 * u);
+    star(big, 3 * u);
+    for (final c in [
+      Offset(10 * u, 2 * u),
+      Offset(12 * u, 4 * u),
+      Offset(12 * u, 7 * u),
+      Offset(10 * u, 9 * u),
+    ]) {
+      star(c, u, pointTo: math.atan2(big.dy - c.dy, big.dx - c.dx));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FlagPainter oldDelegate) => false;
 }
 
 class _GaugePainter extends CustomPainter {
