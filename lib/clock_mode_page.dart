@@ -180,7 +180,7 @@ class _ClockModePageState extends State<ClockModePage> {
           Expanded(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(
-                flex: 5,
+                flex: 6,
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   _hamClockLine('UTC', '${utc.hour.toString().padLeft(2, '0')}:${utc.minute.toString().padLeft(2, '0')}:${utc.second.toString().padLeft(2, '0')}',
                       const Color(0xFF3EDBF0), _zone(off), fs, compact),
@@ -212,12 +212,13 @@ class _ClockModePageState extends State<ClockModePage> {
               ),
             ]),
           ),
-          SizedBox(height: compact ? 8 : 10),
-          // 波段条件
-          if (cfg.showBands) _bandChips(hf, fs, compact),
-          SizedBox(height: compact ? 6 : 8),
-          // 七日报：日期 + 日出/日落
-          _forecast(s, p, fs, compact),
+          const Spacer(),
+          // 波段条件压到底部，作为一条色带（V1：留白放大）
+          if (cfg.showBands) ...[
+            Divider(color: p.fg.withValues(alpha: 0.10), height: 1),
+            SizedBox(height: compact ? 10 : 14),
+            _bandChips(hf, fs, compact),
+          ],
         ]),
       );
     });
@@ -279,7 +280,7 @@ class _ClockModePageState extends State<ClockModePage> {
             child: Text(time,
                 style: TextStyle(
                     color: color,
-                    fontSize: (compact ? 54 : 72) * fs,
+                    fontSize: (compact ? 58 : 86) * fs,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -303,7 +304,7 @@ class _ClockModePageState extends State<ClockModePage> {
               child: Text(value,
                   style: TextStyle(
                       color: color,
-                      fontSize: (compact ? 26 : 34) * fs,
+                      fontSize: (compact ? 28 : 40) * fs,
                       fontWeight: FontWeight.w800,
                       fontFeatures: const [FontFeature.tabularFigures()])),
             ),
@@ -359,36 +360,6 @@ class _ClockModePageState extends State<ClockModePage> {
           ),
       ],
     );
-  }
-
-  Widget _forecast(S s, _Palette p, double fs, bool compact) {
-    final lat = st.myLat ?? 0, lng = st.myLng ?? 0;
-    final today = DateTime.now();
-    final items = <Widget>[];
-    for (var i = 0; i < 7; i++) {
-      final d = DateTime(today.year, today.month, today.day + i);
-      final sun = _sunTimes(d, lat, lng);
-      final label = i == 0 ? 'NOW' : _weekday(s, d);
-      items.add(Expanded(
-        child: Column(children: [
-          Text(label, style: _font(p, (compact ? 9 : 11) * fs, w: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text('${d.month}/${d.day}', style: _font(p, (compact ? 8 : 10) * fs, c: p.dim)),
-          const SizedBox(height: 2),
-          Text('☀ ${_hm(sun.$1)}', style: _font(p, (compact ? 8 : 10) * fs, c: const Color(0xFFFFC857))),
-          Text('☾ ${_hm(sun.$2)}', style: _font(p, (compact ? 8 : 10) * fs, c: const Color(0xFF9AD0FF))),
-        ]),
-      ));
-    }
-    return Row(children: items);
-  }
-
-  String _hm(DateTime t) =>
-      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
-  String _weekday(S s, DateTime d) {
-    const zh = ['一', '二', '三', '四', '五', '六', '日'];
-    return '周${zh[d.weekday - 1]}';
   }
 
   String _zone(Duration off, {bool local = false}) {
