@@ -51,9 +51,14 @@ class SqlitePacketStore implements PacketStore {
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfi;
     }
-    final dir = await getApplicationSupportDirectory();
-    await dir.create(recursive: true);
-    final path = _pathOverride ?? p.join(dir.path, 'packets.db');
+    final String path;
+    if (_pathOverride != null) {
+      path = _pathOverride;
+    } else {
+      final dir = await getApplicationSupportDirectory();
+      await dir.create(recursive: true);
+      path = p.join(dir.path, 'packets.db');
+    }
     _opening = _open(path);
     await _opening;
     _opening = null;
