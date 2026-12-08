@@ -89,8 +89,10 @@ class LinkDiag {
     }
     final back = Ax25.decodeToTnc2(frame);
     final wantBody = sampleTnc2.substring(sampleTnc2.indexOf(':') + 1);
+    // 2.2.37 起 encoded/decoded 按真实 H 位走：TNC2 里没有 * 的中继不再被
+    // 解码器补成 *。自检报文本来就没标已用，所以这里期望「三个地址原样」。
     if (back == null ||
-        !back.startsWith('BG7LZQ-9>APALOC,WIDE1-1*,WIDE2-1*:') ||
+        !back.startsWith('BG7LZQ-9>APALOC,WIDE1-1,WIDE2-1:') ||
         !back.endsWith(wantBody)) {
       return DiagItem(l.diagAx25, l.diagAx25Mismatch(back ?? 'null'), ok: false);
     }
