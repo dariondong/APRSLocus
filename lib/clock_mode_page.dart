@@ -138,92 +138,129 @@ class _ClockModePageState extends State<ClockModePage> {
         ),
       );
 
-  // ── 0. HamClock 风格仪表盘（参考 BI9BEH 的板子）──
+  // ── G. 左右分栏（左时钟 / 右指数，底部波段）──
   Widget _hamclock(S s, _Palette p, HfNow? hf) {
     final fs = cfg.fontScale;
     final now = _now.value;
     final utc = now.toUtc();
-    final off = now.timeZoneOffset;
+    String two(int v) => v.toString().padLeft(2, '0');
     return LayoutBuilder(builder: (context, c) {
       final compact = c.maxHeight < 560;
-      final pad = compact ? 12.0 : 18.0;
+      final pad = compact ? 18.0 : 36.0;
+      final metrics = [
+        ('SFI', hf?.sfi ?? '--'),
+        ('SUNSPOTS', hf?.sunspots ?? '--'),
+        ('K-INDEX', hf?.kIndex ?? '--'),
+        ('A-INDEX', hf?.aIndex ?? '--'),
+      ];
       return Padding(
-        padding: EdgeInsets.all(pad),
+        padding: EdgeInsets.fromLTRB(pad, compact ? 12 : 22, pad, compact ? 10 : 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // 顶部：国旗 + 呼号 + 网格
           Row(children: [
-            _flag(p, compact ? 34 : 44),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  st.myFullCall,
-                  style: TextStyle(
-                    fontSize: (compact ? 44 : 62) * fs,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2,
-                    color: const Color(0xFF8B7CFF),
-                    shadows: const [Shadow(color: Color(0xFF3B2FBF), offset: Offset(0, 2))],
-                  ),
-                ),
-              ),
-            ),
-            if (cfg.showGrid && st.myGrid.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Text(st.myGrid,
-                  style: _font(p, (compact ? 14 : 18) * fs,
-                      c: const Color(0xFFFFA630), w: FontWeight.w700, spacing: 1)),
-            ],
+            _flag(p, compact ? 30 : 34),
+            SizedBox(width: compact ? 10 : 14),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(st.myFullCall, style: _font(p, (compact ? 22 : 30) * fs, w: FontWeight.w800, spacing: 0.5)),
+              if (cfg.showGrid && st.myGrid.isNotEmpty)
+                Text('DARION   ·   ${st.myGrid}',
+                    style: _font(p, (compact ? 8 : 10) * fs, c: p.dim, spacing: 2)),
+            ]),
+            const Spacer(),
+            if (cfg.showDate)
+              Text(_dateShort(now),
+                  style: _font(p, (compact ? 10 : 12) * fs, c: p.dim)),
           ]),
-          SizedBox(height: compact ? 8 : 12),
-          // 时钟区 + 指数卡
+          SizedBox(height: compact ? 8 : 14),
+          Divider(color: p.fg.withValues(alpha: 0.10), height: 1),
           Expanded(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Expanded(
-                flex: 6,
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  _hamClockLine('UTC', '${utc.hour.toString().padLeft(2, '0')}:${utc.minute.toString().padLeft(2, '0')}:${utc.second.toString().padLeft(2, '0')}',
-                      const Color(0xFF3EDBF0), _zone(off), fs, compact),
-                  SizedBox(height: compact ? 6 : 10),
-                  _hamClockLine('LOC', '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}',
-                      const Color(0xFFFF3EC8), _zone(off, local: true), fs, compact),
+                flex: 5,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('UTC', style: _font(p, (compact ? 9 : 10) * fs, c: p.dim, w: FontWeight.w700, spacing: 2)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text('${two(utc.hour)}:${two(utc.minute)}:${two(utc.second)}',
+                        style: _font(p, (compact ? 62 : 92) * fs, w: FontWeight.w300, spacing: -1)),
+                  ),
+                  SizedBox(height: compact ? 4 : 8),
+                  Text('LOCAL   ${two(now.hour)}:${two(now.minute)}:${two(now.second)}',
+                      style: _font(p, (compact ? 15 : 20) * fs, c: p.accent, w: FontWeight.w600, spacing: 1)),
                 ]),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: compact ? 16 : 40),
               Expanded(
                 flex: 4,
-                child: Column(children: [
-                  Expanded(
-                    child: Row(children: [
-                      Expanded(child: _statCard('SFI', hf?.sfi ?? '--', const Color(0xFF19C3E6), fs, compact)),
-                      const SizedBox(width: 8),
-                      Expanded(child: _statCard('SUN', hf?.sunspots ?? '--', const Color(0xFF2E7BFF), fs, compact)),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (var i = 0; i < metrics.length; i++) ...[
+                    if (i > 0)
+                      Divider(color: p.fg.withValues(alpha: 0.08), height: compact ? 8 : 12),
+                    Row(children: [
+                      Text(metrics[i].$1,
+                          style: _font(p, (compact ? 9 : 11) * fs, c: p.dim, w: FontWeight.w700, spacing: 1)),
+                      const Spacer(),
+                      Text(metrics[i].$2,
+                          style: _font(p, (compact ? 22 : 32) * fs, w: FontWeight.w300)),
                     ]),
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: Row(children: [
-                      Expanded(child: _statCard('K', hf?.kIndex ?? '--', const Color(0xFFD62EC8), fs, compact)),
-                      const SizedBox(width: 8),
-                      Expanded(child: _statCard('A', hf?.aIndex ?? '--', const Color(0xFF8B5CF6), fs, compact)),
-                    ]),
-                  ),
+                  ],
                 ]),
               ),
             ]),
           ),
-          const Spacer(),
-          // 波段条件压到底部，作为一条色带（V1：留白放大）
-          if (cfg.showBands) ...[
-            Divider(color: p.fg.withValues(alpha: 0.10), height: 1),
-            SizedBox(height: compact ? 10 : 14),
-            _bandChips(hf, fs, compact),
-          ],
+          Divider(color: p.fg.withValues(alpha: 0.10), height: 1),
+          SizedBox(height: compact ? 8 : 12),
+          if (cfg.showBands) _bandRail(hf, p, fs, compact),
         ]),
       );
     });
+  }
+
+  String _dateShort(DateTime t) {
+    final u = t.toUtc();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${u.year}-${two(u.month)}-${two(u.day)}';
+  }
+
+  Color _bandColor(HfNow? hf, String band) {
+    String cond;
+    switch (band) {
+      case '40m' || '30m':
+        cond = hf?.band('80m-40m')?.best ?? hf?.band('30m-20m')?.best ?? '';
+      case '20m':
+        cond = hf?.band('30m-20m')?.best ?? '';
+      case '17m' || '15m':
+        cond = hf?.band('17m-15m')?.best ?? '';
+      default:
+        cond = hf?.band('12m-10m')?.best ?? '';
+    }
+    final u = cond.toUpperCase();
+    if (u.contains('GOOD')) return const Color(0xFF35D07F);
+    if (u.contains('FAIR')) return const Color(0xFFE8D44D);
+    if (u.contains('POOR') || u.contains('CLOSED')) return const Color(0xFFE5484D);
+    return const Color(0xFF4B5563);
+  }
+
+  Widget _bandRail(HfNow? hf, _Palette p, double fs, bool compact) {
+    return Row(children: [
+      for (final b in _bands)
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Column(children: [
+              Container(
+                height: (compact ? 5 : 8) * fs,
+                decoration: BoxDecoration(
+                  color: _bandColor(hf, b),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              SizedBox(height: compact ? 3 : 5),
+              Text(b, style: _font(p, (compact ? 8 : 10) * fs, c: p.dim)),
+            ]),
+          ),
+        ),
+    ]);
   }
 
   Widget _flag(_Palette p, double h) => Container(
@@ -238,75 +275,6 @@ class _ClockModePageState extends State<ClockModePage> {
           child: CustomPaint(painter: _FlagPainter()),
         ),
       );
-
-  Widget _hamClockLine(String label, String time, Color color, String zone,
-      double fs, bool compact) =>
-      Row(children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              color: color,
-              child: Text(label,
-                  style: TextStyle(
-                      color: const Color(0xFF06121C),
-                      fontSize: (compact ? 10 : 13) * fs,
-                      fontWeight: FontWeight.w800)),
-            ),
-            const SizedBox(height: 2),
-            Text(zone,
-                style: _font(const _Palette(Color(0xFF070B10), Color(0xFF8FA6BB),
-                    Color(0xFF8FA6BB), Color(0xFF8FA6BB)), 9 * fs,
-                    c: Color(0xFF8FA6BB))),
-          ],
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(time,
-                style: TextStyle(
-                    color: color,
-                    fontSize: (compact ? 58 : 86) * fs,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    shadows: [Shadow(color: color.withValues(alpha: 0.45), blurRadius: 12)])),
-          ),
-        ),
-      ]);
-
-  Widget _statCard(String label, String value, Color color, double fs, bool compact) =>
-      Container(
-        padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 4 : 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: color.withValues(alpha: 0.45)),
-        ),
-        child: Row(children: [
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(value,
-                  style: TextStyle(
-                      color: color,
-                      fontSize: (compact ? 28 : 40) * fs,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()])),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Text(label,
-              style: _font(const _Palette(Color(0xFF070B10), Color(0xFF9FB3C8),
-                  Color(0xFF9FB3C8), Color(0xFF9FB3C8)), (compact ? 9 : 11) * fs,
-                  c: const Color(0xFF9FB3C8), w: FontWeight.w700, spacing: 1)),
-        ]),
-      );
-
-  static const _bands = ['40m', '30m', '20m', '17m', '15m', '12m', '10m'];
 
   Widget _bandChips(HfNow? hf, double fs, bool compact) {
     String cond(String band) {
