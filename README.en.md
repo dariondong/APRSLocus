@@ -141,7 +141,7 @@ Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](h
 | **Android** | ✅ Full | Android 5.0+, direct APK install |
 | **Windows** | ✅ Full | Portable single EXE + Inno Setup installer |
 | **iOS** | 🧪 Buildable | CI builds (unsigned); sign & deploy yourself |
-| **Linux** | 🔧 Ready | Flutter Linux runner configured |
+| **Linux** | 📦 Deepin 25 | Native amd64 / arm64 DEB installers |
 | **macOS** | 🔧 Ready | Flutter macOS runner configured |
 | **Web** | 🔧 Ready | WebSocket to APRS-IS; auto-location not yet (manual coords supported) |
 
@@ -159,6 +159,13 @@ Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](h
 ### Windows
 1. Download `APRSlocus-<version>-setup.exe` (Inno Setup) or the portable single EXE
 2. Double-click to run, no extra dependencies
+
+### Linux (Deepin 25)
+1. Run `dpkg --print-architecture` and download the matching `APRSLocus_<version>_deepin25_amd64.deb` (Intel / AMD 64-bit) or `APRSLocus_<version>_deepin25_arm64.deb` (ARM 64-bit).
+2. In the download directory, run `sudo apt install ./APRSLocus_*_deepin25_$(dpkg --print-architecture).deb`; APT resolves runtime dependencies. Keep only the version you intend to install in that directory.
+3. Open APRSLocus from the application menu or run `aprslocus`. Use the same install command to upgrade; `sudo apt remove aprslocus` uninstalls without actively deleting user settings.
+
+For serial access, check the group owning `/dev/ttyUSB*` / `/dev/ttyACM*`; usually `sudo usermod -aG dialout "$USER"` followed by signing out and back in is sufficient. Do not run the app as root or make devices world-writable. Install `libhamlib-utils` for local rigctld, or connect to an existing remote instance. Linux has no native live sound-card capture/playback backend yet; packaging does not add sound-card soft-TNC support. Existing serial/TCP KISS and APRS-IS paths are unchanged. Upgrade Linux manually using DEBs, not the Android/Windows in-app installer. Other distributions are not compatibility-tested.
 
 ---
 
@@ -258,7 +265,7 @@ Full **37 official symbol tables, 3571 standard icons**, all rendered from bundl
 | **Radio control** | Hamlib rigctld over TCP (can reuse a running instance) |
 | **Location** | Android FusedLocationProvider + foreground service |
 | **i18n** | flutter_localizations + ARB (Simplified Chinese / Traditional Chinese / English) |
-| **CI / Release** | GitHub Actions (Windows / Android / iOS builds + auto release) |
+| **CI / Release** | GitHub Actions (Windows / Android / iOS / dual-architecture Deepin 25 builds + auto release) |
 
 ---
 
@@ -338,6 +345,24 @@ flutter build apk --release
 # Artifact: build/app/outputs/flutter-apk/app-release.apk
 ```
 
+### Build Linux DEBs (Deepin 25)
+Build natively on the matching architecture of Deepin 25; never relabel an amd64 binary as arm64.
+
+```bash
+sudo apt update
+sudo apt install ca-certificates curl git unzip xz-utils clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev liblzma-dev libstdc++-12-dev python3 dpkg-dev binutils
+bash tool/setup_linux_flutter.sh "$HOME/flutter-aprslocus"
+export PATH="$HOME/flutter-aprslocus/bin:$PATH"
+flutter pub get
+arch=$(dpkg --print-architecture)
+case "$arch" in amd64) target=x64 ;; arm64) target=arm64 ;; *) exit 1 ;; esac
+flutter build linux --release --target-platform "linux-$target"
+python3 tool/make_deb.py --arch "$arch"
+# Output: output/linux/*.deb and *.deb.sha256
+```
+
+Versions come from `pubspec.yaml`, including the build number; prereleases use Debian's `~` ordering. Packaging checks every ELF architecture, retains Flutter assets/plugins/SQLite, and derives runtime dependencies with `dpkg-shlibdeps`. The [Linux workflow](.github/workflows/linux-build.yml) uses digest-pinned official Deepin 25 containers on native amd64/arm64 runners, including installation and unprivileged desktop startup checks. Flutter is bootstrapped from a pinned source revision so arm64 does not rely on x64-only Linux SDK archives. The workflow also supports manual builds.
+
 ### One-Click Package (Windows PowerShell)
 ```bash
 # Sync version + build APK / installer + Inno Setup
@@ -351,7 +376,7 @@ flutter build ios --release --no-codesign
 
 ### Versioning
 - App version lives in `pubspec.yaml` (`version: 2.2.20+20220`)
-- Pushing a `v*` tag triggers [GitHub Actions](.github/workflows/build-release.yml) to build Windows / Android / iOS and publish a Release; changelog auto-extracted from `CHANGELOG.md`
+- Pushing a `v*` tag triggers [GitHub Actions](.github/workflows/build-release.yml) to build Windows / Android / iOS / Deepin 25 (amd64 and arm64) and publish a Release; changelog auto-extracted from `CHANGELOG.md`
 
 ---
 

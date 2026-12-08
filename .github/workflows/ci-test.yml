@@ -28,6 +28,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Check Linux packaging
+        run: python3 tool/check_linux_packaging.py
+
       # 备份白名单与代码里真实读写的偏好键必须一致。
       # 「新增偏好忘了归入备份分组」不会让编译失败、也不会让测试失败，
       # 只会在用户换机那天丢一项设置，所以放在 CI 里每次推都查。
@@ -712,6 +715,11 @@ jobs:
             exit 1
           fi
           echo "analyze ok (忽略 $known_lines 处 vector_map 已知误报)"
+
+  build-linux:
+    name: Build Linux DEB
+    uses: ./.github/workflows/linux-build.yml
+    secrets: inherit
 
   build-windows:
     name: Build Windows
