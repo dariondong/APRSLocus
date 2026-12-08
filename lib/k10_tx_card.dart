@@ -474,6 +474,19 @@ class _K10InteropCardState extends State<K10InteropCard> {
               enabled: st.k10ForwardArmed ||
                   (st.k10.connected && st.k10Mode == 'app'),
               onChanged: st.armK10Forwarding, color: C.blue),
+          if (st.k10Mode == 'app')
+            Builder(builder: (context) {
+              final pre = int.tryParse(st.k10.aprsSettings.lastSnapshot?.config
+                          .value(K10AprsField.preamble) ??
+                      '') ??
+                  0;
+              return SettingsHint(
+                pre > 0 && pre < 300
+                    ? '电台前导只有 $pre ms，射频可能解不出来；到「电台 APRS 设置」调到 300 ms 以上。'
+                    : '原生消息的自动回复、消息编号与回复文本在「电台 APRS 设置 → 消息」里配置。',
+                color: C.slate,
+              );
+            }),
           if (!st.k10ForwardArmed && st.k10RfBlockers.isNotEmpty)
             SettingsHint(
               st.k10RfBlockers.map((b) => _rfBlockTextTop(s, b)).join(' · '),

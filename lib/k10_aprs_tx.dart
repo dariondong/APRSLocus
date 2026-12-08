@@ -52,6 +52,12 @@ class K10AprsTx {
         )) {
       throw const K10AprsInputError(K10AprsField.path);
     }
+    // K10 的发射前导来自电台配置（0x0C）。低于 100ms 时对端解调器来不及
+    // 锁定，射频上能听到载波却解不出帧 —— 直接拦下比发一包废信号好。
+    if (int.tryParse(config.value(K10AprsField.preamble)) case final p?
+        when p > 0 && p < 100) {
+      throw const K10AprsInputError(K10AprsField.preamble);
+    }
     final frame = Ax25.encodeUi(
       source: source,
       dest: dest,

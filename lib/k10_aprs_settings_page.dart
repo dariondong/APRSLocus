@@ -726,7 +726,9 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           _field(s, field, suffix: 'MHz', keyboard: decimal),
         _choice(s, K10AprsField.bandwidth, ['25 kHz', '12.5 kHz']),
         _choice(s, K10AprsField.power, [s.k10AprsLow, s.k10AprsHigh]),
-        _field(s, K10AprsField.preamble, hint: '30–1000 ms', keyboard: number),
+        _field(s, K10AprsField.preamble,
+            hint: '30–1000 ms；低于 100 ms 会拒绝发射，建议 300 ms',
+            keyboard: number),
         _choice(s, K10AprsField.toneType, [
           s.k10AprsOff,
           'CTCSS',
