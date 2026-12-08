@@ -36,6 +36,7 @@ class K10AprsSnapshot {
   final K10AprsConfig config;
 
   bool get writable => version == '8.01.49' || version == 'K10V7';
+  bool get supportsReboot => version == '8.01.49';
   bool get supportsTx => version == '8.01.49';
 }
 
@@ -48,6 +49,10 @@ class K10AprsCps {
   static const _blockSize = 128;
   static const _replyTimeout = Duration(seconds: 4);
   static const _spacing = Duration(milliseconds: 120);
+  static const _rebootDelay = Duration(seconds: 1);
+  static final _rebootFrame = UvK10Framing.encodeCps(
+    Uint8List.fromList([0xDD, 0x05, 0, 0]),
+  );
   final String? Function() _peer;
   final void Function(Uint8List) _send;
   final _sendClock = Stopwatch();
@@ -55,6 +60,7 @@ class K10AprsCps {
   bool _busy = false;
   bool _txUncertain = false;
   ({int command, int? address, Completer<Uint8List> result})? _pending;
+  Completer<void>? _rebootWrite;
 
   bool get busy => _busy;
   K10AprsSnapshot? _lastSnapshot;
@@ -76,11 +82,20 @@ class K10AprsCps {
 
   void writeFailed() => _reject(K10AprsFailure.transport);
 
+  void acceptWriteAck(int size) {
+    final write = _rebootWrite;
+    if (size == _rebootFrame.length && write != null && !write.isCompleted) {
+      write.complete();
+    }
+  }
+
   void _reject(K10AprsFailure error) {
     final pending = _pending;
     if (pending != null && !pending.result.isCompleted) {
       pending.result.completeError(error);
     }
+    final write = _rebootWrite;
+    if (write != null && !write.isCompleted) write.completeError(error);
   }
 
   void acceptReply(Uint8List body) {
@@ -160,6 +175,31 @@ class K10AprsCps {
     });
   }
 
+  Future<void> rebootAfterSave(K10AprsSnapshot snapshot) => _run((session) async {
+    if (!snapshot.supportsReboot) throw K10AprsFailure.unsupported;
+    if (!isCurrent(snapshot) || !identical(snapshot, _lastSnapshot)) {
+      throw K10AprsFailure.conflict;
+    }
+    await Future<void>.delayed(_rebootDelay);
+    _ensureSession(session);
+    final written = Completer<void>();
+    _rebootWrite = written;
+    final acknowledgement = written.future.timeout(
+      _replyTimeout,
+      onTimeout: () => throw K10AprsFailure.timeout,
+    );
+    try {
+      try {
+        _send(_rebootFrame);
+      } catch (_) {
+        writeFailed();
+      }
+      await acknowledgement;
+    } finally {
+      _rebootWrite = null;
+    }
+  });
+
   Future<void> syncPosition(K10AprsSnapshot snapshot, K10AprsPhoneFix fix) =>
       _run((session) async {
         await _checkSnapshot(session, snapshot);
@@ -235,6 +275,12 @@ class K10AprsCps {
     }
   }
 
+  void _ensureSession(_Session session) {
+    if (session.generation != _generation || session.peer != _peer()) {
+      throw K10AprsFailure.disconnected;
+    }
+  }
+
   Future<Uint8List> _exchange(
     _Session session,
     Uint8List body,
@@ -247,9 +293,7 @@ class K10AprsCps {
     if (_sendClock.isRunning && wait > Duration.zero) {
       await Future<void>.delayed(wait);
     }
-    if (session.generation != _generation || session.peer != _peer()) {
-      throw K10AprsFailure.disconnected;
-    }
+    _ensureSession(session);
     if (allowed != null && !allowed()) throw K10AprsFailure.txCancelled;
     final result = Completer<Uint8List>();
     _pending = (command: response, address: address, result: result);

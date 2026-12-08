@@ -1631,6 +1631,10 @@
     }
   },
   "k10AprsSaved": "已保存并读回校验。按机身 EXIT 返回主屏以应用设置。",
+  "k10AprsWriteAndReboot": "保存并重启",
+  "k10AprsRebootHint": "读回校验通过后，APP 会请求电台重启以应用设置，蓝牙会断开。选择手机位置时，重连后请重新同步定位。",
+  "k10AprsRebootSent": "已校验保存并发送重启命令。请确认电台回到主屏，再连接蓝牙。",
+  "k10AprsRebootUnconfirmed": "设置已保存。重启命令的发送未确认，请手动重启电台以应用设置。",
   "k10AprsBeacon": "信标设置",
   "k10AprsFormat": "信标格式",
   "k10AprsSource": "信标位置来源",

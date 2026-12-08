@@ -3426,6 +3426,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saved and verified. Press EXIT on the radio to return to the home screen and apply the settings.';
 
   @override
+  String get k10AprsWriteAndReboot => 'Save and restart';
+
+  @override
+  String get k10AprsRebootHint =>
+      'After verifying the saved settings, the app requests a radio restart and disconnects Bluetooth. If you use phone position, sync your location again after reconnecting.';
+
+  @override
+  String get k10AprsRebootSent =>
+      'Settings verified. Restart command sent. Check that the radio returns to its home screen, then reconnect Bluetooth.';
+
+  @override
+  String get k10AprsRebootUnconfirmed =>
+      'Settings saved. Delivery of the restart command could not be confirmed. Restart the radio manually to apply the settings.';
+
+  @override
   String get k10AprsBeacon => 'Beacon settings';
 
   @override

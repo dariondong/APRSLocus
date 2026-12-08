@@ -3277,6 +3277,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10AprsSaved => '已儲存並讀回驗證。按機身 EXIT 返回主畫面以套用設定。';
 
   @override
+  String get k10AprsWriteAndReboot => '保存并重启';
+
+  @override
+  String get k10AprsRebootHint =>
+      '读回校验通过后，APP 会请求电台重启以应用设置，蓝牙会断开。选择手机位置时，重连后请重新同步定位。';
+
+  @override
+  String get k10AprsRebootSent => '已校验保存并发送重启命令。请确认电台回到主屏，再连接蓝牙。';
+
+  @override
+  String get k10AprsRebootUnconfirmed => '设置已保存。重启命令的发送未确认，请手动重启电台以应用设置。';
+
+  @override
   String get k10AprsBeacon => '信標設定';
 
   @override
@@ -14896,6 +14909,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10AprsSaved => '已儲存並讀回驗證。按機身 EXIT 返回主畫面以套用設定。';
+
+  @override
+  String get k10AprsWriteAndReboot => '儲存並重新啟動';
+
+  @override
+  String get k10AprsRebootHint =>
+      '讀回驗證通過後，APP 會要求電台重新啟動以套用設定，藍牙會中斷。若選擇手機位置，請在重新連線後同步定位。';
+
+  @override
+  String get k10AprsRebootSent => '已驗證儲存結果並傳送重新啟動指令。請確認電台返回主畫面，再連線藍牙。';
+
+  @override
+  String get k10AprsRebootUnconfirmed => '設定已儲存。重新啟動指令的傳送未獲確認，請手動重新啟動電台以套用設定。';
 
   @override
   String get k10AprsBeacon => '信標設定';

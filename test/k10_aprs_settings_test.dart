@@ -41,7 +41,10 @@ class _CpsRadio extends K10TestTransport {
   bool dropTxReply = false;
   int session = 0;
   bool dropWrites = false;
+  bool failRebootWrite = false;
+  bool closeBeforeRebootAck = false;
   bool sendBeacon = false;
+  K10AprsConfig? bootConfig;
 
   void _answer(Uint8List wire) {
     final body = Uint8List.sublistView(wire, 4, wire.length - 4);
@@ -59,6 +62,20 @@ class _CpsRadio extends K10TestTransport {
       result = Uint8List(56)
         ..setRange(4, 4 + version.length, version.codeUnits);
       result[20] = password ? 1 : 0;
+    } else if (command == 0x05DD) {
+      expect(body.length, 4);
+      if (failRebootWrite) {
+        onTxFailed!('write-failed');
+      } else {
+        bootConfig = K10AprsConfig(data);
+        if (closeBeforeRebootAck) {
+          connected = false;
+          onClosed!();
+        } else {
+          onTxAck!(wire.length);
+        }
+      }
+      return;
     } else if (command == 0x02DD) {
       expect(body.length, 136);
       final length = view.getUint16(4, Endian.little);
@@ -150,6 +167,9 @@ class _SettingsState extends ChangeNotifier implements AppState {
   void noteK10Tx(String tnc2, {String kind = 'position', String? info}) {}
 
   @override
+  void adoptK10Link(bool up) => notifyListeners();
+
+  @override
   bool ensureRfConsent([VoidCallback? then]) => true;
 
   @override
@@ -221,7 +241,7 @@ void main() {
     expect(K10AprsConfig(bytes).value(K10AprsField.longitude), isEmpty);
   });
 
-  testWidgets('读取固定位置并显示 APP 实时定位，填入只改草稿且保存后可读回', (tester) async {
+  testWidgets('填入固定位置只改草稿，保存校验后重启电台', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final radio = _CpsRadio();
     ByteData.sublistView(radio.data)
@@ -269,16 +289,26 @@ void main() {
     expect(radio.data[5], 0);
     expect(radio.writes, isEmpty);
     expect(radio.transmitted, isEmpty);
-    final save = find.text(strings.k10AprsWrite).first;
+    final source = find.widgetWithText(SettingsChoice<int>, strings.k10AprsSource);
+    await tester.ensureVisible(source);
+    tester.widget<SettingsChoice<int>>(source).onChanged(1);
+    await tester.pumpAndSettle();
+    final save = find.text(strings.k10AprsWriteAndReboot).first;
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();
     await tester.tap(save);
     await _pumpRadio(tester);
     expect(radio.data[0x20], 'S'.codeUnitAt(0));
     expect(radio.data[0x21], 'W'.codeUnitAt(0));
-    expect(radio.data[5], 0);
+    expect(radio.data[5], 1);
     expect(fieldValue(K10AprsField.latitude, 3), '-31.205760');
     expect(fieldValue(K10AprsField.longitude, 3), '-120.817000');
+    expect(radio.commands.sublist(radio.commands.length - 3), [0x02C5, 0x02C3, 0x05DD]);
+    expect(radio.bootConfig!.value(K10AprsField.source), '1');
+    expect(radio.bootConfig!.value(K10AprsField.latitude), '-31.205760');
+    expect(link.connected, isFalse);
+    expect(link.aprsSettings.lastSnapshot, isNull);
+    expect(find.text(strings.k10AprsRebootSent), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await link.disconnect();
     state.dispose();
@@ -558,13 +588,41 @@ void main() {
     await tester.ensureVisible(beacon);
     await tester.tap(beacon);
     await tester.pumpAndSettle();
-    final save = find.text(strings.k10AprsWrite).first;
+    final save = find.text(strings.k10AprsWriteAndReboot).first;
     await tester.ensureVisible(save);
     await tester.tap(save);
     await _pumpRadio(tester);
     expect(radio.data[6], 28);
     expect(radio.writes, [K10AprsConfig.address]);
+    expect(radio.commands.last, 0x05DD);
     expect(picker, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await link.disconnect();
+    state.dispose();
+  });
+
+  testWidgets('读回不一致时不发送重启命令，保存失败提示保留', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio()..dropWrites = true;
+    final link = K10Link(transport: radio);
+    final state = _SettingsState(link);
+    await link.connect(k10TestRadio);
+    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
+    await tester.tap(find.text(strings.k10AprsRead));
+    await _pumpRadio(tester);
+    await tester.tap(find.text(strings.k10AprsBeacon));
+    await tester.pumpAndSettle();
+    final source = find.widgetWithText(SettingsChoice<int>, strings.k10AprsSource);
+    tester.widget<SettingsChoice<int>>(source).onChanged(1);
+    await tester.pumpAndSettle();
+    final save = find.text(strings.k10AprsWriteAndReboot).first;
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await _pumpRadio(tester);
+    expect(radio.writes, [K10AprsConfig.address]);
+    expect(radio.commands, isNot(contains(0x05DD)));
+    expect(find.text(strings.k10AprsUncertain), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await link.disconnect();
     state.dispose();
@@ -693,6 +751,64 @@ void main() {
       );
       expect(radio.writes, [0x1E000]);
       expect(radio.data[0x24], 0);
+    });
+
+    test('重启发送失败或蓝牙先断开时，保留已校验的配置', () async {
+      for (final closesFirst in [false, true]) {
+        final radio = _CpsRadio()
+          ..failRebootWrite = !closesFirst
+          ..closeBeforeRebootAck = closesFirst;
+        final link = K10Link(transport: radio);
+        await link.connect(k10TestRadio);
+        final original = await link.aprsSettings.read();
+        final saved = await link.aprsSettings.save(original, {
+          K10AprsField.source: '1',
+        });
+        await expectLater(
+          link.rebootAfterAprsSave(saved),
+          throwsA(closesFirst ? K10AprsFailure.disconnected : K10AprsFailure.transport),
+        );
+        expect(radio.commands.where((command) => command == 0x05DD), hasLength(1));
+        expect(radio.data[5], 1);
+        expect(link.connected, !closesFirst);
+        expect(link.aprsSettings.busy, isFalse);
+        await link.disconnect();
+      }
+    });
+
+    test('重启等待期间更换连接时，不向任何电台发送重启', () async {
+      final radio = _CpsRadio();
+      final link = K10Link(transport: radio);
+      await link.connect(k10TestRadio);
+      final original = await link.aprsSettings.read();
+      final saved = await link.aprsSettings.save(original, {
+        K10AprsField.source: '1',
+      });
+      final result = expectLater(
+        link.rebootAfterAprsSave(saved),
+        throwsA(K10AprsFailure.disconnected),
+      );
+      await link.disconnect();
+      await link.connect(k10TestRadio);
+      await result;
+      expect(radio.commands, isNot(contains(0x05DD)));
+      expect(link.connected, isTrue);
+      await link.disconnect();
+    });
+
+    test('仅验证过的原厂固件支持重启命令', () async {
+      for (final version in ['K10V7', '8.02.16']) {
+        final radio = _CpsRadio(version: version);
+        final link = K10Link(transport: radio);
+        await link.connect(k10TestRadio);
+        final snapshot = await link.aprsSettings.read();
+        await expectLater(
+          link.rebootAfterAprsSave(snapshot),
+          throwsA(K10AprsFailure.unsupported),
+        );
+        expect(radio.commands, isNot(contains(0x05DD)));
+        await link.disconnect();
+      }
     });
 
     test('手机度分坐标只随明确同步动作发送', () async {

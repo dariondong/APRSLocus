@@ -3313,6 +3313,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10AprsSaved => '保存して読み戻しを確認しました。無線機の EXIT でホーム画面に戻ると設定が反映されます。';
 
   @override
+  String get k10AprsWriteAndReboot => '保存して再起動';
+
+  @override
+  String get k10AprsRebootHint =>
+      '保存内容を確認した後、アプリは無線機に再起動を要求し、Bluetooth を切断します。スマートフォンの位置を使う場合は、再接続後に位置情報を同期してください。';
+
+  @override
+  String get k10AprsRebootSent =>
+      '保存内容を確認し、再起動コマンドを送信しました。無線機がホーム画面に戻ったことを確認してから Bluetooth を再接続してください。';
+
+  @override
+  String get k10AprsRebootUnconfirmed =>
+      '設定は保存されました。再起動コマンドの送信を確認できなかったため、無線機を手動で再起動して設定を反映してください。';
+
+  @override
   String get k10AprsBeacon => 'ビーコン設定';
 
   @override

@@ -429,11 +429,11 @@ class BleTncManager(
             status: Int,
         ) {
             main.post {
-                if (g == null || g !== gatt) return@post
+                if (g == null || g !== gatt || !writing) return@post
                 writeSeq++
                 writing = false
                 if (status == BluetoothGatt.GATT_SUCCESS) {
-                    emit(mapOf("type" to "txok", "size" to (ch?.value?.size ?: 0)))
+                    emit(mapOf("type" to "txok", "size" to activeChunkSize))
                 } else {
                     emit(mapOf("type" to "txfail", "message" to "BLE 写入失败（$status）"))
                 }
@@ -552,8 +552,9 @@ class BleTncManager(
         val seq = ++writeSeq
         try {
             c.value = next
+            val k10Write = c.uuid == K10_WRITE_CHAR && c.service?.uuid == K10_SERVICE
             // 优先无应答写（更快）；不支持则退回普通写
-            if (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) {
+            if (!k10Write && c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) {
                 c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
             } else {
                 c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
@@ -570,10 +571,15 @@ class BleTncManager(
                 main.postDelayed({
                     if (writing && writeSeq == seq) {
                         writing = false
-                        emit(mapOf("type" to "txok", "size" to activeChunkSize))
-                        pumpWrite()
+                        if (k10Write) {
+                            emit(mapOf("type" to "txfail", "message" to "BLE 写入应答超时"))
+                            disconnect()
+                        } else {
+                            emit(mapOf("type" to "txok", "size" to activeChunkSize))
+                            pumpWrite()
+                        }
                     }
-                }, 150)
+                }, if (k10Write) 2000L else 150L)
             }
         } catch (_: SecurityException) {
             writing = false
