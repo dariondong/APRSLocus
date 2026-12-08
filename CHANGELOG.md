@@ -1,5 +1,37 @@
 # 更新日志
 
+## [2.2.46] - 2026-12-09
+
+### 调整 / 新增
+
+- **K10 整理成可发射的一等链路**：连接后进入数据来源，位置/消息链路都能选它；
+- **App 消息可走 K10**：消息、群聊、位置点、ACK 都按电台配置的呼号/路径组帧发射，受 67 字符限制；
+- **防重复发射**：K10 被选为 App 位置/消息链路后，它自己的独立定时器与跟随发射暂停，避免同一帧发两次；发射卡会提示；
+- **链路摘要**：K10 不再固定显示「只读」，按是否参与发射显示；
+- **前导保护**：电台前导低于 100ms 拒绝发射，低于 300ms 提示；避免发出能听到载波却解不出的信号；
+- 原生消息的自动回复、消息编号、回复文本仍在「电台 APRS 设置 → 消息」配置。
+
+### 说明
+
+- K10 发射前提不变：App 计时模式、原厂 8.01.49、已读取配置、射频授权；
+- 这版没有真机验证，建议先小范围试：前导 300ms → 消息链路选 K10 发一条 → 看对端 ACK → 再试信标。
+
+## [2.2.46] - 2026-12-09 (English)
+
+### Changed / Added
+
+- **K10 is now a first-class transmitting link**: once connected it joins the data sources and can be picked for position or message traffic.
+- **App messages over K10**: messages, group chat, location points and ACKs are framed with the radio's callsign/path and sent from the app side, limited to 67 characters.
+- **No double transmission**: when K10 is the app's position/message link, its own timer and follow-beacon pause so the same frame is not sent twice; the transmit card says so.
+- **Link summary**: K10 is no longer always marked read-only; it shows TX when it participates.
+- **Preamble guard**: transmissions are refused below 100 ms and warned below 300 ms, to avoid signals that carry a tone but never decode.
+- Native message auto-reply, message ID and reply text remain under "Radio APRS settings → Messages".
+
+### Note
+
+- K10 TX still requires app-timer mode, stock 8.01.49, a read config and RF consent.
+- Not verified on hardware; test small first: preamble 300 ms → set messages to K10 → send one and check the remote ACK → then try beacons.
+
 ## [2.2.45] - 2026-12-08
 
 ### 修复
