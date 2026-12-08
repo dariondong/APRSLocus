@@ -1,5 +1,29 @@
 # 更新日志
 
+## [2.2.41] - 2026-12-08
+
+### 新增 / 调整
+
+- **时钟模式入口移到主界面**：经典布局与 2.0 顶栏各加一颗时钟按钮，不再藏在「设置 → 显示」。
+- **HamClock 仪表盘布局（默认）**：国旗 + 呼号 + 网格、UTC 青色 / 本地洋红双大钟、SFI / Sunspots / K / A 指数卡、40m–10m 波段色块；按 V1 方案去掉七天日出日落，时钟与指数卡放大，波段压成底部一条色带。
+- 经典双栏 / 极简大字 / 复古指针面板与深空黑 / 琥珀风格保留。
+
+### 修复
+
+- **AX.25 链路自检误报**：自检报文的中继本没有 `*`，而 2.2.37 起编解码按真实 H 位走、不再补 `*`，旧断言仍期待 `WIDE1-1*,WIDE2-1*`，导致「协议回路」必失败。现已与报文对齐，链路本身没有被改动。
+
+## [2.2.41] - 2026-12-08 (English)
+
+### Added / Changed
+
+- **Clock mode entry moved to the main screen**: a clock button in both the classic and 2.0 top bars, instead of hiding under Settings → Display.
+- **HamClock-style layout (default)**: flag + callsign + grid; cyan UTC and magenta local clocks; SFI / Sunspots / K / A cards; 40m–10m band chips. The seven-day sunrise/sunset strip is gone (V1): clocks and cards are larger and the bands become a bottom rail.
+- Classic columns, minimal and retro layouts plus deep-space/amber styles remain available.
+
+### Fixed
+
+- **AX.25 link self-test false failure**: the test frame's digipeaters have no `*`, but since 2.2.37 the codec follows real H bits and no longer adds `*`; the old assertion still expected `WIDE1-1*,WIDE2-1*`, so the protocol loopback always failed. The assertion now matches the frame; the link itself was never changed.
+
 ## [2.2.40] - 2026-12-08
 
 ### 新增 / 调整
