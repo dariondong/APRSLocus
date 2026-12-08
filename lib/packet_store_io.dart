@@ -25,6 +25,8 @@ class SqlitePacketStore implements PacketStore {
   final int maxRows;
 
   Database? _db;
+  Future<void>? _opening;
+  String? lastError;
   final List<Map<String, Object?>> _pending = [];
   Timer? _flushTimer;
 
@@ -33,13 +35,33 @@ class SqlitePacketStore implements PacketStore {
 
   @override
   Future<void> init() async {
+    try {
+      await _init();
+    } catch (e) {
+      lastError = '$e';
+      rethrow;
+    }
+  }
+
+  Future<void> _init() async {
     if (_db != null) return;
+    final opening = _opening;
+    if (opening != null) return opening;
     if (!Platform.isAndroid && !Platform.isIOS) {
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfi;
     }
-    final path = _pathOverride ??
-        p.join((await getApplicationSupportDirectory()).path, 'packets.db');
+    final dir = await getApplicationSupportDirectory();
+    await dir.create(recursive: true);
+    final path = _pathOverride ?? p.join(dir.path, 'packets.db');
+    _opening = _open(path);
+    await _opening;
+    _opening = null;
+    await prune(keepDays: keepDays, maxRows: maxRows);
+    await _flush();
+  }
+
+  Future<void> _open(String path) async {
     _db = await openDatabase(
       path,
       version: 1,
@@ -59,12 +81,11 @@ CREATE TABLE packets(
         await db.execute('CREATE INDEX idx_packets_source ON packets(source)');
       },
     );
-    await prune(keepDays: keepDays, maxRows: maxRows);
   }
 
   @override
   Future<void> insert(Packet packet) async {
-    if (_db == null) return;
+    // DB 还没开好也先入队：启动最初几秒的包不能丢。
     _pending.add({
       'at': packet.time.millisecondsSinceEpoch,
       'raw': packet.raw,
@@ -74,6 +95,10 @@ CREATE TABLE packets(
       'source': packet.source,
       'info': packet.info,
     });
+    if (_db == null) {
+      unawaited(init());
+      return;
+    }
     // 收包洪峰时一包一次写盘太贵：攒 1 秒批量提交。
     _flushTimer ??= Timer(const Duration(seconds: 1), _flush);
     if (_pending.length >= 200) await _flush();

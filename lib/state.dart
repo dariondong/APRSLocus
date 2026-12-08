@@ -12721,6 +12721,12 @@ class AppState extends ChangeNotifier {
   /// 数据包历史（SQLite）。Web 上是空实现，退回纯内存。
   final PacketStore packetStore = createPacketStore();
 
+  /// 历史库最近一次打开失败的原因（界面/日志用；null = 正常）。
+  String? packetHistoryError;
+
+  /// 本次启动从历史库接回内存的条数。
+  int packetHistoryLoaded = 0;
+
   /// 启动时把最近的历史包接回内存列表：重启不再清零。
   Future<void> _initPacketHistory() async {
     try {
@@ -12735,12 +12741,15 @@ class AppState extends ChangeNotifier {
           .toList()
         ..sort((a, b) => b.time.compareTo(a.time));
       packets.addAll(add);
+      packetHistoryLoaded = add.length;
       if (packets.length > maxPackets) {
         packets.removeRange(maxPackets, packets.length);
       }
       _notifyRx();
-    } catch (_) {
-      // 数据库坏了也不能影响收发：静默退回内存模式。
+    } catch (e) {
+      // 数据库坏了也不能影响收发，但要留痕：否则「历史不显示」无从排查。
+      packetHistoryError = '$e';
+      _log(LogLevel.warn, '数据包历史', '打开失败：$e');
     }
   }
 
