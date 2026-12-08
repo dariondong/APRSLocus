@@ -1,5 +1,29 @@
 # 更新日志
 
+## [2.2.42] - 2026-12-08
+
+### 调整
+
+- **时钟模式按 G 方案重做**：左 UTC 大号 + 本地强调色，右 SFI / Sunspots / K / A 四行细分隔指数，底部 40m–10m 波段细色条；去掉发光、艳色卡片、七日日出日落。
+- **国旗修正**：规范比例绘制，大星 + 四颗小星，各有一角朝向大星中心。
+
+### 修复
+
+- **时钟不自动走时**：页面此前只监听传播数据版本，时间要等点击触发重绘才变；现在每秒自动刷新，与点击无关。
+- **AX.25 链路自检误报**：自检报文的中继没有 `*`，编解码按真实 H 位走之后旧断言仍期待 `WIDE1-1*,WIDE2-1*`，导致协议回路必失败；断言已与报文对齐，链路本身未改。
+
+## [2.2.42] - 2026-12-08 (English)
+
+### Changed
+
+- **Clock board redesigned (option G)**: large UTC with an accented local clock on the left, four hairline-separated indices (SFI / Sunspots / K / A) on the right, and a thin 40m–10m band rail at the bottom; the glow, loud colour cards and seven-day sunrise/sunset strip are gone.
+- **Flag drawing fixed**: proper proportions — one large star and four smaller stars, each pointing a corner at the large star.
+
+### Fixed
+
+- **Clock did not tick by itself**: the page only listened to the propagation notifier, so the time only changed after a tap-triggered rebuild; it now updates every second, independent of taps.
+- **AX.25 link self-test false failure**: the test frame's digipeaters carry no `*`, but the codec follows real H bits now while the old assertion still expected `WIDE1-1*,WIDE2-1*`; the assertion matches the frame again and the link itself was never changed.
+
 ## [2.2.41] - 2026-12-08
 
 ### 新增 / 调整
