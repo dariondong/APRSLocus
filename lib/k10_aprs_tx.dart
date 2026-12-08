@@ -71,6 +71,13 @@ class K10AprsTx {
     );
   }
 
+  /// 用当前电台配置包一条已组好的信息字段（消息 / ACK 等）。
+  ///
+  /// 消息页组的是 TNC2 整行；K10 发射要的是 AX.25 字节，且报头必须用
+  /// 电台里那套呼号/路径，所以这里只替换信息字段，报头由 [config] 重建。
+  static K10AprsPacket raw(K10AprsConfig config, String info) =>
+      _packet(config, info);
+
   static K10AprsPacket beacon(
     K10AprsConfig config,
     double latitude,

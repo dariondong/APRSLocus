@@ -4380,6 +4380,7 @@ class AppState extends ChangeNotifier {
     srcAcn,
     srcTnc,
     srcAudio,
+    srcK10,
   };
 
   /// 某个来源能否发射
@@ -4403,6 +4404,15 @@ class AppState extends ChangeNotifier {
   ///
   String pathFor(String src) {
     final s0 = _normalizeSrc(src);
+    if (s0 == srcK10) {
+      final cfg = k10.aprsSettings.lastSnapshot?.config;
+      if (cfg == null) return apalocToCall;
+      final dest = cfg.value(K10AprsField.destination).trim().toUpperCase();
+      final ssid = int.tryParse(cfg.value(K10AprsField.destinationSsid)) ?? 0;
+      final toCall = ssid == 0 ? dest : '$dest-$ssid';
+      final p = cfg.value(K10AprsField.path).trim();
+      return p.isEmpty ? toCall : '$toCall,$p';
+    }
     if (s0 != srcTnc && s0 != srcAudio) return '$apalocToCall,TCPIP*';
     // APRS 卫星模式：射频报文改走卫星路径（默认 ARISS）。
     // 只覆盖 TNC / 音频这两条射频来源，APRS-IS 仍是 APALOC,TCPIP*。
@@ -10415,6 +10425,36 @@ class AppState extends ChangeNotifier {
       }
       return err;
     }
+    if (src == srcK10) {
+      final snapshot = k10.aprsSettings.lastSnapshot;
+      if (k10Mode != 'app' || snapshot == null || !k10.connected) {
+        _log(LogLevel.warn, 'K10', '消息未发：需要 App 计时模式 + 已读取配置 + 已连接');
+        return 'not-ready';
+      }
+      if (!hasConsent(ConsentScope.rf) || blacklistHit != null || versionBlocked) {
+        _log(LogLevel.warn, 'K10', '消息未发：缺少射频发射授权或呼号被拦截');
+        return 'not-ready';
+      }
+      final colon = raw.indexOf(':');
+      if (colon < 0) return 'send-failed';
+      try {
+        final packet = K10AprsTx.raw(snapshot.config, raw.substring(colon + 1));
+        unawaited(k10.aprsSettings
+            .transmit(snapshot, packet.bytes,
+                allowed: () => k10Mode == 'app' && k10.connected)
+            .then((_) => noteK10Tx(packet.preview))
+            .catchError((Object e) {
+          _log(LogLevel.warn, 'K10', '消息发送失败（$e）');
+        }));
+        return null;
+      } on K10AprsFailure catch (e) {
+        _log(LogLevel.warn, 'K10', '消息发送失败（${e.name}）');
+        return 'send-failed';
+      } on FormatException {
+        _log(LogLevel.warn, 'K10', '消息过长或呼号配置非法，未发送');
+        return 'send-failed';
+      }
+    }
     if (src == srcAcn) {
       // APRSNETCN 是独立的一条链路：没连着就说没连，**不退回** APRS-IS。
       if (!acnConnected || !acnLink.connected) {
@@ -13969,7 +14009,7 @@ class AppState extends ChangeNotifier {
     final wire = (sentAs ?? text).trim();
     // TNC（射频）模式下的长度限制：APRS101 规定消息文本上限 67 字符。
     // 超长时报文会被对端 TNC/网关丢弃，与其静默失败不如在源头拦住。
-    if (usingRf && wire.length > tncMaxMsgLen) {
+    if ((usingRf || dataSourceMsg == srcK10) && wire.length > tncMaxMsgLen) {
       _log(LogLevel.warn, '消息',
           '射频模式下单条消息限 $tncMaxMsgLen 字符，已中止发送（${wire.length} 字符）');
       _notify();
