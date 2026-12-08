@@ -1,5 +1,27 @@
 # 更新日志
 
+## [2.2.45] - 2026-12-08
+
+### 修复
+
+- **数据包历史不显示**：历史库启动最初几秒的包会因数据库还没打开被丢掉；现在先入队、init 完成后统一写盘。目录不存在会先创建；打开失败不再静默吞掉，日志会写「数据包历史 · 打开失败：原因」。
+- 同时包含 2.2.44：时钟字号加大、标准/竞赛/传播三种仪表盘模式。
+
+### 说明
+
+- 如果更新后历史仍为空，请到 设置 → 日志 里搜「数据包历史」，把那一行发我，就能确定是数据库打开失败还是写入被拒。
+
+## [2.2.45] - 2026-12-08 (English)
+
+### Fixed
+
+- **Packet history not showing**: packets arriving in the first seconds after launch were dropped because the database was not open yet. They are now queued and written once `init` completes; the directory is created if missing; open failures are no longer swallowed — the log records "data packet history · open failed: reason".
+- Includes 2.2.44: larger clock text and the standard/contest/propagation dashboard modes.
+
+### Note
+
+- If history is still empty after updating, search the log page for "数据包历史" and send that line — it will tell whether the database failed to open or writes were rejected.
+
 ## [2.2.44] - 2026-12-08
 
 ### 调整
