@@ -244,7 +244,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
       AppState.srcPkwdwpl,
       AppState.srcNmeaGps,
     ]) {
-      // K10 不在 enabledSources（它不能发射），但连接后同样要出现在链路摘要里。
+      // K10 连接后会进入 enabledSources（可发射一等链路）；未启用时仍显示已连接状态。
       if (src == AppState.srcK10) {
         if (!state.k10On && !state.k10.connected) continue;
       } else if (!state.enabledSources.contains(src)) {
@@ -293,8 +293,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
       };
       // 只读链路额外标一下：否则「只有收没有发」看着像统计坏了
       final badge = (src == AppState.srcPkwdwpl ||
-              src == AppState.srcNmeaGps ||
-              src == AppState.srcK10)
+              src == AppState.srcNmeaGps)
           ? ' · ${s.pkwdwplRxOnly}'
           : (isTx ? ' · ${s.dataSourceTxBadge}' : '');
       rows.add(SettingsRow2(

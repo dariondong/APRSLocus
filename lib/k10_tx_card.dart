@@ -364,6 +364,12 @@ class _K10TxCardState extends State<K10TxCard> {
           SettingsHint(s.k10AprsWorking)
         else ...[
           SettingsHint(s.k10TxHint),
+          if (st.k10ScheduledByApp)
+            SettingsHint(
+              'K10 已作为 App 的位置/消息链路，信标与消息由 App 统一调度；'
+              '下面的独立自动发射请保持关闭，否则会重复发同一帧。',
+              color: C.orange,
+            ),
           if (nativeInterval != '0')
             SettingsHint(s.k10TxNativeTimer, color: C.orange),
           if (failure != null)

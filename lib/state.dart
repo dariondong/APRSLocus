@@ -4148,6 +4148,9 @@ class AppState extends ChangeNotifier {
       rfMessageFeedback = RfStatus.noAck;
       _notify();
     }
+    // K10 已是 App 的位置/消息链路时，信标由 App 自己的调度统一发，
+    // 这里再跑一遍就是同一位置发两帧。
+    if (k10ScheduledByApp) return;
     if (!k10.autoBeaconEnabled || k10AutoFollow) return;
     unawaited(k10.tickAutoBeacon(
       DateTime.now(),
@@ -4170,6 +4173,7 @@ class AppState extends ChangeNotifier {
   /// 射频路径同时出去就是重复报文。
   void _k10FollowBeacon() {
     if (!k10AutoFollow || !k10.autoBeaconEnabled || usingRf) return;
+    if (k10ScheduledByApp) return;
     if (!k10On || !canK10Transmit || !_k10PositionReadyNow()) return;
     final snapshot = k10.autoBeaconSnapshot;
     if (snapshot == null) return;
@@ -4664,11 +4668,38 @@ class AppState extends ChangeNotifier {
   /// 与盒子同理：K10 只是只读接收端，不进入 [enabledSources]，
   /// 否则它会被当成可编排的报文来源（实际上不能发）。
   void adoptK10Link(bool up) {
-    if (!up) _rfSessionEnded(srcK10);
+    if (up) {
+      // K10 现在是可发射的一等链路：连接成功就进入 enabledSources，
+      // 位置/消息链路选择里才会出现它。
+      enabledSources.add(srcK10);
+      _notePosTxLink(srcK10);
+    } else {
+      _rfSessionEnded(srcK10);
+      enabledSources.remove(srcK10);
+      posTxExtra = [...posTxExtra]..remove(srcK10);
+      if (dataSource == srcK10) {
+        dataSource = enabledSources.firstWhere(canTransmit,
+            orElse: () => srcAprsIs);
+      }
+      if (dataSourceMsg == srcK10) {
+        dataSourceMsg = enabledSources.firstWhere(canTransmit,
+            orElse: () => srcAprsIs);
+      }
+    }
     _setLinkUp(srcK10, up);
     _notify();
     _updateNotification();
   }
+
+  /// K10 是否已由 App 统一调度（此时不要再跑 K10 自己的定时器，避免双发）。
+  bool get k10ScheduledByApp =>
+      k10On &&
+      (dataSource == srcK10 ||
+          dataSourceMsg == srcK10 ||
+          posTxExtra.contains(srcK10));
+
+  /// K10 当前配置是否适合作为 App 发射链路（App 计时 + 已读配置）。
+  bool get k10UsableForTx => k10Mode == 'app' && _k10RfReady;
 
   /// 设备页连接**之前**的守卫：返回 null 表示可以连，否则返回不可连的原因。
   ///
