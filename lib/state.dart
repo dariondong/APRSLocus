@@ -8333,7 +8333,11 @@ class AppState extends ChangeNotifier {
 
   AppState() : stations = <Station>[], messages = <AprsMsg>[] {
     _initDeviceDb();
-    unawaited(_initPacketHistory());
+    // 历史库延后到首帧后打开：单元测试不 pump 帧，就不会去碰 SQLite 插件；
+    // App 正常启动时首帧后立刻接回历史。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed) unawaited(_initPacketHistory());
+    });
     _startPerfGuard();
     // 翻译配置（接口、密钥、语言、每会话偏好）在启动时载入：
     // 消息页可能在用户还没进设置前就要用它（自动翻译）。
