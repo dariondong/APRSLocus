@@ -71,8 +71,15 @@ BLOCKED_EXTS = ('.apk', '.ipa')
 
 
 def delivery_name(name, suffix=DELIVERY_SUFFIX):
-    """对象在 OSS 里的实际 key 名：被拦的扩展名补上后缀，其余原样。"""
-    return name + suffix if suffix and name.lower().endswith(BLOCKED_EXTS) else name
+    """对象在 OSS 里的实际 key 名。
+
+    被拦的扩展名补上后缀；另外把文件名里的 `+` 换成 `-` —— Linux deb 的名字
+    形如 `APRSlocus_2.2.45+20245_...deb`，`+` 在 URL 路径里会被部分 OSS/CDN
+    组件重新解释，匿名校验会 404。索引里的 `name` 仍保持原样（只是展示），
+    下载 URL 用这个安全 key。
+    """
+    safe = name.replace('+', '-')
+    return safe + suffix if suffix and safe.lower().endswith(BLOCKED_EXTS) else safe
 
 
 
