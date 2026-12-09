@@ -23,6 +23,21 @@ enum K10AprsFailure implements Exception {
   txInvalid,
 }
 
+/// Lower index = higher priority among jobs not yet submitted to the radio.
+enum K10TxPriority { ack, manual, message, digipeat, gateMessage, beacon, gatePosition }
+
+class _K10TxJob {
+  _K10TxJob(this.snapshot, this.frame, this.allowed, this.priority,
+      this.deadline, this.key);
+  final K10AprsSnapshot snapshot;
+  final List<int> frame;
+  final bool Function() allowed;
+  final K10TxPriority priority;
+  final DateTime deadline;
+  final String? key;
+  final result = Completer<void>();
+}
+
 class K10AprsSnapshot {
   const K10AprsSnapshot._(
     this._peer,
@@ -71,10 +86,149 @@ class K10AprsCps {
   K10AprsSnapshot? get lastSnapshot => _lastSnapshot;
   bool get txUncertain => _txUncertain;
 
+  // All production RF callers share a bounded, session-scoped scheduler.
+  // CPS configuration traffic uses the same single-operation mutex.
+  final List<_K10TxJob> _txQueue = [];
+  Timer? _txTimer;
+  _K10TxJob? _activeTx;
+  DateTime? _lastRfAttempt;
+  int _txEpoch = 0;
+  void Function()? onSnapshotInvalidated;
+  static const maxQueuedTx = 16;
+  static const maxQueuedAcks = 8;
+
+  int get pendingTxCount => _txQueue.length;
+  int get pendingAckCount =>
+      _txQueue.where((job) => job.priority == K10TxPriority.ack).length;
+  bool get scheduledTxBusy => _activeTx != null || _txQueue.isNotEmpty;
+
+  int _gapSeconds(K10AprsSnapshot snapshot) {
+    final gap = int.tryParse(snapshot.config.value(K10AprsField.gap)) ?? 60;
+    return gap.clamp(15, 60).toInt();
+  }
+
+  /// Returns a future for device acceptance, NOT RF delivery.
+  /// Admission failures throw synchronously; unsent jobs may expire.
+  Future<void> scheduleTransmit(
+    K10AprsSnapshot snapshot, List<int> frame, {
+    required bool Function() allowed,
+    required K10TxPriority priority,
+    Duration lifetime = const Duration(seconds: 65),
+    String? key,
+  }) {
+    if (!snapshot.supportsTx) throw K10AprsFailure.unsupported;
+    if (_txUncertain) throw K10AprsFailure.txUncertain;
+    if (!isCurrent(snapshot) || !identical(snapshot, _lastSnapshot)) {
+      throw K10AprsFailure.conflict;
+    }
+    if (!allowed()) throw K10AprsFailure.txCancelled;
+    if (frame.length < 16 || frame.length > K10AprsTx.maxFrameLength ||
+        !K10AprsTx.validPreamble(snapshot.config)) {
+      throw K10AprsFailure.txInvalid;
+    }
+    if (key != null &&
+        (_activeTx?.key == key || _txQueue.any((job) => job.key == key))) {
+      throw K10AprsFailure.busy;
+    }
+    if (priority == K10TxPriority.ack && pendingAckCount >= maxQueuedAcks) {
+      throw K10AprsFailure.busy;
+    }
+    if (_txQueue.length >= maxQueuedTx) {
+      var victim = -1;
+      for (var i = 0; i < _txQueue.length; i++) {
+        if (_txQueue[i].priority.index > priority.index &&
+            (victim < 0 || _txQueue[i].priority.index >
+                _txQueue[victim].priority.index)) victim = i;
+      }
+      if (victim < 0) throw K10AprsFailure.busy;
+      _txQueue.removeAt(victim).result.completeError(K10AprsFailure.txCancelled);
+    }
+    final job = _K10TxJob(snapshot, List<int>.of(frame), allowed, priority,
+        DateTime.now().add(lifetime), key);
+    _txQueue.add(job);
+    _scheduleTxPump(Duration.zero);
+    return job.result.future;
+  }
+
+  void _scheduleTxPump(Duration delay) {
+    if (_txQueue.isEmpty || _activeTx != null) return;
+    _txTimer?.cancel();
+    _txTimer = Timer(delay, _pumpTx);
+  }
+
+  bool _jobValid(_K10TxJob job) {
+    try {
+      return !_txUncertain && isCurrent(job.snapshot) &&
+          identical(job.snapshot, _lastSnapshot) &&
+          DateTime.now().isBefore(job.deadline) && job.allowed();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _pumpTx() {
+    _txTimer = null;
+    if (_activeTx != null) return;
+    for (final job in List<_K10TxJob>.of(_txQueue)) {
+      if (!_jobValid(job)) {
+        _txQueue.remove(job);
+        job.result.completeError(_txUncertain
+            ? K10AprsFailure.txUncertain : K10AprsFailure.txCancelled);
+      }
+    }
+    if (_txQueue.isEmpty) return;
+    if (_busy) {
+      _scheduleTxPump(const Duration(milliseconds: 250));
+      return;
+    }
+    var best = 0;
+    for (var i = 1; i < _txQueue.length; i++) {
+      if (_txQueue[i].priority.index < _txQueue[best].priority.index) best = i;
+    }
+    final job = _txQueue[best];
+    final last = _lastRfAttempt;
+    if (last != null && DateTime.now().difference(last).inMilliseconds <
+        _gapSeconds(job.snapshot) * 1000) {
+      _scheduleTxPump(const Duration(milliseconds: 250));
+      return;
+    }
+    _txQueue.removeAt(best);
+    _activeTx = job;
+    final epoch = _txEpoch;
+    final generation = _generation;
+    unawaited(() async {
+      try {
+        await transmit(job.snapshot, job.frame,
+            allowed: () => _txEpoch == epoch && _jobValid(job));
+        job.result.complete();
+      } catch (error, stack) {
+        job.result.completeError(error, stack);
+      } finally {
+        // Never retry an already submitted request, including unknown results.
+        if (generation == _generation) _lastRfAttempt = DateTime.now();
+        _activeTx = null;
+        _scheduleTxPump(Duration.zero);
+      }
+    }());
+  }
+
+  void cancelScheduled() {
+    _txEpoch++;
+    _txTimer?.cancel();
+    _txTimer = null;
+    final jobs = List<_K10TxJob>.of(_txQueue);
+    _txQueue.clear();
+    for (final job in jobs) {
+      job.result.completeError(K10AprsFailure.txCancelled);
+    }
+  }
+
   bool isCurrent(K10AprsSnapshot snapshot) =>
       snapshot._peer == _peer() && snapshot._generation == _generation;
 
   void linkClosed() {
+    cancelScheduled();
+    _lastRfAttempt = null;
     _generation++;
     _lastSnapshot = null;
     _txUncertain = false;
@@ -112,6 +266,8 @@ class K10AprsCps {
   }
 
   Future<K10AprsSnapshot> read() => _run((session) async {
+    cancelScheduled();
+    if (_lastSnapshot != null) onSnapshotInvalidated?.call();
     _lastSnapshot = null;
     final version = await _hello(session);
     final raw = await _readConfig(session);
@@ -131,6 +287,8 @@ class K10AprsCps {
     final edited = snapshot.config.edit(changes).copyBytes();
     if (_sameBytes(original, edited)) return snapshot;
     return _run((session) async {
+      cancelScheduled();
+      if (_lastSnapshot != null) onSnapshotInvalidated?.call();
       _lastSnapshot = null;
       await _checkSnapshot(session, snapshot);
       final current = await _readConfig(session);

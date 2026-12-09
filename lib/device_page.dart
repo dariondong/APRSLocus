@@ -174,6 +174,8 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           SettingsHint(_igateIdleText(s), color: C.orange),
         if (state.igateEnabled && state.igateLastRfReject.isNotEmpty)
           SettingsHint('RF → IS: ${state.igateLastRfReject}', color: C.orange),
+        if (state.igateTwoWay && state.igateLastReject.isNotEmpty)
+          SettingsHint('IS → RF: ${state.igateLastReject}', color: C.orange),
         if (state.igateEnabled) ...[
           SettingsSwitch(
             s.igateTwoWay,
@@ -300,7 +302,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
       // 只读链路额外标一下：否则「只有收没有发」看着像统计坏了
       final badge = (src == AppState.srcPkwdwpl ||
               src == AppState.srcNmeaGps ||
-              src == AppState.srcK10)
+              (src == AppState.srcK10 && !state.k10GlobalTxReady && !state.k10ForwardArmed))
           ? ' · ${s.pkwdwplRxOnly}'
           : (isTx ? ' · ${s.dataSourceTxBadge}' : '');
       rows.add(SettingsRow2(
@@ -413,7 +415,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         SettingsHint(state.rfRelayStatusText(s)),
       // Stable technical reason codes, also useful in non-Chinese locales.
       if (state.rfRelaySource == AppState.srcK10)
-        SettingsHint('AX.25: ${state.k10.rxNativeFrames} · TNC2: ${state.k10.rxTextFrames} · 128B drop: ${state.k10.rxTruncatedFrames} · ACK queue: ${state.pendingK10AckCount}'),
+        SettingsHint('AX.25: ${state.k10.rxNativeFrames} · TNC2: ${state.k10.rxTextFrames} · 128B drop: ${state.k10.rxTruncatedFrames} · ACK queue: ${state.pendingK10AckCount} / TX queue: ${state.pendingK10TxCount}'),
       if (state.rfRelayLastDecision.isNotEmpty)
         SettingsHint('RF: ${state.rfRelayLastDecision}'),
       if (state.rfRelayCounts.isNotEmpty)

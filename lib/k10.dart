@@ -64,6 +64,10 @@ class K10Link {
       peer: () => _t.connected ? _connectedId : null,
       send: _t.send,
     );
+    aprsSettings.onSnapshotInvalidated = () {
+      stopAutoBeacon();
+      onSessionEnded?.call();
+    };
     _framing.onCpsReply = aprsSettings.acceptReply;
     _framing.onPossiblyTruncated = () {
       rxTruncatedFrames++;
@@ -101,6 +105,8 @@ class K10Link {
   bool armAutoBeacon(K10AprsSnapshot snapshot, DateTime now) {
     if (!snapshot.supportsTx ||
         !aprsSettings.isCurrent(snapshot) ||
+        !identical(snapshot, aprsSettings.lastSnapshot) ||
+        !K10AprsTx.validPreamble(snapshot.config) ||
         aprsSettings.busy ||
         aprsSettings.txUncertain ||
         snapshot.config.value(K10AprsField.interval) != '0') {
@@ -147,7 +153,9 @@ class K10Link {
       final built = packet(snapshot.config);
       if (built == null) return;
       _lastAutoAttempt = now;
-      await aprsSettings.transmit(snapshot, built.bytes,
+      await aprsSettings.scheduleTransmit(snapshot, built.bytes,
+          priority: K10TxPriority.beacon, key: 'beacon',
+          lifetime: const Duration(seconds: 15),
           allowed: () => _autoBeacon == snapshot && allowed() && positionReady());
       onSent?.call(built);
     } on K10AprsFailure catch (error) {
@@ -176,9 +184,11 @@ class K10Link {
   }) async {
     if (_autoBeacon != snapshot) return false;
     try {
-      await aprsSettings.transmit(
+      await aprsSettings.scheduleTransmit(
         snapshot,
         packet.bytes,
+        priority: K10TxPriority.beacon, key: 'beacon',
+        lifetime: const Duration(seconds: 15),
         allowed: () => _autoBeacon == snapshot && allowed(),
       );
       return true;
@@ -224,6 +234,8 @@ class K10Link {
   final List<String> log = [];
 
   void Function(String line)? onLine;
+  // Compatibility text is for display only, not validated native RF input.
+  void Function(String line)? onTextLine;
   void Function(List<int> frame)? onRawAprsFrame;
   void Function()? onClosed;
   void Function()? onSessionEnded;
@@ -376,7 +388,11 @@ class K10Link {
       }
       // The local message handler may request an ACK. Give it the first
       // chance at the shared RF channel before considering digipeating.
-      onLine?.call(tnc2);
+      if (native) {
+        onLine?.call(tnc2);
+      } else {
+        (onTextLine ?? onLine)?.call(tnc2);
+      }
       if (native && connected) onRawAprsFrame?.call(List<int>.of(frame));
     }
     onStateChanged?.call();

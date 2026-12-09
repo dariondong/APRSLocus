@@ -163,6 +163,15 @@ void main() {
     });
   });
 
+  test('区分 Internet 直连、第三方网关及已用 RF 跳数', () {
+    expect(Igate.directInternet('A>B,TCPIP*,qAC,S:>x'), isTrue);
+    expect(Igate.directInternet('A>B,WIDE1-1*,qAO,G:>x'), isFalse);
+    expect(Igate.internetThirdParty('G>B:}A>B,TCPIP,G*:>x'), isTrue);
+    expect(Igate.internetThirdParty('G>B:}A>B,WIDE1-1*:>x'), isFalse);
+    expect(Igate.rfHops('A>B,D1,D2*,WIDE2-1:>x'), 2);
+    expect(Igate.noRfGateMarker('A>B,RFONLY:>x'), isTrue);
+  });
+
   group('IS → RF：只转点对点消息，且收件人必须刚在射频上听到过', () {
     test('转给「刚听到过」的台站', () {
       final d = Igate.toRf(

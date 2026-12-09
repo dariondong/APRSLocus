@@ -117,8 +117,10 @@ class DataSourceCard extends StatelessWidget {
         AppState.srcAcn,
         AppState.srcTnc,
         AppState.srcAudio,
+        AppState.srcK10,
       ])
-        if (state.enabledSources.contains(src) && AppState.canTransmit(src))
+        if (state.enabledSources.contains(src) && AppState.canTransmit(src) &&
+            (src != AppState.srcK10 || state.k10GlobalTxReady))
           src,
     ];
     final msgValue = msgOptions.contains(state.dataSourceMsg)
@@ -253,6 +255,7 @@ class DataSourceCard extends StatelessWidget {
           title: s.k10DeviceTitle,
           subtitle: state.k10.connected
               ? '${s.connected} · ${s.k10Frames} ${state.k10.rxFrames}'
+                  '${state.enabledSources.contains(AppState.srcK10) ? " · TNC TX" : ""}'
               : (state.k10On ? s.k10WaitingDesc : s.k10DeviceDesc),
           icon: Icons.radio_rounded,
           color: C.orange,
@@ -700,6 +703,7 @@ class DataSourceCard extends StatelessWidget {
     if (src == AppState.srcAcn) return s.acnCardTitle;
     if (src == AppState.srcTnc) return s.dataSourceTnc;
     if (src == AppState.srcAudio) return s.dataSourceAudio;
+    if (src == AppState.srcK10) return s.k10DeviceTitle;
     return s.dataSourceAprsIs;
   }
 

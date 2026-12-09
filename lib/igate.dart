@@ -209,6 +209,55 @@ class Igate {
 
   // ─── IS → RF ───
 
+  /// True only for a station directly seen on IS, not a station heard
+  /// via a normal RF iGate qAR/qAO path.
+  static bool directInternet(String line) {
+    final gt = line.indexOf('>');
+    final colon = line.indexOf(':');
+    if (gt <= 0 || colon <= gt) return false;
+    return line.substring(gt + 1, colon).split(',').skip(1).any((part) {
+      final p = part.trim().toUpperCase();
+      return p == 'TCPIP*' || p == 'TCPXX*';
+    });
+  }
+
+  /// An RF station relaying a third-party Internet packet is itself an iGate.
+  static bool internetThirdParty(String line) {
+    for (var depth = 0; depth < 4; depth++) {
+      final colon = line.indexOf(':');
+      if (colon < 0 || colon + 1 >= line.length ||
+          line[colon + 1] != '}') return false;
+      line = line.substring(colon + 2);
+      final gt = line.indexOf('>');
+      final end = line.indexOf(':');
+      if (gt <= 0 || end <= gt) return false;
+      if (line.substring(gt + 1, end).split(',').skip(1).any((part) {
+        final p = part.trim().toUpperCase().replaceAll('*', '');
+        return p == 'TCPIP' || p == 'TCPXX';
+      })) return true;
+    }
+    return false;
+  }
+
+  static bool noRfGateMarker(String line) {
+    final gt = line.indexOf('>');
+    final colon = line.indexOf(':');
+    if (gt <= 0 || colon <= gt) return true;
+    return line.substring(gt + 1, colon).split(',').skip(1).any((part) =>
+        const {'TCPXX', 'NOGATE', 'RFONLY'}.contains(
+            part.trim().toUpperCase().replaceAll('*', '')));
+  }
+
+  /// Number of used RF hops, accepting either individual stars or the
+  /// conventional last-used-hop star. The destination field is excluded.
+  static int rfHops(String line) {
+    final gt = line.indexOf('>');
+    final colon = line.indexOf(':');
+    if (gt <= 0 || colon <= gt) return 99;
+    final path = line.substring(gt + 1, colon).split(',').skip(1).toList();
+    return path.lastIndexWhere((p) => p.trim().endsWith('*')) + 1;
+  }
+
   /// APRS 消息体的收件人字段（`:` 后 9 字符，空格补齐）
   static String? messageAddressee(String body) {
     if (!body.startsWith(':')) return null;
@@ -242,6 +291,7 @@ class Igate {
     if (src == myFullCall.toUpperCase()) {
       return const GateDecision(false, 'own-packet');
     }
+    if (noRfGateMarker(line)) return const GateDecision(false, 'no-rf-gate');
     final body = line.substring(colon + 1);
     final to = messageAddressee(body);
     if (to == null) return const GateDecision(false, 'not-a-message');
@@ -350,7 +400,13 @@ class HeardList {
   void heard(String call, {DateTime? now}) {
     final c = call.trim().toUpperCase();
     if (c.isEmpty) return;
-    _last[c] = now ?? DateTime.now();
+    final t = now ?? DateTime.now();
+    _last.remove(c);
+    _last[c] = t;
+    if (_last.length > 2048) {
+      _last.removeWhere((_, at) => t.difference(at) >= ttl);
+      while (_last.length > 2048) { _last.remove(_last.keys.first); }
+    }
   }
 
   bool contains(String call, {DateTime? now}) {
