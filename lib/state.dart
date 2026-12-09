@@ -3748,6 +3748,7 @@ class AppState extends ChangeNotifier {
     String key,
     bool Function() enabled,
     int epoch,
+    K10AprsSnapshot snapshot,
     DateTime expires,
   })>[];
   Timer? _k10AckTimer;
@@ -3787,7 +3788,9 @@ class AppState extends ChangeNotifier {
     }
     _pendingK10Acks.add((frame: List<int>.of(frame), key: key,
         enabled: enabled, epoch: _rfEpoch,
+        snapshot: k10.aprsSettings.lastSnapshot!,
         expires: DateTime.now().add(const Duration(seconds: 65))));
+    _recordRfRelay('ack-queued');
     _drainK10Acks();
   }
 
@@ -3795,19 +3798,25 @@ class AppState extends ChangeNotifier {
     _k10AckTimer?.cancel();
     _k10AckTimer = null;
     final now = DateTime.now();
+    final cps = k10.aprsSettings;
+    final before = _pendingK10Acks.length;
     _pendingK10Acks.removeWhere((job) => job.epoch != _rfEpoch ||
+        !identical(job.snapshot, cps.lastSnapshot) ||
         !now.isBefore(job.expires) || !_rfSourceReady(srcK10) ||
         !job.enabled());
+    if (before != _pendingK10Acks.length) {
+      _recordRfRelay('ack-expired-or-cancelled');
+    }
     if (_pendingK10Acks.isEmpty) return;
-    final cps = k10.aprsSettings;
     final last = _lastRfRelay[srcK10];
     final gap = _rfGapSeconds(srcK10, cps.lastSnapshot);
     if (!cps.busy && (last == null || now.difference(last).inSeconds >= gap)) {
       final job = _pendingK10Acks.removeAt(0);
       _relayRf(job.frame, job.key, srcK10, job.enabled,
           ack: true, dedupe: const Duration(seconds: 15));
-    } else {
-      _recordRfRelay('ack-waiting');
+    } else if (rfRelayLastDecision != 'ack-waiting') {
+      rfRelayLastDecision = 'ack-waiting';
+      _notify();
     }
     if (_pendingK10Acks.isNotEmpty) {
       _k10AckTimer = Timer(const Duration(seconds: 1), _drainK10Acks);
@@ -4211,6 +4220,8 @@ class AppState extends ChangeNotifier {
   void noteK10Tx(String tnc2, {String kind = 'position', String? info}) {
     if (_disposed) return;
     final now = DateTime.now();
+    // Include accepted manual/automatic TX in the common RF cooldown.
+    _lastRfRelay[srcK10] = now;
     _noteRfTx(tnc2);
     _lastTx = now;
     packetsTx++;
@@ -4250,6 +4261,14 @@ class AppState extends ChangeNotifier {
   }
 
   /// 独立计时：K10 按自己的间隔发射（不受应用自动上报开关影响）。
+  bool get _k10BackgroundTxClear {
+    final cps = k10.aprsSettings;
+    final last = _lastRfRelay[srcK10];
+    return _pendingK10Acks.isEmpty && !cps.busy &&
+        (last == null || DateTime.now().difference(last).inSeconds >=
+            _rfGapSeconds(srcK10, cps.lastSnapshot));
+  }
+
   void _tickK10Beacon() {
     final now = DateTime.now();
     if (_rfBeaconKey != null && _rfBeaconAt != null &&
@@ -4267,11 +4286,11 @@ class AppState extends ChangeNotifier {
       _notify();
     }
     if (!k10.autoBeaconEnabled || k10AutoFollow ||
-        _pendingK10Acks.isNotEmpty) return;
+        !_k10BackgroundTxClear) return;
     unawaited(k10.tickAutoBeacon(
       DateTime.now(),
       intervalSeconds: k10AutoIntervalSec,
-      allowed: () => k10On && canK10Transmit,
+      allowed: () => k10On && canK10Transmit && _pendingK10Acks.isEmpty,
       positionReady: _k10PositionReadyNow,
       packet: (config) => K10AprsTx.beacon(
         config,
@@ -4289,7 +4308,7 @@ class AppState extends ChangeNotifier {
   /// 射频路径同时出去就是重复报文。
   void _k10FollowBeacon() {
     if (!k10AutoFollow || !k10.autoBeaconEnabled || usingRf ||
-        _pendingK10Acks.isNotEmpty) return;
+        !_k10BackgroundTxClear) return;
     if (!k10On || !canK10Transmit || !_k10PositionReadyNow()) return;
     final snapshot = k10.autoBeaconSnapshot;
     if (snapshot == null) return;
@@ -4310,7 +4329,8 @@ class AppState extends ChangeNotifier {
         final sent = await k10.followBeacon(
           snapshot,
           packet,
-          allowed: () => k10On && canK10Transmit && _k10PositionReadyNow(),
+          allowed: () => k10On && canK10Transmit && _k10PositionReadyNow() &&
+              _pendingK10Acks.isEmpty,
         );
         if (sent) noteK10Tx(packet.preview);
       } catch (_) {}
@@ -4414,7 +4434,9 @@ class AppState extends ChangeNotifier {
   /// 网关此刻是否真的在转递：开关开着 + 射频在收 + APRS-IS 连着。
   ///
   /// [_gateRfToIs] 的守卫就是这三个条件，界面用它来判断「统计该不该涨」。
-  bool get igateActive => igateEnabled && igateRfUp && isUp(srcAprsIs);
+  bool get igateActive => igateEnabled && igateRfUp && isUp(srcAprsIs) &&
+      _igateIsVerified && !passcodeInvalid &&
+      hasConsent(ConsentScope.igate) && hasConsent(ConsentScope.rf);
 
   /// 网关开了、条件却没齐时，返回**没齐的那一项**（界面直接显示）。
   ///
@@ -4431,7 +4453,9 @@ class AppState extends ChangeNotifier {
     }
     if (!igateReady) return 'no-rf-source';
     if (!igateRfUp) return 'rf-down';
-    return 'is-down';
+    if (!isUp(srcAprsIs)) return 'is-down';
+    if (!_igateIsVerified || passcodeInvalid) return 'is-unverified';
+    return 'consent-required';
   }
 
   /// 按来源取射频中继路径
@@ -8912,6 +8936,8 @@ class AppState extends ChangeNotifier {
   /// 与 dispose() 的区别：不销毁通知器/控制器（调用后立即退出进程，无需再重建）。
   Future<void> shutdownForExit() async {
     _clearRfSession();
+    k10.stopAutoBeacon();
+    unawaited(k10.disconnect(manual: false));
     _simTimer?.cancel();
     _tickTimer?.cancel();
     loc.stop();

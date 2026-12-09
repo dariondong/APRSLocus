@@ -270,6 +270,7 @@ void main() {
         'N1ABC>APRS,N0CALL-7*:>DIGI test');
     expect(state.k10.rxNativeFrames, 1);
     expect(state.rfRelayCounts['tx-accepted'], 1);
+    expect(state.rfRelayStatus, RfStatus.txAccepted);
   });
 
   test('K10 本机短信先发 ACK，不被同一帧数字中继抢占', () async {

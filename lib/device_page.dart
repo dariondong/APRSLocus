@@ -140,6 +140,10 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         return s.igateRfDown;
       case 'is-down':
         return s.igateIsDown;
+      case 'is-unverified':
+        return 'APRS-IS: unverified';
+      case 'consent-required':
+        return 'iGate: consent required';
       case 'all-rejected':
         return s.igateAllRejected;
       default:
