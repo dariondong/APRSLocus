@@ -6,7 +6,7 @@ import 'package:aprslocus/k10_aprs_settings.dart';
 import 'package:aprslocus/k10_aprs_settings_page.dart';
 import 'package:aprslocus/k10_aprs_symbols.dart';
 import 'package:aprslocus/k10_aprs_tx.dart';
-import 'package:aprslocus/kiss.dart' show Hdlc;
+import 'package:aprslocus/afsk.dart' show Hdlc;
 import 'package:aprslocus/k10_tx_card.dart';
 import 'package:aprslocus/k10_device_page.dart';
 import 'package:aprslocus/kiss.dart';
