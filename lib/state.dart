@@ -198,7 +198,7 @@ enum K10RfBlocker {
 
 class AppState extends ChangeNotifier {
   /// 应用版本（用于信标备注、APRSlocus 识别）
-  static const appVersion = '2.2.46';
+  static const appVersion = '2.2.45';
   // 我的电台
   String myCall = 'BV2AAA';
 
@@ -4148,9 +4148,6 @@ class AppState extends ChangeNotifier {
       rfMessageFeedback = RfStatus.noAck;
       _notify();
     }
-    // K10 已是 App 的位置/消息链路时，信标由 App 自己的调度统一发，
-    // 这里再跑一遍就是同一位置发两帧。
-    if (k10ScheduledByApp) return;
     if (!k10.autoBeaconEnabled || k10AutoFollow) return;
     unawaited(k10.tickAutoBeacon(
       DateTime.now(),
@@ -4329,15 +4326,11 @@ class AppState extends ChangeNotifier {
   /// （射频下群聊现也开放 —— 见 [groupChatAllowed]；发射路径走 [pathFor]。）
   /// 因此射频相关判断统一用本 getter，避免只改 TNC 漏改音频
   /// （那会导致音频模式下群聊被放行、限长失效这类静默错误）。
-  bool get usingK10 => dataSource == srcK10;
-
-  bool get usingK10Msg => dataSourceMsg == srcK10;
-
-  bool get usingRf => usingTnc || usingAudio || usingK10;
+  bool get usingRf => usingTnc || usingAudio;
 
   /// 消息那条链路是不是射频（策略帧按它决定带不带 ack）。
   bool get usingRfMsg =>
-      dataSourceMsg == srcTnc || dataSourceMsg == srcAudio || usingK10Msg;
+      dataSourceMsg == srcTnc || dataSourceMsg == srcAudio;
 
   /// 数据来源的中文名（日志用；界面文案一律走 l10n）
   String _sourceName(String s) => s == srcTnc
@@ -4389,7 +4382,6 @@ class AppState extends ChangeNotifier {
     srcAcn,
     srcTnc,
     srcAudio,
-    srcK10,
   };
 
   /// 某个来源能否发射
@@ -4413,15 +4405,6 @@ class AppState extends ChangeNotifier {
   ///
   String pathFor(String src) {
     final s0 = _normalizeSrc(src);
-    if (s0 == srcK10) {
-      final cfg = k10.aprsSettings.lastSnapshot?.config;
-      if (cfg == null) return apalocToCall;
-      final dest = cfg.value(K10AprsField.destination).trim().toUpperCase();
-      final ssid = int.tryParse(cfg.value(K10AprsField.destinationSsid)) ?? 0;
-      final toCall = ssid == 0 ? dest : '$dest-$ssid';
-      final p = cfg.value(K10AprsField.path).trim();
-      return p.isEmpty ? toCall : '$toCall,$p';
-    }
     if (s0 != srcTnc && s0 != srcAudio) return '$apalocToCall,TCPIP*';
     // APRS 卫星模式：射频报文改走卫星路径（默认 ARISS）。
     // 只覆盖 TNC / 音频这两条射频来源，APRS-IS 仍是 APALOC,TCPIP*。
@@ -4668,38 +4651,11 @@ class AppState extends ChangeNotifier {
   /// 与盒子同理：K10 只是只读接收端，不进入 [enabledSources]，
   /// 否则它会被当成可编排的报文来源（实际上不能发）。
   void adoptK10Link(bool up) {
-    if (up) {
-      // K10 现在是可发射的一等链路：连接成功就进入 enabledSources，
-      // 位置/消息链路选择里才会出现它。
-      enabledSources.add(srcK10);
-      _notePosTxLink(srcK10);
-    } else {
-      _rfSessionEnded(srcK10);
-      enabledSources.remove(srcK10);
-      posTxExtra = [...posTxExtra]..remove(srcK10);
-      if (dataSource == srcK10) {
-        dataSource = enabledSources.firstWhere(canTransmit,
-            orElse: () => srcAprsIs);
-      }
-      if (dataSourceMsg == srcK10) {
-        dataSourceMsg = enabledSources.firstWhere(canTransmit,
-            orElse: () => srcAprsIs);
-      }
-    }
+    if (!up) _rfSessionEnded(srcK10);
     _setLinkUp(srcK10, up);
     _notify();
     _updateNotification();
   }
-
-  /// K10 是否已由 App 统一调度（此时不要再跑 K10 自己的定时器，避免双发）。
-  bool get k10ScheduledByApp =>
-      k10On &&
-      (dataSource == srcK10 ||
-          dataSourceMsg == srcK10 ||
-          posTxExtra.contains(srcK10));
-
-  /// K10 当前配置是否适合作为 App 发射链路（App 计时 + 已读配置）。
-  bool get k10UsableForTx => k10Mode == 'app' && _k10RfReady;
 
   /// 设备页连接**之前**的守卫：返回 null 表示可以连，否则返回不可连的原因。
   ///
@@ -9426,11 +9382,8 @@ class AppState extends ChangeNotifier {
   ///
   /// APRS-IS 无此概念（恒为 true）；TNC / 音频各自独立配置 —— 声卡接手持台
   /// 与蓝牙接车台的中继策略、发射许可常常不同，共用一个开关会互相干扰。
-  /// TNC / 音频各自的「射频信标」开关；K10 没有这项配置，视为允许。
-  bool get _rfBeaconGate =>
-      usingTnc ? tnc.config.rfBeacon : (usingAudio ? audio.config.rfBeacon : true);
-
-  bool get rfBeaconEnabled => !usingRf || _rfBeaconGate;
+  bool get rfBeaconEnabled =>
+      !usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon);
 
   /// 射频来源下「信标开着、但射频信标没开」——即倒计时不会走动、也不会发射。
   ///
@@ -9532,7 +9485,7 @@ class AppState extends ChangeNotifier {
       // 与发送口子里的那道闸同一个判据。
       consentSatisfied &&
       (!myFixCoarse || beaconForceCoarse || locationMode == 'network') &&
-      (!usingRf || _rfBeaconGate);
+      (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon));
 
   /// 连接**所有已启用**来源（多选）。
   ///
@@ -10464,36 +10417,6 @@ class AppState extends ChangeNotifier {
       }
       return err;
     }
-    if (src == srcK10) {
-      final snapshot = k10.aprsSettings.lastSnapshot;
-      if (k10Mode != 'app' || snapshot == null || !k10.connected) {
-        _log(LogLevel.warn, 'K10', '消息未发：需要 App 计时模式 + 已读取配置 + 已连接');
-        return 'not-ready';
-      }
-      if (!hasConsent(ConsentScope.rf) || blacklistHit != null || versionBlocked) {
-        _log(LogLevel.warn, 'K10', '消息未发：缺少射频发射授权或呼号被拦截');
-        return 'not-ready';
-      }
-      final colon = raw.indexOf(':');
-      if (colon < 0) return 'send-failed';
-      try {
-        final packet = K10AprsTx.raw(snapshot.config, raw.substring(colon + 1));
-        unawaited(k10.aprsSettings
-            .transmit(snapshot, packet.bytes,
-                allowed: () => k10Mode == 'app' && k10.connected)
-            .then((_) => noteK10Tx(packet.preview))
-            .catchError((Object e) {
-          _log(LogLevel.warn, 'K10', '消息发送失败（$e）');
-        }));
-        return null;
-      } on K10AprsFailure catch (e) {
-        _log(LogLevel.warn, 'K10', '消息发送失败（${e.name}）');
-        return 'send-failed';
-      } on FormatException {
-        _log(LogLevel.warn, 'K10', '消息过长或呼号配置非法，未发送');
-        return 'send-failed';
-      }
-    }
     if (src == srcAcn) {
       // APRSNETCN 是独立的一条链路：没连着就说没连，**不退回** APRS-IS。
       if (!acnConnected || !acnLink.connected) {
@@ -10673,7 +10596,7 @@ class AppState extends ChangeNotifier {
   /// 是否自动回复 ack。TNC 模式下可由用户在设备页关闭 ——
   /// 射频信道上每个 ack 都是一次真实发射，共用信道时需要能关掉。
   bool get _autoAckEnabled =>
-      !usingRf || (usingK10 ? true : (usingTnc ? tnc.config.autoAck : audio.config.autoAck));
+      !usingRf || (usingTnc ? tnc.config.autoAck : audio.config.autoAck);
 
   // ─── TNC（射频）模式的消息能力限制 ───
 
@@ -10687,9 +10610,7 @@ class AppState extends ChangeNotifier {
   ///
   /// 手写报文（数据包控制台）也要按它提示 —— 超限在射频上是直接拒发，
   /// 而 APRS-IS 那边是按 512 字节整行算，两者的限制不是一回事。
-  int get rfMaxFrame => usingK10
-      ? K10AprsTx.maxFrameLength
-      : (usingTnc ? tnc.config.maxFrame : audio.config.maxFrame);
+  int get rfMaxFrame => usingTnc ? tnc.config.maxFrame : audio.config.maxFrame;
 
   /// 群聊是否可用。
   bool get groupChatAllowed => true;
@@ -14050,7 +13971,7 @@ class AppState extends ChangeNotifier {
     final wire = (sentAs ?? text).trim();
     // TNC（射频）模式下的长度限制：APRS101 规定消息文本上限 67 字符。
     // 超长时报文会被对端 TNC/网关丢弃，与其静默失败不如在源头拦住。
-    if ((usingRf || dataSourceMsg == srcK10) && wire.length > tncMaxMsgLen) {
+    if (usingRf && wire.length > tncMaxMsgLen) {
       _log(LogLevel.warn, '消息',
           '射频模式下单条消息限 $tncMaxMsgLen 字符，已中止发送（${wire.length} 字符）');
       _notify();
@@ -15353,7 +15274,9 @@ class AppState extends ChangeNotifier {
     }
     // 信标倒计时仅在真会发射时显示：TNC 模式下未开启射频信标时显示倒计时
     // 会让用户误以为正在发射；只读模式下同理（压根没有发射链路）。
-    if (beaconEnabled && !readOnlyMode && (!usingRf || _rfBeaconGate)) {
+    if (beaconEnabled &&
+        !readOnlyMode &&
+        (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon))) {
       parts.add(l.notifBeacon(nextBeaconIn));
     }
     // 实时更新的胶囊里只放一行超短文本（建议 ≤7 字符），内容可选。
