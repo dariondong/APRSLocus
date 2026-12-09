@@ -469,7 +469,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     setState(() => _busy = true);
     if (audio.connected) {
       await audio.disconnect();
-      st.connected = false;
+      st.adoptDeviceLink(AppState.srcAudio, false);
       st.setConnStatus(ConnPhase.manual);
     } else {
       // 先取好文案：await 之后 context 可能已失效（use_build_context_synchronously）
@@ -481,7 +481,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
         return;
       }
       final ok = await audio.connect();
-      st.connected = ok;
+      st.adoptDeviceLink(AppState.srcAudio, ok);
       st.setConnStatus(
         ok ? ConnPhase.audioConnected : ConnPhase.retryAudio,
         arg: ok ? '${audio.config.afsk.sampleRate}Hz' : audio.lastError,
@@ -757,7 +757,8 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                     : () async {
                         setState(() => _busy = true);
                         await audio.restart();
-                        st.connected = audio.connected;
+                        st.adoptDeviceLink(
+                            AppState.srcAudio, audio.connected);
                         st.reloadUi();
                         if (mounted) setState(() => _busy = false);
                       },

@@ -518,7 +518,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
                 onPressed: () async {
                   setState(() => _busy = true);
                   await tnc.restart();
-                  st.connected = tnc.connected;
+                  st.adoptDeviceLink(AppState.srcTnc, tnc.connected);
                   st.reloadUi();
                   if (mounted) setState(() => _busy = false);
                 },

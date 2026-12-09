@@ -4946,7 +4946,31 @@ class AppState extends ChangeNotifier {
   /// 统一从这里推导，而不是让各条连接逻辑各自去写 `connected = true/false`
   /// —— 多选之后那样写必然出现「IS 已断但界面显示已连接」这类错乱。
   void _refreshConnected() {
+    // 如果当前发射来源根本没启用（或互联网链路已被关闭），而另一条可发射
+    // 链路已经连上，就把它接为当前来源。否则会出现「音频链路已连上，但
+    // 主页仍显示未连接、甚至要求先打开 APRS-IS」——connected 只看 dataSource。
+    final sourceStale = !enabledSources.contains(dataSource) ||
+        (dataSource == srcAprsIs && !aprsIsOn);
+    if (!isUp(dataSource) && sourceStale) {
+      final alt = _firstUpTxSource(exclude: dataSource);
+      if (alt != null) dataSource = alt;
+    }
+    final msgStale = !enabledSources.contains(dataSourceMsg) ||
+        (dataSourceMsg == srcAprsIs && !aprsIsOn);
+    if (!isUp(dataSourceMsg) && msgStale) {
+      final alt = _firstUpTxSource(exclude: dataSourceMsg);
+      if (alt != null) dataSourceMsg = alt;
+    }
     connected = isUp(dataSource);
+  }
+
+  /// 已启用、可发射、且已经连上的第一条链路（自动接手当前来源用）。
+  String? _firstUpTxSource({required String exclude}) {
+    for (final s in enabledSources) {
+      if (s == exclude || !canTransmit(s) || !isUp(s)) continue;
+      return s;
+    }
+    return null;
   }
 
   /// 仅测试用：直接设置某条链路的连通状态。
