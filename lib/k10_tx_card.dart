@@ -366,7 +366,7 @@ class _K10TxCardState extends State<K10TxCard> {
           SettingsHint(s.k10TxHint),
           SettingsHint(
             'K10 的短信收发在机身完成；APP 这里只做实验性原始发射与配置，'
-            '不当日常消息链路。',
+            '不当日常消息链路。发射帧按原厂组帧补了 FCS。',
             color: C.slate,
           ),
           if (nativeInterval != '0')

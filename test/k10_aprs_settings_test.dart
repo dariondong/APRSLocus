@@ -6,6 +6,7 @@ import 'package:aprslocus/k10_aprs_settings.dart';
 import 'package:aprslocus/k10_aprs_settings_page.dart';
 import 'package:aprslocus/k10_aprs_symbols.dart';
 import 'package:aprslocus/k10_aprs_tx.dart';
+import 'package:aprslocus/kiss.dart' show Hdlc;
 import 'package:aprslocus/k10_tx_card.dart';
 import 'package:aprslocus/k10_device_page.dart';
 import 'package:aprslocus/kiss.dart';
@@ -82,7 +83,9 @@ class _CpsRadio extends K10TestTransport {
       expect(length, inInclusiveRange(16, 128));
       expect(view.getUint16(6, Endian.little), 0);
       expect(body.skip(8 + length), everyElement(0));
-      transmitted.add(Ax25.decodeToTnc2(body.sublist(8, 8 + length))!);
+      final wire = body.sublist(8, 8 + length);
+      expect(Hdlc.checkFcs(wire), isTrue);
+      transmitted.add(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2))!);
       if (dropTxReply) return;
       result = Uint8List(8)..[4] = txResult;
     } else {
