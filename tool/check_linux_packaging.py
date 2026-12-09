@@ -138,7 +138,7 @@ class BundleTests(unittest.TestCase):
             self.assertIn(snippet, linux)
         for workflow in (release, ci):
             self.assertIn("uses: ./.github/workflows/linux-build.yml", workflow)
-        self.assertEqual(release.count("APRSLocus-Linux-*/*.deb"), 4)
+        self.assertEqual(release.count("APRSLocus-Linux-*/*.deb"), 2)  # GitHub Release 上传用；OSS 更新渠道不再传 deb
         self.assertIn("*.apk|*.exe|*.ipa|*.deb)", release)
         self.assertIn("build-ios, build-linux]", release)
         self.assertIn("tool/check_linux_packaging.py", ci)
