@@ -430,14 +430,12 @@ jobs:
           # 广州与香港是两个区域、两个 bucket，各用自己的原生 endpoint 上传。
           ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
-          shopt -s nullglob
-          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa)
-          # 兜底：artifact 目录名随平台改名时，固定 glob 会漏文件。再扫一遍
-          # 更新渠道需要的安装包，去重后补进来。Linux deb 不进 OSS 更新渠道
-          # （客户端更新只用 apk/ipa/exe；deb 继续走 GitHub Release）。
-          while IFS= read -r extra; do
-            [[ " ${files[*]} " == *" $extra "* ]] || files+=("$extra")
-          done < <(find . -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.ipa' \) | sort)
+          # 更新渠道需要的安装包（固定参考）：APRSLocus-Windows/*.exe
+          # APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa。Linux deb 不进 OSS 更新渠道。
+          files=()
+          while IFS= read -r f; do files+=("$f"); done < <(
+            find . -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.ipa' \) | sort
+          )
           test "${#files[@]}" -gt 0 || { echo "::error::没有可上传的安装包产物"; exit 1; }
           printf 'installer: %s\n' "${files[@]}" 
           for f in "${files[@]}"; do
@@ -447,11 +445,18 @@ jobs:
             # 广州保持同一份索引形状，仍沿用同一套命名）；索引里的
             # browser_download_url 与这里保持一致。
             obj="$(python3 tool/oss_index.py --delivery-name "$(basename "$f")")"
-            ossgz cp "$f" "oss://${OSS_BUCKET}/${prefix}/${obj}" -f --acl public-read \
-              --meta "Content-Type:application/octet-stream"
-            osshk cp "$f" "oss://${OSS_HK_BUCKET}/${prefix}/${obj}" -f --acl public-read \
-              --meta "Content-Type:application/octet-stream"
-            echo "uploaded ${obj} (guangzhou + hongkong)"
+            size="$(stat -c %s "$f")"
+            gz_key="oss://${OSS_BUCKET}/${prefix}/${obj}"
+            hk_key="oss://${OSS_HK_BUCKET}/${prefix}/${obj}"
+            if ! ossgz stat "$gz_key" 2>/dev/null | grep -q "Content-Length: ${size}"; then
+              ossgz cp "$f" "$gz_key" -f --acl public-read \
+                --meta "Content-Type:application/octet-stream"
+            fi
+            if ! osshk stat "$hk_key" 2>/dev/null | grep -q "Content-Length: ${size}"; then
+              osshk cp "$f" "$hk_key" -f --acl public-read \
+                --meta "Content-Type:application/octet-stream"
+            fi
+            echo "uploaded/skipped ${obj}"
           done
 
       - name: Build & upload releases index
@@ -462,11 +467,10 @@ jobs:
           prefix="downloads/${ver}"
           ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
-          shopt -s nullglob
-          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa)
-          while IFS= read -r extra; do
-            [[ " ${files[*]} " == *" $extra "* ]] || files+=("$extra")
-          done < <(find . -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.ipa' \) | sort)
+          files=()
+          while IFS= read -r f; do files+=("$f"); done < <(
+            find . -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.ipa' \) | sort
+          )
           # 广州：url-base 用默认域名（客户端就读这个）。线上旧索引可能不存在 → 忽略。
           ossgz cp "oss://${OSS_BUCKET}/${OSS_INDEX_KEY}" /tmp/existing_gz.json -f || true
           python3 tool/oss_index.py --ver "$ver" \
