@@ -431,12 +431,13 @@ jobs:
           ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           shopt -s nullglob
-          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa APRSLocus-Linux-*/*.deb)
-          # 兜底：artifact 目录名随平台改名时，固定 glob 会漏文件（2.2.45 的
-          # linux deb 就是这样漏传的）。再扫一遍所有安装包，去重后补进来。
+          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa)
+          # 兜底：artifact 目录名随平台改名时，固定 glob 会漏文件。再扫一遍
+          # 更新渠道需要的安装包，去重后补进来。Linux deb 不进 OSS 更新渠道
+          # （客户端更新只用 apk/ipa/exe；deb 继续走 GitHub Release）。
           while IFS= read -r extra; do
             [[ " ${files[*]} " == *" $extra "* ]] || files+=("$extra")
-          done < <(find . -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.ipa' -o -name '*.deb' \) | sort)
+          done < <(find . -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.ipa' \) | sort)
           test "${#files[@]}" -gt 0 || { echo "::error::没有可上传的安装包产物"; exit 1; }
           printf 'installer: %s\n' "${files[@]}" 
           for f in "${files[@]}"; do
@@ -462,10 +463,10 @@ jobs:
           ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           shopt -s nullglob
-          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa APRSLocus-Linux-*/*.deb)
+          files=(APRSLocus-Windows/*.exe APRSLocus-Android/*.apk APRSLocus-iOS/*.ipa)
           while IFS= read -r extra; do
             [[ " ${files[*]} " == *" $extra "* ]] || files+=("$extra")
-          done < <(find . -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.ipa' -o -name '*.deb' \) | sort)
+          done < <(find . -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.ipa' \) | sort)
           # 广州：url-base 用默认域名（客户端就读这个）。线上旧索引可能不存在 → 忽略。
           ossgz cp "oss://${OSS_BUCKET}/${OSS_INDEX_KEY}" /tmp/existing_gz.json -f || true
           python3 tool/oss_index.py --ver "$ver" \
