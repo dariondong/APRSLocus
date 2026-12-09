@@ -4170,7 +4170,6 @@ class AppState extends ChangeNotifier {
   /// 射频路径同时出去就是重复报文。
   void _k10FollowBeacon() {
     if (!k10AutoFollow || !k10.autoBeaconEnabled || usingRf) return;
-    if (k10ScheduledByApp) return;
     if (!k10On || !canK10Transmit || !_k10PositionReadyNow()) return;
     final snapshot = k10.autoBeaconSnapshot;
     if (snapshot == null) return;
