@@ -168,6 +168,8 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         // 是不是全被环路防护拒收），这里只负责把它翻成人话。
         if (_igateIdleText(s).isNotEmpty)
           SettingsHint(_igateIdleText(s), color: C.orange),
+        if (state.igateEnabled && state.igateLastRfReject.isNotEmpty)
+          SettingsHint('RF → IS: ${state.igateLastRfReject}', color: C.orange),
         if (state.igateEnabled) ...[
           SettingsSwitch(
             s.igateTwoWay,
@@ -405,6 +407,14 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         SettingsHint(state.rfMessageFeedbackText(s)),
       if (state.rfRelayStatus != RfStatus.idle)
         SettingsHint(state.rfRelayStatusText(s)),
+      // Stable technical reason codes, also useful in non-Chinese locales.
+      if (state.rfRelaySource == AppState.srcK10)
+        SettingsHint('AX.25: ${state.k10.rxNativeFrames} · TNC2: ${state.k10.rxTextFrames} · 128B drop: ${state.k10.rxTruncatedFrames} · ACK queue: ${state.pendingK10AckCount}'),
+      if (state.rfRelayLastDecision.isNotEmpty)
+        SettingsHint('RF: ${state.rfRelayLastDecision}'),
+      if (state.rfRelayCounts.isNotEmpty)
+        SettingsHint(state.rfRelayCounts.entries
+            .map((e) => '${e.key}=${e.value}').join(' · ')),
     ],
   );
 

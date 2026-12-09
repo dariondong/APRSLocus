@@ -486,8 +486,8 @@ class _K10InteropCardState extends State<K10InteropCard> {
                       '') ??
                   0;
               return SettingsHint(
-                pre > 0 && pre < 300
-                    ? '电台前导只有 $pre ms，射频可能解不出来；到「电台 APRS 设置」调到 300 ms 以上。'
+                pre < 300 || pre > 1000
+                    ? '电台前导 $pre ms（发射允许 100–1000 ms，建议初测 300 ms）；请到「电台 APRS 设置」调整。'
                     : '原生消息的自动回复、消息编号与回复文本在「电台 APRS 设置 → 消息」里配置。',
                 color: C.slate,
               );

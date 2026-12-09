@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:aprslocus/audio.dart';
+import 'package:aprslocus/afsk.dart' show Hdlc;
 import 'package:aprslocus/consent.dart';
 import 'package:aprslocus/device_page.dart';
 import 'package:aprslocus/k10.dart';
@@ -59,6 +60,16 @@ class _Radio extends K10TestTransport {
 
   late final Uint8List data;
   final transmitted = <List<int>>[];
+
+  void receiveRf(List<int> frame) {
+    final body = Uint8List(136);
+    ByteData.sublistView(body)
+      ..setUint16(0, 0x02E1, Endian.little)
+      ..setUint16(2, 132, Endian.little)
+      ..setUint16(4, frame.length, Endian.little);
+    body.setRange(8, 8 + frame.length, frame);
+    onBytes!(wrapK10TestFrame(body));
+  }
 }
 
 class _Tnc extends TncLink {
@@ -234,6 +245,58 @@ void main() {
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
     expect(state.k10ForwardArmed, isFalse);
+  });
+
+  Future<void> armK10(_State state) async {
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    state.setK10Mode('app');
+    state.setRfRelaySource(AppState.srcK10);
+    state.armK10Forwarding(true);
+    state.setRfOptions(digi: true, ack: true);
+    expect(state.k10ForwardArmed, isTrue);
+  }
+
+  test('K10 从完整 02E1 到 02DD：路径和新 FCS 正确', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        digis: ['WIDE1-1'], info: '>DIGI test'));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final wire = radio.transmitted.single;
+    expect(Hdlc.checkFcs(wire), isTrue);
+    expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
+        'N1ABC>APRS,N0CALL-7*:>DIGI test');
+    expect(state.k10.rxNativeFrames, 1);
+    expect(state.rfRelayCounts['tx-accepted'], 1);
+  });
+
+  test('K10 本机短信先发 ACK，不被同一帧数字中继抢占', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        digis: ['WIDE1-1'], info: ':N0CALL-7 :hello{12345'));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final wire = radio.transmitted.single;
+    expect(Hdlc.checkFcs(wire), isTrue);
+    expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
+        'N0CALL-7>APALOC::N1ABC    :ack12345');
+    expect(state.rfRelayCounts['ack-accepted'], 1);
+  });
+
+  test('K10 限频时暂存尚未发送的 ACK，断开即取消', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        digis: ['WIDE1-1'], info: '>DIGI test'));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        info: ':N0CALL-7 :hello{12345'));
+    expect(state.pendingK10AckCount, 1);
+    await state.k10.disconnect();
+    expect(state.pendingK10AckCount, 0);
+    expect(radio.transmitted, hasLength(1));
   });
 
   test('五位消息编号沿原始射频链路 ACK，不走网络或其他电台', () async {

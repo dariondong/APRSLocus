@@ -3741,6 +3741,79 @@ class AppState extends ChangeNotifier {
   final _rfRelayDedupe = GateDedupe();
   final Map<String, HeardList> _rfHeard = {};
   final Map<String, DateTime> _lastRfRelay = {};
+  // Bounded, session-scoped ACK queue. Only UNSENT jobs wait here; a request
+  // that has reached CPS is never retried automatically.
+  final _pendingK10Acks = <({
+    List<int> frame,
+    String key,
+    bool Function() enabled,
+    int epoch,
+    DateTime expires,
+  })>[];
+  Timer? _k10AckTimer;
+  int get pendingK10AckCount => _pendingK10Acks.length;
+  final Map<String, int> rfRelayCounts = {};
+  String rfRelayLastDecision = '';
+
+  void _recordRfRelay(String reason) {
+    if (_disposed) return;
+    rfRelayCounts.update(reason, (n) => n + 1, ifAbsent: () => 1);
+    rfRelayLastDecision = reason;
+    _notify();
+  }
+
+  void _clearK10Acks() {
+    _k10AckTimer?.cancel();
+    _k10AckTimer = null;
+    _pendingK10Acks.clear();
+  }
+
+  int _rfGapSeconds(String source, K10AprsSnapshot? snapshot) {
+    final gap = source == srcK10
+        ? int.tryParse(snapshot?.config.value(K10AprsField.gap) ?? '') ?? 60
+        : 15;
+    return gap > 15 ? gap : 15;
+  }
+
+  void _queueK10Ack(List<int> frame, String key, bool Function() enabled) {
+    if (!_rfSourceReady(srcK10) || !enabled()) {
+      _recordRfRelay('ack-not-ready');
+      return;
+    }
+    if (_pendingK10Acks.any((job) => job.key == key)) return;
+    if (_pendingK10Acks.length >= 8) {
+      _recordRfRelay('ack-queue-full');
+      return;
+    }
+    _pendingK10Acks.add((frame: List<int>.of(frame), key: key,
+        enabled: enabled, epoch: _rfEpoch,
+        expires: DateTime.now().add(const Duration(seconds: 65))));
+    _drainK10Acks();
+  }
+
+  void _drainK10Acks() {
+    _k10AckTimer?.cancel();
+    _k10AckTimer = null;
+    final now = DateTime.now();
+    _pendingK10Acks.removeWhere((job) => job.epoch != _rfEpoch ||
+        !now.isBefore(job.expires) || !_rfSourceReady(srcK10) ||
+        !job.enabled());
+    if (_pendingK10Acks.isEmpty) return;
+    final cps = k10.aprsSettings;
+    final last = _lastRfRelay[srcK10];
+    final gap = _rfGapSeconds(srcK10, cps.lastSnapshot);
+    if (!cps.busy && (last == null || now.difference(last).inSeconds >= gap)) {
+      final job = _pendingK10Acks.removeAt(0);
+      _relayRf(job.frame, job.key, srcK10, job.enabled,
+          ack: true, dedupe: const Duration(seconds: 15));
+    } else {
+      _recordRfRelay('ack-waiting');
+    }
+    if (_pendingK10Acks.isNotEmpty) {
+      _k10AckTimer = Timer(const Duration(seconds: 1), _drainK10Acks);
+    }
+  }
+
   String? _rfBeaconKey;
   DateTime? _rfBeaconAt;
   String? _rfAckPeer, _rfAckId;
@@ -3773,6 +3846,7 @@ class AppState extends ChangeNotifier {
         !ensureIgateConsent(resume)) return;
     if (ack == true && !ensureRfConsent(resume)) return;
     _rfEpoch++;
+    _clearK10Acks();
     rfDigipeater = digi ?? rfDigipeater;
     if (wideLimit != null && wideLimit >= 1 && wideLimit <= 7) {
       rfWideLimit = wideLimit;
@@ -3804,6 +3878,9 @@ class AppState extends ChangeNotifier {
   }
 
   void _clearRfSession() {
+    _clearK10Acks();
+    rfRelayCounts.clear();
+    rfRelayLastDecision = '';
     rfDigipeater = _k10AutoRfAck = rfFeedbackEnabled = false;
     _k10ForwardArmed = false;
     rfForwardCalls = {};
@@ -3826,7 +3903,10 @@ class AppState extends ChangeNotifier {
     } else {
       _rfEpoch++;
     }
-    if (source == srcK10) _k10ForwardArmed = _k10AutoRfAck = false;
+    if (source == srcK10) {
+      _clearK10Acks();
+      _k10ForwardArmed = _k10AutoRfAck = false;
+    }
   }
 
   void armK10Forwarding(bool enabled) {
@@ -3837,9 +3917,10 @@ class AppState extends ChangeNotifier {
       return;
     }
     final epoch = _rfEpoch;
-    if (!_k10RfReady || !ensureIgateConsent(() {
+    if (!k10On || !k10.connected || k10Mode != 'app') return;
+    if (!ensureIgateConsent(() {
       if (!_disposed && _rfEpoch == epoch) armK10Forwarding(true);
-    })) return;
+    }) || !_k10RfReady) return;
     _k10ForwardArmed = true;
     _notify();
   }
@@ -3871,6 +3952,7 @@ class AppState extends ChangeNotifier {
     return out;
   }
   bool get rfRelayReady => _rfSourceReady(rfRelaySource) &&
+      hasConsent(ConsentScope.igate) &&
       (rfRelaySource != srcK10 || _k10ForwardArmed);
 
   String? get _k10LocalCall {
@@ -3889,6 +3971,7 @@ class AppState extends ChangeNotifier {
       k10.aprsSettings.lastSnapshot?.supportsTx == true &&
       k10.aprsSettings.isCurrent(k10.aprsSettings.lastSnapshot!) &&
       k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.interval) == '0' &&
+      K10AprsTx.validPreamble(k10.aprsSettings.lastSnapshot!.config) &&
       !k10.aprsSettings.txUncertain;
 
   bool _rfSourceReady(String source) => !_disposed &&
@@ -3901,18 +3984,38 @@ class AppState extends ChangeNotifier {
       };
 
   void _relayRf(List<int> frame, String key, String source, bool Function() enabled,
-      {bool gate = false, Duration dedupe = const Duration(seconds: 60)}) {
+      {bool gate = false, bool ack = false,
+        Duration dedupe = const Duration(seconds: 60)}) {
     final now = DateTime.now();
-    if (!_rfSourceReady(source) || !enabled() || frame.length < 16 ||
-        frame.length > (source == srcK10 ? K10AprsTx.maxFrameLength : 330)) return;
+    if (!_rfSourceReady(source) || !enabled()) {
+      _recordRfRelay('not-ready');
+      return;
+    }
+    if (frame.length < 16 ||
+        frame.length > (source == srcK10 ? K10AprsTx.maxFrameLength : 330)) {
+      _recordRfRelay('frame-size');
+      return;
+    }
     final cps = k10.aprsSettings;
     final snapshot = cps.lastSnapshot;
-    if (source == srcK10 && (snapshot == null || cps.busy)) return;
-    final gap = source == srcK10
-        ? int.tryParse(snapshot!.config.value(K10AprsField.gap)) ?? 60 : 15;
+    if (source == srcK10 && !ack && _pendingK10Acks.isNotEmpty) {
+      _recordRfRelay('ack-priority');
+      return;
+    }
+    if (source == srcK10 && (snapshot == null || cps.busy)) {
+      _recordRfRelay('cps-busy');
+      return;
+    }
+    final gap = _rfGapSeconds(source, snapshot);
     final last = _lastRfRelay[source];
-    if (last != null && now.difference(last).inSeconds < (gap > 15 ? gap : 15)) return;
-    if (!_rfRelayDedupe.accept('$source:$key', window: dedupe)) return;
+    if (last != null && now.difference(last).inSeconds < gap) {
+      _recordRfRelay('rate-limit');
+      return;
+    }
+    if (!_rfRelayDedupe.accept('$source:$key', window: dedupe)) {
+      _recordRfRelay('duplicate');
+      return;
+    }
     _lastRfRelay[source] = now;
     final epoch = _rfEpoch;
     bool allowed() => _rfEpoch == epoch && _rfSourceReady(source) && enabled();
@@ -3937,12 +4040,14 @@ class AppState extends ChangeNotifier {
         packetsTx++;
         _lastTx = now;
         rfRelayStatus = RfStatus.txAccepted;
+        _recordRfRelay(ack ? 'ack-accepted' : 'tx-accepted');
         final line = Ax25.decodeToTnc2(frame) ?? key;
         _pushPacket(Packet(line, RfRelay.source(line) ?? myFullCall,
             'APRS', 'relay', now, source: source, info: l10n.k10RfTxAccepted));
       } catch (e) {
         if (_disposed || _rfEpoch != epoch) return;
         rfRelayStatus = RfStatus.txUnconfirmed;
+        _recordRfRelay('tx-error');
         _log(LogLevel.warn, _sourceName(source), '${l10n.k10RfTxUnconfirmed}: $e');
       }
       if (!_disposed) _notify();
@@ -3950,14 +4055,20 @@ class AppState extends ChangeNotifier {
   }
 
   void _digiFrame(List<int> frame, String source) {
-    if (source != rfRelaySource || !_rfSourceReady(source) || !rfDigipeater ||
-        (source == srcK10 && !_k10ForwardArmed) ||
-        !hasConsent(ConsentScope.igate)) return;
+    if (!rfDigipeater || source != rfRelaySource) return;
+    if (!_rfSourceReady(source) || (source == srcK10 && !_k10ForwardArmed) ||
+        !hasConsent(ConsentScope.igate)) {
+      _recordRfRelay('not-ready');
+      return;
+    }
     final limit = rfWideLimit;
     final out = RfRelay.digipeat(frame, myFullCall.toUpperCase(),
         maxWide: limit,
         maxLength: source == srcK10 ? K10AprsTx.maxFrameLength : 330);
-    if (out == null) return;
+    if (out == null) {
+      _recordRfRelay('path-or-frame-rejected');
+      return;
+    }
     final key = RfRelay.rfKey(frame);
     if (key != null) _relayRf(out, key, source,
         () => rfDigipeater && rfRelaySource == source && rfWideLimit == limit &&
@@ -4155,7 +4266,8 @@ class AppState extends ChangeNotifier {
       rfMessageFeedback = RfStatus.noAck;
       _notify();
     }
-    if (!k10.autoBeaconEnabled || k10AutoFollow) return;
+    if (!k10.autoBeaconEnabled || k10AutoFollow ||
+        _pendingK10Acks.isNotEmpty) return;
     unawaited(k10.tickAutoBeacon(
       DateTime.now(),
       intervalSeconds: k10AutoIntervalSec,
@@ -4176,7 +4288,8 @@ class AppState extends ChangeNotifier {
   /// 应用本身已经是射频来源（TNC/音频）时不再重复发 —— 同一呼号从两条
   /// 射频路径同时出去就是重复报文。
   void _k10FollowBeacon() {
-    if (!k10AutoFollow || !k10.autoBeaconEnabled || usingRf) return;
+    if (!k10AutoFollow || !k10.autoBeaconEnabled || usingRf ||
+        _pendingK10Acks.isNotEmpty) return;
     if (!k10On || !canK10Transmit || !_k10PositionReadyNow()) return;
     final snapshot = k10.autoBeaconSnapshot;
     if (snapshot == null) return;
@@ -8798,6 +8911,7 @@ class AppState extends ChangeNotifier {
   /// 手动「退出应用」前的清理：保存设置、停止定位服务、断开 APRS-IS。
   /// 与 dispose() 的区别：不销毁通知器/控制器（调用后立即退出进程，无需再重建）。
   Future<void> shutdownForExit() async {
+    _clearRfSession();
     _simTimer?.cancel();
     _tickTimer?.cancel();
     loc.stop();
@@ -8835,6 +8949,7 @@ class AppState extends ChangeNotifier {
     _persistTimer = null;
     unawaited(persistNow());
     _disposed = true;
+    _clearK10Acks();
     _simTimer?.cancel();
     _tickTimer?.cancel();
     _keepaliveTimer?.cancel();
@@ -11811,7 +11926,14 @@ class AppState extends ChangeNotifier {
                 RegExp(r'^[A-Za-z0-9]{1,5}$').hasMatch(ackId)) {
               final ack = '$myFullCall>APALOC::${src.padRight(9)}:ack$ackId';
               final frame = Ax25.encodeTnc2(ack);
-              if (frame != null) _relayRf(frame, ack, source, enabled);
+              if (frame != null) {
+                if (source == srcK10) {
+                  _queueK10Ack(frame, ack, enabled);
+                } else {
+                  _relayRf(frame, ack, source, enabled, ack: true,
+                      dedupe: const Duration(seconds: 15));
+                }
+              }
             }
           } else if (ackId != null && msgLinkUp && _autoAckEnabled) {
             // ack 包不带消息 ID，防止对方无限 ack 我们的 ack

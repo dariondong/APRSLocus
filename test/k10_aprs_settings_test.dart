@@ -398,6 +398,10 @@ void main() {
     radio.data.setAll(0, txConfig({K10AprsField.preamble: '30'}).copyBytes());
     final short = await link.aprsSettings.read();
     await expectLater(
+      link.aprsSettings.transmit(snapshot, frame, allowed: () => true),
+      throwsA(K10AprsFailure.conflict),
+    );
+    await expectLater(
       link.aprsSettings.transmit(short, frame, allowed: () => true),
       throwsA(K10AprsFailure.txInvalid),
     );

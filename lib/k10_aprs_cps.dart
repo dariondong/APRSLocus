@@ -229,7 +229,9 @@ class K10AprsCps {
     body.setRange(8, 8 + wire.length, wire);
     await _run((session) async {
       if (!allowed()) throw K10AprsFailure.txCancelled;
-      if (!isCurrent(snapshot)) throw K10AprsFailure.conflict;
+      if (!isCurrent(snapshot) || !identical(snapshot, _lastSnapshot)) {
+        throw K10AprsFailure.conflict;
+      }
       if (await _hello(session) != snapshot.version) {
         throw K10AprsFailure.unsupported;
       }
