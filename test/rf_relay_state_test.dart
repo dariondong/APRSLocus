@@ -327,7 +327,8 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, hasLength(1));
     expect(
-      Ax25.decodeToTnc2(radio.transmitted.single),
+      Ax25.decodeToTnc2(
+        radio.transmitted.single.sublist(0, radio.transmitted.single.length - 2)),
       'N0CALL-7>APALOC:}N2ABC-5>APALOC,TCPIP,N0CALL-7*::N1ABC    :hello',
     );
     expect(state.rfDigipeater, isFalse);
@@ -358,7 +359,8 @@ void main() {
     state.debugFeedLine(position);
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, hasLength(1));
-    expect(Ax25.decodeToTnc2(radio.transmitted.single),
+    expect(Ax25.decodeToTnc2(
+        radio.transmitted.single.sublist(0, radio.transmitted.single.length - 2)),
         'N0CALL-7>APALOC:}N2ABC-5>APALOC,TCPIP,N0CALL-7*:!4807.20N/01130.00E>');
     expect(state.rfDigipeater, isFalse);
   });
