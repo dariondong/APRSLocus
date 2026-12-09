@@ -22,6 +22,7 @@ class _Radio extends K10TestTransport {
       K10AprsField.localCall: 'N0CALL',
       K10AprsField.localSsid: '7',
       K10AprsField.destination: 'APALOC',
+      K10AprsField.preamble: '300',
     }).copyBytes();
     onSend = (wire) {
       final request = ByteData.sublistView(wire, 4);

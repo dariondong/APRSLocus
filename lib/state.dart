@@ -3898,7 +3898,7 @@ class AppState extends ChangeNotifier {
       {bool gate = false, Duration dedupe = const Duration(seconds: 60)}) {
     final now = DateTime.now();
     if (!_rfSourceReady(source) || !enabled() || frame.length < 16 ||
-        frame.length > (source == srcK10 ? 128 : 330)) return;
+        frame.length > (source == srcK10 ? K10AprsTx.maxFrameLength : 330)) return;
     final cps = k10.aprsSettings;
     final snapshot = cps.lastSnapshot;
     if (source == srcK10 && (snapshot == null || cps.busy)) return;
@@ -3949,7 +3949,8 @@ class AppState extends ChangeNotifier {
         !hasConsent(ConsentScope.igate)) return;
     final limit = rfWideLimit;
     final out = RfRelay.digipeat(frame, myFullCall.toUpperCase(),
-        maxWide: limit, maxLength: source == srcK10 ? 128 : 330);
+        maxWide: limit,
+        maxLength: source == srcK10 ? K10AprsTx.maxFrameLength : 330);
     if (out == null) return;
     final key = RfRelay.rfKey(frame);
     if (key != null) _relayRf(out, key, source,

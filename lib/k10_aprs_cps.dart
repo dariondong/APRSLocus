@@ -216,11 +216,12 @@ class K10AprsCps {
     if (_txUncertain) throw K10AprsFailure.txUncertain;
     // 原厂 APRS 组帧在 finish() 里把 FCS 追加到帧尾再进调制器；0x02DD
     // 下游是同一射频发送路径，所以这里必须补 FCS，否则对端 CRC 校验不过。
-    final wire = Hdlc.appendFcs(frame);
-    if (wire.length < 18 || wire.length > K10AprsTx.maxFrameLength) {
-      throw const FormatException('APRS frame length');
+    if (frame.length < 16 || frame.length > K10AprsTx.maxFrameLength ||
+        !K10AprsTx.validPreamble(snapshot.config)) {
+      throw K10AprsFailure.txInvalid;
     }
-    final body = Uint8List(8 + K10AprsTx.maxFrameLength);
+    final wire = Hdlc.appendFcs(frame);
+    final body = Uint8List(8 + K10AprsTx.maxWireFrameLength);
     ByteData.sublistView(body)
       ..setUint16(0, 0x02DD, Endian.little)
       ..setUint16(2, body.length - 4, Endian.little)

@@ -65,6 +65,9 @@ class K10Link {
       send: _t.send,
     );
     _framing.onCpsReply = aprsSettings.acceptReply;
+    _framing.onPossiblyTruncated = () {
+      _log('0x02E1: 128B, possibly truncated; dropped (no relay/iGate/ACK)');
+    };
     _framing.onRaw = (payload) {
       final hex = payload
           .take(32)
