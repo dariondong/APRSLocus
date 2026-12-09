@@ -1,5 +1,37 @@
 # 更新日志
 
+## [2.2.47] - 2026-12-09
+
+### 修复
+
+- **K10 射频帧补 FCS**：原厂组帧在帧尾追加 CRC；0x02DD 下游是同一射频路径。此前 APP 发裸 AX.25，对端 CRC 必失败、能听到载波却解不出。现在发射前补 FCS。
+- **K10 回归原生边界**：原厂 CPS 没有 App 代发短信/读收发件箱命令，0x02DD 载荷格式未公开；撤销把 K10 当位置/消息/发射一等链路的接入，0x02DD 仅保留为设备页实验发射。
+- 前导 <100ms 拒绝发射、<300ms 提示。
+
+### 文档
+
+- 新增 `docs/k10-compat.md`：APP × K10 Pro 能力矩阵、配置字段对照、消息边界与未验证风险。
+
+### 说明
+
+- 这版仍未做空口实测；K10 日常请用原生信标/短信，实验发射先小范围验证。
+
+## [2.2.47] - 2026-12-09 (English)
+
+### Fixed
+
+- **K10 RF frames now carry FCS**: the stock firmware appends CRC before modulation and 0x02DD feeds the same RF path. The app used to send bare AX.25, so the remote CRC check always failed — carrier audible, frame undecodable. FCS is now appended before transmission.
+- **K10 returned to its native boundary**: the stock CPS has no command to send messages or read the radio inbox/outbox, and 0x02DD's payload format is undocumented. K10 is no longer treated as a first-class position/message/TX link; raw 0x02DD stays as an experimental transmit card.
+- Transmissions are refused below 100 ms preamble and warned below 300 ms.
+
+### Docs
+
+- Added `docs/k10-compat.md`: capability matrix, config field mapping, message boundary and open risks for APP × K10 Pro.
+
+### Note
+
+- Still not verified over the air; use the radio's native beacon/messages for daily use and test the experimental TX in a small setup first.
+
 ## [2.2.46] - 2026-12-09
 
 ### 调整 / 新增
