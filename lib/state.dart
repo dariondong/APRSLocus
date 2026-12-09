@@ -3064,6 +3064,7 @@ class AppState extends ChangeNotifier {
   String get connInfo => _conn.localized(l10n);
   // Passcode 是否被服务器判定无效（logresp unverified）
   bool passcodeInvalid = false;
+  bool _igateIsVerified = false;
 
   // ─── 数据来源（可多选）+ 网关 ───
   //
@@ -3391,7 +3392,12 @@ class AppState extends ChangeNotifier {
   Future<void> revokeConsent(ConsentScope s) async {
     await consent.revoke(s, kTermsVersion);
     if (s == ConsentScope.rf) k10.stopAutoBeacon();
-    if (s == ConsentScope.rf || s == ConsentScope.igate) _clearRfSession();
+    if (s == ConsentScope.rf || s == ConsentScope.igate) {
+      _clearRfSession();
+      igateEnabled = false;
+      igateTwoWay = false;
+      persist();
+    }
     pendingConsent = {};
     _consentThen = null;
     // 撤回后必须回到「待确认上报」：否则 beaconArmed 还留着，界面会显示一个
@@ -3976,7 +3982,7 @@ class AppState extends ChangeNotifier {
     if (out == null || key == null) return;
     final frame = Ax25.encodeTnc2(out);
     if (frame == null) return;
-    _relayRf(frame, key, source, () => igateEnabled && igateTwoWay &&
+    _relayRf(frame, key, source, () => igateEnabled && igateTwoWay && _igateIsVerified &&
         rfRelaySource == source && hasConsent(ConsentScope.igate) &&
         (source != srcK10 || _k10ForwardArmed) &&
         (!position || rfForwardCalls.contains(src)), gate: true,
@@ -5036,6 +5042,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _setLinkUp(String src, bool up) {
+    if (src == srcAprsIs && !up) _igateIsVerified = false;
     if (!up) _rfSessionEnded(src);
     final wasConnected = connected;
     _linkUp[src] = up;
@@ -8944,10 +8951,17 @@ class AppState extends ChangeNotifier {
   /// 判据与改写都在 [Igate] 里（纯函数、有测试），这里只负责
   /// 「取条件 → 去重 → 发送 → 计账」。**去重是必须的**：同一帧会经不同
   /// 中继路径多次到达，不去重会让互联网上出现多条一模一样的报文。
-  bool _gateRfToIs(String line) {
-    if (!igateRfUp) return false;
+  bool _gateRfToIs(String line, {String? source}) {
+    if (_disposed || !igateRfUp) return false;
     igateRfSeen++;
-    if (!igateEnabled || !isUp(srcAprsIs)) return false;
+    if (!igateEnabled || !isUp(srcAprsIs) ||
+        !hasConsent(ConsentScope.igate) || !hasConsent(ConsentScope.rf)) {
+      return false;
+    }
+    if (!_igateIsVerified || passcodeInvalid) {
+      igateLastRfReject = 'is-unverified';
+      return false;
+    }
     final d = Igate.toIs(
       tnc2: line,
       myFullCall: myFullCall,
@@ -8980,18 +8994,23 @@ class AppState extends ChangeNotifier {
       }
       return false;
     }
-    if (!_igateDedupe.accept(Igate.dedupeKey(line),
-        window: Igate.dedupeWindow)) {
-      igateDupDropped++;
-      return false;
-    }
     final out = Igate.toIsLine(
       tnc2: line,
       myFullCall: myFullCall,
-      twoWay: igateTwoWay,
+      twoWay: igateTwoWay && rfRelayReady && source == rfRelaySource,
     );
     if (out == null) return false;
-    _sendAprs(out);
+    final key = Igate.dedupeKey(out);
+    if (!_igateDedupe.accept(key, window: Igate.dedupeWindow)) {
+      igateDupDropped++;
+      return false;
+    }
+    if (!_sendAprs(out)) {
+      _igateDedupe.forget(key);
+      igateLastRfReject = 'send-failed';
+      return false;
+    }
+    igateLastRfReject = '';
     igateGated++;
     _lastTx = DateTime.now();
     if (_packetsGatedLog++ % 10 == 1) {
@@ -9036,7 +9055,8 @@ class AppState extends ChangeNotifier {
   }
 
   void _gateIsToRf(String line) {
-    if (!igateEnabled || !igateTwoWay || !hasConsent(ConsentScope.igate)) return;
+    if (!igateEnabled || !igateTwoWay || !_igateIsVerified ||
+        !hasConsent(ConsentScope.igate)) return;
     final source = rfRelaySource;
     if (!rfRelayReady) {
       igateLastReject = 'no-rf-link';
@@ -10090,6 +10110,7 @@ class AppState extends ChangeNotifier {
     // 注册帧的正文连接前先算好（见 [_installMarkPreview]）：连上之后要立刻单独发
     // 一帧，中间不能再停下来等偏好读完。
     final markText = await _installMarkPreview();
+    _igateIsVerified = false;
     final ok = await aprs.connect();
     connecting = false;
     _setLinkUp(srcAprsIs, ok);
@@ -11635,7 +11656,7 @@ class AppState extends ChangeNotifier {
     if (!fromAcn) _noteMainLine(line);
     if (!fromAcn) {
       if (rf) {
-        _gateRfToIs(line);
+        _gateRfToIs(line, source: source);
       } else if (source == srcAprsIs) {
         _gateIsToRf(line);
       }
@@ -11656,6 +11677,10 @@ class AppState extends ChangeNotifier {
         ).firstMatch(line);
         if (lm != null) {
           final status = lm.group(2)!.toLowerCase();
+          if (!rf && source == srcAprsIs) {
+            _igateIsVerified = status == 'verified' &&
+                lm.group(1)!.toUpperCase() == myFullCall.toUpperCase();
+          }
           if (status == 'unverified') {
             passcodeInvalid = true;
             _log(LogLevel.warn, '连接', '登录未验证：passcode 或账号口令可能不对（unverified）');

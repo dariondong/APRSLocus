@@ -104,6 +104,7 @@ void main() {
     state.myCall = 'N0CALL';
     state.mySsid = '7';
     if (consent) state.debugGrantConsent();
+    state.debugFeedLine('# logresp ${state.myFullCall} verified');
     addTearDown(state.dispose);
     return (state, radio);
   }

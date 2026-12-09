@@ -103,49 +103,48 @@ void main() {
     });
   });
 
-  group('RF → IS：整行改写（q 构造 / 去星号 / 剥互联网路径）', () {
-    test('插入 qAr（单向）与 qAR（双向），大小写有意义', () {
+  group('RF → IS：保留路径并正确封装 q 构造', () {
+    test('单向 qAO，双向 qAR，保留原始 H 位表示', () {
       const rf = 'BG7LZQ-9>APALOC,WIDE1-1,WIDE2-1*:!2230.00N/11400.00E>';
       expect(
         Igate.toIsLine(tnc2: rf, myFullCall: 'BA7KSM-10', twoWay: false),
-        'BG7LZQ-9>APALOC,WIDE1-1,WIDE2-1,qAr,BA7KSM-10:!2230.00N/11400.00E>',
+        'BG7LZQ-9>APALOC,WIDE1-1,WIDE2-1*,qAO,BA7KSM-10:!2230.00N/11400.00E>',
       );
       expect(
         Igate.toIsLine(tnc2: rf, myFullCall: 'BA7KSM-10', twoWay: true),
-        'BG7LZQ-9>APALOC,WIDE1-1,WIDE2-1,qAR,BA7KSM-10:!2230.00N/11400.00E>',
+        'BG7LZQ-9>APALOC,WIDE1-1,WIDE2-1*,qAR,BA7KSM-10:!2230.00N/11400.00E>',
       );
     });
 
-    test('去掉中继上的 * （* 是本机听到的本地观察，不属于报文本身）', () {
-      final out = Igate.toIsLine(
-        tnc2: 'A>B,D1*,D2,D3*:x',
-        myFullCall: 'ME',
-        twoWay: false,
-      )!;
-      expect(out, 'A>B,D1,D2,D3,qAr,ME:x');
-      expect(out.contains('*'), isFalse);
+    test('网络回流、查询及禁止上传路径一律拒绝，不剥标记后上传', () {
+      for (final line in [
+        'A>B,D1,TCPIP*,qAC,SERVER:hello',
+        'A>B:}N1ABC>APRS,TCPIP,A*:hello',
+        'A>B:}N1ABC>APRS,TCPXX,A*:hello',
+        'A>B:}C>D:}N1ABC>APRS,TCPIP,A*:hello',
+        'A>B,NOGATE:>x',
+        'A>B,RFONLY:>x',
+        'A>B:?APRS?',
+        'A>B:}C>D:?APRS?',
+        'A>B:}malformed',
+      ]) {
+        expect(Igate.toIs(tnc2: line, myFullCall: 'ME').ok, isFalse);
+        expect(Igate.toIsLine(tnc2: line, myFullCall: 'ME', twoWay: false),
+            isNull);
+      }
     });
 
-    test('保险：即使混进 TCPIP*/q 构造也会被剥掉', () {
-      final out = Igate.toIsLine(
-        tnc2: 'A>B,D1,TCPIP*,qAC,SERVER:hello',
-        myFullCall: 'ME',
-        twoWay: false,
-      )!;
-      expect(out, 'A>B,D1,qAr,ME:hello');
+    test('合法的第三方 RF 包剥外层，保留内层 RF 路径与正文', () {
+      expect(Igate.toIsLine(
+        tnc2: 'A>B,D1*:}C>D,WIDE1-1*:>Hi  ',
+        myFullCall: 'ME', twoWay: false),
+        'C>D,WIDE1-1*,qAO,ME:>Hi  ');
     });
 
-    test('中继数量截到 AX.25 上限（8 个），不会造出非法帧', () {
+    test('超过8个中继地址拒绝而不是修改原路径', () {
       final digis = List.generate(12, (i) => 'D$i').join(',');
-      final out = Igate.toIsLine(
-        tnc2: 'A>B,$digis:x',
-        myFullCall: 'ME',
-        twoWay: false,
-      )!;
-      final path = out.substring(out.indexOf('>') + 1, out.indexOf(':'));
-      // 目的 + 中继(≤8) + q 构造 + 网关呼号
-      expect(path.split(',').length,
-          lessThanOrEqualTo(Igate.maxRfDigis + 3));
+      expect(Igate.toIsLine(
+        tnc2: 'A>B,$digis:x', myFullCall: 'ME', twoWay: false), isNull);
     });
 
     test('信息字段原样保留（含中文与冒号，不能被二次切割）', () {
