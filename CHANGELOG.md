@@ -1,5 +1,31 @@
 # 更新日志
 
+## [2.2.48] - 2026-12-10
+
+### 新增 / 调整
+
+- **K10 工作模式预设**：电台原生、蓝牙 TNC（实验）、离线数字中继、离线短信 ACK、单向 iGate、双向 iGate、自定义；应用前需确认，不自动写电台配置、不自动联网、不立即发射。
+- **K10 蓝牙 TNC 接入 App 全局链路（实验）**：普通消息、位置、状态与链路测试报文可按电台配置的呼号/路径发射；统一裸 AX.25 126 字节、加 FCS 128 字节；前导、配置快照、呼号/SSID 与固件版本都会校验。
+- **统一射频发射调度器**：ACK / 手动 / 消息 / 数字中继 / iGate / 信标按优先级排队，去重与有效期；电台原生自动回复开启时不重复 App ACK。
+- **离线数字中继与双向网关完善**：直接处理原始 AX.25 帧，0x02E1 截断帧不参与中继/ACK/网关；修复数字中继抢占本机消息 ACK。
+
+### 说明
+
+- K10 蓝牙 TNC 仍是实验功能，默认不开启会话授权，断线/重连后不自动恢复；建议先小范围验证。
+
+## [2.2.48] - 2026-12-10 (English)
+
+### Added / Changed
+
+- **K10 work-mode presets**: radio-native, Bluetooth TNC (experimental), offline digipeater, offline message ACK, one-way iGate, two-way iGate and custom. Applying a preset asks for confirmation and never writes radio config, opens the network or transmits by itself.
+- **K10 Bluetooth TNC as a global app link (experimental)**: messages, positions, status and link-test frames use the radio's callsign/path; raw AX.25 is capped at 126 bytes (128 with FCS); preamble, config snapshot, callsign/SSID and firmware version are validated.
+- **Unified RF transmit scheduler**: ACK / manual / message / digipeater / iGate / beacon priorities with dedupe and expiry; when the radio's native auto-reply is on, the app skips its own ACK.
+- **Offline digipeater and two-way gateway**: works on raw AX.25 frames; truncated 0x02E1 frames no longer enter relay/ACK/gateway; fixes digipeater traffic stealing the local message ACK.
+
+### Note
+
+- K10 Bluetooth TNC is still experimental: per-session authorization is off by default and is not restored after reconnect; test in a small setup first.
+
 ## [2.2.47] - 2026-12-09
 
 ### 修复
