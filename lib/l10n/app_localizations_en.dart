@@ -3329,13 +3329,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10DeviceDesc =>
-      'Receive APRS and configure UV-K10 Pro over Bluetooth';
+      'UV-K10 Pro: Bluetooth reception, USB / Bluetooth settings';
 
   @override
   String get k10WaitingDesc => 'Enabled · waiting for the radio';
 
   @override
-  String get k10Unsupported => 'UV-K10 Pro BLE reception is Android-only';
+  String get k10Unsupported =>
+      'K10 Pro supports Android Bluetooth and USB settings on Android, Linux and Windows';
 
   @override
   String get k10BindTitle => 'Radio connection';
@@ -3430,15 +3431,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10AprsRebootHint =>
-      'After verifying the saved settings, the app requests a radio restart and disconnects Bluetooth. If you use phone position, sync your location again after reconnecting.';
+      'After verifying the saved settings, the app requests a radio restart and disconnects the current link. If you use phone position, sync your location again after reconnecting.';
 
   @override
   String get k10AprsRebootSent =>
-      'Settings verified. Restart command sent. Check that the radio returns to its home screen, then reconnect Bluetooth.';
+      'Settings verified. Restart command sent. Check that the radio returns to its home screen, then reconnect the radio.';
 
   @override
   String get k10AprsRebootUnconfirmed =>
       'Settings saved. Delivery of the restart command could not be confirmed. Restart the radio manually to apply the settings.';
+
+  @override
+  String get k10UsbHint =>
+      'Connect a USB data cable and open USB programming on the radio. USB reads and writes settings. Live APRS reception uses Bluetooth.';
+
+  @override
+  String get k10UsbHistory => 'Read radio reception history';
+
+  @override
+  String get k10UsbHistoryEmpty =>
+      'The radio has no saved APRS reception records to display.';
+
+  @override
+  String get k10ChannelAprs => 'APRS settings for a memory channel';
+
+  @override
+  String get k10ChannelNumber => 'Memory channel number (1–999)';
+
+  @override
+  String get k10ChannelRx => 'Receive APRS on this channel';
+
+  @override
+  String get k10ChannelPtt => 'PTT beacon (BOT press / EOT release)';
+
+  @override
+  String get k10ChannelTxPreset => 'APRS transmit preset';
+
+  @override
+  String get k10ChannelCurrent => 'Current channel';
+
+  @override
+  String get k10AprsFinishDraft =>
+      'Edit one group at a time. Save the current changes or restore their original values.';
+
+  @override
+  String get k10ChannelEmpty =>
+      'This memory channel is empty. Enter the number of a programmed channel on the radio.';
+
+  @override
+  String get k10UsbLineCodingFailed =>
+      'Could not configure the K10 Pro USB serial port. Put the radio in USB programming mode and reconnect.';
 
   @override
   String get k10AprsBeacon => 'Beacon settings';

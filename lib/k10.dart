@@ -63,6 +63,7 @@ class K10Link {
     aprsSettings = K10AprsCps(
       peer: () => _t.connected ? _connectedId : null,
       send: _t.send,
+      usb: () => _framing.usbCps,
     );
     aprsSettings.onSnapshotInvalidated = () {
       stopAutoBeacon();
@@ -242,6 +243,8 @@ class K10Link {
   void Function()? onStateChanged;
 
   bool get up => connected;
+  bool get usingUsb => connected && _framing.usbCps;
+  bool get receivingAprs => connected && !_framing.usbCps;
 
   void _log(String s) {
     final ts = DateTime.now().toIso8601String().substring(11, 19);
@@ -253,11 +256,14 @@ class K10Link {
 
   Future<bool> supported() => _t.supported;
 
-  Future<bool> requestPermissions() => _t.requestPermissions();
+  Future<bool> requestPermissions({bool forScan = false}) =>
+      !forScan && device?.needsBaud == true
+          ? Future.value(true)
+          : _t.requestPermissions();
 
-  Future<List<TncDevice>> scan() async {
-    devices = await _t.listDevices();
-    _log('扫描到 ${devices.length} 个 BLE 设备');
+  Future<List<TncDevice>> scan({bool usbOnly = false}) async {
+    devices = await listK10Devices(_t, usbOnly: usbOnly);
+    _log('扫描到 ${devices.length} 个设备');
     onStateChanged?.call();
     return devices;
   }
@@ -303,9 +309,12 @@ class K10Link {
     status = K10Status.connecting;
     lastError = '';
     _framing.reset();
+    _framing.usbCps = target.needsBaud;
     onStateChanged?.call();
     _log('连接 ${target.label}…');
-    final err = await _t.connect(target);
+    final err = await _t.connect(
+      target.needsBaud ? target.copyWith(baud: 38400) : target,
+    );
     connecting = false;
     if (err != null) {
       connected = false;
@@ -320,7 +329,7 @@ class K10Link {
     _connectedId = target.id;
     status = K10Status.connected;
     lastError = '';
-    _log('已连接 ${target.label}，等待 APRS 帧');
+    _log(usingUsb ? '已连接 ${target.label}，USB 写频' : '已连接 ${target.label}，等待 APRS 帧');
     onStateChanged?.call();
     return true;
   }

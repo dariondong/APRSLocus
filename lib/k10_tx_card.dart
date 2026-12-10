@@ -98,6 +98,7 @@ class _K10TxCardState extends State<K10TxCard> {
     K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
     K10AprsFailure.protected => s.k10AprsProtected,
     K10AprsFailure.empty => s.k10AprsEmpty,
+    K10AprsFailure.emptyChannel => s.k10ChannelEmpty,
     K10AprsFailure.conflict => s.k10AprsConflict,
     K10AprsFailure.uncertain => s.k10AprsUncertain,
     K10AprsFailure.txRejected => s.k10TxRejected,
@@ -521,7 +522,7 @@ class _K10InteropCardState extends State<K10InteropCard> {
         SettingsActionButton(label: _zh ? '应用工作模式' : 'Apply work mode',
             icon: Icons.check_circle_outline,
             onPressed: blockers.isEmpty && !_reading ? () => _applyPreset(mode) : null),
-        SettingsChoice<String>(
+        if (mode == K10WorkMode.custom) SettingsChoice<String>(
           s.k10InteropMode,
           value: st.k10Mode,
           options: const ['radio', 'app'],

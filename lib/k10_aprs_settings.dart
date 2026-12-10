@@ -69,6 +69,65 @@ class K10AprsInputError implements Exception {
   final K10AprsField field;
 }
 
+typedef K10StoredReport = ({
+  int sequence,
+  DateTime time,
+  int kind,
+  String sender,
+});
+
+K10StoredReport? decodeK10StoredReport(Uint8List page) {
+  if (page.length != 128) return null;
+  final view = ByteData.sublistView(page);
+  final sequence = view.getUint32(0, Endian.little);
+  final kind = page[20];
+  if (sequence > 0x7FFFFFFF || kind >= 8) return null;
+  final sender = String.fromCharCodes(
+    page.sublist(31, 37).map((byte) => byte >> 1),
+  ).trim();
+  if (!RegExp(r'^[A-Z0-9]{1,6}$').hasMatch(sender)) return null;
+  final ssid = (page[37] >> 1) & 15;
+  return (
+    sequence: sequence,
+    time: DateTime.fromMillisecondsSinceEpoch(
+      view.getUint32(4, Endian.little) * 1000,
+    ),
+    kind: kind,
+    sender: ssid == 0 ? sender : '$sender-$ssid',
+  );
+}
+
+class K10AprsChannel {
+  K10AprsChannel(this.number, Uint8List bytes)
+    : _bytes = Uint8List.fromList(bytes);
+
+  final int number;
+  final Uint8List _bytes;
+  int get ptt => _bytes[0x08];
+  int get preset => _bytes[0x09];
+  bool get receive => _bytes[0x3D] == 1;
+  double get frequency =>
+      ByteData.sublistView(_bytes).getUint32(0, Endian.little) / 100000;
+
+  Uint8List copyBytes() => Uint8List.fromList(_bytes);
+
+  Uint8List edit({
+    required bool receive,
+    required int ptt,
+    required int preset,
+  }) {
+    if ((ptt != this.ptt && (ptt < 0 || ptt > 2)) ||
+        (preset != this.preset && (preset < 0 || preset > 7))) {
+      throw ArgumentError('Invalid APRS channel selection');
+    }
+    final bytes = copyBytes()
+      ..[0x08] = ptt
+      ..[0x09] = preset;
+    if (receive != this.receive) bytes[0x3D] = receive ? 1 : 0;
+    return bytes;
+  }
+}
+
 class K10AprsConfig {
   static const address = 0x1E000;
   static const size = 256;

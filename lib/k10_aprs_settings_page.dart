@@ -33,19 +33,33 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   bool _busy = false;
   bool _needsRead = false;
   int _formRevision = 0;
+  int? _channelNumber = 1;
+  K10AprsChannel? _channel;
+  ({bool receive, int ptt, int preset})? _channelDraft;
 
   K10AprsCps get _cps => widget.state.k10.aprsSettings;
   bool get _connected => widget.state.k10.connected;
   bool get _rebootsOnSave => _snapshot?.supportsReboot ?? false;
 
   /// 可以编辑：连着、不是只读固件、没有等待重新读取、也不在通信中。
-  bool get _editable =>
+  bool get _canEdit =>
       !_busy &&
       !_needsRead &&
       _connected &&
       (_snapshot?.writable ?? false) &&
       _cps.isCurrent(_snapshot!);
 
+  bool get _channelChanged {
+    final channel = _channel;
+    final draft = _channelDraft;
+    return channel != null && draft != null &&
+        (draft.receive != channel.receive ||
+            draft.ptt != channel.ptt ||
+            draft.preset != channel.preset);
+  }
+
+  bool get _editable => _canEdit && !_channelChanged;
+  bool get _channelEditable => _canEdit && _changes.isEmpty;
   bool get _canSave => _editable && _changes.isNotEmpty;
 
   String _value(K10AprsField field) =>
@@ -81,6 +95,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     _changes.clear();
     _needsRead = false;
     _invalid = null;
+    _channel = null;
+    _channelDraft = null;
     _formRevision++;
   }
 
@@ -116,6 +132,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
     K10AprsFailure.protected => s.k10AprsProtected,
     K10AprsFailure.empty => s.k10AprsEmpty,
+    K10AprsFailure.emptyChannel => s.k10ChannelEmpty,
     K10AprsFailure.conflict => s.k10AprsConflict,
     K10AprsFailure.uncertain => s.k10AprsUncertain,
     K10AprsFailure.txRejected => s.k10TxRejected,
@@ -130,7 +147,55 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     if (mounted) _load(snapshot);
   });
 
+  Future<void> _readUsbHistory() => _run(() async {
+    final reports = await _cps.readUsbHistory(_snapshot!);
+    if (!mounted) return;
+    final s = S.of(context);
+    final types = [
+      s.position,
+      'Mic-E',
+      s.message,
+      s.objectType,
+      s.k10AprsItem,
+      s.weather,
+      'NMEA',
+      s.statusType,
+    ];
+    final localizations = MaterialLocalizations.of(context);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.k10UsbHistory),
+        scrollable: true,
+        content: reports.isEmpty
+            ? Text(s.k10UsbHistoryEmpty)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final report in reports)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        '${report.sender} · ${types[report.kind]}\n'
+                        '${localizations.formatShortDate(report.time)} '
+                        '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(report.time))}',
+                      ),
+                    ),
+                ],
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(s.close),
+          ),
+        ],
+      ),
+    );
+  });
+
   Future<void> _save() => _run(() async {
+    if (_channelChanged) return;
     final state = widget.state;
     final link = state.k10;
     final strings = S.of(context);
@@ -139,6 +204,15 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     final snapshot = await _cps.save(original, Map.of(_changes));
     if (mounted) _load(snapshot);
     if (identical(snapshot, original)) return;
+    await _applySaved(state, snapshot, strings);
+  });
+
+  Future<void> _applySaved(
+    AppState state,
+    K10AprsSnapshot snapshot,
+    S strings,
+  ) async {
+    final link = state.k10;
     if (!snapshot.supportsReboot) {
       _show(strings.k10AprsSaved, color: C.green);
       return;
@@ -149,6 +223,39 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       _show(strings.k10AprsRebootSent, color: C.green);
     } on K10AprsFailure {
       _show(strings.k10AprsRebootUnconfirmed, color: C.orange);
+    }
+  }
+
+  Future<void> _readChannel() => _run(() async {
+    _channel = null;
+    _channelDraft = null;
+    final channel = await _cps.readUsbChannel(_snapshot!, _channelNumber!);
+    if (!mounted) return;
+    _channel = channel;
+    _channelDraft = (
+      receive: channel.receive,
+      ptt: channel.ptt,
+      preset: channel.preset,
+    );
+  });
+
+  Future<void> _saveChannel() => _run(() async {
+    if (_changes.isNotEmpty) return;
+    final state = widget.state;
+    final snapshot = _snapshot!;
+    final strings = S.of(context);
+    final draft = _channelDraft!;
+    final written = await _cps.saveUsbChannel(
+      snapshot,
+      _channel!,
+      receive: draft.receive,
+      ptt: draft.ptt,
+      preset: draft.preset,
+    );
+    if (written) {
+      _channel = null;
+      _channelDraft = null;
+      await _applySaved(state, snapshot, strings);
     }
   });
 
@@ -594,10 +701,13 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         if (!_connected)
           SettingsHint(s.k10AprsConnect, color: C.orange)
         else
-          SettingsHint(s.k10AprsModeHint),
+          SettingsHint(
+            widget.state.k10.usingUsb ? s.k10UsbHint : s.k10AprsModeHint,
+          ),
         if (snapshot != null && !snapshot.writable)
           SettingsHint(s.k10AprsReadOnlyFirmware, color: C.orange),
         if (_rebootsOnSave) SettingsHint(s.k10AprsRebootHint),
+        if (_channelChanged) SettingsHint(s.k10AprsFinishDraft),
         if (_needsRead) SettingsHint(s.k10AprsConflict, color: C.red),
         if (_busy) SettingsHint(s.k10AprsWorking, color: C.blue),
         Padding(
@@ -610,7 +720,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                   icon: Icons.download_rounded,
                   kind: SettingsActionKind.secondary,
                   color: C.blue,
-                  onPressed: _connected && !_busy ? _read : null,
+                  onPressed: _connected && !_busy &&
+                      (!_channelChanged || _needsRead) ? _read : null,
                 ),
               ),
               const SizedBox(width: 10),
@@ -627,6 +738,16 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             ],
           ),
         ),
+        if (snapshot?.supportsUsbHistory == true)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: SettingsActionButton(
+              label: s.k10UsbHistory,
+              icon: Icons.history_rounded,
+              kind: SettingsActionKind.secondary,
+              onPressed: _editable ? _readUsbHistory : null,
+            ),
+          ),
       ],
     );
   }
@@ -686,6 +807,114 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         ),
         _symbolPicker(s),
         _switch(s, K10AprsField.sidetone),
+      ],
+    );
+  }
+
+  Widget _channelCard(S s) {
+    final channel = _channel;
+    final draft = _channelDraft;
+    final canSelectChannel = _channelEditable && !_channelChanged;
+    return _section(
+      section: _AprsSection.channel,
+      title: s.k10ChannelAprs,
+      icon: Icons.tune_rounded,
+      color: C.blue,
+      children: [
+        if (_changes.isNotEmpty) SettingsHint(s.k10AprsFinishDraft),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+          child: TextFormField(
+            initialValue: _channelNumber?.toString() ?? '',
+            enabled: canSelectChannel,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: s.k10ChannelNumber),
+            onChanged: (value) => setState(() {
+              _channelNumber = int.tryParse(value.trim());
+              _channel = null;
+              _channelDraft = null;
+            }),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: SettingsActionButton(
+            label: s.k10AprsRead,
+            kind: SettingsActionKind.secondary,
+            onPressed:
+                canSelectChannel &&
+                    (_channelNumber ?? 0) >= 1 &&
+                    (_channelNumber ?? 0) <= 999
+                ? _readChannel
+                : null,
+          ),
+        ),
+        if (channel != null && draft != null) ...[
+          SettingsRow2(
+            'CH ${channel.number}',
+            '${channel.frequency.toStringAsFixed(5)} MHz',
+          ),
+          SettingsSwitch(
+            s.k10ChannelRx,
+            value: draft.receive,
+            enabled: _channelEditable,
+            onChanged: (value) => setState(
+              () => _channelDraft = (
+                receive: value,
+                ptt: draft.ptt,
+                preset: draft.preset,
+              ),
+            ),
+          ),
+          if (_channelEditable) ...[
+            SettingsChoice<int>(
+              s.k10ChannelPtt,
+              value: draft.ptt,
+              options: [0, 1, 2, if (draft.ptt > 2) draft.ptt],
+              labelOf: (value) => switch (value) {
+                0 => s.k10AprsOff,
+                1 => 'BOT',
+                2 => 'EOT',
+                _ => '#$value',
+              },
+              onChanged: (value) => setState(
+                () => _channelDraft = (
+                  receive: draft.receive,
+                  ptt: value,
+                  preset: draft.preset,
+                ),
+              ),
+            ),
+            SettingsChoice<int>(
+              s.k10ChannelTxPreset,
+              value: draft.preset,
+              options: [
+                for (var index = 0; index <= 7; index++) index,
+                if (draft.preset > 7) draft.preset,
+              ],
+              labelOf: (value) => switch (value) {
+                0 => s.k10ChannelCurrent,
+                > 7 => '#$value',
+                _ => '$value → ${s.k10AprsPreset} ${value + 1}',
+              },
+              onChanged: (value) => setState(
+                () => _channelDraft = (
+                  receive: draft.receive,
+                  ptt: draft.ptt,
+                  preset: value,
+                ),
+              ),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+            child: SettingsActionButton(
+              label: s.k10AprsWriteAndReboot,
+              icon: Icons.save_outlined,
+              onPressed: _channelEditable && _channelChanged ? _saveChannel : null,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -830,6 +1059,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                 s.k10AprsPresets,
                 s.messages,
                 s.k10AprsFilter,
+                if (snapshot.supportsUsbHistory) s.k10ChannelAprs,
               ],
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -846,6 +1076,10 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
               _messagesCard(s),
               const SizedBox(height: 14),
               _filterCard(s, types),
+              if (snapshot.supportsUsbHistory) ...[
+                const SizedBox(height: 14),
+                _channelCard(s),
+              ],
               // 长表单滚到底后再给一次保存，不用再滚回顶部
               const SizedBox(height: 16),
               SettingsActionButton(
@@ -863,4 +1097,4 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   }
 }
 
-enum _AprsSection { beacon, identity, presets, messages, filter }
+enum _AprsSection { beacon, identity, presets, messages, filter, channel }

@@ -7,6 +7,8 @@ library;
 
 import 'dart:typed_data';
 
+const k10UsbLineCodingError = 'USB_CDC_LINE_CODING';
+
 /// 一个可绑定的 TNC 设备
 ///
 /// - Android：`id` 为蓝牙 MAC 地址（经典 SPP / RFCOMM），`kind='bluetooth'`

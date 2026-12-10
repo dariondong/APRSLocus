@@ -3343,14 +3343,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10DeviceDesc =>
-      'Recibe APRS y configura el UV-K10 Pro por Bluetooth';
+      'UV-K10 Pro: recepción Bluetooth y ajustes USB / Bluetooth';
 
   @override
   String get k10WaitingDesc => 'Activado · esperando la radio';
 
   @override
   String get k10Unsupported =>
-      'La recepción BLE del UV-K10 Pro solo está disponible en Android';
+      'K10 Pro admite Bluetooth en Android y ajustes USB en Android, Linux y Windows';
 
   @override
   String get k10BindTitle => 'Conexión de la radio';
@@ -3447,15 +3447,56 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10AprsRebootHint =>
-      'Tras verificar los ajustes guardados, la app solicita reiniciar la radio y desconecta el Bluetooth. Si usas la posición del teléfono, vuelve a sincronizarla al reconectar.';
+      'Tras verificar los ajustes guardados, la app solicita reiniciar la radio y cierra la conexión actual. Si usas la posición del teléfono, vuelve a sincronizarla al reconectar.';
 
   @override
   String get k10AprsRebootSent =>
-      'Ajustes verificados. Orden de reinicio enviada. Comprueba que la radio vuelve a su pantalla de inicio y reconecta el Bluetooth.';
+      'Ajustes verificados. Orden de reinicio enviada. Comprueba que la radio vuelve a su pantalla de inicio y reconecta la radio.';
 
   @override
   String get k10AprsRebootUnconfirmed =>
       'Ajustes guardados. No se pudo confirmar el envío de la orden de reinicio. Reinicia la radio manualmente para aplicar los ajustes.';
+
+  @override
+  String get k10UsbHint =>
+      'Conecta un cable de datos USB y abre la programación USB en la radio. USB permite leer y escribir ajustes. La recepción APRS en directo usa Bluetooth.';
+
+  @override
+  String get k10UsbHistory => 'Leer historial de recepción de la radio';
+
+  @override
+  String get k10UsbHistoryEmpty =>
+      'La radio no tiene registros de recepción APRS guardados para mostrar.';
+
+  @override
+  String get k10ChannelAprs => 'Ajustes APRS de un canal de memoria';
+
+  @override
+  String get k10ChannelNumber => 'Número de canal de memoria (1–999)';
+
+  @override
+  String get k10ChannelRx => 'Recibir APRS en este canal';
+
+  @override
+  String get k10ChannelPtt => 'Baliza PTT (BOT al pulsar / EOT al soltar)';
+
+  @override
+  String get k10ChannelTxPreset => 'Preajuste de transmisión APRS';
+
+  @override
+  String get k10ChannelCurrent => 'Canal actual';
+
+  @override
+  String get k10AprsFinishDraft =>
+      'Edita un grupo a la vez. Guarda los cambios actuales o restaura sus valores originales.';
+
+  @override
+  String get k10ChannelEmpty =>
+      'Este canal de memoria está vacío. Introduce el número de un canal programado en la radio.';
+
+  @override
+  String get k10UsbLineCodingFailed =>
+      'No se pudo configurar el puerto serie USB del K10 Pro. Pon la radio en modo de programación USB y vuelve a conectarla.';
 
   @override
   String get k10AprsBeacon => 'Ajustes de baliza';

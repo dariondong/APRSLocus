@@ -58,13 +58,17 @@ import java.util.concurrent.atomic.AtomicInteger
  * 也没有 Android SDK 可编译），首次接真实设备时应以「有没有数据上来」为准，
  * 万一不工作，优先试 CDC 类线缆，并把日志发回。
  */
-class UsbSerialManager(private val activity: android.app.Activity) {
+class UsbSerialManager(
+    private val activity: android.app.Activity,
+    private val k10Only: Boolean = false,
+    private val onLinkChanged: () -> Unit = {},
+) {
 
     companion object {
         const val METHOD_CHANNEL = "com.aprslocus/usbserial"
         const val EVENT_CHANNEL = "com.aprslocus/usbserial_events"
 
-        private const val ACTION_USB_PERMISSION = "com.aprslocus.USB_PERMISSION"
+        const val K10_CHANNEL = "com.aprslocus/k10usb"
 
         /** 待写队列上限（与蓝牙侧一致） */
         private const val WRITE_QUEUE_MAX = 64
@@ -77,12 +81,16 @@ class UsbSerialManager(private val activity: android.app.Activity) {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    private val permissionAction =
+        if (k10Only) "com.aprslocus.K10_USB_PERMISSION" else "com.aprslocus.USB_PERMISSION"
 
     private val generation = AtomicInteger(0)
     private val connecting = AtomicBoolean(false)
 
     private var events: EventChannel.EventSink? = null
     private var permResult: MethodChannel.Result? = null
+    private var permissionDeviceName: String? = null
+    private class CdcLineCodingException : IllegalStateException()
 
     @Volatile
     private var connection: UsbDeviceConnection? = null
@@ -116,19 +124,23 @@ class UsbSerialManager(private val activity: android.app.Activity) {
 
     private val permReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != ACTION_USB_PERMISSION) return
+            val d = intent?.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
+            if (intent?.action == UsbManager.ACTION_USB_DEVICE_DETACHED) {
+                if (d != null &&
+                    (device?.deviceName == d.deviceName || permissionDeviceName == d.deviceName)
+                ) disconnect()
+                return
+            }
+            if (intent?.action != permissionAction ||
+                (d != null && d.deviceName != permissionDeviceName)
+            ) return
             val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-            val d = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
             val r = permResult
             permResult = null
+            permissionDeviceName = null
             if (r == null) return
-            if (granted && d != null) {
-                try {
-                    openAndStart(d, requestedBaud)
-                    r.success(true)
-                } catch (e: Exception) {
-                    r.error("USB_OPEN_FAILED", e.message ?: "打开 USB 串口失败", null)
-                }
+            if (granted && d != null && accepts(d)) {
+                openWithResult(d, requestedBaud, r)
             } else {
                 r.error("USB_NO_PERMISSION", "用户拒绝了 USB 访问授权", null)
             }
@@ -148,7 +160,9 @@ class UsbSerialManager(private val activity: android.app.Activity) {
     private fun registerReceiver() {
         if (!receiverRegistered.compareAndSet(false, true)) return
         try {
-            val f = IntentFilter(ACTION_USB_PERMISSION)
+            val f = IntentFilter(permissionAction).apply {
+                addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 activity.registerReceiver(permReceiver, f, Context.RECEIVER_NOT_EXPORTED)
             } else {
@@ -161,7 +175,7 @@ class UsbSerialManager(private val activity: android.app.Activity) {
     }
 
     fun detach() {
-        teardown()
+        disconnect()
         if (receiverRegistered.compareAndSet(true, false)) {
             try {
                 activity.unregisterReceiver(permReceiver)
@@ -182,7 +196,10 @@ class UsbSerialManager(private val activity: android.app.Activity) {
 
     private fun emitState(state: String) {
         val sink = events ?: return
-        main.post { sink.success(mapOf("type" to "state", "state" to state)) }
+        val gen = generation.get()
+        main.post {
+            if (generation.get() == gen) sink.success(mapOf("type" to "state", "state" to state))
+        }
     }
 
     // ─── 能力 / 设备列表 ───
@@ -207,7 +224,7 @@ class UsbSerialManager(private val activity: android.app.Activity) {
         val mgr = usbManager() ?: return emptyList()
         val out = ArrayList<Map<String, Any?>>()
         for (d in mgr.deviceList.values) {
-            if (!looksLikeSerial(d)) continue
+            if (!accepts(d) || !looksLikeSerial(d)) continue
             val name = try {
                 d.productName ?: d.deviceName
             } catch (_: Exception) {
@@ -225,8 +242,14 @@ class UsbSerialManager(private val activity: android.app.Activity) {
         return out.sortedBy { (it["name"] as String) }
     }
 
+    private fun accepts(device: UsbDevice): Boolean {
+        val isK10 = device.vendorId == 0x36B7 && device.productId == 0x0001
+        return k10Only == isK10
+    }
+
     /** 设备标识：VID:PID:serial —— 同一根线重插后 ID 保持稳定 */
     private fun usbId(d: UsbDevice): String {
+        if (k10Only) return "36b7:0001:${d.deviceName}"
         val serial = try {
             d.serialNumber ?: ""
         } catch (_: Exception) {
@@ -285,7 +308,7 @@ class UsbSerialManager(private val activity: android.app.Activity) {
      * 再 requestPermission，结果回到 [permReceiver]。
      */
     fun connect(id: String, baudRate: Int, result: MethodChannel.Result) {
-        if (!connecting.compareAndSet(false, true)) {
+        if (permResult != null || !connecting.compareAndSet(false, true)) {
             result.error("USB_BUSY", "正在连接中，请稍后重试", null)
             return
         }
@@ -296,41 +319,54 @@ class UsbSerialManager(private val activity: android.app.Activity) {
                 return
             }
             requestedBaud = baudRate
-            val d = mgr.deviceList.values.firstOrNull { usbId(it) == id }
-                ?: mgr.deviceList.values.firstOrNull {
-                    // 序列号可能为空且不稳定：允许只按 VID:PID 前缀匹配
+            val candidates = mgr.deviceList.values.filter(::accepts)
+            val matching = candidates.filter { usbId(it) == id }
+            val d = if (k10Only) {
+                matching.singleOrNull()
+            } else {
+                matching.firstOrNull() ?: candidates.firstOrNull {
                     usbId(it).startsWith(id.substringBeforeLast(':'))
                 }
+            }
             if (d == null) {
                 result.error("USB_NOT_FOUND", "没有找到该 USB 设备（是否已拔出？）", null)
                 return
             }
             if (mgr.hasPermission(d)) {
-                try {
-                    openAndStart(d, baudRate)
-                    result.success(true)
-                } catch (e: Exception) {
-                    result.error("USB_OPEN_FAILED", e.message ?: "打开 USB 串口失败", null)
-                }
+                openWithResult(d, baudRate, result)
             } else {
                 // 授权是异步的：把 result 存起来，广播回来再回复
                 permResult = result
+                permissionDeviceName = d.deviceName
                 registerReceiver()
                 val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                     PendingIntent.FLAG_MUTABLE else 0
                 val pi = PendingIntent.getBroadcast(
-                    activity, 0,
-                    Intent(ACTION_USB_PERMISSION).setPackage(activity.packageName),
+                    activity, if (k10Only) d.deviceId else 0,
+                    Intent(permissionAction).setPackage(activity.packageName),
                     flags
                 )
                 mgr.requestPermission(d, pi)
             }
         } catch (e: Exception) {
+            permResult = null
+            permissionDeviceName = null
             result.error("USB_CONNECT_FAILED", e.message ?: "连接失败", null)
         } finally {
             // 注意：授权路径尚未完成，这里只释放「正在连接」标记；
             // openAndStart 之后的失败由异常路径处理。
             connecting.set(false)
+        }
+    }
+
+    private fun openWithResult(d: UsbDevice, baud: Int, result: MethodChannel.Result) {
+        try {
+            openAndStart(d, baud)
+            result.success(true)
+        } catch (_: CdcLineCodingException) {
+            result.error("USB_CDC_LINE_CODING", null, null)
+        } catch (e: Exception) {
+            result.error("USB_OPEN_FAILED", e.message ?: "打开 USB 串口失败", null)
         }
     }
 
@@ -363,14 +399,19 @@ class UsbSerialManager(private val activity: android.app.Activity) {
 
         // 波特率/线路参数：失败不阻断（有些模块出厂参数就能用），但要在日志里说清
         val ok = setLineCoding(conn, d, baud)
+        if (k10Only && !ok) {
+            teardown()
+            throw CdcLineCodingException()
+        }
+        val gen = generation.incrementAndGet()
         emitState(
             "usbOpened:$chipName@${baud}baud" + if (ok) "" else " (波特率未生效，见日志)"
         )
 
-        val gen = generation.incrementAndGet()
         startWriter(gen)
         startReader(gen)
         emitState("connected")
+        onLinkChanged()
     }
 
     /** 选接口与端点：优先有批量 IN+OUT 的接口；IN 端点是批量最好，其次中断 */
@@ -524,16 +565,8 @@ class UsbSerialManager(private val activity: android.app.Activity) {
             } finally {
                 // 只有「仍是当前代次」的 reader 才有资格宣布断开，
                 // 否则重连时旧线程会把新链路误报为断开（蓝牙侧的老事故）
-                if (reason != null && generation.compareAndSet(gen, gen + 1)) {
-                    writeQueue.clear()
-                    connection = null
-                    device = null
-                    iface = null
-                    epIn = null
-                    epOut = null
-                    reader = null
-                    writer = null
-                    main.post { emitState("closed") }
+                if (reason != null) {
+                    main.post { if (generation.get() == gen) disconnect() }
                 }
             }
         }.also {
@@ -556,7 +589,7 @@ class UsbSerialManager(private val activity: android.app.Activity) {
                 try {
                     var off = 0
                     var guard = 0
-                    while (off < data.size && guard < 100) {
+                    while (off < data.size && guard < 100 && generation.get() == gen) {
                         val n = conn.bulkTransfer(ep, data.copyOfRange(off, data.size), data.size - off, 2000)
                         if (n <= 0) break
                         off += n
@@ -564,18 +597,15 @@ class UsbSerialManager(private val activity: android.app.Activity) {
                     }
                     if (off == data.size) {
                         main.post { if (generation.get() == gen) events?.success(
-                            mapOf("type" to "txack", "size" to data.size)
+                            mapOf("type" to "txok", "size" to data.size)
                         ) }
                     } else {
-                        main.post { if (generation.get() == gen) events?.success(
-                            mapOf("type" to "txfail", "message" to "写入不全（$off/${data.size}）")
-                        ) }
+                        postWriteFailure(gen, "写入不全（$off/${data.size}）")
+                        if (k10Only) break
                     }
                 } catch (e: Exception) {
                     val msg = e.message ?: e.javaClass.simpleName
-                    main.post { if (generation.get() == gen) events?.success(
-                        mapOf("type" to "txfail", "message" to msg)
-                    ) }
+                    postWriteFailure(gen, msg)
                     break
                 }
             }
@@ -583,6 +613,15 @@ class UsbSerialManager(private val activity: android.app.Activity) {
             it.isDaemon = true
             it.name = "usbserial-writer-$gen"
             it.start()
+        }
+    }
+
+    private fun postWriteFailure(gen: Int, message: String) {
+        main.post {
+            if (generation.get() == gen) {
+                events?.success(mapOf("type" to "txfail", "message" to message))
+                if (k10Only) disconnect()
+            }
         }
     }
 
@@ -607,8 +646,13 @@ class UsbSerialManager(private val activity: android.app.Activity) {
     )
 
     fun disconnect() {
+        val pending = permResult
+        permResult = null
+        permissionDeviceName = null
+        pending?.error("USB_DISCONNECTED", "USB 已断开", null)
         teardown()
         emitState("closed")
+        onLinkChanged()
     }
 
     /** 推进代次并释放 USB 资源（幂等，不广播状态） */

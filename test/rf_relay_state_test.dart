@@ -7,6 +7,7 @@ import 'package:aprslocus/device_page.dart';
 import 'package:aprslocus/k10.dart';
 import 'package:aprslocus/k10_aprs_settings.dart';
 import 'package:aprslocus/kiss.dart';
+import 'package:aprslocus/net/tnc.dart' show TncDevice;
 import 'package:aprslocus/rf_relay.dart';
 import 'package:aprslocus/state.dart';
 import 'package:aprslocus/tnc.dart';
@@ -326,6 +327,26 @@ void main() {
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
     expect(state.k10GlobalTxReady, isFalse);
+  });
+
+  test('K10 USB 写频保持已连接状态，不计入实时接收或网关', () async {
+    final (state, _) = await fresh();
+    state.enabledSources.clear();
+    state.k10.config.enabled = true;
+    const usb = TncDevice(id: '36b7:0001:fixture', kind: 'usb');
+
+    await state.k10.connect(usb);
+    state.adoptK10Link(true);
+    expect(state.isUp(AppState.srcK10), isTrue);
+    expect(state.rxActive, isFalse);
+    expect(state.igateRfUp, isFalse);
+    expect(state.rxSourceLabel, '—');
+
+    await state.k10.disconnect();
+    await state.k10.connect(k10TestRadio);
+    state.adoptK10Link(true);
+    expect(state.rxActive, isTrue);
+    expect(state.igateRfUp, isTrue);
   });
 
   test('K10 离线中继预设与双向网关互斥，WIDE1-1 默认', () async {

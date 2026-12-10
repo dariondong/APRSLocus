@@ -3222,13 +3222,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10DeviceTitle => 'Quansheng UV-K10 Pro';
 
   @override
-  String get k10DeviceDesc => 'Bluetooth で APRS を受信し UV-K10 Pro を設定';
+  String get k10DeviceDesc => 'UV-K10 Pro：Bluetooth 受信、USB / Bluetooth 設定';
 
   @override
   String get k10WaitingDesc => '有効 · 無線機の接続待ち';
 
   @override
-  String get k10Unsupported => 'UV-K10 Pro の BLE 受信は Android のみ対応です';
+  String get k10Unsupported =>
+      'Android の Bluetooth と Android、Linux、Windows の USB 設定に対応します';
 
   @override
   String get k10BindTitle => '無線機の接続';
@@ -3317,15 +3318,54 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get k10AprsRebootHint =>
-      '保存内容を確認した後、アプリは無線機に再起動を要求し、Bluetooth を切断します。スマートフォンの位置を使う場合は、再接続後に位置情報を同期してください。';
+      '保存内容を確認した後、アプリは無線機に再起動を要求し、現在の接続を切断します。スマートフォンの位置を使う場合は、再接続後に位置情報を同期してください。';
 
   @override
   String get k10AprsRebootSent =>
-      '保存内容を確認し、再起動コマンドを送信しました。無線機がホーム画面に戻ったことを確認してから Bluetooth を再接続してください。';
+      '保存内容を確認し、再起動コマンドを送信しました。無線機がホーム画面に戻ったことを確認してから再接続してください。';
 
   @override
   String get k10AprsRebootUnconfirmed =>
       '設定は保存されました。再起動コマンドの送信を確認できなかったため、無線機を手動で再起動して設定を反映してください。';
+
+  @override
+  String get k10UsbHint =>
+      'USB データケーブルを接続し、無線機を USB プログラミングモードにします。USB で設定を読み書きできます。APRS のリアルタイム受信には Bluetooth を使用します。';
+
+  @override
+  String get k10UsbHistory => '無線機の受信履歴を読む';
+
+  @override
+  String get k10UsbHistoryEmpty => '表示できる APRS 受信履歴が無線機にありません。';
+
+  @override
+  String get k10ChannelAprs => 'メモリーチャンネルの APRS 設定';
+
+  @override
+  String get k10ChannelNumber => 'メモリーチャンネル番号（1–999）';
+
+  @override
+  String get k10ChannelRx => 'このチャンネルで APRS を受信';
+
+  @override
+  String get k10ChannelPtt => 'PTT ビーコン（BOT 押下 / EOT 解放）';
+
+  @override
+  String get k10ChannelTxPreset => 'APRS 送信プリセット';
+
+  @override
+  String get k10ChannelCurrent => '現在のチャンネル';
+
+  @override
+  String get k10AprsFinishDraft =>
+      '一度に編集できる設定は一つのグループです。現在の変更を保存するか、元の値に戻してください。';
+
+  @override
+  String get k10ChannelEmpty => 'このメモリーチャンネルは空です。無線機に登録済みのチャンネル番号を入力してください。';
+
+  @override
+  String get k10UsbLineCodingFailed =>
+      'K10 Pro の USB シリアルポートを設定できませんでした。無線機を USB プログラミングモードにして再接続してください。';
 
   @override
   String get k10AprsBeacon => 'ビーコン設定';

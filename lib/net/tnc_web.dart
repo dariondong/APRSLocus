@@ -15,6 +15,9 @@ TncTransport createBoxTransport() => TncStub();
 /// K10 BLE（只读 APRS）在 Web 不可用。
 TncTransport createK10Transport() => TncStub();
 
+Future<List<TncDevice>> listK10Devices(TncTransport transport, {bool usbOnly = false}) =>
+    transport.listDevices();
+
 /// 外接 GPS 同样需要蓝牙 SPP / 串口，Web 不支持（UI 会给出提示）
 TncTransport createGpsTransport() => TncStub();
 

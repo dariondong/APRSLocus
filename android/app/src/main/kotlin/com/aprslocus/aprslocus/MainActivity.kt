@@ -123,6 +123,7 @@ class MainActivity : FlutterActivity() {
     // （CH340 / CP2102 / FTDI）或电台自带 USB 口时用不了。同样只搬字节，
     // KISS/AX.25 全在 Dart 侧 —— 与蓝牙侧同一套分层。
     private var usbSerial: UsbSerialManager? = null
+    private var k10UsbSerial: UsbSerialManager? = null
 
     // 运动传感器（加速度计 + 指南针）：只服务「自己」的轨迹打点（低速航向
     // 补正 + 判断是否真的在动）。通道常挂，Dart 侧按需 start/stop/sample。
@@ -136,6 +137,7 @@ class MainActivity : FlutterActivity() {
     // BLE 而不提供经典 SPP 的电台用。与 SPP TNC / 心率带各自独立 GATT/socket，
     // 事件协议与 TncManager 一致，Dart 侧当作第三条 TNC 通路接入。
     private var bleTnc: BleTncManager? = null
+    private var k10Ble: BleTncManager? = null
 
     // 外部分享进来的文本（目前只认佳明 LiveTrack 链接）。
     // 为什么要存下来而不是直接发事件：分享**冷启动**也会发生（应用没在运行时
@@ -520,9 +522,8 @@ class MainActivity : FlutterActivity() {
         // BLE TNC（KISS over BLE，RT-950 Pro 的 walkie-talkie）：扫描 → 连接
         // → 订阅 FFE1 通知收发 KISS 字节。与上面的 SPP TNC 是两条独立通路，
         // Dart 侧 TncAutoTransport 按绑定设备的 kind='ble' 选路。
-        val bleTncManager = BleTncManager(this, onLinkChanged = { refreshBtActive() })
-        bleTnc = bleTncManager
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BleTncManager.METHOD_CHANNEL)
+        fun registerBleSerial(channel: String, bleTncManager: BleTncManager) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isSupported" -> result.success(bleTncManager.isSupported())
@@ -577,7 +578,7 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        EventChannel(flutterEngine.dartExecutor.binaryMessenger, BleTncManager.EVENT_CHANNEL)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "${channel}_events")
             .setStreamHandler(
                 object : EventChannel.StreamHandler {
                     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
@@ -589,6 +590,13 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             )
+        }
+        bleTnc = BleTncManager(this, onLinkChanged = ::refreshBtActive).also {
+            registerBleSerial(BleTncManager.METHOD_CHANNEL, it)
+        }
+        k10Ble = BleTncManager(this, onLinkChanged = ::refreshBtActive, k10Only = true).also {
+            registerBleSerial(BleTncManager.K10_CHANNEL, it)
+        }
 
         // 音频通道（声卡 TNC）：采集 PCM16 上传 / 接收 PCM16 播放
         val audioManager = AudioManager(this)
@@ -638,10 +646,9 @@ class MainActivity : FlutterActivity() {
             )
 
         // USB 串口通道：枚举 / 授权 / 打开 / 收发（只搬字节）
-        val usbManager = UsbSerialManager(this)
-        usbSerial = usbManager
+        fun registerUsbSerial(channel: String, usbManager: UsbSerialManager) {
         usbManager.attach()
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UsbSerialManager.METHOD_CHANNEL)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isSupported" -> result.success(usbManager.isSupported())
@@ -708,7 +715,7 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-        EventChannel(flutterEngine.dartExecutor.binaryMessenger, UsbSerialManager.EVENT_CHANNEL)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "${channel}_events")
             .setStreamHandler(
                 object : EventChannel.StreamHandler {
                     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
@@ -720,6 +727,13 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             )
+        }
+        usbSerial = UsbSerialManager(this, onLinkChanged = ::refreshBtActive).also {
+            registerUsbSerial(UsbSerialManager.METHOD_CHANNEL, it)
+        }
+        k10UsbSerial = UsbSerialManager(this, k10Only = true, onLinkChanged = ::refreshBtActive).also {
+            registerUsbSerial(UsbSerialManager.K10_CHANNEL, it)
+        }
 
         // IC-705 Wi-Fi 局域网通道：Android 平台网络选择器（无外网 AP 路由与 IP 探测）
         val ic705Network = Ic705NetworkManager(applicationContext)
@@ -1547,6 +1561,7 @@ class MainActivity : FlutterActivity() {
         audio?.onRequestPermissionsResult(requestCode, grantResults)
         bleHr?.onRequestPermissionsResult(requestCode, grantResults)
         bleTnc?.onRequestPermissionsResult(requestCode, grantResults)
+        k10Ble?.onRequestPermissionsResult(requestCode, grantResults)
         // 导出落盘的存储权限（仅 Android 9 及以下会走到这里）：拿到权限后把
         // 暂存的这次导出补做完。无论允许还是拒绝都要回一次 Result ——
         // 拒绝时 saveToDownloads 会退到私有目录，导出仍然成功，不会被卡住。
@@ -1651,8 +1666,9 @@ class MainActivity : FlutterActivity() {
             box?.isConnected() == true ||
             gps?.isConnected() == true ||
             usbSerial?.isConnected() == true ||
+            k10UsbSerial?.isConnected() == true ||
             bleHr?.isConnected() == true ||
-            bleTnc?.isConnected() == true
+            bleTnc?.isConnected() == true || k10Ble?.isConnected() == true
         setBtActive(anyActive)
     }
 
@@ -2000,6 +2016,8 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) {
         }
         usbSerial = null
+        k10UsbSerial?.detach()
+        k10UsbSerial = null
         try {
             tnc?.dispose()
         } catch (_: Exception) {
@@ -2039,6 +2057,8 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) {
         }
         bleTnc = null
+        k10Ble?.dispose()
+        k10Ble = null
         // 分享入口的 sink 必须清掉：Activity 都销毁了，EventChannel 已经没人听，
         // 留着会让下一次分享被推给一个失效的 sink（丢事件且不报错）
         shareInSink = null

@@ -3190,13 +3190,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10DeviceTitle => '泉盛 UV-K10 Pro';
 
   @override
-  String get k10DeviceDesc => '透過藍牙接收 APRS 和設定 UV-K10 Pro';
+  String get k10DeviceDesc => 'UV-K10 Pro：蓝牙接收与 USB / 蓝牙设置';
 
   @override
   String get k10WaitingDesc => '已啟用 · 等待連接電台';
 
   @override
-  String get k10Unsupported => '僅 Android 支援 UV-K10 Pro 的 BLE 接收';
+  String get k10Unsupported => 'K10 Pro 支持 Android 蓝牙及 Android、Linux、Windows USB 配置';
 
   @override
   String get k10BindTitle => '電台連接';
@@ -3281,13 +3281,50 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get k10AprsRebootHint =>
-      '读回校验通过后，APP 会请求电台重启以应用设置，蓝牙会断开。选择手机位置时，重连后请重新同步定位。';
+      '读回校验通过后，APP 会请求电台重启以应用设置，当前连接会断开。选择手机位置时，重连后请重新同步定位。';
 
   @override
-  String get k10AprsRebootSent => '已校验保存并发送重启命令。请确认电台回到主屏，再连接蓝牙。';
+  String get k10AprsRebootSent => '已校验保存并发送重启命令。请确认电台回到主屏，再连接电台。';
 
   @override
   String get k10AprsRebootUnconfirmed => '设置已保存。重启命令的发送未确认，请手动重启电台以应用设置。';
+
+  @override
+  String get k10UsbHint => '使用机身 USB 数据线并进入 USB 写频。USB 可读写设置，实时 APRS 收包使用蓝牙。';
+
+  @override
+  String get k10UsbHistory => '读取电台接收记录';
+
+  @override
+  String get k10UsbHistoryEmpty => '电台没有保存可显示的 APRS 接收记录。';
+
+  @override
+  String get k10ChannelAprs => '存储信道的 APRS 设置';
+
+  @override
+  String get k10ChannelNumber => '机身信道编号（1–999）';
+
+  @override
+  String get k10ChannelRx => '本信道接收 APRS';
+
+  @override
+  String get k10ChannelPtt => 'PTT 信标（BOT 按下 / EOT 松开）';
+
+  @override
+  String get k10ChannelTxPreset => 'APRS 发射预设';
+
+  @override
+  String get k10ChannelCurrent => '当前信道';
+
+  @override
+  String get k10AprsFinishDraft => '当前只能编辑一组设置。请保存当前修改，或将修改项恢复原值。';
+
+  @override
+  String get k10ChannelEmpty => '这个存储信道为空。请输入一个已保存的机身信道编号。';
+
+  @override
+  String get k10UsbLineCodingFailed =>
+      '无法配置 K10 Pro 的 USB 串口。请确认电台已进入 USB 写频模式，然后重新连接。';
 
   @override
   String get k10AprsBeacon => '信標設定';
@@ -14842,13 +14879,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10DeviceTitle => '泉盛 UV-K10 Pro';
 
   @override
-  String get k10DeviceDesc => '透過藍牙接收 APRS 和設定 UV-K10 Pro';
+  String get k10DeviceDesc => 'UV-K10 Pro：藍牙接收與 USB / 藍牙設定';
 
   @override
   String get k10WaitingDesc => '已啟用 · 等待連接電台';
 
   @override
-  String get k10Unsupported => '僅 Android 支援 UV-K10 Pro 的 BLE 接收';
+  String get k10Unsupported => 'K10 Pro 支援 Android 藍牙及 Android、Linux、Windows USB 設定';
 
   @override
   String get k10BindTitle => '電台連接';
@@ -14933,13 +14970,50 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10AprsRebootHint =>
-      '讀回驗證通過後，APP 會要求電台重新啟動以套用設定，藍牙會中斷。若選擇手機位置，請在重新連線後同步定位。';
+      '讀回驗證通過後，APP 會要求電台重新啟動以套用設定，目前連線會中斷。若選擇手機位置，請在重新連線後同步定位。';
 
   @override
-  String get k10AprsRebootSent => '已驗證儲存結果並傳送重新啟動指令。請確認電台返回主畫面，再連線藍牙。';
+  String get k10AprsRebootSent => '已驗證儲存結果並傳送重新啟動指令。請確認電台返回主畫面，再連線電台。';
 
   @override
   String get k10AprsRebootUnconfirmed => '設定已儲存。重新啟動指令的傳送未獲確認，請手動重新啟動電台以套用設定。';
+
+  @override
+  String get k10UsbHint => '使用機身 USB 資料線並進入 USB 寫頻。USB 可讀寫設定，即時 APRS 收包使用藍牙。';
+
+  @override
+  String get k10UsbHistory => '讀取電台接收記錄';
+
+  @override
+  String get k10UsbHistoryEmpty => '電台沒有儲存可顯示的 APRS 接收記錄。';
+
+  @override
+  String get k10ChannelAprs => '儲存信道的 APRS 設定';
+
+  @override
+  String get k10ChannelNumber => '機身信道編號（1–999）';
+
+  @override
+  String get k10ChannelRx => '本信道接收 APRS';
+
+  @override
+  String get k10ChannelPtt => 'PTT 信標（BOT 按下 / EOT 放開）';
+
+  @override
+  String get k10ChannelTxPreset => 'APRS 發射預設';
+
+  @override
+  String get k10ChannelCurrent => '目前信道';
+
+  @override
+  String get k10AprsFinishDraft => '目前只能編輯一組設定。請儲存目前的修改，或將修改項目恢復原值。';
+
+  @override
+  String get k10ChannelEmpty => '這個儲存信道是空的。請輸入已儲存的機身信道編號。';
+
+  @override
+  String get k10UsbLineCodingFailed =>
+      '無法設定 K10 Pro 的 USB 序列埠。請確認電台已進入 USB 寫頻模式，再重新連線。';
 
   @override
   String get k10AprsBeacon => '信標設定';

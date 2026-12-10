@@ -12,6 +12,7 @@ String _hex(List<int> bytes) =>
     bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 
 void main() {
+  final usb = Platform.environment['K10_STOCK_REPLAY_USB'] == '1';
   final port = int.tryParse(
     Platform.environment['K10_STOCK_REPLAY_PORT'] ?? '',
   );
@@ -28,8 +29,11 @@ void main() {
       final cps = K10AprsCps(
         peer: () => 'offline-stock-emulator',
         send: (bytes) => send({'request': _hex(bytes)}),
+        usb: () => usb,
       );
-      final framing = UvK10Framing()..onCpsReply = cps.acceptReply;
+      final framing = UvK10Framing()
+        ..usbCps = usb
+        ..onCpsReply = cps.acceptReply;
       Completer<void>? selected;
       final subscription = socket
           .cast<List<int>>()
@@ -81,6 +85,7 @@ void main() {
           await selected.future.timeout(const Duration(seconds: 10));
           final original = await cps.read();
           expect(original.version, '8.01.49');
+          expect(original.supportsTx, !usb);
           final prefix = entry.$1 == 'ascii_sw' ? '-' : '';
           expect(
             original.config.value(K10AprsField.latitude),
@@ -93,6 +98,30 @@ void main() {
           expect(cps.lastSnapshot, same(original));
           snapshot('read', original);
           if (entry.$1 != 'numeric_zero') continue;
+          if (usb) {
+            final reports = await cps.readUsbHistory(original);
+            expect(reports.map((report) => report.sequence), [0, 0x7FFFFFFF]);
+            expect(
+              reports.map((report) => report.sender),
+              everyElement('N0CALL-1'),
+            );
+            final channel = await cps.readUsbChannel(original, 2);
+            expect(channel.receive, isFalse);
+            expect(
+              await cps.saveUsbChannel(
+                original,
+                channel,
+                receive: true,
+                ptt: 2,
+                preset: 3,
+              ),
+              isTrue,
+            );
+            final updatedChannel = await cps.readUsbChannel(original, 2);
+            expect(updatedChannel.receive, isTrue);
+            expect(updatedChannel.ptt, 2);
+            expect(updatedChannel.preset, 3);
+          }
           final fixed = await cps.save(original, {
             K10AprsField.latitude: '-32.408333',
             K10AprsField.longitude: '-121.125000',
@@ -108,7 +137,9 @@ void main() {
           final appliedFixed = await cps.read();
           expect(appliedFixed.config.copyBytes(), fixed.config.copyBytes());
           snapshot('applied_fixed', appliedFixed);
-          final phone = await cps.save(appliedFixed, {K10AprsField.source: '2'});
+          final phone = await cps.save(appliedFixed, {
+            K10AprsField.source: '2',
+          });
           snapshot('saved_phone', phone);
           await cps.rebootAfterSave(phone);
           cps.linkClosed();

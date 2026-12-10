@@ -257,6 +257,12 @@ class Ax25HdlcFraming implements TncFraming {
 ///
 /// 只做接收：K10 Pro 的发送路径还没有可靠验证，避免误发。
 class UvK10Framing implements TncFraming {
+  bool usbCps = false;
+
+  static const _usbKey = [
+    0x16, 0x6C, 0x14, 0xE6, 0x2E, 0x91, 0x0D, 0x40,
+    0x21, 0x35, 0xD5, 0x40, 0x13, 0x03, 0xE9, 0x80,
+  ];
   /// 逆向报告附录 A.4 的 16 字节 XOR 密钥。
   static const List<int> _xorKey = <int>[
     0x7D, 0x18, 0x20, 0x7F, 0x0E, 0xD1, 0x41, 0xEE,
@@ -313,13 +319,16 @@ class UvK10Framing implements TncFraming {
       }
       final total = 4 + len + 4;
       if (_buf.length < total) break;
-      final payload = _buf.sublist(4, 4 + len);
-      final crc = _buf[4 + len] | (_buf[5 + len] << 8);
+      final body = _buf.sublist(4, 6 + len);
+      if (usbCps) _whitenUsb(body);
+      final payload = body.sublist(0, len);
+      final crc = body[len] | (body[len + 1] << 8);
       final tail0 = _buf[total - 2];
       final tail1 = _buf[total - 1];
       final ok = tail0 == 0xDC &&
           tail1 == 0xBA &&
-          crc == _crc(payload);
+          (crc == _crc(payload) ||
+              (usbCps && crc == 0xFFFF && _isCpsReply(payload)));
       if (!ok) {
         _buf.removeAt(0);
         continue;
@@ -329,6 +338,7 @@ class UvK10Framing implements TncFraming {
         onCpsReply?.call(Uint8List.fromList(payload));
         continue;
       }
+      if (usbCps) continue;
       final decoded = _decodePayload(payload);
       if (decoded != null) {
         final (frame, native) = decoded;
@@ -350,15 +360,22 @@ class UvK10Framing implements TncFraming {
 
   static int _crc(List<int> data) => Hdlc.crc16X25(data) ^ 0xFFFF;
 
-  static Uint8List encodeCps(Uint8List body) {
+  static Uint8List encodeCps(Uint8List body, {bool usb = false}) {
     final wire = Uint8List(body.length + 8);
     final view = ByteData.sublistView(wire);
     view.setUint16(0, 0xABCD);
     view.setUint16(2, body.length, Endian.little);
     wire.setRange(4, 4 + body.length, body);
     view.setUint16(4 + body.length, _crc(body), Endian.little);
+    if (usb) _whitenUsb(Uint8List.sublistView(wire, 4, wire.length - 2));
     view.setUint16(6 + body.length, 0xDCBA);
     return wire;
+  }
+
+  static void _whitenUsb(List<int> data) {
+    for (var index = 0; index < data.length; index++) {
+      data[index] ^= _usbKey[index % _usbKey.length];
+    }
   }
 
   static bool _isCpsReply(List<int> body) {

@@ -251,7 +251,7 @@ class DataSourceCard extends StatelessWidget {
         // 泉盛 K10 与 APRSlocus 盒子：都不是报文来源（K10 只读、盒子自己上
         // APRS-IS），所以没有来源圆点；但都是「要用手机管的设备」——在快捷
         // 面板里给一条直达设备页的入口，免得每次都翻设置 → 设备。
-        SettingsNavRow(
+        if (k10PlatformSupported) SettingsNavRow(
           title: s.k10DeviceTitle,
           subtitle: state.k10.connected
               ? '${s.connected} · ${s.k10Frames} ${state.k10.rxFrames}'
