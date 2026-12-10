@@ -353,6 +353,7 @@ void main() {
     K10AprsField.destination: 'APALOC',
     K10AprsField.path: 'WIDE1-1',
     K10AprsField.symbol: '49',
+    K10AprsField.preamble: '300',
   };
 
   K10AprsConfig txConfig([Map<K10AprsField, String> changes = const {}]) =>
@@ -376,6 +377,60 @@ void main() {
       () => K10AprsTx.beacon(config, double.nan, 0, ambiguity: 0),
       throwsFormatException,
     );
+  });
+
+  test('K10 裸帧上限126，所有CPS发射检查前导并追加一次FCS', () async {
+    final radio = _CpsRadio()
+      ..data.setAll(0, txConfig().copyBytes());
+    final link = K10Link(transport: radio);
+    await link.connect(k10TestRadio);
+    addTearDown(() => link.disconnect());
+    final snapshot = await link.aprsSettings.read();
+    final frame = Ax25.encodeUi(source: 'N0CALL-7', dest: 'APALOC',
+        info: '>${List.filled(109, 'X').join()}');
+    expect(frame.length, 126);
+    await link.aprsSettings.transmit(snapshot, frame, allowed: () => true);
+    expect(radio.transmitted, hasLength(1));
+    await expectLater(
+      link.aprsSettings.transmit(snapshot, [...frame, 0x41], allowed: () => true),
+      throwsA(K10AprsFailure.txInvalid),
+    );
+    radio.data.setAll(0, txConfig({K10AprsField.preamble: '30'}).copyBytes());
+    final short = await link.aprsSettings.read();
+    await expectLater(
+      link.aprsSettings.transmit(snapshot, frame, allowed: () => true),
+      throwsA(K10AprsFailure.conflict),
+    );
+    await expectLater(
+      link.aprsSettings.transmit(short, frame, allowed: () => true),
+      throwsA(K10AprsFailure.txInvalid),
+    );
+    expect(radio.transmitted, hasLength(1));
+  });
+
+  test('K10 共用队列：ACK 优先、同 key 去重、断开取消未发送任务', () async {
+    final radio = _CpsRadio()..data.setAll(0, txConfig().copyBytes());
+    final link = K10Link(transport: radio);
+    await link.connect(k10TestRadio);
+    final cps = link.aprsSettings;
+    final snapshot = await cps.read();
+    final beacon = K10AprsTx.raw(snapshot.config, '>LOW');
+    final ack = K10AprsTx.raw(snapshot.config, ':N1ABC    :ack123');
+    final low = cps.scheduleTransmit(snapshot, beacon.bytes,
+        priority: K10TxPriority.beacon, key: 'low', allowed: () => true);
+    final cancelled = expectLater(low, throwsA(K10AprsFailure.txCancelled));
+    final high = cps.scheduleTransmit(snapshot, ack.bytes,
+        priority: K10TxPriority.ack, key: 'ack', allowed: () => true);
+    expect(() => cps.scheduleTransmit(snapshot, ack.bytes,
+        priority: K10TxPriority.ack, key: 'ack', allowed: () => true),
+        throwsA(K10AprsFailure.busy));
+    await high;
+    expect(radio.transmitted.single, contains(':ack123'));
+    expect(cps.pendingTxCount, 1);
+    await link.disconnect();
+    await cancelled;
+    expect(cps.pendingTxCount, 0);
+    expect(radio.transmitted, hasLength(1));
   });
 
   test('发射使用独立应答、不写配置，且拒绝失效会话', () async {

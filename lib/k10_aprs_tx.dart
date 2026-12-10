@@ -10,7 +10,15 @@ typedef K10AprsPacket = ({Uint8List bytes, String preview});
 class K10AprsTx {
   K10AprsTx._();
 
-  static const maxFrameLength = 128;
+  // 0x02DD carries the complete RF frame, including its two-byte FCS.
+  static const maxWireFrameLength = 128;
+  static const fcsLength = 2;
+  static const maxFrameLength = maxWireFrameLength - fcsLength;
+
+  static bool validPreamble(K10AprsConfig config) {
+    final ms = int.tryParse(config.value(K10AprsField.preamble));
+    return ms != null && ms >= 100 && ms <= 1000;
+  }
   static const _call = r'[A-Z0-9]{1,6}';
   static final _address = RegExp('^$_call\$');
   static final _hop = RegExp('^$_call(?:-(?:[0-9]|1[0-5]))?\$');
@@ -54,8 +62,7 @@ class K10AprsTx {
     }
     // K10 的发射前导来自电台配置（0x0C）。低于 100ms 时对端解调器来不及
     // 锁定，射频上能听到载波却解不出帧 —— 直接拦下比发一包废信号好。
-    if (int.tryParse(config.value(K10AprsField.preamble)) case final p?
-        when p > 0 && p < 100) {
+    if (!validPreamble(config)) {
       throw const K10AprsInputError(K10AprsField.preamble);
     }
     final frame = Ax25.encodeUi(

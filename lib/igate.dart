@@ -24,7 +24,7 @@
 /// ## q 构造（APRS-IS 规范）
 ///
 /// 网关在转递时必须在路径里插入自己的呼号与 q 构造：
-///   * `qAr` —— 单向网关（只 RF→IS）
+///   * `qAO` —— 单向网关（只 RF→IS）
 ///   * `qAR` —— 双向网关（RF→IS + IS→RF）
 /// 大小写**有意义**，不能混用：它告诉服务器「这条报文的来路与网关能力」。
 library;
@@ -73,36 +73,57 @@ class Igate {
     required String tnc2,
     required String myFullCall,
     bool allowOwn = false,
-  }) {
-    final line = tnc2.trim();
-    final gt = line.indexOf('>');
-    final colon = line.indexOf(':');
-    if (gt <= 0 || colon <= gt) return const GateDecision(false, 'malformed');
-    final src = line.substring(0, gt).trim().toUpperCase();
-    final header = line.substring(gt + 1, colon).toUpperCase();
-    final body = line.substring(colon + 1);
-    if (body.trim().isEmpty) return const GateDecision(false, 'empty-body');
-    if (src.isEmpty) return const GateDecision(false, 'malformed');
-    // 目的呼号不能为空：`A>:x` 这种报文送进 IS 只会是垃圾
-    if (header.split(',').first.trim().isEmpty) {
-      return const GateDecision(false, 'malformed');
+  }) => _checkedRf(tnc2, myFullCall, allowOwn).$1;
+
+  // Check every RF/third-party header before exposing the inner packet.
+  // Internet-originated third-party packets must NEVER be gated back to IS.
+  // Genuine RF third-party packets are unwrapped per APRS-IS IGate Details.
+  static (GateDecision, String?) _checkedRf(
+      String line, String myFullCall, bool allowOwn) {
+    if (line.contains('\r') || line.contains('\n')) {
+      return (const GateDecision(false, 'malformed'), null);
     }
-    if (!allowOwn && src == myFullCall.toUpperCase()) {
-      return const GateDecision(false, 'own-packet');
-    }
-    final parts = header.split(',');
-    for (final p in parts) {
-      final u = p.trim().toUpperCase().replaceAll('*', '');
-      // 互联网来路标记
-      if (u.startsWith('TCPIP') || u.startsWith('TCPXX')) {
-        return const GateDecision(false, 'from-is');
+    for (var depth = 0; depth < 4; depth++) {
+      final gt = line.indexOf('>');
+      final colon = line.indexOf(':');
+      if (gt <= 0 || colon <= gt) {
+        return (const GateDecision(false, 'malformed'), null);
       }
-      // q 构造（qAC/qAR/qAZ/qAS...）：已由某个网关注入过
-      if (u.length >= 3 && u.startsWith('Q') && _isQConstruct(u)) {
-        return const GateDecision(false, 'has-q-construct');
+      final src = line.substring(0, gt).trim().toUpperCase();
+      final parts = line.substring(gt + 1, colon).split(',');
+      final body = line.substring(colon + 1);
+      if (src.isEmpty || parts.first.trim().isEmpty) {
+        return (const GateDecision(false, 'malformed'), null);
       }
+      if (body.trim().isEmpty) {
+        return (const GateDecision(false, 'empty-body'), null);
+      }
+      for (final part in parts) {
+        final token = part.trim().toUpperCase().replaceAll('*', '');
+        if (token.startsWith('TCPIP') || token.startsWith('TCPXX')) {
+          return (const GateDecision(false, 'from-is'), null);
+        }
+        if (_isQConstruct(token)) {
+          return (const GateDecision(false, 'has-q-construct'), null);
+        }
+        if (token == 'NOGATE' || token == 'RFONLY') {
+          return (const GateDecision(false, 'no-gate'), null);
+        }
+      }
+      if (parts.length > maxRfDigis + 1 ||
+          parts.any((p) => p.trim().isEmpty)) {
+        return (const GateDecision(false, 'malformed'), null);
+      }
+      if (!allowOwn && src == myFullCall.toUpperCase()) {
+        return (const GateDecision(false, 'own-packet'), null);
+      }
+      if (body.startsWith('?')) {
+        return (const GateDecision(false, 'generic-query'), null);
+      }
+      if (!body.startsWith('}')) return (GateDecision.allow, line);
+      line = body.substring(1);
     }
-    return GateDecision.allow;
+    return (const GateDecision(false, 'malformed'), null);
   }
 
   /// 从路径段里挑出**真正的中继地址**，丢掉互联网专有项。
@@ -136,48 +157,21 @@ class Igate {
   }
 
   /// q 构造形如 `qAR` / `qAC` / `qAZ` / `qAo`，第 3 位是 A-Z/a-o
-  static bool _isQConstruct(String upper) {
-    if (upper.length < 3) return false;
-    if (upper[0] != 'Q') return false;
-    final c = upper[2];
-    return (c.codeUnitAt(0) >= 0x41 && c.codeUnitAt(0) <= 0x5A) || c == 'O';
-  }
+  static bool _isQConstruct(String upper) =>
+      RegExp(r'^QA[A-Z]$').hasMatch(upper);
 
-  /// 把射频报文改写成可发往 APRS-IS 的整行。
-  ///
-  /// 变换（顺序有意义）：
-  ///   ① 去掉中继地址上的 `*`（`*` 表示「这一跳是被本机听到的」，是**本地
-  ///      观察结果**，不属于报文本身，带上会污染 IS 上的路径信息）；
-  ///   ② 丢掉 `TCPIP*`/`TCPXX*`（保险，正常已被 [toIs] 拦下）；
-  ///   ③ 追加 `qA(r|R),本网关呼号`；
-  ///   ④ 中继数量截到 AX.25 上限。
-  ///
-  /// [twoWay] 为 true 时用 `qAR`（双向网关），否则 `qAr`（单向）。
+  /// Preserve the RF path (including used-hop H-bit notation) and payload.
+  /// See https://aprs-is.net/IGateDetails.aspx and https://aprs-is.net/q.aspx.
   static String? toIsLine({
     required String tnc2,
     required String myFullCall,
     required bool twoWay,
   }) {
-    final line = tnc2.trim();
-    final gt = line.indexOf('>');
+    final (decision, line) = _checkedRf(tnc2, myFullCall, true);
+    if (!decision.ok || line == null) return null;
     final colon = line.indexOf(':');
-    if (gt <= 0 || colon <= gt) return null;
-    final src = line.substring(0, gt).trim().toUpperCase();
-    final header = line.substring(gt + 1, colon);
-    final body = line.substring(colon + 1);
-
-    final parts = header
-        .split(',')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return null;
-    final dest = parts.first;
-    if (dest.isEmpty) return null;
-    final digis = rfDigisOf(parts);
-    final q = twoWay ? 'qAR' : 'qAr';
-    final path = [dest, ...digis, q, myFullCall.toUpperCase()].join(',');
-    return '$src>$path:$body';
+    final q = twoWay ? 'qAR' : 'qAO';
+    return '${line.substring(0, colon)},$q,${myFullCall.toUpperCase()}${line.substring(colon)}';
   }
 
   /// 把航点（`$PKWDWPL` / `$GPWPL`）解析结果拼成 TNC2 位置报文，
@@ -185,7 +179,7 @@ class Igate {
   ///
   /// 只发**原始坐标 + 符号**，不追加本机备注：备注一加，看报文的人就分不清
   /// 哪些是对方电台说的、哪些是网关加的。目标地址用 `APRS`、不带中继，
-  /// 网关按规范补 `qAr` / `qAR` 与本机呼号。
+  /// 网关按规范补 `qAO` / `qAR` 与本机呼号。
   static String? waypointTnc2({
     required String callsign,
     required double lat,
@@ -214,6 +208,55 @@ class Igate {
   }
 
   // ─── IS → RF ───
+
+  /// True only for a station directly seen on IS, not a station heard
+  /// via a normal RF iGate qAR/qAO path.
+  static bool directInternet(String line) {
+    final gt = line.indexOf('>');
+    final colon = line.indexOf(':');
+    if (gt <= 0 || colon <= gt) return false;
+    return line.substring(gt + 1, colon).split(',').skip(1).any((part) {
+      final p = part.trim().toUpperCase();
+      return p == 'TCPIP*' || p == 'TCPXX*';
+    });
+  }
+
+  /// An RF station relaying a third-party Internet packet is itself an iGate.
+  static bool internetThirdParty(String line) {
+    for (var depth = 0; depth < 4; depth++) {
+      final colon = line.indexOf(':');
+      if (colon < 0 || colon + 1 >= line.length ||
+          line[colon + 1] != '}') return false;
+      line = line.substring(colon + 2);
+      final gt = line.indexOf('>');
+      final end = line.indexOf(':');
+      if (gt <= 0 || end <= gt) return false;
+      if (line.substring(gt + 1, end).split(',').skip(1).any((part) {
+        final p = part.trim().toUpperCase().replaceAll('*', '');
+        return p == 'TCPIP' || p == 'TCPXX';
+      })) return true;
+    }
+    return false;
+  }
+
+  static bool noRfGateMarker(String line) {
+    final gt = line.indexOf('>');
+    final colon = line.indexOf(':');
+    if (gt <= 0 || colon <= gt) return true;
+    return line.substring(gt + 1, colon).split(',').skip(1).any((part) =>
+        const {'TCPXX', 'NOGATE', 'RFONLY'}.contains(
+            part.trim().toUpperCase().replaceAll('*', '')));
+  }
+
+  /// Number of used RF hops, accepting either individual stars or the
+  /// conventional last-used-hop star. The destination field is excluded.
+  static int rfHops(String line) {
+    final gt = line.indexOf('>');
+    final colon = line.indexOf(':');
+    if (gt <= 0 || colon <= gt) return 99;
+    final path = line.substring(gt + 1, colon).split(',').skip(1).toList();
+    return path.lastIndexWhere((p) => p.trim().endsWith('*')) + 1;
+  }
 
   /// APRS 消息体的收件人字段（`:` 后 9 字符，空格补齐）
   static String? messageAddressee(String body) {
@@ -248,6 +291,7 @@ class Igate {
     if (src == myFullCall.toUpperCase()) {
       return const GateDecision(false, 'own-packet');
     }
+    if (noRfGateMarker(line)) return const GateDecision(false, 'no-rf-gate');
     final body = line.substring(colon + 1);
     final to = messageAddressee(body);
     if (to == null) return const GateDecision(false, 'not-a-message');
@@ -306,8 +350,9 @@ class Igate {
     final colon = line.indexOf(':');
     if (gt <= 0 || colon <= gt) return line.toUpperCase();
     final src = line.substring(0, gt).trim().toUpperCase();
-    final body = line.substring(colon + 1).trim().toUpperCase();
-    return '$src|$body';
+    final dest = line.substring(gt + 1, colon).split(',').first.toUpperCase();
+    final body = tnc2.substring(tnc2.indexOf(':') + 1);
+    return '$src>$dest:$body';
   }
 }
 
@@ -339,6 +384,8 @@ class GateDedupe {
 
   int get size => _seen.length;
 
+  void forget(String key) => _seen.remove(key);
+
   void clear() => _seen.clear();
 }
 
@@ -353,7 +400,13 @@ class HeardList {
   void heard(String call, {DateTime? now}) {
     final c = call.trim().toUpperCase();
     if (c.isEmpty) return;
-    _last[c] = now ?? DateTime.now();
+    final t = now ?? DateTime.now();
+    _last.remove(c);
+    _last[c] = t;
+    if (_last.length > 2048) {
+      _last.removeWhere((_, at) => t.difference(at) >= ttl);
+      while (_last.length > 2048) { _last.remove(_last.keys.first); }
+    }
   }
 
   bool contains(String call, {DateTime? now}) {

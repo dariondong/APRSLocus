@@ -64,7 +64,15 @@ class K10Link {
       peer: () => _t.connected ? _connectedId : null,
       send: _t.send,
     );
+    aprsSettings.onSnapshotInvalidated = () {
+      stopAutoBeacon();
+      onSessionEnded?.call();
+    };
     _framing.onCpsReply = aprsSettings.acceptReply;
+    _framing.onPossiblyTruncated = () {
+      rxTruncatedFrames++;
+      _log('0x02E1: 128B, possibly truncated; dropped (no relay/iGate/ACK)');
+    };
     _framing.onRaw = (payload) {
       final hex = payload
           .take(32)
@@ -97,6 +105,8 @@ class K10Link {
   bool armAutoBeacon(K10AprsSnapshot snapshot, DateTime now) {
     if (!snapshot.supportsTx ||
         !aprsSettings.isCurrent(snapshot) ||
+        !identical(snapshot, aprsSettings.lastSnapshot) ||
+        !K10AprsTx.validPreamble(snapshot.config) ||
         aprsSettings.busy ||
         aprsSettings.txUncertain ||
         snapshot.config.value(K10AprsField.interval) != '0') {
@@ -143,7 +153,9 @@ class K10Link {
       final built = packet(snapshot.config);
       if (built == null) return;
       _lastAutoAttempt = now;
-      await aprsSettings.transmit(snapshot, built.bytes,
+      await aprsSettings.scheduleTransmit(snapshot, built.bytes,
+          priority: K10TxPriority.beacon, key: 'beacon',
+          lifetime: const Duration(seconds: 15),
           allowed: () => _autoBeacon == snapshot && allowed() && positionReady());
       onSent?.call(built);
     } on K10AprsFailure catch (error) {
@@ -172,9 +184,11 @@ class K10Link {
   }) async {
     if (_autoBeacon != snapshot) return false;
     try {
-      await aprsSettings.transmit(
+      await aprsSettings.scheduleTransmit(
         snapshot,
         packet.bytes,
+        priority: K10TxPriority.beacon, key: 'beacon',
+        lifetime: const Duration(seconds: 15),
         allowed: () => _autoBeacon == snapshot && allowed(),
       );
       return true;
@@ -207,6 +221,9 @@ class K10Link {
   String lastError = '';
 
   int rxFrames = 0;
+  int rxNativeFrames = 0;
+  int rxTextFrames = 0;
+  int rxTruncatedFrames = 0;
   int rxBytes = 0;
   DateTime? lastRxAt;
 
@@ -217,6 +234,8 @@ class K10Link {
   final List<String> log = [];
 
   void Function(String line)? onLine;
+  // Compatibility text is for display only, not validated native RF input.
+  void Function(String line)? onTextLine;
   void Function(List<int> frame)? onRawAprsFrame;
   void Function()? onClosed;
   void Function()? onSessionEnded;
@@ -349,7 +368,11 @@ class K10Link {
 
   void _onBytes(List<int> bytes) {
     rxBytes += bytes.length;
-    for (final frame in _framing.feed(bytes)) {
+    // CPS replies may arrive synchronously during a receive callback. Capture
+    // the framing metadata before callbacks can feed the framer again.
+    final frames = _framing.feed(bytes)
+        .map((frame) => (frame, _framing.isNativeAx25(frame))).toList();
+    for (final (frame, native) in frames) {
       final tnc2 = Ax25.decodeToTnc2(frame);
       if (tnc2 == null) {
         _log('收到无法解析的 AX.25 帧（${frame.length}B）');
@@ -358,10 +381,19 @@ class K10Link {
       rxFrames++;
       lastRxAt = DateTime.now();
       lastLine = tnc2;
-      if (_framing.isNativeAx25(frame)) {
-        onRawAprsFrame?.call(List<int>.of(frame));
+      if (native) {
+        rxNativeFrames++;
+      } else {
+        rxTextFrames++;
       }
-      onLine?.call(tnc2);
+      // The local message handler may request an ACK. Give it the first
+      // chance at the shared RF channel before considering digipeating.
+      if (native) {
+        onLine?.call(tnc2);
+      } else {
+        (onTextLine ?? onLine)?.call(tnc2);
+      }
+      if (native && connected) onRawAprsFrame?.call(List<int>.of(frame));
     }
     onStateChanged?.call();
   }

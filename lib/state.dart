@@ -184,6 +184,8 @@ class MsgResend {
 enum AppMode { classic, sheet, lite, satellite }
 
 /// K10 参与公共中继/网关还缺哪些条件（界面逐条显示）。
+enum K10WorkMode { custom, radio, bluetoothTnc, offlineDigi, offlineAck, receiveGate, twoWayGate }
+
 enum K10RfBlocker {
   mode,
   link,
@@ -2525,10 +2527,13 @@ class AppState extends ChangeNotifier {
   /// 应用过滤变更：两条链路共用一套规则，改完各自用新过滤器重连。
   void _refreshFilter() {
     final newFilter = filterString;
-    if (connected && _lastFilter != newFilter) {
+    if (isUp(srcAprsIs) && aprs.connected && _lastFilter != newFilter) {
       aprs.filter = newFilter;
-      _log(LogLevel.info, '连接', '过滤规则变更，重连: $newFilter');
-      reconnect();
+      _log(LogLevel.info, '连接', '过滤规则变更，仅重连 APRS-IS: $newFilter');
+      // Do not restart the RF link and accidentally revoke its session.
+      aprs.disconnect();
+      _setLinkUp(srcAprsIs, false);
+      unawaited(_connectAprsIs());
     }
     // 第二条链路也按这一套规则收：它在线时同样要用新过滤器重连，
     // 否则得等用户自己去点那张卡上的「重新连接」才生效。
@@ -3050,7 +3055,8 @@ class AppState extends ChangeNotifier {
   ///
   /// [connected] 量的是位置/状态报文那条链路，消息可能走另一条 —— 发消息
   /// 前要问的是这一条，问错了就会出现「消息没发出去但界面说已发送」。
-  bool get msgLinkUp => isUp(dataSourceMsg);
+  bool get msgLinkUp => dataSourceMsg == srcK10
+      ? k10GlobalTxReady : isUp(dataSourceMsg);
   bool connecting = false;
   ConnStatus _conn = const ConnStatus(ConnPhase.idle);
 
@@ -3064,6 +3070,7 @@ class AppState extends ChangeNotifier {
   String get connInfo => _conn.localized(l10n);
   // Passcode 是否被服务器判定无效（logresp unverified）
   bool passcodeInvalid = false;
+  bool _igateIsVerified = false;
 
   // ─── 数据来源（可多选）+ 网关 ───
   //
@@ -3334,8 +3341,9 @@ class AppState extends ChangeNotifier {
   /// 不该凭空拦一道同意。
   Set<ConsentScope> get beaconConsentScopes {
     final s = <ConsentScope>{};
+    if (dataSource == srcK10) return {ConsentScope.rf};
     if (aprsIsOn || acnOn) s.add(ConsentScope.internet);
-    if (tncOn || audioOn) s.add(ConsentScope.rf);
+    if (tncOn || audioOn || _k10GlobalTxArmed) s.add(ConsentScope.rf);
     return s;
   }
 
@@ -3391,7 +3399,12 @@ class AppState extends ChangeNotifier {
   Future<void> revokeConsent(ConsentScope s) async {
     await consent.revoke(s, kTermsVersion);
     if (s == ConsentScope.rf) k10.stopAutoBeacon();
-    if (s == ConsentScope.rf || s == ConsentScope.igate) _clearRfSession();
+    if (s == ConsentScope.rf || s == ConsentScope.igate) {
+      _clearRfSession();
+      igateEnabled = false;
+      igateTwoWay = false;
+      persist();
+    }
     pendingConsent = {};
     _consentThen = null;
     // 撤回后必须回到「待确认上报」：否则 beaconArmed 还留着，界面会显示一个
@@ -3734,7 +3747,46 @@ class AppState extends ChangeNotifier {
   }
   final _rfRelayDedupe = GateDedupe();
   final Map<String, HeardList> _rfHeard = {};
+  final _internetHeard = HeardList(ttl: const Duration(minutes: 30));
+  final _igatePositions = <String, ({String line, DateTime at})>{};
+  static const _igatePositionTtl = Duration(minutes: 30);
+
+  void _observeInternetForGate(String line) {
+    final src = RfRelay.source(line);
+    if (src == null) return;
+    if (Igate.directInternet(line)) _internetHeard.heard(src);
+    if (!RfRelay.position(line) || Igate.noRfGateMarker(line)) return;
+    final now = DateTime.now();
+    _igatePositions.remove(src);
+    _igatePositions[src] = (line: line, at: now);
+    _igatePositions.removeWhere((_, p) => now.difference(p.at) >= _igatePositionTtl);
+    while (_igatePositions.length > 256) {
+      _igatePositions.remove(_igatePositions.keys.first);
+    }
+  }
   final Map<String, DateTime> _lastRfRelay = {};
+  // K10 shares a single scheduler for every APRS RF job.
+  int get pendingK10AckCount => k10.aprsSettings.pendingAckCount;
+  int get pendingK10TxCount => k10.aprsSettings.pendingTxCount;
+  final Map<String, int> rfRelayCounts = {};
+  String rfRelayLastDecision = '';
+
+  void _recordRfRelay(String reason) {
+    if (_disposed) return;
+    rfRelayCounts.update(reason, (n) => n + 1, ifAbsent: () => 1);
+    rfRelayLastDecision = reason;
+    _notify();
+  }
+
+  void _clearK10Acks() => k10.aprsSettings.cancelScheduled();
+
+  int _rfGapSeconds(String source, K10AprsSnapshot? snapshot) {
+    final gap = source == srcK10
+        ? int.tryParse(snapshot?.config.value(K10AprsField.gap) ?? '') ?? 60
+        : 15;
+    return gap > 15 ? gap : 15;
+  }
+
   String? _rfBeaconKey;
   DateTime? _rfBeaconAt;
   String? _rfAckPeer, _rfAckId;
@@ -3747,8 +3799,9 @@ class AppState extends ChangeNotifier {
   };
 
   void setRfRelaySource(String source) {
-    if (!const [srcTnc, srcAudio, srcK10].contains(source)) return;
+    if (!const [srcTnc, srcAudio, srcK10].contains(source) || _rfRelaySource == source) return;
     _clearRfSession();
+    _k10WorkMode = K10WorkMode.custom;
     _rfRelaySource = source;
     _notify();
   }
@@ -3766,7 +3819,13 @@ class AppState extends ChangeNotifier {
     if ((digi == true || (calls?.isNotEmpty ?? false)) &&
         !ensureIgateConsent(resume)) return;
     if (ack == true && !ensureRfConsent(resume)) return;
+    if (ack == true && source == srcK10 &&
+        k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.autoReply) != '0') {
+      _recordRfRelay('native-auto-reply-on');
+      return;
+    }
     _rfEpoch++;
+    _clearK10Acks();
     rfDigipeater = digi ?? rfDigipeater;
     if (wideLimit != null && wideLimit >= 1 && wideLimit <= 7) {
       rfWideLimit = wideLimit;
@@ -3798,6 +3857,11 @@ class AppState extends ChangeNotifier {
   }
 
   void _clearRfSession() {
+    _k10WorkMode = K10WorkMode.custom;
+    _disarmK10Global();
+    _clearK10Acks();
+    rfRelayCounts.clear();
+    rfRelayLastDecision = '';
     rfDigipeater = _k10AutoRfAck = rfFeedbackEnabled = false;
     _k10ForwardArmed = false;
     rfForwardCalls = {};
@@ -3820,7 +3884,12 @@ class AppState extends ChangeNotifier {
     } else {
       _rfEpoch++;
     }
-    if (source == srcK10) _k10ForwardArmed = _k10AutoRfAck = false;
+    if (source == srcK10) {
+      _disarmK10Global();
+      _k10WorkMode = K10WorkMode.custom;
+      _clearK10Acks();
+      _k10ForwardArmed = _k10AutoRfAck = false;
+    }
   }
 
   void armK10Forwarding(bool enabled) {
@@ -3831,9 +3900,10 @@ class AppState extends ChangeNotifier {
       return;
     }
     final epoch = _rfEpoch;
-    if (!_k10RfReady || !ensureIgateConsent(() {
+    if (!k10On || !k10.connected || k10Mode != 'app') return;
+    if (!ensureIgateConsent(() {
       if (!_disposed && _rfEpoch == epoch) armK10Forwarding(true);
-    })) return;
+    }) || !_k10RfReady) return;
     _k10ForwardArmed = true;
     _notify();
   }
@@ -3865,6 +3935,7 @@ class AppState extends ChangeNotifier {
     return out;
   }
   bool get rfRelayReady => _rfSourceReady(rfRelaySource) &&
+      hasConsent(ConsentScope.igate) &&
       (rfRelaySource != srcK10 || _k10ForwardArmed);
 
   String? get _k10LocalCall {
@@ -3883,6 +3954,7 @@ class AppState extends ChangeNotifier {
       k10.aprsSettings.lastSnapshot?.supportsTx == true &&
       k10.aprsSettings.isCurrent(k10.aprsSettings.lastSnapshot!) &&
       k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.interval) == '0' &&
+      K10AprsTx.validPreamble(k10.aprsSettings.lastSnapshot!.config) &&
       !k10.aprsSettings.txUncertain;
 
   bool _rfSourceReady(String source) => !_disposed &&
@@ -3895,32 +3967,52 @@ class AppState extends ChangeNotifier {
       };
 
   void _relayRf(List<int> frame, String key, String source, bool Function() enabled,
-      {bool gate = false, Duration dedupe = const Duration(seconds: 60)}) {
+      {bool gate = false, bool ack = false, K10TxPriority? priority,
+        VoidCallback? onAccepted, Duration dedupe = const Duration(seconds: 60)}) {
     final now = DateTime.now();
-    if (!_rfSourceReady(source) || !enabled() || frame.length < 16 ||
-        frame.length > (source == srcK10 ? 128 : 330)) return;
+    if (!_rfSourceReady(source) || !enabled()) {
+      _recordRfRelay('not-ready');
+      return;
+    }
+    if (frame.length < 16 ||
+        frame.length > (source == srcK10 ? K10AprsTx.maxFrameLength : 330)) {
+      _recordRfRelay('frame-size');
+      return;
+    }
     final cps = k10.aprsSettings;
     final snapshot = cps.lastSnapshot;
-    if (source == srcK10 && (snapshot == null || cps.busy)) return;
-    final gap = source == srcK10
-        ? int.tryParse(snapshot!.config.value(K10AprsField.gap)) ?? 60 : 15;
-    final last = _lastRfRelay[source];
-    if (last != null && now.difference(last).inSeconds < (gap > 15 ? gap : 15)) return;
-    if (!_rfRelayDedupe.accept('$source:$key', window: dedupe)) return;
-    _lastRfRelay[source] = now;
+    if (source != srcK10) {
+      final last = _lastRfRelay[source];
+      if (last != null && now.difference(last).inSeconds < _rfGapSeconds(source, snapshot)) {
+        _recordRfRelay('rate-limit');
+        return;
+      }
+    }
+    final dedupeKey = '$source:$key';
+    if (!_rfRelayDedupe.accept(dedupeKey, window: dedupe)) {
+      _recordRfRelay('duplicate');
+      return;
+    }
     final epoch = _rfEpoch;
     bool allowed() => _rfEpoch == epoch && _rfSourceReady(source) && enabled();
     unawaited(() async {
       try {
-        if (!allowed()) return;
+        if (!allowed()) throw K10AprsFailure.txCancelled;
         final String? error;
         if (source == srcK10) {
-          await cps.transmit(snapshot!, frame, allowed: allowed);
+          final selected = priority ?? (ack ? K10TxPriority.ack :
+              (gate ? K10TxPriority.gateMessage : K10TxPriority.digipeat));
+          final request = cps.scheduleTransmit(snapshot!, frame,
+              allowed: allowed, priority: selected, key: dedupeKey,
+              lifetime: Duration(seconds: ack ? 65 :
+                  (selected == K10TxPriority.digipeat ? 20 : 65)));
+          _recordRfRelay(ack ? 'ack-queued' : 'tx-queued');
+          await request;
           error = null;
-        } else if (source == srcTnc) {
-          error = tnc.sendAx25(frame);
         } else {
-          error = audio.sendAx25(frame, allowed: allowed);
+          _lastRfRelay[source] = now;
+          error = source == srcTnc ? tnc.sendAx25(frame) :
+              audio.sendAx25(frame, allowed: allowed);
         }
         if (error != null) throw StateError(error);
         if (_disposed || _rfEpoch != epoch) return;
@@ -3929,28 +4021,58 @@ class AppState extends ChangeNotifier {
           igateLastReject = '';
         }
         packetsTx++;
-        _lastTx = now;
+        _lastTx = DateTime.now();
+        _lastRfRelay[source] = _lastTx;
         rfRelayStatus = RfStatus.txAccepted;
+        _recordRfRelay(ack ? 'ack-accepted' : 'tx-accepted');
         final line = Ax25.decodeToTnc2(frame) ?? key;
         _pushPacket(Packet(line, RfRelay.source(line) ?? myFullCall,
-            'APRS', 'relay', now, source: source, info: l10n.k10RfTxAccepted));
+            'APRS', 'relay', _lastTx, source: source, info: l10n.k10RfTxAccepted));
+        onAccepted?.call();
       } catch (e) {
         if (_disposed || _rfEpoch != epoch) return;
-        rfRelayStatus = RfStatus.txUnconfirmed;
-        _log(LogLevel.warn, _sourceName(source), '${l10n.k10RfTxUnconfirmed}: $e');
+        if (e == K10AprsFailure.txCancelled || e == K10AprsFailure.busy ||
+            e == K10AprsFailure.conflict) {
+          _rfRelayDedupe.forget(dedupeKey);
+          _recordRfRelay(e == K10AprsFailure.busy ? 'queue-full' : 'tx-cancelled');
+        } else {
+          rfRelayStatus = RfStatus.txUnconfirmed;
+          _recordRfRelay('tx-error');
+          _log(LogLevel.warn, _sourceName(source), '${l10n.k10RfTxUnconfirmed}: $e');
+        }
       }
       if (!_disposed) _notify();
     }());
   }
 
   void _digiFrame(List<int> frame, String source) {
-    if (source != rfRelaySource || !_rfSourceReady(source) || !rfDigipeater ||
-        (source == srcK10 && !_k10ForwardArmed) ||
-        !hasConsent(ConsentScope.igate)) return;
+    if (!rfDigipeater || source != rfRelaySource) return;
+    if (!_rfSourceReady(source) || (source == srcK10 && !_k10ForwardArmed) ||
+        !hasConsent(ConsentScope.igate)) {
+      _recordRfRelay('not-ready');
+      return;
+    }
+    if (source == srcK10 && _k10AutoRfAck && (_k10ForwardArmed || k10GlobalTxReady)) {
+      final line = Ax25.decodeToTnc2(frame);
+      final colon = line?.indexOf(':') ?? -1;
+      if (line != null && colon >= 0) {
+        final info = line.substring(colon + 1);
+        if (info.startsWith(':${myFullCall.padRight(9)}:') &&
+            RegExp(r'\{[A-Za-z0-9]{1,5}$').hasMatch(info)) {
+          // This station is the final destination; ACK rather than echo it.
+          _recordRfRelay('local-message-ack');
+          return;
+        }
+      }
+    }
     final limit = rfWideLimit;
     final out = RfRelay.digipeat(frame, myFullCall.toUpperCase(),
-        maxWide: limit, maxLength: source == srcK10 ? 128 : 330);
-    if (out == null) return;
+        maxWide: limit,
+        maxLength: source == srcK10 ? K10AprsTx.maxFrameLength : 330);
+    if (out == null) {
+      _recordRfRelay('path-or-frame-rejected');
+      return;
+    }
     final key = RfRelay.rfKey(frame);
     if (key != null) _relayRf(out, key, source,
         () => rfDigipeater && rfRelaySource == source && rfWideLimit == limit &&
@@ -3958,28 +4080,86 @@ class AppState extends ChangeNotifier {
             hasConsent(ConsentScope.igate));
   }
 
-  void _gatePacket(String line, String source) {
+  void _gatePacket(String line, String source, {String? associatedRecipient}) {
     final heard = _rfHeard[source]?.active() ?? <String>{};
     final src = RfRelay.source(line);
-    if (src == null || heard.contains(src)) return;
+    void reject(String reason) {
+      igateLastReject = reason;
+      _recordRfRelay('gate-$reason');
+    }
+    if (src == null || Igate.noRfGateMarker(line)) {
+      reject('invalid-or-no-rf-gate');
+      return;
+    }
+    if (heard.contains(src)) {
+      reject('sender-heard-rf');
+      return;
+    }
     final position = RfRelay.position(line);
+    String? recipient = associatedRecipient;
     if (position) {
-      if (!rfForwardCalls.contains(src) || heard.isEmpty) return;
-    } else if (!Igate.toRf(tnc2: line, heardOnRf: heard,
-        myFullCall: myFullCall, allowMessages: true).ok) {
+      if (recipient == null && (!rfForwardCalls.contains(src) || heard.isEmpty)) {
+        reject('position-not-allowed');
+        return;
+      }
+    } else {
+      final decision = Igate.toRf(tnc2: line, heardOnRf: heard,
+          myFullCall: myFullCall, allowMessages: true);
+      if (!decision.ok) {
+        reject(decision.reason);
+        return;
+      }
+      recipient = Igate.messageAddressee(line.substring(line.indexOf(':') + 1));
+    }
+    if (recipient != null &&
+        (!heard.contains(recipient) || _internetHeard.contains(recipient))) {
+      reject('recipient-not-local-rf-only');
       return;
     }
     final out = RfRelay.thirdParty(line, myFullCall.toUpperCase(),
         rfHeader: source == srcK10 ? 'APALOC' : pathFor(source));
     final key = RfRelay.key(line);
-    if (out == null || key == null) return;
+    if (out == null || key == null) {
+      reject('invalid-third-party');
+      return;
+    }
     final frame = Ax25.encodeTnc2(out);
-    if (frame == null) return;
+    if (frame == null) {
+      reject('invalid-frame');
+      return;
+    }
+    final target = recipient;
+    bool stillEligible() {
+      final current = _rfHeard[source];
+      if (current?.contains(src) == true) return false;
+      if (target != null &&
+          (current?.contains(target) != true || _internetHeard.contains(target))) {
+        return false;
+      }
+      if (position && target == null &&
+          (!rfForwardCalls.contains(src) || (current?.active().isEmpty ?? true))) {
+        return false;
+      }
+      return true;
+    }
     _relayRf(frame, key, source, () => igateEnabled && igateTwoWay &&
+        _igateIsVerified && !passcodeInvalid &&
         rfRelaySource == source && hasConsent(ConsentScope.igate) &&
-        (source != srcK10 || _k10ForwardArmed) &&
-        (!position || rfForwardCalls.contains(src)), gate: true,
-        dedupe: position ? const Duration(minutes: 5) : const Duration(seconds: 60));
+        (source != srcK10 || _k10ForwardArmed) && stillEligible(),
+        gate: true,
+        priority: position ? K10TxPriority.gatePosition : K10TxPriority.gateMessage,
+        dedupe: position ? const Duration(minutes: 5) : const Duration(seconds: 60),
+        onAccepted: !position && target != null && source == srcK10 ? () {
+          // Only after a related message has been accepted by the device.
+          // A recent cached sender position may follow at low priority,
+          // never a blanket rebroadcast of all IS positions.
+          final cached = _igatePositions[src];
+          if (cached != null &&
+              DateTime.now().difference(cached.at) < _igatePositionTtl &&
+              stillEligible()) {
+            _gatePacket(cached.line, source, associatedRecipient: target);
+          }
+        } : null);
   }
 
   void _observeRf(String line, String normalized,
@@ -4022,6 +4202,132 @@ class AppState extends ChangeNotifier {
   /// K10 互联模式：'radio' = 电台自己发信标（App 只喂位置）；
   /// 'app' = App 主导计时、K10 当射频输出（实验，仅 8.01.49）。
   String k10Mode = 'radio';
+  K10WorkMode _k10WorkMode = K10WorkMode.custom;
+  K10WorkMode get k10WorkMode => _k10WorkMode;
+  bool _k10GlobalTxArmed = false;
+  bool get k10GlobalTxReady => _k10GlobalTxArmed && _k10RfReady;
+  bool get k10ScheduledByApp => _k10GlobalTxArmed &&
+      (dataSource == srcK10 || dataSourceMsg == srcK10);
+  String? _k10PreviousPos, _k10PreviousMsg;
+  List<String>? _k10PreviousExtras;
+
+  /// Do not silently send a K10 message over IS after disconnecting the radio.
+  /// Explicitly applying a different preset is the only automatic route restore.
+  void _disarmK10Global({bool restoreRoutes = false}) {
+    final wasArmed = _k10GlobalTxArmed;
+    _k10GlobalTxArmed = false;
+    enabledSources.remove(srcK10);
+    if (wasArmed) {
+      beaconArmed = false;
+      beaconEnabled = false;
+      _pendingTx.clear();
+      _msgResendStopped.addAll(_msgResend.keys);
+      _msgResend.clear();
+      connected = dataSource != srcK10 && isUp(dataSource);
+    }
+    if (restoreRoutes) {
+      if (dataSource == srcK10) dataSource = _k10PreviousPos ?? srcAprsIs;
+      if (dataSourceMsg == srcK10) dataSourceMsg = _k10PreviousMsg ?? srcAprsIs;
+      if (_k10PreviousExtras != null) {
+        posTxExtra = _k10PreviousExtras!.where(enabledSources.contains).toList();
+      }
+      _k10PreviousPos = _k10PreviousMsg = null;
+      _k10PreviousExtras = null;
+    }
+  }
+
+  bool _k10PresetUsesTx(K10WorkMode mode) => const {
+    K10WorkMode.bluetoothTnc, K10WorkMode.offlineDigi,
+    K10WorkMode.offlineAck, K10WorkMode.twoWayGate,
+  }.contains(mode);
+
+  List<String> k10PresetBlockers(K10WorkMode mode) {
+    if (mode == K10WorkMode.custom) return const [];
+    final out = <String>[];
+    if (!k10On || !k10.connected) out.add('link');
+    if (_k10PresetUsesTx(mode)) {
+      final snapshot = k10.aprsSettings.lastSnapshot;
+      if (snapshot == null) {
+        out.add('read-config');
+      } else {
+        if (!snapshot.supportsTx) out.add('firmware');
+        if (!k10.aprsSettings.isCurrent(snapshot)) out.add('stale');
+        if (snapshot.config.value(K10AprsField.interval) != '0') {
+          out.add('native-interval-0');
+        }
+        if (_k10LocalCall == null) out.add('callsign-ssid');
+        if (!K10AprsTx.validPreamble(snapshot.config)) out.add('preamble');
+        if (mode == K10WorkMode.offlineAck &&
+            snapshot.config.value(K10AprsField.autoReply) != '0') {
+          out.add('native-auto-reply-off');
+        }
+        try {
+          K10AprsTx.raw(snapshot.config, '>TEST');
+        } catch (_) {
+          out.add('aprs-header');
+        }
+      }
+      if (k10.aprsSettings.txUncertain) out.add('tx-uncertain');
+      if (blacklistHit != null || versionBlocked) out.add('blocked');
+      if (k10.aprsSettings.busy) out.add('cps-busy');
+    }
+    return out;
+  }
+
+  /// Only after explicit mode confirmation. No NOR writes, no immediate RF
+  /// transmission and no automatic connection to an Internet server.
+  bool applyK10WorkMode(K10WorkMode mode) {
+    if (_disposed) return false;
+    if (mode == K10WorkMode.custom) {
+      _k10WorkMode = mode;
+      _notify();
+      return true;
+    }
+    if (k10PresetBlockers(mode).isNotEmpty) return false;
+    final tx = _k10PresetUsesTx(mode);
+    final gate = mode == K10WorkMode.receiveGate ||
+        mode == K10WorkMode.twoWayGate;
+    final forward = mode == K10WorkMode.offlineDigi ||
+        mode == K10WorkMode.offlineAck || mode == K10WorkMode.twoWayGate;
+    if ((gate || forward) && !ensureIgateConsent()) return false;
+    if (tx && !ensureRfConsent()) return false;
+    _clearRfSession();
+    _disarmK10Global(restoreRoutes: true);
+    k10.stopAutoBeacon();
+    beaconArmed = false;
+    beaconEnabled = false;
+    k10Mode = tx ? 'app' : 'radio';
+    _rfRelaySource = srcK10;
+    _k10ForwardArmed = forward && _k10RfReady;
+    rfDigipeater = mode == K10WorkMode.offlineDigi && _k10ForwardArmed;
+    _k10AutoRfAck = mode == K10WorkMode.offlineAck && _k10ForwardArmed;
+    rfFeedbackEnabled = tx;
+    // Use existing connection rather than initiating a new network session.
+    igateEnabled = gate;
+    igateTwoWay = mode == K10WorkMode.twoWayGate && _k10ForwardArmed;
+    _igateDedupe.clear();
+    _heard.clear();
+    if (mode == K10WorkMode.bluetoothTnc) {
+      _k10PreviousPos = dataSource;
+      _k10PreviousMsg = dataSourceMsg;
+      _k10PreviousExtras = List<String>.of(posTxExtra);
+      _pendingTx.clear();
+      _msgResendStopped.addAll(_msgResend.keys);
+      _msgResend.clear();
+      _k10GlobalTxArmed = true;
+      enabledSources.add(srcK10);
+      dataSource = dataSourceMsg = srcK10;
+      posTxExtra = [];
+    }
+    _k10WorkMode = mode;
+    _linkUp[srcK10] = k10.connected;
+    _refreshConnected();
+    _refreshFilter();
+    persist();
+    _notify();
+    _updateNotification();
+    return true;
+  }
 
   /// 电台模式时，把手机定位自动写给电台的屏幕/菜单（30 秒节流）。
   bool k10AutoFeed = true;
@@ -4031,6 +4337,9 @@ class AppState extends ChangeNotifier {
     final m = v == 'app' ? 'app' : 'radio';
     if (k10Mode == m) return;
     if (rfRelaySource == srcK10) _clearRfSession();
+    _disarmK10Global(restoreRoutes: true);
+    _clearK10Acks();
+    _k10WorkMode = K10WorkMode.custom;
     _k10ForwardArmed = _k10AutoRfAck = false;
     k10Mode = m;
     k10.stopAutoBeacon();
@@ -4093,6 +4402,8 @@ class AppState extends ChangeNotifier {
   void noteK10Tx(String tnc2, {String kind = 'position', String? info}) {
     if (_disposed) return;
     final now = DateTime.now();
+    // Include accepted manual/automatic TX in the common RF cooldown.
+    _lastRfRelay[srcK10] = now;
     _noteRfTx(tnc2);
     _lastTx = now;
     packetsTx++;
@@ -4105,7 +4416,7 @@ class AppState extends ChangeNotifier {
       source: srcK10,
       info: info ?? '蓝牙 APRS 发射',
     ));
-    _log(LogLevel.info, 'K10', '已发出：${_trunc(tnc2)}');
+    _log(LogLevel.info, 'K10', '${l10n.k10RfTxAccepted}：${_trunc(tnc2)}');
     _notify();
   }
 
@@ -4132,6 +4443,14 @@ class AppState extends ChangeNotifier {
   }
 
   /// 独立计时：K10 按自己的间隔发射（不受应用自动上报开关影响）。
+  bool get _k10BackgroundTxClear {
+    final cps = k10.aprsSettings;
+    final last = _lastRfRelay[srcK10];
+    return !cps.scheduledTxBusy && !cps.busy &&
+        (last == null || DateTime.now().difference(last).inSeconds >=
+            _rfGapSeconds(srcK10, cps.lastSnapshot));
+  }
+
   void _tickK10Beacon() {
     final now = DateTime.now();
     if (_rfBeaconKey != null && _rfBeaconAt != null &&
@@ -4148,11 +4467,12 @@ class AppState extends ChangeNotifier {
       rfMessageFeedback = RfStatus.noAck;
       _notify();
     }
-    if (!k10.autoBeaconEnabled || k10AutoFollow) return;
+    if (k10ScheduledByApp || !k10.autoBeaconEnabled || k10AutoFollow ||
+        !_k10BackgroundTxClear) return;
     unawaited(k10.tickAutoBeacon(
       DateTime.now(),
       intervalSeconds: k10AutoIntervalSec,
-      allowed: () => k10On && canK10Transmit,
+      allowed: () => k10On && canK10Transmit && !k10ScheduledByApp,
       positionReady: _k10PositionReadyNow,
       packet: (config) => K10AprsTx.beacon(
         config,
@@ -4169,7 +4489,8 @@ class AppState extends ChangeNotifier {
   /// 应用本身已经是射频来源（TNC/音频）时不再重复发 —— 同一呼号从两条
   /// 射频路径同时出去就是重复报文。
   void _k10FollowBeacon() {
-    if (!k10AutoFollow || !k10.autoBeaconEnabled || usingRf) return;
+    if (k10ScheduledByApp || !k10AutoFollow || !k10.autoBeaconEnabled || usingRf ||
+        !_k10BackgroundTxClear) return;
     if (!k10On || !canK10Transmit || !_k10PositionReadyNow()) return;
     final snapshot = k10.autoBeaconSnapshot;
     if (snapshot == null) return;
@@ -4190,7 +4511,8 @@ class AppState extends ChangeNotifier {
         final sent = await k10.followBeacon(
           snapshot,
           packet,
-          allowed: () => k10On && canK10Transmit && _k10PositionReadyNow(),
+          allowed: () => k10On && canK10Transmit && _k10PositionReadyNow() &&
+              !k10ScheduledByApp,
         );
         if (sent) noteK10Tx(packet.preview);
       } catch (_) {}
@@ -4216,7 +4538,7 @@ class AppState extends ChangeNotifier {
   /// `connected` 为 false（没有发射链路），但报文照样在收 ——
   /// 通知栏、状态显示这类「有没有在工作」的判断必须用本 getter，
   /// 否则会显示成「未连接」，而实际台站已经在上图了。
-  bool get rxActive => enabledSources.any(isUp);
+  bool get rxActive => (k10On && k10.connected) || enabledSources.any(isUp);
 
   /// 只读模式：没有任何**可发射**的已启用来源（当前只可能是「只启用 PKWDWPL」）。
   ///
@@ -4294,7 +4616,9 @@ class AppState extends ChangeNotifier {
   /// 网关此刻是否真的在转递：开关开着 + 射频在收 + APRS-IS 连着。
   ///
   /// [_gateRfToIs] 的守卫就是这三个条件，界面用它来判断「统计该不该涨」。
-  bool get igateActive => igateEnabled && igateRfUp && isUp(srcAprsIs);
+  bool get igateActive => igateEnabled && igateRfUp && isUp(srcAprsIs) &&
+      _igateIsVerified && !passcodeInvalid &&
+      hasConsent(ConsentScope.igate) && hasConsent(ConsentScope.rf);
 
   /// 网关开了、条件却没齐时，返回**没齐的那一项**（界面直接显示）。
   ///
@@ -4311,12 +4635,15 @@ class AppState extends ChangeNotifier {
     }
     if (!igateReady) return 'no-rf-source';
     if (!igateRfUp) return 'rf-down';
-    return 'is-down';
+    if (!isUp(srcAprsIs)) return 'is-down';
+    if (!_igateIsVerified || passcodeInvalid) return 'is-unverified';
+    return 'consent-required';
   }
 
   /// 按来源取射频中继路径
-  String rfPathOf(String src) =>
-      src == srcAudio ? audio.config.path : tnc.config.path;
+  String rfPathOf(String src) => src == srcK10
+      ? k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.path) ?? ''
+      : (src == srcAudio ? audio.config.path : tnc.config.path);
 
   /// 是否为「射频频段」来源（TNC / 音频）。
   ///
@@ -4325,11 +4652,12 @@ class AppState extends ChangeNotifier {
   /// （射频下群聊现也开放 —— 见 [groupChatAllowed]；发射路径走 [pathFor]。）
   /// 因此射频相关判断统一用本 getter，避免只改 TNC 漏改音频
   /// （那会导致音频模式下群聊被放行、限长失效这类静默错误）。
-  bool get usingRf => usingTnc || usingAudio;
+  bool get usingK10 => dataSource == srcK10;
+  bool get usingRf => usingTnc || usingAudio || usingK10;
 
   /// 消息那条链路是不是射频（策略帧按它决定带不带 ack）。
   bool get usingRfMsg =>
-      dataSourceMsg == srcTnc || dataSourceMsg == srcAudio;
+      dataSourceMsg == srcTnc || dataSourceMsg == srcAudio || dataSourceMsg == srcK10;
 
   /// 数据来源的中文名（日志用；界面文案一律走 l10n）
   String _sourceName(String s) => s == srcTnc
@@ -4381,6 +4709,7 @@ class AppState extends ChangeNotifier {
     srcAcn,
     srcTnc,
     srcAudio,
+    srcK10,
   };
 
   /// 某个来源能否发射
@@ -4404,6 +4733,15 @@ class AppState extends ChangeNotifier {
   ///
   String pathFor(String src) {
     final s0 = _normalizeSrc(src);
+    if (s0 == srcK10) {
+      final cfg = k10.aprsSettings.lastSnapshot?.config;
+      if (cfg == null) return apalocToCall;
+      final call = cfg.value(K10AprsField.destination).trim().toUpperCase();
+      final ssid = int.tryParse(cfg.value(K10AprsField.destinationSsid)) ?? 0;
+      final dest = ssid == 0 ? call : '$call-$ssid';
+      final path = cfg.value(K10AprsField.path).trim().toUpperCase();
+      return path.isEmpty ? dest : '$dest,$path';
+    }
     if (s0 != srcTnc && s0 != srcAudio) return '$apalocToCall,TCPIP*';
     // APRS 卫星模式：射频报文改走卫星路径（默认 ARISS）。
     // 只覆盖 TNC / 音频这两条射频来源，APRS-IS 仍是 APALOC,TCPIP*。
@@ -4455,6 +4793,12 @@ class AppState extends ChangeNotifier {
   /// 而界面上又没有任何东西提示，比报错更难排查。
   Future<void> toggleSource(String src, bool on) async {
     final s0 = _normalizeSrc(src);
+    if (s0 == srcK10) {
+      if (!on) { _disarmK10Global(); _clearK10Acks(); }
+      _refreshConnected();
+      _notify();
+      return;
+    }
     if (on) {
       if (enabledSources.contains(s0)) return;
       enabledSources.add(s0);
@@ -4806,7 +5150,13 @@ class AppState extends ChangeNotifier {
     final s0 = _normalizeSrc(src);
     if (!enabledSources.contains(s0) || dataSource == s0) return;
     // 只读来源永远不能成为发射来源（UI 也不给它圆点，这是第二道防线）
-    if (!canTransmit(s0)) return;
+    if (!canTransmit(s0) || (s0 == srcK10 && !k10GlobalTxReady)) return;
+    if (dataSource == srcK10 && s0 != srcK10) {
+      _clearK10Acks();
+      beaconArmed = false;
+      beaconEnabled = false;
+      _k10WorkMode = K10WorkMode.custom;
+    }
     dataSource = s0;
     _log(LogLevel.info, '连接', '发射来源切换为 ${_sourceName(s0)}');
     persist();
@@ -4820,6 +5170,8 @@ class AppState extends ChangeNotifier {
   /// 至少要留一条：取消最后一条没有意义，也不会有任何报文发出去。
   void togglePosTx(String src) {
     final s0 = _normalizeSrc(src);
+    // K10 preset has a single explicit RF route; no implicit multi-path TX.
+    if (usingK10 || s0 == srcK10) return;
     if (posTxHas(s0)) {
       if (s0 == dataSource) {
         // 取消的是主链路：把另一条顶上来；只剩它一条时不动。
@@ -4850,16 +5202,17 @@ class AppState extends ChangeNotifier {
   /// not-connected，而用户并没有做错什么。一条都没连上时仍返回主链路，让
   /// 发送路径照常报错，而不是静默不发。
   List<String> get posTxTargets {
+    if (dataSource == srcK10) return [srcK10];
     if (advChannels) {
       return <String>[
         dataSource,
-        ...posTxExtra.where((s) => s != dataSource),
+        ...posTxExtra.where((s) => s != dataSource && s != srcK10),
       ];
     }
     final out = <String>[
       if (isUp(dataSource)) dataSource,
       for (final s in enabledSources)
-        if (s != dataSource && canTransmit(s) && isUp(s)) s,
+        if (s != dataSource && s != srcK10 && canTransmit(s) && isUp(s)) s,
     ];
     return out.isEmpty ? <String>[dataSource] : out;
   }
@@ -4868,7 +5221,14 @@ class AppState extends ChangeNotifier {
   void setTxMsgSource(String src) {
     final s0 = _normalizeSrc(src);
     if (!enabledSources.contains(s0) || dataSourceMsg == s0) return;
-    if (!canTransmit(s0)) return;
+    if (!canTransmit(s0) || (s0 == srcK10 && !k10GlobalTxReady)) return;
+    if (dataSourceMsg == srcK10 || s0 == srcK10) {
+      _clearK10Acks();
+      _pendingTx.clear();
+      _msgResendStopped.addAll(_msgResend.keys);
+      _msgResend.clear();
+      _k10WorkMode = K10WorkMode.custom;
+    }
     dataSourceMsg = s0;
     _log(LogLevel.info, '连接', '消息发射来源切换为 ${_sourceName(s0)}');
     persist();
@@ -4951,23 +5311,23 @@ class AppState extends ChangeNotifier {
     // 主页仍显示未连接、甚至要求先打开 APRS-IS」——connected 只看 dataSource。
     final sourceStale = !enabledSources.contains(dataSource) ||
         (dataSource == srcAprsIs && !aprsIsOn);
-    if (!isUp(dataSource) && sourceStale) {
+    if (dataSource != srcK10 && !isUp(dataSource) && sourceStale) {
       final alt = _firstUpTxSource(exclude: dataSource);
       if (alt != null) dataSource = alt;
     }
     final msgStale = !enabledSources.contains(dataSourceMsg) ||
         (dataSourceMsg == srcAprsIs && !aprsIsOn);
-    if (!isUp(dataSourceMsg) && msgStale) {
+    if (dataSourceMsg != srcK10 && !isUp(dataSourceMsg) && msgStale) {
       final alt = _firstUpTxSource(exclude: dataSourceMsg);
       if (alt != null) dataSourceMsg = alt;
     }
-    connected = isUp(dataSource);
+    connected = dataSource == srcK10 ? k10GlobalTxReady : isUp(dataSource);
   }
 
   /// 已启用、可发射、且已经连上的第一条链路（自动接手当前来源用）。
   String? _firstUpTxSource({required String exclude}) {
     for (final s in enabledSources) {
-      if (s == exclude || !canTransmit(s) || !isUp(s)) continue;
+      if (s == exclude || s == srcK10 || !canTransmit(s) || !isUp(s)) continue;
       return s;
     }
     return null;
@@ -5035,6 +5395,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _setLinkUp(String src, bool up) {
+    if (src == srcAprsIs && !up) _igateIsVerified = false;
     if (!up) _rfSessionEnded(src);
     final wasConnected = connected;
     _linkUp[src] = up;
@@ -7860,10 +8221,10 @@ class AppState extends ChangeNotifier {
       dataSourceMsg = p.getString('dataSourceMsg') ?? dataSource;
       // 容错：非法/旧值一律回落 APRS-IS，避免多来源判断失配。
       // pkwdwpl 是**只读**来源，即使旧配置里存了它也不能当发射来源。
-      if (!canTransmit(dataSource)) {
+      if (dataSource == srcK10 || !canTransmit(dataSource)) {
         dataSource = srcAprsIs;
       }
-      if (!canTransmit(dataSourceMsg)) {
+      if (dataSourceMsg == srcK10 || !canTransmit(dataSourceMsg)) {
         dataSourceMsg = dataSource;
       }
       final savedSrcs = p.getStringList('enabledSources');
@@ -7871,12 +8232,13 @@ class AppState extends ChangeNotifier {
       if (savedSrcs != null && savedSrcs.isNotEmpty) {
         for (final v in savedSrcs) {
           final n = _normalizeSrc(v);
-          enabledSources.add(n);
+          if (n != srcK10) enabledSources.add(n);
         }
       } else {
         enabledSources.add(dataSource);
       }
       if (legacyAcnOn) enabledSources.add(srcAcn);
+      if (enabledSources.isEmpty) enabledSources.add(srcAprsIs);
       // 发射来源必须落在已启用集合里，否则启动后永远连不上。
       // 注意不能直接取 first：集合里可能只有 pkwdwpl（只读），那样发射就没有落点。
       if (!enabledSources.contains(dataSource)) {
@@ -8256,11 +8618,12 @@ class AppState extends ChangeNotifier {
     await p.setInt('acnHttpPort', acnHttpPort);
     await p.setString('acnAccount', acnAccount);
     await p.setString('acnPassword', acnPassword);
-    await p.setString('dataSource', dataSource);
-    await p.setString('dataSourceMsg', dataSourceMsg);
-    await p.setStringList('posTxExtra', posTxExtra);
+    // Session-only K10 TX routes must not restart on cold boot.
+    await p.setString('dataSource', dataSource == srcK10 ? _k10PreviousPos ?? srcAprsIs : dataSource);
+    await p.setString('dataSourceMsg', dataSourceMsg == srcK10 ? _k10PreviousMsg ?? srcAprsIs : dataSourceMsg);
+    await p.setStringList('posTxExtra', (dataSource == srcK10 ? _k10PreviousExtras ?? <String>[] : posTxExtra).where((s) => s != srcK10).toList());
     await p.setBool('advChannels', advChannels);
-    await p.setStringList('enabledSources', enabledSources.toList());
+    await p.setStringList('enabledSources', enabledSources.where((s) => s != srcK10).toList());
     // 老版本只认这一个开关（它没有 enabledSources）：照当前的启用状态同步
     // 写一份，免得磁盘上留着的旧 true 在下次启动时把已经关掉的链路又补回来。
     await p.setBool('acnOn', acnOn);
@@ -8790,6 +9153,9 @@ class AppState extends ChangeNotifier {
   /// 手动「退出应用」前的清理：保存设置、停止定位服务、断开 APRS-IS。
   /// 与 dispose() 的区别：不销毁通知器/控制器（调用后立即退出进程，无需再重建）。
   Future<void> shutdownForExit() async {
+    _clearRfSession();
+    k10.stopAutoBeacon();
+    unawaited(k10.disconnect(manual: false));
     _simTimer?.cancel();
     _tickTimer?.cancel();
     loc.stop();
@@ -8827,6 +9193,7 @@ class AppState extends ChangeNotifier {
     _persistTimer = null;
     unawaited(persistNow());
     _disposed = true;
+    _clearK10Acks();
     _simTimer?.cancel();
     _tickTimer?.cancel();
     _keepaliveTimer?.cancel();
@@ -8943,10 +9310,17 @@ class AppState extends ChangeNotifier {
   /// 判据与改写都在 [Igate] 里（纯函数、有测试），这里只负责
   /// 「取条件 → 去重 → 发送 → 计账」。**去重是必须的**：同一帧会经不同
   /// 中继路径多次到达，不去重会让互联网上出现多条一模一样的报文。
-  bool _gateRfToIs(String line) {
-    if (!igateRfUp) return false;
+  bool _gateRfToIs(String line, {String? source}) {
+    if (_disposed || !igateRfUp) return false;
     igateRfSeen++;
-    if (!igateEnabled || !isUp(srcAprsIs)) return false;
+    if (!igateEnabled || !isUp(srcAprsIs) ||
+        !hasConsent(ConsentScope.igate) || !hasConsent(ConsentScope.rf)) {
+      return false;
+    }
+    if (!_igateIsVerified || passcodeInvalid) {
+      igateLastRfReject = 'is-unverified';
+      return false;
+    }
     final d = Igate.toIs(
       tnc2: line,
       myFullCall: myFullCall,
@@ -8979,18 +9353,23 @@ class AppState extends ChangeNotifier {
       }
       return false;
     }
-    if (!_igateDedupe.accept(Igate.dedupeKey(line),
-        window: Igate.dedupeWindow)) {
-      igateDupDropped++;
-      return false;
-    }
     final out = Igate.toIsLine(
       tnc2: line,
       myFullCall: myFullCall,
-      twoWay: igateTwoWay,
+      twoWay: igateTwoWay && rfRelayReady && source == rfRelaySource,
     );
     if (out == null) return false;
-    _sendAprs(out);
+    final key = Igate.dedupeKey(out);
+    if (!_igateDedupe.accept(key, window: Igate.dedupeWindow)) {
+      igateDupDropped++;
+      return false;
+    }
+    if (!_sendAprs(out)) {
+      _igateDedupe.forget(key);
+      igateLastRfReject = 'send-failed';
+      return false;
+    }
+    igateLastRfReject = '';
     igateGated++;
     _lastTx = DateTime.now();
     if (_packetsGatedLog++ % 10 == 1) {
@@ -9035,7 +9414,8 @@ class AppState extends ChangeNotifier {
   }
 
   void _gateIsToRf(String line) {
-    if (!igateEnabled || !igateTwoWay || !hasConsent(ConsentScope.igate)) return;
+    if (!igateEnabled || !igateTwoWay || !_igateIsVerified || passcodeInvalid ||
+        !hasConsent(ConsentScope.igate)) return;
     final source = rfRelaySource;
     if (!rfRelayReady) {
       igateLastReject = 'no-rf-link';
@@ -9050,7 +9430,11 @@ class AppState extends ChangeNotifier {
     if (gt <= 0) return;
     final call = line.substring(0, gt).trim();
     _heard.heard(call);
-    if (source != null && RfRelay.validCall(call.toUpperCase())) {
+    final internetGate = Igate.internetThirdParty(line) || Igate.directInternet(line);
+    if (internetGate) _internetHeard.heard(call);
+    // Conservative local coverage: direct or at most one used RF hop.
+    if (!internetGate && Igate.rfHops(line) <= 1 && source != null &&
+        RfRelay.validCall(call.toUpperCase())) {
       (_rfHeard[source] ??= HeardList(ttl: const Duration(minutes: 30)))
           .heard(call);
     }
@@ -9223,6 +9607,10 @@ class AppState extends ChangeNotifier {
       if (_disposed) return;
       _onAprsLine(line, rf: true, source: srcK10);
     };
+    k10.onTextLine = (line) {
+      if (_disposed) return;
+      _onAprsLine(line, rf: false, source: srcK10);
+    };
     k10.onClosed = () {
       if (_disposed) return;
       _rfSessionEnded(srcK10);
@@ -9241,6 +9629,7 @@ class AppState extends ChangeNotifier {
     };
     k10.onStateChanged = () {
       if (_disposed) return;
+      if (usingK10) _refreshConnected();
       if (k10On) _notifyRx();
     };
   }
@@ -9405,8 +9794,8 @@ class AppState extends ChangeNotifier {
   ///
   /// APRS-IS 无此概念（恒为 true）；TNC / 音频各自独立配置 —— 声卡接手持台
   /// 与蓝牙接车台的中继策略、发射许可常常不同，共用一个开关会互相干扰。
-  bool get rfBeaconEnabled =>
-      !usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon);
+  bool get rfBeaconEnabled => usingK10 ? k10GlobalTxReady :
+      (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon));
 
   /// 射频来源下「信标开着、但射频信标没开」——即倒计时不会走动、也不会发射。
   ///
@@ -9508,7 +9897,7 @@ class AppState extends ChangeNotifier {
       // 与发送口子里的那道闸同一个判据。
       consentSatisfied &&
       (!myFixCoarse || beaconForceCoarse || locationMode == 'network') &&
-      (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon));
+      rfBeaconEnabled;
 
   /// 连接**所有已启用**来源（多选）。
   ///
@@ -10089,6 +10478,7 @@ class AppState extends ChangeNotifier {
     // 注册帧的正文连接前先算好（见 [_installMarkPreview]）：连上之后要立刻单独发
     // 一帧，中间不能再停下来等偏好读完。
     final markText = await _installMarkPreview();
+    _igateIsVerified = false;
     final ok = await aprs.connect();
     connecting = false;
     _setLinkUp(srcAprsIs, ok);
@@ -10404,14 +10794,13 @@ class AppState extends ChangeNotifier {
   /// （私聊 / 群发 / 位置点 / ack）走 [_sendRawMsg]，两条来源可以不同。
   void _sendRaw(String raw) {
     for (final src in posTxTargets) {
-      if (_sendVia(src, lineForLink(src, raw)) == null) packetsTx++;
+      if (_sendVia(src, lineForLink(src, raw)) == null && src != srcK10) packetsTx++;
     }
   }
 
   /// 发一条**消息**：走用户给消息单独选的那条链路。
-  void _sendRawMsg(String raw) {
-    _sendVia(dataSourceMsg, lineForLink(dataSourceMsg, raw));
-  }
+  String? _sendRawMsg(String raw) =>
+      _sendVia(dataSourceMsg, lineForLink(dataSourceMsg, raw));
 
   String? _sendVia(String src, String raw) {
     // 只读链路：明确拒绝并留日志，而不是静默丢弃 ——
@@ -10419,6 +10808,57 @@ class AppState extends ChangeNotifier {
     if (!canTransmit(src)) {
       _log(LogLevel.warn, _sourceName(src), '该链路为只读，已拒绝发送：${_trunc(raw)}');
       return 'read-only';
+    }
+    if (src == srcK10) {
+      if (!k10GlobalTxReady) return 'not-connected';
+      final snapshot = k10.aprsSettings.lastSnapshot!;
+      final colon = raw.indexOf(':');
+      if (colon < 0 || RfRelay.source(raw) != myFullCall.toUpperCase() ||
+          raw.contains('\r') || raw.contains('\n')) return 'bad-format';
+      final info = raw.substring(colon + 1);
+      if (info.isEmpty || info.startsWith('}')) return 'bad-format';
+      if (info.startsWith(':')) {
+        if (info.length < 11 || info[10] != ':' ||
+            utf8.encode(info.substring(11).split('{').first).length > tncMaxMsgLen) {
+          return 'too-long';
+        }
+      }
+      try {
+        final packet = K10AprsTx.raw(snapshot.config, info);
+        final position = RfRelay.position(packet.preview);
+        final epoch = _rfEpoch;
+        final future = k10.aprsSettings.scheduleTransmit(
+          snapshot, packet.bytes,
+          priority: position ? K10TxPriority.beacon :
+              (info.startsWith(':') ? K10TxPriority.message : K10TxPriority.manual),
+          lifetime: Duration(seconds: position ? 15 : 65),
+          key: position ? 'beacon' : packet.preview,
+          allowed: () => k10GlobalTxReady && _rfEpoch == epoch &&
+              (position ? dataSource == srcK10 :
+                  (dataSource == srcK10 || dataSourceMsg == srcK10)),
+        );
+        _recordRfRelay('tx-queued');
+        unawaited(future.then((_) {
+          if (_disposed) return;
+          noteK10Tx(packet.preview,
+              kind: position ? 'position' : (info.startsWith(':') ? 'message' : 'status'),
+              info: l10n.k10RfTxAccepted);
+          _recordRfRelay('tx-accepted');
+          if (position) beaconsSent++;
+        }).catchError((Object error) {
+          if (_disposed) return;
+          _recordRfRelay('tx-error');
+          _log(LogLevel.warn, 'K10', '${l10n.k10RfTxUnconfirmed}: $error');
+        }));
+        return null; // Queue admission, not RF delivery.
+      } on K10AprsFailure catch (error) {
+        _log(LogLevel.warn, 'K10', 'TX: ${error.name}');
+        return error == K10AprsFailure.busy ? 'busy' : 'send-failed';
+      } on K10AprsInputError {
+        return 'bad-format';
+      } on FormatException {
+        return 'too-long';
+      }
     }
     if (src == srcTnc) {
       final err = tnc.sendTnc2(raw);
@@ -10465,6 +10905,7 @@ class AppState extends ChangeNotifier {
   String? sendTestFrame() {
     if (!connected) return 'not-connected';
     final raw = LinkDiag.testFrame(myFullCall, txPath, appVersion);
+    if (usingK10) return _sendVia(srcK10, raw);
     // 一律走统一入口：APRSNETCN 同样是可发射链路，这里若只认射频和 APRS-IS，
     // 就会出现「发射来源选的是它、测试帧却从 APRS-IS 出去」。
     final err = _sendVia(dataSource, raw);
@@ -10518,6 +10959,10 @@ class AppState extends ChangeNotifier {
     // 信息字段以 `>` 开头；换行会破坏 TNC2 单行结构，一律换成空格
     text = text.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
     final raw = '$myFullCall>$_destHeader:>$text';
+    if (usingK10) {
+      _sendVia(srcK10, raw);
+      return raw;
+    }
     _pushPacket(Packet(
       raw,
       myFullCall,
@@ -10618,8 +11063,8 @@ class AppState extends ChangeNotifier {
 
   /// 是否自动回复 ack。TNC 模式下可由用户在设备页关闭 ——
   /// 射频信道上每个 ack 都是一次真实发射，共用信道时需要能关掉。
-  bool get _autoAckEnabled =>
-      !usingRf || (usingTnc ? tnc.config.autoAck : audio.config.autoAck);
+  bool get _autoAckEnabled => dataSourceMsg == srcK10 ? false :
+      !usingRfMsg || (dataSourceMsg == srcTnc ? tnc.config.autoAck : audio.config.autoAck);
 
   // ─── TNC（射频）模式的消息能力限制 ───
 
@@ -10627,13 +11072,14 @@ class AppState extends ChangeNotifier {
   static const int tncMaxMsgLen = 67;
 
   /// 当前数据来源下单条消息的长度上限；0 表示不限
-  int get msgLenLimit => usingRf ? tncMaxMsgLen : 0;
+  int get msgLenLimit => usingRfMsg ? tncMaxMsgLen : 0;
 
   /// 当前射频来源的 AX.25 单帧字节上限（TNC / 音频各自可配）。
   ///
   /// 手写报文（数据包控制台）也要按它提示 —— 超限在射频上是直接拒发，
   /// 而 APRS-IS 那边是按 512 字节整行算，两者的限制不是一回事。
-  int get rfMaxFrame => usingTnc ? tnc.config.maxFrame : audio.config.maxFrame;
+  int get rfMaxFrame => usingK10 ? K10AprsTx.maxFrameLength :
+      (usingTnc ? tnc.config.maxFrame : audio.config.maxFrame);
 
   /// 群聊是否可用。
   bool get groupChatAllowed => true;
@@ -11286,6 +11732,16 @@ class AppState extends ChangeNotifier {
       comment: _beaconComment(),
       path: txPath,
     );
+    if (usingK10) {
+      if (_sendVia(srcK10, raw) == null) {
+        _lastBeacon = DateTime.now();
+        _lastBeaconLat = lat;
+        _lastBeaconLng = lng;
+        _turnDot.markSent();
+      }
+      _notify();
+      return;
+    }
     _pushPacket(
       Packet(
         raw,
@@ -11634,8 +12090,9 @@ class AppState extends ChangeNotifier {
     if (!fromAcn) _noteMainLine(line);
     if (!fromAcn) {
       if (rf) {
-        _gateRfToIs(line);
+        _gateRfToIs(line, source: source);
       } else if (source == srcAprsIs) {
+        if (_igateIsVerified && !passcodeInvalid) _observeInternetForGate(line);
         _gateIsToRf(line);
       }
     }
@@ -11655,6 +12112,10 @@ class AppState extends ChangeNotifier {
         ).firstMatch(line);
         if (lm != null) {
           final status = lm.group(2)!.toLowerCase();
+          if (!rf && source == srcAprsIs) {
+            _igateIsVerified = status == 'verified' &&
+                lm.group(1)!.toUpperCase() == myFullCall.toUpperCase();
+          }
           if (status == 'unverified') {
             passcodeInvalid = true;
             _log(LogLevel.warn, '连接', '登录未验证：passcode 或账号口令可能不对（unverified）');
@@ -11777,7 +12238,8 @@ class AppState extends ChangeNotifier {
               srcTnc => tnc.config.autoAck,
               srcAudio => audio.config.autoAck,
               // K10 的 ACK 也是真实发射：和转发一样要本次连接的显式授权。
-              _ => _k10AutoRfAck && _k10ForwardArmed,
+              _ => _k10AutoRfAck && (_k10ForwardArmed || k10GlobalTxReady) &&
+                  k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.autoReply) == '0',
             };
             if (enabled() &&
                 body.startsWith(':${myFullCall.padRight(9)}:') &&
@@ -11785,9 +12247,10 @@ class AppState extends ChangeNotifier {
                 RegExp(r'^[A-Za-z0-9]{1,5}$').hasMatch(ackId)) {
               final ack = '$myFullCall>APALOC::${src.padRight(9)}:ack$ackId';
               final frame = Ax25.encodeTnc2(ack);
-              if (frame != null) _relayRf(frame, ack, source, enabled);
+              if (frame != null) _relayRf(frame, ack, source, enabled, ack: true,
+                  dedupe: const Duration(seconds: 15));
             }
-          } else if (ackId != null && msgLinkUp && _autoAckEnabled) {
+          } else if (ackId != null && source != srcK10 && msgLinkUp && _autoAckEnabled) {
             // ack 包不带消息 ID，防止对方无限 ack 我们的 ack
             final ack = '$myFullCall>$_destHeader::${src.padRight(9)}:ack$ackId';
             _sendRawMsg(ack);
@@ -13719,7 +14182,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// 实际用来发消息的呼号
-  String get msgSendCall => msgSendAs ?? myFullCall;
+  String get msgSendCall => dataSourceMsg == srcK10 ? myFullCall : (msgSendAs ?? myFullCall);
 
   // ─── 消息重发（对方没回执时按设定重试）──
   //
@@ -13821,7 +14284,8 @@ class AppState extends ChangeNotifier {
 
   /// 把一条刚发出的私聊排上重发。链路没连上就不排（那一包根本没发出去）。
   void _armMsgResend(String id, String raw, String to) {
-    if (!msgResend) return;
+    // K10 CPS may have an uncertain result: explicit resend only.
+    if (dataSourceMsg == srcK10 || !msgResend) return;
     _msgResendStopped.remove(id);
     _msgResend[id] = MsgResend(
       id,
@@ -13956,6 +14420,7 @@ class AppState extends ChangeNotifier {
     if (!msgLinkUp) return false;
     final raw = _frameFor(m);
     if (raw == null) return false;
+    if (dataSourceMsg == srcK10) return _sendRawMsg(raw) == null;
     _sendRawMsg(raw);
     m.tries = 0;
     _msgResendStopped.remove(m.id);
@@ -13994,7 +14459,7 @@ class AppState extends ChangeNotifier {
     final wire = (sentAs ?? text).trim();
     // TNC（射频）模式下的长度限制：APRS101 规定消息文本上限 67 字符。
     // 超长时报文会被对端 TNC/网关丢弃，与其静默失败不如在源头拦住。
-    if (usingRf && wire.length > tncMaxMsgLen) {
+    if (usingRfMsg && wire.length > tncMaxMsgLen) {
       _log(LogLevel.warn, '消息',
           '射频模式下单条消息限 $tncMaxMsgLen 字符，已中止发送（${wire.length} 字符）');
       _notify();
@@ -14002,15 +14467,17 @@ class AppState extends ChangeNotifier {
     }
     final id = AprsFmt.randId();
     final raw = AprsFmt.message(from, to, wire, id, path: txPathMsg);
+    final k10Queued = dataSourceMsg == srcK10;
+    if (k10Queued && _sendRawMsg(raw) != null) return;
     messages.insert(
       0,
       AprsMsg(from, to, text.trim(), DateTime.now(),
           sent: true, id: id, sentAs: sentAs == null ? null : wire),
     );
     _saveMessages();
-    packetsTx++;
+    if (!k10Queued) packetsTx++;
     AchievementCenter.instance.bump('sendMsg'); // 我发出去了吗？
-    if (msgLinkUp) {
+    if (!k10Queued && msgLinkUp) {
       _sendRawMsg(raw);
       _lastTx = DateTime.now();
       _armMsgResend(id, raw, to);
@@ -14065,6 +14532,8 @@ class AppState extends ChangeNotifier {
     // 私聊是点对点：用带 ack 的单播（与 [sendMessage] 一致），射频下靠对方
     // 标准自动 ack 确认送达 —— 位置点丢了对双方都没意义，值得要回执。
     final raw = AprsFmt.message(myFullCall, target, frame, id, path: txPathMsg);
+    final k10Queued = dataSourceMsg == srcK10;
+    if (k10Queued && _sendRawMsg(raw) != null) return false;
     messages.insert(
       0,
       AprsMsg(
@@ -14082,9 +14551,9 @@ class AppState extends ChangeNotifier {
     );
     if (messages.length > 500) messages.removeLast();
     _saveMessages();
-    packetsTx++;
+    if (!k10Queued) packetsTx++;
     AchievementCenter.instance.bump('sendMsg');
-    if (msgLinkUp) {
+    if (!k10Queued && msgLinkUp) {
       _sendRawMsg(raw);
       _lastTx = DateTime.now();
       _armMsgResend(id, raw, target);
@@ -14141,6 +14610,8 @@ class AppState extends ChangeNotifier {
     final id = AprsFmt.randId();
     final raw = AprsFmt.messageNoAck(
         myFullCall, groupCall, text.trim(), id, path: txPathMsg);
+    final k10Queued = dataSourceMsg == srcK10;
+    if (k10Queued && _sendRawMsg(raw) != null) return 0;
     AchievementCenter.instance.bump('sendMsg'); // 我发出去了吗？
     messages.insert(
       0,
@@ -14155,8 +14626,8 @@ class AppState extends ChangeNotifier {
       ),
     );
     _saveMessages();
-    packetsTx++;
-    if (msgLinkUp) {
+    if (!k10Queued) packetsTx++;
+    if (!k10Queued && msgLinkUp) {
       _sendRawMsg(raw);
       _lastTx = DateTime.now();
     }
@@ -14295,6 +14766,10 @@ class AppState extends ChangeNotifier {
 
   /// 尽力发送：连接就发，未连接只记录（等待重连后由定时器补发待发队列）
   void _trySend(String raw) {
+    if (dataSourceMsg == srcK10) {
+      _sendRawMsg(raw);
+      return;
+    }
     if (msgLinkUp) {
       _sendRawMsg(raw);
       _lastTx = DateTime.now();
@@ -14307,7 +14782,7 @@ class AppState extends ChangeNotifier {
 
   /// 连接成功后补发待发队列
   void _flushPendingTx() {
-    if (_pendingTx.isEmpty) return;
+    if (_pendingTx.isEmpty || dataSourceMsg == srcK10) return;
     final list = List<String>.from(_pendingTx);
     _pendingTx.clear();
     for (final raw in list) {
@@ -14891,6 +15366,7 @@ class AppState extends ChangeNotifier {
           '未连接（${_sourceName(dataSource)}），未发送：${_trunc(line)}');
       return 'not-connected';
     }
+    if (usingK10) return _sendVia(srcK10, line);
     // 手动注入是我们**自己发出**的包：只进列表与发包计数。
     // 不能走 _pushPacket —— 那条路自增收包数、还会计入「世界聆听者」成就
     // （把「我发的」当成「我收到的」）。
@@ -15299,7 +15775,7 @@ class AppState extends ChangeNotifier {
     // 会让用户误以为正在发射；只读模式下同理（压根没有发射链路）。
     if (beaconEnabled &&
         !readOnlyMode &&
-        (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon))) {
+        rfBeaconEnabled) {
       parts.add(l.notifBeacon(nextBeaconIn));
     }
     // 实时更新的胶囊里只放一行超短文本（建议 ≤7 字符），内容可选。

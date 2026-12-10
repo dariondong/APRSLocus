@@ -62,7 +62,9 @@ class _K10TxCardState extends State<K10TxCard> {
   Future<void> _read() async {
     if (!_connected) return;
     try {
-      final snapshot = await _cps.read();
+      final cached = _cps.lastSnapshot;
+      final snapshot = cached != null && _cps.isCurrent(cached)
+          ? cached : await _cps.read();
       if (!mounted) return;
       setState(() {
         _snapshot = snapshot;
@@ -85,6 +87,7 @@ class _K10TxCardState extends State<K10TxCard> {
         !_busy &&
         !_cps.busy &&
         !_cps.txUncertain &&
+        identical(snapshot, _cps.lastSnapshot) &&
         _cps.isCurrent(snapshot);
   }
 
@@ -139,7 +142,7 @@ class _K10TxCardState extends State<K10TxCard> {
       return;
     }
     final snapshot = _snapshot;
-    if (!_canTransmit || snapshot == null) return;
+    if (!_canTransmit || snapshot == null || st.k10ScheduledByApp) return;
     final s = S.of(context);
     if (st.k10AutoFollow) {
       if (!st.beaconEnabled) {
@@ -223,7 +226,8 @@ class _K10TxCardState extends State<K10TxCard> {
     final s = S.of(context);
     if (!mounted || !_canTransmit || _snapshot != snapshot) return;
     await _run(() async {
-      await _cps.transmit(snapshot, packet.bytes,
+      await _cps.scheduleTransmit(snapshot, packet.bytes,
+          priority: K10TxPriority.manual, key: packet.preview,
           allowed: () => mounted && st.canK10Transmit && _snapshot == snapshot);
       if (!mounted) return;
       _show(s.k10TxAccepted, color: C.green);
@@ -364,11 +368,13 @@ class _K10TxCardState extends State<K10TxCard> {
           SettingsHint(s.k10AprsWorking)
         else ...[
           SettingsHint(s.k10TxHint),
-          SettingsHint(
-            'K10 的短信收发在机身完成；APP 这里只做实验性原始发射与配置，'
-            '不当日常消息链路。发射帧按原厂组帧补了 FCS。',
-            color: C.slate,
-          ),
+          SettingsHint(st.k10ScheduledByApp
+              ? 'K10 TNC: App message/position routing; independent beacon disabled.'
+              : 'K10 APRS: stock 0x02DD with FCS; device acceptance is not RF delivery.',
+              color: C.slate),
+          if (!identical(snapshot, _cps.lastSnapshot))
+            SettingsActionButton(label: s.k10AprsRead, icon: Icons.refresh,
+                onPressed: _cps.busy ? null : _read),
           if (nativeInterval != '0')
             SettingsHint(s.k10TxNativeTimer, color: C.orange),
           if (failure != null)
@@ -396,7 +402,7 @@ class _K10TxCardState extends State<K10TxCard> {
             s.k10TxAuto,
             value: link.autoBeaconEnabled,
             enabled: link.autoBeaconEnabled ||
-                (_canTransmit && nativeInterval == '0'),
+                (_canTransmit && nativeInterval == '0' && !st.k10ScheduledByApp),
             onChanged: _setAutoBeacon,
             color: C.orange,
           ),
@@ -441,17 +447,80 @@ class K10InteropCard extends StatefulWidget {
 
 class _K10InteropCardState extends State<K10InteropCard> {
   AppState get st => widget.state;
+  K10WorkMode? _choice;
+  bool _reading = false;
+
+  bool get _zh => Localizations.localeOf(context).languageCode == 'zh';
+  String _modeLabel(K10WorkMode mode) => switch (mode) {
+    K10WorkMode.custom => _zh ? '自定义模式' : 'Custom',
+    K10WorkMode.radio => _zh ? '电台原生模式' : 'Radio native',
+    K10WorkMode.bluetoothTnc => _zh ? '蓝牙 TNC（实验）' : 'Bluetooth TNC (experimental)',
+    K10WorkMode.offlineDigi => _zh ? '离线数字中继' : 'Offline digipeater',
+    K10WorkMode.offlineAck => _zh ? '离线短信 ACK' : 'Offline message ACK',
+    K10WorkMode.receiveGate => _zh ? '单向 iGate' : 'Receive-only iGate',
+    K10WorkMode.twoWayGate => _zh ? '双向 iGate' : 'Two-way iGate',
+  };
+
+  Future<void> _readForPreset() async {
+    setState(() => _reading = true);
+    try {
+      await st.k10.aprsSettings.read();
+      st.reloadUi();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$error')));
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
+  Future<void> _applyPreset(K10WorkMode mode) async {
+    final s = S.of(context);
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(_modeLabel(mode)),
+      content: Text(_zh
+          ? '将设置 App 对应工作模式，关闭自动信标并取消旧等待任务。不会写入电台配置、自动联网或立即发射；启用转发仍需授权。'
+          : 'Apply App settings, stop automatic beacons and cancel old jobs. No radio writes, automatic network connection or immediate RF TX. Required consent still applies.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.confirm)),
+      ],
+    ));
+    if (!mounted || ok != true) return;
+    final applied = st.applyK10WorkMode(mode);
+    setState(() { if (applied) _choice = null; });
+    if (!applied && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_zh ? '请完成条件检查或授权后再次应用。' : 'Complete checks or consent, then apply again.')));
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final snapshot = st.k10.aprsSettings.lastSnapshot;
     final interval = snapshot?.config.value(K10AprsField.interval);
+    final mode = _choice ?? st.k10WorkMode;
+    final blockers = st.k10PresetBlockers(mode);
     return SettingsSectionCard(
       title: s.k10InteropTitle,
       icon: Icons.sync_alt_rounded,
       color: C.blue,
       children: [
+        SettingsChoice<K10WorkMode>(_zh ? '工作模式预设' : 'Work mode preset',
+            value: mode, options: K10WorkMode.values, labelOf: _modeLabel,
+            onChanged: (v) => setState(() => _choice = v)),
+        SettingsHint('${_zh ? '当前模式' : 'Active mode'}: ${_modeLabel(st.k10WorkMode)}'),
+        if (blockers.isNotEmpty)
+          SettingsHint(blockers.join(' · '), color: C.orange),
+        if (mode == K10WorkMode.receiveGate || mode == K10WorkMode.twoWayGate)
+          SettingsHint(st.igateActive ? 'APRS-IS: verified / active' :
+              'APRS-IS: connect and verify separately'),
+        if (mode == K10WorkMode.offlineDigi)
+          SettingsHint(_zh ? '发送台路径 WIDE1-1；中继台建议 300ms 前导。关闭不需要的互联网链路。' : 'Use WIDE1-1 on the sender; 300 ms preamble. Disable unused Internet links.'),
+        SettingsActionButton(label: s.k10AprsRead, icon: Icons.refresh,
+            onPressed: _reading || st.k10.aprsSettings.busy ? null : _readForPreset),
+        SettingsActionButton(label: _zh ? '应用工作模式' : 'Apply work mode',
+            icon: Icons.check_circle_outline,
+            onPressed: blockers.isEmpty && !_reading ? () => _applyPreset(mode) : null),
         SettingsChoice<String>(
           s.k10InteropMode,
           value: st.k10Mode,
@@ -486,8 +555,8 @@ class _K10InteropCardState extends State<K10InteropCard> {
                       '') ??
                   0;
               return SettingsHint(
-                pre > 0 && pre < 300
-                    ? '电台前导只有 $pre ms，射频可能解不出来；到「电台 APRS 设置」调到 300 ms 以上。'
+                pre < 300 || pre > 1000
+                    ? '电台前导 $pre ms（发射允许 100–1000 ms，建议初测 300 ms）；请到「电台 APRS 设置」调整。'
                     : '原生消息的自动回复、消息编号与回复文本在「电台 APRS 设置 → 消息」里配置。',
                 color: C.slate,
               );

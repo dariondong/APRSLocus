@@ -271,6 +271,10 @@ class UvK10Framing implements TncFraming {
   /// Text fallback frames are for display only, not lossless RF relay.
   bool isNativeAx25(Uint8List frame) => _nativeFrames.contains(frame);
 
+  // Stock 0x02E1 clips longer RF packets to 128 bytes with no truncation bit.
+  // Drop ambiguous reports before *any* RF processing, including iGate/ACK.
+  void Function()? onPossiblyTruncated;
+
   /// 写频应答与位置上报共用 BLE 通知，分别送给各自的解析器。
   void Function(Uint8List body)? onCpsReply;
 
@@ -381,6 +385,10 @@ class UvK10Framing implements TncFraming {
             frameLength == 0 || frameLength > 128 ||
             8 + frameLength > candidate.length) {
           continue;
+        }
+        if (frameLength == 128) {
+          onPossiblyTruncated?.call();
+          return null;
         }
         final frame = candidate.sublist(8, 8 + frameLength);
         if (Ax25.decodeToTnc2(frame) != null) {

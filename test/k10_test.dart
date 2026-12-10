@@ -60,6 +60,19 @@ void main() {
       expect(link.rxFrames, 1);
       expect(link.rxBytes, wire.length);
 
+      final rawFrames = <List<int>>[];
+      link.onRawAprsFrame = rawFrames.add;
+      final clipped = Ax25.encodeUi(source: 'N0CALL', dest: 'APRS',
+          info: '>${List.filled(111, 'A').join()}');
+      expect(clipped.length, 128);
+      header.setUint16(4, 128, Endian.little);
+      payload.setRange(8, 136, clipped);
+      t.onBytes!(wrapK10TestFrame(payload));
+      expect(got, [tnc2]);
+      expect(rawFrames, isEmpty);
+      expect(link.rxFrames, 1);
+      expect(link.log.any((line) => line.contains('possibly truncated')), isTrue);
+
       header.setUint16(4, 129, Endian.little);
       t.onBytes!(wrapK10TestFrame(payload));
       expect(got, [tnc2]);

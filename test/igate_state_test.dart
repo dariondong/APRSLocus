@@ -1,4 +1,6 @@
 import 'package:aprslocus/kiss.dart';
+import 'package:aprslocus/consent.dart';
+import 'package:aprslocus/net/aprs.dart';
 import 'package:aprslocus/pkwdwpl.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,14 +24,42 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 因为界面上的表现和「一切正常但没流量」一模一样：
 ///   * 开关一开一关就把统计清零（用户看到 0 的第一反应正是关掉再打开）；
 ///   * 射频链路已经断了还在计「射频收到」（那个数会去证明「射频没问题」）。
+class _TestAprs extends AprsConnector {
+  bool accept = true;
+  final sent = <String>[];
+  @override
+  Future<bool> connect() async {
+    connected = true;
+    onLine?.call('# logresp $callsign verified');
+    return true;
+  }
+  @override
+  bool send(String raw) {
+    if (!accept) return false;
+    sent.add(raw);
+    return true;
+  }
+  @override
+  void disconnect() {
+    connected = false;
+  }
+}
+
+class _GateState extends AppState {
+  @override
+  final _TestAprs aprs = _TestAprs();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   /// 起一个干净的 AppState（构造里会异步载入配置，等一拍再动它）
   Future<AppState> fresh() async {
-    final st = AppState();
+    final st = _GateState();
     await Future<void>.delayed(const Duration(milliseconds: 30));
+    st.debugGrantConsent();
+    st.aprs.onLine!('# logresp ${st.myFullCall} verified');
     return st;
   }
 
@@ -48,6 +78,28 @@ void main() {
     st.setIgateEnabled(true);
     return st;
   }
+
+  test('未验证、撤权和发送失败不计成功，失败后可接收同一帧', () async {
+    final st = await armed();
+    addTearDown(st.dispose);
+    final connector = st.aprs as _TestAprs;
+    connector.onLine!('# logresp ${st.myFullCall} unverified');
+    st.tnc.onLine!(rfLine);
+    expect(st.igateGated, 0);
+    connector.onLine!('# logresp ${st.myFullCall} verified');
+    connector.accept = false;
+    st.tnc.onLine!(rfLine);
+    expect(st.igateGated, 0);
+    expect(st.igateLastRfReject, 'send-failed');
+    connector.accept = true;
+    st.tnc.onLine!(rfLine);
+    expect(st.igateGated, 1);
+    expect(connector.sent.last, contains('WIDE2-1*,qAO,'));
+    await st.revokeConsent(ConsentScope.igate);
+    expect(st.igateEnabled, isFalse);
+    st.tnc.onLine!('N1ABC>APRS:>new');
+    expect(st.igateGated, 1);
+  });
 
   group('网关统计：射频收到数（判断「到底是没流量还是没转递」）', () {
     test('网关没开时也计射频收到数 —— 这正是它的用处', () async {

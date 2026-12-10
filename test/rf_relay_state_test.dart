@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:aprslocus/audio.dart';
+import 'package:aprslocus/afsk.dart' show Hdlc;
 import 'package:aprslocus/consent.dart';
 import 'package:aprslocus/device_page.dart';
 import 'package:aprslocus/k10.dart';
@@ -22,6 +23,7 @@ class _Radio extends K10TestTransport {
       K10AprsField.localCall: 'N0CALL',
       K10AprsField.localSsid: '7',
       K10AprsField.destination: 'APALOC',
+      K10AprsField.preamble: '300',
     }).copyBytes();
     onSend = (wire) {
       final request = ByteData.sublistView(wire, 4);
@@ -58,6 +60,16 @@ class _Radio extends K10TestTransport {
 
   late final Uint8List data;
   final transmitted = <List<int>>[];
+
+  void receiveRf(List<int> frame) {
+    final body = Uint8List(136);
+    ByteData.sublistView(body)
+      ..setUint16(0, 0x02E1, Endian.little)
+      ..setUint16(2, 132, Endian.little)
+      ..setUint16(4, frame.length, Endian.little);
+    body.setRange(8, 8 + frame.length, frame);
+    onBytes!(wrapK10TestFrame(body));
+  }
 }
 
 class _Tnc extends TncLink {
@@ -103,6 +115,7 @@ void main() {
     state.myCall = 'N0CALL';
     state.mySsid = '7';
     if (consent) state.debugGrantConsent();
+    state.debugFeedLine('# logresp ${state.myFullCall} verified');
     addTearDown(state.dispose);
     return (state, radio);
   }
@@ -232,6 +245,129 @@ void main() {
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
     expect(state.k10ForwardArmed, isFalse);
+  });
+
+  Future<void> armK10(_State state) async {
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    state.setK10Mode('app');
+    state.setRfRelaySource(AppState.srcK10);
+    state.armK10Forwarding(true);
+    state.setRfOptions(digi: true, ack: true);
+    expect(state.k10ForwardArmed, isTrue);
+  }
+
+  test('K10 从完整 02E1 到 02DD：路径和新 FCS 正确', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        digis: ['WIDE1-1'], info: '>DIGI test'));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final wire = radio.transmitted.single;
+    expect(Hdlc.checkFcs(wire), isTrue);
+    expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
+        'N1ABC>APRS,N0CALL-7*:>DIGI test');
+    expect(state.k10.rxNativeFrames, 1);
+    expect(state.rfRelayCounts['tx-accepted'], 1);
+    expect(state.rfRelayStatus, RfStatus.txAccepted);
+  });
+
+  test('K10 本机短信先发 ACK，不被同一帧数字中继抢占', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        digis: ['WIDE1-1'], info: ':N0CALL-7 :hello{12345'));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final wire = radio.transmitted.single;
+    expect(Hdlc.checkFcs(wire), isTrue);
+    expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
+        'N0CALL-7>APALOC::N1ABC    :ack12345');
+    expect(state.rfRelayCounts['ack-accepted'], 1);
+  });
+
+  test('K10 限频时暂存尚未发送的 ACK，断开即取消', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        digis: ['WIDE1-1'], info: '>DIGI test'));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        info: ':N0CALL-7 :hello{12345'));
+    expect(state.pendingK10AckCount, 1);
+    await state.k10.disconnect();
+    expect(state.pendingK10AckCount, 0);
+    expect(radio.transmitted, hasLength(1));
+  });
+
+  test('K10 预设只在确认后应用，不自动发射，断开即停止全局路由', () async {
+    final (state, radio) = await fresh();
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    expect(state.applyK10WorkMode(K10WorkMode.bluetoothTnc), isFalse);
+    await state.k10.aprsSettings.read();
+    expect(state.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
+    expect(state.dataSource, AppState.srcK10);
+    expect(state.dataSourceMsg, AppState.srcK10);
+    expect(state.posTxTargets, [AppState.srcK10]);
+    expect(state.beaconEnabled, isFalse);
+    expect(radio.transmitted, isEmpty);
+    state.sendMessage('N1ABC', 'hello');
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final frame = radio.transmitted.single;
+    expect(Hdlc.checkFcs(frame), isTrue);
+    expect(Ax25.decodeToTnc2(frame.sublist(0, frame.length - 2)),
+        startsWith('N0CALL-7>APALOC::N1ABC    :hello'));
+    expect(state.k10GlobalTxReady, isTrue);
+    await state.k10.disconnect();
+    expect(state.k10GlobalTxReady, isFalse);
+    expect(state.dataSourceMsg, AppState.srcK10);
+    expect(state.msgLinkUp, isFalse);
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    expect(state.k10GlobalTxReady, isFalse);
+  });
+
+  test('K10 离线中继预设与双向网关互斥，WIDE1-1 默认', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    expect(state.applyK10WorkMode(K10WorkMode.offlineDigi), isTrue);
+    expect(state.rfDigipeater, isTrue);
+    expect(state.rfWideLimit, 1);
+    expect(state.igateEnabled, isFalse);
+    expect(state.igateTwoWay, isFalse);
+    expect(state.k10ForwardArmed, isTrue);
+    expect(state.applyK10WorkMode(K10WorkMode.twoWayGate), isTrue);
+    expect(state.igateTwoWay, isTrue);
+    expect(state.rfDigipeater, isFalse);
+    expect(radio.transmitted, isEmpty);
+  });
+
+  test('K10 消息下行成功后，缓存的发件人位置进入低优先级队列', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    state.setIgateTwoWay(true);
+    state.k10.onLine!('N1ABC>APRS:>local RF station');
+    state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER:!4807.20N/01130.00E>');
+    expect(radio.transmitted, isEmpty);
+    state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(radio.transmitted, hasLength(1));
+    expect(state.pendingK10TxCount, 1);
+    await state.k10.disconnect();
+    expect(state.pendingK10TxCount, 0);
+  });
+
+  test('已在互联网出现的收件人不下行到 K10', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    state.setIgateTwoWay(true);
+    state.k10.onLine!('N1ABC>APRS:>local RF station');
+    state.debugFeedLine('N1ABC>APRS,TCPIP*,qAC,SERVER:>online');
+    state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(radio.transmitted, isEmpty);
+    expect(state.igateLastReject, 'recipient-not-local-rf-only');
   });
 
   test('五位消息编号沿原始射频链路 ACK，不走网络或其他电台', () async {
