@@ -1,5 +1,33 @@
 # 更新日志
 
+## [2.2.50] - 2026-12-11
+
+### 新增
+
+- **K10 Pro USB CDC 写频**：Android OTG、Linux、Windows 可经 USB 读写 APRS 配置；8.01.49 支持存储信道的 APRS 字段（接收/PTT/频率预设）读回校验后保存。
+- **USB 接收记录**：USB 连接时可查看机身已存的接收记录；实时 APRS 上报仍由蓝牙负责。
+- **K10 与通用 TNC 通道隔离**：K10 使用独立蓝牙/ USB 通道，主页与 iGate 状态按实际接收能力显示；Android 可单独扫描 USB 设备。
+- 修正 Linux tty 写端打开方式；Windows 通过硬件 ID 识别 K10 端口，普通串口保留回退。
+
+### 说明
+
+- USB 只做写频、信道和接收记录，不参与 APRS 发射；信道写入前会读回校验，空信道与失败均有提示。
+- 真机 USB、双 USB 设备与 Windows 端口识别仍需实测。
+
+## [2.2.50] - 2026-12-11 (English)
+
+### Added
+
+- **K10 Pro USB CDC programming**: APRS config can be read/written over USB on Android OTG, Linux and Windows; on 8.01.49 storage-channel APRS fields (receive/PTT/preset) are read back and verified before saving.
+- **USB receive history**: stored reports can be viewed while connected over USB; real-time APRS still goes through Bluetooth.
+- **K10 and generic TNC channel isolation**: K10 has its own BLE/USB channels; the home screen and iGate status follow the actual receive capability, and Android can scan USB separately.
+- Fixed the Linux tty write-end open mode; Windows identifies the K10 port by hardware ID while generic serial ports keep the fallback.
+
+### Note
+
+- USB is only used for programming, channels and receive history — it does not transmit APRS; channel writes are read back and verified, with explicit messages for empty channels and failures.
+- Real USB hardware, dual USB devices and Windows port detection still need testing.
+
 ## [2.2.49] - 2026-12-10
 
 ### 新增
