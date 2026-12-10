@@ -5276,5 +5276,11 @@
   "clockBoardMode": "ボードモード",
   "clockBoardStandard": "標準",
   "clockBoardContest": "コンテスト",
-  "clockBoardPropagation": "伝搬"
+  "clockBoardPropagation": "伝搬",
+  "viewOnAprsTv": "APRS.tv で見る",
+  "viewOnOtherMaps": "他の地図で見る",
+  "mapGoogle": "Google マップ",
+  "mapOsm": "OpenStreetMap",
+  "mapAmap": "高徳マップ",
+  "mapBaidu": "百度マップ"
 }

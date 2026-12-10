@@ -21403,6 +21403,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'传播'**
   String get clockBoardPropagation;
+
+  /// No description provided for @viewOnAprsTv.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 APRS.tv 上查看'**
+  String get viewOnAprsTv;
+
+  /// No description provided for @viewOnOtherMaps.
+  ///
+  /// In zh, this message translates to:
+  /// **'在其他地图上查看'**
+  String get viewOnOtherMaps;
+
+  /// No description provided for @mapGoogle.
+  ///
+  /// In zh, this message translates to:
+  /// **'Google 地图'**
+  String get mapGoogle;
+
+  /// No description provided for @mapOsm.
+  ///
+  /// In zh, this message translates to:
+  /// **'OpenStreetMap'**
+  String get mapOsm;
+
+  /// No description provided for @mapAmap.
+  ///
+  /// In zh, this message translates to:
+  /// **'高德地图'**
+  String get mapAmap;
+
+  /// No description provided for @mapBaidu.
+  ///
+  /// In zh, this message translates to:
+  /// **'百度地图'**
+  String get mapBaidu;
 }
 
 class _AppLocalizationsDelegate

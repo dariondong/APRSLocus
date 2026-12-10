@@ -12159,4 +12159,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clockBoardPropagation => 'Propagation';
+
+  @override
+  String get viewOnAprsTv => 'View on APRS.tv';
+
+  @override
+  String get viewOnOtherMaps => 'View on other maps';
+
+  @override
+  String get mapGoogle => 'Google Maps';
+
+  @override
+  String get mapOsm => 'OpenStreetMap';
+
+  @override
+  String get mapAmap => 'AMap';
+
+  @override
+  String get mapBaidu => 'Baidu Maps';
 }

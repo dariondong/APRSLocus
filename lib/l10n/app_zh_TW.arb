@@ -5864,5 +5864,11 @@
   "clockBoardMode": "儀表板模式",
   "clockBoardStandard": "標準",
   "clockBoardContest": "競賽",
-  "clockBoardPropagation": "傳播"
+  "clockBoardPropagation": "傳播",
+  "viewOnAprsTv": "在 APRS.tv 上查看",
+  "viewOnOtherMaps": "在其他地圖上查看",
+  "mapGoogle": "Google 地圖",
+  "mapOsm": "OpenStreetMap",
+  "mapAmap": "高德地圖",
+  "mapBaidu": "百度地圖"
 }

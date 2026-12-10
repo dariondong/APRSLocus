@@ -12177,4 +12177,22 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clockBoardPropagation => 'Propagasi';
+
+  @override
+  String get viewOnAprsTv => 'Lihat di APRS.tv';
+
+  @override
+  String get viewOnOtherMaps => 'Lihat di peta lain';
+
+  @override
+  String get mapGoogle => 'Google Maps';
+
+  @override
+  String get mapOsm => 'OpenStreetMap';
+
+  @override
+  String get mapAmap => 'AMap';
+
+  @override
+  String get mapBaidu => 'Baidu Maps';
 }

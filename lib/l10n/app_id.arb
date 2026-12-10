@@ -5276,5 +5276,11 @@
   "clockBoardMode": "Mode papan",
   "clockBoardStandard": "Standar",
   "clockBoardContest": "Kontes",
-  "clockBoardPropagation": "Propagasi"
+  "clockBoardPropagation": "Propagasi",
+  "viewOnAprsTv": "Lihat di APRS.tv",
+  "viewOnOtherMaps": "Lihat di peta lain",
+  "mapGoogle": "Google Maps",
+  "mapOsm": "OpenStreetMap",
+  "mapAmap": "AMap",
+  "mapBaidu": "Baidu Maps"
 }

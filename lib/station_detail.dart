@@ -9,6 +9,7 @@ import 'aprs_telemetry.dart';
 import 'models.dart';
 import 'onair.dart';
 import 'services.dart';
+import 'map_links.dart';
 import 'state.dart';
 import 'widgets.dart';
 import 'coord.dart';
@@ -859,6 +860,16 @@ class _StationDetailState extends State<StationDetail> {
                               Icons.travel_explore_rounded,
                               S.of(context).aprsTv,
                               () => _showAprsTvSheet(s),
+                            ),
+                            _action(
+                              Icons.map_rounded,
+                              S.of(context).viewOnOtherMaps,
+                              () => openOnOtherMaps(
+                                context,
+                                label: s.call,
+                                lat: s.lat,
+                                lng: s.lng,
+                              ),
                             ),
                           ],
                         ),

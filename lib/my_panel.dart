@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'map_links.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -279,6 +280,52 @@ class MyPanel extends StatelessWidget {
             )
           else
             ReportActions(state: state),
+          const SizedBox(height: 8),
+          // 当前坐标的外部查看：APRS.tv / 其他地图（未定位时禁用）
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: (state.myLat != null &&
+                          state.myLng != null &&
+                          state.myFullCall.isNotEmpty)
+                      ? () => openOnAprsTv(context, state.myFullCall)
+                      : null,
+                  icon: const Icon(Icons.travel_explore_rounded, size: 15),
+                  label: Text(S.of(context).viewOnAprsTv),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    textStyle: ts(12, w: FontWeight.w700),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: (state.myLat != null && state.myLng != null)
+                      ? () => openOnOtherMaps(
+                            context,
+                            label: state.myFullCall,
+                            lat: state.myLat!,
+                            lng: state.myLng!,
+                          )
+                      : null,
+                  icon: const Icon(Icons.map_rounded, size: 15),
+                  label: Text(S.of(context).viewOnOtherMaps),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    textStyle: ts(12, w: FontWeight.w700),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           // 连接按钮
           Row(

@@ -5962,5 +5962,11 @@
   "clockBoardMode": "仪表盘模式",
   "clockBoardStandard": "标准",
   "clockBoardContest": "竞赛",
-  "clockBoardPropagation": "传播"
+  "clockBoardPropagation": "传播",
+  "viewOnAprsTv": "在 APRS.tv 上查看",
+  "viewOnOtherMaps": "在其他地图上查看",
+  "mapGoogle": "Google 地图",
+  "mapOsm": "OpenStreetMap",
+  "mapAmap": "高德地图",
+  "mapBaidu": "百度地图"
 }

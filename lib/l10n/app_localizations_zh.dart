@@ -11637,6 +11637,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clockBoardPropagation => '传播';
+
+  @override
+  String get viewOnAprsTv => '在 APRS.tv 上查看';
+
+  @override
+  String get viewOnOtherMaps => '在其他地图上查看';
+
+  @override
+  String get mapGoogle => 'Google 地图';
+
+  @override
+  String get mapOsm => 'OpenStreetMap';
+
+  @override
+  String get mapAmap => '高德地图';
+
+  @override
+  String get mapBaidu => '百度地图';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23271,4 +23289,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get clockBoardPropagation => '傳播';
+
+  @override
+  String get viewOnAprsTv => '在 APRS.tv 上查看';
+
+  @override
+  String get viewOnOtherMaps => '在其他地圖上查看';
+
+  @override
+  String get mapGoogle => 'Google 地圖';
+
+  @override
+  String get mapOsm => 'OpenStreetMap';
+
+  @override
+  String get mapAmap => '高德地圖';
+
+  @override
+  String get mapBaidu => '百度地圖';
 }

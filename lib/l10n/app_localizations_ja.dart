@@ -11781,4 +11781,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get clockBoardPropagation => '伝搬';
+
+  @override
+  String get viewOnAprsTv => 'APRS.tv で見る';
+
+  @override
+  String get viewOnOtherMaps => '他の地図で見る';
+
+  @override
+  String get mapGoogle => 'Google マップ';
+
+  @override
+  String get mapOsm => 'OpenStreetMap';
+
+  @override
+  String get mapAmap => '高徳マップ';
+
+  @override
+  String get mapBaidu => '百度マップ';
 }
