@@ -274,6 +274,29 @@
       .catch(() => {});
   })();
 
+  /* ── 快速镜像：读香港 OSS 的 releases 索引，把按钮指向最新 APK ──
+
+     静态 href 只是兜底（当前版本）；每次发版后 OSS 索引会更新，这里动态取，
+     避免再出现「按钮停在 2.1.5」这种手工漏更。取不到就保留静态兜底。 */
+  const refreshMirror = (() => {
+    const btn = document.getElementById("heroMirror");
+    if (!btn) return;
+    const index = "https://aprslocushk.oss.theez.top/DarionDong/APRSLocus/releases";
+    fetch(index, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((list) => {
+        const rel = Array.isArray(list) ? list[0] : null;
+        const assets = (rel && rel.assets) || [];
+        const apk = assets.find((a) => /\.apk$/i.test(a.name || "")) ||
+                    assets.find((a) => /\.exe$/i.test(a.name || ""));
+        if (!apk || !apk.browser_download_url) return;
+        btn.href = apk.browser_download_url;
+        const ver = String(rel.tag_name || "").replace(/^v/, "");
+        if (ver) btn.title = "APRSLocus " + ver + " · 阿里云 OSS 香港节点";
+      })
+      .catch(() => {});
+  })();
+
   /* ── 赞助名单：直接读 /sponsors.json ──
 
      为什么动态渲染：这份名单原先在三个语言页里各手写一份，于是必然走样 ——
