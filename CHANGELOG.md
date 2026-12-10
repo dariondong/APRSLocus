@@ -1,5 +1,29 @@
 # 更新日志
 
+## [2.2.51] - 2026-12-11
+
+### 修复
+
+- **K10 转发收发切换与队列调度**：自动数字中继、回执和网关下行在最近一次原生收包后至少等待 2 秒；真正下发 0x02DD 前再次检查，握手中收到新帧时保留原任务与有效期。
+- **调度器按优先级从可发任务中选择**：手动短信可在共享发射间隔允许时先发，自动回执保持排队。
+- 可能截断的 128 字节原生通知也会重置等待时间，截断内容继续丢弃。
+
+### 说明
+
+- 2 秒是供实机验证的起始值，尚未做双机空口验证。
+
+## [2.2.51] - 2026-12-11 (English)
+
+### Fixed
+
+- **K10 relay RX/TX switching and queue scheduling**: the auto digipeater, ACKs and gateway downlink wait at least 2 s after the latest native receive; the check runs again right before 0x02DD, and a frame arriving during the handshake keeps the pending task and its expiry.
+- **The scheduler now picks by priority among currently sendable tasks**: a manual message may go first when the shared TX gap allows it, while automatic ACKs stay queued.
+- A possibly truncated 128-byte native notification also resets the wait; truncated content is still dropped.
+
+### Note
+
+- 2 s is a starting value for on-air validation; no two-radio RF test has been done yet.
+
 ## [2.2.50] - 2026-12-11
 
 ### 新增
