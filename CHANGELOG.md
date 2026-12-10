@@ -1,5 +1,29 @@
 # 更新日志
 
+## [2.2.49] - 2026-12-10
+
+### 新增
+
+- **「我的位置」面板**：新增「在 APRS.tv 上查看」与「在其他地图上查看」两个按钮（未定位时禁用）。
+- **台站详情快捷操作**：新增「在其他地图上查看」，与 APRS.tv、aprs.fi、奥维地图并列。
+
+### 说明
+
+- 外部地图支持 Google 地图、OpenStreetMap、高德地图、百度地图；坐标按 WGS-84 显式声明，避免国内地图偏移。
+- 「在 APRS.tv 上查看」使用完整呼号（含 SSID），打开 APRS.tv 地图定位。
+
+## [2.2.49] - 2026-12-10 (English)
+
+### Added
+
+- **My location panel**: two new buttons — “View on APRS.tv” and “View on other maps” (disabled until a fix exists).
+- **Station detail quick actions**: a new “View on other maps” entry alongside APRS.tv, aprs.fi and OvitalMap.
+
+### Note
+
+- The external map sheet offers Google Maps, OpenStreetMap, AMap and Baidu Maps; coordinates are declared as WGS-84 so domestic maps do not shift them.
+- “View on APRS.tv” uses the full callsign (including SSID) and opens the APRS.tv map.
+
 ## [2.2.48] - 2026-12-10
 
 ### 新增 / 调整
