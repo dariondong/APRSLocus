@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:aprslocus/audio.dart';
@@ -50,17 +51,26 @@ class _Radio extends K10TestTransport {
               12 + request.getUint16(4, Endian.little),
             ),
           );
+          if (!_firstTransmission.isCompleted) _firstTransmission.complete();
         }
       }
       ByteData.sublistView(response)
         ..setUint16(0, command + 1, Endian.little)
         ..setUint16(2, response.length - 4, Endian.little);
       onBytes!(wrapK10TestFrame(response));
+      if (command == 0x02BC) afterHello?.call();
     };
   }
 
   late final Uint8List data;
   final transmitted = <List<int>>[];
+  final _firstTransmission = Completer<void>();
+  void Function()? afterHello;
+
+  Future<void> waitForTransmission() async {
+    await _firstTransmission.future.timeout(const Duration(seconds: 8));
+    await Future<void>.delayed(Duration.zero);
+  }
 
   void receiveRf(List<int> frame) {
     final body = Uint8List(136);
@@ -259,19 +269,102 @@ void main() {
     expect(state.k10ForwardArmed, isTrue);
   }
 
-  test('K10 从完整 02E1 到 02DD：路径和新 FCS 正确', () async {
+  test('K10 中继等待最近一次原生收包，发射路径和 FCS 正确', () async {
     final (state, radio) = await fresh();
     await armK10(state);
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         digis: ['WIDE1-1'], info: '>DIGI test'));
     await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(radio.transmitted, isEmpty);
+    final sinceLastReceive = Stopwatch()..start();
+    radio.receiveRf(Ax25.encodeUi(
+      source: 'N2ABC',
+      dest: 'APRS',
+      info: '>no digipeater path',
+    ));
+    await radio.waitForTransmission();
+    expect(sinceLastReceive.elapsedMilliseconds, greaterThanOrEqualTo(2000));
     final wire = radio.transmitted.single;
     expect(Hdlc.checkFcs(wire), isTrue);
     expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
         'N1ABC>APRS,N0CALL-7*:>DIGI test');
-    expect(state.k10.rxNativeFrames, 1);
+    expect(state.k10.rxNativeFrames, 2);
     expect(state.rfRelayCounts['tx-accepted'], 1);
     expect(state.rfRelayStatus, RfStatus.txAccepted);
+  });
+
+  test('K10 发射命令前收到新帧会让中继继续等待', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    final sinceLastReceive = Stopwatch();
+    radio.afterHello = () {
+      radio.afterHello = null;
+      Timer.run(() {
+        sinceLastReceive.start();
+        radio.receiveRf(Ax25.encodeUi(
+          source: 'N2ABC',
+          dest: 'APRS',
+          info: '>no digipeater path',
+        ));
+      });
+    };
+    radio.receiveRf(Ax25.encodeUi(
+      source: 'N1ABC',
+      dest: 'APRS',
+      digis: ['WIDE1-1'],
+      info: '>DIGI test',
+    ));
+    await radio.waitForTransmission();
+    expect(sinceLastReceive.elapsedMilliseconds, greaterThanOrEqualTo(2000));
+    expect(state.rfRelayCounts['tx-accepted'], 1);
+    expect(state.pendingK10TxCount, 0);
+  });
+
+  test('K10 等待收发切换的 ACK 不挡住手动短信', () async {
+    final (state, radio) = await fresh();
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    expect(state.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
+    state.setRfOptions(ack: true);
+    radio.receiveRf(Ax25.encodeUi(
+      source: 'N1ABC',
+      dest: 'APRS',
+      info: ':N0CALL-7 :hello{12345',
+    ));
+    expect(state.pendingK10AckCount, 1);
+    state.sendMessage('N2ABC', 'manual message');
+    await radio.waitForTransmission();
+    final wire = radio.transmitted.single;
+    expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
+        startsWith('N0CALL-7>APALOC::N2ABC    :manual message'));
+    expect(state.pendingK10AckCount, 1);
+  });
+
+  test('K10 截断的原生通知只重置收发间隔', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    radio.receiveRf(Ax25.encodeUi(
+      source: 'N1ABC',
+      dest: 'APRS',
+      digis: ['WIDE1-1'],
+      info: '>DIGI test',
+    ));
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final clipped = Ax25.encodeUi(
+      source: 'N2ABC',
+      dest: 'APRS',
+      info: '>${List.filled(111, 'A').join()}',
+    );
+    expect(clipped.length, 128);
+    final sinceLastReceive = Stopwatch()..start();
+    radio.receiveRf(clipped);
+    expect(state.k10.rxTruncatedFrames, 1);
+    expect(state.k10.rxFrames, 1);
+    await radio.waitForTransmission();
+    expect(sinceLastReceive.elapsedMilliseconds, greaterThanOrEqualTo(2000));
+    expect(state.pendingK10TxCount, 0);
+    expect(state.rfRelayCounts['tx-accepted'], 1);
   });
 
   test('K10 本机短信先发 ACK，不被同一帧数字中继抢占', () async {
@@ -279,7 +372,7 @@ void main() {
     await armK10(state);
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         digis: ['WIDE1-1'], info: ':N0CALL-7 :hello{12345'));
-    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await radio.waitForTransmission();
     final wire = radio.transmitted.single;
     expect(Hdlc.checkFcs(wire), isTrue);
     expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
@@ -292,7 +385,7 @@ void main() {
     await armK10(state);
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         digis: ['WIDE1-1'], info: '>DIGI test'));
-    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await radio.waitForTransmission();
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         info: ':N0CALL-7 :hello{12345'));
     expect(state.pendingK10AckCount, 1);

@@ -27,6 +27,8 @@ enum K10AprsFailure implements Exception {
 /// Lower index = higher priority among jobs not yet submitted to the radio.
 enum K10TxPriority { ack, manual, message, digipeat, gateMessage, beacon, gatePosition }
 
+enum _K10TxDeferred implements Exception { recentReceive }
+
 class _K10TxJob {
   _K10TxJob(this.snapshot, this.frame, this.allowed, this.priority,
       this.deadline, this.key);
@@ -37,6 +39,14 @@ class _K10TxJob {
   final DateTime deadline;
   final String? key;
   final result = Completer<void>();
+
+  bool get waitsForTurnaround => switch (priority) {
+    K10TxPriority.ack ||
+    K10TxPriority.digipeat ||
+    K10TxPriority.gateMessage ||
+    K10TxPriority.gatePosition => true,
+    _ => false,
+  };
 }
 
 class K10AprsSnapshot {
@@ -70,6 +80,7 @@ class K10AprsCps {
   static const _replyTimeout = Duration(seconds: 4);
   static const _spacing = Duration(milliseconds: 120);
   static const _rebootDelay = Duration(seconds: 1);
+  static const _rxTurnaround = Duration(seconds: 2);
   static final _rebootBody = Uint8List.fromList([0xDD, 0x05, 0, 0]);
   final String? Function() _peer;
   final void Function(Uint8List) _send;
@@ -95,6 +106,7 @@ class K10AprsCps {
   Timer? _txTimer;
   _K10TxJob? _activeTx;
   DateTime? _lastRfAttempt;
+  final _rfReceiveClock = Stopwatch();
   int _txEpoch = 0;
   void Function()? onSnapshotInvalidated;
   static const maxQueuedTx = 16;
@@ -109,6 +121,16 @@ class K10AprsCps {
     final gap = int.tryParse(snapshot.config.value(K10AprsField.gap)) ?? 60;
     return gap.clamp(15, 60).toInt();
   }
+
+  void noteRfReceived() {
+    _rfReceiveClock
+      ..reset()
+      ..start();
+  }
+
+  Duration get _receiveWait => _rfReceiveClock.isRunning
+      ? _rxTurnaround - _rfReceiveClock.elapsed
+      : Duration.zero;
 
   /// Returns a future for device acceptance, NOT RF delivery.
   /// Admission failures throw synchronously; unsent jobs may expire.
@@ -184,31 +206,56 @@ class K10AprsCps {
       _scheduleTxPump(const Duration(milliseconds: 250));
       return;
     }
-    var best = 0;
-    for (var i = 1; i < _txQueue.length; i++) {
-      if (_txQueue[i].priority.index < _txQueue[best].priority.index) best = i;
-    }
-    final job = _txQueue[best];
     final last = _lastRfAttempt;
     if (last != null && DateTime.now().difference(last).inMilliseconds <
-        _gapSeconds(job.snapshot) * 1000) {
+        _gapSeconds(_txQueue.first.snapshot) * 1000) {
       _scheduleTxPump(const Duration(milliseconds: 250));
       return;
     }
-    _txQueue.removeAt(best);
+
+    final wait = _receiveWait;
+    _K10TxJob? best;
+    for (final candidate in _txQueue) {
+      if (candidate.waitsForTurnaround && wait > Duration.zero) continue;
+      if (best == null || candidate.priority.index < best.priority.index) {
+        best = candidate;
+      }
+    }
+    final job = best;
+    if (job == null) {
+      _scheduleTxPump(wait);
+      return;
+    }
+
     _activeTx = job;
     final epoch = _txEpoch;
     final generation = _generation;
     unawaited(() async {
+      var submitted = false;
       try {
-        await transmit(job.snapshot, job.frame,
-            allowed: () => _txEpoch == epoch && _jobValid(job));
+        await _transmit(
+          job.snapshot,
+          job.frame,
+          allowed: () => _txEpoch == epoch &&
+              _txQueue.contains(job) && _jobValid(job),
+          beforeSend: () {
+            if (job.waitsForTurnaround && _receiveWait > Duration.zero) {
+              throw _K10TxDeferred.recentReceive;
+            }
+            _txQueue.remove(job);
+            submitted = true;
+          },
+        );
         job.result.complete();
+      } on _K10TxDeferred {
+        // Leave the unsent job in its original queue position.
       } catch (error, stack) {
-        job.result.completeError(error, stack);
+        _txQueue.remove(job);
+        if (!job.result.isCompleted) job.result.completeError(error, stack);
       } finally {
-        // Never retry an already submitted request, including unknown results.
-        if (generation == _generation) _lastRfAttempt = DateTime.now();
+        if (submitted && generation == _generation) {
+          _lastRfAttempt = DateTime.now();
+        }
         _activeTx = null;
         _scheduleTxPump(Duration.zero);
       }
@@ -232,6 +279,9 @@ class K10AprsCps {
   void linkClosed() {
     cancelScheduled();
     _lastRfAttempt = null;
+    _rfReceiveClock
+      ..stop()
+      ..reset();
     _generation++;
     _lastSnapshot = null;
     _txUncertain = false;
@@ -470,6 +520,13 @@ class K10AprsCps {
     K10AprsSnapshot snapshot,
     List<int> frame, {
     required bool Function() allowed,
+  }) => _transmit(snapshot, frame, allowed: allowed);
+
+  Future<void> _transmit(
+    K10AprsSnapshot snapshot,
+    List<int> frame, {
+    required bool Function() allowed,
+    void Function()? beforeSend,
   }) async {
     if (!snapshot.supportsTx) throw K10AprsFailure.unsupported;
     if (_txUncertain) throw K10AprsFailure.txUncertain;
@@ -501,7 +558,10 @@ class K10AprsCps {
           body,
           0x02DE,
           timeout: const Duration(seconds: 10),
-          allowed: allowed,
+          beforeSend: () {
+            if (!allowed()) throw K10AprsFailure.txCancelled;
+            beforeSend?.call();
+          },
         );
       } on K10AprsFailure catch (error) {
         if (error == K10AprsFailure.timeout ||
@@ -554,14 +614,14 @@ class K10AprsCps {
     int response, {
     int? address,
     Duration timeout = _replyTimeout,
-    bool Function()? allowed,
+    void Function()? beforeSend,
   }) async {
     final wait = _spacing - _sendClock.elapsed;
     if (_sendClock.isRunning && wait > Duration.zero) {
       await Future<void>.delayed(wait);
     }
     _ensureSession(session);
-    if (allowed != null && !allowed()) throw K10AprsFailure.txCancelled;
+    beforeSend?.call();
     final result = Completer<Uint8List>();
     _pending = (command: response, address: address, result: result);
     final reply = result.future.timeout(
