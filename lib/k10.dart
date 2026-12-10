@@ -71,6 +71,7 @@ class K10Link {
     };
     _framing.onCpsReply = aprsSettings.acceptReply;
     _framing.onPossiblyTruncated = () {
+      if (connected) aprsSettings.noteRfReceived();
       rxTruncatedFrames++;
       _log('0x02E1: 128B, possibly truncated; dropped (no relay/iGate/ACK)');
     };
@@ -382,6 +383,7 @@ class K10Link {
     final frames = _framing.feed(bytes)
         .map((frame) => (frame, _framing.isNativeAx25(frame))).toList();
     for (final (frame, native) in frames) {
+      if (native && connected) aprsSettings.noteRfReceived();
       final tnc2 = Ax25.decodeToTnc2(frame);
       if (tnc2 == null) {
         _log('收到无法解析的 AX.25 帧（${frame.length}B）');
