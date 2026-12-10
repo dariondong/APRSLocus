@@ -3,11 +3,39 @@ import 'dart:typed_data';
 import 'package:aprslocus/k10.dart';
 import 'package:aprslocus/kiss.dart';
 import 'package:aprslocus/net/tnc.dart';
+import 'package:aprslocus/net/tnc_io.dart' show TncAutoTransport;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/k10_transport.dart';
 
 void main() {
+  test('蓝牙断开后切换 USB，旧蓝牙回调不进入 USB 会话', () async {
+    final ble = K10TestTransport();
+    final usb = K10TestTransport();
+    final transport = TncAutoTransport(ble: ble, usb: usb);
+    final bytes = <List<int>>[];
+    final completions = <int>[];
+    var closes = 0;
+    transport.onBytes = bytes.add;
+    transport.onTxAck = completions.add;
+    transport.onClosed = () => closes++;
+    expect(await transport.connect(k10TestRadio), isNull);
+    ble.connected = false;
+    ble.onClosed!();
+    expect(closes, 1);
+    expect(await transport.connect(const TncDevice(id: 'fixture', kind: 'usb')), isNull);
+    ble.onBytes!([1]);
+    ble.onTxAck!(12);
+    ble.onClosed!();
+    usb.onBytes!([2]);
+    usb.onTxAck!(24);
+    expect(bytes, [[2]]);
+    expect(completions, [24]);
+    expect(closes, 1);
+    expect(transport.connected, isTrue);
+    await transport.disconnect();
+  });
+
   group('K10 read-only link', () {
     test('BLE 字节 -> K10 帧 -> TNC2 报文', () async {
       final t = K10TestTransport();

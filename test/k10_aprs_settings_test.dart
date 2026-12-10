@@ -24,7 +24,7 @@ import 'support/k10_transport.dart';
 
 /// 原厂 Android CPS 的应答模拟。每条请求同时核对帧 CRC、长度、会话和 NOR 范围。
 class _CpsRadio extends K10TestTransport {
-  _CpsRadio({this.version = '8.01.49', this.password = false}) {
+  _CpsRadio({this.version = '8.01.49', this.password = false, this.usb = false}) {
     onSend = _answer;
     data[0] = 0xFE;
     data[0x27] = 0x5A;
@@ -33,7 +33,10 @@ class _CpsRadio extends K10TestTransport {
 
   final String version;
   final bool password;
+  final bool usb;
   final data = Uint8List(K10AprsConfig.size);
+  final channelData = Uint8List(64);
+  final attributes = Uint8List(128)..fillRange(0, 128, 0xff);
   final commands = <int>[];
   final writes = <int>[];
   final hellos = <Uint8List>[];
@@ -47,13 +50,30 @@ class _CpsRadio extends K10TestTransport {
   bool sendBeacon = false;
   K10AprsConfig? bootConfig;
 
+  Uint8List _unpackUsb(Uint8List wire) {
+    const key = [
+      0x16, 0x6C, 0x14, 0xE6, 0x2E, 0x91, 0x0D, 0x40,
+      0x21, 0x35, 0xD5, 0x40, 0x13, 0x03, 0xE9, 0x80,
+    ];
+    final plain = Uint8List.fromList(wire);
+    for (var index = 4; index < plain.length - 2; index++) {
+      plain[index] ^= key[(index - 4) % key.length];
+    }
+    return plain;
+  }
+
   void _answer(Uint8List wire) {
-    final body = Uint8List.sublistView(wire, 4, wire.length - 4);
-    expect(wire, wrapK10TestFrame(body));
+    final plain = usb ? _unpackUsb(wire) : wire;
+    final body = Uint8List.sublistView(plain, 4, plain.length - 4);
+    expect(plain, wrapK10TestFrame(body));
     final view = ByteData.sublistView(body);
     final command = view.getUint16(0, Endian.little);
     commands.add(command);
-    expect(view.getUint16(2, Endian.little), body.length - 4);
+    expect(view.getUint16(2, Endian.little), switch (command) {
+      0x02BC when usb => 4,
+      0x02C5 when usb => 12,
+      _ => body.length - 4,
+    });
     Uint8List result;
     if (command == 0x02BC) {
       expect(body.length, 28);
@@ -91,28 +111,40 @@ class _CpsRadio extends K10TestTransport {
     } else {
       expect(command, anyOf(0x02C3, 0x02C5));
       final address = view.getUint32(4, Endian.little);
-      expect(address, anyOf(0x1E000, 0x1E080));
-      expect(view.getUint16(8, Endian.little), 128);
+      final count = view.getUint16(8, Endian.little);
+      expect(count, address == 0 ? 64 : 128);
+      final (target, offset) = switch (address) {
+        0 when usb => (channelData, 0),
+        0x11000 when usb => (attributes, 0),
+        0x1E000 => (data, 0),
+        0x1E080 => (data, 128),
+        _ => throw StateError('Unexpected CPS address: $address'),
+      };
       expect(view.getUint32(12, Endian.little), session);
-      final offset = address - K10AprsConfig.address;
       if (command == 0x02C5) {
         expect(body.length, 144);
-        expect(body[10], 1);
+        expect(body[10], usb ? 0 : 1);
         writes.add(address);
-        if (!dropWrites) data.setRange(offset, offset + 128, body, 16);
+        expect(target, isNot(same(attributes)));
+        if (!dropWrites) target.setRange(offset, offset + count, body, 16);
         result = Uint8List(8);
       } else {
         expect(body.length, 16);
         expect(body[10], 0);
-        result = Uint8List(140)..setRange(12, 140, data, offset);
-        ByteData.sublistView(result).setUint16(8, 128, Endian.little);
+        result = Uint8List(12 + count)..setRange(12, 12 + count, target, offset);
+        ByteData.sublistView(result).setUint16(8, count, Endian.little);
       }
       ByteData.sublistView(result).setUint32(4, address, Endian.little);
     }
     ByteData.sublistView(result)
       ..setUint16(0, command + 1, Endian.little)
       ..setUint16(2, result.length - 4, Endian.little);
-    final response = wrapK10TestFrame(result);
+    var response = wrapK10TestFrame(result);
+    if (usb) {
+      response[response.length - 4] = 0xFF;
+      response[response.length - 3] = 0xFF;
+      response = _unpackUsb(response);
+    }
     final packets = [
       if (sendBeacon)
         ...wrapK10TestFrame(
@@ -197,7 +229,90 @@ Future<void> _pumpRadio(WidgetTester tester) async {
 }
 
 void main() {
+  test('USB CPS 写入与重启使用 PC 帧，禁用实时 RF 发射', () async {
+    final radio = _CpsRadio(usb: true);
+    final link = K10Link(transport: radio);
+    await link.connect(const TncDevice(id: '36b7:0001:fixture', kind: 'usb'));
+    expect(link.usingUsb, isTrue);
+    final before = await link.aprsSettings.read();
+    expect(before.supportsUsbHistory, isTrue);
+    expect(before.supportsTx, isFalse);
+    final saved = await link.aprsSettings.save(before, {
+      K10AprsField.latitude: '-10.5',
+      K10AprsField.longitude: '20.25',
+      K10AprsField.source: '1',
+    });
+    await link.rebootAfterAprsSave(saved);
+    expect(radio.commands.reversed.take(3), [0x05DD, 0x02C3, 0x02C5]);
+    expect(radio.bootConfig!.value(K10AprsField.latitude), '-10.500000');
+    expect(link.connected, isFalse);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('USB 空信道有独立提示，两组草稿只允许编辑一组', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio(usb: true);
+    final link = K10Link(transport: radio);
+    final state = _SettingsState(link);
+    await link.connect(const TncDevice(id: '36b7:0001:fixture', kind: 'usb'));
+    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpAndSettle();
+    final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
+
+    Future<void> tapVisible(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await _pumpRadio(tester);
+    }
+
+    final globalRead = find.text(strings.k10AprsRead).first;
+    await tapVisible(globalRead);
+    await tapVisible(find.text(strings.k10ChannelAprs));
+    final channelRead = find.text(strings.k10AprsRead).last;
+    await tapVisible(channelRead);
+    expect(find.text(strings.k10ChannelEmpty), findsOneWidget);
+    expect(radio.writes, isEmpty);
+
+    radio.attributes[0] = 5;
+    ByteData.sublistView(radio.channelData).setUint32(0, 43312500, Endian.little);
+    await tapVisible(channelRead);
+    expect(find.text('CH 1'), findsOneWidget);
+
+    await tapVisible(find.text(strings.k10AprsBeacon));
+    final latitude = find.byKey(
+      const ValueKey<(K10AprsField, int, String?)>((K10AprsField.latitude, 1, null)),
+    );
+    final positionEditor = tester.widget<TextFormField>(latitude);
+    expect(positionEditor.enabled, isTrue);
+    await tester.ensureVisible(latitude);
+    await tester.enterText(latitude, '12');
+    await tester.pumpAndSettle();
+
+    SettingsSwitch channelSwitch() => tester.widget<SettingsSwitch>(
+      find.widgetWithText(SettingsSwitch, strings.k10ChannelRx),
+    );
+    expect(channelSwitch().enabled, isFalse);
+    expect(find.text(strings.k10AprsFinishDraft), findsOneWidget);
+
+    await tester.enterText(latitude, '0.000000');
+    await tester.pumpAndSettle();
+    expect(channelSwitch().enabled, isTrue);
+    channelSwitch().onChanged(true);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextFormField>(latitude).enabled, isFalse);
+    expect(find.text(strings.k10AprsFinishDraft), findsOneWidget);
+
+    final channelSave = find.text(strings.k10AprsWriteAndReboot).at(1);
+    await tapVisible(channelSave);
+    expect(radio.writes, [0]);
+    expect(radio.channelData[0x3d], 1);
+    expect(radio.commands.last, 0x05DD);
+    expect(link.connected, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
 
   test('数字半球按原厂固件回落为北纬东经，原始配置保持不变', () {
     final bytes = Uint8List(256);

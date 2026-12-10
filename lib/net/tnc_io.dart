@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 
 import 'tnc_base.dart';
+import 'tnc_stub.dart' show TncStub;
 
 /// 平台实现（io 平台）：
 ///   - Android / iOS：原生蓝牙 SPP（RFCOMM）**与 USB-OTG 串口**
@@ -80,19 +81,26 @@ TncTransport createBoxTransport() {
   }
 }
 
-/// 泉盛 UV-K10 Pro 的 BLE 串口（只读 APRS）。
-///
-/// 只走 BLE，不枚举 SPP / USB / 桌面 COM，避免设备页混入无关端口。
-/// 原生侧复用 [TncNativeBle] 的扫描 / GATT 收发，但通道是独立的。
 TncTransport createK10Transport() {
-  if (kIsWeb) return TncDesktopSerial();
+  if (kIsWeb) return TncStub();
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
-    case TargetPlatform.iOS:
-      return TncNativeBle();
+      return TncAutoTransport(
+        ble: TncNativeBle(channel: 'com.aprslocus/k10ble'),
+        usb: TncNativeUsb(channel: 'com.aprslocus/k10usb'),
+      );
+    case TargetPlatform.linux:
+    case TargetPlatform.windows:
+      return TncDesktopSerial(k10Only: true);
     default:
-      return TncDesktopSerial();
+      return TncStub();
   }
+}
+
+Future<List<TncDevice>> listK10Devices(TncTransport transport, {bool usbOnly = false}) async {
+  if (usbOnly && transport is TncAutoTransport) return transport.usb.listDevices();
+  final devices = await transport.listDevices();
+  return usbOnly ? devices.where((device) => device.needsBaud).toList() : devices;
 }
 
 /// 外接 GPS（NMEA 0183）的传输层。
@@ -322,8 +330,11 @@ class TncNativeBluetooth implements TncTransport {
 /// 完成 GATT 连接与订阅，这里同样只搬字节；事件协议与 SPP 完全一致，
 /// 因此直接复用 [TncNativeBluetooth.wireEvents]，避免两份解析各自走样。
 class TncNativeBle implements TncTransport {
-  static const MethodChannel _ch = MethodChannel('com.aprslocus/bletnc');
-  static const EventChannel _ev = EventChannel('com.aprslocus/bletnc_events');
+  TncNativeBle({String channel = 'com.aprslocus/bletnc'})
+    : _ch = MethodChannel(channel), _ev = EventChannel('${channel}_events');
+
+  final MethodChannel _ch;
+  final EventChannel _ev;
 
   StreamSubscription<dynamic>? _sub;
   String? _connectedAddress;
@@ -471,6 +482,9 @@ class TncNativeBle implements TncTransport {
 /// 波特率由操作系统/驱动决定（蓝牙 SPP 无波特率概念；USB 串口通常沿用
 /// 驱动默认值），如需精确控制请在系统设备管理器里设置。
 class TncDesktopSerial implements TncTransport {
+  TncDesktopSerial({this.k10Only = false});
+
+  final bool k10Only;
   RandomAccessFile? _read;
   RandomAccessFile? _write;
 
@@ -521,11 +535,27 @@ class TncDesktopSerial implements TncTransport {
       out.addAll(await _listWindowsComPorts());
       return out;
     }
+    if (Platform.isLinux && k10Only) {
+      try {
+        await for (final entry in Directory('/sys/class/tty').list(followLinks: false)) {
+          final name = entry.path.split('/').last;
+          if (!name.startsWith('ttyACM')) continue;
+          final port = '/dev/$name';
+          if (await File(port).exists() && await _isK10LinuxPort(port)) {
+            out.add(TncDevice(id: port, name: 'UV-K10 Pro USB', kind: 'serial'));
+          }
+        }
+      } on FileSystemException catch (error) {
+        onStatus?.call('$error');
+      }
+      return out;
+    }
     for (final prefix in _ttyGlobs) {
       for (var i = 0; i < 8; i++) {
         final path = '$prefix$i';
         try {
-          if (await File(path).exists()) {
+          if (await File(path).exists() &&
+              (!Platform.isLinux || !await _isK10LinuxPort(path))) {
             out.add(TncDevice(id: path, name: path.split('/').last, kind: 'serial'));
           }
         } catch (_) {}
@@ -534,38 +564,85 @@ class TncDesktopSerial implements TncTransport {
     return out;
   }
 
+  static Future<bool> _isK10LinuxPort(String port) async {
+    if (!RegExp(r'^/dev/ttyACM\d+$').hasMatch(port)) return false;
+    try {
+      final tty = port.split('/').last;
+      var directory = Directory(
+        await Link('/sys/class/tty/$tty/device').resolveSymbolicLinks(),
+      );
+      while (directory.path.startsWith('/sys/devices/')) {
+        final vendor = File('${directory.path}/idVendor');
+        if (await vendor.exists()) {
+          final product = await File('${directory.path}/idProduct').readAsString();
+          return (await vendor.readAsString()).trim() == '36b7' &&
+              product.trim() == '0001';
+        }
+        directory = directory.parent;
+      }
+    } on FileSystemException {
+      return false;
+    }
+    return false;
+  }
+
   /// Windows：优先 PowerShell 取友好名，回退 `mode` 命令的纯 COM 列表
   Future<List<TncDevice>> _listWindowsComPorts() async {
+    final k10Ports = <String>{};
     try {
       final r = await Process.run('powershell', [
         '-NoProfile',
         '-Command',
-        r"Get-CimInstance Win32_PnPEntity | Where-Object { $_.Name -match '\(COM\d+\)' } | ForEach-Object { $_.Name }",
+        r'''
+Get-CimInstance Win32_PnPEntity | ForEach-Object {
+  if ($_.PNPDeviceID -match '^USB\\VID_36B7&PID_0001(?:&|\\)') {
+    $port = if ($_.Name -match '\((COM\d+)\)') { $Matches[1] } else {
+      $key = 'HKLM:\SYSTEM\CurrentControlSet\Enum\' + $_.PNPDeviceID + '\Device Parameters'
+      (Get-ItemProperty -LiteralPath $key -Name PortName -ErrorAction SilentlyContinue).PortName
+    }
+    if ($port -match '^COM\d+$') { "K10:$port" }
+  } elseif ($_.Name -match '\(COM\d+\)') {
+    $_.Name
+  }
+}
+''',
       ]);
       if (r.exitCode == 0) {
         final out = <TncDevice>[];
         final re = RegExp(r'\((COM\d+)\)');
-        for (final line in '${r.stdout}'.split('\n')) {
+        for (final rawLine in '${r.stdout}'.split('\n')) {
+          final line = rawLine.trim();
+          if (line.startsWith('K10:')) {
+            k10Ports.add(line.substring(4).toUpperCase());
+            continue;
+          }
           final m = re.firstMatch(line);
           if (m == null) continue;
           final id = m.group(1)!;
           final name = line.replaceAll(re, '').trim();
           out.add(TncDevice(id: id, name: name, kind: 'serial'));
         }
+        if (k10Only) {
+          return [
+            for (final id in k10Ports)
+              TncDevice(id: id, name: 'UV-K10 Pro USB', kind: 'serial'),
+          ];
+        }
         if (out.isNotEmpty) return out;
       }
     } catch (_) {}
+    if (k10Only) return const [];
     try {
       final r = await Process.run('mode', const []);
       // `mode`（不带参数）的输出形如「Status for device COM3:」，COM 名**不在
       // 行首**；只匹配行首会得到空列表 —— PowerShell 一失败就表现为「枚举不到
       // 任何串口」。两种形状都认。
-      final re = RegExp(r'(?:Status for device\s+)?\b(COM\d+):');
+      final re = RegExp(r'\b(COM\d+):', caseSensitive: false);
       final out = <TncDevice>[];
       final seen = <String>{};
       for (final m in re.allMatches('${r.stdout}')) {
-        final id = m.group(1)!;
-        if (!seen.add(id)) continue;
+        final id = m.group(1)!.toUpperCase();
+        if (k10Ports.contains(id) || !seen.add(id)) continue;
         out.add(TncDevice(id: id, kind: 'serial'));
       }
       return out;
@@ -585,8 +662,15 @@ class TncDesktopSerial implements TncTransport {
     return r'\\.\' + id;
   }
 
+  @override
   Future<String?> connect(TncDevice device) async {
     await disconnect();
+    if (k10Only) {
+      final present = Platform.isLinux
+          ? await _isK10LinuxPort(device.id)
+          : (await listDevices()).any((candidate) => candidate.id == device.id);
+      if (!present) return 'open-k10-usb-not-found';
+    }
     // Windows：COM 口是独占通信资源，必须 OPEN_EXISTING + 共享模式 0，
     // dart:io 的 FileMode 满足不了（写句柄必失败）—— 走 dart:ffi。
     if (defaultTargetPlatform == TargetPlatform.windows) {
@@ -599,7 +683,10 @@ class TncDesktopSerial implements TncTransport {
     // 失败不阻断（原本就能用的设备不该被拦下），但要如实写进链路日志 ——
     // 「没设上却以为设上了」比报错难查得多。
     final berr = await _applySerialParams(device);
-    if (berr != null) onStatus?.call('串口参数未设置：$berr');
+    if (berr != null) {
+      onStatus?.call('串口参数未设置：$berr');
+      if (k10Only) return 'open-serial-config-failed: $berr';
+    }
     final path =
         defaultTargetPlatform == TargetPlatform.windows && !device.id.startsWith(r'\\.\')
             ? r'\\.\' + device.id
@@ -611,7 +698,7 @@ class TncDesktopSerial implements TncTransport {
     }
     // 发射口（issue #14）：配了「发射专用串口」就写到那个口，否则读写同一个。
     // 两个口的串口参数各设各的（Windows 的 `mode COMx: BAUD=` 是写在设备上的）。
-    final txId = device.txSerialId;
+    final txId = k10Only ? '' : device.txSerialId;
     final separateTx = txId.isNotEmpty && txId != device.id;
     if (separateTx) {
       final terr = await _applySerialParams(
@@ -620,7 +707,9 @@ class TncDesktopSerial implements TncTransport {
     }
     final txPath = separateTx ? _portPath(txId) : path;
     try {
-      _write = await File(txPath).open(mode: FileMode.append);
+      _write = await File(txPath).open(
+        mode: k10Only && Platform.isLinux ? FileMode.writeOnly : FileMode.append,
+      );
     } catch (e) {
       try {
         await _read?.close();
@@ -688,20 +777,23 @@ class TncDesktopSerial implements TncTransport {
     final raf = _read;
     if (raf == null) return;
     try {
-      while (!_closing) {
+      while (identical(_read, raf) && !_closing) {
         final chunk = await raf.read(512);
+        if (!identical(_read, raf) || _closing) break;
         if (chunk.isEmpty) {
+          if (k10Only && !await File(raf.path).exists()) break;
           await Future.delayed(const Duration(milliseconds: 20));
           continue;
         }
         onBytes?.call(chunk);
       }
     } catch (e) {
-      if (!_closing) onStatus?.call('read-loop: $e');
+      if (identical(_read, raf) && !_closing) onStatus?.call('read-loop: $e');
     } finally {
-      if (!_closing) {
-        connected = false;
+      if (identical(_read, raf) && !_closing) {
+        final closing = disconnect();
         onClosed?.call();
+        await closing;
       }
     }
   }
@@ -740,22 +832,26 @@ class TncDesktopSerial implements TncTransport {
   void send(Uint8List bytes) {
     final win = _winTx ?? _win;
     if (win != null) {
-      win.write(bytes);
-      onTxAck?.call(bytes.length);
+      if (win.write(bytes)) {
+        onTxAck?.call(bytes.length);
+      } else {
+        onTxFailed?.call('serial-write-incomplete');
+      }
       return;
     }
     final w = _write;
     if (w == null) {
       onStatus?.call('串口未打开，丢弃 ${bytes.length} 字节');
+      onTxFailed?.call('serial-not-open');
       return;
     }
-    try {
-      w.writeFrom(bytes);
-      onTxAck?.call(bytes.length);
-    } catch (e) {
-      onStatus?.call('串口写入失败：$e');
-      onTxFailed?.call('$e');
-    }
+    unawaited(w.writeFrom(bytes).then<void>((_) {
+      if (identical(_write, w)) onTxAck?.call(bytes.length);
+    }, onError: (Object error) {
+      if (!identical(_write, w)) return;
+      onStatus?.call('串口写入失败：$error');
+      onTxFailed?.call('$error');
+    }));
   }
 
   /// 用系统工具设串口参数。返回 null 表示成功/无需设置，否则是错误描述。
@@ -777,6 +873,7 @@ class TncDesktopSerial implements TncTransport {
       final flag = defaultTargetPlatform == TargetPlatform.macOS ? '-f' : '-F';
       final r = await Process.run('stty', [
         flag, device.id, '$baud', 'cs8', '-cstopb', '-parenb', 'raw', '-echo',
+        if (k10Only) ...['min', '0', 'time', '2'],
       ]);
       return r.exitCode == 0
           ? null
@@ -799,10 +896,11 @@ class TncDesktopSerial implements TncTransport {
 /// 设备标识是 `vid:pid:serial`（由原生侧生成）：序列号使同一根线重插后
 /// 标识稳定，而绑定的设备是要持久化的（下次启动直接连）。
 class TncNativeUsb implements TncTransport {
-  static const MethodChannel _ch =
-      MethodChannel('com.aprslocus/usbserial');
-  static const EventChannel _ev =
-      EventChannel('com.aprslocus/usbserial_events');
+  TncNativeUsb({String channel = 'com.aprslocus/usbserial'})
+    : _ch = MethodChannel(channel), _ev = EventChannel('${channel}_events');
+
+  final MethodChannel _ch;
+  final EventChannel _ev;
 
   StreamSubscription<dynamic>? _sub;
 
@@ -899,6 +997,7 @@ class TncNativeUsb implements TncTransport {
       connected = false;
       // 错误码 → 可读原因：授权被拒 / 设备不在 / 被占用 三者对用户的意义
       // 完全不同（后两个要动手插拔或关掉别的串口应用）。
+      if (e.code == k10UsbLineCodingError) return e.code;
       return e.message ?? e.code;
     } catch (e) {
       connected = false;
@@ -954,9 +1053,9 @@ class TncNativeUsb implements TncTransport {
 /// （串口两个句柄各读一部分 / 蓝牙第二条 RFCOMM 顶掉第一条），
 /// 症状正是「能发不能收」。
 class TncAutoTransport implements TncTransport {
-  TncAutoTransport({required this.bluetooth, this.ble, required this.usb});
+  TncAutoTransport({this.bluetooth, this.ble, required this.usb});
 
-  final TncTransport bluetooth;
+  final TncTransport? bluetooth;
   /// BLE KISS 通路（RT-950 Pro 等）。可选：PKWDWPL / BOX / GPS 复用本类时不传。
   final TncTransport? ble;
   final TncTransport usb;
@@ -964,14 +1063,14 @@ class TncAutoTransport implements TncTransport {
   TncTransport? _active;
 
   /// 所有后端（用于遍历接线 / 断开）。BLE 为可选。
-  List<TncTransport> get _all => [bluetooth, if (ble != null) ble!, usb];
+  List<TncTransport> get _all => [?bluetooth, ?ble, usb];
 
   @override
   bool get connected => _active?.connected ?? false;
 
   @override
   Future<bool> get supported async =>
-      await bluetooth.supported || await usb.supported ||
+      (bluetooth != null && await bluetooth!.supported) || await usb.supported ||
       (ble != null && await ble!.supported);
 
   @override
@@ -989,14 +1088,19 @@ class TncAutoTransport implements TncTransport {
   @override
   void Function(int size)? onTxAck;
 
-  /// 把两个后端的回调都接到同一个出口。切路时**不需要**重接：
-  /// 回调闭包指向本对象的字段，字段由上层赋值，与当前活跃后端无关。
+  /// Only the selected transport can deliver data or write completions.
   void _wire() {
     for (final t in _all) {
-      t.onBytes = (b) => onBytes?.call(b);
+      t.onBytes = (bytes) {
+        if (t == _active) onBytes?.call(bytes);
+      };
       t.onStatus = (s) => onStatus?.call(s);
-      t.onTxAck = (n) => onTxAck?.call(n);
-      t.onTxFailed = (r) => onTxFailed?.call(r);
+      t.onTxAck = (size) {
+        if (t == _active) onTxAck?.call(size);
+      };
+      t.onTxFailed = (reason) {
+        if (t == _active) onTxFailed?.call(reason);
+      };
       t.onClosed = () {
         // 只有活跃后端断开才算链路断开：切换时的关闭是预期行为
         if (t == _active) onClosed?.call();
@@ -1017,7 +1121,9 @@ class TncAutoTransport implements TncTransport {
     // 又被 BLE 扫描到（kind=ble），两者 MAC 相同、名字相同。不去重时界面上
     // 是两个一模一样的 walkie-talkie，用户点到 SPP 那份就必然 read failed -1。
     final merged = <String, TncDevice>{};
-    for (final d in await bluetooth.listDevices()) merged[d.id] = d;
+    if (bluetooth != null) {
+      for (final d in await bluetooth!.listDevices()) merged[d.id] = d;
+    }
     if (ble != null) {
       for (final d in await ble!.listDevices()) merged[d.id] = d;
     }
@@ -1033,7 +1139,7 @@ class TncAutoTransport implements TncTransport {
     }
     // 只问蓝牙要运行时权限：USB 那边是按设备授权的系统弹窗，
     // 没有可预先申请的东西。两个都问会让纯 USB 用户莫名多吃一个蓝牙授权框。
-    return bluetooth.requestPermissions();
+    return (bluetooth ?? ble ?? usb).requestPermissions();
   }
 
   @override
@@ -1049,8 +1155,10 @@ class TncAutoTransport implements TncTransport {
     } else if (device.isUsb) {
       target = usb;
     } else {
-      target = bluetooth;
+      if (bluetooth == null) return 'unsupported';
+      target = bluetooth!;
     }
+    _active = null;
     // 切路：先把其它后端断干净（单连接模型，避免两条链路瓜分字节流）
     for (final t in _all) {
       if (t != target && t.connected) {

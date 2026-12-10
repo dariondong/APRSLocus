@@ -3701,7 +3701,7 @@ class AppState extends ChangeNotifier {
   bool get k10On => k10.config.enabled;
 
   bool get canK10Transmit => !_disposed &&
-      k10.connected &&
+      k10.receivingAprs &&
       blacklistHit == null &&
       !versionBlocked &&
       hasConsent(ConsentScope.rf);
@@ -4244,7 +4244,7 @@ class AppState extends ChangeNotifier {
   List<String> k10PresetBlockers(K10WorkMode mode) {
     if (mode == K10WorkMode.custom) return const [];
     final out = <String>[];
-    if (!k10On || !k10.connected) out.add('link');
+    if (!k10On || !k10.receivingAprs) out.add('link');
     if (_k10PresetUsesTx(mode)) {
       final snapshot = k10.aprsSettings.lastSnapshot;
       if (snapshot == null) {
@@ -4532,13 +4532,16 @@ class AppState extends ChangeNotifier {
   /// 保活、连接状态文案），所以它表示「现在能不能发」才是对的。
   bool get txSourceUp => isUp(dataSource);
 
+  bool _rxSourceUp(String source) =>
+      source == srcK10 ? k10On && k10.receivingAprs : isUp(source);
+
   /// 是否有任意一条**已启用**链路在收报文。
   ///
   /// 与 [connected] 的区别就是[只读模式]：只启用 PKWDWPL 时
   /// `connected` 为 false（没有发射链路），但报文照样在收 ——
   /// 通知栏、状态显示这类「有没有在工作」的判断必须用本 getter，
   /// 否则会显示成「未连接」，而实际台站已经在上图了。
-  bool get rxActive => (k10On && k10.connected) || enabledSources.any(isUp);
+  bool get rxActive => _rxSourceUp(srcK10) || enabledSources.any(_rxSourceUp);
 
   /// 只读模式：没有任何**可发射**的已启用来源（当前只可能是「只启用 PKWDWPL」）。
   ///
@@ -4551,10 +4554,10 @@ class AppState extends ChangeNotifier {
   /// 「那到底哪条在收」。
   String get rxSourceLabel {
     for (final s in [srcTnc, srcAudio, srcPkwdwpl, srcK10, srcAprsIs]) {
-      if (s != dataSource && isUp(s)) return _sourceName(s);
+      if (s != dataSource && _rxSourceUp(s)) return _sourceName(s);
     }
     for (final s in [srcAprsIs, srcTnc, srcAudio, srcPkwdwpl, srcK10]) {
-      if (isUp(s)) return _sourceName(s);
+      if (_rxSourceUp(s)) return _sourceName(s);
     }
     return '—';
   }
@@ -4610,7 +4613,7 @@ class AppState extends ChangeNotifier {
   bool get igateRfUp =>
       (tncOn && isUp(srcTnc)) ||
       (audioOn && isUp(srcAudio)) ||
-      (k10On && isUp(srcK10)) ||
+      _rxSourceUp(srcK10) ||
       (pkwdwplOn && isUp(srcPkwdwpl));
 
   /// 网关此刻是否真的在转递：开关开着 + 射频在收 + APRS-IS 连着。

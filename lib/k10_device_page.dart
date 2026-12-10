@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 import 'k10_tx_card.dart';
@@ -52,18 +53,15 @@ class _K10DevicePageState extends State<K10DevicePage> {
     );
   }
 
-  Future<void> _scan() async {
+  Future<void> _scan({bool usbOnly = false}) async {
     final S s = S.of(context);
     setState(() => _scanning = true);
-    if (!await link.requestPermissions()) {
-      if (mounted) {
-        setState(() => _scanning = false);
-        _toast(s.tncNeedPermission, color: C.red);
-      }
-      return;
+    final permitted = usbOnly || await link.requestPermissions(forScan: true);
+    await link.scan(usbOnly: usbOnly || !permitted);
+    if (mounted) {
+      setState(() => _scanning = false);
+      if (!permitted) _toast(s.tncNeedPermission, color: C.orange);
     }
-    await link.scan();
-    if (mounted) setState(() => _scanning = false);
   }
 
   Future<void> _toggleLink() async {
@@ -98,7 +96,9 @@ class _K10DevicePageState extends State<K10DevicePage> {
       }
       st.adoptK10Link(ok);
       if (!ok) {
-        if (link.status == K10Status.openFailed) {
+        if (link.lastError == k10UsbLineCodingError) {
+          _toast(s.k10UsbLineCodingFailed, color: C.red);
+        } else if (link.status == K10Status.openFailed) {
           _toast(s.tncOpenFailedHint, color: C.red);
         } else if (link.status == K10Status.unsupported) {
           _toast(s.tncSupportedNo, color: C.orange);
@@ -158,7 +158,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
           ],
           _bindCard(s),
           const SizedBox(height: 16),
-          if (st.k10.connected) ...[
+          if (link.connected && !link.usingUsb) ...[
             K10InteropCard(state: st),
             const SizedBox(height: 16),
             if (st.k10Mode == 'app') ...[
@@ -179,8 +179,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
         : _statusText(s);
     return SettingsSectionCard(
       title: s.k10BindTitle,
-      subtitle: s.k10BindSubtitle,
-      icon: Icons.bluetooth_rounded,
+      icon: Icons.link_rounded,
       color: C.orange,
       children: [
         SettingsRow2(
@@ -196,13 +195,14 @@ class _K10DevicePageState extends State<K10DevicePage> {
               : (link.connecting ? C.blue : C.slate),
         ),
         if (!_supported) SettingsHint(s.k10Unsupported, color: C.orange),
-        SettingsHint(s.k10Hint),
+        SettingsHint(s.k10UsbHint),
+        if (!link.usingUsb && link.device?.needsBaud != true) SettingsHint(s.k10Hint),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _scanning || !_supported ? null : _scan,
+                onPressed: _scanning || !_supported ? null : () => _scan(),
                 icon: _scanning
                     ? const SizedBox(
                         width: 14,
@@ -237,6 +237,15 @@ class _K10DevicePageState extends State<K10DevicePage> {
             ),
           ]),
         ),
+        if (!_scanning && _supported && defaultTargetPlatform == TargetPlatform.android)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _scan(usbOnly: true),
+              icon: const Icon(Icons.usb_rounded, size: 16),
+              label: Text('USB · ${s.linkScanAction}'),
+            ),
+          ),
         if (link.device != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
@@ -255,19 +264,6 @@ class _K10DevicePageState extends State<K10DevicePage> {
                 icon: const Icon(Icons.delete_outline_rounded, size: 15),
                 label: Text(s.tncUnbind, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.grey),
-              ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () async {
-                  setState(() => _busy = true);
-                  await link.restart();
-                  st.adoptK10Link(link.connected);
-                  st.reloadUi();
-                  if (mounted) setState(() => _busy = false);
-                },
-                icon: const Icon(Icons.restart_alt_rounded, size: 15),
-                label: Text(s.tncRestart, style: ts(12)),
-                style: TextButton.styleFrom(foregroundColor: C.orange),
               ),
             ]),
           ),
@@ -301,7 +297,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
         ),
         child: Row(children: [
           Icon(
-            Icons.bluetooth_rounded,
+            d.needsBaud ? Icons.usb_rounded : Icons.bluetooth_rounded,
             size: 16,
             color: usedByOther ? C.greyLight : (selected ? C.orange : C.grey),
           ),
@@ -366,7 +362,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
               ],
             ),
           )
-        else if (link.connected)
+        else if (link.connected && !link.usingUsb)
           SettingsHint(s.k10NoFrame),
         SettingsSwitch(
           s.kissAutoReconnect,

@@ -3325,14 +3325,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10DeviceTitle => 'Quansheng UV-K10 Pro';
 
   @override
-  String get k10DeviceDesc => 'Terima APRS dan atur UV-K10 Pro lewat Bluetooth';
+  String get k10DeviceDesc =>
+      'UV-K10 Pro: penerimaan Bluetooth, pengaturan USB / Bluetooth';
 
   @override
   String get k10WaitingDesc => 'Aktif · menunggu radio';
 
   @override
   String get k10Unsupported =>
-      'Penerimaan BLE UV-K10 Pro hanya tersedia di Android';
+      'K10 Pro mendukung Bluetooth Android dan pengaturan USB di Android, Linux, dan Windows';
 
   @override
   String get k10BindTitle => 'Koneksi radio';
@@ -3428,15 +3429,56 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10AprsRebootHint =>
-      'Setelah memverifikasi pengaturan, aplikasi meminta radio untuk memulai ulang dan memutus Bluetooth. Jika memakai posisi ponsel, sinkronkan lagi setelah tersambung kembali.';
+      'Setelah memverifikasi pengaturan, aplikasi meminta radio untuk memulai ulang dan memutus koneksi aktif. Jika memakai posisi ponsel, sinkronkan lagi setelah tersambung kembali.';
 
   @override
   String get k10AprsRebootSent =>
-      'Pengaturan terverifikasi dan perintah mulai ulang terkirim. Pastikan radio kembali ke layar utama, lalu sambungkan ulang Bluetooth.';
+      'Pengaturan terverifikasi dan perintah mulai ulang terkirim. Pastikan radio kembali ke layar utama, lalu sambungkan ulang radio.';
 
   @override
   String get k10AprsRebootUnconfirmed =>
       'Pengaturan tersimpan. Pengiriman perintah mulai ulang belum terkonfirmasi. Mulai ulang radio secara manual untuk menerapkan pengaturan.';
+
+  @override
+  String get k10UsbHint =>
+      'Hubungkan kabel data USB dan buka pemrograman USB pada radio. USB bisa membaca dan menulis pengaturan. Penerimaan APRS langsung memakai Bluetooth.';
+
+  @override
+  String get k10UsbHistory => 'Baca riwayat penerimaan radio';
+
+  @override
+  String get k10UsbHistoryEmpty =>
+      'Radio tidak memiliki catatan penerimaan APRS yang dapat ditampilkan.';
+
+  @override
+  String get k10ChannelAprs => 'Pengaturan APRS kanal memori';
+
+  @override
+  String get k10ChannelNumber => 'Nomor kanal memori (1–999)';
+
+  @override
+  String get k10ChannelRx => 'Terima APRS pada kanal ini';
+
+  @override
+  String get k10ChannelPtt => 'Suar PTT (BOT saat ditekan / EOT saat dilepas)';
+
+  @override
+  String get k10ChannelTxPreset => 'Prasetel pemancaran APRS';
+
+  @override
+  String get k10ChannelCurrent => 'Kanal saat ini';
+
+  @override
+  String get k10AprsFinishDraft =>
+      'Edit satu kelompok pengaturan setiap kali. Simpan perubahan saat ini atau kembalikan nilai aslinya.';
+
+  @override
+  String get k10ChannelEmpty =>
+      'Kanal memori ini kosong. Masukkan nomor kanal yang sudah diprogram pada radio.';
+
+  @override
+  String get k10UsbLineCodingFailed =>
+      'Port serial USB K10 Pro gagal dikonfigurasi. Aktifkan mode pemrograman USB pada radio, lalu sambungkan kembali.';
 
   @override
   String get k10AprsBeacon => 'Pengaturan suar';

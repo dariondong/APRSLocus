@@ -24,12 +24,12 @@ bool get isIOSPlatform =>
 /// 其余平台（Android / Windows / Linux / macOS）沿用原有实现。
 bool get tncPlatformSupported => !isIOSPlatform;
 
-/// Quansheng UV-K10 Pro BLE APRS reception availability.
-///
-/// Only Android registers the native `com.aprslocus/bletnc` channel; Windows
-/// and Web have no BLE serial implementation, so the device entry stays locked.
 bool get k10PlatformSupported =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    !kIsWeb && const {
+      TargetPlatform.android,
+      TargetPlatform.linux,
+      TargetPlatform.windows,
+    }.contains(defaultTargetPlatform);
 
 /// 直连 TCP 的报文链路（APRS-IS / APRSNETCN SERVER）在本平台是否可用。
 ///

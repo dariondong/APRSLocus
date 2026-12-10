@@ -56,5 +56,8 @@ TncTransport createBoxTransport() => TncStub();
 /// K10 BLE（只读 APRS）在 Web / 无 dart:io 平台不可用。
 TncTransport createK10Transport() => TncStub();
 
+Future<List<TncDevice>> listK10Devices(TncTransport transport, {bool usbOnly = false}) =>
+    transport.listDevices();
+
 /// 外接 GPS 链路在无匹配平台上同样只返回「不支持」
 TncTransport createGpsTransport() => TncStub();

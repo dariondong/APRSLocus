@@ -23,12 +23,14 @@ def main():
     parser.add_argument('--nor', type=Path, required=True)
     parser.add_argument('--flutter', required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--usb', action='store_true')
     args = parser.parse_args()
     sys.path.insert(0, str(args.research_root / 'v7' / 'tools'))
     from compare_stock import STOCK_HASH
     from fwtool import unpack_firmware
     from replay_bluetooth import Factory, R, crc16, frame, unpack
     from replay_bt_accessory import Original
+    from replay_cps import FRAME, Stock
     import unicorn
     from unicorn.arm_const import UC_ARM_REG_PC
 
@@ -41,6 +43,14 @@ def main():
     app = Path(__file__).resolve().parents[1]
 
     def connect(image):
+        if args.usb:
+            machine = Stock(firmware.raw, bytearray(image))
+            machine.uc.mem_map(0x40000000, 0x30000)
+            machine.uc.mem_map(0x50000000, 0x2000)
+            machine.uc.hook_add(unicorn.UC_HOOK_CODE, machine.skip,
+                                begin=0x0801D6EC, end=0x0801D6EC)
+            machine.run(0x0800F704, max_instructions=200000)
+            return machine
         machine = Factory(firmware.raw, bytearray(image))
         machine.send(frame(0x322))
         machine.send(frame(0x323, b'\x01\x00\x00\x00'))
@@ -71,7 +81,18 @@ def main():
             'inspection_nor_unchanged': True,
         }
 
-    def reboot(machine, request):
+    def send(machine, request, body):
+        if not args.usb:
+            return machine.send(request)
+        assert FRAME(body) == request
+        try:
+            return machine.send(body)
+        except unicorn.UcError as error:
+            raise RuntimeError(
+                f'CPS dispatch {body[:2].hex()} at PC {machine.uc.reg_read(UC_ARM_REG_PC):08x}'
+            ) from error
+
+    def reboot(machine, request, body):
         image = bytes(machine.nor)
         machine.uc.mem_map(0xE000E000, 0x1000)
         reset_request = []
@@ -83,7 +104,13 @@ def main():
 
         machine.uc.hook_add(unicorn.UC_HOOK_MEM_WRITE, system_reset,
                             begin=0xE000ED0C, end=0xE000ED0C)
-        assert not machine.send(request)
+        if args.usb:
+            try:
+                send(machine, request, body)
+            except AssertionError:
+                assert machine.reply is None
+        else:
+            assert not send(machine, request, body)
         assert reset_request == [(4, 0x05FA0004)]
         assert bytes(machine.nor) == image
         return connect(image)
@@ -95,7 +122,8 @@ def main():
         server.listen(1)
         server.settimeout(45)
         environment = dict(os.environ,
-            K10_STOCK_REPLAY_PORT=str(server.getsockname()[1]))
+            K10_STOCK_REPLAY_PORT=str(server.getsockname()[1]),
+            K10_STOCK_REPLAY_USB='1' if args.usb else '0')
         process = subprocess.Popen([
             args.flutter, 'test', '--no-pub', '--reporter', 'expanded',
             'tool/k10_stock_replay_test.dart',
@@ -118,25 +146,60 @@ def main():
                         struct.pack_into('<III', image, 0x1E014,
                                          38, 31123456, 120490200)
                         image[0x1E028:0x1E02E] = b'N0CALL'
+                        if args.usb:
+                            image[0x11001] = 5
+                            image[64:128] = bytes(64)
+                            struct.pack_into('<I', image, 64, 43312500)
+                        image[0x22000:0x26000] = b'\xFF' * 0x4000
+                        for slot, sequence in [(0, 0x7FFFFFFF), (3, 0)]:
+                            address = 0x22000 + slot * 256
+                            struct.pack_into('<II', image, address, sequence, 1700000000)
+                            image[address + 20] = 0
+                            image[address + 31:address + 37] = bytes(byte << 1 for byte in b'N0CALL')
+                            image[address + 37] = 0x62
                         initial = bytes(image)
                         machine = connect(image)
                         results[current] = {'commands': [], 'snapshots': []}
                         connection.sendall((json.dumps({'selected': current}) + '\n').encode())
                     elif 'request' in event:
                         request = bytes.fromhex(event['request'])
-                        command, payload = unpack(request)
+                        if args.usb:
+                            key = bytes.fromhex('16 6c 14 e6 2e 91 0d 40 21 35 d5 40 13 03 e9 80')
+                            body = bytes(byte ^ key[index % len(key)]
+                                         for index, byte in enumerate(request[4:-4]))
+                            command, = struct.unpack_from('<H', body)
+                            payload = body[4:]
+                            assert FRAME(body) == request
+                        else:
+                            command, payload = unpack(request)
+                            body = request[4:-4]
                         assert command in (0x02BC, 0x02C3, 0x02C5, 0x05DD)
                         if command in (0x02C3, 0x02C5):
                             address, count = struct.unpack_from('<IH', payload)
-                            assert address in (0x1E000, 0x1E080) and count == 128
+                            history_read = (args.usb and command == 0x02C3
+                                            and address in range(0x22000, 0x26000, 256))
+                            channel_read = args.usb and command == 0x02C3 and address == 0x11000
+                            channel_access = args.usb and address == 64 and count == 64
+                            assert channel_access or (
+                                count == 128 and (address in (0x1E000, 0x1E080)
+                                                  or history_read or channel_read))
                         results[current]['commands'].append(hex(command))
                         if command == 0x05DD:
                             assert not payload
-                            machine = reboot(machine, request)
+                            machine = reboot(machine, request, body)
                             response = {'written': len(request)}
                         else:
-                            reply = machine.send(request)
-                            assert unpack(reply)[0] == command + 1
+                            before = bytes(machine.nor) if command == 0x02C5 and address == 64 else None
+                            reply = send(machine, request, body)
+                            if before is not None:
+                                expected = bytearray(before)
+                                expected[64 + 0x08] = 2
+                                expected[64 + 0x09] = 3
+                                expected[64 + 0x3D] = 1
+                                assert machine.nor == expected
+                                initial = initial[:64] + bytes(expected[64:128]) + initial[128:]
+                            if not args.usb:
+                                assert unpack(reply)[0] == command + 1
                             response = {'reply': reply.hex()}
                         connection.sendall((json.dumps(response) + '\n').encode())
                     elif 'snapshot' in event:
@@ -154,7 +217,9 @@ def main():
                         snapshot = {key: value for key, value in event.items() if key != 'bytes'}
                         runtime_source = machine.uc.mem_read(0x200029CD, 1)[0]
                         snapshot['runtime_source'] = runtime_source
-                        assert runtime_source == (1 if event['snapshot'] == 'saved_phone' else int(event['source']))
+                        assert runtime_source == (
+                            1 if event['snapshot'] == 'saved_phone' else int(event['source'])
+                        ), (event['snapshot'], runtime_source)
                         if event['source'] == '1':
                             snapshot.update(inspect(machine))
                             negative = snapshot['runtime_hemispheres'] == 'SW'
@@ -174,7 +239,12 @@ def main():
                                 assert '12107.50W' in snapshot['beacon_information']
                         if event['snapshot'] == 'applied_phone':
                             assert machine.uc.mem_read(0x20000164, 1)[0] == 0
-                        if event['snapshot'] == 'synced_phone':
+                        if event['snapshot'] == 'synced_phone' and args.usb:
+                            assert machine.uc.mem_read(0x20000164, 1)[0] == 1
+                            assert struct.unpack('<III', machine.uc.mem_read(0x200002DC, 12)) == (
+                                38, 31123456, 120490200)
+                            assert bytes(machine.uc.mem_read(0x200002E8, 2)) == b'SW'
+                        if event['snapshot'] == 'synced_phone' and not args.usb:
                             snapshot['phone_menu'] = [
                                 Original.display(machine, 4, axis).replace('\x7f', '°')
                                 for axis in (0, 1)]
@@ -209,7 +279,8 @@ def main():
                          Path('tool/k10_stock_replay_test.dart')]
         },
         'unicorn_version': unicorn.__version__,
-        'scope': 'Stock MCU instructions, USART3/DMA CPS and in-memory NOR; stop before RF send.',
+        'scope': 'Stock MCU instructions, BLE USART3 or USB CDC CPS and in-memory NOR; stop before RF send.',
+        'transport': 'USB CDC' if args.usb else 'BLE USART3',
         'physical_transmission': False,
         'input_files_unchanged': True,
         'cases': results,

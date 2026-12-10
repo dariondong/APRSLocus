@@ -6023,7 +6023,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10DeviceDesc.
   ///
   /// In zh, this message translates to:
-  /// **'通过蓝牙接收 APRS 和配置 UV-K10 Pro'**
+  /// **'UV-K10 Pro：蓝牙接收与 USB / 蓝牙设置'**
   String get k10DeviceDesc;
 
   /// No description provided for @k10WaitingDesc.
@@ -6035,7 +6035,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10Unsupported.
   ///
   /// In zh, this message translates to:
-  /// **'仅 Android 支持 UV-K10 Pro 的 BLE 接收'**
+  /// **'K10 Pro 支持 Android 蓝牙及 Android、Linux、Windows USB 配置'**
   String get k10Unsupported;
 
   /// No description provided for @k10BindTitle.
@@ -6197,13 +6197,13 @@ abstract class AppLocalizations {
   /// No description provided for @k10AprsRebootHint.
   ///
   /// In zh, this message translates to:
-  /// **'读回校验通过后，APP 会请求电台重启以应用设置，蓝牙会断开。选择手机位置时，重连后请重新同步定位。'**
+  /// **'读回校验通过后，APP 会请求电台重启以应用设置，当前连接会断开。选择手机位置时，重连后请重新同步定位。'**
   String get k10AprsRebootHint;
 
   /// No description provided for @k10AprsRebootSent.
   ///
   /// In zh, this message translates to:
-  /// **'已校验保存并发送重启命令。请确认电台回到主屏，再连接蓝牙。'**
+  /// **'已校验保存并发送重启命令。请确认电台回到主屏，再连接电台。'**
   String get k10AprsRebootSent;
 
   /// No description provided for @k10AprsRebootUnconfirmed.
@@ -6211,6 +6211,51 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设置已保存。重启命令的发送未确认，请手动重启电台以应用设置。'**
   String get k10AprsRebootUnconfirmed;
+
+  /// USB programming and live reception capabilities.
+  String get k10UsbHint;
+
+  /// Read the radio's persisted APRS reports.
+  String get k10UsbHistory;
+
+  /// The radio has no readable stored reports.
+  String get k10UsbHistoryEmpty;
+
+  /// APRS configuration for an existing memory channel.
+  String get k10ChannelAprs;
+
+  /// Select a memory using its number on the radio.
+  String get k10ChannelNumber;
+
+  /// APRS reception on a memory channel.
+  String get k10ChannelRx;
+
+  /// Select the PTT beacon timing.
+  String get k10ChannelPtt;
+
+  /// Select the APRS transmission frequency preset.
+  String get k10ChannelTxPreset;
+
+  /// Use the current channel's transmit parameters.
+  String get k10ChannelCurrent;
+
+  /// No description provided for @k10AprsFinishDraft.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前只能编辑一组设置。请保存当前修改，或将修改项恢复原值。'**
+  String get k10AprsFinishDraft;
+
+  /// No description provided for @k10ChannelEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个存储信道为空。请输入一个已保存的机身信道编号。'**
+  String get k10ChannelEmpty;
+
+  /// No description provided for @k10UsbLineCodingFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法配置 K10 Pro 的 USB 串口。请确认电台已进入 USB 写频模式，然后重新连接。'**
+  String get k10UsbLineCodingFailed;
 
   /// No description provided for @k10AprsBeacon.
   ///

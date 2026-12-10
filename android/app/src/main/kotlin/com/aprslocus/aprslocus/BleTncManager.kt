@@ -54,10 +54,12 @@ class BleTncManager(
     private val activity: Activity,
     /** 链路状态变化 → MainActivity 重算前台服务 connectedDevice 声明。 */
     private val onLinkChanged: () -> Unit,
+    private val k10Only: Boolean = false,
 ) {
     companion object {
         const val METHOD_CHANNEL = "com.aprslocus/bletnc"
         const val EVENT_CHANNEL = "com.aprslocus/bletnc_events"
+        const val K10_CHANNEL = "com.aprslocus/k10ble"
 
         /** 权限请求码：不得与其它所有请求码冲突（TNC 0x7A31、PKWDWPL
          * 0x7A32、BOX 0x7A33、GPS 0x7A34、心率带 4919、定位 100…）。 */
@@ -86,6 +88,7 @@ class BleTncManager(
     }
 
     private val main = Handler(Looper.getMainLooper())
+    private val permissionRequest = if (k10Only) 4921 else PERM_REQUEST
     private var sink: EventChannel.EventSink? = null
     private var scanner: BluetoothLeScanner? = null
     private var scanning = false
@@ -186,13 +189,13 @@ class BleTncManager(
         }
         // 复用一个字段即可：同一时刻只会有一个权限请求在飞（扫描/连接都先查权限）
         pendingPermResult = result
-        ActivityCompat.requestPermissions(activity, missing.toTypedArray(), PERM_REQUEST)
+        ActivityCompat.requestPermissions(activity, missing.toTypedArray(), permissionRequest)
     }
 
     private var pendingPermResult: MethodChannel.Result? = null
 
     fun onRequestPermissionsResult(requestCode: Int, grantResults: IntArray) {
-        if (requestCode != PERM_REQUEST) return
+        if (requestCode != permissionRequest) return
         val ok = hasPermission()
         pendingPermResult?.success(ok)
         pendingPermResult = null
@@ -210,6 +213,11 @@ class BleTncManager(
             } catch (_: Exception) {
                 null
             }
+            val advertisesK10 = result.scanRecord?.serviceUuids?.any {
+                it.uuid == K10_SERVICE
+            } == true
+            val namedK10 = name?.contains("K10", ignoreCase = true) == true
+            if (k10Only != (advertisesK10 || namedK10)) return
             val key = dev.address
             val priorRssi = (found[key]?.get("rssi") as? Number)?.toInt() ?: Int.MIN_VALUE
             if (result.rssi <= priorRssi && found.containsKey(key)) return
@@ -364,6 +372,16 @@ class BleTncManager(
             val k10Write = k10Service?.getCharacteristic(K10_WRITE_CHAR)?.takeIf {
                 it.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0
             }
+            if (k10Only && (k10Notify == null || k10Write == null)) {
+                failConnect("NOT_K10", "该蓝牙设备没有 K10 Pro 串口服务")
+                disconnect()
+                return
+            }
+            if (!k10Only && k10Service != null) {
+                failConnect("K10_DEVICE", "请使用 UV-K10 Pro 专用设备页")
+                disconnect()
+                return
+            }
             if (k10Notify != null && k10Write != null) {
                 notify = k10Notify
                 write = k10Write
@@ -436,6 +454,10 @@ class BleTncManager(
                     emit(mapOf("type" to "txok", "size" to activeChunkSize))
                 } else {
                     emit(mapOf("type" to "txfail", "message" to "BLE 写入失败（$status）"))
+                    if (k10Only) {
+                        disconnect()
+                        return@post
+                    }
                 }
                 pumpWrite()
             }
@@ -563,7 +585,8 @@ class BleTncManager(
             if (ok != true) {
                 writing = false
                 emit(mapOf("type" to "txfail", "message" to "BLE 写入入队失败"))
-                main.postDelayed({ pumpWrite() }, 20)
+                if (k10Write) disconnect()
+                else main.postDelayed({ pumpWrite() }, 20)
             } else {
                 // 无应答写（WRITE_TYPE_NO_RESPONSE）在部分 ROM 上**不会**回调
                 // onCharacteristicWrite；只等回调会让队列在第一片之后永久卡住。

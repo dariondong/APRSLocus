@@ -15,6 +15,7 @@ enum K10AprsFailure implements Exception {
   unsupported,
   protected,
   empty,
+  emptyChannel,
   conflict,
   uncertain,
   txRejected,
@@ -44,33 +45,35 @@ class K10AprsSnapshot {
     this._generation,
     this.version,
     this.config,
+    this.usb,
   );
 
   final String _peer;
   final int _generation;
   final String version;
   final K10AprsConfig config;
+  final bool usb;
 
   bool get writable => version == '8.01.49' || version == 'K10V7';
   bool get supportsReboot => version == '8.01.49';
-  bool get supportsTx => version == '8.01.49';
+  bool get supportsTx => version == '8.01.49' && !usb;
+  bool get supportsUsbHistory => version == '8.01.49' && usb;
 }
 
-typedef _Session = ({String peer, int generation, int nonce});
+typedef _Session = ({String peer, int generation, int nonce, bool usb});
 
-/// 官方 Android CPS 的普通写频协议，地址限定在 APRS 的两个配置块。
+/// Official BLE and CDC CPS for bounded APRS configuration and history.
 class K10AprsCps {
-  K10AprsCps({required this._peer, required this._send});
+  K10AprsCps({required this._peer, required this._send, this.usb});
 
   static const _blockSize = 128;
   static const _replyTimeout = Duration(seconds: 4);
   static const _spacing = Duration(milliseconds: 120);
   static const _rebootDelay = Duration(seconds: 1);
-  static final _rebootFrame = UvK10Framing.encodeCps(
-    Uint8List.fromList([0xDD, 0x05, 0, 0]),
-  );
+  static final _rebootBody = Uint8List.fromList([0xDD, 0x05, 0, 0]);
   final String? Function() _peer;
   final void Function(Uint8List) _send;
+  final bool Function()? usb;
   final _sendClock = Stopwatch();
   int _generation = 0;
   bool _busy = false;
@@ -239,7 +242,7 @@ class K10AprsCps {
 
   void acceptWriteAck(int size) {
     final write = _rebootWrite;
-    if (size == _rebootFrame.length && write != null && !write.isCompleted) {
+    if (size == _rebootBody.length + 8 && write != null && !write.isCompleted) {
       write.complete();
     }
   }
@@ -276,6 +279,7 @@ class K10AprsCps {
       session.generation,
       version,
       K10AprsConfig(raw),
+      session.usb,
     );
   });
 
@@ -330,40 +334,137 @@ class K10AprsCps {
         session.generation,
         snapshot.version,
         K10AprsConfig(desired),
+        session.usb,
       );
     });
   }
 
-  Future<void> rebootAfterSave(K10AprsSnapshot snapshot) => _run((session) async {
-    if (!snapshot.supportsReboot) throw K10AprsFailure.unsupported;
-    if (!isCurrent(snapshot) || !identical(snapshot, _lastSnapshot)) {
-      throw K10AprsFailure.conflict;
-    }
-    await Future<void>.delayed(_rebootDelay);
-    _ensureSession(session);
-    final written = Completer<void>();
-    _rebootWrite = written;
-    final acknowledgement = written.future.timeout(
-      _replyTimeout,
-      onTimeout: () => throw K10AprsFailure.timeout,
-    );
-    try {
-      try {
-        _send(_rebootFrame);
-      } catch (_) {
-        writeFailed();
-      }
-      await acknowledgement;
-    } finally {
-      _rebootWrite = null;
-    }
-  });
+  Future<void> rebootAfterSave(K10AprsSnapshot snapshot) =>
+      _run((session) async {
+        if (!snapshot.supportsReboot) throw K10AprsFailure.unsupported;
+        if (!isCurrent(snapshot) || !identical(snapshot, _lastSnapshot)) {
+          throw K10AprsFailure.conflict;
+        }
+        await Future<void>.delayed(_rebootDelay);
+        _ensureSession(session);
+        final written = Completer<void>();
+        _rebootWrite = written;
+        final acknowledgement = written.future.timeout(
+          _replyTimeout,
+          onTimeout: () => throw K10AprsFailure.timeout,
+        );
+        try {
+          try {
+            _send(UvK10Framing.encodeCps(_rebootBody, usb: session.usb));
+          } catch (_) {
+            writeFailed();
+          }
+          await acknowledgement;
+        } finally {
+          _rebootWrite = null;
+        }
+      });
 
   Future<void> syncPosition(K10AprsSnapshot snapshot, K10AprsPhoneFix fix) =>
       _run((session) async {
         await _checkSnapshot(session, snapshot);
         await _hello(session, fix: fix);
       });
+
+  Future<List<K10StoredReport>> readUsbHistory(K10AprsSnapshot snapshot) =>
+      _run((session) async {
+        if (!session.usb || !snapshot.supportsUsbHistory) {
+          throw K10AprsFailure.unsupported;
+        }
+        await _checkSnapshot(session, snapshot);
+        final reports = <K10StoredReport>[];
+        int? newest;
+        for (var slot = 0; slot < 64; slot++) {
+          final page = await _readBlock(session, 0x22000 + slot * 256);
+          final report = decodeK10StoredReport(page);
+          if (report == null) continue;
+          final last = newest;
+          if (last == null ||
+              ((report.sequence - last) & 0x7FFFFFFF) < 0x40000000) {
+            newest = report.sequence;
+          }
+          reports.add(report);
+        }
+        if (newest != null) {
+          final latest = newest;
+          reports.sort(
+            (left, right) => ((latest - left.sequence) & 0x7FFFFFFF).compareTo(
+              (latest - right.sequence) & 0x7FFFFFFF,
+            ),
+          );
+        }
+        return reports;
+      });
+
+  Future<K10AprsChannel> readUsbChannel(K10AprsSnapshot snapshot, int number) =>
+      _run((session) async {
+        await _checkUsbChannel(session, snapshot, number);
+        return _readUsbChannel(session, number);
+      });
+
+  Future<bool> saveUsbChannel(
+    K10AprsSnapshot snapshot,
+    K10AprsChannel channel, {
+    required bool receive,
+    required int ptt,
+    required int preset,
+  }) => _run((session) async {
+    await _checkUsbChannel(session, snapshot, channel.number);
+    final current = await _readUsbChannel(session, channel.number);
+    if (!_sameBytes(current.copyBytes(), channel.copyBytes())) {
+      throw K10AprsFailure.conflict;
+    }
+    final desired = channel.edit(receive: receive, ptt: ptt, preset: preset);
+    if (_sameBytes(desired, current.copyBytes())) return false;
+    final address = (channel.number - 1) * 64;
+    try {
+      await _writeBlock(session, address, desired);
+      if (!_sameBytes(desired, await _readBlock(session, address, count: 64))) {
+        throw K10AprsFailure.uncertain;
+      }
+    } on K10AprsFailure {
+      throw K10AprsFailure.uncertain;
+    }
+    return true;
+  });
+
+  Future<void> _checkUsbChannel(
+    _Session session,
+    K10AprsSnapshot snapshot,
+    int number,
+  ) async {
+    RangeError.checkValueInInterval(number, 1, 999, 'number');
+    if (!session.usb || !snapshot.supportsUsbHistory) {
+      throw K10AprsFailure.unsupported;
+    }
+    if (!identical(snapshot, _lastSnapshot)) throw K10AprsFailure.conflict;
+    await _checkSnapshot(session, snapshot);
+  }
+
+  Future<K10AprsChannel> _readUsbChannel(_Session session, int number) async {
+    final index = number - 1;
+    final attrPage = index ~/ _blockSize * _blockSize;
+    final attrCount = min(_blockSize, 999 - attrPage);
+    final attributes = await _readBlock(
+      session,
+      0x11000 + attrPage,
+      count: attrCount,
+    );
+    if (attributes[index - attrPage] >= 7) {
+      throw K10AprsFailure.emptyChannel;
+    }
+    final data = await _readBlock(session, index * 64, count: 64);
+    final channel = K10AprsChannel(number, data);
+    if (channel.frequency <= 0 || channel.frequency > 1000) {
+      throw K10AprsFailure.emptyChannel;
+    }
+    return channel;
+  }
 
   Future<void> transmit(
     K10AprsSnapshot snapshot,
@@ -434,6 +535,7 @@ class K10AprsCps {
         peer: peer,
         generation: _generation,
         nonce: Random.secure().nextInt(0xFFFFFFFE) + 1,
+        usb: usb?.call() ?? false,
       ));
     } finally {
       _busy = false;
@@ -471,7 +573,7 @@ class K10AprsCps {
         ..reset()
         ..start();
       try {
-        _send(UvK10Framing.encodeCps(body));
+        _send(UvK10Framing.encodeCps(body, usb: session.usb));
       } catch (_) {
         writeFailed();
       }
@@ -485,7 +587,7 @@ class K10AprsCps {
     final body = Uint8List(28);
     final view = ByteData.sublistView(body)
       ..setUint16(0, 0x02BC, Endian.little)
-      ..setUint16(2, 24, Endian.little)
+      ..setUint16(2, session.usb ? 4 : 24, Endian.little)
       ..setUint32(4, session.nonce, Endian.little)
       ..setUint32(
         8,
@@ -521,30 +623,39 @@ class K10AprsCps {
     return raw;
   }
 
-  Uint8List _block(_Session session, int address, {Uint8List? write}) {
-    final body = Uint8List(16 + (write?.length ?? 0));
+  Uint8List _block(
+    _Session session,
+    int address,
+    int count, {
+    Uint8List? write,
+  }) {
+    final body = Uint8List(write == null ? 16 : 16 + _blockSize);
     final view = ByteData.sublistView(body)
       ..setUint16(0, write == null ? 0x02C3 : 0x02C5, Endian.little)
-      ..setUint16(2, body.length - 4, Endian.little)
+      ..setUint16(2, session.usb ? 12 : body.length - 4, Endian.little)
       ..setUint32(4, address, Endian.little)
-      ..setUint16(8, _blockSize, Endian.little)
+      ..setUint16(8, count, Endian.little)
       ..setUint32(12, session.nonce, Endian.little);
     if (write != null) {
-      view.setUint8(10, 1);
-      body.setRange(16, body.length, write);
+      if (!session.usb) view.setUint8(10, 1);
+      body.setRange(16, 16 + write.length, write);
     }
     return body;
   }
 
-  Future<Uint8List> _readBlock(_Session session, int address) async {
+  Future<Uint8List> _readBlock(
+    _Session session,
+    int address, {
+    int count = _blockSize,
+  }) async {
     final reply = await _exchange(
       session,
-      _block(session, address),
+      _block(session, address, count),
       0x02C4,
       address: address,
     );
-    if (reply.length != 12 + _blockSize ||
-        ByteData.sublistView(reply).getUint16(8, Endian.little) != _blockSize) {
+    if (reply.length != 12 + count ||
+        ByteData.sublistView(reply).getUint16(8, Endian.little) != count) {
       throw K10AprsFailure.transport;
     }
     return Uint8List.sublistView(reply, 12);
@@ -557,7 +668,7 @@ class K10AprsCps {
   ) async {
     await _exchange(
       session,
-      _block(session, address, write: data),
+      _block(session, address, data.length, write: data),
       0x02C6,
       address: address,
     );

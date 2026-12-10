@@ -386,18 +386,20 @@ class Win32Serial {
   bool _deviceClosed = false;
 
   /// 写一段字节（主 isolate 直接 WriteFile）。
-  void write(Uint8List bytes) {
-    if (_closed) return;
+  bool write(Uint8List bytes) {
+    if (_closed || _deviceClosed) return false;
     final buf = calloc<Uint8>(bytes.length == 0 ? 1 : bytes.length);
     buf.asTypedList(bytes.length).setAll(0, bytes);
     final written = calloc<Uint32>();
     final ok = _api.writeFile(_handle, buf, bytes.length, written, 0);
     final err = ok == 0 ? _api.getLastError() : 0;
+    final complete = ok != 0 && written.value == bytes.length;
     calloc.free(buf);
     calloc.free(written);
     if (ok == 0) {
       onStatus?.call('串口写入失败：${win32ErrorText(err)}');
     }
+    return complete;
   }
 
   /// 关闭：先让读 isolate 退出，再关句柄。
