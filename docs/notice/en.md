@@ -17,11 +17,15 @@ December 2026
 
 ---
 
-## 📡 OA is back, and provinces still work
+## 📡 OA continues · 12 December, server BG7LZQ-6
 
-The APRSNETCN OA server is back up. It has been receiving packets normally since the round on 21 November, one round every Saturday. Packets sent during the maintenance are not collected retroactively; the check-ins and rosters already received are all still there.
+APRSNETCN OA carries on, one round every Saturday. **For the round on 12 December (Saturday), send your packet to BG7LZQ-6.**
 
-There is one new thing from this round on: a check-in can carry a **province**. Put a **CN44** after your grid and the roster and the certificate will know which province you are in.
+Time: 12 December, 00:00–23:59 Beijing time (UTC 11 December 16:00 – 12 December 15:59).
+
+How to check in: send a packet to **BG7LZQ-6** with the body **CQ CNNET yourcall grid**, for example **CQ CNNET BG7XXX OL62**. After the ACK, send a new packet containing only **U CNNET**. Once is enough for the day.
+
+Activity page: **[Open the activity page](https://oa.aprsnet.cn/en/)**
 
 ## 🆕 How to add a province
 
