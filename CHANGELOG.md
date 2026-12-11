@@ -1,5 +1,21 @@
 # 更新日志
 
+## [2.2.52] - 2026-12-11
+
+### 修复
+
+- **其他地图标记名**：外部地图里显示的是传入的呼号；此前误把按钮文案「在其他地图上查看」当成 POI 名传给高德/百度/Google。
+- **地图选择面板**：恢复实体底色，不再透明。
+- **「我的位置」面板**：补上「在 APRS.tv 上查看」与「在其他地图上查看」两个入口。
+
+## [2.2.52] - 2026-12-11 (English)
+
+### Fixed
+
+- **External map marker name**: the callsign is now used as the POI label; previously the button text "View on other maps" was passed to AMap/Baidu/Google.
+- **Map chooser sheet**: restored a solid background instead of a transparent one.
+- **My location panel**: added "View on APRS.tv" and "View on other maps".
+
 ## [2.2.51] - 2026-12-11
 
 ### 修复
