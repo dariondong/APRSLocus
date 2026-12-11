@@ -43,7 +43,10 @@ Future<void> openOnOtherMaps(
       topOnly: true,
       child: SafeArea(
       child: Container(
-        decoration: const BoxDecoration(color: Colors.transparent),
+        decoration: BoxDecoration(
+          color: C.sheetFill,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -85,12 +88,12 @@ Future<void> openOnOtherMaps(
     ),
   );
   if (choice == null || !context.mounted) return;
-  final s2 = S.of(context);
+  // 地图标记名用传入的呼号（自身/台站），不是按钮文案。
   final url = switch (choice) {
-    'google' => googleMapsUrl(lat, lng, s2.viewOnOtherMaps),
+    'google' => googleMapsUrl(lat, lng, label),
     'osm' => osmUrl(lat, lng),
-    'amap' => amapUrl(lat, lng, s2.viewOnOtherMaps),
-    _ => baiduMapsUrl(lat, lng, s2.viewOnOtherMaps),
+    'amap' => amapUrl(lat, lng, label),
+    _ => baiduMapsUrl(lat, lng, label),
   };
   await _launch(context, url);
 }

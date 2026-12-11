@@ -10,6 +10,7 @@ import 'guide.dart';
 import 'models.dart';
 import 'pos_quality.dart';
 import 'settings_pages.dart';
+import 'map_links.dart';
 import 'state.dart';
 import 'widgets.dart';
 import 'station_detail.dart';
@@ -1806,6 +1807,57 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: C.blue,
                           side: BorderSide(color: C.blue.withValues(alpha: 0.5)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          textStyle: ts(12, w: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: (st.myLat != null &&
+                                st.myLng != null &&
+                                st.myFullCall.isNotEmpty)
+                            ? () {
+                                Navigator.pop(context);
+                                openOnAprsTv(context, st.myFullCall);
+                              }
+                            : null,
+                        icon: const Icon(Icons.travel_explore_rounded, size: 16),
+                        label: Text(S.of(context).viewOnAprsTv),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: C.blue,
+                          side: BorderSide(
+                              color: C.blue.withValues(alpha: 0.5)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          textStyle: ts(12, w: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: (st.myLat != null && st.myLng != null)
+                            ? () {
+                                Navigator.pop(context);
+                                openOnOtherMaps(
+                                  context,
+                                  label: st.myFullCall,
+                                  lat: st.myLat!,
+                                  lng: st.myLng!,
+                                );
+                              }
+                            : null,
+                        icon: const Icon(Icons.map_rounded, size: 16),
+                        label: Text(S.of(context).viewOnOtherMaps),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: C.blue,
+                          side: BorderSide(
+                              color: C.blue.withValues(alpha: 0.5)),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           textStyle: ts(12, w: FontWeight.w600),
                         ),
