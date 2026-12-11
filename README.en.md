@@ -503,3 +503,39 @@ This project is licensed under the [GNU General Public License v3.0](LICENSE).
 Copyright (C) BG7LZQ (Darion)
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+### Third-party components & licenses
+
+The complete third-party license list is **generated automatically** by Flutter's `LicenseRegistry`: open **Settings → About → Open-source licenses** in the app to read the license texts of every bundled third-party program and pub dependency.
+
+| Component | License / note |
+|---|---|
+| Flutter / Dart SDK | BSD-3-Clause |
+| Material Icons | Apache-2.0 |
+| flutter_map, vector_map_tiles | LICENSE inside each package (BSD family) |
+| webview_flutter, url_launcher, shared_preferences, path_provider, sqflite, sqflite_common_ffi, sqlite3_flutter_libs, markdown, intl, flutter_svg, gbk_codec, ffi, web_socket_channel | LICENSE inside each package; see the in-app list for the complete set |
+| Other pub dependencies | See `pubspec.yaml`, each package's LICENSE and the in-app license page |
+
+> Every third-party component remains the property of its authors; this project only uses them under their respective licenses and does not relicense them.
+
+### Map, data and service sources
+
+- **Map tiles**: © OpenStreetMap contributors (ODbL), AMap, CARTO, Esri, OpenTopoMap, OpenFreeMap and others. Map data, styles and trademarks belong to their providers; their attribution and terms apply.
+- **Weather**: QWeather (users provide their own API host/key; subject to QWeather's terms).
+- **HF propagation**: hamqsl.com / N0NBH solar data, credited as a source only; no licence to that data is granted here.
+- **APRS networks**: APRS-IS, APRSNETCN, Qingling and their respective iGates. Frames are sent according to the user's own configuration; amateur-radio regulations and each network's terms apply.
+- **External lookups**: QRZ, aprs.fi, APRS.tv, OvitalMap etc. are external links only; their content and terms belong to those sites.
+
+### Terms of service & privacy
+
+- 用户协议（简体中文）: https://aprslocus.theez.top/terms.html
+- 使用者條款（繁體中文）: https://aprslocus.theez.top/zh-TW/terms.html
+- Terms of Service (English): https://aprslocus.theez.top/en/terms.html
+- Location, packets, logs and settings are stored on-device by default. Data leaves the device only when the user enables a connection, cloud sync, gateway, relay or agent; it is then sent to the selected server or third-party service. The app contains no ads or third-party analytics SDK.
+- The exact data scope, user responsibilities and disclaimers are governed by the Terms of Service linked above.
+
+### Trademarks & disclaimer
+
+- The APRS name and related marks belong to their owners; Quansheng / UV-K10 Pro, Icom, Kenwood, Yaesu and other product names and trademarks belong to their respective manufacturers. This project is not affiliated with, sponsored by or endorsed by them.
+- This project is distributed under GPLv3; release artifacts (APK / IPA / EXE / deb) fall under the same license, while third-party components keep their own licenses.
+- The software is provided for amateur-radio learning and exchange only. Follow local radio regulations and hold a valid licence; the user is responsible for any RF transmission, data upload and legal consequences arising from use.

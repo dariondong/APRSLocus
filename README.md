@@ -514,3 +514,39 @@ Copyright (C) BG7LZQ (Darion)
 本程序为自由软件：你可以依据自由软件基金会发布的 GNU 通用公共许可证第 3 版或（依你的选择）任何更新版本重新分发和/或修改本程序。
 
 本程序以希望其有用的方式分发，但不带任何保证；甚至没有隐含的适销性或特定用途适用性保证。详见 [GNU 通用公共许可证](LICENSE)。
+
+### 第三方组件与许可
+
+本项目的完整第三方许可清单由 Flutter 的 `LicenseRegistry` **自动汇总**：应用内 **设置 → 关于 → 开源许可** 可查看随包发布的全部第三方程序与 pub 依赖的许可原文。
+
+| 组件 | 许可 / 说明 |
+|---|---|
+| Flutter / Dart SDK | BSD-3-Clause |
+| Material Icons | Apache-2.0 |
+| flutter_map、vector_map_tiles | 各自包内 LICENSE（BSD 系） |
+| webview_flutter、url_launcher、shared_preferences、path_provider、sqflite、sqflite_common_ffi、sqlite3_flutter_libs、markdown、intl、flutter_svg、gbk_codec、ffi、web_socket_channel | 各自包内 LICENSE；完整列表见应用内「开源许可」 |
+| 其他 pub 依赖 | 见 `pubspec.yaml`、各包 LICENSE 与应用内「开源许可」 |
+
+> 各第三方组件仍归其作者所有；本项目仅按各自的许可使用，未改变其许可。
+
+### 地图、数据与服务来源
+
+- **地图瓦片**：© OpenStreetMap contributors（ODbL）、高德地图、CARTO、Esri、OpenTopoMap、OpenFreeMap 等；地图数据、样式与商标归各提供方，使用须遵守其署名与条款。
+- **天气**：和风天气 QWeather（用户自行填写 API Host/Key，按 QWeather 条款使用）。
+- **短波传播**：hamqsl.com / N0NBH solar 数据，仅作来源说明，不构成本项目对这些数据的授权。
+- **APRS 网络**：APRS-IS、APRSNETCN、清铃等服务器及各自 iGate 运营方；报文由用户按自身配置发送，须遵守业余无线电法规与各网络使用条款。
+- **外部查询**：QRZ、aprs.fi、APRS.tv、奥维地图等仅作为外链跳转，内容与条款归各自站点。
+
+### 用户协议与隐私
+
+- 用户协议（简体中文）：https://aprslocus.theez.top/terms.html
+- 用户协议（繁體中文）：https://aprslocus.theez.top/zh-TW/terms.html
+- Terms of Service (English)：https://aprslocus.theez.top/en/terms.html
+- 定位、报文、日志与配置默认保存在本机；只有用户主动启用连接、云同步、网关、中继或智能体时，相关数据才会按所选链路发送到对应服务器或第三方服务。本项目不含广告或第三方分析 SDK。
+- 具体的数据范围、用户责任与免责条款以上述用户协议为准。
+
+### 商标与免责
+
+- APRS 名称与相关标识的权利归其权利人所有；泉盛 / UV-K10 Pro、Icom、Kenwood、Yaesu 等产品名称与商标归各自厂商。本项目与上述厂商无隶属、赞助或背书关系。
+- 本项目按 GPLv3 分发，发布产物（APK / IPA / EXE / deb）适用同一许可；第三方组件仍适用其各自许可。
+- 本软件仅供业余无线电爱好者学习交流使用，请遵守当地无线电管理法规并取得合法操作资格；因使用本软件产生的射频发射、数据上传与法律责任由使用者自行承担。
