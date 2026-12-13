@@ -1,5 +1,39 @@
 # 更新日志
 
+## [2.2.53] - 2026-12-14
+
+### 新增
+
+- **K10 机身 APRS 历史**：原厂 8.01.49 可通过 BLE 或 USB CDC 读取机身收件箱、发件箱与接收信标；桌面宽屏使用列表 + 详情双栏。
+- **自动补录**：默认关闭，可选最近 15 分钟 / 1 小时 / 6 小时 / 24 小时；手动读取机身仍保留的记录，去重后保存在本机，断线后仍可查看。
+
+### 修复 / 完善
+
+- 缓存满时优先保留本次手动读取的记录；中途掉线仍保存已读内容。
+- 下发历史读取命令前检查发射队列，有待发任务时让出 CPS 通道。
+
+### 文档
+
+- README 三语补全许可证、第三方组件、地图/数据来源、用户协议与商标免责。
+- 公告加入 SK BH6RJD；智能体授权名单加入 BG7PGW。
+
+## [2.2.53] - 2026-12-14 (English)
+
+### Added
+
+- **K10 on-radio APRS history**: on stock 8.01.49, read the radio's inbox, outbox and received beacons over BLE or USB CDC; desktop widescreen uses a list + detail two-column layout.
+- **Automatic backfill**: off by default; choose the last 15 minutes / 1 hour / 6 hours / 24 hours. Manually read whatever the radio still keeps, deduplicate and store locally so it remains viewable after disconnecting.
+
+### Fixed / Improved
+
+- When the cache is full, records read manually this time are kept first; a mid-way disconnect still saves what was already read.
+- Before issuing a history-read command the transmit queue is checked; pending tasks get the CPS channel first.
+
+### Docs
+
+- All three READMEs now list the license, third-party components, map/data sources, terms and trademark disclaimers.
+- Notice adds SK BH6RJD; agent authorization adds BG7PGW.
+
 ## [2.2.52] - 2026-12-11
 
 ### 修复
