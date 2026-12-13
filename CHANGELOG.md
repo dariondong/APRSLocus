@@ -1,5 +1,19 @@
 # 更新日志
 
+## [2.2.54] - 2026-12-14
+
+### 修复
+
+- **K10 Pro 蓝牙「连上但没数据」**：连接流程改为等 CCCD 通知订阅写入成功后才判定已连接；Android 13+ 同时接收新签名通知回调；连上 8 秒无任何字节时自动重订阅一次，仍无数据则断开交给自动重连。
+- 重连前旧 GATT 关闭后延迟 150ms 再发起连接，减少 GATT 133 失败。
+
+## [2.2.54] - 2026-12-14 (English)
+
+### Fixed
+
+- **K10 Pro BLE "connected but no data"**: the link is now marked connected only after the CCCD notification subscription write succeeds; Android 13+ notification callbacks are handled; if no byte arrives within 8 s the app re-subscribes once and disconnects for auto-reconnect if still silent.
+- After closing an old GATT, reconnects wait 150 ms before connecting again, reducing GATT 133 failures.
+
 ## [2.2.53] - 2026-12-14
 
 ### 新增
