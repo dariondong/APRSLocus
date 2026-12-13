@@ -3293,10 +3293,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10UsbHint => '使用机身 USB 数据线并进入 USB 写频。USB 可读写设置，实时 APRS 收包使用蓝牙。';
 
   @override
-  String get k10UsbHistory => '读取电台接收记录';
+  String get k10HistoryTitle => '电台 APRS 历史';
 
   @override
-  String get k10UsbHistoryEmpty => '电台没有保存可显示的 APRS 接收记录。';
+  String get k10HistoryInbox => '收件箱';
+
+  @override
+  String get k10HistoryOutbox => '发件箱';
+
+  @override
+  String get k10HistoryReports => '信标与报告';
+
+  @override
+  String get k10HistoryAuto => '连接后自动补录';
+
+  @override
+  String get k10HistoryMinutes => '最近 15 分钟';
+
+  @override
+  String k10HistoryHours(int hours) {
+    return '最近 $hours 小时';
+  }
+
+  @override
+  String get k10HistoryEmpty => '还没有本机历史记录。';
+
+  @override
+  String get k10HistoryNoTime => '机身时间未知';
+
+  @override
+  String get k10HistoryLocal => '手动读取当前分类。记录保存在本机。';
+
+  @override
+  String get k10HistoryFirmware => '机身历史读取已验证支持原厂 8.01.49。';
+
+  @override
+  String get k10HistoryFailed => '读取或保存历史失败。确认电台处于对应写频模式后再试。';
 
   @override
   String get k10ChannelAprs => '存储信道的 APRS 设置';
@@ -14982,10 +15014,42 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10UsbHint => '使用機身 USB 資料線並進入 USB 寫頻。USB 可讀寫設定，即時 APRS 收包使用藍牙。';
 
   @override
-  String get k10UsbHistory => '讀取電台接收記錄';
+  String get k10HistoryTitle => '電台 APRS 歷史';
 
   @override
-  String get k10UsbHistoryEmpty => '電台沒有儲存可顯示的 APRS 接收記錄。';
+  String get k10HistoryInbox => '收件匣';
+
+  @override
+  String get k10HistoryOutbox => '寄件匣';
+
+  @override
+  String get k10HistoryReports => '信標與報告';
+
+  @override
+  String get k10HistoryAuto => '連線後自動補錄';
+
+  @override
+  String get k10HistoryMinutes => '最近 15 分鐘';
+
+  @override
+  String k10HistoryHours(int hours) {
+    return '最近 $hours 小時';
+  }
+
+  @override
+  String get k10HistoryEmpty => '目前沒有本機歷史記錄。';
+
+  @override
+  String get k10HistoryNoTime => '機身時間未知';
+
+  @override
+  String get k10HistoryLocal => '手動讀取目前分類。記錄儲存在本機。';
+
+  @override
+  String get k10HistoryFirmware => '機身歷史讀取已驗證支援原廠 8.01.49。';
+
+  @override
+  String get k10HistoryFailed => '讀取或儲存歷史失敗。確認電台處於對應寫頻模式後再試。';
 
   @override
   String get k10ChannelAprs => '儲存信道的 APRS 設定';

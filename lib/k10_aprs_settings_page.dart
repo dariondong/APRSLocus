@@ -147,53 +147,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     if (mounted) _load(snapshot);
   });
 
-  Future<void> _readUsbHistory() => _run(() async {
-    final reports = await _cps.readUsbHistory(_snapshot!);
-    if (!mounted) return;
-    final s = S.of(context);
-    final types = [
-      s.position,
-      'Mic-E',
-      s.message,
-      s.objectType,
-      s.k10AprsItem,
-      s.weather,
-      'NMEA',
-      s.statusType,
-    ];
-    final localizations = MaterialLocalizations.of(context);
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(s.k10UsbHistory),
-        scrollable: true,
-        content: reports.isEmpty
-            ? Text(s.k10UsbHistoryEmpty)
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final report in reports)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        '${report.sender} · ${types[report.kind]}\n'
-                        '${localizations.formatShortDate(report.time)} '
-                        '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(report.time))}',
-                      ),
-                    ),
-                ],
-              ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(s.close),
-          ),
-        ],
-      ),
-    );
-  });
-
   Future<void> _save() => _run(() async {
     if (_channelChanged) return;
     final state = widget.state;
@@ -738,16 +691,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             ],
           ),
         ),
-        if (snapshot?.supportsUsbHistory == true)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: SettingsActionButton(
-              label: s.k10UsbHistory,
-              icon: Icons.history_rounded,
-              kind: SettingsActionKind.secondary,
-              onPressed: _editable ? _readUsbHistory : null,
-            ),
-          ),
       ],
     );
   }
@@ -1059,7 +1002,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                 s.k10AprsPresets,
                 s.messages,
                 s.k10AprsFilter,
-                if (snapshot.supportsUsbHistory) s.k10ChannelAprs,
+                if (snapshot.supportsUsbChannels) s.k10ChannelAprs,
               ],
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1076,7 +1019,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
               _messagesCard(s),
               const SizedBox(height: 14),
               _filterCard(s, types),
-              if (snapshot.supportsUsbHistory) ...[
+              if (snapshot.supportsUsbChannels) ...[
                 const SizedBox(height: 14),
                 _channelCard(s),
               ],

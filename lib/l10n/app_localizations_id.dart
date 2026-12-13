@@ -3444,11 +3444,45 @@ class AppLocalizationsId extends AppLocalizations {
       'Hubungkan kabel data USB dan buka pemrograman USB pada radio. USB bisa membaca dan menulis pengaturan. Penerimaan APRS langsung memakai Bluetooth.';
 
   @override
-  String get k10UsbHistory => 'Baca riwayat penerimaan radio';
+  String get k10HistoryTitle => 'Riwayat APRS radio';
 
   @override
-  String get k10UsbHistoryEmpty =>
-      'Radio tidak memiliki catatan penerimaan APRS yang dapat ditampilkan.';
+  String get k10HistoryInbox => 'Kotak masuk';
+
+  @override
+  String get k10HistoryOutbox => 'Kotak keluar';
+
+  @override
+  String get k10HistoryReports => 'Suar dan laporan';
+
+  @override
+  String get k10HistoryAuto => 'Ambil saat tersambung';
+
+  @override
+  String get k10HistoryMinutes => '15 menit terakhir';
+
+  @override
+  String k10HistoryHours(int hours) {
+    return '$hours jam terakhir';
+  }
+
+  @override
+  String get k10HistoryEmpty => 'Belum ada riwayat lokal.';
+
+  @override
+  String get k10HistoryNoTime => 'Waktu radio tidak diketahui';
+
+  @override
+  String get k10HistoryLocal =>
+      'Baca kategori yang dipilih secara manual. Rekaman disimpan di perangkat ini.';
+
+  @override
+  String get k10HistoryFirmware =>
+      'Pembacaan riwayat telah diuji dengan firmware bawaan 8.01.49.';
+
+  @override
+  String get k10HistoryFailed =>
+      'Gagal membaca atau menyimpan riwayat. Periksa mode pemrograman radio, lalu coba lagi.';
 
   @override
   String get k10ChannelAprs => 'Pengaturan APRS kanal memori';
