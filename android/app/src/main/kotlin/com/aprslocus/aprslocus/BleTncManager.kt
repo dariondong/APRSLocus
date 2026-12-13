@@ -85,6 +85,8 @@ class BleTncManager(
         private const val CONNECT_TIMEOUT_MS = 20000L
         /** 默认 ATT MTU 23 → 有效负载 20 字节；协商失败时按此分片。 */
         private const val DEFAULT_WRITE_CHUNK = 20
+        /** 连上后多久没收到任何字节就重订阅一次，再没数据则断开让上层重连。 */
+        private const val NO_DATA_MS = 8_000L
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -97,6 +99,11 @@ class BleTncManager(
     private val found = LinkedHashMap<String, Map<String, Any?>>()
     private var pendingConnect: MethodChannel.Result? = null
     private var connectTimeout: Runnable? = null
+    private var notifyChar: BluetoothGattCharacteristic? = null
+    private var notifyReady = false
+    private var rxSinceConnect = 0L
+    private var resubscribed = false
+    private var noDataWatchdog: Runnable? = null
 
     private var gatt: BluetoothGatt? = null
     private var txChar: BluetoothGattCharacteristic? = null
@@ -316,6 +323,10 @@ class BleTncManager(
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 val wasConnecting = pendingConnect != null
                 connected = false
+                notifyReady = false
+                notifyChar = null
+                noDataWatchdog?.let { main.removeCallbacks(it) }
+                noDataWatchdog = null
                 txChar = null
                 writeChar = null
                 writeQueue.clear()
@@ -396,29 +407,36 @@ class BleTncManager(
             val w = write ?: n
             txChar = n
             writeChar = w
-            try {
-                // 订阅通知：本地开关 + CCCD，两者缺一不可
-                g.setCharacteristicNotification(n, true)
-                n.getDescriptor(CCCD)?.let { d ->
-                    d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                    g.writeDescriptor(d)
-                }
-                // 申请大 MTU：KISS 帧常超 20 字节，不协商就只能分片很多次
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    g.requestMtu(517)
-                }
-            } catch (_: SecurityException) {
+            notifyChar = n
+            notifyReady = false
+            rxSinceConnect = 0L
+            resubscribed = false
+            // 先订阅通知。很多 Android 设备上 setCharacteristicNotification()
+            // 只改本地开关，真正让电台开始推送的是 CCCD 写入 —— 写入是异步的，
+            // 之前没等回调就判 connected，于是出现「连上但永远没数据」。
+            subscribe(g, n)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                try { g.requestMtu(517) } catch (_: SecurityException) {}
             }
-            // 通知/CCCD 是异步写，但成功概率极高；这里直接判成功，
-            // 真收不到字节时用户会在日志里看到「连上但无数据」再排查 UUID。
-            connected = true
-            connectTimeout?.let { main.removeCallbacks(it) }
-            connectTimeout = null
-            emit(mapOf("type" to "state", "state" to "connected"))
-            val r = pendingConnect
-            pendingConnect = null
-            r?.success(true)
-            onLinkChanged()
+            // 部分模块没有 CCCD，subscribe() 会直接 finishConnect；有 CCCD 的
+            // 要等 onDescriptorWrite。兜底 2 秒，避免个别 ROM 不回调。
+            main.postDelayed({
+                if (!notifyReady && gatt === g && pendingConnect != null) finishConnect()
+            }, 2_000L)
+        }
+
+        override fun onDescriptorWrite(
+            g: BluetoothGatt?,
+            descriptor: BluetoothGattDescriptor?,
+            status: Int,
+        ) {
+            if (g == null || g !== gatt || descriptor?.uuid != CCCD) return
+            if (status == BluetoothGatt.GATT_SUCCESS) {
+                finishConnect()
+            } else {
+                failConnect("CCCD_FAILED", "订阅通知失败（$status）")
+                try { g.disconnect() } catch (_: Exception) {}
+            }
         }
 
         override fun onMtuChanged(g: BluetoothGatt?, mtu: Int, status: Int) {
@@ -427,16 +445,35 @@ class BleTncManager(
             }
         }
 
+        override fun onCharacteristicChanged(
+            g: BluetoothGatt,
+            ch: BluetoothGattCharacteristic,
+            value: ByteArray,
+        ) {
+            handleNotification(g, ch, value)
+        }
+
         @Suppress("DEPRECATION")
         override fun onCharacteristicChanged(
             g: BluetoothGatt?,
             ch: BluetoothGattCharacteristic?,
         ) {
+            handleNotification(g, ch, ch?.value)
+        }
+
+        private fun handleNotification(
+            g: BluetoothGatt?,
+            ch: BluetoothGattCharacteristic?,
+            value: ByteArray?,
+        ) {
             if (g == null || g !== gatt) return
             val c = txChar ?: return
             if (ch?.uuid != c.uuid) return
-            val data = ch.value ?: return
+            val data = value ?: return
             if (data.isEmpty()) return
+            rxSinceConnect += data.size
+            noDataWatchdog?.let { main.removeCallbacks(it) }
+            noDataWatchdog = null
             emit(mapOf("type" to "bytes", "data" to data))
         }
 
@@ -474,6 +511,7 @@ class BleTncManager(
             return
         }
         stopScanSilently()
+        val hadGatt = gatt != null
         try {
             gatt?.close()
         } catch (_: Exception) {
@@ -481,6 +519,10 @@ class BleTncManager(
         gatt = null
         txChar = null
         writeChar = null
+        notifyChar = null
+        notifyReady = false
+        noDataWatchdog?.let { main.removeCallbacks(it) }
+        noDataWatchdog = null
         connected = false
         writeQueue.clear()
         writing = false
@@ -502,19 +544,94 @@ class BleTncManager(
         connectTimeout = to
         main.postDelayed(to, CONNECT_TIMEOUT_MS)
         emit(mapOf("type" to "state", "state" to "connecting"))
+        val open = Runnable {
+            if (pendingConnect == null) return@Runnable
+            try {
+                gatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    dev.connectGatt(activity, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    dev.connectGatt(activity, false, gattCallback)
+                }
+            } catch (_: SecurityException) {
+                failConnect("NO_PERMISSION", "缺少蓝牙权限")
+            }
+            if (gatt == null && pendingConnect != null) {
+                failConnect("GATT_FAILED", "无法发起 BLE 连接")
+            }
+        }
+        // 刚 close 过旧连接时立刻 connectGatt 容易拿到 133（GATT_ERROR）；
+        // 隔 150ms 再连明显稳定。首次连接不用等。
+        if (hadGatt) main.postDelayed(open, 150L) else open.run()
+    }
+
+    /** 订阅通知：本地开关 + CCCD；没有 CCCD 的模块直接算连接完成。 */
+    @Suppress("DEPRECATION")
+    private fun subscribe(g: BluetoothGatt, n: BluetoothGattCharacteristic) {
         try {
-            gatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                dev.connectGatt(activity, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
-            } else {
-                @Suppress("DEPRECATION")
-                dev.connectGatt(activity, false, gattCallback)
+            g.setCharacteristicNotification(n, true)
+            val d = n.getDescriptor(CCCD)
+            if (d != null) {
+                val indicate =
+                    (n.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0 &&
+                        (n.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY) == 0
+                d.value = if (indicate) {
+                    BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+                } else {
+                    BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                }
+                g.writeDescriptor(d)
+                return
             }
         } catch (_: SecurityException) {
-            failConnect("NO_PERMISSION", "缺少蓝牙权限")
         }
-        if (gatt == null && pendingConnect != null) {
-            failConnect("GATT_FAILED", "无法发起 BLE 连接")
+        finishConnect()
+    }
+
+    /** CCCD 写入完成（或无 CCCD）后才真正判连接成功，并启动无数据看门狗。 */
+    private fun finishConnect() {
+        if (connected || notifyReady) return
+        notifyReady = true
+        connected = true
+        connectTimeout?.let { main.removeCallbacks(it) }
+        connectTimeout = null
+        emit(mapOf("type" to "state", "state" to "connected"))
+        val r = pendingConnect
+        pendingConnect = null
+        r?.success(true)
+        startNoDataWatchdog()
+        onLinkChanged()
+    }
+
+    /** 连上后 8 秒没有任何字节：先重订阅一次，仍没有数据就断开让上层重连。 */
+    private fun startNoDataWatchdog() {
+        noDataWatchdog?.let { main.removeCallbacks(it) }
+        val g = gatt ?: return
+        val run = object : Runnable {
+            override fun run() {
+                if (!connected || gatt !== g) return
+                if (rxSinceConnect > 0L) return
+                val n = notifyChar
+                if (!resubscribed && n != null) {
+                    resubscribed = true
+                    emit(mapOf("type" to "state", "state" to "connected"))
+                    subscribe(g, n)
+                    main.postDelayed(this, NO_DATA_MS)
+                } else {
+                    // 重订阅后仍收不到：关闭连接，Dart 侧会按自动重连策略再试。
+                    emit(
+                        mapOf(
+                            "type" to "state",
+                            "state" to "closed",
+                            "reason" to "连上但无数据，准备重连",
+                        ),
+                    )
+                    disconnect()
+                }
+            }
         }
+        noDataWatchdog = run
+        main.postDelayed(run, NO_DATA_MS)
     }
 
     private fun failConnect(code: String, msg: String) {
@@ -530,6 +647,10 @@ class BleTncManager(
         pendingConnect?.error("DISCONNECTED", "已断开", null)
         pendingConnect = null
         connected = false
+        notifyReady = false
+        notifyChar = null
+        noDataWatchdog?.let { main.removeCallbacks(it) }
+        noDataWatchdog = null
         mtu = DEFAULT_WRITE_CHUNK
         writeQueue.clear()
         writing = false
