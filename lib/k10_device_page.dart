@@ -7,6 +7,7 @@ import 'k10_tx_card.dart';
 
 import 'k10.dart';
 import 'k10_aprs_settings_page.dart';
+import 'k10_history_page.dart';
 import 'net/tnc.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
@@ -156,6 +157,15 @@ class _K10DevicePageState extends State<K10DevicePage> {
             ),
             const SizedBox(height: 16),
           ],
+          SettingsEntryTile(
+            icon: Icons.history_rounded,
+            title: s.k10HistoryTitle,
+            fallback: [C.blue, C.orange],
+            onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => K10HistoryPage(state: st),
+            )),
+          ),
+          const SizedBox(height: 16),
           _bindCard(s),
           const SizedBox(height: 16),
           if (link.connected && !link.usingUsb) ...[

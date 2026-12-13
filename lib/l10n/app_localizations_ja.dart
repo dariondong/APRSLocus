@@ -3333,10 +3333,43 @@ class AppLocalizationsJa extends AppLocalizations {
       'USB データケーブルを接続し、無線機を USB プログラミングモードにします。USB で設定を読み書きできます。APRS のリアルタイム受信には Bluetooth を使用します。';
 
   @override
-  String get k10UsbHistory => '無線機の受信履歴を読む';
+  String get k10HistoryTitle => '無線機の APRS 履歴';
 
   @override
-  String get k10UsbHistoryEmpty => '表示できる APRS 受信履歴が無線機にありません。';
+  String get k10HistoryInbox => '受信箱';
+
+  @override
+  String get k10HistoryOutbox => '送信箱';
+
+  @override
+  String get k10HistoryReports => 'ビーコンとレポート';
+
+  @override
+  String get k10HistoryAuto => '接続時に履歴を取得';
+
+  @override
+  String get k10HistoryMinutes => '直近15分';
+
+  @override
+  String k10HistoryHours(int hours) {
+    return '直近$hours時間';
+  }
+
+  @override
+  String get k10HistoryEmpty => 'ローカル履歴はまだありません。';
+
+  @override
+  String get k10HistoryNoTime => '無線機の時刻は不明';
+
+  @override
+  String get k10HistoryLocal => '選択した分類を手動で読み込みます。履歴はこの端末に保存されます。';
+
+  @override
+  String get k10HistoryFirmware => '履歴の読み込みは純正ファームウェア 8.01.49 で確認済みです。';
+
+  @override
+  String get k10HistoryFailed =>
+      '履歴を読み込めないか、保存できませんでした。無線機の書き込みモードを確認してから再試行してください。';
 
   @override
   String get k10ChannelAprs => 'メモリーチャンネルの APRS 設定';

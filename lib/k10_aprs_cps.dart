@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'k10_aprs_history.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_tx.dart';
 import 'afsk.dart' show Hdlc;
@@ -67,7 +68,7 @@ class K10AprsSnapshot {
   bool get writable => version == '8.01.49' || version == 'K10V7';
   bool get supportsReboot => version == '8.01.49';
   bool get supportsTx => version == '8.01.49' && !usb;
-  bool get supportsUsbHistory => version == '8.01.49' && usb;
+  bool get supportsUsbChannels => version == '8.01.49' && usb;
 }
 
 typedef _Session = ({String peer, int generation, int nonce, bool usb});
@@ -421,35 +422,50 @@ class K10AprsCps {
         await _hello(session, fix: fix);
       });
 
-  Future<List<K10StoredReport>> readUsbHistory(K10AprsSnapshot snapshot) =>
-      _run((session) async {
-        if (!session.usb || !snapshot.supportsUsbHistory) {
-          throw K10AprsFailure.unsupported;
+  Future<void> readHistory(
+    Iterable<K10HistoryRing> rings, {
+    required void Function(K10HistoryEntry) onEntry,
+    DateTime? since,
+    DateTime? through,
+  }) => _run((session) async {
+    void yieldToTransmit() {
+      if (scheduledTxBusy) throw K10AprsFailure.busy;
+    }
+
+    Future<Uint8List> read(int address, {int count = _blockSize}) =>
+        _readBlock(session, address, count: count, beforeSend: yieldToTransmit);
+
+    if (await _hello(session, beforeSend: yieldToTransmit) != '8.01.49') {
+      throw K10AprsFailure.unsupported;
+    }
+    for (final ring in rings) {
+      for (var slot = 0; slot < K10HistoryRing.slots; slot++) {
+        final address = ring.address + slot * K10HistoryRing.slotSize;
+        final first = await read(address);
+        final header = ByteData.sublistView(first);
+        if (header.getUint32(0, Endian.little) > K10HistoryRing.sequenceMask ||
+            first[20] >= 8) {
+          continue;
         }
-        await _checkSnapshot(session, snapshot);
-        final reports = <K10StoredReport>[];
-        int? newest;
-        for (var slot = 0; slot < 64; slot++) {
-          final page = await _readBlock(session, 0x22000 + slot * 256);
-          final report = decodeK10StoredReport(page);
-          if (report == null) continue;
-          final last = newest;
-          if (last == null ||
-              ((report.sequence - last) & 0x7FFFFFFF) < 0x40000000) {
-            newest = report.sequence;
-          }
-          reports.add(report);
+        final seconds = header.getUint32(4, Endian.little);
+        if ((since != null && seconds < since.millisecondsSinceEpoch ~/ 1000) ||
+            (through != null && seconds > through.millisecondsSinceEpoch ~/ 1000)) {
+          continue;
         }
-        if (newest != null) {
-          final latest = newest;
-          reports.sort(
-            (left, right) => ((latest - left.sequence) & 0x7FFFFFFF).compareTo(
-              (latest - right.sequence) & 0x7FFFFFFF,
-            ),
-          );
+        var page = first;
+        if (first.indexOf(0, K10HistoryRing.frameOffset) < 0) {
+          final tail = await read(address + _blockSize);
+          final current = await read(address, count: 8);
+          if (!_sameBytes(current, first.sublist(0, 8))) continue;
+          page = Uint8List(K10HistoryRing.slotSize)
+            ..setAll(0, first)
+            ..setAll(_blockSize, tail);
         }
-        return reports;
-      });
+        final record = decodeK10HistoryEntry(ring, page);
+        if (record != null) onEntry(record);
+      }
+    }
+  });
 
   Future<K10AprsChannel> readUsbChannel(K10AprsSnapshot snapshot, int number) =>
       _run((session) async {
@@ -489,7 +505,7 @@ class K10AprsCps {
     int number,
   ) async {
     RangeError.checkValueInInterval(number, 1, 999, 'number');
-    if (!session.usb || !snapshot.supportsUsbHistory) {
+    if (!session.usb || !snapshot.supportsUsbChannels) {
       throw K10AprsFailure.unsupported;
     }
     if (!identical(snapshot, _lastSnapshot)) throw K10AprsFailure.conflict;
@@ -643,7 +659,11 @@ class K10AprsCps {
     }
   }
 
-  Future<String> _hello(_Session session, {K10AprsPhoneFix? fix}) async {
+  Future<String> _hello(
+    _Session session, {
+    K10AprsPhoneFix? fix,
+    void Function()? beforeSend,
+  }) async {
     final body = Uint8List(28);
     final view = ByteData.sublistView(body)
       ..setUint16(0, 0x02BC, Endian.little)
@@ -655,7 +675,7 @@ class K10AprsCps {
         Endian.little,
       );
     fix?.writeToHello(view);
-    final reply = await _exchange(session, body, 0x02BD);
+    final reply = await _exchange(session, body, 0x02BD, beforeSend: beforeSend);
     final version = String.fromCharCodes(
       reply
           .sublist(4, 20)
@@ -707,12 +727,14 @@ class K10AprsCps {
     _Session session,
     int address, {
     int count = _blockSize,
+    void Function()? beforeSend,
   }) async {
     final reply = await _exchange(
       session,
       _block(session, address, count),
       0x02C4,
       address: address,
+      beforeSend: beforeSend,
     );
     if (reply.length != 12 + count ||
         ByteData.sublistView(reply).getUint16(8, Endian.little) != count) {

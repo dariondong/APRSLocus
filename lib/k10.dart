@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'k10_aprs_cps.dart';
+import 'k10_aprs_history.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_tx.dart';
 import 'kiss.dart' show Ax25;
@@ -28,20 +29,27 @@ class K10Config {
 
   /// 意外掉线后是否自动重连。
   bool autoReconnect;
+  K10HistoryWindow historyWindow = K10HistoryWindow.off;
 
   K10Config({this.enabled = false, this.autoReconnect = true});
 
   Map<String, dynamic> toJson() => {
     'enabled': enabled,
     'autoReconnect': autoReconnect,
+    'historyMinutes': historyWindow.minutes,
   };
 
   static K10Config fromJson(Object? j) {
     final c = K10Config();
     if (j is! Map) return c;
     if (j['enabled'] is bool) c.enabled = j['enabled'] as bool;
-    if (j['autoReconnect'] is bool)
+    if (j['autoReconnect'] is bool) {
       c.autoReconnect = j['autoReconnect'] as bool;
+    }
+    c.historyWindow = K10HistoryWindow.values.firstWhere(
+      (window) => window.minutes == j['historyMinutes'],
+      orElse: () => K10HistoryWindow.off,
+    );
     return c;
   }
 }
@@ -96,6 +104,128 @@ class K10Link {
   final UvK10Framing _framing = UvK10Framing();
   late final K10AprsCps aprsSettings;
   String? _connectedId;
+  static const _kHistory = 'k10AprsHistoryJson';
+  static const _maxHistoryPerRing = 256;
+  List<K10HistoryEntry> _history = const [];
+  Future<void>? _historyLoad;
+  Future<void>? _historySync;
+  int _historySession = 0;
+  K10AprsFailure? historyFailure;
+
+  List<K10HistoryEntry> get history => _history;
+  bool get historyBusy => _historySync != null;
+
+  Future<void> loadHistory() => _historyLoad ??= _loadHistory();
+
+  Future<void> resetHistory() async {
+    config.historyWindow = K10HistoryWindow.off;
+    _historySession++;
+    await _historySync;
+    await _historyLoad;
+    _history = const [];
+    _historyLoad = null;
+    historyFailure = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kHistory);
+  }
+
+  Future<void> _loadHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = jsonDecode(prefs.getString(_kHistory) ?? '[]');
+      if (raw is List) {
+        _history = List.unmodifiable(
+          raw.map(K10HistoryEntry.fromJson).whereType<K10HistoryEntry>(),
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> syncHistory({K10HistoryRing? ring, Duration? recent}) {
+    if (!connected) return Future.value();
+    final pending = _historySync;
+    if (pending != null) return pending;
+    historyFailure = null;
+    final sync = _readHistory(_historySession, ring, recent).whenComplete(() {
+      _historySync = null;
+      onStateChanged?.call();
+    });
+    _historySync = sync;
+    onStateChanged?.call();
+    return sync;
+  }
+
+  Future<void> _syncRecentHistory(int session) async {
+    await _historySync;
+    if (connected && session == _historySession &&
+        config.historyWindow != K10HistoryWindow.off) {
+      await syncHistory(recent: config.historyWindow.duration);
+    }
+  }
+
+  Future<void> _readHistory(
+    int session,
+    K10HistoryRing? ring,
+    Duration? recent,
+  ) async {
+    await loadHistory();
+    if (!connected || session != _historySession) return;
+    final now = DateTime.now();
+    final records = <K10HistoryEntry>[];
+    try {
+      await aprsSettings.readHistory(
+        ring == null
+            ? [K10HistoryRing.inbox, K10HistoryRing.reports, K10HistoryRing.outbox]
+            : [ring],
+        onEntry: records.add,
+        since: recent == null ? null : now.subtract(recent),
+        through: recent == null ? null : now,
+      );
+    } on K10AprsFailure catch (failure) {
+      historyFailure = failure;
+    } catch (error) {
+      historyFailure = K10AprsFailure.transport;
+      _log('APRS history: $error');
+    }
+    if (records.isEmpty) return;
+    try {
+      final merged = {
+        for (final entry in [..._history, ...records]) entry.key: entry,
+      };
+      if (merged.length == _history.length) return;
+      final sorted = merged.values.toList()
+        ..sort((left, right) => (right.time?.millisecondsSinceEpoch ?? -1)
+            .compareTo(left.time?.millisecondsSinceEpoch ?? -1));
+      final manualKeys = recent == null
+          ? records.map((entry) => entry.key).toSet()
+          : const <String>{};
+      final archive = <K10HistoryEntry>[];
+      for (final category in K10HistoryRing.values) {
+        final entries = sorted.where((entry) => entry.ring == category);
+        final kept = <String>{
+          for (final entry in entries)
+            if (manualKeys.contains(entry.key)) entry.key,
+        };
+        for (final entry in entries) {
+          if (kept.length >= _maxHistoryPerRing) break;
+          kept.add(entry.key);
+        }
+        archive.addAll(entries.where((entry) => kept.contains(entry.key)));
+      }
+      final prefs = await SharedPreferences.getInstance();
+      if (!await prefs.setString(
+        _kHistory,
+        jsonEncode(archive.map((entry) => entry.toJson()).toList()),
+      )) {
+        throw StateError('history persistence failed');
+      }
+      _history = List.unmodifiable(archive);
+    } catch (error) {
+      historyFailure = K10AprsFailure.uncertain;
+      _log('APRS history: $error');
+    }
+  }
+
   K10AprsSnapshot? _autoBeacon;
   DateTime? _lastAutoAttempt;
   K10AprsFailure? _autoBeaconFailure;
@@ -328,10 +458,14 @@ class K10Link {
     }
     connected = true;
     _connectedId = target.id;
+    final historySession = ++_historySession;
     status = K10Status.connected;
     lastError = '';
     _log(usingUsb ? '已连接 ${target.label}，USB 写频' : '已连接 ${target.label}，等待 APRS 帧');
     onStateChanged?.call();
+    if (config.historyWindow != K10HistoryWindow.off) {
+      unawaited(_syncRecentHistory(historySession));
+    }
     return true;
   }
 
@@ -427,7 +561,8 @@ class K10Link {
         final parsed = K10Config.fromJson(jsonDecode(c));
         config
           ..enabled = parsed.enabled
-          ..autoReconnect = parsed.autoReconnect;
+          ..autoReconnect = parsed.autoReconnect
+          ..historyWindow = parsed.historyWindow;
       }
       final d = p.getString(_kDevice);
       if (d != null && d.isNotEmpty) device = TncDevice.fromJson(jsonDecode(d));
@@ -454,6 +589,7 @@ class K10Link {
 
   void dispose() {
     _connectedId = null;
+    _historySession++;
     _autoBeacon = null;
     aprsSettings.linkClosed();
     onSessionEnded?.call();

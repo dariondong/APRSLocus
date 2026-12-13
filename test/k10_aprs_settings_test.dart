@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:aprslocus/k10.dart';
 import 'package:aprslocus/k10_aprs_cps.dart';
+import 'package:aprslocus/k10_aprs_history.dart';
 import 'package:aprslocus/k10_aprs_settings.dart';
 import 'package:aprslocus/k10_aprs_settings_page.dart';
 import 'package:aprslocus/k10_aprs_symbols.dart';
@@ -9,6 +12,7 @@ import 'package:aprslocus/k10_aprs_tx.dart';
 import 'package:aprslocus/afsk.dart' show Hdlc;
 import 'package:aprslocus/k10_tx_card.dart';
 import 'package:aprslocus/k10_device_page.dart';
+import 'package:aprslocus/k10_history_page.dart';
 import 'package:aprslocus/kiss.dart';
 import 'package:aprslocus/models.dart';
 import 'package:aprslocus/net/tnc.dart';
@@ -37,6 +41,7 @@ class _CpsRadio extends K10TestTransport {
   final data = Uint8List(K10AprsConfig.size);
   final channelData = Uint8List(64);
   final attributes = Uint8List(128)..fillRange(0, 128, 0xff);
+  final historyPages = <int, Uint8List>{};
   final commands = <int>[];
   final writes = <int>[];
   final hellos = <Uint8List>[];
@@ -49,6 +54,16 @@ class _CpsRadio extends K10TestTransport {
   bool closeBeforeRebootAck = false;
   bool sendBeacon = false;
   K10AprsConfig? bootConfig;
+
+  void addHistory(K10HistoryRing ring, int slot, int seconds, String line) {
+    final page = Uint8List(256);
+    ByteData.sublistView(page)
+      ..setUint32(0, slot, Endian.little)
+      ..setUint32(4, seconds, Endian.little);
+    page[20] = ring == K10HistoryRing.reports ? 0 : 2;
+    page.setAll(24, Ax25.encodeTnc2(line)!);
+    historyPages[ring.address + slot * K10HistoryRing.slotSize] = page;
+  }
 
   Uint8List _unpackUsb(Uint8List wire) {
     const key = [
@@ -112,14 +127,18 @@ class _CpsRadio extends K10TestTransport {
       expect(command, anyOf(0x02C3, 0x02C5));
       final address = view.getUint32(4, Endian.little);
       final count = view.getUint16(8, Endian.little);
-      expect(count, address == 0 ? 64 : 128);
       final (target, offset) = switch (address) {
         0 when usb => (channelData, 0),
         0x11000 when usb => (attributes, 0),
         0x1E000 => (data, 0),
         0x1E080 => (data, 128),
+        >= 0x22000 && < 0x2E000 when command == 0x02C3 => (
+          historyPages[address & ~0xFF] ?? (Uint8List(256)..fillRange(0, 256, 0xFF)),
+          address & 0xFF,
+        ),
         _ => throw StateError('Unexpected CPS address: $address'),
       };
+      expect(count, address == 0 ? 64 : address >= 0x22000 ? anyOf(8, 128) : 128);
       expect(view.getUint32(12, Endian.little), session);
       if (command == 0x02C5) {
         expect(body.length, 144);
@@ -235,7 +254,7 @@ void main() {
     await link.connect(const TncDevice(id: '36b7:0001:fixture', kind: 'usb'));
     expect(link.usingUsb, isTrue);
     final before = await link.aprsSettings.read();
-    expect(before.supportsUsbHistory, isTrue);
+    expect(before.supportsUsbChannels, isTrue);
     expect(before.supportsTx, isFalse);
     final saved = await link.aprsSettings.save(before, {
       K10AprsField.latitude: '-10.5',
@@ -249,6 +268,110 @@ void main() {
   });
 
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('K10 重连补录按时间过滤，手动读取旧短信并在离线时保留', () async {
+    SharedPreferences.setMockInitialValues({
+      'k10ConfigJson': '{"historyMinutes":15}',
+    });
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final radio = _CpsRadio()
+      ..addHistory(K10HistoryRing.inbox, 0, now - 1200,
+          'N1ABC>APRS::N0CALL   :older message{01')
+      ..addHistory(K10HistoryRing.inbox, 1, now - 60,
+          'N1ABC>APRS::N0CALL   :recent message{02')
+      ..addHistory(K10HistoryRing.reports, 0, now - 70,
+          'N2ABC>APRS:!4512.00N/12015.00E>fixture');
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    final replayed = <String>[];
+    link.onLine = replayed.add;
+    await link.load();
+    expect(link.config.historyWindow, K10HistoryWindow.quarterHour);
+    final synced = Completer<void>();
+    var started = false;
+    link.onStateChanged = () {
+      if (link.historyBusy) started = true;
+      if (started && !link.historyBusy && !synced.isCompleted) synced.complete();
+    };
+    expect(await link.connect(k10TestRadio), isTrue);
+    await synced.future.timeout(const Duration(seconds: 45));
+    expect(link.historyFailure, isNull);
+    expect(link.history.map((entry) => entry.sequence), [0, 1]);
+    expect(link.history.last.message, 'recent message');
+    await link.syncHistory(ring: K10HistoryRing.inbox);
+    expect(link.history.map((entry) => entry.sequence), [0, 1, 0]);
+    expect(link.history.last.message, 'older message');
+    expect(replayed, isEmpty);
+    expect(radio.writes, isEmpty);
+    expect(radio.transmitted, isEmpty);
+    await link.disconnect();
+    final offline = K10Link(transport: K10TestTransport());
+    addTearDown(offline.dispose);
+    await offline.loadHistory();
+    expect(offline.history.map((entry) => entry.key),
+        orderedEquals(link.history.map((entry) => entry.key)));
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
+  testWidgets('K10 历史桌面双栏可离线看短信和信标坐标', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'k10AprsHistoryJson': jsonEncode([
+        [K10HistoryRing.inbox.index, 0, 1700000000, 2, 'N1ABC>APRS::N0CALL   :offline text{01'],
+        [K10HistoryRing.reports.index, 0, 1700000000, 0, 'N2ABC>APRS:!4512.00N/12015.00E>fixture'],
+      ]),
+    });
+    await tester.binding.setSurfaceSize(const Size(1024, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final link = K10Link(transport: K10TestTransport());
+    addTearDown(link.dispose);
+    await tester.pumpWidget(_settingsApp(K10HistoryPage(state: _SettingsState(link))));
+    await tester.pumpAndSettle();
+    expect(find.text('offline text'), findsOneWidget);
+    expect(find.byType(VerticalDivider), findsOneWidget);
+    await tester.tap(find.text('Beacons and reports'));
+    await tester.pumpAndSettle();
+    expect(find.text('45.20000, 120.25000'), findsOneWidget);
+  });
+
+  test('K10 历史读取途中断开时，缓存已满也保留手动读取的旧短信', () async {
+    SharedPreferences.setMockInitialValues({
+      'k10AprsHistoryJson': jsonEncode([
+        for (var index = 0; index < 256; index++)
+          [
+            K10HistoryRing.inbox.index,
+            index,
+            1700001000 - index,
+            2,
+            'N2ABC>APRS::N0CALL   :cached message $index',
+          ],
+      ]),
+    });
+    final radio = _CpsRadio()
+      ..addHistory(K10HistoryRing.inbox, 0, 1700000000,
+          'N1ABC>APRS::N0CALL   :keep after disconnect{01');
+    final answer = radio.onSend!;
+    radio.onSend = (wire) {
+      final body = ByteData.sublistView(wire, 4);
+      if (body.getUint16(0, Endian.little) == 0x02C3 &&
+          body.getUint32(4, Endian.little) == K10HistoryRing.inbox.address + 256) {
+        radio.connected = false;
+        radio.onClosed!();
+        return;
+      }
+      answer(wire);
+    };
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    await link.connect(k10TestRadio);
+    await link.syncHistory(ring: K10HistoryRing.inbox);
+    expect(link.historyFailure, K10AprsFailure.disconnected);
+    expect(link.history, hasLength(256));
+    expect(link.history.last.message, 'keep after disconnect');
+    final offline = K10Link(transport: K10TestTransport());
+    addTearDown(offline.dispose);
+    await offline.loadHistory();
+    expect(offline.history.map((entry) => entry.key),
+        orderedEquals(link.history.map((entry) => entry.key)));
+  });
 
   testWidgets('USB 空信道有独立提示，两组草稿只允许编辑一组', (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -545,6 +668,42 @@ void main() {
     await link.disconnect();
     await cancelled;
     expect(cps.pendingTxCount, 0);
+    expect(radio.transmitted, hasLength(1));
+  });
+
+  test('K10 历史读请求发出前为等待中的发射让路并保留已读记录', () async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio()
+      ..data.setAll(0, txConfig().copyBytes())
+      ..addHistory(
+        K10HistoryRing.inbox, 0, 1700000000,
+        'N1ABC>APRS::N0CALL-7 :retained text{01',
+      );
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    await link.connect(k10TestRadio);
+    final cps = link.aprsSettings;
+    final snapshot = await cps.read();
+    final packet = K10AprsTx.raw(snapshot.config, '>test');
+    final sent = Completer<void>();
+    radio.commands.clear();
+    final answer = radio.onSend!;
+    radio.onSend = (wire) {
+      answer(wire);
+      final request = ByteData.sublistView(wire, 4);
+      if (request.getUint16(0, Endian.little) == 0x02C3 &&
+          request.getUint32(4, Endian.little) == K10HistoryRing.inbox.address) {
+        Timer.run(() => sent.complete(cps.scheduleTransmit(
+          snapshot, packet.bytes,
+          priority: K10TxPriority.manual, allowed: () => true,
+        )));
+      }
+    };
+    await link.syncHistory(ring: K10HistoryRing.inbox);
+    expect(link.historyFailure, K10AprsFailure.busy);
+    expect(link.history.single.message, 'retained text');
+    await sent.future.timeout(const Duration(seconds: 3));
+    expect(radio.commands, [0x02BC, 0x02C3, 0x02BC, 0x02DD]);
     expect(radio.transmitted, hasLength(1));
   });
 

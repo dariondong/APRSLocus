@@ -6215,11 +6215,77 @@ abstract class AppLocalizations {
   /// USB programming and live reception capabilities.
   String get k10UsbHint;
 
-  /// Read the radio's persisted APRS reports.
-  String get k10UsbHistory;
+  /// No description provided for @k10HistoryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台 APRS 历史'**
+  String get k10HistoryTitle;
 
-  /// The radio has no readable stored reports.
-  String get k10UsbHistoryEmpty;
+  /// No description provided for @k10HistoryInbox.
+  ///
+  /// In zh, this message translates to:
+  /// **'收件箱'**
+  String get k10HistoryInbox;
+
+  /// No description provided for @k10HistoryOutbox.
+  ///
+  /// In zh, this message translates to:
+  /// **'发件箱'**
+  String get k10HistoryOutbox;
+
+  /// No description provided for @k10HistoryReports.
+  ///
+  /// In zh, this message translates to:
+  /// **'信标与报告'**
+  String get k10HistoryReports;
+
+  /// No description provided for @k10HistoryAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接后自动补录'**
+  String get k10HistoryAuto;
+
+  /// No description provided for @k10HistoryMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 15 分钟'**
+  String get k10HistoryMinutes;
+
+  /// No description provided for @k10HistoryHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近 {hours} 小时'**
+  String k10HistoryHours(int hours);
+
+  /// No description provided for @k10HistoryEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有本机历史记录。'**
+  String get k10HistoryEmpty;
+
+  /// No description provided for @k10HistoryNoTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'机身时间未知'**
+  String get k10HistoryNoTime;
+
+  /// No description provided for @k10HistoryLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动读取当前分类。记录保存在本机。'**
+  String get k10HistoryLocal;
+
+  /// No description provided for @k10HistoryFirmware.
+  ///
+  /// In zh, this message translates to:
+  /// **'机身历史读取已验证支持原厂 8.01.49。'**
+  String get k10HistoryFirmware;
+
+  /// No description provided for @k10HistoryFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取或保存历史失败。确认电台处于对应写频模式后再试。'**
+  String get k10HistoryFailed;
 
   /// APRS configuration for an existing memory channel.
   String get k10ChannelAprs;

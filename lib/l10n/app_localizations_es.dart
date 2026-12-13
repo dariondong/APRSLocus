@@ -3462,11 +3462,45 @@ class AppLocalizationsEs extends AppLocalizations {
       'Conecta un cable de datos USB y abre la programación USB en la radio. USB permite leer y escribir ajustes. La recepción APRS en directo usa Bluetooth.';
 
   @override
-  String get k10UsbHistory => 'Leer historial de recepción de la radio';
+  String get k10HistoryTitle => 'Historial APRS de la radio';
 
   @override
-  String get k10UsbHistoryEmpty =>
-      'La radio no tiene registros de recepción APRS guardados para mostrar.';
+  String get k10HistoryInbox => 'Recibidos';
+
+  @override
+  String get k10HistoryOutbox => 'Enviados';
+
+  @override
+  String get k10HistoryReports => 'Balizas e informes';
+
+  @override
+  String get k10HistoryAuto => 'Recuperar al conectar';
+
+  @override
+  String get k10HistoryMinutes => 'Últimos 15 min';
+
+  @override
+  String k10HistoryHours(int hours) {
+    return 'Últimas $hours h';
+  }
+
+  @override
+  String get k10HistoryEmpty => 'Aún no hay registros locales.';
+
+  @override
+  String get k10HistoryNoTime => 'Hora de la radio desconocida';
+
+  @override
+  String get k10HistoryLocal =>
+      'Lee manualmente la categoría seleccionada. Los registros se guardan en este dispositivo.';
+
+  @override
+  String get k10HistoryFirmware =>
+      'La lectura del historial se ha verificado con el firmware original 8.01.49.';
+
+  @override
+  String get k10HistoryFailed =>
+      'No se pudo leer o guardar el historial. Comprueba el modo de programación de la radio e inténtalo de nuevo.';
 
   @override
   String get k10ChannelAprs => 'Ajustes APRS de un canal de memoria';

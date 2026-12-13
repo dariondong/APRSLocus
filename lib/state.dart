@@ -6965,6 +6965,12 @@ class AppState extends ChangeNotifier {
       await pkwdwpl.disconnect(manual: false);
     } catch (_) {}
     try {
+      await k10.disconnect(manual: false);
+    } catch (_) {}
+    try {
+      await k10.resetHistory();
+    } catch (_) {}
+    try {
       await nmeaGps.disconnect(manual: false);
     } catch (_) {}
     try {

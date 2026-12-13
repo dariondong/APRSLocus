@@ -69,34 +69,6 @@ class K10AprsInputError implements Exception {
   final K10AprsField field;
 }
 
-typedef K10StoredReport = ({
-  int sequence,
-  DateTime time,
-  int kind,
-  String sender,
-});
-
-K10StoredReport? decodeK10StoredReport(Uint8List page) {
-  if (page.length != 128) return null;
-  final view = ByteData.sublistView(page);
-  final sequence = view.getUint32(0, Endian.little);
-  final kind = page[20];
-  if (sequence > 0x7FFFFFFF || kind >= 8) return null;
-  final sender = String.fromCharCodes(
-    page.sublist(31, 37).map((byte) => byte >> 1),
-  ).trim();
-  if (!RegExp(r'^[A-Z0-9]{1,6}$').hasMatch(sender)) return null;
-  final ssid = (page[37] >> 1) & 15;
-  return (
-    sequence: sequence,
-    time: DateTime.fromMillisecondsSinceEpoch(
-      view.getUint32(4, Endian.little) * 1000,
-    ),
-    kind: kind,
-    sender: ssid == 0 ? sender : '$sender-$ssid',
-  );
-}
-
 class K10AprsChannel {
   K10AprsChannel(this.number, Uint8List bytes)
     : _bytes = Uint8List.fromList(bytes);

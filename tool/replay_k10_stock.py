@@ -16,6 +16,16 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def history_slot(sequence, seconds, kind, info):
+    page = bytearray(256)
+    struct.pack_into('<II', page, 0, sequence, seconds)
+    page[20] = kind
+    frame = (bytes(c << 1 for c in b'APRS  ') + b'\x60'
+             + bytes(c << 1 for c in b'N0CALL') + b'\x63\x03\xf0' + info)
+    page[24:24 + len(frame)] = frame
+    return page
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--research-root', type=Path, required=True)
@@ -150,13 +160,14 @@ def main():
                             image[0x11001] = 5
                             image[64:128] = bytes(64)
                             struct.pack_into('<I', image, 64, 43312500)
-                        image[0x22000:0x26000] = b'\xFF' * 0x4000
-                        for slot, sequence in [(0, 0x7FFFFFFF), (3, 0)]:
-                            address = 0x22000 + slot * 256
-                            struct.pack_into('<II', image, address, sequence, 1700000000)
-                            image[address + 20] = 0
-                            image[address + 31:address + 37] = bytes(byte << 1 for byte in b'N0CALL')
-                            image[address + 37] = 0x62
+                        image[0x22000:0x2E000] = b'\xFF' * 0xC000
+                        for address, sequence, seconds, kind, info in (
+                            (0x22000, 0x7FFFFFFF, 1700000000, 0, b'!4512.00N/12015.00E>old'),
+                            (0x22300, 0, 1700000060, 0, b'!4512.00N/12015.00E>' + b'Z' * 110),
+                            (0x26000, 15, 1700000060, 2, b':N2ABC    :stored hello{42'),
+                            (0x2A000, 3, 1700000060, 2, b':N3ABC    :stored reply{43'),
+                        ):
+                            image[address:address + 256] = history_slot(sequence, seconds, kind, info)
                         initial = bytes(image)
                         machine = connect(image)
                         results[current] = {'commands': [], 'snapshots': []}
@@ -176,13 +187,13 @@ def main():
                         assert command in (0x02BC, 0x02C3, 0x02C5, 0x05DD)
                         if command in (0x02C3, 0x02C5):
                             address, count = struct.unpack_from('<IH', payload)
-                            history_read = (args.usb and command == 0x02C3
-                                            and address in range(0x22000, 0x26000, 256))
+                            history_read = (command == 0x02C3
+                                            and address in range(0x22000, 0x2E000, 128)
+                                            and count in (8, 128))
                             channel_read = args.usb and command == 0x02C3 and address == 0x11000
                             channel_access = args.usb and address == 64 and count == 64
-                            assert channel_access or (
-                                count == 128 and (address in (0x1E000, 0x1E080)
-                                                  or history_read or channel_read))
+                            assert channel_access or history_read or (
+                                count == 128 and (address in (0x1E000, 0x1E080) or channel_read))
                         results[current]['commands'].append(hex(command))
                         if command == 0x05DD:
                             assert not payload

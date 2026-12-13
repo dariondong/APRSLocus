@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:aprslocus/k10_aprs_cps.dart';
+import 'package:aprslocus/k10_aprs_history.dart';
 import 'package:aprslocus/k10_aprs_settings.dart';
 import 'package:aprslocus/tnc_framing.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,13 +99,19 @@ void main() {
           expect(cps.lastSnapshot, same(original));
           snapshot('read', original);
           if (entry.$1 != 'numeric_zero') continue;
+          final recovered = <K10HistoryEntry>[];
+          await cps.readHistory(
+            K10HistoryRing.values,
+            onEntry: recovered.add,
+            since: DateTime.fromMillisecondsSinceEpoch(1700000030000),
+          );
+          expect(recovered.map((entry) => entry.sequence), [0, 15, 3]);
+          expect(recovered.map((entry) => entry.sender), everyElement('N0CALL-1'));
+          expect(recovered[0].position?.lat, closeTo(45.2, 0.00001));
+          expect(recovered[0].info, endsWith(List.filled(110, 'Z').join()));
+          expect(recovered[1].message, 'stored hello');
+          expect(recovered[2].addressee, 'N3ABC');
           if (usb) {
-            final reports = await cps.readUsbHistory(original);
-            expect(reports.map((report) => report.sequence), [0, 0x7FFFFFFF]);
-            expect(
-              reports.map((report) => report.sender),
-              everyElement('N0CALL-1'),
-            );
             final channel = await cps.readUsbChannel(original, 2);
             expect(channel.receive, isFalse);
             expect(
