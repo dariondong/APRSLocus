@@ -119,6 +119,7 @@ jobs:
       - name: Delete old version folders (both buckets)
         env:
           DRY_RUN: ${{ inputs.dry_run }}
+          CUTOFF: ${{ inputs.cutoff }}
         run: |
           set -euo pipefail
           ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
@@ -149,6 +150,19 @@ jobs:
             echo "removed ${v}"
           done
           [ "$failed" = "0" ] || { echo "::error::有旧版本目录删除失败，索引未更新"; exit 1; }
+          # 根目录上的旧版本遗留文件（如旧官网直链的 APRSLocus_2.1.5.apk）也清掉
+          if [ "${DRY_RUN}" != "true" ]; then
+            for target in "${OSS_BUCKET}" "${OSS_HK_BUCKET}"; do
+              if [ "$target" = "${OSS_BUCKET}" ]; then fn=ossgz; else fn=osshk; fi
+              while IFS= read -r key; do
+                [[ "$key" =~ ^oss://[^/]+/APRSLocus_([0-9]+\.[0-9]+\.[0-9]+)[^/]*$ ]] || continue
+                rv="${BASH_REMATCH[1]}"
+                if python3 -c "import sys;t=tuple(map(int,sys.argv[1].split('.')));c=tuple(map(int,sys.argv[2].split('.')));sys.exit(0 if t<c else 1)" "$rv" "$CUTOFF"; then
+                  if "$fn" rm -f "$key"; then echo "removed root ${key}"; else echo "::warning::删除根目录旧文件失败 ${key}"; failed=1; fi
+                fi
+              done < <("$fn" ls "oss://${target}/" --short-format 2>/dev/null || true)
+            done
+          fi
           # 抽查首尾两个目录，确保对象真的删掉了（不能只相信 rm 的返回码）
           for v in "${versions[0]}" "${versions[-1]}"; do
             for target in "${OSS_BUCKET}" "${OSS_HK_BUCKET}"; do
