@@ -1,5 +1,39 @@
 # 更新日志
 
+## [2.2.58] - 2026-12-14
+
+### 新增
+
+- **K10 使用向导**：设备页按「连接电台 → 读取设置 → 启用射频短信 → 试发消息」推进，原有高级发射、中继与网关入口收起。
+- **实时链路拓扑**：显示蓝牙 / USB、原生收包、待发队列、电台接受的发射和最近短信回执；启用网关时在 App 节点旁显示 APRS-IS。
+- **消息发送线路判断**：消息页按实际线路判断能否发送；启用 K10 短信时保留原位置线路，超长或入队失败保留草稿。
+
+### 修复
+
+- 发射记录改为电台接受后再记，气泡区分排队 / 未确认 / 已回执；
+- K10 短信编号避开本机已有编号，回执同时核对发送者与收件呼号。
+
+### 文档
+
+- 六语言向导与诊断文案补齐。
+
+## [2.2.58] - 2026-12-14 (English)
+
+### Added
+
+- **K10 setup guide**: the device page walks through connect → read settings → enable RF messaging → try a message; advanced TX, relay and gateway entries are collapsed.
+- **Live link topology**: shows BLE / USB, native receive, pending queue, radio-accepted transmissions and recent message receipts; APRS-IS appears next to the app node when the gateway is enabled.
+- **Message route check**: the messages page decides sendability from the actual route; K10 messaging keeps the position route, and overlong or enqueue failures keep the draft.
+
+### Fixed
+
+- Transmission records are written after the radio accepts, with bubbles distinguishing queued / unconfirmed / acknowledged;
+- K10 message IDs avoid existing local IDs, and receipts check both sender and recipient callsigns.
+
+### Docs
+
+- Guide and diagnostic text added in all six languages.
+
 ## [2.2.57] - 2026-12-14
 
 ### 修复
