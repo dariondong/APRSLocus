@@ -138,6 +138,7 @@ class MainActivity : FlutterActivity() {
     // 事件协议与 TncManager 一致，Dart 侧当作第三条 TNC 通路接入。
     private var bleTnc: BleTncManager? = null
     private var k10Ble: BleTncManager? = null
+    private var boxBle: BleTncManager? = null
 
     // 外部分享进来的文本（目前只认佳明 LiveTrack 链接）。
     // 为什么要存下来而不是直接发事件：分享**冷启动**也会发生（应用没在运行时
@@ -596,6 +597,10 @@ class MainActivity : FlutterActivity() {
         }
         k10Ble = BleTncManager(this, onLinkChanged = ::refreshBtActive, k10Only = true).also {
             registerBleSerial(BleTncManager.K10_CHANNEL, it)
+        }
+        // 盒子 BLE 串口（NUS）：与 SPP 盒子/其它 BLE 链路都是独立实例。
+        boxBle = BleTncManager(this, onLinkChanged = ::refreshBtActive, boxOnly = true).also {
+            registerBleSerial(BleTncManager.BOX_CHANNEL, it)
         }
 
         // 音频通道（声卡 TNC）：采集 PCM16 上传 / 接收 PCM16 播放
@@ -1562,6 +1567,7 @@ class MainActivity : FlutterActivity() {
         bleHr?.onRequestPermissionsResult(requestCode, grantResults)
         bleTnc?.onRequestPermissionsResult(requestCode, grantResults)
         k10Ble?.onRequestPermissionsResult(requestCode, grantResults)
+        boxBle?.onRequestPermissionsResult(requestCode, grantResults)
         // 导出落盘的存储权限（仅 Android 9 及以下会走到这里）：拿到权限后把
         // 暂存的这次导出补做完。无论允许还是拒绝都要回一次 Result ——
         // 拒绝时 saveToDownloads 会退到私有目录，导出仍然成功，不会被卡住。
@@ -1668,7 +1674,9 @@ class MainActivity : FlutterActivity() {
             usbSerial?.isConnected() == true ||
             k10UsbSerial?.isConnected() == true ||
             bleHr?.isConnected() == true ||
-            bleTnc?.isConnected() == true || k10Ble?.isConnected() == true
+            bleTnc?.isConnected() == true ||
+            k10Ble?.isConnected() == true ||
+            boxBle?.isConnected() == true
         setBtActive(anyActive)
     }
 
@@ -2053,6 +2061,8 @@ class MainActivity : FlutterActivity() {
         bleHr = null
         // BLE TNC：dispose 里停扫描 + disconnect + gatt.close()。
         try {
+            boxBle?.dispose()
+            boxBle = null
             bleTnc?.dispose()
         } catch (_: Exception) {
         }
