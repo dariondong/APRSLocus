@@ -1,5 +1,21 @@
 # 更新日志
 
+## [2.2.57] - 2026-12-14
+
+### 修复
+
+- **K10 蓝牙初始化顺序**：按 GATT 建链 → 发现服务 → MTU 协商 → 订阅通知的顺序初始化；有 CCCD 时以描述符写入成功回调作为连接就绪条件，避免历史补录/读设置的首条 CPS 写入撞上 GATT 忙。
+- MTU 被拒或 2 秒无回调时沿用默认分片继续；连接失败返回阶段与 GATT 状态；重连只处理当前 GATT 实例的回调。
+- **统一自动重连**：意外掉线与保存 APRS 设置触发的重启进入同一流程，8s / 16s / 之后每 32s 尝试，两分钟窗口内连回即恢复接收；USB 重启后可重新进入写频模式并扫描端口。
+
+## [2.2.57] - 2026-12-14 (English)
+
+### Fixed
+
+- **K10 BLE init order**: bring-up now follows GATT connect → service discovery → MTU negotiation → notification subscription; when a CCCD exists, the descriptor-write success callback is the readiness condition, so the first CPS write from history backfill or settings no longer hits a busy GATT.
+- If MTU is rejected or silent for 2 s, the default chunking continues; failures report the stage and GATT status; reconnect only handles callbacks from the current GATT instance.
+- **Unified auto-reconnect**: unexpected drops and the restart after saving APRS settings share one flow — 8 s / 16 s / then every 32 s, stopping after a two-minute window; USB can re-enter programming mode and rescan ports after a restart.
+
 ## [2.2.56] - 2026-12-14
 
 ### 调整
