@@ -5071,7 +5071,7 @@
   "satDelete": "Hapus",
   "satCustom": "Kustom",
   "featureModeTitle": "Mode & fitur",
-  "featureModeDesc": "Mode ringan, mode satelit APRS, dan modul",
+  "featureModeDesc": "Mode standar, ringan, lite, dan satelit APRS serta sakelar modul",
   "featureModes": "Mode",
   "satMode": "Mode satelit APRS",
   "satModeDesc": "Lintasan, Doppler, dan frekuensi satelit; jalur RF memakai jalur satelit (ARISS default).",
@@ -5304,5 +5304,8 @@
   "mapGoogle": "Google Maps",
   "mapOsm": "OpenStreetMap",
   "mapAmap": "AMap",
-  "mapBaidu": "Baidu Maps"
+  "mapBaidu": "Baidu Maps",
+  "featureLight": "Mode ringan",
+  "featureLightDesc": "Peta tetap tampil dengan tab yang lebih ringkas; tanpa panel geser, lapisan mengambang, atau navigasi mengambang.",
+  "featureLightBlocks": "Di mode ringan modul nonaktif; kembali ke mode standar atau klasik untuk memilihnya."
 }

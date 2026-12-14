@@ -11586,7 +11586,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get featureModeTitle => 'Modos y funciones';
 
   @override
-  String get featureModeDesc => 'Modo ligero, modo satélite APRS y módulos';
+  String get featureModeDesc => 'Modos estándar, ligero, lite y satélite APRS, y conmutadores de módulos';
 
   @override
   String get featureModes => 'Modos';
@@ -12332,4 +12332,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mapBaidu => 'Baidu Maps';
+
+  @override
+  String get featureLight => 'Modo ligero';
+
+  @override
+  String get featureLightDesc => 'El mapa permanece en pantalla con pestañas más simples; sin panel arrastrable, capas flotantes ni navegación flotante.';
+
+  @override
+  String get featureLightBlocks => 'En el modo ligero los módulos están desactivados; vuelve al modo estándar o clásico para elegirlos.';
 }

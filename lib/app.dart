@@ -10,6 +10,7 @@ import 'strong_notice_page.dart';
 import 'state.dart';
 import 'home_page.dart';
 import 'hr_alarm.dart';
+import 'light_shell.dart';
 import 'lite_shell.dart';
 import 'shell2.dart';
 import 'satellite_shell.dart';
@@ -77,6 +78,7 @@ class _AppState extends State<App> {
   String _lastMaterial = '';
   String _lastLayout = '';
   bool _lastLite = false;
+  bool _lastLight = false;
   bool _lastSat = false;
   int _lastReloadTick = 0;
   int _lastThemeRevision = 0;
@@ -168,6 +170,8 @@ class _AppState extends State<App> {
     final lay = _state.uiLayout;
     // 精简模式换的是**整个外壳**（HomeShell2 / HomePage ↔ LiteShell），不进 key。
     final lite = _state.liteMode;
+    // 轻便模式也是并列的一整套外壳（LightShell，带地图）。
+    final light = _state.lightMode;
     // APRS 卫星模式也是**并列的一整套外壳**（SatelliteShell），不进 key。
     final sat = _state.satelliteMode;
     final rt = _state.reloadTick;
@@ -183,6 +187,7 @@ class _AppState extends State<App> {
         tc != _lastTheme ||
         lay != _lastLayout ||
         lite != _lastLite ||
+        light != _lastLight ||
         sat != _lastSat ||
         loc != _lastLocale ||
         mat != _lastMaterial ||
@@ -194,6 +199,7 @@ class _AppState extends State<App> {
       _lastMaterial = mat;
       _lastLayout = lay;
       _lastLite = lite;
+      _lastLight = light;
       _lastSat = sat;
       _lastReloadTick = rt;
       _lastThemeRevision = tr;
@@ -548,11 +554,13 @@ class _AppState extends State<App> {
             state: _state,
             child: _state.satelliteMode
                 ? SatelliteShell(state: _state)
-                : C.liteMode
-                    ? LiteShell(state: _state)
-                    : (C.sheetLayout
-                        ? HomeShell2(state: _state)
-                        : HomePage(state: _state)),
+                : _state.lightMode
+                    ? LightShell(state: _state)
+                    : C.liteMode
+                        ? LiteShell(state: _state)
+                        : (C.sheetLayout
+                            ? HomeShell2(state: _state)
+                            : HomePage(state: _state)),
           );
         },
       ),

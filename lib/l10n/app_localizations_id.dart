@@ -11531,7 +11531,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get featureModeTitle => 'Mode & fitur';
 
   @override
-  String get featureModeDesc => 'Mode ringan, mode satelit APRS, dan modul';
+  String get featureModeDesc => 'Mode standar, ringan, lite, dan satelit APRS serta sakelar modul';
 
   @override
   String get featureModes => 'Mode';
@@ -12271,4 +12271,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mapBaidu => 'Baidu Maps';
+
+  @override
+  String get featureLight => 'Mode ringan';
+
+  @override
+  String get featureLightDesc => 'Peta tetap tampil dengan tab yang lebih ringkas; tanpa panel geser, lapisan mengambang, atau navigasi mengambang.';
+
+  @override
+  String get featureLightBlocks => 'Di mode ringan modul nonaktif; kembali ke mode standar atau klasik untuk memilihnya.';
 }

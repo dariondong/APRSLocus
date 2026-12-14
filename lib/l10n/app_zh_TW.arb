@@ -5659,7 +5659,7 @@
   "satDelete": "刪除",
   "satCustom": "自訂",
   "featureModeTitle": "模式與功能",
-  "featureModeDesc": "精簡模式、APRS 衛星模式與模組開關",
+  "featureModeDesc": "標準、輕便、精簡、APRS 衛星模式與模組開關",
   "featureModes": "模式",
   "satMode": "APRS 衛星模式",
   "satModeDesc": "過境、多普勒與衛星頻率；射頻路徑改用衛星路徑（預設 ARISS）。",
@@ -5892,5 +5892,8 @@
   "mapGoogle": "Google 地圖",
   "mapOsm": "OpenStreetMap",
   "mapAmap": "高德地圖",
-  "mapBaidu": "百度地圖"
+  "mapBaidu": "百度地圖",
+  "featureLight": "輕便模式",
+  "featureLightDesc": "地圖常駐、頁籤更簡；比標準模式少掉可拖曳面板、浮層與懸浮導航。",
+  "featureLightBlocks": "輕便模式下模組都關著，換回標準或經典模式再選。"
 }

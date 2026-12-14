@@ -90,6 +90,13 @@ void main() {
     st.setAppMode(AppMode.lite);
     expect(st.appMode, AppMode.lite);
     expect(st.satelliteMode, isFalse);
+    expect(st.lightMode, isFalse);
+
+    st.setAppMode(AppMode.light);
+    expect(st.appMode, AppMode.light);
+    expect(st.liteMode, isFalse);
+    expect(st.satelliteMode, isFalse);
+    expect(st.featureOn('rank'), isFalse);
 
     st.setAppMode(AppMode.classic);
     expect(st.appMode, AppMode.classic);

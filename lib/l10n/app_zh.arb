@@ -1643,7 +1643,13 @@
   "k10HistoryAuto": "连接后自动补录",
   "k10HistoryMinutes": "最近 15 分钟",
   "k10HistoryHours": "最近 {hours} 小时",
-  "@k10HistoryHours": {"placeholders": {"hours": {"type": "int"}}},
+  "@k10HistoryHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "k10HistoryEmpty": "还没有本机历史记录。",
   "k10HistoryNoTime": "机身时间未知",
   "k10HistoryLocal": "手动读取当前分类。记录保存在本机。",
@@ -5758,7 +5764,7 @@
   "satDelete": "删除",
   "satCustom": "自定义",
   "featureModeTitle": "模式与功能",
-  "featureModeDesc": "精简模式、APRS 卫星模式与模块开关",
+  "featureModeDesc": "标准、轻便、精简、APRS 卫星模式与模块开关",
   "featureModes": "模式",
   "satMode": "APRS 卫星模式",
   "satModeDesc": "过境、多普勒与卫星频率；射频路径改用卫星路径（默认 ARISS）。",
@@ -5991,5 +5997,8 @@
   "mapGoogle": "Google 地图",
   "mapOsm": "OpenStreetMap",
   "mapAmap": "高德地图",
-  "mapBaidu": "百度地图"
+  "mapBaidu": "百度地图",
+  "featureLight": "轻便模式",
+  "featureLightDesc": "地图常驻、页签更简；比标准模式少掉可拖拽面板、浮层与悬浮导航。",
+  "featureLightBlocks": "轻便模式下模块都关着，换回标准或经典模式再选。"
 }

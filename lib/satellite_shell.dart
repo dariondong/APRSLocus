@@ -756,6 +756,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
     final modes = <(AppMode, String, IconData)>[
       (AppMode.sheet, s.uiLayoutSheet, Icons.map_rounded),
       (AppMode.classic, s.uiLayoutClassic, Icons.dashboard_rounded),
+      (AppMode.light, s.featureLight, Icons.explore_rounded),
       (AppMode.lite, s.featureLite, Icons.bolt_rounded),
       (AppMode.satellite, s.satMode, Icons.satellite_alt_rounded),
     ];

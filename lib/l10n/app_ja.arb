@@ -5071,7 +5071,7 @@
   "satDelete": "削除",
   "satCustom": "カスタム",
   "featureModeTitle": "モードと機能",
-  "featureModeDesc": "Lite モード、APRS 衛星モード、モジュール",
+  "featureModeDesc": "標準・軽量・簡易・APRS 衛星モードとモジュールの切り替え",
   "featureModes": "モード",
   "satMode": "APRS 衛星モード",
   "satModeDesc": "パス・ドップラー・衛星周波数。RF パスは衛星パス（既定 ARISS）。",
@@ -5304,5 +5304,8 @@
   "mapGoogle": "Google マップ",
   "mapOsm": "OpenStreetMap",
   "mapAmap": "高徳マップ",
-  "mapBaidu": "百度マップ"
+  "mapBaidu": "百度マップ",
+  "featureLight": "軽量モード",
+  "featureLightDesc": "地図を常時表示したまま、タブだけの簡易構成。ドラッグ式パネル・浮層・フローティングナビはありません。",
+  "featureLightBlocks": "軽量モードではモジュールはオフです。標準またはクラシックモードに戻してから選んでください。"
 }

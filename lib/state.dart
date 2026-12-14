@@ -181,7 +181,7 @@ class MsgResend {
 /// 顶层外壳模式：1.0 经典 / 2.0 地图 / 精简 / APRS 卫星。
 ///
 /// 四者**互斥**：`app.dart` 按它选一整套外壳，而不是在同一个外壳里叠开关。
-enum AppMode { classic, sheet, lite, satellite }
+enum AppMode { classic, sheet, lite, light, satellite }
 
 /// K10 参与公共中继/网关还缺哪些条件（界面逐条显示）。
 enum K10WorkMode { custom, radio, bluetoothTnc, offlineDigi, offlineAck, receiveGate, twoWayGate }
@@ -2165,8 +2165,9 @@ class AppState extends ChangeNotifier {
     if (satelliteMode == v) return;
     satelliteMode = v;
     if (v) {
-      // 卫星与精简是并列模式：进卫星就退出精简，并落到 2.0 地图外壳。
+      // 卫星与精简/轻便是并列模式：进卫星就退出它们，并落到 2.0 地图外壳。
       liteMode = false;
+      lightMode = false;
       uiLayout = uiLayoutName(UiLayout.sheet);
     }
     applySavedTheme();
@@ -5571,8 +5572,10 @@ class AppState extends ChangeNotifier {
   /// 别的生效路径）；App 侧的 `_onThemeChange` 会发现 uiLayout 变了并重建。
   void setUiLayout(String v) {
     uiLayout = uiLayoutName(uiLayoutOf(v));
-    // 选了 1.0/2.0 就退出其它顶层模式（卫星/精简是并列的，不叠加）。
+    // 选了 1.0/2.0 就退出其它顶层模式（卫星/精简/轻便是并列的，不叠加）。
     satelliteMode = false;
+    liteMode = false;
+    lightMode = false;
     applySavedTheme();
     persist();
     _notify();
@@ -5580,29 +5583,39 @@ class AppState extends ChangeNotifier {
 
   UiLayout get uiLayoutValue => uiLayoutOf(uiLayout);
 
-  /// 当前顶层模式：卫星 > 精简 > 2.0/1.0。
+  /// 当前顶层模式：卫星 > 精简 > 轻便 > 2.0/1.0。
   AppMode get appMode {
     if (satelliteMode) return AppMode.satellite;
     if (liteMode) return AppMode.lite;
+    if (lightMode) return AppMode.light;
     return uiLayoutValue == UiLayout.sheet ? AppMode.sheet : AppMode.classic;
   }
 
-  /// 切换顶层模式。四个模式互斥：选一个就把另外两个关掉。
+  /// 切换顶层模式。五种模式互斥：选一个就把其它的关掉。
   void setAppMode(AppMode m) {
     if (m == appMode) return;
     if (m == AppMode.classic) {
       satelliteMode = false;
       liteMode = false;
+      lightMode = false;
       uiLayout = uiLayoutName(UiLayout.classic);
     } else if (m == AppMode.sheet) {
       satelliteMode = false;
       liteMode = false;
+      lightMode = false;
       uiLayout = uiLayoutName(UiLayout.sheet);
     } else if (m == AppMode.lite) {
       satelliteMode = false;
+      lightMode = false;
       liteMode = true;
+    } else if (m == AppMode.light) {
+      satelliteMode = false;
+      liteMode = false;
+      lightMode = true;
+      uiLayout = uiLayoutName(UiLayout.sheet);
     } else {
       liteMode = false;
+      lightMode = false;
       satelliteMode = true;
       uiLayout = uiLayoutName(UiLayout.sheet);
     }
@@ -5622,6 +5635,9 @@ class AppState extends ChangeNotifier {
   // 关着。把两组状态合并会导致「开一次精简模式，我调好的模块全丢了」。
   bool liteMode = false;
 
+  /// 轻便模式：与精简并列，但保留地图外壳（[LightShell]）。
+  bool lightMode = false;
+
   /// 被关掉的模块 id（空 = 全部打开）。
   final Set<String> featuresOff = <String>{};
 
@@ -5629,7 +5645,8 @@ class AppState extends ChangeNotifier {
   ///
   /// 精简模式下一律 false —— 调用点只要问这一句就够了，不必每处再写
   /// `liteMode || …`（写漏一处就是「精简模式里还留着一个额外入口」）。
-  bool featureOn(String id) => !liteMode && !featuresOff.contains(id);
+  bool featureOn(String id) =>
+      !liteMode && !lightMode && !featuresOff.contains(id);
 
   bool featureEnabled(AppFeature f) => featureOn(f.id);
 
@@ -5656,8 +5673,11 @@ class AppState extends ChangeNotifier {
   void setLiteMode(bool v) {
     if (liteMode == v) return;
     liteMode = v;
-    // 精简与卫星是并列模式：开精简就退出卫星。
-    if (v) satelliteMode = false;
+    // 精简/轻便/卫星是并列模式：开精简就退出另外两个。
+    if (v) {
+      satelliteMode = false;
+      lightMode = false;
+    }
     applySavedTheme();
     persist();
     _notify();
@@ -5790,6 +5810,7 @@ class AppState extends ChangeNotifier {
     C.material = uiMaterialValue;
     C.layout = uiLayoutValue;
     C.liteMode = liteMode;
+    C.lightMode = lightMode;
     ThemeController.instance.applyColors(
       isDark: darkMode,
       legacyPrimary: themeColorValue,
@@ -7075,6 +7096,7 @@ class AppState extends ChangeNotifier {
     uiMaterial = '';
     uiLayout = '';
     liteMode = false;
+    lightMode = false;
     featuresOff.clear();
     mapType = 'gaode';
     tileCacheOn = true;
@@ -8010,6 +8032,7 @@ class AppState extends ChangeNotifier {
         uiLayoutOf(p.getString('uiLayout') ?? uiLayout),
       );
       liteMode = p.getBool('liteMode') ?? liteMode;
+      lightMode = p.getBool('lightMode') ?? lightMode;
       featuresOff
         ..clear()
         ..addAll(
@@ -8538,6 +8561,7 @@ class AppState extends ChangeNotifier {
     await p.setString('uiMaterial', uiMaterial);
     await p.setString('uiLayout', uiLayout);
     await p.setBool('liteMode', liteMode);
+    await p.setBool('lightMode', lightMode);
     await p.setStringList('featuresOff', featuresOff.toList()..sort());
     await p.setString('mapType', mapType);
     await p.setBool('tileCacheOn', tileCacheOn);

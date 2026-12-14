@@ -11017,7 +11017,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureModeTitle => '模式與功能';
 
   @override
-  String get featureModeDesc => '精簡模式、APRS 衛星模式與模組開關';
+  String get featureModeDesc => '標準、輕便、精簡、APRS 衛星模式與模組開關';
 
   @override
   String get featureModes => '模式';
@@ -11724,6 +11724,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mapBaidu => '百度地图';
+
+  @override
+  String get featureLight => '轻便模式';
+
+  @override
+  String get featureLightDesc => '地图常驻、页签更简；比标准模式少掉可拖拽面板、浮层与悬浮导航。';
+
+  @override
+  String get featureLightBlocks => '轻便模式下模块都关着，换回标准或经典模式再选。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23445,4 +23454,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mapBaidu => '百度地圖';
+
+  @override
+  String get featureLight => '輕便模式';
+
+  @override
+  String get featureLightDesc => '地圖常駐、頁籤更簡；比標準模式少掉可拖曳面板、浮層與懸浮導航。';
+
+  @override
+  String get featureLightBlocks => '輕便模式下模組都關著，換回標準或經典模式再選。';
 }

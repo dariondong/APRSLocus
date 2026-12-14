@@ -11160,7 +11160,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureModeTitle => 'モードと機能';
 
   @override
-  String get featureModeDesc => 'Lite モード、APRS 衛星モード、モジュール';
+  String get featureModeDesc => '標準・軽量・簡易・APRS 衛星モードとモジュールの切り替え';
 
   @override
   String get featureModes => 'モード';
@@ -11872,4 +11872,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mapBaidu => '百度マップ';
+
+  @override
+  String get featureLight => '軽量モード';
+
+  @override
+  String get featureLightDesc => '地図を常時表示したまま、タブだけの簡易構成。ドラッグ式パネル・浮層・フローティングナビはありません。';
+
+  @override
+  String get featureLightBlocks => '軽量モードではモジュールはオフです。標準またはクラシックモードに戻してから選んでください。';
 }

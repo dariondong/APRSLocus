@@ -5071,7 +5071,7 @@
   "satDelete": "Eliminar",
   "satCustom": "Personalizado",
   "featureModeTitle": "Modos y funciones",
-  "featureModeDesc": "Modo ligero, modo satélite APRS y módulos",
+  "featureModeDesc": "Modos estándar, ligero, lite y satélite APRS, y conmutadores de módulos",
   "featureModes": "Modos",
   "satMode": "Modo satélite APRS",
   "satModeDesc": "Pasos, Doppler y frecuencias; la ruta RF usa la ruta satelital (ARISS por defecto).",
@@ -5304,5 +5304,8 @@
   "mapGoogle": "Google Maps",
   "mapOsm": "OpenStreetMap",
   "mapAmap": "AMap",
-  "mapBaidu": "Baidu Maps"
+  "mapBaidu": "Baidu Maps",
+  "featureLight": "Modo ligero",
+  "featureLightDesc": "El mapa permanece en pantalla con pestañas más simples; sin panel arrastrable, capas flotantes ni navegación flotante.",
+  "featureLightBlocks": "En el modo ligero los módulos están desactivados; vuelve al modo estándar o clásico para elegirlos."
 }

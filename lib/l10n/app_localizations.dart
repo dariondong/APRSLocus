@@ -21550,6 +21550,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'百度地图'**
   String get mapBaidu;
+
+  /// No description provided for @featureLight.
+  ///
+  /// In zh, this message translates to:
+  /// **'轻便模式'**
+  String get featureLight;
+
+  /// No description provided for @featureLightDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图常驻、页签更简；比标准模式少掉可拖拽面板、浮层与悬浮导航。'**
+  String get featureLightDesc;
+
+  /// No description provided for @featureLightBlocks.
+  ///
+  /// In zh, this message translates to:
+  /// **'轻便模式下模块都关着，换回标准或经典模式再选。'**
+  String get featureLightBlocks;
 }
 
 class _AppLocalizationsDelegate

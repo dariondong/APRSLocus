@@ -319,6 +319,9 @@ class C {
 
   static bool liteMode = false;
 
+  /// 轻便模式（与精简并列，但保留地图外壳）。
+  static bool lightMode = false;
+
   /// 自动性能模式是否正在生效（由 AppState 按真实帧耗时切换）。
   ///
   /// 这里只存「有没有降级」，不动用户选的 [material]/[layout]：

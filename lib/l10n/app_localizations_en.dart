@@ -12253,4 +12253,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapBaidu => 'Baidu Maps';
+
+  @override
+  String get featureLight => 'Lightweight mode';
+
+  @override
+  String get featureLightDesc => 'Map stays on screen with simpler tabs; no draggable sheet, floating layers or floating nav.';
+
+  @override
+  String get featureLightBlocks => 'Modules are off in lightweight mode; switch back to standard or classic mode to choose them.';
 }

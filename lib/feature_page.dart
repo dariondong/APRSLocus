@@ -52,6 +52,13 @@ class FeaturePage extends StatelessWidget {
         C.slate,
       ),
       (
+        AppMode.light,
+        s.featureLight,
+        s.featureLightDesc,
+        Icons.explore_rounded,
+        C.purple,
+      ),
+      (
         AppMode.lite,
         s.featureLite,
         s.featureLiteDesc,
@@ -204,9 +211,9 @@ class FeaturePage extends StatelessWidget {
       };
 
   Widget _modulesCard(S s) {
-    // 精简模式下模块一律不显示在界面上，开关也就该置灰 —— 留着能点会让人
-    // 以为「点了就回来了」，而下一次冷启动它还是灰的。
-    final lite = state.liteMode;
+    // 精简 / 轻便模式下模块一律不显示在界面上，开关也就该置灰 —— 留着能点
+    // 会让人以为「点了就回来了」，而下一次冷启动它还是灰的。
+    final lite = state.liteMode || state.lightMode;
     Widget row(AppFeature f, String label) => SettingsSwitch(
           label,
           value: state.featureEnabled(f),
@@ -235,7 +242,10 @@ class FeaturePage extends StatelessWidget {
         row(AppFeature.tracks, s.historyTracks),
         row(AppFeature.adif, s.exportAdif),
         row(AppFeature.cloudSync, s.syncTitle),
-        if (lite) SettingsHint(s.featureLiteBlocks),
+        if (lite)
+          SettingsHint(
+            state.lightMode ? s.featureLightBlocks : s.featureLiteBlocks,
+          ),
       ],
     );
   }
