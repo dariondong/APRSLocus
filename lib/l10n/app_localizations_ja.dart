@@ -3322,7 +3322,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get k10AprsRebootSent =>
-      '保存内容を確認し、再起動コマンドを送信しました。無線機がホーム画面に戻ったことを確認してから再接続してください。';
+      '保存内容を確認し、再起動コマンドを送信しました。無線機がホーム画面に戻るまでお待ちください。';
 
   @override
   String get k10AprsRebootUnconfirmed =>

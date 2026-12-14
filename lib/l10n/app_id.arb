@@ -1577,7 +1577,7 @@
   "k10AprsSaved": "Tersimpan dan terverifikasi. Tekan EXIT pada radio untuk kembali ke layar utama dan menerapkan pengaturan.",
   "k10AprsWriteAndReboot": "Simpan dan mulai ulang",
   "k10AprsRebootHint": "Setelah memverifikasi pengaturan, aplikasi meminta radio untuk memulai ulang dan memutus koneksi aktif. Jika memakai posisi ponsel, sinkronkan lagi setelah tersambung kembali.",
-  "k10AprsRebootSent": "Pengaturan terverifikasi dan perintah mulai ulang terkirim. Pastikan radio kembali ke layar utama, lalu sambungkan ulang radio.",
+  "k10AprsRebootSent": "Pengaturan terverifikasi dan perintah mulai ulang terkirim. Tunggu hingga radio kembali ke layar utama.",
   "k10AprsRebootUnconfirmed": "Pengaturan tersimpan. Pengiriman perintah mulai ulang belum terkonfirmasi. Mulai ulang radio secara manual untuk menerapkan pengaturan.",
   "k10UsbHint": "Hubungkan kabel data USB dan buka pemrograman USB pada radio. USB bisa membaca dan menulis pengaturan. Penerimaan APRS langsung memakai Bluetooth.",
   "k10HistoryTitle": "Riwayat APRS radio",

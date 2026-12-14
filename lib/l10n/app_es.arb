@@ -1576,7 +1576,7 @@
   "k10AprsSaved": "Guardado y verificado. Pulsa EXIT en la radio para volver a la pantalla inicial y aplicar los ajustes.",
   "k10AprsWriteAndReboot": "Guardar y reiniciar",
   "k10AprsRebootHint": "Tras verificar los ajustes guardados, la app solicita reiniciar la radio y cierra la conexión actual. Si usas la posición del teléfono, vuelve a sincronizarla al reconectar.",
-  "k10AprsRebootSent": "Ajustes verificados. Orden de reinicio enviada. Comprueba que la radio vuelve a su pantalla de inicio y reconecta la radio.",
+  "k10AprsRebootSent": "Ajustes verificados. Orden de reinicio enviada. Espera a que la radio vuelva a su pantalla de inicio.",
   "k10AprsRebootUnconfirmed": "Ajustes guardados. No se pudo confirmar el envío de la orden de reinicio. Reinicia la radio manualmente para aplicar los ajustes.",
   "k10UsbHint": "Conecta un cable de datos USB y abre la programación USB en la radio. USB permite leer y escribir ajustes. La recepción APRS en directo usa Bluetooth.",
   "k10HistoryTitle": "Historial APRS de la radio",

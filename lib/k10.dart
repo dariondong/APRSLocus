@@ -109,7 +109,7 @@ class K10Link {
   List<K10HistoryEntry> _history = const [];
   Future<void>? _historyLoad;
   Future<void>? _historySync;
-  int _historySession = 0;
+  int _connectionSession = 0;
   K10AprsFailure? historyFailure;
 
   List<K10HistoryEntry> get history => _history;
@@ -119,7 +119,7 @@ class K10Link {
 
   Future<void> resetHistory() async {
     config.historyWindow = K10HistoryWindow.off;
-    _historySession++;
+    _connectionSession++;
     await _historySync;
     await _historyLoad;
     _history = const [];
@@ -146,7 +146,7 @@ class K10Link {
     final pending = _historySync;
     if (pending != null) return pending;
     historyFailure = null;
-    final sync = _readHistory(_historySession, ring, recent).whenComplete(() {
+    final sync = _readHistory(_connectionSession, ring, recent).whenComplete(() {
       _historySync = null;
       onStateChanged?.call();
     });
@@ -157,7 +157,7 @@ class K10Link {
 
   Future<void> _syncRecentHistory(int session) async {
     await _historySync;
-    if (connected && session == _historySession &&
+    if (connected && session == _connectionSession &&
         config.historyWindow != K10HistoryWindow.off) {
       await syncHistory(recent: config.historyWindow.duration);
     }
@@ -169,7 +169,7 @@ class K10Link {
     Duration? recent,
   ) async {
     await loadHistory();
-    if (!connected || session != _historySession) return;
+    if (!connected || session != _connectionSession) return;
     final now = DateTime.now();
     final records = <K10HistoryEntry>[];
     try {
@@ -458,13 +458,13 @@ class K10Link {
     }
     connected = true;
     _connectedId = target.id;
-    final historySession = ++_historySession;
+    final session = ++_connectionSession;
     status = K10Status.connected;
     lastError = '';
     _log(usingUsb ? '已连接 ${target.label}，USB 写频' : '已连接 ${target.label}，等待 APRS 帧');
     onStateChanged?.call();
     if (config.historyWindow != K10HistoryWindow.off) {
-      unawaited(_syncRecentHistory(historySession));
+      unawaited(_syncRecentHistory(session));
     }
     return true;
   }
@@ -493,7 +493,14 @@ class K10Link {
 
   Future<void> rebootAfterAprsSave(K10AprsSnapshot snapshot) async {
     await aprsSettings.rebootAfterSave(snapshot);
-    if (aprsSettings.isCurrent(snapshot)) await disconnect(manual: false);
+    if (!aprsSettings.isCurrent(snapshot)) return;
+    final target = device;
+    final session = _connectionSession;
+    await disconnect(manual: false);
+    if (!snapshot.usb && !connected && !connecting &&
+        session == _connectionSession && identical(device, target)) {
+      onClosed?.call();
+    }
   }
 
   void _onClosed() {
@@ -589,7 +596,7 @@ class K10Link {
 
   void dispose() {
     _connectedId = null;
-    _historySession++;
+    _connectionSession++;
     _autoBeacon = null;
     aprsSettings.linkClosed();
     onSessionEnded?.call();

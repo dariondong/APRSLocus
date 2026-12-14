@@ -4998,6 +4998,7 @@ class AppState extends ChangeNotifier {
   /// 与盒子同理：K10 只是只读接收端，不进入 [enabledSources]，
   /// 否则它会被当成可编排的报文来源（实际上不能发）。
   void adoptK10Link(bool up) {
+    if (up) _stopK10Reconnect();
     if (!up) _rfSessionEnded(srcK10);
     _setLinkUp(srcK10, up);
     _notify();
@@ -5395,7 +5396,10 @@ class AppState extends ChangeNotifier {
   void _plannedLinkChange({required bool disconnecting}) {
     _userDisconnected = disconnecting;
     beaconArmed = false;
-    if (disconnecting) _clearRfSession();
+    if (disconnecting) {
+      _stopK10Reconnect();
+      _clearRfSession();
+    }
   }
 
   void _setLinkUp(String src, bool up) {
@@ -5468,8 +5472,7 @@ class AppState extends ChangeNotifier {
     // 盒子不在 enabledSources 里（它不是报文来源），但同样是「期望连上」的
     // 一条链路 —— 不把它算进来，它掉线之后重连定时器就再也不会重试。
     if (boxOn && !box.connected && !_permanentlyDown(srcBox)) return false;
-    if (k10On && !k10.connected && !_permanentlyDown(srcK10)) return false;
-    return enabledSources.every(
+    return enabledSources.where((s) => s != srcK10).every(
         (s) => isUp(s) || blockedByConflict(s) || _permanentlyDown(s));
   }
 
@@ -6842,6 +6845,8 @@ class AppState extends ChangeNotifier {
   DateTime _lastTx = DateTime.now();
   Timer? _keepaliveTimer;
   Timer? _reconnectTimer;
+  Timer? _k10ReconnectTimer;
+  Timer? _k10ReconnectWindow;
   bool _userDisconnected = false;
 
   /// 用户（或智能体）是否主动断开过 —— 为 true 时自动重连不会把链路拉起来。
@@ -9230,6 +9235,7 @@ class AppState extends ChangeNotifier {
     _simTimer?.cancel();
     _tickTimer?.cancel();
     _keepaliveTimer?.cancel();
+    _stopK10Reconnect();
     _reconnectTimer?.cancel();
     _rxNotifyTimer?.cancel();
     _subSaveTimer?.cancel();
@@ -9268,8 +9274,50 @@ class AppState extends ChangeNotifier {
       // —— 多选模式下只连上一半也要继续补；但被冲突拦下的链路要跳过，
       //    否则永远达不到「都连上」而变成无限重连。
       if (_allExpectedLinksUp) return;
-      _connect();
+      _connect(autoRetry: true);
     });
+  }
+
+  bool get _canRetryK10 => !_disposed && !_userDisconnected &&
+      k10On && k10.config.autoReconnect && !k10.connected &&
+      !_permanentlyDown(srcK10);
+
+  void _stopK10Reconnect() {
+    _k10ReconnectTimer?.cancel();
+    _k10ReconnectTimer = null;
+    _k10ReconnectWindow?.cancel();
+    _k10ReconnectWindow = null;
+  }
+
+  void _startK10Reconnect() {
+    if (!_canRetryK10 || _k10ReconnectWindow != null) return;
+    final device = k10.device;
+    final window = Timer(const Duration(minutes: 2), _stopK10Reconnect);
+    _k10ReconnectWindow = window;
+
+    bool eligible() => identical(_k10ReconnectWindow, window) &&
+        _canRetryK10 && identical(k10.device, device);
+
+    void schedule(int attempt) {
+      if (!identical(_k10ReconnectWindow, window)) return;
+      if (!eligible()) {
+        _stopK10Reconnect();
+        return;
+      }
+      final seconds = [8, 16, 32][attempt.clamp(0, 2)];
+      _k10ReconnectTimer = Timer(Duration(seconds: seconds), () async {
+        if (eligible() && !_connectingAll && !k10.connecting) {
+          try {
+            await _connectK10(allowed: eligible);
+          } catch (error) {
+            if (eligible()) _log(LogLevel.warn, 'K10', '重连失败：$error');
+          }
+        }
+        schedule(attempt + 1);
+      });
+    }
+
+    schedule(0);
   }
 
   /// 把 TNC 链路接入既有报文管线。
@@ -9648,17 +9696,15 @@ class AppState extends ChangeNotifier {
       if (_disposed) return;
       _rfSessionEnded(srcK10);
       _setLinkUp(srcK10, false);
-      final manual = _userDisconnected;
+      final retry = _canRetryK10;
       _log(
-        manual ? LogLevel.info : LogLevel.warn,
+        _userDisconnected ? LogLevel.info : LogLevel.warn,
         'K10',
-        manual ? '已手动断开 K10 Pro' : 'K10 Pro 链路断开，稍后自动重连',
+        retry ? 'K10 Pro 链路断开，稍后自动重连' : 'K10 Pro 链路断开',
       );
       _notify();
       _updateNotification();
-      if (!_userDisconnected && k10.config.autoReconnect) {
-        _scheduleReconnectIfNeeded();
-      }
+      if (retry) _startK10Reconnect();
     };
     k10.onStateChanged = () {
       if (_disposed) return;
@@ -9937,7 +9983,7 @@ class AppState extends ChangeNotifier {
   /// 顺序 await 而不是并发：蓝牙与音频都会占用有限的系统资源，
   /// 并发发起时先成功的那条容易被后一条的初始化打断；
   /// 顺序连接虽然慢一点，但每条的成败都能单独判定与重试。
-  Future<void> _connect() async {
+  Future<void> _connect({bool autoRetry = false}) async {
     // 重入保护：重连定时器、手动点连接、切来源可能在同一瞬间发起，
     // 两次连接会互相拆掉对方刚建好的链路（表现为「刚连上就断」）。
     if (_connectingAll) return;
@@ -9960,7 +10006,7 @@ class AppState extends ChangeNotifier {
       if (pkwdwplOn && !isUp(srcPkwdwpl)) await _connectPkwdwpl();
       if (nmeaGpsOn && !isUp(srcNmeaGps)) await _connectNmeaGps();
       if (boxOn && !box.connected) await _connectBox();
-      if (k10On && !k10.connected) await _connectK10();
+      if (!autoRetry && k10On && !k10.connected) await _connectK10();
     } finally {
       _connectingAll = false;
     }
@@ -10699,9 +10745,10 @@ class AppState extends ChangeNotifier {
   }
 
   /// 自动连接 K10 Pro（只读，不影响 APRS-IS/TNC 的收发）。
-  Future<void> _connectK10() async {
-    if (k10.connected) return;
+  Future<void> _connectK10({bool Function()? allowed}) async {
+    if (k10.connected || k10.connecting) return;
     final conflict = await guardDeviceConnect(srcK10);
+    if (_disposed || allowed?.call() == false) return;
     if (conflict != null) {
       k10.lastError = conflict;
       k10.lastDetail = conflict;
@@ -10710,6 +10757,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     final ok = await k10.connect();
+    if (_disposed) return;
     _setLinkUp(srcK10, ok);
     if (ok) {
       _log(LogLevel.info, 'K10', '已连接 ${k10.device?.label ?? ''}，只读接收 APRS');
