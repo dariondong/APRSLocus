@@ -1,5 +1,25 @@
 # 更新日志
 
+## [2.2.56] - 2026-12-14
+
+### 调整
+
+- **回滚 2.2.54 的 K10 蓝牙链路改动**，恢复 2.2.53 的 BLE 实现（不等待 CCCD、单通知回调、无无数据看门狗与重连延迟），蓝牙链路行为与 2.2.53 一致。
+
+### 文档
+
+- 新增 [APRSlocusBOX 行协议](docs/box-protocol.md)：传输、命令、事件、单位、时序与固件检查清单。
+
+## [2.2.56] - 2026-12-14 (English)
+
+### Changed
+
+- **Reverted the 2.2.54 K10 BLE link changes**, restoring the 2.2.53 BLE implementation (no CCCD wait, single notification callback, no no-data watchdog or reconnect delay); BLE behaviour matches 2.2.53.
+
+### Docs
+
+- Added the [APRSlocusBOX line protocol](docs/box-protocol.md): transport, commands, events, units, timing and a firmware checklist.
+
 ## [2.2.55] - 2026-12-14
 
 ### 新增
