@@ -10,7 +10,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20iOS%20%7C%20Linux%20%7C%20macOS%20%7C%20Web-lightgrey.svg)]()
-[![Version](https://img.shields.io/badge/Version-2.2.55-green.svg)]()
+[![Version](https://img.shields.io/badge/Version-2.2.53-green.svg)]()
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-blueviolet.svg)](https://flutter.dev)
 
 作者：[BG7LZQ (Darion)](https://theez.top) · 官网：[aprslocus.theez.top](https://aprslocus.theez.top/) · 最新版发布：[GitHub Releases](https://github.com/dariondong/APRSLocus/releases)
@@ -31,6 +31,7 @@
 - [📡 信标与符号](#-信标与符号)
 - [⚙️ 技术栈](#️-技术栈)
 - [🗂️ 项目结构](#️-项目结构)
+- [📦 APRSlocusBOX 行协议](docs/box-protocol.md)
 - [🔨 从源码构建](#-从源码构建)
 - [❓ 常见问题](#-常见问题)
 - [🙏 致谢与贡献](#-致谢与贡献)
