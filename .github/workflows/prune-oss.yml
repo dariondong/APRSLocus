@@ -51,6 +51,7 @@ jobs:
       - name: Download indexes and compute removals
         env:
           CUTOFF: ${{ inputs.cutoff }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
@@ -58,7 +59,7 @@ jobs:
           ossgz cp "oss://${OSS_BUCKET}/${OSS_INDEX_KEY}" /tmp/index_gz.json -f
           osshk cp "oss://${OSS_HK_BUCKET}/${OSS_INDEX_KEY}" /tmp/index_hk.json -f
           python3 - <<'PY'
-          import json, os, re
+          import json, os, re, urllib.request
           cutoff = tuple(int(x) for x in os.environ['CUTOFF'].strip().lstrip('v').split('.'))
           if len(cutoff) != 3:
               raise SystemExit('cutoff 必须是 x.y.z')
@@ -66,7 +67,7 @@ jobs:
               m = re.match(r'v?(\d+)\.(\d+)\.(\d+)', tag or '')
               return tuple(int(x) for x in m.groups()) if m else None
           docs = {}
-          removed = set()
+          index_tags = set()
           for name in ('gz', 'hk'):
               with open(f'/tmp/index_{name}.json', encoding='utf-8') as f:
                   data = json.load(f)
@@ -74,7 +75,33 @@ jobs:
               for r in data:
                   v = ver(r.get('tag_name'))
                   if v and v < cutoff:
-                      removed.add(r['tag_name'])
+                      index_tags.add(r['tag_name'])
+          # 索引里可能已经没有旧条目（上次清理到一半），所以再从 GitHub Releases 取
+          # 全部 tag 作为并集，保证遗留的 downloads/<ver>/ 目录也能被删掉。
+          gh_tags = set()
+          repo = os.environ.get('GITHUB_REPOSITORY', 'dariondong/APRSLocus')
+          page = 1
+          while True:
+              req = urllib.request.Request(
+                  f'https://api.github.com/repos/{repo}/releases?per_page=100&page={page}',
+                  headers={'Authorization': 'Bearer ' + os.environ.get('GH_TOKEN', ''),
+                           'User-Agent': 'prune-oss', 'Accept': 'application/vnd.github+json'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  batch = json.load(r)
+              if not batch:
+                  break
+              for rel in batch:
+                  t = rel.get('tag_name') or ''
+                  v = ver(t)
+                  if v and v < cutoff:
+                      gh_tags.add(t)
+              if len(batch) < 100:
+                  break
+              page += 1
+          all_tags = index_tags | gh_tags
+          with open('/tmp/remove.txt', 'w', encoding='utf-8') as f:
+              for t in sorted(all_tags, key=lambda t: ver(t) or (0, 0, 0)):
+                  f.write(t.lstrip('v') + '\n')
           keep = {}
           for name, data in docs.items():
               pruned = [r for r in data if not (ver(r.get('tag_name')) and ver(r.get('tag_name')) < cutoff)]
@@ -83,10 +110,9 @@ jobs:
                   json.dump(pruned, f, ensure_ascii=False, indent=2)
                   f.write('\n')
               print(f'{name}: {len(data)} -> {len(pruned)} versions')
-          with open('/tmp/remove.txt', 'w', encoding='utf-8') as f:
-              for t in sorted(removed, key=lambda t: ver(t) or (0, 0, 0)):
-                  f.write(t + '\n')
-          print(f'remove {len(removed)} versions below {os.environ["CUTOFF"]}: {sorted(removed, key=lambda t: ver(t) or (0,0,0))[:5]} ... {sorted(removed, key=lambda t: ver(t) or (0,0,0))[-3:]}')
+          ordered = sorted(all_tags, key=lambda t: ver(t) or (0, 0, 0))
+          print(f'delete {len(ordered)} versions below {os.environ["CUTOFF"]}: {ordered[:5]} ... {ordered[-3:]}')
+          print('index had', len(index_tags), '| GitHub releases add', len(gh_tags - index_tags))
           print('latest kept:', keep['gz'][0]['tag_name'] if keep['gz'] else '(none)')
           PY
 
@@ -104,6 +130,10 @@ jobs:
             echo "dry-run: skip delete"
             exit 0
           fi
+          if [ "${#versions[@]}" -eq 0 ]; then
+            echo "没有需要删除的旧版本；只同步索引"
+            exit 0
+          fi
           failed=0
           for v in "${versions[@]}"; do
             for target in "${OSS_BUCKET}" "${OSS_HK_BUCKET}"; do
@@ -119,6 +149,15 @@ jobs:
             echo "removed ${v}"
           done
           [ "$failed" = "0" ] || { echo "::error::有旧版本目录删除失败，索引未更新"; exit 1; }
+          # 抽查首尾两个目录，确保对象真的删掉了（不能只相信 rm 的返回码）
+          for v in "${versions[0]}" "${versions[-1]}"; do
+            for target in "${OSS_BUCKET}" "${OSS_HK_BUCKET}"; do
+              if [ "$target" = "${OSS_BUCKET}" ]; then fn=ossgz; else fn=osshk; fi
+              left=$("$fn" ls "oss://${target}/downloads/${v}/" --short-format 2>/dev/null | grep -c '^oss://' || true)
+              echo "leftover check ${target}/downloads/${v}: ${left}"
+              [ "$left" = "0" ] || { echo "::error::${target}/downloads/${v}/ 仍有对象残留"; exit 1; }
+            done
+          done
 
       - name: Upload pruned indexes (both buckets)
         env:
