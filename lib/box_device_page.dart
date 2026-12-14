@@ -381,7 +381,9 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         ),
         child: Row(children: [
           Icon(
-            d.isBluetooth ? Icons.bluetooth_rounded : Icons.usb_rounded,
+            (d.isBluetooth || d.isBle)
+                ? Icons.bluetooth_rounded
+                : Icons.usb_rounded,
             size: 16,
             color: usedByOther ? C.greyLight : (selected ? C.indigo : C.grey),
           ),

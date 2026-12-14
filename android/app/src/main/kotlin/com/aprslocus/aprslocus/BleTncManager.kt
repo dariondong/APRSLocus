@@ -56,11 +56,14 @@ class BleTncManager(
     /** 链路状态变化 → MainActivity 重算前台服务 connectedDevice 声明。 */
     private val onLinkChanged: () -> Unit,
     private val k10Only: Boolean = false,
+    /** APRSlocusBOX 蓝牙串口（NUS 服务）；与 K10 一样是独立通道/独立实例。 */
+    private val boxOnly: Boolean = false,
 ) {
     companion object {
         const val METHOD_CHANNEL = "com.aprslocus/bletnc"
         const val EVENT_CHANNEL = "com.aprslocus/bletnc_events"
         const val K10_CHANNEL = "com.aprslocus/k10ble"
+        const val BOX_CHANNEL = "com.aprslocus/blebox"
 
         /** 权限请求码：不得与其它所有请求码冲突（TNC 0x7A31、PKWDWPL
          * 0x7A32、BOX 0x7A33、GPS 0x7A34、心率带 4919、定位 100…）。 */
@@ -80,6 +83,15 @@ class BleTncManager(
         private val CCCD: UUID =
             UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
+        /** APRSlocusBOX 固件广播的 BLE 串口（Nordic UART Service）。 */
+        private val NUS_SERVICE: UUID =
+            UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e")
+        private val NUS_RX: UUID =
+            UUID.fromString("6e400002-b5a3-f393-e0a9-e50e24dcca9e")
+        private val NUS_TX: UUID =
+            UUID.fromString("6e400003-b5a3-f393-e0a9-e50e24dcca9e")
+        private const val BOX_NAME = "APRSlocusBOX"
+
         /** 扫描时长：BLE 广播通常几百毫秒一轮，6 秒足够发现附近电台。 */
         private const val SCAN_MS = 6000L
         /** 连接超时（发现服务 + 订阅完成才算成功）。 */
@@ -91,7 +103,11 @@ class BleTncManager(
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private val permissionRequest = if (k10Only) 4921 else PERM_REQUEST
+    private val permissionRequest = when {
+        k10Only -> 4921
+        boxOnly -> 4922
+        else -> PERM_REQUEST
+    }
     private var sink: EventChannel.EventSink? = null
     private var scanner: BluetoothLeScanner? = null
     private var scanning = false
@@ -225,6 +241,13 @@ class BleTncManager(
             } == true
             val namedK10 = name?.contains("K10", ignoreCase = true) == true
             if (k10Only != (advertisesK10 || namedK10)) return
+            if (boxOnly) {
+                val advertisesNus = result.scanRecord?.serviceUuids?.any {
+                    it.uuid == NUS_SERVICE
+                } == true
+                val namedBox = name?.contains(BOX_NAME, ignoreCase = true) == true
+                if (!advertisesNus && !namedBox) return
+            }
             val key = dev.address
             val priorRssi = (found[key]?.get("rssi") as? Number)?.toInt() ?: Int.MIN_VALUE
             if (result.rssi <= priorRssi && found.containsKey(key)) return
@@ -290,8 +313,13 @@ class BleTncManager(
         // walkie-talkie（RT-950 Pro）排前面，其余按信号强度降序
         val list = found.values.sortedWith(
             compareByDescending<Map<String, Any?>> {
-                (it["name"] as String).contains("walkie", ignoreCase = true) ||
-                    (it["name"] as String).contains("talkie", ignoreCase = true)
+                val n = it["name"] as String
+                if (boxOnly) {
+                    n.contains(BOX_NAME, ignoreCase = true)
+                } else {
+                    n.contains("walkie", ignoreCase = true) ||
+                        n.contains("talkie", ignoreCase = true)
+                }
             }.thenByDescending { (it["rssi"] as? Number)?.toInt() ?: Int.MIN_VALUE }
         )
         r.success(list)
@@ -392,6 +420,44 @@ class BleTncManager(
                 txChar = notify
                 writeChar = write
                 startK10Mtu(g)
+                return@dispatchGattCallback
+            }
+            if (boxOnly) {
+                val svc = g.getService(NUS_SERVICE)
+                val notify = svc?.getCharacteristic(NUS_TX)?.takeIf {
+                    it.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
+                }
+                val write = svc?.getCharacteristic(NUS_RX)?.takeIf {
+                    it.properties and
+                        (BluetoothGattCharacteristic.PROPERTY_WRITE or
+                            BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
+                }
+                if (notify == null || write == null) {
+                    failConnect("NOT_BOX", "未找到 APRSlocusBOX 的 BLE 串口服务（NUS 6E400001/2/3）")
+                    try { g.disconnect() } catch (_: Exception) {}
+                    return@dispatchGattCallback
+                }
+                txChar = notify
+                writeChar = write
+                try {
+                    // 订阅通知（手机 ← 盒子），再申请大 MTU 减少分片。
+                    g.setCharacteristicNotification(notify, true)
+                    notify.getDescriptor(CCCD)?.let { d ->
+                        val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            g.writeDescriptor(d, value)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            d.value = value
+                            g.writeDescriptor(d)
+                        }
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        g.requestMtu(517)
+                    }
+                } catch (_: SecurityException) {
+                }
+                finishConnect()
                 return@dispatchGattCallback
             }
             if (k10Service != null) {

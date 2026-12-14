@@ -61,9 +61,12 @@ TncTransport createPkwdwplTransport() {
 
 /// APRSlocusBOX（小盒子）的传输层。
 ///
-/// 与 TNC 一样**同时支持蓝牙 SPP 与 USB-OTG 串口**（盒子的两种线都可以），
-/// 由 [TncAutoTransport] 按绑定设备的 `kind` 自动选路。差别只在通道名 ——
+/// 与 TNC 一样**同时支持蓝牙 SPP、BLE 串口与 USB-OTG 串口**，由
+/// [TncAutoTransport] 按绑定设备的 `kind` 自动选路。差别只在通道名 ——
 /// 原生侧是**独立实例**（独立 socket），所以「管盒子」不会打断正在收发的 TNC。
+///
+/// BLE 走 APRSlocusBOX 固件的 NUS 串口（广播名 `APRSlocusBOX`）：ESP32-C3
+/// 只有 BLE、没有经典蓝牙 SPP，这条是它不用 USB 线的无线通路。
 TncTransport createBoxTransport() {
   if (kIsWeb) return TncDesktopSerial();
   switch (defaultTargetPlatform) {
@@ -74,6 +77,7 @@ TncTransport createBoxTransport() {
           methodChannel: 'com.aprslocus/box',
           eventChannel: 'com.aprslocus/box_events',
         ),
+        ble: TncNativeBle(channel: 'com.aprslocus/blebox'),
         usb: TncNativeUsb(),
       );
     default:
