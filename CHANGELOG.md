@@ -1,5 +1,21 @@
 # 更新日志
 
+## [2.2.59] - 2026-12-14
+
+### 新增
+
+- **APRSlocusBOX 支持 BLE 串口（NUS）**：只有 BLE、没有经典蓝牙 SPP 的盒子（首款 FoloToy AI Passport / ESP32-C3）可不用 USB 线直接连手机。
+- Android 新增盒子专用 BLE 扫描（广播名含 `APRSlocusBOX` 或带 NUS 服务 UUID 优先）、NUS 写/通知特征、MTU 517 与独立 `com.aprslocus/blebox` 通道，不影响 TNC / K10 蓝牙。
+- 设备列表合并 BLE 扫描结果；盒子行协议不变。iOS 本次仍只有 USB / SPP。
+
+## [2.2.59] - 2026-12-14 (English)
+
+### Added
+
+- **APRSlocusBOX BLE serial (NUS)**: boxes with BLE but no classic SPP (first: FoloToy AI Passport / ESP32-C3) can connect to the phone without a USB cable.
+- Android adds box-only BLE scanning (prefer advertised name containing `APRSlocusBOX` or the NUS service UUID), NUS write/notify characteristics, MTU 517 and an isolated `com.aprslocus/blebox` channel; TNC and K10 BLE are unaffected.
+- Device list merges BLE scan results; the box line protocol is unchanged. iOS still uses USB / SPP only.
+
 ## [2.2.58] - 2026-12-14
 
 ### 新增

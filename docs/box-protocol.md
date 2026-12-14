@@ -9,13 +9,15 @@
 
 | 项目 | 约定 |
 |---|---|
-| 物理通道 | 蓝牙 SPP（串口透传）、USB CDC / USB-OTG 串口、桌面串口 |
+| 物理通道 | 蓝牙 SPP（串口透传）、BLE NUS（Android，盒子固件 v1.2.0+）、USB CDC / USB-OTG 串口、桌面串口 |
 | 串口参数 | `115200 8N1`，无流控（蓝牙 SPP 无波特率概念） |
 | 编码 | UTF-8；解析失败的行按字节丢弃，不应崩溃 |
 | 行结束 | 发送方以 `\n` 结束；接收方遇到 `\n` 或 `\r` 都断行 |
 | 空行 | 忽略 |
 | 单行长度 | 建议 ≤ 159 字节（固件缓冲上限）；客户端超长行按 512 字节保护 |
 | 大小写 | 命令关键字与事件类型大写；呼号、备注保持原样 |
+
+BLE NUS 服务：`6E400001-B5A3-F393-E0A9-E50E24DCCA9E`；写特征 `6E400002-…`，通知特征 `6E400003-…`；广播名含 `APRSlocusBOX`，MTU 185。
 
 盒子与手机是**主从式**：手机发命令，盒子回配置行、`EVT` 事件与少量回执。
 一条命令不保证有回执；需要结果时以配置回读或 `EVT` 为准。
@@ -201,7 +203,7 @@ EVT <KIND> [<text>]
 | 协议实现 / 命令方法 | `lib/box.dart` → `BoxLink` |
 | 行拆包 | `lib/box.dart` → `BoxLineSplitter` |
 | 传输选择 | `lib/net/tnc_io.dart` → `createBoxTransport()` |
-| Android 通道常量 | `android/.../TncManager.kt`：`com.aprslocus/box` / `com.aprslocus/box_events` |
+| Android 通道常量 | `android/.../TncManager.kt`：`com.aprslocus/box` / `com.aprslocus/box_events`；BLE NUS：`com.aprslocus/blebox`（`BleTncManager.boxOnly`） |
 | 设备页 UI | `lib/box_device_page.dart` |
 | 自动推送节流 | `lib/state.dart`（APP/TEL 5s、NEAR 15s、POS 15s） |
 
