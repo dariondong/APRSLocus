@@ -1,5 +1,29 @@
 # 更新日志
 
+## [2.2.55] - 2026-12-14
+
+### 新增
+
+- **轻便模式**：与精简模式并列，但保留地图。地图常驻 + 底部细页签（地图 / 台站 / 消息 / 报文 / 设置），去掉标准模式的可拖拽面板、浮层顶栏与悬浮导航。
+- 设置 → 功能 → 模式中可选；卫星模式切换面板同步加入。
+- 轻便模式同样隐藏附加模块，切回标准 / 经典后恢复；选择会保存并进入备份。
+
+### 修复
+
+- K10 Pro 蓝牙「连上但没数据」（随 2.2.54 已发）：等 CCCD 订阅完成再判连接、兼容 Android 13+ 通知回调、8 秒无数据自动重订阅并重连。
+
+## [2.2.55] - 2026-12-14 (English)
+
+### Added
+
+- **Lightweight mode**: sits next to lite mode but keeps the map. Map stays on screen with a slim bottom tab bar (map / stations / messages / packets / settings); no draggable sheet, floating top bar or floating navigation from standard mode.
+- Selectable in Settings → Features → Modes; also added to the satellite mode switcher.
+- Modules are hidden in lightweight mode too and come back when switching to standard / classic; the choice is persisted and included in backups.
+
+### Fixed
+
+- K10 Pro BLE "connected but no data" (shipped in 2.2.54): wait for CCCD subscription, support Android 13+ notification callbacks, re-subscribe and reconnect after 8 s of silence.
+
 ## [2.2.54] - 2026-12-14
 
 ### 修复
