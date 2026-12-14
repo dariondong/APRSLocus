@@ -41,6 +41,17 @@ class _Radio extends K10TestTransport {
         ByteData.sublistView(response)
           ..setUint32(4, address, Endian.little)
           ..setUint16(8, 128, Endian.little);
+      } else if (command == 0x02C5) {
+        final address = request.getUint32(4, Endian.little);
+        final offset = address - K10AprsConfig.address;
+        data.setRange(offset, offset + 128, wire, 20);
+        response = Uint8List(8);
+        ByteData.sublistView(response).setUint32(4, address, Endian.little);
+      } else if (command == 0x05DD) {
+        rebootRequests++;
+        available = false;
+        onTxAck!(wire.length);
+        return;
       } else {
         response = Uint8List(8);
         if (command == 0x02DD) {
@@ -66,6 +77,21 @@ class _Radio extends K10TestTransport {
   final transmitted = <List<int>>[];
   final _firstTransmission = Completer<void>();
   void Function()? afterHello;
+  int connectionAttempts = 0;
+  int rebootRequests = 0;
+  bool available = true;
+
+  @override
+  Future<String?> connect(TncDevice device) async {
+    connectionAttempts++;
+    if (!available) return 'connect-timeout';
+    return super.connect(device);
+  }
+
+  void dropConnection() {
+    connected = false;
+    onClosed!();
+  }
 
   Future<void> waitForTransmission() async {
     await _firstTransmission.future.timeout(const Duration(seconds: 8));
@@ -440,6 +466,120 @@ void main() {
     state.adoptK10Link(true);
     expect(state.rxActive, isTrue);
     expect(state.igateRfUp, isTrue);
+  });
+
+  testWidgets('K10 自动重连会继续重试，恢复后可接收且退避重置', (tester) async {
+    final radio = _Radio();
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    try {
+      await tester.pump();
+      state.enabledSources.clear();
+      link.config.enabled = true;
+      expect(await link.connect(k10TestRadio), isTrue);
+      state.adoptK10Link(true);
+
+      radio.available = false;
+      radio.dropConnection();
+      expect(state.isUp(AppState.srcK10), isFalse);
+      await tester.pump(const Duration(seconds: 7));
+      expect(radio.connectionAttempts, 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(radio.connectionAttempts, 2);
+      expect(link.connected, isFalse);
+
+      radio.available = true;
+      await tester.pump(const Duration(seconds: 16));
+      expect(radio.connectionAttempts, 3);
+      expect(state.isUp(AppState.srcK10), isTrue);
+      radio.receiveRf(Ax25.encodeUi(
+        source: 'N1ABC',
+        dest: 'APRS',
+        info: '>back after reconnect',
+      ));
+      expect(link.rxNativeFrames, 1);
+      expect(state.packets.first.raw, 'N1ABC>APRS:>back after reconnect');
+
+      radio.dropConnection();
+      await tester.pump(const Duration(seconds: 8));
+      expect(radio.connectionAttempts, 4);
+      expect(state.isUp(AppState.srcK10), isTrue);
+
+      radio.dropConnection();
+      link.config.autoReconnect = false;
+      await tester.pump(const Duration(seconds: 8));
+      expect(radio.connectionAttempts, 4);
+      expect(link.connected, isFalse);
+    } finally {
+      state.dispose();
+    }
+  });
+
+  testWidgets('K10 保存 APRS 后重启，蓝牙恢复时自动连回', (tester) async {
+    final radio = _Radio();
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    try {
+      await tester.pump();
+      state.enabledSources.clear();
+      link.config.enabled = true;
+      expect(await link.connect(k10TestRadio), isTrue);
+      state.adoptK10Link(true);
+
+      final reading = link.aprsSettings.read();
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      final original = await reading;
+      final saving = link.aprsSettings.save(original, {
+        K10AprsField.comment: 'saved before restart',
+      });
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      final saved = await saving;
+      expect(saved.config.value(K10AprsField.comment), 'saved before restart');
+      final rebooting = link.rebootAfterAprsSave(saved);
+      await tester.pump(const Duration(seconds: 1));
+      await rebooting;
+      expect(radio.rebootRequests, 1);
+      expect(link.aprsSettings.lastSnapshot, isNull);
+      expect(state.isUp(AppState.srcK10), isFalse);
+
+      await tester.pump(const Duration(seconds: 8));
+      expect(radio.connectionAttempts, 2);
+      expect(link.connected, isFalse);
+      radio.available = true;
+      await tester.pump(const Duration(seconds: 16));
+      expect(radio.connectionAttempts, 3);
+      expect(state.isUp(AppState.srcK10), isTrue);
+    } finally {
+      state.dispose();
+    }
+  });
+
+  testWidgets('K10 电台持续离线时，两分钟后停止发起重连', (tester) async {
+    final radio = _Radio();
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    try {
+      await tester.pump();
+      state.enabledSources.clear();
+      link.config.enabled = true;
+      expect(await link.connect(k10TestRadio), isTrue);
+      state.adoptK10Link(true);
+      radio.available = false;
+      radio.dropConnection();
+      for (final delay in [8, 16, 32, 32]) {
+        await tester.pump(Duration(seconds: delay));
+      }
+      expect(radio.connectionAttempts, 5);
+      await tester.pump(const Duration(minutes: 2));
+      expect(radio.connectionAttempts, 5);
+      expect(link.connected, isFalse);
+    } finally {
+      state.dispose();
+    }
   });
 
   test('K10 离线中继预设与双向网关互斥，WIDE1-1 默认', () async {

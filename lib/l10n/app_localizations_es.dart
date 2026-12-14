@@ -3451,7 +3451,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10AprsRebootSent =>
-      'Ajustes verificados. Orden de reinicio enviada. Comprueba que la radio vuelve a su pantalla de inicio y reconecta la radio.';
+      'Ajustes verificados. Orden de reinicio enviada. Espera a que la radio vuelva a su pantalla de inicio.';
 
   @override
   String get k10AprsRebootUnconfirmed =>

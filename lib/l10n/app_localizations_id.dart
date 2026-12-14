@@ -3433,7 +3433,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10AprsRebootSent =>
-      'Pengaturan terverifikasi dan perintah mulai ulang terkirim. Pastikan radio kembali ke layar utama, lalu sambungkan ulang radio.';
+      'Pengaturan terverifikasi dan perintah mulai ulang terkirim. Tunggu hingga radio kembali ke layar utama.';
 
   @override
   String get k10AprsRebootUnconfirmed =>

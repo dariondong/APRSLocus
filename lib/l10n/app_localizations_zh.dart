@@ -3284,7 +3284,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '读回校验通过后，APP 会请求电台重启以应用设置，当前连接会断开。选择手机位置时，重连后请重新同步定位。';
 
   @override
-  String get k10AprsRebootSent => '已校验保存并发送重启命令。请确认电台回到主屏，再连接电台。';
+  String get k10AprsRebootSent => '已校验保存并发送重启命令。请等待电台回到主屏。';
 
   @override
   String get k10AprsRebootUnconfirmed => '设置已保存。重启命令的发送未确认，请手动重启电台以应用设置。';
@@ -15014,7 +15014,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '讀回驗證通過後，APP 會要求電台重新啟動以套用設定，目前連線會中斷。若選擇手機位置，請在重新連線後同步定位。';
 
   @override
-  String get k10AprsRebootSent => '已驗證儲存結果並傳送重新啟動指令。請確認電台返回主畫面，再連線電台。';
+  String get k10AprsRebootSent => '已驗證儲存結果並傳送重新啟動指令。請等待電台返回主畫面。';
 
   @override
   String get k10AprsRebootUnconfirmed => '設定已儲存。重新啟動指令的傳送未獲確認，請手動重新啟動電台以套用設定。';

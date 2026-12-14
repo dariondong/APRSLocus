@@ -6203,7 +6203,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10AprsRebootSent.
   ///
   /// In zh, this message translates to:
-  /// **'已校验保存并发送重启命令。请确认电台回到主屏，再连接电台。'**
+  /// **'已校验保存并发送重启命令。请等待电台回到主屏。'**
   String get k10AprsRebootSent;
 
   /// No description provided for @k10AprsRebootUnconfirmed.

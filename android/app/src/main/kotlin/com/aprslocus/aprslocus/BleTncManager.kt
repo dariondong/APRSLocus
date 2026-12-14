@@ -10,6 +10,7 @@ import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
@@ -83,6 +84,8 @@ class BleTncManager(
         private const val SCAN_MS = 6000L
         /** 连接超时（发现服务 + 订阅完成才算成功）。 */
         private const val CONNECT_TIMEOUT_MS = 20000L
+        private const val K10_MTU = 253
+        private const val K10_MTU_TIMEOUT_MS = 2000L
         /** 默认 ATT MTU 23 → 有效负载 20 字节；协商失败时按此分片。 */
         private const val DEFAULT_WRITE_CHUNK = 20
     }
@@ -97,6 +100,9 @@ class BleTncManager(
     private val found = LinkedHashMap<String, Map<String, Any?>>()
     private var pendingConnect: MethodChannel.Result? = null
     private var connectTimeout: Runnable? = null
+    private enum class K10Setup { LINK, SERVICES, MTU, NOTIFICATIONS }
+    private var k10Setup: K10Setup? = null
+    private var k10MtuTimeout: Runnable? = null
 
     private var gatt: BluetoothGatt? = null
     private var txChar: BluetoothGattCharacteristic? = null
@@ -144,6 +150,7 @@ class BleTncManager(
         pendingConnect = null
         connectTimeout?.let { main.removeCallbacks(it) }
         connectTimeout = null
+        clearK10Setup()
         connected = false
         writeQueue.clear()
         try {
@@ -304,31 +311,56 @@ class BleTncManager(
 
     // ─── 连接 / GATT ───
 
+    private fun dispatchGattCallback(action: () -> Unit) {
+        if (k10Only) main.post { action() } else action()
+    }
+
     private val gattCallback = object : BluetoothGattCallback() {
-        override fun onConnectionStateChange(g: BluetoothGatt?, status: Int, newState: Int) {
-            if (g == null || g !== gatt) return
+        override fun onConnectionStateChange(
+            g: BluetoothGatt?,
+            status: Int,
+            newState: Int,
+        ) = dispatchGattCallback {
+            if (g == null || g !== gatt) return@dispatchGattCallback
             if (newState == BluetoothProfile.STATE_CONNECTED) {
+                if (k10Only) {
+                    if (k10Setup != K10Setup.LINK) return@dispatchGattCallback
+                    if (status != BluetoothGatt.GATT_SUCCESS) {
+                        failK10Setup("CONNECT_FAILED", "BLE connect status=$status")
+                        return@dispatchGattCallback
+                    }
+                    k10Setup = K10Setup.SERVICES
+                }
                 emit(mapOf("type" to "state", "state" to "connecting"))
                 try {
-                    g?.discoverServices()
+                    if (!g.discoverServices() && k10Only) {
+                        failK10Setup("SERVICES_FAILED", "BLE service discovery rejected")
+                    }
                 } catch (_: SecurityException) {
+                    if (k10Only) failK10Setup("NO_PERMISSION", "BLUETOOTH_CONNECT")
                 }
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 val wasConnecting = pendingConnect != null
+                val stage = k10Setup
+                clearK10Setup()
                 connected = false
                 txChar = null
                 writeChar = null
                 writeQueue.clear()
                 writing = false
                 try {
-                    g?.close()
+                    g.close()
                 } catch (_: Exception) {
                 }
                 if (gatt === g) gatt = null
                 connectTimeout?.let { main.removeCallbacks(it) }
                 connectTimeout = null
                 if (wasConnecting) {
-                    val reason = if (status == BluetoothGatt.GATT_SUCCESS) "连接已断开" else "连接失败（$status）"
+                    val reason = when {
+                        stage != null -> "BLE disconnected during ${stage.name}, status=$status"
+                        status == BluetoothGatt.GATT_SUCCESS -> "连接已断开"
+                        else -> "连接失败（$status）"
+                    }
                     pendingConnect?.error("CONNECT_FAILED", reason, null)
                     pendingConnect = null
                 }
@@ -337,15 +369,37 @@ class BleTncManager(
             }
         }
 
-        override fun onServicesDiscovered(g: BluetoothGatt?, status: Int) {
-            if (g == null || g !== gatt) return
+        override fun onServicesDiscovered(g: BluetoothGatt?, status: Int) = dispatchGattCallback {
+            if (g == null || g !== gatt) return@dispatchGattCallback
+            if (k10Only && k10Setup != K10Setup.SERVICES) return@dispatchGattCallback
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                failConnect("SERVICES_FAILED", "发现服务失败（$status）")
-                return
+                if (k10Only) failK10Setup("SERVICES_FAILED", "BLE service discovery status=$status")
+                else failConnect("SERVICES_FAILED", "发现服务失败（$status）")
+                return@dispatchGattCallback
+            }
+            val k10Service = g.getService(K10_SERVICE)
+            if (k10Only) {
+                val notify = k10Service?.getCharacteristic(K10_NOTIFY_CHAR)?.takeIf {
+                    it.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
+                }
+                val write = k10Service?.getCharacteristic(K10_WRITE_CHAR)?.takeIf {
+                    it.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0
+                }
+                if (notify == null || write == null) {
+                    failK10Setup("NOT_K10", "Missing K10 BLE service or characteristics (FF12 / FFF2 / FFF3)")
+                    return@dispatchGattCallback
+                }
+                txChar = notify
+                writeChar = write
+                startK10Mtu(g)
+                return@dispatchGattCallback
+            }
+            if (k10Service != null) {
+                failConnect("K10_DEVICE", "请使用 UV-K10 Pro 专用设备页")
+                disconnect()
+                return@dispatchGattCallback
             }
             // 优先 FFE1；退而求其次分别找「可通知」和「可写」特征。
-            // 泉盛 UV-K10 Pro 等模块的串口收/发可能是两个不同特征，
-            // 不能再要求同一个特征同时具备 WRITE + NOTIFY。
             var notify: BluetoothGattCharacteristic? = null
             var write: BluetoothGattCharacteristic? = null
             for (svc in g.services ?: emptyList()) {
@@ -363,35 +417,12 @@ class BleTncManager(
                     if (write == null && canWrite) write = c
                 }
             }
-            // K10 Pro 把串口数据放在 FF12 下的 FFF3。通用扫描可能先选中
-            // 1801 服务的 2A05（Service Changed），该特征只报告服务变化。
-            val k10Service = g.getService(K10_SERVICE)
-            val k10Notify = k10Service?.getCharacteristic(K10_NOTIFY_CHAR)?.takeIf {
-                it.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0
-            }
-            val k10Write = k10Service?.getCharacteristic(K10_WRITE_CHAR)?.takeIf {
-                it.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0
-            }
-            if (k10Only && (k10Notify == null || k10Write == null)) {
-                failConnect("NOT_K10", "该蓝牙设备没有 K10 Pro 串口服务")
-                disconnect()
-                return
-            }
-            if (!k10Only && k10Service != null) {
-                failConnect("K10_DEVICE", "请使用 UV-K10 Pro 专用设备页")
-                disconnect()
-                return
-            }
-            if (k10Notify != null && k10Write != null) {
-                notify = k10Notify
-                write = k10Write
-            }
             // 只有一个特征时，收/发都用它（旧模块 FFE1 就是这种）。
             val n = notify ?: write
             if (n == null) {
                 failConnect("NO_CHAR", "该设备没有可读写的 BLE 串口特征")
                 try { g.disconnect() } catch (_: Exception) {}
-                return
+                return@dispatchGattCallback
             }
             val w = write ?: n
             txChar = n
@@ -411,19 +442,33 @@ class BleTncManager(
             }
             // 通知/CCCD 是异步写，但成功概率极高；这里直接判成功，
             // 真收不到字节时用户会在日志里看到「连上但无数据」再排查 UUID。
-            connected = true
-            connectTimeout?.let { main.removeCallbacks(it) }
-            connectTimeout = null
-            emit(mapOf("type" to "state", "state" to "connected"))
-            val r = pendingConnect
-            pendingConnect = null
-            r?.success(true)
-            onLinkChanged()
+            finishConnect()
         }
 
-        override fun onMtuChanged(g: BluetoothGatt?, mtu: Int, status: Int) {
-            if (g != null && g == gatt && status == BluetoothGatt.GATT_SUCCESS) {
+        override fun onMtuChanged(g: BluetoothGatt?, mtu: Int, status: Int) = dispatchGattCallback {
+            if (g == null || g !== gatt) return@dispatchGattCallback
+            if (status == BluetoothGatt.GATT_SUCCESS) {
                 this@BleTncManager.mtu = (mtu - 3).coerceAtLeast(DEFAULT_WRITE_CHUNK)
+            }
+            if (k10Setup == K10Setup.MTU) subscribeK10Notifications(g)
+        }
+
+        override fun onDescriptorWrite(
+            g: BluetoothGatt?,
+            descriptor: BluetoothGattDescriptor?,
+            status: Int,
+        ) {
+            if (!k10Only) return
+            main.post {
+                if (g == null || g !== gatt || k10Setup != K10Setup.NOTIFICATIONS) return@post
+                if (descriptor?.uuid != CCCD ||
+                    descriptor.characteristic?.uuid != K10_NOTIFY_CHAR ||
+                    descriptor.characteristic?.service?.uuid != K10_SERVICE) return@post
+                if (status == BluetoothGatt.GATT_SUCCESS) {
+                    finishConnect()
+                } else {
+                    failK10Setup("NOTIFICATIONS_FAILED", "BLE FFF3 CCCD status=$status")
+                }
             }
         }
 
@@ -464,6 +509,77 @@ class BleTncManager(
         }
     }
 
+    private fun startK10Mtu(g: BluetoothGatt) {
+        k10Setup = K10Setup.MTU
+        val requested = try {
+            g.requestMtu(K10_MTU)
+        } catch (_: SecurityException) {
+            failK10Setup("NO_PERMISSION", "BLUETOOTH_CONNECT")
+            return
+        }
+        if (!requested) {
+            subscribeK10Notifications(g)
+            return
+        }
+        // MTU 回调超时后可用默认分片继续，仍要等 CCCD 写入成功。
+        val timeout = Runnable { subscribeK10Notifications(g) }
+        k10MtuTimeout = timeout
+        main.postDelayed(timeout, K10_MTU_TIMEOUT_MS)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun subscribeK10Notifications(g: BluetoothGatt) {
+        if (g !== gatt || k10Setup != K10Setup.MTU) return
+        k10MtuTimeout?.let { main.removeCallbacks(it) }
+        k10MtuTimeout = null
+        val notify = txChar ?: return
+        try {
+            if (!g.setCharacteristicNotification(notify, true)) {
+                failK10Setup("NOTIFICATIONS_FAILED", "BLE FFF3 notification registration rejected")
+                return
+            }
+            val descriptor = notify.getDescriptor(CCCD)
+            if (descriptor == null) {
+                finishConnect()
+                return
+            }
+            k10Setup = K10Setup.NOTIFICATIONS
+            val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+            val requested = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                g.writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
+            } else {
+                descriptor.value = value
+                g.writeDescriptor(descriptor)
+            }
+            if (!requested) failK10Setup("NOTIFICATIONS_FAILED", "BLE FFF3 CCCD write rejected")
+        } catch (_: SecurityException) {
+            failK10Setup("NO_PERMISSION", "BLUETOOTH_CONNECT")
+        }
+    }
+
+    private fun clearK10Setup() {
+        k10MtuTimeout?.let { main.removeCallbacks(it) }
+        k10MtuTimeout = null
+        k10Setup = null
+    }
+
+    private fun finishConnect() {
+        val result = pendingConnect ?: return
+        pendingConnect = null
+        clearK10Setup()
+        connectTimeout?.let { main.removeCallbacks(it) }
+        connectTimeout = null
+        connected = true
+        emit(mapOf("type" to "state", "state" to "connected"))
+        result.success(true)
+        onLinkChanged()
+    }
+
+    private fun failK10Setup(code: String, message: String) {
+        failConnect(code, message)
+        disconnect()
+    }
+
     fun connect(address: String, result: MethodChannel.Result) {
         if (!hasPermission()) {
             result.error("NO_PERMISSION", "缺少蓝牙权限", null)
@@ -473,7 +589,12 @@ class BleTncManager(
             result.error("NOT_SUPPORTED", "本机没有蓝牙适配器", null)
             return
         }
+        if (k10Only && pendingConnect != null) {
+            result.error("CONNECT_BUSY", "BLE connection in progress", null)
+            return
+        }
         stopScanSilently()
+        clearK10Setup()
         try {
             gatt?.close()
         } catch (_: Exception) {
@@ -492,11 +613,16 @@ class BleTncManager(
             return
         }
         pendingConnect = result
+        if (k10Only) k10Setup = K10Setup.LINK
         connectTimeout?.let { main.removeCallbacks(it) }
         val to = Runnable {
             if (pendingConnect != null) {
-                failConnect("CONNECT_TIMEOUT", "连接超时（20 秒）")
-                try { gatt?.disconnect() } catch (_: Exception) {}
+                if (k10Only) {
+                    failK10Setup("CONNECT_TIMEOUT", "BLE connection timeout: ${k10Setup?.name}")
+                } else {
+                    failConnect("CONNECT_TIMEOUT", "连接超时（20 秒）")
+                    try { gatt?.disconnect() } catch (_: Exception) {}
+                }
             }
         }
         connectTimeout = to
@@ -510,10 +636,12 @@ class BleTncManager(
                 dev.connectGatt(activity, false, gattCallback)
             }
         } catch (_: SecurityException) {
-            failConnect("NO_PERMISSION", "缺少蓝牙权限")
+            if (k10Only) failK10Setup("NO_PERMISSION", "BLUETOOTH_CONNECT")
+            else failConnect("NO_PERMISSION", "缺少蓝牙权限")
         }
         if (gatt == null && pendingConnect != null) {
-            failConnect("GATT_FAILED", "无法发起 BLE 连接")
+            if (k10Only) failK10Setup("GATT_FAILED", "BLE connectGatt failed")
+            else failConnect("GATT_FAILED", "无法发起 BLE 连接")
         }
     }
 
@@ -527,6 +655,7 @@ class BleTncManager(
     fun disconnect() {
         connectTimeout?.let { main.removeCallbacks(it) }
         connectTimeout = null
+        clearK10Setup()
         pendingConnect?.error("DISCONNECTED", "已断开", null)
         pendingConnect = null
         connected = false

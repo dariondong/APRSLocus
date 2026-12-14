@@ -3435,7 +3435,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10AprsRebootSent =>
-      'Settings verified. Restart command sent. Check that the radio returns to its home screen, then reconnect the radio.';
+      'Saved settings verified. Restart command sent. Wait for the radio to return to its home screen.';
 
   @override
   String get k10AprsRebootUnconfirmed =>

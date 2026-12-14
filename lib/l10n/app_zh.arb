@@ -1633,7 +1633,7 @@
   "k10AprsSaved": "已保存并读回校验。按机身 EXIT 返回主屏以应用设置。",
   "k10AprsWriteAndReboot": "保存并重启",
   "k10AprsRebootHint": "读回校验通过后，APP 会请求电台重启以应用设置，当前连接会断开。选择手机位置时，重连后请重新同步定位。",
-  "k10AprsRebootSent": "已校验保存并发送重启命令。请确认电台回到主屏，再连接电台。",
+  "k10AprsRebootSent": "已校验保存并发送重启命令。请等待电台回到主屏。",
   "k10AprsRebootUnconfirmed": "设置已保存。重启命令的发送未确认，请手动重启电台以应用设置。",
   "k10UsbHint": "使用机身 USB 数据线并进入 USB 写频。USB 可读写设置，实时 APRS 收包使用蓝牙。",
   "k10HistoryTitle": "电台 APRS 历史",
