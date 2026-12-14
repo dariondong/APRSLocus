@@ -412,6 +412,8 @@ class TelemetryPt {
   const TelemetryPt(this.time, {this.speed, this.alt});
 }
 
+enum K10MessageTx { queued, accepted, unconfirmed }
+
 class AprsMsg {
   final String from, to, text;
   final DateTime time;
@@ -420,6 +422,7 @@ class AprsMsg {
   final String? groupId; // 群聊ID（可选）
   final bool system; // 系统消息（如"XX 已加入群聊"）
   bool acked;
+  K10MessageTx? k10Tx;
 
   /// 已经重发过几次（仅「我发出的私聊」有意义，见 AppState 的消息重发）。
   ///
@@ -465,6 +468,7 @@ class AprsMsg {
     this.sent = false,
     this.id,
     this.acked = false,
+    this.k10Tx,
     this.tries = 0,
     this.groupId,
     this.system = false,
@@ -483,6 +487,7 @@ class AprsMsg {
     'sent': sent,
     'id': id,
     'acked': acked,
+    if (k10Tx != null) 'k10Tx': k10Tx!.name,
     if (tries > 0) 'tries': tries,
     if (groupId != null) 'groupId': groupId,
     if (system) 'system': system,
@@ -501,6 +506,11 @@ class AprsMsg {
     sent: j['sent'] as bool? ?? false,
     id: j['id'] as String?,
     acked: j['acked'] as bool? ?? false,
+    k10Tx: switch (j['k10Tx']) {
+      'queued' || 'unconfirmed' => K10MessageTx.unconfirmed,
+      'accepted' => K10MessageTx.accepted,
+      _ => null,
+    },
     tries: (j['tries'] as num?)?.toInt() ?? 0,
     groupId: j['groupId'] as String?,
     system: j['system'] as bool? ?? false,

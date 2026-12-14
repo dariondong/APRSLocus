@@ -114,6 +114,9 @@ class K10AprsCps {
   static const maxQueuedAcks = 8;
 
   int get pendingTxCount => _txQueue.length;
+  bool get transmitting => _activeTx != null;
+  int _txAcceptedCount = 0;
+  int get txAcceptedCount => _txAcceptedCount;
   int get pendingAckCount =>
       _txQueue.where((job) => job.priority == K10TxPriority.ack).length;
   bool get scheduledTxBusy => _activeTx != null || _txQueue.isNotEmpty;
@@ -588,6 +591,7 @@ class K10AprsCps {
         rethrow;
       }
       if (reply[4] != 0) throw K10AprsFailure.txRejected;
+      _txAcceptedCount++;
     });
   }
 

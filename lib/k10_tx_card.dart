@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'k10_aprs_cps.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_tx.dart';
+import 'k10_usage_page.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -511,7 +512,8 @@ class _K10InteropCardState extends State<K10InteropCard> {
             onChanged: (v) => setState(() => _choice = v)),
         SettingsHint('${_zh ? '当前模式' : 'Active mode'}: ${_modeLabel(st.k10WorkMode)}'),
         if (blockers.isNotEmpty)
-          SettingsHint(blockers.join(' · '), color: C.orange),
+          SettingsHint(blockers.map((blocker) => k10BlockerLabel(s, blocker)).join(' · '),
+              color: C.orange),
         if (mode == K10WorkMode.receiveGate || mode == K10WorkMode.twoWayGate)
           SettingsHint(st.igateActive ? 'APRS-IS: verified / active' :
               'APRS-IS: connect and verify separately'),
