@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import 'msg_limit.dart';
@@ -37,6 +39,7 @@ class MsgLenCounter extends StatelessWidget {
   /// 「改了字，计数器还按旧译文算」，与「改了字却发出去旧译文」是同一类错。
   final String? preview;
   final String? previewSrc;
+  final int? radioByteLimit;
 
   const MsgLenCounter({
     super.key,
@@ -46,6 +49,7 @@ class MsgLenCounter extends StatelessWidget {
     required this.to,
     this.preview,
     this.previewSrc,
+    this.radioByteLimit,
   });
 
   @override
@@ -56,6 +60,17 @@ class MsgLenCounter extends StatelessWidget {
         final typed = controller.text.trim();
         final wired =
             (preview != null && previewSrc == typed) ? preview! : typed;
+        if (radioByteLimit case final limit?) {
+          final used = utf8.encode(wired).length;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text('$used / $limit B',
+                  style: ts(10, c: used > limit ? C.red : C.slate)),
+            ),
+          );
+        }
         final fit = MsgLimit.check(
           from: from,
           path: path,

@@ -7,7 +7,10 @@ import 'package:aprslocus/consent.dart';
 import 'package:aprslocus/device_page.dart';
 import 'package:aprslocus/k10.dart';
 import 'package:aprslocus/k10_aprs_settings.dart';
+import 'package:aprslocus/k10_usage_page.dart';
 import 'package:aprslocus/kiss.dart';
+import 'package:aprslocus/messages_page.dart';
+import 'package:aprslocus/models.dart';
 import 'package:aprslocus/net/tnc.dart' show TncDevice;
 import 'package:aprslocus/rf_relay.dart';
 import 'package:aprslocus/state.dart';
@@ -446,6 +449,146 @@ void main() {
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
     expect(state.k10GlobalTxReady, isFalse);
+  });
+
+  test('K10 短信向导只接管消息，显示排队、设备接受和对方回执', () async {
+    final (state, radio) = await fresh();
+    state.enabledSources.clear();
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    expect(state.useK10ForMessages(), isFalse);
+    await state.k10.aprsSettings.read();
+
+    final positionSource = state.dataSource;
+    expect(state.useK10ForMessages(), isTrue);
+    expect(state.dataSource, positionSource);
+    expect(state.connected, isFalse);
+    expect(state.msgLinkUp, isTrue);
+    expect(state.sendMessage('N1ABC', List.filled(23, '你').join()), 'too-long');
+    expect(state.sendMessage('invalid address', 'hello'), 'bad-format');
+    expect(state.messages, isEmpty);
+    final beforePackets = state.packets.length;
+    expect(state.sendMessage(' n1abc ', 'hello'), isNull);
+    final message = state.messages.single;
+    expect(message.k10Tx, K10MessageTx.queued);
+    expect(state.packets.length, beforePackets);
+    expect(message.id, matches(r'^\d{5}$'));
+    expect(state.sendMessage('N1ABC', 'next in queue'), isNull);
+    final following = state.messages.first;
+    expect(following.id, isNot(message.id));
+    expect(state.packets.length, beforePackets);
+    await radio.waitForTransmission();
+    expect(state.k10.aprsSettings.txAcceptedCount, 1);
+    expect(state.packets.length, beforePackets + 1);
+    expect(message.k10Tx, K10MessageTx.accepted);
+    expect(message.acked, isFalse);
+    final reply = ':N0CALL-7 :ack${message.id}';
+    radio.receiveRf(Ax25.encodeUi(source: 'N2ABC', dest: 'APRS', info: reply));
+    expect(message.acked, isFalse);
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS', info: reply));
+    expect(message.acked, isTrue);
+    expect(following.acked, isFalse);
+  });
+
+  testWidgets('K10 链路拓扑随连接和收包更新', (tester) async {
+    final (state, radio) = (await tester.runAsync(() => fresh()))!;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: S.localizationsDelegates,
+      supportedLocales: S.supportedLocales,
+      locale: const Locale('en'),
+      home: K10TopologyPage(state: state),
+    ));
+    expect(find.text('K10 Pro link topology'), findsOneWidget);
+    expect(find.text('Bluetooth connected'), findsNothing);
+
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    state.adoptK10Link(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Bluetooth connected'), findsOneWidget);
+    radio.receiveRf(Ax25.encodeUi(
+      source: 'N1ABC', dest: 'APRS', info: '>topology test',
+    ));
+    state.reloadUi();
+    await tester.pumpAndSettle();
+    expect(find.text('Native packets received'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+
+    await state.k10.disconnect();
+    state.adoptK10Link(false);
+    await tester.pumpAndSettle();
+    expect(find.text('Bluetooth connected'), findsNothing);
+
+    state.igateEnabled = true;
+    state.setRfRelaySource(AppState.srcK10);
+    await tester.binding.setSurfaceSize(const Size(390, 920));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpAndSettle();
+    final gateway = tester.getTopLeft(find.text('APRS-IS · iGate'));
+    final app = tester.getTopLeft(find.text('APRSLocus'));
+    final radioNode = tester.getTopLeft(find.text('UV-K10 Pro'));
+    expect(gateway.dy, lessThan(app.dy));
+    expect(app.dy, lessThan(radioNode.dy));
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('消息页在仅 K10 在线时可发短信，超长时保留草稿', (tester) async {
+    final radio = _Radio();
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    await tester.binding.setSurfaceSize(const Size(1100, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    try {
+      await tester.pump();
+      state.myCall = 'N0CALL';
+      state.mySsid = '7';
+      state.debugGrantConsent();
+      state.enabledSources.clear();
+      link.config.enabled = true;
+      state.messages.add(AprsMsg('N1ABC', state.myFullCall, 'Hi', DateTime.now()));
+      await tester.runAsync(() async {
+        await link.connect(k10TestRadio);
+        await link.aprsSettings.read();
+      });
+      expect(state.useK10ForMessages(), isTrue);
+      expect(state.connected, isFalse);
+
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: S.localizationsDelegates,
+        supportedLocales: S.supportedLocales,
+        locale: const Locale('en'),
+        home: Scaffold(body: MessagesPage(state: state)),
+      ));
+      await tester.pumpAndSettle();
+      final composer = find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.textInputAction == TextInputAction.send,
+      );
+      final send = find.descendant(
+        of: find.byTooltip(S.of(tester.element(composer)).send),
+        matching: find.byIcon(Icons.send_rounded),
+      );
+      final draft = List.filled(23, '你').join();
+      await tester.enterText(composer, draft);
+      await tester.pump();
+      await tester.tap(send);
+      await tester.pump();
+      expect(tester.widget<TextField>(composer).controller!.text, draft);
+      expect(state.messages.where((m) => m.sent), isEmpty);
+
+      await tester.enterText(composer, 'hello');
+      await tester.pump();
+      await tester.tap(send);
+      await tester.pump();
+      expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
+      expect(state.messages.first.text, 'hello');
+      expect(state.messages.first.k10Tx,
+          anyOf(K10MessageTx.queued, K10MessageTx.accepted));
+      await tester.pump(const Duration(milliseconds: 450));
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      state.dispose();
+      await tester.pump(const Duration(milliseconds: 1300));
+    }
   });
 
   test('K10 USB 写频保持已连接状态，不计入实时接收或网关', () async {

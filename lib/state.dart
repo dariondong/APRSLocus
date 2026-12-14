@@ -4219,8 +4219,10 @@ class AppState extends ChangeNotifier {
     _k10GlobalTxArmed = false;
     enabledSources.remove(srcK10);
     if (wasArmed) {
-      beaconArmed = false;
-      beaconEnabled = false;
+      if (dataSource == srcK10) {
+        beaconArmed = false;
+        beaconEnabled = false;
+      }
       _pendingTx.clear();
       _msgResendStopped.addAll(_msgResend.keys);
       _msgResend.clear();
@@ -4235,6 +4237,32 @@ class AppState extends ChangeNotifier {
       _k10PreviousPos = _k10PreviousMsg = null;
       _k10PreviousExtras = null;
     }
+  }
+
+  bool useK10ForMessages() {
+    if (_disposed || k10PresetBlockers(K10WorkMode.bluetoothTnc).isNotEmpty ||
+        !ensureRfConsent(useK10ForMessages)) return false;
+    k10Mode = 'app';
+    if (_k10WorkMode == K10WorkMode.radio) _k10WorkMode = K10WorkMode.custom;
+    rfFeedbackEnabled = true;
+    _routeK10Messages();
+    _linkUp[srcK10] = k10.connected;
+    _refreshConnected();
+    _refreshFilter();
+    persist();
+    _notify();
+    _updateNotification();
+    return true;
+  }
+
+  void _routeK10Messages() {
+    if (dataSourceMsg != srcK10) _k10PreviousMsg = dataSourceMsg;
+    _pendingTx.clear();
+    _msgResendStopped.addAll(_msgResend.keys);
+    _msgResend.clear();
+    _k10GlobalTxArmed = true;
+    enabledSources.add(srcK10);
+    dataSourceMsg = srcK10;
   }
 
   bool _k10PresetUsesTx(K10WorkMode mode) => const {
@@ -4310,14 +4338,9 @@ class AppState extends ChangeNotifier {
     _heard.clear();
     if (mode == K10WorkMode.bluetoothTnc) {
       _k10PreviousPos = dataSource;
-      _k10PreviousMsg = dataSourceMsg;
       _k10PreviousExtras = List<String>.of(posTxExtra);
-      _pendingTx.clear();
-      _msgResendStopped.addAll(_msgResend.keys);
-      _msgResend.clear();
-      _k10GlobalTxArmed = true;
-      enabledSources.add(srcK10);
-      dataSource = dataSourceMsg = srcK10;
+      _routeK10Messages();
+      dataSource = srcK10;
       posTxExtra = [];
     }
     _k10WorkMode = mode;
@@ -10880,10 +10903,11 @@ class AppState extends ChangeNotifier {
   }
 
   /// 发一条**消息**：走用户给消息单独选的那条链路。
-  String? _sendRawMsg(String raw) =>
-      _sendVia(dataSourceMsg, lineForLink(dataSourceMsg, raw));
+  String? _sendRawMsg(String raw, {void Function(bool)? onK10Result}) =>
+      _sendVia(dataSourceMsg, lineForLink(dataSourceMsg, raw),
+          onK10Result: onK10Result);
 
-  String? _sendVia(String src, String raw) {
+  String? _sendVia(String src, String raw, {void Function(bool)? onK10Result}) {
     // 只读链路：明确拒绝并留日志，而不是静默丢弃 ——
     // 「以为发出去了其实没发」比报错难查得多。
     if (!canTransmit(src)) {
@@ -10921,6 +10945,7 @@ class AppState extends ChangeNotifier {
         _recordRfRelay('tx-queued');
         unawaited(future.then((_) {
           if (_disposed) return;
+          onK10Result?.call(true);
           noteK10Tx(packet.preview,
               kind: position ? 'position' : (info.startsWith(':') ? 'message' : 'status'),
               info: l10n.k10RfTxAccepted);
@@ -10928,6 +10953,7 @@ class AppState extends ChangeNotifier {
           if (position) beaconsSent++;
         }).catchError((Object error) {
           if (_disposed) return;
+          onK10Result?.call(false);
           _recordRfRelay('tx-error');
           _log(LogLevel.warn, 'K10', '${l10n.k10RfTxUnconfirmed}: $error');
         }));
@@ -11154,6 +11180,19 @@ class AppState extends ChangeNotifier {
 
   /// 当前数据来源下单条消息的长度上限；0 表示不限
   int get msgLenLimit => usingRfMsg ? tncMaxMsgLen : 0;
+
+  int get k10MessageByteLimit {
+    final snapshot = k10.aprsSettings.lastSnapshot;
+    if (snapshot == null) return tncMaxMsgLen;
+    try {
+      final overhead = K10AprsTx.raw(snapshot.config, ':N0CALL   :{00000').bytes.length;
+      return math.min(tncMaxMsgLen, K10AprsTx.maxFrameLength - overhead);
+    } on K10AprsInputError {
+      return tncMaxMsgLen;
+    } on FormatException {
+      return tncMaxMsgLen;
+    }
+  }
 
   /// 当前射频来源的 AX.25 单帧字节上限（TNC / 音频各自可配）。
   ///
@@ -12569,7 +12608,11 @@ class AppState extends ChangeNotifier {
     if (text.startsWith('ack')) {
       final ackedId = text.substring(3).trim();
       for (final m in messages) {
-        if (m.sent && m.id == ackedId) m.acked = true;
+        if (m.sent && m.id == ackedId &&
+            (m.k10Tx == null || (m.to.toUpperCase() == src.toUpperCase() &&
+                m.from.toUpperCase() == addressee.toUpperCase()))) {
+          m.acked = true;
+        }
       }
       // 回执到了：这条不再重发。
       _msgResend.remove(ackedId);
@@ -14501,7 +14544,16 @@ class AppState extends ChangeNotifier {
     if (!msgLinkUp) return false;
     final raw = _frameFor(m);
     if (raw == null) return false;
-    if (dataSourceMsg == srcK10) return _sendRawMsg(raw) == null;
+    if (dataSourceMsg == srcK10) {
+      if (_sendRawMsg(raw, onK10Result: (ok) => _noteK10MessageTx(m, ok)) != null) {
+        return false;
+      }
+      m.k10Tx = K10MessageTx.queued;
+      _saveMessages();
+      _notify();
+      return true;
+    }
+    if (m.k10Tx != null) return false;
     _sendRawMsg(raw);
     m.tries = 0;
     _msgResendStopped.remove(m.id);
@@ -14523,14 +14575,34 @@ class AppState extends ChangeNotifier {
   @visibleForTesting
   void debugTickMsgResend(DateTime now) => _tickMsgResend(now);
 
-  void sendMessage(String to, String text,
+  void _noteK10MessageTx(AprsMsg message, bool accepted) {
+    message.k10Tx = accepted ? K10MessageTx.accepted : K10MessageTx.unconfirmed;
+    _saveMessages();
+    _notify();
+  }
+
+  String? _k10MessageId() {
+    const idSpace = 100000;
+    final used = {
+      for (final message in messages)
+        if (message.sent && message.id != null) message.id!,
+    };
+    final start = DateTime.now().millisecondsSinceEpoch % idSpace;
+    for (var offset = 0; offset < idSpace && offset <= used.length; offset++) {
+      final id = ((start + offset) % idSpace).toString().padLeft(5, '0');
+      if (!used.contains(id)) return id;
+    }
+    return null;
+  }
+
+  String? sendMessage(String to, String text,
       {String? sentAs, String? fromCall}) {
-    if (text.trim().isEmpty) return;
+    if (text.trim().isEmpty) return 'bad-format';
     // 防止误发给群呼号：重定向到对应群聊
     for (final g in chatGroups) {
       if (g.groupCall.toUpperCase() == to.toUpperCase()) {
         sendGroupMessage(g.groupCall, text, groupId: g.id);
-        return;
+        return null;
       }
     }
     // 发送身份：默认本机 ID，也可以选用自己另一个 SSID
@@ -14538,27 +14610,42 @@ class AppState extends ChangeNotifier {
     // 不动 myCall 与信标/连接身份。[fromCall] 由调用方强制指定（远程指令）。
     final from = fromCall ?? msgSendCall;
     final wire = (sentAs ?? text).trim();
+    final k10Queued = dataSourceMsg == srcK10;
+    if (k10Queued) {
+      to = to.trim().toUpperCase();
+      if (!RfRelay.validCall(to) || wire.contains('{')) return 'bad-format';
+      if (utf8.encode(wire).length > k10MessageByteLimit) return 'too-long';
+    }
     // TNC（射频）模式下的长度限制：APRS101 规定消息文本上限 67 字符。
     // 超长时报文会被对端 TNC/网关丢弃，与其静默失败不如在源头拦住。
     if (usingRfMsg && wire.length > tncMaxMsgLen) {
       _log(LogLevel.warn, '消息',
           '射频模式下单条消息限 $tncMaxMsgLen 字符，已中止发送（${wire.length} 字符）');
       _notify();
-      return;
+      return 'too-long';
     }
-    final id = AprsFmt.randId();
+    final id = k10Queued ? _k10MessageId() : AprsFmt.randId();
+    if (id == null) return 'busy';
     final raw = AprsFmt.message(from, to, wire, id, path: txPathMsg);
-    final k10Queued = dataSourceMsg == srcK10;
-    if (k10Queued && _sendRawMsg(raw) != null) return;
-    messages.insert(
-      0,
-      AprsMsg(from, to, text.trim(), DateTime.now(),
-          sent: true, id: id, sentAs: sentAs == null ? null : wire),
-    );
+    final message = AprsMsg(from, to, text.trim(), DateTime.now(),
+        sent: true, id: id, sentAs: sentAs == null ? null : wire,
+        k10Tx: k10Queued ? K10MessageTx.queued : null);
+    if (k10Queued) {
+      final error = _sendRawMsg(raw, onK10Result: (accepted) {
+        _noteK10MessageTx(message, accepted);
+        if (accepted) AchievementCenter.instance.bump('sendMsg');
+      });
+      if (error != null) return error;
+    }
+    messages.insert(0, message);
     _saveMessages();
-    if (!k10Queued) packetsTx++;
+    if (k10Queued) {
+      _notify();
+      return null;
+    }
+    packetsTx++;
     AchievementCenter.instance.bump('sendMsg'); // 我发出去了吗？
-    if (!k10Queued && msgLinkUp) {
+    if (msgLinkUp) {
       _sendRawMsg(raw);
       _lastTx = DateTime.now();
       _armMsgResend(id, raw, to);
@@ -14576,6 +14663,7 @@ class AppState extends ChangeNotifier {
       ),
     );
     _notify();
+    return null;
   }
 
   // ─── 私聊位置点 ───

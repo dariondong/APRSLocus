@@ -12069,6 +12069,120 @@ class AppLocalizationsId extends AppLocalizations {
   String get autoPerfHint => 'Saat frame sering drop, kaca buram dan animasi pulsa dimatikan; pulih lagi setelah frame stabil. Matikan untuk selalu memakai tampilan saat ini.';
 
   @override
+  String get k10GuideTitle => 'Panduan cepat K10 Pro';
+
+  @override
+  String get k10GuideConnect => 'Sambungkan radio';
+
+  @override
+  String get k10GuideConnectHint =>
+      'Aktifkan Bluetooth radio dan tutup aplikasi produsen jika sedang memakai radio. Pindai dan sambungkan K10 Pro di halaman perangkat.';
+
+  @override
+  String get k10GuidePrepare => 'Siapkan pesan radio';
+
+  @override
+  String get k10GuideReadHint =>
+      'Buka pemrograman Bluetooth pada radio, lalu baca pengaturannya.';
+
+  @override
+  String get k10GuideCallCompare => 'Tanda panggil (aplikasi / radio)';
+
+  @override
+  String get k10GuideEnableHint =>
+      'Selama koneksi ini, pesan biasa dikirim lewat K10 Pro. Laporan posisi memakai rute yang dipilih pada pengaturan posisi.';
+
+  @override
+  String get k10GuideTest => 'Kirim pesan uji';
+
+  @override
+  String get k10GuideTestHint =>
+      'Gunakan frekuensi APRS yang sama pada kedua radio dan aktifkan penerimaan APRS pada radio lawan. Di Pesan, masukkan tanda panggil dan SSID lengkap, lalu kirim teks singkat seperti hello.';
+
+  @override
+  String get k10GuidePreamble =>
+      'Periksa preambel pada pengaturan APRS radio. Mulailah dengan 300 ms untuk uji pertama.';
+
+  @override
+  String get k10GuideNativeReply =>
+      'Matikan balasan otomatis radio sebelum mengaktifkan konfirmasi penerimaan dari aplikasi.';
+
+  @override
+  String get k10GuideHeader =>
+      'Periksa tanda panggil, tujuan, dan jalur pada pengaturan APRS radio.';
+
+  @override
+  String get k10GuideUnavailable =>
+      'Pemancaran radio tidak tersedia. Periksa status pada halaman perangkat.';
+
+  @override
+  String get k10AdvancedTitle => 'Pemancaran, pengulang, dan gerbang lanjutan';
+
+  @override
+  String get k10SmsEnable => 'Aktifkan pesan radio untuk koneksi ini';
+
+  @override
+  String get k10SmsRoute => 'Kirim melalui RF K10 Pro';
+
+  @override
+  String get k10SmsReady => 'Pesan radio siap';
+
+  @override
+  String get k10SmsSetupHint =>
+      'Buka panduan untuk memeriksa koneksi dan pengaturan pesan radio.';
+
+  @override
+  String get k10SmsBytesHint =>
+      'Pesan radio memiliki batas bita. Pendekkan isi atau jalur pengulang.';
+
+  @override
+  String get k10SmsInvalid =>
+      'Periksa tanda panggil lengkap penerima dan format pesan.';
+
+  @override
+  String get k10SmsQueued => 'Dalam antrean untuk dipancarkan';
+
+  @override
+  String get k10SmsAck => 'Dikonfirmasi oleh penerima';
+
+  @override
+  String get k10SmsRouteChanged =>
+      'Rute pengiriman berubah. Periksa lalu kirim lagi.';
+
+  @override
+  String get k10TopoTitle => 'Topologi sambungan K10 Pro';
+
+  @override
+  String get k10TopoBle => 'Bluetooth tersambung';
+
+  @override
+  String get k10TopoUsb => 'USB tersambung · Pengaturan dan riwayat';
+
+  @override
+  String get k10TopoRf => 'Stasiun RF sekitar';
+
+  @override
+  String get k10TopoReceiving => 'Penerimaan langsung siap';
+
+  @override
+  String get k10TopoActivity => 'Aktivitas sambungan';
+
+  @override
+  String get k10TopoRx => 'Paket asli diterima';
+
+  @override
+  String get k10TopoTx => 'Pemancaran diterima radio';
+
+  @override
+  String get k10TopoQueue => 'Antrean pengiriman';
+
+  @override
+  String get k10TopoSubmitting => 'Mengirim permintaan ke radio';
+
+  @override
+  String get k10TopoLastSms => 'Pesan radio terakhir';
+
+  @override
   String get k10InteropTitle => 'Integrasi K10';
 
   @override

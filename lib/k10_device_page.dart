@@ -8,6 +8,8 @@ import 'k10_tx_card.dart';
 import 'k10.dart';
 import 'k10_aprs_settings_page.dart';
 import 'k10_history_page.dart';
+import 'k10_usage_page.dart';
+import 'messages_page.dart';
 import 'net/tnc.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
@@ -146,6 +148,21 @@ class _K10DevicePageState extends State<K10DevicePage> {
         icon: Icons.radio_rounded,
         color: C.orange,
         body: Column(children: [
+          SettingsEntryTile(
+            icon: Icons.help_outline_rounded,
+            title: s.k10GuideTitle,
+            fallback: [C.blue, C.cyan],
+            onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => K10GuidePage(
+                state: st,
+                messagesBuilder: (_) => Scaffold(
+                  appBar: AppBar(title: Text(s.message)),
+                  body: MessagesPage(state: st),
+                ),
+              ),
+            )),
+          ),
+          const SizedBox(height: 16),
           if (_supported) ...[
             SettingsEntryTile(
               icon: Icons.tune_rounded,
@@ -168,15 +185,30 @@ class _K10DevicePageState extends State<K10DevicePage> {
           const SizedBox(height: 16),
           _bindCard(s),
           const SizedBox(height: 16),
-          if (link.connected && !link.usingUsb) ...[
-            K10InteropCard(state: st),
-            const SizedBox(height: 16),
-            if (st.k10Mode == 'app') ...[
-              K10TxCard(state: st),
-              const SizedBox(height: 16),
-            ],
-          ],
+          SettingsEntryTile(
+            icon: Icons.account_tree_outlined,
+            title: s.k10TopoTitle,
+            fallback: [C.blue, C.cyan],
+            onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => K10TopologyPage(state: st),
+            )),
+          ),
+          const SizedBox(height: 16),
           _statCard(s),
+          if (link.connected && !link.usingUsb) ...[
+            const SizedBox(height: 16),
+            ExpansionTile(
+              leading: const Icon(Icons.tune_rounded),
+              title: Text(s.k10AdvancedTitle),
+              children: [
+                K10InteropCard(state: st),
+                if (st.k10Mode == 'app') ...[
+                  const SizedBox(height: 16),
+                  K10TxCard(state: st),
+                ],
+              ],
+            ),
+          ],
           const SizedBox(height: 24),
         ]),
       ),

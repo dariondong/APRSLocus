@@ -12051,6 +12051,120 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoPerfHint => 'When frames keep dropping, frosted glass and pulse animations turn off; they come back when the frame rate recovers. Turn this off to keep the current look always.';
 
   @override
+  String get k10GuideTitle => 'K10 Pro quick guide';
+
+  @override
+  String get k10GuideConnect => 'Connect the radio';
+
+  @override
+  String get k10GuideConnectHint =>
+      'Turn on the radio’s Bluetooth, close the manufacturer app if it is using the radio, then scan and connect on the device page.';
+
+  @override
+  String get k10GuidePrepare => 'Prepare radio messaging';
+
+  @override
+  String get k10GuideReadHint =>
+      'Open Bluetooth programming on the radio and read its settings.';
+
+  @override
+  String get k10GuideCallCompare => 'Callsign (app / radio)';
+
+  @override
+  String get k10GuideEnableHint =>
+      'For this connection, regular messages use the K10 Pro. Position reports use the route chosen in position settings.';
+
+  @override
+  String get k10GuideTest => 'Send a test message';
+
+  @override
+  String get k10GuideTestHint =>
+      'Use the same APRS frequency on both radios and enable APRS reception at the other end. In Messages, enter the complete callsign and SSID, then send a short message such as hello.';
+
+  @override
+  String get k10GuidePreamble =>
+      'Check the preamble in the radio’s APRS settings. Start with 300 ms for a first test.';
+
+  @override
+  String get k10GuideNativeReply =>
+      'Turn off the radio’s built-in auto-reply before enabling app acknowledgments.';
+
+  @override
+  String get k10GuideHeader =>
+      'Check the callsign, destination and path in the radio’s APRS settings.';
+
+  @override
+  String get k10GuideUnavailable =>
+      'Radio transmission is unavailable. Check the status on the device page.';
+
+  @override
+  String get k10AdvancedTitle => 'Advanced transmission, relay and gateways';
+
+  @override
+  String get k10SmsEnable => 'Enable radio messaging for this connection';
+
+  @override
+  String get k10SmsRoute => 'Send via K10 Pro RF';
+
+  @override
+  String get k10SmsReady => 'Radio messaging is ready';
+
+  @override
+  String get k10SmsSetupHint =>
+      'Open the guide to check the connection and radio messaging setup.';
+
+  @override
+  String get k10SmsBytesHint =>
+      'Radio messages have a byte limit. Shorten the text or digipeater path.';
+
+  @override
+  String get k10SmsInvalid =>
+      'Check the complete recipient callsign and message format.';
+
+  @override
+  String get k10SmsQueued => 'Queued for radio transmission';
+
+  @override
+  String get k10SmsAck => 'Acknowledged by the recipient';
+
+  @override
+  String get k10SmsRouteChanged =>
+      'The send route changed. Check the route and send again.';
+
+  @override
+  String get k10TopoTitle => 'K10 Pro link topology';
+
+  @override
+  String get k10TopoBle => 'Bluetooth connected';
+
+  @override
+  String get k10TopoUsb => 'USB connected · Settings and history';
+
+  @override
+  String get k10TopoRf => 'Nearby RF stations';
+
+  @override
+  String get k10TopoReceiving => 'Live reception ready';
+
+  @override
+  String get k10TopoActivity => 'Link activity';
+
+  @override
+  String get k10TopoRx => 'Native packets received';
+
+  @override
+  String get k10TopoTx => 'Transmissions accepted by radio';
+
+  @override
+  String get k10TopoQueue => 'Send queue';
+
+  @override
+  String get k10TopoSubmitting => 'Submitting to the radio';
+
+  @override
+  String get k10TopoLastSms => 'Latest radio message';
+
+  @override
   String get k10InteropTitle => 'K10 integration';
 
   @override

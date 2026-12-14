@@ -21149,6 +21149,210 @@ abstract class AppLocalizations {
   /// **'检测到持续掉帧时自动关闭磨砂玻璃与脉冲动画，帧率恢复后自动还原；关掉则始终用当前画质。'**
   String get autoPerfHint;
 
+  /// No description provided for @k10GuideTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'K10 Pro 使用向导'**
+  String get k10GuideTitle;
+
+  /// No description provided for @k10GuideConnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接电台'**
+  String get k10GuideConnect;
+
+  /// No description provided for @k10GuideConnectHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开机身蓝牙，退出占用电台的原厂 App，再到设备页扫描并连接 K10 Pro。'**
+  String get k10GuideConnectHint;
+
+  /// No description provided for @k10GuidePrepare.
+  ///
+  /// In zh, this message translates to:
+  /// **'准备通过电台发短信'**
+  String get k10GuidePrepare;
+
+  /// No description provided for @k10GuideReadHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在电台打开蓝牙写频页，然后读取配置。'**
+  String get k10GuideReadHint;
+
+  /// No description provided for @k10GuideCallCompare.
+  ///
+  /// In zh, this message translates to:
+  /// **'呼号（App / 电台）'**
+  String get k10GuideCallCompare;
+
+  /// No description provided for @k10GuideEnableHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用后，本次连接的普通短信通过 K10 Pro 发射。位置发送线路由位置设置决定。'**
+  String get k10GuideEnableHint;
+
+  /// No description provided for @k10GuideTest.
+  ///
+  /// In zh, this message translates to:
+  /// **'试发一条短信'**
+  String get k10GuideTest;
+
+  /// No description provided for @k10GuideTestHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'让两台电台使用同一 APRS 频率，对方开启 APRS 接收。在消息页填写对方的完整呼号和后缀，先发一条简短英文，例如 hello。'**
+  String get k10GuideTestHint;
+
+  /// No description provided for @k10GuidePreamble.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在电台 APRS 设置中检查发包前导，首次测试可用 300 ms。'**
+  String get k10GuidePreamble;
+
+  /// No description provided for @k10GuideNativeReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先关闭电台内置自动回复，再启用 App 自动回执。'**
+  String get k10GuideNativeReply;
+
+  /// No description provided for @k10GuideHeader.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查电台 APRS 设置里的呼号、目的地址和中继路径。'**
+  String get k10GuideHeader;
+
+  /// No description provided for @k10GuideUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前条件下无法启用电台发射，请查看设备页状态。'**
+  String get k10GuideUnavailable;
+
+  /// No description provided for @k10AdvancedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'高级发射、中继与网关'**
+  String get k10AdvancedTitle;
+
+  /// No description provided for @k10SmsEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用本次电台短信'**
+  String get k10SmsEnable;
+
+  /// No description provided for @k10SmsRoute.
+  ///
+  /// In zh, this message translates to:
+  /// **'经 K10 Pro 射频发送'**
+  String get k10SmsRoute;
+
+  /// No description provided for @k10SmsReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台短信已就绪'**
+  String get k10SmsReady;
+
+  /// No description provided for @k10SmsSetupHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开使用向导，检查电台连接和短信发送设置。'**
+  String get k10SmsSetupHint;
+
+  /// No description provided for @k10SmsBytesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'射频短信字节数有限，请缩短正文或中继路径。'**
+  String get k10SmsBytesHint;
+
+  /// No description provided for @k10SmsInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查完整收件呼号和消息格式。'**
+  String get k10SmsInvalid;
+
+  /// No description provided for @k10SmsQueued.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在排队，等待电台发射'**
+  String get k10SmsQueued;
+
+  /// No description provided for @k10SmsAck.
+  ///
+  /// In zh, this message translates to:
+  /// **'收到对方回执'**
+  String get k10SmsAck;
+
+  /// No description provided for @k10SmsRouteChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送线路有变化，请确认后再次发送。'**
+  String get k10SmsRouteChanged;
+
+  /// No description provided for @k10TopoTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'K10 Pro 链路拓扑'**
+  String get k10TopoTitle;
+
+  /// No description provided for @k10TopoBle.
+  ///
+  /// In zh, this message translates to:
+  /// **'蓝牙已连接'**
+  String get k10TopoBle;
+
+  /// No description provided for @k10TopoUsb.
+  ///
+  /// In zh, this message translates to:
+  /// **'USB 已连接 · 写频和历史'**
+  String get k10TopoUsb;
+
+  /// No description provided for @k10TopoRf.
+  ///
+  /// In zh, this message translates to:
+  /// **'附近射频台站'**
+  String get k10TopoRf;
+
+  /// No description provided for @k10TopoReceiving.
+  ///
+  /// In zh, this message translates to:
+  /// **'实时接收可用'**
+  String get k10TopoReceiving;
+
+  /// No description provided for @k10TopoActivity.
+  ///
+  /// In zh, this message translates to:
+  /// **'收发活动'**
+  String get k10TopoActivity;
+
+  /// No description provided for @k10TopoRx.
+  ///
+  /// In zh, this message translates to:
+  /// **'已收到的原生包'**
+  String get k10TopoRx;
+
+  /// No description provided for @k10TopoTx.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台已接受的发射'**
+  String get k10TopoTx;
+
+  /// No description provided for @k10TopoQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'待发队列'**
+  String get k10TopoQueue;
+
+  /// No description provided for @k10TopoSubmitting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在向电台提交'**
+  String get k10TopoSubmitting;
+
+  /// No description provided for @k10TopoLastSms.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近一条电台短信'**
+  String get k10TopoLastSms;
+
   /// No description provided for @k10InteropTitle.
   ///
   /// In zh, this message translates to:

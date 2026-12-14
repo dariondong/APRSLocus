@@ -11523,6 +11523,109 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autoPerfHint => '检测到持续掉帧时自动关闭磨砂玻璃与脉冲动画，帧率恢复后自动还原；关掉则始终用当前画质。';
 
   @override
+  String get k10GuideTitle => 'K10 Pro 使用向导';
+
+  @override
+  String get k10GuideConnect => '连接电台';
+
+  @override
+  String get k10GuideConnectHint => '打开机身蓝牙，退出占用电台的原厂 App，再到设备页扫描并连接 K10 Pro。';
+
+  @override
+  String get k10GuidePrepare => '准备通过电台发短信';
+
+  @override
+  String get k10GuideReadHint => '在电台打开蓝牙写频页，然后读取配置。';
+
+  @override
+  String get k10GuideCallCompare => '呼号（App / 电台）';
+
+  @override
+  String get k10GuideEnableHint => '启用后，本次连接的普通短信通过 K10 Pro 发射。位置发送线路由位置设置决定。';
+
+  @override
+  String get k10GuideTest => '试发一条短信';
+
+  @override
+  String get k10GuideTestHint =>
+      '让两台电台使用同一 APRS 频率，对方开启 APRS 接收。在消息页填写对方的完整呼号和后缀，先发一条简短英文，例如 hello。';
+
+  @override
+  String get k10GuidePreamble => '请在电台 APRS 设置中检查发包前导，首次测试可用 300 ms。';
+
+  @override
+  String get k10GuideNativeReply => '请先关闭电台内置自动回复，再启用 App 自动回执。';
+
+  @override
+  String get k10GuideHeader => '请检查电台 APRS 设置里的呼号、目的地址和中继路径。';
+
+  @override
+  String get k10GuideUnavailable => '当前条件下无法启用电台发射，请查看设备页状态。';
+
+  @override
+  String get k10AdvancedTitle => '高级发射、中继与网关';
+
+  @override
+  String get k10SmsEnable => '启用本次电台短信';
+
+  @override
+  String get k10SmsRoute => '经 K10 Pro 射频发送';
+
+  @override
+  String get k10SmsReady => '电台短信已就绪';
+
+  @override
+  String get k10SmsSetupHint => '打开使用向导，检查电台连接和短信发送设置。';
+
+  @override
+  String get k10SmsBytesHint => '射频短信字节数有限，请缩短正文或中继路径。';
+
+  @override
+  String get k10SmsInvalid => '请检查完整收件呼号和消息格式。';
+
+  @override
+  String get k10SmsQueued => '正在排队，等待电台发射';
+
+  @override
+  String get k10SmsAck => '收到对方回执';
+
+  @override
+  String get k10SmsRouteChanged => '发送线路有变化，请确认后再次发送。';
+
+  @override
+  String get k10TopoTitle => 'K10 Pro 链路拓扑';
+
+  @override
+  String get k10TopoBle => '蓝牙已连接';
+
+  @override
+  String get k10TopoUsb => 'USB 已连接 · 写频和历史';
+
+  @override
+  String get k10TopoRf => '附近射频台站';
+
+  @override
+  String get k10TopoReceiving => '实时接收可用';
+
+  @override
+  String get k10TopoActivity => '收发活动';
+
+  @override
+  String get k10TopoRx => '已收到的原生包';
+
+  @override
+  String get k10TopoTx => '电台已接受的发射';
+
+  @override
+  String get k10TopoQueue => '待发队列';
+
+  @override
+  String get k10TopoSubmitting => '正在向电台提交';
+
+  @override
+  String get k10TopoLastSms => '最近一条电台短信';
+
+  @override
   String get k10InteropTitle => 'K10 互联';
 
   @override
@@ -23251,6 +23354,109 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get autoPerfHint => '偵測到持續掉幀時自動關閉磨砂玻璃與脈衝動畫，幀率恢復後自動還原；關掉則始終用目前畫質。';
+
+  @override
+  String get k10GuideTitle => 'K10 Pro 使用指南';
+
+  @override
+  String get k10GuideConnect => '連接電台';
+
+  @override
+  String get k10GuideConnectHint => '開啟電台藍牙，關閉佔用電台的原廠 App，再到裝置頁掃描並連接 K10 Pro。';
+
+  @override
+  String get k10GuidePrepare => '準備透過電台發送簡訊';
+
+  @override
+  String get k10GuideReadHint => '在電台開啟藍牙寫頻頁，然後讀取設定。';
+
+  @override
+  String get k10GuideCallCompare => '呼號（App / 電台）';
+
+  @override
+  String get k10GuideEnableHint => '啟用後，本次連線的普通簡訊透過 K10 Pro 發射。位置發送路線由位置設定決定。';
+
+  @override
+  String get k10GuideTest => '試發一則簡訊';
+
+  @override
+  String get k10GuideTestHint =>
+      '讓兩台電台使用同一 APRS 頻率，對方開啟 APRS 接收。在訊息頁填寫對方完整的呼號和後綴，先發一則簡短英文，例如 hello。';
+
+  @override
+  String get k10GuidePreamble => '請在電台 APRS 設定中檢查前導時間，首次測試可用 300 ms。';
+
+  @override
+  String get k10GuideNativeReply => '請先關閉電台內建自動回覆，再啟用 App 自動確認。';
+
+  @override
+  String get k10GuideHeader => '請檢查電台 APRS 設定裡的呼號、目的位址和中繼路徑。';
+
+  @override
+  String get k10GuideUnavailable => '目前無法啟用電台發射，請查看裝置頁狀態。';
+
+  @override
+  String get k10AdvancedTitle => '進階發射、中繼與閘道';
+
+  @override
+  String get k10SmsEnable => '啟用本次電台簡訊';
+
+  @override
+  String get k10SmsRoute => '經 K10 Pro 射頻發送';
+
+  @override
+  String get k10SmsReady => '電台簡訊已就緒';
+
+  @override
+  String get k10SmsSetupHint => '開啟使用指南，檢查電台連線與簡訊發送設定。';
+
+  @override
+  String get k10SmsBytesHint => '射頻簡訊的位元組數有限，請縮短正文或中繼路徑。';
+
+  @override
+  String get k10SmsInvalid => '請檢查完整收件呼號與訊息格式。';
+
+  @override
+  String get k10SmsQueued => '排隊中，等待電台發射';
+
+  @override
+  String get k10SmsAck => '收到對方確認';
+
+  @override
+  String get k10SmsRouteChanged => '發送路線已變更，請確認後再次發送。';
+
+  @override
+  String get k10TopoTitle => 'K10 Pro 連線拓撲';
+
+  @override
+  String get k10TopoBle => '藍牙已連接';
+
+  @override
+  String get k10TopoUsb => 'USB 已連接 · 寫頻與歷史';
+
+  @override
+  String get k10TopoRf => '附近射頻台站';
+
+  @override
+  String get k10TopoReceiving => '即時接收可用';
+
+  @override
+  String get k10TopoActivity => '收發活動';
+
+  @override
+  String get k10TopoRx => '收到的原生封包';
+
+  @override
+  String get k10TopoTx => '電台已接受的發射';
+
+  @override
+  String get k10TopoQueue => '待發佇列';
+
+  @override
+  String get k10TopoSubmitting => '正在提交給電台';
+
+  @override
+  String get k10TopoLastSms => '最近一則電台簡訊';
 
   @override
   String get k10InteropTitle => 'K10 互聯';

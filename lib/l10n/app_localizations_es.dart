@@ -12130,6 +12130,121 @@ class AppLocalizationsEs extends AppLocalizations {
   String get autoPerfHint => 'Si caen los FPS, se desactivan el cristal esmerilado y las animaciones de pulso; se restauran al recuperarse. Desactívalo para mantener siempre el aspecto actual.';
 
   @override
+  String get k10GuideTitle => 'Guía rápida de K10 Pro';
+
+  @override
+  String get k10GuideConnect => 'Conectar la radio';
+
+  @override
+  String get k10GuideConnectHint =>
+      'Activa el Bluetooth en la radio, cierra la aplicación del fabricante si la está usando y busca y conecta la K10 Pro en la página de dispositivos.';
+
+  @override
+  String get k10GuidePrepare => 'Preparar mensajes por radio';
+
+  @override
+  String get k10GuideReadHint =>
+      'Abre el modo de programación Bluetooth en la radio y lee sus ajustes.';
+
+  @override
+  String get k10GuideCallCompare => 'Indicativo (aplicación / radio)';
+
+  @override
+  String get k10GuideEnableHint =>
+      'En esta conexión, los mensajes normales se envían por K10 Pro. Los informes de posición usan la ruta seleccionada en sus ajustes.';
+
+  @override
+  String get k10GuideTest => 'Enviar un mensaje de prueba';
+
+  @override
+  String get k10GuideTestHint =>
+      'Usa la misma frecuencia APRS en ambas radios y activa la recepción APRS en la otra. En Mensajes, introduce el indicativo y el SSID completos y envía un texto corto como hello.';
+
+  @override
+  String get k10GuidePreamble =>
+      'Revisa el preámbulo en los ajustes APRS de la radio. Empieza con 300 ms para la primera prueba.';
+
+  @override
+  String get k10GuideNativeReply =>
+      'Desactiva la respuesta automática de la radio antes de activar las confirmaciones de la aplicación.';
+
+  @override
+  String get k10GuideHeader =>
+      'Revisa el indicativo, el destino y la ruta en los ajustes APRS de la radio.';
+
+  @override
+  String get k10GuideUnavailable =>
+      'La transmisión por radio no está disponible. Revisa el estado en la página de dispositivos.';
+
+  @override
+  String get k10AdvancedTitle =>
+      'Transmisión, repetición y pasarelas avanzadas';
+
+  @override
+  String get k10SmsEnable => 'Activar mensajes por radio en esta conexión';
+
+  @override
+  String get k10SmsRoute => 'Enviar por RF con K10 Pro';
+
+  @override
+  String get k10SmsReady => 'Mensajes por radio listos';
+
+  @override
+  String get k10SmsSetupHint =>
+      'Abre la guía para revisar la conexión y los ajustes de mensajes por radio.';
+
+  @override
+  String get k10SmsBytesHint =>
+      'Los mensajes de radio tienen un límite de bytes. Acorta el texto o la ruta de repetición.';
+
+  @override
+  String get k10SmsInvalid =>
+      'Comprueba el indicativo completo del destinatario y el formato del mensaje.';
+
+  @override
+  String get k10SmsQueued => 'En cola para transmitir por radio';
+
+  @override
+  String get k10SmsAck => 'Confirmado por el destinatario';
+
+  @override
+  String get k10SmsRouteChanged =>
+      'Cambió la ruta de envío. Compruébala y vuelve a enviar.';
+
+  @override
+  String get k10TopoTitle => 'Topología de enlace de K10 Pro';
+
+  @override
+  String get k10TopoBle => 'Bluetooth conectado';
+
+  @override
+  String get k10TopoUsb => 'USB conectado · Ajustes e historial';
+
+  @override
+  String get k10TopoRf => 'Estaciones RF cercanas';
+
+  @override
+  String get k10TopoReceiving => 'Recepción en directo lista';
+
+  @override
+  String get k10TopoActivity => 'Actividad del enlace';
+
+  @override
+  String get k10TopoRx => 'Paquetes nativos recibidos';
+
+  @override
+  String get k10TopoTx => 'Transmisiones aceptadas por la radio';
+
+  @override
+  String get k10TopoQueue => 'Cola de envío';
+
+  @override
+  String get k10TopoSubmitting => 'Enviando la solicitud a la radio';
+
+  @override
+  String get k10TopoLastSms => 'Último mensaje por radio';
+
+  @override
   String get k10InteropTitle => 'Integración K10';
 
   @override

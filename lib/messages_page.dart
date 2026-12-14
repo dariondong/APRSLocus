@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,6 +26,7 @@ import 'location_picker_page.dart';
 import 'material.dart';
 import 'station_detail.dart';
 import 'tracker_page.dart';
+import 'k10_usage_page.dart';
 
 class MessagesPage extends StatefulWidget {
   final AppState state;
@@ -921,8 +923,8 @@ class _MessagesPageState extends State<MessagesPage> {
       _toast(S.of(context).onAirQsoNoLink);
       return;
     }
-    st.sendMessage(_selected, text);
-    _toast(S.of(context).onAirQsoSent);
+    if (!_submitPrivateMessage(st, _selected, text)) return;
+    _toast(st.dataSourceMsg == AppState.srcK10 ? s.k10SmsQueued : s.onAirQsoSent);
   }
 
   /// 自由选点的小面板（用户要求）：位置点气泡点按后不直接跳，而是让用户选
@@ -1172,7 +1174,9 @@ class _MessagesPageState extends State<MessagesPage> {
     if (t == null) return const SizedBox.shrink();
     final s = S.of(context);
     final limit = st.msgLenLimit;
-    final tooLong = TransDirection.exceedsLimit(t, limit);
+    final k10 = st.dataSourceMsg == AppState.srcK10;
+    final tooLong = k10 ? utf8.encode(t).length > st.k10MessageByteLimit
+        : TransDirection.exceedsLimit(t, limit);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
       decoration: BoxDecoration(
@@ -1195,7 +1199,7 @@ class _MessagesPageState extends State<MessagesPage> {
               const SizedBox(height: 2),
               Text(
                 tooLong && limit > 0
-                    ? s.translateTooLongAfter(limit)
+                    ? (k10 ? s.k10SmsBytesHint : s.translateTooLongAfter(limit))
                     : s.translateOutPreviewHint(
                         langName(context, _outPreviewLang ?? '')),
                 style: ts(10,
@@ -1226,8 +1230,11 @@ class _MessagesPageState extends State<MessagesPage> {
     // TNC（射频）模式：单条消息上限 67 字符（APRS101）。
     // 直接写进输入提示，比「打完发送才发现被拦」友好。
     final limit = st.msgLenLimit;
+    final k10 = st.dataSourceMsg == AppState.srcK10;
     final hintText = inGroupChat
         ? S.of(context).sendToGroupHint(group?.name ?? S.of(context).groupChat)
+        : k10
+        ? S.of(context).k10SmsBytesHint
         : limit > 0
         ? S.of(context).tncMsgLimitHint('$limit')
         : _selected.isNotEmpty
@@ -1236,14 +1243,30 @@ class _MessagesPageState extends State<MessagesPage> {
     final counter = MsgLenCounter(
       controller: _input,
       from: st.myFullCall,
-      path: st.txPath,
+      path: st.txPathMsg,
       to: inGroupChat ? (group?.groupCall ?? '') : _selected,
       preview: _outPreview,
       previewSrc: _outPreviewSrc,
+      radioByteLimit: k10 ? st.k10MessageByteLimit : null,
     );
 
     // 射频模式的限制说明：紧贴输入栏，解释「为什么这里能做的事变少了」。
-    final tncBanner = limit > 0
+    final tncBanner = !inGroupChat && k10
+        ? Material(
+            type: MaterialType.transparency,
+            child: ListTile(
+              dense: true,
+              leading: const Icon(Icons.radio_rounded),
+              title: Text(S.of(context).k10SmsRoute),
+              subtitle: Text(st.msgLinkUp
+                  ? S.of(context).k10SmsReady : S.of(context).k10SmsSetupHint),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+                builder: (_) => K10GuidePage(state: st, fromMessages: true),
+              )),
+            ),
+          )
+        : limit > 0
         ? Container(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
             decoration: BoxDecoration(
@@ -1273,7 +1296,7 @@ class _MessagesPageState extends State<MessagesPage> {
       // 译发预览在输入栏正上方：用户能同时看到「要发的译文」与输入框里的原文
       _outPreviewBar(st),
       counter,
-      _sendAsBar(st),
+      if (!k10) _sendAsBar(st),
       tncBanner,
       _quickTextsBar(st),
       Container(
@@ -3205,7 +3228,12 @@ class _MessagesPageState extends State<MessagesPage> {
                   if (mine && m.groupId == null) ...[
                     SizedBox(width: 4),
                     Icon(
-                      m.acked ? Icons.done_all_rounded : Icons.done_rounded,
+                      switch ((m.acked, m.k10Tx)) {
+                        (true, _) => Icons.done_all_rounded,
+                        (false, K10MessageTx.queued) => Icons.schedule_rounded,
+                        (false, K10MessageTx.unconfirmed) => Icons.error_outline_rounded,
+                        _ => Icons.done_rounded,
+                      },
                       size: 12,
                       color: m.acked ? C.blue : C.greyLight,
                     ),
@@ -3260,7 +3288,10 @@ class _MessagesPageState extends State<MessagesPage> {
     final task = st.msgResendOf(m.id);
     String? text;
     var c = C.grey;
-    if (m.acked) {
+    if (m.k10Tx != null) {
+      text = k10MessageStatus(s, m);
+      c = m.acked ? C.green : C.orange;
+    } else if (m.acked) {
       if (m.tries > 0) {
         text = s.msgResendOk('${m.tries}');
         c = C.green;
@@ -5526,9 +5557,10 @@ class _MessagesPageState extends State<MessagesPage> {
   ///     连报头都送不到对方，这种**直接拦下**才有意义。
   Future<bool> _confirmLength(AppState st, String to, String text) async {
     final l = S.of(context);
+    if (st.dataSourceMsg == AppState.srcK10) return true;
     final r = MsgLimit.check(
-      from: st.myFullCall,
-      path: st.txPath,
+      from: st.msgSendCall,
+      path: st.txPathMsg,
       to: to,
       text: text,
     );
@@ -5569,6 +5601,31 @@ class _MessagesPageState extends State<MessagesPage> {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  bool _checkMessageLink(AppState state) {
+    if (state.msgLinkUp) return true;
+    final s = S.of(context);
+    _snack(state.dataSourceMsg == AppState.srcK10
+        ? s.k10SmsSetupHint : s.chatNeedConnect, C.red);
+    return false;
+  }
+
+  bool _submitPrivateMessage(AppState state, String to, String text,
+      {String? sentAs}) {
+    if (!_checkMessageLink(state)) return false;
+    final error = state.sendMessage(to, text, sentAs: sentAs);
+    if (error == null) return true;
+    final s = S.of(context);
+    _snack(switch (error) {
+      'too-long' => state.dataSourceMsg == AppState.srcK10
+          ? s.k10SmsBytesHint : s.msgBlockedTooLong,
+      'bad-format' => s.k10SmsInvalid,
+      'busy' => s.k10AprsWorking,
+      'not-connected' => s.k10SmsSetupHint,
+      _ => s.k10RfTxUnconfirmed,
+    }, C.red);
+    return false;
   }
 
   /// 常用文本条：输入框上方一行「点一下直接发送」的快捷句。
@@ -5637,19 +5694,25 @@ class _MessagesPageState extends State<MessagesPage> {
   /// 点一下快捷句 → 直接按当前会话发送（群聊 / 单聊走各自路径）。
   Future<void> _sendQuickText(String text) async {
     final st = widget.state;
-    final s = S.of(context);
-    if (!st.connected) {
-      _snack(s.chatNeedConnect, C.red);
-      return;
-    }
+    if (!_checkMessageLink(st)) return;
+    final route = st.dataSourceMsg;
     final group = _selectedGroupId != null
         ? st.chatGroups.where((g) => g.id == _selectedGroupId).firstOrNull
         : null;
     if (_selectedGroupId != null && group == null) return;
     if (_selectedGroupId == null && _selected.isEmpty) return;
+    if (group != null && route == AppState.srcK10) {
+      _snack(S.of(context).tncGroupDisabled, C.orange);
+      return;
+    }
     final to = group?.groupCall ?? _selected;
     if (!await _confirmLength(st, to, text)) return;
     if (!mounted) return;
+    if (group == null && _selected != to) return;
+    if (route != st.dataSourceMsg) {
+      _snack(S.of(context).k10SmsRouteChanged, C.orange);
+      return;
+    }
     if (group != null) {
       st.sendGroupMessage(group.groupCall, text, groupId: group.id);
       if (_scrollGroup.hasClients) {
@@ -5658,7 +5721,7 @@ class _MessagesPageState extends State<MessagesPage> {
             curve: Curves.easeOut);
       }
     } else {
-      st.sendMessage(_selected, text);
+      if (!_submitPrivateMessage(st, to, text)) return;
       if (_scrollChat.hasClients) {
         _scrollChat.animateTo(0,
             duration: const Duration(milliseconds: 200),
@@ -5791,12 +5854,14 @@ class _MessagesPageState extends State<MessagesPage> {
     final st = widget.state;
     // 发送前的连接自检（用户要求）：未连接服务器（发射来源不可用）时，
     // 发送只会本地记一笔、报文并不上天。直接拦下并直说，别让用户以为发出去了。
-    if (!st.connected) {
-      _snack(S.of(context).chatNeedConnect, C.red);
-      return;
-    }
+    if (!_checkMessageLink(st)) return;
+    final route = st.dataSourceMsg;
     // 群聊发送
     if (_selectedGroupId != null) {
+      if (route == AppState.srcK10) {
+        _snack(S.of(context).tncGroupDisabled, C.orange);
+        return;
+      }
       final group = widget.state.chatGroups
           .where((g) => g.id == _selectedGroupId)
           .firstOrNull;
@@ -5804,6 +5869,10 @@ class _MessagesPageState extends State<MessagesPage> {
         final text = _input.text.trim();
         if (!await _confirmLength(st, group.groupCall, text)) return;
         if (!mounted) return;
+        if (route != st.dataSourceMsg) {
+          _snack(S.of(context).k10SmsRouteChanged, C.orange);
+          return;
+        }
         // 用户要求：群聊发送不再弹「确定/取消」确认，直接发。
         widget.state.sendGroupMessage(group.groupCall, text, groupId: group.id);
       }
@@ -5822,6 +5891,7 @@ class _MessagesPageState extends State<MessagesPage> {
       return;
     }
     if (_selected.isEmpty) return;
+    final recipient = _selected;
     final typed = _input.text.trim();
     // 发送内容：若当前预览正是这段原文，则发译文（用户已确认）；
     // 否则按「发送前翻译」开关决定是否即时翻译。
@@ -5851,9 +5921,14 @@ class _MessagesPageState extends State<MessagesPage> {
     if (!mounted) return;
     // 校验用 **实际发出的正文**：译发时正文是译文，长度可能与原文差很多
     // （中文→英文常变长），拿原文校验会放过真正会超长的那一条。
-    if (!await _confirmLength(st, _selected, sentAs ?? typed)) return;
+    if (!await _confirmLength(st, recipient, sentAs ?? typed)) return;
     if (!mounted) return;
-    widget.state.sendMessage(_selected, typed, sentAs: sentAs);
+    if (_selected != recipient || _input.text.trim() != typed) return;
+    if (route != st.dataSourceMsg) {
+      _snack(S.of(context).k10SmsRouteChanged, C.orange);
+      return;
+    }
+    if (!_submitPrivateMessage(st, recipient, typed, sentAs: sentAs)) return;
     _clearOutPreview();
     _input.clear();
     Future.delayed(const Duration(milliseconds: 80), () {

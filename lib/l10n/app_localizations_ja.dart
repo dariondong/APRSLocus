@@ -11671,6 +11671,112 @@ class AppLocalizationsJa extends AppLocalizations {
   String get autoPerfHint => 'フレーム落ちが続くと磨砂ガラスとパルスアニメを自動で止め、回復後に戻します。オフにすると現在の見た目を維持します。';
 
   @override
+  String get k10GuideTitle => 'K10 Pro かんたんガイド';
+
+  @override
+  String get k10GuideConnect => '無線機を接続';
+
+  @override
+  String get k10GuideConnectHint =>
+      '無線機の Bluetooth をオンにし、接続中のメーカーアプリを閉じてから、機器ページで K10 Pro を検索して接続します。';
+
+  @override
+  String get k10GuidePrepare => '無線メッセージの準備';
+
+  @override
+  String get k10GuideReadHint => '無線機の Bluetooth 書き込み画面を開き、設定を読み取ります。';
+
+  @override
+  String get k10GuideCallCompare => 'コールサイン（アプリ / 無線機）';
+
+  @override
+  String get k10GuideEnableHint =>
+      'この接続中、通常のメッセージは K10 Pro で送信します。位置情報は位置設定で選んだ経路を使います。';
+
+  @override
+  String get k10GuideTest => 'テストメッセージを送信';
+
+  @override
+  String get k10GuideTestHint =>
+      '両方の無線機で同じ APRS 周波数を使い、相手側で APRS 受信をオンにします。メッセージ画面で完全なコールサインと SSID を入力し、hello など短い文を送ります。';
+
+  @override
+  String get k10GuidePreamble =>
+      '無線機の APRS プリアンブルを確認してください。初回は 300 ms を目安にします。';
+
+  @override
+  String get k10GuideNativeReply => 'アプリの受領確認を有効にする前に、無線機の自動返信をオフにしてください。';
+
+  @override
+  String get k10GuideHeader => '無線機の APRS 設定にあるコールサイン、宛先、パスを確認してください。';
+
+  @override
+  String get k10GuideUnavailable => '無線送信は利用できません。機器ページの状態を確認してください。';
+
+  @override
+  String get k10AdvancedTitle => '送信・中継・ゲートウェイの詳細';
+
+  @override
+  String get k10SmsEnable => 'この接続で無線メッセージを有効にする';
+
+  @override
+  String get k10SmsRoute => 'K10 Pro の無線で送信';
+
+  @override
+  String get k10SmsReady => '無線メッセージを送信できます';
+
+  @override
+  String get k10SmsSetupHint => 'ガイドを開いて接続と無線メッセージの設定を確認してください。';
+
+  @override
+  String get k10SmsBytesHint => '無線メッセージにはバイト数の上限があります。本文または中継パスを短くしてください。';
+
+  @override
+  String get k10SmsInvalid => '宛先の完全なコールサインとメッセージ形式を確認してください。';
+
+  @override
+  String get k10SmsQueued => '無線送信待ち';
+
+  @override
+  String get k10SmsAck => '相手から受領確認を受信';
+
+  @override
+  String get k10SmsRouteChanged => '送信経路が変わりました。確認してから再送信してください。';
+
+  @override
+  String get k10TopoTitle => 'K10 Pro 接続図';
+
+  @override
+  String get k10TopoBle => 'Bluetooth 接続済み';
+
+  @override
+  String get k10TopoUsb => 'USB 接続済み · 設定と履歴';
+
+  @override
+  String get k10TopoRf => '近くの無線局';
+
+  @override
+  String get k10TopoReceiving => 'リアルタイム受信可能';
+
+  @override
+  String get k10TopoActivity => '送受信の状況';
+
+  @override
+  String get k10TopoRx => '受信したネイティブパケット';
+
+  @override
+  String get k10TopoTx => '無線機が受け付けた送信';
+
+  @override
+  String get k10TopoQueue => '送信待ち';
+
+  @override
+  String get k10TopoSubmitting => '無線機に送信を依頼中';
+
+  @override
+  String get k10TopoLastSms => '最新の無線メッセージ';
+
+  @override
   String get k10InteropTitle => 'K10 連携';
 
   @override
