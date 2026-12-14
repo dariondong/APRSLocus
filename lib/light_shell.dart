@@ -8,6 +8,7 @@ import 'settings_page.dart';
 import 'stations_page.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'tnc_page.dart';
 import 'widgets.dart';
 
 /// ─── 轻便模式的外壳 ───
