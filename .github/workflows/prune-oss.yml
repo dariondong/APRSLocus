@@ -1,0 +1,166 @@
+name: Prune old OSS releases
+
+# 一次性/手动清理阿里云 OSS 更新渠道里的旧版本目录与索引条目。
+# 规则：保留 >= cutoff 的版本；删除 < cutoff 的 downloads/<ver>/ 与索引条目。
+# 只删 OSS 渠道（广州 + 香港两个桶），GitHub Release 的历史资产不受影响。
+
+on:
+  workflow_dispatch:
+    inputs:
+      cutoff:
+        description: '保留此版本及之后（例如 2.2.40）'
+        required: true
+        default: '2.2.40'
+      dry_run:
+        description: '只列出将删除的内容，不实际删除/上传'
+        type: boolean
+        default: false
+
+env:
+  OSS_BUCKET: aprslocus
+  OSS_ENDPOINT: oss-cn-guangzhou.aliyuncs.com
+  OSS_INDEX_KEY: DarionDong/APRSLocus/releases
+  OSS_HK_BUCKET: aprslocushk
+  OSS_HK_ENDPOINT: oss-cn-hongkong.aliyuncs.com
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check OSS credentials
+        env:
+          OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
+          OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
+        run: |
+          if [ -z "${OSS_ACCESS_KEY_ID:-}" ] || [ -z "${OSS_ACCESS_KEY_SECRET:-}" ]; then
+            echo "::error::未配置 OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET"
+            exit 1
+          fi
+          echo "OSS_ACCESS_KEY_ID=${OSS_ACCESS_KEY_ID}" >> "$GITHUB_ENV"
+          echo "OSS_ACCESS_KEY_SECRET=${OSS_ACCESS_KEY_SECRET}" >> "$GITHUB_ENV"
+
+      - name: Install ossutil
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil-v1.7.19-linux-amd64.zip" -o /tmp/ossutil.zip
+          python3 -c "import zipfile;zipfile.ZipFile('/tmp/ossutil.zip').extractall('/tmp/ossutil-bin')"
+          OSSUTIL=/tmp/ossutil-bin/ossutil-v1.7.19-linux-amd64/ossutil
+          chmod +x "$OSSUTIL"
+          echo "OSSUTIL=$OSSUTIL" >> "$GITHUB_ENV"
+
+      - name: Download indexes and compute removals
+        env:
+          CUTOFF: ${{ inputs.cutoff }}
+        run: |
+          set -euo pipefail
+          ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          ossgz cp "oss://${OSS_BUCKET}/${OSS_INDEX_KEY}" /tmp/index_gz.json -f
+          osshk cp "oss://${OSS_HK_BUCKET}/${OSS_INDEX_KEY}" /tmp/index_hk.json -f
+          python3 - <<'PY'
+          import json, os, re
+          cutoff = tuple(int(x) for x in os.environ['CUTOFF'].strip().lstrip('v').split('.'))
+          if len(cutoff) != 3:
+              raise SystemExit('cutoff 必须是 x.y.z')
+          def ver(tag):
+              m = re.match(r'v?(\d+)\.(\d+)\.(\d+)', tag or '')
+              return tuple(int(x) for x in m.groups()) if m else None
+          docs = {}
+          removed = set()
+          for name in ('gz', 'hk'):
+              with open(f'/tmp/index_{name}.json', encoding='utf-8') as f:
+                  data = json.load(f)
+              docs[name] = data
+              for r in data:
+                  v = ver(r.get('tag_name'))
+                  if v and v < cutoff:
+                      removed.add(r['tag_name'])
+          keep = {}
+          for name, data in docs.items():
+              pruned = [r for r in data if not (ver(r.get('tag_name')) and ver(r.get('tag_name')) < cutoff)]
+              keep[name] = pruned
+              with open(f'/tmp/pruned_{name}.json', 'w', encoding='utf-8') as f:
+                  json.dump(pruned, f, ensure_ascii=False, indent=2)
+                  f.write('\n')
+              print(f'{name}: {len(data)} -> {len(pruned)} versions')
+          with open('/tmp/remove.txt', 'w', encoding='utf-8') as f:
+              for t in sorted(removed, key=lambda t: ver(t) or (0, 0, 0)):
+                  f.write(t + '\n')
+          print(f'remove {len(removed)} versions below {os.environ["CUTOFF"]}: {sorted(removed, key=lambda t: ver(t) or (0,0,0))[:5]} ... {sorted(removed, key=lambda t: ver(t) or (0,0,0))[-3:]}')
+          print('latest kept:', keep['gz'][0]['tag_name'] if keep['gz'] else '(none)')
+          PY
+
+      - name: Delete old version folders (both buckets)
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          mapfile -t versions < /tmp/remove.txt
+          echo "versions to delete: ${#versions[@]}"
+          if [ "${DRY_RUN}" = "true" ]; then
+            printf '  %s\n' "${versions[@]}" | head -20
+            echo "dry-run: skip delete"
+            exit 0
+          fi
+          failed=0
+          for v in "${versions[@]}"; do
+            for target in "${OSS_BUCKET}" "${OSS_HK_BUCKET}"; do
+              if [ "$target" = "${OSS_BUCKET}" ]; then fn=ossgz; else fn=osshk; fi
+              ok=0
+              for attempt in 1 2 3; do
+                if out=$("$fn" rm -r -f "oss://${target}/downloads/${v}/" 2>&1); then ok=1; break; fi
+                if echo "$out" | grep -qiE 'NoSuchKey|not exist|does not exist|404'; then ok=1; break; fi
+                sleep 2
+              done
+              if [ "$ok" != "1" ]; then echo "::warning::删除失败 ${target}/downloads/${v}/: $out"; failed=1; fi
+            done
+            echo "removed ${v}"
+          done
+          [ "$failed" = "0" ] || { echo "::error::有旧版本目录删除失败，索引未更新"; exit 1; }
+
+      - name: Upload pruned indexes (both buckets)
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [ "${DRY_RUN}" = "true" ]; then echo "dry-run: skip index upload"; exit 0; fi
+          ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          ossgz cp /tmp/pruned_gz.json "oss://${OSS_BUCKET}/${OSS_INDEX_KEY}" -f --acl public-read --meta "Content-Type:application/json"
+          osshk cp /tmp/pruned_hk.json "oss://${OSS_HK_BUCKET}/${OSS_INDEX_KEY}" -f --acl public-read --meta "Content-Type:application/json"
+
+      - name: Verify (anonymous, same as the app)
+        env:
+          CUTOFF: ${{ inputs.cutoff }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [ "${DRY_RUN}" = "true" ]; then echo "dry-run: skip verify"; exit 0; fi
+          python3 - <<'PY'
+          import json, os, re, urllib.request, urllib.error
+          cutoff = tuple(int(x) for x in os.environ['CUTOFF'].strip().lstrip('v').split('.'))
+          def ver(tag):
+              m = re.match(r'v?(\d+)\.(\d+)\.(\d+)', tag or '')
+              return tuple(int(x) for x in m.groups()) if m else None
+          urls = {
+              'gz': 'https://aprslocus.oss-cn-guangzhou.aliyuncs.com/DarionDong/APRSLocus/releases',
+              'hk': 'https://aprslocushk.oss.theez.top/DarionDong/APRSLocus/releases',
+          }
+          latest = None
+          for name, url in urls.items():
+              req = urllib.request.Request(url, headers={'User-Agent': 'prune-check'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  data = json.load(r)
+              old = [r['tag_name'] for r in data if ver(r.get('tag_name')) and ver(r.get('tag_name')) < cutoff]
+              if old:
+                  raise SystemExit(f'{name}: still has old versions: {old[:5]}')
+              print(f'{name}: {len(data)} versions, latest {data[0]["tag_name"]}')
+              latest = latest or data[0]
+          asset = latest['assets'][0]
+          req = urllib.request.Request(asset['browser_download_url'], method='HEAD', headers={'User-Agent': 'prune-check'})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              print('latest asset', asset['name'], r.status, r.headers.get('Content-Length'))
+              assert r.status in (200, 206)
+          PY
