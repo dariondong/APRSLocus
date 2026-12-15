@@ -15,21 +15,6 @@ import 'theme.dart';
 import 'tile_map.dart';
 import 'widgets.dart';
 
-/// ─── 策略地图 ───
-///
-/// 与同群队友共享**标点 / 划线 / 画圈 / 集合点**，全部经 APRS 消息（见
-/// `lib/strategy_map.dart` 的协议）。本页只负责「放/改/删 + 画出来」，
-/// 编解码与收发都在 [AppState]。
-///
-/// 交互分工（尽量贴近主地图的手感）：
-/// * 单击地图：当前工具下放一个点 / 圈 / 集合点；划线工具下每击追加一个点。
-/// * 单击已有元素：选中它，弹出操作（导航 / 在地图查看 / 编辑信息 / 删除）。
-/// * 单击队友/自己标记：呼出台站详细面板（与主地图一致）。
-/// * 双击元素：直接导航（落到主地图并聚焦）。
-/// * 长按地图：切换回平移（配合单指拖动）。
-///
-/// 地图上同时画出**队友**（青点 + 呼号 + 方位角角标）与**我自己**
-/// （蓝点 + 我·呼号 + 方位角角标），右侧「定位到我」一键回到自己位置。
 class StrategyMapPage extends StatefulWidget {
   final AppState state;
   final String groupCall;
@@ -46,7 +31,6 @@ class StrategyMapPage extends StatefulWidget {
   State<StrategyMapPage> createState() => _StrategyMapPageState();
 }
 
-/// 当前绘制工具
 enum _Tool { pan, point, line, circle, rally }
 
 class _StrategyMapPageState extends State<StrategyMapPage>
@@ -60,12 +44,9 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   Size _size = Size.zero;
 
   _Tool _tool = _Tool.pan;
-  final List<(double, double)> _draft = []; // 划线草稿
+  final List<(double, double)> _draft = [];
   StrategyItem? _selected;
 
-  /// 队友标记缓存：state 每秒 tick、收包都会 notify，若每次 build 都新建列表，
-  /// `shouldRepaint` 的 `teammates != teammates` 会恒为真 → 每帧全量重绘。
-  /// 用「呼号|纬度|经度|航向」拼键，只有队友实际移动/转向才换新列表。
   List<Station> _teammates = const [];
   String _teammateKey = '';
 
@@ -94,8 +75,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     return _teammates;
   }
 
-  /// 我自己的位置（纬度、经度、航向），同样缓存以避免每帧重绘。
-  /// 无定位时为 null —— 不画「我」，也不假装我在北京基准点。
   (double, double, double?)? _self;
   String _selfKey = '';
 
@@ -115,7 +94,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     return _self;
   }
 
-  // 视图动画（导航时平滑居中）
   late final AnimationController _anim;
   double _fromZoom = 12, _toZoom = 12;
   Offset _fromPan = Offset.zero, _toPan = Offset.zero;
@@ -124,7 +102,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
 
   MapType get _mapType {
     var t = mapTypeByName(widget.state.mapType);
-    // 瓦片自绘层不支持矢量图源（会取不到瓦片 → 整页空白），退到卫星/高德。
     if (t == MapType.vector || t == MapType.vector_positron) {
       t = MapType.gaode_sat;
     }
@@ -157,7 +134,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
       s.dy + c.dy - _size.height / 2 - _pan.dy,
     );
     final g = _proj.pxToLatLng(p, _zoom);
-    // 经度收进 [-180,180)：pan 不封顶，拖过整圈后会一路累加（见 [wrapLng]）
     if (_isGcj && widget.state.coordDatum != 'gcj') {
       final w = Gcj.gcjToWgs(g.$1, g.$2);
       return (w.$1, wrapLng(w.$2));
@@ -181,14 +157,12 @@ class _StrategyMapPageState extends State<StrategyMapPage>
       duration: const Duration(milliseconds: 420),
     )..addListener(_onAnim);
     _fromZoom = _toZoom = _zoom;
-    // 进页即居中有定位的自己（或北京基准），避免落在空白海域
     final st = widget.state;
     if (st.myHasFix && st.myLat != null && st.myLng != null) {
       _pan = _panFor(st.myLat!, st.myLng!, _zoom);
     } else {
       _pan = Offset.zero;
     }
-    // 新进群先拉一份别人的图层
     st.requestStrategySnapshot(_gc);
   }
 
@@ -205,7 +179,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     });
   }
 
-  /// 平滑把某个经纬度居中（导航）。
   void _navigateTo(double lat, double lng, {double? zoom}) {
     final z = zoom ?? math.max(_zoom, 14.0);
     _fromZoom = _zoom;
@@ -215,8 +188,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     _anim.forward(from: 0);
   }
 
-  /// 「在地图查看」：跳回主地图并聚焦该点（把该点包装成 Station，复用现有
-  /// “台站列表 → 地图定位”）。真正的「导航」交给 [_navigateExternal]。
   void _openInTrackMap(StrategyItem it) {
     widget.state.focusOnMap(
       Station(
@@ -231,19 +202,12 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     Navigator.pop(context);
   }
 
-  /// 外部导航：与台站详情面板的「导航」完全同一套做法（高德 → 系统地图 →
-  /// 浏览器 OSM 逐级回退），策略点也能直接交给手机上的地图应用。
-  ///
-  /// 为什么不复用 StationDetail 的那份实现：它是页面私有方法（`_openNavigation`），
-  /// 跨文件取不到；这里按同一套 URI 顺序重写一份，两处行为保持一致即可。
   Future<void> _navigateExternal(StrategyItem it) async {
-    // 高德用 GCJ-02，APRS 是 WGS-84，需转换（与 station_detail 同）
     final (gLat, gLng) = Gcj.wgsToGcj(it.lat, it.lng);
     final name = Uri.encodeComponent(
       it.label.isEmpty ? _kindName(context, it.kind) : it.label,
     );
 
-    // 尝试启动一个 URI，成功返回 true（部分 ROM 忽略包可见性，失败再试一次）
     Future<bool> tryLaunch(Uri uri,
         {LaunchMode mode = LaunchMode.externalApplication}) async {
       try {
@@ -258,7 +222,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
       }
     }
 
-    // 1. 高德导航
     if (await tryLaunch(Uri.parse(
       'androidamap://navi?sourceApplication=aprslocus'
       '&lat=${gLat.toStringAsFixed(6)}'
@@ -267,7 +230,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     ))) {
       return;
     }
-    // 1b. 高德路线规划（amapuri 变体）
     if (await tryLaunch(Uri.parse(
       'amapuri://route/plan/?dname=$name'
       '&dlat=${gLat.toStringAsFixed(6)}'
@@ -275,13 +237,11 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     ))) {
       return;
     }
-    // 2. 系统地图
     if (await tryLaunch(Uri.parse(
       'geo:${it.lat},${it.lng}?q=${it.lat},${it.lng}($name)',
     ))) {
       return;
     }
-    // 3. 兜底：浏览器 OpenStreetMap
     if (await tryLaunch(Uri.parse(
       'https://www.openstreetmap.org/?mlat=${it.lat}&mlon=${it.lng}'
       '#map=16/${it.lat}/${it.lng}',
@@ -291,24 +251,20 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     if (mounted) _toast(S.of(context).navigationUnavailable);
   }
 
-  // ─── 交互 ───
 
   void _onMapTap(Offset local) {
     final (lat, lng) = _screenToLatLng(local);
     switch (_tool) {
       case _Tool.pan:
-        // 先看有没有点中队友/自己（与元素同容差）：呼出台站详细面板，
-        // 与主地图上点台站一致 —— 策略地图上看队友不该只能干看。
         final who = _hitTeammate(local);
         if (who != null) {
           _openStation(who);
           return;
         }
-        // 再看有没有点中元素（容差 22px）
         final hit = _hitTest(local);
         setState(() => _selected = hit);
         if (hit != null) {
-          _navigateTo(hit.lat, hit.lng, zoom: _zoom); // 居中到该元素
+          _navigateTo(hit.lat, hit.lng, zoom: _zoom);
           _showItemSheet(hit);
         }
         return;
@@ -327,7 +283,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     }
   }
 
-  /// 命中测试：找离点击最近、且在容差内的元素。
   StrategyItem? _hitTest(Offset local) {
     StrategyItem? best;
     var bestD = 26.0;
@@ -346,12 +301,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     return best;
   }
 
-  /// 命中队友或我自己：返回对应的台站。容差与元素一致（26px）。
-  ///
-  /// 我自己用 [AppState.myStation]（当前实时位置），队友用策略地图已在画的
-  /// 那份缓存 —— 保证点中的就是屏幕上看到的那个点。
   Station? _hitTeammate(Offset local) {
-    // 自己优先：与「我」画在最上层一致
     final me = _selfNow();
     if (me != null) {
       if ((_toScreen(me.$1, me.$2) - local).distance <= 26) {
@@ -370,7 +320,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     return best;
   }
 
-  /// 呼出台站详细面板（与主地图/台站列表同一入口 [StationDetail]）。
   void _openStation(Station s) {
     showModalBottomSheet<void>(
       context: context,
@@ -520,7 +469,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     );
   }
 
-  /// 颜色选择行：默认 + 调色板。用于线/圈（[StrategyProto.palette] 全网一致）。
   Widget _pickColor(int value, ValueChanged<int> onPick) {
     return Wrap(
       spacing: 8,
@@ -629,7 +577,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
                   ],
                 ),
                 const SizedBox(height: 14),
-                // 「导航」与台站详情面板一致：直接交给手机地图应用（高德/系统地图）。
                 Row(
                   children: [
                     Expanded(
@@ -645,7 +592,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
                       ),
                     ),
                     const SizedBox(width: 10),
-                    // 「在地图查看」：不离开 App，跳主地图并聚焦该点。
                     Expanded(
                       child: _actionBtn(
                         ctx,
@@ -701,7 +647,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     );
   }
 
-  /// 编辑附带的名称 / 圈半径。实用点：改了名字立刻同步给全群。
   void _editItem(StrategyItem it) {
     final nameCtrl = TextEditingController(text: it.label);
     final rCtrl = TextEditingController(
@@ -809,7 +754,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
         .showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
   }
 
-  /// 导航到主地图时用的 APRS 符号（point / rally / circle / line 各有其形）。
   String _navSymbol(StrategyKind k) => switch (k) {
     StrategyKind.point => '>',
     StrategyKind.rally => 'f',
@@ -831,8 +775,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     StrategyKind.rally => C.green,
   };
 
-  /// State 层的「元素实际颜色」：显式选色的线/圈用元素色，否则用类型默认色。
-  /// 与 painter 内的 `_itemColor` 同规则（两处都改才一致）。
   Color _itemColorOf(StrategyItem it) =>
       it.colorIndex < 0 ? _colorOf(it.kind) : it.color;
 
@@ -873,7 +815,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     );
   }
 
-  // ─── 构建 ───
 
   @override
   Widget build(BuildContext context) {
@@ -962,7 +903,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     );
   }
 
-  /// 每像素对应的纬度度数（用于把半径米数换算成屏幕像素，近似足够）。
   double _pixelsPerDegree() {
     final a = _toScreen(0, 0);
     final b = _toScreen(1, 0);
@@ -1010,8 +950,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
           _roundBtn(Icons.sync_rounded,
               () => widget.state.requestStrategySnapshot(_gc)),
           const SizedBox(width: 8),
-          // 重发：射频下丢包是静默的，给一个明确的手动动作（见 retryStrategy）。
-          // 有未确认帧时高亮并只重发那些；没有时重发全量。
           _roundBtn(
             Icons.replay_rounded,
             _onRetry,
@@ -1060,7 +998,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     );
   }
 
-  /// 右侧「定位到我」：把地图平滑移回自己当前位置；未定位则直说。
   Widget _locateBtn() {
     final hasFix = _selfNow() != null;
     return Positioned(
@@ -1116,13 +1053,10 @@ class _StrategyMapPageState extends State<StrategyMapPage>
             : S.of(context).strategyMapHint;
         break;
     }
-    // 射频下把「有几帧没被确认」直接摆出来：丢包是静默的，不提示就等于
-    // 让用户以为发成功了；点右上角重发即可。
     final pending = widget.state.strategyAckPending(_gc);
     if (pending > 0) {
       hint = '${S.of(context).strategyAckPending(pending)}\n$hint';
     }
-    // 还没定位时补一句：否则地图上看不到「我」的蓝点，用户会以为坏了。
     if (!widget.state.myHasFix) {
       hint = '$hint\n${S.of(context).noFixYet}';
     }
@@ -1202,7 +1136,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
             children: [
               t(_Tool.point, Icons.place_rounded,
                   S.of(context).strategyAddPoint, C.blue),
-              // 划线工具：已在划线中就点它「完成」，否则进入划线模式
               t(_Tool.line, Icons.timeline_rounded,
                   _tool == _Tool.line
                       ? S.of(context).done
@@ -1229,7 +1162,6 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   }
 }
 
-/// 画图层参数（颜色一次性传入，避免 painter 里反复读主题）。
 class _StrategyColors {
   final Color point, line, circle, rally, label, labelBg;
   const _StrategyColors({
@@ -1250,20 +1182,14 @@ class _StrategyPainter extends CustomPainter {
   final double pixelsPerDegree;
   final _StrategyColors colors;
 
-  /// 群成员里报得到位置的台站（队友）。位置来自普通 APRS 信标，与策略协议无关。
   final List<Station> teammates;
 
-  /// 我自己的位置（纬度、经度、航向）。与 [teammates] 分开画，样式也区分开。
   final (double, double, double?)? self;
 
-  /// 我的呼号，用于标注（[self] 非空时才有意义）。
   final String selfCall;
 
-  /// 「我」标签（本地化的「我」字）。
   final String selfLabel;
 
-  /// 底图是否为卫星/影像：呼号小标签改用「深底白字」，否则白底小字压在
-  /// 明亮航拍纹理上会被背景吃掉（与主地图同一套可读性策略）。
   final bool sat;
 
   _StrategyPainter({
@@ -1282,7 +1208,6 @@ class _StrategyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 队友画在最下层：策略元素（标点/线/圈）压在其上，避免标记互相遮挡
     for (final s in teammates) {
       _paintTeammate(canvas, s);
     }
@@ -1290,18 +1215,14 @@ class _StrategyPainter extends CustomPainter {
       _paintItem(canvas, it, it.key == selected?.key);
     }
     _paintDraft(canvas);
-    // 「我」画在最上层：它是自己的位置，理应始终可见、不被任何元素盖住。
     _paintSelf(canvas);
   }
 
-  /// 我自己的位置：与队友同为圆点，但用蓝色 + 蓝色脉冲环 + 我的呼号区分。
-  /// 有航向时同样画方位角角标 —— 与队友、主地图保持一致的观感。
   void _paintSelf(Canvas canvas) {
     final me = self;
     if (me == null) return;
     final c = toScreen(me.$1, me.$2);
     final course = me.$3;
-    // 外圈脉冲环（静态，比主地图的动画更省；策略页刷新频繁）
     canvas.drawCircle(
         c, 15, Paint()..color = C.blue.withValues(alpha: 0.2));
     canvas.drawCircle(c, 10, Paint()..color = Colors.white);
@@ -1312,17 +1233,10 @@ class _StrategyPainter extends CustomPainter {
     _chip(canvas, '$selfLabel · $selfCall', c + const Offset(0, 12));
   }
 
-  /// 队友标记：圆点 + 呼号 + **方位角小角标**。
-  ///
-  /// 方位角取信标里的航向（[Station.course]，正北为 0°、顺时针）。静止或无航向
-  /// 时 course 为 null —— 不画角标（画成朝北会撒谎）。角标是一个沿航向的小三角，
-  /// 贴在圆点外缘；旁边再写度数，扫一眼就知道队友在往哪走。
   void _paintTeammate(Canvas canvas, Station s) {
     final c = toScreen(s.lat, s.lng);
-    // 白色描边 + 青色的圆：与策略元素（方/旗/圆）在形状和颜色上都区分得开
     canvas.drawCircle(c, 10, Paint()..color = Colors.white);
     canvas.drawCircle(c, 7.5, Paint()..color = C.cyan);
-    // 呼号标签（画在点下方，避免与方位角角标重叠）
     _chip(canvas, s.call, c + const Offset(0, 12));
     final course = s.course;
     if (course != null) {
@@ -1330,15 +1244,12 @@ class _StrategyPainter extends CustomPainter {
     }
   }
 
-  /// 方位角小角标：沿 [courseDeg] 方向、贴在圆点外缘的小三角 + 度数。
   void _bearingBadge(Canvas canvas, Offset c, double courseDeg) {
     final rad = courseDeg * math.pi / 180.0;
-    // 屏幕坐标：正北（0°）朝上（-y），东（90°）朝右（+x）
     final dir = Offset(math.sin(rad), -math.cos(rad));
     const r = 15.0;
     final tip = c + dir * r;
     final base = c + dir * (r - 7);
-    // 以方向为轴画一个小等腰三角（绕 tip 的前进方向转 90°）
     final perp = Offset(-dir.dy, dir.dx);
     final p1 = base + perp * 4.5;
     final p2 = base - perp * 4.5;
@@ -1356,11 +1267,9 @@ class _StrategyPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
     canvas.drawPath(path, Paint()..color = C.orange);
-    // 度数：贴在角标外侧（沿同一方向再挪一点），小字
     _chip(canvas, '${courseDeg.round()}°', tip + dir * 10);
   }
 
-  /// 小圆角标签（呼号/方位角）。默认白底黑字；卫星影像上改深底白字。
   void _chip(Canvas canvas, String text, Offset center) {
     final tp = TextPainter(
       text: TextSpan(
@@ -1414,11 +1323,6 @@ class _StrategyPainter extends CustomPainter {
     }
   }
 
-  /// 线/圈的实际颜色：显式选过色就用元素色，否则沿用主题里的默认色。
-  ///
-  /// 不直接在未选色时回落到 [StrategyItem.color]（调色板首色）：调色板是
-  /// 协议的一部分，颜色顺序不能改，而主题默认色（线橙/圈红）与调色板首色
-  /// 并不相同 —— 直接回落会让所有历史元素悄悄变个颜色。
   Color _itemColor(StrategyItem it, Color fallback) =>
       it.colorIndex < 0 ? fallback : it.color;
 
@@ -1469,7 +1373,6 @@ class _StrategyPainter extends CustomPainter {
     }
   }
 
-  /// 用「圆 + 图标」画一个标记（不引 assets，走 Material Icons 字形）。
   void _pin(Canvas canvas, Offset c, Color color, bool isSel, IconData icon,
       StrategyItem it) {
     if (isSel) {

@@ -8,14 +8,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 泉盛 UV-K10 Pro「电台 APRS 设置」页。
-///
-/// 版式对齐设置页已有的语言（与 K10 设备页 / TNC 设备页同一套）：
-///   * 顶部一张「连接」卡：状态、固件版本、提示，以及「读取 / 保存」两颗动作按钮；
-///   * 下面按「信标 / 身份 / 预设频率 / 消息 / 接收过滤」分组，默认收起；
-///   * 字段用「上方标签 + 全宽输入框」，选项用 [SettingsChoice]，开关用
-///     [SettingsSwitch]，提示用 [SettingsHint] —— 不再用默认样式的
-///     TextFormField/DropdownButton，那些在深色模式下会露出另一套配色。
 class K10AprsSettingsPage extends StatefulWidget {
   const K10AprsSettingsPage({super.key, required this.state});
 
@@ -41,7 +33,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   bool get _connected => widget.state.k10.connected;
   bool get _rebootsOnSave => _snapshot?.supportsReboot ?? false;
 
-  /// 可以编辑：连着、不是只读固件、没有等待重新读取、也不在通信中。
   bool get _canEdit =>
       !_busy &&
       !_needsRead &&
@@ -77,7 +68,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     if (_invalid == field) _invalid = null;
   }
 
-  /// 与设备页同一套 toast：浮动 + 圆角，颜色区分成功 / 失败。
   void _show(String message, {Color? color}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -316,8 +306,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     _ => '${s.k10AprsPreset} ${1 + K10AprsField.frequencies.indexOf(field)}',
   };
 
-  /// 文本 / 数字字段：「上方标签 + 全宽输入框」，与外接 GPS、TNC 那几页的
-  /// 框式输入一致（浅底 + 圆角 + 聚焦变主题蓝），单位放在标签行右侧。
   Widget _field(
     S s,
     K10AprsField field, {
@@ -394,8 +382,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  /// 固定选项：用设置页统一的 [SettingsChoice] 行；没有写权限时降级成只读行
-  /// （下拉框在只读状态下仍然能点开会让人以为能改）。
   Widget _choice(S s, K10AprsField field, List<String> labels) {
     final raw = int.tryParse(_value(field));
     final safe = (raw != null && raw >= 0 && raw < labels.length) ? raw : 0;
@@ -637,7 +623,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  /// ① 连接与读/写：状态、固件版本、各种阻塞提示，以及两颗动作按钮。
   Widget _connCard(S s) {
     final snapshot = _snapshot;
     return SettingsSectionCard(
@@ -695,7 +680,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  /// ② 信标设置
   Widget _beaconCard(S s) {
     const number = TextInputType.number;
     const decimal = TextInputType.numberWithOptions(
@@ -862,7 +846,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  /// ③ 电台身份
   Widget _identityCard(S s) {
     const number = TextInputType.number;
     return _section(
@@ -881,7 +864,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  /// ④ APRS 预设频率与发射参数
   Widget _presetsCard(S s) {
     const number = TextInputType.number;
     const decimal = TextInputType.numberWithOptions(
@@ -930,7 +912,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  /// ⑤ 消息
   Widget _messagesCard(S s) {
     const number = TextInputType.number;
     return _section(
@@ -947,7 +928,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  /// ⑥ 接收过滤（位掩码，一项一个开关）
   Widget _filterCard(S s, List<String> types) {
     return _section(
       section: _AprsSection.filter,
@@ -1023,7 +1003,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                 const SizedBox(height: 14),
                 _channelCard(s),
               ],
-              // 长表单滚到底后再给一次保存，不用再滚回顶部
               const SizedBox(height: 16),
               SettingsActionButton(
                 label: _rebootsOnSave ? s.k10AprsWriteAndReboot : s.k10AprsWrite,

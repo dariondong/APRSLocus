@@ -4,7 +4,6 @@ enum ClockLayout { hamclock, classic, minimal, retro }
 
 enum ClockStyle { darkSpace, amber }
 
-/// 仪表盘信息侧重（只影响 HamClock 布局）。
 enum ClockBoardMode { standard, contest, propagation }
 
 ClockLayout clockLayoutOf(String? v) => switch (v) {
@@ -39,7 +38,6 @@ String clockLayoutName(ClockLayout v) => switch (v) {
 String clockStyleName(ClockStyle v) =>
     v == ClockStyle.amber ? 'amber' : 'darkSpace';
 
-/// 时钟模式的显示配置（持久化到 preferences，随备份走）。
 class ClockModeConfig {
   final ClockLayout layout;
   final ClockStyle style;

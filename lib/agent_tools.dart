@@ -1,17 +1,3 @@
-/// ─── 智能体工具（把 AppState 暴露成模型可调用的函数）───
-///
-/// [agent.dart] 只认「工具 schema + 执行器」两块数据，具体的工具都在这里实现。
-/// 之所以单独一个文件：工具要 import `state.dart`，而 `state.dart` 反过来又要
-/// import `agent.dart`（读配置、把 Key 纳入出厂清理）—— 两者若合在一起就循环导入。
-///
-/// ## 设计取舍
-///
-/// * 工具集**刻意不含**连接/断开、重启、清空数据这类「一刀切且可能把用户挡在
-///   门外」的操作。智能体的价值是「动动嘴就把常用设置调好」，不是替代遥控。
-/// * 每个工具都做**参数校验**（枚举值、范围），非法参数直接把错误文本回给模型，
-///   让模型自己纠正 —— 比抛异常中断整轮对话好。
-/// * 展示给用户的 `note` 保持简洁（工具名 + 关键参数），给用户看的自然语言解释
-///   由模型回复给出，避免为几十个工具各配一套本地化文案。
 library;
 
 import 'dart:convert';
@@ -25,13 +11,11 @@ import 'net/http_send.dart';
 import 'state.dart';
 import 'strategy_map.dart';
 
-/// 工具定义：名称、说明（给模型看）、参数 schema、是否有副作用。
 class AgentToolSpec {
   final String name;
   final String description;
   final Map<String, dynamic> parameters;
 
-  /// 有副作用、需要用户确认（发送/改设置=true；只读=false）
   final bool mutating;
 
   const AgentToolSpec({
@@ -54,7 +38,6 @@ class AgentToolSpec {
 const _str = {'type': 'string'};
 const _bool = {'type': 'boolean'};
 
-/// 工具 schema 列表（发给模型的 tools 字段）
 final List<AgentToolSpec> kAgentTools = [
   const AgentToolSpec(
     name: 'get_app_state',
@@ -225,7 +208,6 @@ final List<AgentToolSpec> kAgentTools = [
       'type': 'object',
       'properties': {
         'callsign': _str,
-        // 后缀现在可以是字母（我们自己的服务器收 `-B` 这种），所以按字符串收。
         'ssid': {
           'type': 'string',
           'description': '1-2 digits or letters, or 0 / empty for none',
@@ -753,9 +735,6 @@ final List<AgentToolSpec> kAgentTools = [
     },
   ),
 
-  // ─── 策略地图：与队友共享标点 / 划线 / 圈 / 集合点 ───
-  // 写工具会真的广播 APRS 帧（射频下占时隙），故按 `strategy_` 前缀纳入
-  // [_isSendingTool]，受「允许发送」闸门与逐次确认约束。`group` 传群呼号或群名。
   const AgentToolSpec(
     name: 'list_strategy',
     description:
@@ -925,16 +904,13 @@ final List<AgentToolSpec> kAgentTools = [
   ),
 ];
 
-/// 名称 → spec
 final Map<String, AgentToolSpec> _byName = {
   for (final t in kAgentTools) t.name: t,
 };
 
-/// 允许的底图名（来自 [MapType]，避免两处漂移）
 final List<String> _mapTypeNames =
     MapType.values.map((e) => e.name).toList(growable: false);
 
-/// 允许切换的页签名 → 页签编号（两套外壳一致）
 const Map<String, int> _screens = {
   'map': 0,
   'stations': 1,
@@ -943,12 +919,6 @@ const Map<String, int> _screens = {
   'settings': 4,
 };
 
-/// 发给模型的 schema 列表。
-///
-/// 未开启发送权限时连会发消息的工具都不给 —— 既有明确的权限边界，
-/// 也避免模型反复尝试一个注定被拒的操作。定时任务**不再**单独设开关：
-/// 任务只是「到点自动跑一句话」，真正能不能做仍由发送/改设置权限与确认决定，
-/// 所以没有理由再挡一道（旧版的「允许定时任务」开关已移除）。
 List<Map<String, dynamic>> agentToolSchemas({
   required bool allowSend,
   bool allowNetwork = false,
@@ -960,38 +930,23 @@ List<Map<String, dynamic>> agentToolSchemas({
           t.toSchema(),
     ];
 
-/// 需要联网权限的工具（`http_request` 可向任意地址发请求）。
 bool _isNetworkTool(String name) => name == 'http_request';
 
-/// 会发出 APRS 消息的工具（受「允许发送」开关约束）。
-/// `reply_message` 不以 `send_` 开头，但同样是发送，必须一并纳入；
-/// `broadcast_message` 发多条单播，同样受此闸门约束。
-/// 策略地图的写工具（`strategy_add_*` / `strategy_update` / `strategy_delete` /
-/// `strategy_clear` / `strategy_request_snapshot`）会往群里广播 APRS 帧，射频下
-/// 占用时隙，同样算「发送」；只读的 `list_strategy` 不在此列。
 bool _isSendingTool(String name) =>
     name.startsWith('send_') ||
     name == 'reply_message' ||
     name == 'broadcast_message' ||
     (name.startsWith('strategy_') && name != 'list_strategy');
 
-/// 免确认白名单：这些工具无副作用，执行前不问用户。
-///
-/// 关键修正（旧版硬编码漏了 `list_groups` 之外的只读工具、且把 navigate 也算成
-/// 需要确认）：现在按 [AgentToolSpec.mutating] 判断 —— 只读工具一律免确认，
-/// 有副作用的工具默认要确认，`navigate` 只切页面故豁免。新增工具时不必再改这里，
-/// 只要正确标注 [AgentToolSpec.mutating] 即可。
 bool agentNeedsConfirm(String name) {
   final spec = _byName[name];
-  if (spec == null) return true; // 未知工具宁可先问
+  if (spec == null) return true;
   if (!spec.mutating) return false;
   return name != 'navigate';
 }
 
 String _val(Map<String, dynamic> a, String k) {
   final v = a[k];
-  // 注意：不能用 '$v' 直接插值 —— 缺省/显式 null 会变成字符串 "null"，
-  // 让「没传 focus_call」被当成呼号 "NULL" 去搜索。这里统一归一为 ''。
   if (v == null) return '';
   return '$v';
 }
@@ -1032,10 +987,6 @@ bool? _asBool(Object? v) {
 
 AgentToolOutcome _err(String msg) => AgentToolOutcome('ERROR: $msg');
 
-/// 执行一个工具调用。
-///
-/// [allowedSend] / [allowedSettings] 来自配置的权限开关；未授权时返回错误文本
-/// （模型会据此告知用户去打开权限）。
 Future<AgentToolOutcome> executeAgentTool(
   AppState st,
   String name,
@@ -1047,7 +998,6 @@ Future<AgentToolOutcome> executeAgentTool(
   final spec = _byName[name];
   if (spec == null) return _err('Unknown tool: $name');
 
-  // 权限闸门（schema 层已隐藏发送类工具，但模型仍可能凭空调用）
   if (_isSendingTool(name) && !allowedSend) {
     return _err('Permission denied: sending messages is disabled in settings.');
   }
@@ -1059,8 +1009,6 @@ Future<AgentToolOutcome> executeAgentTool(
     return _err('Permission denied: changing settings is disabled.');
   }
 
-  // 工具执行期间进入「静默」：智能体的动作不进日志页（见 [AppState.agentQuiet]）。
-  // 用 try/finally 包住整个分派，无论工具从哪个分支 return 都会复位。
   st.agentQuiet = true;
   try {
     switch (name) {
@@ -1070,8 +1018,6 @@ Future<AgentToolOutcome> executeAgentTool(
         'my_symbol': st.mySymbol,
         'my_comment': st.myComment,
         'my_status_text': st.aprsStatusText,
-        // 自身位置：以前只给「有多少台站」，坐标反而拿不到 —— 但后台明明有
-        // （nearby_stations 就靠它算距离）。这里如实给出，并带上「新不新鲜」。
         'my_lat': st.myLat,
         'my_lng': st.myLng,
         'my_alt_m': st.myAlt,
@@ -1081,7 +1027,6 @@ Future<AgentToolOutcome> executeAgentTool(
             st.myFixAt == null ? null : DateTime.now().difference(st.myFixAt!).inMinutes,
         'connected': st.connected,
         'using_rf': st.usingRf,
-        // 权限可见性：模型不必再「撞错才知道」。只读，供其判断能做什么。
         'permissions': {
           'agent_enabled': AgentService.instance.config.enabled,
           'allow_send': AgentService.instance.config.allowSend,
@@ -1095,12 +1040,9 @@ Future<AgentToolOutcome> executeAgentTool(
           'user_disconnected': st.userDisconnected,
           'server': st.aprs.server,
           'port': st.aprs.port,
-          // APRSNETCN 与 APRS-IS 并列：它同样是可选的数据来源与发射链路，
-          // 所以跟其它来源一起列出来。
           'acn_on': st.acnOn,
           'acn_connected': st.acnConnected,
           'tx_source': st.dataSource,
-          // 消息可以走另一条链路（用户要的就分开选）。
           'tx_source_msg': st.dataSourceMsg,
           'sources': {
             'aprsis': st.aprsIsOn,
@@ -1155,7 +1097,6 @@ Future<AgentToolOutcome> executeAgentTool(
             'call': g.groupCall,
             'owner': g.owner,
             'is_owner': g.isOwner(st.myFullCall),
-            // 以前只给群名 + 群呼，模型连「群里都有谁」都看不到，没法做任何成员运维。
             'members': [
               for (final m in g.allMemberCalls.toList()..sort())
                 {
@@ -1251,8 +1192,6 @@ Future<AgentToolOutcome> executeAgentTool(
           return n.clamp(1, 200);
         })();
         final groupCalls = st.chatGroups.map((g) => g.groupCall.toUpperCase());
-        // st.messages 是倒序（最新在前）：过滤后取最新 lim 条，再翻回时间正序给模型。
-        // 注意 take(lim) 必须在 reversed 前 —— 否则截的是最旧的 lim 条。
         final filtered = st.messages.where((m) {
           if (since != null && m.time.isBefore(since)) return false;
           if (until != null && m.time.isAfter(until)) return false;
@@ -1272,15 +1211,11 @@ Future<AgentToolOutcome> executeAgentTool(
               'to': m.to,
               'text': m.text,
               'sent': m.sent,
-              // 送达回执：只有本机发出的单播才有 ack 语义（群发刻意不做 ack，见
-              // sendGroupMessage 的注释）。null = 不适用，false = 已发未确认。
               'acked': m.sent && m.id != null ? m.acked : null,
               'group': m.groupId != null,
               'system': m.system,
             },
         ];
-        // 只有「完整读某个会话」时才顺带标记已读；关键字/时间过滤只关心结果，
-        // 不代表该会话已看完 —— 不能因此清掉未读小红点。
         var markedRead = false;
         if (who.isNotEmpty &&
             kw.isEmpty &&
@@ -1326,7 +1261,6 @@ Future<AgentToolOutcome> executeAgentTool(
         if (st.usingRf && text.length > 67) {
           return _err('Radio mode limits a message to 67 characters.');
         }
-        // 若目标其实是某个群（群名/群呼号），走群发，否则按单播回。
         final g = st.chatGroups
             .where((g) =>
                 g.groupCall.toUpperCase() == to ||
@@ -1386,8 +1320,6 @@ Future<AgentToolOutcome> executeAgentTool(
       if (!st.myPositionReportable) {
         return _err('No usable GPS fix yet; beacon not sent.');
       }
-      // 上传/发射要用户本人在设备上签「单独同意」（用户协议 V2.0 附件一），
-      // 智能体不能替他签 —— 没签就如实报错，而不是回一句「已发送」。
       if (!st.consentSatisfied) {
         return _err('Transmit consent is not signed yet; ask the user to confirm it '
             'on the device before reporting.');
@@ -1402,8 +1334,6 @@ Future<AgentToolOutcome> executeAgentTool(
           final b = _asBool(args['beacon_enabled']);
           if (b == null) return _err('beacon_enabled must be a boolean');
           st.setBeaconEnabled(b);
-          // 没签单独同意时开关不会真的打开（见 AppState.setBeaconEnabled）：
-          // 这里必须如实报错，否则工具回「已改」而实际什么都没变。
           if (b && !st.beaconEnabled) {
             return _err('Transmit consent is not signed yet; beacon was not enabled.');
           }
@@ -1583,7 +1513,6 @@ Future<AgentToolOutcome> executeAgentTool(
           final raw = args['ssid'];
           if (raw == null) return _err('ssid is null');
           final text = '$raw'.trim();
-          // 老号码写法（0 / 9）照旧：0 等于不要后缀。
           final v = AppState.normalizeSsid(text == '0' ? '' : text);
           if (v == null) {
             return _err('ssid must be 1-2 digits or letters, or 0 for none');
@@ -1614,7 +1543,6 @@ Future<AgentToolOutcome> executeAgentTool(
       {
         final focus = _val(args, 'focus_call').trim().toUpperCase();
         if (focus.isNotEmpty) {
-          // 精确匹配优先，退而求其次按包含匹配
           final exact =
               st.stations.where((s) => s.call.toUpperCase() == focus).toList();
           final matches = exact.isEmpty
@@ -1648,7 +1576,6 @@ Future<AgentToolOutcome> executeAgentTool(
             : AgentTaskTrigger.timer;
         var mins = _asInt(args['interval_minutes']) ?? 0;
         if (mins < 0) mins = 0;
-        // 消息触发型没有间隔；定时型循环间隔没有额外下限（轮询本身 60 秒一次）。
         final isMessage = trigger == AgentTaskTrigger.message;
         final t = await AgentService.instance.addTask(
           prompt,
@@ -1787,7 +1714,6 @@ Future<AgentToolOutcome> executeAgentTool(
             note: 'clear_task_runs${id.isEmpty ? '' : ' $id'}');
       }
 
-    // ─── 群管理（成员运维 / 加入 / 退出 / 解散）───
 
     case 'update_group':
       {
@@ -1804,7 +1730,6 @@ Future<AgentToolOutcome> executeAgentTool(
         if (name.isEmpty && add.isEmpty && remove.isEmpty) {
           return _err('Nothing to update: give name, add or remove.');
         }
-        // 自己不能被从成员表里踢掉（否则群聊收件人里就没自己了）。
         remove.remove(st.myCall.toUpperCase());
         st.updateGroup(
           g.id,
@@ -1854,7 +1779,6 @@ Future<AgentToolOutcome> executeAgentTool(
             note: 'dismiss_group ${g.name}');
       }
 
-    // ─── 台站：收藏 / 屏蔽 ───
 
     case 'set_favorite':
       {
@@ -1882,7 +1806,6 @@ Future<AgentToolOutcome> executeAgentTool(
             note: 'set_station_ignored $call → $ign');
       }
 
-    // ─── 发送：状态文本 / 群发 ───
 
     case 'set_status_text':
       {
@@ -1920,7 +1843,6 @@ Future<AgentToolOutcome> executeAgentTool(
             note: 'broadcast_message → ${dests.length}');
       }
 
-    // ─── 传感器 / 台站数据 / 轨迹 / 距离 ───
 
     case 'get_sensors':
       return AgentToolOutcome(jsonEncode({
@@ -2093,9 +2015,6 @@ Future<AgentToolOutcome> executeAgentTool(
         return AgentToolOutcome('Disconnected.', note: 'disconnect');
       }
 
-    // ─── 联网 ───
-    // 真正发出请求前已经过确认层（mutating=true → agentNeedsConfirm），
-    // 再加上「联网」权限闸门，双重把关。
     case 'http_request':
       {
         final url = _val(args, 'url').trim();
@@ -2131,9 +2050,6 @@ Future<AgentToolOutcome> executeAgentTool(
         }
       }
 
-    // ─── 长期记忆 ───
-    // 本地写入、无外部副作用，故不设确认（用户说「记住…」即应立刻生效）。
-    // 仍受权限层约束：只读工具的闸门放行，写入前要「允许改设置」。
     case 'save_memory':
       {
         if (!allowedSettings) {
@@ -2170,10 +2086,6 @@ Future<AgentToolOutcome> executeAgentTool(
             note: 'forget_memory $key');
       }
 
-    // ─── 策略地图（与队友共享标点 / 划线 / 圈 / 集合点）───
-    //
-    // 落图/广播/群聊提示全部复用 [AppState.putStrategy] 等既有入口，工具层只做
-    // 参数校验 + 群解析，不重复实现协议。
 
     case 'list_strategy':
       {
@@ -2366,13 +2278,11 @@ Future<AgentToolOutcome> executeAgentTool(
   return _err('Unhandled tool: $name');
 }
 
-/// limit 参数归一：默认 20，夹在 1..50。
 int _limit(Object? v) {
   final n = _asInt(v) ?? 20;
   return n.clamp(1, 50);
 }
 
-/// 把 JSON 数组参数归一成大写呼号集合（忽略非字符串/空值）。
 Set<String> _strSet(Object? v) {
   final out = <String>{};
   if (v is List) {
@@ -2384,12 +2294,9 @@ Set<String> _strSet(Object? v) {
   return out;
 }
 
-/// 把时间参数（ISO-8601 字符串或 epoch 毫秒/秒）归一成 [DateTime]。
-/// 解析失败返回 null（调用方视作「未提供」）。
 DateTime? _asEpoch(Object? v) {
   if (v == null) return null;
   if (v is int) {
-    // 10 位当秒、13 位当毫秒（13 位是 Flutter 的惯例）。
     return DateTime.fromMillisecondsSinceEpoch(v < 100000000000 ? v * 1000 : v);
   }
   final s = '$v'.trim();
@@ -2401,7 +2308,6 @@ DateTime? _asEpoch(Object? v) {
   return DateTime.tryParse(s);
 }
 
-/// 把 "me"/"我" 或某个呼号解析成坐标。找不到返回 null。
 (double, double)? _pointOf(AppState st, String who) {
   final q = who.trim().toUpperCase();
   if (q.isEmpty) return null;
@@ -2416,7 +2322,6 @@ DateTime? _asEpoch(Object? v) {
   return (s.lat, s.lng);
 }
 
-/// 轨迹取点：`me` = 自身轨迹，否则查台站。返回 GPX 文本或 JSON 列表。
 AgentToolOutcome _trackOutcome(AppState st, String who,
     {required bool asGpx, int? limit}) {
   final q = who.trim().toUpperCase();
@@ -2438,7 +2343,6 @@ AgentToolOutcome _trackOutcome(AppState st, String who,
   if (pts.isEmpty) {
     return AgentToolOutcome('No track points for $label.');
   }
-  // limit：从**最新**一端取（跟用户问「最近走过哪」的直觉一致）。
   final sel = (limit != null && limit > 0 && pts.length > limit)
       ? pts.sublist(pts.length - limit)
       : pts;
@@ -2475,7 +2379,6 @@ String _xmlEscape(String s) => s
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
-/// 台站摘要（多个只读工具共用，避免各写一份字段集）。
 Map<String, dynamic> _stationBrief(Station s) => {
       'call': s.call,
       'lat': s.lat,
@@ -2484,16 +2387,9 @@ Map<String, dynamic> _stationBrief(Station s) => {
       'heard_min_ago': DateTime.now().difference(s.lastHeard).inMinutes,
     };
 
-// ─── 策略地图工具的辅助函数 ───
-//
-// 工具层只做「参数校验 + 群解析 + 调用 AppState 入口」，协议细节一律留给
-// [AppState.putStrategy] / [StrategyProto]，这些函数是它们之间的粘合层。
 
-/// 一条线的最大点数。与 [StrategyProto.maxParts] 对应（每片约 2 个点），
-/// 超过这个规模先在这里挡下，别让模型构造出几十条广播把时隙刷爆。
 const int _maxStrategyLinePts = StrategyProto.maxParts * 2;
 
-/// 经纬度是否在合法范围（并挡掉 NaN/Infinity）。
 bool _validLatLng(double lat, double lng) =>
     lat.isFinite &&
     lng.isFinite &&
@@ -2502,22 +2398,18 @@ bool _validLatLng(double lat, double lng) =>
     lng >= -180 &&
     lng <= 180;
 
-/// 去掉呼号的 `-SSID`，得到基呼号（大写）。与 [AppState._baseCall] 同一语义
-/// —— 策略元素里存的 owner 就是这个形态，比较「是不是我建的」时必须一致。
 String _bareCall(String call) {
   final s = call.trim().toUpperCase();
   final i = s.indexOf('-');
   return i <= 0 ? s : s.substring(0, i);
 }
 
-/// 群名 / 群呼号（大小写不敏感）是否匹配。用于 list_strategy 的过滤。
 bool _sameGroup(ChatGroup g, String q) {
   final key = q.trim().toUpperCase();
   if (key.isEmpty) return false;
   return g.groupCall.toUpperCase() == key || g.name.toUpperCase() == key;
 }
 
-/// 把一个群名或群呼号解析成 [ChatGroup]；找不到返回 null。
 ChatGroup? _resolveGroup(AppState st, String q) {
   final key = q.trim().toUpperCase();
   if (key.isEmpty) return null;
@@ -2529,7 +2421,6 @@ ChatGroup? _resolveGroup(AppState st, String q) {
   return null;
 }
 
-/// 策略元素的类型名词（工具回执里用，跟随协议而非界面语言）。
 String _strategyKindNoun(StrategyKind k) => switch (k) {
   StrategyKind.point => 'Point',
   StrategyKind.rally => 'Rally point',
@@ -2537,9 +2428,6 @@ String _strategyKindNoun(StrategyKind k) => switch (k) {
   StrategyKind.line => 'Line',
 };
 
-/// 标签归一：去首尾空白，按**字符**（不是字节）截断到
-/// [StrategyProto.maxLabelLen]。超长直接截断而不是报错 —— 模型给个长名字也
-/// 照样能出图，没必要为名字把整个操作打回。
 String _strategyLabel(Object? v) {
   final raw = _val({'x': v}, 'x').trim();
   if (raw.isEmpty) return '';
@@ -2548,8 +2436,6 @@ String _strategyLabel(Object? v) {
   return String.fromCharCodes(cs.take(StrategyProto.maxLabelLen));
 }
 
-/// 颜色下标归一：`null` / `-1` 表示「用默认色」；其余必须是
-/// `0..palette.length-1`。非法返回 null（调用方据此报错）。
 int? _strategyColor(Object? v) {
   if (v == null) return -1;
   final n = _asInt(v);
@@ -2559,11 +2445,6 @@ int? _strategyColor(Object? v) {
   return n;
 }
 
-/// 解析一条线的路径。接受三种写法：
-///   - `"lat,lng;lat,lng"` 字符串；
-///   - `[[lat,lng], [lat,lng]]`；
-///   - `[{"lat":..,"lng":..}, ...]`。
-/// 返回点列；格式非法或全部越界时返回 null。
 List<(double, double)>? _parsePath(Object? v) {
   final out = <(double, double)>[];
   bool add(Object? latO, Object? lngO) {

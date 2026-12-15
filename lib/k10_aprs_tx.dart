@@ -10,7 +10,6 @@ typedef K10AprsPacket = ({Uint8List bytes, String preview});
 class K10AprsTx {
   K10AprsTx._();
 
-  // 0x02DD carries the complete RF frame, including its two-byte FCS.
   static const maxWireFrameLength = 128;
   static const fcsLength = 2;
   static const maxFrameLength = maxWireFrameLength - fcsLength;
@@ -60,8 +59,6 @@ class K10AprsTx {
         )) {
       throw const K10AprsInputError(K10AprsField.path);
     }
-    // K10 的发射前导来自电台配置（0x0C）。低于 100ms 时对端解调器来不及
-    // 锁定，射频上能听到载波却解不出帧 —— 直接拦下比发一包废信号好。
     if (!validPreamble(config)) {
       throw const K10AprsInputError(K10AprsField.preamble);
     }
@@ -78,10 +75,6 @@ class K10AprsTx {
     );
   }
 
-  /// 用当前电台配置包一条已组好的信息字段（消息 / ACK 等）。
-  ///
-  /// 消息页组的是 TNC2 整行；K10 发射要的是 AX.25 字节，且报头必须用
-  /// 电台里那套呼号/路径，所以这里只替换信息字段，报头由 [config] 重建。
   static K10AprsPacket raw(K10AprsConfig config, String info) =>
       _packet(config, info);
 

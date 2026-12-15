@@ -7,11 +7,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 信标设置页里的「心率」卡：蓝牙心率带（BLE 标准心率服务）的连接与上报开关。
-///
-/// 为什么做成**独立组件**而不是塞进设置页的 children：它自己要在扫描/连接状态
-/// 变化时重建（扫描结果是异步来的），组件内部挂 ListenableBuilder 最省事，
-/// 也不必假设宿主页面有没有在监听 AppState。
 class HrSettingsCard extends StatefulWidget {
   final AppState state;
   const HrSettingsCard({super.key, required this.state});
@@ -26,21 +21,16 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
   @override
   void initState() {
     super.initState();
-    // 幂等：挂事件通道 + 问一次本机支不支持（不支持的平台会显示说明）。
     _hr.ensureInit();
   }
 
   Future<void> _startScan() async {
-    // 权限必须先要：Android 12+ 是 BLUETOOTH_SCAN/CONNECT，老系统是定位权限。
     final ok = await _hr.requestPermissions();
     if (!ok) return;
     await _hr.startScan();
   }
 
   Future<void> _connect(BleHrDevice d) async {
-    // 与 TNC 的防冲突在**原生侧**做：只有那里知道「当前哪条 SPP 链路连着、
-    // 对端地址是什么」（MainActivity 把地址集合传给 BleHrManager，撞了就回
-    // ADDR_IN_USE，见该文件注释）。Dart 侧再挡一道只会挡在信息不全的地方。
     final ok = await _hr.connect(d);
     if (ok && mounted) {
       widget.state.setBleHrDevice(d.id, d.name.isEmpty ? d.id : d.name);
@@ -60,7 +50,6 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ① 上报开关（始终可见：没连上心率带也可以先看好这项是什么意思）
               Row(
                 children: [
                   Icon(Icons.favorite_rounded, size: 15, color: C.red),
@@ -80,9 +69,6 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(s.hrIncludeHint, style: ts(10.5, c: C.grey, h: 1.5)),
                 ),
-              // ①b 心率来自**佳明**时的说明（用户要求：「如果链接了佳明就提示从
-              // 佳明追踪获取」）。放在设备区之上：它是「这个数字哪来的」的答案，
-              // 比「有没有插胸带」更靠前 —— 佳明在供数据时，用户压根不需要插胸带。
               if (st.garminOn && st.garmin.fresh)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -107,7 +93,6 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
                     ]),
                   ),
                 ),
-              // ② 设备连接区
               if (!h.platformSupported || !h.supported)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
@@ -179,7 +164,6 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
                         ),
                       ),
                     ),
-                    // 记住过设备 → 给一个一键重连（省掉再扫一次）
                     if (st.bleHrId.isNotEmpty) ...[
                       const SizedBox(width: 8),
                       TextButton(
@@ -196,7 +180,6 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                // 扫描结果（只有广播标准心率服务的设备才会出现在这里）
                 for (final d in h.devices)
                   InkWell(
                     onTap: () => _connect(d),
@@ -224,7 +207,6 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
                 if (!h.scanning && h.devices.isEmpty && h.lastError.isEmpty)
                   Text(s.hrNoDevice, style: ts(10.5, c: C.grey, h: 1.5)),
               ],
-              // ③ 错误与说明
               if (h.lastError.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
@@ -245,7 +227,6 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
   }
 }
 
-/// 信标设置页里通往「佳明 LiveTrack」设置页的入口行。
 class GarminTrackEntry extends StatelessWidget {
   final AppState state;
   const GarminTrackEntry({super.key, required this.state});

@@ -6,10 +6,6 @@ import 'material.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 台站 / 我的位置共用的外部地图与 APRS.tv 入口。
-///
-/// 坐标统一按 WGS-84 传；高德、百度都显式声明坐标系，避免国内地图把
-/// WGS-84 当 GCJ-02/BD-09 显示而偏几百米。
 String aprsTvUrl(String call) => 'https://aprs.tv/?call=${Uri.encodeComponent(call)}';
 
 String googleMapsUrl(double lat, double lng, String label) =>
@@ -27,7 +23,6 @@ String baiduMapsUrl(double lat, double lng, String label) =>
 Future<void> openOnAprsTv(BuildContext context, String call) =>
     _launch(context, aprsTvUrl(call));
 
-/// 弹出地图选择，按当前坐标在外部地图里打开。
 Future<void> openOnOtherMaps(
   BuildContext context, {
   required String label,
@@ -88,7 +83,6 @@ Future<void> openOnOtherMaps(
     ),
   );
   if (choice == null || !context.mounted) return;
-  // 地图标记名用传入的呼号（自身/台站），不是按钮文案。
   final url = switch (choice) {
     'google' => googleMapsUrl(lat, lng, label),
     'osm' => osmUrl(lat, lng),

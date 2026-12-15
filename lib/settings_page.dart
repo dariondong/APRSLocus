@@ -38,8 +38,6 @@ import 'theme_text.dart';
 class SettingsPage extends StatefulWidget {
   final AppState state;
 
-  /// 当前页签是不是本页（三套外壳都是 `IndexedStack` 常驻子页，见 [RiseIn.play]）。
-  /// 默认 true：单独推入这个页面的地方不用管它。
   final bool isActive;
 
   const SettingsPage({super.key, required this.state, this.isActive = true});
@@ -50,11 +48,8 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   AppState get st => widget.state;
 
-  /// 公告入口正在取（见 [_openNotice]）：只用来在行尾换成一个转圈
   bool _noticeLoading = false;
 
-  /// 设置搜索框。设置项多了之后，翻分类找一项比记住它在哪一页更难 ——
-  /// 让它按标题/说明直接筛，比再分一层菜单有效。
   final TextEditingController _search = TextEditingController();
   String _q = '';
 
@@ -67,14 +62,12 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void didUpdateWidget(covariant SettingsPage old) {
     super.didUpdateWidget(old);
-    // 离开设置页时清空搜索：下次进来看到的是完整目录，而不是上次的关键词。
     if (!widget.isActive && old.isActive) {
       _search.clear();
       _q = '';
     }
   }
 
-  /// 按时段返回问候前缀（早上好/中午好/下午好/晚上好/夜深了）
   String get _greetingPrefix {
     final s = S.of(context);
     final h = DateTime.now().hour;
@@ -97,8 +90,6 @@ class _SettingsPageState extends State<SettingsPage> {
         final query = _q.trim().toLowerCase();
         final searching = query.isNotEmpty;
         final classic = st.settingsLayout == 'classic';
-        // 分组是这一页唯一的「目录」：电台/连接、显示、功能、系统、支持。
-        // 每一项只出现一次，别再让同一个入口同时挂在分类卡和长列表里。
         final sections = <(String, List<_Entry>)>[
           (s.settingsSectionDaily, _dailyEntries(s, tx)),
           (s.settingsSectionDisplay, _displayEntries(s, tx)),
@@ -106,8 +97,6 @@ class _SettingsPageState extends State<SettingsPage> {
           (s.settingsSectionSystem, _systemEntries(s, tx)),
           (s.settingsSectionSupport, _supportEntries(s, tx)),
         ];
-        // 搜索不只搜主页入口，也搜各子页里的区块：用户记不住「地图只显示最近」
-        // 到底在「显示」还是「数据」里，直接搜「地图」就该跳过去。
         final searchable = <_Entry>[
           for (final sec in sections) ...sec.$2,
           ..._subpageEntries(s, tx),
@@ -121,9 +110,6 @@ class _SettingsPageState extends State<SettingsPage> {
         return Padding(
           padding: const EdgeInsets.all(20),
           child: SingleChildScrollView(
-            // 卡片逐条淡入上移（`Column` 的替身，见 lib/entrance.dart）。
-            // 现在一屏只有几个「分组卡」，比原先二十多张独立卡片轻得多。
-            // 桌面窗口很宽时限制一列宽度，不然说明文字和右侧箭头会被拉得很散。
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
@@ -132,7 +118,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   play: widget.isActive,
                   children: [
-                // 页面标题：顶部栏已显示“设置”，这里用问候语（早上好，呼号）避免重复
                 Row(
                   children: [
                     Flexible(
@@ -141,14 +126,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         style: T.h1,
                       ),
                     ),
-                    // 早期成员徽标：呼号匹配时显示，点击打开专属会员卡页
                     SizedBox(width: 8),
                     HonorBadge(widget.state.myCall,
                         symbol: widget.state.mySymbol),
                   ],
                 ),
                 const SizedBox(height: 14),
-                // 功能引导（首次进入显示；看过后不占位置）。搜索时先让位。
                 if (!searching)
                   GuideTipCard(
                     guideId: 'settings',
@@ -157,7 +140,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 if (!searching) ...[
                   const SizedBox(height: 20),
-                  // 连接状态横幅
                   _connBanner(),
                 ],
                 const SizedBox(height: 16),
@@ -186,7 +168,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (!searching) ...[
                   if (defaultTargetPlatform != TargetPlatform.windows)
                     _backgroundTip(s),
-                  // 退出应用（Android / 桌面）：结束后台服务并退出进程
                   if (canShowExitButton) ...[
                     const SizedBox(height: 16),
                     _exitButton(),
@@ -202,7 +183,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // ─── 搜索框 ───
 
   Widget _searchField(S s) {
     return TextField(
@@ -245,7 +225,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  /// 列表 / 经典卡片二选一。放在搜索框右边，随时可切，不占一整行。
   Widget _layoutToggle(S s, bool classic) {
     return Container(
       height: 46,
@@ -305,7 +284,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // ─── 入口定义（唯一的真源） ───
 
   List<_Entry> _dailyEntries(S s, Tx tx) => [
         _Entry(
@@ -515,10 +493,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ];
 
-  /// 子页里的区块也进搜索索引：主页入口只到「显示」，到不了「地图」。
-  ///
-  /// `initial` 决定打开子页后滚到哪：用的是区块标题/副标题的原文，
-  /// 与页面上的 `Text` 完全一致（见 [SettingsPageShell] 的文本定位）。
   _Entry _subpage(
     S s, {
     required String group,
@@ -963,7 +937,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  /// 经典布局：每个分组仍然是双列小卡（与旧版分类卡观感一致）。
   Widget _classicGroup(String title, List<_Entry> entries) {
     if (entries.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -1150,8 +1123,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  /// 省电 / 后台提醒。原先散在设置页最底部的一整块，现在只在非 Windows
-  /// 和其它入口并列；搜索时也隐藏，避免占满一屏。
   Widget _backgroundTip(S s) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -1182,9 +1153,6 @@ class _SettingsPageState extends State<SettingsPage> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
-  /// 反馈入口：打开仓库的 Issue 列表（用户要求「添加一个反馈链接，路由到仓库的
-  /// ISSUE」）。用外链而不是应用内 WebView —— 反馈往往要附截图/日志、也要能
-  /// 登录 GitHub，外部浏览器/App 更顺手。
   Future<void> _openIssues() async {
     const url = 'https://github.com/dariondong/APRSLocus/issues';
     final uri = Uri.parse(url);
@@ -1198,12 +1166,7 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  /// 公告入口：点一下**当场去取**（先网络、失败退缓存），拿到了就弹底部弹层。
-  ///
-  /// 取不到就如实说「暂无公告」，不留白也不假装成功 —— 与横幅那条的
-  /// 「暂无公告 + 重试」同一条原则（v1.6.109 只读模式起就定下的）。
   Future<void> _openNotice() async {
-    // 防连点：不拦的话手抖两下会发两次请求、叠两层弹层
     if (_noticeLoading) return;
     setState(() => _noticeLoading = true);
     final d = await NoticeStore.instance.load(lang: noticeLangOf(context));
@@ -1216,7 +1179,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ));
       return;
     }
-    // 全文用**底部弹层**（用户明确要求不要整页）：与横幅点开的是同一个
     await showNoticeSheet(context,
         markdown: d.body, fetchedAt: d.fetchedAt, fromCache: d.fromCache);
   }
@@ -1237,8 +1199,6 @@ class _SettingsPageState extends State<SettingsPage> {
         : st.connecting
         ? Icons.sync_rounded
         : Icons.cloud_off_rounded;
-    // 连接状态面板：**整块可点** → 弹出「链路方式」浮动面板（数据来源快捷切换）。
-    // 右侧那个播放/停止按钮仍是它自己的点击目标（InkWell 抢不走）。
     return InkWell(
       onTap: () => showLinkSheet(context, st),
       borderRadius: BorderRadius.circular(16),
@@ -1272,7 +1232,6 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
             SizedBox(width: 8),
-            // 可点的视觉提示：向下的小箭头 = 会展开一块面板
             Icon(
               Icons.expand_more_rounded,
               size: 18,
@@ -1293,7 +1252,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  /// 退出应用按钮：确认后保存设置、停止定位/后台服务并按平台退出进程
   Widget _exitButton() {
     return SizedBox(
       width: double.infinity,
@@ -1349,8 +1307,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
 }
 
-/// 设置主页的一条入口。标题/说明在 build 时按当前语言取好，
-/// 搜索只比对这两个字符串，不碰各子页的内部文案。
 class _Entry {
   const _Entry({
     required this.icon,
@@ -1373,11 +1329,8 @@ class _Entry {
   final String? status;
   final Widget? trailing;
 
-  /// 搜索结果右侧的小字：这一项属于哪一页（「显示」「数据」…）。
   final String? group;
 
-  /// 额外的搜索词（英文/别名/同义词）。标题和说明里没有「深色」，
-  /// 但用户会这样搜主题页。
   final List<String> keywords;
 
   final VoidCallback onTap;

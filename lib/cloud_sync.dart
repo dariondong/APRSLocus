@@ -1,14 +1,3 @@
-/// APRSLocus 的个人数据同步：消息、云端备份、历史轨迹。
-///
-/// 服务器是 APRSNETCN SERVER（github.com/dariondong/APRSNETCN-SERVER），
-/// 接口见那边的 `docs/API.md`。这里只放「怎么跟它说话」与两件纯计算：
-/// 一条消息在云端的 id、一次请求失败的原因。
-///
-/// 账号就是名单里那条记录的账号与口令，登录换一个 90 天的令牌；
-/// 令牌存在本机、不进备份。这套令牌与 `/api/v1/stations` 的 12 小时 token
-/// 是两套东西，别混。
-///
-/// **现在是明文 HTTP**：口令与数据都不走 TLS，界面上要如实说这一句。
 library;
 
 import 'dart:convert';
@@ -16,7 +5,6 @@ import 'dart:convert';
 import 'models.dart';
 import 'net/http_send.dart';
 
-/// 一次同步请求失败的原因。code 是给界面选文案用的，不直接显示。
 class SyncException implements Exception {
   final String code;
   final String? detail;
@@ -26,11 +14,6 @@ class SyncException implements Exception {
   String toString() => 'SyncException($code${detail == null ? '' : ': $detail'})';
 }
 
-/// 一条消息在云端的 id。
-///
-/// 呼号 + 方向 + 时间 + 文本的指纹：两台设备对同一条消息算出来一样，
-/// 云端并集时才不会出现两份。用 FNV-1a 而不是 `String.hashCode` ——
-/// 后者只保证「同一个进程里稳定」，换版本就可能变。
 String syncMessageId(AprsMsg m) {
   final text = '${m.from}>${m.to}|${m.time.millisecondsSinceEpoch}|${m.text}';
   return '${m.time.millisecondsSinceEpoch.toRadixString(36)}-'
@@ -48,7 +31,6 @@ int _fnv1a32(String text) {
   return hash;
 }
 
-/// 一条消息上传时带的那几个字段（与服务端的列一一对应）。
 Map<String, dynamic> syncMessagePayload(AprsMsg m) => {
       'mid': syncMessageId(m),
       'ts': m.time.millisecondsSinceEpoch,
@@ -59,7 +41,6 @@ Map<String, dynamic> syncMessagePayload(AprsMsg m) => {
       if (m.groupId != null && m.groupId!.isNotEmpty) 'grp': m.groupId!,
     };
 
-/// 登录回包。
 class SyncLogin {
   final String token;
   final String call;
@@ -74,21 +55,12 @@ class SyncLogin {
   });
 }
 
-/// 同步接口的客户端。`base` 形如 `http://host:8899`（末尾没有斜杠）。
 class SyncApi {
   SyncApi({required this.base, this.token = ''});
 
   final String base;
   String token;
 
-  /// 用哪个地址：`base` 由「APRSNETCN」链路的服务器地址算出来（见 AppState 的
-  /// `syncBase`），云端数据管理是那台服务器专属的，没有第二个地址可填。
-  /// 链路地址空着就返回空串：软件不自己去连一台服务器，一个地址都不预填。
-  /// 空地址发不出请求，[SyncApi._call] 直接报 `no-server`。
-  ///
-  /// 两种写法都收：带协议的（`https://sync.example.com`）原样用，不带协议的
-  /// （`1.2.3.4`）补上 `http://` 与 [port]，与「APRSNETCN」页那张卡同一口径。
-  /// 末尾的斜杠先去掉，否则拼出来就是 `…8899//api/v1/…`。
   static String baseFor(String server, int port) {
     var host = server.trim();
     if (host.isEmpty) return '';
@@ -119,7 +91,6 @@ class SyncApi {
     Map<String, String>? query,
     Duration timeout = const Duration(seconds: 30),
   }) async {
-    // 地址空着就是没配服务器：不发请求，也别拼出个 `/api/v1/...` 这种去连本机。
     if (base.isEmpty) throw const SyncException('no-server');
     String text;
     try {
@@ -144,8 +115,6 @@ class SyncApi {
     }
   }
 
-  /// 服务端回的 `error` 字段就是原因（`bad-credentials` 之类）；
-  /// 没有就按状态码给一个。
   String _codeOf(HttpStatusError error) {
     try {
       final data = jsonDecode(error.body);
@@ -195,7 +164,6 @@ class SyncApi {
 
   Future<void> logout() => _call('POST', '/api/v1/sync/logout');
 
-  /// 推一批消息，返回云端新增的条数。
   Future<int> pushMessages(List<Map<String, dynamic>> items) async {
     if (items.isEmpty) return 0;
     final data = await _call('POST', '/api/v1/sync/messages',
@@ -203,7 +171,6 @@ class SyncApi {
     return (data['added'] as num?)?.toInt() ?? 0;
   }
 
-  /// 拉 [since] 毫秒之后的消息，一页一页拉到不满一页为止。
   Future<List<Map<String, dynamic>>> pullMessages(int since) async {
     const page = 1000;
     const most = 20000;
@@ -225,14 +192,12 @@ class SyncApi {
     return out;
   }
 
-  /// 上传某一天，返回服务端这一天（这台设备）合并后的点数。
   Future<int> pushTrack(String day, List<Map<String, dynamic>> points) async {
     final data = await _call('PUT', '/api/v1/sync/tracks/$day',
         body: {'points': points});
     return (data['points'] as num?)?.toInt() ?? 0;
   }
 
-  /// 云端有哪些天：`[{day, points, devices}]`。
   Future<List<Map<String, dynamic>>> trackDays() async {
     final data = await _call('GET', '/api/v1/sync/tracks');
     final rows = (data['days'] as List?) ?? const [];
@@ -242,7 +207,6 @@ class SyncApi {
     ];
   }
 
-  /// 拉某一天（多台设备已经在服务端合成一条）。没有这一天返回空表。
   Future<List<Map<String, dynamic>>> pullTrack(String day) async {
     try {
       final data = await _call('GET', '/api/v1/sync/tracks/$day');
@@ -266,7 +230,6 @@ class SyncApi {
     ];
   }
 
-  /// 上传一份备份（`text` 就是备份 JSON 本身）。返回新那份的 id。
   Future<String> pushBackup(String text, String label) async {
     Object? doc;
     try {
@@ -289,7 +252,6 @@ class SyncApi {
       _call('GET', '/api/v1/sync/backup/$id',
           timeout: const Duration(seconds: 60));
 
-  /// 清空云端数据（令牌不动）。返回删掉的行数。
   Future<int> clearAll() async {
     final data = await _call('DELETE', '/api/v1/sync');
     return (data['removed'] as num?)?.toInt() ?? 0;

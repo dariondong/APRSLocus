@@ -8,15 +8,10 @@ import 'satellite.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 大罗盘：N/E/S/W 随手机航向转，橙色箭头指向卫星。
-///
-/// 用 [MotionService] 的航向（旋转矢量/磁力计），100ms 刷新一次。
-/// 没有指南针时退化成「正北朝上」的静态罗盘。
 class SatelliteCompass extends StatefulWidget {
   final Tle tle;
   final double lat, lng;
 
-  /// 当前选中的过境；有它就在罗盘上画整条「经过线」（含 AOS/LOS）。
   final SatPass? pass;
 
   const SatelliteCompass({
@@ -46,7 +41,6 @@ class _SatelliteCompassState extends State<SatelliteCompass> {
     _start();
   }
 
-  /// 轨迹只跟 (TLE, 观测点, 过境) 有关，预先算好；罗盘 10Hz 刷新时不能重算。
   void _syncTrail() {
     final p = widget.pass;
     _trail = p == null
@@ -118,7 +112,6 @@ class _SatelliteCompassState extends State<SatelliteCompass> {
   }
 }
 
-/// 罗盘画笔：外圈方位、中心目标箭头、箭头根部的点表示仰角。
 class SatelliteCompassPainter extends CustomPainter {
   final double heading;
   final double targetAz;
@@ -175,7 +168,6 @@ class SatelliteCompassPainter extends CustomPainter {
         ..color = C.border,
     );
 
-    // 刻度（每 30°）
     for (var a = 0; a < 360; a += 30) {
       final rad = (a - heading) * math.pi / 180;
       final outer = Offset(cx + r * math.sin(rad), cy - r * math.cos(rad));
@@ -193,7 +185,6 @@ class SatelliteCompassPainter extends CustomPainter {
       );
     }
 
-    // N/E/S/W
     for (final (label, az) in const [
       ('N', 0.0),
       ('E', 90.0),
@@ -219,7 +210,6 @@ class SatelliteCompassPainter extends CustomPainter {
       tp.paint(canvas, p - Offset(tp.width / 2, tp.height / 2));
     }
 
-    // 手机顶部方向（固定朝上）
     final phone = Path()
       ..moveTo(cx, cy - r + 2)
       ..lineTo(cx - 7, cy - r + 14)
@@ -227,18 +217,14 @@ class SatelliteCompassPainter extends CustomPainter {
       ..close();
     canvas.drawPath(phone, Paint()..color = C.blue);
 
-    // 过境「经过线」：先画在箭头下面，卫星在地平线下也能看到整条轨迹。
     _drawTrail(canvas, cx, cy, r, center);
 
-    // 卫星在地平线下也照样显示读数（仰角为负），只是不画箭头/准星。
     if (above) {
-      // 目标箭头：相对手机顶部的角度
     final rel = (hasCompass ? targetAz - heading : targetAz) * math.pi / 180;
     final elR = r * (1 - targetEl.clamp(0.0, 90.0) / 90) * 0.9;
     canvas.save();
     canvas.translate(cx, cy);
     canvas.rotate(rel);
-    // 从圆心到星位的细线：线的长短就是仰角（圆边 0°，圆心 90°）。
     canvas.drawLine(
       Offset(0, -r * 0.10),
       Offset(0, -elR),
@@ -261,7 +247,6 @@ class SatelliteCompassPainter extends CustomPainter {
       ..close();
     canvas.drawPath(arrow, Paint()..color = C.orange);
 
-    // 星位准星：外圈 + 中心点 + 四向刻度，仰角高低一眼能看出来。
     final point = Offset(0, -elR);
     canvas.drawCircle(
       point,
@@ -285,7 +270,6 @@ class SatelliteCompassPainter extends CustomPainter {
     }
     canvas.restore();
 
-    // 星位旁边直接标出仰角，别让人去角落找。
     final px = cx + elR * math.sin(rel);
     final py = cy - elR * math.cos(rel);
     final tag = _tp('$elLabel ${targetEl.toStringAsFixed(0)}°', 9.5,
@@ -303,7 +287,6 @@ class SatelliteCompassPainter extends CustomPainter {
 
     canvas.drawCircle(center, 3, Paint()..color = C.grey);
 
-    // 罗盘上的当前读数：方位/仰角、航向、距离、高度。
     _drawReadouts(canvas, size);
   }
 
@@ -317,15 +300,10 @@ class SatelliteCompassPainter extends CustomPainter {
       old.trail != trail ||
       old.now != now;
 
-  /// 罗盘上的「经过线」：整条过境的方位/仰角轨迹。
-  ///
-  /// 未来亮、已过淡；两端小圈是 AOS / LOS；卫星正在过境时再加一个当前点圈。
-  /// 画布跟着手机航向一起转，所以把手机转到北，这条线就是真实的过境弧。
   void _drawTrail(
       Canvas canvas, double cx, double cy, double r, Offset center) {
     if (trail.length < 2) return;
 
-    // 30° / 60° 仰角参考圈（仰角越高越靠中心）。
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8
@@ -342,7 +320,6 @@ class SatelliteCompassPainter extends CustomPainter {
       return Offset(cx + rr * math.sin(rad), cy - rr * math.cos(rad));
     }
 
-    // 整条线先垫一层很淡的底，避免细线在亮底图上断掉。
     final all = Path();
     for (var i = 0; i < trail.length; i++) {
       final p = pos(trail[i]);
@@ -413,7 +390,6 @@ class SatelliteCompassPainter extends CustomPainter {
       );
     }
 
-    // AOS / LOS 端点。
     final endPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6
@@ -421,7 +397,6 @@ class SatelliteCompassPainter extends CustomPainter {
     canvas.drawCircle(pos(trail.first), 3.2, endPaint);
     canvas.drawCircle(pos(trail.last), 3.2, endPaint);
 
-    // 每分钟一个点：看得出卫星沿轨迹走的快慢（靠近天顶时走得快）。
     var lastMin = -1;
     final tick = Paint()..color = Colors.white.withValues(alpha: 0.5);
     for (final p in trail) {
@@ -430,7 +405,6 @@ class SatelliteCompassPainter extends CustomPainter {
       canvas.drawCircle(pos(p), 1.6, tick);
     }
 
-    // TCA：轨迹上最高仰角那一点，单独标出来。
     var tca = trail.first;
     for (final p in trail) {
       if (p.elevationDeg > tca.elevationDeg) tca = p;
@@ -445,7 +419,6 @@ class SatelliteCompassPainter extends CustomPainter {
     canvas.drawPath(diamond, Paint()..color = C.orange);
     _tiny(canvas, 'TCA', td + const Offset(6, -10), C.orange);
 
-    // 当前点：只在「这条过境正在进行」时画，避免选了别的过境时错位。
     if (!now.isBefore(trail.first.at) && !now.isAfter(trail.last.at)) {
       final d = pos(trail.firstWhere(
         (p) => !p.at.isBefore(now),
@@ -462,7 +435,6 @@ class SatelliteCompassPainter extends CustomPainter {
     }
   }
 
-  // ─── 读数 ───
 
   TextPainter _tp(String text, double size, Color color, FontWeight weight,
       {double ls = 0}) {
@@ -494,7 +466,6 @@ class SatelliteCompassPainter extends CustomPainter {
     );
   }
 
-  /// 左上/右上角的大读数：小标签 + 大数值。
   void _stat(Canvas canvas, Offset at, String label, String value,
       Color accent, {required bool right}) {
     final l = _tp(label, 8.5, C.grey, FontWeight.w700, ls: 0.5);
@@ -512,7 +483,6 @@ class SatelliteCompassPainter extends CustomPainter {
     );
   }
 
-  /// 罗盘上的实时读数：方位/仰角、航向、高度、距离。
   void _drawReadouts(Canvas canvas, Size size) {
     _stat(canvas, const Offset(8, 8), azLabel,
         '${targetAz.toStringAsFixed(0)}°', C.cyan, right: false);
@@ -539,7 +509,6 @@ class SatelliteCompassPainter extends CustomPainter {
     double widthOf(List<TextPainter> list) =>
         list.fold<double>(0, (a, t) => a + t.width) +
         gap * (list.length - 1);
-    // 窄屏逐级去掉「高度」「航向」，手机仰角与距离优先保留。
     var draw = items;
     if (widthOf(draw) > size.width - 16) {
       draw = [items[0], items[1], items[3]];

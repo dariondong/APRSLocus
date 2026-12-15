@@ -1,17 +1,7 @@
-/// IC-705 / Icom LAN 会话状态机（纯逻辑，无 I/O、无时钟、无线程）。
-///
-/// 为什么把状态机单独拿出来：电台握手有十来步（探测 → 登录 → 令牌 → 连接信息
-/// → 开流 → 收音频），每步都可能失败并需要区分「同一会话重试」和「整段重连」。
-/// 把它写成 `reduce(状态, 事件) → (新状态, 动作)` 的纯函数后，上述所有分支
-/// 都能用单元测试钉住（`test/icom_lan_session_engine_test.dart`），不需要电台。
-///
-/// 运行时（`icom_lan_session.dart`）只负责：把动作翻译成真实 UDP 收发、
-/// 把收到的报文翻译成事件。
 library;
 
 import 'icom_lan_connection_info_retry_policy.dart';
 
-/// 会话阶段。
 enum IcomLanPhase {
   stopped,
   openingSockets,
@@ -25,10 +15,8 @@ enum IcomLanPhase {
   failed,
 }
 
-/// 重连冷却类别：电台「明确拒绝」时应该等更久，而不是立刻重试。
 enum IcomLanRetryCooldown { normal, sessionNotReady, sessionRejected }
 
-/// 电台侧为 CI-V / 音频流分配的端口。
 class IcomLanStreamEndpoints {
   const IcomLanStreamEndpoints({required this.civPort, required this.audioPort});
 
@@ -45,7 +33,6 @@ class IcomLanStreamEndpoints {
   int get hashCode => Object.hash(civPort, audioPort);
 }
 
-/// 会话状态（对外只暴露阶段与失败原因；内部标志用于推进状态机）。
 class IcomLanSessionState {
   const IcomLanSessionState({
     this.phase = IcomLanPhase.stopped,
@@ -147,7 +134,6 @@ class IcomLanSessionState {
         firstAudioSeen: firstAudioSeen ?? this.firstAudioSeen,
       );
 
-  /// 本次 generation 是否已经有过音频（用于决定要不要通知上层「音频中断」）。
   bool get hasLiveAudio =>
       audioReady ||
       firstAudioSeen ||
@@ -157,7 +143,6 @@ class IcomLanSessionState {
   static const Object _unset = Object();
 }
 
-/// 状态机事件。
 sealed class IcomLanEvent {
   const IcomLanEvent();
 }
@@ -253,7 +238,6 @@ class IcomLanRetryDisabled extends IcomLanEvent {
   const IcomLanRetryDisabled();
 }
 
-/// 状态机要求运行时执行的动作。
 sealed class IcomLanAction {
   const IcomLanAction();
 }
@@ -317,7 +301,6 @@ class IcomLanNotifyAudioDiscontinuity extends IcomLanAction {
   const IcomLanNotifyAudioDiscontinuity();
 }
 
-/// 归约结果：新状态 + 需要执行的动作。
 class IcomLanTransition {
   const IcomLanTransition(this.state, [this.actions = const []]);
 
@@ -325,7 +308,6 @@ class IcomLanTransition {
   final List<IcomLanAction> actions;
 }
 
-/// 会话状态机。
 class IcomLanSessionEngine {
   IcomLanSessionEngine._();
 
@@ -343,7 +325,6 @@ class IcomLanSessionEngine {
   static IcomLanTransition _unchanged(IcomLanSessionState state) =>
       IcomLanTransition(state);
 
-  /// 纯归约：状态 + 事件 → 新状态 + 动作。
   static IcomLanTransition reduce(IcomLanSessionState state, IcomLanEvent event) {
     if (event is IcomLanStart) {
       if (state.phase == IcomLanPhase.stopped ||
@@ -499,8 +480,6 @@ class IcomLanSessionEngine {
     } else if (event is IcomLanAudioReady) {
       updated = state.copyWith(audioReady: true);
     } else if (event is IcomLanFirstAudio) {
-      // 真正收到 PCM 才算「这次重连成功」：不要让长会话里攒下的失败把
-      // 后续重连永久钉在最大退避上。
       updated = state.copyWith(
         retryAttempt: 0,
         failureReason: null,
@@ -540,7 +519,6 @@ class IcomLanSessionEngine {
     }
 
     if (state.loginAccepted) {
-      // 幂等事件重跑归约时，不要把阶段从 OPENING_STREAMS/RECEIVING 退回去。
       if (!state.streamsOpenSent) {
         state = state.copyWith(phase: IcomLanPhase.negotiating);
       }

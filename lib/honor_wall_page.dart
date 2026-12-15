@@ -8,7 +8,6 @@ import 'models.dart';
 import 'widgets.dart';
 import 'material.dart';
 
-/// 打开官网徽章专属页（badge.html?honor=key）
 Future<void> openBadgePage(String honorKey) async {
   try {
     await launchUrl(
@@ -17,12 +16,10 @@ Future<void> openBadgePage(String honorKey) async {
   } catch (_) {}
 }
 
-/// ─── 荣誉墙（专属页面）：呼号 + 徽章墙 + 成就墙 ───
 class HonorWallPage extends StatelessWidget {
   final String call;
   final String? symbol;
   final String? symbolTable;
-  /// 是否展示“我的成就”（仅查看自己呼号时 true；查看他人只显示徽章荣誉）
   final bool showAchievements;
   const HonorWallPage(this.call,
       {super.key, this.symbol, this.symbolTable,
@@ -132,7 +129,6 @@ class HonorWallPage extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(height: 22),
-                // 账号荣誉区
                 Row(children: [
                   Icon(Icons.workspace_premium_rounded,
                       size: 16, color: C.yellow),
@@ -151,7 +147,6 @@ class HonorWallPage extends StatelessWidget {
                   _honorTile(context, call, w.honor, w.owned),
                 if (showAchievements) ...[
                   const SizedBox(height: 18),
-                  // 成就区（仅查看自己时显示）
                   Row(children: [
                     Icon(Icons.emoji_events_outlined,
                         size: 16, color: C.orange),
@@ -183,7 +178,6 @@ class HonorWallPage extends StatelessWidget {
     );
   }
 
-  /// 头像：使用用户当前 APRS 符号 PNG（无符号才回退首字母）
   Widget _userAvatar() {
     final sym = symbol ?? '>';
     final table = symbolTable ?? '/';
@@ -210,15 +204,12 @@ class HonorWallPage extends StatelessWidget {
     return img;
   }
 
-  // 注意：本类为 StatelessWidget，自身没有 `context` getter，
-  // 故必须把 context 作为参数显式传入（否则 analyze 报 undefined_identifier）
   Widget _honorTile(
       BuildContext context, String call, Honor h, bool owned) {
     final lang = honorLangOf(context);
     final c = owned ? h.color : C.greyLight;
     final col = owned ? h.color : C.grey;
     return GestureDetector(
-      // 点已点亮徽章 → 打开官网徽章专属页 badge.html?honor=xxx
       onTap: owned ? () => openBadgePage(h.key) : null,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
@@ -258,9 +249,6 @@ class HonorWallPage extends StatelessWidget {
                       fontSize: 12,
                       height: 1.35,
                       color: owned ? C.slate : C.greyLight)),
-              // 获得条件（怎么拿到这枚徽章）—— 未点亮时是最有用的信息，
-              // 已点亮时也一并展示（与官网 badge.html 口径一致）。
-              // 无 criteria 时整行隐藏，不显示空白占位。
               if (h.criteriaOf(lang).isNotEmpty) ...[
                 const SizedBox(height: 5),
                 Text(
@@ -270,9 +258,6 @@ class HonorWallPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     height: 1.35,
-                    // 单一颜色兼顾两种状态：
-                    // 已点亮时比 desc 淡（层级更低）；
-                    // 未点亮时比「未点亮」深（它是可执行的信息，该更显眼）。
                     color: C.grey,
                   ),
                 ),

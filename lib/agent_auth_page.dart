@@ -6,18 +6,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 智能体授权 / 申请页 ───
-///
-/// 智能体**不对普通用户开放**。用户打开智能体开关时：
-///   1. 未签「智能体使用告知」→ 先弹告知页；
-///   2. 签完但本机呼号**不在官网授权名单**里 → 弹到这一页。
-///
-/// 这一页要如实回答三件事（与 [BlacklistPage] 同一思路）：
-///   * **为什么**（智能体是受限功能，需要授权）；
-///   * **怎么办**（下载承诺书 → 填写 → 邮件寄到 [AgentAllow.kApplyEmail]）；
-///   * **怎么生效**（申请通过后点「重新检查」；名单从官网拉取，和封禁名单同一套架构）。
-///
-/// 用整页而不是弹窗：这是一段"要动手去做"的流程，不是随手点掉的提示。
 class AgentAuthPage extends StatefulWidget {
   final AppState state;
   const AgentAuthPage({super.key, required this.state});
@@ -35,7 +23,6 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
     try {
       await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (_) {
-      // 打不开（没有浏览器 / 没有邮件客户端）也不该崩：界面上还有邮箱可手抄
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -43,8 +30,6 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
 
   String get _call => widget.state.myFullCall;
 
-  /// 「重新检查授权」：拉一次名单重判。已授权 → 状态层会关页并启用；否则如实提示
-  /// （多数情况下是"还在审核"，不要假装成功，也不要假装失败）。
   Future<void> _recheck() async {
     final s = S.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -61,7 +46,6 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
   }
 
   void _download() {
-    // 官网静态文本，直接用系统浏览器打开（应用内读文件要把 txt 打进包里，没必要）
     _open(Uri.parse(AgentAllow.kBase).resolve(AgentAllow.kCommitmentZh).toString());
   }
 
@@ -110,7 +94,6 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
                       const SizedBox(height: 14),
                       Text(s.agentAuthBody, style: ts(13, c: C.slate, h: 1.75)),
                       const SizedBox(height: 16),
-                      // 本机呼号：申请时要用它，一字不改地显示（免得用户自己打错）
                       _kv(s.agentAuthCallLabel, _call),
                       const SizedBox(height: 18),
                       _step(
@@ -148,7 +131,6 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      // 邮箱也直接写出来：没有邮件客户端时，用户能手抄着发
                       SelectableText(
                         '${s.agentAuthMailTo} ${AgentAllow.kApplyEmail}',
                         style: ts(12, c: C.ink, h: 1.6)

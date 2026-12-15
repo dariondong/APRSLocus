@@ -11,23 +11,9 @@ import 'kiss.dart' show Ax25;
 import 'net/tnc.dart';
 import 'tnc_framing.dart';
 
-/// 泉盛 Quansheng UV-K10 Pro 的 APRS 接收及配置链路。
-///
-/// 它**不是 TNC**：电台不提供 KISS 接口。蓝牙串口上
-/// 跑的是泉盛自己的 `AB CD … DC BA` 帧。APRS 位置上报交给应用，
-/// 配置和手动、定时发射通过 [K10AprsCps] 交换。
-///
-/// 数据流：
-/// ```text
-/// BLE 串口字节 -> UvK10Framing（帧头/CRC/可选 XOR）
-///              -> AX.25 帧 -> TNC2 文本 -> AppState._onAprsLine
-/// ```
 class K10Config {
-  /// 用户是否启用接收。连接成功后置 true；手动断开置 false。
-  /// 下次启动时 AppState 会据此自动连接。
   bool enabled;
 
-  /// 意外掉线后是否自动重连。
   bool autoReconnect;
   K10HistoryWindow historyWindow = K10HistoryWindow.off;
 
@@ -54,7 +40,6 @@ class K10Config {
   }
 }
 
-/// K10 链路状态码，UI 只做本地化映射。
 class K10Status {
   static const String idle = 'idle';
   static const String connecting = 'connecting';
@@ -292,7 +277,6 @@ class K10Link {
       onSent?.call(built);
     } on K10AprsFailure catch (error) {
       if (_autoBeacon != snapshot) return;
-      // busy 只是「用户同时在做读取/同步」的瞬时状态，不该把自动发射停掉。
       if (error == K10AprsFailure.txCancelled || error == K10AprsFailure.busy) {
         return;
       }
@@ -306,9 +290,6 @@ class K10Link {
     }
   }
 
-  /// 跟随应用自动上报：应用每次真正发出自动信标时，顺手在 K10 上发同一帧。
-  ///
-  /// 只在自动发射已布防、且应用本身不占射频时调用（见 AppState 的跟随钩子）。
   Future<bool> followBeacon(
     K10AprsSnapshot snapshot,
     K10AprsPacket packet, {
@@ -339,10 +320,8 @@ class K10Link {
 
   final K10Config config = K10Config();
 
-  /// 已绑定的 BLE 设备；下次启动自动重连。
   TncDevice? device;
 
-  /// 最近一次扫描到的设备。
   List<TncDevice> devices = const [];
 
   bool connecting = false;
@@ -359,14 +338,11 @@ class K10Link {
   int rxBytes = 0;
   DateTime? lastRxAt;
 
-  /// 最近一条成功解析的 TNC2 报文，便于设备页直接看到收到了什么。
   String? lastLine;
 
-  /// 链路日志，最多 100 条。
   final List<String> log = [];
 
   void Function(String line)? onLine;
-  // Compatibility text is for display only, not validated native RF input.
   void Function(String line)? onTextLine;
   void Function(List<int> frame)? onRawAprsFrame;
   void Function()? onClosed;
@@ -470,7 +446,6 @@ class K10Link {
   }
 
   Future<void> disconnect({bool manual = true}) async {
-    // 先置 false，避免底层异步 closed 回调把「手动断开」当成掉线。
     connected = false;
     _connectedId = null;
     aprsSettings.linkClosed();
@@ -519,8 +494,6 @@ class K10Link {
 
   void _onBytes(List<int> bytes) {
     rxBytes += bytes.length;
-    // CPS replies may arrive synchronously during a receive callback. Capture
-    // the framing metadata before callbacks can feed the framer again.
     final frames = _framing.feed(bytes)
         .map((frame) => (frame, _framing.isNativeAx25(frame))).toList();
     for (final (frame, native) in frames) {
@@ -538,8 +511,6 @@ class K10Link {
       } else {
         rxTextFrames++;
       }
-      // The local message handler may request an ACK. Give it the first
-      // chance at the shared RF channel before considering digipeating.
       if (native) {
         onLine?.call(tnc2);
       } else {
@@ -550,7 +521,6 @@ class K10Link {
     onStateChanged?.call();
   }
 
-  /// 不接受通用链路发送；专用发射必须走 CPS 握手、授权和应答。
   String? send(String raw) {
     lastError = 'read-only';
     _log('只读链路已拒绝发送：$raw');

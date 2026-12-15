@@ -7,16 +7,8 @@ import 'theme.dart';
 import 'web_embed.dart';
 import 'widgets.dart';
 
-/// ─── 手册 ───
-///
-/// 手册的正文在官网（`docs/manual*/`，由 `tool/gen_manual_pages.py` 生成），
-/// 这里**不复制一份**：Dart 里再写一遍等于第二份真相，改了一边另一边就开始说谎。
-///
-/// 三条语言的地址各自独立（站点就是这么发布的），日语 / 西班牙语 / 印尼语
-/// 没有对应目录，落到英文那套 —— 与公告的做法一致（见 `notice.dart`）。
 const String kManualBase = 'https://aprslocus.theez.top';
 
-/// 语言码 → 手册地址。认不出的一律英文。
 String manualUrlFor(String lang) {
   switch (lang) {
     case 'zh':
@@ -28,12 +20,9 @@ String manualUrlFor(String lang) {
   }
 }
 
-/// 当前界面的语言码（`zh` / `zh_TW` / `en` …）。
 String manualLangOf(BuildContext context) =>
     Localizations.localeOf(context).toString();
 
-/// 能内嵌就在应用内翻开，不能就交给系统浏览器（Windows / Linux / Web，
-/// 判据见 [webEmbedSupported] 与故事页同一套）。
 Future<void> openManual(BuildContext context) async {
   final url = manualUrlFor(manualLangOf(context));
   if (!webEmbedSupported) {
@@ -48,7 +37,6 @@ Future<void> openManual(BuildContext context) async {
   );
 }
 
-/// 应用内那一页：整屏内嵌手册。
 class ManualPage extends StatelessWidget {
   const ManualPage({super.key});
 
@@ -76,7 +64,6 @@ class ManualPage extends StatelessWidget {
           ),
           centerTitle: true,
           actions: [
-            // 想在外面浏览器里看（去收藏、去分享）时留的口子
             IconButton(
               tooltip: s.openInBrowser,
               icon: Icon(Icons.open_in_new_rounded, color: C.ink, size: 18),

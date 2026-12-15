@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:gbk_codec/gbk_codec.dart';
 
-/// UV-K10 Pro 原厂 APRS 配置。偏移相对于外置 NOR 的 0x1E000。
 enum K10AprsField {
   gap(0x03),
   messageId(0x04),
@@ -289,7 +288,6 @@ class K10AprsConfig {
         return bytes;
       }
     } on FormatException {
-      // 原厂文本字段以 GBK 字节计数，不能把无法编码的字符替换为问号后写入。
     }
     throw K10AprsInputError(field);
   }
@@ -363,10 +361,9 @@ int _radioCoordinate(double coordinate) {
 }
 
 int _hemisphere(double coordinate, bool latitude) => latitude
-    ? (coordinate < 0 ? 83 : 78) // S/N
-    : (coordinate < 0 ? 87 : 69); // W/E
+    ? (coordinate < 0 ? 83 : 78)
+    : (coordinate < 0 ? 87 : 69);
 
-/// 官方 HELLO 中的位置只在本次开机内有效，坐标用原机的度分格式。
 class K10AprsPhoneFix {
   K10AprsPhoneFix(this.latitude, this.longitude, this.altitude) {
     if (!latitude.isFinite ||

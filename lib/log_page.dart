@@ -8,7 +8,6 @@ import 'guide.dart';
 import 'widgets.dart';
 import 'material.dart';
 
-/// 日志查看页：分级筛选、清空、复制导出
 class LogPage extends StatelessWidget {
   final AppState state;
   const LogPage({super.key, required this.state});

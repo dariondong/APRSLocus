@@ -16,17 +16,6 @@ import 'theme_text.dart';
 import 'widgets.dart';
 import 'material.dart';
 
-/// 主题页：把界面的**颜色 / 图标 / 文字**变成用户可以自己改、并且能导出成
-/// JSON 分享或备份的东西。
-///
-/// 交互上有两个刻意的决定：
-///
-/// 1. **改动即时生效**（不等「保存」按钮）：主题是用来试的，改完看不到效果
-///    就得靠想象。所以每次改动都直接 apply + persist，页面上同时能看到结果。
-///
-/// 2. **内置预设不可直接编辑**，只能「复制为我的主题」再改。否则用户改了一套
-///    预设、又想要回原样时，只能靠「恢复默认」逐项猜——而预设本身是应用的一部分，
-///    不该被改坏。
 class ThemePage extends StatefulWidget {
   final AppState state;
 
@@ -42,10 +31,8 @@ class _ThemePageState extends State<ThemePage> {
 
   bool _busy = false;
 
-  /// 导出时是否把图片本体（base64）一并带走
   bool _withImages = true;
 
-  /// 当前主题引用的图片总字节数（给体积提示用）
   int _imgBytes = 0;
 
   Future<void> _refreshImageSize() async {
@@ -63,9 +50,7 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  /// 每次改动后统一走这里：应用 → 落盘 → 通知全局刷新
   void _commit() {
-    // 主题自带深色偏好时，一并切换（否则「暗夜」在浅色模式下的对比度是错的）
     final d = tc.active.dark;
     if (d != null && d != st.darkMode) st.darkMode = d;
     st.applySavedTheme();
@@ -73,7 +58,6 @@ class _ThemePageState extends State<ThemePage> {
     setState(() {});
   }
 
-  /// 编辑目标：内置预设不可改，需要先复制
   bool get _editable => !tc.active.builtin;
 
   AppTheme get _t => tc.active;
@@ -86,7 +70,6 @@ class _ThemePageState extends State<ThemePage> {
     _commit();
   }
 
-  // ─── 主题列表 ───
 
   Widget _themeList(S s) {
     final list = tc.all;
@@ -145,7 +128,6 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  /// 主题预览色块：让用户不用点进去就能分辨主题
   Widget _swatchPreview(AppTheme t) {
     final isDark = t.dark ?? st.darkMode;
     Color c(String id) => t.colorOf(id, isDark: isDark);
@@ -170,7 +152,6 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  /// 主题显示名：内置预设的名字要跟着界面语言走
   String _themeName(S s, AppTheme t) {
     switch (t.id) {
       case 'builtin:default':
@@ -282,7 +263,6 @@ class _ThemePageState extends State<ThemePage> {
     _commit();
   }
 
-  // ─── 颜色 ───
 
   Widget _colorsSection(S s) {
     return SettingsSectionCard(
@@ -378,11 +358,6 @@ class _ThemePageState extends State<ThemePage> {
     return id;
   }
 
-  /// 选色对话框（令牌 / 分页签 / 强调色共用）。
-  ///
-  /// 返回：null=取消，''=恢复默认，其余为 `RRGGBB`。
-  /// [allowReset] 为真才显示「恢复默认」——没有可恢复的东西时摆一个按钮
-  /// 只会让人点了没反应。
   Future<String?> _pickColorDialog(
     S s, {
     required String title,
@@ -499,7 +474,6 @@ class _ThemePageState extends State<ThemePage> {
   }
 
 
-  /// 一行「标签 + 值」（可点编辑）
   Widget _textRow({
     required String label,
     required String value,
@@ -550,9 +524,7 @@ class _ThemePageState extends State<ThemePage> {
     });
   }
 
-  // ─── 表面 / 布局 / 分页签强调色 ───
 
-  /// 卡片表面不透明度（要有背景图才有可见效果）
   Widget _surfaceSection(S s) {
     return SettingsSectionCard(
       title: s.themeSurface,
@@ -574,7 +546,6 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  /// 界面密度 + 字体
   Widget _layoutSection(S s) {
     return SettingsSectionCard(
       title: s.themeLayout,
@@ -599,13 +570,10 @@ class _ThemePageState extends State<ThemePage> {
           nameOf: (v) => _fontName(s, v),
           onPick: (v) => _mutate((x) => x.font = v),
         ),
-        // 字体只用系统已装的：不内置字体文件（一款中文字体 5~10MB）。
-        // 所以要如实说明「缺失时会回退」，否则用户会以为选项没生效。
       ],
     );
   }
 
-  /// 统一强调渐变 + 分页签强调色
   Widget _tabsSection(S s) {
     return SettingsSectionCard(
       title: s.themeTabs,
@@ -629,7 +597,6 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  /// 单行颜色令牌（标签与令牌解耦，便于强调色这类专用项复用）
   Widget _tokenRow(S s, String tokenId, String label) {
     final isDark = _t.dark ?? st.darkMode;
     final cur = _t.colorOf(tokenId, isDark: isDark);
@@ -660,8 +627,6 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  /// 单个页签的强调色行。未指定时显示「跟随主色」而不是摆一个假颜色 ——
-  /// 后者会让用户以为已经被改过了。
   Widget _tabColorRow(S s, String tabKey) {
     final t = _t;
     final overridden = t.tabColors.containsKey(tabKey);
@@ -800,7 +765,6 @@ class _ThemePageState extends State<ThemePage> {
     return s.themeAlignCenter;
   }
 
-  /// 一排可选项（填充方式 / 对齐 / 密度 / 字体 共用）
   Widget _chipGroup({
     required S s,
     required String label,
@@ -850,7 +814,6 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  // ─── 背景图 ───
 
   Widget _backgroundSection(S s) {
     final t = _t;
@@ -973,10 +936,6 @@ class _ThemePageState extends State<ThemePage> {
     return s.themeBgFitCover;
   }
 
-  /// 通用「标签 + 滑杆 + 说明」行（圆角/不透明度/模糊/缩放共用）。
-  ///
-  /// [decimals] 决定显示精度：0.05~0.6 这种区间用两位才有意义，
-  /// 圆角 0~28 用整数即可 —— 一律写死 toFixed(0) 会让不透明度永远显示 0。
   Widget _sliderRow({
     required S s,
     required String label,
@@ -1035,8 +994,6 @@ class _ThemePageState extends State<ThemePage> {
       case icon_io.IconImportError.cancelled:
         return;
       case icon_io.IconImportError.tooLarge:
-        // 背景图与图标上限不同，提示必须说清是哪一个，否则用户会拿着
-        // 「超过 2MB」去压缩一张本来只用到 8MB 的图
         _toast(s.themeBgErrTooLarge);
       case icon_io.IconImportError.badFormat:
         _toast(s.themeIconErrFormat);
@@ -1047,7 +1004,6 @@ class _ThemePageState extends State<ThemePage> {
     }
   }
 
-  // ─── 圆角 ───
 
   Widget _radiusSection(S s) {
     return SettingsSectionCard(
@@ -1069,7 +1025,6 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  // ─── 图标 ───
 
   Widget _iconsSection(S s) {
     return SettingsSectionCard(
@@ -1085,7 +1040,6 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  /// 插槽已选了哪个主题键（用来把图标行与它服务的那条文案对应起来）
   static const Map<String, String> _slotTextKey = {
     'navMap': 'map',
     'navStations': 'stations',
@@ -1179,7 +1133,6 @@ class _ThemePageState extends State<ThemePage> {
             importHint: s.themeIconImportHint,
             resetLabel: s.themeReset,
             canImport: _editable && icon_io.supportsFileIcons,
-            // 返回 null = 关闭；返回 '' = 恢复默认；其余为引用
             onImport: () async => _importIcon(s),
         ),
         ),
@@ -1193,7 +1146,6 @@ class _ThemePageState extends State<ThemePage> {
     _mutate((t) => t.icons[slot.id] = chosen);
   }
 
-  /// 从图片文件导入。返回 `file:xxx` 引用；失败返回 null（提示已弹）
   Future<String?> _importIcon(S s) async {
     final r = await icon_io.importIconFromPicker();
     if (!mounted) return null;
@@ -1203,7 +1155,7 @@ class _ThemePageState extends State<ThemePage> {
     }
     switch (r.error) {
       case icon_io.IconImportError.cancelled:
-        return null; // 用户自己取消，不提示
+        return null;
       case icon_io.IconImportError.tooLarge:
         _toast(s.themeIconErrTooLarge);
       case icon_io.IconImportError.badFormat:
@@ -1216,7 +1168,6 @@ class _ThemePageState extends State<ThemePage> {
     return null;
   }
 
-  // ─── 文字 ───
 
   Widget _textsSection(S s) {
     final tx = Tx.of(context);
@@ -1283,7 +1234,6 @@ class _ThemePageState extends State<ThemePage> {
     _mutate((t) => t.texts[key] = v);
   }
 
-  // ─── 导入 / 导出 ───
 
   Widget _ioSection(S s) {
     return SettingsSectionCard(
@@ -1292,8 +1242,6 @@ class _ThemePageState extends State<ThemePage> {
       icon: Icons.swap_vert_rounded,
       color: C.blue,
       children: [
-        // 是否带图片：默认带（用户导出主题的意图就是「把这套东西搬走」），
-        // 但要让他知道代价 —— base64 会让文件大一个量级，而且不再可手工编辑。
         SettingsSwitch(
           s.themeExportWithImages,
           value: _withImages,
@@ -1320,8 +1268,6 @@ class _ThemePageState extends State<ThemePage> {
                   () => unawaited(_exportAll(s))),
               _btn(s.themeImport, Icons.folder_open_rounded, C.green,
                   () => unawaited(_import())),
-              // 带图片时剪贴板会塞进几 MB 文本，多数平台上会直接被截断/失败 ——
-              // 与其让用户粘贴出一段坏 JSON，不如禁用并说明原因。
               _btn(
                 s.themeImportPaste,
                 Icons.content_paste_rounded,
@@ -1345,7 +1291,6 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  /// 剪贴板装不下这么多文本（保守阈值 256KB，含 base64 膨胀）
   bool get _clipboardTooBig => _withImages && _imgBytes > 192 * 1024;
 
   String _fmtBytes(int b) {
@@ -1460,8 +1405,6 @@ class _ThemePageState extends State<ThemePage> {
 
   Future<void> _applyImported(S s, String text) async {
     try {
-      // 先把嵌入的图片落盘，拿到「原文件名 → 本地文件名」映射；解析时据此
-      // 把引用重定向。顺序不能颠倒：先解析的话主题会短暂指向不存在的文件。
       var absorb = const ThemeAbsorbResult({}, 0);
       try {
         absorb = await tc.absorbImages(text);
@@ -1470,7 +1413,6 @@ class _ThemePageState extends State<ThemePage> {
       for (final t in bundle.themes) {
         tc.upsert(t);
       }
-      // 导入的第一条直接启用：用户的意图就是「用上它」
       tc.setActive(bundle.themes.first.id);
       _commit();
       unawaited(_refreshImageSize());
@@ -1478,8 +1420,6 @@ class _ThemePageState extends State<ThemePage> {
       if (bundle.warnings.isNotEmpty) {
         notes.add(s.backupSkipped(bundle.warnings.length));
       }
-      // 图片被跳过时说清楚是「几张图没进来」，而不是笼统的「有内容被跳过」——
-      // 用户据此才知道要么换个图、要么换台设备重导。
       if (absorb.skipped > 0) notes.add(s.themeImportImagesSkipped(absorb.skipped));
       _toast('${s.themeImportDone(bundle.themes.length)}'
           '${notes.isEmpty ? '' : ' · ${notes.join(' · ')}'}');
@@ -1500,7 +1440,6 @@ class _ThemePageState extends State<ThemePage> {
     }
   }
 
-  // ─── 通用对话框 ───
 
   Future<String?> _promptText({
     required String title,
@@ -1541,7 +1480,6 @@ class _ThemePageState extends State<ThemePage> {
         ],
       ),
     );
-    // 返回 null = 取消；'' = 恢复默认；其余为输入内容
     return r;
   }
 
@@ -1578,8 +1516,6 @@ class _ThemePageState extends State<ThemePage> {
                   muted: _t.description.isEmpty,
                   onTap: () => _editSkinField(s, author: false),
                 ),
-                // 名字也要能改：复制出来的皮肤默认叫「默认 2」之类，
-                // 不改名的话列表里全是一串数字后缀
                 _textRow(
                   label: s.themeRename,
                   value: _themeName(s, _t),
@@ -1622,7 +1558,6 @@ class _ThemePageState extends State<ThemePage> {
   }
 }
 
-/// 图标选择：搜索 + 网格 + 「从图片导入」+ 「恢复默认」
 class _IconPickerSheet extends StatefulWidget {
   final String title;
   final String searchHint;
@@ -1631,7 +1566,6 @@ class _IconPickerSheet extends StatefulWidget {
   final String resetLabel;
   final bool canImport;
 
-  /// 返回导入得到的引用（或 null）
   final Future<String?> Function() onImport;
 
   const _IconPickerSheet({

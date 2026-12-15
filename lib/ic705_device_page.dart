@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,15 +9,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── WLAN 电台直连设备页（独立一级设备页）───
-///
-/// 专为 Icom WLAN / LAN 局域网直连打造的专属控制面板，
-/// 完整支持 IC-705、IC-9700、IC-7610、IC-905 及自定义电台：
-/// ① 电台连接状态与实时链路阶段（未连接 / 认证中 / 协商中 / 接收中 / 传输中）
-/// ② 一键直连开关与连接/断开控制
-/// ③ 电台型号预置与网络参数（电台 IP / 控制端口 / Network User 用户名与密码）
-/// ④ CI-V 控制与发射参数（CI-V 地址 / 射频信标开关 / 发射延迟 TX Delay）
-/// ⑤ 电台端配网指引与实时日志
 class Ic705DevicePage extends StatefulWidget {
   final AppState state;
   const Ic705DevicePage({super.key, required this.state});
@@ -38,7 +28,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   late final TextEditingController _rfPath;
   late final TextEditingController _rfToCall;
 
-  /// 失焦提交用的焦点节点（`onEditingComplete` 只在回车时触发，见 [_onBlur]）。
   late final FocusNode _hostFocus;
   late final FocusNode _portFocus;
   late final FocusNode _userFocus;
@@ -57,8 +46,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   AppState get st => widget.state;
   AudioLink get audio => widget.state.audio;
 
-  /// 开关「射频信标」：先过用户协议 V2.0 附件一第二项（射频信标发射）。
-  /// 同意书签完会回到这里把开关真的打开（[AppState.ensureRfConsent] 的回调）。
   Future<void> _setRfBeacon(bool v) async {
     if (v && !st.ensureRfConsent(() => unawaited(_setRfBeacon(true)))) return;
     audio.config.rfBeacon = v;
@@ -80,8 +67,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
     _txDelay = TextEditingController(text: '${c.afsk.txDelayMs}');
     _txTail = TextEditingController(text: '${c.icomLan.postTxDelayMs}');
-    // issue #35：WLAN 直连也走射频（audio.config.path 即中继路径），
-    // 此前只有 TNC 页 / 音频页能改，这页没有入口 —— 用户抱怨「改了不生效」。
     _rfPath = TextEditingController(text: c.path);
     _rfToCall = TextEditingController(text: c.toCall);
     _hostFocus = FocusNode();
@@ -93,22 +78,17 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     _tailFocus = FocusNode();
     _pathFocus = FocusNode();
     _toCallFocus = FocusNode();
-    // 失焦即落定：`onEditingComplete` 只在按键盘「完成/回车」时触发，
-    // **失焦不触发** —— 只挂它的话「填完随手点别处」等于什么都没存
-    // （issue #22-1 心率阈值同款，本页此前全部输入框都是这个毛病）。
     for (final f in _focuses) {
       f.addListener(_onBlur);
     }
   }
 
-  /// 本页全部输入框的焦点：失焦落定与 dispose 都靠它遍历。
   List<FocusNode> get _focuses => [
         _hostFocus, _portFocus, _userFocus,
         _passFocus, _civFocus, _delayFocus, _tailFocus, _pathFocus,
         _toCallFocus,
       ];
 
-  /// 整组都不再持有焦点时落定一次（组内转移焦点不提交，避免打断输入）。
   void _onBlur() {
     if (_focuses.any((f) => f.hasFocus)) return;
     unawaited(_saveConfig());
@@ -172,7 +152,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
 
     c.afsk = c.afsk.copyWith(txDelayMs: delay);
-    // issue #35：中继路径存回共享的音频配置 —— WLAN 与声卡音频同源（audio.config.path）。
     c.path = _rfPath.text.trim();
     final tc = AppState.normalizeToCall(_rfToCall.text);
     if (tc != null) c.toCall = tc;
@@ -189,8 +168,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     }
 
     await audio.save();
-    // TX Delay 是纯发射参数：真的改了才重建调制器（失焦提交会在没改时也触发，
-    // 不该无谓重建；采样率/音调等影响收发的另在音频设置页处理）。
     if (delay != oldDelay) audio.applyTxParams();
     if (mounted) setState(() {});
   }
@@ -257,8 +234,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     final isIcomMode = c.source == AudioSource.icomLan;
     final link = audio.icomLanLink;
     final isConnected = audio.connected && isIcomMode;
-    // 保留原始（中文）阶段串：判颜色要用它（`_phaseColor` 按中文关键字匹配），
-    // 展示文案才走本地化。link 为空时退回从连接态推。
     final rawPhase = link?.phaseLabel;
 
     return ListenableBuilder(
@@ -270,23 +245,18 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
         color: C.cyan,
         body: Column(
           children: [
-            // ① 状态与主开关卡片
             _buildStatusCard(s, isIcomMode, isConnected, rawPhase),
             const SizedBox(height: 16),
 
-            // ② 电台网络参数与型号选择
             _buildNetworkCard(s, isIcomMode),
             const SizedBox(height: 16),
 
-            // ③ CI-V 控制与发射参数
             _buildControlCard(s, isIcomMode),
             const SizedBox(height: 16),
 
-            // ④ 电台端配网指引
             _buildGuideCard(s),
             const SizedBox(height: 16),
 
-            // ⑤ 实时链路日志（折叠）
             _buildLogCard(s),
             const SizedBox(height: 24),
           ],
@@ -295,12 +265,8 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
   }
 
-  /// ① 状态与主开关卡片
-  ///
-  /// [rawPhase] 是 net 层的原始阶段串（可能为 null，表示链路对象还没建）。
   Widget _buildStatusCard(
       S s, bool isIcomMode, bool isConnected, String? rawPhase) {
-    // 颜色判据用原始中文（`_phaseColor` 按中文关键字匹配），展示文案走本地化。
     final statusColor = _phaseColor(rawPhase ?? (isConnected ? '接收' : ''));
     final phaseText = rawPhase == null
         ? (isConnected ? s.connected : s.disconnected)
@@ -320,7 +286,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
           color: C.cyan,
           onChanged: (v) => unawaited(_saveConfig(enabled: v)),
         ),
-        // issue #35：说明「电台流量走 Wi-Fi、上网仍走移动数据」的路由方式。
         SettingsHint(s.icomLanHotspotRoutingHint),
         Divider(height: 1, color: C.border),
         Padding(
@@ -391,7 +356,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
   }
 
-  /// ② 电台网络参数与型号选择
   Widget _buildNetworkCard(S s, bool isIcomMode) {
     final modelName = icomModelName(s, _selectedModel);
     return SettingsSectionCard(
@@ -486,7 +450,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
   }
 
-  /// ③ CI-V 控制与发射参数
   Widget _buildControlCard(S s, bool isIcomMode) {
     final c = audio.config;
 
@@ -511,8 +474,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
           focusNode: _delayFocus,
           onEditingComplete: () => unawaited(_saveConfig()),
         ),
-        // WLAN 直连的报尾：音频发完后继续发射一段时间，否则电台松 PTT
-        // 时自己的抖动缓冲里还压着最后一个包，对方收到的是缺尾的帧。
         SettingsInput(
           s.icomTxTailLabel,
           _txTail,
@@ -527,8 +488,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
           focusNode: _civFocus,
           onEditingComplete: () => unawaited(_saveConfig()),
         ),
-        // issue #35：WLAN 直连的射频中继路径（如 WIDE1-1,WIDE2-1）。
-        // 与 TNC / 音频页同一个键（audio.config.path），留空 = 不指定中继。
         SettingsInput(
           s.rfToCall,
           _rfToCall,
@@ -552,7 +511,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
   }
 
-  /// ④ 电台端配网指引
   Widget _buildGuideCard(S s) {
     return SettingsFold(
       title: s.icomGuideTitle,
@@ -613,7 +571,6 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
   }
 
-  /// ⑤ 实时链路日志
   Widget _buildLogCard(S s) {
     final logs = audio.logs;
 

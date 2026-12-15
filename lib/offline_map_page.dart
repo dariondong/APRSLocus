@@ -10,10 +10,6 @@ import 'tile_map.dart';
 import 'widgets.dart';
 import 'material.dart';
 
-/// ─── 离线地图：区域管理页 ───
-///
-/// 「下载瓦片」和「管理已下载区域」放在同一个页面，因为它们是一件事的两半：
-/// 用户点进「离线地图」就是想「下点东西备用」，或者「看看下过什么、删掉点」。
 class OfflineMapPage extends StatefulWidget {
   final AppState state;
   const OfflineMapPage({super.key, required this.state});
@@ -46,7 +42,6 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   }
 
   void _onDl() {
-    // 下载结束后占用会变，刷新一下统计
     if (!dl.busy) _refreshStats();
   }
 
@@ -60,8 +55,6 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     final s = S.of(context);
     return SettingsPageShell(
       guideId: 'offlineMap',
-      // state 必须给：外壳靠它读写「引导已读」，只给 guideId 卡片会**静默不出现**
-      // （tool/check_guides.py 把这条钉住了）
       state: widget.state,
       title: s.offlineMap,
       subtitle: s.offlineMapDesc,
@@ -80,7 +73,6 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     );
   }
 
-  /// 缓存占用 + 清除
   Widget _cacheCard(S s) {
     final st = widget.state;
     final stats = _stats;
@@ -433,11 +425,6 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   }
 }
 
-/// ─── 新建离线区域：所见即所得地选范围 ───
-///
-/// 不画可拖拽的矩形框，而是把「当前视图」本身当作下载范围：
-/// 用户能看见什么，就下载什么 —— 没有坐标系换算的两套真值，
-/// 也就不会出现「框选范围与实际下载范围差半屏」这种最难解释的 bug。
 class OfflineRegionPickerPage extends StatefulWidget {
   final AppState state;
   const OfflineRegionPickerPage({super.key, required this.state});
@@ -462,7 +449,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
     super.initState();
     _type = mapTypeByName(widget.state.mapType);
     if (!_type.canDownloadOffline) _type = MapType.gaode;
-    // 以「我」为起点：绝大多数人要下的就是自己常待的地方
     final st = widget.state;
     _centerLat = st.myHasFix ? st.myLat! : 39.9042;
     _centerLng = st.myHasFix ? st.myLng! : 116.4074;
@@ -481,7 +467,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
 
   bool get _gcj => isGcjMapType(_type);
 
-  /// 渲染/下载投影（百度不是 Web Mercator）
   MapProjection get _proj => projectionFor(_type);
 
   void _recompute(Size size) {
@@ -553,7 +538,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
         ),
       ),
       body: Column(children: [
-        // 地图（当前视图 = 下载范围）
         Expanded(
           child: LayoutBuilder(builder: (ctx, cons) {
             final size = Size(cons.maxWidth, cons.maxHeight);
@@ -578,7 +562,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
                 cacheEnabled: st.tileCacheOn,
                 offlineOnly: st.offlineOnly,
               ),
-              // 视图边框：强调「框内就是下载范围」
               IgnorePointer(
                 child: Container(
                   margin: const EdgeInsets.all(10),
@@ -608,8 +591,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
                     child: Container(
                       width: 40, height: 40,
                       decoration: BoxDecoration(
-                        // 40px 小圆钮：走「小浮层」那一档材质（chipFill +
-                        // C.chipBlur），半透明 + 磨砂
                         color: C.chipFill,
                         shape: BoxShape.circle,
                         border: Border.all(color: C.border),
@@ -623,7 +604,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
             ]);
           }),
         ),
-        // 控制区
         MaterialSurface(
           radius: 0,
           child: Container(
@@ -636,7 +616,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  // 名称
                   Row(children: [
                     Text(s.offlineName, style: ts(12, c: C.slate)),
                     const SizedBox(width: 12),
@@ -656,7 +635,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
                   const SizedBox(height: 10),
                   Divider(height: 1, color: C.border),
                   const SizedBox(height: 10),
-                  // 图源
                   Text(s.offlineSource, style: ts(12, c: C.slate)),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [
@@ -683,7 +661,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
                       ),
                   ]),
                   const SizedBox(height: 12),
-                  // 层级范围
                   Row(children: [
                     Text(s.offlineZoomLevels('$_minZoom', '$_maxZoom'),
                         style: ts(12, c: C.slate, w: FontWeight.w600)),
@@ -754,10 +731,6 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
         child: Text(text, style: ts(11, c: Colors.white, w: FontWeight.w600)),
       );
 
-  /// 只把区域**交回上一页**，由上一页「入册 + 开下」。
-  ///
-  /// 这里不自己 start()：那样区域不在 OfflineMapStore 里，会出现「下载在跑、
-  /// 列表里却没有它」，用户既看不到进度也无法暂停/删除，重启后彻底失踪。
   void _start() {
     final b = _bounds;
     if (b == null || !b.isValid) return;

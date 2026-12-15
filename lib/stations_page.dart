@@ -23,24 +23,15 @@ class StationsPage extends StatefulWidget {
 }
 
 class _StationsPageState extends State<StationsPage> {
-  // 台站筛选条件存放在 AppState：与地图共用同一份（见 applyFilterToMap），
-  // 面板本身不再各自持有一份，避免两处筛选不一致。
   StationFilter get _f => widget.state.stationFilter;
   void _setFilter(StationFilter f) => widget.state.setStationFilter(f);
 
-  /// 台站列表 / 统计面板切换。
-  /// 刻意**不做持久化**：每次进入台站面板都默认回到台站列表，
-  /// 不记忆上次选择（与需求一致）。
   bool _statsMode = false;
 
-  /// 排序方式存在 [AppState.stationSort]（落盘 + 进备份）：用户要求
-  /// 「排序按钮能记忆」—— 每次进面板都从头按呼号排很烦。
-  /// 这里只读，改动走 [AppState.setStationSort]。
   String get _sort => widget.state.stationSort;
   final _searchCtrl = TextEditingController();
-  Timer? _searchDebounce; // 搜索防抖：台站多时避免逐字重建列表
+  Timer? _searchDebounce;
 
-  // 列表缓存：台站版本 + 筛选参数未变时复用，避免每 60ms 重建时全量重算
   int _cacheVersion = -1;
   String _cacheKey = '';
   List<Station> _cacheList = const [];
@@ -52,7 +43,6 @@ class _StationsPageState extends State<StationsPage> {
     super.dispose();
   }
 
-  /// 本页搜索 + 主页搜索合并（本页优先）
   String get _query {
     final local = _searchCtrl.text.trim().toLowerCase();
     if (local.isNotEmpty) return local;
@@ -66,7 +56,6 @@ class _StationsPageState extends State<StationsPage> {
       return _cacheList;
     }
     var s = List<Station>.from(st.stations);
-    // 国家/地区接收筛选：始终按 stationAllowedFor 过滤（传对象避免线性查找）
     s = s.where(st.stationAllowedFor).toList();
     final q = _query;
     if (q.isNotEmpty) {
@@ -81,13 +70,8 @@ class _StationsPageState extends State<StationsPage> {
           )
           .toList();
     }
-    // 台站筛选（状态/类型/同款软件/设备）—— 与地图共用同一套判定
     final f = st.stationFilter;
     if (!f.isEmpty) s = s.where(f.matches).toList();
-    // 黄岩岛彩蛋：**只**在搜索命中的那一刻临时拼一条进来。
-    //
-    // 它从不进 AppState.stations，所以「在列表里一直往下翻」永远翻不到；
-    // 过滤（国家/类型等）已在前一步完成，此处只在结果里追加，不会污染统计或地图。
     if (isHuangyanQuery(q)) s.add(huangyanStation(S.of(context)));
     final my = st.myStation;
     switch (_sort) {
@@ -116,16 +100,12 @@ class _StationsPageState extends State<StationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 流式加载：只订阅“台站数据流”（版本变化才推流）+ 页内秒级 tick，
-    // 连接/消息/GPS/设置等与台站无关的 AppState 变化不再触发整页重建
     return StreamBuilder<int>(
       stream: widget.state.stationsStream,
       initialData: widget.state.stationsVersion,
       builder: (context, _) {
         final st = widget.state;
         final list = _list(st);
-        // 横屏屏幕矮：统计行的四个计数藏起来省高度（统计面板那一档照旧），
-        // 但排序入口保留 —— 见下面的筛选行
         final landscape =
             MediaQuery.of(context).orientation == Orientation.landscape;
         return Padding(
@@ -133,18 +113,15 @@ class _StationsPageState extends State<StationsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 功能引导（首次进入显示；看过后不占位置）
               GuideTipCard(
                 guideId: 'stations',
                 state: widget.state,
                 margin: EdgeInsets.zero,
               ),
               const SizedBox(height: 12),
-              // 搜索框
               TextField(
                 controller: _searchCtrl,
                 onChanged: (_) {
-                  // 防抖：输入停止 300ms 才重建列表，台站多时避免卡顿
                   _searchDebounce?.cancel();
                   _searchDebounce = Timer(
                     const Duration(milliseconds: 300),
@@ -197,7 +174,6 @@ class _StationsPageState extends State<StationsPage> {
                 ),
               ),
               SizedBox(height: 10),
-              // 台站列表 / 统计面板 切换（同消息页瀑布流/会话的样式，不记忆选择）
               Row(
                 children: [
                   _modeToggle(),
@@ -205,7 +181,6 @@ class _StationsPageState extends State<StationsPage> {
                 ],
               ),
               SizedBox(height: 10),
-              // 统计 + 筛选合并在紧凑区域
               if (!_statsMode)
                 Container(
                 padding: const EdgeInsets.symmetric(
@@ -220,7 +195,6 @@ class _StationsPageState extends State<StationsPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // 竖屏：统计行 + 排序入口一行，筛选行在下面。
                     if (!landscape) ...[
                       Row(
                         children: [
@@ -250,11 +224,6 @@ class _StationsPageState extends State<StationsPage> {
                       ),
                       SizedBox(height: 6),
                     ],
-                    // 筛选行：单行横向滚动 chips，即点即筛（不含 FMO）。
-                    //
-                    // 横屏屏幕矮，四个计数藏起来省一行高度；但**排序入口必须留下**
-                    // （用户报的「横屏下筛选按钮消失」）：它原本和计数挤在同一行，
-                    // 一起藏掉就等于横屏下改不了排序。改成把排序放在筛选行右端。
                     if (landscape)
                       Row(
                         children: [
@@ -269,7 +238,6 @@ class _StationsPageState extends State<StationsPage> {
                 ),
               ),
               SizedBox(height: 8),
-              // 列表（或统计面板）
               Expanded(
                 child: _statsMode
                     ? StationStatsPanel(state: st)
@@ -288,7 +256,6 @@ class _StationsPageState extends State<StationsPage> {
     );
   }
 
-  /// 台站列表 / 统计面板 切换（样式与消息页 瀑布流/会话 一致）
   Widget _modeToggle() {
     return Container(
       padding: const EdgeInsets.all(3),
@@ -328,8 +295,6 @@ class _StationsPageState extends State<StationsPage> {
     );
   }
 
-  /// 当前生效的筛选条件（用于空状态提示，让用户知道是什么把台站挡掉了）
-  /// 注意：本文件未直接 import l10n，本地化类型用 widgets.dart 的别名 [S]。
   List<String> _activeConditions(AppState st, S s) {
     final f = st.stationFilter;
     final out = <String>[];
@@ -372,9 +337,6 @@ class _StationsPageState extends State<StationsPage> {
     return out;
   }
 
-  /// 列表空状态。
-  /// 区分「确实没收到台站」与「被筛选/接收范围挡掉」：后者列出生效条件
-  /// 并给出清除入口，否则用户只会看到一句「未找到台站」而无法判断原因。
   Widget _emptyState(AppState st) {
     final s = S.of(context);
     final conds = _activeConditions(st, s);
@@ -475,7 +437,6 @@ class _StationsPageState extends State<StationsPage> {
     );
   }
 
-  /// 筛选行：标签 + 可换行的 chips
   Widget _statMini(String label, String value, Color c) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
@@ -497,10 +458,8 @@ class _StationsPageState extends State<StationsPage> {
     );
   }
 
-  /// 是否所有筛选均为空（无任何生效筛选）
   bool get _nothingFiltered => _f.isEmpty;
 
-  /// 重置全部筛选
   void _clearAll() {
     setState(() => _setFilter(const StationFilter()));
   }
@@ -508,7 +467,6 @@ class _StationsPageState extends State<StationsPage> {
   bool _zh(BuildContext context) =>
       (Localizations.maybeLocaleOf(context)?.languageCode ?? 'zh') == 'zh';
 
-  /// 当前接收范围内台站识别出的设备类别 key（有序，含已选中兜底）
   List<String> _deviceClassKeys(AppState st) {
     final present = <String>{};
     for (final s in st.stations) {
@@ -517,7 +475,7 @@ class _StationsPageState extends State<StationsPage> {
       if (k != null && k.isNotEmpty) present.add(k);
     }
     final f = widget.state.stationFilter;
-    if (f.dev != 'all') present.add(f.dev); // 已选类别即使暂无台站也保留
+    if (f.dev != 'all') present.add(f.dev);
     final order = <String>[];
     for (final k in AprsDevice.instance.classKeys) {
       if (present.contains(k) && !order.contains(k)) order.add(k);
@@ -528,8 +486,6 @@ class _StationsPageState extends State<StationsPage> {
     return order;
   }
 
-  /// 当前接收范围内台站识别出的具体设备名（去重，出现多的在前，含已选中兜底）
-  /// [cls] 非空时只返回该设备类别下的设备（设备类别/型号联动）
   List<String> _deviceModelOptions(AppState st, {String? cls}) {
     final counts = <String, int>{};
     for (final s in st.stations) {
@@ -552,7 +508,6 @@ class _StationsPageState extends State<StationsPage> {
     return list;
   }
 
-  /// 某具体设备名对应的设备类别（用于联动判断）
   String? _modelDeviceClass(AppState st, String model) {
     for (final s in st.stations) {
       if (!st.stationAllowedFor(s)) continue;
@@ -563,7 +518,6 @@ class _StationsPageState extends State<StationsPage> {
 
   Widget _divider() => Container(width: 1, height: 14, color: C.border);
 
-  /// 单行筛选 chips（横向滚动，即点即筛）：状态 + APRS 类型 + 同款软件 + 设备
   Widget _chipBar(BuildContext context) {
     Widget chip(String label, bool selected, Color c, VoidCallback onTap) =>
         _miniChip(label, selected, c, onTap);
@@ -587,7 +541,6 @@ class _StationsPageState extends State<StationsPage> {
         children: [
           chip(S.of(context).all, _nothingFiltered, C.slate, _clearAll),
           const SizedBox(width: 4),
-          // 只看收藏（用户要求）：与其它条件并列生效
           chip(
             S.of(context).favoriteStations,
             _f.favoriteOnly,
@@ -624,7 +577,6 @@ class _StationsPageState extends State<StationsPage> {
             ),
           ),
           const SizedBox(width: 4),
-          // ISS 空间站台站（RS0ISS / NA1SS / OR4ISS）
           chip(
             S.of(context).issStation,
             _f.status == 'iss',
@@ -642,7 +594,6 @@ class _StationsPageState extends State<StationsPage> {
     );
   }
 
-  /// 设备筛选入口 chip：未选中显示「设备筛选」；选中后显示当前类别/型号并高亮
   Widget _deviceEntryChip(BuildContext context) {
     final zh = _zh(context);
     final active = _f.dev != 'all' || _f.model != 'all';
@@ -652,7 +603,6 @@ class _StationsPageState extends State<StationsPage> {
     return _miniChip(label, active, C.indigo, () => _openDeviceSheet(context));
   }
 
-  /// 设备筛选弹层：设备类别 + 设备型号 两组（组内单选、两组可叠加）
   Future<void> _openDeviceSheet(BuildContext context) async {
     final st = widget.state;
     final zh = _zh(context);
@@ -663,7 +613,6 @@ class _StationsPageState extends State<StationsPage> {
       isScrollControlled: true,
       builder: (sheetCtx) => StatefulBuilder(
         builder: (sheetCtx, setSheet) {
-          // 型号联动：已选类别时只列该类别下的型号；未选则列全部
           final models = _deviceModelOptions(
             st,
             cls: _f.dev == 'all' ? null : _f.dev,
@@ -781,7 +730,6 @@ class _StationsPageState extends State<StationsPage> {
                                   _f.dev == k,
                                   C.indigo,
                                   () => apply(() {
-                                    // 切类别时若已选型号不属于新类别则清空，避免空列表
                                     var m = _f.model;
                                     if (m != 'all' && _modelDeviceClass(st, m) != k) {
                                       m = 'all';
@@ -835,7 +783,6 @@ class _StationsPageState extends State<StationsPage> {
     );
   }
 
-  /// 行内设备标签（识别到厂商/型号才显示）
   Widget _devicePill(Station s) {
     final name = s.deviceName;
     if (name == null) return const SizedBox.shrink();
@@ -895,8 +842,6 @@ class _StationsPageState extends State<StationsPage> {
     };
     return PopupMenuButton<String>(
       initialValue: _sort,
-      // setState 是为了**列表立刻重排**：本页只订阅台站数据流，AppState 的
-      // 通知不一定把这一页带起来。
       onSelected: (v) => setState(() => widget.state.setStationSort(v)),
       offset: const Offset(0, 28),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -929,8 +874,6 @@ class _StationsPageState extends State<StationsPage> {
   }
 
   Widget _tile(AppState st, Station s, int index) {
-    // key 必须稳定（只用呼号）：以前把 lastHeard 的 5 秒桶写进 key，
-    // 导致每 5 秒整行被当成新组件重新播放入场动画（列表在后台也持续抖动）
     return TweenAnimationBuilder<double>(
       key: ValueKey('st-${s.call}'),
       tween: Tween(begin: 0, end: 1),
@@ -982,14 +925,9 @@ class _StationsPageState extends State<StationsPage> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          // 识别出的设备标签（目的呼号 → 官方 tocalls）
                           if (s.deviceName != null) ...[SizedBox(width: 6), _devicePill(s)],
                         ],
                       ),
-                      // 台站备注：**单独一行、可换行、不截断**。原来它和上面那行
-                      // 「符号名」挤在一起且 `maxLines: 1`，稍长的备注（中继频点 /
-                      // 天气 / 活动）就被省略号吃掉；现改由 StationNote 完整展示，
-                      // 并识别备注里的网址（可点、交系统浏览器打开）。
                       if ((s.comment ?? '').trim().isNotEmpty) ...[
                         SizedBox(height: 4),
                         StationNote(
@@ -1005,7 +943,6 @@ class _StationsPageState extends State<StationsPage> {
                           _mini(Icons.speed_rounded, s.speedStr),
                           _mini(Icons.height_rounded, s.altStr),
                           _mini(Icons.grid_4x4_rounded, s.grid),
-                          // “X秒前”随每秒 tick 单独刷新，避免整页每秒重建
                           ValueListenableBuilder<int>(
                             valueListenable: widget.state.tick,
                             builder: (_, _, _) => _mini(
@@ -1030,9 +967,6 @@ class _StationsPageState extends State<StationsPage> {
                   ),
                 ),
                 SizedBox(width: 6),
-                // 「收藏」视图下给一颗实心星标：**点一下即取消收藏**（就地清理，
-                // 不用进详情、也不用记住另一个"管理"入口）。用 IconButton 是为了吸收
-                // 点击 —— 不会冒泡去打开详情面板（与下面「在地图显示」同一手法）。
                 if (_f.favoriteOnly)
                   IconButton(
                     onPressed: () => st.toggleFavorite(s.call),
@@ -1040,8 +974,6 @@ class _StationsPageState extends State<StationsPage> {
                     tooltip: S.of(context).unfavorite,
                     visualDensity: VisualDensity.compact,
                   ),
-                // 在地图显示：直接给 IconButton 有效 onPressed（IconButton 会吸收点击，
-                // 不会再冒泡到外层 InkWell 打开详情面板）
                 IconButton(
                   onPressed: () => st.focusOnMap(s),
                   icon: Icon(Icons.map_outlined, color: C.blue, size: 20),
@@ -1066,7 +998,6 @@ class _StationsPageState extends State<StationsPage> {
     ],
   );
 
-  /// 呼号显示，搜索命中部分高亮
   Widget _callText(Station s, String q) {
     final base = ts(13, c: C.ink, w: FontWeight.w700);
     if (q.isEmpty) {

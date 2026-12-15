@@ -157,11 +157,20 @@ def main() -> int:
                 # theme_text.dart 就是 `import 'widgets.dart' show S;`，
                 # 只认裸 import 会把它误报成漏导入 —— 这是本检查遇到的最后一个
                 # 假失败，记在这儿免得下次又把组合子形式当漏导入。
-                if re.search(
-                    r"import '%s'(?:\s+(?:show|hide|as)\s+[^;]+)?;"
-                    % re.escape(rel_def),
-                    text,
-                ):
+                target = os.path.normpath(os.path.join('lib', rel_def))
+                found = False
+                for m in re.finditer(r"^\s*import\s+['\"]([^'\"]+)['\"]", text, re.M):
+                    uri = m.group(1)
+                    if uri.startswith('package:aprslocus/'):
+                        resolved = os.path.normpath(os.path.join('lib', uri[len('package:aprslocus/'):]))
+                    elif uri.startswith('dart:') or uri.startswith('package:'):
+                        continue
+                    else:
+                        resolved = os.path.normpath(os.path.join(os.path.dirname(rel), uri))
+                    if resolved == target:
+                        found = True
+                        break
+                if found:
                     continue
                 problems.append((rel, name, rel_def))
 

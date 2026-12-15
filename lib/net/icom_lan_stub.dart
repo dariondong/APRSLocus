@@ -3,10 +3,6 @@ import 'dart:typed_data';
 import 'icom_lan_base.dart';
 import 'icom_lan_settings.dart';
 
-/// Web 占位：浏览器没有原始 UDP，无法直连电台。
-///
-/// `supported == false` 是刻意的：上层据此提示"当前平台不支持 IC-705
-/// 局域网直连"，而不是让用户对着一个永远连不上的开关发呆。
 class IcomLanStub implements IcomLanLink {
   IcomLanStub({required this.config});
 

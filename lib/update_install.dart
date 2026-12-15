@@ -1,32 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// 更新包在本机上的几件事：**校签名**、放进系统「下载」、删掉、交给安装器。
-///
-/// ── 为什么要单独一份 ──
-/// 这几件事以前散在更新页里：下载写到 `getExternalStorageDirectory()`
-/// （也就是 `Android/data/.../files`，用户在文件管理器里根本翻不到），
-/// 装之前也不看这个包到底是谁签的。现在统一走这里：
-///
-///   * 下载完成后先 [verify]：签名与本机不一致的包**直接删掉**，
-///     不弹安装、也不留在「下载」里；
-///   * 校验通过再 [publish] 复制一份到系统「下载」，用户随时能自己找到；
-///   * 用户在更新页点安装时，原生侧会**再校验一次**（[installFromDownloads]），
-///     因为它可能是上次装到一半、这次又从列表里点的。
-///
-/// 桌面端没有可校验的签名（Windows 的 exe 本来也没签），
-/// [isAndroid] 为假时这里的方法都退化成「不做任何事」，由调用方按平台走原来的路。
 enum ApkTrust {
-  /// 签名与本机一致，可以装。
   ok,
 
-  /// 包名或签名对不上：这个包不是我们发的（或被改过），不能装。
   mismatch,
 
-  /// 读不出签名（文件坏了 / 系统接口失败），当作不可信。
   unknown,
 
-  /// 这个平台没有可校验的签名（桌面 / Web）。
   skip,
 }
 
@@ -37,10 +18,8 @@ class UpdateInstaller {
 
   static bool get isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
-  /// 系统「下载」目录里安装包的文件名前缀（下载时就按这个命名）。
   static const String prefix = 'APRSLocus_';
 
-  /// 读一个 apk 的包名 / 版本号 / 签名摘要。读不出返回 null。
   static Future<Map<String, dynamic>?> info(String path) async {
     if (!isAndroid) return null;
     try {
@@ -52,7 +31,6 @@ class UpdateInstaller {
     }
   }
 
-  /// 校验 [path] 这个安装包是不是我们自己签的。
   static Future<String?> ownSignature() async {
     if (!isAndroid) return null;
     try {
@@ -65,10 +43,6 @@ class UpdateInstaller {
     }
   }
 
-  /// 校验 [path] 这个安装包是不是我们自己签的。
-  ///
-  /// 比的是**签名证书的 SHA-256**，不是版本号：版本号谁都能改，
-  /// 证书改不了 —— 换一个证书签的包，系统也装不上（签名冲突）。
   static Future<ApkTrust> verify(String path) async {
     if (!isAndroid) return ApkTrust.skip;
     try {
@@ -90,8 +64,6 @@ class UpdateInstaller {
     }
   }
 
-  /// 把一个下载好的包复制进系统「下载」目录，返回用户可见的路径
-  /// （形如 `Download/APRSLocus_2.2.2.apk`）。失败返回 null。
   static Future<String?> publish(String path, String fileName) async {
     if (!isAndroid) return null;
     try {
@@ -105,7 +77,6 @@ class UpdateInstaller {
     }
   }
 
-  /// 系统「下载」里已经有的安装包：[{'name','size'}]，按系统顺序（新的在前）。
   static Future<List<MapEntry<String, int>>> packages() async {
     if (!isAndroid) return const [];
     try {
@@ -128,7 +99,6 @@ class UpdateInstaller {
     }
   }
 
-  /// 删掉系统「下载」里的一个安装包。
   static Future<bool> remove(String fileName) async {
     if (!isAndroid) return false;
     try {
@@ -141,9 +111,6 @@ class UpdateInstaller {
     }
   }
 
-  /// 从「下载」里取包去装：原生侧会复制一份到缓存、再校一次签名，然后交给安装器。
-  ///
-  /// 返回 `ok` / `no-file` / `sig-mismatch` / `failed`。
   static Future<String> installFromDownloads(String fileName) async {
     if (!isAndroid) return 'failed';
     try {
@@ -156,9 +123,6 @@ class UpdateInstaller {
     }
   }
 
-  /// 校一下「下载」里那个包的签名（不安装、不留副本）。
-  ///
-  /// 返回 `ok` / `sig-mismatch` / `no-file` / `failed`。
   static Future<String> verifyDownloads(String fileName) async {
     if (!isAndroid) return 'failed';
     try {
@@ -171,7 +135,6 @@ class UpdateInstaller {
     }
   }
 
-  /// 能不能安装未知来源的应用（Android 8 起是每应用一个开关）。
   static Future<bool> canRequestInstall() async {
     if (!isAndroid) return false;
     try {
@@ -181,7 +144,6 @@ class UpdateInstaller {
     }
   }
 
-  /// 跳到「安装未知应用」设置页。
   static Future<void> openInstallSettings() async {
     if (!isAndroid) return;
     try {
@@ -189,7 +151,6 @@ class UpdateInstaller {
     } catch (_) {}
   }
 
-  /// 清掉安装时复制到缓存的那份副本（装完重启后不再需要）。
   static Future<void> cleanCache() async {
     if (!isAndroid) return;
     try {
@@ -197,7 +158,6 @@ class UpdateInstaller {
     } catch (_) {}
   }
 
-  /// 桌面 / 老路径用：直接交给系统打开一个本地文件。
   static Future<bool> installPath(String path) async {
     if (!isAndroid) return false;
     try {

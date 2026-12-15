@@ -30,18 +30,16 @@ import 'k10_usage_page.dart';
 
 class MessagesPage extends StatefulWidget {
   final AppState state;
-  final bool isActive; // 是否当前显示的 tab（IndexedStack 中非活动页不拦截返回键）
+  final bool isActive;
   const MessagesPage({super.key, required this.state, this.isActive = true});
   @override
   State<MessagesPage> createState() => _MessagesPageState();
 }
 
 class _MessagesPageState extends State<MessagesPage> {
-  /// 当前会话的翻译状态（按会话键取，切会话不丢译文）
   ConvTransState get _trans {
     final key = _convKey;
     final st = ConvTransRegistry.instance.of(key);
-    // 首次取用时挂监听，译文/状态变化会重建气泡
     if (!_watched.contains(key)) {
       _watched.add(key);
       st.addListener(_onTransChanged);
@@ -51,18 +49,12 @@ class _MessagesPageState extends State<MessagesPage> {
 
   final Set<String> _watched = {};
 
-  /// 已经播过出现动画的消息（以消息对象身份记账）。
-  ///
-  /// 列表是 reverse 的，滚动时元素回收又重建，不记账的话往回滑一下整屏
-  /// 气泡会集体再飘一次 —— 那个不是「出现」，是随手指节拍。
   final Set<int> _shownBubbles = <int>{};
 
   void _onTransChanged() {
     if (mounted) setState(() {});
   }
 
-  /// 当前会话键：群聊按 groupId、私聊按呼号
-  /// （与 state 的 convKeyOfMsg 同一套前缀，便于「当前会话」判定）
   String get _convKey => convKeyOf(groupId: _selectedGroupId, call: _selected);
 
   void _syncActiveConversation() {
@@ -76,12 +68,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 发送前翻译的预览：原文 → 译文。
-  ///
-  /// 必须记录 [String] 的**原文**（[_outPreviewSrc]），因为用户可能在
-  /// 预览之后继续改字 —— 那时旧译文就不再对应当前输入，必须失效。
-  /// 直接拿预览当发送内容而不管输入变化，会把「你以为发的是新改的内容」
-  /// 变成「实际发的是旧译文」，这在射频上是不可撤销的。
   String? _outPreview;
   String? _outPreviewLang;
   String _outPreviewSrc = '';
@@ -96,50 +82,32 @@ class _MessagesPageState extends State<MessagesPage> {
     });
   }
 
-  /// 本会话的翻译偏好（目标语言 + 自动翻译）
   ConvTranslatePref get _pref => TranslateService.instance.prefFor(_convKey);
 
   String _selected = '';
-  /// 本次布局里「消息区」的实际可用宽度（见下方 LayoutBuilder 里的赋值）。
-  ///
-  /// 气泡最大宽度必须按**它**算，不能按屏幕宽度算：2.0 横屏把消息页装进左侧
-  /// 面板（宽 ≤560，手机上常 200~280），而面板外面套着 ClipRect —— 用屏幕宽度
-  /// （桌面 1920 × 0.55 = 1056）会算出远超面板的宽度，超出的部分被默默裁掉，
-  /// 长消息读不全且不报任何错。
   double _availW = 0;
 
-  /// 容器窄到需要**行内降级**（不是换栏：换栏由上面的 narrow 管）。
-  ///
-  /// 单聊标题行挂着一串固定宽度的东西（返回 24 + 头像 34 + 译发钮 + 星标 22 +
-  /// 网格 6 位），群聊那行更是 5 个操作胶囊 —— 宽度不够时它们会**撑爆 Row**
-  /// （debug 下溢出条纹、release 下直接被裁，不报任何错），这就是「面板显示
-  /// 不全」的现场。这里按可用宽度把它们逐个降级。
   bool _compactPane = false;
   bool _showList = true;
 
-  /// 本次进入会话是否已经请求过「把外壳面板展开到最高档」（见下）。
   bool _askedSheetExpand = false;
-  String? _selectedGroupId; // 当前打开的群聊ID
-  final Set<String> _groupRecipients = {}; // 临时群发目标（创建群聊用）
+  String? _selectedGroupId;
+  final Set<String> _groupRecipients = {};
   final _input = TextEditingController();
   final _inputFocus = FocusNode();
-  // 输入框是否有内容：决定主操作键显示「+」（空）还是「发送」（有字）。
   bool _composing = false;
   final _scroll = ScrollController();
   final _scrollGroup = ScrollController();
   final _scrollChat = ScrollController();
-  final _manualAddCtrl = TextEditingController(); // 手动添加呼号
+  final _manualAddCtrl = TextEditingController();
 
-  // _partners 缓存：消息/台站/群组未变化时复用，避免每秒/每次 build 全量扫描
   String _partnersKey = '';
   List<String> _partnersCache = const [];
 
-  // 会话管理（多选删除）：可见的「管理」入口，不依赖长按
   bool _manageMode = false;
-  final Set<String> _selCalls = {}; // 选中的单聊呼号
-  final Set<String> _selGroups = {}; // 选中的群聊 ID
+  final Set<String> _selCalls = {};
+  final Set<String> _selGroups = {};
 
-  // 会话搜索：只筛列表，不改消息数据。
   bool _searchMode = false;
   final _searchCtrl = TextEditingController();
 
@@ -170,12 +138,10 @@ class _MessagesPageState extends State<MessagesPage> {
   @override
   void initState() {
     super.initState();
-    // 主操作键形态：聚焦（键盘弹起）或有内容 → 「发送」，否则「＋」。
     _inputFocus.addListener(_onFocusChange);
     _composing = _input.text.isNotEmpty;
   }
 
-  /// 输入框聚焦/失焦时切换主操作键（＋ ↔ 发送）。
   void _onFocusChange() {
     if (!mounted) return;
     final want = _inputFocus.hasFocus || _input.text.isNotEmpty;
@@ -192,8 +158,6 @@ class _MessagesPageState extends State<MessagesPage> {
     _scrollChat.dispose();
     _manualAddCtrl.dispose();
     _searchCtrl.dispose();
-    // 翻译状态监听要显式摘掉：注册表是全局单例，不摘会在页面销毁后
-    // 仍持有回调并触发对已卸载 State 的 setState。
     for (final k in _watched) {
       ConvTransRegistry.instance.of(k).removeListener(_onTransChanged);
     }
@@ -205,8 +169,6 @@ class _MessagesPageState extends State<MessagesPage> {
         '${st.messages.length}|${st.messages.isEmpty ? 0 : st.messages.first.time.millisecondsSinceEpoch}|${st.stationsVersion}|${st.chatGroups.length}';
     if (key == _partnersKey) return _partnersCache;
     _partnersKey = key;
-    // 规则集中在 AppState.partnersOf：会话列表与 ADIF 导出共用，避免两处漂移。
-    // （这里仍保留上面的 key 缓存 —— 会话页重建很频繁，不能每次全量扫描。）
     _partnersCache = AppState.partnersOf(
       st.messages,
       st.chatGroups,
@@ -216,7 +178,6 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   List<AprsMsg> _chatWith(AppState st, String call) => st.messages.where((m) {
-    // 排除群聊消息
     if (m.groupId != null) return false;
     final isGroupCall = st.chatGroups.any(
       (g) =>
@@ -234,7 +195,6 @@ class _MessagesPageState extends State<MessagesPage> {
     return false;
   }
 
-  /// 按呼号打开站台面板（找不到时用临时对象）
   void _openStation(AppState st, String call) {
     final up = call.toUpperCase();
     Station? found;
@@ -263,7 +223,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 会话对方的网格定位
   String _partnerGrid(AppState st, String call) {
     for (final s in st.stations) {
       if (s.call == call) return s.grid;
@@ -271,12 +230,10 @@ class _MessagesPageState extends State<MessagesPage> {
     return 'APRS';
   }
 
-  /// 群聊消息：合并所有群成员的收发消息，返回 (消息, 发送者呼号) 按时间倒序
   List<(AprsMsg, String)> _groupMessages(AppState st, {ChatGroup? group}) {
     final result = <(AprsMsg, String)>[];
     final members = group?.confirmedMembers ?? _groupRecipients;
     for (final m in st.messages) {
-      // 新版：通过 groupId 匹配（不依赖成员是否已确认）
       if (group != null && m.groupId == group.id) {
         final sender = m.sent ? S.of(context).meLabel : m.from;
         result.add((m, sender));
@@ -295,11 +252,9 @@ class _MessagesPageState extends State<MessagesPage> {
     return result;
   }
 
-  /// 获取某个群聊的未读消息数
   int _groupUnreadCount(AppState st, ChatGroup group) =>
       st.groupUnreadCount(group.id);
 
-  /// 获取某个群聊的最后一条消息预览
   (String sender, String text, DateTime time)? _groupLastMsg(
     AppState st,
     ChatGroup group,
@@ -315,7 +270,6 @@ class _MessagesPageState extends State<MessagesPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 每次重建都把「当前会话」同步给状态层（很便宜：键相同就直接返回）
     _syncActiveConversation();
     return ListenableBuilder(
       listenable: widget.state,
@@ -331,7 +285,6 @@ class _MessagesPageState extends State<MessagesPage> {
           child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 功能引导（首次进入显示；看过后不占位置）
             GuideTipCard(
               guideId: 'messages',
               state: widget.state,
@@ -340,20 +293,10 @@ class _MessagesPageState extends State<MessagesPage> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  // 记录下来给 _bubble 用（同帧内先父后子，安全；与 map_page 的
-                  // `_lastSize = size` 同一做法）。
                   _availW = constraints.maxWidth;
-                  // 单栏还是「列表 + 会话」双栏，**只看可用宽度，不看朝向**。
-                  //
                   final narrow = constraints.maxWidth < 640;
-                  // 「窄容器」：个别**行内**元素要降级（见 _compactPane）。
                   _compactPane = constraints.maxWidth < 520;
-                  // 是否处于"聊天详情"（窄屏下非列表页）
                   final inChatDetail = narrow && !_showList;
-                  // ── 进了会话 → 请求外壳把内容面板展开到最高档 ──
-                  //
-                  // 为什么必须有这一步：2.0 的面板**按最高档高度布局、只裁出可视区**
-                  // （治「拖动卡 + 一拖就变白」的设计，见 shell2），于是半屏档下页面
                   if (!_showList) {
                     if (!_askedSheetExpand) {
                       _askedSheetExpand = true;
@@ -364,18 +307,11 @@ class _MessagesPageState extends State<MessagesPage> {
                   } else {
                     _askedSheetExpand = false;
                   }
-                  // 非活动 tab（IndexedStack 隐藏时）不拦截返回键
                   final interceptBack = widget.isActive && inChatDetail;
-                  // 登记「这次返回由我接手」：外壳也有一个 PopScope，同一个 route 上
-                  // 两个回调会全部触发 —— 不登记的话，从会话详情按返回会同时
-                  // 「回到会话列表」和「跳到地图」（后者把前者盖掉）。
-                  // 这里只**声明**会接手，真正的状态切换仍由下面的 PopScope 做，
-                  // 免得两处各 setState 一次。
                   BackRouter.instance.setInner(interceptBack ? (() => true) : null);
                   return PopScope(
                     canPop: !interceptBack,
                     onPopInvokedWithResult: (didPop, _) {
-                      // 系统返回键：从聊天详情回到会话列表
                       if (!didPop && interceptBack) {
                         setState(() {
                           _selectedGroupId = null;
@@ -412,9 +348,6 @@ class _MessagesPageState extends State<MessagesPage> {
                                 : Row(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      // 列表栏宽度**跟着容器走**（不再是写死的 280）：
-                                      // 2.0 横屏的面板最宽 560，而 1.0 平板/桌面可以很宽，
-                                      // 固定 280 在窄容器里会把会话区挤到看不见。
                                       SizedBox(
                                         width: (constraints.maxWidth * 0.34)
                                             .clamp(240.0, 280.0),
@@ -439,10 +372,8 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 自动翻译（按会话开关）：只处理收到的消息
   void _maybeAutoTranslate(AprsMsg m) {
     if (m.system || m.sent) return;
-    // 无需翻译的内容（数字/符号/呼号）在自动模式下直接跳过，连请求都不发
     if (!TransSanity.needsTranslation(m.text)) return;
     final st = _trans;
     final key = msgKey(m);
@@ -450,7 +381,6 @@ class _MessagesPageState extends State<MessagesPage> {
     if (!_pref.auto) return;
     if (!TransDirection.worthAuto(_pref)) return;
     if (!TranslateService.instance.config.ready) return;
-    // 在首帧后发起：避免在 build 过程中 setState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(translateMessage(
@@ -460,7 +390,6 @@ class _MessagesPageState extends State<MessagesPage> {
         pref: _pref,
         st: st,
         convKey: _convKey,
-        // 接口识别出「对方的语言」后立即刷新（角标/标签会变）
         onPeerLangLearned: () {
           if (mounted) setState(() {});
         },
@@ -468,8 +397,6 @@ class _MessagesPageState extends State<MessagesPage> {
     });
   }
 
-  /// 会话头部的翻译入口。
-  /// 已翻译条数做成角标：否则用户看不出「这个开关到底生效没」。
   Widget _transBtn({required VoidCallback onTap}) {
     final n = _trans.count;
     return Tooltip(
@@ -508,7 +435,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 跳转翻译设置页（长按面板与会话面板共用）
   void _openTranslateSettings() {
     if (!mounted) return;
     Navigator.of(context).push(
@@ -518,7 +444,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 打开会话翻译设置面板
   Future<void> _openTransSheet({required String title}) async {
     await showConvTranslateSheet(
       context: context,
@@ -527,7 +452,6 @@ class _MessagesPageState extends State<MessagesPage> {
       icon: Icons.chat_bubble_rounded,
       color: C.cyan,
       myUiLocale: widget.state.locale,
-      // 群聊对方语言不唯一，不提供「发送前翻译」
       allowOutgoing: _selectedGroupId == null,
       onChanged: () {
         if (mounted) setState(() {});
@@ -536,11 +460,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  // ─── 输入栏（瀑布流 / 会话共用） ───
-  /// 主操作键左侧的「译发」按钮：把当前输入译成对方语言。
-  ///
-  /// 从「+」浮出菜单里**提出来常驻**（用户要求）：译发是高频动作，藏在菜单里
-  /// 每次都要两步。仅单聊提供（群聊对方语言不唯一，不做发送前翻译）。
   Widget _translateBtnSmall(AppState st) {
     final ready = TransDirection.canTranslateOutgoing(_pref);
     final active = _outPreview != null;
@@ -568,7 +487,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 主操作键「＋」：打开浮出菜单（发送位置点等）。仅在未输入时显示。
   Widget _moreButton(AppState st, {required bool canLocate}) {
     return GestureDetector(
       onTap: () => _showMoreSheet(st, canLocate: canLocate),
@@ -588,7 +506,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 主操作键「发送」：输入框聚焦/有内容时替换掉「＋」。
   Widget _sendButton() {
     return Tooltip(
       message: S.of(context).send,
@@ -612,7 +529,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 新建会话 / 广播 / 群聊统一收进一个「＋」菜单，列表顶部不再摆三颗按钮。
   void _showChatCreateSheet(AppState st) {
     final s = S.of(context);
     showModalBottomSheet<void>(
@@ -672,8 +588,6 @@ class _MessagesPageState extends State<MessagesPage> {
                   onTap: () {
                     Navigator.pop(ctx);
                     if (!st.groupChatAllowed) {
-                      // 射频模式下群聊广播不可用：入口保留但说明原因，
-                      // 直接隐藏会让用户以为「功能被砍了」。
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(s.tncGroupDisabled),
@@ -694,7 +608,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 「+」浮出菜单：发送位置点（译发已提到输入栏外，不在这里）。
   void _showMoreSheet(AppState st, {required bool canLocate}) {
     final s = S.of(context);
     showModalBottomSheet<void>(
@@ -726,7 +639,6 @@ class _MessagesPageState extends State<MessagesPage> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                // 邀请通联：用标准 QSY 报文把对方约到某个频点。
                 ListTile(
                   leading: Icon(Icons.record_voice_over_rounded,
                       color: canLocate ? C.green : C.grey),
@@ -766,13 +678,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 「邀请通联」面板：用标准 QSY 报文把对方约到一个频点。
-  ///
-  /// 与 On-Air 页的自由文本不同，这里把频率与请求方式做成结构化输入，
-  /// 发出去的就是标准 `QSY 145.500MHz?`：
-  ///   * `?` 自动改频（可以拒绝）；
-  ///   * `!` 立即改频；
-  ///   * `.` 手动 TUNE。
   Future<void> _showQsyInviteSheet(AppState st) async {
     final s = S.of(context);
     final ctrl = TextEditingController(
@@ -927,9 +832,6 @@ class _MessagesPageState extends State<MessagesPage> {
     _toast(st.dataSourceMsg == AppState.srcK10 ? s.k10SmsQueued : s.onAirQsoSent);
   }
 
-  /// 自由选点的小面板（用户要求）：位置点气泡点按后不直接跳，而是让用户选
-  /// 「在地图上查看」或「导航」。两者都复用既有机制（[AppState.focusOnMap] /
-  /// 系统地图 URI），不新增跳转通道。
   void _showPointSheet(double lat, double lng, String label) {
     final s = S.of(context);
     showModalBottomSheet<void>(
@@ -1048,8 +950,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 用系统地图导航到某个坐标（WGS-84，geo: 直接吃）。
-  /// 依次尝试 geo:，失败退回浏览器 OSM，与台站面板的兜底一致。
   Future<void> _navigateToPoint(double lat, double lng, String label) async {
     Future<bool> tryLaunch(Uri uri) async {
       try {
@@ -1078,7 +978,6 @@ class _MessagesPageState extends State<MessagesPage> {
     _snack(S.of(context).navigationUnavailable, C.red);
   }
 
-  /// 打开选点浮层（[LocationPickerPage]）→ 取回坐标 → 走 [AppState.sendLocation]。
   Future<void> _pickLocationAndSend(AppState st) async {
     if (_selected.isEmpty) return;
     if (!st.connected) {
@@ -1108,14 +1007,12 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
 
-  /// 翻译当前输入（不发送）。结果进了预览，用户可确认后再按发送。
   Future<void> _translateInput(AppState st) async {
     final s = S.of(context);
     final text = _input.text.trim();
     if (text.isEmpty) return;
     final pref = _pref;
     if (!TransDirection.canTranslateOutgoing(pref)) {
-      // 不知道对方的语言就译不了 —— 给出可操作的提示，而不是静默失败
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(s.translateOutNeedPeer),
@@ -1143,7 +1040,6 @@ class _MessagesPageState extends State<MessagesPage> {
         _outPreviewLang = pref.peerLang;
         _outPreviewSrc = text;
       });
-      // 译完顺手检查长度：射频上有 67 字符上限，等到发送时才拦会白打一遍字
       final limit = st.msgLenLimit;
       if (TransDirection.exceedsLimit(r.text, limit)) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1168,7 +1064,6 @@ class _MessagesPageState extends State<MessagesPage> {
     }
   }
 
-  /// 发送前翻译的预览条（在输入栏上方）
   Widget _outPreviewBar(AppState st) {
     final t = _outPreview;
     if (t == null) return const SizedBox.shrink();
@@ -1224,11 +1119,7 @@ class _MessagesPageState extends State<MessagesPage> {
     final group = inGroupChat
         ? st.chatGroups.where((g) => g.id == _selectedGroupId).firstOrNull
         : null;
-    // 浮出「+」菜单：把翻译（仅单聊）/ 位置点（仅单聊）收进加号，输入栏只剩
-    // 输入框与发送键 —— 与微信一致，主操作区干净。群聊暂不支持位置点。
     final canLocate = !inGroupChat && _selected.isNotEmpty;
-    // TNC（射频）模式：单条消息上限 67 字符（APRS101）。
-    // 直接写进输入提示，比「打完发送才发现被拦」友好。
     final limit = st.msgLenLimit;
     final k10 = st.dataSourceMsg == AppState.srcK10;
     final hintText = inGroupChat
@@ -1250,7 +1141,6 @@ class _MessagesPageState extends State<MessagesPage> {
       radioByteLimit: k10 ? st.k10MessageByteLimit : null,
     );
 
-    // 射频模式的限制说明：紧贴输入栏，解释「为什么这里能做的事变少了」。
     final tncBanner = !inGroupChat && k10
         ? Material(
             type: MaterialType.transparency,
@@ -1293,7 +1183,6 @@ class _MessagesPageState extends State<MessagesPage> {
         : const SizedBox.shrink();
 
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      // 译发预览在输入栏正上方：用户能同时看到「要发的译文」与输入框里的原文
       _outPreviewBar(st),
       counter,
       if (!k10) _sendAsBar(st),
@@ -1303,10 +1192,6 @@ class _MessagesPageState extends State<MessagesPage> {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: C.border)),
       ),
-      // 输入栏原先所有元素紧紧挤在一起（内边距 12、输入框与发送键间距 8），
-      // 且底部没有留安全区，在手势导航的机型上与系统导航条贴死。
-      // 这里：① 包一层安全区；② 加大内边距与间距；③ 输入框加描边，
-      // 让「输入框」和「发送键」成为两个可分辨的独立控件。
       child: SafeArea(
         top: false,
         child: Padding(
@@ -1348,12 +1233,10 @@ class _MessagesPageState extends State<MessagesPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              // 译发常驻在外（用户要求）：单聊才有；群聊对方语言不唯一，不出。
               if (!inGroupChat) ...[
                 _translateBtnSmall(st),
                 const SizedBox(width: 8),
               ],
-              // 主操作键：未聚焦且无内容 = 「＋」（位置点）；否则 = 「发送」。
               _composing
                   ? _sendButton()
                   : _moreButton(st, canLocate: canLocate),
@@ -1366,7 +1249,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 这个会话里「发给我的其他 SSID」的那些收件人（去重，含本机 ID）
   List<String> _sendAsOptions(AppState st) {
     final me = st.myFullCall.toUpperCase();
     final base = me.split('-').first;
@@ -1384,10 +1266,6 @@ class _MessagesPageState extends State<MessagesPage> {
     return names;
   }
 
-  /// 「发送 ID」选择条：只有这个会话里真的收到过发给我另一个 SSID 的消息时才出现。
-  ///
-  /// 不放进输入框提示里：那不是一句提示能承载的选择，而且它改动的是
-  /// **下一条报文从哪个呼号发出**，必须一直看得见。
   Widget _sendAsBar(AppState st) {
     if (_selectedGroupId != null || _selected.isEmpty) {
       return const SizedBox.shrink();
@@ -1453,8 +1331,6 @@ class _MessagesPageState extends State<MessagesPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 管理模式与普通模式整行切换，避免两套控件挤在同一行
-                // 两种模式内的胶囊/按钮都固定高度 26，杜绝字体度量差异造成的错位
                 if (_manageMode)
                   _manageHead(st, partners)
                 else
@@ -1509,7 +1385,6 @@ class _MessagesPageState extends State<MessagesPage> {
             ),
           ),
           Divider(height: 1),
-          // ─── 统一会话列表（群聊 + 单聊） ───
           Expanded(
             child: groups.isEmpty && people.isEmpty
                 ? Center(
@@ -1540,7 +1415,6 @@ class _MessagesPageState extends State<MessagesPage> {
                 : ListView.builder(
                     itemCount: groups.length + people.length,
                     itemBuilder: (_, i) {
-                      // 群聊在前，单聊在后
                       if (i < groups.length) {
                         final g = groups[i];
                         return _swipeable(
@@ -1567,11 +1441,8 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  // ─── 会话管理（多选删除） ───
-  /// 选中项总数
   int get _selCount => _selCalls.length + _selGroups.length;
 
-  /// 进入 / 退出会话搜索。
   void _toggleSearch() {
     setState(() {
       _searchMode = !_searchMode;
@@ -1579,7 +1450,6 @@ class _MessagesPageState extends State<MessagesPage> {
     });
   }
 
-  /// 进入 / 退出管理模式
   void _toggleManage() {
     setState(() {
       _manageMode = !_manageMode;
@@ -1590,7 +1460,6 @@ class _MessagesPageState extends State<MessagesPage> {
     });
   }
 
-  /// 全选 / 取消全选
   void _toggleSelectAll(AppState st, List<String> partners) {
     setState(() {
       final total = st.chatGroups.length + partners.length;
@@ -1608,10 +1477,7 @@ class _MessagesPageState extends State<MessagesPage> {
     });
   }
 
-  // ─── 列表头部 / 管理头部 ───
-  // 统一固定高度 26：计数徽章、「管理」、「完成」、图标按钮彼此严格对齐
 
-  /// 等高胶囊：计数徽章 / 「管理」 / 「完成」共用
   Widget _pill(
     String label,
     Color fg,
@@ -1638,7 +1504,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 等高方形图标按钮（管理模式），与胶囊严格同高
   Widget _iconBtn(
     IconData icon,
     String tip,
@@ -1735,21 +1600,11 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 标题右侧「发射位置信标」：手动发一次位置信标（不改自动上报开关）。
-  ///
-  /// 与地图页的「立即上报」同源（[AppState.sendBeacon] → force），但按用户
-  /// 说法用「发射」措辞。窄面板（[compact]，2.0 横屏把消息页装进 ≤560 左栏）
-  /// 下标题已占满宽度，按钮降级成纯图标 + Tooltip，避免把标题压没。
   Widget _sendBeaconButton(BuildContext context, AppState st,
       {required bool compact}) {
     final label = S.of(context).sendPositionBeacon;
-    // ⚠ 与地图页关键区别：不能 `Navigator.pop` —— 消息页不是弹层路由，pop 会把
-    // 整个页面/外壳弹掉，人还在消息页看着，点了却跳出应用。这里只用 SnackBar
-    // 反馈，不 pop。
     void send() {
       st.sendBeacon();
-      // 上报闸（myPositionReportable）会挡住「还没本轮定位」的点；如实反馈，
-      // 别弹一条假的「已发送」。
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(st.myPositionReportable
@@ -1805,7 +1660,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 普通模式头部：标题 + 消息计数 + 管理入口
   Widget _listHead(AppState st, List<String> partners) {
     final hasConvs = st.chatGroups.isNotEmpty || partners.isNotEmpty;
     return Row(
@@ -1847,7 +1701,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 管理模式头部：已选数量 + 全选 + 删除 + 完成
   Widget _manageHead(AppState st, List<String> partners) {
     final total = st.chatGroups.length + partners.length;
     final all = total > 0 && _selCount >= total;
@@ -1855,12 +1708,9 @@ class _MessagesPageState extends State<MessagesPage> {
     final has = _selCount > 0;
     return Row(
       children: [
-        // 同 _listHead：用 Expanded 而非 Flexible + Spacer，否则尾部按钮不贴右
         Expanded(
           child: Text(
             s.selectedCount(_selCount),
-            // 与普通模式标题同字号：两种模式头部行高一致，
-            // 切换管理时下方列表不会因头部变矮而跳动
             style: T.h2,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1887,8 +1737,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 左滑删除（管理模式下禁用，避免选择时误删）
-  /// 与「管理」入口互补：既能快速单删，也能批量删
   Widget _swipeable({
     required String key,
     required Future<void> Function() onDelete,
@@ -1915,8 +1763,6 @@ class _MessagesPageState extends State<MessagesPage> {
           ],
         ),
       ),
-      // 复用现成的确认流程；返回 false 让行由数据变更自然消失，
-      // 避免 Dismissible 自身的移除动画与列表重建竞争
       confirmDismiss: (_) async {
         await onDelete();
         return false;
@@ -1925,8 +1771,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 选中标记（管理模式）
-  /// 选中统一用红色，与选中行的红底/红边构成同一个「待删除」信号
   Widget _selCheck(bool on) {
     return Padding(
       padding: const EdgeInsets.only(right: 10),
@@ -1938,11 +1782,9 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 删除选中的会话（单聊删消息；群聊只清消息，保留群组）
   Future<void> _deleteSelectedConversations(AppState st) async {
     final n = _selCount;
     if (n == 0) return;
-    // 只选中一个时走原有的单会话确认流程（文案更具体，复用已有键与提示）
     if (n == 1) {
       if (_selCalls.length == 1) {
         await _confirmDeleteConversation(st, _selCalls.first, null);
@@ -1994,7 +1836,6 @@ class _MessagesPageState extends State<MessagesPage> {
       _manageMode = false;
       _selCalls.clear();
       _selGroups.clear();
-      // 若当前正停留在被删掉的会话上，退回列表
       final hitCall = _selected.isNotEmpty &&
           calls.any((c) => c.toUpperCase() == _selected.toUpperCase());
       final hitGroup =
@@ -2021,7 +1862,6 @@ class _MessagesPageState extends State<MessagesPage> {
     final checked = _selGroups.contains(g.id);
     return GestureDetector(
       onTap: () {
-        // 管理模式下：点击 = 选中/取消，而不是打开会话
         if (_manageMode) {
           setState(() {
             checked ? _selGroups.remove(g.id) : _selGroups.add(g.id);
@@ -2035,7 +1875,6 @@ class _MessagesPageState extends State<MessagesPage> {
           _showList = false;
         });
       },
-      // 长按 = 进入管理模式并选中该项（不再直接删除，避免误触又难发现）
       onLongPress: () {
         if (_manageMode) return;
         setState(() {
@@ -2144,7 +1983,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 会话列表右上角的时间：今天只显示 HH:mm，今年显示 MM/dd，跨年带年份。
   String _chatClock(DateTime t) {
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
@@ -2155,8 +1993,6 @@ class _MessagesPageState extends State<MessagesPage> {
     return '${t.year}/${two(t.month)}/${two(t.day)}';
   }
 
-  /// 会话列表的最后一条预览。位置点消息给出可读文案（而不是空/坐标），
-  /// 分享台站则显示台站卡片前缀，一眼能分辨这条是什么。
   String _convPreview(AprsMsg? m) {
     if (m == null) return '';
     if (m.type == 'location' && m.lat != null && m.lng != null) {
@@ -2179,7 +2015,6 @@ class _MessagesPageState extends State<MessagesPage> {
     final checked = _selCalls.contains(p);
     return GestureDetector(
       onTap: () {
-        // 管理模式下：点击 = 选中/取消，而不是打开会话
         if (_manageMode) {
           setState(() {
             checked ? _selCalls.remove(p) : _selCalls.add(p);
@@ -2187,8 +2022,6 @@ class _MessagesPageState extends State<MessagesPage> {
           return;
         }
         widget.state.markConversationRead(p);
-        // 换会话就回到本机 ID：上一个会话里选的「用另一个 SSID 发」
-        // 如果带过来，下一条消息会从一个对方根本不认识的 ID 发出去。
         widget.state.setMsgSendAs(null);
         setState(() {
           _selected = p;
@@ -2196,7 +2029,6 @@ class _MessagesPageState extends State<MessagesPage> {
           _showList = false;
         });
       },
-      // 长按 = 进入管理模式并选中该项
       onLongPress: () {
         if (_manageMode) return;
         setState(() {
@@ -2283,7 +2115,6 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   Widget _chatPane(AppState st) {
-    // ─── 群聊视图 ───
     if (_selectedGroupId != null) {
       final group = st.chatGroups
           .where((g) => g.id == _selectedGroupId)
@@ -2295,7 +2126,6 @@ class _MessagesPageState extends State<MessagesPage> {
         );
       }
       final msgs = _groupMessages(st, group: group);
-      // 正在查看该群时，标记为已读
       if (_selectedGroupId == group.id) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _selectedGroupId == group.id) {
@@ -2312,11 +2142,6 @@ class _MessagesPageState extends State<MessagesPage> {
               decoration: BoxDecoration(
                 border: Border(bottom: BorderSide(color: C.border)),
               ),
-              // 窄面板下**拆两行**：标题一行，操作胶囊换行排（一个都不藏）。
-              // 原先是**一整行 Row**：标题 + 5 个固定宽度的操作胶囊；2.0 横屏
-              // 把消息页装进 ≤560 的面板（手机常 200~280）时这一行必然撑爆 ——
-              // 右边的胶囊被裁掉，用户看到的就是「面板显示不全」（release 下
-              // 不报错，只是默默少东西）。
               child: _compactPane
                 ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2370,11 +2195,8 @@ class _MessagesPageState extends State<MessagesPage> {
                     ),
                     const SizedBox(height: 8),
                     Align(
-                      // Wrap 自己的宽度只等于内容宽，所以要靠 Align 靠右
                       alignment: Alignment.centerRight,
                       child: Wrap(
-                        // spacing 交给胶囊之间原有的 6px 间隔（含
-                        // 「非群主才有的那一个」条件间隔）
                         runSpacing: 6,
                         alignment: WrapAlignment.end,
                         children: [
@@ -2384,7 +2206,6 @@ class _MessagesPageState extends State<MessagesPage> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          // 邀请按钮（仅群主可见）
                           if (group.isOwner(st.myCall))
                           GestureDetector(
                             onTap: () => _showInviteMemberDialog(st, group),
@@ -2415,7 +2236,6 @@ class _MessagesPageState extends State<MessagesPage> {
                             ),
                           ),
                           SizedBox(width: 6),
-                          // 非群主显示退出按钮
                           if (!group.isOwner(st.myCall))
                           GestureDetector(
                             onTap: () => _showLeaveGroupConfirm(st, group),
@@ -2453,7 +2273,6 @@ class _MessagesPageState extends State<MessagesPage> {
                             ),
                           ),
                           SizedBox(width: 6),
-                          // 群跟踪：把该群成员放到地图持续跟踪
                           GestureDetector(
                             onTap: () {
                               Navigator.push(
@@ -2543,7 +2362,6 @@ class _MessagesPageState extends State<MessagesPage> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    // 邀请按钮（仅群主可见）
                     if (group.isOwner(st.myCall))
                     GestureDetector(
                       onTap: () => _showInviteMemberDialog(st, group),
@@ -2574,7 +2392,6 @@ class _MessagesPageState extends State<MessagesPage> {
                       ),
                     ),
                     SizedBox(width: 6),
-                    // 非群主显示退出按钮
                     if (!group.isOwner(st.myCall))
                     GestureDetector(
                       onTap: () => _showLeaveGroupConfirm(st, group),
@@ -2612,7 +2429,6 @@ class _MessagesPageState extends State<MessagesPage> {
                       ),
                     ),
                     SizedBox(width: 6),
-                    // 群跟踪：把该群成员放到地图持续跟踪
                     GestureDetector(
                       onTap: () {
                         Navigator.push(
@@ -2792,7 +2608,6 @@ class _MessagesPageState extends State<MessagesPage> {
                         ),
                       ),
                       SizedBox(width: 12),
-                      // 网格那段最先让位：信息量最小，却要占 6 个字符位
                       if (!_compactPane)
                         Text(
                           _partnerGrid(st, _selected),
@@ -2803,9 +2618,6 @@ class _MessagesPageState extends State<MessagesPage> {
                 ),
                 Expanded(
                   child: Builder(builder: (context) {
-                    // 日期分界线。列表本身是时间倒序（最新在前）+ reverse 渲染，
-                    // 因此下标 0 在视觉最底部，按数组顺序摊平即可 ——
-                    // 详见 buildChatRows 里关于「按视觉顺序分组」的说明。
                     final rows = buildChatRows<AprsMsg>(
                       _chatWith(st, _selected),
                       (m) => m.time,
@@ -2831,12 +2643,6 @@ class _MessagesPageState extends State<MessagesPage> {
           );
   }
 
-  /// 位置点气泡：显示坐标 + 提示，点一下把主地图聚焦到该点。
-  /// 若是「分享台站」（[AprsMsg.stationCall] 非空），改用台站卡片样式，点按打开
-  /// 该台站的详细面板 —— 与文本里呼号链接的行为一致。
-  ///
-  /// 复用 [AppState.focusOnMap]（「在地图查看」的同一机制），坐标包装成临时
-  /// Station —— 与策略地图「在地图查看」一致，不新增跳转通道。
   Widget _locationBubble(AprsMsg m) {
     final mine = m.sent;
     final s = S.of(context);
@@ -2930,15 +2736,10 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 聊天气泡 + 出现动画。
-  ///
-  /// 动画只在某条消息**第一次**出现时播一遍（见 [_shownBubbles]）；
-  /// 已经出现过的直接给原样，滚动来回不会重播。
   Widget _bubble(AprsMsg m, {String? groupSender, VoidCallback? onSenderTap}) {
     final id = identityHashCode(m);
     Widget body = _bubbleBody(m,
         groupSender: groupSender, onSenderTap: onSenderTap);
-    // 正在倒计时：点一下这条就取消这一轮重发（用户要的「选择该消息取消重发」）。
     if (widget.state.msgResendCounting(m)) {
       body = GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -2947,9 +2748,6 @@ class _MessagesPageState extends State<MessagesPage> {
       );
     } else if (widget.state.msgResendGaveUp(m) ||
         widget.state.msgResendCancelled(m)) {
-      // 发了几轮都没回执 / 用户自己按停了：点一下这条消息再发一轮
-      //（用户要的「重新激活发送」）。取消后 tries 可能还是 0，所以不能只靠
-      // msgResendGaveUp —— 那需要 tries > 0，正好把「取消后」漏掉。
       body = GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _retrySend(m),
@@ -2957,23 +2755,16 @@ class _MessagesPageState extends State<MessagesPage> {
       );
     }
     return _BubbleAppear(
-      // 必须带 key：列表按下标复用元素，新消息插在最前面时如果不带 key，
-      // 它会接手上一条已经播完的动画状态，于是「新消息没有动画」。
       key: ValueKey<int>(id),
       play: _shownBubbles.add(id),
       child: body,
     );
   }
 
-  /// 点一条正在倒计时的消息：取消这一轮重发。
-  ///
-  /// 不弹任何东西：气泡底下那行立刻从「N 秒后重发」变成「已取消重发」，
-  /// 点同一条又能再发一轮，比一个盖在聊天上的浮层更清楚。
   void _cancelResend(AprsMsg m) {
     widget.state.cancelMsgResend(m);
   }
 
-  /// 点一条没送达的消息：再发一轮。发不出去（没链路）时如实说一声。
   void _retrySend(AprsMsg m) {
     if (widget.state.resendMessage(m)) return;
     if (!mounted) return;
@@ -2983,11 +2774,6 @@ class _MessagesPageState extends State<MessagesPage> {
     ));
   }
 
-  /// 收到的标准 QSY 报文（`QSY 145.500MHz?`）：在气泡里给一个可执行卡片。
-  ///
-  /// 不自动改频：QSY 只是对方的请求，改不改由用户点。点「设为我的守听频率」
-  /// 会把本机 On-Air 频率设为该频点、打开 On-Air 并立即带进下一帧信标
-  ///（见 AppState.applyQsy）。如果对方在同一频点声明了模式/音调，沿用他的。
   Widget _qsyCard(AprsMsg m) {
     final q = QsyRequest.parse(m.text);
     if (q == null) return const SizedBox.shrink();
@@ -2998,7 +2784,7 @@ class _MessagesPageState extends State<MessagesPage> {
     final hint = switch (q.suffix) {
       '!' => s.qsyNow,
       '?' => s.qsyAuto,
-      _ => s.qsyManual, // '.' 或没有后缀
+      _ => s.qsyManual,
     };
     return Container(
       margin: const EdgeInsets.only(top: 8),
@@ -3053,7 +2839,6 @@ class _MessagesPageState extends State<MessagesPage> {
 
   void _applyQsy(QsyRequest q, AprsMsg m) {
     final st = widget.state;
-    // 如果对方在同一频点的备注里声明了模式/音调，沿用他的 —— 比默认 FM 准。
     var mode = 'FM';
     var tone = '';
     var offset = '';
@@ -3087,10 +2872,7 @@ class _MessagesPageState extends State<MessagesPage> {
     if (m.type == 'location' && m.lat != null && m.lng != null) {
       return _locationBubble(m);
     }
-    // 系统消息：居中灰色小字
     if (m.system) {
-      // 策略提示特殊：带 type=strategy，可点击跳进对应群的策略地图。
-      // 其余系统消息仍是不可点的纯文本。
       if (m.type == 'strategy') {
         return Center(
           child: GestureDetector(
@@ -3138,8 +2920,6 @@ class _MessagesPageState extends State<MessagesPage> {
         ),
       );
     }
-    // 自动翻译：只翻对方发来的消息（自己发的没必要翻），
-    // 且同一条消息只排一次（pending/已完成都不重复排）。
     _maybeAutoTranslate(m);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -3159,8 +2939,6 @@ class _MessagesPageState extends State<MessagesPage> {
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           constraints: BoxConstraints(
-            // 按消息区的实际宽度取 55%（不是屏幕宽度）—— 见字段 [_availW]。
-            // 退化兜底：万一 _bubble 在没有 LayoutBuilder 的场合被复用。
             maxWidth: (_availW > 0
                     ? _availW
                     : MediaQuery.of(context).size.width) *
@@ -3209,7 +2987,6 @@ class _MessagesPageState extends State<MessagesPage> {
                 ),
               _urlRichText(m.text, ts(13)),
               _qsyCard(m),
-              // 「已译发」：这条当时是按对方语言发出的，显示实际发出的文本
               sentAsBlock(context: context, m: m),
               translationBlock(
                 context: context,
@@ -3240,10 +3017,7 @@ class _MessagesPageState extends State<MessagesPage> {
                   ],
                 ],
               ),
-              // 重发说明：间隔 / 等待秒数 / 已重发几次，都写在这条消息底下
               if (mine && m.groupId == null) _resendLine(m),
-              // 这条是发给我的另一个 SSID 的：说清楚它不是发给本机 ID 的，
-              // 并给出「用哪个 ID 回」的选择（选择条在输入栏上方）
               if (!mine &&
                   m.groupId == null &&
                   m.to.isNotEmpty &&
@@ -3273,15 +3047,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 气泡底下那行「重发」说明。
-  ///
-  /// 用户要的是「重发间隔、等待时间与重发次数写在消息底下」，三样都得看得见：
-  ///   * 刚发出、还没到第一次重发：写计划（每 30 秒 · 最多 2 次）；
-  ///   * 正等着：写还剩几秒 + 已重发几次；
-  ///   * 次数用完仍未收到回执：写明这件事，不再一直转圈；
-  ///   * 重发之后终于收到回执：也写一句，让人知道刚才那次重发起了作用。
-  ///
-  /// 重发关掉时这里什么都不画（除了历史上真重发过的那些）。
   Widget _resendLine(AprsMsg m) {
     final st = widget.state;
     final s = S.of(context);
@@ -3297,17 +3062,13 @@ class _MessagesPageState extends State<MessagesPage> {
         c = C.green;
       }
     } else if (task != null) {
-      // 一直在倒计时：从发出去那一刻起就写「N 秒后重发 · 已重发 0/2 次」，
-      // 用户要的就是这两样随时看得见（等待倒计时 + 已重发/总次数）。
       final left = st.msgResendInSec(m.id) ?? 0;
       text = s.msgResendWaiting('$left', '${m.tries}', '${st.msgResendTimes}');
       c = C.orange;
     } else if (st.msgResendCancelled(m)) {
-      // 自己按停的那一轮：如实写「已取消重发」，并提示点一下能再发。
       text = '${s.msgResendStopped} · ${s.msgResendTapRetry}';
       c = C.grey;
     } else if (m.tries > 0) {
-      // 上一轮重发已经用完：写明结果，并提示点一下能再发一轮。
       text = '${s.msgResendFailed('${m.tries}')} · ${s.msgResendTapRetry}';
       c = C.orange;
     }
@@ -3325,7 +3086,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 群成员名字颜色：根据呼号哈希从一组颜色中选一个
   static final _memberColors = [
     C.blue,
     C.green,
@@ -3341,22 +3101,11 @@ class _MessagesPageState extends State<MessagesPage> {
     return _memberColors[h.abs() % _memberColors.length];
   }
 
-  /// 解析文本中的 URL 与**台站呼号**，返回可点击的 RichText。
-  ///
-  /// 呼号做成链接的判据：
-  ///   * 形如业余呼号（[AppState.isValidCallsign]：字母/数字前缀 + 后缀 + 可选 -SSID）；
-  ///   * 左右不能紧挨其它字母/数字/连字符（避免切进单词或 `BG7LZQ-9` 中间）；
-  ///   * **已经在台站列表里**（收得到信标）→ 实线下划线；仅是**格式合法**但暂时
-  ///     没收到的 → 虚线下划线，点了照样打开台站面板（面板会显示「未收到报文」）。
-  ///     这样「文本里明明写着呼号、却点不动」的情况不再出现。
-  /// 点击行为与网址一致：跳去打开该台站的详细面板。
   Widget _urlRichText(String text, TextStyle baseStyle) {
     final urlRe = RegExp(
       r'(https?://[^\s<>"{}|\\^`\[\]]+|www\.[^\s<>"{}|\\^`\[\]]+)',
       caseSensitive: false,
     );
-    // 与 [AppState._callRe] 同一形态：`前缀(字母/数字) + 后缀字母 (+ -SSID)`，
-    // 放开到「1~2 位字母/数字」以覆盖 9M2XYZ、2E0ABC 这类数字开头的呼号。
     final callRe = RegExp(
       r'(?:\d[A-Za-z]{1,2}|[A-Za-z]{1,2}\d{1,2})[A-Za-z]{1,3}(?:-\d{1,2})?',
     );
@@ -3375,7 +3124,6 @@ class _MessagesPageState extends State<MessagesPage> {
       return !bad(s - 1) && !bad(e);
     }
 
-    // 已知台站集合（大写）——只用来区分实线/虚线下划线，不再作为「是否可点」的闸门。
     final known = widget.state.stations
         .map((s) => s.call.toUpperCase())
         .toSet();
@@ -3384,13 +3132,11 @@ class _MessagesPageState extends State<MessagesPage> {
       if (!boundaryOk(m.start, m.end)) continue;
       final up = m.group(0)!.toUpperCase();
       if (!AppState.isValidCallsign(up)) continue;
-      // 与 URL 重叠的跳过（URL 优先）
       if (hits.any((h) => h.$4 && m.start < h.$2 && m.end > h.$1)) {
         continue;
       }
       hits.add((m.start, m.end, m.group(0)!, false));
     }
-    // 标记哪些是已知台站：借用第 4 位语义（URL=false 时另用一张集合记录）
     final knownSpans = <int>{};
     for (final h in hits) {
       if (!h.$4 && known.contains(h.$3.toUpperCase())) knownSpans.add(h.$1);
@@ -3400,7 +3146,7 @@ class _MessagesPageState extends State<MessagesPage> {
     final spans = <TextSpan>[];
     int lastEnd = 0;
     for (final h in hits) {
-      if (h.$1 < lastEnd) continue; // 与已处理区间重叠
+      if (h.$1 < lastEnd) continue;
       if (h.$1 > lastEnd) {
         spans.add(TextSpan(text: text.substring(lastEnd, h.$1)));
       }
@@ -3431,7 +3177,6 @@ class _MessagesPageState extends State<MessagesPage> {
             style: TextStyle(
               color: C.green,
               decoration: TextDecoration.underline,
-              // 已知台站实线、未收到报文虚线，一眼能分辨。
               decorationStyle: isKnown
                   ? TextDecorationStyle.solid
                   : TextDecorationStyle.dotted,
@@ -3453,18 +3198,11 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 确认并删除单个会话（管理模式中只选中一个时走此路径）。
-  ///
-  /// - 单聊（[group] 为 null）：删除与 [call] 的全部消息，会话从列表消失
-  ///   （除非该呼号是收藏/手动联系人）。
-  /// - 群聊：只清空该群的消息，**群组本身保留**（解散群组仍在群详情里，
-  ///   是另一个更重的操作，不混在此处）。
   Future<void> _confirmDeleteConversation(
     AppState st,
     String call,
     ({String id, String name})? group,
   ) async {
-    // 先把文案取好，避免 await 之后再碰 context（use_build_context_synchronously）
     final s = S.of(context);
     final isGroup = group != null;
     final ok = await showDialog<bool>(
@@ -3499,8 +3237,6 @@ class _MessagesPageState extends State<MessagesPage> {
     }
 
     if (!mounted) return;
-    // 单聊被删后，若当前正停留在该会话上，退回会话列表，
-    // 否则会停在一个已不存在的会话里（头部还挂着已删除的呼号）
     if (!isGroup && _selected == call && _selectedGroupId == null) {
       setState(() => _showList = true);
     }
@@ -3517,7 +3253,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 新建会话对话框（手动添加联系人并打开会话）
   void _showAddConversationDialog(AppState st) {
     final ctrl = TextEditingController();
     showDialog(
@@ -3572,12 +3307,10 @@ class _MessagesPageState extends State<MessagesPage> {
                       ),
                     ),
                   ),
-                  // 「从收藏台站开始」：不想手打呼号时，直接从收藏里挑一个。
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       onPressed: () {
-                        // 先关掉本对话框，再弹收藏选择（同一时刻只留一层弹层）。
                         Navigator.of(ctx).pop();
                         _pickFavoriteAndStart(st);
                       },
@@ -3668,11 +3401,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 开始新会话
-  /// 「从收藏台站开始」：列出收藏台站，挑一个就直接开会话。
-  ///
-  /// 为什么要它：新建会话这条路要手打呼号，而收藏本来就是我们最常联系的那几个台站 ——
-  /// 有了这个入口，常用的两三个就是"点两下"的事。
   Future<void> _pickFavoriteAndStart(AppState st) async {
     final favs = st.stations.where((s) => s.favorite).toList()
       ..sort((a, b) => a.call.compareTo(b.call));
@@ -3701,7 +3429,6 @@ class _MessagesPageState extends State<MessagesPage> {
                 style: ts(14, w: FontWeight.w700)),
             const SizedBox(height: 6),
             if (favs.isEmpty)
-              // 没有收藏时不留空面板：直接说清怎么收藏（复用现有引导文案）。
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 22),
                 child: Text(
@@ -3741,7 +3468,6 @@ class _MessagesPageState extends State<MessagesPage> {
       {bool closeDialog = true}) {
     final call = callRaw.trim().toUpperCase();
     if (call.isEmpty || call == st.myFullCall.toUpperCase()) return;
-    // 添加到联系人（若不在列表）
     st.addManualStation(call);
     if (closeDialog && mounted) Navigator.pop(context);
     setState(() {
@@ -3751,14 +3477,12 @@ class _MessagesPageState extends State<MessagesPage> {
     });
   }
 
-  /// 群发消息对话框（选择多个联系人，批量发送同一条消息）
-  /// 群发消息对话框：两步向导（第1步选人 → 第2步填内容）
   void _showBroadcastDialog(AppState st) {
     final selected = <String>{};
     final searchCtrl = TextEditingController();
     final msgCtrl = TextEditingController();
     bool onlyOnline = true;
-    int step = 1; // 1=选人, 2=填内容
+    int step = 1;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -3791,7 +3515,6 @@ class _MessagesPageState extends State<MessagesPage> {
                     style: ts(16, w: FontWeight.w700),
                   ),
                 ),
-                // 步骤指示
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -3813,7 +3536,6 @@ class _MessagesPageState extends State<MessagesPage> {
               height: MediaQuery.of(context).size.height * 0.55,
               child: Column(
                 children: [
-                  // ─── 步骤指示条 ───
                   Row(
                     children: [
                       _stepDot(1, step, S.of(context).stepRecipients),
@@ -3827,9 +3549,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     ],
                   ),
                   SizedBox(height: 12),
-                  // ─── 第1步：选择接收人 ───
                   if (step == 1) ...[
-                    // 搜索
                     TextField(
                       controller: searchCtrl,
                       onChanged: (_) => setDialogState(() {}),
@@ -3916,7 +3636,6 @@ class _MessagesPageState extends State<MessagesPage> {
                       ],
                     ),
                     SizedBox(height: 6),
-                    // 已选数量
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -3993,9 +3712,7 @@ class _MessagesPageState extends State<MessagesPage> {
                             ),
                     ),
                   ],
-                  // ─── 第2步：填写内容 ───
                   if (step == 2) ...[
-                    // 已选接收人汇总
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -4134,13 +3851,12 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 新建群聊对话框：两步向导（第1步填名称 → 第2步选成员）
   void _showCreateGroupDialog(AppState st) {
     final nameCtrl = TextEditingController();
     final selected = <String>{};
     bool onlyOnline = true;
     final searchCtrl = TextEditingController();
-    int step = 1; // 1=填名称, 2=选成员
+    int step = 1;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -4189,7 +3905,6 @@ class _MessagesPageState extends State<MessagesPage> {
               height: MediaQuery.of(context).size.height * 0.5,
               child: Column(
                 children: [
-                  // ─── 步骤指示条 ───
                   Row(
                     children: [
                       _stepDot(1, step, S.of(context).stepName),
@@ -4203,7 +3918,6 @@ class _MessagesPageState extends State<MessagesPage> {
                     ],
                   ),
                   SizedBox(height: 14),
-                  // ─── 第1步：填群名称 ───
                   if (step == 1) ...[
                     TextField(
                       controller: nameCtrl,
@@ -4295,7 +4009,6 @@ class _MessagesPageState extends State<MessagesPage> {
                     ],
                     Spacer(),
                   ],
-                  // ─── 第2步：选择成员 ───
                   if (step == 2) ...[
                     TextField(
                       controller: searchCtrl,
@@ -4381,7 +4094,6 @@ class _MessagesPageState extends State<MessagesPage> {
                       ],
                     ),
                     SizedBox(height: 8),
-                    // 已选数量
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -4484,8 +4196,6 @@ class _MessagesPageState extends State<MessagesPage> {
                   onPressed: nameCtrl.text.trim().isEmpty
                       ? null
                       : () {
-                          // 在这里就校验：群名非法/过长会让**每一个**邀请
-                          // 报文都超限或结构被破坏，等创建完再失败更绕。
                           final err = GroupProto.validateName(nameCtrl.text);
                           if (err != null) {
                             final l = S.of(context);
@@ -4516,8 +4226,6 @@ class _MessagesPageState extends State<MessagesPage> {
                   onPressed: selected.isEmpty
                       ? null
                       : () async {
-                          // 用户要求：建群会立刻向每位勾选的成员发一条 INVITE
-                          // （一次操作发多条），先提示一次确认。
                           final ok = await _confirmAction(
                             S.of(context).invite,
                             S.of(context).confirmCreateGroup(selected.length),
@@ -4527,14 +4235,11 @@ class _MessagesPageState extends State<MessagesPage> {
                             nameCtrl.text.trim(),
                             selected,
                           );
-                          // 向每个选中的成员发送 INVITE
                           for (final m in selected) {
                             widget.state.sendInvite(g.groupCall, m, g.name);
                           }
                           final inviteCount = selected.length;
                           Navigator.pop(ctx);
-                          // 明确回执：否则「建完群不知道邀请发出去没有」，
-                          // 而未连接时 sendInvite 只会记日志、不会报错。
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
@@ -4561,7 +4266,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 群管理面板（底部弹出）
   void _showEditGroupDialog(AppState st, ChatGroup group) {
     showModalBottomSheet(
       context: context,
@@ -4577,7 +4281,6 @@ class _MessagesPageState extends State<MessagesPage> {
         expand: false,
         builder: (ctx, scrollCtrl) => StatefulBuilder(
           builder: (ctx, setSheetState) {
-            // 收集所有相关成员：memberStatus 全部 + active
             final allMembers = <String>{...group.allMemberCalls};
             allMembers.removeWhere(
               (m) => m.toUpperCase() == st.myFullCall.toUpperCase(),
@@ -4585,7 +4288,6 @@ class _MessagesPageState extends State<MessagesPage> {
 
             return Column(
               children: [
-                // ─── 顶部拖拽手柄 + 标题 ───
                 Container(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   child: Column(
@@ -4661,7 +4363,6 @@ class _MessagesPageState extends State<MessagesPage> {
                   ),
                 ),
                 Divider(height: 1),
-                // ─── 成员列表 ───
                 Expanded(
                   child: allMembers.isEmpty
                       ? Center(
@@ -4700,7 +4401,6 @@ class _MessagesPageState extends State<MessagesPage> {
                                   s.status == St.online,
                             );
 
-                            // 状态标签（优先显示群成员状态，其次在线状态）
                             String statusText;
                             Color statusColor;
                             final isOnlineStation = st.stations.any(
@@ -4739,7 +4439,6 @@ class _MessagesPageState extends State<MessagesPage> {
                               ),
                               child: Row(
                                 children: [
-                                  // 在线状态点
                                   Container(
                                     width: 8,
                                     height: 8,
@@ -4749,7 +4448,6 @@ class _MessagesPageState extends State<MessagesPage> {
                                     ),
                                   ),
                                   const SizedBox(width: 12),
-                                  // 呼号 + 状态
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -4767,10 +4465,8 @@ class _MessagesPageState extends State<MessagesPage> {
                                       ],
                                     ),
                                   ),
-                                  // 操作按钮
                                   GestureDetector(
                                     onTap: () {
-                                      // 移除成员：从 memberStatus 和 activeMembers 删除
                                       setSheetState(() {
                                         group.memberStatus.remove(
                                           call.toUpperCase(),
@@ -4779,7 +4475,6 @@ class _MessagesPageState extends State<MessagesPage> {
                                           call.toUpperCase(),
                                         );
                                       });
-                                      // 保存群聊变更（持久化 + 刷新）
                                       st.saveGroupNow();
                                     },
                                     child: Container(
@@ -4808,7 +4503,6 @@ class _MessagesPageState extends State<MessagesPage> {
                         ),
                 ),
                 Divider(height: 1),
-                // ─── 底部操作栏 ───
                 SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
@@ -4860,7 +4554,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 删除群组确认
   void _showDeleteGroupConfirm(AppState st, ChatGroup group) {
     showDialog(
       context: context,
@@ -4899,7 +4592,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 群成员列表底部面板
   void _showGroupMembersSheet(AppState st, ChatGroup group) {
     showModalBottomSheet(
       context: context,
@@ -4910,7 +4602,6 @@ class _MessagesPageState extends State<MessagesPage> {
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
-          // 所有成员：memberStatus 全部 + active
           final allMembers = <String>{...group.allMemberCalls};
           final members =
               allMembers
@@ -5078,7 +4769,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 成员退出群组确认
   void _showLeaveGroupConfirm(AppState st, ChatGroup group) {
     showDialog(
       context: context,
@@ -5100,9 +4790,7 @@ class _MessagesPageState extends State<MessagesPage> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: C.red),
             onPressed: () {
-              // 发送 LEAVE 给群主
               st.sendLeave(group.owner, group.groupCall);
-              // 从本地移除
               st.deleteGroup(group.id);
               Navigator.pop(ctx);
               setState(() {
@@ -5126,7 +4814,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 邀请新成员对话框（群主使用）
   void _showInviteMemberDialog(AppState st, ChatGroup group) {
     final searchCtrl = TextEditingController();
     final manualCtrl = TextEditingController();
@@ -5186,7 +4873,6 @@ class _MessagesPageState extends State<MessagesPage> {
                     ),
                   ),
                   SizedBox(height: 8),
-                  // 手动输入呼号
                   Row(
                     children: [
                       Expanded(
@@ -5212,7 +4898,6 @@ class _MessagesPageState extends State<MessagesPage> {
                         onTap: () async {
                           final call = manualCtrl.text.trim().toUpperCase();
                           if (call.isEmpty || call.length < 3) return;
-                          // 用户要求：邀请前提示一次确认。
                           final ok = await _confirmAction(
                             S.of(context).invite,
                             S.of(context).confirmInviteMember(call),
@@ -5270,7 +4955,6 @@ class _MessagesPageState extends State<MessagesPage> {
                                 onTap: invited
                                     ? null
                                     : () async {
-                                        // 用户要求：邀请前提示一次确认。
                                         final ok = await _confirmAction(
                                           S.of(context).invite,
                                           S.of(context)
@@ -5377,7 +5061,6 @@ class _MessagesPageState extends State<MessagesPage> {
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          // 输入时联想匹配的呼号
           final q = ctrl.text.trim().toUpperCase();
           final suggestions = q.isEmpty
               ? <Station>[]
@@ -5430,7 +5113,6 @@ class _MessagesPageState extends State<MessagesPage> {
                       ),
                     ),
                   ),
-                  // 联想呼号列表
                   if (suggestions.isNotEmpty) ...[
                     SizedBox(height: 8),
                     Container(
@@ -5521,10 +5203,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 群发 / 邀请前的通用确认弹窗。返回 true = 用户点了确认。
-  ///
-  /// 用户要求：群发与邀请各提示一次确认 —— 这两类动作都是**一次操作发多条**
-  /// （群发 = 一条广播给全体成员；建群 = 一批 INVITE 私信），发出去不可撤回。
   Future<bool> _confirmAction(String title, String message) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -5547,14 +5225,6 @@ class _MessagesPageState extends State<MessagesPage> {
     return ok == true;
   }
 
-  /// 发送前的长度/可解析性预检。返回 true = 可以继续发送。
-  ///
-  /// 为什么必须在**发送前**问：APRS 消息发出去没有回滚（射频上更是如此），
-  /// 而「太长」有两种后果完全不同：
-  ///   * 超 67 字符（APRS101 规范上限）—— 多数客户端仍能读，属于
-  ///     「可能解析不出来」，所以给用户一次确认，而不是硬拦；
-  ///   * 整包超 512 字节（APRS-IS 单行上限）—— 服务器可能整包丢弃，
-  ///     连报头都送不到对方，这种**直接拦下**才有意义。
   Future<bool> _confirmLength(AppState st, String to, String text) async {
     final l = S.of(context);
     if (st.dataSourceMsg == AppState.srcK10) return true;
@@ -5628,10 +5298,6 @@ class _MessagesPageState extends State<MessagesPage> {
     return false;
   }
 
-  /// 常用文本条：输入框上方一行「点一下直接发送」的快捷句。
-  ///
-  /// 只在有会话时显示（群聊 / 单聊都行）。点按 = 直接发（APRS 上「73」这种
-  /// 就是一拍的事），长按 = 填进输入框再改，右侧「管理」进编辑面板。
   Widget _quickTextsBar(AppState st) {
     if (_selectedGroupId == null && _selected.isEmpty) {
       return const SizedBox.shrink();
@@ -5691,7 +5357,6 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 点一下快捷句 → 直接按当前会话发送（群聊 / 单聊走各自路径）。
   Future<void> _sendQuickText(String text) async {
     final st = widget.state;
     if (!_checkMessageLink(st)) return;
@@ -5730,10 +5395,6 @@ class _MessagesPageState extends State<MessagesPage> {
     }
   }
 
-  /// 「管理常用文本」：加一条 / 点一下删一条。
-  ///
-  /// 为什么放底部面板而不是新开设置页：用户是在聊天时想临时加一句，
-  /// 跳去设置再回来会把当前会话和输入框状态都打断。
   Future<void> _editQuickTexts() async {
     final st = widget.state;
     final ctrl = TextEditingController();
@@ -5804,7 +5465,6 @@ class _MessagesPageState extends State<MessagesPage> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        // 复制一份再遍历：删除会改原表
                         for (final t in List<String>.from(st.quickTexts))
                           GestureDetector(
                             onTap: () {
@@ -5852,11 +5512,8 @@ class _MessagesPageState extends State<MessagesPage> {
   Future<void> _send() async {
     if (_input.text.isEmpty) return;
     final st = widget.state;
-    // 发送前的连接自检（用户要求）：未连接服务器（发射来源不可用）时，
-    // 发送只会本地记一笔、报文并不上天。直接拦下并直说，别让用户以为发出去了。
     if (!_checkMessageLink(st)) return;
     final route = st.dataSourceMsg;
-    // 群聊发送
     if (_selectedGroupId != null) {
       if (route == AppState.srcK10) {
         _snack(S.of(context).tncGroupDisabled, C.orange);
@@ -5873,7 +5530,6 @@ class _MessagesPageState extends State<MessagesPage> {
           _snack(S.of(context).k10SmsRouteChanged, C.orange);
           return;
         }
-        // 用户要求：群聊发送不再弹「确定/取消」确认，直接发。
         widget.state.sendGroupMessage(group.groupCall, text, groupId: group.id);
       }
       _input.clear();
@@ -5886,15 +5542,12 @@ class _MessagesPageState extends State<MessagesPage> {
           );
         }
       });
-      // 保持输入焦点：回车/发送后继续打字
       _inputFocus.requestFocus();
       return;
     }
     if (_selected.isEmpty) return;
     final recipient = _selected;
     final typed = _input.text.trim();
-    // 发送内容：若当前预览正是这段原文，则发译文（用户已确认）；
-    // 否则按「发送前翻译」开关决定是否即时翻译。
     final pref = _pref;
     String? sentAs;
     if (_outPreview != null && _outPreviewSrc == typed) {
@@ -5915,12 +5568,10 @@ class _MessagesPageState extends State<MessagesPage> {
             behavior: SnackBarBehavior.floating,
           ),
         );
-        return; // 译不了就不发原文 —— 否则会误发成对方看不懂的内容
+        return;
       }
     }
     if (!mounted) return;
-    // 校验用 **实际发出的正文**：译发时正文是译文，长度可能与原文差很多
-    // （中文→英文常变长），拿原文校验会放过真正会超长的那一条。
     if (!await _confirmLength(st, recipient, sentAs ?? typed)) return;
     if (!mounted) return;
     if (_selected != recipient || _input.text.trim() != typed) return;
@@ -5940,15 +5591,10 @@ class _MessagesPageState extends State<MessagesPage> {
         );
       }
     });
-    // 保持输入焦点：回车/发送后继续打字
     _inputFocus.requestFocus();
   }
 }
 
-/// 气泡出现动画：淡入 + 轻微上浮 + 从 96% 放大回 100%。
-///
-/// 只做这一个动作，没有弹跳、没有回弹曲线 —— 聊天里每来一条消息就弹一下，
-/// 看久了是噪音。`play == false` 时连控制器都不建，历史消息逐像素原样。
 class _BubbleAppear extends StatefulWidget {
   final bool play;
   final Widget child;
@@ -5975,7 +5621,6 @@ class _BubbleAppearState extends State<_BubbleAppear>
       );
       _c = c;
       _t = CurvedAnimation(parent: c, curve: Curves.easeOutCubic);
-      // 0.10 是「自下往上挪一丁点」：按气泡自身高度算，长消息不会飘一大段。
       _slide = Tween<Offset>(
         begin: const Offset(0, 0.10),
         end: Offset.zero,

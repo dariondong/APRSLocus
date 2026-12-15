@@ -12,14 +12,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── On-Air Friends ───
-///
-/// 三块内容共用一份数据（[OnAirInfo] 与 [onAirFriendsOf]）：
-///   * [OnAirChip] 是主页地图上那张小卡片；
-///   * [OnAirPage] 是点开之后的设置与友台列表；
-///   * 信标备注由 AppState._beaconComment 写出去（同一份编码规则）。
-///
-/// 所以「守听什么」只有一个出处：改完保存，卡片、信标、别人的列表立刻一致。
 class OnAirPage extends StatelessWidget {
   final AppState state;
   const OnAirPage({super.key, required this.state});
@@ -45,7 +37,6 @@ class OnAirPage extends StatelessWidget {
   }
 }
 
-/// 设置卡 + 友台列表卡。两页共用（主页卡片只负责跳到这里）。
 class OnAirCards extends StatefulWidget {
   final AppState state;
   const OnAirCards({super.key, required this.state});
@@ -59,7 +50,6 @@ class _OnAirCardsState extends State<OnAirCards> {
   late final TextEditingController _extra;
   late final TextEditingController _filter;
 
-  /// 自定义模式输入框：列表里没有的模式（ATV、DVB…）靠它填。
   late final TextEditingController _modeCtl;
   bool _customMode = false;
   static const String _kCustomMode = '__custom_mode__';
@@ -67,12 +57,10 @@ class _OnAirCardsState extends State<OnAirCards> {
   String _fltMode = '';
   Timer? _fltDebounce;
 
-  /// 友台列表的筛选范围（时间 / 距离）。
   late final TextEditingController _ttlCtl;
   late final TextEditingController _kmCtl;
   Timer? _rangeDebounce;
 
-  /// 能填的模式。都是 ham 里常见的；填别的接不住也没关系 —— 收端只当字符串显示。
   static const _modes = <String>[
     'FM',
     'NFM',
@@ -87,7 +75,6 @@ class _OnAirCardsState extends State<OnAirCards> {
 
   AppState get st => widget.state;
 
-  /// 选星弹层里两个哨兵值：添加、删除某条自己加的星。
   static const String _kAddSat = '__add_sat__';
   static const String _kDelSat = '__del_sat__';
 
@@ -118,7 +105,6 @@ class _OnAirCardsState extends State<OnAirCards> {
     super.dispose();
   }
 
-  /// 时间 / 距离范围：输入停下 300ms 后写入状态（每敲一个字就持久化太吵）。
   void _rangeChanged() {
     _rangeDebounce?.cancel();
     _rangeDebounce = Timer(const Duration(milliseconds: 300), () {
@@ -153,8 +139,6 @@ class _OnAirCardsState extends State<OnAirCards> {
       _toast(S.of(context).onAirFreqBad);
       return;
     }
-    // 存的是归一后的值（145500 → 145.500）：把框里也换成这个，免得框里一个样、
-    // 卡片上另一个样。
     _freq.text = st.onAirFreq;
     setState(() {
       _mode = st.onAirMode;
@@ -163,13 +147,9 @@ class _OnAirCardsState extends State<OnAirCards> {
     _toast(S.of(context).onAirSaved);
   }
 
-  /// 点一位友台 → 写一句约通联的话，走普通 APRS 消息发出去。
   Future<void> _compose(OnAirFriend f) async {
     final s = S.of(context);
     final ctrl = TextEditingController();
-    // 标准 QSY 报文：`QSY FFF.FFFMHz?`（`?` = 对方自动 QSY，除非他按 NO；
-    // `!` 立即 QSY、`.` 手动 TUNE）。优先用**本机**守听频点（让对方过来），
-    // 没填就用对方的频点。
     final qsyFreq = st.onAirFreq.isNotEmpty ? st.onAirFreq : f.info.freq;
     ctrl.text = 'QSY ${qsyFreq}MHz?';
     ctrl.selection = TextSelection.collapsed(offset: ctrl.text.length);
@@ -327,7 +307,6 @@ class _OnAirCardsState extends State<OnAirCards> {
                   }
                 }),
               ),
-              // 自定义模式：列表里没有的（ATV / DVB / 私用代号）自己填
               if (_customMode)
                 SettingsInput(
                   s.onAirModeCustom,
@@ -365,7 +344,6 @@ class _OnAirCardsState extends State<OnAirCards> {
                 ),
               ),
             ] else
-              // 关着的时候不摆一排空输入框：先说清楚它做什么，再让用户自己开。
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
                 child: Text(s.onAirLead, style: ts(12, c: C.slate)),
@@ -469,16 +447,6 @@ class _OnAirCardsState extends State<OnAirCards> {
     );
   }
 
-  /// 友台列表。
-  ///
-  /// 人多的时候（APRS-IS 上在线几百位守听友台很常见）**不能把每一行都塞进
-  /// Column**：外层 `ListenableBuilder` 监听整个 AppState，每收到一个包就可能
-  /// 重建一次，而每行的长文本又是自动横向滚动的（一行一个 Ticker）——
-  /// 全量构建 + 几百个 Ticker 一起转，就是「打开很卡、滚动也卡」的来源。
-  ///
-  /// 行数少时仍让卡片自适应高度；超过一屏就固定高度、交给
-  /// [ListView.builder] 懒加载，只构建可见的那几行（行高不一时不能用
-  /// itemExtent，所以高度是固定的容器、不是每行定高）。
   Widget _friendList(List<OnAirFriend> list) {
     if (list.length <= 8) {
       return ListView.builder(
@@ -499,10 +467,6 @@ class _OnAirCardsState extends State<OnAirCards> {
     );
   }
 
-  /// 卫星 QSO：同步星历、选星、看下一次过境。
-  ///
-  /// 过境时间不由用户填：它只能由星历算出来。所以这块只有一颗按钮（同步）
-  /// 与一个选择（哪颗星），读数由 [AppState.satNextPass] 给。
   Widget _satCard() {
     final s = S.of(context);
     final names = <String>[];
@@ -614,7 +578,6 @@ class _OnAirCardsState extends State<OnAirCards> {
     );
   }
 
-  /// 选星那一行：没选时写「未选」，不当成默认选中第一颗（那不是他做的选择）。
   Widget _satPickRow(List<String> names) {
     final s = S.of(context);
     final chosen = names.contains(st.satName);
@@ -641,7 +604,6 @@ class _OnAirCardsState extends State<OnAirCards> {
     );
   }
 
-  /// 一个过境一枚小片：日期 + 时间 + 最高仰角。点一下就是选它。
   Widget _passChip(SatPass p, bool active, int i) {
     final t = p.tca.toUtc();
     final mo = t.month.toString().padLeft(2, '0');
@@ -699,7 +661,6 @@ class _OnAirCardsState extends State<OnAirCards> {
                     child: Text(S.of(ctx).satSatellite,
                         style: ts(13, w: FontWeight.w700)),
                   ),
-                  // 星历组里没有的星只能自己填：三行 TLE 贴进来就行
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, _kAddSat),
                     child: Text(S.of(ctx).satAddTle,
@@ -769,7 +730,6 @@ class _OnAirCardsState extends State<OnAirCards> {
     st.setSatName(pick);
   }
 
-  /// 加一条自己填的星历：三行（名称、第 1 行、第 2 行），解析不通就不收。
   Future<void> _addSatTle() async {
     final ctrl = TextEditingController();
     final blob = await showDialog<String>(
@@ -815,7 +775,6 @@ class _OnAirCardsState extends State<OnAirCards> {
         : S.of(context).satSyncFail);
   }
 
-  /// 过境时间统一写 UTC：约通联的两个人可能不在一个时区。
   String _utcHm(DateTime t) {
     final u = t.toUtc();
     final hh = u.hour.toString().padLeft(2, '0');
@@ -850,7 +809,6 @@ class _OnAirCardsState extends State<OnAirCards> {
     );
   }
 
-  /// 「多久前听到的」：与台站页同一套人话（秒 / 分 / 时 / 天）。
   String _ago(BuildContext context, DateTime at) {
     final s = S.of(context);
     final d = DateTime.now().difference(at);
@@ -860,23 +818,11 @@ class _OnAirCardsState extends State<OnAirCards> {
     return s.daysAgo(d.inDays);
   }
 
-  /// 一行放不下时横向滚动，而不是用省略号把内容吃掉。
-  ///
-  /// 呼号、频率加附加参数、网格、卫星过境都可能比一行长，省略号一裁就看不全，
-  /// 而这一页里它们正是要看的东西。
   Widget _scrollLine(String text, TextStyle style) => HScroll(text, style: style);
 
-  /// 一位友台一行：呼号 + 模式 + 频率 + 附加参数 + 网格与距离，右边是聊天与时间。
-  ///
-  /// 点整行 = 打开这一位的台站面板（网格、距离、路径、报文都在那儿）；
-  /// 聊天只走右边那枚图标 —— 点一行就直接发消息太容易误触，而他先想看的是
-  /// 「对面在哪儿、离我多远」。
   Widget _friendRow(OnAirFriend f) {
     final extra = f.info.extra;
-    // 这一位的信标备注（台站备注）：一行放得下就一行，放不下横向滚 —— 与上面
-    // 呼号、频率同一套。备注里常带中继频点、天线、功率，截断等于看不到。
     final note = (f.station.comment ?? '').trim();
-    // 网格与距离：对面在哪儿、离我多远 —— 判断「这个频点够不够得着」要看的就是这两样。
     final hasPos = f.station.lat != 0 || f.station.lng != 0;
     final g = hasPos ? f.station.grid : '';
     String? place;
@@ -889,8 +835,6 @@ class _OnAirCardsState extends State<OnAirCards> {
       if (bits.isNotEmpty) place = bits.join(' · ');
     }
     return InkWell(
-      // 台站面板是向上弹开的那张（与地图、台站页同一种打开方式），
-      // 不是又一页 —— 看一个人再退回来，不该在两个页面之间跳
       onTap: () => showModalBottomSheet(
         context: context,
         isScrollControlled: true,
@@ -904,8 +848,6 @@ class _OnAirCardsState extends State<OnAirCards> {
         ),
         child: Row(
           children: [
-            // 模式徽标定宽：FM / USB / C4FM 字数不同，不定宽时后头的呼号、
-            // 频率、时间会一排一排错开（用户：左侧 usb fm 数字不一没对齐）。
             SizedBox(
               width: 40,
               child: Container(
@@ -960,7 +902,6 @@ class _OnAirCardsState extends State<OnAirCards> {
               style: ts(10, c: C.grey),
             ),
             const SizedBox(width: 6),
-            // 聊天只走这枚图标：点一行是看台站面板。
             InkResponse(
               onTap: () => unawaited(_compose(f)),
               radius: 20,
@@ -976,15 +917,6 @@ class _OnAirCardsState extends State<OnAirCards> {
   }
 }
 
-/// 主页地图左上那一列里的 On-Air 读数行。
-///
-/// 出现条件：启用了 APRS 服务器类型的链路，且本机呼号合法（见 AppState.onAirVisible）。
-/// 它和同列其它行同一个外形（见 `lib/map_rail.dart`）：图标 + 一行读数 + 一枚箭头。
-/// 开着且服务器在线时图标、描边与标题转绿，右端写友台数；其余状态只有一个灰读数。
-///
-/// 以前它是一张自带呼吸辉光的独立卡片：左列里唯一一块会动的、也是最宽的东西，
-/// 与上下几枚胶囊叠在一起就是「好乱 难看」的来源。辉光去掉了 —— 状态改用颜色与
-/// 友台数表达，既省一层每帧动画，也让这一列安静下来。
 class OnAirChip extends StatelessWidget {
   final AppState state;
   const OnAirChip({super.key, required this.state});
@@ -997,8 +929,6 @@ class OnAirChip extends StatelessWidget {
     final up = st.onAirServerUp;
     final on = st.onAirOn && up;
     final friends = on ? st.onAirFriends.length : 0;
-    // 同频同模式的有几个人：上行给总数（全部友台），下行给这个频道上的人数 ——
-    // 两个数分开用，不把同一个数在两处各写一遍。
     final same = on
         ? st.onAirFriends.where((f) =>
             f.info.freq == st.onAirFreq &&
@@ -1021,9 +951,6 @@ class OnAirChip extends StatelessWidget {
         context,
         MaterialPageRoute(builder: (_) => OnAirPage(state: st)),
       ),
-      // 两行：上行是名字与友台数，下行是这一行真正要读的东西（频率 + 模式，
-      // 没开时是一句原因）。挤成一行时频率与模式会被省略号吃掉，那正是这张卡
-      // 唯一有用的内容。
       label: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1043,8 +970,6 @@ class OnAirChip extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 2),
-          // 频率一行放不下的部分横向滚，不用省略号截断
-          // （频率、模式、同频人数是这张卡唯一有用的内容，截掉就等于没写）。
           HScroll(
             status,
             style: ts(

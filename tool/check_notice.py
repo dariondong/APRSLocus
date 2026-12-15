@@ -122,7 +122,7 @@ def main() -> int:
 
     # ── ② 开关关掉必须真的不发请求 ──
     nb = read('lib/notice_banner.dart')
-    if 'if (!widget.state.noticeBanner) return; // 关掉 → 一次请求都不发' \
+    if 'if (!widget.state.noticeBanner) return;' \
             not in nb:
         errors.append('lib/notice_banner.dart 的 _boot() 没有在开头拦掉'
                       '「开关已关」—— 用户关了它却还会联网拉公告')

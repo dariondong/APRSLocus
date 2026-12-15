@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// See LICENSING.md: this file is additionally available under GPL-2.0-or-later.
 
 library;
 
@@ -11,23 +9,17 @@ import 'icom_lan_rx_session.dart';
 import 'icom_lan_rx_session_engine.dart';
 import 'icom_lan_settings.dart';
 
-/// Minimal service-facing surface the controller needs from the host application.
 abstract class IcomLanBackendService {
   void postLinkOn();
   void postLinkOff();
   void postAbort(String message);
 }
 
-/// Factory for creating an [IcomLanRadioSession].
 typedef IcomLanRadioSessionFactory = IcomLanRadioSession Function({
   required IcomLanConfig config,
   required IcomLanCallbacks callbacks,
 });
 
-/// Testable lifecycle logic for the IC-705 Wi-Fi backend (full-duplex RX + TX).
-///
-/// Generation-based session lifecycle management, recovery upon recoverable session
-/// failures, exponential reconnect backoff, and link UP/DOWN state dispatch.
 class IcomLanBackendController {
   IcomLanBackendController({
     required this.service,
@@ -76,7 +68,6 @@ class IcomLanBackendController {
     onLog?.call('[IC705.Backend] $message');
   }
 
-  /// Startup completes asynchronously when session enters RECEIVING.
   bool start() {
     if (_startRequested) return false;
     _startRequested = true;
@@ -108,7 +99,6 @@ class IcomLanBackendController {
     closingSession?.close();
   }
 
-  /// Transmits PCM audio through the currently active session.
   bool transmitAudio(Uint8List pcm) {
     if (_stopped) return false;
     final active = _session;

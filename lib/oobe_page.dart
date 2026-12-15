@@ -18,7 +18,6 @@ import 'widgets.dart';
 import 'terms_page.dart';
 import 'settings_widgets.dart';
 
-/// 首次启动引导（OOBE）：语言 → 用户协议确认 → 欢迎 → 呼号 → 符号 → 筛选 → 服务器
 class OobePage extends StatefulWidget {
   final AppState state;
   const OobePage({super.key, required this.state});
@@ -27,18 +26,11 @@ class OobePage extends StatefulWidget {
 }
 
 class _OobePageState extends State<OobePage> {
-  /// 向导一共几步：语言 → 协议 → 欢迎 → 呼号 → 符号 → 筛选 → 功能 → 服务器
-  /// → 完成。进度条、页码、最后一步的判定都读它，加一步只改这一处（以及下面
-  /// `_next()` 的 case 与 PageView 里那串顺序）。
   static const int _total = 9;
 
   int _step = 0;
-  /// 页面切换动画进行中标记：防止快速连点导致 PageView 与 _step 失步（偶发卡死）
   bool _busy = false;
 
-  /// 从备份恢复是不是正在进行。与翻页动画的 [_busy] 分开：两件事本来互不相干，
-  /// 共用一个标志时按钮会在翻页动画期间被构建成禁用、动画结束后没人重建它，
-  /// 于是「从备份恢复」一直是灰的、点不动。
   bool _restoring = false;
   final PageController _pc = PageController();
   late final TextEditingController _call;
@@ -46,21 +38,11 @@ class _OobePageState extends State<OobePage> {
   late final TextEditingController _port;
   late final TextEditingController _pass;
   String _symbol = '>';
-  // 第 7 步选的是哪条互联网链路：APRS-IS 还是 APRSNETCN SERVER。
-  // 两条是等价的（都是一条 TCP 登录），所以这里是一个并列的二选一，
-  // 不是「主链路 + 备用」。
   String _link = AppState.srcAprsIs;
-  /// 呼号后缀（不含前导 -）。空串 = 不加后缀；数字或字母都行，
-  /// 形状由 `AppState.normalizeSsid` 判定。
   String _ssid = '';
-  // 界面语言：'' = 跟随系统；'zh' 中文；'en' English
   String _lang = '';
-  // 接收筛选：**不再默认勾选任何国家/地区**。
-  // 不勾选 = 不做限制、接收全部台站 —— 对非中国用户更合理（原先默认 ['CN']
-  // 会让海外用户开箱只见中国台站）。
   List<String> _filterCountries = [];
   bool _receiveOthers = false;
-  // 用户协议：已阅读并同意
   bool _agreed = false;
 
   static const _syms = [
@@ -78,11 +60,6 @@ class _OobePageState extends State<OobePage> {
   void initState() {
     super.initState();
     final st = widget.state;
-    // 连接参数在**首次运行**时一律留空：软件不预置、也不推荐任何服务器地址
-    // （用户协议 2.4），端口/Passcode 也交由用户显式决定，仅以 hint 提示常值。
-    // 预填 `rotate.aprs2.net` / `14580` / `-1` 会诱导用户「直接下一步」，等于
-    // 软件替他选了连到哪里。重新运行向导（oobeDone）时才回填已保存值，
-    // 否则会把用户现有配置清掉（向导承诺「当前设置不会丢」）。
     final rerun = st.oobeDone;
     _call = TextEditingController(text: st.myCall);
     _server = TextEditingController(text: rerun ? st.aprs.server : '');
@@ -104,27 +81,20 @@ class _OobePageState extends State<OobePage> {
   }
 
   void _next() {
-    if (_busy) return; // 动画期间防重复点击，避免 PageView 与 _step 失步
+    if (_busy) return;
     switch (_step) {
       case 0:
-        // 语言选择步骤：立即应用界面语言
         widget.state.setLocale(_lang);
         break;
       case 1:
-        // 用户协议确认步骤：必须勾选同意才能继续
         if (!_agreed) {
           _toast(S.of(context).oobeAgreeNeed);
           return;
         }
         break;
       case 2:
-        // 欢迎页：无校验
         break;
       case 3:
-        // 呼号步骤：不能只判「非空」。形状不对的呼号在 APRS-IS 上发不出去，
-        // 用户却以为配好了，所以这里按 state 的同一套规则校验。
-        // 顺手写在呼号里的 -SSID（BG7LZQ-9）拆出来交给后缀 ——
-        // 一个输入框写完是最自然的输入方式，不该要求他分成两步填。
         final raw = _call.text.trim().toUpperCase();
         if (raw.isEmpty) {
           _toast(S.of(context).enterCallsign);
@@ -151,26 +121,18 @@ class _OobePageState extends State<OobePage> {
         widget.state.persist();
         break;
       case 4:
-        // 符号步骤
         widget.state.mySymbol = _symbol;
         widget.state.persist();
         break;
       case 5:
-        // 接收筛选步骤：把选择的国家写入 state（默认不勾选 = 不做限制）
         _applyFilterCountries();
         break;
       case 6:
-        // 功能步骤：模块开关是**边点边落盘**的（setFeature 自己 persist）。
-        // 只有历史轨迹要再补一步 —— 它自己那道「记录」开关默认是关的
-        // （2.1.30），于是在设置里看着模块开着、却什么都不记。用户在向导里
-        // 留着它就是要它记，所以这里跟着开关一次；反过来关掉模块就停记，
-        // 否则入口没了、后台还在写。
         final tracksOn =
             !widget.state.featuresOff.contains(AppFeature.tracks.id);
         widget.state.setTrackLogOn(tracksOn);
         break;
       case 7:
-        // 服务器步骤：先把填的地址写进 state，下一步的「配置完成」要回读它。
         _saveServer();
         break;
     }
@@ -178,24 +140,17 @@ class _OobePageState extends State<OobePage> {
       _finish();
       return;
     }
-    // 先更新 _step 再动画到显式目标页：动画中重复点击也不会再触发逻辑
     final target = _step + 1;
     setState(() => _step = target);
     _goTo(target);
   }
 
-  /// 改 [_busy] 必须走这里：`onPressed: _busy ? null : …` 是在 build 时求值的，
-  /// 静默改字段会让控件永远停在上一次构建的样子（动画结束时 `_busy` 变回
-  /// false 却没人重建，按钮就一直禁用）。
   void _setBusy(bool v) {
     if (_busy == v) return;
     _busy = v;
     if (mounted) setState(() {});
   }
 
-  /// 页面切换：以 _step 为唯一事实来源，动画到显式目标页。
-  /// 双保险：① animateToPage 抛异常则退化为瞬时跳转；② 兜底定时器确保
-  /// _busy 不会因 Future 异常/不完成而永远卡住（否则界面会“卡死”）。
   void _goTo(int target) {
     _setBusy(true);
     try {
@@ -222,10 +177,6 @@ class _OobePageState extends State<OobePage> {
     _goTo(target);
   }
 
-  /// 换一条互联网链路：三个输入框跟着换成那条链路已保存的值。
-  ///
-  /// 首次运行时地址一律是空的 —— 软件不预置、也不推荐连到哪台服务器（用户
-  /// 协议 2.4），两条链路都一样。重跑向导时才回填用户自己存过的值。
   void _pickLink(String link) {
     setState(() => _link = link);
     final st = widget.state;
@@ -241,11 +192,6 @@ class _OobePageState extends State<OobePage> {
         : '';
   }
 
-  /// 把服务器那一步填的内容写进 state。
-  ///
-  /// 服务器**留空就是不连接**：本软件不预置、也不推荐任何服务器地址（用户协议
-  /// 2.4）。以前这里会把空值悄悄填成公共服务器并立刻连接 —— 那是"软件自己决定
-  /// 连到哪里"，与"默认不连接任何服务器"的声明冲突。
   void _saveServer() {
     final st = widget.state;
     final acnLink = _link == AppState.srcAcn;
@@ -255,7 +201,6 @@ class _OobePageState extends State<OobePage> {
         ? (acnLink ? '' : '-1')
         : _pass.text.trim();
     if (acnLink) {
-      // APRSNETCN 的 passcode 留空就沿用 APRS-IS 那条链路的（与设置页同一口径）
       st.acnServer = server;
       st.acnPort = port;
       st.acnPasscode = pass;
@@ -271,20 +216,15 @@ class _OobePageState extends State<OobePage> {
     final st = widget.state;
     final acnLink = _link == AppState.srcAcn;
     final server = _server.text.trim();
-    // 先进主页，连接放到后台进行（主页底部横幅显示连接状态）
     st.completeOobe();
-    // 只有用户**自己填了**服务器才连接；留空则保持纯本地（不碰任何网络服务器）。
     if (server.isEmpty) return;
     if (acnLink) {
-      // 选了 APRSNETCN 就意味着这条是互联网链路：先把没填地址的 APRS-IS 关掉，
-      // 否则「连接」会被「没配服务器」那一拦挡下来（[connectBlockedNoServer]）。
       await st.toggleSource(AppState.srcAcn, true);
       await st.toggleSource(AppState.srcAprsIs, false);
     }
     st.toggleConnect();
   }
 
-  // ─── 从备份恢复（欢迎页） ───
 
   String _restoreErrText(S s, BackupErrorCode code) {
     switch (code) {
@@ -299,7 +239,6 @@ class _OobePageState extends State<OobePage> {
     }
   }
 
-  /// 不能选文件时（Web 版）从剪贴板取备份文本。
   Future<String?> _backupFromClipboard(S s) async {
     Object? text;
     try {
@@ -315,7 +254,6 @@ class _OobePageState extends State<OobePage> {
     return t;
   }
 
-  /// 选一份备份并读回文本；取消或出错时提示并返回 null。
   Future<String?> _pickBackupText(S s) async {
     backup_io.BackupPickResult r;
     try {
@@ -330,12 +268,11 @@ class _OobePageState extends State<OobePage> {
     if (t != null) return t;
     switch (r.error) {
       case backup_io.BackupPickError.cancelled:
-        return null; // 用户自己取消，不提示
+        return null;
       case backup_io.BackupPickError.tooLarge:
         _toast(s.backupErrTooLarge);
         return null;
       case backup_io.BackupPickError.unsupported:
-        // 选不了文件就走剪贴板，与备份页给的出路一致
         return _backupFromClipboard(s);
       default:
         _toast(s.backupErrRead);
@@ -343,12 +280,6 @@ class _OobePageState extends State<OobePage> {
     }
   }
 
-  /// 整份导入一份备份，再按备份里的「引导已完成」决定下一步。
-  ///
-  /// 入口只放在欢迎页：重装或换机的人最先到这里，让他走完七步再进设置恢复，
-  /// 等于把呼号、符号、服务器又手填一遍，备份就白做了。备份的设置分组里带着
-  /// `oobeDone`（见 lib/backup.dart），恢复成功后 App 层（app.dart）会按它
-  /// 直接切到主界面，这一页随即被替换掉。
   Future<void> _restoreFromBackup() async {
     if (_restoring) return;
     final s = S.of(context);
@@ -356,7 +287,7 @@ class _OobePageState extends State<OobePage> {
     final content = await _pickBackupText(s);
     if (!mounted) return;
     setState(() => _restoring = false);
-    if (content == null) return; // 取消或出错，提示已经在里面发过了
+    if (content == null) return;
     BackupData data;
     try {
       data = parseBackupJson(content);
@@ -377,7 +308,6 @@ class _OobePageState extends State<OobePage> {
     var days = 0;
     try {
       res = await applyBackup(data, cats);
-      // 历史轨迹拼在设置分组里（见 lib/backup.dart），按天合并，不动本地其它天。
       if (cats.contains(BackupCategory.settings) && data.trackDays.isNotEmpty) {
         try {
           days = await backup_io.applyTrackDays(data.trackDays);
@@ -391,14 +321,11 @@ class _OobePageState extends State<OobePage> {
       _toast(s.backupErrRead);
       return;
     }
-    // 备份说引导已经走完：主界面已经接上，这一页正在被替换，不必再刷表单。
     if (widget.state.oobeDone) return;
     _adoptRestored();
     _toast(s.backupImported(res.applied));
   }
 
-  /// 把恢复出来的值搬回本页表单：备份没带「引导已完成」时用户接着往下走，
-  /// 看到的是备份里的呼号/符号/筛选/服务器，而不是一片空白。
   void _adoptRestored() {
     final st = widget.state;
     final acn = st.acnOn;
@@ -410,15 +337,12 @@ class _OobePageState extends State<OobePage> {
       _link = acn ? AppState.srcAcn : AppState.srcAprsIs;
       _filterCountries = List<String>.from(st.receiveCountries);
       _receiveOthers = st.receiveOthers;
-      // 服务器三格直接读恢复出来的值：这里不能用 _pickLink，它按「是否重跑
-      // 向导」决定填不填，会把刚恢复的地址又清成空。
       _server.text = acn ? st.acnServer : st.aprs.server;
       _port.text = '${acn ? st.acnPort : st.aprs.port}';
       _pass.text = acn ? st.acnPasscode : st.aprs.passcode;
     });
   }
 
-  /// 读一份 APRSdroid 导出文件；Web 版没有文件选择器时退回剪贴板。
   Future<String?> _pickAprsdroidText(S s) async {
     backup_io.BackupPickResult r;
     try {
@@ -449,10 +373,6 @@ class _OobePageState extends State<OobePage> {
     }
   }
 
-  /// 从 APRSdroid 的 `.aprs` 配置一次带过呼号 / 后缀 / passcode / 服务器。
-  ///
-  /// 只填本页表单，不立刻写 state：用户可能只是先看看。填完直接跳到呼号页，
-  /// 让他确认一次——「快速开始」不等于替他跳过确认。
   Future<void> _importAprsdroid() async {
     if (_restoring) return;
     final s = S.of(context);
@@ -503,7 +423,6 @@ class _OobePageState extends State<OobePage> {
       body: SafeArea(
         child: Column(
           children: [
-            // 顶部：Logo + 步骤指示
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
               child: Row(
@@ -519,7 +438,6 @@ class _OobePageState extends State<OobePage> {
                 ],
               ),
             ),
-            // 进度条
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
@@ -541,7 +459,6 @@ class _OobePageState extends State<OobePage> {
               ),
             ),
             SizedBox(height: 6),
-            // 页面
             Expanded(
               child: PageView(
                 controller: _pc,
@@ -559,7 +476,6 @@ class _OobePageState extends State<OobePage> {
                 ],
               ),
             ),
-            // 底部操作
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
               child: Row(
@@ -582,9 +498,6 @@ class _OobePageState extends State<OobePage> {
                   else
                     SizedBox(width: 96),
                   Spacer(),
-                  // 最后一步的按钮文案跟着地址走：没填地址时只是「完成」，
-                  // 因为留空就是不连接（软件不预置服务器）。写成「完成并连接」
-                  // 会让人以为点完会去哪台服务器。
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _server,
                     builder: (_, v, __) {
@@ -627,7 +540,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  // ─── 第 1 步：选择语言 ───
   Widget _languagePick() {
     final options = <(String, String)>[
       ('', S.of(context).languageSystem),
@@ -709,7 +621,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  // ─── 第 2 步：用户协议确认 ───
   Widget _agreement() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
@@ -738,7 +649,6 @@ class _OobePageState extends State<OobePage> {
             textAlign: TextAlign.center,
           ),
           SizedBox(height: 18),
-          // 全文入口
           SoftCard(
             padding: EdgeInsets.zero,
             child: Column(
@@ -767,7 +677,6 @@ class _OobePageState extends State<OobePage> {
             ),
           ),
           SizedBox(height: 14),
-          // 同意复选框
           Container(
             decoration: BoxDecoration(
               color: C.greyBg,
@@ -803,7 +712,6 @@ class _OobePageState extends State<OobePage> {
             ),
           ),
           SizedBox(height: 10),
-          // 不同意：退出应用
           TextButton(
             onPressed: _exitOobe,
             style: TextButton.styleFrom(foregroundColor: C.red),
@@ -845,7 +753,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  /// 不同意协议：退出应用（移动端退回系统桌面；Web 提示无法退出）
   void _exitOobe() {
     if (kIsWeb) {
       _toast(S.of(context).oobeAgreeNeed);
@@ -854,11 +761,9 @@ class _OobePageState extends State<OobePage> {
     try {
       SystemNavigator.pop();
     } catch (_) {
-      // 桌面端无“退出”语义时忽略
     }
   }
 
-  // ─── 第 3 步：欢迎 ───
   Widget _welcome() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
@@ -923,7 +828,6 @@ class _OobePageState extends State<OobePage> {
           ],
           Text(S.of(context).oobeNextSteps, style: ts(11, c: C.grey, h: 1.5)),
           SizedBox(height: 4),
-          // 恢复入口只放在欢迎页：重装或换机的人到这里就能整份搬回来。
           TextButton.icon(
             onPressed: _restoring ? null : _restoreFromBackup,
             icon: const Icon(Icons.settings_backup_restore_rounded, size: 16),
@@ -933,8 +837,6 @@ class _OobePageState extends State<OobePage> {
             ),
             style: TextButton.styleFrom(foregroundColor: C.blue),
           ),
-          // 用 APRSdroid 的人比用本应用备份的人多得多：把它的导出文件
-          // 直接读进来，比让人照着旧手机手抄呼号/passcode 现实。
           TextButton.icon(
             onPressed: _restoring ? null : _importAprsdroid,
             icon: const Icon(Icons.file_download_rounded, size: 16),
@@ -957,15 +859,12 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  /// 选后缀：弹层与设置页共用（见 settings_widgets 的 showSsidPicker），
-  /// 这里只把选中的值先存在本页 —— 首次引导要到第 3 步才真正写进 state。
   Future<void> _pickSsid(BuildContext context) async {
     final v = await showSsidPicker(context, current: _ssid);
     if (v == null || !mounted) return;
     setState(() => _ssid = v);
   }
 
-  /// 符号图标：官方 APRS PNG 优先，缺失回退 Material
   Widget _symIcon(String sym, IconData fallback, {required bool active}) {
     final png = AprsSym.iconAsset('/', sym);
     final color = active ? C.blue : C.slate;
@@ -1017,7 +916,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  // ─── 第 4 步：呼号 ───
   Widget _callsign() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
@@ -1067,7 +965,6 @@ class _OobePageState extends State<OobePage> {
             onSubmitted: (_) => _next(),
           ),
           SizedBox(height: 12),
-          // SSID 后缀选择（点击弹窗）
           Text(S.of(context).ssidOptional, style: ts(13, w: FontWeight.w700)),
           SizedBox(height: 6),
           GestureDetector(
@@ -1095,8 +992,6 @@ class _OobePageState extends State<OobePage> {
             ),
           ),
           SizedBox(height: 6),
-          // 预览完整呼号：跟着输入框实时刷新（文本框自己改字不会重建父组件，
-          // 所以用 ValueListenableBuilder 盯 controller，整页不跟着逐字重建）
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: _call,
             builder: (_, v, __) => Container(
@@ -1119,7 +1014,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  // ─── 第 5 步：符号 ───
   Widget _symbolPick() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
@@ -1156,7 +1050,6 @@ class _OobePageState extends State<OobePage> {
                     ),
                     child: Column(
                       children: [
-                        // 官方 APRS PNG 图标（优先），缺失回退 Material
                         _symIcon(s.$1, s.$3, active: _symbol == s.$1),
                         SizedBox(height: 8),
                         Text(
@@ -1180,7 +1073,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  // 接收筛选：把勾选的国家写回 state
   void _applyFilterCountries() {
     widget.state.receiveCountries
       ..clear()
@@ -1188,8 +1080,6 @@ class _OobePageState extends State<OobePage> {
     widget.state.setReceiveOthers(_receiveOthers);
   }
 
-  // ─── 第 6 步：接收筛选 ───
-  /// 接收筛选：按国家/地区选择接收台站（默认不勾选 = 不做限制）
   Widget _filterPick() {
     final entries = AppState.countryNames.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
@@ -1211,9 +1101,6 @@ class _OobePageState extends State<OobePage> {
             style: ts(12, c: C.slate, h: 1.6),
           ),
           SizedBox(height: 16),
-          // 「其他台站」开关**前移到国家列表之前** ——
-          // 它是「是否也接收未勾选国家的台站」的总开关；国家列表有 25 项，
-          // 放在列表底部要滑很久才看得到。
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
@@ -1303,16 +1190,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  // ─── 第 7 步：服务器连接 ───
-  /// 第 7 步：功能 —— 自选模块。
-  ///
-  /// 用户要求（2026-10-29）：「OOBE 阶段增加功能设置，涵盖历史轨迹和其他功能」。
-  /// 装完第一件事常常就是「这些花哨的东西我不要」，在这里就能关掉，不必先装好
-  /// 再跑一趟设置。开关写的就是同一份 state（setFeature 自己落盘）——「设置 →
-  /// 功能」里那批开关与这里是同一批，不会各记一套。
-  ///
-  /// 精简模式**不**放在这一步：它是整套外壳的切换，在向导里按一下会让后面的页面
-  /// 直接换个样子，装完也记不住「刚才是我自己按的」。
   Widget _featuresPage() {
     final s = S.of(context);
     return SingleChildScrollView(
@@ -1337,8 +1214,6 @@ class _OobePageState extends State<OobePage> {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                // 天气不是模块（它只是顶栏的一条读数），但在「设置 → 功能」那张
-                // 单子上排第一 —— 这里跟着排同一份，两处看到的顺序一致。
                 SettingsSwitch(
                   s.featureWeather,
                   value: widget.state.weatherEnabled,
@@ -1346,10 +1221,6 @@ class _OobePageState extends State<OobePage> {
                   onChanged: (v) =>
                       setState(() => widget.state.setWeatherEnabled(v)),
                 ),
-                // ⚠ 这里读 `featuresOff` 而不是 `featureEnabled`：后者在精简模式下
-                // 一律 false，若用户是从一份开着精简模式的备份恢复过来的，开关会
-                // 显示成关、点下去也「不动」（值写了但不显示）—— 那正是「启用了却
-                // 激活不了」的观感。向导里显示的是他自己关过哪几个。
                 for (final f in AppFeature.values)
                   SettingsSwitch(
                     _featureLabel(f, s),
@@ -1367,7 +1238,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  /// 模块名：与「设置 → 功能」用的是同一批文案键。
   String _featureLabel(AppFeature f, S s) {
     switch (f) {
       case AppFeature.rank:
@@ -1408,7 +1278,6 @@ class _OobePageState extends State<OobePage> {
             style: ts(12, c: C.slate, h: 1.6),
           ),
           SizedBox(height: 24),
-          // 两条互联网链路二选一：都是「一条 TCP 登录」，没有主备之分。
           Row(
             children: [
               Expanded(
@@ -1433,7 +1302,6 @@ class _OobePageState extends State<OobePage> {
             ],
           ),
           SizedBox(height: 16),
-          // 提示里**不出现任何具体服务器地址**（不提供、不推荐：见用户协议 2.4）
           _field(S.of(context).server, _server, ''),
           SizedBox(height: 10),
           Row(
@@ -1478,9 +1346,6 @@ class _OobePageState extends State<OobePage> {
             ),
           ),
           SizedBox(height: 18),
-          // 服务器这一步**可以完全不填**（留空 = 纯本地）。但底部那颗
-          // 「下一步」长得像「必须填完才能过」，重跑向导的人会卡在这里 ——
-          // 给一个大按钮明说可以跳过。
           SizedBox(
             width: double.infinity,
             height: 46,
@@ -1502,10 +1367,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  /// 「跳过服务器配置」：把三个输入框清空，再照常走下一步。
-  ///
-  /// 清空不是多余的：重跑向导时这三格回填的是上次存的值，只跳过不清空
-  /// 会变成「以为跳过了，其实地址还在」。留空就是不连接。
   void _skipServer() {
     _server.clear();
     _port.clear();
@@ -1513,7 +1374,6 @@ class _OobePageState extends State<OobePage> {
     _next();
   }
 
-  /// 第 7 步的二选一卡片（与筛选页那一组选中卡同一个观感）。
   Widget _linkCard({
     required String title,
     required String desc,
@@ -1574,9 +1434,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  // ─── 第 8 步：配置完成 ───
-  /// 最后一步做两件事：把刚才存下来的三样东西回读一次，再指一下接下来常用的
-  /// 三处地方。首次使用的人真正缺的是「然后呢」，而不是更多选项。
   Widget _done() {
     final s = S.of(context);
     final acnLink = _link == AppState.srcAcn;
@@ -1601,7 +1458,6 @@ class _OobePageState extends State<OobePage> {
             style: ts(12, c: C.slate, h: 1.6),
           ),
           SizedBox(height: 20),
-          // 回读：让用户确认向导真的写进了设置，而不是一路「下一步」到底
           SoftCard(
             padding: EdgeInsets.zero,
             child: Column(
@@ -1633,7 +1489,6 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  /// 完成页的回读行：左边是名目，右边是刚才存下来的值。
   Widget _sumRow(String label, String value) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),

@@ -11,20 +11,9 @@ import 'theme.dart';
 import 'tile_map.dart';
 import 'widgets.dart';
 
-/// ─── 分享位置：自由选点 / 选台站（私聊）───
-///
-/// 从私聊会话的输入栏「+ → 发送位置点」进入。两条路径分开、互不干扰：
-///   1. **自由选点** —— 在地图上点 / 拖任意位置取坐标（默认行为，永远可用）；
-///   2. **选择台站** —— 从底部「选择台站」进入**可搜索、可分页**的台站列表，
-///      挑一个台站把它**的位置**作为待发点（可选呼号会随帧标成台站卡片）。
-///
-/// 返回给调用方（[MessagesPage]）的是一对 `(纬度, 经度)` 与可选的分享呼号；
-/// 发送动作由调用方走既有的 [AppState.sendLocation]（带 ack 的单播），本页
-/// 不发报文 —— 它只是一个「取坐标」的浮层，不碰协议，职责单一。
 class LocationPickerPage extends StatefulWidget {
   final AppState state;
 
-  /// 私聊对象呼号（用于标题与「发送给 XX」按钮文案）。
   final String call;
 
   const LocationPickerPage({super.key, required this.state, required this.call});
@@ -42,16 +31,12 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   Offset _pan = Offset.zero;
   Size _size = Size.zero;
 
-  /// 当前选中的坐标（未选时为 null，发送按钮置灰）。
   (double, double)? _picked;
 
-  /// 选中的坐标若来自「选择台站」，记下该台站呼号（自由选点为 null）。
-  /// 返回给调用方后决定气泡样式（台站卡片 vs 普通位置点）。
   String? _pickedStation;
 
   MapType get _mapType {
     var t = mapTypeByName(widget.state.mapType);
-    // 与策略地图同一取舍：瓦片自绘层不支持矢量图源，退到卫星。
     if (t == MapType.vector || t == MapType.vector_positron) {
       t = MapType.gaode_sat;
     }
@@ -84,7 +69,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
       s.dy + c.dy - _size.height / 2 - _pan.dy,
     );
     final g = _proj.pxToLatLng(p, _zoom);
-    // 经度收进 [-180,180)：pan 不封顶，拖过整圈后会一路累加（见 [wrapLng]）
     if (_isGcj && widget.state.coordDatum != 'gcj') {
       final w = Gcj.gcjToWgs(g.$1, g.$2);
       return (w.$1, wrapLng(w.$2));
@@ -109,9 +93,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     }
   }
 
-  // ─── 交互 ───
 
-  /// 地图点击 = **自由选点**（永远有效，且会清掉「分享台站」标记）。
   void _onMapTap(Offset local) {
     setState(() {
       _picked = _screenToLatLng(local);
@@ -132,7 +114,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     });
   }
 
-  /// 从「选择台站」列表选中：用该台站坐标 + 呼号（渲染成台站卡片）。
   void _pickStation(Station s) {
     setState(() {
       _picked = (s.lat, s.lng);
@@ -162,7 +143,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     );
   }
 
-  // ─── 视图 ───
 
   @override
   Widget build(BuildContext context) {
@@ -293,7 +273,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     );
   }
 
-  /// 未选点时的操作提示（浮在地图上，不挡手势）。
   Widget _hintBar() {
     return Positioned(
       bottom: 168 + MediaQuery.of(context).padding.bottom,
@@ -429,12 +408,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   }
 }
 
-/// ─── 台站选择面板（可搜索 / 可分页）───
-///
-/// 台站动辄成百上千，一屏列不全，所以做成**独立整屏面板**：顶部搜索框、中间
-/// 分页列表（每页 [pageSize] 条）、底部页码 + 上/下页按钮（带文字，不做成
-/// 藏在角落的小箭头）。点一行即选中该台站（[Navigator.pop] 回传）；行尾
-/// 「详情」按钮可先看资料而不关闭本面板。
 class StationPickerSheet extends StatefulWidget {
   final AppState state;
   static const int pageSize = 20;
@@ -467,10 +440,8 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
           s.alias.toUpperCase().contains(q);
     }).toList();
     if (q.isNotEmpty) {
-      // 搜索命中：按呼号排序最直观
       list.sort((a, b) => a.call.compareTo(b.call));
     } else if (myLat != null && myLng != null) {
-      // 有定位：近 → 远
       list.sort((a, b) => haversine(myLat, myLng, a.lat, a.lng)
           .compareTo(haversine(myLat, myLng, b.lat, b.lng)));
     } else {
@@ -596,9 +567,7 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
                                 '${st.grid.isEmpty ? '' : '  ${st.grid}'}',
                                 style: mono(9, c: C.grey),
                               ),
-                              // 点整行 = 选中该台站坐标（回传给选点页）。
                               onTap: () => Navigator.pop(context, st),
-                              // 行尾「详情」= 先看台站资料（不关闭选择面板）。
                               trailing: GestureDetector(
                                 onTap: () => showModalBottomSheet<void>(
                                   context: context,
@@ -684,7 +653,6 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
   }
 }
 
-/// 选点标记 + 十字准星（浮层之上，不接手势）。
 class _PickPainter extends CustomPainter {
   final (double, double) picked;
   final Offset Function(double lat, double lng) toScreen;

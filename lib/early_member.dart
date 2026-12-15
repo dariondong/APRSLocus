@@ -11,15 +11,8 @@ import 'achievements.dart';
 import 'honor_wall_page.dart';
 import 'l10n/app_localizations.dart';
 
-/// ─── APRSlocus 荣誉徽章体系 ───
-/// 一个呼号可拥有多个称号徽章；徽章定义/授予/优先徽章均由官网 members.json 维护。
 const String kMembersJsonUrl = 'https://aprslocus.theez.top/members.json';
 
-/// 当前界面语言 → 荣誉/成就/赞助文案语言键（'zh' / 'zh-TW' / 'en'）。
-///
-/// 荣誉、成就、赞助墙的文案目前**只维护 zh / zh-TW / en 三套**（它们由
-/// members.json / sponsors.json 下发，不在 l10n 的 ARB 里）。
-/// 日语、印尼语等其它语言**统一使用英文**，而不是回落中文。
 String honorLangOf(BuildContext context) {
   final l = Localizations.maybeLocaleOf(context);
   if (l == null) return 'zh';
@@ -29,48 +22,31 @@ String honorLangOf(BuildContext context) {
         l.toString().toLowerCase().contains('tw');
     return tw ? 'zh-TW' : 'zh';
   }
-  // 只认 en；ja / id 等其余语言一律走英文
   return 'en';
 }
 const String kMemberCardBase = 'https://aprslocus.theez.top/member-card.html';
 
-/// 单个徽章
 class Honor {
   final String key;
-  /// 中文基准名（兼容旧调用与旧缓存；多语言请用 [labelOf]）
   final String label;
-  /// 中文基准描述（兼容旧调用与旧缓存；多语言请用 [descOf]）
   final String desc;
   final Color color;
   final IconData icon;
-  /// 在线定义可携带的图标名（members.json honors[].icon），无则按 key 映射
   final String? iconName;
-  /// 三语名称 / 描述（key: zh / zh-TW / en）。
-  /// 可选：未提供时 [labelOf] / [descOf] 回落到 [label] / [desc]（中文）。
   final Map<String, String>? labels;
   final Map<String, String>? descs;
-  /// 三语「获得条件」（key: zh / zh-TW / en），来自 members.json honors[].criteria。
-  /// 可选：未提供时 [criteriaOf] 返回空串，界面据此隐藏该行。
   final Map<String, String>? criteria;
 
   const Honor(this.key, this.label, this.desc, this.color, this.icon,
       {this.iconName, this.labels, this.descs, this.criteria});
 
-  /// 指定语言下的徽章名。
-  /// 回落顺序：该语言 → **英文** → 中文基准（ja/id 无专属文案时取英文）。
   String labelOf(String lang) => labels?[lang] ?? labels?['en'] ?? label;
 
-  /// 指定语言下的徽章描述。
-  /// 回落顺序：该语言 → **英文** → 中文基准。
   String descOf(String lang) => descs?[lang] ?? descs?['en'] ?? desc;
 
-  /// 指定语言下的「获得条件」（怎么拿到这枚徽章）。
-  /// 回落顺序与 [labelOf] / [descOf] 一致：该语言 → 英文 → 中文基准；
-  /// 三者都没有时返回空串（界面据此隐藏该行，而不是留一行空白）。
   String criteriaOf(String lang) =>
       criteria?[lang] ?? criteria?['en'] ?? criteria?['zh'] ?? '';
 
-  /// 图标名 → Material 图标（key 与 members.json honors[].icon 共用同一命名空间）
   static const Map<String, IconData> iconMap = {
     'kaishan': Icons.terrain_rounded,
     'developer': Icons.code_rounded,
@@ -79,19 +55,17 @@ class Honor {
     'firstFix': Icons.military_tech_rounded,
     'jadeGift': Icons.card_giftcard_rounded,
     'sower': Icons.eco_rounded,
-    'iSelfReliant': Icons.terminal_rounded, // 亲手编译
+    'iSelfReliant': Icons.terminal_rounded,
   };
 
   static IconData iconFor(String key) =>
       iconMap[key] ?? Icons.emoji_events_rounded;
 
-  /// 在线定义可带 icon 字段（可选）：映射表命中用之，未命中回退按 key 映射
   static IconData iconForName(String? name, String key) => name == null
       ? iconFor(key)
       : (iconMap[name] ?? iconFor(key));
 }
 
-/// 徽章全集本地兜底展示顺序（联网后以 members.json honors 键序优先）
 const List<String> kHonorOrder = [
   'kaishan',
   'developer',
@@ -103,8 +77,6 @@ const List<String> kHonorOrder = [
   'iSelfReliant',
 ];
 
-/// 当前全量展示顺序：优先在线定义键序（members.json honors 书写顺序），
-/// 未加载/缺失时回退本地 kHonorOrder；确保在线新增徽章无需发版即可上墙。
 List<String> get displayHonorKeys {
   final keys = <String>[];
   for (final k in _honorDefs.keys) {
@@ -116,9 +88,7 @@ List<String> get displayHonorKeys {
   return keys;
 }
 
-/// 默认徽章定义（联网兜底）
 final Map<String, Honor> _defaultHonorDefs = {
-  // 三语文案与官网 members.json 保持一致（离线兜底）
   'kaishan': const Honor('kaishan',
       '开山', '群山之始，你我曾一同点亮第一座灯塔；山高水长，此呼号为证。',
       Color(0xFFE67E22), Icons.terrain_rounded,
@@ -138,7 +108,6 @@ final Map<String, Honor> _defaultHonorDefs = {
         'en': 'Took part in the very early closed beta',
       },
       iconName: 'kaishan'),
-  // 三语文案与官网 members.json 保持一致（离线兜底）
   'developer': const Honor('developer',
       '开发人员', '以代码为桨、翻译为桥，一砖一瓦把 APRSlocus 推向更远的频率。',
       Color(0xFF1D6FF2), Icons.code_rounded,
@@ -158,7 +127,6 @@ final Map<String, Honor> _defaultHonorDefs = {
         'en': 'Contributed code, translations, or pull requests',
       },
       iconName: 'developer'),
-  // 三语文案与官网 members.json 保持一致（离线兜底）
   'earlyMember': const Honor('earlyMember',
       '早期成员', '在最朦胧的电波里守候回响，陪它从微弱信号长成清晰呼号。',
       Color(0xFFB08A34), Icons.workspace_premium_rounded,
@@ -178,7 +146,6 @@ final Map<String, Honor> _defaultHonorDefs = {
         'en': 'Took part in the early public beta',
       },
       iconName: 'earlyMember'),
-  // 三语文案与官网 members.json 保持一致（离线兜底）
   'mostBrain': const Honor('mostBrain',
       '最强大脑', '隐藏成就：于无声处托举算力洪流——为项目点亮超半数的光。',
       Color(0xFF0EA5C4), Icons.psychology_rounded,
@@ -198,7 +165,6 @@ final Map<String, Honor> _defaultHonorDefs = {
         'en': 'Provided more than 50% of the project\'s compute (hidden)',
       },
       iconName: 'mostBrain'),
-  // 三语文案与官网 members.json 保持一致（离线兜底）
   'firstFix': const Honor('firstFix',
       'FIRST FIX · 至高荣誉', 'APRSlocus 1.7.0 开放 —— 完成全部成就后向开发团队申请，获颁至高荣誉。',
       Color(0xFFC9A227), Icons.military_tech_rounded,
@@ -218,7 +184,6 @@ final Map<String, Honor> _defaultHonorDefs = {
         'en': 'Complete every achievement, then apply to the dev team',
       },
       iconName: 'firstFix'),
-  // 三语文案与官网 members.json 保持一致（离线兜底）
   'jadeGift': const Honor('jadeGift',
       '赠我以琼琚', '承君厚赠，藏之于心；唯有砥砺，以报清音。',
       Color(0xFF0EA5B7), Icons.card_giftcard_rounded,
@@ -238,7 +203,6 @@ final Map<String, Honor> _defaultHonorDefs = {
         'en': 'Gifted or sponsored the project',
       },
       iconName: 'jadeGift'),
-  // 三语文案与官网 members.json 保持一致（离线兜底）
   'sower': const Honor('sower',
       '播种', '在旷野埋下种子，等待遍地开花。',
       Color(0xFF2E9E5B), Icons.eco_rounded,
@@ -258,7 +222,6 @@ final Map<String, Honor> _defaultHonorDefs = {
         'en': 'Actively share APRSlocus on social media',
       },
       iconName: 'sower'),
-  // 三语文案与官网 members.json 保持一致（离线兜底）
   'iSelfReliant': const Honor('iSelfReliant',
       'i力更生', '不求现成的果实，亲手编译一粒种子，让它在苹果的园子里长成一座信标。',
       Color(0xFF8E8E93), Icons.terminal_rounded,
@@ -283,7 +246,6 @@ final Map<String, Honor> _defaultHonorDefs = {
 Map<String, Honor> _honorDefs = Map.of(_defaultHonorDefs);
 Map<String, List<String>> _honorsCache = {};
 Map<String, String> _primariesCache = {};
-/// 用户手动选择的默认徽章（key=基呼号）
 Map<String, String> _userPrimary = {};
 int _loadSeq = 0;
 
@@ -292,46 +254,25 @@ final ValueNotifier<int> memberListVersion = ValueNotifier<int>(0);
 String _base(String call) => call.trim().toUpperCase().split('-').first;
 String _norm(String s) => s.trim().toUpperCase();
 
-// ─── 启动时检测「新获授的账号荣誉」并弹庆祝动画 ───
-//
-// 背景：荣誉由官网 members.json（以及 firstfix.json）下发，推送即生效、无需发版。
-// 用户在别处被授予称号后再次打开软件，应当有一个「恭喜获得」的仪式感提示。
-//
-// 判定与去重的关键设计（**只按「本地有没有记录」决定弹不弹**）：
-//   * 用一条持久化快照（`honorSeenKeys`）记住「已弹过 / 已阅读」的荣誉。
-//   * 判定就是一次简单差集：`当前拥有 − 已阅读`。
-//       - 本地有记录 → 只弹这次比记录多出来的（之后新授予的荣誉）；
-//       - **本地无记录**（全新安装、老版本升级、或开发者清了记录）→ 已阅读视为
-//         空集 ⇒ 当前拥有的**全部**荣誉都会被当成"新"弹一遍。这是刻意的：
-//         **不区分新老用户** —— 谁本地没有记录，谁就直接看到自己已有的所有荣誉。
-//   * 一次新增多枚时：每枚弹一次，关闭一枚补下一枚（队列），不吞掉。
-//   * 记录在用户看完庆祝动画后落盘（`markHonorsSeen`）；开发者选项可清除它
-//     （`resetHonorSeen`）以便重新预览。
 final List<Honor> _pendingQueue = [];
 bool _honorSeenLoaded = false;
-bool _membersLoaded = false; // ensureMembersLoaded() 是否已读完本地缓存
+bool _membersLoaded = false;
 Set<String> _knownHonorKeys = {};
 String _myHonorCall = '';
 
-/// 设置「要检测谁的新荣誉」并读入已见过快照、立即尝试一次对比。
-/// 在 App 首次进入主页时调用。
 Future<void> setHonorCelebrationCall(String call) async {
   _myHonorCall = _base(call);
   await _loadKnownHonors();
   onHonorsUpdated();
 }
 
-/// 查看队首待弹项（不消费）。App 用它决定是否展示、展示哪一枚。
 Honor? peekPendingHonorCelebrations() =>
     _pendingQueue.isEmpty ? null : _pendingQueue.first;
 
-/// 消费队首待弹项（动画关闭后调用），使下一枚可继续弹出。
 void consumeCurrentHonorCelebration() {
   if (_pendingQueue.isNotEmpty) _pendingQueue.removeAt(0);
 }
 
-/// 读取上次记录的「已阅读荣誉」快照。键不存在 ⇒ 视为**空集**（没见过任何荣誉）
-/// —— 于是本地无记录的用户会把当前拥有的全部荣誉弹一遍（不区分新老）。
 Future<void> _loadKnownHonors() async {
   if (_honorSeenLoaded) return;
   _honorSeenLoaded = true;
@@ -348,7 +289,6 @@ Future<void> _loadKnownHonors() async {
   } catch (_) {}
 }
 
-/// 落盘「已阅读荣誉」快照（App 在用户看过庆祝动画后调用）。
 Future<void> markHonorsSeen(Iterable<String> keys) async {
   _knownHonorKeys = keys.where((e) => e.isNotEmpty).toSet();
   try {
@@ -357,8 +297,6 @@ Future<void> markHonorsSeen(Iterable<String> keys) async {
   } catch (_) {}
 }
 
-/// 清空「已阅读荣誉」记录（开发者选项）。下次判定时已阅读视为空集 ⇒
-/// 当前拥有的全部荣誉会重新弹一遍。
 Future<void> resetHonorSeen() async {
   _knownHonorKeys = {};
   _pendingQueue.clear();
@@ -368,10 +306,6 @@ Future<void> resetHonorSeen() async {
   } catch (_) {}
 }
 
-/// 纯函数：给定「当前拥有」与「已见过」，算出本次需要庆祝的新荣誉。
-/// 单独抽出来是为了可测（不碰 SharedPreferences / 网络）。
-/// **按展示顺序返回全部新增**（定义缺失的 key 跳过）—— 一次授予多枚时，
-/// App 会逐枚弹、关闭一枚补下一枚，不把其余吞掉。
 List<Honor> newHonorsToCelebrate(Set<String> owned, Set<String> seen) {
   final fresh = owned.difference(seen);
   if (fresh.isEmpty) return const [];
@@ -384,19 +318,12 @@ List<Honor> newHonorsToCelebrate(Set<String> owned, Set<String> seen) {
   return out;
 }
 
-/// 对比「当前拥有」与「已阅读」，算出新增荣誉并挂起待弹。
-/// 触发时机：[online] 表示本次是**在线** members.json 解析后触发；
-/// 也可能由 [setHonorCelebrationCall] 在进入主页时、或清除记录后调用一次。
 void _updateKnownHonors({bool online = false}) {
-  // 本地荣誉表还没读完就先不判（否则会把「还没读到」误当「没有任何荣誉」）。
   if (!_membersLoaded && !online) return;
   if (_myHonorCall.isEmpty || !_honorSeenLoaded) return;
   final owned = memberHonorKeys(_myHonorCall).toSet();
-  // 已阅读为空（无记录 / 刚清除）⇒ owned − {} = owned：全部荣誉都弹。
-  // 有记录 ⇒ 只弹这次比记录多出来的。不再区分新老用户、不再建基线。
   final fresh = newHonorsToCelebrate(owned, _knownHonorKeys);
   if (fresh.isEmpty) return;
-  // 去重：数据可能多次更新而「已阅读」要等用户关闭才记账，避免同一枚重复入队。
   final queued = _pendingQueue.map((h) => h.key).toSet();
   final toAdd = fresh.where((h) => !queued.contains(h.key)).toList();
   if (toAdd.isEmpty) return;
@@ -404,15 +331,12 @@ void _updateKnownHonors({bool online = false}) {
   memberListVersion.value++;
 }
 
-/// 本地或在线荣誉数据更新后调用：判断是否出现了新的已授予荣誉
 void onHonorsUpdated({bool online = false}) {
   try {
     _updateKnownHonors(online: online);
   } catch (_) {}
 }
 
-/// 开发者选项「清除已阅读荣誉」用：删掉记录并立即重算待弹。
-/// 若这批荣誉此前已阅读过，清除后会重新弹一遍（供预览/自测）。
 Future<void> resetHonorsAndRecheck() async {
   await resetHonorSeen();
   onHonorsUpdated(online: true);
@@ -481,7 +405,6 @@ List<String> memberHonorKeys(String call) {
   final base = _base(call);
   final got = _honorsCache[base] ?? const <String>[];
   final set = got.toSet();
-  // FIRST FIX：在线授勋名单命中即拥有（作为徽章展示/可选主页徽章）
   if (AchievementCenter.instance.isFirstFixHolder(base)) set.add('firstFix');
   return displayHonorKeys.where(set.contains).toList();
 }
@@ -500,7 +423,6 @@ List<({Honor honor, bool owned})> allHonorsWithState(String call) {
   ];
 }
 
-/// 用户手动选择的默认徽章 key；未选/无效返回 null
 String? userPrimaryKeyOf(String call) {
   final base = _base(call);
   final v = _userPrimary[base];
@@ -508,7 +430,6 @@ String? userPrimaryKeyOf(String call) {
   return null;
 }
 
-/// 设置用户默认展示徽章（仅可从未获得? 不：仅可从已获得中选择）
 Future<void> setUserPrimary(String call, String honorKey) async {
   final base = _base(call);
   if (!memberHonorKeys(call).contains(honorKey)) return;
@@ -520,7 +441,6 @@ Future<void> setUserPrimary(String call, String honorKey) async {
   } catch (_) {}
 }
 
-/// 默认展示徽章：用户选择 > member.json primary > 第一个已获
 Honor? primaryHonorOf(String call) {
   final keys = memberHonorKeys(call);
   if (keys.isEmpty) return null;
@@ -534,7 +454,6 @@ Honor? primaryHonorOf(String call) {
   return _honorDefs[keys.first];
 }
 
-/// 当前用户已获得的所有徽章对象（供选择器用）
 List<Honor> ownedHonorsOf(String call) => honorsOf(call);
 
 Color _parseColor(dynamic v) {
@@ -554,14 +473,12 @@ void _parseMembers(Map d) {
     final m = <String, Honor>{};
     hDefs.forEach((k, v) {
       if (v is Map) {
-        // 名称与描述都取三语（zh 为基准，缺失回落 zh）
         String pick(Map src, String lang, String fb) =>
             (src[lang] ?? fb).toString();
         final zh = pick(v, 'zh', k.toString());
         final dm = v['desc'];
         final dmap = dm is Map ? dm : const {};
         final descZh = pick(dmap, 'zh', '');
-        // 获得条件（members.json v44 起）；缺失时留空 map，界面自动隐藏该行
         final cm = v['criteria'];
         final cmap = cm is Map ? cm : const {};
         m[k.toString()] = Honor(k.toString(), zh, descZh,
@@ -588,7 +505,6 @@ void _parseMembers(Map d) {
       }
     });
     if (m.isNotEmpty) {
-      // 在线定义键序优先；本地兜底中未被覆盖的定义追加在尾部
       for (final e in _defaultHonorDefs.entries) {
         m.putIfAbsent(e.key, () => e.value);
       }
@@ -642,7 +558,6 @@ Future<void> refreshMembers() async {
       if (d is! Map) return;
       _parseMembers(d);
       memberListVersion.value++;
-      // 在线数据是新授予的唯一真源：解析完立刻对比快照，命中新增则挂起庆祝
       onHonorsUpdated(online: true);
       try {
         final p = await SharedPreferences.getInstance();
@@ -657,7 +572,6 @@ Future<void> refreshMembers() async {
 }
 
 Map<String, dynamic> _serializeDefs() => _honorDefs.map((k, h) => MapEntry(k, {
-      // 三语一并持久化，离线也能按界面语言显示
       'label': h.label,
       'labelZhTw': h.labelOf('zh-TW'),
       'labelEn': h.labelOf('en'),
@@ -727,7 +641,6 @@ Future<void> ensureMembersLoaded() async {
           }
         });
         if (dm.isNotEmpty) {
-          // 旧缓存可能缺新徽章定义；补本地兜底，保证新徽章离线也能显示
           for (final e in _defaultHonorDefs.entries) {
             dm.putIfAbsent(e.key, () => e.value);
           }
@@ -759,16 +672,14 @@ Future<void> openMemberCard(String call) async {
   } catch (_) {}
 }
 
-/// 入口：显示优先徽章（primary）图标+颜色，点击打开徽章墙面板。
 class HonorBadge extends StatelessWidget {
   final String call;
-  final String? symbol; // 用户当前 APRS 符号（用于荣誉墙头像）
+  final String? symbol;
   final String? symbolTable;
   const HonorBadge(this.call, {super.key, this.symbol, this.symbolTable});
 
   @override
   Widget build(BuildContext context) {
-    // 徽章来源：members.json 荣誉 + FIRST FIX 在线授勋，两处变更都刷新
     return ListenableBuilder(
       listenable: Listenable.merge(
           [memberListVersion, AchievementCenter.instance.version]),
@@ -790,7 +701,6 @@ class HonorBadge extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(ic, size: 14, color: col),
               const SizedBox(width: 4),
-              // 显示具体徽章名（可读性优先，不画成纯图标）
               Text(
                   pri?.labelOf(honorLangOf(context)) ??
                       AppLocalizations.of(context).badgeFallback,
@@ -807,7 +717,6 @@ class HonorBadge extends StatelessWidget {
   }
 
   void _showHonorWall(BuildContext context, String call) {
-    // 进入 App 内荣誉墙页面（徽章+成就），其中点具体徽章再跳官网徽章页
     Navigator.of(context).push(
       MaterialPageRoute(
           builder: (_) => HonorWallPage(call,
@@ -816,7 +725,6 @@ class HonorBadge extends StatelessWidget {
   }
 }
 
-/// 徽章墙面板：头部靠左大呼号，逐行徽章；已点亮徽章点击打开官网专属卡
 class _HonorWallSheet extends StatelessWidget {
   final String call;
   final ScrollController scrollCtrl;
@@ -872,7 +780,6 @@ class _HonorWallSheet extends StatelessWidget {
                 child: ValueListenableBuilder<int>(
                   valueListenable: AchievementCenter.instance.version,
                   builder: (context, _, _) {
-                    // 徽章行 + “成就”小节标题 + 成就行
                     final ach = AchievementCenter.instance;
                     return ListView(
                       controller: scrollCtrl,
@@ -910,9 +817,6 @@ class _HonorWallSheet extends StatelessWidget {
   }
 }
 
-/// 单行徽章（固定 72 高 icon 46 框，统一样式；点亮可点开专属卡）
-///
-/// 顶层函数没有 `context`，必须显式传入（否则 analyze 报 undefined_identifier）
 Widget _badgeTile(BuildContext context, String call, Honor h, bool owned) {
   final c = owned ? h.color : C.greyLight;
   final col = owned ? h.color : C.grey;
@@ -972,7 +876,6 @@ Widget _badgeTile(BuildContext context, String call, Honor h, bool owned) {
 }
 
 
-/// 成就行：已解锁点亮（图标+标题+说明），未解锁灰显锁
 Widget _achievementTile(
     BuildContext context, Achievement a, bool unlocked) {
   final lang = honorLangOf(context);

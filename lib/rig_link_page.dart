@@ -8,20 +8,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 电台控制（Hamlib / rigctld）──
-///
-/// 这条「链路」不传报文：它只发频率、模式、PTT 三类控制命令。所以它不在
-/// [AppState.enabledSources] 里，也没有「发射圆点」——设备页上它是一行
-/// 普通的开关，点整行进这一页。
-///
-/// 它与音频链路是**一体**的：音频要发报时，先由这里按下 PTT、切到发报频率，
-/// 播完再放开（`AudioLink.onTxKey` / `onTxUnkey`）。页面上的「发射 3 秒」
-/// 只是单测按键用的。
-///
-/// 为什么不链 libhamlib：那是 C 库，三个桌面平台各要打一份二进制；而 hamlib
-/// 自带的 `rigctld` 本来就是常驻进程，本地 TCP 说文本协议。用户自己起
-/// `rigctld -m <型号> -r <串口>`（Linux/macOS 一条 apt/brew 命令，Windows 用
-/// 官方 w64 包），地址填在这一页即可，换一台机器跑也照用。
 class RigLinkPage extends StatelessWidget {
   final AppState state;
   const RigLinkPage({super.key, required this.state});
@@ -42,7 +28,6 @@ class RigLinkPage extends StatelessWidget {
   }
 }
 
-/// rigctld 的地址、端口与读数，加上三个动作。
 class RigCards extends StatefulWidget {
   final AppState state;
   const RigCards({super.key, required this.state});
@@ -67,7 +52,6 @@ class _RigCardsState extends State<RigCards> {
 
   AppState get st => widget.state;
 
-  /// hamlib 的模式名（大写，就是 `rigctl` 里那几个）。
   static const _modes = <String>[
     'FM',
     'NFM',
@@ -100,7 +84,6 @@ class _RigCardsState extends State<RigCards> {
         text: st.rigLocalBaud > 0 ? '${st.rigLocalBaud}' : '');
     _localPort = TextEditingController(
         text: st.rigLocalPort > 0 ? '${st.rigLocalPort}' : '');
-    // 程序路径只有查过才知道：进来先找一次，为了那行「程序」不至于永远空着。
     unawaited(st.rigDaemon.locate().then((_) {
       if (mounted) setState(() {});
     }));
@@ -121,21 +104,18 @@ class _RigCardsState extends State<RigCards> {
     super.dispose();
   }
 
-  /// 频率读数：`145.640 MHz`；读不到写 `—`。
   String get _freqText {
     final hz = st.rigFreqHz;
     if (hz == null) return '—';
     return '${(hz / 1000000).toStringAsFixed(3)} MHz';
   }
 
-  /// 把输入框里的 MHz 换成 Hz。写错了不发命令（宁可什么都不做）。
   void _applyFreq() {
     final mhz = double.tryParse(_freq.text.trim().replaceAll(',', '.'));
     if (mhz == null || mhz <= 0) return;
     unawaited(st.rigSetFreq((mhz * 1000000).round()));
   }
 
-  /// 发射 3 秒后自动放开：这是测试 PTT 用的，不是给人一直按着上天的。
   void _pttOnce() {
     unawaited(st.rigSetPtt(true));
     _pttTimer?.cancel();
@@ -144,8 +124,6 @@ class _RigCardsState extends State<RigCards> {
     });
   }
 
-  /// 发报频率（MHz）：只存下来，真发报时由 `state` 切过去。
-  /// 清空就是「不动电台当前的频率」。
   void _applyTxFreq() {
     final txt = _txFreq.text.trim().replaceAll(',', '.');
     if (txt.isEmpty) {
@@ -157,7 +135,6 @@ class _RigCardsState extends State<RigCards> {
     st.setRigTxFreq((mhz * 1000000).round());
   }
 
-  /// 从 `rigctld -l` 的真实型号表里挑，免得用户抄错编号。
   Future<void> _pickModel(S s) async {
     final models = await st.rigDaemon.listModels();
     if (!mounted) return;
@@ -252,7 +229,6 @@ class _RigCardsState extends State<RigCards> {
     }
   }
 
-  /// 列出本机串口，省得用户背 COM 号 / ttyUSB 号。
   Future<void> _pickPort(S s) async {
     final ports = await st.rigDaemon.listPorts();
     if (!mounted) return;
@@ -302,7 +278,6 @@ class _RigCardsState extends State<RigCards> {
     );
   }
 
-  /// 手机 / 平板：本机 daemon 起不了，明确说清楚，别让用户以为坏了。
   Widget _desktopOnlyCard(S s) {
     return Column(children: [
       SettingsSectionCard(
@@ -315,10 +290,6 @@ class _RigCardsState extends State<RigCards> {
     ]);
   }
 
-  /// 本机 rigctld（安装包自带那份）的开关、型号与串口。
-  ///
-  /// 四格输入都不预填：型号编号、串口、鲍率、端口都是用户那台电台的事。
-  /// 端口写清 4532 是 hamlib 自己的默认值，算告诉而不是替他填。
   Widget _localCard(S s) {
     final err = _daemonErrorText(s);
     return Column(children: [
@@ -536,7 +507,6 @@ class _RigCardsState extends State<RigCards> {
     ]);
   }
 
-  /// 起不来的原因换成一句人话；没错就返回 null。
   String? _daemonErrorText(S s) {
     switch (st.rigDaemonError) {
       case RigDaemonError.none:
@@ -576,8 +546,6 @@ class _RigCardsState extends State<RigCards> {
           icon: Icons.cable_rounded,
           color: C.blue,
           children: [
-            // 本机那份 rigctld 在管这台电台时，地址与端口不由用户填：
-            // 回环地址与上卡里的端口就是它的，填了也不会用。
             if (st.rigLocalOn)
               SettingsRow2(s.rigAddr, st.rigAddr)
             else ...[
@@ -585,7 +553,6 @@ class _RigCardsState extends State<RigCards> {
                 s.rigAddr,
                 _host,
                 hint: s.rigAddrHint,
-                // 空着就是没配：与服务器地址同一个规矩，不预填任何地址。
                 badge: st.rigHost.trim().isEmpty ? s.oobeDoneUnset : null,
                 onChanged: st.setRigHost,
               ),

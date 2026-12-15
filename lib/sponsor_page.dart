@@ -6,19 +6,12 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 import 'widgets.dart';
-// honorLangOf：荣誉/成就/赞助共用同一套语言回落（ja/id → 英文）
 import 'early_member.dart';
 import 'material.dart';
 import 'settings_widgets.dart';
 
-/// 赞助与鸣谢页面（赞助名单从官网 sponsors.json 在线更新，离线用内置兜底）
 const String kSponsorsUrl = 'https://aprslocus.theez.top/sponsors.json';
 
-/// 一条赞助记录。
-///
-/// [name] / [desc] 是**中文基准**（兼容旧 sponsors.json 与旧调用）；
-/// [names] / [descs] 是可选的多语言覆盖（key: zh / zh-TW / en）。
-/// 荣誉与成就同理：**只维护 zh / zh-TW / en**，日语、印尼语等统一取英文。
 typedef SponsorItem = ({
   String kind,
   String name,
@@ -27,11 +20,9 @@ typedef SponsorItem = ({
   Map<String, String> descs,
 });
 
-/// 按语言取文案：该语言 → **英文** → 中文基准
 String sponsorText(Map<String, String> m, String base, String lang) =>
     m[lang] ?? m['en'] ?? base;
 
-/// 从 sponsors.json 的一项里取多语言字段（无则空表）
 Map<String, String> _langMap(Object? v) {
   if (v is Map) {
     return {
@@ -49,7 +40,6 @@ class SponsorPage extends StatefulWidget {
 }
 
 class _SponsorPageState extends State<SponsorPage> {
-  /// 在线赞助名单，默认内置（中文基准 + 可选多语言覆盖）
   List<SponsorItem> _sponsors = [
     (
       kind: 'group',
@@ -302,7 +292,6 @@ class _SponsorPageState extends State<SponsorPage> {
                 parsed.add((
                   kind: (it['kind'] as String?) ?? 'fav',
                   name: name,
-                  // 可选多语言字段（names / descs）；未提供则该语言走英文→中文基准
                   names: _langMap(it['names']),
                   desc: (desc as String?) ?? '',
                   descs: _langMap(it['descs']),
@@ -367,7 +356,6 @@ class _SponsorPageState extends State<SponsorPage> {
             ),
           ),
           const SizedBox(height: 28),
-          // ── 作者 ──
           _sectionHeader(S.of(context).author, Icons.school_rounded, C.blue),
           const SizedBox(height: 8),
           SoftCard(
@@ -388,7 +376,6 @@ class _SponsorPageState extends State<SponsorPage> {
             ),
           ),
           const SizedBox(height: 20),
-          // ── 赞助支持（在线更新） ──
           _sectionHeader(
             S.of(context).sponsorSupport,
             Icons.volunteer_activism_rounded,
@@ -409,23 +396,18 @@ class _SponsorPageState extends State<SponsorPage> {
             ),
           ),
           const SizedBox(height: 20),
-          // ── 赞助方式 ──
           _sectionHeader(
             S.of(context).sponsorMethods,
             Icons.paid_rounded,
             C.green,
           ),
           const SizedBox(height: 8),
-          // 赞赏声明（与用户协议 9.4 同一口径）：自愿、不换取功能、不退费、
-          // 未成年人需监护人同意。**放在二维码之前** —— 用户真要掏钱的地方就该
-          // 看到它，而不是只写在协议第九节里。
           SettingsHint(S.of(context).donateNotice, color: C.grey),
           const SizedBox(height: 4),
           SoftCard(
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                // 微信赞赏码（点击放大）
                 InkWell(
                   onTap: () => _showQr(
                     context,
@@ -501,7 +483,6 @@ class _SponsorPageState extends State<SponsorPage> {
                     ),
                   ),
                 ),
-                // 支付宝（占位说明）
                 Container(
                   padding: const EdgeInsets.all(14),
                   child: Row(
@@ -608,7 +589,6 @@ class _SponsorPageState extends State<SponsorPage> {
     );
   }
 
-  /// 弹出赞赏码大图
   void _showQr(BuildContext context, String asset, String title) {
     showDialog(
       context: context,

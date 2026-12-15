@@ -18,7 +18,6 @@ import 'story_page.dart';
 import 'material.dart';
 import 'contributors.dart';
 
-/// 彩蛋呼号 → 台词
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
@@ -28,26 +27,19 @@ class AboutPage extends StatefulWidget {
 
 class _AboutPageState extends State<AboutPage>
     with TickerProviderStateMixin {
-  /// 作者本人头像（随包携带：与「代码贡献」那块同一套思路 ——
-  /// avatars.githubusercontent.com 国内时通时不通，头像榜不能整屏首字母）。
   static const String _authorAvatarAsset = 'assets/avatars/dariondong.jpg';
 
-  /// 分享通道：Android 调用系统分享面板（ACTION_SEND）
   static const _shareChannel = MethodChannel('com.aprslocus/share');
 
-  /// 本机安装标识：与远程限制名单里比对的是**同一个值**（只在本机生成，不上传）
   String _deviceId = '';
 
-  /// 「代码贡献」名单：默认内置快照，打开页面时先用缓存、再按需从 GitHub 更新。
   List<Contributor> _contributors = Contributors.kSnapshot;
 
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// 分享文案
   String get _shareText => S.of(context).shareText;
 
-  /// 分享到系统：Android 弹系统分享面板，其他平台复制文案
   Future<void> _shareToSystem() async {
     if (_isAndroid) {
       try {
@@ -58,7 +50,6 @@ class _AboutPageState extends State<AboutPage>
     await _copyShareText();
   }
 
-  /// 复制分享文案到剪贴板
   Future<void> _copyShareText() async {
     await Clipboard.setData(ClipboardData(text: _shareText));
     if (!mounted) return;
@@ -72,7 +63,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 打开下载页（GitHub Releases）
   void _openDownload() {
     launchUrl(
       Uri.parse('https://github.com/dariondong/APRSLocus/releases'),
@@ -80,7 +70,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 分享面板
   void _showShareSheet() {
     showModalBottomSheet(
       context: context,
@@ -99,7 +88,6 @@ class _AboutPageState extends State<AboutPage>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 头部
                 Row(
                   children: [
                     Container(
@@ -135,7 +123,6 @@ class _AboutPageState extends State<AboutPage>
                   ],
                 ),
                 const SizedBox(height: 18),
-                // 分享到系统（仅 Android：调系统分享面板）
                 if (_isAndroid) ...[
                   _shareOption(
                     icon: Icons.send_rounded,
@@ -149,7 +136,6 @@ class _AboutPageState extends State<AboutPage>
                   ),
                   const SizedBox(height: 10),
                 ],
-                // 复制分享文案
                 _shareOption(
                   icon: Icons.copy_rounded,
                   color: C.blue,
@@ -161,7 +147,6 @@ class _AboutPageState extends State<AboutPage>
                   },
                 ),
                 const SizedBox(height: 10),
-                // 打开下载页
                 _shareOption(
                   icon: Icons.download_rounded,
                   color: C.orange,
@@ -230,12 +215,8 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// Hero 底图视差量（0~240，随滚动量变化）
   final ValueNotifier<double> _heroScroll = ValueNotifier<double>(0);
 
-  // ─── 封面彩蛋：点一下抖一下 → 翻面 → 把那一页故事递过来 ───
-  // 抖动（damped 正弦）与翻牌各占一个控制值；`_flipped` 是逻辑上的「已翻面」。
-  // 翻牌过程因为要按角度换内容（正面/背面），所以自己 setState，不用 AnimatedBuilder。
   late final AnimationController _shakeCtrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
@@ -248,11 +229,6 @@ class _AboutPageState extends State<AboutPage>
   Timer? _storyTimer;
   Offset _eggPos = Offset.zero;
 
-  /// 点击封面：**一次点击就是一次激活** —— 抖一下，翻过面，接着把那一页故事
-  /// 递过去（[_activateHeroEgg]）。
-  ///
-  /// 这里原本是「点一下，等 5 秒再翻面」。等待只会让人以为点坏了：那 5 秒里
-  /// 屏幕一动不动，谁也看不出这是彩蛋还是卡住了。现在翻牌动画一走完就走。
   void _heroTapped() {
     if (_flipped) {
       _unflipHeroEgg();
@@ -263,12 +239,6 @@ class _AboutPageState extends State<AboutPage>
     _activateHeroEgg();
   }
 
-  /// 翻到背面 → 等翻牌动画走完 → 打开那一页故事（[openStory]：能内嵌的平台在
-  /// 应用内整屏翻开，不能的交给浏览器）。
-  ///
-  /// 为什么还留着这 0.72 秒：先让人看见「翻过来了」，再把故事递过去；一点就走
-  /// 的话，抖动与翻面这两下就白做了。这期间再点一次（[_unflipHeroEgg]）会把
-  /// 这次打开取消掉。
   void _activateHeroEgg() {
     final box = context.findRenderObject() as RenderBox?;
     if (box != null) _eggPos = box.size.center(Offset.zero);
@@ -285,7 +255,6 @@ class _AboutPageState extends State<AboutPage>
   }
 
   void _unflipHeroEgg() {
-    // 翻回正面 = 放弃这次彩蛋，顺带取消还没打开的那一页
     _storyTimer?.cancel();
     _storyTimer = null;
     HapticFeedback.selectionClick();
@@ -294,13 +263,11 @@ class _AboutPageState extends State<AboutPage>
     });
   }
 
-  /// 抖动位移：0→6px 的正弦衰减，只在每次点击后的 0.7 秒里跑。
   static double _shakeOffset(double t) {
     if (t <= 0) return 0;
     return sin(t * pi * 9) * 6.0 * (1 - t);
   }
 
-  // ─── 粒子动画 ───
   AnimationController? _ctrl;
   final List<_Particle> _particles = [];
   Offset _particleCenter = Offset.zero;
@@ -376,12 +343,9 @@ class _AboutPageState extends State<AboutPage>
   @override
   void initState() {
     super.initState();
-    // 取一次本机安装标识。为什么要放在能看到的地方：被限制的人只会看到拦截页，
-    // 而"想核对 / 想申诉"的人得先能看到它 —— 支持往来里我们只认这个值。
     Blacklist.deviceId().then((v) {
       if (mounted && v.isNotEmpty) setState(() => _deviceId = v);
     });
-    // 「代码贡献」名单：先用缓存/快照把界面填上，再按需（6 小时内不重复）拉 GitHub。
     unawaited(_loadContributors());
     _ctrl =
         AnimationController(
@@ -410,9 +374,6 @@ class _AboutPageState extends State<AboutPage>
     super.dispose();
   }
 
-  /// 拉一次「代码贡献」名单：先把缓存填上，再按需（6 小时内不重复）从 GitHub 更新。
-  ///
-  /// 失败不做事 —— 界面继续用内置快照（见 lib/contributors.dart 的类注释）。
   Future<void> _loadContributors() async {
     final cached = await Contributors.cached();
     if (!mounted) return;
@@ -425,35 +386,23 @@ class _AboutPageState extends State<AboutPage>
     }
   }
 
-  /// 「代码贡献」一行的文案：GitHub 账号 → (呼号, 贡献内容)。
-  ///
-  /// 已知账号在这里配好 —— 改名单时**两边一起改**（GitHub 账号 + 呼号 / 贡献）；
-  /// 没登记过的新贡献者显示账号 + 通用「贡献代码」：名字已经由 GitHub 自动带出来，
-  /// 不会漏人，只是文案朴素一点。
   static (String, String) _contributorMeta(S t, String login) {
     switch (login.toLowerCase()) {
-      // nimenhagg：PR #1 英文界面；#29 / #30 WLAN 电台直连与泛化型号支持。
       case 'nimenhagg':
         return (
           'BD3QID',
           '${t.codeContributionIcomLan} · ${t.codeContributionI18n}',
         );
-      // Liyuchen0118：PR #7 Docs / i18n zh-TW（繁中翻譯）。
       case 'liyuchen0118':
         return ('BA4UAX', t.codeContributionZhTw);
-      // ju1c3rSH：PR #10 协议页支持繁體中文（繁中翻譯）。
       case 'ju1c3rsh':
         return ('BA7KSM', t.codeContributionTranslation);
-      // xaxovo：PR #2 设置页 UI 统一；#4 / #5 BG2HCB 彩蛋；#34 清零更新通道。
       case 'xaxovo':
         return ('清零（BG2HCB）', t.settingsContribCodeOptimization);
-      // FengziLeo：PR #11 位置报文数据扩展与独立状态报文。
       case 'fengzileo':
         return ('BH7GZB', t.codeContribution);
-      // zhwb187：PR #38 UTF-8 / GBK 自动识别。
       case 'zhwb187':
         return ('BG7PFE', t.codeContributionEncoding);
-      // guanzi008：PR #41 UV-K10 Pro 的 BLE 订阅与原生 0x02E1 解包。
       case 'guanzi008':
         return ('guanzi008', t.codeContributionK10);
       default:
@@ -461,8 +410,6 @@ class _AboutPageState extends State<AboutPage>
     }
   }
 
-  /// 名单展示顺序：已知贡献者按固定顺序（与 GitHub 上出现先后一致，不会因为
-  /// 提交数变化而跳来跳去），新账号按提交数从多到少接在后面。
   List<Contributor> _orderedContributors() {
     const known = [
       'nimenhagg',
@@ -486,11 +433,6 @@ class _AboutPageState extends State<AboutPage>
     return out..addAll(rest);
   }
 
-  /// 一位贡献者一行（GitHub 头像版）：头像 + 呼号 + 贡献内容。
-  ///
-  /// 头像走 `avatars.githubusercontent.com`（GitHub 的 `avatar_url`）；拉不到时
-  /// 退回「账号首字符」的色块 —— 离线 / 被墙都不该让这一行空成灰条。
-  /// 清零（BG2HCB）保留长按彩蛋。
   Widget _contributorRow(S t, Contributor c) {
     final (call, role) = _contributorMeta(t, c.login);
     final row = Container(
@@ -534,17 +476,10 @@ class _AboutPageState extends State<AboutPage>
     return row;
   }
 
-  /// 头像：40 的圆，加载中 / 失败都先给首字符色块（不闪白）。
-  /// 头像：**已知账号优先用随包资源**（国内网络下 avatars.githubusercontent.com
-  /// 时通时不通，若只走网络就会整屏首字母）；没有随包头像的新贡献者走网络，
-  /// 再失败才退回首字符色块。
   Widget _contributorAvatar(Contributor c) {
     const size = 40.0;
     final fallback = _initialAvatar(c, size);
     final local = Contributors.localAvatarOf(c.login);
-    // 头像只有 40 逻辑像素：解码时按 3 倍密度裁，别把整张原图读进内存。
-    // （Image(image:) 没有 cacheWidth 参数，要包一层 ResizeImage ——
-    //   Image.network/asset 的 cacheWidth 只是它的语法糖。）
     final int cache = (size * 3).round();
     final ImageProvider? provider = local != null
         ? ResizeImage(AssetImage(local), width: cache)
@@ -569,7 +504,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 首字符色块：颜色按账号散列固定（同一账号每次都是同一种颜色）。
   Widget _initialAvatar(Contributor c, double size) {
     final name = c.login.trim();
     final ch = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
@@ -602,7 +536,6 @@ class _AboutPageState extends State<AboutPage>
     if (msg == null) return;
     HapticFeedback.mediumImpact();
     if (call == 'BG7OSL' || call == 'BG2HCB') {
-      // 图片彩蛋：OSL 袋鼠 / BG2HCB 专属
       final eggAsset = call == 'BG7OSL'
           ? 'assets/osl.png'
           : 'assets/bg2hcb.jpg';
@@ -651,7 +584,6 @@ class _AboutPageState extends State<AboutPage>
       }
       return;
     }
-    // 弹提示框
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -680,7 +612,6 @@ class _AboutPageState extends State<AboutPage>
         ],
       ),
     );
-    // 粒子从屏幕中央爆发
     final box = context.findRenderObject() as RenderBox?;
     if (box != null) {
       _fireParticles(box.size.center(Offset.zero));
@@ -707,17 +638,12 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 整页内容。
-  ///
-  /// 拆出来是因为 Hero 有自己的入场动画与视差，跟下面这堆静态分节混在一起
-  /// 之后，`build` 一眼看不到结构。
   Widget _buildBody(BuildContext context) {
     final t = S.of(context);
     return Stack(
       children: [
         NotificationListener<ScrollNotification>(
           onNotification: (n) {
-            // 只把滚动量喂给底图视差，不 setState：整页不重建
             _heroScroll.value = n.metrics.pixels.clamp(0.0, 240.0);
             return false;
           },
@@ -738,7 +664,6 @@ class _AboutPageState extends State<AboutPage>
                         _profileCard(context),
                         const SizedBox(height: 22),
 
-                        // ── 代码贡献 ──
                         _sectionHeader(
                           t.codeContributions,
                           Icons.code_rounded,
@@ -749,19 +674,14 @@ class _AboutPageState extends State<AboutPage>
                           padding: EdgeInsets.zero,
                           child: Column(
                             children: [
-                              // 名单**从 GitHub 拉**（见 lib/contributors.dart）：拉到
-                              // 就用 GitHub 的，拉不到（离线 / 被墙 / 限流）用内置快照。
-                              // 新 PR 合并后不用再改这里 —— 名单会自己长出来。
                               for (final c in _orderedContributors())
                                 _contributorRow(t, c),
-                              // 说明来源：避免「为什么这里没有我」的疑问。
                               Padding(
                                 padding:
                                     const EdgeInsets.fromLTRB(14, 10, 14, 2),
                                 child: Text(t.codeContributionsSource,
                                     style: ts(11, c: C.grey, h: 1.5)),
                               ),
-                              // 再给一个 GitHub 上的完整入口（头像版 / 提交数）。
                               _linkRow(
                                 icon: Icons.code_rounded,
                                 label: t.codeContributions,
@@ -774,7 +694,6 @@ class _AboutPageState extends State<AboutPage>
                         ),
                         const SizedBox(height: 22),
 
-                        // ── 开源与许可（原「开源致谢」+「许可证声明」并成一节） ──
                         _sectionHeader(
                           t.ossLicenseSection,
                           Icons.favorite_rounded,
@@ -793,9 +712,6 @@ class _AboutPageState extends State<AboutPage>
                                 url:
                                     'https://github.com/dariondong/APRSLocus/blob/main/LICENSE',
                               ),
-                              // 随包发的第三方程序与全部依赖包的许可。
-                              // Hamlib 那行是必须的：Windows 安装包里带着它的
-                              // rigctld（GPL），GPL 要求把出处与许可写清楚。
                               _linkRow(
                                 icon: Icons.settings_remote_rounded,
                                 label: t.ossHamlib,
@@ -836,8 +752,6 @@ class _AboutPageState extends State<AboutPage>
                         ),
                         const SizedBox(height: 22),
 
-                        // ── 地图数据来源（**不止高德**：国内高德/腾讯/百度 +
-                        // 天地图 + 国际 OSM/CARTO/Esri/OpenTopo，各图源都要写清楚）──
                         _sectionHeader(
                           t.mapSourcesTitle,
                           Icons.map_rounded,
@@ -848,7 +762,6 @@ class _AboutPageState extends State<AboutPage>
                           padding: EdgeInsets.zero,
                           child: Column(
                             children: [
-                              // 品牌名保留原文（商标），右侧放域名，点击进官网
                               _linkRow(
                                 icon: Icons.map_outlined,
                                 label: 'Amap',
@@ -905,7 +818,6 @@ class _AboutPageState extends State<AboutPage>
                                   style: ts(11, c: C.grey, h: 1.5),
                                 ),
                               ),
-                              // 版权声明本身是法律文本，按各图源要求原样保留
                               Padding(
                                 padding:
                                     const EdgeInsets.fromLTRB(14, 2, 14, 12),
@@ -922,7 +834,6 @@ class _AboutPageState extends State<AboutPage>
                         ),
                         const SizedBox(height: 22),
 
-                        // ── 致谢名单（测试成员 + AI 算力 + 赞助入口并成一节） ──
                         _sectionHeader(
                           t.creditsSection,
                           Icons.group_rounded,
@@ -939,8 +850,6 @@ class _AboutPageState extends State<AboutPage>
                                     const EdgeInsets.fromLTRB(14, 14, 14, 0),
                                 child: Text(t.testMembers, style: ts(11, c: C.grey)),
                               ),
-                              // 标签 → 呼号胶囊：8 → 11（胶囊本身有 6 的上下内边距，
-                              // 8 会让它看起来黏在标签下面）
                               Padding(
                                 padding:
                                     const EdgeInsets.fromLTRB(14, 11, 14, 12),
@@ -964,7 +873,6 @@ class _AboutPageState extends State<AboutPage>
                                   children: [
                                     Text(t.aiSupport, style: ts(10.5, c: C.greyLight)),
                                     const SizedBox(height: 8),
-                                    // **与上面测试成员同一套呼号胶囊**。
                                     Wrap(
                                       spacing: 8,
                                       runSpacing: 8,
@@ -1016,7 +924,6 @@ class _AboutPageState extends State<AboutPage>
                         ),
                         const SizedBox(height: 22),
 
-                        // ── 伙伴 ──
                         _sectionHeader(
                           t.partners,
                           Icons.handshake_rounded,
@@ -1035,9 +942,6 @@ class _AboutPageState extends State<AboutPage>
                         const SizedBox(height: 28),
                         const SizedBox(height: 22),
 
-                        // ── 本机安装标识 ──
-                        // 放在这里而不是只放拦截页：被限制的人才会看到拦截页，
-                        // 而"想核对 / 想申诉"的人必须先能**看到**它。
                         _sectionHeader(t.blId, Icons.fingerprint_rounded, C.blue),
                         const SizedBox(height: 12),
                         SoftCard(
@@ -1065,7 +969,6 @@ class _AboutPageState extends State<AboutPage>
             ],
           ),
         ),
-        // ─── 粒子层 ───
         if (_showParticles)
           IgnorePointer(
             child: CustomPaint(
@@ -1081,17 +984,12 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 封面：常态是 [_heroFront]，点击触发彩蛋后翻到背面 [_heroBack]。
-  ///
-  /// 翻牌用透视 + 绕 Y 轴旋转；转过 90° 时把内容换成背面并再做一次水平镜像，
-  /// 背面的文字才不会左右反着显示。抖动只作用在最外层位移上，不影响旋转。
   Widget _heroCard(BuildContext context) {
     return LayoutBuilder(
       builder: (ctx, cons) {
         final h = _heroHeightFor(cons.maxWidth);
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          // 点一次抖一次、翻面，然后打开那一页故事；翻到背面后再点一下翻回正面
           onTap: _heroTapped,
           child: SizedBox(
             height: h,
@@ -1128,7 +1026,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 封面背面（彩蛋）：深色卡片 + 一句「保持好奇心」。
   Widget _heroBack(BuildContext context) {
     final t = S.of(context);
     return DecoratedBox(
@@ -1151,7 +1048,6 @@ class _AboutPageState extends State<AboutPage>
         borderRadius: BorderRadius.circular(26),
         child: Stack(
           children: [
-            // 两团柔光，给纯深色底一点层次（不引新 token，用白低透明度）
             Positioned(
               top: -50,
               right: -40,
@@ -1194,7 +1090,6 @@ class _AboutPageState extends State<AboutPage>
                 ),
               ),
             ),
-            // 提示可以点回正面（不给文案，省一个 l10n 键）
             Positioned(
               left: 0,
               right: 0,
@@ -1220,10 +1115,6 @@ class _AboutPageState extends State<AboutPage>
     ),
   );
 
-  /// 封面正面：实景照片 + 玻璃质感标题（[_heroCard] 未翻转时显示）。
-  ///
-  /// 高度随宽度走（[_heroHeightFor]）：底图是 3:2，固定高度在桌面宽屏下会被
-  /// `cover` 裁得只剩中间一条，山峰就切出去了。
   Widget _heroFront(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
@@ -1263,7 +1154,6 @@ class _AboutPageState extends State<AboutPage>
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // 底图：随滚动轻微视差（放大 12% 留出位移余量）
                     AnimatedBuilder(
                       animation: _heroScroll,
                       builder: (_, __) => Transform.scale(
@@ -1271,22 +1161,7 @@ class _AboutPageState extends State<AboutPage>
                         child: Transform.translate(
                           offset: Offset(0, -_heroScroll.value * 0.035),
                           child: Image.asset(
-                            // 封面照片由 BA4JLD 提供（飞机：西部航空 A320）。
                             'assets/about_hero.jpg',
-                            // **永远 cover**：不让底图两侧留空。
-                            //
-                            // 早先的超宽屏分支用 `BoxFit.contain`（怕裁掉主体），
-                            // 但卡片高度有 300 的上限、而容器宽到 600 —— 也就是
-                            // 「容器比例 2.0 > 图片比例 1.5」在任何 ≥600 宽的屏幕上
-                            // 都成立，于是**每次**都走 contain：照片缩成中间一条，
-                            // 两侧各空 75px。后果在横屏最明显 —— Logo 那张玻璃卡
-                            // 坐在左边空白上（用户报的「logo 背景没有完全填充」）。
-                            //
-                            // 改成 cover + `Alignment.center`：铺满整张卡，同时把
-                            // 飞机完整留在可视区（这张图主体在正中，顶对齐会切掉
-                            // 起落架；被裁掉的是画面最上/最下的纯天空）。
-                            // 视差把底图放大 12%（上下各多出 6%），足够容纳最大
-                            // 8.4px 的上移，不会露边。
                             fit: BoxFit.cover,
                             alignment: Alignment.center,
                             filterQuality: FilterQuality.medium,
@@ -1294,15 +1169,11 @@ class _AboutPageState extends State<AboutPage>
                         ),
                       ),
                     ),
-                    // 顶部压暗 + 底部渐隐：白字压在亮天空上也能读清
                     DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          // 底部要**尽早**压暗：标题落在 ~70% 高度，
-                          // 那里还压着明亮的山体，0.30 的白字根本立不住。
-                          // 因此从 55% 就开始起色，到 78% 已经够深。
                           colors: [
                             Colors.black.withValues(alpha: 0.26),
                             Colors.transparent,
@@ -1384,7 +1255,6 @@ class _AboutPageState extends State<AboutPage>
                         ],
                       ),
                     ),
-                    // 内侧极细描边：卡片与照片之间多一道光边
                     IgnorePointer(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
@@ -1406,16 +1276,12 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 名片卡：封面下方的一张小卡，把「身份 + 官网 + 分享」收在一处。
-  ///
-  /// 以前这三样拆成「作者」分节 + 一张独立的分享卡，一页光这两块就占两个分节；
   Widget _profileCard(BuildContext context) {
     final t = S.of(context);
     return Container(
       decoration: cardDeco(r: 20),
       child: Column(
         children: [
-          // 头部：呼号 · 名字（长按呼号仍是彩蛋）
           GestureDetector(
             onLongPress: () => _onEggTap('BG7LZQ'),
             child: Padding(
@@ -1447,7 +1313,6 @@ class _AboutPageState extends State<AboutPage>
               ),
             ),
           ),
-          // 分享入口：整行可点。分享只留这一处（右上角不再放重复的图标按钮）
           InkWell(
             onTap: _showShareSheet,
             child: Container(
@@ -1472,11 +1337,8 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 作者头像：44 的圆，外面一圈细边（与卡片描边同色），加载失败退回首字母。
   Widget _authorAvatar() {
     const size = 44.0;
-    // 内圈实际可用尺寸 = 44 - 2 * 1.5（描边内边距），fallback 按它给，
-    // 否则在 ClipOval 里会溢出（debug 下会报 overflow 斑马条）。
     final inner = size - 3;
     final fallback = Container(
       width: inner,
@@ -1507,10 +1369,8 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 名片卡右上角的小图标按钮（官网入口）
   Widget _iconChip({required IconData icon, required String url}) {
     return Tooltip(
-      // 只图标不带字，桌面端悬停能看出它指向哪
       message: url.replaceFirst(RegExp(r'^https?://'), '').replaceAll('/', ''),
       child: InkWell(
         borderRadius: BorderRadius.circular(11),
@@ -1529,7 +1389,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 赞助与鸣谢入口行（并进「致谢名单」卡）
   Widget _sponsorRow(BuildContext context) {
     final t = S.of(context);
     return InkWell(
@@ -1563,8 +1422,6 @@ class _AboutPageState extends State<AboutPage>
             ),
             const SizedBox(width: 10),
             Text(t.sponsors, style: ts(12, c: C.slate)),
-            // 值右对齐并允许省略：西语那版「查看作者与赞助详情」很长，
-            // 硬塞会直接撑出 RenderFlex 溢出条
             Expanded(
               child: Text(
                 t.viewSponsorDetails,
@@ -1582,12 +1439,10 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 页脚：法律声明 + 复制应用信息 + 摄影署名。
   Widget _footer(BuildContext context) {
     final t = S.of(context);
     return Column(
       children: [
-        // 一条细分割线收尾
         Container(height: 1, color: C.border),
         const SizedBox(height: 18),
         Text(
@@ -1604,7 +1459,6 @@ class _AboutPageState extends State<AboutPage>
         const SizedBox(height: 18),
         GestureDetector(
           onTap: () {
-            // 顺带带上本机安装标识：用户报问题时复制一次就带全了
             final info = t.appInfoText(AppState.appVersion) +
                 (_deviceId.isEmpty ? '' : '\n${t.blId}: $_deviceId');
             Clipboard.setData(ClipboardData(text: info));
@@ -1636,8 +1490,6 @@ class _AboutPageState extends State<AboutPage>
           ),
         ),
         const SizedBox(height: 22),
-        // 摄影署名（与关于页 Hero 底图对应）：照片换了，署名跟着换 ——
-        // 关于页只在页脚保留这一处，不在封面上再压一条重复的。
         Text(
           '封面摄影 · BA4JLD',
           textAlign: TextAlign.center,
@@ -1647,20 +1499,9 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  // ── 组件 ──
 
-  /// Hero 封面的高度。
-  ///
-  /// 底图是 3:2（1280×853），容器高度按宽度推：手机竖屏（~360 宽）大约
-  /// 232；平板/桌面（≥600 宽）给到 300 封顶。
   double _heroHeightFor(double w) => (w * 0.64).clamp(196.0, 300.0);
 
-  /// 玻璃质感。
-  ///
-  /// 这里**故意不做真模糊**：`BackdropFilter` 每帧都要把背后的照片离屏重画
-  /// 一遍（见 lib/material.dart 顶部关于模糊代价的说明），而 Hero 底图还带
-  /// 视差动画，套上去等于每帧多一次全层 saveLayer。半透明白 + 顶部高光 +
-  /// 一道细描边在照片上已经足够像玻璃，代价为零。
   Widget _glassBox({
     required Widget child,
     double radius = 14,
@@ -1690,7 +1531,6 @@ class _AboutPageState extends State<AboutPage>
   Widget _sectionHeader(String title, IconData icon, Color c) {
     return Row(
       children: [
-        // 淡色底托 + 彩色图标，比光秃秃一个图标更成体系
         Container(
           width: 24,
           height: 24,
@@ -1703,16 +1543,11 @@ class _AboutPageState extends State<AboutPage>
         const SizedBox(width: 8),
         Text(title, style: ts(13, w: FontWeight.w800)),
         const SizedBox(width: 10),
-        // 右侧细横线：把标题和内容一条条串起来
         Expanded(child: Container(height: 1, color: C.border)),
       ],
     );
   }
 
-  /// 本机安装标识：短显示 + 点一下复制**全值**。
-  ///
-  /// 不整条显示的原因：32 位十六进制在窄屏上必然溢出（西语那版标签还长），
-  /// 而这里要的是"一眼认得出、点一下能复制走"，不是给人念的。
   Widget _idRow(BuildContext context) {
     final short = _deviceId.isEmpty
         ? '…'
@@ -1720,8 +1555,6 @@ class _AboutPageState extends State<AboutPage>
               '${_deviceId.substring(_deviceId.length - 6)}';
     return InkWell(
       onTap: _copyId,
-      // 长按 = 切换**本地白名单**（本机豁免远程限制）。在拦截页长按是"解封"，
-      // 这里长按是同一个开关 —— 否则一旦豁免就再也回不去，没法再自测封禁。
       onLongPress: _toggleLocalExempt,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1749,7 +1582,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 复制本机安装标识（申诉时把它发给我们即可核对）
   Future<void> _copyId() async {
     if (_deviceId.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: _deviceId));
@@ -1764,10 +1596,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 长按安装标识 → 切换本地白名单（本机豁免远程限制）。
-  ///
-  /// 按要求**不给任何提示**（静默切换）。在拦截页长按是"解封"，这里长按是同一个开关 ——
-  /// 否则一旦豁免就再也回不去，没法再自测封禁。
   Future<void> _toggleLocalExempt() async {
     final on = await Blacklist.localExempt();
     await Blacklist.setLocalExempt(!on);
@@ -1851,13 +1679,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 伙伴行：站名 + 一句介绍。
-  ///
-  /// 为什么单开一行而不是复用 [_linkRow]：那些行的右边是「值」——短标签
-  /// （GPL-3.0、GitHub）。伙伴这一行要说的是**一个站 + 它的那句话**，
-  /// 塞进「左标签 + 右值」会把那句话挤成右边一小串。
-  ///
-  /// 用户明确要求那句描述**单独一行**：站名在上、描述在下，行尾一个外链箭头。
   Widget _partnerRow({
     required String name,
     required String desc,
@@ -1896,7 +1717,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 用户协议入口行（App 内页面，非外链）
   Widget _termsRow(BuildContext context) {
     return InkWell(
       onTap: () => Navigator.push(
@@ -1926,14 +1746,8 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 「开源与许可」卡顶部的 2×2 网格。
-  ///
-  /// 四个开源项原本是四行「图标 + 标题 + 说明」，白占四行高度；排成两列后高度
-  /// 减半，宽屏下也不至于每行只有几个字。
   Widget _ossGrid(BuildContext context) {
     final t = S.of(context);
-    // 两列等高：同一行的两格用 IntrinsicHeight 拉到一样高，长说明（例如
-    // 地图图源那一长串）不会把其中一格撑得比另一格高、也不会在窄屏溢出。
     Widget row(Widget left, Widget right) => IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1953,7 +1767,6 @@ class _AboutPageState extends State<AboutPage>
           _ossCell(
             icon: Icons.map_rounded,
             color: C.green,
-            // 实际用到的图源不止一家，说明里列全（官网链接见上一节）。
             title: t.osMapSources,
             desc: t.osMapSourcesDesc,
           ),
@@ -2033,7 +1846,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 测试成员呼号 chip（长按仍是彩蛋）
   Widget _memberChip(String call) {
     return GestureDetector(
       onLongPress: () => _onEggTap(call),
@@ -2059,7 +1871,6 @@ class _AboutPageState extends State<AboutPage>
     );
   }
 
-  /// 长按触发彩蛋的行
   Widget _eggRow(String label, String call) {
     return GestureDetector(
       onLongPress: () => _onEggTap(call),
@@ -2089,7 +1900,6 @@ class _AboutPageState extends State<AboutPage>
   }
 }
 
-// ─── 粒子效果 ───
 
 class _Particle {
   final Color color;
@@ -2121,7 +1931,7 @@ class _ParticlePainter extends CustomPainter {
     final opacity = (1.0 - p).clamp(0.0, 1.0);
     for (final pt in particles) {
       final dx = center.dx + pt.dx * p;
-      final dy = center.dy + pt.dy * p + 80 * p * p; // 重力
+      final dy = center.dy + pt.dy * p + 80 * p * p;
       final s = pt.size * (1.0 - p * 0.5);
       if (pt.emoji != null) {
         final tp = TextPainter(

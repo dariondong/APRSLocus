@@ -7,48 +7,20 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 本平台是否支持**应用内**嵌网页（B 站播放器这类 iframe 内容）。
-///
-/// Android / iOS / macOS 走 `webview_flutter`（Android WebView / WKWebView）。
-/// Web / Linux / **Windows** 没有可用的内嵌后端 → [WebEmbed] 回退成
-/// 「在浏览器打开」的卡片。
-///
-/// 为什么 Windows 不接 `webview_windows`：它的 WebView2 实现与当前
-/// Flutter / Visual Studio 工具链不兼容（CI 的 Windows 构建直接失败）。
-/// 为不拖垮 Windows 出包，这里只用官方 `webview_flutter`（它不支持 Windows）。
-///
-/// 旧版兼容：公告里的 `@video` 标记在不认识它的旧版本 app 里只会显示成一行
-/// 普通文字（还会被 GFM 自动识别为链接），不会白屏、也不影响其它内容。
 bool get webEmbedSupported =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS);
 
-/// 内嵌网页（公告里的 `@video <url>` 用它）。
-///
-/// 不支持内嵌的平台**不显示空白**：给一张「在浏览器打开」的卡片兜底，
-/// 与项目其它「拿不到就如实说」的做法一致。
 class WebEmbed extends StatelessWidget {
   final String url;
 
-  /// 直接内嵌渲染的 HTML（可空）。给了它就优先用 [WebViewController.loadHtmlString]
-  /// 渲染 —— iOS 的 `WKWebView` **不支持**顶层 `data:` URL，用 loadRequest 会白屏，
-  /// 故内嵌内容走 html 字符串这条稳的路。[url] 仍保留给「在浏览器打开」兜底。
   final String? html;
   final double height;
 
-  /// 圆角半径。[height] 传 `double.infinity`（整页内嵌）时一般传 0。
   final double radius;
 
-  /// 内嵌内容建好之后回传控制器（可空）。
-  ///
-  /// 给**需要在离开这一页之前跟页面说话**的地方用：故事页自带背景音乐，退栈前
-  /// 要先把它按停（见 `story_page.dart`）。[WebViewController] 本身没有
-  /// `dispose()`，`WebViewWidget` 也只管渲染 —— 「页面里的状态」（声音、定时器）
-  /// 得由调用方自己收拾。多数调用方用不到，保持 null。
-  ///
-  /// 注意：它是在 [_MobileEmbed] 的 `initState` 里被调用的，**回调里不要 setState**。
   final void Function(WebViewController controller)? onCreated;
 
   const WebEmbed({
@@ -73,7 +45,6 @@ class WebEmbed extends StatelessWidget {
   }
 }
 
-/// 统一的圆角外壳（内嵌内容不允许溢出圆角）
 class _EmbedFrame extends StatelessWidget {
   final Widget child;
   final double height;
@@ -93,7 +64,6 @@ class _EmbedFrame extends StatelessWidget {
   }
 }
 
-/// Android / iOS / macOS：webview_flutter
 class _MobileEmbed extends StatefulWidget {
   final String url;
   final String? html;
@@ -132,12 +102,9 @@ class _MobileEmbedState extends State<_MobileEmbed> {
           },
         ),
       );
-    // 控制器先交出去，再开始加载：调用方（故事页）要在离开这一页之前用它把
-    // 页面里的声音按停。
     widget.onCreated?.call(_controller);
     final html = widget.html;
     if (html != null) {
-      // baseUrl 给一个合法 https 源，避免相对资源/编码在某些 WebView 上被判非法。
       _controller.loadHtmlString(html, baseUrl: 'https://theez.top/');
     } else {
       _controller.loadRequest(Uri.parse(widget.url));
@@ -152,7 +119,6 @@ class _MobileEmbedState extends State<_MobileEmbed> {
       child: Stack(
         children: [
           WebViewWidget(controller: _controller),
-          // 加载指示：整页内嵌时首帧是空白，给个转圈避免「看起来坏了」
           if (_loading)
             Positioned.fill(
               child: ColoredBox(
@@ -175,7 +141,6 @@ class _MobileEmbedState extends State<_MobileEmbed> {
   }
 }
 
-/// 不支持内嵌 / 初始化失败时的兜底：说明 + 在浏览器打开
 class _FallbackCard extends StatelessWidget {
   final String url;
   final double height;

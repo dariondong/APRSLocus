@@ -7,10 +7,6 @@ import 'subscriptions.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 订阅 ───
-///
-/// 三种口径：台站 / 中继 / 关键词（见 lib/subscriptions.dart）。
-/// 页面上半是规则，下半是命中记录；规则能开关也能删，记录可清空。
 class SubscriptionsPage extends StatefulWidget {
   final AppState state;
   const SubscriptionsPage({super.key, required this.state});
@@ -26,7 +22,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   bool _asPath = false;
   SubPacket _packet = SubPacket.all;
 
-  /// 换口径时把身份开关恢复成该口径的默认值
   void _applyKindDefaults(SubKind k) {
     _kind = k;
     _asSource = k != SubKind.digi;
@@ -39,7 +34,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
         SubPacket.message => l.subsPacketMessage,
       };
 
-  /// 规则行上那行小字：口径 · 身份 · 报文 · 命中数
   String _ruleSub(S l, SubRule r) {
     final bits = <String>[_kindLabel(l, r.kind)];
     if (r.kind != SubKind.keyword) {
@@ -55,7 +49,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   @override
   void initState() {
     super.initState();
-    // 进来就算看过了：设置页那行的小红点跟着清掉
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.state.markSubscriptionsRead();
     });
@@ -97,11 +90,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     );
   }
 
-  /// 加一条 / 改一条：口径 + 值 + 看它哪一面 + 哪类报文
-  ///
-  /// 「看它哪一面」是用户要的那层细节：同一个呼号，它**自己发的**信标说明它
-  /// 还活着，**经它中继**的信标说明它在中继链路上干活。两个开关都打开时两边
-  /// 都记，每条命中标清楚是哪一种。关键词口径没有身份，只有报文种类可挑。
   Future<void> _editSheet({SubRule? rule}) async {
     final st = widget.state;
     final s = S.of(context);
@@ -189,7 +177,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                           icon: Icons.cell_tower_rounded,
                           color: C.blue,
                           on: _asSource,
-                          // 两个都关掉就等于什么都收不到：最后一个不许关
                           onTap: () => setSheet(() {
                             if (_asSource && !_asPath) return;
                             _asSource = !_asSource;
@@ -255,7 +242,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     st.markSubscriptionsRead();
   }
 
-  /// 一枚可点的小胶囊：选中是实心底，未选中是浅底细边
   Widget _chip({
     required String label,
     IconData? icon,
@@ -358,7 +344,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               const SizedBox(height: 12),
               _notifyRow(s, st),
               const SizedBox(height: 14),
-              // ── 规则 ──
               if (rules.isEmpty)
                 SoftCard(
                   child: Column(
@@ -391,7 +376,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               const SizedBox(height: 12),
               _addRow(s),
               const SizedBox(height: 20),
-              // ── 命中记录 ──
               Row(
                 children: [
                   Icon(Icons.inbox_rounded, size: 14, color: C.slate),
@@ -437,7 +421,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
           const SizedBox(width: 10),
           Expanded(
             child: GestureDetector(
-              // 整条名字区域可点 = 改这一条（之前只能删掉重加）
               onTap: () => _editSheet(rule: r),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,9 +457,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     );
   }
 
-  /// 命中要不要弹到系统通知栏（默认开）。
-  ///
-  /// 命中记录不受它影响：关掉只是不弹通知，命中照旧记在下面。
   Widget _notifyRow(S s, AppState st) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
@@ -529,9 +509,6 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     );
   }
 
-  /// 一条命中是靠什么进来的：「发出 · 信标」「中继 · 消息」……
-  ///
-  /// 关键词口径没有身份，只写报文种类；升级前的老记录两个字段都没有，返回空。
   String _hitTag(S s, SubHit h, SubRule? rule) {
     final bits = <String>[];
     if (rule == null || rule.kind != SubKind.keyword) {

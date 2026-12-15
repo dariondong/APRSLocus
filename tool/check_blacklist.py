@@ -107,9 +107,10 @@ def main() -> int:
         if 'assets/blacklist.json' not in app:
             errors.append('lib/blacklist.dart 里找不到 `assets/blacklist.json` —— '
                           '应用取的地址与这份文件不一致')
-        # "失败放行"是设计要求（写错就会把所有人挡在门外），代码里必须有说明
-        if '失败放行' not in app:
-            errors.append('lib/blacklist.dart 里没有"失败放行"的说明 —— '
+        fetch_at = app.find('static Future<Blacklist?> fetch(')
+        fetch_seg = app[fetch_at:] if fetch_at >= 0 else ''
+        if fetch_at < 0 or 'catch (_) {\n      return null;' not in fetch_seg:
+            errors.append('lib/blacklist.dart 的 fetch 失败时没有返回 null（失败放行）—— '
                           '这条是安全底线（拉不到名单时绝不能不让人用）')
 
     if errors:

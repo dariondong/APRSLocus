@@ -1,28 +1,15 @@
 import 'dart:io';
 
-/// 桌面平台（dart:io 可用）的整机负载读数实现 —— 对外只经 `desktop_metrics.dart`。
-///
-/// 用途只有一个：随位置报文一起发出去（`CPU=42% MEM=63%`），让别人知道
-/// 这台「挂在电脑上的台站」现在还扛不扛得住。手机上不存在这个需求，调用方
-/// 只在桌面平台问它。
-///
-/// 做法是**不引第三方插件**：Linux 读 `/proc`，Windows 走 wmic（新系统上回退
-/// 到 PowerShell 的 CIM），macOS 走 `ps` 与 `vm_stat`。任何一步失败都返回
-/// null，报文里就少这两个字段 —— 宁可少发，也不发一个编出来的数字。
 class DesktopMetrics {
   DesktopMetrics._();
 
-  /// 本进程最近一次采样
   static ({int? cpu, int? mem})? latest;
 
-  /// 上次采样时间（节流用：信标间隔再密，也不该每次去开一个进程）
   static DateTime? latestAt;
 
-  /// 桌面平台才有意义；Web / 手机一律返回 false
   static bool get supported =>
       Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
-  /// 采样一次。[minGap] 之内的重复调用直接返回缓存，不再真的去读。
   static Future<({int? cpu, int? mem})?> refresh({
     Duration minGap = const Duration(seconds: 15),
   }) async {
@@ -52,10 +39,6 @@ class DesktopMetrics {
     return r;
   }
 
-  // ─── Linux ───
-  //
-  // `/proc/stat` 第一行是整机累计的 CPU 时间片，必须两次相减才有「使用率」；
-  // 所以第一次读不到比率（cpu 为 null），再等一小会儿读第二次。
   static ({int total, int idle})? _prevStat;
 
   static Future<({int? cpu, int? mem})?> _linux() async {
@@ -80,7 +63,7 @@ class DesktopMetrics {
             .map(int.parse)
             .toList();
         if (f.length < 4) return null;
-        final idle = f[3] + (f.length > 4 ? f[4] : 0); // idle + iowait
+        final idle = f[3] + (f.length > 4 ? f[4] : 0);
         return (total: f.fold<int>(0, (a, b) => a + b), idle: idle);
       } catch (_) {
         return null;
@@ -120,7 +103,6 @@ class DesktopMetrics {
     }
   }
 
-  // ─── Windows ───
   static Future<({int? cpu, int? mem})?> _windows() async {
     var cpu = await _wmicValue(['cpu', 'get', 'LoadPercentage', '/value'],
         'LoadPercentage');
@@ -135,7 +117,6 @@ class DesktopMetrics {
         mem = ((1 - free / total) * 100).round().clamp(0, 100);
       }
     }
-    // wmic 在 Windows 11 24H2 之后默认不再安装：退回 PowerShell 的 CIM
     if (cpu == null && mem == null) {
       final ps = await _powershell(
           r'$o=Get-CimInstance Win32_OperatingSystem;'
@@ -194,12 +175,10 @@ class DesktopMetrics {
     }
   }
 
-  // ─── macOS ───
   static Future<({int? cpu, int? mem})?> _macos() async {
     int? cpu;
     int? mem;
     try {
-      // ps 的 %cpu 是「相对一个核」的占用，除以核数才是整机利用率
       final ps = await Process.run(
         'sh',
         ['-c', "ps -A -o %cpu= | awk '{s+=\$1} END {printf \"%.0f\", s}'"],
@@ -221,7 +200,6 @@ class DesktopMetrics {
           return m == null ? 0 : int.parse(m.group(1)!);
         }
 
-        // 空闲 + 可回收（inactive）算「没在用」，与活动监视器的口径接近
         final free = pages('Pages free') + pages('Pages inactive');
         final pageSize = RegExp(r'page size of (\d+) bytes').firstMatch(text);
         final ps2 = pageSize == null ? 4096 : int.parse(pageSize.group(1)!);
@@ -229,7 +207,6 @@ class DesktopMetrics {
         if (used > 0) mem = (used / total * 100).round().clamp(0, 100);
       }
     } catch (_) {
-      // 一项失败就用另一项，全失败返回 null
     }
     if (cpu == null && mem == null) return null;
     return (cpu: cpu, mem: mem);

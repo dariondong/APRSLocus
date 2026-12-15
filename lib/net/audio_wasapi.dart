@@ -1,13 +1,3 @@
-/// Windows WASAPI 采集/播放后端。
-///
-/// 原生实现在 `windows/audio/wasapi_audio.cpp`，通过一个很小的 C ABI 暴露：
-/// 枚举端点、启动采集/播放、读写环形缓冲。Dart 侧只做三件事：
-///   1. 把设备名/端点 ID 转成 [AudioDevice]；
-///   2. 用 Timer 轮询 `al_read`，把 PCM16 交给 [AudioTransport.onPcm]；
-///   3. 把 `play()` 的 PCM 写进原生播放环形缓冲。
-///
-/// 不在 Dart 里手写 COM：IAudioClient/IMMDeviceEnumerator 的 vtable 调用
-/// 用 dart:ffi 写起来又长又脆，排错成本远高于多编一个 DLL。
 library;
 
 import 'dart:async';
@@ -20,7 +10,6 @@ import 'package:ffi/ffi.dart';
 
 import 'audio_base.dart';
 
-// ─── C ABI ───
 
 const int _alMaxName = 256;
 const int _alMaxId = 512;
@@ -101,7 +90,6 @@ class _WasapiApi {
   late final _LastErrorD lastError;
 }
 
-// ─── 后端 ───
 
 class WasapiAudio implements AudioTransport {
   _WasapiApi? _api;
@@ -120,7 +108,6 @@ class WasapiAudio implements AudioTransport {
   Timer? _playPoll;
   Pointer<Int16>? _readBuf;
 
-  /// 每次轮询最多读 2048 个样本（约 93ms @22050），给 10ms 定时器留足余量。
   static const int _pollFrames = 2048;
 
   _WasapiApi? get _lib {
@@ -132,7 +119,6 @@ class WasapiAudio implements AudioTransport {
       try {
         lib = DynamicLibrary.open('aprslocus_audio.dll');
       } catch (_) {
-        // flutter run 的 CWD 不一定是 exe 目录；按可执行文件位置再试一次。
         final exe = File(Platform.resolvedExecutable);
         lib = DynamicLibrary.open(
             '${exe.parent.path}${Platform.pathSeparator}aprslocus_audio.dll');
@@ -183,7 +169,6 @@ class WasapiAudio implements AudioTransport {
   @override
   bool get supportsLoopback => true;
 
-  /// 同步探测 DLL 是否可用（不启动任何流），供 UI/回退选择使用。
   bool get available => _lib != null;
 
   @override
@@ -235,7 +220,6 @@ class WasapiAudio implements AudioTransport {
   Future<List<AudioDevice>> listInputDevices() async {
     final api = _lib;
     if (api == null) return const [];
-    // loopback 采集的是“播放端点”（render），不是麦克风端点。
     return _enum(api, _loopback ? 1 : 0);
   }
 
@@ -271,7 +255,6 @@ class WasapiAudio implements AudioTransport {
           return;
         }
         if (n == 0) return;
-        // Windows 是小端；Int16 样本按字节原样交给 AFSK。
         final bytes = Uint8List.fromList(
           _readBuf!.cast<Uint8>().asTypedList(n * 2),
         );
@@ -321,8 +304,6 @@ class WasapiAudio implements AudioTransport {
         _emptySinceMs = 0;
         return;
       }
-      // 原生环形缓冲空了，设备里还剩最多 200ms；等一小会儿再报“播完”，
-      // 否则界面会在尾音还没发完时提前变回空闲。
       _emptySinceMs += 40;
       if (_emptySinceMs >= 280) {
         _playing = false;
@@ -382,7 +363,6 @@ class WasapiAudio implements AudioTransport {
   }
 }
 
-/// 名字字段是 `char[N]`（UTF-8，NUL 结尾），按字节读到 NUL 为止。
 String _cString(Array<Uint8> array, int max) {
   final bytes = <int>[];
   for (var i = 0; i < max; i++) {
@@ -393,8 +373,6 @@ String _cString(Array<Uint8> array, int max) {
   return utf8.decode(bytes, allowMalformed: true).trim();
 }
 
-/// 构造一个 WASAPI 后端；DLL 不存在时 [supported] 为 false。
 AudioTransport createWasapiAudio() => WasapiAudio();
 
-/// 仅用于诊断/测试：WASAPI 的采样上限常量。
 const int wasapiMaxPollFrames = WasapiAudio._pollFrames;

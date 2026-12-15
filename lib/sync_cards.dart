@@ -6,18 +6,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 云同步的几张卡（长在「APRSNETCN」链路页上）───
-///
-/// 用户先要「不要单独列成一页，归入服务器页」，又要「云端的东西都归到
-/// APRSNETCN 那一页」：数据存在哪台服务器上，就配在哪台服务器的页上，
-/// 换一台服务器本来也要重新登录（见 AppState.dropSyncSessionIfMoved）。
-///
-/// 这一组是可分离的：`AppFeature.cloudSync` 关掉之后整块不渲染，
-/// 定时同步与手动同步都不再发请求（见 AppState.cloudSyncOn）。
-///
-/// 三张卡各管一件事：①用谁的账号、同步什么、多久一次；②云端现在有多少；
-/// ③哪些设备登录着。云端备份的上传与取回留在「备份与恢复」页 —— 那边管
-/// 整份备份的预览与覆盖，两份东西放一个页面里只会让人分不清。
 class CloudSyncCards extends StatefulWidget {
   final AppState state;
   const CloudSyncCards({super.key, required this.state});
@@ -49,7 +37,6 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
     super.dispose();
   }
 
-  /// 失败原因一律回原因码，文案在这一层选。
   String _errText(S s, String code) {
     if (code == 'need-login') return s.syncNeedLogin;
     if (code == 'no-http') return s.syncNoWeb;
@@ -76,7 +63,6 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
         '${at.day.toString().padLeft(2, '0')} $hm';
   }
 
-  /// 服务端给的 ISO 时间（带偏移）→ `11-06 08:12` 这种短写法。
   String _short(String? iso) {
     if (iso == null || iso.length < 16) return '';
     return '${iso.substring(5, 10)} ${iso.substring(11, 16)}';
@@ -178,7 +164,6 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
     );
   }
 
-  /// 把某台设备踢掉：它下次同步就得重新登录。本机不在列表里给这个按钮。
   Future<void> _removeDevice(S s, String id) async {
     if (id.isEmpty) return;
     setState(() => _busy = true);
@@ -219,7 +204,6 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
     );
   }
 
-  /// ① 这一张：用谁的账号、同步什么、多久一次。
   Widget _syncCard(S s) {
     final logged = st.syncToken.isNotEmpty;
     return SettingsSectionCard(
@@ -228,13 +212,10 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
       icon: Icons.cloud_sync_rounded,
       color: C.blue,
       children: [
-        // 地址跟着「APRSNETCN」链路走，写出来让人看得见数据发去了哪台。
-        // 链路页没填地址就写「未填」，不拿任何内置地址顶上去。
         SettingsRow2(
           s.syncServer,
           st.syncBase.isEmpty ? s.oobeDoneUnset : st.syncBase,
         ),
-        // 明文这一条必须留着：口令与报文都会经过网络，用户有权先知道
         SettingsHint(s.syncPlainHint, color: C.orange),
         if (logged)
           SettingsRow2(
@@ -287,7 +268,6 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
     );
   }
 
-  /// 口令单独一行：`SettingsInput` 不带隐藏输入，而口令该遮着。
   Widget _passwordRow(S s) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
@@ -353,7 +333,6 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
     );
   }
 
-  /// ② 这一张：云端现在有什么，两个动手的按钮。
   Widget _dataCard(S s) {
     final ready = st.syncToken.isNotEmpty;
     final msgs = (_remote?['messages'] as Map?) ?? const {};
@@ -431,7 +410,6 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
     );
   }
 
-  /// ③ 这一张：哪些设备登录着。丢掉一台，它下次同步就得重新登录。
   Widget _devicesCard(S s) {
     final list = (_remote?['devices'] as List?) ?? const [];
     return SettingsSectionCard(

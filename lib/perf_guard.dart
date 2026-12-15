@@ -1,10 +1,3 @@
-/// 自动性能模式：用真实帧耗时判断「这台机器现在卡不卡」。
-///
-/// 不猜机型、不读内存：只看 Flutter 自己报的每帧耗时。
-/// 连续一窗帧里超过 8% 掉帧（>25ms）→ 进省电渲染（关磨砂/停脉冲），
-/// 之后连续 10 秒健康（平均 <13ms 且掉帧 <2%）→ 恢复。
-///
-/// 进入与恢复都带 30 秒冷却，避免在边界上反复横跳。
 class PerfGuard {
   static const int jankMs = 25;
   static const int healthyAvgMs = 13;
@@ -23,12 +16,7 @@ class PerfGuard {
   DateTime? _cooldownUntil;
   DateTime? _healthySince;
 
-  /// 喂一帧的总耗时（build + raster，毫秒）。
-  ///
-  /// 返回 true 表示状态翻转了（调用方需要重建界面）。
   bool add(double ms, DateTime now) {
-    // 明显不是正常帧：启动着色器编译、首帧、调试器暂停。不算数，
-    // 否则每次冷启动都会误判成「这台机器很卡」。
     if (!ms.isFinite || ms <= 0 || ms > 500) return false;
     final v = ms.round();
     _frames.add(v);

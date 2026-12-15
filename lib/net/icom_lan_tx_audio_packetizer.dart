@@ -1,8 +1,3 @@
-/// 发射音频分片（对应 mod 的 `session/Ic705TxAudioPacketizer.kt`）。
-///
-/// 把一段 12 kHz PCM 切成连续的音频包，并在**前面补 60 ms、后面补 60 ms**
-/// 静音：前面那段填满电台 DSP 的抖动缓冲（防欠载），后面那段保证最后一个
-/// 符号发得出去（防截尾）。尾部再补到整包边界。
 library;
 
 import 'dart:typed_data';
@@ -52,7 +47,6 @@ class IcomLanTxAudioPacketizer {
         remainder == 0 ? 0 : samplesPerPacket - remainder;
     final totalSamples = totalRawSamples + paddingNeeded;
 
-    // 前导/尾部静音都是 0，Int16List 默认即 0。
     final combined = Int16List(totalSamples);
     combined.setRange(primeSamples, primeSamples + samples.length, samples);
 

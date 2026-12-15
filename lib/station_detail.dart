@@ -31,7 +31,6 @@ class StationDetail extends StatefulWidget {
 class _StationDetailState extends State<StationDetail> {
   final _msg = TextEditingController();
 
-  /// 遥测图表时间范围（秒，0 = 全部）
   int _telSec = 1800;
   static const _telOptions = <(int, String)>[
     (600, '10m'),
@@ -47,7 +46,6 @@ class _StationDetailState extends State<StationDetail> {
     super.dispose();
   }
 
-  /// 按当前时间范围过滤遥测，返回 (速度点, 高度点)
   (List<_TrendPt>, List<_TrendPt>) _telData(Station s) {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final fromMs = _telSec > 0 ? nowMs - _telSec * 1000 : 0;
@@ -62,8 +60,6 @@ class _StationDetailState extends State<StationDetail> {
     return (speed, alt);
   }
 
-  /// 速度/高度变化图表卡片
-  /// APRS 遥测卡：有定义就显示名称/单位/换算值，没有定义就显示原始值。
   Widget _aprsTelemetryCard(AprsTelemetry t) {
     final l = S.of(context);
     final analog = <Widget>[];
@@ -249,7 +245,6 @@ class _StationDetailState extends State<StationDetail> {
             ],
           ),
           SizedBox(height: 8),
-          // 时间范围选择（单独一行，窄屏不溢出）
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -332,11 +327,6 @@ class _StationDetailState extends State<StationDetail> {
     ),
   );
 
-  /// 一行「标签 + 内容」：台站备注与状态报文各用它排一行。
-  ///
-  /// 标签是给「这是哪种报文」的，字号比正文小一档、灰一档，读的时候不会
-  /// 抢正文；两行的正文颜色也不同（备注灰、状态紫），扫一眼就能分开。
-  /// 标签宽度固定，两行的正文从同一条竖线开始。
   Widget _noteLine(String label, Widget value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,10 +344,6 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// 台站备注与状态报文：两种报文各占一行，整宽给足。
-  ///
-  /// 原来挤在呼号下面那一小列里，稍长一点的备注就折成四五行；现在按「设备
-  /// 识别」那张卡的形状单独成卡，一行说一种。
   Widget? _textCard(BuildContext context, Station s) {
     final note = (s.comment ?? '').trim();
     final status = (s.statusText ?? '').trim();
@@ -390,7 +376,6 @@ class _StationDetailState extends State<StationDetail> {
   @override
   Widget build(BuildContext context) {
     final s = widget.station;
-    // 对面如果报了卫星过境（信标备注里的 `OAS:`），位置卡里多一行
     final satInfo = SatQso.decode(s.comment);
     final pkt = widget.state.packets
         .where((p) => p.src == s.call)
@@ -398,14 +383,12 @@ class _StationDetailState extends State<StationDetail> {
         .toList();
     final telemetry = widget.state.telemetryFor(s.call);
 
-    // 同基础呼号的相关台站（含不同 SSID）
     final related =
         widget.state.stations
             .where((x) => x.baseCall == s.baseCall && x.call != s.call)
             .toList()
           ..sort((a, b) => a.call.compareTo(b.call));
 
-    // 内容超过屏幕高度时可滚动，不会溢出
     return FractionallySizedBox(
       heightFactor: 0.92,
       child: SafeArea(
@@ -420,7 +403,6 @@ class _StationDetailState extends State<StationDetail> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // 拖动指示条
                 Container(
                   margin: const EdgeInsets.only(top: 10),
                   width: 40,
@@ -436,7 +418,6 @@ class _StationDetailState extends State<StationDetail> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // 头部
                         Row(
                           children: [
                             SymbolBadge(s, size: 56),
@@ -459,11 +440,7 @@ class _StationDetailState extends State<StationDetail> {
                                           ls: -0.4,
                                         ),
                                       ),
-                                      // 用 effectiveStatus：超过 5 分钟未上报即显示离线，
-                                      // 避免标签一直停留在「在线」
                                       StatusBadge(s.effectiveStatus),
-                                      // 从哪条链路听来的：主链路、第二条链路、
-                                      // 电台接线，一台台站只留最后一条。
                                       SourceBadge(s.heardVia,
                                           remote: s.remote),
                                     ],
@@ -476,8 +453,6 @@ class _StationDetailState extends State<StationDetail> {
                                 ],
                               ),
                             ),
-                            // 台站操作：收藏 / 复制呼号 / 删除台站
-                            // 用可见的菜单入口，不依赖隐藏手势（长按等）
                             PopupMenuButton<String>(
                               icon: Icon(
                                 Icons.more_vert_rounded,
@@ -592,7 +567,6 @@ class _StationDetailState extends State<StationDetail> {
                             ),
                           ],
                         ),
-                        // 发送消息（详情面板最常用操作，置于头部之后，避免沉到页面底部）
                         Row(
                           children: [
                             Expanded(
@@ -649,16 +623,13 @@ class _StationDetailState extends State<StationDetail> {
                             ),
                           ],
                         ),
-                        // 台站荣誉徽章（该呼号在荣誉墙名单中时展示）
                         _honorRow(s.call),
-                        // 黄岩岛彩蛋：命中 BS7H 时在标准面板里追加「介绍 + 历史由来」网页卡
                         if (isHuangyanCall(s.call)) ...[
                           const SizedBox(height: 14),
                           const HuangyanIntroCard(),
                         ],
                         if (related.isNotEmpty) ...[
                           SizedBox(height: 14),
-                          // 相关台站（同基础呼号）
                           SoftCard(
                             padding: const EdgeInsets.all(12),
                             child: Column(
@@ -690,7 +661,6 @@ class _StationDetailState extends State<StationDetail> {
                                     for (final r in related)
                                       GestureDetector(
                                         onTap: () {
-                                          // 切换到相关台站的面板
                                           Navigator.pop(context);
                                           showModalBottomSheet(
                                             context: context,
@@ -751,7 +721,6 @@ class _StationDetailState extends State<StationDetail> {
                           ),
                         ],
                         SizedBox(height: 16),
-                        // 指标
                         Row(
                           children: [
                             Expanded(
@@ -784,22 +753,15 @@ class _StationDetailState extends State<StationDetail> {
                             ),
                           ],
                         ),
-                        // PHG（功率 / 天线高度 / 增益 / 方向）：报文里带了才出现。
-                        // 做成一张**独立小卡片**、四项各自带标签 —— 上一版是一行
-                        // 灰字（`4W · 6.1m · 2dB · omni`），不显眼也不好读。
                         if (AprsPhg.decode(s.comment ?? '') case final phg?) ...[
                           const SizedBox(height: 12),
                           _phgCard(S.of(context), phg),
                         ],
-                        // 标准 APRS 守听频率（AFRS / QSY）：备注里带了才出现。
-                        // 与 PHG 一样做成独立卡片 —— 频率是「能不能直接喊到他」
-                        // 的关键信息，不该埋在备注原文里。
                         if (OnAirInfo.decode(s.comment ?? '') case final air?) ...[
                           const SizedBox(height: 12),
                           _onAirCard(air),
                         ],
                         const SizedBox(height: 12),
-                        // 快捷操作（Wrap 自动换行，窄屏不溢出）
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -840,7 +802,6 @@ class _StationDetailState extends State<StationDetail> {
                               S.of(context).openInOvital,
                               () => _openOvital(s),
                             ),
-                            // 在线查询：QRZ（去 SSID 查基础呼号）/ aprs.fi（完整呼号）
                             _action(
                               Icons.badge_rounded,
                               S.of(context).lookupQrz,
@@ -855,7 +816,6 @@ class _StationDetailState extends State<StationDetail> {
                                 'https://aprs.fi/info/a/${s.call}',
                               ),
                             ),
-                            // APRS.tv：点击后弹面板再选「详情页 / 地图」
                             _action(
                               Icons.travel_explore_rounded,
                               S.of(context).aprsTv,
@@ -873,12 +833,10 @@ class _StationDetailState extends State<StationDetail> {
                             ),
                           ],
                         ),
-                        // 台站备注 / 状态文本（两种报文各一行）
                         if (_textCard(context, s) != null) ...[
                           SizedBox(height: 14),
                           _textCard(context, s)!,
                         ],
-                        // 设备识别信息（官方 tocalls 目的呼号识别）
                         if (_deviceCard(context, s) != null) ...[
                           SizedBox(height: 14),
                           _deviceCard(context, s)!,
@@ -965,7 +923,6 @@ class _StationDetailState extends State<StationDetail> {
                           _aprsTelemetryCard(telemetry),
                         ],
                         SizedBox(height: 16),
-                        // 位置信息
                         SoftCard(
                           padding: const EdgeInsets.all(14),
                           child: Column(
@@ -1010,7 +967,6 @@ class _StationDetailState extends State<StationDetail> {
                             ],
                           ),
                         ),
-                        // 转发路径（独立区块，箭头串联，中继台可点击跳转）
                         if (s.path != null && s.path!.isNotEmpty) ...[
                           SizedBox(height: 14),
                           SoftCard(
@@ -1053,7 +1009,6 @@ class _StationDetailState extends State<StationDetail> {
                           ),
                         ],
                         SizedBox(height: 14),
-                        // FMO 台站信息
                         if (s.fmo != null && s.fmo!.isNotEmpty) ...[
                           SoftCard(
                             padding: const EdgeInsets.all(14),
@@ -1131,7 +1086,6 @@ class _StationDetailState extends State<StationDetail> {
                           ),
                           SizedBox(height: 14),
                         ],
-                        // APRSlocus 专属信息（同款软件台站）
                         if (s.isAprslocusStation) ...[
                           SoftCard(
                             padding: const EdgeInsets.all(14),
@@ -1214,7 +1168,6 @@ class _StationDetailState extends State<StationDetail> {
                           ),
                           SizedBox(height: 14),
                         ],
-                        // 轨迹预览
                         SoftCard(
                           padding: const EdgeInsets.all(14),
                           child: Column(
@@ -1245,13 +1198,11 @@ class _StationDetailState extends State<StationDetail> {
                             ],
                           ),
                         ),
-                        // 速度 / 高度变化图表
                         if (s.telemetry.isNotEmpty) ...[
                           SizedBox(height: 14),
                           _trendChartCard(s),
                         ],
                         SizedBox(height: 14),
-                        // 最近数据包
                         if (pkt.isNotEmpty) ...[
                           Text(
                             S.of(context).recentPackets,
@@ -1269,8 +1220,6 @@ class _StationDetailState extends State<StationDetail> {
                                 color: C.bgSoft,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              // 原始报文整条折行显示。详情面板正是给人逐字核对
-                              // 报文的地方，省略号藏起来的恰好是要看的尾巴。
                               child: Text(
                                 p.raw,
                                 style: mono(10, c: C.slate),
@@ -1291,15 +1240,12 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// 设备识别信息卡：识别到官方设备（或可显示目的呼号）时展示。
-  /// 未识别返回 null（不占位）。
   Widget? _deviceCard(BuildContext context, Station s) {
     final dev = s.device;
     final toCall = (s.toCall ?? '').trim();
     final showCall = toCall.isNotEmpty &&
         toCall.toUpperCase() != 'APRS' &&
         toCall.toUpperCase() != 'BEACON';
-    // APRSlocus 同款软件台站已有专属信息卡，不再重复展示目的呼号
     final isSelf = (s.aprslocus?.isNotEmpty ?? false);
     if (dev == null && (!showCall || isSelf)) return null;
     final name = s.deviceName;
@@ -1361,14 +1307,6 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// APRS.tv 查看：先弹底部面板让用户选入口，再交给系统浏览器。
-  ///
-  /// 两个入口不是同一件事，所以不直接跳：
-  /// - `aprs.tv/info/<呼号>` —— 该台站的详情页
-  /// - `aprs.tv/?call=<呼号>` —— 在地图上定位该台站
-  ///
-  /// 呼号用**完整呼号（含 SSID）**，与 aprs.fi 一致；APRS 服务需要靠 SSID
-  /// 区分同一操作员的多个设备（如 `BG7ABC-9` 车载台 / `BG7ABC-7` 手持）。
   Future<void> _showAprsTvSheet(Station s) async {
     final loc = S.of(context);
     await showModalBottomSheet<void>(
@@ -1378,7 +1316,6 @@ class _StationDetailState extends State<StationDetail> {
         radius: 24,
         topOnly: true,
         child: Container(
-          // 不能加 const：C.white 是 static 字段（非常量）
           decoration: BoxDecoration(
             color: C.sheetFill,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1387,7 +1324,6 @@ class _StationDetailState extends State<StationDetail> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // 拖动指示条（与其他面板一致）
                 Container(
                   margin: const EdgeInsets.only(top: 10),
                   width: 40,
@@ -1442,7 +1378,6 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// APRS.tv 面板里的一行：图标 + 名称 + 实际链接（便于核对）
   Widget _aprsTvOption(
     BuildContext sheetCtx, {
     required IconData icon,
@@ -1451,7 +1386,6 @@ class _StationDetailState extends State<StationDetail> {
   }) {
     return InkWell(
       onTap: () {
-        // 先关面板再开外链：否则回来后仍停在这层面板上
         Navigator.pop(sheetCtx);
         _openUrl(url);
       },
@@ -1475,7 +1409,6 @@ class _StationDetailState extends State<StationDetail> {
                 children: [
                   Text(label, style: ts(13, w: FontWeight.w700)),
                   const SizedBox(height: 1),
-                  // 去掉 https:// 前缀，避免长 URL 被挤掉关键部分
                   Text(
                     url.replaceFirst('https://', ''),
                     maxLines: 1,
@@ -1492,7 +1425,6 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// 用系统浏览器打开外站查询链接（QRZ / aprs.fi / APRS.tv），失败提示
   Future<void> _openUrl(String url) async {
     try {
       final uri = Uri.parse(url);
@@ -1506,11 +1438,6 @@ class _StationDetailState extends State<StationDetail> {
     }
   }
 
-  /// 打开本机奥维互动地图并定位到台站。
-  ///
-  /// 奥维需要先在「设置 → 高级 → Web 第三方接口」里开启，默认监听
-  /// `127.0.0.1:57699`。连接失败时退回「复制坐标 + 明确提示」，而不是
-  /// 让按钮看起来没反应。
   Future<void> _openOvital(Station s) async {
     final ok = await openInOvital(s.lat, s.lng);
     if (!mounted) return;
@@ -1524,11 +1451,9 @@ class _StationDetailState extends State<StationDetail> {
   }
 
   Future<void> _openNavigation(Station s) async {
-    // 高德使用 GCJ-02 坐标，APRS 是 WGS-84，需转换
     final (gLat, gLng) = Gcj.wgsToGcj(s.lat, s.lng);
     final name = Uri.encodeComponent(s.call);
 
-    // 尝试启动一个 URI，成功返回 true
     Future<bool> tryLaunch(
       Uri uri, {
       LaunchMode mode = LaunchMode.externalApplication,
@@ -1538,7 +1463,6 @@ class _StationDetailState extends State<StationDetail> {
           await launchUrl(uri, mode: mode);
           return true;
         }
-        // 部分 ROM 忽略包可见性，直接尝试启动
         await launchUrl(uri, mode: mode);
         return true;
       } catch (_) {
@@ -1546,7 +1470,6 @@ class _StationDetailState extends State<StationDetail> {
       }
     }
 
-    // 1. 高德导航（androidamap scheme）
     final gaodeUri = Uri.parse(
       'androidamap://navi?sourceApplication=aprslocus'
       '&lat=${gLat.toStringAsFixed(6)}'
@@ -1554,7 +1477,6 @@ class _StationDetailState extends State<StationDetail> {
       '&poiname=$name&style=2&dev=0',
     );
     if (await tryLaunch(gaodeUri)) return;
-    // 1b. 高德路线规划（amapuri scheme 变体）
     final amapUri = Uri.parse(
       'amapuri://route/plan/?dname=$name'
       '&dlat=${gLat.toStringAsFixed(6)}'
@@ -1562,13 +1484,11 @@ class _StationDetailState extends State<StationDetail> {
     );
     if (await tryLaunch(amapUri)) return;
 
-    // 2. 系统地图
     final geoUri = Uri.parse(
       'geo:${s.lat},${s.lng}?q=${s.lat},${s.lng}($name)',
     );
     if (await tryLaunch(geoUri)) return;
 
-    // 3. 兜底：浏览器 OpenStreetMap
     final osmUri = Uri.parse(
       'https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lng}#map=16/${s.lat}/${s.lng}',
     );
@@ -1578,7 +1498,6 @@ class _StationDetailState extends State<StationDetail> {
     _toast(S.of(context).navigationUnavailable);
   }
 
-  /// 从台站备注推断 APRSlocus 信息（未走位置解析时兜底）
   Map<String, String> _aprslocusFromComment(Station s) {
     final map = <String, String>{S.of(context).software: 'APRSlocus'};
     final c = s.comment ?? '';
@@ -1599,7 +1518,6 @@ class _StationDetailState extends State<StationDetail> {
     }
     final bm = RegExp(r'Bat:(\d+)%', caseSensitive: false).firstMatch(c);
     if (bm != null) map[S.of(context).phoneBattery] = '${bm.group(1)}%';
-    // 高度/速度来自台站已解析字段（s.alt/s.speed 米、km/h）
     if (s.alt != null && s.alt! > 0) {
       map[S.of(context).altitude] = '${s.alt!.toStringAsFixed(0)}m';
     }
@@ -1609,7 +1527,6 @@ class _StationDetailState extends State<StationDetail> {
     return map;
   }
 
-  /// APRSlocus 信息：优先用解析后的结构化数据，缺失时从备注推断
   Map<String, String> _aprslocusEntries(Station s) {
     if (s.aprslocus != null && s.aprslocus!.isNotEmpty) {
       return s.aprslocus!;
@@ -1617,7 +1534,6 @@ class _StationDetailState extends State<StationDetail> {
     return _aprslocusFromComment(s);
   }
 
-  /// 台站荣誉徽章行：呼号命中荣誉名单时展示，点击进入荣誉墙
   Widget _honorRow(String call) {
     return ValueListenableBuilder<int>(
       valueListenable: memberListVersion,
@@ -1670,10 +1586,6 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// 台站操作菜单：收藏 / 复制呼号 / 删除台站
-  /// 「更多 → 分享台站」：选一个会话，把该台站的**坐标 + 呼号**作为一条位置
-  /// 消息发过去（走既有的 [AppState.sendLocation]，与私聊里的「发送位置点」同一
-  /// 套协议 —— APRS 位置点报文 + 呼号，接收端渲染成台站卡片）。
   Future<void> _shareStation(Station s) async {
     final st = widget.state;
     final loc = S.of(context);
@@ -1784,7 +1696,6 @@ class _StationDetailState extends State<StationDetail> {
       return;
     }
     if (action != 'delete') return;
-    // 先把文案与 messenger 取好，避免 await 之后再碰 context
     final loc = S.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
@@ -1817,16 +1728,13 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// 解析转发路径为跳段列表（可点击的真实中继台 vs 仅路径标识如 WIDE1-1）
   List<({String call, bool isClickable})> _pathHops(String path) {
     final hops = <({String call, bool isClickable})>[];
     for (final raw in path.split(',')) {
       var hop = raw.trim().replaceAll('*', '');
       if (hop.isEmpty) continue;
-      // IGate 确认标识：qAR:BG7XYZ / qAo / qAX，只保留冒号前的 qXX 作为标识
       final qm = RegExp(r'^(q[A-Z]+)[:_-]').firstMatch(hop);
       final base0 = hop.split(':').first.split('-').first.toUpperCase();
-      // 协议/路径标识（WIDE/TRACE/RELAY/TCPIP、qA 确认符、T2 节点、纯数字等）不可点击
       const skip = {
         'WIDE',
         'TRACE',
@@ -1845,7 +1753,6 @@ class _StationDetailState extends State<StationDetail> {
       };
       final isT2Node = base0.startsWith('T2');
       final isQConf = qm != null || base0.startsWith('QA');
-      // 纯数字 / 单字符路径段也视为标识
       final isNumeric = RegExp(r'^\d+$').hasMatch(base0);
       final isClickable =
           !skip.contains(base0) &&
@@ -1858,7 +1765,6 @@ class _StationDetailState extends State<StationDetail> {
     return hops;
   }
 
-  /// 构建转发路径可视化（箭头串联，中继台可点击）
   List<Widget> _buildPathHops(List<({String call, bool isClickable})> hops) {
     final widgets = <Widget>[];
     for (var i = 0; i < hops.length; i++) {
@@ -1912,7 +1818,6 @@ class _StationDetailState extends State<StationDetail> {
     return widgets;
   }
 
-  /// 点击路径中的中继台，跳转到该台站详情
   void _jumpToHop(String call) {
     final target = widget.state.stations
         .where((s) => s.call.toUpperCase() == call.toUpperCase())
@@ -1930,10 +1835,6 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// 标准 APRS 守听频率卡片（AFRS / QSY）：频率、模式、音调/偏移、附加参数。
-  ///
-  /// 只显示**解析成功**的标准段（[OnAirInfo.decode]），普通备注不硬猜；
-  /// 旧版 `OAF:` 标记也能解出来（兼容）。
   Widget _onAirCard(OnAirInfo air) {
     final l = S.of(context);
     return Container(
@@ -1962,7 +1863,6 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// PHG 卡片：一张橙色小卡，四项（功率 / 高度 / 增益 / 方向）各自带标签。
   Widget _phgCard(S l, ({int watts, int heightM, int gainDb, String dir}) phg) {
     return Container(
       width: double.infinity,
@@ -1995,7 +1895,6 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  /// PHG 卡片里的一格：上面小标签、下面加粗数值。
   Widget _phgCell(String label, String value) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2083,14 +1982,12 @@ class _TrackPainter extends CustomPainter {
 }
 
 
-/// 遥测图表数据点
 class _TrendPt {
   final DateTime time;
   final double value;
   const _TrendPt(this.time, this.value);
 }
 
-/// 速度/高度变化折线图（自绘，无第三方依赖）
 class _TrendPainter extends CustomPainter {
   final List<_TrendPt> data;
   final Color color;
@@ -2105,7 +2002,6 @@ class _TrendPainter extends CustomPainter {
     final plotW = w - padL - padR, plotH = h - padT - padB;
     if (plotW <= 0 || plotH <= 0) return;
 
-    // 数值范围
     var minV = data.map((d) => d.value).reduce((a, b) => a < b ? a : b);
     var maxV = data.map((d) => d.value).reduce((a, b) => a > b ? a : b);
     if (fromZero && minV > 0) minV = 0;
@@ -2121,7 +2017,6 @@ class _TrendPainter extends CustomPainter {
         (t.millisecondsSinceEpoch - t0) / tSpan * plotW + padL;
     double y(double v) => h - padB - (v - yMin) / (yMax - yMin) * plotH;
 
-    // 网格 + Y 轴刻度（3 段）
     final gridPaint = Paint()
       ..color = C.border.withValues(alpha: 0.6)
       ..strokeWidth = 0.6;
@@ -2140,7 +2035,6 @@ class _TrendPainter extends CustomPainter {
       tp.paint(canvas, Offset(padL - tp.width - 4, yy - tp.height / 2));
     }
 
-    // 时间轴标签：起止 HH:mm
     String fmt(int ms) {
       final d = DateTime.fromMillisecondsSinceEpoch(ms);
       final hh = d.hour.toString().padLeft(2, '0');
@@ -2158,7 +2052,6 @@ class _TrendPainter extends CustomPainter {
     )..layout();
     rightLabel.paint(canvas, Offset(w - padR - rightLabel.width, h - padB + 3));
 
-    // 折线
     final linePaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -2178,7 +2071,6 @@ class _TrendPainter extends CustomPainter {
     }
     canvas.drawPath(path, linePaint);
 
-    // 渐变填充（线下方淡色）
     final fillPath = Path.from(path)
       ..lineTo(x(data.last.time), h - padB)
       ..lineTo(x(data.first.time), h - padB)
@@ -2196,13 +2088,11 @@ class _TrendPainter extends CustomPainter {
         ).createShader(Rect.fromLTWH(0, padT, w, plotH)),
     );
 
-    // 数据点（稀疏绘制，避免过密）
     final step = (data.length / 40).ceil().clamp(1, 5).toInt();
     final dot = Paint()..color = color;
     for (var i = 0; i < data.length; i += step) {
       canvas.drawCircle(Offset(x(data[i].time), y(data[i].value)), 1.6, dot);
     }
-    // 最新值强调点
     final last = data.last;
     canvas.drawCircle(Offset(x(last.time), y(last.value)), 3.5, Paint()..color = color);
     canvas.drawCircle(

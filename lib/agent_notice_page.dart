@@ -4,15 +4,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 启用智能体前必须签署的「智能体使用告知」───
-///
-/// 为什么单独一份（而不是并进「数据与网络使用告知」）：两者风险不同。
-/// 连接服务器是「把位置/消息送上电波」，而智能体是「把对话内容发给第三方
-/// 大模型，并可读取本机数据、在授权后改动设置与发消息」。用户可能只想连服务
-/// 器、不想用智能体，或反之，所以各签各的。
-///
-/// 用**整页**而不是小弹窗：这是要读的内容，不是"随手点掉"的提示。不签也完全
-/// 可用 —— 软件其余功能（含手动连接服务器）都在，只是智能体开关保持关闭。
 class AgentNoticePage extends StatelessWidget {
   final AppState state;
   const AgentNoticePage({super.key, required this.state});
@@ -58,7 +49,6 @@ class AgentNoticePage extends StatelessWidget {
                 ),
               ),
             ),
-            // 同意才启用；暂不启用则保持关闭（两个按钮都能离开这一页 —— 不签不是死路）
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 8, 22, 18),
               child: Row(

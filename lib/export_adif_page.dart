@@ -13,11 +13,6 @@ import 'theme.dart';
 import 'widgets.dart';
 import 'material.dart';
 
-/// ADIF 导出页：勾选会话 → 生成 `.adi` 文件。
-///
-/// 只有**至少有一条消息**的会话才会列出 —— ADIF 的每条记录都要求 QSO_DATE /
-/// TIME_ON，而没有消息的会话（例如仅收藏、从未通联过的台站）拿不到通联时间，
-/// 硬导会产出时间错误的日志。所以这里直接不列，而不是列出来再失败。
 class ExportAdifPage extends StatefulWidget {
   final AppState state;
   const ExportAdifPage({super.key, required this.state});
@@ -33,10 +28,8 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
   bool _busy = false;
   String? _lastPath;
 
-  /// 导出选项（初值取用户上次的选择，改动即持久化）
   late AdifOptions _opts;
 
-  /// FREQ 输入框：文本是唯一真源，选项里的 freq 由它实时解析而来
   late final TextEditingController _freqCtrl;
   late final FocusNode _freqFocus;
   String _freqText = '';
@@ -49,8 +42,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     _opts = st.adifOptions;
     _freqText = _opts.freq ?? '';
     _freqCtrl = TextEditingController(text: _freqText);
-    // 落盘放在「失焦」而非每次按键：避免每敲一个字符就写一次
-    // SharedPreferences（预览是实时的，不依赖落盘）
     _freqFocus = FocusNode()
       ..addListener(() {
         if (!_freqFocus.hasFocus) st.setAdifOptions(_opts);
@@ -64,7 +55,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     super.dispose();
   }
 
-  /// FREQ 输入：实时同步进选项（格式无效时按「不写」处理，由 UI 提示）
   void _onFreqChanged(String v) {
     setState(() {
       _freqText = v;
@@ -72,18 +62,14 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     });
   }
 
-  /// 输入框有内容但格式非法 —— 此时禁用导出，避免静默丢弃用户填的频率
   bool get _freqInvalid =>
       _freqText.trim().isNotEmpty && Adif.normalizeFreq(_freqText) == null;
 
-  /// 改动选项：本地刷新 + 写回（下次进入仍是这套设置）
   void _setOpts(AdifOptions o) {
     setState(() => _opts = o);
     st.setAdifOptions(o);
   }
 
-  /// 预览用样本：优先取「已选中」的第一个，否则取列表第一条可导出会话。
-  /// 复用 _firstTimeOf* 与 Adif.record() —— 保证预览与真正写出的内容**完全同源**。
   AdifRecord? _sampleRecord() {
     final (groups, calls) = _exportables();
     for (final g in groups) {
@@ -107,13 +93,11 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     return null;
   }
 
-  /// 该单聊会话的首条消息时间（无消息返回 null）
   DateTime? _firstTimeOfCall(String call) {
     final c = call.toUpperCase();
     DateTime? t;
     for (final m in st.messages) {
       if (m.groupId != null) continue;
-      // 群呼号不算单聊
       final isGroup = st.chatGroups.any(
         (g) =>
             g.groupCall.toUpperCase() == m.to.toUpperCase() ||
@@ -126,7 +110,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     return t;
   }
 
-  /// 该群聊的首条消息时间（无消息返回 null）
   DateTime? _firstTimeOfGroup(String groupId) {
     DateTime? t;
     for (final m in st.messages) {
@@ -136,7 +119,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     return t;
   }
 
-  /// 该单聊会话的消息条数
   int _countOfCall(String call) {
     final c = call.toUpperCase();
     return st.messages.where((m) {
@@ -154,7 +136,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
   int _countOfGroup(String groupId) =>
       st.messages.where((m) => m.groupId == groupId).length;
 
-  /// 可导出的会话（有消息的）快照
   (List<ChatGroup>, List<String>) _exportables() {
     final groups = st.chatGroups
         .where((g) => _firstTimeOfGroup(g.id) != null)
@@ -167,9 +148,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
 
   int get _selCount => _selCalls.length + _selGroups.length;
 
-  /// 保存文本到用户可见位置。
-  /// - Android：原生通道写入「下载」目录（10+ 走 MediaStore，免存储权限）
-  /// - Windows / 其它桌面：写入「文档」目录
   Future<String?> _save(String filename, String content) async {
     if (kIsWeb) return null;
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -221,10 +199,8 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
       _toast(S.of(context).adifFreqInvalid);
       return;
     }
-    // 导出即落盘（用户可能直接退出而不触发失焦）
     st.setAdifOptions(_opts);
 
-    // 先把文案取好，避免 await 之后再碰 context
     final loc = S.of(context);
     setState(() => _busy = true);
     final text = Adif.encode(
@@ -243,16 +219,9 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
       _toast(loc.adifExportFailed);
       return;
     }
-    // 导出成功 → 弹出选择提示（复制路径 / 打开所在目录 / 完成）
     await _showExportDoneDialog(loc, path, records.length);
   }
 
-  /// 导出完成后的选择提示。
-  ///
-  /// 「打开所在目录」只在 Windows 提供：那里拿到的是真实文件路径，
-  /// 可用 `explorer /select,` 定位到文件。
-  /// Android 保存后在 MediaStore 里是相对路径（`Download/xxx.adi`），
-  /// 不是可定位的真实路径，所以不显示该按钮（避免点了没反应）。
   Future<void> _showExportDoneDialog(S loc, String path, int n) async {
     final canOpenFolder =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
@@ -300,7 +269,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     }
   }
 
-  /// Windows：在资源管理器中定位到刚导出的文件
   void _openFolder(String path) {
     try {
       Process.run('explorer', ['/select,', path]);
@@ -349,7 +317,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
                   _previewCard(s, sample),
                   const SizedBox(height: 12),
                 ],
-                // 群聊在前、单聊在后，与消息页会话列表顺序一致
                 for (final g in groups) _groupRow(s, g),
                 for (final p in calls) _callRow(s, p),
                 const SizedBox(height: 16),
@@ -505,7 +472,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     );
   }
 
-  /// 时间戳：`2026-09-12 13:15`
   String _fmt(DateTime t) {
     String p(int v) => v.toString().padLeft(2, '0');
     return '${t.year}-${p(t.month)}-${p(t.day)} ${p(t.hour)}:${p(t.minute)}';
@@ -545,9 +511,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     );
   }
 
-  // ─── 导出选项 ───
-  // 下拉框用空串当「不写」哨兵值：DropdownButton 规定 null 表示「未选择」，
-  // 所以 null 不能作为一个可选项传进去。
 
   List<String> get _modeItems => [for (final v in Adif.modeChoices) v ?? ''];
   List<String> get _bandItems => [for (final v in Adif.bandChoices) v ?? ''];
@@ -641,7 +604,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
               _opts.copyWith(mode: (v == null || v.isEmpty) ? null : v),
             ),
           ),
-          // SUBMODE 依附于 MODE：没有 MODE 时置灰（ADIF 不允许单独出现）
           _rowSwitch(
             title: s.adifSubModeAprs,
             value: _opts.subModeAprs && _opts.mode != null,
@@ -669,10 +631,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     );
   }
 
-  /// FREQ 行：输入框（MHz）+ 常用频率快选
-  ///
-  /// 只做「预设」而不是固定下拉 —— APRS 频率随地区与中继而异，
-  /// 写死列表一定会漏，所以预设只当快捷方式，任何时候都能手填。
   Widget _freqRow(S s) {
     final invalid = _freqInvalid;
     return Column(
@@ -760,7 +718,6 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     );
   }
 
-  /// 预览：直接调用 Adif.record()，与真正写出的内容同源（不是另写一套拼接）
   Widget _previewCard(S s, AdifRecord r) {
     return Container(
       padding: const EdgeInsets.all(14),

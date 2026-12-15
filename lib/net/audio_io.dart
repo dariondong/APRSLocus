@@ -7,10 +7,6 @@ import 'package:flutter/services.dart';
 import 'audio_base.dart';
 import 'audio_windows.dart';
 
-/// 平台实现（io 平台）：
-///   - Android / iOS：原生 AudioRecord + AudioTrack（MethodChannel + EventChannel）
-///   - Windows：dart:ffi 直调 winmm（见 audio_winmm.dart）
-///   - Linux / macOS：暂无实时后端 → 占位（上层用 WAV 文件模式）
 AudioTransport createAudioTransport(
     {AudioBackend backend = AudioBackend.auto}) {
   if (kIsWeb) return AudioStub();
@@ -25,15 +21,7 @@ AudioTransport createAudioTransport(
   }
 }
 
-/// ─── Android / iOS：原生实时音频 ───
-///
-/// Dart 侧不做任何 DSP（采样率换算/重采样也不做）—— 原生只负责
-/// 「按给定采样率采集 PCM16 交上来」和「把 PCM16 播出去」，
-/// AFSK 调制解调与 HDLC 帧定界都在 Dart 侧（lib/afsk.dart），
-/// 因此协议实现只有一份、可单元测试。
 class AudioNative implements AudioTransport {
-  // 设备选择只在 Windows（winmm）上有意义：Android/iOS 的音频路由由系统
-  // 决定，这四个成员是接口占位（见 net/audio_winmm.dart 的真实实现）。
   @override
   void setOutputDevice(int id) {}
 
@@ -105,7 +93,6 @@ class AudioNative implements AudioTransport {
         if (event is! Map) return;
         final type = event['type']?.toString();
         if (type == 'pcm') {
-          // 平台通道里 byte[] 映射为 Uint8List；两种都容错
           final raw = event['data'];
           if (raw is Uint8List) {
             onPcm?.call(raw);
@@ -209,9 +196,7 @@ class AudioNative implements AudioTransport {
   }
 }
 
-/// Linux / macOS 等无实时后端平台的占位实现
 class AudioStub implements AudioTransport {
-  // 占位（同上，见 AudioNative）
   @override
   void setOutputDevice(int id) {}
 

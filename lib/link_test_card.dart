@@ -9,23 +9,12 @@ import 'settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
 
-/// ─── 链路自检卡片（TNC / 音频共用）───
-///
-/// 为什么做成共用组件：两个射频来源的排查路径其实一样（协议 → 平台 → 权限 →
-/// 设备 → 收发），各写一份迟早出现「TNC 页能测、音频页不能测」这类不一致。
-///
-/// 使用方式：`LinkTestCard(state: st, source: LinkTestSource.tnc)`。
 enum LinkTestSource { tnc, audio }
 
 class LinkTestCard extends StatefulWidget {
   final AppState state;
   final LinkTestSource source;
 
-  /// 是否画卡片自带的标题栏（标题 / 副标题 / 图标）。
-  ///
-  /// 默认画。**嵌在别的卡片里时置 `false`**：设备页把它放进自己的
-  /// `SettingsFold`，那一层已经画过同一份标题与副标题 —— 两处都画，同一张卡上
-  /// 就会出现两遍「链路自检」标题与副标题（用户报的「链路自检出现相同元素」）。
   final bool showHeader;
 
   const LinkTestCard({
@@ -65,11 +54,9 @@ class _LinkTestCardState extends State<LinkTestCard> {
       } else {
         final t = st.tnc;
         r = r.plus(LinkDiag.protocolLoopbackTnc(l));
-        // TNC 传输层没有「后端」概念（KISS over 蓝牙/串口），用协议名标注即可
         r = r.plus(await LinkDiag.tncPlatform(l, t.supported, 'KISS'));
       }
     } catch (e) {
-      // 自检自身异常不应把界面卡在「测试中」
       r = r.plus(DiagItem(l.diagTitle, '$e', ok: false));
     }
     if (!mounted) return;
@@ -84,7 +71,7 @@ class _LinkTestCardState extends State<LinkTestCard> {
       final d = await getTemporaryDirectory();
       return d.path;
     } catch (_) {
-      return '/tmp'; // 桌面兜底；Android 上 getTemporaryDirectory 恒可用
+      return '/tmp';
     }
   }
 
@@ -111,7 +98,6 @@ class _LinkTestCardState extends State<LinkTestCard> {
     final l = AppLocalizations.of(context);
     final children = _children(l, _result);
     if (!widget.showHeader) {
-      // 嵌在外部折叠卡里：标题/副标题由外层给，这里只出正文。
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: children,
@@ -126,12 +112,7 @@ class _LinkTestCardState extends State<LinkTestCard> {
     );
   }
 
-  /// 卡片的正文：结果列表 + 两个按钮 + 两行提示。
-  ///
-  /// 与「有没有标题栏」无关，所以抽出来 —— 设备页（`showHeader: false`）与
-  /// 独立成卡的场景共用同一份正文，不会各写一遍而慢慢长歪。
   List<Widget> _children(AppLocalizations l, DiagResult? r) => [
-    // 结果列表（跑过才显示）
     if (r != null)
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
@@ -162,7 +143,6 @@ class _LinkTestCardState extends State<LinkTestCard> {
     else
       SettingsHint(l.diagHint),
     if (_isAudio) SettingsHint(l.audioLoopbackHint),
-    // 操作行：开始自检 + 测试发射
     Padding(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
       child: Row(children: [

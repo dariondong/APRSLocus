@@ -1,8 +1,3 @@
-/// 主题「导入的图片」的 Web 变体：浏览器里既没有可写的应用目录，
-/// 也没有可用的文件系统路径，所以一律「不支持」，由 UI 引导用户改用内置图标库。
-///
-/// 说明：本文件与 io 变体保持**完全一致的 API**（同名同签名），
-/// 这样 theme_store.dart 只关心「能不能用」，不需要写平台分支。
 library;
 
 import 'package:flutter/material.dart';
@@ -52,7 +47,6 @@ Future<String?> readImageBase64(String ref,
 
 Future<int> imageByteSize(String ref) async => 0;
 
-/// Web 版落不了盘，所以嵌入的图片一律丢弃（调用方据此提示「图片未随包导入」）
 Future<IconImageImportOutcome> storeEmbeddedImages(
   Map<String, String> base64ByName,
 ) async =>

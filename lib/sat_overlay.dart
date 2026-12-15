@@ -7,18 +7,6 @@ import 'satellite.dart';
 import 'state.dart';
 import 'widgets.dart';
 
-/// 卫星悬浮小窗（Android）。
-///
-/// 用途：打卫星时用户常会切到别的应用（地图、追踪软件），APRSlocus 退到后台。
-/// 这个小窗浮在**其他应用之上**，显示当前卫星、过境倒计时、方位/仰角、
-/// 多普勒修正后的上/下行，并提供一个「发信标」按钮 —— 不用来回切应用。
-///
-/// 原生侧：`SatOverlayService` + `WindowManager` 悬浮窗（SYSTEM_ALERT_WINDOW）。
-/// 本类只负责：权限、把 [AppState] 的实时读数推给原生、接收原生的发信标请求。
-///
-/// 显示内容可自定义（[AppState.miniItems]：速度 / 航向 / 高度 / 网格 / 电量 /
-/// 心率 / 发射倒计时），样式三档（[AppState.miniStyle]）。非卫星模式下，
-/// 过境那两行由原生收起，只显示状态与自定义读数 —— 它同时是「普通 APRS 状态窗」。
 class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   SatOverlayController._();
   static final SatOverlayController instance = SatOverlayController._();
@@ -27,7 +15,6 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
 
   bool _enabled = false;
 
-  /// 小窗当前是否开着。
   bool get enabled => _enabled;
 
   AppState? _state;
@@ -39,7 +26,6 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   bool get _android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// 打开 / 关闭小窗。没有悬浮窗权限时会先跳系统设置，授权回来后自动打开。
   Future<void> toggle(BuildContext context, AppState st) async {
     final s = S.of(context);
     if (!_android) {
@@ -60,7 +46,6 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
       try {
         await _ch.invokeMethod('openPermissionSettings');
       } catch (_) {
-        // 个别 ROM 没有这个设置页，用户只能自己去系统设置里开。
       }
       if (context.mounted) _toast(context, s.satMiniPermission);
       return;
@@ -71,7 +56,6 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// 关闭小窗（不弹提示，供页面退出/重置时用）。
   Future<void> hide() async {
     _pendingEnable = false;
     if (!_enabled) return;
@@ -80,7 +64,6 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await _ch.invokeMethod('hide');
     } catch (_) {
-      // 原生侧已停止也无妨。
     }
     notifyListeners();
   }
@@ -126,7 +109,6 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
-  /// 原生小窗上的「发信标」按钮 → 这里真正发。
   void _ensureHandler() {
     if (_handlerReady) return;
     _handlerReady = true;
@@ -152,15 +134,10 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
-  /// 显示内容 / 样式刚改过：立刻推一帧给小窗，不用等下一秒的 tick。
-  ///
-  /// 小窗数据是每秒推一次的；但用户在设置页改动选项时，等一秒才看到变化
-  /// 会以为「没生效」，所以这里给一个立即刷新的口子。
   void refresh() {
     _push();
   }
 
-  /// 每秒把当前读数推给原生小窗。
   void _push() {
     final st = _state;
     final s = _s;
@@ -170,7 +147,6 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
 
   Map<String, Object?> _data(AppState st, S s) {
     final now = DateTime.now().toUtc();
-    // 非卫星模式不显示任何卫星信息：小窗只当普通 APRS 状态/信标用。
     final satMode = st.satelliteMode;
     final satActive = satMode && st.satName.isNotEmpty;
     final pass = satActive ? st.satPickedPass : null;
@@ -221,18 +197,12 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
       'link': satMode ? st.usingRf : st.connected,
       'active': inPass,
       'noLink': satMode ? s.satLinkNeeded : s.beaconNotConnected,
-      // 非卫星模式：原生把过境那两行藏起来，只留状态 + 自定义读数行
       'satMode': satMode,
-      // 自定义读数行（label/value 都已本地化）与样式档位
       'rows': _rows(st, s),
       'style': st.miniStyle,
     };
   }
 
-  /// 小窗的自定义读数行（`{label, value}`，已按当前语言本地化）。
-  ///
-  /// 交给原生按行渲染：原生只负责排版，不做 i18n —— 这样加/减读数只需改
-  /// Dart 侧（[AppState.kMiniItemIds]）与这份 switch，Kotlin 不必跟着改。
   List<Map<String, String>> _rows(AppState st, S s) {
     final out = <Map<String, String>>[];
     final hasFix = st.myHasFix;
@@ -265,7 +235,6 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
           value = (hr == null || hr <= 0) ? '--' : '$hr bpm';
         case 'beaconIn':
           label = s.miniBeaconCountdown;
-          // nextBeaconIn 已经是本地化好的短文案（45s / 未连接 / 等待定位 …）
           value = st.nextBeaconIn;
         default:
           continue;

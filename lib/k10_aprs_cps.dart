@@ -25,7 +25,6 @@ enum K10AprsFailure implements Exception {
   txInvalid,
 }
 
-/// Lower index = higher priority among jobs not yet submitted to the radio.
 enum K10TxPriority { ack, manual, message, digipeat, gateMessage, beacon, gatePosition }
 
 enum _K10TxDeferred implements Exception { recentReceive }
@@ -73,7 +72,6 @@ class K10AprsSnapshot {
 
 typedef _Session = ({String peer, int generation, int nonce, bool usb});
 
-/// Official BLE and CDC CPS for bounded APRS configuration and history.
 class K10AprsCps {
   K10AprsCps({required this._peer, required this._send, this.usb});
 
@@ -96,13 +94,9 @@ class K10AprsCps {
   bool get busy => _busy;
   K10AprsSnapshot? _lastSnapshot;
 
-  /// 最近一次 read()/save() 拿到的电台配置；自动喂位置/主页卡片复用，
-  /// 不必每 30 秒重读一遍配置。
   K10AprsSnapshot? get lastSnapshot => _lastSnapshot;
   bool get txUncertain => _txUncertain;
 
-  // All production RF callers share a bounded, session-scoped scheduler.
-  // CPS configuration traffic uses the same single-operation mutex.
   final List<_K10TxJob> _txQueue = [];
   Timer? _txTimer;
   _K10TxJob? _activeTx;
@@ -136,8 +130,6 @@ class K10AprsCps {
       ? _rxTurnaround - _rfReceiveClock.elapsed
       : Duration.zero;
 
-  /// Returns a future for device acceptance, NOT RF delivery.
-  /// Admission failures throw synchronously; unsent jobs may expire.
   Future<void> scheduleTransmit(
     K10AprsSnapshot snapshot, List<int> frame, {
     required bool Function() allowed,
@@ -252,7 +244,6 @@ class K10AprsCps {
         );
         job.result.complete();
       } on _K10TxDeferred {
-        // Leave the unsent job in its original queue position.
       } catch (error, stack) {
         _txQueue.remove(job);
         if (!job.result.isCompleted) job.result.completeError(error, stack);
@@ -363,8 +354,6 @@ class K10AprsCps {
         }
       }
 
-      // 先更新预设及长文本后半，再更新信标格式和来源所在的块。
-      // 逐块 ACK 再逐块读回。ACK 本身无法表明原厂是否执行了写入。
       var writeAttempted = false;
       try {
         for (final offset in [_blockSize, 0]) {
@@ -549,8 +538,6 @@ class K10AprsCps {
   }) async {
     if (!snapshot.supportsTx) throw K10AprsFailure.unsupported;
     if (_txUncertain) throw K10AprsFailure.txUncertain;
-    // 原厂 APRS 组帧在 finish() 里把 FCS 追加到帧尾再进调制器；0x02DD
-    // 下游是同一射频发送路径，所以这里必须补 FCS，否则对端 CRC 校验不过。
     if (frame.length < 16 || frame.length > K10AprsTx.maxFrameLength ||
         !K10AprsTx.validPreamble(snapshot.config)) {
       throw K10AprsFailure.txInvalid;

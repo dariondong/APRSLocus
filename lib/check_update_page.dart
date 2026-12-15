@@ -23,11 +23,6 @@ import 'version_compare.dart';
 import 'widgets.dart';
 import 'material.dart';
 
-/// 一个已经下载好的安装包。
-///
-/// 安卓 10 起应用拿不到公共「下载」目录里的文件路径（scoped storage），
-/// 一条 MediaStore 记录就是「文件名 + 大小」；删除与安装都按名字走原生。
-/// 桌面端仍有真实路径，[path] 就是它（也是唯一的一份）。
 class _Pkg {
   final String name;
   final int size;
@@ -35,14 +30,12 @@ class _Pkg {
 
   const _Pkg(this.name, this.size, [this.path]);
 
-  /// 从文件名里抠版本号：`APRSLocus_2.2.2.apk` → `2.2.2`。
   String get tag {
     final m = RegExp(r'[Vv]?(\d[\d._a-z]*)').firstMatch(name);
     return m?.group(1) ?? '';
   }
 }
 
-/// GitCode Release 数据模型
 class _ReleaseInfo {
   final String tagName;
   final String name;
@@ -58,8 +51,6 @@ class _ReleaseInfo {
     required this.assets,
   });
 
-  /// 按平台获取安装包下载信息
-  /// [isWindows] 为 true 时优先 .exe，其次 .zip/.msi；否则用 .apk
   Map<String, dynamic>? assetFor(bool isWindows) {
     if (isWindows) {
       const exts = ['.exe', '.zip', '.msi'];
@@ -71,12 +62,6 @@ class _ReleaseInfo {
       }
       return null;
     }
-    // 安卓（及其它非 Windows 平台）：**按本机 CPU 架构挑对应的包**。
-    //
-    // 架构不对的包装不上（Android 报 ABI 不匹配），而「该下哪个」这件事
-    // 不该让用户判断 —— 32 位老机型自动拿到 32 位包，模拟器自动拿到 x86_64。
-    // 认不出架构时回退到「列表里第一个 .apk」（分架构之前的行为）。
-    // 规则本体与守卫都在 lib/update_packages.dart。
     return pickUpdateAssetFor(assets, deviceAbi());
   }
   String assetNameFor(bool isWindows) {
@@ -96,7 +81,6 @@ class _ReleaseInfo {
     return urlOf(a);
   }
 
-  /// 某个资产的下载地址（兼容 GitHub / GitCode 不同字段名）。
   static String? urlOf(Map<String, dynamic> a) {
     for (final k in const ['browser_download_url', 'download_url', 'url']) {
       final v = a[k]?.toString();
@@ -105,21 +89,12 @@ class _ReleaseInfo {
     return null;
   }
 
-  /// 某个资产的字节数。
   static int sizeOf(Map<String, dynamic> a) {
     final s = a['size'];
     return s is num ? s.toInt() : 0;
   }
 }
 
-/// 更新日志正文：**默认折叠**（issue #20：「有时候日志很长的，就很难看」）。
-///
-/// 一版日志常常几十行，整段铺开会把「立即下载」挤出屏幕 —— 而用户第一眼要的是
-/// 「这一版改了什么、要不要升」，不是把几十行逐字读完。所以先露前
-/// [_CollapsibleNotes.collapsedLines] 行，想细看再点「展开」。
-///
-/// 按**行**而不是按字符截：Markdown 的段落/列表都靠换行，按字符切会把半行标题
-/// 或者一个列表项切两半，看起来像排版坏了。
 class _CollapsibleNotes extends StatefulWidget {
   final String text;
   const _CollapsibleNotes(this.text);
@@ -174,7 +149,6 @@ class _CollapsibleNotesState extends State<_CollapsibleNotes> {
   }
 }
 
-/// 检查更新页面
 class CheckUpdatePage extends StatefulWidget {
   final AppState state;
   const CheckUpdatePage({super.key, required this.state});
@@ -187,14 +161,8 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
   static const _repoOwner = 'DarionDong';
   static const _repoName = 'APRSLocus';
 
-  /// 顶部英雄卡上的「扫光」动画（一条柔光带循环掠过）。
-  /// 纯装饰，只为「更高级」的观感，不参与任何逻辑。
   late final AnimationController _sheen;
 
-  /// 当前更新渠道对应的 API 地址。
-  ///
-  /// 渠道清单由官网下发（`lib/update_channels.dart`），这里只问状态层要
-  /// 「这一条渠道现在的地址」—— 地址改了不必发版。
   String get _apiBase => widget.state.updateChannelBase;
 
   bool _checking = false;
@@ -203,46 +171,28 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
   _ReleaseInfo? _latest;
   List<_ReleaseInfo> _allReleases = [];
   bool _isNewer = false;
-  bool _latestHasAsset = false; // 最新版本是否有当前平台安装包
-  bool _moreOpen = false; // 更多版本折叠
+  bool _latestHasAsset = false;
+  bool _moreOpen = false;
 
-  // ── 下载相关：**状态在 UpdateDownloader 单例里**（issue #22-5 后台下载）──
-  //
-  // 页面只是订阅者，所以这几个名字都改成 getter 转发 —— 下面所有引用它们的
-  // 代码一行都不用动，而「离开页面→回来」天然就是连续的（状态不随页面销毁）。
   final _dl = UpdateDownloader.instance;
 
-  /// 正在下载的版本 tag；null = 没在下载
   String? get _downloadingTag => _dl.running ? _dl.tag : null;
   double get _progress => _dl.progress;
   String get _dlStatus => _dl.statusText;
   bool get _dlError => _dl.error != null;
 
-  /// 已下载到本地的安装包（系统「下载」目录里最新的那一个）
   _Pkg? _pkg;
 
-  /// 已经弹过「下载完成」对话框的序号（见 UpdateDownloader.doneSeq）
   int _doneSeqSeen = 0;
 
-  // 本地已下载的全部安装包（按版本会累积多个，用于"删除全部"）
   List<_Pkg> _localPackages = [];
 
   String? get _downloadedTag => _pkg?.tag;
 
-  /// 已下载那个包的**本地**签名结果：`checking` / `ok` / `mismatch` / `unreadable`。
-  /// null = 还没查（桌面端没有可校的签名）。不联网。
   String? _sig;
 
-  /// [_sig] 是哪个包的结论（同名包在一页里只查一次 —— 安卓每查一次都要
-  /// 把包复制到缓存读一遍证书，几十兆的包别每帧来一遍）。
   String? _sigFor;
 
-  /// 两个 tag 是否指向**同一版本**（比较时忽略开头的 `v`）。
-  ///
-  /// 为什么不能直接比字符串：下载卡片里的 tag 是从**文件名**
-  /// 里抠出来的（`APRSLocus_2.0.5.apk` → `2.0.5`），而 API 给的
-  /// `_latest.tagName` 是 `v2.0.5` —— 直接比永远不相等，于是「已下载」
-  /// 判断永远不成立、下载按钮永远不消（issue #13）。
   static bool _sameVersion(String? a, String? b) {
     if (a == null || b == null) return false;
     String norm(String s) => s.trim().replaceAll(RegExp('^[vV]'), '');
@@ -250,9 +200,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     return na.isNotEmpty && na == norm(b);
   }
 
-  /// 最新版**已经下载到本地**吗？是的话顶部那张卡片不再收「立即下载」——
-  /// 再点也只是下载同一个包，而下面那张「已下载」卡片已经给了安装/重新
-  /// 下载/删除的入口。
   bool get _alreadyDownloadedLatest =>
       _pkg != null &&
       _downloadingTag == null &&
@@ -267,14 +214,10 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     )..repeat();
     _check();
     unawaited(_scanPackages());
-    // 渠道清单由官网下发：进这一页顺手刷一次（6 小时节流，这里不阻塞）。
     unawaited(widget.state.refreshUpdateChannels());
-    // 后台下载（issue #22-5）：任务归单例，页面订阅它 —— 离开页面下载照跑，
-    // 回到页面从这里接着显示。
     _dl.bind(widget.state);
     _doneSeqSeen = _dl.doneSeq;
     _dl.addListener(_onDownloadTick);
-    // 之前那次「下载完成」的通知已经看过了（用户进这一页了），清掉它。
     if (_dl.doneTag != null) _dl.clearDoneNotice();
   }
 
@@ -285,31 +228,22 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     super.dispose();
   }
 
-  /// 单例有变化：刷新进度，并在**本次**真的下完时弹安装对话框。
-  ///
-  /// 用 doneSeq 而不是「path != null」判断「刚下完」：后者在「下载完成时页面
-  /// 不在、用户后来才进来」的情况下会平白弹一次（用户只是想看看更新页）。
   void _onDownloadTick() {
     if (!mounted) return;
     final done = _dl.doneSeq;
     if (done != _doneSeqSeen) {
       _doneSeqSeen = done;
-      // 签名不对时下载器会把包删掉并写 error：扫不出新包，也不弹安装
-      // （错误行已经在页面上写清楚了）。
       unawaited(_afterDownload());
       return;
     }
     setState(() {});
   }
 
-  /// 一次下载真的完成之后：重新扫一遍「下载」目录，再弹安装。
   Future<void> _afterDownload() async {
     await _scanPackages();
     if (!mounted) return;
     final p = _pkg;
     if (p == null) return;
-    // 弹安装对话框只在**页面还开着**时做；页面不在时靠通知栏那条
-    // 「更新包已下载」告诉用户（见 UpdateDownloader._notifyBar）。
     if (defaultTargetPlatform == TargetPlatform.windows) {
       _showWinDialog(p);
     } else {
@@ -317,11 +251,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     }
   }
 
-  /// 扫出已经下载好的安装包。
-  ///
-  /// 安卓：系统「下载」目录里的 `APRSLocus_*.apk`（走 MediaStore，只拿名字与大小），
-  /// 外加记录里那份「复制没成功、还落在应用自己目录」的兼底文件。
-  /// 桌面：系统「下载」目录里按版本号排好的本地文件。
   Future<void> _scanPackages() async {
     final list = <_Pkg>[];
     try {
@@ -347,7 +276,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
         }
       }
     } catch (_) {}
-    // 新的在前：先按版本号比，拿不到版本号的排到最后
     list.sort((a, b) {
       if (a.tag.isEmpty && b.tag.isEmpty) return b.name.compareTo(a.name);
       if (a.tag.isEmpty) return 1;
@@ -360,12 +288,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     unawaited(_checkSignature());
   }
 
-  /// 本地校一次签名：包里那份的签名证书与本机这一份是不是同一个。
-  ///
-  /// 只看签名，不联网。版本号与摘要得联网才查得到，查不到的那道没法做，
-  /// 也就不摆一个永远「无法校验」的提示。安卓拿不到系统「下载」目录的路径，
-  /// 读包交给原生（复制到缓存、读完删掉）；还留在应用自己目录里的那份直接读文件。
-  /// 桌面端没有可校的签名，这一行不画。
   Future<void> _checkSignature() async {
     final p = _pkg;
     if (p == null || !UpdateInstaller.isAndroid) {
@@ -400,11 +322,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     setState(() => _sig = state);
   }
 
-  /// 下载器落盘的目录。
-  ///
-  /// 安卓：**临时目录**，因为下完、校完签名就会把它复制进系统「下载」目录，
-  /// 私有那份随即删掉（以前一直堆在 Android/data 里，用户根本翻不到）。
-  /// 桌面：系统「下载」目录，下完就是一个可以直接运行的 exe。
   Future<Directory> _downloadDir() async {
     if (defaultTargetPlatform == TargetPlatform.windows) {
       final docs = await getDownloadsDirectory();
@@ -416,7 +333,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     return Directory('${tmp.path}/update_dl');
   }
 
-  /// 更新渠道选择器。**条目来自官网那份清单**，这里不写死任何一个渠道。
   void _switchChannel() {
     final st = widget.state;
     final channels = st.updateChannels.channels;
@@ -433,7 +349,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
           ),
           padding: const EdgeInsets.all(20),
           child: SafeArea(
-            // 清单里渠道多了会超出屏幕：自己能滚，按钮不会跑没。
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -465,8 +380,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 渠道图标。官网清单只给名字（`public` / `cloud` / `cloud_done` / `server`），
-  /// 认不出的用服务器图标 —— 清单能加渠道，加不了新图标。
   static IconData _channelIcon(String name) => switch (name) {
         'public' => Icons.public_rounded,
         'cloud' => Icons.cloud_rounded,
@@ -474,7 +387,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
         _ => Icons.dns_rounded,
       };
 
-  /// 选择器第二行：有本地化说明就写说明，否则写它真正读取的地址。
   String _channelSub(UpdateChannel c) {
     final hint = switch (c.hint) {
       'qingling' => S.of(context).updateChannelQinglingHint,
@@ -534,7 +446,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 检查更新
   Future<void> _check() async {
     setState(() {
       _checking = true;
@@ -543,8 +454,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     });
     try {
       final url = '$_apiBase/$_repoOwner/$_repoName/releases';
-      // 清零通道指向自建服务器（自签证书），必须用钉扎 context；
-      // 其余通道返回 null，走默认行为（见 lib/pinned_http.dart 的说明）。
       final client = HttpClient(context: pinnedContextFor(url))
         ..connectionTimeout = const Duration(seconds: 15);
       final req = await client
@@ -566,11 +475,9 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       final data = jsonDecode(body);
       if (data is! List) throw Exception(S.of(context).invalidResponseData);
 
-      // 解析所有 release，取最新正式版
       List<_ReleaseInfo> releases = [];
       for (final r in data) {
         if (r is! Map) continue;
-        // 统一去掉 tag 的前导 v（如 v1.4.9 → 1.4.9），避免显示两个 v
         final tag = (r['tag_name'] ?? '').toString().replaceFirst(
           RegExp(r'^[Vv]'),
           '',
@@ -590,7 +497,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       }
       if (releases.isEmpty) throw Exception(S.of(context).noVersionsFound);
 
-      // 过滤正式版，选最新
       final formal = releases.where((r) => !r.prerelease).toList();
       final pool = formal.isNotEmpty ? formal : releases;
       pool.sort((a, b) => _cmpVersion(b.tagName, a.tagName));
@@ -613,9 +519,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     }
   }
 
-  /// 版本比较：支持 1.2.5 / 1.2.5.b / v1.0.0
-  /// 返回 a.compareTo(b)：正数=a新，负数=b新，0=相同
-  /// 规则：1.2.5.b > 1.2.5（字母后缀为修复版），1.2.6 > 1.2.5.b
   int _cmpVersion(String a, String b) {
     final sa = a.replaceAll(RegExp('^v'), '').split(RegExp(r'[._-]'));
     final sb = b.replaceAll(RegExp('^v'), '').split(RegExp(r'[._-]'));
@@ -624,8 +527,8 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     for (var i = 0; i < len; i++) {
       final hasA = i < sa.length;
       final hasB = i < sb.length;
-      if (!hasA && hasB) return -1; // a 已结束，b 有后缀 → b 新
-      if (hasA && !hasB) return 1; // b 已结束，a 有后缀 → a 新
+      if (!hasA && hasB) return -1;
+      if (hasA && !hasB) return 1;
       final x = sa[i];
       final y = sb[i];
       final xv = int.tryParse(x);
@@ -633,7 +536,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       if (xv != null && yv != null) {
         if (xv != yv) return xv - yv;
       } else if (xv != null && yv == null) {
-        return 1; // 数字段 > 字母段
+        return 1;
       } else if (xv == null && yv != null) {
         return -1;
       } else {
@@ -645,12 +548,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     return 0;
   }
 
-  /// 下载安装包（**委托给 UpdateDownloader**，见 lib/update_download.dart）。
-  /// [target] 指定版本，默认最新。
-  ///
-  /// 原来这一大段逻辑写在本页 State 里，用户一离开页面就没人更新进度、
-  /// 完成后还会拿失效的 context 去弹窗。现在只做三件事：校验参数、
-  /// 起任务、把用户可能踩到的两种「没反应」说清楚。
   Future<void> _download([_ReleaseInfo? target]) async {
     final rel = target ?? _latest;
     if (rel == null) return;
@@ -663,30 +560,22 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       return;
     }
     if (_dl.running) {
-      // 同一时刻只跑一条流：用户连点两次不该开出两条下载（也避免两个写句柄
-      // 抢同一个文件）。如实说一句，比静默忽略好。
       _showSnack(S.of(context).downloadAlreadyRunning);
       return;
     }
     final tag = rel.tagName;
-    // 本地缓存文件名：去掉 tag 的 v 前缀，与 CI 产物命名一致（APRSLocus_1.4.4.apk）
     final ver = tag.replaceAll(RegExp('^v'), '');
     final fileName = isWin ? 'APRSLocus_$ver.exe' : 'APRSLocus_$ver.apk';
-    // 不 await：用户要的是「点完就能走」，进度由单例驱动（订阅见 initState）
     unawaited(_dl.start(
       url: url,
       fileName: fileName,
       versionTag: tag,
       dirProvider: _downloadDir,
-      // 装完以后的欢迎卡要说「这一版改了什么」，所以趁着手里有正文先挑出来。
       notes: updateNotesSummary(rel.body),
     ));
   }
 
-  /// 弹出安装确认
   void _showInstallDialog(_Pkg p) {
-    // 签名与已安装版本不同：系统一定拒绝覆盖安装。别让用户点完才看到
-    // 「应用未安装」，直接给出「先备份 → 卸载旧版 → 再安装」的路径。
     if (_sig == 'mismatch') {
       final s = S.of(context);
       showDialog<void>(
@@ -746,17 +635,12 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 用户在文件管理器里看到的路径。
-  ///
-  /// 安卓：包就在系统「下载」目录里，写成 `Download/APRSLocus_2.2.2.apk`；
-  /// 只有当复制进「下载」失败、包还落在应用自己目录里时才用真实路径。
   String _shownPath(_Pkg p) {
     final path = p.path;
     if (path != null) return path;
     return 'Download/${p.name}';
   }
 
-  /// Windows 下载完成：运行 exe 或打开所在目录
   void _showWinDialog(_Pkg p) {
     final path = p.path;
     if (path == null) return;
@@ -790,7 +674,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// Windows：启动下载的 exe 安装程序
   void _runExe(String path) {
     try {
       Process.start(path, [], mode: ProcessStartMode.detachedWithStdio);
@@ -799,12 +682,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     }
   }
 
-  /// 交给系统安装（安卓）。
-  ///
-  /// 两点和以前不一样：
-  ///   * 包在系统「下载」里时按**文件名**走原生（scoped storage 下拿不到路径），
-  ///     原生侧会复制一份到缓存、**再校一次签名**才交给安装器；
-  ///   * 复制没成功、包还留在应用自己目录里的那一份，这里先自己校一遍签名。
   Future<void> _installPkg(_Pkg p) async {
     if (defaultTargetPlatform != TargetPlatform.android) {
       final path = p.path;
@@ -851,7 +728,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     }
   }
 
-  /// 引导用户开启"安装未知应用"权限
   void _showInstallPermissionDialog() {
     showDialog(
       context: context,
@@ -880,14 +756,12 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 打开系统"允许安装未知应用"设置页
   void _openInstallSettings() {
     try {
       unawaited(UpdateInstaller.openInstallSettings());
     } catch (_) {}
   }
 
-  /// Windows：打开所在目录
   void _openFolder(String path) {
     try {
       Process.run('explorer', ['/select,', path]);
@@ -944,9 +818,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
         ),
       ),
       body: ListView(
-        // 底部让出系统导航栏（三大金刚键 / 手势条）：Android 15 起强制
-        // edge-to-edge，不让的话最后一张卡片的按钮会被导航栏压住
-        // （与设置子页同一个问题，见 issue #12）。
         padding: EdgeInsets.fromLTRB(
           16,
           16,
@@ -954,7 +825,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
           16 + MediaQuery.of(context).viewPadding.bottom,
         ),
         children: [
-          // 签名已固定（1.5.2 起 release 统一 keystore），不再提示“签名变更需卸载重装”
           _versionCard(isWin),
           const SizedBox(height: 16),
           ..._buildStatusArea(isWin),
@@ -972,10 +842,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 装上新版以后，那个安装包怎么处理（问 / 删 / 留）。
-  ///
-  /// 这是「刚更新完第一次打开」那张欢迎卡的记忆：那里选过「以后也这样」，
-  /// 以后就照做、不再问；想改回每次问就来这里。
   Widget _packagePrefsCard() {
     final st = widget.state;
     return SettingsSectionCard(
@@ -1012,7 +878,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
             end: Alignment.bottomRight,
           );
 
-    // 阴影放在 ClipRRect 外层（圆角裁切会把内层阴影一起剪掉）
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
@@ -1093,12 +958,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       _heroStatus(),
                     ],
                   ),
-                  // 主操作：整行白底按钮，放在最上面这张卡里。
-                  // 以前这里只有一个向下的箭头图标，既像下载按钮又点不动；
-                  // 真正的下载按钮却压在更新日志最底下、要滚动才看得到。
-                  // 已经下过最新版：按钮**变成安装**，而不是消失
-                  // （issue #20：「下载完成后下载按钮应变成安装按钮」）。
-                  // 以前这里直接隐藏，用户以为要滚到下面那张卡里去找入口。
                   if (_alreadyDownloadedLatest) ...[
                     const SizedBox(height: 16),
                     SizedBox(
@@ -1160,11 +1019,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       ),
                     ),
                   ],
-                  // 下载中：一条白色**确定进度**线性动画 + 百分比。
-                  //
-                  // ⚠ 这里是**唯一**一条下载进度条（下面那张卡只留状态文字与取消，
-                  // 见 _progressCard）。条件刻意不带 `_isNewer`：从「更多版本」里
-                  // 手动下一次旧版时，这条也要出现，否则全屏只有百分比文字。
                   if (_downloadingTag != null) ...[
                     const SizedBox(height: 16),
                     Row(
@@ -1193,8 +1047,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                 ],
               ),
             ),
-            // 高级感：一条柔光带从左到右循环掠过（纯装饰，不拦手势）。
-            // 只在「有新版本 / 正在检查」时出现，避免常年动个没完。
             if (hasUpdate || _checking)
               Positioned.fill(
                 child: IgnorePointer(
@@ -1220,7 +1072,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                   ),
                 ),
               ),
-            // 检查中：底部一条线性进度动画（比转圈更贴合「下载/进度」的语义）
             if (_checking)
               Positioned(
                 left: 0,
@@ -1241,11 +1092,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 英雄卡右上角的状态指示（检查中 / 出错 / 已最新）。
-  ///
-  /// **有新版时这里刻意不放任何图标**：状态由卡片里那个整行「立即下载」按钮
-  /// 表达。以前这里放的是一个向下箭头图标，用户会把它当成下载按钮却又点不动，
-  /// 和真正的下载按钮混在一起 —— 这就是「顶部有类似下载按钮容易弄混」的来源。
   Widget _heroStatus() {
     Widget child;
     if (_checking) {
@@ -1288,7 +1134,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
           decoration: cardDeco(),
           child: Column(
             children: [
-              // 线性进度（不确定态）而不是转圈：与顶部卡片底部那条同一种语言
               SizedBox(
                 width: double.infinity,
                 child: ClipRRect(
@@ -1306,9 +1151,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                 style: TextStyle(fontSize: 13, color: C.grey),
               ),
               SizedBox(height: 4),
-              // 文案必须跟着**当前渠道**（issue #20：默认已改成 GitHub，
-              // 而这里一直写死「GitCode」，用户看到的就是「描述一直是 gitcode」）。
-              // 新增渠道时必须一并处理，否则又会退回「写死某一个渠道」的老问题。
               Text(
                 switch (widget.state.updateChannelId) {
                   'github' => S.of(context).connectingGitHub,
@@ -1419,7 +1261,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                 ],
               ),
               SizedBox(height: 16),
-              // 这次会下哪个包：如实写出来（文件名 · 架构），用户不需要做选择。
               if (_hasPackage(release, isWin)) ...[
                 _packageLine(release, isWin),
                 SizedBox(height: 16),
@@ -1499,7 +1340,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       ];
     }
 
-    // 有更新
     final release = _latest!;
     return [
       Container(
@@ -1508,7 +1348,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 版本升级信息
             Row(
               children: [
                 Expanded(
@@ -1628,16 +1467,10 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
   }
 
   Widget _progressCard() {
-    // ⚠ **不要**在这里再画一条进度条：英雄卡里已经有一条（就在「立即下载」按钮
-    // 下方，是下载开始后第一眼看的地方）。两处各画一条，同一个下载在屏幕上会
-    // 出现两条进度，看着像两个任务 —— 所以这里只留状态文字 + 后台说明 + 取消。
     return Column(
       children: [
         Text(_dlStatus, style: ts(12, c: C.grey)),
         SizedBox(height: 8),
-        // 后台下载（issue #22-5）：把**边界**写明 —— 承诺「后台下载」却悄悄
-        // 断在半路，比不做这个功能更伤人。用户可以离开这一页，也可以把 App
-        // 切到后台，下载都在跑（进度也在通知栏里）；但**进程被杀就断了**。
         Row(
           children: [
             Icon(Icons.cloud_download_outlined, size: 13, color: C.green),
@@ -1699,15 +1532,8 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 该版本有没有本平台的安装包（没有就不占位）。
   bool _hasPackage(_ReleaseInfo r, bool isWin) => r.assetFor(isWin) != null;
 
-  /// 「这次会下哪个包」—— 文件名 + 架构 + 大小。
-  ///
-  /// 分架构发布之后，用户唯一需要知道的就是这一句：**我会拿到哪一个**。
-  /// 挑包由 [pickUpdateAssetFor] 按本机架构自动完成（32 位老机型自动拿到 32 位包），
-  /// 这里只把结果如实写出来 —— **不摆一排让用户选**：绝大多数人只知道「我要更新」，
-  /// 让他们去理解 `armeabi-v7a` 是什么，等于把应用该做的事推给用户。
   Widget _packageLine(_ReleaseInfo release, bool isWin) {
     final a = release.assetFor(isWin);
     if (a == null) return const SizedBox.shrink();
@@ -1729,7 +1555,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 本地签名校验的结论：null = 还没查，`checking` / `ok` / `mismatch` / `unreadable`。
   IconData get _sigIcon => switch (_sig) {
         'ok' => Icons.verified_user_outlined,
         'mismatch' => Icons.gpp_bad_outlined,
@@ -1807,8 +1632,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          // 本地签名：这一行是**这一页自己查出来的结果**，不是一句固定话。
-          // 只看签名，不联网（见 `_checkSignature`）。点一下可以重查。
           if (!isWin) ...[
             SizedBox(height: 8),
             InkWell(
@@ -1920,7 +1743,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ),
             ),
           ),
-          // 本地按版本会累积多个安装包，提供“删除全部”清理入口
           if (_localPackages.length > 1) ...[
             SizedBox(height: 10),
             SizedBox(
@@ -1944,11 +1766,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 删掉一个已下载的安装包（带确认）。
-  ///
-  /// 安卓按文件名走原生删 MediaStore 记录；桌面直接删文件。
-  /// 删的就是「记录里那一个」时，顺带把记录也清掉（否则装完以后还会拿旧的
-  /// 文件名去问「删不删」）。
   void _deletePkg(_Pkg p) {
     _confirmDelete(
       title: S.of(context).deletePackage,
@@ -1972,13 +1789,12 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
             (path != null && widget.state.updatePkgPath == path)) {
           widget.state.forgetUpdatePackage();
         }
-        await _scanPackages(); // 重新确定「最新已下载」，无残留则收起下载卡片
+        await _scanPackages();
         if (mounted) _showSnack(S.of(context).packageDeleted);
       },
     );
   }
 
-  /// 删除本地全部已下载的安装包（带确认，展示数量与占用空间）
   void _deleteAllPackages() {
     if (_localPackages.isEmpty) return;
     var total = 0;
@@ -2014,7 +1830,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 通用删除确认弹窗
   void _confirmDelete({
     required String title,
     required String message,
@@ -2044,9 +1859,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 更多版本列表
   Widget _moreVersionsCard(bool isWin) {
-    // 已是最新时最新版本已在"更新日志"里展示过，历史版本从第2个开始
     final history = _isNewer ? _allReleases : _allReleases.skip(1).toList();
     if (history.isEmpty) return SizedBox();
 
@@ -2227,7 +2040,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 弹出某版本的更新日志
   void _showReleaseLog(_ReleaseInfo rel) {
     showDialog(
       context: context,
@@ -2265,7 +2077,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  /// 弹出全部版本的更新日志（新 → 旧）
   void _showAllChangelog() {
     if (_allReleases.isEmpty) return;
     showModalBottomSheet(

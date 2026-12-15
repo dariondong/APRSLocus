@@ -11,15 +11,6 @@ import 'theme.dart';
 import 'version_compare.dart';
 import 'widgets.dart';
 
-/// 启动后检查一次新版本，**有新版就弹提醒**（同一版本只提醒一次）。
-///
-/// 与「设置 → 检查更新」页共用同一套版本比较规则（[compareVersions]），
-/// 但这里只做一件事：发现更新 → 提示 → 用户可一键跳到更新页。
-///
-/// 旧版兼容 / 不打扰：
-///   * 完全后台、失败静默 —— 断网 / 接口变动都不该在启动时弹错误；
-///   * 记 `updatePromptedVersion`：同一个版本提醒过一次就不再打扰，
-///     只有**出新版本**时才会再出现。
 Future<void> maybePromptUpdate({
   required BuildContext context,
   required AppState state,
@@ -36,15 +27,11 @@ Future<void> maybePromptUpdate({
     if (!context.mounted) return;
     await _showUpdateDialog(context, state, latest);
   } catch (_) {
-    // 更新提示是「顺带」的东西，任何失败都不该影响启动
   }
 }
 
 Future<String?> _fetchLatestTag(String base) async {
-  // 渠道清单与地址都由官网下发（`lib/update_channels.dart`），这里只拿
-  // 「当前这条渠道的 API 根」拼地址 —— 地址改了不必发版。
   final url = '$base/DarionDong/APRSLocus/releases';
-  // 与更新页同一套规则：目标是自建服务器才用钉扎证书，其余用默认行为。
   final client = HttpClient(context: pinnedContextFor(url))
     ..connectionTimeout = const Duration(seconds: 10);
   try {
@@ -63,14 +50,14 @@ Future<String?> _fetchLatestTag(String base) async {
     final tags = <String>[];
     for (final r in data) {
       if (r is! Map) continue;
-      if (r['prerelease'] == true) continue; // 只用正式版
+      if (r['prerelease'] == true) continue;
       final tag = (r['tag_name'] ?? '')
           .toString()
           .replaceFirst(RegExp(r'^[Vv]'), '');
       if (tag.isNotEmpty) tags.add(tag);
     }
     if (tags.isEmpty) return null;
-    tags.sort((a, b) => compareVersions(b, a)); // 新 → 旧
+    tags.sort((a, b) => compareVersions(b, a));
     return tags.first;
   } catch (_) {
     return null;
@@ -122,5 +109,3 @@ Future<void> _showUpdateDialog(
   );
 }
 
-// 版本比较 compareVersions 已移到 version_compare.dart：最低版本闸门
-// （lib/min_version.dart）也要用它，而那边不该为一个函数把整套界面拉进来。

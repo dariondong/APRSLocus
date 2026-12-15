@@ -13,7 +13,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 横屏信息板：呼号 + UTC 时钟 + 传播。三种布局、两套配色，无动画。
 class ClockModePage extends StatefulWidget {
   final AppState state;
   const ClockModePage({super.key, required this.state});
@@ -91,8 +90,6 @@ class _ClockModePageState extends State<ClockModePage> {
         child: Stack(children: [
           Positioned.fill(
             child: ListenableBuilder(
-              // 时钟每秒走、传播更新也要重画；只挂 HfCenter 的话，
-              // 页面要等下一次点击（setState）才会刷新 —— 就是「点一下才更新」。
               listenable: Listenable.merge([_now, HfCenter.instance.version]),
               builder: (context, _) => _layout(context, style, HfCenter.instance.now),
             ),
@@ -138,7 +135,6 @@ class _ClockModePageState extends State<ClockModePage> {
         ),
       );
 
-  // ── G. 左右分栏（左时钟 / 右指数，底部波段）──
   Widget _hamclock(S s, _Palette p, HfNow? hf) {
     final fs = cfg.fontScale * 1.22;
     final now = _now.value;
@@ -346,7 +342,6 @@ class _ClockModePageState extends State<ClockModePage> {
     return local ? '$sign$h:$m' : '$sign$h';
   }
 
-  /// 简化 NOAA 日出/日落（分钟精度，用于信息板展示）。
   (DateTime, DateTime) _sunTimes(DateTime date, double lat, double lng) {
     final n = date.difference(DateTime(date.year, 1, 1)).inDays + 1;
     double rad(double d) => d * math.pi / 180;
@@ -367,7 +362,6 @@ class _ClockModePageState extends State<ClockModePage> {
     final cosHa = (math.cos(rad(90.833)) / (math.cos(rad(lat)) * math.cos(decl))) -
         math.tan(rad(lat)) * math.tan(decl);
     if (cosHa < -1 || cosHa > 1) {
-      // 极昼/极夜：给个近似，不让信息板空着。
       return (DateTime(date.year, date.month, date.day, 6), DateTime(date.year, date.month, date.day, 18));
     }
     final ha = math.acos(cosHa) * 180 / math.pi;
@@ -380,7 +374,6 @@ class _ClockModePageState extends State<ClockModePage> {
     return (local(sunriseUtc), local(sunsetUtc));
   }
 
-  // ── A. 经典双栏 ──
   Widget _classic(S s, _Palette p, HfNow? hf) {
     final fs = cfg.fontScale * 1.22;
     return LayoutBuilder(builder: (context, c) {
@@ -409,7 +402,6 @@ class _ClockModePageState extends State<ClockModePage> {
     });
   }
 
-  // ── B. 极简大字 ──
   Widget _minimal(S s, _Palette p, HfNow? hf) {
     final fs = cfg.fontScale * 1.22;
     return Padding(
@@ -456,7 +448,6 @@ class _ClockModePageState extends State<ClockModePage> {
     );
   }
 
-  // ── D. 复古电台面板 ──
   Widget _retro(S s, _Palette p, HfNow? hf) {
     final fs = cfg.fontScale * 1.22;
     return Padding(
@@ -702,7 +693,6 @@ class _Palette {
       };
 }
 
-/// 中国国旗：30×20 单位，大星中心 (5,5) R=3，四颗小星 R=1 且各有一个角指向大星中心。
 class _FlagPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

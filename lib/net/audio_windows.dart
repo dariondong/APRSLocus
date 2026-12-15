@@ -1,8 +1,3 @@
-/// Windows 音频后端选择器：优先 WASAPI，失败自动回退 winmm。
-///
-/// 为什么还要保留 winmm：WASAPI 在极老的驱动/被安全软件拦截的环境里可能
-/// 起不来；winmm 虽然格式协商弱，但在“设备本来就支持 22050/16bit/mono”的
-/// 机器上一直能用。自动回退让普通用户不需要理解两个后端。
 library;
 
 import 'dart:typed_data';
@@ -78,7 +73,6 @@ class WindowsAudioTransport implements AudioTransport {
   void setInputLoopback(bool value) {
     _loopback = value;
     _wasapi.setInputLoopback(value);
-    // winmm 没有回环概念；保持无操作，采集仍走普通输入设备。
   }
 
   @override

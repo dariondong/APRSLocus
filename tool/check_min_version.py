@@ -118,8 +118,10 @@ def main() -> int:
         if 'assets/min_version.json' not in app:
             errors.append('lib/min_version.dart 里找不到 `assets/min_version.json` —— '
                           '应用取的地址与这份文件不一致')
-        if '失败放行' not in app:
-            errors.append('lib/min_version.dart 里没有"失败放行"的说明 —— '
+        fetch_at = app.find('static Future<MinVersion?> fetch(')
+        fetch_seg = app[fetch_at:] if fetch_at >= 0 else ''
+        if fetch_at < 0 or 'catch (_) {\n      return null;' not in fetch_seg:
+            errors.append('lib/min_version.dart 的 fetch 失败时没有返回 null（失败放行）—— '
                           '这条是安全底线（拉不到时不让人用，等于一次网络抖动封掉全体现有用户）')
 
     if warnings:

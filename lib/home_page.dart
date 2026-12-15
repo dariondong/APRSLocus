@@ -37,15 +37,13 @@ class _HomePageState extends State<HomePage> {
   int _lastStrategyJumpSeq = 0;
   int _lastTabSeq = 0;
   final _searchCtrl = TextEditingController();
-  Timer? _searchDebounce; // 搜索防抖：台站多时避免每敲一个字符重建地图/列表
+  Timer? _searchDebounce;
 
-  // 顶部消息气泡
   bool _showBubble = false;
   String _bubbleCall = '';
   String _bubbleText = '';
   Timer? _bubbleTimer;
 
-  /// 地图首帧很重（瓦片/符号/几千个标记）：先让外壳出来，下一帧再建地图。
   bool _mapReady = false;
 
   @override
@@ -54,16 +52,7 @@ class _HomePageState extends State<HomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() => _mapReady = true);
     });
-    // 监听台站列表跳转地图 / 地图选点
     widget.state.addListener(_onStateChanged);
-    // 「分享给 APRSlocus」：佳明 App 分享 LiveTrack 链接进来 → 提示 + 引导进设置页。
-    //
-    // ⚠ **1.0 和 2.0 两套外壳都要注册**。这里原先只在 2.0（shell2.dart）注册了 ——
-    // 于是用 1.0 布局的用户分享完之后**界面上什么都不会发生**，看起来就是
-    // 「分享的链接没被识别」（用户实测反馈）。
-    // 分享过来的内容里**没有**佳明链接时也要说一句 —— 静默什么都不做的话，
-    // 用户只能来问「为什么没识别」（**1.0 / 2.0 两套外壳都要注册**，
-    // 这里原先只在 2.0 注册过）。
     widget.state.onGarminShareNoLink = () {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -74,9 +63,6 @@ class _HomePageState extends State<HomePage> {
       );
     };
 
-      // 冷启动时**外壳还没注册回调**，那次分享被 state 存了下来（见 consumeShareNotice）——
-      // 这里主动取一次并提示，否则「点分享 → 应用启动 → 什么反应都没有」
-      // （用户实测报的「跳转之后还是没有反馈」）。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final n = widget.state.consumeShareNotice();
@@ -108,8 +94,6 @@ class _HomePageState extends State<HomePage> {
         SnackBar(
           content: Text(s.garminSharedToast),
           behavior: SnackBarBehavior.floating,
-          // 8 秒（默认 4 秒）：这是一条「刚刚发生了什么 + 去哪儿看」的通知，
-          // 4 秒常常还没读完就消失了（用户报的「跳转有问题」有一半是这个观感）。
           duration: const Duration(seconds: 8),
           action: SnackBarAction(
             label: s.garminOpen,
@@ -123,13 +107,10 @@ class _HomePageState extends State<HomePage> {
         ),
       );
     };
-    // 收到新消息时弹出顶部气泡（用多监听者注册，避免把智能体的消息任务回调顶掉）
     widget.state.addNewMessageListener(_onIncomingMessage);
-    // 收到群聊邀请时弹窗
     widget.state.onInviteReceived = (from, groupCall, groupName) {
       _showInviteDialog(from, groupCall, groupName);
     };
-    // 收到群聊事件时通知
     widget.state.onGroupEvent = (groupCall, event) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -143,14 +124,11 @@ class _HomePageState extends State<HomePage> {
         );
       }
     };
-    // 连上服务器后**不再**自动弹「是否自动上报」询问：改为主界面上一个正式的
-    // 「开始上报」按钮，由用户手动确认后再上报（见 ReportActions）。
   }
 
 
   void _onStateChanged() {
     if (!mounted) return;
-    // 每秒 tick _notify() 都会进来，需要重建以更新倒计时等秒级数据
     setState(() {});
     if (widget.state.mapFocusSeq != _lastFocusSeq) {
       _lastFocusSeq = widget.state.mapFocusSeq;
@@ -168,8 +146,6 @@ class _HomePageState extends State<HomePage> {
         });
       }
     }
-    // 「群聊消息 → 打开策略地图」：与上面两条一样，先切回地图页签，
-    // 由常驻的 MapPage 负责 push（见 AppState.openStrategyMap）。
     if (widget.state.strategyJumpSeq != _lastStrategyJumpSeq) {
       _lastStrategyJumpSeq = widget.state.strategyJumpSeq;
       if (_tab != 0) {
@@ -178,7 +154,6 @@ class _HomePageState extends State<HomePage> {
         });
       }
     }
-    // 智能体「切到某页签」请求（见 AppState.requestTab）。
     if (widget.state.tabJumpSeq != _lastTabSeq) {
       _lastTabSeq = widget.state.tabJumpSeq;
       final target = widget.state.tabJumpIndex.clamp(0, 4);
@@ -190,7 +165,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// 群聊邀请弹窗
   void _showInviteDialog(String from, String groupCall, String groupName) {
     if (!mounted) return;
     showDialog(
@@ -297,7 +271,6 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  /// 顶部气泡：收到新消息时弹一条，4 秒后自动收起。
   void _onIncomingMessage(String src, String text, String? groupId) {
     String? groupName;
     if (groupId != null) {
@@ -348,9 +321,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  // 页面子树记忆化：仅当 tab / 搜索词变化时重建整个 IndexedStack。
-  // 否则 HomePage 因键盘动画/状态通知重建时，各页面不会被父级连带重建，
-  // 由各自内部监听器（地图 ListenableBuilder、台站页 StreamBuilder 等）自我更新。
   Widget? _cachedPage;
   int _cachedPageTab = -1;
   String _cachedPageSearch = '';
@@ -358,7 +328,6 @@ class _HomePageState extends State<HomePage> {
   bool _cachedNoticeOn = false;
   bool _cachedConnOn = false;
 
-  /// 未连接横幅是否显示（与 [_connBanner] 的判据保持一致）。
   bool get _connBannerOn {
     final st = widget.state;
     return !st.connected || (st.connected && st.passcodeInvalid);
@@ -380,19 +349,12 @@ class _HomePageState extends State<HomePage> {
     _cachedNoticeOn = noticeOn;
     _cachedConnOn = connOn;
 
-    // 公告与连接横幅浮在页面之上，内容要给它们让位：
-    // 地图把让位量交给 MapPage（它自己的工具列/坐标条会整体下移），
-    // 其它页面在内容区留出同样的上下内边距。
     final topInset = noticeOn ? NoticeBanner.stripHeight + 10 : 0.0;
     final bottomInset = connOn ? (_compact ? 64.0 : 72.0) : 0.0;
     Widget padRest(Widget w) => Padding(
           padding: EdgeInsets.only(top: topInset, bottom: bottomInset),
           child: w,
         );
-    // IndexedStack：所有页面常驻不销毁。
-    // 地图页（含矢量 style 缓存、相机位置）切换 tab 后保留，
-    // 避免每次切回都重新加载瓦片/重建地图。
-    // 外层淡入动画：切 tab 时页面淡入，过渡平滑。
     _cachedPage = TweenAnimationBuilder<double>(
       key: ValueKey('tabfade-$_tab'),
       tween: Tween(begin: 0.3, end: 1),
@@ -414,8 +376,6 @@ class _HomePageState extends State<HomePage> {
           padRest(StationsPage(state: widget.state, searchQuery: _search)),
           padRest(MessagesPage(state: widget.state, isActive: _tab == 2)),
           padRest(PacketsPage(state: widget.state)),
-          // 卡片逐条淡入上移跟着页签走：它是常驻子页，不传这一条就会在开
-          // 机那一刻把动画跑完，用户点开设置时什么都看不到。
           padRest(SettingsPage(state: widget.state, isActive: _tab == 4)),
         ],
       ),
@@ -426,7 +386,6 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    // 横屏（手机/平板）强制桌面布局：侧边栏 + 顶栏，出现平板/桌面效果
     final landscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
     final narrow = !landscape && w < 920;
@@ -445,12 +404,7 @@ class _HomePageState extends State<HomePage> {
                       Expanded(
                         child: Stack(
                           children: [
-                            // 各页面内部自监听（地图/消息/数据包/设置用
-                            // ListenableBuilder、台站页用 StreamBuilder），
-                            // 无需外层再包全量 state 监听。
                             _page(),
-                            // 公告与连接横幅浮在**页面之上**：不再占布局高度，
-                            // 地图/各页面可以从顶栏一直延伸到底部导航下面。
                             Positioned(
                               top: 6,
                               left: 12,
@@ -471,7 +425,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
-            // 顶部新消息气泡
             if (_showBubble)
               Positioned(
                 top: 8,
@@ -486,13 +439,11 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ─── 顶部新消息气泡 ───
   Widget _messageBubble() {
     return GestureDetector(
       onTap: () {
         setState(() => _showBubble = false);
         _bubbleTimer?.cancel();
-        // 跳转到消息页
         widget.state.clearUnread();
         if (_tab != 2) setState(() => _tab = 2);
       },
@@ -556,11 +507,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ─── 侧边栏（手机横屏时紧凑显示，避免溢出） ───
   bool get _compact {
     final sw = MediaQuery.of(context).size.width;
     final sh = MediaQuery.of(context).size.height;
-    // 横屏较窄（含大屏手机横屏，如 926pt 宽）用紧凑侧栏，留更多空间给地图
     return sw > sh && sw < 1024;
   }
 
@@ -568,11 +517,7 @@ class _HomePageState extends State<HomePage> {
     final compact = _compact;
     final sw = MediaQuery.of(context).size.width;
     final width = compact ? (sw * 0.20).clamp(120.0, 155.0) : 232.0;
-    // 侧边栏/底栏/顶栏这三块是「壳」，它们压在页面内容之上且**不随内容滚动**：
-    // 材质开启时必须给它们真模糊，否则地图瓦片/列表会从半透明壳里直接透出来。
     return MaterialSurface(
-      // 1.0 的壳（侧栏 / 顶栏 / 底栏）压在**壁纸**上，不在内容上：
-      // 模糊一层渐变壁纸看不到差别，白付每帧一次 pass 收尾/重开（见 material.dart）。
       overWallpaper: true,
       child: Container(
         width: width,
@@ -619,7 +564,6 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
             ),
-            // 导航
             Expanded(
               child: ListView.separated(
                 padding: EdgeInsets.symmetric(
@@ -689,7 +633,6 @@ class _HomePageState extends State<HomePage> {
                 },
               ),
             ),
-            // 我的位置（紧凑模式隐藏，避免溢出）
             if (!compact) MyPanel(state: widget.state),
           ],
         ),
@@ -697,8 +640,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// 未读角标。侧栏与窄屏底栏**共用同一颗**：两处各画一遍的话，
-  /// 尺寸/圆角/字号迟早会分头漂（一颗 18、一颗 14，并排就看出来了）。
   Widget _unreadBadge(int n) {
     if (n <= 0) return const SizedBox.shrink();
     return Container(
@@ -718,7 +659,6 @@ class _HomePageState extends State<HomePage> {
   }
 
 
-  // ─── 顶栏 ───
 
   static const double _kTopCtrlH = 34;
 
@@ -728,22 +668,16 @@ class _HomePageState extends State<HomePage> {
     final compact = _compact;
     final st = widget.state;
     return MaterialSurface(
-      // 同上：顶栏背后没有内容，只有壁纸
       overWallpaper: true,
       child: Container(
         height: compact ? 48 : 58,
         padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 20),
-        // 下沿一条分隔线，与侧栏那条同色同粗细：三条壳（侧栏 / 顶栏 / 底栏）
-        // 都有边界，内容区才像「被框住的一块」，而不是浮在白色里。
         decoration: BoxDecoration(
           color: C.surfaceFillStrong,
           border: Border(bottom: BorderSide(color: C.border)),
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // 手机横屏紧凑模式下：右侧宽度够才放搜索框与三项统计。
-            // 两个门槛是按「标题还留得下字」定的：640 以下只剩搜索以外的一格，
-            // 860 以下先砍「收包」（它最长，而且是三项里最不常用的那个）。
             final wide = constraints.maxWidth > 640;
             final showPackets = constraints.maxWidth > 860;
             final searchW = (constraints.maxWidth * 0.28).clamp(140.0, 260.0);
@@ -761,8 +695,6 @@ class _HomePageState extends State<HomePage> {
                   _searchBox(searchW),
                   const SizedBox(width: _kTopGap),
                 ],
-                // 天气组件（在线左侧）：点击弹浮动面板。它的自然高度比这排控件
-                // 矮一截，包一层等高的盒子让它与搜索框、统计胶囊居中对齐。
                 if (st.weatherEnabled) ...[
                   SizedBox(
                     height: _kTopCtrlH,
@@ -775,10 +707,7 @@ class _HomePageState extends State<HomePage> {
                   packets: wide && showPackets,
                 ),
                 const SizedBox(width: _kTopGap),
-                // 省电模式开着时多一颗小胶囊（它自己判断显不显示）
                 PowerSaveHint(state: st),
-                // 设备快捷面板：APRS-IS / APRSNETCN / TNC / 音频一屏切换。
-                // 与 2.0 顶栏那颗同一个入口、同一个面板（[showLinkSheet]）。
                 _quickPanelBtn(),
                 const SizedBox(width: _kTopGap),
                 _clockModeBtn(),
@@ -822,7 +751,6 @@ class _HomePageState extends State<HomePage> {
       child: TextField(
         controller: _searchCtrl,
         onChanged: (v) {
-          // 防抖：输入停止 300ms 才更新搜索，台站多时避免逐字重建卡顿
           _searchDebounce?.cancel();
           _searchDebounce = Timer(const Duration(milliseconds: 300), () {
             if (mounted) setState(() => _search = v);
@@ -924,14 +852,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ─── 未连接 / Passcode 错误提示横幅 ───
   Widget _connBanner() {
     return ListenableBuilder(
       listenable: widget.state,
       builder: (context, _) {
         final st = widget.state;
         final compact = _compact;
-        // Passcode 未验证：显示黄色警告横幅（类似未连接提示）
         if (st.connected && st.passcodeInvalid) {
           return _bannerCard(
             compact: compact,
@@ -942,8 +868,6 @@ class _HomePageState extends State<HomePage> {
             subtitle: S.of(context).passcodeWarning,
             actionLabel: S.of(context).goSettings,
             onAction: () {
-              // 跳到设置 tab 并直接打开「连接设置」（passcode 输入所在页），
-              // 而不是只停在设置首页
               if (_tab != 4) setState(() => _tab = 4);
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -956,23 +880,10 @@ class _HomePageState extends State<HomePage> {
         }
         if (st.connected) return const SizedBox.shrink();
         final connecting = st.connecting;
-        // TNC 模式下标题/副标题都要改口径：不再有「服务器」，
-        // 否则用户会以为填个地址就能连上。
         final tncMode = st.usingTnc;
         final audioMode = st.usingAudio;
-        // PKWDWPL 永远不会成为发射来源（只读），所以它只可能出现在
-        // 「未连接」横幅下 —— 此时提示用户它需要单独绑定端口。
-        // 只读模式（只启用 PKWDWPL）：没有发射链路，但一直在收航点。
-        // 横幅改成「PKWDWPL · 只读接收」，而不是「未连接」——后者会让
-        // 用户以为需要去点连接。
-        //
-        // 条件里额外看 pkwdwpl.connected：设备页手动连上、但来源还未启用
-        // （旧配置/异常路径）时也不能说「未连接 APRS-IS 服务器」，那与事实相反。
         final pkwdwplMode =
             (st.pkwdwplOn || st.pkwdwpl.connected) && !st.txSourceUp;
-        // 更一般的情况：**有链路在收，但它不是发射来源**（例如设备页刚连上
-        // TNC，而发射仍走未连接的 APRS-IS）。这时也不能说「未连接」——
-        // 用户明明刚连上东西，界面却报未连接。
         final rxOnly = st.rxActive && !st.txSourceUp && !pkwdwplMode;
         final isIcom = st.isIcomLanTx || (st.icomLanOn && !st.audioDeviceOn);
         final tncName = audioMode
@@ -1059,8 +970,6 @@ class _HomePageState extends State<HomePage> {
   }) {
     final h = compact ? 8.0 : 10.0;
     final radius = compact ? 10.0 : 12.0;
-    // 有底时用「主题表面色 + 一抹 tint」，而不是纯 tint：纯 tint 太透，
-    // 文字压在背景图/地图上会花；surfaceFill 本身是半透的，既透底又保可读。
     final fill = C.hasBackdrop
         ? Color.alphaBlend(tint.withValues(alpha: 0.12), C.surfaceFill)
         : bg;
@@ -1068,7 +977,6 @@ class _HomePageState extends State<HomePage> {
       padding: EdgeInsets.fromLTRB(
           compact ? 10 : 12, 0, compact ? 10 : 12, compact ? 6 : 10),
       child: MaterialSurface(
-        // 横幅在 Column 里、背后只有底色/壁纸，不必为它多付一次模糊
         overWallpaper: true,
         radius: radius,
         child: Container(
@@ -1140,11 +1048,9 @@ class _HomePageState extends State<HomePage> {
   );
   }
 
-  // ─── 底部导航（窄屏） ───
   Widget _bottomNav() {
     final bottomPad = MediaQuery.of(context).padding.bottom;
     return MaterialSurface(
-      // 同上：底栏背后没有内容，只有壁纸
       overWallpaper: true,
       child: Container(
         decoration: BoxDecoration(

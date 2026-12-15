@@ -20,19 +20,6 @@ import 'tnc_device_page.dart';
 import 'tnc_page.dart';
 import 'widgets.dart';
 
-/// ─── 设备页（概览）：数据来源 + 网关 + 链路状态 + 子页入口 ───
-///
-/// 页面组织原则：**按「使用者此刻要回答的问题」排序，高级内容折叠**。
-///
-///   ① 我现在用哪些来源？        → 数据来源（多选）
-///   ② 我要不要当网关？          → 网关
-///   ③ 现在通不通？             → 链路（每来源一行）
-///   ④ 要改参数 / 排查 → 子页    → TNC 设备与参数 / 音频 / PKWDWPL
-///   ⑤ 出问题了要证据            → 链路自检、日志（**折叠**）
-///
-/// 上一版把这些平铺在一页里，其中「自检结果」与「日志」两块**很高又不常看**，
-/// 于是最常看的「通不通」被顶到需要滚动才能看到 —— 这就是「还是有点乱」的
-/// 来源。折叠后默认一屏内能看到 ①②③ 与两个入口。
 class DeviceOverviewPage extends StatefulWidget {
   final AppState state;
   final String? initialSection;
@@ -63,8 +50,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
       builder: (context) => SettingsPageShell(
         guideId: 'device',
         title: s.deviceOverviewTitle,
-        // 页副标题「数据来源、链路状态与自检」只是把这页有几块念了一遍 ——
-        // 用户说「设备页太多小字了」，这类描述结构的小字先删。
         icon: Icons.devices_other_rounded,
         color: C.indigo,
         initialSection: widget.initialSection,
@@ -77,24 +62,19 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           s.deviceLogTitle,
         ],
         body: Column(children: [
-          // 数据来源（多选 + 发射来源）
           DataSourceCard(
             state: state,
             extra: s.dataSourceSwitchHint,
           ),
           const SizedBox(height: 16),
-          // ① 网关
           _igateCard(context, s),
           const SizedBox(height: 16),
           _rfCard(s),
           const SizedBox(height: 16),
-          // ② 每条链路的状态（只读结论，避免在概览页误改参数）
           _linksCard(context, s),
           const SizedBox(height: 16),
-          // ③ 子页入口
           _entriesCard(context, s),
           const SizedBox(height: 16),
-          // ④ 自检（折叠：结果很长，但排查时最有用）
           SettingsFold(
             title: s.diagTitle,
             subtitle: s.diagSubtitle,
@@ -103,8 +83,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
             open: _testOpen,
             onToggle: () => setState(() => _testOpen = !_testOpen),
             children: [
-              // showHeader: false —— 外层 SettingsFold 已经画过「链路自检」
-              // 的标题与副标题，卡片再画一遍就会出现两遍相同元素。
               LinkTestCard(
                 state: state,
                 source: state.audioOn && !state.tncOn
@@ -115,7 +93,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
             ],
           ),
           const SizedBox(height: 16),
-          // ⑥ 日志（折叠：平时不需要看，出问题才展开）
           SettingsFold(
             title: s.deviceLogTitle,
             subtitle: s.deviceLogDesc,
@@ -131,7 +108,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     );
   }
 
-  /// 网关「为什么没在转递」的界面文案（空串 = 条件齐了）
   String _igateIdleText(S s) {
     switch (state.igateIdleReason) {
       case 'no-rf-source':
@@ -151,7 +127,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     }
   }
 
-  /// ② 网关（iGate）
   Widget _igateCard(BuildContext context, S s) {
     return SettingsSectionCard(
       title: s.igateTitle,
@@ -165,11 +140,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           color: C.purple,
           onChanged: state.setIgateEnabled,
         ),
-        // 原来这里还有一段两行的长说明（同样的意思副标题已经说过一遍）。
-        // 真正缺条件时下面那条橙色提示会指名道姓缺什么，不必常驻一条。
-        // 启用前置条件没满足时**明确说缺什么**，而不是静默不工作。
-        // 四种情形由 AppState.igateIdleReason 统一判定（勾没勾、连没连、
-        // 是不是全被环路防护拒收），这里只负责把它翻成人话。
         if (_igateIdleText(s).isNotEmpty)
           SettingsHint(_igateIdleText(s), color: C.orange),
         if (state.igateEnabled && state.igateLastRfReject.isNotEmpty)
@@ -184,9 +154,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
             onChanged: state.setIgateTwoWay,
           ),
           SettingsHint(s.igateTwoWayHint, color: C.orange),
-          // 本机呼号的包该不该上传：电台自己的信标可能只能经这条蓝牙
-          // 链路出去，而 own-packet 规则会把它们全挡在互联网之外 ——
-          // 这正是「别人的包能上传、电台自己的包上传不了」的软件成因。
           SettingsSwitch(
             s.igateAllowOwn,
             value: state.igateAllowOwn,
@@ -194,13 +161,8 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
             onChanged: state.setIgateAllowOwn,
           ),
           SettingsHint(s.igateAllowOwnHint),
-          // 条件全齐、射频却一条都没收到 —— 这最容易被当成「网关坏了」，
-          // 而它其实与网关无关：报文根本没进到应用里。先把责任划清，
-          // 用户才不会在网关的开关上反复折腾。
           if (state.igateActive && state.igateRfSeen == 0)
             SettingsHint(s.igateNoRfTraffic, color: C.orange),
-          // 先给「射频到底收到了没有」。统计全是 0 时，这一行立刻把
-          // 「射频没流量」与「收到了但没转递」分开 —— 否则只有一串 0。
           SettingsRow2(
             s.igateStatRfSeen,
             '${state.igateRfSeen}',
@@ -214,11 +176,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
             valueColor: state.igateToRf > 0 ? C.green : C.grey,
           ),
           SettingsRow2(s.igateStatDup, '${state.igateDupDropped}'),
-          // 环路防护拒收的数原先只在日志里（还得按节流才看得见），
-          // 如果它一直在涨，那「已转递 = 0」是有原因的，得让人看见
           SettingsRow2(s.igateStatBlocked, '${state.igateBlocked}'),
-          // 被 own-packet 挡下的条数。它涨而「已转递」不涨，就直接说明
-          // 包已经收到、只是被呼号规则拦了 —— 与「电台没回传」是两回事。
           SettingsRow2(
             s.igateStatOwn,
             '${state.igateOwnDropped}',
@@ -240,7 +198,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     );
   }
 
-  /// ③ 链路状态：每一行就是一条链路，不会混淆
   Widget _linksCard(BuildContext context, S s) {
     final rows = <Widget>[];
     for (final src in [
@@ -252,7 +209,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
       AppState.srcPkwdwpl,
       AppState.srcNmeaGps,
     ]) {
-      // K10 不在 enabledSources（它不能发射），但连接后同样要出现在链路摘要里。
       if (src == AppState.srcK10) {
         if (!state.k10On && !state.k10.connected) continue;
       } else if (!state.enabledSources.contains(src)) {
@@ -299,7 +255,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         _ => s.tncStats(
             '${state.audio.rxFrames}', '${state.audio.txFrames}'),
       };
-      // 只读链路额外标一下：否则「只有收没有发」看着像统计坏了
       final badge = (src == AppState.srcPkwdwpl ||
               src == AppState.srcNmeaGps ||
               (src == AppState.srcK10 && !state.k10GlobalTxReady && !state.k10ForwardArmed))
@@ -311,7 +266,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         valueColor: up ? C.green : C.slate,
       ));
     }
-    // 「会不会真的发射」是射频来源最关键的一条
     if (state.usingRf) {
       rows.add(SettingsRow2(
         s.kissRfBeacon,
@@ -321,7 +275,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     }
     return SettingsSectionCard(
       title: s.deviceCurrentLink,
-      // 「只读摘要 · 改参数请进对应子页」是讲这页怎么用的小字，删。
       icon: Icons.sensors_rounded,
       color: C.green,
       children: rows,
@@ -351,7 +304,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
       ),
       SettingsSwitch(s.k10RfDigi, value: state.rfDigipeater,
           onChanged: (enabled) async {
-        // RF→RF 中继会替别人发射，属于有法规责任的动作：开之前先确认一次。
         if (enabled) {
           final ok = await showDialog<bool>(
             context: context,
@@ -413,7 +365,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         SettingsHint(state.rfMessageFeedbackText(s)),
       if (state.rfRelayStatus != RfStatus.idle)
         SettingsHint(state.rfRelayStatusText(s)),
-      // Stable technical reason codes, also useful in non-Chinese locales.
       if (state.rfRelaySource == AppState.srcK10)
         SettingsHint('AX.25: ${state.k10.rxNativeFrames} · TNC2: ${state.k10.rxTextFrames} · 128B drop: ${state.k10.rxTruncatedFrames} · ACK queue: ${state.pendingK10AckCount} / TX queue: ${state.pendingK10TxCount}'),
       if (state.rfRelayLastDecision.isNotEmpty)
@@ -424,11 +375,9 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     ],
   );
 
-  /// ③ 子页入口
   Widget _entriesCard(BuildContext context, S s) {
     return SettingsSectionCard(
       title: s.deviceEntries,
-      // 「每条链路一个子页，各管各的参数」同上：下面五行的标题已经说明了。
       icon: Icons.tune_rounded,
       color: C.cyan,
       children: [
@@ -442,8 +391,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
         ),
-        // 泉盛 UV-K10 Pro 是**只读 APRS 接收端**，不是 TNC：
-        // 单独一页，避免用户去 TNC 页找 KISS 配置。
         _entry(
           context,
           icon: Icons.radio_rounded,
@@ -489,9 +436,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
         ),
-        // 外接 GPS 模块：同样是一条「设备链路」（扫设备 / 绑定 / 连接），
-        // 只是它供的是本机位置。放在这里而不是只藏在数据来源卡里 ——
-        // 用户找「设备」时应该一眼看到它。
         _entry(
           context,
           icon: Icons.gps_fixed_rounded,
@@ -502,10 +446,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
         ),
-        // APRSlocus 小盒子（APRSlocusBOX）：它**不是报文来源** —— 盒子自己
-        // 就上 APRS-IS、自己组报文，本应用再收一遍只会与 APRS-IS/TNC 重复。
-        // 它对手机的意义是「一台要用手机管的设备」：改配置、喂位置、发信标。
-        // 所以它只出现在这里，不进「数据来源」多选。
         _entry(
           context,
           icon: Icons.developer_board_rounded,
@@ -517,10 +457,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
               : s.boxDeviceDesc,
           page: BoxDevicePage(state: state),
         ),
-        // 心率带与佳明 LiveTrack：它们**不是报文链路**（不参与收发报文），
-        // 而是「自己位置/心率的来源」，所以放在「设备」这一页的子页入口里，
-        // 与上面三条链路并列 —— 而不是塞进信标设置页（用户原话：
-        // 「应该把这些链接放在设置设备列表里面，而不是…信标」）。
         _entry(
           context,
           icon: Icons.favorite_rounded,
@@ -553,8 +489,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     bool disabled = false,
     String? disabledReason,
   }) {
-    // 平台不支持（如 iOS 没有 TNC/音频/心率原生通道）：置灰、不可进，
-    // 副标题改为「为什么不可用」，而不是点进去才发现是空的。
     final sub = disabled ? (disabledReason ?? desc) : desc;
     return InkWell(
       onTap: disabled
@@ -607,12 +541,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     );
   }
 
-  /// ⑥ 日志正文（TNC / 音频 / APRS-IS 三段，按当前启用的来源显示）
   Widget _logBody(BuildContext context, S s) {
-    // 多选时可能同时在用两条链路，日志必须能分开看 —— 混在一起会把
-    // 「收不到」的排查彻底变成猜谜
-    // 两类日志的形态不同：AppState 是结构化 LogEntry（便于筛选/本地化级别），
-    // 链路层是纯文本（原生侧只给字符串）。这里统一转成可显示的行。
     final sections = <(String, List<String>)>[];
     if (state.aprsIsOn) {
       sections.add((

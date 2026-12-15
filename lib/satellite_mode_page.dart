@@ -13,22 +13,11 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── APRS 卫星模式面板 ───
-///
-/// 把原来藏在 On-Air 页里的卫星 QSO 提升成一个**模式**：
-///   * 选星 / 同步星历 / 看下一次过境；
-///   * 实时仰角、方位、距离、距离变化率；
-///   * 按多普勒修正上行 / 下行频率；
-///   * 卫星路径（默认 ARISS）—— 开启模式后 TNC / 音频的射频报文改走它。
-///
-/// 不做自动改频：这里只给读数与一键复制/设为守听；真正拧电台仍由用户决定。
 class SatelliteModePage extends StatelessWidget {
   final AppState state;
 
-  /// 作为**卫星模式外壳**的底部面板使用：不套设置页外壳，直接给一个可滚动列表。
   final bool embedded;
 
-  /// 嵌入时由 `DraggableScrollableSheet` 提供的滚动控制器。
   final ScrollController? scrollController;
 
   const SatelliteModePage({
@@ -77,7 +66,6 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-  // ─── 卫星与过境 ───
 
   Widget _satCard(BuildContext context, S s) {
     return SettingsSectionCard(
@@ -129,7 +117,6 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-  // ─── 过境 ───
 
   Widget _passCard(BuildContext context, S s) {
     final pass = state.satPickedPass;
@@ -147,7 +134,6 @@ class SatelliteModePage extends StatelessWidget {
         else if (pass == null)
           SettingsHint(s.satNoPass, color: C.orange)
         else ...[
-          // 极坐标天空图：外圈地平线、圆心天顶；轨迹 + 当前星位。
           if (canPlot) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
@@ -210,7 +196,6 @@ class SatelliteModePage extends StatelessWidget {
         ],
       );
 
-  // ─── 实时仰角 / 方位 / 多普勒 ───
 
   Widget _lookCard(BuildContext context, S s) {
     final t = state.satSelected;
@@ -230,8 +215,6 @@ class SatelliteModePage extends StatelessWidget {
         final look = lookAt(t, lat, lng, DateTime.now());
         final dUp = dopplerHz(state.satUpMhz, look.rangeRateKmS);
         final dDown = dopplerHz(state.satDownMhz, look.rangeRateKmS);
-        // 下行：把接收频率往上/下修到实际信号；上行：反向补偿，让信号到达
-        // 卫星时落在标称频率（见 satellite.dart 的 dopplerHz 注释）。
         final up = state.satUpMhz - dUp / 1e6;
         final down = state.satDownMhz + dDown / 1e6;
         return SettingsSectionCard(
@@ -268,7 +251,6 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-  // ─── 频率 / 路径 / On-Air ───
 
   Widget _freqCard(BuildContext context, S s) {
     return SettingsSectionCard(
@@ -305,7 +287,6 @@ class SatelliteModePage extends StatelessWidget {
           color: C.cyan,
           onTap: () => _editTone(context, s),
         ),
-        // 常用 APRS 卫星频点（ISS / NO-84 / PSAT2 / PCSAT 多为 145.825 同频）。
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
           child: Align(
@@ -351,7 +332,6 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-  // ─── 转发器 ───
 
   Widget _transponderCard(BuildContext context, S s) {
     final list = transpondersFor(state.satName);
@@ -433,7 +413,6 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-  // ─── 过境声明 ───
 
   Widget _qsoCard(BuildContext context, S s) {
     return SettingsSectionCard(
@@ -467,7 +446,6 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-  // ─── 动作 ───
 
   Future<void> _sync(BuildContext context) async {
     final s = S.of(context);
@@ -601,7 +579,6 @@ class SatelliteModePage extends StatelessWidget {
     _toast(context, ok ? s.qsySetDone : s.onAirFreqBad);
   }
 
-  // ─── 小工具 ───
 
   String _hm(DateTime t) {
     final l = t.toLocal();
@@ -621,7 +598,6 @@ class SatelliteModePage extends StatelessWidget {
   }
 }
 
-/// 极坐标天空图：外圈 = 地平线（0°），圆心 = 天顶（90°）。
 class _SkyPlot extends StatelessWidget {
   final Tle tle;
   final double lat, lng;
@@ -709,7 +685,6 @@ class _SkyPlotPainter extends CustomPainter {
     label('S', Offset(cx, cy + r + 8));
     label('W', Offset(cx - r - 8, cy));
 
-    // 过境轨迹（每 20 秒一个点）
     final pts = <Offset>[];
     for (var t = pass.aos;
         t.isBefore(pass.los);
@@ -747,7 +722,6 @@ class _SkyPlotPainter extends CustomPainter {
     dot(pass.tca, C.orange);
     dot(pass.los, C.red);
 
-    // 卫星当前所在（只有落在这次过境里才画）
     if (!now.isBefore(pass.aos) && !now.isAfter(pass.los)) {
       final look = lookAt(tle, lat, lng, now);
       if (look.elevationDeg >= 0) {

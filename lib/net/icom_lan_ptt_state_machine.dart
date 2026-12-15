@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// See LICENSING.md: this file is additionally available under GPL-2.0-or-later.
 
 library;
 
@@ -8,31 +6,26 @@ import 'dart:typed_data';
 
 import 'icom_lan_protocol.dart';
 
-/// States of the IC-705 PTT coordinator.
 enum IcomLanPttState {
   rxIdle,
   txStreaming,
   draining,
 }
 
-/// Callbacks for PTT state machine actions.
 abstract class IcomLanPttActions {
   void sendCivFrame(Uint8List frame);
   void sendAudioDatagram(Uint8List datagram);
   void onStateChanged(IcomLanPttState state);
 }
 
-/// 可取消的定时任务句柄（抽象 ScheduledFuture / Timer）。
 abstract class IcomLanPttScheduledTask {
   void cancel();
 }
 
-/// 定时器调度接口（便于单元测试注入手动推进的时钟）。
 abstract class IcomLanPttScheduler {
   IcomLanPttScheduledTask schedule(Duration duration, void Function() task);
 }
 
-/// 基于 dart:async Timer 的默认调度器。
 class IcomLanDefaultPttScheduler implements IcomLanPttScheduler {
   const IcomLanDefaultPttScheduler();
 
@@ -55,15 +48,6 @@ class _TimerScheduledTask implements IcomLanPttScheduledTask {
 
 enum _PendingPttCommand { on, off, verifyOff }
 
-/// Fail-safe PTT and TX audio coordinator for IC-705 over Wi-Fi CI-V and Audio UDP.
-///
-/// A release is considered confirmed only after a radio ACK. If local sends fail
-/// or the ACK is lost, the state deliberately remains asserted and the absolute
-/// watchdog keeps retrying rather than reporting a false RX state.
-///
-/// [shutdown] terminates this coordinator's local lifetime only. It deliberately
-/// does not report rxIdle or clear [isRadioPttOn], because losing the local
-/// session is not evidence that the radio actually released PTT.
 class IcomLanPttStateMachine {
   IcomLanPttStateMachine({
     required this.actions,
@@ -117,17 +101,14 @@ class IcomLanPttStateMachine {
   int _releaseAttempts = 0;
   bool _shutdown = false;
 
-  /// 单线程事件循环下的方法同步保护封装（对应 Kotlin 的 @Synchronized）。
   T _lock<T>(T Function() action) => action();
 
   void _log(String message) {
     onLog?.call('[IC705.PTT] $message');
   }
 
-  /// True while the radio may still have PTT asserted.
   bool get isTransmitting => _state != IcomLanPttState.rxIdle;
 
-  /// True only while TX audio is allowed to continue being emitted.
   bool get canStreamAudio =>
       _state == IcomLanPttState.txStreaming && _lock(() => !_shutdown);
 
@@ -217,8 +198,6 @@ class IcomLanPttStateMachine {
         }
       });
 
-  /// Cancels all future local PTT callbacks without claiming the radio is in RX.
-  /// This is used only when the owning session is permanently being destroyed.
   void shutdown() => _lock(() {
         if (_shutdown) return;
         _shutdown = true;

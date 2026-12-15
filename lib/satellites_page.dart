@@ -6,7 +6,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 卫星目录：搜索 + 收藏；收藏的星才会进过境列表。
 class SatellitesPage extends StatefulWidget {
   final AppState state;
   const SatellitesPage({super.key, required this.state});
@@ -40,7 +39,6 @@ class _SatellitesPageState extends State<SatellitesPage> {
     setState(() {});
   }
 
-  /// 把 Celestrak 业余组里能认出来的 APRS 星一次收藏。
   void _favAprs(S s) {
     var n = 0;
     for (final t in st.satTles) {

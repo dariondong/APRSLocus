@@ -1,6 +1,5 @@
 import 'dart:io';
 
-/// io 平台：直接读写文件（桌面/Android 的 WAV 导入导出）
 Future<List<int>?> readAudioFile(String path) async {
   try {
     final f = File(path);

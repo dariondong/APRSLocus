@@ -1,14 +1,5 @@
-// 本文件由 tool/gen_theme_icons.py 生成，请勿手改。
-//
-// 为什么是这个形状（const Map + 字面量）：见该脚本的说明 —— 简言之，
-// Flutter 的图标 tree-shaking 只认字面量，运行时拼 IconData 要么编不过、
-// 要么把整套 MaterialIcons（约 1.6MB）打进包。
 import 'package:flutter/material.dart';
 
-/// 主题里能选的图标：名字 → 图标。
-///
-/// 收录范围 = lib/ 里已在用的图标 + 人工挑选的候选，共 481 个。
-/// 名字用 Flutter 的规范名（无 `Icons.` 前缀），便于在主题 JSON 里书写。
 const Map<String, IconData> kThemeIconLibrary = {
   'ac_unit': Icons.ac_unit,
   'ac_unit_rounded': Icons.ac_unit_rounded,
@@ -493,8 +484,6 @@ const Map<String, IconData> kThemeIconLibrary = {
   'zoom_out_map_rounded': Icons.zoom_out_map_rounded,
 };
 
-/// 按名字取图标；不认识返回 null（调用方负责回退默认图标）
 IconData? themeIconByName(String name) => kThemeIconLibrary[name];
 
-/// 图标库全部名字（编辑页搜索用，已排序）
 List<String> get kThemeIconNames => kThemeIconLibrary.keys.toList();

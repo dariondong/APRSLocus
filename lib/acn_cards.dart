@@ -8,20 +8,9 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── APRSNETCN SERVER 的几张卡 ───
-///
-/// 这条链路与 APRS-IS 是等价的两条链路（用户：「netcn 是等价 is」）：自己的
-/// 服务器、自己的账号口令；接收范围与群呼号两条链路共用「服务器」页上那一份。
-/// 「设置 → 服务器」一级只摆两个入口，点进来就是完整的一页
-/// （AcnLinkPage，`full: true`），比 APRS-IS 那一页多两张：服务器公布的策略、
-/// 24 小时台站同步。
-///
-/// 控制器都在这里：地址 / 端口 / 账号 / 口令。
-/// 两处显示的是同一套值，所以必须由同一个 State 持有。
 class AcnCards extends StatefulWidget {
   final AppState state;
 
-  /// 只有单独那一页才显示「服务器策略」与「24 小时同步」两张卡
   final bool full;
 
   const AcnCards({super.key, required this.state, this.full = false});
@@ -39,7 +28,6 @@ class _AcnCardsState extends State<AcnCards> {
   late final TextEditingController _password;
   bool _passwordHidden = true;
 
-  /// 保存进页面时的值：只用来判断「改过了、要重连」，不参与连接
   late final String _origServer;
   late final int _origPort;
   late final int _origHttpPort;
@@ -65,7 +53,6 @@ class _AcnCardsState extends State<AcnCards> {
     _origPasscode = st.acnPasscode;
     _origAccount = st.acnAccount;
     _origPassword = st.acnPassword;
-    // 服务器自己公布的那几条，不用账号也能取：地址写错只是这张卡空着。
     if (widget.full) unawaited(st.fetchAcnInfo());
   }
 
@@ -80,8 +67,6 @@ class _AcnCardsState extends State<AcnCards> {
     super.dispose();
   }
 
-  /// 改了一项就落盘，但只在「脏」翻转的那一次写：逐字 persist 会把整份偏好
-  /// 反复刷进磁盘，而地址往往是一个字一个字敲出来的。
   void _touched() {
     final dirty = st.acnServer != _origServer ||
         st.acnPort != _origPort ||
@@ -118,11 +103,8 @@ class _AcnCardsState extends State<AcnCards> {
     );
   }
 
-  /// ① 这条链路本身：开关、地址、端口、账号口令、状态
   Widget _linkCard(S s) {
     return SettingsSectionCard(
-      // 卡片标题就是这台服务器的名字：在连接设置页，它与「APRS-IS 连接」那张卡
-      // 一样是自己的一张卡，不是别人卡里的一行。
       title: s.acnCardTitle,
       subtitle: s.acnCardSubtitle,
       icon: Icons.hub_rounded,
@@ -137,8 +119,6 @@ class _AcnCardsState extends State<AcnCards> {
           st.acnConnected ? s.connected : s.disconnected,
           valueColor: st.acnConnected ? C.green : C.grey,
         ),
-        // 服务器认不认这个登录：口令填错时链路会连着又断开，只有这一行
-        // 说得出原因（服务器回 `not authorized (auth-failed)`）。
         if (st.acnLogin != null)
           SettingsRow2(
             s.acnLoginTitle,
@@ -156,8 +136,6 @@ class _AcnCardsState extends State<AcnCards> {
           if (n != null && n > 0 && n <= 65535) st.acnPort = n;
           _touched();
         }),
-        // HTTP 端口：24 小时台站与云同步走它，和上面那格 TCP 口是两个设置。
-        // 改它不影响这条链路，只让云端登录重来一遍。
         SettingsInput(s.acnHttpPort, _httpPort,
             onChanged: (v) {
           final n = int.tryParse(v.trim());
@@ -173,9 +151,6 @@ class _AcnCardsState extends State<AcnCards> {
           _touched();
         }),
         _accountInputs(s),
-        // 与 APRS-IS 那张卡同样的两行：位置/状态报文一行，消息一行。
-        // 勾上就是这条链路发；没连上也能先选好，另一条不会顶上来。
-        // 位置那一行只在「高级连接通道设置」打开时出现（关着时位置全发）。
         if (st.advChannels)
           SettingsTxPick(
             S.of(context).txKindPosition,
@@ -199,7 +174,6 @@ class _AcnCardsState extends State<AcnCards> {
     );
   }
 
-  /// 地址这一格：空了就说清楚「连不上」，与主链路那张卡一个口径。
   Widget _serverInput(S s) {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: _server,
@@ -219,10 +193,6 @@ class _AcnCardsState extends State<AcnCards> {
     );
   }
 
-  /// 账号 + 口令：只写进这条链路的登录行。
-  ///
-  /// 主链路永远不带 `auth`：那几个词发给 rotate.aprs2.net 有可能被当成非法
-  /// 登录词。两项都非空才发，留空就按 passcode 只收。
   Widget _accountInputs(S s) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -292,7 +262,6 @@ class _AcnCardsState extends State<AcnCards> {
     );
   }
 
-  /// 地址/端口/账号口令改过、链路还连着：给一个「重新连接」。
   Widget _reconnectRow(S s) {
     return Padding(
       padding: const EdgeInsets.all(14),
@@ -317,8 +286,6 @@ class _AcnCardsState extends State<AcnCards> {
     );
   }
 
-  /// ② 服务器自己公布的策略：`/api/v1/version` 上那几条，不带账号也能看。
-  /// 取不到就整张卡不出现（地址写错时链路卡已经说了原因）。
   Widget _serverCard(S s, AcnInfo info) {
     return SettingsSectionCard(
       title: s.server,
@@ -341,7 +308,6 @@ class _AcnCardsState extends State<AcnCards> {
     );
   }
 
-  /// ③ 24 小时台站：只有用户按下去才拉
   Widget _syncCard(S s) {
     final last = st.acnLast;
     final busy = st.acnSyncing;

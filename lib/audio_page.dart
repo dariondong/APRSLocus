@@ -17,13 +17,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 音频页：声卡 TNC（AFSK 1200）的参数、电平与排查 ───
-///
-/// 与设备页（TNC）并列：两者都是「射频数据来源」的具体实现，只是链路不同 ——
-/// 一个走 KISS over 蓝牙/串口，一个走 AFSK 音频。分页而不是塞进同一页，
-/// 是因为参数集合几乎没有交集（KISS 参数 vs 采样率/音调），混在一起反而难找。
-///
-/// 「链路自检」卡片两侧共用（[LinkTestCard]），保证排查路径一致。
 class AudioSettingsPage extends StatefulWidget {
   final AppState state;
   const AudioSettingsPage({super.key, required this.state});
@@ -46,11 +39,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   final TextEditingController _wavPath = TextEditingController();
   final TextEditingController _wavTnc2 = TextEditingController();
 
-  /// 参数输入框的焦点：任一失焦、且这一组都不再持有焦点时，落定一次
-  /// （见 [_onModBlur]）。Flutter 的 `onEditingComplete` 只在按键盘
-  /// 「完成/回车」时触发，**失焦不触发** —— 只挂它的话，「改完随手点别处」
-  /// 这条最常见的路径什么都没保存（issue #22-1 的根因；音频页此前同样是
-  /// 只在回车时保存）。所以给这几个框都挂上失焦提交。
   late final FocusNode _sampleRateFocus;
   late final FocusNode _baudFocus;
   late final FocusNode _markFocus;
@@ -61,9 +49,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   late final FocusNode _csmaFocus;
   late final FocusNode _toCallFocus;
 
-  /// 提交串行化的尾链：一次只跑一个 [_applyNow]，后来的排队等前面完成 ——
-  /// 既不交叠写盘，也不丢请求（失焦提交 + `applyParams()` 重开链路要几百
-  /// 毫秒，期间用户完全可能又改了下一个框）。
   Future<void> _chain = Future<void>.value();
 
   bool _busy = false;
@@ -72,13 +57,11 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   bool _wavOpen = false;
   String _wavOut = '';
 
-  /// 最近一次导出的**真实路径**（用于「复制路径」；为空则不显示该按钮）
   String _savedPath = '';
 
   AppState get st => widget.state;
   AudioLink get audio => widget.state.audio;
 
-  /// 开关「射频信标」：先过用户协议 V2.0 附件一第二项（射频信标发射）。
   Future<void> _setRfBeacon(bool v) async {
     if (v && !st.ensureRfConsent(() => unawaited(_setRfBeacon(true)))) return;
     audio.config.rfBeacon = v;
@@ -87,13 +70,8 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     if (mounted) setState(() {});
   }
 
-  /// 移动端（Android）不能写任意目录：导出走系统下载目录，导入走系统选择器
   bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// 默认导出文件名：带呼号与时间戳。
-  ///
-  /// 为什么要时间戳：下载目录里会累积很多个导出文件，同名就只能在文件名后面
-  /// 被系统自动加 (1)(2) —— 之后谁也分不清哪个是哪个。
   String _wavName() {
     final t = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
@@ -102,7 +80,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     return 'APRSlocus_${st.myCall}_$stamp.wav';
   }
 
-  /// 导出/编码错误码 → 可读文案
   String _exportErr(AppLocalizations l, String code) {
     switch (code) {
       case 'bad-format':
@@ -132,8 +109,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     _maxFrame = TextEditingController(text: '${c.maxFrame}');
     _csma = TextEditingController(text: '${c.csmaWaitMs}');
     _wavTnc2.text = diagSampleFrame;
-    // 失焦即落定：这几个输入框此前只在回车（onEditingComplete）时保存，
-    // 「改完随手点别处」等于没改（issue #22-1 同款）。
     _sampleRateFocus = FocusNode()..addListener(_onModBlur);
     _baudFocus = FocusNode()..addListener(_onModBlur);
     _markFocus = FocusNode()..addListener(_onModBlur);
@@ -147,7 +122,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     unawaited(_loadDevices());
   }
 
-  /// 影响收发的调制解调参数框（改变时需要重建调制解调器 / 重开采集）。
   List<FocusNode> get _modFocuses => [
         _sampleRateFocus,
         _baudFocus,
@@ -156,26 +130,16 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
         _txDelayFocus,
       ];
 
-  /// 调制参数组失焦落定：整组都不再持有焦点时提交一次并重启链路。
-  ///
-  /// 用「整组」而不是单框判据：焦点会在同一组内互相转移，单框失焦不代表
-  /// 用户改完了；落到最后一个框上才落定，正好覆盖「改成一半走去点别处」。
   void _onModBlur() {
     if (_modFocuses.any((f) => f.hasFocus)) return;
     unawaited(_collect().then((_) => _normalizeTexts()));
   }
 
-  /// 输出幅度失焦落定 —— 它是纯发射参数，**不重启链路**、不打断接收。
   void _onBlurAmplitude() {
     if (_amplitudeFocus.hasFocus) return;
     unawaited(_collect(txOnly: true).then((_) => _normalizeTexts()));
   }
 
-  /// 失焦时把 state 里（clamp 过的）真值回写进输入框 —— 只在确认离开编辑后做，
-  /// 避免打断输入（见 [_applyNow] 的说明）。
-  ///
-  /// 只回写**当前没有焦点**的框：这样即使回写与另一轮的写盘交叠，也绝不会
-  /// 覆盖用户正在输入的那个框。
   void _normalizeTexts() {
     if (!mounted) return;
     final a = audio.config.afsk;
@@ -217,28 +181,14 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     if (mounted) setState(() => _supported = ok);
   }
 
-  // ─── 音频设备选择（issue #14）───
-  //
-  // 只在 Windows 出现：winmm 是唯一有「按设备序号打开」概念的后端，而
-  // Android/iOS 的音频路由由系统决定 —— 给一个假选择器只会误导用户。
-  //
-  // 这里**不写 `AudioDevice` 这个名字**（那是 net/audio_base.dart 的类型）：
-  // UI 层不该直接依赖平台传输层的类型，`audio.transport` 的返回值用类型推导
-  // 取 id/name 就够了。
 
-  /// 系统默认设备（与 `kAudioDeviceDefault` 同值）。
   static const int _devDefault = -1;
 
-  /// 设备序号 → 名字（用于行尾显示当前选择）。
-  ///
-  /// 输入和输出必须分开存：winmm/WASAPI 的输入/输出序号各自从 0 开始，
-  /// 合在一个 Map 里会让 id=0 的输入名覆盖输出名（页面看起来「设备选错了」）。
   final Map<int, String> _outDevNames = {};
   final Map<int, String> _inDevNames = {};
   List<int> _outDevIds = const [];
   List<int> _inDevIds = const [];
 
-  /// 枚举可用设备；非 Windows 直接返回（选择器也不会出现）。
   Future<void> _loadDevices() async {
     if (defaultTargetPlatform != TargetPlatform.windows) return;
     try {
@@ -257,11 +207,9 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
           ..addEntries(ins.map((d) => MapEntry(d.id, d.name)));
       });
     } catch (_) {
-      // 枚举失败不算错：选择器里至少还有「系统默认」可选项
     }
   }
 
-  /// 设备选择行（非 Windows 返回空列表，卡片里就不会多出这一行）。
   List<Widget> _deviceRows(S s, {required bool output}) {
     if (defaultTargetPlatform != TargetPlatform.windows) return const [];
     final cur = output ? audio.config.outDeviceId : audio.config.inDeviceId;
@@ -280,8 +228,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     ];
   }
 
-  /// 选设备。每次打开都**重新枚举**：USB 声卡常是「先插上、再进设置」，
-  /// 用启动时那份缓存会让用户以为「我的设备没被识别」。
   Future<void> _pickDevice(S s, {required bool output}) async {
     await _loadDevices();
     if (!mounted) return;
@@ -370,7 +316,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     if (audio.config.inputLoopback == value) return;
     setState(() {
       audio.config.inputLoopback = value;
-      // 回环前后设备 ID 含义不同（采集端点 vs 播放端点），重置为默认。
       audio.config.inDeviceId = _devDefault;
     });
     audio.transport.setInputLoopback(value);
@@ -395,7 +340,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   int _intOf(TextEditingController c, int fallback) =>
       int.tryParse(c.text.trim()) ?? fallback;
 
-  /// 当前发射来源的本地化名称（音频页用来提示「不是我在发」）。
   String _txSourceName(S s) {
     switch (st.dataSource) {
       case AppState.srcTnc:
@@ -412,18 +356,8 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   double _doubleOf(TextEditingController c, double fallback) =>
       double.tryParse(c.text.trim()) ?? fallback;
 
-  /// 收集输入 → config → 持久化。采样率/音调变化时必须重建调制解调器，
-  /// 连接中还要重开采集（[AudioLink.applyParams] 负责）。
-  ///
-  /// [txOnly] = 只改了纯发射参数（输出幅度）：不重启链路，只重建调制器，
-  /// 不打断正在进行的接收。
-  ///
-  /// 提交经 [_chain] 串行化：失焦提交与「边输边存」可能重入（键盘收起 /
-  /// 输入法组合态），排队执行既不交叠写盘、也不丢请求。
   Future<void> _collect({bool txOnly = false}) {
     final run = _chain.then((_) => _applyNow(txOnly: txOnly));
-    // 吞掉这一轮的异常再接回链上：既让链不会断（否则后面的提交全部作废），
-    // 也保证返回给 `unawaited(...)` 的 future 不会抛成未处理异步错误。
     final guarded = run.catchError((_) {});
     _chain = guarded;
     return guarded;
@@ -446,12 +380,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     if (tc != null) c.toCall = tc;
     c.maxFrame = _intOf(_maxFrame, c.maxFrame).clamp(16, 512);
     c.csmaWaitMs = _intOf(_csma, c.csmaWaitMs).clamp(0, 10000);
-    // 不回写输入框文本：这里可能被 `onChanged` 每敲一下触发一次，一改写就会
-    // 把用户正输入的「1」（150 的前半截）clamp 成 300 再覆盖成「300」，根本
-    // 打不完。回写只在失焦时做，见 [_normalizeTexts]。
     await audio.save();
-    // 只有真的改了才动链路：失焦会在「看都没改」时也触发一次，若无条件
-    // applyParams() 就会把好好的接收链路断开重连。
     if (txOnly) {
       if (next.amplitude != old.amplitude) audio.applyTxParams();
     } else if (next.sampleRate != old.sampleRate ||
@@ -472,7 +401,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       st.adoptDeviceLink(AppState.srcAudio, false);
       st.setConnStatus(ConnPhase.manual);
     } else {
-      // 先取好文案：await 之后 context 可能已失效（use_build_context_synchronously）
       final l = AppLocalizations.of(context);
       await _collect();
       if (!await audio.requestPermissions()) {
@@ -496,9 +424,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     if (mounted) setState(() => _busy = false);
   }
 
-  /// 解码 WAV（离线收）。
-  ///
-  /// Android 不能随便读外部文件，所以走系统文件选择器；桌面沿用路径输入框。
   Future<void> _decodeWav() async {
     final l = AppLocalizations.of(context);
     setState(() => _busy = true);
@@ -544,11 +469,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     });
   }
 
-  /// 导出报文为 WAV（离线发）。
-  ///
-  /// 移动端走系统「保存到下载目录」（应用写不了任意路径，也没权限）；
-  /// 桌面端如果填了路径就写那里，否则写系统「下载」目录。
-  /// 导出前会在内存里**自解一遍**，解不出就直接报错，不会留下一个坏文件。
   Future<void> _exportWav() async {
     final l = AppLocalizations.of(context);
     final tnc2 = _wavTnc2.text.trim();
@@ -584,16 +504,12 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       listenable: st,
       builder: (context, _) => SettingsPageShell(
         guideId: 'audio',
-        // state 必须给：SettingsPageShell 靠它读写「引导已读」，只给 guideId 的话
-        // 卡片会**静默不出现**（外壳里那条 `state != null` 判断）——
-        // tool/check_guides.py 现已把这条钉住。
         state: widget.state,
         title: s.audioSettings,
         subtitle: s.audioSettingsSubtitle,
         icon: Icons.graphic_eq_rounded,
         color: C.cyan,
         body: Column(children: [
-          // 「数据来源」卡不在这里重复（只在设置→设备）——这一页专注音频参数。
           SettingsHint(s.sourceMovedHint),
           const SizedBox(height: 16),
           _captureCard(s),
@@ -613,7 +529,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     );
   }
 
-  /// ① 采集：状态 + 电平表 + 开关
   Widget _captureCard(S s) {
     return SettingsSectionCard(
       title: s.audioCaptureTitle,
@@ -657,16 +572,12 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
             _supported ? audio.backendName : s.audioUnsupported,
             valueColor: _supported ? C.ink : C.orange,
           ),
-        // 采集设备选择（仅 Windows，见 _deviceRows）
         ..._deviceRows(s, output: false),
         SettingsRow2(
           s.connection,
           audio.connected ? s.connected : s.disconnected,
           valueColor: audio.connected ? C.green : C.slate,
         ),
-        // 发射来源：链路连上 ≠ 从这条链路发。三条链路并列时发射来源只有一个，
-        // 而页面此前没有任何地方体现「我这条是不是发射来源」——
-        // 「能收、发出去没反应」最常见的根因就在这里。
         SettingsRow2(
           s.audioTxSourceRow,
           st.usingAudio ? s.audioTxSourceYes : _txSourceName(s),
@@ -680,9 +591,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
           audio.synced ? s.audioSynced : s.audioUnlocked,
           valueColor: audio.synced ? C.green : C.grey,
         ),
-        // 电平表：直接订阅 levelNotifier（采集回调里 ~15Hz 节流）。
-        // 不能只在 AppState 重建时读 audio.level —— 桌面端 _notifyRx 有 800ms
-        // 节流，电平条会一跳一跳，看起来「不跟音频走」。
         ValueListenableBuilder<double>(
           valueListenable: audio.levelNotifier,
           builder: (context, rawLevel, _) {
@@ -717,8 +625,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
             );
           },
         ),
-        // 解码中止次数只在真的发生时显示：正常信道它是 0，写在常驻行里
-        // 反而会让人以为「一直有错误」
         if (audio.badFrames > 0)
           SettingsHint(s.audioBadFrames(audio.badFrames), color: C.orange),
         SettingsRow2(
@@ -776,7 +682,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     );
   }
 
-  /// ② 调制解调参数
   Widget _paramsCard(S s) {
     return SettingsFold(
       title: s.audioSettings,
@@ -815,7 +720,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     );
   }
 
-  /// ③ 发射
   Widget _txCard(S s) {
     return SettingsSectionCard(
       title: s.audioTxTitle,
@@ -830,14 +734,10 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
           st.reloadUi();
           if (mounted) setState(() {});
         }),
-        // 播放设备选择（仅 Windows）——发时用哪个声卡输出，决定接到电台的
-        // 是哪一路信号（issue #14）
         ..._deviceRows(s, output: true),
         SettingsSwitch(s.kissRfBeacon, value: audio.config.rfBeacon,
             color: C.orange, onChanged: (v) => unawaited(_setRfBeacon(v))),
         SettingsHint(s.kissRfBeaconTip, color: C.orange),
-        // 这三个是自由文本 / 整数：边输边存（onChanged 里的 _collect 不重启
-        // 链路）就够，无需再挂失焦。
         SettingsInput(s.audioCsmaWait, _csma,
             tip: s.audioCsmaWaitTip,
             focusNode: _csmaFocus,
@@ -860,19 +760,11 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
             onChanged: (_) => unawaited(_collect()),
             onEditingComplete: () =>
                 unawaited(_collect().then((_) => _normalizeTexts()))),
-        // 输出幅度：发射波形的相对幅度（0.05~1.0）。这是「发射对方解不出」
-        // 时最该动的一个旋钮 —— 高了削顶（产生谐波毁掉 FSK 频谱），低了
-        // 对端信噪比不够。此前只读默认值、界面上根本改不了，而削顶/偏低
-        // 两种告警都写着「请调输出幅度」，用户却无从下手。
-        //
-        // 失焦即落定（onEditingComplete 只在回车时触发，见 [_onBlurAmplitude]，
-        // issue #22-1 同款），且只重建调制器、不重启链路（txOnly）。
         SettingsInput(s.audioTxAmplitude, _amplitude,
             tip: s.audioTxAmplitudeTip,
             focusNode: _amplitudeFocus,
             onEditingComplete: () => unawaited(
                 _collect(txOnly: true).then((_) => _normalizeTexts()))),
-        // 发射体检：只在真的发过一次之后显示（没发过时显示 0% 没意义）
         if (audio.lastTxSeconds > 0) ...[
           SettingsRow2(
             s.audioTxLevel,
@@ -889,7 +781,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
             SettingsHint(s.audioTxLevelLow, color: C.orange,
                 icon: Icons.warning_amber_rounded),
         ],
-        // 电台不发射时最该先查的一条：软件不会按 PTT。
         SettingsHint(s.audioTxPttHint, color: C.orange,
             icon: Icons.info_outline_rounded),
         SettingsSwitch(s.kissAutoAck, value: audio.config.autoAck,
@@ -929,7 +820,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     );
   }
 
-  /// ④ WAV 文件模式
   Widget _wavCard(S s) {
     return SettingsFold(
       title: s.audioWavTitle,
@@ -940,8 +830,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       onToggle: () => setState(() => _wavOpen = !_wavOpen),
       children: [
         SettingsInput(s.audioWavTnC2, _wavTnc2, tip: s.audioTnc2Tip),
-        // 桌面端保留路径输入（桌面用户本来就习惯填路径）；
-        // Android 藏起来 —— 那边填了也没用（写不了），只会让人以为写错了
         if (!_android) SettingsInput(s.audioWavPath, _wavPath, tip: s.audioWavDesc),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
@@ -986,7 +874,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                 Text(_wavOut,
                     style: ts(10, c: C.slate, h: 1.4)
                         .copyWith(fontFamily: 'monospace')),
-                // 路径很长，让用户可以一键复制去文件管理器/电脑里粘贴
                 if (_savedPath.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -1013,15 +900,12 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
           ),
         SettingsHint(_android ? s.audioWavMobileHint : s.audioWavPickHint,
             color: C.indigo),
-        // 发射端最常见的失败不是协议，是音频通路：接线、电平、扬声器频响。
-        // 这条提示同时也是「怎么把问题一分为二」的排查顺序。
         SettingsHint(s.audioWiringHint, color: C.orange,
             icon: Icons.cable_rounded),
       ],
     );
   }
 
-  /// ⑤ 日志
   Widget _logCard(S s) {
     final logs = audio.logs;
     return SettingsSectionCard(
@@ -1056,5 +940,4 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   }
 }
 
-/// WAV 导出输入框的默认示例报文（与自检用的一致，便于对照）
 const String diagSampleFrame = 'BG7LZQ-9>APALOC:>APRSlocus AUDIO TEST';

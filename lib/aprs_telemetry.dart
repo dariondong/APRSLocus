@@ -1,15 +1,5 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-/// APRS 遥测（APRS101 第 13 章）解析。
-///
-/// 两类报文：
-///   * `T#sss,a1,a2,a3,a4,a5,bbbbbbbb`：实际采样；
-///   * `PARM.` / `UNIT.` / `EQNS.` / `BITS.`：参数名、单位、二次方程、位含义，
-///     通常作为 APRS 消息发给被描述的台站。
-///
-/// 解析和状态分离：这里只做纯数据，`AppState` 按呼号缓存 [AprsTelemetry]。
 library;
 
-/// 一个模拟通道的二次换算：`value = a*x^2 + b*x + c`。
 class TelemetryEquation {
   final double a, b, c;
   const TelemetryEquation([this.a = 0, this.b = 1, this.c = 0]);
@@ -20,10 +10,6 @@ class TelemetryEquation {
   }
 }
 
-/// 某个台站的遥测定义 + 最新一次采样。
-///
-/// 定义（PARM/UNIT/EQNS/BITS）和采样（T#）可能任意先后到达，所以两边都
-/// 允许单独更新；显示时缺哪边就退回原始值。
 class AprsTelemetry {
   AprsTelemetry(this.call);
 
@@ -37,7 +23,6 @@ class AprsTelemetry {
   List<String> units = const [];
   List<TelemetryEquation> equations = const [];
 
-  /// BITS 消息里的 8 位“有效状态”（1 表示该位为 1 时标签成立）。
   String bitSense = '';
   String project = '';
 
@@ -69,8 +54,6 @@ class AprsTelemetry {
     );
   }
 
-  /// 应用一条定义消息（`PARM.` / `UNIT.` / `EQNS.` / `BITS.`）。
-  /// 不是定义消息时返回 false。
   bool applyMetadata(String text) {
     final t = text.trim();
     final m = RegExp(r'^(PARM|UNIT|EQNS|BITS)[.,](.*)$',
@@ -141,14 +124,12 @@ class AprsTelemetry {
     return (v.isEmpty || v == '0') ? 'B${i + 1}' : v;
   }
 
-  /// 该位“有效状态”对应的标签（UNIT 的 6~13 项）。
   String bitLabel(int i) {
     final idx = 5 + i;
     final v = idx < units.length ? units[idx].trim() : '';
     return (v.isEmpty || v == '0') ? '' : v;
   }
 
-  /// 这个位当前是否落在 BITS 声明的有效状态上。
   bool bitActive(int i) {
     if (i >= bits.length) return false;
     final sense = i < bitSense.length ? bitSense[i] : '1';
@@ -161,7 +142,6 @@ class AprsTelemetry {
   }
 }
 
-/// 解析一条 `T#...` 遥测数据报文；不是遥测或没有有效值返回 null。
 AprsTelemetry? parseTelemetryReport(String body, {String call = ''}) {
   final raw = body.trim();
   if (!raw.startsWith('T#')) return null;

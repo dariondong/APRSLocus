@@ -10,11 +10,6 @@ import 'coord.dart';
 import 'tile_map.dart';
 import 'material.dart';
 
-/// 群组跟踪页：把聊天群的成员放到整屏地图跟踪（车队 / 好友结伴）
-/// - 横屏：左侧成员栏 + 右侧全屏地图（导航风格）
-/// - 竖屏：全屏地图 + 底部成员横条
-/// - 进入时临时解锁横屏，退出后按用户设置恢复
-/// - 点选成员 → 平滑锁定跟随该成员；提供「全览」缩放到全部成员
 class TrackerPage extends StatefulWidget {
   final AppState state;
   final ChatGroup group;
@@ -23,10 +18,9 @@ class TrackerPage extends StatefulWidget {
   State<TrackerPage> createState() => _TrackerPageState();
 }
 
-/// 跟踪成员：呼号 + 是否有位置数据（无位置 = 等待上报，仅显示占位）
 class _Tm {
   final String call;
-  final Station? st; // null = 尚无位置数据
+  final Station? st;
   final bool isMe;
   const _Tm(this.call, this.st, {this.isMe = false});
 }
@@ -35,10 +29,9 @@ class _TrackerPageState extends State<TrackerPage>
     with SingleTickerProviderStateMixin {
   double _zoom = 8.0;
   Offset _pan = Offset.zero;
-  Size _size = Size.zero; // 整个页面可用区域（横竖屏判断等）
-  Size _mapSize = Size.zero; // 地图实际区域（横屏不含左侧成员栏）——投影基准
+  Size _size = Size.zero;
+  Size _mapSize = Size.zero;
 
-  // 平滑平移动画
   late final AnimationController _panCtrl;
   Offset _panFrom = Offset.zero;
   Offset _panTo = Offset.zero;
@@ -54,20 +47,15 @@ class _TrackerPageState extends State<TrackerPage>
     return MapType.gaode;
   }
 
-  // 国内图源（高德/腾讯）为 GCJ-02，需要坐标纠偏
   bool get _isGcj => isGcjMapType(_mapType);
   (double, double) get _base => _isGcj ? _gcjBase : (_baseLat, _baseLng);
 
-  /// 当前跟踪锁定（跟随）的呼号；null = 全览/自由
   String? _followCall;
-  /// 快捷聊天面板输入焦点（回车发送后保持）
   final FocusNode _sheetFocus = FocusNode();
 
-  /// 全览保持模式：点「全览」后开启；成员移动跑出视野时自动重新适配。
-  /// 用户手动拖动/缩放/点人跟随即退出。
   bool _keepFitAll = false;
   DateTime _lastAutoFit = DateTime.fromMillisecondsSinceEpoch(0);
-  bool _didAutoFit = false; // 首次进入自动全览一次
+  bool _didAutoFit = false;
 
   @override
   void initState() {
@@ -79,7 +67,6 @@ class _TrackerPageState extends State<TrackerPage>
         final t = Curves.easeOutCubic.transform(_panCtrl.value);
         setState(() => _pan = Offset.lerp(_panFrom, _panTo, t)!);
       });
-    // 临时解锁横屏（导航风格），退出后 restoreOrientation 恢复
     widget.state.unlockLandscape();
   }
 
@@ -94,7 +81,6 @@ class _TrackerPageState extends State<TrackerPage>
   (double, double) _tc(double lat, double lng) =>
       _isGcj ? Gcj.wgsToGcj(lat, lng) : (lat, lng);
 
-  /// 渲染投影（百度不是 Web Mercator）
   MapProjection get _proj => projectionFor(_mapType);
 
   Offset _toScreen(double lat, double lng) {
@@ -116,7 +102,6 @@ class _TrackerPageState extends State<TrackerPage>
     return c - p;
   }
 
-  /// 平滑平移中心到某点（主动触发：点成员/定位我；会打断当前动画立即跟随）
   void _smoothCenterOn(double lat, double lng, {bool instant = false}) {
     final target = _panFor(lat, lng, _zoom);
     if (instant || _mapSize.width == 0) {
@@ -129,8 +114,6 @@ class _TrackerPageState extends State<TrackerPage>
     _panCtrl.forward(from: 0);
   }
 
-  /// 跟随刷新（由 build 调用）：仅在目标位置显著变化且当前无动画时启动一次，
-  /// 避免跟随模式下每次重建都重启动画导致无限重绘/卡死
   void _followTick(double lat, double lng) {
     final target = _panFor(lat, lng, _zoom);
     if (_panCtrl.isAnimating) return;
@@ -150,7 +133,6 @@ class _TrackerPageState extends State<TrackerPage>
     });
   }
 
-  /// 全览（keep=true 进入保持模式：成员跑出视野自动重新适配）
   void _fitAll({bool keep = true}) {
     final pts = <(double, double)>[];
     for (final m in _members()) {
@@ -169,7 +151,6 @@ class _TrackerPageState extends State<TrackerPage>
     final h = _mapSize.height > 100 ? _mapSize.height : 700;
     final cLat = (minLat + maxLat) / 2;
     final cLng = (minLng + maxLng) / 2;
-    // 用投影在 z0 上的像素跨度反算缩放级（对 Web Mercator 与百度都成立）
     final spanXpx = math.max(
         (_proj.latLngToPx(cLat, maxLng, 0).dx -
                 _proj.latLngToPx(cLat, minLng, 0).dx)
@@ -192,19 +173,15 @@ class _TrackerPageState extends State<TrackerPage>
       _keepFitAll = keep;
     });
     _lastAutoFit = DateTime.now();
-    // 平滑平移到成员群中心
     _panFrom = _pan;
     _panTo = _panFor(cLat, cLng, z);
     _panCtrl.forward(from: 0);
   }
 
-  /// 全览保持：检查是否有成员跑出视野（带边距），有则重新适配（带防抖）
   void _autoKeepFit() {
     if (!_keepFitAll || _panCtrl.isAnimating) return;
-    // 防抖：至少 1.5s 才允许再次自动全览，避免成员密集跳动导致地图抽搐
     if (DateTime.now().difference(_lastAutoFit).inMilliseconds < 1500) return;
     if (_mapSize.width <= 0 || _mapSize.height <= 0) return;
-    // 视口世界像素范围（含余量 70px）
     final b = _base;
     final c = _proj.latLngToPx(b.$1, b.$2, _zoom);
     final left = c.dx - _mapSize.width / 2 - _pan.dx - 70;
@@ -223,13 +200,10 @@ class _TrackerPageState extends State<TrackerPage>
     }
   }
 
-  /// 退出全览保持（用户手动操作/点人时调用）
   void _exitKeepFit() {
     _keepFitAll = false;
   }
 
-  /// 跟踪成员：群成员(confirmedMembers) ∪ 我自己。排序：我 → 有位置 → 无位置
-  /// 是否为快速创建的临时跟踪组（非聊天群），隐藏群聊快捷入口
   bool get _isTemp => widget.group.id.startsWith('track_');
 
   List<_Tm> _members() {
@@ -253,7 +227,6 @@ class _TrackerPageState extends State<TrackerPage>
       }
       out.add(_Tm(u, st, isMe: isMe));
     }
-    // 排序：我 → 有位置(非离线 → 离线) → 无位置
     out.sort((a, b) {
       if (a.isMe != b.isMe) return a.isMe ? -1 : 1;
       final aHas = a.st != null;
@@ -278,10 +251,9 @@ class _TrackerPageState extends State<TrackerPage>
     return null;
   }
 
-  /// 地图上点击位置附近是否有成员标记（像素命中），用于“点地图成员=跟随”
   _Tm? _hitMember(Offset pos, List<_Tm> members) {
     _Tm? best;
-    double bestD = 24 * 24; // 命中半径 24px
+    double bestD = 24 * 24;
     for (final m in members) {
       final s = m.st;
       if (s == null) continue;
@@ -301,12 +273,10 @@ class _TrackerPageState extends State<TrackerPage>
       listenable: widget.state,
       builder: (context, _) {
         final members = _members();
-        // 跟随模式：成员位置变化 → 平滑居中跟随（带防循环守护）
         final follow = _followCall == null ? null : _memberByCall(_followCall!);
         if (follow?.st != null) {
           _followTick(follow!.st!.lat, follow.st!.lng);
         } else {
-          // 非跟随（自由/全览保持）：成员跑出视野时自动重新适配（帧后安全执行）
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _autoKeepFit();
           });
@@ -327,13 +297,10 @@ class _TrackerPageState extends State<TrackerPage>
     );
   }
 
-  // ─── 地图主体（横竖屏共用）───
   Widget _mapBody(List<_Tm> members) {
     return LayoutBuilder(
       builder: (context, c) {
-        // 地图区域实际尺寸（横屏=右半部，竖屏=全宽）——投影/视野都以此为准
         _mapSize = Size(c.maxWidth, c.maxHeight);
-        // 首次进入（尺寸就绪后）自动全览一次，用户打开即可看到全部成员
         if (!_didAutoFit && c.maxWidth > 0) {
           _didAutoFit = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -371,7 +338,6 @@ class _TrackerPageState extends State<TrackerPage>
               },
               onTap: (pos) {
                 _exitKeepFit();
-                // 点在地图上的成员标记 → 跟随该成员（更直觉）
                 final hit = _hitMember(pos, members);
                 if (hit != null) {
                   setState(() => _followCall = hit.call);
@@ -403,7 +369,6 @@ class _TrackerPageState extends State<TrackerPage>
     );
   }
 
-  /// 地图模式徽章：提示当前是跟随某成员 / 全览保持 / 自由浏览
   Widget _modeBadge() {
     Widget? chip;
     if (_followCall != null) {
@@ -456,9 +421,7 @@ class _TrackerPageState extends State<TrackerPage>
     );
   }
 
-  // ─── 横屏：左成员栏 + 全屏地图 ───
   Widget _landscape(List<_Tm> members) {
-    // 左侧栏整体放入 SafeArea：横屏刘海/圆角不会挡住顶栏与返回键
     return SafeArea(
       child: Row(
         children: [
@@ -483,14 +446,12 @@ class _TrackerPageState extends State<TrackerPage>
               ),
             ),
           ),
-          // 横屏：地图区左上角叠模式徽章，底部叠会话信息条
           Expanded(
             child: Stack(
               fit: StackFit.expand,
               children: [
                 _mapBody(members),
                 Positioned(left: 10, top: 10, child: _modeBadge()),
-                // 底部会话条（最新消息实时预览，点击可回复；无消息时隐藏不占位）
                 if (_recentGroupMsgs().isNotEmpty)
                   Positioned(
                     left: 10,
@@ -506,7 +467,6 @@ class _TrackerPageState extends State<TrackerPage>
     );
   }
 
-  // ─── 竖屏：地图 + 顶部标题 + 底部成员条 ───
   Widget _portrait(List<_Tm> members) {
     return Stack(
       fit: StackFit.expand,
@@ -519,13 +479,11 @@ class _TrackerPageState extends State<TrackerPage>
                 padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
                 child: _header(members, showGroupChat: !_isTemp),
               ),
-              // 模式徽章（跟随中 / 全览保持）——位于 header 下方，不被遮挡
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 5, 12, 0),
                 child: Row(children: [_modeBadge()]),
               ),
               const Spacer(),
-              // 底部会话条（最新消息实时预览，点击可回复；无消息时隐藏不占位）
               if (_recentGroupMsgs().isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
@@ -607,7 +565,6 @@ class _TrackerPageState extends State<TrackerPage>
                   ],
                 ),
               ),
-              // 群聊快捷入口（可选，横屏成员栏显示）
               if (showGroupChat)
                 IconButton(
                   visualDensity: VisualDensity.compact,
@@ -616,7 +573,6 @@ class _TrackerPageState extends State<TrackerPage>
                       size: 18, color: C.orange),
                   onPressed: () => _openChatSheet(null),
                 ),
-              // 全览（进入自动保持模式；再次点击退出）
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: S.of(context).fitAll,
@@ -674,7 +630,7 @@ class _TrackerPageState extends State<TrackerPage>
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () {
-            if (!hasPos) return; // 无位置不可跟随
+            if (!hasPos) return;
             _exitKeepFit();
             setState(() {
               _followCall = _followCall == m.call ? null : m.call;
@@ -694,7 +650,6 @@ class _TrackerPageState extends State<TrackerPage>
             ),
             child: Row(
               children: [
-                // 状态头像
                 Container(
                   width: 34,
                   height: 34,
@@ -767,7 +722,6 @@ class _TrackerPageState extends State<TrackerPage>
                     ],
                   ),
                 ),
-                // 距离胶囊（自己不显示距离）
                 if (dist != null && !m.isMe)
                   Container(
                     margin: const EdgeInsets.only(right: 4),
@@ -784,10 +738,8 @@ class _TrackerPageState extends State<TrackerPage>
                       style: ts(9, c: C.slate, w: FontWeight.w700),
                     ),
                   ),
-                // 跟随指示
                 if (sel)
                   Icon(Icons.my_location_rounded, size: 15, color: C.blue),
-                // 私聊快捷
                 if (!m.isMe)
                   GestureDetector(
                     onTap: () => _openChatSheet(m.call),
@@ -812,12 +764,10 @@ class _TrackerPageState extends State<TrackerPage>
 
   String _memberSub(_Tm m) {
     final s = m.st;
-    // 无位置（等待上报）
     if (s == null) {
       if (m.isMe) return S.of(context).trackWaitingPos;
       return '${S.of(context).trackWaitingPos} · ${localizedStatusLabel(context, St.offline)}';
     }
-    // 我自己：显示航向/海拔/网格（速度与相对时间对自己无意义）
     if (m.isMe) {
       final parts = <String>[];
       if (s.speed != null && s.speed! > 0.5 &&
@@ -834,13 +784,11 @@ class _TrackerPageState extends State<TrackerPage>
           ? S.of(context).trackActive
           : parts.join(' · ');
     }
-    // 其他成员
     final parts = <String>[];
     final st = s.effectiveStatus;
     if (st == St.offline) {
       return '${localizedLastSeen(context, s)} · ${S.of(context).offlineShort}';
     }
-    // 移动/静止
     if (s.speed != null && s.speed! > 0.5) {
       parts.add('${s.speed!.toStringAsFixed(1)} km/h');
     }
@@ -857,7 +805,6 @@ class _TrackerPageState extends State<TrackerPage>
   }
 
 
-  /// 发送快捷聊天消息
   Future<void> _sheetSend(
     TextEditingController ctrl,
     bool isGroup,
@@ -866,7 +813,6 @@ class _TrackerPageState extends State<TrackerPage>
   ) async {
     final text = ctrl.text.trim();
     if (text.isEmpty) return;
-    // 发送前的连接自检（用户要求）：未连接服务器则报文发不出去，直接拦下。
     if (!widget.state.connected) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -878,7 +824,6 @@ class _TrackerPageState extends State<TrackerPage>
       return;
     }
     if (isGroup) {
-      // 用户要求：群聊发送不再弹「确定/取消」确认，直接发。
       widget.state.sendGroupMessage(
         widget.group.groupCall,
         text,
@@ -891,7 +836,6 @@ class _TrackerPageState extends State<TrackerPage>
     refresh();
   }
 
-  /// 快捷聊天面板：target 为 null 表示发到整个群；否则私聊该成员
   void _openChatSheet(String? target) {
     final ctrl = TextEditingController();
     showModalBottomSheet(
@@ -900,7 +844,6 @@ class _TrackerPageState extends State<TrackerPage>
       isScrollControlled: true,
       builder: (bctx) {
         return Padding(
-          // 键盘 + 系统导航栏（同 settings_pages 的速度档弹层，issue #25）
           padding: EdgeInsets.only(
               bottom: MediaQuery.of(bctx).viewInsets.bottom +
                   sysBottomInset(bctx)),
@@ -1016,7 +959,6 @@ class _TrackerPageState extends State<TrackerPage>
                               _sheetSend(ctrl, isGroup, target, () {
                                 setSheet(() {});
                               });
-                              // 回车发送后保持焦点继续输入
                               _sheetFocus.requestFocus();
                             },
                           ),
@@ -1051,7 +993,6 @@ class _TrackerPageState extends State<TrackerPage>
     ).then((_) => ctrl.dispose());
   }
 
-  /// 本群最近收到的消息（会话条展示用）
   List<AprsMsg> _recentGroupMsgs() {
     final out = <AprsMsg>[];
     for (final m in widget.state.messages) {
@@ -1068,7 +1009,6 @@ class _TrackerPageState extends State<TrackerPage>
     return out;
   }
 
-  /// 地图底部会话条：显示最近收到的群/成员消息，点击打开对应聊天
   Widget _chatBar(List<_Tm> members, {bool compact = false}) {
     final recent = _recentGroupMsgs();
     if (recent.isEmpty) return const SizedBox.shrink();
@@ -1187,7 +1127,6 @@ class _TrackerPageState extends State<TrackerPage>
   }
 }
 
-/// 覆盖层：轨迹折线 + 成员标记 + 我的位置
 class _TrackerOverlayPainter extends CustomPainter {
   final List<Station> members;
   final String myCall;
@@ -1207,7 +1146,6 @@ class _TrackerOverlayPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 轨迹（我自己的轨迹也画，浅色）
     for (final s in members) {
       if (s.track.length < 2) continue;
       final path = Path();
@@ -1232,7 +1170,6 @@ class _TrackerOverlayPainter extends CustomPainter {
       );
     }
 
-    // 成员标记（含我自己，我用蓝点标出）
     for (final s in members) {
       if (s.lat == 0 && s.lng == 0) continue;
       final o = toScreen(s.lat, s.lng);
@@ -1267,10 +1204,8 @@ class _TrackerOverlayPainter extends CustomPainter {
           ..strokeWidth = 2.4,
       );
       if (isMe) {
-        // 我的位置加外圈强调
         canvas.drawCircle(o, 11, Paint()..color = C.blue.withValues(alpha: 0.15));
       }
-      // 呼号标签
       final tp = TextPainter(
         text: TextSpan(
           text: s.call,

@@ -7,24 +7,9 @@ import 'early_member.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 「获得新荣誉」庆祝动画 ───
-///
-/// 打开软件时若检测到**账号被新授予荣誉**，弹出这一层：遮罩上金箔粒子四散，
-/// 中央卡片（白底 + 大圆角 + 柔和阴影，与全 App 一致）里徽章**带光环浮现**，
-/// 光环 / 射线自荣誉色扩散，最后落到荣誉名 + 描述 + 蓝色主按钮。
-///
-/// 设计取舍：
-///   * **只在启动时**判断（见 [AppState] 里的调用），不打扰使用中的操作；
-///   * 造型**沿用项目语言**：浅色底、白卡片、大圆角、
-///     [ts] 文字、[C.blue] 主按钮 —— 不做霓虹暗黑那套第二视觉；
-///   * 动画只是「高级感」的点缀（弹性入场 + 呼吸微光 + 粒子），不盖过信息；
-///   * 点按任意处或按钮关闭；关闭后走 [onDone] 让上层落盘「已展示」记录，
-///     确保**同一枚荣誉只弹一次**；
-///   * 徽章配色取自荣誉自己的 [Honor.color]，与荣誉墙 / 设置页**同色**，不做第二套色。
 class HonorCelebrationPage extends StatefulWidget {
   final Honor honor;
 
-  /// 界面语言键（'zh' / 'zh-TW' / 'en'），由调用方用 honorLangOf 取好。
   final String lang;
   final VoidCallback onDone;
 
@@ -41,10 +26,8 @@ class HonorCelebrationPage extends StatefulWidget {
 
 class _HonorCelebrationPageState extends State<HonorCelebrationPage>
     with TickerProviderStateMixin {
-  /// 入场时间轴（单次播放）
   late final AnimationController _intro;
 
-  /// 停稳后的常驻微光（循环，让画面「活着」）
   late final AnimationController _shimmer;
 
   late final Animation<double> _cardFade;
@@ -77,7 +60,6 @@ class _HonorCelebrationPageState extends State<HonorCelebrationPage>
       curve: const Interval(0.0, 0.55, curve: Curves.easeOutBack),
     ));
 
-    // 徽章：弹性放大，略带回弹的「高级感」
     _badgeScale = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween(begin: 0.0, end: 1.06)
@@ -143,7 +125,6 @@ class _HonorCelebrationPageState extends State<HonorCelebrationPage>
     }
   }
 
-  /// 粒子配色：以荣誉色为主，掺少量暖金与白，克制不发荧光。
   List<Color> get _palette {
     final c = widget.honor.color;
     return [
@@ -177,9 +158,7 @@ class _HonorCelebrationPageState extends State<HonorCelebrationPage>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // 遮罩：与项目对话框一致的暗底
             ColoredBox(color: C.black.withValues(alpha: 0.46)),
-            // 金箔粒子（在卡片之下，自卡片边缘外散开）
             AnimatedBuilder(
               animation: _intro,
               builder: (context, _) => CustomPaint(
@@ -189,7 +168,6 @@ class _HonorCelebrationPageState extends State<HonorCelebrationPage>
                 ),
               ),
             ),
-            // 主卡片：白底 + 大圆角 + 柔和阴影（与全 App 一致）
             Center(
               child: FadeTransition(
                 opacity: _cardFade,
@@ -244,7 +222,6 @@ class _HonorCelebrationPageState extends State<HonorCelebrationPage>
     );
   }
 
-  /// 徽章舞台：光环 / 射线自荣誉色扩散，中心是徽章色块。
   Widget _badgeStage(Color color) {
     return SizedBox(
       width: 200,
@@ -259,7 +236,6 @@ class _HonorCelebrationPageState extends State<HonorCelebrationPage>
               painter: _RaysPainter(progress: _intro.value, accent: color),
             ),
           ),
-          // 常驻微光：一道柔和高光缓慢扫过徽章
           AnimatedBuilder(
             animation: _shimmer,
             builder: (context, child) => ShaderMask(
@@ -309,7 +285,6 @@ class _HonorCelebrationPageState extends State<HonorCelebrationPage>
         ),
       );
 
-  /// 小字标签：沿用「分区标题」那种小号大写字距，点明这是荣誉授予。
   Widget _cap(S s) => Text(
         s.honorCelebrateTitle,
         textAlign: TextAlign.center,
@@ -332,7 +307,6 @@ class _HonorCelebrationPageState extends State<HonorCelebrationPage>
     );
   }
 
-  /// 主按钮：项目里最常见的实心蓝按钮。
   Widget _button(S s) => SizedBox(
         width: double.infinity,
         child: Material(
@@ -355,7 +329,6 @@ class _HonorCelebrationPageState extends State<HonorCelebrationPage>
       );
 }
 
-/// 金箔 / 纸屑粒子
 class _Confetti {
   final double angle;
   final double speed;
@@ -383,7 +356,6 @@ class _CelebrationPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final cx = size.width / 2;
-    // 粒子自卡片上半部（徽章位置附近）迸发
     final cy = size.height / 2 - 60;
     for (final c in confetti) {
       final local = ((progress - c.delay) / (1 - c.delay)).clamp(0.0, 1.0);
@@ -418,7 +390,6 @@ class _CelebrationPainter extends CustomPainter {
       old.progress != progress || old.confetti != confetti;
 }
 
-/// 徽章背后的光环 / 射线
 class _RaysPainter extends CustomPainter {
   final double progress;
   final Color accent;
@@ -429,7 +400,6 @@ class _RaysPainter extends CustomPainter {
     final cx = size.width / 2;
     final cy = size.height / 2;
 
-    // 射线：低透明、短促，扩散到一半即隐去
     final tr = (progress / 0.7).clamp(0.0, 1.0);
     if (tr < 1) {
       final op = (1 - tr) * 0.30;
@@ -458,7 +428,6 @@ class _RaysPainter extends CustomPainter {
       }
     }
 
-    // 光环：两圈错峰扩散
     for (var k = 0; k < 2; k++) {
       final tt = ((progress - k * 0.12) / 0.62).clamp(0.0, 1.0);
       if (tt <= 0 || tt >= 1) continue;

@@ -1,19 +1,7 @@
-/// Icom 局域网（IC-705 / IC-9700 / IC-7610 等 RS-BA1 OEM）协议编解码层。
-///
-/// 本文件**只做字节编解码，不做任何 I/O**：UDP 收发在 `icom_lan_session.dart`，
-/// 音频链路适配在 `icom_lan.dart`。这样协议层可以完全用单元测试覆盖
-/// （`test/icom_lan_protocol_test.dart`），不需要电台、不需要网络。
-///
-/// 字节序：该协议的同一包里**大小端混用**（长度/序号小端，能力值/端口大端），
-/// 所以所有读写都带显式 `Le`/`Be` 后缀 —— 不靠记忆猜。
-///
-/// 来源：Icom RS-BA1/OEM 协议（公开协议资料 + 实测抓包）；实现为独立编写，
-/// 参见仓库 `LICENSING.md` / `PROVENANCE.md`。
 library;
 
 import 'dart:typed_data';
 
-/// 报文与协议约定不符时抛出。
 class IcomLanProtocolException implements Exception {
   IcomLanProtocolException(this.message);
 
@@ -23,13 +11,8 @@ class IcomLanProtocolException implements Exception {
   String toString() => 'IcomLanProtocolException: $message';
 }
 
-/// 基础头部长度：所有 Icom LAN 控制类报文都以这 16 字节开头。
 const int kIcomLanBaseHeaderSize = 0x10;
 
-/// 混合字节序读写helper。
-///
-/// 每个方法都先做边界检查并给出可读错误 —— 收到畸形 UDP 包时能直接定位
-/// 是「包太短」还是「字段越界」，而不是抛一个裸的 RangeError。
 class IcomLanBytes {
   IcomLanBytes._();
 
@@ -114,7 +97,6 @@ class IcomLanBytes {
     }
   }
 
-  /// 校验 16 字节基础头部：声明长度必须等于实际长度。
   static void requireEnvelope(Uint8List data, int expectedSize,
       {int? expectedReceiverId, String what = 'packet'}) {
     if (data.length != expectedSize) {
@@ -129,7 +111,6 @@ class IcomLanBytes {
     validateReceiverId(readInt32Le(data, 0x0c), expectedReceiverId);
   }
 
-  /// 接收方 ID 校验：非 null 时要求完全一致（丢弃发给别人的包）。
   static void validateReceiverId(int actual, int? expected) {
     if (expected != null && actual != expected) {
       throw IcomLanProtocolException(
@@ -138,15 +119,13 @@ class IcomLanBytes {
   }
 }
 
-/// Icom 的 16 字节 `passCode` 替换表（用户名/密码在线路上的编码方式）。
 class IcomLanPassCode {
   IcomLanPassCode._();
 
   static const int size = 16;
 
-  /// 可打印字符替代表（原始表由协议规定，属事实性数据）。
   static const List<int> _printable = [
-    0x47, 0x5d, 0x4c, 0x42, 0x66, 0x20, 0x23, 0x46, 0x4e, 0x57, //
+    0x47, 0x5d, 0x4c, 0x42, 0x66, 0x20, 0x23, 0x46, 0x4e, 0x57,
     0x45, 0x3d, 0x67, 0x76, 0x60, 0x41, 0x62, 0x39, 0x59, 0x2d,
     0x68, 0x7e, 0x7c, 0x65, 0x7d, 0x49, 0x29, 0x72, 0x73, 0x78,
     0x21, 0x6e, 0x5a, 0x5e, 0x4a, 0x3e, 0x71, 0x2c, 0x2a, 0x54,
@@ -158,7 +137,6 @@ class IcomLanPassCode {
     0x3b, 0x7a, 0x51, 0x5f, 0x52,
   ];
 
-  /// 把 [value]（US-ASCII，≤16 字节）编码成 16 字节 `passCode`。
   static Uint8List encode(String value) {
     final encoded = ascii(value, size, 'credential');
     final out = Uint8List(size);
@@ -172,7 +150,6 @@ class IcomLanPassCode {
     return out;
   }
 
-  /// 校验并返回 US-ASCII 字节（超过 [maxLength] 或含非 ASCII 时抛错）。
   static Uint8List ascii(String value, int maxLength, String fieldName) {
     for (final code in value.codeUnits) {
       if (code > 0x7f) {
@@ -186,7 +163,6 @@ class IcomLanPassCode {
     return Uint8List.fromList(value.codeUnits);
   }
 
-  /// 从固定长度字段里解码 ASCII，遇 0 截断并去掉尾部空格。
   static String decodeAscii(Uint8List data, int offset, int length) {
     var end = offset + length;
     for (var i = offset; i < offset + length; i++) {
@@ -200,7 +176,6 @@ class IcomLanPassCode {
   }
 }
 
-/// 认证类报文（登录 / 令牌 / 状态 / 连接信息）共用的头部字段。
 class IcomLanAuthHeader {
   const IcomLanAuthHeader({
     required this.type,
@@ -225,7 +200,6 @@ class IcomLanAuthHeader {
   final int token;
 }
 
-/// 写认证类报文的 0x20 字节混合字节序前缀（目标缓冲需已清零保留字段）。
 void writeAuthHeader(Uint8List destination, int packetSize, IcomLanAuthHeader h) {
   if (destination.length != packetSize) {
     throw IcomLanProtocolException(
@@ -248,7 +222,6 @@ void writeAuthHeader(Uint8List destination, int packetSize, IcomLanAuthHeader h)
   IcomLanBytes.writeInt32Be(destination, 0x1c, h.token);
 }
 
-/// 读认证类报文的 0x20 字节前缀。
 IcomLanAuthHeader decodeAuthHeader(Uint8List data, int expectedPacketSize,
     {int? expectedReceiverId}) {
   if (expectedPacketSize < 0x20) {
@@ -275,7 +248,6 @@ IcomLanAuthHeader decodeAuthHeader(Uint8List data, int expectedPacketSize,
   );
 }
 
-/// 写基础 16 字节头部（长度 / 类型 / 序号 / 双方 ID）。
 void writeBaseHeader(
   Uint8List destination,
   int packetSize, {
@@ -295,7 +267,6 @@ void writeBaseHeader(
   IcomLanBytes.writeInt32Le(destination, 0x0c, receiverId);
 }
 
-/// 16 字节通用控制包（探测 / 心跳 / 重传请求 / 断开等）。
 class IcomLanControlPacket {
   const IcomLanControlPacket({
     required this.type,
@@ -312,7 +283,6 @@ class IcomLanControlPacket {
   bool addressedTo(int localId) => receiverId == localId;
 }
 
-/// 通用控制包编解码。
 class IcomLanControlCodec {
   IcomLanControlCodec._();
 
@@ -347,10 +317,6 @@ class IcomLanControlCodec {
     );
   }
 
-  /// 解出重传请求里被点名的序号列表。
-  ///
-  /// 两种形态：恰好 16 字节 = 只有一个序号（在 0x06）；更长 = 头部后跟
-  /// 一串 16 位小端序号。
   static List<int> decodeRetransmitRequest(Uint8List data,
       {int? expectedReceiverId}) {
     if (data.length < packetSize) {
@@ -386,7 +352,6 @@ class IcomLanControlCodec {
   }
 }
 
-/// 心跳包（type 0x07）。
 class IcomLanPingPacket {
   const IcomLanPingPacket({
     required this.sequence,
@@ -401,11 +366,9 @@ class IcomLanPingPacket {
   final int receiverId;
   final bool isReply;
 
-  /// 发送方时间值的低 32 位；只原样回显，不解释其时钟含义。
   final int timestampBits;
 }
 
-/// CI-V 数据通道的开/关动作。
 enum IcomLanCivChannelAction {
   close(0x00),
   open(0x04);
@@ -415,7 +378,6 @@ enum IcomLanCivChannelAction {
   final int wireValue;
 }
 
-/// CI-V 通道开关包（type 0，0x16 字节）。
 class IcomLanCivOpenClosePacket {
   const IcomLanCivOpenClosePacket({
     required this.sequence,
@@ -432,7 +394,6 @@ class IcomLanCivOpenClosePacket {
   final IcomLanCivChannelAction action;
 }
 
-/// 登录/令牌/状态等认证报文的响应模型。
 class IcomLanLoginResponse {
   const IcomLanLoginResponse({
     required this.header,
@@ -449,7 +410,6 @@ class IcomLanLoginResponse {
   bool get isAuthenticated => errorCode == 0;
 }
 
-/// 令牌确认/续期/删除的响应。
 class IcomLanTokenPacket {
   const IcomLanTokenPacket({required this.header, required this.responseCode});
 
@@ -463,7 +423,6 @@ class IcomLanTokenPacket {
       responseCode == 0;
 }
 
-/// 状态包（0x50）：认证结果 + 断开标志 + 两个流端口。
 class IcomLanStatusPacket {
   const IcomLanStatusPacket({
     required this.header,
@@ -483,9 +442,6 @@ class IcomLanStatusPacket {
   bool get isConnected => disconnectFlag == 0;
 }
 
-/// 握手（探测 / 登录 / 令牌 / CI-V 通道开关）编解码。
-///
-/// 刻意不提供任何日志钩子：用户名与密码绝不能进诊断日志。
 class IcomLanHandshakeCodec {
   IcomLanHandshakeCodec._();
 
@@ -512,7 +468,6 @@ class IcomLanHandshakeCodec {
   static const int _tokenResetCapabilityOffset = 0x24;
   static const int _tokenResetCapability = 0x0798;
 
-  /// 探测/心跳包。
   static Uint8List encodePing(IcomLanPingPacket packet) {
     final out = Uint8List(pingPacketSize);
     writeBaseHeader(out, pingPacketSize,
@@ -531,7 +486,6 @@ class IcomLanHandshakeCodec {
           'Ping packet must be $pingPacketSize byte(s), got ${data.length}');
     }
     final declaredLength = IcomLanBytes.readInt32Le(data, 0x00);
-    // 真机在长度字段填 0，部分客户端填 0x15，两者都要能收。
     if (declaredLength != 0 && declaredLength != pingPacketSize) {
       throw IcomLanProtocolException(
           'Ping packet declares length $declaredLength, expected 0 or $pingPacketSize');
@@ -557,7 +511,6 @@ class IcomLanHandshakeCodec {
     );
   }
 
-  /// CI-V 数据通道开/关。
   static Uint8List encodeCivOpenClose(IcomLanCivOpenClosePacket packet) {
     final out = Uint8List(civOpenClosePacketSize);
     writeBaseHeader(out, civOpenClosePacketSize,
@@ -566,7 +519,6 @@ class IcomLanHandshakeCodec {
         senderId: packet.senderId,
         receiverId: packet.receiverId);
     IcomLanBytes.writeUInt8(out, 0x10, _civOpenCloseMarker);
-    // 内嵌负载长度是小端，而紧随其后的 CI-V 序号是大端。
     IcomLanBytes.writeUInt16Le(out, 0x11, 1);
     IcomLanBytes.writeUInt16Be(out, 0x13, packet.civSequence);
     IcomLanBytes.writeUInt8(out, 0x15, packet.action.wireValue);
@@ -614,7 +566,6 @@ class IcomLanHandshakeCodec {
     );
   }
 
-  /// 登录请求（0x80）。
   static Uint8List encodeLoginRequest({
     required int sequence,
     required int senderId,
@@ -763,13 +714,11 @@ class IcomLanHandshakeCodec {
         token: token,
       ),
     );
-    // 确认/续期/删除请求都带这个能力标记（实测抓包）。
     IcomLanBytes.writeUInt16Be(out, _tokenResetCapabilityOffset, _tokenResetCapability);
     return out;
   }
 }
 
-/// 0x90 连接信息协商：客户端参数。
 class IcomLanConnectionParameters {
   const IcomLanConnectionParameters({
     required this.sequence,
@@ -808,7 +757,6 @@ class IcomLanConnectionParameters {
   final int transmitBufferSamples;
 }
 
-/// 电台侧的 0x90 应答。
 class IcomLanConnectionInfo {
   const IcomLanConnectionInfo({
     required this.header,
@@ -823,11 +771,9 @@ class IcomLanConnectionInfo {
   final String radioName;
   final bool isBusy;
 
-  /// 流被占用时，占用者的客户端名。
   final String? busyClientName;
 }
 
-/// 0x90 连接信息编解码。
 class IcomLanConnectionInfoCodec {
   IcomLanConnectionInfoCodec._();
 
@@ -836,13 +782,11 @@ class IcomLanConnectionInfoCodec {
   static const int radioNameSize = 0x20;
   static const int codecLpcmMono16Bit = 0x04;
 
-  /// 48 kHz/12 kHz LPCM 会话中实测的发送缓冲样本数。
   static const int defaultTxBufferSamples = 0xf0;
 
   static const int _requestTypeConnection = 0x03;
   static const int _convertAudio = 0x01;
 
-  /// 第一次发 0x90 时使用的身份占位块。
   static Uint8List initialClientIdentityBlock() {
     final out = Uint8List(identityBlockSize);
     out[0x06] = 0x10;
@@ -850,7 +794,6 @@ class IcomLanConnectionInfoCodec {
     return out;
   }
 
-  /// 编码客户端半边的 0x90 请求。
   static Uint8List encodeParameters(IcomLanConnectionParameters p) {
     if (p.radioIdentityBlock.length != identityBlockSize) {
       throw IcomLanProtocolException(
@@ -895,7 +838,6 @@ class IcomLanConnectionInfoCodec {
     return out;
   }
 
-  /// 解析电台半边的 0x90 应答。
   static IcomLanConnectionInfo decodeAnnouncement(Uint8List data,
       {int? expectedReceiverId}) {
     final header = decodeAuthHeader(data, packetSize,
@@ -914,7 +856,6 @@ class IcomLanConnectionInfoCodec {
   }
 }
 
-/// 音频包头部（0x18 字节）+ PCM 负载。
 class IcomLanAudioHeader {
   const IcomLanAudioHeader({
     this.type = 0,
@@ -939,7 +880,6 @@ class IcomLanAudioHeader {
   int get packetLength => IcomLanAudioCodec.headerSize + payloadLength;
 }
 
-/// 音频包（含 PCM 负载）。
 class IcomLanAudioPacket {
   const IcomLanAudioPacket({required this.header, required this.pcmPayload});
 
@@ -947,37 +887,26 @@ class IcomLanAudioPacket {
   final Uint8List pcmPayload;
 }
 
-/// Icom LAN 音频包编解码。
-///
-/// 负载是 **LPCM 单声道 16 位小端**；采样率在 0x90 协商里确定
-/// （本实现请求 [sampleRateHz] = 12 kHz，与 AFSK1200 解调所需一致）。
 class IcomLanAudioCodec {
   IcomLanAudioCodec._();
 
   static const int headerSize = 0x18;
 
-  /// 请求的 LPCM 采样率（Hz）。
   static const int sampleRateHz = 12000;
 
-  /// 每个音频包携带的样本数（0xf0 = 240）。
   static const int samplesPerPacket = 0xf0;
 
-  /// 每样本字节数（16 位单声道）。
   static const int bytesPerSample = 2;
 
-  /// 每个音频包的 PCM 字节数（480）。
   static const int bytesPerPacket = samplesPerPacket * bytesPerSample;
 
-  /// 160 字节负载（0xa0）时使用的标识值（实测）。
   static const int identityFor160BytePayload = 0x8197;
 
-  /// 其它负载长度使用的标识值。
   static const int identityForOtherPayloads = 0x8000;
 
   static int transmitIdentity(int payloadLength) =>
       payloadLength == 0xa0 ? identityFor160BytePayload : identityForOtherPayloads;
 
-  /// 编码一个音频包。
   static Uint8List encode({
     required int sequence,
     required int senderId,
@@ -1018,7 +947,6 @@ class IcomLanAudioCodec {
     return out;
   }
 
-  /// 解出头部，并校验声明长度与实际报文长度一致。
   static IcomLanAudioHeader decodeHeader(Uint8List data,
       {int? expectedReceiverId}) {
     if (data.length < headerSize) {
@@ -1058,7 +986,6 @@ class IcomLanAudioCodec {
   }
 }
 
-/// CI-V 数据包（0x15 字节信封 + 一段 CI-V 帧）。
 class IcomLanCivDatagram {
   const IcomLanCivDatagram({
     this.type = 0,
@@ -1077,7 +1004,6 @@ class IcomLanCivDatagram {
   final Uint8List civFrame;
 }
 
-/// CI-V 信封编解码（紧跟在通用头部之后，标记 0xc1）。
 class IcomLanCivDatagramCodec {
   IcomLanCivDatagramCodec._();
 
@@ -1137,7 +1063,6 @@ class IcomLanCivDatagramCodec {
   }
 }
 
-/// 纯 CI-V 命令构造（不做任何 I/O）。
 class IcomLanCivCommands {
   IcomLanCivCommands._();
 
@@ -1149,7 +1074,6 @@ class IcomLanCivCommands {
   static const int _commandTransceiverStatus = 0x1c;
   static const int _subcommandPtt = 0x00;
 
-  /// PTT 开关帧：`FE FE <radio> <controller> 1C 00 01/00 FD`。
   static Uint8List buildPttFrame({
     required bool pttOn,
     int radioAddress = defaultRadioAddress,
@@ -1166,7 +1090,6 @@ class IcomLanCivCommands {
         _terminator,
       ]);
 
-  /// PTT 状态回读帧（`1C 00` 不带数据字节）。
   static Uint8List buildPttQueryFrame({
     int radioAddress = defaultRadioAddress,
     int controllerAddress = defaultControllerAddress,
@@ -1181,7 +1104,6 @@ class IcomLanCivCommands {
         _terminator,
       ]);
 
-  /// 电台回报的 CI-V 帧是否是「PTT 已回到接收」（1C 00 00）。
   static bool isPttOffReport(Uint8List civFrame) =>
       civFrame.length >= 7 &&
       civFrame[4] == _commandTransceiverStatus &&

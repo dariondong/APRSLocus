@@ -11,17 +11,6 @@ import 'theme.dart';
 import 'tnc_page.dart';
 import 'widgets.dart';
 
-/// ─── 轻便模式的外壳 ───
-///
-/// 与精简模式（[LiteShell]）并列，但它**保留地图**：
-///
-/// 1. 一条顶部状态行：呼号、链路、省电提示；
-/// 2. 地图铺满内容区（首页签），台站/消息/报文/设置是普通整页；
-/// 3. 底部一条细页签，没有可拖拽面板、没有浮层顶栏。
-///
-/// 比标准模式（地图为基底 2.0）少掉的是「底部可拖拽卡片 + 悬浮导航 +
-/// 浮层搜索栏」这一整套；比精简模式多出来的只有地图。所有页面复用既有
-/// 实现，避免再养一份列表/消息逻辑。
 class LightShell extends StatefulWidget {
   final AppState state;
   const LightShell({super.key, required this.state});
@@ -31,7 +20,6 @@ class LightShell extends StatefulWidget {
 }
 
 class _LightShellState extends State<LightShell> {
-  /// 0 = 地图，1…4 与精简模式一致。
   int _tab = 0;
 
   AppState get st => widget.state;
@@ -70,7 +58,6 @@ class _LightShellState extends State<LightShell> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      // 先回地图页，再退出（与精简模式先回第一个页签同一个口径）。
       canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
@@ -83,7 +70,6 @@ class _LightShellState extends State<LightShell> {
             children: [
               _statusLine(),
               Expanded(child: _pages()),
-              // 地图自己带上报横杠；其它页签在这条薄横杠里补上。
               if (_tab != 0) _reportBar(),
               _tabs(),
             ],
@@ -142,7 +128,6 @@ class _LightShellState extends State<LightShell> {
     );
   }
 
-  /// 非地图页签的极简上报条：与精简模式同一条，不再复制逻辑。
   Widget _reportBar() {
     return ListenableBuilder(
       listenable: st,

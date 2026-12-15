@@ -196,7 +196,9 @@ def main() -> int:
          '主题里没有 pageTransitionsTheme —— 转场会回到不带底的默认 builder')
     need('lib/app.dart', 'class _BackdropTransitionBuilder extends PageTransitionsBuilder',
          '缺少带底的转场 builder —— 进子页时背景色会闪（动画期间透出上一页）')
-    need('lib/app.dart', 'v >= 1',
+    need('lib/app.dart', 'widget.animation.status',
+         '转场那份底没有按动画状态判断停画 —— 会与 builder 的底重复常驻')
+    need('lib/app.dart', 'AnimationStatus.completed',
          '转场那份底没有在动画完成后停画 —— 会与 builder 的底重复常驻')
     need('lib/app.dart', 'ThemeController.instance.buildBackdrop()',
          '转场那份底不是取自 buildBackdrop —— 可能与 builder 的底不一致')

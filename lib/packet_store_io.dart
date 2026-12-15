@@ -9,10 +9,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'models.dart';
 import 'packet_store_base.dart';
 
-/// 数据包历史：SQLite。
-///
-/// 移动端走 sqflite 插件，桌面走 sqflite_common_ffi；Web 没有文件系统，
-/// 由 conditional import 换成 [NoopPacketStore]。
 class SqlitePacketStore implements PacketStore {
   SqlitePacketStore({
     String? path,
@@ -90,7 +86,6 @@ CREATE TABLE packets(
 
   @override
   Future<void> insert(Packet packet) async {
-    // DB 还没开好也先入队：启动最初几秒的包不能丢。
     _pending.add({
       'at': packet.time.millisecondsSinceEpoch,
       'raw': packet.raw,
@@ -100,10 +95,7 @@ CREATE TABLE packets(
       'source': packet.source,
       'info': packet.info,
     });
-    // 只入队，不在这里主动 init：init 失败时 unawaited 的 future 会变成
-    // 未处理异步错误（测试会报 "failed after completion"）。等正常启动流程来开。
     if (_db == null) return;
-    // 收包洪峰时一包一次写盘太贵：攒 1 秒批量提交。
     _flushTimer ??= Timer(const Duration(seconds: 1), _flush);
     if (_pending.length >= 200) await _flush();
   }
@@ -183,7 +175,6 @@ CREATE TABLE packets(
         .subtract(Duration(days: keepDays))
         .millisecondsSinceEpoch;
     await db.delete('packets', where: 'at < ?', whereArgs: [cutoff]);
-    // 总量上限：只保留最新的 maxRows 条（按 at 倒序）。
     await db.rawDelete('''
 DELETE FROM packets WHERE id NOT IN (
   SELECT id FROM packets ORDER BY at DESC LIMIT ?

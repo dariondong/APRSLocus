@@ -298,7 +298,7 @@ def main() -> int:
          '没有 _plannedLinkChange —— 用户自己点连接/断开时不会作废上报确认，'
          '新连接会继承上一次的确认，又变成「连上就自动上报」')
     need('lib/state.dart', '    _plannedLinkChange(disconnecting: true);\n'
-         '      _reconnectAttempt = 0; // 手动断开，重置重试计数',
+         '      _reconnectAttempt = 0;',
          'toggleConnect 的断开分支没走 _plannedLinkChange —— 手动断开后确认还留着')
     need('lib/state.dart', '    _plannedLinkChange(disconnecting: false);\n'
          '    await _connect();',
@@ -316,7 +316,7 @@ def main() -> int:
          '界面会显示一个照走的倒计时，到点却什么都不发')
     need('lib/state.dart', 'void beginReporting() {',
          '没有 beginReporting —— 「开始上报」按钮没有入口')
-    need('lib/state.dart', '  needConfirm,\n  /// 当前是**粗定位',
+    need('lib/state.dart', '  needConfirm,\n  coarseFix,',
          'BeaconPhase 少了 needConfirm 这一档')
     # UI 侧：正式按钮必须真的出现，且与 beaconArmed 同源。
     #

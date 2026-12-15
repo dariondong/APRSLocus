@@ -7,28 +7,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 佳明 LiveTrack 设置页：粘贴分享链接 / 从剪贴板取 / **开始追踪** / 看状态。
-///
-/// ── 为什么要有这一页（而不是只有分享入口）──
-/// 分享入口（Android 分享面板里的 APRSLocus）只能覆盖「用户主动分享」这一条路。
-/// 还有两条同样常见的路：链接是别人给的、链接在电脑上。所以页面里必须能**手贴**，
-/// 并且把「怎么从佳明 App 拿到链接」写清楚（用户第一次用不知道去哪找）。
-///
-/// ── v1.6.173 重做（用户实测反馈的三点）──
-/// 「佳明的跳转还是有问题的，它也不会自动填充」「我也不知道他生效了没有，
-/// 都没有一个确定按钮，和状态显示」。三条都是真的，逐条改：
-///
-///   1. **自动填充**：`_url` 原来只在 `initState` 读一次 `state.garminUrl` ——
-///      而分享进来时页面**已经开着**（或顺序反过来），文本框就永远停在旧内容。
-///      现在监听 state，外部改了就同步进文本框（正在手动编辑时不覆盖），
-///      并显示一行「已自动填入分享链接」让用户知道**发生了**。
-///   2. **确定按钮**：原来只有一个 `Switch`，而它的标签写的是「追踪中」——
-///      那是**状态**不是**动作**，用户根本不知道点了会不会生效、生效了没有。
-///      现在换成明确的 `[开始追踪]` / `[停止追踪]` 主按钮。
-///   3. **状态显示**：新增状态卡，一眼能看出 未开启 / 追踪中（含已转发点数、
-///      最后更新时间）/ 抓取失败（含原因）/ 链接无效。
 class GarminTrackPage extends StatefulWidget {
-  /// 与其它设置子页同一口径：状态由外壳传进来（本仓库没有全局单例）。
   final AppState state;
   const GarminTrackPage({super.key, required this.state});
 
@@ -40,13 +19,10 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
   late final TextEditingController _url;
   final FocusNode _urlFocus = FocusNode();
 
-  /// 链接格式不对时的提示（提交后才显示，输入过程中不打断）。
   bool _badUrl = false;
 
-  /// 本次填入是「分享自动填的」（用来显示那一行确认提示）。
   bool _autoFilled = false;
 
-  /// 上一次从 state 读到的链接：只在**外部真的改了**时同步文本框。
   String _lastStateUrl = '';
 
   @override
@@ -54,8 +30,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
     super.initState();
     _url = TextEditingController(text: widget.state.garminUrl);
     _lastStateUrl = widget.state.garminUrl;
-    // 分享进来时 state.garminUrl 会变 —— 必须跟着同步，否则页面开着时文本框不动
-    // （用户报的「它也不会自动填充」）。
     widget.state.addListener(_syncFromState);
   }
 
@@ -67,14 +41,12 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
     super.dispose();
   }
 
-  /// state 里的链接变了（多半是刚分享进来）→ 同步进文本框并给出确认。
   void _syncFromState() {
     if (!mounted) return;
     final u = widget.state.garminUrl;
     if (u == _lastStateUrl) return;
     _lastStateUrl = u;
     if (u.isEmpty) return;
-    // 用户正在手动改：不覆盖他（否则会把正在输入的内容顶掉）。
     if (_urlFocus.hasFocus) return;
     setState(() {
       _url.text = u;
@@ -87,8 +59,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text ?? '';
     if (text.isEmpty) return;
-    // 整段分享文案可能很长（带一堆说明文字），只取链接那段 —— 与
-    // AppState._onSharedIncoming 用同一个抽取函数，两处口径不会漂。
     final url = extractLiveTrackUrl(text) ?? text.trim();
     setState(() {
       _url.text = url;
@@ -97,7 +67,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
     });
   }
 
-  /// **确定按钮**：开始追踪。
   Future<void> _start() async {
     final st = widget.state;
     final typed = _url.text.trim();
@@ -131,8 +100,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
     final s = S.of(context);
     return Scaffold(
       backgroundColor: C.pageFill,
-      // MaterialAppBar 不能省：材质开启时顶栏是**半透明壳表面**，必须套材质壳，
-      // 否则会半透明但不模糊、底下的内容直接透出来（见 material.dart 的说明）。
       appBar: MaterialAppBar(
         AppBar(
           backgroundColor: C.surfaceFillStrong,
@@ -154,7 +121,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
             children: [
-              // ① 状态卡：一眼看出「生效了没有」
               SoftCard(
                 padding: EdgeInsets.zero,
                 child: Column(
@@ -194,7 +160,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
                 ),
               ),
               const SizedBox(height: 18),
-              // ② 链接
               Text(s.garminUrlLabel, style: ts(12, c: C.grey, w: FontWeight.w600)),
               const SizedBox(height: 6),
               TextField(
@@ -220,7 +185,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
                   if (_badUrl) setState(() => _badUrl = false);
                 },
               ),
-              // 自动填入的确认（用户报「不知道它生效了没有」）
               if (_autoFilled) ...[
                 const SizedBox(height: 8),
                 _hint(s.garminAutoFilled, C.green, Icons.check_circle_outline_rounded),
@@ -229,7 +193,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
                 const SizedBox(height: 8),
                 _hint(s.garminBadUrl, C.red, Icons.error_outline_rounded),
               ],
-              // 链接有效性（输入时实时判断，比等报错友好）
               if (!_badUrl && _url.text.trim().isNotEmpty) ...[
                 const SizedBox(height: 8),
                 _hint(
@@ -241,7 +204,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
                 ),
               ],
               const SizedBox(height: 14),
-              // ③ **确定按钮**：明确的动作，而不是一个含义模糊的开关
               SizedBox(
                 width: double.infinity,
                 height: 46,
@@ -283,7 +245,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
                 ),
               ],
               const SizedBox(height: 10),
-              // Web 版抓不了（浏览器跨域），这里直说，别让用户以为是自己配错了。
               if (!garminFetchSupported)
                 _hint(s.garminWebUnsupported, C.orange, Icons.public_off_rounded),
               const SizedBox(height: 20),
@@ -295,7 +256,6 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
     );
   }
 
-  /// 状态行：未开启 / 追踪中（绿）/ 抓取失败（橙）。
   Widget _statusRow(AppState st) {
     final s = S.of(context);
     final g = st.garmin;

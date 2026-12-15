@@ -13,7 +13,6 @@ enum RfStatus {
   txUnconfirmed,
 }
 
-/// Conservative RF extension helpers. Never re-encode a digipeated payload.
 class RfRelay {
   static final callPattern = RegExp(r'^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$');
   static bool validCall(String call) => callPattern.hasMatch(call);
@@ -47,7 +46,6 @@ class RfRelay {
     return ssid == 0 ? call : '$call-$ssid';
   }
 
-  /// Validate shifted address bytes before making routing decisions.
   static bool _validAddress(List<int> frame, int offset) {
     for (var i = 0; i < 6; i++) {
       final b = frame[offset + i];
@@ -56,7 +54,6 @@ class RfRelay {
     return validCall(_callAt(frame, offset));
   }
 
-  /// Reject malformed UI frames, overlong paths and non-contiguous H bits.
   static int? _infoOffset(List<int> frame, int maxLength) {
     if (frame.length < 17 ||
         frame.length > maxLength ||
@@ -90,7 +87,6 @@ class RfRelay {
     return offset + 2;
   }
 
-  /// Ignore the changing path but keep both SSIDs and exact information bytes.
   static String? rfKey(List<int> frame, {int maxLength = maxFrameLength}) {
     final info = _infoOffset(frame, maxLength);
     if (info == null) return null;
@@ -98,11 +94,6 @@ class RfRelay {
         '${String.fromCharCodes(frame.sublist(info))}';
   }
 
-  /// New-N traced digipeating: consume the FIRST unused address only.
-  /// N=1 replaces the alias with our used call; N>1 inserts our used call
-  /// and leaves the decremented WIDEn-(N-1) for the next station.
-  /// maxWide=1 is a fill-in; operators may opt into classes 2..7.
-  /// Never truncate a path or payload to fit the selected link's TX buffer.
   static List<int>? digipeat(
     List<int> frame,
     String local, {
@@ -157,8 +148,6 @@ class RfRelay {
     int maxLength = maxFrameLength,
   }) => digipeat(frame, local, maxLength: maxLength);
 
-  /// Third-party transmission through the selected RF path. Preserve the
-  /// internet sender inside the information field, with loop prevention tags.
   static String? thirdParty(
     String line,
     String local, {
@@ -204,8 +193,6 @@ class RfRelay {
     return '$local>$rfHeader:}$src>$dest,TCPIP,$local*:${line.substring(j + 1)}';
   }
 
-  /// qAR/qAO indicates an RF ingress; don't treat our own gate or direct
-  /// TCPIP uploads as over-the-air confirmation.
   static String? receivingGate(String line, String local) {
     final i = line.indexOf('>');
     final j = line.indexOf(':');

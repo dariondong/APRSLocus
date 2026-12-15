@@ -6,15 +6,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 被远程限制名单命中时的拦截页 ───
-///
-/// 用**整页**而不是弹窗 / 横幅：命中就意味着"不能用这个软件"，那么界面上就不该
-/// 还留着一半能点的东西（那些按钮点下去只会报错）。
-///
-/// 页面要如实回答三件事，缺一个用户就会以为"软件坏了"：
-///   * **为什么**（引到用户协议第 8.2 条 —— 我们有权限制违反协议者的使用）；
-///   * **命中的是哪一项**（呼号 / 安装标识，一字不改地显示出来，便于核对是不是误判）；
-///   * **怎么申诉**（GitHub Issue + 附上那个标识）。
 class BlacklistPage extends StatefulWidget {
   final BlacklistHit hit;
   final AppState state;
@@ -38,23 +29,16 @@ class _BlacklistPageState extends State<BlacklistPage> {
 
   Future<void> _retry() async {
     setState(() => _busy = true);
-    // 重新拉一次名单：解除了限制就能立刻放行（不用等 6 小时的节流）
     await widget.state.recheckBlacklist(force: true);
     if (mounted) setState(() => _busy = false);
   }
 
-  /// **长按安装标识行** → 本机豁免（本地白名单）并重新判定；页面会自己消失。
-  /// （标识行：点一下 = 复制，长按 = 这个隐藏手势；两者都不给提示。）
-  ///
-  /// ⚠ 硬封（`hard`，默认）豁免不了：那种条目**静默无反应** —— 按要求，长按不给用户
-  /// 任何提示（软封解掉了不提示，硬封解不开也不提示，免得这套机制被"试出来"）。
   Future<void> _exemptLocally() async {
     if (widget.hit.hard) return;
     await Blacklist.setLocalExempt(true);
     await widget.state.recheckBlacklist(force: true);
   }
 
-  /// 复制本机安装标识（申诉时把它发给我们）
   Future<void> _copyId() async {
     if (_deviceId.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: _deviceId));
@@ -116,8 +100,6 @@ class _BlacklistPageState extends State<BlacklistPage> {
                     Text(hit.reason, style: ts(13, c: C.ink, h: 1.6)),
                     const SizedBox(height: 12),
                   ],
-                  // 命中的是哪一项 + 本机安装标识：**一字不改地显示**，
-                  // 误判时用户能直接把这一行贴给我们（否则只能来回问）
                   Text(s.blMatched, style: ts(11, c: C.grey, w: FontWeight.w700)),
                   const SizedBox(height: 3),
                   Text(hit.matched,
@@ -127,7 +109,6 @@ class _BlacklistPageState extends State<BlacklistPage> {
                     const SizedBox(height: 10),
                     Text(s.blId, style: ts(11, c: C.grey, w: FontWeight.w700)),
                     const SizedBox(height: 3),
-                    // 点一下 = 复制；长按 = 隐藏手势（本机豁免，见 `_exemptLocally`）。
                     DeviceIdRow(
                       deviceId: _deviceId,
                       onCopy: _copyId,
@@ -164,17 +145,6 @@ class _BlacklistPageState extends State<BlacklistPage> {
   }
 }
 
-/// 安装标识行：**点一下 = 复制**，**长按 = 隐藏手势**（本机豁免）。
-///
-/// 抽成独立 widget 有两个原因，都是为了让「长按被抢走」这类回归再也进不来：
-///
-///  1. **手势区必须独占长按**。曾经标识是 `SelectableText`、隐藏手势挂在旁边的
-///     复制图标上 —— 两者都出事：长按标识弹的是系统选区工具栏，长按图标弹的是
-///     `IconButton.tooltip`（默认 `longPress` 触发）。两个长按都不是豁免，用户按到
-///     的全是"复制 / 选择"。
-///  2. 独立出来才能被 widget 测试**直接驱动真实手势**（见 `blacklist_page_test.dart`）：
-///     该测试在整行上 `longPress` 并断言触发的是本机豁免、且渲染里**不含
-///     `SelectableText` / `Tooltip`** —— 谁把它们加回来，测试就会红。
 class DeviceIdRow extends StatelessWidget {
   final String deviceId;
   final VoidCallback onCopy;

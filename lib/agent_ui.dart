@@ -1,7 +1,3 @@
-/// ─── 智能体界面（浮动聊天框 + 设置页）───
-///
-/// 聊天框挂在 `MaterialApp.builder` 的 child 之上（见 app.dart），因此**任何
-/// 页面**上都能看到它；设置页则从「实验功能」里推入。
 library;
 
 import 'dart:async';
@@ -19,9 +15,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─────────────── 智能体设置页 ───────────────
 
-/// 常用接口预设：填一个「最省事」的默认，用户仍可逐项改。
 class _Preset {
   final String label;
   final String baseUrl;
@@ -105,7 +99,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
 
   Future<void> _test() async {
     await _collect();
-    // await 之后必须重新确认 mounted，再碰 context（lint: 跨 await 用 context）。
     if (!mounted) return;
     final s = S.of(context);
     if (!cfg.ready) {
@@ -136,7 +129,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     }
   }
 
-  /// 当前分页：0 连接 / 1 权限 / 2 自动化 / 3 记忆
   int _tab = 0;
 
   @override
@@ -161,7 +153,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     );
   }
 
-  /// 顶部分段选择：把原来一长条的功能折成几页，少滚动、少干扰。
   Widget _segmented(S s) {
     final tabs = [
       s.agentTabConnection,
@@ -214,7 +205,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         children: [
           SettingsSwitch(s.agentEnabled,
               value: cfg.enabled, color: C.purple, onChanged: (v) async {
-            // 开启需先签「智能体使用告知」，再获授权：未签弹告知页，未授权弹授权/申请页。
             widget.state.setAgentEnabled(v);
             if (mounted) setState(() {});
           }),
@@ -263,9 +253,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
           SettingsInput(s.agentModel, _model, hint: 'gpt-4o-mini'),
           SettingsInput(s.agentSystemPrompt, _systemPrompt,
               hint: s.agentSystemPromptHint),
-          // 逐字回复：走流式接口，模型边写边显示（见 AgentService.streamText）。
-          // 放在「接口」这一折里而不是自动化 —— 它是**这一类后端支不支持流式**的
-          // 取舍，跟「让智能体自己干活」不是一回事。
           SettingsSwitch(s.agentStreamReply,
               value: cfg.streamReply, color: C.blue, onChanged: (v) async {
             cfg.streamReply = v;
@@ -459,9 +446,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         ],
       ),
       const SizedBox(height: 16),
-      // 消息触发：收到别人发来的 APRS 消息时，跑一段给智能体的指令。
-      // 与定时任务是同一套任务模型（[AgentTask.trigger] 区分「到点」还是「来消息」），
-      // 所以「改了一处」不会出现两条路径行为不一致。
       SettingsFold(
         title: s.agentMessageTasks,
         subtitle: s.agentMessageTasksDesc,
@@ -511,7 +495,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
   List<AgentTask> _tasksOf(AgentTaskTrigger t) =>
       [for (final x in AgentService.instance.tasks) if (x.trigger == t) x];
 
-  /// 记忆与压缩页：长期记忆开关/列表/清空 + 对话压缩开关/立即压缩。
   Widget _memoryTab(S s) {
     final svc = AgentService.instance;
     final mem = svc.memories;
@@ -632,7 +615,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     ]);
   }
 
-  /// 一条记忆：可换行的文本（记忆往往是一句完整的话，用两栏行会被截断）。
   Widget _memoryRow(String text) {
     return Container(
       width: double.infinity,
@@ -650,9 +632,6 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     );
   }
 
-  /// 手动新建一个任务（也让用户不靠模型就能用上这个能力）。
-  ///
-  /// [trigger] 决定是「到点」还是「来消息」触发：定时型多问一个间隔，消息型没有间隔。
   Future<void> _newTask(AgentTaskTrigger trigger) async {
     final s = S.of(context);
     final isMessage = trigger == AgentTaskTrigger.message;
@@ -716,12 +695,7 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
   }
 }
 
-/// ─────────────── 浮动聊天框 ───────────────
 
-/// 覆盖在所有页面之上的智能体聊天框容器。
-///
-/// 由 `MaterialApp.builder` 负责挂载/卸载：只有「实验功能」开启了智能体模式时
-/// 才实例化，因此关闭时零开销。
 class AgentOverlay extends StatefulWidget {
   final AppState state;
   const AgentOverlay({super.key, required this.state});
@@ -734,35 +708,23 @@ class _AgentOverlayState extends State<AgentOverlay> {
   bool _minimized = false;
   Offset _drag = Offset.zero;
 
-  /// 收起后圆形胶囊的位置（屏幕坐标，左上角）。null = 未拖动过，用默认右下角位。
   Offset? _bubblePos;
   bool _bubbleDragged = false;
   bool _bubbleDragging = false;
   static const _kBubblePos = 'agentBubblePos';
 
-  /// 待确认的工具调用（有副作用的操作执行前，面板内联询问用户）
   AgentToolCall? _pendingCall;
   Completer<AgentConfirmResult>? _pendingCompleter;
 
-  /// 待确认的「清空对话」
   bool _clearPending = false;
 
-  /// 聊天消息列表的滚动控制器：每次新增消息 / 展开面板都跳到最底部，
-  /// 否则会停在历史顶部（用户反馈「每次打开都在最上面」）。
   final ScrollController _scroll = ScrollController();
 
-  /// 待执行的「滚到底」回调（合并同一帧内的多次请求）
   bool _scrollScheduled = false;
 
   AgentService get svc => AgentService.instance;
   AgentConfig get cfg => svc.config;
 
-  /// 打开面板或收到新消息时滚到底部。
-  ///
-  /// * 面板展开用 `jumpTo`：列表刚 build 完，位置还没稳定，动画会滚不到底；
-  /// * 新增消息用 `animateTo`（若已在底部附近）：观感更自然。
-  ///
-  /// 二者都延到帧后执行 —— 这一刻 `maxScrollExtent` 才是新内容算完的值。
   void _scrollToBottom({bool animate = false}) {
     if (_scrollScheduled) return;
     _scrollScheduled = true;
@@ -784,29 +746,18 @@ class _AgentOverlayState extends State<AgentOverlay> {
     super.initState();
     if (!svc.loaded) svc.load();
     _loadBubblePos();
-    // 定时任务到点轮询。60 秒粒度足够（最短循环 5 分钟），且不必为每个任务各起
-    // 一个 timer —— 任务在磁盘里可随时增删，单一轮询器最容易保持一致。
     _taskTimer = Timer.periodic(const Duration(seconds: 60), (_) => _runDueTasks());
-    // 接收消息激活：收到别人发来的消息时跑「消息触发」任务（见 [_onIncoming]）。
-    // 必须走多监听者注册：外壳（顶部气泡）也监听同一事件，用单槽赋值会互相顶掉。
     widget.state.addNewMessageListener(_onIncoming);
-    // 消息一变（用户发送 / 模型回复 / 工具结果）就滚到底。
     svc.addListener(_onSvcChanged);
-    // 展开面板（初始即展开）后也要滚到底：延迟启动时不显示面板，
-    // 之后 `_minimized` 转 false 时会在 build 里补一次。
     if (!_minimized) _scrollToBottom();
   }
 
   Timer? _taskTimer;
 
   void _onSvcChanged() {
-    // 逐字回复期间每 60ms 就来一次：这时**不能**用 200ms 动画 —— 每次新内容
-    // 都会把上一次的动画打断重启，列表越长越追不上（表现为文字在屏幕外「写」）。
-    // 打字中直接跳到最新，既跟手又不抖。
     _scrollToBottom(animate: svc.streamText.isEmpty);
   }
 
-  /// 恢复上次拖动到的胶囊位置；从没拖过就保持 null（用默认右下角位）。
   Future<void> _loadBubblePos() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -829,7 +780,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     }());
   }
 
-  /// 把胶囊约束在屏幕内（留一点边距，不能贴到状态栏/导航栏里）。
   Offset _clampBubble(Offset pos, Size screen) {
     const m = 6.0, size = 52.0;
     return Offset(
@@ -838,7 +788,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  /// 手势结束时把胶囊吸附到最近的左/右边缘（和很多悬浮球一致，不容易挡内容）。
   void _snapBubble() {
     if (_bubblePos == null || !mounted) return;
     final screen = MediaQuery.of(context).size;
@@ -860,14 +809,12 @@ class _AgentOverlayState extends State<AgentOverlay> {
 
   }
 
-  /// 定时任务到点：逐个跑（串行，避免并发占用把对话搅乱）。
   Future<void> _runDueTasks() async {
     if (!mounted || !cfg.enabled || svc.busy) return;
     if (!svc.loaded) return;
     final due = svc.dueTasks(DateTime.now());
     for (final t in due) {
       if (!mounted) return;
-      // 先标记已跑：即便这一轮因未配置好而失败，也不会 60 秒后立刻重试刷屏。
       await svc.markTaskRun(t.id);
       if (!mounted) return;
       if (!cfg.ready) {
@@ -886,36 +833,14 @@ class _AgentOverlayState extends State<AgentOverlay> {
     }
   }
 
-  /// 收到新消息：先跑「消息触发」的任务（用户在自动化里配置的指令），
-  /// 再按原有逻辑做自动回复。
-  ///
-  /// **两条路径的闸门不同**（这是本方法唯一的复杂之处）：
-  ///
-  /// * 「消息触发任务」由用户在自动化页显式配置，等价于「来消息就跑这句」。
-  ///   它只要求智能体已开启、配置就绪、不忙，**与自动回复开关、安静时段、
-  ///   [allowSend]、冷却都无关** —— 把它挂在自动回复的闸门上，会导致用户
-  ///   一旦没开自动回复（默认就是关的），消息任务就**静默永不触发**
-  ///   （BG7LZQ-2 报告的问题）。
-  /// * 「自动回复」是模型主动回复，走完整闸门（自动回复开关、安静时段、
-  ///   [allowSend]、每会话冷却）。
-  ///
-  /// 消息任务**只在后台跑、不改设置也不发消息**（`background: true` 时
-  /// [AgentConfirmResult.deny]），因此需要「允许发送 / 改设置」的工具会被拒
-  /// ——「怎么发」由自动回复那一档单独负责。
   Future<void> _onIncoming(String src, String text, String? groupId) async {
     final now = DateTime.now();
-    // 冷启动时消息可能比 `load()` 更早到达：必须**先等**配置/任务从磁盘读完，
-    // 否则 cfg.enabled 还是 false、svc.tasks 还是空的，消息任务静默不跑
-    // （BG7LZQ-2 报告问题的根因之一）。
     if (!svc.loaded) await svc.load();
     if (!mounted) return;
     if (!cfg.enabled) return;
-    // 只处理看起来像人发的消息（跳过系统 / 位置点提示）。
     if (text.trim().isEmpty || src == '系统') return;
-    // 群消息只有在开启「群内回复」时才处理（私聊不受影响）。
     if (groupId != null && !cfg.replyGroups) return;
 
-    // ① 消息触发的任务：每条指令依次跑一轮（串行，避免把对话搅乱）。
     if (cfg.ready && !svc.busy) {
       final triggers = svc.messageTasks();
       if (triggers.isNotEmpty) {
@@ -924,8 +849,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
         for (var i = 0; i < triggers.length; i++) {
           if (!mounted || svc.busy) break;
           final tr = triggers[i];
-          // 先记「上次运行」：即便这一轮模型请求失败，用户也能从 last_run
-          // 看出任务确实被唤醒了（报告里正是拿 last_run 判定「没跑」）。
           await svc.touchTaskRun(tr.id);
           if (!mounted || svc.busy) break;
           String? reply;
@@ -937,8 +860,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
               background: true,
             );
           } catch (e) {
-            // 单条任务失败不能让整轮静默 —— 记进执行历史（否则用户查到的
-            // 就是「任务跑没跑都看不出来」，正是报告里最难排查的地方）。
             err = e;
           }
           if (!mounted) return;
@@ -955,10 +876,8 @@ class _AgentOverlayState extends State<AgentOverlay> {
     }
     if (!mounted) return;
 
-    // ② 自动回复：让模型「起草一条回复」，再由本地直接发送。
-    //    与①互相独立：这里才需要自动回复开关 / 安静时段 / 发送权限 / 冷却。
     if (!svc.canAutoReply(now)) return;
-    if (!cfg.allowSend) return; // 没开「允许发送」就不自动发
+    if (!cfg.allowSend) return;
     if (!cfg.ready || svc.busy) return;
     final key = (groupId ?? src).toUpperCase();
     if (!svc.autoReplyAllowed(key, now)) return;
@@ -986,7 +905,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     return ListenableBuilder(
       listenable: svc,
       builder: (context, _) {
-        // 未开启智能体模式：这一层不显示、也不吃手势（SizedBox 无子节点不吸收点击）。
         if (!cfg.enabled) return const SizedBox.shrink();
         if (_minimized) {
           final pos = _bubblePos == null
@@ -995,7 +913,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
           return Stack(children: [
             if (pos == null)
               Positioned(right: 16, bottom: 96, child: _bubble())
-            // 拖动中跟手（不平滑，避免拖起来发飘）；松手吸附时用动画收一下。
             else if (_bubbleDragging)
               Positioned(left: pos.dx, top: pos.dy, child: _bubble())
             else
@@ -1019,7 +936,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  /// 面板距屏幕底部的距离：键盘弹出时抬到键盘之上，否则固定 88（与胶囊一致）。
   double _panelBottom(BuildContext context) {
     final kb = MediaQuery.of(context).viewInsets.bottom;
     return kb > 0 ? kb + 12 : 88.0;
@@ -1028,19 +944,16 @@ class _AgentOverlayState extends State<AgentOverlay> {
   Widget _bubble() {
     return GestureDetector(
       onTap: () {
-        // 拖过之后松手的那一下不要误触成「展开」
         if (_bubbleDragged) {
           _bubbleDragged = false;
           return;
         }
         setState(() => _minimized = false);
-        // 展开后滚到最新消息处（用户上次可能没看完就收起了）。
         _scrollToBottom();
       },
       onPanStart: (_) {
         _bubbleDragged = false;
         _bubbleDragging = true;
-        // 首次拖动时用当前实际位置（默认右下角位）作为起点
         final screen = MediaQuery.of(context).size;
         _bubblePos ??= Offset(screen.width - 16 - 52, screen.height - 96 - 52);
       },
@@ -1091,8 +1004,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     final mq = MediaQuery.of(context);
     final size = mq.size;
     final w = size.width < 480 ? size.width - 24 : 380.0;
-    // 键盘弹出时面板会整体上移（见 `_panelBottom`），这里只需要把高度压到
-    // 「键盘顶到状态栏之间的可用高度」以内，否则小屏 + 键盘会顶出屏幕。
     final kb = mq.viewInsets.bottom;
     final maxH = (size.height - mq.viewPadding.top - kb - 24).clamp(240.0, 560.0);
     final h = (size.height * 0.62).clamp(320.0, maxH);
@@ -1103,12 +1014,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
       child: MaterialSurface(
         radius: 20,
         child: Material(
-          // 面板里用到了 TextField 和一堆 TextButton/FilledButton/IconButton，
-          // 它们都要求有 Material 祖先（渲染墨水/涟漪）。MaterialSurface 只负责
-          // 磨砂与投影，**不提供** Material；漏了它每个这类控件都会抛
-          // "No Material widget found"，整块面板连同布局一起崩成黄黑条纹 ——
-          // 这正是用户看到的「聊天框里的下划线」。type 用 transparency 让
-          // Material 不画自己的底，填色/描边/阴影照旧由下面的 Container 出。
           type: MaterialType.transparency,
           child: Container(
             width: w,
@@ -1157,11 +1062,8 @@ class _AgentOverlayState extends State<AgentOverlay> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis),
         ),
-        // 智能体干活时在旁边冒一个状态气泡：「正在操作：xxx」/「思考中…」，
-        // 用户一眼能看到它此刻在做什么（逐字流式时正文已在屏上，不再重复）。
         if (svc.currentTool != null || (svc.busy && svc.streamText.isEmpty))
           _workBubble(s),
-        // 工具操作历史入口（有记录时带数字角标）。
         Badge(
           isLabelVisible: svc.toolRuns.isNotEmpty,
           label: Text('${svc.toolRuns.length}'),
@@ -1192,7 +1094,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
         IconButton(
           tooltip: s.agentMinimize,
           onPressed: () {
-            // 收起前把待确认的操作按「拒绝」结掉，否则对话会一直卡在等待里。
             if (_pendingCompleter != null) {
               _resolveConfirm(AgentConfirmResult.deny);
             }
@@ -1205,7 +1106,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  /// 状态气泡：智能体正在「操作某个工具」或「思考中」时显示在标题旁边。
   Widget _workBubble(S s) {
     final tool = svc.currentTool;
     final text =
@@ -1215,8 +1115,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
       child: Container(
         margin: const EdgeInsets.only(right: 2),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        // 顶部一行还有标题和 4 个图标按钮，气泡必须能窄下来，否则窄屏会溢出；
-        // 长文案截断，悬停/长按用 Tooltip 看全。
         constraints: const BoxConstraints(maxWidth: 96),
         decoration: BoxDecoration(
           color: C.purpleBg,
@@ -1285,9 +1183,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
       _welcomeBubble(s),
       for (final m in msgs) _bubbleFor(m, s),
     ];
-    // 逐字回复：这段文字**还没定稿**（流式增量 / 打字机未吐完），所以不放在
-    // `svc.messages` 里 —— 进了历史就会跟着下一轮请求发出去，模型会读到自己的
-    // 半截话。定稿后由 send() 并入历史，这里的气泡随之消失、换成正式气泡。
     if (svc.streamText.isNotEmpty) items.add(_streamBubble(s));
     if (items.isEmpty) return const SizedBox.shrink();
     return ListView(
@@ -1297,11 +1192,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  /// 逐字回复中的助手气泡（正文后面跟一个光标，表示还在写）。
-  ///
-  /// 走 MarkdownView 而不是纯文本：定稿时也是 MarkdownView，两边同一套渲染，
-  /// 「逐字」结束的瞬间不会因为换渲染器而整段跳一下（换行/加粗的位置会变）。
-  /// 未闭合的 `**` 在中间态可能短暂显示成星号，那正是「还在写」的正常样子。
   Widget _streamBubble(S s) => Align(
         alignment: Alignment.centerLeft,
         child: Container(
@@ -1349,13 +1239,10 @@ class _AgentOverlayState extends State<AgentOverlay> {
         ]),
       );
     }
-    // assistant 消息可能只带 tool_calls、没有正文
     if (m.role == 'assistant' && m.content.trim().isEmpty) {
       return const SizedBox.shrink();
     }
     final isUser = m.role == 'user';
-    // 助手回复按 Markdown 渲染（模型几乎总是输出 `**粗体**` / 列表 / 代码），
-    // 直接当纯文本显示会满屏星号与井号。用户自己的输入保持纯文本。
     final body = isUser
         ? SelectableText(
             m.content,
@@ -1433,7 +1320,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
           child: svc.busy
               ? OutlinedButton(
                   onPressed: () {
-                    // 若正卡在「等待确认」，先按拒绝结掉，再取消本轮对话。
                     if (_pendingCompleter != null) {
                       _resolveConfirm(AgentConfirmResult.deny);
                     }
@@ -1464,7 +1350,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
 
   final TextEditingController _controller = TextEditingController();
 
-  /// 清空对话的确认条（内联，避免对话框被置顶面板遮挡）
   Widget _clearBar(S s) {
     return Container(
       width: double.infinity,
@@ -1476,7 +1361,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
           child: Text(s.agentClearConfirm,
               style: ts(11, c: C.red, w: FontWeight.w600)),
         ),
-        // 同确认条：按钮排成 Wrap，避免窄屏 / 长译文时横向溢出（黄黑条纹）。
         Wrap(
           alignment: WrapAlignment.end,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -1503,11 +1387,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  /// 工具确认条：模型请求执行有副作用的操作时，内联问用户「允许 / 拒绝」。
-  ///
-  /// 用内联条而不是 `showDialog`：本面板挂在 `MaterialApp.builder` 之上，
-  /// 而对话框挂在 Navigator 的 Overlay 里 —— 面板永远盖在对话框上面，
-  /// 用户会看不到确认框。内联则万无一失，也少一次跨层。
   Widget _confirmBar(S s, AgentToolCall call) {
     final detail = _humanArgs(call.arguments);
     return Container(
@@ -1527,10 +1406,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
           ),
         ],
         const SizedBox(height: 2),
-        // 用 Wrap 而不是 Row：三种按钮在多语言下（如西语「Permitir siempre」）
-        // 叠加起来很容易超过面板宽度，Row 会直接溢出并画出黄黑条纹（就是用户
-        // 说的「下划线」，其实是 Flutter 的 RenderFlex 溢出报错标志）。Wrap 让
-        // 按钮必要时换行，既不会溢出，窄屏也仍可用。
         Wrap(
           alignment: WrapAlignment.end,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -1540,7 +1415,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
               child: Text(s.agentConfirmDeny, style: ts(12, c: C.grey)),
             ),
             TextButton(
-              // 「始终允许」把该工具加入免确认名单，之后同类操作不再打断对话。
               onPressed: () => _resolveConfirm(AgentConfirmResult.allowAlways),
               child: Text(s.agentAlwaysAllow,
                   style: ts(12, c: C.purple, w: FontWeight.w600)),
@@ -1560,7 +1434,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  /// 回填确认结果（由 [AgentService.send] 的 confirm 回调 await）
   void _resolveConfirm(AgentConfirmResult r) {
     final c = _pendingCompleter;
     setState(() {
@@ -1570,7 +1443,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     if (c != null && !c.isCompleted) c.complete(r);
   }
 
-  /// 有副作用的工具执行前，内联弹确认条并等待用户选择
   Future<AgentConfirmResult> _confirm(
       String name, Map<String, dynamic> args) async {
     if (!mounted) return AgentConfirmResult.deny;
@@ -1578,15 +1450,11 @@ class _AgentOverlayState extends State<AgentOverlay> {
     setState(() {
       _pendingCall = AgentToolCall(id: '', name: name, arguments: args);
       _pendingCompleter = completer;
-      _minimized = false; // 需要用户决策：把面板亮出来，别藏在气泡后
+      _minimized = false;
     });
     return completer.future;
   }
 
-  /// 后台（定时任务）执行时的确认：用户不在场，一律拒绝未预先放行的工具。
-  ///
-  /// 「预先放行」指用户在界面上对某工具点过「始终允许」——由 [AgentService.send]
-  /// 在调用本回调之前就短路掉，所以走到这里的一律拒绝。
   Future<AgentConfirmResult> _denyBackground(
           String name, Map<String, dynamic> args) async =>
       AgentConfirmResult.deny;
@@ -1600,9 +1468,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
     await _runChat(s, text, background: false);
   }
 
-  /// 跑一轮对话。[background] = true 时用于定时任务 / 自动回复：有副作用的工具
-  /// 不再弹确认（无人可确认），只有用户预先「始终允许」过的工具才会执行。
-  /// 返回本轮最后一条助手文本（自动回复用它作为要发送的内容）。
   Future<String?> _runChat(S s, String text, {required bool background}) async {
     final before = svc.messages.length;
     try {
@@ -1646,10 +1511,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
   }
 }
 
-/// 「工具操作历史」底部弹层：按时间倒序列出智能体每一次工具调用。
-///
-/// 数据源是 [AgentService.toolRuns]（内存 + 落盘，最新在前）。用监听包住 ——
-/// 打开着的时候智能体还在干活，新记录会实时冒出来。
 class _ToolHistorySheet extends StatelessWidget {
   const _ToolHistorySheet();
 
@@ -1674,7 +1535,6 @@ class _ToolHistorySheet extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // 抓手
                 Container(
                   width: 36,
                   height: 4,
@@ -1785,12 +1645,6 @@ class _ToolHistorySheet extends StatelessWidget {
       '${t.second.toString().padLeft(2, '0')}';
 }
 
-/// 工具名 → 人类可读称呼。
-///
-/// 界面上**不直接显示** `get_app_state` / `create_task` 这种带下划线的标识符：
-/// 对用户来说那是内部实现（用户反馈「智能体页面一堆下划线」）。这里映射到 l10n
-/// 文案；连接/断开/重启这类没有专用文案的（理论上不会出现在工具表里）兜底成
-/// 「执行操作」。新增工具时记得在 add_agent_v2_l10n.py 里补一条。
 extension AgentToolLabel on AppLocalizations {
   String agentToolLabel(String name) {
     switch (name) {
@@ -1874,7 +1728,6 @@ extension AgentToolLabel on AppLocalizations {
   }
 }
 
-/// 定时任务行：开关 / 内容 / 间隔 / 删除。
 class _TaskRow extends StatelessWidget {
   final AgentTask task;
   final ValueChanged<bool> onToggle;
@@ -1922,11 +1775,6 @@ class _TaskRow extends StatelessWidget {
   }
 }
 
-/// 工具参数 → 人类可读摘要（确认条用）。
-///
-/// 旧的 `_ArgsFormat` 直接把 JSON 键名（`beacon_interval` 这类）连同下划线怼到
-/// 用户脸上，还把 `null` 显示成字符串 "null"。这里只取每对「键：值」，键名去掉
-/// 下划线，值超过 60 字就截断——确认条是一句「要做什么」的摘要，不是调试面板。
 String _humanArgs(Map<String, dynamic> args) {
   if (args.isEmpty) return '';
   final parts = <String>[];

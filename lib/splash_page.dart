@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 启动画面
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
   @override
@@ -42,7 +41,6 @@ class _SplashPageState extends State<SplashPage>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Logo
               AppLogo(size: 88),
               SizedBox(height: 20),
               Text(

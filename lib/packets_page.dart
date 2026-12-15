@@ -22,26 +22,18 @@ class PacketsPage extends StatefulWidget {
 class _PacketsPageState extends State<PacketsPage> {
   String _filter = 'all';
 
-  /// 来源筛选：`all` 或 [AppState] 的 `src*`（`local` = 本机生成 / 手动注入）。
   String _source = 'all';
 
-  /// 暂停实时刷新：正在翻旧包时新包不断插到最上面，列表会一直往上顶。
-  /// 暂停后冻结当前快照，新到的包只计数，点「恢复实时」再回到最新。
   bool _paused = false;
   List<Packet>? _frozen;
   int _frozenTotal = 0;
 
-  /// 列表滚动控制器：恢复实时时回到最上面（新包在上）。
   final _scroll = ScrollController();
 
   bool _raw = false;
   final _tx = TextEditingController();
   final _search = TextEditingController();
 
-  /// 搜索框的焦点：**离开时**把这次搜的词记进历史。
-  ///
-  /// 不在 onChanged 里记：那就成了逐字母记录（「B」「BG」「BG7」…）。
-  /// 也不在打开面板时才记 —— 用户真正想重用的往往是上一次搜完就删掉的那个。
   final _searchFocus = FocusNode();
 
   @override
@@ -56,8 +48,6 @@ class _PacketsPageState extends State<PacketsPage> {
   }
 
   List<Packet> _list(AppState st) {
-    // 暂停时用冻结快照当「源」：类型 / 来源 / 搜索仍可继续筛，
-    // 但不会因为新包进来而整列往上顶。
     final base = (_paused && _frozen != null) ? _frozen! : st.packets;
     return filterPackets(
       base,
@@ -67,8 +57,6 @@ class _PacketsPageState extends State<PacketsPage> {
     );
   }
 
-  /// 暂停 / 恢复实时刷新。暂停期间新包只计数（[_frozenTotal] 是暂停那一刻的
-  /// 总数），恢复时回到列表顶部（新包在上）。
   void _togglePause(AppState st) {
     setState(() {
       _paused = !_paused;
@@ -83,9 +71,6 @@ class _PacketsPageState extends State<PacketsPage> {
     });
   }
 
-  /// 把**当前筛选结果**（不是全部）的原始报文复制到剪贴板。
-  ///
-  /// 排查问题时经常要把「射频上收到的那几条」发给别人看；一条条长按复制太慢。
   void _copyFiltered(List<Packet> list) {
     if (list.isEmpty) return;
     final text = list.map((p) => p.raw).join('\n');
@@ -137,7 +122,6 @@ class _PacketsPageState extends State<PacketsPage> {
     }
   }
 
-  /// 来源 id → 短标签（数据包页把「从哪条链路上来」标在每一条上）。
   String _sn(BuildContext context, String s) {
     final l = S.of(context);
     switch (s) {
@@ -158,7 +142,6 @@ class _PacketsPageState extends State<PacketsPage> {
     }
   }
 
-  /// 来源 id → 标签颜色（与数据来源页的配色一致，便于一眼分辨）。
   Color _sc(String s) {
     switch (s) {
       case AppState.srcAprsIs:
@@ -200,7 +183,6 @@ class _PacketsPageState extends State<PacketsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 功能引导（首次进入显示；看过后不占位置）
               GuideTipCard(
                 guideId: 'packets',
                 state: widget.state,
@@ -258,7 +240,6 @@ class _PacketsPageState extends State<PacketsPage> {
                 ],
               ),
               SizedBox(height: 14),
-              // 筛选
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -308,8 +289,6 @@ class _PacketsPageState extends State<PacketsPage> {
                 ),
               ),
               SizedBox(height: 10),
-              // 来源筛选收进一个下拉（七个 chip 平铺一行太长），右侧是
-              // 「筛选后 / 总数」；与类型筛选、搜索叠加生效。
               Row(
                 children: [
                   _sourceMenu(context, S.of(context)),
@@ -321,7 +300,6 @@ class _PacketsPageState extends State<PacketsPage> {
                 ],
               ),
               SizedBox(height: 10),
-              // 搜索
               TextField(
                 controller: _search,
                 focusNode: _searchFocus,
@@ -339,7 +317,6 @@ class _PacketsPageState extends State<PacketsPage> {
                     size: 18,
                     color: C.grey,
                   ),
-                  // 右侧两个小按钮：历史（没历史时不显示）+ 清空
                   suffixIconConstraints:
                       const BoxConstraints(minWidth: 0, minHeight: 0),
                   suffixIcon: (widget.state.packetSearchHistory.isEmpty &&
@@ -428,7 +405,6 @@ class _PacketsPageState extends State<PacketsPage> {
                     : _parsedList(list),
               ),
               SizedBox(height: 8),
-              // 手动发送
               Row(
                 children: [
                   Expanded(
@@ -472,7 +448,6 @@ class _PacketsPageState extends State<PacketsPage> {
     );
   }
 
-  /// 手动注入的上下文提示：当前链路 + 长度 + 格式
   Widget _injectHint(AppState st, S l) {
     final bytes = utf8.encode(_tx.text.trim()).length;
     final parts = <String>[
@@ -481,7 +456,6 @@ class _PacketsPageState extends State<PacketsPage> {
           : l.packetLimitIs(bytes),
       '${l.kissRfPath}: ${st.txPath}',
     ];
-    // 射频下带 TCPIP* 几乎总是「从 APRS-IS 复制的报文」——发出去前先提醒
     if (st.usingRf && _tx.text.toUpperCase().contains('TCPIP')) {
       parts.add(l.packetTcpipWarning);
     }
@@ -494,7 +468,6 @@ class _PacketsPageState extends State<PacketsPage> {
     );
   }
 
-  /// 手动注入并发送：把结果如实反馈给用户（旧实现无论成败都毫无提示）
   Future<void> _sendRaw() async {
     final line = _tx.text.trim();
     if (line.isEmpty) return;
@@ -512,14 +485,12 @@ class _PacketsPageState extends State<PacketsPage> {
         duration: Duration(seconds: err == null ? 2 : 5),
       ),
     );
-    // 失败时保留输入：用户改一个字符就能重发，不用重新敲一遍
     if (err == null) {
       _tx.clear();
       setState(() {});
     }
   }
 
-  /// 来源筛选下拉：七个来源平铺成一排 chip 太占地方，收进一个胶囊下拉。
   Widget _sourceMenu(BuildContext context, S l) {
     final label = _source == 'all' ? l.all : _sn(context, _source);
     return PopupMenuButton<String>(
@@ -577,9 +548,6 @@ class _PacketsPageState extends State<PacketsPage> {
       itemBuilder: (_, i) {
         final p = list[i];
         final tc = _tc(p.type);
-        // 淡入**只在元素创建时播一次**（见 _FadeInOnce）。原写法把 TweenAnimationBuilder
-        // 放在 itemBuilder 里、且时长随行号无限增长（第 1000 行要 15 秒），ListView 每次
-        // 重建 / 回收元素都会重播 —— 一屏行逐帧重绘，正是这个页面卡顿的主因。
         return _FadeInOnce(
           delayMs: (i % 8) * 18,
           child: SoftCard(
@@ -619,8 +587,6 @@ class _PacketsPageState extends State<PacketsPage> {
                           ),
                         ),
                         SizedBox(width: 6),
-                        // 来源徽标：一眼看出这条报文是从 APRS-IS 还是射频
-                        // （TNC / 声卡）来的 —— 排查链路问题时最关键的一条信息。
                         Tooltip(
                           message: S.of(context).packetSource,
                           child: Container(
@@ -733,7 +699,6 @@ class _PacketsPageState extends State<PacketsPage> {
               children: [
                 Text(_fts(p.time), style: mono(10, c: C.greyLight)),
                 SizedBox(width: 8),
-                // 原始模式下也标来源：排查时常常只看这一屏。
                 Text(
                   _sn(context, p.source),
                   style: mono(10, c: _sc(p.source)),
@@ -791,10 +756,6 @@ class _PacketsPageState extends State<PacketsPage> {
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
 }
 
-/// 让子树**只淡入一次**（元素创建时），而不是每次 rebuild 重播。
-///
-/// 为什么不用 TweenAnimationBuilder：它在 build 里被调用一次就重启动画一次，
-/// 而 ListView 的元素在滚动中会反复 build / 回收 —— 于是整屏行一直在逐帧重绘。
 class _FadeInOnce extends StatefulWidget {
   final Widget child;
   final int delayMs;
@@ -810,7 +771,6 @@ class _FadeInOnceState extends State<_FadeInOnce> {
   @override
   void initState() {
     super.initState();
-    // 交错一点点，让新到的一批报文是"刷出来"的；但封顶，不随行号增长。
     Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
       if (mounted) setState(() => _shown = true);
     });

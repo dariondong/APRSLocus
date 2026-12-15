@@ -1,12 +1,9 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// See LICENSING.md: this file is additionally available under GPL-2.0-or-later.
 
 library;
 
 import 'dart:async';
 import 'dart:math';
 
-/// Handle for a pending backend-level reconnect attempt.
 abstract class IcomLanRetryHandle {
   void cancel();
 }
@@ -21,13 +18,11 @@ class _TimerRetryHandle implements IcomLanRetryHandle {
   }
 }
 
-/// Scheduling boundary for backend-level reconnects.
 abstract class IcomLanReconnectScheduler {
   IcomLanRetryHandle schedule(int delayMillis, void Function() action);
   void close();
 }
 
-/// Default timer-based reconnect scheduler.
 class IcomLanDefaultReconnectScheduler implements IcomLanReconnectScheduler {
   bool _closed = false;
   final Set<Timer> _pendingTimers = {};
@@ -54,7 +49,6 @@ class IcomLanDefaultReconnectScheduler implements IcomLanReconnectScheduler {
   }
 }
 
-/// Exponential reconnect delay with bounded symmetric jitter.
 class IcomLanReconnectBackoff {
   IcomLanReconnectBackoff({
     this.initialMillis = 1000,

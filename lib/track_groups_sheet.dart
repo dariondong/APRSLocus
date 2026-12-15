@@ -7,8 +7,6 @@ import 'state.dart';
 import 'widgets.dart';
 import 'tracker_page.dart';
 
-/// 从聊天群进入群组跟踪：列出所有聊天群 → 点击进入跟踪该群成员；
-/// 也可“快速新建跟踪组”（从已接收台站勾选成员 + 手输补充）
 void showTrackGroupPicker(BuildContext context, AppState st) {
   showModalBottomSheet(
     context: context,
@@ -23,7 +21,7 @@ class _GroupPicker extends StatelessWidget {
   const _GroupPicker({required this.state});
 
   void _enter(BuildContext ctx, ChatGroup g) {
-    Navigator.pop(ctx); // 关面板
+    Navigator.pop(ctx);
     Navigator.push(
       ctx,
       MaterialPageRoute(builder: (_) => TrackerPage(state: state, group: g)),
@@ -31,8 +29,6 @@ class _GroupPicker extends StatelessWidget {
   }
 
   void _quickCreate(BuildContext ctx) async {
-    // 在当前面板之上叠加“快速创建”弹层，结果用返回值回传；
-    // 不手动连续 pop 多层，避免路由时序问题。
     final g = await showModalBottomSheet<ChatGroup>(
       context: ctx,
       backgroundColor: Colors.transparent,
@@ -41,7 +37,6 @@ class _GroupPicker extends StatelessWidget {
       builder: (_) => _QuickCreateSheet(state: state),
     );
     if (g == null) return;
-    // 关掉选群面板，进入跟踪页
     Navigator.of(ctx).pop();
     Navigator.of(ctx).push(
       MaterialPageRoute(builder: (_) => TrackerPage(state: state, group: g)),
@@ -90,7 +85,6 @@ class _GroupPicker extends StatelessWidget {
                 style: ts(11, c: C.grey, h: 1.5),
               ),
               const SizedBox(height: 8),
-              // 快速新建跟踪组入口
               InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => _quickCreate(context),
@@ -191,7 +185,6 @@ class _GroupPicker extends StatelessWidget {
   }
 }
 
-/// 快速创建跟踪组：从已接收台站勾选 + 手输呼号
 class _QuickCreateSheet extends StatefulWidget {
   final AppState state;
   const _QuickCreateSheet({required this.state});
@@ -214,7 +207,6 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
     super.dispose();
   }
 
-  /// 可勾选的台站：接收范围内且有位置/见过的台站（排除我自己与已手动输入的）
   List<String> get _candidates {
     final out = <String>[];
     final seen = <String>{};
@@ -247,7 +239,6 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
     final name = _nameCtrl.text.trim().isEmpty
         ? '跟踪组'
         : _nameCtrl.text.trim();
-    // 仅跟踪用：成员全部视为已加入，不发邀请、不入聊天列表
     final g = ChatGroup(
       id: 'track_${DateTime.now().millisecondsSinceEpoch}',
       name: name,
@@ -314,7 +305,6 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
                 style: ts(11, c: C.grey, h: 1.5),
               ),
               const SizedBox(height: 12),
-              // 组名（可选）
               TextField(
                 controller: _nameCtrl,
                 style: ts(13),
@@ -333,7 +323,6 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
                 ),
               ),
               const SizedBox(height: 10),
-              // 从接收台站勾选
               Text(
                 S.of(context).quickTrackPickLabel,
                 style: ts(12, c: C.slate, w: FontWeight.w700),
@@ -374,7 +363,6 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
                   ),
                 ),
               const SizedBox(height: 10),
-              // 手输补充
               Row(
                 children: [
                   Expanded(

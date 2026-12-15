@@ -3,7 +3,6 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'aprs_base.dart';
 import '../state.dart';
 
-/// Web 平台：WebSocket 连接（需 WebSocket 兼容网关）
 class AprsWeb extends AprsConnector {
   WebSocketChannel? _ch;
 

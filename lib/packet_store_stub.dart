@@ -1,7 +1,6 @@
 import 'models.dart';
 import 'packet_store_base.dart';
 
-/// Web / 无文件系统平台：不落盘，调用方会退回纯内存。
 class NoopPacketStore implements PacketStore {
   @override
   bool get available => false;

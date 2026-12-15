@@ -15,19 +15,6 @@ import 'track_day_page.dart' show dayLabelText;
 import 'track_log.dart';
 import 'widgets.dart';
 
-/// ─── 历史轨迹叠层（所有天画在同一张图上）───
-///
-/// 历史轨迹原来只能**一天一天看**：翻账时想回答的问题却是「这三个月我都在
-/// 哪一带活动、常走哪条路」，那必须先看见全部。这一页把台账里的每一天都叠
-/// 在一张底图上：
-///
-///   * 每天一条线、一个颜色，颜色按天在列表里的位置取（同一天永远同色）；
-///   * 底部一排日期片，点一下就把那天藏起来/放出来 —— 想单看某一天不必另开页；
-///   * 视野一次套到**所有**选中的点，导出图片时看到的正是这一整片。
-///
-/// 与 [TrackDayPage] 的分工：那里是「这一天是怎么走的」（回放、曲线），这里
-/// 是「所有天叠起来长什么样」（对照、导出）。所以这页没有播放条，也不做
-/// 单点插值 —— 几千个点只画路径，拖动/缩放才跟得上手。
 class TrackOverlayPage extends StatefulWidget {
   final AppState state;
   const TrackOverlayPage({super.key, required this.state});
@@ -36,10 +23,6 @@ class TrackOverlayPage extends StatefulWidget {
   State<TrackOverlayPage> createState() => _TrackOverlayPageState();
 }
 
-/// 一条「已经算好局部坐标」的天轨迹。
-///
-/// 路径在建页时算一次（含纠偏与投影），之后拖动/缩放只是换变换矩阵 ——
-/// 一个月 30 天 × 上千点如果每帧重算，拖一下就掉帧。
 class _DayLine {
   final DayTrack day;
   final Color color;
@@ -49,21 +32,17 @@ class _DayLine {
 }
 
 class _TrackOverlayPageState extends State<TrackOverlayPage> {
-  /// 导出图片要截的就是这一块（地图 + 底部的日期片）
   final GlobalKey _shotKey = GlobalKey();
 
   List<_DayLine> _lines = const [];
   bool _loading = true;
 
-  /// 被藏起来的天（默认全显示，所以是「关掉的集合」而不是「打开的集合」）
   final Set<String> _off = <String>{};
 
-  // ── 视图 ──
   double _zoom = 11;
   Offset _pan = Offset.zero;
   bool _fitDone = false;
 
-  // ── 投影（只算一次）──
   bool _isGcj = false;
   (double, double) _base = (0, 0);
   double _minX = 0, _maxX = 0, _minY = 0, _maxY = 0;
@@ -78,7 +57,6 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
 
   Future<void> _load() async {
     final days = await TrackLogStore.instance.loadAll();
-    // 只留有点的天：空档画出来只是一片空白，混在颜色表里还会占掉一个颜色
     final list = days.where((d) => d.points.isNotEmpty).toList();
     if (!mounted) return;
     setState(() {
@@ -88,7 +66,6 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     });
   }
 
-  /// 矢量图源（flutter_map 插件）没有栅格瓦片，这一页与回放页一样退回 OSM
   MapType get _tileType {
     final want = widget.state.mapType;
     for (final t in MapType.values) {
@@ -105,11 +82,6 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
   (double, double) _tc(double lat, double lng) =>
       _isGcj ? Gcj.wgsToGcj(lat, lng) : (lat, lng);
 
-  /// 每天一个颜色。取主题里的既有色板（不新造色相），按序号循环 ——
-  /// 天一多必然有重复色，但相邻两天不会撞色，相邻的两条线才需要区分。
-  ///
-  /// 不能写成 `const` 列表：`C.blue` 这些是**可变**的静态字段（换主题 / 深色
-  /// 模式会改它们），常量列表编不过（CI 上就是这一行报的 constant evaluation）。
   static Color _colorOf(int i) {
     final palette = <Color>[
       C.blue,
@@ -127,8 +99,6 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
   List<_DayLine> _buildLines(List<DayTrack> days) {
     _isGcj = isGcjMapType(_tileType);
     final proj = projectionFor(_tileType);
-    // 基准点取**最新一天的第一个点**：它一定存在（空天在 `_load` 里已经滤掉），
-    // 且所有局部坐标都相对它算一次就够，循环里不再重复投影基准点。
     final firstPt = days.isEmpty ? null : days.first.points.first;
     _base = firstPt == null ? (0, 0) : _tc(firstPt.lat, firstPt.lng);
     final basePx = proj.latLngToPx(_base.$1, _base.$2, 0);
@@ -163,14 +133,10 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     return lines;
   }
 
-  /// 视野套到所有**选中**的点上。放在 build 里算（幂等、不 setState）：
-  /// 这些值当帧就要用，setState 只会多来一帧空白。
   void _ensureFit(Size size) {
     if (_fitDone) return;
     _fitDone = true;
     if (_lines.isEmpty) return;
-    // 默认范围 = 全部点（它们在建路径时已经算好）；选中集合为空时就用它，
-    // 免得视野跑到原点 (0,0) 去。
     var loX = _minX, hiX = _maxX, loY = _minY, hiY = _maxY;
     var any = false;
     for (final l in _lines) {
@@ -204,7 +170,7 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
   void _toggleDay(String day) {
     setState(() {
       if (!_off.remove(day)) _off.add(day);
-      _fitDone = false; // 选中的点变了，重新套一次视野
+      _fitDone = false;
     });
   }
 
@@ -215,12 +181,7 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     });
   }
 
-  // ── 导出 / 分享 ──
 
-  /// 截当前这一屏（地图 + 日期片）为 PNG。
-  ///
-  /// `pixelRatio` 取 2：手机屏上导出的图要能直接发群里看清日期片，1 倍太糊；
-  /// 3 倍在多天多点的长路径上只是把文件撑大。
   Future<List<int>?> _capturePng() async {
     final obj = _shotKey.currentContext?.findRenderObject();
     if (obj is! RenderRepaintBoundary) return null;
@@ -352,8 +313,6 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
                   children: [
                     Expanded(
                       child: LayoutBuilder(builder: (ctx2, mc) {
-                        // 画笔的原点要用**地图那块真实尺寸**（不含下面的日期片），
-                        // 否则整条轨迹会往上偏一个日期片的高度。
                         final msize = Size(mc.maxWidth, mc.maxHeight);
                         return Stack(children: [
                           Positioned.fill(
@@ -424,11 +383,6 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     );
   }
 
-  /// 底部的日期片：一天一格，点一下藏/放。
-  ///
-  /// 不放进地图里浮着：天一多就是一列很长的东西，压在轨迹上反而挡视线。
-  /// 这一条固定在地图下面，导出时也一起截进去 —— 图里带的颜色和日期片对得上，
-  /// 别人拿到这张图才知道哪条线是哪天。
   Widget _legend(S s) {
     final shown = _lines.where((l) => !_off.contains(l.day.day)).toList();
     var km = 0.0;
@@ -440,8 +394,6 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
       padding: EdgeInsets.fromLTRB(
         14, 10, 14, 10 + MediaQuery.of(context).viewPadding.bottom),
       decoration: BoxDecoration(
-        // 这一条在**地图下面**，不压在任何内容上（Column 排下来），所以用卡片
-        // 那一档表面色就够：套 BackdropFilter 只是白多一层整屏 saveLayer。
         color: C.surfaceFill,
         border: Border(top: BorderSide(color: C.border)),
       ),
@@ -495,8 +447,6 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
 
   Widget _dayChip(_DayLine l) {
     final on = !_off.contains(l.day.day);
-    // 今天 / 昨天 用现成的说法；更早的只留 MM-DD（芯片里放年份太占地方）——
-    // 但**跨年**时保留完整日期，否则 12-31 和 10-31 哪个是今年就看不出。
     final full = dayLabelText(context, l.day.day);
     final oneYear = _lines.isNotEmpty &&
         _lines.first.day.day.substring(0, 4) == l.day.day.substring(0, 4);
@@ -540,16 +490,12 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
   }
 }
 
-/// 把每一天的路径画成一条线：局部坐标（zoom 0 的像素）→ 一次缩放到位。
-///
-/// 与回放页同一个手法：每帧不重算任何点，只换变换矩阵，所以几千点也能拖动。
 class _OverlayPainter extends CustomPainter {
   final List<_DayLine> lines;
   final Set<String> off;
   final double zscale;
   final Offset origin;
 
-  /// 选中集合变了要重画（集合本身不可比较，用长度 + 内容拼的版本号最省事）
   final int rev;
 
   const _OverlayPainter({
@@ -565,13 +511,11 @@ class _OverlayPainter extends CustomPainter {
     canvas.save();
     canvas.translate(origin.dx, origin.dy);
     canvas.scale(zscale);
-    // 倒着画：列表里最新的在前，先画旧的，最新那条压在最上面
     for (var i = lines.length - 1; i >= 0; i--) {
       final l = lines[i];
       if (off.contains(l.day.day)) continue;
       final paint = Paint()
         ..style = PaintingStyle.stroke
-        // 宽度先除以缩放倍数：线宽是屏幕像素，不该跟着地图缩放变粗
         ..strokeWidth = (i == 0 ? 2.6 : 1.8) / zscale
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round

@@ -10,23 +10,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── APRSlocusBOX 设备页（设备页的子页）───
-///
-/// 这个页面回答的是「**我那台小盒子现在怎么样、我要它做什么**」，所以按
-/// 「先连上 → 再看清 → 再动手」排：
-///
-///   ① 连接（扫码/绑定/连接/断开，和 TNC·PKWDWPL 同一套交互）
-///   ② 状态（盒子自己报回来的配置 + 事件计数：它到底在不在发、收了多少）
-///   ③ 配置（`CFG key=value`，键名与盒子 README 逐字一致 —— 技术项不翻译）
-///   ④ 喂位置（手机当盒子的位置源：`POS lat lon …`）
-///   ⑤ 动作（信标 / 状态 / 重连 / 清空 / 自检 / 重启）
-///   ⑥ 事件日志（盒子推的 `EVT …` 行，出问题时的唯一证据）
-///
-/// ⚠ 这里**刻意不做的两件事**：
-///   * 不把盒子列成「数据来源」—— 报文是盒子自己上 APRS-IS 的，本应用再收一遍
-///     只会与 APRS-IS / TNC 重复；盒子对手机的意义是「一台要管的设备」；
-///   * 不自动发任何**会占用信道**的东西（信标/状态报文）—— 那些必须由人点，
-///     与 APRSlocus 里「射频发射永远要显式」的那条规矩一致。
 class BoxDevicePage extends StatefulWidget {
   final AppState state;
   const BoxDevicePage({super.key, required this.state});
@@ -77,7 +60,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
   Future<void> _scan() async {
     final S s = S.of(context);
     setState(() => _scanning = true);
-    // Android 12+ 的蓝牙运行时权限：先请求再扫描，否则列表恒为空
     if (!await link.requestPermissions()) {
       if (mounted) {
         setState(() => _scanning = false);
@@ -89,8 +71,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     if (mounted) setState(() => _scanning = false);
   }
 
-  /// 连接 / 断开。盒子的「启用」状态也在这里翻转（持久化）——
-  /// 启用之后 AppState 会像对待 PKWDWPL 一样在掉线时自动重连。
   Future<void> _toggleLink() async {
     final S s = S.of(context);
     setState(() => _busy = true);
@@ -110,7 +90,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         _toast(s.tncNeedPermission, color: C.red);
         return;
       }
-      // 设备冲突守卫必须在 connect **之前**（设备页绕过 AppState 直接连）
       final conflict = await st.guardDeviceConnect(AppState.srcBox);
       if (conflict != null) {
         setState(() => _busy = false);
@@ -118,9 +97,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         return;
       }
       final ok = await link.connect();
-      // ⚠ **连上之后才记「启用」**：以前先写 `enabled = true` 再连 —— 连不上时它
-      // 仍被记成启用，自动重连定时器于是**永远**在试，而每试一次都是一次会阻塞
-      // 十几秒的 RFCOMM 连接（把"连不上"放大成"反复卡主线程 → ANR/闪退"）。
       link.config.enabled = ok;
       await link.persistConfig();
       st.adoptBoxLink(ok);
@@ -157,7 +133,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     }
   }
 
-  /// 盒子上报的 `link` 值 → 人话。返回 null = 还不知道。
   String? _linkModeName(String? v) {
     switch (v) {
       case '0':
@@ -171,15 +146,8 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     }
   }
 
-  /// 盒子的 APRS-IS passcode 是不是 `-1`（= 只收不发）。
-  ///
-  /// 为什么要专门判它：盒子上会显示 `IS RX-only`，而**原因在盒子那一侧**：
-  /// 服务器对 `pass -1` 或错误的 passcode 只给收。用户看不到原因，只会以为
-  /// "盒子收不到数据/坏了"。这里直接把结论和修法写在配置卡片上。
   bool get _passIsRxOnly => (link.cfg['pass'] ?? '') == '-1';
 
-  /// 蓝牙管理只在盒子的 `link` 是 `bt`/`both` 时可用 —— 这是**最容易
-  /// 误判成「蓝牙坏了」**的一条，所以单独拎出来提前说清楚。
   bool get _btWontWork {
     final m = _linkModeName(link.cfg['link']);
     return link.device != null && link.device!.isBluetooth && m == 'wifi';
@@ -217,7 +185,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-  // ─── ① 连接 ───
 
   Widget _bindCard(S s) {
     return SettingsSectionCard(
@@ -284,9 +251,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
             ),
           ]),
         ),
-        // 串口线速：只对需要波特率的设备显示（蓝牙 SPP 没有这个概念）。
-        // 填错的表现是「连上了但全是乱码」，比连不上更难判断，所以给它一个
-        // 明确的入口，默认值就是盒子固件的 115200。
         if (link.device?.needsBaud == true)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
@@ -353,13 +317,8 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
   Widget _deviceTile(TncDevice d) {
     final s = S.of(context);
     final selected = link.device?.id == d.id;
-    // 同一台设备被别的链路绑走？直接不允许重复绑定 —— 两条链路连同一台
-    // 设备会把接收字节流瓜分（串口各读一半 / 蓝牙第二条 RFCOMM 顶掉第一条），
-    // 症状是「能发不能收」，从界面上根本看不出原因。
     final owner = st.deviceBoundBy(d.id);
     final usedByOther = !selected && owner != null && owner != AppState.srcBox;
-    // 短名：TNC / PKWDWPL 是协议与设备类别名（不翻译，与状态胶囊的用词一致），
-    // 外接 GPS 则取本地化名字 —— 写死中文会让非中文界面漏出中文。
     final ownerName = switch (owner) {
       AppState.srcTnc => 'TNC',
       AppState.srcPkwdwpl => 'WPL',
@@ -411,7 +370,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-  // ─── ② 状态 ───
 
   Widget _statCard(S s) {
     final cfg = link.cfg;
@@ -439,12 +397,9 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         ),
         SettingsRow2(
           s.boxStatLinkMode,
-          // 盒子对 wifi 模式的定义是「只走 WiFi + APRS-IS」；而且另外两档（bt / both）
-          // 都是直接显示模式名，写 `wifi (no BT)` 是在描述"少了什么"，口径也不一致。
           mode == null
               ? '—'
               : (mode == 'wifi' ? 'wifi + APRS-IS' : mode),
-          // wifi 是一等模式（只是蓝牙管理不可用，另有提示），别用橙色当异常标。
           valueColor: mode == null ? C.grey : C.green,
         ),
         SettingsRow2(
@@ -498,7 +453,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-  // ─── ③ 配置 ───
 
   Widget _cfgCard(S s) {
     final keys = link.cfg.keys.toList();
@@ -509,8 +463,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
       color: C.indigo,
       children: [
         SettingsHint(s.boxCfgRebootHint, color: C.orange),
-        // `pass=-1`（默认）→ 盒子连上 APRS-IS 也只会收到 "RX-only"：
-        // 这条不写在明处，用户会以为盒子坏了。
         if (link.cfg.isNotEmpty && _passIsRxOnly)
           SettingsHint(s.boxPassHint, color: C.orange),
         if (keys.isEmpty)
@@ -591,14 +543,12 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
     ctl.dispose();
     if (v == null) return;
-    // 密码类：盒子回读是 `***`。留空 = 不改（空值写回去会把密码变成空）。
     if (masked && v.isEmpty) {
       _toast(s.boxCfgNoChange, color: C.grey);
       return;
     }
     if (link.setCfg(key, v)) {
       _toast('${s.boxCfgSent} · $key=$v', color: C.green);
-      // 改完立刻回读：界面显示的是**盒子里的真值**，而不是我们以为写进去的值
       await Future<void>.delayed(const Duration(milliseconds: 400));
       link.readCfg();
       if (mounted) setState(() {});
@@ -607,14 +557,7 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     }
   }
 
-  // ─── ④ 手机状态推给盒子 ───
 
-  /// 把**手机这侧看到的东西**推给盒子：自己的速度/方位/海拔/未读 + 附近台站。
-  ///
-  /// 与「喂位置」是两件事，所以放在两张卡片里：
-  ///   * 这里推的只写盒子的**屏幕**（PHONE 页），不上射频；
-  ///   * 喂位置喂的是**坐标**，盒子拿它当位置来源（会进信标）。
-  /// 混在一个开关里，用户会以为"关了就不发信标了"。
   Widget _pushCard(S s) {
     return SettingsSectionCard(
       title: s.boxPushTitle,
@@ -636,7 +579,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-  // ─── ⑤ 喂位置 ───
 
   Widget _feedCard(S s) {
     return SettingsSectionCard(
@@ -701,11 +643,7 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-  /// 把手机**当前**位置喂过去。单位换算在这里一次做完：
-  /// `mySpeed` 是 km/h，盒子要 m/s；`myAlt` 是米（盒子也是米）。
   bool _feedNow() {
-    // 手动/自动同源：没有**本轮**定位（只是上次保存的位置）不喂 ——
-    // 否则盒子那侧会显示一个手机现在并不在的坐标。
     if (!st.myPositionReportable) return false;
     return link.feedPos(
       lat: st.myLat!,
@@ -716,7 +654,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-  // ─── ⑤ 动作 ───
 
   Widget _actCard(S s) {
     final on = link.connected;
@@ -766,7 +703,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-  // ─── ⑥ 事件日志 ───
 
   Widget _evtCard(S s) {
     final logs = link.logs;

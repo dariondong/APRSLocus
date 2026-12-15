@@ -9,17 +9,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── PKWDWPL 设备页（设备页的子页）───
-///
-/// 只保留这条链路**真的有**的东西：
-///   ① 设备绑定 / 连接 / 重启（扫描已配对蓝牙设备或串口）
-///   ② 航点接收统计（收了多少条、丢了多少条、校验不符多少条）
-///   ③ 校验严格度开关
-///
-/// 刻意**没有** KISS 参数、初始化串、中继路径、射频信标、发射自检 ——
-/// 这条链路是只读的（电台单向输出航点语句）。把这些控件摆在这里，
-/// 用户会花时间调一个永远不会生效的参数，比「没有入口」糟糕得多。
-/// 需要发射请用 TNC / 音频 / APRS-IS。
 class PkwdwplDevicePage extends StatefulWidget {
   final AppState state;
   const PkwdwplDevicePage({super.key, required this.state});
@@ -60,11 +49,8 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
   }
 
   Future<void> _scan() async {
-    // 先把界面文案取好：await 之后再用 context 会被 lint 拦
-    // （而且真出现「页面已销毁」时下面 setState 会一并被 mounted 拦住）
     final S s = S.of(context);
     setState(() => _scanning = true);
-    // Android 12+ 需要运行时蓝牙权限，先请求再扫描，否则列表恒为空
     if (!await link.requestPermissions()) {
       if (mounted) {
         setState(() => _scanning = false);
@@ -94,9 +80,6 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
         _toast(s.tncNeedPermission, color: C.red);
         return;
       }
-      // 设备冲突守卫必须在 connect **之前**：设备页绕过 AppState 直接连，
-      // 只把守卫放在 _connectPkwdwpl 里对这里无效。
-      // PKWDWPL 是只读链路 —— 冲突时不让路（TNC 优先），直接拒绝。
       final conflict = await st.guardDeviceConnect(AppState.srcPkwdwpl);
       if (conflict != null) {
         setState(() => _busy = false);
@@ -104,8 +87,6 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
         return;
       }
       final ok = await link.connect();
-      // 记回 AppState（_linkUp 表 + 来源启用）—— 否则会出现
-      // 「已连上但界面全说未连接」（「当前链路」卡不渲染、横幅说未连接）。
       st.adoptDeviceLink(AppState.srcPkwdwpl, ok);
       if (ok) {
         st.setConnStatus(ConnPhase.pkwdwplConnected,
@@ -164,7 +145,6 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
     );
   }
 
-  /// ① 设备绑定与状态
   Widget _bindCard(S s) {
     final statusValue = link.connected
         ? '${_statusText(s)} · ${s.pkwdwplStats('${link.rxFrames}')}'
@@ -175,8 +155,6 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
       icon: Icons.bluetooth_rounded,
       color: C.green,
       children: [
-        // 冲突警告置顶：两条链路指向同一台设备时，先把话说清楚，
-        // 否则用户只会看到「TNC 收不到报文」而不知道是自己的配置造成的。
         if (st.tncPkwdwplConflict)
           SettingsHint('${s.deviceConflictTitle}：${s.deviceConflictDesc}',
               color: C.red),
@@ -193,7 +171,6 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
               ? C.green
               : (link.connecting ? C.blue : C.slate),
         ),
-        // 「只收不发」必须写在明面上：这是它和 TNC 最大的区别
         SettingsRow2(
           s.dataSourcePkwdwpl,
           s.pkwdwplRxOnly,
@@ -280,13 +257,6 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
   Widget _deviceTile(TncDevice d) {
     final s = S.of(context);
     final selected = link.device?.id == d.id;
-    // 该设备已被 TNC 绑定？两条链路连同一台设备会把**接收**字节流瓜分
-    // （串口两个句柄各读一部分 / 蓝牙第二条 RFCOMM 顶掉第一条），
-    // 症状是「TNC 能发不能收」—— 所以只在 TNC **还连着**时才不允许重复绑定。
-    //
-    // TNC 已经断开时不再拦（issue #42）：同一台电台只有一根线，用户关掉 TNC
-    // 想改用 PKWDWPL 收，点一下这台设备就把绑定接管过来 —— 不必先跑回 TNC 页
-    // 点「解除绑定」。
     final owner = selected ? null : st.deviceBoundBy(d.id);
     final usedByTnc = owner == AppState.srcTnc;
     final tncBusy = usedByTnc && st.tnc.connected;
@@ -294,7 +264,6 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
       onTap: tncBusy
           ? null
           : () async {
-              // 对方已断开：先把绑定挪过来（对方还连着时上面已把 onTap 置空）。
               st.takeOverDeviceBinding(AppState.srcPkwdwpl, d);
               link.bind(d);
               if (mounted) setState(() {});
@@ -333,11 +302,6 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
     );
   }
 
-  /// ② 航点接收统计 + 校验严格度
-  ///
-  /// 为什么要单列「丢弃/校验不符/其它 NMEA」：这条链路上「收不到台站」只有
-  /// 三种可能（不是 `$PKWDWPL`、校验不符被丢、坐标非法），三个计数能把它们
-  /// 分开 —— 否则用户只能靠猜。
   Widget _statCard(S s) {
     return SettingsSectionCard(
       title: s.pkwdwplStatTitle,

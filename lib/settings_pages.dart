@@ -35,7 +35,6 @@ import 'notice.dart';
 import 'agent.dart';
 import 'agent_ui.dart';
 
-/// ─── 电台设置 ───
 class StationSettingsPage extends StatefulWidget {
   final AppState state;
   final String? initialSection;
@@ -44,17 +43,9 @@ class StationSettingsPage extends StatefulWidget {
   State<StationSettingsPage> createState() => _StationSettingsPageState();
 }
 
-/// ─── 电台身份卡片 ───
-///
-/// 呼号 / SSID / 默认徽章 / 台站备注，外加（设置页那一张才有的）高级设置与
-/// 「发射」按钮。单独成一块是因为它有两个入口：设置 → 电台里那一张，以及
-/// 地图页长按「上报状态条」呼出的编辑面板（[showStationIdentitySheet]）。
-/// 两处各写一遍的话，同一个字段迟早出现两套说法。
 class StationIdentityCard extends StatefulWidget {
   final AppState state;
 
-  /// true = 设置页里那一张（含高级设置与发射按钮）；
-  /// false = 快捷编辑面板，只留身份字段。
   final bool full;
   const StationIdentityCard({super.key, required this.state, this.full = true});
 
@@ -66,15 +57,11 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
   late final TextEditingController _call;
   late final TextEditingController _comment;
   late final TextEditingController _status;
-  // 手填的数据扩展（海拔覆盖 / 功率 / 天线高度 / 增益），都在「高级设置」里。
-  // 注意「天线高度」与 `/A=` 的海拔是两个量：前者是 PHG 里
-  // 「高于当地平均地面」的高度，不能互相替代。
   late final TextEditingController _alt;
   late final TextEditingController _power;
   late final TextEditingController _height;
   late final TextEditingController _gain;
 
-  /// 高级设置是否展开。默认收起（那些项平时不改）。
   bool _advOpen = false;
 
   AppState get st => widget.state;
@@ -103,7 +90,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
     super.dispose();
   }
 
-  /// 数值 → 输入框文本。null（= 不发送该项）显示为空，而不是 0。
   static String _fmtNum(double? v) {
     if (v == null) return '';
     return v == v.roundToDouble()
@@ -111,9 +97,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
         : v.toString();
   }
 
-  /// 输入框文本 → 数值并写回状态。**空串解析成 null**，即「不发送这一项」；
-  /// 无法解析的输入（用户打到一半的「-」之类）同样按 null 处理，
-  /// 免得把半截输入当成 0 发出去。
   void _num(String raw, void Function(double?) apply) {
     final t = raw.trim();
     if (t.isEmpty) {
@@ -123,36 +106,8 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
     apply(double.tryParse(t));
   }
 
-  /// 一个发射按钮：位置报文与状态报文**哪个有内容就发哪个**。
-  ///
-  /// 之所以合并成一个而不是两个按钮：用户要的是「把我填的东西发出去」这一件事。
-  /// 分成两个按钮会逼他先判断「我这几项属于哪个报文」—— 而它们其实分属两种
-  /// 报文（PHG 跟在位置报文里，状态文本是独立一帧），这个区分对用户
-  /// 没有任何操作意义。
-  ///
-  /// ⚠ **一律直接读输入框当前内容**，不依赖 `onChanged` 是否已经把值写回 state：
-  /// 中文输入法的组合输入、以及「打完字直接点按钮」这类路径下，`onChanged`
-  /// 未必来得及写入，于是会出现「明明填了，却发出默认的 APRSlocus 在线帧」——
-  /// 这正是用户报过的现象。边输边存只作为兜底，发送时以输入框为准。
-  ///
-  /// ── 留空是正常用法，不是错误 ──
-  ///
-  /// 台站备注 / 高度 / 功率 / 天线高度 / 增益 / 独立状态报文**全部允许留空**：
-  ///   * 位置报文那一侧本来就按「哪项有值拼哪项」组装，全空时不带这些扩展，合法；
-  ///   * 状态报文那一侧，文本留空时 [AppState.sendStatus] 会自动发内置的
-  ///     `APRSlocus CONNECT vX.Y.Z 平台` 在线帧。
-  ///
-  /// 所以这里**没有「没有可发送的内容」这条拦截**：什么都不填时仍然发一帧
-  /// 内置在线帧 —— 那也正是「宣告我在线」最有用的默认动作。
   void _transmit(BuildContext context) {
     final s = S.of(context);
-    // ── 链接检查（用户要求）──
-    //
-    // 这个「发射」按钮是本页新增的入口，最容易被理解成「按了就发出去」——
-    // 而链路没连上时 [AppState.sendBeacon] / [AppState.sendStatus] 只做本地
-    // 记录、并不会真的发射。所以先判连通性：没连就**直说**，别让用户以为
-    // 信号已经上天了（文案与链路自检里「发射测试帧」用同一句
-    // [S.testTxNeedsConnect]：「请先连接链路」）。
     if (!st.connected) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -165,7 +120,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
       );
       return;
     }
-    // 先把各输入框的现值同步进 state（发送的一瞬间取值）
     _num(_power.text, st.setBeaconPower);
     _num(_height.text, st.setBeaconAntennaHeight);
     _num(_gain.text, st.setBeaconGain);
@@ -173,23 +127,13 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
     st.myComment = _comment.text.trim();
     st.setAprsStatusText(_status.text);
 
-    // 位置报文的数据扩展只要 PHG 三项里有任一项就带上（功率 / 天线高度 /
-    // 增益**都**属于同一个 `PHGphgd`，见 [AppState.hasPhg]）；没有扩展就不发
-    // 位置报文 —— 位置包的价值就在那段随包扩展上。
     final hasExt = st.hasPhg;
-    // 「填了 PHG 却没定位」要**明说**：`sendBeacon()` 内部被上报闸
-    // （!myPositionReportable）挡回（没有**本轮**定位不能发位置包），
-    // 这么一来只发出一帧状态报文。
-    // 不提示的话用户会以为 PHG 已经上天了 —— 只看流量、看不到一条位置帧。
-    // ⚠ 判据与 sendBeacon 同源：myPositionReportable 而非 myHasFix
-    // （后者含「上次保存的位置」，会让这里宣称发了、实际没发）。
     final noFix = hasExt && !st.myPositionReportable;
     final sent = <String>[];
     if (hasExt && st.myPositionReportable) {
       st.sendBeacon();
       sent.add(s.txPartPosition);
     }
-    // 状态报文总是发：文本为空时 sendStatus 内部改用内置在线帧
     st.sendStatus();
     sent.add(s.txPartStatus);
     final parts = sent.join(' + ');
@@ -197,26 +141,15 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
       SnackBar(
         content: Text(noFix ? s.txNoFixKeptStatus(parts) : s.txSent(parts)),
         behavior: SnackBarBehavior.floating,
-        // 没定位时用橙色：提示这是「发了一半」，与纯成功的绿色区分开
         backgroundColor: noFix ? C.orange : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
 
-  /// ── 高级设置：默认折叠的一张子卡 ──
-  ///
-  /// 收纳平时不改的东西：高度覆盖、PHG（功率/天线高度/增益）、独立状态报文。
-  /// 用自绘的标题行而不是 [SettingsFold]，是因为这里要放在**已有卡片的子级**
-  /// （缩进一层），而 SettingsFold 的外框是给整卡用的。
-  ///
-  /// ⚠ **手机电量开关不在这里**：它属于「信标上报内容」，仍在信标页那一节
-  /// （见 `_BeaconSettingsPageState`）。用户明确要求不要把它搬过来，
-  /// 也不要改它的默认值 —— 别再合并第二次。
   Widget _advancedMenu(BuildContext context, AppState st) {
     final s = S.of(context);
     return Column(children: [
-      // 标题行（整行可点）
       InkWell(
         onTap: () => setState(() => _advOpen = !_advOpen),
         child: Container(
@@ -237,25 +170,17 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
           ]),
         ),
       ),
-      // 展开/收起走 SettingsExpandable：尺寸与淡入淡出一起做。
-      // 这里原本是裸的 `if (_advOpen) ...[...]` —— 内容瞬间进出，
-      // 也就是 issue #16 说的「突然填充 / 突然闪一下」。
-      // （折叠态下子控件仍在树上、只是被裁切，这是淡出动画需要的。）
       SettingsExpandable(
         open: _advOpen,
         children: [
-          // ── 高度：手填优先，留空跟随定位 ──
           SettingsInput(s.beaconAltLabel, _alt,
               tip: s.beaconAltTip,
               onChanged: (v) => _num(v, st.setBeaconAltOverride)),
-          // 回显当前实际会发出的 /A=：手填了就显示手填值，否则显示定位来的，
-          // 两者都没有时明说「没有」—— 不摆出来用户无从知道到底发了什么。
           SettingsHint(
               st.autoAltExtension.isEmpty
                   ? s.beaconAltNone
                   : '${s.beaconAltWillSend}  ${st.autoAltExtension}',
               color: st.autoAltExtension.isEmpty ? C.grey : C.purple),
-          // ── PHG：功率 / 天线高度 / 增益（填任一即整组编码）──
           SettingsInput(s.beaconPowerLabel, _power,
               tip: s.beaconPhgTip,
               onChanged: (v) => _num(v, st.setBeaconPower)),
@@ -267,7 +192,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
               onChanged: (v) => _num(v, st.setBeaconGain)),
           if (st.phgPreview.isNotEmpty)
             SettingsHint(s.beaconPhgPreview(st.phgPreview), color: C.purple),
-          // ── 独立状态报文：与上面那行备注是两种 APRS 报文 ──
           SettingsInput(s.aprsStatus, _status,
               tip: s.aprsStatusHint,
               onChanged: (v) => st.setAprsStatusText(v)),
@@ -298,22 +222,12 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
           _defaultBadgeRow(),
           SettingsInput(S.of(context).callComment, _comment,
               tip: S.of(context).callCommentHint,
-              // 这一行**默认就是空的**（v1.6.80 起备注默认清空），而它又是
-              // 自由文本 —— 用户反馈「都不知道那里是可以输入的」正是指这一行。
-              // 所以给它一句比通用提示更直白的占位文案。
               hint: S.of(context).callCommentEmpty,
               onChanged: (v) {
             st.myComment = v.trim();
             st.persist();
           }),
-          // 高级设置与「发射」只在设置页那一张里出现：
-          // 快捷面板是用来改呼号/备注的，不是发射台。
           if (widget.full) ...[
-            // ── 高级设置（默认折叠）──
-            //
-            // 为什么折叠：这些项（高度覆盖 / PHG 三项 / 状态报文）平时根本不改，
-            // 常驻展开会把「台站备注」这一张卡片撑得很长，而它上面才是用户
-            // 天天要动的呼号与备注。默认收起、点标题才展开。
             _advancedMenu(context, st),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
@@ -336,9 +250,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: C.border, width: 0.4))),
-        // 右端这一簇（SSID / 完整呼号 / 徽章 / 箭头）在窄屏上可能超宽：
-        // 左边标签让位（Flexible 1 : 3），整簇再用 FittedBox 缩一点，
-        // 不会溢出，也不会把徽章挤成省略号。
         child: Row(children: [
           Icon(Icons.tag_rounded, size: 16, color: C.blue),
           SizedBox(width: 8),
@@ -373,7 +284,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
     );
   }
 
-  /// 「默认展示徽章」行：选择呼号在主页/设置页展示的那枚徽章
   Widget _defaultBadgeRow() {
     return ListenableBuilder(
       listenable: memberListVersion,
@@ -387,9 +297,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
                 border: Border(bottom: BorderSide(color: C.border, width: 0.4))),
-            // 与 LabelValueRow 同一套做法：**被限宽的一端自然宽、另一端用
-            // Expanded 吸剩余**。不用「两个 Flexible + Spacer」是因为那样三方
-            // 各分 1/3，会把本来放得下的徽标名挤成省略号。
             child: LayoutBuilder(
               builder: (ctx, c) => Row(children: [
                 Icon(Icons.star_rounded, size: 16, color: C.yellow),
@@ -431,7 +338,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
     );
   }
 
-  /// 选择默认展示徽章（底部弹层列出已获得徽章）
   void _pickDefaultBadge(BuildContext context) {
     final owns = ownedHonorsOf(st.myFullCall);
     if (owns.isEmpty) return;
@@ -493,8 +399,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
     );
   }
 
-  /// 选后缀：弹层在 settings_widgets 里（两个入口共用同一套），这里只管把
-  /// 选中的值写回并刷新 —— 前缀「-」与合法性都由 [AppState.setSsid] 处理。
   Future<void> _pickSsid(BuildContext context) async {
     final v = await showSsidPicker(context, current: st.mySsid);
     if (v == null || !mounted) return;
@@ -504,9 +408,6 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
 
 }
 
-/// ─── 电台设置页 ───
-///
-/// 这一页只剩两件东西：身份卡（[StationIdentityCard]）与展示信息。
 class _StationSettingsPageState extends State<StationSettingsPage> {
   AppState get st => widget.state;
 
@@ -544,7 +445,6 @@ class _StationSettingsPageState extends State<StationSettingsPage> {
   }
 
   Widget _symbolPicker() {
-    // 名称已改走 l10n（见 symName），这里只做 符号码 → 图标 的查表
     final cats = _symCategories(S.of(context));
     (String, IconData)? cur;
     for (final cat in cats) {
@@ -553,7 +453,6 @@ class _StationSettingsPageState extends State<StationSettingsPage> {
       }
       if (cur != null) break;
     }
-    // 兜底：当前符号不在表内时退回第一项
     cur ??= cats.first.$2.first;
     return GestureDetector(
       onTap: () => _showSymbolPicker(),
@@ -804,8 +703,6 @@ class _StationSettingsPageState extends State<StationSettingsPage> {
   }
 
 }
-/// 符号码 → 本地化名称（供符号表/信标图标等处复用）。
-/// 名称统一走 l10n，避免再出现硬编码中文。
 String symName(S s, String code) {
   switch (code) {
     case '>': return s.symCar;
@@ -869,9 +766,6 @@ String symName(S s, String code) {
   }
 }
 
-/// APRS 符号表：只保留 符号码 + 图标，名称改走 l10n。
-/// 原先名称是硬编码中文，且整表是**顶层 const**——顶层没有 context，
-/// 因此改成接收 [S] 的函数，由调用方（State 内）传入。
 List<(String, List<(String, IconData)>)> _symCategories(S s) => [
     (s.symCatVehicles, [
       ('>', Icons.directions_car_rounded),
@@ -965,7 +859,6 @@ List<(String, IconData)> _smartQuickSymbols(S s) => [
 
 
 
-/// ─── 定位上报设置 ───
 class BeaconSettingsPage extends StatefulWidget {
   final AppState state;
   final String? initialSection;
@@ -982,15 +875,10 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
   final _intervalFocus = FocusNode();
   final _netIntervalFocus = FocusNode();
   bool _manualOpen = false;
-  int? _fastApproved; // 已确认的低间隔值（避免同值重复弹窗）
+  int? _fastApproved;
 
   AppState get st => widget.state;
 
-  /// 改「打开软件时」的档位：先把后果说清楚再落盘。
-  ///
-  /// 回到「不做操作」不用确认 —— 那只是少做一件事；往后开（自动连接 /
-  /// 自动上报）要用户点一下确认，因为它改变的是以后每次开机的行为，
-  /// 而「开机就发位置」没人替他决定。
   Future<void> _pickAutoStart(int v) async {
     if (v == st.autoStartMode) return;
     if (v == 0) {
@@ -1027,11 +915,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     st.setAutoStartMode(v);
   }
 
-  /// 选「纯网络定位时用的符号」（issue #21-6）。
-  ///
-  /// 与「我的符号」那张卡共用同一张符号表（`_symCategories`），但**多一项**
-  /// 「跟随我的符号」：那一项是 [AppState.networkSymbol] 为空串的语义，
-  /// 也是默认值（保持旧行为）。
   Future<void> _pickNetSymbol() async {
     final cats = _symCategories(S.of(context));
     final picked = await showModalBottomSheet<String>(
@@ -1101,9 +984,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                                       : C.border),
                             ),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              // 这里**不调 `_symIcon`**：它是「我的符号」那张卡
-                              // （_StationSettingsPageState）的私有方法，本页拿不到；
-                              // 网络符号只需要「看得出是哪个图标」。
                               Icon(
                                 sym.$2,
                                 size: 15,
@@ -1137,7 +1017,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     _netInterval = TextEditingController(text: '${st.beaconNetInterval}');
     _myLat = TextEditingController(text: st.myLat?.toString() ?? '');
     _myLng = TextEditingController(text: st.myLng?.toString() ?? '');
-    // 失焦时统一校验（避免逐字符输入就弹窗）
     _intervalFocus.addListener(() {
       if (!_intervalFocus.hasFocus) _applyIntervalInput();
     });
@@ -1157,11 +1036,9 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     super.dispose();
   }
 
-  /// 读取间隔输入并应用（仅提交/失焦时调用，不再逐字符触发弹窗）
   void _applyIntervalInput() {
     final n = int.tryParse(_interval.text.trim());
     if (n == null || n < 5) {
-      // 非法输入回退到当前生效值
       _interval.text = '${st.beaconInterval}';
       return;
     }
@@ -1172,7 +1049,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     }
   }
 
-  /// 纯网络模式专用间隔：读取输入并应用（非法回退当前值）
   void _applyNetIntervalInput() {
     final n = int.tryParse(_netInterval.text.trim());
     if (n == null || n < 30) {
@@ -1182,7 +1058,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     st.setBeaconNetInterval(n);
   }
 
-  /// 信标间隔 < 60 秒 → 强提示（APRS-IS 建议移动站不低于 60 秒）
   Future<void> _confirmFastInterval(int n) async {
     if (_fastApproved == n) {
       st.setBeaconInterval(n);
@@ -1257,8 +1132,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
               child: Row(children: [
                 Expanded(
                   child: _locSourceCard(
-                    // 「定位」→「手机 GPS」：与设备页的「位置来源」用**同一个名字**，
-                    // 否则用户会以为这是两件不同的事（用户的疑问正是这个）。
                     title: S.of(context).posSrcPhone,
                     icon: Icons.gps_fixed_rounded,
                     desc: S.of(context).useDeviceLocation,
@@ -1282,20 +1155,14 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 value: st.sensorAssist, color: C.green,
                 enabled: motionPlatformSupported,
                 onChanged: st.setSensorAssist),
-            // 传感器仅 Android 有原生实现：不支持时置灰并把说明标成警示色
             SettingsHint(S.of(context).sensorAssistDesc,
                 color: motionPlatformSupported ? null : C.orange),
-            // **优先级说明**（用户问「如果选了佳明，这里不重复了吗？听谁的？」）：
-            // 这一页只管「手机 GPS / 模拟位置」二选一，佳明在「设置 → 设备 → 位置来源」，
-            // 而两者同时可用时的顺序是**一处判断**（AppState.positionSourceNow），
-            // 不在这里另立一套。把「现在实际在用谁」也一并显示，避免用户靠猜。
             SettingsHint(S.of(context).posSourcePrecedence, color: C.slate),
             SettingsRow2(
               S.of(context).locationSource,
               S.of(context).posSourceUsing(_posSourceLabel(st, S.of(context))),
             ),
             Divider(height: 1, color: C.border),
-            // 模拟位置模式：不显示 GPS 启动按钮，改为提示
             if (st.useSimLocation)
               Padding(
                 padding: const EdgeInsets.all(14),
@@ -1331,10 +1198,8 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             SizedBox(height: 10),
           ],
         ),
-        // 模拟位置模式：手动定位坐标设置前置显示
         if (st.useSimLocation) ...[
           SizedBox(height: 16),
-          // 手动定位
           SettingsFold(
             title: S.of(context).manualLocation,
             subtitle: S.of(context).settingsManualLocSubtitle,
@@ -1421,7 +1286,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                       kind: SettingsActionKind.secondary,
                       color: C.orange,
                       onPressed: () {
-                        // 先关闭设置子页面，再进入地图选点
                         Navigator.of(context).pop();
                         st.startPick();
                       },
@@ -1432,7 +1296,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             ],
           ),
         ],
-        // 模拟位置模式下 GPS 定位模式无意义，隐藏
         if (!st.useSimLocation) ...[
           SizedBox(height: 16),
           SettingsSectionCard(
@@ -1462,7 +1325,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     color: C.cyan,
                   ),
                   SizedBox(height: 8),
-                  // 纯网络：只用基站 / Wi-Fi。给没有 GPS 的设备，也用于极端省电
                   _locSourceCard(
                     title: S.of(context).locModeNetwork,
                     icon: Icons.network_cell_rounded,
@@ -1473,9 +1335,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                   ),
                 ]),
               ),
-              // GPS 采样间隔（用户要求：「定位上报，用户可自调 GPS 采样率」）。
-              // 只在本平台真的能生效、而且真的会采样时才出现 —— 纯网络模式不注册
-              // GPS provider，iOS 的 CoreLocation 没有定时采样，桌面是 IP 定位。
               if (st.locationMode != 'network' && gpsSamplingPlatformSupported) ...[
                 SettingsChoice<int>(
                   S.of(context).gpsSampleTitle,
@@ -1491,15 +1350,10 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 ),
                 SettingsHint(S.of(context).gpsAdaptiveHint),
               ],
-              // 诚实说清「网络辅助」的取舍：有用户报过「开了网络定位后位置
-              // 飞来飞去」—— 那不是 bug，而是基站/Wi-Fi 定位本来就有几百米误差。
-              // 说不清楚用户就会以为是应用坏了。纯网络模式下换一条更贴切的说明。
               if (st.locationMode == 'network')
                 SettingsHint(S.of(context).locModeNetworkHint)
               else
                 SettingsHint(S.of(context).locModeNetHint),
-              // 纯网络定位时的台站图标（issue #21-6）：只在纯网络模式下出现 ——
-              // 其它模式这个设置没有任何作用，摆出来只会让人以为是坏的。
               if (st.locationMode == 'network')
                 SettingsNavRow(
                   title: S.of(context).netSymbol,
@@ -1511,7 +1365,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                       : st.networkSymbol,
                   onTap: () => unawaited(_pickNetSymbol()),
                 ),
-              // 外置 GPS 优先时让手机 GPS 待机（issue #21-4）
               SettingsSwitch(S.of(context).extGpsStandby,
                   value: st.extGpsStandby, onChanged: st.setExtGpsStandby),
               SettingsHint(S.of(context).extGpsStandbyTip),
@@ -1527,11 +1380,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
           children: [
             SettingsSwitch(S.of(context).beaconEnabled, value: st.beaconEnabled,
                 onChanged: st.setBeaconEnabled),
-            // 用户反馈「上报的开关到处都有、不知道点哪个」——这里明确指路：
-            // 这个开关在主界面（地图）也有一键入口，且带「立即上报」。见
-            // widgets.ReportActions。
-            // 位置模糊：把发出去的位置降成一片方格（APRS101 第 8 章）。
-            // 只影响上报的那一包，本机地图与轨迹仍按真实坐标画。
             SettingsChoice<int>(
               S.of(context).beaconFuzz,
               value: st.beaconAmbiguity,
@@ -1544,10 +1392,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
               },
               onChanged: st.setBeaconAmbiguity,
             ),
-            // ── 打开软件时：不做 / 自动连接 / 自动上报 ──
-            //
-            // 默认「不做操作」：开机就连网、就发位置是替用户做决定，所以由他自己
-            // 选，换档前还把后果摆到眼前（[_pickAutoStart] 的确认框）。
             SettingsChoice<int>(
               S.of(context).autoStartTitle,
               value: st.autoStartMode,
@@ -1559,8 +1403,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
               },
               onChanged: (v) => unawaited(_pickAutoStart(v)),
             ),
-            // 上报状态栏样式：经典（单行）/ 详细（多一行判据，每秒刷新）。
-            // 放在信标这一节里：它描述的就是「信标什么时候会发」。（issue #21-2）
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
               child: Row(
@@ -1598,8 +1440,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
           icon: Icons.schedule_rounded,
           color: C.blue,
           children: [
-            // 纯网络模式：没有可靠速度 → 智能信标 / 距离 / 转弯都不适用，
-            // 改用**专用固定间隔**（见 AppState.beaconNetInterval）。
             if (st.locationMode == 'network')
               SettingsInput(S.of(context).beaconNetInterval, _netInterval,
                   tip: S.of(context).beaconNetIntervalTip,
@@ -1609,13 +1449,11 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     _applyNetIntervalInput();
                   })
             else ...[
-              // 固定间隔：仅在关闭智能信标时作为兜底使用
               if (!st.smartBeaconEnabled)
                 SettingsInput(S.of(context).beaconInterval, _interval,
                     tip: S.of(context).beaconIntervalTip,
                     focusNode: _intervalFocus,
                     onEditingComplete: () {
-                      // 回车=确认：立即收起键盘并校验
                       _intervalFocus.unfocus();
                       _applyIntervalInput();
                     }),
@@ -1641,8 +1479,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                       onChanged: st.setBeaconIncludeSpeed),
                   SettingsMiniSwitch(S.of(context).bearing, value: st.beaconIncludeCourse,
                       onChanged: st.setBeaconIncludeCourse),
-                  // 手机电量：**留在本页**（用户要求）。它是「信标上报内容」
-                  // 的一项，与上面几项同源；默认开（与 2.0.2 一致）。
                   SettingsMiniSwitch(S.of(context).phoneBattery, value: st.beaconIncludeBattery,
                       onChanged: st.setBeaconIncludeBattery),
                   SettingsMiniSwitch(S.of(context).beaconTripMileage,
@@ -1651,18 +1487,12 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                   SettingsMiniSwitch(S.of(context).beaconTotalMileage,
                       value: st.beaconIncludeTotalMileage,
                       onChanged: st.setBeaconIncludeTotalMileage),
-                  // 步数（issue #22-2）：非标准字段（同 TRV/ODO 一类），默认关。
                   SettingsMiniSwitch(S.of(context).beaconIncludeSteps,
                       value: st.beaconIncludeSteps,
                       onChanged: st.setBeaconIncludeSteps),
-                  // 卫星数（用户 2026-10-14 要求）：同样是**非标准**备注字段
-                  // （`SAT=nn`），默认关。值来自正在供位的来源：手机 GPS（Android）
-                  // 或外接 GPS 模组（GGA），两条路汇到同一个 st.mySats。
                   SettingsMiniSwitch(S.of(context).beaconIncludeSats,
                       value: st.beaconIncludeSats,
                       onChanged: st.setBeaconIncludeSats),
-                  // 电脑负载（用户要求）：桌面平台才出现 —— 手机上取不到
-                  // 「整机 CPU / 内存」，摆一个永远发不出值的开关只会让人以为坏了。
                   if (DesktopMetrics.supported)
                     SettingsMiniSwitch(S.of(context).beaconIncludeLoad,
                         value: st.beaconIncludeDeskLoad,
@@ -1670,12 +1500,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 ],
               ),
             ),
-            // 步数状态：读到了就显示今日步数；读不到时**说清是哪种读不到** ——
-            // 「这台设备没有计步传感器」与「有传感器但没授权」要给不同的动作，
-            // 混成一句「无数据」等于让用户没法处理。
-            // 四态（见 StepsStatus）：判定只走 st.stepsStatus 一个出口 ——
-            // 以前这里与排行榜页各写一遍「读数为 -1 怎么显示」，两处都漏了
-            // 「有权限但还没数据」这一档，于是授权了也一直显示「请授权」（#23）。
             SettingsRow2(
               S.of(context).stepsTodayLabel,
               switch (st.stepsStatus) {
@@ -1691,8 +1515,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 StepsStatus.unsupported => C.grey,
               },
             ),
-            // 只有**确实没授权**时才给授权按钮：有权限但还没数据时按钮没用，
-            // 摆出来反而让用户以为「再点一次就好了」。
             if (st.stepsStatus == StepsStatus.needPermission)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
@@ -1713,15 +1535,11 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                   },
                 ),
               ),
-            // 卫星数：如实回显「现在几颗」（来源不说就是「—」，不是 0 ——
-            // 「不知道」与「一颗都没有」含义不同，见 AppState.mySats）。
             SettingsRow2(
               S.of(context).beaconSatsNow,
               st.mySats == null ? '—' : '${st.mySats}',
               valueColor: (st.mySats ?? 0) > 0 ? C.green : C.grey,
             ),
-            // 「—」得有个说法：不然看起来就是「安卓取不到卫星数」。
-            // 真正的原因通常是来源不给（网络定位 / 机型差异），见 beaconSatsUnknown。
             if (st.mySats == null)
               SettingsHint(S.of(context).beaconSatsUnknown, color: C.grey),
           ],
@@ -1737,9 +1555,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             SettingsRow2(S.of(context).beaconsSent,
             S.of(context).beaconsSentCount('${st.beaconsSent}')),
             SettingsRow2(S.of(context).nextBeacon, st.nextBeaconIn),
-            // 射频来源没开「射频信标」时，倒计时不会走动也不会发射。
-            // 这里直接把「为什么」和「怎么改」摆在同一条上：只显示
-            // 「射频信标未开启」会让人去找开关，而开关在另一张卡片里。
             if (st.beaconNeedsRfEnable)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
@@ -1770,36 +1585,22 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                   ],
                 ),
               ),
-            // 粗定位（网络/基站）期间不自动上报：与「射频信标未开启」一样，把原因
-            // 说出来 —— 否则用户只会看到一个不走的倒计时，以为信标坏了。
-            // 除了等 GPS 回来（或手动上报一次），用户还能**明确打开**下面那个开关。
             if (st.beaconPhase == BeaconPhase.coarseFix)
               SettingsHint(S.of(context).beaconCoarseHint,
                   color: C.orange, icon: Icons.gps_off_rounded),
-            // ── 强制接受网络定位自动上报（默认关）──
-            //
-            // 放这一页而不是设备/连接页：它改的是**上报行为**，而用户遇到
-            // 「倒计时不走」时人就在这一页 —— 开关必须坐在「原因」旁边才找得到。
             SettingsSwitch(S.of(context).beaconForceCoarse,
                 value: st.beaconForceCoarse,
                 color: C.orange,
                 onChanged: st.setBeaconForceCoarse),
-            // 说明常驻（不只在打开时才显示）：它是一句取舍，用户得先读到再决定；
-            // 打开后用橙色，让人一眼看到「现在处于非默认状态」。
             SettingsHint(S.of(context).beaconForceCoarseHint,
                 color: st.beaconForceCoarse ? C.orange : C.slate,
                 icon: Icons.warning_amber_rounded),
-            // 开着强制且**当前就是粗点**：发出去的就是网络定位，必须点明 ——
-            // 不然这一行倒计时看起来与 GPS 正常时一模一样。
             if (st.beaconPhase == BeaconPhase.coarseForced)
               SettingsHint(S.of(context).beaconCoarseForcedNote,
                   color: C.orange, icon: Icons.gps_off_rounded),
           ],
         ),
         SizedBox(height: 16),
-        // 省电模式：一张自己的卡，而不是塞进「定位模式」里面 —— 它管的不只是
-        // 定位（地图上的动画也会停），而且纯网络 / 模拟定位下这个开关同样
-        // 有意义（仍然会停动画）。
         SettingsSectionCard(
           title: S.of(context).powerSave,
           icon: Icons.battery_saver_rounded,
@@ -1810,14 +1611,10 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 color: C.green,
                 onChanged: st.setPowerSave),
             SettingsHint(S.of(context).powerSaveTip),
-            // 用户要的「省电模式可禁用提示」：关掉后省电照旧生效，只是顶栏
-            // 不再冒出那颗胶囊。
             SettingsSwitch(S.of(context).powerSaveNotice,
                 value: st.powerSaveNotice,
                 color: C.green,
                 onChanged: st.setPowerSaveNotice),
-            // 用户 2026-11-13：「省电模式可禁用提示，如果电量低的时候不再提示
-            // 它是否要开启省电」—— 这一项管的就是那句低电量弹句。
             SettingsSwitch(S.of(context).lowBatteryAsk,
                 value: st.lowBatteryAsk,
                 color: C.green,
@@ -1833,11 +1630,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     );
   }
 
-  /// 上传/发射的「单独同意」（用户协议 V2.0 附件一）。
-  ///
-  /// 协议 5.2 要求授权与撤回在**同一层级**：这张卡就是那个层级 ——
-  /// 开关在信标那一节，看记录与撤回在这里，不多点一层、不弹二次确认
-  /// （撤回本身就应该和开启一样直接）。
   Widget _consentCard() {
     final s = S.of(context);
     final log = st.consent.events;
@@ -1853,7 +1645,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             value: st.hasConsent(scope),
             onChanged: (v) {
               if (v) {
-                // 授予走同一张同意书（与拨开关弹的是同一页）。
                 st.ensureConsent({scope});
               } else {
                 unawaited(st.revokeConsent(scope));
@@ -1922,9 +1713,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     }
   }
 
-  // ─── 智能信标 · 按速度分档编辑区 ───
 
-  /// 速度档范围文案：静止/低速 / X–Y / ≥X
   String _tierRange(int index) {
     final tiers = st.smartTiers;
     if (index >= tiers.length) return '';
@@ -1946,7 +1735,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     return tiers[index + 1].minSpeed;
   }
 
-  /// 显示 APRS 符号（空串 = 我的符号，带图标）
   Widget _symCharIcon(String symbol, {double size = 30}) {
     final sym = symbol.isNotEmpty ? symbol : st.mySymbol;
     final png = AprsSym.iconAsset('/', sym);
@@ -1960,7 +1748,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
         errorBuilder: (_, __, ___) => icon);
   }
 
-  /// 智能信标开启后的分档配置区
   Widget _smartTierArea() {
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -1987,7 +1774,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
           ),
         ]),
         SizedBox(height: 2),
-        // 原文案是两个相邻字符串拼接成的一段话，这里保持「一段」语义
         Text('${S.of(context).speedTierDesc}'
             '${S.of(context).speedTierShortIntervalWarn}',
             style: ts(9, c: C.slate)),
@@ -2018,12 +1804,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
 
   Widget _tierRow(int index) {
     final t = st.smartTiers[index];
-    // 上报条件那一行：只按时 / 按时·或按距离。
-    // 先算好再插值（而不是在字符串里嵌 `${S.of(context).xxx('${...}')}`）：
-    // 嵌套插值里再嵌一层引号，读的人要数括号，写的人也容易漏。
     final every = S.of(context).everyNSeconds('${t.intervalSec}');
-    // 三路判据拼成一行：「每 60 秒 · 或移动 400 m · 或转 45°」。
-    // 只显示真正开着的那些（0 = 关），否则一行里全是「或…」反而看不出重点。
     final parts = <String>[
       every,
       if (t.minDistM > 0) S.of(context).orMoveM('${t.minDistM}'),
@@ -2071,7 +1852,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             borderSide: BorderSide(color: C.blue, width: 1.5)),
       );
 
-  /// 编辑某一档：index==0 为静止档（阈值锁定 0，仅可改间隔/图标）
   Future<void> _editTierSheet(int index) async {
     final tiers = st.smartTiers;
     if (index < 0 || index >= tiers.length) return;
@@ -2095,9 +1875,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
               color: C.sheetFill,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             ),
-            // 底部要让出**两块**：键盘（输入时）与系统导航栏（三大金刚键/手势条）。
-            // 只让键盘的话，键盘收起时「保存」正好压在三大金刚键底下 ——
-            // 用户点不到，而且看不出来是被挡住了（issue #25）。
             padding: EdgeInsets.fromLTRB(
               20,
               10,
@@ -2178,9 +1955,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                       Text(S.of(context).unitSeconds, style: ts(11, c: C.slate)),
                     ]),
                   SizedBox(height: 10),
-                  // ── 距离打点 ──
-                  // 放在速度/间隔**下面单独一行**，两种档共用：静止档同样需要它
-                  // （停在一个地方却真的被挪走了 200m，也该报一个新的位置）。
                   TextField(
                     controller: dsCtrl,
                     keyboardType: TextInputType.number,
@@ -2191,9 +1965,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                   Text(S.of(context).tierMinDistHint,
                       style: ts(10, c: C.grey, h: 1.3)),
                   SizedBox(height: 10),
-                  // ── 转弯打点（v1.6.156）──
-                  // 与距离并列的第三路判据：盘山路上车速慢、距离门限很久才够，
-                  // 而连续发卡弯正是最该有轨迹的地方。
                   TextField(
                     controller: tnCtrl,
                     keyboardType: TextInputType.number,
@@ -2254,8 +2025,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                           ScaffoldMessenger.of(ctx)
                             ..hideCurrentSnackBar()
                             ..showSnackBar(SnackBar(
-                              // 底色是默认深色（inverseSurface）——文字必须显式白字，
-                              // 否则 ts() 的默认深色会压出「黑乎乎一片」（同运动榜）
                               content: Text(err, style: ts(12, c: Colors.white)),
                               duration: const Duration(seconds: 2),
                             ));
@@ -2267,8 +2036,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                             minSpeed: th!,
                             intervalSec: iv!,
                             symbol: symNotifier.value,
-                            // 解析失败/留空都当 0（关闭距离打点）——
-                            // 这比「拒绝保存」温和，也与其它数值字段口径一致。
                             minDistM: int.tryParse(dsCtrl.text.trim()) ?? 0,
                             minTurnDeg: int.tryParse(tnCtrl.text.trim()) ?? 0,
                           ),
@@ -2324,7 +2091,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
   }
 
 
-  /// 「现在是谁在供位置」的文案（来源见 AppState.positionSourceNow 的单一判断）。
   String _posSourceLabel(AppState st, S s) {
     switch (st.positionSourceNow) {
       case PositionSourceNow.sim:
@@ -2349,7 +2115,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     Color? color,
     Color? bg,
   }) {
-    // C.green 是 static 变量（非 const），不能作为默认参数值，方法内回退
     final accent = color ?? C.green;
     return GestureDetector(
       onTap: onTap,
@@ -2387,7 +2152,6 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
   }
 }
 
-/// ─── 连接设置 ───
 class ConnectionSettingsPage extends StatefulWidget {
   final AppState state;
   final String? initialSection;
@@ -2433,7 +2197,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     return SettingsStateBuilder(
       state: st,
       builder: (context) {
-        // 同步过滤器数值（filterFollow 等模式下可能外部变化）
         _syncFilterControllers(st);
         return SettingsPageShell(
           title: S.of(context).connectionSettings2,
@@ -2455,18 +2218,10 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
             S.of(context).receiveFilter,
           ],
           body: Column(children: [
-            // 一级页只摆两条互联网链路的入口：点进去才是各自的地址、端口、
-            // 凭证与发射圆点。用户：「netcn 是等价 is」—— 两条都是「一条 TCP
-            // 登录」，谁也不挂在谁下面，所以在这里是并列的两个大选项。
             _linkEntries(),
             const SizedBox(height: 16),
-            // 云同步不在这里：它跟着「APRSNETCN」那条链路走，卡在那一页里
-            // （见 acn_link_page.dart）。数据存在哪台机器上，就在哪台的页上配。
             _filterCard(),
             const SizedBox(height: 16),
-            // ① 指路：电台那几条（TNC / WLAN 电台 / 声卡 / PKWDWPL）仍在
-            //    「设置 → 设备」里启用（用户反馈三处重复「感觉乱套了」，
-            //    所以这里只留一句指路，不重复摆一份来源卡）。
             SettingsHint(S.of(context).sourceMovedHint),
             const SizedBox(height: 6),
             if (st.tncOn) ...[
@@ -2477,16 +2232,11 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
               _audioCard(),
               const SizedBox(height: 16),
             ],
-            // PKWDWPL 是只读链路：有它自己的卡片（设备/统计/校验严格度），
-            // 且**不复用**服务器那张卡（地址/端口/passcode/过滤器全不生效）
             if (st.pkwdwplOn) ...[
               _pkwdwplCard(),
               const SizedBox(height: 16),
             ],
             const SizedBox(height: 16),
-            // ④ 接收筛选：按国家或地区（客户端本地筛选，两个来源都适用）
-            // 消息收件人口径：与「接收筛选」在同一页 —— 两者都是「收什么」。
-            // 关掉后本机只回自己的那一份，多台设备并用时不互相打扰。
             SettingsSectionCard(
               title: S.of(context).msgRecvTitle,
               icon: Icons.forum_rounded,
@@ -2499,8 +2249,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
               ],
             ),
             const SizedBox(height: 16),
-            // 消息重发：没收到回执时按设定间隔与次数重发。用户要求可以开或关，
-            // 所以总开关放在最上面，隔多长、重几次在它开着时才出现。
             SettingsSectionCard(
               title: S.of(context).msgResend,
               icon: Icons.sync_rounded,
@@ -2537,7 +2285,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     });
   }
 
-  /// 一级页上的两个大选项：这是哪台服务器、现在通不通，点进去改设置。
   Widget _linkEntries() {
     final s = S.of(context);
     return SettingsSectionCard(
@@ -2561,7 +2308,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
             MaterialPageRoute(builder: (_) => AprsIsServerPage(state: st)),
           ),
         ),
-        // 第二条链路只有裸 TCP，Web 上没有（与设备页那张卡同一个口径）
         if (tcpLinkPlatformSupported)
           SettingsLinkEntry(
             title: s.acnCardTitle,
@@ -2583,8 +2329,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
   }
 
   Widget _connBanner() {
-    // 数据来源标签：多选时把**全部已启用来源**列出来（只写发射来源会
-    // 让用户以为另一条没在工作），并标出发射是哪条。
     final names = <String>[
       if (st.aprsIsOn) 'APRS-IS',
       if (st.acnOn) S.of(context).acnCardTitle,
@@ -2601,12 +2345,8 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
       if (st.icomLanOn) AppState.srcAudio,
       if (st.audioDeviceOn) AppState.srcAudio,
       if (st.pkwdwplOn) AppState.srcPkwdwpl,
-      // 外接 GPS 只收不发（不进 canTransmit），所以永远不会是 dataSource；
-      // 列出来只为与上一行**逐位对齐**（两个列表靠下标配对）。
       if (st.nmeaGpsOn) AppState.srcNmeaGps,
     ];
-    // 位置那条可以同时落在好几条链路上：标在每一条上；消息只有一条，
-    // 而且位置也用它时不用再写一遍。
     String mark(int i) {
       final tags = <String>[
         if (st.posTxHas(srcs[i])) S.of(context).dataSourceTxBadge,
@@ -2674,11 +2414,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  /// TNC（射频）模式下的连接卡片。
-  ///
-  /// 刻意不复用 `_connectionCard()`：那张卡片里全是服务器地址、端口、
-  /// passcode、过滤器 —— 在射频模式下它们一个都不生效，留着只会让人以为
-  /// 「填了就能用」。这里只保留链路状态 + 设备 + 跳转到设备页的入口。
   Widget _tncCard() {
     final name = st.tnc.device?.label;
     return SettingsSectionCard(
@@ -2702,8 +2437,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
               '${st.tnc.txFrames}',
             ),
           ),
-        // 射频信标状态：这是「会不会真的发射」的关键信息，
-        // 放在连接卡片里比藏进设备页更容易被看到。
         SettingsRow2(
           S.of(context).kissRfBeacon,
           st.tnc.config.rfBeacon ? S.of(context).tncSwitchOn : S.of(context).tncSwitchOff,
@@ -2728,10 +2461,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  /// 音频（声卡 TNC）模式下的连接卡片。
-  ///
-  /// 与 `_tncCard()` 同样的取舍：不复用服务器那张卡片（地址/端口/passcode/
-  /// 过滤器在音频模式下全不生效），只放「链路状态 + 音频关键信息 + 进入音频页」。
   Widget _audioCard() {
     final a = st.audio;
     final isIcom = a.config.source == AudioSource.icomLan;
@@ -2754,8 +2483,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
         SettingsRow2(
           isIcom ? S.of(context).icomLinkPhase : S.of(context).audioSampleRate,
           isIcom
-              // 阶段串在 net 层是中文，这里翻成当前语言；link 还没建时退回连接态
-              // （那两串本身已本地化，传入 icomPhaseLabel 会原样返回）。
               ? icomPhaseLabel(
                   S.of(context),
                   a.icomLanLink?.phaseLabel ??
@@ -2769,7 +2496,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
             S.of(context).connection,
             S.of(context).tncStats('${a.rxFrames}', '${a.txFrames}'),
           ),
-        // 「会不会真的发射」是关键信息，放在连接卡片里比藏进音频页更容易被看到
         SettingsRow2(
           S.of(context).kissRfBeacon,
           a.config.rfBeacon
@@ -2831,11 +2557,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  /// PKWDWPL（Kenwood 航点）模式下的连接卡片。
-  ///
-  /// 与 `_tncCard()` / `_audioCard()` 同一取舍：只放这条链路**真的有**的东西。
-  /// 额外多写一条「只收不发」—— 它没有发射开关、没有中继路径、没有 67 字符
-  /// 限长，不写明的话用户会一直找「怎么用它发位置」。
   Widget _pkwdwplCard() {
     final p = st.pkwdwpl;
     return SettingsSectionCard(
@@ -2858,7 +2579,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
               : S.of(context).disconnected,
           valueColor: p.connected ? C.green : C.slate,
         ),
-        // 只收不发：这是它与 TNC 最大的区别，必须写在卡片里
         SettingsRow2(
           S.of(context).dataSourcePkwdwpl,
           S.of(context).pkwdwplRxOnly,
@@ -2904,7 +2624,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: ts(12),
                 onChanged: (v) {
-                  // 只改输入框，点"保存并应用"才生效
                   setState(() {});
                 },
                 decoration: InputDecoration(
@@ -2928,7 +2647,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: ts(12),
                 onChanged: (v) {
-                  // 只改输入框，点"保存并应用"才生效
                   setState(() {});
                 },
                 decoration: InputDecoration(
@@ -2950,10 +2668,8 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
         SettingsInput(S.of(context).filterRadius, _filterRadius,
             tip: S.of(context).radiusTip,
             onChanged: (v) {
-          // 只改输入框，点"保存并应用"才生效
           setState(() {});
         }),
-        // 快捷半径预设（写入输入框，待保存应用）
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
           child: Wrap(
@@ -2988,7 +2704,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
             ],
           ),
         ),
-        // 保存并应用过滤（显式保存当前经纬度/半径）
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
           child: SizedBox(
@@ -3002,7 +2717,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                     borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () {
-                // 读取输入框的值并统一保存生效（半径始终读输入框）
                 final r = int.tryParse(_filterRadius.text);
                 if (r == null) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -3011,7 +2725,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                   return;
                 }
                 if (st.filterFollow) {
-                  // 跟随我的位置：应用当前位置 + 输入框半径
                   st.setFilter(st.filterLat, st.filterLng, r);
                 } else {
                   final lat = double.tryParse(_filterLat.text);
@@ -3047,11 +2760,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  /// 「用我的位置作为过滤中心」：一次点按就把中心定成当前位置并**立刻生效**，
-  /// 不再要求用户再点一次「保存并应用过滤」。
-  ///
-  /// 以前这个按钮只往两个输入框里写数字：而「过滤中心跟随我的位置」默认是开的，
-  /// 那两个框是灰的，点完屏幕上看不出任何变化 —— 按钮像是坏的。
   Widget _centerButton() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
@@ -3074,10 +2782,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  /// 把过滤中心设成当前位置（半径取输入框里那个），并立刻应用。
-  ///
-  /// 不碰「跟随我的位置」那个开关：跟随是用户设的长期行为，
-  /// 一键设中心只影响这一次的坐标。
   void _useMyLocationAsCenter() {
     final lat = st.myLat;
     final lng = st.myLng;
@@ -3103,7 +2807,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  /// 接收呼号筛选卡片：按国家/地区分组 + 精确呼号接收
   Widget _receivePrefCard() {
     return SettingsSectionCard(
       title: S.of(context).receiveFilter,
@@ -3111,9 +2814,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
       icon: Icons.public_rounded,
       color: C.cyan,
       children: [
-        // ── 其他台站（前移到国家列表之前）──
-        // 它是「是否也接收未勾选国家的台站」的总开关；
-        // 国家列表有 25 项，放在列表底部要滑很久才看得到。
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3148,7 +2848,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
           ]),
         ),
         Divider(height: 16, color: C.border),
-        // ── 国家/地区分组 ──
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
           child: Row(children: [
@@ -3229,7 +2928,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  /// 国家/地区选择对话框
   void _showCountryDialog(AppState st) {
     final entries = AppState.countryNames.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
@@ -3289,9 +2987,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  /// 同步过滤器控制器文本（仅在 filterFollow 模式下外部更新 state 时同步；
-  /// 同步过滤器控制器文本（仅在 filterFollow 模式下同步经纬度；
-  /// 半径始终由用户输入控制，避免被重置）
   void _syncFilterControllers(AppState st) {
     if (!st.filterFollow) return;
     final latText = st.filterLat.toStringAsFixed(4);
@@ -3301,7 +2996,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
   }
 }
 
-/// ─── 显示设置 ───
 class DisplaySettingsPage extends StatefulWidget {
   final AppState state;
   final String? initialSection;
@@ -3325,11 +3019,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
         initialSection: widget.initialSection,
         sections: [S.of(context).all, S.of(context).map],
         body: Column(children: [
-          // ⚠ 这个子页里**不再**放公告横幅（用户：「不要在子页留了」）。
-          // 公告的入口只有两处：主页/地图那条横幅（[NoticeBanner]），以及
-          // **设置主页最底下**那个「公告」按钮（用户：「在设置主页底下添加一个
-          // 公告进入按钮」）。这里留着的是**开关**（下面那张卡的第三项）：
-          // 它控制横幅显不显示、以及要不要在后台联网拉公告，本身就是这个子页的职责。
           SettingsSectionCard(
             title: S.of(context).all,
             subtitle: S.of(context).settingsGeneralSubtitle,
@@ -3340,18 +3029,11 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                   color: C.slate, onChanged: (v) => st.setDarkMode(v)),
               SettingsSwitch(S.of(context).weatherWidget, value: st.weatherEnabled,
                   color: C.cyan, onChanged: (v) => st.setWeatherEnabled(v)),
-              // 公告横幅：用户明确要「可以打开」的一个开关 —— 默认开，
-              // 关掉后**不再发起任何网络请求**（见 notice_banner.dart 顶部）。
-              // 开关放这里、横幅却不在这个子页：公告的**入口**统一在主页/地图那条
-              // 横幅与设置主页底部的「公告」按钮上，这里只留开关（用户：
-              // 「不要在子页留了」+「在设置主页底下添加一个公告进入按钮」）。
               SettingsSwitch(S.of(context).noticeTitle,
                   value: st.noticeBanner,
                   color: C.cyan,
                   onChanged: (v) => st.setNoticeBanner(v)),
               _themeColorSelector(st),
-              // 主题若已覆写主色，色板点了不会变 —— 与其让用户以为坏了，
-              // 不如直接说清楚去哪儿改。
               if (ThemeController.instance.active.overridesColor('primary'))
                 SettingsHint(S.of(context).themeFixedPrimary, color: C.orange),
               _uiMaterialSelector(st),
@@ -3361,10 +3043,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                 onChanged: st.setAutoPerfMode,
               ),
               SettingsHint(S.of(context).autoPerfHint),
-              // 精简模式下这套外壳不用了（有它自己的一套），所以这一行不显示 ——
-              // 留着能选会让人以为「选了却看不出来」。
-              // 桌面三平台才有系统托盘（手机/Web 上不出现这一行，也没意义）。
-              // 开着 = 关窗口收进托盘、托盘菜单可叫回；关着 = 关窗口就是退出。
               if (desktopTraySupported)
                 SettingsSwitch(S.of(context).trayCloseToTray,
                     value: st.closeToTray,
@@ -3377,9 +3055,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
               _uiScaleSelector(st),
               SettingsRow2(S.of(context).unit, S.of(context).metricUnits),
               SettingsRow2(S.of(context).grid, 'Maidenhead'),
-              // 经纬度显示格式：只换**显示**，不换坐标系（那是下一行的事）。
-              // 用下拉而不是分段按钮：三种写法的标签（度分秒）在窄屏 + 西语
-              // 会挤爆一行，下拉自己会折。
               SettingsChoice<String>(
                 S.of(context).coordFormat,
                 value: st.coordFormat,
@@ -3402,14 +3077,11 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             color: C.blue,
             children: [
               _mapTypeSelector(),
-              // 屏幕正中的经纬度读数（手机没有悬停，只有它能回答「正中这点在哪」）
               SettingsSwitch(S.of(context).mapCenterCoord,
                   value: st.mapCenterCoord,
                   color: C.blue,
                   onChanged: (v) => st.setMapCenterCoord(v)),
               _heatLevelSelector(st),
-              // 无论台站多密 / 缩得多小都画呼号标签。开 = 强制显示（可能糊成一片、
-              // 也更费渲染）；关 = 沿用原取舍（台站少或放大到 13 级以上才显示）。
               SettingsSwitch(S.of(context).mapLabelsAlways,
                   value: st.mapLabelsAlways,
                   color: C.blue,
@@ -3439,7 +3111,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  /// 自定义主题色选择
   Widget _themeColorSelector(AppState st) {
     const presetColors = [
       '2563EB', '16A34A', 'E11D48', 'EA580C',
@@ -3477,7 +3148,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                         : null,
                   ),
                 ),
-              // 默认色（清除自定义）
               GestureDetector(
                 onTap: () => st.setThemeColor(''),
                 child: Container(
@@ -3501,16 +3171,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  /// 界面布局选择（1.0 经典 / 2.0 地图为基底）
-  ///
-  /// 与「界面材质」同一个形状：给两档 + 各一句说明。不合并成一个
-  /// 「外观：1.0/2.0」下拉，是因为这两个开关**正交**（2.0 + 云母、1.0 + 磨砂
-  /// 都成立），用户不该因为想试布局而弄丢刚调好的材质。
-  /// 常驻通知的显示样式。
-  ///
-  /// 两档的区别是**系统画在哪儿**：实时更新会被提到状态栏那一小条（Android 16
-  /// 的 Live Updates，可带一行倒计时胶囊），普通常驻通知就只在通知栏里。提不上
-  /// 去的时候实时更新也会退回普通通知，所以选了它不会少一条通知。
   Widget _notifStyleSelector(AppState st) {
     final options = <(String, String, String)>[
       (
@@ -3592,10 +3252,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  /// 实时更新那一行显示什么。
-  ///
-  /// 只在选了实时更新时才有意义，所以跟着上面的选择出现/消失 —— 留着不动
-  /// 会让选了「普通常驻通知」的人以为下面这个下拉能改什么。
   Widget _notifLiveTextSelector(AppState st) {
     final l = S.of(context);
     return SettingsChoice<String>(
@@ -3647,10 +3303,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  /// 通知诊断：把「这台设备到底支持什么」摆出来。
-  ///
-  /// 实时更新不是一个是/否开关，是四五个系统方法的组合；提不上去时用户只能
-  /// 看到「没反应」，所以给一个能直接读、能复制的自查结果。
   Widget _notifDiagRow(AppState st) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
@@ -3707,16 +3359,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  /// 布局小样：把「地图在哪、内容在哪」画成示意图。
-  ///
-  /// 两档的区别是**结构**，用文字描述（「地图为基底」）很容易被读成只是换个
-  /// 界面材质选择（磨砂玻璃 / 云母）
-  ///
-  /// 给三档而不是一个开关：这两个材质的观感差别（透多少 / 糊多狠）是要**选**的，
-  /// 只给「开 / 关」等于替用户做了选择。
-  ///
-  /// 每档都配一张小样，因为「磨砂玻璃」和「云母」这两个词各人理解不同：
-  /// 只给名字就只能靠点了再看、不满意再点回来。
   Widget _uiMaterialSelector(AppState st) {
     final cur = st.uiMaterialValue;
     final options = <(UiMaterial, String, String)>[
@@ -3735,8 +3377,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
         S.of(context).uiMaterialMica,
         S.of(context).uiMaterialMicaDesc,
       ),
-      // 满血档：与「磨砂玻璃」的区别是**小浮层也给满强度模糊** ——
-      // 这正是用户反馈「默认状态下小图层没有磨砂」后加的那一档。
       (
         UiMaterial.glassFull,
         S.of(context).uiMaterialGlassFull,
@@ -3802,8 +3442,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                 ),
               ),
             ),
-          // 主题已有背景图时，材质不再自己造底 —— 不说清楚的话，用户会以为
-          // 「选了磨砂玻璃但底色没变成材质那样」是自己点坏了。
           if (ThemeController.instance.active.hasBackground)
             SettingsHint(S.of(context).uiMaterialBgHint, color: C.orange),
         ],
@@ -3811,11 +3449,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  /// 材质小样：一层渐变底 + 一层该材质的磨砂条
-  ///
-  /// 底用的是与真实材质壁纸**同一对颜色**（C.materialAccent / C.materialBase），
-  /// 所以这不是另画一张示意图，而是把那层底缩到 68×40 里。
-  /// 「关闭」那一档画成实色 —— 两个小样一对比，「开了之后到底变在哪里」不用说。
   Widget _materialSwatch(UiMaterial m) {
     final sigma = uiMaterialBlurOf(m);
     final alpha = uiMaterialAlphaOf(m);
@@ -3837,12 +3470,9 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                 ),
               ),
             ),
-            // 「内容」：三条不同宽度的色带。模糊把它们吃成什么样，
-            // 就是这一档「糊不糊」的直接证据。
             Positioned(left: 6, top: 8, child: _swatchBar(C.blue, 34)),
             Positioned(left: 6, top: 18, child: _swatchBar(C.green, 22)),
             Positioned(left: 6, top: 28, child: _swatchBar(C.orange, 44)),
-            // 磨砂层：关闭时不画，小样就是一块干净的实色渐变
             if (m != UiMaterial.none)
               Positioned.fill(
                 child: BackdropFilter(
@@ -3866,7 +3496,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
         ),
       );
 
-  /// 语言选择
   Widget _languageSelector(AppState st) {
     final options = <(String, String)>[
       ('', S.of(context).languageSystem),
@@ -3925,9 +3554,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  /// 界面缩放选择
-  /// 热力图档位：弱 / 中 / 强 —— 决定台站热力光斑的大小与浓度。
-  /// 两套地图（栅格 / 矢量）共用同一个值；开关仍在**地图工具栏**上。
   Widget _heatLevelSelector(AppState st) {
     final labels = [
       S.of(context).heatLevelLow,
@@ -4082,10 +3708,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  /// 地图类型选择
   Widget _mapTypeSelector() {
-    // 分组按枚举**声明顺序**去重，而不是写死 ['高德','其他'] —— 写死的话
-    // 新增分组（如「地形」）会悄悄漏掉：地图页菜单里有、设置页却选不到。
     final groups = <String>[];
     for (final t in MapType.values) {
       if (!groups.contains(t.group)) groups.add(t.group);
@@ -4099,9 +3722,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
         children: [
           Text(S.of(context).mapType, style: ts(12, c: C.slate)),
           SizedBox(height: 8),
-          // 注意：这里用 MapType.group 的原始判别值（'高德'/'地形'/'天地图'/'其他'）
-          // 做分组，它们同时是数据实参——不能替换成 l10n 文案，否则分组会失效；
-          // 展示用的标题改走 domesticMaps / terrainGroup / tiandituGroup / internationalMaps。
           for (final group in groups) ...[
             if (MapType.values.any((t) => t.group == group)) ...[
               Padding(
@@ -4195,16 +3815,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
   }
 }
 
-/// ─── 聊天记录设置 ───
-/// ─── 设备设置（占位：尚未开放）───
-/// ─── 设备（TNC）───
-///
-/// 完整实现在 `tnc_page.dart`：蓝牙/串口 TNC 绑定 + KISS 参数下发。
-/// 这里只做转发，避免把 3000 行的 settings_pages.dart 继续撑大。
-/// 兼容旧入口名：实际实现已拆到 `lib/device_page.dart`（概览页）。
-///
-/// 保留这个名字是因为连接页 / 设置首页 / OOBE 都用它做跳转入口，
-/// 改名只会带来无意义的 churn。
 class DeviceSettingsPage extends StatelessWidget {
   final AppState state;
   final String? initialSection;
@@ -4215,7 +3825,6 @@ class DeviceSettingsPage extends StatelessWidget {
       DeviceOverviewPage(state: state, initialSection: initialSection);
 }
 
-/// ─── 数据维护 ───
 class DataSettingsPage extends StatefulWidget {
   final AppState state;
   final String? initialSection;
@@ -4227,23 +3836,13 @@ class DataSettingsPage extends StatefulWidget {
 class _DataSettingsPageState extends State<DataSettingsPage> {
   AppState get st => widget.state;
 
-  /// 可选的「天数」档位，自动清理保留天数与手动清理天数共用同一组。
-  /// 0 = 关闭（自动）/ 未选择（手动）。
   static const List<int> _dayOptions = [0, 3, 7, 14, 30, 60, 90, 180, 365];
 
-  /// 手动清理使用的天数阈值。
-  ///
-  /// **刻意不从 [AppState.stationRetentionDays] 预填**：那是「自动清理策略」，
-  /// 手动清理应当由用户当场选择，两者是独立参数（用户反馈：复用自动清理的
-  /// 参数会让「点一下清掉多少」不可预期）。不落盘，一次性选择。
   int _pruneDays = 0;
 
-  // 数据上限四项从「服务器」页搬过来了：它们管的是本地留多少数据，
-  // 与连哪台服务器没关系。
   late final TextEditingController _maxStations;
   late final TextEditingController _maxPackets;
   late final TextEditingController _maxTrackPts;
-  // 在线判定时长（分钟）——原先写死 5 分钟，现改为用户可配置
   late final TextEditingController _onlineWindow;
 
   @override
@@ -4264,10 +3863,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
     super.dispose();
   }
 
-  /// 存储上限卡片（数据页的最上面一张）。
-  ///
-  /// 它从「服务器」页搬过来：这四项管的是「本地保留多少数据」，
-  /// 与连哪台服务器、取哪些台站都无关（用户：「数据上限区块移到数据页」）。
   Widget _storageCard() {
     return SettingsSectionCard(
       title: S.of(context).storageLimit,
@@ -4281,25 +3876,21 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
           final n = int.tryParse(v);
           if (n != null) st.setMaxStations(n);
         }),
-        // 数据包保留条数（原先硬编码 200，偏少）
         SettingsInput(S.of(context).maxPackets, _maxPackets,
             tip: S.of(context).maxPacketsTip, onChanged: (v) {
           final n = int.tryParse(v);
           if (n != null) st.setMaxPackets(n);
         }),
-        // 单台站轨迹点数上限（原先硬编码 60，导致轨迹很短）
         SettingsInput(S.of(context).maxTrackPts, _maxTrackPts,
             tip: S.of(context).maxTrackPtsTip, onChanged: (v) {
           final n = int.tryParse(v);
           if (n != null) st.setMaxTrackPts(n);
         }),
-        // 在线判定时长（原先写死 5 分钟）
         SettingsInput(S.of(context).onlineWindow, _onlineWindow,
             tip: S.of(context).onlineWindowTip, onChanged: (v) {
           final n = int.tryParse(v);
           if (n != null) st.setOnlineWindowMin(n);
         }),
-        // 「台站保留天数」也在这页：它属于清理策略，和它要清理的那个按钮挨着。
       ],
     );
   }
@@ -4327,7 +3918,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
         body: Column(children: [
         _storageCard(),
         const SizedBox(height: 16),
-        // 单项：聊天记录（由原「聊天设置」页合并而来）
         SettingsSectionCard(
           title: S.of(context).chatRecords,
           subtitle: S.of(context).settingsChatManageSubtitle,
@@ -4356,8 +3946,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
           ],
         ),
         const SizedBox(height: 16),
-        // 单独一项：只清空**台站列表**（与「清空全部数据」分开），
-        // 用户常常只想清掉收来的台站，不想连消息/日志/数据包一起丢。
         SettingsSectionCard(
           title: S.of(context).stationList,
           subtitle: S.of(context).stationListDesc,
@@ -4387,13 +3975,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
           ],
         ),
         const SizedBox(height: 16),
-        // 单项：按天数清理**过时台站**（不是全清）——长期没再听到的普通台站，
-        // 收藏 / 手动添加的保留。与上面「清空台站列表」互补：那是「全清」，
-        // 这是「只清过时的」。
-        //
-        // 本卡把「清理策略」收拢在一处：上面一行是**自动清理**的保留天数
-        // （启动时按它跑一次），接着是**手动清理**——它有自己的天数选择器，
-        // 不套用自动清理那个数（用户反馈：混用会让结果不可预期）。
         SettingsSectionCard(
           title: S.of(context).pruneOldData,
           subtitle: S.of(context).pruneOldDataDesc,
@@ -4494,9 +4075,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
           ],
         ),
         const SizedBox(height: 16),
-        // 恢复出厂：比「清空全部数据」更进一步 —— 连**呼号与所有设置**一起清，
-        // 并重新跑首次引导。放在清空数据之后、离线地图之前，作为「数据维护」页
-        // 里最重的一档，视觉上用红色警示。
         SettingsSectionCard(
           title: S.of(context).factoryReset,
           subtitle: S.of(context).factoryResetDesc,
@@ -4579,7 +4157,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
     );
   }
 
-  /// 清空全部聊天记录（由原「聊天设置」页迁入）
   void _confirmClearMessages() {
     showDialog(
       context: context,
@@ -4613,7 +4190,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
     );
   }
 
-  /// 只清空台站列表（收到的台站及其轨迹），消息 / 日志 / 数据包不受影响
   void _confirmClearStations() {
     final n = st.stations.length;
     showDialog(
@@ -4650,8 +4226,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
     );
   }
 
-  /// 把保存的保留天数吸附到最近的档位，避免下拉框 value 不在 options 里
-  /// （旧版本数字输入可能存过任意值，DropdownButton 遇到未知 value 会断言失败）。
   int _dayValue(int days) {
     if (days <= 0) return 0;
     var best = _dayOptions.first;
@@ -4666,9 +4240,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
     return best;
   }
 
-  /// 按天数清理**过时台站**（收藏 / 手动添加的保留）。与全清不同：只删
-  /// `lastHeard` 早于**本页所选天数**的普通台站，且同样不可恢复，故先确认。
-  /// 天数取自 [_pruneDays]（用户当场选的），不套用自动清理的保留天数。
   void _confirmPrune() {
     final days = _pruneDays;
     final n = st.prunableStationCountFor(days);
@@ -4753,8 +4324,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
     );
   }
 
-  /// 恢复出厂二次确认。清空是**破坏性且不可逆**的，且会连呼号一起清掉，
-  /// 故文案必须把「会清掉什么」逐条讲明，确认按钮也用红色强调。
   void _confirmFactoryReset() {
     showDialog(
       context: context,
@@ -4776,8 +4345,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
               Navigator.pop(ctx);
               await st.factoryReset();
               if (!mounted) return;
-              // factoryReset 已把 oobeDone 置回 false + reloadTick++，
-              // App 层会切到向导页并重建导航栈 —— 这里只需回根路由。
               Navigator.of(context).popUntil((r) => r.isFirst);
             },
             style: FilledButton.styleFrom(
@@ -4794,7 +4361,6 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
   }
 }
 
-/// ─── 高级设置 ───
 class AdvancedSettingsPage extends StatefulWidget {
   final AppState state;
   final String? initialSection;
@@ -4804,18 +4370,13 @@ class AdvancedSettingsPage extends StatefulWidget {
 }
 
 class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
-  /// 开发人员那一块的解锁口令。用户指定的 134679，就写在代码里：
-  /// 这一块平时锁着，点标题不会展开，长按输一次口令才开。
   static const String _devCode = '134679';
 
   bool _labOpen = false;
   bool _devOpen = false;
 
-  /// 本次打开高级设置页期间是否已输过口令。不持久化 —— 下次进来又是锁着的。
   bool _devUnlocked = false;
 
-  /// 口令弹层里的输入框。留成字段、在 dispose 里统一释放：
-  /// 弹层关闭动画还没走完就 dispose 掉控制器的话，动画里那一帧会用到已释放对象。
   final _devCodeEntry = TextEditingController();
   final _devInput = TextEditingController();
   String? _devResult;
@@ -4829,7 +4390,6 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
     super.dispose();
   }
 
-  /// 点标题：没解锁就只说一句「长按输口令」，解锁后才正常折叠。
   void _toggleDev() {
     if (!_devUnlocked) {
       _devToast(S.of(context).devLockTip);
@@ -4838,7 +4398,6 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
     setState(() => _devOpen = !_devOpen);
   }
 
-  /// 长按标题：输一次口令才解锁并展开。已解锁时就是普通的展开/收起。
   Future<void> _unlockDev() async {
     if (_devUnlocked) {
       setState(() => _devOpen = !_devOpen);
@@ -4898,14 +4457,11 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
     ));
   }
 
-  /// 确认后重新运行设置向导
-  /// 天气模拟选择（开发者调试：预览不同天气的面板背景/粒子/火腿建议）
   Widget _buildWeatherSim() {
     final wc = WeatherCenter.instance;
-    // 名称走 l10n：这里只保留 天气码 + 温度 + 降水量
     final s = S.of(context);
     final options = <(String?, String, String, String)>[
-      (null, s.weatherSimFollowLive, '--', '--'),      // 恢复真实
+      (null, s.weatherSimFollowLive, '--', '--'),
       ('100', s.wxClear, '26', '0'),
       ('101', s.wxCloudy, '24', '0'),
       ('104', s.wxOvercast, '22', '0'),
@@ -4961,7 +4517,6 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
     );
   }
 
-  /// 确认后清空功能引导的「已看过」记录（各页提示卡重新出现）
   void _confirmResetGuides() {
     showDialog(
       context: context,
@@ -5006,7 +4561,6 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
     );
   }
 
-  /// 确认后清空「已阅读荣誉」记录（下次判定会把已拥有的荣誉重新弹一遍）。
   void _confirmResetHonorSeen() {
     showDialog(
       context: context,
@@ -5075,7 +4629,6 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
               ),
               onPressed: () {
                 st.restartOobe();
-                // 弹出所有子路由，回到根路由（home 已切换为设置向导）
                 Navigator.of(ctx).popUntil((r) => r.isFirst);
               },
               child: Text(S.of(context).restartWizardButton,
@@ -5111,11 +4664,9 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
                 onChanged: st.setLabLandscape),
             SettingsHint(S.of(context).labDesc),
             Divider(height: 1, color: C.border),
-            // 智能体模式（实验）：开启后屏幕上出现一个 AI 聊天框。
             SettingsSwitch(S.of(context).agentMode,
                 value: AgentService.instance.config.enabled, color: C.purple,
                 onChanged: (v) async {
-              // 开启需先签「智能体使用告知」，再获授权：未签弹告知页，未授权弹授权/申请页。
               st.setAgentEnabled(v);
               if (mounted) setState(() {});
             }),
@@ -5190,7 +4741,6 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
               ),
             ),
             Divider(height: 1, color: C.border),
-            // 功能引导：清空「已看过」记录，各页的小提示卡会再出现一次
             InkWell(
               onTap: () => _confirmResetGuides(),
               child: Container(
@@ -5206,7 +4756,6 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
               ),
             ),
             Divider(height: 1, color: C.border),
-            // 清除「已阅读荣誉」记录：下次判定会把已拥有的荣誉重新弹一遍
             InkWell(
               onTap: () => _confirmResetHonorSeen(),
               child: Container(
@@ -5306,11 +4855,6 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
 }
 
 
-/// 呼出「电台身份」编辑面板（地图页长按上报状态条）。
-///
-/// 搬进来的就是设置页那张卡片（[StationIdentityCard] 的 `full: false` 那份），
-/// 改完即存，不用离开地图。高级设置与「发射」留在设置页里 —— 面板是用来改
-/// 呼号 / SSID / 备注的，不是发射台。
 Future<void> showStationIdentitySheet(BuildContext context, AppState state) {
   return showModalBottomSheet<void>(
     context: context,
@@ -5327,7 +4871,6 @@ Future<void> showStationIdentitySheet(BuildContext context, AppState state) {
           color: C.sheetFill,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        // 键盘弹起时整块抬高，否则呼号/备注那一行会被输入法盖住。
         padding: EdgeInsets.fromLTRB(
           16,
           10,

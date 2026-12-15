@@ -6,29 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'net/tnc.dart';
 
-/// ─── APRSlocusBOX（APRS 小盒子）链路 ───
-///
-/// 盒子（ESP32 + ST7735 + EC11）自己就能上 WiFi/APRS-IS、自己组报文，
-/// 所以它对手机的意义**不是「又来一条报文来源」**（那会与 TNC/APRS-IS
-/// 重复），而是「**一台要用手机去管的设备**」：
-///
-///   * 读它的配置（`CFG` → 23 行 `CFG key=value`）；
-///   * 改它的配置（`CFG key=value`）；
-///   * 看它的动作结果（盒子会推 `EVT TX|BEACON|RXMSG|ACK|CFG|ERR` 事件行）；
-///   * 催它动作（`BEACON` / `STATUS` / `NET` / `CLEAR` / `TEST` / `REBOOT`）；
-///   * **把手机的位置喂给它**（`POS lat lon [alt] [spd] [crs]`）——
-///     盒子的位置来源是「GPS › 手机喂 › 手动」，出门带手机就能用。
-///
-/// 字节搬运与 TNC / PKWDWPL 完全一样（蓝牙 SPP / USB-OTG 串口 / 桌面串口），
-/// 走**独立通道**（见 `net/tnc_io.dart` 的 `createBoxTransport`）：原生
-/// `TncManager` 一次只维护一个 socket，共用通道会把正在工作的 TNC 顶掉。
-///
-/// 线上协议是**明文行**（不是 KISS、也不是 NMEA）：行尾 `\n`，盒子按
-/// `\n`/`\r` 断行（见固件的 `pollStream`）。所以这里只需要一个「分行的
-/// 拆包器」+ 一个「把命令写出去」的发送口。
 
-/// 链路状态字符串。刻意与 [PkwdwplStatus] 同名同义 —— 设备页的文案映射
-/// 可以直接复用，不必再写一套。
 class BoxStatus {
   static const String idle = 'idle';
   static const String connecting = 'connecting';
@@ -40,27 +18,15 @@ class BoxStatus {
   static const String error = 'error';
 }
 
-/// 盒子配置里「密码类」的值：盒子回读时**不回显**，只给这个掩码。
-///
-/// 为什么要专门认它：如果把 `***` 当成真值回填进输入框，用户点一下「确定」
-/// 就会把密码**改成三个星号**（APRSlocus 上真实踩过的坑：掩码被当成内容）。
 const String kBoxMaskedValue = '***';
 
-/// 明文行拆包器：字节流 → 一行行文本。
-///
-/// 与 PKWDWPL 的 `NmeaLineSplitter` 的差别：那个要按 `$` 重新同步（NMEA 有
-/// 半截行的概念），盒子的行是**命令回显**，没有重同步的必要；这里只需要
-/// 「遇到 `\n`/`\r` 就断行」+ 一个防跑飞的上限。
 class BoxLineSplitter {
   BoxLineSplitter({this.maxBuffer = 512});
 
-  /// 单行上限（字节）。盒子自己的缓冲是 159 字符，这里给足余量；
-  /// 超了说明线路在吐垃圾或对端不是盒子 —— 丢掉整行并计数，不要无限增长。
   final int maxBuffer;
 
   final List<int> _buf = <int>[];
 
-  /// 因超长被丢掉的行数（排查「对端接错」用）
   int overflows = 0;
 
   List<String> feed(List<int> bytes) {
@@ -93,37 +59,15 @@ class BoxLineSplitter {
   }
 }
 
-/// 盒子链路的可配置项（**手机侧**的偏好，不是盒子的配置）。
-///
-/// 盒子自己的配置一律走 `CFG key=value` 存在盒子里（`cfg` 表），
-/// 这里只放「手机怎么对待这条链路」的三件事。
 class BoxConfig {
-  /// 用户是否**启用**了这条链路（持久化）。
-  ///
-  /// 与 TNC/PKWDWPL 的「来源启用」分开：盒子不是报文来源，不进
-  /// `enabledSources`（否则它会被算进「正在收报文」，也会参与发射来源编排）。
   bool enabled;
 
-  /// 掉线后自动重连（与 PKWDWPL 同名同义）
   bool autoReconnect;
 
-  /// 连接时把手机的位置自动喂给盒子（30 秒一次）
-  ///
-  /// ⚠ 与 [pushStatus] 是**两件事**：
-  ///   * `feedPos` 喂的是**坐标** —— 盒子拿它当自己的位置来源（会进信标）；
-  ///   * `pushStatus` 推的是**手机那侧看到的状态** —— 只给界面看，不上射频。
   bool feedPos;
 
-  /// 把手机状态推给盒子（速度 / 方位 / 海拔 / 未读 + 附近台站列表）。
-  ///
-  /// 为什么默认开：这是盒子在 `link = bt`（自己不上 APRS-IS）时「旁边有谁」
-  /// 的唯一来源，也是「手机端的定位质量」在盒子上的唯一体现 —— 用户连上盒子
-  /// 就是想让盒子显示这些。它**不会**让盒子发任何报文（只写屏幕）。
   bool pushStatus;
 
-  /// 串口线速。**只管 USB-OTG / 桌面串口**；蓝牙 SPP 没有波特率概念。
-  /// 盒子固件是 `Serial.begin(115200)`，所以默认 115200 ——
-  /// 桌面串口上填错就是一屏乱码（比「连不上」更难判断）。
   int baud;
 
   BoxConfig({
@@ -154,15 +98,11 @@ class BoxConfig {
   }
 }
 
-/// 推给盒子的一条「附近台站」。
-///
-/// 字段刻意与固件的 `PhoneStation` 一一对应（距离米 / 方位度 / 年龄秒），
-/// 换算在调用方一次做完 —— 线上只传约定的单位，免得两边各换算一次。
 class BoxNearRow {
   final String call;
   final int distM;
-  final int brg;      // -1 = 未知
-  final int ageSec;   // -1 = 未知
+  final int brg;
+  final int ageSec;
   final String comment;
 
   const BoxNearRow({
@@ -174,12 +114,7 @@ class BoxNearRow {
   });
 }
 
-/// APRSlocusBOX 链路。
-///
-/// 生命周期与 [TncLink] / [PkwdwplLink] 对齐（`scan` → `bind` → `connect`
-/// → `disconnect` → `restart`），UI 侧因此可以直接复用同一套交互。
 class BoxLink {
-  /// [transport] 仅测试注入用；生产环境走条件导入的平台实现。
   BoxLink({TncTransport? transport})
       : _t = transport ?? createBoxTransport() {
     _t.onBytes = _onBytes;
@@ -191,10 +126,8 @@ class BoxLink {
 
   final BoxConfig config = BoxConfig();
 
-  /// 已绑定的设备（下次启动自动带出）
   TncDevice? device;
 
-  /// 最近一次扫描到的设备列表
   List<TncDevice> devices = const [];
 
   bool connecting = false;
@@ -204,64 +137,44 @@ class BoxLink {
   String lastDetail = '';
   String lastError = '';
 
-  // ─── 盒子配置（`CFG key=value` 读回来的那张表）───
 
-  /// 盒子当前配置：`bsec` → `300`。键名与盒子 README 的配置表**逐字一致**，
-  /// 界面直接显示原始键名（技术项不翻译，翻译必然与固件漂）。
   final Map<String, String> cfg = <String, String>{};
 
-  /// 最近一次收到配置行的时间（null = 还没读到过）
   DateTime? cfgAt;
 
-  /// 收到过多少行配置（一次 `CFG` 回读约 23 行）
   int cfgLines = 0;
 
-  // ─── 动作/事件统计（盒子推 EVT 行，这里分类计数）───
 
-  /// 盒子发出去的报文数（`EVT TX`，含信标）
   int txCount = 0;
 
-  /// 信标数（`EVT BEACON`，比 TX 更能说明「它在报位置」）
   int beaconCount = 0;
 
-  /// 收到的消息数（`EVT RXMSG`）
   int rxMsgCount = 0;
 
-  /// 收到的 ack 数（`EVT ACK`）
   int ackCount = 0;
 
-  /// 盒子报告的失败次数（`EVT ERR`）
   int errCount = 0;
 
-  /// 最近一条事件原文（`TX …` / `BEACON auto` / `ERR no-fix`…）
   String lastEvent = '';
   DateTime? lastEventAt;
 
-  /// 收到过多少行 / 多少字节（链路健康度）
   int rxLines = 0;
   int rxBytes = 0;
 
-  /// 发出去多少条命令
   int txCmds = 0;
 
-  /// 最近一次收到任何数据的时间
   DateTime? lastRxAt;
 
-  /// 分帧缓冲溢出次数（对端可能不是盒子）
   int get lineOverflows => _splitter.overflows;
 
   final BoxLineSplitter _splitter = BoxLineSplitter();
 
-  /// 链路日志（环形，最多 200 条）
   final List<String> log = [];
 
-  /// 被动断开
   void Function()? onClosed;
 
-  /// 状态/数据变化（界面据此重建）
   void Function()? onStateChanged;
 
-  /// 一条事件（kind = TX/BEACON/RXMSG/ACK/CFG/ERR，text = 其余部分）
   void Function(String kind, String text)? onEvent;
 
   bool get up => connected;
@@ -274,7 +187,6 @@ class BoxLink {
 
   List<String> get logs => List.unmodifiable(log);
 
-  // ─── 生命周期 ───
 
   Future<bool> supported() => _t.supported;
 
@@ -324,8 +236,6 @@ class BoxLink {
     _splitter.reset();
     onStateChanged?.call();
     _log('连接 ${target.label} …');
-    // 线速是**配置**里的（不随设备持久化，与 TNC 同一套做法）：
-    // 蓝牙忽略它，USB/桌面串口靠它 —— 盒子是 115200。
     final err = await _t.connect(target.copyWith(baud: config.baud));
     connecting = false;
     if (err != null) {
@@ -343,16 +253,11 @@ class BoxLink {
     lastError = '';
     _log('已连接 ${target.label}');
     onStateChanged?.call();
-    // 连上就先回读一次配置：界面立刻有内容，也顺带证明「对端确实是盒子」
-    // （不是盒子的话不会有 CFG 行，界面会如实显示「还没读到配置」）。
     readCfg();
     return true;
   }
 
   Future<void> disconnect({bool manual = true}) async {
-    // 先置 false 再拆传输层：拆卸过程中会异步抛 closed 事件，
-    // 若此时仍为 true 会被当成「链路意外丢失」而触发上层自动重连
-    // （症状就是「用户点了断开，几秒后自己又连上」）。
     connected = false;
     connecting = false;
     status = BoxStatus.idle;
@@ -370,7 +275,7 @@ class BoxLink {
   }
 
   void _onClosed() {
-    if (!connected) return; // 预期内的拆卸，不上报
+    if (!connected) return;
     connected = false;
     status = BoxStatus.closed;
     _log('链路断开');
@@ -378,7 +283,6 @@ class BoxLink {
     onClosed?.call();
   }
 
-  // ─── 收 ───
 
   void _onBytes(List<int> bytes) {
     rxBytes += bytes.length;
@@ -388,7 +292,6 @@ class BoxLink {
     onStateChanged?.call();
   }
 
-  /// 一行 → 解析。**公开给测试直接调用**（不必造字节流）。
   void handleLine(String line) => _handleLine(line);
 
   void _handleLine(String raw) {
@@ -397,7 +300,6 @@ class BoxLink {
     rxLines++;
     lastRxAt = DateTime.now();
 
-    // ① 配置回读：`CFG key=value`
     if (line.startsWith('CFG ')) {
       final kv = line.substring(4);
       final i = kv.indexOf('=');
@@ -410,14 +312,11 @@ class BoxLink {
       return;
     }
 
-    // ② 事件：`EVT TX <原文>` / `EVT BEACON auto` / `EVT ERR no-fix` …
     if (line.startsWith('EVT ')) {
       _handleEvent(line.substring(4), line);
       return;
     }
 
-    // ③ 命令回执与其它输出（`OK` / `usage: …` / `unknown …` /
-    //    `selftest OK` / 开机横幅 `[boot] …`）：如实进日志，不猜。
     _log(line);
     if (line.startsWith('unknown') || line.startsWith('usage')) {
       lastError = line;
@@ -446,7 +345,7 @@ class BoxLink {
         errCount++;
         break;
       default:
-        break; // CFG 事件只是「某项刚被改过」，没有单独计数
+        break;
     }
     lastEvent = body;
     lastEventAt = DateTime.now();
@@ -455,9 +354,7 @@ class BoxLink {
     onStateChanged?.call();
   }
 
-  // ─── 发 ───
 
-  /// 写一条命令（自动补行尾 `\n`）。返回 false = 现在没连着（没发出去）。
   bool send(String cmd) {
     if (!connected) {
       lastError = 'not-connected';
@@ -471,11 +368,8 @@ class BoxLink {
     return true;
   }
 
-  /// 回读盒子的全部配置（固件的 `CFG` 不带参数就打印全部；`CFG?` 在
-  /// 新固件里也认，这里发 `CFG` —— 老固件同样能用）。
   bool readCfg() => send('CFG');
 
-  /// 改一项并保存（盒子会回 `OK` 与 `EVT CFG <key>`）
   bool setCfg(String key, String value) => send('CFG $key=$value');
 
   bool beacon() => send('BEACON');
@@ -486,12 +380,6 @@ class BoxLink {
   bool selfTest() => send('TEST');
   bool say(String text) => send('SAY $text');
 
-  /// 把位置喂给盒子：`POS lat lon [alt] [spd] [crs]`
-  ///
-  /// 单位按固件（`box_pos.h`）：**高度米、速度 m/s、航向度**。
-  /// 固件用 `sscanf` 顺序解析并靠参数个数判断有没有后一项，所以
-  /// **中间项不能跳过**：没有高度就不发速度/航向（宁可少报，也不要
-  /// 让「缺高度」被当成「高度=0」）。
   bool feedPos({
     required double lat,
     required double lon,
@@ -511,13 +399,8 @@ class BoxLink {
     return send(b.toString());
   }
 
-  /// 清除喂进去的位置（盒子会回落到 GPS / 手动）
   bool clearPos() => send('POS OFF');
 
-  /// 手机自身状态：`APP <spdKmh> <crsDeg> <altM> <fix> <isUp> <unread>`
-  ///
-  /// 未知值一律发 **-1**：固件是 `sscanf` 顺序解析，跳过字段会让后面的数字
-  /// 整体错位（与 `POS` 同一条教训）。盒子拿它显示在 PHONE 页与首页底行。
   bool pushApp({
     required bool fix,
     required bool isUp,
@@ -531,15 +414,6 @@ class BoxLink {
         '${fix ? 1 : 0} ${isUp ? 1 : 0} $unread');
   }
 
-  /// 手机那侧的实时状态：`TEL k=v …`
-  ///
-  /// 心率 / 电量 / 里程 / 上报倒计时 / 步数 / 定位精度 / 生命守护 —— 盒子那页
-  /// 「APRSLOCUS」就是拿这些当仪表盘的，跑步骑车时手机在包里，看一眼车把就行。
-  ///
-  /// 为什么用 `k=v` 而不继续堆位置参数：位置参数每加一个键都要动固件的
-  /// `sscanf` 格式串，而且**跳一个字段就把后面全对错位**；`k=v` 让应用随时
-  /// 多发一个键，老固件静默跳过即可。值为空（null）的键**不发** ——
-  /// 盒子会写 `--`，而不是显示一个假的 0。
   bool pushTel({
     int? hr,
     int? bat,
@@ -565,11 +439,6 @@ class BoxLink {
     return send('TEL ${parts.join(' ')}');
   }
 
-  /// 附近台站列表（一条一行）。
-  ///
-  /// `idx` 从 1 开始；固件收到 `idx == total` 才算整轮完整（半截列表一闪
-  /// 而过，看着像"台站突然少了一半"）。空列表发 `NEAR 0` = 让盒子清空 ——
-  /// 不清的话，手机没定位时盒子会一直显示上一次的旧列表。
   bool pushNear(List<BoxNearRow> rows) {
     if (!connected) {
       lastError = 'not-connected';
@@ -579,7 +448,6 @@ class BoxLink {
     var ok = true;
     for (var i = 0; i < rows.length; i++) {
       final r = rows[i];
-      // 备注是单行协议的一部分：换行会把它劈成两条命令（直接污染下一条）
       final cmt = r.comment.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
       ok = send('NEAR ${rows.length} ${i + 1} ${r.call} ${r.distM} '
               '${r.brg} ${r.ageSec}${cmt.isEmpty ? '' : ' $cmt'}') &&
@@ -588,7 +456,6 @@ class BoxLink {
     return ok;
   }
 
-  // ─── 持久化 ───
 
   static const _kConfig = 'boxConfigJson';
   static const _kDevice = 'boxDeviceJson';

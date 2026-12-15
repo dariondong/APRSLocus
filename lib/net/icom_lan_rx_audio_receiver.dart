@@ -1,7 +1,3 @@
-/// 接收音频校验与落盘（对应 mod 的 `session/Ic705RxAudioReceiver.kt`）。
-///
-/// 它只做三件事：校验音频包（接收方 ID、发送方 ID、PCM 帧完整）、解码
-/// PCM16LE、交给重排缓冲。不做控制、CI-V、PTT、发射。
 library;
 
 import 'dart:typed_data';
@@ -10,7 +6,6 @@ import 'icom_lan_audio_reorder_buffer.dart';
 import 'icom_lan_pcm16.dart';
 import 'icom_lan_protocol.dart';
 
-/// PCM 格式（mod 侧是 `PcmFormat`；这里只保留本场景需要的三件事）。
 class IcomLanPcmFormat {
   const IcomLanPcmFormat({required this.sampleRateHz, required this.channelCount});
 
@@ -20,7 +15,6 @@ class IcomLanPcmFormat {
   int get bytesPerFrame => channelCount * 2;
 }
 
-/// 音频落点。
 abstract class IcomLanPcmSink {
   IcomLanPcmFormat get format;
 
@@ -41,7 +35,6 @@ class IcomLanRxAudioReceiver {
     if (sink.format.channelCount != 1) {
       throw ArgumentError('IC-705 receive audio requires mono PCM');
     }
-    // 编码只有 PCM16LE 一种（mod 侧还会校验 encoding 枚举）。
   }
 
   final int localId;

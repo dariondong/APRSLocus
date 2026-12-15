@@ -6,8 +6,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 过境列表：把**收藏的卫星**未来 1~3 天的过境按时间排成一张表，
-/// 点任意一条就切到那颗星 + 那条过境，回到操作台。
 class SatPassesPage extends StatefulWidget {
   final AppState state;
   const SatPassesPage({super.key, required this.state});
@@ -33,7 +31,6 @@ class _SatPassesPageState extends State<SatPassesPage> {
   Future<void> _scan() async {
     final seq = ++_scanSeq;
     setState(() => _loading = true);
-    // 先让 loading 这一帧画出来，再算（收藏多时也不会像卡死）。
     await Future<void>.delayed(const Duration(milliseconds: 16));
     final lat = st.myLat;
     final lng = st.myLng;
@@ -53,7 +50,6 @@ class _SatPassesPageState extends State<SatPassesPage> {
         ? favorites
         : [if (st.satSelected != null) st.satSelected!];
     final now = DateTime.now().toUtc();
-    // 与 AppState.satPasses 同样往回看 20 分钟：正在进行的过境要有真实 AOS。
     final from = now.subtract(const Duration(minutes: 20));
     final within = Duration(hours: _hours) + const Duration(minutes: 20);
     final rows = <_PassRow>[];

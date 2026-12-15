@@ -12,10 +12,6 @@ import 'theme.dart';
 import 'tnc_device_page.dart';
 import 'widgets.dart';
 
-/// 主界面左上浮层列里的「已连接设备」快捷卡。
-///
-/// 只列真正连上的链路，点一下进对应设备页；没连的什么都不画，
-/// 不摆一张常驻空卡占位置。
 List<Widget> deviceQuickChips(BuildContext context, AppState st) {
   final s = S.of(context);
   final out = <Widget>[];

@@ -10,12 +10,8 @@ import 'theme.dart';
 import 'widgets.dart';
 import 'material.dart';
 
-/// 官网协议正文地址（与 docs/assets 同源，改协议只需更新网站即可生效）
 const _kTermsBase = 'https://aprslocus.theez.top/';
 
-/// 用户协议页面（使用条款与免责声明）
-/// - 优先从官网在线加载协议全文（保证最新）；失败/超时回退到本地打包副本
-/// - 顶部可切换 中文 / English，支持刷新、在浏览器打开
 class TermsPage extends StatefulWidget {
   const TermsPage({super.key});
   @override
@@ -23,12 +19,8 @@ class TermsPage extends StatefulWidget {
 }
 
 class _TermsPageState extends State<TermsPage> {
-  /// 协议语言：'zh' 简体；'zh_TW' 繁體；'en' English
-  /// （与 App locale 同码制，见 app.dart `_localeOf` 与 state.dart `l10n`）。
   String _lang = 'zh';
 
-  /// 是否英文：页面 chrome 文案（tooltip/徽章/错误页）只分中/英两档，
-  /// zh_TW 沿用简体文案——chrome 繁体化记 follow-up，本次只修文档正文本体。
   bool get _en => _lang == 'en';
 
   bool _inited = false;
@@ -47,7 +39,6 @@ class _TermsPageState extends State<TermsPage> {
 
   String get _localKey => 'assets/$_file';
 
-  /// 官网在线文档路径（docs/en/、docs/zh-TW/terms.html 与根 terms.html 对应）
   String get _webPath {
     switch (_lang) {
       case 'en':
@@ -69,8 +60,6 @@ class _TermsPageState extends State<TermsPage> {
     super.didChangeDependencies();
     if (_inited) return;
     _inited = true;
-    // 默认协议语言跟随 App 当前语言：英文→en；
-    // 中文繁体（含 Hant 脚本，如港澳 zh-Hant-HK）→zh_TW；其余→zh
     final loc = Localizations.localeOf(context);
     _lang = loc.languageCode != 'zh'
         ? 'en'
@@ -90,13 +79,11 @@ class _TermsPageState extends State<TermsPage> {
     });
   }
 
-  /// 优先官网在线，失败/超时回退本地
   Future<_TermsResult> _load() async {
     try {
       final t = await _fetchOnline().timeout(const Duration(seconds: 8));
       if (t.trim().isNotEmpty) return _TermsResult(t, online: true);
     } catch (_) {
-      // 网络不可用 / 超时 → 走本地
     }
     try {
       final t = await rootBundle.loadString(_localKey);
@@ -161,7 +148,6 @@ class _TermsPageState extends State<TermsPage> {
       ),
       body: Column(
         children: [
-          // ── 语言切换 ──
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
             child: Row(
@@ -173,7 +159,6 @@ class _TermsPageState extends State<TermsPage> {
               ],
             ),
           ),
-          // ── 正文 ──
           Expanded(
             child: FutureBuilder<_TermsResult>(
               future: _future,
@@ -214,7 +199,6 @@ class _TermsPageState extends State<TermsPage> {
     );
   }
 
-  // ── 语言切换胶囊 ──
   Widget _langSwitch() {
     return Container(
       decoration: BoxDecoration(
@@ -251,9 +235,7 @@ class _TermsPageState extends State<TermsPage> {
     );
   }
 
-  // ── 来源徽章（在线最新版 / 离线缓存） ──
   Widget _sourceBadge() {
-    // 通过 FutureBuilder 结果判断来源需要额外状态；用 Future 完成回调维护简单标记
     return FutureBuilder<_TermsResult>(
       future: _future,
       builder: (context, snap) {
@@ -291,7 +273,6 @@ class _TermsPageState extends State<TermsPage> {
     );
   }
 
-  // ── 错误视图（在线+本地都失败） ──
   Widget _buildError(Object? err) {
     return Center(
       child: Padding(
@@ -321,7 +302,6 @@ class _TermsPageState extends State<TermsPage> {
     );
   }
 
-  // ── 正文文档 ──
   Widget _buildDoc(List<_Block> blocks) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 48),
@@ -358,46 +338,44 @@ class _TermsPageState extends State<TermsPage> {
 
   Widget _blockWidget(_Block b) {
     switch (b.kind) {
-      case 1: // 文档大标题
+      case 1:
         return Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Text(b.text,
               style: ts(20, w: FontWeight.w800, ls: -0.3, h: 1.5)),
         );
-      case 2: // 元信息（版本/更新日期）
+      case 2:
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(b.text, style: ts(12, c: C.grey, h: 1.6)),
         );
-      case 3: // 章节标题
+      case 3:
         return Padding(
           padding: const EdgeInsets.only(top: 18, bottom: 6),
           child: Text(b.text, style: ts(16, w: FontWeight.w800, h: 1.4)),
         );
-      case 4: // 条款正文
+      case 4:
         return Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(b.text, style: ts(13, c: C.ink, h: 1.85)),
         );
-      case 5: // 分隔线
+      case 5:
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Divider(height: 1, thickness: 0.5, color: C.border),
         );
-      default: // 空行占位由解析跳过
+      default:
         return const SizedBox.shrink();
     }
   }
 }
 
-/// 协议解析结果
 class _TermsResult {
   final String text;
   final bool online;
   _TermsResult(this.text, {required this.online});
 }
 
-/// 行块：kind 1=大标题 2=元信息 3=章节标题 4=正文 5=分隔线
 class _Block {
   final String text;
   final int kind;
@@ -406,12 +384,10 @@ class _Block {
 
 final _reZhHead = RegExp(r'^[一二三四五六七八九十]+、');
 final _reEnHead = RegExp(r'^[1-9]\d*\.\s+[A-Z]');
-/// 附件（V2.0 新增的单独同意书）也算一级标题：中文「附件一…」、英文「Appendix 1…」
 final _reAppendix = RegExp(r'^(附件|附錄|Appendix)\s*[一1]');
 final _reMeta =
     RegExp(r'^(版本|Version|生效日期|更新日期|Effective Date|Last updated)');
 
-/// 把协议纯文本解析成带样式的块序列
 List<_Block> _parseBlocks(String text) {
   final out = <_Block>[];
   final lines = text.split('\n');
@@ -425,7 +401,7 @@ List<_Block> _parseBlocks(String text) {
     }
     if (first) {
       first = false;
-      out.add(_Block(t, 1)); // 首行 = 文档标题
+      out.add(_Block(t, 1));
       continue;
     }
     if (_reMeta.hasMatch(t)) {

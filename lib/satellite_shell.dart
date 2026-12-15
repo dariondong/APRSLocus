@@ -18,15 +18,6 @@ import 'tile_map.dart';
 import 'tnc_page.dart';
 import 'widgets.dart';
 
-/// ─── APRS 卫星模式外壳（指向器为主）───
-///
-/// 布局按实际“打卫星”的顺序：
-///   顶栏：卫星 / 模式切换
-///   主区：**大罗盘**（箭头指向卫星），右下角一张**小地图**
-///   底栏：过境进度、多普勒上/下行、亚音、发信标 / 设置
-///
-/// 小地图不是装饰：收到新信标时自动缩放到那台站（并标出呼号），
-/// 点一下可以放大成全屏地图。
 class SatelliteShell extends StatefulWidget {
   final AppState state;
   const SatelliteShell({super.key, required this.state});
@@ -45,7 +36,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
   DateTime? _beaconAt;
   DateTime? _alertedAos;
 
-  /// 自动多普勒：每 2 秒检查一次，频率变化超过 40 Hz 才写电台。
   Timer? _tuneTimer;
   int _lastTunedHz = 0;
   DateTime? _autoTunedFor;
@@ -84,7 +74,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
     _lastStationsVer = ver;
     final latest = _latestStation();
     if (latest == null) return;
-    // 同一台站重复信标也刷新（它可能移动了）；只是避免每次心跳都重设。
     if (latest.call == _beaconCall &&
         !latest.lastHeard.isAfter(_beaconAt ?? DateTime(2000))) {
       return;
@@ -98,13 +87,11 @@ class _SatelliteShellState extends State<SatelliteShell> {
     });
   }
 
-  /// 卫星相关状态变了才重建外壳（选星、收藏、频率、路径、自动多普勒）。
   String _satKey() =>
       '${st.satName}|${st.satPassIndex}|${st.satFavorites.length}'
       '|${st.satAutoDoppler}|${st.satUpMhz}|${st.satDownMhz}'
       '|${st.satTone}|${st.satPath}|${st.satTleText.length}';
 
-  /// 最近 10 分钟**射频收到**的、不是自己的、有坐标的最新台站。
   Station? _latestStation() {
     Station? best;
     final cutoff = DateTime.now().subtract(const Duration(minutes: 10));
@@ -119,7 +106,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
     return best;
   }
 
-  /// 小地图只画最近 30 分钟**射频收到**的台站。
   List<Station> _miniStations() {
     final cutoff = DateTime.now().subtract(const Duration(minutes: 30));
     return [
@@ -158,7 +144,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    // 给右下角小地图留出位置，罗盘不再被它压住。
                     bottom: hasMini ? 112 : 0,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
@@ -193,7 +178,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
     );
   }
 
-  // ─── 顶栏 ───
 
   Widget _topBar(BuildContext context, S s) {
     final fav = st.satName.isNotEmpty && st.isSatFavorite(st.satName);
@@ -296,7 +280,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
     );
   }
 
-  // ─── 小地图（收到新信标就缩放到那台站）───
 
   Widget _miniMap(BuildContext context, S s, double lat, double lng, Tle? tle) {
     final rf = _miniStations();
@@ -397,7 +380,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
     );
   }
 
-  // ─── 底栏操作台 ───
 
   Widget _operatingBar(BuildContext context, S s) {
     return ValueListenableBuilder<int>(
@@ -662,7 +644,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
         ),
       );
 
-  // ─── 动作 ───
 
   void _sendBeacon(BuildContext context, S s) {
     if (!st.usingRf) {
@@ -704,7 +685,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
     );
   }
 
-  /// 当前下行 + 多普勒修正（MHz）。没有定位时退回标称频率。
   double _tunedDownMhz() {
     final tle = st.satSelected;
     final lat = st.myLat;
@@ -715,8 +695,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
         dopplerHz(st.satDownMhz, look.rangeRateKmS) / 1e6;
   }
 
-  /// 自动多普勒：过境中持续把下行写进电台。
-  /// 只在（自动开 + 电台已连 + 正在过境）时动手，且频率变化 < 40 Hz 不重复发。
   void _autoDoppler() {
     if (!st.satAutoDoppler || !st.rigConnected || st.rigPtt) return;
     final pass = st.satPickedPass;
@@ -829,7 +807,6 @@ class _SatelliteShellState extends State<SatelliteShell> {
   }
 }
 
-/// 小地图上的卫星星下点/足迹、台站与新信标高亮。
 class _MiniPainter extends CustomPainter {
   final double centerLat, centerLng, zoom;
   final Tle? tle;
@@ -859,7 +836,6 @@ class _MiniPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 卫星星下点 + 足迹
     final t = tle;
     if (t != null) {
       final sub = subPoint(t, now.toUtc());
@@ -887,7 +863,6 @@ class _MiniPainter extends CustomPainter {
       canvas.drawCircle(center, 2.5, Paint()..color = C.cyan);
     }
 
-    // 台站
     for (final s in stations) {
       if (s.lat == 0 && s.lng == 0) continue;
       final p = _to(size, s.lat, s.lng);
@@ -922,7 +897,6 @@ class _MiniPainter extends CustomPainter {
       }
     }
 
-    // 我的位置
     final mlat = myLat;
     final mlng = myLng;
     if (mlat != null && mlng != null) {
@@ -941,7 +915,6 @@ class _MiniPainter extends CustomPainter {
       old.stations != stations;
 }
 
-/// 小地图点开后的全屏地图（卫星层仍由 MapPage 画）。
 class _FullMapPage extends StatelessWidget {
   final AppState state;
   const _FullMapPage({required this.state});

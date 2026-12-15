@@ -9,11 +9,6 @@ import 'icom_lan_rx_session.dart';
 import 'icom_lan_rx_session_engine.dart' show IcomLanPhase;
 import 'icom_lan_settings.dart';
 
-/// IC-705 局域网链路的真实实现（`dart:io` 平台）。
-///
-/// 它把自己伪装成一台"音频设备"：`startCapture` 建立电台链路后把电台音频
-/// 交给上层，`play` 把待发音频交给电台发射（PTT + 音频包）。因此 APRSLocus
-/// 既有的 AFSK 解调、AX.25、报文解析、消息、地图等功能**一行不用改**。
 class IcomLanLinkIo implements IcomLanLink {
   IcomLanLinkIo({required this.config});
 
@@ -74,7 +69,6 @@ class IcomLanLinkIo implements IcomLanLink {
 
   @override
   Future<bool> requestPermissions() async {
-    // 电台直连只需要网络权限（应用本身已声明 INTERNET）。
     return true;
   }
 
@@ -91,9 +85,6 @@ class IcomLanLinkIo implements IcomLanLink {
     if (_session != null) return null;
 
     _ready = Completer<void>();
-    // issue #35：Android 上先申请一条「只连本地、不抢默认路由」的 Wi-Fi 网络
-    // 并取到它的 IPv4，再把 UDP 套接字绑到这个地址 —— 否则连上电台热点后
-    // 移动数据会被抢走，APRS-IS 就断了。非 Android / 取不到时退回 0.0.0.0。
     final bindAddress = await _resolveRadioBindAddress();
     final session = IcomLanRxSession(
       config: config,
@@ -125,8 +116,6 @@ class IcomLanLinkIo implements IcomLanLink {
       return '建立电台链路失败：$error';
     }
 
-    // 等到数据流打开（或失败/超时）。握手正常在 1–3 秒内完成；
-    // 留 30 秒覆盖"电台刚开机、Wi-Fi 刚连上"的场景。
     try {
       await _ready!.future.timeout(const Duration(seconds: 30));
     } on TimeoutException {
@@ -138,7 +127,6 @@ class IcomLanLinkIo implements IcomLanLink {
       await _teardown();
       return '电台链路失败：$reason';
     }
-    // 流已打开但还没有音频：链路算建立成功，由上层正常收包。
     onStatus?.call(_phaseLabel);
     return null;
   }
@@ -154,8 +142,6 @@ class IcomLanLinkIo implements IcomLanLink {
     if (_playing) return '上一次发射尚未结束';
     _playing = true;
     onStatus?.call('正在通过电台发射…');
-    // 交给电台后立即返回（AudioTransport 的约定是"写入完成"而不是"播完"），
-    // 播完再回调 onPlaybackDone —— 上层据此把"发射中"改回空闲。
     unawaited(() async {
       try {
         final error = await session.transmitPcm(pcm16le, sampleRate: sampleRate);
@@ -193,10 +179,6 @@ class IcomLanLinkIo implements IcomLanLink {
   @override
   Future<List<AudioDevice>> listInputDevices() async => const [];
 
-  /// 解析电台 Wi-Fi 的本地 IPv4（issue #35；仅 Android 有意义）。
-  ///
-  /// 先向系统申请一条本地 Wi-Fi 网络，再轮询它的 IPv4 —— 系统授权/选择可能要
-  /// 一两秒。取不到就返回 null（退回 0.0.0.0，即旧行为），绝不阻断连接。
   Future<InternetAddress?> _resolveRadioBindAddress() async {
     if (!Platform.isAndroid) return null;
     try {
@@ -230,7 +212,6 @@ class IcomLanLinkIo implements IcomLanLink {
         onTimeout: () {},
       );
     }
-    // 释放之前申请的本地 Wi-Fi 网络（issue #35），别一直占着系统资源。
     if (Platform.isAndroid) {
       unawaited(IcomLanAndroidNetwork.releaseRadioNetwork());
     }

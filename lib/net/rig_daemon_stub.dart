@@ -2,7 +2,6 @@ import 'rig_daemon_base.dart';
 
 RigDaemon createRigDaemon() => RigDaemonStub();
 
-/// Web：起不了子进程，也没有 TCP。一律当能力不存在，不抛异常。
 class RigDaemonStub implements RigDaemon {
   @override
   bool get supported => false;

@@ -92,9 +92,13 @@ def main() -> int:
         if 'assets/agent_allow.json' not in app:
             errors.append('lib/agent_allow.dart 里找不到 `assets/agent_allow.json` —— '
                           '应用取的地址与这份文件不一致')
-        if '默认拒绝' not in app:
-            errors.append('lib/agent_allow.dart 里没有"默认拒绝"的说明 —— '
+        fetch_at = app.find('static Future<AgentAllow?> fetch(')
+        fetch_seg = app[fetch_at:] if fetch_at >= 0 else ''
+        if fetch_at < 0 or 'catch (_) {\n      return null;' not in fetch_seg:
+            errors.append('lib/agent_allow.dart 的 fetch 失败时没有返回 null（默认拒绝）—— '
                           '这条是安全底线（拉不到名单时绝不能自动放行）')
+        if 'bool allows(String call)' not in app or '    return false;\n  }\n\n  static Future<AgentAllow?> cached()' not in app:
+            errors.append('lib/agent_allow.dart 的 allows 未命中时没有返回 false（默认拒绝）')
         if 'mc081208@163.com' not in app:
             errors.append('lib/agent_allow.dart 里没有申请邮箱 mc081208@163.com —— '
                           '授权页拿不到投递地址')

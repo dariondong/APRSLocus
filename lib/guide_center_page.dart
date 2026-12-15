@@ -7,9 +7,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 「功能引导」总览：把各页的一次性提示卡集中在这里，随时可重看。
-///
-/// 每个子页右上角的「?」仍直接打开本页引导；这里是给“忘了从哪进”的人用的。
 class GuideCenterPage extends StatelessWidget {
   final AppState state;
   const GuideCenterPage({super.key, required this.state});

@@ -9,12 +9,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 指向卫星（罗盘/陀螺仪）───
-///
-/// 不是相机 AR：用手机航向把「卫星在哪个方向」转成**相对手机顶部**的角度，
-/// 箭头指向哪边就往哪边转；仰角单独写成「抬头多少度」。
-/// 航向来自 [MotionService]（Android 旋转矢量 / 加速度计+磁力计），
-/// 没有指南针时退化成「正北朝上」的静态罗盘，并如实说明。
 class SatellitePointPage extends StatefulWidget {
   final AppState state;
   const SatellitePointPage({super.key, required this.state});
@@ -30,7 +24,6 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
   double _pitch = 0;
   bool _hasPitch = false;
 
-  /// 过境轨迹缓存：页面 10Hz 重绘，不能每次重算整条弧。
   SatPass? _trailPass;
   double? _trailLat;
   double? _trailLng;
@@ -84,7 +77,6 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
     final pass = st.satPickedPass;
     final altKm = subPoint(tle, now).altKm;
 
-    // 过境轨迹按 (过境, 观测点) 缓存，位置/选星变化时才重算。
     if (pass != null &&
         (_trailPass?.aos != pass.aos ||
             _trailPass?.los != pass.los ||
@@ -207,7 +199,6 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
     return '$dir · ${s.satPointElev} ${el.toStringAsFixed(0)}°';
   }
 
-  /// 卫星方位相对手机顶部：-180..180（正 = 向右）。
   double _relative(double az, double heading) {
     var d = az - heading;
     while (d > 180) {

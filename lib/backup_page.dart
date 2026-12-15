@@ -13,12 +13,6 @@ import 'theme_model.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 备份与恢复页：把「设置 + 数据」导出成一个 JSON，或从 JSON 恢复。
-///
-/// 界面按「导出 / 导入」两段分开，每段都以**分组勾选**为核心：
-/// 想换机的人整份搬，只想搬设置的人把消息/群聊取消掉即可。
-/// 导入永远先出预览（来源版本、导出时间、各组条数），确认后才覆盖 ——
-/// 覆盖是不可撤销的动作，不能让用户在一无所知的情况下点下去。
 class BackupPage extends StatefulWidget {
   final AppState state;
 
@@ -29,25 +23,19 @@ class BackupPage extends StatefulWidget {
 }
 
 class _BackupPageState extends State<BackupPage> {
-  /// 导出勾选：默认全选（备份的常见诉求是「整份搬走」）
   final Set<BackupCategory> _expCats = kBackupGroups.map((g) => g.id).toSet();
 
-  /// 导入勾选：解析出备份内容后才填写，默认勾选备份里实际存在的组
   final Set<BackupCategory> _impCats = {};
 
   bool _busy = false;
   String? _lastPath;
 
-  /// 备份里是否带上主题引用的图片本体（默认带：备份的用途就是「换机搬走」）
   bool _withThemeImages = true;
 
-  /// 本机当前有多少天历史轨迹（设置分组把它算进去，也用于导出提示）
   int _trackDayCount = 0;
 
-  /// 本机各分组的条目数（用于告诉用户「这组有多少东西」）
   Map<BackupCategory, int> _counts = const {};
 
-  /// 已解析、待导入的备份
   BackupData? _data;
   String _dataName = '';
 
@@ -61,14 +49,12 @@ class _BackupPageState extends State<BackupPage> {
 
   Future<void> _refreshCounts() async {
     try {
-      // 先落盘再数：不然「刚改完就进这个页面」会看到旧数字
       await st.persistNow();
       final p = await SharedPreferences.getInstance();
       final counts = backupCounts(
         snapshotFromPrefs(p),
         kBackupGroups.map((g) => g.id).toSet(),
       );
-      // 历史轨迹不走偏好键，单独数。失败当作 0：只是数字不准，不该让整页计数失败。
       var days = 0;
       try {
         days = (await backup_io.loadTrackDays()).length;
@@ -87,7 +73,6 @@ class _BackupPageState extends State<BackupPage> {
     );
   }
 
-  /// 备份解析/读取失败 → 用户看得懂的文案
   String _errText(S s, BackupErrorCode code) {
     switch (code) {
       case BackupErrorCode.notJson:
@@ -101,7 +86,6 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
-  // ─── 导出 ───
 
   Future<void> _export({required bool toFile}) async {
     final s = S.of(context);
@@ -116,9 +100,6 @@ class _BackupPageState extends State<BackupPage> {
       await st.flushForBackup();
       final p = await SharedPreferences.getInstance();
       final snap = snapshotFromPrefs(p);
-      // 主题分组里存的是「引用」（file:xxx.png），而那几张图本身在应用目录里。
-      // 不把它们嵌进来，换机恢复后主题会指向不存在的文件 —— 界面不会坏，
-      // 但用户会以为「备份没备全」。这里按用户的选择嵌进去。
       if (_withThemeImages && _expCats.contains(BackupCategory.theme)) {
         final raw = snap[ThemeController.kPrefsKey];
         if (raw is String && raw.isNotEmpty) {
@@ -126,8 +107,6 @@ class _BackupPageState extends State<BackupPage> {
           if (images.isNotEmpty) snap[ThemeController.kPrefsKey] = attachImages(raw, images);
         }
       }
-      // 历史轨迹拼在「设置配置」组里一起走（见 backup.dart kTrackPayloadKey）。
-      // 轨迹文件可能不小，但它就是本机数据的一部分，故选了设置就带上。
       var trackDays = const <String, Object?>{};
       if (_expCats.contains(BackupCategory.settings)) {
         try {
@@ -193,7 +172,6 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
-  // ─── 导入 ───
 
   Future<void> _pick() async {
     final s = S.of(context);
@@ -213,7 +191,7 @@ class _BackupPageState extends State<BackupPage> {
     if (f == null) {
       switch (r.error) {
         case backup_io.BackupPickError.cancelled:
-          return; // 用户自己取消，不提示
+          return;
         case backup_io.BackupPickError.tooLarge:
           _toast(s.backupErrTooLarge);
           return;
@@ -296,8 +274,6 @@ class _BackupPageState extends State<BackupPage> {
     var days = 0;
     try {
       res = await applyBackup(data, cats);
-      // 轨迹拼在设置分组里：本次勾了设置、且备份确实带了轨迹才写回。
-      // 以「天」为单位合并（见 TrackLogStore.importRawDays），不动本地其它天。
       if (cats.contains(BackupCategory.settings) && data.trackDays.isNotEmpty) {
         try {
           days = await backup_io.applyTrackDays(data.trackDays);
@@ -348,7 +324,6 @@ class _BackupPageState extends State<BackupPage> {
     if (act == 'quit') await exitApplication();
   }
 
-  // ─── 小组件 ───
 
   Widget _catRow({
     required S s,
@@ -446,10 +421,7 @@ class _BackupPageState extends State<BackupPage> {
     );
   }
 
-  // ─── 云端 ───
 
-  /// 把当前勾选的这几组传到云端。**不带历史轨迹**：轨迹在「云同步」里
-  /// 按天单独存，塞进备份会让一份文件变成几十兆，且两边删不干净。
   Future<void> _cloudUpload() async {
     final s = S.of(context);
     if (!st.syncReady) {
@@ -494,7 +466,6 @@ class _BackupPageState extends State<BackupPage> {
     _toast(code.isEmpty ? s.backupCloudDone : '${s.backupCloudFailed}（$code）');
   }
 
-  /// 从云端取一份回来：与文件、剪贴板两条路一样，先出预览，确认后才覆盖。
   Future<void> _cloudRestore() async {
     final s = S.of(context);
     if (!st.syncReady) {
@@ -514,7 +485,6 @@ class _BackupPageState extends State<BackupPage> {
     }
     final pick = await showModalBottomSheet<String>(
       context: context,
-      // 面板自己给底色（不透明），别让材质开着时半透明地透出下面
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: BoxDecoration(
@@ -595,8 +565,6 @@ class _BackupPageState extends State<BackupPage> {
     final all = _expCats.length == kBackupGroups.length;
     return SettingsPageShell(
       guideId: 'backup',
-      // state 必须给：外壳靠它读写「引导已读」，只给 guideId 卡片会**静默不出现**
-      // （tool/check_guides.py 把这条钉住了）
       state: st,
       title: s.backupTitle,
       subtitle: s.backupSubtitle,
@@ -616,7 +584,6 @@ class _BackupPageState extends State<BackupPage> {
           ),
           const SizedBox(height: 16),
 
-          // ─── 导出 ───
           SettingsSectionCard(
             title: s.backupExport,
             subtitle: s.backupExportDesc,
@@ -643,7 +610,6 @@ class _BackupPageState extends State<BackupPage> {
                   s: s,
                   title: _catName(s, spec.id),
                   desc: _catDesc(s, spec.id),
-                  // 设置分组把「历史轨迹」的天数一并计入，与实际导出内容一致
                   count: (_counts[spec.id] ?? 0) +
                       (spec.id == BackupCategory.settings
                           ? _trackDayCount
@@ -658,8 +624,6 @@ class _BackupPageState extends State<BackupPage> {
                     }
                   }),
                 ),
-              // 勾了设置又真有轨迹时，明说「这份备份会带上 N 天轨迹」——
-              // 轨迹是文件数据，用户看不到它在偏好列表里，不讲清楚会以为没备
               if (_expCats.contains(BackupCategory.settings) &&
                   _trackDayCount > 0)
                 _tip(
@@ -693,7 +657,6 @@ class _BackupPageState extends State<BackupPage> {
           ),
           const SizedBox(height: 16),
 
-          // ─── 导入 ───
           SettingsSectionCard(
             title: s.backupImport,
             subtitle: s.backupImportDesc,
@@ -746,7 +709,6 @@ class _BackupPageState extends State<BackupPage> {
           ),
           const SizedBox(height: 16),
 
-          // ─── 云端 ───
           SettingsSectionCard(
             title: s.backupCloud,
             subtitle: st.syncReady ? null : s.syncNeedLogin,
@@ -797,7 +759,6 @@ class _BackupPageState extends State<BackupPage> {
     );
   }
 
-  /// 导入预览：来源信息 + 各组条数 + 「导入所选」
   List<Widget> _preview(S s, BackupData data) {
     final stamp = data.exportedAt?.toLocal();
     final meta = <String>[
@@ -828,7 +789,6 @@ class _BackupPageState extends State<BackupPage> {
                 style: ts(10, c: C.orange, h: 1.4),
               ),
             ],
-            // 备份里带了几天轨迹：导入前就告诉用户，免得以为只有偏好
             if (data.trackDays.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(
@@ -888,8 +848,6 @@ class _BackupPageState extends State<BackupPage> {
       case BackupCategory.honors:
         return s.backupCatHonors;
       case BackupCategory.theme:
-        // 复用主题页自己的文案：同一件事在两处用同一个词，用户才不会以为
-        // 「主题」与「界面自定义」是两样东西。
         return s.themeTitle;
     }
   }
@@ -913,8 +871,6 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
-  /// 时间显示：不引 intl 的 DateFormat（这里只是给人看的参考值），
-  /// 固定 `YYYY-MM-DD HH:MM` 反而在任何语言下都读得懂。
   String _fmtTime(DateTime t) {
     String two(int v) => v.toString().padLeft(2, '0');
     return '${t.year}-${two(t.month)}-${two(t.day)} '

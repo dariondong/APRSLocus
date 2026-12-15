@@ -1,10 +1,5 @@
-/// WLAN / Icom LAN 的连接设置（平台中立，Web 也能引用）。
-///
-/// 这里只放**数据与校验**：真正的 UDP 实现在 `icom_lan_session.dart`
-/// （仅 `dart:io` 平台可用），适配层在 `icom_lan_io.dart`。
 library;
 
-/// WLAN / Wi-Fi / Icom LAN 支持的电台型号。
 enum WlanRadioModel {
   ic705(
     id: 'IC-705',
@@ -59,9 +54,6 @@ enum WlanRadioModel {
   String get defaultCivHex =>
       '0x${defaultCivAddress.toRadixString(16).toUpperCase()}';
 
-  /// 本地化的型号描述（`description` 仍是中文基准；l10n 层用这里的映射）。
-  ///
-  /// 键名与 `tool/add_icom_wlan_l10n.py` 里的 DATA 一致。
   String get descKey => switch (this) {
         WlanRadioModel.ic705 => 'modelIc705Desc',
         WlanRadioModel.ic9700 => 'modelIc9700Desc',
@@ -70,8 +62,6 @@ enum WlanRadioModel {
         WlanRadioModel.custom => 'modelCustomDesc',
       };
 
-  /// 型号预置在界面上的显示名（中文基准 `displayName` 之外的本地化名）。
-  /// 返回 null 表示沿用 `displayName`（Icom 官方型号名本就跨语言一致）。
   String? get nameKey => switch (this) {
         WlanRadioModel.custom => 'modelCustomName',
         _ => null,
@@ -87,7 +77,6 @@ enum WlanRadioModel {
   }
 }
 
-/// 会话配置。
 class IcomLanConfig {
   const IcomLanConfig({
     required this.host,
@@ -103,49 +92,31 @@ class IcomLanConfig {
     this.passwordMaxLength = 16,
   });
 
-  /// 发射后置延迟默认值（ms）。
-  ///
-  /// WLAN 直连时音频包按实时节奏送进电台，电台自己的抖动缓冲还会再压一段；
-  /// 最后一个音频包刚发完就松开 PTT，缓冲里剩下的报尾就没机会发出去 ——
-  /// 对方收到的是缺尾的帧，校验不过，等于整条报文丢了。这段延迟把
-  /// 「音频发完」到「松 PTT」之间留出时间，让报尾真正上完空中。
   static const int defaultPostTxDelayMs = 200;
 
-  /// 发射后置延迟上限（ms）。
   static const int maxPostTxDelayMs = 2000;
 
-  /// 电台 IP（局域网地址）。
   final String host;
 
-  /// 控制端口；CI-V 与音频使用 controlPort+1 / controlPort+2。
   final int controlPort;
 
-  /// 电台里配置的 Network User 名（明文，发送前用 passCode 编码）。
   final String username;
 
-  /// 电台里配置的 Network User 密码。
   final String password;
 
-  /// 客户端名（电台用它区分"自己的流"和"别人的流"）。
   final String clientName;
 
-  /// 电台型号预置。
   final WlanRadioModel model;
 
-  /// 电台 CI-V 地址（随型号预置自动填入，也可手动修改）。
   final int radioCivAddress;
 
-  /// 本机 CI-V 地址（默认 0xE0）。
   final int controllerCivAddress;
 
-  /// 音频发完后继续发射的时间（ms），用来把报尾送完整（见
-  /// [defaultPostTxDelayMs]）。0 = 只要固定的 60 ms 尾部静音。
   final int postTxDelayMs;
 
   final int usernameMaxLength;
   final int passwordMaxLength;
 
-  /// 校验配置；返回 null 表示合法，否则返回可直接展示的错误描述。
   String? validate() {
     if (host.trim().isEmpty) return '电台 IP 不能为空';
     if (controlPort <= 0 || controlPort > 0xffff - 2) {

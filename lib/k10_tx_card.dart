@@ -25,10 +25,6 @@ String _rfBlockTextTop(S s, K10RfBlocker b) => switch (b) {
   K10RfBlocker.uncertain => s.rfBlockUncertain,
 };
 
-/// K10 主页上的「发射与位置」卡：手动发信标 / 短信、自动发射开关、手机喂位置。
-///
-/// 这些原来藏在「电台 APRS 设置」子页的最后，要发一次得点进子页再展开。
-/// 发射是高频动作，放到设备主页；APRS 设置子页只留电台配置。
 class K10TxCard extends StatefulWidget {
   final AppState state;
   const K10TxCard({super.key, required this.state});
@@ -130,7 +126,6 @@ class _K10TxCardState extends State<K10TxCard> {
     }
   }
 
-  /// 射频发射授权：交给全局同意书（app.dart 负责显示），同意后继续。
   void _withRfConsent(Future<void> Function() action) {
     void start() => unawaited(action());
     if (!st.ensureRfConsent(start)) return;
@@ -237,7 +232,6 @@ class _K10TxCardState extends State<K10TxCard> {
     });
   }
 
-  /// 手机位置 → 电台（喂位置）：K10 自己的屏幕/菜单里就能看到当前位置。
   Future<void> _feedPosition() async {
     final snapshot = _snapshot;
     final s = S.of(context);
@@ -438,7 +432,6 @@ class _K10TxCardState extends State<K10TxCard> {
   }
 }
 
-/// K10 互联模式卡：电台主导（推荐）/ App 主导（实验）。
 class K10InteropCard extends StatefulWidget {
   final AppState state;
   const K10InteropCard({super.key, required this.state});

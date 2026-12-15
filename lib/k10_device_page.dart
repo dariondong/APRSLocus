@@ -16,7 +16,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 泉盛 UV-K10 Pro 的 APRS 接收与设置入口。
 class K10DevicePage extends StatefulWidget {
   final AppState state;
   const K10DevicePage({super.key, required this.state});

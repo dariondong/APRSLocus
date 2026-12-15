@@ -8,12 +8,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── APRS-IS 这条链路的卡 ───
-///
-/// 与 `AcnCards`（lib/acn_cards.dart）一一对应：开关、连接状态、地址、端口、
-/// passcode、发射圆点、WebSocket 地址，一张卡说清一条 TCP 登录。
-/// 「设置 → 服务器」一级只摆两条链路的入口，这张卡落在 APRS-IS 自己那一页
-/// （`AprsIsServerPage`），另一条链路在 `AcnLinkPage`。
 class AprsIsCards extends StatefulWidget {
   final AppState state;
   const AprsIsCards({super.key, required this.state});
@@ -25,21 +19,17 @@ class AprsIsCards extends StatefulWidget {
 class _AprsIsCardsState extends State<AprsIsCards> {
   late final TextEditingController _server;
 
-  /// 服务器输入框的焦点：**离开时**把这次连的地址记进历史（见 lib/input_history.dart）。
   final _serverFocus = FocusNode();
   late final TextEditingController _port;
   late final TextEditingController _ws;
   late final TextEditingController _pass;
 
-  /// 保存进页面时的值：只用来判断「改过了、要重连」，不参与连接
   late final String _origServer;
   late final int _origPort;
   late final String _origPass;
   late final String? _origWs;
   bool _configDirty = false;
 
-  /// 落盘防抖：地址是一个字一个字敲出来的，每敲一下就写一遍整份偏好没必要；
-  /// 但**必须**写 —— 只改内存里的 `aprs.server` 的话，退出页面就丢了。
   Timer? _saveTimer;
 
   AppState get st => widget.state;
@@ -70,16 +60,11 @@ class _AprsIsCardsState extends State<AprsIsCards> {
     super.dispose();
   }
 
-  /// 输入框失焦时把这次填的地址记进历史（`onChanged` 里记就会变成逐字母的记录）。
   void _onServerFocus() {
     if (_serverFocus.hasFocus) return;
     st.rememberInput(InputHistory.server, _server.text);
   }
 
-  /// 从历史里挑一台：写回输入框与配置。
-  ///
-  /// 程序赋值不会触发 `onChanged`，所以配置与「配置已改」提示要在这里补上一遍，
-  /// 否则挑完历史后页面还以为什么都没改。
   void _pickServer(String v) {
     _server.text = v;
     st.aprs.server = v.trim();
@@ -88,8 +73,6 @@ class _AprsIsCardsState extends State<AprsIsCards> {
     setState(() {});
   }
 
-  /// 改完参数就把当前值写进偏好（防抖 400ms）。以前这里只改内存、不落盘，
-  /// 表现就是「服务器地址填了、退出再进来又是空的」。
   void _save() {
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 400), st.persist);
@@ -113,7 +96,6 @@ class _AprsIsCardsState extends State<AprsIsCards> {
     );
   }
 
-  /// 这张链路卡：连接状态 → 服务器参数 → 配置变更提示。
   Widget _linkCard(BuildContext context) {
     return SettingsSectionCard(
       title: S.of(context).connectionCard2,
@@ -121,7 +103,6 @@ class _AprsIsCardsState extends State<AprsIsCards> {
       icon: Icons.dns_rounded,
       color: C.purple,
       children: [
-        // 这条链路的开关就摆在自己卡里，与 APRSNETCN 那一张一个口径。
         SettingsSwitch(
           S.of(context).dataSourceAprsIs,
           value: st.aprsIsOn,
@@ -140,8 +121,6 @@ class _AprsIsCardsState extends State<AprsIsCards> {
           _save();
         }),
         _passcodeInput(),
-        // 位置与状态报文那一行只在「高级连接通道设置」打开时出现：关着时
-        // 位置一律发往所有已启用且连上的链路，这一行勾了也不起作用。
         if (st.advChannels)
           SettingsTxPick(
             S.of(context).txKindPosition,
@@ -204,15 +183,6 @@ class _AprsIsCardsState extends State<AprsIsCards> {
     );
   }
 
-  /// 服务器地址输入（没填时给「未配置」徽标 + 一句原因）。
-  ///
-  /// 用户要求：没有配置服务器时要点出**连不上的原因**并提示去配置，与 Passcode
-  /// 填 -1 的验证提示一个口径。服务器这一项空了以后，点多少次「连接」都不会成功，
-  /// 而空输入框自己看不出这件事。
-  ///
-  /// 挂在 ValueListenableBuilder 上是为了让徽标与这句话**逐字**跟着输入走：
-  /// `_checkConfigDirty()` 只在「脏」翻转时才 setState（把原本就有的地址删空时
-  /// 它不翻），跟着它刷会留下一个过期的徽标。
   Widget _serverInput() {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: _server,
@@ -229,7 +199,6 @@ class _AprsIsCardsState extends State<AprsIsCards> {
               _checkConfigDirty();
               _save();
             },
-            // 「最近连过的服务器」：地址是一串不短的域名，重敲一遍最容易出错
             trailing: st.serverHistory.isEmpty
                 ? null
                 : HistoryButton(
@@ -259,7 +228,6 @@ class _AprsIsCardsState extends State<AprsIsCards> {
     );
   }
 
-  /// Passcode 输入（未验证时醒目提示）
   Widget _passcodeInput() {
     final isDefault = _pass.text.trim().isEmpty || _pass.text.trim() == '-1';
     return Container(
@@ -311,10 +279,6 @@ class _AprsIsCardsState extends State<AprsIsCards> {
   }
 }
 
-/// ─── APRS-IS 的整页 ───
-///
-/// 卡本身在 `AprsIsCards`：「设置 → 服务器」一级两条链路各是一个入口，
-/// 点进来就是这一页。与 `AcnLinkPage`（lib/acn_link_page.dart）一一对应。
 class AprsIsServerPage extends StatelessWidget {
   final AppState state;
   const AprsIsServerPage({super.key, required this.state});

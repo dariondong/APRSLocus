@@ -13,16 +13,6 @@ import 'tnc.dart';
 import 'tnc_framing.dart';
 import 'widgets.dart';
 
-/// ─── TNC 设备与参数（设备页的子页）───
-///
-/// 从原「设备页」拆出来，只保留**需要动手改**的东西：
-///   ① 设备绑定 / 连接 / 重启（含扫描已配对设备）
-///   ② TNC 初始化串（新增：等价 APRSdroid 的 `kiss.init`）
-///   ③ KISS 参数（TxDelay/P/SlotTime/TxTail/FullDuplex/信道/帧长/中继）
-///   ④ 射频行为（射频信标 / 自动 ACK / 自动重连）
-///   ⑤ 发射自检（新增：把「能收不能发」拆成可判断的结论）
-///
-/// 「当前通不通」「日志」不在这里 —— 那些在概览页，避免调参时反复滚屏。
 class TncDevicePage extends StatefulWidget {
   final AppState state;
   const TncDevicePage({super.key, required this.state});
@@ -45,12 +35,8 @@ class _TncDevicePageState extends State<TncDevicePage> {
   late final TextEditingController _initString;
   late final TextEditingController _initDelay;
 
-  /// 串口线速（bd）。只对 USB-OTG / 桌面串口有意义 ——
-  /// 蓝牙 SPP 没有波特率概念，所以绑的是蓝牙设备时这一项会被忽略。
   late final TextEditingController _baud;
 
-  /// 串口线速框的焦点：`onEditingComplete` 只在回车时触发，失焦不触发 ——
-  /// 改完随手点别处会什么都没存（issue #22-1 同款）。
   late final FocusNode _baudFocus;
 
   bool _scanning = false;
@@ -118,20 +104,16 @@ class _TncDevicePageState extends State<TncDevicePage> {
     );
   }
 
-  /// 是否桌面串口场景（决定要不要显示「发射串口」选择器）。
   bool get _desktopSerial =>
       defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.linux ||
       defaultTargetPlatform == TargetPlatform.macOS;
 
-  /// 可枚举到的串口列表（选发射串口时用）。
   List<TncDevice> _serials = const [];
 
   Future<void> _loadSerials() async {
     if (!_desktopSerial) return;
     try {
-      // 走 TncLink.scan()（= 平台传输层的 listDevices）而不是自己枚举：
-      // 桌面串口的枚举方式（PowerShell CIM / mode）已经在那里实现好了。
       await tnc.scan();
       if (!mounted) return;
       setState(() => _serials = tnc.devices.where((d) => d.needsBaud).toList());
@@ -147,9 +129,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     return id;
   }
 
-  /// 选发射串口：选项 = 「与接收同一个」+ 当前枚举到的串口（issue #14）。
-  ///
-  /// 每次打开都重新枚举 —— USB 转串口线常常是「先插上、再进设置」。
   Future<void> _pickTxSerial(S s) async {
     await _loadSerials();
     if (!mounted) return;
@@ -217,7 +196,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
   int _intOf(TextEditingController c, int fallback) =>
       int.tryParse(c.text.trim()) ?? fallback;
 
-  /// 把界面上的输入收集回 config 并持久化
   Future<void> _collect() async {
     final c = tnc.config;
     c.txDelayMs = _intOf(_txDelay, c.txDelayMs).clamp(0, 2550);
@@ -265,8 +243,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     }
     if (tnc.config.framing == TncFramingMode.ax25Hdlc ||
         tnc.config.framing == TncFramingMode.textAprs) {
-      // 原始 HDLC / 文本 APRS 都没有 KISS 参数可下发；这里只把串口/设备设置
-      // 重新应用。
       if (tnc.device?.needsBaud == true) {
         await tnc.disconnect();
         await tnc.connect();
@@ -276,9 +252,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
       return;
     }
     tnc.applyKiss();
-    // 串口线速改了要重开链路才生效（KISS 参数帧走的是同一条串口，
-    // 但波特率是打开设备时定的）—— 否则用户会以为「设了没反应」。
-    // 蓝牙没有波特率概念，不必重连。
     if (tnc.device?.needsBaud == true) {
       await tnc.disconnect();
       await tnc.connect();
@@ -289,7 +262,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
 
   Future<void> _scan() async {
     setState(() => _scanning = true);
-    // Android 12+ 需要运行时蓝牙权限；先请求再扫描，否则列表恒为空
     if (!await tnc.requestPermissions()) {
       if (mounted) {
         setState(() => _scanning = false);
@@ -318,14 +290,9 @@ class _TncDevicePageState extends State<TncDevicePage> {
         _toast(S.of(context).tncNeedPermission, color: C.red);
         return;
       }
-      // 设备冲突守卫必须在 connect **之前**：设备页是直接调 tnc.connect()
-      // 的，绕过了 AppState 的自动连接路径，那里的守卫到这里不生效。
       await st.guardDeviceConnect(AppState.srcTnc);
       await _collect();
       final ok = await tnc.connect();
-      // 把结果记回 AppState（_linkUp 表 + 来源启用）。
-      // 不能直接写 `connected = true` —— 那只维持到下一次重算，
-      // 之后又会因为 _linkUp 里没有 tnc 而变回 false（＝显示未连接）。
       st.adoptDeviceLink(AppState.srcTnc, ok);
       if (ok) {
         st.setConnStatus(ConnPhase.tncConnected,
@@ -368,7 +335,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     }
   }
 
-  /// 发射自检：把「能收不能发」拆成可判断的结论
   Future<void> _txSelfTest() async {
     final s = S.of(context);
     await _collect();
@@ -410,7 +376,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     );
   }
 
-  /// ① 设备绑定与连接
   Widget _bindCard(S s) {
     final statusValue = tnc.connected
         ? '${_statusText(s)} · ${s.tncStats('${tnc.rxFrames}', '${tnc.txFrames}')}'
@@ -421,8 +386,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
       icon: Icons.bluetooth_rounded,
       color: C.indigo,
       children: [
-        // 冲突警告置顶：两条链路指向同一台设备时先把话说清楚，
-        // 否则用户只会看到「TNC 收到了了但收不到」而不知道是自己的配置造成的。
         if (st.tncPkwdwplConflict)
           SettingsHint('${s.deviceConflictTitle}：${s.deviceConflictDesc}',
               color: C.red),
@@ -541,12 +504,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     final s = S.of(context);
     final selected = tnc.device?.id == d.id;
     final isK10 = '${d.name} ${d.id}'.toUpperCase().contains('K10');
-    // 该设备已被 PKWDWPL 绑定？两条链路连同一台设备会瓜分接收字节流，
-    // 症状是「TNC 能发不能收」—— 所以只在 PKWDWPL **还连着**时才不允许重复绑定。
-    //
-    // PKWDWPL 已经断开时不再拦（issue #42）：同一台电台只有一根线，用户关掉
-    // PKWDWPL 想改用 TNC，点一下这台设备就把绑定接管过来 —— 不必先跑回
-    // PKWDWPL 页点「解除绑定」。
     final owner = selected ? null : st.deviceBoundBy(d.id);
     final usedByPkwdwpl = owner == AppState.srcPkwdwpl;
     final pkwdwplBusy = usedByPkwdwpl && st.pkwdwpl.connected;
@@ -554,7 +511,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
       onTap: pkwdwplBusy
           ? null
           : () async {
-              // 对方已断开：先把绑定挪过来（对方还连着时上面已把 onTap 置空）。
               st.takeOverDeviceBinding(AppState.srcTnc, d);
               tnc.bind(d);
               if (mounted) setState(() {});
@@ -570,8 +526,8 @@ class _TncDevicePageState extends State<TncDevicePage> {
             d.isUsb
                 ? Icons.usb_rounded
                 : (d.isBle
-                    ? Icons.bluetooth_connected_rounded // BLE（RT-950 Pro 走这条）
-                    : Icons.bluetooth_rounded), // 经典 SPP
+                    ? Icons.bluetooth_connected_rounded
+                    : Icons.bluetooth_rounded),
             size: 16,
             color: pkwdwplBusy
                 ? C.greyLight
@@ -583,8 +539,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                    // 同名设备必须能看出协议差别：RT-950 Pro 的 BLE 与经典
-                    // SPP 是同一个 MAC、同一个名字，选错必报 read failed -1
                     d.isBle
                         ? '${d.label}  [BLE${isK10 ? ' · K10 Pro' : ''}]'
                         : (d.isBluetooth ? '${d.label}  [SPP]' : d.label),
@@ -608,10 +562,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     );
   }
 
-  /// ② TNC 初始化串（等价 APRSdroid 的 `kiss.init`）
-  ///
-  /// 这是「能收不能发」最值得先试的一招：不少蓝牙/串口 TNC 模块上电停在
-  /// 命令模式，必须先收到 `KISS ON`/`RESTART` 才会进入 KISS 转发。
   Widget _initCard(S s) {
     return SettingsFold(
       title: s.tncInitTitle,
@@ -653,13 +603,10 @@ class _TncDevicePageState extends State<TncDevicePage> {
         SettingsInput(s.tncInitDelay, _initDelay,
             tip: s.tncInitDelayTip,
             onChanged: (_) => unawaited(_collect())),
-        // 串口线速：只对 USB-OTG / 桌面串口有意义（蓝牙 SPP 无此概念）
         SettingsInput(s.tncSerialBaud, _baud,
             tip: s.tncSerialBaudTip,
             focusNode: _baudFocus,
             onEditingComplete: () => unawaited(_collect())),
-        // 发射串口（issue #14）：默认与接收同一个。Windows 的 COM 口是独占
-        // 设备，而不少用户是一个口收、另一个口发 —— 只在桌面串口场景显示。
         if (_desktopSerial)
           SettingsNavRow(
             title: s.tncTxSerial,
@@ -704,7 +651,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     );
   }
 
-  /// ③ KISS 参数
   Widget _kissCard(S s) {
     return SettingsFold(
       title: s.kissParamsTitle,
@@ -714,7 +660,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
       open: _kissOpen,
       onToggle: () => setState(() => _kissOpen = !_kissOpen),
       children: [
-        // 默认不下发：APRSdroid 也是默认不发，避免用错误的参数覆盖 TNC 配置
         SettingsSwitch(s.tncPushParams, value: tnc.config.pushKissParams,
             color: C.cyan, onChanged: (v) async {
           tnc.config.pushKissParams = v;
@@ -802,7 +747,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     );
   }
 
-  /// ④ 发射自检：把「能收不能发」拆成可判断的结论
   Widget _txTestCard(S s) {
     return SettingsSectionCard(
       title: s.tncTxTestTitle,
@@ -854,8 +798,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     );
   }
 
-  /// 开关「射频信标」：先过用户协议 V2.0 附件一第二项（射频信标发射）。
-  /// 同意书签完会回到这里把开关真的打开（[AppState.ensureRfConsent] 的回调）。
   Future<void> _setRfBeacon(bool v) async {
     if (v && !st.ensureRfConsent(() => unawaited(_setRfBeacon(true)))) return;
     tnc.config.rfBeacon = v;
@@ -864,7 +806,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
     if (mounted) setState(() {});
   }
 
-  /// ⑤ 射频行为
   Widget _rfCard(S s) {
     return SettingsSectionCard(
       title: s.tncMsgTitle,

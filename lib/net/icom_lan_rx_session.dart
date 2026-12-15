@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// See LICENSING.md: this file is additionally available under GPL-2.0-or-later.
 
 library;
 
@@ -25,7 +23,6 @@ import 'icom_lan_tracked_packet_store.dart';
 import 'icom_lan_tx_audio_packetizer.dart';
 import 'icom_lan_udp_channel.dart' hide IcomLanDatagramSocket;
 
-/// 会话对外回调。
 class IcomLanCallbacks {
   const IcomLanCallbacks({
     this.onStateChanged,
@@ -69,10 +66,6 @@ class _ChannelRuntime {
   DateTime lastReceived = DateTime.now();
 }
 
-/// IC-705 LAN 会话核心运行时（对应 mod 的 `session/Ic705RxSession.kt`）。
-///
-/// 整合 P0 类型/策略/任务注册表、P1 追踪存储/音频接收重排/发射分片、
-/// P2 故障安全 PTT 状态机与 P3 UDP 传输通道。
 class IcomLanRxSession implements IcomLanRadioSession {
   IcomLanRxSession({
     required this.config,
@@ -105,8 +98,6 @@ class IcomLanRxSession implements IcomLanRadioSession {
   final Future<IcomLanDatagramSocket> Function(int localPort)?
       _legacySocketFactory;
 
-  /// 电台 Wi-Fi 的本地 IPv4（issue #35）：非空时把所有 UDP 套接字**按此地址
-  /// 绑定**，使电台流量从 Wi-Fi 出去。默认 null = 绑 `0.0.0.0`（旧行为）。
   final InternetAddress? _localBindAddress;
   final Random _random;
   final int Function() _monotonicMillis;
@@ -278,8 +269,6 @@ class IcomLanRxSession implements IcomLanRadioSession {
         } else {
           final channel = IcomLanUdpChannel(
             role: role,
-            // issue #35：电台 Wi-Fi 的本地 IPv4 非空时按它绑定，让电台报文
-            // 从 Wi-Fi 出去、不与默认上网通道（移动数据）抢路由。
             localAddress: IcomLanSocketAddress(
               _localBindAddress ?? InternetAddress.anyIPv4,
               port,
@@ -296,7 +285,6 @@ class IcomLanRxSession implements IcomLanRadioSession {
         );
       }
 
-      // Initialize audio receiver for audio channel
       final audioRuntime = _channels[IcomLanChannelRole.audio]!;
       _ensureAudioReceiver(audioRuntime.localId);
 
@@ -958,7 +946,6 @@ class IcomLanRxSession implements IcomLanRadioSession {
     return true;
   }
 
-  /// 发送 PCM 音频并等待发射流程完成。
   Future<String?> transmitPcm(
     Uint8List pcm16le, {
     int sampleRate = IcomLanAudioCodec.sampleRateHz,
@@ -1002,10 +989,6 @@ class IcomLanRxSession implements IcomLanRadioSession {
           packetizer.packetize(
         samples,
         sampleRateHz: sampleRate,
-        // 尾部静音 = 固定 60 ms 防截尾 + 用户配的后置发射延迟。
-        // 延迟做在音频里而不是「发完再 sleep」：整段音频是按实时节奏
-        // 一包一包送进电台的，多送一段静音就等于把松 PTT 的时刻往后推，
-        // 同时让电台的抖动缓冲一直有数据可放（电台不会在缓冲见底时先静音）。
         trailingSilenceMs:
             IcomLanTxAudioPacketizer.defaultTrailingSilenceMs +
                 config.postTxDelayMs.clamp(0, IcomLanConfig.maxPostTxDelayMs),
@@ -1036,13 +1019,11 @@ class IcomLanRxSession implements IcomLanRadioSession {
     return null;
   }
 
-  /// 取消当前正在进行的发射。
   void cancelTransmit() {
     _txCancelled = true;
     _pttStateMachine.forceRelease('发射已被取消');
   }
 
-  /// 兼容旧版 play(pcm) 方法。
   void play(Uint8List pcm) => transmitAudio(pcm);
 }
 
@@ -1079,7 +1060,6 @@ class _PttActionsImpl implements IcomLanPttActions {
   }
 }
 
-/// 将旧版 [IcomLanDatagramSocket] 适配为 [IcomLanDatagramChannel]。
 class _LegacyAdaptedChannel implements IcomLanDatagramChannel {
   _LegacyAdaptedChannel({
     required this.role,

@@ -7,20 +7,7 @@ import 'theme.dart';
 import 'web_embed.dart';
 import 'widgets.dart';
 
-/// 黄岩岛彩蛋（隐藏台站）。
-///
-/// 台站列表**正常翻是翻不到的** —— 这条台站从不进 `AppState.stations`，
-/// 只有搜索框命中「黄岩岛 / BS7H / 黄岩」等关键词时，才临时拼一条合成台站
-/// 混入结果（见 [isHuangyanQuery] / [huangyanStation]）。所以它既不会污染
-/// 台站统计、也不会出现在地图上，只有主动搜索的人才会碰到。
-///
-/// 命中后走的是**标准台站面板**（StationDetail）：复制坐标、查看地图、
-/// 导航、QRZ / aprs.fi 一应俱全；面板顶部另加一张「黄岩岛」介绍卡，
-/// 用内嵌网页渲染地理与历史由来（[huangyanIntroHtml]，复用 [WebEmbed]）。
 
-/// 触发彩蛋的搜索词（小写比较，命中任意一个即注入）。
-///
-/// 覆盖简繁中文、拼音、呼号与英文名，避免用户「换种写法就搜不到」。
 const List<String> huangyanKeywords = [
   '黄岩岛',
   '黃岩島',
@@ -32,21 +19,14 @@ const List<String> huangyanKeywords = [
   '民主礁',
 ];
 
-/// 是否命中黄岩岛彩蛋搜索词。
 bool isHuangyanQuery(String query) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return false;
   return huangyanKeywords.any(q.contains);
 }
 
-/// 该呼号是否为黄岩岛彩蛋台站（面板据此追加介绍卡）。
 bool isHuangyanCall(String call) => call.toUpperCase() == 'BS7H';
 
-/// 合成一条「黄岩岛」台站。
-///
-/// 呼号 BS7H 是黄岩岛的业余无线电 DXCC 实体前缀（1995 年由中外爱好者
-/// 联合远征首次启用）。位置用岛屿中心经纬度；符号取 HF 网关（`&`），
-/// 与「远海 HF 远征台」的定位一致。
 Station huangyanStation(AppLocalizations s) => Station(
   call: 'BS7H',
   symbol: '&',
@@ -60,12 +40,6 @@ Station huangyanStation(AppLocalizations s) => Station(
   toCall: 'APRS',
 );
 
-/// 黄岩岛介绍卡（放在标准台站面板里）：标题 + 说明 + 打开介绍页。
-///
-/// **刻意不在面板里内嵌网页**：面板本体是 `SingleChildScrollView`，而 WebView
-/// 是平台视图，会自己吃掉竖向滑动 —— 手指落在网页上，面板就滑不动了（网页
-/// 也只在 300px 小窗里，两头别扭）。所以这里只放一个入口，点开走独立的
-/// [HuangyanIntroPage] 整页渲染，网页自己占满一屏、原生滚动。
 class HuangyanIntroCard extends StatelessWidget {
   const HuangyanIntroCard({super.key});
 
@@ -124,10 +98,6 @@ class HuangyanIntroCard extends StatelessWidget {
   }
 }
 
-/// 黄岩岛介绍**整页**：内嵌网页占满一屏，可自由上下滚动。
-///
-/// 页面级挂载是为了绕开「WebView 在滚动列表里吃掉手势」的老问题；不支持
-/// 内嵌网页的平台直接原生分段渲染，保证任何平台都看得到、也都滑得动。
 class HuangyanIntroPage extends StatelessWidget {
   const HuangyanIntroPage({super.key});
 
@@ -176,7 +146,6 @@ class HuangyanIntroPage extends StatelessWidget {
   }
 }
 
-/// 无内嵌网页能力时的原生兜底：与网页同源文案，分段展示（可滚动）。
 Widget _nativeIntro(AppLocalizations s) {
   Widget head(String t) => Padding(
     padding: const EdgeInsets.only(top: 12),
@@ -217,15 +186,9 @@ Widget _nativeIntro(AppLocalizations s) {
   );
 }
 
-/// 介绍页的 data URI（内嵌 HTML，Content-Type 显式声明以免中文乱码）。
 String huangyanIntroUrl(AppLocalizations s) =>
     'data:text/html;charset=utf-8,${Uri.encodeComponent(huangyanIntroHtml(s))}';
 
-/// 黄岩岛介绍网页（HTML）。
-///
-/// 用自包含的 HTML 渲染「地理 + 历史由来」，随界面语言切换文案（[s] 即当前
-/// 语言）。配色直接取主题 token（[C] 已按深浅色适配），故本函数不依赖
-/// `BuildContext`，可在任何地方生成。
 String huangyanIntroHtml(AppLocalizations s) {
   String hex(Color c) {
     final r = (c.r * 255).round().clamp(0, 255);

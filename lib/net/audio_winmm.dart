@@ -1,19 +1,3 @@
-/// Windows 实时音频后端：`dart:ffi` 直调 winmm（waveIn / waveOut）
-///
-/// 为什么不用第三方音频插件：本项目依赖极少（见 pubspec.yaml），而 winmm 是
-/// 系统自带、随 Windows 一起提供的老牌 API，`dart:ffi` 又是 SDK 内置能力 ——
-/// 不引入任何依赖即可拿到 16 位 PCM 采集与播放，正好满足 AFSK 的需要。
-///
-/// 设计要点：
-///   * **不用回调**（CALLBACK_FUNCTION）：Win32 音频回调来自驱动线程，
-///     跨线程进 Dart isolate 有额外的同步与阻塞风险；这里用 CALLBACK_NULL +
-///     `Timer.periodic` 轮询 buffer 的 WHDR_DONE 标志，全部逻辑留在 Dart 主
-///     isolate，行为确定、易排查（代价是最多 ~15ms 的额外延迟，对 1200bd
-///     数据（每比特 0.83ms、整包 1s+）完全可忽略）。
-///   * 采集用 4 个 1024 样本（约 46ms）的循环缓冲；播放按「一包一次」
-///     分配缓冲，播完即释放 —— APRS 发射是突发而非连续流。
-///   * 所有 Win32 调用都检查返回码并转成可读文字，失败时如实报错（不会
-///     静默不工作）。
 library;
 
 import 'dart:async';
@@ -22,10 +6,7 @@ import 'dart:typed_data';
 
 import 'audio_base.dart';
 
-// ─── Win32 结构体 ───
 
-/// WAVEFORMATEX（mmreg.h）。注意头文件把它 pack(1)，但各字段偏移与自然
-/// 对齐一致；这里只传指针，Dart 侧多出的尾部填充无影响。
 final class _WaveFormatEx extends Struct {
   @Uint16()
   external int wFormatTag;
@@ -43,7 +24,6 @@ final class _WaveFormatEx extends Struct {
   external int cbSize;
 }
 
-/// WAVEHDR（mmeapi.h）
 final class _WaveHdr extends Struct {
   external Pointer<Uint8> lpData;
   @Uint32()
@@ -61,8 +41,6 @@ final class _WaveHdr extends Struct {
   external int reserved;
 }
 
-/// WAVEOUTCAPSW（mmeapi.h）。只需要前几项，但**必须把数组前面的字段都写上**——
-/// FFI 的字段偏移要自己对上，少一个字段读到的就是垃圾（甚至越界）。
 final class _WaveOutCapsW extends Struct {
   @Uint16()
   external int wMid;
@@ -82,7 +60,6 @@ final class _WaveOutCapsW extends Struct {
   external int dwSupport;
 }
 
-/// WAVEINCAPSW（mmeapi.h）：比输出少了 dwSupport。
 final class _WaveInCapsW extends Struct {
   @Uint16()
   external int wMid;
@@ -100,20 +77,15 @@ final class _WaveInCapsW extends Struct {
   external int wReserved1;
 }
 
-// ─── 常量 ───
-const int _waveMapper = 0xFFFFFFFF; // WAVE_MAPPER：让系统选默认设备
+const int _waveMapper = 0xFFFFFFFF;
 const int _callbackNull = 0x00000000;
 const int _whdrDone = 0x00000001;
 const int _waveFormatPcm = 1;
-const int _lptr = 0x0040; // LocalAlloc 标志（固定内存）
+const int _lptr = 0x0040;
 
-/// 采集缓冲：1024 样本 ≈ 46ms @22050Hz。4 个缓冲 ≈ 186ms 余量，
-/// 足够吸收 Dart 侧解析与 UI 刷新的抖动而不断流。
 const int _inBufSamples = 1024;
 const int _inBufCount = 4;
 
-/// winmm / kernel32 函数指针集合（**懒加载**：只有真正用到时才 dlopen，
-/// 避免在其它平台 import 本文件就加载 winmm.dll）
 class _WinmmApi {
   _WinmmApi() {
     final winmm = DynamicLibrary.open('winmm.dll');
@@ -170,8 +142,6 @@ class _WinmmApi {
     waveOutClose =
         winmm.lookupFunction<Int32 Function(IntPtr), int Function(int)>(
             'waveOutClose');
-    // 设备枚举（issue #14）：让用户在设置里选播放/采集设备，而不是只能用
-    // 系统默认。winmm 的 caps 结构里带的是**人读的设备名**。
     waveOutGetNumDevs =
         winmm.lookupFunction<Uint32 Function(), int Function()>(
             'waveOutGetNumDevs');
@@ -209,7 +179,6 @@ class _WinmmApi {
   late final int Function(int, Pointer<_WaveInCapsW>, int) waveInGetDevCaps;
 }
 
-/// 一次待播发的缓冲（要一直持有到设备播完，否则 Dart GC 后驱动读到野指针）
 class _PlayItem {
   final Pointer<_WaveHdr> hdr;
   final Pointer<Uint8> data;
@@ -260,31 +229,25 @@ class WinmmAudio implements AudioTransport {
   @override
   void Function()? onPlaybackDone;
 
-  // 采集状态
-  int _hwi = 0; // HWAVEIN（0 = 未打开）
+  int _hwi = 0;
   Pointer<Uint8> _fmtIn = nullptr;
   final List<Pointer<_WaveHdr>> _inHdrs = [];
   final List<Pointer<Uint8>> _inBufs = [];
   Timer? _inTimer;
 
-  // 播放状态
-  int _hwo = 0; // HWAVEOUT
+  int _hwo = 0;
   Pointer<Uint8> _fmtOut = nullptr;
   int _outRate = 0;
 
-  /// 用户选的播放/采集设备（[kAudioDeviceDefault] = 系统默认）。
-  /// 句柄打开时才生效 —— 设置里改完提示用户重连，与串口波特率同一口径。
   int _outDev = kAudioDeviceDefault;
   int _inDev = kAudioDeviceDefault;
 
-  /// 当前播放句柄实际用的设备（用于判断能不能复用句柄）。
   int _openedOutDev = kAudioDeviceDefault;
   final List<_PlayItem> _pending = [];
   Timer? _outTimer;
 
   bool _disposed = false;
 
-  // ─── 内存 ───
 
   Pointer<Uint8> _alloc(int bytes) {
     final p = _lib!.localAlloc(_lptr, bytes);
@@ -296,7 +259,6 @@ class WinmmAudio implements AudioTransport {
     if (p != nullptr) _lib?.localFree(p);
   }
 
-  /// 写一个 16 位单声道 PCM 的 WAVEFORMATEX
   Pointer<Uint8> _makeFormat(int sampleRate) {
     final p = _alloc(sizeOf<_WaveFormatEx>()).cast<_WaveFormatEx>();
     p.ref
@@ -310,15 +272,13 @@ class WinmmAudio implements AudioTransport {
     return p.cast<Uint8>();
   }
 
-  // ─── 能力 / 权限 ───
 
   @override
   Future<bool> get supported async => _lib != null;
 
   @override
-  Future<bool> requestPermissions() async => true; // Windows 不需要麦克风授权
+  Future<bool> requestPermissions() async => true;
 
-  // ─── 采集 ───
 
   @override
   Future<String?> startCapture({required int sampleRate}) async {
@@ -374,7 +334,6 @@ class WinmmAudio implements AudioTransport {
       return 'waveInStart: ${mmError(rc)}';
     }
     _capturing = true;
-    // CALLBACK_NULL → 用轮询取数据（见文件头注释）
     _inTimer = Timer.periodic(const Duration(milliseconds: 15), (_) => _pollInput());
     onStatus?.call('winmm 采集已启动 @${sampleRate}Hz');
     return null;
@@ -395,7 +354,6 @@ class WinmmAudio implements AudioTransport {
           final cb = onPcm;
           if (cb != null) cb(Uint8List.fromList(_inBufs[i].asTypedList(n)));
         }
-        // 交还缓冲：清标志后重新入队
         hdr.ref
           ..dwFlags = 0
           ..dwBytesRecorded = 0;
@@ -441,7 +399,6 @@ class WinmmAudio implements AudioTransport {
     _capturing = false;
   }
 
-  // ─── 播放 ───
 
   Future<String?> _ensureOut(int sampleRate) async {
     final api = _lib;
@@ -626,14 +583,6 @@ class WinmmAudio implements AudioTransport {
     return out;
   }
 
-  /// WCHAR 数组 → Dart 字符串（到第一个 NUL 为止）。
-  ///
-  /// 不用 `toDartString()`：那要求拿到的指针是 `Pointer<Utf16>`，而这里是
-  /// 结构体里的**内联数组**，只能自己按 UTF-16 码元拼。
-  /// MAXPNAMELEN = 32（mmreg.h）：与结构体里的 `@Array(32)` 必须一致。
-  ///
-  /// 不能读 `Array.length` —— 这个 Dart 版本上内联数组没有那个 getter
-  /// （CI 上一轮就是报 `The getter 'length' isn't defined for Array<Uint16>`）。
   static const int _maxPnameLen = 32;
 
   static String _wsz(Array<Uint16> a) {
@@ -655,7 +604,6 @@ class WinmmAudio implements AudioTransport {
   }
 }
 
-/// winmm 返回码 → 可读文字（供日志与界面提示）
 String mmError(int code) {
   const map = <int, String>{
     0: '成功',

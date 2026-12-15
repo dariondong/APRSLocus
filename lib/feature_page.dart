@@ -130,8 +130,6 @@ class FeaturePage extends StatelessWidget {
     );
   }
 
-  /// 小窗不依赖卫星模式：1.0 / 2.0 / 精简下也能开，
-  /// 没选卫星时显示本机链路/呼号，选了卫星就显示过境信息。
   Widget _miniCard(BuildContext context, S s) {
     return ListenableBuilder(
       listenable: SatOverlayController.instance,
@@ -151,7 +149,6 @@ class FeaturePage extends StatelessWidget {
               },
             ),
             SettingsHint(s.satMiniTip),
-            // ── 小窗显示内容：勾选要显示哪些读数（默认速度 + 发射倒计时）──
             SettingsHint(s.miniShowItemsHint),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
@@ -170,14 +167,12 @@ class FeaturePage extends StatelessWidget {
                       color: C.blue,
                       onTap: () {
                         state.toggleMiniItem(id);
-                        // 立刻推一帧，不用等下一秒的 tick
                         SatOverlayController.instance.refresh();
                       },
                     ),
                 ],
               ),
             ),
-            // ── 小窗样式：标准 / 紧凑 / 大号（原生按档改字号与宽度）──
             SettingsChoice<String>(
               s.miniStyle,
               value: state.miniStyle,
@@ -198,7 +193,6 @@ class FeaturePage extends StatelessWidget {
     );
   }
 
-  /// 小窗可选读数 id → 当前语言的名字（开关/标签都用它）。
   String _miniItemLabel(S s, String id) => switch (id) {
         'speed' => s.speed,
         'course' => s.course,
@@ -211,8 +205,6 @@ class FeaturePage extends StatelessWidget {
       };
 
   Widget _modulesCard(S s) {
-    // 精简 / 轻便模式下模块一律不显示在界面上，开关也就该置灰 —— 留着能点
-    // 会让人以为「点了就回来了」，而下一次冷启动它还是灰的。
     final lite = state.liteMode || state.lightMode;
     Widget row(AppFeature f, String label) => SettingsSwitch(
           label,
@@ -226,8 +218,6 @@ class FeaturePage extends StatelessWidget {
       icon: Icons.widgets_rounded,
       color: C.purple,
       children: [
-        // 天气不是一个独立页面，而是顶栏与外壳上的一条读数，开关一直挂在
-        // 显示设置里 —— 这里只是把它摆到同一张单子上，写的是同一个状态。
         SettingsSwitch(
           s.featureWeather,
           value: state.weatherEnabled,

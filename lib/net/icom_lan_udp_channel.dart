@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// See LICENSING.md: this file is additionally available under GPL-2.0-or-later.
 
 library;
 
@@ -9,7 +7,6 @@ import 'dart:typed_data';
 
 import 'icom_lan_rx_session_types.dart' show IcomLanChannelRole;
 
-/// 收到的 UDP 数据报（数据 + 发送方来源）。
 class IcomLanReceivedDatagram {
   const IcomLanReceivedDatagram({
     required this.data,
@@ -24,7 +21,6 @@ class IcomLanReceivedDatagram {
       'IcomLanReceivedDatagram(${data.length} bytes from $source)';
 }
 
-/// UDP 套接字网络地址（IP + 端口）。
 class IcomLanSocketAddress {
   const IcomLanSocketAddress(this.address, this.port);
 
@@ -44,7 +40,6 @@ class IcomLanSocketAddress {
   String toString() => '${address.address}:$port';
 }
 
-/// 底层数据报套接字抽象（便于单元测试注入 fake socket）。
 abstract class IcomLanDatagramSocket {
   int get localPort;
   InternetAddress? get localAddress;
@@ -59,7 +54,6 @@ abstract class IcomLanDatagramSocket {
   });
 }
 
-/// 默认基于 `dart:io` 的 [RawDatagramSocket] 实现。
 class DefaultIcomLanDatagramSocket implements IcomLanDatagramSocket {
   DefaultIcomLanDatagramSocket(this._socket);
 
@@ -117,12 +111,10 @@ class DefaultIcomLanDatagramSocket implements IcomLanDatagramSocket {
   }
 }
 
-/// 套接字工厂函数类型。
 typedef IcomLanDatagramSocketFactory = Future<IcomLanDatagramSocket> Function(
   IcomLanSocketAddress localAddress,
 );
 
-/// 默认数据报套接字工厂。
 Future<IcomLanDatagramSocket> defaultIcomLanDatagramSocketFactory(
   IcomLanSocketAddress localAddress,
 ) async {
@@ -134,7 +126,6 @@ Future<IcomLanDatagramSocket> defaultIcomLanDatagramSocketFactory(
   return DefaultIcomLanDatagramSocket(socket);
 }
 
-/// IC-705 数据报通道接口。
 abstract class IcomLanDatagramChannel {
   IcomLanChannelRole get role;
   bool get isOpen;
@@ -144,8 +135,6 @@ abstract class IcomLanDatagramChannel {
 
   Future<void> open();
 
-  /// 设置发送目标。当 [lockSource] 为 false 时套接字不锁定来源，
-  /// 允许广播探测目标接收电台发来的单播回复。
   void setRemoteEndpoint(
     IcomLanSocketAddress? endpoint, {
     bool lockSource = true,
@@ -155,7 +144,6 @@ abstract class IcomLanDatagramChannel {
   Future<void> close();
 }
 
-/// 数据报通道工厂函数类型。
 typedef IcomLanDatagramChannelFactory = IcomLanDatagramChannel Function({
   required IcomLanChannelRole role,
   required IcomLanSocketAddress localAddress,
@@ -163,11 +151,6 @@ typedef IcomLanDatagramChannelFactory = IcomLanDatagramChannel Function({
   void Function(Object error)? onError,
 });
 
-/// One UDP channel used by the Icom LAN control, CI-V, or audio stream.
-///
-/// Packet encoding, sequence numbers, retries, and reconnect policy intentionally
-/// belong to the session layer. This class only owns socket lifetime and source
-/// endpoint filtering. Logical source locking is enforced upon receiving.
 class IcomLanUdpChannel implements IcomLanDatagramChannel {
   IcomLanUdpChannel({
     required this.role,
@@ -213,8 +196,6 @@ class IcomLanUdpChannel implements IcomLanDatagramChannel {
     createdSocket.listen(
       onDatagram: (data, source) {
         if (_socket != createdSocket || createdSocket.isClosed) return;
-        // CI-V and audio sockets are opened before the control channel has
-        // negotiated their radio endpoints. Ignore traffic until then.
         final expectedSource = _configuredRemoteEndpoint;
         if (expectedSource == null) return;
         if (_remoteSourceLocked && source != expectedSource) return;
@@ -244,7 +225,6 @@ class IcomLanUdpChannel implements IcomLanDatagramChannel {
     );
   }
 
-  /// Changes the send target and, when requested, the accepted source endpoint.
   @override
   void setRemoteEndpoint(
     IcomLanSocketAddress? endpoint, {

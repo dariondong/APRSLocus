@@ -3,19 +3,7 @@ import 'dart:ui' show Offset, Size;
 
 import 'coord.dart';
 
-/// ─── 地图数学 / 图源定义（纯逻辑，无 Widget）───
-///
-/// 这里放三样东西，它们原本散在 `tile_map.dart` 里（Widget 文件）：
-///   1. Web Mercator 投影 [MapProj]
-///   2. 图源枚举 [MapType] 与瓦片 URL 构造 [tileUrl]（**唯一定义处**）
-///   3. 矩形经纬范围 [GeoBounds] 与瓦片枚举/计数、视口范围反算
-///
-/// 拆出来的理由很实在：**离线下载引擎与「下载区域」界面都要算瓦片编号**，
-/// 而它们不该依赖 Widget 层。更要紧的是——如果下载用的瓦片编号与渲染用的
-/// 不是同一套代码，就会出现「下载了却离线看不到」这种最难查的错位。
-/// 所以两处都从这里取 [tileUrl] 与 [MapProj]。
 
-/// Web Mercator 投影工具（连续 zoom）
 class MapProj {
   static Offset latLngToPx(double lat, double lng, num zoom) {
     final n = 256 * math.pow(2, zoom);
@@ -26,7 +14,6 @@ class MapProj {
     return Offset(x.toDouble(), y.toDouble());
   }
 
-  /// 逆投影：像素坐标 → 经纬度
   static (double, double) pxToLatLng(Offset px, num zoom) {
     final n = 256 * math.pow(2, zoom);
     final lng = px.dx / n * 360 - 180;
@@ -37,36 +24,21 @@ class MapProj {
   }
 }
 
-/// 地图坐标系（决定标记要不要纠偏、以及瓦片编号用哪套投影）
 enum MapDatum { wgs84, gcj02, bd09 }
 
-/// 该图源使用的坐标系。
-///
-/// 高德/腾讯 = GCJ-02；百度 = BD-09；矢量/国际图源 = WGS-84。
 MapDatum datumOf(MapType t) {
   if (isBaiduMapType(t)) return MapDatum.bd09;
   if (isGcjMapType(t)) return MapDatum.gcj02;
   return MapDatum.wgs84;
 }
 
-/// 两图源是否同一坐标系（瓦片互为兜底的前提：不同坐标系会整体偏出数百米）
 bool sameDatum(MapType a, MapType b) => datumOf(a) == datumOf(b);
 
-/// ─── 地图投影 ───
-///
-/// 渲染、标记、离线下载共用同一套「(lat,lng,zoom) ↔ 世界像素」映射。
-/// 为什么必须有这层抽象：**百度不是 Web Mercator**（见 [BaiduProjection]），
-/// 若标记仍按 Web Mercator 落位，瓦片与台站会整体错开。
-/// 两套投影都满足：整数 z 上，瓦片 (tx,ty) 恰好覆盖像素
-/// `[tx*256,(tx+1)*256) × [ty*256,(ty+1)*256)`，且世界像素每级 ×2 ——
-/// 因此上层的瓦片循环、pan/zoom 数学无需改动。
 abstract class MapProjection {
   Offset latLngToPx(double lat, double lng, num zoom);
   (double, double) pxToLatLng(Offset px, num zoom);
 }
 
-/// 标准 Web Mercator（WGS-84 直投）。高德/腾讯/OSM/Carto/Esri 等都用它，
-/// 国内图源的 GCJ-02 纠偏由调用方在图源坐标系层面处理（见 [_FallbackPainter]）。
 class WebMercatorProjection implements MapProjection {
   const WebMercatorProjection();
   @override
@@ -77,24 +49,11 @@ class WebMercatorProjection implements MapProjection {
       MapProj.pxToLatLng(px, zoom);
 }
 
-/// 百度投影（BD-09 + 百度自有平面）。
-///
-/// 与 Web Mercator 的三个关键差异（全部已在下方处理）：
-///   1. 输入坐标是 **BD-09**（这里直接吃 WGS-84，内部转 GCJ→BD-09）；
-///   2. 平面坐标是百度官方 JS 的**多项式**（按纬度分带的系数表），不是 tan 公式；
-///   3. 瓦片 **y 轴朝北**，且每级瓦片数不是 2^z。这里用「平移 + 上下翻转」把它
-///      映射到上层统一的「y 朝下、列/行 ∈ [0,2^z)」网格：
-///        appX = pointX/unit + 128·2^z
-///        appY = 128·2^z − pointY/unit
-///      于是 appTile = (tileX + 2^(z-1), 2^(z-1) − 1 − tileY)。
-///      服务端 URL 用 [tileUrl] 反算回百度的 (x,y)。
 class BaiduProjection implements MapProjection {
   const BaiduProjection();
 
   static double _unit(int z0) => math.pow(2, 18 - z0).toDouble();
 
-  /// 平移量：对 x/y 都用 `128·2^z`（等于 256·2^(z-1)），保证列/行落进 [0,2^z)，
-  /// 同时随 z 翻倍 ⇒ 跨整数级缩放无跳变。
   static double _offset(int z0) => 128.0 * (1 << z0);
 
   @override
@@ -121,15 +80,9 @@ class BaiduProjection implements MapProjection {
   }
 }
 
-/// 取某图源对应的投影。
 MapProjection projectionFor(MapType t) =>
     isBaiduMapType(t) ? const BaiduProjection() : const WebMercatorProjection();
 
-/// ─── 百度平面坐标（百度官方 JS 提取的多项式，按纬度分带）───
-///
-/// 系数与分带表逐字取自百度 JavaScript API（经 tile-lnglat-transform 校对），
-/// 单测用其给出的已知向量锁定（BD-09 113.3964152,23.0581857 @ z15 →
-/// 瓦片 6163,1280、平面点 12623368.55,2622170.64）。
 class BaiduPlane {
   BaiduPlane._();
 
@@ -143,7 +96,6 @@ class BaiduPlane {
     0,
   ];
 
-  /// 经纬度 → 平面点（iG）
   static const List<List<double>> _ll2pt = [
     [
       -0.0015702102444, 111320.7020616939, 1704480524535203, -10338987376042340,
@@ -177,7 +129,6 @@ class BaiduPlane {
     ],
   ];
 
-  /// 平面点 → 经纬度（fP）
   static const List<List<double>> _pt2ll = [
     [
       1.410526172116255E-8, 8.98305509648872E-6, -1.9939833816331,
@@ -233,7 +184,6 @@ class BaiduPlane {
     return lng;
   }
 
-  /// BD-09 经纬度 → 百度平面点（pointX 向东、pointY 向北，单位米）
   static (double, double) lngLatToPoint(double lng, double lat) {
     final x = _wrapLng(lng);
     final y = lat.clamp(-74.0, 74.0).toDouble();
@@ -255,7 +205,6 @@ class BaiduPlane {
     return _poly(x, y, c!);
   }
 
-  /// 百度平面点 → BD-09 经纬度
   static (double, double) pointToLngLat(double px, double py) {
     List<double>? c;
     for (var i = 0; i < _pointBands.length; i++) {
@@ -269,19 +218,12 @@ class BaiduPlane {
   }
 }
 
-/// 瓦片图源请求头（部分图源校验 Referer）
 const Map<String, String> tileHeaders = {
   'User-Agent':
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36',
   'Referer': 'https://www.amap.com/',
 };
 
-/// 高德瓦片：按 tx+ty 哈希轮询 4 个子域名，避免单域名限流。
-///
-/// **高清（hd）**：只有街道图（`style=7`）支持 —— 换用较新的 `wprd` 主机并带
-/// `scl=2`，返回 **512×512** 的瓦片。实测：老的 `webrd` 主机加 `scale=2`/`scl=2`
-/// 仍只给 256，卫星图（`style=6`）加 `scl=2` 也仍是 256，所以都不切换。
-/// 普通路径保持 `webrd` 原样，行为与旧版逐字节一致（降低回归风险）。
 String _gaodeUrl(int tx, int ty, int z, {int style = 7, bool hd = false}) {
   final s = ((tx * 7 + ty * 13) % 4) + 1;
   final host = hd ? 'wprd0$s' : 'webrd0$s';
@@ -290,40 +232,24 @@ String _gaodeUrl(int tx, int ty, int z, {int style = 7, bool hd = false}) {
       '?lang=zh_cn&size=1&scale=1$scl&style=$style&x=$tx&y=$ty&z=$z';
 }
 
-/// 该图源是否提供高清（2×）瓦片。目前仅高德街道图 [MapType.gaode]。
 bool supportsHd(MapType t) => t == MapType.gaode;
 
-/// 高清瓦片的缓存 / 来源键（与 1× 区分，避免同一 z/x/y 两种分辨率互相顶掉）。
 String hdSourceName(MapType t) => '${t.name}_hd';
 
-/// 该图源是否为 GCJ-02（火星坐标）瓦片。
-/// 国内图源（高德/腾讯）均为 GCJ-02，而 APRS 数据是 WGS-84，
-/// 必须做坐标纠偏标记才能落准。
 bool isGcjMapType(MapType t) =>
     t == MapType.gaode ||
     t == MapType.gaode_sat ||
     t == MapType.tencent ||
     t == MapType.tencent_sat;
 
-/// 该图源是否为「影像 / 卫星」底图。
-///
-/// 这类底图整体偏暗、纹理杂，标记与文字的可读性策略与浅色街道图不同：
-/// 需要给符号加可读性光晕、把呼号标签反过来用「深底白字」
-/// （见 `AprsSymbolImage.halo` 与 `MapPage._callLabel`）。
-///
-/// 判据用命名特征而非逐个列举枚举：以后新增 `xxx_sat` 或影像图源
-/// （如天地图影像 `tianditu_img`）也能自动归入这一档，不必改这份清单。
 bool isSatelliteMapType(MapType t) {
   final n = t.name;
   return n.contains('_sat') || n.endsWith('_img');
 }
 
-/// 该图源是否为 BD-09（百度）。
 bool isBaiduMapType(MapType t) =>
     t == MapType.baidu || t == MapType.baidu_sat;
 
-/// 百度瓦片。传入的 x/y 是**百度自己的瓦片编号**（y 朝北），
-/// 由 [tileUrl] 从上层统一的列/行反算得到。
 String _baiduUrl(int bx, int by, int z, {bool sat = false}) {
   final s = (bx * 7 + by * 13) % 4;
   if (sat) {
@@ -334,9 +260,6 @@ String _baiduUrl(int bx, int by, int z, {bool sat = false}) {
       '&styles=pl&scaler=1&udt=20200101';
 }
 
-/// 腾讯瓦片（GCJ-02）。注意其 **y 轴为 TMS**，与 XYZ 相反，
-/// 需用 2^z-1-ty 翻转，否则整张图上下颠倒/错位。
-/// 街道：realtimerender；卫星：sateTiles（按 16×16 分块路径）。
 String _tencentUrl(int tx, int ty, int z, {bool sat = false}) {
   final tmsY = (1 << z) - 1 - ty;
   if (sat) {
@@ -347,7 +270,6 @@ String _tencentUrl(int tx, int ty, int z, {bool sat = false}) {
       '?z=$z&x=$tx&y=$tmsY&type=vector&style=0';
 }
 
-// 各图源瓦片模板（Carto raster basemaps 需 API key，其余免 key）
 const _cartoLightUrl =
     'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png?key='
     'cb1_2tpj_1_0a343408cea16e942cf61257';
@@ -364,11 +286,6 @@ const _esriStreetUrl =
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
 const _esriSatUrl =
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-// Esri 地形系列（免 key）。三张各司其职，不是重复：
-//   Topo      带等高线 + 路网/地名标注，最像「有等高线的地形图」；
-//   ShadedRelief 纯地形浮雕（无标注）；
-//   Hillshade 只画山体阴影（透明底，适合叠在其它图层上看沟壑）。
-// 都只给 256px，清晰度靠上层 zoom.round() 选层级（见 tile_map 的说明）。
 const _esriTopoUrl =
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
 const _esriReliefUrl =
@@ -376,22 +293,11 @@ const _esriReliefUrl =
 const _esriHillshadeUrl =
     'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}';
 
-// ─── 天地图（国家地理信息公共服务平台）───
-//
-// 天地图**不是** GCJ-02：把它的瓦片与 Esri/OSM 影像做相位相关，实测偏移为
-// 0 像素，而 GCJ-02 在同一位置会偏出 50~70px（>1.5km）。所以按 **WGS-84**
-// 处理，不做纠偏 —— 既能与 OSM 互为兜底，也能照常离线下载。
-//
-// Key 走构建期注入（`--dart-define=TIANDITU_KEY`，CI 里来自仓库 Secret
-// TIANDITU_KEY），源码不硬编码，与 lib/weather.dart 的和风 key 同款做法。
-// 未配置 key 时下面返回空串 —— 上层候选链会自动退到 OSM（同为 WGS-84），
-// 地图仍然可用，只是显示 OSM 而非天地图。
 const String _tdtKey = String.fromEnvironment('TIANDITU_KEY');
 const String _tdtQuery =
     '?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=default'
     '&TILEMATRIXSET=w&FORMAT=tiles';
 
-/// 天地图子域名：实测 t0..t7 可用（t8 不通），按 tx/ty 轮询 8 个摊薄限流。
 String _tdtHost(int tx, int ty) => 't${(tx * 7 + ty * 13) % 8}.tianditu.gov.cn';
 
 String _tdtTile(String layer, int tx, int ty, int z) {
@@ -400,30 +306,21 @@ String _tdtTile(String layer, int tx, int ty, int z) {
       '&LAYER=$layer&TILEMATRIX=$z&TILEROW=$ty&TILECOL=$tx&tk=$_tdtKey';
 }
 
-/// 天地图各底图对应的**注记层**（透明底，叠在底图上）。
-///
-/// 天地图的注记无法画进底图 —— `vec`/`img`/`ter` 本身不含地名，文字都在
-/// `cva`/`cia`/`cta` 里。不叠注记就是一张「没有地名的地图」。
 const Map<MapType, String> _tdtAnnotations = {
   MapType.tianditu: 'cva',
   MapType.tianditu_img: 'cia',
   MapType.tianditu_ter: 'cta',
 };
 
-/// 该图源的注记叠加层名（无注记返回 null）。
 String? annotationLayerOf(MapType t) => _tdtAnnotations[t];
 
-/// 该图源注记层的瓦片地址（无注记返回空串）。
 String annotationUrl(MapType t, int tx, int ty, int z) {
   final l = _tdtAnnotations[t];
   return l == null ? '' : _tdtTile(l, tx, ty, z);
 }
 
-/// 注记瓦片的缓存 / 来源键：与底图分开存（底图 `t.name`、注记 `t.name_ann`），
-/// 否则同一 z/x/y 的底图与注记会互相顶掉。
 String annotationSourceName(MapType t) => '${t.name}_ann';
 
-/// 替换 {z}/{x}/{y}/{s}，{s} 为子域名轮询（a/b/c）
 String _fillTemplate(String tpl, int tx, int ty, int z) {
   final s = ['a', 'b', 'c'][(tx + ty) % 3];
   return tpl
@@ -433,14 +330,9 @@ String _fillTemplate(String tpl, int tx, int ty, int z) {
       .replaceAll('{s}', s);
 }
 
-/// 某图源在 z/x/y 处的瓦片地址；矢量图源（由客户端渲染）返回空串。
-///
-/// 在线渲染与离线下载**共用这一个函数**：两处各写一份 URL 拼接迟早会
-/// 漂移成「下载得到的和显示要的不是同一张图」。
 String tileUrl(MapType t, int tx, int ty, int z, {bool hd = false}) {
   switch (t) {
     case MapType.gaode:
-      // 只有它支持 2×（512px）；hd 由调用方按屏幕像素密度决定
       return _gaodeUrl(tx, ty, z, style: 7, hd: hd);
     case MapType.gaode_sat:
       return _gaodeUrl(tx, ty, z, style: 6);
@@ -478,26 +370,21 @@ String tileUrl(MapType t, int tx, int ty, int z, {bool hd = false}) {
       return _tdtTile('ter', tx, ty, z);
     case MapType.baidu:
     case MapType.baidu_sat:
-      // 上层列/行 → 百度瓦片编号（y 朝北）：见 [BaiduProjection] 的说明
       if (z < 1) return '';
       final half = 1 << (z - 1);
       return _baiduUrl(tx - half, half - 1 - ty, z,
           sat: t == MapType.baidu_sat);
     case MapType.vector:
     case MapType.vector_positron:
-      // 矢量地图由 VectorMapView 客户端渲染，没有栅格瓦片地址
       return '';
   }
 }
 
-/// 地图类型
 enum MapType {
   gaode('高德地图', group: '高德'),
   gaode_sat('高德卫星', group: '高德'),
-  // 腾讯同为国内 GCJ-02 图源（分组键沿用 '高德'，界面显示为「国内地图」）
   tencent('腾讯地图', group: '高德'),
   tencent_sat('腾讯卫星', group: '高德'),
-  // 百度：BD-09 + 百度自有投影（见 BaiduProjection）。分组键沿用 '高德'（界面显示为「国内地图」）
   baidu('百度地图', group: '高德'),
   baidu_sat('百度卫星', group: '高德'),
   vector('矢量地图', group: '其他'),
@@ -507,15 +394,10 @@ enum MapType {
   carto_voyager('Carto 航行者', group: '其他'),
   osm('OSM 标准', group: '其他'),
   osm_hot('OSM 人道', group: '其他'),
-  // 地形/等高线一组：OpenTopo 与三张 Esri 地形底图同属「地形」，
-  // 放在一起才找得到（此前 OpenTopo 混在「其他」里）。
   open_topo('OpenTopo 地形', group: '地形'),
   esri_topo('Esri 地形(等高线)', group: '地形'),
   esri_relief('Esri 地形浮雕', group: '地形'),
   esri_hillshade('Esri 山体阴影', group: '地形'),
-  // 天地图一组：国家地理信息公共服务平台。三张底图各自**另叠**一张透明注记层
-  // （cva/cia/cta）显示地名 —— 天地图底图不自带文字，见 _tdtAnnotations。
-  // 需构建期注入 TIANDITU_KEY；无 key 时自动退到 OSM（同为 WGS-84）。
   tianditu('天地图 矢量', group: '天地图'),
   tianditu_img('天地图 影像', group: '天地图'),
   tianditu_ter('天地图 地形', group: '天地图'),
@@ -526,18 +408,15 @@ enum MapType {
   final String label;
   final String group;
 
-  /// 该图源是否可下载为离线瓦片（矢量图源需要另一套 mbtiles 流程）
   bool get canDownloadOffline =>
       this != MapType.vector && this != MapType.vector_positron;
 }
 
-/// 按名字取图源（存储里存的是 name，枚举顺序变了也不会错位）
 MapType mapTypeByName(String name) => MapType.values.firstWhere(
       (t) => t.name == name,
       orElse: () => MapType.gaode,
     );
 
-/// 经纬度矩形范围（WGS-84）
 class GeoBounds {
   final double south, west, north, east;
 
@@ -548,7 +427,6 @@ class GeoBounds {
     required this.east,
   });
 
-  /// 是否有效（跨 180° 经线的区域会被规整，见 [normalized]）
   bool get isValid =>
       south.isFinite &&
       west.isFinite &&
@@ -568,7 +446,6 @@ class GeoBounds {
     var n = north.clamp(-85.05112878, 85.05112878).toDouble();
     var w = west;
     var e = east;
-    // 经度规整到 [-180,180]，跨 180° 时保持东西跨度不变
     while (w < -180) {
       w += 360;
       e += 360;
@@ -585,7 +462,6 @@ class GeoBounds {
     return GeoBounds(south: s, west: w, north: n, east: e);
   }
 
-  /// 转到底图坐标系：GCJ 图源的瓦片编号必须用 GCJ 坐标算
   GeoBounds toGcj() {
     final a = Gcj.wgsToGcj(south, west);
     final b = Gcj.wgsToGcj(north, east);
@@ -597,7 +473,6 @@ class GeoBounds {
     );
   }
 
-  /// 转到底图坐标系：Baidu 图源的瓦片编号必须用 BD-09 坐标算
   GeoBounds toBd09() {
     final a = Bd09.wgsToBd09(south, west);
     final b = Bd09.wgsToBd09(north, east);
@@ -623,7 +498,6 @@ class GeoBounds {
         east: (j['e'] as num).toDouble(),
       );
 
-  /// 人类可读的范围（用于区域卡片副标题）
   String describe() {
     String f(double v, bool lat) {
       final dir = lat ? (v >= 0 ? 'N' : 'S') : (v >= 0 ? 'E' : 'W');
@@ -649,20 +523,15 @@ class GeoBounds {
   int get hashCode => Object.hash(south, west, north, east);
 }
 
-/// 瓦片编号（z/x/y）。y 为 XYZ（左上为原点）编号，
-/// 与 `MapProj` 一致；腾讯图源的 TMS 翻转在 [tileUrl] 内部处理。
 class TileId {
   final int z, x, y;
   const TileId(this.z, this.x, this.y);
 
-  /// 父级瓦片（缩放一层）。瓦片金字塔的标准关系：父 = (x/2, y/2)。
   TileId? get parent =>
       z <= 0 ? null : TileId(z - 1, x >> 1, y >> 1);
 
-  /// 本瓦片在父瓦片内的 2×2 位置（放大父图时用它裁切）
   (int, int) get quadInParent => (x & 1, y & 1);
 
-  /// 本瓦片在祖先 [ancestor] 内的位置（祖先一层覆盖 2^(z-ancestor.z) 的方块）
   (int, int) quadIn(TileId ancestor) {
     final d = z - ancestor.z;
     return (x - (ancestor.x << d), y - (ancestor.y << d));
@@ -679,40 +548,29 @@ class TileId {
   int get hashCode => Object.hash(z, x, y);
 }
 
-/// 瓦片总数上限：超出的区域直接拒绝下载。
-///
-/// 这不是「防呆」而是防卡死：一张瓦片约 15 KB，20 万张就是 3 GB 与数小时，
-/// 而枚举/计数本身要遍历 20 万次。上限取 200000，界面上会提示缩小范围。
 const int kMaxOfflineTiles = 200000;
 
-/// 单张瓦片的估算体积（高德/OSM 实测 12–18 KB，取 16 KB 作估计值）
 const int kTileBytesEstimate = 16 * 1024;
 
-/// 经度 → 瓦片 x（不取模）。[proj] 决定投影：百度不是 Web Mercator。
 int tileXFor(double lat, double lng, int z,
         [MapProjection proj = const WebMercatorProjection()]) =>
     (proj.latLngToPx(lat, lng, z).dx / 256).floor();
 
-/// 纬度 → 瓦片 y（不取模）
 int tileYFor(double lat, double lng, int z,
         [MapProjection proj = const WebMercatorProjection()]) =>
     (proj.latLngToPx(lat, lng, z).dy / 256).floor();
 
-/// 该 z 层上覆盖 [b] 的瓦片矩形（x/y 均为闭区间，x 可能超过 2^z-1，取模在枚举时做）
 ({int x0, int x1, int y0, int y1}) tileRange(GeoBounds b, int z,
     [MapProjection proj = const WebMercatorProjection()]) {
   final n = 1 << z;
   final x0 = tileXFor(b.north, b.west, z, proj);
   var x1 = tileXFor(b.north, b.east, z, proj);
-  // 东边界正好落在整圈处（如 ±180°）时 x1 会等于 2^z —— 它与 x0 是同一列，
-  // 不减 1 会多枚举一列并让计数虚高（跨 180° 的区域最容易踩到）
   if (x1 - x0 + 1 > n) x1 = x0 + n - 1;
   final y0 = tileYFor(b.north, b.west, z, proj).clamp(0, n - 1);
   final y1 = tileYFor(b.south, b.west, z, proj).clamp(0, n - 1);
   return (x0: x0, x1: x1, y0: y0, y1: y1);
 }
 
-/// 覆盖 [b] 的瓦片张数（按算术公式，不展开枚举）
 int countTilesIn(GeoBounds b, int minZoom, int maxZoom,
     [MapProjection proj = const WebMercatorProjection()]) {
   if (!b.isValid || maxZoom < minZoom) return 0;
@@ -727,10 +585,6 @@ int countTilesIn(GeoBounds b, int minZoom, int maxZoom,
   return total;
 }
 
-/// 展开 [b] 在 [minZoom]..[maxZoom] 上的所有瓦片。
-///
-/// [onTile] 返回 false 表示停止枚举（用于暂停/取消立即生效）。
-/// 经度方向取模包边，纬度方向已 clamp。
 void forEachTile(
   GeoBounds b,
   int minZoom,
@@ -751,13 +605,6 @@ void forEachTile(
   }
 }
 
-/// 视口反算：给定渲染参数，返回视口对应的 WGS-84 经纬范围。
-///
-/// 与 `TileMapView` 的换算必须严格一致（否则框选的范围和实际下载不一致）：
-///   left = centerPx - pan - size/2
-///   viewCenterPx = centerPx - pan
-/// [proj] 为渲染所用投影（百度需传 [BaiduProjection]）；
-/// [gcj] 为 true 时（GCJ-02 图源）先把视口角点从 GCJ-02 反解回 WGS-84。
 GeoBounds viewBounds({
   required double centerLat,
   required double centerLng,
@@ -796,7 +643,6 @@ GeoBounds viewBounds({
   );
 }
 
-/// 把字节数格式化成人读字符串
 String formatBytes(int bytes) {
   if (bytes < 1024) return '$bytes B';
   final kb = bytes / 1024;

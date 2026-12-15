@@ -1,21 +1,8 @@
-/// ─── WAV（RIFF/PCM）读写 ───
-///
-/// 用途：
-///   * 「音频」数据来源在桌面端（Windows/Linux/macOS）的**文件模式** ——
-///     导入一段录音离线解码（现场录不上、事后分析），或把待发射报文
-///     导出成 WAV，再由外部程序/对讲机声卡线播放；
-///   * 单元测试用的参考音频（`test/afsk_test.dart`）。
-///
-/// 只支持未压缩 PCM（format 1，8/16 位）；APRS 声卡链路用的就是这种。
-/// 解析时跳过未知块（LIST/fact/bext…），取 fmt 与 data —— 很多录音软件
-/// 会写额外块，直接假设偏移 44 会解析错。
 library;
 
 import 'dart:typed_data';
 
-/// 解出的 WAV 数据（多声道已混合为单声道）
 class WavData {
-  /// 16 位有符号单声道采样
   final Int16List samples;
   final int sampleRate;
   final int channels;
@@ -39,7 +26,6 @@ class WavData {
 class Wav {
   Wav._();
 
-  /// 编码为 16 位单声道 WAV（小端）
   static Uint8List encode(Int16List samples, {int sampleRate = 22050}) {
     final dataLen = samples.length * 2;
     final out = Uint8List(44 + dataLen);
@@ -54,13 +40,13 @@ class Wav {
     bd.setUint32(4, 36 + dataLen, Endian.little);
     ascii(8, 'WAVE');
     ascii(12, 'fmt ');
-    bd.setUint32(16, 16, Endian.little); // fmt 块长度
-    bd.setUint16(20, 1, Endian.little); // PCM
-    bd.setUint16(22, 1, Endian.little); // 单声道
+    bd.setUint32(16, 16, Endian.little);
+    bd.setUint16(20, 1, Endian.little);
+    bd.setUint16(22, 1, Endian.little);
     bd.setUint32(24, sampleRate, Endian.little);
-    bd.setUint32(28, sampleRate * 2, Endian.little); // 字节率
-    bd.setUint16(32, 2, Endian.little); // 块对齐
-    bd.setUint16(34, 16, Endian.little); // 位深
+    bd.setUint32(28, sampleRate * 2, Endian.little);
+    bd.setUint16(32, 2, Endian.little);
+    bd.setUint16(34, 16, Endian.little);
     ascii(36, 'data');
     bd.setUint32(40, dataLen, Endian.little);
     for (var i = 0; i < samples.length; i++) {
@@ -69,7 +55,6 @@ class Wav {
     return out;
   }
 
-  /// 解析 WAV。格式不支持或数据损坏时返回 null（不抛异常 —— 调用方是 UI）。
   static WavData? decode(Uint8List bytes) {
     if (bytes.length < 44) return null;
     final bd = ByteData.sublistView(bytes);
@@ -99,16 +84,14 @@ class Wav {
         final end = (body + size) <= bytes.length ? body + size : bytes.length;
         data = Uint8List.sublistView(bytes, body, end);
       }
-      // 块长度为奇数时补 1 字节对齐
       off = body + size + (size & 1);
     }
     if (data == null || sampleRate <= 0 || channels <= 0) return null;
-    if (format != 1) return null; // 只支持未压缩 PCM
+    if (format != 1) return null;
     if (bits != 16 && bits != 8) return null;
 
     final frames = bits == 16 ? data.length ~/ 2 : data.length;
     final out = Int16List(frames ~/ channels);
-    // 16 位路径用 data 自己的 ByteData 视图，索引相对 data 起点（避免偏移算错）
     final d16 = bits == 16 ? ByteData.sublistView(data) : null;
     for (var f = 0; f < out.length; f++) {
       var acc = 0;

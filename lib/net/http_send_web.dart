@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-/// Web 兜底：本应用桌面/移动端才需要翻译接口，
-/// Web 上自定义接口还会受 CORS 限制，故不做实现（返回明确错误而不是静默失败）。
 Future<String> httpSend(
   String method,
   Uri uri, {
@@ -13,8 +11,6 @@ Future<String> httpSend(
   throw UnsupportedError('http-unsupported');
 }
 
-/// 二进制 GET 兜底：Web 不做离线地图（拿不到本地可写目录存瓦片），
-/// 因此这里明确不支持，而不是返回空字节让上层以为「下载成功但图是空的」。
 Future<Uint8List> httpGetBytes(
   Uri uri, {
   Map<String, String>? headers,
@@ -23,8 +19,6 @@ Future<Uint8List> httpGetBytes(
   throw UnsupportedError('http-unsupported');
 }
 
-/// 流式发送的 Web 兜底：与 [httpSend] 同理（本项目 Web 版不发自定义接口请求），
-/// 明确抛错而不是给一个空流 —— 空流会被上层当成「模型没说话」，静默失败。
 Stream<String> httpSendLines(
   String method,
   Uri uri, {

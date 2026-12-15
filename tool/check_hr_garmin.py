@@ -162,7 +162,7 @@ def main() -> int:
     # 全文件搜索会被 GPS 那条路径里的同名调用满足（`TrackLogStore.instance.record(`
     # 两边都有），于是「佳明不写台账」这种缺陷永远抓不到 —— 回归样本当场证明过。
     gseg = st[st.find('void _onGarminPoint'):]
-    gseg = gseg[:gseg.find('\n  /// 收到分享进来的文本')]
+    gseg = gseg[:gseg.find('\n  void _onSharedIncoming')]
     if not gseg:
         errors.append('lib/state.dart 里找不到 _onGarminPoint 的函数体 —— 检查器自己失效')
     if 'TrackLogStore.instance.record(' not in gseg:

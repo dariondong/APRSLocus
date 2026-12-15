@@ -10,11 +10,6 @@ import 'chat_translate_ui.dart';
 import 'translate.dart';
 import 'widgets.dart';
 
-/// ─── 翻译设置页 ───
-///
-/// 覆盖三家接口：Google / 百度 / 自定义。
-/// 之所以把「测试翻译」放在同一页：三家接口都需要用户自己去申请凭据，
-/// 配完立刻能验证，比发一条消息试要快得多。
 class TranslateSettingsPage extends StatefulWidget {
   final AppState state;
   const TranslateSettingsPage({super.key, required this.state});
@@ -99,7 +94,6 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
     );
   }
 
-  /// provider 标识 → 界面名称
   String _providerLabel(S s, String p) => switch (p) {
         TransProvider.auto => s.translateProviderAuto,
         TransProvider.googlePublic => s.translateProviderGooglePublic,
@@ -128,8 +122,6 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
         'Hello, this is APRSlocus.',
         to: cfg.targetLang,
       );
-      // 顺手把识别结果显示出来：用户能据此确认接口真的在回传语言信息，
-      // 而「对方的语言」正是靠这个字段自动学出来的
       final out = r.detected == null
           ? r.text
           : '${r.text}  [${langName(context, r.detected!)}]';
@@ -177,7 +169,6 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
     );
   }
 
-  /// 默认目标语言 + 隐私说明
   Widget _defaultCard(S s) {
     return SettingsSectionCard(
       title: s.translateTargetLang,
@@ -243,9 +234,7 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
     );
   }
 
-  /// 接口选择
   Widget _providerCard(S s) {
-    // 顺序即推荐度：自动（默认）→ 各免密钥 → 需密钥 → 自定义
     final items = <(String, String, String, IconData)>[
       (TransProvider.auto, s.translateProviderAuto, s.translateProviderAutoDesc,
           Icons.auto_awesome_rounded),
@@ -302,8 +291,6 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
                             c: cfg.provider == key ? C.cyan : C.ink),
                       ),
                       const SizedBox(height: 1),
-                      // 每个接口的可靠性/限制都写清楚：实测差异很大，
-                      // 不说明的话用户只会以为是「应用坏了」
                       Text(desc,
                           style: ts(10, c: C.grey, h: 1.35),
                           maxLines: 2,
@@ -323,7 +310,6 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
     );
   }
 
-  /// 凭据：按接口只显示相关字段，避免一屏无关输入框
   Widget _credentialsCard(S s) {
     return SettingsSectionCard(
       title: _providerLabel(s, cfg.provider),
@@ -337,7 +323,6 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
                 valueColor: C.green),
         ] else if (cfg.provider == TransProvider.googlePublic ||
             cfg.provider == TransProvider.mymemory) ...[
-          // 免密钥：不放输入框，只说明它的性质与限制
           SettingsHint(
             cfg.provider == TransProvider.googlePublic
                 ? s.translateProviderGooglePublicDesc
@@ -405,7 +390,6 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
     );
   }
 
-  /// 测试
   Widget _testCard(S s) {
     return SettingsSectionCard(
       title: s.translateTest,

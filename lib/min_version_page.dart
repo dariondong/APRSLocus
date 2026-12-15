@@ -6,14 +6,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 版本低于官网要求时的拦截页 ───
-///
-/// 用**整页**而不是弹窗：既然低于最低版本就不能继续用，界面上就不该留一半
-/// 能点的东西（那些按钮点下去只会出错）。这一页只有一个出口：去更新页。
-///
-/// 更新回来后自动重新判一次（见 [_openUpdate]）：装上了新版本、回到这一页，
-/// 页面会自己消失；没装上就还停在这里。返回键不返回上一页，直接退出应用 ——
-/// 这正是"不更新就不让用"的落点（[_quit]）。
 class MinVersionPage extends StatefulWidget {
   final AppState state;
   const MinVersionPage({super.key, required this.state});
@@ -27,7 +19,6 @@ class _MinVersionPageState extends State<MinVersionPage> {
 
   String get _min => widget.state.minVersionLimit?.minVersion ?? '';
 
-  /// 去更新页。回来后重新拉一次下限：更新装上了，这一页就自己消失。
   Future<void> _openUpdate() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => CheckUpdatePage(state: widget.state)),
@@ -38,7 +29,6 @@ class _MinVersionPageState extends State<MinVersionPage> {
     if (mounted) setState(() => _busy = false);
   }
 
-  /// 不更新 → 退出应用（先按正常退出流程收尾：存设置、停定位、断链路）。
   Future<void> _quit() async {
     await widget.state.shutdownForExit();
     if (!mounted) return;
@@ -142,7 +132,6 @@ class _MinVersionPageState extends State<MinVersionPage> {
     );
   }
 
-  /// 一行"标签 + 等宽读数"（版本号用等宽字体才好对位）
   Widget _kv(String label, String value) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -6,14 +6,6 @@ import 'strong_notice.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 强提醒的整页：打开应用时直接盖住主界面，读完那一条才放人进去。
-///
-/// 为什么用整页而不是对话框：这条东西的意义就是「不看不行」，而对话框会被
-/// 点外面关掉、被返回键跳过。整页把出口收成一个按钮，也顺手把「这一版要说
-/// 什么」摆成一张能读完的板面（正文再长也自己滚，按钮永远在底下）。
-///
-/// 内容全部来自官网那份 JSON（见 `lib/strong_notice.dart`），这里只管排版：
-/// 级别决定那一道颜色，其余用应用自己的 token，深色浅色都跟着走。
 class StrongNoticePage extends StatelessWidget {
   final AppState state;
   final StrongNotice notice;
@@ -42,8 +34,6 @@ class StrongNoticePage extends StatelessWidget {
         _ => Icons.notifications_active_rounded,
       };
 
-  /// 正文里的一块。小标题加粗并上下留白，条目缩进，指纹这类用等宽底块——
-  /// 一个字符一个字符对的东西挤成普通段落就全不能用了。
   Widget _block(NoticeBlock b) {
     switch (b.kind) {
       case NoticeBlockKind.heading:
@@ -97,8 +87,6 @@ class StrongNoticePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      // hard：返回键不关（只能点那个按钮）。软的那种允许返回键，方便一把就想看
-      // 一眼的人 —— 但**软也得点一下**才走，不做「点外面自动消失」。
       canPop: !notice.hard,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;

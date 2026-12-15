@@ -5,16 +5,6 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// ─── 上传/发射前的「单独同意」（用户协议 V2.0 附件一）───
-///
-/// 为什么是一整页而不是随手点掉的弹窗：协议 5.3 要求把**三件事**单独讲清楚
-/// （信息性质 / 必要性 / 对个人权益的影响），5.4 还要求把「同意时间、所同意的
-/// 功能项、告知文本的版本标识」记进本地日志。一段两行的 toast 做不到这两件事。
-///
-/// 页面上有两层勾选：
-///   * 「我同意」——对应附件一那句「本人自愿、明确地单独同意」，默认不勾；
-///   * 三个功能项——勾哪项才签哪项。用户故意漏勾的那一项**不会**被打开，
-///     开关读的是同一份同意状态（[AppState.consent]）。
 class ConsentPage extends StatefulWidget {
   final AppState state;
   final VoidCallback? onFinished;
@@ -31,8 +21,6 @@ class _ConsentPageState extends State<ConsentPage> {
 
   AppState get st => widget.state;
 
-  // 所有方框默认**不勾**（附件一：「请主动勾选，默认不勾选」）。
-  // 连「刚才点的那一项」也不预勾 —— 预勾等于替他做了那个决定。
 
   Future<void> _submit() async {
     final s = S.of(context);
@@ -125,8 +113,6 @@ class _ConsentPageState extends State<ConsentPage> {
                 ),
               ),
             ),
-            // 两个按钮都能离开这一页 —— 不同意不是死路：软件本来就默认不连接、
-            // 不上传，本地功能照常可用。
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 8, 22, 18),
               child: Row(
