@@ -6,5 +6,5 @@ import 'app/main_application.dart';
 void main() async {
   final application = MainApplication.instance;
   await application.bootstrap();
-  runApp(App(application: application));
+  runApp(AppRoot(application: application));
 }

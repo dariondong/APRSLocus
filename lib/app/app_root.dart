@@ -10,6 +10,7 @@ import '../domain/theme/theme_controller.dart';
 import '../ui/scenes/system/strong_notice_page.dart';
 import '../state.dart';
 import 'main_application.dart';
+import 'app_scope.dart';
 import '../ui/scenes/home/home_page.dart';
 import '../ui/scenes/devices/hr_alarm.dart';
 import '../ui/scenes/home/light_shell.dart';
@@ -43,14 +44,21 @@ Locale _localeOf(String s) {
       : Locale(s);
 }
 
-class App extends StatefulWidget {
+class AppRoot extends StatefulWidget {
+  const AppRoot({super.key, this.application});
+  final MainApplication? application;
+  @override
+  State<AppRoot> createState() => _AppState();
+}
+
+class App extends StatelessWidget {
   const App({super.key, this.application});
   final MainApplication? application;
   @override
-  State<App> createState() => _AppState();
+  Widget build(BuildContext context) => AppRoot(application: application);
 }
 
-class _AppState extends State<App> {
+class _AppState extends State<AppRoot> {
   late final AppState _state;
   late final bool _ownsState;
 
@@ -347,7 +355,10 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return AppScope(
+      state: _state,
+      application: widget.application,
+      child: MaterialApp(
       key: ValueKey('app_${_state.reloadTick}'),
       navigatorKey: _navKey,
       scaffoldMessengerKey: _msgKey,
@@ -433,6 +444,7 @@ class _AppState extends State<App> {
                             : HomePage(state: _state)),
           );
         },
+      ),
       ),
     );
   }
