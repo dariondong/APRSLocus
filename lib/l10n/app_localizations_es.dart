@@ -3315,20 +3315,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dataSourcePkwdwplDesc =>
-      'Lee las sentencias Kenwood \$PKWDWPL que emite el equipo por Bluetooth o serie (solo recepción)';
+      'Lee sentencias de puntos de ruta del equipo por Bluetooth o serie: Kenwood \$PKWDWPL o Yaesu \$GPWPL (solo recepción)';
 
   @override
   String get dataSourcePkwdwplHint =>
-      'PKWDWPL es un enlace de **solo recepción**: recibe estaciones pero nunca transmite (para transmitir usa APRS-IS / TNC / audio)';
+      'Puntos de ruta es un enlace de **solo recepción**: recibe estaciones pero nunca transmite (para transmitir usa APRS-IS / TNC / audio)';
 
   @override
   String connConnectingPkwdwpl(String arg) {
-    return 'Conectando a PKWDWPL ($arg)…';
+    return 'Conectando a Puntos de ruta ($arg)…';
   }
 
   @override
   String connPkwdwplConnected(String arg) {
-    return 'PKWDWPL conectado · $arg';
+    return 'Puntos de ruta conectado · $arg';
   }
 
   @override
@@ -3690,7 +3690,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pkwdwplBindSubtitle =>
-      'Elige el puerto serie o Bluetooth que emite sentencias \$PKWDWPL';
+      'Elige el puerto serie o Bluetooth que emite sentencias de puntos de ruta (\$PKWDWPL / \$GPWPL)';
 
   @override
   String get pkwdwplRxOnly => 'Solo recepción';
@@ -3705,7 +3705,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deviceConflictDesc =>
-      'Cuando TNC y PKWDWPL apuntan al mismo dispositivo, los datos recibidos se reparten entre ambos — el síntoma es «transmite bien pero no recibe». Asigne otro dispositivo a uno de ellos. TNC tiene prioridad: PKWDWPL se negará a conectar.';
+      'Cuando TNC y Puntos de ruta apuntan al mismo dispositivo, los datos recibidos se reparten entre ambos — el síntoma es «transmite bien pero no recibe». Asigne otro dispositivo a uno de ellos. TNC tiene prioridad: Puntos de ruta se negará a conectar.';
 
   @override
   String get deviceInUseByTnc =>
@@ -3713,7 +3713,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deviceInUseByPkwdwpl =>
-      'En uso por PKWDWPL — no se puede vincular de nuevo';
+      'En uso por Puntos de ruta — no se puede vincular de nuevo';
 
   @override
   String rxOnlyBanner(String arg) {
@@ -3722,7 +3722,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pkwdwplTip =>
-      'Configura el formato de salida del puerto PC / GPS del equipo como \"\$PKWDWPL\" (normalmente 4800 8N1). Este enlace es de solo lectura y no transmite nada.';
+      'Configura el formato de salida del puerto PC / GPS del equipo como \"\$PKWDWPL\" (Kenwood) o \"\$GPWPL\" (Yaesu, normalmente 4800 8N1). Este enlace es de solo lectura y no transmite nada.';
 
   @override
   String get pkwdwplStrictChecksum =>
@@ -8559,7 +8559,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get guidePkwdwplBody =>
-      'Controla una interfaz PKWDWPL por puerto serie: elige el puerto y la velocidad; ella se encarga de transmitir.';
+      'Lee sentencias de puntos de ruta del equipo por puerto serie (\$PKWDWPL / \$GPWPL): elige el puerto y la velocidad; las estaciones aparecerán en el mapa.';
 
   @override
   String get guideMoreInSettings =>
@@ -8625,7 +8625,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hrConflictWithTnc =>
-      'Ese dispositivo lo usa el enlace Bluetooth de TNC / PKWDWPL; no puede ser la banda';
+      'Ese dispositivo lo usa el enlace Bluetooth de TNC / Puntos de ruta; no puede ser la banda';
 
   @override
   String get hrStrapHint =>
@@ -10348,7 +10348,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get consentPickOne => 'Marca al menos una función.';
 
   @override
-  String get consentPickAgree => 'Marca primero "Acepto".';
+  String get consentPickAgree => 'Marca primero \"Acepto\".';
 
   @override
   String get consentSection => 'Consentimiento separado';
@@ -11586,7 +11586,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get featureModeTitle => 'Modos y funciones';
 
   @override
-  String get featureModeDesc => 'Modos estándar, ligero, lite y satélite APRS, y conmutadores de módulos';
+  String get featureModeDesc =>
+      'Modos estándar, ligero, lite y satélite APRS, y conmutadores de módulos';
 
   @override
   String get featureModes => 'Modos';
@@ -12064,19 +12065,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mapSourcesTitle => 'Fuentes de mapas';
 
   @override
-  String get mapSourcesDesc => 'Los mapas base y las teselas provienen de los servicios siguientes (los mapas vectoriales se renderizan en el cliente); gracias a ellos las estaciones APRS pueden verse en un mapa.';
+  String get mapSourcesDesc =>
+      'Los mapas base y las teselas provienen de los servicios siguientes (los mapas vectoriales se renderizan en el cliente); gracias a ellos las estaciones APRS pueden verse en un mapa.';
 
   @override
   String get osMapSources => 'Fuentes de mapas';
 
   @override
-  String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+  String get osMapSourcesDesc =>
+      'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 
   @override
   String get tncFramingText => 'Salida de texto del equipo (lectura directa)';
 
   @override
-  String get tncFramingTextHint => 'No es un TNC: el equipo emite dos líneas de texto (cabecera + cuerpo) por su puerto PC / GPS y la app las lee directamente, sin AX.25 ni KISS. Solo recepción; los paquetes siguen apareciendo en el mapa y pueden pasar por la pasarela.';
+  String get tncFramingTextHint =>
+      'No es un TNC: el equipo emite dos líneas de texto (cabecera + cuerpo) por su puerto PC / GPS y la app las lee directamente, sin AX.25 ni KISS. Solo recepción; los paquetes siguen apareciendo en el mapa y pueden pasar por la pasarela.';
 
   @override
   String get onAirTtlMinutes => 'Rango de tiempo (min)';
@@ -12085,13 +12089,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get onAirMaxKm => 'Rango de distancia (km, 0 = sin límite)';
 
   @override
-  String get onAirRangeHint => 'Solo se muestran los amigos dentro del rango; la distancia usa tu posición y los amigos sin coordenadas no se filtran.';
+  String get onAirRangeHint =>
+      'Solo se muestran los amigos dentro del rango; la distancia usa tu posición y los amigos sin coordenadas no se filtran.';
 
   @override
   String get gpsAdaptive => 'Bajar frecuencia en reposo';
 
   @override
-  String get gpsAdaptiveHint => 'En reposo o a baja velocidad, el muestreo GPS baja a 5–15 s y vuelve a tu intervalo al moverte. Ahorra batería y calor.';
+  String get gpsAdaptiveHint =>
+      'En reposo o a baja velocidad, el muestreo GPS baja a 5–15 s y vuelve a tu intervalo al moverte. Ahorra batería y calor.';
 
   @override
   String get k10TxSchedule => 'Programación';
@@ -12106,19 +12112,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10TxInterval => 'Intervalo independiente (s)';
 
   @override
-  String get k10TxFollowHint => 'Modo seguir: cuando la app envía un baliza automática, el K10 envía una trama por RF; no duplica si la app ya usa RF.';
+  String get k10TxFollowHint =>
+      'Modo seguir: cuando la app envía un baliza automática, el K10 envía una trama por RF; no duplica si la app ya usa RF.';
 
   @override
-  String get k10TxIndependentHint => 'Modo independiente: el K10 transmite con su propio intervalo, sin depender del interruptor de autoinforme de la app; se respeta el intervalo mínimo de la radio.';
+  String get k10TxIndependentHint =>
+      'Modo independiente: el K10 transmite con su propio intervalo, sin depender del interruptor de autoinforme de la app; se respeta el intervalo mínimo de la radio.';
 
   @override
-  String get k10TxFollowNeedsApp => 'Activa primero el informe automático en la página principal; el modo seguir lo necesita.';
+  String get k10TxFollowNeedsApp =>
+      'Activa primero el informe automático en la página principal; el modo seguir lo necesita.';
 
   @override
-  String get k10TxFollowUseIndependent => 'La app ya transmite por RF; el modo seguir duplicaría. Usa el temporizador independiente o cambia la fuente.';
+  String get k10TxFollowUseIndependent =>
+      'La app ya transmite por RF; el modo seguir duplicaría. Usa el temporizador independiente o cambia la fuente.';
 
   @override
-  String get k10TxDuplicateRf => 'El baliza RF de la app está activo; añadir el temporizador independiente del K10 duplicaría. Desactiva el baliza RF primero.';
+  String get k10TxDuplicateRf =>
+      'El baliza RF de la app está activo; añadir el temporizador independiente del K10 duplicaría. Desactiva el baliza RF primero.';
 
   @override
   String get k10TxMessage => 'Mensaje';
@@ -12127,7 +12138,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get autoPerf => 'Modo de rendimiento automático';
 
   @override
-  String get autoPerfHint => 'Si caen los FPS, se desactivan el cristal esmerilado y las animaciones de pulso; se restauran al recuperarse. Desactívalo para mantener siempre el aspecto actual.';
+  String get autoPerfHint =>
+      'Si caen los FPS, se desactivan el cristal esmerilado y las animaciones de pulso; se restauran al recuperarse. Desactívalo para mantener siempre el aspecto actual.';
 
   @override
   String get k10GuideTitle => 'Guía rápida de K10 Pro';
@@ -12260,10 +12272,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10AutoFeed => 'Sincronizar posición automáticamente';
 
   @override
-  String get k10AutoFeedHint => 'Conectado, envía la posición del móvil a la radio cada 30 s (la pantalla muestra el punto actual); el baliza sigue usando el intervalo de la radio.';
+  String get k10AutoFeedHint =>
+      'Conectado, envía la posición del móvil a la radio cada 30 s (la pantalla muestra el punto actual); el baliza sigue usando el intervalo de la radio.';
 
   @override
-  String get k10AppModeHint => 'La app gestiona tiempos y paquetes; la K10 solo emite RF (solo 8.01.49). Pon el intervalo de baliza de la radio a 0.';
+  String get k10AppModeHint =>
+      'La app gestiona tiempos y paquetes; la K10 solo emite RF (solo 8.01.49). Pon el intervalo de baliza de la radio a 0.';
 
   @override
   String get rfRelayTitle => 'Repetidor RF y confirmaciones';
@@ -12280,7 +12294,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Configura repetidor, lista permitida y confirmaciones en Ajustes → Dispositivos → Repetidor RF y confirmaciones. K10 requiere modo APP, indicativos iguales y temporizador propio desactivado.';
 
   @override
-  String get k10RfExtensionsHint => 'Extensiones RF experimentales: solo durante esta conexión. Si el dispositivo está ocupado, se descarta sin reintento automático. La bajada requiere el iGate bidireccional global y distintivos coincidentes. Solo se repiten tramas AX.25 originales.';
+  String get k10RfExtensionsHint =>
+      'Extensiones RF experimentales: solo durante esta conexión. Si el dispositivo está ocupado, se descarta sin reintento automático. La bajada requiere el iGate bidireccional global y distintivos coincidentes. Solo se repiten tramas AX.25 originales.';
 
   @override
   String get k10RfDigi => 'Repetidor digital (RF → RF)';
@@ -12289,13 +12304,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10RfWideLimit => 'Clase WIDE máxima n';
 
   @override
-  String get k10RfWideHint => 'Por defecto, solo WIDE1-1. Se puede elegir WIDE2 a WIDE7; aumenta el límite solo según el plan APRS local para evitar congestión del canal.';
+  String get k10RfWideHint =>
+      'Por defecto, solo WIDE1-1. Se puede elegir WIDE2 a WIDE7; aumenta el límite solo según el plan APRS local para evitar congestión del canal.';
 
   @override
   String get k10RfGate => 'Bajada iGate (APRS-IS → RF)';
 
   @override
-  String get k10RfAllowlist => 'Lista de distintivos autorizados para posiciones (separados por comas; confirma para aplicar)';
+  String get k10RfAllowlist =>
+      'Lista de distintivos autorizados para posiciones (separados por comas; confirma para aplicar)';
 
   @override
   String get k10RfAutoAck => 'ACK automático por RF';
@@ -12310,7 +12327,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10RfIngress => 'Recepción por iGate RF detectada';
 
   @override
-  String get k10RfNoIngress => 'No se observó recepción RF (no demuestra un fallo de transmisión)';
+  String get k10RfNoIngress =>
+      'No se observó recepción RF (no demuestra un fallo de transmisión)';
 
   @override
   String get k10RfWaitAck => 'Esperando ACK del mensaje (5 min)';
@@ -12322,23 +12340,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10RfRej => 'REJ del mensaje recibido';
 
   @override
-  String get k10RfNoAck => 'No se observó ACK (no demuestra un fallo de entrega)';
+  String get k10RfNoAck =>
+      'No se observó ACK (no demuestra un fallo de entrega)';
 
   @override
   String get k10RfTxAccepted =>
       'El enlace aceptó la solicitud TX (no confirma la entrega)';
 
   @override
-  String get k10RfTxUnconfirmed => 'TX sin confirmar; comprueba la radio y la conexión';
+  String get k10RfTxUnconfirmed =>
+      'TX sin confirmar; comprueba la radio y la conexión';
 
   @override
   String get rfDigiConfirmTitle => '¿Activar retransmisión RF?';
 
   @override
-  String get rfDigiConfirmBody => 'Se repetirán por RF paquetes de otras estaciones, ocupando el canal local. Confirma que es legal y entra en tu licencia. Solo para esta conexión.';
+  String get rfDigiConfirmBody =>
+      'Se repetirán por RF paquetes de otras estaciones, ocupando el canal local. Confirma que es legal y entra en tu licencia. Solo para esta conexión.';
 
   @override
-  String get rfForwardCallsHint => 'p. ej. N0CALL, BG7LZQ-9 (vacío = sin balizas de bajada)';
+  String get rfForwardCallsHint =>
+      'p. ej. N0CALL, BG7LZQ-9 (vacío = sin balizas de bajada)';
 
   @override
   String get rfBlockMode => 'Cambia a modo «App» primero';
@@ -12350,7 +12372,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rfBlockConsent => 'Falta el consentimiento de emisión RF';
 
   @override
-  String get rfBlockNoSnapshot => 'Lee la configuración en ajustes APRS primero';
+  String get rfBlockNoSnapshot =>
+      'Lee la configuración en ajustes APRS primero';
 
   @override
   String get rfBlockFirmware => 'Solo 8.01.49 original';
@@ -12365,13 +12388,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rfBlockCall => 'El indicativo de la radio no coincide con la app';
 
   @override
-  String get rfBlockUncertain => 'El último envío es incierto; reconecta y reintenta';
+  String get rfBlockUncertain =>
+      'El último envío es incierto; reconecta y reintenta';
 
   @override
   String get clockMode => 'Modo reloj';
 
   @override
-  String get clockModeDesc => 'Pantalla horizontal: indicativo, UTC y propagación';
+  String get clockModeDesc =>
+      'Pantalla horizontal: indicativo, UTC y propagación';
 
   @override
   String get clockLayout => 'Diseño';
@@ -12452,8 +12477,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get featureLight => 'Modo ligero';
 
   @override
-  String get featureLightDesc => 'El mapa permanece en pantalla con pestañas más simples; sin panel arrastrable, capas flotantes ni navegación flotante.';
+  String get featureLightDesc =>
+      'El mapa permanece en pantalla con pestañas más simples; sin panel arrastrable, capas flotantes ni navegación flotante.';
 
   @override
-  String get featureLightBlocks => 'En el modo ligero los módulos están desactivados; vuelve al modo estándar o clásico para elegirlos.';
+  String get featureLightBlocks =>
+      'En el modo ligero los módulos están desactivados; vuelve al modo estándar o clásico para elegirlos.';
 }

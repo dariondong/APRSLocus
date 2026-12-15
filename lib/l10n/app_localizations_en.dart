@@ -2332,7 +2332,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioRestart => 'Restart audio link';
 
   @override
-  String get audioTxDisabled => '"Allow transmit" is off — receiving only';
+  String get audioTxDisabled => '\"Allow transmit\" is off — receiving only';
 
   @override
   String get audioLoopbackHint =>
@@ -3301,20 +3301,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataSourcePkwdwplDesc =>
-      'Read the Kenwood \$PKWDWPL waypoint sentences from the radio over Bluetooth or serial (receive-only)';
+      'Read waypoint sentences from the radio over Bluetooth or serial: Kenwood \$PKWDWPL or Yaesu \$GPWPL (receive-only)';
 
   @override
   String get dataSourcePkwdwplHint =>
-      'PKWDWPL is a **receive-only** link: it brings in stations but never transmits (use APRS-IS / TNC / audio for transmitting)';
+      'Waypoints is a **receive-only** link: it brings in stations but never transmits (use APRS-IS / TNC / audio for transmitting)';
 
   @override
   String connConnectingPkwdwpl(String arg) {
-    return 'Connecting to PKWDWPL ($arg)…';
+    return 'Connecting to Waypoints ($arg)…';
   }
 
   @override
   String connPkwdwplConnected(String arg) {
-    return 'PKWDWPL connected · $arg';
+    return 'Waypoints connected · $arg';
   }
 
   @override
@@ -3671,7 +3671,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pkwdwplBindSubtitle =>
-      'Pick the serial or Bluetooth port that outputs \$PKWDWPL sentences';
+      'Pick the serial or Bluetooth port that outputs waypoint sentences (\$PKWDWPL / \$GPWPL)';
 
   @override
   String get pkwdwplRxOnly => 'Receive-only';
@@ -3684,7 +3684,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deviceConflictDesc =>
-      'When TNC and PKWDWPL point at the same device, the received data is split between them — the symptom is \"transmits fine but receives nothing\". Give one of them a different device. TNC takes priority: PKWDWPL will refuse to connect.';
+      'When TNC and Waypoints point at the same device, the received data is split between them — the symptom is \"transmits fine but receives nothing\". Give one of them a different device. TNC takes priority: Waypoints will refuse to connect.';
 
   @override
   String get deviceInUseByTnc => 'In use by TNC — cannot bind again';
@@ -3699,7 +3699,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pkwdwplTip =>
-      'Set the PC / GPS port output format on the radio to \"\$PKWDWPL\" (usually 4800 8N1). This link is read-only and transmits nothing.';
+      'Set the PC / GPS port output format on the radio to \"\$PKWDWPL\" (Kenwood) or \"\$GPWPL\" (Yaesu, usually 4800 8N1). This link is read-only and transmits nothing.';
 
   @override
   String get pkwdwplStrictChecksum => 'Strict checksum (drop mismatches)';
@@ -4602,7 +4602,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineCacheDisabled => 'Tile cache unavailable on this platform';
 
   @override
-  String get offlineSwitchFirst => 'Turn on "Cache map tiles" first';
+  String get offlineSwitchFirst => 'Turn on \"Cache map tiles\" first';
 
   @override
   String get offlineOnlyWarn =>
@@ -8501,7 +8501,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guidePkwdwplBody =>
-      'Drive a PKWDWPL interface over a serial port: choose the port and baud rate; it then handles transmission.';
+      'Read waypoint sentences from the radio over a serial port (\$PKWDWPL / \$GPWPL): choose the port and baud rate, then remote stations appear on the map.';
 
   @override
   String get guideMoreInSettings =>
@@ -8568,7 +8568,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hrConflictWithTnc =>
-      'That device is used by the TNC / PKWDWPL Bluetooth link; it cannot be the strap too';
+      'That device is used by the TNC / Waypoints Bluetooth link; it cannot be the strap too';
 
   @override
   String get hrStrapHint =>
@@ -10281,7 +10281,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentPickOne => 'Tick at least one feature.';
 
   @override
-  String get consentPickAgree => 'Tick "I agree" first.';
+  String get consentPickAgree => 'Tick \"I agree\" first.';
 
   @override
   String get consentSection => 'Separate consent';
@@ -11510,7 +11510,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featureModeDesc =>
-      'Lite mode, APRS satellite mode and module switches';
+      'Standard, lightweight, lite and APRS satellite modes plus module switches';
 
   @override
   String get featureModes => 'Modes';
@@ -11985,19 +11985,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapSourcesTitle => 'Map data sources';
 
   @override
-  String get mapSourcesDesc => 'Base maps and tiles come from the services below (vector maps are rendered on the client); thanks to them APRS stations can be seen on a map.';
+  String get mapSourcesDesc =>
+      'Base maps and tiles come from the services below (vector maps are rendered on the client); thanks to them APRS stations can be seen on a map.';
 
   @override
   String get osMapSources => 'Map sources';
 
   @override
-  String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+  String get osMapSourcesDesc =>
+      'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 
   @override
   String get tncFramingText => 'Radio text output (read directly)';
 
   @override
-  String get tncFramingTextHint => 'Not a TNC: the radio emits two text lines (header + info body) on its PC / GPS port and the app reads them directly — no AX.25, no KISS. Receive-only; received packets still appear on the map and can be gated to APRS-IS.';
+  String get tncFramingTextHint =>
+      'Not a TNC: the radio emits two text lines (header + info body) on its PC / GPS port and the app reads them directly — no AX.25, no KISS. Receive-only; received packets still appear on the map and can be gated to APRS-IS.';
 
   @override
   String get onAirTtlMinutes => 'Time range (minutes)';
@@ -12006,13 +12009,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onAirMaxKm => 'Distance range (km, 0 = unlimited)';
 
   @override
-  String get onAirRangeHint => 'Only friends inside the range are shown; distance uses your position, and friends without coordinates are not filtered by distance.';
+  String get onAirRangeHint =>
+      'Only friends inside the range are shown; distance uses your position, and friends without coordinates are not filtered by distance.';
 
   @override
   String get gpsAdaptive => 'Slow down when still';
 
   @override
-  String get gpsAdaptiveHint => 'When moving slowly or standing still, GPS sampling backs off to 5–15 s and returns to your interval once you move. Saves power and heat.';
+  String get gpsAdaptiveHint =>
+      'When moving slowly or standing still, GPS sampling backs off to 5–15 s and returns to your interval once you move. Saves power and heat.';
 
   @override
   String get k10TxSchedule => 'Schedule';
@@ -12027,19 +12032,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get k10TxInterval => 'Independent interval (s)';
 
   @override
-  String get k10TxFollowHint => 'Follow mode: when the app sends an automatic beacon, the K10 sends one frame on RF too; nothing extra when the app itself is already on RF.';
+  String get k10TxFollowHint =>
+      'Follow mode: when the app sends an automatic beacon, the K10 sends one frame on RF too; nothing extra when the app itself is already on RF.';
 
   @override
-  String get k10TxIndependentHint => 'Independent mode: the K10 transmits on its own interval regardless of the app auto-report switch; the radio minimum beacon interval still applies.';
+  String get k10TxIndependentHint =>
+      'Independent mode: the K10 transmits on its own interval regardless of the app auto-report switch; the radio minimum beacon interval still applies.';
 
   @override
-  String get k10TxFollowNeedsApp => 'Turn on Auto report on the home page first; the follow timer needs it.';
+  String get k10TxFollowNeedsApp =>
+      'Turn on Auto report on the home page first; the follow timer needs it.';
 
   @override
-  String get k10TxFollowUseIndependent => 'The app is already transmitting on RF, so follow mode would duplicate; use the independent timer or change the transmit source.';
+  String get k10TxFollowUseIndependent =>
+      'The app is already transmitting on RF, so follow mode would duplicate; use the independent timer or change the transmit source.';
 
   @override
-  String get k10TxDuplicateRf => 'The app RF beacon is on; adding the K10 independent timer would duplicate traffic. Turn off the RF beacon first.';
+  String get k10TxDuplicateRf =>
+      'The app RF beacon is on; adding the K10 independent timer would duplicate traffic. Turn off the RF beacon first.';
 
   @override
   String get k10TxMessage => 'Message';
@@ -12048,7 +12058,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoPerf => 'Automatic performance mode';
 
   @override
-  String get autoPerfHint => 'When frames keep dropping, frosted glass and pulse animations turn off; they come back when the frame rate recovers. Turn this off to keep the current look always.';
+  String get autoPerfHint =>
+      'When frames keep dropping, frosted glass and pulse animations turn off; they come back when the frame rate recovers. Turn this off to keep the current look always.';
 
   @override
   String get k10GuideTitle => 'K10 Pro quick guide';
@@ -12180,10 +12191,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get k10AutoFeed => 'Auto-sync position to radio';
 
   @override
-  String get k10AutoFeedHint => 'While connected, push the phone position into the radio every 30 s (the radio screen shows the current point); beacons still use the radio’s own interval.';
+  String get k10AutoFeedHint =>
+      'While connected, push the phone position into the radio every 30 s (the radio screen shows the current point); beacons still use the radio’s own interval.';
 
   @override
-  String get k10AppModeHint => 'The app owns timing and packets; the K10 only acts as RF output (stock 8.01.49 only). Set the radio’s own beacon interval to 0.';
+  String get k10AppModeHint =>
+      'The app owns timing and packets; the K10 only acts as RF output (stock 8.01.49 only). Set the radio’s own beacon interval to 0.';
 
   @override
   String get rfRelayTitle => 'RF relay and feedback';
@@ -12200,7 +12213,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Configure relay, allowlist and feedback under Settings → Devices → RF relay and feedback. K10 requires APP mode, matching callsigns and its own beacon timer disabled.';
 
   @override
-  String get k10RfExtensionsHint => 'Experimental RF extensions: session only; drop when the device is busy, with no automatic retry. Downlink needs the global two-way iGate and matching callsigns. Only native AX.25 frames can be digipeated.';
+  String get k10RfExtensionsHint =>
+      'Experimental RF extensions: session only; drop when the device is busy, with no automatic retry. Downlink needs the global two-way iGate and matching callsigns. Only native AX.25 frames can be digipeated.';
 
   @override
   String get k10RfDigi => 'Digipeater (RF → RF)';
@@ -12209,13 +12223,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get k10RfWideLimit => 'Maximum WIDE class n';
 
   @override
-  String get k10RfWideHint => 'Default: WIDE1-1 only. WIDE2 through WIDE7 are available; raise the limit only in line with the local APRS digipeater plan to avoid channel congestion.';
+  String get k10RfWideHint =>
+      'Default: WIDE1-1 only. WIDE2 through WIDE7 are available; raise the limit only in line with the local APRS digipeater plan to avoid channel congestion.';
 
   @override
   String get k10RfGate => 'iGate downlink (APRS-IS → RF)';
 
   @override
-  String get k10RfAllowlist => 'Position callsign allowlist (comma-separated; submit to apply)';
+  String get k10RfAllowlist =>
+      'Position callsign allowlist (comma-separated; submit to apply)';
 
   @override
   String get k10RfAutoAck => 'Automatic RF ACK';
@@ -12230,7 +12246,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get k10RfIngress => 'RF ingress observed';
 
   @override
-  String get k10RfNoIngress => 'No RF ingress observed (not proof of TX failure)';
+  String get k10RfNoIngress =>
+      'No RF ingress observed (not proof of TX failure)';
 
   @override
   String get k10RfWaitAck => 'Waiting for message ACK (5 min)';
@@ -12249,16 +12266,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Link accepted TX request (not delivery confirmation)';
 
   @override
-  String get k10RfTxUnconfirmed => 'TX not confirmed; check the radio and connection';
+  String get k10RfTxUnconfirmed =>
+      'TX not confirmed; check the radio and connection';
 
   @override
   String get rfDigiConfirmTitle => 'Enable RF digipeating?';
 
   @override
-  String get rfDigiConfirmBody => 'Packets from other stations will be repeated on RF as-is, occupying the local channel. Make sure it is legal and within your licence. Applies to this connection only.';
+  String get rfDigiConfirmBody =>
+      'Packets from other stations will be repeated on RF as-is, occupying the local channel. Make sure it is legal and within your licence. Applies to this connection only.';
 
   @override
-  String get rfForwardCallsHint => 'e.g. N0CALL, BG7LZQ-9 (empty = no downlink beacons)';
+  String get rfForwardCallsHint =>
+      'e.g. N0CALL, BG7LZQ-9 (empty = no downlink beacons)';
 
   @override
   String get rfBlockMode => 'Switch to App timer mode first';
@@ -12270,7 +12290,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rfBlockConsent => 'RF transmit consent is missing';
 
   @override
-  String get rfBlockNoSnapshot => 'Read the radio config in APRS settings first';
+  String get rfBlockNoSnapshot =>
+      'Read the radio config in APRS settings first';
 
   @override
   String get rfBlockFirmware => 'Stock 8.01.49 only';
@@ -12285,13 +12306,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rfBlockCall => 'Radio callsign differs from the app';
 
   @override
-  String get rfBlockUncertain => 'Last TX result is uncertain; reconnect and retry';
+  String get rfBlockUncertain =>
+      'Last TX result is uncertain; reconnect and retry';
 
   @override
   String get clockMode => 'Clock mode';
 
   @override
-  String get clockModeDesc => 'Landscape display: callsign, UTC and propagation';
+  String get clockModeDesc =>
+      'Landscape display: callsign, UTC and propagation';
 
   @override
   String get clockLayout => 'Layout';
@@ -12372,8 +12395,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureLight => 'Lightweight mode';
 
   @override
-  String get featureLightDesc => 'Map stays on screen with simpler tabs; no draggable sheet, floating layers or floating nav.';
+  String get featureLightDesc =>
+      'Map stays on screen with simpler tabs; no draggable sheet, floating layers or floating nav.';
 
   @override
-  String get featureLightBlocks => 'Modules are off in lightweight mode; switch back to standard or classic mode to choose them.';
+  String get featureLightBlocks =>
+      'Modules are off in lightweight mode; switch back to standard or classic mode to choose them.';
 }
