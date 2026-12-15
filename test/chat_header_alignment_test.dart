@@ -86,7 +86,7 @@ void main() {
   });
 
   test('源码守卫：_listHead / _manageHead 不得同时使用 Flexible 与 Spacer', () {
-    final src = File('lib/messages_page.dart').readAsStringSync();
+    final src = File('lib/ui/scenes/messages/messages_page.dart').readAsStringSync();
     for (final name in ['_listHead', '_manageHead']) {
       final body = _methodBody(src, name);
       expect(body, contains('Expanded('), reason: '$name 应使用 Expanded');

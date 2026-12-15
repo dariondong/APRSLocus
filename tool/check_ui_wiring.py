@@ -91,16 +91,16 @@ def main() -> int:
             errors.append(f'{rel} 里 `{needle}` 不足 {count} 处 —— {why}')
 
     # ── ① 自绘小按钮必须 opaque ──
-    need('lib/map_page.dart', 'behavior: HitTestBehavior.opaque',
+    need('lib/ui/scenes/map/map_page.dart', 'behavior: HitTestBehavior.opaque',
          '地图工具钮没显式 opaque —— DecoratedBox 不吸收点击，'
          '38px 按钮只有中心 20px 图标能点（「面板打不开」的成因）', count=5)
     # _toolBtn 是这一组里最关键的一个（工具列 8 颗按钮都走它）
-    mp = read('lib/map_page.dart')
+    mp = read('lib/ui/scenes/map/map_page.dart')
     i = mp.find('Widget _toolBtn(')
     if i < 0:
-        errors.append('lib/map_page.dart 找不到 `_toolBtn(` —— 工具列按钮的命中区无从确认')
+        errors.append('lib/ui/scenes/map/map_page.dart 找不到 `_toolBtn(` —— 工具列按钮的命中区无从确认')
     elif 'HitTestBehavior.opaque' not in mp[i:i + 900]:
-        errors.append('lib/map_page.dart 的 `_toolBtn` 没有 `HitTestBehavior.opaque` '
+        errors.append('lib/ui/scenes/map/map_page.dart 的 `_toolBtn` 没有 `HitTestBehavior.opaque` '
                       '—— 工具列按钮只有图标能点')
     iw = read('lib/ui/widgets/widgets.dart')
     j = iw.find('class RoundIconBtn')
@@ -111,41 +111,41 @@ def main() -> int:
                       '—— 缩放/轨迹那一列按钮只有图标能点')
 
     # ── ② 跨页请求：外壳要接「在地图查看 / 在地图选点」 ──
-    need('lib/shell2.dart', 'st.mapFocusSeq != _lastFocusSeq',
+    need('lib/ui/scenes/home/shell2.dart', 'st.mapFocusSeq != _lastFocusSeq',
          '外壳没接「在地图查看」—— 点完还停在原来那页（用户报的「点了没反应」）')
-    need('lib/shell2.dart', 'st.pickSeq != _lastPickSeq',
+    need('lib/ui/scenes/home/shell2.dart', 'st.pickSeq != _lastPickSeq',
          '外壳没接「在地图选点」—— 选点后不会切回地图')
-    need('lib/shell2.dart', '_select(0)',
+    need('lib/ui/scenes/home/shell2.dart', '_select(0)',
          '外壳接是接了，但没有切回地图页')
     # 必须在「显示值没变就 return」之前处理：这些请求不改变外壳显示的值
-    so = read('lib/shell2.dart')
+    so = read('lib/ui/scenes/home/shell2.dart')
     k = so.find('st.mapFocusSeq != _lastFocusSeq')
     k2 = so.find("if (key == _stateKey) return;")
     if k > 0 and k2 > 0 and k > k2:
-        errors.append('lib/shell2.dart 的跨页请求处理写在了 '
+        errors.append('lib/ui/scenes/home/shell2.dart 的跨页请求处理写在了 '
                       '`if (key == _stateKey) return;` **之后** —— '
                       '它不改变外壳显示的值，会被那行提前返回吃掉，等于没写')
 
     # ── ③ 会话页请求展开 ──
     need('lib/state.dart', 'void requestSheetExpand()',
          '没有「请求展开面板」这个跨页请求')
-    need('lib/shell2.dart', 'st.sheetExpandSeq != _lastExpandSeq',
+    need('lib/ui/scenes/home/shell2.dart', 'st.sheetExpandSeq != _lastExpandSeq',
          '外壳没接「展开面板」的请求 —— 会话页的输入框仍然藏在裁切线之下')
-    need('lib/messages_page.dart', 'widget.state.requestSheetExpand()',
+    need('lib/ui/scenes/messages/messages_page.dart', 'widget.state.requestSheetExpand()',
          '会话页没有请求展开 —— 输入框在半屏档下看不见')
 
     # ── ④ 未连接横幅 ──
-    need('lib/shell2.dart', 'bool _showLinkBanner(AppState st)',
+    need('lib/ui/scenes/home/shell2.dart', 'bool _showLinkBanner(AppState st)',
          '没有未连接横幅的判定')
-    need('lib/shell2.dart', '_linkBanner(widget.state)', '未连接横幅没有接线', count=2)
-    sl = read('lib/shell2.dart')
+    need('lib/ui/scenes/home/shell2.dart', '_linkBanner(widget.state)', '未连接横幅没有接线', count=2)
+    sl = read('lib/ui/scenes/home/shell2.dart')
     b = sl.find('bool _showLinkBanner(AppState st) =>')
     if b < 0:
-        errors.append('lib/shell2.dart 找不到 `_showLinkBanner` 的定义')
+        errors.append('lib/ui/scenes/home/shell2.dart 找不到 `_showLinkBanner` 的定义')
     else:
         body = sl[b:b + 200]
         if 'readOnlyMode' not in body:
-            errors.append('lib/shell2.dart 的 `_showLinkBanner` 没排除只读模式 —— '
+            errors.append('lib/ui/scenes/home/shell2.dart 的 `_showLinkBanner` 没排除只读模式 —— '
                           '只启用只收来源时「没有发射链路」是正常的，'
                           '挂一条「未连接」会让人白去点连接（v1.6.109 的口径）')
     # 横幅要算进顶部让位量，否则压住地图自己的顶部浮层
@@ -155,11 +155,11 @@ def main() -> int:
     top_expr = m_top.group(1) if m_top else ''
     for term, what in (('linkBannerH', '未连接横幅'), ('noticeH', '公告横幅')):
         if term not in top_expr:
-            errors.append(f'lib/shell2.dart 的顶部让位量没有算上{what}'
+            errors.append(f'lib/ui/scenes/home/shell2.dart 的顶部让位量没有算上{what}'
                           f'（`final topInset = {top_expr.strip()}` 里缺 `{term}`）—— '
                           '横幅会压住地图的信息条/图例/工具列')
     if '_kLinkBannerH' not in sl:
-        errors.append('lib/shell2.dart 缺 `_kLinkBannerH`（固定高度）—— '
+        errors.append('lib/ui/scenes/home/shell2.dart 缺 `_kLinkBannerH`（固定高度）—— '
                       '让位量必须是确定的数，量出来的高度会抖一下')
 
     # ── ⑤ 「看得出这是个输入框」──
@@ -186,7 +186,7 @@ def main() -> int:
             errors.append('SettingsInput 的输入区没有底色（filled: true）—— '
                           '没有「框」就不像输入框')
     # 台站备注这一行要给更直白的提示（它默认就是空的，是用户点名的那一处）
-    need('lib/settings_pages.dart', 'hint: S.of(context).callCommentEmpty',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'hint: S.of(context).callCommentEmpty',
          '「台站备注」没用专门的占位提示 —— 那正是用户说「不知道能输入」的那一行')
 
     # ── ⑥ 回调不能「只返回函数、不调用」──
@@ -235,7 +235,7 @@ def main() -> int:
     lines = sl.split('\n')
     ki = next((i for i, l in enumerate(lines) if 'final key = ' in l), -1)
     if ki < 0:
-        errors.append('lib/shell2.dart 里找不到 `final key = ` —— 外壳的状态 key 无从确认')
+        errors.append('lib/ui/scenes/home/shell2.dart 里找不到 `final key = ` —— 外壳的状态 key 无从确认')
     else:
         ok_semi = False
         for j in range(ki, min(ki + 40, len(lines))):
@@ -250,7 +250,7 @@ def main() -> int:
                 ok_semi = True
                 break
         if not ok_semi:
-            errors.append('lib/shell2.dart 的多行状态 key 拼接没有以 `;` 收尾 —— '
+            errors.append('lib/ui/scenes/home/shell2.dart 的多行状态 key 拼接没有以 `;` 收尾 —— '
                           'analyze 会报 `Expected to find \';\'`（本机看不出，'
                           '括号是平衡的）')
 
@@ -260,17 +260,17 @@ def main() -> int:
     # `'${t.aiSupport} · BA3RZL 养生'`：扫过去只看到那个「标签」，提供算力的人被
     # `·` 混在句子中间、一眼看不见。这类「排版意愿」没有任何编译期检查会拦，
     # 所以钉在这里（判据很窄：不许出现把二者写在同一行字符串里的写法）。
-    about_raw = read('lib/about_page.dart')
+    about_raw = read('lib/ui/scenes/settings/about_page.dart')
     about_code = code_only(about_raw)
     # ① 不许把「标签 + BA3RZL」写进同一个字符串（那正是被要求拆开的样子）。
     #    这一步要**剥注释**：解释「为什么它要单独一行」的注释里会写出被禁止的形式。
     if '· BA3RZL' in about_code:
-        errors.append('lib/about_page.dart 里 BA3RZL 又和别的文字挤在同一行了 —— '
+        errors.append('lib/ui/scenes/settings/about_page.dart 里 BA3RZL 又和别的文字挤在同一行了 —— '
                       '用户明确要求它单独成行（重要）')
     # ② 必须有「自己一个字符串」的那一行。这一步要**用原文** —— 要找的东西本身
     #    就是字符串字面量（先剥字符串就永远找不到，第一版就是这么自相矛盾的）。
     if "'BA3RZL" not in about_raw:
-        errors.append('lib/about_page.dart 里找不到单独成行的 BA3RZL 文本')
+        errors.append('lib/ui/scenes/settings/about_page.dart 里找不到单独成行的 BA3RZL 文本')
 
     # ── 「数据来源」卡只允许出现在**设备页** ──
     #
@@ -279,8 +279,8 @@ def main() -> int:
     #   * 设备页 = 唯一的「来源（链路）选择」处；
     #   * 连接页 = 各链路的**参数**；音频页 = 音频参数；两页各留一句指路文案
     #     （sourceMovedHint），否则用户会以为「启用入口没了」。
-    for _f, _n in (('lib/settings_pages.dart', '连接页'),
-                   ('lib/audio_page.dart', '音频页')):
+    for _f, _n in (('lib/ui/scenes/settings/settings_pages.dart', '连接页'),
+                   ('lib/ui/scenes/devices/audio_page.dart', '音频页')):
         if 'DataSourceCard(' in code_only(read(_f)):
             errors.append(f'{_f}（{_n}）又挂上了「数据来源」卡 —— '
                           '它只允许在设备页（用户反馈三处重复「乱套」）')
@@ -336,7 +336,7 @@ def main() -> int:
         if _fam not in th:
             errors.append(f'中文回退字体表里缺 {_plat} 的 `{_fam}` —— '
                           f'{_plat} 上的中文没有字体可回退（#27 乱码）')
-    for _f in ('lib/honor_wall_page.dart', 'lib/early_member.dart'):
+    for _f in ('lib/ui/scenes/home/honor_wall_page.dart', 'lib/ui/scenes/home/early_member.dart'):
         _src = read(_f)
         _n = _src.count("fontFamily: 'monospace'")
         if _n and _src.count('fontFamilyFallback') < _n:
@@ -351,12 +351,12 @@ def main() -> int:
     # 用户看到的现象就是「数字不跟着打字变，要等输入框失去焦点才变」。
     #
     # 判据：页面里必须**用** MsgLenCounter，且不许再自己调那条文案。
-    mp = read('lib/messages_page.dart')
+    mp = read('lib/ui/scenes/messages/messages_page.dart')
     if 'MsgLenCounter(' not in mp:
-        errors.append('lib/messages_page.dart 没有用 MsgLenCounter —— '
+        errors.append('lib/ui/scenes/messages/messages_page.dart 没有用 MsgLenCounter —— '
                       '长度计数器会退回「打字不更新、要失焦才更新」')
     if 'msgLenCounter(' in mp:
-        errors.append('lib/messages_page.dart 又在页面里自己拼长度计数器了 —— '
+        errors.append('lib/ui/scenes/messages/messages_page.dart 又在页面里自己拼长度计数器了 —— '
                       '那样打字时不会实时刷新（用户实测上报）')
 
     if errors:

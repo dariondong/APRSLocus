@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/models.dart';
 import 'package:aprslocus/state.dart';
-import 'package:aprslocus/tile_map.dart';
+import 'package:aprslocus/ui/scenes/map/tile_map.dart';
 
 /// 沉浸地图的坐标变换与「可见范围」回归保护。
 ///

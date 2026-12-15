@@ -69,7 +69,7 @@ import 'terms_version.dart';
 import 'device/tnc.dart';
 import 'translate.dart';
 import 'agent.dart';
-import 'early_member.dart';
+import 'ui/scenes/home/early_member.dart';
 import 'achievements.dart';
 import 'theme.dart';
 import 'theme_store.dart';

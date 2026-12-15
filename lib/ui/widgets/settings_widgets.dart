@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme.dart';
-import '../../entrance.dart';
+import 'entrance.dart';
 import 'widgets.dart';
 import '../../state.dart';
 import 'material.dart';
-import '../../guide.dart';
+import 'guide.dart';
 import '../../theme_store.dart';
 import '../../net/icom_lan_settings.dart';
 

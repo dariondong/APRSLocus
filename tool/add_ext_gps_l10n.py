@@ -53,7 +53,7 @@ PLACEHOLDERS = {
 # key → (zh, zh_TW, en, ja, es, id)
 KEYS = {
     # 定位来源名。与 posSrcSim / posSrcGarmin / posSrcPhone 并列的第四档，
-    # 出现在信标上报页「定位来源」那一行（lib/settings_pages.dart）。
+    # 出现在信标上报页「定位来源」那一行（lib/ui/scenes/settings/settings_pages.dart）。
     'posSrcSpp': (
         '外接 GPS 模块', '外接 GPS 模組',
         'external GPS module',

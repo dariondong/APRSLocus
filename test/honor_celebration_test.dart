@@ -9,7 +9,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aprslocus/early_member.dart';
+import 'package:aprslocus/ui/scenes/home/early_member.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

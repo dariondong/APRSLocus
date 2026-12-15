@@ -274,8 +274,8 @@ def main() -> int:
     # `onGarminShared = null;` 满足，等于永远查不出来（第一版就是这么写的，
     # 回归样本当场证明它不报红）。
     # **两个回调都要**：成功一条（带「去设置」）、失败一条（没找到链接时也要可见）。
-    for _f, _name in (('lib/shell2.dart', '2.0 HomeShell2'),
-                      ('lib/home_page.dart', '1.0 HomePage')):
+    for _f, _name in (('lib/ui/scenes/home/shell2.dart', '2.0 HomeShell2'),
+                      ('lib/ui/scenes/home/home_page.dart', '1.0 HomePage')):
         for _needle, _what in (
             ('onGarminShared = (url) {', 'onGarminShared（收到链接的提示）'),
             ('onGarminShareNoLink = () {', 'onGarminShareNoLink（没识别到链接的提示）'),
@@ -288,9 +288,9 @@ def main() -> int:
         if 'consumeShareNotice' not in read(_f):
             errors.append(f'{_f}（{_name}）没有调用 consumeShareNotice —— '
                           '冷启动时那次分享会因回调未注册而**完全没有反馈**')
-    need('lib/garmin_page.dart', 'GarminTrackPage',
+    need('lib/ui/scenes/devices/garmin_page.dart', 'GarminTrackPage',
          '佳明设置页没了 —— 手贴链接那条路就断了')
-    gpage = read('lib/garmin_page.dart')
+    gpage = read('lib/ui/scenes/devices/garmin_page.dart')
     # ① **自动填充**：分享进来时页面可能已经开着，只读一次 initState 的话文本框
     #    永远不动（用户报「它也不会自动填充」）→ 必须监听 state 同步。
     if 'addListener(_syncFromState)' not in gpage or 'removeListener(_syncFromState)' not in gpage:
@@ -346,15 +346,15 @@ def main() -> int:
     # 手动上报的提示必须说清「带了什么」（用户看不出时就会来问）
     need('lib/state.dart', 'String get beaconAttachedDetail',
          '缺少「实际附带内容」的拼装 —— 手动上报后用户无法确认心率高没带上')
-    need('lib/map_page.dart', 'st.beaconAttachedDetail',
+    need('lib/ui/scenes/map/map_page.dart', 'st.beaconAttachedDetail',
          '手动上报的提示没有列出实际附带的内容')
 
     # 佳明在供数据时要**说明心率来自佳明**（用户原话：「如果链接了佳明就提示从
     # 佳明追踪获取」）—— 心率有两个来源（BLE 胸带 / 佳明点），不写清楚用户不知道
     # 这个数字从哪来；没插胸带时还会以为设置坏了。
-    need('lib/hr_card.dart', 's.hrFromGarmin',
+    need('lib/ui/widgets/hr_card.dart', 's.hrFromGarmin',
          '心率卡里没有「心率来自佳明 LiveTrack」的说明')
-    need('lib/tnc_page.dart', 's.hrFromGarmin',
+    need('lib/ui/scenes/devices/tnc_page.dart', 's.hrFromGarmin',
          '数据来源卡的心率行没有说明「来自佳明」—— 没插胸带时会显示成「未连接」')
     need('lib/l10n/app_zh.arb', '"hrFromGarmin"',
          '缺少 hrFromGarmin 文案（6 语言）')
@@ -370,21 +370,21 @@ def main() -> int:
          '位置来源没有单一出口（positionSourceNow）—— 界面各写一套优先级必然漂')
     need('lib/state.dart', 'enum PositionSourceNow',
          '缺少 PositionSourceNow 枚举（用中文串比较必然漂）')
-    need('lib/settings_pages.dart', 'st.positionSourceNow',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'st.positionSourceNow',
          '定位上报页没有显示「现在实际在用的是谁」—— 用户只能靠猜')
-    need('lib/tnc_page.dart', 's.posSourcePrecedence',
+    need('lib/ui/scenes/devices/tnc_page.dart', 's.posSourcePrecedence',
          '设备页的「位置来源」没有写明优先级（用户问「听谁的」）')
     need('lib/l10n/app_zh.arb', '"posSourcePrecedence"',
          '缺少优先级文案（posSourcePrecedence，6 语言）')
     # 上报页那个选项必须与设备页**同名**（「手机 GPS」而不是「定位」），否则看着像两件事。
-    if 'title: S.of(context).location,' in read('lib/settings_pages.dart'):
+    if 'title: S.of(context).location,' in read('lib/ui/scenes/settings/settings_pages.dart'):
         errors.append('定位上报页的来源选项还叫「定位」—— 与设备页的「手机 GPS」不同名，'
                       '用户会以为是两件不同的事（改读 posSrcPhone）')
 
     # 心率必须显示在**主屏幕（地图页）**上（需求原话）
-    need('lib/map_page.dart', 'Widget _hrChip()',
+    need('lib/ui/scenes/map/map_page.dart', 'Widget _hrChip()',
          '地图页没有心率胶囊 —— 心率只在设置页可见，主屏幕看不到')
-    need('lib/map_page.dart', '_hrChip(),',
+    need('lib/ui/scenes/map/map_page.dart', '_hrChip(),',
          '心率胶囊没有挂进地图左上竖列')
 
     # 心率带与佳明的入口位置：**必须在「设备」页的子页入口列表里**。
@@ -396,23 +396,23 @@ def main() -> int:
     # 「手机 GPS」也显示已选中、佳明那行也能被「选中」）。
     # 判据：位置来源那一行必须用 _statusRow（无选中圆点，只反映 loc.running），
     # 且它的文案必须区分「未追踪」。
-    need('lib/tnc_page.dart', 'Widget _statusRow(',
+    need('lib/ui/scenes/devices/tnc_page.dart', 'Widget _statusRow(',
          '位置来源没有用只读状态行 —— 会退化成「二选一」，未启动追踪时也显示已选中')
-    need('lib/tnc_page.dart', 's.posSourceIdle',
+    need('lib/ui/scenes/devices/tnc_page.dart', 's.posSourceIdle',
          '位置来源没有显示「未追踪」状态 —— 用户看不出定位其实没在跑')
-    need('lib/tnc_page.dart', '!state.loc.running',
+    need('lib/ui/scenes/devices/tnc_page.dart', '!state.loc.running',
          '位置来源没有参考 loc.running —— 未启动追踪时仍会显示成在跑')
 
-    need('lib/device_page.dart', 'page: HrDevicePage(state: state)',
+    need('lib/ui/scenes/devices/device_page.dart', 'page: HrDevicePage(state: state)',
          '设备页的子页入口里没有「心率」—— 用户找不到连心率带的地方')
-    need('lib/device_page.dart', 'page: GarminTrackPage(state: state)',
+    need('lib/ui/scenes/devices/device_page.dart', 'page: GarminTrackPage(state: state)',
          '设备页的子页入口里没有「佳明 LiveTrack」')
-    need('lib/hr_page.dart', 'HrSettingsCard(state: state)',
+    need('lib/ui/scenes/devices/hr_page.dart', 'HrSettingsCard(state: state)',
          '心率页没有复用 HrSettingsCard（不要另写一套，两处必然会漂）')
     # 反向：信标设置页里**不许**再塞这两样（放错了地方）
-    if 'HrSettingsCard' in read('lib/settings_pages.dart') or \
-            'GarminTrackEntry' in read('lib/settings_pages.dart'):
-        errors.append('lib/settings_pages.dart 里又出现了心率卡 / 佳明入口 —— '
+    if 'HrSettingsCard' in read('lib/ui/scenes/settings/settings_pages.dart') or \
+            'GarminTrackEntry' in read('lib/ui/scenes/settings/settings_pages.dart'):
+        errors.append('lib/ui/scenes/settings/settings_pages.dart 里又出现了心率卡 / 佳明入口 —— '
                       '它们的入口在「设置 → 设备」，不要塞进信标设置页')
 
     # ── ⑥ l10n：六个语言都要有这两组键 ──

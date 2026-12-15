@@ -115,10 +115,10 @@ def main() -> int:
     elif 'beaconMarks.add' not in branch:
         errors.append('lib/state.dart 的 connected 分支里没有记信标点 —— '
                       '未连接时只是本地记录，不该算「发送到服务器的点」')
-    mp = codes_only(read('lib/map_page.dart'))
-    need('lib/map_page.dart', '_BeaconMarkPainter',
+    mp = codes_only(read('lib/ui/scenes/map/map_page.dart'))
+    need('lib/ui/scenes/map/map_page.dart', '_BeaconMarkPainter',
          '地图上没有信标点图层 —— 用户看不到「哪些点发到服务器了」')
-    need('lib/map_page.dart', 'widget.state.beaconMarks',
+    need('lib/ui/scenes/map/map_page.dart', 'widget.state.beaconMarks',
          '信标点图层没接上 beaconMarks')
 
     # ── ④ 智能信标的距离打点 ──
@@ -187,13 +187,13 @@ def main() -> int:
                   "minTurnDeg: ((j['minTurnDeg'] as num?)"):
         if field not in read('lib/state.dart'):
             errors.append(f'SmartBeaconTier 的 minTurnDeg 没有落盘/读回（缺 `{field}`）')
-    need('lib/settings_pages.dart', 'tnCtrl',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'tnCtrl',
          '设置页没有转弯打点的输入框 —— 功能不可配置')
-    need('lib/settings_pages.dart', 'minTurnDeg: int.tryParse(tnCtrl.text.trim())',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'minTurnDeg: int.tryParse(tnCtrl.text.trim())',
          '设置页读了这个字段却没写回档位')
-    need('lib/settings_pages.dart', 'dsCtrl',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'dsCtrl',
          '设置页没有距离打点的输入框 —— 功能不可配置')
-    need('lib/settings_pages.dart', 'minDistM: int.tryParse(dsCtrl.text.trim())',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'minDistM: int.tryParse(dsCtrl.text.trim())',
          '设置页读了这个字段却没写回档位')
 
     if errors:

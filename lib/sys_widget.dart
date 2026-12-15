@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'app_widget.dart';
+import 'ui/scenes/system/app_widget.dart';
 import 'l10n/app_localizations.dart';
 import 'state.dart';
 

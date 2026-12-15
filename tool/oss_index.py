@@ -55,7 +55,7 @@ import json
 import os
 import sys
 
-# 与客户端一致的最小字段集（见 lib/check_update_page.dart 的解析）
+# 与客户端一致的最小字段集（见 lib/ui/scenes/settings/check_update_page.dart 的解析）
 ASSET_FIELDS = ('name', 'size', 'browser_download_url')
 
 # 阿里云 OSS 对**默认域名**（`*.aliyuncs.com`）下的 `.apk` / `.ipa` 下载一律

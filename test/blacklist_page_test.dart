@@ -13,7 +13,7 @@
 /// `Tooltip` —— 谁把它们加回来，测试就会红。
 library;
 
-import 'package:aprslocus/blacklist_page.dart';
+import 'package:aprslocus/ui/scenes/system/blacklist_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

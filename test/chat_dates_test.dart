@@ -1,4 +1,4 @@
-import 'package:aprslocus/chat_dates.dart';
+import 'package:aprslocus/ui/scenes/messages/chat_dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 消息列表的日期分界线回归测试

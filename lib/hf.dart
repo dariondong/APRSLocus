@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'l10n/app_localizations.dart';
-import 'weather.dart';
+import 'ui/widgets/weather.dart';
 
 
 const String kHamQslUrl = 'https://www.hamqsl.com/solarxml.php';

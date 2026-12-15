@@ -7,7 +7,7 @@
 
 - 真实 Material 图标（直接用 `res/drawable-xxhdpi/aw_ic_*.png`，即运行时那几张）
 - 真实 logo（`aw_logo.png`）
-- 真实天气渐变（与 `lib/weather.dart::_fxGradient()` 同一组色）
+- 真实天气渐变（与 `lib/ui/widgets/weather.dart::_fxGradient()` 同一组色）
 - 真实字号/字重/透明度（照抄面板 `ts(12.5, w: w700, c: white 0.68)` 那一套）
 - 按 3x 渲染（与 xxhdpi 一致）
 

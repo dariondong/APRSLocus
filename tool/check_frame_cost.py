@@ -69,24 +69,24 @@ def main() -> int:
         if needle in code_only(read(rel)):
             errors.append(f'{rel} 里出现了 `{needle}` —— {why}')
 
-    shell = read('lib/shell2.dart')
-    map_page = read('lib/map_page.dart')
+    shell = read('lib/ui/scenes/home/shell2.dart')
+    map_page = read('lib/ui/scenes/map/map_page.dart')
     material = read('lib/ui/widgets/material.dart')
 
     # ① MapPage 必须有 frozen，且冻结分支真的停掉脉冲
-    need('lib/map_page.dart', 'final bool frozen;',
+    need('lib/ui/scenes/map/map_page.dart', 'final bool frozen;',
          'MapPage 没有 frozen 参数（面板开着时地图会继续产出帧）')
-    need('lib/map_page.dart', 'if (widget.frozen) {',
+    need('lib/ui/scenes/map/map_page.dart', 'if (widget.frozen) {',
          'frozen 没有在 build 里生效')
-    need('lib/map_page.dart', '_pulse.stop();',
+    need('lib/ui/scenes/map/map_page.dart', '_pulse.stop();',
          '冻结时没有停脉冲动画 —— 那是地图这边唯一的每帧重绘来源')
 
     # ② 冻结必须仍然跟随视图变化（否则拖地图时标记僵在原地）
-    need('lib/map_page.dart', 'viewHash == _markerViewHash',
+    need('lib/ui/scenes/map/map_page.dart', 'viewHash == _markerViewHash',
          '冻结期间不再跟随视图变化 —— 拖地图会看到标记不动')
 
     # ③ 解冻补一次重建
-    need('lib/map_page.dart', 'if (old.frozen && !widget.frozen)',
+    need('lib/ui/scenes/map/map_page.dart', 'if (old.frozen && !widget.frozen)',
          '解冻时没有补一次标记重建（会短暂显示冻结前的旧标记）')
 
     # ④ 磨砂背后必须有内容：不许把地图隐藏掉
@@ -96,12 +96,12 @@ def main() -> int:
             idx = shell.find('MapPage(')
             seg = shell[max(0, idx - 400):idx + 400]
             if bad in seg:
-                errors.append(f'lib/shell2.dart 在地图附近用了 `{bad}` —— '
+                errors.append(f'lib/ui/scenes/home/shell2.dart 在地图附近用了 `{bad}` —— '
                               f'磨砂背后必须留着地图（隐藏地图＝把磨砂弄坏）')
 
     # ⑤ 两处（竖屏/横屏）都要传 frozen
     if shell.count('frozen:') < 2:
-        errors.append('lib/shell2.dart 只在一处传了 frozen —— 竖屏与横屏都要传')
+        errors.append('lib/ui/scenes/home/shell2.dart 只在一处传了 frozen —— 竖屏与横屏都要传')
 
     # ⑥ 面板几何必须固定：模糊层的大小在拖动/动画中不能变
     #
@@ -109,17 +109,17 @@ def main() -> int:
     #    —— 关掉模糊必须同时把填色换成不透明的白，于是「一拖就变白」。现在改成
     #    「面板自身高度固定、只裁可视区」，模糊可以一直开着。所以这里守的不变量
     #    换了，而且要**反过来**禁止那两个旧手法再长回来。
-    need('lib/shell2.dart', 'minHeight: maxSheetH',
+    need('lib/ui/scenes/home/shell2.dart', 'minHeight: maxSheetH',
          '面板壳没有固定高度（minHeight: maxSheetH）—— 高度每帧变，模糊层就每帧重做')
-    need('lib/shell2.dart', 'maxHeight: maxSheetH',
+    need('lib/ui/scenes/home/shell2.dart', 'maxHeight: maxSheetH',
          '面板壳没有固定高度（maxHeight: maxSheetH）')
-    forbid('lib/shell2.dart', '_paneSolid',
+    forbid('lib/ui/scenes/home/shell2.dart', '_paneSolid',
            '面板又出现了「过渡用的不透明填色」—— 那正是「一拖就莫名其妙变白」的成因；'
            '正确做法是让面板几何固定、模糊一直开着')
     forbid('lib/ui/widgets/material.dart', 'blurWhen',
            'MaterialSurface 又长出了「动画期关模糊」的开关 —— 关掉它就必须换不透明填色，'
            '于是变成「一拖就变白」；责任应在调用点的几何')
-    need('lib/shell2.dart', 'addStatusListener',
+    need('lib/ui/scenes/home/shell2.dart', 'addStatusListener',
          '没有状态监听：动画结束后不会按新状态重算（面板会停在旧的让位量上）')
 
     # ⑦ 传给地图的 bottomInset 不含内容面板（2026-10-29 改判据）
@@ -131,13 +131,13 @@ def main() -> int:
     # 顶上去（矮屏时还多分一列）。现在面板只是盖在地图上，`bottomInset` 不含
     # 它 —— 地图每帧算出来的都是同一个常量，那个「逐帧变」的老毛病也就无从
     # 谈起，比吸附目标值更彻底。
-    need('lib/shell2.dart', 'bottomInset: navSpace - pad.bottom,',
+    need('lib/ui/scenes/home/shell2.dart', 'bottomInset: navSpace - pad.bottom,',
          '2.0 竖屏传给地图的 bottomInset 又含了内容面板 —— 地图控件会跟着面板重排')
-    forbid('lib/shell2.dart', '_insetSheetH',
+    forbid('lib/ui/scenes/home/shell2.dart', '_insetSheetH',
            '面板占用高度又参与了地图几何（_insetSheetH）—— 面板开合会把地图控件重排')
 
     # ⑧ 面板内容实例缓存
-    need('lib/shell2.dart', '_contentCache',
+    need('lib/ui/scenes/home/shell2.dart', '_contentCache',
          '_content() 没有缓存 —— 面板动画每帧会重建四个页面')
 
     # ⑨ 磨砂层必须走共享底那条路（见文件顶部第 7 条）
@@ -146,13 +146,13 @@ def main() -> int:
          '引擎「结束 render pass → 采样 → 重开」一次，共享底白做了')
     forbid('lib/ui/widgets/material.dart', 'BackdropFilter(',
            'material.dart 里出现了非 `.grouped` 的 BackdropFilter —— 见文件顶部第 7 条')
-    need('lib/map_page.dart', 'child: BackdropGroup(',
+    need('lib/ui/scenes/map/map_page.dart', 'child: BackdropGroup(',
          '地图页的小浮层没有共享底（BackdropGroup）—— 十来个 38px 工具钮每帧各自'
          '收尾/重开一次 render pass')
 
     # ⑩ 「只压在壁纸上的壳」不插模糊层；反之 extendBodyBehindAppBar 必须插
-    if read('lib/home_page.dart').count('overWallpaper: true') < 3:
-        errors.append('lib/home_page.dart 的壳（侧栏/顶栏/底栏）少了 '
+    if read('lib/ui/scenes/home/home_page.dart').count('overWallpaper: true') < 3:
+        errors.append('lib/ui/scenes/home/home_page.dart 的壳（侧栏/顶栏/底栏）少了 '
                       '`overWallpaper: true` —— 1.0 布局里它们压在壁纸上，模糊一层'
                       '渐变毫无收益，却每帧多付一次 pass 收尾/重开')
     for base, _dirs, files in os.walk(os.path.join(ROOT, 'lib')):
@@ -177,7 +177,7 @@ def main() -> int:
     # 改回 ClipRect 不影响编译与测试，只在真机半开面板时看得出来，所以钉在这里。
     shell_code = code_only(shell)
     if 'bottom: Radius.circular(24),' not in shell_code:
-        errors.append('lib/shell2.dart 面板裁口丢了底边圆角（bottom: Radius.circular(24)）'
+        errors.append('lib/ui/scenes/home/shell2.dart 面板裁口丢了底边圆角（bottom: Radius.circular(24)）'
                       '—— 直角裁口会把面板下面切成直角。注意内层裁内容的 ClipRect 不用'
                       '圆角（圆角由外层裁口负责），这里只盯着外层 ClipRRect 的那个参数')
 
@@ -191,16 +191,16 @@ def main() -> int:
     #
     # 同时钉住「动画完成就不再画」（v >= 1）与「底与 builder 同一函数」
     # （buildBackdrop）—— 后者是为了不出现「两份不一样的底」。
-    app = read('lib/app.dart')
-    need('lib/app.dart', 'pageTransitionsTheme:',
+    app = read('lib/ui/scenes/home/app.dart')
+    need('lib/ui/scenes/home/app.dart', 'pageTransitionsTheme:',
          '主题里没有 pageTransitionsTheme —— 转场会回到不带底的默认 builder')
-    need('lib/app.dart', 'class _BackdropTransitionBuilder extends PageTransitionsBuilder',
+    need('lib/ui/scenes/home/app.dart', 'class _BackdropTransitionBuilder extends PageTransitionsBuilder',
          '缺少带底的转场 builder —— 进子页时背景色会闪（动画期间透出上一页）')
-    need('lib/app.dart', 'widget.animation.status',
+    need('lib/ui/scenes/home/app.dart', 'widget.animation.status',
          '转场那份底没有按动画状态判断停画 —— 会与 builder 的底重复常驻')
-    need('lib/app.dart', 'AnimationStatus.completed',
+    need('lib/ui/scenes/home/app.dart', 'AnimationStatus.completed',
          '转场那份底没有在动画完成后停画 —— 会与 builder 的底重复常驻')
-    need('lib/app.dart', 'ThemeController.instance.buildBackdrop()',
+    need('lib/ui/scenes/home/app.dart', 'ThemeController.instance.buildBackdrop()',
          '转场那份底不是取自 buildBackdrop —— 可能与 builder 的底不一致')
 
     if errors:

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:aprslocus/chat_translate_ui.dart';
+import 'package:aprslocus/ui/scenes/messages/chat_translate_ui.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/models.dart';
 import 'package:aprslocus/translate.dart';
@@ -154,7 +154,7 @@ void main() {
     /// 这条护栏不能删 —— 它挡的是「长按翻译成功、界面却不显示」那类静默 bug，
     /// 与有没有瀑布流无关。
     test('会话/群聊气泡调用 translationBlock', () {
-      final src = File('lib/messages_page.dart').readAsStringSync();
+      final src = File('lib/ui/scenes/messages/messages_page.dart').readAsStringSync();
       final iBubble = src.indexOf('Widget _bubble(');
       expect(iBubble, greaterThan(0), reason: '找不到 _bubble');
 

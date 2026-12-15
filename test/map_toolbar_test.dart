@@ -11,7 +11,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/map_toolbar.dart';
+import 'package:aprslocus/ui/scenes/map/map_toolbar.dart';
 
 void main() {
   group('颗数、尺寸与分列', () {

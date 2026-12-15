@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/hf.dart';
-import 'package:aprslocus/hf_widget.dart';
+import 'package:aprslocus/ui/widgets/hf_widget.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 // TipLevel / HamTip 定义在 weather.dart（建议的分级与排序都在那边）
-import 'package:aprslocus/weather.dart';
+import 'package:aprslocus/ui/widgets/weather.dart';
 
 /// 短波/电离层组件的快照测试。
 ///

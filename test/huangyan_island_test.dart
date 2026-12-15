@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/huangyan_island.dart';
+import 'package:aprslocus/ui/scenes/map/huangyan_island.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 
 /// 黄岩岛隐藏台站彩蛋。

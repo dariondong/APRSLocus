@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/markdown_view.dart';
+import 'package:aprslocus/ui/widgets/markdown_view.dart';
 
 /// 公告里的 `@video` 内嵌块按 URL 形状定尺寸（见 `embedSize`）。
 ///

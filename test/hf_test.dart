@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/app_widget.dart';
+import 'package:aprslocus/ui/scenes/system/app_widget.dart';
 import 'package:aprslocus/hf.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/weather.dart';
+import 'package:aprslocus/ui/widgets/weather.dart';
 
 /// 短波传播 / 电离层数据的解析与判定测试。
 ///

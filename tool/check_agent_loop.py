@@ -32,7 +32,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AGENT = os.path.join(ROOT, 'lib', 'agent.dart')
-UI = os.path.join(ROOT, 'lib', 'agent_ui.dart')
+UI = os.path.join(ROOT, 'lib', 'ui', 'scenes', 'agent', 'agent_ui.dart')
 ARB = os.path.join(ROOT, 'lib', 'l10n', 'app_zh.arb')
 LANGS = ['zh', 'zh_TW', 'en', 'ja', 'es', 'id']
 
@@ -91,7 +91,7 @@ def main() -> int:
     if 'noFinalAnswerText' not in src:
         errors.append('send 没有 noFinalAnswerText 兜底文案参数')
     if 'noFinalAnswerText: s.agentNoFinalAnswer' not in ui:
-        errors.append('lib/agent_ui.dart 没把 s.agentNoFinalAnswer 传给 send '
+        errors.append('lib/ui/scenes/agent/agent_ui.dart 没把 s.agentNoFinalAnswer 传给 send '
                       '（兜底文案会是空的）')
 
     text = io.open(ARB, encoding='utf-8').read() if os.path.exists(ARB) else ''

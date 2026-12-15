@@ -7,7 +7,7 @@
 发版从「一个通用 APK」改成「按 ABI 三个包」，靠的是一条**看不见的约定**：
 
   应用内更新取的是 Release 资产列表里**第一个 `.apk`**
-  （`lib/check_update_page.dart` 的 `assetFor`），
+  （`lib/ui/scenes/settings/check_update_page.dart` 的 `assetFor`），
   而 GitHub 返回资产时**按名字升序**排（12 个历史版本逐个核对过）。
 
 于是只要 64 位包仍然叫 `APRSLocus_2.0.11.apk`（不带 ABI 后缀），
@@ -37,7 +37,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 WORKFLOW = '.github/workflows/build-release.yml'
-UPDATE_PAGE = 'lib/check_update_page.dart'
+UPDATE_PAGE = 'lib/ui/scenes/settings/check_update_page.dart'
 PACKAGES = 'lib/update_packages.dart'
 DEVICE_ABI = 'lib/device_abi_io.dart'
 

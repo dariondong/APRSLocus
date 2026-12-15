@@ -1,5 +1,5 @@
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/msg_len_counter.dart';
+import 'package:aprslocus/ui/widgets/msg_len_counter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

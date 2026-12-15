@@ -67,7 +67,7 @@ def read(path):
 def _marker_check():
     """校验 Dart 仍满足本改版的判据；返回错误列表（空 = 通过）。"""
     errs = []
-    pages = read('lib/settings_pages.dart')
+    pages = read('lib/ui/scenes/settings/settings_pages.dart')
     state = read('lib/state.dart')
     widgets = read('lib/ui/widgets/settings_widgets.dart')
     theme = read('lib/theme_store.dart')
@@ -80,24 +80,24 @@ def _marker_check():
 
     # ── 1. 保留天数移入数据维护页（不再在连接设置页）──
     need(pages, '数据维护页有保留天数选择器',
-         'S.of(context).stationRetention', 'lib/settings_pages.dart')
+         'S.of(context).stationRetention', 'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '数据维护页按天数设置保留',
-         'setStationRetentionDays', 'lib/settings_pages.dart')
+         'setStationRetentionDays', 'lib/ui/scenes/settings/settings_pages.dart')
     # 连接设置页的 retention 输入框已删（旧代码用 _retention 控制器）
     if '_retention' in pages:
-        errs.append('lib/settings_pages.dart 仍残留 _retention（应已从连接设置页移除）')
+        errs.append('lib/ui/scenes/settings/settings_pages.dart 仍残留 _retention（应已从连接设置页移除）')
 
     # ── 2. 手动清理用独立天数（_pruneDays），不套用保留天数 ──
-    need(pages, '手动清理独立天数变量', 'int _pruneDays', 'lib/settings_pages.dart')
+    need(pages, '手动清理独立天数变量', 'int _pruneDays', 'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '手动清理天数选择器', 'S.of(context).pruneWithin',
-         'lib/settings_pages.dart')
+         'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '手动清理按所选天数预览', 'prunableStationCountFor(_pruneDays)',
-         'lib/settings_pages.dart')
+         'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '确认框使用所选天数', 'final days = _pruneDays;',
-         'lib/settings_pages.dart')
+         'lib/ui/scenes/settings/settings_pages.dart')
     # 关键：手动清理不得再读自动保留天数
     if 'final days = st.stationRetentionDays;' in pages:
-        errs.append('lib/settings_pages.dart 手动清理仍复用 stationRetentionDays')
+        errs.append('lib/ui/scenes/settings/settings_pages.dart 手动清理仍复用 stationRetentionDays')
     need(state, '按指定天数预览的可数接口', 'int prunableStationCountFor(int days)',
          'lib/state.dart')
 
@@ -124,11 +124,11 @@ def _marker_check():
     need(tr, '翻译单例复位方法', 'void resetToDefaults()', 'lib/translate.dart')
 
     # UI：数据维护页有恢复出厂卡片 + 二次确认
-    need(pages, '恢复出厂卡片', 'S.of(context).factoryReset', 'lib/settings_pages.dart')
+    need(pages, '恢复出厂卡片', 'S.of(context).factoryReset', 'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '恢复出厂二次确认', 'void _confirmFactoryReset()',
-         'lib/settings_pages.dart')
+         'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '调用 factoryReset', 'await st.factoryReset();',
-         'lib/settings_pages.dart')
+         'lib/ui/scenes/settings/settings_pages.dart')
 
     # 新控件存在（供下拉天数）
     need(widgets, '下拉选择控件', 'class SettingsChoice<T>', 'lib/ui/widgets/settings_widgets.dart')

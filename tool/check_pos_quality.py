@@ -44,7 +44,7 @@ def main() -> int:
             errors.append(f'{rel} 里出现了 `{needle}` —— {why}')
 
     state = read('lib/state.dart')
-    map_page = read('lib/map_page.dart')
+    map_page = read('lib/ui/scenes/map/map_page.dart')
 
     # ═══════════ ① 自己的位置：必须接线完整 ═══════════
 
@@ -129,7 +129,7 @@ def main() -> int:
     need('android/app/src/main/kotlin/com/aprslocus/aprslocus/LocationService.kt',
          'fun setSamplingStatic(ms: Int)',
          '原生侧没有运行中调采样间隔的入口')
-    need('lib/app_widget.dart',
+    need('lib/ui/scenes/system/app_widget.dart',
          'unawaited(widget.state.ensureLocationRunning());',
          '回到前台没有补一次定位检查 —— 漏掉一次启动就再也恢复不了')
     # 外接 GPS 模块**启用着但早已断流**时，不准再拿它当挡粗点的理由：
@@ -208,11 +208,11 @@ def main() -> int:
     # ── 开关的**接线**：字段/逻辑对了，但控件没接上照样等于没做 ──
     # 编译、analyze、测试都不会因此失败，用户看到的只是「页面里没这个选项」
     # 或「拨了不动」—— 本仓库已有多次「功能写好了但没接上」的前科。
-    need('lib/settings_pages.dart', 'SettingsSwitch(S.of(context).beaconForceCoarse,',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'SettingsSwitch(S.of(context).beaconForceCoarse,',
          '信标上报页上没有这个开关 —— 功能等于不存在')
-    need('lib/settings_pages.dart', 'onChanged: st.setBeaconForceCoarse)',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'onChanged: st.setBeaconForceCoarse)',
          '开关没接上 setter —— 拨了不会生效（编译全绿，只是没用）')
-    need('lib/settings_pages.dart',
+    need('lib/ui/scenes/settings/settings_pages.dart',
          'if (st.beaconPhase == BeaconPhase.coarseForced)',
          '开着强制且当前就是粗点时没有如实提示 —— 页面上的倒计时与 GPS 正常时'
          '一模一样，用户看不出「正在发一个偏几百米的坐标」')
@@ -271,7 +271,7 @@ def main() -> int:
     forbid('lib/state.dart', 'if (!myHasFix) return;\n    if (!force',
            '手动上报又退回按 myHasFix 放行 —— 上次保存的位置会被发出去')
     # UI 侧：按钮必须与上报闸同源，否则会弹一条假的「已发送」。
-    need('lib/my_panel.dart', 'final fix = state.myPositionReportable;',
+    need('lib/ui/scenes/home/my_panel.dart', 'final fix = state.myPositionReportable;',
          '主页按钮没有按上报闸显示 —— 只有保存位置时会显示「立即上报」'
          '并弹「已发送」，其实什么都没发')
 
@@ -371,8 +371,8 @@ def main() -> int:
         errors.append('clearAllData() 没清 myTrack —— 清空数据后自己的轨迹会残留')
 
     # 自己的精度圈（只在数据变化时重绘，不按秒重绘）
-    need('lib/map_page.dart', 'class _MyAccuracyPainter', '自己的精度圈画笔没了')
-    need('lib/map_page.dart', 'painter: _MyAccuracyPainter(',
+    need('lib/ui/scenes/map/map_page.dart', 'class _MyAccuracyPainter', '自己的精度圈画笔没了')
+    need('lib/ui/scenes/map/map_page.dart', 'painter: _MyAccuracyPainter(',
          'precision 圈没挂进地图 Stack')
 
     # locStatus 白名单：所有赋值过的状态串都必须已登记
@@ -407,10 +407,10 @@ def main() -> int:
         ('lib/utils/pos_quality.dart', 'ambiguityRadiusM(', '接收侧模糊圈半径'),
         ('lib/utils/pos_quality.dart', 'smoothForDraw(', '轨迹平滑（每帧重建列表）'),
         ('lib/utils/pos_quality.dart', 'maxSpeedKmh(', '接收侧速度上限判据'),
-        ('lib/map_page.dart', 'smoothForDraw(', '地图上还在做轨迹平滑'),
-        ('lib/map_page.dart', 'coastOf(', '地图上还在算推测位置'),
-        ('lib/map_page.dart', 'ambiguityRadiusM(', '地图上还在画台站模糊圈'),
-        ('lib/vector_map.dart', 'smoothForDraw(', '矢量地图还在做轨迹平滑'),
+        ('lib/ui/scenes/map/map_page.dart', 'smoothForDraw(', '地图上还在做轨迹平滑'),
+        ('lib/ui/scenes/map/map_page.dart', 'coastOf(', '地图上还在算推测位置'),
+        ('lib/ui/scenes/map/map_page.dart', 'ambiguityRadiusM(', '地图上还在画台站模糊圈'),
+        ('lib/ui/scenes/map/vector_map.dart', 'smoothForDraw(', '矢量地图还在做轨迹平滑'),
     ]
     for rel, needle, what in RECEIVER_FORBIDDEN:
         forbid(rel, needle,

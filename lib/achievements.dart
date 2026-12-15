@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'early_member.dart' show onHonorsUpdated;
+import 'ui/scenes/home/early_member.dart' show onHonorsUpdated;
 
 class Achievement {
   final String key;
