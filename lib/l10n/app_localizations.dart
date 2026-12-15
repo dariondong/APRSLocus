@@ -1674,7 +1674,7 @@ abstract class AppLocalizations {
   /// No description provided for @confirmRestartOobe.
   ///
   /// In zh, this message translates to:
-  /// **'将重新进入首次启动向导，可重新设置呼号、接收地区等。\n当前设置不会丢失，完成向导后继续使用。'**
+  /// **'将重新进入首次启动向导，可重新设置呼号、接收地区等。 当前设置不会丢失，完成向导后继续使用。'**
   String get confirmRestartOobe;
 
   /// No description provided for @restartWizard.
@@ -2016,7 +2016,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobeServerDesc.
   ///
   /// In zh, this message translates to:
-  /// **'留空即不连接任何服务器，软件只在本地工作。本软件不提供、也不推荐任何服务器地址；需要联网时，请自行填写你信任的服务器与端口。'**
+  /// **'留空即不连服务器，软件只在本地工作。联网时请填写你信任的服务器与端口。'**
   String get oobeServerDesc;
 
   /// No description provided for @wizard.
@@ -2178,7 +2178,7 @@ abstract class AppLocalizations {
   /// No description provided for @icomTitleSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'局域网直连 Icom 电台（IC-705 / IC-9700 / IC-7610 / IC-905），收发 12 kHz PCM 音频与 CI-V 控制'**
+  /// **'局域网直连 Icom 电台（IC-705 / IC-9700 / IC-7610 / IC-905），12 kHz PCM 音频与 CI-V 控制。'**
   String get icomTitleSubtitle;
 
   /// No description provided for @icomLinkStatusTitle.
@@ -2346,7 +2346,7 @@ abstract class AppLocalizations {
   /// No description provided for @icomGuide1Body.
   ///
   /// In zh, this message translates to:
-  /// **'IC-705 可在 MENU → SET → WLAN Set 中选择 Connect to Network 连接路由器 Wi-Fi，或选择 Access Point 开启热点供手机直连；IC-9700 / IC-7610 / IC-905 可直接连接路由器 LAN 口，或通过无线网桥接入局域网。'**
+  /// **'IC-705 在 MENU → SET → WLAN Set 里连路由器 Wi-Fi，或开热点给手机直连；IC-9700 / 7610 / 905 可直接接 LAN 口。'**
   String get icomGuide1Body;
 
   /// No description provided for @icomGuide2Title.
@@ -3228,7 +3228,7 @@ abstract class AppLocalizations {
   /// No description provided for @agentAutoReplyPrompt.
   ///
   /// In zh, this message translates to:
-  /// **'【自动回复】{from} 发来消息：{text}\n你可以调用只读工具（查台站、消息等）获取事实，但不要执行任何改动设置或发送消息的操作。最终只输出要回复给对方的那一句话。'**
+  /// **'【自动回复】{from} 发来消息：{text} 你可以调用只读工具（查台站、消息等）获取事实，但不要执行任何改动设置或发送消息的操作。最终只输出要回复给对方的那一句话。'**
   String agentAutoReplyPrompt(String from, String text);
 
   /// No description provided for @agentTool_get_app_state.
@@ -3474,7 +3474,7 @@ abstract class AppLocalizations {
   /// No description provided for @agentMessageTaskRunPrompt.
   ///
   /// In zh, this message translates to:
-  /// **'【消息触发】已启用你的第 {n} 条消息触发任务。\n任务指令：{task}\n本条新消息来自 {from}：{text}\n请执行该任务指令，只输出执行结果或结论本身，不要输出这句说明。'**
+  /// **'【消息触发】已启用你的第 {n} 条消息触发任务。 任务指令：{task} 本条新消息来自 {from}：{text} 请执行该任务指令，只输出执行结果或结论本身，不要输出这句说明。'**
   String agentMessageTaskRunPrompt(
     int n,
     String task,
@@ -3503,7 +3503,7 @@ abstract class AppLocalizations {
   /// No description provided for @agentNoticeBody.
   ///
   /// In zh, this message translates to:
-  /// **'智能体会把你与它的对话内容，以及它读取到的本机数据（如台站、位置、消息、设置等），发送给你所配置的第三方大模型服务（如 OpenAI、DeepSeek、自建接口等）进行处理。请勿在对话中提供国家秘密、商业秘密、个人隐私或敏感位置信息。\n\n请自行确认你所选择的模型服务合法合规，并自行承担因数据出境、个人信息处理等产生的责任。我们不运营任何上述服务，与其也不存在隶属、代理或合作关系。\n\n智能体默认只能读取数据；发送消息、修改设置等有副作用的操作需要你在聊天框内单独授权并逐次确认，你也可以随时关闭智能体。\n\n点击「同意并启用」表示你已阅读、理解并接受上述内容（详见《用户协议》智能体相关条款）。'**
+  /// **'智能体会把对话内容与读取到的本机数据（台站、位置、消息、设置等）发送给你配置的大模型服务。'**
   String get agentNoticeBody;
 
   /// No description provided for @agentStreamReply.
@@ -3593,13 +3593,13 @@ abstract class AppLocalizations {
   /// No description provided for @igateHint.
   ///
   /// In zh, this message translates to:
-  /// **'射频上收到的报文会被送上 APRS-IS（自动加上 qAr/qAR 与你的呼号标识来路）。需要同时启用 APRS-IS 和一个射频来源（TNC / 音频）。'**
+  /// **'射频收到的报文会转发到 APRS-IS（带 qAr / qAR 与你的呼号）。需同时启用 APRS-IS 和射频来源。'**
   String get igateHint;
 
   /// No description provided for @igateNeedRf.
   ///
   /// In zh, this message translates to:
-  /// **'还差一个射频来源：请在上面的「数据来源」里勾选 TNC 或音频，否则网关没有可转递的射频链路。'**
+  /// **'还差射频来源：勾选 TNC、音频、K10 或航点。'**
   String get igateNeedRf;
 
   /// No description provided for @igateNeedIs.
@@ -3617,7 +3617,7 @@ abstract class AppLocalizations {
   /// No description provided for @igateTwoWayHint.
   ///
   /// In zh, this message translates to:
-  /// **'打开后会**在射频上真实发射**：只转「发给最近在射频上听到过的台站」的点对点消息（位置/天气等广播不转，避免占满信道）。关闭时只做 RF→IS。'**
+  /// **'开启后会真的在射频发射：只转给最近听到的台站的点对点消息，广播不转。'**
   String get igateTwoWayHint;
 
   /// No description provided for @igateStatToIs.
@@ -3671,13 +3671,13 @@ abstract class AppLocalizations {
   /// No description provided for @igateAllowOwnHint.
   ///
   /// In zh, this message translates to:
-  /// **'默认关闭：网关不会把「源呼号等于本机呼号」的射频报文上传 APRS-IS（iGate 规范，避免自己已经发过的报文重复注入）。但有些电台（如 RT-950 Pro）自己的 APRS 信标只在本地发射、不经互联网，唯一出口就是这条蓝牙链路 —— 此时它会被永久挡在互联网之外。打开后这类报文也会上传（路径同样带 qAR,本机呼号）。前提是电台确实把自发帧回传给了 TNC：先在设备页看连接后的「收帧」数有没有随电台发射而增长。'**
+  /// **'默认关闭：本机呼号的射频包不上传 APRS-IS。个别电台只能经这条链路上网，需要时再打开。'**
   String get igateAllowOwnHint;
 
   /// No description provided for @igateRfDown.
   ///
   /// In zh, this message translates to:
-  /// **'射频链路没连上：网关现在什么都转不了。上面的「射频收到」如果一直是 0，说明报文根本没进来 —— 先查设备页里的 TNC / 音频状态（串口线速、设备是否开机），而不是怀疑网关。'**
+  /// **'射频链路没连上，网关无法转递。先查设备页里 TNC / 音频 / K10 / 航点是否已连接。'**
   String get igateRfDown;
 
   /// No description provided for @igateIsDown.
@@ -3689,13 +3689,13 @@ abstract class AppLocalizations {
   /// No description provided for @igateNoRfTraffic.
   ///
   /// In zh, this message translates to:
-  /// **'射频上一条报文都没收到：网关的条件已经全齐，但它**无报文可转**。这不是网关的问题 —— 报文根本没进到应用里。查上游：电台音量与静噪、天线、对方是否真的在发射，也可以在日志页确认有没有任何射频报文。'**
+  /// **'射频上一条报文都没收到：网关条件齐了但无报文可转。查电台音量 / 静噪、天线和日志。'**
   String get igateNoRfTraffic;
 
   /// No description provided for @igateAllRejected.
   ///
   /// In zh, this message translates to:
-  /// **'收到了射频报文，但全被环路防护拒收：报文里带 TCPIP*/TCPXX* 或 q 构造，说明它本来就从互联网来，再送回 APRS-IS 会让同一条报文无限增殖。这是**在正确工作**，不是故障。'**
+  /// **'收到了射频报文但全被环路防护拒收：它们带 TCPIP* / q 构造，本来就从互联网来。这是正常保护。'**
   String get igateAllRejected;
 
   /// No description provided for @grpSysJoined.
@@ -3833,7 +3833,7 @@ abstract class AppLocalizations {
   /// No description provided for @tncInitTip.
   ///
   /// In zh, this message translates to:
-  /// **'若 TNC「能收不能发」，先在这里试：很多蓝牙/串口 TNC 模块上电停在命令模式，必须先收到 KISS ON、RESTART 等指令才进入 KISS 转发状态。每行一条命令（发送时自动补 CRLF）。'**
+  /// **'TNC 能收不能发时先试这里：很多模块上电停在命令模式，需要先收到 KISS ON、RESTART。'**
   String get tncInitTip;
 
   /// No description provided for @tncInitDelay.
@@ -3875,7 +3875,7 @@ abstract class AppLocalizations {
   /// No description provided for @tncPushParamsTip.
   ///
   /// In zh, this message translates to:
-  /// **'默认关闭（与 APRSdroid 一致）。打开后连接时会把上面的参数推给 TNC，覆盖它自己的配置 —— 参数不合适可能让它一直退避而不发射，所以只在需要统一管理时打开。'**
+  /// **'默认关闭（与 APRSdroid 一致）。打开后连接时会把上面的参数推给 TNC，覆盖它自己的配置；参数不合适可能让它一直退避不发射。'**
   String get tncPushParamsTip;
 
   /// No description provided for @tncTxTestTitle.
@@ -3893,7 +3893,7 @@ abstract class AppLocalizations {
   /// No description provided for @tncTxTestHint.
   ///
   /// In zh, this message translates to:
-  /// **'发的是一帧状态包（不含坐标），不会把台站在 aprs.fi 上挪位置。若这里显示「已写入」却仍然不发射，问题在 TNC 侧：先试初始化串（KISS ON / RESTART），再检查 TxDelay 与信道占用。'**
+  /// **'发出的是状态包（不含坐标），不会移动台站位置。显示已写入却不发射，先查 KISS 初始化串与 TxDelay。'**
   String get tncTxTestHint;
 
   /// No description provided for @tncTxTestAction.
@@ -3935,13 +3935,13 @@ abstract class AppLocalizations {
   /// No description provided for @msgOverSpecAsk.
   ///
   /// In zh, this message translates to:
-  /// **'这条消息 {chars} 个字符，超过 APRS 规范的 67 字符上限。多数客户端仍能读出，但部分客户端/网关会截断或拒收，对方可能解析不出来。仍要发送吗？'**
+  /// **'这条消息 {chars} 字符，超过 APRS 规范 67 字符上限。多数客户端能读，但部分会截断或拒收。仍要发送吗？'**
   String msgOverSpecAsk(int chars);
 
   /// No description provided for @msgOverServerLimit.
   ///
   /// In zh, this message translates to:
-  /// **'整包 {bytes} 字节，超过 APRS-IS 单行上限 512 字节，服务器可能直接丢弃整包（连报头都送不到）。请缩短约 {over} 字节。'**
+  /// **'整包 {bytes} 字节，超过 APRS-IS 单行 512 字节上限，服务器可能丢弃。请缩短约 {over} 字节。'**
   String msgOverServerLimit(int bytes, int over);
 
   /// No description provided for @msgSendAnyway.
@@ -3971,7 +3971,7 @@ abstract class AppLocalizations {
   /// No description provided for @beaconRfEnableHint.
   ///
   /// In zh, this message translates to:
-  /// **'射频来源的自动发射需要显式打开「射频信标」。在此之前不会自动发射位置（倒计时也不会走动）。'**
+  /// **'射频来源需要先打开「射频信标」才会自动发射位置。'**
   String get beaconRfEnableHint;
 
   /// No description provided for @beaconRfEnableAction.
@@ -4289,7 +4289,7 @@ abstract class AppLocalizations {
   /// No description provided for @testTxHint.
   ///
   /// In zh, this message translates to:
-  /// **'这是**真实发射**（状态报文，不含坐标）。射频发射请确认在自己的呼号与执照范围内'**
+  /// **'这是真实发射（状态报文，不含坐标），请确认在呼号与执照范围内。'**
   String get testTxHint;
 
   /// No description provided for @audioStatsTitle.
@@ -4517,7 +4517,7 @@ abstract class AppLocalizations {
   /// No description provided for @audioSampleRateTip.
   ///
   /// In zh, this message translates to:
-  /// **'22050Hz 是声卡 TNC 常用值；设备不支持时改用 44100/48000。修改会重启采集'**
+  /// **'22050Hz 是声卡 TNC 常用值；设备不支持就改 44100 / 48000，改完重启采集。'**
   String get audioSampleRateTip;
 
   /// No description provided for @audioLevel.
@@ -4607,7 +4607,7 @@ abstract class AppLocalizations {
   /// No description provided for @audioMarkTip.
   ///
   /// In zh, this message translates to:
-  /// **'Bell 202 规定标号 1200Hz、空号 2200Hz；只有 ±几 Hz 的容差，不要随意改'**
+  /// **'Bell 202：标号 1200Hz、空号 2200Hz，只有几 Hz 容差，别随意改。'**
   String get audioMarkTip;
 
   /// No description provided for @audioSpaceTip.
@@ -4619,7 +4619,7 @@ abstract class AppLocalizations {
   /// No description provided for @audioBaudTip.
   ///
   /// In zh, this message translates to:
-  /// **'APRS 在 VHF 上固定 1200 bd（Bell 202），HF 才用 300'**
+  /// **'VHF APRS 固定 1200 bd（Bell 202），HF 才用 300。'**
   String get audioBaudTip;
 
   /// No description provided for @audioTxDelayLabel.
@@ -4769,7 +4769,7 @@ abstract class AppLocalizations {
   /// No description provided for @tncErrOpenWrite.
   ///
   /// In zh, this message translates to:
-  /// **'无法打开设备（写）—— Windows 的 COM 口是独占设备，检查是否被其他软件占用'**
+  /// **'无法打开设备（写）， Windows 的 COM 口是独占设备，检查是否被其他软件占用'**
   String get tncErrOpenWrite;
 
   /// No description provided for @tncErrBadFormat.
@@ -5531,7 +5531,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataNoticeBody.
   ///
   /// In zh, this message translates to:
-  /// **'连接第三方 APRS 服务器是您自己的选择。本软件不提供、不运营、也不推荐任何服务器地址。\n\n连接后，您的呼号、位置、消息等内容会经该服务器与 APRS-IS 网络传输，可能被他人接收、存储或公开存档；APRS 是明文的，请勿发送国家秘密、商业秘密、个人隐私或敏感位置信息。\n\n请自行确认所连接的服务器以及您的使用行为合法合规，并自行承担因数据出境、个人信息处理、无线电管理等产生的责任。我们不运营任何服务器，与任何第三方服务器之间也不存在隶属、代理或合作关系。\n\n点击「同意并连接」表示您已阅读、理解并接受上述内容（详见《用户协议》第 2.4、2.5、4.8 条）。'**
+  /// **'连接第三方 APRS 服务器是您自己的选择。本软件不提供、不运营、也不推荐任何服务器地址。 连接后，您的呼号、位置、消息等内容会经该服务器与 APRS-IS 网络传输，可能被他人接收、存储或公开存档；APRS 是明文的，请勿发送国家秘密、商业秘密、个人隐私或敏感位置信息。 请自行确认所连接的服务器以及您的使用行为合法合规，并自行承担因数据出境、个人信息处理、无线电管理等产生的责任。我们不运营任何服务器，与任何第三方服务器之间也不存在隶属、代理或合作关系。 点击「同意并连接」表示您已阅读、理解并接受上述内容（详见《用户协议》第 2.4、2.5、4.8 条）。'**
   String get dataNoticeBody;
 
   /// No description provided for @dataNoticeAccept.
@@ -5699,7 +5699,7 @@ abstract class AppLocalizations {
   /// No description provided for @blContact.
   ///
   /// In zh, this message translates to:
-  /// **'如果你认为这是误判，请通过 GitHub 仓库提交 Issue，并附上上面的安装标识 —— 那是我们核对时的唯一依据。'**
+  /// **'如果你认为这是误判，请通过 GitHub 仓库提交 Issue，并附上上面的安装标识，那是我们核对时的唯一依据。'**
   String get blContact;
 
   /// No description provided for @blRetry.
@@ -5741,13 +5741,13 @@ abstract class AppLocalizations {
   /// No description provided for @boxModeTip.
   ///
   /// In zh, this message translates to:
-  /// **'盒子的「链路模式」要先设成 bt 或 both，蓝牙才可用；wifi 模式下请用 USB 串口连。link 与 bt 改完要重启盒子才生效。'**
+  /// **'盒子链路模式要先设成 bt 或 both 才能用蓝牙；wifi 模式请用 USB 串口。改完重启。'**
   String get boxModeTip;
 
   /// No description provided for @boxBtLinkWarn.
   ///
   /// In zh, this message translates to:
-  /// **'盒子现在是 link = wifi：蓝牙管理用不了 —— 改成 bt/both 并重启盒子，或者插 USB 串口'**
+  /// **'盒子当前 link = wifi，蓝牙不可用：改成 bt / both 并重启，或插 USB 串口。'**
   String get boxBtLinkWarn;
 
   /// No description provided for @boxBaud.
@@ -5825,7 +5825,7 @@ abstract class AppLocalizations {
   /// No description provided for @boxCfgEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'还没读到配置 —— 先连接，再点「读取配置」'**
+  /// **'还没读到配置，先连接，再点「读取配置」'**
   String get boxCfgEmpty;
 
   /// No description provided for @boxCfgRebootHint.
@@ -5897,7 +5897,7 @@ abstract class AppLocalizations {
   /// No description provided for @boxFeedNoFix.
   ///
   /// In zh, this message translates to:
-  /// **'手机还没有定位 —— 先在主页拿到定位'**
+  /// **'手机还没有定位，先在主页拿到定位'**
   String get boxFeedNoFix;
 
   /// No description provided for @boxActTitle.
@@ -5957,13 +5957,13 @@ abstract class AppLocalizations {
   /// No description provided for @boxPushHint.
   ///
   /// In zh, this message translates to:
-  /// **'盒子 PHONE 页显示这些；只写盒子屏幕，不上射频。与「喂位置」是两件事。'**
+  /// **'只写盒子屏幕，不上射频；与「喂位置」是两件事。'**
   String get boxPushHint;
 
   /// No description provided for @boxPassHint.
   ///
   /// In zh, this message translates to:
-  /// **'盒子的 APRS-IS passcode 是 -1（**只收不发**）：要发射就在下面把 `pass` 改成你的 passcode —— 注意要**基础呼号**（不含 -SSID）的那个'**
+  /// **'盒子 passcode 是 -1（只收不发）。要发射就改成基础呼号的 passcode（不含 -SSID）。'**
   String get boxPassHint;
 
   /// No description provided for @boxEvtTitle.
@@ -5975,37 +5975,37 @@ abstract class AppLocalizations {
   /// No description provided for @dataSourcePkwdwpl.
   ///
   /// In zh, this message translates to:
-  /// **'PKWDWPL（Kenwood 航点）'**
+  /// **'航点（Kenwood / Yaesu）'**
   String get dataSourcePkwdwpl;
 
   /// No description provided for @dataSourcePkwdwplDesc.
   ///
   /// In zh, this message translates to:
-  /// **'用蓝牙/串口读取电台输出的 Kenwood \$PKWDWPL 航点语句（只收不发）'**
+  /// **'读取电台输出的航点语句（Kenwood \$PKWDWPL / Yaesu \$GPWPL），只收不发。'**
   String get dataSourcePkwdwplDesc;
 
   /// No description provided for @dataSourcePkwdwplHint.
   ///
   /// In zh, this message translates to:
-  /// **'PKWDWPL 是**只读**链路：能收台站、不参与发射（发射请用 APRS-IS / TNC / 音频）'**
+  /// **'航点 是只读链路：能收台站、不参与发射（发射请用 APRS-IS / TNC / 音频）'**
   String get dataSourcePkwdwplHint;
 
   /// No description provided for @connConnectingPkwdwpl.
   ///
   /// In zh, this message translates to:
-  /// **'正在连接 PKWDWPL（{arg}）…'**
+  /// **'正在连接 航点（{arg}）…'**
   String connConnectingPkwdwpl(String arg);
 
   /// No description provided for @connPkwdwplConnected.
   ///
   /// In zh, this message translates to:
-  /// **'PKWDWPL 已连接 · {arg}'**
+  /// **'航点 已连接 · {arg}'**
   String connPkwdwplConnected(String arg);
 
   /// No description provided for @pkwdwplDeviceTitle.
   ///
   /// In zh, this message translates to:
-  /// **'PKWDWPL 设备'**
+  /// **'航点 设备'**
   String get pkwdwplDeviceTitle;
 
   /// No description provided for @pkwdwplDeviceDesc.
@@ -6053,7 +6053,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10Hint.
   ///
   /// In zh, this message translates to:
-  /// **'连接后，电台收到的 APRS 台站会自动出现在地图上；长期没有数据时，确认当前频道有 APRS 流量，并在下方日志查看原始帧。'**
+  /// **'连接后，电台收到的 APRS 台站会自动出现在地图上。'**
   String get k10Hint;
 
   /// No description provided for @k10StatTitle.
@@ -6212,7 +6212,10 @@ abstract class AppLocalizations {
   /// **'设置已保存。重启命令的发送未确认，请手动重启电台以应用设置。'**
   String get k10AprsRebootUnconfirmed;
 
-  /// USB programming and live reception capabilities.
+  /// No description provided for @k10UsbHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用机身 USB 数据线并进入 USB 写频。USB 可读写设置，实时 APRS 收包使用蓝牙。'**
   String get k10UsbHint;
 
   /// No description provided for @k10HistoryTitle.
@@ -6287,22 +6290,40 @@ abstract class AppLocalizations {
   /// **'读取或保存历史失败。确认电台处于对应写频模式后再试。'**
   String get k10HistoryFailed;
 
-  /// APRS configuration for an existing memory channel.
+  /// No description provided for @k10ChannelAprs.
+  ///
+  /// In zh, this message translates to:
+  /// **'存储信道的 APRS 设置'**
   String get k10ChannelAprs;
 
-  /// Select a memory using its number on the radio.
+  /// No description provided for @k10ChannelNumber.
+  ///
+  /// In zh, this message translates to:
+  /// **'机身信道编号（1–999）'**
   String get k10ChannelNumber;
 
-  /// APRS reception on a memory channel.
+  /// No description provided for @k10ChannelRx.
+  ///
+  /// In zh, this message translates to:
+  /// **'本信道接收 APRS'**
   String get k10ChannelRx;
 
-  /// Select the PTT beacon timing.
+  /// No description provided for @k10ChannelPtt.
+  ///
+  /// In zh, this message translates to:
+  /// **'PTT 信标（BOT 按下 / EOT 松开）'**
   String get k10ChannelPtt;
 
-  /// Select the APRS transmission frequency preset.
+  /// No description provided for @k10ChannelTxPreset.
+  ///
+  /// In zh, this message translates to:
+  /// **'APRS 发射预设'**
   String get k10ChannelTxPreset;
 
-  /// Use the current channel's transmit parameters.
+  /// No description provided for @k10ChannelCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前信道'**
   String get k10ChannelCurrent;
 
   /// No description provided for @k10AprsFinishDraft.
@@ -6614,7 +6635,7 @@ abstract class AppLocalizations {
   /// No description provided for @pkwdwplBindSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'选择输出 \$PKWDWPL 语句的那个串口 / 蓝牙端口'**
+  /// **'选择输出航点语句（\$PKWDWPL / \$GPWPL）的串口 / 蓝牙端口'**
   String get pkwdwplBindSubtitle;
 
   /// No description provided for @pkwdwplRxOnly.
@@ -6638,7 +6659,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceConflictDesc.
   ///
   /// In zh, this message translates to:
-  /// **'TNC 与 PKWDWPL 指向同一台设备时，接收到的数据会被两条链路瓜分 —— 表现是「能发不能收」（发送正常、收不到报文）。请给其中一条换一台设备。TNC 优先：PKWDWPL 会拒绝连接。'**
+  /// **'TNC 与航点链路绑同一台设备会互相抢数据（能发不能收），请换一台设备。'**
   String get deviceConflictDesc;
 
   /// No description provided for @deviceInUseByTnc.
@@ -6650,7 +6671,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceInUseByPkwdwpl.
   ///
   /// In zh, this message translates to:
-  /// **'已被 PKWDWPL 使用，不能重复绑定'**
+  /// **'已被 航点 使用，不能重复绑定'**
   String get deviceInUseByPkwdwpl;
 
   /// No description provided for @rxOnlyBanner.
@@ -6662,7 +6683,7 @@ abstract class AppLocalizations {
   /// No description provided for @pkwdwplTip.
   ///
   /// In zh, this message translates to:
-  /// **'在电台菜单里把 PC / GPS 端口的输出格式设为 \"\$PKWDWPL\"（一般 4800 8N1）；这条链路只读，不会发射任何报文'**
+  /// **'电台菜单里把 PC / GPS 口输出设为 \"\$PKWDWPL\"（Kenwood）或 \"\$GPWPL\"（Yaesu），一般 4800 8N1。'**
   String get pkwdwplTip;
 
   /// No description provided for @pkwdwplStrictChecksum.
@@ -6674,7 +6695,7 @@ abstract class AppLocalizations {
   /// No description provided for @pkwdwplStrictChecksumTip.
   ///
   /// In zh, this message translates to:
-  /// **'默认关闭：验证不符时只标注并记日志，不丢句子 —— 本地线缆上的不符多半是固件格式与手册有出入，整条丢弃会让界面「什么都不显示」，反而更难排查'**
+  /// **'默认关闭：校验不符只标注、不丢句；本地线缆上的不符多半是固件与手册有出入。'**
   String get pkwdwplStrictChecksumTip;
 
   /// No description provided for @pkwdwplErrReadOnly.
@@ -6716,7 +6737,7 @@ abstract class AppLocalizations {
   /// No description provided for @pkwdwplLogEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'暂无 PKWDWPL 日志'**
+  /// **'暂无 航点 日志'**
   String get pkwdwplLogEmpty;
 
   /// No description provided for @tncBindTitle.
@@ -6758,19 +6779,19 @@ abstract class AppLocalizations {
   /// No description provided for @tncFramingUvK10Tip.
   ///
   /// In zh, this message translates to:
-  /// **'泉盛 UV-K10 Pro 的 BLE 数据是 AB CD … DC BA 自定义帧，不是 KISS；目前只读取 APRS 数据，不做发送。绑定设备名含 K10 时会自动切换。'**
+  /// **'泉盛 K10 Pro 的 BLE 是自定义帧，不是 KISS，只读取。绑定名含 K10 会自动切换。'**
   String get tncFramingUvK10Tip;
 
   /// No description provided for @tncFramingTip.
   ///
   /// In zh, this message translates to:
-  /// **'八重洲 DATA/PACKET 等输出 0x7E 原始帧时选 AX.25；KISS 参数不会下发。'**
+  /// **'八重洲 DATA / PACKET 输出 0x7E 原始帧时选 AX.25；KISS 参数不下发。'**
   String get tncFramingTip;
 
   /// No description provided for @tncFramingRawHint.
   ///
   /// In zh, this message translates to:
-  /// **'原始帧模式：发射时序由电台自身控制，KISS 参数与 RETURN 已禁用。'**
+  /// **'原始帧模式：发射时序由电台控制，KISS 参数与 RETURN 已禁用。'**
   String get tncFramingRawHint;
 
   /// No description provided for @tncFramingChanged.
@@ -7010,7 +7031,7 @@ abstract class AppLocalizations {
   /// No description provided for @rfToCallTip.
   ///
   /// In zh, this message translates to:
-  /// **'外部硬件/射频报文头里的目的呼号。默认 APALOC；按 TNC/电台要求填，例如 APRS、APDW15。APRS-IS 仍使用 APALOC,TCPIP*。'**
+  /// **'外部硬件/射频报文头里的目的呼号。默认 APALOC；按 TNC/电台要求填，例如 APRS、APDW15。'**
   String get rfToCallTip;
 
   /// No description provided for @kissRfPath.
@@ -7154,7 +7175,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobeAgreeBody.
   ///
   /// In zh, this message translates to:
-  /// **'欢迎使用 APRSlocus！在使用前，请阅读并同意以下条款。请注意：APRS 数据是公开信息，一旦发送即代表其可能被全球 APRS 网络接收、存储与转发。'**
+  /// **'欢迎使用 APRSlocus！在使用前，请阅读并同意以下条款。'**
   String get oobeAgreeBody;
 
   /// No description provided for @oobeAgreeCheck.
@@ -7310,7 +7331,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareText.
   ///
   /// In zh, this message translates to:
-  /// **'APRSlocus —— 业余无线电 APRS 定位追踪与地图 📡\n实时台站追踪、消息收发、信标上报，Android / Windows 全平台可用。\n官网：https://aprslocus.theez.top/\n下载：https://github.com/dariondong/APRSLocus/releases'**
+  /// **'APRSlocus · 业余无线电 APRS 定位追踪与地图 📡 实时台站追踪、消息收发、信标上报，Android / Windows 全平台可用。 官网：https://aprslocus.theez.top/ 下载：https://github.com/dariondong/APRSLocus/releases'**
   String get shareText;
 
   /// No description provided for @enterCallsign.
@@ -8000,7 +8021,7 @@ abstract class AppLocalizations {
   /// No description provided for @nonprofitNote.
   ///
   /// In zh, this message translates to:
-  /// **'本项目为非盈利学习交流项目\n赞助仅用于服务器与开发成本'**
+  /// **'本项目为非盈利学习交流项目 赞助仅用于服务器与开发成本'**
   String get nonprofitNote;
 
   /// No description provided for @myStation.
@@ -8498,7 +8519,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearStationsConfirm.
   ///
   /// In zh, this message translates to:
-  /// **'确定要清除全部台站吗？共 {n} 个，清除后不可恢复（消息 / 日志 / 数据包不受影响）。'**
+  /// **'确定清除全部台站（{n} 个）？不可恢复，消息 / 日志 / 数据包不受影响。'**
   String clearStationsConfirm(String n);
 
   /// No description provided for @stationsCleared.
@@ -8990,7 +9011,7 @@ abstract class AppLocalizations {
   /// No description provided for @backgroundRunTip.
   ///
   /// In zh, this message translates to:
-  /// **'后台运行提示：为保证后台持续定位上报，请到系统设置中允许 APRSlocus 后台运行、关闭省电优化，并允许自启动。'**
+  /// **'为保证后台持续定位，请在系统设置里允许后台运行、关闭省电优化。'**
   String get backgroundRunTip;
 
   /// No description provided for @connectedAprsIs.
@@ -9332,7 +9353,7 @@ abstract class AppLocalizations {
   /// No description provided for @usageNotice.
   ///
   /// In zh, this message translates to:
-  /// **'本软件仅供业余无线电爱好者学习交流使用\n请遵守当地无线电管理法规'**
+  /// **'本软件仅供业余无线电爱好者学习交流使用 请遵守当地无线电管理法规'**
   String get usageNotice;
 
   /// No description provided for @licenseNotice.
@@ -9344,7 +9365,7 @@ abstract class AppLocalizations {
   /// No description provided for @appInfoText.
   ///
   /// In zh, this message translates to:
-  /// **'APRSlocus v{version}\n作者: BG7LZQ (Darion)\n网站: Theez.top'**
+  /// **'APRSlocus v{version} 作者: BG7LZQ (Darion) 网站: Theez.top'**
   String appInfoText(String version);
 
   /// No description provided for @eggBg7lzq.
@@ -10118,7 +10139,7 @@ abstract class AppLocalizations {
   /// No description provided for @locModeNetworkHint.
   ///
   /// In zh, this message translates to:
-  /// **'纯网络模式下只有基站 / Wi-Fi 定位：误差常在几百米，且**不会**写进轨迹与历史；除非打开「强制接受网络定位自动上报」，否则不会自动发信标。'**
+  /// **'纯网络模式下只有基站 / Wi-Fi 定位：误差常在几百米，且不会写进轨迹与历史。'**
   String get locModeNetworkHint;
 
   /// No description provided for @beaconingSection.
@@ -10142,7 +10163,7 @@ abstract class AppLocalizations {
   /// No description provided for @beaconNetIntervalTip.
   ///
   /// In zh, this message translates to:
-  /// **'纯网络模式使用固定间隔；网络定位没有可靠速度，不使用智能信标（按速度 / 距离 / 转弯）'**
+  /// **'纯网络模式用固定间隔；网络定位没有可靠速度，不做智能信标。'**
   String get beaconNetIntervalTip;
 
   /// No description provided for @beaconContent.
@@ -10172,7 +10193,7 @@ abstract class AppLocalizations {
   /// No description provided for @iosFeatureUnsupported.
   ///
   /// In zh, this message translates to:
-  /// **'iOS 不支持经典蓝牙 / USB 串口链路（仅 MFi 认证配件可用），此功能无法开启；可改用 APRS-IS 联网接入。'**
+  /// **'iOS 不支持经典蓝牙 / USB 串口链路（仅 MFi 认证配件可用），此功能无法开启。'**
   String get iosFeatureUnsupported;
 
   /// No description provided for @phoneBattery.
@@ -10496,7 +10517,7 @@ abstract class AppLocalizations {
   /// No description provided for @packetParseHint.
   ///
   /// In zh, this message translates to:
-  /// **'粘贴原始 APRS 包，如：\nBV2XYZ>APRS,TCPIP*:!3904.25N/11624.44E>Test station'**
+  /// **'粘贴原始 APRS 包，如： BV2XYZ>APRS,TCPIP*:!3904.25N/11624.44E>Test station'**
   String get packetParseHint;
 
   /// No description provided for @parseAndApply.
@@ -10514,7 +10535,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobePasscodeMissingDesc.
   ///
   /// In zh, this message translates to:
-  /// **'Passcode 是 APRS-IS 登录验证码，用于识别你的呼号。\n\n使用默认值 -1（未验证）虽然可以连接，但将无法正常收发消息与群组。\n\n建议在 https://aprs.cool/AprsPG 输入呼号查询正确 Passcode 后填写。'**
+  /// **'Passcode 是 APRS-IS 登录验证码，用于识别你的呼号。默认 -1 可连接，但无法正常收发消息；建议到 https://aprs.cool/AprsPG 查询后填写。'**
   String get oobePasscodeMissingDesc;
 
   /// No description provided for @continueAnyway.
@@ -10874,7 +10895,7 @@ abstract class AppLocalizations {
   /// No description provided for @vectorMapLoadFailed.
   ///
   /// In zh, this message translates to:
-  /// **'矢量地图加载失败\n{error}'**
+  /// **'矢量地图加载失败 {error}'**
   String vectorMapLoadFailed(String error);
 
   /// No description provided for @loadingVectorMap.
@@ -10946,13 +10967,13 @@ abstract class AppLocalizations {
   /// No description provided for @androidInstallHelp.
   ///
   /// In zh, this message translates to:
-  /// **'安装包已下载到：\n{path}\n\n点击“安装”后，系统会弹出安装确认框。\n\n若提示“不允许安装未知来源应用”，请到系统设置中允许本应用安装未知应用。'**
+  /// **'安装包已下载到：{path} 点击「安装」后按系统提示确认；若提示未知来源，请在系统设置里允许本应用安装。'**
   String androidInstallHelp(String path);
 
   /// No description provided for @windowsInstallHelp.
   ///
   /// In zh, this message translates to:
-  /// **'安装包已保存到：\n{path}\n\n点击“立即运行”直接启动安装程序；也可以打开所在目录查看文件。'**
+  /// **'安装包已保存到： {path} 点击“立即运行”直接启动安装程序；也可以打开所在目录查看文件。'**
   String windowsInstallHelp(String path);
 
   /// No description provided for @openContainingFolder.
@@ -11000,7 +11021,7 @@ abstract class AppLocalizations {
   /// No description provided for @installPermissionDesc.
   ///
   /// In zh, this message translates to:
-  /// **'检测到系统未允许 APRSlocus 安装应用。\n\n请点击“去设置”，在“安装未知应用”中允许本应用安装应用，然后返回重新安装。'**
+  /// **'检测到系统未允许 APRSlocus 安装应用。 请点击“去设置”，在“安装未知应用”中允许本应用安装应用，然后返回重新安装。'**
   String get installPermissionDesc;
 
   /// No description provided for @recheck.
@@ -11360,7 +11381,7 @@ abstract class AppLocalizations {
   /// No description provided for @beaconAutoAskDesc.
   ///
   /// In zh, this message translates to:
-  /// **'是否让 APRSlocus 在连接后自动定时上报你的位置（信标）？移动台建议开启；若只想接收消息与看周边台站，可关闭（随时可手动上报一次）。'**
+  /// **'连接后是否自动定时上报位置（信标）？移动台建议开启；只想接收可关闭，之后也能手动上报。'**
   String get beaconAutoAskDesc;
 
   /// No description provided for @beaconAutoYes.
@@ -12674,7 +12695,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportAdifDesc.
   ///
   /// In zh, this message translates to:
-  /// **'把会话导出为 ADIF 日志文件，可导入 Log4OM、N3FJP 等日志软件'**
+  /// **'把会话导出为 ADIF，可导入 Log4OM、N3FJP 等日志软件。'**
   String get exportAdifDesc;
 
   /// No description provided for @export.
@@ -12902,7 +12923,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupDesc.
   ///
   /// In zh, this message translates to:
-  /// **'备份文件是 JSON 文本，换机或重装后可恢复；导入按分组覆盖，无法撤销。'**
+  /// **'备份是 JSON 文本，换机 / 重装可恢复；导入按分组覆盖，不能撤销。'**
   String get backupDesc;
 
   /// No description provided for @backupExport.
@@ -14090,7 +14111,7 @@ abstract class AppLocalizations {
   /// No description provided for @audioWavMobileHint.
   ///
   /// In zh, this message translates to:
-  /// **'Android 不能写任意目录：导出会保存到「下载/APRSlocusAudio」，无需填路径；拷到电脑后即可喂给 Direwolf 或电台'**
+  /// **'Android 导出到「下载 / APRSlocusAudio」，无需填路径；可拷到电脑给 Direwolf 或电台。'**
   String get audioWavMobileHint;
 
   /// No description provided for @audioWavPickHint.
@@ -14132,7 +14153,7 @@ abstract class AppLocalizations {
   /// No description provided for @audioWiringHint.
   ///
   /// In zh, this message translates to:
-  /// **'接电台请用音频线（耳机口 → 电台数据口/话筒）；手机扬声器在 2200Hz 衰减很大，对着麦克风很难解出。对端是电脑上的 Direwolf 时，先用「导出」出的 WAV 验证一遍，能解出就说明问题在音频通路而不是协议'**
+  /// **'接电台请用音频线，手机扬声器在 2200Hz 衰减很大。可用「导出」的 WAV 先验证音频通路。'**
   String get audioWiringHint;
 
   /// No description provided for @packetLimitRf.
@@ -14174,7 +14195,7 @@ abstract class AppLocalizations {
   /// No description provided for @tncSerialBaudTip.
   ///
   /// In zh, this message translates to:
-  /// **'USB 串口线与电台数据口必须同速，否则一个字节都收不到。常见值：9600 / 19200 / 38400 / 57600 / 115200。蓝牙 SPP 没有波特率概念，绑蓝牙设备时此项不生效。'**
+  /// **'串口线与电台数据口必须同速，否则收不到。常见 9600 / 19200 / 38400 / 115200。'**
   String get tncSerialBaudTip;
 
   /// No description provided for @tncSerialBaudHint.
@@ -14318,7 +14339,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiMaterialGlassFullDesc.
   ///
   /// In zh, this message translates to:
-  /// **'最透、最糊，而且**小组件也一起糊**（工具钮 / 图例 / 小提示都有磨砂）—— 观感最重，也最吃显卡'**
+  /// **'最透、最糊，而且小组件也一起糊（工具钮 / 图例 / 小提示都有磨砂）， 观感最重，也最吃显卡'**
   String get uiMaterialGlassFullDesc;
 
   /// No description provided for @posAccuracy.
@@ -14462,7 +14483,7 @@ abstract class AppLocalizations {
   /// No description provided for @locModeNetHint.
   ///
   /// In zh, this message translates to:
-  /// **'网络/基站定位误差常在几百米。为免地图上的「我」来回跳，只有 GPS 停更 5 分钟后才用它兜底；粗定位点不写进轨迹与历史，也不会触发自动上报。'**
+  /// **'网络/基站定位误差常在几百米。为免地图上的「我」来回跳，只有 GPS 停更 5 分钟后才用它兜底。'**
   String get locModeNetHint;
 
   /// No description provided for @tierMinDist.
@@ -14822,13 +14843,13 @@ abstract class AppLocalizations {
   /// No description provided for @guidePkwdwplTitle.
   ///
   /// In zh, this message translates to:
-  /// **'PKWDWPL 连接器'**
+  /// **'航点 连接器'**
   String get guidePkwdwplTitle;
 
   /// No description provided for @guidePkwdwplBody.
   ///
   /// In zh, this message translates to:
-  /// **'通过串口驱动 PKWDWPL：选端口与波特率，连上后由它负责发射。'**
+  /// **'通过串口读取电台输出的航点语句（\$PKWDWPL / \$GPWPL）：选端口与波特率，连上后地图上会出现对方台站。'**
   String get guidePkwdwplBody;
 
   /// No description provided for @guideMoreInSettings.
@@ -14846,7 +14867,7 @@ abstract class AppLocalizations {
   /// No description provided for @beaconCoarseHint.
   ///
   /// In zh, this message translates to:
-  /// **'当前定位来自网络（粗，误差常达几百米）—— 自动上报已暂停，GPS 恢复后自动继续；期间仍可手动上报。'**
+  /// **'当前是网络定位（误差常达几百米），自动上报已暂停，GPS 恢复后继续。'**
   String get beaconCoarseHint;
 
   /// No description provided for @locationGarmin.
@@ -14876,7 +14897,7 @@ abstract class AppLocalizations {
   /// No description provided for @hrIncludeHint.
   ///
   /// In zh, this message translates to:
-  /// **'开启后在位置包的备注里加 HR=nn（APRS 的通行写法，第三方地图会当备注显示）。没有读数时不会发 HR=0 —— 那会被收端当成「心率 0」而不是「没测」。'**
+  /// **'开启后在位置备注里加 HR=nn；没有读数时不发 HR=0，避免被当成「心率 0」。'**
   String get hrIncludeHint;
 
   /// No description provided for @hrConnected.
@@ -14942,13 +14963,13 @@ abstract class AppLocalizations {
   /// No description provided for @hrConflictWithTnc.
   ///
   /// In zh, this message translates to:
-  /// **'这个设备正被 TNC / PKWDWPL 的蓝牙链路使用，不能同时当心率带'**
+  /// **'这个设备正被 TNC / 航点 的蓝牙链路使用，不能同时当心率带'**
   String get hrConflictWithTnc;
 
   /// No description provided for @hrStrapHint.
   ///
   /// In zh, this message translates to:
-  /// **'支持标准心率服务（0x180D）的胸带/臂带都行，例如 Polar H10、Garmin HRM、迈金、Coospo。TNC 走经典蓝牙、心率走 BLE，两条链路互不干扰。'**
+  /// **'支持标准心率服务（0x180D）的胸带 / 臂带都行，如 Polar H10、Garmin HRM。心率走 BLE，与 TNC 不冲突。'**
   String get hrStrapHint;
 
   /// No description provided for @garminCardTitle.
@@ -15020,7 +15041,7 @@ abstract class AppLocalizations {
   /// No description provided for @garminHowTo.
   ///
   /// In zh, this message translates to:
-  /// **'怎么拿到链接：在佳明 Connect App 里打开该活动 → 分享 → 选「APRSlocus」（本应用已注册系统分享入口），链接会自动填到这里并开始追踪；也可以手动复制链接后粘贴到上面。'**
+  /// **'在佳明 Connect App 打开活动 → 分享 → 选「APRSlocus」，链接会自动填入并开始追踪；也可手动粘贴。'**
   String get garminHowTo;
 
   /// No description provided for @garminSharedToast.
@@ -15212,7 +15233,7 @@ abstract class AppLocalizations {
   /// No description provided for @beaconForceCoarseHint.
   ///
   /// In zh, this message translates to:
-  /// **'默认不开启：网络定位（基站 / Wi-Fi）常偏几百米，自动发出去等于向全网宣告一个错坐标。只有设备没有 GPS（平板 / 只有网络定位）时才建议打开 —— 打开后粗定位也会自动发射；地图与轨迹仍按原样过滤粗点，不会因此变乱。手动「立即上报」不受这个开关影响。'**
+  /// **'默认不开：网络定位误差常达几百米，自动发出去等于误报坐标。没有 GPS 的设备才建议打开。'**
   String get beaconForceCoarseHint;
 
   /// No description provided for @beaconCoarseForced.
@@ -15242,7 +15263,7 @@ abstract class AppLocalizations {
   /// No description provided for @aprsStatusHint.
   ///
   /// In zh, this message translates to:
-  /// **'这一点发的是**独立一帧**状态报文（`>` 开头、不含坐标、不会移动你在 aprs.fi 上的位置），与上面那行备注是两种不同的 APRS 报文。留空则发送内置的 APRSlocus 在线帧。'**
+  /// **'这里发一条独立的状态报文（> 开头、不含坐标、不影响位置），与上面备注是两条报文。留空用内置在线帧。'**
   String get aprsStatusHint;
 
   /// No description provided for @beaconAltLabel.
@@ -15260,7 +15281,7 @@ abstract class AppLocalizations {
   /// No description provided for @beaconAltTip.
   ///
   /// In zh, this message translates to:
-  /// **'填了就用手填的这个海拔（更可靠：无气压计机型、室内、只有网络定位时 GPS 海拔常不可用），留空则跟随定位的海拔。发送时按英尺编成 `/A=aaaaaa` 六位；这是台站**海拔**，与下面 PHG 里的「天线高度」（高于当地平均地面）是两个不同的量。'**
+  /// **'填了用手填海拔，留空跟随定位。发送时按英尺编成 /A=aaaaaa，与 PHG 的天线高度不是一个量。'**
   String get beaconAltTip;
 
   /// No description provided for @beaconAltWillSend.
@@ -15290,7 +15311,7 @@ abstract class AppLocalizations {
   /// No description provided for @beaconPhgTip.
   ///
   /// In zh, this message translates to:
-  /// **'功率 / 天线高度 / 增益同属一个 PHG 数据扩展，填了任一项就一起编码发出（规范里它是固定的 7 字节字段）。功率取不超过实际值的最大档：25 W 报 25、30 W 也只报 25 —— 写大了等于虚报覆盖范围。天线高度是「高于当地平均地面」，与上面自动发送的 /A= 海拔是两个不同的量。'**
+  /// **'功率 / 天线高度 / 增益同属一个 PHG 字段，填一项就一起发出。功率按实际值取最大档，不要虚报。'**
   String get beaconPhgTip;
 
   /// No description provided for @phgTitle.
@@ -15572,7 +15593,7 @@ abstract class AppLocalizations {
   /// No description provided for @extGpsStandbyTip.
   ///
   /// In zh, this message translates to:
-  /// **'外置 GPS（佳明 LiveTrack）在推数据时，停掉手机的定位以省电；外置失效时会自动切回手机 GPS，并在状态栏与日志里说明。关掉它也不会让位置变错——位置优先级本来就是「外置优先」。'**
+  /// **'外置 GPS 在推数据时停掉手机定位省电；外置失效会自动切回手机 GPS。'**
   String get extGpsStandbyTip;
 
   /// No description provided for @sponsorEntry.
@@ -15674,7 +15695,7 @@ abstract class AppLocalizations {
   /// No description provided for @hrAlarmBody.
   ///
   /// In zh, this message translates to:
-  /// **'检测到心率 {bpm} bpm，超出你设置的 {low}~{high} 范围。\n\n如果身体不适，请立即拨打急救电话；也可以向附近 100 公里内的台站发出求助信息，附近有火腿收到就能看到。'**
+  /// **'检测到心率 {bpm} bpm，超出设定范围 {low}~{high}。不适请拨打急救电话，或向附近 100 公里内的台站求助。'**
   String hrAlarmBody(String bpm, String low, String high);
 
   /// No description provided for @hrAlarmDismiss.
@@ -15716,7 +15737,7 @@ abstract class AppLocalizations {
   /// No description provided for @hrAlarmSendConfirmBody.
   ///
   /// In zh, this message translates to:
-  /// **'将向最近的 {n} 个台站各发一条消息：\n{calls}\n\n这些消息会出现在对方的手机上，请确认后再发。'**
+  /// **'将向最近的 {n} 个台站各发一条消息： {calls} 这些消息会出现在对方的手机上，请确认后再发。'**
   String hrAlarmSendConfirmBody(String n, String calls);
 
   /// No description provided for @hrAlarmSent.
@@ -15794,7 +15815,7 @@ abstract class AppLocalizations {
   /// No description provided for @lifeGuardIntroBody.
   ///
   /// In zh, this message translates to:
-  /// **'连接外置心率设备（蓝牙心率带或佳明 LiveTrack）时，读数越过你设的上/下限会弹出告警，并出现在系统通知栏。告警里给两条路：拨打紧急电话，或向附近的台站发出求助信息。\n\n它只提醒、不代替你行动 —— 拨号与发求助都必须你亲手按。误报的代价是不对称的：静默不动只是错过一次提醒，而自动发出去的求救会让一群人真的出动。'**
+  /// **'连接心率设备后，读数越过上下限会告警并弹系统通知。告警里可拨打急救电话，或向附近台站求助，两者都需要你亲手按。'**
   String get lifeGuardIntroBody;
 
   /// No description provided for @lifeGuardCondTitle.
@@ -15812,13 +15833,13 @@ abstract class AppLocalizations {
   /// No description provided for @lifeGuardCondBody.
   ///
   /// In zh, this message translates to:
-  /// **'① 上面的开关打开；② 外置心率设备已连接、且在正常推数据；③ 读数**达到或越过**你设的上/下限；④ 距上次告警超过 3 分钟。\n\n读数过期时不报警（设备断开、佳明停止推送时读数会被清空），恢复正常后告警自动收起 —— 不用管它。'**
+  /// **'条件：开关已开、心率设备在推数据、读数越过上下限、距上次告警超过 3 分钟。读数过期不报警。'**
   String get lifeGuardCondBody;
 
   /// No description provided for @lifeGuardNearbyNote.
   ///
   /// In zh, this message translates to:
-  /// **'「向附近台站求助」只在告警弹窗里手动触发：取 100 公里内**最近的 5 个**台站各发一条短信 （`SOS HR=… 坐标`），发送前会再确认一次。它不会自动广播，也不会代替你判断该不该求助。'**
+  /// **'「向附近台站求助」只在告警里手动触发：给 100 公里内最近 5 个台站各发一条求助短信，发送前再确认一次。'**
   String get lifeGuardNearbyNote;
 
   /// No description provided for @lifeGuardMovedHint.
@@ -15836,7 +15857,7 @@ abstract class AppLocalizations {
   /// No description provided for @hrAlarmRangeNote.
   ///
   /// In zh, this message translates to:
-  /// **'可填范围：上限 80~240、下限 20~100。这两条线是「明显不正常」，不是运动区间 —— 普通运动心率不该把上限设在 150 以下。'**
+  /// **'上限 80~240、下限 20~100。这是「明显不正常」的线，不是运动区间。'**
   String get hrAlarmRangeNote;
 
   /// No description provided for @beaconIncludeSteps.
@@ -15890,7 +15911,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepsHint.
   ///
   /// In zh, this message translates to:
-  /// **'步数来自手机的计步传感器（硬件计数，比用加速度计估算准）。可以随信标一起发出（`STEPS=`），对方也是 APRSlocus 时就能在运动排行榜里看到你。'**
+  /// **'步数来自手机计步传感器，可随信标发出（STEPS=），对方也是 APRSlocus 就能在排行榜看到你。'**
   String get stepsHint;
 
   /// No description provided for @sportRank.
@@ -15920,7 +15941,7 @@ abstract class AppLocalizations {
   /// No description provided for @sportRankNote.
   ///
   /// In zh, this message translates to:
-  /// **'**口径要说清**：这里的排名只统计**本机收到的报文**（APRS-IS 的过滤范围、射频接收范围决定你能看到谁），而且**对方要在信标里开启「步数」**才会出现 —— 所以这是一份「我听得到的邻居」的排行，不是全网排行。你自己那一行来自手机计步传感器。'**
+  /// **'排名只统计本机收到的报文，且对方信标里要开着「步数」，所以这是「我听得到的邻居」排行，不是全网。'**
   String get sportRankNote;
 
   /// No description provided for @sportRankNoSteps.
@@ -15956,13 +15977,13 @@ abstract class AppLocalizations {
   /// No description provided for @sportRankGateBody.
   ///
   /// In zh, this message translates to:
-  /// **'榜单上每一个数字都是**别人主动发出来的**（信标备注里的 `STEPS=`）。只收不发的人拿得到别人的步数，却不贡献自己那一份 —— 所以这里改成互相可见：**你开了上传，才看得到别人上传的**。'**
+  /// **'榜单上的数字来自别人主动发出的 STEPS=。这里改成互相可见：你开了上传，才看得到别人的。'**
   String get sportRankGateBody;
 
   /// No description provided for @sportRankGateWhatSent.
   ///
   /// In zh, this message translates to:
-  /// **'打开后会发出什么：信标备注里多一个 `STEPS=<今天步数>`（与 `TRV:`/`ODO:` 同类的非标准字段，只在真有步数时发）。对方也是 APRSlocus 时才看得懂。'**
+  /// **'打开后信标备注里多一个 STEPS=<今天步数>，对方也是 APRSlocus 才看得懂。'**
   String get sportRankGateWhatSent;
 
   /// No description provided for @sportRankGateEnable.
@@ -16016,7 +16037,7 @@ abstract class AppLocalizations {
   /// No description provided for @sportRankGateNoSensor.
   ///
   /// In zh, this message translates to:
-  /// **'这台设备没有计步传感器：开关打开也**不会真的发出步数**（本来就没有步数可发）。打开它只是让你能看别人的榜单 —— 这没问题，看得到别人是因为你同意了「互相可见」这套规则。'**
+  /// **'这台设备没有计步传感器：打开也发不出步数，只是让你能看别人的榜单。'**
   String get sportRankGateNoSensor;
 
   /// No description provided for @stepsWaiting.
@@ -16046,7 +16067,7 @@ abstract class AppLocalizations {
   /// No description provided for @crashHowItWorks.
   ///
   /// In zh, this message translates to:
-  /// **'判据分两种：**摔倒**要①先有一段自由落体（失重，总加速度接近 0）②落地冲击③之后连续 12 秒几乎没有运动；**碰撞**没有失重可依据，就要求那次冲击**明显更狠**（约为灵敏度的两倍），再加「之后连续 12 秒几乎不动」。\n\n为什么要这些条件：只看一个尖峰的话，**把手机放在桌上稍微使劲、过减速带、甩一甩**全都算 —— 一天响好几次就没人再看了。区分「摔倒（有失重）」与「碰撞（无失重、要更狠）」正是为了挡掉「放手机」这类日常动作。代价是**轻微碰撞不会提醒** —— 这个功能的定位是「人已经动不了了」，不是「发生过撞击」。'**
+  /// **'摔倒：先失重（总加速度接近 0）、落地冲击、之后 12 秒几乎不动。碰撞：没有失重，冲击要约两倍灵敏度，再加 12 秒不动。只看单个尖峰会把手放桌上、过减速带都算进去，所以加了这些条件。'**
   String get crashHowItWorks;
 
   /// No description provided for @crashNoSensor.
@@ -16064,7 +16085,7 @@ abstract class AppLocalizations {
   /// No description provided for @crashFalsePositive.
   ///
   /// In zh, this message translates to:
-  /// **'**它会误报**：过减速带之后正好停了 12 秒（等红灯）就满足两段判据。提醒里第一个按钮就是「我没事」，按掉即可，不影响其它功能。'**
+  /// **'会误报：过减速带后正好停了 12 秒就满足判据。按「我没事」即可。'**
   String get crashFalsePositive;
 
   /// No description provided for @crashAlarmTitle.
@@ -16076,7 +16097,7 @@ abstract class AppLocalizations {
   /// No description provided for @crashAlarmBody.
   ///
   /// In zh, this message translates to:
-  /// **'手机检测到一次强烈的冲击，之后一直没有明显移动（约 12 秒）。\n\n如果你没事，按「我没事」即可；如果身体不适或无法行动，请立即拨打急救电话，或向附近 100 公里内的台站发出求助信息。\n\n**这是启发式判断，不是工程级碰撞检测**。'**
+  /// **'检测到强烈冲击后一直没有明显移动（约 12 秒）。如果你没事，按「我没事」；如果无法行动，请拨打急救电话，或向附近 100 公里内的台站求助。这是启发式判断，不是工程级检测。'**
   String get crashAlarmBody;
 
   /// No description provided for @crashNotif.
@@ -16124,7 +16145,7 @@ abstract class AppLocalizations {
   /// No description provided for @icomLanHint.
   ///
   /// In zh, this message translates to:
-  /// **'在电台 WLAN 设置里开启遥控并设置 Network User 名/密码，手机与电台保持同一网段。WLAN 电台局域网音频固定 12000 Hz。'**
+  /// **'在电台 WLAN 设置里开启遥控并设用户名 / 密码，手机与电台上同一网段；音频固定 12000 Hz。'**
   String get icomLanHint;
 
   /// No description provided for @codeContributionIcomLan.
@@ -16178,13 +16199,13 @@ abstract class AppLocalizations {
   /// No description provided for @choosePackageHint.
   ///
   /// In zh, this message translates to:
-  /// **'64 位包用于绝大多数手机（应用内更新下的是这个）；带 _armeabi-v7a 的是 32 位老机型；_x86_64 只用于模拟器 / Chromebook。点一行会打开该包的下载地址。'**
+  /// **'64 位包给绝大多数手机（应用内更新也用它）；_armeabi-v7a 是 32 位老机型；_x86_64 只用于模拟器 / Chromebook。'**
   String get choosePackageHint;
 
   /// No description provided for @lifeGuardStrongHint.
   ///
   /// In zh, this message translates to:
-  /// **'告警会通过**高优先级系统通知**提醒（响铃 / 震动 / 锁屏横幅），不只是应用内弹窗 —— 手机放在兜里或没看屏幕时，弹窗是看不见的。请确保系统允许本应用通知，并关闭该通知渠道的免打扰。'**
+  /// **'告警走高优先级系统通知（响铃 / 震动 / 锁屏横幅），请允许本应用通知并关闭免打扰。'**
   String get lifeGuardStrongHint;
 
   /// No description provided for @crashSensitivity.
@@ -16214,7 +16235,7 @@ abstract class AppLocalizations {
   /// No description provided for @crashSensHint.
   ///
   /// In zh, this message translates to:
-  /// **'灵敏度决定「多大的冲击才算数」：摔倒按此阈值，碰撞则要求约两倍。手机放裤兜里骑车，正常颠簸就用「抗颠簸」；固定在车把上同理。默认「标准」。灵敏度只影响**检测**（哪个撞击算数），不影响后续的告警动作。'**
+  /// **'决定多大的冲击才算数：摔倒按阈值，碰撞要求约两倍。骑车颠簸用「抗颠簸」，默认「标准」。'**
   String get crashSensHint;
 
   /// No description provided for @crashFallAlarmTitle.
@@ -16226,13 +16247,13 @@ abstract class AppLocalizations {
   /// No description provided for @crashFallAlarmBody.
   ///
   /// In zh, this message translates to:
-  /// **'手机先自由落体、随后一次落地冲击，再之后一直没有明显移动（约 12 秒）—— 这是摔倒的典型加速度特征。\n\n如果你没事，按「我没事」即可；如果身体不适或无法行动，请立即拨打急救电话，或向附近 100 公里内的台站发出求助信息。\n\n**这是启发式判断，不是工程级检测**。'**
+  /// **'手机先自由落体、随后落地冲击，再之后约 12 秒没有明显移动。若你没事按「我没事」；无法行动就拨打急救电话，或向附近 100 公里内的台站求助。这是启发式判断。'**
   String get crashFallAlarmBody;
 
   /// No description provided for @crashKindHint.
   ///
   /// In zh, this message translates to:
-  /// **'会区分**碰撞**与**摔倒**：摔倒几乎总是先有一段自由落体（失重，总加速度接近 0），再是落地冲击；车祸撞击没有那一段。所以判据是 —— 有失重就按「摔倒」（用灵敏度阈值）；没有失重就按「碰撞」，并要求冲击约两倍于阈值才认（这样「把手机放在桌上」这类动作不会误报）。这只是把判断说得更准，两类的处理方式完全一样（都是我没事 / 打电话 / 求助）。'**
+  /// **'摔倒通常先失重、再落地冲击；碰撞没有失重，冲击要约两倍阈值才认。两者处理方式相同。'**
   String get crashKindHint;
 
   /// No description provided for @stationRetention.
@@ -16244,7 +16265,7 @@ abstract class AppLocalizations {
   /// No description provided for @stationRetentionTip.
   ///
   /// In zh, this message translates to:
-  /// **'超过这个天数没再听到的台站，会在启动时自动清理。0 = 关闭自动清理（仍可手动清理）。收藏 / 手动添加 / 你自己的台站永不清理。'**
+  /// **'超过这个天数没再听到的台站，会在启动时自动清理。0 = 关闭自动清理（仍可手动清理）。'**
   String get stationRetentionTip;
 
   /// No description provided for @pruneOldData.
@@ -16316,7 +16337,7 @@ abstract class AppLocalizations {
   /// No description provided for @pruneWithinTip.
   ///
   /// In zh, this message translates to:
-  /// **'手动清理使用的天数，与上面的自动清理保留天数**相互独立** —— 选几天就只清掉「这么多天没再听到」的普通台站。'**
+  /// **'手动清理使用的天数，与上面的自动清理保留天数相互独立，选几天就只清掉「这么多天没再听到」的普通台站。'**
   String get pruneWithinTip;
 
   /// No description provided for @prunePickDays.
@@ -16370,7 +16391,7 @@ abstract class AppLocalizations {
   /// No description provided for @factoryResetConfirm.
   ///
   /// In zh, this message translates to:
-  /// **'将清除呼号、服务器、信标与界面等**全部设置**，以及台站、消息、日志、轨迹等**全部数据**，然后重新运行首次引导。此操作**不可恢复**。确定继续吗？'**
+  /// **'将清除呼号、服务器、信标与界面等全部设置，以及台站、消息、日志、轨迹等全部数据，然后重新运行首次引导。此操作不可恢复。'**
   String get factoryResetConfirm;
 
   /// No description provided for @reportActions.
@@ -16586,7 +16607,7 @@ abstract class AppLocalizations {
   /// No description provided for @strategyEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'图层还是空的 —— 用下方工具放一个标点或集合点'**
+  /// **'图层还是空的，用下方工具放一个标点或集合点。'**
   String get strategyEmpty;
 
   /// No description provided for @strategySnapshot.
@@ -16886,7 +16907,7 @@ abstract class AppLocalizations {
   /// No description provided for @audioTxAmplitudeTip.
   ///
   /// In zh, this message translates to:
-  /// **'发射波形的相对幅度。削顶（≥99%）会产生谐波、直接毁掉 FSK 频谱；过低则对端信噪比不够。默认 0.6 留约 4dB 余量；接电台时先试 0.5~0.7，再看「发射体检」的峰值。'**
+  /// **'发射波形幅度。削顶会毁掉频谱，过低对端收不到。默认 0.6，接电台先试 0.5~0.7。'**
   String get audioTxAmplitudeTip;
 
   /// No description provided for @audioTxSourceRow.
@@ -16904,13 +16925,13 @@ abstract class AppLocalizations {
   /// No description provided for @audioTxNotSourceWarn.
   ///
   /// In zh, this message translates to:
-  /// **'音频链路已连上，但当前发射来源不是它 —— 消息与信标会从「{src}」发出。需要从音频发射时，去「设置 → 设备」把音频选为发射来源。'**
+  /// **'音频链路已连上，但发射来源不是它：消息与信标会从「{src}」发出。'**
   String audioTxNotSourceWarn(String src);
 
   /// No description provided for @audioTxPttHint.
   ///
   /// In zh, this message translates to:
-  /// **'音频链路不会去按电台的 PTT —— 它只是播放一段 AFSK 音频。要让电台真的发射，必须由电台自己键控：把电台设为 VOX 声控发射，或用支持声控/数据口PTT 的接线。若电台一直不发射，先查这一条。'**
+  /// **'音频链路不按 PTT，只播放 AFSK。要发射需电台自身键控：VOX 或支持 PTT 的数据线。'**
   String get audioTxPttHint;
 
   /// No description provided for @updateChannelAliyunHint.
@@ -16940,7 +16961,7 @@ abstract class AppLocalizations {
   /// No description provided for @icomLanHotspotRoutingHint.
   ///
   /// In zh, this message translates to:
-  /// **'连上电台热点后，电台数据会绑定到 Wi-Fi 局域网，移动数据仍用于 APRS-IS 上网；若系统把这条热点当成了默认上网通道，请在该 Wi-Fi 的高级设置里关闭「自动切换网络」。'**
+  /// **'连上电台热点后，电台数据会绑定到 Wi-Fi 局域网，移动数据仍用于 APRS-IS 上网。'**
   String get icomLanHotspotRoutingHint;
 
   /// No description provided for @posSrcSpp.
@@ -17096,7 +17117,7 @@ abstract class AppLocalizations {
   /// No description provided for @extGpsStrictChecksumTip.
   ///
   /// In zh, this message translates to:
-  /// **'默认开启：GPS 模组按标准发语句，校验和不符基本只有线路噪声一种解释 ——整条丢弃，别让一个坏字节把定位带偏。少数杂牌模组确实会发错校验和，那时把这里关掉（丢弃条数与日志会一直显示）。'**
+  /// **'默认开启：校验和不符的 GPS 语句整条丢弃，避免坏字节带偏定位。杂牌模组可关掉。'**
   String get extGpsStrictChecksumTip;
 
   /// No description provided for @beaconSppSource.
@@ -17156,7 +17177,7 @@ abstract class AppLocalizations {
   /// No description provided for @beaconSatsHint.
   ///
   /// In zh, this message translates to:
-  /// **'卫星数来自正在供位的那个来源 —— 手机 GPS（Android）或外接 GPS 模组（GGA 语句）。SAT=nn 是非标准备注字段（与 STEPS= 同类），第三方地图只会当备注文字显示；来源不提供这个值时不会发送，而不是发一个 0。'**
+  /// **'卫星数来自供位来源（手机 GPS 或外接 GPS 的 GGA）。SAT=nn 是非标准备注，第三方地图只当文字显示；没有值时不发 0。'**
   String get beaconSatsHint;
 
   /// No description provided for @extGpsFixTitle.
@@ -17168,7 +17189,7 @@ abstract class AppLocalizations {
   /// No description provided for @extGpsFixSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'模组最近报上来的那一条定位 —— 坐标与龄期是这一页最该盯的两个数'**
+  /// **'模组最近一条定位；坐标与龄期是这页最该看的两个数。'**
   String get extGpsFixSubtitle;
 
   /// No description provided for @extGpsFixAge.
@@ -17228,13 +17249,13 @@ abstract class AppLocalizations {
   /// No description provided for @extGpsFixHint.
   ///
   /// In zh, this message translates to:
-  /// **'精度是按 HDOP 估算的（≈ HDOP × 5 m），不是实测值；定位类型来自 GSA 语句，只发 RMC/GGA 的模组没有这一项；「模组时间」来自卫星，可能还没同步上。'**
+  /// **'精度按 HDOP 估算（≈ HDOP × 5 m），不是实测；定位类型来自 GSA，只发 RMC / GGA 的模组没有这项。'**
   String get extGpsFixHint;
 
   /// No description provided for @beaconSatsUnknown.
   ///
   /// In zh, this message translates to:
-  /// **'当前来源未提供卫星数：网络定位（基站 / Wi-Fi）本身没有卫星，部分 Android 机型 / 系统也不返回该数据。'**
+  /// **'当前来源没有卫星数：网络定位本来就没有，部分机型也不返回。'**
   String get beaconSatsUnknown;
 
   /// No description provided for @lockMapCenter.
@@ -17522,7 +17543,7 @@ abstract class AppLocalizations {
   /// No description provided for @acnPageLead.
   ///
   /// In zh, this message translates to:
-  /// **'一台基于 APRSNETCN SERVER 协议的 APRS-IS 服务器。地址填在「设置 → 服务器」里，收发都走它。两条链路可以同时在线，各收各的。'**
+  /// **'基于 APRSNETCN SERVER 协议的 APRS-IS 服务器。地址在「设置 → 服务器」里填，收发都走它；两条链路可同时在线。'**
   String get acnPageLead;
 
   /// No description provided for @acnServerProto.
@@ -17690,7 +17711,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifLiveHint.
   ///
   /// In zh, this message translates to:
-  /// **'开启后，Android 16 会把常驻通知提成状态栏那一小条，iPhone 上显示在灵动岛和锁屏；显示什么在下面选。系统不支持时还是普通常驻通知。'**
+  /// **'开启后，Android 16 会把常驻通知提成状态栏那一小条，iPhone 上显示在灵动岛和锁屏；显示什么在下面选。'**
   String get notifLiveHint;
 
   /// No description provided for @notifTitle.
@@ -17882,7 +17903,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentImpactBody.
   ///
   /// In zh, this message translates to:
-  /// **'数据进入 APRS-IS 后由第三方服务器存储，部分公开服务器对位置的留存可达 180 天或更久。数据一旦进入公开网络，无法撤回，也无法删除。'**
+  /// **'数据进入 APRS-IS 后由第三方服务器存储，部分公开服务器对位置的留存可达 180 天或更久。'**
   String get consentImpactBody;
 
   /// No description provided for @consentAgree.
@@ -17942,7 +17963,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentSectionHint.
   ///
   /// In zh, this message translates to:
-  /// **'关掉一项，对应的功能立刻停止发送新的数据。已经发出去的数据收不回来。'**
+  /// **'关掉一项，对应功能立刻停止发送新数据；已经发出去的收不回。'**
   String get consentSectionHint;
 
   /// No description provided for @consentLogTitle.
@@ -19406,7 +19427,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateSigMismatchHelp.
   ///
   /// In zh, this message translates to:
-  /// **'这个安装包与手机上的 APRSLocus 签名不同，系统会拒绝安装。2.2.0 起更换过签名：如果你还在 2.1.x 或更早版本，请先在「备份」里导出数据，再卸载旧版，然后安装新包。'**
+  /// **'安装包与手机上 APRSlocus 的签名不同，系统会拒绝安装。2.2.0 起换过签名：旧版本请先在「备份」导出数据，卸载旧版后再装新包。'**
   String get updateSigMismatchHelp;
 
   /// No description provided for @updateSigGoBackup.
@@ -19556,7 +19577,7 @@ abstract class AppLocalizations {
   /// No description provided for @rigLinkLead.
   ///
   /// In zh, this message translates to:
-  /// **'通过 rigctld 控制频率、模式与 PTT。本机 rigctld 只能跑在 Windows / Linux / macOS；手机可连同一局域网里电脑或树莓派的 rigctld。'**
+  /// **'通过 rigctld 控制频率、模式与 PTT。本机 rigctld 支持 Windows / Linux / macOS；手机可连局域网里的电脑或树莓派。'**
   String get rigLinkLead;
 
   /// No description provided for @rigConnection.
@@ -19658,7 +19679,7 @@ abstract class AppLocalizations {
   /// No description provided for @rigDesktopOnlyHint.
   ///
   /// In zh, this message translates to:
-  /// **'手机 / 平板不能启动本机 rigctld。请在下面的「连接」里填运行 rigctld 的电脑或树莓派地址（同一局域网）；高级用户也可在 Termux 里自己跑 rigctld 后填 127.0.0.1。'**
+  /// **'手机不能跑本机 rigctld。请填同一局域网内电脑 / 树莓派的地址；高级用户可在 Termux 自跑后填 127.0.0.1。'**
   String get rigDesktopOnlyHint;
 
   /// No description provided for @rigDaemonSwitch.
@@ -19820,7 +19841,7 @@ abstract class AppLocalizations {
   /// No description provided for @rigDaemonPortBusy.
   ///
   /// In zh, this message translates to:
-  /// **'串口被其他程序占用（Windows 的 COM 口是独占的）。请关闭 WSJT-X / flrig / HRD 等占用该口的程序，或让它们统一连接本机 rigctld 的 TCP 端口。'**
+  /// **'串口被其他程序占用（Windows 的 COM 口独占）。请关闭 WSJTX / flrig / HRD 等程序，或让它们连本机 rigctld。'**
   String get rigDaemonPortBusy;
 
   /// No description provided for @rigDaemonTimeout.
@@ -20150,7 +20171,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureModeDesc.
   ///
   /// In zh, this message translates to:
-  /// **'精简模式、APRS 卫星模式与模块开关'**
+  /// **'标准、轻便、精简、APRS 卫星模式与模块开关'**
   String get featureModeDesc;
 
   /// No description provided for @featureModes.
@@ -20618,7 +20639,7 @@ abstract class AppLocalizations {
   /// No description provided for @oobeChinaDesc.
   ///
   /// In zh, this message translates to:
-  /// **'已考取操作证可在这里验证：验证成功会记录到「电台」页，并自动生成、填好 APRS-IS passcode；没有证书或不想验证可跳过（passcode 留空 = 只接收）。'**
+  /// **'已考取操作证可在这里验证；成功后会记录到「电台」页并自动填好 passcode。没有证书可跳过（留空 = 只接收）。'**
   String get oobeChinaDesc;
 
   /// No description provided for @oobeChinaVerify.
@@ -21038,13 +21059,13 @@ abstract class AppLocalizations {
   /// No description provided for @tncFramingText.
   ///
   /// In zh, this message translates to:
-  /// **'文本 APRS（行式）'**
+  /// **'电台文本输出（直读）'**
   String get tncFramingText;
 
   /// No description provided for @tncFramingTextHint.
   ///
   /// In zh, this message translates to:
-  /// **'电台 PC / GPS 口以「头行 + 信息体」两行文本输出报文（如八重洲内置 TNC 的文本模式）；只收不发，收到的真实报文可以照常上图并走网关上传。'**
+  /// **'不是 TNC：直接读电台 PC / GPS 口的两行文本，不组 AX.25。只收不发，报文照常上图、走网关。'**
   String get tncFramingTextHint;
 
   /// No description provided for @onAirTtlMinutes.
@@ -21692,7 +21713,7 @@ abstract class AppLocalizations {
   /// No description provided for @clockLayoutHamclock.
   ///
   /// In zh, this message translates to:
-  /// **'HamClock 儀表板'**
+  /// **'HamClock 仪表盘'**
   String get clockLayoutHamclock;
 
   /// No description provided for @clockBoardMode.

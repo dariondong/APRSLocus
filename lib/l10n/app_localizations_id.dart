@@ -1423,7 +1423,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get agentOpenSettings => 'Setelan agen';
 
   @override
-  String get agentNeedsEnable => 'Aktifkan "Mode agen" di fitur Lab dulu';
+  String get agentNeedsEnable => 'Aktifkan \"Mode agen\" di fitur Lab dulu';
 
   @override
   String agentToolCalling(String name) {
@@ -1874,7 +1874,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get igateNeedRf =>
-      'Belum ada sumber RF: centang TNC, audio, K10, atau waypoint di "Sumber data" di atas.';
+      'Belum ada sumber RF: centang TNC, audio, K10, atau waypoint di \"Sumber data\" di atas.';
 
   @override
   String get igateNeedIs => 'APRS-IS belum aktif: centang di atas.';
@@ -2328,7 +2328,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get audioRestart => 'Mulai ulang tautan audio';
 
   @override
-  String get audioTxDisabled => '"Izinkan pancar" mati — hanya menerima';
+  String get audioTxDisabled => '\"Izinkan pancar\" mati — hanya menerima';
 
   @override
   String get audioLoopbackHint =>
@@ -3298,20 +3298,20 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get dataSourcePkwdwplDesc =>
-      'Baca kalimat waypoint Kenwood \$PKWDWPL dari radio lewat Bluetooth/serial (hanya terima)';
+      'Baca kalimat waypoint dari radio lewat Bluetooth/serial: Kenwood \$PKWDWPL atau Yaesu \$GPWPL (hanya terima)';
 
   @override
   String get dataSourcePkwdwplHint =>
-      'PKWDWPL adalah tautan **hanya terima**: menerima stasiun tetapi tidak pernah memancar (gunakan APRS-IS / TNC / audio untuk memancar)';
+      'Waypoint adalah tautan **hanya terima**: menerima stasiun tetapi tidak pernah memancar (gunakan APRS-IS / TNC / audio untuk memancar)';
 
   @override
   String connConnectingPkwdwpl(String arg) {
-    return 'Menghubungkan PKWDWPL ($arg)…';
+    return 'Menghubungkan Waypoint ($arg)…';
   }
 
   @override
   String connPkwdwplConnected(String arg) {
-    return 'PKWDWPL terhubung · $arg';
+    return 'Waypoint terhubung · $arg';
   }
 
   @override
@@ -3669,7 +3669,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pkwdwplBindSubtitle =>
-      'Pilih port serial atau Bluetooth yang mengeluarkan kalimat \$PKWDWPL';
+      'Pilih port serial atau Bluetooth yang mengeluarkan kalimat waypoint (\$PKWDWPL / \$GPWPL)';
 
   @override
   String get pkwdwplRxOnly => 'Hanya terima';
@@ -3683,14 +3683,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get deviceConflictDesc =>
-      'Bila TNC dan PKWDWPL menunjuk perangkat yang sama, data terima dibagi antara keduanya — gejalanya \"bisa kirim tetapi tidak bisa terima\". Gantilah salah satunya ke perangkat lain. TNC diprioritaskan: PKWDWPL akan menolak terhubung.';
+      'Bila TNC dan Waypoint menunjuk perangkat yang sama, data terima dibagi antara keduanya — gejalanya \"bisa kirim tetapi tidak bisa terima\". Gantilah salah satunya ke perangkat lain. TNC diprioritaskan: Waypoint akan menolak terhubung.';
 
   @override
   String get deviceInUseByTnc => 'Sedang dipakai TNC — tidak bisa diikat lagi';
 
   @override
   String get deviceInUseByPkwdwpl =>
-      'Sedang dipakai PKWDWPL — tidak bisa diikat lagi';
+      'Sedang dipakai Waypoint — tidak bisa diikat lagi';
 
   @override
   String rxOnlyBanner(String arg) {
@@ -3699,7 +3699,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pkwdwplTip =>
-      'Setel format keluaran port PC / GPS di radio ke \"\$PKWDWPL\" (biasanya 4800 8N1). Tautan ini hanya baca dan tidak memancarkan apa pun.';
+      'Setel format keluaran port PC / GPS di radio ke \"\$PKWDWPL\" (Kenwood) atau \"\$GPWPL\" (Yaesu, biasanya 4800 8N1). Tautan ini hanya baca dan tidak memancarkan apa pun.';
 
   @override
   String get pkwdwplStrictChecksum => 'Checksum ketat (buang jika tidak cocok)';
@@ -4604,7 +4604,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Cache ubin tidak tersedia di platform ini';
 
   @override
-  String get offlineSwitchFirst => 'Aktifkan "Cache ubin peta" dulu';
+  String get offlineSwitchFirst => 'Aktifkan \"Cache ubin peta\" dulu';
 
   @override
   String get offlineOnlyWarn =>
@@ -8510,7 +8510,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get guidePkwdwplBody =>
-      'Jalankan antarmuka PKWDWPL lewat port serial: pilih port dan baud rate; antarmuka ini yang memancarkan.';
+      'Baca kalimat waypoint dari radio lewat port serial (\$PKWDWPL / \$GPWPL): pilih port dan baud rate; stasiun lain akan muncul di peta.';
 
   @override
   String get guideMoreInSettings =>
@@ -8576,7 +8576,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get hrConflictWithTnc =>
-      'Perangkat itu dipakai tautan Bluetooth TNC / PKWDWPL; tidak bisa jadi strap juga';
+      'Perangkat itu dipakai tautan Bluetooth TNC / Waypoint; tidak bisa jadi strap juga';
 
   @override
   String get hrStrapHint =>
@@ -10293,7 +10293,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get consentPickOne => 'Centang minimal satu fitur.';
 
   @override
-  String get consentPickAgree => 'Centang "Saya setuju" dulu.';
+  String get consentPickAgree => 'Centang \"Saya setuju\" dulu.';
 
   @override
   String get consentSection => 'Persetujuan terpisah';
@@ -11531,7 +11531,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get featureModeTitle => 'Mode & fitur';
 
   @override
-  String get featureModeDesc => 'Mode standar, ringan, lite, dan satelit APRS serta sakelar modul';
+  String get featureModeDesc =>
+      'Mode standar, ringan, lite, dan satelit APRS serta sakelar modul';
 
   @override
   String get featureModes => 'Mode';
@@ -12003,19 +12004,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get mapSourcesTitle => 'Sumber data peta';
 
   @override
-  String get mapSourcesDesc => 'Peta dasar dan ubin berasal dari layanan berikut (peta vektor dirender di klien); berkat mereka stasiun APRS bisa terlihat di peta.';
+  String get mapSourcesDesc =>
+      'Peta dasar dan ubin berasal dari layanan berikut (peta vektor dirender di klien); berkat mereka stasiun APRS bisa terlihat di peta.';
 
   @override
   String get osMapSources => 'Sumber peta';
 
   @override
-  String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+  String get osMapSourcesDesc =>
+      'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 
   @override
   String get tncFramingText => 'Keluaran teks radio (baca langsung)';
 
   @override
-  String get tncFramingTextHint => 'Ini bukan TNC: radio mengeluarkan dua baris teks (header + isi) di port PC / GPS dan aplikasi membaca langsung, tanpa AX.25 atau KISS. Hanya terima; paket tetap muncul di peta dan dapat diteruskan lewat gateway.';
+  String get tncFramingTextHint =>
+      'Ini bukan TNC: radio mengeluarkan dua baris teks (header + isi) di port PC / GPS dan aplikasi membaca langsung, tanpa AX.25 atau KISS. Hanya terima; paket tetap muncul di peta dan dapat diteruskan lewat gateway.';
 
   @override
   String get onAirTtlMinutes => 'Rentang waktu (menit)';
@@ -12024,13 +12028,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get onAirMaxKm => 'Rentang jarak (km, 0 = tanpa batas)';
 
   @override
-  String get onAirRangeHint => 'Hanya teman dalam rentang yang ditampilkan; jarak memakai posisi Anda, dan teman tanpa koordinat tidak disaring.';
+  String get onAirRangeHint =>
+      'Hanya teman dalam rentang yang ditampilkan; jarak memakai posisi Anda, dan teman tanpa koordinat tidak disaring.';
 
   @override
   String get gpsAdaptive => 'Perlambat saat diam';
 
   @override
-  String get gpsAdaptiveHint => 'Saat lambat atau diam, sampling GPS turun ke 5–15 dtk dan kembali ke interval pilihanmu saat bergerak. Hemat daya dan panas.';
+  String get gpsAdaptiveHint =>
+      'Saat lambat atau diam, sampling GPS turun ke 5–15 dtk dan kembali ke interval pilihanmu saat bergerak. Hemat daya dan panas.';
 
   @override
   String get k10TxSchedule => 'Penjadwalan';
@@ -12045,19 +12051,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10TxInterval => 'Interval mandiri (dtk)';
 
   @override
-  String get k10TxFollowHint => 'Mode ikuti: saat aplikasi mengirim beacon otomatis, K10 juga mengirim satu frame via RF; tidak dobel bila aplikasi sudah memakai RF.';
+  String get k10TxFollowHint =>
+      'Mode ikuti: saat aplikasi mengirim beacon otomatis, K10 juga mengirim satu frame via RF; tidak dobel bila aplikasi sudah memakai RF.';
 
   @override
-  String get k10TxIndependentHint => 'Mode mandiri: K10 mengirim dengan interval sendiri, tidak bergantung sakelar laporan otomatis aplikasi; interval minimum radio tetap berlaku.';
+  String get k10TxIndependentHint =>
+      'Mode mandiri: K10 mengirim dengan interval sendiri, tidak bergantung sakelar laporan otomatis aplikasi; interval minimum radio tetap berlaku.';
 
   @override
-  String get k10TxFollowNeedsApp => 'Aktifkan laporan otomatis di halaman utama dulu; mode ikuti membutuhkannya.';
+  String get k10TxFollowNeedsApp =>
+      'Aktifkan laporan otomatis di halaman utama dulu; mode ikuti membutuhkannya.';
 
   @override
-  String get k10TxFollowUseIndependent => 'Aplikasi sudah memancar via RF; mode ikuti akan dobel. Pakai timer mandiri atau ganti sumber kirim.';
+  String get k10TxFollowUseIndependent =>
+      'Aplikasi sudah memancar via RF; mode ikuti akan dobel. Pakai timer mandiri atau ganti sumber kirim.';
 
   @override
-  String get k10TxDuplicateRf => 'Beacon RF aplikasi aktif; menambah timer mandiri K10 akan dobel. Matikan beacon RF dulu.';
+  String get k10TxDuplicateRf =>
+      'Beacon RF aplikasi aktif; menambah timer mandiri K10 akan dobel. Matikan beacon RF dulu.';
 
   @override
   String get k10TxMessage => 'Pesan';
@@ -12066,7 +12077,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get autoPerf => 'Mode performa otomatis';
 
   @override
-  String get autoPerfHint => 'Saat frame sering drop, kaca buram dan animasi pulsa dimatikan; pulih lagi setelah frame stabil. Matikan untuk selalu memakai tampilan saat ini.';
+  String get autoPerfHint =>
+      'Saat frame sering drop, kaca buram dan animasi pulsa dimatikan; pulih lagi setelah frame stabil. Matikan untuk selalu memakai tampilan saat ini.';
 
   @override
   String get k10GuideTitle => 'Panduan cepat K10 Pro';
@@ -12198,10 +12210,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10AutoFeed => 'Sinkron posisi otomatis';
 
   @override
-  String get k10AutoFeedHint => 'Saat terhubung, posisi ponsel dikirim ke radio tiap 30 dtk (layar radio menampilkan titik); beacon tetap memakai interval radio.';
+  String get k10AutoFeedHint =>
+      'Saat terhubung, posisi ponsel dikirim ke radio tiap 30 dtk (layar radio menampilkan titik); beacon tetap memakai interval radio.';
 
   @override
-  String get k10AppModeHint => 'Aplikasi mengatur waktu dan paket; K10 hanya memancar RF (hanya 8.01.49). Setel interval beacon radio ke 0.';
+  String get k10AppModeHint =>
+      'Aplikasi mengatur waktu dan paket; K10 hanya memancar RF (hanya 8.01.49). Setel interval beacon radio ke 0.';
 
   @override
   String get rfRelayTitle => 'Relai RF dan umpan balik';
@@ -12218,7 +12232,8 @@ class AppLocalizationsId extends AppLocalizations {
       'Atur relai, daftar izin dan umpan balik di Pengaturan → Perangkat → Relai RF dan umpan balik. K10 memerlukan mode APP, tanda panggil sama, dan timer beacon internal dimatikan.';
 
   @override
-  String get k10RfExtensionsHint => 'Ekstensi RF eksperimental: hanya berlaku pada koneksi ini. Paket dibuang saat perangkat sibuk, tanpa pengiriman ulang otomatis. Downlink memerlukan iGate dua arah global dan tanda panggil yang sama. Hanya frame AX.25 asli yang dapat diteruskan.';
+  String get k10RfExtensionsHint =>
+      'Ekstensi RF eksperimental: hanya berlaku pada koneksi ini. Paket dibuang saat perangkat sibuk, tanpa pengiriman ulang otomatis. Downlink memerlukan iGate dua arah global dan tanda panggil yang sama. Hanya frame AX.25 asli yang dapat diteruskan.';
 
   @override
   String get k10RfDigi => 'Digipeater (RF → RF)';
@@ -12227,13 +12242,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10RfWideLimit => 'Kelas WIDE maksimum n';
 
   @override
-  String get k10RfWideHint => 'Bawaan hanya WIDE1-1. WIDE2 hingga WIDE7 tersedia; naikkan batas hanya sesuai rencana digipeater APRS setempat agar kanal tidak padat.';
+  String get k10RfWideHint =>
+      'Bawaan hanya WIDE1-1. WIDE2 hingga WIDE7 tersedia; naikkan batas hanya sesuai rencana digipeater APRS setempat agar kanal tidak padat.';
 
   @override
   String get k10RfGate => 'Downlink iGate (APRS-IS → RF)';
 
   @override
-  String get k10RfAllowlist => 'Daftar tanda panggil posisi yang diizinkan (pisahkan koma; kirim untuk menerapkan)';
+  String get k10RfAllowlist =>
+      'Daftar tanda panggil posisi yang diizinkan (pisahkan koma; kirim untuk menerapkan)';
 
   @override
   String get k10RfAutoAck => 'ACK RF otomatis';
@@ -12248,7 +12265,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10RfIngress => 'Penerimaan oleh iGate RF terdeteksi';
 
   @override
-  String get k10RfNoIngress => 'Tidak ada penerimaan RF teramati (bukan bukti TX gagal)';
+  String get k10RfNoIngress =>
+      'Tidak ada penerimaan RF teramati (bukan bukti TX gagal)';
 
   @override
   String get k10RfWaitAck => 'Menunggu ACK pesan (5 mnt)';
@@ -12260,23 +12278,27 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10RfRej => 'REJ pesan diterima';
 
   @override
-  String get k10RfNoAck => 'ACK tidak teramati (bukan bukti pesan gagal dikirim)';
+  String get k10RfNoAck =>
+      'ACK tidak teramati (bukan bukti pesan gagal dikirim)';
 
   @override
   String get k10RfTxAccepted =>
       'Tautan menerima permintaan TX (bukan konfirmasi pesan sampai)';
 
   @override
-  String get k10RfTxUnconfirmed => 'TX belum terkonfirmasi; periksa radio dan koneksi';
+  String get k10RfTxUnconfirmed =>
+      'TX belum terkonfirmasi; periksa radio dan koneksi';
 
   @override
   String get rfDigiConfirmTitle => 'Aktifkan relay RF?';
 
   @override
-  String get rfDigiConfirmBody => 'Paket stasiun lain akan dipancarkan ulang via RF dan memakai kanal lokal. Pastikan legal dan sesuai lisensi Anda. Hanya untuk koneksi ini.';
+  String get rfDigiConfirmBody =>
+      'Paket stasiun lain akan dipancarkan ulang via RF dan memakai kanal lokal. Pastikan legal dan sesuai lisensi Anda. Hanya untuk koneksi ini.';
 
   @override
-  String get rfForwardCallsHint => 'mis. N0CALL, BG7LZQ-9 (kosong = tanpa beacon downlink)';
+  String get rfForwardCallsHint =>
+      'mis. N0CALL, BG7LZQ-9 (kosong = tanpa beacon downlink)';
 
   @override
   String get rfBlockMode => 'Pindah ke mode Timer aplikasi dulu';
@@ -12303,7 +12325,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get rfBlockCall => 'Tanda panggil radio berbeda dari aplikasi';
 
   @override
-  String get rfBlockUncertain => 'Hasil pancar terakhir tidak pasti; sambungkan ulang';
+  String get rfBlockUncertain =>
+      'Hasil pancar terakhir tidak pasti; sambungkan ulang';
 
   @override
   String get clockMode => 'Mode jam';
@@ -12390,8 +12413,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get featureLight => 'Mode ringan';
 
   @override
-  String get featureLightDesc => 'Peta tetap tampil dengan tab yang lebih ringkas; tanpa panel geser, lapisan mengambang, atau navigasi mengambang.';
+  String get featureLightDesc =>
+      'Peta tetap tampil dengan tab yang lebih ringkas; tanpa panel geser, lapisan mengambang, atau navigasi mengambang.';
 
   @override
-  String get featureLightBlocks => 'Di mode ringan modul nonaktif; kembali ke mode standar atau klasik untuk memilihnya.';
+  String get featureLightBlocks =>
+      'Di mode ringan modul nonaktif; kembali ke mode standar atau klasik untuk memilihnya.';
 }
