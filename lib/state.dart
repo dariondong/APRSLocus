@@ -51,6 +51,8 @@ import 'interface/repository/packet_repository.dart';
 import 'repository/packet_repository_impl.dart';
 import 'logic/foreground/ui_intent_controller.dart';
 import 'logic/middle/update_service.dart';
+import 'logic/middle/cloud_sync_service.dart';
+import 'logic/background/log_store.dart';
 import 'perf_guard.dart';
 import 'device/k10/k10.dart';
 import 'device/k10/k10_aprs_cps.dart';
@@ -4510,420 +4512,106 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
-  static const syncModes = ['off', 'manual', 'auto'];
+  late final CloudSyncService cloudSyncService;
 
-  static const syncAutoChoices = [5, 15, 60];
-  int syncAutoMinutes = 5;
+  static const syncModes = CloudSyncService.syncModes;
 
-  String syncMode = 'off';
-  String syncAccount = '';
-  String syncPassword = '';
+  static const syncAutoChoices = CloudSyncService.syncAutoChoices;
 
-  String syncToken = '';
-  String syncDeviceId = '';
-  String syncCall = '';
+  int get syncAutoMinutes => cloudSyncService.syncAutoMinutes;
+  set syncAutoMinutes(int v) => cloudSyncService.syncAutoMinutes = v;
 
-  bool syncMessagesOn = true;
-  bool syncTracksOn = true;
+  String get syncMode => cloudSyncService.syncMode;
+  set syncMode(String v) => cloudSyncService.syncMode = v;
 
-  int syncMsgAt = 0;
-  int syncPullAt = 0;
-  int syncTrackAt = 0;
+  String get syncAccount => cloudSyncService.syncAccount;
+  set syncAccount(String v) => cloudSyncService.syncAccount = v;
 
-  bool syncMsgAllDone = false;
+  String get syncPassword => cloudSyncService.syncPassword;
+  set syncPassword(String v) => cloudSyncService.syncPassword = v;
 
-  String syncTrackSig = '{}';
+  String get syncToken => cloudSyncService.syncToken;
+  set syncToken(String v) => cloudSyncService.syncToken = v;
 
-  String syncServerSig = '{}';
+  String get syncDeviceId => cloudSyncService.syncDeviceId;
+  set syncDeviceId(String v) => cloudSyncService.syncDeviceId = v;
 
-  bool _syncBusy = false;
-  DateTime _syncNextAt = DateTime.fromMillisecondsSinceEpoch(0);
+  String get syncCall => cloudSyncService.syncCall;
+  set syncCall(String v) => cloudSyncService.syncCall = v;
 
-  bool get syncBusy => _syncBusy;
+  bool get syncMessagesOn => cloudSyncService.syncMessagesOn;
+  set syncMessagesOn(bool v) => cloudSyncService.syncMessagesOn = v;
 
-  String get syncBase => SyncApi.baseFor(acnServer, acnHttpPort);
+  bool get syncTracksOn => cloudSyncService.syncTracksOn;
+  set syncTracksOn(bool v) => cloudSyncService.syncTracksOn = v;
 
-  SyncApi get syncApi => SyncApi(base: syncBase, token: syncToken);
+  int get syncMsgAt => cloudSyncService.syncMsgAt;
+  set syncMsgAt(int v) => cloudSyncService.syncMsgAt = v;
 
-  bool get syncReady => syncMode != 'off' && syncToken.isNotEmpty;
+  int get syncPullAt => cloudSyncService.syncPullAt;
+  set syncPullAt(int v) => cloudSyncService.syncPullAt = v;
 
-  void dropSyncSessionIfMoved(String oldServer, [int? oldPort]) {
-    if (syncToken.isEmpty && syncCall.isEmpty) return;
-    if (SyncApi.baseFor(oldServer, oldPort ?? acnHttpPort) == syncBase) return;
-    syncToken = '';
-    syncCall = '';
-    syncMsgAt = 0;
-    syncPullAt = 0;
-    syncTrackAt = 0;
-    syncMsgAllDone = false;
-    syncTrackSig = '{}';
-    syncServerSig = '{}';
-    _notify();
-    persist();
-  }
+  int get syncTrackAt => cloudSyncService.syncTrackAt;
+  set syncTrackAt(int v) => cloudSyncService.syncTrackAt = v;
 
-  void setSyncMode(String v) {
-    if (!syncModes.contains(v)) return;
-    syncMode = v;
-    persist();
-    _notify();
-  }
+  bool get syncMsgAllDone => cloudSyncService.syncMsgAllDone;
+  set syncMsgAllDone(bool v) => cloudSyncService.syncMsgAllDone = v;
 
-  void setSyncAutoMinutes(int v) {
-    if (!syncAutoChoices.contains(v)) return;
-    syncAutoMinutes = v;
-    _syncNextAt = DateTime.fromMillisecondsSinceEpoch(0);
-    persist();
-    _notify();
-  }
+  String get syncTrackSig => cloudSyncService.syncTrackSig;
+  set syncTrackSig(String v) => cloudSyncService.syncTrackSig = v;
 
-  void setSyncMessagesOn(bool v) {
-    if (syncMessagesOn == v) return;
-    syncMessagesOn = v;
-    persist();
-    _notify();
-  }
+  String get syncServerSig => cloudSyncService.syncServerSig;
+  set syncServerSig(String v) => cloudSyncService.syncServerSig = v;
 
-  void setSyncTracksOn(bool v) {
-    if (syncTracksOn == v) return;
-    syncTracksOn = v;
-    persist();
-    _notify();
-  }
+  bool get syncBusy => cloudSyncService.syncBusy;
 
-  void setSyncAccount(String v) {
-    syncAccount = v.trim();
-    persist();
-  }
+  String get syncBase => cloudSyncService.syncBase;
 
-  void setSyncPassword(String v) {
-    syncPassword = v;
-    persist();
-  }
+  SyncApi get syncApi => cloudSyncService.syncApi;
 
-  Future<String> syncLogin() async {
-    if (!cloudSyncOn) return 'disabled';
-    if (syncBase.isEmpty) return 'no-server';
-    if (syncAccount.isEmpty || syncPassword.isEmpty) return 'missing-account';
-    if (!await isHttpAvailable()) return 'no-http';
-    final device =
-        syncDeviceId.isNotEmpty ? syncDeviceId : await Blacklist.deviceId();
-    syncDeviceId = device;
-    try {
-      final result = await SyncApi(base: syncBase).login(
-        account: syncAccount.toLowerCase(),
-        password: syncPassword,
-        device: device,
-        ver: appVersion,
-        platform: _platformName(),
-      );
-      syncToken = result.token;
-      syncCall = result.call;
-      syncPassword = '';
-      persist();
-      _notify();
-      return '';
-    } on SyncException catch (error) {
-      return error.code;
-    } catch (_) {
-      return 'network';
-    }
-  }
+  bool get syncReady => cloudSyncService.syncReady;
 
-  Future<void> syncLogout() async {
-    if (syncToken.isNotEmpty) {
-      try {
-        await syncApi.logout();
-      } catch (_) {}
-    }
-    syncToken = '';
-    syncCall = '';
-    syncMsgAt = 0;
-    syncPullAt = 0;
-    syncMsgAllDone = false;
-    persist();
-    _notify();
-  }
+  void dropSyncSessionIfMoved(String oldServer, [int? oldPort]) =>
+      cloudSyncService.dropSyncSessionIfMoved(oldServer, oldPort);
 
-  Future<Map<String, dynamic>> syncState() async {
-    if (!cloudSyncOn) throw const SyncException('disabled');
-    if (syncToken.isEmpty) throw const SyncException('need-login');
-    return syncApi.state();
-  }
+  void setSyncMode(String v) => cloudSyncService.setSyncMode(v);
 
-  Future<String> syncPushMessages({bool all = false}) async {
-    if (!syncMessagesOn) return '';
-    if (syncToken.isEmpty) return 'need-login';
-    final since = all ? 0 : syncMsgAt;
-    final pending = <Map<String, dynamic>>[];
-    for (final m in messages) {
-      if (m.system) continue;
-      if (!all && m.time.millisecondsSinceEpoch <= since) continue;
-      pending.add(syncMessagePayload(m));
-    }
-    if (pending.isEmpty) return '';
-    pending.sort((a, b) => (a['ts'] as int).compareTo(b['ts'] as int));
-    try {
-      final api = syncApi;
-      for (var i = 0; i < pending.length; i += 400) {
-        final end = math.min(i + 400, pending.length);
-        final batch = pending.sublist(i, end);
-        await api.pushMessages(batch);
-        syncMsgAt = batch.last['ts'] as int;
-        persist();
-      }
-      return '';
-    } on SyncException catch (error) {
-      return error.code;
-    } catch (_) {
-      return 'network';
-    }
-  }
+  void setSyncAutoMinutes(int v) => cloudSyncService.setSyncAutoMinutes(v);
 
-  Future<String> syncPullMessages({bool all = false}) async {
-    if (!syncMessagesOn) return '';
-    if (syncToken.isEmpty) return 'need-login';
-    try {
-      final rows = await syncApi.pullMessages(all ? 0 : syncPullAt);
-      if (rows.isEmpty) {
-        if (all && !syncMsgAllDone) {
-          syncMsgAllDone = true;
-          persist();
-        }
-        return '';
-      }
-      final seen = {for (final m in messages) syncMessageId(m)};
-      var newest = syncPullAt;
-      var touched = false;
-      for (final row in rows) {
-        final stamp = (row['ts'] as num?)?.toInt() ?? 0;
-        if (stamp > newest) newest = stamp;
-        final mid = (row['mid'] as String?) ?? '';
-        if (mid.isEmpty) continue;
-        if (seen.contains(mid)) {
-          final at = messages.indexWhere((m) => syncMessageId(m) == mid);
-          if (at >= 0 && row['acked'] == true && !messages[at].acked) {
-            messages[at].acked = true;
-            touched = true;
-          }
-          continue;
-        }
-        seen.add(mid);
-        final sent = (row['dir'] as String?) == 'out';
-        final peer = (row['peer'] as String?) ?? '';
-        messages.add(AprsMsg(
-          sent ? myBaseCall : peer,
-          sent ? peer : myFullCall,
-          (row['text'] as String?) ?? '',
-          DateTime.fromMillisecondsSinceEpoch(stamp),
-          sent: sent,
-          acked: row['acked'] == true,
-          groupId: ((row['grp'] as String?) ?? '').isEmpty
-              ? null
-              : row['grp'] as String,
-        ));
-        touched = true;
-      }
-      syncPullAt = newest;
-      if (all) syncMsgAllDone = true;
-      persist();
-      if (touched) {
-        messages.sort((a, b) => b.time.compareTo(a.time));
-        if (messages.length > 500) {
-          messages.removeRange(500, messages.length);
-        }
-        await _saveMessagesNow();
-        _notify();
-      }
-      return '';
-    } on SyncException catch (error) {
-      return error.code;
-    } catch (_) {
-      return 'network';
-    }
-  }
+  void setSyncMessagesOn(bool v) => cloudSyncService.setSyncMessagesOn(v);
 
-  Future<String> syncPushTracks({bool all = false}) async {
-    if (!syncTracksOn) return '';
-    if (syncToken.isEmpty) return 'need-login';
-    final store = TrackLogStore.instance;
-    if (!store.available) return 'no-tracks';
-    final days = await store.loadAll();
-    if (days.isEmpty) return '';
-    final sig = _jsonMap(syncTrackSig);
-    final today = TrackLogStore.dayKey(DateTime.now());
-    final api = syncApi;
-    try {
-      final remote = <String, int>{};
-      for (final row in await api.trackDays()) {
-        final day = (row['day'] as String?) ?? '';
-        if (day.isNotEmpty) {
-          remote[day] = (row['points'] as num?)?.toInt() ?? 0;
-        }
-      }
-      for (final day in days) {
-        final count = day.points.length;
-        if (count == 0) continue;
-        if (!all &&
-            day.day != today &&
-            sig[day.day] == count &&
-            (remote[day.day] ?? 0) >= count) {
-          continue;
-        }
-        await api.pushTrack(
-          day.day,
-          [for (final point in day.points) point.toJson()],
-        );
-        sig[day.day] = count;
-      }
-      syncTrackSig = jsonEncode(sig);
-      syncTrackAt = DateTime.now().millisecondsSinceEpoch;
-      persist();
-      return '';
-    } on SyncException catch (error) {
-      return error.code;
-    } catch (_) {
-      return 'network';
-    }
-  }
+  void setSyncTracksOn(bool v) => cloudSyncService.setSyncTracksOn(v);
 
-  Future<String> syncPullTracks() async {
-    if (!syncTracksOn) return '';
-    if (syncToken.isEmpty) return 'need-login';
-    final store = TrackLogStore.instance;
-    if (!store.available) return 'no-tracks';
-    try {
-      final remote = await syncApi.trackDays();
-      final sig = _jsonMap(syncServerSig);
-      final mine = await store.dayKeys();
-      final api = syncApi;
-      for (final row in remote) {
-        final day = (row['day'] as String?) ?? '';
-        if (day.isEmpty) continue;
-        final count = (row['points'] as num?)?.toInt() ?? 0;
-        if (count == 0) continue;
-        if (sig[day] == count && mine.contains(day)) continue;
-        final local = await store.loadDay(day);
-        if ((local?.points.length ?? 0) >= count) {
-          sig[day] = count;
-          continue;
-        }
-        final points = await api.pullTrack(day);
-        if (points.isEmpty) continue;
-        await store.mergeDayPoints(day, points);
-        sig[day] = count;
-      }
-      syncServerSig = jsonEncode(sig);
-      persist();
-      return '';
-    } on SyncException catch (error) {
-      return error.code;
-    } catch (_) {
-      return 'network';
-    }
-  }
+  void setSyncAccount(String v) => cloudSyncService.setSyncAccount(v);
 
-  Future<String> syncNow() async {
-    if (!cloudSyncOn) return 'disabled';
-    if (syncBase.isEmpty) return 'no-server';
-    if (_syncBusy) return 'busy';
-    _syncBusy = true;
-    _notify();
-    try {
-      final steps = <Future<String> Function()>[
-        syncPushMessages,
-        () => syncPullMessages(all: !syncMsgAllDone),
-        syncPushTracks,
-        syncPullTracks,
-      ];
-      for (final step in steps) {
-        final code = await step();
-        if (code.isNotEmpty) return code;
-      }
-      return '';
-    } finally {
-      _syncBusy = false;
-      _notify();
-    }
-  }
+  void setSyncPassword(String v) => cloudSyncService.setSyncPassword(v);
 
-  void _syncAutoTick() {
-    if (!cloudSyncOn) return;
-    if (syncMode != 'auto' || syncToken.isEmpty || _syncBusy) return;
-    final now = DateTime.now();
-    if (now.isBefore(_syncNextAt)) return;
-    _syncNextAt = now.add(Duration(minutes: syncAutoMinutes));
-    unawaited(syncNow());
-  }
+  Future<String> syncLogin() => cloudSyncService.syncLogin();
 
-  Future<String> syncUploadBackup(String text, String label) async {
-    if (syncToken.isEmpty) return 'need-login';
-    try {
-      final id = await syncApi.pushBackup(text, label);
-      return id.isEmpty ? 'bad-response' : '';
-    } on SyncException catch (error) {
-      return error.code;
-    } catch (_) {
-      return 'network';
-    }
-  }
+  Future<void> syncLogout() => cloudSyncService.syncLogout();
 
-  Future<String> syncDownloadBackup(String id) async {
-    if (syncToken.isEmpty) return 'need-login';
-    try {
-      final doc = await syncApi.pullBackup(id);
-      return jsonEncode(doc);
-    } on SyncException catch (error) {
-      return 'error:${error.code}';
-    } catch (_) {
-      return 'error:network';
-    }
-  }
+  Future<Map<String, dynamic>> syncState() => cloudSyncService.syncState();
 
-  Future<String> syncClearCloud() async {
-    if (syncToken.isEmpty) return 'need-login';
-    try {
-      await syncApi.clearAll();
-      syncMsgAt = 0;
-      syncPullAt = 0;
-      syncMsgAllDone = false;
-      syncTrackSig = '{}';
-      syncServerSig = '{}';
-      persist();
-      _notify();
-      return '';
-    } on SyncException catch (error) {
-      return error.code;
-    } catch (_) {
-      return 'network';
-    }
-  }
+  Future<String> syncPushMessages({bool all = false}) =>
+      cloudSyncService.syncPushMessages(all: all);
 
-  Map<String, int> _jsonMap(String raw) {
-    try {
-      final data = jsonDecode(raw);
-      if (data is Map) {
-        return {
-          for (final entry in data.entries)
-            if (entry.value is num)
-              '${entry.key}': (entry.value as num).toInt(),
-        };
-      }
-    } catch (_) {}
-    return <String, int>{};
-  }
+  Future<String> syncPullMessages({bool all = false}) =>
+      cloudSyncService.syncPullMessages(all: all);
 
-  String _platformName() {
-    const names = <TargetPlatform, String>{
-      TargetPlatform.android: 'android',
-      TargetPlatform.iOS: 'ios',
-      TargetPlatform.windows: 'windows',
-      TargetPlatform.macOS: 'macos',
-      TargetPlatform.linux: 'linux',
-      TargetPlatform.fuchsia: 'fuchsia',
-    };
-    return names[defaultTargetPlatform] ?? 'other';
-  }
+  Future<String> syncPushTracks({bool all = false}) =>
+      cloudSyncService.syncPushTracks(all: all);
+
+  Future<String> syncPullTracks() => cloudSyncService.syncPullTracks();
+
+  Future<String> syncNow() => cloudSyncService.syncNow();
+
+  Future<String> syncUploadBackup(String text, String label) =>
+      cloudSyncService.syncUploadBackup(text, label);
+
+  Future<String> syncDownloadBackup(String id) =>
+      cloudSyncService.syncDownloadBackup(id);
+
+  Future<String> syncClearCloud() => cloudSyncService.syncClearCloud();
 
   void setLocationMode(String v) {
     if (v != 'gps' && v != 'gps_network' && v != 'network') return;
@@ -5378,20 +5066,7 @@ class AppState extends ChangeNotifier {
     powerSave = false;
     powerSaveNotice = true;
     lowBatteryAsk = true;
-    syncMode = 'off';
-    syncAccount = '';
-    syncPassword = '';
-    syncAutoMinutes = 5;
-    syncMessagesOn = true;
-    syncTracksOn = true;
-    syncToken = '';
-    syncCall = '';
-    syncMsgAt = 0;
-    syncPullAt = 0;
-    syncTrackAt = 0;
-    syncMsgAllDone = false;
-    syncTrackSig = '{}';
-    syncServerSig = '{}';
+    cloudSyncService.reset();
     _lowBatteryWarned = -1;
     loc.samplingMs = 1000;
     useSimLocation = false;
@@ -5492,7 +5167,7 @@ class AppState extends ChangeNotifier {
     beaconMarks.clear();
     messages.clear();
     chatGroups.clear();
-    logs.clear();
+    logStore.clear();
     packets.clear();
     _telemetry.clear();
     _readAt.clear();
@@ -5615,7 +5290,8 @@ class AppState extends ChangeNotifier {
   static const Duration _ackWindow = Duration(seconds: 90);
 
   bool _stationsDirty = false;
-  final List<LogEntry> logs = [];
+  final LogStore logStore = LogStore();
+  List<LogEntry> get logs => logStore.logs;
   int unreadMessages = 0;
 
 
@@ -5646,26 +5322,23 @@ class AppState extends ChangeNotifier {
   final Map<String, DateTime> _groupReadAt = {};
 
   final Map<String, DateTime> _seenProtoMsgs = {};
-  static const int _maxLogs = 500;
   int packetsRx = 0;
   int packetsTx = 0;
   final List<DateTime> _rxTimes = [];
 
   int get rxPerMin => _rxTimes.length;
 
-  bool agentQuiet = false;
+  bool get agentQuiet => logStore.agentQuiet;
+  set agentQuiet(bool v) => logStore.agentQuiet = v;
 
-  void _log(LogLevel level, String source, String message) {
-    if (agentQuiet && level.index < LogLevel.warn.index) return;
-    logs.insert(0, LogEntry(DateTime.now(), level, source, message));
-    if (logs.length > _maxLogs) logs.removeLast();
-  }
+  void _log(LogLevel level, String source, String message) =>
+      logStore.add(level, source, message);
 
   void logLine(LogLevel level, String source, String message) =>
-      _log(level, source, message);
+      logStore.logLine(level, source, message);
 
   void clearLogs() {
-    logs.clear();
+    logStore.clear();
     _notify();
   }
 
@@ -6101,23 +5774,7 @@ class AppState extends ChangeNotifier {
       powerSaveNotice = p.getBool('powerSaveNotice') ?? powerSaveNotice;
       lowBatteryAsk = p.getBool('lowBatteryAsk') ?? lowBatteryAsk;
       loc.samplingMs = effectiveGpsIntervalSec * 1000;
-      syncMode = p.getString('syncMode') ?? syncMode;
-      if (!syncModes.contains(syncMode)) syncMode = 'off';
-      syncAccount = p.getString('syncAccount') ?? syncAccount;
-      syncPassword = p.getString('syncPassword') ?? syncPassword;
-      syncToken = p.getString('syncToken') ?? syncToken;
-      syncDeviceId = p.getString('syncDeviceId') ?? syncDeviceId;
-      syncCall = p.getString('syncCall') ?? syncCall;
-      syncMsgAt = p.getInt('syncMsgAt') ?? syncMsgAt;
-      syncPullAt = p.getInt('syncPullAt') ?? syncPullAt;
-      syncTrackAt = p.getInt('syncTrackAt') ?? syncTrackAt;
-      syncMsgAllDone = p.getBool('syncMsgAllDone') ?? syncMsgAllDone;
-      syncTrackSig = p.getString('syncTrackSig') ?? syncTrackSig;
-      syncServerSig = p.getString('syncServerSig') ?? syncServerSig;
-      syncAutoMinutes = p.getInt('syncAutoMinutes') ?? syncAutoMinutes;
-      if (!syncAutoChoices.contains(syncAutoMinutes)) syncAutoMinutes = 5;
-      syncMessagesOn = p.getBool('syncMessagesOn') ?? syncMessagesOn;
-      syncTracksOn = p.getBool('syncTracksOn') ?? syncTracksOn;
+      cloudSyncService.load(p);
       useSimLocation = p.getBool('useSimLocation') ?? useSimLocation;
       filterLat = p.getDouble('filterLat') ?? filterLat;
       filterLng = p.getDouble('filterLng') ?? filterLng;
@@ -6544,21 +6201,7 @@ class AppState extends ChangeNotifier {
     await p.setBool('powerSave', powerSave);
     await p.setBool('powerSaveNotice', powerSaveNotice);
     await p.setBool('lowBatteryAsk', lowBatteryAsk);
-    await p.setString('syncMode', syncMode);
-    await p.setString('syncAccount', syncAccount);
-    await p.setString('syncPassword', syncPassword);
-    await p.setString('syncToken', syncToken);
-    await p.setString('syncDeviceId', syncDeviceId);
-    await p.setString('syncCall', syncCall);
-    await p.setInt('syncMsgAt', syncMsgAt);
-    await p.setInt('syncPullAt', syncPullAt);
-    await p.setInt('syncTrackAt', syncTrackAt);
-    await p.setBool('syncMsgAllDone', syncMsgAllDone);
-    await p.setString('syncTrackSig', syncTrackSig);
-    await p.setString('syncServerSig', syncServerSig);
-    await p.setInt('syncAutoMinutes', syncAutoMinutes);
-    await p.setBool('syncMessagesOn', syncMessagesOn);
-    await p.setBool('syncTracksOn', syncTracksOn);
+    await cloudSyncService.save(p);
     await p.setBool('useSimLocation', useSimLocation);
     await p.setDouble('filterLat', filterLat);
     await p.setDouble('filterLng', filterLng);
@@ -6710,6 +6353,18 @@ class AppState extends ChangeNotifier {
       onPersist: persist,
       onLog: _log,
       locale: () => locale,
+      appVersion: appVersion,
+    );
+    cloudSyncService = CloudSyncService(
+      cloudSyncOn: () => cloudSyncOn,
+      server: () => acnServer,
+      httpPort: () => acnHttpPort,
+      messages: () => messages,
+      myBaseCall: () => myBaseCall,
+      myFullCall: () => myFullCall,
+      saveMessages: _saveMessagesNow,
+      onPersist: persist,
+      onNotify: _notify,
       appVersion: appVersion,
     );
     _initDeviceDb();
@@ -6903,7 +6558,7 @@ class AppState extends ChangeNotifier {
         unawaited(
             DesktopMetrics.refresh(minGap: const Duration(seconds: 60)));
       }
-      _syncAutoTick();
+      cloudSyncService.autoTick();
       tick.value++;
     });
     _keepaliveTimer = Timer.periodic(const Duration(seconds: 15), (_) {
@@ -12242,7 +11897,7 @@ class AppState extends ChangeNotifier {
     _bumpStationsVersion();
     messages.clear();
     chatGroups.clear();
-    logs.clear();
+    logStore.clear();
     packets.clear();
     _telemetry.clear();
     _readAt.clear();
