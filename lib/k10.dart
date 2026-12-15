@@ -95,6 +95,7 @@ class K10Link {
   Future<void>? _historyLoad;
   Future<void>? _historySync;
   int _connectionSession = 0;
+  bool _disposed = false;
   K10AprsFailure? historyFailure;
 
   List<K10HistoryEntry> get history => _history;
@@ -565,15 +566,25 @@ class K10Link {
   }
 
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     _connectedId = null;
     _connectionSession++;
     _autoBeacon = null;
+    aprsSettings.onSnapshotInvalidated = null;
     aprsSettings.linkClosed();
     onSessionEnded?.call();
+    onLine = null;
+    onTextLine = null;
+    onRawAprsFrame = null;
+    onClosed = null;
+    onSessionEnded = null;
+    onStateChanged = null;
     _t.onBytes = null;
     _t.onClosed = null;
     _t.onStatus = null;
     _t.onTxFailed = null;
+    _t.onTxAck = null;
     unawaited(_t.disconnect());
   }
 }

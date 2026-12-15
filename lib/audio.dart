@@ -250,6 +250,7 @@ class AudioLink {
   bool get playing => _playing;
   bool _txActive = false;
   bool _playing = false;
+  bool _disposed = false;
 
   void _log(String s) {
     final ts = DateTime.now().toIso8601String().substring(11, 19);
@@ -358,6 +359,7 @@ class AudioLink {
   }
 
   Future<void> disconnect({bool manual = true}) async {
+    if (_disposed) return;
     onSessionEnded?.call();
     connected = false;
     connecting = false;
@@ -567,6 +569,34 @@ class AudioLink {
     _txActive = false;
     _playing = false;
     onStateChanged?.call();
+  }
+
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    onLine = null;
+    onRawAprsFrame = null;
+    onClosed = null;
+    onSessionEnded = null;
+    onStateChanged = null;
+    onTxKey = null;
+    onTxUnkey = null;
+    _txQueue.clear();
+    final done = _playDone;
+    _playDone = null;
+    if (done != null && !done.isCompleted) done.complete();
+    connected = false;
+    connecting = false;
+    _txActive = false;
+    _playing = false;
+    levelNotifier.value = 0;
+    _t.onPcm = null;
+    _t.onStatus = null;
+    _t.onClosed = null;
+    _t.onPlaybackDone = null;
+    _icomLan = null;
+    unawaited(_t.dispose());
+    levelNotifier.dispose();
   }
 
 

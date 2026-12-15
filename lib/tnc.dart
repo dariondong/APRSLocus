@@ -211,6 +211,7 @@ class TncLink {
   DateTime? lastTxAckAt;
 
   Completer<int>? _txWait;
+  bool _disposed = false;
 
   final List<String> log = [];
 
@@ -609,9 +610,21 @@ class TncLink {
   }
 
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    onLine = null;
+    onRawAprsFrame = null;
+    onClosed = null;
+    onSessionEnded = null;
+    onStateChanged = null;
+    final wait = _txWait;
+    _txWait = null;
+    if (wait != null && !wait.isCompleted) wait.complete(-1);
     _t.onBytes = null;
     _t.onClosed = null;
     _t.onStatus = null;
+    _t.onTxFailed = null;
+    _t.onTxAck = null;
     unawaited(_t.disconnect());
   }
 }

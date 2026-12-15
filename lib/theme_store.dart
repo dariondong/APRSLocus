@@ -218,9 +218,7 @@ class ThemeController extends ChangeNotifier {
     return null;
   }
 
-  AppTheme get active =>
-      byId(_activeId) ??
-      (all.isEmpty ? AppTheme(id: 'builtin:default', name: '默认') : all.first);
+  AppTheme get active => byId(_activeId) ?? all.first;
 
   bool get isDefault => active.id == 'builtin:default' && active.isEmpty;
 

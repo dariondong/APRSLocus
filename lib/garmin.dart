@@ -252,6 +252,24 @@ class GarminTrackService {
     _changed();
   }
 
+  void dispose() {
+    _timer?.cancel();
+    _timer = null;
+    on = false;
+    onPoint = null;
+    onChanged = null;
+    _seen.clear();
+    _lastForwardAt = null;
+    url = '';
+    lastFetchAt = null;
+    lastPointAt = null;
+    latest = null;
+    forwarded = 0;
+    failedPolls = 0;
+    lastError = '';
+    _busy = false;
+  }
+
   void setPollSec(int s) {
     final v = s.clamp(2, 60);
     if (v == pollSec) return;
@@ -308,6 +326,7 @@ class GarminTrackService {
       onPoint?.call(target);
       _changed();
     } catch (e) {
+      if (!on) return;
       failedPolls++;
       lastFetchAt = DateTime.now();
       lastError = '$e';

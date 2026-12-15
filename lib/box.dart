@@ -496,7 +496,14 @@ class BoxLink {
     } catch (_) {}
   }
 
+  bool _disposed = false;
+
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    onClosed = null;
+    onStateChanged = null;
+    onEvent = null;
     _t.onBytes = null;
     _t.onClosed = null;
     _t.onStatus = null;

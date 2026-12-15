@@ -58,14 +58,28 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> hide() async {
     _pendingEnable = false;
-    if (!_enabled) return;
+    _removeObserver();
+    final had = _enabled;
     _enabled = false;
-    _state?.tick.removeListener(_push);
+    _detach();
+    if (!had) return;
     try {
       await _ch.invokeMethod('hide');
     } catch (_) {
     }
     notifyListeners();
+  }
+
+  void _detach() {
+    _state?.tick.removeListener(_push);
+    _state = null;
+    _s = null;
+  }
+
+  void _removeObserver() {
+    if (!_observing) return;
+    _observing = false;
+    WidgetsBinding.instance.removeObserver(this);
   }
 
   Future<bool> _canDraw() async {
@@ -87,7 +101,7 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {
       ok = false;
     }
-    if (!ok) return;
+    if (!ok || !identical(_state, st)) return;
     _enabled = true;
     st.tick.addListener(_push);
     _push();
@@ -104,8 +118,13 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !_pendingEnable) return;
     _pendingEnable = false;
-    _canDraw().then((ok) {
-      if (ok) _enable();
+    _removeObserver();
+    _canDraw().then((ok) async {
+      if (ok) {
+        await _enable();
+      } else {
+        _detach();
+      }
     });
   }
 
@@ -114,9 +133,11 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     _handlerReady = true;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'closed') {
-        if (_enabled) {
+        if (_enabled || _state != null) {
           _enabled = false;
-          _state?.tick.removeListener(_push);
+          _pendingEnable = false;
+          _removeObserver();
+          _detach();
           notifyListeners();
         }
         return null;

@@ -216,5 +216,18 @@ class BleHrService {
     _sub?.cancel();
     _sub = null;
     onChanged = null;
+    initialized = false;
+    scanning = false;
+    connecting = false;
+    connected = false;
+    deviceId = null;
+    deviceName = null;
+    deviceBonded = false;
+    bpm = null;
+    contact = true;
+    batteryPct = null;
+    lastBeatAt = null;
+    lastError = '';
+    devices.clear();
   }
 }

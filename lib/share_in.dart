@@ -28,7 +28,7 @@ class ShareInService {
         final text = event['text'] as String?;
         if (text != null && text.isNotEmpty) onShared?.call(text);
       }
-    });
+    }, onError: (_) {});
     try {
       final text = await _ch.invokeMethod<String>('takePendingSharedText');
       if (text != null && text.isNotEmpty) onShared?.call(text);
@@ -39,6 +39,7 @@ class ShareInService {
   void dispose() {
     _sub?.cancel();
     _sub = null;
+    _init = false;
     onShared = null;
   }
 }

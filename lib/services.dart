@@ -30,8 +30,8 @@ class LocService {
     if (_keepAliveMode) return true;
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
     try {
-      _listenEvents();
       await _channel.invokeMethod('startService', {'mode': 'keepalive'});
+      _listenEvents();
       _keepAliveMode = true;
       _notifDirty = true;
       onStatus?.call('模拟位置 · 后台保活已启动');
@@ -130,9 +130,9 @@ class LocService {
         await _channel.invokeMethod('requestPermissions').catchError((_) {});
         return false;
       }
-      _listenEvents();
       await _channel.invokeMethod('startService',
           {'mode': mode, 'intervalMs': samplingMs});
+      _listenEvents();
       _running = true;
       _notifDirty = true;
       onStatus?.call('GPS 定位中…');
@@ -216,12 +216,11 @@ class LocService {
 
   Future<bool> _channelAvailable() async {
     try {
-      await _channel.invokeMethod<bool>('isAvailable');
-      return true;
+      return await _channel.invokeMethod<bool>('isAvailable') ?? false;
     } on MissingPluginException {
       return false;
     } catch (_) {
-      return true;
+      return false;
     }
   }
 

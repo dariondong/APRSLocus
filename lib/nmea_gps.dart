@@ -365,7 +365,14 @@ class NmeaGpsLink {
     } catch (_) {}
   }
 
+  bool _disposed = false;
+
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    onFix = null;
+    onClosed = null;
+    onStateChanged = null;
     _t.onBytes = null;
     _t.onClosed = null;
     _t.onStatus = null;

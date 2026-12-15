@@ -37,17 +37,21 @@ class MessagesPage extends StatefulWidget {
 }
 
 class _MessagesPageState extends State<MessagesPage> {
+  String? _watchedKey;
+
   ConvTransState get _trans {
     final key = _convKey;
     final st = ConvTransRegistry.instance.of(key);
-    if (!_watched.contains(key)) {
-      _watched.add(key);
+    final old = _watchedKey;
+    if (old != key) {
+      if (old != null) {
+        ConvTransRegistry.instance.of(old).removeListener(_onTransChanged);
+      }
+      _watchedKey = key;
       st.addListener(_onTransChanged);
     }
     return st;
   }
-
-  final Set<String> _watched = {};
 
   final Set<int> _shownBubbles = <int>{};
 
@@ -158,8 +162,10 @@ class _MessagesPageState extends State<MessagesPage> {
     _scrollChat.dispose();
     _manualAddCtrl.dispose();
     _searchCtrl.dispose();
-    for (final k in _watched) {
-      ConvTransRegistry.instance.of(k).removeListener(_onTransChanged);
+    final watched = _watchedKey;
+    if (watched != null) {
+      ConvTransRegistry.instance.of(watched).removeListener(_onTransChanged);
+      _watchedKey = null;
     }
     super.dispose();
   }

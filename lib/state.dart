@@ -293,6 +293,8 @@ class AppState extends ChangeNotifier {
 
   final ShareInService shareIn = ShareInService.instance;
 
+  void Function()? _bleHrCallback;
+
   String bleHrId = '';
   String bleHrName = '';
 
@@ -358,6 +360,11 @@ class AppState extends ChangeNotifier {
         'LiveTrack 首个点 ${p.lat.toStringAsFixed(5)}, ${p.lng.toStringAsFixed(5)}',
       );
     }
+  }
+
+  void _onGarminChanged() {
+    if (_disposed) return;
+    _notify();
   }
 
   bool _ingestExternalFix(
@@ -1101,10 +1108,6 @@ class AppState extends ChangeNotifier {
   }
 
   void _normalizeSmartTiers() {
-    if (smartTiers.isEmpty) {
-      smartTiers.addAll(defaultSmartTiers());
-      return;
-    }
     smartTiers.first.minSpeed = 0;
     for (int i = 1; i < smartTiers.length; i++) {
       final t = smartTiers[i];
@@ -4111,7 +4114,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _scheduleReconnectIfNeeded() {
-    if (_userDisconnected) return;
+    if (_disposed || _userDisconnected) return;
     if (_allExpectedLinksUp) return;
     _scheduleReconnect();
   }
@@ -6834,11 +6837,9 @@ class AppState extends ChangeNotifier {
       _checkCrash();
       _notify();
     };
+    _bleHrCallback = bleHr.onChanged;
     garmin.onPoint = _onGarminPoint;
-    garmin.onChanged = () {
-      if (_disposed) return;
-      _notify();
-    };
+    garmin.onChanged = _onGarminChanged;
     shareIn.onShared = _onSharedIncoming;
     unawaited(shareIn.ensureInit());
     _simTimer = Timer.periodic(const Duration(seconds: 2), (_) {
@@ -7001,15 +7002,19 @@ class AppState extends ChangeNotifier {
     Future.delayed(const Duration(milliseconds: 900), () async {
       if (_disposed) return;
       await _waitInitialized();
+      if (_disposed) return;
       if (!initialized) return;
       if (!oobeDone) return;
       if (useSimLocation) {
         await startTracking();
+        if (_disposed) return;
         _updateNotification();
         return;
       }
       for (int i = 0; i < 15; i++) {
+        if (_disposed) return;
         final ok = await startTracking();
+        if (_disposed) return;
         if (ok) break;
         await Future.delayed(const Duration(seconds: 1));
       }
@@ -7090,27 +7095,131 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> shutdownForExit() async {
+    if (_disposed) return;
+    _disposed = true;
     _clearRfSession();
+    _cancelTimers();
+    _detachCallbacks();
+    _msgResend.clear();
+    _msgResendStopped.clear();
+    _pendingTx.clear();
     k10.stopAutoBeacon();
-    unawaited(k10.disconnect(manual: false));
-    _simTimer?.cancel();
-    _tickTimer?.cancel();
+    final persistFuture = persistNow();
+    final stationsFuture = _stationsDirty ? _saveStationsNow() : null;
     loc.stop();
     aprs.disconnect();
+    acnLink.disconnect();
+    unawaited(k10.disconnect(manual: false));
     unawaited(pkwdwpl.disconnect(manual: false));
     unawaited(nmeaGps.disconnect(manual: false));
     unawaited(box.disconnect(manual: false));
     unawaited(tnc.disconnect(manual: false));
     unawaited(audio.disconnect(manual: false));
     unawaited(rigDaemon.stop());
-    if (_stationsDirty) _saveStations();
-    persist();
+    rigLink.disconnect();
+    _disposeConnections();
+    _disposeSharedServices();
     await TrackLogStore.instance.flush();
+    await persistFuture;
+    if (stationsFuture != null) await stationsFuture;
     await Future.delayed(const Duration(milliseconds: 400));
+  }
+
+  bool _finalized = false;
+
+  void _cancelTimers() {
+    _simTimer?.cancel();
+    _simTimer = null;
+    _tickTimer?.cancel();
+    _tickTimer = null;
+    _keepaliveTimer?.cancel();
+    _keepaliveTimer = null;
+    _stopK10Reconnect();
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _rxNotifyTimer?.cancel();
+    _rxNotifyTimer = null;
+    _rxNotifyPending = false;
+    _subSaveTimer?.cancel();
+    _subSaveTimer = null;
+    _persistTimer?.cancel();
+    _persistTimer = null;
+  }
+
+  void _detachCallbacks() {
+    loc.onFix = null;
+    loc.onStatus = null;
+    loc.onToggleConnect = null;
+    aprs.onLine = null;
+    aprs.onDisconnected = null;
+    acnLink.onLine = null;
+    acnLink.onDisconnected = null;
+    tnc.onRawAprsFrame = null;
+    tnc.onSessionEnded = null;
+    tnc.onLine = null;
+    tnc.onClosed = null;
+    tnc.onStateChanged = null;
+    audio.onRawAprsFrame = null;
+    audio.onSessionEnded = null;
+    audio.onLine = null;
+    audio.onClosed = null;
+    audio.onStateChanged = null;
+    audio.onTxKey = null;
+    audio.onTxUnkey = null;
+    box.onClosed = null;
+    box.onStateChanged = null;
+    box.onEvent = null;
+    k10.onRawAprsFrame = null;
+    k10.onSessionEnded = null;
+    k10.onLine = null;
+    k10.onTextLine = null;
+    k10.onClosed = null;
+    k10.onStateChanged = null;
+    pkwdwpl.onFix = null;
+    pkwdwpl.onClosed = null;
+    pkwdwpl.onStateChanged = null;
+    nmeaGps.onFix = null;
+    nmeaGps.onClosed = null;
+    nmeaGps.onStateChanged = null;
+    _newMessageListeners.clear();
+    onInviteReceived = null;
+    onGroupEvent = null;
+    onAskBeaconAuto = null;
+    onGarminShared = null;
+    onGarminShareNoLink = null;
+  }
+
+  void _disposeConnections() {
+    tnc.dispose();
+    box.dispose();
+    pkwdwpl.dispose();
+    k10.dispose();
+    nmeaGps.dispose();
+    audio.dispose();
+  }
+
+  void _disposeSharedServices() {
+    if (bleHr.onChanged != null && bleHr.onChanged == _bleHrCallback) {
+      bleHr.onChanged = null;
+      if (bleHr.connected || bleHr.connecting) {
+        unawaited(bleHr.disconnect());
+      }
+    }
+    if (garmin.onPoint == _onGarminPoint) {
+      garmin.dispose();
+    }
+    if (shareIn.onShared == _onSharedIncoming) {
+      shareIn.onShared = null;
+    }
+    if (MotionService.instance.running) {
+      unawaited(MotionService.instance.stop());
+    }
   }
 
   @override
   void dispose() {
+    if (_finalized) return;
+    _finalized = true;
     final timings = _timingsCallback;
     if (timings != null) {
       SchedulerBinding.instance.removeTimingsCallback(timings);
@@ -7118,38 +7227,38 @@ class AppState extends ChangeNotifier {
     }
     C.perfMode = false;
     unawaited(packetRepository.close());
-    _persistTimer?.cancel();
-    _persistTimer = null;
-    unawaited(persistNow());
     _disposed = true;
-    _clearK10Acks();
-    _simTimer?.cancel();
-    _tickTimer?.cancel();
-    _keepaliveTimer?.cancel();
-    _stopK10Reconnect();
-    _reconnectTimer?.cancel();
-    _rxNotifyTimer?.cancel();
-    _subSaveTimer?.cancel();
+    _clearRfSession();
+    _cancelTimers();
+    _detachCallbacks();
+    unawaited(persistNow());
+    _msgResend.clear();
+    _msgResendStopped.clear();
+    _pendingTx.clear();
     tick.dispose();
     _stationsCtrl.close();
     loc.stop();
     unawaited(TrackLogStore.instance.flush());
     aprs.disconnect();
     acnLink.disconnect();
+    unawaited(k10.disconnect(manual: false));
     unawaited(pkwdwpl.disconnect(manual: false));
-    nmeaGps.dispose();
-    k10.dispose();
+    unawaited(nmeaGps.disconnect(manual: false));
     unawaited(box.disconnect(manual: false));
     unawaited(tnc.disconnect(manual: false));
     unawaited(audio.disconnect(manual: false));
     unawaited(rigDaemon.stop());
-    if (_stationsDirty) _saveStations();
+    rigLink.disconnect();
+    _disposeConnections();
+    _disposeSharedServices();
+    if (_stationsDirty) unawaited(_saveStationsNow());
     super.dispose();
   }
 
   int _reconnectAttempt = 0;
 
   void _scheduleReconnect() {
+    if (_disposed) return;
     _reconnectTimer?.cancel();
     final backoff = [8, 16, 32, 60][_reconnectAttempt.clamp(0, 3)];
     _reconnectAttempt++;
@@ -8718,11 +8827,9 @@ class AppState extends ChangeNotifier {
 
   void _bumpStationsVersion() {
     stationsVersion++;
-    try {
-      if (!_stationsCtrl.isClosed && _stationsCtrl.hasListener) {
-        _stationsCtrl.add(stationsVersion);
-      }
-    } catch (_) {}
+    if (!_stationsCtrl.isClosed && _stationsCtrl.hasListener) {
+      _stationsCtrl.add(stationsVersion);
+    }
   }
 
   int _statusSig = 0;
@@ -8904,6 +9011,7 @@ class AppState extends ChangeNotifier {
         ? await MotionService.instance.refresh()
         : MotionSample.unknown;
     if (!sensorAssist) await MotionService.instance.refresh();
+    if (_disposed) return;
     _syncSteps();
 
     if (!lastKnown && !coarse && _lastFixLat != null) {
@@ -10710,7 +10818,7 @@ class AppState extends ChangeNotifier {
             },
           )
           .toList();
-      p.setString('stations', jsonEncode(json));
+      await p.setString('stations', jsonEncode(json));
     } catch (_) {}
   }
 
