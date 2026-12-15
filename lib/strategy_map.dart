@@ -121,6 +121,12 @@ class StrategyFrame {
 
 class StrategyProto {
   StrategyProto._();
+  static final RegExp _baseSuffixRe = RegExp(r'-\w+$');
+  static final RegExp _idRe = RegExp(r'^[A-Za-z0-9]+$');
+  static final RegExp _locLabelBadRe = RegExp(r'[^A-Za-z0-9:\- ]');
+  static final RegExp _wsRe = RegExp(r'\s+');
+  static final RegExp _labelBreakRe = RegExp(r'[\r\n:]');
+  static final RegExp _digitRe = RegExp(r'^\d$');
 
   static const String version = '1';
 
@@ -150,7 +156,7 @@ class StrategyProto {
       index >= 0 && index < palette.length ? index : -1;
 
   static String makeId(String call, int seq) {
-    final base = call.toUpperCase().replaceAll(RegExp(r'-\w+$'), '');
+    final base = call.toUpperCase().replaceAll(_baseSuffixRe, '');
     final tail = base.length <= 3 ? base : base.substring(base.length - 3);
     return '$tail$seq';
   }
@@ -158,7 +164,7 @@ class StrategyProto {
   static bool validId(String id) =>
       id.isNotEmpty &&
       id.length <= 6 &&
-      RegExp(r'^[A-Za-z0-9]+$').hasMatch(id);
+      _idRe.hasMatch(id);
 
 
   static String _fmtCoord(double v) => v.toStringAsFixed(5);
@@ -215,8 +221,8 @@ class StrategyProto {
       _inRange(f.lat, f.lng);
 
   static String _normLocLabel(String s) {
-    var t = s.replaceAll(RegExp(r'[^A-Za-z0-9:\- ]'), ' ').trim();
-    t = t.replaceAll(RegExp(r'\s+'), ' ');
+    var t = s.replaceAll(_locLabelBadRe, ' ').trim();
+    t = t.replaceAll(_wsRe, ' ');
     if (t.length > maxStationLabelLen) {
       t = t.substring(0, maxStationLabelLen);
     }
@@ -224,7 +230,7 @@ class StrategyProto {
   }
 
   static String _normLabel(String s) {
-    var t = s.replaceAll(RegExp(r'[\r\n:]'), ' ').trim();
+    var t = s.replaceAll(_labelBreakRe, ' ').trim();
     if (t.runes.length > maxLabelLen) {
       t = String.fromCharCodes(t.runes.take(maxLabelLen));
     }
@@ -281,7 +287,7 @@ class StrategyProto {
   static StrategyFrame? parse(String raw) {
     final text = raw.trim();
     if (!text.startsWith('\$M')) return null;
-    final parts = text.split(RegExp(r'\s+'));
+    final parts = text.split(_wsRe);
     if (parts.length < 2) return null;
     final tag = parts[0];
     if (tag.length < 3 || tag.substring(2) != version) return null;
@@ -345,7 +351,7 @@ class StrategyProto {
         if (payload.isEmpty) return null;
         var rest = payload;
         var ci = -1;
-        if (RegExp(r'^\d$').hasMatch(rest[0])) {
+        if (_digitRe.hasMatch(rest[0])) {
           ci = int.tryParse(rest[0]) ?? -1;
           rest = rest.skip(1).toList();
           if (rest.isEmpty) return null;

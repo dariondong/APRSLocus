@@ -32,6 +32,10 @@ class GroupMsg {
 class GroupProto {
   GroupProto._();
 
+  static final RegExp _groupCallRe =
+      RegExp(r'^[A-Z0-9]+(-[A-Z0-9]{1,2})?$');
+  static final RegExp _wsRe = RegExp(r'\s+');
+
   static const String version = 'G2';
 
   static const int maxGroupCallLen = 9;
@@ -71,7 +75,7 @@ class GroupProto {
     final c = call.trim().toUpperCase();
     if (c.isEmpty) return 'empty';
     if (c.length > maxGroupCallLen) return 'too-long';
-    if (!RegExp(r'^[A-Z0-9]+(-[A-Z0-9]{1,2})?$').hasMatch(c)) return 'invalid';
+    if (!_groupCallRe.hasMatch(c)) return 'invalid';
     return null;
   }
 
@@ -95,7 +99,7 @@ class GroupProto {
       }
     }
 
-    final parts = text.split(RegExp(r'\s+'));
+    final parts = text.split(_wsRe);
     if (parts.isEmpty) return null;
     final cmd = parts.first.toUpperCase();
     final rest = parts.skip(1).toList();

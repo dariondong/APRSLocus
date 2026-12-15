@@ -13,6 +13,10 @@ class GateDecision {
 class Igate {
   Igate._();
 
+  static final RegExp _qConstructRe = RegExp(r'^QA[A-Z]$');
+  static final RegExp _waypointCallRe =
+      RegExp(r'^[A-Z0-9]{1,6}(-[0-9]{1,2})?$');
+
   static const int maxRfDigis = 8;
 
   static const Duration dedupeWindow = Duration(seconds: 30);
@@ -96,8 +100,7 @@ class Igate {
     return out;
   }
 
-  static bool _isQConstruct(String upper) =>
-      RegExp(r'^QA[A-Z]$').hasMatch(upper);
+  static bool _isQConstruct(String upper) => _qConstructRe.hasMatch(upper);
 
   static String? toIsLine({
     required String tnc2,
@@ -119,7 +122,7 @@ class Igate {
     required String symbolCode,
   }) {
     final call = callsign.trim().toUpperCase();
-    if (call.isEmpty || !RegExp(r'^[A-Z0-9]{1,6}(-[0-9]{1,2})?$').hasMatch(call)) {
+    if (call.isEmpty || !_waypointCallRe.hasMatch(call)) {
       return null;
     }
     if (!lat.isFinite || !lng.isFinite) return null;

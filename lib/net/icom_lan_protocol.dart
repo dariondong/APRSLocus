@@ -122,6 +122,8 @@ class IcomLanBytes {
 class IcomLanPassCode {
   IcomLanPassCode._();
 
+  static final RegExp _trailingWsRe = RegExp(r'\s+$');
+
   static const int size = 16;
 
   static const List<int> _printable = [
@@ -172,7 +174,7 @@ class IcomLanPassCode {
       }
     }
     final text = String.fromCharCodes(data.sublist(offset, end));
-    return text.replaceAll(RegExp(r'\s+$'), '');
+    return text.replaceAll(_trailingWsRe, '');
   }
 }
 

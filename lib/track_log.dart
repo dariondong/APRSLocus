@@ -179,6 +179,7 @@ class TrackLogStore {
   DayTrack? _today;
   DateTime _lastFlush = DateTime.fromMillisecondsSinceEpoch(0);
   Future<void>? _pending;
+  Future<void>? _queuedFlush;
 
   static String dayKey(DateTime t) {
     final m = t.month.toString().padLeft(2, '0');
@@ -259,24 +260,37 @@ class TrackLogStore {
     }
   }
 
-  Future<void> flush() async {
+  Future<void> flush() {
     final day = _today;
-    if (day == null || !available) return;
-    final prev = _pending;
-    final task = () async {
-      if (prev != null) await prev;
-      final f = _fileFor(day.day);
-      if (f == null) return;
-      try {
-        final tmp = File('${f.path}.tmp');
-        await tmp.writeAsString(jsonEncode(day.toJson()), flush: true);
-        await tmp.rename(f.path);
-        _lastFlush = DateTime.now();
-      } catch (_) {
-      }
-    }();
-    _pending = task;
-    await task;
+    if (day == null || !available) return Future<void>.value();
+    final active = _pending;
+    if (active == null) {
+      late final Future<void> task;
+      task = _writeDay(day).then((_) {
+        if (identical(_pending, task)) _pending = null;
+      });
+      _pending = task;
+      return task;
+    }
+    final queued = _queuedFlush;
+    if (queued != null) return queued;
+    final task = active.then((_) {
+      _queuedFlush = null;
+      return flush();
+    });
+    _queuedFlush = task;
+    return task;
+  }
+
+  Future<void> _writeDay(DayTrack day) async {
+    final f = _fileFor(day.day);
+    if (f == null) return;
+    try {
+      final tmp = File('${f.path}.tmp');
+      await tmp.writeAsString(jsonEncode(day.toJson()), flush: true);
+      await tmp.rename(f.path);
+      _lastFlush = DateTime.now();
+    } catch (_) {}
   }
 
   Future<List<DayTrack>> loadAll() async {

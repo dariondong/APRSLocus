@@ -1,5 +1,9 @@
 library;
 
+final RegExp _metaRe =
+    RegExp(r'^(PARM|UNIT|EQNS|BITS)[.,](.*)$', caseSensitive: false);
+final RegExp _nonBitRe = RegExp(r'[^01]');
+
 class TelemetryEquation {
   final double a, b, c;
   const TelemetryEquation([this.a = 0, this.b = 1, this.c = 0]);
@@ -56,9 +60,7 @@ class AprsTelemetry {
 
   bool applyMetadata(String text) {
     final t = text.trim();
-    final m = RegExp(r'^(PARM|UNIT|EQNS|BITS)[.,](.*)$',
-            caseSensitive: false)
-        .firstMatch(t);
+    final m = _metaRe.firstMatch(t);
     if (m == null) return false;
     final key = m.group(1)!.toUpperCase();
     final raw = m.group(2)!.trim();
@@ -92,7 +94,7 @@ class AprsTelemetry {
         final parts = raw.split(',');
         bitSense = parts.isEmpty
             ? ''
-            : parts.first.replaceAll(RegExp(r'[^01]'), '');
+            : parts.first.replaceAll(_nonBitRe, '');
         project = parts.length > 1 ? parts.skip(1).join(',').trim() : '';
         return true;
       default:
@@ -167,7 +169,7 @@ AprsTelemetry? parseTelemetryReport(String body, {String call = ''}) {
 
   final bits = <bool>[];
   if (i < parts.length) {
-    final b = parts[i].replaceAll(RegExp(r'[^01]'), '');
+    final b = parts[i].replaceAll(_nonBitRe, '');
     if (b.length >= 8) {
       for (var j = 0; j < 8; j++) {
         bits.add(b[j] == '1');

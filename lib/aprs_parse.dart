@@ -139,6 +139,13 @@ ParsedPos? _parseNormal(String s, {DateTime? fixTime}) {
 
 final RegExp _compRe = RegExp(r'^[/\\A-Za-j][!-|]{8}[!-{}][ -|]{3}');
 
+final RegExp _miceCallRe = RegExp(r'^[0-9A-Z]{3}[0-9L-Z]{3}$');
+final RegExp _miceAmbRe = RegExp(r'^(\d+)( *)$');
+final RegExp _miceTelemetryRe =
+    RegExp(r"^('[0-9a-fA-F]{10}|`[0-9a-fA-F]{4})");
+final RegExp _extrasAltRe = RegExp(r'^(.*?)/A=(-?\d{5,6})(.*)$');
+final RegExp _extrasCourseRe = RegExp(r'^\s*(\d{3})/(\d{2,3})(?![0-9])');
+
 ParsedPos? _parseCompressed(String s, {DateTime? fixTime}) {
   if (!_compRe.hasMatch(s) || s.length < 13) return null;
   final c = s.substring(0, 13);
@@ -190,7 +197,7 @@ int _b91Dec(String s) {
 ParsedPos? parseMice(String destRaw, String body) {
   final dest = destRaw.split('-')[0];
   if (dest.length != 6) return null;
-  if (!RegExp(r'^[0-9A-Z]{3}[0-9L-Z]{3}$').hasMatch(dest)) return null;
+  if (!_miceCallRe.hasMatch(dest)) return null;
   if (body.isEmpty) return null;
   final info = body.substring(1);
   if (info.length < 8) return null;
@@ -209,7 +216,7 @@ ParsedPos? parseMice(String destRaw, String body) {
       b.write(ch);
     }
   }
-  final ambM = RegExp(r'^(\d+)( *)$').firstMatch(b.toString());
+  final ambM = _miceAmbRe.firstMatch(b.toString());
   if (ambM == null) return null;
   final amb = ambM.group(2)!.length;
   final dl = b.toString().split('');
@@ -259,7 +266,7 @@ ParsedPos? parseMice(String destRaw, String body) {
   final symbol = info[6];
   final symbolTable = info[7];
   var rest = info.substring(8);
-  final tel = RegExp(r"^('[0-9a-fA-F]{10}|`[0-9a-fA-F]{4})").firstMatch(rest);
+  final tel = _miceTelemetryRe.firstMatch(rest);
   if (tel != null) rest = rest.substring(tel.group(0)!.length);
   if (rest.isNotEmpty && (rest[0] == ']' || rest[0] == '}')) {
     rest = rest.substring(1);
@@ -290,14 +297,14 @@ class _Extras {
 _Extras _parseExtras(String c) {
   var body = c;
   double? alt;
-  final am = RegExp(r'^(.*?)/A=(-?\d{5,6})(.*)$').firstMatch(body);
+  final am = _extrasAltRe.firstMatch(body);
   if (am != null) {
     final ft = int.tryParse(am.group(2)!);
     if (ft != null) alt = ft * 0.3048;
     body = am.group(1)! + am.group(3)!;
   }
   double? course, speed;
-  final cm = RegExp(r'^\s*(\d{3})/(\d{2,3})(?![0-9])').firstMatch(body);
+  final cm = _extrasCourseRe.firstMatch(body);
   if (cm != null) {
     final cs = cm.group(1)!;
     final sp = cm.group(2)!;

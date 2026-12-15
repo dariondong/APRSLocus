@@ -175,9 +175,44 @@ class AppState extends ChangeNotifier {
 
   static final RegExp toCallPattern =
       RegExp(r'^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$');
+  static final RegExp _wsRe = RegExp(r'\s+');
+  static final RegExp _lineBreaksRe = RegExp(r'[\r\n]+');
+  static final RegExp _baseSuffixRe = RegExp(r'-\w+$');
+  static final RegExp _stepsRe = RegExp(r'STEPS=(\d+)');
+  static final RegExp _digiAckRe = RegExp(r'\{[A-Za-z0-9]{1,5}$');
+  static final RegExp _rfAckMsgRe =
+      RegExp(r'^:([^:]{9}):.*\{([A-Za-z0-9]{1,5})$');
+  static final RegExp _telemetryMetaRe =
+      RegExp(r'^(PARM|UNIT|EQNS|BITS)[.,]', caseSensitive: false);
+  static final RegExp _leadingCommaSpaceRe = RegExp(r'^[,\s]+');
+  static final RegExp _isLogRespRe = RegExp(
+      r'#\s*logresp[:\s]*(\S+)\s+(unverified|verified)',
+      caseSensitive: false);
+  static final RegExp _ackIdRe = RegExp(r'^[A-Za-z0-9]{1,5}$');
+  static final RegExp _pathSepRe = RegExp(r'[, ]');
+  static final RegExp _ackSuffixRe = RegExp(r'^([A-Za-z0-9]{1,5})(_?)$');
+  static final RegExp _aprsLocusVerRe = RegExp(
+      r'APRSLOCUS(?:\s+CONNECT)?\s*v?(\d[\d.]*)',
+      caseSensitive: false);
+  static final RegExp _aprsLocusPlatformRe = RegExp(
+      r'APRSLOCUS(?:\s+CONNECT)?\s*v?[\d.]+\s+(Win|Mac|iOS|Android|Linux|Web|Fuchsia)',
+      caseSensitive: false);
+  static final RegExp _aprsLocusBatRe =
+      RegExp(r'Bat:(\d+)%', caseSensitive: false);
+  static final RegExp _fmoOnlineRe = RegExp(r'(\d+)/(\d+)');
+  static final RegExp _fmoVerRe = RegExp(r'FMO-V(\d)');
+  static final RegExp _cnRe = RegExp(r',CN,([^,]+)');
+  static final RegExp _ipRe = RegExp(r'\d{1,3}(?:\.\d{1,3}){3}');
+  static final RegExp _fmoPortRe = RegExp(r'P(\d+)');
+  static final RegExp _fmoRangeRe = RegExp(
+      r'[FR](\d{2,4})\s*KM',
+      caseSensitive: false);
+  static final RegExp _fmoRangeCnRe = RegExp(r'接收范围[：:]\s*(\d{2,4})');
+  static final RegExp _fmoUsersRe = RegExp(r'U(\d+)/(\d+)');
+  static final RegExp _groupSsidRe = RegExp(r'-G(\d+)$');
 
   static String? normalizeToCall(String raw) {
-    final v = raw.trim().toUpperCase().replaceAll(RegExp(r'\s+'), '');
+    final v = raw.trim().toUpperCase().replaceAll(_wsRe, '');
     if (v.isEmpty) return apalocToCall;
     if (!toCallPattern.hasMatch(v)) return null;
     return v;
@@ -459,7 +494,7 @@ class AppState extends ChangeNotifier {
     if (_disposed) return;
     final url = extractLiveTrackUrl(text);
     if (url == null) {
-      final brief = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+      final brief = text.replaceAll(_wsRe, ' ').trim();
       _log(
         LogLevel.warn,
         '佳明',
@@ -591,7 +626,7 @@ class AppState extends ChangeNotifier {
     for (final s in stations) {
       if (s.toCall != apalocToCall) continue;
       if (!_heardToday(s.lastHeard, now)) continue;
-      final m = RegExp(r'STEPS=(\d+)').firstMatch(s.comment ?? '');
+      final m = _stepsRe.firstMatch(s.comment ?? '');
       if (m == null) continue;
       final n = int.tryParse(m.group(1)!) ?? 0;
       if (n <= 0) continue;
@@ -2981,7 +3016,7 @@ class AppState extends ChangeNotifier {
       if (line != null && colon >= 0) {
         final info = line.substring(colon + 1);
         if (info.startsWith(':${myFullCall.padRight(9)}:') &&
-            RegExp(r'\{[A-Za-z0-9]{1,5}$').hasMatch(info)) {
+            _digiAckRe.hasMatch(info)) {
           _recordRfRelay('local-message-ack');
           return;
         }
@@ -3359,8 +3394,8 @@ class AppState extends ChangeNotifier {
     }
     final colon = line.indexOf(':');
     if (colon >= 0) {
-      final message = RegExp(r'^:([^:]{9}):.*\{([A-Za-z0-9]{1,5})$')
-          .firstMatch(line.substring(colon + 1));
+      final message =
+          _rfAckMsgRe.firstMatch(line.substring(colon + 1));
       if (message != null) {
         _rfAckPeer = message.group(1)!.trim();
         _rfAckId = message.group(2);
@@ -3581,7 +3616,7 @@ class AppState extends ChangeNotifier {
         : rfPathOf(s0).trim();
     final rawToCall = s0 == srcTnc ? tnc.config.toCall : audio.config.toCall;
     final toCall = normalizeToCall(rawToCall) ?? apalocToCall;
-    final cleaned = p.replaceAll(RegExp(r'^[,\s]+'), '');
+    final cleaned = p.replaceAll(_leadingCommaSpaceRe, '');
     return cleaned.isEmpty ? toCall : '$toCall,$cleaned';
   }
 
@@ -5644,8 +5679,7 @@ class AppState extends ChangeNotifier {
     final to = rest.substring(0, colon).trim().toUpperCase();
     final text = rest.substring(colon + 1).trim();
     if (to.isEmpty) return false;
-    if (!RegExp(r'^(PARM|UNIT|EQNS|BITS)[.,]', caseSensitive: false)
-        .hasMatch(text)) {
+    if (!_telemetryMetaRe.hasMatch(text)) {
       return false;
     }
     final t = _telemetry.putIfAbsent(to, () => AprsTelemetry(to));
@@ -6666,7 +6700,8 @@ class AppState extends ChangeNotifier {
     await p.setStringList('guideSeen', guideSeen.toList());
     await p.setStringList('packetSearchHistory', packetSearchHistory);
     await p.setString(
-        'subscriptions', _subJson ?? encodeSubscriptions(subscriptions, subHits));
+        'subscriptions',
+        _subJson ??= encodeSubscriptions(subscriptions, subHits));
     await p.setStringList('serverHistory', serverHistory);
     await p.setBool('receiveOthers', receiveOthers);
     await p.setBool('labLandscape', labLandscape);
@@ -6728,8 +6763,8 @@ class AppState extends ChangeNotifier {
     await p.setBool('igateTwoWay', igateTwoWay);
     await p.setBool('igateAllowOwn', igateAllowOwn);
     if (myHasFix && myLat != null && myLng != null) {
-      p.setDouble('myLat', myLat!);
-      p.setDouble('myLng', myLng!);
+      await p.setDouble('myLat', myLat!);
+      await p.setDouble('myLng', myLng!);
     }
     final msgsJson = jsonEncode(messages.map((m) => m.toJson()).toList());
     await p.setString('messages', msgsJson);
@@ -6752,15 +6787,15 @@ class AppState extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       final json = jsonEncode(messages.map((m) => m.toJson()).toList());
-      p.setString('messages', json);
+      await p.setString('messages', json);
       final readJson = jsonEncode(
         _readAt.map((k, v) => MapEntry(k, v.millisecondsSinceEpoch)),
       );
-      p.setString('readAt', readJson);
+      await p.setString('readAt', readJson);
       final groupReadJson = jsonEncode(
         _groupReadAt.map((k, v) => MapEntry(k, v.millisecondsSinceEpoch)),
       );
-      p.setString('groupReadAt', groupReadJson);
+      await p.setString('groupReadAt', groupReadJson);
     } catch (_) {}
   }
 
@@ -7461,7 +7496,7 @@ class AppState extends ChangeNotifier {
       (_rfHeard[source] ??= HeardList(ttl: const Duration(minutes: 30)))
           .heard(call);
     }
-    _heardCache = {..._heardCache, call.toUpperCase()};
+    _heardCache.add(call.toUpperCase());
     _heardCacheAt = DateTime.now();
   }
 
@@ -8651,7 +8686,7 @@ class AppState extends ChangeNotifier {
     if (text.length > statusMaxLen) {
       text = text.substring(0, statusMaxLen);
     }
-    text = text.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+    text = text.replaceAll(_lineBreaksRe, ' ').trim();
     final raw = '$myFullCall>$_destHeader:>$text';
     if (usingK10) {
       _sendVia(srcK10, raw);
@@ -8716,7 +8751,7 @@ class AppState extends ChangeNotifier {
   String? _customStatusFrame() {
     final custom = aprsStatusText.trim();
     if (custom.isEmpty) return null;
-    var txt = custom.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+    var txt = custom.replaceAll(_lineBreaksRe, ' ').trim();
     if (txt.length > statusMaxLen) txt = txt.substring(0, statusMaxLen);
     return '$myFullCall>$_destHeader:>$txt';
   }
@@ -8834,12 +8869,37 @@ class AppState extends ChangeNotifier {
 
   int _statusSig = 0;
   bool _statusSigInit = false;
+  int _statusSigCache = 0;
+  bool _statusSigCacheValid = false;
+  int _statusSigVersion = -1;
+  int _statusSigWindowSec = -1;
+  DateTime? _statusSigExpiry;
 
   int _computeStatusSig() {
-    var h = 0;
-    for (final s in stations) {
-      h = h * 31 + s.effectiveStatus.index;
+    final now = DateTime.now();
+    final window = Station.onlineWindowSec;
+    final expiry = _statusSigExpiry;
+    if (_statusSigCacheValid &&
+        _statusSigVersion == stationsVersion &&
+        _statusSigWindowSec == window &&
+        (expiry == null || now.isBefore(expiry))) {
+      return _statusSigCache;
     }
+    var h = 0;
+    DateTime? nextExpiry;
+    for (final s in stations) {
+      final st = s.effectiveStatus;
+      h = h * 31 + st.index;
+      if (st != St.offline) {
+        final exp = s.lastHeard.add(Duration(seconds: window));
+        if (nextExpiry == null || exp.isBefore(nextExpiry)) nextExpiry = exp;
+      }
+    }
+    _statusSigCache = h;
+    _statusSigCacheValid = true;
+    _statusSigVersion = stationsVersion;
+    _statusSigWindowSec = window;
+    _statusSigExpiry = nextExpiry;
     return h;
   }
 
@@ -9456,10 +9516,7 @@ class AppState extends ChangeNotifier {
           _noteAcnServerLine(line);
           return;
         }
-        final lm = RegExp(
-          r'#\s*logresp[:\s]*(\S+)\s+(unverified|verified)',
-          caseSensitive: false,
-        ).firstMatch(line);
+        final lm = _isLogRespRe.firstMatch(line);
         if (lm != null) {
           final status = lm.group(2)!.toLowerCase();
           if (!rf && source == srcAprsIs) {
@@ -9503,15 +9560,16 @@ class AppState extends ChangeNotifier {
       }
 
       if (body.startsWith('>')) {
+        int? si;
         final stText = _statusTextOf(body);
         if (stText != null) {
-          final si = stations.indexWhere((s) => s.call == src);
+          si = stations.indexWhere((s) => s.call == src);
           if (si >= 0) {
             stations[si].statusText = stText;
             _stationsDirty = true;
           }
         }
-        _mergeApStatus(src, body);
+        _mergeApStatus(src, body, stationIndex: si);
       }
 
       if (body.startsWith('>') && line.contains('APFMO')) {
@@ -9573,7 +9631,7 @@ class AppState extends ChangeNotifier {
             if (enabled() &&
                 body.startsWith(':${myFullCall.padRight(9)}:') &&
                 RfRelay.validCall(src) &&
-                RegExp(r'^[A-Za-z0-9]{1,5}$').hasMatch(ackId)) {
+                _ackIdRe.hasMatch(ackId)) {
               final ack = '$myFullCall>APALOC::${src.padRight(9)}:ack$ackId';
               final frame = Ax25.encodeTnc2(ack);
               if (frame != null) _relayRf(frame, ack, source, enabled, ack: true,
@@ -9661,7 +9719,7 @@ class AppState extends ChangeNotifier {
     if (_statusTimeRe.hasMatch(t)) t = t.substring(7);
     t = t.trim();
     if (t.isEmpty) return null;
-    return t.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+    return t.replaceAll(_lineBreaksRe, ' ').trim();
   }
 
   ({String src, String body, String path, String toCall}) _splitTnc2Header(
@@ -9678,7 +9736,7 @@ class AppState extends ChangeNotifier {
     var toCall = '';
     if (bodySep > sep + 1) {
       path = line.substring(sep + 1, bodySep).trim();
-      final first = path.split(RegExp(r'[, ]')).first.trim().toUpperCase();
+      final first = path.split(_pathSepRe).first.trim().toUpperCase();
       if (first.isNotEmpty &&
           first != 'APRS' &&
           first != 'TCPIP*' &&
@@ -9747,7 +9805,7 @@ class AppState extends ChangeNotifier {
     if (brace >= 0) {
       final suffix = text.substring(brace + 1);
       text = text.substring(0, brace).trim();
-      final match = RegExp(r'^([A-Za-z0-9]{1,5})(_?)$').firstMatch(suffix);
+      final match = _ackSuffixRe.firstMatch(suffix);
       if (match != null && match.group(2)!.isEmpty) ackId = match.group(1);
     }
     text = text.trim();
@@ -10001,18 +10059,13 @@ class AppState extends ChangeNotifier {
 
   final Map<String, Map<String, String>> _apStatusCache = {};
 
-  void _mergeApStatus(String call, String body) {
+  void _mergeApStatus(String call, String body, {int? stationIndex}) {
     final up = body.toUpperCase();
     if (!up.contains('APRSLOCUS') && !up.contains('APOLOCUS')) return;
     final info = <String, String>{'软件': 'APRSlocus'};
-    final vm = RegExp(r'APRSLOCUS(?:\s+CONNECT)?\s*v?(\d[\d.]*)',
-            caseSensitive: false)
-        .firstMatch(body);
+    final vm = _aprsLocusVerRe.firstMatch(body);
     if (vm != null) info['版本'] = 'v${vm.group(1)}';
-    final pm = RegExp(
-            r'APRSLOCUS(?:\s+CONNECT)?\s*v?[\d.]+\s+(Win|Mac|iOS|Android|Linux|Web|Fuchsia)',
-            caseSensitive: false)
-        .firstMatch(body);
+    final pm = _aprsLocusPlatformRe.firstMatch(body);
     if (pm != null) {
       final raw = pm.group(1)!;
       info['平台'] = raw.toLowerCase() == 'ios'
@@ -10020,7 +10073,7 @@ class AppState extends ChangeNotifier {
           : raw[0].toUpperCase() + raw.substring(1).toLowerCase();
     }
     _apStatusCache[call] = info;
-    final idx = stations.indexWhere((s) => s.call == call);
+    final idx = stationIndex ?? stations.indexWhere((s) => s.call == call);
     if (idx >= 0) {
       stations[idx].aprslocus = {...?stations[idx].aprslocus, ...info};
     }
@@ -10034,7 +10087,7 @@ class AppState extends ChangeNotifier {
     if (parts.isNotEmpty && parts[0].isNotEmpty) info['地区'] = parts[0];
     if (parts.length > 1 && parts[1].isNotEmpty) info['状态'] = parts[1];
     if (parts.length > 2 && parts[2].isNotEmpty) {
-      final m = RegExp(r'(\d+)/(\d+)').firstMatch(parts[2]);
+      final m = _fmoOnlineRe.firstMatch(parts[2]);
       if (m != null) {
         info['在线'] = m.group(1)!;
         info['峰值'] = m.group(2)!;
@@ -10045,23 +10098,19 @@ class AppState extends ChangeNotifier {
   }
 
   void _parseFmoPosInfo(String comment, Map<String, String> info) {
-    final vm = RegExp(r'FMO-V(\d)').firstMatch(comment);
+    final vm = _fmoVerRe.firstMatch(comment);
     if (vm != null) info['版本'] = 'FMO-V${vm.group(1)}';
-    final cn = RegExp(r',CN,([^,]+)').firstMatch(comment);
+    final cn = _cnRe.firstMatch(comment);
     if (cn != null) info['地区'] = cn.group(1)!.trim();
-    final ip = RegExp(r'\d{1,3}(?:\.\d{1,3}){3}').firstMatch(comment);
+    final ip = _ipRe.firstMatch(comment);
     if (ip != null) {
-      final pm = RegExp(r'P(\d+)').firstMatch(comment);
+      final pm = _fmoPortRe.firstMatch(comment);
       info['服务器'] = pm != null ? '${ip.group(0)}:${pm.group(1)}' : ip.group(0)!;
     }
     final rng =
-        RegExp(
-          r'[FR](\d{2,4})\s*KM',
-          caseSensitive: false,
-        ).firstMatch(comment) ??
-        RegExp(r'接收范围[：:]\s*(\d{2,4})').firstMatch(comment);
+        _fmoRangeRe.firstMatch(comment) ?? _fmoRangeCnRe.firstMatch(comment);
     if (rng != null) info['接收范围'] = '${rng.group(1)}km';
-    final um = RegExp(r'U(\d+)/(\d+)').firstMatch(comment);
+    final um = _fmoUsersRe.firstMatch(comment);
     if (um != null) info['用户'] = '${um.group(1)}/${um.group(2)}';
   }
 
@@ -10087,22 +10136,23 @@ class AppState extends ChangeNotifier {
       bool fromServer = false,
       String? via}) {
     if (isStationIgnored(call)) return;
+    final idx = stations.indexWhere((s) => s.call == call);
+    final rawUp = raw?.toUpperCase() ?? '';
     if (receiveCountries.isNotEmpty) {
       final matched = _matchReceiveFilter(call);
       final special =
           receiveOthers &&
-          ((raw?.toUpperCase().contains('APFMO') ?? false) ||
-              (raw?.toUpperCase().contains('APRSLOCUS') ?? false) ||
-              (raw?.toUpperCase().contains('APALOC') ?? false) ||
+          (rawUp.contains('APFMO') ||
+              rawUp.contains('APRSLOCUS') ||
+              rawUp.contains('APALOC') ||
               p.symbol == 'i' ||
               p.symbol == 'R' ||
               p.symbol == '#' ||
               p.symbol == 'W' ||
               p.symbol == 'w');
       if (!matched && !special) {
-        final existing = stations.indexWhere((s) => s.call == call);
-        if (existing >= 0 &&
-            (stations[existing].favorite || stations[existing].manual)) {
+        if (idx >= 0 &&
+            (stations[idx].favorite || stations[idx].manual)) {
         } else {
           return;
         }
@@ -10114,7 +10164,6 @@ class AppState extends ChangeNotifier {
         (p.comment?.contains('FMO') ?? false) ||
         (p.comment?.contains('CERT:') ?? false) ||
         (p.comment?.contains('STATION') ?? false);
-    final rawUp = raw?.toUpperCase() ?? '';
     final isAprslocus =
         rawUp.contains('APALOC') ||
         rawUp.contains('APOLOCUS') ||
@@ -10127,16 +10176,10 @@ class AppState extends ChangeNotifier {
     Map<String, String>? apInfo;
     if (isAprslocus && p.comment != null) {
       apInfo = <String, String>{};
-      final vm = RegExp(
-        r'APRSLOCUS(?:\s+CONNECT)?\s*v?(\d[\d.]*)',
-        caseSensitive: false,
-      ).firstMatch(p.comment!);
+      final vm = _aprsLocusVerRe.firstMatch(p.comment!);
       if (vm != null) apInfo['版本'] = 'v${vm.group(1)}';
       apInfo['软件'] = 'APRSlocus';
-      final pm = RegExp(
-        r'APRSLOCUS(?:\s+CONNECT)?\s*v?[\d.]+\s+(Win|Mac|iOS|Android|Linux|Web|Fuchsia)',
-        caseSensitive: false,
-      ).firstMatch(p.comment!);
+      final pm = _aprsLocusPlatformRe.firstMatch(p.comment!);
       if (pm != null) {
         final raw = pm.group(1)!;
         apInfo['平台'] = raw.toLowerCase() == 'ios'
@@ -10145,10 +10188,7 @@ class AppState extends ChangeNotifier {
       }
       if (p.alt != null) apInfo['高度'] = '${p.alt!.toStringAsFixed(0)}m';
       if (p.speed != null) apInfo['速度'] = '${p.speed!.toStringAsFixed(0)}km/h';
-      final bm = RegExp(
-        r'Bat:(\d+)%',
-        caseSensitive: false,
-      ).firstMatch(p.comment!);
+      final bm = _aprsLocusBatRe.firstMatch(p.comment!);
       if (bm != null) apInfo['电量'] = '${bm.group(1)}%';
     }
     Map<String, String>? fmoInfo;
@@ -10165,7 +10205,6 @@ class AppState extends ChangeNotifier {
     }
     final cachedAp = _apStatusCache[call];
     if (cachedAp != null) apInfo = {...?apInfo, ...cachedAp};
-    final idx = stations.indexWhere((s) => s.call == call);
     final now = DateTime.now();
     if (idx >= 0) {
       final s = stations[idx];
@@ -10176,6 +10215,8 @@ class AppState extends ChangeNotifier {
       final oldStatus = s.status;
       final oldSym = s.symbol;
       final oldSymT = s.symbolTable;
+      final wasOffline = oldStatus == St.offline ||
+          now.difference(s.lastHeard).inSeconds >= Station.onlineWindowSec;
       s.lat = p.lat;
       s.lng = p.lng;
       s.lastHeard = now;
@@ -10209,6 +10250,7 @@ class AppState extends ChangeNotifier {
       }
       stations[idx] = s;
       if (moved ||
+          wasOffline ||
           s.status != oldStatus ||
           s.symbol != oldSym ||
           s.symbolTable != oldSymT) {
@@ -10322,7 +10364,7 @@ class AppState extends ChangeNotifier {
 
   String? _cleanFmoComment(String? c) {
     if (c == null) return null;
-    final cn = RegExp(r',CN,([^,]+)').firstMatch(c);
+    final cn = _cnRe.firstMatch(c);
     if (cn != null) {
       final region = cn.group(1)!.trim();
       if (region.isNotEmpty) return region;
@@ -10594,11 +10636,15 @@ class AppState extends ChangeNotifier {
       subHits.removeRange(subHitMax, subHits.length);
     }
     subUnread++;
-    _subJson = encodeSubscriptions(subscriptions, subHits);
+    _subJson = null;
     _subSaveTimer?.cancel();
-    _subSaveTimer = Timer(const Duration(seconds: 8), () => persist());
+    _subSaveTimer = Timer(const Duration(seconds: 8), () {
+      _subSaveTimer = null;
+      _subJson ??= encodeSubscriptions(subscriptions, subHits);
+      persist();
+    });
     _notifySubscriptions(matched, p);
-    _notify();
+    _notifyRx();
   }
 
   void _notifySubscriptions(List<SubRule> matched, Packet p) {
@@ -10699,6 +10745,8 @@ class AppState extends ChangeNotifier {
         s.speed = r.speed ?? s.speed;
         s.course = r.course ?? s.course;
         if (r.comment.isNotEmpty) s.comment = r.comment;
+        final wasOffline = DateTime.now().difference(s.lastHeard).inSeconds >=
+            Station.onlineWindowSec;
         s.lastHeard = r.lastSeen;
         s.remote = true;
         if (moved &&
@@ -10710,7 +10758,7 @@ class AppState extends ChangeNotifier {
             s.track = s.track.sublist(s.track.length - maxTrackPts);
           }
         }
-        if (moved) _bumpStationsVersion();
+        if (moved || wasOffline) _bumpStationsVersion();
         continue;
       }
       if (stations.length >= maxStations) break;
@@ -11604,11 +11652,11 @@ class AppState extends ChangeNotifier {
   }
 
   String _generateGroupCall(String ownerCall) {
-    final base = ownerCall.replaceAll(RegExp(r'-\w+$'), '');
+    final base = ownerCall.replaceAll(_baseSuffixRe, '');
     int maxIdx = 0;
     for (final g in chatGroups) {
       if (g.owner.toUpperCase() == ownerCall.toUpperCase()) {
-        final m = RegExp(r'-G(\d+)$').firstMatch(g.groupCall);
+        final m = _groupSsidRe.firstMatch(g.groupCall);
         if (m != null) {
           final idx = int.tryParse(m.group(1)!) ?? 0;
           if (idx > maxIdx) maxIdx = idx;
@@ -11776,7 +11824,7 @@ class AppState extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       final json = jsonEncode(chatGroups.map((g) => g.toJson()).toList());
-      p.setString('chatGroups', json);
+      await p.setString('chatGroups', json);
     } catch (_) {}
   }
 
@@ -11839,7 +11887,7 @@ class AppState extends ChangeNotifier {
       .firstOrNull;
 
   static String _baseCall(String call) =>
-      call.toUpperCase().replaceAll(RegExp(r'-\w+$'), '');
+      call.toUpperCase().replaceAll(_baseSuffixRe, '');
 
   String _nextStrategyId(String groupCall) {
     final gc = groupCall.toUpperCase();
@@ -12144,7 +12192,7 @@ class AppState extends ChangeNotifier {
       final json = jsonEncode(
         strategyItems.values.map((e) => e.toJson()).toList(),
       );
-      p.setString('strategyItems', json);
+      await p.setString('strategyItems', json);
     } catch (_) {}
   }
 

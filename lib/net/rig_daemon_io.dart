@@ -19,6 +19,8 @@ class RigDaemonIo implements RigDaemon {
 
   static const int _maxLines = 12;
 
+  static final RegExp _linesRe = RegExp(r'\r?\n');
+
   static final RegExp _portBusyRe = RegExp(
     r'Permission denied|Access is denied|Device or resource busy|'
     r'could not open|unable to open|open failed|port is busy|already in use|'
@@ -66,7 +68,7 @@ class RigDaemonIo implements RigDaemon {
           ? await Process.run('where', <String>['rigctld.exe'])
           : await Process.run('/bin/sh', <String>['-c', 'command -v rigctld']);
       if (r.exitCode != 0) return '';
-      final lines = '${r.stdout}'.split(RegExp(r'\r?\n'));
+      final lines = '${r.stdout}'.split(_linesRe);
       for (final l in lines) {
         final t = l.trim();
         if (t.isNotEmpty) return t;
@@ -245,7 +247,7 @@ class RigDaemonIo implements RigDaemon {
   }
 
   void _push(String chunk) {
-    for (final raw in chunk.split(RegExp(r'\r?\n'))) {
+    for (final raw in chunk.split(_linesRe)) {
       final line = raw.trim();
       if (line.isEmpty) continue;
       if (_err == RigDaemonError.none && _portBusyRe.hasMatch(line)) {
