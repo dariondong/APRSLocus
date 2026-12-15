@@ -6,11 +6,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'models.dart';
-import 'packet_store_base.dart';
+import '../../interface/dao/packet_dao.dart';
+import '../../models.dart';
 
-class SqlitePacketStore implements PacketStore {
-  SqlitePacketStore({
+class SqlitePacketDao implements PacketDao {
+  SqlitePacketDao({
     String? path,
     this.keepDays = 30,
     this.maxRows = 50000,
@@ -22,6 +22,7 @@ class SqlitePacketStore implements PacketStore {
 
   Database? _db;
   Future<void>? _opening;
+  Future<void>? _closing;
   String? lastError;
   final List<Map<String, Object?>> _pending = [];
   Timer? _flushTimer;
@@ -182,11 +183,20 @@ DELETE FROM packets WHERE id NOT IN (
   }
 
   @override
-  Future<void> close() async {
+  Future<void> close() {
+    final closing = _closing;
+    if (closing != null) return closing;
+    final future = _close();
+    _closing = future;
+    return future;
+  }
+
+  Future<void> _close() async {
     await _flush();
-    await _db?.close();
+    final db = _db;
     _db = null;
+    await db?.close();
   }
 }
 
-PacketStore createPacketStore() => SqlitePacketStore();
+PacketDao createPacketDao() => SqlitePacketDao();

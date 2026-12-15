@@ -1,7 +1,7 @@
-import 'models.dart';
-import 'packet_store_base.dart';
+import '../../interface/dao/packet_dao.dart';
+import '../../models.dart';
 
-class NoopPacketStore implements PacketStore {
+class NoopPacketDao implements PacketDao {
   @override
   bool get available => false;
 
@@ -15,7 +15,8 @@ class NoopPacketStore implements PacketStore {
   Future<List<Packet>> recent({int limit = 300}) async => const [];
 
   @override
-  Future<List<Packet>> between(DateTime from, DateTime to, {int limit = 5000}) async =>
+  Future<List<Packet>> between(DateTime from, DateTime to,
+          {int limit = 5000}) async =>
       const [];
 
   @override
@@ -31,4 +32,4 @@ class NoopPacketStore implements PacketStore {
   Future<void> close() async {}
 }
 
-PacketStore createPacketStore() => NoopPacketStore();
+PacketDao createPacketDao() => NoopPacketDao();

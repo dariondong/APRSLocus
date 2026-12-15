@@ -45,7 +45,9 @@ import 'audio.dart';
 import 'box.dart';
 import 'clock_mode_config.dart';
 import 'utils/gps_adaptive.dart';
-import 'packet_store.dart';
+import 'impl/dao/packet_dao_factory.dart';
+import 'interface/repository/packet_repository.dart';
+import 'repository/packet_repository_impl.dart';
 import 'logic/foreground/ui_intent_controller.dart';
 import 'perf_guard.dart';
 import 'k10.dart';
@@ -6768,10 +6770,11 @@ class AppState extends ChangeNotifier {
     unawaited(AprsDevice.instance.ensureLoaded());
   }
 
-  AppState({PacketStore? packetStore})
+  AppState({PacketRepository? packetRepository})
       : stations = <Station>[],
         messages = <AprsMsg>[],
-        packetStore = packetStore ?? createPacketStore() {
+        packetRepository =
+            packetRepository ?? PacketRepositoryImpl(createPacketDao()) {
     _initDeviceDb();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_disposed) unawaited(_initPacketHistory());
@@ -7114,7 +7117,7 @@ class AppState extends ChangeNotifier {
       _timingsCallback = null;
     }
     C.perfMode = false;
-    unawaited(packetStore.close());
+    unawaited(packetRepository.close());
     _persistTimer?.cancel();
     _persistTimer = null;
     unawaited(persistNow());
@@ -10227,7 +10230,7 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
-  final PacketStore packetStore;
+  final PacketRepository packetRepository;
 
   String? packetHistoryError;
 
@@ -10235,8 +10238,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> _initPacketHistory() async {
     try {
-      await packetStore.init();
-      final rows = await packetStore.recent(limit: maxPackets > 300 ? 300 : maxPackets);
+      await packetRepository.init();
+      final rows = await packetRepository.recent(
+          limit: maxPackets > 300 ? 300 : maxPackets);
       if (_disposed || rows.isEmpty) return;
       final seen = packets
           .map((p) => '${p.time.millisecondsSinceEpoch}|${p.raw}')
@@ -10259,7 +10263,7 @@ class AppState extends ChangeNotifier {
 
   void _pushPacket(Packet p) {
     packets.insert(0, p);
-    unawaited(packetStore.insert(p));
+    unawaited(packetRepository.insert(p));
     packetsRx++;
     _noteSubscriptions(p);
     AchievementCenter.instance.bump('worldListener');

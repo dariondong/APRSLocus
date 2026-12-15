@@ -1,6 +1,6 @@
-import 'models.dart';
+import '../../models.dart';
 
-abstract class PacketStore {
+abstract class PacketDao {
   bool get available;
 
   Future<void> init();

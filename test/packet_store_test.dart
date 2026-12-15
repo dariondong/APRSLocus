@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../lib/impl/dao/sqlite_packet_dao.dart';
 import '../lib/models.dart';
-import '../lib/packet_store_io.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -12,7 +12,7 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('aprslocus_packets');
     final path = '${dir.path}/packets.db';
     try {
-      final store = SqlitePacketStore(path: path);
+      final store = SqlitePacketDao(path: path);
       await store.init();
       for (var i = 0; i < 3; i++) {
         await store.insert(Packet(
@@ -33,8 +33,7 @@ void main() {
       ]);
       await store.close();
 
-      // 重开同一个文件：模拟 App 重启。
-      final reopened = SqlitePacketStore(path: path);
+      final reopened = SqlitePacketDao(path: path);
       await reopened.init();
       expect(await reopened.count(), 3);
       await reopened.prune(keepDays: 99999, maxRows: 1);
