@@ -1,8 +1,9 @@
-import 'package:aprslocus/group_chat.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aprslocus/state.dart';
 import 'package:aprslocus/model/chat_group.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/messaging/group_protocol.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

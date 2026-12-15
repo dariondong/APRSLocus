@@ -1,8 +1,9 @@
 import 'dart:typed_data';
 
-import 'package:aprslocus/kiss.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
 void main() {
   const codec = StandardMessageCodec();

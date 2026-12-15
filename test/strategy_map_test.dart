@@ -1,5 +1,8 @@
-import 'package:aprslocus/strategy_map.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/strategy_map.dart';
+import 'package:aprslocus/domain/messaging/strategy_codec.dart';
+import 'package:aprslocus/ui/presentation/strategy_presentation.dart';
 
 void main() {
   group('编码：长度与分片', () {
@@ -159,9 +162,9 @@ void main() {
     });
 
     test('调色板越界回落首色，不抛异常', () {
-      expect(StrategyProto.colorAt(-1), StrategyProto.palette.first);
-      expect(StrategyProto.colorAt(99), StrategyProto.palette.first);
-      expect(StrategyProto.colorAt(1), StrategyProto.palette[1]);
+      expect(strategyColorAt(-1), strategyPalette.first);
+      expect(strategyColorAt(99), strategyPalette.first);
+      expect(strategyColorAt(1), strategyPalette[1]);
     });
 
     test('带颜色后仍不超 67 字符上限', () {

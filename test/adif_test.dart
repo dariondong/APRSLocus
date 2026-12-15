@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/adif.dart';
+import 'package:aprslocus/domain/export/adif_codec.dart';
 
-import 'package:aprslocus/adif.dart';
+
 
 void main() {
   group('ADIF 字段编码', () {

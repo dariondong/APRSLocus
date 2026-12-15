@@ -7,11 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../model/clock_mode_config.dart';
-import '../../../hf.dart';
+
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../model/hf_state.dart';
+import '../../../data/network/hf_service.dart';
 
 class ClockModePage extends StatefulWidget {
   final AppState state;

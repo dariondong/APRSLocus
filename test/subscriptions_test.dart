@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/model/packet.dart';
-import 'package:aprslocus/subscriptions.dart';
+import 'package:aprslocus/model/subscriptions.dart';
+import 'package:aprslocus/domain/messaging/subscription_matcher.dart';
+
 
 Packet pkt(String raw,
         {String src = 'BG7LZQ-9',

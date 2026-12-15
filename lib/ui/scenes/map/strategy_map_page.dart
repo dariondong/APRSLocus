@@ -10,11 +10,14 @@ import '../../widgets/app_surface.dart';
 import '../../../model/station.dart';
 import '../../../model/chat_group.dart';
 import 'station_detail.dart';
-import '../../../strategy_map.dart';
+
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import 'tile_map.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../model/strategy_map.dart';
+import '../../../domain/messaging/strategy_codec.dart';
+import '../../presentation/strategy_presentation.dart';
 
 class StrategyMapPage extends StatefulWidget {
   final AppState state;
@@ -475,14 +478,14 @@ class _StrategyMapPageState extends State<StrategyMapPage>
       spacing: 8,
       runSpacing: 6,
       children: [
-        for (var i = -1; i < StrategyProto.palette.length; i++)
+        for (var i = -1; i < strategyPalette.length; i++)
           GestureDetector(
             onTap: () => onPick(i),
             child: Container(
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: i < 0 ? C.greyLight : StrategyProto.colorAt(i),
+                color: i < 0 ? C.greyLight : strategyColorAt(i),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: value == i ? C.black : Colors.transparent,

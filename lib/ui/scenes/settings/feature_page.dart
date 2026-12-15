@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../utils/features.dart';
-import '../../../sat_overlay.dart';
+
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../satellite/satellite_overlay_controller.dart';
 
 class FeaturePage extends StatelessWidget {
   final AppState state;

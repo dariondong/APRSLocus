@@ -2,8 +2,9 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/data/sources/agent_allow_store.dart';
 
-import 'package:aprslocus/agent_allow.dart';
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

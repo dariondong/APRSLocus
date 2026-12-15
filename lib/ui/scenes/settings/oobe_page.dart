@@ -8,7 +8,7 @@ import 'package:flutter/services.dart' show Clipboard, SystemNavigator;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../model/aprsdroid_import.dart';
-import '../../../backup.dart';
+
 import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
 import '../../theme/theme.dart';
 import '../../../state.dart';
@@ -17,6 +17,8 @@ import '../../../utils/features.dart';
 import '../../widgets/common_widgets.dart';
 import 'terms_page.dart';
 import '../../widgets/settings_widgets.dart';
+import '../../../model/backup.dart';
+import '../../../data/sources/backup_store.dart';
 
 class OobePage extends StatefulWidget {
   final AppState state;

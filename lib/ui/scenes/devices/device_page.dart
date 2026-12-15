@@ -12,13 +12,14 @@ import 'k10_device_page.dart';
 import '../../widgets/link_test_card.dart';
 import 'pkwdwpl_device_page.dart';
 import '../../../data/platform/platform_caps.dart';
-import '../../../rf_relay.dart';
+
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import 'tnc_device_page.dart';
 import 'tnc_page.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../domain/radio/rf_relay_controller.dart';
 
 class DeviceOverviewPage extends StatefulWidget {
   final AppState state;

@@ -1,10 +1,11 @@
 library;
 
-import 'package:aprslocus/cloud_sync.dart';
+
 import 'package:aprslocus/utils/features.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/model/cloud_sync.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

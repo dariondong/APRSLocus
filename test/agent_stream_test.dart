@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/agent/agent_stream.dart';
 
-import 'package:aprslocus/agent_stream.dart';
+
 
 void main() {
   String delta(String payload) => 'data: $payload';

@@ -4,11 +4,13 @@ import 'dart:typed_data';
 
 import 'dart:io';
 
-import 'package:aprslocus/afsk.dart';
+
 import 'package:aprslocus/device/audio.dart';
-import 'package:aprslocus/kiss.dart';
+
 import 'package:aprslocus/utils/wav.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
 void main() {
   const tnc2Position = 'BG7LZQ-9>APALOC,WIDE1-1,WIDE2-1:!2230.00N/11400.00E>测试';

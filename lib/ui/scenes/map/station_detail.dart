@@ -5,11 +5,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../theme/theme.dart';
 import '../../widgets/app_surface.dart';
 import 'huangyan_island.dart';
-import '../../../aprs_telemetry.dart';
+
 import '../../../model/station.dart';
 import '../../../model/track_point.dart';
-import '../../../onair.dart';
-import '../../../services.dart';
+
+
 import 'map_links.dart';
 import '../../../state.dart';
 import '../../widgets/common_widgets.dart';
@@ -19,8 +19,12 @@ import '../../../net/ovital.dart';
 import '../home/early_member.dart';
 import '../home/honor_wall_page.dart';
 import '../../widgets/station_note.dart';
-import '../../../satellite.dart';
+
 import '../../presentation/station_presentation.dart';
+import '../../../model/aprs_telemetry.dart';
+import '../../../model/onair.dart';
+import '../../../model/satellite.dart';
+import '../../../utils/aprs_format.dart';
 
 class StationDetail extends StatefulWidget {
   final AppState state;

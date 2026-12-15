@@ -3,14 +3,18 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aprslocus/agent.dart';
-import 'package:aprslocus/agent_tools.dart';
+
+
 import 'package:aprslocus/model/station.dart';
 import 'package:aprslocus/model/track_point.dart';
 import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/model/packet.dart';
 import 'package:aprslocus/state.dart';
-import 'package:aprslocus/strategy_map.dart';
+import 'package:aprslocus/model/agent.dart';
+import 'package:aprslocus/data/sources/agent_service.dart';
+import 'package:aprslocus/domain/agent/agent_tools.dart';
+import 'package:aprslocus/model/strategy_map.dart';
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

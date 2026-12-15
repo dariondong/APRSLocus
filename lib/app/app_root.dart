@@ -28,12 +28,13 @@ import '../ui/scenes/agent/agent_auth_page.dart';
 import '../ui/scenes/home/early_member.dart';
 import '../ui/scenes/home/honor_celebration.dart';
 import '../l10n/app_localizations.dart';
-import '../permission_check.dart';
+
 import '../ui/scenes/settings/settings_pages.dart';
 import '../ui/scenes/system/update_prompt.dart';
 import '../ui/scenes/system/update_welcome.dart';
 import '../ui/scenes/system/desktop_tray.dart';
 import '../ui/scenes/agent/agent_ui.dart';
+import '../data/platform/permission_check.dart';
 
 Locale _localeOf(String s) {
   final parts = s.split('_');

@@ -12,8 +12,10 @@ import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../map/tile_map.dart';
 import 'track_day_page.dart' show dayLabelText;
-import '../../../track_log.dart';
+
 import '../../widgets/common_widgets.dart';
+import '../../../model/track_log.dart';
+import '../../../data/sources/track_log_store.dart';
 
 class TrackOverlayPage extends StatefulWidget {
   final AppState state;

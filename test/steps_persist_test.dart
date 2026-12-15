@@ -1,9 +1,11 @@
 library;
 
-import 'package:aprslocus/motion.dart';
+
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/model/motion_sample.dart';
+import 'package:aprslocus/data/platform/motion_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -7,9 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/theme.dart';
-import '../../../achievements.dart';
+
 import 'honor_wall_page.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../data/sources/achievements_store.dart';
 
 const String kMembersJsonUrl = 'https://aprslocus.theez.top/members.json';
 

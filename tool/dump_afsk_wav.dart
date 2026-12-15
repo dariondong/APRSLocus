@@ -2,9 +2,11 @@ library;
 
 import 'dart:io';
 
-import 'package:aprslocus/afsk.dart';
-import 'package:aprslocus/kiss.dart';
+
+
 import 'package:aprslocus/utils/wav.dart';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
 void main(List<String> args) {
   if (args.length < 2) {

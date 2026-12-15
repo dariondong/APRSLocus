@@ -2,8 +2,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aprslocus/aprsnetcn.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/data/network/aprsnetcn_client.dart';
 
 const int _total = 4500;
 

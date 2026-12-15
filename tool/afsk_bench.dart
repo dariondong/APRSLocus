@@ -1,8 +1,9 @@
 // ignore_for_file: avoid_print
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
 
-import '../lib/afsk.dart';
+
 
 const int kFrameBytes = 40;
 

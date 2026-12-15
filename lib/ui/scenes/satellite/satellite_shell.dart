@@ -7,9 +7,9 @@ import 'package:flutter/services.dart';
 import '../map/map_page.dart';
 import '../../../model/station.dart';
 import 'sat_passes_page.dart';
-import '../../../satellite.dart';
+
 import 'satellite_compass.dart';
-import '../../../sat_overlay.dart';
+
 import 'satellite_mode_page.dart';
 import 'satellites_page.dart';
 import '../../../state.dart';
@@ -17,6 +17,9 @@ import '../../theme/theme.dart';
 import '../map/tile_map.dart';
 import '../devices/tnc_page.dart';
 import '../../widgets/common_widgets.dart';
+import 'satellite_overlay_controller.dart';
+import '../../../model/satellite.dart';
+import '../../../domain/satellite/orbit.dart';
 
 class SatelliteShell extends StatefulWidget {
   final AppState state;

@@ -100,16 +100,16 @@ INSERT_AFTER = {
 }
 
 # 只读常量所在的文件：表格里出现的 k 开头常量要换成真值
-CONST_FILES = ['lib/aprsnetcn.dart', 'lib/net/aprs_base.dart']
+CONST_FILES = ['lib/model/acn.dart', 'lib/net/aprs_base.dart']
 
 CONFIG_FILES = [
     'lib/state.dart',
     'lib/device/tnc.dart',
     'lib/device/audio.dart',
-    'lib/afsk.dart',
-    'lib/translate.dart',
+    'lib/domain/radio/afsk_codec.dart',
+    'lib/model/translate.dart',
     'lib/device/pkwdwpl.dart',
-    'lib/services.dart',
+    'lib/data/platform/location_service.dart',
 ]
 
 KNOWN = {

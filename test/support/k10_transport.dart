@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
-import 'package:aprslocus/afsk.dart';
+
 import 'package:aprslocus/net/tnc.dart';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
 
 class K10TestTransport implements TncTransport {
   void Function(Uint8List bytes)? onSend;

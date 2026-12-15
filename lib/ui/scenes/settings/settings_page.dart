@@ -8,7 +8,7 @@ import '../../widgets/entrance.dart';
 import 'feature_page.dart';
 import 'manual_page.dart';
 import '../../../utils/features.dart';
-import '../../../notice.dart';
+
 import '../../widgets/notice_banner.dart';
 import '../../theme/theme.dart';
 import '../../theme/theme_backdrop.dart';
@@ -35,6 +35,7 @@ import '../tracker/track_history_page.dart';
 import 'theme_page.dart';
 import '../../../domain/theme/theme_controller.dart';
 import '../../theme/theme_text.dart';
+import '../../../data/sources/notice_store.dart';
 
 class SettingsPage extends StatefulWidget {
   final AppState state;

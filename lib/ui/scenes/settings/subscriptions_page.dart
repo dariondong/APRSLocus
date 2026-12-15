@@ -3,9 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../../widgets/app_surface.dart';
 import '../../../state.dart';
-import '../../../subscriptions.dart';
+
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../model/subscriptions.dart';
 
 class SubscriptionsPage extends StatefulWidget {
   final AppState state;

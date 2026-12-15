@@ -29,11 +29,14 @@ import 'map_rail.dart';
 import 'map_toolbar.dart';
 import '../../widgets/device_quick_chip.dart';
 import '../../widgets/app_surface.dart';
-import '../../../onair.dart';
+
 import 'onair_page.dart';
-import '../../../satellite.dart';
+
 import '../../presentation/station_presentation.dart';
 import '../../../domain/station/station_filter_matcher.dart';
+import '../../../model/onair.dart';
+import '../../../model/satellite.dart';
+import '../../../domain/satellite/orbit.dart';
 
 class MapPage extends StatefulWidget {
   final AppState state;

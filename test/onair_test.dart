@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/model/station.dart';
-import '../lib/onair.dart';
-import '../lib/satellite.dart';
+import 'package:aprslocus/model/station.dart';
+import 'package:aprslocus/model/onair.dart';
+import 'package:aprslocus/model/satellite.dart';
+
+
 
 void main() {
   group('On-Air 编码（AFRS / QSY 标准）', () {

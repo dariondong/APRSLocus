@@ -3,9 +3,11 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aprslocus/cloud_sync.dart';
+
 import 'package:aprslocus/model/aprs_message.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/cloud_sync.dart';
+import 'package:aprslocus/data/network/cloud_sync_api.dart';
 
 AprsMsg msg(
   String from,

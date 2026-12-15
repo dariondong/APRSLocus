@@ -5,8 +5,10 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../nmea.dart';
+
 import '../net/tnc.dart';
+import '../model/nmea_fix.dart';
+import '../domain/radio/nmea_parser.dart';
 
 class NmeaGpsStatus {
   static const String idle = 'idle';

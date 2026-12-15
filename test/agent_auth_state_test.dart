@@ -3,8 +3,9 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aprslocus/agent.dart';
+
 import 'package:aprslocus/state.dart';
+import 'package:aprslocus/data/sources/agent_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

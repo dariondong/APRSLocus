@@ -3,7 +3,9 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/utils/map_math.dart';
-import 'package:aprslocus/offline_map.dart';
+import 'package:aprslocus/model/offline_region.dart';
+import 'package:aprslocus/data/sources/offline_map_store.dart';
+
 
 void main() {
   group('瓦片编号与范围', () {

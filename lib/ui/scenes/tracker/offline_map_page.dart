@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../utils/map_math.dart';
-import '../../../offline_map.dart';
+
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
-import '../../../tile_cache.dart';
+
 import '../map/tile_map.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';
+import '../../../model/offline_region.dart';
+import '../../../data/sources/offline_map_store.dart';
+import '../../../data/cache/tile_cache.dart';
 
 class OfflineMapPage extends StatefulWidget {
   final AppState state;

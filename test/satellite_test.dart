@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/sat_transponders.dart';
+import 'package:aprslocus/model/satellite.dart';
+import 'package:aprslocus/domain/satellite/orbit.dart';
 
-import 'package:aprslocus/sat_transponders.dart';
-import 'package:aprslocus/satellite.dart';
+
+
 
 const _issL1 =
     '1 25544U 98067A   26325.78470666  .00010099  00000+0  18759-3 0  9993';

@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../motion.dart';
+
 import 'satellite_compass.dart';
-import '../../../satellite.dart';
+
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../data/platform/motion_service.dart';
+import '../../../model/satellite.dart';
+import '../../../domain/satellite/orbit.dart';
 
 class SatellitePointPage extends StatefulWidget {
   final AppState state;

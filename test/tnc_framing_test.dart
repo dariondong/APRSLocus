@@ -1,9 +1,12 @@
 import 'dart:typed_data';
 
-import 'package:aprslocus/afsk.dart';
-import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/tnc_framing.dart';
+
+
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
+import 'package:aprslocus/domain/radio/tnc_framing.dart';
 
 List<int> _frame() =>
     Ax25.encodeTnc2('BG7LZQ-9>APRS,WIDE1-1,WIDE2-1:>test 123')!;

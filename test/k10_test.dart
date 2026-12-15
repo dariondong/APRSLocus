@@ -1,12 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:aprslocus/device/k10/k10.dart';
-import 'package:aprslocus/kiss.dart';
+
 import 'package:aprslocus/net/tnc.dart';
 import 'package:aprslocus/net/tnc_io.dart' show TncAutoTransport;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/k10_transport.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
 void main() {
   test('蓝牙断开后切换 USB，旧蓝牙回调不进入 USB 会话', () async {

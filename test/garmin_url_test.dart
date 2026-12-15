@@ -1,8 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/garmin.dart';
 
-import 'package:aprslocus/garmin.dart';
+
 
 void main() {
   const uuid = '1debb03f-2acd-48b0-a8c9-2ba613bfcb3c';

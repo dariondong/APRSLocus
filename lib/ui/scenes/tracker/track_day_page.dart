@@ -9,8 +9,10 @@ import '../../../utils/geo.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../map/tile_map.dart';
-import '../../../track_log.dart';
+
 import '../../widgets/common_widgets.dart';
+import '../../../model/track_log.dart';
+import '../../../data/sources/track_log_store.dart';
 
 String dayLabelText(BuildContext context, String day) {
   final s = S.of(context);

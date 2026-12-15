@@ -1,8 +1,10 @@
 library;
 
-import 'package:aprslocus/gpx.dart';
-import 'package:aprslocus/track_log.dart';
+
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/export/gpx_codec.dart';
+import 'package:aprslocus/model/track_log.dart';
 
 TrackLogPoint pt(
   int minute, {

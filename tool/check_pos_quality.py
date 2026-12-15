@@ -49,11 +49,11 @@ def main() -> int:
     # ═══════════ ① 自己的位置：必须接线完整 ═══════════
 
     # accuracy 从原生接回 Dart（以前原生算了、Dart 侧没读，等于白算）
-    need('lib/services.dart', "(event['accuracy'] as num?)?.toDouble()",
+    need('lib/data/platform/location_service.dart', "(event['accuracy'] as num?)?.toDouble()",
          '原生上报的 accuracy 没被解析（精度信息在传输途中丢掉了）')
-    need('lib/services.dart', "String source, int? satellites)? onFix;",
+    need('lib/data/platform/location_service.dart', "String source, int? satellites)? onFix;",
          'onFix 回调签名缺 source / satellites 参数')
-    need('lib/services.dart', "(event['provider'] as String?) ?? ''",
+    need('lib/data/platform/location_service.dart', "(event['provider'] as String?) ?? ''",
          "原生发的 provider 没被解析 —— 上层就分不出「GPS 实测」和「基站/Wi-Fi "
          '粗定位」，用户报的「网络让定位飞来飞去」会原样回来')
     need('lib/state.dart', 'String source,\n',
@@ -65,7 +65,7 @@ def main() -> int:
 
     # 卫星数（用户要求「定位上报里带上识别的卫星数」）：同样要**两条路都接回 Dart**，
     # 与 accuracy / source 是同一类漏接 —— 原生算了、模组发了，Dart 侧没读就白算。
-    need('lib/services.dart', "(event['satellites'] as num?)?.toInt()",
+    need('lib/data/platform/location_service.dart', "(event['satellites'] as num?)?.toInt()",
          '原生上报的 satellites 没被解析（卫星数在传输途中丢掉了）')
     need('android/app/src/main/kotlin/com/aprslocus/aprslocus/LocationService.kt',
          '"satellites" to',
@@ -92,7 +92,7 @@ def main() -> int:
          '外置 GPS 失效后没有把手机采样接回来（服务一直在，不用重启）')
     need('lib/state.dart', 'await startTracking();',
          '外置 GPS 失效后没有兵分两路：服务已经不在了必须真的起一遍')
-    need('lib/services.dart', "'setLocationMode', {'mode': 'keepalive'}",
+    need('lib/data/platform/location_service.dart', "'setLocationMode', {'mode': 'keepalive'}",
          'pauseForExternal 没把原生模式切成 keepalive（就停不了采样）')
     forbid('lib/state.dart', '_phoneGpsPaused = true;\n      loc.stop();',
            '外置 GPS 接管时还在停前台服务 —— 后台连接与信标定时器会静默失效')
@@ -119,9 +119,9 @@ def main() -> int:
          '没有 effectiveGpsIntervalSec —— 省电模式对采样间隔的换算没有单一口径')
     need('lib/state.dart', 'unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));',
          '改采样档位时没有走生效值（省电模式下不生效）')
-    need('lib/services.dart', "'intervalMs': samplingMs",
+    need('lib/data/platform/location_service.dart', "'intervalMs': samplingMs",
          'startService 没把采样间隔带上 —— 原生侧会退回写死的 1 秒')
-    need('lib/services.dart', "'setSampling', {'intervalMs': ms}",
+    need('lib/data/platform/location_service.dart', "'setSampling', {'intervalMs': ms}",
          '运行中改采样间隔没有通道入口（要重启定位才生效）')
     need('android/app/src/main/kotlin/com/aprslocus/aprslocus/LocationService.kt',
          'LocationManager.GPS_PROVIDER, gpsIntervalMs, 5f',
@@ -203,7 +203,7 @@ def main() -> int:
     # 而用户很可能正是因为设备没有 GPS 才需要它。
     need('lib/state.dart', "await p.setBool('beaconForceCoarse', beaconForceCoarse);",
          'beaconForceCoarse 没落盘 —— 重启后开关回到默认关，用户以为设置没生效')
-    need('lib/backup.dart', "'beaconForceCoarse'",
+    need('lib/model/backup.dart', "'beaconForceCoarse'",
          'beaconForceCoarse 没进备份白名单 —— 换机后这个选择会丢')
     # ── 开关的**接线**：字段/逻辑对了，但控件没接上照样等于没做 ──
     # 编译、analyze、测试都不会因此失败，用户看到的只是「页面里没这个选项」

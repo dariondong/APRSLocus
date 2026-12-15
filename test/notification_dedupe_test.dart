@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/services.dart';
+import 'package:aprslocus/data/platform/location_service.dart';
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

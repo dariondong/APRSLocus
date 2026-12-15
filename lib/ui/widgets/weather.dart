@@ -5,11 +5,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../../hf.dart';
+
 import '../theme/theme.dart';
 import '../../state.dart';
 import 'common_widgets.dart';
 import '../../l10n/app_localizations.dart';
+import '../../model/hf_state.dart';
+import '../../data/network/hf_service.dart';
+import '../presentation/hf_presentation.dart';
 
 const String kQwHost = String.fromEnvironment('QWEATHER_HOST',
     defaultValue: 'pf4ewvjfqj.re.qweatherapi.com');

@@ -1,5 +1,6 @@
-import 'package:aprslocus/igate.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/igate_controller.dart';
 
 void main() {
   group('航点 → TNC2（与 TNC 同一条网关路径）', () {

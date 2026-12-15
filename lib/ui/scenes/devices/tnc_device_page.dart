@@ -10,8 +10,9 @@ import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../../device/tnc.dart';
-import '../../../tnc_framing.dart';
+
 import '../../widgets/common_widgets.dart';
+import '../../../domain/radio/tnc_framing.dart';
 
 class TncDevicePage extends StatefulWidget {
   final AppState state;

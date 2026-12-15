@@ -2,8 +2,9 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/data/sources/blacklist_store.dart';
 
-import 'package:aprslocus/blacklist.dart';
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

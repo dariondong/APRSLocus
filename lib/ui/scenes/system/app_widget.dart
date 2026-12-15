@@ -4,12 +4,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../hf.dart';
+
 import '../../widgets/hf_widget.dart';
-import '../../../sys_widget.dart';
+
 import '../../../l10n/app_localizations.dart';
 import '../../../state.dart';
 import '../../widgets/weather.dart';
+import '../../../data/network/hf_service.dart';
+import '../../../data/platform/system_widget_bridge.dart';
 
 
 const String kAppWidgetChannel = 'com.aprslocus/app_widget';

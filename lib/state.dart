@@ -17,26 +17,26 @@ import 'model/chat_group.dart';
 import 'model/packet.dart';
 import 'model/log_entry.dart';
 import 'utils/geo.dart';
-import 'aprs_telemetry.dart';
-import 'onair.dart';
-import 'satellite.dart';
+
+
+
 import 'model/install_mark.dart';
-import 'cloud_sync.dart';
+
 import 'utils/coord_format.dart';
-import 'update_channels.dart';
+
 import 'utils/features.dart';
 import 'domain/simulation/mock_data.dart';
-import 'offline_map.dart';
-import 'services.dart';
-import 'aprs_parse.dart';
+
+
+
 import 'device/aprs_device.dart';
 import 'utils/pos_quality.dart';
-import 'track_log.dart';
+
 import 'data/platform/desktop_metrics.dart';
 import 'model/ssid_remote.dart';
-import 'subscriptions.dart';
-import 'motion.dart';
-import 'adif.dart';
+
+
+
 import 'l10n/app_localizations.dart';
 import 'l10n/app_localizations_en.dart';
 import 'l10n/app_localizations_es.dart';
@@ -48,7 +48,7 @@ import 'net/http_send.dart';
 import 'net/rig_daemon.dart';
 import 'net/rig_link.dart';
 import 'net/tnc.dart';
-import 'aprsnetcn.dart';
+
 import 'device/audio.dart';
 import 'device/box.dart';
 import 'model/clock_mode_config.dart';
@@ -67,36 +67,80 @@ import 'device/k10/k10.dart';
 import 'device/k10/k10_aprs_cps.dart';
 import 'device/k10/k10_aprs_settings.dart';
 import 'device/k10/k10_aprs_tx.dart';
-import 'rf_relay.dart';
-import 'kiss.dart' show Ax25;
+
+
 import 'device/pkwdwpl.dart';
-import 'nmea.dart';
+
 import 'device/nmea_gps.dart';
-import 'diag.dart';
-import 'group_chat.dart';
-import 'strategy_map.dart';
-import 'igate.dart';
-import 'consent.dart';
+
+
+
+
+
 import 'data/platform/live_activity.dart';
 import 'model/terms_version.dart';
 import 'device/tnc.dart';
-import 'translate.dart';
-import 'agent.dart';
+
+
 import 'ui/scenes/home/early_member.dart';
-import 'achievements.dart';
+
 import 'ui/theme/theme.dart';
 import 'ui/theme/theme_backdrop.dart';
 import 'domain/theme/theme_controller.dart';
-import 'tile_cache.dart';
-import 'ble_hr.dart';
-import 'blacklist.dart';
-import 'strong_notice.dart';
-import 'min_version.dart';
-import 'agent_allow.dart';
-import 'garmin.dart';
-import 'share_in.dart';
-import 'sat_overlay.dart';
+
+
+
+
+
+
+
+
+
 import 'utils/turn_dot.dart';
+import 'data/sources/achievements_store.dart';
+import 'model/adif.dart';
+import 'data/sources/agent_service.dart';
+import 'data/sources/agent_allow_store.dart';
+import 'model/parsed_position.dart';
+import 'domain/radio/aprs_position_parser.dart';
+import 'model/aprs_telemetry.dart';
+import 'domain/radio/aprs_telemetry_parser.dart';
+import 'model/acn.dart';
+import 'data/network/aprsnetcn_client.dart';
+import 'model/blacklist.dart';
+import 'data/sources/blacklist_store.dart';
+import 'data/platform/ble_hr_service.dart';
+import 'data/network/cloud_sync_api.dart';
+import 'model/consent.dart';
+import 'data/sources/consent_store.dart';
+import 'data/platform/link_diag.dart';
+import 'model/garmin.dart';
+import 'data/network/garmin_track_service.dart';
+import 'domain/messaging/group_protocol.dart';
+import 'domain/radio/igate_controller.dart';
+import 'domain/radio/kiss_codec.dart';
+import 'data/sources/min_version_store.dart';
+import 'model/motion_sample.dart';
+import 'data/platform/motion_service.dart';
+import 'model/nmea_fix.dart';
+import 'data/sources/offline_map_store.dart';
+import 'model/onair.dart';
+import 'domain/radio/rf_relay_controller.dart';
+import 'ui/scenes/satellite/satellite_overlay_controller.dart';
+import 'model/satellite.dart';
+import 'domain/satellite/orbit.dart';
+import 'utils/aprs_format.dart';
+import 'data/platform/location_service.dart';
+import 'data/platform/share_in_service.dart';
+import 'model/strategy_map.dart';
+import 'domain/messaging/strategy_codec.dart';
+import 'model/strong_notice.dart';
+import 'model/subscriptions.dart';
+import 'domain/messaging/subscription_matcher.dart';
+import 'data/cache/tile_cache.dart';
+import 'data/sources/track_log_store.dart';
+import 'data/sources/translate_service.dart';
+import 'model/update_channel.dart';
 
 class SmartBeaconTier {
   int minSpeed;

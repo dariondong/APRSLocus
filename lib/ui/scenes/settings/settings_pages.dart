@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/theme.dart';
 import '../../../state.dart';
-import '../../../consent.dart';
+
 import '../../../data/platform/desktop_metrics.dart';
 import '../../../model/aprs_symbol_meta.dart';
 import '../../../utils/coord_format.dart';
@@ -31,10 +31,14 @@ import '../../widgets/weather.dart';
 import '../../../domain/theme/theme_controller.dart';
 import '../../widgets/markdown_view.dart';
 import '../../widgets/app_surface.dart';
-import '../../../notice.dart';
-import '../../../agent.dart';
+
+
 import '../agent/agent_ui.dart';
 import '../../presentation/symbol_presentation.dart';
+import '../../../data/sources/agent_service.dart';
+import '../../../model/consent.dart';
+import '../../../model/notice.dart';
+import '../../../data/sources/notice_store.dart';
 
 class StationSettingsPage extends StatefulWidget {
   final AppState state;

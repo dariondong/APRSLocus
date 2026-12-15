@@ -307,8 +307,8 @@ def mentioned_keys(sources):
 
 
 def backup_groups():
-    """解析 lib/backup.dart 里的分组白名单（配对括号切块）"""
-    src = io.open(os.path.join(ROOT, 'lib', 'backup.dart'), encoding='utf-8').read()
+    """解析 lib/model/backup.dart 里的分组白名单（配对括号切块）"""
+    src = io.open(os.path.join(ROOT, 'lib', 'model', 'backup.dart'), encoding='utf-8').read()
     block = src[src.index('const List<BackupGroupSpec> kBackupGroups'):
                 src.index('BackupGroupSpec backupGroupSpec')]
     groups = {}
@@ -344,7 +344,7 @@ def main() -> int:
     ok = True
     if missing:
         ok = False
-        print('以下偏好键没有归入任何备份分组（新增偏好时要同步 lib/backup.dart）:')
+        print('以下偏好键没有归入任何备份分组（新增偏好时要同步 lib/model/backup.dart）:')
         for k in missing:
             print('  MISSING    %-26s %s' % (k, exact[k][0]))
     if orphan:

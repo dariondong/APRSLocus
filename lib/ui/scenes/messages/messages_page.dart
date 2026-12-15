@@ -13,15 +13,15 @@ import '../../widgets/guide.dart';
 import '../../../model/station.dart';
 import '../../../model/aprs_message.dart';
 import '../../../model/chat_group.dart';
-import '../../../onair.dart';
+
 import '../../../app/routing/back_router.dart';
 import '../../../state.dart';
 import 'chat_dates.dart';
 import 'chat_translate_ui.dart';
-import '../../../translate.dart';
+
 import '../agent/translate_page.dart';
 import '../../widgets/common_widgets.dart';
-import '../../../group_chat.dart';
+
 import '../../../utils/msg_limit.dart';
 import '../../widgets/msg_len_counter.dart';
 import '../map/location_picker_page.dart';
@@ -29,6 +29,10 @@ import '../../widgets/app_surface.dart';
 import '../map/station_detail.dart';
 import '../tracker/tracker_page.dart';
 import '../devices/k10_usage_page.dart';
+import '../../../domain/messaging/group_protocol.dart';
+import '../../../model/onair.dart';
+import '../../../model/translate.dart';
+import '../../../data/sources/translate_service.dart';
 
 class MessagesPage extends StatefulWidget {
   final AppState state;

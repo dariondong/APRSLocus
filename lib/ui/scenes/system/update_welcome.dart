@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../../state.dart';
 import '../../theme/theme.dart';
-import '../../../update_install.dart';
+
 import '../../../utils/version_compare.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../data/platform/update_installer.dart';
 
 Future<void> maybePromptUpdateWelcome({
   required BuildContext context,

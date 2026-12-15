@@ -1,9 +1,10 @@
 import 'dart:convert';
 
-import 'package:aprslocus/kiss.dart';
+
 import 'package:aprslocus/utils/text_decode.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gbk_codec/gbk_codec.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
 void main() {
   group('decodeAprsBytes', () {

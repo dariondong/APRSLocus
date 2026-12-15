@@ -3,15 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../satellite.dart';
+
 import 'satellite_point_page.dart';
 import 'sat_passes_page.dart';
-import '../../../sat_transponders.dart';
+
 import 'satellites_page.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../model/sat_transponders.dart';
+import '../../../model/satellite.dart';
+import '../../../domain/satellite/orbit.dart';
 
 class SatelliteModePage extends StatelessWidget {
   final AppState state;

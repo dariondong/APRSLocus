@@ -27,7 +27,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JSON_PATH = os.path.join(ROOT, 'docs', 'assets', 'min_version.json')
-APP = os.path.join(ROOT, 'lib', 'min_version.dart')
+APP = os.path.join(ROOT, 'lib', 'data', 'sources', 'min_version_store.dart')
 STATE = os.path.join(ROOT, 'lib', 'state.dart')
 
 RE_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
@@ -112,16 +112,16 @@ def main() -> int:
 
     # 应用必须从这份文件取（路径写错 = 取不到，而应用只会"静默放行"）
     if not os.path.exists(APP):
-        errors.append('缺 lib/min_version.dart')
+        errors.append('缺 lib/data/sources/min_version_store.dart')
     else:
         app = io.open(APP, encoding='utf-8').read()
         if 'assets/min_version.json' not in app:
-            errors.append('lib/min_version.dart 里找不到 `assets/min_version.json` —— '
+            errors.append('lib/data/sources/min_version_store.dart 里找不到 `assets/min_version.json` —— '
                           '应用取的地址与这份文件不一致')
         fetch_at = app.find('static Future<MinVersion?> fetch(')
         fetch_seg = app[fetch_at:] if fetch_at >= 0 else ''
         if fetch_at < 0 or 'catch (_) {\n      return null;' not in fetch_seg:
-            errors.append('lib/min_version.dart 的 fetch 失败时没有返回 null（失败放行）—— '
+            errors.append('lib/data/sources/min_version_store.dart 的 fetch 失败时没有返回 null（失败放行）—— '
                           '这条是安全底线（拉不到时不让人用，等于一次网络抖动封掉全体现有用户）')
 
     if warnings:

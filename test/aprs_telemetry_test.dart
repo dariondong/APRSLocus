@@ -1,6 +1,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/aprs_telemetry.dart';
+import 'package:aprslocus/domain/radio/aprs_telemetry_parser.dart';
+
 
 void main() {
   test('标准 T# 遥测报文：序号、5 个模拟量、8 个数字位', () {

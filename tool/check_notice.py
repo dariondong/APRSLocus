@@ -34,7 +34,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# 应用支持的语言（与 lib/notice.dart 的构造规则一致）
+# 应用支持的语言（与 lib/data/sources/notice_store.dart 的构造规则一致）
 LANGS = ['zh', 'zh_TW', 'en', 'ja', 'es', 'id']
 
 
@@ -208,12 +208,12 @@ def main() -> int:
     # 开关要落盘 + 进备份（换机后不该被静默打开）
     need('lib/state.dart', "setBool('noticeBanner'", '公告开关没有落盘')
     need('lib/state.dart', "getBool('noticeBanner')", '公告开关没有读回')
-    need('lib/backup.dart', "'noticeBanner'",
+    need('lib/model/backup.dart', "'noticeBanner'",
          '公告开关没进备份分组 —— 换机后会被静默打开（表现为「又开始联网拉公告」）')
 
     # ── 语言码要与官网文件名对得上（对不上就是「只显示兜底英文」） ──
-    if 'notice/${' not in read('lib/notice.dart'):
-        errors.append('lib/notice.dart 的取址规则变了 —— 本检查按 '
+    if 'notice/${' not in read('lib/data/sources/notice_store.dart'):
+        errors.append('lib/data/sources/notice_store.dart 的取址规则变了 —— 本检查按 '
                       '`notice/<语言>.md` 校验官网文件，请同步更新')
 
     if errors:

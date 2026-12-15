@@ -1,10 +1,12 @@
-import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/consent.dart';
+
+
 import 'package:aprslocus/net/aprs.dart';
 import 'package:aprslocus/device/pkwdwpl.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/model/consent.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
 class _TestAprs extends AprsConnector {
   bool accept = true;

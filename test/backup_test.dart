@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/model/backup.dart';
+import 'package:aprslocus/data/sources/backup_store.dart';
 
-import 'package:aprslocus/backup.dart';
+
 
 void main() {
   group('类型标签编解码', () {

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/aprs_position_parser.dart';
 
-import 'package:aprslocus/aprs_parse.dart';
+
 
 class _C {
   final String info, dest;

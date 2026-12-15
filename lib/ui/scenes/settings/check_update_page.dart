@@ -12,9 +12,9 @@ import '../backup/backup_page.dart';
 import '../../../model/log_entry.dart';
 import '../../../data/network/pinned_http.dart';
 import '../../theme/theme.dart';
-import '../../../update_channels.dart';
-import '../../../update_download.dart';
-import '../../../update_install.dart';
+
+
+
 import '../../../utils/update_notes.dart';
 import '../../../model/update_packages.dart';
 import '../../widgets/settings_widgets.dart';
@@ -22,6 +22,9 @@ import '../../../state.dart';
 import '../../../utils/version_compare.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';
+import '../../../model/update_channel.dart';
+import '../../../data/platform/update_downloader.dart';
+import '../../../data/platform/update_installer.dart';
 
 class _Pkg {
   final String name;

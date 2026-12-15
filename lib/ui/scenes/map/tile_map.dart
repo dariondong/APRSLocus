@@ -8,8 +8,9 @@ import 'package:flutter/material.dart';
 import '../../theme/theme.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/map_math.dart';
-import '../../../tile_cache.dart';
+
 import '../../../net/http_send.dart';
+import '../../../data/cache/tile_cache.dart';
 
 export '../../../utils/map_math.dart';
 

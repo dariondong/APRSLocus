@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/model/station.dart';
 import 'package:aprslocus/state.dart';
-import 'package:aprslocus/sys_widget.dart';
+import 'package:aprslocus/model/system_widget_snapshot.dart';
+import 'package:aprslocus/data/platform/system_widget_bridge.dart';
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

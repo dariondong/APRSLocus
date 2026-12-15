@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:aprslocus/tnc_framing.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/tnc_framing.dart';
 
 void main() {
   String? one(TextAprsFraming f, String text) {

@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aprslocus/contributors.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/model/contributor.dart';
+import 'package:aprslocus/data/sources/contributors_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

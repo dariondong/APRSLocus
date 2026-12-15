@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'sat_passes_page.dart';
-import '../../../satellite.dart';
+
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../model/satellite.dart';
 
 class SatellitesPage extends StatefulWidget {
   final AppState state;

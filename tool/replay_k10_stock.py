@@ -286,7 +286,7 @@ def main():
             str(path): digest((app / path).read_bytes())
             for path in [Path('lib/device/k10/k10_aprs_cps.dart'),
                          Path('lib/device/k10/k10_aprs_settings.dart'),
-                         Path('lib/tnc_framing.dart'),
+                         Path('lib/domain/radio/tnc_framing.dart'),
                          Path('tool/k10_stock_replay_test.dart')]
         },
         'unicorn_version': unicorn.__version__,

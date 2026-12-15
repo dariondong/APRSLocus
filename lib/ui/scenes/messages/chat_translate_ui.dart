@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 import '../../../model/aprs_message.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
-import '../../../translate.dart';
+
 import '../../../l10n/app_localizations.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../model/translate.dart';
+import '../../../data/sources/translate_service.dart';
 
 
 Widget langLabel(BuildContext context, String code) {

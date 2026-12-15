@@ -71,8 +71,8 @@ def _marker_check():
     state = read('lib/state.dart')
     widgets = read('lib/ui/widgets/settings_widgets.dart')
     theme = read('lib/domain/theme/theme_controller.dart')
-    ach = read('lib/achievements.dart')
-    tr = read('lib/translate.dart')
+    ach = read('lib/data/sources/achievements_store.dart')
+    tr = read('lib/data/sources/translate_service.dart')
 
     def need(src, label, frag, where):
         if frag not in src:
@@ -120,8 +120,8 @@ def _marker_check():
 
     # 各单例提供 resetToDefaults()
     need(theme, '主题单例复位方法', 'void resetToDefaults()', 'lib/domain/theme/theme_controller.dart')
-    need(ach, '成就单例复位方法', 'void resetToDefaults()', 'lib/achievements.dart')
-    need(tr, '翻译单例复位方法', 'void resetToDefaults()', 'lib/translate.dart')
+    need(ach, '成就单例复位方法', 'void resetToDefaults()', 'lib/data/sources/achievements_store.dart')
+    need(tr, '翻译单例复位方法', 'void resetToDefaults()', 'lib/data/sources/translate_service.dart')
 
     # UI：数据维护页有恢复出厂卡片 + 二次确认
     need(pages, '恢复出厂卡片', 'S.of(context).factoryReset', 'lib/ui/scenes/settings/settings_pages.dart')

@@ -2,17 +2,17 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:aprslocus/device/audio.dart';
-import 'package:aprslocus/afsk.dart' show Hdlc;
-import 'package:aprslocus/consent.dart';
+
+
 import 'package:aprslocus/ui/scenes/devices/device_page.dart';
 import 'package:aprslocus/device/k10/k10.dart';
 import 'package:aprslocus/device/k10/k10_aprs_settings.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_usage_page.dart';
-import 'package:aprslocus/kiss.dart';
+
 import 'package:aprslocus/ui/scenes/messages/messages_page.dart';
 import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/net/tnc.dart' show TncDevice;
-import 'package:aprslocus/rf_relay.dart';
+
 import 'package:aprslocus/state.dart';
 import 'package:aprslocus/device/tnc.dart';
 import 'package:aprslocus/ui/widgets/common_widgets.dart';
@@ -21,6 +21,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/k10_transport.dart';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
+import 'package:aprslocus/model/consent.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
+import 'package:aprslocus/domain/radio/rf_relay_controller.dart';
 
 class _Radio extends K10TestTransport {
   _Radio() {

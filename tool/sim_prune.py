@@ -62,7 +62,7 @@ def _dart_marker_check():
     """校验 Dart 与本文判据一致；返回错误列表（空 = 通过）。"""
     errs = []
     state = io.open(os.path.join(ROOT, 'lib', 'state.dart'), encoding='utf-8').read()
-    backup = io.open(os.path.join(ROOT, 'lib', 'backup.dart'), encoding='utf-8').read()
+    backup = io.open(os.path.join(ROOT, 'lib', 'model', 'backup.dart'), encoding='utf-8').read()
 
     need_state = [
         ('收藏/手动排除', '.where((s) => !s.favorite && !s.manual)'),
@@ -78,7 +78,7 @@ def _dart_marker_check():
         if frag not in state:
             errs.append('lib/state.dart 缺少判据片段（%s）：%s' % (label, frag))
     if "'stationRetentionDays'" not in backup:
-        errs.append('lib/backup.dart 未把 stationRetentionDays 纳入备份白名单')
+        errs.append('lib/model/backup.dart 未把 stationRetentionDays 纳入备份白名单')
     if 'stationRetentionDays' not in state:
         errs.append('lib/state.dart 未见 stationRetentionDays 字段/读写')
     return errs

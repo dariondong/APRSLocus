@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../ble_hr.dart';
-import '../../garmin.dart';
+
+
 import '../scenes/devices/garmin_page.dart';
 import '../../state.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
+import '../../model/ble_hr_device.dart';
+import '../../data/platform/ble_hr_service.dart';
+import '../../model/garmin.dart';
+import '../../data/network/garmin_track_service.dart';
 
 class HrSettingsCard extends StatefulWidget {
   final AppState state;

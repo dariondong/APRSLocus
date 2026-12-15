@@ -2,8 +2,12 @@ import 'dart:convert';
 
 import '../../data/contracts/key_value_store.dart';
 import '../../model/log_entry.dart';
-import '../../strong_notice.dart';
-import '../../update_channels.dart';
+import '../../model/strong_notice.dart';
+import '../../data/network/strong_notice_service.dart';
+import '../../model/update_channel.dart';
+import '../../data/network/update_channels_service.dart';
+
+
 
 class UpdateService {
   UpdateService({

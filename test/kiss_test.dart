@@ -1,5 +1,6 @@
-import 'package:aprslocus/kiss.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
 void main() {
   group('KISS 转义', () {

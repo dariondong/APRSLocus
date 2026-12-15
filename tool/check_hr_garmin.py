@@ -194,14 +194,14 @@ def main() -> int:
                       '发 0 会被收端读成「心率 0」而不是「没测」')
     need('lib/ui/widgets/common_widgets.dart', '佳明 LiveTrack',
          'locStatus 新增的状态串没在 widgets.dart 登记 —— 非中文界面会漏出中文')
-    need('lib/backup.dart', "'beaconIncludeHr'", '心率开关没进备份分组（换机会丢）')
-    need('lib/backup.dart', "'garminUrl'", '佳明链接没进备份分组（换机要重新找）')
-    need('lib/ble_hr.dart', 'com.aprslocus/blehr', '心率通道名变了')
-    need('lib/share_in.dart', 'com.aprslocus/share_in', '分享入口通道名变了')
+    need('lib/model/backup.dart', "'beaconIncludeHr'", '心率开关没进备份分组（换机会丢）')
+    need('lib/model/backup.dart', "'garminUrl'", '佳明链接没进备份分组（换机要重新找）')
+    need('lib/data/platform/ble_hr_service.dart', 'com.aprslocus/blehr', '心率通道名变了')
+    need('lib/data/platform/share_in_service.dart', 'com.aprslocus/share_in', '分享入口通道名变了')
 
     # ── ⑤ Dart：佳明 LiveTrack ──
-    g = read('lib/garmin.dart')
-    need('lib/garmin.dart', r'livetrack\.garmin\.',
+    g = read('lib/model/garmin.dart')
+    need('lib/model/garmin.dart', r'livetrack\.garmin\.',
          'LiveTrack 链接的正则没了 —— 用户粘贴的链接永远判为无效')
     # **国区（中国大陆）是另一套服务器**：国际区 `livetrack.garmin.com`，
     # 国区 `livetrack.garmin.cn`（DNS 实测：该域名有 A 记录，而随手编的子域
@@ -210,20 +210,20 @@ def main() -> int:
     if 'com|cn|com\\.cn' not in g:
         errors.append('LiveTrack 正则没把国区域名（`livetrack.garmin.cn`）算进去 —— '
                       '国区用户分享的链接会被判为无效（国际区正常，国区整条路是死的）')
-    need('lib/garmin.dart', '_bareGarminRe',
+    need('lib/model/garmin.dart', '_bareGarminRe',
          '没有「无 scheme 的佳明域名」兜底 —— 国区用户从聊天窗口复制的一段 '
          '`livetrack.garmin.cn/…`（常常没有 https://）会被判为无效')
-    need('lib/garmin.dart', 'document.indexOf(\'"trackPoints":\')',
+    need('lib/model/garmin.dart', 'document.indexOf(\'"trackPoints":\')',
          '没有「整篇文档找 trackPoints」的兜底 —— 非 Next.js 形态的分享页'
          '（国区 / 老版）会「页面上明明有点、应用里一个都没有」')
     # **佳明 App 的「分享」给的是短链 `gar.mn/xxx`**，参考项目（从 Gmail 邮件取长链）
     # 里根本没有这条分支 —— 只认长链的话，用户在佳明 App 里点分享选 APRSlocus
     # 会「什么都没发生」（Dart 与 Android 的域名闸门两处都会把它挡掉）。
-    need('lib/garmin.dart', r'gar\.mn',
+    need('lib/model/garmin.dart', r'gar\.mn',
          '没有识别佳明 App 分享的短链 gar.mn —— 分享过来的链接会被判为无效')
     # 短链码**大小写不敏感、且不设长度上限**：佳明短码里可能有大写，写死 `{4,32}`
     # 会在它换码长时静默失配（「有时候行有时候不行」的另一种可能）。
-    _g = read('lib/garmin.dart')
+    _g = read('lib/model/garmin.dart')
     # ⚠ 只看**非注释行**：解释「别写死 {4,32}」的那条注释本身含这个串，
     # 按全文匹配会误报（本仓库第 N 次踩「注释里提到被禁的东西」这个坑了）。
     _g_code = '\n'.join(l for l in _g.split('\n')
@@ -236,7 +236,7 @@ def main() -> int:
     need('lib/data/platform/garmin_fetch_io.dart', 'followRedirects = true',
          '抓取没有显式跟随跳转 —— 短链靠 301 跳到长链，关掉就再也抓不到数据'
          '（而长链照常，极难归因）')
-    need('lib/garmin.dart', r'garmin\.(?:com|cn|com\.cn)',
+    need('lib/model/garmin.dart', r'garmin\.(?:com|cn|com\.cn)',
          '链接识别里没有「任何佳明域名」的兜底（且必须含国区 `.cn`）—— '
          '佳明一改分享形式就会「没反应」')
     # 原生侧**不许**再按域名过滤：应用是否出现在分享面板只由 intent-filter 决定，
@@ -256,13 +256,13 @@ def main() -> int:
                           '用户分享后什么都不发生、也不给解释（「为什么没识别」）')
     need('lib/state.dart', 'onGarminShareNoLink;',
          '缺少「分享内容里没有链接」的回调字段')
-    need('lib/garmin.dart', 'self\\.__next_f\\.push',
+    need('lib/model/garmin.dart', 'self\\.__next_f\\.push',
          '没有解析 Next.js 的流式数据块 —— 抓到的页面里找不到 trackPoints')
-    need('lib/garmin.dart', '"trackPoints":', '没有取 trackPoints —— 拿不到任何点')
-    need('lib/garmin.dart', 'kMaxAgeSec = 120', '没有「只接受 120 秒内的点」这条策略')
-    need('lib/garmin.dart', 'kBacklogResyncSec = 60',
+    need('lib/model/garmin.dart', '"trackPoints":', '没有取 trackPoints —— 拿不到任何点')
+    need('lib/data/network/garmin_track_service.dart', 'kMaxAgeSec = 120', '没有「只接受 120 秒内的点」这条策略')
+    need('lib/data/network/garmin_track_service.dart', 'kBacklogResyncSec = 60',
          '没有「积压超过 60 秒就跳点」—— 会补发一串过时轨迹')
-    need('lib/garmin.dart', 'kMinForwardGapSec = 10',
+    need('lib/data/network/garmin_track_service.dart', 'kMinForwardGapSec = 10',
          '没有最小转发间隔 —— 会把 APRS 信道刷满')
     need('lib/state.dart', 'if (garmin.on && garmin.fresh) return;',
          '佳明在跑时手机 GPS 没有让位 —— 两路会互相把标记拉来拉去')
@@ -310,7 +310,7 @@ def main() -> int:
     # 佳明点必须把「航向」与「历史台账」一起补上：佳明的点里没有航向字段，
     # 不自己算就会沿用手机 GPS 的旧值（指南针停在旧方向）；不写台账则佳明接管
     # 期间的历史记录是一段空白（手机 GPS 正被让位，两边都不记）。
-    need('lib/garmin.dart', 'double? bearingDeg(',
+    need('lib/model/garmin.dart', 'double? bearingDeg(',
          '没有「两点算方位角」—— 佳明接管期间航向会沿用手机 GPS 的旧值')
     # `TrackLogStore.instance.record(` 在 GPS 那条路径里也有一模一样的调用，
 

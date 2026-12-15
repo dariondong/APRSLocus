@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../kiss.dart';
+
 import '../net/tnc.dart';
-import '../tnc_framing.dart';
+import '../domain/radio/kiss_codec.dart';
+import '../domain/radio/tnc_framing.dart';
+
 
 
 class TncConfig {

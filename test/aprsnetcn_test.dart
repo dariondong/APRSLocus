@@ -1,7 +1,8 @@
 library;
 
-import 'package:aprslocus/aprsnetcn.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/acn.dart';
 
 Map<String, Object?> row({
   Object? call = 'BG7LZQ-9',

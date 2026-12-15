@@ -7,8 +7,10 @@ import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../messages/chat_translate_ui.dart';
-import '../../../translate.dart';
+
 import '../../widgets/common_widgets.dart';
+import '../../../model/translate.dart';
+import '../../../data/sources/translate_service.dart';
 
 class TranslateSettingsPage extends StatefulWidget {
   final AppState state;

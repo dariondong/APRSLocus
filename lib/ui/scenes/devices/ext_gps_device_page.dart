@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../net/tnc.dart';
-import '../../../nmea.dart';
+
 import '../../../device/nmea_gps.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../model/nmea_fix.dart';
 
 class ExtGpsDevicePage extends StatefulWidget {
   final AppState state;

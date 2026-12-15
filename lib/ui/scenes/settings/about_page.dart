@@ -11,12 +11,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../state.dart';
-import '../../../blacklist.dart';
+
 import 'sponsor_page.dart';
 import 'terms_page.dart';
 import 'story_page.dart';
 import '../../widgets/app_surface.dart';
-import '../../../contributors.dart';
+import '../../../data/sources/blacklist_store.dart';
+import '../../../model/contributor.dart';
+import '../../../data/sources/contributors_store.dart';
+
 
 
 class AboutPage extends StatefulWidget {

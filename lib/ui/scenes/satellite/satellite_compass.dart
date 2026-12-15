@@ -3,10 +3,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../motion.dart';
-import '../../../satellite.dart';
+
+
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../../data/platform/motion_service.dart';
+import '../../../model/satellite.dart';
+import '../../../domain/satellite/orbit.dart';
 
 class SatelliteCompass extends StatefulWidget {
   final Tle tle;

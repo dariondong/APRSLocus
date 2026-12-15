@@ -6,8 +6,9 @@ import 'dart:typed_data';
 import 'package:aprslocus/device/k10/k10_aprs_cps.dart';
 import 'package:aprslocus/device/k10/k10_aprs_history.dart';
 import 'package:aprslocus/device/k10/k10_aprs_settings.dart';
-import 'package:aprslocus/tnc_framing.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/tnc_framing.dart';
 
 String _hex(List<int> bytes) =>
     bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();

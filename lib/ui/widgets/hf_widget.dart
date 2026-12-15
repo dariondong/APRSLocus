@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../scenes/system/app_widget.dart';
-import '../../hf.dart';
+
 import 'weather.dart';
 import '../../l10n/app_localizations.dart';
+import '../../model/hf_state.dart';
+import '../../data/network/hf_service.dart';
+import '../presentation/hf_presentation.dart';
 
 
 const int kHfWidgetSnapshotVersion = 2;

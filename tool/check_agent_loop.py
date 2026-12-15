@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""智能体「对话循环」的三条安全线（`lib/agent.dart`）静态检查。
+"""智能体「对话循环」的三条安全线（`lib/data/sources/agent_service.dart`）静态检查。
 
 这三件事在应用里**都不会编译报错、也不会 analyze 报错**，坏了只有在真机上
 用起来才看得见，而且症状都容易被误解成「模型不行 / 网络不行」：
@@ -31,7 +31,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AGENT = os.path.join(ROOT, 'lib', 'agent.dart')
+AGENT = os.path.join(ROOT, 'lib', 'data', 'sources', 'agent_service.dart')
 UI = os.path.join(ROOT, 'lib', 'ui', 'scenes', 'agent', 'agent_ui.dart')
 ARB = os.path.join(ROOT, 'lib', 'l10n', 'app_zh.arb')
 LANGS = ['zh', 'zh_TW', 'en', 'ja', 'es', 'id']

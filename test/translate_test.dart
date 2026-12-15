@@ -1,5 +1,7 @@
-import 'package:aprslocus/translate.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/translate.dart';
+import 'package:aprslocus/data/sources/translate_service.dart';
 
 void main() {
   group('MD5', () {

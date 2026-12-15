@@ -9,11 +9,11 @@ import 'package:aprslocus/device/k10/k10_aprs_settings.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_aprs_settings_page.dart';
 import 'package:aprslocus/device/k10/k10_aprs_symbols.dart';
 import 'package:aprslocus/device/k10/k10_aprs_tx.dart';
-import 'package:aprslocus/afsk.dart' show Hdlc;
+
 import 'package:aprslocus/ui/widgets/k10_tx_card.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_device_page.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
-import 'package:aprslocus/kiss.dart';
+
 import 'package:aprslocus/model/aprs_symbol_meta.dart';
 import 'package:aprslocus/net/tnc.dart';
 import 'package:aprslocus/ui/widgets/settings_widgets.dart';
@@ -25,6 +25,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/k10_transport.dart';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
 class _CpsRadio extends K10TestTransport {
   _CpsRadio({this.version = '8.01.49', this.password = false, this.usb = false}) {

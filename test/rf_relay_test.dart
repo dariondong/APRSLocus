@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
+import 'package:aprslocus/domain/radio/rf_relay_controller.dart';
 
-import '../lib/rf_relay.dart';
-import '../lib/kiss.dart';
+
+
 
 void main() {
   test('fill-in preserves bytes and sets used H bit', () {
