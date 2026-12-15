@@ -336,7 +336,7 @@ def main() -> int:
         if _fam not in th:
             errors.append(f'中文回退字体表里缺 {_plat} 的 `{_fam}` —— '
                           f'{_plat} 上的中文没有字体可回退（#27 乱码）')
-    for _f in ('lib/ui/scenes/home/honor_wall_page.dart', 'lib/ui/scenes/home/early_member.dart'):
+    for _f in ('lib/ui/scenes/home/honor_wall_page.dart', 'lib/ui/scenes/home/honor_widgets.dart'):
         _src = read(_f)
         _n = _src.count("fontFamily: 'monospace'")
         if _n and _src.count('fontFamilyFallback') < _n:

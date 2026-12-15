@@ -7,7 +7,7 @@
 
 - 真实 Material 图标（直接用 `res/drawable-xxhdpi/aw_ic_*.png`，即运行时那几张）
 - 真实 logo（`aw_logo.png`）
-- 真实天气渐变（与 `lib/ui/widgets/weather.dart::_fxGradient()` 同一组色）
+- 真实天气渐变（与 `lib/ui/widgets/weather_widget.dart::_fxGradient()` 同一组色）
 - 真实字号/字重/透明度（照抄面板 `ts(12.5, w: w700, c: white 0.68)` 那一套）
 - 按 3x 渲染（与 xxhdpi 一致）
 
@@ -41,7 +41,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ICON_DIR = os.path.join(ROOT, "android", "app", "src", "main", "res",
                         "drawable-xxhdpi")
 
-# 天气渐变（照抄 weather.dart::_fxGradient 的 light 表）
+# 天气渐变（照抄 weather_widget.dart::_fxGradient 的 light 表）
 LIGHT = {
     "clear":    ("#2E86D6", "#79C4F2"),
     "cloudy":   ("#4A6E93", "#87AACB"),
@@ -731,7 +731,7 @@ def render_hf_A(w=296, h=140, dark=False):
 def render_hf_A2(w=296, h=140, dark=False):
     """**方案 A2 · 淡底 chip**（与面板标签同一语言）
 
-    面板里的标签用「色 15% 底 + 彩字」（见 weather.dart 的 `_tipRow`：
+    面板里的标签用「色 15% 底 + 彩字」（见 weather_widget.dart 的 `_tipRow`：
     danger 时 `tip.color.withValues(alpha: 0.15)` 底 + 彩色文字）。
     这里把 A 的实心 chip 换成同一套写法，整体更轻、更贴面板；
     代价是白底上「淡色底」的色块面积视觉上比实心弱一些。

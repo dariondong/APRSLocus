@@ -21,7 +21,7 @@ import '../settings/settings_page.dart';
 import '../settings/clock_mode_page.dart';
 import '../settings/settings_pages.dart';
 import 'my_panel.dart';
-import '../../widgets/weather.dart';
+import '../../widgets/weather_widget.dart';
 
 class HomePage extends StatefulWidget {
   final AppState state;

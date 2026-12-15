@@ -1,6 +1,6 @@
-import '../../domain/radio/afsk_codec.dart';
-import '../../domain/radio/audio/audio_base.dart';
-import '../../domain/radio/icom/icom_lan_settings.dart';
+import 'afsk_params.dart';
+import 'audio_device.dart';
+import 'icom_lan_config.dart';
 
 class AudioStatus {
   AudioStatus._();

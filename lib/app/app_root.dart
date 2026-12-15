@@ -18,14 +18,14 @@ import '../ui/scenes/home/home_shell.dart';
 import '../ui/scenes/satellite/satellite_shell.dart';
 import '../ui/scenes/home/splash_page.dart';
 import '../ui/scenes/settings/oobe_page.dart';
-import '../ui/scenes/system/app_widget.dart';
+import '../ui/scenes/system/app_widget_sync.dart';
 import '../ui/scenes/system/blacklist_page.dart';
 import '../ui/scenes/system/min_version_page.dart';
 import '../ui/scenes/system/data_notice_page.dart';
 import '../ui/scenes/system/consent_page.dart';
 import '../ui/scenes/agent/agent_notice_page.dart';
 import '../ui/scenes/agent/agent_auth_page.dart';
-import '../ui/scenes/home/early_member.dart';
+import '../ui/scenes/home/honor_widgets.dart';
 import '../ui/scenes/home/honor_celebration.dart';
 import '../l10n/app_localizations.dart';
 

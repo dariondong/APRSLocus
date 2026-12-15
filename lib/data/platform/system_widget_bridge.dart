@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/system_widget_snapshot.dart';
 import '../../state.dart';
-import '../../ui/scenes/system/app_widget.dart';
+import 'app_widget_bridge.dart';
 
 const int _cOk = 0xFF16A34A;
 const int _cPending = 0xFFD97706;

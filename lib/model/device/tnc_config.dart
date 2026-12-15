@@ -1,4 +1,4 @@
-import '../../domain/radio/tnc_framing.dart';
+import 'tnc_framing_mode.dart';
 
 class TncConfig {
   TncFramingMode framing;

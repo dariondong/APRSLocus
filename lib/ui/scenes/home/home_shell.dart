@@ -21,7 +21,7 @@ import '../../theme/theme_icons.dart';
 import '../../../domain/theme/theme_controller.dart';
 import '../../theme/theme_text.dart';
 import '../devices/tnc_page.dart';
-import '../../widgets/weather.dart';
+import '../../widgets/weather_widget.dart';
 import '../../widgets/common_widgets.dart';
 
 class HomeShell2 extends StatefulWidget {

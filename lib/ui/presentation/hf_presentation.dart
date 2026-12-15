@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../model/hf_state.dart';
-import '../widgets/weather.dart';
+import '../widgets/weather_widget.dart';
 
 String hfQualityLabel(HfQuality q, AppLocalizations s) {
   switch (q) {

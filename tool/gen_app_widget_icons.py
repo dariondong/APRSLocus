@@ -98,7 +98,7 @@ ICONS_WITH_CONST = {
     "device_thermostat": ("device_thermostat_rounded", 0xF6A5),
     "air":              ("air_rounded",              0xF542),
     "visibility":       ("visibility_rounded",       0xF0293),
-    # 火腿建议用图标（与 lib/ui/widgets/weather.dart 里 HamTip 的图标一一对应）
+    # 火腿建议用图标（与 lib/ui/widgets/weather_widget.dart 里 HamTip 的图标一一对应）
     "flash_on":              ("flash_on_rounded",              0xF76D),
     "power_off":             ("power_off_rounded",             0xF00B6),
     "warning_amber":         ("warning_amber_rounded",         0xF02A0),
@@ -379,7 +379,7 @@ def main() -> int:
         "// 本文件由 tool/gen_app_widget_icons.py **自动生成**，不要手改。",
         "//",
         "// 把 Dart 传来的图标名映射到已烘焙的 PNG。图标名与 PNG、与",
-        "// lib/ui/widgets/weather.dart 里的 Icons.xxx 一一对应（同一套 MaterialIcons 字形）。",
+        "// lib/ui/widgets/weather_widget.dart 里的 Icons.xxx 一一对应（同一套 MaterialIcons 字形）。",
         "//",
         "// 生成器同时产出 PNG 与这张表，所以两边不会漂移；名字对不上时",
         "// 宁可用兵底图标（rss_feed / cloud）也不要崩。",

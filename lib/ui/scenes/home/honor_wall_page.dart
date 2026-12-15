@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/theme.dart';
 
-import 'early_member.dart';
+import 'honor_widgets.dart';
 import '../../../model/aprs_symbol_meta.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'early_member.dart';
+import 'honor_widgets.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 

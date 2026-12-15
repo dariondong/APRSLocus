@@ -1,52 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart'
-    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/widgets.dart';
 
-import '../../../data/platform/desktop_tray_io.dart'
-    if (dart.library.html) '../../../desktop_tray_web.dart' as impl;
+import '../../../data/platform/desktop_tray.dart';
 import '../../../data/platform/exit_app.dart' show exitApplication;
 import '../../../state.dart';
 import '../../widgets/common_widgets.dart' show S;
-
-
-bool get desktopTraySupported =>
-    !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.windows ||
-        defaultTargetPlatform == TargetPlatform.macOS ||
-        defaultTargetPlatform == TargetPlatform.linux);
-
-class DesktopTrayLabels {
-  const DesktopTrayLabels({
-    required this.show,
-    required this.hide,
-    required this.quit,
-  });
-
-  final String show;
-  final String hide;
-  final String quit;
-}
-
-class DesktopTray {
-  const DesktopTray._();
-
-  static Future<void> sync({
-    required DesktopTrayLabels labels,
-    required bool closeToTray,
-    required Future<void> Function() onQuit,
-  }) =>
-      impl.traySync(
-        show: labels.show,
-        hide: labels.hide,
-        quit: labels.quit,
-        closeToTray: closeToTray,
-        onQuit: onQuit,
-      );
-
-  static Future<void> teardown() => impl.trayTeardown();
-}
 
 class DesktopTrayHost extends StatefulWidget {
   const DesktopTrayHost({super.key, required this.state, required this.child});

@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-import '../scenes/system/app_widget.dart';
+import '../../data/platform/app_widget_bridge.dart';
 
-import 'weather.dart';
+import 'weather_widget.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/hf_state.dart';
 import '../../data/network/hf_service.dart';

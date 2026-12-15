@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/ui/widgets/hf_widget.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/ui/widgets/weather.dart';
+import 'package:aprslocus/ui/widgets/weather_widget.dart';
 import 'package:aprslocus/model/hf_state.dart';
 import 'package:aprslocus/data/network/hf_service.dart';
 import 'package:aprslocus/ui/presentation/hf_presentation.dart';

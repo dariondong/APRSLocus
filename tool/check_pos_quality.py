@@ -129,7 +129,7 @@ def main() -> int:
     need('android/app/src/main/kotlin/com/aprslocus/aprslocus/LocationService.kt',
          'fun setSamplingStatic(ms: Int)',
          '原生侧没有运行中调采样间隔的入口')
-    need('lib/ui/scenes/system/app_widget.dart',
+    need('lib/ui/scenes/system/app_widget_sync.dart',
          'unawaited(widget.state.ensureLocationRunning());',
          '回到前台没有补一次定位检查 —— 漏掉一次启动就再也恢复不了')
     # 外接 GPS 模块**启用着但早已断流**时，不准再拿它当挡粗点的理由：

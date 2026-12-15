@@ -23,7 +23,7 @@ import '../../widgets/settings_widgets.dart';
 import 'about_page.dart';
 import 'check_update_page.dart';
 import '../../../data/platform/exit_app.dart';
-import '../home/early_member.dart';
+import '../home/honor_widgets.dart';
 import '../home/honor_wall_page.dart';
 import 'settings_pages.dart';
 import 'subscriptions_page.dart';

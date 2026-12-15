@@ -16,7 +16,7 @@ import '../../widgets/common_widgets.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/coord_format.dart';
 import '../../../data/network/ovital.dart';
-import '../home/early_member.dart';
+import '../home/honor_widgets.dart';
 import '../home/honor_wall_page.dart';
 import '../../widgets/station_note.dart';
 

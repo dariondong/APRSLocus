@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/ui/scenes/system/app_widget.dart';
+import 'package:aprslocus/data/platform/app_widget_bridge.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/ui/widgets/weather.dart';
+import 'package:aprslocus/ui/widgets/weather_widget.dart';
 
 void main() {
   final zh = lookupAppLocalizations(const Locale('zh'));

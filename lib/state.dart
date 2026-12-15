@@ -30,7 +30,6 @@ import 'domain/simulation/mock_data.dart';
 
 
 import 'data/sources/device_registry.dart';
-import 'model/device/device_info.dart';
 import 'utils/pos_quality.dart';
 
 import 'data/platform/desktop_metrics.dart';
@@ -89,7 +88,7 @@ import 'data/devices/tnc_link.dart';
 import 'model/device/tnc_config.dart';
 
 
-import 'ui/scenes/home/early_member.dart';
+import 'data/sources/honor_store.dart';
 
 import 'ui/theme/theme.dart';
 import 'ui/theme/theme_backdrop.dart';

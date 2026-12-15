@@ -4,8 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 import '../../data/contracts/key_value_store.dart';
-import '../../data/platform/theme_icon_io.dart'
-    if (dart.library.html) '../../data/platform/theme_icon_io_web.dart' as icon_io;
+import '../../data/contracts/theme_asset_store.dart';
 import '../../model/theme.dart';
 
 class ThemeAbsorbResult {
@@ -22,6 +21,8 @@ class ThemeController extends ChangeNotifier {
   ThemeController._();
 
   static final ThemeController instance = ThemeController._();
+
+  ThemeAssetStore get _assets => ThemeAssetStoreRegistry.current;
 
   static const String kPrefsKey = 'themeBundle';
 
@@ -267,11 +268,11 @@ class ThemeController extends ChangeNotifier {
   }
 
   Future<void> _warmIconStore() async {
-    if (!icon_io.supportsFileIcons) return;
+    if (!_assets.supportsFileIcons) return;
     try {
-      await icon_io.warmImageStore();
+      await _assets.warmImageStore();
     } catch (_) {}
-    if (icon_io.iconStoreReady) {
+    if (_assets.iconStoreReady) {
       revision++;
       notifyListeners();
     }
@@ -323,7 +324,7 @@ class ThemeController extends ChangeNotifier {
     }
     final out = <String, String>{};
     for (final ref in refs) {
-      final b64 = await icon_io.readImageBase64(ref);
+      final b64 = await _assets.readImageBase64(ref);
       if (b64 != null) out[ref.substring(5)] = b64;
     }
     return out;
@@ -340,7 +341,7 @@ class ThemeController extends ChangeNotifier {
     }
     var total = 0;
     for (final ref in refs) {
-      total += await icon_io.imageByteSize(ref);
+      total += await _assets.imageByteSize(ref);
     }
     return total;
   }
@@ -348,7 +349,7 @@ class ThemeController extends ChangeNotifier {
   Future<ThemeAbsorbResult> absorbImages(String rawJson) async {
     final embedded = embeddedImages(rawJson);
     if (embedded.isEmpty) return const ThemeAbsorbResult({}, 0);
-    final outcome = await icon_io.storeEmbeddedImages(embedded);
+    final outcome = await _assets.storeEmbeddedImages(embedded);
     return ThemeAbsorbResult(outcome.remap, outcome.skipped);
   }
 

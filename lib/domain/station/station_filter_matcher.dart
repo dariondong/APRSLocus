@@ -1,19 +1,19 @@
-import '../../data/sources/device_registry.dart';
-import '../../model/device/device_info.dart';
+import '../../data/contracts/device_directory.dart';
 import '../../model/station.dart';
 import '../../model/station_filter.dart';
 
-String? _deviceNameOf(Station s) {
-  final d = AprsDevice.instance.lookup(s.toCall);
+String? _deviceNameOf(Station s, DeviceDirectory dir) {
+  final d = dir.lookup(s.toCall);
   if (d == null || !d.isKnown) return null;
   return d.displayName;
 }
 
-String? _deviceClassKeyOf(Station s) =>
-    AprsDevice.instance.lookup(s.toCall)?.classKey;
+String? _deviceClassKeyOf(Station s, DeviceDirectory dir) =>
+    dir.lookup(s.toCall)?.classKey;
 
 extension StationFilterMatcher on StationFilter {
-  bool matches(Station s) {
+  bool matches(Station s, {DeviceDirectory? directory}) {
+    final dir = directory ?? DeviceDirectoryRegistry.current;
     switch (status) {
       case 'online':
         if (s.effectiveStatus == St.offline) return false;
@@ -37,8 +37,8 @@ extension StationFilterMatcher on StationFilter {
       if (!ok) return false;
     }
     if (favoriteOnly && !s.favorite) return false;
-    if (dev != 'all' && _deviceClassKeyOf(s) != dev) return false;
-    if (model != 'all' && (_deviceNameOf(s) ?? '') != model) return false;
+    if (dev != 'all' && _deviceClassKeyOf(s, dir) != dev) return false;
+    if (model != 'all' && (_deviceNameOf(s, dir) ?? '') != model) return false;
     if (app == 'aprslocus' && !s.isAprslocusStation) return false;
     return true;
   }

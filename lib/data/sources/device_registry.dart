@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/contracts/device_directory.dart';
 import '../../model/device/device_info.dart';
 
 class _DeviceEntry {
@@ -43,8 +44,10 @@ class _DeviceEntry {
   }
 }
 
-class AprsDevice {
-  AprsDevice._();
+class AprsDevice implements DeviceDirectory {
+  AprsDevice._() {
+    DeviceDirectoryRegistry.current = this;
+  }
 
   static final AprsDevice instance = AprsDevice._();
 

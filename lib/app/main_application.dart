@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../data/contracts/device_directory.dart';
+import '../data/contracts/theme_asset_store.dart';
+import '../data/platform/theme_asset_store.dart';
+import '../data/sources/device_registry.dart';
 import '../data/sources/preferences_dao.dart';
 import '../data/sources/packet_dao_factory.dart';
 import '../data/sources/shared_preferences_store.dart';
@@ -41,6 +45,11 @@ class MainApplication {
     await TrackLogStore.instance.ensureInit();
     _ensurePreferencesRegistered();
     _ensurePacketHistoryRegistered();
+    if (!container.isRegistered<DeviceDirectory>()) {
+      container.registerSingleton<DeviceDirectory>(AprsDevice.instance);
+    }
+    DeviceDirectoryRegistry.current = container.resolve<DeviceDirectory>();
+    ThemeAssetStoreRegistry.current = const PlatformThemeAssetStore();
     _bootstrapped = true;
   }
 

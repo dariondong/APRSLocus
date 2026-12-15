@@ -2,7 +2,7 @@
 """生成 Android 桌面小组件的背景 / 卡片 / 圆点 drawable。
 
 **为什么要用脚本生成而不是手写**：组件背景渐变必须和天气面板
-（``lib/ui/widgets/weather.dart`` 的 ``_fxGradient()``）**逐色一致**，否则会出现
+（``lib/ui/widgets/weather_widget.dart`` 的 ``_fxGradient()``）**逐色一致**，否则会出现
 「面板是深蓝雨夜、桌面组件是浅灰」这种一眼就能看出来的割裂。
 调色板写在这里一份，改动时改这里 + 面板即可，不要两头手抄。
 
@@ -34,7 +34,7 @@ TextView 0 处、ImageView 3 处）。而圆点**只能**是 TextView（RemoteVi
 import os
 import sys
 
-# ── 调色板：与 lib/ui/widgets/weather.dart::_fxGradient() 的 light / darkc 两张表一字不差 ──
+# ── 调色板：与 lib/ui/widgets/weather_widget.dart::_fxGradient() 的 light / darkc 两张表一字不差 ──
 LIGHT = {
     "clear":    ("#2E86D6", "#79C4F2"),
     "cloudy":   ("#4A6E93", "#87AACB"),
@@ -146,7 +146,7 @@ def build_all() -> dict:
     for qualifier, table in (("drawable", LIGHT), ("drawable-night", DARK)):
         for name, (start, end) in table.items():
             files[f"{qualifier}/aw_bg_{name}.xml"] = bg_xml(
-                f"天气档位：{name}（与 lib/ui/widgets/weather.dart 的 _fxGradient 逐色对应）",
+                f"天气档位：{name}（与 lib/ui/widgets/weather_widget.dart 的 _fxGradient 逐色对应）",
                 start, end, RADIUS_LARGE)
             files[f"{qualifier}/aw_bgs_{name}.xml"] = bg_xml(
                 f"天气档位：{name}（小尺寸版，圆角 {RADIUS_SMALL}dp；"

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
-import '../home/early_member.dart';
+import '../home/honor_widgets.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
 
