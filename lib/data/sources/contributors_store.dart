@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../model/contributor.dart';
-import '../../net/http_send.dart';
+import '../network/http_send.dart';
 
 class Contributors {
   static const String kApi =

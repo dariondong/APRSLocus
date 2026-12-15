@@ -2,7 +2,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_ptt_state_machine.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_ptt_state_machine.dart';
 
 class _ScheduledTaskEntry implements IcomLanPttScheduledTask {
   _ScheduledTaskEntry(this.dueTime, this.task);

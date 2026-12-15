@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aprslocus/device/box.dart';
-import 'package:aprslocus/net/tnc_base.dart';
+import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
 
 class _FakeTransport implements TncTransport {
   final List<String> sent = [];

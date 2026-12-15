@@ -43,11 +43,11 @@ import 'l10n/app_localizations_es.dart';
 import 'l10n/app_localizations_id.dart';
 import 'l10n/app_localizations_ja.dart';
 import 'l10n/app_localizations_zh.dart';
-import 'net/aprs.dart';
-import 'net/http_send.dart';
-import 'net/rig_daemon.dart';
-import 'net/rig_link.dart';
-import 'net/tnc.dart';
+import 'data/radio/aprs/aprs_link.dart';
+import 'data/network/http_send.dart';
+import 'data/radio/rig/rig_daemon.dart';
+import 'data/radio/rig/rig_link.dart';
+import 'data/radio/tnc/tnc_link.dart';
 
 import 'device/audio.dart';
 import 'device/box.dart';

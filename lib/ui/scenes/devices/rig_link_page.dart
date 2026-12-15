@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../net/rig_daemon.dart';
+import '../../../data/radio/rig/rig_daemon.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';

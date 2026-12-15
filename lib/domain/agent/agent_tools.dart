@@ -10,7 +10,7 @@ import '../../model/station.dart';
 import '../../model/track_point.dart';
 import '../../model/chat_group.dart';
 import '../../utils/geo.dart';
-import '../../net/http_send.dart';
+import '../../data/network/http_send.dart';
 import '../../state.dart';
 
 import '../../ui/presentation/station_presentation.dart';

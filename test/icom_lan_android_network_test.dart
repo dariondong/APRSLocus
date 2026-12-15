@@ -1,7 +1,7 @@
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_android_network.dart';
+import 'package:aprslocus/data/platform/icom_lan_android_network.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

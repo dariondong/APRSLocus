@@ -10,7 +10,7 @@ import '../../state.dart';
 import 'app_surface.dart';
 import 'guide.dart';
 import '../../domain/theme/theme_controller.dart';
-import '../../net/icom_lan_settings.dart';
+import '../../domain/radio/icom/icom_lan_settings.dart';
 
 
 String icomModelName(S s, WlanRadioModel m) =>

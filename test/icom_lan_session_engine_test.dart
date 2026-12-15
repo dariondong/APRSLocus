@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_engine.dart';
-import 'package:aprslocus/net/icom_lan_connection_info_retry_policy.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_engine.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_connection_info_retry_policy.dart';
 
 const endpoints = IcomLanStreamEndpoints(civPort: 50002, audioPort: 50003);
 

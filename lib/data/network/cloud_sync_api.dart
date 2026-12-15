@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../../model/cloud_sync.dart';
-import '../../net/http_send.dart';
+import 'http_send.dart';
 
 class SyncLogin {
   final String token;

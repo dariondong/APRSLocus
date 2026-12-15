@@ -11,7 +11,7 @@ import 'package:aprslocus/ui/scenes/devices/k10_usage_page.dart';
 
 import 'package:aprslocus/ui/scenes/messages/messages_page.dart';
 import 'package:aprslocus/model/aprs_message.dart';
-import 'package:aprslocus/net/tnc.dart' show TncDevice;
+import 'package:aprslocus/data/radio/tnc/tnc_link.dart' show TncDevice;
 
 import 'package:aprslocus/state.dart';
 import 'package:aprslocus/device/tnc.dart';

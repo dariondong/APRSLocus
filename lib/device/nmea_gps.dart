@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 
-import '../net/tnc.dart';
+import '../data/radio/tnc/tnc_link.dart';
 import '../model/nmea_fix.dart';
 import '../domain/radio/nmea_parser.dart';
 

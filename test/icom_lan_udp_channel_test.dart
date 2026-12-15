@@ -4,8 +4,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_types.dart';
-import 'package:aprslocus/net/icom_lan_udp_channel.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_types.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_udp_channel.dart';
 
 void main() {
   group('IcomLanUdpChannel', () {

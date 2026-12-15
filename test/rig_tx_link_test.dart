@@ -5,7 +5,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:aprslocus/device/audio.dart';
-import 'package:aprslocus/net/audio.dart';
+import 'package:aprslocus/data/radio/audio/audio_link.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

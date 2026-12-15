@@ -1,8 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_types.dart';
-import 'package:aprslocus/net/icom_lan_session_policy.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_types.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_session_policy.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_client_id.dart';
 
 void main() {
   group('通道 watchdog 超时', () {

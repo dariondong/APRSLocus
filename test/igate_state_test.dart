@@ -1,6 +1,6 @@
 
 
-import 'package:aprslocus/net/aprs.dart';
+import 'package:aprslocus/data/radio/aprs/aprs_link.dart';
 import 'package:aprslocus/device/pkwdwpl.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -2,12 +2,12 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_backend_controller.dart';
-import 'package:aprslocus/net/icom_lan_radio_session.dart';
-import 'package:aprslocus/net/icom_lan_reconnect_scheduler.dart';
-import 'package:aprslocus/net/icom_lan_rx_session.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_engine.dart';
-import 'package:aprslocus/net/icom_lan_settings.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_backend_controller.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_radio_session.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_reconnect_scheduler.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_rx_session.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_engine.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_settings.dart';
 
 class FakeService implements IcomLanBackendService {
   int linkOnCalls = 0;

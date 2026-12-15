@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/agent/agent_stream.dart';
 import '../../model/agent.dart';
-import '../../net/http_send.dart';
+import '../network/http_send.dart';
 
 class AgentService extends ChangeNotifier {
   AgentService._();

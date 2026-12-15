@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../../model/acn.dart';
-import '../../net/http_send.dart';
+import 'http_send.dart';
 
 class AcnClient {
   AcnClient({required this.base});

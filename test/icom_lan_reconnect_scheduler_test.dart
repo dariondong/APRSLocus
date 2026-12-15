@@ -1,7 +1,7 @@
 
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_reconnect_scheduler.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_reconnect_scheduler.dart';
 
 void main() {
   group('IcomLanReconnectBackoff', () {

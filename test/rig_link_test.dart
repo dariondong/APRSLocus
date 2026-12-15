@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:aprslocus/net/rig_link.dart';
+import 'package:aprslocus/data/radio/rig/rig_link.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeRig {

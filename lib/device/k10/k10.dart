@@ -8,7 +8,7 @@ import 'k10_aprs_history.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_tx.dart';
 
-import '../../net/tnc.dart';
+import '../../data/radio/tnc/tnc_link.dart';
 import '../../domain/radio/kiss_codec.dart';
 import '../../domain/radio/tnc_framing.dart';
 

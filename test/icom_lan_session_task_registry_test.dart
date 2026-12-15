@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_session_task_registry.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_session_task_registry.dart';
 
 class _RecordingTask implements IcomLanCancellable {
   int cancelCalls = 0;

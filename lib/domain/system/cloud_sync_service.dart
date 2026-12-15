@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart'
 
 import '../../data/contracts/key_value_store.dart';
 import '../../model/aprs_message.dart';
-import '../../net/http_send.dart';
+import '../../data/network/http_send.dart';
 import '../../model/acn.dart';
 import '../../data/sources/blacklist_store.dart';
 import '../../model/cloud_sync.dart';

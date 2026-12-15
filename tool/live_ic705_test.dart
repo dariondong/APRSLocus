@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:aprslocus/net/icom_lan_rx_session.dart';
-import 'package:aprslocus/net/icom_lan_settings.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_rx_session.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_settings.dart';
 
 Uint8List generateSineTone({
   required int sampleRate,

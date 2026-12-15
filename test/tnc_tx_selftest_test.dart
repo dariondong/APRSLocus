@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:aprslocus/net/tnc.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:aprslocus/device/tnc.dart';
 import 'package:flutter_test/flutter_test.dart';
 

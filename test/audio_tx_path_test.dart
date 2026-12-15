@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:aprslocus/device/audio.dart';
 
-import 'package:aprslocus/net/audio.dart';
+import 'package:aprslocus/data/radio/audio/audio_link.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/domain/radio/afsk_codec.dart';
 import 'package:aprslocus/domain/radio/kiss_codec.dart';

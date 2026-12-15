@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_engine.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_types.dart';
-import 'package:aprslocus/net/icom_lan_session_timing_policy.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_engine.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_types.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_session_timing_policy.dart';
 
 void main() {
   test('连接信息两个定时器的延迟来自配置', () {

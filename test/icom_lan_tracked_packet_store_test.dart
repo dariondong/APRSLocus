@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_protocol.dart';
-import 'package:aprslocus/net/icom_lan_tracked_packet_store.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_protocol.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_tracked_packet_store.dart';
 
 Uint8List controlTemplate() => IcomLanControlCodec.encode(
       const IcomLanControlPacket(

@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_protocol.dart';
-import 'package:aprslocus/net/icom_lan_session.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_engine.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_protocol.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_session.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_engine.dart';
 
 class FakeSocket implements IcomLanDatagramSocket {
   FakeSocket(this.localPort);

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../device/audio.dart';
-import '../../../net/icom_lan_settings.dart';
+import '../../../domain/radio/icom/icom_lan_settings.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';

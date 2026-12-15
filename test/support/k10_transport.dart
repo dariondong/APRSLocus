@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 
-import 'package:aprslocus/net/tnc.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:aprslocus/domain/radio/afsk_codec.dart';
 
 class K10TestTransport implements TncTransport {

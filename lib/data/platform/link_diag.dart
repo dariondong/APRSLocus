@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import '../../domain/radio/afsk_codec.dart';
 import '../../domain/radio/kiss_codec.dart';
 import '../../model/diag.dart';
-import '../../net/audio_file.dart';
+import '../radio/audio/audio_file.dart';
 import '../../device/audio.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/wav.dart';

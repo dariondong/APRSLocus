@@ -1,4 +1,4 @@
-import 'package:aprslocus/net/serial_win32.dart';
+import 'package:aprslocus/data/platform/serial_win32.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

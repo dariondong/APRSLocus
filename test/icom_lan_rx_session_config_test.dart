@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_protocol.dart' show IcomLanCivCommands;
-import 'package:aprslocus/net/icom_lan_rx_session_types.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_protocol.dart' show IcomLanCivCommands;
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_types.dart';
 
 IcomLanRxSessionConfig config({int civ = IcomLanCivCommands.defaultRadioAddress}) =>
     IcomLanRxSessionConfig(

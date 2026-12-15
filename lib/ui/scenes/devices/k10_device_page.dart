@@ -10,7 +10,7 @@ import 'k10_aprs_settings_page.dart';
 import 'k10_history_page.dart';
 import 'k10_usage_page.dart';
 import '../messages/messages_page.dart';
-import '../../../net/tnc.dart';
+import '../../../data/radio/tnc/tnc_link.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';

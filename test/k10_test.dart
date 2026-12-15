@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'package:aprslocus/device/k10/k10.dart';
 
-import 'package:aprslocus/net/tnc.dart';
-import 'package:aprslocus/net/tnc_io.dart' show TncAutoTransport;
+import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_io.dart' show TncAutoTransport;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/k10_transport.dart';

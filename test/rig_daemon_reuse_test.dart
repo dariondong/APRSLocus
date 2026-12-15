@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aprslocus/net/rig_daemon_base.dart';
-import 'package:aprslocus/net/rig_daemon_io.dart';
+import 'package:aprslocus/domain/radio/rig/rig_daemon_base.dart';
+import 'package:aprslocus/data/radio/rig/rig_daemon_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

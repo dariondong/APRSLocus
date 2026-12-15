@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../model/offline_region.dart';
 import '../../utils/map_math.dart';
 import '../cache/tile_cache.dart';
-import '../../net/http_send.dart';
+import '../network/http_send.dart';
 
 class OfflineMapStore extends ChangeNotifier {
   static const String kRegionsKey = 'offlineRegions';

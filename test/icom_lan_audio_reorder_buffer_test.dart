@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_audio_reorder_buffer.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_audio_reorder_buffer.dart';
 
 Int16List samples(List<int> values) => Int16List.fromList(values);
 

@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_pcm16.dart';
-import 'package:aprslocus/net/icom_lan_protocol.dart';
-import 'package:aprslocus/net/icom_lan_tx_audio_packetizer.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_pcm16.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_protocol.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_tx_audio_packetizer.dart';
 
 void main() {
   test('前导与尾部各补 60 ms 静音，并补到整包边界', () {

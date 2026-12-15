@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_audio_reorder_buffer.dart';
-import 'package:aprslocus/net/icom_lan_protocol.dart';
-import 'package:aprslocus/net/icom_lan_rx_audio_receiver.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_audio_reorder_buffer.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_protocol.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_audio_receiver.dart';
 
 const int localId = 0x11223344;
 const int radioId = 0x55667788;

@@ -9,7 +9,7 @@ import '../../theme/theme.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/map_math.dart';
 
-import '../../../net/http_send.dart';
+import '../../../data/network/http_send.dart';
 import '../../../data/cache/tile_cache.dart';
 
 export '../../../utils/map_math.dart';

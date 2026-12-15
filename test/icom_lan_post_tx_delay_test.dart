@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_pcm16.dart';
-import 'package:aprslocus/net/icom_lan_protocol.dart';
-import 'package:aprslocus/net/icom_lan_settings.dart';
-import 'package:aprslocus/net/icom_lan_tx_audio_packetizer.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_pcm16.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_protocol.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_settings.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_tx_audio_packetizer.dart';
 
 IcomLanConfig config({int? postTxDelayMs}) => IcomLanConfig(
       host: '192.168.59.1',

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 
 import '../../widgets/app_surface.dart';
-import '../../../net/tnc.dart';
+import '../../../data/radio/tnc/tnc_link.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
