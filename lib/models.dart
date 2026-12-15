@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
-import 'aprs_device.dart';
+import 'device/aprs_device.dart';
 
 enum St { online, moving, stopped, emergency, offline }
 

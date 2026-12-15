@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'box.dart';
+import 'device/box.dart';
 import 'net/tnc.dart';
 import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';

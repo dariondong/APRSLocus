@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_symbols.dart';
-import 'kiss.dart' show Ax25;
-import 'services.dart' show AprsFmt;
+import '../../kiss.dart' show Ax25;
+import '../../services.dart' show AprsFmt;
 
 typedef K10AprsPacket = ({Uint8List bytes, String preview});
 

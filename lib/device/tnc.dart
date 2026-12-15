@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'kiss.dart';
-import 'net/tnc.dart';
-import 'tnc_framing.dart';
+import '../kiss.dart';
+import '../net/tnc.dart';
+import '../tnc_framing.dart';
 
 
 class TncConfig {

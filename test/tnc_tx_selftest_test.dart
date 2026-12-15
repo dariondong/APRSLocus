@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:aprslocus/net/tnc.dart';
-import 'package:aprslocus/tnc.dart';
+import 'package:aprslocus/device/tnc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 假传输层：可控制「写入成功」或「写入被原生拒收」。

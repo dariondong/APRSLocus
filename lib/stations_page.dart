@@ -7,7 +7,7 @@ import 'guide.dart';
 import 'huangyan_island.dart';
 import 'models.dart';
 import 'state.dart';
-import 'aprs_device.dart';
+import 'device/aprs_device.dart';
 import 'ui/widgets/widgets.dart';
 import 'station_detail.dart';
 import 'station_note.dart';

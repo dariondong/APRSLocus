@@ -284,8 +284,8 @@ def main():
         'app_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=app, text=True).strip(),
         'app_sources_sha256': {
             str(path): digest((app / path).read_bytes())
-            for path in [Path('lib/k10_aprs_cps.dart'),
-                         Path('lib/k10_aprs_settings.dart'),
+            for path in [Path('lib/device/k10/k10_aprs_cps.dart'),
+                         Path('lib/device/k10/k10_aprs_settings.dart'),
                          Path('lib/tnc_framing.dart'),
                          Path('tool/k10_stock_replay_test.dart')]
         },

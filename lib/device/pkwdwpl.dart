@@ -5,10 +5,10 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'nmea.dart';
-import 'net/tnc.dart';
+import '../nmea.dart';
+import '../net/tnc.dart';
 
-export 'nmea.dart' show NmeaLineSplitter;
+export '../nmea.dart' show NmeaLineSplitter;
 
 enum PkwdwplErrorCode {
   notPkwdwpl,

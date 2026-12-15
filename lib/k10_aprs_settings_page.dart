@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'k10_aprs_cps.dart';
-import 'k10_aprs_settings.dart';
-import 'k10_aprs_symbols.dart';
+import 'device/k10/k10_aprs_cps.dart';
+import 'device/k10/k10_aprs_settings.dart';
+import 'device/k10/k10_aprs_symbols.dart';
 import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';

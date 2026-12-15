@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:url_launcher/url_launcher.dart';
 
-import 'audio.dart';
+import 'device/audio.dart';
 import 'entrance.dart';
 import 'feature_page.dart';
 import 'manual_page.dart';

@@ -4,9 +4,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'k10_aprs_cps.dart';
-import 'k10_aprs_settings.dart';
-import 'k10_aprs_tx.dart';
+import 'device/k10/k10_aprs_cps.dart';
+import 'device/k10/k10_aprs_settings.dart';
+import 'device/k10/k10_aprs_tx.dart';
 import 'k10_usage_page.dart';
 import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';

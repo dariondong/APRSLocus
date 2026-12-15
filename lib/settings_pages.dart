@@ -15,7 +15,7 @@ import 'garmin_page.dart';
 import 'hr_card.dart';
 import 'log_page.dart';
 import 'tile_map.dart';
-import 'audio.dart';
+import 'device/audio.dart';
 import 'audio_page.dart';
 import 'device_page.dart';
 import 'acn_link_page.dart';

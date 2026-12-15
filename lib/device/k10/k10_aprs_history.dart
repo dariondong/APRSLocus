@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'aprs_parse.dart';
-import 'kiss.dart';
+import '../../aprs_parse.dart';
+import '../../kiss.dart';
 
 enum K10HistoryRing {
   reports(0x22000),

@@ -7,13 +7,13 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'afsk.dart';
-import 'kiss.dart';
-import 'net/audio.dart';
-import 'net/audio_export.dart';
-import 'net/audio_file.dart';
-import 'net/icom_lan.dart';
-import 'utils/wav.dart';
+import '../afsk.dart';
+import '../kiss.dart';
+import '../net/audio.dart';
+import '../net/audio_export.dart';
+import '../net/audio_file.dart';
+import '../net/icom_lan.dart';
+import '../utils/wav.dart';
 
 class AudioStatus {
   AudioStatus._();

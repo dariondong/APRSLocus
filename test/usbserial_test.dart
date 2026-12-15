@@ -5,7 +5,7 @@ import 'package:aprslocus/net/tnc_base.dart';
 // TncAutoTransport / TncNativeUsb 在平台实现文件里（条件导入只对运行时生效，
 // 测试要直接验选路逻辑，所以显式引用 io 实现；Linux 测试主机上正好可用）。
 import 'package:aprslocus/net/tnc_io.dart';
-import 'package:aprslocus/tnc.dart';
+import 'package:aprslocus/device/tnc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -5,8 +5,8 @@ import 'dart:typed_data';
 import 'k10_aprs_history.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_tx.dart';
-import 'afsk.dart' show Hdlc;
-import 'tnc_framing.dart';
+import '../../afsk.dart' show Hdlc;
+import '../../tnc_framing.dart';
 
 enum K10AprsFailure implements Exception {
   disconnected,

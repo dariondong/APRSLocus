@@ -1,4 +1,4 @@
-import 'package:aprslocus/tnc.dart';
+import 'package:aprslocus/device/tnc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// TNC 配置的持久化与「能收不能发」相关默认值的回归测试。

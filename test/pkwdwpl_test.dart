@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:aprslocus/net/tnc.dart';
-import 'package:aprslocus/pkwdwpl.dart';
+import 'package:aprslocus/device/pkwdwpl.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

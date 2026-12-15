@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'net/tnc.dart';
-import 'pkwdwpl.dart';
+import 'device/pkwdwpl.dart';
 import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';

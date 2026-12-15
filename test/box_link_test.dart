@@ -15,7 +15,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aprslocus/box.dart';
+import 'package:aprslocus/device/box.dart';
 import 'package:aprslocus/net/tnc_base.dart';
 
 /// 假传输：把字节喂给链路，并**记下**链路写出去的每一行。

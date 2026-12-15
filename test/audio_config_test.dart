@@ -1,4 +1,4 @@
-import 'package:aprslocus/audio.dart';
+import 'package:aprslocus/device/audio.dart';
 import 'package:aprslocus/net/audio.dart';
 import 'package:flutter_test/flutter_test.dart';
 

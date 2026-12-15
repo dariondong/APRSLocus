@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:aprslocus/k10_aprs_cps.dart';
-import 'package:aprslocus/k10_aprs_history.dart';
-import 'package:aprslocus/k10_aprs_settings.dart';
+import 'package:aprslocus/device/k10/k10_aprs_cps.dart';
+import 'package:aprslocus/device/k10/k10_aprs_history.dart';
+import 'package:aprslocus/device/k10/k10_aprs_settings.dart';
 import 'package:aprslocus/tnc_framing.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -7,9 +7,9 @@ import 'k10_aprs_cps.dart';
 import 'k10_aprs_history.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_tx.dart';
-import 'kiss.dart' show Ax25;
-import 'net/tnc.dart';
-import 'tnc_framing.dart';
+import '../../kiss.dart' show Ax25;
+import '../../net/tnc.dart';
+import '../../tnc_framing.dart';
 
 class K10Config {
   bool enabled;

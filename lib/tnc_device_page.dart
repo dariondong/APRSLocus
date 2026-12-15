@@ -9,7 +9,7 @@ import 'net/tnc.dart';
 import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'tnc.dart';
+import 'device/tnc.dart';
 import 'tnc_framing.dart';
 import 'ui/widgets/widgets.dart';
 

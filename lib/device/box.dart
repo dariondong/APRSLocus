@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'net/tnc.dart';
+import '../net/tnc.dart';
 
 
 class BoxStatus {

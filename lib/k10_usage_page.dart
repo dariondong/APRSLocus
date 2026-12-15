@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'k10_aprs_cps.dart';
-import 'k10_aprs_settings.dart';
+import 'device/k10/k10_aprs_cps.dart';
+import 'device/k10/k10_aprs_settings.dart';
 import 'k10_aprs_settings_page.dart';
 import 'models.dart';
 import 'ui/widgets/settings_widgets.dart';

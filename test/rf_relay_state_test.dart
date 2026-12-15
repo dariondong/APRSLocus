@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:aprslocus/audio.dart';
+import 'package:aprslocus/device/audio.dart';
 import 'package:aprslocus/afsk.dart' show Hdlc;
 import 'package:aprslocus/consent.dart';
 import 'package:aprslocus/device_page.dart';
-import 'package:aprslocus/k10.dart';
-import 'package:aprslocus/k10_aprs_settings.dart';
+import 'package:aprslocus/device/k10/k10.dart';
+import 'package:aprslocus/device/k10/k10_aprs_settings.dart';
 import 'package:aprslocus/k10_usage_page.dart';
 import 'package:aprslocus/kiss.dart';
 import 'package:aprslocus/messages_page.dart';
@@ -14,7 +14,7 @@ import 'package:aprslocus/models.dart';
 import 'package:aprslocus/net/tnc.dart' show TncDevice;
 import 'package:aprslocus/rf_relay.dart';
 import 'package:aprslocus/state.dart';
-import 'package:aprslocus/tnc.dart';
+import 'package:aprslocus/device/tnc.dart';
 import 'package:aprslocus/ui/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

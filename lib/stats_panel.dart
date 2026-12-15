@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'aprs_device.dart';
+import 'device/aprs_device.dart';
 import 'l10n/app_localizations.dart';
 import 'models.dart';
 import 'state.dart';

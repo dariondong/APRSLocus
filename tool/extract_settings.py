@@ -104,11 +104,11 @@ CONST_FILES = ['lib/aprsnetcn.dart', 'lib/net/aprs_base.dart']
 
 CONFIG_FILES = [
     'lib/state.dart',
-    'lib/tnc.dart',
-    'lib/audio.dart',
+    'lib/device/tnc.dart',
+    'lib/device/audio.dart',
     'lib/afsk.dart',
     'lib/translate.dart',
-    'lib/pkwdwpl.dart',
+    'lib/device/pkwdwpl.dart',
     'lib/services.dart',
 ]
 

@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:aprslocus/k10.dart';
+import 'package:aprslocus/device/k10/k10.dart';
 import 'package:aprslocus/kiss.dart';
 import 'package:aprslocus/net/tnc.dart';
 import 'package:aprslocus/net/tnc_io.dart' show TncAutoTransport;

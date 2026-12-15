@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'afsk.dart';
-import 'audio.dart';
+import 'device/audio.dart';
 import 'kiss.dart';
 import 'l10n/app_localizations.dart';
 import 'net/audio_file.dart';
