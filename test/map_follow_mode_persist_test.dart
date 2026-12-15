@@ -1,13 +1,3 @@
-/// 地图「锁定地图中心」三态「能记忆」的回归测试。
-///
-/// 用户要求：「地图航向锁定选择每次启动后都会重置，不能保持上次选择」。这一档
-/// 原来只活在地图页的 State 字段里（`int _followMode = 0`），冷启动就回到「关」。
-///
-/// 为什么钉在 CI：这类错**编译能过、analyze 也全绿**，只表现成「怎么又回到不锁了」。
-/// 另外两条同样哑的错也一并钉住：
-///   * 只有 0/1/2 三档，脏值（改坏偏好 / 旧版写进去的数）必须夹回合法范围，
-///     否则 _followMode 会变成一个既非「关」也非「航向朝上」的第三态；
-///   * 选 2（航向朝上）之后重启仍要是 2 —— 掉成 1 看起来像「航向跟随坏了」。
 library;
 
 import 'package:aprslocus/state.dart';
@@ -18,7 +8,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 构造函数里的 `_loadPrefs` 是异步的：不等它落地，会被它覆盖。
   Future<AppState> fresh() async {
     final st = AppState();
     await Future<void>.delayed(const Duration(milliseconds: 20));

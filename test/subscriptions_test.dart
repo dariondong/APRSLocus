@@ -41,7 +41,6 @@ void main() {
           isTrue);
       expect(subMatches(r, pkt('BG7LZQ-9>APRS,WIDE2-1:!3905.45N/07223.83W-')),
           isFalse);
-      // 只发不收的本机报文没有路径，不该命中任何中继
       expect(subMatches(r, pkt('BG7LZQ-9>APRS:!3905.45N/07223.83W-')), isFalse);
     });
 
@@ -69,7 +68,6 @@ void main() {
       expect(subPathOf('A>APRS:body'), isEmpty);
     });
 
-    // ── 身份与报文种类（2.1.36）──
     test('台站口径默认只看它自己发的，路径里出现它不算', () {
       final r = SubRule(id: 'a', kind: SubKind.station, value: 'BH6RIZ-6');
       expect(r.asSource, isTrue);
@@ -85,7 +83,6 @@ void main() {
       expect(r.asPath, isTrue);
       final relayed = pkt('BG7LZQ-9>APRS,BH6RIZ-6*:!3905.45N/07223.83W-');
       expect(subMatch(r, relayed), SubRole.path);
-      // 它自己发的也认得出来（两个身份都打开时）
       r.asSource = true;
       expect(subMatch(r, pkt('x>APRS:', src: 'BH6RIZ-6')), SubRole.source);
     });
@@ -147,7 +144,6 @@ void main() {
     expect(back.hits.first.role, SubRole.source);
     expect(back.hits.first.packet, 'message');
     expect(back.rules[1].packet, SubPacket.message);
-    // 老存档没有这两个字段：按口径默认值读回来
     final old = decodeSubscriptions(
         '{"rules":[{"id":"o","kind":"digi","value":"BH6RIZ-6"}],"hits":[]}');
     expect(old.rules.single.asSource, isFalse);

@@ -1,8 +1,3 @@
-/// GPS 采样间隔「能选、能记住、真能到原生」的回归测试。
-///
-/// 用户要求：「定位上报，用户可自调 GPS 采样率」。这条链有三段 —— 偏好 → 定位服务
-/// → 原生 `requestLocationUpdates`。少任何一段的表现都是「设置里能选，实际还是 1 秒」，
-/// 编译与 analyze 都过得去，界面上也看不出来，所以钉在这里。
 library;
 
 import 'package:aprslocus/state.dart';
@@ -13,7 +8,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 构造函数里的 `_loadPrefs` 是异步的：不等它落地，会被它覆盖。
   Future<AppState> fresh() async {
     final st = AppState();
     await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -41,7 +35,7 @@ void main() {
   test('档位之外的值不认，保留原来的那一档', () async {
     final st = await fresh();
     st.setGpsIntervalSec(5);
-    st.setGpsIntervalSec(7); // 不在 gpsSampleChoices 里
+    st.setGpsIntervalSec(7);
     st.setGpsIntervalSec(0);
     expect(st.gpsIntervalSec, 5);
     expect(st.loc.samplingMs, 5000);

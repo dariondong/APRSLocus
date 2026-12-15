@@ -1,4 +1,3 @@
-// 会话配置校验回归（对应 mod 的 Ic705RxSessionConfigTest）
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/net/icom_lan_protocol.dart' show IcomLanCivCommands;
 import 'package:aprslocus/net/icom_lan_rx_session_types.dart';

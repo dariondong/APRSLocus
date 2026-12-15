@@ -4,10 +4,6 @@ import '../lib/models.dart';
 import '../lib/onair.dart';
 import '../lib/satellite.dart';
 
-/// On-Air Friends 的纯逻辑：编码 / 解析 / 频率归一 / 挑在线友台。
-///
-/// 编码已改用 APRS 的 **AFRS / QSY 标准**（`145.500MHz`），不再用私有的
-/// `OAF:` 标记；旧标记仍能解析（兼容已经在网上跑的老报文）。
 void main() {
   group('On-Air 编码（AFRS / QSY 标准）', () {
     test('往返一致', () {
@@ -89,7 +85,7 @@ void main() {
       final info = OnAirInfo.decode('146.82 MHz T107 AARC Repeater');
       expect(info, isNotNull);
       expect(info!.freq, '146.820');
-      expect(info.mode, 'FM'); // AFRS 没有模式字段，默认话音
+      expect(info.mode, 'FM');
       expect(info.tone, 'T107');
       expect(info.extra, 'AARC Repeater');
     });
@@ -233,9 +229,7 @@ void main() {
             now.subtract(const Duration(minutes: 1))),
         station('BG5CCC-7', '145.500MHz FM GP 5W',
             now.subtract(const Duration(minutes: 5))),
-        // 没开
         station('BA4XYZ-9', '周末在山上', now.subtract(const Duration(minutes: 2))),
-        // 过期
         station('BD3QID-6', '439.600MHz USB',
             now.subtract(const Duration(minutes: 40))),
       ];

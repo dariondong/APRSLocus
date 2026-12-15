@@ -1,7 +1,3 @@
-/// 省电模式的回归测试：采样间隔的换算、落盘，以及低电量提醒的台阶。
-///
-/// 两件事都不写在这一层就看不出来：省电开了但采样还是 1 秒（省了个寂寞），
-/// 或者电量在 19% 上下浮时一直弹提醒（会被当成骚扰）。所以钉在这里。
 library;
 
 import 'package:aprslocus/state.dart';
@@ -97,7 +93,7 @@ void main() {
     expect(hits, [15], reason: '已经开着省电模式就没什么可劝的了');
 
     st.setPowerSave(false);
-    st.debugBattery(30, charging: false); // 回升：清零已提醒档
+    st.debugBattery(30, charging: false);
     st.debugBattery(19, charging: false);
     expect(hits, [15, 19], reason: '电量回升再掉下来，应该重新提醒');
   });

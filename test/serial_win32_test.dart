@@ -1,12 +1,6 @@
 import 'package:aprslocus/net/serial_win32.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// ─── Windows 串口的纯逻辑部分（不碰 kernel32，Linux CI 也能跑）───
-///
-/// 真正的 CreateFile/ReadFile 只能在 Windows 上跑；这里钉住两件最容易写错、
-/// 且错法很隐蔽的事：
-///   1. COM10 及以上必须写成 `\\.\COM10`，裸 `COM10` 会被当相对路径；
-///   2. 错误码要翻译成人话 —— 用户只看到「连接失败」时，唯一线索就是这行。
 void main() {
   group('COM 路径规范化', () {
     test('裸 COM 名补上设备命名空间前缀', () {

@@ -3,12 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/utils/coord.dart';
 import 'package:aprslocus/utils/map_math.dart';
 
-/// 百度瓦片/投影的数学回归。
-///
-/// 期望值来自权威参考实现（tile-lnglat-transform，从百度官方 JS API 提取并校对）：
-///   BD-09 (113.3964152, 23.0581857) @ level 15
-///     → 平面点 (12623368.55, 2622170.64)
-///     → 瓦片 (6163, 1280)、像素 (193, 91)
 void main() {
   test('百度平面点与瓦片编号（官方参考向量）', () {
     final p = BaiduPlane.lngLatToPoint(113.3964152, 23.0581857);
@@ -17,8 +11,7 @@ void main() {
     expect((p.$2 - 2622170.64).abs() < 1.0, isTrue,
         reason: 'pointY=${p.$2}');
 
-    // 百度：tile = floor(point * 2^(level-18) / 256)
-    final unit = 1 << (18 - 15); // 8
+    final unit = 1 << (18 - 15);
     final tileX = (p.$1 / unit / 256).floor();
     final tileY = (p.$2 / unit / 256).floor();
     expect(tileX, 6163);
@@ -42,7 +35,6 @@ void main() {
     const lng = 121.4737;
     final px = proj.latLngToPx(lat, lng, 15);
     final back = proj.pxToLatLng(px, 15);
-    // 容差 ~1e-4°（≈11m）：百度多项式反解 + Gcj 近似反解都会引入 ~1e-5° 误差
     expect((back.$1 - lat).abs() < 1e-4, isTrue, reason: 'lat=${back.$1}');
     expect((back.$2 - lng).abs() < 1e-4, isTrue, reason: 'lng=${back.$2}');
   });
@@ -58,7 +50,6 @@ void main() {
     expect(col, inInclusiveRange(0, (1 << z) - 1));
     expect(row, inInclusiveRange(0, (1 << z) - 1));
 
-    // zoom 从 z 到 z+1 时世界像素翻倍（否则跨级会跳变）
     final a = proj.latLngToPx(lat, lng, z);
     final b = proj.latLngToPx(lat, lng, z + 1);
     expect((b.dx - a.dx * 2).abs() < 1e-6, isTrue, reason: '${b.dx} vs ${a.dx * 2}');
@@ -68,7 +59,6 @@ void main() {
   test('tileUrl 把「上层列/行」正确还原成百度瓦片编号', () {
     const z = 15;
     final half = 1 << (z - 1);
-    // 上层列/行 ↔ 百度瓦片：col = bx + half，row = half - 1 - by
     final url = tileUrl(MapType.baidu, 6163 + half, half - 1 - 1280, z);
     expect(url.contains('x=6163'), isTrue, reason: url);
     expect(url.contains('y=1280'), isTrue, reason: url);
@@ -80,10 +70,8 @@ void main() {
   });
 
   test('WGS→BD09 走 GCJ 中间步（国内偏移落在合理范围）', () {
-    // 上海 WGS：BD-09 与 WGS 的差通常在数百米量级
     final bd = Bd09.wgsToBd09(31.2304, 121.4737);
     final back = Bd09.bd09ToWgs(bd.$1, bd.$2);
-    // Gcj 的反解是近似（2x−g），容差放到 1e-4°（≈11m）
     expect((back.$1 - 31.2304).abs() < 1e-4, isTrue);
     expect((back.$2 - 121.4737).abs() < 1e-4, isTrue);
   });

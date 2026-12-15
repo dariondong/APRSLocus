@@ -11,12 +11,6 @@ import 'package:aprslocus/theme.dart';
 import 'package:aprslocus/theme_icons.dart';
 import 'package:aprslocus/theme_text.dart';
 
-/// 主题功能的回归测试。
-///
-/// 重点不在「改颜色能不能生效」（那是肉眼可见的），而在这三件**看不见**的事：
-/// - 白名单：主题文件是用户可见可编辑的文本，越界的项必须被丢弃而不是应用；
-/// - 回退：图标名不认识、颜色解析失败、schema 更高，都不能让界面坏掉；
-/// - 内置标记不可由文件授予（否则一份文件就能造出「不可删除」的主题）。
 void main() {
   group('颜色解析', () {
     test('接受 6 位与 8 位十六进制，带不带 # 都行', () {
@@ -245,7 +239,6 @@ void main() {
   group('ThemeController', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
-      // 每个用例先把控制器恢复成「只有内置预设」的状态，避免用例互相影响
       ThemeController.instance.load(await SharedPreferences.getInstance());
       for (final t in ThemeController.instance.userThemes.toList()) {
         ThemeController.instance.remove(t.id);
@@ -272,7 +265,6 @@ void main() {
       tc.upsert(t);
       expect(tc.byId('u9')!.colors['primary'], 'FF0000');
 
-      // 删掉正在用的主题 → 回到默认，不留「指向空气」的激活项
       tc.remove('u9');
       expect(tc.userThemes, isEmpty);
       expect(tc.active.id, 'builtin:default');
@@ -286,8 +278,6 @@ void main() {
       tc.remove(preset.id);
       expect(tc.all.length, n0, reason: '内置预设不该被删除');
 
-      // 把预设对象直接交给 upsert：它既不会改到预设本身（预设仍然内置），
-      // 也不会因为 id 撞车而被遮蔽 —— 而是变成一个新 id 的用户主题。
       final copy = preset.copy()..name = '副本';
       tc.upsert(copy);
       expect(copy.id == preset.id, isFalse);
@@ -320,11 +310,9 @@ void main() {
       tc.upsert(AppTheme(
         id: 'u13',
         name: 't',
-        // 绕过 fromJson 直接塞进来（模拟「别处构造了 AppTheme」）
         colors: {'notAToken': 'FF0000'},
       ));
       tc.setActive('u13');
-      // 不抛异常，且不因为一个不存在的令牌就改动任何真实配色
       tc.applyColors(isDark: false, legacyPrimary: null);
       final before = C.bg;
       tc.applyColors(isDark: false, legacyPrimary: null);
@@ -355,7 +343,6 @@ void main() {
       expect(t!.colors['primary'], 'DB2777');
       expect(t.textOf('map'), '地图');
       expect(t.radius, 20);
-      // 包**不含**内置预设：否则对方导入一次就平白多出 6 个重复主题
       expect(back.themes.length, 1);
       expect(back.byId('builtin:default'), isNull);
     });
@@ -375,7 +362,6 @@ void main() {
       tc.setActive('u12');
       await tc.saveTo(p);
 
-      // 模拟重启：清掉内存里的用户主题再 load
       tc.remove('u12');
       tc.setActive('builtin:default');
       await tc.load(p);
@@ -396,8 +382,6 @@ void main() {
 
   group('文案覆写口（Tx）', () {
     test('白名单里每个键在 Tx.byKey 里都有分支（漏了会直接显示键名）', () {
-      // 这是很容易漏、且**不会报错**的一处：byKey 的 switch 少一个分支时，
-      // 界面不会崩，只会把 'radioCat' 这种内部键名当成文案显示出来。
       final tx = Tx(AppLocalizationsZh());
       for (final k in kThemeTextKeys) {
         expect(tx.byKey(k), isNot(k), reason: 'Tx.byKey 缺少分支：$k');
@@ -415,7 +399,6 @@ void main() {
       ));
       ThemeController.instance.setActive('u20');
       expect(Tx(zh).byKey('map'), '我的地图');
-      // 没覆写的那些仍然回退 l10n
       expect(Tx(zh).byKey('stations'), zh.stations);
     });
   });
@@ -448,12 +431,11 @@ void main() {
     });
 
     test('认不出的引用整个丢掉，不留「有背景但画不出来」的状态', () {
-      // 路径穿越 / 未知前缀 / 空串 都不该被接受
       for (final bad in [
         'file:../../etc/passwd',
         'file:sub/dir.png',
         'http://example.com/a.png',
-        'lib:map_rounded', // 背景只接受文件引用
+        'lib:map_rounded',
         '',
       ]) {
         final warns = <String>[];
@@ -465,7 +447,6 @@ void main() {
     });
 
     test('不透明度与模糊被夹到合法区间', () {
-      // 不透明度上限 0.6 不能放开：再高就直接盖住主题色，文字对比度不再受控
       final hi = AppTheme.fromJson(
           {'id': 'u', 'background': 'file:bg_a.png', 'bgOpacity': 5.0});
       expect(hi!.bgOpacity, kThemeBgOpacityMax);
@@ -481,7 +462,6 @@ void main() {
       final t = AppTheme.fromJson(
           {'id': 'u', 'background': 'file:bg_a.png', 'bgFit': 'whatever'});
       expect(t!.bgFit, 'cover');
-      // 直接构造也一样
       expect(AppTheme(id: 'u', name: 'u', bgFit: 'nope').bgFit, 'cover');
     });
 
@@ -507,7 +487,6 @@ void main() {
       expect(c.bgOpacity, 0.5);
       expect(c.bgBlur, 3);
       expect(c.bgFit, 'contain');
-      // 必须是深拷贝：改副本不能影响原对象
       c.background = null;
       expect(t.background, 'file:bg_a.png');
     });
@@ -528,7 +507,6 @@ void main() {
       tc.upsert(AppTheme(
         id: 'u-bg-missing',
         name: 'bg',
-        // 这个文件在本机并不存在：渲染路径必须**优雅回退**
         background: 'file:bg_deadbeef.png',
       ));
       tc.setActive('u-bg-missing');
@@ -551,9 +529,7 @@ void main() {
       tc.setActive('u-bg2');
       tc.applyColors(isDark: false, legacyPrimary: null);
       expect(C.hasBackground, isTrue);
-      // 有背景图时页面底色必须透（否则背景被不透明底色整个盖住）
       expect(C.pageFill, const Color(0x00000000));
-      // 卡片表面半透明，但仍保留大部分遮盖力
       expect(C.surfaceFill.a, greaterThan(0.5));
       expect(C.surfaceFill.a, lessThan(1.0));
 
@@ -575,7 +551,6 @@ void main() {
       });
       final packed = attachImages(base, {'bg_a.png': 'QUJD'});
       expect(embeddedImages(packed), {'bg_a.png': 'QUJD'});
-      // 原来的内容一个都不能丢
       final b = parseThemeJson(packed);
       expect(b.themes.first.background, 'file:bg_a.png');
     });
@@ -742,7 +717,6 @@ void main() {
           {'id': 'u', 'density': 'ultra-tight', 'font': 'comic-sans'})!;
       expect(t.density, 'normal');
       expect(t.font, 'default');
-      // 直接构造也一样
       final t2 = AppTheme(id: 'u', name: 'u', density: 'x', font: 'y');
       expect(t2.density, 'normal');
       expect(t2.font, 'default');
@@ -846,7 +820,6 @@ void main() {
       tc.applyColors(isDark: false, legacyPrimary: null);
       expect(C.uniformAccent, isTrue);
       expect(C.accentFrom, const Color(0xFF16A34A));
-      // 没开启统一时，界面用的仍是各卡片原本的配色
       tc.upsert(AppTheme(id: 'u-nouni', name: 'u'));
       tc.setActive('u-nouni');
       tc.applyColors(isDark: false, legacyPrimary: null);

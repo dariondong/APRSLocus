@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/sat_transponders.dart';
 import 'package:aprslocus/satellite.dart';
 
-/// 一个真实 TLE（ISS，2026-11-21 历元）。放在这里当固定样本：过境时间可以由
-/// 它复算，不会因为今天抓的是哪份星历而漂。
 const _issL1 =
     '1 25544U 98067A   26325.78470666  .00010099  00000+0  18759-3 0  9993';
 const _issL2 =
@@ -82,7 +80,6 @@ SO-50
       for (var i = 1; i < list.length; i++) {
         expect(list[i].aos.isAfter(list[i - 1].los), isTrue);
       }
-      // 第一个就是「下一次」，两处口径必须一致
       final one = nextPass(t, 23.13, 113.26, from: from)!;
       expect(list.first.aos, one.aos);
       expect(list.first.tca, one.tca);
@@ -107,7 +104,6 @@ SO-50
       expect(list.length, greaterThan(2));
       for (final p in list) {
         expect(p.duration.inSeconds, greaterThan(60));
-        // 修 LOS 二分方向之前，这里会停在 11°+，接着被当成新的过境。
         expect(elevationDeg(t, 23.13, 113.26, p.los), lessThan(10.5));
       }
       for (var i = 1; i < list.length; i++) {
@@ -128,7 +124,6 @@ SO-50
       expect(track.last.at, p.los);
       for (final q in track) {
         expect(q.azimuthDeg, inInclusiveRange(0, 360));
-        // 过境窗口按 0° 地平算，端点采样可能略低于 0°。
         expect(q.elevationDeg, greaterThanOrEqualTo(-2));
       }
       expect(
@@ -193,7 +188,7 @@ SO-50
       expect(look.azimuthDeg, inInclusiveRange(0, 360));
       expect(look.rangeKm, greaterThan(300));
       expect(look.rangeKm, lessThan(20000));
-      expect(look.rangeRateKmS.abs(), lessThan(8)); // 低轨上限约 7.5 km/s
+      expect(look.rangeRateKmS.abs(), lessThan(8));
     });
 
     test('多普勒符号：接近为正、远离为负', () {

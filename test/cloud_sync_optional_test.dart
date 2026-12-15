@@ -1,10 +1,3 @@
-/// 云同步是可选模块（用户：「这不是必须项 所以你要确保可分离性」）。
-///
-/// 钉住四件事：
-///   * 模块关掉 / 精简模式下，手动与自动同步都不再发请求；
-///   * 「同步内容」里关掉消息或轨迹，那一路直接跳过，不报错；
-///   * 自动间隔只认三档，脏值写不进去；
-///   * 模块 id 是写进偏好的字符串，改了等于把所有人的开关重置。
 library;
 
 import 'package:aprslocus/cloud_sync.dart';
@@ -17,7 +10,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 构造函数里的 `_loadPrefs` 是异步的：不等它落地，会被它覆盖。
   Future<AppState> fresh() async {
     final st = AppState();
     await Future<void>.delayed(const Duration(milliseconds: 20));

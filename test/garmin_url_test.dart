@@ -4,19 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/garmin.dart';
 
-/// 佳明 LiveTrack 链接识别 + 解析的回归。
-///
-/// ── 为什么国区（中国大陆）必须单独钉住 ──
-/// 佳明的账号体系分**国际区**与**国区**两套服务器：国际区的分享页在
-/// `livetrack.garmin.com`，国区在 `livetrack.garmin.cn`。只认 `.com` 的老代码，
-/// 对国区用户是**静默无效**：点完分享，界面上只是「没有找到 LiveTrack 链接」，
-/// 完全看不出是「链接的域名不在白名单里」这件事。
-///
-/// 这里同时钉住三条容易被改回去的路：
-///   * `.cn` 长链（国区 App 分享出来的正牌形态）；
-///   * **没有 scheme** 的国区链接（聊天窗口里复制出来常常没有 `https://`）；
-///   * 「整篇文档找 trackPoints」的兜底（国区/老版分享页不是 Next.js 的
-///     `self.__next_f.push` 形态 —— 只有那条路的话就会「页面上有点、应用里一个都没有」）。
 void main() {
   const uuid = '1debb03f-2acd-48b0-a8c9-2ba613bfcb3c';
   const token = '5B72E4867D3AE6EB4B3D11F612044D8';
@@ -81,8 +68,6 @@ void main() {
         '"altitude":32.8,"speedMetersPerSec":3.5,"heartRateBeatsPerMin":128}';
 
     test('Next.js 流式块（国际区现有形态，防回归）', () {
-      // 流式块里的负载是**再转义一层**的 JSON 字符串，手工拼很容易少转义一层
-      // （jsonDecode 失败 → 一个点都解析不出来）。这里用 jsonEncode 拼，保证合法。
       final inner = '{"trackPoints":[$point]}';
       final doc = '<script>self.__next_f.push([1,${jsonEncode(inner)}])</script>';
       final pts = parseTrackPoints(doc);

@@ -2,14 +2,6 @@ import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// ─── 聊天「常用文本」的存储与清洗 ───
-///
-/// 常用文本是**用户数据**：存坏了不会报错，只会表现成「加进去的句子变样了」
-/// 或「重启后没了」。这里钉住四件事：
-///   1. 默认只有一条 `73`（不往界面里塞写死的中文例句）；
-///   2. 加的时候 trim / 去重 / 按 67 字符截断 / 条数上限；
-///   3. 删只删指定的那一条；
-///   4. 从偏好读回来时同样清洗（旧版本/手改过的数据不能把界面撑坏）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));

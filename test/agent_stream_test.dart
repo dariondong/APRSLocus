@@ -2,11 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/agent_stream.dart';
 
-/// 智能体流式（SSE）解析的回归测试。
-///
-/// 这一层用模拟数据测而不是连真后端：流的坑都在「分片怎么拼」上 ——
-/// `tool_calls` 的 id/name/arguments 是**分几片**来的，真实请求里要复现
-/// 「半个 JSON 参数被 TCP 切开」几乎只能靠运气。这里把每个已知形状钉死。
 void main() {
   String delta(String payload) => 'data: $payload';
 
@@ -108,14 +103,13 @@ void main() {
 
     test('后端忽略 stream:true 时（回一整段普通 JSON）识别为「空流」', () {
       final a = AgentStreamAssembler();
-      // 普通响应的 JSON 是多行的 —— 这正是它「一行也解析不出内容」的原因。
       for (final line in const [
         '{"id":"chatcmpl-1",',
         ' "choices":[{"message":{"role":"assistant","content":"hi"}}]}',
       ]) {
         a.feed(line);
       }
-      expect(a.isEmpty, isTrue); // 上层据此退回非流式
+      expect(a.isEmpty, isTrue);
       expect(a.error, isNull);
     });
 

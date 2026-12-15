@@ -26,7 +26,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/k10_transport.dart';
 
-/// 原厂 Android CPS 的应答模拟。每条请求同时核对帧 CRC、长度、会话和 NOR 范围。
 class _CpsRadio extends K10TestTransport {
   _CpsRadio({this.version = '8.01.49', this.password = false, this.usb = false}) {
     onSend = _answer;
@@ -843,7 +842,6 @@ void main() {
         ),
       ),
     );
-    // 卡片进入时异步读取电台配置；给它几拍把结果画出来。
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.byType(Switch).evaluate().isNotEmpty) break;
@@ -1029,7 +1027,7 @@ void main() {
       expect(link.rxFrames, 1);
       expect(radio.writes, isEmpty);
 
-      radio.data[0xF8] = 0x42; // 读取后由机身更改的保留字节。
+      radio.data[0xF8] = 0x42;
       final after = await link.aprsSettings.save(before, {
         K10AprsField.format: '1',
         K10AprsField.source: '1',
@@ -1073,7 +1071,7 @@ void main() {
       final link = K10Link(transport: radio);
       await link.connect(k10TestRadio);
       final before = await link.aprsSettings.read();
-      radio.data[0x23] = 1; // 机身修改周期高字节，App 草稿修改低字节。
+      radio.data[0x23] = 1;
       await expectLater(
         link.aprsSettings.save(before, {K10AprsField.interval: '30'}),
         throwsA(K10AprsFailure.conflict),

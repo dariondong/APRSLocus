@@ -1,13 +1,3 @@
-/// APRSlocusBOX（小盒子）链路回归测试。
-///
-/// 这条链路线上是**明文行**（`CFG k=v` / `EVT …` / `OK`），所以测试的重点
-/// 不是编解码数学，而是**协议约定**：
-///   1. 断行：盒子 println 出的是 `\r\n`，`\n` 与 `\r` 都得当行尾；
-///   2. `CFG key=value` 回读进配置表；密码回的 `***` **原样保留**，
-///      不能被当成内容（否则用户一点保存就把密码改成三个星号）；
-///   3. `EVT` 分类计数（TX/BEACON/RXMSG/ACK/ERR）与「最近事件」；
-///   4. `POS` 的**参数顺序不能跳**：固件用 sscanf 顺序解析、靠个数判断有没有
-///      后一项，所以「没有高度却发速度」会被当成「高度=速度」。
 library;
 
 import 'dart:typed_data';
@@ -18,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aprslocus/device/box.dart';
 import 'package:aprslocus/net/tnc_base.dart';
 
-/// 假传输：把字节喂给链路，并**记下**链路写出去的每一行。
 class _FakeTransport implements TncTransport {
   final List<String> sent = [];
 
@@ -43,7 +32,6 @@ class _FakeTransport implements TncTransport {
   @override
   Future<bool> get supported async => true;
 
-  /// 线路 → 链路
   void feed(String text) => onBytes?.call(Uint8List.fromList(text.codeUnits));
 
   void feedBytes(List<int> b) => onBytes?.call(b);
@@ -79,8 +67,6 @@ void main() {
     t = _FakeTransport();
     link = BoxLink(transport: t);
     await link.connect(const TncDevice(id: 'AA:BB', name: 'APRSBox'));
-    // 连上会自动回读一次配置（`CFG`）—— 那一条由下面的生命周期用例专门验证，
-    // 其余用例都不该被它干扰。
     t.sent.clear();
   });
 

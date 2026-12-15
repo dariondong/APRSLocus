@@ -9,15 +9,6 @@ import 'package:aprslocus/models.dart';
 import 'package:aprslocus/state.dart';
 import 'package:aprslocus/strategy_map.dart';
 
-/// 智能体「工具层」的回归测试。
-///
-/// 这一层是**模型与 AppState 之间唯一的写入通道**：模型说了改设置、发消息，
-/// 真正落地的就是这里。几类错误在 analyze / 编译下全绿，只有真机点到才发现，
-/// 所以在这里钉死：
-/// - 权限闸门（没授权不许发消息 / 不许改设置）；
-/// - 参数校验（越界值必须被拒，而不是静默写进 state）；
-/// - 参数类型（字符串 "30" 与 int 30 都应接受）；
-/// - `_val` 的 null 归一（没传的字段不能变成字符串 "null"）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
@@ -46,7 +37,6 @@ void main() {
           .map((t) => t['function']['name'])
           .toSet();
       expect(names.any((n) => '$n'.startsWith('send_')), isFalse);
-      // 只读工具仍在
       expect(names, contains('get_app_state'));
 
       final withSend = agentToolSchemas(allowSend: true)
@@ -63,7 +53,6 @@ void main() {
           .toSet();
       expect(names(net: false), isNot(contains('http_request')));
       expect(names(net: true), contains('http_request'));
-      // 即使 schema 被绕过，执行层闸门也要拒绝。
       final r = await run(
           AppState(), 'http_request', {'url': 'https://example.com'},
           allowedNetwork: false);
@@ -141,8 +130,6 @@ void main() {
   group('参数提取（_val 的 null 归一）', () {
     test('缺少 focus_call 时不会拿 "NULL" 去搜台站', () async {
       final st = AppState();
-      // 没传 focus_call：若 _val 把 null 变成 "null"，这里会去搜 "NULL" 并
-      // 报「Station NULL not found」，而不是正常切到 map 页。
       final r = await run(st, 'navigate', {'screen': 'map'});
       expect(r.text, isNot(contains('not found')));
       expect(r.text, isNot(contains('ERROR')));
@@ -259,7 +246,6 @@ void main() {
               (await run(st, 'read_messages', {'query': 'alpha'})).text)
           as Map;
       expect((kw['messages'] as List).length, 1);
-      // 关键字过滤不代表「读完了」，不能顺手清未读。
       expect(kw['marked_read'], isFalse);
 
       final time = jsonDecodeSafe((await run(st, 'read_messages', {
@@ -294,7 +280,6 @@ void main() {
       expect(created.text, isNot(contains('ERROR')));
       final t = AgentService.instance.tasks.single;
       expect(t.trigger, AgentTaskTrigger.message);
-      // 消息触发型没有「下一次时刻」，也就不会被定时轮询当成到期任务。
       expect(t.nextRun, isNull);
       expect(AgentService.instance.dueTasks(DateTime(2030)), isEmpty);
 
@@ -317,15 +302,12 @@ void main() {
               trigger: AgentTaskTrigger.timer,
               intervalMinutes: 5),
         ]);
-      // 关掉自动回复：消息任务**仍**应被选出（BG7LZQ-2 报告的核心回归点 ——
-      // 旧实现把它挂在 canAutoReply 上，默认关时静默永不触发）。
       svc.config.autoReply = false;
       expect(svc.canAutoReply(DateTime(2026, 1, 1, 12, 0)), isFalse);
       expect(
         svc.messageTasks().map((t) => t.id).toList(),
         ['m1', 'm2'],
       );
-      // 禁用的消息任务不选。
       svc.tasks[1].enabled = false;
       expect(svc.messageTasks().map((t) => t.id).toList(), ['m1']);
       svc.tasks.clear();
@@ -342,8 +324,6 @@ void main() {
             enabled: true));
       expect(svc.tasks.single.lastRun, isNull);
       await svc.touchTaskRun('m9');
-      // 关键：last_run 有值（用户据此判定「跑过了」），且任务仍启用
-      // —— markTaskRun 会因 recurring==false 把它永久关掉，故不能复用。
       expect(svc.tasks.single.lastRun, isNotNull);
       expect(svc.tasks.single.enabled, isTrue);
       svc.tasks.clear();
@@ -353,12 +333,10 @@ void main() {
       final svc = AgentService.instance;
       final a = svc.load();
       final b = svc.load();
-      // 幂等：并发的两个调用拿到同一个 Future，不会各自读一遍盘、
-      // 也不会第二个调用提前返回去跑空数据（冷启动丢消息任务的根因）。
       expect(identical(a, b), isTrue);
       await a;
       expect(svc.loaded, isTrue);
-      expect(identical(svc.load(), a), isTrue); // 之后再调用仍是同一份
+      expect(identical(svc.load(), a), isTrue);
     });
 
     test('create_task 未给 trigger 仍按定时处理（兼容旧行为）', () async {
@@ -438,7 +416,6 @@ void main() {
       expect(st.chatGroups.length, 1);
       final g = st.chatGroups.single;
       expect(g.name, '测试群');
-      // 成员统一大写，群主自动 joined
       expect(g.memberStatus.containsKey('BG1AAA'), isTrue);
       expect(g.memberStatus.containsKey('BG2BBB'), isTrue);
       expect(g.owner, g.owner.toUpperCase());
@@ -504,7 +481,6 @@ void main() {
       expect(back.trigger, AgentTaskTrigger.timer);
       expect(back.intervalMinutes, 15);
       expect(back.lastRun, t.lastRun);
-      // 空 prompt 的任务被丢弃（避免历史脏数据造出空转任务）。
       expect(AgentTask.fromJson({'id': 'x', 'prompt': '  '}), isNull);
     });
 
@@ -516,7 +492,6 @@ void main() {
       );
       final back = AgentTask.fromJson(jsonDecode(jsonEncode(t.toJson())))!;
       expect(back.trigger, AgentTaskTrigger.message);
-      // 老数据没有 trigger 字段 → 回退为定时，行为不变。
       final legacy = AgentTask.fromJson({'id': 't3', 'prompt': 'old'})!;
       expect(legacy.trigger, AgentTaskTrigger.timer);
     });
@@ -530,7 +505,6 @@ void main() {
       svc.config.quietHours = '09:00-17:00';
       expect(svc.inQuietHours(DateTime(2026, 1, 1, 10, 0)), isTrue);
       expect(svc.inQuietHours(DateTime(2026, 1, 1, 18, 0)), isFalse);
-      // 非法格式 → 不视为安静时段（宁可不拦，也不要误拦）。
       svc.config.quietHours = 'nonsense';
       expect(svc.inQuietHours(DateTime(2026, 1, 1, 10, 0)), isFalse);
       svc.config.quietHours = '';
@@ -546,7 +520,6 @@ void main() {
       expect(t.nextRun, DateTime(2026, 1, 1, 0, 10));
       expect(t.dueTasksProbe(DateTime(2026, 1, 1, 0, 5)), isFalse);
       expect(t.dueTasksProbe(DateTime(2026, 1, 1, 0, 11)), isTrue);
-      // 只跑一次的任务：跑过 lastRun 后不再触发。
       final once = AgentTask(
         id: 't2',
         prompt: 'ping',
@@ -569,7 +542,7 @@ void main() {
 
       final bad = await run(st, 'set_connection_server', {'port': 70000});
       expect(bad.text, contains('port'));
-      expect(st.aprs.port, 14580); // 越界不写入
+      expect(st.aprs.port, 14580);
     });
 
     test('set_connection_source 启停来源；不允许关掉最后一个', () async {
@@ -581,7 +554,6 @@ void main() {
           {'source': 'aprsis', 'enabled': false});
       expect(st.aprsIsOn, isFalse);
 
-      // tnc 是仅剩的来源，不能再关
       final last = await run(st, 'set_connection_source',
           {'source': 'tnc', 'enabled': false});
       expect(last.text, contains('At least one'));
@@ -647,7 +619,6 @@ void main() {
       final t = AgentService.instance.tasks.single;
       expect(t.runAt, when);
       expect(t.recurring, isFalse);
-      // 还没到点，不应被当作到期任务。
       expect(AgentService.instance.dueTasks(DateTime(2029)), isEmpty);
     });
 
@@ -687,7 +658,7 @@ void main() {
       expect(g['owner'], st.myCall);
       expect(g['is_owner'], isTrue);
       final members = g['members'] as List;
-      expect(members.length, 3); // 群主 + 两位成员
+      expect(members.length, 3);
     });
 
     test('update_group 改名并加/删成员', () async {
@@ -704,7 +675,6 @@ void main() {
       expect(grp.name, 'Renamed');
       expect(grp.allMemberCalls, contains('BG2BBB'));
       expect(grp.allMemberCalls, isNot(contains('BG1AAA')));
-      // 自己不应被移除
       expect(grp.recipients, contains(st.myCall.toUpperCase()));
       expect(g.id, grp.id);
     });
@@ -777,7 +747,7 @@ void main() {
           as Map;
       expect(m['distance_m'], greaterThan(110000));
       expect(m['distance_m'], lessThan(112000));
-      expect(m['initial_bearing_deg'], 90); // 正东
+      expect(m['initial_bearing_deg'], 90);
     });
   });
 
@@ -853,7 +823,6 @@ void main() {
     test('save_memory 去重 / 截断 / list / forget 全链路', () async {
       final svc = AgentService.instance;
       final st = AppState();
-      // 未授权改设置时不该写入。
       final denied = await run(st, 'save_memory', {'text': 'x'},
           allowSettings: false);
       expect(denied.text, contains('Permission denied'));
@@ -861,18 +830,15 @@ void main() {
 
       expect((await run(st, 'save_memory', {'text': '呼号 BG2HCB'})).text,
           contains('saved'));
-      // 相同文本二次写入 = 刷新而非新增。
       expect((await run(st, 'save_memory', {'text': '呼号 BG2HCB'})).text,
           contains('Already'));
       expect(svc.memories.length, 1);
-      // 超长文本被截断，不会无限增长。
       await run(st, 'save_memory', {'text': 'z' * 900});
       expect(svc.memories.last.text.length, 500);
 
       final listed = jsonDecodeSafe((await run(st, 'list_memories', {})).text)
           as List;
       expect(listed.length, 2);
-      // 按文本子串遗忘。
       expect((await run(st, 'forget_memory', {'key': 'BG2HCB'})).text,
           contains('1'));
       expect(svc.memories.length, 1);
@@ -882,7 +848,7 @@ void main() {
 
     test('记忆随配置序列化保留，并在开关关闭时不注入提示', () {
       final c = AgentConfig();
-      expect(c.memoryEnabled, isTrue); // 默认开启
+      expect(c.memoryEnabled, isTrue);
       final j = c.toJson();
       expect(j.containsKey('memoryEnabled'), isTrue);
       final back = AgentConfig.fromJson(j);
@@ -897,7 +863,6 @@ void main() {
       for (var i = 0; i < 5; i++) {
         svc.messages.add(AgentMessage(role: 'user', content: 'm$i'));
       }
-      // 少于保留阈值（16）→ 直接返回 false，不动历史。
       expect(await svc.compressNow(), isFalse);
       expect(svc.messages.length, 5);
     });
@@ -909,21 +874,16 @@ void main() {
       final got = <String>[];
       void agentCb(String s, String t, String? g) => got.add('agent:$s/$t');
       void shellCb(String s, String t, String? g) => got.add('shell:$s/$t');
-      // 智能体先注册（AgentOverlay.initState），外壳后注册（HomePage.initState）
-      // —— 旧实现是单槽 `onNewMessage = f`，外壳这一句会把 agentCb 覆盖掉，
-      // 于是「新消息来了但消息任务不触发」静默发生。
       st.addNewMessageListener(agentCb);
       st.addNewMessageListener(shellCb);
       st.emitNewMessageForTest('BG2HCB', 'hi', null);
       expect(got, containsAll(['agent:BG2HCB/hi', 'shell:BG2HCB/hi']));
 
-      // 外壳重建（切布局/主题）只注销自己，智能体回调仍在。
       st.removeNewMessageListener(shellCb);
       got.clear();
       st.emitNewMessageForTest('BG2HCB', 'yo', null);
       expect(got, ['agent:BG2HCB/yo']);
 
-      // 重复注册不产生重复投递。
       st.addNewMessageListener(agentCb);
       got.clear();
       st.emitNewMessageForTest('BG2HCB', 'dup', null);
@@ -970,7 +930,6 @@ void main() {
       final it = st.strategyOf(g.groupCall).single;
       expect(it.kind, StrategyKind.line);
       expect(it.path.length, 3);
-      // 越界/畸形点一律拒绝，不静默落一半。
       final bad = await run(st, 'strategy_add_line',
           {'group': 'Team', 'points': '39.9,116.4;999,116.41'});
       expect(bad.text, contains('ERROR'));
@@ -1002,7 +961,6 @@ void main() {
       final del = await run(st, 'strategy_delete', {'group': 'Team', 'id': id});
       expect(del.text, isNot(contains('ERROR')));
       expect(st.strategyOf(g.groupCall), isEmpty);
-      // 删不存在的 id 要报错，而不是静默成功。
       final again = await run(st, 'strategy_delete', {'group': 'Team', 'id': id});
       expect(again.text, contains('ERROR'));
     });
@@ -1040,7 +998,6 @@ void main() {
   });
 }
 
-/// 测试里不想引 dart:convert 只用一次，包一层返回 null 表示解析失败。
 Object? jsonDecodeSafe(String s) {
   try {
     return jsonDecode(s);

@@ -3,7 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aprslocus/state.dart';
 
-/// APRS 卫星模式：射频路径覆盖 + 设置落盘。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -22,7 +21,6 @@ void main() {
     st.setSatelliteMode(true);
     expect(st.pathFor(AppState.srcTnc), 'APALOC,ARISS');
     expect(st.pathFor(AppState.srcAudio), 'APALOC,ARISS');
-    // 互联网那一条不该被卫星路径污染
     expect(st.pathFor(AppState.srcAprsIs), 'APALOC,TCPIP*');
 
     st.setSatPath('wide1-1');

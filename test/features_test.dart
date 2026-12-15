@@ -1,12 +1,3 @@
-/// 自选模块与精简模式的回归测试。
-///
-/// 这两件事都**不会让编译或 analyze 失败**，错了只表现成「入口怎么又冒出来了」
-/// 或「我调好的模块怎么全丢了」。所以钉在 CI：
-///
-/// * 偏好里存的是「关掉的模块」，默认全开 —— 将来新增模块才不会因为旧偏好里
-///   没有那个 id 而悄悄消失；
-/// * 精简模式**不改写**用户的模块选择，关掉它之后原来的选择原样回来；
-/// * 偏好里的脏 id（模块删掉、文件被改坏）既不该造出幽灵开关，也不该被写回去。
 library;
 
 import 'package:aprslocus/utils/features.dart';
@@ -18,7 +9,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 构造函数里的 `_loadPrefs` 是异步的：不等它落地会被它覆盖。
   Future<AppState> fresh() async {
     final st = AppState();
     await Future<void>.delayed(const Duration(milliseconds: 20));

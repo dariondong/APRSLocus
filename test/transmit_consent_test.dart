@@ -4,23 +4,11 @@ import 'package:aprslocus/terms_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 上传/发射的「单独同意」（用户协议 V2.0 附件一）的行为回归。
-///
-/// 这份协议不是一句「我同意」就完事，它要求四件事同时在代码里成立：
-///   1. 上传/发射功能默认关，开启前必须单独同意（5.1 / 5.3）；
-///   2. 同意按**功能项**记，勾哪项才签哪项（附件一的三个方框）；
-///   3. 撤回与授权在同一层级，撤回后**立即**停止发送新的数据（5.2 / 5.5）；
-///   4. 同意的行为要留日志（时间 + 功能项 + 告知文本版本），日志可单独清除，
-///      清日志不等于撤回（5.4）。
-///
-/// 这个文件把上面四条各钉一遍。最容易漏的是第 3 条 —— 撤回如果只是写进日志、
-/// 而发送口子没读同一份状态，界面显示「已撤回」、报文却照发，且不会报任何错。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 一个刚启动的状态（构造里的 _loadPrefs 是异步的，等它落地）。
   Future<AppState> fresh() async {
     final st = AppState();
     await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -95,7 +83,6 @@ void main() {
       st.beaconEnabled = false;
       st.setBeaconEnabled(true);
 
-      // 只勾「射频发射」——互联网上传那一项没签
       await st.acceptConsent({ConsentScope.rf});
 
       expect(st.hasConsent(ConsentScope.rf), isTrue);
@@ -143,7 +130,7 @@ void main() {
       st.debugSetFreshFix();
       st.beaconEnabled = true;
 
-      st.sendBeacon(); // 没同意：一个字节都不发
+      st.sendBeacon();
       expect(st.packets, isEmpty);
       expect(st.pendingConsent, {ConsentScope.internet},
           reason: '手动上报撞上闸门时要顺势把同意书摆出来');

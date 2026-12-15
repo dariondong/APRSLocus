@@ -1,8 +1,3 @@
-// 本机 rigctld 的命令行：CI 里没有 hamlib，也没有电台，所以这里只验参数。
-//
-// 为什么值得钉：型号编号写错，rigctld 会起来又立刻退出（界面只看到「起不来」）；
-// 串口与波特率漏一个，串口打不开；端口带错，应用连到自己都想不到的地方。
-// 这三样在编译、analyze 里都看不见。
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/net/rig_daemon_base.dart';

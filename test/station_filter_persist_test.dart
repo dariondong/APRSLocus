@@ -1,15 +1,3 @@
-/// 台站筛选「能记忆」的回归测试。
-///
-/// 用户要求：「记住台站筛选」。它原来只活在台站面板的 State 里
-/// （`StationFilter stationFilter` 存在 AppState，但从不落盘），关掉应用就回到
-/// 「全部」—— 下次打开要在几个 chips 之间重新点一遍。
-///
-/// 为什么钉在 CI：这类错**编译能过、analyze 也全绿**，只表现成「怎么又变回全部
-/// 台站了」。另外三条同样哑的错也一并钉住：
-///   * 脏值（改坏偏好文件 / 旧版写进去的档位）不该让面板变成第三种状态，
-///     也不该继续被写回去；
-///   * 设备 / 型号这两个自由字段也要读回来（它们不是固定档位，最容易漏写）；
-///   * 没变化时不该反复写盘。
 library;
 
 import 'package:aprslocus/models.dart';
@@ -21,7 +9,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 构造函数里的 `_loadPrefs` 是异步的：不等它落地，会被它覆盖。
   Future<AppState> fresh() async {
     final st = AppState();
     await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -43,7 +30,7 @@ void main() {
       model: 'FTM-400',
       favoriteOnly: true,
     ));
-    await a.persistNow(); // 保证写入完成（不只是 fire-and-forget）
+    await a.persistNow();
 
     final b = await fresh();
     final f = b.stationFilter;

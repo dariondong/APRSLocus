@@ -1,13 +1,3 @@
-/// 地图图层筛选「能记忆」的回归测试。
-///
-/// 用户要求：「地图筛选也会重置」→ 图层面板里关掉的台站类型（以及「套用台站面板
-/// 筛选」这颗开关）重启后要保持。它们原来都活在地图页的 State / 一个不落盘的字段里。
-///
-/// 为什么钉在 CI：这类错**编译能过、analyze 也全绿**，只表现成「怎么又全显示出来了」。
-/// 另外两条同样哑的错也一并钉住：
-///   * 偏好里存的是类型**名字**，认不出的名字（改名 / 改坏）必须被丢掉，
-///     不能把它当成某个类型悄悄隐藏掉；
-///   * 清掉筛选之后也该落盘 —— 否则重启后旧筛选又回来。
 library;
 
 import 'package:aprslocus/models.dart';
@@ -19,7 +9,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 构造函数里的 `_loadPrefs` 是异步的：不等它落地，会被它覆盖。
   Future<AppState> fresh() async {
     final st = AppState();
     await Future<void>.delayed(const Duration(milliseconds: 20));

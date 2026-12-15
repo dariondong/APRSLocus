@@ -1,9 +1,3 @@
-/// 远程限制名单（黑名单）的解析与命中判断回归测试。
-///
-/// 这份逻辑的价值全在**边界**上，平时看不出来：
-///   * 名单拉不到 / JSON 坏了 → 必须**放行**（否则一次网络抖动就把所有人挡在门外）；
-///   * 条目格式不对（小写呼号、空条目）→ 必须**不误伤**，也不能静默命中错的人；
-///   * 命中判断要大小写不敏感、去空白（手写名单很容易大小写不一致）。
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -29,8 +23,8 @@ void main() {
     test('坏 JSON → null（调用方按"失败放行"处理）', () {
       expect(Blacklist.parse('{ this is not json'), isNull);
       expect(Blacklist.parse(''), isNull);
-      expect(Blacklist.parse('[]'), isNull);          // 顶层不是对象
-      expect(Blacklist.parse('{"updated":"x"}'), isNull);  // 没有 entries
+      expect(Blacklist.parse('[]'), isNull);
+      expect(Blacklist.parse('{"updated":"x"}'), isNull);
     });
 
     test('空条目被丢掉（防止手滑写个空对象把所有人拦下）', () {

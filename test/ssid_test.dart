@@ -1,12 +1,3 @@
-/// 呼号后缀（SSID）能自己输入 —— 含字母后缀的回归测试。
-///
-/// 用户要求：「ssid 支持自定义输入」。原来只在弹层里给 0–15 十六个格子，而
-/// 我们自己的 APRSNETCN 服务器收字母后缀（`BI1QKA-B` 这种），所以后缀改成
-/// **字符串**。这类改动编译能过、analyze 也全绿，错了只表现成三种症状：
-///
-/// * 老用户的数字后缀升级后丢了（偏好里存的是整数）；
-/// * 脏字符串被原样拼进呼号发出去（`BG7LZQ-zzz`）；
-/// * `-0` 变成一个看着有、实际没有的后缀。
 library;
 
 import 'package:aprslocus/state.dart';
@@ -62,7 +53,7 @@ void main() {
     st.myCall = 'BG7LZQ';
     st.setSsid('7');
     for (final bad in ['', '   ', '!!!', '123', 'a-b', '中']) {
-      if (bad.trim().isEmpty) continue; // 空串是合法的「不要后缀」
+      if (bad.trim().isEmpty) continue;
       expect(st.setSsid(bad), isFalse, reason: '不该接受「$bad」');
       expect(st.mySsid, '7', reason: '被拒绝时不能把原值改坏');
     }

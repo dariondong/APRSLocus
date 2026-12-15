@@ -1,5 +1,3 @@
-// IC-705 会话策略回归（对应 mod 的 Ic705WatchdogPolicyTest /
-// Ic705SessionPolicy 的客户端 ID 部分）
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +43,6 @@ void main() {
         ),
         IcomLanWatchdogDecision.startSoftRecovery,
       );
-      // PTT 可能按着时 CI-V 超时不能"悄悄恢复"。
       expect(
         icomLanWatchdogDecision(
           role: IcomLanChannelRole.civ,

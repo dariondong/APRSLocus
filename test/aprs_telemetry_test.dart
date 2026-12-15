@@ -1,8 +1,3 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// APRS 遥测（APRS101 第 13 章）解析回归。
-//
-// 这里只测纯函数：报文里的模拟量/数字量、PARM/UNIT/EQNS/BITS 定义、
-// 二次方程和位极性。UI 只读取这些结果。
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/aprs_telemetry.dart';
@@ -53,11 +48,8 @@ void main() {
     expect(t.project, 'Test Project');
     expect(t.bitSense, '10110101');
 
-    // BITS 的 1 表示该位为 1 时标签成立；第 0 位是 0，标签不成立。
     expect(t.bitActive(0), isFalse);
-    // 第 1 位是 1，且有效状态为 0，因此也不成立。
     expect(t.bitActive(1), isFalse);
-    // 第 2 位是 1，有效状态 1，成立。
     expect(t.bitActive(2), isTrue);
     expect(t.bitName(0), 'Camra');
     expect(t.bitLabel(0), 'Click');

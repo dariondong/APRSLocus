@@ -4,25 +4,15 @@ import 'package:aprslocus/models.dart';
 import 'package:aprslocus/state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 消息重发的回归测试。
-///
-/// 要钉住的是四件事，缺一件用户在射频上就会吃亏：
-///   * 重发用的是**同一个报文编号**（`{XXXX`）：换了编号对方按 msgid 去重
-///     就失效了，等于把同一句话发两遍；
-///   * 重发间隔与次数按用户设定走，次数用完就停（不无限重发把频道刷满）；
-///   * 对方回执到了就立刻取消，一次都不再多发；
-///   * 链路断开期间不计次、不重发，也不把倒计时白走完。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 一台「能发消息」的本机：设好呼号，把消息链路摆成在线。
   AppState online() => AppState()
     ..myCall = 'BG7LZQ'
     ..mySsid = '7'
     ..debugSetLinkUp(AppState.srcAprsIs, true);
 
-  /// 取出发出去的第一条私聊（`messages` 是新的在最前面）。
   AprsMsg firstSent(AppState st) =>
       st.messages.firstWhere((m) => m.sent && m.groupId == null);
 
@@ -33,7 +23,7 @@ void main() {
       expect(st.msgResendGapSec, 30);
       expect(st.msgResendTimes, 2);
 
-      st.setMsgResendGap(7); // 不在选项里
+      st.setMsgResendGap(7);
       expect(st.msgResendGapSec, 30, reason: '认不出的间隔要回默认，不能存进去');
       st.setMsgResendGap(60);
       expect(st.msgResendGapSec, 60);
@@ -54,17 +44,13 @@ void main() {
       final id = m.id!;
       expect(st.msgResendOf(id), isNotNull, reason: '私聊发出后应当排上重发');
 
-      // 还没到点：不动
       st.debugTickMsgResend(DateTime.now());
       expect(st.msgResendOf(id)!.tries, 0);
 
-      // 拨到 16 秒之后：应当重发一次
       st.debugTickMsgResend(DateTime.now().add(const Duration(seconds: 16)));
       expect(st.msgResendOf(id)!.tries, 1);
       expect(m.tries, 1, reason: '重发次数要写在消息上，气泡才能显示');
 
-      // 重发用的是**同一条帧、同一个编号**：这就是「重发不等于重复」的前提，
-      // 对方收到两份时按 msgid 去重。
       final sentRaw =
           st.packets.firstWhere((p) => p.raw.contains('{$id')).raw;
       expect(st.msgResendOf(id)!.raw, sentRaw,
@@ -84,7 +70,6 @@ void main() {
       expect(m.tries, 1);
       expect(st.msgResendOf(id), isNotNull);
 
-      // 下一轮到点时次数已用完：不再重发，任务摘掉
       st.debugTickMsgResend(DateTime.now().add(const Duration(seconds: 40)));
       expect(m.tries, 1, reason: '超过设定的次数后不能再发');
       expect(st.msgResendOf(id), isNull);
@@ -98,7 +83,6 @@ void main() {
       final m = firstSent(st);
       final id = m.id!;
 
-      // 对方回 `ack<编号>`（收件人补到 9 位，与真实报文一致）
       st.debugFeedLine('BG0TST-9>APRS::BG7LZQ-7 :ack$id');
       expect(m.acked, isTrue);
       expect(st.msgResendOf(id), isNull, reason: '回执到了就不该再排队');
@@ -159,20 +143,17 @@ void main() {
       final m = firstSent(st);
       final id = m.id!;
 
-      // 一轮用尽
       st.debugTickMsgResend(DateTime.now().add(const Duration(seconds: 16)));
       st.debugTickMsgResend(DateTime.now().add(const Duration(seconds: 40)));
       expect(m.tries, 1);
       expect(st.msgResendGaveUp(m), isTrue, reason: '发完一轮没回执，气泡上要能点');
 
-      // 点一下：立刻再发，并从这一轮重新计数
       final before =
           st.packets.where((p) => p.raw.contains('{$id')).length;
       expect(st.resendMessage(m), isTrue);
       expect(m.tries, 0, reason: '手动重发开新的一轮，不是接着旧的次数往上加');
       expect(st.msgResendOf(id), isNotNull);
       expect(st.msgResendGaveUp(m), isFalse);
-      // 手工重发也沿用原编号：对方按 msgid 去重
       final again = st.msgResendOf(id)!.raw;
       expect(again.contains('{$id'), isTrue);
       expect(st.packets.where((p) => p.raw.contains('{$id')).length,

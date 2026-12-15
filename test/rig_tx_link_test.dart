@@ -1,11 +1,3 @@
-// 音频链路与电台控制是**一体**的：音频要发报，先让电台按下 PTT、切到发报
-// 频率，播完再放开。
-//
-// 这里的两种错都编译得过、analyze 也全绿，只有接上真电台才看得出来：
-//   ① 顺序反了 —— 先播音频再按键，对方听到的是后半截；
-//   ② 放不开 —— PTT 一直按着，载波堵住整个频段。
-// 所以两半都钉在这里：AudioLink 的 hooks 顺序（用假传输层），
-// AppState 的「切频率 → 对齐 FM → 按键 → 放开」（用本机假 rigctld）。
 
 import 'dart:async';
 import 'dart:convert';
@@ -18,7 +10,6 @@ import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 假传输层：只留下「播过几次、什么时候播」。
 class _FakeTransport implements AudioTransport {
   final List<String> events;
   int playCount = 0;
@@ -75,7 +66,6 @@ class _FakeTransport implements AudioTransport {
   Future<void> dispose() async {}
 }
 
-/// 一台假 rigctld（回包格式与真 daemon 一致，见 rig_link_test）。
 class _FakeRig {
   late ServerSocket _server;
   final List<String> seen = <String>[];
@@ -148,7 +138,6 @@ void main() {
 
   const line = 'BG7LZQ-9>APALOC:>APRSlocus RIG TX TEST';
 
-  /// 等到这条帧的发射窗口结束（假传输层不发 playDone，靠超时兜底）。
   Future<void> settle(AudioLink link) async {
     for (var i = 0; i < 60 && link.transmitting; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -171,8 +160,6 @@ void main() {
       expect(await link.connect(), isTrue);
       expect(link.sendTnc2(line), isNull);
       await settle(link);
-      // 放开 PTT 在播放窗口之后（finally 里），不能只等 transmitting 变 false：
-      // 那一瞬只是音频播完了，CAT 还在路上。
       await unkeyed.future.timeout(const Duration(seconds: 5));
       expect(events, <String>['key', 'play', 'unkey']);
       expect(link.txFrames, 1);
@@ -234,7 +221,6 @@ void main() {
     });
 
     test('切频率 → 对齐 FM → 按键，发完放开', () async {
-      // 电台停在其他模式上：报文只能走 FM，发报前要自己对齐。
       rig.mode = 'USB';
       await up();
       expect(st.rigConnected, isTrue);
@@ -243,7 +229,6 @@ void main() {
       expect(rig.freq, 144640000);
       expect(rig.mode, 'FM');
       expect(rig.ptt, isTrue, reason: '按键这一步必须真的发出 T 1');
-      // 命令顺序：先改频率，再改模式，最后才按键。
       final f = rig.seen.lastIndexOf('F 144640000');
       final m = rig.seen.lastIndexOf('M FM 0');
       final t = rig.seen.lastIndexOf('T 1');

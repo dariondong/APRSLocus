@@ -6,15 +6,6 @@ import 'package:aprslocus/net/tnc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 外接 GPS 链路（蓝牙 SPP 上的 NMEA 0183）回归测试。
-///
-/// 解析本身由 `test/nmea_test.dart` 钉住，**这份测的是链路那一层**：
-/// 字节流分帧、语句 → 定位的上抛、各种丢弃/忽略**分别**计数、
-/// 静默与新鲜期（时间行为，靠注入时钟拨表）、配置持久化、只读守卫。
-///
-/// 权威期望值来自 NMEA 0183 文档的标准示例（`$GPRMC…*6A` / `$GPGGA…*47`）；
-/// 自己拼的语句（GGA 质量 0、GSV）校验和按同一套 XOR 算出来 ——
-/// 算法本身由那条权威示例保证，这里只用它来构造「校验和正确但内容不同」的样本。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -23,18 +14,11 @@ void main() {
   const rmc = r'$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A';
   const gga = r'$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47';
 
-  /// 给任意 body 配上正确的校验和（`$` 必须转义，否则被当成插值）
   String withSum(String body) =>
       '\$$body*${NmeaChecksum.format(NmeaChecksum.compute(body))}';
 
-  /// 一条（或几条）语句 → 一段字节流。
-  ///
-  /// ⚠ 终止符不是装饰：[NmeaLineSplitter] 只在 `\r\n` 处切行，不带终止符的
-  /// 语句会一直留在缓冲里 —— 断言拿到的永远是空列表（第一版就是这么错的：
-  /// 分帧逻辑本身没问题，是测试没把行尾发出去）。
   List<int> bytes(String sentences) => '$sentences\r\n'.codeUnits;
 
-  /// 注入时钟：新鲜期/静默/节流全是时间行为，拨表比 sleep 稳
   late DateTime now;
   NmeaGpsLink newLink(_FakeTransport t) {
     now = DateTime(2026, 10, 14, 12, 0, 0);
@@ -50,9 +34,6 @@ void main() {
 
   group('字节流 → 定位', () {
     test('逐行喂入 GGA + RMC：合并成一条带海拔/速度的定位', () {
-      // 喂**字节**而不是直接调解析：分帧（\r\n 切分、噪声丢弃）也在被验证。
-      // 顺序刻意是「先 GGA 后 RMC」：定位信息分散在多条语句里，
-      // 本条到达时只能用**已经见过**的配角字段 —— 这正是 NmeaAssembler 要解决的问题。
       final t = _FakeTransport();
       final link = newLink(t);
       final got = <NmeaFix>[];
@@ -60,7 +41,6 @@ void main() {
       t.onBytes!(bytes('$gga\r\n$rmc'));
 
       expect(got, hasLength(1), reason: '同一秒内按 kEmitInterval 节流');
-      // 断言取链路最后合成的那条（= RMC 到达时补齐了 GGA 的海拔/精度）
       final f = link.lastFix!;
       expect(f.lat, closeTo(48.1173, 1e-6));
       expect(f.lng, closeTo(11.5166667, 1e-6));
@@ -70,7 +50,6 @@ void main() {
       expect(f.speedKmh!, closeTo(22.4 * 1.852, 1e-6), reason: '速度来自 RMC');
       expect(f.accuracyM, closeTo(0.9 * 5.0, 1e-6), reason: 'HDOP × UERE');
       expect(f.utc, DateTime.utc(1994, 3, 23, 12, 35, 19));
-      // 两条语句都带坐标 → 两次定位；上抛被节流成一次
       expect(link.fixes, 2);
       expect(link.rejected, 0);
       expect(link.checksumMismatches, 0);
@@ -121,7 +100,6 @@ void main() {
       final link = newLink(t);
       final got = <NmeaFix>[];
       link.onFix = got.add;
-      // 标准 RMC 的校验和故意写错一个字符
       t.onBytes!(bytes(
           r'$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6B'));
       expect(got, isEmpty);

@@ -1,16 +1,3 @@
-// 电台控制（Hamlib / rigctld）的客户端只对**协议**负责。
-//
-// CI 里没有 rigctld，也没有电台，所以这里用一台本机的小服务当假的 rigctld：
-// 它按扩展格式回包（第一行是命令名，中间是 `键: 值`，最后一行 `RPRT <code>`），
-// 并把收到的命令记下来。真 daemon 的行为就是这几行字符串 —— 它们变了，
-// 这个测试应该先红，而不是等用户装机后点「连接」才发现。
-//
-// 实测过的真回包（hamlib 3.3 / 4.7 一致）：
-//   +f            → get_freq: / Frequency: 145000000 / RPRT 0
-//   +m            → get_mode: / Mode: FM / Passband: 15000 / RPRT 0
-//   +\get_info    → get_info: / Info: ... / RPRT 0
-//   +M FM 0       → set_mode: FM 0 / RPRT 0（passband 0 = 该模式的默认带宽）
-//   +T 1 / +T 0   → set_ptt: 1 / RPRT 0
 
 import 'dart:convert';
 import 'dart:io';
@@ -19,7 +6,6 @@ import 'dart:typed_data';
 import 'package:aprslocus/net/rig_link.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 一台假 rigctld。
 class _FakeRig {
   late ServerSocket _server;
   final List<String> seen = <String>[];
@@ -27,7 +13,6 @@ class _FakeRig {
   String mode = 'FM';
   bool ptt = false;
 
-  /// 下一次**写**命令回 `RPRT -1`（模拟电台拒绝 / 型号不支持）。
   bool failNext = false;
 
   int get port => _server.port;
@@ -49,7 +34,6 @@ class _FakeRig {
     });
   }
 
-  /// 写命令取一次「这次成不成」的判定。
   bool _takeOk() {
     final ok = !failNext;
     if (!ok) failNext = false;
@@ -57,11 +41,9 @@ class _FakeRig {
   }
 
   void _handle(Socket s, String raw) {
-    // 客户端一律用扩展格式（前面加 `+`）。
     final cmd = raw.startsWith('+') ? raw.substring(1) : raw;
     seen.add(cmd);
 
-    // 读命令永远成功；写命令看 failNext。
     String tail(bool ok, String head) => ok ? '$head\nRPRT 0\n' : 'RPRT -1\n';
 
     if (cmd == 'f') {
@@ -127,7 +109,6 @@ void main() {
     expect(st!.freqHz, 145000000);
     expect(st.mode, 'FM');
     expect(st.info, 'Fake rig');
-    // 三条命令都用扩展格式发出去的。
     expect(rig.seen, containsAll(<String>[r'\get_info', 'f', 'm']));
   });
 
@@ -159,7 +140,6 @@ void main() {
 
   test('连不上就返回 false，并把原因留下来', () async {
     final dead = createRigLink();
-    // 端口 1：没人听，连接会被拒。
     expect(await dead.connect('127.0.0.1', 1), isFalse);
     expect(dead.connected, isFalse);
     expect(dead.lastError.isNotEmpty, isTrue);

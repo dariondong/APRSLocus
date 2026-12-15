@@ -2,10 +2,6 @@ import 'package:aprslocus/models.dart';
 import 'package:aprslocus/packet_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// ─── 数据包页的过滤（类型 / 来源 / 搜索）───
-///
-/// 这三个条件以前散在页面状态里，错了只会表现成「明明有这条却搜不到」或
-/// 「选了来源还是混着别的」，编译与 analyze 都拦不住。抽成纯函数后用这里钉住。
 Packet p(String src, String dest, String type, String source, {String? info}) =>
     Packet('$src>$dest:$source', src, dest, type, DateTime(2026, 12, 5),
         info: info, source: source);

@@ -1,7 +1,3 @@
-/// 强提醒的解析与「这一次该不该弹」。
-///
-/// 这条路上错了**不会报错**：JSON 写坏 → 一条都不弹；`until` 写坏 → 旧公告
-/// 糊在人脸上；`every` 忘了关 → 每开一次应用弹一次。所以把规则钉在这里。
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/strong_notice.dart';
@@ -37,14 +33,13 @@ const _json = '''
 void main() {
   test('按语言取文案，缺了就退到 zh 再退 en', () {
     final all = StrongNotice.parseAll(_json, 'zh');
-    expect(all.length, 2); // c 缺正文，整条丢掉
+    expect(all.length, 2);
     expect(all.first.title, '今晚维护');
     expect(StrongNotice.parseAll(_json, 'zh_TW').first.title, '今晚維護');
     expect(
       StrongNotice.parseAll(_json, 'en').first.title,
       'Maintenance tonight',
     );
-    // 非中文界面退到 en（这一条有 en）；没 en 才用第一个非空值
     expect(StrongNotice.parseAll(_json, 'ja').first.title, 'Maintenance tonight');
     expect(
       StrongNotice.parseAll('{"items":[{"id":"x","title":{"zh":"只有中文"},"body":{"zh":"b"}}]}', 'ja')
@@ -52,7 +47,6 @@ void main() {
           .title,
       '只有中文',
     );
-    // 纯字符串不受语言影响
     expect(StrongNotice.parseAll(_json, 'en')[1].title, '一句话标题');
   });
 
@@ -63,7 +57,6 @@ void main() {
       title: 't',
       body: 'b',
     );
-    // 构造时不做校验，pick 也不看 level —— 归一发生在解析里
     final parsed = StrongNotice.parseAll(
       '{"items":[{"id":"x","level":"warning","title":"t","body":"b"}]}',
       'zh',
@@ -77,12 +70,11 @@ void main() {
   });
 
   test('弹过的不再弹，every 的那条每次都弹', () {
-    final now = DateTime.utc(2026, 11, 20, 4); // 北京时间 12:00
+    final now = DateTime.utc(2026, 11, 20, 4);
     final a = StrongNotice.parseAll(_json, 'zh').first;
     final b = StrongNotice.parseAll(_json, 'zh').last;
     expect(StrongNotice.pick(_json, 'zh', {}, now: now)?.id, 'a');
     expect(StrongNotice.pick(_json, 'zh', {a.key}, now: now)?.id, 'b');
-    // b 是 every：弹过也照弹
     expect(StrongNotice.pick(_json, 'zh', {a.key, b.key}, now: now)?.id, 'b');
   });
 
@@ -94,18 +86,14 @@ void main() {
     final before = one('审计完毕。');
     final after = one('审计完毕。可以恢复更新。');
     expect(before.key == after.key, isFalse);
-    // 看过旧那份的人，新那份会再弹一次
     expect(after.worthShowing({before.key}), isTrue);
-    // 完全不变的话不弹
     expect(after.worthShowing({after.key}), isFalse);
   });
 
   test('过了 until 那天就不再弹（按北京时间）', () {
     final n = StrongNotice.parseAll(_json, 'zh').last;
     expect(n.until, '2026-11-30');
-    // 北京 11-30 23:59 还算当天
     expect(n.worthShowing({}, now: DateTime.utc(2026, 11, 30, 15, 59)), isTrue);
-    // 北京 12-01 00:01 就过期了
     expect(n.worthShowing({}, now: DateTime.utc(2026, 11, 30, 16, 1)), isFalse);
   });
 

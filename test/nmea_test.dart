@@ -1,19 +1,7 @@
 import 'package:aprslocus/nmea.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 外接 GPS 模块的 NMEA 解析回归测试。
-///
-/// 期望值取自 **NMEA 0183 文档里的标准示例**（`$GPRMC` / `$GPGGA` 那两条）与
-/// 真机模块的常见写法（双模模块的 `$GN*` / `$BD*` 前缀），不是自己算一遍自己验
-/// 一遍。四条关键约定：
-///   1. 度分 → 十进制（`3956.12345` = 39°56.12345′ = 39.93539°），分值 ≥ 60 判损坏；
-///   2. talker（`GP`/`GN`/`BD`/`GL`）**不区分** —— 只认 `GP` 会在模块切到北斗时
-///      整条失联；
-///   3. 状态/质量说不行的语句是 **noFix 不是解析失败**（冷启动时它一直这么发）；
-///   4. 定位由多条语句**合并**而成（坐标在 RMC、海拔与精度在 GGA），
-///      逐条产出会让同一秒的位置重复入轨迹。
 void main() {
-  /// NMEA 文档里的标准示例（这些校验和是权威值，用来证明 XOR 实现没写错）
   const rmc = r'$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A';
   const gga = r'$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47';
 
@@ -113,7 +101,6 @@ void main() {
 
   group('校验和与坏语句', () {
     test('严格模式：校验不符直接丢弃', () {
-      // 把标准示例的最后一位改掉（6A → 6B）
       const bad = r'$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6B';
       final r = NmeaParser.parse(bad, strictChecksum: true);
       expect(r.isOk, isFalse);
@@ -143,7 +130,6 @@ void main() {
       expect(NmeaParser.parse('hello').error, NmeaErrorCode.notNmea);
       expect(NmeaParser.parse(r'$XXABC,1,2*43').error,
           NmeaErrorCode.unknownSentence);
-      // GSV 是「认识但用不上」：绝不能算失败（一次定位会有好几条 GSV）
       final gsv = NmeaParser.parse(r'$GPGSV,3,1,11,01,05,000,00*4F');
       expect(gsv.isOk, isTrue);
       expect(gsv.sentence!.kind, NmeaKind.other);
@@ -183,19 +169,15 @@ void main() {
   group('装配：多条语句合成一次定位', () {
     test('GGA 先到、RMC 后到：海拔/精度/卫星数都补齐', () {
       final asm = NmeaAssembler();
-      // GGA 带坐标 → 本身就是一次定位（没有速度航向）
       final first = asm.feed(gga)!;
       expect(first.altM!, closeTo(545.4, 1e-6));
       expect(first.satellites, 8);
       expect(first.speedKmh, isNull);
-      // 精度由 HDOP 估算（0.9 × 5 m）
       expect(first.accuracyM!, closeTo(4.5, 1e-6));
-      // RMC 的坐标同一条、但带上了速度航向与日期
       final second = asm.feed(rmc)!;
       expect(second.speedKmh!, closeTo(22.4 * 1.852, 1e-6));
       expect(second.courseDeg!, closeTo(84.4, 1e-6));
       expect(second.utc, DateTime.utc(1994, 3, 23, 12, 35, 19));
-      // 海拔这类「配角字段」也要跟着过来，否则界面上时有时无
       expect(second.altM!, closeTo(545.4, 1e-6));
       expect(second.source, 'GPRMC');
     });
@@ -244,7 +226,6 @@ void main() {
   });
 
   group('卫星数：双模模块的 GGA 按 talker 相加', () {
-    // 真机写法：双模模块每轮各发一条 GGA，每条只报自己那个系统的颗数
     const gp = r'$GPGGA,120047.00,3956.12345,N,11623.54321,E,1,10,0.9,52.3,M,-9.1,M,,*4B';
     const bd = r'$BDGGA,120046.00,3956.12345,N,11623.54321,E,1,10,0.9,52.3,M,-9.1,M,,*5B';
     const gn = r'$GNGGA,120048.00,3956.12345,N,11623.54321,E,1,20,0.9,52.3,M,-9.1,M,,*59';

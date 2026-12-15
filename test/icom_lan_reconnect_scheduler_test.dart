@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// See LICENSING.md: this file is additionally available under GPL-2.0-or-later.
 
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,12 +17,11 @@ void main() {
       expect(backoff.delayMillis(2), equals(4000));
       expect(backoff.delayMillis(3), equals(8000));
       expect(backoff.delayMillis(4), equals(16000));
-      expect(backoff.delayMillis(5), equals(30000)); // clamped to max
+      expect(backoff.delayMillis(5), equals(30000));
       expect(backoff.delayMillis(10), equals(30000));
     });
 
     test('applies symmetric jitter within bounds', () {
-      // Test minimum unit (0.0) -> factor 0.8
       final minBackoff = IcomLanReconnectBackoff(
         initialMillis: 1000,
         maxMillis: 30000,
@@ -33,7 +30,6 @@ void main() {
       );
       expect(minBackoff.delayMillis(0), equals(800));
 
-      // Test maximum unit (1.0) -> factor 1.2
       final maxBackoff = IcomLanReconnectBackoff(
         initialMillis: 1000,
         maxMillis: 30000,
@@ -42,7 +38,6 @@ void main() {
       );
       expect(maxBackoff.delayMillis(0), equals(1200));
 
-      // Test midpoint (0.5) -> factor 1.0
       final midBackoff = IcomLanReconnectBackoff(
         initialMillis: 1000,
         maxMillis: 30000,

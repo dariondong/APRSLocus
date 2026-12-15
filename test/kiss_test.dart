@@ -1,11 +1,6 @@
 import 'package:aprslocus/kiss.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// KISS + AX.25 编解码回归测试
-///
-/// 这一层出错的代价很高：KISS 转义写错 → TNC 整帧丢弃（射频链路直接不通）；
-/// AX.25 地址字段写错 → 呼号/SSID 变形（对方收到别人的呼号）。
-/// 因此用逐字节的固定期望值锁住行为。
 void main() {
   group('KISS 转义', () {
     test('普通数据加首尾 FEND', () {
@@ -38,7 +33,6 @@ void main() {
     });
 
     test('FullDuplex / P / SlotTime / TxTail 命令码符合 KISS 规范', () {
-      // 0x01 TxDelay / 0x02 P / 0x03 SlotTime / 0x04 TxTail / 0x05 FullDuplex
       expect(Kiss.cmdTxDelay, 0x01);
       expect(Kiss.cmdPersistence, 0x02);
       expect(Kiss.cmdSlotTime, 0x03);
@@ -86,7 +80,6 @@ void main() {
 
     test('转义序列跨数据块也能还原', () {
       final d = KissDecoder();
-      // 载荷含 FEND 与 FESC，转义后的字节被切成两半
       final full = Kiss.dataFrame(0, [0xC0, 0xDB]);
       final cut = full.indexOf(0xDB) + 1;
       expect(d.feed(full.sublist(0, cut)), isEmpty);
@@ -116,13 +109,10 @@ void main() {
 
   group('AX.25 地址字段', () {
     test('呼号左移一位、SSID 字节带 0x60 与结束位', () {
-      // 'A' = 0x41 → <<1 = 0x82
       final a = Ax25.address('A', last: true);
       expect(a.length, 7);
       expect(a[0], 0x82);
-      // 其余补空格：' ' = 0x20 → 0x40
       expect(a.sublist(1, 6), [0x40, 0x40, 0x40, 0x40, 0x40]);
-      // SSID 0、结束位 1 → 0x61
       expect(a[6], 0x61);
     });
 
@@ -141,25 +131,20 @@ void main() {
     test('splitCall 解析大小写与非法 SSID', () {
       expect(Ax25.splitCall('bg7lzq-9'), ('BG7LZQ', 9));
       expect(Ax25.splitCall('BG7LZQ'), ('BG7LZQ', 0));
-      expect(Ax25.splitCall('BG7LZQ-99'), ('BG7LZQ', 15)); // 上限 15
-      expect(Ax25.splitCall('BG7LZQ-X'), ('BG7LZQ-X', 0)); // 非法 SSID 视为呼号一部分
+      expect(Ax25.splitCall('BG7LZQ-99'), ('BG7LZQ', 15));
+      expect(Ax25.splitCall('BG7LZQ-X'), ('BG7LZQ-X', 0));
     });
 
     test('C 位：目的地址为 1（0xE0），源地址/中继为 0（0x60）', () {
-      // 依据 direwolf src/ax25_pad.c:428,431：
-      //   dest = SSID_H_MASK|SSID_RR_MASK = 0xE0
-      //   src/repeater = SSID_RR_MASK = 0x60
       final dest = Ax25.address('APALOC', last: false, dest: true);
       expect(dest[6] & 0x80, 0x80, reason: '目的地址 C 位必须为 1');
       expect(dest[6] & 0x60, 0x60, reason: '保留位必须为 1');
       final src = Ax25.address('BG7LZQ-9', last: true);
       expect(src[6] & 0x80, 0, reason: '源地址 C 位必须为 0');
       expect(src[6] & 0x60, 0x60);
-      // 编出的整帧里，目的字段（前 7 字节）第 6 字节应带 0x80
       final f = Ax25.encodeTnc2('BG7LZQ>APALOC:!')!;
       expect(f[6] & 0x80, 0x80, reason: '整帧目的地址 C 位丢失');
       expect(f[13] & 0x80, 0, reason: '整帧源地址 C 位应为 0');
-      // 解出时 C 位不影响 SSID 解析
       expect(Ax25.decodeToTnc2(f), 'BG7LZQ>APALOC:!');
     });
 
@@ -193,14 +178,12 @@ void main() {
     });
 
     test('APRS-IS 专有路径项 TCPIP* 不进入射频帧', () {
-      // 否则射频上会出现无意义的中继项，部分 TNC 会拒发
       final f = Ax25.encodeTnc2('BG7LZQ>APRS,TCPIP*:!1')!;
       expect(Ax25.decodeToTnc2(f), 'BG7LZQ>APRS:!1');
     });
 
     test('无中继时源地址为最后一个地址字段', () {
       final f = Ax25.encodeTnc2('BG7LZQ-9>APALOC:>x')!;
-      // 目的 7 + 源 7 + 控制 + PID = 16 字节固定头
       expect(f.length, 16 + '>x'.length);
     });
 
@@ -212,8 +195,7 @@ void main() {
 
     test('非 UI 帧解码返回 null（不把信令帧当 APRS）', () {
       final f = Ax25.encodeTnc2('BG7LZQ>APALOC:!')!;
-      // 无中继时：目的 7 + 源 7 = 14，控制字段在下标 14、PID 在 15
-      f[14] = 0x2F; // 改成非 UI
+      f[14] = 0x2F;
       expect(Ax25.decodeToTnc2(f), isNull);
     });
 
@@ -240,13 +222,12 @@ void main() {
       expect(TncConfigFixture.msToKiss(300), 30);
       expect(TncConfigFixture.msToKiss(50), 5);
       expect(TncConfigFixture.msToKiss(2550), 255);
-      expect(TncConfigFixture.msToKiss(9999), 255); // 封顶
+      expect(TncConfigFixture.msToKiss(9999), 255);
       expect(TncConfigFixture.kissToMs(30), 300);
     });
   });
 }
 
-/// 直接复用 lib/tnc.dart 的换算（避免测试里复刻一份公式）
 class TncConfigFixture {
   static int msToKiss(int ms) => (ms / 10).round().clamp(0, 255);
   static int kissToMs(int v) => v.clamp(0, 255) * 10;

@@ -1,12 +1,6 @@
 import 'package:aprslocus/device/tnc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// TNC 配置的持久化与「能收不能发」相关默认值的回归测试。
-///
-/// 背景：APRSdroid（可用参考实现）**默认一个 KISS 参数帧都不发**，只发
-/// 可选的初始化串；我们此前连上就强推 TxDelay/P/SlotTime/TxTail/FullDuplex。
-/// 这些参数会覆盖 TNC 自身配置，推错值可能让它在共享信道上一直退避而不发射。
-/// 因此把「默认不下发」这条约定钉死，并保留显式开关。
 void main() {
   group('TncConfig 新增字段（初始化串 / 参数下发开关）', () {
     test('默认不下发 KISS 参数（与 APRSdroid 行为一致）', () {

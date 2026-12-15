@@ -3,12 +3,6 @@ import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 「我的其他 SSID」远程指令（`!AL ACT/BCN/STP`）。
-///
-/// 两条都不能错：
-///   * 指令格式必须一眼辨得出来（日常聊天不能被当成指令）；
-///   * 只有**同一基础呼号**发来的才执行 —— 别人发 `!AL STP` 就能关掉你的上报，
-///     那是个能被利用的洞，所以这条要钉在 CI 里。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -56,7 +50,6 @@ void main() {
       st.beaconEnabled = true;
       st.injectRawPacket(line('BG7LZQ-9', 'BG7LZQ-7', '!AL STP'));
       expect(st.beaconEnabled, isFalse);
-      // 指令本身也进会话，用户看得见自己另一台设备被下了什么指令
       expect(st.messages.length, 1);
     });
 

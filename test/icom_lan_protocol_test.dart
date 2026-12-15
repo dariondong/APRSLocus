@@ -1,9 +1,3 @@
-// IC-705 / Icom LAN 协议层回归测试
-//
-// 这里的字节向量与协议实现一一对应：编码结果必须**逐字节**匹配
-// （布局来自 Icom RS-BA1/OEM 协议资料与实测抓包），解码则必须能从同样的
-// 字节里复原字段，并在长度/接收方 ID 不符时报错 —— 现场收到的畸形包
-// 只有这两种失败模式。
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -498,7 +492,6 @@ void main() {
       expect(decoded.senderId, 0x11223344);
       expect(decoded.receiverId, 0xffffffff);
 
-      // 单序号形态：序号在 0x06。
       final single =
           hexBytes('10 00 00 00 01 00 34 12 44 33 22 11 88 77 66 55');
       expect(
@@ -506,8 +499,6 @@ void main() {
               expectedReceiverId: 0x55667788),
           [0x1234]);
 
-      // 多序号形态：请求的序号列表跟在 16 字节头之后（0x10 起），
-      // 头部 0x06 不再参与 —— 与协议实现保持一致。
       final multiple =
           hexBytes('14 00 00 00 01 00 00 00 44 33 22 11 88 77 66 55 34 12 cd ab');
       expect(
@@ -515,7 +506,6 @@ void main() {
               expectedReceiverId: 0x55667788),
           [0x1234, 0xabcd]);
 
-      // 奇数字节的序号列表属于畸形包。
       final malformed =
           hexBytes('11 00 00 00 01 00 00 00 44 33 22 11 88 77 66 55 34');
       expectProtocolFailure(

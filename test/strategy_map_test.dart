@@ -1,13 +1,6 @@
 import 'package:aprslocus/strategy_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 策略地图协议回归测试。
-///
-/// 这一层的正确性只有两条硬指标：
-///   1. **任何输入都要能发出去** —— 编码结果必须 ≤ APRS 的 67 字符上限
-///      （射频下超长会被对端静默丢弃），超长的线要自动分片；
-///   2. **收到的畸形帧不能崩、不能污染图层** —— 解析要么给出合法帧，
-///      要么返回 null。
 void main() {
   group('编码：长度与分片', () {
     test('普通标点单帧且不超过 67', () {
@@ -181,7 +174,6 @@ void main() {
       for (final f in frames) {
         expect(f.length <= StrategyProto.maxFrameLen, isTrue);
       }
-      // 分片线收齐后每一片都应带同一颜色
       for (final f in frames) {
         expect(StrategyProto.parse(f)!.colorIndex, 5);
       }
@@ -192,8 +184,8 @@ void main() {
     test('不是策略帧', () {
       expect(StrategyProto.parse('INVITE BG7LZQ-G1 群'), isNull);
       expect(StrategyProto.parse('普通消息'), isNull);
-      expect(StrategyProto.parse('\$M2 P YW1 39.1,116.1'), isNull); // 未知版本
-      expect(StrategyProto.parse('\$M1 Z YW1'), isNull); // 未知 OP
+      expect(StrategyProto.parse('\$M2 P YW1 39.1,116.1'), isNull);
+      expect(StrategyProto.parse('\$M1 Z YW1'), isNull);
     });
 
     test('越界坐标 / 非法半径 / 非法 ID', () {

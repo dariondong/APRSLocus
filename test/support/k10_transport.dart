@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:aprslocus/afsk.dart';
 import 'package:aprslocus/net/tnc.dart';
 
-/// 最小 TNC 传输层替身：只负责把字节喂给 K10Link。
 class K10TestTransport implements TncTransport {
   void Function(Uint8List bytes)? onSend;
   @override

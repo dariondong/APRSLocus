@@ -1,12 +1,3 @@
-/// 「高级连接通道设置」开关的行为回归。
-///
-/// 用户要求（2026-10-27）：关掉这个开关时，消息保留原来的勾选，位置默认
-/// 全部都发。这条规则分成两半，两半都得钉住：
-///   * 位置 —— 所有已启用**且已连上**的可发射链路都发，不再逐条打勾；
-///   * 消息 —— 完全不受开关影响（dataSourceMsg 不动，仍按它发）。
-/// 另外两条容易漏的：没连上的链路不能进默认列表（勾着却发不出去，每次信标
-/// 都往日志里写一条 not-connected）；一条都没连上时也不能返回空列表 —— 那会
-/// 让发送路径静默什么都不做，比报错难查得多。
 library;
 
 import 'package:aprslocus/state.dart';
@@ -17,14 +8,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 构造函数里的 `_loadPrefs` 是异步的：不等它落地，会被它覆盖。
   Future<AppState> fresh() async {
     final st = AppState();
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
 
-  /// 两条链路都开着且都连着：APRS-IS + 音频（声卡）。
   Future<AppState> bothUp() async {
     final st = await fresh();
     await st.toggleSource(AppState.srcAudio, true);
@@ -66,10 +55,8 @@ void main() {
     expect(st.advChannels, isFalse);
     expect(st.posTxHas(AppState.srcAudio), isTrue,
         reason: '启用通道 = 这条通道也发位置');
-    // 切到高级：刚启用的通道仍然是勾着的 —— 两种口径不许自相矛盾
     st.setAdvChannels(true);
     expect(st.posTxTargets, <String>[AppState.srcAprsIs, AppState.srcAudio]);
-    // 高级模式下逐条取消，没勾的就不发
     st.togglePosTx(AppState.srcAudio);
     expect(st.posTxTargets, <String>[AppState.srcAprsIs]);
   });

@@ -49,7 +49,6 @@ void main() {
     expect(n.subtitle, 'Audit complete · 12 Nov 2026');
     expect(n.level, 'warn');
     expect(parseNoticeBody(n.body).length, 3);
-    // 没写 every 就是只弹一次
     expect(n.every, isFalse);
     expect(n.hard, isTrue);
   });

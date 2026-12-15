@@ -170,15 +170,17 @@ def skipped(rel):
 
 def main():
     files = []
-    for base, _dirs, names in os.walk(LIB):
-        for name in sorted(names):
-            if not name.endswith('.dart'):
-                continue
-            path = os.path.join(base, name)
-            rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
-            if skipped(rel):
-                continue
-            files.append((rel, path))
+    for top in ('lib', 'test', 'tool'):
+        root = os.path.join(ROOT, top)
+        for base, _dirs, names in os.walk(root):
+            for name in sorted(names):
+                if not name.endswith('.dart'):
+                    continue
+                path = os.path.join(base, name)
+                rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
+                if skipped(rel):
+                    continue
+                files.append((rel, path))
     files.sort()
 
     violations = []

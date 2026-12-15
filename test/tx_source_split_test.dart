@@ -1,13 +1,3 @@
-/// 「发射来源」分成两条的回归测试：位置/状态报文一条，消息一条。
-///
-/// 用户的原话：「快捷面板的发射是啥意思，不应该区分消息和位置状态报文吗？」
-/// 常见用法是位置走射频、消息走网络，所以两类各选一条，互不影响；两条选
-/// 同一条也允许。这里钉住的都是**编译能过、界面看着正常**的错：
-///   * 选消息那条不该顺手把位置那条也改掉（反过来同理）；
-///   * 只读链路（PKWDWPL）不能被选成任何一条；
-///   * 关掉某条链路时，指着它的那两条来源要各自换走；
-///   * 旧版本只存过 dataSource 一个键，升级后消息那条要跟着它，而不是回落
-///     到一个用户没选过的链路。
 library;
 
 import 'package:aprslocus/state.dart';
@@ -18,7 +8,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  /// 构造函数里的 `_loadPrefs` 是异步的：不等它落地，会被它覆盖。
   Future<AppState> fresh() async {
     final st = AppState();
     await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -95,9 +84,6 @@ void main() {
   test('位置/状态报文可以同时发好几条：取消主链路时另一条顶上来', () async {
     final st = await fresh();
     await st.toggleSource(AppState.srcTnc, true);
-    // 「同时发好几条」现在是**高级模式**的事：默认（开关关着）位置一律发给
-    // 所有已连上的链路，没有「勾哪几条」这回事。而启用通道时就把它记进了
-    // 那份勾选（见 AppState._notePosTxLink），所以切到高级模式它已经是勾着的。
     st.setAdvChannels(true);
 
     expect(st.posTxHas(AppState.srcTnc), isTrue,
@@ -106,7 +92,6 @@ void main() {
         [AppState.srcAprsIs, AppState.srcTnc],
         reason: '两条都要发');
 
-    // 取消最后一条没有意义，不该把发射链路清空
     st.togglePosTx(AppState.srcAprsIs);
     expect(st.posTxTargets, [AppState.srcTnc]);
     st.togglePosTx(AppState.srcTnc);

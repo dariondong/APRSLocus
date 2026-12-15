@@ -1,4 +1,3 @@
-// 连接信息重试策略回归（对应 mod 的 Ic705ConnectionInfoRetryPolicyTest）
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/net/icom_lan_connection_info_retry_policy.dart';
 
