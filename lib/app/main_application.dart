@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../dao/preferences_dao.dart';
 import '../impl/dao/packet_dao_factory.dart';
+import '../impl/storage/shared_preferences_store.dart';
+import '../interface/dao/key_value_store.dart';
 import '../interface/dao/packet_dao.dart';
 import '../interface/repository/packet_repository.dart';
 import '../repository/packet_repository_impl.dart';
@@ -32,8 +35,20 @@ class MainApplication {
     WidgetsFlutterBinding.ensureInitialized();
     await TileCache.ensureInit();
     await TrackLogStore.instance.ensureInit();
+    _ensurePreferencesRegistered();
     _ensurePacketHistoryRegistered();
     _bootstrapped = true;
+  }
+
+  void _ensurePreferencesRegistered() {
+    if (!container.isRegistered<KeyValueStore>()) {
+      container.registerSingleton<KeyValueStore>(SharedPreferencesStore());
+    }
+    if (!container.isRegistered<PreferencesDao>()) {
+      container.registerSingleton<PreferencesDao>(
+        PreferencesDao(container.resolve<KeyValueStore>()),
+      );
+    }
   }
 
   void _ensurePacketHistoryRegistered() {
@@ -51,10 +66,15 @@ class MainApplication {
 
   AppState get state {
     if (!container.isRegistered<AppState>()) {
+      _ensurePreferencesRegistered();
       _ensurePacketHistoryRegistered();
+      final preferencesDao = container.resolve<PreferencesDao>();
       final packetRepository = container.resolve<PacketRepository>();
       container.registerSingleton<AppState>(
-        AppState(packetRepository: packetRepository),
+        AppState(
+          packetRepository: packetRepository,
+          preferencesDao: preferencesDao,
+        ),
         onDispose: (value) => value.dispose(),
       );
     }

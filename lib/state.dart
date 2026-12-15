@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
 import 'aprs_telemetry.dart';
@@ -46,6 +45,8 @@ import 'device/box.dart';
 import 'clock_mode_config.dart';
 import 'utils/gps_adaptive.dart';
 import 'impl/dao/packet_dao_factory.dart';
+import 'dao/preferences_dao.dart';
+import 'interface/dao/key_value_store.dart';
 import 'interface/repository/packet_repository.dart';
 import 'repository/packet_repository_impl.dart';
 import 'logic/foreground/ui_intent_controller.dart';
@@ -786,7 +787,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _persistStepsNow() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      await preferencesDao.ensureReady();
+      final p = preferencesDao;
       await p.setInt('stepsToday', stepsToday);
       await p.setInt('stepsBaseline', _stepsBaseline);
       await p.setString('stepsDayKey', _stepsDayKey);
@@ -5628,9 +5630,10 @@ class AppState extends ChangeNotifier {
     applySavedTheme();
 
     try {
-      final p = await SharedPreferences.getInstance();
+      await preferencesDao.ensureReady();
+      final p = preferencesDao;
       await p.clear();
-      await ThemeController.instance.saveTo(p);
+      await p.withNativePreferences(ThemeController.instance.saveTo);
     } catch (_) {}
     try {
       await TrackLogStore.instance.clearAll();
@@ -6038,7 +6041,8 @@ class AppState extends ChangeNotifier {
   Future<void> _loadPrefs() async {
 
     try {
-      final p = await SharedPreferences.getInstance();
+      await preferencesDao.ensureReady();
+      final p = preferencesDao;
 
       myCall = p.getString('myCall') ?? myCall;
       final rawSsid = p.get('mySsid');
@@ -6498,7 +6502,9 @@ class AppState extends ChangeNotifier {
           ..addAll(d.hits);
         _subJson = subRaw;
       }
-      await ThemeController.instance.load(p);
+      try {
+        await p.withNativePreferences(ThemeController.instance.load);
+      } catch (_) {}
 
       applySavedTheme();
       initialized = true;
@@ -6514,7 +6520,7 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadStationsSoon(SharedPreferences p) async {
+  Future<void> _loadStationsSoon(KeyValueStore p) async {
     await Future<void>.delayed(const Duration(milliseconds: 80));
     if (_disposed) return;
     await _loadStations(p);
@@ -6534,12 +6540,12 @@ class AppState extends ChangeNotifier {
 
   Future<void> persistNow() async {
     try {
-      final p = await SharedPreferences.getInstance();
-      await _writePrefs(p);
+      await preferencesDao.ensureReady();
+      await _writePrefs(preferencesDao);
     } catch (_) {}
   }
 
-  Future<void> _writePrefs(SharedPreferences p) async {
+  Future<void> _writePrefs(PreferencesDao p) async {
     await p.setString('myCall', myCall);
     await p.setString('mySsid', mySsid);
     await p.setString('mySymbol', mySymbol);
@@ -6776,7 +6782,9 @@ class AppState extends ChangeNotifier {
       strategyItems.values.map((e) => e.toJson()).toList(),
     );
     await p.setString('strategyItems', stratJson);
-    await ThemeController.instance.saveTo(p);
+    try {
+      await p.withNativePreferences(ThemeController.instance.saveTo);
+    } catch (_) {}
   }
 
   void _saveMessages() {
@@ -6785,7 +6793,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _saveMessagesNow() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      await preferencesDao.ensureReady();
+      final p = preferencesDao;
       final json = jsonEncode(messages.map((m) => m.toJson()).toList());
       await p.setString('messages', json);
       final readJson = jsonEncode(
@@ -6808,11 +6817,16 @@ class AppState extends ChangeNotifier {
     unawaited(AprsDevice.instance.ensureLoaded());
   }
 
-  AppState({PacketRepository? packetRepository})
-      : stations = <Station>[],
+  final PreferencesDao preferencesDao;
+
+  AppState({
+    PacketRepository? packetRepository,
+    PreferencesDao? preferencesDao,
+  })  : stations = <Station>[],
         messages = <AprsMsg>[],
         packetRepository =
-            packetRepository ?? PacketRepositoryImpl(createPacketDao()) {
+            packetRepository ?? PacketRepositoryImpl(createPacketDao()),
+        preferencesDao = preferencesDao ?? PreferencesDao() {
     _initDeviceDb();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_disposed) unawaited(_initPacketHistory());
@@ -9330,7 +9344,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _persistTotalMileage() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      await preferencesDao.ensureReady();
+      final p = preferencesDao;
       await p.setDouble('totalMileageKm', totalMileageKm);
     } catch (_) {}
   }
@@ -10691,8 +10706,8 @@ class AppState extends ChangeNotifier {
   }
 
   void _saveIgnored() {
-    unawaited(SharedPreferences.getInstance()
-        .then((p) => p.setStringList('ignoredStations', ignoredStations.toList()))
+    unawaited(preferencesDao
+        .setStringList('ignoredStations', ignoredStations.toList())
         .catchError((_) {}));
   }
 
@@ -10844,7 +10859,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _saveStationsNow() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      await preferencesDao.ensureReady();
+      final p = preferencesDao;
       final json = stations
           .map(
             (s) => {
@@ -10870,7 +10886,7 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> _loadStations(SharedPreferences p) async {
+  Future<void> _loadStations(KeyValueStore p) async {
     final json = p.getString('stations');
     if (json == null || json.isEmpty) return;
     List<Station> parsed;
@@ -11822,7 +11838,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _saveChatGroupsNow() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      await preferencesDao.ensureReady();
+      final p = preferencesDao;
       final json = jsonEncode(chatGroups.map((g) => g.toJson()).toList());
       await p.setString('chatGroups', json);
     } catch (_) {}
@@ -12188,7 +12205,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _saveStrategyNow() async {
     try {
-      final p = await SharedPreferences.getInstance();
+      await preferencesDao.ensureReady();
+      final p = preferencesDao;
       final json = jsonEncode(
         strategyItems.values.map((e) => e.toJson()).toList(),
       );
