@@ -50,6 +50,7 @@ import 'interface/dao/key_value_store.dart';
 import 'interface/repository/packet_repository.dart';
 import 'repository/packet_repository_impl.dart';
 import 'logic/foreground/ui_intent_controller.dart';
+import 'logic/middle/update_service.dart';
 import 'perf_guard.dart';
 import 'device/k10/k10.dart';
 import 'device/k10/k10_aprs_cps.dart';
@@ -4956,149 +4957,77 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
-  String updateChannel = kFallbackChannelId;
+  late final UpdateService updateService;
 
-  String updateChannelsJson = '';
-  int updateChannelsAt = 0;
+  static const int updateChannelsTtlMs = UpdateService.updateChannelsTtlMs;
 
-  static const int updateChannelsTtlMs = 6 * 60 * 60 * 1000;
+  static const int strongNoticeTtlMs = UpdateService.strongNoticeTtlMs;
 
-  UpdateChannelConfig? _channelCfg;
+  static const updatePkgActions = UpdateService.updatePkgActions;
 
-  UpdateChannelConfig get updateChannels =>
-      _channelCfg ??= UpdateChannelConfig.parse(updateChannelsJson);
+  String get updateChannel => updateService.updateChannel;
+  set updateChannel(String v) => updateService.updateChannel = v;
 
-  String get updateChannelId {
-    final cfg = updateChannels;
-    return cfg.byId(updateChannel) != null ? updateChannel : cfg.resolvedDefault;
-  }
+  String get updateChannelsJson => updateService.updateChannelsJson;
+  set updateChannelsJson(String v) => updateService.updateChannelsJson = v;
 
-  UpdateChannel? get updateChannelNow => updateChannels.byId(updateChannelId);
+  int get updateChannelsAt => updateService.updateChannelsAt;
+  set updateChannelsAt(int v) => updateService.updateChannelsAt = v;
 
-  String get updateChannelBase =>
-      updateChannelNow?.base ?? kFallbackChannels.first.base;
+  UpdateChannelConfig get updateChannels => updateService.updateChannels;
 
-  String get updateChannelName => updateChannelNow?.name ?? updateChannelId;
+  String get updateChannelId => updateService.updateChannelId;
 
-  Future<void> refreshUpdateChannels({bool force = false}) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (!force && updateChannelsAt > 0 &&
-        now - updateChannelsAt < updateChannelsTtlMs) {
-      return;
-    }
-    final text = await fetchUpdateChannelsJson(
-      userAgent: 'APRSlocus/$appVersion',
-    );
-    if (text == null || text.trim().isEmpty) return;
-    if (UpdateChannelConfig.parse(text).channels.isEmpty) return;
-    updateChannelsAt = now;
-    if (updateChannelsJson == text) {
-      persist();
-      return;
-    }
-    updateChannelsJson = text;
-    _channelCfg = null;
-    persist();
-    _notify();
-  }
+  UpdateChannel? get updateChannelNow => updateService.updateChannelNow;
 
-  void setUpdateChannel(String c) {
-    updateChannel = c;
-    persist();
-    _notify();
-  }
+  String get updateChannelBase => updateService.updateChannelBase;
 
-  String strongNoticeJson = '';
-  int strongNoticeAt = 0;
+  String get updateChannelName => updateService.updateChannelName;
 
-  String strongNoticeSeen = '';
-  bool _strongNoticeFetched = false;
+  Future<void> refreshUpdateChannels({bool force = false}) =>
+      updateService.refreshUpdateChannels(force: force);
 
-  static const int strongNoticeTtlMs = 10 * 60 * 1000;
+  void setUpdateChannel(String c) => updateService.setUpdateChannel(c);
 
-  Set<String> get strongNoticeSeenIds => strongNoticeSeen.isEmpty
-      ? const <String>{}
-      : strongNoticeSeen.split(',').where((e) => e.isNotEmpty).toSet();
+  String get strongNoticeJson => updateService.strongNoticeJson;
+  set strongNoticeJson(String v) => updateService.strongNoticeJson = v;
 
-  final Set<String> _strongNoticeShownNow = <String>{};
+  int get strongNoticeAt => updateService.strongNoticeAt;
+  set strongNoticeAt(int v) => updateService.strongNoticeAt = v;
 
-  StrongNotice? get strongNoticeNow {
-    final n = StrongNotice.pick(strongNoticeJson, locale, strongNoticeSeenIds);
-    if (n == null) return null;
-    if (_strongNoticeShownNow.contains(n.key)) return null;
-    return n;
-  }
+  String get strongNoticeSeen => updateService.strongNoticeSeen;
+  set strongNoticeSeen(String v) => updateService.strongNoticeSeen = v;
 
-  void dismissStrongNotice(StrongNotice n) {
-    if (n.id.isEmpty) return;
-    _strongNoticeShownNow.add(n.key);
-    final ids = strongNoticeSeenIds.toList();
-    if (!ids.contains(n.key)) {
-      ids.add(n.key);
-      while (ids.length > 20) {
-        ids.removeAt(0);
-      }
-      strongNoticeSeen = ids.join(',');
-      persist();
-    }
-    _notify();
-  }
+  Set<String> get strongNoticeSeenIds => updateService.strongNoticeSeenIds;
 
-  Future<void> refreshStrongNotice({bool force = false}) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (!force &&
-        _strongNoticeFetched &&
-        strongNoticeAt > 0 &&
-        now - strongNoticeAt < strongNoticeTtlMs) {
-      return;
-    }
-    final text = await fetchStrongNoticeJson(
-      userAgent: 'APRSlocus/$appVersion',
-    );
-    if (text == null || text.trim().isEmpty) return;
-    strongNoticeAt = now;
-    _strongNoticeFetched = true;
-    _log(LogLevel.info, '强提醒',
-        '拉到一份，本次可用 ${StrongNotice.parseAll(text, locale).where((e) => e.worthShowing(strongNoticeSeenIds)).length} 条');
-    if (strongNoticeJson == text) {
-      persist();
-      return;
-    }
-    if (StrongNotice.parseAll(text, locale).isEmpty) return;
-    strongNoticeJson = text;
-    persist();
-    _notify();
-  }
+  StrongNotice? get strongNoticeNow => updateService.strongNoticeNow;
 
-  static const updatePkgActions = ['ask', 'delete', 'keep'];
+  void dismissStrongNotice(StrongNotice n) =>
+      updateService.dismissStrongNotice(n);
 
-  String updatePkgAction = 'ask';
-  String updatePkgJson = '';
-  String updatePkgAsked = '';
+  Future<void> refreshStrongNotice({bool force = false}) =>
+      updateService.refreshStrongNotice(force: force);
 
-  String updatePkgWelcomeSeen = '';
+  String get updatePkgAction => updateService.updatePkgAction;
+  set updatePkgAction(String v) => updateService.updatePkgAction = v;
 
-  Map<String, dynamic> get updatePkg {
-    if (updatePkgJson.isEmpty) return const {};
-    try {
-      final j = jsonDecode(updatePkgJson);
-      if (j is Map) return j.map((k, v) => MapEntry(k.toString(), v));
-    } catch (_) {}
-    return const {};
-  }
+  String get updatePkgJson => updateService.updatePkgJson;
+  set updatePkgJson(String v) => updateService.updatePkgJson = v;
 
-  String get updatePkgTag => (updatePkg['tag'] ?? '').toString();
-  String get updatePkgName => (updatePkg['name'] ?? '').toString();
-  String get updatePkgPath => (updatePkg['path'] ?? '').toString();
-  int get updatePkgSize => ((updatePkg['size'] as num?) ?? 0).toInt();
+  String get updatePkgAsked => updateService.updatePkgAsked;
+  set updatePkgAsked(String v) => updateService.updatePkgAsked = v;
 
-  List<String> get updatePkgNotes {
-    final raw = updatePkg['notes'];
-    if (raw is List) {
-      return [for (final e in raw) e.toString()];
-    }
-    return const [];
-  }
+  String get updatePkgWelcomeSeen => updateService.updatePkgWelcomeSeen;
+  set updatePkgWelcomeSeen(String v) => updateService.updatePkgWelcomeSeen = v;
+
+  Map<String, dynamic> get updatePkg => updateService.updatePkg;
+
+  String get updatePkgTag => updateService.updatePkgTag;
+  String get updatePkgName => updateService.updatePkgName;
+  String get updatePkgPath => updateService.updatePkgPath;
+  int get updatePkgSize => updateService.updatePkgSize;
+
+  List<String> get updatePkgNotes => updateService.updatePkgNotes;
 
   void rememberUpdatePackage({
     required String tag,
@@ -5106,44 +5035,24 @@ class AppState extends ChangeNotifier {
     required String path,
     int size = 0,
     List<String> notes = const [],
-  }) {
-    updatePkgJson = jsonEncode({
-      'tag': tag,
-      'name': name,
-      'path': path,
-      'size': size,
-      if (notes.isNotEmpty) 'notes': notes,
-    });
-    persist();
-    _notify();
-  }
+  }) =>
+      updateService.rememberUpdatePackage(
+        tag: tag,
+        name: name,
+        path: path,
+        size: size,
+        notes: notes,
+      );
 
-  void forgetUpdatePackage() {
-    if (updatePkgJson.isEmpty) return;
-    updatePkgJson = '';
-    persist();
-    _notify();
-  }
+  void forgetUpdatePackage() => updateService.forgetUpdatePackage();
 
-  void markUpdatePkgWelcomeSeen(String tag) {
-    if (tag.isEmpty || updatePkgWelcomeSeen == tag) return;
-    updatePkgWelcomeSeen = tag;
-    persist();
-  }
+  void markUpdatePkgWelcomeSeen(String tag) =>
+      updateService.markUpdatePkgWelcomeSeen(tag);
 
-  void markUpdatePkgAsked(String tag) {
-    if (tag.isEmpty || updatePkgAsked == tag) return;
-    updatePkgAsked = tag;
-    persist();
-    _notify();
-  }
+  void markUpdatePkgAsked(String tag) =>
+      updateService.markUpdatePkgAsked(tag);
 
-  void setUpdatePkgAction(String v) {
-    if (!updatePkgActions.contains(v) || updatePkgAction == v) return;
-    updatePkgAction = v;
-    persist();
-    _notify();
-  }
+  void setUpdatePkgAction(String v) => updateService.setUpdatePkgAction(v);
 
   String noticeIdentity = '';
 
@@ -5450,17 +5359,7 @@ class AppState extends ChangeNotifier {
     mapType = 'gaode';
     tileCacheOn = true;
     offlineOnly = false;
-    updateChannel = kFallbackChannelId;
-    updateChannelsJson = '';
-    updateChannelsAt = 0;
-    _channelCfg = null;
-    updatePkgAction = 'ask';
-    updatePkgJson = '';
-    updatePkgAsked = '';
-    updatePkgWelcomeSeen = '';
-    strongNoticeJson = '';
-    strongNoticeAt = 0;
-    strongNoticeSeen = '';
+    updateService.reset();
     adifMode = 'PKT';
     adifSubMode = true;
     adifBand = '';
@@ -6175,19 +6074,7 @@ class AppState extends ChangeNotifier {
       mapType = p.getString('mapType') ?? mapType;
       tileCacheOn = p.getBool('tileCacheOn') ?? tileCacheOn;
       offlineOnly = p.getBool('offlineOnly') ?? offlineOnly;
-      updateChannel = p.getString('updateChannel') ?? updateChannel;
-      updateChannelsJson = p.getString('updateChannelsJson') ?? updateChannelsJson;
-      updateChannelsAt = p.getInt('updateChannelsAt') ?? updateChannelsAt;
-      _channelCfg = null;
-      updatePkgAction = p.getString('updatePkgAction') ?? updatePkgAction;
-      if (!updatePkgActions.contains(updatePkgAction)) updatePkgAction = 'ask';
-      updatePkgJson = p.getString('updatePkgJson') ?? updatePkgJson;
-      updatePkgAsked = p.getString('updatePkgAsked') ?? updatePkgAsked;
-      updatePkgWelcomeSeen =
-          p.getString('updatePkgWelcomeSeen') ?? updatePkgWelcomeSeen;
-      strongNoticeJson = p.getString('strongNoticeJson') ?? strongNoticeJson;
-      strongNoticeAt = p.getInt('strongNoticeAt') ?? strongNoticeAt;
-      strongNoticeSeen = p.getString('strongNoticeSeen') ?? strongNoticeSeen;
+      updateService.load(p);
       adifMode = p.getString('adifMode') ?? adifMode;
       adifSubMode = p.getBool('adifSubMode') ?? adifSubMode;
       adifBand = p.getString('adifBand') ?? adifBand;
@@ -6639,16 +6526,7 @@ class AppState extends ChangeNotifier {
     await p.setString('mapType', mapType);
     await p.setBool('tileCacheOn', tileCacheOn);
     await p.setBool('offlineOnly', offlineOnly);
-    await p.setString('updateChannel', updateChannel);
-    await p.setString('updateChannelsJson', updateChannelsJson);
-    await p.setInt('updateChannelsAt', updateChannelsAt);
-    await p.setString('updatePkgAction', updatePkgAction);
-    await p.setString('updatePkgJson', updatePkgJson);
-    await p.setString('updatePkgAsked', updatePkgAsked);
-    await p.setString('updatePkgWelcomeSeen', updatePkgWelcomeSeen);
-    await p.setString('strongNoticeJson', strongNoticeJson);
-    await p.setInt('strongNoticeAt', strongNoticeAt);
-    await p.setString('strongNoticeSeen', strongNoticeSeen);
+    await updateService.save(p);
     await p.setString('adifMode', adifMode);
     await p.setBool('adifSubMode', adifSubMode);
     await p.setString('adifBand', adifBand);
@@ -6827,6 +6705,13 @@ class AppState extends ChangeNotifier {
         packetRepository =
             packetRepository ?? PacketRepositoryImpl(createPacketDao()),
         preferencesDao = preferencesDao ?? PreferencesDao() {
+    updateService = UpdateService(
+      onChanged: _notify,
+      onPersist: persist,
+      onLog: _log,
+      locale: () => locale,
+      appVersion: appVersion,
+    );
     _initDeviceDb();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_disposed) unawaited(_initPacketHistory());
