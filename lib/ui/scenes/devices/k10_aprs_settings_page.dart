@@ -5,8 +5,8 @@ import '../../../device/k10/k10_aprs_settings.dart';
 import '../../../device/k10/k10_aprs_symbols.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class K10AprsSettingsPage extends StatefulWidget {
   const K10AprsSettingsPage({super.key, required this.state});

@@ -6,8 +6,8 @@ import '../../../device/audio.dart';
 import '../../../net/icom_lan_settings.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class Ic705DevicePage extends StatefulWidget {
   final AppState state;

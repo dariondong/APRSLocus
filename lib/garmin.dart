@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'garmin_fetch_io.dart'
+import 'data/platform/garmin_fetch_io.dart'
     if (dart.library.html) 'garmin_fetch_web.dart' as fetch;
 
 double? bearingDeg(double lat1, double lng1, double lat2, double lng2) {

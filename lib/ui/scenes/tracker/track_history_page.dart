@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../backup_io.dart' if (dart.library.html) '../../../backup_io_web.dart' as backup_io;
+import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
 import '../../../gpx.dart';
-import '../../widgets/material.dart';
+import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import 'track_day_page.dart';
 import '../../../track_log.dart';
 import 'track_overlay_page.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 class TrackHistoryPage extends StatefulWidget {
   final AppState state;

@@ -11,7 +11,7 @@ import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'theme_model.dart' show kThemePackMaxBytes;
+import '../../model/theme.dart' show kThemePackMaxBytes;
 
 bool get supportsFileIcons => !kIsWeb;
 

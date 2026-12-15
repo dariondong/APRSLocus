@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../model/theme.dart';
+
 enum UiMaterial {
   none,
 
@@ -460,4 +462,22 @@ class T {
   static TextStyle get body => ts(13);
   static TextStyle get cap => ts(11, c: C.slate, w: FontWeight.w600, ls: 1.1);
   static TextStyle get num => mono(16, w: FontWeight.w700);
+}
+
+
+Color? parseHexColor(String? raw) {
+  final v = parseColorArgb(raw);
+  return v == null ? null : Color(v);
+}
+
+String hexOfColor(Color c) {
+  final r = (c.r * 255).round().clamp(0, 255);
+  final g = (c.g * 255).round().clamp(0, 255);
+  final b = (c.b * 255).round().clamp(0, 255);
+  return ((r << 16) | (g << 8) | b).toRadixString(16).padLeft(6, '0').toUpperCase();
+}
+
+extension AppThemeColor on AppTheme {
+  Color colorOf(String tokenId, {required bool isDark}) =>
+      Color(colorValueOf(tokenId, isDark: isDark));
 }

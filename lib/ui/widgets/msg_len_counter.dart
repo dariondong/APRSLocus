@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../utils/msg_limit.dart';
-import '../../theme.dart';
-import 'widgets.dart';
+import '../theme/theme.dart';
+import 'common_widgets.dart';
 
 class MsgLenCounter extends StatelessWidget {
   final TextEditingController controller;

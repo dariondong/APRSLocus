@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import 'pinned_http.dart';
+import 'data/network/pinned_http.dart';
 import 'state.dart';
 import 'update_install.dart';
 

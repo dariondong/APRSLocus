@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../settings/check_update_page.dart';
-import '../../../pinned_http.dart';
+import '../../../data/network/pinned_http.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../../../utils/version_compare.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 Future<void> maybePromptUpdate({
   required BuildContext context,

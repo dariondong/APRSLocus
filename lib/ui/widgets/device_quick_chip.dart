@@ -8,9 +8,9 @@ import '../scenes/devices/k10_device_page.dart';
 import '../scenes/map/map_rail.dart';
 import '../scenes/devices/pkwdwpl_device_page.dart';
 import '../../state.dart';
-import '../../theme.dart';
+import '../theme/theme.dart';
 import '../scenes/devices/tnc_device_page.dart';
-import 'widgets.dart';
+import 'common_widgets.dart';
 
 List<Widget> deviceQuickChips(BuildContext context, AppState st) {
   final s = S.of(context);

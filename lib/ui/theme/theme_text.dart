@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'l10n/app_localizations.dart';
-import 'ui/widgets/widgets.dart' show S;
-import 'theme_store.dart';
+import '../../l10n/app_localizations.dart';
+import '../widgets/common_widgets.dart' show S;
+import '../../domain/theme/theme_controller.dart';
 
 class Tx {
   final AppLocalizations s;

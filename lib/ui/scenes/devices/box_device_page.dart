@@ -7,8 +7,8 @@ import '../../../device/box.dart';
 import '../../../net/tnc.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class BoxDevicePage extends StatefulWidget {
   final AppState state;

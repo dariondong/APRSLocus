@@ -1,7 +1,7 @@
 
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/ui/widgets/settings_widgets.dart';
-import 'package:aprslocus/theme.dart';
+import 'package:aprslocus/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

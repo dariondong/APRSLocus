@@ -15,7 +15,7 @@ import 'package:aprslocus/net/tnc.dart' show TncDevice;
 import 'package:aprslocus/rf_relay.dart';
 import 'package:aprslocus/state.dart';
 import 'package:aprslocus/device/tnc.dart';
-import 'package:aprslocus/ui/widgets/widgets.dart';
+import 'package:aprslocus/ui/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

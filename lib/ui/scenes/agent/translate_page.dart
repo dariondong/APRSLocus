@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../messages/chat_translate_ui.dart';
 import '../../../translate.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 class TranslateSettingsPage extends StatefulWidget {
   final AppState state;

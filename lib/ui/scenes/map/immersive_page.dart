@@ -9,12 +9,12 @@ import '../../../l10n/app_localizations.dart';
 import '../../../model/station.dart';
 import '../../../utils/geo.dart';
 import '../../../state.dart';
-import '../../../symbol_images.dart';
-import '../../../theme.dart';
+import '../../theme/symbol_images.dart';
+import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
 import 'tile_map.dart';
-import '../../widgets/widgets.dart';
-import '../../widgets/material.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/app_surface.dart';
 
 class ImmersiveMapPage extends StatefulWidget {
   final AppState state;

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../device/aprs_device.dart';
 import '../../model/station.dart';
-import '../../theme.dart';
+import '../theme/theme.dart';
 import 'symbol_presentation.dart';
 
 extension StationPresentation on Station {

@@ -7,21 +7,21 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:path_provider/path_provider.dart';
 
-import '../../../device_abi.dart';
+import '../../../data/platform/device_abi.dart';
 import '../backup/backup_page.dart';
 import '../../../model/log_entry.dart';
-import '../../../pinned_http.dart';
-import '../../../theme.dart';
+import '../../../data/network/pinned_http.dart';
+import '../../theme/theme.dart';
 import '../../../update_channels.dart';
 import '../../../update_download.dart';
 import '../../../update_install.dart';
-import '../../../update_notes.dart';
+import '../../../utils/update_notes.dart';
 import '../../../model/update_packages.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../../utils/version_compare.dart';
-import '../../widgets/widgets.dart';
-import '../../widgets/material.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/app_surface.dart';
 
 class _Pkg {
   final String name;

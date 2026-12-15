@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../widgets/hr_card.dart';
-import '../../widgets/material.dart';
+import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
 import 'life_guard_page.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class HrDevicePage extends StatelessWidget {
   final AppState state;

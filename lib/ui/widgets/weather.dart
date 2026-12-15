@@ -6,9 +6,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../hf.dart';
-import '../../theme.dart';
+import '../theme/theme.dart';
 import '../../state.dart';
-import 'widgets.dart';
+import 'common_widgets.dart';
 import '../../l10n/app_localizations.dart';
 
 const String kQwHost = String.fromEnvironment('QWEATHER_HOST',

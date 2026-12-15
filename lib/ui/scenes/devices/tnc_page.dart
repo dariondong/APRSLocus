@@ -13,13 +13,13 @@ import 'k10_device_page.dart';
 import 'pkwdwpl_device_page.dart';
 import 'rig_link_page.dart';
 import '../../../model/station.dart';
-import '../../../platform_caps.dart';
+import '../../../data/platform/platform_caps.dart';
 import '../map/station_detail.dart';
 import '../../../model/ssid_remote.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import 'tnc_device_page.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 Future<void> showLinkSheet(BuildContext context, AppState state) {
   return showModalBottomSheet<void>(

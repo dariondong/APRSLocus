@@ -7,7 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../model/station.dart';
 import '../../utils/geo.dart';
 import '../../state.dart';
-import '../../theme.dart';
+import '../theme/theme.dart';
 import '../presentation/station_presentation.dart';
 
 class StationStatsPanel extends StatefulWidget {

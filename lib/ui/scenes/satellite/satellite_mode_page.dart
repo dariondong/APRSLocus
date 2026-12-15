@@ -10,8 +10,8 @@ import '../../../sat_transponders.dart';
 import 'satellites_page.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class SatelliteModePage extends StatelessWidget {
   final AppState state;

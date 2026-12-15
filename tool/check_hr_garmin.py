@@ -192,7 +192,7 @@ def main() -> int:
     if 'HR=0' in code_only('lib/state.dart'):
         errors.append('lib/state.dart 里出现了 HR=0 —— 没有读数时应该**不发** HR，'
                       '发 0 会被收端读成「心率 0」而不是「没测」')
-    need('lib/ui/widgets/widgets.dart', '佳明 LiveTrack',
+    need('lib/ui/widgets/common_widgets.dart', '佳明 LiveTrack',
          'locStatus 新增的状态串没在 widgets.dart 登记 —— 非中文界面会漏出中文')
     need('lib/backup.dart', "'beaconIncludeHr'", '心率开关没进备份分组（换机会丢）')
     need('lib/backup.dart', "'garminUrl'", '佳明链接没进备份分组（换机要重新找）')
@@ -233,7 +233,7 @@ def main() -> int:
                       '佳明短码含大写时会漏识别')
     if '{4,32}' in _g_code:
         errors.append('短链正则又写死了长度 {4,32} —— 佳明换码长就会静默失配')
-    need('lib/garmin_fetch_io.dart', 'followRedirects = true',
+    need('lib/data/platform/garmin_fetch_io.dart', 'followRedirects = true',
          '抓取没有显式跟随跳转 —— 短链靠 301 跳到长链，关掉就再也抓不到数据'
          '（而长链照常，极难归因）')
     need('lib/garmin.dart', r'garmin\.(?:com|cn|com\.cn)',
@@ -274,7 +274,7 @@ def main() -> int:
     # `onGarminShared = null;` 满足，等于永远查不出来（第一版就是这么写的，
     # 回归样本当场证明它不报红）。
     # **两个回调都要**：成功一条（带「去设置」）、失败一条（没找到链接时也要可见）。
-    for _f, _name in (('lib/ui/scenes/home/shell2.dart', '2.0 HomeShell2'),
+    for _f, _name in (('lib/ui/scenes/home/home_shell.dart', '2.0 HomeShell2'),
                       ('lib/ui/scenes/home/home_page.dart', '1.0 HomePage')):
         for _needle, _what in (
             ('onGarminShared = (url) {', 'onGarminShared（收到链接的提示）'),
@@ -322,7 +322,7 @@ def main() -> int:
          '佳明没有自己的上报档 —— 横杠只会显示普通倒计时，看不出位置来自手表')
     # 横杠文案已收到 widgets.dart 的 beaconBarText（地图页与精简模式共用一份），
     # 所以这一条对着那个文件查，而不是地图页。
-    need('lib/ui/widgets/widgets.dart', 'BeaconPhase.garmin =>',
+    need('lib/ui/widgets/common_widgets.dart', 'BeaconPhase.garmin =>',
          '上报横杠没有佳明档的文案（应带来源与心率）')
     need('lib/l10n/app_zh.arb', 'beaconGarminNext',
          '缺少 beaconGarminNext 文案 —— 横杠上的「佳明 · 倒计时 · 心率」拼不出来')

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../widgets/guide.dart';
-import '../../widgets/material.dart';
+import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class GuideCenterPage extends StatelessWidget {
   final AppState state;

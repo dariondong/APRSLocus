@@ -4,14 +4,14 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../backup.dart';
-import '../../../backup_io.dart' if (dart.library.html) '../../../backup_io_web.dart' as backup_io;
-import '../../../exit_app.dart';
+import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
+import '../../../data/platform/exit_app.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme_store.dart';
-import '../../../theme_model.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../../domain/theme/theme_controller.dart';
+import '../../../model/theme.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class BackupPage extends StatefulWidget {
   final AppState state;

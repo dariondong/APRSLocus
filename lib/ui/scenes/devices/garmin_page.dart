@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../garmin.dart';
-import '../../widgets/material.dart';
+import '../../widgets/app_surface.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class GarminTrackPage extends StatefulWidget {
   final AppState state;

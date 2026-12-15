@@ -6,8 +6,8 @@ import 'k10_aprs_settings_page.dart';
 import '../../../model/aprs_message.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 String k10BlockerLabel(S s, String blocker) => switch (blocker) {
   'link' => s.rfBlockLink,

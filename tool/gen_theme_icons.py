@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 lib/theme_icons.dart —— 主题可选的图标库（名字 → IconData 的常量表）。
+"""生成 lib/ui/theme/theme_icons.dart —— 主题可选的图标库（名字 → IconData 的常量表）。
 
 为什么要脚本生成、而不是手写或运行时反射：
 
@@ -19,7 +19,7 @@
    脚本会逐个核对并把不存在的名字报出来（而不是生成一份编不过的文件）。
 
 用法：
-    python3 tool/gen_theme_icons.py          # 重新生成 lib/theme_icons.dart
+    python3 tool/gen_theme_icons.py          # 重新生成 lib/ui/theme/theme_icons.dart
     python3 tool/gen_theme_icons.py --check  # 只校验现有文件是否与 lib/ 用到的图标同步
 """
 import io
@@ -178,9 +178,9 @@ def main() -> int:
     lines.append('List<String> get kThemeIconNames => kThemeIconLibrary.keys.toList();')
     lines.append('')
 
-    out_path = os.path.join(ROOT, 'lib', 'theme_icons.dart')
+    out_path = os.path.join(ROOT, 'lib', 'ui', 'theme', 'theme_icons.dart')
     io.open(out_path, 'w', encoding='utf-8', newline='').write('\n'.join(lines))
-    print('生成 lib/theme_icons.dart：%d 个图标（其中 %d 个是 lib/ 已在用的）'
+    print('生成 lib/ui/theme/theme_icons.dart：%d 个图标（其中 %d 个是 lib/ 已在用的）'
           % (len(known), len(used)))
     print('提示：库里的名字都是**常量表达式**（Icons.xxx 字面量），'
           '这样 Flutter 才能对图标做 tree-shaking。')

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../theme.dart';
+import '../theme/theme.dart';
 import 'web_embed.dart';
 
 class MarkdownView extends StatelessWidget {

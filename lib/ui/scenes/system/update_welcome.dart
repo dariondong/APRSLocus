@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../../../update_install.dart';
 import '../../../utils/version_compare.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 Future<void> maybePromptUpdateWelcome({
   required BuildContext context,

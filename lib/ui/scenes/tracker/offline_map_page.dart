@@ -4,11 +4,11 @@ import '../../../utils/map_math.dart';
 import '../../../offline_map.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../../../tile_cache.dart';
 import '../map/tile_map.dart';
-import '../../widgets/widgets.dart';
-import '../../widgets/material.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/app_surface.dart';
 
 class OfflineMapPage extends StatefulWidget {
   final AppState state;

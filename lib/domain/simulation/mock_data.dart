@@ -1,8 +1,8 @@
 import 'dart:math';
-import 'model/station.dart';
-import 'model/track_point.dart';
-import 'model/aprs_message.dart';
-import 'model/packet.dart';
+import '../../model/station.dart';
+import '../../model/track_point.dart';
+import '../../model/aprs_message.dart';
+import '../../model/packet.dart';
 
 final _r = Random(42);
 

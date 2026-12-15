@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../widgets/material.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/app_surface.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 String aprsTvUrl(String call) => 'https://aprs.tv/?call=${Uri.encodeComponent(call)}';
 

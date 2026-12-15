@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
 import '../../widgets/input_history.dart';
 import '../../../model/station.dart';
 import '../../../model/packet.dart';
 import '../../../model/packet_filter.dart';
 import '../../../state.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 import '../map/station_detail.dart';
 
 class PacketsPage extends StatefulWidget {

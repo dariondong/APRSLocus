@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'satellite.dart';
 import 'state.dart';
-import 'ui/widgets/widgets.dart';
+import 'ui/widgets/common_widgets.dart';
 
 class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   SatOverlayController._();

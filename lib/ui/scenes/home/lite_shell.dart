@@ -6,9 +6,9 @@ import '../stations/packets_page.dart';
 import '../settings/settings_page.dart';
 import '../../../state.dart';
 import '../stations/stations_page.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../devices/tnc_page.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 class LiteShell extends StatefulWidget {
   final AppState state;

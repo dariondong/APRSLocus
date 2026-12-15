@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart' show Color;
-
 
 const String kThemeKind = 'aprslocus-theme';
 
@@ -9,30 +7,30 @@ const int kThemeSchema = 1;
 
 class ThemeColorToken {
   final String id;
-  final Color light;
-  final Color dark;
+  final int light;
+  final int dark;
 
   const ThemeColorToken(this.id, this.light, this.dark);
 }
 
 const List<ThemeColorToken> kThemeColorTokens = [
-  ThemeColorToken('primary', Color(0xFF2563EB), Color(0xFF2563EB)),
-  ThemeColorToken('surface', Color(0xFFFFFFFF), Color(0xFF1E2530)),
-  ThemeColorToken('background', Color(0xFFF3F5F9), Color(0xFF12161E)),
-  ThemeColorToken('backgroundSoft', Color(0xFFEDF1F7), Color(0xFF1B2230)),
-  ThemeColorToken('textPrimary', Color(0xFF253044), Color(0xFFE6EAF2)),
-  ThemeColorToken('textSecondary', Color(0xFF637083), Color(0xFFAAB4C5)),
-  ThemeColorToken('textMuted', Color(0xFF94A0B2), Color(0xFF7A8699)),
-  ThemeColorToken('divider', Color(0xFFE5E9F0), Color(0xFF2A3344)),
-  ThemeColorToken('success', Color(0xFF16A34A), Color(0xFF16A34A)),
-  ThemeColorToken('warning', Color(0xFFD97706), Color(0xFFD97706)),
-  ThemeColorToken('danger', Color(0xFFE11D48), Color(0xFFE11D48)),
-  ThemeColorToken('info', Color(0xFF0E7490), Color(0xFF0E7490)),
-  ThemeColorToken('surfaceAlt', Color(0xFFEDF0F5), Color(0xFF232B39)),
-  ThemeColorToken('dividerStrong', Color(0xFFD2DAE4), Color(0xFF39445A)),
-  ThemeColorToken('scrim', Color(0xFF141A26), Color(0xFF0C0F14)),
-  ThemeColorToken('accentFrom', Color(0xFF2563EB), Color(0xFF2563EB)),
-  ThemeColorToken('accentTo', Color(0xFF1D4ED8), Color(0xFF1D4ED8)),
+  ThemeColorToken('primary', 0xFF2563EB, 0xFF2563EB),
+  ThemeColorToken('surface', 0xFFFFFFFF, 0xFF1E2530),
+  ThemeColorToken('background', 0xFFF3F5F9, 0xFF12161E),
+  ThemeColorToken('backgroundSoft', 0xFFEDF1F7, 0xFF1B2230),
+  ThemeColorToken('textPrimary', 0xFF253044, 0xFFE6EAF2),
+  ThemeColorToken('textSecondary', 0xFF637083, 0xFFAAB4C5),
+  ThemeColorToken('textMuted', 0xFF94A0B2, 0xFF7A8699),
+  ThemeColorToken('divider', 0xFFE5E9F0, 0xFF2A3344),
+  ThemeColorToken('success', 0xFF16A34A, 0xFF16A34A),
+  ThemeColorToken('warning', 0xFFD97706, 0xFFD97706),
+  ThemeColorToken('danger', 0xFFE11D48, 0xFFE11D48),
+  ThemeColorToken('info', 0xFF0E7490, 0xFF0E7490),
+  ThemeColorToken('surfaceAlt', 0xFFEDF0F5, 0xFF232B39),
+  ThemeColorToken('dividerStrong', 0xFFD2DAE4, 0xFF39445A),
+  ThemeColorToken('scrim', 0xFF141A26, 0xFF0C0F14),
+  ThemeColorToken('accentFrom', 0xFF2563EB, 0xFF2563EB),
+  ThemeColorToken('accentTo', 0xFF1D4ED8, 0xFF1D4ED8),
 ];
 
 ThemeColorToken? themeColorToken(String id) {
@@ -98,19 +96,12 @@ const List<String> kThemeTabKeys = [
   'tabMap', 'tabStations', 'tabMessages', 'tabPackets', 'tabSettings',
 ];
 
-Color? parseHexColor(String? raw) {
+int? parseColorArgb(String? raw) {
   final h = (raw ?? '').trim().replaceAll('#', '').toUpperCase();
   if (h.length != 6 && h.length != 8) return null;
   final v = int.tryParse(h, radix: 16);
   if (v == null) return null;
-  return Color(h.length == 6 ? (0xFF000000 | v) : v);
-}
-
-String hexOfColor(Color c) {
-  final r = (c.r * 255).round().clamp(0, 255);
-  final g = (c.g * 255).round().clamp(0, 255);
-  final b = (c.b * 255).round().clamp(0, 255);
-  return ((r << 16) | (g << 8) | b).toRadixString(16).padLeft(6, '0').toUpperCase();
+  return h.length == 6 ? (0xFF000000 | v) : v;
 }
 
 class AppTheme {
@@ -236,14 +227,12 @@ class AppTheme {
         previewSwatches: List<String>.from(previewSwatches),
       );
 
-  Color colorOf(String tokenId, {required bool isDark}) {
+  int colorValueOf(String tokenId, {required bool isDark}) {
     final t = themeColorToken(tokenId);
-    final fallback = t == null
-        ? const Color(0xFF000000)
-        : (isDark ? t.dark : t.light);
+    final fallback = t == null ? 0xFF000000 : (isDark ? t.dark : t.light);
     final hex = colors[tokenId];
     if (hex == null) return fallback;
-    return parseHexColor(hex) ?? fallback;
+    return parseColorArgb(hex) ?? fallback;
   }
 
   bool overridesColor(String tokenId) => colors.containsKey(tokenId);
@@ -306,7 +295,7 @@ class AppTheme {
       for (final e in c.entries) {
         final key = '${e.key}';
         final val = '${e.value}';
-        if (themeColorToken(key) == null || parseHexColor(val) == null) {
+        if (themeColorToken(key) == null || parseColorArgb(val) == null) {
           warnings?.add('colors.$key');
           continue;
         }
@@ -353,7 +342,7 @@ class AppTheme {
       for (final e in tc.entries) {
         final key = '${e.key}';
         final val = '${e.value}';
-        if (!kThemeTabKeys.contains(key) || parseHexColor(val) == null) {
+        if (!kThemeTabKeys.contains(key) || parseColorArgb(val) == null) {
           warnings?.add('tabColors.$key');
           continue;
         }
@@ -377,7 +366,7 @@ class AppTheme {
     if (pv is List) {
       for (final e in pv) {
         final v = '$e';
-        if (parseHexColor(v) != null) t.previewSwatches.add(v.toUpperCase());
+        if (parseColorArgb(v) != null) t.previewSwatches.add(v.toUpperCase());
         if (t.previewSwatches.length >= 5) break;
       }
     }

@@ -322,14 +322,14 @@ def main() -> int:
     #
     # 2026-10-24 改：它不再整块取代模式开关（那样首页会有一段时间看不到
     # 自动/单次），而是与开关并排；判据改为一对（连着 + 本次还没确认 + 自动开着）。
-    need('lib/ui/widgets/widgets.dart',
+    need('lib/ui/widgets/common_widgets.dart',
          'state.connected && !state.beaconArmed && state.beaconEnabled;',
          'ReportActions 没有「开始上报」按钮 —— 用户无处确认上报')
-    need('lib/ui/widgets/widgets.dart',
+    need('lib/ui/widgets/common_widgets.dart',
          'children: [toggle, const SizedBox(width: 6), action],',
          'ReportActions 把模式开关从动作按钮旁边摘掉了 —— 首页又会只剩一个'
          '「立即上报」，想再开自动就得回设置页')
-    need('lib/ui/widgets/widgets.dart', 'state.beginReporting();',
+    need('lib/ui/widgets/common_widgets.dart', 'state.beginReporting();',
          '「开始上报」按钮没有调用 beginReporting')
 
     # 静止防抖
@@ -387,7 +387,7 @@ def main() -> int:
         if probe not in status_vals:
             errors.append(f'检查器未能从代码里抽到状态串 {probe} —— '
                           '状态白名单检查已失效（它自己就是坏的）')
-    widgets = read('lib/ui/widgets/widgets.dart')
+    widgets = read('lib/ui/widgets/common_widgets.dart')
     for v in sorted(status_vals):
         if f"value == '{v}'" not in widgets:
             errors.append(f"locStatus 新增了 '{v}' 但 widgets.dart 的 "

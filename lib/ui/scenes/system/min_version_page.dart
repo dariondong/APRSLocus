@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../settings/check_update_page.dart';
-import '../../../exit_app.dart';
+import '../../../data/platform/exit_app.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class MinVersionPage extends StatefulWidget {
   final AppState state;

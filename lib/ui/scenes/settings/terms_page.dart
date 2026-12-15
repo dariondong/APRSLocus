@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
-import '../../widgets/material.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/app_surface.dart';
 
 const _kTermsBase = 'https://aprslocus.theez.top/';
 

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
 import '../../../model/station.dart';
 import '../../../model/track_point.dart';
@@ -15,7 +15,7 @@ import '../../../utils/pos_quality.dart';
 import '../settings/settings_pages.dart';
 import 'map_links.dart';
 import '../../../state.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 import 'station_detail.dart';
 import '../../widgets/station_note.dart';
 import 'tile_map.dart';
@@ -28,7 +28,7 @@ import '../../../utils/coord_format.dart';
 import 'map_rail.dart';
 import 'map_toolbar.dart';
 import '../../widgets/device_quick_chip.dart';
-import '../../widgets/material.dart';
+import '../../widgets/app_surface.dart';
 import '../../../onair.dart';
 import 'onair_page.dart';
 import '../../../satellite.dart';

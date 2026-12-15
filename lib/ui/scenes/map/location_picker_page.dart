@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/coord_format.dart';
 import '../../../utils/map_math.dart';
-import '../../widgets/material.dart';
+import '../../widgets/app_surface.dart';
 import '../../../model/station.dart';
 import '../../../utils/geo.dart';
 import 'station_detail.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import 'tile_map.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 class LocationPickerPage extends StatefulWidget {
   final AppState state;

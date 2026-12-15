@@ -4,8 +4,8 @@ import '../../ble_hr.dart';
 import '../../garmin.dart';
 import '../scenes/devices/garmin_page.dart';
 import '../../state.dart';
-import '../../theme.dart';
-import 'widgets.dart';
+import '../theme/theme.dart';
+import 'common_widgets.dart';
 
 class HrSettingsCard extends StatefulWidget {
   final AppState state;

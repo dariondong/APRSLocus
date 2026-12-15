@@ -4,11 +4,11 @@ import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/widgets.dart';
 
-import '../../../desktop_tray_io.dart'
+import '../../../data/platform/desktop_tray_io.dart'
     if (dart.library.html) '../../../desktop_tray_web.dart' as impl;
-import '../../../exit_app.dart' show exitApplication;
+import '../../../data/platform/exit_app.dart' show exitApplication;
 import '../../../state.dart';
-import '../../widgets/widgets.dart' show S;
+import '../../widgets/common_widgets.dart' show S;
 
 
 bool get desktopTraySupported =>

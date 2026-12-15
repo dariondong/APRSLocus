@@ -2,14 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../theme.dart';
-import '../../widgets/material.dart';
+import '../../theme/theme.dart';
+import '../../theme/theme_backdrop.dart';
+import '../../widgets/app_surface.dart';
 import '../devices/garmin_page.dart';
 import '../../../state.dart';
-import '../../widgets/widgets.dart';
-import '../../../theme_store.dart';
-import '../../../theme_text.dart';
-import '../../../theme_icons.dart';
+import '../../widgets/common_widgets.dart';
+import '../../../domain/theme/theme_controller.dart';
+import '../../theme/theme_text.dart';
+import '../../theme/theme_icons.dart';
 import '../devices/tnc_page.dart';
 import '../map/map_page.dart';
 import '../../widgets/notice_banner.dart';

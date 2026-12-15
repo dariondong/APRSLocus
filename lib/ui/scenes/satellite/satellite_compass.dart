@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../../../motion.dart';
 import '../../../satellite.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class SatelliteCompass extends StatefulWidget {
   final Tle tle;

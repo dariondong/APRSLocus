@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'markdown_view.dart';
-import '../../theme.dart';
+import '../theme/theme.dart';
 
 class StationNote extends StatelessWidget {
   final String text;

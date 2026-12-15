@@ -18,7 +18,7 @@ import 'package:aprslocus/model/aprs_symbol_meta.dart';
 import 'package:aprslocus/net/tnc.dart';
 import 'package:aprslocus/ui/widgets/settings_widgets.dart';
 import 'package:aprslocus/state.dart';
-import 'package:aprslocus/ui/widgets/widgets.dart';
+import 'package:aprslocus/ui/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

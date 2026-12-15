@@ -167,7 +167,7 @@ def code_only(text):
 
 def main() -> int:
     errors = []
-    shell = read('lib/ui/scenes/home/shell2.dart')
+    shell = read('lib/ui/scenes/home/home_shell.dart')
     map_page = read('lib/ui/scenes/map/map_page.dart')
     toolbar = read('lib/ui/scenes/map/map_toolbar.dart')
     shell_code = code_only(shell)
@@ -296,7 +296,7 @@ def main() -> int:
     # ⚠ 必须连 `SingleChildScrollView(child: ` 一起匹配：`MyPanel(state: widget.state)`
     # 是个**子串**，自己写的 `_LocalMyPanel(state: widget.state)` 同样满足它 ——
     # 回归样本（把调用改名）当场抓到这个假通过。
-    if not imports_target('lib/ui/scenes/home/shell2.dart', shell,
+    if not imports_target('lib/ui/scenes/home/home_shell.dart', shell,
                           'lib/ui/scenes/home/my_panel.dart'):
         errors.append("shell2 没有导入 my_panel.dart —— MyPanel 用不了"
                       '（这类漏 import 只在 analyze/编译时报 undefined，本机查不出来）')

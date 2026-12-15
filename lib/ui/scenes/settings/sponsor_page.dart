@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 import '../home/early_member.dart';
-import '../../widgets/material.dart';
+import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
 
 const String kSponsorsUrl = 'https://aprslocus.theez.top/sponsors.json';

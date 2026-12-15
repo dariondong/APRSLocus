@@ -10,8 +10,8 @@ import '../../device/k10/k10_aprs_tx.dart';
 import '../scenes/devices/k10_usage_page.dart';
 import 'settings_widgets.dart';
 import '../../state.dart';
-import '../../theme.dart';
-import 'widgets.dart';
+import '../theme/theme.dart';
+import 'common_widgets.dart';
 
 String _rfBlockTextTop(S s, K10RfBlocker b) => switch (b) {
   K10RfBlocker.mode => s.rfBlockMode,

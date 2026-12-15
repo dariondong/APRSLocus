@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'material.dart';
+import 'app_surface.dart';
 import '../../state.dart';
-import '../../theme.dart';
-import 'widgets.dart';
+import '../theme/theme.dart';
+import 'common_widgets.dart';
 
 class Guide {
   final String id;

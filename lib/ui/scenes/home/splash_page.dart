@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});

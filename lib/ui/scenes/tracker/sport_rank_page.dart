@@ -4,8 +4,8 @@ import '../../../model/station.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../map/station_detail.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class SportRankPage extends StatefulWidget {
   final AppState state;

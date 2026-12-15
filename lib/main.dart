@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'ui/scenes/home/app.dart';
+import 'app/app_root.dart';
 import 'app/main_application.dart';
 
 void main() async {

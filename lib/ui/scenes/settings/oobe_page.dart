@@ -9,12 +9,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../model/aprsdroid_import.dart';
 import '../../../backup.dart';
-import '../../../backup_io.dart' if (dart.library.html) '../../../backup_io_web.dart' as backup_io;
-import '../../../theme.dart';
+import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
+import '../../theme/theme.dart';
 import '../../../state.dart';
 import '../../../model/aprs_symbol_meta.dart';
 import '../../../utils/features.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 import 'terms_page.dart';
 import '../../widgets/settings_widgets.dart';
 

@@ -102,50 +102,50 @@ def main() -> int:
     elif 'HitTestBehavior.opaque' not in mp[i:i + 900]:
         errors.append('lib/ui/scenes/map/map_page.dart 的 `_toolBtn` 没有 `HitTestBehavior.opaque` '
                       '—— 工具列按钮只有图标能点')
-    iw = read('lib/ui/widgets/widgets.dart')
+    iw = read('lib/ui/widgets/common_widgets.dart')
     j = iw.find('class RoundIconBtn')
     if j < 0:
-        errors.append('lib/ui/widgets/widgets.dart 找不到 `class RoundIconBtn`')
+        errors.append('lib/ui/widgets/common_widgets.dart 找不到 `class RoundIconBtn`')
     elif 'HitTestBehavior.opaque' not in iw[j:j + 900]:
-        errors.append('lib/ui/widgets/widgets.dart 的 `RoundIconBtn` 没有 `HitTestBehavior.opaque` '
+        errors.append('lib/ui/widgets/common_widgets.dart 的 `RoundIconBtn` 没有 `HitTestBehavior.opaque` '
                       '—— 缩放/轨迹那一列按钮只有图标能点')
 
     # ── ② 跨页请求：外壳要接「在地图查看 / 在地图选点」 ──
-    need('lib/ui/scenes/home/shell2.dart', 'st.mapFocusSeq != _lastFocusSeq',
+    need('lib/ui/scenes/home/home_shell.dart', 'st.mapFocusSeq != _lastFocusSeq',
          '外壳没接「在地图查看」—— 点完还停在原来那页（用户报的「点了没反应」）')
-    need('lib/ui/scenes/home/shell2.dart', 'st.pickSeq != _lastPickSeq',
+    need('lib/ui/scenes/home/home_shell.dart', 'st.pickSeq != _lastPickSeq',
          '外壳没接「在地图选点」—— 选点后不会切回地图')
-    need('lib/ui/scenes/home/shell2.dart', '_select(0)',
+    need('lib/ui/scenes/home/home_shell.dart', '_select(0)',
          '外壳接是接了，但没有切回地图页')
     # 必须在「显示值没变就 return」之前处理：这些请求不改变外壳显示的值
-    so = read('lib/ui/scenes/home/shell2.dart')
+    so = read('lib/ui/scenes/home/home_shell.dart')
     k = so.find('st.mapFocusSeq != _lastFocusSeq')
     k2 = so.find("if (key == _stateKey) return;")
     if k > 0 and k2 > 0 and k > k2:
-        errors.append('lib/ui/scenes/home/shell2.dart 的跨页请求处理写在了 '
+        errors.append('lib/ui/scenes/home/home_shell.dart 的跨页请求处理写在了 '
                       '`if (key == _stateKey) return;` **之后** —— '
                       '它不改变外壳显示的值，会被那行提前返回吃掉，等于没写')
 
     # ── ③ 会话页请求展开 ──
     need('lib/state.dart', 'void requestSheetExpand()',
          '没有「请求展开面板」这个跨页请求')
-    need('lib/ui/scenes/home/shell2.dart', 'st.sheetExpandSeq != _lastExpandSeq',
+    need('lib/ui/scenes/home/home_shell.dart', 'st.sheetExpandSeq != _lastExpandSeq',
          '外壳没接「展开面板」的请求 —— 会话页的输入框仍然藏在裁切线之下')
     need('lib/ui/scenes/messages/messages_page.dart', 'widget.state.requestSheetExpand()',
          '会话页没有请求展开 —— 输入框在半屏档下看不见')
 
     # ── ④ 未连接横幅 ──
-    need('lib/ui/scenes/home/shell2.dart', 'bool _showLinkBanner(AppState st)',
+    need('lib/ui/scenes/home/home_shell.dart', 'bool _showLinkBanner(AppState st)',
          '没有未连接横幅的判定')
-    need('lib/ui/scenes/home/shell2.dart', '_linkBanner(widget.state)', '未连接横幅没有接线', count=2)
-    sl = read('lib/ui/scenes/home/shell2.dart')
+    need('lib/ui/scenes/home/home_shell.dart', '_linkBanner(widget.state)', '未连接横幅没有接线', count=2)
+    sl = read('lib/ui/scenes/home/home_shell.dart')
     b = sl.find('bool _showLinkBanner(AppState st) =>')
     if b < 0:
-        errors.append('lib/ui/scenes/home/shell2.dart 找不到 `_showLinkBanner` 的定义')
+        errors.append('lib/ui/scenes/home/home_shell.dart 找不到 `_showLinkBanner` 的定义')
     else:
         body = sl[b:b + 200]
         if 'readOnlyMode' not in body:
-            errors.append('lib/ui/scenes/home/shell2.dart 的 `_showLinkBanner` 没排除只读模式 —— '
+            errors.append('lib/ui/scenes/home/home_shell.dart 的 `_showLinkBanner` 没排除只读模式 —— '
                           '只启用只收来源时「没有发射链路」是正常的，'
                           '挂一条「未连接」会让人白去点连接（v1.6.109 的口径）')
     # 横幅要算进顶部让位量，否则压住地图自己的顶部浮层
@@ -155,11 +155,11 @@ def main() -> int:
     top_expr = m_top.group(1) if m_top else ''
     for term, what in (('linkBannerH', '未连接横幅'), ('noticeH', '公告横幅')):
         if term not in top_expr:
-            errors.append(f'lib/ui/scenes/home/shell2.dart 的顶部让位量没有算上{what}'
+            errors.append(f'lib/ui/scenes/home/home_shell.dart 的顶部让位量没有算上{what}'
                           f'（`final topInset = {top_expr.strip()}` 里缺 `{term}`）—— '
                           '横幅会压住地图的信息条/图例/工具列')
     if '_kLinkBannerH' not in sl:
-        errors.append('lib/ui/scenes/home/shell2.dart 缺 `_kLinkBannerH`（固定高度）—— '
+        errors.append('lib/ui/scenes/home/home_shell.dart 缺 `_kLinkBannerH`（固定高度）—— '
                       '让位量必须是确定的数，量出来的高度会抖一下')
 
     # ── ⑤ 「看得出这是个输入框」──
@@ -235,7 +235,7 @@ def main() -> int:
     lines = sl.split('\n')
     ki = next((i for i, l in enumerate(lines) if 'final key = ' in l), -1)
     if ki < 0:
-        errors.append('lib/ui/scenes/home/shell2.dart 里找不到 `final key = ` —— 外壳的状态 key 无从确认')
+        errors.append('lib/ui/scenes/home/home_shell.dart 里找不到 `final key = ` —— 外壳的状态 key 无从确认')
     else:
         ok_semi = False
         for j in range(ki, min(ki + 40, len(lines))):
@@ -250,7 +250,7 @@ def main() -> int:
                 ok_semi = True
                 break
         if not ok_semi:
-            errors.append('lib/ui/scenes/home/shell2.dart 的多行状态 key 拼接没有以 `;` 收尾 —— '
+            errors.append('lib/ui/scenes/home/home_shell.dart 的多行状态 key 拼接没有以 `;` 收尾 —— '
                           'analyze 会报 `Expected to find \';\'`（本机看不出，'
                           '括号是平衡的）')
 
@@ -299,7 +299,7 @@ def main() -> int:
     #   ① `_uiFont` 不许再写 macOS 私有字体名（以 `.` 开头的 CoreText 名）；
     #   ② 中文回退表必须同时含三平台的中文字体；
     #   ③ 散落的等宽样式（不走 `mono()`）也必须带中文回退。
-    th = read('lib/theme.dart')
+    th = read('lib/ui/theme/theme.dart')
 
     def _strip_comments(src):
         """只去注释、**保留字符串字面量**。
@@ -325,10 +325,10 @@ def main() -> int:
         return ''.join(out)
 
     if '.SF NS Text' in _strip_comments(th):
-        errors.append('lib/theme.dart 又用 macOS 私有字体名 .SF NS Text 了 —— '
+        errors.append('lib/ui/theme/theme.dart 又用 macOS 私有字体名 .SF NS Text 了 —— '
                       '它解析不到时整屏中文没有可回退的字体（#27 乱码）')
     if 'kCjkFallback' not in th:
-        errors.append('lib/theme.dart 没有共用的中文回退字体表（kCjkFallback）—— '
+        errors.append('lib/ui/theme/theme.dart 没有共用的中文回退字体表（kCjkFallback）—— '
                       '各处样式会各自漏掉某个平台的中文，中文变方块')
     for _fam, _plat in (('PingFang SC', 'macOS'),
                         ('Microsoft YaHei', 'Windows'),

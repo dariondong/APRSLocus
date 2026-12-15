@@ -11,14 +11,14 @@ import 'ic705_device_page.dart';
 import 'k10_device_page.dart';
 import '../../widgets/link_test_card.dart';
 import 'pkwdwpl_device_page.dart';
-import '../../../platform_caps.dart';
+import '../../../data/platform/platform_caps.dart';
 import '../../../rf_relay.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import 'tnc_device_page.dart';
 import 'tnc_page.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 class DeviceOverviewPage extends StatefulWidget {
   final AppState state;

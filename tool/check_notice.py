@@ -167,7 +167,7 @@ def main() -> int:
     # 横幅要放**两处**：主页（1.0）与地图页（2.0）
     need('lib/ui/scenes/home/home_page.dart', 'NoticeBanner(',
          '1.0 主页没有公告横幅 —— 用户要求「在主页显示横幅」')
-    need('lib/ui/scenes/home/shell2.dart', 'NoticeBanner(',
+    need('lib/ui/scenes/home/home_shell.dart', 'NoticeBanner(',
          '2.0 地图页没有公告横幅 —— 用户要求「在主页显示横幅」')
     # ── 设置子页**不许**再放横幅 ──
     #
@@ -200,7 +200,7 @@ def main() -> int:
     need('lib/ui/widgets/notice_banner.dart', 'widget.state.setNoticeBanner(false)',
          '横幅的关闭按钮没有把开关置为 off —— 那样关掉后下次打开又回来（「我明明关了」）')
     # 2.0 那边要把横幅高度算进地图让位量，否则会压住地图自己的浮层
-    need('lib/ui/scenes/home/shell2.dart', 'NoticeBanner.stripHeight',
+    need('lib/ui/scenes/home/home_shell.dart', 'NoticeBanner.stripHeight',
          '2.0 外壳没把公告横幅的高度算进顶部让位量 —— 横幅会压住地图浮层')
     # 高度必须是常量（组件里声明），外壳才能安全地引用
     need('lib/ui/widgets/notice_banner.dart', 'static const double stripHeight',

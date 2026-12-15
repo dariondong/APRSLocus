@@ -7,7 +7,7 @@ import '../../../device/k10/k10_aprs_cps.dart';
 import '../../../device/k10/k10_aprs_history.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 class K10HistoryPage extends StatefulWidget {
   const K10HistoryPage({super.key, required this.state});

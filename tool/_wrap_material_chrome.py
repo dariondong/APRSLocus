@@ -219,16 +219,16 @@ def wrap_appbar(path, tint):
 
 
 def ensure_import(path):
-    """把 `import 'ui/widgets/material.dart';` 插到 import 块末尾（幂等）。"""
+    """把 `import 'ui/widgets/app_surface.dart';` 插到 import 块末尾（幂等）。"""
     lines = io.open(path, encoding='utf-8').read().split('\n')
-    if any("import 'ui/widgets/material.dart';" in l for l in lines):
+    if any("import 'ui/widgets/app_surface.dart';" in l for l in lines):
         return
     starts = [i for i, l in enumerate(lines) if l.startswith('import ')]
     if not starts:
         print('  ✗ 找不到 import 块')
         return
     last = starts[-1]
-    lines.insert(last + 1, "import 'ui/widgets/material.dart';")
+    lines.insert(last + 1, "import 'ui/widgets/app_surface.dart';")
     io.open(path, 'w', encoding='utf-8').write('\n'.join(lines))
 
 

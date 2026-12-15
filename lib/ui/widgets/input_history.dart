@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../theme.dart';
-import 'widgets.dart';
+import '../theme/theme.dart';
+import 'common_widgets.dart';
 
 
 class HistoryButton extends StatelessWidget {

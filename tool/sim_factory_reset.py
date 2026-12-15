@@ -70,7 +70,7 @@ def _marker_check():
     pages = read('lib/ui/scenes/settings/settings_pages.dart')
     state = read('lib/state.dart')
     widgets = read('lib/ui/widgets/settings_widgets.dart')
-    theme = read('lib/theme_store.dart')
+    theme = read('lib/domain/theme/theme_controller.dart')
     ach = read('lib/achievements.dart')
     tr = read('lib/translate.dart')
 
@@ -119,7 +119,7 @@ def _marker_check():
          'lib/state.dart')
 
     # 各单例提供 resetToDefaults()
-    need(theme, '主题单例复位方法', 'void resetToDefaults()', 'lib/theme_store.dart')
+    need(theme, '主题单例复位方法', 'void resetToDefaults()', 'lib/domain/theme/theme_controller.dart')
     need(ach, '成就单例复位方法', 'void resetToDefaults()', 'lib/achievements.dart')
     need(tr, '翻译单例复位方法', 'void resetToDefaults()', 'lib/translate.dart')
 

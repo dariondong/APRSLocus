@@ -6,8 +6,8 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 
-import '../../theme.dart';
-import 'material.dart';
+import '../theme/theme.dart';
+import 'app_surface.dart';
 import '../../model/station.dart';
 import '../../model/log_entry.dart';
 import '../../model/aprs_symbol_meta.dart';

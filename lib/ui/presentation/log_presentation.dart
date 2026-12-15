@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../model/log_entry.dart';
-import '../../theme.dart';
+import '../theme/theme.dart';
 
 String logLevelName(LogLevel l) {
   switch (l) {

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/perf_guard.dart';
+import '../lib/utils/perf_guard.dart';
 
 void main() {
   test('持续掉帧进入，稳定 10 秒后退出', () {

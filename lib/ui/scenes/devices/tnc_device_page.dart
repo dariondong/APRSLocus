@@ -4,14 +4,14 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
-import '../../widgets/material.dart';
+import '../../widgets/app_surface.dart';
 import '../../../net/tnc.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../../../device/tnc.dart';
 import '../../../tnc_framing.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 class TncDevicePage extends StatefulWidget {
   final AppState state;

@@ -5,10 +5,10 @@ import 'package:flutter/services.dart';
 
 import '../../../model/aprs_message.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../../../translate.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 
 Widget langLabel(BuildContext context, String code) {

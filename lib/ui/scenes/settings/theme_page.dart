@@ -3,18 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard;
 
-import '../../../backup_io.dart' if (dart.library.html) '../../../backup_io_web.dart' as text_io;
+import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as text_io;
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../../theme_icon_io.dart' if (dart.library.html) '../../../theme_icon_io_web.dart'
+import '../../theme/theme.dart';
+import '../../theme/theme_backdrop.dart';
+import '../../../data/platform/theme_icon_io.dart' if (dart.library.html) '../../../data/platform/theme_icon_io_web.dart'
     as icon_io;
-import '../../../theme_icons.dart';
-import '../../../theme_model.dart';
-import '../../../theme_store.dart';
-import '../../../theme_text.dart';
-import '../../widgets/widgets.dart';
-import '../../widgets/material.dart';
+import '../../theme/theme_icons.dart';
+import '../../../model/theme.dart';
+import '../../../domain/theme/theme_controller.dart';
+import '../../theme/theme_text.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/app_surface.dart';
 
 class ThemePage extends StatefulWidget {
   final AppState state;

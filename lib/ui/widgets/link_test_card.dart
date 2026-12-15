@@ -7,7 +7,7 @@ import '../../diag.dart';
 import '../../l10n/app_localizations.dart';
 import 'settings_widgets.dart';
 import '../../state.dart';
-import '../../theme.dart';
+import '../theme/theme.dart';
 
 enum LinkTestSource { tnc, audio }
 

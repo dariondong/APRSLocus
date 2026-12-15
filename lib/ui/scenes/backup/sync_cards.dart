@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../cloud_sync.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class CloudSyncCards extends StatefulWidget {
   final AppState state;

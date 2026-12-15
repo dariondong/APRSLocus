@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../../../achievements.dart';
 import 'early_member.dart';
 import '../../../model/aprs_symbol_meta.dart';
-import '../../widgets/widgets.dart';
-import '../../widgets/material.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/app_surface.dart';
 
 Future<void> openBadgePage(String honorKey) async {
   try {

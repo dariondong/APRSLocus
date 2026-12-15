@@ -4,12 +4,14 @@ import 'package:flutter/material.dart' show Color;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aprslocus/theme_model.dart';
-import 'package:aprslocus/theme_store.dart';
+import 'package:aprslocus/model/theme.dart';
+import 'package:aprslocus/domain/theme/theme_controller.dart';
 import 'package:aprslocus/l10n/app_localizations_zh.dart';
-import 'package:aprslocus/theme.dart';
-import 'package:aprslocus/theme_icons.dart';
-import 'package:aprslocus/theme_text.dart';
+import 'package:aprslocus/ui/theme/theme.dart';
+import 'package:aprslocus/ui/theme/theme_backdrop.dart';
+import 'package:aprslocus/ui/theme/theme_icons.dart';
+import 'package:aprslocus/ui/theme/theme_text.dart';
+import 'package:aprslocus/data/sources/preferences_dao.dart';
 
 void main() {
   group('颜色解析', () {
@@ -239,7 +241,9 @@ void main() {
   group('ThemeController', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
-      ThemeController.instance.load(await SharedPreferences.getInstance());
+      final store = PreferencesDao();
+      await store.ensureReady();
+      await ThemeController.instance.load(store);
       for (final t in ThemeController.instance.userThemes.toList()) {
         ThemeController.instance.remove(t.id);
       }
@@ -356,7 +360,8 @@ void main() {
     });
 
     test('写入偏好后能重新读回（重启不丢主题）', () async {
-      final p = await SharedPreferences.getInstance();
+      final p = PreferencesDao();
+      await p.ensureReady();
       final tc = ThemeController.instance;
       tc.upsert(AppTheme(id: 'u12', name: '持久化'));
       tc.setActive('u12');
@@ -371,7 +376,8 @@ void main() {
 
     test('偏好里的主题 JSON 坏掉时退回默认（主题是锦上添花，不能拖垮启动）', () async {
       SharedPreferences.setMockInitialValues({});
-      final p = await SharedPreferences.getInstance();
+      final p = PreferencesDao();
+      await p.ensureReady();
       await p.setString(ThemeController.kPrefsKey, '{ 这不是 JSON');
       final tc = ThemeController.instance;
       await tc.load(p);
@@ -494,7 +500,9 @@ void main() {
     test('没背景图时 buildAppBackground 返回 null（调用方直接用原界面）', () async {
       SharedPreferences.setMockInitialValues({});
       final tc = ThemeController.instance;
-      await tc.load(await SharedPreferences.getInstance());
+      final store = PreferencesDao();
+      await store.ensureReady();
+      await tc.load(store);
       tc.setActive(ThemeController.builtinPresets.first.id);
       expect(tc.buildAppBackground(), isNull);
     });
@@ -503,7 +511,9 @@ void main() {
         () async {
       SharedPreferences.setMockInitialValues({});
       final tc = ThemeController.instance;
-      await tc.load(await SharedPreferences.getInstance());
+      final store = PreferencesDao();
+      await store.ensureReady();
+      await tc.load(store);
       tc.upsert(AppTheme(
         id: 'u-bg-missing',
         name: 'bg',
@@ -518,7 +528,9 @@ void main() {
         () async {
       SharedPreferences.setMockInitialValues({});
       final tc = ThemeController.instance;
-      await tc.load(await SharedPreferences.getInstance());
+      final store = PreferencesDao();
+      await store.ensureReady();
+      await tc.load(store);
 
       tc.setActive(ThemeController.builtinPresets.first.id);
       tc.applyColors(isDark: false, legacyPrimary: null);

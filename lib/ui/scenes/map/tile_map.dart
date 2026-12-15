@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/map_math.dart';
 import '../../../tile_cache.dart';

@@ -4,16 +4,16 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import '../../../backup_io.dart' if (dart.library.html) '../../../backup_io_web.dart' as backup_io;
+import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
 import '../../../utils/coord.dart';
 import '../../../utils/map_math.dart';
-import '../../widgets/material.dart';
+import '../../widgets/app_surface.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
+import '../../theme/theme.dart';
 import '../map/tile_map.dart';
 import 'track_day_page.dart' show dayLabelText;
 import '../../../track_log.dart';
-import '../../widgets/widgets.dart';
+import '../../widgets/common_widgets.dart';
 
 class TrackOverlayPage extends StatefulWidget {
   final AppState state;

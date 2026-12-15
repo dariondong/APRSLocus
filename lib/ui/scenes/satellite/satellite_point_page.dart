@@ -6,8 +6,8 @@ import '../../../motion.dart';
 import 'satellite_compass.dart';
 import '../../../satellite.dart';
 import '../../../state.dart';
-import '../../../theme.dart';
-import '../../widgets/widgets.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
 
 class SatellitePointPage extends StatefulWidget {
   final AppState state;
