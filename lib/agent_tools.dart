@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'agent.dart';
 import 'garmin.dart';
 import 'group_chat.dart';
-import 'map_math.dart';
+import 'utils/map_math.dart';
 import 'models.dart';
 import 'net/http_send.dart';
 import 'state.dart';

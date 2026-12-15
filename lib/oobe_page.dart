@@ -13,7 +13,7 @@ import 'backup_io.dart' if (dart.library.html) 'backup_io_web.dart' as backup_io
 import 'theme.dart';
 import 'state.dart';
 import 'models.dart';
-import 'features.dart';
+import 'utils/features.dart';
 import 'widgets.dart';
 import 'terms_page.dart';
 import 'settings_widgets.dart';

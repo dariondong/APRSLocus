@@ -8,7 +8,7 @@ import 'state.dart';
 import 'consent.dart';
 import 'desktop_metrics.dart';
 import 'models.dart';
-import 'coord_format.dart';
+import 'utils/coord_format.dart';
 import 'widgets.dart';
 import 'settings_widgets.dart';
 import 'garmin_page.dart';

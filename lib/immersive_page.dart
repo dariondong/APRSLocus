@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import 'coord.dart';
-import 'coord_format.dart';
+import 'utils/coord.dart';
+import 'utils/coord_format.dart';
 import 'l10n/app_localizations.dart';
 import 'models.dart';
 import 'state.dart';

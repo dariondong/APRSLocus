@@ -19,7 +19,7 @@ import 'update_notes.dart';
 import 'update_packages.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
-import 'version_compare.dart';
+import 'utils/version_compare.dart';
 import 'widgets.dart';
 import 'material.dart';
 

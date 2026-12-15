@@ -9,7 +9,7 @@ import 'audio.dart';
 import 'kiss.dart';
 import 'l10n/app_localizations.dart';
 import 'net/audio_file.dart';
-import 'wav.dart';
+import 'utils/wav.dart';
 
 class DiagItem {
   final String label;

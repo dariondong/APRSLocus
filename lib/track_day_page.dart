@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
-import 'coord.dart';
+import 'utils/coord.dart';
 import 'material.dart';
 import 'models.dart';
 import 'state.dart';

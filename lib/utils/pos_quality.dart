@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'models.dart';
+import '../models.dart';
 
 class PosQuality {
   PosQuality._();

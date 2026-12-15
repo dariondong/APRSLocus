@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/map_math.dart';
+import 'package:aprslocus/utils/map_math.dart';
 import 'package:aprslocus/offline_map.dart';
 
 /// 离线地图的纯逻辑测试。

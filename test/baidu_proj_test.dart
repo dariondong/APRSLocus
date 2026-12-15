@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/coord.dart';
-import 'package:aprslocus/map_math.dart';
+import 'package:aprslocus/utils/coord.dart';
+import 'package:aprslocus/utils/map_math.dart';
 
 /// 百度瓦片/投影的数学回归。
 ///

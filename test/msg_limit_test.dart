@@ -1,4 +1,4 @@
-import 'package:aprslocus/msg_limit.dart';
+import 'package:aprslocus/utils/msg_limit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 消息长度预检的回归测试。

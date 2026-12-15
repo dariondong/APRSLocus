@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'update_install.dart';
-import 'version_compare.dart';
+import 'utils/version_compare.dart';
 import 'widgets.dart';
 
 Future<void> maybePromptUpdateWelcome({

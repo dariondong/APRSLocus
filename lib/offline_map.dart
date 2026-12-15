@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'map_math.dart';
+import 'utils/map_math.dart';
 import 'tile_cache.dart';
 import 'net/http_send.dart';
 

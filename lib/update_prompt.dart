@@ -8,7 +8,7 @@ import 'check_update_page.dart';
 import 'pinned_http.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'version_compare.dart';
+import 'utils/version_compare.dart';
 import 'widgets.dart';
 
 Future<void> maybePromptUpdate({

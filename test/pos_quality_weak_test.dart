@@ -1,4 +1,4 @@
-import 'package:aprslocus/pos_quality.dart';
+import 'package:aprslocus/utils/pos_quality.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 弱信号判据（用户要求：卫星弱时别把轨迹堆成一坨）。

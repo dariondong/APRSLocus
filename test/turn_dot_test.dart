@@ -1,4 +1,4 @@
-import 'package:aprslocus/turn_dot.dart';
+import 'package:aprslocus/utils/turn_dot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 「转弯打点」航向过滤层（lib/turn_dot.dart）的回归测试。

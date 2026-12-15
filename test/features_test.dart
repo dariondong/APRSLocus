@@ -9,7 +9,7 @@
 /// * 偏好里的脏 id（模块删掉、文件被改坏）既不该造出幽灵开关，也不该被写回去。
 library;
 
-import 'package:aprslocus/features.dart';
+import 'package:aprslocus/utils/features.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

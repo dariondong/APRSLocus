@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/min_version.dart';
-import 'package:aprslocus/version_compare.dart';
+import 'package:aprslocus/utils/version_compare.dart';
 
 /// ─── 官网最低版本（`assets/min_version.json`）───
 ///

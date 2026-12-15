@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'map_math.dart';
+import 'utils/map_math.dart';
 import 'offline_map.dart';
 import 'settings_widgets.dart';
 import 'state.dart';

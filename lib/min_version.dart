@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'version_compare.dart';
+import 'utils/version_compare.dart';
 
 class MinVersion {
   static const String kBase = 'https://aprslocus.theez.top/';

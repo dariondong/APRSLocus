@@ -3,7 +3,7 @@ library;
 import 'dart:convert' show utf8;
 import 'dart:typed_data';
 
-import 'text_decode.dart';
+import 'utils/text_decode.dart';
 
 class Kiss {
   Kiss._();

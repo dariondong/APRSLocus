@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'coord.dart';
-import 'coord_format.dart';
-import 'map_math.dart';
+import 'utils/coord.dart';
+import 'utils/coord_format.dart';
+import 'utils/map_math.dart';
 import 'material.dart';
 import 'models.dart';
 import 'station_detail.dart';

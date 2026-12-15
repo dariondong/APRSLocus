@@ -6,12 +6,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
-import 'coord.dart';
-import 'map_math.dart';
+import 'utils/coord.dart';
+import 'utils/map_math.dart';
 import 'tile_cache.dart';
 import 'net/http_send.dart';
 
-export 'map_math.dart';
+export 'utils/map_math.dart';
 
 class TileMapView extends StatefulWidget {
   final double centerLat, centerLng;

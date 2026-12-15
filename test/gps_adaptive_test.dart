@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/gps_adaptive.dart';
+import 'package:aprslocus/utils/gps_adaptive.dart';
 
 /// 自适应 GPS 采样：静止/慢速降频、迟滞、精度门控。
 ///

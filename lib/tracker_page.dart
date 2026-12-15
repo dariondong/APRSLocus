@@ -6,7 +6,7 @@ import 'theme.dart';
 import 'models.dart';
 import 'state.dart';
 import 'widgets.dart';
-import 'coord.dart';
+import 'utils/coord.dart';
 import 'tile_map.dart';
 import 'material.dart';
 

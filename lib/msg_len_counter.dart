@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import 'msg_limit.dart';
+import 'utils/msg_limit.dart';
 import 'theme.dart';
 import 'widgets.dart';
 

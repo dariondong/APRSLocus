@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:aprslocus/afsk.dart';
 import 'package:aprslocus/audio.dart';
 import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/wav.dart';
+import 'package:aprslocus/utils/wav.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// AFSK 1200（Bell 202）+ HDLC 回归测试

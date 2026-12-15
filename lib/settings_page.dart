@@ -7,7 +7,7 @@ import 'audio.dart';
 import 'entrance.dart';
 import 'feature_page.dart';
 import 'manual_page.dart';
-import 'features.dart';
+import 'utils/features.dart';
 import 'notice.dart';
 import 'notice_banner.dart';
 import 'theme.dart';

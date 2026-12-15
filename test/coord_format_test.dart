@@ -10,8 +10,8 @@
 /// 那串 `toStringAsFixed(5)`。
 library;
 
-import 'package:aprslocus/coord.dart';
-import 'package:aprslocus/coord_format.dart';
+import 'package:aprslocus/utils/coord.dart';
+import 'package:aprslocus/utils/coord_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

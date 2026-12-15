@@ -74,10 +74,10 @@ def main() -> int:
                       '它只做 GPS 停更时的兜底，按 1s 轮询白耗电')
 
     # ── ② 落点判据：距离门限 **或** 最大间隔保底 ──
-    pq = read('lib/pos_quality.dart')
+    pq = read('lib/utils/pos_quality.dart')
     for name in ('refWindowSec', 'trackMaxGapSec', 'trackMinMoveM'):
         if f'static const double {name}' not in pq:
-            errors.append(f'lib/pos_quality.dart 缺 `{name}` —— '
+            errors.append(f'lib/utils/pos_quality.dart 缺 `{name}` —— '
                           '落点判据少了参照量（详见该文件注释）')
     st = codes_only(read('lib/state.dart'))
     need('lib/state.dart', 'PosQuality.trackMaxGapSec',
@@ -142,9 +142,9 @@ def main() -> int:
          '没有「自上次上报航向变化了多少度」的计算 —— 转弯打点无从判断')
     # 角度必须**环绕**处理：359° → 1° 是 2°。直接相减会让「几乎没转」判成
     # 「转了大半圈」，于是每个点都触发。（v1.6.174 起这段在 lib/turn_dot.dart）
-    td = codes_only(read('lib/turn_dot.dart'))
+    td = codes_only(read('lib/utils/turn_dot.dart'))
     if 'd = 360.0 - d;' not in td:
-        errors.append('lib/turn_dot.dart 的航向差没有做 180° 环绕折算 —— '
+        errors.append('lib/utils/turn_dot.dart 的航向差没有做 180° 环绕折算 —— '
                       '359°→1° 会被算成 358°，于是每个点都触发转弯打点')
     # 两道闸：低速不算转弯（停着不动航向是噪声）、两次之间留最小间隔（连续弯道防刷屏）
     # ⚠ 这两条必须断言「**被用上**」，不能只断言常量存在 ——
@@ -170,14 +170,14 @@ def main() -> int:
     #   * 重同步上限没接上 → 一个持续快转**之后永久失明**，转向再也补不上点；
     #   * 没把 1Hz 航向喂进去 → 整个功能静默失效（比现在更坏）。
     if 'fold180(course - prev) > allow' not in td:
-        errors.append('lib/turn_dot.dart 没有把「一帧跳太多」用来丢帧 —— '
+        errors.append('lib/utils/turn_dot.dart 没有把「一帧跳太多」用来丢帧 —— '
                       '门的常量在、但没用在判断里')
     if '_drops < maxDrops' not in td:
-        errors.append('lib/turn_dot.dart 连续丢帧没有上限 —— '
+        errors.append('lib/utils/turn_dot.dart 连续丢帧没有上限 —— '
                       '一个持续超过 40°/秒的**真实**转向会让每一帧都超限，'
                       '_last 卡在转向前那一帧上，转弯打点从此**永久失明**')
     if '_ref = last;' not in td:
-        errors.append('lib/turn_dot.dart 的基准航向不是「上一个**可信**航向」—— '
+        errors.append('lib/utils/turn_dot.dart 的基准航向不是「上一个**可信**航向」—— '
                       '发送那一刻的野值会被钉成基准，之后凭空触发一轮补点')
     feeds = st.count('_turnDot.onCourse(')
     if feeds < 2:

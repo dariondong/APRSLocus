@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'backup_io.dart' if (dart.library.html) 'backup_io_web.dart' as backup_io;
-import 'coord.dart';
-import 'map_math.dart';
+import 'utils/coord.dart';
+import 'utils/map_math.dart';
 import 'material.dart';
 import 'state.dart';
 import 'theme.dart';

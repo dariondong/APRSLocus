@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'features.dart';
+import 'utils/features.dart';
 import 'sat_overlay.dart';
 import 'settings_widgets.dart';
 import 'state.dart';

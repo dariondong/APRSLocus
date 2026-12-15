@@ -336,7 +336,7 @@ def main() -> int:
     need('lib/state.dart', '_selfFilter.feed(', '静止防抖滤波器没接上')
     need('lib/state.dart', 'final SelfFixFilter _selfFilter',
          '静止防抖滤波器实例没定义')
-    need('lib/pos_quality.dart', 'class SelfFixFilter {',
+    need('lib/utils/pos_quality.dart', 'class SelfFixFilter {',
          'SelfFixFilter 没了（自己的静止防抖靠它）')
 
     # 轨迹抽稀：自己用自适应门限（固定 20m 在步行时太粗、高速时太细）
@@ -344,7 +344,7 @@ def main() -> int:
 
     # 弱信号下的轨迹（用户要求）：卫星少 / 精度差时把点放稀，差到没法用就不记，
     # 等下一次有效定位；开了「强制网络上报」则照记不误。
-    need('lib/pos_quality.dart',
+    need('lib/utils/pos_quality.dart',
          'static bool weakFix({int? sats, required double accuracyM})',
          '弱信号判据（PosQuality.weakFix）没了 —— 卫星弱时轨迹又会堆成一坨')
     need('lib/state.dart', 'final weakGate = weak && !beaconForceCoarse;',
@@ -402,11 +402,11 @@ def main() -> int:
         ('lib/state.dart', 'PosQuality.bodyOf(', '接收侧报文指纹'),
         ('lib/state.dart', 'FixGate(', '接收侧速度门控'),
         ('lib/state.dart', 'FixVerdict.', '接收侧门控判定'),
-        ('lib/pos_quality.dart', 'class FixGate', '接收侧速度门控类'),
-        ('lib/pos_quality.dart', 'coastOf(', '接收侧推测定位'),
-        ('lib/pos_quality.dart', 'ambiguityRadiusM(', '接收侧模糊圈半径'),
-        ('lib/pos_quality.dart', 'smoothForDraw(', '轨迹平滑（每帧重建列表）'),
-        ('lib/pos_quality.dart', 'maxSpeedKmh(', '接收侧速度上限判据'),
+        ('lib/utils/pos_quality.dart', 'class FixGate', '接收侧速度门控类'),
+        ('lib/utils/pos_quality.dart', 'coastOf(', '接收侧推测定位'),
+        ('lib/utils/pos_quality.dart', 'ambiguityRadiusM(', '接收侧模糊圈半径'),
+        ('lib/utils/pos_quality.dart', 'smoothForDraw(', '轨迹平滑（每帧重建列表）'),
+        ('lib/utils/pos_quality.dart', 'maxSpeedKmh(', '接收侧速度上限判据'),
         ('lib/map_page.dart', 'smoothForDraw(', '地图上还在做轨迹平滑'),
         ('lib/map_page.dart', 'coastOf(', '地图上还在算推测位置'),
         ('lib/map_page.dart', 'ambiguityRadiusM(', '地图上还在画台站模糊圈'),

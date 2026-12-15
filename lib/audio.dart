@@ -13,7 +13,7 @@ import 'net/audio.dart';
 import 'net/audio_export.dart';
 import 'net/audio_file.dart';
 import 'net/icom_lan.dart';
-import 'wav.dart';
+import 'utils/wav.dart';
 
 class AudioStatus {
   AudioStatus._();

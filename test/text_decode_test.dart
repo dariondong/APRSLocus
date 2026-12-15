@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/text_decode.dart';
+import 'package:aprslocus/utils/text_decode.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gbk_codec/gbk_codec.dart';
 

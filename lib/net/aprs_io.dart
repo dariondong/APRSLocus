@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'aprs_base.dart';
 import '../state.dart';
-import '../text_decode.dart';
+import '../utils/text_decode.dart';
 
 class AprsIo extends AprsConnector {
   @override
