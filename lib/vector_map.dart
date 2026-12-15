@@ -8,7 +8,7 @@ import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_tile_renderer/vector_tile_renderer.dart' as vtr;
 import 'theme.dart';
 import 'models.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 const kVectorStyleLiberty = 'https://tiles.openfreemap.org/styles/liberty';
 const kVectorStylePositron = 'https://tiles.openfreemap.org/styles/positron';

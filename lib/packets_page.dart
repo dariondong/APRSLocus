@@ -9,7 +9,7 @@ import 'input_history.dart';
 import 'models.dart';
 import 'packet_filter.dart';
 import 'state.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 import 'station_detail.dart';
 
 class PacketsPage extends StatefulWidget {

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class LifeGuardPage extends StatelessWidget {
   final AppState state;

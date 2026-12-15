@@ -5,8 +5,8 @@ import 'theme.dart';
 import 'achievements.dart';
 import 'early_member.dart';
 import 'models.dart';
-import 'widgets.dart';
-import 'material.dart';
+import 'ui/widgets/widgets.dart';
+import 'ui/widgets/material.dart';
 
 Future<void> openBadgePage(String honorKey) async {
   try {

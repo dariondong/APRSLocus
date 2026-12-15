@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'markdown_view.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'notice.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class NoticeBanner extends StatefulWidget {
   final AppState state;

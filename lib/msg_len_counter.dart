@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'utils/msg_limit.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class MsgLenCounter extends StatelessWidget {
   final TextEditingController controller;

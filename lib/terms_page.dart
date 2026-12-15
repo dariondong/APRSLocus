@@ -7,8 +7,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'theme.dart';
-import 'widgets.dart';
-import 'material.dart';
+import 'ui/widgets/widgets.dart';
+import 'ui/widgets/material.dart';
 
 const _kTermsBase = 'https://aprslocus.theez.top/';
 

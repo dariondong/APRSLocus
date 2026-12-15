@@ -9,7 +9,7 @@ import 'stations_page.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'tnc_page.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class LightShell extends StatefulWidget {
   final AppState state;

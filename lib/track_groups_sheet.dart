@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'models.dart';
 import 'state.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 import 'tracker_page.dart';
 
 void showTrackGroupPicker(BuildContext context, AppState st) {

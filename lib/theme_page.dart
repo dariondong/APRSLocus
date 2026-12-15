@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard;
 
 import 'backup_io.dart' if (dart.library.html) 'backup_io_web.dart' as text_io;
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'theme_icon_io.dart' if (dart.library.html) 'theme_icon_io_web.dart'
@@ -13,8 +13,8 @@ import 'theme_icons.dart';
 import 'theme_model.dart';
 import 'theme_store.dart';
 import 'theme_text.dart';
-import 'widgets.dart';
-import 'material.dart';
+import 'ui/widgets/widgets.dart';
+import 'ui/widgets/material.dart';
 
 class ThemePage extends StatefulWidget {
   final AppState state;

@@ -8,7 +8,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'translate.dart';
 import 'l10n/app_localizations.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 
 Widget langLabel(BuildContext context, String code) {

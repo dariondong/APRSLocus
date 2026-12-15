@@ -5,7 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'diag.dart';
 import 'l10n/app_localizations.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
 

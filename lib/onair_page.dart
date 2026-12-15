@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'map_rail.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'onair.dart';
 import 'satellite.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'station_detail.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class OnAirPage extends StatelessWidget {
   final AppState state;

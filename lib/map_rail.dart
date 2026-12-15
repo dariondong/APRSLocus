@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 const double kRailWidth = 214;
 

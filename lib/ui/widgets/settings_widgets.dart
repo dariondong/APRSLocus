@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'theme.dart';
-import 'entrance.dart';
+import '../../theme.dart';
+import '../../entrance.dart';
 import 'widgets.dart';
-import 'state.dart';
+import '../../state.dart';
 import 'material.dart';
-import 'guide.dart';
-import 'theme_store.dart';
-import 'net/icom_lan_settings.dart';
+import '../../guide.dart';
+import '../../theme_store.dart';
+import '../../net/icom_lan_settings.dart';
 
 
 String icomModelName(S s, WlanRadioModel m) =>

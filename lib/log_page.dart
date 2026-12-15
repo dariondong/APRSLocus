@@ -5,8 +5,8 @@ import 'models.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'guide.dart';
-import 'widgets.dart';
-import 'material.dart';
+import 'ui/widgets/widgets.dart';
+import 'ui/widgets/material.dart';
 
 class LogPage extends StatelessWidget {
   final AppState state;

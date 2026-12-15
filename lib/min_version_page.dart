@@ -4,7 +4,7 @@ import 'check_update_page.dart';
 import 'exit_app.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class MinVersionPage extends StatefulWidget {
   final AppState state;

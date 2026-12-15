@@ -6,7 +6,7 @@ import 'garmin_page.dart';
 import 'map_page.dart';
 import 'notice_banner.dart';
 import 'back_router.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'messages_page.dart';
 import 'my_panel.dart';
 import 'packets_page.dart';
@@ -21,7 +21,7 @@ import 'theme_store.dart';
 import 'theme_text.dart';
 import 'tnc_page.dart';
 import 'weather.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class HomeShell2 extends StatefulWidget {
   final AppState state;

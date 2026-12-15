@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'consent.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class ConsentPage extends StatefulWidget {
   final AppState state;

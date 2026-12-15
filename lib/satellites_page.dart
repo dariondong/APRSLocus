@@ -4,7 +4,7 @@ import 'sat_passes_page.dart';
 import 'satellite.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class SatellitesPage extends StatefulWidget {
   final AppState state;

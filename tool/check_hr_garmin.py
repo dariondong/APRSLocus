@@ -192,7 +192,7 @@ def main() -> int:
     if 'HR=0' in code_only('lib/state.dart'):
         errors.append('lib/state.dart 里出现了 HR=0 —— 没有读数时应该**不发** HR，'
                       '发 0 会被收端读成「心率 0」而不是「没测」')
-    need('lib/widgets.dart', '佳明 LiveTrack',
+    need('lib/ui/widgets/widgets.dart', '佳明 LiveTrack',
          'locStatus 新增的状态串没在 widgets.dart 登记 —— 非中文界面会漏出中文')
     need('lib/backup.dart', "'beaconIncludeHr'", '心率开关没进备份分组（换机会丢）')
     need('lib/backup.dart', "'garminUrl'", '佳明链接没进备份分组（换机要重新找）')
@@ -322,7 +322,7 @@ def main() -> int:
          '佳明没有自己的上报档 —— 横杠只会显示普通倒计时，看不出位置来自手表')
     # 横杠文案已收到 widgets.dart 的 beaconBarText（地图页与精简模式共用一份），
     # 所以这一条对着那个文件查，而不是地图页。
-    need('lib/widgets.dart', 'BeaconPhase.garmin =>',
+    need('lib/ui/widgets/widgets.dart', 'BeaconPhase.garmin =>',
          '上报横杠没有佳明档的文案（应带来源与心率）')
     need('lib/l10n/app_zh.arb', 'beaconGarminNext',
          '缺少 beaconGarminNext 文案 —— 横杠上的「佳明 · 倒计时 · 心率」拼不出来')

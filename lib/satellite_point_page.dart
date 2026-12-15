@@ -7,7 +7,7 @@ import 'satellite_compass.dart';
 import 'satellite.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class SatellitePointPage extends StatefulWidget {
   final AppState state;

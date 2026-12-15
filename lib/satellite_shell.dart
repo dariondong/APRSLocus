@@ -16,7 +16,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'tile_map.dart';
 import 'tnc_page.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class SatelliteShell extends StatefulWidget {
   final AppState state;

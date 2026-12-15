@@ -3,7 +3,7 @@
 // 而是按区块标题文本定位。搜索直接打开子页时也走这条路径。
 
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/settings_widgets.dart';
+import 'package:aprslocus/ui/widgets/settings_widgets.dart';
 import 'package:aprslocus/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'garmin_page.dart';
 import 'state.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 import 'theme_store.dart';
 import 'theme_text.dart';
 import 'theme_icons.dart';

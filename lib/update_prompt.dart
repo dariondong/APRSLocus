@@ -9,7 +9,7 @@ import 'pinned_http.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'utils/version_compare.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 Future<void> maybePromptUpdate({
   required BuildContext context,

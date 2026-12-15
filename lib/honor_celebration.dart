@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'early_member.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class HonorCelebrationPage extends StatefulWidget {
   final Honor honor;

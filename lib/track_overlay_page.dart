@@ -7,13 +7,13 @@ import 'package:flutter/rendering.dart';
 import 'backup_io.dart' if (dart.library.html) 'backup_io_web.dart' as backup_io;
 import 'utils/coord.dart';
 import 'utils/map_math.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'tile_map.dart';
 import 'track_day_page.dart' show dayLabelText;
 import 'track_log.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class TrackOverlayPage extends StatefulWidget {
   final AppState state;

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'map_links.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class MyPanel extends StatelessWidget {
   final AppState state;

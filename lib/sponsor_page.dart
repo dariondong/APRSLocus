@@ -5,10 +5,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 import 'early_member.dart';
-import 'material.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/material.dart';
+import 'ui/widgets/settings_widgets.dart';
 
 const String kSponsorsUrl = 'https://aprslocus.theez.top/sponsors.json';
 

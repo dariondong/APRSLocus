@@ -6,12 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'backup.dart';
 import 'backup_io.dart' if (dart.library.html) 'backup_io_web.dart' as backup_io;
 import 'exit_app.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme_store.dart';
 import 'theme_model.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class BackupPage extends StatefulWidget {
   final AppState state;

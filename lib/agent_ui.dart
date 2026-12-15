@@ -9,11 +9,11 @@ import 'agent.dart';
 import 'agent_tools.dart';
 import 'l10n/app_localizations.dart';
 import 'markdown_view.dart';
-import 'material.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/material.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 
 class _Preset {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class AgentNoticePage extends StatelessWidget {
   final AppState state;

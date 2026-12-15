@@ -17,11 +17,11 @@ import 'update_download.dart';
 import 'update_install.dart';
 import 'update_notes.dart';
 import 'update_packages.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'utils/version_compare.dart';
-import 'widgets.dart';
-import 'material.dart';
+import 'ui/widgets/widgets.dart';
+import 'ui/widgets/material.dart';
 
 class _Pkg {
   final String name;

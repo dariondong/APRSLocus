@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/app_localizations.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'theme.dart';
 import 'web_embed.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 const String kManualBase = 'https://aprslocus.theez.top';
 

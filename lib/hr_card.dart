@@ -5,7 +5,7 @@ import 'garmin.dart';
 import 'garmin_page.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class HrSettingsCard extends StatefulWidget {
   final AppState state;

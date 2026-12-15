@@ -5,10 +5,10 @@ import 'package:flutter/services.dart';
 
 import 'box.dart';
 import 'net/tnc.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class BoxDevicePage extends StatefulWidget {
   final AppState state;

@@ -12,8 +12,8 @@ import 'symbol_images.dart';
 import 'theme.dart';
 import 'guide.dart';
 import 'tile_map.dart';
-import 'widgets.dart';
-import 'material.dart';
+import 'ui/widgets/widgets.dart';
+import 'ui/widgets/material.dart';
 
 class ImmersiveMapPage extends StatefulWidget {
   final AppState state;

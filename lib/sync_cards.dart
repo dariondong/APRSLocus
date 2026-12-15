@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'cloud_sync.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class CloudSyncCards extends StatefulWidget {
   final AppState state;

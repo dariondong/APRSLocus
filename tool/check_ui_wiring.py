@@ -102,12 +102,12 @@ def main() -> int:
     elif 'HitTestBehavior.opaque' not in mp[i:i + 900]:
         errors.append('lib/map_page.dart 的 `_toolBtn` 没有 `HitTestBehavior.opaque` '
                       '—— 工具列按钮只有图标能点')
-    iw = read('lib/widgets.dart')
+    iw = read('lib/ui/widgets/widgets.dart')
     j = iw.find('class RoundIconBtn')
     if j < 0:
-        errors.append('lib/widgets.dart 找不到 `class RoundIconBtn`')
+        errors.append('lib/ui/widgets/widgets.dart 找不到 `class RoundIconBtn`')
     elif 'HitTestBehavior.opaque' not in iw[j:j + 900]:
-        errors.append('lib/widgets.dart 的 `RoundIconBtn` 没有 `HitTestBehavior.opaque` '
+        errors.append('lib/ui/widgets/widgets.dart 的 `RoundIconBtn` 没有 `HitTestBehavior.opaque` '
                       '—— 缩放/轨迹那一列按钮只有图标能点')
 
     # ── ② 跨页请求：外壳要接「在地图查看 / 在地图选点」 ──
@@ -170,10 +170,10 @@ def main() -> int:
     #
     # 这条只能靠眼睛发现，编译/analyze/测试全绿，所以钉在这里。判据落在
     # **真正起作用的三行**上（与上面那两道闸同一个教训：别只断言参数名）。
-    sw = read('lib/settings_widgets.dart')
+    sw = read('lib/ui/widgets/settings_widgets.dart')
     i = sw.find('class SettingsInput')
     if i < 0:
-        errors.append('lib/settings_widgets.dart 找不到 `class SettingsInput`')
+        errors.append('lib/ui/widgets/settings_widgets.dart 找不到 `class SettingsInput`')
     else:
         body = sw[i:sw.find('\n}', i)]
         if 'hintText:' not in body:

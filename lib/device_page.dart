@@ -13,12 +13,12 @@ import 'link_test_card.dart';
 import 'pkwdwpl_device_page.dart';
 import 'platform_caps.dart';
 import 'rf_relay.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'tnc_device_page.dart';
 import 'tnc_page.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class DeviceOverviewPage extends StatefulWidget {
   final AppState state;

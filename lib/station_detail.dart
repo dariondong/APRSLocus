@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'theme.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'huangyan_island.dart';
 import 'aprs_telemetry.dart';
 import 'models.dart';
@@ -11,7 +11,7 @@ import 'onair.dart';
 import 'services.dart';
 import 'map_links.dart';
 import 'state.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 import 'utils/coord.dart';
 import 'utils/coord_format.dart';
 import 'net/ovital.dart';

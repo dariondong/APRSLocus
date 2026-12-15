@@ -14,9 +14,9 @@ import 'theme.dart';
 import 'state.dart';
 import 'models.dart';
 import 'utils/features.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 import 'terms_page.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 
 class OobePage extends StatefulWidget {
   final AppState state;

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'acn_link_page.dart';
 import 'aprs_is_cards.dart';
 import 'audio_page.dart';
@@ -19,7 +19,7 @@ import 'ssid_remote.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'tnc_device_page.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 Future<void> showLinkSheet(BuildContext context, AppState state) {
   return showModalBottomSheet<void>(

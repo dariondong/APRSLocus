@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'l10n/app_localizations.dart';
-import 'widgets.dart' show S;
+import 'ui/widgets/widgets.dart' show S;
 import 'theme_store.dart';
 
 class Tx {

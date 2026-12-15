@@ -10,7 +10,7 @@ import 'pkwdwpl_device_page.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'tnc_device_page.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 List<Widget> deviceQuickChips(BuildContext context, AppState st) {
   final s = S.of(context);

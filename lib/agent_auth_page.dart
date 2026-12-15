@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'agent_allow.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class AgentAuthPage extends StatefulWidget {
   final AppState state;

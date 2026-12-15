@@ -9,13 +9,13 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'audio.dart';
 import 'l10n/app_localizations.dart';
 import 'link_test_card.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'net/audio.dart';
 import 'net/audio_export.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class AudioSettingsPage extends StatefulWidget {
   final AppState state;

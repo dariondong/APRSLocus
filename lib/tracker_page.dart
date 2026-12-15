@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 import 'models.dart';
 import 'state.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 import 'utils/coord.dart';
 import 'tile_map.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 
 class TrackerPage extends StatefulWidget {
   final AppState state;

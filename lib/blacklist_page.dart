@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'blacklist.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class BlacklistPage extends StatefulWidget {
   final BlacklistHit hit;

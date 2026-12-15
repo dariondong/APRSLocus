@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'state.dart';
 import 'strong_notice.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class StrongNoticePage extends StatelessWidget {
   final AppState state;

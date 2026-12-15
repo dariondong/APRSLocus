@@ -71,7 +71,7 @@ def main() -> int:
 
     shell = read('lib/shell2.dart')
     map_page = read('lib/map_page.dart')
-    material = read('lib/material.dart')
+    material = read('lib/ui/widgets/material.dart')
 
     # ① MapPage 必须有 frozen，且冻结分支真的停掉脉冲
     need('lib/map_page.dart', 'final bool frozen;',
@@ -116,7 +116,7 @@ def main() -> int:
     forbid('lib/shell2.dart', '_paneSolid',
            '面板又出现了「过渡用的不透明填色」—— 那正是「一拖就莫名其妙变白」的成因；'
            '正确做法是让面板几何固定、模糊一直开着')
-    forbid('lib/material.dart', 'blurWhen',
+    forbid('lib/ui/widgets/material.dart', 'blurWhen',
            'MaterialSurface 又长出了「动画期关模糊」的开关 —— 关掉它就必须换不透明填色，'
            '于是变成「一拖就变白」；责任应在调用点的几何')
     need('lib/shell2.dart', 'addStatusListener',
@@ -141,10 +141,10 @@ def main() -> int:
          '_content() 没有缓存 —— 面板动画每帧会重建四个页面')
 
     # ⑨ 磨砂层必须走共享底那条路（见文件顶部第 7 条）
-    need('lib/material.dart', 'child: BackdropFilter.grouped(',
+    need('lib/ui/widgets/material.dart', 'child: BackdropFilter.grouped(',
          'MaterialSurface 又改回了默认的 BackdropFilter 构造 —— 每个浮层都会各自让'
          '引擎「结束 render pass → 采样 → 重开」一次，共享底白做了')
-    forbid('lib/material.dart', 'BackdropFilter(',
+    forbid('lib/ui/widgets/material.dart', 'BackdropFilter(',
            'material.dart 里出现了非 `.grouped` 的 BackdropFilter —— 见文件顶部第 7 条')
     need('lib/map_page.dart', 'child: BackdropGroup(',
          '地图页的小浮层没有共享底（BackdropGroup）—— 十来个 38px 工具钮每帧各自'

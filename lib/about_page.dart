@@ -9,13 +9,13 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 import 'state.dart';
 import 'blacklist.dart';
 import 'sponsor_page.dart';
 import 'terms_page.dart';
 import 'story_page.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'contributors.dart';
 
 

@@ -8,10 +8,10 @@ import 'package:flutter/services.dart';
 
 import 'clock_mode_config.dart';
 import 'hf.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class ClockModePage extends StatefulWidget {
   final AppState state;

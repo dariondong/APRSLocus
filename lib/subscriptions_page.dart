@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'state.dart';
 import 'subscriptions.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class SubscriptionsPage extends StatefulWidget {
   final AppState state;

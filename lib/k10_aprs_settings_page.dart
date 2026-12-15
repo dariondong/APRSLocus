@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'k10_aprs_cps.dart';
 import 'k10_aprs_settings.dart';
 import 'k10_aprs_symbols.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class K10AprsSettingsPage extends StatefulWidget {
   const K10AprsSettingsPage({super.key, required this.state});

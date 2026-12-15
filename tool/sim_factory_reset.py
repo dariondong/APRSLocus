@@ -69,7 +69,7 @@ def _marker_check():
     errs = []
     pages = read('lib/settings_pages.dart')
     state = read('lib/state.dart')
-    widgets = read('lib/settings_widgets.dart')
+    widgets = read('lib/ui/widgets/settings_widgets.dart')
     theme = read('lib/theme_store.dart')
     ach = read('lib/achievements.dart')
     tr = read('lib/translate.dart')
@@ -131,7 +131,7 @@ def _marker_check():
          'lib/settings_pages.dart')
 
     # 新控件存在（供下拉天数）
-    need(widgets, '下拉选择控件', 'class SettingsChoice<T>', 'lib/settings_widgets.dart')
+    need(widgets, '下拉选择控件', 'class SettingsChoice<T>', 'lib/ui/widgets/settings_widgets.dart')
 
     return errs
 

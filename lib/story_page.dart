@@ -3,10 +3,10 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'theme.dart';
 import 'web_embed.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 const String kStoryUrl = 'https://aprslocus.theez.top/hero.html';
 

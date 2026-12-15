@@ -6,7 +6,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'update_install.dart';
 import 'utils/version_compare.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 Future<void> maybePromptUpdateWelcome({
   required BuildContext context,

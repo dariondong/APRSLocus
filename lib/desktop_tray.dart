@@ -8,7 +8,7 @@ import 'desktop_tray_io.dart'
     if (dart.library.html) 'desktop_tray_web.dart' as impl;
 import 'exit_app.dart' show exitApplication;
 import 'state.dart';
-import 'widgets.dart' show S;
+import 'ui/widgets/widgets.dart' show S;
 
 
 bool get desktopTraySupported =>

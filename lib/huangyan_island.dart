@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'l10n/app_localizations.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'models.dart';
 import 'theme.dart';
 import 'web_embed.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 
 const List<String> huangyanKeywords = [

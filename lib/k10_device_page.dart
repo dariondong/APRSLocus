@@ -11,10 +11,10 @@ import 'k10_history_page.dart';
 import 'k10_usage_page.dart';
 import 'messages_page.dart';
 import 'net/tnc.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class K10DevicePage extends StatefulWidget {
   final AppState state;

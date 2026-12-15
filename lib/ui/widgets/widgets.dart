@@ -6,11 +6,11 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 
-import 'theme.dart';
+import '../../theme.dart';
 import 'material.dart';
-import 'models.dart';
-import 'state.dart';
-import 'l10n/app_localizations.dart';
+import '../../models.dart';
+import '../../state.dart';
+import '../../l10n/app_localizations.dart';
 
 typedef S = AppLocalizations;
 

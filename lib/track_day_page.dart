@@ -4,13 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'utils/coord.dart';
-import 'material.dart';
+import 'ui/widgets/material.dart';
 import 'models.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'tile_map.dart';
 import 'track_log.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 String dayLabelText(BuildContext context, String day) {
   final s = S.of(context);

@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'l10n/app_localizations.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'chat_translate_ui.dart';
 import 'translate.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class TranslateSettingsPage extends StatefulWidget {
   final AppState state;

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'models.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
 import 'station_detail.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class SportRankPage extends StatefulWidget {
   final AppState state;

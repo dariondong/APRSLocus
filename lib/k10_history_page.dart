@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'k10.dart';
 import 'k10_aprs_cps.dart';
 import 'k10_aprs_history.dart';
-import 'settings_widgets.dart';
+import 'ui/widgets/settings_widgets.dart';
 import 'state.dart';
-import 'widgets.dart';
+import 'ui/widgets/widgets.dart';
 
 class K10HistoryPage extends StatefulWidget {
   const K10HistoryPage({super.key, required this.state});

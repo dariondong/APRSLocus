@@ -10,8 +10,8 @@ import 'adif.dart';
 import 'models.dart';
 import 'state.dart';
 import 'theme.dart';
-import 'widgets.dart';
-import 'material.dart';
+import 'ui/widgets/widgets.dart';
+import 'ui/widgets/material.dart';
 
 class ExportAdifPage extends StatefulWidget {
   final AppState state;
