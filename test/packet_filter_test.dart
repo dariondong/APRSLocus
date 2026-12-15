@@ -1,5 +1,5 @@
-import 'package:aprslocus/models.dart';
-import 'package:aprslocus/packet_filter.dart';
+import 'package:aprslocus/model/packet.dart';
+import 'package:aprslocus/model/packet_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Packet p(String src, String dest, String type, String source, {String? info}) =>

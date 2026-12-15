@@ -1,4 +1,4 @@
-import '../../models.dart';
+import '../../model/log_entry.dart';
 
 class LogStore {
   static const int maxLogs = 500;

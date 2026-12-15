@@ -8,9 +8,13 @@ import 'package:flutter/scheduler.dart' show Ticker;
 
 import '../../theme.dart';
 import 'material.dart';
-import '../../models.dart';
+import '../../model/station.dart';
+import '../../model/log_entry.dart';
+import '../../model/aprs_symbol_meta.dart';
 import '../../state.dart';
 import '../../l10n/app_localizations.dart';
+import '../presentation/symbol_presentation.dart';
+import '../presentation/station_presentation.dart';
 
 typedef S = AppLocalizations;
 
@@ -1210,7 +1214,7 @@ class AprsSymbolImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final table = symbolTable.isEmpty ? '/' : symbolTable;
     final png = AprsSym.iconAsset(table, symbol);
-    final fallback = Icon(AprsSym.icon(symbol), size: size);
+    final fallback = Icon(aprsSymIcon(symbol), size: size);
     Widget child;
     if (png == null) {
       child = fallback;

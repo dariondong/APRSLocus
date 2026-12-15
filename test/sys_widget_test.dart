@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/station.dart';
 import 'package:aprslocus/state.dart';
 import 'package:aprslocus/sys_widget.dart';
 

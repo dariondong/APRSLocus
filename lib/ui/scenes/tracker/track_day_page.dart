@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../utils/coord.dart';
 import '../../widgets/material.dart';
-import '../../../models.dart';
+import '../../../utils/geo.dart';
 import '../../../state.dart';
 import '../../../theme.dart';
 import '../map/tile_map.dart';

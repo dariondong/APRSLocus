@@ -2,7 +2,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/aprsdroid_import.dart';
+import 'package:aprslocus/model/aprsdroid_import.dart';
 
 void main() {
   group('APRSdroid 配置导入', () {

@@ -1,4 +1,4 @@
-import 'package:aprslocus/ssid_remote.dart';
+import 'package:aprslocus/model/ssid_remote.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -3,12 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../theme.dart';
-import '../../../models.dart';
+import '../../../model/station.dart';
+import '../../../model/aprs_message.dart';
+import '../../../model/chat_group.dart';
 import '../../../state.dart';
 import '../../widgets/widgets.dart';
 import '../../../utils/coord.dart';
 import '../map/tile_map.dart';
 import '../../widgets/material.dart';
+import '../../presentation/station_presentation.dart';
 
 class TrackerPage extends StatefulWidget {
   final AppState state;

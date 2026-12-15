@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'models.dart';
+import 'model/packet.dart';
 
 enum SubKind { station, digi, keyword }
 

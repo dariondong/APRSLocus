@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter/services.dart' show rootBundle;
 
-import 'models.dart';
+import 'model/aprs_symbol_meta.dart';
 
 class AprsSymbolImages {
   AprsSymbolImages._();

@@ -1,4 +1,4 @@
-import 'models.dart';
+import 'packet.dart';
 
 List<Packet> filterPackets(
   List<Packet> packets, {

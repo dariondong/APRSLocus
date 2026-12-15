@@ -417,8 +417,8 @@ def main() -> int:
                f'{what}在 v1.6.147 已撤掉（绘制期开销换不来别人的点更准，'
                f'见 pos_quality.dart 顶部）。要加回来请先说明它能省下多少帧')
     # Station 也不许再挂这两个字段
-    forbid('lib/models.dart', 'DateTime? fixTime;', 'Station.fixTime（接收侧时序）')
-    forbid('lib/models.dart', 'int ambiguity;', 'Station.ambiguity（接收侧模糊度）')
+    forbid('lib/model/station.dart', 'DateTime? fixTime;', 'Station.fixTime（接收侧时序）')
+    forbid('lib/model/station.dart', 'int ambiguity;', 'Station.ambiguity（接收侧模糊度）')
 
     # 接收侧必须仍是「位移 > 20m 记一点」的朴素行为
     if 'p.lat, p.lng) > 0.02' not in state:

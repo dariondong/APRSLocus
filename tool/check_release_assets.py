@@ -38,7 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 WORKFLOW = '.github/workflows/build-release.yml'
 UPDATE_PAGE = 'lib/ui/scenes/settings/check_update_page.dart'
-PACKAGES = 'lib/update_packages.dart'
+PACKAGES = 'lib/model/update_packages.dart'
 DEVICE_ABI = 'lib/device_abi_io.dart'
 
 # 约定：ABI → 文件名的后缀（64 位是空后缀 = 沿用原来的名字）

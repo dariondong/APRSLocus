@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-import 'models.dart';
+import 'utils/geo.dart';
 
 class TrackLogPoint {
   final double lat, lng;

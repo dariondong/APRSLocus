@@ -1,4 +1,4 @@
-import 'models.dart';
+import 'model/station.dart';
 import 'satellite.dart';
 
 class OnAirInfo {

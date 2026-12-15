@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../map/map_page.dart';
-import '../../../models.dart';
+import '../../../model/station.dart';
 import 'sat_passes_page.dart';
 import '../../../satellite.dart';
 import 'satellite_compass.dart';

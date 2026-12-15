@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math';
-import '../../../terms_version.dart';
+import '../../../model/terms_version.dart';
 
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;

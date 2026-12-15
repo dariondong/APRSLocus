@@ -9,14 +9,14 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../device_abi.dart';
 import '../backup/backup_page.dart';
-import '../../../models.dart';
+import '../../../model/log_entry.dart';
 import '../../../pinned_http.dart';
 import '../../../theme.dart';
 import '../../../update_channels.dart';
 import '../../../update_download.dart';
 import '../../../update_install.dart';
 import '../../../update_notes.dart';
-import '../../../update_packages.dart';
+import '../../../model/update_packages.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../../utils/version_compare.dart';

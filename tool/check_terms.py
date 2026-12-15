@@ -129,14 +129,14 @@ def main() -> int:
     # （V1.0→V1.1 这次就是正文改了、另外 5 处全停在旧版本）。
     if all(versions.get(n) for n in LANGS) and versions.get(LANGS[0]):
         want = versions[LANGS[0]]
-        tv = os.path.join(ROOT, 'lib', 'terms_version.dart')
+        tv = os.path.join(ROOT, 'lib', 'model', 'terms_version.dart')
         if not os.path.exists(tv):
-            errors.append('缺 lib/terms_version.dart —— App 里显示的协议版本应有单一来源')
+            errors.append('缺 lib/model/terms_version.dart —— App 里显示的协议版本应有单一来源')
         else:
             m = re.search(r"kTermsVersion\s*=\s*'([^']+)'", read(tv))
             got = m.group(1) if m else ''
             if got != want:
-                errors.append('lib/terms_version.dart 的 kTermsVersion=%s，而协议正文是 %s '
+                errors.append('lib/model/terms_version.dart 的 kTermsVersion=%s，而协议正文是 %s '
                               '—— 两处必须同版本' % (got or '?', want))
         for rel in ('docs/terms.html', 'docs/en/terms.html', 'docs/zh-TW/terms.html'):
             fp = os.path.join(ROOT, *rel.split('/'))

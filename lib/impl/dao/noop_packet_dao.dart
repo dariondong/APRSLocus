@@ -1,5 +1,5 @@
 import '../../interface/dao/packet_dao.dart';
-import '../../models.dart';
+import '../../model/packet.dart';
 
 class NoopPacketDao implements PacketDao {
   @override

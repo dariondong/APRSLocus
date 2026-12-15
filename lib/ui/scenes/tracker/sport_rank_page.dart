@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../models.dart';
+import '../../../model/station.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../map/station_detail.dart';

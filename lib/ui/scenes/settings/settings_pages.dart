@@ -7,7 +7,7 @@ import '../../../theme.dart';
 import '../../../state.dart';
 import '../../../consent.dart';
 import '../../../desktop_metrics.dart';
-import '../../../models.dart';
+import '../../../model/aprs_symbol_meta.dart';
 import '../../../utils/coord_format.dart';
 import '../../widgets/widgets.dart';
 import '../../widgets/settings_widgets.dart';
@@ -34,6 +34,7 @@ import '../../widgets/material.dart';
 import '../../../notice.dart';
 import '../../../agent.dart';
 import '../agent/agent_ui.dart';
+import '../../presentation/symbol_presentation.dart';
 
 class StationSettingsPage extends StatefulWidget {
   final AppState state;
@@ -1738,7 +1739,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
   Widget _symCharIcon(String symbol, {double size = 30}) {
     final sym = symbol.isNotEmpty ? symbol : st.mySymbol;
     final png = AprsSym.iconAsset('/', sym);
-    final Widget icon = Icon(AprsSym.icon(sym),
+    final Widget icon = Icon(aprsSymIcon(sym),
         size: size - 6, color: symbol.isEmpty ? C.slate : C.blue);
     if (png == null) return icon;
     return Image.asset(png,

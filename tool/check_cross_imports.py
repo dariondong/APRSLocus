@@ -87,7 +87,7 @@ NAMES = {
     'DeviceSettingsPage': ('ui/scenes/settings/settings_pages.dart', r'\bDeviceSettingsPage\s*\('),
     'AppState': ('state.dart', r'\bAppState\b'),
     'BeaconPhase': ('state.dart', r'\bBeaconPhase\.'),
-    'Station': ('models.dart', r'\bStation\b'),
+    'Station': ('model/station.dart', r'\bStation\b'),
 }
 
 # 生成文件不参与检查（详见模块说明第 3 条）

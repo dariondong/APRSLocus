@@ -1,5 +1,5 @@
 import 'dart:async';
-import '../../../terms_version.dart';
+import '../../../model/terms_version.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
@@ -7,12 +7,12 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart' show Clipboard, SystemNavigator;
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../aprsdroid_import.dart';
+import '../../../model/aprsdroid_import.dart';
 import '../../../backup.dart';
 import '../../../backup_io.dart' if (dart.library.html) '../../../backup_io_web.dart' as backup_io;
 import '../../../theme.dart';
 import '../../../state.dart';
-import '../../../models.dart';
+import '../../../model/aprs_symbol_meta.dart';
 import '../../../utils/features.dart';
 import '../../widgets/widgets.dart';
 import 'terms_page.dart';

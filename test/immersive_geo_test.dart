@@ -3,7 +3,7 @@ import 'dart:ui' show Offset, Size;
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/station.dart';
 import 'package:aprslocus/state.dart';
 import 'package:aprslocus/ui/scenes/map/tile_map.dart';
 

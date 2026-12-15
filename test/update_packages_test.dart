@@ -1,4 +1,4 @@
-import 'package:aprslocus/update_packages.dart';
+import 'package:aprslocus/model/update_packages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

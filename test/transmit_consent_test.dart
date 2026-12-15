@@ -1,6 +1,6 @@
 import 'package:aprslocus/consent.dart';
 import 'package:aprslocus/state.dart';
-import 'package:aprslocus/terms_version.dart';
+import 'package:aprslocus/model/terms_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

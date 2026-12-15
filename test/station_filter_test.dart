@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/station.dart';
+import 'package:aprslocus/model/station_filter.dart';
 import 'package:aprslocus/state.dart';
+import 'package:aprslocus/domain/station/station_filter_matcher.dart';
 
 Station _mk(
   String call, {

@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../theme.dart';
 import '../../../achievements.dart';
 import 'early_member.dart';
-import '../../../models.dart';
+import '../../../model/aprs_symbol_meta.dart';
 import '../../widgets/widgets.dart';
 import '../../widgets/material.dart';
 

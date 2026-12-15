@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../widgets/material.dart';
-import '../../../models.dart';
+import '../../../model/station.dart';
 import '../../../theme.dart';
 import '../../widgets/web_embed.dart';
 import '../../widgets/widgets.dart';

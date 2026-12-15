@@ -1,4 +1,4 @@
-import '../../models.dart';
+import '../../model/station.dart';
 
 class UiIntentController {
   UiIntentController({required this.onChanged});

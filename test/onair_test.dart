@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/models.dart';
+import '../lib/model/station.dart';
 import '../lib/onair.dart';
 import '../lib/satellite.dart';
 

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../models.dart';
+import '../../../model/aprs_message.dart';
 import '../../../state.dart';
 import '../../../theme.dart';
 import '../../../translate.dart';

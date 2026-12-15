@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../adif.dart';
-import '../../../models.dart';
+import '../../../model/chat_group.dart';
 import '../../../state.dart';
 import '../../../theme.dart';
 import '../../widgets/widgets.dart';

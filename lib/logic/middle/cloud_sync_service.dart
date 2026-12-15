@@ -9,7 +9,7 @@ import '../../aprsnetcn.dart';
 import '../../blacklist.dart';
 import '../../cloud_sync.dart';
 import '../../interface/dao/key_value_store.dart';
-import '../../models.dart';
+import '../../model/aprs_message.dart';
 import '../../net/http_send.dart';
 import '../../track_log.dart';
 

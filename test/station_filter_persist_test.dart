@@ -1,6 +1,6 @@
 library;
 
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/station_filter.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

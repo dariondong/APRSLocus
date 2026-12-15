@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/install_mark.dart';
+import 'package:aprslocus/model/install_mark.dart';
 import 'package:aprslocus/state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

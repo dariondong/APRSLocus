@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../device/k10/k10_aprs_cps.dart';
 import '../../../device/k10/k10_aprs_settings.dart';
 import 'k10_aprs_settings_page.dart';
-import '../../../models.dart';
+import '../../../model/aprs_message.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../../theme.dart';

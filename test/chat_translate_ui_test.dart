@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:aprslocus/ui/scenes/messages/chat_translate_ui.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/translate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../models.dart';
 import '../../../state.dart';
 import '../../../theme.dart';
 import '../../widgets/guide.dart';
 import '../../widgets/widgets.dart';
 import '../../widgets/material.dart';
+import '../../presentation/log_presentation.dart';
 
 class LogPage extends StatelessWidget {
   final AppState state;

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../../interface/dao/key_value_store.dart';
-import '../../models.dart';
+import '../../model/log_entry.dart';
 import '../../strong_notice.dart';
 import '../../update_channels.dart';
 

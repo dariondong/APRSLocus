@@ -1,4 +1,4 @@
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 

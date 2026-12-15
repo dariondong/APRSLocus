@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/packet.dart';
 import 'package:aprslocus/subscriptions.dart';
 
 Packet pkt(String raw,

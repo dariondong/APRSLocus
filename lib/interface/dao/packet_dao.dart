@@ -1,4 +1,4 @@
-import '../../models.dart';
+import '../../model/packet.dart';
 
 abstract class PacketDao {
   bool get available;

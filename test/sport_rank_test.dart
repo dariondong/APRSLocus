@@ -3,7 +3,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/station.dart';
 import 'package:aprslocus/state.dart';
 
 void main() {

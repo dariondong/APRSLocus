@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aprslocus/cloud_sync.dart';
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/aprs_message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AprsMsg msg(

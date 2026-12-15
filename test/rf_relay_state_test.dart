@@ -10,7 +10,7 @@ import 'package:aprslocus/device/k10/k10_aprs_settings.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_usage_page.dart';
 import 'package:aprslocus/kiss.dart';
 import 'package:aprslocus/ui/scenes/messages/messages_page.dart';
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/net/tnc.dart' show TncDevice;
 import 'package:aprslocus/rf_relay.dart';
 import 'package:aprslocus/state.dart';

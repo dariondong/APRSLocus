@@ -1,6 +1,6 @@
 import '../interface/dao/packet_dao.dart';
 import '../interface/repository/packet_repository.dart';
-import '../models.dart';
+import '../model/packet.dart';
 
 class PacketRepositoryImpl implements PacketRepository {
   PacketRepositoryImpl(this._dao);

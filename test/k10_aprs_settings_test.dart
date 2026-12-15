@@ -14,7 +14,7 @@ import 'package:aprslocus/ui/widgets/k10_tx_card.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_device_page.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
 import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/models.dart';
+import 'package:aprslocus/model/aprs_symbol_meta.dart';
 import 'package:aprslocus/net/tnc.dart';
 import 'package:aprslocus/ui/widgets/settings_widgets.dart';
 import 'package:aprslocus/state.dart';

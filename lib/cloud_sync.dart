@@ -2,7 +2,7 @@ library;
 
 import 'dart:convert';
 
-import 'models.dart';
+import 'model/aprs_message.dart';
 import 'net/http_send.dart';
 
 class SyncException implements Exception {
