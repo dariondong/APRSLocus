@@ -63,6 +63,7 @@ import 'data/repositories/packet_repository_impl.dart';
 import 'domain/navigation/ui_intent_controller.dart';
 import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
+import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/system/log_store.dart';
 import 'utils/perf_guard.dart';
 import 'data/devices/k10/k10_link.dart';
@@ -134,7 +135,6 @@ import 'model/onair.dart';
 import 'domain/radio/rf_relay_controller.dart';
 import 'ui/scenes/satellite/satellite_overlay_controller.dart';
 import 'model/satellite.dart';
-import 'domain/satellite/orbit.dart';
 import 'utils/aprs_format.dart';
 import 'data/platform/location_service.dart';
 import 'data/platform/share_in_service.dart';
@@ -1478,278 +1478,6 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-
-  List<Tle> get satTles {
-    final all = <String>[for (final c in satCustomTles) c, satTleText].join('\n');
-    if (_satTlesOf != all) {
-      _satTlesOf = all;
-      _satTles = all.trim().isEmpty ? const [] : Tle.parseList(all);
-    }
-    return _satTles;
-  }
-
-  bool addSatCustomTle(String blob) {
-    final lines = blob
-        .split(RegExp(r'\r?\n'))
-        .map((e) => e.trimRight())
-        .where((e) => e.trim().isNotEmpty)
-        .toList();
-    if (lines.length < 3) return false;
-    final t = Tle.parse(lines[0], lines[1], lines[2]);
-    if (t == null) return false;
-    final name = normalizeSatName(t.name);
-    if (name.isEmpty) return false;
-    satCustomTles = [
-      for (final c in satCustomTles)
-        if (normalizeSatName(c.split('\n').first) != name) c,
-      '${t.name}\n${t.line1}\n${t.line2}',
-    ];
-    _satTlesOf = '';
-    persist();
-    _notify();
-    return true;
-  }
-
-  void removeSatCustomTle(String name) {
-    final n = normalizeSatName(name);
-    final before = satCustomTles.length;
-    satCustomTles = [
-      for (final c in satCustomTles)
-        if (normalizeSatName(c.split('\n').first) != n) c,
-    ];
-    if (satCustomTles.length == before) return;
-    if (normalizeSatName(satName) == n) {
-      satName = '';
-      satPassIndex = 0;
-    }
-    _satTlesOf = '';
-    persist();
-    _notify();
-  }
-
-  bool satIsCustom(String name) {
-    final n = normalizeSatName(name);
-    for (final c in satCustomTles) {
-      if (normalizeSatName(c.split('\n').first) == n) return true;
-    }
-    return false;
-  }
-
-  Tle? get satSelected {
-    if (satName.isEmpty) return null;
-    for (final t in satTles) {
-      if (normalizeSatName(t.name) == satName) return t;
-    }
-    return null;
-  }
-
-  static const Duration satPassWindow = Duration(days: 3);
-
-  List<SatPass> _satPasses = const [];
-  String _satPassesKey = '';
-
-  List<SatPass> satPasses() {
-    final t = satSelected;
-    if (t == null) return const [];
-    final lat = myLat;
-    final lng = myLng;
-    if (lat == null || lng == null) return const [];
-    final now = DateTime.now().toUtc();
-    final key = '$satName|${lat.toStringAsFixed(2)}|${lng.toStringAsFixed(2)}'
-        '|${now.millisecondsSinceEpoch ~/ 60000}';
-    if (key == _satPassesKey) return _satPasses;
-    _satPassesKey = key;
-    const lookback = Duration(minutes: 20);
-    final all = passesWithin(
-      t,
-      lat,
-      lng,
-      from: now.subtract(lookback),
-      within: satPassWindow + lookback,
-      minElevationDeg: 10,
-    );
-    _satPasses = [
-      for (final p in all)
-        if (!p.los.isBefore(now)) p,
-    ];
-    return _satPasses;
-  }
-
-  SatPass? get satPickedPass {
-    final list = satPasses();
-    if (list.isEmpty) return null;
-    final i = satPassIndex.clamp(0, list.length - 1);
-    return list[i];
-  }
-
-  SatPass? satNextPass() => satPickedPass;
-
-  void setSatPassIndex(int i) {
-    if (i == satPassIndex) return;
-    satPassIndex = i < 0 ? 0 : i;
-    persist();
-    _notify();
-    if (satQsoOn) _publishOnAirNow();
-  }
-
-  SatQso? get satQso {
-    if (!satQsoOn) return null;
-    final p = satPickedPass;
-    if (p == null) return null;
-    return SatQso.of(satName, p.tca);
-  }
-
-  void setSatQsoOn(bool v) {
-    if (satQsoOn == v) return;
-    satQsoOn = v;
-    persist();
-    _notify();
-    if (v) _publishOnAirNow();
-  }
-
-  void setSatelliteMode(bool v) {
-    if (satelliteMode == v) return;
-    satelliteMode = v;
-    if (v) {
-      liteMode = false;
-      lightMode = false;
-      uiLayout = uiLayoutName(UiLayout.sheet);
-    }
-    applySavedTheme();
-    persist();
-    _notify();
-    _updateNotification();
-  }
-
-  void setSatPath(String v) {
-    final t = v.trim().toUpperCase();
-    if (satPath == t) return;
-    satPath = t;
-    persist();
-    _notify();
-  }
-
-  void setSatTone(String v) {
-    final t = v.trim();
-    if (satTone == t) return;
-    satTone = t;
-    persist();
-    _notify();
-  }
-
-  void setSatFreqs({double? up, double? down}) {
-    bool ok(double? x) => x != null && x > 0 && x <= 6000;
-    var changed = false;
-    if (ok(up) && satUpMhz != up) {
-      satUpMhz = up!;
-      changed = true;
-    }
-    if (ok(down) && satDownMhz != down) {
-      satDownMhz = down!;
-      changed = true;
-    }
-    if (!changed) return;
-    persist();
-    _notify();
-  }
-
-  void setSatName(String name) {
-    final n = normalizeSatName(name);
-    if (n == satName) return;
-    satName = n;
-    satPassIndex = 0;
-    persist();
-    _notify();
-    if (satQsoOn) _publishOnAirNow();
-  }
-
-  static const List<String> satFavoriteDefaults = [
-    'ISS',
-    'NO-84',
-    'PSAT',
-    'PCSAT',
-    'SO-50',
-    'AO-91',
-    'AO-92',
-    'PO-101',
-    'DIWATA',
-    'AO-27',
-    'FOX-1',
-  ];
-
-  bool isSatFavorite(String name) =>
-      satFavorites.contains(normalizeSatName(name));
-
-  void toggleSatFavorite(String name) {
-    final n = normalizeSatName(name);
-    if (n.isEmpty) return;
-    if (satFavorites.contains(n)) {
-      satFavorites = [
-        for (final f in satFavorites)
-          if (f != n) f,
-      ];
-    } else {
-      satFavorites = [...satFavorites, n];
-    }
-    persist();
-    _notify();
-  }
-
-  void setSatAutoDoppler(bool v) {
-    if (satAutoDoppler == v) return;
-    satAutoDoppler = v;
-    persist();
-    _notify();
-  }
-
-  void selectSatPass(String name, DateTime aos) {
-    setSatName(name);
-    final list = satPasses();
-    final i = list.indexWhere((p) => p.aos.isAtSameMomentAs(aos));
-    if (i >= 0) setSatPassIndex(i);
-  }
-
-  Future<bool> syncSatEphemeris() async {
-    if (satSyncing) return false;
-    satSyncing = true;
-    satError = '';
-    _notify();
-    try {
-      final text = await httpSend(
-        'GET',
-        Uri.parse(
-          'https://celestrak.org/NORAD/elements/gp.php?GROUP=amateur&FORMAT=tle',
-        ),
-        timeout: const Duration(seconds: 25),
-      );
-      final list = Tle.parseList(text);
-      if (list.isEmpty) {
-        satError = 'empty';
-        return false;
-      }
-      satTleText = text;
-      satSyncedAt = DateTime.now().toUtc().toIso8601String();
-      if (satFavorites.isEmpty) {
-        final fav = <String>[];
-        for (final t in list) {
-          final n = normalizeSatName(t.name);
-          if (n.isEmpty || fav.contains(n)) continue;
-          if (satFavoriteDefaults.any((k) => n.contains(k))) fav.add(n);
-        }
-        satFavorites = fav;
-        if (satName.isEmpty && fav.isNotEmpty) satName = fav.first;
-      }
-      if (satName.isNotEmpty && satSelected == null) satName = '';
-      persist();
-      return true;
-    } catch (e) {
-      satError = '$e';
-      return false;
-    } finally {
-      satSyncing = false;
-      _notify();
-    }
-  }
 
   void setBeaconIncludeCourse(bool v) {
     beaconIncludeCourse = v;
@@ -4706,6 +4434,105 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  late final SatelliteCoordinator satelliteCoordinator;
+
+  static const Duration satPassWindow = SatelliteCoordinator.satPassWindow;
+
+  static const List<String> satFavoriteDefaults =
+      SatelliteCoordinator.satFavoriteDefaults;
+
+  bool get satQsoOn => satelliteCoordinator.satQsoOn;
+  set satQsoOn(bool v) => satelliteCoordinator.satQsoOn = v;
+
+  String get satName => satelliteCoordinator.satName;
+  set satName(String v) => satelliteCoordinator.satName = v;
+
+  int get satPassIndex => satelliteCoordinator.satPassIndex;
+  set satPassIndex(int v) => satelliteCoordinator.satPassIndex = v;
+
+  String get satTleText => satelliteCoordinator.satTleText;
+  set satTleText(String v) => satelliteCoordinator.satTleText = v;
+
+  List<String> get satCustomTles => satelliteCoordinator.satCustomTles;
+  set satCustomTles(List<String> v) => satelliteCoordinator.satCustomTles = v;
+
+  String get satSyncedAt => satelliteCoordinator.satSyncedAt;
+  set satSyncedAt(String v) => satelliteCoordinator.satSyncedAt = v;
+
+  bool get satSyncing => satelliteCoordinator.satSyncing;
+  set satSyncing(bool v) => satelliteCoordinator.satSyncing = v;
+
+  String get satError => satelliteCoordinator.satError;
+  set satError(String v) => satelliteCoordinator.satError = v;
+
+  bool get satelliteMode => satelliteCoordinator.satelliteMode;
+  set satelliteMode(bool v) => satelliteCoordinator.satelliteMode = v;
+
+  String get satPath => satelliteCoordinator.satPath;
+  set satPath(String v) => satelliteCoordinator.satPath = v;
+
+  String get satTone => satelliteCoordinator.satTone;
+  set satTone(String v) => satelliteCoordinator.satTone = v;
+
+  double get satUpMhz => satelliteCoordinator.satUpMhz;
+  set satUpMhz(double v) => satelliteCoordinator.satUpMhz = v;
+
+  double get satDownMhz => satelliteCoordinator.satDownMhz;
+  set satDownMhz(double v) => satelliteCoordinator.satDownMhz = v;
+
+  List<String> get satFavorites => satelliteCoordinator.satFavorites;
+  set satFavorites(List<String> v) => satelliteCoordinator.satFavorites = v;
+
+  bool get satAutoDoppler => satelliteCoordinator.satAutoDoppler;
+  set satAutoDoppler(bool v) => satelliteCoordinator.satAutoDoppler = v;
+
+  List<Tle> get satTles => satelliteCoordinator.satTles;
+
+  bool addSatCustomTle(String blob) =>
+      satelliteCoordinator.addSatCustomTle(blob);
+
+  void removeSatCustomTle(String name) =>
+      satelliteCoordinator.removeSatCustomTle(name);
+
+  bool satIsCustom(String name) => satelliteCoordinator.satIsCustom(name);
+
+  Tle? get satSelected => satelliteCoordinator.satSelected;
+
+  List<SatPass> satPasses() => satelliteCoordinator.satPasses();
+
+  SatPass? get satPickedPass => satelliteCoordinator.satPickedPass;
+
+  SatPass? satNextPass() => satelliteCoordinator.satNextPass();
+
+  void setSatPassIndex(int i) => satelliteCoordinator.setSatPassIndex(i);
+
+  SatQso? get satQso => satelliteCoordinator.satQso;
+
+  void setSatQsoOn(bool v) => satelliteCoordinator.setSatQsoOn(v);
+
+  void setSatelliteMode(bool v) => satelliteCoordinator.setSatelliteMode(v);
+
+  void setSatPath(String v) => satelliteCoordinator.setSatPath(v);
+
+  void setSatTone(String v) => satelliteCoordinator.setSatTone(v);
+
+  void setSatFreqs({double? up, double? down}) =>
+      satelliteCoordinator.setSatFreqs(up: up, down: down);
+
+  void setSatName(String name) => satelliteCoordinator.setSatName(name);
+
+  bool isSatFavorite(String name) => satelliteCoordinator.isSatFavorite(name);
+
+  void toggleSatFavorite(String name) =>
+      satelliteCoordinator.toggleSatFavorite(name);
+
+  void setSatAutoDoppler(bool v) => satelliteCoordinator.setSatAutoDoppler(v);
+
+  void selectSatPass(String name, DateTime aos) =>
+      satelliteCoordinator.selectSatPass(name, aos);
+
+  Future<bool> syncSatEphemeris() => satelliteCoordinator.syncSatEphemeris();
+
   late final UpdateService updateService;
 
   static const int updateChannelsTtlMs = UpdateService.updateChannelsTtlMs;
@@ -5192,14 +5019,7 @@ class AppState extends ChangeNotifier {
     onAirExtra = '';
     onAirTtlMinutes = 30;
     onAirMaxKm = 0;
-    satQsoOn = false;
-    satName = '';
-    satPassIndex = 0;
-    satTleText = '';
-    satCustomTles = [];
-    satSyncedAt = '';
-    _satPassesKey = '';
-    _satPasses = const [];
+    satelliteCoordinator.reset();
     unawaited(rigDaemon.stop());
     rigLocalOn = false;
     rigLocalModel = 0;
@@ -5574,30 +5394,8 @@ class AppState extends ChangeNotifier {
 
   int onAirMaxKm = 0;
 
-  bool satQsoOn = false;
-
-  String satName = '';
-
-  int satPassIndex = 0;
-
-  String satTleText = '';
-
   bool isRfHeard(Station s) =>
       s.heardVia == srcTnc || s.heardVia == srcAudio;
-
-  List<String> satCustomTles = [];
-
-  String satSyncedAt = '';
-
-  bool satSyncing = false;
-
-  String satError = '';
-
-  bool satelliteMode = false;
-
-  String satPath = 'ARISS';
-
-  String satTone = '';
 
 
   List<String> miniItems = <String>['speed', 'beaconIn'];
@@ -5641,16 +5439,6 @@ class AppState extends ChangeNotifier {
   }
 
   int _miniItemOrder(String id) => kMiniItemIds.indexOf(id);
-
-  double satUpMhz = 145.825;
-  double satDownMhz = 145.825;
-
-  List<String> satFavorites = [];
-
-  bool satAutoDoppler = false;
-
-  List<Tle> _satTles = const [];
-  String _satTlesOf = '';
 
   final Map<String, DateTime> _mainLines = {};
 
@@ -5964,19 +5752,7 @@ class AppState extends ChangeNotifier {
           p.getBool('onAirLegacyCompat') ?? onAirLegacyCompat;
       onAirTtlMinutes = p.getInt('onAirTtlMinutes') ?? onAirTtlMinutes;
       onAirMaxKm = p.getInt('onAirMaxKm') ?? onAirMaxKm;
-      satQsoOn = p.getBool('satQsoOn') ?? satQsoOn;
-      satName = p.getString('satName') ?? satName;
-      satPassIndex = p.getInt('satPassIndex') ?? satPassIndex;
-      satTleText = p.getString('satTleText') ?? satTleText;
-      satCustomTles = p.getStringList('satCustomTles') ?? satCustomTles;
-      satSyncedAt = p.getString('satSyncedAt') ?? satSyncedAt;
-      satelliteMode = p.getBool('satelliteMode') ?? satelliteMode;
-      satPath = p.getString('satPath') ?? satPath;
-      satTone = p.getString('satTone') ?? satTone;
-      satUpMhz = p.getDouble('satUpMhz') ?? satUpMhz;
-      satDownMhz = p.getDouble('satDownMhz') ?? satDownMhz;
-      satFavorites = p.getStringList('satFavorites') ?? satFavorites;
-      satAutoDoppler = p.getBool('satAutoDoppler') ?? satAutoDoppler;
+      satelliteCoordinator.load(p);
       final miniRaw = p.getStringList('miniItems');
       if (miniRaw != null) {
         final seen = <String>{};
@@ -6364,19 +6140,7 @@ class AppState extends ChangeNotifier {
     await p.setBool('onAirLegacyCompat', onAirLegacyCompat);
     await p.setInt('onAirTtlMinutes', onAirTtlMinutes);
     await p.setInt('onAirMaxKm', onAirMaxKm);
-    await p.setBool('satQsoOn', satQsoOn);
-    await p.setString('satName', satName);
-    await p.setInt('satPassIndex', satPassIndex);
-    await p.setString('satTleText', satTleText);
-    await p.setStringList('satCustomTles', satCustomTles);
-    await p.setString('satSyncedAt', satSyncedAt);
-    await p.setBool('satelliteMode', satelliteMode);
-    await p.setString('satPath', satPath);
-    await p.setString('satTone', satTone);
-    await p.setDouble('satUpMhz', satUpMhz);
-    await p.setDouble('satDownMhz', satDownMhz);
-    await p.setStringList('satFavorites', satFavorites);
-    await p.setBool('satAutoDoppler', satAutoDoppler);
+    await satelliteCoordinator.save(p);
     await p.setStringList('miniItems', miniItems);
     await p.setString('miniStyle', miniStyle);
     await p.setBool('igateEnabled', igateEnabled);
@@ -6465,6 +6229,22 @@ class AppState extends ChangeNotifier {
       onPersist: persist,
       onNotify: _notify,
       appVersion: appVersion,
+    );
+    satelliteCoordinator = SatelliteCoordinator(
+      onChanged: _notify,
+      onPersist: persist,
+      onPublishOnAir: () {
+        _publishOnAirNow();
+      },
+      onApplySavedTheme: applySavedTheme,
+      onUpdateNotification: _updateNotification,
+      onEnterSatelliteMode: () {
+        liteMode = false;
+        lightMode = false;
+        uiLayout = uiLayoutName(UiLayout.sheet);
+      },
+      position: () => (lat: myLat, lng: myLng),
+      fetchTle: (uri, timeout) => httpSend('GET', uri, timeout: timeout),
     );
     _initDeviceDb();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -6653,6 +6433,7 @@ class AppState extends ChangeNotifier {
     SatOverlayController.instance.detach(this);
     updateService.detach();
     cloudSyncService.detach();
+    satelliteCoordinator.detach();
     _clearRfSession();
     _cancelTimers();
     _detachCallbacks();
@@ -6980,6 +6761,7 @@ class AppState extends ChangeNotifier {
     if (!wasShutdown) {
       updateService.detach();
       cloudSyncService.detach();
+      satelliteCoordinator.detach();
       if (_ownsPacketRepository) unawaited(packetRepository.close());
       _clearRfSession();
       _cancelTimers();
