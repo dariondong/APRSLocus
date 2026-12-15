@@ -87,6 +87,19 @@ class CloudSyncService {
 
   bool _syncBusy = false;
   DateTime _syncNextAt = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _detached = false;
+
+  void detach() {
+    _detached = true;
+  }
+
+  void _notify() {
+    if (!_detached) _onNotify();
+  }
+
+  void _persist() {
+    if (!_detached) _onPersist();
+  }
 
   bool get syncBusy => _syncBusy;
 
@@ -107,47 +120,47 @@ class CloudSyncService {
     syncMsgAllDone = false;
     syncTrackSig = '{}';
     syncServerSig = '{}';
-    _onNotify();
-    _onPersist();
+    _notify();
+    _persist();
   }
 
   void setSyncMode(String v) {
     if (!syncModes.contains(v)) return;
     syncMode = v;
-    _onPersist();
-    _onNotify();
+    _persist();
+    _notify();
   }
 
   void setSyncAutoMinutes(int v) {
     if (!syncAutoChoices.contains(v)) return;
     syncAutoMinutes = v;
     _syncNextAt = DateTime.fromMillisecondsSinceEpoch(0);
-    _onPersist();
-    _onNotify();
+    _persist();
+    _notify();
   }
 
   void setSyncMessagesOn(bool v) {
     if (syncMessagesOn == v) return;
     syncMessagesOn = v;
-    _onPersist();
-    _onNotify();
+    _persist();
+    _notify();
   }
 
   void setSyncTracksOn(bool v) {
     if (syncTracksOn == v) return;
     syncTracksOn = v;
-    _onPersist();
-    _onNotify();
+    _persist();
+    _notify();
   }
 
   void setSyncAccount(String v) {
     syncAccount = v.trim();
-    _onPersist();
+    _persist();
   }
 
   void setSyncPassword(String v) {
     syncPassword = v;
-    _onPersist();
+    _persist();
   }
 
   Future<String> syncLogin() async {
@@ -167,11 +180,12 @@ class CloudSyncService {
         ver: appVersion,
         platform: _platformName(),
       );
+      if (_detached) return '';
       syncToken = result.token;
       syncCall = result.call;
       syncPassword = '';
-      _onPersist();
-      _onNotify();
+      _persist();
+      _notify();
       return '';
     } on SyncException catch (error) {
       return error.code;
@@ -191,8 +205,8 @@ class CloudSyncService {
     syncMsgAt = 0;
     syncPullAt = 0;
     syncMsgAllDone = false;
-    _onPersist();
-    _onNotify();
+    _persist();
+    _notify();
   }
 
   Future<Map<String, dynamic>> syncState() async {
@@ -219,8 +233,9 @@ class CloudSyncService {
         final end = math.min(i + 400, pending.length);
         final batch = pending.sublist(i, end);
         await api.pushMessages(batch);
+        if (_detached) return '';
         syncMsgAt = batch.last['ts'] as int;
-        _onPersist();
+        _persist();
       }
       return '';
     } on SyncException catch (error) {
@@ -235,11 +250,12 @@ class CloudSyncService {
     if (syncToken.isEmpty) return 'need-login';
     try {
       final rows = await syncApi.pullMessages(all ? 0 : syncPullAt);
+      if (_detached) return '';
       final list = _messages();
       if (rows.isEmpty) {
         if (all && !syncMsgAllDone) {
           syncMsgAllDone = true;
-          _onPersist();
+          _persist();
         }
         return '';
       }
@@ -279,14 +295,14 @@ class CloudSyncService {
       }
       syncPullAt = newest;
       if (all) syncMsgAllDone = true;
-      _onPersist();
+      _persist();
       if (touched) {
         list.sort((a, b) => b.time.compareTo(a.time));
         if (list.length > 500) {
           list.removeRange(500, list.length);
         }
-        await _saveMessages();
-        _onNotify();
+        if (!_detached) await _saveMessages();
+        _notify();
       }
       return '';
     } on SyncException catch (error) {
@@ -302,13 +318,15 @@ class CloudSyncService {
     final store = TrackLogStore.instance;
     if (!store.available) return 'no-tracks';
     final days = await store.loadAll();
-    if (days.isEmpty) return '';
+    if (_detached || days.isEmpty) return '';
     final sig = _jsonMap(syncTrackSig);
     final today = TrackLogStore.dayKey(DateTime.now());
     final api = syncApi;
     try {
       final remote = <String, int>{};
-      for (final row in await api.trackDays()) {
+      final remoteRows = await api.trackDays();
+      if (_detached) return '';
+      for (final row in remoteRows) {
         final day = (row['day'] as String?) ?? '';
         if (day.isNotEmpty) {
           remote[day] = (row['points'] as num?)?.toInt() ?? 0;
@@ -326,11 +344,12 @@ class CloudSyncService {
         await api.pushTrack(day.day, [
           for (final point in day.points) point.toJson(),
         ]);
+        if (_detached) return '';
         sig[day.day] = count;
       }
       syncTrackSig = jsonEncode(sig);
       syncTrackAt = DateTime.now().millisecondsSinceEpoch;
-      _onPersist();
+      _persist();
       return '';
     } on SyncException catch (error) {
       return error.code;
@@ -346,6 +365,7 @@ class CloudSyncService {
     if (!store.available) return 'no-tracks';
     try {
       final remote = await syncApi.trackDays();
+      if (_detached) return '';
       final sig = _jsonMap(syncServerSig);
       final mine = await store.dayKeys();
       final api = syncApi;
@@ -356,17 +376,19 @@ class CloudSyncService {
         if (count == 0) continue;
         if (sig[day] == count && mine.contains(day)) continue;
         final local = await store.loadDay(day);
+        if (_detached) return '';
         if ((local?.points.length ?? 0) >= count) {
           sig[day] = count;
           continue;
         }
         final points = await api.pullTrack(day);
+        if (_detached) return '';
         if (points.isEmpty) continue;
         await store.mergeDayPoints(day, points);
         sig[day] = count;
       }
       syncServerSig = jsonEncode(sig);
-      _onPersist();
+      _persist();
       return '';
     } on SyncException catch (error) {
       return error.code;
@@ -376,11 +398,12 @@ class CloudSyncService {
   }
 
   Future<String> syncNow() async {
+    if (_detached) return 'disabled';
     if (!_cloudSyncOn()) return 'disabled';
     if (syncBase.isEmpty) return 'no-server';
     if (_syncBusy) return 'busy';
     _syncBusy = true;
-    _onNotify();
+    _notify();
     try {
       final steps = <Future<String> Function()>[
         syncPushMessages,
@@ -395,12 +418,12 @@ class CloudSyncService {
       return '';
     } finally {
       _syncBusy = false;
-      _onNotify();
+      _notify();
     }
   }
 
   void autoTick() {
-    if (!_cloudSyncOn()) return;
+    if (_detached || !_cloudSyncOn()) return;
     if (syncMode != 'auto' || syncToken.isEmpty || _syncBusy) return;
     final now = DateTime.now();
     if (now.isBefore(_syncNextAt)) return;
@@ -436,13 +459,14 @@ class CloudSyncService {
     if (syncToken.isEmpty) return 'need-login';
     try {
       await syncApi.clearAll();
+      if (_detached) return '';
       syncMsgAt = 0;
       syncPullAt = 0;
       syncMsgAllDone = false;
       syncTrackSig = '{}';
       syncServerSig = '{}';
-      _onPersist();
-      _onNotify();
+      _persist();
+      _notify();
       return '';
     } on SyncException catch (error) {
       return error.code;
@@ -530,5 +554,7 @@ class CloudSyncService {
     syncMsgAllDone = false;
     syncTrackSig = '{}';
     syncServerSig = '{}';
+    _syncBusy = false;
+    _syncNextAt = DateTime.fromMillisecondsSinceEpoch(0);
   }
 }

@@ -182,4 +182,57 @@ void main() {
     );
     expect(events, ['first']);
   });
+
+  test('dispose awaits async disposers in reverse order', () async {
+    final container = ServiceContainer();
+    final events = [];
+    container.registerSingleton<_First>(
+      _First(),
+      onDispose: (_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        events.add('first');
+      },
+    );
+    container.registerSingleton<_Second>(
+      _Second(),
+      onDispose: (_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        events.add('second');
+      },
+    );
+    await container.dispose();
+    expect(events, ['second', 'first']);
+    expect(container.isRegistered<_First>(), isFalse);
+    expect(container.isRegistered<_Second>(), isFalse);
+  });
+
+  test('dispose collects errors from async disposers', () async {
+    final container = ServiceContainer();
+    final events = [];
+    container.registerSingleton<_First>(
+      _First(),
+      onDispose: (_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        events.add('first');
+      },
+    );
+    container.registerSingleton<_Second>(
+      _Second(),
+      onDispose: (_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        throw StateError('async-boom');
+      },
+    );
+    await expectLater(
+      container.dispose(),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('async-boom'),
+        ),
+      ),
+    );
+    expect(events, ['first']);
+  });
 }

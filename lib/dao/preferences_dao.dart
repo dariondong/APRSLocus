@@ -68,6 +68,6 @@ class PreferencesDao implements KeyValueStore {
     if (store is SharedPreferencesStore) {
       return action(store.preferences);
     }
-    return action(await SharedPreferences.getInstance());
+    throw StateError('Native preferences unavailable for injected store');
   }
 }

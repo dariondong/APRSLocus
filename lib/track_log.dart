@@ -163,6 +163,14 @@ class DayTrack {
   }
 }
 
+class _TrackFlushRequest {
+  _TrackFlushRequest(this.day, this.generation);
+
+  final DayTrack day;
+  final int generation;
+  final Completer<void> completer = Completer<void>();
+}
+
 class TrackLogStore {
   TrackLogStore._();
   static final TrackLogStore instance = TrackLogStore._();
@@ -179,7 +187,8 @@ class TrackLogStore {
   DayTrack? _today;
   DateTime _lastFlush = DateTime.fromMillisecondsSinceEpoch(0);
   Future<void>? _pending;
-  Future<void>? _queuedFlush;
+  final List<_TrackFlushRequest> _flushQueue = [];
+  int _generation = 0;
 
   static String dayKey(DateTime t) {
     final m = t.month.toString().padLeft(2, '0');
@@ -263,31 +272,58 @@ class TrackLogStore {
   Future<void> flush() {
     final day = _today;
     if (day == null || !available) return Future<void>.value();
+    return _enqueueFlush(day, _generation);
+  }
+
+  Future<void> _enqueueFlush(DayTrack day, int generation) {
+    if (generation != _generation) return Future<void>.value();
     final active = _pending;
-    if (active == null) {
+    if (active == null && _flushQueue.isEmpty) {
       late final Future<void> task;
-      task = _writeDay(day).then((_) {
+      task = _writeDay(day, generation).whenComplete(() {
         if (identical(_pending, task)) _pending = null;
+        _pumpFlushQueue();
       });
       _pending = task;
       return task;
     }
-    final queued = _queuedFlush;
-    if (queued != null) return queued;
-    final task = active.then((_) {
-      _queuedFlush = null;
-      return flush();
-    });
-    _queuedFlush = task;
-    return task;
+    for (final request in _flushQueue) {
+      if (identical(request.day, day) && request.generation == generation) {
+        return request.completer.future;
+      }
+    }
+    final request = _TrackFlushRequest(day, generation);
+    _flushQueue.add(request);
+    if (_pending == null) _pumpFlushQueue();
+    return request.completer.future;
   }
 
-  Future<void> _writeDay(DayTrack day) async {
+  void _pumpFlushQueue() {
+    if (_pending != null) return;
+    if (_flushQueue.isEmpty) return;
+    final request = _flushQueue.removeAt(0);
+    late final Future<void> task;
+    task = _writeDay(request.day, request.generation).whenComplete(() {
+      if (!request.completer.isCompleted) request.completer.complete();
+      if (identical(_pending, task)) _pending = null;
+      _pumpFlushQueue();
+    });
+    _pending = task;
+  }
+
+  Future<void> _writeDay(DayTrack day, int generation) async {
+    if (generation != _generation) return;
     final f = _fileFor(day.day);
     if (f == null) return;
     try {
       final tmp = File('${f.path}.tmp');
       await tmp.writeAsString(jsonEncode(day.toJson()), flush: true);
+      if (generation != _generation) {
+        try {
+          if (await tmp.exists()) await tmp.delete();
+        } catch (_) {}
+        return;
+      }
       await tmp.rename(f.path);
       _lastFlush = DateTime.now();
     } catch (_) {}
@@ -483,6 +519,18 @@ class TrackLogStore {
 
   Future<void> clearAll() async {
     _today = null;
+    _generation++;
+    final pending = _pending;
+    final queued = List<_TrackFlushRequest>.of(_flushQueue);
+    _flushQueue.clear();
+    for (final request in queued) {
+      if (!request.completer.isCompleted) request.completer.complete();
+    }
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {}
+    }
     final d = _dir;
     if (d == null) return;
     try {

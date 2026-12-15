@@ -18,6 +18,7 @@ import 'utils/coord_format.dart';
 import 'update_channels.dart';
 import 'utils/features.dart';
 import 'mock_data.dart';
+import 'offline_map.dart';
 import 'services.dart';
 import 'aprs_parse.dart';
 import 'device/aprs_device.dart';
@@ -4918,6 +4919,9 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> factoryReset() async {
+    _resetting = true;
+    _persistGeneration++;
+    _cancelTimers();
     _plannedLinkChange(disconnecting: true);
     try {
       aprs.disconnect();
@@ -5167,11 +5171,26 @@ class AppState extends ChangeNotifier {
     beaconMarks.clear();
     messages.clear();
     chatGroups.clear();
+    quickTexts = <String>['73'];
+    strategyItems.clear();
+    _lineParts.clear();
+    _linePartsColor.clear();
+    _strategySeq.clear();
+    _strategyAckWait.clear();
+    _seenProtoMsgs.clear();
+    _matchCache.clear();
+    _mainLines.clear();
     logStore.clear();
     packets.clear();
     _telemetry.clear();
     _readAt.clear();
     _groupReadAt.clear();
+    _lastBoxFeed = null;
+    _lastBoxPushApp = null;
+    _lastBoxPushNear = null;
+    _blacklistNext = null;
+    _minVersionNext = null;
+    _agentAllowNext = null;
     packetsRx = 0;
     packetsTx = 0;
     acnRx = 0;
@@ -5186,6 +5205,8 @@ class AppState extends ChangeNotifier {
     subscriptions.clear();
     subHits.clear();
     subUnread = 0;
+    _subNotifiedAt.clear();
+    _subMutedCount.clear();
     _subJson = null;
     _resetSelfFix();
     _bumpStationsVersion();
@@ -5203,11 +5224,13 @@ class AppState extends ChangeNotifier {
 
     applySavedTheme();
 
+    _cancelTimers();
+    OfflineMapStore.instance.reset();
     try {
       await preferencesDao.ensureReady();
       final p = preferencesDao;
       await p.clear();
-      await p.withNativePreferences(ThemeController.instance.saveTo);
+      await ThemeController.instance.saveTo(p);
     } catch (_) {}
     try {
       await TrackLogStore.instance.clearAll();
@@ -5219,6 +5242,8 @@ class AppState extends ChangeNotifier {
 
     _userDisconnected = false;
     oobeDone = false;
+    _resetting = false;
+    _startTimers();
     reloadTick++;
     _log(LogLevel.warn, '数据维护', '已恢复出厂设置：全部数据与设置已清除，正在重新运行首次引导');
     _notify();
@@ -5331,8 +5356,10 @@ class AppState extends ChangeNotifier {
   bool get agentQuiet => logStore.agentQuiet;
   set agentQuiet(bool v) => logStore.agentQuiet = v;
 
-  void _log(LogLevel level, String source, String message) =>
-      logStore.add(level, source, message);
+  void _log(LogLevel level, String source, String message) {
+    if (_disposed) return;
+    logStore.add(level, source, message);
+  }
 
   void logLine(LogLevel level, String source, String message) =>
       logStore.logLine(level, source, message);
@@ -6047,7 +6074,7 @@ class AppState extends ChangeNotifier {
         _subJson = subRaw;
       }
       try {
-        await p.withNativePreferences(ThemeController.instance.load);
+        await ThemeController.instance.load(p);
       } catch (_) {}
 
       applySavedTheme();
@@ -6074,6 +6101,10 @@ class AppState extends ChangeNotifier {
   }
 
   void persist() {
+    if (_disposed || _resetting) {
+      _notify();
+      return;
+    }
     _persistTimer?.cancel();
     _persistTimer = Timer(const Duration(milliseconds: 100), () {
       _persistTimer = null;
@@ -6083,8 +6114,10 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> persistNow() async {
+    final generation = _persistGeneration;
     try {
       await preferencesDao.ensureReady();
+      if (generation != _persistGeneration) return;
       await _writePrefs(preferencesDao);
     } catch (_) {}
   }
@@ -6304,7 +6337,7 @@ class AppState extends ChangeNotifier {
     );
     await p.setString('strategyItems', stratJson);
     try {
-      await p.withNativePreferences(ThemeController.instance.saveTo);
+      await ThemeController.instance.saveTo(p);
     } catch (_) {}
   }
 
@@ -6313,6 +6346,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _saveMessagesNow() async {
+    if (_disposed || _resetting) return;
     try {
       await preferencesDao.ensureReady();
       final p = preferencesDao;
@@ -6330,11 +6364,14 @@ class AppState extends ChangeNotifier {
   }
 
   void _initDeviceDb() {
-    AprsDevice.instance.onReady = () {
+    final callback = () {
       if (_disposed) return;
       _bumpStationsVersion();
       _notify();
     };
+    _prevDeviceReadyCallback = AprsDevice.instance.onReady;
+    _deviceReadyCallback = callback;
+    AprsDevice.instance.onReady = callback;
     unawaited(AprsDevice.instance.ensureLoaded());
   }
 
@@ -6343,11 +6380,13 @@ class AppState extends ChangeNotifier {
   AppState({
     PacketRepository? packetRepository,
     PreferencesDao? preferencesDao,
-  })  : stations = <Station>[],
+  })  : _ownsPacketRepository = packetRepository == null,
+        stations = <Station>[],
         messages = <AprsMsg>[],
         packetRepository =
             packetRepository ?? PacketRepositoryImpl(createPacketDao()),
         preferencesDao = preferencesDao ?? PreferencesDao() {
+    _liveOwners++;
     updateService = UpdateService(
       onChanged: _notify,
       onPersist: persist,
@@ -6413,6 +6452,7 @@ class AppState extends ChangeNotifier {
     _wireK10();
     _wireNmeaGps();
     _wireAcnLink();
+    _prevBleHrOnChanged = bleHr.onChanged;
     bleHr.onChanged = () {
       if (_disposed) return;
       final b = bleHr.bpm;
@@ -6427,10 +6467,171 @@ class AppState extends ChangeNotifier {
       _notify();
     };
     _bleHrCallback = bleHr.onChanged;
+    _prevGarminOnPoint = garmin.onPoint;
+    _prevGarminOnChanged = garmin.onChanged;
     garmin.onPoint = _onGarminPoint;
     garmin.onChanged = _onGarminChanged;
+    _prevShareInOnShared = shareIn.onShared;
     shareIn.onShared = _onSharedIncoming;
     unawaited(shareIn.ensureInit());
+    _startTimers();
+    Future.delayed(const Duration(milliseconds: 900), () async {
+      if (_disposed) return;
+      await _waitInitialized();
+      if (_disposed) return;
+      if (!initialized) return;
+      if (!oobeDone) return;
+      if (useSimLocation) {
+        await startTracking();
+        if (_disposed) return;
+        _updateNotification();
+        return;
+      }
+      for (int i = 0; i < 15; i++) {
+        if (_disposed) return;
+        final ok = await startTracking();
+        if (_disposed) return;
+        if (ok) break;
+        await Future.delayed(const Duration(seconds: 1));
+      }
+      _updateNotification();
+    });
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (_disposed) return;
+      unawaited(autoStartOnLaunch());
+    });
+  }
+
+  Future<void> _waitInitialized() async {
+    for (var i = 0; i < 300; i++) {
+      if (_disposed || initialized) return;
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> ensureLocationRunning() async {
+    if (_disposed || !initialized || !oobeDone) return;
+    if (useSimLocation) return;
+    if (_phoneGpsPaused) return;
+    if (loc.running) {
+      if (defaultTargetPlatform == TargetPlatform.android &&
+          !await loc.serviceAlive()) {
+        _log(LogLevel.warn, '定位', '前台服务已不在，回到前台时重新启动');
+        loc.stop();
+        await startTracking();
+      }
+      return;
+    }
+    await startTracking();
+  }
+
+  Future<void> _requestLocationAfterOobe() async {
+    if (_disposed || useSimLocation) return;
+    for (int i = 0; i < 6; i++) {
+      final ok = await startTracking();
+      if (ok) break;
+      await Future.delayed(const Duration(seconds: 1));
+    }
+  }
+
+
+  void maybeAskBeaconAuto() {
+    if (_disposed) return;
+    if (beaconAutoAsked) return;
+    if (!connected) return;
+    if (!beaconEnabled) return;
+    onAskBeaconAuto?.call();
+  }
+
+  void beaconAutoAnswered() {
+    beaconAutoAsked = true;
+    persist();
+  }
+
+  void setDevMode(bool v) {
+    devMode = v;
+    if (v) {
+      final demo = makeStations();
+      for (final s in demo) {
+        if (!stations.any((x) => x.call == s.call)) {
+          stations.add(s);
+        }
+        _demoCalls.add(s.call);
+      }
+      if (messages.isEmpty) {
+        messages.addAll(makeMessages());
+      }
+    } else {
+      stations.removeWhere((s) => _demoCalls.contains(s.call));
+      _demoCalls.clear();
+    }
+    _bumpStationsVersion();
+    persist();
+    _notify();
+  }
+
+  Future<void> shutdownForExit() async {
+    final existing = _shutdownFuture;
+    if (existing != null) {
+      await existing;
+      return;
+    }
+    if (_disposed) return;
+    late final Future<void> future;
+    future = _shutdownForExitBody();
+    _shutdownFuture = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_shutdownFuture, future)) _shutdownFuture = null;
+    }
+  }
+
+  Future<void> _shutdownForExitBody() async {
+    if (_disposed) return;
+    _disposed = true;
+    updateService.detach();
+    cloudSyncService.detach();
+    _clearRfSession();
+    _cancelTimers();
+    _detachCallbacks();
+    _msgResend.clear();
+    _msgResendStopped.clear();
+    _pendingTx.clear();
+    k10.stopAutoBeacon();
+    final persistFuture = persistNow();
+    final stationsFuture = _stationsDirty ? _saveStationsNow() : null;
+    loc.stop();
+    aprs.disconnect();
+    acnLink.disconnect();
+    unawaited(k10.disconnect(manual: false));
+    unawaited(pkwdwpl.disconnect(manual: false));
+    unawaited(nmeaGps.disconnect(manual: false));
+    unawaited(box.disconnect(manual: false));
+    unawaited(tnc.disconnect(manual: false));
+    unawaited(audio.disconnect(manual: false));
+    unawaited(rigDaemon.stop());
+    rigLink.disconnect();
+    _disposeConnections();
+    _disposeSharedServices();
+    if (_ownsPacketRepository) {
+      try {
+        await packetRepository.close();
+      } catch (_) {}
+    }
+    await TrackLogStore.instance.flush();
+    await persistFuture;
+    if (stationsFuture != null) await stationsFuture;
+    await Future.delayed(const Duration(milliseconds: 400));
+  }
+
+  bool _finalized = false;
+
+  void _startTimers() {
+    if (_disposed || _resetting) return;
+    _simTimer?.cancel();
+    _tickTimer?.cancel();
+    _keepaliveTimer?.cancel();
     _simTimer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (devMode) _simTick();
     });
@@ -6588,133 +6789,7 @@ class AppState extends ChangeNotifier {
       _lastTx = DateTime.now();
       _updateNotification();
     });
-    Future.delayed(const Duration(milliseconds: 900), () async {
-      if (_disposed) return;
-      await _waitInitialized();
-      if (_disposed) return;
-      if (!initialized) return;
-      if (!oobeDone) return;
-      if (useSimLocation) {
-        await startTracking();
-        if (_disposed) return;
-        _updateNotification();
-        return;
-      }
-      for (int i = 0; i < 15; i++) {
-        if (_disposed) return;
-        final ok = await startTracking();
-        if (_disposed) return;
-        if (ok) break;
-        await Future.delayed(const Duration(seconds: 1));
-      }
-      _updateNotification();
-    });
-    Future.delayed(const Duration(milliseconds: 1200), () {
-      if (_disposed) return;
-      unawaited(autoStartOnLaunch());
-    });
   }
-
-  Future<void> _waitInitialized() async {
-    for (var i = 0; i < 300; i++) {
-      if (_disposed || initialized) return;
-      await Future.delayed(const Duration(milliseconds: 100));
-    }
-  }
-
-  Future<void> ensureLocationRunning() async {
-    if (_disposed || !initialized || !oobeDone) return;
-    if (useSimLocation) return;
-    if (_phoneGpsPaused) return;
-    if (loc.running) {
-      if (defaultTargetPlatform == TargetPlatform.android &&
-          !await loc.serviceAlive()) {
-        _log(LogLevel.warn, '定位', '前台服务已不在，回到前台时重新启动');
-        loc.stop();
-        await startTracking();
-      }
-      return;
-    }
-    await startTracking();
-  }
-
-  Future<void> _requestLocationAfterOobe() async {
-    if (_disposed || useSimLocation) return;
-    for (int i = 0; i < 6; i++) {
-      final ok = await startTracking();
-      if (ok) break;
-      await Future.delayed(const Duration(seconds: 1));
-    }
-  }
-
-
-  void maybeAskBeaconAuto() {
-    if (_disposed) return;
-    if (beaconAutoAsked) return;
-    if (!connected) return;
-    if (!beaconEnabled) return;
-    onAskBeaconAuto?.call();
-  }
-
-  void beaconAutoAnswered() {
-    beaconAutoAsked = true;
-    persist();
-  }
-
-  void setDevMode(bool v) {
-    devMode = v;
-    if (v) {
-      final demo = makeStations();
-      for (final s in demo) {
-        if (!stations.any((x) => x.call == s.call)) {
-          stations.add(s);
-        }
-        _demoCalls.add(s.call);
-      }
-      if (messages.isEmpty) {
-        messages.addAll(makeMessages());
-      }
-    } else {
-      stations.removeWhere((s) => _demoCalls.contains(s.call));
-      _demoCalls.clear();
-    }
-    _bumpStationsVersion();
-    persist();
-    _notify();
-  }
-
-  Future<void> shutdownForExit() async {
-    if (_disposed) return;
-    _disposed = true;
-    _clearRfSession();
-    _cancelTimers();
-    _detachCallbacks();
-    _msgResend.clear();
-    _msgResendStopped.clear();
-    _pendingTx.clear();
-    k10.stopAutoBeacon();
-    final persistFuture = persistNow();
-    final stationsFuture = _stationsDirty ? _saveStationsNow() : null;
-    loc.stop();
-    aprs.disconnect();
-    acnLink.disconnect();
-    unawaited(k10.disconnect(manual: false));
-    unawaited(pkwdwpl.disconnect(manual: false));
-    unawaited(nmeaGps.disconnect(manual: false));
-    unawaited(box.disconnect(manual: false));
-    unawaited(tnc.disconnect(manual: false));
-    unawaited(audio.disconnect(manual: false));
-    unawaited(rigDaemon.stop());
-    rigLink.disconnect();
-    _disposeConnections();
-    _disposeSharedServices();
-    await TrackLogStore.instance.flush();
-    await persistFuture;
-    if (stationsFuture != null) await stationsFuture;
-    await Future.delayed(const Duration(milliseconds: 400));
-  }
-
-  bool _finalized = false;
 
   void _cancelTimers() {
     _simTimer?.cancel();
@@ -6776,6 +6851,7 @@ class AppState extends ChangeNotifier {
     onAskBeaconAuto = null;
     onGarminShared = null;
     onGarminShareNoLink = null;
+    onLowBattery = null;
   }
 
   void _disposeConnections() {
@@ -6788,19 +6864,38 @@ class AppState extends ChangeNotifier {
   }
 
   void _disposeSharedServices() {
+    if (_sharedReleased) return;
+    _sharedReleased = true;
+    if (_liveOwners > 0) _liveOwners--;
+    final last = _liveOwners == 0;
+    if (_deviceReadyCallback != null &&
+        AprsDevice.instance.onReady == _deviceReadyCallback) {
+      AprsDevice.instance.onReady = last ? null : _prevDeviceReadyCallback;
+    }
+    _deviceReadyCallback = null;
+    _prevDeviceReadyCallback = null;
     if (bleHr.onChanged != null && bleHr.onChanged == _bleHrCallback) {
-      bleHr.onChanged = null;
-      if (bleHr.connected || bleHr.connecting) {
-        unawaited(bleHr.disconnect());
-      }
+      bleHr.onChanged = last ? null : _prevBleHrOnChanged;
+    }
+    _bleHrCallback = null;
+    _prevBleHrOnChanged = null;
+    if (bleHr.connected || bleHr.connecting) {
+      if (last) unawaited(bleHr.disconnect());
     }
     if (garmin.onPoint == _onGarminPoint) {
-      garmin.dispose();
+      garmin.onPoint = last ? null : _prevGarminOnPoint;
+      if (garmin.onChanged == _onGarminChanged) {
+        garmin.onChanged = last ? null : _prevGarminOnChanged;
+      }
     }
+    _prevGarminOnPoint = null;
+    _prevGarminOnChanged = null;
+    if (last && garmin.on) garmin.stop();
     if (shareIn.onShared == _onSharedIncoming) {
-      shareIn.onShared = null;
+      shareIn.onShared = last ? null : _prevShareInOnShared;
     }
-    if (MotionService.instance.running) {
+    _prevShareInOnShared = null;
+    if (last && MotionService.instance.running) {
       unawaited(MotionService.instance.stop());
     }
   }
@@ -6815,39 +6910,47 @@ class AppState extends ChangeNotifier {
       _timingsCallback = null;
     }
     C.perfMode = false;
-    unawaited(packetRepository.close());
+    final wasShutdown = _disposed;
     _disposed = true;
-    _clearRfSession();
-    _cancelTimers();
-    _detachCallbacks();
-    unawaited(persistNow());
-    _msgResend.clear();
-    _msgResendStopped.clear();
-    _pendingTx.clear();
     tick.dispose();
     _stationsCtrl.close();
-    loc.stop();
-    unawaited(TrackLogStore.instance.flush());
-    aprs.disconnect();
-    acnLink.disconnect();
-    unawaited(k10.disconnect(manual: false));
-    unawaited(pkwdwpl.disconnect(manual: false));
-    unawaited(nmeaGps.disconnect(manual: false));
-    unawaited(box.disconnect(manual: false));
-    unawaited(tnc.disconnect(manual: false));
-    unawaited(audio.disconnect(manual: false));
-    unawaited(rigDaemon.stop());
-    rigLink.disconnect();
-    _disposeConnections();
-    _disposeSharedServices();
-    if (_stationsDirty) unawaited(_saveStationsNow());
+    if (!wasShutdown) {
+      updateService.detach();
+      cloudSyncService.detach();
+      if (_ownsPacketRepository) unawaited(packetRepository.close());
+      _clearRfSession();
+      _cancelTimers();
+      _detachCallbacks();
+      unawaited(persistNow());
+      _msgResend.clear();
+      _msgResendStopped.clear();
+      _pendingTx.clear();
+      loc.stop();
+      unawaited(TrackLogStore.instance.flush());
+      aprs.disconnect();
+      acnLink.disconnect();
+      unawaited(k10.disconnect(manual: false));
+      unawaited(pkwdwpl.disconnect(manual: false));
+      unawaited(nmeaGps.disconnect(manual: false));
+      unawaited(box.disconnect(manual: false));
+      unawaited(tnc.disconnect(manual: false));
+      unawaited(audio.disconnect(manual: false));
+      unawaited(rigDaemon.stop());
+      rigLink.disconnect();
+      _disposeConnections();
+      _disposeSharedServices();
+      if (_stationsDirty) unawaited(_saveStationsNow());
+    } else {
+      _cancelTimers();
+      _detachCallbacks();
+    }
     super.dispose();
   }
 
   int _reconnectAttempt = 0;
 
   void _scheduleReconnect() {
-    if (_disposed) return;
+    if (_disposed || _resetting) return;
     _reconnectTimer?.cancel();
     final backoff = [8, 16, 32, 60][_reconnectAttempt.clamp(0, 3)];
     _reconnectAttempt++;
@@ -6858,7 +6961,7 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  bool get _canRetryK10 => !_disposed && !_userDisconnected &&
+  bool get _canRetryK10 => !_disposed && !_resetting && !_userDisconnected &&
       k10On && k10.config.autoReconnect && !k10.connected &&
       !_permanentlyDown(srcK10);
 
@@ -8339,6 +8442,17 @@ class AppState extends ChangeNotifier {
   bool get rfActive => usingRf && connected;
 
   bool _disposed = false;
+  bool _resetting = false;
+  int _persistGeneration = 0;
+  Future<void>? _shutdownFuture;
+  static int _liveOwners = 0;
+  bool _sharedReleased = false;
+  void Function()? _deviceReadyCallback;
+  void Function()? _prevDeviceReadyCallback;
+  void Function()? _prevBleHrOnChanged;
+  void Function(GarminPoint)? _prevGarminOnPoint;
+  void Function()? _prevGarminOnChanged;
+  void Function(String)? _prevShareInOnShared;
 
   bool get isDisposed => _disposed;
 
@@ -8392,7 +8506,7 @@ class AppState extends ChangeNotifier {
   Timer? _rxNotifyTimer;
 
   void _notifyRx() {
-    if (_disposed) return;
+    if (_disposed || _resetting) return;
     if (_rxNotifyPending) return;
     _rxNotifyPending = true;
     _rxNotifyTimer?.cancel();
@@ -9936,6 +10050,7 @@ class AppState extends ChangeNotifier {
   }
 
   final PacketRepository packetRepository;
+  final bool _ownsPacketRepository;
 
   String? packetHistoryError;
 
@@ -10161,7 +10276,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _noteSubscriptions(Packet p) {
-    if (subscriptions.isEmpty) return;
+    if (_disposed || _resetting || subscriptions.isEmpty) return;
     final mine = myFullCall.toUpperCase();
     if (p.src.toUpperCase() == mine) return;
     var hit = false;

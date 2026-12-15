@@ -21,12 +21,14 @@ class MainApplication {
 
   final ServiceContainer container = ServiceContainer();
   Future<void>? _bootstrapFuture;
+  Future<void>? _shutdownFuture;
   bool _bootstrapped = false;
   bool _shutDown = false;
 
   bool get isBootstrapped => _bootstrapped;
 
   Future<void> bootstrap() {
+    if (_bootstrapped) return Future<void>.value();
     return _bootstrapFuture ??= _bootstrap();
   }
 
@@ -53,14 +55,14 @@ class MainApplication {
 
   void _ensurePacketHistoryRegistered() {
     if (!container.isRegistered<PacketDao>()) {
-      container.registerSingleton<PacketDao>(
-        createPacketDao(),
-        onDispose: (value) => unawaited(value.close()),
-      );
+      container.registerSingleton<PacketDao>(createPacketDao());
     }
     if (!container.isRegistered<PacketRepository>()) {
       final dao = container.resolve<PacketDao>();
-      container.registerSingleton<PacketRepository>(PacketRepositoryImpl(dao));
+      container.registerSingleton<PacketRepository>(
+        PacketRepositoryImpl(dao),
+        onDispose: (value) => value.close(),
+      );
     }
   }
 
@@ -75,26 +77,38 @@ class MainApplication {
           packetRepository: packetRepository,
           preferencesDao: preferencesDao,
         ),
-        onDispose: (value) => value.dispose(),
+        onDispose: (value) async {
+          await value.shutdownForExit();
+          value.dispose();
+        },
       );
     }
     return container.resolve<AppState>();
   }
 
-  Future<void> shutdown() async {
+  Future<void> shutdown() {
+    final existing = _shutdownFuture;
+    if (existing != null) return existing;
+    final future = _shutdown();
+    _shutdownFuture = future;
+    return future;
+  }
+
+  Future<void> _shutdown() async {
     if (_shutDown) return;
     _shutDown = true;
-    if (container.isRegistered<AppState>()) {
-      final appState = container.resolve<AppState>();
-      try {
-        await appState.shutdownForExit();
-      } catch (_) {}
+    try {
+      if (container.isRegistered<AppState>()) {
+        try {
+          await container.resolve<AppState>().shutdownForExit();
+        } catch (_) {}
+      }
+      await container.dispose();
+    } finally {
+      _bootstrapped = false;
+      _bootstrapFuture = null;
+      _shutdownFuture = null;
+      _shutDown = false;
     }
-    if (container.isRegistered<PacketRepository>()) {
-      try {
-        await container.resolve<PacketRepository>().close();
-      } catch (_) {}
-    }
-    await container.dispose();
   }
 }

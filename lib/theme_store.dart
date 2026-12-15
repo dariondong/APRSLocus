@@ -5,6 +5,8 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'interface/dao/key_value_store.dart';
+
 import 'theme.dart';
 import 'theme_icon_io.dart' if (dart.library.html) 'theme_icon_io_web.dart'
     as icon_io;
@@ -223,16 +225,34 @@ class ThemeController extends ChangeNotifier {
   bool get isDefault => active.id == 'builtin:default' && active.isEmpty;
 
 
-  Future<void> load(SharedPreferences p) async {
+  Future<void> load(Object storage) async {
+    String? readString(String key) {
+      if (storage is KeyValueStore) return storage.getString(key);
+      if (storage is SharedPreferences) return storage.getString(key);
+      throw ArgumentError('Unsupported store');
+    }
+
+    Future<void> writeString(String key, String value) async {
+      if (storage is KeyValueStore) {
+        await storage.setString(key, value);
+        return;
+      }
+      if (storage is SharedPreferences) {
+        await storage.setString(key, value);
+        return;
+      }
+      throw ArgumentError('Unsupported store');
+    }
+
     try {
-      final raw = p.getString(kPrefsKey);
+      final raw = readString(kPrefsKey);
       if (raw != null && raw.isNotEmpty) {
         final absorbed = await absorbImages(raw);
         var effective = raw;
         if (!absorbed.isEmpty) {
           effective = _remapJson(raw, absorbed.remap);
           try {
-            await p.setString(kPrefsKey, effective);
+            await writeString(kPrefsKey, effective);
           } catch (_) {}
         }
         final d = jsonDecode(effective);
@@ -280,9 +300,21 @@ class ThemeController extends ChangeNotifier {
     }
   }
 
-  Future<void> saveTo(SharedPreferences p) async {
+  Future<void> saveTo(Object storage) async {
+    Future<void> writeString(String key, String value) async {
+      if (storage is KeyValueStore) {
+        await storage.setString(key, value);
+        return;
+      }
+      if (storage is SharedPreferences) {
+        await storage.setString(key, value);
+        return;
+      }
+      throw ArgumentError('Unsupported store');
+    }
+
     try {
-      await p.setString(
+      await writeString(
         kPrefsKey,
         jsonEncode({
           'active': _activeId,

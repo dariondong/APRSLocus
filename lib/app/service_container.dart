@@ -1,10 +1,15 @@
+import 'dart:async';
+
 class ServiceContainer {
   final Map<Type, Object> _instances = {};
   final Map<Type, Object Function()> _factories = {};
-  final Map<Type, void Function(Object)> _disposers = {};
+  final Map<Type, FutureOr<void> Function(Object)> _disposers = {};
   final List<Type> _order = [];
 
-  void registerSingleton<T extends Object>(T instance, {void Function(T)? onDispose}) {
+  void registerSingleton<T extends Object>(
+    T instance, {
+    FutureOr<void> Function(T)? onDispose,
+  }) {
     final type = T;
     if (_instances.containsKey(type) || _factories.containsKey(type)) {
       throw StateError('Service already registered: $type');
@@ -14,7 +19,10 @@ class ServiceContainer {
     if (onDispose != null) _disposers[type] = (value) => onDispose(value as T);
   }
 
-  void registerFactory<T extends Object>(T Function() factory, {void Function(T)? onDispose}) {
+  void registerFactory<T extends Object>(
+    T Function() factory, {
+    FutureOr<void> Function(T)? onDispose,
+  }) {
     final type = T;
     if (_instances.containsKey(type) || _factories.containsKey(type)) {
       throw StateError('Service already registered: $type');
@@ -48,7 +56,7 @@ class ServiceContainer {
       final disposer = _disposers[type];
       if (disposer == null) continue;
       try {
-        disposer(instance);
+        await disposer(instance);
       } catch (error) {
         errors.add(error);
       }

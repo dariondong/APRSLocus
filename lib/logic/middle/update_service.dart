@@ -67,23 +67,23 @@ class UpdateService {
     final text = await fetchUpdateChannelsJson(
       userAgent: 'APRSlocus/$appVersion',
     );
-    if (text == null || text.trim().isEmpty) return;
+    if (_detached || text == null || text.trim().isEmpty) return;
     if (UpdateChannelConfig.parse(text).channels.isEmpty) return;
     updateChannelsAt = now;
     if (updateChannelsJson == text) {
-      _onPersist();
+      _persist();
       return;
     }
     updateChannelsJson = text;
     _channelCfg = null;
-    _onPersist();
-    _onChanged();
+    _persist();
+    _changed();
   }
 
   void setUpdateChannel(String c) {
     updateChannel = c;
-    _onPersist();
-    _onChanged();
+    _persist();
+    _changed();
   }
 
   String strongNoticeJson = '';
@@ -91,6 +91,23 @@ class UpdateService {
 
   String strongNoticeSeen = '';
   bool _strongNoticeFetched = false;
+  bool _detached = false;
+
+  void detach() {
+    _detached = true;
+  }
+
+  void _changed() {
+    if (!_detached) _onChanged();
+  }
+
+  void _persist() {
+    if (!_detached) _onPersist();
+  }
+
+  void _log(LogLevel level, String source, String message) {
+    if (!_detached) _onLog(level, source, message);
+  }
 
   Set<String> get strongNoticeSeenIds => strongNoticeSeen.isEmpty
       ? const <String>{}
@@ -115,9 +132,9 @@ class UpdateService {
         ids.removeAt(0);
       }
       strongNoticeSeen = ids.join(',');
-      _onPersist();
+      _persist();
     }
-    _onChanged();
+    _changed();
   }
 
   Future<void> refreshStrongNotice({bool force = false}) async {
@@ -131,22 +148,22 @@ class UpdateService {
     final text = await fetchStrongNoticeJson(
       userAgent: 'APRSlocus/$appVersion',
     );
-    if (text == null || text.trim().isEmpty) return;
+    if (_detached || text == null || text.trim().isEmpty) return;
     strongNoticeAt = now;
     _strongNoticeFetched = true;
-    _onLog(
+    _log(
       LogLevel.info,
       '强提醒',
       '拉到一份，本次可用 ${StrongNotice.parseAll(text, _locale()).where((e) => e.worthShowing(strongNoticeSeenIds)).length} 条',
     );
     if (strongNoticeJson == text) {
-      _onPersist();
+      _persist();
       return;
     }
     if (StrongNotice.parseAll(text, _locale()).isEmpty) return;
     strongNoticeJson = text;
-    _onPersist();
-    _onChanged();
+    _persist();
+    _changed();
   }
 
   String updatePkgAction = 'ask';
@@ -191,35 +208,35 @@ class UpdateService {
       'size': size,
       if (notes.isNotEmpty) 'notes': notes,
     });
-    _onPersist();
-    _onChanged();
+    _persist();
+    _changed();
   }
 
   void forgetUpdatePackage() {
     if (updatePkgJson.isEmpty) return;
     updatePkgJson = '';
-    _onPersist();
-    _onChanged();
+    _persist();
+    _changed();
   }
 
   void markUpdatePkgWelcomeSeen(String tag) {
     if (tag.isEmpty || updatePkgWelcomeSeen == tag) return;
     updatePkgWelcomeSeen = tag;
-    _onPersist();
+    _persist();
   }
 
   void markUpdatePkgAsked(String tag) {
     if (tag.isEmpty || updatePkgAsked == tag) return;
     updatePkgAsked = tag;
-    _onPersist();
-    _onChanged();
+    _persist();
+    _changed();
   }
 
   void setUpdatePkgAction(String v) {
     if (!updatePkgActions.contains(v) || updatePkgAction == v) return;
     updatePkgAction = v;
-    _onPersist();
-    _onChanged();
+    _persist();
+    _changed();
   }
 
   void load(KeyValueStore p) {
@@ -263,5 +280,7 @@ class UpdateService {
     strongNoticeJson = '';
     strongNoticeAt = 0;
     strongNoticeSeen = '';
+    _strongNoticeShownNow.clear();
+    _strongNoticeFetched = false;
   }
 }

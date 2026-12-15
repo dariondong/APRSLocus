@@ -176,6 +176,9 @@ class _AppState extends State<App> {
     _honorListenerAttached = false;
     memberListVersion.removeListener(_onHonorsMaybeChanged);
     _state.removeListener(_onThemeChange);
+    if (_state.onLowBattery == _onLowBattery) {
+      _state.onLowBattery = null;
+    }
     _agentEntry?.remove();
     _agentEntry = null;
     if (_ownsState) _state.dispose();

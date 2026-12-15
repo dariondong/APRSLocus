@@ -135,6 +135,7 @@ class OfflineMapStore extends ChangeNotifier {
   bool _loaded = false;
   Future<void>? _loading;
   Timer? _saveTimer;
+  int _generation = 0;
 
   List<OfflineRegion> get regions => List.unmodifiable(_regions);
 
@@ -146,27 +147,43 @@ class OfflineMapStore extends ChangeNotifier {
     if (_loaded && !force) return;
     final pending = _loading;
     if (pending != null) return pending;
-    _loading = _doLoad();
-    await _loading;
-    _loading = null;
+    final future = _doLoad(_generation);
+    _loading = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_loading, future)) _loading = null;
+    }
   }
 
-  Future<void> _doLoad() async {
+  Future<void> _doLoad(int generation) async {
+    var parsed = <OfflineRegion>[];
     try {
       final p = await SharedPreferences.getInstance();
       final raw = p.getString(kRegionsKey);
-      if (raw == null || raw.isEmpty) {
-        _regions = [];
-      } else {
+      if (raw != null && raw.isNotEmpty) {
         final list = (jsonDecode(raw) as List).cast<Map>();
-        _regions = list
+        parsed = list
             .map((e) => OfflineRegion.fromJson(e.cast<String, dynamic>()))
             .toList();
       }
     } catch (_) {
-      _regions = [];
+      parsed = [];
     }
+    if (generation != _generation) return;
+    _regions = parsed;
     _regions.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    _loaded = true;
+    notifyListeners();
+  }
+
+  void reset() {
+    OfflineDownloader.instance.cancel();
+    _generation++;
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    _loading = null;
+    _regions = [];
     _loaded = true;
     notifyListeners();
   }
@@ -180,16 +197,19 @@ class OfflineMapStore extends ChangeNotifier {
 
   void saveDebounced() {
     _saveTimer?.cancel();
+    final generation = _generation;
     _saveTimer = Timer(const Duration(seconds: 2), () {
-      save();
+      if (generation == _generation) save();
     });
   }
 
   Future<void> save() async {
     _saveTimer?.cancel();
     _saveTimer = null;
+    final generation = _generation;
     try {
       final p = await SharedPreferences.getInstance();
+      if (generation != _generation) return;
       await p.setString(
         kRegionsKey,
         jsonEncode(_regions.map((r) => r.toJson()).toList()),
