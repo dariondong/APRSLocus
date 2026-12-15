@@ -918,14 +918,19 @@ class AgentService extends ChangeNotifier {
   }
 
   void resetToDefaults() {
+    _epoch++;
     _copy(AgentConfig(), config);
     messages.clear();
     memories.clear();
     historySummary = '';
     tasks.clear();
     taskRuns.clear();
+    toolRuns.clear();
+    currentTool = null;
+    streamText = '';
     _autoReplyAt.clear();
     busy = false;
+    notifyListeners();
   }
 
   bool canAutoReply(DateTime now) =>

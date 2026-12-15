@@ -46,10 +46,21 @@ class BleHrService {
 
   StreamSubscription? _sub;
 
+  bool _disposed = false;
+  Future<void>? _disposeFuture;
+
   void _changed() => onChanged?.call();
 
   Future<void> ensureInit() async {
     if (initialized) return;
+    final pending = _disposeFuture;
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {}
+    }
+    if (initialized) return;
+    _disposed = false;
     initialized = true;
     if (!platformSupported) {
       supported = false;
@@ -160,6 +171,7 @@ class BleHrService {
   }
 
   void _onEvent(dynamic event) {
+    if (_disposed) return;
     if (event is! Map) return;
     final type = event['type'];
     switch (type) {
@@ -212,11 +224,39 @@ class BleHrService {
     _changed();
   }
 
-  void dispose() {
-    _sub?.cancel();
-    _sub = null;
-    onChanged = null;
+  Future<void> dispose() {
+    if (_disposed && _disposeFuture != null) return _disposeFuture!;
+    final f = _disposeBody();
+    _disposeFuture = f;
+    return f.whenComplete(() {
+      if (identical(_disposeFuture, f)) _disposeFuture = null;
+    });
+  }
+
+  Future<void> _disposeBody() async {
+    if (_disposed) return;
+    _disposed = true;
     initialized = false;
+    onChanged = null;
+    final sub = _sub;
+    _sub = null;
+    final wasScanning = scanning;
+    final wasConnected = connected || connecting;
+    try {
+      await sub?.cancel();
+    } catch (_) {}
+    if (platformSupported) {
+      if (wasScanning) {
+        try {
+          await _ch.invokeMethod<void>('stopScan');
+        } catch (_) {}
+      }
+      if (wasConnected) {
+        try {
+          await _ch.invokeMethod<void>('disconnect');
+        } catch (_) {}
+      }
+    }
     scanning = false;
     connecting = false;
     connected = false;

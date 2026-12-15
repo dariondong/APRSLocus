@@ -36,6 +36,8 @@ class _Tray with TrayListener, WindowListener {
 
   Future<void> Function()? _onQuit;
 
+  int _generation = 0;
+
   Future<void> sync({
     required String show,
     required String hide,
@@ -43,6 +45,7 @@ class _Tray with TrayListener, WindowListener {
     required bool closeToTray,
     required Future<void> Function() onQuit,
   }) async {
+    final generation = _generation;
     _onQuit = onQuit;
     _closeToTray = closeToTray;
 
@@ -52,6 +55,7 @@ class _Tray with TrayListener, WindowListener {
     if (!_windowOk && due) {
       try {
         await windowManager.ensureInitialized();
+        if (generation != _generation) return;
         if (!_winListener) {
           windowManager.addListener(this);
           _winListener = true;
@@ -62,17 +66,20 @@ class _Tray with TrayListener, WindowListener {
       }
     }
 
-    if (!_trayOk && due) await _createTray();
+    if (generation != _generation) return;
+    if (!_trayOk && due) await _createTray(generation);
+    if (generation != _generation) return;
 
     if (!_trayOk || !_windowOk) {
       _retryAt = now.add(const Duration(seconds: 3));
     }
 
-    await _rebuildMenu(show: show, hide: hide, quit: quit);
-    await _applyPrevent();
+    await _rebuildMenu(generation, show: show, hide: hide, quit: quit);
+    if (generation != _generation) return;
+    await _applyPrevent(generation);
   }
 
-  Future<void> _createTray() async {
+  Future<void> _createTray(int generation) async {
     try {
       if (!_trayListener) {
         trayManager.addListener(this);
@@ -84,14 +91,17 @@ class _Tray with TrayListener, WindowListener {
             : _iconOther,
         isTemplate: defaultTargetPlatform == TargetPlatform.macOS,
       );
+      if (generation != _generation) return;
       await trayManager.setToolTip('APRSlocus');
+      if (generation != _generation) return;
       _trayOk = true;
     } catch (_) {
       _trayOk = false;
     }
   }
 
-  Future<void> _rebuildMenu({
+  Future<void> _rebuildMenu(
+    int generation, {
     required String show,
     required String hide,
     required String quit,
@@ -106,16 +116,18 @@ class _Tray with TrayListener, WindowListener {
         MenuItem.separator(),
         MenuItem(key: 'quit', label: quit),
       ]));
+      if (generation != _generation) return;
       _menuSig = sig;
     } catch (_) {
     }
   }
 
-  Future<void> _applyPrevent() async {
+  Future<void> _applyPrevent(int generation) async {
     final want = _closeToTray && _trayOk && _windowOk && !_quitting;
     if (want == _prevent) return;
     try {
       await windowManager.setPreventClose(want);
+      if (generation != _generation) return;
       _prevent = want;
     } catch (_) {
       _prevent = false;
@@ -153,6 +165,7 @@ class _Tray with TrayListener, WindowListener {
   Future<void> _quit() async {
     if (_quitting) return;
     _quitting = true;
+    final cb = _onQuit;
     try {
       await windowManager.setPreventClose(false);
     } catch (_) {}
@@ -160,7 +173,7 @@ class _Tray with TrayListener, WindowListener {
     try {
       await trayManager.destroy();
     } catch (_) {}
-    final cb = _onQuit;
+    _trayOk = false;
     if (cb != null) {
       try {
         await cb();
@@ -169,6 +182,31 @@ class _Tray with TrayListener, WindowListener {
       }
     }
     await exitApplication();
+  }
+
+  Future<void> teardown() async {
+    _generation++;
+    _onQuit = null;
+    if (_trayListener) {
+      _trayListener = false;
+      trayManager.removeListener(this);
+    }
+    if (_winListener) {
+      _winListener = false;
+      windowManager.removeListener(this);
+    }
+    try {
+      if (_prevent) await windowManager.setPreventClose(false);
+    } catch (_) {}
+    _prevent = false;
+    _windowOk = false;
+    _trayOk = false;
+    _menuSig = '';
+    _retryAt = DateTime.fromMillisecondsSinceEpoch(0);
+    _quitting = false;
+    try {
+      await trayManager.destroy();
+    } catch (_) {}
   }
 
   @override
@@ -230,3 +268,5 @@ Future<void> traySync({
       closeToTray: closeToTray,
       onQuit: onQuit,
     );
+
+Future<void> trayTeardown() => _instance.teardown();

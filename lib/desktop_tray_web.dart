@@ -5,3 +5,5 @@ Future<void> traySync({
   required bool closeToTray,
   required Future<void> Function() onQuit,
 }) async {}
+
+Future<void> trayTeardown() async {}

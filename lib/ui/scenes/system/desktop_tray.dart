@@ -44,6 +44,8 @@ class DesktopTray {
         closeToTray: closeToTray,
         onQuit: onQuit,
       );
+
+  static Future<void> teardown() => impl.trayTeardown();
 }
 
 class DesktopTrayHost extends StatefulWidget {
@@ -58,11 +60,29 @@ class DesktopTrayHost extends StatefulWidget {
 
 class _DesktopTrayHostState extends State<DesktopTrayHost> {
   bool get _wanted => desktopTraySupported;
+  bool _listening = false;
 
   @override
   void initState() {
     super.initState();
-    if (_wanted) widget.state.addListener(_sync);
+    if (_wanted) {
+      widget.state.addListener(_sync);
+      _listening = true;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant DesktopTrayHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state != widget.state) {
+      if (_listening) oldWidget.state.removeListener(_sync);
+      _listening = false;
+      if (_wanted) {
+        widget.state.addListener(_sync);
+        _listening = true;
+        _sync();
+      }
+    }
   }
 
   @override
@@ -73,22 +93,28 @@ class _DesktopTrayHostState extends State<DesktopTrayHost> {
 
   @override
   void dispose() {
-    if (_wanted) widget.state.removeListener(_sync);
+    if (_listening) {
+      widget.state.removeListener(_sync);
+      _listening = false;
+    }
+    if (_wanted) unawaited(DesktopTray.teardown());
     super.dispose();
   }
 
   void _sync() {
     if (!mounted) return;
     final s = S.of(context);
+    final st = widget.state;
     unawaited(DesktopTray.sync(
       labels: DesktopTrayLabels(
         show: s.trayMenuShow,
         hide: s.trayMenuHide,
         quit: s.trayMenuQuit,
       ),
-      closeToTray: widget.state.closeToTray,
+      closeToTray: st.closeToTray,
       onQuit: () async {
-        await widget.state.shutdownForExit();
+        if (st.isDisposed) return;
+        await st.shutdownForExit();
         await exitApplication();
       },
     ));

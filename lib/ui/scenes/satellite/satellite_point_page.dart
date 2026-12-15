@@ -19,6 +19,7 @@ class SatellitePointPage extends StatefulWidget {
 
 class _SatellitePointPageState extends State<SatellitePointPage> {
   Timer? _timer;
+  bool _motionAcquired = false;
   double _heading = -1;
   bool _hasCompass = false;
   double _pitch = 0;
@@ -38,7 +39,12 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
   }
 
   Future<void> _startSensors() async {
-    await MotionService.instance.start(motion: true);
+    _motionAcquired = true;
+    await MotionService.instance.acquire(motion: true);
+    if (!mounted) {
+      _releaseMotion();
+      return;
+    }
     _timer = Timer.periodic(const Duration(milliseconds: 100), (_) async {
       final sample = await MotionService.instance.refresh();
       if (!mounted) return;
@@ -51,9 +57,17 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
     });
   }
 
+  void _releaseMotion() {
+    if (!_motionAcquired) return;
+    _motionAcquired = false;
+    unawaited(MotionService.instance.release());
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
+    _timer = null;
+    _releaseMotion();
     super.dispose();
   }
 

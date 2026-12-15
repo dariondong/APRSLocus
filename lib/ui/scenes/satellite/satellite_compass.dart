@@ -32,6 +32,7 @@ class _SatelliteCompassState extends State<SatelliteCompass> {
   double _pitch = 0;
   bool _hasPitch = false;
   Timer? _timer;
+  bool _motionAcquired = false;
   List<SkyPoint> _trail = const [];
 
   @override
@@ -63,7 +64,12 @@ class _SatelliteCompassState extends State<SatelliteCompass> {
   }
 
   Future<void> _start() async {
-    await MotionService.instance.start(motion: true);
+    _motionAcquired = true;
+    await MotionService.instance.acquire(motion: true);
+    if (!mounted) {
+      _releaseMotion();
+      return;
+    }
     _timer = Timer.periodic(const Duration(milliseconds: 100), (_) async {
       final sample = await MotionService.instance.refresh();
       if (!mounted) return;
@@ -76,9 +82,17 @@ class _SatelliteCompassState extends State<SatelliteCompass> {
     });
   }
 
+  void _releaseMotion() {
+    if (!_motionAcquired) return;
+    _motionAcquired = false;
+    unawaited(MotionService.instance.release());
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
+    _timer = null;
+    _releaseMotion();
     super.dispose();
   }
 

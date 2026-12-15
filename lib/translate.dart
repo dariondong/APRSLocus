@@ -453,8 +453,12 @@ class TranslateService {
   void resetToDefaults() {
     _cache.clear();
     _prefs.clear();
+    _libreLangs.clear();
     requestCount = 0;
     failureCount = 0;
+    lastProviderUsed = '';
+    loaded = false;
+    uiLocale = 'zh';
     _copy(TranslateConfig(), config);
   }
 

@@ -86,6 +86,7 @@ import 'min_version.dart';
 import 'agent_allow.dart';
 import 'garmin.dart';
 import 'share_in.dart';
+import 'sat_overlay.dart';
 import 'utils/turn_dot.dart';
 
 class SmartBeaconTier {
@@ -6590,6 +6591,7 @@ class AppState extends ChangeNotifier {
   Future<void> _shutdownForExitBody() async {
     if (_disposed) return;
     _disposed = true;
+    SatOverlayController.instance.detach(this);
     updateService.detach();
     cloudSyncService.detach();
     _clearRfSession();
@@ -6612,8 +6614,8 @@ class AppState extends ChangeNotifier {
     unawaited(audio.disconnect(manual: false));
     unawaited(rigDaemon.stop());
     rigLink.disconnect();
-    _disposeConnections();
-    _disposeSharedServices();
+    await _disposeConnections();
+    await _disposeSharedServices();
     if (_ownsPacketRepository) {
       try {
         await packetRepository.close();
@@ -6854,16 +6856,16 @@ class AppState extends ChangeNotifier {
     onLowBattery = null;
   }
 
-  void _disposeConnections() {
+  Future<void> _disposeConnections() async {
     tnc.dispose();
     box.dispose();
     pkwdwpl.dispose();
     k10.dispose();
     nmeaGps.dispose();
-    audio.dispose();
+    await audio.dispose();
   }
 
-  void _disposeSharedServices() {
+  Future<void> _disposeSharedServices() async {
     if (_sharedReleased) return;
     _sharedReleased = true;
     if (_liveOwners > 0) _liveOwners--;
@@ -6879,14 +6881,11 @@ class AppState extends ChangeNotifier {
     }
     _bleHrCallback = null;
     _prevBleHrOnChanged = null;
-    if (bleHr.connected || bleHr.connecting) {
-      if (last) unawaited(bleHr.disconnect());
-    }
     if (garmin.onPoint == _onGarminPoint) {
       garmin.onPoint = last ? null : _prevGarminOnPoint;
-      if (garmin.onChanged == _onGarminChanged) {
-        garmin.onChanged = last ? null : _prevGarminOnChanged;
-      }
+    }
+    if (garmin.onChanged == _onGarminChanged) {
+      garmin.onChanged = last ? null : _prevGarminOnChanged;
     }
     _prevGarminOnPoint = null;
     _prevGarminOnChanged = null;
@@ -6897,6 +6896,10 @@ class AppState extends ChangeNotifier {
     _prevShareInOnShared = null;
     if (last && MotionService.instance.running) {
       unawaited(MotionService.instance.stop());
+    }
+    if (last) {
+      await bleHr.dispose();
+      await shareIn.dispose();
     }
   }
 
@@ -6912,6 +6915,7 @@ class AppState extends ChangeNotifier {
     C.perfMode = false;
     final wasShutdown = _disposed;
     _disposed = true;
+    SatOverlayController.instance.detach(this);
     tick.dispose();
     _stationsCtrl.close();
     if (!wasShutdown) {
@@ -6937,8 +6941,8 @@ class AppState extends ChangeNotifier {
       unawaited(audio.disconnect(manual: false));
       unawaited(rigDaemon.stop());
       rigLink.disconnect();
-      _disposeConnections();
-      _disposeSharedServices();
+      unawaited(_disposeConnections());
+      unawaited(_disposeSharedServices());
       if (_stationsDirty) unawaited(_saveStationsNow());
     } else {
       _cancelTimers();

@@ -215,7 +215,8 @@ class GarminTrackService {
   final Map<String, DateTime> _seen = {};
   DateTime? _lastForwardAt;
 
-  bool _busy = false;
+  int _epoch = 0;
+  int? _activeFetchEpoch;
 
   void _changed() => onChanged?.call();
 
@@ -232,6 +233,7 @@ class GarminTrackService {
       _changed();
       return false;
     }
+    _epoch++;
     url = u;
     on = true;
     lastError = '';
@@ -246,15 +248,19 @@ class GarminTrackService {
   }
 
   void stop() {
+    _epoch++;
     _timer?.cancel();
     _timer = null;
+    _activeFetchEpoch = null;
     on = false;
     _changed();
   }
 
   void dispose() {
+    _epoch++;
     _timer?.cancel();
     _timer = null;
+    _activeFetchEpoch = null;
     on = false;
     onPoint = null;
     onChanged = null;
@@ -267,7 +273,6 @@ class GarminTrackService {
     forwarded = 0;
     failedPolls = 0;
     lastError = '';
-    _busy = false;
   }
 
   void setPollSec(int s) {
@@ -282,11 +287,13 @@ class GarminTrackService {
   }
 
   Future<void> _tick() async {
-    if (!on || url.isEmpty || _busy) return;
-    _busy = true;
+    if (!on || url.isEmpty || _activeFetchEpoch == _epoch) return;
+    final epoch = _epoch;
+    final targetUrl = url;
+    _activeFetchEpoch = epoch;
     try {
-      final doc = await fetch.httpGetText(url);
-      if (!on) return;
+      final doc = await fetch.httpGetText(targetUrl);
+      if (!on || epoch != _epoch || url != targetUrl) return;
       final points = parseTrackPoints(doc);
       lastFetchAt = DateTime.now();
       failedPolls = 0;
@@ -326,13 +333,13 @@ class GarminTrackService {
       onPoint?.call(target);
       _changed();
     } catch (e) {
-      if (!on) return;
+      if (!on || epoch != _epoch) return;
       failedPolls++;
       lastFetchAt = DateTime.now();
       lastError = '$e';
       _changed();
     } finally {
-      _busy = false;
+      if (_activeFetchEpoch == epoch) _activeFetchEpoch = null;
     }
   }
 

@@ -55,6 +55,13 @@ class _TileMapViewState extends State<TileMapView> {
   bool _gesturing = false;
   Timer? _gestureTimer;
 
+  @override
+  void dispose() {
+    _gestureTimer?.cancel();
+    _gestureTimer = null;
+    super.dispose();
+  }
+
   void _markGesturing() {
     _gesturing = true;
     _gestureTimer?.cancel();

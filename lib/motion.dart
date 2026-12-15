@@ -80,6 +80,8 @@ class MotionService {
 
   bool _motion = true;
 
+  int _leases = 0;
+
   bool get supported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
@@ -122,6 +124,18 @@ class MotionService {
     try {
       await _channel.invokeMethod('stop');
     } catch (_) {}
+  }
+
+  Future<void> acquire({bool motion = true}) async {
+    _leases++;
+    if (supported) await start(motion: motion);
+  }
+
+  Future<void> release() async {
+    if (_leases <= 0) return;
+    _leases--;
+    if (_leases > 0) return;
+    await stop();
   }
 
   Future<MotionSample> refresh() async {

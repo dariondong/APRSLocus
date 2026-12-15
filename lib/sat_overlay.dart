@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
@@ -22,6 +24,7 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   bool _handlerReady = false;
   bool _pendingEnable = false;
   bool _observing = false;
+  int _epoch = 0;
 
   bool get _android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -37,9 +40,11 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
       if (context.mounted) _toast(context, s.satMiniOff);
       return;
     }
+    final epoch = ++_epoch;
     _state = st;
     _s = s;
     final can = await _canDraw();
+    if (epoch != _epoch) return;
     if (!can) {
       _pendingEnable = true;
       _observe();
@@ -47,16 +52,19 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
         await _ch.invokeMethod('openPermissionSettings');
       } catch (_) {
       }
+      if (epoch != _epoch) return;
       if (context.mounted) _toast(context, s.satMiniPermission);
       return;
     }
-    await _enable();
+    await _enable(epoch);
+    if (epoch != _epoch) return;
     if (context.mounted) {
       _toast(context, _enabled ? s.satMiniOn : s.satMiniPermission);
     }
   }
 
   Future<void> hide() async {
+    _epoch++;
     _pendingEnable = false;
     _removeObserver();
     final had = _enabled;
@@ -67,6 +75,18 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
       await _ch.invokeMethod('hide');
     } catch (_) {
     }
+    notifyListeners();
+  }
+
+  void detach(AppState st) {
+    if (!identical(_state, st)) return;
+    _epoch++;
+    _pendingEnable = false;
+    _removeObserver();
+    final had = _enabled;
+    _enabled = false;
+    _detach();
+    if (had) unawaited(_ch.invokeMethod<void>('hide').catchError((_) {}));
     notifyListeners();
   }
 
@@ -90,7 +110,8 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _enable() async {
+  Future<void> _enable(int epoch) async {
+    if (epoch != _epoch || _enabled) return;
     final st = _state;
     final s = _s;
     if (st == null || s == null) return;
@@ -101,7 +122,16 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {
       ok = false;
     }
-    if (!ok || !identical(_state, st)) return;
+    if (epoch != _epoch || !identical(_state, st)) return;
+    if (!ok) {
+      _pendingEnable = false;
+      _removeObserver();
+      _enabled = false;
+      _detach();
+      notifyListeners();
+      return;
+    }
+    if (_enabled) return;
     _enabled = true;
     st.tick.addListener(_push);
     _push();
@@ -119,11 +149,16 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed || !_pendingEnable) return;
     _pendingEnable = false;
     _removeObserver();
+    final epoch = ++_epoch;
     _canDraw().then((ok) async {
+      if (epoch != _epoch) return;
       if (ok) {
-        await _enable();
+        await _enable(epoch);
       } else {
+        _enabled = false;
+        _removeObserver();
         _detach();
+        notifyListeners();
       }
     });
   }
@@ -134,6 +169,7 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'closed') {
         if (_enabled || _state != null) {
+          _epoch++;
           _enabled = false;
           _pendingEnable = false;
           _removeObserver();
@@ -146,6 +182,10 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
       final st = _state;
       final s = _s;
       if (st == null || s == null) return null;
+      if (st.isDisposed) {
+        detach(st);
+        return null;
+      }
       final hasSat = st.satelliteMode;
       if (hasSat && !st.usingRf) return s.satLinkNeeded;
       if (!st.connected) return s.beaconNotConnected;

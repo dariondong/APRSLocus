@@ -152,11 +152,13 @@ class AudioLink {
   void _bindTransport() {
     _t.onPcm = _onPcm;
     _t.onStatus = (s) {
+      if (_disposed) return;
       _log(s);
       onStateChanged?.call();
     };
     _t.onClosed = _onClosed;
     _t.onPlaybackDone = () {
+      if (_disposed) return;
       _playing = false;
       _playDone?.complete();
       _playDone = null;
@@ -239,6 +241,7 @@ class AudioLink {
   bool get channelBusy => connected && (_demod.level > 0.18 && _demod.synced);
 
   void _pushLevel() {
+    if (_disposed || _levelNotifierDisposed) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - _levelAt < 60) return;
     _levelAt = now;
@@ -251,6 +254,10 @@ class AudioLink {
   bool _txActive = false;
   bool _playing = false;
   bool _disposed = false;
+  bool _levelNotifierDisposed = false;
+  Future<void>? _disposeFuture;
+  Future<void>? _disconnectFuture;
+  Future<void>? _stopTxFuture;
 
   void _log(String s) {
     final ts = DateTime.now().toIso8601String().substring(11, 19);
@@ -315,9 +322,12 @@ class AudioLink {
   }
 
   Future<bool> connect() async {
+    if (_disposed) return false;
     if (connected) return true;
     await _selectTransport();
+    if (_disposed) return false;
     if (!await _t.supported) {
+      if (_disposed) return false;
       status = AudioStatus.unsupported;
       lastError = 'unsupported';
       _log('当前平台不支持实时音频（可用 WAV 文件模式）');
@@ -325,12 +335,14 @@ class AudioLink {
       return false;
     }
     if (!await _t.requestPermissions()) {
+      if (_disposed) return false;
       status = AudioStatus.noPermission;
       lastError = 'no-permission';
       _log('缺少录音权限（RECORD_AUDIO）');
       onStateChanged?.call();
       return false;
     }
+    if (_disposed) return false;
     connecting = true;
     status = AudioStatus.connecting;
     lastError = '';
@@ -341,6 +353,7 @@ class AudioLink {
     _t.setInputDevice(config.inDeviceId);
     _t.setOutputDevice(config.outDeviceId);
     final err = await _t.startCapture(sampleRate: config.afsk.sampleRate);
+    if (_disposed) return false;
     connecting = false;
     if (err != null) {
       connected = false;
@@ -358,30 +371,42 @@ class AudioLink {
     return true;
   }
 
-  Future<void> disconnect({bool manual = true}) async {
+  Future<void> disconnect({bool manual = true}) {
+    if (_disposed) return Future<void>.value();
+    final f = _disconnectBody(manual: manual);
+    _disconnectFuture = f;
+    return f.whenComplete(() {
+      if (identical(_disconnectFuture, f)) _disconnectFuture = null;
+    });
+  }
+
+  Future<void> _disconnectBody({required bool manual}) async {
     if (_disposed) return;
     onSessionEnded?.call();
     connected = false;
     connecting = false;
     await _t.stopCapture();
+    if (_disposed) return;
     await _t.stopPlayback();
+    if (_disposed) return;
     _txQueue.clear();
     connected = false;
     connecting = false;
     _txActive = false;
     _playing = false;
-    levelNotifier.value = 0;
+    if (!_levelNotifierDisposed) levelNotifier.value = 0;
     status = AudioStatus.idle;
     if (manual) _log('已断开');
     onStateChanged?.call();
   }
 
   void _onClosed() {
+    if (_disposed) return;
     if (!connected) return;
     connected = false;
     onSessionEnded?.call();
     status = AudioStatus.closed;
-    levelNotifier.value = 0;
+    if (!_levelNotifierDisposed) levelNotifier.value = 0;
     _log('音频采集被系统中断');
     onStateChanged?.call();
     onClosed?.call();
@@ -409,6 +434,7 @@ class AudioLink {
 
 
   void _onPcm(Uint8List bytes) {
+    if (_disposed) return;
     if (bytes.isEmpty) return;
     rxBytes += bytes.length;
     if (_txActive) {
@@ -478,27 +504,28 @@ class AudioLink {
     if (_txRunning) return;
     _txRunning = true;
     try {
-      while (_txQueue.isNotEmpty && connected) {
+      while (_txQueue.isNotEmpty && connected && !_disposed) {
         final packet = _txQueue.removeAt(0);
         await _txOne(packet.frame, packet.preview, allowed: packet.allowed);
       }
     } finally {
       _txRunning = false;
-      onStateChanged?.call();
+      if (!_disposed) onStateChanged?.call();
     }
   }
 
   Future<void> _txOne(List<int> frame, String tnc2,
       {bool Function()? allowed}) async {
-    if (!connected || allowed?.call() == false) return;
+    if (_disposed || !connected || allowed?.call() == false) return;
     if (config.csmaWaitMs > 0 && channelBusy) {
       final deadline = DateTime.now().add(Duration(milliseconds: config.csmaWaitMs));
-      while (channelBusy && connected && DateTime.now().isBefore(deadline)) {
+      while (channelBusy && connected && !_disposed &&
+          DateTime.now().isBefore(deadline)) {
         await Future.delayed(const Duration(milliseconds: 100));
       }
       if (channelBusy) _log('信道持续占用，延后发射');
     }
-    if (!connected || allowed?.call() == false) return;
+    if (_disposed || !connected || allowed?.call() == false) return;
     final audio = _mod.modulate(frame);
     final pcm = Uint8List.view(audio.buffer, audio.offsetInBytes, audio.lengthInBytes);
     final seconds = audio.length / config.afsk.sampleRate;
@@ -531,13 +558,19 @@ class AudioLink {
         return;
       }
     }
+    if (_disposed) {
+      if (keyed) await onTxUnkey?.call();
+      return;
+    }
     try {
       if (allowed?.call() == false) return;
+      if (_disposed) return;
       _txActive = true;
       _playing = true;
       _playDone = Completer<void>();
       _t.setOutputDevice(config.outDeviceId);
       final err = await _t.play(pcm, sampleRate: config.afsk.sampleRate);
+      if (_disposed) return;
       if (err != null) {
         lastError = err;
         _log('发射失败（$err）：${_trunc(tnc2)}');
@@ -554,6 +587,7 @@ class AudioLink {
         Duration(milliseconds: (seconds * 1000).round() + 1500),
         onTimeout: () {},
       );
+      if (_disposed) return;
       _txActive = false;
       _playing = false;
       _demod.reset();
@@ -563,15 +597,33 @@ class AudioLink {
     }
   }
 
-  Future<void> stopTx() async {
+  Future<void> stopTx() {
+    if (_disposed) return Future<void>.value();
+    final f = _stopTxBody();
+    _stopTxFuture = f;
+    return f.whenComplete(() {
+      if (identical(_stopTxFuture, f)) _stopTxFuture = null;
+    });
+  }
+
+  Future<void> _stopTxBody() async {
     _txQueue.clear();
     await _t.stopPlayback();
+    if (_disposed) return;
     _txActive = false;
     _playing = false;
     onStateChanged?.call();
   }
 
-  void dispose() {
+  Future<void> dispose() {
+    final existing = _disposeFuture;
+    if (existing != null) return existing;
+    final f = _disposeBody();
+    _disposeFuture = f;
+    return f;
+  }
+
+  Future<void> _disposeBody() async {
     if (_disposed) return;
     _disposed = true;
     onLine = null;
@@ -589,14 +641,31 @@ class AudioLink {
     connecting = false;
     _txActive = false;
     _playing = false;
-    levelNotifier.value = 0;
     _t.onPcm = null;
     _t.onStatus = null;
     _t.onClosed = null;
     _t.onPlaybackDone = null;
+    final pendingDisconnect = _disconnectFuture;
+    if (pendingDisconnect != null) {
+      try {
+        await pendingDisconnect;
+      } catch (_) {}
+    }
+    final pendingStopTx = _stopTxFuture;
+    if (pendingStopTx != null) {
+      try {
+        await pendingStopTx;
+      } catch (_) {}
+    }
     _icomLan = null;
-    unawaited(_t.dispose());
-    levelNotifier.dispose();
+    try {
+      await _t.dispose();
+    } catch (_) {}
+    if (!_levelNotifierDisposed) {
+      _levelNotifierDisposed = true;
+      levelNotifier.value = 0;
+      levelNotifier.dispose();
+    }
   }
 
 

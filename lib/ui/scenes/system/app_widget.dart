@@ -332,7 +332,19 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
     WeatherCenter.instance.version.addListener(_sync);
     HfCenter.instance.version.addListener(_sync);
     widget.state.addListener(_syncSys);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _sync();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant AppWidgetSync oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state != widget.state) {
+      oldWidget.state.removeListener(_syncSys);
+      widget.state.addListener(_syncSys);
+      _syncSys(force: true);
+    }
   }
 
   @override
