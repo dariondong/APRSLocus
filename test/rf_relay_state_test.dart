@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:aprslocus/device/audio.dart';
+import 'package:aprslocus/data/devices/audio_link.dart';
+import 'package:aprslocus/model/device/audio_config.dart';
 
 
 import 'package:aprslocus/ui/scenes/devices/device_page.dart';
-import 'package:aprslocus/device/k10/k10.dart';
-import 'package:aprslocus/device/k10/k10_aprs_settings.dart';
+import 'package:aprslocus/data/devices/k10/k10_link.dart';
+import 'package:aprslocus/model/device/k10_config.dart';
+import 'package:aprslocus/model/device/k10_aprs_config.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_usage_page.dart';
 
 import 'package:aprslocus/ui/scenes/messages/messages_page.dart';
@@ -14,7 +16,8 @@ import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart' show TncDevice;
 
 import 'package:aprslocus/state.dart';
-import 'package:aprslocus/device/tnc.dart';
+import 'package:aprslocus/data/devices/tnc_link.dart';
+import 'package:aprslocus/model/device/tnc_config.dart';
 import 'package:aprslocus/ui/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

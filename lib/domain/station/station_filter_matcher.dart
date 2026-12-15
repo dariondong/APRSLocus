@@ -1,4 +1,5 @@
-import '../../device/aprs_device.dart';
+import '../../data/sources/device_registry.dart';
+import '../../model/device/device_info.dart';
 import '../../model/station.dart';
 import '../../model/station_filter.dart';
 

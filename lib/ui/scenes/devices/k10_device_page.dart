@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/k10_tx_card.dart';
 
-import '../../../device/k10/k10.dart';
+import '../../../data/devices/k10/k10_link.dart';
+import '../../../model/device/k10_config.dart';
 import 'k10_aprs_settings_page.dart';
 import 'k10_history_page.dart';
 import 'k10_usage_page.dart';

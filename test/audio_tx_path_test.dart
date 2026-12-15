@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 
-import 'package:aprslocus/device/audio.dart';
+import 'package:aprslocus/data/devices/audio_link.dart';
+import 'package:aprslocus/model/device/audio_config.dart';
 
 import 'package:aprslocus/data/radio/audio/audio_link.dart';
 import 'package:flutter_test/flutter_test.dart';

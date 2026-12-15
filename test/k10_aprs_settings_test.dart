@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:aprslocus/device/k10/k10.dart';
-import 'package:aprslocus/device/k10/k10_aprs_cps.dart';
-import 'package:aprslocus/device/k10/k10_aprs_history.dart';
-import 'package:aprslocus/device/k10/k10_aprs_settings.dart';
+import 'package:aprslocus/data/devices/k10/k10_link.dart';
+import 'package:aprslocus/model/device/k10_config.dart';
+import 'package:aprslocus/data/devices/k10/k10_aprs_cps.dart';
+import 'package:aprslocus/model/device/k10_history.dart';
+import 'package:aprslocus/model/device/k10_aprs_config.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_aprs_settings_page.dart';
-import 'package:aprslocus/device/k10/k10_aprs_symbols.dart';
-import 'package:aprslocus/device/k10/k10_aprs_tx.dart';
+import 'package:aprslocus/model/device/k10_aprs_symbols.dart';
+import 'package:aprslocus/data/devices/k10/k10_aprs_tx.dart';
 
 import 'package:aprslocus/ui/widgets/k10_tx_card.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_device_page.dart';

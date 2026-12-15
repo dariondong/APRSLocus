@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../device/k10/k10.dart';
-import '../../../device/k10/k10_aprs_cps.dart';
-import '../../../device/k10/k10_aprs_history.dart';
+import '../../../data/devices/k10/k10_link.dart';
+import '../../../model/device/k10_config.dart';
+import '../../../data/devices/k10/k10_aprs_cps.dart';
+import '../../../model/device/k10_history.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../widgets/common_widgets.dart';

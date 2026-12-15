@@ -104,11 +104,11 @@ CONST_FILES = ['lib/model/acn.dart', 'lib/domain/radio/aprs/aprs_base.dart']
 
 CONFIG_FILES = [
     'lib/state.dart',
-    'lib/device/tnc.dart',
-    'lib/device/audio.dart',
+    'lib/model/device/tnc_config.dart',
+    'lib/model/device/audio_config.dart',
     'lib/domain/radio/afsk_codec.dart',
     'lib/model/translate.dart',
-    'lib/device/pkwdwpl.dart',
+    'lib/model/device/pkwdwpl_config.dart',
     'lib/data/platform/location_service.dart',
 ]
 

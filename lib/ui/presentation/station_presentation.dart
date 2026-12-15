@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../device/aprs_device.dart';
+import '../../data/sources/device_registry.dart';
+import '../../model/device/device_info.dart';
 import '../../model/station.dart';
 import '../theme/theme.dart';
 import 'symbol_presentation.dart';

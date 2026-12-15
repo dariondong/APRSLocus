@@ -9,7 +9,8 @@ import '../../../data/radio/tnc/tnc_link.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';
-import '../../../device/tnc.dart';
+import '../../../data/devices/tnc_link.dart';
+import '../../../model/device/tnc_config.dart';
 
 import '../../widgets/common_widgets.dart';
 import '../../../domain/radio/tnc_framing.dart';

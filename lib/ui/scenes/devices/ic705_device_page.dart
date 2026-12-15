@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../device/audio.dart';
+import '../../../data/devices/audio_link.dart';
+import '../../../model/device/audio_config.dart';
 import '../../../domain/radio/icom/icom_lan_settings.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';

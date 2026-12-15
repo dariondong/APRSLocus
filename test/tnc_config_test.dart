@@ -1,4 +1,4 @@
-import 'package:aprslocus/device/tnc.dart';
+import 'package:aprslocus/model/device/tnc_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

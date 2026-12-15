@@ -4,54 +4,15 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'k10_aprs_cps.dart';
-import 'k10_aprs_history.dart';
-import 'k10_aprs_settings.dart';
 import 'k10_aprs_tx.dart';
-
-import '../../data/radio/tnc/tnc_link.dart';
-import '../../domain/radio/kiss_codec.dart';
-import '../../domain/radio/tnc_framing.dart';
-
-
-class K10Config {
-  bool enabled;
-
-  bool autoReconnect;
-  K10HistoryWindow historyWindow = K10HistoryWindow.off;
-
-  K10Config({this.enabled = false, this.autoReconnect = true});
-
-  Map<String, dynamic> toJson() => {
-    'enabled': enabled,
-    'autoReconnect': autoReconnect,
-    'historyMinutes': historyWindow.minutes,
-  };
-
-  static K10Config fromJson(Object? j) {
-    final c = K10Config();
-    if (j is! Map) return c;
-    if (j['enabled'] is bool) c.enabled = j['enabled'] as bool;
-    if (j['autoReconnect'] is bool) {
-      c.autoReconnect = j['autoReconnect'] as bool;
-    }
-    c.historyWindow = K10HistoryWindow.values.firstWhere(
-      (window) => window.minutes == j['historyMinutes'],
-      orElse: () => K10HistoryWindow.off,
-    );
-    return c;
-  }
-}
-
-class K10Status {
-  static const String idle = 'idle';
-  static const String connecting = 'connecting';
-  static const String connected = 'connected';
-  static const String noDevice = 'no-device';
-  static const String unsupported = 'unsupported';
-  static const String openFailed = 'open-failed';
-  static const String closed = 'closed';
-  static const String error = 'error';
-}
+import 'k10_aprs_history_store.dart';
+import 'k10_aprs_settings_store.dart';
+import '../../radio/tnc/tnc_link.dart';
+import '../../../domain/radio/kiss_codec.dart';
+import '../../../domain/radio/tnc_framing.dart';
+import '../../../model/device/k10_aprs_config.dart';
+import '../../../model/device/k10_config.dart';
+import '../../../model/device/k10_history.dart';
 
 class K10Link {
   K10Link({TncTransport? transport}) : _t = transport ?? createK10Transport() {
@@ -89,9 +50,10 @@ class K10Link {
 
   final TncTransport _t;
   final UvK10Framing _framing = UvK10Framing();
+  final K10AprsHistoryStore _historyStore = K10AprsHistoryStore();
+  final K10AprsSettingsStore _settingsStore = K10AprsSettingsStore();
   late final K10AprsCps aprsSettings;
   String? _connectedId;
-  static const _kHistory = 'k10AprsHistoryJson';
   static const _maxHistoryPerRing = 256;
   List<K10HistoryEntry> _history = const [];
   Future<void>? _historyLoad;
@@ -113,19 +75,12 @@ class K10Link {
     _history = const [];
     _historyLoad = null;
     historyFailure = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_kHistory);
+    await _historyStore.clear();
   }
 
   Future<void> _loadHistory() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = jsonDecode(prefs.getString(_kHistory) ?? '[]');
-      if (raw is List) {
-        _history = List.unmodifiable(
-          raw.map(K10HistoryEntry.fromJson).whereType<K10HistoryEntry>(),
-        );
-      }
+      _history = List.unmodifiable(await _historyStore.load());
     } catch (_) {}
   }
 
@@ -200,13 +155,7 @@ class K10Link {
         }
         archive.addAll(entries.where((entry) => kept.contains(entry.key)));
       }
-      final prefs = await SharedPreferences.getInstance();
-      if (!await prefs.setString(
-        _kHistory,
-        jsonEncode(archive.map((entry) => entry.toJson()).toList()),
-      )) {
-        throw StateError('history persistence failed');
-      }
+      await _historyStore.save(archive);
       _history = List.unmodifiable(archive);
     } catch (error) {
       historyFailure = K10AprsFailure.uncertain;
@@ -530,40 +479,29 @@ class K10Link {
     return lastError;
   }
 
-  static const _kConfig = 'k10ConfigJson';
-  static const _kDevice = 'k10DeviceJson';
-
   Future<void> load() async {
     try {
-      final p = await SharedPreferences.getInstance();
-      final c = p.getString(_kConfig);
-      if (c != null && c.isNotEmpty) {
-        final parsed = K10Config.fromJson(jsonDecode(c));
+      final parsed = await _settingsStore.loadConfig();
+      if (parsed != null) {
         config
           ..enabled = parsed.enabled
           ..autoReconnect = parsed.autoReconnect
           ..historyWindow = parsed.historyWindow;
       }
-      final d = p.getString(_kDevice);
-      if (d != null && d.isNotEmpty) device = TncDevice.fromJson(jsonDecode(d));
+      final d = await _settingsStore.loadDevice();
+      if (d != null) device = d;
     } catch (_) {}
   }
 
   Future<void> persistConfig() async {
     try {
-      final p = await SharedPreferences.getInstance();
-      await p.setString(_kConfig, jsonEncode(config.toJson()));
+      await _settingsStore.persistConfig(config);
     } catch (_) {}
   }
 
   Future<void> _persistDevice() async {
     try {
-      final p = await SharedPreferences.getInstance();
-      if (device == null) {
-        await p.remove(_kDevice);
-      } else {
-        await p.setString(_kDevice, jsonEncode(device!.toJson()));
-      }
+      await _settingsStore.persistDevice(device);
     } catch (_) {}
   }
 

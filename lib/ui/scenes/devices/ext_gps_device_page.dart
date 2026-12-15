@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../data/radio/tnc/tnc_link.dart';
 
-import '../../../device/nmea_gps.dart';
+import '../../../data/devices/nmea_gps_link.dart';
+import '../../../model/device/nmea_gps_config.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';

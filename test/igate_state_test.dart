@@ -1,7 +1,7 @@
 
 
 import 'package:aprslocus/data/radio/aprs/aprs_link.dart';
-import 'package:aprslocus/device/pkwdwpl.dart';
+import 'package:aprslocus/model/device/pkwdwpl_config.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

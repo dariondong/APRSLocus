@@ -29,7 +29,8 @@ import 'domain/simulation/mock_data.dart';
 
 
 
-import 'device/aprs_device.dart';
+import 'data/sources/device_registry.dart';
+import 'model/device/device_info.dart';
 import 'utils/pos_quality.dart';
 
 import 'data/platform/desktop_metrics.dart';
@@ -49,8 +50,10 @@ import 'data/radio/rig/rig_daemon.dart';
 import 'data/radio/rig/rig_link.dart';
 import 'data/radio/tnc/tnc_link.dart';
 
-import 'device/audio.dart';
-import 'device/box.dart';
+import 'data/devices/audio_link.dart';
+import 'model/device/audio_config.dart';
+import 'data/devices/box_link.dart';
+import 'model/device/box_config.dart';
 import 'model/clock_mode_config.dart';
 import 'utils/gps_adaptive.dart';
 import 'data/sources/packet_dao_factory.dart';
@@ -63,15 +66,18 @@ import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/system/log_store.dart';
 import 'utils/perf_guard.dart';
-import 'device/k10/k10.dart';
-import 'device/k10/k10_aprs_cps.dart';
-import 'device/k10/k10_aprs_settings.dart';
-import 'device/k10/k10_aprs_tx.dart';
+import 'data/devices/k10/k10_link.dart';
+import 'model/device/k10_config.dart';
+import 'data/devices/k10/k10_aprs_cps.dart';
+import 'model/device/k10_aprs_config.dart';
+import 'data/devices/k10/k10_aprs_tx.dart';
 
 
-import 'device/pkwdwpl.dart';
+import 'data/devices/pkwdwpl_link.dart';
+import 'model/device/pkwdwpl_config.dart';
 
-import 'device/nmea_gps.dart';
+import 'data/devices/nmea_gps_link.dart';
+import 'model/device/nmea_gps_config.dart';
 
 
 
@@ -79,7 +85,8 @@ import 'device/nmea_gps.dart';
 
 import 'data/platform/live_activity.dart';
 import 'model/terms_version.dart';
-import 'device/tnc.dart';
+import 'data/devices/tnc_link.dart';
+import 'model/device/tnc_config.dart';
 
 
 import 'ui/scenes/home/early_member.dart';

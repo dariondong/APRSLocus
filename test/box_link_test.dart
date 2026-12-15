@@ -5,7 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aprslocus/device/box.dart';
+import 'package:aprslocus/data/devices/box_link.dart';
+import 'package:aprslocus/model/device/box_config.dart';
 import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
 
 class _FakeTransport implements TncTransport {

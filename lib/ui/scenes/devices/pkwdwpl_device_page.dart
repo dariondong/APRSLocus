@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../data/radio/tnc/tnc_link.dart';
-import '../../../device/pkwdwpl.dart';
+import '../../../data/devices/pkwdwpl_link.dart';
+import '../../../model/device/pkwdwpl_config.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../state.dart';
 import '../../theme/theme.dart';

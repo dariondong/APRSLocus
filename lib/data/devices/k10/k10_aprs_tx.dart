@@ -1,11 +1,9 @@
 import 'dart:typed_data';
 
-import 'k10_aprs_settings.dart';
-import 'k10_aprs_symbols.dart';
-import '../../domain/radio/kiss_codec.dart';
-import '../../utils/aprs_format.dart';
-
-
+import '../../../model/device/k10_aprs_config.dart';
+import '../../../model/device/k10_aprs_symbols.dart';
+import '../../../domain/radio/kiss_codec.dart';
+import '../../../utils/aprs_format.dart';
 
 typedef K10AprsPacket = ({Uint8List bytes, String preview});
 

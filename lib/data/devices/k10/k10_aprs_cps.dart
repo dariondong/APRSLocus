@@ -2,13 +2,11 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'k10_aprs_history.dart';
-import 'k10_aprs_settings.dart';
 import 'k10_aprs_tx.dart';
-import '../../domain/radio/afsk_codec.dart';
-import '../../domain/radio/tnc_framing.dart';
-
-
+import '../../../model/device/k10_aprs_config.dart';
+import '../../../model/device/k10_history.dart';
+import '../../../domain/radio/afsk_codec.dart';
+import '../../../domain/radio/tnc_framing.dart';
 
 enum K10AprsFailure implements Exception {
   disconnected,

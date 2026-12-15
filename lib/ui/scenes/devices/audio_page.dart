@@ -6,7 +6,8 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
-import '../../../device/audio.dart';
+import '../../../data/devices/audio_link.dart';
+import '../../../model/device/audio_config.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../widgets/link_test_card.dart';
 import '../../widgets/app_surface.dart';

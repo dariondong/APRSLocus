@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../device/audio.dart';
+import '../../../model/device/audio_config.dart';
 import 'audio_page.dart';
 import 'box_device_page.dart';
 import 'ext_gps_device_page.dart';

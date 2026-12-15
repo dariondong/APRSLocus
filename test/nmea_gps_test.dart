@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
 
-import 'package:aprslocus/device/nmea_gps.dart';
+import 'package:aprslocus/data/devices/nmea_gps_link.dart';
+import 'package:aprslocus/model/device/nmea_gps_config.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
