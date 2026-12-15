@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/impl/dao/sqlite_packet_dao.dart';
+import '../lib/data/sources/sqlite_packet_dao.dart';
 import '../lib/model/packet.dart';
 
 void main() {

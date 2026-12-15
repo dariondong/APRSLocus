@@ -6,7 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../../interface/dao/packet_dao.dart';
+import '../contracts/packet_dao.dart';
 import '../../model/packet.dart';
 
 class SqlitePacketDao implements PacketDao {

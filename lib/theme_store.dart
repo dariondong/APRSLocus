@@ -5,7 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'interface/dao/key_value_store.dart';
+import 'data/contracts/key_value_store.dart';
 
 import 'theme.dart';
 import 'theme_icon_io.dart' if (dart.library.html) 'theme_icon_io_web.dart'

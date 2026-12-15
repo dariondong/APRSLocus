@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../interface/dao/key_value_store.dart';
+import '../../data/contracts/key_value_store.dart';
 import '../../model/log_entry.dart';
 import '../../strong_notice.dart';
 import '../../update_channels.dart';

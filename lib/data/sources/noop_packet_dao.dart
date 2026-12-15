@@ -1,4 +1,4 @@
-import '../../interface/dao/packet_dao.dart';
+import '../contracts/packet_dao.dart';
 import '../../model/packet.dart';
 
 class NoopPacketDao implements PacketDao {

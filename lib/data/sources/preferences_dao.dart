@@ -1,7 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../impl/storage/shared_preferences_store.dart';
-import '../interface/dao/key_value_store.dart';
+import 'shared_preferences_store.dart';
+import '../contracts/key_value_store.dart';
 
 class PreferencesDao implements KeyValueStore {
   PreferencesDao([KeyValueStore? store])

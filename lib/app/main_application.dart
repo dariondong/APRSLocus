@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import '../dao/preferences_dao.dart';
-import '../impl/dao/packet_dao_factory.dart';
-import '../impl/storage/shared_preferences_store.dart';
-import '../interface/dao/key_value_store.dart';
-import '../interface/dao/packet_dao.dart';
-import '../interface/repository/packet_repository.dart';
-import '../repository/packet_repository_impl.dart';
+import '../data/sources/preferences_dao.dart';
+import '../data/sources/packet_dao_factory.dart';
+import '../data/sources/shared_preferences_store.dart';
+import '../data/contracts/key_value_store.dart';
+import '../data/contracts/packet_dao.dart';
+import '../data/contracts/packet_repository.dart';
+import '../data/repositories/packet_repository_impl.dart';
 import '../state.dart';
 import '../tile_cache.dart';
 import '../track_log.dart';
