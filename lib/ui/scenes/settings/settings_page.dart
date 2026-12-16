@@ -335,7 +335,7 @@ class _SettingsPageState extends State<SettingsPage> {
           color: const Color(0xFFDB2777),
           title: s.themeTitle,
           desc: s.themeDesc,
-          onTap: () => _push(ThemePage(state: widget.state)),
+          onTap: () => _push(const ThemePage()),
         ),
         if (st.featureEnabled(AppFeature.tracks))
           _Entry(
@@ -730,7 +730,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.brush_rounded,
         color: const Color(0xFFDB2777),
         keywords: const ['主题', '深色', '颜色', '图标', '字体', 'dark'],
-        build: (i) => ThemePage(state: widget.state),
+        build: (i) => const ThemePage(),
       ),
       _subpage(
         s,

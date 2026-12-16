@@ -3109,7 +3109,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => OfflineMapPage(state: st)),
+                      builder: (_) => const OfflineMapPage()),
                 ),
               ),
             ],
@@ -4143,7 +4143,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (_) => OfflineMapPage(state: st)),
+                    builder: (_) => const OfflineMapPage()),
               ),
             ),
           ],

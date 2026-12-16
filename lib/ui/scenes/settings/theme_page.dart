@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard;
+import 'package:provider/provider.dart';
 
 import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as text_io;
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/app_theme_repository.dart';
 import '../../theme/theme.dart';
 import '../../theme/theme_backdrop.dart';
 import '../../../data/platform/theme_icon_io.dart' if (dart.library.html) '../../../data/platform/theme_icon_io_web.dart'
@@ -18,17 +19,21 @@ import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';
 
 class ThemePage extends StatefulWidget {
-  final AppState state;
-
-  const ThemePage({super.key, required this.state});
+  const ThemePage({super.key});
 
   @override
   State<ThemePage> createState() => _ThemePageState();
 }
 
 class _ThemePageState extends State<ThemePage> {
-  AppState get st => widget.state;
+  late final AppThemeRepository _themeRepo;
   ThemeController get tc => ThemeController.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeRepo = context.read<AppThemeRepository>();
+  }
 
   bool _busy = false;
 
@@ -53,10 +58,10 @@ class _ThemePageState extends State<ThemePage> {
 
   void _commit() {
     final d = tc.active.dark;
-    if (d != null && d != st.darkMode) st.darkMode = d;
-    st.applySavedTheme();
-    st.persist();
-    st.notifyChanged();
+    if (d != null && d != _themeRepo.darkMode) _themeRepo.darkMode = d;
+    _themeRepo.applySavedTheme();
+    _themeRepo.persist();
+    _themeRepo.notifyChanged();
     setState(() {});
   }
 
@@ -131,7 +136,7 @@ class _ThemePageState extends State<ThemePage> {
   }
 
   Widget _swatchPreview(AppTheme t) {
-    final isDark = t.dark ?? st.darkMode;
+    final isDark = t.dark ?? _themeRepo.darkMode;
     Color c(String id) => t.colorOf(id, isDark: isDark);
     return Container(
       width: 34,
@@ -282,7 +287,7 @@ class _ThemePageState extends State<ThemePage> {
   }
 
   Widget _colorRow(S s, ThemeColorToken token) {
-    final isDark = _t.dark ?? st.darkMode;
+    final isDark = _t.dark ?? _themeRepo.darkMode;
     final cur = _t.colorOf(token.id, isDark: isDark);
     final overridden = _t.overridesColor(token.id);
     return InkWell(
@@ -460,7 +465,7 @@ class _ThemePageState extends State<ThemePage> {
   }
 
   Future<void> _pickColor(S s, ThemeColorToken token) async {
-    final isDark = _t.dark ?? st.darkMode;
+    final isDark = _t.dark ?? _themeRepo.darkMode;
     final r = await _pickColorDialog(
       s,
       title: _tokenName(s, token.id),
@@ -600,7 +605,7 @@ class _ThemePageState extends State<ThemePage> {
   }
 
   Widget _tokenRow(S s, String tokenId, String label) {
-    final isDark = _t.dark ?? st.darkMode;
+    final isDark = _t.dark ?? _themeRepo.darkMode;
     final cur = _t.colorOf(tokenId, isDark: isDark);
     return InkWell(
       onTap: _editable ? () => _pickToken(s, tokenId, label) : null,
@@ -702,7 +707,7 @@ class _ThemePageState extends State<ThemePage> {
   }
 
   Future<void> _pickToken(S s, String tokenId, String label) async {
-    final isDark = _t.dark ?? st.darkMode;
+    final isDark = _t.dark ?? _themeRepo.darkMode;
     final r = await _pickColorDialog(
       s,
       title: label,

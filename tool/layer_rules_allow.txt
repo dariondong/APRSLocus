@@ -38,12 +38,10 @@ ui lib/ui/scenes/settings/feature_page.dart
 ui lib/ui/scenes/settings/oobe_page.dart
 ui lib/ui/scenes/settings/settings_page.dart
 ui lib/ui/scenes/settings/settings_pages.dart
-ui lib/ui/scenes/settings/theme_page.dart
 ui lib/ui/scenes/stations/packets_page.dart
 ui lib/ui/scenes/stations/stations_page.dart
 ui lib/ui/scenes/system/app_widget_sync.dart
 ui lib/ui/scenes/tracker/export_adif_page.dart
-ui lib/ui/scenes/tracker/offline_map_page.dart
 ui lib/ui/scenes/tracker/sport_rank_page.dart
 ui lib/ui/scenes/tracker/track_groups_sheet.dart
 ui lib/ui/scenes/tracker/tracker_page.dart

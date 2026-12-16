@@ -326,6 +326,15 @@ def main() -> int:
          'MapSettingsRepository，app_root 漏注册会抛 ProviderNotFoundException / '
          '轨迹页打不开')
 
+    # ── 主题端口：AppThemeRepository 必须在 app_root 注册 ──
+    #
+    # ThemePage 通过 provider 读取 AppThemeRepository（深色模式、应用与持久化主题）；
+    # 漏注册时页面打开即抛 ProviderNotFoundException，主题页直接白屏或崩溃。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<AppThemeRepository>.value(value: _state)',
+         'ThemePage 运行时读取 AppThemeRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 主题页打不开')
+
     # ── 更新下载器宿主端口：provider 必须在 app_root 注册 ──
     #
     # CheckUpdatePage 与 UpdateDownloader 通过 UpdateDownloaderHost 读取 l10n 文案、

@@ -10,11 +10,13 @@ import 'package:provider/single_child_widget.dart';
 import '../data/repositories/satellite_settings_repository.dart';
 import '../domain/position/position_source.dart';
 import '../domain/repositories/app_lifecycle_repository.dart';
+import '../domain/repositories/app_theme_repository.dart';
 import '../domain/repositories/gate_repository.dart';
 import '../domain/repositories/guide_repository.dart';
 import '../domain/repositories/health_repository.dart';
 import '../domain/repositories/log_repository.dart';
 import '../domain/repositories/map_settings_repository.dart';
+import '../domain/repositories/position_repository.dart';
 import '../domain/repositories/subscription_repository.dart';
 import 'position_source.dart';
 import '../domain/satellite/satellite_coordinator.dart';
@@ -388,6 +390,8 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<HealthRepository>.value(value: _state),
       ListenableProvider<AppLifecycleRepository>.value(value: _state),
       ListenableProvider<MapSettingsRepository>.value(value: _state),
+      Provider<PositionRepository>.value(value: AppPositionRepository(_state)),
+      ListenableProvider<AppThemeRepository>.value(value: _state),
       Provider<PositionSource>.value(value: AppPositionSource(_state)),
       ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
       ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository),

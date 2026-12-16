@@ -22,7 +22,19 @@ class FakeMapSettingsRepository extends ChangeNotifier
   bool tileCacheOn = true;
 
   @override
+  void setTileCacheOn(bool v) {
+    tileCacheOn = v;
+    notifyListeners();
+  }
+
+  @override
   bool offlineOnly = false;
+
+  @override
+  void setOfflineOnly(bool v) {
+    offlineOnly = v;
+    notifyListeners();
+  }
 
   @override
   bool trackLogOn = false;

@@ -70,6 +70,7 @@ import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/station/station_coordinator.dart';
 import 'domain/repositories/app_lifecycle_repository.dart';
+import 'domain/repositories/app_theme_repository.dart';
 import 'domain/repositories/gate_repository.dart';
 import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/health_repository.dart';
@@ -240,7 +241,7 @@ enum K10RfBlocker {
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository, GuideRepository,
         LogRepository, GateRepository, AppLifecycleRepository,
-        HealthRepository, MapSettingsRepository {
+        HealthRepository, MapSettingsRepository, AppThemeRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -3679,6 +3680,7 @@ class AppState extends ChangeNotifier
     persist();
   }
 
+  @override
   bool darkMode = false;
 
   bool weatherEnabled = true;
@@ -3891,6 +3893,7 @@ class AppState extends ChangeNotifier
     return Color(0xFF000000 | v);
   }
 
+  @override
   void applySavedTheme() {
     C.material = uiMaterialValue;
     C.layout = uiLayoutValue;
@@ -4130,6 +4133,7 @@ class AppState extends ChangeNotifier
   @override
   bool tileCacheOn = true;
 
+  @override
   void setTileCacheOn(bool v) {
     tileCacheOn = v;
     persist();
@@ -4139,6 +4143,7 @@ class AppState extends ChangeNotifier
   @override
   bool offlineOnly = false;
 
+  @override
   void setOfflineOnly(bool v) {
     offlineOnly = v;
     persist();
@@ -5529,6 +5534,7 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   void persist() {
     if (_disposed || _resetting) return;
     _persistTimer?.cancel();
@@ -8010,6 +8016,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void notifyChanged() {
     _notify();
   }

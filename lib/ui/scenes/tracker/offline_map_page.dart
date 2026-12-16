@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../utils/map_math.dart';
 
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../domain/repositories/position_repository.dart';
 import '../../theme/theme.dart';
 
 import '../map/tile_map.dart';
@@ -14,14 +16,14 @@ import '../../../data/sources/offline_map_store.dart';
 import '../../../data/cache/tile_cache.dart';
 
 class OfflineMapPage extends StatefulWidget {
-  final AppState state;
-  const OfflineMapPage({super.key, required this.state});
+  const OfflineMapPage({super.key});
 
   @override
   State<OfflineMapPage> createState() => _OfflineMapPageState();
 }
 
 class _OfflineMapPageState extends State<OfflineMapPage> {
+  late final MapSettingsRepository _settings;
   final OfflineMapStore store = OfflineMapStore.instance;
   final OfflineDownloader dl = OfflineDownloader.instance;
 
@@ -33,6 +35,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   @override
   void initState() {
     super.initState();
+    _settings = context.read<MapSettingsRepository>();
     store.load();
     dl.addListener(_onDl);
     _refreshStats();
@@ -76,7 +79,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   }
 
   Widget _cacheCard(S s) {
-    final st = widget.state;
+    final st = _settings;
     final stats = _stats;
     final text = stats == null
         ? s.offlineLoading
@@ -295,7 +298,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
       _snack(s.offlineCacheDisabled);
       return;
     }
-    if (!widget.state.tileCacheOn) {
+    if (!_settings.tileCacheOn) {
       _snack(s.offlineSwitchFirst);
       return;
     }
@@ -313,7 +316,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     }
     final r = await Navigator.push<OfflineRegion>(
       context,
-      MaterialPageRoute(builder: (_) => OfflineRegionPickerPage(state: widget.state)),
+      MaterialPageRoute(builder: (_) => const OfflineRegionPickerPage()),
     );
     if (r == null) return;
     await store.add(r);
@@ -428,14 +431,15 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
 }
 
 class OfflineRegionPickerPage extends StatefulWidget {
-  final AppState state;
-  const OfflineRegionPickerPage({super.key, required this.state});
+  const OfflineRegionPickerPage({super.key});
 
   @override
   State<OfflineRegionPickerPage> createState() => _OfflineRegionPickerPageState();
 }
 
 class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
+  late final MapSettingsRepository _settings;
+  late final PositionRepository _position;
   double _zoom = 12;
   Offset _pan = Offset.zero;
 
@@ -449,12 +453,13 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
   @override
   void initState() {
     super.initState();
-    _type = mapTypeByName(widget.state.mapType);
+    _settings = context.read<MapSettingsRepository>();
+    _position = context.read<PositionRepository>();
+    _type = mapTypeByName(_settings.mapType);
     if (!_type.canDownloadOffline) _type = MapType.gaode;
-    final st = widget.state;
-    _centerLat = st.myHasFix ? st.myLat! : 39.9042;
-    _centerLng = st.myHasFix ? st.myLng! : 116.4074;
-    _zoom = st.myHasFix ? 12 : 11;
+    _centerLat = _position.myHasFix ? _position.myLat! : 39.9042;
+    _centerLng = _position.myHasFix ? _position.myLng! : 116.4074;
+    _zoom = _position.myHasFix ? 12 : 11;
     _name = TextEditingController(text: DateTime.now().toString().substring(0, 10));
   }
 
@@ -499,11 +504,10 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
   }
 
   void _goMyLocation() {
-    final st = widget.state;
-    if (!st.myHasFix) return;
+    if (!_position.myHasFix) return;
     setState(() {
-      _centerLat = st.myLat!;
-      _centerLng = st.myLng!;
+      _centerLat = _position.myLat!;
+      _centerLng = _position.myLng!;
       _pan = Offset.zero;
       if (_zoom < 11) _zoom = 12;
     });
@@ -513,7 +517,7 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final st = widget.state;
+    final st = _settings;
     final bounds = _bounds;
     final tiles = bounds == null
         ? 0
