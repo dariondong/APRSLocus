@@ -19,10 +19,12 @@ import 'package:aprslocus/model/aprs_symbol_meta.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:aprslocus/ui/widgets/settings_widgets.dart';
 import 'package:aprslocus/state.dart';
+import 'package:aprslocus/domain/repositories/k10_repository.dart';
 import 'package:aprslocus/ui/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/k10_transport.dart';
@@ -325,7 +327,10 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final link = K10Link(transport: K10TestTransport());
     addTearDown(link.dispose);
-    await tester.pumpWidget(_settingsApp(K10HistoryPage(state: _SettingsState(link))));
+    await tester.pumpWidget(ListenableProvider<K10Repository>.value(
+      value: _SettingsState(link),
+      child: _settingsApp(const K10HistoryPage()),
+    ));
     await tester.pumpAndSettle();
     expect(find.text('offline text'), findsOneWidget);
     expect(find.byType(VerticalDivider), findsOneWidget);

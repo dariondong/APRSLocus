@@ -403,7 +403,7 @@ class _HomeShell2State extends State<HomeShell2>
               top: barTop + _barH + 6,
               left: _kGutter,
               right: _kGutter,
-              child: NoticeBanner(state: widget.state),
+              child: const NoticeBanner(),
             ),
 
           if (showLink)
@@ -700,7 +700,7 @@ class _HomeShell2State extends State<HomeShell2>
             top: barTop + _barH + 6,
             left: mapLeftInset + _kGutter,
             right: safeR,
-            child: NoticeBanner(state: widget.state),
+            child: const NoticeBanner(),
           ),
         if (_showLinkBanner(widget.state))
           Positioned(

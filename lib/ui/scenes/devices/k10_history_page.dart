@@ -1,19 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/devices/k10/k10_link.dart';
+import '../../../domain/repositories/k10_repository.dart';
 import '../../../model/device/k10_config.dart';
 import '../../../data/devices/k10/k10_aprs_cps.dart';
 import '../../../model/device/k10_history.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
 import '../../widgets/common_widgets.dart';
 
 class K10HistoryPage extends StatefulWidget {
-  const K10HistoryPage({super.key, required this.state});
-
-  final AppState state;
+  const K10HistoryPage({super.key});
 
   @override
   State<K10HistoryPage> createState() => _K10HistoryPageState();
@@ -23,12 +22,14 @@ class _K10HistoryPageState extends State<K10HistoryPage> {
   K10HistoryRing _ring = K10HistoryRing.inbox;
   String? _selected;
   late final Future<void> _loaded;
+  late final K10Repository _k10Repo;
 
-  K10Link get _link => widget.state.k10;
+  K10Link get _link => _k10Repo.k10;
 
   @override
   void initState() {
     super.initState();
+    _k10Repo = context.read<K10Repository>();
     _loaded = _link.loadHistory();
   }
 
@@ -150,7 +151,7 @@ class _K10HistoryPageState extends State<K10HistoryPage> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return ListenableBuilder(
-      listenable: widget.state,
+      listenable: _k10Repo,
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: Text(s.k10HistoryTitle)),
         body: SafeArea(

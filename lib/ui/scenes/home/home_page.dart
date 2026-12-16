@@ -410,7 +410,7 @@ class _HomePageState extends State<HomePage> {
                               top: 6,
                               left: 12,
                               right: 12,
-                              child: NoticeBanner(state: widget.state),
+                              child: const NoticeBanner(),
                             ),
                             Positioned(
                               left: 0,

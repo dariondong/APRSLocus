@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'markdown_view.dart';
 import 'app_surface.dart';
 
-import '../../state.dart';
+import '../../domain/repositories/notice_repository.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
 import '../../model/notice.dart';
 import '../../data/sources/notice_store.dart';
 
 class NoticeBanner extends StatefulWidget {
-  final AppState state;
-
-  const NoticeBanner({super.key, required this.state});
+  const NoticeBanner({super.key});
 
   static const double stripHeight = 34;
 
@@ -24,26 +23,28 @@ class _NoticeBannerState extends State<NoticeBanner> {
   NoticeDoc? _doc;
   bool _loading = false;
   bool _tried = false;
+  late final NoticeRepository _notice;
 
   @override
   void initState() {
     super.initState();
+    _notice = context.read<NoticeRepository>();
     _boot();
   }
 
   Future<void> _boot() async {
-    if (!widget.state.noticeBanner) return;
+    if (!_notice.noticeBanner) return;
     final cached = await NoticeStore.instance.cachedOnly();
     if (!mounted) return;
     if (cached != null) {
       setState(() => _doc = cached);
-      widget.state.onNoticeLoaded(cached.body);
+      _notice.onNoticeLoaded(cached.body);
     }
     await _refresh();
   }
 
   Future<void> _refresh() async {
-    if (!widget.state.noticeBanner || _loading) return;
+    if (!_notice.noticeBanner || _loading) return;
     setState(() => _loading = true);
     final d = await NoticeStore.instance.load(lang: noticeLangOf(context));
     if (!mounted) return;
@@ -52,7 +53,7 @@ class _NoticeBannerState extends State<NoticeBanner> {
       _tried = true;
       if (d != null) _doc = d;
     });
-    if (d != null) widget.state.onNoticeLoaded(d.body);
+    if (d != null) _notice.onNoticeLoaded(d.body);
   }
 
   void _open() {
@@ -62,11 +63,11 @@ class _NoticeBannerState extends State<NoticeBanner> {
         markdown: d.body, fetchedAt: d.fetchedAt, fromCache: d.fromCache);
   }
 
-  void _dismiss() => widget.state.setNoticeBanner(false);
+  void _dismiss() => _notice.setNoticeBanner(false);
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.state.noticeBanner) return const SizedBox.shrink();
+    if (!_notice.noticeBanner) return const SizedBox.shrink();
     final s = S.of(context);
     final doc = _doc;
     final summary = doc == null ? '' : NoticeStore.summaryOf(doc.body);

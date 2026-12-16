@@ -263,6 +263,24 @@ def main() -> int:
          'LogPage 运行时读取 LogRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 日志无法清空')
 
+    # ── 公告端口：NoticeRepository 必须在 app_root 注册 ──
+    #
+    # NoticeBanner 通过 provider 读取 NoticeRepository（公告开关、加载回调与关闭）；
+    # 漏注册时公告横幅一构建就抛 ProviderNotFoundException，首页/地图页直接崩。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<NoticeRepository>.value(value: _state)',
+         'NoticeBanner 运行时读取 NoticeRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 公告横幅打不开')
+
+    # ── K10 端口：K10Repository 必须在 app_root 注册 ──
+    #
+    # K10HistoryPage 通过 provider 读取 K10Repository（K10Link 历史与配置）；
+    # 漏注册时打开 K10 历史页就抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<K10Repository>.value(value: _state)',
+         'K10HistoryPage 运行时读取 K10Repository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / K10 历史页打不开')
+
     # ── 云同步 / 备份端口：provider 必须在 app_root 注册 ──
     #
     # CloudSyncCards 与 BackupPage 通过 provider 读取 CloudSyncService / BackupRepository；

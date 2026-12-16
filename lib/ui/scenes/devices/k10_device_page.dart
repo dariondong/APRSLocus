@@ -178,7 +178,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
             title: s.k10HistoryTitle,
             fallback: [C.blue, C.orange],
             onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-              builder: (_) => K10HistoryPage(state: st),
+              builder: (_) => const K10HistoryPage(),
             )),
           ),
           const SizedBox(height: 16),

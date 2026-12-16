@@ -75,7 +75,9 @@ import 'domain/repositories/gate_repository.dart';
 import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/health_repository.dart';
 import 'domain/repositories/identity_repository.dart';
+import 'domain/repositories/k10_repository.dart';
 import 'domain/repositories/log_repository.dart';
+import 'domain/repositories/notice_repository.dart';
 import 'domain/repositories/map_settings_repository.dart';
 import 'domain/repositories/position_repository.dart';
 import 'domain/repositories/subscription_repository.dart';
@@ -241,7 +243,8 @@ enum K10RfBlocker {
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository, GuideRepository,
         LogRepository, GateRepository, AppLifecycleRepository,
-        HealthRepository, MapSettingsRepository, AppThemeRepository {
+        HealthRepository, MapSettingsRepository, AppThemeRepository,
+        NoticeRepository, K10Repository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1814,6 +1817,7 @@ class AppState extends ChangeNotifier
 
   final TncLink tnc = TncLink();
 
+  @override
   final K10Link k10 = K10Link();
 
   final AudioLink audio = AudioLink();
@@ -3685,6 +3689,7 @@ class AppState extends ChangeNotifier
 
   bool weatherEnabled = true;
 
+  @override
   bool noticeBanner = true;
 
   void setWeatherEnabled(bool v) {
@@ -4350,6 +4355,7 @@ class AppState extends ChangeNotifier
 
   String _noticeDismissedIdentity = '';
 
+  @override
   void setNoticeBanner(bool v) {
     noticeBanner = v;
     if (!v) _noticeDismissedIdentity = noticeIdentity;
@@ -4357,6 +4363,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void onNoticeLoaded(String body) {
     if (body.trim().isEmpty) return;
     noticeIdentity = _noticeIdentityOf(body);

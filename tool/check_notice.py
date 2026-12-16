@@ -122,11 +122,11 @@ def main() -> int:
 
     # ── ② 开关关掉必须真的不发请求 ──
     nb = read('lib/ui/widgets/notice_banner.dart')
-    if 'if (!widget.state.noticeBanner) return;' \
+    if 'if (!_notice.noticeBanner) return;' \
             not in nb:
         errors.append('lib/ui/widgets/notice_banner.dart 的 _boot() 没有在开头拦掉'
                       '「开关已关」—— 用户关了它却还会联网拉公告')
-    if 'if (!widget.state.noticeBanner) return const SizedBox.shrink();' \
+    if 'if (!_notice.noticeBanner) return const SizedBox.shrink();' \
             not in nb:
         errors.append('lib/ui/widgets/notice_banner.dart 的 build() 没有在开关关闭时返回空'
                       '—— 关掉后横幅还在')
@@ -197,7 +197,7 @@ def main() -> int:
     if 'class NoticeSheet' not in read('lib/ui/widgets/notice_banner.dart'):
         errors.append('没有 NoticeSheet（弹层内容）—— 全文又退回整页了')
     # 横幅自带关闭按钮，且关闭 = 把**开关**置 off（一个来源、两种入口）
-    need('lib/ui/widgets/notice_banner.dart', 'widget.state.setNoticeBanner(false)',
+    need('lib/ui/widgets/notice_banner.dart', '_notice.setNoticeBanner(false)',
          '横幅的关闭按钮没有把开关置为 off —— 那样关掉后下次打开又回来（「我明明关了」）')
     # 2.0 那边要把横幅高度算进地图让位量，否则会压住地图自己的浮层
     need('lib/ui/scenes/home/home_shell.dart', 'NoticeBanner.stripHeight',
