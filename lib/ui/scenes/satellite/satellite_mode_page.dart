@@ -83,7 +83,7 @@ class SatelliteModePage extends StatelessWidget {
           color: C.blue,
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => SatellitesPage(state: state)),
+            MaterialPageRoute(builder: (_) => const SatellitesPage()),
           ),
         ),
         SettingsNavRow(
@@ -92,7 +92,7 @@ class SatelliteModePage extends StatelessWidget {
           color: C.indigo,
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => SatPassesPage(state: state)),
+            MaterialPageRoute(builder: (_) => const SatPassesPage()),
           ),
         ),
         Padding(
@@ -244,7 +244,7 @@ class SatelliteModePage extends StatelessWidget {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => SatellitePointPage(state: state),
+                  builder: (_) => const SatellitePointPage(),
                 ),
               ),
             ),

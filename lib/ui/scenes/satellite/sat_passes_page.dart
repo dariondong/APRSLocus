@@ -1,41 +1,56 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'satellites_page.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/satellite.dart';
 import '../../../domain/satellite/orbit.dart';
+import 'satellite_view_model.dart';
 
 class SatPassesPage extends StatefulWidget {
-  final AppState state;
-  const SatPassesPage({super.key, required this.state});
+  const SatPassesPage({super.key});
 
   @override
   State<SatPassesPage> createState() => _SatPassesPageState();
 }
 
 class _SatPassesPageState extends State<SatPassesPage> {
-  AppState get st => widget.state;
-
   int _hours = 48;
   bool _loading = true;
   List<_PassRow> _rows = const [];
   int _scanSeq = 0;
+  Timer? _tickTimer;
+  DateTime _now = DateTime.now().toUtc();
 
   @override
   void initState() {
     super.initState();
+    _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now().toUtc());
+    });
     _scan();
+  }
+
+  @override
+  void dispose() {
+    _tickTimer?.cancel();
+    _tickTimer = null;
+    super.dispose();
   }
 
   Future<void> _scan() async {
     final seq = ++_scanSeq;
     setState(() => _loading = true);
     await Future<void>.delayed(const Duration(milliseconds: 16));
-    final lat = st.myLat;
-    final lng = st.myLng;
+    if (!mounted) return;
+    final vm = context.read<SatelliteViewModel>();
+    final sat = vm.state;
+    final lat = vm.latitude;
+    final lng = vm.longitude;
     if (lat == null || lng == null) {
       if (!mounted || seq != _scanSeq) return;
       setState(() {
@@ -45,12 +60,12 @@ class _SatPassesPageState extends State<SatPassesPage> {
       return;
     }
     final favorites = <Tle>[
-      for (final t in st.satTles)
-        if (st.isSatFavorite(t.name)) t,
+      for (final t in sat.tles)
+        if (sat.isFavorite(t.name)) t,
     ];
     final sats = favorites.isNotEmpty
         ? favorites
-        : [if (st.satSelected != null) st.satSelected!];
+        : [if (sat.selected != null) sat.selected!];
     final now = DateTime.now().toUtc();
     final from = now.subtract(const Duration(minutes: 20));
     final within = Duration(hours: _hours) + const Duration(minutes: 20);
@@ -79,7 +94,7 @@ class _SatPassesPageState extends State<SatPassesPage> {
 
   Future<void> _sync() async {
     final s = S.of(context);
-    final ok = await st.syncSatEphemeris();
+    final ok = await context.read<SatelliteViewModel>().syncEphemeris();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -91,13 +106,14 @@ class _SatPassesPageState extends State<SatPassesPage> {
   }
 
   void _open(_PassRow row) {
-    st.selectSatPass(row.tle.name, row.pass.aos);
+    context.read<SatelliteViewModel>().selectPass(row.tle.name, row.pass.aos);
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final sat = context.watch<SatelliteViewModel>().state;
     return Scaffold(
       backgroundColor: C.bg,
       appBar: AppBar(
@@ -106,8 +122,8 @@ class _SatPassesPageState extends State<SatPassesPage> {
         actions: [
           IconButton(
             tooltip: s.satSync,
-            onPressed: st.satSyncing ? null : _sync,
-            icon: st.satSyncing
+            onPressed: sat.syncing ? null : _sync,
+            icon: sat.syncing
                 ? const SizedBox(
                     width: 16,
                     height: 16,
@@ -126,10 +142,7 @@ class _SatPassesPageState extends State<SatPassesPage> {
         top: false,
         child: Column(
           children: [
-            ValueListenableBuilder<int>(
-              valueListenable: st.tick,
-              builder: (context, _, _) => _nextCard(context, s),
-            ),
+            _nextCard(context, s, _now),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Row(
@@ -160,7 +173,7 @@ class _SatPassesPageState extends State<SatPassesPage> {
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
-                  : _body(context, s),
+                  : _body(context, s, sat),
             ),
           ],
         ),
@@ -183,8 +196,7 @@ class _SatPassesPageState extends State<SatPassesPage> {
         labelStyle: ts(11, c: _hours == h ? C.blue : C.slate),
       );
 
-  Widget _nextCard(BuildContext context, S s) {
-    final now = DateTime.now().toUtc();
+  Widget _nextCard(BuildContext context, S s, DateTime now) {
     final next = _rows.isEmpty
         ? null
         : _rows.firstWhere(
@@ -225,8 +237,8 @@ class _SatPassesPageState extends State<SatPassesPage> {
                 Text(title, style: ts(12, c: color, w: FontWeight.w700)),
                 if (next != null)
                   Text(
-                    'AOS ${_hm(next.pass.aos)}  ·  LOS ${_hm(next.pass.los)}'
-                    '  ·  ${next.pass.maxElevation.toStringAsFixed(0)}°',
+                    'AOS ${_hm(next.pass.aos)}  · LOS ${_hm(next.pass.los)}'
+                    '  · ${next.pass.maxElevation.toStringAsFixed(0)}°',
                     style: ts(9.5, c: C.grey),
                   ),
               ],
@@ -240,8 +252,9 @@ class _SatPassesPageState extends State<SatPassesPage> {
     );
   }
 
-  Widget _body(BuildContext context, S s) {
-    if (st.myLat == null || st.myLng == null) {
+  Widget _body(BuildContext context, S s, SatelliteState sat) {
+    final vm = context.read<SatelliteViewModel>();
+    if (vm.latitude == null || vm.longitude == null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -249,7 +262,7 @@ class _SatPassesPageState extends State<SatPassesPage> {
         ),
       );
     }
-    final hasFav = st.satTles.any((t) => st.isSatFavorite(t.name));
+    final hasFav = sat.tles.any((t) => sat.isFavorite(t.name));
     if (_rows.isEmpty) {
       return Center(
         child: Padding(
@@ -260,7 +273,7 @@ class _SatPassesPageState extends State<SatPassesPage> {
               Icon(Icons.event_busy_rounded, size: 40, color: C.greyLight),
               const SizedBox(height: 8),
               Text(
-                hasFav || st.satSelected != null
+                hasFav || sat.selected != null
                     ? s.satNoPass
                     : s.satNoFavorites,
                 textAlign: TextAlign.center,
@@ -270,7 +283,7 @@ class _SatPassesPageState extends State<SatPassesPage> {
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => SatellitesPage(state: st),
+                    builder: (_) => const SatellitesPage(),
                   ),
                 ),
                 child: Text(s.satCatalog, style: ts(12, c: C.blue)),
@@ -283,11 +296,11 @@ class _SatPassesPageState extends State<SatPassesPage> {
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
       itemCount: _rows.length,
-      itemBuilder: (context, i) => _passCard(context, s, _rows[i]),
+      itemBuilder: (context, i) => _passCard(context, s, sat, _rows[i]),
     );
   }
 
-  Widget _passCard(BuildContext context, S s, _PassRow row) {
+  Widget _passCard(BuildContext context, S s, SatelliteState sat, _PassRow row) {
     final p = row.pass;
     final now = DateTime.now().toUtc();
     final inPass = !now.isBefore(p.aos) && now.isBefore(p.los);
@@ -295,8 +308,8 @@ class _SatPassesPageState extends State<SatPassesPage> {
         ? (now.difference(p.aos).inMicroseconds / p.duration.inMicroseconds)
             .clamp(0.0, 1.0)
         : 0.0;
-    final active = st.satName == normalizeSatName(row.tle.name) &&
-        st.satPickedPass?.aos.isAtSameMomentAs(p.aos) == true;
+    final active = sat.name == normalizeSatName(row.tle.name) &&
+        sat.pickedPass?.aos.isAtSameMomentAs(p.aos) == true;
     return GestureDetector(
       onTap: () => _open(row),
       behavior: HitTestBehavior.opaque,
@@ -389,8 +402,9 @@ class _SatPassesPageState extends State<SatPassesPage> {
   }
 
   String _az(Tle t, DateTime at) {
-    final lat = st.myLat;
-    final lng = st.myLng;
+    final vm = context.read<SatelliteViewModel>();
+    final lat = vm.latitude;
+    final lng = vm.longitude;
     if (lat == null || lng == null) return '--';
     return lookAt(t, lat, lng, at).azimuthDeg.toStringAsFixed(0);
   }

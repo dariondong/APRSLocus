@@ -59,6 +59,7 @@ import 'data/sources/preferences_dao.dart';
 import 'data/contracts/key_value_store.dart';
 import 'data/contracts/packet_repository.dart';
 import 'data/repositories/packet_repository_impl.dart';
+import 'data/repositories/satellite_settings_repository.dart';
 import 'domain/navigation/ui_intent_controller.dart';
 import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
@@ -5307,7 +5308,7 @@ class AppState extends ChangeNotifier {
           p.getBool('onAirLegacyCompat') ?? onAirLegacyCompat;
       onAirTtlMinutes = p.getInt('onAirTtlMinutes') ?? onAirTtlMinutes;
       onAirMaxKm = p.getInt('onAirMaxKm') ?? onAirMaxKm;
-      satelliteCoordinator.load(p);
+      satelliteCoordinator.applySettings(satelliteSettings.read());
       final miniRaw = p.getStringList('miniItems');
       if (miniRaw != null) {
         final seen = <String>{};
@@ -5620,7 +5621,7 @@ class AppState extends ChangeNotifier {
     await p.setBool('onAirLegacyCompat', onAirLegacyCompat);
     await p.setInt('onAirTtlMinutes', onAirTtlMinutes);
     await p.setInt('onAirMaxKm', onAirMaxKm);
-    await satelliteCoordinator.save(p);
+    await satelliteSettings.write(satelliteCoordinator.settings);
     await p.setStringList('miniItems', miniItems);
     await p.setString('miniStyle', miniStyle);
     await p.setBool('igateEnabled', igateEnabled);
@@ -5758,14 +5759,18 @@ class AppState extends ChangeNotifier {
   }
 
   final PreferencesDao preferencesDao;
+  late final SatelliteSettingsRepository satelliteSettings;
 
   AppState({
     PacketRepository? packetRepository,
     PreferencesDao? preferencesDao,
+    SatelliteSettingsRepository? satelliteSettings,
   })  : _ownsPacketRepository = packetRepository == null,
         packetRepository =
             packetRepository ?? PacketRepositoryImpl(createPacketDao()),
         preferencesDao = preferencesDao ?? PreferencesDao() {
+    this.satelliteSettings = satelliteSettings ??
+        SatelliteSettingsRepository(this.preferencesDao);
     _liveOwners++;
     stationCoordinator = StationCoordinator(
       onChanged: _notify,

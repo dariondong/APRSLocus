@@ -12,6 +12,7 @@ import '../data/contracts/packet_repository.dart';
 import '../data/contracts/theme_asset_store.dart';
 import '../data/platform/theme_asset_store.dart';
 import '../data/repositories/packet_repository_impl.dart';
+import '../data/repositories/satellite_settings_repository.dart';
 import '../data/sources/device_registry.dart';
 import '../data/sources/packet_dao_factory.dart';
 import '../data/sources/preferences_dao.dart';
@@ -26,6 +27,7 @@ class MainApplication {
 
   KeyValueStore? _keyValueStore;
   PreferencesDao? _preferencesDao;
+  SatelliteSettingsRepository? _satelliteSettings;
   PacketDao? _packetDao;
   PacketRepository? _packetRepository;
   DeviceDirectory? _deviceDirectory;
@@ -44,6 +46,9 @@ class MainApplication {
   PreferencesDao get preferencesDao =>
       _preferencesDao ??= PreferencesDao(keyValueStore);
 
+  SatelliteSettingsRepository get satelliteSettings =>
+      _satelliteSettings ??= SatelliteSettingsRepository(preferencesDao);
+
   PacketDao get packetDao => _packetDao ??= createPacketDao();
 
   PacketRepository get packetRepository =>
@@ -55,6 +60,7 @@ class MainApplication {
       _state ??= AppState(
         packetRepository: packetRepository,
         preferencesDao: preferencesDao,
+        satelliteSettings: satelliteSettings,
       );
 
   List<SingleChildWidget> get providers => <SingleChildWidget>[

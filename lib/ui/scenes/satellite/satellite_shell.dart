@@ -677,14 +677,14 @@ class _SatelliteShellState extends State<SatelliteShell> {
   void _openCatalog(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => SatellitesPage(state: st)),
+      MaterialPageRoute(builder: (_) => const SatellitesPage()),
     );
   }
 
   void _openPasses(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => SatPassesPage(state: st)),
+      MaterialPageRoute(builder: (_) => const SatPassesPage()),
     );
   }
 

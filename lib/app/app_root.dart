@@ -6,6 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
+
+import '../data/repositories/satellite_settings_repository.dart';
+import '../domain/position/position_source.dart';
+import 'position_source.dart';
+import '../domain/satellite/satellite_coordinator.dart';
+import '../ui/scenes/satellite/satellite_view_model.dart';
 import '../ui/theme/theme.dart';
 import '../ui/theme/theme_backdrop.dart';
 import '../domain/theme/theme_controller.dart';
@@ -361,6 +367,18 @@ class _AppState extends State<AppRoot> {
     final providers = <SingleChildWidget>[
       if (application != null) ...application.providers,
       ChangeNotifierProvider<AppState>.value(value: _state),
+      Provider<PositionSource>.value(value: AppPositionSource(_state)),
+      Provider<SatelliteCoordinator>.value(value: _state.satelliteCoordinator),
+      Provider<SatelliteSettingsRepository>.value(
+        value: _state.satelliteSettings,
+      ),
+      ChangeNotifierProvider<SatelliteViewModel>(
+        create: (context) => SatelliteViewModel(
+          coordinator: context.read<SatelliteCoordinator>(),
+          position: context.read<PositionSource>(),
+          settings: context.read<SatelliteSettingsRepository>(),
+        ),
+      ),
     ];
     return AppScope(
       application: application,

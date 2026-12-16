@@ -1,6 +1,6 @@
-import '../../data/contracts/key_value_store.dart';
 import '../../model/satellite.dart';
 import 'orbit.dart';
+import 'satellite_settings.dart';
 
 class SatelliteCoordinator {
   SatelliteCoordinator({
@@ -75,13 +75,26 @@ class SatelliteCoordinator {
   List<SatPass> _satPasses = const [];
   String _satPassesKey = '';
   bool _detached = false;
+  final List<void Function()> _listeners = <void Function()>[];
+
+  void addListener(void Function() listener) {
+    _listeners.add(listener);
+  }
+
+  void removeListener(void Function() listener) {
+    _listeners.remove(listener);
+  }
 
   void detach() {
     _detached = true;
   }
 
   void _changed() {
-    if (!_detached) _onChanged();
+    if (_detached) return;
+    _onChanged();
+    for (final listener in List<void Function()>.of(_listeners)) {
+      listener();
+    }
   }
 
   void _persist() {
@@ -104,37 +117,37 @@ class SatelliteCoordinator {
     if (!_detached) _onEnterSatelliteMode();
   }
 
-  void load(KeyValueStore p) {
-    satQsoOn = p.getBool('satQsoOn') ?? satQsoOn;
-    satName = p.getString('satName') ?? satName;
-    satPassIndex = p.getInt('satPassIndex') ?? satPassIndex;
-    satTleText = p.getString('satTleText') ?? satTleText;
-    satCustomTles = p.getStringList('satCustomTles') ?? satCustomTles;
-    satSyncedAt = p.getString('satSyncedAt') ?? satSyncedAt;
-    satelliteMode = p.getBool('satelliteMode') ?? satelliteMode;
-    satPath = p.getString('satPath') ?? satPath;
-    satTone = p.getString('satTone') ?? satTone;
-    satUpMhz = p.getDouble('satUpMhz') ?? satUpMhz;
-    satDownMhz = p.getDouble('satDownMhz') ?? satDownMhz;
-    satFavorites = p.getStringList('satFavorites') ?? satFavorites;
-    satAutoDoppler = p.getBool('satAutoDoppler') ?? satAutoDoppler;
+  void applySettings(SatelliteSettings settings) {
+    satQsoOn = settings.qsoOn;
+    satName = settings.name;
+    satPassIndex = settings.passIndex;
+    satTleText = settings.tleText;
+    satCustomTles = settings.customTles;
+    satSyncedAt = settings.syncedAt;
+    satelliteMode = settings.mode;
+    satPath = settings.path;
+    satTone = settings.tone;
+    satUpMhz = settings.upMhz;
+    satDownMhz = settings.downMhz;
+    satFavorites = settings.favorites;
+    satAutoDoppler = settings.autoDoppler;
   }
 
-  Future<void> save(KeyValueStore p) async {
-    await p.setBool('satQsoOn', satQsoOn);
-    await p.setString('satName', satName);
-    await p.setInt('satPassIndex', satPassIndex);
-    await p.setString('satTleText', satTleText);
-    await p.setStringList('satCustomTles', satCustomTles);
-    await p.setString('satSyncedAt', satSyncedAt);
-    await p.setBool('satelliteMode', satelliteMode);
-    await p.setString('satPath', satPath);
-    await p.setString('satTone', satTone);
-    await p.setDouble('satUpMhz', satUpMhz);
-    await p.setDouble('satDownMhz', satDownMhz);
-    await p.setStringList('satFavorites', satFavorites);
-    await p.setBool('satAutoDoppler', satAutoDoppler);
-  }
+  SatelliteSettings get settings => SatelliteSettings(
+        qsoOn: satQsoOn,
+        name: satName,
+        passIndex: satPassIndex,
+        tleText: satTleText,
+        customTles: satCustomTles,
+        syncedAt: satSyncedAt,
+        mode: satelliteMode,
+        path: satPath,
+        tone: satTone,
+        upMhz: satUpMhz,
+        downMhz: satDownMhz,
+        favorites: satFavorites,
+        autoDoppler: satAutoDoppler,
+      );
 
   void reset() {
     satQsoOn = false;

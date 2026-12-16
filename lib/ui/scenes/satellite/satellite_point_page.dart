@@ -3,18 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 
+import 'package:provider/provider.dart';
+
 import 'satellite_compass.dart';
 
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../data/platform/motion_service.dart';
 import '../../../model/satellite.dart';
 import '../../../domain/satellite/orbit.dart';
+import 'satellite_view_model.dart';
 
 class SatellitePointPage extends StatefulWidget {
-  final AppState state;
-  const SatellitePointPage({super.key, required this.state});
+  const SatellitePointPage({super.key});
 
   @override
   State<SatellitePointPage> createState() => _SatellitePointPageState();
@@ -32,8 +33,6 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
   double? _trailLat;
   double? _trailLng;
   List<SkyPoint> _trail = const [];
-
-  AppState get st => widget.state;
 
   @override
   void initState() {
@@ -77,9 +76,11 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final tle = st.satSelected;
-    final lat = st.myLat;
-    final lng = st.myLng;
+    final vm = context.watch<SatelliteViewModel>();
+    final sat = vm.state;
+    final tle = sat.selected;
+    final lat = vm.latitude;
+    final lng = vm.longitude;
     if (tle == null || lat == null || lng == null) {
       return Scaffold(
         appBar: AppBar(title: Text(s.satPoint)),
@@ -91,7 +92,7 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
     final above = look.elevationDeg >= 0;
     final heading = _hasCompass ? _heading : 0.0;
     final rel = _relative(look.azimuthDeg, heading);
-    final pass = st.satPickedPass;
+    final pass = sat.pickedPass;
     final altKm = subPoint(tle, now).altKm;
 
     if (pass != null &&
@@ -112,7 +113,7 @@ class _SatellitePointPageState extends State<SatellitePointPage> {
       backgroundColor: C.bg,
       appBar: AppBar(
         backgroundColor: C.bg,
-        title: Text('${s.satPoint} · ${st.satName}'),
+        title: Text('${s.satPoint} · ${sat.name}'),
       ),
       body: SafeArea(
         child: Column(

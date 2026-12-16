@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'sat_passes_page.dart';
 
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/satellite.dart';
+import 'satellite_view_model.dart';
 
 class SatellitesPage extends StatefulWidget {
-  final AppState state;
-  const SatellitesPage({super.key, required this.state});
+  const SatellitesPage({super.key});
 
   @override
   State<SatellitesPage> createState() => _SatellitesPageState();
 }
 
 class _SatellitesPageState extends State<SatellitesPage> {
-  AppState get st => widget.state;
   final TextEditingController _search = TextEditingController();
   bool _onlyFav = false;
   String _q = '';
@@ -29,7 +28,7 @@ class _SatellitesPageState extends State<SatellitesPage> {
 
   Future<void> _sync() async {
     final s = S.of(context);
-    final ok = await st.syncSatEphemeris();
+    final ok = await context.read<SatelliteViewModel>().syncEphemeris();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -37,20 +36,20 @@ class _SatellitesPageState extends State<SatellitesPage> {
         behavior: SnackBarBehavior.floating,
       ),
     );
-    setState(() {});
   }
 
   void _favAprs(S s) {
+    final vm = context.read<SatelliteViewModel>();
     var n = 0;
-    for (final t in st.satTles) {
+    for (final t in vm.state.tles) {
       final upper = t.name.toUpperCase();
       final aprs = upper.contains('ISS') ||
           upper.contains('NO-84') ||
           upper.contains('PSAT') ||
           upper.contains('PCSAT');
       if (!aprs) continue;
-      if (!st.isSatFavorite(t.name)) {
-        st.toggleSatFavorite(t.name);
+      if (!vm.state.isFavorite(t.name)) {
+        vm.toggleFavorite(t.name);
         n++;
       }
     }
@@ -60,19 +59,18 @@ class _SatellitesPageState extends State<SatellitesPage> {
         behavior: SnackBarBehavior.floating,
       ),
     );
-    setState(() {});
   }
 
-  List<Tle> _visible() {
+  List<Tle> _visible(SatelliteState sat) {
     final q = _q.trim().toUpperCase();
     final list = <Tle>[
-      for (final t in st.satTles)
+      for (final t in sat.tles)
         if (q.isEmpty || t.name.toUpperCase().contains(q))
-          if (!_onlyFav || st.isSatFavorite(t.name)) t,
+          if (!_onlyFav || sat.isFavorite(t.name)) t,
     ];
     list.sort((a, b) {
-      final fa = st.isSatFavorite(a.name) ? 0 : 1;
-      final fb = st.isSatFavorite(b.name) ? 0 : 1;
+      final fa = sat.isFavorite(a.name) ? 0 : 1;
+      final fb = sat.isFavorite(b.name) ? 0 : 1;
       if (fa != fb) return fa - fb;
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
@@ -82,8 +80,9 @@ class _SatellitesPageState extends State<SatellitesPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final list = _visible();
-    final favCount = st.satFavorites.length;
+    final sat = context.watch<SatelliteViewModel>().state;
+    final list = _visible(sat);
+    final favCount = sat.favorites.length;
     return Scaffold(
       backgroundColor: C.bg,
       appBar: AppBar(
@@ -92,8 +91,8 @@ class _SatellitesPageState extends State<SatellitesPage> {
         actions: [
           IconButton(
             tooltip: s.satSync,
-            onPressed: st.satSyncing ? null : _sync,
-            icon: st.satSyncing
+            onPressed: sat.syncing ? null : _sync,
+            icon: sat.syncing
                 ? const SizedBox(
                     width: 16,
                     height: 16,
@@ -105,7 +104,7 @@ class _SatellitesPageState extends State<SatellitesPage> {
             tooltip: s.satPasses,
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => SatPassesPage(state: st)),
+              MaterialPageRoute(builder: (_) => const SatPassesPage()),
             ),
             icon: Icon(Icons.format_list_bulleted_rounded, color: C.slate),
           ),
@@ -209,7 +208,7 @@ class _SatellitesPageState extends State<SatellitesPage> {
               ),
             ),
             Expanded(
-              child: st.satTles.isEmpty
+              child: sat.tles.isEmpty
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -224,7 +223,7 @@ class _SatellitesPageState extends State<SatellitesPage> {
                                 style: ts(12, c: C.grey)),
                             const SizedBox(height: 8),
                             FilledButton(
-                              onPressed: st.satSyncing ? null : _sync,
+                              onPressed: sat.syncing ? null : _sync,
                               style: FilledButton.styleFrom(
                                   backgroundColor: C.blue),
                               child: Text(s.satSync, style: ts(12.5)),
@@ -244,7 +243,7 @@ class _SatellitesPageState extends State<SatellitesPage> {
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
                           itemCount: list.length,
                           itemBuilder: (context, i) =>
-                              _row(context, s, list[i]),
+                              _row(context, s, sat, list[i]),
                         ),
             ),
           ],
@@ -253,10 +252,10 @@ class _SatellitesPageState extends State<SatellitesPage> {
     );
   }
 
-  Widget _row(BuildContext context, S s, Tle t) {
-    final fav = st.isSatFavorite(t.name);
-    final selected = normalizeSatName(t.name) == st.satName;
-    final custom = st.satIsCustom(t.name);
+  Widget _row(BuildContext context, S s, SatelliteState sat, Tle t) {
+    final fav = sat.isFavorite(t.name);
+    final selected = normalizeSatName(t.name) == sat.name;
+    final custom = sat.isCustom(t.name);
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
@@ -271,10 +270,8 @@ class _SatellitesPageState extends State<SatellitesPage> {
         children: [
           IconButton(
             tooltip: s.satFavorites,
-            onPressed: () {
-              st.toggleSatFavorite(t.name);
-              setState(() {});
-            },
+            onPressed: () =>
+                context.read<SatelliteViewModel>().toggleFavorite(t.name),
             icon: Icon(
               fav ? Icons.star_rounded : Icons.star_border_rounded,
               size: 20,
@@ -284,7 +281,7 @@ class _SatellitesPageState extends State<SatellitesPage> {
           Expanded(
             child: InkWell(
               onTap: () {
-                st.setSatName(t.name);
+                context.read<SatelliteViewModel>().setName(t.name);
                 Navigator.of(context).pop();
               },
               child: Padding(
