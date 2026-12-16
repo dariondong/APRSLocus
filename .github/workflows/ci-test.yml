@@ -76,6 +76,15 @@ jobs:
       - name: Check widget members
         run: python3 tool/check_widget_members.py
 
+      # 层依赖：UI 层与 domain 层不得直接依赖上帝对象 AppState（lib/state.dart）。
+      # 迁移期白名单见 tool/layer_rules_allow.txt，只减不增。
+      - name: Check layer rules
+        run: python3 tool/check_layer_rules.py
+
+      # 源码零手写注释：注释只允许作为 ignore: 等指令存在。
+      - name: Check Dart comments
+        run: python3 tool/check_dart_comments.py
+
       # `const Padding(... color: C.blue)` 会报 invalid_constant（C 的字段是非常量）。
       # 仓库里早就踩过（station_detail.dart 留着注释），我写 2.0 连接按钮时又踩了
       # 一次。这种判据完全确定，本机几秒可查，没必要再等一轮 CI。
@@ -284,6 +293,11 @@ jobs:
       # 「连上就自动把位置发出去」，正是用户要求去掉的行为，所以钉在 CI。
       - name: Test manual report confirmation
         run: flutter test test/report_confirm_test.dart
+
+      # 通知拓扑：persist() 不再顺带通知；每个 setter 一次状态变更只广播一次。
+      # 双发会让全树监听点多重建一次，少发会让 UI 不刷新 —— 两者编译/analyze 都不报。
+      - name: Test notify once per setter
+        run: flutter test test/notify_once_test.dart
 
       # 「打开软件时」三档（2026-10-20）：默认不做操作、自动连接不放行上报、
       # 自动上报要过单独同意。错了同样编译能过、analyze 全绿，只会表现成

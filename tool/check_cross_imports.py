@@ -44,6 +44,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.path.join(ROOT, 'lib')
 
 # 名字 → (定义它的文件, 用法形状)。形状见模块说明第 2 条。
+# 定义文件写 '*' 表示「在 lib/ 下任意位置」：AppState 正在溶解，定义会随迁移移动，
+# 但「用了它就必须导入定义它的那个文件」这条判据保持不变。
 NAMES = {
     'C': ('ui/theme/theme.dart', r'\bC\.'),
     'ts': ('ui/theme/theme.dart', r'\bts\s*\('),
@@ -85,8 +87,8 @@ NAMES = {
     'ImmersiveMapPage': ('ui/scenes/map/immersive_page.dart', r'\bImmersiveMapPage\s*\('),
     'ConnectionSettingsPage': ('ui/scenes/settings/settings_pages.dart', r'\bConnectionSettingsPage\s*\('),
     'DeviceSettingsPage': ('ui/scenes/settings/settings_pages.dart', r'\bDeviceSettingsPage\s*\('),
-    'AppState': ('state.dart', r'\bAppState\b'),
-    'BeaconPhase': ('state.dart', r'\bBeaconPhase\.'),
+    'AppState': ('*', r'\bAppState\b'),
+    'BeaconPhase': ('*', r'\bBeaconPhase\.'),
     'Station': ('model/station.dart', r'\bStation\b'),
 }
 
@@ -119,15 +121,37 @@ def defined_in(path, name):
     return any(re.search(p % re.escape(name), text, re.M) for p in pats)
 
 
+def all_lib_dart_files():
+    found = []
+    for base, _dirs, files in os.walk(LIB):
+        for fn in sorted(files):
+            if fn.endswith('.dart'):
+                found.append(os.path.relpath(os.path.join(base, fn), LIB).replace(os.sep, '/'))
+    return found
+
+
 def main() -> int:
     # ① 先验证表格自身，避免表格腐烂后给出错误结论
     stale = []
+    defining = {}
+    lib_files = None
     for name, (rel, _pat) in NAMES.items():
+        if rel == '*':
+            if lib_files is None:
+                lib_files = all_lib_dart_files()
+            hits = [f for f in lib_files
+                    if defined_in(os.path.join(LIB, f), name)]
+            if not hits:
+                stale.append((name, 'lib/**', 'lib/ 下找不到定义'))
+            defining[name] = set(hits)
+            continue
         path = os.path.join(LIB, rel)
         if not os.path.exists(path):
             stale.append((name, rel, '文件不存在'))
         elif not defined_in(path, name):
             stale.append((name, rel, '该文件里找不到定义'))
+        else:
+            defining[name] = {rel}
     if stale:
         print('检查表已过期（表里的名字与代码对不上）——请先修表，'
               '否则本检查的结论不可信：')
@@ -149,7 +173,8 @@ def main() -> int:
             code = strip_code(text)
             for name, (rel_def, pat) in NAMES.items():
                 # 定义文件自己用它，不需要导入自己
-                if rel == 'lib/' + rel_def:
+                defs = defining[name]
+                if any(rel == 'lib/' + d for d in defs):
                     continue
                 if not re.search(pat, code):
                     continue
@@ -157,7 +182,7 @@ def main() -> int:
                 # theme_text.dart 就是 `import 'widgets.dart' show S;`，
                 # 只认裸 import 会把它误报成漏导入 —— 这是本检查遇到的最后一个
                 # 假失败，记在这儿免得下次又把组合子形式当漏导入。
-                target = os.path.normpath(os.path.join('lib', rel_def))
+                targets = {os.path.normpath(os.path.join('lib', d)) for d in defs}
                 found = False
                 for m in re.finditer(r"^\s*import\s+['\"]([^'\"]+)['\"]", text, re.M):
                     uri = m.group(1)
@@ -167,12 +192,12 @@ def main() -> int:
                         continue
                     else:
                         resolved = os.path.normpath(os.path.join(os.path.dirname(rel), uri))
-                    if resolved == target:
+                    if resolved in targets:
                         found = True
                         break
                 if found:
                     continue
-                problems.append((rel, name, rel_def))
+                problems.append((rel, name, sorted(defs)[0]))
 
     if not problems:
         print('cross imports ok: 跨层名字都用到了定义它们的文件，且已导入')

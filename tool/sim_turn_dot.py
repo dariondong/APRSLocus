@@ -39,6 +39,8 @@ import random
 import re
 import sys
 
+from needle_helpers import lib_text
+
 # ───────── 与 lib/turn_dot.dart 的 TurnDotDetector 逐行对应 ─────────
 # --check 会拿这些值与 Dart 源码比对，两处必须同步改。
 DART_CONSTS = [
@@ -347,14 +349,14 @@ def check_dart_consts():
             continue
         if abs(float(m.group(1)) - float(val)) > 1e-9:
             bad.append('%s: Dart=%s 仿真=%s' % (name, m.group(1), val))
-    st = io.open(os.path.join(root, 'lib', 'state.dart'), encoding='utf-8').read()
+    st = lib_text()
     for needle, why in (
         ('TurnDotDetector', '状态层没有用 TurnDotDetector —— 算法没接线'),
         ('_turnDot.onCourse', '没有把 1Hz 航向喂进检测器 —— 这道门等于没上'),
         ('_turnDot.markSent', '发送后没有复位检测器 —— 基准航向会一直是旧的'),
     ):
         if needle not in st:
-            bad.append('lib/state.dart 里找不到 `%s`：%s' % (needle, why))
+            bad.append('lib/ 下找不到 `%s`：%s' % (needle, why))
     return bad
 
 

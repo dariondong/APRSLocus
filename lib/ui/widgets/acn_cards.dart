@@ -75,7 +75,10 @@ class _AcnCardsState extends State<AcnCards> {
         st.acnAccount != _origAccount ||
         st.acnPassword != _origPassword;
     if (dirty == _dirty) return;
-    if (dirty) st.persist();
+    if (dirty) {
+      st.persist();
+      st.notifyChanged();
+    }
     setState(() => _dirty = dirty);
   }
 
@@ -144,6 +147,7 @@ class _AcnCardsState extends State<AcnCards> {
           st.acnHttpPort = n;
           st.dropSyncSessionIfMoved(st.acnServer, _origHttpPort);
           st.persist();
+          st.notifyChanged();
         }),
         SettingsInput(s.passcode, _passcode,
             hint: s.acnPasscodeHint,

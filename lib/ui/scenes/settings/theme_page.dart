@@ -56,6 +56,7 @@ class _ThemePageState extends State<ThemePage> {
     if (d != null && d != st.darkMode) st.darkMode = d;
     st.applySavedTheme();
     st.persist();
+    st.notifyChanged();
     setState(() {});
   }
 

@@ -27,6 +27,8 @@ import os
 import re
 import sys
 
+from needle_helpers import lib_text
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -38,8 +40,10 @@ def main() -> int:
     errors = []
 
     def need(rel, needle, why):
-        if needle not in read(rel):
-            errors.append(f'{rel} 里找不到 `{needle}` —— {why}')
+        hay = lib_text() if rel == 'lib/state.dart' else read(rel)
+        if needle not in hay:
+            where = 'lib/ 下（迁移期位置无关）' if rel == 'lib/state.dart' else rel
+            errors.append(f'{where} 里找不到 `{needle}` —— {why}')
 
     def codes_only(text):
         """剔掉整行注释：本仓库的注释会**提到**被禁的名字来解释为什么不用它。"""
@@ -79,7 +83,7 @@ def main() -> int:
         if f'static const double {name}' not in pq:
             errors.append(f'lib/utils/pos_quality.dart 缺 `{name}` —— '
                           '落点判据少了参照量（详见该文件注释）')
-    st = codes_only(read('lib/state.dart'))
+    st = codes_only(lib_text())
     need('lib/state.dart', 'PosQuality.trackMaxGapSec',
          '落点判据里没有「最大间隔」那条 —— 慢速轨迹会明显偏疏')
     need('lib/state.dart', 'keepAlive', '保底落点那段被删了')
@@ -95,10 +99,13 @@ def main() -> int:
     # 的懒惰正则，而那个分支有一千多字符（中间还有嵌套的 if），于是它在那段里
     # 找不到 add 就报了假失败 —— 与 check_frame_cost 里那两条「断言必须断言能编译
     # 的字符串」是同一类教训：判据本身要按结构取，不能按长度猜。
-    src = read('lib/state.dart')
-    idx = src.find('if (connected) {')
-    branch = None
-    if idx >= 0:
+    src = lib_text()
+    branches = []
+    start = 0
+    while True:
+        idx = src.find('if (connected) {', start)
+        if idx < 0:
+            break
         depth = 0
         for i in range(idx + len('if (connected)'), len(src)):
             c = src[i]
@@ -107,13 +114,14 @@ def main() -> int:
             elif c == '}':
                 depth -= 1
                 if depth == 0:
-                    branch = src[idx:i]
+                    branches.append(src[idx:i])
                     break
-    if branch is None:
-        errors.append('lib/state.dart 里找不到 `if (connected) {` 分支 —— '
+        start = idx + 1
+    if not branches:
+        errors.append('lib/ 里找不到 `if (connected) {` 分支 —— '
                       '信标是否「真的发出去」的判据无从确认')
-    elif 'beaconMarks.add' not in branch:
-        errors.append('lib/state.dart 的 connected 分支里没有记信标点 —— '
+    elif not any('beaconMarks.add' in b for b in branches):
+        errors.append('lib/ 的 connected 分支里没有记信标点 —— '
                       '未连接时只是本地记录，不该算「发送到服务器的点」')
     mp = codes_only(read('lib/ui/scenes/map/map_page.dart'))
     need('lib/ui/scenes/map/map_page.dart', '_BeaconMarkPainter',
@@ -131,7 +139,7 @@ def main() -> int:
         errors.append('lib/state.dart 的上报判据不是「定时 **或** 距离 **或** 转弯」'
                       '—— 少了某一条，对应的场景就补不到点')
     for field in ("'minDistM': minDistM", "minDistM: ((j['minDistM'] as num?)"):
-        if field not in read('lib/state.dart'):
+        if field not in lib_text():
             errors.append(f'SmartBeaconTier 的 minDistM 没有落盘/读回（缺 `{field}`）—— '
                           '重启后用户的设置会丢')
 
@@ -185,7 +193,7 @@ def main() -> int:
                       '手机 GPS 与佳明两条路径都要喂，否则那条路径下转弯打点静默失效')
     for field in ("'minTurnDeg': minTurnDeg",
                   "minTurnDeg: ((j['minTurnDeg'] as num?)"):
-        if field not in read('lib/state.dart'):
+        if field not in lib_text():
             errors.append(f'SmartBeaconTier 的 minTurnDeg 没有落盘/读回（缺 `{field}`）')
     need('lib/ui/scenes/settings/settings_pages.dart', 'tnCtrl',
          '设置页没有转弯打点的输入框 —— 功能不可配置')

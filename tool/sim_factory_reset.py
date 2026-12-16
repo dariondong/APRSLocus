@@ -31,6 +31,8 @@
 import io
 import os
 import sys
+
+from needle_helpers import lib_text
 from datetime import datetime, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -68,7 +70,7 @@ def _marker_check():
     """校验 Dart 仍满足本改版的判据；返回错误列表（空 = 通过）。"""
     errs = []
     pages = read('lib/ui/scenes/settings/settings_pages.dart')
-    state = read('lib/state.dart')
+    state = lib_text()
     widgets = read('lib/ui/widgets/settings_widgets.dart')
     theme = read('lib/domain/theme/theme_controller.dart')
     ach = read('lib/data/sources/achievements_store.dart')
@@ -99,24 +101,24 @@ def _marker_check():
     if 'final days = st.stationRetentionDays;' in pages:
         errs.append('lib/ui/scenes/settings/settings_pages.dart 手动清理仍复用 stationRetentionDays')
     need(state, '按指定天数预览的可数接口', 'int prunableStationCountFor(int days)',
-         'lib/state.dart')
+         'lib/ 下（迁移期位置无关）')
 
     # ── 3. 恢复出厂（清全部数据与设置 + 重跑 OOBE）──
-    need(state, '恢复出厂方法', 'Future<void> factoryReset()', 'lib/state.dart')
-    need(state, '清空磁盘偏好', 'await p.clear();', 'lib/state.dart')
-    need(state, '清呼号', "myCall = 'BV2AAA';", 'lib/state.dart')
+    need(state, '恢复出厂方法', 'Future<void> factoryReset()', 'lib/ 下（迁移期位置无关）')
+    need(state, '清空磁盘偏好', 'await p.clear();', 'lib/ 下（迁移期位置无关）')
+    need(state, '清呼号', "myCall = 'BV2AAA';", 'lib/ 下（迁移期位置无关）')
     need(state, '复位服务器地址为空',
-         "aprs.server = '';", 'lib/state.dart')
-    need(state, '复位主题包', 'ThemeController.instance.saveTo(p);', 'lib/state.dart')
+         "aprs.server = '';", 'lib/ 下（迁移期位置无关）')
+    need(state, '复位主题包', 'ThemeController.instance.saveTo(p);', 'lib/ 下（迁移期位置无关）')
     need(state, '复位成就内存态',
-         'AchievementCenter.instance.resetToDefaults();', 'lib/state.dart')
+         'AchievementCenter.instance.resetToDefaults();', 'lib/ 下（迁移期位置无关）')
     need(state, '复位翻译内存态',
-         'TranslateService.instance.resetToDefaults();', 'lib/state.dart')
-    need(state, '复位已读荣誉', 'await resetHonorSeen();', 'lib/state.dart')
-    need(state, '进入首次引导', 'oobeDone = false;', 'lib/state.dart')
-    need(state, '重建导航栈', 'reloadTick++;', 'lib/state.dart')
+         'TranslateService.instance.resetToDefaults();', 'lib/ 下（迁移期位置无关）')
+    need(state, '复位已读荣誉', 'await resetHonorSeen();', 'lib/ 下（迁移期位置无关）')
+    need(state, '进入首次引导', 'oobeDone = false;', 'lib/ 下（迁移期位置无关）')
+    need(state, '重建导航栈', 'reloadTick++;', 'lib/ 下（迁移期位置无关）')
     need(state, '先清磁盘再写回默认主题', 'await p.clear();\n      await ThemeController.instance.saveTo(p);',
-         'lib/state.dart')
+         'lib/ 下（迁移期位置无关）')
 
     # 各单例提供 resetToDefaults()
     need(theme, '主题单例复位方法', 'void resetToDefaults()', 'lib/domain/theme/theme_controller.dart')

@@ -28,6 +28,8 @@ CONNECT —— 等于每 15s 把错误文本又续一次。
 import io
 import os
 import sys
+
+from needle_helpers import lib_text
 from datetime import datetime, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -82,14 +84,13 @@ class Sim:
 
 def _dart_marker_check():
     errs = []
-    base = io.open(os.path.join(ROOT, 'lib', 'net', 'aprs_base.dart'),
+    base = io.open(os.path.join(ROOT, 'lib', 'domain', 'radio', 'aprs', 'aprs_base.dart'),
                    encoding='utf-8').read()
-    io_ = io.open(os.path.join(ROOT, 'lib', 'net', 'aprs_io.dart'),
+    io_ = io.open(os.path.join(ROOT, 'lib', 'data', 'radio', 'aprs', 'aprs_io.dart'),
                   encoding='utf-8').read()
-    web = io.open(os.path.join(ROOT, 'lib', 'net', 'aprs_web.dart'),
+    web = io.open(os.path.join(ROOT, 'lib', 'data', 'radio', 'aprs', 'aprs_web.dart'),
                   encoding='utf-8').read()
-    state = io.open(os.path.join(ROOT, 'lib', 'state.dart'),
-                    encoding='utf-8').read()
+    state = lib_text()
 
     need = [
         (base, '连接器 send 回传成败', 'bool send(String raw);'),

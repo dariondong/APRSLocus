@@ -37,6 +37,8 @@
 """
 import io
 import os
+
+from needle_helpers import lib_text
 import re
 import sys
 
@@ -111,15 +113,15 @@ def main() -> int:
                       '—— 缩放/轨迹那一列按钮只有图标能点')
 
     # ── ② 跨页请求：外壳要接「在地图查看 / 在地图选点」 ──
-    need('lib/ui/scenes/home/home_shell.dart', 'st.mapFocusSeq != _lastFocusSeq',
+    need('lib/ui/scenes/home/home_shell.dart', 'mapFocusSeq != _lastFocusSeq',
          '外壳没接「在地图查看」—— 点完还停在原来那页（用户报的「点了没反应」）')
-    need('lib/ui/scenes/home/home_shell.dart', 'st.pickSeq != _lastPickSeq',
+    need('lib/ui/scenes/home/home_shell.dart', 'pickSeq != _lastPickSeq',
          '外壳没接「在地图选点」—— 选点后不会切回地图')
     need('lib/ui/scenes/home/home_shell.dart', '_select(0)',
          '外壳接是接了，但没有切回地图页')
     # 必须在「显示值没变就 return」之前处理：这些请求不改变外壳显示的值
     so = read('lib/ui/scenes/home/home_shell.dart')
-    k = so.find('st.mapFocusSeq != _lastFocusSeq')
+    k = so.find('mapFocusSeq != _lastFocusSeq')
     k2 = so.find("if (key == _stateKey) return;")
     if k > 0 and k2 > 0 and k > k2:
         errors.append('lib/ui/scenes/home/home_shell.dart 的跨页请求处理写在了 '
@@ -127,19 +129,18 @@ def main() -> int:
                       '它不改变外壳显示的值，会被那行提前返回吃掉，等于没写')
 
     # ── ③ 会话页请求展开 ──
-    need('lib/state.dart', 'void requestSheetExpand()',
-         '没有「请求展开面板」这个跨页请求')
-    need('lib/ui/scenes/home/home_shell.dart', 'st.sheetExpandSeq != _lastExpandSeq',
+    if 'void requestSheetExpand()' not in lib_text():
+        errors.append('lib/ 下没有「请求展开面板」这个跨页请求（void requestSheetExpand()）')
+    need('lib/ui/scenes/home/home_shell.dart', 'sheetExpandSeq != _lastExpandSeq',
          '外壳没接「展开面板」的请求 —— 会话页的输入框仍然藏在裁切线之下')
-    need('lib/ui/scenes/messages/messages_page.dart', 'widget.state.requestSheetExpand()',
+    need('lib/ui/scenes/messages/messages_page.dart', 'requestSheetExpand()',
          '会话页没有请求展开 —— 输入框在半屏档下看不见')
 
     # ── ④ 未连接横幅 ──
-    need('lib/ui/scenes/home/home_shell.dart', 'bool _showLinkBanner(AppState st)',
-         '没有未连接横幅的判定')
-    need('lib/ui/scenes/home/home_shell.dart', '_linkBanner(widget.state)', '未连接横幅没有接线', count=2)
+    need('lib/ui/scenes/home/home_shell.dart', '_showLinkBanner(', '没有未连接横幅的判定', count=3)
+    need('lib/ui/scenes/home/home_shell.dart', '_linkBanner(', '未连接横幅没有接线', count=3)
     sl = read('lib/ui/scenes/home/home_shell.dart')
-    b = sl.find('bool _showLinkBanner(AppState st) =>')
+    b = sl.find('bool _showLinkBanner(')
     if b < 0:
         errors.append('lib/ui/scenes/home/home_shell.dart 找不到 `_showLinkBanner` 的定义')
     else:

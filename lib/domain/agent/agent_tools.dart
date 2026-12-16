@@ -1543,6 +1543,7 @@ Future<AgentToolOutcome> executeAgentTool(
         }
         if (changed.isEmpty) return _err('No fields provided.');
         st.persist();
+        st.notifyChanged();
         return AgentToolOutcome(
             'Updated station identity: ${changed.join(', ')}',
             note: 'set_nickname ${changed.join(', ')}');
@@ -1970,6 +1971,7 @@ Future<AgentToolOutcome> executeAgentTool(
           st.aprs.port = port;
         }
         st.persist();
+        st.notifyChanged();
         return AgentToolOutcome(
           'Server set to ${st.aprs.server}:${st.aprs.port} (not connected yet).',
           note: 'set_connection_server ${st.aprs.server}:${st.aprs.port}',

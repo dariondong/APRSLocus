@@ -26,6 +26,8 @@ import io
 import os
 import sys
 
+from needle_helpers import lib_text
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KT = 'android/app/src/main/kotlin/com/aprslocus/aprslocus'
 
@@ -34,14 +36,13 @@ def read(rel):
     return io.open(os.path.join(ROOT, rel), encoding='utf-8').read()
 
 
-def code_only(rel):
+def strip_code(src):
     """剥掉注释与字符串字面量，只留代码。
 
     ⚠ 这一步不能省：本仓库的注释会**提到**被禁的东西来解释「为什么不用它」
     （BleHrManager 里就写着「绝不调用 startDiscovery」「不调用 adapter.disable」），
     对全文做「必须没有」检查会把说明文字当成违规 —— 一屏假失败，比没有检查更坏。
     """
-    src = read(rel)
     out = []
     i, n = 0, len(src)
     while i < n:
@@ -71,13 +72,19 @@ def code_only(rel):
     return ''.join(out)
 
 
+def code_only(rel):
+    return strip_code(read(rel))
+
+
 def main() -> int:
     errors = []
 
     def need(rel, needle, why):
         try:
-            if needle not in read(rel):
-                errors.append(f'{rel} 里找不到 `{needle}` —— {why}')
+            hay = lib_text() if rel == 'lib/state.dart' else read(rel)
+            if needle not in hay:
+                where = 'lib/ 下（迁移期位置无关）' if rel == 'lib/state.dart' else rel
+                errors.append(f'{where} 里找不到 `{needle}` —— {why}')
         except IOError:
             errors.append(f'{rel} 打不开（文件被改名/删了？）—— {why}')
 
@@ -157,12 +164,16 @@ def main() -> int:
                       '用户点了分享却既没有提示也没有日志')
 
     # ── ④ Dart：心率与信标 ──
-    st = read('lib/state.dart')
+    st = lib_text()
     # 佳明接管期间必须补齐的两件事，**限定在 _onGarminPoint 函数体内**查：
     # 全文件搜索会被 GPS 那条路径里的同名调用满足（`TrackLogStore.instance.record(`
     # 两边都有），于是「佳明不写台账」这种缺陷永远抓不到 —— 回归样本当场证明过。
-    gseg = st[st.find('void _onGarminPoint'):]
-    gseg = gseg[:gseg.find('\n  void _onSharedIncoming')]
+    gi = st.find('void _onGarminPoint')
+    gseg = ''
+    if gi >= 0:
+        gseg = st[gi:]
+        ge = gseg.find('\n  void _onSharedIncoming')
+        gseg = gseg[:ge] if ge > 0 else gseg[:6000]
     if not gseg:
         errors.append('lib/state.dart 里找不到 _onGarminPoint 的函数体 —— 检查器自己失效')
     if 'TrackLogStore.instance.record(' not in gseg:
@@ -178,19 +189,19 @@ def main() -> int:
     # 所以**每个来源都必须往它同步**。曾经漏掉 BLE 这一处：设置页显示「已连接、128 bpm」
     # （那张卡直接读 bleHr.bpm），而主屏幕的心率胶囊一直不出现、信标也不带 HR=。
     # 判据：`bleHr.onChanged` 处理函数体内必须出现 `myHr =`。
-    _i = read('lib/state.dart').find('bleHr.onChanged = () {')
+    _i = st.find('bleHr.onChanged = () {')
     if _i < 0:
         errors.append('找不到 bleHr.onChanged 的接线')
     else:
-        _blk = read('lib/state.dart')[_i:_i + 1200]
+        _blk = st[_i:_i + 1200]
         _end = _blk.find('};')
         _blk = _blk[:_end] if _end > 0 else _blk
         if 'myHr =' not in _blk:
             errors.append('bleHr.onChanged 里没有把读数同步到 myHr —— '
                           '设置页会显示已连接/有读数，而主屏幕心率胶囊与信标 HR= 都拿不到值')
     need('lib/state.dart', "'HR=$myHr'", '信标备注里没有 HR=nn（需求：信标附带心率）')
-    if 'HR=0' in code_only('lib/state.dart'):
-        errors.append('lib/state.dart 里出现了 HR=0 —— 没有读数时应该**不发** HR，'
+    if 'HR=0' in strip_code(lib_text()):
+        errors.append('lib/ 里出现了 HR=0 —— 没有读数时应该**不发** HR，'
                       '发 0 会被收端读成「心率 0」而不是「没测」')
     need('lib/ui/widgets/common_widgets.dart', '佳明 LiveTrack',
          'locStatus 新增的状态串没在 widgets.dart 登记 —— 非中文界面会漏出中文')
@@ -245,7 +256,7 @@ def main() -> int:
         errors.append('MainActivity 又出现了按域名过滤（TRACK_HOSTS）—— '
                       '分享失败会重新变成「静默丢弃」，用户与日志都看不到原因')
     # 解析失败必须**可见**（日志 + 回调），而不是静默 return
-    _sh = read('lib/state.dart')
+    _sh = st
     _i = _sh.find('void _onSharedIncoming(String text) {')
     if _i < 0:
         errors.append('找不到 _onSharedIncoming')
@@ -328,7 +339,7 @@ def main() -> int:
          '缺少 beaconGarminNext 文案 —— 横杠上的「佳明 · 倒计时 · 心率」拼不出来')
     # 粗定位点绝不许覆盖「佳明给的位置」：那一刻横杠显示的是正常倒计时，
     # 用户完全看不出正在发一个偏几百米的坐标。
-    if 'if (coarse && garmin.on) return;' not in read('lib/state.dart'):
+    if 'if (coarse && garmin.on) return;' not in st:
         errors.append('粗定位点没有被拦住去覆盖佳明的位置 —— 佳明断流后，'
                       '一个基站质心会在横杠显示「正常倒计时」的情况下被上报出去')
 
@@ -336,8 +347,8 @@ def main() -> int:
     # 用户问过「手动上报…没有附带心率？」—— 当时确实带了（共用同一处），但这类
     # 「两条路径各拼一份报文」的写法一旦分叉，就会变成「手动发的不带备注」这种
     # 只有真机才发现的缺陷。这里把它钉住。
-    if read('lib/state.dart').count('AprsFmt.position(') != 1:
-        errors.append('lib/state.dart 里组位置包的地方不止一处 —— 手动/自动上报会分叉，'
+    if st.count('AprsFmt.position(') != 1:
+        errors.append('lib/ 里组位置包的地方不止一处 —— 手动/自动上报会分叉，'
                       '备注与 HR= 可能只在其中一条上')
     need('lib/state.dart', 'void sendBeacon() {\n    _sendBeaconNow(force: true);',
          '手动上报没有走 _sendBeaconNow(force: true) —— 与自动上报不是同一条路径')

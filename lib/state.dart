@@ -1632,12 +1632,14 @@ class AppState extends ChangeNotifier {
   void markGuideSeen(String id) {
     if (!guideSeen.add(id)) return;
     persist();
+    _notify();
   }
 
   void resetGuides() {
     if (guideSeen.isEmpty) return;
     guideSeen.clear();
     persist();
+    _notify();
   }
 
   static const int historyLimit = 8;
@@ -1800,6 +1802,7 @@ class AppState extends ChangeNotifier {
     dataNoticeAccepted = true;
     pendingDataNotice = false;
     persist();
+    _notify();
     unawaited(toggleConnect());
   }
 
@@ -1911,6 +1914,7 @@ class AppState extends ChangeNotifier {
     agentNoticeAccepted = true;
     pendingAgentNotice = false;
     persist();
+    _notify();
     setAgentEnabled(true);
   }
 
@@ -2762,6 +2766,7 @@ class AppState extends ChangeNotifier {
     k10AutoFollow = v;
     k10.stopAutoBeacon();
     persist();
+    _notify();
   }
 
   void setK10AutoIntervalSec(int v) {
@@ -2769,6 +2774,7 @@ class AppState extends ChangeNotifier {
     if (k10AutoIntervalSec == n) return;
     k10AutoIntervalSec = n;
     persist();
+    _notify();
   }
 
   void noteK10Tx(String tnc2, {String kind = 'position', String? info}) {
@@ -3571,7 +3577,7 @@ class AppState extends ChangeNotifier {
     final n = coordFormatName(coordFormatOf(v));
     if (n == coordFormat) return;
     coordFormat = n;
-    notifyListeners();
+    _notify();
     persist();
   }
 
@@ -3580,7 +3586,7 @@ class AppState extends ChangeNotifier {
   void setMapCenterCoord(bool v) {
     if (v == mapCenterCoord) return;
     mapCenterCoord = v;
-    notifyListeners();
+    _notify();
     persist();
   }
 
@@ -3765,6 +3771,7 @@ class AppState extends ChangeNotifier {
     if (n == mapFollowMode) return;
     mapFollowMode = n;
     persist();
+    _notify();
   }
 
   void setThemeColor(String hex) {
@@ -5052,12 +5059,14 @@ class AppState extends ChangeNotifier {
           kMiniItemIds.indexOf(a).compareTo(kMiniItemIds.indexOf(b)));
     }
     persist();
+    _notify();
   }
 
   void setMiniStyle(String v) {
     if (!kMiniStyles.contains(v) || miniStyle == v) return;
     miniStyle = v;
     persist();
+    _notify();
   }
 
   int _miniItemOrder(String id) => kMiniItemIds.indexOf(id);
@@ -5433,16 +5442,12 @@ class AppState extends ChangeNotifier {
   }
 
   void persist() {
-    if (_disposed || _resetting) {
-      _notify();
-      return;
-    }
+    if (_disposed || _resetting) return;
     _persistTimer?.cancel();
     _persistTimer = Timer(const Duration(milliseconds: 100), () {
       _persistTimer = null;
       if (!_disposed) unawaited(persistNow());
     });
-    _notify();
   }
 
   Future<void> persistNow() async {
@@ -6147,6 +6152,7 @@ class AppState extends ChangeNotifier {
   void beaconAutoAnswered() {
     beaconAutoAsked = true;
     persist();
+    _notify();
   }
 
   void setDevMode(bool v) {
@@ -7975,6 +7981,7 @@ class AppState extends ChangeNotifier {
     if (installMarkSent) return false;
     installMarkSent = true;
     persist();
+    _notify();
     _log(LogLevel.info, '连接', '首次上线：单独发一帧注册帧 $text');
     return true;
   }
@@ -8080,6 +8087,10 @@ class AppState extends ChangeNotifier {
       C.perfMode = false;
     }
     persist();
+    _notify();
+  }
+
+  void notifyChanged() {
     _notify();
   }
 

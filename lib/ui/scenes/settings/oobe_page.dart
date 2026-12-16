@@ -125,6 +125,7 @@ class _OobePageState extends State<OobePage> {
       case 4:
         widget.state.mySymbol = _symbol;
         widget.state.persist();
+        widget.state.notifyChanged();
         break;
       case 5:
         _applyFilterCountries();
@@ -212,6 +213,7 @@ class _OobePageState extends State<OobePage> {
       st.aprs.passcode = pass;
     }
     st.persist();
+    st.notifyChanged();
   }
 
   Future<void> _finish() async {

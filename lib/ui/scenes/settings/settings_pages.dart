@@ -221,6 +221,7 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
             if (v.trim().isNotEmpty) {
               st.myCall = v.trim().toUpperCase();
               st.persist();
+              st.notifyChanged();
             }
           }),
           _ssidRow(),
@@ -231,6 +232,7 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
               onChanged: (v) {
             st.myComment = v.trim();
             st.persist();
+            st.notifyChanged();
           }),
           if (widget.full) ...[
             _advancedMenu(context, st),
@@ -585,6 +587,7 @@ class _StationSettingsPageState extends State<StationSettingsPage> {
       onTap: () {
         st.mySymbol = s.$1;
         st.persist();
+        st.notifyChanged();
         Navigator.pop(ctx);
       },
       child: AnimatedContainer(
@@ -3800,6 +3803,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             onSelectionChanged: (s) {
               st.coordDatum = s.first;
               st.persist();
+              st.notifyChanged();
             },
             style: ButtonStyle(
               visualDensity: VisualDensity.compact,

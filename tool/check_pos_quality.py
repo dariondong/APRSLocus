@@ -25,6 +25,8 @@ import os
 import re
 import sys
 
+from needle_helpers import lib_text
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -36,14 +38,18 @@ def main() -> int:
     errors = []
 
     def need(rel, needle, why):
-        if needle not in read(rel):
-            errors.append(f'{rel} 里找不到 `{needle}` —— {why}')
+        hay = lib_text() if rel == 'lib/state.dart' else read(rel)
+        if needle not in hay:
+            where = 'lib/ 下（迁移期位置无关）' if rel == 'lib/state.dart' else rel
+            errors.append(f'{where} 里找不到 `{needle}` —— {why}')
 
     def forbid(rel, needle, why):
-        if needle in read(rel):
-            errors.append(f'{rel} 里出现了 `{needle}` —— {why}')
+        hay = lib_text() if rel == 'lib/state.dart' else read(rel)
+        if needle in hay:
+            where = 'lib/ 下（迁移期位置无关）' if rel == 'lib/state.dart' else rel
+            errors.append(f'{where} 里出现了 `{needle}` —— {why}')
 
-    state = read('lib/state.dart')
+    state = lib_text()
     map_page = read('lib/ui/scenes/map/map_page.dart')
 
     # ═══════════ ① 自己的位置：必须接线完整 ═══════════
@@ -364,10 +370,17 @@ def main() -> int:
     if n_reset < 3:
         errors.append(f'_resetSelfFix() 只被调用 {n_reset} 次 —— 停止定位 / '
                       f'切模拟位置 / 清空数据三处都要复位（要 ≥3）')
-    i = state.find('void clearAllData() {')
-    if i < 0:
-        errors.append('找不到 clearAllData()')
-    elif 'myTrack.clear();' not in state[i:i + 400]:
+    clear_ok = False
+    _pos = 0
+    while True:
+        i = state.find('void clearAllData() {', _pos)
+        if i < 0:
+            break
+        if 'myTrack.clear();' in state[i:i + 400]:
+            clear_ok = True
+            break
+        _pos = i + 1
+    if not clear_ok:
         errors.append('clearAllData() 没清 myTrack —— 清空数据后自己的轨迹会残留')
 
     # 自己的精度圈（只在数据变化时重绘，不按秒重绘）
