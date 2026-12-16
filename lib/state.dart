@@ -11,7 +11,6 @@ import 'package:flutter/widgets.dart';
 import 'model/station.dart';
 import 'model/station_filter.dart';
 import 'model/track_point.dart';
-import 'model/telemetry_point.dart';
 import 'model/aprs_message.dart';
 import 'model/chat_group.dart';
 import 'model/packet.dart';
@@ -64,6 +63,7 @@ import 'domain/navigation/ui_intent_controller.dart';
 import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
+import 'domain/station/station_coordinator.dart';
 import 'domain/system/log_store.dart';
 import 'domain/messaging/messaging_coordinator.dart';
 import 'domain/messaging/group_chat_coordinator.dart';
@@ -115,7 +115,6 @@ import 'data/sources/agent_allow_store.dart';
 import 'model/parsed_position.dart';
 import 'domain/radio/aprs_position_parser.dart';
 import 'model/aprs_telemetry.dart';
-import 'domain/radio/aprs_telemetry_parser.dart';
 import 'model/acn.dart';
 import 'data/network/aprsnetcn_client.dart';
 import 'model/blacklist.dart';
@@ -233,32 +232,11 @@ class AppState extends ChangeNotifier {
   static final RegExp _digiAckRe = RegExp(r'\{[A-Za-z0-9]{1,5}$');
   static final RegExp _rfAckMsgRe =
       RegExp(r'^:([^:]{9}):.*\{([A-Za-z0-9]{1,5})$');
-  static final RegExp _telemetryMetaRe =
-      RegExp(r'^(PARM|UNIT|EQNS|BITS)[.,]', caseSensitive: false);
   static final RegExp _leadingCommaSpaceRe = RegExp(r'^[,\s]+');
   static final RegExp _isLogRespRe = RegExp(
       r'#\s*logresp[:\s]*(\S+)\s+(unverified|verified)',
       caseSensitive: false);
   static final RegExp _ackIdRe = RegExp(r'^[A-Za-z0-9]{1,5}$');
-  static final RegExp _pathSepRe = RegExp(r'[, ]');
-  static final RegExp _aprsLocusVerRe = RegExp(
-      r'APRSLOCUS(?:\s+CONNECT)?\s*v?(\d[\d.]*)',
-      caseSensitive: false);
-  static final RegExp _aprsLocusPlatformRe = RegExp(
-      r'APRSLOCUS(?:\s+CONNECT)?\s*v?[\d.]+\s+(Win|Mac|iOS|Android|Linux|Web|Fuchsia)',
-      caseSensitive: false);
-  static final RegExp _aprsLocusBatRe =
-      RegExp(r'Bat:(\d+)%', caseSensitive: false);
-  static final RegExp _fmoOnlineRe = RegExp(r'(\d+)/(\d+)');
-  static final RegExp _fmoVerRe = RegExp(r'FMO-V(\d)');
-  static final RegExp _cnRe = RegExp(r',CN,([^,]+)');
-  static final RegExp _ipRe = RegExp(r'\d{1,3}(?:\.\d{1,3}){3}');
-  static final RegExp _fmoPortRe = RegExp(r'P(\d+)');
-  static final RegExp _fmoRangeRe = RegExp(
-      r'[FR](\d{2,4})\s*KM',
-      caseSensitive: false);
-  static final RegExp _fmoRangeCnRe = RegExp(r'接收范围[：:]\s*(\d{2,4})');
-  static final RegExp _fmoUsersRe = RegExp(r'U(\d+)/(\d+)');
 
   static String? normalizeToCall(String raw) {
     final v = raw.trim().toUpperCase().replaceAll(_wsRe, '');
@@ -1646,91 +1624,6 @@ class AppState extends ChangeNotifier {
     return f;
   }
 
-  static const Map<String, List<String>> countryCallPrefixes = {
-    'CN': ['B'],
-    'KR': ['HL', 'DS', 'D7', '6K', '6L', '6M'],
-    'JP': [
-      'JA',
-      'JB',
-      'JC',
-      'JD',
-      'JE',
-      'JF',
-      'JG',
-      'JH',
-      'JI',
-      'JJ',
-      'JK',
-      'JL',
-      'JM',
-      'JN',
-      'JO',
-      'JP',
-      'JQ',
-      'JR',
-      'JS',
-    ],
-    'US': ['K', 'W', 'N', 'A'],
-    'CA': ['VE', 'VA', 'VY'],
-    'GB': ['G', 'M', '2', 'M6', '2E'],
-    'DE': ['D', 'DL'],
-    'FR': ['F'],
-    'IT': ['I'],
-    'ES': ['EA', 'EB', 'EC'],
-    'RU': ['R', 'UA', 'UB', 'UC'],
-    'AU': ['VK'],
-    'NZ': ['ZL', 'ZM'],
-    'BR': ['PY'],
-    'AR': ['LU'],
-    'MX': ['XE'],
-    'ZA': ['ZS'],
-    'IN': ['VU'],
-    'TH': ['HS', 'E2'],
-    'SG': ['9V'],
-    'MY': ['9M', '9W'],
-    'ID': ['YB', 'YC', 'YE'],
-    'PH': ['DU', 'DV', '4F', '4G'],
-    'TW': ['BV', 'BM', 'BN', 'BO'],
-    'HK': ['VR'],
-    'MO': ['XX'],
-    'CN-UNKNOWN': [],
-  };
-
-  static const Map<String, String> countryNames = {
-    'CN': '中国',
-    'KR': '韩国',
-    'JP': '日本',
-    'US': '美国',
-    'CA': '加拿大',
-    'GB': '英国',
-    'DE': '德国',
-    'FR': '法国',
-    'IT': '意大利',
-    'ES': '西班牙',
-    'RU': '俄罗斯',
-    'AU': '澳大利亚',
-    'NZ': '新西兰',
-    'BR': '巴西',
-    'AR': '阿根廷',
-    'MX': '墨西哥',
-    'ZA': '南非',
-    'IN': '印度',
-    'TH': '泰国',
-    'SG': '新加坡',
-    'MY': '马来西亚',
-    'ID': '印度尼西亚',
-    'PH': '菲律宾',
-    'TW': '台湾',
-    'HK': '香港',
-    'MO': '澳门',
-  };
-
-  void _checkStationAchievement() {
-    if (stations.length >= 500) {
-      AchievementCenter.instance.reach('flowerWorld', stations.length);
-    }
-  }
-
   final Set<String> guideSeen = {};
 
   bool isGuideSeen(String id) => guideSeen.contains(id);
@@ -1779,268 +1672,6 @@ class AppState extends ChangeNotifier {
     list.clear();
     persist();
     _notify();
-  }
-
-  final List<String> receiveCountries = [];
-
-  bool receiveOthers = false;
-
-  void addReceiveCountry(String code) {
-    if (receiveCountries.contains(code)) return;
-    receiveCountries.add(code);
-    _matchCache.clear();
-    persist();
-    _refreshFilter();
-    _bumpStationsVersion();
-    _notify();
-  }
-
-  void removeReceiveCountry(String code) {
-    receiveCountries.remove(code);
-    _matchCache.clear();
-    persist();
-    _refreshFilter();
-    _bumpStationsVersion();
-    _notify();
-  }
-
-  void setReceiveOthers(bool v) {
-    receiveOthers = v;
-    _matchCache.clear();
-    persist();
-    _refreshFilter();
-    _bumpStationsVersion();
-    _notify();
-  }
-
-  final Map<String, bool> _matchCache = {};
-  bool _matchReceiveFilter(String call) {
-    if (receiveCountries.isEmpty) return true;
-    final up = call.toUpperCase();
-    final cached = _matchCache[up];
-    if (cached != null) return cached;
-    var ok = false;
-    for (final code in receiveCountries) {
-      final prefixes = countryCallPrefixes[code];
-      if (prefixes == null) continue;
-      for (final p in prefixes) {
-        if (up.startsWith(p)) {
-          ok = true;
-          break;
-        }
-      }
-      if (ok) break;
-    }
-    _matchCache[up] = ok;
-    return ok;
-  }
-
-  void clearMatchCache() => _matchCache.clear();
-
-  static final RegExp _callRe = RegExp(
-    r'^(?:\d{1}[A-Z]{1,2}|[A-Z]{1,2}\d{1,2})[A-Z]{1,3}$',
-  );
-  static final RegExp _hasLetter = RegExp(r'[A-Z]');
-  static final RegExp _hasDigit = RegExp(r'\d');
-  static final Map<String, bool> _callCache = {};
-  static bool isValidCallsign(String raw) {
-    final key = raw.toUpperCase();
-    final cached = _callCache[key];
-    if (cached != null) return cached;
-    final base = key.split('-').first.trim();
-    if (base.isEmpty || base.length < 3 || base.length > 7) {
-      _callCache[key] = false;
-      return false;
-    }
-    const bad = {
-      'WIDE',
-      'TCPIP',
-      'APRS',
-      'TRACE',
-      'RELAY',
-      'BEACON',
-      'SAT',
-      'CQ',
-      'QST',
-      'NOCALL',
-      'UNKNOWN',
-    };
-    for (final b in bad) {
-      if (base.startsWith(b)) {
-        _callCache[key] = false;
-        return false;
-      }
-    }
-    if (!_callRe.hasMatch(base)) {
-      _callCache[key] = false;
-      return false;
-    }
-    final ok = _hasLetter.hasMatch(base) && _hasDigit.hasMatch(base);
-    _callCache[key] = ok;
-    return ok;
-  }
-
-  bool stationAllowed(String call) {
-    final idx = stations.indexWhere((s) => s.call == call);
-    if (idx < 0) return _matchReceiveFilter(call) || receiveOthers;
-    return stationAllowedFor(stations[idx]);
-  }
-
-  bool stationAllowedFor(Station s) {
-    if (s.favorite || s.manual) return true;
-    if (_matchReceiveFilter(s.call)) return true;
-    if (receiveOthers) {
-      final tg = s.typeGroup;
-      return tg == TypeGroup.infra ||
-          tg == TypeGroup.wx ||
-          tg == TypeGroup.fmo ||
-          s.isAprslocusStation;
-    }
-    return false;
-  }
-
-  StationFilter stationFilter = const StationFilter();
-
-  bool applyFilterToMap = false;
-
-  final Set<TypeGroup> mapHiddenTypes = <TypeGroup>{};
-
-  void toggleMapHiddenType(TypeGroup g) {
-    if (!mapHiddenTypes.remove(g)) mapHiddenTypes.add(g);
-    persist();
-  }
-
-  void clearMapHiddenTypes() {
-    if (mapHiddenTypes.isEmpty) return;
-    mapHiddenTypes.clear();
-    persist();
-  }
-
-  void setStationFilter(StationFilter f) {
-    if (f.key == stationFilter.key) return;
-    stationFilter = f;
-    _bumpStationsVersion();
-    persist();
-  }
-
-  void setApplyFilterToMap(bool v) {
-    if (v == applyFilterToMap) return;
-    applyFilterToMap = v;
-    _bumpStationsVersion();
-    persist();
-  }
-
-  bool mapOnlyOnAir = false;
-
-  void setMapOnlyOnAir(bool v) {
-    if (v == mapOnlyOnAir) return;
-    mapOnlyOnAir = v;
-    _bumpStationsVersion();
-    persist();
-  }
-
-  void setMaxPackets(int n) {
-    maxPackets = n < 100 ? 100 : n;
-    if (packets.length > maxPackets) {
-      packets.removeRange(maxPackets, packets.length);
-    }
-    persist();
-    _notify();
-  }
-
-  void setMaxTrackPts(int n) {
-    maxTrackPts = n < 20 ? 20 : n;
-    for (final s in stations) {
-      if (s.track.length > maxTrackPts) {
-        s.track = s.track.sublist(s.track.length - maxTrackPts);
-      }
-    }
-    if (myTrack.length > maxTrackPts) {
-      myTrack.removeRange(0, myTrack.length - maxTrackPts);
-    }
-    _bumpStationsVersion();
-    persist();
-    _notify();
-  }
-
-  void setMaxStations(int n) {
-    maxStations = n < 50 ? 50 : n;
-    if (stations.length > maxStations) {
-      stations.sort((a, b) {
-        final aKeep = a.favorite || a.manual;
-        final bKeep = b.favorite || b.manual;
-        if (aKeep != bKeep) return aKeep ? -1 : 1;
-        return b.lastHeard.compareTo(a.lastHeard);
-      });
-      final keepers = stations.where((s) => s.favorite || s.manual).length;
-      final needRemove = stations.length - maxStations;
-      final canRemove = stations.length - keepers;
-      if (needRemove > 0 && canRemove > 0) {
-        final doRemove = needRemove < canRemove ? needRemove : canRemove;
-        stations.removeRange(stations.length - doRemove, stations.length);
-      }
-      _bumpStationsVersion();
-      _saveStations();
-    }
-    persist();
-    _notify();
-  }
-
-  void setStationRetentionDays(int n) {
-    stationRetentionDays = n.clamp(0, 3650);
-    persist();
-    _notify();
-  }
-
-  int get prunableStationCount {
-    if (stationRetentionDays <= 0) return 0;
-    return _prunableStations(
-      maxAge: Duration(days: stationRetentionDays),
-      now: DateTime.now(),
-    ).length;
-  }
-
-  int prunableStationCountFor(int days) {
-    if (days <= 0) return 0;
-    return _prunableStations(
-      maxAge: Duration(days: days),
-      now: DateTime.now(),
-    ).length;
-  }
-
-  List<Station> _prunableStations(
-      {required Duration maxAge, required DateTime now}) {
-    final cutoff = now.subtract(maxAge);
-    final self = myFullCall.toUpperCase();
-    return stations
-        .where((s) => !s.favorite && !s.manual)
-        .where((s) => s.call.toUpperCase() != self)
-        .where((s) => s.lastHeard.isBefore(cutoff))
-        .toList();
-  }
-
-  int pruneOldStations([int? days]) {
-    final d = (days ?? stationRetentionDays);
-    if (d <= 0) return 0;
-    final doomed = _prunableStations(
-      maxAge: Duration(days: d),
-      now: DateTime.now(),
-    );
-    if (doomed.isEmpty) return 0;
-    final calls = doomed.map((s) => s.call).toSet();
-    stations.removeWhere((s) => calls.contains(s.call));
-    _bumpStationsVersion();
-    _saveStations();
-    _notify();
-    return calls.length;
-  }
-
-  void _autoPruneStations() {
-    if (stationRetentionDays <= 0) return;
-    final n = pruneOldStations(stationRetentionDays);
-    if (n > 0) {
-      _log(LogLevel.info, '数据维护', '自动清理 ${stationRetentionDays} 天前的台站：$n 个');
-    }
   }
 
   bool connected = false;
@@ -2762,7 +2393,7 @@ class AppState extends ChangeNotifier {
         rfRelayStatus = RfStatus.txAccepted;
         _recordRfRelay(ack ? 'ack-accepted' : 'tx-accepted');
         final line = Ax25.decodeToTnc2(frame) ?? key;
-        _pushPacket(Packet(line, RfRelay.source(line) ?? myFullCall,
+        stationCoordinator.pushPacket(Packet(line, RfRelay.source(line) ?? myFullCall,
             'APRS', 'relay', _lastTx, source: source, info: l10n.k10RfTxAccepted));
         onAccepted?.call();
       } catch (e) {
@@ -3146,7 +2777,7 @@ class AppState extends ChangeNotifier {
     _noteRfTx(tnc2);
     _lastTx = now;
     packetsTx++;
-    _pushPacket(Packet(
+    stationCoordinator.pushPacket(Packet(
       tnc2,
       myFullCall,
       'APRS',
@@ -3848,7 +3479,7 @@ class AppState extends ChangeNotifier {
 
   @visibleForTesting
   void debugFeedLine(String line) =>
-      _onAprsLine(line, rf: false, source: srcAprsIs);
+      stationCoordinator.onAprsLine(line, rf: false, source: srcAprsIs);
 
   @visibleForTesting
   void debugAgeSubNotify(String ruleId, Duration ago) {
@@ -4133,13 +3764,6 @@ class AppState extends ChangeNotifier {
     if (n == mapFollowMode) return;
     mapFollowMode = n;
     persist();
-  }
-
-  void setStationSort(String v) {
-    if (!stationSorts.contains(v) || v == stationSort) return;
-    stationSort = v;
-    persist();
-    _notify();
   }
 
   void setThemeColor(String hex) {
@@ -4679,24 +4303,8 @@ class AppState extends ChangeNotifier {
 
   int mapFollowMode = 0;
 
-  String stationSort = 'call';
-
-  static const List<String> stationSorts = [
-    'call',
-    'recent',
-    'distance',
-    'status',
-  ];
-
   String get myBaseCall => _baseCall(myCall);
 
-  int maxStations = 100000;
-
-  int maxPackets = 2000;
-
-  int maxTrackPts = 300;
-
-  int stationRetentionDays = 0;
   bool filterFollow = true;
 
   DateTime _lastTx = DateTime.now();
@@ -4941,20 +4549,10 @@ class AppState extends ChangeNotifier {
     mapLabelsAlways = false;
     mapRecentHours = 6;
     mapFollowMode = 0;
-    stationFilter = const StationFilter();
-    applyFilterToMap = false;
-    mapOnlyOnAir = false;
-    mapHiddenTypes.clear();
-    stationSort = 'call';
-    maxStations = 100000;
-    maxPackets = 2000;
+    stationCoordinator.reset();
     onlineWindowMin = 5;
     _applyOnlineWindow();
-    maxTrackPts = 300;
-    stationRetentionDays = 0;
     filterFollow = true;
-    receiveCountries.clear();
-    receiveOthers = false;
     guideSeen.clear();
     packetSearchHistory.clear();
     serverHistory.clear();
@@ -5006,7 +4604,6 @@ class AppState extends ChangeNotifier {
     acnLogin = null;
     _acnRetryAt = null;
     _acnAttempt = 0;
-    acnLast = null;
     dataSource = srcAprsIs;
     dataSourceMsg = srcAprsIs;
     posTxExtra = <String>[];
@@ -5019,25 +4616,18 @@ class AppState extends ChangeNotifier {
     igateAllowOwn = false;
     _lastFilter = '';
 
-    stations.clear();
     myTrack.clear();
     beaconMarks.clear();
     messagingCoordinator.reset();
     groupChatCoordinator.reset();
     strategyCoordinator.reset();
-    _matchCache.clear();
-    _mainLines.clear();
     logStore.clear();
-    packets.clear();
-    _telemetry.clear();
     _lastBoxFeed = null;
     _lastBoxPushApp = null;
     _lastBoxPushNear = null;
     _blacklistNext = null;
     _minVersionNext = null;
     _agentAllowNext = null;
-    packetsRx = 0;
-    packetsTx = 0;
     acnRx = 0;
     myLat = null;
     myLng = null;
@@ -5045,7 +4635,6 @@ class AppState extends ChangeNotifier {
     myHr = null;
     myFixAt = null;
     myHrAt = null;
-    ignoredStations.clear();
     subscriptions.clear();
     subHits.clear();
     subUnread = 0;
@@ -5095,51 +4684,175 @@ class AppState extends ChangeNotifier {
 
   bool initialized = false;
 
-  final List<Station> stations;
-  final List<Packet> packets = [];
-
-  final Map<String, AprsTelemetry> _telemetry = {};
-
-  AprsTelemetry? telemetryFor(String call) =>
-      _telemetry[call.trim().toUpperCase()];
-
-  void _trimTelemetry() {
-    if (_telemetry.length <= 500) return;
-    String? oldestKey;
-    DateTime? oldest;
-    for (final e in _telemetry.entries) {
-      final t = e.value.at;
-      if (oldest == null || (t != null && t.isBefore(oldest))) {
-        oldest = t;
-        oldestKey = e.key;
-      }
-    }
-    if (oldestKey != null) _telemetry.remove(oldestKey);
-  }
-
-  bool _applyTelemetryMeta(String body) {
-    if (!body.startsWith(':')) return false;
-    final rest = body.substring(1);
-    final colon = rest.indexOf(':');
-    if (colon < 0) return false;
-    final to = rest.substring(0, colon).trim().toUpperCase();
-    final text = rest.substring(colon + 1).trim();
-    if (to.isEmpty) return false;
-    if (!_telemetryMetaRe.hasMatch(text)) {
-      return false;
-    }
-    final t = _telemetry.putIfAbsent(to, () => AprsTelemetry(to));
-    t.applyMetadata(text);
-    _trimTelemetry();
-    _log(LogLevel.info, '遥测', '收到 $to 的遥测定义：${text.split(',').first}');
-    _notify();
-    return true;
-  }
-
-  String _rxSource = 'local';
+  late final StationCoordinator stationCoordinator;
   late final MessagingCoordinator messagingCoordinator;
   late final GroupChatCoordinator groupChatCoordinator;
   late final StrategyCoordinator strategyCoordinator;
+
+  static const List<String> stationSorts = StationCoordinator.stationSorts;
+
+  static const Map<String, List<String>> countryCallPrefixes =
+      StationCoordinator.countryCallPrefixes;
+
+  static const Map<String, String> countryNames =
+      StationCoordinator.countryNames;
+
+  static bool isValidCallsign(String raw) =>
+      StationCoordinator.isValidCallsign(raw);
+
+  List<Station> get stations => stationCoordinator.stations;
+
+  List<Packet> get packets => stationCoordinator.packets;
+
+  int get packetsRx => stationCoordinator.packetsRx;
+  set packetsRx(int v) => stationCoordinator.packetsRx = v;
+
+  int get packetsTx => stationCoordinator.packetsTx;
+  set packetsTx(int v) => stationCoordinator.packetsTx = v;
+
+  int get rxPerMin => stationCoordinator.rxPerMin;
+
+  int get packetsPerMin => stationCoordinator.packetsPerMin;
+
+  List<String> get receiveCountries => stationCoordinator.receiveCountries;
+
+  bool get receiveOthers => stationCoordinator.receiveOthers;
+  set receiveOthers(bool v) => stationCoordinator.receiveOthers = v;
+
+  StationFilter get stationFilter => stationCoordinator.stationFilter;
+  set stationFilter(StationFilter v) => stationCoordinator.stationFilter = v;
+
+  bool get applyFilterToMap => stationCoordinator.applyFilterToMap;
+  set applyFilterToMap(bool v) => stationCoordinator.applyFilterToMap = v;
+
+  Set<TypeGroup> get mapHiddenTypes => stationCoordinator.mapHiddenTypes;
+
+  bool get mapOnlyOnAir => stationCoordinator.mapOnlyOnAir;
+  set mapOnlyOnAir(bool v) => stationCoordinator.mapOnlyOnAir = v;
+
+  String get stationSort => stationCoordinator.stationSort;
+  set stationSort(String v) => stationCoordinator.stationSort = v;
+
+  int get maxStations => stationCoordinator.maxStations;
+  set maxStations(int v) => stationCoordinator.maxStations = v;
+
+  int get maxPackets => stationCoordinator.maxPackets;
+  set maxPackets(int v) => stationCoordinator.maxPackets = v;
+
+  int get maxTrackPts => stationCoordinator.maxTrackPts;
+  set maxTrackPts(int v) => stationCoordinator.maxTrackPts = v;
+
+  int get stationRetentionDays => stationCoordinator.stationRetentionDays;
+  set stationRetentionDays(int v) =>
+      stationCoordinator.stationRetentionDays = v;
+
+  Set<String> get ignoredStations => stationCoordinator.ignoredStations;
+
+  AcnSyncResult? get acnLast => stationCoordinator.acnLast;
+  set acnLast(AcnSyncResult? v) => stationCoordinator.acnLast = v;
+
+  bool get acnSyncing => stationCoordinator.acnSyncing;
+
+  String? get packetHistoryError => stationCoordinator.packetHistoryError;
+  set packetHistoryError(String? v) =>
+      stationCoordinator.packetHistoryError = v;
+
+  int get packetHistoryLoaded => stationCoordinator.packetHistoryLoaded;
+  set packetHistoryLoaded(int v) =>
+      stationCoordinator.packetHistoryLoaded = v;
+
+  Station? get myStation => stationCoordinator.myStation;
+
+  AprsTelemetry? telemetryFor(String call) =>
+      stationCoordinator.telemetryFor(call);
+
+  int get igateHeardCount => stationCoordinator.igateHeardCount;
+
+  int get stationsVersion => stationCoordinator.stationsVersion;
+  set stationsVersion(int v) => stationCoordinator.stationsVersion = v;
+
+  Stream<int> get stationsStream => stationCoordinator.stationsStream;
+
+  int get online => stationCoordinator.online;
+
+  int get moving => stationCoordinator.moving;
+
+  int get stoppedCount => stationCoordinator.stoppedCount;
+
+  void addReceiveCountry(String code) =>
+      stationCoordinator.addReceiveCountry(code);
+
+  void removeReceiveCountry(String code) =>
+      stationCoordinator.removeReceiveCountry(code);
+
+  void setReceiveOthers(bool v) => stationCoordinator.setReceiveOthers(v);
+
+  void clearMatchCache() => stationCoordinator.clearMatchCache();
+
+  bool stationAllowed(String call) => stationCoordinator.stationAllowed(call);
+
+  bool stationAllowedFor(Station s) => stationCoordinator.stationAllowedFor(s);
+
+  void toggleMapHiddenType(TypeGroup g) =>
+      stationCoordinator.toggleMapHiddenType(g);
+
+  void clearMapHiddenTypes() => stationCoordinator.clearMapHiddenTypes();
+
+  void setStationFilter(StationFilter f) =>
+      stationCoordinator.setStationFilter(f);
+
+  void setApplyFilterToMap(bool v) =>
+      stationCoordinator.setApplyFilterToMap(v);
+
+  void setMapOnlyOnAir(bool v) => stationCoordinator.setMapOnlyOnAir(v);
+
+  void setStationSort(String v) => stationCoordinator.setStationSort(v);
+
+  void setMaxPackets(int n) => stationCoordinator.setMaxPackets(n);
+
+  void setMaxTrackPts(int n) => stationCoordinator.setMaxTrackPts(n);
+
+  void setMaxStations(int n) => stationCoordinator.setMaxStations(n);
+
+  void setStationRetentionDays(int n) =>
+      stationCoordinator.setStationRetentionDays(n);
+
+  int get prunableStationCount => stationCoordinator.prunableStationCount;
+
+  int prunableStationCountFor(int days) =>
+      stationCoordinator.prunableStationCountFor(days);
+
+  int pruneOldStations([int? days]) =>
+      stationCoordinator.pruneOldStations(days);
+
+  void toggleFavorite(String call) => stationCoordinator.toggleFavorite(call);
+
+  void setFavorite(String call, bool on) =>
+      stationCoordinator.setFavorite(call, on);
+
+  bool addManualStation(String call) =>
+      stationCoordinator.addManualStation(call);
+
+  bool isStationIgnored(String call) =>
+      stationCoordinator.isStationIgnored(call);
+
+  void setStationIgnored(String call, bool ignored) =>
+      stationCoordinator.setStationIgnored(call, ignored);
+
+  int mergeAcnStations(List<AcnStation> rows) =>
+      stationCoordinator.mergeAcnStations(rows);
+
+  Future<AcnSyncResult> syncAcnStations() =>
+      stationCoordinator.syncAcnStations();
+
+  void clearPackets() => stationCoordinator.clearPackets();
+
+  void clearStations() => stationCoordinator.clearStations();
+
+  void _bumpStationsVersion() => stationCoordinator.bumpStationsVersion();
+
+  bool _bumpStatusVersionIfChanged() =>
+      stationCoordinator.bumpStatusVersionIfChanged();
 
   List<AprsMsg> get messages => messagingCoordinator.messages;
 
@@ -5151,7 +4864,6 @@ class AppState extends ChangeNotifier {
   int strategyAckPending(String groupCall) =>
       strategyCoordinator.strategyAckPending(groupCall);
 
-  bool _stationsDirty = false;
   final LogStore logStore = LogStore();
   List<LogEntry> get logs => logStore.logs;
 
@@ -5168,11 +4880,6 @@ class AppState extends ChangeNotifier {
   bool addQuickText(String raw) => messagingCoordinator.addQuickText(raw);
 
   bool removeQuickText(String t) => messagingCoordinator.removeQuickText(t);
-  int packetsRx = 0;
-  int packetsTx = 0;
-  final List<DateTime> _rxTimes = [];
-
-  int get rxPerMin => _rxTimes.length;
 
   bool get agentQuiet => logStore.agentQuiet;
   set agentQuiet(bool v) => logStore.agentQuiet = v;
@@ -5190,12 +4897,6 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
-  int get packetsPerMin {
-    final now = DateTime.now();
-    _rxTimes.removeWhere((t) => now.difference(t).inSeconds > 60);
-    return _rxTimes.length;
-  }
-
   final List<TrackPt> myTrack = [];
 
   final List<TrackPt> beaconMarks = [];
@@ -5204,22 +4905,6 @@ class AppState extends ChangeNotifier {
   static const double _kTurnMinSpeedKmh = 5;
 
   static const double _kTurnMinGapSec = 20;
-
-  Station? get myStation => myHasFix
-      ? Station(
-          call: myCall,
-          symbol: beaconSymbolNow,
-          alias: '我的位置',
-          lat: myLat!,
-          lng: myLng!,
-          alt: myAlt,
-          speed: mySpeed,
-          course: myCourse,
-          comment: myComment,
-          lastHeard: DateTime.now(),
-          status: St.moving,
-        )
-      : null;
 
   final LocService loc = LocService();
   final GpsAdaptiveSampling _gpsAdaptive = GpsAdaptiveSampling();
@@ -5247,11 +4932,6 @@ class AppState extends ChangeNotifier {
       _log(LogLevel.warn, 'APRSNETCN', '服务器信息没取到：$e');
     }
   }
-
-  AcnSyncResult? acnLast;
-  bool _acnSyncing = false;
-
-  bool get acnSyncing => _acnSyncing;
 
   final AprsConnector acnLink = createAprs();
 
@@ -5381,13 +5061,6 @@ class AppState extends ChangeNotifier {
 
   int _miniItemOrder(String id) => kMiniItemIds.indexOf(id);
 
-  final Map<String, DateTime> _mainLines = {};
-
-  bool _isMainMirror(String line) {
-    final at = _mainLines[line];
-    return at != null && DateTime.now().difference(at).inSeconds < 60;
-  }
-
   static final RegExp _acnReject = RegExp(r'not authorized \(([^)]*)\)');
   static final RegExp _acnLogresp =
       RegExp(r'logresp\s+(\S+)\s+(unverified|verified)');
@@ -5411,14 +5084,6 @@ class AppState extends ChangeNotifier {
     _log(LogLevel.info, 'APRSNETCN',
         unverified ? '登录未验证（只按 passcode 收报文）' : '登录已验证');
     _notify();
-  }
-
-  void _noteMainLine(String line) {
-    final now = DateTime.now();
-    _mainLines[line] = now;
-    if (_mainLines.length > 400) {
-      _mainLines.removeWhere((_, t) => now.difference(t).inSeconds >= 60);
-    }
   }
 
   Timer? _simTimer;
@@ -5593,43 +5258,11 @@ class AppState extends ChangeNotifier {
       mapLabelsAlways = p.getBool('mapLabelsAlways') ?? mapLabelsAlways;
       mapRecentHours = p.getInt('mapRecentHours') ?? mapRecentHours;
       mapFollowMode = (p.getInt('mapFollowMode') ?? mapFollowMode).clamp(0, 2);
-      try {
-        final sf = p.getString('stationFilterJson');
-        if (sf != null && sf.isNotEmpty) {
-          stationFilter = StationFilter.fromJson(jsonDecode(sf));
-        }
-      } catch (_) {}
-      applyFilterToMap = p.getBool('applyFilterToMap') ?? applyFilterToMap;
-      mapOnlyOnAir = p.getBool('mapOnlyOnAir') ?? mapOnlyOnAir;
-      try {
-        final hid = p.getStringList('mapHiddenTypes');
-        if (hid != null) {
-          mapHiddenTypes
-            ..clear()
-            ..addAll(hid.map(typeGroupByName).whereType<TypeGroup>());
-        }
-      } catch (_) {}
-      final savedSort = p.getString('stationSort');
-      if (savedSort != null && stationSorts.contains(savedSort)) {
-        stationSort = savedSort;
-      }
-      maxStations = p.getInt('maxStations') ?? maxStations;
-      maxPackets = p.getInt('maxPackets') ?? maxPackets;
+      stationCoordinator.load(p);
       messagingCoordinator.loadQuickTexts(p);
       onlineWindowMin = p.getInt('onlineWindowMin') ?? onlineWindowMin;
       _applyOnlineWindow();
-      maxTrackPts = p.getInt('maxTrackPts') ?? maxTrackPts;
-      stationRetentionDays =
-          p.getInt('stationRetentionDays') ?? stationRetentionDays;
       filterFollow = p.getBool('filterFollow') ?? filterFollow;
-      try {
-        final ctr = p.getStringList('receiveCountries');
-        if (ctr != null)
-          receiveCountries
-            ..clear()
-            ..addAll(ctr);
-      } catch (_) {}
-      receiveOthers = p.getBool('receiveOthers') ?? receiveOthers;
       try {
         final gseen = p.getStringList('guideSeen');
         if (gseen != null) guideSeen..clear()..addAll(gseen);
@@ -5769,9 +5402,6 @@ class AppState extends ChangeNotifier {
       groupChatCoordinator.load(p);
       strategyCoordinator.load(p);
       messagingCoordinator.recalcUnread();
-      ignoredStations
-        ..clear()
-        ..addAll(p.getStringList('ignoredStations') ?? const []);
       final subRaw = p.getString('subscriptions');
       if (subRaw != null && subRaw.isNotEmpty) {
         final d = decodeSubscriptions(subRaw);
@@ -5791,7 +5421,7 @@ class AppState extends ChangeNotifier {
       initialized = true;
       _applyOrientation();
       _notify();
-      unawaited(_loadStationsSoon(p));
+      unawaited(stationCoordinator.loadStationsSoon(p));
       if (rigLocalOn) unawaited(startRigDaemon());
     } catch (_) {
       applySavedTheme();
@@ -5799,15 +5429,6 @@ class AppState extends ChangeNotifier {
       _applyOrientation();
       _notify();
     }
-  }
-
-  Future<void> _loadStationsSoon(KeyValueStore p) async {
-    await Future<void>.delayed(const Duration(milliseconds: 80));
-    if (_disposed) return;
-    await _loadStations(p);
-    _autoPruneStations();
-    _bumpStationsVersion();
-    _notify();
   }
 
   void persist() {
@@ -5950,26 +5571,15 @@ class AppState extends ChangeNotifier {
     await p.setBool('mapLabelsAlways', mapLabelsAlways);
     await p.setInt('mapRecentHours', mapRecentHours);
     await p.setInt('mapFollowMode', mapFollowMode);
-    await p.setString('stationFilterJson', jsonEncode(stationFilter.toJson()));
-    await p.setBool('applyFilterToMap', applyFilterToMap);
-    await p.setBool('mapOnlyOnAir', mapOnlyOnAir);
-    await p.setStringList(
-        'mapHiddenTypes', mapHiddenTypes.map((g) => g.name).toList());
-    await p.setString('stationSort', stationSort);
-    await p.setInt('maxStations', maxStations);
-    await p.setInt('maxPackets', maxPackets);
+    await stationCoordinator.save(p);
     await p.setInt('onlineWindowMin', onlineWindowMin);
-    await p.setInt('maxTrackPts', maxTrackPts);
-    await p.setInt('stationRetentionDays', stationRetentionDays);
     await p.setBool('filterFollow', filterFollow);
-    await p.setStringList('receiveCountries', receiveCountries);
     await p.setStringList('guideSeen', guideSeen.toList());
     await p.setStringList('packetSearchHistory', packetSearchHistory);
     await p.setString(
         'subscriptions',
         _subJson ??= encodeSubscriptions(subscriptions, subHits));
     await p.setStringList('serverHistory', serverHistory);
-    await p.setBool('receiveOthers', receiveOthers);
     await p.setBool('labLandscape', labLandscape);
     await p.setBool('sensorAssist', sensorAssist);
     await p.setBool('oobeDone', oobeDone);
@@ -6046,6 +5656,95 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  void _recordHeard(String line, String call, String? source) {
+    _heard.heard(call);
+    final internetGate =
+        Igate.internetThirdParty(line) || Igate.directInternet(line);
+    if (internetGate) _internetHeard.heard(call);
+    if (!internetGate &&
+        Igate.rfHops(line) <= 1 &&
+        source != null &&
+        RfRelay.validCall(call.toUpperCase())) {
+      (_rfHeard[source] ??= HeardList(ttl: const Duration(minutes: 30)))
+          .heard(call);
+    }
+  }
+
+  String? _handleIncomingMessage(
+    String src,
+    String body, {
+    required bool rf,
+    required String source,
+  }) {
+    final parsed = messagingCoordinator.parseIncomingMessage(src, body);
+    if (parsed == null) return null;
+    final info = parsed.$1;
+    _log(LogLevel.info, '消息', '收到 $src：${_trunc(info)}');
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      String? groupName;
+      final colon = body.indexOf(':');
+      if (colon > 1) {
+        final addressee = body.substring(1, colon).trim();
+        for (final g in chatGroups) {
+          if (g.groupCall.toUpperCase() == addressee.toUpperCase()) {
+            groupName = g.name;
+            break;
+          }
+        }
+      }
+      if (groupName != null) {
+        loc.showMessageNotification('群·$groupName', info);
+      } else {
+        loc.showMessageNotification(src, info);
+      }
+    }
+    final ackId = parsed.$2;
+    if (ackId != null &&
+        rf &&
+        const [srcTnc, srcAudio, srcK10].contains(source)) {
+      bool enabled() => switch (source) {
+            srcTnc => tnc.config.autoAck,
+            srcAudio => audio.config.autoAck,
+            _ => _k10AutoRfAck &&
+                (_k10ForwardArmed || k10GlobalTxReady) &&
+                k10.aprsSettings.lastSnapshot?.config
+                        .value(K10AprsField.autoReply) ==
+                    '0',
+          };
+      if (enabled() &&
+          body.startsWith(':${myFullCall.padRight(9)}:') &&
+          RfRelay.validCall(src) &&
+          _ackIdRe.hasMatch(ackId)) {
+        final ack = '$myFullCall>APALOC::${src.padRight(9)}:ack$ackId';
+        final frame = Ax25.encodeTnc2(ack);
+        if (frame != null) {
+          _relayRf(frame, ack, source, enabled,
+              ack: true, dedupe: const Duration(seconds: 15));
+        }
+      }
+    } else if (ackId != null &&
+        source != srcK10 &&
+        msgLinkUp &&
+        _autoAckEnabled) {
+      final ack = '$myFullCall>$_destHeader::${src.padRight(9)}:ack$ackId';
+      _sendRawMsg(ack);
+      stationCoordinator.pushPacket(
+        Packet(
+          ack,
+          myFullCall,
+          'APRS',
+          'message',
+          DateTime.now(),
+          source: dataSourceMsg,
+          info: '自动 ack → $src ($ackId)',
+        ),
+      );
+    }
+    return info;
+  }
+
   void _initDeviceDb() {
     final callback = () {
       if (_disposed) return;
@@ -6064,11 +5763,79 @@ class AppState extends ChangeNotifier {
     PacketRepository? packetRepository,
     PreferencesDao? preferencesDao,
   })  : _ownsPacketRepository = packetRepository == null,
-        stations = <Station>[],
         packetRepository =
             packetRepository ?? PacketRepositoryImpl(createPacketDao()),
         preferencesDao = preferencesDao ?? PreferencesDao() {
     _liveOwners++;
+    stationCoordinator = StationCoordinator(
+      onChanged: _notify,
+      onPersist: persist,
+      onLog: _log,
+      onNotifyRx: _notifyRx,
+      noteSubscriptions: _noteSubscriptions,
+      bumpAchievement: (key) {
+        AchievementCenter.instance.bump(key);
+      },
+      onStationAchievement: (count) {
+        AchievementCenter.instance.reach('flowerWorld', count);
+      },
+      onRefreshFilter: _refreshFilter,
+      trimMyTrack: (max) {
+        if (myTrack.length > max) {
+          myTrack.removeRange(0, myTrack.length - max);
+        }
+      },
+      saveIgnoredStations: (list) {
+        unawaited(this
+            .preferencesDao
+            .setStringList('ignoredStations', list)
+            .catchError((_) {}));
+      },
+      openStore: _openCoordinatorStore,
+      decodeStations: (json) =>
+          compute(StationCoordinator.parseSavedStations, json),
+      fetchAcnStations: ({required account, required password}) =>
+          acn.stations(account: account, password: password),
+      acnServer: () => acnServer,
+      acnAccount: () => acnAccount,
+      acnPassword: () => acnPassword,
+      acnErrorText: _acnError,
+      myCall: () => myCall,
+      myFullCall: () => myFullCall,
+      myHasFix: () => myHasFix,
+      myLat: () => myLat,
+      myLng: () => myLng,
+      myAlt: () => myAlt,
+      mySpeed: () => mySpeed,
+      myCourse: () => myCourse,
+      myComment: () => myComment,
+      beaconSymbolNow: () {
+        return beaconSymbolNow;
+      },
+      isDisposed: () => _disposed,
+      onHeardObserved: _recordHeard,
+      activeHeard: () => _heard.active(),
+      gateRfToIs: (line, {required source}) {
+        _gateRfToIs(line, source: source);
+      },
+      observeInternetForGate: (line) {
+        if (_igateIsVerified && !passcodeInvalid) {
+          _observeInternetForGate(line);
+        }
+      },
+      gateIsToRf: _gateIsToRf,
+      handleServerLine: _handleServerLine,
+      observeRf: _observeRf,
+      handleIncomingMessage: _handleIncomingMessage,
+      noteAcnServerLine: _noteAcnServerLine,
+      bumpAcnRx: () {
+        acnRx++;
+      },
+      resetAcnRx: () {
+        acnRx = 0;
+      },
+      packetRepository: packetRepository,
+    );
     messagingCoordinator = MessagingCoordinator(
       onChanged: _notify,
       onPersist: persist,
@@ -6089,7 +5856,7 @@ class AppState extends ChangeNotifier {
       bumpPacketsTx: () {
         packetsTx++;
       },
-      pushPacket: _pushPacket,
+      pushPacket: stationCoordinator.pushPacket,
       bumpAchievement: (key) {
         AchievementCenter.instance.bump(key);
       },
@@ -6098,7 +5865,7 @@ class AppState extends ChangeNotifier {
         return stations;
       },
       bumpStationsVersion: _bumpStationsVersion,
-      saveStations: _saveStations,
+      saveStations: stationCoordinator.saveStations,
       chatGroups: () => groupChatCoordinator.chatGroups,
       noteGroupSender: (groupId, src) =>
           groupChatCoordinator.noteGroupSender(groupId, src),
@@ -6147,7 +5914,7 @@ class AppState extends ChangeNotifier {
       markTx: () {
         _lastTx = DateTime.now();
       },
-      pushPacket: _pushPacket,
+      pushPacket: stationCoordinator.pushPacket,
       bumpAchievement: (key) {
         AchievementCenter.instance.bump(key);
       },
@@ -6178,7 +5945,7 @@ class AppState extends ChangeNotifier {
       dataSourceMsg: () => dataSourceMsg,
       usingRfMsg: () => usingRfMsg,
       trySend: messagingCoordinator.trySend,
-      pushPacket: _pushPacket,
+      pushPacket: stationCoordinator.pushPacket,
       addGroupSystemMessage: (groupId, text, {type}) =>
           groupChatCoordinator.addGroupSystemMessage(
         groupId,
@@ -6237,7 +6004,7 @@ class AppState extends ChangeNotifier {
     );
     _initDeviceDb();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_disposed) unawaited(_initPacketHistory());
+      if (!_disposed) unawaited(stationCoordinator.initPacketHistory());
     });
     _startPerfGuard();
     unawaited(TranslateService.instance.load());
@@ -6258,7 +6025,7 @@ class AppState extends ChangeNotifier {
       if (_disposed) return;
       toggleConnect();
     };
-    aprs.onLine = (l) => _onAprsLine(l, rf: false, source: srcAprsIs);
+    aprs.onLine = (l) => stationCoordinator.onAprsLine(l, rf: false, source: srcAprsIs);
     aprs.onDisconnected = () {
       if (_disposed) return;
       _setLinkUp(srcAprsIs, false);
@@ -6423,6 +6190,7 @@ class AppState extends ChangeNotifier {
     updateService.detach();
     cloudSyncService.detach();
     satelliteCoordinator.detach();
+    stationCoordinator.detach();
     messagingCoordinator.detach();
     groupChatCoordinator.detach();
     strategyCoordinator.detach();
@@ -6433,7 +6201,9 @@ class AppState extends ChangeNotifier {
     messagingCoordinator.clearPendingTx();
     k10.stopAutoBeacon();
     final persistFuture = persistNow();
-    final stationsFuture = _stationsDirty ? _saveStationsNow() : null;
+    final stationsFuture = stationCoordinator.stationsDirty
+        ? stationCoordinator.saveStationsNow()
+        : null;
     loc.stop();
     aprs.disconnect();
     acnLink.disconnect();
@@ -6510,7 +6280,7 @@ class AppState extends ChangeNotifier {
           }
         }
       }
-      _checkStationAchievement();
+      stationCoordinator.checkStationAchievement();
       if (crashDetectEnabled) {
         if (!MotionService.instance.running) {
           unawaited(MotionService.instance.start(motion: true));
@@ -6748,11 +6518,12 @@ class AppState extends ChangeNotifier {
     _disposed = true;
     SatOverlayController.instance.detach(this);
     tick.dispose();
-    _stationsCtrl.close();
+    stationCoordinator.close();
     if (!wasShutdown) {
       updateService.detach();
       cloudSyncService.detach();
       satelliteCoordinator.detach();
+      stationCoordinator.detach();
       messagingCoordinator.detach();
       groupChatCoordinator.detach();
       strategyCoordinator.detach();
@@ -6777,7 +6548,9 @@ class AppState extends ChangeNotifier {
       rigLink.disconnect();
       unawaited(_disposeConnections());
       unawaited(_disposeSharedServices());
-      if (_stationsDirty) unawaited(_saveStationsNow());
+      if (stationCoordinator.stationsDirty) {
+        unawaited(stationCoordinator.saveStationsNow());
+      }
     } else {
       _cancelTimers();
       _detachCallbacks();
@@ -6844,7 +6617,7 @@ class AppState extends ChangeNotifier {
   void _wireTnc() {
     tnc.onRawAprsFrame = (frame) => _digiFrame(frame, srcTnc);
     tnc.onSessionEnded = () => _rfSessionEnded(srcTnc);
-    tnc.onLine = (l) => _onAprsLine(l, rf: true, source: srcTnc);
+    tnc.onLine = (l) => stationCoordinator.onAprsLine(l, rf: true, source: srcTnc);
     tnc.onClosed = () {
       if (_disposed) return;
       _rfSessionEnded(srcTnc);
@@ -6954,20 +6727,6 @@ class AppState extends ChangeNotifier {
 
   String igateLastReject = '';
 
-  int get igateHeardCount => _heardActive().length;
-
-  Set<String> _heardCache = {};
-  DateTime _heardCacheAt = DateTime.fromMillisecondsSinceEpoch(0);
-
-  Set<String> _heardActive() {
-    final now = DateTime.now();
-    if (now.difference(_heardCacheAt).inMilliseconds > 1000) {
-      _heardCache = _heard.active();
-      _heardCacheAt = now;
-    }
-    return _heardCache;
-  }
-
   void _gateIsToRf(String line) {
     if (!igateEnabled || !igateTwoWay || !_igateIsVerified || passcodeInvalid ||
         !hasConsent(ConsentScope.igate)) return;
@@ -6977,22 +6736,6 @@ class AppState extends ChangeNotifier {
       return;
     }
     _gatePacket(line, source);
-  }
-
-  void _noteHeard(String line, [String? source]) {
-    final gt = line.indexOf('>');
-    if (gt <= 0) return;
-    final call = line.substring(0, gt).trim();
-    _heard.heard(call);
-    final internetGate = Igate.internetThirdParty(line) || Igate.directInternet(line);
-    if (internetGate) _internetHeard.heard(call);
-    if (!internetGate && Igate.rfHops(line) <= 1 && source != null &&
-        RfRelay.validCall(call.toUpperCase())) {
-      (_rfHeard[source] ??= HeardList(ttl: const Duration(minutes: 30)))
-          .heard(call);
-    }
-    _heardCache.add(call.toUpperCase());
-    _heardCacheAt = DateTime.now();
   }
 
   void setIgateEnabled(bool v) {
@@ -7071,7 +6814,7 @@ class AppState extends ChangeNotifier {
   void _wireAudio() {
     audio.onRawAprsFrame = (frame) => _digiFrame(frame, srcAudio);
     audio.onSessionEnded = () => _rfSessionEnded(srcAudio);
-    audio.onLine = (l) => _onAprsLine(l, rf: true, source: srcAudio);
+    audio.onLine = (l) => stationCoordinator.onAprsLine(l, rf: true, source: srcAudio);
     audio.onClosed = () {
       if (_disposed) return;
       _rfSessionEnded(srcAudio);
@@ -7117,11 +6860,11 @@ class AppState extends ChangeNotifier {
     k10.onSessionEnded = () => _rfSessionEnded(srcK10);
     k10.onLine = (line) {
       if (_disposed) return;
-      _onAprsLine(line, rf: true, source: srcK10);
+      stationCoordinator.onAprsLine(line, rf: true, source: srcK10);
     };
     k10.onTextLine = (line) {
       if (_disposed) return;
-      _onAprsLine(line, rf: false, source: srcK10);
+      stationCoordinator.onAprsLine(line, rf: false, source: srcK10);
     };
     k10.onClosed = () {
       if (_disposed) return;
@@ -7234,7 +6977,7 @@ class AppState extends ChangeNotifier {
       alt: fix.altitudeMeters,
       format: 'pkwdwpl',
     );
-    _upsertStation(
+    stationCoordinator.upsertStation(
       fix.callsign,
       p,
       raw: fix.raw,
@@ -7242,7 +6985,7 @@ class AppState extends ChangeNotifier {
       toCall: fix.format == WplFormat.nmea ? 'WPL' : 'PKWDWPL',
       via: srcPkwdwpl,
     );
-    _pushPacket(Packet(
+    stationCoordinator.pushPacket(Packet(
       fix.raw,
       fix.callsign,
       'WPL',
@@ -7341,7 +7084,7 @@ class AppState extends ChangeNotifier {
 
   void _wireAcnLink() {
     acnLink.onLine =
-        (l) => _onAprsLine(l, rf: false, source: srcAcn, fromAcn: true);
+        (l) => stationCoordinator.onAprsLine(l, rf: false, source: srcAcn, fromAcn: true);
     acnLink.onDisconnected = () {
       if (_disposed) return;
       _setLinkUp(srcAcn, false);
@@ -8154,7 +7897,7 @@ class AppState extends ChangeNotifier {
     if (err != null) return err;
     _lastTx = DateTime.now();
     _log(LogLevel.info, '测试', '已发出测试帧：${_trunc(raw)}');
-    _pushPacket(Packet(
+    stationCoordinator.pushPacket(Packet(
       raw,
       myFullCall,
       'APRS',
@@ -8187,7 +7930,7 @@ class AppState extends ChangeNotifier {
       _sendVia(srcK10, raw);
       return raw;
     }
-    _pushPacket(Packet(
+    stationCoordinator.pushPacket(Packet(
       raw,
       myFullCall,
       'APRS',
@@ -8359,112 +8102,6 @@ class AppState extends ChangeNotifier {
         if (!_disposed) super.notifyListeners();
       },
     );
-  }
-
-  int stationsVersion = 0;
-
-  final StreamController<int> _stationsCtrl = StreamController<int>.broadcast();
-  Stream<int> get stationsStream => _stationsCtrl.stream;
-
-  void _bumpStationsVersion() {
-    stationsVersion++;
-    if (!_stationsCtrl.isClosed && _stationsCtrl.hasListener) {
-      _stationsCtrl.add(stationsVersion);
-    }
-  }
-
-  int _statusSig = 0;
-  bool _statusSigInit = false;
-  int _statusSigCache = 0;
-  bool _statusSigCacheValid = false;
-  int _statusSigVersion = -1;
-  int _statusSigWindowSec = -1;
-  DateTime? _statusSigExpiry;
-
-  int _computeStatusSig() {
-    final now = DateTime.now();
-    final window = Station.onlineWindowSec;
-    final expiry = _statusSigExpiry;
-    if (_statusSigCacheValid &&
-        _statusSigVersion == stationsVersion &&
-        _statusSigWindowSec == window &&
-        (expiry == null || now.isBefore(expiry))) {
-      return _statusSigCache;
-    }
-    var h = 0;
-    DateTime? nextExpiry;
-    for (final s in stations) {
-      final st = s.effectiveStatus;
-      h = h * 31 + st.index;
-      if (st != St.offline) {
-        final exp = s.lastHeard.add(Duration(seconds: window));
-        if (nextExpiry == null || exp.isBefore(nextExpiry)) nextExpiry = exp;
-      }
-    }
-    _statusSigCache = h;
-    _statusSigCacheValid = true;
-    _statusSigVersion = stationsVersion;
-    _statusSigWindowSec = window;
-    _statusSigExpiry = nextExpiry;
-    return h;
-  }
-
-  bool _bumpStatusVersionIfChanged() {
-    final sig = _computeStatusSig();
-    if (!_statusSigInit) {
-      _statusSigInit = true;
-      _statusSig = sig;
-      return false;
-    }
-    if (sig != _statusSig) {
-      _statusSig = sig;
-      _bumpStationsVersion();
-      return true;
-    }
-    return false;
-  }
-
-  int _statVersion = -1;
-  int _onlineCount = 0, _movingCount = 0, _stoppedCount = 0;
-  void _refreshStats() {
-    if (_statVersion == stationsVersion) return;
-    _statVersion = stationsVersion;
-    var o = 0, m = 0, s = 0;
-    for (final x in stations) {
-      switch (x.effectiveStatus) {
-        case St.moving:
-          m++;
-          o++;
-          break;
-        case St.stopped:
-          s++;
-          o++;
-          break;
-        case St.online:
-          o++;
-          break;
-        default:
-          break;
-      }
-    }
-    _onlineCount = o;
-    _movingCount = m;
-    _stoppedCount = s;
-  }
-
-  int get online {
-    _refreshStats();
-    return _onlineCount;
-  }
-
-  int get moving {
-    _refreshStats();
-    return _movingCount;
-  }
-
-  int get stoppedCount {
-    _refreshStats();
-    return _stoppedCount;
   }
 
   Future<bool> startTracking() async {
@@ -8766,7 +8403,7 @@ class AppState extends ChangeNotifier {
       _notify();
       return;
     }
-    _pushPacket(
+    stationCoordinator.pushPacket(
       Packet(
         raw,
         myFullCall,
@@ -8818,6 +8455,34 @@ class AppState extends ChangeNotifier {
     );
     _notify();
     _updateNotification();
+  }
+
+  void _handleServerLine(
+    String line, {
+    required bool rf,
+    required String source,
+  }) {
+    final lm = _isLogRespRe.firstMatch(line);
+    if (lm != null) {
+      final status = lm.group(2)!.toLowerCase();
+      if (!rf && source == srcAprsIs) {
+        _igateIsVerified = status == 'verified' &&
+            lm.group(1)!.toUpperCase() == myFullCall.toUpperCase();
+      }
+      if (status == 'unverified') {
+        passcodeInvalid = true;
+        _log(LogLevel.warn, '连接',
+            '登录未验证：passcode 或账号口令可能不对（unverified）');
+        if (connected) {
+          setConnStatus(ConnPhase.unverified);
+          _notify();
+          _updateNotification();
+        }
+      } else {
+        passcodeInvalid = false;
+        _log(LogLevel.info, '连接', '登录已通过服务器验证');
+      }
+    }
   }
 
   void _addMileage(double dKm) {
@@ -9003,531 +8668,6 @@ class AppState extends ChangeNotifier {
     await _connect();
   }
 
-  void _onAprsLine(String line,
-      {required bool rf, String source = 'local', bool fromAcn = false}) {
-    _rxSource = source;
-    if (fromAcn && _isMainMirror(line)) return;
-    if (fromAcn && !line.startsWith('#')) acnRx++;
-    if (!fromAcn) _noteMainLine(line);
-    if (!fromAcn) {
-      if (rf) {
-        _gateRfToIs(line, source: source);
-      } else if (source == srcAprsIs) {
-        if (_igateIsVerified && !passcodeInvalid) _observeInternetForGate(line);
-        _gateIsToRf(line);
-      }
-    }
-    try {
-      if (line.startsWith('#')) {
-        if (fromAcn) {
-          _noteAcnServerLine(line);
-          return;
-        }
-        final lm = _isLogRespRe.firstMatch(line);
-        if (lm != null) {
-          final status = lm.group(2)!.toLowerCase();
-          if (!rf && source == srcAprsIs) {
-            _igateIsVerified = status == 'verified' &&
-                lm.group(1)!.toUpperCase() == myFullCall.toUpperCase();
-          }
-          if (status == 'unverified') {
-            passcodeInvalid = true;
-            _log(LogLevel.warn, '连接', '登录未验证：passcode 或账号口令可能不对（unverified）');
-            if (connected) {
-              setConnStatus(ConnPhase.unverified);
-              _notify();
-              _updateNotification();
-            }
-          } else {
-            passcodeInvalid = false;
-            _log(LogLevel.info, '连接', '登录已通过服务器验证');
-          }
-        }
-        return;
-      }
-      final outer = _splitTnc2Header(line);
-      final hdr = _unwrapThirdParty(outer);
-      if (hdr.src.isEmpty) return;
-      final src = hdr.src;
-      final body = hdr.body;
-      final path = hdr.path;
-      final toCall = hdr.toCall;
-      final relay = hdr.relay;
-      if (!fromAcn) {
-        _observeRf(line, '${hdr.src}>${outer.toCall}:${hdr.body}',
-            rf: rf, source: source);
-      }
-      if (rf) _noteHeard(line, source);
-      final type = _packetType(body);
-      var info = body;
-      if (path.isNotEmpty &&
-          path.toUpperCase() != 'APRS' &&
-          path.toUpperCase() != 'TCPIP*') {
-        info = '$info  ·  [via $path]';
-      }
-
-      if (body.startsWith('>')) {
-        int? si;
-        final stText = _statusTextOf(body);
-        if (stText != null) {
-          si = stations.indexWhere((s) => s.call == src);
-          if (si >= 0) {
-            stations[si].statusText = stText;
-            _stationsDirty = true;
-          }
-        }
-        _mergeApStatus(src, body, stationIndex: si);
-      }
-
-      if (body.startsWith('>') && line.contains('APFMO')) {
-        final fmo = _parseFmoStatus(body);
-        if (fmo != null) {
-          _upsertFmoStatus(src, fmo);
-          info = fmo.entries.map((e) => '${e.key}:${e.value}').join(' · ');
-        }
-      }
-
-      if (body.startsWith('T#')) {
-        final t = parseTelemetryReport(body, call: src);
-        if (t != null) {
-          final cur = _telemetry.putIfAbsent(src.toUpperCase(), () => t);
-          if (!identical(cur, t)) cur.copyReport(t);
-          _trimTelemetry();
-          info = '遥测 T#${t.sequence}';
-          _notify();
-        }
-      }
-
-      final telemetryMeta = body.startsWith(':') && _applyTelemetryMeta(body);
-      if (telemetryMeta) info = '遥测定义';
-
-      if (!telemetryMeta && body.startsWith(':')) {
-        final parsed = messagingCoordinator.parseIncomingMessage(src, body);
-        if (parsed != null) {
-          info = parsed.$1;
-          _log(LogLevel.info, '消息', '收到 $src：${_trunc(parsed.$1)}');
-          final state = WidgetsBinding.instance.lifecycleState;
-          if (state == AppLifecycleState.paused ||
-              state == AppLifecycleState.inactive) {
-            String? groupName;
-            final colon = body.indexOf(':');
-            if (colon > 1) {
-              final addressee = body.substring(1, colon).trim();
-              for (final g in chatGroups) {
-                if (g.groupCall.toUpperCase() == addressee.toUpperCase()) {
-                  groupName = g.name;
-                  break;
-                }
-              }
-            }
-            if (groupName != null) {
-              loc.showMessageNotification('群·$groupName', parsed.$1);
-            } else {
-              loc.showMessageNotification(src, parsed.$1);
-            }
-          }
-          final ackId = parsed.$2;
-          if (ackId != null && rf &&
-              const [srcTnc, srcAudio, srcK10].contains(source)) {
-            bool enabled() => switch (source) {
-              srcTnc => tnc.config.autoAck,
-              srcAudio => audio.config.autoAck,
-              _ => _k10AutoRfAck && (_k10ForwardArmed || k10GlobalTxReady) &&
-                  k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.autoReply) == '0',
-            };
-            if (enabled() &&
-                body.startsWith(':${myFullCall.padRight(9)}:') &&
-                RfRelay.validCall(src) &&
-                _ackIdRe.hasMatch(ackId)) {
-              final ack = '$myFullCall>APALOC::${src.padRight(9)}:ack$ackId';
-              final frame = Ax25.encodeTnc2(ack);
-              if (frame != null) _relayRf(frame, ack, source, enabled, ack: true,
-                  dedupe: const Duration(seconds: 15));
-            }
-          } else if (ackId != null && source != srcK10 && msgLinkUp && _autoAckEnabled) {
-            final ack = '$myFullCall>$_destHeader::${src.padRight(9)}:ack$ackId';
-            _sendRawMsg(ack);
-            _pushPacket(
-              Packet(
-                ack,
-                myFullCall,
-                'APRS',
-                'message',
-                DateTime.now(),
-                source: dataSourceMsg,
-                info: '自动 ack → $src ($ackId)',
-              ),
-            );
-          }
-        }
-      }
-
-      if (_isPositionBody(body)) {
-        final p = parseAprsPosition(body, dest: toCall);
-        if (p != null) {
-          _upsertStation(
-            src,
-            p,
-            raw: line,
-            path: path.isEmpty ? null : path,
-            toCall: toCall,
-            fromServer: fromAcn,
-            via: fromAcn ? srcAcn : source,
-          );
-          info =
-              '${p.lat.toStringAsFixed(4)}, ${p.lng.toStringAsFixed(4)}'
-              '${p.speed != null ? ' · ${p.speed!.toStringAsFixed(0)}km/h' : ''}'
-              '${path.isNotEmpty ? ' · [via $path]' : ''}';
-        } else {
-          info = '位置包(未解析: 压缩格式或异常)';
-          _log(LogLevel.debug, '解析', '位置包解析失败: $src ${_trunc(body)}');
-        }
-      }
-
-      if (relay.isNotEmpty) info = '$info  ·  [转递 $relay]';
-
-      _pushPacket(
-        Packet(
-          line.trim(),
-          src,
-          'APRS',
-          type,
-          DateTime.now(),
-          source: _rxSource,
-          info: info.length > 80 ? info.substring(0, 80) : info,
-        ),
-      );
-    } catch (e) {
-      _log(LogLevel.debug, '解析', '数据包处理异常: $e');
-    }
-  }
-
-  static bool _isPositionBody(String body) =>
-      body.startsWith('!') ||
-      body.startsWith('=') ||
-      body.startsWith('/') ||
-      body.startsWith('@') ||
-      body.startsWith("'") ||
-      body.startsWith('`');
-
-  static String _packetType(String body) {
-    if (body.startsWith(':')) return 'message';
-    if (body.startsWith('_')) return 'weather';
-    if (body.startsWith('>')) return 'status';
-    if (body.startsWith('T#')) return 'telemetry';
-    if (body.startsWith(';')) return 'object';
-    return 'position';
-  }
-
-  static final RegExp _statusTimeRe = RegExp(r'^\d{6}[zZhH/]');
-
-  static String? _statusTextOf(String body) {
-    var t = body.substring(1);
-    if (_statusTimeRe.hasMatch(t)) t = t.substring(7);
-    t = t.trim();
-    if (t.isEmpty) return null;
-    return t.replaceAll(_lineBreaksRe, ' ').trim();
-  }
-
-  ({String src, String body, String path, String toCall}) _splitTnc2Header(
-    String line,
-  ) {
-    final sep = line.indexOf('>');
-    final bodySep = line.indexOf(':');
-    if (sep <= 0 || bodySep < sep) {
-      return (src: '', body: '', path: '', toCall: '');
-    }
-    final src = line.substring(0, sep).trim();
-    final body = line.substring(bodySep + 1);
-    var path = '';
-    var toCall = '';
-    if (bodySep > sep + 1) {
-      path = line.substring(sep + 1, bodySep).trim();
-      final first = path.split(_pathSepRe).first.trim().toUpperCase();
-      if (first.isNotEmpty &&
-          first != 'APRS' &&
-          first != 'TCPIP*' &&
-          first != 'BEACON' &&
-          first != 'MAIL') {
-        toCall = first;
-      }
-    }
-    return (src: src, body: body, path: path, toCall: toCall);
-  }
-
-  static const int _maxThirdPartyDepth = 3;
-
-  ({String src, String body, String path, String toCall, String relay})
-      _unwrapThirdParty(
-    ({String src, String body, String path, String toCall}) outer,
-  ) {
-    var h = outer;
-    var relay = '';
-    for (var depth = 0; depth < _maxThirdPartyDepth; depth++) {
-      if (!h.body.startsWith('}')) break;
-      final inner = _splitTnc2Header(h.body.substring(1).trim());
-      if (inner.src.isEmpty || inner.body.isEmpty) break;
-      relay = relay.isEmpty ? h.src : relay;
-      h = inner;
-    }
-    return (
-      src: h.src,
-      body: h.body,
-      path: h.path,
-      toCall: h.toCall,
-      relay: relay,
-    );
-  }
-
-
-
-  final Map<String, Map<String, String>> _pendingFmo = {};
-
-  final Map<String, Map<String, String>> _apStatusCache = {};
-
-  void _mergeApStatus(String call, String body, {int? stationIndex}) {
-    final up = body.toUpperCase();
-    if (!up.contains('APRSLOCUS') && !up.contains('APOLOCUS')) return;
-    final info = <String, String>{'软件': 'APRSlocus'};
-    final vm = _aprsLocusVerRe.firstMatch(body);
-    if (vm != null) info['版本'] = 'v${vm.group(1)}';
-    final pm = _aprsLocusPlatformRe.firstMatch(body);
-    if (pm != null) {
-      final raw = pm.group(1)!;
-      info['平台'] = raw.toLowerCase() == 'ios'
-          ? 'iOS'
-          : raw[0].toUpperCase() + raw.substring(1).toLowerCase();
-    }
-    _apStatusCache[call] = info;
-    final idx = stationIndex ?? stations.indexWhere((s) => s.call == call);
-    if (idx >= 0) {
-      stations[idx].aprslocus = {...?stations[idx].aprslocus, ...info};
-    }
-  }
-
-  Map<String, String>? _parseFmoStatus(String body) {
-    final text = body.substring(1).trim();
-    if (text.isEmpty) return null;
-    final parts = text.split(',').map((e) => e.trim()).toList();
-    final info = <String, String>{};
-    if (parts.isNotEmpty && parts[0].isNotEmpty) info['地区'] = parts[0];
-    if (parts.length > 1 && parts[1].isNotEmpty) info['状态'] = parts[1];
-    if (parts.length > 2 && parts[2].isNotEmpty) {
-      final m = _fmoOnlineRe.firstMatch(parts[2]);
-      if (m != null) {
-        info['在线'] = m.group(1)!;
-        info['峰值'] = m.group(2)!;
-      }
-    }
-    if (parts.length > 3 && parts[3].isNotEmpty) info['描述'] = parts[3];
-    return info;
-  }
-
-  void _parseFmoPosInfo(String comment, Map<String, String> info) {
-    final vm = _fmoVerRe.firstMatch(comment);
-    if (vm != null) info['版本'] = 'FMO-V${vm.group(1)}';
-    final cn = _cnRe.firstMatch(comment);
-    if (cn != null) info['地区'] = cn.group(1)!.trim();
-    final ip = _ipRe.firstMatch(comment);
-    if (ip != null) {
-      final pm = _fmoPortRe.firstMatch(comment);
-      info['服务器'] = pm != null ? '${ip.group(0)}:${pm.group(1)}' : ip.group(0)!;
-    }
-    final rng =
-        _fmoRangeRe.firstMatch(comment) ?? _fmoRangeCnRe.firstMatch(comment);
-    if (rng != null) info['接收范围'] = '${rng.group(1)}km';
-    final um = _fmoUsersRe.firstMatch(comment);
-    if (um != null) info['用户'] = '${um.group(1)}/${um.group(2)}';
-  }
-
-  void _upsertFmoStatus(String call, Map<String, String> info) {
-    final idx = stations.indexWhere((s) => s.call == call);
-    if (idx < 0) {
-      _pendingFmo[call] = info;
-      return;
-    }
-    final s = stations[idx];
-    s.lastHeard = DateTime.now();
-    s.fmo = {...?s.fmo, ...info};
-    if (info['地区'] != null) s.comment = info['地区'];
-    stations[idx] = s;
-    _bumpStationsVersion();
-    _notifyRx();
-  }
-
-  void _upsertStation(String call, ParsedPos p,
-      {String? raw,
-      String? path,
-      String? toCall,
-      bool fromServer = false,
-      String? via}) {
-    if (isStationIgnored(call)) return;
-    final idx = stations.indexWhere((s) => s.call == call);
-    final rawUp = raw?.toUpperCase() ?? '';
-    if (receiveCountries.isNotEmpty) {
-      final matched = _matchReceiveFilter(call);
-      final special =
-          receiveOthers &&
-          (rawUp.contains('APFMO') ||
-              rawUp.contains('APRSLOCUS') ||
-              rawUp.contains('APALOC') ||
-              p.symbol == 'i' ||
-              p.symbol == 'R' ||
-              p.symbol == '#' ||
-              p.symbol == 'W' ||
-              p.symbol == 'w');
-      if (!matched && !special) {
-        if (idx >= 0 &&
-            (stations[idx].favorite || stations[idx].manual)) {
-        } else {
-          return;
-        }
-      }
-    }
-    final isFmo =
-        (raw?.contains('APFMO') ?? false) ||
-        p.symbol == 'i' ||
-        (p.comment?.contains('FMO') ?? false) ||
-        (p.comment?.contains('CERT:') ?? false) ||
-        (p.comment?.contains('STATION') ?? false);
-    final isAprslocus =
-        rawUp.contains('APALOC') ||
-        rawUp.contains('APOLOCUS') ||
-        rawUp.contains('APRSLOCUS') ||
-        (p.comment?.toUpperCase().contains('APRSLOCUS') ?? false) ||
-        (p.comment?.toUpperCase().contains('APOLOCUS') ?? false);
-    final symbol = p.symbol;
-    final symbolTable = p.symbolTable;
-    final comment = isFmo ? _cleanFmoComment(p.comment) : p.comment;
-    Map<String, String>? apInfo;
-    if (isAprslocus && p.comment != null) {
-      apInfo = <String, String>{};
-      final vm = _aprsLocusVerRe.firstMatch(p.comment!);
-      if (vm != null) apInfo['版本'] = 'v${vm.group(1)}';
-      apInfo['软件'] = 'APRSlocus';
-      final pm = _aprsLocusPlatformRe.firstMatch(p.comment!);
-      if (pm != null) {
-        final raw = pm.group(1)!;
-        apInfo['平台'] = raw.toLowerCase() == 'ios'
-            ? 'iOS'
-            : raw[0].toUpperCase() + raw.substring(1).toLowerCase();
-      }
-      if (p.alt != null) apInfo['高度'] = '${p.alt!.toStringAsFixed(0)}m';
-      if (p.speed != null) apInfo['速度'] = '${p.speed!.toStringAsFixed(0)}km/h';
-      final bm = _aprsLocusBatRe.firstMatch(p.comment!);
-      if (bm != null) apInfo['电量'] = '${bm.group(1)}%';
-    }
-    Map<String, String>? fmoInfo;
-    if (isFmo && p.comment != null) {
-      fmoInfo = <String, String>{};
-      _parseFmoPosInfo(p.comment!, fmoInfo);
-      final pending = _pendingFmo.remove(call);
-      if (pending != null) fmoInfo.addAll(pending);
-      if (fmoInfo.isEmpty) fmoInfo['类型'] = 'FMO';
-    } else if (_pendingFmo.containsKey(call)) {
-      fmoInfo = _pendingFmo.remove(call);
-    } else if (isFmo) {
-      fmoInfo = <String, String>{'类型': 'FMO'};
-    }
-    final cachedAp = _apStatusCache[call];
-    if (cachedAp != null) apInfo = {...?apInfo, ...cachedAp};
-    final now = DateTime.now();
-    if (idx >= 0) {
-      final s = stations[idx];
-      final moved =
-          (s.lat - p.lat).abs() > 1e-6 || (s.lng - p.lng).abs() > 1e-6;
-      s.remote = fromServer;
-      if (via != null) s.heardVia = via;
-      final oldStatus = s.status;
-      final oldSym = s.symbol;
-      final oldSymT = s.symbolTable;
-      final wasOffline = oldStatus == St.offline ||
-          now.difference(s.lastHeard).inSeconds >= Station.onlineWindowSec;
-      s.lat = p.lat;
-      s.lng = p.lng;
-      s.lastHeard = now;
-      s.symbolTable = symbolTable;
-      s.symbol = symbol;
-      if (path != null) s.path = path;
-      if (toCall != null && toCall.isNotEmpty) s.toCall = toCall;
-      if (fmoInfo != null) s.fmo = {...?s.fmo, ...fmoInfo};
-      if (apInfo != null) s.aprslocus = {...?s.aprslocus, ...apInfo};
-      if (comment != null) s.comment = comment;
-      if (p.speed != null) s.speed = p.speed;
-      if (p.course != null) s.course = p.course;
-      if (p.alt != null) s.alt = p.alt;
-      if (s.status == St.offline) s.status = St.online;
-      if (p.speed != null) {
-        s.status = p.speed! > 1.0 ? St.moving : St.stopped;
-      }
-      if (s.track.isEmpty ||
-          haversine(s.track.last.lat, s.track.last.lng, p.lat, p.lng) > 0.02) {
-        s.track = [...s.track, TrackPt(p.lat, p.lng, now)];
-        if (s.track.length > maxTrackPts) {
-          s.track = s.track.sublist(s.track.length - maxTrackPts);
-        }
-      }
-      s.telemetry = [
-        ...s.telemetry,
-        TelemetryPt(now, speed: p.speed, alt: p.alt),
-      ];
-      if (s.telemetry.length > 200) {
-        s.telemetry = s.telemetry.sublist(s.telemetry.length - 200);
-      }
-      stations[idx] = s;
-      if (moved ||
-          wasOffline ||
-          s.status != oldStatus ||
-          s.symbol != oldSym ||
-          s.symbolTable != oldSymT) {
-        _bumpStationsVersion();
-      }
-      _stationsDirty = true;
-    } else {
-      if (stations.length >= maxStations) {
-        var victim = -1;
-        for (var i = 0; i < stations.length; i++) {
-          final s = stations[i];
-          if (s.favorite || s.manual) continue;
-          if (victim < 0 ||
-              s.lastHeard.isBefore(stations[victim].lastHeard)) {
-            victim = i;
-          }
-        }
-        if (victim >= 0) stations.removeAt(victim);
-      }
-      _bumpStationsVersion();
-      stations.add(
-        Station(
-          call: call,
-          symbol: symbol,
-          symbolTable: symbolTable,
-          lat: p.lat,
-          lng: p.lng,
-          alt: p.alt,
-          speed: p.speed,
-          course: p.course,
-          comment: comment ?? '在线',
-          lastHeard: now,
-          status: St.online,
-          track: [TrackPt(p.lat, p.lng, now)],
-          telemetry: [TelemetryPt(now, speed: p.speed, alt: p.alt)],
-          fmo: fmoInfo,
-          aprslocus: apInfo,
-          path: path,
-          toCall: toCall,
-          remote: fromServer,
-          heardVia: via,
-        ),
-      );
-      _stationsDirty = true;
-    }
-    _notifyRx();
-    if (_stationsDirty) {
-      _stationsDirty = false;
-      _scheduleStationsSave();
-    }
-  }
   static const double _kFixJumpKm = 30.0;
 
   static const int _kCoarseHoldSec = 300;
@@ -9565,37 +8705,9 @@ class AppState extends ChangeNotifier {
   }
 
 
-  DateTime? _lastStationsSave;
-  bool _saveQueued = false;
-
-  void _scheduleStationsSave() {
-    final now = DateTime.now();
-    if (_lastStationsSave == null ||
-        now.difference(_lastStationsSave!).inSeconds >= 10) {
-      _lastStationsSave = now;
-      _saveStations();
-    } else if (!_saveQueued) {
-      _saveQueued = true;
-      Future.delayed(const Duration(seconds: 10), () {
-        _saveQueued = false;
-        if (!_disposed) _saveStations();
-      });
-    }
-  }
-
   String? _trunc(String? c) {
     if (c == null) return null;
     return c.length > 60 ? '${c.substring(0, 57)}…' : c;
-  }
-
-  String? _cleanFmoComment(String? c) {
-    if (c == null) return null;
-    final cn = _cnRe.firstMatch(c);
-    if (cn != null) {
-      final region = cn.group(1)!.trim();
-      if (region.isNotEmpty) return region;
-    }
-    return 'FMO 台站';
   }
 
   ClockModeConfig clockMode = const ClockModeConfig();
@@ -9608,73 +8720,6 @@ class AppState extends ChangeNotifier {
 
   final PacketRepository packetRepository;
   final bool _ownsPacketRepository;
-
-  String? packetHistoryError;
-
-  int packetHistoryLoaded = 0;
-
-  Future<void> _initPacketHistory() async {
-    try {
-      await packetRepository.init();
-      final rows = await packetRepository.recent(
-          limit: maxPackets > 300 ? 300 : maxPackets);
-      if (_disposed || rows.isEmpty) return;
-      final seen = packets
-          .map((p) => '${p.time.millisecondsSinceEpoch}|${p.raw}')
-          .toSet();
-      final add = rows
-          .where((p) => !seen.contains('${p.time.millisecondsSinceEpoch}|${p.raw}'))
-          .toList()
-        ..sort((a, b) => b.time.compareTo(a.time));
-      packets.addAll(add);
-      packetHistoryLoaded = add.length;
-      if (packets.length > maxPackets) {
-        packets.removeRange(maxPackets, packets.length);
-      }
-      _notifyRx();
-    } catch (e) {
-      packetHistoryError = '$e';
-      _log(LogLevel.warn, '数据包历史', '打开失败：$e');
-    }
-  }
-
-  void _pushPacket(Packet p) {
-    packets.insert(0, p);
-    unawaited(packetRepository.insert(p));
-    packetsRx++;
-    _noteSubscriptions(p);
-    AchievementCenter.instance.bump('worldListener');
-    _rxTimes.add(DateTime.now());
-    final now = DateTime.now();
-    _rxTimes.removeWhere((t) => now.difference(t).inSeconds > 60);
-    if (packets.length > maxPackets) packets.removeLast();
-    _notifyRx();
-  }
-
-  void toggleFavorite(String call) {
-    final idx = stations.indexWhere((s) => s.call == call);
-    if (idx >= 0) {
-      stations[idx].favorite = !stations[idx].favorite;
-      _bumpStationsVersion();
-      _notify();
-      _saveStations();
-    }
-  }
-
-  void setFavorite(String call, bool on) {
-    final c = call.trim().toUpperCase();
-    if (c.isEmpty) return;
-    final idx = stations.indexWhere((s) => s.call == c);
-    if (idx >= 0) {
-      if (stations[idx].favorite == on) return;
-      stations[idx].favorite = on;
-      _bumpStationsVersion();
-      _notify();
-      _saveStations();
-      return;
-    }
-    if (on) addManualStation(c);
-  }
 
   final List<SubRule> subscriptions = [];
   final List<SubHit> subHits = [];
@@ -9899,161 +8944,6 @@ class AppState extends ChangeNotifier {
     return line.length > 140 ? '${line.substring(0, 140)}…' : line;
   }
 
-  final Set<String> ignoredStations = {};
-
-  bool isStationIgnored(String call) =>
-      ignoredStations.contains(call.toUpperCase());
-
-  void setStationIgnored(String call, bool ignored) {
-    final c = call.trim().toUpperCase();
-    if (c.isEmpty) return;
-    if (ignored) {
-      ignoredStations.add(c);
-    } else {
-      ignoredStations.remove(c);
-    }
-    _bumpStationsVersion();
-    _notify();
-    _saveIgnored();
-  }
-
-  void _saveIgnored() {
-    unawaited(preferencesDao
-        .setStringList('ignoredStations', ignoredStations.toList())
-        .catchError((_) {}));
-  }
-
-  bool addManualStation(String call) {
-    final c = call.trim().toUpperCase();
-    if (c.isEmpty) return false;
-    final idx = stations.indexWhere((s) => s.call == c);
-    if (idx >= 0) {
-      stations[idx].favorite = true;
-      _bumpStationsVersion();
-      _notify();
-      _saveStations();
-      return true;
-    }
-    stations.add(
-      Station(
-        call: c,
-        symbol: '/',
-        lat: 0,
-        lng: 0,
-        lastHeard: DateTime.now(),
-        status: St.offline,
-        comment: '手动添加',
-        manual: true,
-        favorite: true,
-      ),
-    );
-    _bumpStationsVersion();
-    _notify();
-    _saveStations();
-    return true;
-  }
-
-  int mergeAcnStations(List<AcnStation> rows) {
-    final mine = myFullCall.toUpperCase();
-    var added = 0;
-    for (final r in rows) {
-      if (isStationIgnored(r.call)) continue;
-      if (!_matchReceiveFilter(r.call)) continue;
-      if (mine.isNotEmpty && r.call == mine) continue;
-      final idx = stations.indexWhere((s) => s.call == r.call);
-      if (idx >= 0) {
-        final s = stations[idx];
-        if (!r.lastSeen.isAfter(s.lastHeard)) continue;
-        final moved =
-            (s.lat - r.lat).abs() > 1e-6 || (s.lng - r.lng).abs() > 1e-6;
-        s.lat = r.lat;
-        s.lng = r.lng;
-        s.alt = r.alt ?? s.alt;
-        s.speed = r.speed ?? s.speed;
-        s.course = r.course ?? s.course;
-        if (r.comment.isNotEmpty) s.comment = r.comment;
-        final wasOffline = DateTime.now().difference(s.lastHeard).inSeconds >=
-            Station.onlineWindowSec;
-        s.lastHeard = r.lastSeen;
-        s.remote = true;
-        if (moved &&
-            (s.track.isEmpty ||
-                haversine(s.track.last.lat, s.track.last.lng, r.lat, r.lng) >
-                    0.02)) {
-          s.track = [...s.track, TrackPt(r.lat, r.lng, r.lastSeen)];
-          if (s.track.length > maxTrackPts) {
-            s.track = s.track.sublist(s.track.length - maxTrackPts);
-          }
-        }
-        if (moved || wasOffline) _bumpStationsVersion();
-        continue;
-      }
-      if (stations.length >= maxStations) break;
-      final speed = r.speed;
-      stations.add(
-        Station(
-          call: r.call,
-          symbol: r.symbol.isEmpty ? '/' : r.symbol,
-          symbolTable: r.symbolTable.isEmpty ? '/' : r.symbolTable,
-          lat: r.lat,
-          lng: r.lng,
-          alt: r.alt,
-          speed: speed,
-          course: r.course,
-          comment: r.comment.isEmpty ? null : r.comment,
-          lastHeard: r.lastSeen,
-          status: speed == null
-              ? St.online
-              : (speed > 1.0 ? St.moving : St.stopped),
-          track: [TrackPt(r.lat, r.lng, r.lastSeen)],
-          remote: true,
-        ),
-      );
-      added++;
-    }
-    if (added > 0) {
-      _bumpStationsVersion();
-      _notify();
-      _saveStations();
-    }
-    return added;
-  }
-
-  Future<AcnSyncResult> syncAcnStations() async {
-    if (_acnSyncing) return acnLast ?? const AcnSyncResult(added: 0, total: 0);
-    if (acnServer.trim().isEmpty) {
-      final r = const AcnSyncResult(added: 0, total: 0, error: 'no-server');
-      acnLast = r;
-      _notify();
-      return r;
-    }
-    final account = acnAccount.trim();
-    final password = acnPassword;
-    if (account.isEmpty || password.isEmpty) {
-      final r = const AcnSyncResult(added: 0, total: 0, error: 'no-account');
-      acnLast = r;
-      _notify();
-      return r;
-    }
-    _acnSyncing = true;
-    _notify();
-    AcnSyncResult result;
-    try {
-      final rows = await acn.stations(account: account, password: password);
-      final added = mergeAcnStations(rows);
-      result = AcnSyncResult(added: added, total: rows.length);
-      _log(LogLevel.info, 'APRSNETCN', '台站同步：${rows.length} 台，新增 $added');
-    } catch (e) {
-      result = AcnSyncResult(added: 0, total: 0, error: _acnError(e));
-      _log(LogLevel.error, 'APRSNETCN', '台站同步失败：${result.error}');
-    } finally {
-      _acnSyncing = false;
-    }
-    acnLast = result;
-    _notify();
-    return result;
-  }
-
   String _acnError(Object e) {
     if (e is HttpStatusError) {
       if (e.status == 401) return '账号或口令不对';
@@ -10065,82 +8955,10 @@ class AppState extends ChangeNotifier {
     return '同步出错';
   }
 
-  void _saveStations() {
-    unawaited(_saveStationsNow());
-  }
-
-  Future<void> _saveStationsNow() async {
-    try {
-      await preferencesDao.ensureReady();
-      final p = preferencesDao;
-      final json = stations
-          .map(
-            (s) => {
-              'call': s.call,
-              'symbol': s.symbol,
-              'lat': s.lat,
-              'lng': s.lng,
-              'lastHeard': s.lastHeard.millisecondsSinceEpoch,
-              'status': s.status.index,
-              'comment': s.comment,
-              'favorite': s.favorite,
-              'manual': s.manual,
-              if (s.remote) 'remote': true,
-              if (s.heardVia != null) 'via': s.heardVia,
-              if (s.path != null) 'path': s.path,
-              if (s.toCall != null && s.toCall!.isNotEmpty) 'toCall': s.toCall,
-              if (s.fmo != null) 'fmo': s.fmo,
-              if (s.aprslocus != null) 'aprslocus': s.aprslocus,
-            },
-          )
-          .toList();
-      await p.setString('stations', jsonEncode(json));
-    } catch (_) {}
-  }
-
-  Future<void> _loadStations(KeyValueStore p) async {
-    final json = p.getString('stations');
-    if (json == null || json.isEmpty) return;
-    List<Station> parsed;
-    try {
-      parsed = await compute(_parseSavedStations, json);
-    } catch (_) {
-      return;
-    }
-    for (final saved in parsed) {
-      final idx = stations.indexWhere((s) => s.call == saved.call);
-      if (idx >= 0) {
-        final s = stations[idx];
-        s.favorite = saved.favorite;
-        s.manual = saved.manual;
-        s.remote = saved.remote;
-        s.heardVia = saved.heardVia;
-        s.path = saved.path;
-        if (saved.toCall != null) s.toCall = saved.toCall;
-        s.aprslocus = saved.aprslocus;
-      } else {
-        final sym = saved.symbol;
-        final special = receiveOthers &&
-            (sym == 'R' ||
-                sym == '#' ||
-                sym == 'W' ||
-                sym == 'w' ||
-                sym == 'i');
-        if (!saved.favorite &&
-            !saved.manual &&
-            !_matchReceiveFilter(saved.call) &&
-            !special) {
-          continue;
-        }
-        stations.add(saved);
-      }
-    }
-  }
-
   Future<void> flushForBackup() async {
     await persistNow();
     await messagingCoordinator.saveMessagesNow();
-    await _saveStationsNow();
+    await stationCoordinator.saveStationsNow();
     await groupChatCoordinator.saveGroupsNow();
   }
 
@@ -10148,7 +8966,7 @@ class AppState extends ChangeNotifier {
     messagingCoordinator.clearLoadedContent();
     groupChatCoordinator.clearLoadedContent();
     stations.clear();
-    _telemetry.clear();
+    stationCoordinator.clearTelemetry();
     await _loadPrefs();
     messagingCoordinator.recalcUnread();
     _bumpStationsVersion();
@@ -10459,9 +9277,10 @@ class AppState extends ChangeNotifier {
   String injectRawPacket(String raw) {
     if (raw.trim().isEmpty) return '输入为空';
     try {
-      final hdr = _unwrapThirdParty(_splitTnc2Header(raw));
+      final hdr = StationCoordinator.unwrapThirdParty(
+          StationCoordinator.splitTnc2Header(raw));
       if (hdr.src.isEmpty) {
-        _pushPacket(
+        stationCoordinator.pushPacket(
           Packet(
             raw.trim(),
             '?',
@@ -10486,8 +9305,8 @@ class AppState extends ChangeNotifier {
           body.startsWith('`')) {
         final p = parseAprsPosition(body, dest: toCall);
         if (p != null) {
-          _upsertStation(src, p, raw: raw, toCall: toCall);
-          _pushPacket(
+          stationCoordinator.upsertStation(src, p, raw: raw, toCall: toCall);
+          stationCoordinator.pushPacket(
             Packet(
               raw.trim(),
               src,
@@ -10505,14 +9324,14 @@ class AppState extends ChangeNotifier {
               ' 网格 ${maidenhead(p.lat, p.lng)}';
         }
       }
-      final type = _packetType(body);
+      final type = StationCoordinator.packetType(body);
       var info = body;
       if (body.startsWith(':')) {
         final parsed = messagingCoordinator.parseIncomingMessage(src, body);
         if (parsed != null) info = parsed.$1;
       }
       if (hdr.relay.isNotEmpty) info = '$info  ·  [转递 ${hdr.relay}]';
-      _pushPacket(
+      stationCoordinator.pushPacket(
         Packet(raw.trim(), src, 'APRS', type, DateTime.now(),
             source: 'local', info: info),
       );
@@ -10521,20 +9340,6 @@ class AppState extends ChangeNotifier {
     } catch (e) {
       return '解析异常：$e';
     }
-  }
-
-  void clearPackets() {
-    packets.clear();
-    packetsRx = 0;
-    acnRx = 0;
-    _notify();
-  }
-
-  void clearStations() {
-    stations.clear();
-    _bumpStationsVersion();
-    _saveStations();
-    _notify();
   }
 
   void clearAllData() {
@@ -10547,11 +9352,11 @@ class AppState extends ChangeNotifier {
     groupChatCoordinator.reset();
     logStore.clear();
     packets.clear();
-    _telemetry.clear();
+    stationCoordinator.clearTelemetry();
     packetsTx = 0;
     packetsRx = 0;
     acnRx = 0;
-    _saveStations();
+    stationCoordinator.saveStations();
     messagingCoordinator.saveMessages();
     groupChatCoordinator.saveChatGroups();
     clearLogs();
@@ -10962,33 +9767,3 @@ class ConnStatus {
   }
 }
 
-List<Station> _parseSavedStations(String json) {
-  final out = <Station>[];
-  final list = jsonDecode(json) as List;
-  for (final j in list) {
-    final m = j as Map<String, dynamic>;
-    final apMap = m['aprslocus'];
-    final toCall = m['toCall'] as String?;
-    out.add(Station(
-      call: m['call'] as String,
-      symbol: m['symbol'] as String? ?? '/',
-      lat: (m['lat'] as num?)?.toDouble() ?? 0,
-      lng: (m['lng'] as num?)?.toDouble() ?? 0,
-      lastHeard: DateTime.fromMillisecondsSinceEpoch(
-        m['lastHeard'] as int? ?? 0,
-      ),
-      status: St.values[m['status'] as int? ?? 0],
-      comment: m['comment'] as String?,
-      favorite: m['favorite'] as bool? ?? false,
-      manual: m['manual'] as bool? ?? false,
-      remote: m['remote'] as bool? ?? false,
-      heardVia: m['via'] as String?,
-      path: m['path'] as String?,
-      toCall: (toCall != null && toCall.isNotEmpty) ? toCall : null,
-      aprslocus: apMap is Map
-          ? apMap.map((k, v) => MapEntry(k.toString(), v.toString()))
-          : null,
-    ));
-  }
-  return out;
-}

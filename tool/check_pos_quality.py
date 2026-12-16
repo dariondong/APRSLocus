@@ -421,8 +421,10 @@ def main() -> int:
     forbid('lib/model/station.dart', 'int ambiguity;', 'Station.ambiguity（接收侧模糊度）')
 
     # 接收侧必须仍是「位移 > 20m 记一点」的朴素行为
-    if 'p.lat, p.lng) > 0.02' not in state:
-        errors.append('lib/state.dart 里找不到接收台站的朴素抽稀（位移 > 20m）—— '
+    if ('p.lat, p.lng) > 0.02' not in state and
+            'p.lat, p.lng) > 0.02' not in
+            read('lib/domain/station/station_coordinator.dart')):
+        errors.append('lib/domain/station/station_coordinator.dart 里找不到接收台站的朴素抽稀（位移 > 20m）—— '
                       '要么被改成别的判据了，要么这段被删了')
 
     if errors:
