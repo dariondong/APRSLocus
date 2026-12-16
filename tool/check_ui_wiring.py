@@ -281,6 +281,15 @@ def main() -> int:
          'K10HistoryPage 运行时读取 K10Repository，app_root 漏注册会抛 '
          'ProviderNotFoundException / K10 历史页打不开')
 
+    # ── 链路测试端口：LinkTestRepository 必须在 app_root 注册 ──
+    #
+    # LinkTestCard 通过 provider 读取 LinkTestRepository（音频/TNC 链路与测试帧发送）；
+    # 漏注册时链路测试卡一构建就抛 ProviderNotFoundException，设备页与音频页直接崩。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<LinkTestRepository>.value(value: _state)',
+         'LinkTestCard 运行时读取 LinkTestRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 链路测试卡打不开')
+
     # ── 云同步 / 备份端口：provider 必须在 app_root 注册 ──
     #
     # CloudSyncCards 与 BackupPage 通过 provider 读取 CloudSyncService / BackupRepository；

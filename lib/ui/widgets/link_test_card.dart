@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 
 
+import '../../domain/radio/link_error_text.dart';
+import '../../domain/repositories/link_test_repository.dart';
 import '../../l10n/app_localizations.dart';
 import 'settings_widgets.dart';
-import '../../state.dart';
 import '../theme/theme.dart';
 import '../../model/diag.dart';
 import '../../data/platform/link_diag.dart';
@@ -14,14 +16,12 @@ import '../../data/platform/link_diag.dart';
 enum LinkTestSource { tnc, audio }
 
 class LinkTestCard extends StatefulWidget {
-  final AppState state;
   final LinkTestSource source;
 
   final bool showHeader;
 
   const LinkTestCard({
     super.key,
-    required this.state,
     required this.source,
     this.showHeader = true,
   });
@@ -33,8 +33,14 @@ class LinkTestCard extends StatefulWidget {
 class _LinkTestCardState extends State<LinkTestCard> {
   DiagResult? _result;
   bool _running = false;
+  late final LinkTestRepository _repo;
 
-  AppState get st => widget.state;
+  @override
+  void initState() {
+    super.initState();
+    _repo = context.read<LinkTestRepository>();
+  }
+
   bool get _isAudio => widget.source == LinkTestSource.audio;
 
   Future<void> _run() async {
@@ -46,7 +52,7 @@ class _LinkTestCardState extends State<LinkTestCard> {
     var r = DiagResult(const []);
     try {
       if (_isAudio) {
-        final a = st.audio;
+        final a = _repo.audio;
         r = r.plus(LinkDiag.protocolLoopbackAudio(l, sampleRate: a.config.afsk.sampleRate));
         r = r.plus(await LinkDiag.audioPlatform(l, a));
         r = r.plus(await LinkDiag.audioPermission(l, a));
@@ -54,7 +60,7 @@ class _LinkTestCardState extends State<LinkTestCard> {
         r = r.plus(await LinkDiag.audioSpeaker(l, a));
         r = r.plus(await LinkDiag.audioFileIo(l, await _tempDir()));
       } else {
-        final t = st.tnc;
+        final t = _repo.tnc;
         r = r.plus(LinkDiag.protocolLoopbackTnc(l));
         r = r.plus(await LinkDiag.tncPlatform(l, t.supported, 'KISS'));
       }
@@ -79,7 +85,7 @@ class _LinkTestCardState extends State<LinkTestCard> {
 
   Future<void> _testTx() async {
     final l = AppLocalizations.of(context);
-    final err = st.sendTestFrame();
+    final err = _repo.sendTestFrame();
     if (!mounted) return;
     final msg = err == null
         ? l.testTxSent
@@ -170,7 +176,7 @@ class _LinkTestCardState extends State<LinkTestCard> {
         const SizedBox(width: 10),
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: st.connected ? _testTx : null,
+            onPressed: _repo.connected ? _testTx : null,
             icon: const Icon(Icons.wifi_tethering_rounded, size: 16),
             label: Text(l.testTxAction, style: ts(12, w: FontWeight.w600)),
             style: OutlinedButton.styleFrom(
@@ -182,8 +188,8 @@ class _LinkTestCardState extends State<LinkTestCard> {
       ]),
     ),
     SettingsHint(
-      st.connected ? l.testTxDesc : l.testTxNeedsConnect,
-      color: st.connected ? C.orange : C.grey,
+      _repo.connected ? l.testTxDesc : l.testTxNeedsConnect,
+      color: _repo.connected ? C.orange : C.grey,
       icon: Icons.warning_amber_rounded,
     ),
         SettingsHint(l.testTxHint, color: C.red, icon: Icons.campaign_rounded),

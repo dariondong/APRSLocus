@@ -75,7 +75,10 @@ import 'domain/repositories/gate_repository.dart';
 import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/health_repository.dart';
 import 'domain/repositories/identity_repository.dart';
+import 'domain/radio/link_error_text.dart';
+export 'domain/radio/link_error_text.dart' show linkErrorText;
 import 'domain/repositories/k10_repository.dart';
+import 'domain/repositories/link_test_repository.dart';
 import 'domain/repositories/log_repository.dart';
 import 'domain/repositories/notice_repository.dart';
 import 'domain/repositories/map_settings_repository.dart';
@@ -244,7 +247,7 @@ class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository, GuideRepository,
         LogRepository, GateRepository, AppLifecycleRepository,
         HealthRepository, MapSettingsRepository, AppThemeRepository,
-        NoticeRepository, K10Repository {
+        NoticeRepository, K10Repository, LinkTestRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1752,6 +1755,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool connected = false;
 
   bool get msgLinkUp => dataSourceMsg == srcK10
@@ -1815,11 +1819,13 @@ class AppState extends ChangeNotifier
 
   final HeardList _heard = HeardList();
 
+  @override
   final TncLink tnc = TncLink();
 
   @override
   final K10Link k10 = K10Link();
 
+  @override
   final AudioLink audio = AudioLink();
 
   final PkwdwplLink pkwdwpl = PkwdwplLink();
@@ -7832,6 +7838,7 @@ class AppState extends ChangeNotifier
     return null;
   }
 
+  @override
   String? sendTestFrame() {
     if (!connected) return 'not-connected';
     final raw = LinkDiag.testFrame(myFullCall, txPath, appVersion);
@@ -9509,22 +9516,6 @@ enum ConnPhase {
   statusSentAudio,
 
   demoBeacon,
-}
-
-String linkErrorText(AppLocalizations l, String code) {
-  final c = code.toLowerCase();
-  if (c.contains('no-device')) return l.tncErrNoDevice;
-  if (c.contains('no-permission')) return l.audioNeedPermission;
-  if (c.contains('tx-disabled')) return l.tncErrNotConnected;
-  if (c.contains('read-only')) return l.pkwdwplErrReadOnly;
-  if (c.contains('unsupported')) return l.tncErrUnsupported;
-  if (c.contains('not-connected')) return l.tncErrNotConnected;
-  if (c.contains('open-read')) return l.tncErrOpenRead;
-  if (c.contains('open-write')) return l.tncErrOpenWrite;
-  if (c.contains('bad-format')) return l.tncErrBadFormat;
-  if (c.contains('frame-too-long')) return l.tncErrFrameTooLong;
-  if (c.contains('timeout')) return l.tncErrTimeout;
-  return code;
 }
 
 class ConnStatus {

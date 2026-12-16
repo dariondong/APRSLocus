@@ -85,7 +85,6 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
             onToggle: () => setState(() => _testOpen = !_testOpen),
             children: [
               LinkTestCard(
-                state: state,
                 source: state.audioOn && !state.tncOn
                     ? LinkTestSource.audio
                     : LinkTestSource.tnc,

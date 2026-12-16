@@ -520,7 +520,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
           const SizedBox(height: 16),
           _wavCard(s),
           const SizedBox(height: 16),
-          LinkTestCard(state: st, source: LinkTestSource.audio),
+          LinkTestCard(source: LinkTestSource.audio),
           const SizedBox(height: 16),
           _logCard(s),
           const SizedBox(height: 24),
