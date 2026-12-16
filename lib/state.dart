@@ -75,11 +75,13 @@ import 'domain/services/group_chat_event_sink.dart';
 import 'domain/services/group_chat_strings.dart';
 import 'domain/services/messaging_event_sink.dart';
 import 'domain/services/messaging_host.dart';
+import 'domain/services/satellite_event_sink.dart';
 import 'domain/services/station_directory.dart';
 import 'domain/services/station_event_sink.dart';
 import 'domain/services/station_gate_port.dart';
 import 'domain/services/strategy_event_sink.dart';
 import 'domain/services/strategy_strings.dart';
+import 'domain/services/tle_fetcher.dart';
 import 'domain/services/transport_service.dart';
 import 'domain/system/log_store.dart';
 import 'domain/messaging/messaging_coordinator.dart';
@@ -3701,6 +3703,12 @@ class AppState extends ChangeNotifier
 
   bool lightMode = false;
 
+  void enterSatelliteMode() {
+    liteMode = false;
+    lightMode = false;
+    uiLayout = uiLayoutName(UiLayout.sheet);
+  }
+
   final Set<String> featuresOff = <String>{};
 
   bool featureOn(String id) =>
@@ -5866,20 +5874,9 @@ class AppState extends ChangeNotifier
       appVersion: appVersion,
     );
     satelliteCoordinator = SatelliteCoordinator(
-      onChanged: _notify,
-      onPersist: persist,
-      onPublishOnAir: () {
-        _publishOnAirNow();
-      },
-      onApplySavedTheme: applySavedTheme,
-      onUpdateNotification: _updateNotification,
-      onEnterSatelliteMode: () {
-        liteMode = false;
-        lightMode = false;
-        uiLayout = uiLayoutName(UiLayout.sheet);
-      },
-      position: () => (lat: myLat, lng: myLng),
-      fetchTle: (uri, timeout) => httpSend('GET', uri, timeout: timeout),
+      events: _SatelliteEventSinkAdapter(this),
+      position: this,
+      tleFetcher: const _TleFetcherAdapter(),
     );
     _initDeviceDb();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -10060,3 +10057,36 @@ class _StrategyStringsAdapter implements StrategyStrings {
       _state.l10n.strategySharedItem(owner, kind);
 }
 
+class _SatelliteEventSinkAdapter implements SatelliteEventSink {
+  _SatelliteEventSinkAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  void onChanged() => _state._notify();
+
+  @override
+  void onPersist() => _state.persist();
+
+  @override
+  void onPublishOnAir() {
+    _state._publishOnAirNow();
+  }
+
+  @override
+  void onApplySavedTheme() => _state.applySavedTheme();
+
+  @override
+  void onUpdateNotification() => _state._updateNotification();
+
+  @override
+  void onEnterSatelliteMode() => _state.enterSatelliteMode();
+}
+
+class _TleFetcherAdapter implements TleFetcher {
+  const _TleFetcherAdapter();
+
+  @override
+  Future<String> fetchTle(Uri uri, Duration timeout) =>
+      httpSend('GET', uri, timeout: timeout);
+}

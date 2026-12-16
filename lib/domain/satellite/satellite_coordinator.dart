@@ -1,42 +1,22 @@
 import '../../model/satellite.dart';
+import '../repositories/position_repository.dart';
+import '../services/satellite_event_sink.dart';
+import '../services/tle_fetcher.dart';
 import 'orbit.dart';
 import 'satellite_settings.dart';
 
 class SatelliteCoordinator {
   SatelliteCoordinator({
-    void Function()? onChanged,
-    void Function()? onPersist,
-    void Function()? onPublishOnAir,
-    void Function()? onApplySavedTheme,
-    void Function()? onUpdateNotification,
-    void Function()? onEnterSatelliteMode,
-    ({double? lat, double? lng}) Function()? position,
-    Future<String> Function(Uri uri, Duration timeout)? fetchTle,
-  })  : _onChanged = onChanged ?? _noop,
-        _onPersist = onPersist ?? _noop,
-        _onPublishOnAir = onPublishOnAir ?? _noop,
-        _onApplySavedTheme = onApplySavedTheme ?? _noop,
-        _onUpdateNotification = onUpdateNotification ?? _noop,
-        _onEnterSatelliteMode = onEnterSatelliteMode ?? _noop,
-        _position = position ?? _defaultPosition,
-        _fetchTle = fetchTle ?? _defaultFetchTle;
+    required SatelliteEventSink events,
+    required PositionRepository position,
+    required TleFetcher tleFetcher,
+  }) : _events = events,
+       _position = position,
+       _tleFetcher = tleFetcher;
 
-  static void _noop() {}
-
-  static ({double? lat, double? lng}) _defaultPosition() =>
-      (lat: null, lng: null);
-
-  static Future<String> _defaultFetchTle(Uri uri, Duration timeout) async =>
-      '';
-
-  final void Function() _onChanged;
-  final void Function() _onPersist;
-  final void Function() _onPublishOnAir;
-  final void Function() _onApplySavedTheme;
-  final void Function() _onUpdateNotification;
-  final void Function() _onEnterSatelliteMode;
-  final ({double? lat, double? lng}) Function() _position;
-  final Future<String> Function(Uri uri, Duration timeout) _fetchTle;
+  final SatelliteEventSink _events;
+  final PositionRepository _position;
+  final TleFetcher _tleFetcher;
 
   static const Duration satPassWindow = Duration(days: 3);
 
@@ -91,30 +71,30 @@ class SatelliteCoordinator {
 
   void _changed() {
     if (_detached) return;
-    _onChanged();
+    _events.onChanged();
     for (final listener in List<void Function()>.of(_listeners)) {
       listener();
     }
   }
 
   void _persist() {
-    if (!_detached) _onPersist();
+    if (!_detached) _events.onPersist();
   }
 
   void _publishOnAir() {
-    if (!_detached) _onPublishOnAir();
+    if (!_detached) _events.onPublishOnAir();
   }
 
   void _applySavedTheme() {
-    if (!_detached) _onApplySavedTheme();
+    if (!_detached) _events.onApplySavedTheme();
   }
 
   void _updateNotification() {
-    if (!_detached) _onUpdateNotification();
+    if (!_detached) _events.onUpdateNotification();
   }
 
   void _enterSatelliteMode() {
-    if (!_detached) _onEnterSatelliteMode();
+    if (!_detached) _events.onEnterSatelliteMode();
   }
 
   void applySettings(SatelliteSettings settings) {
@@ -134,20 +114,20 @@ class SatelliteCoordinator {
   }
 
   SatelliteSettings get settings => SatelliteSettings(
-        qsoOn: satQsoOn,
-        name: satName,
-        passIndex: satPassIndex,
-        tleText: satTleText,
-        customTles: satCustomTles,
-        syncedAt: satSyncedAt,
-        mode: satelliteMode,
-        path: satPath,
-        tone: satTone,
-        upMhz: satUpMhz,
-        downMhz: satDownMhz,
-        favorites: satFavorites,
-        autoDoppler: satAutoDoppler,
-      );
+    qsoOn: satQsoOn,
+    name: satName,
+    passIndex: satPassIndex,
+    tleText: satTleText,
+    customTles: satCustomTles,
+    syncedAt: satSyncedAt,
+    mode: satelliteMode,
+    path: satPath,
+    tone: satTone,
+    upMhz: satUpMhz,
+    downMhz: satDownMhz,
+    favorites: satFavorites,
+    autoDoppler: satAutoDoppler,
+  );
 
   void reset() {
     satQsoOn = false;
@@ -172,7 +152,10 @@ class SatelliteCoordinator {
   }
 
   List<Tle> get satTles {
-    final all = <String>[for (final c in satCustomTles) c, satTleText].join('\n');
+    final all = <String>[
+      for (final c in satCustomTles) c,
+      satTleText,
+    ].join('\n');
     if (_satTlesOf != all) {
       _satTlesOf = all;
       _satTles = all.trim().isEmpty ? const [] : Tle.parseList(all);
@@ -238,12 +221,12 @@ class SatelliteCoordinator {
   List<SatPass> satPasses() {
     final t = satSelected;
     if (t == null) return const [];
-    final pos = _position();
-    final lat = pos.lat;
-    final lng = pos.lng;
+    final lat = _position.myLat;
+    final lng = _position.myLng;
     if (lat == null || lng == null) return const [];
     final now = DateTime.now().toUtc();
-    final key = '$satName|${lat.toStringAsFixed(2)}|${lng.toStringAsFixed(2)}'
+    final key =
+        '$satName|${lat.toStringAsFixed(2)}|${lng.toStringAsFixed(2)}'
         '|${now.millisecondsSinceEpoch ~/ 60000}';
     if (key == _satPassesKey) return _satPasses;
     _satPassesKey = key;
@@ -387,7 +370,7 @@ class SatelliteCoordinator {
     satError = '';
     _changed();
     try {
-      final text = await _fetchTle(
+      final text = await _tleFetcher.fetchTle(
         Uri.parse(
           'https://celestrak.org/NORAD/elements/gp.php?GROUP=amateur&FORMAT=tle',
         ),
