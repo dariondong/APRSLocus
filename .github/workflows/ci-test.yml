@@ -323,6 +323,9 @@ jobs:
       - name: Test satellite coordinator ports
         run: flutter test test/satellite_ports_test.dart
 
+      - name: Test strong notice page
+        run: flutter test test/strong_notice_page_test.dart
+
       # 「打开软件时」三档（2026-10-20）：默认不做操作、自动连接不放行上报、
       # 自动上报要过单独同意。错了同样编译能过、analyze 全绿，只会表现成
       # 「一开机就把位置发出去」—— 那是替用户做决定，所以钉在 CI。

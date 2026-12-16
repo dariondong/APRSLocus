@@ -5,18 +5,15 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 
-
-
-
 import '../../data/contracts/key_value_store.dart';
 import '../../model/aprs_message.dart';
+import '../../model/app_info.dart';
 import '../../data/network/http_send.dart';
 import '../../model/acn.dart';
 import '../../data/sources/blacklist_store.dart';
 import '../../model/cloud_sync.dart';
 import '../../data/network/cloud_sync_api.dart';
 import '../../data/sources/track_log_store.dart';
-
 
 class CloudSyncService {
   CloudSyncService({
@@ -29,7 +26,7 @@ class CloudSyncService {
     Future<void> Function()? saveMessages,
     void Function()? onPersist,
     void Function()? onNotify,
-    this.appVersion = '2.2.45',
+    this.appVersion = AppInfo.version,
   }) : _cloudSyncOn = cloudSyncOn ?? _defaultCloudSyncOn,
        _server = server ?? _defaultString,
        _httpPort = httpPort ?? _defaultHttpPort,

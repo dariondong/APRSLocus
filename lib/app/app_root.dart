@@ -11,6 +11,7 @@ import '../data/repositories/satellite_settings_repository.dart';
 import '../domain/position/position_source.dart';
 import 'position_source.dart';
 import '../domain/satellite/satellite_coordinator.dart';
+import '../domain/system/update_service.dart';
 import '../ui/scenes/satellite/satellite_view_model.dart';
 import '../ui/theme/theme.dart';
 import '../ui/theme/theme_backdrop.dart';
@@ -368,6 +369,7 @@ class _AppState extends State<AppRoot> {
       if (application != null) ...application.providers,
       ChangeNotifierProvider<AppState>.value(value: _state),
       Provider<PositionSource>.value(value: AppPositionSource(_state)),
+      Provider<UpdateService>.value(value: _state.updateService),
       Provider<SatelliteCoordinator>.value(value: _state.satelliteCoordinator),
       Provider<SatelliteSettingsRepository>.value(
         value: _state.satelliteSettings,
@@ -444,7 +446,7 @@ class _AppState extends State<AppRoot> {
       if (_state.pendingAgentNotice) return AgentNoticePage(state: _state);
       if (_state.pendingAgentAuth) return AgentAuthPage(state: _state);
       final sn = _state.strongNoticeNow;
-      if (sn != null) return StrongNoticePage(state: _state, notice: sn);
+      if (sn != null) return StrongNoticePage(notice: sn);
       _maybePromptNoServer();
       _maybePromptPermissions(context);
           if (!_updatePromptScheduled) {

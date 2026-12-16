@@ -494,7 +494,7 @@ def main() -> int:
                           '主体（飞机起落架）切掉')
     # 分享弹层：标题与副标题之间必须有间隙（用户报的「APRSlocus 的下面太挤」）
     a = about.find('S.of(context).shareApp,')
-    b = about.find("'APRSlocus \u00b7 v" + '$' + "{AppState.appVersion}',")
+    b = about.find("'APRSlocus \u00b7 v" + '$' + "{AppInfo.version}',")
     if a < 0 or b < 0 or b < a:
         errors.append('分享弹层的标题/副标题结构变了，检查器自己失效（请更新检查）')
     elif 'SizedBox(' not in about[a:b]:

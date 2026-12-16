@@ -10,7 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
-import '../../../state.dart';
+import '../../../model/app_info.dart';
 
 import 'sponsor_page.dart';
 import 'terms_page.dart';
@@ -113,7 +113,7 @@ class _AboutPageState extends State<AboutPage>
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'APRSlocus · v${AppState.appVersion}',
+                            'APRSlocus · v${AppInfo.version}',
                             style: ts(11, c: C.grey),
                           ),
                         ],
@@ -728,7 +728,7 @@ class _AboutPageState extends State<AboutPage>
                                 onTap: () => showLicensePage(
                                   context: context,
                                   applicationName: 'APRSLocus',
-                                  applicationVersion: AppState.appVersion,
+                                  applicationVersion: AppInfo.version,
                                   applicationLegalese:
                                       'GNU GPL v3 · Copyright © BG7LZQ',
                                 ),
@@ -1202,7 +1202,7 @@ class _AboutPageState extends State<AboutPage>
                                   vertical: 5,
                                 ),
                                 child: Text(
-                                  'v${AppState.appVersion}',
+                                  'v${AppInfo.version}',
                                   style: ts(
                                     10.5,
                                     c: Colors.white,
@@ -1462,7 +1462,7 @@ class _AboutPageState extends State<AboutPage>
         const SizedBox(height: 18),
         GestureDetector(
           onTap: () {
-            final info = t.appInfoText(AppState.appVersion) +
+            final info = t.appInfoText(AppInfo.version) +
                 (_deviceId.isEmpty ? '' : '\n${t.blId}: $_deviceId');
             Clipboard.setData(ClipboardData(text: info));
             ScaffoldMessenger.of(context).showSnackBar(

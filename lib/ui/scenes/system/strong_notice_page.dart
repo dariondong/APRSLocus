@@ -1,39 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../state.dart';
-
+import '../../../domain/system/update_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/strong_notice.dart';
 
 class StrongNoticePage extends StatelessWidget {
-  final AppState state;
   final StrongNotice notice;
 
-  const StrongNoticePage({
-    super.key,
-    required this.state,
-    required this.notice,
-  });
+  const StrongNoticePage({super.key, required this.notice});
 
   Color get _accent => switch (notice.level) {
-        'critical' => C.red,
-        'warn' => C.orange,
-        _ => C.blue,
-      };
+    'critical' => C.red,
+    'warn' => C.orange,
+    _ => C.blue,
+  };
 
   Color get _accentBg => switch (notice.level) {
-        'critical' => C.redBg,
-        'warn' => C.orangeBg,
-        _ => C.blueBg,
-      };
+    'critical' => C.redBg,
+    'warn' => C.orangeBg,
+    _ => C.blueBg,
+  };
 
   IconData get _icon => switch (notice.level) {
-        'critical' => Icons.report_gmailerrorred_rounded,
-        'warn' => Icons.campaign_rounded,
-        _ => Icons.notifications_active_rounded,
-      };
+    'critical' => Icons.report_gmailerrorred_rounded,
+    'warn' => Icons.campaign_rounded,
+    _ => Icons.notifications_active_rounded,
+  };
 
   Widget _block(NoticeBlock b) {
     switch (b.kind) {
@@ -64,7 +59,11 @@ class StrongNoticePage extends StatelessWidget {
           ),
           child: SelectableText(
             b.text,
-            style: ts(11.5, c: C.slate, h: 1.5).copyWith(fontFamily: 'monospace'),
+            style: ts(
+              11.5,
+              c: C.slate,
+              h: 1.5,
+            ).copyWith(fontFamily: 'monospace'),
           ),
         );
       case NoticeBlockKind.paragraph:
@@ -82,7 +81,7 @@ class StrongNoticePage extends StatelessWidget {
   }
 
   void _close(BuildContext context) {
-    state.dismissStrongNotice(notice);
+    context.read<UpdateService>().dismissStrongNotice(notice);
   }
 
   @override
@@ -111,10 +110,7 @@ class StrongNoticePage extends StatelessWidget {
                   child: Icon(_icon, size: 22, color: _accent),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  notice.title,
-                  style: ts(22, w: FontWeight.w800, h: 1.35),
-                ),
+                Text(notice.title, style: ts(22, w: FontWeight.w800, h: 1.35)),
                 if (notice.subtitle.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(notice.subtitle, style: ts(11.5, c: C.grey, ls: 0.4)),
@@ -139,7 +135,8 @@ class StrongNoticePage extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: _accent,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       onPressed: () async {
                         if (a.url.isEmpty) {
@@ -164,7 +161,8 @@ class StrongNoticePage extends StatelessWidget {
                       foregroundColor: C.slate,
                       side: BorderSide(color: C.border),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     onPressed: () => _close(context),
                     child: Text(S.of(context).gotIt, style: ts(14)),

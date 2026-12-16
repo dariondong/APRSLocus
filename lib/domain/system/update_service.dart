@@ -1,13 +1,12 @@
 import 'dart:convert';
 
 import '../../data/contracts/key_value_store.dart';
+import '../../model/app_info.dart';
 import '../../model/log_entry.dart';
 import '../../model/strong_notice.dart';
 import '../../data/network/strong_notice_service.dart';
 import '../../model/update_channel.dart';
 import '../../data/network/update_channels_service.dart';
-
-
 
 class UpdateService {
   UpdateService({
@@ -15,11 +14,11 @@ class UpdateService {
     void Function()? onPersist,
     void Function(LogLevel, String, String)? onLog,
     String Function()? locale,
-    this.appVersion = '2.2.45',
-  })  : _onChanged = onChanged ?? _noop,
-        _onPersist = onPersist ?? _noop,
-        _onLog = onLog ?? _noopLog,
-        _locale = locale ?? _defaultLocale;
+    this.appVersion = AppInfo.version,
+  }) : _onChanged = onChanged ?? _noop,
+       _onPersist = onPersist ?? _noop,
+       _onLog = onLog ?? _noopLog,
+       _locale = locale ?? _defaultLocale;
 
   static void _noop() {}
 
@@ -51,7 +50,9 @@ class UpdateService {
 
   String get updateChannelId {
     final cfg = updateChannels;
-    return cfg.byId(updateChannel) != null ? updateChannel : cfg.resolvedDefault;
+    return cfg.byId(updateChannel) != null
+        ? updateChannel
+        : cfg.resolvedDefault;
   }
 
   UpdateChannel? get updateChannelNow => updateChannels.byId(updateChannelId);
@@ -120,7 +121,11 @@ class UpdateService {
   final Set<String> _strongNoticeShownNow = <String>{};
 
   StrongNotice? get strongNoticeNow {
-    final n = StrongNotice.pick(strongNoticeJson, _locale(), strongNoticeSeenIds);
+    final n = StrongNotice.pick(
+      strongNoticeJson,
+      _locale(),
+      strongNoticeSeenIds,
+    );
     if (n == null) return null;
     if (_strongNoticeShownNow.contains(n.key)) return null;
     return n;
@@ -245,7 +250,8 @@ class UpdateService {
 
   void load(KeyValueStore p) {
     updateChannel = p.getString('updateChannel') ?? updateChannel;
-    updateChannelsJson = p.getString('updateChannelsJson') ?? updateChannelsJson;
+    updateChannelsJson =
+        p.getString('updateChannelsJson') ?? updateChannelsJson;
     updateChannelsAt = p.getInt('updateChannelsAt') ?? updateChannelsAt;
     _channelCfg = null;
     updatePkgAction = p.getString('updatePkgAction') ?? updatePkgAction;

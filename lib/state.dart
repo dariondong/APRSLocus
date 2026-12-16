@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import 'model/app_info.dart';
 import 'model/station.dart';
 import 'model/station_filter.dart';
 import 'model/track_point.dart';
@@ -228,7 +229,7 @@ enum K10RfBlocker {
 
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository {
-  static const appVersion = '2.2.45';
+  static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
 
