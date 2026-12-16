@@ -908,7 +908,7 @@ class _HomeShell2State extends State<HomeShell2>
           mainAxisSize: MainAxisSize.min,
           children: [
           if (st.weatherEnabled) ...[
-            WeatherBadge(state: st),
+            const WeatherBadge(),
             const SizedBox(width: 6),
           ],
           PowerSaveHint(state: st, dense: true),

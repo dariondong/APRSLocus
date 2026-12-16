@@ -2,9 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../theme/theme.dart';
-import '../../state.dart';
+import '../../domain/repositories/position_repository.dart';
 import 'common_widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/hf_state.dart';
@@ -52,16 +53,16 @@ extension WeatherDailyUi on WeatherDaily {
 }
 
 class WeatherBadge extends StatelessWidget {
-  final AppState state;
-  const WeatherBadge({super.key, required this.state});
+  const WeatherBadge({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final pos = context.read<PositionRepository>();
     final sim = WeatherCenter.instance.simulating;
-    final hasPos = sim ||
-        (state.myHasFix && state.myLat != null && state.myLng != null);
+    final hasPos =
+        sim || (pos.myHasFix && pos.myLat != null && pos.myLng != null);
     if (!sim && hasPos) {
-      WeatherCenter.instance.load(state.myLat!, state.myLng!);
+      WeatherCenter.instance.load(pos.myLat!, pos.myLng!);
     }
     return ValueListenableBuilder<int>(
       valueListenable: WeatherCenter.instance.version,
@@ -80,7 +81,7 @@ class WeatherBadge extends StatelessWidget {
           label = wc.loading ? '--' : '';
         }
         return GestureDetector(
-          onTap: () => showWeatherPanel(context, state),
+          onTap: () => showWeatherPanel(context),
           child: Container(
             height: kChipControlHeight,
             padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -741,12 +742,13 @@ class _FxPainter extends CustomPainter {
 }
 
 
-Future<void> showWeatherPanel(BuildContext context, AppState state) async {
+Future<void> showWeatherPanel(BuildContext context) async {
+  final pos = context.read<PositionRepository>();
   final sim = WeatherCenter.instance.simulating;
-  final hasPos = sim ||
-      (state.myHasFix && state.myLat != null && state.myLng != null);
+  final hasPos =
+      sim || (pos.myHasFix && pos.myLat != null && pos.myLng != null);
   if (!sim && hasPos) {
-    WeatherCenter.instance.load(state.myLat!, state.myLng!);
+    WeatherCenter.instance.load(pos.myLat!, pos.myLng!);
   }
   HfCenter.instance.load();
   await showModalBottomSheet<void>(
@@ -764,7 +766,6 @@ Future<void> showWeatherPanel(BuildContext context, AppState state) async {
       snapSizes: const [0.58, 0.94],
       expand: false,
       builder: (ctx2, controller) => _WeatherPanel(
-        state: state,
         hasPos: hasPos,
         scrollController: controller,
       ),
@@ -885,12 +886,10 @@ class _TempBarPainter extends CustomPainter {
 }
 
 class _WeatherPanel extends StatefulWidget {
-  final AppState state;
   final bool hasPos;
 
   final ScrollController scrollController;
   const _WeatherPanel({
-    required this.state,
     required this.hasPos,
     required this.scrollController,
   });

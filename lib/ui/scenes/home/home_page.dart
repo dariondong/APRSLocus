@@ -699,7 +699,7 @@ class _HomePageState extends State<HomePage> {
                 if (st.weatherEnabled) ...[
                   SizedBox(
                     height: _kTopCtrlH,
-                    child: Center(child: WeatherBadge(state: st)),
+                    child: const Center(child: WeatherBadge()),
                   ),
                   const SizedBox(width: _kTopGap),
                 ],

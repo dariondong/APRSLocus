@@ -326,6 +326,15 @@ def main() -> int:
          'MapSettingsRepository，app_root 漏注册会抛 ProviderNotFoundException / '
          '轨迹页打不开')
 
+    # ── 定位端口：PositionRepository 必须在 app_root 注册 ──
+    #
+    # WeatherBadge 与天气面板通过 provider 读取 PositionRepository（定位是否有效、
+    # 经纬度）；漏注册时顶栏天气组件一构建就抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'Provider<PositionRepository>.value(value: AppPositionRepository(_state))',
+         'WeatherBadge / 天气面板运行时读取 PositionRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 天气组件与面板打不开')
+
     # ── 主题端口：AppThemeRepository 必须在 app_root 注册 ──
     #
     # ThemePage 通过 provider 读取 AppThemeRepository（深色模式、应用与持久化主题）；
