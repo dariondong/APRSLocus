@@ -1,0 +1,151 @@
+name: Publish release to OSS (manual repair)
+
+# 手动补传某个已发布 GitHub Release 的安装包到阿里云 OSS（广州 + 香港），
+# 并重建合并索引。用于发版流水线里 OSS 上传卡住/失败后的补发：
+#   - 只读取 GitHub Release 资产，不重新构建；
+#   - 安装包并行上传，单个文件/单节点最多重试 3 次；
+#   - 索引由 tool/oss_index.py 按线上旧索引合并生成。
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（不带 v，例如 2.2.60）'
+        required: true
+
+env:
+  OSS_BUCKET: aprslocus
+  OSS_ENDPOINT: oss-cn-guangzhou.aliyuncs.com
+  OSS_INDEX_KEY: DarionDong/APRSLocus/releases
+  OSS_HK_BUCKET: aprslocushk
+  OSS_HK_ENDPOINT: oss-cn-hongkong.aliyuncs.com
+  OSS_HK_DOMAIN: aprslocushk.oss.theez.top
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check OSS credentials
+        env:
+          OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
+          OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
+        run: |
+          if [ -z "${OSS_ACCESS_KEY_ID:-}" ] || [ -z "${OSS_ACCESS_KEY_SECRET:-}" ]; then
+            echo "::error::未配置 OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET"
+            exit 1
+          fi
+          echo "OSS_ACCESS_KEY_ID=${OSS_ACCESS_KEY_ID}" >> "$GITHUB_ENV"
+          echo "OSS_ACCESS_KEY_SECRET=${OSS_ACCESS_KEY_SECRET}" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ossutil
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil-v1.7.19-linux-amd64.zip" -o /tmp/ossutil.zip
+          python3 -c "import zipfile;zipfile.ZipFile('/tmp/ossutil.zip').extractall('/tmp/ossutil-bin')"
+          OSSUTIL=/tmp/ossutil-bin/ossutil-v1.7.19-linux-amd64/ossutil
+          chmod +x "$OSSUTIL"
+          echo "OSSUTIL=$OSSUTIL" >> "$GITHUB_ENV"
+
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/art && mkdir -p /tmp/art
+          gh release download "v${VERSION}" --dir /tmp/art --clobber \
+            --pattern '*.apk' --pattern '*.ipa' --pattern '*.exe'
+          ls -lh /tmp/art
+          test -n "$(ls -A /tmp/art)" || { echo "::error::没有下载到安装包"; exit 1; }
+
+      - name: Upload installers in parallel (public-read)
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          upload_one() {
+            local f="$1" obj size target fn ok
+            obj="$(python3 tool/oss_index.py --delivery-name "$(basename "$f")")"
+            size="$(stat -c %s "$f")"
+            for target in gz hk; do
+              if [ "$target" = gz ]; then fn=ossgz; else fn=osshk; fi
+              ok=0
+              for attempt in 1 2 3; do
+                if timeout 900 "$fn" cp "$f" "oss://$([ "$target" = gz ] && echo "$OSS_BUCKET" || echo "$OSS_HK_BUCKET")/downloads/${VERSION}/${obj}" -f --acl public-read --meta "Content-Type:application/octet-stream"; then ok=1; break; fi
+                echo "retry ${target} ${obj} (attempt ${attempt})"
+                sleep 3
+              done
+              if [ "$ok" != 1 ]; then echo "::error::上传失败 ${target} ${obj}"; return 1; fi
+            done
+            echo "uploaded ${obj} (${size} bytes)"
+          }
+          export -f ossgz osshk upload_one
+          export OSSUTIL OSS_ENDPOINT OSS_HK_ENDPOINT OSS_ACCESS_KEY_ID OSS_ACCESS_KEY_SECRET OSS_BUCKET OSS_HK_BUCKET VERSION
+          pids=()
+          for f in /tmp/art/*; do upload_one "$f" & pids+=("$!"); done
+          failed=0
+          for p in "${pids[@]}"; do wait "$p" || failed=1; done
+          [ "$failed" = 0 ] || { echo "::error::有安装包上传失败"; exit 1; }
+          # 逐对象核对大小，不能只看 cp 的返回码
+          for f in /tmp/art/*; do
+            obj="$(python3 tool/oss_index.py --delivery-name "$(basename "$f")")"
+            size="$(stat -c %s "$f")"
+            for target in gz hk; do
+              if [ "$target" = gz ]; then fn=ossgz; bucket="$OSS_BUCKET"; else fn=osshk; bucket="$OSS_HK_BUCKET"; fi
+              if ! "$fn" stat "oss://${bucket}/downloads/${VERSION}/${obj}" 2>/dev/null | grep -q "Content-Length: ${size}"; then
+                echo "::error::对象大小不符 ${target} ${obj}"; exit 1
+              fi
+            done
+          done
+
+      - name: Build & upload indexes (both buckets)
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
+          files=()
+          while IFS= read -r f; do files+=("$f"); done < <(find /tmp/art -type f \( -name '*.exe' -o -name '*.apk' -o -name '*.ipa' \) | sort)
+          ossgz cp "oss://${OSS_BUCKET}/${OSS_INDEX_KEY}" /tmp/existing_gz.json -f || true
+          python3 tool/oss_index.py --ver "$VERSION" \
+            --url-base "https://${OSS_BUCKET}.${OSS_ENDPOINT}/downloads/${VERSION}" \
+            --changelog CHANGELOG.md --existing /tmp/existing_gz.json \
+            --out /tmp/releases_gz.json "${files[@]}"
+          ossgz cp /tmp/releases_gz.json "oss://${OSS_BUCKET}/${OSS_INDEX_KEY}" -f --acl public-read --meta "Content-Type:application/json"
+          osshk cp "oss://${OSS_HK_BUCKET}/${OSS_INDEX_KEY}" /tmp/existing_hk.json -f || true
+          python3 tool/oss_index.py --ver "$VERSION" \
+            --url-base "https://${OSS_HK_DOMAIN}/downloads/${VERSION}" \
+            --changelog CHANGELOG.md --existing /tmp/existing_hk.json \
+            --out /tmp/releases_hk.json "${files[@]}"
+          osshk cp /tmp/releases_hk.json "oss://${OSS_HK_BUCKET}/${OSS_INDEX_KEY}" -f --acl public-read --meta "Content-Type:application/json"
+
+      - name: Verify (anonymous, same as the app)
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          ver = os.environ['VERSION']
+          urls = {
+              'gz': 'https://aprslocus.oss-cn-guangzhou.aliyuncs.com/DarionDong/APRSLocus/releases',
+              'hk': 'https://aprslocushk.oss.theez.top/DarionDong/APRSLocus/releases',
+          }
+          for name, url in urls.items():
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'manual-publish'}), timeout=30) as r:
+                  data = json.load(r)
+              assert data[0]['tag_name'] == 'v' + ver, (name, data[0]['tag_name'])
+              print(name, 'latest', data[0]['tag_name'], 'assets', len(data[0]['assets']))
+              for a in data[0]['assets']:
+                  req = urllib.request.Request(a['browser_download_url'], method='HEAD', headers={'User-Agent': 'manual-publish'})
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      assert r.status in (200, 206), (a['name'], r.status)
+              print(name, 'all assets reachable')
+          PY
