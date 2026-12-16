@@ -221,7 +221,9 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
       children: [
         SettingsRow2(
           s.linkBoundDevice,
-          link.device?.label ?? s.linkNotBound,
+          link.device?.isBle == true
+              ? '[BLE] ${link.device!.label}'
+              : link.device?.label ?? s.linkNotBound,
           valueColor: link.device == null ? C.grey : C.ink,
         ),
         SettingsRow2(
@@ -338,7 +340,7 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
         ),
         child: Row(children: [
           Icon(
-            d.isBluetooth ? Icons.bluetooth_rounded : Icons.usb_rounded,
+            (d.isBluetooth || d.isBle) ? Icons.bluetooth_rounded : Icons.usb_rounded,
             size: 16,
             color: usedByOther ? C.greyLight : (selected ? C.blue : C.grey),
           ),
@@ -347,7 +349,7 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(d.label,
+                Text(d.isBle ? '[BLE] ${d.label}' : d.label,
                     style: ts(12,
                         w: selected ? FontWeight.w700 : FontWeight.w500,
                         c: usedByOther ? C.grey : null),

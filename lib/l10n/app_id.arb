@@ -4251,7 +4251,7 @@
   "dataSourceNmeaGpsDesc": "Baca kalimat posisi NMEA 0183 dari modul GPS dan pakai sebagai posisi perangkat ini (hanya terima)",
   "dataSourceNmeaGpsHint": "Tautan ini memasok posisi perangkat ini (bukan paket stasiun lain): begitu tersambung ia diprioritaskan, dan GPS ponsel kembali mengambil alih 30 detik setelah modul berhenti mengirim",
   "extGpsDeviceTitle": "GPS eksternal",
-  "extGpsDeviceDesc": "Sumber posisi NMEA 0183 lewat Bluetooth SPP atau serial",
+  "extGpsDeviceDesc": "Sumber posisi NMEA 0183 lewat Bluetooth SPP / K10 Pro BLE (Android) atau serial",
   "extGpsBindTitle": "Perangkat dan koneksi",
   "extGpsBindSubtitle": "Pindai perangkat yang sudah dipasangkan lalu ikat (izin Bluetooth dipakai bersama tautan lain)",
   "extGpsTip": "Setelah tersambung, posisi diambil dari modul lebih dulu (biasanya dipasang di atap atau dekat jendela, sehingga lebih akurat daripada ponsel dan jam); GPS ponsel kembali mengambil alih 30 detik setelah posisi terakhir.",

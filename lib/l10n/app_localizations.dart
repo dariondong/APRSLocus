@@ -17003,7 +17003,7 @@ abstract class AppLocalizations {
   /// No description provided for @extGpsDeviceDesc.
   ///
   /// In zh, this message translates to:
-  /// **'蓝牙 SPP / 串口上的 NMEA 0183 位置来源'**
+  /// **'蓝牙 SPP / K10 Pro BLE (Android) / 串口上的 NMEA 0183 位置来源'**
   String get extGpsDeviceDesc;
 
   /// No description provided for @extGpsBindTitle.

@@ -9768,7 +9768,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get extGpsDeviceDesc =>
-      'Sumber posisi NMEA 0183 lewat Bluetooth SPP atau serial';
+      'Sumber posisi NMEA 0183 lewat Bluetooth SPP / K10 Pro BLE (Android) atau serial';
 
   @override
   String get extGpsBindTitle => 'Perangkat dan koneksi';
