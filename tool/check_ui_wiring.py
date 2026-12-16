@@ -276,6 +276,15 @@ def main() -> int:
          'BackupPage 运行时读取 BackupRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 备份页打不开')
 
+    # ── 订阅仓库：SubscriptionRepository 必须在 app_root 注册 ──
+    #
+    # SubscriptionsPage 通过 provider 读取 SubscriptionRepository（列表、开关、命中记录）；
+    # 漏注册时页面打开就抛 ProviderNotFoundException，订阅页无法显示或编辑规则。
+    need('lib/app/app_root.dart',
+         'ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository)',
+         'SubscriptionsPage 运行时读取 SubscriptionRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 订阅页打不开')
+
     # ── 更新下载器宿主端口：provider 必须在 app_root 注册 ──
     #
     # CheckUpdatePage 与 UpdateDownloader 通过 UpdateDownloaderHost 读取 l10n 文案、

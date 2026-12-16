@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../widgets/app_surface.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/subscription_repository.dart';
 
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/subscriptions.dart';
 
 class SubscriptionsPage extends StatefulWidget {
-  final AppState state;
-  const SubscriptionsPage({super.key, required this.state});
+  const SubscriptionsPage({super.key});
 
   @override
   State<SubscriptionsPage> createState() => _SubscriptionsPageState();
 }
 
 class _SubscriptionsPageState extends State<SubscriptionsPage> {
+  late final SubscriptionRepository _repo;
   final _input = TextEditingController();
   SubKind _kind = SubKind.station;
   bool _asSource = true;
@@ -50,8 +51,9 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   @override
   void initState() {
     super.initState();
+    _repo = context.read<SubscriptionRepository>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.state.markSubscriptionsRead();
+      _repo.markSubscriptionsRead();
     });
   }
 
@@ -92,7 +94,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   }
 
   Future<void> _editSheet({SubRule? rule}) async {
-    final st = widget.state;
+    final repo = _repo;
     final s = S.of(context);
     final editing = rule != null;
     _input.text = rule?.value ?? '';
@@ -240,7 +242,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       ),
     );
     if (!mounted) return;
-    st.markSubscriptionsRead();
+    repo.markSubscriptionsRead();
   }
 
   Widget _chip({
@@ -280,7 +282,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     final value = _input.text.trim();
     if (value.isEmpty) return;
     if (rule == null) {
-      final ok = widget.state.addSubscription(
+      final ok = _repo.addSubscription(
         _kind,
         value,
         asSource: _asSource,
@@ -291,7 +293,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       _toast(ok ? s.subsAdded(value) : s.subsExists(value));
       return;
     }
-    widget.state.updateSubscription(
+    _repo.updateSubscription(
       rule.id,
       kind: _kind,
       value: value,
@@ -304,13 +306,12 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final st = widget.state;
     final s = S.of(context);
     return ListenableBuilder(
-      listenable: st,
+      listenable: _repo,
       builder: (context, _) {
-        final rules = st.subscriptions;
-        final hits = st.subHits;
+        final rules = _repo.subscriptions;
+        final hits = _repo.subHits;
         return Scaffold(
           backgroundColor: C.bg,
           appBar: MaterialAppBar(
@@ -330,7 +331,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               actions: [
                 if (hits.isNotEmpty)
                   TextButton(
-                    onPressed: () => st.clearSubHits(),
+                    onPressed: () => _repo.clearSubHits(),
                     child: Text(s.subsClear,
                         style: ts(12, c: C.grey, w: FontWeight.w600)),
                   ),
@@ -343,7 +344,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
               Text(s.subsLead,
                   style: ts(12, c: C.slate, h: 1.6)),
               const SizedBox(height: 12),
-              _notifyRow(s, st),
+              _notifyRow(s, _repo),
               const SizedBox(height: 14),
               if (rules.isEmpty)
                 SoftCard(
@@ -369,7 +370,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                       for (var i = 0; i < rules.length; i++) ...[
                         if (i > 0)
                           Divider(height: 0.6, color: C.border, thickness: 0.6),
-                        _ruleRow(s, st, rules[i]),
+                        _ruleRow(s, _repo, rules[i]),
                       ],
                     ],
                   ),
@@ -396,7 +397,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                   child: Text(s.subsNoHits, style: ts(11, c: C.grey)),
                 )
               else
-                for (final h in hits) _hitRow(st, s, h),
+                for (final h in hits) _hitRow(_repo, s, h),
             ],
           ),
         );
@@ -404,7 +405,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     );
   }
 
-  Widget _ruleRow(S s, AppState st, SubRule r) {
+  Widget _ruleRow(S s, SubscriptionRepository st, SubRule r) {
     final c = _kindColor(r.kind);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
@@ -458,7 +459,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     );
   }
 
-  Widget _notifyRow(S s, AppState st) {
+  Widget _notifyRow(S s, SubscriptionRepository st) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
       decoration: BoxDecoration(
@@ -523,7 +524,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     return bits.join(' · ');
   }
 
-  Widget _hitRow(AppState st, S s, SubHit h) {
+  Widget _hitRow(SubscriptionRepository st, S s, SubHit h) {
     SubRule? rule;
     for (final r in st.subscriptions) {
       if (r.id == h.ruleId) {

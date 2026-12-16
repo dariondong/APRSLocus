@@ -11,6 +11,7 @@ import '../data/repositories/satellite_settings_repository.dart';
 import '../domain/position/position_source.dart';
 import '../domain/repositories/guide_repository.dart';
 import '../domain/repositories/log_repository.dart';
+import '../domain/repositories/subscription_repository.dart';
 import 'position_source.dart';
 import '../domain/satellite/satellite_coordinator.dart';
 import '../domain/system/update_service.dart';
@@ -379,6 +380,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<LogRepository>.value(value: _state),
       Provider<PositionSource>.value(value: AppPositionSource(_state)),
       ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
+      ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository),
       Provider<BackupRepository>.value(value: AppBackupRepository(_state)),
       Provider<UpdateService>.value(value: _state.updateService),
       Provider<UpdateDownloaderHost>.value(

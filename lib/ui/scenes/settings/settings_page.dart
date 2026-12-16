@@ -395,7 +395,7 @@ class _SettingsPageState extends State<SettingsPage> {
           color: const Color(0xFFEA580C),
           title: s.subsTitle,
           status: st.subUnread > 0 ? '${st.subUnread}' : null,
-          onTap: () => _push(SubscriptionsPage(state: st)),
+          onTap: () => _push(const SubscriptionsPage()),
         ),
         if (st.featureEnabled(AppFeature.lifeGuard))
           _Entry(

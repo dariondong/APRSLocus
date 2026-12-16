@@ -72,6 +72,8 @@ import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/identity_repository.dart';
 import 'domain/repositories/log_repository.dart';
 import 'domain/repositories/position_repository.dart';
+import 'domain/repositories/subscription_repository.dart';
+import 'data/repositories/subscription_repository_impl.dart';
 import 'domain/services/acn_port.dart';
 import 'domain/services/coordinator_store.dart';
 import 'domain/services/group_chat_event_sink.dart';
@@ -85,6 +87,7 @@ import 'domain/services/station_event_sink.dart';
 import 'domain/services/station_gate_port.dart';
 import 'domain/services/strategy_event_sink.dart';
 import 'domain/services/strategy_strings.dart';
+import 'domain/services/subscription_host.dart';
 import 'domain/services/tle_fetcher.dart';
 import 'domain/services/transport_service.dart';
 import 'domain/system/log_store.dart';
@@ -166,7 +169,6 @@ import 'data/platform/share_in_service.dart';
 import 'model/strategy_map.dart';
 import 'model/strong_notice.dart';
 import 'model/subscriptions.dart';
-import 'domain/messaging/subscription_matcher.dart';
 import 'data/cache/tile_cache.dart';
 import 'data/sources/track_log_store.dart';
 import 'data/sources/translate_service.dart';
@@ -3531,10 +3533,8 @@ class AppState extends ChangeNotifier
       stationCoordinator.onAprsLine(line, rf: false, source: srcAprsIs);
 
   @visibleForTesting
-  void debugAgeSubNotify(String ruleId, Duration ago) {
-    if (!_subNotifiedAt.containsKey(ruleId)) return;
-    _subNotifiedAt[ruleId] = DateTime.now().subtract(ago);
-  }
+  void debugAgeSubNotify(String ruleId, Duration ago) =>
+      subscriptionRepository.debugAgeSubNotify(ruleId, ago);
 
   @visibleForTesting
   void debugSetSavedPosPending() => _pendingSavedPos = true;
@@ -4539,7 +4539,6 @@ class AppState extends ChangeNotifier
     beaconIncludeSats = false;
     beaconIncludeDeskLoad = false;
     installMarkSent = false;
-    subsNotify = true;
     beaconAmbiguity = 0;
     notifStyle = 'plain';
     notifLiveText = 'default';
@@ -4691,12 +4690,7 @@ class AppState extends ChangeNotifier
     myHr = null;
     myFixAt = null;
     myHrAt = null;
-    subscriptions.clear();
-    subHits.clear();
-    subUnread = 0;
-    _subNotifiedAt.clear();
-    _subMutedCount.clear();
-    _subJson = null;
+    subscriptionRepository.reset();
     _resetSelfFix();
     _bumpStationsVersion();
     _reconnectAttempt = 0;
@@ -5248,7 +5242,6 @@ class AppState extends ChangeNotifier
       autoStartMode = (p.getInt('autoStartMode') ?? autoStartMode).clamp(0, 2);
       messagingCoordinator.loadSettings(p);
       installMarkSent = p.getBool('installMarkSent') ?? installMarkSent;
-      subsNotify = p.getBool('subsNotify') ?? subsNotify;
       bleHrId = p.getString('bleHrId') ?? bleHrId;
       bleHrName = p.getString('bleHrName') ?? bleHrName;
       if (bleHrId.isNotEmpty) {
@@ -5466,17 +5459,7 @@ class AppState extends ChangeNotifier
       groupChatCoordinator.load(p);
       strategyCoordinator.load(p);
       messagingCoordinator.recalcUnread();
-      final subRaw = p.getString('subscriptions');
-      if (subRaw != null && subRaw.isNotEmpty) {
-        final d = decodeSubscriptions(subRaw);
-        subscriptions
-          ..clear()
-          ..addAll(d.rules);
-        subHits
-          ..clear()
-          ..addAll(d.hits);
-        _subJson = subRaw;
-      }
+      subscriptionRepository.load(p);
       try {
         await ThemeController.instance.load(p);
       } catch (_) {}
@@ -5570,7 +5553,7 @@ class AppState extends ChangeNotifier
     await w.setBool('beaconIncludeSats', beaconIncludeSats);
     await w.setBool('beaconIncludeDeskLoad', beaconIncludeDeskLoad);
     await messagingCoordinator.save(w);
-    await w.setBool('subsNotify', subsNotify);
+    await subscriptionRepository.save(w);
     await w.setInt('beaconAmbiguity', beaconAmbiguity);
     await w.setString('notifStyle', notifStyle);
     await w.setString('notifLiveText', notifLiveText);
@@ -5637,9 +5620,6 @@ class AppState extends ChangeNotifier
     await w.setBool('filterFollow', filterFollow);
     await w.setStringList('guideSeen', guideSeen.toList());
     await w.setStringList('packetSearchHistory', packetSearchHistory);
-    await w.setString(
-        'subscriptions',
-        _subJson ??= encodeSubscriptions(subscriptions, subHits));
     await w.setStringList('serverHistory', serverHistory);
     await w.setBool('labLandscape', labLandscape);
     await w.setBool('sensorAssist', sensorAssist);
@@ -5821,6 +5801,7 @@ class AppState extends ChangeNotifier
   final PreferencesDao preferencesDao;
   late final SatelliteSettingsRepository satelliteSettings;
   late final PrefWriteCache _prefWriter;
+  late final SubscriptionRepository subscriptionRepository;
 
   AppState({
     PacketRepository? packetRepository,
@@ -5833,6 +5814,8 @@ class AppState extends ChangeNotifier
     this.satelliteSettings = satelliteSettings ??
         SatelliteSettingsRepository(this.preferencesDao);
     _prefWriter = PrefWriteCache(this.preferencesDao);
+    subscriptionRepository =
+        SubscriptionRepositoryImpl(host: _SubscriptionHostAdapter(this));
     _liveOwners++;
     stationCoordinator = StationCoordinator(
       identity: this,
@@ -6295,8 +6278,7 @@ class AppState extends ChangeNotifier
     _rxNotifyTimer?.cancel();
     _rxNotifyTimer = null;
     _rxNotifyPending = false;
-    _subSaveTimer?.cancel();
-    _subSaveTimer = null;
+    subscriptionRepository.detach();
     _persistTimer?.cancel();
     _persistTimer = null;
     _coalesceTimer?.cancel();
@@ -6449,6 +6431,7 @@ class AppState extends ChangeNotifier
     locationSignal.dispose();
     stationsSignal.dispose();
     linkSignal.dispose();
+    subscriptionRepository.dispose();
     logStore.dispose();
     super.dispose();
   }
@@ -8656,40 +8639,22 @@ class AppState extends ChangeNotifier
   final PacketRepository packetRepository;
   final bool _ownsPacketRepository;
 
-  final List<SubRule> subscriptions = [];
-  final List<SubHit> subHits = [];
-
-  int subUnread = 0;
-  static const int subHitMax = 200;
-  Timer? _subSaveTimer;
   Timer? _persistTimer;
 
-  String? _subJson;
+  List<SubRule> get subscriptions => subscriptionRepository.subscriptions;
 
-  bool subsNotify = true;
+  List<SubHit> get subHits => subscriptionRepository.subHits;
 
-  static const Duration subNotifyGap = Duration(seconds: 30);
+  int get subUnread => subscriptionRepository.subUnread;
 
-  final Map<String, DateTime> _subNotifiedAt = {};
-  final Map<String, int> _subMutedCount = {};
+  bool get subsNotify => subscriptionRepository.subsNotify;
 
-  void setSubsNotify(bool v) {
-    if (subsNotify == v) return;
-    subsNotify = v;
-    if (!v) {
-      _subNotifiedAt.clear();
-      _subMutedCount.clear();
-    }
-    persist();
-    _notify();
-  }
+  int get subHitCount => subscriptionRepository.subHitCount;
 
-  int get subHitCount => subHits.length;
+  void setSubsNotify(bool v) => subscriptionRepository.setSubsNotify(v);
 
-  bool isSubscribedStation(String call) => subscriptions.any((r) =>
-      (r.kind == SubKind.station || r.kind == SubKind.digi) &&
-      r.asSource &&
-      subBaseCall(r.value.replaceAll('*', '')) == subBaseCall(call));
+  bool isSubscribedStation(String call) =>
+      subscriptionRepository.isSubscribedStation(call);
 
   bool addSubscription(
     SubKind kind,
@@ -8697,28 +8662,14 @@ class AppState extends ChangeNotifier
     bool? asSource,
     bool? asPath,
     SubPacket? packet,
-  }) {
-    final v = value.trim();
-    if (v.isEmpty) return false;
-    final exists = subscriptions.any((r) =>
-        r.kind == kind && r.value.toLowerCase() == v.toLowerCase());
-    if (exists) return false;
-    subscriptions.insert(
-      0,
-      SubRule(
-        id: 's${DateTime.now().microsecondsSinceEpoch}',
-        kind: kind,
-        value: v,
+  }) =>
+      subscriptionRepository.addSubscription(
+        kind,
+        value,
         asSource: asSource,
         asPath: asPath,
         packet: packet,
-      ),
-    );
-    _saveSubscriptions();
-    persist();
-    _notify();
-    return true;
-  }
+      );
 
   bool updateSubscription(
     String id, {
@@ -8727,157 +8678,30 @@ class AppState extends ChangeNotifier
     bool? asSource,
     bool? asPath,
     SubPacket? packet,
-  }) {
-    final i = subscriptions.indexWhere((r) => r.id == id);
-    if (i < 0) return false;
-    final r = subscriptions[i];
-    final v = (value ?? r.value).trim();
-    if (v.isEmpty) return false;
-    final k = kind ?? r.kind;
-    var src = asSource ?? (k == r.kind ? r.asSource : k != SubKind.digi);
-    var path = asPath ?? (k == r.kind ? r.asPath : k == SubKind.digi);
-    if (k == SubKind.keyword) {
-      src = true;
-      path = false;
-    }
-    if (!src && !path) src = true;
-    subscriptions[i] = SubRule(
-      id: r.id,
-      kind: k,
-      value: v,
-      asSource: src,
-      asPath: path,
-      packet: packet ?? r.packet,
-      enabled: r.enabled,
-      hits: r.hits,
-      createdAt: r.createdAt,
-    );
-    _saveSubscriptions();
-    persist();
-    _notify();
-    return true;
-  }
-
-  void removeSubscription(String id) {
-    subscriptions.removeWhere((r) => r.id == id);
-    subHits.removeWhere((h) => h.ruleId == id);
-    _subNotifiedAt.remove(id);
-    _subMutedCount.remove(id);
-    _saveSubscriptions();
-    persist();
-    _notify();
-  }
-
-  void setSubscriptionEnabled(String id, bool on) {
-    final i = subscriptions.indexWhere((r) => r.id == id);
-    if (i < 0 || subscriptions[i].enabled == on) return;
-    subscriptions[i].enabled = on;
-    _saveSubscriptions();
-    persist();
-    _notify();
-  }
-
-  bool toggleStationSubscription(String call) {
-    final base = subBaseCall(call);
-    final i = subscriptions.indexWhere((r) =>
-        r.kind == SubKind.station && subBaseCall(r.value) == base);
-    if (i >= 0) {
-      removeSubscription(subscriptions[i].id);
-      return false;
-    }
-    addSubscription(SubKind.station, base);
-    return true;
-  }
-
-  void clearSubHits() {
-    subHits.clear();
-    for (final r in subscriptions) {
-      r.hits = 0;
-    }
-    subUnread = 0;
-    _saveSubscriptions();
-    persist();
-    _notify();
-  }
-
-  void markSubscriptionsRead() {
-    if (subUnread == 0) return;
-    subUnread = 0;
-    _notify();
-  }
-
-  void _saveSubscriptions() {
-    _subSaveTimer?.cancel();
-    _subSaveTimer = null;
-    _subJson = encodeSubscriptions(subscriptions, subHits);
-  }
-
-  void _noteSubscriptions(Packet p) {
-    if (_disposed || _resetting || subscriptions.isEmpty) return;
-    final mine = myFullCall.toUpperCase();
-    if (p.src.toUpperCase() == mine) return;
-    var hit = false;
-    final matched = <SubRule>[];
-    final pk = subPacketKindOf(p);
-    for (final r in subscriptions) {
-      final role = subMatch(r, p);
-      if (role == null) continue;
-      r.hits++;
-      matched.add(r);
-      subHits.insert(
-        0,
-        SubHit(
-          ruleId: r.id,
-          call: p.src,
-          raw: p.raw,
-          info: p.info,
-          time: p.time,
-          role: role,
-          packet: pk,
-        ),
+  }) =>
+      subscriptionRepository.updateSubscription(
+        id,
+        kind: kind,
+        value: value,
+        asSource: asSource,
+        asPath: asPath,
+        packet: packet,
       );
-      hit = true;
-    }
-    if (!hit) return;
-    if (subHits.length > subHitMax) {
-      subHits.removeRange(subHitMax, subHits.length);
-    }
-    subUnread++;
-    _subJson = null;
-    _subSaveTimer?.cancel();
-    _subSaveTimer = Timer(const Duration(seconds: 8), () {
-      _subSaveTimer = null;
-      _subJson ??= encodeSubscriptions(subscriptions, subHits);
-      persist();
-    });
-    _notifySubscriptions(matched, p);
-    _notifyRx();
-  }
 
-  void _notifySubscriptions(List<SubRule> matched, Packet p) {
-    if (!subsNotify || matched.isEmpty) return;
-    final l = l10n;
-    final now = DateTime.now();
-    final body = _subNotifyBody(p);
-    for (final r in matched) {
-      final last = _subNotifiedAt[r.id];
-      if (last != null && now.difference(last) < subNotifyGap) {
-        _subMutedCount[r.id] = (_subMutedCount[r.id] ?? 0) + 1;
-        continue;
-      }
-      _subNotifiedAt[r.id] = now;
-      final muted = _subMutedCount.remove(r.id) ?? 0;
-      final text = muted > 0 ? '${l.subsNotifyMore('$muted')} · $body' : body;
-      unawaited(loc.showSubscriptionNotification(
-          l.subsNotifyTitle(r.value), text, r.id));
-    }
-  }
+  void removeSubscription(String id) =>
+      subscriptionRepository.removeSubscription(id);
 
-  String _subNotifyBody(Packet p) {
-    final info = (p.info ?? '').trim();
-    final line = info.isEmpty ? p.raw.trim() : '${p.src} $info';
-    return line.length > 140 ? '${line.substring(0, 140)}…' : line;
-  }
+  void setSubscriptionEnabled(String id, bool on) =>
+      subscriptionRepository.setSubscriptionEnabled(id, on);
+
+  bool toggleStationSubscription(String call) =>
+      subscriptionRepository.toggleStationSubscription(call);
+
+  void clearSubHits() => subscriptionRepository.clearSubHits();
+
+  void markSubscriptionsRead() => subscriptionRepository.markSubscriptionsRead();
+
+  void _noteSubscriptions(Packet p) => subscriptionRepository.notePacket(p);
 
   String _acnError(Object e) {
     if (e is HttpStatusError) {
@@ -10134,4 +9958,39 @@ class _TleFetcherAdapter implements TleFetcher {
   @override
   Future<String> fetchTle(Uri uri, Duration timeout) =>
       httpSend('GET', uri, timeout: timeout);
+}
+
+class _SubscriptionHostAdapter implements SubscriptionHost {
+  _SubscriptionHostAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  String get myFullCall => _state.myFullCall;
+
+  @override
+  bool get disposed => _state._disposed;
+
+  @override
+  bool get resetting => _state._resetting;
+
+  @override
+  void persist() => _state.persist();
+
+  @override
+  void notifyChanged() => _state._notify();
+
+  @override
+  void notifyRx() => _state._notifyRx();
+
+  @override
+  Future<void> showSubscriptionNotification(
+          String title, String text, String id) =>
+      _state.loc.showSubscriptionNotification(title, text, id);
+
+  @override
+  String notifyMore(String count) => _state.l10n.subsNotifyMore(count);
+
+  @override
+  String notifyTitle(String value) => _state.l10n.subsNotifyTitle(value);
 }

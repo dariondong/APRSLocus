@@ -555,6 +555,11 @@ jobs:
       - name: Test subscription notifications
         run: flutter test test/subs_notify_test.dart
 
+      # 订阅仓库脱离 AppState：增删改、命中限流与压条数、持久化键名/往返、
+      # 重置与销毁守卫都走 SubscriptionHost 端口验证，错了只会表现为订阅不提醒或设置丢失。
+      - name: Test subscription repository
+        run: flutter test test/subscription_repository_test.dart
+
       # 设置页卡片逐条进场（用户：「设置页引入线性动画」，选的是卡片淡入上移）。
       # 错了不会编译失败，只会表现成「设置页空白」或「只在开机时播一次」。
       - name: Test settings entrance animation
