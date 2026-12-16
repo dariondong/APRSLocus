@@ -1,0 +1,100 @@
+import 'dart:typed_data';
+
+import 'package:aprslocus/kiss.dart';
+import 'package:aprslocus/net/tnc_base.dart';
+import 'package:aprslocus/net/tnc_io.dart';
+import 'package:aprslocus/net/tnc_stub.dart' show TncStub;
+import 'package:aprslocus/nmea_gps.dart';
+import 'package:aprslocus/tnc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Link extends TncStub {
+  _Link(this.devices);
+  final List<TncDevice> devices;
+  TncDevice? active;
+  int writes = 0;
+
+  @override
+  Future<bool> get supported async => true;
+  @override
+  bool get connected => active != null;
+  @override
+  Future<List<TncDevice>> listDevices() async => devices;
+  @override
+  Future<String?> connect(TncDevice device) async {
+    active = device;
+    return null;
+  }
+
+  @override
+  Future<void> disconnect() async {
+    active = null;
+  }
+
+  @override
+  void send(Uint8List bytes) {
+    writes++;
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const old = TncDevice(id: 'A', name: 'UV-K10Pro-1234');
+  const ordinary = TncDevice(id: 'B', name: 'GPS');
+  late _Link spp, ble;
+  late TncAutoTransport transport;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    spp = _Link([old, ordinary]);
+    ble = _Link([old.copyWith(kind: 'ble')]);
+    transport = TncAutoTransport(
+      bluetooth: spp,
+      k10Plugin: ble,
+      usb: TncStub(),
+    );
+  });
+
+  test('K10 GPS migrates SPP, reassembles notifications and preserves ordinary SPP', () async {
+    final gps = NmeaGpsLink(transport: transport);
+    final devices = await gps.scan();
+    expect(devices.map((d) => d.kind), ['ble', 'bluetooth']);
+    expect(await gps.connect(old), isTrue);
+    expect(ble.active?.isBle, isTrue);
+    expect(spp.active, isNull);
+    const rmc =
+        r'$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A';
+    for (final byte in '$rmc\r\n'.codeUnits) {
+      ble.onBytes!([byte]);
+    }
+    expect(gps.fixes, 1);
+    await gps.disconnect();
+    expect(await gps.connect(ordinary), isTrue);
+    expect(spp.active, ordinary);
+    expect(ble.active, isNull);
+  });
+
+  test(
+    'K10 KISS RX handles split frames and blocks all initialization and TX',
+    () async {
+      final tnc = TncLink(transport: transport);
+      tnc.config
+        ..initString = 'KISS ON'
+        ..pushKissParams = true;
+      expect(await tnc.connect(old), isTrue);
+      expect(ble.active?.isBle, isTrue);
+      expect(tnc.supportsTx, isFalse);
+      const line = 'N0CALL>APRS:!4903.50N/07201.75W-Test';
+      final lines = <String>[];
+      tnc.onLine = lines.add;
+      final frame = Kiss.dataFrame(0, Ax25.encodeTnc2(line)!);
+      for (final byte in frame) {
+        ble.onBytes!([byte]);
+      }
+      expect(lines, [line]);
+      expect(tnc.sendTnc2(line), 'read-only');
+      expect(ble.writes, 0);
+      await tnc.disconnect();
+    },
+  );
+}
