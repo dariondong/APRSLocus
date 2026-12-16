@@ -70,14 +70,19 @@ jobs:
           ossgz() { "$OSSUTIL" "$@" -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           osshk() { "$OSSUTIL" "$@" -e "$OSS_HK_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET"; }
           upload_one() {
-            local f="$1" obj size target fn ok
+            local f="$1" obj size target bucket ep ok
             obj="$(python3 tool/oss_index.py --delivery-name "$(basename "$f")")"
             size="$(stat -c %s "$f")"
             for target in gz hk; do
-              if [ "$target" = gz ]; then fn=ossgz; else fn=osshk; fi
+              if [ "$target" = gz ]; then bucket="$OSS_BUCKET"; ep="$OSS_ENDPOINT"; else bucket="$OSS_HK_BUCKET"; ep="$OSS_HK_ENDPOINT"; fi
               ok=0
               for attempt in 1 2 3; do
-                if timeout 900 "$fn" cp "$f" "oss://$([ "$target" = gz ] && echo "$OSS_BUCKET" || echo "$OSS_HK_BUCKET")/downloads/${VERSION}/${obj}" -f --acl public-read --meta "Content-Type:application/octet-stream"; then ok=1; break; fi
+                # 注意：timeout 只能执行外部命令；ossutil 直接调用，不能走 shell 函数。
+                if timeout 900 "$OSSUTIL" cp "$f" "oss://${bucket}/downloads/${VERSION}/${obj}" \
+                    -e "$ep" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" \
+                    -f --acl public-read --meta "Content-Type:application/octet-stream"; then
+                  ok=1; break
+                fi
                 echo "retry ${target} ${obj} (attempt ${attempt})"
                 sleep 3
               done
@@ -85,7 +90,7 @@ jobs:
             done
             echo "uploaded ${obj} (${size} bytes)"
           }
-          export -f ossgz osshk upload_one
+          export -f upload_one
           export OSSUTIL OSS_ENDPOINT OSS_HK_ENDPOINT OSS_ACCESS_KEY_ID OSS_ACCESS_KEY_SECRET OSS_BUCKET OSS_HK_BUCKET VERSION
           pids=()
           for f in /tmp/art/*; do upload_one "$f" & pids+=("$!"); done
