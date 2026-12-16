@@ -439,7 +439,7 @@ class _SettingsPageState extends State<SettingsPage> {
           color: const Color(0xFF7C3AED),
           title: tx.byKey('backupTitle'),
           desc: s.backupDesc,
-          onTap: () => _push(BackupPage(state: widget.state)),
+          onTap: () => _push(const BackupPage()),
         ),
         _Entry(
           icon: Icons.campaign_rounded,

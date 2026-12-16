@@ -600,7 +600,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => BackupPage(state: widget.state),
+                    builder: (_) => const BackupPage(),
                   ),
                 );
               },

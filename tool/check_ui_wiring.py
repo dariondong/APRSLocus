@@ -263,6 +263,19 @@ def main() -> int:
          'LogPage 运行时读取 LogRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 日志无法清空')
 
+    # ── 云同步 / 备份端口：provider 必须在 app_root 注册 ──
+    #
+    # CloudSyncCards 与 BackupPage 通过 provider 读取 CloudSyncService / BackupRepository；
+    # 漏注册时打开云同步卡片或备份页直接抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService)',
+         'CloudSyncCards / BackupPage 运行时读取 CloudSyncService，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 云同步卡片与备份页打不开')
+    need('lib/app/app_root.dart',
+         'Provider<BackupRepository>.value(value: AppBackupRepository(_state))',
+         'BackupPage 运行时读取 BackupRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 备份页打不开')
+
     # ── 关于页：BA3RZL 必须**单独一行** ──
     #
     # 用户明确要求过（原话「BA3RZL 单独一行 这很重要！」）。原来写成一整行

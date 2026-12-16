@@ -7,7 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
 import '../../../data/platform/exit_app.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import 'package:provider/provider.dart';
+import '../../../domain/repositories/backup_repository.dart';
+import '../../../domain/system/cloud_sync_service.dart';
+import '../../../model/app_info.dart';
 import '../../../domain/theme/theme_controller.dart';
 import '../../../model/theme.dart';
 import '../../theme/theme.dart';
@@ -16,9 +19,7 @@ import '../../../model/backup.dart';
 import '../../../data/sources/backup_store.dart';
 
 class BackupPage extends StatefulWidget {
-  final AppState state;
-
-  const BackupPage({super.key, required this.state});
+  const BackupPage({super.key});
 
   @override
   State<BackupPage> createState() => _BackupPageState();
@@ -41,17 +42,20 @@ class _BackupPageState extends State<BackupPage> {
   BackupData? _data;
   String _dataName = '';
 
-  AppState get st => widget.state;
+  late final BackupRepository _repo;
+  late final CloudSyncService _sync;
 
   @override
   void initState() {
     super.initState();
+    _repo = context.read<BackupRepository>();
+    _sync = context.read<CloudSyncService>();
     _refreshCounts();
   }
 
   Future<void> _refreshCounts() async {
     try {
-      await st.persistNow();
+      await _repo.persistNow();
       final p = await SharedPreferences.getInstance();
       final counts = backupCounts(
         snapshotFromPrefs(p),
@@ -99,7 +103,7 @@ class _BackupPageState extends State<BackupPage> {
     String? json;
     String? path;
     try {
-      await st.flushForBackup();
+      await _repo.flushForBackup();
       final p = await SharedPreferences.getInstance();
       final snap = snapshotFromPrefs(p);
       if (_withThemeImages && _expCats.contains(BackupCategory.theme)) {
@@ -118,7 +122,7 @@ class _BackupPageState extends State<BackupPage> {
       json = buildBackupJson(
         snapshot: snap,
         categories: _expCats.toSet(),
-        appVersion: AppState.appVersion,
+        appVersion: AppInfo.version,
         platform: defaultTargetPlatform.name,
         trackDays: trackDays,
       );
@@ -281,7 +285,7 @@ class _BackupPageState extends State<BackupPage> {
           days = await backup_io.applyTrackDays(data.trackDays);
         } catch (_) {}
       }
-      if (res.applied > 0 || days > 0) await st.reloadFromPrefs();
+      if (res.applied > 0 || days > 0) await _repo.reloadFromPrefs();
     } catch (_) {}
     if (!mounted) return;
     setState(() => _busy = false);
@@ -426,7 +430,7 @@ class _BackupPageState extends State<BackupPage> {
 
   Future<void> _cloudUpload() async {
     final s = S.of(context);
-    if (!st.syncReady) {
+    if (!_sync.syncReady) {
       _toast(s.syncNeedLogin);
       return;
     }
@@ -437,7 +441,7 @@ class _BackupPageState extends State<BackupPage> {
     setState(() => _busy = true);
     String? json;
     try {
-      await st.flushForBackup();
+      await _repo.flushForBackup();
       final p = await SharedPreferences.getInstance();
       final snap = snapshotFromPrefs(p);
       if (_withThemeImages && _expCats.contains(BackupCategory.theme)) {
@@ -452,7 +456,7 @@ class _BackupPageState extends State<BackupPage> {
       json = buildBackupJson(
         snapshot: snap,
         categories: _expCats.toSet(),
-        appVersion: AppState.appVersion,
+        appVersion: AppInfo.version,
         platform: defaultTargetPlatform.name,
       );
     } catch (_) {}
@@ -462,7 +466,7 @@ class _BackupPageState extends State<BackupPage> {
       _toast(s.backupExportFailed);
       return;
     }
-    final code = await st.syncUploadBackup(json, defaultTargetPlatform.name);
+    final code = await _sync.syncUploadBackup(json, defaultTargetPlatform.name);
     if (!mounted) return;
     setState(() => _busy = false);
     _toast(code.isEmpty ? s.backupCloudDone : '${s.backupCloudFailed}（$code）');
@@ -470,14 +474,14 @@ class _BackupPageState extends State<BackupPage> {
 
   Future<void> _cloudRestore() async {
     final s = S.of(context);
-    if (!st.syncReady) {
+    if (!_sync.syncReady) {
       _toast(s.syncNeedLogin);
       return;
     }
     setState(() => _busy = true);
     var list = const <Map<String, dynamic>>[];
     try {
-      list = await st.syncApi.backups();
+      list = await _sync.syncApi.backups();
     } catch (_) {}
     if (!mounted) return;
     setState(() => _busy = false);
@@ -530,7 +534,7 @@ class _BackupPageState extends State<BackupPage> {
     );
     if (!mounted || pick == null || pick.isEmpty) return;
     setState(() => _busy = true);
-    final text = await st.syncDownloadBackup(pick);
+    final text = await _sync.syncDownloadBackup(pick);
     if (!mounted) return;
     setState(() => _busy = false);
     if (text.startsWith('error:')) {
@@ -564,6 +568,7 @@ class _BackupPageState extends State<BackupPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final syncReady = context.watch<CloudSyncService>().syncReady;
     final all = _expCats.length == kBackupGroups.length;
     return SettingsPageShell(
       guideId: 'backup',
@@ -712,7 +717,7 @@ class _BackupPageState extends State<BackupPage> {
 
           SettingsSectionCard(
             title: s.backupCloud,
-            subtitle: st.syncReady ? null : s.syncNeedLogin,
+            subtitle: syncReady ? null : s.syncNeedLogin,
             icon: Icons.cloud_rounded,
             color: C.blue,
             children: [
@@ -728,7 +733,7 @@ class _BackupPageState extends State<BackupPage> {
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                         onPressed:
-                            (_busy || !st.syncReady) ? null : _cloudUpload,
+                            (_busy || !syncReady) ? null : _cloudUpload,
                         icon: const Icon(Icons.cloud_upload_rounded, size: 16),
                         label: Text(s.backupCloudUpload, style: ts(12)),
                       ),
@@ -742,7 +747,7 @@ class _BackupPageState extends State<BackupPage> {
                               color: C.blue.withValues(alpha: 0.4)),
                         ),
                         onPressed:
-                            (_busy || !st.syncReady) ? null : _cloudRestore,
+                            (_busy || !syncReady) ? null : _cloudRestore,
                         icon: Icon(Icons.cloud_download_rounded,
                             size: 16, color: C.blue),
                         label: Text(s.backupCloudRestore,

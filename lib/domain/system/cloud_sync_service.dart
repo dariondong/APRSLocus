@@ -3,61 +3,25 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
+    show ChangeNotifier, defaultTargetPlatform, TargetPlatform;
 
 import '../../data/contracts/key_value_store.dart';
 import '../../model/aprs_message.dart';
 import '../../model/app_info.dart';
 import '../../data/network/http_send.dart';
-import '../../model/acn.dart';
 import '../../data/sources/blacklist_store.dart';
 import '../../model/cloud_sync.dart';
 import '../../data/network/cloud_sync_api.dart';
 import '../../data/sources/track_log_store.dart';
+import '../services/cloud_sync_host.dart';
 
-class CloudSyncService {
+class CloudSyncService extends ChangeNotifier {
   CloudSyncService({
-    bool Function()? cloudSyncOn,
-    String Function()? server,
-    int Function()? httpPort,
-    List<AprsMsg> Function()? messages,
-    String Function()? myBaseCall,
-    String Function()? myFullCall,
-    Future<void> Function()? saveMessages,
-    void Function()? onPersist,
-    void Function()? onNotify,
+    required CloudSyncHost host,
     this.appVersion = AppInfo.version,
-  }) : _cloudSyncOn = cloudSyncOn ?? _defaultCloudSyncOn,
-       _server = server ?? _defaultString,
-       _httpPort = httpPort ?? _defaultHttpPort,
-       _messages = messages ?? _defaultMessages,
-       _myBaseCall = myBaseCall ?? _defaultString,
-       _myFullCall = myFullCall ?? _defaultString,
-       _saveMessages = saveMessages ?? _noopAsync,
-       _onPersist = onPersist ?? _noop,
-       _onNotify = onNotify ?? _noop;
+  }) : _host = host;
 
-  static bool _defaultCloudSyncOn() => true;
-
-  static String _defaultString() => '';
-
-  static int _defaultHttpPort() => kAcnHttpPort;
-
-  static List<AprsMsg> _defaultMessages() => <AprsMsg>[];
-
-  static Future<void> _noopAsync() async {}
-
-  static void _noop() {}
-
-  final bool Function() _cloudSyncOn;
-  final String Function() _server;
-  final int Function() _httpPort;
-  final List<AprsMsg> Function() _messages;
-  final String Function() _myBaseCall;
-  final String Function() _myFullCall;
-  final Future<void> Function() _saveMessages;
-  final void Function() _onPersist;
-  final void Function() _onNotify;
+  final CloudSyncHost _host;
   final String appVersion;
 
   static const syncModes = ['off', 'manual', 'auto'];
@@ -95,17 +59,25 @@ class CloudSyncService {
     _detached = true;
   }
 
+  @override
+  void dispose() {
+    _detached = true;
+    super.dispose();
+  }
+
   void _notify() {
-    if (!_detached) _onNotify();
+    if (_detached) return;
+    notifyListeners();
+    _host.onNotify();
   }
 
   void _persist() {
-    if (!_detached) _onPersist();
+    if (!_detached) _host.onPersist();
   }
 
   bool get syncBusy => _syncBusy;
 
-  String get syncBase => SyncApi.baseFor(_server(), _httpPort());
+  String get syncBase => SyncApi.baseFor(_host.server, _host.httpPort);
 
   SyncApi get syncApi => SyncApi(base: syncBase, token: syncToken);
 
@@ -113,7 +85,7 @@ class CloudSyncService {
 
   void dropSyncSessionIfMoved(String oldServer, [int? oldPort]) {
     if (syncToken.isEmpty && syncCall.isEmpty) return;
-    if (SyncApi.baseFor(oldServer, oldPort ?? _httpPort()) == syncBase) return;
+    if (SyncApi.baseFor(oldServer, oldPort ?? _host.httpPort) == syncBase) return;
     syncToken = '';
     syncCall = '';
     syncMsgAt = 0;
@@ -166,7 +138,7 @@ class CloudSyncService {
   }
 
   Future<String> syncLogin() async {
-    if (!_cloudSyncOn()) return 'disabled';
+    if (!_host.cloudSyncOn) return 'disabled';
     if (syncBase.isEmpty) return 'no-server';
     if (syncAccount.isEmpty || syncPassword.isEmpty) return 'missing-account';
     if (!await isHttpAvailable()) return 'no-http';
@@ -212,7 +184,7 @@ class CloudSyncService {
   }
 
   Future<Map<String, dynamic>> syncState() async {
-    if (!_cloudSyncOn()) throw const SyncException('disabled');
+    if (!_host.cloudSyncOn) throw const SyncException('disabled');
     if (syncToken.isEmpty) throw const SyncException('need-login');
     return syncApi.state();
   }
@@ -222,7 +194,7 @@ class CloudSyncService {
     if (syncToken.isEmpty) return 'need-login';
     final since = all ? 0 : syncMsgAt;
     final pending = <Map<String, dynamic>>[];
-    for (final m in _messages()) {
+    for (final m in _host.messages) {
       if (m.system) continue;
       if (!all && m.time.millisecondsSinceEpoch <= since) continue;
       pending.add(syncMessagePayload(m));
@@ -253,7 +225,7 @@ class CloudSyncService {
     try {
       final rows = await syncApi.pullMessages(all ? 0 : syncPullAt);
       if (_detached) return '';
-      final list = _messages();
+      final list = _host.messages;
       if (rows.isEmpty) {
         if (all && !syncMsgAllDone) {
           syncMsgAllDone = true;
@@ -282,8 +254,8 @@ class CloudSyncService {
         final peer = (row['peer'] as String?) ?? '';
         list.add(
           AprsMsg(
-            sent ? _myBaseCall() : peer,
-            sent ? peer : _myFullCall(),
+            sent ? _host.myBaseCall : peer,
+            sent ? peer : _host.myFullCall,
             (row['text'] as String?) ?? '',
             DateTime.fromMillisecondsSinceEpoch(stamp),
             sent: sent,
@@ -303,7 +275,7 @@ class CloudSyncService {
         if (list.length > 500) {
           list.removeRange(500, list.length);
         }
-        if (!_detached) await _saveMessages();
+        if (!_detached) await _host.saveMessages();
         _notify();
       }
       return '';
@@ -401,7 +373,7 @@ class CloudSyncService {
 
   Future<String> syncNow() async {
     if (_detached) return 'disabled';
-    if (!_cloudSyncOn()) return 'disabled';
+    if (!_host.cloudSyncOn) return 'disabled';
     if (syncBase.isEmpty) return 'no-server';
     if (_syncBusy) return 'busy';
     _syncBusy = true;
@@ -425,7 +397,7 @@ class CloudSyncService {
   }
 
   void autoTick() {
-    if (_detached || !_cloudSyncOn()) return;
+    if (_detached || !_host.cloudSyncOn) return;
     if (syncMode != 'auto' || syncToken.isEmpty || _syncBusy) return;
     final now = DateTime.now();
     if (now.isBefore(_syncNextAt)) return;

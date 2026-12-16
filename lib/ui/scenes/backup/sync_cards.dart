@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import 'package:provider/provider.dart';
+import '../../../domain/system/cloud_sync_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/cloud_sync.dart';
 
 class CloudSyncCards extends StatefulWidget {
-  final AppState state;
-  const CloudSyncCards({super.key, required this.state});
+  const CloudSyncCards({super.key});
 
   @override
   State<CloudSyncCards> createState() => _CloudSyncCardsState();
@@ -22,13 +22,14 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
   String _err = '';
   Map<String, dynamic>? _remote;
 
-  AppState get st => widget.state;
+  late final CloudSyncService _sync;
 
   @override
   void initState() {
     super.initState();
-    _account.text = st.syncAccount;
-    if (st.syncToken.isNotEmpty) _refresh();
+    _sync = context.read<CloudSyncService>();
+    _account.text = _sync.syncAccount;
+    if (_sync.syncToken.isNotEmpty) _refresh();
   }
 
   @override
@@ -48,7 +49,7 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
   }
 
   String _lastText(S s) {
-    final stamps = [st.syncMsgAt, st.syncPullAt, st.syncTrackAt]
+    final stamps = [_sync.syncMsgAt, _sync.syncPullAt, _sync.syncTrackAt]
         .where((v) => v > 0)
         .toList();
     if (stamps.isEmpty) return s.syncNever;
@@ -70,9 +71,9 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
   }
 
   Future<void> _refresh() async {
-    if (st.syncToken.isEmpty) return;
+    if (_sync.syncToken.isEmpty) return;
     try {
-      final data = await st.syncState();
+      final data = await _sync.syncState();
       if (mounted) setState(() => _remote = data);
     } on SyncException catch (error) {
       if (mounted) setState(() => _err = error.code);
@@ -86,9 +87,9 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
       _busy = true;
       _err = '';
     });
-    st.setSyncAccount(_account.text);
-    st.setSyncPassword(_password.text);
-    final code = await st.syncLogin();
+    _sync.setSyncAccount(_account.text);
+    _sync.setSyncPassword(_password.text);
+    final code = await _sync.syncLogin();
     if (!mounted) return;
     setState(() => _busy = false);
     if (code.isNotEmpty) {
@@ -101,7 +102,7 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
 
   Future<void> _logout() async {
     setState(() => _busy = true);
-    await st.syncLogout();
+    await _sync.syncLogout();
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -115,7 +116,7 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
       _busy = true;
       _err = '';
     });
-    final code = await st.syncNow();
+    final code = await _sync.syncNow();
     if (!mounted) return;
     setState(() => _busy = false);
     if (code.isNotEmpty) {
@@ -151,7 +152,7 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
     );
     if (go != true || !mounted) return;
     setState(() => _busy = true);
-    final code = await st.syncClearCloud();
+    final code = await _sync.syncClearCloud();
     if (!mounted) return;
     setState(() => _busy = false);
     if (code.isNotEmpty) {
@@ -169,7 +170,7 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
     if (id.isEmpty) return;
     setState(() => _busy = true);
     try {
-      await st.syncApi.dropDevice(id);
+      await _sync.syncApi.dropDevice(id);
       if (!mounted) return;
       setState(() => _busy = false);
       await _refresh();
@@ -192,12 +193,12 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return ListenableBuilder(
-      listenable: st,
+      listenable: _sync,
       builder: (context, _) => Column(children: [
         _syncCard(s),
         const SizedBox(height: 16),
         _dataCard(s),
-        if (st.syncToken.isNotEmpty) ...[
+        if (_sync.syncToken.isNotEmpty) ...[
           const SizedBox(height: 16),
           _devicesCard(s),
         ],
@@ -206,7 +207,7 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
   }
 
   Widget _syncCard(S s) {
-    final logged = st.syncToken.isNotEmpty;
+    final logged = _sync.syncToken.isNotEmpty;
     return SettingsSectionCard(
       title: s.syncTitle,
       subtitle: s.syncLead,
@@ -215,19 +216,19 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
       children: [
         SettingsRow2(
           s.syncServer,
-          st.syncBase.isEmpty ? s.oobeDoneUnset : st.syncBase,
+          _sync.syncBase.isEmpty ? s.oobeDoneUnset : _sync.syncBase,
         ),
         SettingsHint(s.syncPlainHint, color: C.orange),
         if (logged)
           SettingsRow2(
             s.syncAccount,
-            st.syncCall.isEmpty ? s.syncLoggedIn('-') : s.syncLoggedIn(st.syncCall),
+            _sync.syncCall.isEmpty ? s.syncLoggedIn('-') : s.syncLoggedIn(_sync.syncCall),
           )
         else ...[
           SettingsInput(
             s.syncAccount,
             _account,
-            onChanged: st.setSyncAccount,
+            onChanged: _sync.setSyncAccount,
             hint: s.syncAccount,
           ),
           _passwordRow(s),
@@ -236,33 +237,33 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
         _loginRow(s, logged: logged),
         SettingsChoice<String>(
           s.syncMode,
-          value: st.syncMode,
+          value: _sync.syncMode,
           options: const ['off', 'manual', 'auto'],
           labelOf: (v) => switch (v) {
             'auto' => s.syncModeAuto,
             'manual' => s.syncModeManual,
             _ => s.syncModeOff,
           },
-          onChanged: st.setSyncMode,
+          onChanged: _sync.setSyncMode,
         ),
-        if (st.syncMode == 'auto')
+        if (_sync.syncMode == 'auto')
           SettingsChoice<int>(
             s.syncAutoEvery,
-            value: st.syncAutoMinutes,
-            options: AppState.syncAutoChoices,
+            value: _sync.syncAutoMinutes,
+            options: CloudSyncService.syncAutoChoices,
             labelOf: (v) => s.syncEveryMin('$v'),
-            onChanged: st.setSyncAutoMinutes,
+            onChanged: _sync.setSyncAutoMinutes,
           ),
         SettingsHint(s.syncModeAutoHint),
         SettingsSwitch(
           s.syncMessages,
-          value: st.syncMessagesOn,
-          onChanged: st.setSyncMessagesOn,
+          value: _sync.syncMessagesOn,
+          onChanged: _sync.setSyncMessagesOn,
         ),
         SettingsSwitch(
           s.syncTracks,
-          value: st.syncTracksOn,
-          onChanged: st.setSyncTracksOn,
+          value: _sync.syncTracksOn,
+          onChanged: _sync.setSyncTracksOn,
         ),
         SettingsHint(s.syncContentHint),
       ],
@@ -335,7 +336,7 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
   }
 
   Widget _dataCard(S s) {
-    final ready = st.syncToken.isNotEmpty;
+    final ready = _sync.syncToken.isNotEmpty;
     final msgs = (_remote?['messages'] as Map?) ?? const {};
     final tracks = (_remote?['tracks'] as Map?) ?? const {};
     final backups = (_remote?['backups'] as List?) ?? const [];
@@ -376,7 +377,7 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
                     disabledBackgroundColor: C.greyBg,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                   ),
-                  onPressed: (_busy || !st.syncReady) ? null : _runNow,
+                  onPressed: (_busy || !_sync.syncReady) ? null : _runNow,
                   icon: _busy
                       ? SizedBox(
                           width: 14,
@@ -430,7 +431,7 @@ class _CloudSyncCardsState extends State<CloudSyncCards> {
     final ver = (row['ver'] as String?) ?? '';
     final plat = (row['platform'] as String?) ?? '';
     final last = _short(row['last'] as String?);
-    final mine = id.isNotEmpty && id == st.syncDeviceId;
+    final mine = id.isNotEmpty && id == _sync.syncDeviceId;
     final bits = [plat, ver].where((x) => x.isNotEmpty).join(' ');
     final title = mine
         ? '${bits.isEmpty ? id : bits} · ${s.syncDeviceThis}'

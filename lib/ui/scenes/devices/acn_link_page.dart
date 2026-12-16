@@ -36,7 +36,7 @@ class _AcnLinkPageState extends State<AcnLinkPage> {
         AcnCards(state: widget.state, full: true),
         if (widget.state.cloudSyncOn) ...[
           const SizedBox(height: 16),
-          CloudSyncCards(state: widget.state),
+          const CloudSyncCards(),
         ],
         const SizedBox(height: 24),
       ]),

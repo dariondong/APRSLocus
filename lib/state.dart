@@ -78,6 +78,7 @@ import 'domain/services/group_chat_event_sink.dart';
 import 'domain/services/group_chat_strings.dart';
 import 'domain/services/messaging_event_sink.dart';
 import 'domain/services/messaging_host.dart';
+import 'domain/services/cloud_sync_host.dart';
 import 'domain/services/satellite_event_sink.dart';
 import 'domain/services/station_directory.dart';
 import 'domain/services/station_event_sink.dart';
@@ -5880,15 +5881,7 @@ class AppState extends ChangeNotifier
       appVersion: appVersion,
     );
     cloudSyncService = CloudSyncService(
-      cloudSyncOn: () => cloudSyncOn,
-      server: () => acnServer,
-      httpPort: () => acnHttpPort,
-      messages: () => messagingCoordinator.messages,
-      myBaseCall: () => myBaseCall,
-      myFullCall: () => myFullCall,
-      saveMessages: messagingCoordinator.saveMessagesNow,
-      onPersist: persist,
-      onNotify: _notify,
+      host: _CloudSyncHostAdapter(this),
       appVersion: appVersion,
     );
     satelliteCoordinator = SatelliteCoordinator(
@@ -6419,7 +6412,7 @@ class AppState extends ChangeNotifier
     stationCoordinator.close();
     if (!wasShutdown) {
       updateService.detach();
-      cloudSyncService.detach();
+      cloudSyncService.dispose();
       satelliteCoordinator.detach();
       stationCoordinator.detach();
       messagingCoordinator.detach();
@@ -9925,6 +9918,39 @@ class _MessagingEventSinkAdapter implements MessagingEventSink {
   @override
   void emitNewMessage(String src, String text, String? groupId) =>
       _state._emitNewMessage(src, text, groupId);
+}
+
+class _CloudSyncHostAdapter implements CloudSyncHost {
+  _CloudSyncHostAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  bool get cloudSyncOn => _state.cloudSyncOn;
+
+  @override
+  String get server => _state.acnServer;
+
+  @override
+  int get httpPort => _state.acnHttpPort;
+
+  @override
+  String get myBaseCall => _state.myBaseCall;
+
+  @override
+  String get myFullCall => _state.myFullCall;
+
+  @override
+  List<AprsMsg> get messages => _state.messagingCoordinator.messages;
+
+  @override
+  Future<void> saveMessages() => _state.messagingCoordinator.saveMessagesNow();
+
+  @override
+  void onPersist() => _state.persist();
+
+  @override
+  void onNotify() => _state._notify();
 }
 
 class _MessagingHostAdapter implements MessagingHost {
