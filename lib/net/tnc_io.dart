@@ -30,6 +30,9 @@ TncTransport createTncTransport() {
       return TncAutoTransport(
         bluetooth: TncNativeBluetooth(),
         ble: TncNativeBle(),
+        k10Plugin: defaultTargetPlatform == TargetPlatform.android
+            ? TncNativeBle(channel: 'com.aprslocus/kissk10ble')
+            : null,
         usb: TncNativeUsb(),
       );
     default:
@@ -109,15 +112,19 @@ Future<List<TncDevice>> listK10Devices(TncTransport transport, {bool usbOnly = f
 
 /// 外接 GPS（NMEA 0183）的传输层。
 ///
-/// 模组只有一条线 —— 蓝牙 SPP，所以这里**不带 USB 自动选路**：
-/// 移动端直接用蓝牙实现，桌面端（Windows / Linux / macOS）退回串口，
-/// 方便在电脑上拿 USB-TTL 接一个模组验证解析链路。
-/// 通道名独立（`/gps`）理由同 PKWDWPL：原生一次只维护一个 socket，
-/// 共用会让「接 GPS」把正在收发的 TNC 顶掉。
+/// Android 保留经典蓝牙 GPS，另用独立的 GATT 连接接收 K10 插件的 NMEA。
 TncTransport createGpsTransport() {
   if (kIsWeb) return TncDesktopSerial();
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
+      return TncAutoTransport(
+        bluetooth: TncNativeBluetooth(
+          methodChannel: 'com.aprslocus/gps',
+          eventChannel: 'com.aprslocus/gps_events',
+        ),
+        k10Plugin: TncNativeBle(channel: 'com.aprslocus/gpsble'),
+        usb: TncStub(),
+      );
     case TargetPlatform.iOS:
       return TncNativeBluetooth(
         methodChannel: 'com.aprslocus/gps',
@@ -1057,17 +1064,18 @@ class TncNativeUsb implements TncTransport {
 /// （串口两个句柄各读一部分 / 蓝牙第二条 RFCOMM 顶掉第一条），
 /// 症状正是「能发不能收」。
 class TncAutoTransport implements TncTransport {
-  TncAutoTransport({this.bluetooth, this.ble, required this.usb});
+  TncAutoTransport({this.bluetooth, this.ble, this.k10Plugin, required this.usb});
 
   final TncTransport? bluetooth;
-  /// BLE KISS 通路（RT-950 Pro 等）。可选：PKWDWPL / BOX / GPS 复用本类时不传。
+  /// 通用 BLE 串口。K10 插件使用独立的 GATT 连接。
   final TncTransport? ble;
+  final TncTransport? k10Plugin;
   final TncTransport usb;
 
   TncTransport? _active;
 
   /// 所有后端（用于遍历接线 / 断开）。BLE 为可选。
-  List<TncTransport> get _all => [?bluetooth, ?ble, usb];
+  List<TncTransport> get _all => [?bluetooth, ?ble, ?k10Plugin, usb];
 
   @override
   bool get connected => _active?.connected ?? false;
@@ -1075,7 +1083,8 @@ class TncAutoTransport implements TncTransport {
   @override
   Future<bool> get supported async =>
       (bluetooth != null && await bluetooth!.supported) || await usb.supported ||
-      (ble != null && await ble!.supported);
+      (ble != null && await ble!.supported) ||
+      (k10Plugin != null && await k10Plugin!.supported);
 
   @override
   void Function(List<int> bytes)? onBytes;
@@ -1131,6 +1140,12 @@ class TncAutoTransport implements TncTransport {
     if (ble != null) {
       for (final d in await ble!.listDevices()) merged[d.id] = d;
     }
+    if (k10Plugin != null) {
+      for (final d in await k10Plugin!.listDevices()) {
+        if (d.isK10Plugin) merged[d.id] = d;
+      }
+      merged.updateAll((_, d) => d.pluginBinding);
+    }
     for (final d in await usb.listDevices()) merged[d.id] = d;
     return merged.values.toList();
   }
@@ -1143,7 +1158,7 @@ class TncAutoTransport implements TncTransport {
     }
     // 只问蓝牙要运行时权限：USB 那边是按设备授权的系统弹窗，
     // 没有可预先申请的东西。两个都问会让纯 USB 用户莫名多吃一个蓝牙授权框。
-    return (bluetooth ?? ble ?? usb).requestPermissions();
+    return (k10Plugin ?? bluetooth ?? ble ?? usb).requestPermissions();
   }
 
   @override
@@ -1154,7 +1169,9 @@ class TncAutoTransport implements TncTransport {
     }
     // 按绑定设备的 kind 选路：BLE / USB / 经典 SPP 三选一。
     final TncTransport target;
-    if (device.isBle && ble != null) {
+    if (k10Plugin != null && device.isK10Plugin) {
+      target = k10Plugin!;
+    } else if (device.isBle && ble != null) {
       target = ble!;
     } else if (device.isUsb) {
       target = usb;

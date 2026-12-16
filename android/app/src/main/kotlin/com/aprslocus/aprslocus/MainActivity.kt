@@ -137,6 +137,8 @@ class MainActivity : FlutterActivity() {
     // BLE 而不提供经典 SPP 的电台用。与 SPP TNC / 心率带各自独立 GATT/socket，
     // 事件协议与 TncManager 一致，Dart 侧当作第三条 TNC 通路接入。
     private var bleTnc: BleTncManager? = null
+    private var gpsBle: BleTncManager? = null
+    private var kissK10Ble: BleTncManager? = null
     private var k10Ble: BleTncManager? = null
     private var boxBle: BleTncManager? = null
 
@@ -594,6 +596,12 @@ class MainActivity : FlutterActivity() {
         }
         bleTnc = BleTncManager(this, onLinkChanged = ::refreshBtActive).also {
             registerBleSerial(BleTncManager.METHOD_CHANNEL, it)
+        }
+        gpsBle = BleTncManager(this, onLinkChanged = ::refreshBtActive, k10Only = true, pluginRequest = 4923).also {
+            registerBleSerial("com.aprslocus/gpsble", it)
+        }
+        kissK10Ble = BleTncManager(this, onLinkChanged = ::refreshBtActive, k10Only = true, pluginRequest = 4924).also {
+            registerBleSerial("com.aprslocus/kissk10ble", it)
         }
         k10Ble = BleTncManager(this, onLinkChanged = ::refreshBtActive, k10Only = true).also {
             registerBleSerial(BleTncManager.K10_CHANNEL, it)
@@ -1566,6 +1574,8 @@ class MainActivity : FlutterActivity() {
         audio?.onRequestPermissionsResult(requestCode, grantResults)
         bleHr?.onRequestPermissionsResult(requestCode, grantResults)
         bleTnc?.onRequestPermissionsResult(requestCode, grantResults)
+        gpsBle?.onRequestPermissionsResult(requestCode, grantResults)
+        kissK10Ble?.onRequestPermissionsResult(requestCode, grantResults)
         k10Ble?.onRequestPermissionsResult(requestCode, grantResults)
         boxBle?.onRequestPermissionsResult(requestCode, grantResults)
         // 导出落盘的存储权限（仅 Android 9 及以下会走到这里）：拿到权限后把
@@ -1675,6 +1685,8 @@ class MainActivity : FlutterActivity() {
             k10UsbSerial?.isConnected() == true ||
             bleHr?.isConnected() == true ||
             bleTnc?.isConnected() == true ||
+            gpsBle?.isConnected() == true ||
+            kissK10Ble?.isConnected() == true ||
             k10Ble?.isConnected() == true ||
             boxBle?.isConnected() == true
         setBtActive(anyActive)
@@ -2067,7 +2079,11 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) {
         }
         bleTnc = null
+        gpsBle?.dispose()
+        kissK10Ble?.dispose()
         k10Ble?.dispose()
+        gpsBle = null
+        kissK10Ble = null
         k10Ble = null
         // 分享入口的 sink 必须清掉：Activity 都销毁了，EventChannel 已经没人听，
         // 留着会让下一次分享被推给一个失效的 sink（丢事件且不报错）

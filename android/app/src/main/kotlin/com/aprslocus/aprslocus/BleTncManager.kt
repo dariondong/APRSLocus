@@ -56,6 +56,7 @@ class BleTncManager(
     /** 链路状态变化 → MainActivity 重算前台服务 connectedDevice 声明。 */
     private val onLinkChanged: () -> Unit,
     private val k10Only: Boolean = false,
+    private val pluginRequest: Int? = null,
     /** APRSlocusBOX 蓝牙串口（NUS 服务）；与 K10 一样是独立通道/独立实例。 */
     private val boxOnly: Boolean = false,
 ) {
@@ -104,7 +105,7 @@ class BleTncManager(
 
     private val main = Handler(Looper.getMainLooper())
     private val permissionRequest = when {
-        k10Only -> 4921
+        k10Only -> pluginRequest ?: 4921
         boxOnly -> 4922
         else -> PERM_REQUEST
     }

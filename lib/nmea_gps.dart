@@ -1,4 +1,4 @@
-/// ─── 外接 GPS 链路：蓝牙 SPP 上的 NMEA 0183 明文行 ───
+/// ─── 外接 GPS 链路：蓝牙 SPP 或 K10 Pro BLE 上的 NMEA 0183 明文行 ───
 ///
 /// 与 TNC / PKWDWPL / 盒子并列的**又一条只读链路**：外面接一个 GPS/北斗模组
 /// （常见的是带蓝牙 SPP 的模块，也有 USB-TTL 的），它按固定频率吐 ASCII 语句，
@@ -263,7 +263,7 @@ class NmeaGpsLink {
   }
 
   void bind(TncDevice? d) {
-    device = d;
+    device = d?.pluginBinding;
     lastError = '';
     _log(d == null ? '解除绑定' : '绑定 ${d.label}');
     unawaited(_persistDevice());
@@ -271,7 +271,7 @@ class NmeaGpsLink {
   }
 
   Future<bool> connect([TncDevice? d]) async {
-    final target = d ?? device;
+    final target = (d ?? device)?.pluginBinding;
     if (connecting) {
       lastError = 'busy';
       _log('已在连接中，忽略本次连接请求');
@@ -462,7 +462,7 @@ class NmeaGpsLink {
         _asm.strictChecksum = config.strictChecksum;
       }
       final d = p.getString(_kDevice);
-      if (d != null && d.isNotEmpty) device = TncDevice.fromJson(jsonDecode(d));
+      if (d != null && d.isNotEmpty) device = TncDevice.fromJson(jsonDecode(d))?.pluginBinding;
     } catch (_) {}
   }
 

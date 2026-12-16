@@ -331,7 +331,7 @@ class TncLink {
   }
 
   Future<bool> connect([TncDevice? d]) async {
-    final target = d ?? device;
+    final target = (d ?? device)?.pluginBinding;
     // 并发保护：两次 connect 同时跑时，后一次会关掉前一次刚建好的 socket，
     // 表现就是「刚连上又断」。已在连接中直接拒绝，让调用方稍后重试。
     if (connecting) {
@@ -360,7 +360,7 @@ class TncLink {
     connecting = true;
     status = TncStatus.connecting;
     lastError = '';
-    _framing = createTncFraming(config.framing);
+    _framing = target.isK10Plugin ? _K10PluginKiss() : createTncFraming(config.framing);
     _framing.onControl = (cmd, payload) {
       // 参数回显 / 命令响应：仅记录，不影响数据通路
       _log('KISS 响应 cmd=0x${cmd.toRadixString(16)}'
@@ -520,6 +520,7 @@ class TncLink {
       lastError = 'not-connected';
       return 0;
     }
+    if (_framing is _K10PluginKiss) return 0;
     final raw = config.initString.trim();
     if (raw.isEmpty) return 0;
     final lines = raw
@@ -686,7 +687,7 @@ class TncLink {
     if (d.kind == 'bluetooth' && d.name.toLowerCase().contains('walkie')) {
       return d.copyWith(kind: 'ble');
     }
-    return d;
+    return d.pluginBinding;
   }
 
   static void _copy(TncConfig from, TncConfig to) {
@@ -738,4 +739,13 @@ class TncLink {
     _t.onStatus = null;
     unawaited(_t.disconnect());
   }
+}
+
+/// The Ovital plugin only forwards received position packets.
+class _K10PluginKiss extends KissFraming {
+  @override
+  bool get supportsTx => false;
+
+  @override
+  bool get supportsKissParams => false;
 }

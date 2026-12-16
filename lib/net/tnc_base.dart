@@ -57,6 +57,13 @@ class TncDevice {
 
   String get label => name.isEmpty ? id : '$name · $id';
 
+  bool get isK10Plugin =>
+      (isBluetooth || isBle) &&
+      RegExp(r'^(UV[- ]?)?K10[- ]?PRO', caseSensitive: false).hasMatch(name.trim());
+
+  TncDevice get pluginBinding =>
+      isBluetooth && isK10Plugin ? copyWith(kind: 'ble') : this;
+
   bool get isBluetooth => kind == 'bluetooth';
 
   /// BLE KISS TNC（低功耗蓝牙，如 RT-950 Pro 的 walkie-talkie）
