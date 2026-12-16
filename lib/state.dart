@@ -71,6 +71,7 @@ import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/station/station_coordinator.dart';
 import 'domain/repositories/app_lifecycle_repository.dart';
 import 'domain/repositories/app_theme_repository.dart';
+import 'domain/repositories/device_links_repository.dart';
 import 'domain/repositories/gate_repository.dart';
 import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/health_repository.dart';
@@ -247,7 +248,8 @@ class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository, GuideRepository,
         LogRepository, GateRepository, AppLifecycleRepository,
         HealthRepository, MapSettingsRepository, AppThemeRepository,
-        NoticeRepository, K10Repository, LinkTestRepository {
+        NoticeRepository, K10Repository, LinkTestRepository,
+        DeviceLinksRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1828,10 +1830,13 @@ class AppState extends ChangeNotifier
   @override
   final AudioLink audio = AudioLink();
 
+  @override
   final PkwdwplLink pkwdwpl = PkwdwplLink();
 
+  @override
   final NmeaGpsLink nmeaGps = NmeaGpsLink();
 
+  @override
   final BoxLink box = BoxLink();
 
   bool get usingTnc => dataSource == 'tnc';
@@ -1839,12 +1844,17 @@ class AppState extends ChangeNotifier
   bool get usingAudio => dataSource == 'audio';
 
   bool get aprsIsOn => enabledSources.contains(srcAprsIs);
+  @override
   bool get tncOn => enabledSources.contains(srcTnc);
+  @override
   bool get audioOn => enabledSources.contains(srcAudio);
+  @override
   bool get pkwdwplOn => enabledSources.contains(srcPkwdwpl);
 
+  @override
   bool get nmeaGpsOn => enabledSources.contains(srcNmeaGps);
 
+  @override
   bool get icomLanOn => audioOn && audio.config.source == AudioSource.icomLan;
 
   bool get audioDeviceOn => audioOn && audio.config.source == AudioSource.device;
@@ -2174,6 +2184,7 @@ class AppState extends ChangeNotifier
 
   bool get boxOn => box.config.enabled;
 
+  @override
   bool get k10On => k10.config.enabled;
 
   bool get canK10Transmit => !_disposed &&

@@ -290,6 +290,15 @@ def main() -> int:
          'LinkTestCard 运行时读取 LinkTestRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 链路测试卡打不开')
 
+    # ── 设备链路端口：DeviceLinksRepository 必须在 app_root 注册 ──
+    #
+    # deviceQuickChips 通过 provider 读取 DeviceLinksRepository（各链路开关与实例）；
+    # 漏注册时地图页快捷胶囊一构建就抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<DeviceLinksRepository>.value(value: _state)',
+         'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 地图快捷胶囊打不开')
+
     # ── 云同步 / 备份端口：provider 必须在 app_root 注册 ──
     #
     # CloudSyncCards 与 BackupPage 通过 provider 读取 CloudSyncService / BackupRepository；

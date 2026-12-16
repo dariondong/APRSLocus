@@ -11,6 +11,7 @@ import '../data/repositories/satellite_settings_repository.dart';
 import '../domain/position/position_source.dart';
 import '../domain/repositories/app_lifecycle_repository.dart';
 import '../domain/repositories/app_theme_repository.dart';
+import '../domain/repositories/device_links_repository.dart';
 import '../domain/repositories/gate_repository.dart';
 import '../domain/repositories/guide_repository.dart';
 import '../domain/repositories/health_repository.dart';
@@ -392,6 +393,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<NoticeRepository>.value(value: _state),
       ListenableProvider<K10Repository>.value(value: _state),
       ListenableProvider<LinkTestRepository>.value(value: _state),
+      ListenableProvider<DeviceLinksRepository>.value(value: _state),
       ListenableProvider<GateRepository>.value(value: _state),
       ListenableProvider<HealthRepository>.value(value: _state),
       ListenableProvider<AppLifecycleRepository>.value(value: _state),

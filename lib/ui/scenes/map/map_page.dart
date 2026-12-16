@@ -740,7 +740,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           if (searched) _searchHint(vis.length),
                           if (widget.state.myHr != null) _hrChip(),
                           _infoChip(vis, searched),
-                          ...deviceQuickChips(context, widget.state),
+                          ...deviceQuickChips(context),
                           if (widget.state.onAirVisible)
                             OnAirChip(state: widget.state),
                         ],

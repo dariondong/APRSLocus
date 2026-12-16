@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../scenes/devices/audio_page.dart';
-import '../scenes/devices/box_device_page.dart';
-import '../scenes/devices/ext_gps_device_page.dart';
-import '../scenes/devices/ic705_device_page.dart';
-import '../scenes/devices/k10_device_page.dart';
+import '../../app/device_pages.dart';
+import '../../domain/repositories/device_links_repository.dart';
 import '../scenes/map/map_rail.dart';
-import '../scenes/devices/pkwdwpl_device_page.dart';
-import '../../state.dart';
 import '../theme/theme.dart';
-import '../scenes/devices/tnc_device_page.dart';
 import 'common_widgets.dart';
 
-List<Widget> deviceQuickChips(BuildContext context, AppState st) {
+List<Widget> deviceQuickChips(BuildContext context) {
   final s = S.of(context);
+  final st = context.read<DeviceLinksRepository>();
   final out = <Widget>[];
 
   void add({
@@ -21,7 +17,7 @@ List<Widget> deviceQuickChips(BuildContext context, AppState st) {
     required Color color,
     required String title,
     required String detail,
-    required Widget page,
+    required DeviceQuickPageKind page,
   }) {
     out.add(
       MapRailItem(
@@ -45,7 +41,9 @@ List<Widget> deviceQuickChips(BuildContext context, AppState st) {
         trailing: Icon(Icons.chevron_right_rounded, size: 16, color: C.grey),
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => page),
+          MaterialPageRoute(
+            builder: (routeContext) => buildDeviceQuickPage(routeContext, page),
+          ),
         ),
       ),
     );
@@ -57,7 +55,7 @@ List<Widget> deviceQuickChips(BuildContext context, AppState st) {
       color: C.cyan,
       title: s.icomLanTitle,
       detail: st.audio.icomLanLink?.phaseLabel ?? s.connected,
-      page: Ic705DevicePage(state: st),
+      page: DeviceQuickPageKind.icomLan,
     );
   } else if (st.audioOn && st.audio.connected) {
     add(
@@ -65,7 +63,7 @@ List<Widget> deviceQuickChips(BuildContext context, AppState st) {
       color: C.cyan,
       title: s.audioSettings,
       detail: s.connected,
-      page: AudioSettingsPage(state: st),
+      page: DeviceQuickPageKind.audio,
     );
   }
   if (st.tncOn && st.tnc.connected) {
@@ -74,7 +72,7 @@ List<Widget> deviceQuickChips(BuildContext context, AppState st) {
       color: C.indigo,
       title: s.tncDeviceTitle,
       detail: st.tnc.device?.label ?? s.connected,
-      page: TncDevicePage(state: st),
+      page: DeviceQuickPageKind.tnc,
     );
   }
   if (st.k10On && st.k10.connected) {
@@ -83,7 +81,7 @@ List<Widget> deviceQuickChips(BuildContext context, AppState st) {
       color: C.orange,
       title: s.k10DeviceTitle,
       detail: st.k10.device?.label ?? s.connected,
-      page: K10DevicePage(state: st),
+      page: DeviceQuickPageKind.k10,
     );
   }
   if (st.pkwdwplOn && st.pkwdwpl.connected) {
@@ -92,7 +90,7 @@ List<Widget> deviceQuickChips(BuildContext context, AppState st) {
       color: C.green,
       title: s.pkwdwplDeviceTitle,
       detail: st.pkwdwpl.device?.label ?? s.connected,
-      page: PkwdwplDevicePage(state: st),
+      page: DeviceQuickPageKind.pkwdwpl,
     );
   }
   if (st.nmeaGpsOn && st.nmeaGps.connected) {
@@ -101,7 +99,7 @@ List<Widget> deviceQuickChips(BuildContext context, AppState st) {
       color: C.blue,
       title: s.extGpsDeviceTitle,
       detail: st.nmeaGps.device?.label ?? s.connected,
-      page: ExtGpsDevicePage(state: st),
+      page: DeviceQuickPageKind.nmeaGps,
     );
   }
   if (st.box.config.enabled && st.box.connected) {
@@ -110,7 +108,7 @@ List<Widget> deviceQuickChips(BuildContext context, AppState st) {
       color: C.indigo,
       title: s.boxDeviceTitle,
       detail: st.box.device?.name ?? s.connected,
-      page: BoxDevicePage(state: st),
+      page: DeviceQuickPageKind.box,
     );
   }
   return out;
