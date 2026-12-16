@@ -414,11 +414,11 @@ def main() -> int:
     need('lib/ui/scenes/devices/tnc_page.dart', '!state.loc.running',
          '位置来源没有参考 loc.running —— 未启动追踪时仍会显示成在跑')
 
-    need('lib/ui/scenes/devices/device_page.dart', 'page: HrDevicePage(state: state)',
+    need('lib/ui/scenes/devices/device_page.dart', 'page: const HrDevicePage()',
          '设备页的子页入口里没有「心率」—— 用户找不到连心率带的地方')
     need('lib/ui/scenes/devices/device_page.dart', 'page: GarminTrackPage(state: state)',
          '设备页的子页入口里没有「佳明 LiveTrack」')
-    need('lib/ui/scenes/devices/hr_page.dart', 'HrSettingsCard(state: state)',
+    need('lib/ui/scenes/devices/hr_page.dart', 'const HrSettingsCard()',
          '心率页没有复用 HrSettingsCard（不要另写一套，两处必然会漂）')
     # 反向：信标设置页里**不许**再塞这两样（放错了地方）
     if 'HrSettingsCard' in read('lib/ui/scenes/settings/settings_pages.dart') or \

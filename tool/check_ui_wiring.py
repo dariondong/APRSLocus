@@ -305,6 +305,16 @@ def main() -> int:
          'DesktopTrayHost / GuideCenterPage 运行时读取 AppLifecycleRepository，'
          'app_root 漏注册会抛 ProviderNotFoundException / 托盘与引导中心打不开')
 
+    # ── 健康端口：HealthRepository 必须在 app_root 注册 ──
+    #
+    # LifeGuardPage 与 HrSettingsCard 通过 provider 读取 HealthRepository
+    # （心率带/佳明状态、心率告警与碰撞检测开关）；漏注册时心率页或生命守护页
+    # 一构建就抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<HealthRepository>.value(value: _state)',
+         'LifeGuardPage / HrSettingsCard 运行时读取 HealthRepository，'
+         'app_root 漏注册会抛 ProviderNotFoundException / 心率页与生命守护页打不开')
+
     # ── 更新下载器宿主端口：provider 必须在 app_root 注册 ──
     #
     # CheckUpdatePage 与 UpdateDownloader 通过 UpdateDownloaderHost 读取 l10n 文案、

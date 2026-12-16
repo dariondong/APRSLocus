@@ -402,7 +402,7 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: Icons.health_and_safety_rounded,
             color: const Color(0xFFEF4444),
             title: s.lifeGuard,
-            onTap: () => _push(LifeGuardPage(state: widget.state)),
+            onTap: () => _push(const LifeGuardPage()),
           ),
       ];
 

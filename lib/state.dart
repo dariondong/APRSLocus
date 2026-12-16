@@ -72,6 +72,7 @@ import 'domain/station/station_coordinator.dart';
 import 'domain/repositories/app_lifecycle_repository.dart';
 import 'domain/repositories/gate_repository.dart';
 import 'domain/repositories/guide_repository.dart';
+import 'domain/repositories/health_repository.dart';
 import 'domain/repositories/identity_repository.dart';
 import 'domain/repositories/log_repository.dart';
 import 'domain/repositories/position_repository.dart';
@@ -237,7 +238,8 @@ enum K10RfBlocker {
 
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository, GuideRepository,
-        LogRepository, GateRepository, AppLifecycleRepository {
+        LogRepository, GateRepository, AppLifecycleRepository,
+        HealthRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -374,28 +376,35 @@ class AppState extends ChangeNotifier
 
   bool myFixCoarse = false;
 
+  @override
   int? myHr;
 
   DateTime? myFixAt;
 
   DateTime? myHrAt;
 
+  @override
   final BleHrService bleHr = BleHrService.instance;
 
+  @override
   final GarminTrackService garmin = GarminTrackService.instance;
 
   final ShareInService shareIn = ShareInService.instance;
 
   void Function()? _bleHrCallback;
 
+  @override
   String bleHrId = '';
+  @override
   String bleHrName = '';
 
   GarminPoint? _lastGarminPoint;
 
   NmeaFix? _lastNmeaFix;
 
+  @override
   String garminUrl = '';
+  @override
   bool garminOn = false;
 
   void Function(String url)? onGarminShared;
@@ -670,6 +679,7 @@ class AppState extends ChangeNotifier
   bool beaconIncludeSpeed = true;
   bool beaconIncludeCourse = true;
   bool beaconIncludeBattery = true;
+  @override
   bool beaconIncludeHr = true;
 
   bool beaconIncludeTripMileage = false;
@@ -906,18 +916,22 @@ class AppState extends ChangeNotifier
     _log(LogLevel.warn, '定位', '手机定位没接回来，10 秒后重试');
   }
 
+  @override
   bool crashDetectEnabled = true;
 
   String? crashAlarm;
 
+  @override
   String crashSensitivity = 'standard';
 
   String crashAlarmKind = 'crash';
 
   int crashAlarmSeq = 0;
 
+  @override
   bool impactPending = false;
 
+  @override
   bool hasCrashSensor = false;
 
   int _crashSeqSeen = 0;
@@ -928,6 +942,7 @@ class AppState extends ChangeNotifier
 
   bool _crashSeqInited = false;
 
+  @override
   void setCrashDetectEnabled(bool v) {
     crashDetectEnabled = v;
     if (!v) clearCrashAlarm();
@@ -938,6 +953,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setCrashSensitivity(String v) {
     if (v != 'gentle' && v != 'standard' && v != 'firm') v = 'standard';
     if (v == crashSensitivity) return;
@@ -975,19 +991,25 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool hrAlarmEnabled = true;
 
+  @override
   int hrAlarmHigh = 150;
+  @override
   int hrAlarmLow = 40;
 
+  @override
   String emergencyTel = '120';
 
+  @override
   void setEmergencyTel(String v) {
     emergencyTel = v.trim().isEmpty ? '120' : v.trim();
     persist();
     _notify();
   }
 
+  @override
   void setHrAlarmEnabled(bool v) {
     hrAlarmEnabled = v;
     if (!v) clearHrAlarm();
@@ -995,6 +1017,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setHrAlarmThresholds({int? high, int? low}) {
     if (high != null) hrAlarmHigh = high.clamp(80, 240);
     if (low != null) hrAlarmLow = low.clamp(20, 100);
@@ -1549,6 +1572,7 @@ class AppState extends ChangeNotifier
     return '/A=${ft.toString().padLeft(6, '0')}';
   }
 
+  @override
   void setBeaconIncludeHr(bool v) {
     beaconIncludeHr = v;
     persist();
@@ -1581,6 +1605,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   void setBleHrDevice(String id, String name) {
     bleHrId = id;
     bleHrName = name;
@@ -1588,6 +1613,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void clearBleHrDevice() {
     bleHrId = '';
     bleHrName = '';

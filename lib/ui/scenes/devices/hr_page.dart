@@ -4,13 +4,11 @@ import '../../widgets/hr_card.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
 import 'life_guard_page.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class HrDevicePage extends StatelessWidget {
-  final AppState state;
-  const HrDevicePage({super.key, required this.state});
+  const HrDevicePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +34,7 @@ class HrDevicePage extends StatelessWidget {
             subtitle: S.of(context).hrCardSubtitle,
             icon: Icons.favorite_rounded,
             color: C.red,
-            children: [HrSettingsCard(state: state)],
+            children: [const HrSettingsCard()],
           ),
           const SizedBox(height: 16),
           SettingsSectionCard(
@@ -52,7 +50,7 @@ class HrDevicePage extends StatelessWidget {
                 color: C.red,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                      builder: (_) => LifeGuardPage(state: state)),
+                      builder: (_) => const LifeGuardPage()),
                 ),
               ),
             ],

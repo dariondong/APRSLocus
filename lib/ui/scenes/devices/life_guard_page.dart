@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../domain/repositories/health_repository.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class LifeGuardPage extends StatelessWidget {
-  final AppState state;
-  const LifeGuardPage({super.key, required this.state});
+  const LifeGuardPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: state,
-      builder: (context, _) => _build(context),
-    );
+    final st = context.watch<HealthRepository>();
+    return _build(context, st);
   }
 
-  Widget _build(BuildContext context) {
+  Widget _build(BuildContext context, HealthRepository st) {
     final s = S.of(context);
     return SettingsPageShell(
       title: s.lifeGuard,
@@ -47,9 +45,9 @@ class LifeGuardPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        _CrashCard(state: state),
+        _CrashCard(state: st),
         const SizedBox(height: 16),
-        _HrAlarmCard(state: state),
+        _HrAlarmCard(state: st),
         const SizedBox(height: 24),
       ]),
     );
@@ -57,7 +55,7 @@ class LifeGuardPage extends StatelessWidget {
 }
 
 class _HrAlarmCard extends StatefulWidget {
-  final AppState state;
+  final HealthRepository state;
   const _HrAlarmCard({required this.state});
 
   @override
@@ -65,7 +63,7 @@ class _HrAlarmCard extends StatefulWidget {
 }
 
 class _HrAlarmCardState extends State<_HrAlarmCard> {
-  AppState get st => widget.state;
+  HealthRepository get st => widget.state;
 
   late final TextEditingController _high;
   late final TextEditingController _low;
@@ -174,7 +172,7 @@ class _HrAlarmCardState extends State<_HrAlarmCard> {
 
 
 class _CrashCard extends StatelessWidget {
-  final AppState state;
+  final HealthRepository state;
   const _CrashCard({required this.state});
 
   @override

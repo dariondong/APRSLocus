@@ -323,7 +323,7 @@ class DataSourceCard extends StatelessWidget {
           active: (state.bleHr.connected && state.bleHr.bpm != null) ||
               (state.garminOn && state.garmin.fresh && state.myHr != null),
           onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => HrDevicePage(state: state))),
+              MaterialPageRoute(builder: (_) => const HrDevicePage())),
           disabled: !bleHrPlatformSupported,
           disabledReason: s.hrNotSupported,
         ),

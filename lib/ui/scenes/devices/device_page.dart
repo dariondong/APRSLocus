@@ -464,7 +464,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           color: C.red,
           title: s.hrCardTitle,
           desc: s.hrCardSubtitle,
-          page: HrDevicePage(state: state),
+          page: const HrDevicePage(),
           disabled: !bleHrPlatformSupported,
           disabledReason: s.hrNotSupported,
         ),
