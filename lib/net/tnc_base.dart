@@ -61,8 +61,11 @@ class TncDevice {
       (isBluetooth || isBle) &&
       RegExp(r'^(UV[- ]?)?K10[- ]?PRO', caseSensitive: false).hasMatch(name.trim());
 
-  TncDevice get pluginBinding =>
-      isBluetooth && isK10Plugin ? copyWith(kind: 'ble') : this;
+  TncDevice pluginBinding(TncTransport transport) =>
+      isBluetooth && usesK10Plugin(transport) ? copyWith(kind: 'ble') : this;
+
+  bool usesK10Plugin(TncTransport transport) =>
+      transport is K10PluginRoute && transport.k10Plugin != null && isK10Plugin;
 
   bool get isBluetooth => kind == 'bluetooth';
 
@@ -168,4 +171,10 @@ abstract class TncTransport {
   /// `call.argument<ByteArray>("data")` 取到 null（表现为发送静默失败）。
   /// 用类型把这条约束钉在编译期，比「记得转换」可靠。
   void send(Uint8List bytes);
+}
+
+
+/// Only Android GPS and KISS transports opt into the plugin route.
+abstract interface class K10PluginRoute implements TncTransport {
+  TncTransport? get k10Plugin;
 }

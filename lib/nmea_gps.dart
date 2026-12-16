@@ -263,7 +263,7 @@ class NmeaGpsLink {
   }
 
   void bind(TncDevice? d) {
-    device = d?.pluginBinding;
+    device = d?.pluginBinding(_t);
     lastError = '';
     _log(d == null ? '解除绑定' : '绑定 ${d.label}');
     unawaited(_persistDevice());
@@ -271,7 +271,7 @@ class NmeaGpsLink {
   }
 
   Future<bool> connect([TncDevice? d]) async {
-    final target = (d ?? device)?.pluginBinding;
+    final target = (d ?? device)?.pluginBinding(_t);
     if (connecting) {
       lastError = 'busy';
       _log('已在连接中，忽略本次连接请求');
@@ -462,7 +462,7 @@ class NmeaGpsLink {
         _asm.strictChecksum = config.strictChecksum;
       }
       final d = p.getString(_kDevice);
-      if (d != null && d.isNotEmpty) device = TncDevice.fromJson(jsonDecode(d))?.pluginBinding;
+      if (d != null && d.isNotEmpty) device = TncDevice.fromJson(jsonDecode(d))?.pluginBinding(_t);
     } catch (_) {}
   }
 

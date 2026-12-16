@@ -331,7 +331,7 @@ class TncLink {
   }
 
   Future<bool> connect([TncDevice? d]) async {
-    final target = (d ?? device)?.pluginBinding;
+    final target = (d ?? device)?.pluginBinding(_t);
     // 并发保护：两次 connect 同时跑时，后一次会关掉前一次刚建好的 socket，
     // 表现就是「刚连上又断」。已在连接中直接拒绝，让调用方稍后重试。
     if (connecting) {
@@ -360,7 +360,7 @@ class TncLink {
     connecting = true;
     status = TncStatus.connecting;
     lastError = '';
-    _framing = target.isK10Plugin ? _K10PluginKiss() : createTncFraming(config.framing);
+    _framing = target.usesK10Plugin(_t) ? _K10PluginKiss() : createTncFraming(config.framing);
     _framing.onControl = (cmd, payload) {
       // 参数回显 / 命令响应：仅记录，不影响数据通路
       _log('KISS 响应 cmd=0x${cmd.toRadixString(16)}'
@@ -683,11 +683,11 @@ class TncLink {
     } catch (_) {}
   }
 
-  static TncDevice _migrateLegacyKind(TncDevice d) {
+  TncDevice _migrateLegacyKind(TncDevice d) {
     if (d.kind == 'bluetooth' && d.name.toLowerCase().contains('walkie')) {
       return d.copyWith(kind: 'ble');
     }
-    return d.pluginBinding;
+    return d.pluginBinding(_t);
   }
 
   static void _copy(TncConfig from, TncConfig to) {

@@ -1063,12 +1063,13 @@ class TncNativeUsb implements TncTransport {
 /// 连 USB 前先断蓝牙，反之亦然。两条同时开着只会把接收字节流瓜分掉
 /// （串口两个句柄各读一部分 / 蓝牙第二条 RFCOMM 顶掉第一条），
 /// 症状正是「能发不能收」。
-class TncAutoTransport implements TncTransport {
+class TncAutoTransport implements K10PluginRoute {
   TncAutoTransport({this.bluetooth, this.ble, this.k10Plugin, required this.usb});
 
   final TncTransport? bluetooth;
   /// 通用 BLE 串口。K10 插件使用独立的 GATT 连接。
   final TncTransport? ble;
+  @override
   final TncTransport? k10Plugin;
   final TncTransport usb;
 
@@ -1144,7 +1145,7 @@ class TncAutoTransport implements TncTransport {
       for (final d in await k10Plugin!.listDevices()) {
         if (d.isK10Plugin) merged[d.id] = d;
       }
-      merged.updateAll((_, d) => d.pluginBinding);
+      merged.updateAll((_, d) => d.pluginBinding(this));
     }
     for (final d in await usb.listDevices()) merged[d.id] = d;
     return merged.values.toList();
@@ -1158,7 +1159,13 @@ class TncAutoTransport implements TncTransport {
     }
     // 只问蓝牙要运行时权限：USB 那边是按设备授权的系统弹窗，
     // 没有可预先申请的东西。两个都问会让纯 USB 用户莫名多吃一个蓝牙授权框。
-    return (k10Plugin ?? bluetooth ?? ble ?? usb).requestPermissions();
+    // Android 11 及以前，BLE 扫描需要定位权限。拒绝后仍允许已配对的 SPP 设备。
+    if (bluetooth != null) {
+      if (!await bluetooth!.requestPermissions()) return false;
+      await k10Plugin?.requestPermissions();
+      return true;
+    }
+    return (k10Plugin ?? ble ?? usb).requestPermissions();
   }
 
   @override

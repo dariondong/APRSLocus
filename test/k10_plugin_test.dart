@@ -14,6 +14,10 @@ class _Link extends TncStub {
   final List<TncDevice> devices;
   TncDevice? active;
   int writes = 0;
+  bool allowed = true;
+
+  @override
+  Future<bool> requestPermissions() async => allowed;
 
   @override
   Future<bool> get supported async => true;
@@ -54,6 +58,32 @@ void main() {
       usb: TncStub(),
     );
   });
+
+  test('No plugin route leaves SPP bindings and framing untouched', () async {
+    final plain = TncAutoTransport(bluetooth: spp, usb: TncStub());
+    final gps = NmeaGpsLink(transport: plain);
+    expect(await gps.connect(old), isTrue);
+    expect(spp.active, same(old));
+    await gps.disconnect();
+    final tnc = TncLink(transport: plain);
+    expect(await tnc.connect(old), isTrue);
+    expect(spp.active, same(old));
+    expect(tnc.supportsTx, isTrue);
+    await tnc.disconnect();
+  });
+
+  test(
+    'Optional BLE scan denial preserves SPP but respects Bluetooth denial',
+    () async {
+      ble.allowed = false;
+      expect(await transport.requestPermissions(), isTrue);
+      expect(await transport.connect(ordinary), isNull);
+      expect(spp.active, ordinary);
+      await transport.disconnect();
+      spp.allowed = false;
+      expect(await transport.requestPermissions(), isFalse);
+    },
+  );
 
   test('K10 GPS migrates SPP, reassembles notifications and preserves ordinary SPP', () async {
     final gps = NmeaGpsLink(transport: transport);
