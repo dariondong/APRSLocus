@@ -474,7 +474,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           color: C.green,
           title: s.garminCardTitle,
           desc: s.garminCardSubtitle,
-          page: GarminTrackPage(state: state),
+          page: const GarminTrackPage(),
         ),
       ],
     );

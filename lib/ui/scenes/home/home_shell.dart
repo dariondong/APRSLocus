@@ -142,7 +142,7 @@ class _HomeShell2State extends State<HomeShell2>
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => GarminTrackPage(state: widget.state),
+                        builder: (_) => const GarminTrackPage(),
                       ),
                     ),
                   ),
@@ -163,7 +163,7 @@ class _HomeShell2State extends State<HomeShell2>
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => GarminTrackPage(state: widget.state),
+                builder: (_) => const GarminTrackPage(),
               ),
             ),
           ),

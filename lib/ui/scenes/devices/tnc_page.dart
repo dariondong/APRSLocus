@@ -299,7 +299,7 @@ class DataSourceCard extends StatelessWidget {
           onTap: () {
             if (!state.garminOn && state.garminUrl.isEmpty) {
               Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => GarminTrackPage(state: state)));
+                  builder: (_) => const GarminTrackPage()));
             } else {
               state.setGarminOn(!state.garminOn);
             }

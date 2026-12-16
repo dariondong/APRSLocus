@@ -8,7 +8,6 @@ ui lib/ui/scenes/devices/audio_page.dart
 ui lib/ui/scenes/devices/box_device_page.dart
 ui lib/ui/scenes/devices/device_page.dart
 ui lib/ui/scenes/devices/ext_gps_device_page.dart
-ui lib/ui/scenes/devices/garmin_page.dart
 ui lib/ui/scenes/devices/hr_alarm.dart
 ui lib/ui/scenes/devices/ic705_device_page.dart
 ui lib/ui/scenes/devices/k10_aprs_settings_page.dart

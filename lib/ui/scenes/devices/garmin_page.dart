@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 
+import '../../../domain/repositories/health_repository.dart';
 import '../../widgets/app_surface.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/garmin.dart';
 import '../../../data/network/garmin_track_service.dart';
 
 class GarminTrackPage extends StatefulWidget {
-  final AppState state;
-  const GarminTrackPage({super.key, required this.state});
+  const GarminTrackPage({super.key});
 
   @override
   State<GarminTrackPage> createState() => _GarminTrackPageState();
 }
 
 class _GarminTrackPageState extends State<GarminTrackPage> {
+  late final HealthRepository _health;
   late final TextEditingController _url;
   final FocusNode _urlFocus = FocusNode();
 
@@ -30,14 +31,15 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
   @override
   void initState() {
     super.initState();
-    _url = TextEditingController(text: widget.state.garminUrl);
-    _lastStateUrl = widget.state.garminUrl;
-    widget.state.addListener(_syncFromState);
+    _health = context.read<HealthRepository>();
+    _url = TextEditingController(text: _health.garminUrl);
+    _lastStateUrl = _health.garminUrl;
+    _health.addListener(_syncFromState);
   }
 
   @override
   void dispose() {
-    widget.state.removeListener(_syncFromState);
+    _health.removeListener(_syncFromState);
     _urlFocus.dispose();
     _url.dispose();
     super.dispose();
@@ -45,7 +47,7 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
 
   void _syncFromState() {
     if (!mounted) return;
-    final u = widget.state.garminUrl;
+    final u = _health.garminUrl;
     if (u == _lastStateUrl) return;
     _lastStateUrl = u;
     if (u.isEmpty) return;
@@ -70,14 +72,13 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
   }
 
   Future<void> _start() async {
-    final st = widget.state;
     final typed = _url.text.trim();
-    st.garminUrl = typed;
+    _health.garminUrl = typed;
     if (typed.isEmpty) {
       setState(() => _badUrl = true);
       return;
     }
-    final ok = await st.setGarminOn(true);
+    final ok = await _health.setGarminOn(true);
     if (!mounted) return;
     setState(() {
       _badUrl = !ok;
@@ -94,7 +95,7 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
   }
 
   Future<void> _stop() async {
-    await widget.state.setGarminOn(false);
+    await _health.setGarminOn(false);
   }
 
   @override
@@ -115,9 +116,9 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
         ),
       ),
       body: ListenableBuilder(
-        listenable: widget.state,
+        listenable: _health,
         builder: (context, _) {
-          final st = widget.state;
+          final st = _health;
           final g = st.garmin;
           final linkOk = extractLiveTrackUrl(_url.text) != null;
           return ListView(
@@ -258,7 +259,7 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
     );
   }
 
-  Widget _statusRow(AppState st) {
+  Widget _statusRow(HealthRepository st) {
     final s = S.of(context);
     final g = st.garmin;
     final Color c;

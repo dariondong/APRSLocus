@@ -14,6 +14,8 @@ abstract class HealthRepository implements Listenable {
   bool get garminOn;
   GarminTrackService get garmin;
   String get garminUrl;
+  set garminUrl(String v);
+  Future<bool> setGarminOn(bool v);
   int? get myHr;
   int get hrAlarmHigh;
   int get hrAlarmLow;

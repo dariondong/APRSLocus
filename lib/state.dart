@@ -1622,6 +1622,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   Future<bool> setGarminOn(bool v) async {
     if (!v) {
       garmin.stop();

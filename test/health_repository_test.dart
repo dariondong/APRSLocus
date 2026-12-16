@@ -2,6 +2,7 @@ import 'package:aprslocus/data/network/garmin_track_service.dart';
 import 'package:aprslocus/data/platform/ble_hr_service.dart';
 import 'package:aprslocus/domain/repositories/health_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
+import 'package:aprslocus/ui/scenes/devices/garmin_page.dart';
 import 'package:aprslocus/ui/scenes/devices/hr_page.dart';
 import 'package:aprslocus/ui/scenes/devices/life_guard_page.dart';
 import 'package:aprslocus/ui/widgets/hr_card.dart';
@@ -21,6 +22,8 @@ class FakeHealthRepository extends ChangeNotifier
   int setEmergencyTelCalls = 0;
   int setCrashDetectEnabledCalls = 0;
   int setCrashSensitivityCalls = 0;
+  int setGarminOnCalls = 0;
+  bool? lastGarminOn;
 
   @override
   final BleHrService bleHr = BleHrService.instance;
@@ -128,6 +131,16 @@ class FakeHealthRepository extends ChangeNotifier
     crashSensitivity = v;
     notifyListeners();
   }
+
+  @override
+  Future<bool> setGarminOn(bool v) async {
+    setGarminOnCalls++;
+    lastGarminOn = v;
+    garminOn = v;
+    garmin.on = v;
+    notifyListeners();
+    return true;
+  }
 }
 
 Widget _healthApp(FakeHealthRepository repo, Widget home) {
@@ -189,6 +202,38 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
+    repo.dispose();
+  });
+
+  testWidgets('GarminTrackPage 通过 provider 读写 garminUrl 与启停', (tester) async {
+    final repo = FakeHealthRepository();
+    const url = 'https://livetrack.garmin.com/session/abc/token/xyz';
+    repo.garminUrl = url;
+    await tester.pumpWidget(_healthApp(repo, const GarminTrackPage()));
+    await tester.pump();
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, url);
+    expect(find.text(l10n.garminStart), findsOneWidget);
+
+    await tester.ensureVisible(find.text(l10n.garminStart));
+    await tester.tap(find.text(l10n.garminStart));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(repo.setGarminOnCalls, 1);
+    expect(repo.lastGarminOn, isTrue);
+    expect(repo.garminUrl, url);
+    expect(find.text(l10n.garminStop), findsOneWidget);
+
+    await tester.ensureVisible(find.text(l10n.garminStop));
+    await tester.tap(find.text(l10n.garminStop));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(repo.setGarminOnCalls, 2);
+    expect(repo.lastGarminOn, isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    repo.garmin.on = false;
     repo.dispose();
   });
 }

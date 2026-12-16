@@ -80,7 +80,7 @@ class _HomePageState extends State<HomePage> {
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => GarminTrackPage(state: widget.state),
+                        builder: (_) => const GarminTrackPage(),
                       ),
                     ),
                   ),
@@ -101,7 +101,7 @@ class _HomePageState extends State<HomePage> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => GarminTrackPage(state: widget.state),
+                builder: (_) => const GarminTrackPage(),
               ),
             ),
           ),

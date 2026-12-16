@@ -416,7 +416,7 @@ def main() -> int:
 
     need('lib/ui/scenes/devices/device_page.dart', 'page: const HrDevicePage()',
          '设备页的子页入口里没有「心率」—— 用户找不到连心率带的地方')
-    need('lib/ui/scenes/devices/device_page.dart', 'page: GarminTrackPage(state: state)',
+    need('lib/ui/scenes/devices/device_page.dart', 'page: const GarminTrackPage()',
          '设备页的子页入口里没有「佳明 LiveTrack」')
     need('lib/ui/scenes/devices/hr_page.dart', 'const HrSettingsCard()',
          '心率页没有复用 HrSettingsCard（不要另写一套，两处必然会漂）')
