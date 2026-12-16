@@ -70,8 +70,17 @@ import 'domain/station/station_coordinator.dart';
 import 'domain/repositories/identity_repository.dart';
 import 'domain/repositories/position_repository.dart';
 import 'domain/services/acn_port.dart';
+import 'domain/services/coordinator_store.dart';
+import 'domain/services/group_chat_event_sink.dart';
+import 'domain/services/group_chat_strings.dart';
+import 'domain/services/messaging_event_sink.dart';
+import 'domain/services/messaging_host.dart';
+import 'domain/services/station_directory.dart';
 import 'domain/services/station_event_sink.dart';
 import 'domain/services/station_gate_port.dart';
+import 'domain/services/strategy_event_sink.dart';
+import 'domain/services/strategy_strings.dart';
+import 'domain/services/transport_service.dart';
 import 'domain/system/log_store.dart';
 import 'domain/messaging/messaging_coordinator.dart';
 import 'domain/messaging/group_chat_coordinator.dart';
@@ -5806,137 +5815,37 @@ class AppState extends ChangeNotifier
       acn: _AcnPortAdapter(this),
       packetRepository: packetRepository,
     );
+    final transportPort = _TransportServiceAdapter(this);
+    final stationDirectoryPort = _StationDirectoryAdapter(this);
+    final storePort = _CoordinatorStoreAdapter(this);
     messagingCoordinator = MessagingCoordinator(
-      onChanged: _notify,
-      onPersist: persist,
-      onLog: _log,
-      myCall: () => myCall,
-      myFullCall: () => myFullCall,
-      dataSourceMsg: () => dataSourceMsg,
-      txPathMsg: () => txPathMsg,
-      msgLinkUp: () => msgLinkUp,
-      usingRfMsg: () => usingRfMsg,
-      k10MessageByteLimit: () => k10MessageByteLimit,
-      tncMaxMsgLen: () => tncMaxMsgLen,
-      sendRawMsg: (raw, {onK10Result}) =>
-          _sendRawMsg(raw, onK10Result: onK10Result),
-      markTx: () {
-        _lastTx = DateTime.now();
-      },
-      bumpPacketsTx: () {
-        packetsTx++;
-      },
-      pushPacket: stationCoordinator.pushPacket,
-      bumpAchievement: (key) {
-        AchievementCenter.instance.bump(key);
-      },
-      emitNewMessage: _emitNewMessage,
-      stations: () {
-        return stations;
-      },
-      bumpStationsVersion: _bumpStationsVersion,
-      saveStations: stationCoordinator.saveStations,
-      chatGroups: () => groupChatCoordinator.chatGroups,
-      noteGroupSender: (groupId, src) =>
-          groupChatCoordinator.noteGroupSender(groupId, src),
-      handleGroupProtocol: (src, groupId, proto) =>
-          groupChatCoordinator.handleGroupProtocol(src, groupId, proto),
-      ingestStrategy: (src, groupId, frame) =>
-          strategyCoordinator.ingestStrategy(src, groupId, frame),
-      acknowledgeStrategy: (id, src) => strategyCoordinator.acknowledge(id, src),
-      sendGroupMessage: (groupCall, text, {groupId}) =>
-          groupChatCoordinator.sendGroupMessage(
-        groupCall,
-        text,
-        groupId: groupId,
-      ),
-      acnConnected: () => acnOn && acnConnected,
-      onSsidActivate: () {
-        unawaited(ensureLocationRunning());
-        sendBeacon();
-      },
-      onSsidBeacon: sendBeacon,
-      onSsidStop: () {
-        setBeaconEnabled(false);
-      },
-      isValidCallsign: AppState.isValidCallsign,
-      msgLocation: () => l10n.msgLocation,
-      canSaveMessages: () => !_disposed && !_resetting,
-      openStore: _openCoordinatorStore,
+      identity: this,
+      transport: transportPort,
+      events: _MessagingEventSinkAdapter(this),
+      host: _MessagingHostAdapter(this),
+      stations: stationDirectoryPort,
+      store: storePort,
     );
     groupChatCoordinator = GroupChatCoordinator(
-      onChanged: _notify,
-      onLog: _log,
-      messages: () => messagingCoordinator.messages,
-      saveMessages: messagingCoordinator.saveMessages,
-      onGroupsChanged: _onChatGroupsChanged,
-      myCall: () => myCall,
-      myFullCall: () => myFullCall,
-      txPathMsg: () => txPathMsg,
-      dataSourceMsg: () => dataSourceMsg,
-      msgLinkUp: () => msgLinkUp,
-      openStore: _openCoordinatorStore,
-      trySend: messagingCoordinator.trySend,
-      sendRawMsg: (raw) => _sendRawMsg(raw),
-      bumpPacketsTx: () {
-        packetsTx++;
-      },
-      markTx: () {
-        _lastTx = DateTime.now();
-      },
-      pushPacket: stationCoordinator.pushPacket,
-      bumpAchievement: (key) {
-        AchievementCenter.instance.bump(key);
-      },
-      showGroupNotification: (title, body) {
-        loc.showGroupNotification(title, body);
-      },
-      onInviteReceived: (from, groupCall, groupName) {
-        onInviteReceived?.call(from, groupCall, groupName);
-      },
-      onGroupEvent: (groupCall, event) {
-        onGroupEvent?.call(groupCall, event);
-      },
-      grpInviteTitle: () => l10n.grpInviteTitle,
-      grpInviteBody: (from, name) => l10n.grpInviteBody(from, name),
-      grpSysJoined: (who) => l10n.grpSysJoined(who),
-      grpSysLeft: (who) => l10n.grpSysLeft(who),
+      identity: this,
+      transport: transportPort,
+      messageTx: messagingCoordinator,
+      events: _GroupChatEventSinkAdapter(this),
+      strings: _GroupChatStringsAdapter(this),
+      store: storePort,
     );
     strategyCoordinator = StrategyCoordinator(
-      onChanged: _notify,
-      onLog: _log,
-      chatGroups: () => groupChatCoordinator.chatGroups,
-      stations: () {
-        return stations;
-      },
-      myCall: () => myCall,
-      myFullCall: () => myFullCall,
-      txPathMsg: () => txPathMsg,
-      dataSourceMsg: () => dataSourceMsg,
-      usingRfMsg: () => usingRfMsg,
-      trySend: messagingCoordinator.trySend,
-      pushPacket: stationCoordinator.pushPacket,
-      addGroupSystemMessage: (groupId, text, {type}) =>
-          groupChatCoordinator.addGroupSystemMessage(
-        groupId,
-        text,
-        type: type,
-      ),
-      openStore: _openCoordinatorStore,
-      strategyKindLabel: (kind) => switch (kind) {
-        StrategyKind.point => l10n.strategyAddPoint,
-        StrategyKind.line => l10n.strategyAddLine,
-        StrategyKind.circle => l10n.strategyAddCircle,
-        StrategyKind.rally => l10n.strategyAddRally,
-      },
-      strategyClearedMsg: (owner) => l10n.strategyClearedMsg(owner),
-      strategyDeletedItem: (owner, kind) =>
-          l10n.strategyDeletedItem(owner, kind),
-      strategyUpdatedItem: (owner, kind) =>
-          l10n.strategyUpdatedItem(owner, kind),
-      strategySharedItem: (owner, kind) =>
-          l10n.strategySharedItem(owner, kind),
+      identity: this,
+      transport: transportPort,
+      messageTx: messagingCoordinator,
+      groupChat: groupChatCoordinator,
+      stationDirectory: stationDirectoryPort,
+      events: _StrategyEventSinkAdapter(this),
+      strings: _StrategyStringsAdapter(this),
+      store: storePort,
     );
+    messagingCoordinator.bindGroupChat(groupChatCoordinator);
+    messagingCoordinator.bindStrategy(strategyCoordinator);
     updateService = UpdateService(
       onChanged: _notify,
       onPersist: persist,
@@ -9933,5 +9842,221 @@ class _AcnPortAdapter implements AcnPort {
   void resetAcnRx() {
     _state.acnRx = 0;
   }
+}
+
+class _TransportServiceAdapter implements TransportService {
+  _TransportServiceAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  String get dataSourceMsg => _state.dataSourceMsg;
+
+  @override
+  String get txPathMsg => _state.txPathMsg;
+
+  @override
+  bool get msgLinkUp => _state.msgLinkUp;
+
+  @override
+  bool get usingRfMsg => _state.usingRfMsg;
+
+  @override
+  int get k10MessageByteLimit => _state.k10MessageByteLimit;
+
+  @override
+  int get tncMaxMsgLen => AppState.tncMaxMsgLen;
+
+  @override
+  String? sendRawMsg(String raw, {void Function(bool)? onK10Result}) =>
+      _state._sendRawMsg(raw, onK10Result: onK10Result);
+
+  @override
+  void markTx() {
+    _state._lastTx = DateTime.now();
+  }
+
+  @override
+  void bumpPacketsTx() {
+    _state.packetsTx++;
+  }
+
+  @override
+  void pushPacket(Packet packet) =>
+      _state.stationCoordinator.pushPacket(packet);
+
+  @override
+  void bumpAchievement(String key) {
+    AchievementCenter.instance.bump(key);
+  }
+}
+
+class _MessagingEventSinkAdapter implements MessagingEventSink {
+  _MessagingEventSinkAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  void onChanged() => _state._notify();
+
+  @override
+  void onPersist() => _state.persist();
+
+  @override
+  void onLog(LogLevel level, String source, String message) =>
+      _state._log(level, source, message);
+
+  @override
+  void emitNewMessage(String src, String text, String? groupId) =>
+      _state._emitNewMessage(src, text, groupId);
+}
+
+class _MessagingHostAdapter implements MessagingHost {
+  _MessagingHostAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  bool get acnConnected => _state.acnOn && _state.acnConnected;
+
+  @override
+  bool get canSaveMessages => !_state._disposed && !_state._resetting;
+
+  @override
+  String get msgLocation => _state.l10n.msgLocation;
+
+  @override
+  bool isValidCallsign(String call) => AppState.isValidCallsign(call);
+
+  @override
+  void onSsidActivate() {
+    unawaited(_state.ensureLocationRunning());
+    _state.sendBeacon();
+  }
+
+  @override
+  void onSsidBeacon() => _state.sendBeacon();
+
+  @override
+  void onSsidStop() {
+    _state.setBeaconEnabled(false);
+  }
+}
+
+class _StationDirectoryAdapter implements StationDirectory {
+  _StationDirectoryAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  List<Station> get stations => _state.stations;
+
+  @override
+  void bumpStationsVersion() => _state._bumpStationsVersion();
+
+  @override
+  void saveStations() => _state.stationCoordinator.saveStations();
+}
+
+class _CoordinatorStoreAdapter implements CoordinatorStore {
+  _CoordinatorStoreAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  Future<KeyValueStore?> openStore() => _state._openCoordinatorStore();
+}
+
+class _GroupChatEventSinkAdapter implements GroupChatEventSink {
+  _GroupChatEventSinkAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  void onChanged() => _state._notify();
+
+  @override
+  void onLog(LogLevel level, String source, String message) =>
+      _state._log(level, source, message);
+
+  @override
+  void onGroupsChanged() => _state._onChatGroupsChanged();
+
+  @override
+  void showGroupNotification(String title, String body) {
+    _state.loc.showGroupNotification(title, body);
+  }
+
+  @override
+  void onInviteReceived(String from, String groupCall, String groupName) {
+    _state.onInviteReceived?.call(from, groupCall, groupName);
+  }
+
+  @override
+  void onGroupEvent(String groupCall, String event) {
+    _state.onGroupEvent?.call(groupCall, event);
+  }
+}
+
+class _GroupChatStringsAdapter implements GroupChatStrings {
+  _GroupChatStringsAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  String get grpInviteTitle => _state.l10n.grpInviteTitle;
+
+  @override
+  String grpInviteBody(String from, String name) =>
+      _state.l10n.grpInviteBody(from, name);
+
+  @override
+  String grpSysJoined(String who) => _state.l10n.grpSysJoined(who);
+
+  @override
+  String grpSysLeft(String who) => _state.l10n.grpSysLeft(who);
+}
+
+class _StrategyEventSinkAdapter implements StrategyEventSink {
+  _StrategyEventSinkAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  void onChanged() => _state._notify();
+
+  @override
+  void onLog(LogLevel level, String source, String message) =>
+      _state._log(level, source, message);
+}
+
+class _StrategyStringsAdapter implements StrategyStrings {
+  _StrategyStringsAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  String strategyKindLabel(StrategyKind kind) => switch (kind) {
+        StrategyKind.point => _state.l10n.strategyAddPoint,
+        StrategyKind.line => _state.l10n.strategyAddLine,
+        StrategyKind.circle => _state.l10n.strategyAddCircle,
+        StrategyKind.rally => _state.l10n.strategyAddRally,
+      };
+
+  @override
+  String strategyClearedMsg(String owner) =>
+      _state.l10n.strategyClearedMsg(owner);
+
+  @override
+  String strategyDeletedItem(String owner, String kind) =>
+      _state.l10n.strategyDeletedItem(owner, kind);
+
+  @override
+  String strategyUpdatedItem(String owner, String kind) =>
+      _state.l10n.strategyUpdatedItem(owner, kind);
+
+  @override
+  String strategySharedItem(String owner, String kind) =>
+      _state.l10n.strategySharedItem(owner, kind);
 }
 

@@ -8,93 +8,44 @@ import '../../model/packet.dart';
 import '../../model/station.dart';
 import '../../model/strategy_map.dart';
 import '../../utils/aprs_format.dart';
+import '../repositories/identity_repository.dart';
+import '../services/coordinator_store.dart';
+import '../services/group_chat_port.dart';
+import '../services/message_tx_port.dart';
+import '../services/station_directory.dart';
+import '../services/strategy_event_sink.dart';
+import '../services/strategy_port.dart';
+import '../services/strategy_strings.dart';
+import '../services/transport_service.dart';
 import 'strategy_codec.dart';
 
-class StrategyCoordinator {
+class StrategyCoordinator implements StrategyPort {
   StrategyCoordinator({
-    void Function()? onChanged,
-    void Function(LogLevel, String, String)? onLog,
-    List<ChatGroup> Function()? chatGroups,
-    List<Station> Function()? stations,
-    String Function()? myCall,
-    String Function()? myFullCall,
-    String Function()? txPathMsg,
-    String Function()? dataSourceMsg,
-    bool Function()? usingRfMsg,
-    void Function(String raw)? trySend,
-    void Function(Packet)? pushPacket,
-    void Function(String groupId, String text, {String? type})?
-        addGroupSystemMessage,
-    Future<KeyValueStore?> Function()? openStore,
-    String Function(StrategyKind kind)? strategyKindLabel,
-    String Function(String owner)? strategyClearedMsg,
-    String Function(String owner, String kind)? strategyDeletedItem,
-    String Function(String owner, String kind)? strategyUpdatedItem,
-    String Function(String owner, String kind)? strategySharedItem,
-  })  : _onChanged = onChanged ?? _noop,
-        _onLog = onLog ?? _noopLog,
-        _chatGroups = chatGroups ?? _defaultGroups,
-        _stations = stations ?? _defaultStations,
-        _myCall = myCall ?? _defaultEmpty,
-        _myFullCall = myFullCall ?? _defaultEmpty,
-        _txPathMsg = txPathMsg ?? _defaultEmpty,
-        _dataSourceMsg = dataSourceMsg ?? _defaultEmpty,
-        _usingRfMsg = usingRfMsg ?? _defaultFalse,
-        _trySend = trySend ?? _noopString,
-        _pushPacket = pushPacket ?? _noopPacket,
-        _addGroupSystemMessage = addGroupSystemMessage ?? _noopAddSystem,
-        _openStore = openStore ?? _defaultOpenStore,
-        _strategyKindLabel = strategyKindLabel ?? _defaultKindLabel,
-        _strategyClearedMsg = strategyClearedMsg ?? _defaultString,
-        _strategyDeletedItem = strategyDeletedItem ?? _defaultPair,
-        _strategyUpdatedItem = strategyUpdatedItem ?? _defaultPair,
-        _strategySharedItem = strategySharedItem ?? _defaultPair;
+    required IdentityRepository identity,
+    required TransportService transport,
+    required MessageTxPort messageTx,
+    required GroupChatPort groupChat,
+    required StationDirectory stationDirectory,
+    required StrategyEventSink events,
+    required StrategyStrings strings,
+    required CoordinatorStore store,
+  }) : _identity = identity,
+       _transport = transport,
+       _messageTx = messageTx,
+       _groupChat = groupChat,
+       _stationDirectory = stationDirectory,
+       _events = events,
+       _strings = strings,
+       _store = store;
 
-  static void _noop() {}
-
-  static void _noopLog(LogLevel level, String source, String message) {}
-
-  static void _noopString(String value) {}
-
-  static void _noopPacket(Packet p) {}
-
-  static void _noopAddSystem(String groupId, String text, {String? type}) {}
-
-  static String _defaultEmpty() => '';
-
-  static String _defaultString(String value) => '';
-
-  static String _defaultPair(String a, String b) => '';
-
-  static String _defaultKindLabel(StrategyKind kind) => '';
-
-  static bool _defaultFalse() => false;
-
-  static List<ChatGroup> _defaultGroups() => <ChatGroup>[];
-
-  static List<Station> _defaultStations() => <Station>[];
-
-  static Future<KeyValueStore?> _defaultOpenStore() async => null;
-
-  final void Function() _onChanged;
-  final void Function(LogLevel, String, String) _onLog;
-  final List<ChatGroup> Function() _chatGroups;
-  final List<Station> Function() _stations;
-  final String Function() _myCall;
-  final String Function() _myFullCall;
-  final String Function() _txPathMsg;
-  final String Function() _dataSourceMsg;
-  final bool Function() _usingRfMsg;
-  final void Function(String) _trySend;
-  final void Function(Packet) _pushPacket;
-  final void Function(String groupId, String text, {String? type})
-      _addGroupSystemMessage;
-  final Future<KeyValueStore?> Function() _openStore;
-  final String Function(StrategyKind kind) _strategyKindLabel;
-  final String Function(String owner) _strategyClearedMsg;
-  final String Function(String owner, String kind) _strategyDeletedItem;
-  final String Function(String owner, String kind) _strategyUpdatedItem;
-  final String Function(String owner, String kind) _strategySharedItem;
+  final IdentityRepository _identity;
+  final TransportService _transport;
+  final MessageTxPort _messageTx;
+  final GroupChatPort _groupChat;
+  final StationDirectory _stationDirectory;
+  final StrategyEventSink _events;
+  final StrategyStrings _strings;
+  final CoordinatorStore _store;
 
   static final RegExp _baseSuffixRe = RegExp(r'-\w+$');
   static const Duration _ackWindow = Duration(seconds: 90);
@@ -111,16 +62,16 @@ class StrategyCoordinator {
   }
 
   void _changed() {
-    if (!_detached) _onChanged();
+    if (!_detached) _events.onChanged();
   }
 
   void _log(LogLevel level, String source, String message) {
-    if (!_detached) _onLog(level, source, message);
+    if (!_detached) _events.onLog(level, source, message);
   }
 
   void _emitSystem(String groupId, String text, {String? type}) {
     if (!_detached) {
-      _addGroupSystemMessage(groupId, text, type: type);
+      _groupChat.addGroupSystemMessage(groupId, text, type: type);
     }
   }
 
@@ -166,15 +117,20 @@ class StrategyCoordinator {
     }
   }
 
-  List<StrategyItem> strategyOf(String groupCall) => strategyItems.values
-      .where((e) => e.groupCall == groupCall.toUpperCase())
-      .toList()
-    ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+  @override
+  void acknowledgeStrategy(String id, String src) => acknowledge(id, src);
 
-  List<StrategyItem> get allStrategy => strategyItems.values.toList()
-    ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+  List<StrategyItem> strategyOf(String groupCall) =>
+      strategyItems.values
+          .where((e) => e.groupCall == groupCall.toUpperCase())
+          .toList()
+        ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
 
-  String _strategyKindText(StrategyKind k) => _strategyKindLabel(k);
+  List<StrategyItem> get allStrategy =>
+      strategyItems.values.toList()
+        ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+
+  String _strategyKindText(StrategyKind k) => _strings.strategyKindLabel(k);
 
   void _strategyNotice(
     String groupId,
@@ -184,13 +140,13 @@ class StrategyCoordinator {
   }) {
     final String text;
     if (action == 'clear') {
-      text = _strategyClearedMsg(owner);
+      text = _strings.strategyClearedMsg(owner);
     } else {
       final k = _strategyKindText(kind ?? StrategyKind.point);
       text = switch (action) {
-        'delete' => _strategyDeletedItem(owner, k),
-        'update' => _strategyUpdatedItem(owner, k),
-        _ => _strategySharedItem(owner, k),
+        'delete' => _strings.strategyDeletedItem(owner, k),
+        'update' => _strings.strategyUpdatedItem(owner, k),
+        _ => _strings.strategySharedItem(owner, k),
       };
     }
     _emitSystem(groupId, text, type: 'strategy');
@@ -199,11 +155,11 @@ class StrategyCoordinator {
   List<Station> strategyTeammates(ChatGroup g) {
     final out = <Station>[];
     final seen = <String>{};
-    final me = _baseCall(_myCall());
+    final me = _baseCall(_identity.myCall);
     for (final member in {...g.allMemberCalls, ...g.activeMembers}) {
       final mb = _baseCall(member);
       if (mb == me) continue;
-      for (final s in _stations()) {
+      for (final s in _stationDirectory.stations) {
         if (s.baseCall.toUpperCase() != mb) continue;
         if (s.lat == 0 && s.lng == 0) continue;
         if (!seen.add(s.call)) continue;
@@ -213,7 +169,7 @@ class StrategyCoordinator {
     return out;
   }
 
-  ChatGroup? _groupByCall(String groupCall) => _chatGroups()
+  ChatGroup? _groupByCall(String groupCall) => _groupChat.chatGroups
       .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
       .firstOrNull;
 
@@ -223,12 +179,13 @@ class StrategyCoordinator {
   String _nextStrategyId(String groupCall) {
     final gc = groupCall.toUpperCase();
     var seq = (_strategySeq[gc] ?? 0) + 1;
-    while (strategyItems
-        .containsKey('$gc|${StrategyProto.makeId(_myCall(), seq)}')) {
+    while (strategyItems.containsKey(
+      '$gc|${StrategyProto.makeId(_identity.myCall, seq)}',
+    )) {
       seq++;
     }
     _strategySeq[gc] = seq;
-    return StrategyProto.makeId(_myCall(), seq);
+    return StrategyProto.makeId(_identity.myCall, seq);
   }
 
   bool _sendStrategyFrame(String groupCall, String frame) {
@@ -239,39 +196,39 @@ class StrategyCoordinator {
       return false;
     }
     final id = AprsFmt.randId();
-    final raw = _usingRfMsg()
+    final raw = _transport.usingRfMsg
         ? AprsFmt.message(
-            _myFullCall(),
+            _identity.myFullCall,
             gc,
             frame,
             id,
-            path: _txPathMsg(),
+            path: _transport.txPathMsg,
           )
         : AprsFmt.messageNoAck(
-            _myFullCall(),
+            _identity.myFullCall,
             gc,
             frame,
             id,
-            path: _txPathMsg(),
+            path: _transport.txPathMsg,
           );
-    _trySend(raw);
-    if (_usingRfMsg()) {
+    _messageTx.trySend(raw);
+    if (_transport.usingRfMsg) {
       _strategyAckWait[id] = (DateTime.now(), frame, gc);
       _pruneStrategyAckWait();
     }
     _log(
       LogLevel.info,
       '策略地图',
-      '发送到 $groupCall（${_usingRfMsg() ? '射频' : '网络'}）：$frame',
+      '发送到 $groupCall（${_transport.usingRfMsg ? '射频' : '网络'}）：$frame',
     );
-    _pushPacket(
+    _transport.pushPacket(
       Packet(
         raw,
-        _myFullCall(),
+        _identity.myFullCall,
         'APRS',
         'message',
         DateTime.now(),
-        source: _dataSourceMsg(),
+        source: _transport.dataSourceMsg,
         info: '策略地图 → $groupCall：$frame',
       ),
     );
@@ -301,7 +258,7 @@ class StrategyCoordinator {
     final item = StrategyItem(
       id: eid,
       kind: kind,
-      owner: _baseCall(_myCall()),
+      owner: _baseCall(_identity.myCall),
       groupCall: gc,
       updatedAt: DateTime.now().millisecondsSinceEpoch,
       lat: lat,
@@ -327,7 +284,7 @@ class StrategyCoordinator {
     if (g != null && (id.isEmpty || !_sameStrategyContent(prev, item))) {
       _strategyNotice(
         g.id,
-        _baseCall(_myCall()),
+        _baseCall(_identity.myCall),
         kind,
         action: id.isEmpty ? 'add' : 'update',
       );
@@ -348,7 +305,7 @@ class StrategyCoordinator {
     if (g != null) {
       _strategyNotice(
         g.id,
-        _baseCall(_myCall()),
+        _baseCall(_identity.myCall),
         it.kind,
         action: 'delete',
       );
@@ -371,7 +328,7 @@ class StrategyCoordinator {
     _sendStrategyFrame(gc, '\$M${StrategyProto.version} X');
     final g = _groupByCall(gc);
     if (g != null) {
-      _strategyNotice(g.id, _baseCall(_myCall()), null, action: 'clear');
+      _strategyNotice(g.id, _baseCall(_identity.myCall), null, action: 'clear');
     }
     _changed();
   }
@@ -402,7 +359,7 @@ class StrategyCoordinator {
   void _replySnapshot(String groupCall) {
     final gc = groupCall.toUpperCase();
     for (final it in strategyOf(gc)) {
-      if (it.owner != _baseCall(_myCall())) continue;
+      if (it.owner != _baseCall(_identity.myCall)) continue;
       for (final f in StrategyProto.encode(it)) {
         _sendStrategyFrame(gc, f);
       }
@@ -410,7 +367,7 @@ class StrategyCoordinator {
   }
 
   void ingestStrategy(String src, String groupId, StrategyFrame frame) {
-    final g = _chatGroups().where((g) => g.id == groupId).firstOrNull;
+    final g = _groupChat.chatGroups.where((g) => g.id == groupId).firstOrNull;
     if (g == null) return;
     final gc = g.groupCall.toUpperCase();
     final key = '$gc|${frame.id}';
@@ -421,11 +378,7 @@ class StrategyCoordinator {
         if (strategyItems.values.any((v) => v.groupCall == gc)) {
           strategyItems.removeWhere((k, v) => v.groupCall == gc);
           _lineParts.removeWhere((k, _) => k.startsWith('$gc|'));
-          _log(
-            LogLevel.info,
-            '策略地图',
-            '$gc 图层被 ${src.toUpperCase()} 清空',
-          );
+          _log(LogLevel.info, '策略地图', '$gc 图层被 ${src.toUpperCase()} 清空');
           unawaited(saveStrategyNow());
           _strategyNotice(g.id, _baseCall(src), null, action: 'clear');
         }
@@ -440,12 +393,7 @@ class StrategyCoordinator {
         if (removed != null) {
           _lineParts.remove(key);
           unawaited(saveStrategyNow());
-          _strategyNotice(
-            g.id,
-            _baseCall(src),
-            removed.kind,
-            action: 'delete',
-          );
+          _strategyNotice(g.id, _baseCall(src), removed.kind, action: 'delete');
           _changed();
         }
         return;
@@ -529,8 +477,9 @@ class StrategyCoordinator {
     final isNew = prev == null;
     strategyItems[it.key] = it;
     if (strategyItems.length > 500) {
-      final oldest = strategyItems.values
-          .reduce((a, b) => a.updatedAt <= b.updatedAt ? a : b);
+      final oldest = strategyItems.values.reduce(
+        (a, b) => a.updatedAt <= b.updatedAt ? a : b,
+      );
       strategyItems.remove(oldest.key);
     }
     unawaited(saveStrategyNow());
@@ -570,7 +519,7 @@ class StrategyCoordinator {
   Future<void> saveStrategyNow() async {
     if (_detached) return;
     try {
-      final store = await _openStore();
+      final store = await _store.openStore();
       if (_detached || store == null) return;
       final json = jsonEncode(
         strategyItems.values.map((e) => e.toJson()).toList(),

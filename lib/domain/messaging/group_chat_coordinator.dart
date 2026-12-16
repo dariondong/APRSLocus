@@ -7,109 +7,36 @@ import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
 import '../../model/packet.dart';
 import '../../utils/aprs_format.dart';
+import '../repositories/identity_repository.dart';
+import '../services/coordinator_store.dart';
+import '../services/group_chat_event_sink.dart';
+import '../services/group_chat_port.dart';
+import '../services/group_chat_strings.dart';
+import '../services/message_tx_port.dart';
+import '../services/transport_service.dart';
 import 'group_protocol.dart';
 
-class GroupChatCoordinator {
+class GroupChatCoordinator implements GroupChatPort {
   GroupChatCoordinator({
-    void Function()? onChanged,
-    void Function(LogLevel, String, String)? onLog,
-    List<AprsMsg> Function()? messages,
-    void Function()? saveMessages,
-    void Function()? onGroupsChanged,
-    String Function()? myCall,
-    String Function()? myFullCall,
-    String Function()? txPathMsg,
-    String Function()? dataSourceMsg,
-    bool Function()? msgLinkUp,
-    Future<KeyValueStore?> Function()? openStore,
-    void Function(String)? trySend,
-    String? Function(String)? sendRawMsg,
-    void Function()? bumpPacketsTx,
-    void Function()? markTx,
-    void Function(Packet)? pushPacket,
-    void Function(String)? bumpAchievement,
-    void Function(String, String)? showGroupNotification,
-    void Function(String from, String groupCall, String groupName)?
-        onInviteReceived,
-    void Function(String groupCall, String event)? onGroupEvent,
-    String Function()? grpInviteTitle,
-    String Function(String from, String name)? grpInviteBody,
-    String Function(String who)? grpSysJoined,
-    String Function(String who)? grpSysLeft,
-  })  : _onChanged = onChanged ?? _noop,
-        _onLog = onLog ?? _noopLog,
-        _messages = messages ?? _defaultMessages,
-        _saveMessages = saveMessages ?? _noop,
-        _onGroupsChanged = onGroupsChanged ?? _noop,
-        _myCall = myCall ?? _defaultEmpty,
-        _myFullCall = myFullCall ?? _defaultEmpty,
-        _txPathMsg = txPathMsg ?? _defaultEmpty,
-        _dataSourceMsg = dataSourceMsg ?? _defaultEmpty,
-        _msgLinkUp = msgLinkUp ?? _defaultFalse,
-        _openStore = openStore ?? _defaultOpenStore,
-        _trySend = trySend ?? _noopString,
-        _sendRawMsg = sendRawMsg ?? _defaultSendRawMsg,
-        _bumpPacketsTx = bumpPacketsTx ?? _noop,
-        _markTx = markTx ?? _noop,
-        _pushPacket = pushPacket ?? _noopPacket,
-        _bumpAchievement = bumpAchievement ?? _noopString,
-        _showGroupNotification = showGroupNotification ?? _noopPair,
-        _onInviteReceived = onInviteReceived,
-        _onGroupEvent = onGroupEvent,
-        _grpInviteTitle = grpInviteTitle ?? _defaultEmpty,
-        _grpInviteBody = grpInviteBody ?? _defaultPair,
-        _grpSysJoined = grpSysJoined ?? _defaultString,
-        _grpSysLeft = grpSysLeft ?? _defaultString;
+    required IdentityRepository identity,
+    required TransportService transport,
+    required MessageTxPort messageTx,
+    required GroupChatEventSink events,
+    required GroupChatStrings strings,
+    required CoordinatorStore store,
+  }) : _identity = identity,
+       _transport = transport,
+       _messageTx = messageTx,
+       _events = events,
+       _strings = strings,
+       _store = store;
 
-  static void _noop() {}
-
-  static void _noopLog(LogLevel level, String source, String message) {}
-
-  static void _noopString(String value) {}
-
-  static void _noopPair(String a, String b) {}
-
-  static void _noopPacket(Packet p) {}
-
-  static String _defaultEmpty() => '';
-
-  static String _defaultString(String value) => '';
-
-  static String _defaultPair(String a, String b) => '';
-
-  static bool _defaultFalse() => false;
-
-  static List<AprsMsg> _defaultMessages() => <AprsMsg>[];
-
-  static Future<KeyValueStore?> _defaultOpenStore() async => null;
-
-  static String? _defaultSendRawMsg(String raw) => null;
-
-  final void Function() _onChanged;
-  final void Function(LogLevel, String, String) _onLog;
-  final List<AprsMsg> Function() _messages;
-  final void Function() _saveMessages;
-  final void Function() _onGroupsChanged;
-  final String Function() _myCall;
-  final String Function() _myFullCall;
-  final String Function() _txPathMsg;
-  final String Function() _dataSourceMsg;
-  final bool Function() _msgLinkUp;
-  final Future<KeyValueStore?> Function() _openStore;
-  final void Function(String) _trySend;
-  final String? Function(String) _sendRawMsg;
-  final void Function() _bumpPacketsTx;
-  final void Function() _markTx;
-  final void Function(Packet) _pushPacket;
-  final void Function(String) _bumpAchievement;
-  final void Function(String, String) _showGroupNotification;
-  final void Function(String from, String groupCall, String groupName)?
-      _onInviteReceived;
-  final void Function(String groupCall, String event)? _onGroupEvent;
-  final String Function() _grpInviteTitle;
-  final String Function(String from, String name) _grpInviteBody;
-  final String Function(String who) _grpSysJoined;
-  final String Function(String who) _grpSysLeft;
+  final IdentityRepository _identity;
+  final TransportService _transport;
+  final MessageTxPort _messageTx;
+  final GroupChatEventSink _events;
+  final GroupChatStrings _strings;
+  final CoordinatorStore _store;
 
   static final RegExp _baseSuffixRe = RegExp(r'-\w+$');
   static final RegExp _groupSsidRe = RegExp(r'-G(\d+)$');
@@ -122,31 +49,31 @@ class GroupChatCoordinator {
   }
 
   void _changed() {
-    if (!_detached) _onChanged();
+    if (!_detached) _events.onChanged();
   }
 
   void _log(LogLevel level, String source, String message) {
-    if (!_detached) _onLog(level, source, message);
+    if (!_detached) _events.onLog(level, source, message);
   }
 
   void _saveMessagesNow() {
-    if (!_detached) _saveMessages();
+    if (!_detached) _messageTx.saveMessages();
   }
 
   void _groupsChanged() {
-    if (!_detached) _onGroupsChanged();
+    if (!_detached) _events.onGroupsChanged();
   }
 
   void _emitInvite(String from, String groupCall, String name) {
-    if (!_detached) _onInviteReceived?.call(from, groupCall, name);
+    if (!_detached) _events.onInviteReceived(from, groupCall, name);
   }
 
   void _emitGroupEvent(String groupCall, String event) {
-    if (!_detached) _onGroupEvent?.call(groupCall, event);
+    if (!_detached) _events.onGroupEvent(groupCall, event);
   }
 
   void _notifyGroup(String title, String body) {
-    if (!_detached) _showGroupNotification(title, body);
+    if (!_detached) _events.showGroupNotification(title, body);
   }
 
   void load(KeyValueStore p) {
@@ -181,12 +108,12 @@ class GroupChatCoordinator {
     String? groupCall,
     String? owner,
   }) {
-    final gc = groupCall ?? _generateGroupCall(owner ?? _myCall());
+    final gc = groupCall ?? _generateGroupCall(owner ?? _identity.myCall);
     final g = ChatGroup(
       id: 'grp_${DateTime.now().millisecondsSinceEpoch}',
       name: name,
       groupCall: gc,
-      owner: owner ?? _myCall(),
+      owner: owner ?? _identity.myCall,
     );
     g.memberStatus[g.owner.toUpperCase()] = GroupMemberStatus.joined;
     for (final m in members) {
@@ -196,7 +123,7 @@ class GroupChatCoordinator {
     }
     chatGroups.add(g);
     saveChatGroups();
-    _bumpAchievement('gather');
+    _transport.bumpAchievement('gather');
     _log(LogLevel.info, '群聊', '创建群组 ${g.name} ($gc)');
     _changed();
     return g;
@@ -221,32 +148,35 @@ class GroupChatCoordinator {
 
   void sendInvite(String groupCall, String memberCall, String groupName) {
     final raw = AprsFmt.message(
-      _myFullCall(),
+      _identity.myFullCall,
       memberCall,
       'INVITE $groupCall $groupName',
       AprsFmt.randId(),
-      path: _txPathMsg(),
+      path: _transport.txPathMsg,
     );
-    _trySend(raw);
+    _messageTx.trySend(raw);
     _log(LogLevel.info, '群聊', '发送邀请给 $memberCall：$groupCall $groupName');
   }
 
   void sendJoinConfirm(String ownerCall, String groupCall) {
     final raw = AprsFmt.message(
-      _myFullCall(),
+      _identity.myFullCall,
       ownerCall,
       'JOIN_CONFIRM $groupCall',
       AprsFmt.randId(),
-      path: _txPathMsg(),
+      path: _transport.txPathMsg,
     );
-    _trySend(raw);
+    _messageTx.trySend(raw);
     final g = chatGroups
         .where((x) => x.groupCall.toUpperCase() == groupCall.toUpperCase())
         .firstOrNull;
     if (g != null) {
-      g.memberStatus[_myCall().toUpperCase()] = GroupMemberStatus.joined;
+      g.memberStatus[_identity.myCall.toUpperCase()] = GroupMemberStatus.joined;
       saveChatGroups();
-      addGroupSystemMessage(g.id, _grpSysJoined(_myCall().toUpperCase()));
+      addGroupSystemMessage(
+        g.id,
+        _strings.grpSysJoined(_identity.myCall.toUpperCase()),
+      );
       _changed();
     }
     _log(LogLevel.info, '群聊', '确认加入 $groupCall');
@@ -254,21 +184,24 @@ class GroupChatCoordinator {
 
   void sendLeave(String ownerCall, String groupCall) {
     final raw = AprsFmt.message(
-      _myFullCall(),
+      _identity.myFullCall,
       ownerCall,
       'LEFT $groupCall',
       AprsFmt.randId(),
-      path: _txPathMsg(),
+      path: _transport.txPathMsg,
     );
-    _trySend(raw);
+    _messageTx.trySend(raw);
     final g = chatGroups
         .where((x) => x.groupCall.toUpperCase() == groupCall.toUpperCase())
         .firstOrNull;
     if (g != null) {
-      g.memberStatus[_myCall().toUpperCase()] = GroupMemberStatus.left;
-      g.activeMembers.remove(_myCall().toUpperCase());
+      g.memberStatus[_identity.myCall.toUpperCase()] = GroupMemberStatus.left;
+      g.activeMembers.remove(_identity.myCall.toUpperCase());
       saveChatGroups();
-      addGroupSystemMessage(g.id, _grpSysLeft(_myCall().toUpperCase()));
+      addGroupSystemMessage(
+        g.id,
+        _strings.grpSysLeft(_identity.myCall.toUpperCase()),
+      );
       _changed();
     }
     _log(LogLevel.info, '群聊', '离开 $groupCall');
@@ -315,7 +248,7 @@ class GroupChatCoordinator {
   String? setMyGroupMembership(String groupId, bool joined) {
     final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
     if (g == null) return null;
-    final me = _myCall().toUpperCase();
+    final me = _identity.myCall.toUpperCase();
     if (joined) {
       g.memberStatus[me] = GroupMemberStatus.joined;
       g.activeMembers.add(me);
@@ -338,19 +271,19 @@ class GroupChatCoordinator {
     if (text.trim().isEmpty || groupCall.isEmpty) return 0;
     final id = AprsFmt.randId();
     final raw = AprsFmt.messageNoAck(
-      _myFullCall(),
+      _identity.myFullCall,
       groupCall,
       text.trim(),
       id,
-      path: _txPathMsg(),
+      path: _transport.txPathMsg,
     );
-    final k10Queued = _dataSourceMsg() == 'k10';
-    if (k10Queued && _sendRawMsg(raw) != null) return 0;
-    _bumpAchievement('sendMsg');
-    _messages().insert(
+    final k10Queued = _transport.dataSourceMsg == 'k10';
+    if (k10Queued && _transport.sendRawMsg(raw) != null) return 0;
+    _transport.bumpAchievement('sendMsg');
+    _messageTx.messages.insert(
       0,
       AprsMsg(
-        _myFullCall(),
+        _identity.myFullCall,
         groupCall,
         text.trim(),
         DateTime.now(),
@@ -360,20 +293,20 @@ class GroupChatCoordinator {
       ),
     );
     _saveMessagesNow();
-    if (!k10Queued) _bumpPacketsTx();
-    if (!k10Queued && _msgLinkUp()) {
-      _sendRawMsg(raw);
-      _markTx();
+    if (!k10Queued) _transport.bumpPacketsTx();
+    if (!k10Queued && _transport.msgLinkUp) {
+      _transport.sendRawMsg(raw);
+      _transport.markTx();
     }
     _log(LogLevel.info, '群发', '发送到 $groupCall：$text');
-    _pushPacket(
+    _transport.pushPacket(
       Packet(
         raw,
-        _myFullCall(),
+        _identity.myFullCall,
         'APRS',
         'message',
         DateTime.now(),
-        source: _dataSourceMsg(),
+        source: _transport.dataSourceMsg,
         info: '群发到 $groupCall：$text',
       ),
     );
@@ -384,7 +317,7 @@ class GroupChatCoordinator {
   void addGroupSystemMessage(String groupId, String text, {String? type}) {
     final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
     if (g == null) return;
-    final list = _messages();
+    final list = _messageTx.messages;
     list.insert(
       0,
       AprsMsg(
@@ -420,14 +353,10 @@ class GroupChatCoordinator {
           g.memberStatus[who] = GroupMemberStatus.left;
         }
         saveChatGroups();
-        _log(
-          LogLevel.info,
-          '群聊',
-          '${g.name}：$who ${joined ? '加入' : '离开'}',
-        );
+        _log(LogLevel.info, '群聊', '${g.name}：$who ${joined ? '加入' : '离开'}');
         addGroupSystemMessage(
           groupId,
-          joined ? _grpSysJoined(who) : _grpSysLeft(who),
+          joined ? _strings.grpSysJoined(who) : _strings.grpSysLeft(who),
         );
         _changed();
         return true;
@@ -461,17 +390,20 @@ class GroupChatCoordinator {
     if (g == null) {
       g = createGroup(
         name,
-        {from, _myCall()},
+        {from, _identity.myCall},
         groupCall: groupCall,
         owner: from,
       );
       g.memberStatus[from.toUpperCase()] = GroupMemberStatus.joined;
-      g.memberStatus[_myCall().toUpperCase()] = GroupMemberStatus.joined;
+      g.memberStatus[_identity.myCall.toUpperCase()] = GroupMemberStatus.joined;
       saveChatGroups();
     }
     _log(LogLevel.info, '群聊', '收到 $from 的邀请：${g.name}');
     if (isNew) {
-      _notifyGroup(_grpInviteTitle(), _grpInviteBody(from, g.name));
+      _notifyGroup(
+        _strings.grpInviteTitle,
+        _strings.grpInviteBody(from, g.name),
+      );
       _emitInvite(from, groupCall, name);
     }
     _changed();
@@ -481,11 +413,11 @@ class GroupChatCoordinator {
     final g = chatGroups
         .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
         .firstOrNull;
-    if (g != null && g.isOwner(_myCall())) {
+    if (g != null && g.isOwner(_identity.myCall)) {
       final who = from.toUpperCase();
       final changed =
           g.memberStatus[who] != GroupMemberStatus.joined ||
-              !g.activeMembers.contains(who);
+          !g.activeMembers.contains(who);
       g.memberStatus[who] = GroupMemberStatus.joined;
       g.activeMembers.add(who);
       if (!changed) return;
@@ -502,7 +434,7 @@ class GroupChatCoordinator {
     final g = chatGroups
         .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
         .firstOrNull;
-    if (g != null && g.isOwner(_myCall())) {
+    if (g != null && g.isOwner(_identity.myCall)) {
       g.memberStatus[from.toUpperCase()] = GroupMemberStatus.declined;
       saveChatGroups();
       _log(LogLevel.info, '群聊', '${g.name}：$from 拒绝加入');
@@ -517,7 +449,7 @@ class GroupChatCoordinator {
     final g = chatGroups
         .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
         .firstOrNull;
-    if (g != null && g.isOwner(_myCall())) {
+    if (g != null && g.isOwner(_identity.myCall)) {
       g.memberStatus[from.toUpperCase()] = GroupMemberStatus.left;
       g.activeMembers.remove(from.toUpperCase());
       saveChatGroups();
@@ -533,7 +465,7 @@ class GroupChatCoordinator {
     final g = chatGroups
         .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
         .firstOrNull;
-    if (g != null && g.isOwner(_myCall())) {
+    if (g != null && g.isOwner(_identity.myCall)) {
       g.memberStatus.putIfAbsent(
         from.toUpperCase(),
         () => GroupMemberStatus.pending,
@@ -561,7 +493,7 @@ class GroupChatCoordinator {
   Future<void> saveGroupsNow() async {
     if (_detached) return;
     try {
-      final store = await _openStore();
+      final store = await _store.openStore();
       if (_detached || store == null) return;
       final json = jsonEncode(chatGroups.map((g) => g.toJson()).toList());
       await store.setString('chatGroups', json);

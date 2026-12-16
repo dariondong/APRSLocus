@@ -11,6 +11,15 @@ import '../../model/station.dart';
 import '../../model/strategy_map.dart';
 import '../../utils/aprs_format.dart';
 import '../radio/rf_relay_controller.dart';
+import '../repositories/identity_repository.dart';
+import '../services/coordinator_store.dart';
+import '../services/group_chat_port.dart';
+import '../services/message_tx_port.dart';
+import '../services/messaging_event_sink.dart';
+import '../services/messaging_host.dart';
+import '../services/station_directory.dart';
+import '../services/strategy_port.dart';
+import '../services/transport_service.dart';
 import 'group_protocol.dart';
 import 'strategy_codec.dart';
 
@@ -30,170 +39,37 @@ class MsgResend {
   int tries = 0;
 }
 
-class MessagingCoordinator {
+class MessagingCoordinator implements MessageTxPort {
   MessagingCoordinator({
-    void Function()? onChanged,
-    void Function()? onPersist,
-    void Function(LogLevel, String, String)? onLog,
-    String Function()? myCall,
-    String Function()? myFullCall,
-    String Function()? dataSourceMsg,
-    String Function()? txPathMsg,
-    bool Function()? msgLinkUp,
-    bool Function()? usingRfMsg,
-    int Function()? k10MessageByteLimit,
-    int Function()? tncMaxMsgLen,
-    String? Function(String raw, {void Function(bool)? onK10Result})?
-        sendRawMsg,
-    void Function()? markTx,
-    void Function()? bumpPacketsTx,
-    void Function(Packet)? pushPacket,
-    void Function(String)? bumpAchievement,
-    void Function(String src, String text, String? groupId)? emitNewMessage,
-    List<Station> Function()? stations,
-    void Function()? bumpStationsVersion,
-    void Function()? saveStations,
-    List<ChatGroup> Function()? chatGroups,
-    void Function(String groupId, String src)? noteGroupSender,
-    bool Function(String src, String? groupId, GroupMsg proto)?
-        handleGroupProtocol,
-    void Function(String src, String groupId, StrategyFrame frame)?
-        ingestStrategy,
-    void Function(String id, String src)? acknowledgeStrategy,
-    int Function(String groupCall, String text, {String? groupId})?
-        sendGroupMessage,
-    bool Function()? acnConnected,
-    void Function()? onSsidActivate,
-    void Function()? onSsidBeacon,
-    void Function()? onSsidStop,
-    bool Function(String call)? isValidCallsign,
-    String Function()? msgLocation,
-    bool Function()? canSaveMessages,
-    Future<KeyValueStore?> Function()? openStore,
-  })  : _onChanged = onChanged ?? _noop,
-        _onPersist = onPersist ?? _noop,
-        _onLog = onLog ?? _noopLog,
-        _myCall = myCall ?? _defaultString,
-        _myFullCall = myFullCall ?? _defaultString,
-        _dataSourceMsg = dataSourceMsg ?? _defaultString,
-        _txPathMsg = txPathMsg ?? _defaultString,
-        _msgLinkUp = msgLinkUp ?? _defaultFalse,
-        _usingRfMsg = usingRfMsg ?? _defaultFalse,
-        _k10MessageByteLimit = k10MessageByteLimit ?? _defaultLimit,
-        _tncMaxMsgLen = tncMaxMsgLen ?? _defaultLimit,
-        _sendRawMsg = sendRawMsg ?? _defaultSendRawMsg,
-        _markTx = markTx ?? _noop,
-        _bumpPacketsTx = bumpPacketsTx ?? _noop,
-        _pushPacket = pushPacket ?? _noopPacket,
-        _bumpAchievement = bumpAchievement ?? _noopString,
-        _emitNewMessage = emitNewMessage ?? _noopEmit,
-        _stations = stations ?? _defaultStations,
-        _bumpStationsVersion = bumpStationsVersion ?? _noop,
-        _saveStations = saveStations ?? _noop,
-        _chatGroups = chatGroups ?? _defaultGroups,
-        _noteGroupSender = noteGroupSender ?? _noopPair,
-        _handleGroupProtocol = handleGroupProtocol ?? _defaultHandleProtocol,
-        _ingestStrategy = ingestStrategy ?? _noopIngest,
-        _acknowledgeStrategy = acknowledgeStrategy ?? _noopPair,
-        _sendGroupMessage = sendGroupMessage ?? _defaultSendGroupMessage,
-        _acnConnected = acnConnected ?? _defaultFalse,
-        _onSsidActivate = onSsidActivate ?? _noop,
-        _onSsidBeacon = onSsidBeacon ?? _noop,
-        _onSsidStop = onSsidStop ?? _noop,
-        _isValidCallsign = isValidCallsign ?? _defaultFalseString,
-        _msgLocation = msgLocation ?? _defaultString,
-        _canSaveMessages = canSaveMessages ?? _defaultTrue,
-        _openStore = openStore ?? _defaultOpenStore;
+    required IdentityRepository identity,
+    required TransportService transport,
+    required MessagingEventSink events,
+    required MessagingHost host,
+    required StationDirectory stations,
+    required CoordinatorStore store,
+  }) : _identity = identity,
+       _transport = transport,
+       _events = events,
+       _host = host,
+       _stationDirectory = stations,
+       _store = store;
 
-  static void _noop() {}
+  final IdentityRepository _identity;
+  final TransportService _transport;
+  final MessagingEventSink _events;
+  final MessagingHost _host;
+  final StationDirectory _stationDirectory;
+  final CoordinatorStore _store;
+  late final GroupChatPort _groupChat;
+  late final StrategyPort _strategy;
 
-  static void _noopLog(LogLevel level, String source, String message) {}
+  void bindGroupChat(GroupChatPort port) {
+    _groupChat = port;
+  }
 
-  static void _noopString(String value) {}
-
-  static void _noopPair(String a, String b) {}
-
-  static void _noopEmit(String src, String text, String? groupId) {}
-
-  static void _noopIngest(String src, String groupId, StrategyFrame frame) {}
-
-  static void _noopPacket(Packet p) {}
-
-  static String _defaultString() => '';
-
-  static bool _defaultFalse() => false;
-
-  static bool _defaultTrue() => true;
-
-  static bool _defaultFalseString(String call) => false;
-
-  static int _defaultLimit() => 67;
-
-  static int _defaultSendGroupMessage(
-    String groupCall,
-    String text, {
-    String? groupId,
-  }) =>
-      0;
-
-  static bool _defaultHandleProtocol(
-    String src,
-    String? groupId,
-    GroupMsg proto,
-  ) =>
-      false;
-
-  static List<Station> _defaultStations() => <Station>[];
-
-  static List<ChatGroup> _defaultGroups() => <ChatGroup>[];
-
-  static String? _defaultSendRawMsg(
-    String raw, {
-    void Function(bool)? onK10Result,
-  }) =>
-      null;
-
-  static Future<KeyValueStore?> _defaultOpenStore() async => null;
-
-  final void Function() _onChanged;
-  final void Function() _onPersist;
-  final void Function(LogLevel, String, String) _onLog;
-  final String Function() _myCall;
-  final String Function() _myFullCall;
-  final String Function() _dataSourceMsg;
-  final String Function() _txPathMsg;
-  final bool Function() _msgLinkUp;
-  final bool Function() _usingRfMsg;
-  final int Function() _k10MessageByteLimit;
-  final int Function() _tncMaxMsgLen;
-  final String? Function(String raw, {void Function(bool)? onK10Result})
-      _sendRawMsg;
-  final void Function() _markTx;
-  final void Function() _bumpPacketsTx;
-  final void Function(Packet) _pushPacket;
-  final void Function(String) _bumpAchievement;
-  final void Function(String src, String text, String? groupId)
-      _emitNewMessage;
-  final List<Station> Function() _stations;
-  final void Function() _bumpStationsVersion;
-  final void Function() _saveStations;
-  final List<ChatGroup> Function() _chatGroups;
-  final void Function(String groupId, String src) _noteGroupSender;
-  final bool Function(String src, String? groupId, GroupMsg proto)
-      _handleGroupProtocol;
-  final void Function(String src, String groupId, StrategyFrame frame)
-      _ingestStrategy;
-  final void Function(String id, String src) _acknowledgeStrategy;
-  final int Function(String groupCall, String text, {String? groupId})
-      _sendGroupMessage;
-  final bool Function() _acnConnected;
-  final void Function() _onSsidActivate;
-  final void Function() _onSsidBeacon;
-  final void Function() _onSsidStop;
-  final bool Function(String call) _isValidCallsign;
-  final String Function() _msgLocation;
-  final bool Function() _canSaveMessages;
-  final Future<KeyValueStore?> Function() _openStore;
+  void bindStrategy(StrategyPort port) {
+    _strategy = port;
+  }
 
   static const String _srcK10 = 'k10';
   static const int _maxMessages = 500;
@@ -236,39 +112,38 @@ class MessagingCoordinator {
   }
 
   void _changed() {
-    if (!_detached) _onChanged();
+    if (!_detached) _events.onChanged();
   }
 
   void _persist() {
-    if (!_detached) _onPersist();
+    if (!_detached) _events.onPersist();
   }
 
   void _log(LogLevel level, String source, String message) {
-    if (!_detached) _onLog(level, source, message);
+    if (!_detached) _events.onLog(level, source, message);
   }
 
   void _bump(String key) {
-    if (!_detached) _bumpAchievement(key);
+    if (!_detached) _transport.bumpAchievement(key);
   }
 
   void _push(Packet p) {
-    if (!_detached) _pushPacket(p);
+    if (!_detached) _transport.pushPacket(p);
   }
 
   void _emitMessage(String src, String text, String? groupId) {
-    if (!_detached) _emitNewMessage(src, text, groupId);
+    if (!_detached) _events.emitNewMessage(src, text, groupId);
   }
 
-  bool get _isK10Msg => _dataSourceMsg() == _srcK10;
+  bool get _isK10Msg => _transport.dataSourceMsg == _srcK10;
 
   String get msgSendCall =>
-      _isK10Msg ? _myFullCall() : (msgSendAs ?? _myFullCall());
+      _isK10Msg ? _identity.myFullCall : (msgSendAs ?? _identity.myFullCall);
 
   static String normCall(String call) => call.trim().toUpperCase();
 
-  static String convKeyOfMsg(AprsMsg m) => m.groupId != null
-      ? 'g:${m.groupId}'
-      : 'c:${normCall(m.from)}';
+  static String convKeyOfMsg(AprsMsg m) =>
+      m.groupId != null ? 'g:${m.groupId}' : 'c:${normCall(m.from)}';
 
   static String baseCall(String call) =>
       call.toUpperCase().replaceAll(_baseSuffixRe, '');
@@ -318,8 +193,9 @@ class MessagingCoordinator {
       for (final raw in quick) {
         final t = raw.trim();
         if (t.isEmpty) continue;
-        final clipped =
-            t.length > kQuickTextMaxLen ? t.substring(0, kQuickTextMaxLen) : t;
+        final clipped = t.length > kQuickTextMaxLen
+            ? t.substring(0, kQuickTextMaxLen)
+            : t;
         if (out.contains(clipped)) continue;
         out.add(clipped);
         if (out.length >= kQuickTextMax) break;
@@ -404,9 +280,9 @@ class MessagingCoordinator {
   }
 
   Future<void> saveMessagesNow() async {
-    if (!_canSaveMessages()) return;
+    if (!_host.canSaveMessages) return;
     try {
-      final store = await _openStore();
+      final store = await _store.openStore();
       if (_detached || store == null) return;
       final json = jsonEncode(messages.map((m) => m.toJson()).toList());
       await store.setString('messages', json);
@@ -426,8 +302,9 @@ class MessagingCoordinator {
   bool addQuickText(String raw) {
     final t = raw.trim();
     if (t.isEmpty) return false;
-    final clipped =
-        t.length > kQuickTextMaxLen ? t.substring(0, kQuickTextMaxLen) : t;
+    final clipped = t.length > kQuickTextMaxLen
+        ? t.substring(0, kQuickTextMaxLen)
+        : t;
     if (quickTexts.contains(clipped)) return false;
     if (quickTexts.length >= kQuickTextMax) return false;
     quickTexts.add(clipped);
@@ -452,17 +329,16 @@ class MessagingCoordinator {
   void _clearContactFlags(Set<String> targets) {
     if (targets.isEmpty) return;
     var touched = false;
-    for (final s in _stations()) {
-      if (targets.contains(s.call.toUpperCase()) &&
-          (s.favorite || s.manual)) {
+    for (final s in _stationDirectory.stations) {
+      if (targets.contains(s.call.toUpperCase()) && (s.favorite || s.manual)) {
         s.favorite = false;
         s.manual = false;
         touched = true;
       }
     }
     if (touched) {
-      if (!_detached) _bumpStationsVersion();
-      if (!_detached) _saveStations();
+      if (!_detached) _stationDirectory.bumpStationsVersion();
+      if (!_detached) _stationDirectory.saveStations();
     }
   }
 
@@ -511,11 +387,7 @@ class MessagingCoordinator {
     _recalcUnread();
     saveMessages();
     _changed();
-    _log(
-      LogLevel.info,
-      '消息',
-      '已删除 ${cs.length} 个单聊、${gs.length} 个群聊的聊天记录',
-    );
+    _log(LogLevel.info, '消息', '已删除 ${cs.length} 个单聊、${gs.length} 个群聊的聊天记录');
   }
 
   void setActiveConversation({String? call, String? groupId}) {
@@ -607,17 +479,17 @@ class MessagingCoordinator {
   }
 
   void removeContact(String call) {
-    _stations().removeWhere((s) => s.call == call);
-    if (!_detached) _bumpStationsVersion();
-    if (!_detached) _saveStations();
+    _stationDirectory.stations.removeWhere((s) => s.call == call);
+    if (!_detached) _stationDirectory.bumpStationsVersion();
+    if (!_detached) _stationDirectory.saveStations();
     _changed();
   }
 
   bool sendSsidCommand(String call, SsidCmd cmd) {
     final target = call.trim().toUpperCase();
     if (target.isEmpty) return false;
-    if (!_msgLinkUp()) return false;
-    sendMessage(target, ssidCmdText(cmd), fromCall: _myFullCall());
+    if (!_transport.msgLinkUp) return false;
+    sendMessage(target, ssidCmdText(cmd), fromCall: _identity.myFullCall);
     _log(LogLevel.info, '远程', '已向 $target 发送指令 ${ssidCmdCode(cmd)}');
     return true;
   }
@@ -625,13 +497,13 @@ class MessagingCoordinator {
   void applySsidCommand(SsidCmd cmd) {
     switch (cmd) {
       case SsidCmd.activate:
-        if (!_detached) _onSsidActivate();
+        if (!_detached) _host.onSsidActivate();
         _log(LogLevel.info, '远程', '收到激活指令');
       case SsidCmd.beacon:
-        if (!_detached) _onSsidBeacon();
+        if (!_detached) _host.onSsidBeacon();
         _log(LogLevel.info, '远程', '收到发信标指令');
       case SsidCmd.stop:
-        if (!_detached) _onSsidStop();
+        if (!_detached) _host.onSsidStop();
         _log(LogLevel.info, '远程', '收到停止上报指令');
     }
     _changed();
@@ -640,7 +512,7 @@ class MessagingCoordinator {
   bool _maybeSsidCommand(String src, String text) {
     final cmd = parseSsidCommand(text);
     if (cmd == null) return false;
-    final me = _myFullCall().toUpperCase();
+    final me = _identity.myFullCall.toUpperCase();
     final from = src.trim().toUpperCase();
     if (from == me) return false;
     if (baseCall(from) != baseCall(me)) {
@@ -753,16 +625,12 @@ class MessagingCoordinator {
     for (final t in _msgResend.values.toList()) {
       if (now.difference(t.startedAt) > const Duration(minutes: 15)) {
         _msgResend.remove(t.id);
-        _log(
-          LogLevel.warn,
-          '消息',
-          '等了 15 分钟没能重发 ${t.to} 这一条，放弃（编号 ${t.id}）',
-        );
+        _log(LogLevel.warn, '消息', '等了 15 分钟没能重发 ${t.to} 这一条，放弃（编号 ${t.id}）');
         changed = true;
         continue;
       }
       if (now.isBefore(t.dueAt)) {
-        if (_msgLinkUp()) counting = true;
+        if (_transport.msgLinkUp) counting = true;
         continue;
       }
       if (t.tries >= msgResendTimes) {
@@ -775,19 +643,15 @@ class MessagingCoordinator {
         changed = true;
         continue;
       }
-      if (!_msgLinkUp()) {
+      if (!_transport.msgLinkUp) {
         t.dueAt = now.add(const Duration(seconds: 2));
         continue;
       }
-      _sendRawMsg(t.raw);
+      _transport.sendRawMsg(t.raw);
       t.tries += 1;
       t.dueAt = now.add(Duration(seconds: msgResendGapSec));
       _noteMsgTries(t.id);
-      _log(
-        LogLevel.info,
-        '消息',
-        '${t.to} 没有回执，第 ${t.tries} 次重发（编号 ${t.id}）',
-      );
+      _log(LogLevel.info, '消息', '${t.to} 没有回执，第 ${t.tries} 次重发（编号 ${t.id}）');
       changed = true;
       counting = true;
     }
@@ -808,22 +672,22 @@ class MessagingCoordinator {
     if (m.type == 'location' && m.lat != null && m.lng != null) {
       final station = (m.stationCall ?? '').trim().toUpperCase();
       text = StrategyProto.encodeLocation(
-        StrategyProto.makeId(_myCall(), 0),
+        StrategyProto.makeId(_identity.myCall, 0),
         m.lat!,
         m.lng!,
         label: station.isEmpty ? '' : 'S:$station',
       );
     }
-    return AprsFmt.message(m.from, m.to, text, id, path: _txPathMsg());
+    return AprsFmt.message(m.from, m.to, text, id, path: _transport.txPathMsg);
   }
 
   bool resendMessage(AprsMsg m) {
     if (!m.sent || m.acked || m.groupId != null) return false;
-    if (!_msgLinkUp()) return false;
+    if (!_transport.msgLinkUp) return false;
     final raw = _frameFor(m);
     if (raw == null) return false;
     if (_isK10Msg) {
-      if (_sendRawMsg(
+      if (_transport.sendRawMsg(
             raw,
             onK10Result: (ok) => _noteK10MessageTx(m, ok),
           ) !=
@@ -836,7 +700,7 @@ class MessagingCoordinator {
       return true;
     }
     if (m.k10Tx != null) return false;
-    _sendRawMsg(raw);
+    _transport.sendRawMsg(raw);
     m.tries = 0;
     _msgResendStopped.remove(m.id);
     if (msgResend && m.id != null) {
@@ -873,12 +737,16 @@ class MessagingCoordinator {
     return null;
   }
 
-  String? sendMessage(String to, String text,
-      {String? sentAs, String? fromCall}) {
+  String? sendMessage(
+    String to,
+    String text, {
+    String? sentAs,
+    String? fromCall,
+  }) {
     if (text.trim().isEmpty) return 'bad-format';
-    for (final g in _chatGroups()) {
+    for (final g in _groupChat.chatGroups) {
       if (g.groupCall.toUpperCase() == to.toUpperCase()) {
-        _sendGroupMessage(g.groupCall, text, groupId: g.id);
+        _groupChat.sendGroupMessage(g.groupCall, text, groupId: g.id);
         return null;
       }
     }
@@ -888,20 +756,21 @@ class MessagingCoordinator {
     if (k10Queued) {
       to = to.trim().toUpperCase();
       if (!RfRelay.validCall(to) || wire.contains('{')) return 'bad-format';
-      if (utf8.encode(wire).length > _k10MessageByteLimit()) return 'too-long';
+      if (utf8.encode(wire).length > _transport.k10MessageByteLimit)
+        return 'too-long';
     }
-    if (_usingRfMsg() && wire.length > _tncMaxMsgLen()) {
+    if (_transport.usingRfMsg && wire.length > _transport.tncMaxMsgLen) {
       _log(
         LogLevel.warn,
         '消息',
-        '射频模式下单条消息限 ${_tncMaxMsgLen()} 字符，已中止发送（${wire.length} 字符）',
+        '射频模式下单条消息限 ${_transport.tncMaxMsgLen} 字符，已中止发送（${wire.length} 字符）',
       );
       _changed();
       return 'too-long';
     }
     final id = k10Queued ? _k10MessageId() : AprsFmt.randId();
     if (id == null) return 'busy';
-    final raw = AprsFmt.message(from, to, wire, id, path: _txPathMsg());
+    final raw = AprsFmt.message(from, to, wire, id, path: _transport.txPathMsg);
     final message = AprsMsg(
       from,
       to,
@@ -913,7 +782,7 @@ class MessagingCoordinator {
       k10Tx: k10Queued ? K10MessageTx.queued : null,
     );
     if (k10Queued) {
-      final error = _sendRawMsg(
+      final error = _transport.sendRawMsg(
         raw,
         onK10Result: (accepted) {
           _noteK10MessageTx(message, accepted);
@@ -928,11 +797,11 @@ class MessagingCoordinator {
       _changed();
       return null;
     }
-    _bumpPacketsTx();
+    _transport.bumpPacketsTx();
     _bump('sendMsg');
-    if (_msgLinkUp()) {
-      _sendRawMsg(raw);
-      _markTx();
+    if (_transport.msgLinkUp) {
+      _transport.sendRawMsg(raw);
+      _transport.markTx();
       _armMsgResend(id, raw, to);
     }
     _log(LogLevel.info, '消息', '发送给 $to：$text');
@@ -943,7 +812,7 @@ class MessagingCoordinator {
         'APRS',
         'message',
         DateTime.now(),
-        source: _dataSourceMsg(),
+        source: _transport.dataSourceMsg,
         info: '发给 $to：$text',
       ),
     );
@@ -963,22 +832,27 @@ class MessagingCoordinator {
     final station = (asStation ?? '').trim().toUpperCase();
     final label = station.isEmpty ? '' : 'S:$station';
     final frame = StrategyProto.encodeLocation(
-      StrategyProto.makeId(_myCall(), 0),
+      StrategyProto.makeId(_identity.myCall, 0),
       lat,
       lng,
       label: label,
     );
     final id = AprsFmt.randId();
-    final raw =
-        AprsFmt.message(_myFullCall(), target, frame, id, path: _txPathMsg());
+    final raw = AprsFmt.message(
+      _identity.myFullCall,
+      target,
+      frame,
+      id,
+      path: _transport.txPathMsg,
+    );
     final k10Queued = _isK10Msg;
-    if (k10Queued && _sendRawMsg(raw) != null) return false;
+    if (k10Queued && _transport.sendRawMsg(raw) != null) return false;
     messages.insert(
       0,
       AprsMsg(
-        _myFullCall(),
+        _identity.myFullCall,
         target,
-        station.isEmpty ? _msgLocation() : station,
+        station.isEmpty ? _host.msgLocation : station,
         DateTime.now(),
         sent: true,
         id: id,
@@ -990,22 +864,22 @@ class MessagingCoordinator {
     );
     if (messages.length > _maxMessages) messages.removeLast();
     saveMessages();
-    if (!k10Queued) _bumpPacketsTx();
+    if (!k10Queued) _transport.bumpPacketsTx();
     _bump('sendMsg');
-    if (!k10Queued && _msgLinkUp()) {
-      _sendRawMsg(raw);
-      _markTx();
+    if (!k10Queued && _transport.msgLinkUp) {
+      _transport.sendRawMsg(raw);
+      _transport.markTx();
       _armMsgResend(id, raw, target);
     }
     _log(LogLevel.info, '消息', '发送位置点给 $target：$frame');
     _push(
       Packet(
         raw,
-        _myFullCall(),
+        _identity.myFullCall,
         'APRS',
         'message',
         DateTime.now(),
-        source: _dataSourceMsg(),
+        source: _transport.dataSourceMsg,
         info: '发给 $target 位置点：$frame',
       ),
     );
@@ -1015,12 +889,12 @@ class MessagingCoordinator {
 
   void _ingestPrivateLocation(String src, StrategyFrame frame) {
     final st = _stationFromLabel(frame.label);
-    final msg = _msgLocation();
+    final msg = _host.msgLocation;
     messages.insert(
       0,
       AprsMsg(
         src,
-        _myFullCall(),
+        _identity.myFullCall,
         st ?? msg,
         DateTime.now(),
         type: 'location',
@@ -1041,7 +915,7 @@ class MessagingCoordinator {
     final t = label.trim().toUpperCase();
     if (!t.startsWith('S:')) return null;
     final call = t.substring(2).trim();
-    return _isValidCallsign(call) ? call : null;
+    return _host.isValidCallsign(call) ? call : null;
   }
 
   (String, String?)? parseIncomingMessage(String src, String body) {
@@ -1052,10 +926,10 @@ class MessagingCoordinator {
     var text = rest.substring(colon + 1);
     String? groupId;
     bool isGroupMsg = false;
-    if (addressee == _myFullCall()) {
+    if (addressee == _identity.myFullCall) {
       isGroupMsg = false;
     } else {
-      for (final g in _chatGroups()) {
+      for (final g in _groupChat.chatGroups) {
         if (g.groupCall.toUpperCase() == addressee.toUpperCase()) {
           groupId = g.id;
           isGroupMsg = true;
@@ -1066,7 +940,7 @@ class MessagingCoordinator {
       if (!isGroupMsg) {
         if (addressee.isEmpty ||
             baseCall(addressee.toUpperCase()) !=
-                baseCall(_myFullCall().toUpperCase())) {
+                baseCall(_identity.myFullCall.toUpperCase())) {
           return null;
         }
         if (!acceptOtherSsidMsgs) return null;
@@ -1095,7 +969,7 @@ class MessagingCoordinator {
       }
       _msgResend.remove(ackedId);
       _msgResendStopped.remove(ackedId);
-      if (!_detached) _acknowledgeStrategy(ackedId, src);
+      if (!_detached) _strategy.acknowledgeStrategy(ackedId, src);
       saveMessages();
       _changed();
       return null;
@@ -1113,7 +987,7 @@ class MessagingCoordinator {
       }
       if (isGroupMsg && groupId != null) {
         if (strat.op != 'Q') {
-          if (!_detached) _ingestStrategy(src, groupId, strat);
+          if (!_detached) _strategy.ingestStrategy(src, groupId, strat);
         }
         return null;
       }
@@ -1133,17 +1007,19 @@ class MessagingCoordinator {
         _seenProtoMsgs.remove(_seenProtoMsgs.keys.first);
       }
       final handled =
-          !_detached && _handleGroupProtocol(src, groupId, proto);
+          !_detached && _groupChat.handleGroupProtocol(src, groupId, proto);
       if (handled) return null;
     }
     final msg = AprsMsg(
       src,
-      isGroupMsg ? addressee : (addressee.isEmpty ? _myFullCall() : addressee),
+      isGroupMsg
+          ? addressee
+          : (addressee.isEmpty ? _identity.myFullCall : addressee),
       text,
       DateTime.now(),
       groupId: groupId,
     );
-    if (_acnConnected()) {
+    if (_host.acnConnected) {
       final mk = 'MSG|${src.toUpperCase()}|${text.toUpperCase()}';
       final mn = DateTime.now();
       final ms = _seenProtoMsgs[mk];
@@ -1156,7 +1032,7 @@ class MessagingCoordinator {
     messages.insert(0, msg);
     if (messages.length > _maxMessages) messages.removeLast();
     if (isGroupMsg && groupId != null) {
-      if (!_detached) _noteGroupSender(groupId, src);
+      if (!_detached) _groupChat.noteGroupSender(groupId, src);
     }
     _recalcUnread();
     saveMessages();
@@ -1167,13 +1043,13 @@ class MessagingCoordinator {
 
   void trySend(String raw) {
     if (_isK10Msg) {
-      _sendRawMsg(raw);
+      _transport.sendRawMsg(raw);
       return;
     }
-    if (_msgLinkUp()) {
-      _sendRawMsg(raw);
-      _markTx();
-      _bumpPacketsTx();
+    if (_transport.msgLinkUp) {
+      _transport.sendRawMsg(raw);
+      _transport.markTx();
+      _transport.bumpPacketsTx();
     } else {
       _pendingTx.add(raw);
       _log(LogLevel.debug, '消息', '未连接，加入待发队列');
@@ -1185,9 +1061,9 @@ class MessagingCoordinator {
     final list = List<String>.from(_pendingTx);
     _pendingTx.clear();
     for (final raw in list) {
-      _sendRawMsg(raw);
-      _markTx();
-      _bumpPacketsTx();
+      _transport.sendRawMsg(raw);
+      _transport.markTx();
+      _transport.bumpPacketsTx();
     }
     _log(LogLevel.info, '消息', '补发 ${list.length} 条待发消息');
     _changed();
