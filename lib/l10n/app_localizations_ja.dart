@@ -9462,7 +9462,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get extGpsDeviceTitle => '外付け GPS';
 
   @override
-  String get extGpsDeviceDesc => 'Bluetooth SPP / シリアル経由の NMEA 0183 位置ソース';
+  String get extGpsDeviceDesc =>
+      'Bluetooth SPP / K10 Pro BLE (Android) / シリアル経由の NMEA 0183 位置ソース';
 
   @override
   String get extGpsBindTitle => 'デバイスと接続';

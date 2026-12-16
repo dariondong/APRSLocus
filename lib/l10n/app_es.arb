@@ -4251,7 +4251,7 @@
   "dataSourceNmeaGpsDesc": "Lee las sentencias de posición NMEA 0183 de un módulo GPS y las usa como posición de este dispositivo (solo recepción)",
   "dataSourceNmeaGpsHint": "Este enlace aporta tu propia posición (no los paquetes de otras estaciones): pasa a tener prioridad al conectar, y el GPS del teléfono vuelve a asumir 30 segundos después de que el módulo deje de enviar",
   "extGpsDeviceTitle": "GPS externo",
-  "extGpsDeviceDesc": "Fuente de posición NMEA 0183 por Bluetooth SPP o serie",
+  "extGpsDeviceDesc": "Fuente de posición NMEA 0183 por Bluetooth SPP / K10 Pro BLE (Android) o serie",
   "extGpsBindTitle": "Dispositivo y conexión",
   "extGpsBindSubtitle": "Escanea dispositivos emparejados y vincula uno (el permiso de Bluetooth se comparte con los demás enlaces)",
   "extGpsTip": "Al conectar, la posición sale primero del módulo (suele ir en el techo o junto a una ventana, así que es más preciso que el teléfono y el reloj); el GPS del teléfono vuelve a asumir 30 segundos después de la última posición.",

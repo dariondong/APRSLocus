@@ -4251,7 +4251,7 @@
   "dataSourceNmeaGpsDesc": "GPS モジュールが出力する NMEA 0183 の測位文を読み、この端末自身の位置として使います（受信のみ）",
   "dataSourceNmeaGpsHint": "このリンクが供給するのはこの端末の位置です（他局のパケットではありません）。接続すると優先的に使われ、モジュールの送信が 30 秒止まるとスマートフォンの GPS に戻ります",
   "extGpsDeviceTitle": "外付け GPS",
-  "extGpsDeviceDesc": "Bluetooth SPP / シリアル経由の NMEA 0183 位置ソース",
+  "extGpsDeviceDesc": "Bluetooth SPP / K10 Pro BLE (Android) / シリアル経由の NMEA 0183 位置ソース",
   "extGpsBindTitle": "デバイスと接続",
   "extGpsBindSubtitle": "ペアリング済みのデバイスをスキャンしてバインドします（Bluetooth 権限は他のリンクと共用）",
   "extGpsTip": "接続後はモジュールの位置を優先します（屋根や窓辺に置くことが多く、スマートフォンや時計より正確）。最後の測位から 30 秒たつとスマートフォンの GPS に戻ります。",

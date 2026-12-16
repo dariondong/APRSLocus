@@ -9819,7 +9819,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get extGpsDeviceDesc =>
-      'Fuente de posición NMEA 0183 por Bluetooth SPP o serie';
+      'Fuente de posición NMEA 0183 por Bluetooth SPP / K10 Pro BLE (Android) o serie';
 
   @override
   String get extGpsBindTitle => 'Dispositivo y conexión';

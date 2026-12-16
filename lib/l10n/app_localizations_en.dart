@@ -9755,7 +9755,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get extGpsDeviceDesc =>
-      'NMEA 0183 position source over Bluetooth SPP or serial';
+      'NMEA 0183 position source over Bluetooth SPP / K10 Pro BLE (Android) or serial';
 
   @override
   String get extGpsBindTitle => 'Device and connection';

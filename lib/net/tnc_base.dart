@@ -22,7 +22,7 @@ class TncDevice {
   /// 展示名（蓝牙设备别名 / 串口友好名）
   final String name;
 
-  /// 'bluetooth' | 'ble' | 'serial' | 'usb'
+  /// 'bluetooth' | 'ble' | 'k10-plugin-ble' | 'serial' | 'usb'
   final String kind;
 
   /// 是否已在系统里配对（串口恒为 true）
@@ -57,10 +57,28 @@ class TncDevice {
 
   String get label => name.isEmpty ? id : '$name · $id';
 
+  static const k10PluginKind = 'k10-plugin-ble';
+  static final _legacyK10Name =
+      RegExp(r'^(UV[- ]?)?K10[- ]?PRO', caseSensitive: false);
+
+  bool get isK10Plugin => kind == k10PluginKind;
+
+  TncDevice pluginBinding(TncTransport transport) {
+    if (!isK10Plugin && (isBluetooth || isBle) &&
+        transport is K10PluginRoute && transport.k10Plugin != null &&
+        _legacyK10Name.hasMatch(name.trim())) {
+      return copyWith(kind: k10PluginKind);
+    }
+    return this;
+  }
+
+  bool usesK10Plugin(TncTransport transport) =>
+      transport is K10PluginRoute && transport.k10Plugin != null && isK10Plugin;
+
   bool get isBluetooth => kind == 'bluetooth';
 
   /// BLE KISS TNC（低功耗蓝牙，如 RT-950 Pro 的 walkie-talkie）
-  bool get isBle => kind == 'ble';
+  bool get isBle => kind == 'ble' || isK10Plugin;
 
   /// USB-OTG 转串口线 / 电台自带 USB 口（Android）
   bool get isUsb => kind == 'usb';
@@ -161,4 +179,10 @@ abstract class TncTransport {
   /// `call.argument<ByteArray>("data")` 取到 null（表现为发送静默失败）。
   /// 用类型把这条约束钉在编译期，比「记得转换」可靠。
   void send(Uint8List bytes);
+}
+
+
+/// Only Android GPS and KISS transports opt into the plugin route.
+abstract interface class K10PluginRoute implements TncTransport {
+  TncTransport? get k10Plugin;
 }

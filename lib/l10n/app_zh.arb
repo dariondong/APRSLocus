@@ -4930,7 +4930,7 @@
   "dataSourceNmeaGpsDesc": "读取 GPS 模组输出的 NMEA 0183 定位语句，作为本机位置来源（只收不发）",
   "dataSourceNmeaGpsHint": "这条链路供的是本机位置（不是别人的报文）：接上后位置优先用它，模组断流 30 秒后自动交回手机 GPS",
   "extGpsDeviceTitle": "外接 GPS",
-  "extGpsDeviceDesc": "蓝牙 SPP / 串口上的 NMEA 0183 位置来源",
+  "extGpsDeviceDesc": "蓝牙 SPP / K10 Pro BLE (Android) / 串口上的 NMEA 0183 位置来源",
   "extGpsBindTitle": "设备与连接",
   "extGpsBindSubtitle": "扫描已配对设备并绑定（蓝牙权限与其它链路共用）",
   "extGpsTip": "接上后位置优先用模组（常架在车顶或窗外，比手机与手表准）；拿不到新定位 30 秒后自动交回手机 GPS。",

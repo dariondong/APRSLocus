@@ -9317,7 +9317,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extGpsDeviceTitle => '外接 GPS';
 
   @override
-  String get extGpsDeviceDesc => '蓝牙 SPP / 串口上的 NMEA 0183 位置来源';
+  String get extGpsDeviceDesc =>
+      '蓝牙 SPP / K10 Pro BLE (Android) / 串口上的 NMEA 0183 位置来源';
 
   @override
   String get extGpsBindTitle => '设备与连接';
@@ -21162,7 +21163,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get extGpsDeviceTitle => '外接 GPS';
 
   @override
-  String get extGpsDeviceDesc => '藍牙 SPP / 串列埠上的 NMEA 0183 位置來源';
+  String get extGpsDeviceDesc =>
+      '藍牙 SPP / K10 Pro BLE (Android) / 串列埠上的 NMEA 0183 位置來源';
 
   @override
   String get extGpsBindTitle => '裝置與連線';
