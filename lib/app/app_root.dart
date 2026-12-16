@@ -14,6 +14,7 @@ import '../domain/repositories/gate_repository.dart';
 import '../domain/repositories/guide_repository.dart';
 import '../domain/repositories/health_repository.dart';
 import '../domain/repositories/log_repository.dart';
+import '../domain/repositories/map_settings_repository.dart';
 import '../domain/repositories/subscription_repository.dart';
 import 'position_source.dart';
 import '../domain/satellite/satellite_coordinator.dart';
@@ -386,6 +387,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<GateRepository>.value(value: _state),
       ListenableProvider<HealthRepository>.value(value: _state),
       ListenableProvider<AppLifecycleRepository>.value(value: _state),
+      ListenableProvider<MapSettingsRepository>.value(value: _state),
       Provider<PositionSource>.value(value: AppPositionSource(_state)),
       ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
       ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository),

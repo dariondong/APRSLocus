@@ -45,10 +45,7 @@ ui lib/ui/scenes/system/app_widget_sync.dart
 ui lib/ui/scenes/tracker/export_adif_page.dart
 ui lib/ui/scenes/tracker/offline_map_page.dart
 ui lib/ui/scenes/tracker/sport_rank_page.dart
-ui lib/ui/scenes/tracker/track_day_page.dart
 ui lib/ui/scenes/tracker/track_groups_sheet.dart
-ui lib/ui/scenes/tracker/track_history_page.dart
-ui lib/ui/scenes/tracker/track_overlay_page.dart
 ui lib/ui/scenes/tracker/tracker_page.dart
 ui lib/ui/widgets/acn_cards.dart
 ui lib/ui/widgets/aprs_is_cards.dart

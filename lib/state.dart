@@ -75,6 +75,7 @@ import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/health_repository.dart';
 import 'domain/repositories/identity_repository.dart';
 import 'domain/repositories/log_repository.dart';
+import 'domain/repositories/map_settings_repository.dart';
 import 'domain/repositories/position_repository.dart';
 import 'domain/repositories/subscription_repository.dart';
 import 'data/repositories/subscription_repository_impl.dart';
@@ -239,7 +240,7 @@ enum K10RfBlocker {
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository, GuideRepository,
         LogRepository, GateRepository, AppLifecycleRepository,
-        HealthRepository {
+        HealthRepository, MapSettingsRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1168,8 +1169,10 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool trackLogOn = false;
 
+  @override
   void setTrackLogOn(bool v) {
     if (trackLogOn == v) return;
     trackLogOn = v;
@@ -4115,6 +4118,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   String mapType = 'gaode';
 
   void setMapType(String t) {
@@ -4123,6 +4127,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool tileCacheOn = true;
 
   void setTileCacheOn(bool v) {
@@ -4131,6 +4136,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool offlineOnly = false;
 
   void setOfflineOnly(bool v) {

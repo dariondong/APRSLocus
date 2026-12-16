@@ -3,12 +3,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
+import '../../../domain/repositories/map_settings_repository.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/map_math.dart';
 import '../../widgets/app_surface.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../map/tile_map.dart';
 import 'track_day_page.dart' show dayLabelText;
@@ -18,8 +19,7 @@ import '../../../model/track_log.dart';
 import '../../../data/sources/track_log_store.dart';
 
 class TrackOverlayPage extends StatefulWidget {
-  final AppState state;
-  const TrackOverlayPage({super.key, required this.state});
+  const TrackOverlayPage({super.key});
 
   @override
   State<TrackOverlayPage> createState() => _TrackOverlayPageState();
@@ -35,6 +35,8 @@ class _DayLine {
 
 class _TrackOverlayPageState extends State<TrackOverlayPage> {
   final GlobalKey _shotKey = GlobalKey();
+
+  late final MapSettingsRepository _settings;
 
   List<_DayLine> _lines = const [];
   bool _loading = true;
@@ -54,6 +56,7 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
   @override
   void initState() {
     super.initState();
+    _settings = context.read<MapSettingsRepository>();
     _load();
   }
 
@@ -69,7 +72,7 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
   }
 
   MapType get _tileType {
-    final want = widget.state.mapType;
+    final want = _settings.mapType;
     for (final t in MapType.values) {
       if (t.name == want) {
         if (t == MapType.vector || t == MapType.vector_positron) {
@@ -334,8 +337,8 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
                               }),
                               onTap: (_) {},
                               mapType: _tileType,
-                              cacheEnabled: widget.state.tileCacheOn,
-                              offlineOnly: widget.state.offlineOnly,
+                              cacheEnabled: _settings.tileCacheOn,
+                              offlineOnly: _settings.offlineOnly,
                             ),
                           ),
                           Positioned.fill(

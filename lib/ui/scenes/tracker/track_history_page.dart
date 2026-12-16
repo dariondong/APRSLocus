@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
 
+import '../../../domain/repositories/map_settings_repository.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import 'track_day_page.dart';
 
@@ -15,20 +16,21 @@ import '../../../model/track_log.dart';
 import '../../../data/sources/track_log_store.dart';
 
 class TrackHistoryPage extends StatefulWidget {
-  final AppState state;
-  const TrackHistoryPage({super.key, required this.state});
+  const TrackHistoryPage({super.key});
 
   @override
   State<TrackHistoryPage> createState() => _TrackHistoryPageState();
 }
 
 class _TrackHistoryPageState extends State<TrackHistoryPage> {
+  late final MapSettingsRepository _settings;
   List<DayTrack> _days = const [];
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
+    _settings = context.read<MapSettingsRepository>();
     _reload();
   }
 
@@ -44,7 +46,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
   void _openDay(DayTrack d) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TrackDayPage(day: d, state: widget.state),
+        builder: (_) => TrackDayPage(day: d),
       ),
     );
   }
@@ -52,7 +54,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
   void _openOverlay() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TrackOverlayPage(state: widget.state),
+        builder: (_) => const TrackOverlayPage(),
       ),
     );
   }
@@ -357,7 +359,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
           Icon(Icons.route_rounded, size: 34, color: C.grey),
           const SizedBox(height: 10),
           Text(
-            widget.state.trackLogOn
+            _settings.trackLogOn
                 ? S.of(context).historyEmpty
                 : S.of(context).historyEmptyOff,
             textAlign: TextAlign.center,
@@ -377,10 +379,10 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
       children: [
         SettingsSwitch(
           s.historyRecord,
-          value: widget.state.trackLogOn,
+          value: _settings.trackLogOn,
           color: C.green,
           onChanged: (v) {
-            widget.state.setTrackLogOn(v);
+            _settings.setTrackLogOn(v);
             setState(() {});
           },
         ),

@@ -343,7 +343,7 @@ class _SettingsPageState extends State<SettingsPage> {
             color: C.green,
             title: s.historyTracks,
             desc: s.historyTracksDesc,
-            onTap: () => _push(TrackHistoryPage(state: st)),
+            onTap: () => _push(const TrackHistoryPage()),
           ),
         if (st.featureEnabled(AppFeature.adif))
           _Entry(

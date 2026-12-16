@@ -2,11 +2,12 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../domain/repositories/map_settings_repository.dart';
 import '../../../utils/coord.dart';
 import '../../widgets/app_surface.dart';
 import '../../../utils/geo.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../map/tile_map.dart';
 
@@ -26,9 +27,8 @@ String dayLabelText(BuildContext context, String day) {
 
 class TrackDayPage extends StatefulWidget {
   final DayTrack day;
-  final AppState state;
 
-  const TrackDayPage({super.key, required this.day, required this.state});
+  const TrackDayPage({super.key, required this.day});
 
   @override
   State<TrackDayPage> createState() => _TrackDayPageState();
@@ -39,6 +39,8 @@ class _TrackDayPageState extends State<TrackDayPage>
   static const double _gapCapSec = 45;
 
   static const double _followZoom = 15.0;
+
+  late final MapSettingsRepository _settings;
 
   late Float64List _lx, _ly;
   late Float64List _animT;
@@ -74,6 +76,7 @@ class _TrackDayPageState extends State<TrackDayPage>
   @override
   void initState() {
     super.initState();
+    _settings = context.read<MapSettingsRepository>();
     _prepare();
     _ac = AnimationController(vsync: this, duration: _baseDuration);
     _ac.addListener(() => setState(() {}));
@@ -99,7 +102,7 @@ class _TrackDayPageState extends State<TrackDayPage>
       microseconds: (_baseDuration.inMicroseconds / _speed).round());
 
   MapType get _tileType {
-    final want = widget.state.mapType;
+    final want = _settings.mapType;
     for (final t in MapType.values) {
       if (t.name == want) {
         if (t == MapType.vector || t == MapType.vector_positron) {
@@ -345,8 +348,8 @@ class _TrackDayPageState extends State<TrackDayPage>
                 }),
                 onTap: (_) {},
                 mapType: _tileType,
-                cacheEnabled: widget.state.tileCacheOn,
-                offlineOnly: widget.state.offlineOnly,
+                cacheEnabled: _settings.tileCacheOn,
+                offlineOnly: _settings.offlineOnly,
               ),
             ),
             if (_n > 0)
