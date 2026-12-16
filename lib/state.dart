@@ -65,6 +65,10 @@ import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/system/log_store.dart';
+import 'domain/messaging/messaging_coordinator.dart';
+import 'domain/messaging/group_chat_coordinator.dart';
+import 'domain/messaging/strategy_coordinator.dart';
+export 'domain/messaging/messaging_coordinator.dart' show MsgResend;
 import 'utils/perf_guard.dart';
 import 'data/devices/k10/k10_link.dart';
 import 'model/device/k10_config.dart';
@@ -123,7 +127,6 @@ import 'data/sources/consent_store.dart';
 import 'data/platform/link_diag.dart';
 import 'model/garmin.dart';
 import 'data/network/garmin_track_service.dart';
-import 'domain/messaging/group_protocol.dart';
 import 'domain/radio/igate_controller.dart';
 import 'domain/radio/kiss_codec.dart';
 import 'data/sources/min_version_store.dart';
@@ -139,7 +142,6 @@ import 'utils/aprs_format.dart';
 import 'data/platform/location_service.dart';
 import 'data/platform/share_in_service.dart';
 import 'model/strategy_map.dart';
-import 'domain/messaging/strategy_codec.dart';
 import 'model/strong_notice.dart';
 import 'model/subscriptions.dart';
 import 'domain/messaging/subscription_matcher.dart';
@@ -188,22 +190,6 @@ class SmartBeaconTier {
         minDistM: ((j['minDistM'] as num?) ?? 0).toInt(),
         minTurnDeg: ((j['minTurnDeg'] as num?) ?? 0).toInt(),
       );
-}
-
-class MsgResend {
-  MsgResend(this.id, this.raw, this.to, this.dueAt);
-
-  final String id;
-
-  final String raw;
-
-  final String to;
-
-  DateTime dueAt;
-
-  final DateTime startedAt = DateTime.now();
-
-  int tries = 0;
 }
 
 enum AppMode { classic, sheet, lite, light, satellite }
@@ -255,7 +241,6 @@ class AppState extends ChangeNotifier {
       caseSensitive: false);
   static final RegExp _ackIdRe = RegExp(r'^[A-Za-z0-9]{1,5}$');
   static final RegExp _pathSepRe = RegExp(r'[, ]');
-  static final RegExp _ackSuffixRe = RegExp(r'^([A-Za-z0-9]{1,5})(_?)$');
   static final RegExp _aprsLocusVerRe = RegExp(
       r'APRSLOCUS(?:\s+CONNECT)?\s*v?(\d[\d.]*)',
       caseSensitive: false);
@@ -274,7 +259,6 @@ class AppState extends ChangeNotifier {
       caseSensitive: false);
   static final RegExp _fmoRangeCnRe = RegExp(r'接收范围[：:]\s*(\d{2,4})');
   static final RegExp _fmoUsersRe = RegExp(r'U(\d+)/(\d+)');
-  static final RegExp _groupSsidRe = RegExp(r'-G(\d+)$');
 
   static String? normalizeToCall(String raw) {
     final v = raw.trim().toUpperCase().replaceAll(_wsRe, '');
@@ -2964,9 +2948,8 @@ class AppState extends ChangeNotifier {
         beaconArmed = false;
         beaconEnabled = false;
       }
-      _pendingTx.clear();
-      _msgResendStopped.addAll(_msgResend.keys);
-      _msgResend.clear();
+      messagingCoordinator.clearPendingTx();
+      messagingCoordinator.stopAllMsgResend();
       connected = dataSource != srcK10 && isUp(dataSource);
     }
     if (restoreRoutes) {
@@ -2998,9 +2981,8 @@ class AppState extends ChangeNotifier {
 
   void _routeK10Messages() {
     if (dataSourceMsg != srcK10) _k10PreviousMsg = dataSourceMsg;
-    _pendingTx.clear();
-    _msgResendStopped.addAll(_msgResend.keys);
-    _msgResend.clear();
+    messagingCoordinator.clearPendingTx();
+    messagingCoordinator.stopAllMsgResend();
     _k10GlobalTxArmed = true;
     enabledSources.add(srcK10);
     dataSourceMsg = srcK10;
@@ -3765,9 +3747,8 @@ class AppState extends ChangeNotifier {
     if (!canTransmit(s0) || (s0 == srcK10 && !k10GlobalTxReady)) return;
     if (dataSourceMsg == srcK10 || s0 == srcK10) {
       _clearK10Acks();
-      _pendingTx.clear();
-      _msgResendStopped.addAll(_msgResend.keys);
-      _msgResend.clear();
+      messagingCoordinator.clearPendingTx();
+      messagingCoordinator.stopAllMsgResend();
       _k10WorkMode = K10WorkMode.custom;
     }
     dataSourceMsg = s0;
@@ -4718,8 +4699,6 @@ class AppState extends ChangeNotifier {
   int stationRetentionDays = 0;
   bool filterFollow = true;
 
-  final List<String> _pendingTx = [];
-
   DateTime _lastTx = DateTime.now();
   Timer? _keepaliveTimer;
   Timer? _reconnectTimer;
@@ -4895,12 +4874,6 @@ class AppState extends ChangeNotifier {
     beaconIncludeSteps = false;
     beaconIncludeSats = false;
     beaconIncludeDeskLoad = false;
-    acceptOtherSsidMsgs = true;
-    msgResend = true;
-    msgResendGapSec = 30;
-    msgResendTimes = 2;
-    _msgResend.clear();
-    _msgResendStopped.clear();
     installMarkSent = false;
     subsNotify = true;
     beaconAmbiguity = 0;
@@ -5049,22 +5022,14 @@ class AppState extends ChangeNotifier {
     stations.clear();
     myTrack.clear();
     beaconMarks.clear();
-    messages.clear();
-    chatGroups.clear();
-    quickTexts = <String>['73'];
-    strategyItems.clear();
-    _lineParts.clear();
-    _linePartsColor.clear();
-    _strategySeq.clear();
-    _strategyAckWait.clear();
-    _seenProtoMsgs.clear();
+    messagingCoordinator.reset();
+    groupChatCoordinator.reset();
+    strategyCoordinator.reset();
     _matchCache.clear();
     _mainLines.clear();
     logStore.clear();
     packets.clear();
     _telemetry.clear();
-    _readAt.clear();
-    _groupReadAt.clear();
     _lastBoxFeed = null;
     _lastBoxPushApp = null;
     _lastBoxPushNear = null;
@@ -5074,7 +5039,6 @@ class AppState extends ChangeNotifier {
     packetsRx = 0;
     packetsTx = 0;
     acnRx = 0;
-    unreadMessages = 0;
     myLat = null;
     myLng = null;
     myHasFix = false;
@@ -5173,60 +5137,37 @@ class AppState extends ChangeNotifier {
   }
 
   String _rxSource = 'local';
-  final List<AprsMsg> messages;
-  final List<ChatGroup> chatGroups = [];
+  late final MessagingCoordinator messagingCoordinator;
+  late final GroupChatCoordinator groupChatCoordinator;
+  late final StrategyCoordinator strategyCoordinator;
 
-  final Map<String, StrategyItem> strategyItems = {};
+  List<AprsMsg> get messages => messagingCoordinator.messages;
 
-  final Map<String, Map<int, List<(double, double)>>> _lineParts = {};
+  List<ChatGroup> get chatGroups => groupChatCoordinator.chatGroups;
 
-  final Map<String, int> _linePartsColor = {};
+  Map<String, StrategyItem> get strategyItems =>
+      strategyCoordinator.strategyItems;
 
-  final Map<String, int> _strategySeq = {};
-
-  final Map<String, (DateTime, String, String)> _strategyAckWait = {};
-
-  int strategyAckPending(String groupCall) {
-    _pruneStrategyAckWait();
-    final gc = groupCall.toUpperCase();
-    return _strategyAckWait.values.where((v) => v.$3 == gc).length;
-  }
-
-  static const Duration _ackWindow = Duration(seconds: 90);
+  int strategyAckPending(String groupCall) =>
+      strategyCoordinator.strategyAckPending(groupCall);
 
   bool _stationsDirty = false;
   final LogStore logStore = LogStore();
   List<LogEntry> get logs => logStore.logs;
-  int unreadMessages = 0;
 
+  int get unreadMessages => messagingCoordinator.unreadMessages;
+  set unreadMessages(int v) => messagingCoordinator.unreadMessages = v;
 
-  List<String> quickTexts = <String>['73'];
+  List<String> get quickTexts => messagingCoordinator.quickTexts;
+  set quickTexts(List<String> v) => messagingCoordinator.quickTexts = v;
 
-  static const int kQuickTextMax = 12;
+  static const int kQuickTextMax = MessagingCoordinator.kQuickTextMax;
 
-  static const int kQuickTextMaxLen = 67;
+  static const int kQuickTextMaxLen = MessagingCoordinator.kQuickTextMaxLen;
 
-  bool addQuickText(String raw) {
-    final t = raw.trim();
-    if (t.isEmpty) return false;
-    final clipped =
-        t.length > kQuickTextMaxLen ? t.substring(0, kQuickTextMaxLen) : t;
-    if (quickTexts.contains(clipped)) return false;
-    if (quickTexts.length >= kQuickTextMax) return false;
-    quickTexts.add(clipped);
-    persist();
-    return true;
-  }
+  bool addQuickText(String raw) => messagingCoordinator.addQuickText(raw);
 
-  bool removeQuickText(String t) {
-    if (!quickTexts.remove(t)) return false;
-    persist();
-    return true;
-  }
-  final Map<String, DateTime> _readAt = {};
-  final Map<String, DateTime> _groupReadAt = {};
-
-  final Map<String, DateTime> _seenProtoMsgs = {};
+  bool removeQuickText(String t) => messagingCoordinator.removeQuickText(t);
   int packetsRx = 0;
   int packetsTx = 0;
   final List<DateTime> _rxTimes = [];
@@ -5576,14 +5517,8 @@ class AppState extends ChangeNotifier {
       beaconForceCoarse =
           p.getBool('beaconForceCoarse') ?? beaconForceCoarse;
       autoStartMode = (p.getInt('autoStartMode') ?? autoStartMode).clamp(0, 2);
-      acceptOtherSsidMsgs =
-          p.getBool('acceptOtherSsidMsgs') ?? acceptOtherSsidMsgs;
-      msgResend = p.getBool('msgResend') ?? msgResend;
-      msgResendGapSec = p.getInt('msgResendGapSec') ?? msgResendGapSec;
+      messagingCoordinator.loadSettings(p);
       installMarkSent = p.getBool('installMarkSent') ?? installMarkSent;
-      if (!msgResendGapChoices.contains(msgResendGapSec)) msgResendGapSec = 30;
-      msgResendTimes = p.getInt('msgResendTimes') ?? msgResendTimes;
-      if (!msgResendTimesChoices.contains(msgResendTimes)) msgResendTimes = 2;
       subsNotify = p.getBool('subsNotify') ?? subsNotify;
       bleHrId = p.getString('bleHrId') ?? bleHrId;
       bleHrName = p.getString('bleHrName') ?? bleHrName;
@@ -5680,20 +5615,7 @@ class AppState extends ChangeNotifier {
       }
       maxStations = p.getInt('maxStations') ?? maxStations;
       maxPackets = p.getInt('maxPackets') ?? maxPackets;
-      final quick = p.getStringList('quickTexts');
-      if (quick != null) {
-        final out = <String>[];
-        for (final raw in quick) {
-          final t = raw.trim();
-          if (t.isEmpty) continue;
-          final clipped =
-              t.length > kQuickTextMaxLen ? t.substring(0, kQuickTextMaxLen) : t;
-          if (out.contains(clipped)) continue;
-          out.add(clipped);
-          if (out.length >= kQuickTextMax) break;
-        }
-        quickTexts = out;
-      }
+      messagingCoordinator.loadQuickTexts(p);
       onlineWindowMin = p.getInt('onlineWindowMin') ?? onlineWindowMin;
       _applyOnlineWindow();
       maxTrackPts = p.getInt('maxTrackPts') ?? maxTrackPts;
@@ -5843,58 +5765,10 @@ class AppState extends ChangeNotifier {
         locStatus = '模拟位置';
         _syncFilterToPosition();
       }
-      final msgsJson = p.getString('messages');
-      if (msgsJson != null && msgsJson.isNotEmpty) {
-        try {
-          final list = jsonDecode(msgsJson) as List;
-          messages.clear();
-          messages.addAll(
-            list.map((j) => AprsMsg.fromJson(j as Map<String, dynamic>)),
-          );
-        } catch (_) {}
-      }
-      final groupsJson = p.getString('chatGroups');
-      if (groupsJson != null && groupsJson.isNotEmpty) {
-        try {
-          final list = jsonDecode(groupsJson) as List;
-          chatGroups.clear();
-          chatGroups.addAll(
-            list.map((j) => ChatGroup.fromJson(j as Map<String, dynamic>)),
-          );
-        } catch (_) {}
-      }
-      final stratJson = p.getString('strategyItems');
-      if (stratJson != null && stratJson.isNotEmpty) {
-        try {
-          final list = jsonDecode(stratJson) as List;
-          strategyItems.clear();
-          for (final j in list) {
-            final it = StrategyItem.fromJson(j as Map<String, dynamic>);
-            strategyItems[it.key] = it;
-          }
-        } catch (_) {}
-      }
-      final readJson = p.getString('readAt');
-      if (readJson != null && readJson.isNotEmpty) {
-        try {
-          final map = jsonDecode(readJson) as Map<String, dynamic>;
-          _readAt.clear();
-          map.forEach((k, v) {
-            _readAt[k] = DateTime.fromMillisecondsSinceEpoch(v as int);
-          });
-        } catch (_) {}
-      }
-      final groupReadJson = p.getString('groupReadAt');
-      if (groupReadJson != null && groupReadJson.isNotEmpty) {
-        try {
-          final map = jsonDecode(groupReadJson) as Map<String, dynamic>;
-          _groupReadAt.clear();
-          map.forEach((k, v) {
-            _groupReadAt[k] = DateTime.fromMillisecondsSinceEpoch(v as int);
-          });
-        } catch (_) {}
-      }
-      _recalcUnread();
+      messagingCoordinator.loadMessages(p);
+      groupChatCoordinator.load(p);
+      strategyCoordinator.load(p);
+      messagingCoordinator.recalcUnread();
       ignoredStations
         ..clear()
         ..addAll(p.getStringList('ignoredStations') ?? const []);
@@ -6013,10 +5887,7 @@ class AppState extends ChangeNotifier {
     await p.setBool('beaconIncludeSteps', beaconIncludeSteps);
     await p.setBool('beaconIncludeSats', beaconIncludeSats);
     await p.setBool('beaconIncludeDeskLoad', beaconIncludeDeskLoad);
-    await p.setBool('acceptOtherSsidMsgs', acceptOtherSsidMsgs);
-    await p.setBool('msgResend', msgResend);
-    await p.setInt('msgResendGapSec', msgResendGapSec);
-    await p.setInt('msgResendTimes', msgResendTimes);
+    await messagingCoordinator.save(p);
     await p.setBool('subsNotify', subsNotify);
     await p.setInt('beaconAmbiguity', beaconAmbiguity);
     await p.setString('notifStyle', notifStyle);
@@ -6087,7 +5958,6 @@ class AppState extends ChangeNotifier {
     await p.setString('stationSort', stationSort);
     await p.setInt('maxStations', maxStations);
     await p.setInt('maxPackets', maxPackets);
-    await p.setStringList('quickTexts', quickTexts);
     await p.setInt('onlineWindowMin', onlineWindowMin);
     await p.setInt('maxTrackPts', maxTrackPts);
     await p.setInt('stationRetentionDays', stationRetentionDays);
@@ -6150,41 +6020,30 @@ class AppState extends ChangeNotifier {
       await p.setDouble('myLat', myLat!);
       await p.setDouble('myLng', myLng!);
     }
-    final msgsJson = jsonEncode(messages.map((m) => m.toJson()).toList());
-    await p.setString('messages', msgsJson);
-    final groupsJson = jsonEncode(
-      chatGroups.map((g) => g.toJson()).toList(),
-    );
-    await p.setString('chatGroups', groupsJson);
-    final stratJson = jsonEncode(
-      strategyItems.values.map((e) => e.toJson()).toList(),
-    );
-    await p.setString('strategyItems', stratJson);
+    await groupChatCoordinator.save(p);
+    await strategyCoordinator.save(p);
     try {
       await ThemeController.instance.saveTo(p);
     } catch (_) {}
   }
 
-  void _saveMessages() {
-    unawaited(_saveMessagesNow());
-  }
-
-  Future<void> _saveMessagesNow() async {
-    if (_disposed || _resetting) return;
+  Future<KeyValueStore?> _openCoordinatorStore() async {
     try {
       await preferencesDao.ensureReady();
-      final p = preferencesDao;
-      final json = jsonEncode(messages.map((m) => m.toJson()).toList());
-      await p.setString('messages', json);
-      final readJson = jsonEncode(
-        _readAt.map((k, v) => MapEntry(k, v.millisecondsSinceEpoch)),
-      );
-      await p.setString('readAt', readJson);
-      final groupReadJson = jsonEncode(
-        _groupReadAt.map((k, v) => MapEntry(k, v.millisecondsSinceEpoch)),
-      );
-      await p.setString('groupReadAt', groupReadJson);
-    } catch (_) {}
+      return preferencesDao;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _onChatGroupsChanged() {
+    if (!connected) return;
+    final newFilter = filterString;
+    if (_lastFilter != newFilter) {
+      aprs.filter = newFilter;
+      _log(LogLevel.info, '连接', '群组变更，更新过滤器: $newFilter');
+      reconnect();
+    }
   }
 
   void _initDeviceDb() {
@@ -6206,11 +6065,141 @@ class AppState extends ChangeNotifier {
     PreferencesDao? preferencesDao,
   })  : _ownsPacketRepository = packetRepository == null,
         stations = <Station>[],
-        messages = <AprsMsg>[],
         packetRepository =
             packetRepository ?? PacketRepositoryImpl(createPacketDao()),
         preferencesDao = preferencesDao ?? PreferencesDao() {
     _liveOwners++;
+    messagingCoordinator = MessagingCoordinator(
+      onChanged: _notify,
+      onPersist: persist,
+      onLog: _log,
+      myCall: () => myCall,
+      myFullCall: () => myFullCall,
+      dataSourceMsg: () => dataSourceMsg,
+      txPathMsg: () => txPathMsg,
+      msgLinkUp: () => msgLinkUp,
+      usingRfMsg: () => usingRfMsg,
+      k10MessageByteLimit: () => k10MessageByteLimit,
+      tncMaxMsgLen: () => tncMaxMsgLen,
+      sendRawMsg: (raw, {onK10Result}) =>
+          _sendRawMsg(raw, onK10Result: onK10Result),
+      markTx: () {
+        _lastTx = DateTime.now();
+      },
+      bumpPacketsTx: () {
+        packetsTx++;
+      },
+      pushPacket: _pushPacket,
+      bumpAchievement: (key) {
+        AchievementCenter.instance.bump(key);
+      },
+      emitNewMessage: _emitNewMessage,
+      stations: () {
+        return stations;
+      },
+      bumpStationsVersion: _bumpStationsVersion,
+      saveStations: _saveStations,
+      chatGroups: () => groupChatCoordinator.chatGroups,
+      noteGroupSender: (groupId, src) =>
+          groupChatCoordinator.noteGroupSender(groupId, src),
+      handleGroupProtocol: (src, groupId, proto) =>
+          groupChatCoordinator.handleGroupProtocol(src, groupId, proto),
+      ingestStrategy: (src, groupId, frame) =>
+          strategyCoordinator.ingestStrategy(src, groupId, frame),
+      acknowledgeStrategy: (id, src) => strategyCoordinator.acknowledge(id, src),
+      sendGroupMessage: (groupCall, text, {groupId}) =>
+          groupChatCoordinator.sendGroupMessage(
+        groupCall,
+        text,
+        groupId: groupId,
+      ),
+      acnConnected: () => acnOn && acnConnected,
+      onSsidActivate: () {
+        unawaited(ensureLocationRunning());
+        sendBeacon();
+      },
+      onSsidBeacon: sendBeacon,
+      onSsidStop: () {
+        setBeaconEnabled(false);
+      },
+      isValidCallsign: AppState.isValidCallsign,
+      msgLocation: () => l10n.msgLocation,
+      canSaveMessages: () => !_disposed && !_resetting,
+      openStore: _openCoordinatorStore,
+    );
+    groupChatCoordinator = GroupChatCoordinator(
+      onChanged: _notify,
+      onLog: _log,
+      messages: () => messagingCoordinator.messages,
+      saveMessages: messagingCoordinator.saveMessages,
+      onGroupsChanged: _onChatGroupsChanged,
+      myCall: () => myCall,
+      myFullCall: () => myFullCall,
+      txPathMsg: () => txPathMsg,
+      dataSourceMsg: () => dataSourceMsg,
+      msgLinkUp: () => msgLinkUp,
+      openStore: _openCoordinatorStore,
+      trySend: messagingCoordinator.trySend,
+      sendRawMsg: (raw) => _sendRawMsg(raw),
+      bumpPacketsTx: () {
+        packetsTx++;
+      },
+      markTx: () {
+        _lastTx = DateTime.now();
+      },
+      pushPacket: _pushPacket,
+      bumpAchievement: (key) {
+        AchievementCenter.instance.bump(key);
+      },
+      showGroupNotification: (title, body) {
+        loc.showGroupNotification(title, body);
+      },
+      onInviteReceived: (from, groupCall, groupName) {
+        onInviteReceived?.call(from, groupCall, groupName);
+      },
+      onGroupEvent: (groupCall, event) {
+        onGroupEvent?.call(groupCall, event);
+      },
+      grpInviteTitle: () => l10n.grpInviteTitle,
+      grpInviteBody: (from, name) => l10n.grpInviteBody(from, name),
+      grpSysJoined: (who) => l10n.grpSysJoined(who),
+      grpSysLeft: (who) => l10n.grpSysLeft(who),
+    );
+    strategyCoordinator = StrategyCoordinator(
+      onChanged: _notify,
+      onLog: _log,
+      chatGroups: () => groupChatCoordinator.chatGroups,
+      stations: () {
+        return stations;
+      },
+      myCall: () => myCall,
+      myFullCall: () => myFullCall,
+      txPathMsg: () => txPathMsg,
+      dataSourceMsg: () => dataSourceMsg,
+      usingRfMsg: () => usingRfMsg,
+      trySend: messagingCoordinator.trySend,
+      pushPacket: _pushPacket,
+      addGroupSystemMessage: (groupId, text, {type}) =>
+          groupChatCoordinator.addGroupSystemMessage(
+        groupId,
+        text,
+        type: type,
+      ),
+      openStore: _openCoordinatorStore,
+      strategyKindLabel: (kind) => switch (kind) {
+        StrategyKind.point => l10n.strategyAddPoint,
+        StrategyKind.line => l10n.strategyAddLine,
+        StrategyKind.circle => l10n.strategyAddCircle,
+        StrategyKind.rally => l10n.strategyAddRally,
+      },
+      strategyClearedMsg: (owner) => l10n.strategyClearedMsg(owner),
+      strategyDeletedItem: (owner, kind) =>
+          l10n.strategyDeletedItem(owner, kind),
+      strategyUpdatedItem: (owner, kind) =>
+          l10n.strategyUpdatedItem(owner, kind),
+      strategySharedItem: (owner, kind) =>
+          l10n.strategySharedItem(owner, kind),
+    );
     updateService = UpdateService(
       onChanged: _notify,
       onPersist: persist,
@@ -6222,10 +6211,10 @@ class AppState extends ChangeNotifier {
       cloudSyncOn: () => cloudSyncOn,
       server: () => acnServer,
       httpPort: () => acnHttpPort,
-      messages: () => messages,
+      messages: () => messagingCoordinator.messages,
       myBaseCall: () => myBaseCall,
       myFullCall: () => myFullCall,
-      saveMessages: _saveMessagesNow,
+      saveMessages: messagingCoordinator.saveMessagesNow,
       onPersist: persist,
       onNotify: _notify,
       appVersion: appVersion,
@@ -6434,12 +6423,14 @@ class AppState extends ChangeNotifier {
     updateService.detach();
     cloudSyncService.detach();
     satelliteCoordinator.detach();
+    messagingCoordinator.detach();
+    groupChatCoordinator.detach();
+    strategyCoordinator.detach();
     _clearRfSession();
     _cancelTimers();
     _detachCallbacks();
-    _msgResend.clear();
-    _msgResendStopped.clear();
-    _pendingTx.clear();
+    messagingCoordinator.clearMsgResendState();
+    messagingCoordinator.clearPendingTx();
     k10.stopAutoBeacon();
     final persistFuture = persistNow();
     final stationsFuture = _stationsDirty ? _saveStationsNow() : null;
@@ -6481,7 +6472,7 @@ class AppState extends ChangeNotifier {
       if (_disposed) return;
       nmeaGps.heartbeat();
       _tickK10Beacon();
-      _tickMsgResend(DateTime.now());
+      messagingCoordinator.tickMsgResend(DateTime.now());
       _tickRig();
       if (canAutoBeacon && myPositionReportable) {
         final sinceSec =
@@ -6762,14 +6753,16 @@ class AppState extends ChangeNotifier {
       updateService.detach();
       cloudSyncService.detach();
       satelliteCoordinator.detach();
+      messagingCoordinator.detach();
+      groupChatCoordinator.detach();
+      strategyCoordinator.detach();
       if (_ownsPacketRepository) unawaited(packetRepository.close());
       _clearRfSession();
       _cancelTimers();
       _detachCallbacks();
       unawaited(persistNow());
-      _msgResend.clear();
-      _msgResendStopped.clear();
-      _pendingTx.clear();
+      messagingCoordinator.clearMsgResendState();
+      messagingCoordinator.clearPendingTx();
       loc.stop();
       unawaited(TrackLogStore.instance.flush());
       aprs.disconnect();
@@ -7818,7 +7811,7 @@ class AppState extends ChangeNotifier {
         _commitInstallMark(markText);
       }
       _sendAprs(_defaultStatusFrame());
-      _flushPendingTx();
+      messagingCoordinator.flushPendingTx();
       final customFrame = _customStatusFrame();
       if (customFrame != null) _customStatusLost = !_sendAprs(customFrame);
     } else {
@@ -7859,7 +7852,7 @@ class AppState extends ChangeNotifier {
       _lastTx = DateTime.now();
       setConnStatus(ConnPhase.tncConnected, arg: name);
       _log(LogLevel.info, '连接', 'TNC 已连接 · $name（KISS 参数已下发）');
-      _flushPendingTx();
+      messagingCoordinator.flushPendingTx();
       if (beaconEnabled && !tnc.config.rfBeacon) {
         _log(LogLevel.warn, '信标',
             'TNC 模式下射频信标开关未打开，不会自动发射位置（可在设备页开启）');
@@ -7909,7 +7902,7 @@ class AppState extends ChangeNotifier {
             ? '$radioName 直连链路已建立（${audio.config.icomLan.host}:${audio.config.icomLan.controlPort}）'
             : '音频链路已建立 · AFSK 1200 @${rate}Hz（${audio.backendName}）',
       );
-      _flushPendingTx();
+      messagingCoordinator.flushPendingTx();
       if (beaconEnabled && !audio.config.rfBeacon) {
         _log(LogLevel.warn, '信标',
             '${isIcom ? radioName : "音频"}模式下射频信标开关未打开，不会自动发射位置（可在设备页开启）');
@@ -9109,7 +9102,7 @@ class AppState extends ChangeNotifier {
       if (telemetryMeta) info = '遥测定义';
 
       if (!telemetryMeta && body.startsWith(':')) {
-        final parsed = _parseIncomingMessage(src, body);
+        final parsed = messagingCoordinator.parseIncomingMessage(src, body);
         if (parsed != null) {
           info = parsed.$1;
           _log(LogLevel.info, '消息', '收到 $src：${_trunc(parsed.$1)}');
@@ -9286,288 +9279,7 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  (String, String?)? _parseIncomingMessage(String src, String body) {
-    final rest = body.substring(1);
-    final colon = rest.indexOf(':');
-    if (colon < 0) return null;
-    final addressee = rest.substring(0, colon).trim();
-    var text = rest.substring(colon + 1);
-    String? groupId;
-    bool isGroupMsg = false;
-    if (addressee == myFullCall) {
-      isGroupMsg = false;
-    } else {
-      for (final g in chatGroups) {
-        if (g.groupCall.toUpperCase() == addressee.toUpperCase()) {
-          groupId = g.id;
-          isGroupMsg = true;
-          _log(LogLevel.debug, '消息', '匹配群聊: $addressee → ${g.name}');
-          break;
-        }
-      }
-      if (!isGroupMsg) {
-        if (addressee.isEmpty ||
-            _baseCall(addressee.toUpperCase()) !=
-                _baseCall(myFullCall.toUpperCase())) {
-          return null;
-        }
-        if (!acceptOtherSsidMsgs) return null;
-      }
-    }
-    String? ackId;
-    final brace = text.indexOf('{');
-    if (brace >= 0) {
-      final suffix = text.substring(brace + 1);
-      text = text.substring(0, brace).trim();
-      final match = _ackSuffixRe.firstMatch(suffix);
-      if (match != null && match.group(2)!.isEmpty) ackId = match.group(1);
-    }
-    text = text.trim();
-    if (text.isEmpty) return null;
-    if (text.startsWith('ack')) {
-      final ackedId = text.substring(3).trim();
-      for (final m in messages) {
-        if (m.sent && m.id == ackedId &&
-            (m.k10Tx == null || (m.to.toUpperCase() == src.toUpperCase() &&
-                m.from.toUpperCase() == addressee.toUpperCase()))) {
-          m.acked = true;
-        }
-      }
-      _msgResend.remove(ackedId);
-      _msgResendStopped.remove(ackedId);
-      final sf = _strategyAckWait.remove(ackedId);
-      if (sf != null) {
-        _log(LogLevel.info, '策略地图', '$src 已确认收到：${sf.$2}');
-      }
-      _saveMessages();
-      _notify();
-      return null;
-    }
-    _maybeSsidCommand(src, text);
-    final strat = StrategyProto.parse(text);
-    if (strat != null) {
-      final skey = 'S|${src.toUpperCase()}|${text.toUpperCase()}';
-      final snow = DateTime.now();
-      final sSeen = _seenProtoMsgs[skey];
-      if (sSeen != null && snow.difference(sSeen).inSeconds < 120) return null;
-      _seenProtoMsgs[skey] = snow;
-      if (_seenProtoMsgs.length > 200) {
-        _seenProtoMsgs.remove(_seenProtoMsgs.keys.first);
-      }
-      if (isGroupMsg && groupId != null) {
-        if (strat.op != 'Q') _ingestStrategy(src, groupId, strat);
-        return null;
-      }
-      if (strat.op == 'Q') _ingestPrivateLocation(src, strat);
-      return null;
-    }
-    final proto = GroupProto.parse(text);
-    if (proto != null) {
-      final key = '${src.toUpperCase()}|${text.toUpperCase()}';
-      final now = DateTime.now();
-      final seen = _seenProtoMsgs[key];
-      if (seen != null && now.difference(seen).inSeconds < 120) {
-        return null;
-      }
-      _seenProtoMsgs[key] = now;
-      if (_seenProtoMsgs.length > 200) {
-        _seenProtoMsgs.remove(_seenProtoMsgs.keys.first);
-      }
-      final handled = _handleGroupProtocol(src, groupId, proto);
-      if (handled) return null;
-    }
-    final msg = AprsMsg(
-      src,
-      isGroupMsg ? addressee : (addressee.isEmpty ? myFullCall : addressee),
-      text,
-      DateTime.now(),
-      groupId: groupId,
-    );
-    if (acnOn && acnConnected) {
-      final mk = 'MSG|${src.toUpperCase()}|${text.toUpperCase()}';
-      final mn = DateTime.now();
-      final ms = _seenProtoMsgs[mk];
-      if (ms != null && mn.difference(ms).inSeconds < 20) return null;
-      _seenProtoMsgs[mk] = mn;
-      if (_seenProtoMsgs.length > 400) {
-        _seenProtoMsgs.remove(_seenProtoMsgs.keys.first);
-      }
-    }
-    messages.insert(0, msg);
-    if (messages.length > 500) messages.removeLast();
-    if (isGroupMsg && groupId != null) {
-      final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
-      if (g != null && !g.isOwner(src)) {
-        g.activeMembers.add(src.toUpperCase());
-        _saveChatGroups();
-      }
-    }
-    _recalcUnread();
-    _saveMessages();
-    AchievementCenter.instance.bump('receiveMsg');
-    _emitNewMessage(src, text, groupId);
-    return (text, ackId);
-  }
 
-  void _addGroupSystemMsg(String groupId, String text, {String? type}) {
-    final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
-    if (g == null) return;
-    messages.insert(
-      0,
-      AprsMsg(
-        '系统',
-        g.groupCall,
-        text,
-        DateTime.now(),
-        groupId: groupId,
-        system: true,
-        type: type,
-      ),
-    );
-    if (messages.length > 500) messages.removeLast();
-    _saveMessages();
-    _notify();
-  }
-
-  bool _handleGroupProtocol(String src, String? groupId, GroupMsg proto) {
-    final s = l10n;
-    switch (proto.kind) {
-      case GroupKind.memberJoined:
-      case GroupKind.memberLeft:
-        if (groupId == null) return false;
-        final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
-        if (g == null) return false;
-        final who = proto.name;
-        if (who.isEmpty) return true;
-        final joined = proto.kind == GroupKind.memberJoined;
-        if (joined) {
-          g.activeMembers.add(who);
-          g.memberStatus[who] = GroupMemberStatus.joined;
-        } else {
-          g.activeMembers.remove(who);
-          g.memberStatus[who] = GroupMemberStatus.left;
-        }
-        _saveChatGroups();
-        _log(LogLevel.info, '群聊',
-            '${g.name}：$who ${joined ? '加入' : '离开'}');
-        _addGroupSystemMsg(groupId,
-            joined ? s.grpSysJoined(who) : s.grpSysLeft(who));
-        _notify();
-        return true;
-
-      case GroupKind.invite:
-        _processInvite(src, proto.groupCall, proto.name);
-        return true;
-
-      case GroupKind.joinConfirm:
-        _processJoinConfirm(src, proto.groupCall);
-        return true;
-      case GroupKind.decline:
-        _processDecline(src, proto.groupCall);
-        return true;
-      case GroupKind.joinRequest:
-        _processJoinReq(src, proto.groupCall);
-        return true;
-      case GroupKind.leave:
-        _processMemberLeft(src, proto.groupCall);
-        return true;
-    }
-  }
-
-  void _processInvite(String from, String groupCall, String name) {
-    if (GroupProto.validateGroupCall(groupCall) != null) {
-      _log(LogLevel.warn, '群聊', '忽略非法邀请：群呼号 $groupCall');
-      return;
-    }
-    var g = chatGroups
-        .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
-        .firstOrNull;
-    final isNew = g == null;
-    if (g == null) {
-      g = createGroup(
-        name,
-        {from, myCall},
-        groupCall: groupCall,
-        owner: from,
-      );
-      g.memberStatus[from.toUpperCase()] = GroupMemberStatus.joined;
-      g.memberStatus[myCall.toUpperCase()] = GroupMemberStatus.joined;
-      _saveChatGroups();
-    }
-    _log(LogLevel.info, '群聊', '收到 ${from} 的邀请：${g.name}');
-    if (isNew) {
-      loc.showGroupNotification(l10n.grpInviteTitle, l10n.grpInviteBody(from, g.name));
-      onInviteReceived?.call(from, groupCall, name);
-    }
-    _notify();
-  }
-
-  void _processJoinConfirm(String from, String groupCall) {
-    final g = chatGroups
-        .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
-        .firstOrNull;
-    if (g != null && g.isOwner(myCall)) {
-      final who = from.toUpperCase();
-      final changed =
-          g.memberStatus[who] != GroupMemberStatus.joined || !g.activeMembers.contains(who);
-      g.memberStatus[who] = GroupMemberStatus.joined;
-      g.activeMembers.add(who);
-      if (!changed) return;
-      _saveChatGroups();
-      _log(LogLevel.info, '群聊', '${g.name}：${from} 确认加入');
-      _addGroupSystemMsg(g.id, '$from 加入了群聊');
-      onGroupEvent?.call(groupCall, '${from} 已加入群组');
-      loc.showGroupNotification('群聊·${g.name}', '$from 加入了群组');
-      _notify();
-    }
-  }
-
-  void _processDecline(String from, String groupCall) {
-    final g = chatGroups
-        .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
-        .firstOrNull;
-    if (g != null && g.isOwner(myCall)) {
-      g.memberStatus[from.toUpperCase()] = GroupMemberStatus.declined;
-      _saveChatGroups();
-      _log(LogLevel.info, '群聊', '${g.name}：${from} 拒绝加入');
-      _addGroupSystemMsg(g.id, '$from 拒绝了邀请');
-      onGroupEvent?.call(groupCall, '${from} 拒绝了邀请');
-      loc.showGroupNotification('群聊·${g.name}', '$from 拒绝了邀请');
-      _notify();
-    }
-  }
-
-  void _processMemberLeft(String from, String groupCall) {
-    final g = chatGroups
-        .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
-        .firstOrNull;
-    if (g != null && g.isOwner(myCall)) {
-      g.memberStatus[from.toUpperCase()] = GroupMemberStatus.left;
-      g.activeMembers.remove(from.toUpperCase());
-      _saveChatGroups();
-      _log(LogLevel.info, '群聊', '${g.name}：${from} 离开');
-      _addGroupSystemMsg(g.id, '$from 离开了群聊');
-      onGroupEvent?.call(groupCall, '${from} 已退出群组');
-      loc.showGroupNotification('群聊·${g.name}', '$from 已退出群组');
-      _notify();
-    }
-  }
-
-  void _processJoinReq(String from, String groupCall) {
-    final g = chatGroups
-        .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
-        .firstOrNull;
-    if (g != null && g.isOwner(myCall)) {
-      g.memberStatus.putIfAbsent(
-        from.toUpperCase(),
-        () => GroupMemberStatus.pending,
-      );
-      _saveChatGroups();
-      _log(LogLevel.info, '群聊', '${g.name}：${from} 申请加入');
-      _addGroupSystemMsg(g.id, '$from 申请加入群聊');
-      _notify();
-    }
-  }
 
   final Map<String, Map<String, String>> _pendingFmo = {};
 
@@ -10427,20 +10139,18 @@ class AppState extends ChangeNotifier {
 
   Future<void> flushForBackup() async {
     await persistNow();
-    await _saveMessagesNow();
+    await messagingCoordinator.saveMessagesNow();
     await _saveStationsNow();
-    await _saveChatGroupsNow();
+    await groupChatCoordinator.saveGroupsNow();
   }
 
   Future<void> reloadFromPrefs() async {
-    messages.clear();
-    chatGroups.clear();
+    messagingCoordinator.clearLoadedContent();
+    groupChatCoordinator.clearLoadedContent();
     stations.clear();
     _telemetry.clear();
-    _readAt.clear();
-    _groupReadAt.clear();
     await _loadPrefs();
-    _recalcUnread();
+    messagingCoordinator.recalcUnread();
     _bumpStationsVersion();
     _notify();
   }
@@ -10449,198 +10159,47 @@ class AppState extends ChangeNotifier {
     List<AprsMsg> messages,
     List<ChatGroup> groups,
     List<Station> stations,
-  ) {
-    final s = <String>{};
-    for (final m in messages) {
-      if (m.groupId != null) continue;
-      final isGroupCall = groups.any(
-        (g) =>
-            g.groupCall.toUpperCase() == m.to.toUpperCase() ||
-            g.groupCall.toUpperCase() == m.from.toUpperCase(),
-      );
-      if (isGroupCall) continue;
-      s.add(m.sent ? m.to : m.from);
-    }
-    for (final st in stations) {
-      if (st.favorite || st.manual) s.add(st.call);
-    }
-    return s.toList();
-  }
+  ) => MessagingCoordinator.partnersOf(messages, groups, stations);
 
-  void clearMessages() {
-    messages.clear();
-    unreadMessages = 0;
-    _readAt.clear();
-    _saveMessages();
-    _notify();
-  }
+  void clearMessages() => messagingCoordinator.clearMessages();
 
-  void _clearContactFlags(Set<String> targets) {
-    if (targets.isEmpty) return;
-    var touched = false;
-    for (final s in stations) {
-      if (targets.contains(s.call.toUpperCase()) && (s.favorite || s.manual)) {
-        s.favorite = false;
-        s.manual = false;
-        touched = true;
-      }
-    }
-    if (touched) {
-      _bumpStationsVersion();
-      _saveStations();
-    }
-  }
+  void deleteConversation(String call) =>
+      messagingCoordinator.deleteConversation(call);
 
-  void deleteConversation(String call) {
-    final target = call.trim().toUpperCase();
-    if (target.isEmpty) return;
-    messages.removeWhere((m) =>
-        m.from.toUpperCase() == target || m.to.toUpperCase() == target);
-    _readAt.remove(call);
-    _readAt.remove(target);
-    _clearContactFlags({target});
-    _recalcUnread();
-    _saveMessages();
-    _notify();
-    _log(LogLevel.info, '消息', '已删除与 $target 的聊天记录');
-  }
+  void clearGroupConversation(String groupId) =>
+      messagingCoordinator.clearGroupConversation(groupId);
 
-  void clearGroupConversation(String groupId) {
-    if (groupId.isEmpty) return;
-    messages.removeWhere((m) => m.groupId == groupId);
-    _groupReadAt.remove(groupId);
-    _recalcUnread();
-    _saveMessages();
-    _notify();
-    _log(LogLevel.info, '消息', '已清空群聊聊天记录');
-  }
+  void deleteConversations(
+    Iterable<String> calls,
+    Iterable<String> groupIds,
+  ) => messagingCoordinator.deleteConversations(calls, groupIds);
 
-  void deleteConversations(Iterable<String> calls, Iterable<String> groupIds) {
-    final cs = calls
-        .map((e) => e.trim().toUpperCase())
-        .where((e) => e.isNotEmpty)
-        .toSet();
-    final gs = groupIds.where((e) => e.isNotEmpty).toSet();
-    if (cs.isEmpty && gs.isEmpty) return;
-    messages.removeWhere((m) {
-      if (m.groupId != null) return gs.contains(m.groupId);
-      return cs.contains(m.from.toUpperCase()) ||
-          cs.contains(m.to.toUpperCase());
-    });
-    _readAt.removeWhere((k, _) => cs.contains(k.toUpperCase()));
-    for (final g in gs) {
-      _groupReadAt.remove(g);
-    }
-    _clearContactFlags(cs);
-    _recalcUnread();
-    _saveMessages();
-    _notify();
-    _log(
-      LogLevel.info,
-      '消息',
-      '已删除 ${cs.length} 个单聊、${gs.length} 个群聊的聊天记录',
-    );
-  }
+  static String normCall(String call) => MessagingCoordinator.normCall(call);
 
-  static String normCall(String call) => call.trim().toUpperCase();
+  static String convKeyOfMsg(AprsMsg m) =>
+      MessagingCoordinator.convKeyOfMsg(m);
 
-  static String convKeyOfMsg(AprsMsg m) => m.groupId != null
-      ? 'g:${m.groupId}'
-      : 'c:${normCall(m.from)}';
+  void setActiveConversation({String? call, String? groupId}) =>
+      messagingCoordinator.setActiveConversation(call: call, groupId: groupId);
 
-  String? _activeConvKey;
+  int conversationUnread(String call) =>
+      messagingCoordinator.conversationUnread(call);
 
-  void setActiveConversation({String? call, String? groupId}) {
-    final String? k;
-    if (groupId != null) {
-      k = 'g:$groupId';
-    } else if (call != null && call.trim().isNotEmpty) {
-      k = 'c:${normCall(call)}';
-    } else {
-      k = null;
-    }
-    if (k == _activeConvKey) return;
-    _activeConvKey = k;
-    _recalcUnread();
-  }
+  void markConversationRead(String call) =>
+      messagingCoordinator.markConversationRead(call);
 
-  int conversationUnread(String call) {
-    final key = normCall(call);
-    final readAt = _readAt[key];
-    int n = 0;
-    for (final m in messages) {
-      if (!m.sent && m.groupId == null && normCall(m.from) == key) {
-        if (readAt == null || m.time.isAfter(readAt)) n++;
-      }
-    }
-    return n;
-  }
+  int groupUnreadCount(String groupId) =>
+      messagingCoordinator.groupUnreadCount(groupId);
 
-  void markConversationRead(String call) {
-    _readAt[normCall(call)] = DateTime.now();
-    _recalcUnread();
-    _saveMessages();
-  }
-
-  int groupUnreadCount(String groupId) {
-    final readAt = _groupReadAt[groupId];
-    int n = 0;
-    for (final m in messages) {
-      if (!m.sent && !m.system && m.groupId == groupId) {
-        if (readAt == null || m.time.isAfter(readAt)) n++;
-      }
-    }
-    return n;
-  }
-
-  void markGroupRead(String groupId) {
-    _groupReadAt[groupId] = DateTime.now();
-    _recalcUnread();
-    _saveMessages();
-  }
+  void markGroupRead(String groupId) =>
+      messagingCoordinator.markGroupRead(groupId);
 
   @visibleForTesting
-  void recalcUnreadForTest() => _recalcUnread();
+  void recalcUnreadForTest() => messagingCoordinator.recalcUnreadForTest();
 
-  void _recalcUnread() {
-    int n = 0;
-    for (final m in messages) {
-      if (m.sent || m.system) continue;
-      if (_activeConvKey != null && convKeyOfMsg(m) == _activeConvKey) continue;
-      final readAt = m.groupId != null
-          ? _groupReadAt[m.groupId]
-          : _readAt[normCall(m.from)];
-      if (readAt == null || m.time.isAfter(readAt)) n++;
-    }
-    if (n != unreadMessages) {
-      unreadMessages = n;
-      _notify();
-    }
-  }
+  void clearUnread() => messagingCoordinator.clearUnread();
 
-  void clearUnread() {
-    if (unreadMessages == 0) return;
-    final now = DateTime.now();
-    for (final m in messages) {
-      if (!m.sent) {
-        if (m.groupId != null) {
-          _groupReadAt[m.groupId!] = now;
-        } else {
-          _readAt[normCall(m.from)] = now;
-        }
-      }
-    }
-    unreadMessages = 0;
-    _recalcUnread();
-    _notify();
-  }
-
-  void removeContact(String call) {
-    stations.removeWhere((s) => s.call == call);
-    _bumpStationsVersion();
-    _saveStations();
-    _notify();
-  }
+  void removeContact(String call) => messagingCoordinator.removeContact(call);
 
 
   List<Station> get myOtherSsidStations {
@@ -10655,160 +10214,58 @@ class AppState extends ChangeNotifier {
     return list.length > 12 ? list.sublist(0, 12) : list;
   }
 
-  bool sendSsidCommand(String call, SsidCmd cmd) {
-    final target = call.trim().toUpperCase();
-    if (target.isEmpty) return false;
-    if (!msgLinkUp) return false;
-    sendMessage(target, ssidCmdText(cmd), fromCall: myFullCall);
-    _log(LogLevel.info, '远程', '已向 $target 发送指令 ${ssidCmdCode(cmd)}');
-    return true;
-  }
+  bool sendSsidCommand(String call, SsidCmd cmd) =>
+      messagingCoordinator.sendSsidCommand(call, cmd);
 
-  void applySsidCommand(SsidCmd cmd) {
-    switch (cmd) {
-      case SsidCmd.activate:
-        unawaited(ensureLocationRunning());
-        sendBeacon();
-        _log(LogLevel.info, '远程', '收到激活指令');
-      case SsidCmd.beacon:
-        sendBeacon();
-        _log(LogLevel.info, '远程', '收到发信标指令');
-      case SsidCmd.stop:
-        setBeaconEnabled(false);
-        _log(LogLevel.info, '远程', '收到停止上报指令');
-    }
-    _notify();
-  }
+  void applySsidCommand(SsidCmd cmd) =>
+      messagingCoordinator.applySsidCommand(cmd);
 
-  bool _maybeSsidCommand(String src, String text) {
-    final cmd = parseSsidCommand(text);
-    if (cmd == null) return false;
-    final me = myFullCall.toUpperCase();
-    final from = src.trim().toUpperCase();
-    if (from == me) return false;
-    if (_baseCall(from) != _baseCall(me)) {
-      _log(LogLevel.warn, '远程', '忽略外人发来的指令：$from ${ssidCmdCode(cmd)}');
-      return false;
-    }
-    applySsidCommand(cmd);
-    return true;
-  }
+  bool get acceptOtherSsidMsgs => messagingCoordinator.acceptOtherSsidMsgs;
+  set acceptOtherSsidMsgs(bool v) =>
+      messagingCoordinator.acceptOtherSsidMsgs = v;
 
-  bool acceptOtherSsidMsgs = true;
+  void setAcceptOtherSsidMsgs(bool v) =>
+      messagingCoordinator.setAcceptOtherSsidMsgs(v);
 
-  void setAcceptOtherSsidMsgs(bool v) {
-    if (acceptOtherSsidMsgs == v) return;
-    acceptOtherSsidMsgs = v;
-    persist();
-    _notify();
-  }
+  String? get msgSendAs => messagingCoordinator.msgSendAs;
+  set msgSendAs(String? v) => messagingCoordinator.msgSendAs = v;
 
-  String? msgSendAs;
+  void setMsgSendAs(String? call) => messagingCoordinator.setMsgSendAs(call);
 
-  void setMsgSendAs(String? call) {
-    final v = (call == null || call.trim().isEmpty)
-        ? null
-        : call.trim().toUpperCase();
-    if (v == msgSendAs) return;
-    msgSendAs = v;
-    _notify();
-  }
+  String get msgSendCall => messagingCoordinator.msgSendCall;
 
-  String get msgSendCall => dataSourceMsg == srcK10 ? myFullCall : (msgSendAs ?? myFullCall);
+  bool get msgResend => messagingCoordinator.msgResend;
+  set msgResend(bool v) => messagingCoordinator.msgResend = v;
 
-  bool msgResend = true;
+  static const msgResendGapChoices = MessagingCoordinator.msgResendGapChoices;
 
-  static const msgResendGapChoices = [15, 30, 60, 120];
+  int get msgResendGapSec => messagingCoordinator.msgResendGapSec;
+  set msgResendGapSec(int v) => messagingCoordinator.msgResendGapSec = v;
 
-  int msgResendGapSec = 30;
+  static const msgResendTimesChoices = MessagingCoordinator.msgResendTimesChoices;
 
-  static const msgResendTimesChoices = [1, 2, 3, 5];
+  int get msgResendTimes => messagingCoordinator.msgResendTimes;
+  set msgResendTimes(int v) => messagingCoordinator.msgResendTimes = v;
 
-  int msgResendTimes = 2;
+  void setMsgResend(bool v) => messagingCoordinator.setMsgResend(v);
 
-  final Map<String, MsgResend> _msgResend = {};
+  void setMsgResendGap(int sec) => messagingCoordinator.setMsgResendGap(sec);
 
-  final Set<String> _msgResendStopped = {};
+  void setMsgResendTimes(int n) => messagingCoordinator.setMsgResendTimes(n);
 
-  void setMsgResend(bool v) {
-    if (msgResend == v) return;
-    msgResend = v;
-    if (!v) {
-      _msgResend.clear();
-      _msgResendStopped.clear();
-    }
-    persist();
-    _notify();
-  }
+  MsgResend? msgResendOf(String? id) => messagingCoordinator.msgResendOf(id);
 
-  void setMsgResendGap(int sec) {
-    final v = msgResendGapChoices.contains(sec) ? sec : 30;
-    if (msgResendGapSec == v) return;
-    msgResendGapSec = v;
-    persist();
-    _notify();
-  }
+  int? msgResendInSec(String? id) =>
+      messagingCoordinator.msgResendInSec(id);
 
-  void setMsgResendTimes(int n) {
-    final v = msgResendTimesChoices.contains(n) ? n : 2;
-    if (msgResendTimes == v) return;
-    msgResendTimes = v;
-    persist();
-    _notify();
-  }
+  bool msgResendCounting(AprsMsg m) =>
+      messagingCoordinator.msgResendCounting(m);
 
-  MsgResend? msgResendOf(String? id) =>
-      id == null ? null : _msgResend[id];
-
-  int? msgResendInSec(String? id) {
-    final t = msgResendOf(id);
-    if (t == null) return null;
-    final left = t.dueAt.difference(DateTime.now()).inSeconds;
-    return left < 0 ? 0 : left;
-  }
-
-  bool msgResendCounting(AprsMsg m) => msgResendOf(m.id) != null;
-
-  bool cancelMsgResend(AprsMsg m) {
-    final id = m.id;
-    if (id == null || id.isEmpty) return false;
-    final had = _msgResend.remove(id) != null;
-    _msgResendStopped.add(id);
-    if (had) {
-      _log(LogLevel.info, '消息', '取消发给 ${m.to} 的重发（编号 $id）');
-    }
-    _notify();
-    return had;
-  }
+  bool cancelMsgResend(AprsMsg m) =>
+      messagingCoordinator.cancelMsgResend(m);
 
   bool msgResendCancelled(AprsMsg m) =>
-      m.sent &&
-      !m.acked &&
-      m.groupId == null &&
-      m.id != null &&
-      _msgResendStopped.contains(m.id) &&
-      _msgResend[m.id] == null;
-
-  void _armMsgResend(String id, String raw, String to) {
-    if (dataSourceMsg == srcK10 || !msgResend) return;
-    _msgResendStopped.remove(id);
-    _msgResend[id] = MsgResend(
-      id,
-      raw,
-      to,
-      DateTime.now().add(Duration(seconds: msgResendGapSec)),
-    );
-  }
-
-  void _noteMsgTries(String id) {
-    for (final m in messages) {
-      if (m.id == id && m.sent) {
-        m.tries += 1;
-        break;
-      }
-    }
-    _saveMessages();
-  }
+      messagingCoordinator.msgResendCancelled(m);
 
   void _tickRig() {
     if (_disposed || kIsWeb) return;
@@ -10832,619 +10289,88 @@ class AppState extends ChangeNotifier {
     unawaited(_refreshRig());
   }
 
-  void _tickMsgResend(DateTime now) {
-    if (_msgResend.isEmpty) return;
-    var changed = false;
-    var counting = false;
-    for (final t in _msgResend.values.toList()) {
-      if (now.difference(t.startedAt) > const Duration(minutes: 15)) {
-        _msgResend.remove(t.id);
-        _log(LogLevel.warn, '消息',
-            '等了 15 分钟没能重发 ${t.to} 这一条，放弃（编号 ${t.id}）');
-        changed = true;
-        continue;
-      }
-      if (now.isBefore(t.dueAt)) {
-        if (msgLinkUp) counting = true;
-        continue;
-      }
-      if (t.tries >= msgResendTimes) {
-        _msgResend.remove(t.id);
-        _log(LogLevel.warn, '消息',
-            '重发 ${t.tries} 次仍未收到 ${t.to} 的回执（编号 ${t.id}）');
-        changed = true;
-        continue;
-      }
-      if (!msgLinkUp) {
-        t.dueAt = now.add(const Duration(seconds: 2));
-        continue;
-      }
-      _sendRawMsg(t.raw);
-      t.tries += 1;
-      t.dueAt = now.add(Duration(seconds: msgResendGapSec));
-      _noteMsgTries(t.id);
-      _log(LogLevel.info, '消息',
-          '${t.to} 没有回执，第 ${t.tries} 次重发（编号 ${t.id}）');
-      changed = true;
-      counting = true;
-    }
-    if (changed || counting) _notify();
-  }
-
   bool msgResendGaveUp(AprsMsg m) =>
-      m.sent &&
-      !m.acked &&
-      m.groupId == null &&
-      m.tries > 0 &&
-      _msgResend[m.id] == null;
+      messagingCoordinator.msgResendGaveUp(m);
 
-  String? _frameFor(AprsMsg m) {
-    final id = m.id;
-    if (id == null || id.isEmpty) return null;
-    var text = m.sentAs ?? m.text;
-    if (m.type == 'location' && m.lat != null && m.lng != null) {
-      final station = (m.stationCall ?? '').trim().toUpperCase();
-      text = StrategyProto.encodeLocation(
-        StrategyProto.makeId(myCall, 0),
-        m.lat!,
-        m.lng!,
-        label: station.isEmpty ? '' : 'S:$station',
-      );
-    }
-    return AprsFmt.message(m.from, m.to, text, id, path: txPathMsg);
-  }
-
-  bool resendMessage(AprsMsg m) {
-    if (!m.sent || m.acked || m.groupId != null) return false;
-    if (!msgLinkUp) return false;
-    final raw = _frameFor(m);
-    if (raw == null) return false;
-    if (dataSourceMsg == srcK10) {
-      if (_sendRawMsg(raw, onK10Result: (ok) => _noteK10MessageTx(m, ok)) != null) {
-        return false;
-      }
-      m.k10Tx = K10MessageTx.queued;
-      _saveMessages();
-      _notify();
-      return true;
-    }
-    if (m.k10Tx != null) return false;
-    _sendRawMsg(raw);
-    m.tries = 0;
-    _msgResendStopped.remove(m.id);
-    if (msgResend && m.id != null) {
-      _msgResend[m.id!] = MsgResend(
-        m.id!,
-        raw,
-        m.to,
-        DateTime.now().add(Duration(seconds: msgResendGapSec)),
-      );
-    }
-    _saveMessages();
-    _log(LogLevel.info, '消息', '手动重发给 ${m.to}（编号 ${m.id}）');
-    _notify();
-    return true;
-  }
+  bool resendMessage(AprsMsg m) => messagingCoordinator.resendMessage(m);
 
   @visibleForTesting
-  void debugTickMsgResend(DateTime now) => _tickMsgResend(now);
-
-  void _noteK10MessageTx(AprsMsg message, bool accepted) {
-    message.k10Tx = accepted ? K10MessageTx.accepted : K10MessageTx.unconfirmed;
-    _saveMessages();
-    _notify();
-  }
-
-  String? _k10MessageId() {
-    const idSpace = 100000;
-    final used = {
-      for (final message in messages)
-        if (message.sent && message.id != null) message.id!,
-    };
-    final start = DateTime.now().millisecondsSinceEpoch % idSpace;
-    for (var offset = 0; offset < idSpace && offset <= used.length; offset++) {
-      final id = ((start + offset) % idSpace).toString().padLeft(5, '0');
-      if (!used.contains(id)) return id;
-    }
-    return null;
-  }
+  void debugTickMsgResend(DateTime now) =>
+      messagingCoordinator.tickMsgResend(now);
 
   String? sendMessage(String to, String text,
-      {String? sentAs, String? fromCall}) {
-    if (text.trim().isEmpty) return 'bad-format';
-    for (final g in chatGroups) {
-      if (g.groupCall.toUpperCase() == to.toUpperCase()) {
-        sendGroupMessage(g.groupCall, text, groupId: g.id);
-        return null;
-      }
-    }
-    final from = fromCall ?? msgSendCall;
-    final wire = (sentAs ?? text).trim();
-    final k10Queued = dataSourceMsg == srcK10;
-    if (k10Queued) {
-      to = to.trim().toUpperCase();
-      if (!RfRelay.validCall(to) || wire.contains('{')) return 'bad-format';
-      if (utf8.encode(wire).length > k10MessageByteLimit) return 'too-long';
-    }
-    if (usingRfMsg && wire.length > tncMaxMsgLen) {
-      _log(LogLevel.warn, '消息',
-          '射频模式下单条消息限 $tncMaxMsgLen 字符，已中止发送（${wire.length} 字符）');
-      _notify();
-      return 'too-long';
-    }
-    final id = k10Queued ? _k10MessageId() : AprsFmt.randId();
-    if (id == null) return 'busy';
-    final raw = AprsFmt.message(from, to, wire, id, path: txPathMsg);
-    final message = AprsMsg(from, to, text.trim(), DateTime.now(),
-        sent: true, id: id, sentAs: sentAs == null ? null : wire,
-        k10Tx: k10Queued ? K10MessageTx.queued : null);
-    if (k10Queued) {
-      final error = _sendRawMsg(raw, onK10Result: (accepted) {
-        _noteK10MessageTx(message, accepted);
-        if (accepted) AchievementCenter.instance.bump('sendMsg');
-      });
-      if (error != null) return error;
-    }
-    messages.insert(0, message);
-    _saveMessages();
-    if (k10Queued) {
-      _notify();
-      return null;
-    }
-    packetsTx++;
-    AchievementCenter.instance.bump('sendMsg');
-    if (msgLinkUp) {
-      _sendRawMsg(raw);
-      _lastTx = DateTime.now();
-      _armMsgResend(id, raw, to);
-    }
-    _log(LogLevel.info, '消息', '发送给 $to：$text');
-    _pushPacket(
-      Packet(
-        raw,
-        from,
-        'APRS',
-        'message',
-        DateTime.now(),
-        source: dataSourceMsg,
-        info: '发给 $to：$text',
-      ),
-    );
-    _notify();
-    return null;
-  }
+          {String? sentAs, String? fromCall}) =>
+      messagingCoordinator.sendMessage(to, text,
+          sentAs: sentAs, fromCall: fromCall);
 
+  bool sendLocation(String to, double lat, double lng, {String? asStation}) =>
+      messagingCoordinator.sendLocation(to, lat, lng, asStation: asStation);
 
-  bool sendLocation(String to, double lat, double lng, {String? asStation}) {
-    final target = to.trim().toUpperCase();
-    if (target.isEmpty) return false;
-    if (!StrategyProto.validLocation(
-        StrategyFrame(op: 'Q', lat: lat, lng: lng))) {
-      _log(LogLevel.warn, '消息', '位置点坐标非法（$lat,$lng），已中止');
-      return false;
-    }
-    final station = (asStation ?? '').trim().toUpperCase();
-    final label = station.isEmpty ? '' : 'S:$station';
-    final frame = StrategyProto.encodeLocation(
-      StrategyProto.makeId(myCall, 0),
-      lat,
-      lng,
-      label: label,
-    );
-    final id = AprsFmt.randId();
-    final raw = AprsFmt.message(myFullCall, target, frame, id, path: txPathMsg);
-    final k10Queued = dataSourceMsg == srcK10;
-    if (k10Queued && _sendRawMsg(raw) != null) return false;
-    messages.insert(
-      0,
-      AprsMsg(
-        myFullCall,
-        target,
-        station.isEmpty ? l10n.msgLocation : station,
-        DateTime.now(),
-        sent: true,
-        id: id,
-        type: 'location',
-        lat: lat,
-        lng: lng,
-        stationCall: station.isEmpty ? null : station,
-      ),
-    );
-    if (messages.length > 500) messages.removeLast();
-    _saveMessages();
-    if (!k10Queued) packetsTx++;
-    AchievementCenter.instance.bump('sendMsg');
-    if (!k10Queued && msgLinkUp) {
-      _sendRawMsg(raw);
-      _lastTx = DateTime.now();
-      _armMsgResend(id, raw, target);
-    }
-    _log(LogLevel.info, '消息', '发送位置点给 $target：${frame}');
-    _pushPacket(
-      Packet(raw, myFullCall, 'APRS', 'message', DateTime.now(),
-          source: dataSourceMsg, info: '发给 $target 位置点：${frame}'),
-    );
-    _notify();
-    return true;
-  }
-
-  void _ingestPrivateLocation(String src, StrategyFrame frame) {
-    final st = _stationFromLabel(frame.label);
-    messages.insert(
-      0,
-      AprsMsg(
-        src,
-        myFullCall,
-        st ?? l10n.msgLocation,
-        DateTime.now(),
-        type: 'location',
-        lat: frame.lat,
-        lng: frame.lng,
-        stationCall: st,
-      ),
-    );
-    if (messages.length > 500) messages.removeLast();
-    _recalcUnread();
-    _saveMessages();
-    AchievementCenter.instance.bump('receiveMsg');
-    _emitNewMessage(src, l10n.msgLocation, null);
-    _notify();
-  }
-
-  static String? _stationFromLabel(String label) {
-    final t = label.trim().toUpperCase();
-    if (!t.startsWith('S:')) return null;
-    final call = t.substring(2).trim();
-    return AppState.isValidCallsign(call) ? call : null;
-  }
-
-  int sendGroupMessage(String groupCall, String text, {String? groupId}) {
-    if (text.trim().isEmpty || groupCall.isEmpty) return 0;
-    final id = AprsFmt.randId();
-    final raw = AprsFmt.messageNoAck(
-        myFullCall, groupCall, text.trim(), id, path: txPathMsg);
-    final k10Queued = dataSourceMsg == srcK10;
-    if (k10Queued && _sendRawMsg(raw) != null) return 0;
-    AchievementCenter.instance.bump('sendMsg');
-    messages.insert(
-      0,
-      AprsMsg(
-        myFullCall,
+  int sendGroupMessage(String groupCall, String text, {String? groupId}) =>
+      groupChatCoordinator.sendGroupMessage(
         groupCall,
-        text.trim(),
-        DateTime.now(),
-        sent: true,
-        id: id,
+        text,
         groupId: groupId,
-      ),
-    );
-    _saveMessages();
-    if (!k10Queued) packetsTx++;
-    if (!k10Queued && msgLinkUp) {
-      _sendRawMsg(raw);
-      _lastTx = DateTime.now();
-    }
-    _log(LogLevel.info, '群发', '发送到 $groupCall：$text');
-    _pushPacket(
-      Packet(
-        raw,
-        myFullCall,
-        'APRS',
-        'message',
-        DateTime.now(),
-        source: dataSourceMsg,
-        info: '群发到 $groupCall：$text',
-      ),
-    );
-    _notify();
-    return 1;
-  }
+      );
 
   ChatGroup createGroup(
     String name,
     Set<String> members, {
     String? groupCall,
     String? owner,
-  }) {
-    final gc = groupCall ?? _generateGroupCall(owner ?? myCall);
-    final g = ChatGroup(
-      id: 'grp_${DateTime.now().millisecondsSinceEpoch}',
-      name: name,
-      groupCall: gc,
-      owner: owner ?? myCall,
-    );
-    g.memberStatus[g.owner.toUpperCase()] = GroupMemberStatus.joined;
-    for (final m in members) {
-      final who = m.toUpperCase();
-      if (who == g.owner.toUpperCase()) continue;
-      g.memberStatus[who] = GroupMemberStatus.pending;
-    }
-    chatGroups.add(g);
-    _saveChatGroups();
-    AchievementCenter.instance.bump('gather');
-    _log(LogLevel.info, '群聊', '创建群组 ${g.name} ($gc)');
-    _notify();
-    return g;
-  }
+  }) =>
+      groupChatCoordinator.createGroup(
+        name,
+        members,
+        groupCall: groupCall,
+        owner: owner,
+      );
 
-  String _generateGroupCall(String ownerCall) {
-    final base = ownerCall.replaceAll(_baseSuffixRe, '');
-    int maxIdx = 0;
-    for (final g in chatGroups) {
-      if (g.owner.toUpperCase() == ownerCall.toUpperCase()) {
-        final m = _groupSsidRe.firstMatch(g.groupCall);
-        if (m != null) {
-          final idx = int.tryParse(m.group(1)!) ?? 0;
-          if (idx > maxIdx) maxIdx = idx;
-        }
-      }
-    }
-    final nextIdx = maxIdx + 1;
-    final call = '$base-G$nextIdx';
-    return call.length > 9 ? call.substring(0, 9) : call;
-  }
+  void sendInvite(String groupCall, String memberCall, String groupName) =>
+      groupChatCoordinator.sendInvite(groupCall, memberCall, groupName);
 
-  void sendInvite(String groupCall, String memberCall, String groupName) {
-    final raw = AprsFmt.message(
-      myFullCall,
-      memberCall,
-      'INVITE $groupCall $groupName',
-      AprsFmt.randId(),
-      path: txPathMsg,
-    );
-    _trySend(raw);
-    _log(LogLevel.info, '群聊', '发送邀请给 $memberCall：$groupCall $groupName');
-  }
+  void sendJoinConfirm(String ownerCall, String groupCall) =>
+      groupChatCoordinator.sendJoinConfirm(ownerCall, groupCall);
 
-  void sendJoinConfirm(String ownerCall, String groupCall) {
-    final raw = AprsFmt.message(
-      myFullCall,
-      ownerCall,
-      'JOIN_CONFIRM $groupCall',
-      AprsFmt.randId(),
-      path: txPathMsg,
-    );
-    _trySend(raw);
-    final g = chatGroups
-        .where((x) => x.groupCall.toUpperCase() == groupCall.toUpperCase())
-        .firstOrNull;
-    if (g != null) {
-      g.memberStatus[myCall.toUpperCase()] = GroupMemberStatus.joined;
-      _saveChatGroups();
-      _addGroupSystemMsg(g.id, l10n.grpSysJoined(myCall.toUpperCase()));
-      _notify();
-    }
-    _log(LogLevel.info, '群聊', '确认加入 $groupCall');
-  }
+  void sendLeave(String ownerCall, String groupCall) =>
+      groupChatCoordinator.sendLeave(ownerCall, groupCall);
 
-  void sendLeave(String ownerCall, String groupCall) {
-    final raw = AprsFmt.message(
-      myFullCall,
-      ownerCall,
-      'LEFT $groupCall',
-      AprsFmt.randId(),
-      path: txPathMsg,
-    );
-    _trySend(raw);
-    final g = chatGroups
-        .where((x) => x.groupCall.toUpperCase() == groupCall.toUpperCase())
-        .firstOrNull;
-    if (g != null) {
-      g.memberStatus[myCall.toUpperCase()] = GroupMemberStatus.left;
-      g.activeMembers.remove(myCall.toUpperCase());
-      _saveChatGroups();
-      _addGroupSystemMsg(g.id, l10n.grpSysLeft(myCall.toUpperCase()));
-      _notify();
-    }
-    _log(LogLevel.info, '群聊', '离开 $groupCall');
-  }
+  void updateGroup(
+    String groupId, {
+    String? name,
+    Set<String>? members,
+    Set<String>? remove,
+  }) =>
+      groupChatCoordinator.updateGroup(
+        groupId,
+        name: name,
+        members: members,
+        remove: remove,
+      );
 
-  void _trySend(String raw) {
-    if (dataSourceMsg == srcK10) {
-      _sendRawMsg(raw);
-      return;
-    }
-    if (msgLinkUp) {
-      _sendRawMsg(raw);
-      _lastTx = DateTime.now();
-      packetsTx++;
-    } else {
-      _pendingTx.add(raw);
-      _log(LogLevel.debug, '消息', '未连接，加入待发队列');
-    }
-  }
+  ChatGroup? findGroup(String query) => groupChatCoordinator.findGroup(query);
 
-  void _flushPendingTx() {
-    if (_pendingTx.isEmpty || dataSourceMsg == srcK10) return;
-    final list = List<String>.from(_pendingTx);
-    _pendingTx.clear();
-    for (final raw in list) {
-      _sendRawMsg(raw);
-      _lastTx = DateTime.now();
-      packetsTx++;
-    }
-    _log(LogLevel.info, '消息', '补发 ${list.length} 条待发消息');
-    _notify();
-  }
+  String? setMyGroupMembership(String groupId, bool joined) =>
+      groupChatCoordinator.setMyGroupMembership(groupId, joined);
 
-  void updateGroup(String groupId,
-      {String? name, Set<String>? members, Set<String>? remove}) {
-    final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
-    if (g == null) return;
-    if (name != null) g.name = name;
-    if (members != null) {
-      for (final m in members) {
-        g.memberStatus.putIfAbsent(
-          m.toUpperCase(),
-          () => GroupMemberStatus.pending,
-        );
-      }
-    }
-    if (remove != null) {
-      for (final m in remove) {
-        final who = m.toUpperCase();
-        g.memberStatus.remove(who);
-        g.activeMembers.remove(who);
-      }
-    }
-    _saveChatGroups();
-    _notify();
-  }
-
-  ChatGroup? findGroup(String query) {
-    final q = query.trim().toUpperCase();
-    if (q.isEmpty) return null;
-    return chatGroups
-        .where((g) =>
-            g.groupCall.toUpperCase() == q || g.name.toUpperCase() == q)
-        .firstOrNull;
-  }
-
-  String? setMyGroupMembership(String groupId, bool joined) {
-    final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
-    if (g == null) return null;
-    final me = myCall.toUpperCase();
-    if (joined) {
-      g.memberStatus[me] = GroupMemberStatus.joined;
-      g.activeMembers.add(me);
-    } else {
-      g.memberStatus[me] = GroupMemberStatus.left;
-      g.activeMembers.remove(me);
-    }
-    _saveChatGroups();
-    _notify();
-    return g.name;
-  }
-
-  void deleteGroup(String groupId) {
-    chatGroups.removeWhere((g) => g.id == groupId);
-    _saveChatGroups();
-    _notify();
-  }
+  void deleteGroup(String groupId) =>
+      groupChatCoordinator.deleteGroup(groupId);
 
   String _lastFilter = '';
 
-  void _saveChatGroups() {
-    unawaited(_saveChatGroupsNow());
-    if (connected) {
-      final newFilter = filterString;
-      if (_lastFilter != newFilter) {
-        aprs.filter = newFilter;
-        _log(LogLevel.info, '连接', '群组变更，更新过滤器: $newFilter');
-        reconnect();
-      }
-    }
-  }
-
-  Future<void> _saveChatGroupsNow() async {
-    try {
-      await preferencesDao.ensureReady();
-      final p = preferencesDao;
-      final json = jsonEncode(chatGroups.map((g) => g.toJson()).toList());
-      await p.setString('chatGroups', json);
-    } catch (_) {}
-  }
+  void saveGroupNow() => groupChatCoordinator.saveGroupNow();
 
 
-  List<StrategyItem> strategyOf(String groupCall) => strategyItems.values
-      .where((e) => e.groupCall == groupCall.toUpperCase())
-      .toList()
-    ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+  List<StrategyItem> strategyOf(String groupCall) =>
+      strategyCoordinator.strategyOf(groupCall);
 
-  List<StrategyItem> get allStrategy =>
-      strategyItems.values.toList()
-        ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+  List<StrategyItem> get allStrategy => strategyCoordinator.allStrategy;
 
-  String _strategyKindLabel(StrategyKind k) => switch (k) {
-    StrategyKind.point => l10n.strategyAddPoint,
-    StrategyKind.line => l10n.strategyAddLine,
-    StrategyKind.circle => l10n.strategyAddCircle,
-    StrategyKind.rally => l10n.strategyAddRally,
-  };
-
-  void _strategyNotice(
-    String groupId,
-    String owner,
-    StrategyKind? kind, {
-    String action = 'add',
-  }) {
-    final String text;
-    if (action == 'clear') {
-      text = l10n.strategyClearedMsg(owner);
-    } else {
-      final k = _strategyKindLabel(kind ?? StrategyKind.point);
-      text = switch (action) {
-        'delete' => l10n.strategyDeletedItem(owner, k),
-        'update' => l10n.strategyUpdatedItem(owner, k),
-        _ => l10n.strategySharedItem(owner, k),
-      };
-    }
-    _addGroupSystemMsg(groupId, text, type: 'strategy');
-  }
-
-  List<Station> strategyTeammates(ChatGroup g) {
-    final out = <Station>[];
-    final seen = <String>{};
-    final me = _baseCall(myCall);
-    for (final member in {...g.allMemberCalls, ...g.activeMembers}) {
-      final mb = _baseCall(member);
-      if (mb == me) continue;
-      for (final s in stations) {
-        if (s.baseCall.toUpperCase() != mb) continue;
-        if (s.lat == 0 && s.lng == 0) continue;
-        if (!seen.add(s.call)) continue;
-        out.add(s);
-      }
-    }
-    return out;
-  }
-
-  ChatGroup? _groupByCall(String groupCall) => chatGroups
-      .where((g) => g.groupCall.toUpperCase() == groupCall.toUpperCase())
-      .firstOrNull;
+  List<Station> strategyTeammates(ChatGroup g) =>
+      strategyCoordinator.strategyTeammates(g);
 
   static String _baseCall(String call) =>
       call.toUpperCase().replaceAll(_baseSuffixRe, '');
-
-  String _nextStrategyId(String groupCall) {
-    final gc = groupCall.toUpperCase();
-    var seq = (_strategySeq[gc] ?? 0) + 1;
-    while (strategyItems.containsKey('$gc|${StrategyProto.makeId(myCall, seq)}')) {
-      seq++;
-    }
-    _strategySeq[gc] = seq;
-    return StrategyProto.makeId(myCall, seq);
-  }
-
-  bool _sendStrategyFrame(String groupCall, String frame) {
-    if (frame.isEmpty || groupCall.isEmpty) return false;
-    final gc = groupCall.toUpperCase();
-    if (frame.length > StrategyProto.maxFrameLen) {
-      _log(LogLevel.warn, '策略地图', '单帧超长（${frame.length}），已中止');
-      return false;
-    }
-    final id = AprsFmt.randId();
-    final raw = usingRfMsg
-        ? AprsFmt.message(myFullCall, gc, frame, id, path: txPathMsg)
-        : AprsFmt.messageNoAck(myFullCall, gc, frame, id, path: txPathMsg);
-    _trySend(raw);
-    if (usingRfMsg) {
-      _strategyAckWait[id] = (DateTime.now(), frame, gc);
-      _pruneStrategyAckWait();
-    }
-    _log(LogLevel.info, '策略地图',
-        '发送到 $groupCall（${usingRfMsg ? '射频' : '网络'}）：$frame');
-    _pushPacket(
-      Packet(raw, myFullCall, 'APRS', 'message', DateTime.now(),
-          source: dataSourceMsg, info: '策略地图 → $groupCall：$frame'),
-    );
-    return true;
-  }
-
-  void _pruneStrategyAckWait() {
-    final cut = DateTime.now().subtract(_ackWindow);
-    _strategyAckWait.removeWhere((_, v) => v.$1.isBefore(cut));
-  }
 
   bool putStrategy(
     String groupCall,
@@ -11456,268 +10382,30 @@ class AppState extends ChangeNotifier {
     List<(double, double)> path = const [],
     String label = '',
     int colorIndex = -1,
-  }) {
-    final gc = groupCall.toUpperCase();
-    if (_groupByCall(gc) == null) return false;
-    final eid = id.isEmpty ? _nextStrategyId(gc) : id;
-    final prev = strategyItems['$gc|$eid'];
-    final item = StrategyItem(
-      id: eid,
-      kind: kind,
-      owner: _baseCall(myCall),
-      groupCall: gc,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-      lat: lat,
-      lng: lng,
-      radiusM: radiusM,
-      path: path,
-      label: label,
-      colorIndex: colorIndex >= 0 ? colorIndex : (prev?.colorIndex ?? -1),
-    );
-    strategyItems[item.key] = item;
-    unawaited(_saveStrategyNow());
-    final frames = StrategyProto.encode(item);
-    if (frames.isEmpty) {
-      _log(LogLevel.warn, '策略地图', '元素过长，未发送（$eid）');
-      _notify();
-      return false;
-    }
-    var ok = true;
-    for (final f in frames) {
-      ok = _sendStrategyFrame(gc, f) && ok;
-    }
-    final g = _groupByCall(gc);
-    if (g != null && (id.isEmpty || !_sameStrategyContent(prev, item))) {
-      _strategyNotice(g.id, _baseCall(myCall), kind,
-          action: id.isEmpty ? 'add' : 'update');
-    }
-    _notify();
-    return ok;
-  }
-
-  void deleteStrategy(String groupCall, String id) {
-    final gc = groupCall.toUpperCase();
-    final key = '$gc|$id';
-    final it = strategyItems[key];
-    if (it == null) return;
-    strategyItems.remove(key);
-    unawaited(_saveStrategyNow());
-    _sendStrategyFrame(gc, '\$M${StrategyProto.version} D $id');
-    final g = _groupByCall(gc);
-    if (g != null) {
-      _strategyNotice(g.id, _baseCall(myCall), it.kind, action: 'delete');
-    }
-    _notify();
-  }
-
-  void requestStrategySnapshot(String groupCall) {
-    _sendStrategyFrame(
-      groupCall.toUpperCase(),
-      '\$M${StrategyProto.version} S',
-    );
-  }
-
-  void clearStrategy(String groupCall) {
-    final gc = groupCall.toUpperCase();
-    strategyItems.removeWhere((k, v) => v.groupCall == gc);
-    _lineParts.removeWhere((k, _) => k.startsWith('$gc|'));
-    unawaited(_saveStrategyNow());
-    _sendStrategyFrame(gc, '\$M${StrategyProto.version} X');
-    final g = _groupByCall(gc);
-    if (g != null) {
-      _strategyNotice(g.id, _baseCall(myCall), null, action: 'clear');
-    }
-    _notify();
-  }
-
-  int retryStrategy(String groupCall, {bool all = false}) {
-    final gc = groupCall.toUpperCase();
-    if (_groupByCall(gc) == null) return 0;
-    final frames = <String>[];
-    if (all) {
-      for (final it in strategyOf(gc)) {
-        frames.addAll(StrategyProto.encode(it));
-      }
-      frames.add('\$M${StrategyProto.version} S');
-    } else {
-      for (final v in _strategyAckWait.values) {
-        if (v.$3 == gc) frames.add(v.$2);
-      }
-    }
-    var n = 0;
-    for (final f in frames) {
-      if (_sendStrategyFrame(gc, f)) n++;
-    }
-    _log(LogLevel.info, '策略地图', '重发 $n 帧到 $gc');
-    _notify();
-    return n;
-  }
-
-  void _replySnapshot(String groupCall) {
-    final gc = groupCall.toUpperCase();
-    for (final it in strategyOf(gc)) {
-      if (it.owner != _baseCall(myCall)) continue;
-      for (final f in StrategyProto.encode(it)) {
-        _sendStrategyFrame(gc, f);
-      }
-    }
-  }
-
-  void _ingestStrategy(String src, String groupId, StrategyFrame frame) {
-    final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
-    if (g == null) return;
-    final gc = g.groupCall.toUpperCase();
-    final key = '$gc|${frame.id}';
-    final now = DateTime.now().millisecondsSinceEpoch;
-
-    switch (frame.op) {
-      case 'X':
-        if (strategyItems.values.any((v) => v.groupCall == gc)) {
-          strategyItems.removeWhere((k, v) => v.groupCall == gc);
-          _lineParts.removeWhere((k, _) => k.startsWith('$gc|'));
-          _log(LogLevel.info, '策略地图', '$gc 图层被 ${src.toUpperCase()} 清空');
-          unawaited(_saveStrategyNow());
-          _strategyNotice(g.id, _baseCall(src), null, action: 'clear');
-        }
-        _notify();
-        return;
-      case 'S':
-        _replySnapshot(gc);
-        _log(LogLevel.info, '策略地图', '${src.toUpperCase()} 请求快照，已重播本群元素');
-        return;
-      case 'D':
-        final removed = strategyItems.remove(key);
-        if (removed != null) {
-          _lineParts.remove(key);
-          unawaited(_saveStrategyNow());
-          _strategyNotice(g.id, _baseCall(src), removed.kind,
-              action: 'delete');
-          _notify();
-        }
-        return;
-      case 'P':
-      case 'R':
-      case 'C':
-        final kind = frame.kind!;
-        final radius = kind == StrategyKind.circle ? frame.radiusM : 0;
-        _upsertStrategy(
-          StrategyItem(
-            id: frame.id,
-            kind: kind,
-            owner: _baseCall(src),
-            groupCall: gc,
-            updatedAt: now,
-            lat: frame.lat,
-            lng: frame.lng,
-            radiusM: radius,
-            label: frame.label,
-            colorIndex: frame.colorIndex,
-          ),
-          notifyChat: true,
-        );
-        return;
-      case 'L':
-        _ingestLine(src, gc, frame, now);
-        return;
-    }
-  }
-
-  void _ingestLine(String src, String gc, StrategyFrame frame, int now) {
-    final key = '$gc|${frame.id}';
-    if (frame.partTotal <= 1) {
-      _upsertStrategy(StrategyItem(
-        id: frame.id,
-        kind: StrategyKind.line,
-        owner: _baseCall(src),
-        groupCall: gc,
-        updatedAt: now,
-        lat: frame.path.first.$1,
-        lng: frame.path.first.$2,
-        path: frame.path,
-        label: frame.label,
-        colorIndex: frame.colorIndex,
-      ), notifyChat: true);
-      return;
-    }
-    final parts = _lineParts.putIfAbsent(key, () => {});
-    parts[frame.partIndex] = frame.path;
-    if (frame.colorIndex >= 0) _linePartsColor[key] = frame.colorIndex;
-    if (parts.length < frame.partTotal) return;
-    final merged = <(double, double)>[];
-    for (var i = 1; i <= frame.partTotal; i++) {
-      final seg = parts[i];
-      if (seg == null) return;
-      merged.addAll(seg);
-    }
-    _lineParts.remove(key);
-    final ci = _linePartsColor.remove(key) ?? -1;
-    _upsertStrategy(StrategyItem(
-      id: frame.id,
-      kind: StrategyKind.line,
-      owner: _baseCall(src),
-      groupCall: gc,
-      updatedAt: now,
-      lat: merged.first.$1,
-      lng: merged.first.$2,
-      path: merged,
-      colorIndex: ci,
-    ), notifyChat: true);
-  }
-
-  void _upsertStrategy(StrategyItem it, {bool notifyChat = false}) {
-    final prev = strategyItems[it.key];
-    final isNew = prev == null;
-    strategyItems[it.key] = it;
-    if (strategyItems.length > 500) {
-      final oldest = strategyItems.values
-          .reduce((a, b) => a.updatedAt <= b.updatedAt ? a : b);
-      strategyItems.remove(oldest.key);
-    }
-    unawaited(_saveStrategyNow());
-    if (notifyChat && (isNew || !_sameStrategyContent(prev, it))) {
-      final g = _groupByCall(it.groupCall);
-      if (g != null) {
-        _strategyNotice(g.id, it.owner, it.kind,
-            action: isNew ? 'add' : 'update');
-      }
-    }
-    _notify();
-  }
-
-  bool _sameStrategyContent(StrategyItem? a, StrategyItem b) {
-    if (a == null) return false;
-    if (a.kind != b.kind ||
-        a.lat != b.lat ||
-        a.lng != b.lng ||
-        a.radiusM != b.radiusM ||
-        a.label != b.label ||
-        a.colorIndex != b.colorIndex ||
-        a.path.length != b.path.length) {
-      return false;
-    }
-    for (var i = 0; i < a.path.length; i++) {
-      if (a.path[i].$1 != b.path[i].$1 || a.path[i].$2 != b.path[i].$2) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  Future<void> _saveStrategyNow() async {
-    try {
-      await preferencesDao.ensureReady();
-      final p = preferencesDao;
-      final json = jsonEncode(
-        strategyItems.values.map((e) => e.toJson()).toList(),
+  }) =>
+      strategyCoordinator.putStrategy(
+        groupCall,
+        kind,
+        lat: lat,
+        lng: lng,
+        id: id,
+        radiusM: radiusM,
+        path: path,
+        label: label,
+        colorIndex: colorIndex,
       );
-      await p.setString('strategyItems', json);
-    } catch (_) {}
-  }
 
-  void saveGroupNow() {
-    _saveChatGroups();
-    _notify();
-  }
+  void deleteStrategy(String groupCall, String id) =>
+      strategyCoordinator.deleteStrategy(groupCall, id);
+
+  void requestStrategySnapshot(String groupCall) =>
+      strategyCoordinator.requestStrategySnapshot(groupCall);
+
+  void clearStrategy(String groupCall) =>
+      strategyCoordinator.clearStrategy(groupCall);
+
+  int retryStrategy(String groupCall, {bool all = false}) =>
+      strategyCoordinator.retryStrategy(groupCall, all: all);
 
   String? validateTnc2(String raw) {
     final line = raw.trim();
@@ -11820,7 +10508,7 @@ class AppState extends ChangeNotifier {
       final type = _packetType(body);
       var info = body;
       if (body.startsWith(':')) {
-        final parsed = _parseIncomingMessage(src, body);
+        final parsed = messagingCoordinator.parseIncomingMessage(src, body);
         if (parsed != null) info = parsed.$1;
       }
       if (hdr.relay.isNotEmpty) info = '$info  ·  [转递 ${hdr.relay}]';
@@ -11855,20 +10543,17 @@ class AppState extends ChangeNotifier {
     beaconMarks.clear();
     _resetSelfFix();
     _bumpStationsVersion();
-    messages.clear();
-    chatGroups.clear();
+    messagingCoordinator.clearAllData();
+    groupChatCoordinator.reset();
     logStore.clear();
     packets.clear();
     _telemetry.clear();
-    _readAt.clear();
-    _groupReadAt.clear();
     packetsTx = 0;
     packetsRx = 0;
     acnRx = 0;
-    unreadMessages = 0;
     _saveStations();
-    _saveMessages();
-    _saveChatGroups();
+    messagingCoordinator.saveMessages();
+    groupChatCoordinator.saveChatGroups();
     clearLogs();
     _notify();
   }
