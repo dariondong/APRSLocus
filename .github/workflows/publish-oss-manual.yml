@@ -97,17 +97,8 @@ jobs:
           failed=0
           for p in "${pids[@]}"; do wait "$p" || failed=1; done
           [ "$failed" = 0 ] || { echo "::error::有安装包上传失败"; exit 1; }
-          # 逐对象核对大小，不能只看 cp 的返回码
-          for f in /tmp/art/*; do
-            obj="$(python3 tool/oss_index.py --delivery-name "$(basename "$f")")"
-            size="$(stat -c %s "$f")"
-            for target in gz hk; do
-              if [ "$target" = gz ]; then fn=ossgz; bucket="$OSS_BUCKET"; else fn=osshk; bucket="$OSS_HK_BUCKET"; fi
-              if ! "$fn" stat "oss://${bucket}/downloads/${VERSION}/${obj}" 2>/dev/null | grep -q "Content-Length: ${size}"; then
-                echo "::error::对象大小不符 ${target} ${obj}"; exit 1
-              fi
-            done
-          done
+          # 对象大小在最后的匿名 Verify 里按索引里的 size 核对（ossutil stat
+          # 在不同版本/语言环境下输出格式不稳定，不能拿它做硬判据）。
 
       - name: Build & upload indexes (both buckets)
         env:
@@ -152,5 +143,7 @@ jobs:
                   req = urllib.request.Request(a['browser_download_url'], method='HEAD', headers={'User-Agent': 'manual-publish'})
                   with urllib.request.urlopen(req, timeout=30) as r:
                       assert r.status in (200, 206), (a['name'], r.status)
+                      cl = r.headers.get('Content-Length')
+                      assert cl is None or int(cl) == a['size'], (a['name'], cl, a['size'])
               print(name, 'all assets reachable')
           PY
