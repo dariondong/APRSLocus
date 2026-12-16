@@ -207,7 +207,7 @@ def main() -> int:
         need('lib/state.dart', probe, why)
     # 开关本身要落盘 + 进备份：丢了它，换机后自动上报会静默变回「一直不报」，
     # 而用户很可能正是因为设备没有 GPS 才需要它。
-    need('lib/state.dart', "await p.setBool('beaconForceCoarse', beaconForceCoarse);",
+    need('lib/state.dart', "setBool('beaconForceCoarse', beaconForceCoarse);",
          'beaconForceCoarse 没落盘 —— 重启后开关回到默认关，用户以为设置没生效')
     need('lib/model/backup.dart', "'beaconForceCoarse'",
          'beaconForceCoarse 没进备份白名单 —— 换机后这个选择会丢')

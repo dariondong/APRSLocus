@@ -60,7 +60,9 @@ import 'data/contracts/key_value_store.dart';
 import 'data/contracts/packet_repository.dart';
 import 'data/repositories/packet_repository_impl.dart';
 import 'data/repositories/satellite_settings_repository.dart';
+import 'data/sources/pref_write_cache.dart';
 import 'domain/navigation/ui_intent_controller.dart';
+import 'domain/notifications/domain_signal.dart';
 import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
@@ -3464,6 +3466,7 @@ class AppState extends ChangeNotifier {
       if (alt != null) dataSourceMsg = alt;
     }
     connected = dataSource == srcK10 ? k10GlobalTxReady : isUp(dataSource);
+    linkSignal.emit();
   }
 
   String? _firstUpTxSource({required String exclude}) {
@@ -4671,6 +4674,7 @@ class AppState extends ChangeNotifier {
       await preferencesDao.ensureReady();
       final p = preferencesDao;
       await p.clear();
+      _prefWriter.forgetAll();
       await ThemeController.instance.saveTo(p);
     } catch (_) {}
     try {
@@ -5460,186 +5464,187 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _writePrefs(PreferencesDao p) async {
-    await p.setString('myCall', myCall);
-    await p.setString('mySsid', mySsid);
-    await p.setString('mySymbol', mySymbol);
-    await p.setString('myComment', myComment);
-    await p.setBool('beacon', beaconEnabled);
-    await p.setBool('beaconAutoAsked', beaconAutoAsked);
-    await p.setBool('dataNoticeAccepted', dataNoticeAccepted);
-    await p.setBool('agentNoticeAccepted', agentNoticeAccepted);
-    await p.setInt('beaconInterval', beaconInterval);
-    await p.setInt('beaconNetInterval', beaconNetInterval);
+    final w = _prefWriter;
+    await w.setString('myCall', myCall);
+    await w.setString('mySsid', mySsid);
+    await w.setString('mySymbol', mySymbol);
+    await w.setString('myComment', myComment);
+    await w.setBool('beacon', beaconEnabled);
+    await w.setBool('beaconAutoAsked', beaconAutoAsked);
+    await w.setBool('dataNoticeAccepted', dataNoticeAccepted);
+    await w.setBool('agentNoticeAccepted', agentNoticeAccepted);
+    await w.setInt('beaconInterval', beaconInterval);
+    await w.setInt('beaconNetInterval', beaconNetInterval);
     _ensureSmartTiers();
-    await p.setBool('smartBeaconOn', smartBeaconEnabled);
-    await p.setString(
+    await w.setBool('smartBeaconOn', smartBeaconEnabled);
+    await w.setString(
         'smartTiers',
         jsonEncode(smartTiers.map((t) => t.toJson()).toList()));
-    await p.setBool('beaconIncludeSpeed', beaconIncludeSpeed);
-    await p.setBool('beaconIncludeCourse', beaconIncludeCourse);
-    await p.setBool('beaconIncludeBattery', beaconIncludeBattery);
+    await w.setBool('beaconIncludeSpeed', beaconIncludeSpeed);
+    await w.setBool('beaconIncludeCourse', beaconIncludeCourse);
+    await w.setBool('beaconIncludeBattery', beaconIncludeBattery);
     if (beaconPowerW != null) {
-      await p.setDouble('beaconPowerW', beaconPowerW!);
+      await w.setDouble('beaconPowerW', beaconPowerW!);
     } else {
-      await p.remove('beaconPowerW');
+      await w.remove('beaconPowerW');
     }
     if (beaconAntennaHeightFt != null) {
-      await p.setDouble('beaconAntennaHeightFt', beaconAntennaHeightFt!);
+      await w.setDouble('beaconAntennaHeightFt', beaconAntennaHeightFt!);
     } else {
-      await p.remove('beaconAntennaHeightFt');
+      await w.remove('beaconAntennaHeightFt');
     }
     if (beaconGainDb != null) {
-      await p.setDouble('beaconGainDb', beaconGainDb!);
+      await w.setDouble('beaconGainDb', beaconGainDb!);
     } else {
-      await p.remove('beaconGainDb');
+      await w.remove('beaconGainDb');
     }
     if (beaconAltOverrideM != null) {
-      await p.setDouble('beaconAltOverrideM', beaconAltOverrideM!);
+      await w.setDouble('beaconAltOverrideM', beaconAltOverrideM!);
     } else {
-      await p.remove('beaconAltOverrideM');
+      await w.remove('beaconAltOverrideM');
     }
-    await p.setString('aprsStatusText', aprsStatusText);
-    await p.setBool('beaconIncludeHr', beaconIncludeHr);
-    await p.setBool('beaconBarDetailed', beaconBarDetailed);
-    await p.setBool('trackLogOn', trackLogOn);
-    await p.setBool('closeToTray', closeToTray);
-    await p.setString('networkSymbol', networkSymbol);
-    await p.setBool('extGpsStandby', extGpsStandby);
-    await p.setBool('hrAlarmEnabled', hrAlarmEnabled);
-    await p.setInt('hrAlarmHigh', hrAlarmHigh);
-    await p.setInt('hrAlarmLow', hrAlarmLow);
-    await p.setBool('crashDetectEnabled', crashDetectEnabled);
-    await p.setString('crashSensitivity', crashSensitivity);
-    await p.setString('emergencyTel', emergencyTel);
-    await p.setBool('beaconIncludeSteps', beaconIncludeSteps);
-    await p.setBool('beaconIncludeSats', beaconIncludeSats);
-    await p.setBool('beaconIncludeDeskLoad', beaconIncludeDeskLoad);
-    await messagingCoordinator.save(p);
-    await p.setBool('subsNotify', subsNotify);
-    await p.setInt('beaconAmbiguity', beaconAmbiguity);
-    await p.setString('notifStyle', notifStyle);
-    await p.setString('notifLiveText', notifLiveText);
-    await p.setBool('installMarkSent', installMarkSent);
-    await p.setInt('stepsBaseline', _stepsBaseline);
-    await p.setString('stepsDayKey', _stepsDayKey);
-    await p.setInt('stepsCarry', _stepsCarry);
-    await p.setInt('stepsToday', stepsToday);
-    await p.setBool('beaconIncludeTripMileage', beaconIncludeTripMileage);
-    await p.setBool('beaconIncludeTotalMileage', beaconIncludeTotalMileage);
-    await p.setDouble('totalMileageKm', totalMileageKm);
-    await p.setBool('beaconForceCoarse', beaconForceCoarse);
-    await p.setInt('autoStartMode', autoStartMode);
-    await p.setString('bleHrId', bleHrId);
-    await p.setString('bleHrName', bleHrName);
-    await p.setString('garminUrl', garminUrl);
-    await p.setString('coordDatum', coordDatum);
-    await p.setString('coordFormat', coordFormat);
-    await p.setBool('mapCenterCoord', mapCenterCoord);
-    await p.setBool('darkMode', darkMode);
-    await p.setBool('weatherEnabled', weatherEnabled);
-    await p.setBool('noticeBanner', noticeBanner);
-    await p.setString('locale', locale);
-    await p.setString('themeColor', themeColor);
-    await p.setDouble('uiScale', uiScale);
-    await p.setString('settingsLayout', settingsLayout);
-    await p.setString('uiMaterial', uiMaterial);
-    await p.setString('uiLayout', uiLayout);
-    await p.setBool('liteMode', liteMode);
-    await p.setBool('lightMode', lightMode);
-    await p.setStringList('featuresOff', featuresOff.toList()..sort());
-    await p.setString('mapType', mapType);
-    await p.setBool('tileCacheOn', tileCacheOn);
-    await p.setBool('offlineOnly', offlineOnly);
-    await updateService.save(p);
-    await p.setString('adifMode', adifMode);
-    await p.setBool('adifSubMode', adifSubMode);
-    await p.setString('adifBand', adifBand);
-    await p.setString('adifFreq', adifFreq);
-    await p.setBool('adifStripSsid', adifStripSsid);
-    await p.setString('locationMode', locationMode);
-    await p.setInt('gpsIntervalSec', gpsIntervalSec);
-    await p.setBool('gpsAdaptive', gpsAdaptive);
-    await p.setBool('autoPerfMode', autoPerfMode);
-    await p.setString('clockModeJson', jsonEncode(clockMode.toJson()));
-    await p.setBool('k10AutoFollow', k10AutoFollow);
-    await p.setString('k10Mode', k10Mode);
-    await p.setBool('k10AutoFeed', k10AutoFeed);
-    await p.setInt('k10AutoIntervalSec', k10AutoIntervalSec);
-    await p.setBool('powerSave', powerSave);
-    await p.setBool('powerSaveNotice', powerSaveNotice);
-    await p.setBool('lowBatteryAsk', lowBatteryAsk);
-    await cloudSyncService.save(p);
-    await p.setBool('useSimLocation', useSimLocation);
-    await p.setDouble('filterLat', filterLat);
-    await p.setDouble('filterLng', filterLng);
-    await p.setInt('filterRadius', filterRadius);
-    await p.setInt('heatLevel', heatLevel);
-    await p.setBool('mapLabelsAlways', mapLabelsAlways);
-    await p.setInt('mapRecentHours', mapRecentHours);
-    await p.setInt('mapFollowMode', mapFollowMode);
-    await stationCoordinator.save(p);
-    await p.setInt('onlineWindowMin', onlineWindowMin);
-    await p.setBool('filterFollow', filterFollow);
-    await p.setStringList('guideSeen', guideSeen.toList());
-    await p.setStringList('packetSearchHistory', packetSearchHistory);
-    await p.setString(
+    await w.setString('aprsStatusText', aprsStatusText);
+    await w.setBool('beaconIncludeHr', beaconIncludeHr);
+    await w.setBool('beaconBarDetailed', beaconBarDetailed);
+    await w.setBool('trackLogOn', trackLogOn);
+    await w.setBool('closeToTray', closeToTray);
+    await w.setString('networkSymbol', networkSymbol);
+    await w.setBool('extGpsStandby', extGpsStandby);
+    await w.setBool('hrAlarmEnabled', hrAlarmEnabled);
+    await w.setInt('hrAlarmHigh', hrAlarmHigh);
+    await w.setInt('hrAlarmLow', hrAlarmLow);
+    await w.setBool('crashDetectEnabled', crashDetectEnabled);
+    await w.setString('crashSensitivity', crashSensitivity);
+    await w.setString('emergencyTel', emergencyTel);
+    await w.setBool('beaconIncludeSteps', beaconIncludeSteps);
+    await w.setBool('beaconIncludeSats', beaconIncludeSats);
+    await w.setBool('beaconIncludeDeskLoad', beaconIncludeDeskLoad);
+    await messagingCoordinator.save(w);
+    await w.setBool('subsNotify', subsNotify);
+    await w.setInt('beaconAmbiguity', beaconAmbiguity);
+    await w.setString('notifStyle', notifStyle);
+    await w.setString('notifLiveText', notifLiveText);
+    await w.setBool('installMarkSent', installMarkSent);
+    await w.setInt('stepsBaseline', _stepsBaseline);
+    await w.setString('stepsDayKey', _stepsDayKey);
+    await w.setInt('stepsCarry', _stepsCarry);
+    await w.setInt('stepsToday', stepsToday);
+    await w.setBool('beaconIncludeTripMileage', beaconIncludeTripMileage);
+    await w.setBool('beaconIncludeTotalMileage', beaconIncludeTotalMileage);
+    await w.setDouble('totalMileageKm', totalMileageKm);
+    await w.setBool('beaconForceCoarse', beaconForceCoarse);
+    await w.setInt('autoStartMode', autoStartMode);
+    await w.setString('bleHrId', bleHrId);
+    await w.setString('bleHrName', bleHrName);
+    await w.setString('garminUrl', garminUrl);
+    await w.setString('coordDatum', coordDatum);
+    await w.setString('coordFormat', coordFormat);
+    await w.setBool('mapCenterCoord', mapCenterCoord);
+    await w.setBool('darkMode', darkMode);
+    await w.setBool('weatherEnabled', weatherEnabled);
+    await w.setBool('noticeBanner', noticeBanner);
+    await w.setString('locale', locale);
+    await w.setString('themeColor', themeColor);
+    await w.setDouble('uiScale', uiScale);
+    await w.setString('settingsLayout', settingsLayout);
+    await w.setString('uiMaterial', uiMaterial);
+    await w.setString('uiLayout', uiLayout);
+    await w.setBool('liteMode', liteMode);
+    await w.setBool('lightMode', lightMode);
+    await w.setStringList('featuresOff', featuresOff.toList()..sort());
+    await w.setString('mapType', mapType);
+    await w.setBool('tileCacheOn', tileCacheOn);
+    await w.setBool('offlineOnly', offlineOnly);
+    await updateService.save(w);
+    await w.setString('adifMode', adifMode);
+    await w.setBool('adifSubMode', adifSubMode);
+    await w.setString('adifBand', adifBand);
+    await w.setString('adifFreq', adifFreq);
+    await w.setBool('adifStripSsid', adifStripSsid);
+    await w.setString('locationMode', locationMode);
+    await w.setInt('gpsIntervalSec', gpsIntervalSec);
+    await w.setBool('gpsAdaptive', gpsAdaptive);
+    await w.setBool('autoPerfMode', autoPerfMode);
+    await w.setString('clockModeJson', jsonEncode(clockMode.toJson()));
+    await w.setBool('k10AutoFollow', k10AutoFollow);
+    await w.setString('k10Mode', k10Mode);
+    await w.setBool('k10AutoFeed', k10AutoFeed);
+    await w.setInt('k10AutoIntervalSec', k10AutoIntervalSec);
+    await w.setBool('powerSave', powerSave);
+    await w.setBool('powerSaveNotice', powerSaveNotice);
+    await w.setBool('lowBatteryAsk', lowBatteryAsk);
+    await cloudSyncService.save(w);
+    await w.setBool('useSimLocation', useSimLocation);
+    await w.setDouble('filterLat', filterLat);
+    await w.setDouble('filterLng', filterLng);
+    await w.setInt('filterRadius', filterRadius);
+    await w.setInt('heatLevel', heatLevel);
+    await w.setBool('mapLabelsAlways', mapLabelsAlways);
+    await w.setInt('mapRecentHours', mapRecentHours);
+    await w.setInt('mapFollowMode', mapFollowMode);
+    await stationCoordinator.save(w);
+    await w.setInt('onlineWindowMin', onlineWindowMin);
+    await w.setBool('filterFollow', filterFollow);
+    await w.setStringList('guideSeen', guideSeen.toList());
+    await w.setStringList('packetSearchHistory', packetSearchHistory);
+    await w.setString(
         'subscriptions',
         _subJson ??= encodeSubscriptions(subscriptions, subHits));
-    await p.setStringList('serverHistory', serverHistory);
-    await p.setBool('labLandscape', labLandscape);
-    await p.setBool('sensorAssist', sensorAssist);
-    await p.setBool('oobeDone', oobeDone);
-    await p.setString('server', aprs.server);
-    await p.setInt('port', aprs.port);
-    await p.setString('passcode', aprs.passcode);
-    await p.setString('aprsAccount', aprs.account);
-    await p.setString('aprsPassword', aprs.password);
-    await p.setString('acnPasscode', acnPasscode);
-    await p.setString('acnServer', acnServer);
-    await p.setInt('acnPort', acnPort);
-    await p.setInt('acnHttpPort', acnHttpPort);
-    await p.setString('acnAccount', acnAccount);
-    await p.setString('acnPassword', acnPassword);
-    await p.setString('dataSource', dataSource == srcK10 ? _k10PreviousPos ?? srcAprsIs : dataSource);
-    await p.setString('dataSourceMsg', dataSourceMsg == srcK10 ? _k10PreviousMsg ?? srcAprsIs : dataSourceMsg);
-    await p.setStringList('posTxExtra', (dataSource == srcK10 ? _k10PreviousExtras ?? <String>[] : posTxExtra).where((s) => s != srcK10).toList());
-    await p.setBool('advChannels', advChannels);
-    await p.setStringList('enabledSources', enabledSources.where((s) => s != srcK10).toList());
-    await p.setBool('acnOn', acnOn);
-    await p.setBool('rigOn', rigOn);
-    await p.setString('rigHost', rigHost);
-    await p.setInt('rigPort', rigPort);
-    await p.setBool('rigKeyTx', rigKeyTx);
-    await p.setInt('rigTxFreqHz', rigTxFreqHz);
-    await p.setString('rigTxMode', rigTxMode);
-    await p.setBool('rigLocalOn', rigLocalOn);
-    await p.setBool('rigReuseExisting', rigReuseExisting);
-    await p.setInt('rigLocalModel', rigLocalModel);
-    await p.setString('rigLocalDevice', rigLocalDevice);
-    await p.setInt('rigLocalBaud', rigLocalBaud);
-    await p.setString('rigLocalPttType', rigLocalPttType);
-    await p.setInt('rigLocalPort', rigLocalPort);
-    await p.setBool('onAirOn', onAirOn);
-    await p.setString('onAirFreq', onAirFreq);
-    await p.setString('onAirMode', onAirMode);
-    await p.setString('onAirExtra', onAirExtra);
-    await p.setBool('onAirLegacyCompat', onAirLegacyCompat);
-    await p.setInt('onAirTtlMinutes', onAirTtlMinutes);
-    await p.setInt('onAirMaxKm', onAirMaxKm);
+    await w.setStringList('serverHistory', serverHistory);
+    await w.setBool('labLandscape', labLandscape);
+    await w.setBool('sensorAssist', sensorAssist);
+    await w.setBool('oobeDone', oobeDone);
+    await w.setString('server', aprs.server);
+    await w.setInt('port', aprs.port);
+    await w.setString('passcode', aprs.passcode);
+    await w.setString('aprsAccount', aprs.account);
+    await w.setString('aprsPassword', aprs.password);
+    await w.setString('acnPasscode', acnPasscode);
+    await w.setString('acnServer', acnServer);
+    await w.setInt('acnPort', acnPort);
+    await w.setInt('acnHttpPort', acnHttpPort);
+    await w.setString('acnAccount', acnAccount);
+    await w.setString('acnPassword', acnPassword);
+    await w.setString('dataSource', dataSource == srcK10 ? _k10PreviousPos ?? srcAprsIs : dataSource);
+    await w.setString('dataSourceMsg', dataSourceMsg == srcK10 ? _k10PreviousMsg ?? srcAprsIs : dataSourceMsg);
+    await w.setStringList('posTxExtra', (dataSource == srcK10 ? _k10PreviousExtras ?? <String>[] : posTxExtra).where((s) => s != srcK10).toList());
+    await w.setBool('advChannels', advChannels);
+    await w.setStringList('enabledSources', enabledSources.where((s) => s != srcK10).toList());
+    await w.setBool('acnOn', acnOn);
+    await w.setBool('rigOn', rigOn);
+    await w.setString('rigHost', rigHost);
+    await w.setInt('rigPort', rigPort);
+    await w.setBool('rigKeyTx', rigKeyTx);
+    await w.setInt('rigTxFreqHz', rigTxFreqHz);
+    await w.setString('rigTxMode', rigTxMode);
+    await w.setBool('rigLocalOn', rigLocalOn);
+    await w.setBool('rigReuseExisting', rigReuseExisting);
+    await w.setInt('rigLocalModel', rigLocalModel);
+    await w.setString('rigLocalDevice', rigLocalDevice);
+    await w.setInt('rigLocalBaud', rigLocalBaud);
+    await w.setString('rigLocalPttType', rigLocalPttType);
+    await w.setInt('rigLocalPort', rigLocalPort);
+    await w.setBool('onAirOn', onAirOn);
+    await w.setString('onAirFreq', onAirFreq);
+    await w.setString('onAirMode', onAirMode);
+    await w.setString('onAirExtra', onAirExtra);
+    await w.setBool('onAirLegacyCompat', onAirLegacyCompat);
+    await w.setInt('onAirTtlMinutes', onAirTtlMinutes);
+    await w.setInt('onAirMaxKm', onAirMaxKm);
     await satelliteSettings.write(satelliteCoordinator.settings);
-    await p.setStringList('miniItems', miniItems);
-    await p.setString('miniStyle', miniStyle);
-    await p.setBool('igateEnabled', igateEnabled);
-    await p.setBool('igateTwoWay', igateTwoWay);
-    await p.setBool('igateAllowOwn', igateAllowOwn);
+    await w.setStringList('miniItems', miniItems);
+    await w.setString('miniStyle', miniStyle);
+    await w.setBool('igateEnabled', igateEnabled);
+    await w.setBool('igateTwoWay', igateTwoWay);
+    await w.setBool('igateAllowOwn', igateAllowOwn);
     if (myHasFix && myLat != null && myLng != null) {
-      await p.setDouble('myLat', myLat!);
-      await p.setDouble('myLng', myLng!);
+      await w.setDouble('myLat', myLat!);
+      await w.setDouble('myLng', myLng!);
     }
-    await groupChatCoordinator.save(p);
-    await strategyCoordinator.save(p);
+    await groupChatCoordinator.save(w);
+    await strategyCoordinator.save(w);
     try {
-      await ThemeController.instance.saveTo(p);
+      await ThemeController.instance.saveTo(w);
     } catch (_) {}
   }
 
@@ -5765,6 +5770,7 @@ class AppState extends ChangeNotifier {
 
   final PreferencesDao preferencesDao;
   late final SatelliteSettingsRepository satelliteSettings;
+  late final PrefWriteCache _prefWriter;
 
   AppState({
     PacketRepository? packetRepository,
@@ -5776,9 +5782,10 @@ class AppState extends ChangeNotifier {
         preferencesDao = preferencesDao ?? PreferencesDao() {
     this.satelliteSettings = satelliteSettings ??
         SatelliteSettingsRepository(this.preferencesDao);
+    _prefWriter = PrefWriteCache(this.preferencesDao);
     _liveOwners++;
     stationCoordinator = StationCoordinator(
-      onChanged: _notify,
+      onChanged: _onStationsChanged,
       onPersist: persist,
       onLog: _log,
       onNotifyRx: _notifyRx,
@@ -6422,6 +6429,9 @@ class AppState extends ChangeNotifier {
     _subSaveTimer = null;
     _persistTimer?.cancel();
     _persistTimer = null;
+    _coalesceTimer?.cancel();
+    _coalesceTimer = null;
+    _coalescedNotifyAt = null;
   }
 
   void _detachCallbacks() {
@@ -6566,6 +6576,9 @@ class AppState extends ChangeNotifier {
       _cancelTimers();
       _detachCallbacks();
     }
+    locationSignal.dispose();
+    stationsSignal.dispose();
+    linkSignal.dispose();
     super.dispose();
   }
 
@@ -8094,6 +8107,37 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  final DomainSignal locationSignal = DomainSignal();
+  final DomainSignal stationsSignal = DomainSignal();
+  final DomainSignal linkSignal = DomainSignal();
+
+  DateTime? _coalescedNotifyAt;
+  Timer? _coalesceTimer;
+
+  void _notifyCoalesced() {
+    if (_disposed) return;
+    final now = DateTime.now();
+    final last = _coalescedNotifyAt;
+    if (last == null ||
+        now.difference(last) >= const Duration(milliseconds: 100)) {
+      _coalescedNotifyAt = now;
+      _coalesceTimer?.cancel();
+      _coalesceTimer = null;
+      super.notifyListeners();
+      return;
+    }
+    _coalesceTimer ??= Timer(const Duration(milliseconds: 100), () {
+      _coalesceTimer = null;
+      _coalescedNotifyAt = DateTime.now();
+      if (!_disposed) super.notifyListeners();
+    });
+  }
+
+  void _onStationsChanged() {
+    stationsSignal.emit();
+    _notifyCoalesced();
+  }
+
   void _notify() {
     if (_disposed) return;
     super.notifyListeners();
@@ -8115,7 +8159,10 @@ class AppState extends ChangeNotifier {
       Duration(milliseconds: desktop ? 800 : 250),
       () {
         _rxNotifyPending = false;
-        if (!_disposed) super.notifyListeners();
+        if (!_disposed) {
+          linkSignal.emit();
+          super.notifyListeners();
+        }
       },
     );
   }
@@ -8374,7 +8421,8 @@ class AppState extends ChangeNotifier {
         '首次定位 ${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)} 网格 $myGrid',
       );
     }
-    _notify();
+    locationSignal.emit();
+    _notifyCoalesced();
     _updateNotification();
     unawaited(_refreshBattery());
   }
