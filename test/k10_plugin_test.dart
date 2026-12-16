@@ -88,7 +88,7 @@ void main() {
   test('K10 GPS migrates SPP, reassembles notifications and preserves ordinary SPP', () async {
     final gps = NmeaGpsLink(transport: transport);
     final devices = await gps.scan();
-    expect(devices.map((d) => d.kind), ['ble', 'bluetooth']);
+    expect(devices.map((d) => d.kind), [TncDevice.k10PluginKind, 'bluetooth']);
     expect(await gps.connect(old), isTrue);
     expect(ble.active?.isBle, isTrue);
     expect(spp.active, isNull);
@@ -102,6 +102,45 @@ void main() {
     expect(await gps.connect(ordinary), isTrue);
     expect(spp.active, ordinary);
     expect(ble.active, isNull);
+  });
+
+  test('Plugin scan uses the BLE binding after a K8 device changes its name', () async {
+    const k8 = TncDevice(id: 'C', name: 'K8-1042', kind: TncDevice.k10PluginKind);
+    const pairedK8 = TncDevice(id: 'C', name: 'K8-1042');
+    const ordinaryK8 = TncDevice(id: 'D', name: 'K8 GPS receiver');
+    final paired = _Link([pairedK8, ordinaryK8]);
+    final plugin = _Link([k8]);
+    final routes = TncAutoTransport(
+      bluetooth: paired,
+      k10Plugin: plugin,
+      usb: TncStub(),
+    );
+
+    final scanned = await routes.listDevices();
+    final selected = scanned.singleWhere((device) => device.id == 'C');
+    expect(selected.isBle, isTrue);
+    expect(selected.isK10Plugin, isTrue);
+    expect(scanned.singleWhere((device) => device.id == 'D').isBluetooth, isTrue);
+
+    final renamed = selected.copyWith(name: 'Field tracker');
+    final restored = TncDevice.fromJson(renamed.toJson())!;
+    final gps = NmeaGpsLink(transport: routes);
+    expect(await gps.connect(restored), isTrue);
+    expect(plugin.active?.name, 'Field tracker');
+    expect(paired.active, isNull);
+    await gps.disconnect();
+
+    final tnc = TncLink(transport: routes);
+    tnc.config.initString = 'KISS ON';
+    expect(await tnc.connect(restored), isTrue);
+    expect(plugin.active?.id, 'C');
+    expect(tnc.supportsTx, isFalse);
+    expect(plugin.writes, 0);
+    await tnc.disconnect();
+
+    expect(await routes.connect(ordinaryK8), isNull);
+    expect(paired.active, ordinaryK8);
+    await routes.disconnect();
   });
 
   test(

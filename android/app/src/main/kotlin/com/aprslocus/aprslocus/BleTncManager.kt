@@ -81,6 +81,7 @@ class BleTncManager(
             UUID.fromString("0000fff3-0000-1000-8000-00805f9b34fb")
         private val K10_WRITE_CHAR: UUID =
             UUID.fromString("0000fff2-0000-1000-8000-00805f9b34fb")
+        private val K8_NAME = Regex("^(UV[- ]?)?K8", RegexOption.IGNORE_CASE)
         private val CCCD: UUID =
             UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
@@ -241,7 +242,11 @@ class BleTncManager(
                 it.uuid == K10_SERVICE
             } == true
             val namedK10 = name?.contains("K10", ignoreCase = true) == true
-            if (k10Only != (advertisesK10 || namedK10)) return
+            // Some firmware omits FF12 from advertising. The name only makes
+            // a scan candidate eligible; service discovery verifies the device.
+            val namedK8 = name != null && K8_NAME.containsMatchIn(name.trim())
+            if (k10Only && !advertisesK10 && !namedK10 && !namedK8) return
+            if (!k10Only && (advertisesK10 || namedK10)) return
             if (boxOnly) {
                 val advertisesNus = result.scanRecord?.serviceUuids?.any {
                     it.uuid == NUS_SERVICE
@@ -255,7 +260,7 @@ class BleTncManager(
             found[key] = mapOf(
                 "id" to key,
                 "name" to (name ?: ""),
-                "kind" to "ble",
+                "kind" to if (pluginRequest != null) "k10-plugin-ble" else "ble",
                 "paired" to true,
                 "rssi" to result.rssi,
             )

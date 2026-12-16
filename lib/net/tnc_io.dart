@@ -1143,7 +1143,8 @@ class TncAutoTransport implements K10PluginRoute {
     }
     if (k10Plugin != null) {
       for (final d in await k10Plugin!.listDevices()) {
-        if (d.isK10Plugin) merged[d.id] = d;
+        final binding = d.pluginBinding(this);
+        if (binding.isK10Plugin) merged[d.id] = binding;
       }
       merged.updateAll((_, d) => d.pluginBinding(this));
     }
@@ -1175,9 +1176,12 @@ class TncAutoTransport implements K10PluginRoute {
       _wired = true;
     }
     // 按绑定设备的 kind 选路：BLE / USB / 经典 SPP 三选一。
+    final binding = device.pluginBinding(this);
     final TncTransport target;
-    if (k10Plugin != null && device.isK10Plugin) {
-      target = k10Plugin!;
+    if (binding.isK10Plugin) {
+      final plugin = k10Plugin;
+      if (plugin == null) return 'unsupported';
+      target = plugin;
     } else if (device.isBle && ble != null) {
       target = ble!;
     } else if (device.isUsb) {
@@ -1196,7 +1200,7 @@ class TncAutoTransport implements K10PluginRoute {
       }
     }
     _active = target;
-    return target.connect(device);
+    return target.connect(binding);
   }
 
   @override
