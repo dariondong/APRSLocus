@@ -52,9 +52,10 @@ class _LogPageState extends State<LogPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<LogState>(
-      valueListenable: _vm.state,
-      builder: (context, logState, _) {
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) {
+        final logState = _vm.state;
         final logs = logState.logs;
         return Scaffold(
           backgroundColor: C.pageFill,

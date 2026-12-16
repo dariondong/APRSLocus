@@ -1837,7 +1837,8 @@ class AppLocalizationsJa extends AppLocalizations {
       'RF で受信したパケットを APRS-IS へ転送します（qAr/qAR とあなたのコールサインで経路を明示）。APRS-IS と RF ソース（TNC／オーディオ／K10／航点）の両方が必要です。';
 
   @override
-  String get igateNeedRf => 'RF ソースがありません。上の「データソース」で TNC・オーディオ・K10・航点を有効にしてください。';
+  String get igateNeedRf =>
+      'RF ソースがありません。上の「データソース」で TNC・オーディオ・K10・航点を有効にしてください。';
 
   @override
   String get igateNeedIs => 'APRS-IS が有効になっていません。上で有効にしてください。';
@@ -3196,20 +3197,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get dataSourcePkwdwplDesc =>
-      'Bluetooth/シリアルで無線機が出力する Kenwood \$PKWDWPL 航点文を読み取ります（受信のみ）';
+      'Bluetooth/シリアルで無線機が出力する航点文（Kenwood \$PKWDWPL / Yaesu \$GPWPL）を読み取ります（受信のみ）';
 
   @override
   String get dataSourcePkwdwplHint =>
-      'PKWDWPL は**受信専用**リンクです。局を受信しますが送信には使われません（送信は APRS-IS / TNC / オーディオを使用）';
+      'ウェイポイント は**受信専用**リンクです。局を受信しますが送信には使われません（送信は APRS-IS / TNC / オーディオを使用）';
 
   @override
   String connConnectingPkwdwpl(String arg) {
-    return 'PKWDWPL に接続中（$arg）…';
+    return 'ウェイポイント に接続中（$arg）…';
   }
 
   @override
   String connPkwdwplConnected(String arg) {
-    return 'PKWDWPL 接続済み · $arg';
+    return 'ウェイポイント 接続済み · $arg';
   }
 
   @override
@@ -3553,7 +3554,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pkwdwplBindSubtitle =>
-      '\$PKWDWPL 文を出力するシリアル / Bluetooth ポートを選択します';
+      '航点文（\$PKWDWPL / \$GPWPL）を出力するシリアル / Bluetooth ポートを選択します';
 
   @override
   String get pkwdwplRxOnly => '受信のみ';
@@ -3566,7 +3567,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get deviceConflictDesc =>
-      'TNC と PKWDWPL が同じデバイスを指すと、受信データが 2 つのリンクで分け合われます（送信はできるのに受信できない状態）。どちらかを別のデバイスに変更してください。TNC が優先され、PKWDWPL は接続を拒否します。';
+      'TNC と ウェイポイント が同じデバイスを指すと、受信データが 2 つのリンクで分け合われます（送信はできるのに受信できない状態）。どちらかを別のデバイスに変更してください。TNC が優先され、ウェイポイント は接続を拒否します。';
 
   @override
   String get deviceInUseByTnc => 'TNC が使用中 — 重複して割り当てられません';
@@ -3581,7 +3582,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pkwdwplTip =>
-      '無線機のメニューで PC / GPS ポートの出力形式を \"\$PKWDWPL\" に設定してください（通常 4800 8N1）。このリンクは受信専用で、一切送信しません。';
+      '無線機のメニューで PC / GPS ポートの出力形式を \"\$PKWDWPL\"（Kenwood）または \"\$GPWPL\"（Yaesu、通常 4800 8N1）に設定してください。このリンクは受信専用で、一切送信しません。';
 
   @override
   String get pkwdwplStrictChecksum => '厳格なチェックサム（不一致は破棄）';
@@ -8241,7 +8242,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guidePkwdwplBody =>
-      'シリアルポート経由で PKWDWPL を操作します。ポートとボーレートを選ぶと、送信を担当します。';
+      'シリアルポート経由で無線機が出力する航点文（\$PKWDWPL / \$GPWPL）を読み取ります。ポートとボーレートを選ぶと、地図に相手局が表示されます。';
 
   @override
   String get guideMoreInSettings => 'あとから「設定 → すべての機能ガイドを再表示」で見られます';
@@ -8304,7 +8305,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get hrConflictWithTnc =>
-      'そのデバイスは TNC / PKWDWPL の Bluetooth リンクが使用中です（兼用は不可）';
+      'そのデバイスは TNC / ウェイポイント の Bluetooth リンクが使用中です（兼用は不可）';
 
   @override
   String get hrStrapHint =>
@@ -11605,19 +11606,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mapSourcesTitle => '地図データ提供';
 
   @override
-  String get mapSourcesDesc => '地図とタイルは以下のサービスによるものです（ベクター地図はクライアント側で描画）。APRS 局を地図で見られるのはこれらのおかげです。';
+  String get mapSourcesDesc =>
+      '地図とタイルは以下のサービスによるものです（ベクター地図はクライアント側で描画）。APRS 局を地図で見られるのはこれらのおかげです。';
 
   @override
   String get osMapSources => '地図ソース';
 
   @override
-  String get osMapSourcesDesc => 'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
+  String get osMapSourcesDesc =>
+      'Amap · Tencent · Baidu · Tianditu · OpenStreetMap · CARTO · Esri · OpenTopoMap';
 
   @override
   String get tncFramingText => '無線機テキスト出力（直接読取）';
 
   @override
-  String get tncFramingTextHint => 'TNC ではありません。無線機の PC / GPS ポートが「ヘッダ行 + 情報行」の2行テキストを直接出力し、アプリがそのまま読み取ります（AX.25 も KISS も使いません）。受信専用で、受信したパケットは地図表示とゲートウェイ転送に使えます。';
+  String get tncFramingTextHint =>
+      'TNC ではありません。無線機の PC / GPS ポートが「ヘッダ行 + 情報行」の2行テキストを直接出力し、アプリがそのまま読み取ります（AX.25 も KISS も使いません）。受信専用で、受信したパケットは地図表示とゲートウェイ転送に使えます。';
 
   @override
   String get onAirTtlMinutes => '時間範囲（分）';
@@ -11632,7 +11636,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get gpsAdaptive => '静止時に間隔を延長';
 
   @override
-  String get gpsAdaptiveHint => '低速・静止時は GPS サンプリングを 5〜15 秒に延ばし、動き出すと上の間隔に戻します。省電力・発熱対策。';
+  String get gpsAdaptiveHint =>
+      '低速・静止時は GPS サンプリングを 5〜15 秒に延ばし、動き出すと上の間隔に戻します。省電力・発熱対策。';
 
   @override
   String get k10TxSchedule => '計時方法';
@@ -11647,19 +11652,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10TxInterval => '独立間隔（秒）';
 
   @override
-  String get k10TxFollowHint => '追従モード：アプリの自動ビーコン送信時に K10 も RF で 1 フレーム送信します。アプリ自体が RF の場合は重複送信しません。';
+  String get k10TxFollowHint =>
+      '追従モード：アプリの自動ビーコン送信時に K10 も RF で 1 フレーム送信します。アプリ自体が RF の場合は重複送信しません。';
 
   @override
-  String get k10TxIndependentHint => '独立モード：K10 は独自の間隔で送信します（アプリの自動送信スイッチに依存しません）。無線機の最短信标間隔は引き続き適用されます。';
+  String get k10TxIndependentHint =>
+      '独立モード：K10 は独自の間隔で送信します（アプリの自動送信スイッチに依存しません）。無線機の最短信标間隔は引き続き適用されます。';
 
   @override
   String get k10TxFollowNeedsApp => '先にホームで「自動送信」をオンにしてください。追従タイマーの元になります。';
 
   @override
-  String get k10TxFollowUseIndependent => 'アプリの送信元が既に RF のため、追従モードは重複送信になります。独立タイマーにするか送信元を変更してください。';
+  String get k10TxFollowUseIndependent =>
+      'アプリの送信元が既に RF のため、追従モードは重複送信になります。独立タイマーにするか送信元を変更してください。';
 
   @override
-  String get k10TxDuplicateRf => 'アプリの「RF ビーコン」がオンのため、K10 の独立タイマーを足すと重複します。先に RF ビーコンをオフにしてください。';
+  String get k10TxDuplicateRf =>
+      'アプリの「RF ビーコン」がオンのため、K10 の独立タイマーを足すと重複します。先に RF ビーコンをオフにしてください。';
 
   @override
   String get k10TxMessage => 'メッセージ';
@@ -11668,7 +11677,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get autoPerf => '自動パフォーマンスモード';
 
   @override
-  String get autoPerfHint => 'フレーム落ちが続くと磨砂ガラスとパルスアニメを自動で止め、回復後に戻します。オフにすると現在の見た目を維持します。';
+  String get autoPerfHint =>
+      'フレーム落ちが続くと磨砂ガラスとパルスアニメを自動で止め、回復後に戻します。オフにすると現在の見た目を維持します。';
 
   @override
   String get k10GuideTitle => 'K10 Pro かんたんガイド';
@@ -11792,10 +11802,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10AutoFeed => '位置を自動同期';
 
   @override
-  String get k10AutoFeedHint => '接続中は 30 秒ごとにスマホの位置を無線機へ書き込みます（無線機の画面に表示）。ビーコンは無線機自身の周期で送信します。';
+  String get k10AutoFeedHint =>
+      '接続中は 30 秒ごとにスマホの位置を無線機へ書き込みます（無線機の画面に表示）。ビーコンは無線機自身の周期で送信します。';
 
   @override
-  String get k10AppModeHint => '計時とパケット生成はアプリ、K10 は RF 出力のみ（純正 8.01.49 限定）。無線機側の定時ビーコンは 0 にしてください。';
+  String get k10AppModeHint =>
+      '計時とパケット生成はアプリ、K10 は RF 出力のみ（純正 8.01.49 限定）。無線機側の定時ビーコンは 0 にしてください。';
 
   @override
   String get rfRelayTitle => 'RF 中継と受信確認';
@@ -11812,7 +11824,8 @@ class AppLocalizationsJa extends AppLocalizations {
       '中継、許可リスト、受信確認は「設定 → デバイス → RF 中継と受信確認」で設定します。K10 は APP モード、同じコールサイン、内部ビーコンタイマーの無効化が必要です。';
 
   @override
-  String get k10RfExtensionsHint => '実験的な RF 拡張：今回の接続中のみ有効です。機器がビジーの場合は破棄し、自動再送しません。ダウンリンクには全体設定の双方向 iGate と一致するコールサインが必要です。元の AX.25 フレームのみ中継できます。';
+  String get k10RfExtensionsHint =>
+      '実験的な RF 拡張：今回の接続中のみ有効です。機器がビジーの場合は破棄し、自動再送しません。ダウンリンクには全体設定の双方向 iGate と一致するコールサインが必要です。元の AX.25 フレームのみ中継できます。';
 
   @override
   String get k10RfDigi => 'デジピーター（RF → RF）';
@@ -11821,7 +11834,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10RfWideLimit => 'WIDE の最大クラス n';
 
   @override
-  String get k10RfWideHint => '既定は WIDE1-1 のみです。WIDE2〜WIDE7 も選択できますが、チャネル混雑を避けるため地域の APRS 中継計画に従って設定してください。';
+  String get k10RfWideHint =>
+      '既定は WIDE1-1 のみです。WIDE2〜WIDE7 も選択できますが、チャネル混雑を避けるため地域の APRS 中継計画に従って設定してください。';
 
   @override
   String get k10RfGate => 'iGate ダウンリンク（APRS-IS → RF）';
@@ -11866,7 +11880,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rfDigiConfirmTitle => 'RF 中継を有効にしますか？';
 
   @override
-  String get rfDigiConfirmBody => '他局のパケットをそのまま RF で中継し、ローカルチャンネルを占有します。法令と免許の範囲内か確認してください。この接続のみ有効です。';
+  String get rfDigiConfirmBody =>
+      '他局のパケットをそのまま RF で中継し、ローカルチャンネルを占有します。法令と免許の範囲内か確認してください。この接続のみ有効です。';
 
   @override
   String get rfForwardCallsHint => '例: N0CALL, BG7LZQ-9（空 = ダウンリンクビーコンなし）';
@@ -11983,8 +11998,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get featureLight => '軽量モード';
 
   @override
-  String get featureLightDesc => '地図を常時表示したまま、タブだけの簡易構成。ドラッグ式パネル・浮層・フローティングナビはありません。';
+  String get featureLightDesc =>
+      '地図を常時表示したまま、タブだけの簡易構成。ドラッグ式パネル・浮層・フローティングナビはありません。';
 
   @override
-  String get featureLightBlocks => '軽量モードではモジュールはオフです。標準またはクラシックモードに戻してから選んでください。';
+  String get featureLightBlocks =>
+      '軽量モードではモジュールはオフです。標準またはクラシックモードに戻してから選んでください。';
 }

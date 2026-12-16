@@ -12,20 +12,20 @@ void main() {
     final changes = ValueNotifier<int>(0);
     final vm = LogViewModel(store: store, changes: changes);
 
-    expect(vm.value.logs.length, 1);
-    expect(vm.value.count, 1);
-    expect(vm.value.logs.first.message, 'first');
+    expect(vm.state.logs.length, 1);
+    expect(vm.state.count, 1);
+    expect(vm.state.logs.first.message, 'first');
 
     store.add(LogLevel.warn, 'B', 'second');
-    expect(vm.value.logs.length, 1);
+    expect(vm.state.logs.length, 1);
 
     changes.value++;
-    expect(vm.value.logs.length, 2);
-    expect(vm.value.logs.first.message, 'second');
+    expect(vm.state.logs.length, 2);
+    expect(vm.state.logs.first.message, 'second');
 
     vm.clearLogs();
     expect(store.logs, isEmpty);
-    expect(vm.value.isEmpty, isTrue);
+    expect(vm.state.isEmpty, isTrue);
 
     vm.dispose();
     changes.dispose();
@@ -46,7 +46,7 @@ void main() {
     vm.clearLogs();
     expect(cleared, 1);
     expect(store.logs, isEmpty);
-    expect(vm.value.logs, isEmpty);
+    expect(vm.state.logs, isEmpty);
     vm.dispose();
   });
 }

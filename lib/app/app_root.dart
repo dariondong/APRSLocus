@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 import '../ui/theme/theme.dart';
 import '../ui/theme/theme_backdrop.dart';
 import '../domain/theme/theme_controller.dart';
@@ -355,10 +357,16 @@ class _AppState extends State<AppRoot> {
 
   @override
   Widget build(BuildContext context) {
+    final application = widget.application;
+    final providers = <SingleChildWidget>[
+      if (application != null) ...application.providers,
+      ChangeNotifierProvider<AppState>.value(value: _state),
+    ];
     return AppScope(
-      state: _state,
-      application: widget.application,
-      child: MaterialApp(
+      application: application,
+      child: MultiProvider(
+        providers: providers,
+        child: MaterialApp(
       key: ValueKey('app_${_state.reloadTick}'),
       navigatorKey: _navKey,
       scaffoldMessengerKey: _msgKey,
@@ -445,6 +453,7 @@ class _AppState extends State<AppRoot> {
           );
         },
       ),
+        ),
       ),
     );
   }

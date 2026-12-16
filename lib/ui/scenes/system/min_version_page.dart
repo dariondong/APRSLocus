@@ -63,9 +63,10 @@ class _MinVersionPageState extends State<MinVersionPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<MinVersionState>(
-      valueListenable: _vm.state,
-      builder: (context, ms, _) {
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) {
+        final ms = _vm.state;
         final s = S.of(context);
         final min = ms.minVersion;
         final reason = ms.reason;

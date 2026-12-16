@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../model/aprs_message.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 
 import '../../../l10n/app_localizations.dart';

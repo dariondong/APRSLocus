@@ -40,7 +40,7 @@ class LogViewModel extends ViewModel<LogState> {
   }
 
   void _sync() {
-    state.value = LogState(
+    state = LogState(
       logs: List<LogEntry>.unmodifiable(_store.logs),
     );
   }

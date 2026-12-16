@@ -1,13 +1,30 @@
 import 'package:flutter/foundation.dart';
 
-abstract class ViewModel<S> {
-  ViewModel(S initial) : state = ValueNotifier<S>(initial);
+abstract class ViewModel<S> extends ChangeNotifier {
+  ViewModel(S initial) : _state = initial;
 
-  final ValueNotifier<S> state;
+  S _state;
 
-  S get value => state.value;
+  S get state => _state;
 
+  set state(S value) {
+    if (identical(value, _state)) return;
+    _state = value;
+    notifyListeners();
+  }
+
+  final List<VoidCallback> _disposers = <VoidCallback>[];
+
+  void onDispose(VoidCallback callback) {
+    _disposers.add(callback);
+  }
+
+  @override
   void dispose() {
-    state.dispose();
+    for (final callback in _disposers) {
+      callback();
+    }
+    _disposers.clear();
+    super.dispose();
   }
 }

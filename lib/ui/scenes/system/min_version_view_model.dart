@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../../view_models/view_model.dart';
 
 typedef MinVersionLimitView = ({String minVersion, String reason});
@@ -49,7 +47,7 @@ class MinVersionViewModel extends ViewModel<MinVersionState> {
   void _load({required bool busy}) {
     if (_disposed) return;
     final limit = _readLimit();
-    state.value = MinVersionState(
+    state = MinVersionState(
       minVersion: limit?.minVersion ?? '',
       reason: limit?.reason ?? '',
       busy: busy,
@@ -57,12 +55,12 @@ class MinVersionViewModel extends ViewModel<MinVersionState> {
   }
 
   void refresh() {
-    _load(busy: state.value.busy);
+    _load(busy: state.busy);
   }
 
   Future<void> recheckAfterUpdate() async {
-    if (_disposed || state.value.busy) return;
-    state.value = state.value.copyWith(busy: true);
+    if (_disposed || state.busy) return;
+    state = state.copyWith(busy: true);
     await _recheck();
     if (_disposed) return;
     _load(busy: false);
