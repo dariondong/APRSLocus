@@ -1980,6 +1980,7 @@ class AppState extends ChangeNotifier
   }
 
   bool? agentAllow;
+  @override
   bool agentAllowed = false;
 
   @override
@@ -2046,6 +2047,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setAgentEnabled(bool v) {
     if (v && !agentNoticeAccepted) {
       pendingAgentNotice = true;

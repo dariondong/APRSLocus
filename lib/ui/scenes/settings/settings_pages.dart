@@ -4687,7 +4687,7 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
               color: C.purple,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
-                    builder: (_) => AgentSettingsPage(state: st)),
+                    builder: (_) => const AgentSettingsPage()),
               ),
             ),
           ],

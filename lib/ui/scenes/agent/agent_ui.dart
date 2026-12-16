@@ -3,6 +3,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 
@@ -11,7 +12,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../widgets/markdown_view.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/gate_repository.dart';
+import '../../../domain/services/agent_host.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/agent.dart';
@@ -38,8 +40,7 @@ const List<_Preset> _presets = [
 ];
 
 class AgentSettingsPage extends StatefulWidget {
-  final AppState state;
-  const AgentSettingsPage({super.key, required this.state});
+  const AgentSettingsPage({super.key});
 
   @override
   State<AgentSettingsPage> createState() => _AgentSettingsPageState();
@@ -137,6 +138,7 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final gate = context.watch<GateRepository>();
     return ListenableBuilder(
       listenable: AgentService.instance,
       builder: (context, _) => SettingsPageShell(
@@ -147,7 +149,7 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _segmented(s),
           const SizedBox(height: 14),
-          if (_tab == 0) _connectionTab(s),
+          if (_tab == 0) _connectionTab(s, gate),
           if (_tab == 1) _permissionsTab(s),
           if (_tab == 2) _automationTab(s),
           if (_tab == 3) _memoryTab(s),
@@ -196,7 +198,7 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     );
   }
 
-  Widget _connectionTab(S s) {
+  Widget _connectionTab(S s, GateRepository gate) {
     return Column(children: [
       SettingsFold(
         title: s.agentMode,
@@ -208,10 +210,10 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         children: [
           SettingsSwitch(s.agentEnabled,
               value: cfg.enabled, color: C.purple, onChanged: (v) async {
-            widget.state.setAgentEnabled(v);
+            gate.setAgentEnabled(v);
             if (mounted) setState(() {});
           }),
-          if (!widget.state.agentAllowed) SettingsHint(s.agentAuthHint),
+          if (!gate.agentAllowed) SettingsHint(s.agentAuthHint),
           SettingsHint(s.agentApiKeyTip),
         ],
       ),
@@ -700,14 +702,14 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
 
 
 class AgentOverlay extends StatefulWidget {
-  final AppState state;
-  const AgentOverlay({super.key, required this.state});
+  const AgentOverlay({super.key});
 
   @override
   State<AgentOverlay> createState() => _AgentOverlayState();
 }
 
 class _AgentOverlayState extends State<AgentOverlay> {
+  late final AgentHost _host;
   bool _minimized = false;
   Offset _drag = Offset.zero;
 
@@ -747,10 +749,11 @@ class _AgentOverlayState extends State<AgentOverlay> {
   @override
   void initState() {
     super.initState();
+    _host = context.read<AgentHost>();
     if (!svc.loaded) svc.load();
     _loadBubblePos();
     _taskTimer = Timer.periodic(const Duration(seconds: 60), (_) => _runDueTasks());
-    widget.state.addNewMessageListener(_onIncoming);
+    _host.addNewMessageListener(_onIncoming);
     svc.addListener(_onSvcChanged);
     if (!_minimized) _scrollToBottom();
   }
@@ -807,7 +810,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
     svc.removeListener(_onSvcChanged);
     _scroll.dispose();
     _taskTimer?.cancel();
-    widget.state.removeNewMessageListener(_onIncoming);
+    _host.removeNewMessageListener(_onIncoming);
     super.dispose();
 
   }
@@ -890,7 +893,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
     String target = src;
     if (groupId != null) {
       final g =
-          widget.state.chatGroups.where((g) => g.id == groupId).firstOrNull;
+          _host.chatGroups.where((g) => g.id == groupId).firstOrNull;
       if (g == null) return;
       target = g.groupCall;
     }
@@ -900,7 +903,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
       background: true,
     );
     if (draft == null || draft.isEmpty || !mounted) return;
-    widget.state.sendMessage(target, draft);
+    _host.sendMessage(target, draft);
   }
 
   @override
@@ -1089,7 +1092,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
           tooltip: s.agentOpenSettings,
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(
-                builder: (_) => AgentSettingsPage(state: widget.state)),
+                builder: (_) => const AgentSettingsPage()),
           ),
           icon: Icon(Icons.settings_rounded, size: 18, color: C.grey),
           visualDensity: VisualDensity.compact,
@@ -1169,7 +1172,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
         TextButton(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(
-                builder: (_) => AgentSettingsPage(state: widget.state)),
+                builder: (_) => const AgentSettingsPage()),
           ),
           child: Text(s.agentOpenSettings,
               style: ts(11, c: C.orange, w: FontWeight.w700)),
@@ -1480,8 +1483,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
           allowSend: cfg.allowSend,
           allowNetwork: cfg.allowNetwork,
         ),
-        execute: (name, args) => executeAgentTool(
-          widget.state,
+        execute: (name, args) => _host.executeTool(
           name,
           args,
           allowedSend: cfg.allowSend,

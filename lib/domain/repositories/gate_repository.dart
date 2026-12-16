@@ -22,6 +22,8 @@ abstract class GateRepository implements Listenable {
   void acceptAgentNotice();
   void declineAgentNotice();
   String get myFullCall;
+  bool get agentAllowed;
+  void setAgentEnabled(bool v);
   bool get agentAuthChecking;
   Future<bool> submitAgentAuthApplication();
   void dismissAgentAuth();

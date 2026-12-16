@@ -18,7 +18,9 @@ import '../domain/satellite/satellite_coordinator.dart';
 import '../domain/system/update_service.dart';
 import '../domain/system/cloud_sync_service.dart';
 import '../domain/repositories/backup_repository.dart';
+import '../domain/services/agent_host.dart';
 import '../domain/services/update_downloader_host.dart';
+import 'agent_host.dart';
 import 'backup_repository.dart';
 import 'update_downloader_host.dart';
 import '../ui/scenes/satellite/satellite_view_model.dart';
@@ -155,7 +157,7 @@ class _AppState extends State<AppRoot> {
     _agentEntry = null;
     _agentOverlay = overlay;
     final entry = OverlayEntry(
-      builder: (_) => Positioned.fill(child: AgentOverlay(state: _state)),
+      builder: (_) => const Positioned.fill(child: AgentOverlay()),
     );
     overlay.insert(entry);
     _agentEntry = entry;
@@ -384,6 +386,7 @@ class _AppState extends State<AppRoot> {
       ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
       ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository),
       Provider<BackupRepository>.value(value: AppBackupRepository(_state)),
+      Provider<AgentHost>.value(value: AppAgentHost(_state)),
       Provider<UpdateService>.value(value: _state.updateService),
       Provider<UpdateDownloaderHost>.value(
         value: AppUpdateDownloaderHost(_state),

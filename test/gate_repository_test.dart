@@ -1,10 +1,8 @@
-import 'package:aprslocus/data/sources/consent_store.dart';
 import 'package:aprslocus/data/sources/min_version_store.dart';
 import 'package:aprslocus/domain/repositories/gate_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/model/app_info.dart';
 import 'package:aprslocus/model/blacklist.dart';
-import 'package:aprslocus/model/consent.dart';
 import 'package:aprslocus/ui/scenes/agent/agent_auth_page.dart';
 import 'package:aprslocus/ui/scenes/agent/agent_notice_page.dart';
 import 'package:aprslocus/ui/scenes/system/blacklist_page.dart';
@@ -16,107 +14,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-class FakeGateRepository extends ChangeNotifier implements GateRepository {
-  int acceptDataNoticeCalls = 0;
-  int declineDataNoticeCalls = 0;
-  int acceptConsentCalls = 0;
-  int declineConsentCalls = 0;
-  int recheckBlacklistCalls = 0;
-  bool recheckBlacklistForce = false;
-  int recheckMinVersionCalls = 0;
-  bool recheckMinVersionForce = false;
-  int shutdownCalls = 0;
-  int acceptAgentNoticeCalls = 0;
-  int declineAgentNoticeCalls = 0;
-  int submitAgentAuthCalls = 0;
-  int dismissAgentAuthCalls = 0;
-  bool submitAgentAuthResult = false;
-  Set<ConsentScope> acceptedScopes = {};
-
-  @override
-  bool pendingDataNotice = false;
-
-  @override
-  void acceptDataNotice() {
-    acceptDataNoticeCalls++;
-  }
-
-  @override
-  void declineDataNotice() {
-    declineDataNoticeCalls++;
-  }
-
-  @override
-  final ConsentStore consent = ConsentStore();
-
-  @override
-  Set<ConsentScope> pendingConsent = {};
-
-  @override
-  Future<void> acceptConsent(Set<ConsentScope> picked) async {
-    acceptConsentCalls++;
-    acceptedScopes = {...picked};
-  }
-
-  @override
-  void declineConsent() {
-    declineConsentCalls++;
-  }
-
-  @override
-  BlacklistHit? blacklistHit;
-
-  @override
-  Future<void> recheckBlacklist({bool force = false}) async {
-    recheckBlacklistCalls++;
-    recheckBlacklistForce = force;
-  }
-
-  @override
-  MinVersion? minVersionLimit;
-
-  @override
-  Future<void> recheckMinVersion({bool force = false}) async {
-    recheckMinVersionCalls++;
-    recheckMinVersionForce = force;
-  }
-
-  @override
-  Future<void> shutdownForExit() async {
-    shutdownCalls++;
-  }
-
-  @override
-  bool pendingAgentNotice = false;
-
-  @override
-  void acceptAgentNotice() {
-    acceptAgentNoticeCalls++;
-  }
-
-  @override
-  void declineAgentNotice() {
-    declineAgentNoticeCalls++;
-  }
-
-  @override
-  String myFullCall = 'BG7LZQ-1';
-
-  @override
-  bool agentAuthChecking = false;
-
-  @override
-  Future<bool> submitAgentAuthApplication() async {
-    submitAgentAuthCalls++;
-    return submitAgentAuthResult;
-  }
-
-  @override
-  void dismissAgentAuth() {
-    dismissAgentAuthCalls++;
-  }
-}
+import 'support/fakes/fake_gate_repository.dart';
 
 Widget _gateApp(FakeGateRepository repo, Widget home) {
   return ListenableProvider<GateRepository>.value(

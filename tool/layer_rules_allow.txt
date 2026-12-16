@@ -3,7 +3,6 @@
 # 格式：<rule> <相对路径>   （rule 取值 ui / domain）
 
 domain lib/domain/agent/agent_tools.dart
-ui lib/ui/scenes/agent/agent_ui.dart
 ui lib/ui/scenes/devices/acn_link_page.dart
 ui lib/ui/scenes/devices/audio_page.dart
 ui lib/ui/scenes/devices/box_device_page.dart

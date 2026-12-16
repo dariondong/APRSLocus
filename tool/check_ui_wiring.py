@@ -309,6 +309,15 @@ def main() -> int:
          'CheckUpdatePage / UpdateDownloader 运行时读取 UpdateDownloaderHost，'
          'app_root 漏注册会导致更新下载器取不到宿主/l10n 崩溃')
 
+    # ── 智能体宿主端口：AgentHost 必须在 app_root 注册 ──
+    #
+    # AgentOverlay 通过 provider 读取 AgentHost 来监听新消息、发送消息与执行工具；
+    # 漏注册时智能体浮层初始化即抛 ProviderNotFoundException，工具执行全部失败。
+    need('lib/app/app_root.dart',
+         'Provider<AgentHost>.value(value: AppAgentHost(_state))',
+         'AgentOverlay 运行时读取 AgentHost，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 智能体浮层与工具执行失败')
+
     # ── 关于页：BA3RZL 必须**单独一行** ──
     #
     # 用户明确要求过（原话「BA3RZL 单独一行 这很重要！」）。原来写成一整行
