@@ -970,7 +970,6 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     return ListenableBuilder(
       listenable: widget.state,
       builder: (context, _) => SettingsPageShell(
-        state: widget.state,
         title: s.k10AprsSettings,
         icon: Icons.tune_rounded,
         color: C.orange,

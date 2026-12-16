@@ -210,7 +210,7 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
             final size = Size(c.maxWidth, c.maxHeight);
             return Stack(children: [
               _mapLayer(size),
-              GuideSheetOnce(guideId: 'immersive', state: st),
+              GuideSheetOnce(guideId: 'immersive'),
               _hud(size, st),
             ]);
           },

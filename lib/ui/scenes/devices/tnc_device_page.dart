@@ -355,7 +355,6 @@ class _TncDevicePageState extends State<TncDevicePage> {
       listenable: st,
       builder: (context, _) => SettingsPageShell(
         guideId: 'tncDevice',
-        state: widget.state,
         title: s.tncDeviceTitle,
         subtitle: s.tncDeviceDesc,
         icon: Icons.settings_input_antenna_rounded,

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'app_surface.dart';
-import '../../state.dart';
+import '../../domain/repositories/guide_repository.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
 
@@ -148,26 +149,27 @@ Guide? guideOf(BuildContext context, String id) {
 
 class GuideTipCard extends StatelessWidget {
   final String guideId;
-  final AppState state;
   final EdgeInsetsGeometry margin;
 
   const GuideTipCard({
     super.key,
     required this.guideId,
-    required this.state,
     this.margin = const EdgeInsets.fromLTRB(12, 6, 12, 0),
   });
 
   @override
   Widget build(BuildContext context) {
-    if (state.isGuideSeen(guideId)) return const SizedBox.shrink();
+    final seen = context.select<GuideRepository, bool>(
+      (r) => r.isSeen(guideId),
+    );
+    if (seen) return const SizedBox.shrink();
     final g = guideOf(context, guideId);
     if (g == null) return const SizedBox.shrink();
     return Padding(
       padding: margin,
       child: GuideCardView(
         guide: g,
-        onClose: () => state.markGuideSeen(guideId),
+        onClose: () => context.read<GuideRepository>().markSeen(guideId),
       ),
     );
   }
@@ -241,14 +243,12 @@ class GuideCardView extends StatelessWidget {
 
 class GuideSheetOnce extends StatefulWidget {
   final String guideId;
-  final AppState state;
 
   final bool enabled;
 
   const GuideSheetOnce({
     super.key,
     required this.guideId,
-    required this.state,
     this.enabled = true,
   });
   @override
@@ -272,11 +272,12 @@ class _GuideSheetOnceState extends State<GuideSheetOnce> {
 
   void _maybeFire() {
     if (_fired || !widget.enabled) return;
-    if (widget.state.isGuideSeen(widget.guideId)) return;
+    final guides = context.read<GuideRepository>();
+    if (guides.isSeen(widget.guideId)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _fired || !context.mounted) return;
       _fired = true;
-      widget.state.markGuideSeen(widget.guideId);
+      guides.markSeen(widget.guideId);
       showGuideSheet(context, widget.guideId);
     });
   }

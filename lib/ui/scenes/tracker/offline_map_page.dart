@@ -58,7 +58,6 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     final s = S.of(context);
     return SettingsPageShell(
       guideId: 'offlineMap',
-      state: widget.state,
       title: s.offlineMap,
       subtitle: s.offlineMapDesc,
       icon: Icons.download_for_offline_rounded,

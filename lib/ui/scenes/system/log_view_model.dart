@@ -21,15 +21,15 @@ class LogViewModel extends ViewModel<LogState> {
     Listenable? changes,
   })  : _store = store,
         _onClear = onClear,
-        _changes = changes,
+        _changes = changes ?? store,
         super(const LogState()) {
     _sync();
-    _changes?.addListener(_handleChanged);
+    _changes.addListener(_handleChanged);
   }
 
   final LogStore _store;
   final VoidCallback? _onClear;
-  final Listenable? _changes;
+  final Listenable _changes;
 
   void _handleChanged() {
     _sync();
@@ -57,7 +57,7 @@ class LogViewModel extends ViewModel<LogState> {
 
   @override
   void dispose() {
-    _changes?.removeListener(_handleChanged);
+    _changes.removeListener(_handleChanged);
     super.dispose();
   }
 }

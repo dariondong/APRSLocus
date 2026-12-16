@@ -186,7 +186,6 @@ class _PacketsPageState extends State<PacketsPage> {
             children: [
               GuideTipCard(
                 guideId: 'packets',
-                state: widget.state,
                 margin: EdgeInsets.zero,
               ),
               const SizedBox(height: 12),

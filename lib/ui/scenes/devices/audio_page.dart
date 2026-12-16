@@ -505,7 +505,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       listenable: st,
       builder: (context, _) => SettingsPageShell(
         guideId: 'audio',
-        state: widget.state,
         title: s.audioSettings,
         subtitle: s.audioSettingsSubtitle,
         icon: Icons.graphic_eq_rounded,

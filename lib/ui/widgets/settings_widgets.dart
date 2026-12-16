@@ -62,7 +62,6 @@ class SettingsPageShell extends StatefulWidget {
   final IconData icon;
   final Color color;
   final Widget body;
-  final AppState? state;
 
   final String? guideId;
 
@@ -77,7 +76,6 @@ class SettingsPageShell extends StatefulWidget {
     required this.icon,
     required this.color,
     required this.body,
-    this.state,
     this.guideId,
     this.sections = const [],
     this.initialSection,
@@ -306,12 +304,11 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
           child: StaggerColumn(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.guideId != null && widget.state != null)
+              if (widget.guideId != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: GuideTipCard(
                     guideId: widget.guideId!,
-                    state: widget.state!,
                     margin: EdgeInsets.zero,
                   ),
                 ),

@@ -91,7 +91,6 @@ class _K10GuidePageState extends State<K10GuidePage> {
         final ready = st.dataSourceMsg == AppState.srcK10 && st.msgLinkUp;
         final messagesBuilder = widget.messagesBuilder;
         return SettingsPageShell(
-          state: st,
           title: s.k10GuideTitle,
           icon: Icons.help_outline_rounded,
           color: C.blue,
@@ -326,7 +325,6 @@ class K10TopologyPage extends StatelessWidget {
         final gate =
             state.igateEnabled && state.rfRelaySource == AppState.srcK10;
         return SettingsPageShell(
-          state: state,
           title: s.k10TopoTitle,
           icon: Icons.account_tree_outlined,
           color: C.blue,

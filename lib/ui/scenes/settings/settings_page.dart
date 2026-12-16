@@ -137,7 +137,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (!searching)
                   GuideTipCard(
                     guideId: 'settings',
-                    state: widget.state,
                     margin: EdgeInsets.zero,
                   ),
                 if (!searching) ...[
@@ -389,7 +388,7 @@ class _SettingsPageState extends State<SettingsPage> {
             icon: Icons.translate_rounded,
             color: const Color(0xFF0E7490),
             title: s.translateSettings,
-            onTap: () => _push(TranslateSettingsPage(state: st)),
+            onTap: () => _push(const TranslateSettingsPage()),
           ),
         _Entry(
           icon: Icons.notifications_active_rounded,

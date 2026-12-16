@@ -9,6 +9,8 @@ import 'package:provider/single_child_widget.dart';
 
 import '../data/repositories/satellite_settings_repository.dart';
 import '../domain/position/position_source.dart';
+import '../domain/repositories/guide_repository.dart';
+import '../domain/repositories/log_repository.dart';
 import 'position_source.dart';
 import '../domain/satellite/satellite_coordinator.dart';
 import '../domain/system/update_service.dart';
@@ -368,6 +370,8 @@ class _AppState extends State<AppRoot> {
     final providers = <SingleChildWidget>[
       if (application != null) ...application.providers,
       ChangeNotifierProvider<AppState>.value(value: _state),
+      ListenableProvider<GuideRepository>.value(value: _state),
+      ListenableProvider<LogRepository>.value(value: _state),
       Provider<PositionSource>.value(value: AppPositionSource(_state)),
       Provider<UpdateService>.value(value: _state.updateService),
       Provider<SatelliteCoordinator>.value(value: _state.satelliteCoordinator),

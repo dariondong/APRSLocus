@@ -299,7 +299,6 @@ class _MessagesPageState extends State<MessagesPage> {
           children: [
             GuideTipCard(
               guideId: 'messages',
-              state: widget.state,
               margin: EdgeInsets.zero,
             ),
             Expanded(
@@ -451,7 +450,7 @@ class _MessagesPageState extends State<MessagesPage> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => TranslateSettingsPage(state: widget.state),
+        builder: (_) => const TranslateSettingsPage(),
       ),
     );
   }

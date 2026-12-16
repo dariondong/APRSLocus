@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../l10n/app_localizations.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../messages/chat_translate_ui.dart';
 
@@ -13,8 +11,7 @@ import '../../../model/translate.dart';
 import '../../../data/sources/translate_service.dart';
 
 class TranslateSettingsPage extends StatefulWidget {
-  final AppState state;
-  const TranslateSettingsPage({super.key, required this.state});
+  const TranslateSettingsPage({super.key});
 
   @override
   State<TranslateSettingsPage> createState() => _TranslateSettingsPageState();
@@ -148,26 +145,22 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: widget.state,
-      builder: (context, _) => SettingsPageShell(
-        guideId: 'translate',
-        state: widget.state,
-        title: s.translateSettings,
-        subtitle: s.translateSettingsSubtitle,
-        icon: Icons.translate_rounded,
-        color: C.cyan,
-        body: Column(children: [
-          _defaultCard(s),
-          const SizedBox(height: 16),
-          _providerCard(s),
-          const SizedBox(height: 16),
-          _credentialsCard(s),
-          const SizedBox(height: 16),
-          _testCard(s),
-          const SizedBox(height: 24),
-        ]),
-      ),
+    return SettingsPageShell(
+      guideId: 'translate',
+      title: s.translateSettings,
+      subtitle: s.translateSettingsSubtitle,
+      icon: Icons.translate_rounded,
+      color: C.cyan,
+      body: Column(children: [
+        _defaultCard(s),
+        const SizedBox(height: 16),
+        _providerCard(s),
+        const SizedBox(height: 16),
+        _credentialsCard(s),
+        const SizedBox(height: 16),
+        _testCard(s),
+        const SizedBox(height: 24),
+      ]),
     );
   }
 

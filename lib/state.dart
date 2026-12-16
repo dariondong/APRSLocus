@@ -68,7 +68,9 @@ import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/station/station_coordinator.dart';
+import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/identity_repository.dart';
+import 'domain/repositories/log_repository.dart';
 import 'domain/repositories/position_repository.dart';
 import 'domain/services/acn_port.dart';
 import 'domain/services/coordinator_store.dart';
@@ -228,7 +230,8 @@ enum K10RfBlocker {
 }
 
 class AppState extends ChangeNotifier
-    implements IdentityRepository, PositionRepository {
+    implements IdentityRepository, PositionRepository, GuideRepository,
+        LogRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1669,6 +1672,15 @@ class AppState extends ChangeNotifier
     persist();
     _notify();
   }
+
+  @override
+  bool isSeen(String id) => isGuideSeen(id);
+
+  @override
+  void markSeen(String id) => markGuideSeen(id);
+
+  @override
+  void resetSeen() => resetGuides();
 
   static const int historyLimit = 8;
 
@@ -4908,7 +4920,9 @@ class AppState extends ChangeNotifier
   int strategyAckPending(String groupCall) =>
       strategyCoordinator.strategyAckPending(groupCall);
 
+  @override
   final LogStore logStore = LogStore();
+  @override
   List<LogEntry> get logs => logStore.logs;
 
   int get unreadMessages => messagingCoordinator.unreadMessages;
@@ -4933,10 +4947,13 @@ class AppState extends ChangeNotifier
     logStore.add(level, source, message);
   }
 
+  @override
   void logLine(LogLevel level, String source, String message) =>
-      logStore.logLine(level, source, message);
+      _log(level, source, message);
 
+  @override
   void clearLogs() {
+    if (_disposed) return;
     logStore.clear();
     _notify();
   }
@@ -6439,6 +6456,7 @@ class AppState extends ChangeNotifier
     locationSignal.dispose();
     stationsSignal.dispose();
     linkSignal.dispose();
+    logStore.dispose();
     super.dispose();
   }
 

@@ -142,7 +142,6 @@ class _K10DevicePageState extends State<K10DevicePage> {
     return ListenableBuilder(
       listenable: st,
       builder: (context, _) => SettingsPageShell(
-        state: widget.state,
         title: s.k10DeviceTitle,
         subtitle: s.k10DeviceDesc,
         icon: Icons.radio_rounded,

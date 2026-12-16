@@ -1,8 +1,10 @@
+import 'package:aprslocus/domain/repositories/guide_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/ui/scenes/stations/packets_page.dart';
 import 'package:aprslocus/state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -23,11 +25,14 @@ void main() {
   }
 
   Future<void> pumpPage(WidgetTester tester, AppState st) async {
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('zh'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: PacketsPage(state: st)),
+    await tester.pumpWidget(ListenableProvider<GuideRepository>.value(
+      value: st,
+      child: MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: PacketsPage(state: st)),
+      ),
     ));
     await tester.pump();
   }

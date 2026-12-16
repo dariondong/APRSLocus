@@ -20,7 +20,6 @@ class LifeGuardPage extends StatelessWidget {
   Widget _build(BuildContext context) {
     final s = S.of(context);
     return SettingsPageShell(
-      state: state,
       title: s.lifeGuard,
       subtitle: s.lifeGuardSubtitle,
       icon: Icons.health_and_safety_rounded,

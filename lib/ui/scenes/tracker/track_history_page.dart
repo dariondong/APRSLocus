@@ -262,7 +262,6 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
   Widget build(BuildContext context) {
     return SettingsPageShell(
       guideId: 'trackHistory',
-      state: widget.state,
       title: S.of(context).historyTracks,
       subtitle: S.of(context).historyTracksDesc,
       icon: Icons.route_rounded,

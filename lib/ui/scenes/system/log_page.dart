@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
-import '../../../state.dart';
+import '../../../domain/repositories/log_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
 import '../../widgets/common_widgets.dart';
@@ -10,12 +11,10 @@ import '../../presentation/log_presentation.dart';
 import 'log_view_model.dart';
 
 class LogPage extends StatefulWidget {
-  final AppState state;
   final LogViewModel? viewModel;
 
   const LogPage({
     super.key,
-    required this.state,
     this.viewModel,
   });
 
@@ -31,12 +30,9 @@ class _LogPageState extends State<LogPage> {
   void initState() {
     super.initState();
     _ownsVm = widget.viewModel == null;
+    final repo = context.read<LogRepository>();
     _vm = widget.viewModel ??
-        LogViewModel(
-          store: widget.state.logStore,
-          onClear: widget.state.clearLogs,
-          changes: widget.state,
-        );
+        LogViewModel(store: repo.logStore, onClear: repo.clearLogs);
   }
 
   @override
@@ -97,7 +93,6 @@ class _LogPageState extends State<LogPage> {
             children: [
               GuideTipCard(
                 guideId: 'log',
-                state: widget.state,
                 margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               ),
               Expanded(

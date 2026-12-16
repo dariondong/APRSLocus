@@ -15,7 +15,9 @@ import 'package:aprslocus/ui/scenes/messages/messages_page.dart';
 import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart' show TncDevice;
 
+import 'package:aprslocus/domain/repositories/guide_repository.dart';
 import 'package:aprslocus/state.dart';
+import 'package:provider/provider.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
 import 'package:aprslocus/model/device/tnc_config.dart';
 import 'package:aprslocus/ui/widgets/common_widgets.dart';
@@ -170,11 +172,14 @@ void main() {
   testWidgets('公共设备页提供折叠中继入口，并可选择所有射频适配器', (tester) async {
     final (state, _) = (await tester.runAsync(() => fresh()))!;
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: S.localizationsDelegates,
-        supportedLocales: S.supportedLocales,
-        locale: const Locale('en'),
-        home: DeviceOverviewPage(state: state),
+      ListenableProvider<GuideRepository>.value(
+        value: state,
+        child: MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          locale: const Locale('en'),
+          home: DeviceOverviewPage(state: state),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -560,11 +565,14 @@ void main() {
       expect(state.useK10ForMessages(), isTrue);
       expect(state.connected, isFalse);
 
-      await tester.pumpWidget(MaterialApp(
-        localizationsDelegates: S.localizationsDelegates,
-        supportedLocales: S.supportedLocales,
-        locale: const Locale('en'),
-        home: Scaffold(body: MessagesPage(state: state)),
+      await tester.pumpWidget(ListenableProvider<GuideRepository>.value(
+        value: state,
+        child: MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(body: MessagesPage(state: state)),
+        ),
       ));
       await tester.pumpAndSettle();
       final composer = find.byWidgetPredicate(

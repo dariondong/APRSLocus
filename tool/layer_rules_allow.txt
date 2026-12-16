@@ -6,7 +6,6 @@ domain lib/domain/agent/agent_tools.dart
 ui lib/ui/scenes/agent/agent_auth_page.dart
 ui lib/ui/scenes/agent/agent_notice_page.dart
 ui lib/ui/scenes/agent/agent_ui.dart
-ui lib/ui/scenes/agent/translate_page.dart
 ui lib/ui/scenes/backup/backup_page.dart
 ui lib/ui/scenes/backup/sync_cards.dart
 ui lib/ui/scenes/devices/acn_link_page.dart
@@ -58,7 +57,6 @@ ui lib/ui/scenes/system/blacklist_page.dart
 ui lib/ui/scenes/system/consent_page.dart
 ui lib/ui/scenes/system/data_notice_page.dart
 ui lib/ui/scenes/system/desktop_tray.dart
-ui lib/ui/scenes/system/log_page.dart
 ui lib/ui/scenes/system/min_version_page.dart
 ui lib/ui/scenes/system/update_prompt.dart
 ui lib/ui/scenes/system/update_welcome.dart
@@ -74,7 +72,6 @@ ui lib/ui/widgets/acn_cards.dart
 ui lib/ui/widgets/aprs_is_cards.dart
 ui lib/ui/widgets/common_widgets.dart
 ui lib/ui/widgets/device_quick_chip.dart
-ui lib/ui/widgets/guide.dart
 ui lib/ui/widgets/hr_card.dart
 ui lib/ui/widgets/k10_tx_card.dart
 ui lib/ui/widgets/link_test_card.dart

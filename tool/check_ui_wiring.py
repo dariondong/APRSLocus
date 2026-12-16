@@ -255,6 +255,14 @@ def main() -> int:
                           'analyze 会报 `Expected to find \';\'`（本机看不出，'
                           '括号是平衡的）')
 
+    # ── 日志端口：LogRepository 必须在 app_root 注册 ──
+    #
+    # LogPage 通过 provider 读取 LogRepository（拿 logStore 与 clearLogs）；
+    # 漏注册时页面打开就抛 ProviderNotFoundException，日志也无法清空/刷新设置页计数。
+    need('lib/app/app_root.dart', 'ListenableProvider<LogRepository>.value(value: _state)',
+         'LogPage 运行时读取 LogRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 日志无法清空')
+
     # ── 关于页：BA3RZL 必须**单独一行** ──
     #
     # 用户明确要求过（原话「BA3RZL 单独一行 这很重要！」）。原来写成一整行

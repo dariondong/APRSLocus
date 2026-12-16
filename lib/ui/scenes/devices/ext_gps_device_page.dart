@@ -153,7 +153,6 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
     return ListenableBuilder(
       listenable: st,
       builder: (context, _) => SettingsPageShell(
-        state: widget.state,
         title: s.extGpsDeviceTitle,
         subtitle: s.extGpsDeviceDesc,
         icon: Icons.gps_fixed_rounded,

@@ -4718,7 +4718,7 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
             InkWell(
               onTap: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => LogPage(state: st)),
+                  MaterialPageRoute(builder: (_) => const LogPage()),
                 );
               },
               child: Container(

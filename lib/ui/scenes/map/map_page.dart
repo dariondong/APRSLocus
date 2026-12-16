@@ -543,7 +543,6 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               children: [
                 GuideSheetOnce(
                   guideId: 'home',
-                  state: widget.state,
                   enabled: widget.isActive,
                 ),
                 RepaintBoundary(

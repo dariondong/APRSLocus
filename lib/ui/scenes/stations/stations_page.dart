@@ -119,7 +119,6 @@ class _StationsPageState extends State<StationsPage> {
             children: [
               GuideTipCard(
                 guideId: 'stations',
-                state: widget.state,
                 margin: EdgeInsets.zero,
               ),
               const SizedBox(height: 12),

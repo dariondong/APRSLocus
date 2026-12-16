@@ -1490,7 +1490,6 @@ class _ThemePageState extends State<ThemePage> {
     final s = S.of(context);
     return SettingsPageShell(
       guideId: 'theme',
-      state: widget.state,
       title: s.themeTitle,
       subtitle: s.themeSubtitle,
       icon: Icons.brush_rounded,

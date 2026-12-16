@@ -161,7 +161,6 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
       listenable: st,
       builder: (context, _) => SettingsPageShell(
         guideId: 'device',
-        state: widget.state,
         title: s.boxDeviceTitle,
         subtitle: s.boxDeviceDesc,
         icon: Icons.developer_board_rounded,
