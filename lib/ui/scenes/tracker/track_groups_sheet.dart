@@ -1,31 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../theme/theme.dart';
 import '../../widgets/app_surface.dart';
 import '../../../model/station.dart';
 import '../../../model/chat_group.dart';
-import '../../../state.dart';
+import '../../../app/tracker_pages.dart';
+import '../../../domain/repositories/track_group_repository.dart';
 import '../../widgets/common_widgets.dart';
-import 'tracker_page.dart';
 
-void showTrackGroupPicker(BuildContext context, AppState st) {
+void showTrackGroupPicker(BuildContext context) {
+  final repo = context.read<TrackGroupRepository>();
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (_) => _GroupPicker(state: st),
+    builder: (_) => _GroupPicker(repo: repo),
   );
 }
 
 class _GroupPicker extends StatelessWidget {
-  final AppState state;
-  const _GroupPicker({required this.state});
+  final TrackGroupRepository repo;
+  const _GroupPicker({required this.repo});
 
   void _enter(BuildContext ctx, ChatGroup g) {
     Navigator.pop(ctx);
     Navigator.push(
       ctx,
-      MaterialPageRoute(builder: (_) => TrackerPage(state: state, group: g)),
+      MaterialPageRoute(builder: (routeContext) => buildTrackerPage(routeContext, g)),
     );
   }
 
@@ -35,18 +37,18 @@ class _GroupPicker extends StatelessWidget {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       isDismissible: true,
-      builder: (_) => _QuickCreateSheet(state: state),
+      builder: (_) => _QuickCreateSheet(repo: repo),
     );
     if (g == null) return;
     Navigator.of(ctx).pop();
     Navigator.of(ctx).push(
-      MaterialPageRoute(builder: (_) => TrackerPage(state: state, group: g)),
+      MaterialPageRoute(builder: (routeContext) => buildTrackerPage(routeContext, g)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final groups = List<ChatGroup>.from(state.chatGroups)
+    final groups = List<ChatGroup>.from(repo.chatGroups)
       ..sort((a, b) => a.name.compareTo(b.name));
     return MaterialSurface(
       radius: 24,
@@ -157,7 +159,7 @@ class _GroupPicker extends StatelessWidget {
                                   .memberOnlineCount(
                                     g.confirmedMembers.length,
                                     g.confirmedMembers.where((c) {
-                                      for (final s in state.stations) {
+                                      for (final s in repo.stations) {
                                         if (s.call.toUpperCase() == c) {
                                           return s.effectiveStatus != St.offline;
                                         }
@@ -187,8 +189,8 @@ class _GroupPicker extends StatelessWidget {
 }
 
 class _QuickCreateSheet extends StatefulWidget {
-  final AppState state;
-  const _QuickCreateSheet({required this.state});
+  final TrackGroupRepository repo;
+  const _QuickCreateSheet({required this.repo});
 
   @override
   State<_QuickCreateSheet> createState() => _QuickCreateSheetState();
@@ -199,7 +201,7 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
   final _manualCtrl = TextEditingController();
   final Set<String> _picked = {};
 
-  AppState get st => widget.state;
+  TrackGroupRepository get repo => widget.repo;
 
   @override
   void dispose() {
@@ -211,10 +213,10 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
   List<String> get _candidates {
     final out = <String>[];
     final seen = <String>{};
-    for (final s in st.stations) {
-      if (!st.stationAllowedFor(s)) continue;
+    for (final s in repo.stations) {
+      if (!repo.stationAllowedFor(s)) continue;
       final c = s.call.toUpperCase();
-      if (c == st.myFullCall.toUpperCase()) continue;
+      if (c == repo.myFullCall.toUpperCase()) continue;
       if (seen.add(c)) out.add(c);
     }
     out.sort();
@@ -244,7 +246,7 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
       id: 'track_${DateTime.now().millisecondsSinceEpoch}',
       name: name,
       groupCall: 'T${DateTime.now().millisecondsSinceEpoch % 100000}',
-      owner: st.myCall,
+      owner: repo.myCall,
     );
     for (final c in _picked) {
       g.memberStatus[c] = GroupMemberStatus.joined;

@@ -80,6 +80,7 @@ import 'domain/radio/link_error_text.dart';
 export 'domain/radio/link_error_text.dart' show linkErrorText;
 import 'domain/repositories/k10_repository.dart';
 import 'domain/repositories/link_test_repository.dart';
+import 'domain/repositories/track_group_repository.dart';
 import 'domain/repositories/log_repository.dart';
 import 'domain/repositories/notice_repository.dart';
 import 'domain/repositories/map_settings_repository.dart';
@@ -249,7 +250,7 @@ class AppState extends ChangeNotifier
         LogRepository, GateRepository, AppLifecycleRepository,
         HealthRepository, MapSettingsRepository, AppThemeRepository,
         NoticeRepository, K10Repository, LinkTestRepository,
-        DeviceLinksRepository {
+        DeviceLinksRepository, TrackGroupRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -4831,6 +4832,7 @@ class AppState extends ChangeNotifier
   static bool isValidCallsign(String raw) =>
       StationCoordinator.isValidCallsign(raw);
 
+  @override
   List<Station> get stations => stationCoordinator.stations;
 
   List<Packet> get packets => stationCoordinator.packets;
@@ -4922,6 +4924,7 @@ class AppState extends ChangeNotifier
 
   bool stationAllowed(String call) => stationCoordinator.stationAllowed(call);
 
+  @override
   bool stationAllowedFor(Station s) => stationCoordinator.stationAllowedFor(s);
 
   void toggleMapHiddenType(TypeGroup g) =>
@@ -4987,6 +4990,7 @@ class AppState extends ChangeNotifier
 
   List<AprsMsg> get messages => messagingCoordinator.messages;
 
+  @override
   List<ChatGroup> get chatGroups => groupChatCoordinator.chatGroups;
 
   Map<String, StrategyItem> get strategyItems =>

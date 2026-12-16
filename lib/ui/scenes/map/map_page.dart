@@ -2045,7 +2045,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       ),
       _toolBtn(
         icon: Icons.group_rounded,
-        onTap: () => showTrackGroupPicker(context, widget.state),
+        onTap: () => showTrackGroupPicker(context),
         bg: C.orangeBg,
         fg: C.orange,
         border: C.orange.withValues(alpha: 0.4),

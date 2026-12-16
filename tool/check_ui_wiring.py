@@ -299,6 +299,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 跟踪组端口：TrackGroupRepository 必须在 app_root 注册 ──
+    #
+    # 跟踪组选择面板通过 provider 读取 TrackGroupRepository（群组、台站与呼号）；
+    # 漏注册时点击地图跟踪组按钮即抛 ProviderNotFoundException，面板打不开。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<TrackGroupRepository>.value(value: _state)',
+         'showTrackGroupPicker 运行时读取 TrackGroupRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 跟踪组面板打不开')
+
     # ── 云同步 / 备份端口：provider 必须在 app_root 注册 ──
     #
     # CloudSyncCards 与 BackupPage 通过 provider 读取 CloudSyncService / BackupRepository；
