@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../widgets/guide.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/app_lifecycle_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class GuideCenterPage extends StatelessWidget {
-  final AppState state;
-  const GuideCenterPage({super.key, required this.state});
+  const GuideCenterPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +55,7 @@ class GuideCenterPage extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () {
-                state.restartOobe();
+                context.read<AppLifecycleRepository>().restartOobe();
                 Navigator.of(context).popUntil((r) => r.isFirst);
               },
               icon: const Icon(Icons.restart_alt_rounded, size: 16),

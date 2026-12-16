@@ -295,6 +295,16 @@ def main() -> int:
          '闸门页面运行时读取 GateRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 闸门页打不开')
 
+    # ── 应用生命周期端口：AppLifecycleRepository 必须在 app_root 注册 ──
+    #
+    # DesktopTrayHost 与 GuideCenterPage 通过 provider 读取 AppLifecycleRepository
+    # （托盘关闭行为/退出流程/重启向导）；漏注册时托盘宿主或引导中心一构建就抛
+    # ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<AppLifecycleRepository>.value(value: _state)',
+         'DesktopTrayHost / GuideCenterPage 运行时读取 AppLifecycleRepository，'
+         'app_root 漏注册会抛 ProviderNotFoundException / 托盘与引导中心打不开')
+
     # ── 更新下载器宿主端口：provider 必须在 app_root 注册 ──
     #
     # CheckUpdatePage 与 UpdateDownloader 通过 UpdateDownloaderHost 读取 l10n 文案、

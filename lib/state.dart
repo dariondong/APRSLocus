@@ -68,6 +68,7 @@ import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/station/station_coordinator.dart';
+import 'domain/repositories/app_lifecycle_repository.dart';
 import 'domain/repositories/gate_repository.dart';
 import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/identity_repository.dart';
@@ -235,7 +236,7 @@ enum K10RfBlocker {
 
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository, GuideRepository,
-        LogRepository, GateRepository {
+        LogRepository, GateRepository, AppLifecycleRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1158,6 +1159,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool closeToTray = true;
 
   void setCloseToTray(bool v) {
@@ -4462,6 +4464,7 @@ class AppState extends ChangeNotifier
     unawaited(_requestLocationAfterOobe());
   }
 
+  @override
   void restartOobe() {
     oobeDone = false;
     persist();
@@ -7935,6 +7938,7 @@ class AppState extends ChangeNotifier
   void Function()? _prevGarminOnChanged;
   void Function(String)? _prevShareInOnShared;
 
+  @override
   bool get isDisposed => _disposed;
 
   final PerfGuard _perfGuard = PerfGuard();

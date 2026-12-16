@@ -459,7 +459,7 @@ class _SettingsPageState extends State<SettingsPage> {
           icon: Icons.explore_rounded,
           color: const Color(0xFF0EA5E9),
           title: s.guideTitle,
-          onTap: () => _push(GuideCenterPage(state: st)),
+          onTap: () => _push(const GuideCenterPage()),
         ),
         _Entry(
           icon: Icons.menu_book_rounded,

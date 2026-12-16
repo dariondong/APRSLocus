@@ -1,16 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/platform/desktop_tray.dart';
 import '../../../data/platform/exit_app.dart' show exitApplication;
-import '../../../state.dart';
+import '../../../domain/repositories/app_lifecycle_repository.dart';
 import '../../widgets/common_widgets.dart' show S;
 
 class DesktopTrayHost extends StatefulWidget {
-  const DesktopTrayHost({super.key, required this.state, required this.child});
+  const DesktopTrayHost({super.key, required this.child});
 
-  final AppState state;
   final Widget child;
 
   @override
@@ -20,27 +20,15 @@ class DesktopTrayHost extends StatefulWidget {
 class _DesktopTrayHostState extends State<DesktopTrayHost> {
   bool get _wanted => desktopTraySupported;
   bool _listening = false;
+  late final AppLifecycleRepository _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = context.read<AppLifecycleRepository>();
     if (_wanted) {
-      widget.state.addListener(_sync);
+      _lifecycle.addListener(_sync);
       _listening = true;
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant DesktopTrayHost oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.state != widget.state) {
-      if (_listening) oldWidget.state.removeListener(_sync);
-      _listening = false;
-      if (_wanted) {
-        widget.state.addListener(_sync);
-        _listening = true;
-        _sync();
-      }
     }
   }
 
@@ -53,7 +41,7 @@ class _DesktopTrayHostState extends State<DesktopTrayHost> {
   @override
   void dispose() {
     if (_listening) {
-      widget.state.removeListener(_sync);
+      _lifecycle.removeListener(_sync);
       _listening = false;
     }
     if (_wanted) unawaited(DesktopTray.teardown());
@@ -63,7 +51,7 @@ class _DesktopTrayHostState extends State<DesktopTrayHost> {
   void _sync() {
     if (!mounted) return;
     final s = S.of(context);
-    final st = widget.state;
+    final st = _lifecycle;
     unawaited(DesktopTray.sync(
       labels: DesktopTrayLabels(
         show: s.trayMenuShow,
