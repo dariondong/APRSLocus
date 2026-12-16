@@ -16,7 +16,9 @@ import '../domain/satellite/satellite_coordinator.dart';
 import '../domain/system/update_service.dart';
 import '../domain/system/cloud_sync_service.dart';
 import '../domain/repositories/backup_repository.dart';
+import '../domain/services/update_downloader_host.dart';
 import 'backup_repository.dart';
+import 'update_downloader_host.dart';
 import '../ui/scenes/satellite/satellite_view_model.dart';
 import '../ui/theme/theme.dart';
 import '../ui/theme/theme_backdrop.dart';
@@ -379,6 +381,9 @@ class _AppState extends State<AppRoot> {
       ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
       Provider<BackupRepository>.value(value: AppBackupRepository(_state)),
       Provider<UpdateService>.value(value: _state.updateService),
+      Provider<UpdateDownloaderHost>.value(
+        value: AppUpdateDownloaderHost(_state),
+      ),
       Provider<SatelliteCoordinator>.value(value: _state.satelliteCoordinator),
       Provider<SatelliteSettingsRepository>.value(
         value: _state.satelliteSettings,
@@ -462,9 +467,11 @@ class _AppState extends State<AppRoot> {
             _updatePromptScheduled = true;
             WidgetsBinding.instance.addPostFrameCallback((_) async {
               if (!mounted) return;
-              await maybePromptUpdateWelcome(context: context, state: _state);
+              await maybePromptUpdateWelcome(
+                  context: context, service: _state.updateService);
               if (!mounted) return;
-              await maybePromptUpdate(context: context, state: _state);
+              await maybePromptUpdate(
+                  context: context, service: _state.updateService);
             });
           }
           _maybeScheduleHonorCelebration();

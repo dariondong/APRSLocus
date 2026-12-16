@@ -276,6 +276,20 @@ def main() -> int:
          'BackupPage 运行时读取 BackupRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 备份页打不开')
 
+    # ── 更新下载器宿主端口：provider 必须在 app_root 注册 ──
+    #
+    # CheckUpdatePage 与 UpdateDownloader 通过 UpdateDownloaderHost 读取 l10n 文案、
+    # 通知附加文案与安装包记录；漏注册时更新页打开即抛 ProviderNotFoundException，
+    # 或下载器取不到宿主导致状态/通知文案崩溃。
+    need('lib/app/app_root.dart',
+         'Provider<UpdateDownloaderHost>.value(',
+         'CheckUpdatePage / UpdateDownloader 运行时读取 UpdateDownloaderHost，'
+         'app_root 漏注册会导致更新下载器取不到宿主/l10n 崩溃')
+    need('lib/app/app_root.dart',
+         'value: AppUpdateDownloaderHost(_state)',
+         'CheckUpdatePage / UpdateDownloader 运行时读取 UpdateDownloaderHost，'
+         'app_root 漏注册会导致更新下载器取不到宿主/l10n 崩溃')
+
     # ── 关于页：BA3RZL 必须**单独一行** ──
     #
     # 用户明确要求过（原话「BA3RZL 单独一行 这很重要！」）。原来写成一整行

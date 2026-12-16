@@ -49,7 +49,7 @@ class _MinVersionPageState extends State<MinVersionPage> {
 
   Future<void> _openUpdate() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => CheckUpdatePage(state: widget.state)),
+      MaterialPageRoute(builder: (_) => const CheckUpdatePage()),
     );
     if (!mounted) return;
     await _vm.recheckAfterUpdate();

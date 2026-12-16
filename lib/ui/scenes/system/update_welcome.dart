@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../../../state.dart';
+import '../../../domain/system/update_service.dart';
+import '../../../model/app_info.dart';
 import '../../theme/theme.dart';
 
 import '../../../utils/version_compare.dart';
@@ -11,52 +12,52 @@ import '../../../data/platform/update_installer.dart';
 
 Future<void> maybePromptUpdateWelcome({
   required BuildContext context,
-  required AppState state,
+  required UpdateService service,
 }) async {
-  final tag = state.updatePkgTag;
+  final tag = service.updatePkgTag;
   if (tag.isEmpty) return;
-  final cmp = compareVersions(AppState.appVersion, tag);
+  final cmp = compareVersions(AppInfo.version, tag);
   if (cmp < 0) return;
   if (cmp > 0) {
-    state.forgetUpdatePackage();
+    service.forgetUpdatePackage();
     return;
   }
 
   await UpdateInstaller.cleanCache();
 
-  if (state.updatePkgWelcomeSeen != tag && context.mounted) {
-    state.markUpdatePkgWelcomeSeen(tag);
-    await _showWelcome(context, state, tag);
+  if (service.updatePkgWelcomeSeen != tag && context.mounted) {
+    service.markUpdatePkgWelcomeSeen(tag);
+    await _showWelcome(context, service, tag);
   }
 
-  if (state.updatePkgAsked == tag) return;
-  final name = state.updatePkgName;
+  if (service.updatePkgAsked == tag) return;
+  final name = service.updatePkgName;
   if (name.isEmpty) {
-    state.forgetUpdatePackage();
+    service.forgetUpdatePackage();
     return;
   }
 
-  if (state.updatePkgAction == 'delete') {
-    await deleteUpdatePackage(state);
-    state.markUpdatePkgAsked(tag);
+  if (service.updatePkgAction == 'delete') {
+    await deleteUpdatePackage(service);
+    service.markUpdatePkgAsked(tag);
     return;
   }
-  if (state.updatePkgAction == 'keep') {
-    state.markUpdatePkgAsked(tag);
+  if (service.updatePkgAction == 'keep') {
+    service.markUpdatePkgAsked(tag);
     return;
   }
 
   if (!context.mounted) return;
-  await _askKeepPackage(context, state, tag);
+  await _askKeepPackage(context, service, tag);
 }
 
 Future<void> _showWelcome(
   BuildContext context,
-  AppState state,
+  UpdateService service,
   String tag,
 ) async {
   final s = S.of(context);
-  final notes = state.updatePkgNotes;
+  final notes = service.updatePkgNotes;
   await showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -68,7 +69,7 @@ Future<void> _showWelcome(
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              s.updatePkgWelcomeTitle(AppState.appVersion),
+              s.updatePkgWelcomeTitle(AppInfo.version),
               style: ts(16, w: FontWeight.w700),
             ),
           ),
@@ -122,11 +123,11 @@ Future<void> _showWelcome(
 
 Future<void> _askKeepPackage(
   BuildContext context,
-  AppState state,
+  UpdateService service,
   String tag,
 ) async {
   final s = S.of(context);
-  final name = state.updatePkgName;
+  final name = service.updatePkgName;
   var remember = false;
   final del = await showDialog<bool>(
     context: context,
@@ -164,7 +165,7 @@ Future<void> _askKeepPackage(
                     const SizedBox(height: 2),
                     Text(
                       '${s.updatePkgInDownloads} · '
-                      '${_fmtSize(state.updatePkgSize)}',
+                      '${_fmtSize(service.updatePkgSize)}',
                       style: ts(11, c: C.grey),
                     ),
                   ],
@@ -213,19 +214,19 @@ Future<void> _askKeepPackage(
     ),
   );
   if (del == null) return;
-  if (remember) state.setUpdatePkgAction(del ? 'delete' : 'keep');
+  if (remember) service.setUpdatePkgAction(del ? 'delete' : 'keep');
   if (del) {
-    await deleteUpdatePackage(state);
+    await deleteUpdatePackage(service);
     if (context.mounted) _toast(context, s.packageDeleted);
   } else {
-    state.markUpdatePkgAsked(tag);
+    service.markUpdatePkgAsked(tag);
     if (context.mounted) _toast(context, s.updatePkgKept);
   }
 }
 
-Future<bool> deleteUpdatePackage(AppState state) async {
-  final name = state.updatePkgName;
-  final path = state.updatePkgPath;
+Future<bool> deleteUpdatePackage(UpdateService service) async {
+  final name = service.updatePkgName;
+  final path = service.updatePkgPath;
   var ok = false;
   if (name.isNotEmpty && UpdateInstaller.isAndroid) {
     ok = await UpdateInstaller.remove(name);
@@ -239,7 +240,7 @@ Future<bool> deleteUpdatePackage(AppState state) async {
       }
     } catch (_) {}
   }
-  state.forgetUpdatePackage();
+  service.forgetUpdatePackage();
   return ok;
 }
 

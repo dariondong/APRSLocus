@@ -6,26 +6,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../settings/check_update_page.dart';
 import '../../../data/network/pinned_http.dart';
-import '../../../state.dart';
+import '../../../domain/system/update_service.dart';
+import '../../../model/app_info.dart';
 import '../../theme/theme.dart';
 import '../../../utils/version_compare.dart';
 import '../../widgets/common_widgets.dart';
 
 Future<void> maybePromptUpdate({
   required BuildContext context,
-  required AppState state,
+  required UpdateService service,
 }) async {
   try {
-    final latest = await _fetchLatestTag(state.updateChannelBase);
+    final latest = await _fetchLatestTag(service.updateChannelBase);
     if (latest == null) return;
-    if (compareVersions(latest, AppState.appVersion) <= 0) return;
+    if (compareVersions(latest, AppInfo.version) <= 0) return;
 
     final p = await SharedPreferences.getInstance();
     if (p.getString('updatePromptedVersion') == latest) return;
     await p.setString('updatePromptedVersion', latest);
 
     if (!context.mounted) return;
-    await _showUpdateDialog(context, state, latest);
+    await _showUpdateDialog(context, latest);
   } catch (_) {
   }
 }
@@ -40,7 +41,7 @@ Future<String?> _fetchLatestTag(String base) async {
         .timeout(const Duration(seconds: 15));
     req.headers.set(HttpHeaders.acceptHeader, 'application/json');
     req.headers.set(
-        HttpHeaders.userAgentHeader, 'APRSlocus/${AppState.appVersion}');
+        HttpHeaders.userAgentHeader, 'APRSlocus/${AppInfo.version}');
     final resp = await req.close().timeout(const Duration(seconds: 15));
     if (resp.statusCode != 200) return null;
     final body = await resp.transform(utf8.decoder).join();
@@ -66,8 +67,7 @@ Future<String?> _fetchLatestTag(String base) async {
   }
 }
 
-Future<void> _showUpdateDialog(
-    BuildContext context, AppState state, String tag) {
+Future<void> _showUpdateDialog(BuildContext context, String tag) {
   final s = S.of(context);
   return showDialog<void>(
     context: context,
@@ -98,7 +98,7 @@ Future<void> _showUpdateDialog(
           onPressed: () {
             Navigator.pop(ctx);
             Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => CheckUpdatePage(state: state)),
+              MaterialPageRoute(builder: (_) => const CheckUpdatePage()),
             );
           },
           child: Text(s.checkUpdate,

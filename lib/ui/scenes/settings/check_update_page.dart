@@ -6,9 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/platform/device_abi.dart';
 import '../backup/backup_page.dart';
+import '../../../domain/repositories/log_repository.dart';
+import '../../../domain/services/update_downloader_host.dart';
+import '../../../domain/system/update_service.dart';
+import '../../../model/app_info.dart';
 import '../../../model/log_entry.dart';
 import '../../../data/network/pinned_http.dart';
 import '../../theme/theme.dart';
@@ -18,7 +23,6 @@ import '../../theme/theme.dart';
 import '../../../utils/update_notes.dart';
 import '../../../model/update_packages.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
 import '../../../utils/version_compare.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';
@@ -153,8 +157,7 @@ class _CollapsibleNotesState extends State<_CollapsibleNotes> {
 }
 
 class CheckUpdatePage extends StatefulWidget {
-  final AppState state;
-  const CheckUpdatePage({super.key, required this.state});
+  const CheckUpdatePage({super.key});
   @override
   State<CheckUpdatePage> createState() => _CheckUpdatePageState();
 }
@@ -166,7 +169,11 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
 
   late final AnimationController _sheen;
 
-  String get _apiBase => widget.state.updateChannelBase;
+  late final UpdateService _service;
+  late final LogRepository _logs;
+  late final UpdateDownloaderHost _downloadHost;
+
+  String get _apiBase => _service.updateChannelBase;
 
   bool _checking = false;
   bool _hasError = false;
@@ -211,14 +218,17 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
   @override
   void initState() {
     super.initState();
+    _service = context.read<UpdateService>();
+    _logs = context.read<LogRepository>();
+    _downloadHost = context.read<UpdateDownloaderHost>();
     _sheen = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2600),
     )..repeat();
     _check();
     unawaited(_scanPackages());
-    unawaited(widget.state.refreshUpdateChannels());
-    _dl.bind(widget.state);
+    unawaited(_service.refreshUpdateChannels());
+    _dl.bind(_downloadHost);
     _doneSeqSeen = _dl.doneSeq;
     _dl.addListener(_onDownloadTick);
     if (_dl.doneTag != null) _dl.clearDoneNotice();
@@ -261,7 +271,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
         for (final r in await UpdateInstaller.packages()) {
           list.add(_Pkg(r.key, r.value));
         }
-        final p = widget.state.updatePkgPath;
+        final p = _service.updatePkgPath;
         if (p.isNotEmpty) {
           final f = File(p);
           if (f.existsSync() &&
@@ -316,7 +326,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
         _ => 'unreadable',
       };
     }
-    widget.state.logLine(
+    _logs.logLine(
       state == 'ok' ? LogLevel.info : LogLevel.warn,
       '更新校验',
       state == 'ok' ? '签名与本机一致' : '签名没对上：$state',
@@ -337,7 +347,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
   }
 
   void _switchChannel() {
-    final st = widget.state;
+    final st = _service;
     final channels = st.updateChannels.channels;
     showModalBottomSheet(
       context: context,
@@ -465,7 +475,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       req.headers.set(HttpHeaders.acceptHeader, 'application/json');
       req.headers.set(
         HttpHeaders.userAgentHeader,
-        'APRSlocus/${AppState.appVersion}',
+        'APRSlocus/${AppInfo.version}',
       );
       final resp = await req.close().timeout(const Duration(seconds: 20));
       final body = await resp.transform(utf8.decoder).join();
@@ -506,7 +516,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
 
       _latest = pool.first;
       _allReleases = List.of(pool);
-      _isNewer = _cmpVersion(_latest!.tagName, AppState.appVersion) > 0;
+      _isNewer = _cmpVersion(_latest!.tagName, AppInfo.version) > 0;
       final isWin = defaultTargetPlatform == TargetPlatform.windows;
       _latestHasAsset = _latest!.assetUrlFor(isWin) != null;
 
@@ -805,10 +815,10 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ),
             ),
             IconButton(
-              tooltip: widget.state.updateChannelName,
+              tooltip: _service.updateChannelName,
               onPressed: _switchChannel,
               icon: Icon(
-                _channelIcon(widget.state.updateChannelNow?.icon ?? ''),
+                _channelIcon(_service.updateChannelNow?.icon ?? ''),
                 color: C.blue,
               ),
             ),
@@ -846,7 +856,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
   }
 
   Widget _packagePrefsCard() {
-    final st = widget.state;
+    final st = _service;
     return SettingsSectionCard(
       title: S.of(context).updatePkgAction,
       icon: Icons.inventory_2_outlined,
@@ -855,7 +865,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
         SettingsChoice<String>(
           S.of(context).updatePkgAfterUpdate,
           value: st.updatePkgAction,
-          options: AppState.updatePkgActions,
+          options: UpdateService.updatePkgActions,
           labelOf: (v) => switch (v) {
             'delete' => S.of(context).updatePkgActionDelete,
             'keep' => S.of(context).updatePkgActionKeep,
@@ -933,7 +943,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'v${AppState.appVersion}',
+                              'v${AppInfo.version}',
                               style: ts(26, c: Colors.white, w: FontWeight.w800),
                             ),
                             if (_latest != null && !_checking && !_hasError)
@@ -1155,12 +1165,12 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ),
               SizedBox(height: 4),
               Text(
-                switch (widget.state.updateChannelId) {
+                switch (_service.updateChannelId) {
                   'github' => S.of(context).connectingGitHub,
                   'gitcode' => S.of(context).connectingGitCode,
                   'aliyun' || 'aliyun_hk' => S.of(context).connectingAliyun,
                   _ => S.of(context)
-                      .connectingChannel(widget.state.updateChannelName),
+                      .connectingChannel(_service.updateChannelName),
                 },
                 style: TextStyle(fontSize: 11, color: C.greyLight),
               ),
@@ -1253,7 +1263,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                           S
                               .of(context)
                               .localRepoVersion(
-                                AppState.appVersion,
+                                AppInfo.version,
                                 release.tagName,
                               ),
                           style: ts(11, c: C.grey),
@@ -1384,7 +1394,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       Icon(Icons.arrow_upward_rounded, color: C.red, size: 16),
                       SizedBox(width: 4),
                       Text(
-                        'v${AppState.appVersion} → v${release.tagName}',
+                        'v${AppInfo.version} → v${release.tagName}',
                         style: ts(12, c: C.red, w: FontWeight.w700),
                       ),
                     ],
@@ -1788,9 +1798,9 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
             }
           } catch (_) {}
         }
-        if (widget.state.updatePkgName == p.name ||
-            (path != null && widget.state.updatePkgPath == path)) {
-          widget.state.forgetUpdatePackage();
+        if (_service.updatePkgName == p.name ||
+            (path != null && _service.updatePkgPath == path)) {
+          _service.forgetUpdatePackage();
         }
         await _scanPackages();
         if (mounted) _showSnack(S.of(context).packageDeleted);
@@ -1823,7 +1833,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
             } catch (_) {}
           }
         }
-        widget.state.forgetUpdatePackage();
+        _service.forgetUpdatePackage();
         setState(() {
           _localPackages = [];
           _pkg = null;
@@ -1916,7 +1926,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
   }
 
   Widget _versionRow(bool isWin, _ReleaseInfo rel) {
-    final isCurrent = rel.tagName == AppState.appVersion;
+    final isCurrent = rel.tagName == AppInfo.version;
     final tag = rel.tagName;
     final size = rel.assetSizeFor(isWin);
     final hasAsset = rel.assetUrlFor(isWin) != null;
@@ -2126,7 +2136,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                             'v${rel.tagName}',
                             style: ts(13, c: C.blue, w: FontWeight.w800),
                           ),
-                          if (rel.tagName == AppState.appVersion) ...[
+                          if (rel.tagName == AppInfo.version) ...[
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(

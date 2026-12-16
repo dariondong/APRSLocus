@@ -429,7 +429,7 @@ class _SettingsPageState extends State<SettingsPage> {
           slot: 'catUpdate',
           title: tx.byKey('updateCat'),
           desc: tx.byKey('updateCatDesc'),
-          onTap: () => _push(CheckUpdatePage(state: st)),
+          onTap: () => _push(const CheckUpdatePage()),
         ),
       ];
 
@@ -896,7 +896,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.system_update_rounded,
         color: const Color(0xFF0EA5A4),
         keywords: const ['更新', '版本', '升级'],
-        build: (i) => CheckUpdatePage(state: st),
+        build: (i) => const CheckUpdatePage(),
       ),
     ];
   }

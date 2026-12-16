@@ -39,7 +39,6 @@ ui lib/ui/scenes/messages/messages_page.dart
 ui lib/ui/scenes/satellite/satellite_mode_page.dart
 ui lib/ui/scenes/satellite/satellite_overlay_controller.dart
 ui lib/ui/scenes/satellite/satellite_shell.dart
-ui lib/ui/scenes/settings/check_update_page.dart
 ui lib/ui/scenes/settings/clock_mode_page.dart
 ui lib/ui/scenes/settings/feature_page.dart
 ui lib/ui/scenes/settings/guide_center_page.dart
@@ -56,8 +55,6 @@ ui lib/ui/scenes/system/consent_page.dart
 ui lib/ui/scenes/system/data_notice_page.dart
 ui lib/ui/scenes/system/desktop_tray.dart
 ui lib/ui/scenes/system/min_version_page.dart
-ui lib/ui/scenes/system/update_prompt.dart
-ui lib/ui/scenes/system/update_welcome.dart
 ui lib/ui/scenes/tracker/export_adif_page.dart
 ui lib/ui/scenes/tracker/offline_map_page.dart
 ui lib/ui/scenes/tracker/sport_rank_page.dart

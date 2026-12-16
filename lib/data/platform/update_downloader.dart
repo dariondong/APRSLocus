@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../network/pinned_http.dart';
-import '../../state.dart';
+import '../../domain/services/update_downloader_host.dart';
 import 'update_installer.dart';
 
 class UpdateDownloader extends ChangeNotifier {
@@ -12,9 +12,9 @@ class UpdateDownloader extends ChangeNotifier {
 
   static final UpdateDownloader instance = UpdateDownloader._();
 
-  AppState? _state;
+  UpdateDownloaderHost? _host;
 
-  void bind(AppState st) => _state ??= st;
+  void bind(UpdateDownloaderHost host) => _host ??= host;
 
   String? tag;
 
@@ -63,8 +63,7 @@ class UpdateDownloader extends ChangeNotifier {
     progress = 0;
     received = 0;
     total = 0;
-    final l = _state?.l10n;
-    statusText = l?.connectingEllipsis ?? '';
+    statusText = _host?.connectingEllipsis ?? '';
     _notify();
     _notifyBar();
     try {
@@ -81,7 +80,7 @@ class UpdateDownloader extends ChangeNotifier {
           .timeout(const Duration(seconds: 30));
       final resp = await req.close().timeout(const Duration(seconds: 120));
       if (resp.statusCode != 200) {
-        throw Exception(l?.downloadHttpError(resp.statusCode) ??
+        throw Exception(_host?.downloadHttpError(resp.statusCode) ??
             'HTTP ${resp.statusCode}');
       }
       total = resp.contentLength;
@@ -105,7 +104,7 @@ class UpdateDownloader extends ChangeNotifier {
           lastBarAt = now;
           _notifyBar();
         }
-        statusText = _state?.l10n.downloadedBytes(
+        statusText = _host?.downloadedBytes(
                 _fmt(received), _fmt(total > 0 ? total : received)) ??
             '';
         _notify();
@@ -132,8 +131,8 @@ class UpdateDownloader extends ChangeNotifier {
           publicName = null;
           tag = null;
           error = trust == ApkTrust.mismatch
-              ? (l?.updatePkgSigBad ?? 'signature mismatch')
-              : (l?.updatePkgSigUnknown ?? 'cannot verify');
+              ? (_host?.updatePkgSigBad ?? 'signature mismatch')
+              : (_host?.updatePkgSigUnknown ?? 'cannot verify');
           statusText = error!;
           _notify();
           _notifyBar();
@@ -154,7 +153,7 @@ class UpdateDownloader extends ChangeNotifier {
           publicPath = file.path;
         }
       }
-      _state?.rememberUpdatePackage(
+      _host?.rememberUpdatePackage(
         tag: versionTag,
         name: publicName ?? fileName,
         path: path ?? '',
@@ -165,7 +164,7 @@ class UpdateDownloader extends ChangeNotifier {
       doneTag = versionTag;
       tag = null;
       progress = 1;
-      statusText = _state?.l10n.downloadComplete ?? 'ok';
+      statusText = _host?.downloadComplete ?? 'ok';
       doneSeq++;
       _notify();
       _notifyBar();
@@ -174,8 +173,7 @@ class UpdateDownloader extends ChangeNotifier {
       _client = null;
       tag = null;
       error = e.toString().replaceFirst('Exception: ', '');
-      statusText =
-          '${_state?.l10n.downloadFailed ?? 'failed'}: $error';
+      statusText = '${_host?.downloadFailed ?? 'failed'}: $error';
       _notify();
       _notifyBar();
     }
@@ -190,17 +188,17 @@ class UpdateDownloader extends ChangeNotifier {
     progress = 0;
     received = 0;
     total = 0;
-    statusText = _state?.l10n.downloadCanceled ?? '';
+    statusText = _host?.downloadCanceled ?? '';
     _notify();
     _notifyBar();
   }
 
   void clearDoneNotice() {
     if (doneSeq == 0) return;
-    final st = _state;
-    if (st == null) return;
-    if (st.notifExtra.isEmpty) return;
-    st.setNotifExtra('');
+    final h = _host;
+    if (h == null) return;
+    if (h.notifExtra.isEmpty) return;
+    h.setNotifExtra('');
   }
 
   void _notify() {
@@ -208,18 +206,17 @@ class UpdateDownloader extends ChangeNotifier {
   }
 
   void _notifyBar() {
-    final st = _state;
-    if (st == null) return;
-    final l = st.l10n;
+    final h = _host;
+    if (h == null) return;
     if (running) {
       final pct = total > 0 ? (progress * 100).clamp(0, 100).toStringAsFixed(0) : '…';
-      st.setNotifExtra(l.notifUpdateDownload(tag ?? '', pct));
+      h.setNotifExtra(h.notifUpdateDownload(tag ?? '', pct));
     } else if (error != null) {
-      st.setNotifExtra(l.notifUpdateFailed);
+      h.setNotifExtra(h.notifUpdateFailed);
     } else if (doneTag != null) {
-      st.setNotifExtra(l.notifUpdateReady);
+      h.setNotifExtra(h.notifUpdateReady);
     } else {
-      st.setNotifExtra('');
+      h.setNotifExtra('');
     }
   }
 
