@@ -1,6 +1,7 @@
 library;
 
 import 'package:aprslocus/state.dart';
+import 'package:aprslocus/utils/ssid.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -95,5 +96,11 @@ void main() {
     SharedPreferences.setMockInitialValues({'mySsid': 'zzz'});
     final st = await fresh();
     expect(st.mySsid, '');
+  });
+
+  test('纯工具函数 normalizeSsid 的边界', () {
+    expect(normalizeSsid(' 0 '), '');
+    expect(normalizeSsid('-7'), '7');
+    expect(normalizeSsid('123'), null);
   });
 }

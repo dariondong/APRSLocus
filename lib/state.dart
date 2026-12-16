@@ -17,6 +17,7 @@ import 'model/chat_group.dart';
 import 'model/packet.dart';
 import 'model/log_entry.dart';
 import 'utils/geo.dart';
+import 'utils/ssid.dart' as ssid_util;
 
 
 
@@ -243,15 +244,9 @@ class AppState extends ChangeNotifier
 
   String mySsid = '';
 
-  static final RegExp ssidPattern = RegExp(r'^[0-9A-Z]{1,2}$');
+  static final RegExp ssidPattern = ssid_util.ssidPattern;
 
-  static String? normalizeSsid(String raw) {
-    var v = raw.trim().toUpperCase();
-    if (v.startsWith('-')) v = v.substring(1);
-    if (v.isEmpty || v == '0') return '';
-    if (!ssidPattern.hasMatch(v)) return null;
-    return v;
-  }
+  static String? normalizeSsid(String raw) => ssid_util.normalizeSsid(raw);
 
   static final RegExp toCallPattern =
       RegExp(r'^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$');

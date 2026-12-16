@@ -6,7 +6,7 @@ import '../theme/theme.dart';
 import '../theme/theme_backdrop.dart';
 import 'entrance.dart';
 import 'common_widgets.dart';
-import '../../state.dart';
+import '../../utils/ssid.dart';
 import 'app_surface.dart';
 import 'guide.dart';
 import '../../domain/theme/theme_controller.dart';
@@ -321,7 +321,7 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
   }
 }
 class SettingsStateBuilder extends StatefulWidget {
-  final AppState state;
+  final Listenable state;
   final WidgetBuilder builder;
   final bool active;
   final Duration minInterval;
@@ -1341,7 +1341,7 @@ Future<String?> showSsidPicker(
         void pick(String v) => Navigator.of(ctx).pop(v);
 
         void submit() {
-          final v = AppState.normalizeSsid(ctrl.text);
+          final v = normalizeSsid(ctrl.text);
           if (v == null) {
             setModalState(() => errorText = s.ssidInvalid);
             return;
