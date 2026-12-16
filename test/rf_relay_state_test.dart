@@ -16,6 +16,7 @@ import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart' show TncDevice;
 
 import 'package:aprslocus/domain/repositories/guide_repository.dart';
+import 'package:aprslocus/domain/repositories/link_test_repository.dart';
 import 'package:aprslocus/state.dart';
 import 'package:provider/provider.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
@@ -174,11 +175,14 @@ void main() {
     await tester.pumpWidget(
       ListenableProvider<GuideRepository>.value(
         value: state,
-        child: MaterialApp(
-          localizationsDelegates: S.localizationsDelegates,
-          supportedLocales: S.supportedLocales,
-          locale: const Locale('en'),
-          home: DeviceOverviewPage(state: state),
+        child: ListenableProvider<LinkTestRepository>.value(
+          value: state,
+          child: MaterialApp(
+            localizationsDelegates: S.localizationsDelegates,
+            supportedLocales: S.supportedLocales,
+            locale: const Locale('en'),
+            home: DeviceOverviewPage(state: state),
+          ),
         ),
       ),
     );
