@@ -50,6 +50,36 @@ class _K10TxJob {
   };
 }
 
+/// K10 固件支持门槛：原厂 8.01.49 及以上沿用同一套 APRS/CPS 协议。
+///
+/// `K10V7` 是更早的旧固件，仍走「保存到电台」路径（只开放配置读写），
+/// 单独保留，不参与 >= 比较。
+const String kK10MinimumFirmware = '8.01.49';
+
+List<int>? _k10VersionParts(String version) {
+  final m = RegExp(r'^\s*[vV]?(\d+)\.(\d+)\.(\d+)').firstMatch(version);
+  if (m == null) return null;
+  return [int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!)];
+}
+
+/// `version` 是否 >= [minimum]（按 x.y.z 数字比较，缺段视为不支持）。
+bool k10FirmwareAtLeast(
+  String version, [
+  String minimum = kK10MinimumFirmware,
+]) {
+  final a = _k10VersionParts(version);
+  final b = _k10VersionParts(minimum);
+  if (a == null || b == null) return false;
+  for (var i = 0; i < 3; i++) {
+    if (a[i] != b[i]) return a[i] > b[i];
+  }
+  return true;
+}
+
+/// hello 可识别的固件：>=8.01.49，或旧版 K10V7。
+bool k10FirmwareSupported(String version) =>
+    k10FirmwareAtLeast(version) || version == 'K10V7';
+
 class K10AprsSnapshot {
   const K10AprsSnapshot._(
     this._peer,
@@ -65,10 +95,10 @@ class K10AprsSnapshot {
   final K10AprsConfig config;
   final bool usb;
 
-  bool get writable => version == '8.01.49' || version == 'K10V7';
-  bool get supportsReboot => version == '8.01.49';
-  bool get supportsTx => version == '8.01.49' && !usb;
-  bool get supportsUsbChannels => version == '8.01.49' && usb;
+  bool get writable => k10FirmwareSupported(version);
+  bool get supportsReboot => k10FirmwareAtLeast(version);
+  bool get supportsTx => k10FirmwareAtLeast(version) && !usb;
+  bool get supportsUsbChannels => k10FirmwareAtLeast(version) && usb;
 }
 
 typedef _Session = ({String peer, int generation, int nonce, bool usb});
@@ -438,7 +468,7 @@ class K10AprsCps {
     Future<Uint8List> read(int address, {int count = _blockSize}) =>
         _readBlock(session, address, count: count, beforeSend: yieldToTransmit);
 
-    if (await _hello(session, beforeSend: yieldToTransmit) != '8.01.49') {
+    if (!k10FirmwareAtLeast(await _hello(session, beforeSend: yieldToTransmit))) {
       throw K10AprsFailure.unsupported;
     }
     for (final ring in rings) {
@@ -685,8 +715,7 @@ class K10AprsCps {
           .sublist(4, 20)
           .takeWhile((byte) => byte >= 0x20 && byte <= 0x7E && byte != 0x40),
     ).trim();
-    if (reply[22] != 0 ||
-        !const ['8.01.49', '8.02.16', 'K10V7'].contains(version)) {
+    if (reply[22] != 0 || !k10FirmwareSupported(version)) {
       throw K10AprsFailure.unsupported;
     }
     if (reply[20] != 0) throw K10AprsFailure.protected;

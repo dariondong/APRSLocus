@@ -963,7 +963,7 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('只读固件的未知图标编号原样显示，不开放修改', (tester) async {
+  testWidgets('8.02.16 起开放修改；未知图标编号原样显示', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final radio = _CpsRadio(version: '8.02.16')..data[6] = 255;
     final link = K10Link(transport: radio);
@@ -983,14 +983,14 @@ void main() {
       find.byKey(const ValueKey(K10AprsField.symbol)),
     );
     expect(picker.value, 255);
-    expect(picker.onChanged, isNull);
+    expect(picker.onChanged, isNotNull);
     expect(
       tester
           .widget<SettingsActionButton>(
             find.byKey(const ValueKey('k10-fill-fixed-position')),
           )
           .onPressed,
-      isNull,
+      isNotNull,
     );
     expect(radio.writes, isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -1131,19 +1131,40 @@ void main() {
       await link.disconnect();
     });
 
-    test('仅验证过的原厂固件支持重启命令', () async {
-      for (final version in ['K10V7', '8.02.16']) {
+    test('K10V7 不支持重启；8.01.49 及以上支持', () async {
+      final legacy = _CpsRadio(version: 'K10V7');
+      final legacyLink = K10Link(transport: legacy);
+      await legacyLink.connect(k10TestRadio);
+      final legacySnapshot = await legacyLink.aprsSettings.read();
+      await expectLater(
+        legacyLink.rebootAfterAprsSave(legacySnapshot),
+        throwsA(K10AprsFailure.unsupported),
+      );
+      expect(legacy.commands, isNot(contains(0x05DD)));
+      await legacyLink.disconnect();
+
+      for (final version in ['8.01.49', '8.02.16', '9.0.0']) {
         final radio = _CpsRadio(version: version);
         final link = K10Link(transport: radio);
         await link.connect(k10TestRadio);
         final snapshot = await link.aprsSettings.read();
-        await expectLater(
-          link.rebootAfterAprsSave(snapshot),
-          throwsA(K10AprsFailure.unsupported),
-        );
-        expect(radio.commands, isNot(contains(0x05DD)));
+        expect(snapshot.supportsReboot, isTrue);
+        expect(snapshot.writable, isTrue);
         await link.disconnect();
       }
+    });
+
+    test('固件版本门槛为 8.01.49 及以上（K10V7 单独保留）', () {
+      for (final v in ['8.01.49', '8.01.50', '8.02.16', '8.10.0', '9.0.0']) {
+        expect(k10FirmwareAtLeast(v), isTrue, reason: v);
+        expect(k10FirmwareSupported(v), isTrue, reason: v);
+      }
+      for (final v in ['8.01.48', '8.0.99', '7.99.99', '', 'bad', '8.1']) {
+        expect(k10FirmwareAtLeast(v), isFalse, reason: v);
+        expect(k10FirmwareSupported(v), isFalse, reason: v);
+      }
+      expect(k10FirmwareAtLeast('K10V7'), isFalse);
+      expect(k10FirmwareSupported('K10V7'), isTrue);
     });
 
     test('手机度分坐标只随明确同步动作发送', () async {
@@ -1165,17 +1186,17 @@ void main() {
       expect(radio.writes, isEmpty);
     });
 
-    test('英文只读、受保护拒绝读取、切换电台后拒绝写入旧草稿', () async {
+    test('8.02.16 及以上可读写；受保护拒绝读取、切换电台后拒绝写入旧草稿',
+        () async {
       final english = _CpsRadio(version: '8.02.16');
       final englishLink = K10Link(transport: english);
       await englishLink.connect(k10TestRadio);
-      final readOnly = await englishLink.aprsSettings.read();
-      expect(readOnly.writable, isFalse);
-      await expectLater(
-        englishLink.aprsSettings.save(readOnly, {K10AprsField.source: '2'}),
-        throwsA(K10AprsFailure.unsupported),
-      );
-      expect(english.writes, isEmpty);
+      final newer = await englishLink.aprsSettings.read();
+      expect(newer.writable, isTrue);
+      expect(newer.supportsTx, isTrue);
+      await englishLink.aprsSettings.save(newer, {K10AprsField.source: '2'});
+      expect(english.writes, isNotEmpty);
+      await englishLink.disconnect();
 
       final protected = _CpsRadio(password: true);
       final protectedLink = K10Link(transport: protected);

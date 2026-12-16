@@ -3480,7 +3480,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10HistoryFirmware =>
-      'History reads are verified on stock 8.01.49 firmware.';
+      'History reads support stock 8.01.49 and later firmware.';
 
   @override
   String get k10HistoryFailed =>
@@ -12196,7 +12196,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10AppModeHint =>
-      'The app owns timing and packets; the K10 only acts as RF output (stock 8.01.49 only). Set the radio’s own beacon interval to 0.';
+      'The app owns timing and packets; the K10 only acts as RF output (stock 8.01.49 and later). Set the radio’s own beacon interval to 0.';
 
   @override
   String get rfRelayTitle => 'RF relay and feedback';
@@ -12294,7 +12294,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Read the radio config in APRS settings first';
 
   @override
-  String get rfBlockFirmware => 'Stock 8.01.49 only';
+  String get rfBlockFirmware => 'Requires stock 8.01.49 or later';
 
   @override
   String get rfBlockStale => 'Config is stale, read it again';

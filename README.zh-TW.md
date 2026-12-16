@@ -10,7 +10,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20iOS%20%7C%20Linux%20%7C%20macOS%20%7C%20Web-lightgrey.svg)]()
-[![Version](https://img.shields.io/badge/Version-2.2.59-green.svg)]()
+[![Version](https://img.shields.io/badge/Version-2.2.60-green.svg)]()
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-blueviolet.svg)](https://flutter.dev)
 
 作者：[BG7LZQ (Darion)](https://theez.top) · 官網：[aprslocus.theez.top](https://aprslocus.theez.top/) · 最新版發布：[GitHub Releases](https://github.com/dariondong/APRSLocus/releases)
@@ -96,7 +96,7 @@
   - **Icom WLAN** —— IC-705 / IC-9700 / IC-7610 / IC-905 走 Wi-Fi 或乙太網路直連電台：PTT 與頻率走 CI-V、音訊走網路，不佔音訊埠
 
   多條鏈路可以一起收報文，但**發射只認其中一條**（右側圓點 = 發射來源）。
-- **泉盛 UV-K10 Pro（藍牙）**：在 **設定 → 裝置 → 泉盛 UV-K10 Pro** 連線，接收 APRS 並顯示在地圖上。原廠中文 `8.01.49` 可在「電台 APRS 設定 → 藍牙 APRS 發射」手動傳送信標或簡訊，也可開啟自動傳送信標。開啟前須授權射頻發射，並將電台的定時信標週期設為 `0`，儲存後依機身提示套用，以避免重複發射。自動發射可選「跟隨應用計時」（應用發自動信標時 K10 同步發 RF）或「獨立計時」（K10 按自己的間隔發）；手機自動發射預設關閉，藍牙中斷後停止。它不是通用 TNC 發射來源。
+- **泉盛 UV-K10 Pro（藍牙）**：在 **設定 → 裝置 → 泉盛 UV-K10 Pro** 連線，接收 APRS 並顯示在地圖上。原廠中文 `8.01.49` 及以上可在「電台 APRS 設定 → 藍牙 APRS 發射」手動傳送信標或簡訊，也可開啟自動傳送信標。開啟前須授權射頻發射，並將電台的定時信標週期設為 `0`，儲存後依機身提示套用，以避免重複發射。自動發射可選「跟隨應用計時」（應用發自動信標時 K10 同步發 RF）或「獨立計時」（K10 按自己的間隔發）；手機自動發射預設關閉，藍牙中斷後停止。它不是通用 TNC 發射來源。
 - **共用射頻中繼**：在 **設定 → 裝置 → 射頻中繼與回饋** 選擇 TNC、音效卡/WLAN 或 K10。RF 中繼保留原始 AX.25 位元組，預設只處理 `WIDE1-1`；下行沿用雙向 iGate 開關及所選鏈路最近聽到的台站。斷線或切換鏈路後須重新啟用，K10 另須在裝置頁授權本次連線轉發。回饋僅表示觀察到回包，不保證送達。
 - **電台控制（Hamlib / rigctld）**：可一鍵啟動本機 rigctld，也可**沿用已執行的 rigctld**；多個程式統一連 TCP 連接埠共用同一個 CAT 序列埠，避免 Windows 獨占 COM 埠被反覆搶占。
 - TCP 直連桌面 / 行動，WebSocket（Web 平台）雙實現

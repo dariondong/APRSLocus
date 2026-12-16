@@ -1,5 +1,27 @@
 # 更新日志
 
+## [2.2.60] - 2026-12-16
+
+### 新增
+
+- **K10 Pro 奥维插件支持（Android）**：外接 GPS 与通用 TNC 可复用 K10 的 BLE GATT（FF12/FFF3）；GPS 接收 NMEA，KISS 仅接收位置报文、跳过初始化串并禁止下发参数/发送数据；扫描按 FF12 服务或 K8/K10 广播识别并校验 GATT 特征，绑定按通道类型与地址保存。步骤见 [K10-PLUGIN.md](K10-PLUGIN.md)。
+- **K10 固件支持范围调整为原厂 8.01.49 及以上**：8.02.16 等新版本与 8.01.49 同样开放配置读写、重启、蓝牙发射、机身历史与信道设置；`K10V7` 仍走「保存到电台」路径。
+
+### 说明
+
+- 奥维插件外接 GPS / 只读 KISS 仍需 Android 真机 + 对应固件端到端验证。
+
+## [2.2.60] - 2026-12-16 (English)
+
+### Added
+
+- **K10 Pro Ovital-plugin support (Android)**: external GPS and generic TNC can reuse the K10 BLE GATT (FF12/FFF3); GPS receives NMEA, KISS only receives position frames, skips init strings and forbids parameter writes / data TX; scanning recognises FF12 or K8/K10 advertising and validates GATT characteristics, with bindings saved per channel type and address. See [K10-PLUGIN.md](K10-PLUGIN.md).
+- **K10 firmware support raised to stock 8.01.49 and later**: newer versions such as 8.02.16 get the same config read/write, reboot, BLE TX, on-radio history and channel settings as 8.01.49; `K10V7` still uses the save-to-radio path.
+
+### Note
+
+- Ovital-plugin external GPS / read-only KISS still need end-to-end Android device + matching firmware testing.
+
 ## [2.2.59] - 2026-12-14
 
 ### 新增

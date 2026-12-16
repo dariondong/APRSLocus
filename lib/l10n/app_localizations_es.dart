@@ -3496,7 +3496,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10HistoryFirmware =>
-      'La lectura del historial se ha verificado con el firmware original 8.01.49.';
+      'La lectura del historial admite el firmware original 8.01.49 y posteriores.';
 
   @override
   String get k10HistoryFailed =>
@@ -12277,7 +12277,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10AppModeHint =>
-      'La app gestiona tiempos y paquetes; la K10 solo emite RF (solo 8.01.49). Pon el intervalo de baliza de la radio a 0.';
+      'La app gestiona tiempos y paquetes; la K10 solo emite RF (8.01.49 original o posterior). Pon el intervalo de baliza de la radio a 0.';
 
   @override
   String get rfRelayTitle => 'Repetidor RF y confirmaciones';
@@ -12376,7 +12376,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Lee la configuración en ajustes APRS primero';
 
   @override
-  String get rfBlockFirmware => 'Solo 8.01.49 original';
+  String get rfBlockFirmware => 'Requiere 8.01.49 original o posterior';
 
   @override
   String get rfBlockStale => 'Configuración desactualizada, vuelve a leerla';

@@ -4201,7 +4201,7 @@ class AppState extends ChangeNotifier {
   int k10AutoIntervalSec = 300;
 
   /// K10 互联模式：'radio' = 电台自己发信标（App 只喂位置）；
-  /// 'app' = App 主导计时、K10 当射频输出（实验，仅 8.01.49）。
+  /// 'app' = App 主导计时、K10 当射频输出（实验，原厂 8.01.49 及以上）。
   String k10Mode = 'radio';
   K10WorkMode _k10WorkMode = K10WorkMode.custom;
   K10WorkMode get k10WorkMode => _k10WorkMode;
@@ -7920,9 +7920,11 @@ class AppState extends ChangeNotifier {
   final ValueNotifier<int> tick = ValueNotifier<int>(0);
 
   // ─── 设置持久化 ───
-  Future<void> _loadPrefs() async {
+  Future<void> _loadPrefs() async {
+
     try {
-      final p = await SharedPreferences.getInstance();
+      final p = await SharedPreferences.getInstance();
+
       myCall = p.getString('myCall') ?? myCall;
       final rawSsid = p.get('mySsid');
       if (rawSsid is int) {
@@ -7939,7 +7941,8 @@ class AppState extends ChangeNotifier {
       beaconAutoAsked = p.getBool('beaconAutoAsked') ?? beaconAutoAsked;
     dataNoticeAccepted = p.getBool('dataNoticeAccepted') ?? false;
     // 单独同意（用户协议 V2.0 附件一）：与上面那份告知分开存、分开读。
-    await consent.load();
+    await consent.load();
+
     agentNoticeAccepted = p.getBool('agentNoticeAccepted') ?? false;
       beaconInterval = p.getInt('beaconInterval') ?? beaconInterval;
       beaconNetInterval =
@@ -8347,7 +8350,8 @@ class AppState extends ChangeNotifier {
           .timeout(const Duration(milliseconds: 400), onTimeout: () {});
       // 强提醒（官网下发）：同样启动就查一次、同样只等 400ms。
       await refreshStrongNotice()
-          .timeout(const Duration(milliseconds: 400), onTimeout: () {});
+          .timeout(const Duration(milliseconds: 400), onTimeout: () {});
+
       final savedLat = p.getDouble('myLat');
       final savedLng = p.getDouble('myLng');
       if (savedLat != null && savedLng != null) {
@@ -8439,7 +8443,8 @@ class AppState extends ChangeNotifier {
           ..addAll(d.hits);
         _subJson = subRaw;
       }
-      await ThemeController.instance.load(p);
+      await ThemeController.instance.load(p);
+
       applySavedTheme();
       initialized = true;
       _applyOrientation();

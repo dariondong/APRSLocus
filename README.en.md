@@ -10,7 +10,7 @@ A lightweight APRS client built for amateur radio enthusiasts — real-time posi
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20iOS%20%7C%20Linux%20%7C%20macOS%20%7C%20Web-lightgrey.svg)]()
-[![Version](https://img.shields.io/badge/Version-2.2.59-green.svg)]()
+[![Version](https://img.shields.io/badge/Version-2.2.60-green.svg)]()
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-blueviolet.svg)](https://flutter.dev)
 
 Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](https://aprslocus.theez.top/) · Latest release: [GitHub Releases](https://github.com/dariondong/APRSLocus/releases)
@@ -97,7 +97,7 @@ Author: [BG7LZQ (Darion)](https://theez.top) · Website: [aprslocus.theez.top](h
 
   Several links can receive at the same time; **transmitting uses exactly one of them**
   (the dot on the right marks the TX source).
-- **Quansheng UV-K10 Pro (Bluetooth)**: connect under **Settings -> Devices -> Quansheng UV-K10 Pro** to receive APRS on the map. On stock Chinese firmware `8.01.49`, **Radio APRS Settings -> Bluetooth APRS transmission** offers manual beacons, messages, and automatic beacons. Before enabling automatic transmission, grant RF consent and set the radio’s own beacon interval to `0`, then save and apply the settings to avoid duplicates. Automatic transmission can follow the app timer (the K10 sends on RF whenever the app sends an automatic beacon) or use an independent timer. It is off by default and stops on Bluetooth disconnect. The radio is not a general-purpose TNC source.
+- **Quansheng UV-K10 Pro (Bluetooth)**: connect under **Settings -> Devices -> Quansheng UV-K10 Pro** to receive APRS on the map. On stock Chinese firmware `8.01.49` and later, **Radio APRS Settings -> Bluetooth APRS transmission** offers manual beacons, messages, and automatic beacons. Before enabling automatic transmission, grant RF consent and set the radio’s own beacon interval to `0`, then save and apply the settings to avoid duplicates. Automatic transmission can follow the app timer (the K10 sends on RF whenever the app sends an automatic beacon) or use an independent timer. It is off by default and stops on Bluetooth disconnect. The radio is not a general-purpose TNC source.
 - **Shared RF relay**: under **Settings → Devices → RF relay and feedback**, select TNC, audio/WLAN, or K10. RF digipeating preserves raw AX.25 bytes and defaults to `WIDE1-1`. Downlink uses the existing two-way iGate switch and stations recently heard on the selected link. Re-enable relaying after disconnecting or switching links; K10 also requires per-connection forwarding permission on its device page. Feedback records observed replies, not guaranteed delivery.
 - **Radio control (Hamlib / rigctld)**: start a local rigctld or **reuse a running instance**; several programs can share one CAT serial port over TCP instead of fighting over an exclusive Windows COM port.
 - TCP socket (desktop / mobile) and WebSocket (web) implementations

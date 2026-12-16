@@ -3478,7 +3478,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10HistoryFirmware =>
-      'Pembacaan riwayat telah diuji dengan firmware bawaan 8.01.49.';
+      'Pembacaan riwayat mendukung firmware bawaan 8.01.49 dan versi lebih baru.';
 
   @override
   String get k10HistoryFailed =>
@@ -12215,7 +12215,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10AppModeHint =>
-      'Aplikasi mengatur waktu dan paket; K10 hanya memancar RF (hanya 8.01.49). Setel interval beacon radio ke 0.';
+      'Aplikasi mengatur waktu dan paket; K10 hanya memancar RF (bawaan 8.01.49 ke atas). Setel interval beacon radio ke 0.';
 
   @override
   String get rfRelayTitle => 'Relai RF dan umpan balik';
@@ -12313,7 +12313,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get rfBlockNoSnapshot => 'Baca konfigurasi di pengaturan APRS dulu';
 
   @override
-  String get rfBlockFirmware => 'Hanya 8.01.49 stok';
+  String get rfBlockFirmware => 'Memerlukan 8.01.49 bawaan atau lebih baru';
 
   @override
   String get rfBlockStale => 'Konfigurasi kedaluwarsa, baca ulang';
