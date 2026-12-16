@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../../state.dart';
+import '../../../domain/repositories/gate_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class DataNoticePage extends StatelessWidget {
-  final AppState state;
-  const DataNoticePage({super.key, required this.state});
+  const DataNoticePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final gate = context.read<GateRepository>();
     return Scaffold(
       backgroundColor: C.pageFill,
       body: SafeArea(
@@ -55,14 +56,14 @@ class DataNoticePage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: state.declineDataNotice,
+                      onPressed: gate.declineDataNotice,
                       child: Text(s.dataNoticeDecline),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
-                      onPressed: state.acceptDataNotice,
+                      onPressed: gate.acceptDataNotice,
                       style: FilledButton.styleFrom(backgroundColor: C.blue),
                       child: Text(s.dataNoticeAccept),
                     ),

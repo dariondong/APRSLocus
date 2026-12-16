@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../settings/check_update_page.dart';
 import '../../../data/platform/exit_app.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/gate_repository.dart';
+import '../../../model/app_info.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import 'min_version_view_model.dart';
 
 class MinVersionPage extends StatefulWidget {
-  final AppState state;
   final MinVersionViewModel? viewModel;
 
   const MinVersionPage({
     super.key,
-    required this.state,
     this.viewModel,
   });
 
@@ -29,15 +29,16 @@ class _MinVersionPageState extends State<MinVersionPage> {
   void initState() {
     super.initState();
     _ownsVm = widget.viewModel == null;
+    final gate = context.read<GateRepository>();
     _vm = widget.viewModel ??
         MinVersionViewModel(
           readLimit: () {
-            final limit = widget.state.minVersionLimit;
+            final limit = gate.minVersionLimit;
             if (limit == null) return null;
             return (minVersion: limit.minVersion, reason: limit.reason);
           },
-          recheck: () => widget.state.recheckMinVersion(force: true),
-          shutdown: widget.state.shutdownForExit,
+          recheck: () => gate.recheckMinVersion(force: true),
+          shutdown: gate.shutdownForExit,
         );
   }
 
@@ -116,7 +117,7 @@ class _MinVersionPageState extends State<MinVersionPage> {
                         const SizedBox(height: 14),
                         Row(children: [
                           Expanded(
-                            child: _kv(s.mvCurrent, AppState.appVersion),
+                            child: _kv(s.mvCurrent, AppInfo.version),
                           ),
                           const SizedBox(width: 12),
                           Expanded(child: _kv(s.mvRequired, min)),

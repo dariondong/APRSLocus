@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../../state.dart';
+import '../../../domain/repositories/gate_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class AgentNoticePage extends StatelessWidget {
-  final AppState state;
-  const AgentNoticePage({super.key, required this.state});
+  const AgentNoticePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final gate = context.read<GateRepository>();
     return Scaffold(
       backgroundColor: C.pageFill,
       body: SafeArea(
@@ -55,14 +56,14 @@ class AgentNoticePage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: state.declineAgentNotice,
+                      onPressed: gate.declineAgentNotice,
                       child: Text(s.agentNoticeDecline),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
-                      onPressed: state.acceptAgentNotice,
+                      onPressed: gate.acceptAgentNotice,
                       style: FilledButton.styleFrom(backgroundColor: C.purple),
                       child: Text(s.agentNoticeAccept),
                     ),

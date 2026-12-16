@@ -68,6 +68,7 @@ import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/station/station_coordinator.dart';
+import 'domain/repositories/gate_repository.dart';
 import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/identity_repository.dart';
 import 'domain/repositories/log_repository.dart';
@@ -234,7 +235,7 @@ enum K10RfBlocker {
 
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository, GuideRepository,
-        LogRepository {
+        LogRepository, GateRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1822,10 +1823,12 @@ class AppState extends ChangeNotifier
   bool get isAudioDeviceTxMsg =>
       dataSourceMsg == srcAudio && audio.config.source == AudioSource.device;
 
+  @override
   BlacklistHit? blacklistHit;
 
   DateTime? _blacklistNext;
 
+  @override
   MinVersion? minVersionLimit;
 
   DateTime? _minVersionNext;
@@ -1839,8 +1842,10 @@ class AppState extends ChangeNotifier
 
   bool dataNoticeAccepted = false;
 
+  @override
   bool pendingDataNotice = false;
 
+  @override
   void acceptDataNotice() {
     dataNoticeAccepted = true;
     pendingDataNotice = false;
@@ -1849,13 +1854,16 @@ class AppState extends ChangeNotifier
     unawaited(toggleConnect());
   }
 
+  @override
   void declineDataNotice() {
     pendingDataNotice = false;
     _notify();
   }
 
+  @override
   final ConsentStore consent = ConsentStore();
 
+  @override
   Set<ConsentScope> pendingConsent = {};
 
   VoidCallback? _consentThen;
@@ -1887,6 +1895,7 @@ class AppState extends ChangeNotifier
   bool ensureIgateConsent([VoidCallback? then]) =>
       ensureConsent({ConsentScope.igate, ConsentScope.rf}, then: then);
 
+  @override
   Future<void> acceptConsent(Set<ConsentScope> picked) async {
     final want = pendingConsent;
     await consent.grant(picked, kTermsVersion);
@@ -1898,6 +1907,7 @@ class AppState extends ChangeNotifier
     if (consent.hasAll(want)) then?.call();
   }
 
+  @override
   void declineConsent() {
     pendingConsent = {};
     _consentThen = null;
@@ -1951,8 +1961,10 @@ class AppState extends ChangeNotifier
 
   bool agentNoticeAccepted = false;
 
+  @override
   bool pendingAgentNotice = false;
 
+  @override
   void acceptAgentNotice() {
     agentNoticeAccepted = true;
     pendingAgentNotice = false;
@@ -1961,6 +1973,7 @@ class AppState extends ChangeNotifier
     setAgentEnabled(true);
   }
 
+  @override
   void declineAgentNotice() {
     pendingAgentNotice = false;
     _notify();
@@ -1969,6 +1982,7 @@ class AppState extends ChangeNotifier
   bool? agentAllow;
   bool agentAllowed = false;
 
+  @override
   bool agentAuthChecking = false;
 
   bool pendingAgentAuth = false;
@@ -2011,6 +2025,7 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   Future<bool> submitAgentAuthApplication() async {
     agentAuthChecking = true;
     _notify();
@@ -2025,6 +2040,7 @@ class AppState extends ChangeNotifier
     return ok;
   }
 
+  @override
   void dismissAgentAuth() {
     pendingAgentAuth = false;
     _notify();
@@ -2054,6 +2070,7 @@ class AppState extends ChangeNotifier
 
   bool _blacklistFetched = false;
 
+  @override
   Future<void> recheckBlacklist({bool force = false}) async {
     try {
       final cached = await Blacklist.cached();
@@ -2084,6 +2101,7 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   Future<void> recheckMinVersion({bool force = false}) async {
     try {
       final cached = await MinVersion.cached();
@@ -6037,6 +6055,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   Future<void> shutdownForExit() async {
     final existing = _shutdownFuture;
     if (existing != null) {

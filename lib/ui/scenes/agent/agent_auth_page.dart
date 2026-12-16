@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-
-import '../../../state.dart';
+import '../../../domain/repositories/gate_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../data/sources/agent_allow_store.dart';
 
 class AgentAuthPage extends StatefulWidget {
-  final AppState state;
-  const AgentAuthPage({super.key, required this.state});
+  const AgentAuthPage({super.key});
 
   @override
   State<AgentAuthPage> createState() => _AgentAuthPageState();
@@ -29,12 +28,11 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
     }
   }
 
-  String get _call => widget.state.myFullCall;
-
   Future<void> _recheck() async {
     final s = S.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await widget.state.submitAgentAuthApplication();
+    final gate = context.read<GateRepository>();
+    final ok = await gate.submitAgentAuthApplication();
     if (!mounted) return;
     messenger.showSnackBar(
       SnackBar(
@@ -52,14 +50,16 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
 
   void _mailto() {
     final s = S.of(context);
-    final subject = Uri.encodeComponent('${s.agentAuthMailSubject} $_call');
-    final body = Uri.encodeComponent('${s.agentAuthMailBody}\n\n$_call\n');
+    final call = context.read<GateRepository>().myFullCall;
+    final subject = Uri.encodeComponent('${s.agentAuthMailSubject} $call');
+    final body = Uri.encodeComponent('${s.agentAuthMailBody}\n\n$call\n');
     _open('mailto:${AgentAllow.kApplyEmail}?subject=$subject&body=$body');
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final gate = context.watch<GateRepository>();
     return Scaffold(
       backgroundColor: C.pageFill,
       body: SafeArea(
@@ -95,7 +95,7 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
                       const SizedBox(height: 14),
                       Text(s.agentAuthBody, style: ts(13, c: C.slate, h: 1.75)),
                       const SizedBox(height: 16),
-                      _kv(s.agentAuthCallLabel, _call),
+                      _kv(s.agentAuthCallLabel, gate.myFullCall),
                       const SizedBox(height: 18),
                       _step(
                         '1',
@@ -148,7 +148,7 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: widget.state.dismissAgentAuth,
+                      onPressed: gate.dismissAgentAuth,
                       child: Text(s.agentAuthBack),
                     ),
                   ),
@@ -156,10 +156,10 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
                   Expanded(
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(backgroundColor: C.purple),
-                      onPressed: widget.state.agentAuthChecking
+                      onPressed: gate.agentAuthChecking
                           ? null
                           : _recheck,
-                      icon: widget.state.agentAuthChecking
+                      icon: gate.agentAuthChecking
                           ? const SizedBox(
                               width: 14,
                               height: 14,
@@ -167,7 +167,7 @@ class _AgentAuthPageState extends State<AgentAuthPage> {
                                   strokeWidth: 2, color: Colors.white),
                             )
                           : const Icon(Icons.refresh_rounded, size: 16),
-                      label: Text(widget.state.agentAuthChecking
+                      label: Text(gate.agentAuthChecking
                           ? s.agentAuthChecking
                           : s.agentAuthRecheck),
                     ),

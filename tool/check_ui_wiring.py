@@ -285,6 +285,16 @@ def main() -> int:
          'SubscriptionsPage 运行时读取 SubscriptionRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 订阅页打不开')
 
+    # ── 合规闸门：GateRepository 必须在 app_root 注册 ──
+    #
+    # 数据告知 / 同意 / 黑名单 / 最低版本 / 智能体告知与授权 6 个闸门页面
+    # 都通过 provider 读取 GateRepository；漏注册时页面打开即抛
+    # ProviderNotFoundException，用户会卡在启动或闸门页直接崩溃。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<GateRepository>.value(value: _state)',
+         '闸门页面运行时读取 GateRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 闸门页打不开')
+
     # ── 更新下载器宿主端口：provider 必须在 app_root 注册 ──
     #
     # CheckUpdatePage 与 UpdateDownloader 通过 UpdateDownloaderHost 读取 l10n 文案、

@@ -623,6 +623,12 @@ jobs:
       - name: Test agent authorization gate
         run: flutter test test/agent_auth_state_test.dart
 
+      # 合规闸门页面解耦：6 个闸门页（数据告知/智能体告知/同意/黑名单/最低版本/
+      # 智能体授权）改从 GateRepository provider 读取；漏注册会抛
+      # ProviderNotFoundException，按钮回调接错则点了没反应，所以用 fake 驱动验证。
+      - name: Test gate repository ports
+        run: flutter test test/gate_repository_test.dart
+
       # 电台热点路由（issue #35）：Android 网络通道的解析/请求/释放/诊断，以及
       # UDP 套接字按 Wi-Fi IPv4 绑定。这些只有在真机连电台热点时才看得出，
       # 编译与 analyze 全绿，所以把通道契约与绑定行为钉在 CI。

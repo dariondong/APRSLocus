@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
-
-import '../../../state.dart';
+import '../../../domain/repositories/gate_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/blacklist.dart';
@@ -10,8 +10,7 @@ import '../../../data/sources/blacklist_store.dart';
 
 class BlacklistPage extends StatefulWidget {
   final BlacklistHit hit;
-  final AppState state;
-  const BlacklistPage({super.key, required this.hit, required this.state});
+  const BlacklistPage({super.key, required this.hit});
 
   @override
   State<BlacklistPage> createState() => _BlacklistPageState();
@@ -30,15 +29,17 @@ class _BlacklistPageState extends State<BlacklistPage> {
   }
 
   Future<void> _retry() async {
+    final gate = context.read<GateRepository>();
     setState(() => _busy = true);
-    await widget.state.recheckBlacklist(force: true);
+    await gate.recheckBlacklist(force: true);
     if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _exemptLocally() async {
     if (widget.hit.hard) return;
+    final gate = context.read<GateRepository>();
     await Blacklist.setLocalExempt(true);
-    await widget.state.recheckBlacklist(force: true);
+    await gate.recheckBlacklist(force: true);
   }
 
   Future<void> _copyId() async {

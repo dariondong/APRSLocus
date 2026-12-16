@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-
-import '../../../state.dart';
+import '../../../domain/repositories/gate_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/consent.dart';
 
 class ConsentPage extends StatefulWidget {
-  final AppState state;
   final VoidCallback? onFinished;
-  const ConsentPage({super.key, required this.state, this.onFinished});
+  const ConsentPage({super.key, this.onFinished});
 
   @override
   State<ConsentPage> createState() => _ConsentPageState();
@@ -19,9 +18,6 @@ class _ConsentPageState extends State<ConsentPage> {
   bool _agree = false;
   final Set<ConsentScope> _picked = {};
   String? _error;
-
-  AppState get st => widget.state;
-
 
   Future<void> _submit() async {
     final s = S.of(context);
@@ -33,14 +29,15 @@ class _ConsentPageState extends State<ConsentPage> {
       setState(() => _error = s.consentPickOne);
       return;
     }
-    await st.acceptConsent({..._picked});
+    await context.read<GateRepository>().acceptConsent({..._picked});
     if (mounted) widget.onFinished?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final granted = st.consent.granted;
+    final gate = context.read<GateRepository>();
+    final granted = gate.consent.granted;
     return Scaffold(
       backgroundColor: C.pageFill,
       body: SafeArea(
@@ -121,7 +118,7 @@ class _ConsentPageState extends State<ConsentPage> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () {
-                        st.declineConsent();
+                        gate.declineConsent();
                         widget.onFinished?.call();
                       },
                       child: Text(s.consentCancel),

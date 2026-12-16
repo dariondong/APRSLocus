@@ -9,6 +9,7 @@ import 'package:provider/single_child_widget.dart';
 
 import '../data/repositories/satellite_settings_repository.dart';
 import '../domain/position/position_source.dart';
+import '../domain/repositories/gate_repository.dart';
 import '../domain/repositories/guide_repository.dart';
 import '../domain/repositories/log_repository.dart';
 import '../domain/repositories/subscription_repository.dart';
@@ -378,6 +379,7 @@ class _AppState extends State<AppRoot> {
       ChangeNotifierProvider<AppState>.value(value: _state),
       ListenableProvider<GuideRepository>.value(value: _state),
       ListenableProvider<LogRepository>.value(value: _state),
+      ListenableProvider<GateRepository>.value(value: _state),
       Provider<PositionSource>.value(value: AppPositionSource(_state)),
       ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
       ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository),
@@ -453,14 +455,14 @@ class _AppState extends State<AppRoot> {
           if (!_state.initialized) return const SplashPage();
           if (!_state.oobeDone) return OobePage(state: _state);
       final bl = _state.blacklistHit;
-      if (bl != null) return BlacklistPage(hit: bl, state: _state);
-      if (_state.versionBlocked) return MinVersionPage(state: _state);
-      if (_state.pendingDataNotice) return DataNoticePage(state: _state);
+      if (bl != null) return BlacklistPage(hit: bl);
+      if (_state.versionBlocked) return const MinVersionPage();
+      if (_state.pendingDataNotice) return const DataNoticePage();
       if (_state.pendingConsent.isNotEmpty) {
-        return ConsentPage(state: _state);
+        return const ConsentPage();
       }
-      if (_state.pendingAgentNotice) return AgentNoticePage(state: _state);
-      if (_state.pendingAgentAuth) return AgentAuthPage(state: _state);
+      if (_state.pendingAgentNotice) return const AgentNoticePage();
+      if (_state.pendingAgentAuth) return const AgentAuthPage();
       final sn = _state.strongNoticeNow;
       if (sn != null) return StrongNoticePage(notice: sn);
       _maybePromptNoServer();
