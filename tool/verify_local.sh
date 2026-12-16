@@ -39,6 +39,18 @@ for f in tool/check_*.py; do
   fi
 done
 
+echo "== sims =="
+for f in tool/sim_*.py; do
+  name="$(basename "$f")"
+  if python3 "$f" --check >"$OUT/sim.out" 2>&1; then
+    echo "PASS $name --check"
+  else
+    echo "FAIL $name --check"
+    tail -5 "$OUT/sim.out" | sed 's/^/    /'
+    FAILED=1
+  fi
+done
+
 echo "== analyze =="
 if [ -z "$FLUTTER_BIN" ]; then
   echo "FAIL flutter not found (set FLUTTER=/path/to/flutter)"

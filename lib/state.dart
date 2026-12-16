@@ -67,6 +67,11 @@ import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/station/station_coordinator.dart';
+import 'domain/repositories/identity_repository.dart';
+import 'domain/repositories/position_repository.dart';
+import 'domain/services/acn_port.dart';
+import 'domain/services/station_event_sink.dart';
+import 'domain/services/station_gate_port.dart';
 import 'domain/system/log_store.dart';
 import 'domain/messaging/messaging_coordinator.dart';
 import 'domain/messaging/group_chat_coordinator.dart';
@@ -210,8 +215,10 @@ enum K10RfBlocker {
   uncertain,
 }
 
-class AppState extends ChangeNotifier {
+class AppState extends ChangeNotifier
+    implements IdentityRepository, PositionRepository {
   static const appVersion = '2.2.45';
+  @override
   String myCall = 'BV2AAA';
 
   String mySsid = '';
@@ -259,6 +266,7 @@ class AppState extends ChangeNotifier {
   }
 
   String mySymbol = '>';
+  @override
   String myComment = '';
 
   static const _legacyDefaultComment = 'APRSlocus 移动台';
@@ -282,6 +290,7 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  @override
   String get myFullCall => mySsid.isEmpty ? myCall : '$myCall-$mySsid';
 
   static String get platformTag {
@@ -330,13 +339,17 @@ class AppState extends ChangeNotifier {
 
   void Function(String groupCall, String event)? onGroupEvent;
 
+  @override
   bool myHasFix = false;
 
   bool _pendingSavedPos = false;
 
   bool get myPositionReportable => myHasFix && !_pendingSavedPos;
 
+  @override
   double? myLat, myLng, myAlt;
+
+  @override
   double? mySpeed, myCourse;
   String locStatus = '未定位';
 
@@ -1298,6 +1311,7 @@ class AppState extends ChangeNotifier {
     _notify();
   }
 
+  @override
   String get beaconSymbolNow {
     final tier = activeSmartTier;
     if (tier != null && tier.symbol.isNotEmpty) return tier.symbol;
@@ -4674,8 +4688,8 @@ class AppState extends ChangeNotifier {
       await preferencesDao.ensureReady();
       final p = preferencesDao;
       await p.clear();
-      _prefWriter.forgetAll();
       await ThemeController.instance.saveTo(p);
+      _prefWriter.forgetAll();
     } catch (_) {}
     try {
       await TrackLogStore.instance.clearAll();
@@ -5785,72 +5799,11 @@ class AppState extends ChangeNotifier {
     _prefWriter = PrefWriteCache(this.preferencesDao);
     _liveOwners++;
     stationCoordinator = StationCoordinator(
-      onChanged: _onStationsChanged,
-      onPersist: persist,
-      onLog: _log,
-      onNotifyRx: _notifyRx,
-      noteSubscriptions: _noteSubscriptions,
-      bumpAchievement: (key) {
-        AchievementCenter.instance.bump(key);
-      },
-      onStationAchievement: (count) {
-        AchievementCenter.instance.reach('flowerWorld', count);
-      },
-      onRefreshFilter: _refreshFilter,
-      trimMyTrack: (max) {
-        if (myTrack.length > max) {
-          myTrack.removeRange(0, myTrack.length - max);
-        }
-      },
-      saveIgnoredStations: (list) {
-        unawaited(this
-            .preferencesDao
-            .setStringList('ignoredStations', list)
-            .catchError((_) {}));
-      },
-      openStore: _openCoordinatorStore,
-      decodeStations: (json) =>
-          compute(StationCoordinator.parseSavedStations, json),
-      fetchAcnStations: ({required account, required password}) =>
-          acn.stations(account: account, password: password),
-      acnServer: () => acnServer,
-      acnAccount: () => acnAccount,
-      acnPassword: () => acnPassword,
-      acnErrorText: _acnError,
-      myCall: () => myCall,
-      myFullCall: () => myFullCall,
-      myHasFix: () => myHasFix,
-      myLat: () => myLat,
-      myLng: () => myLng,
-      myAlt: () => myAlt,
-      mySpeed: () => mySpeed,
-      myCourse: () => myCourse,
-      myComment: () => myComment,
-      beaconSymbolNow: () {
-        return beaconSymbolNow;
-      },
-      isDisposed: () => _disposed,
-      onHeardObserved: _recordHeard,
-      activeHeard: () => _heard.active(),
-      gateRfToIs: (line, {required source}) {
-        _gateRfToIs(line, source: source);
-      },
-      observeInternetForGate: (line) {
-        if (_igateIsVerified && !passcodeInvalid) {
-          _observeInternetForGate(line);
-        }
-      },
-      gateIsToRf: _gateIsToRf,
-      handleServerLine: _handleServerLine,
-      observeRf: _observeRf,
-      handleIncomingMessage: _handleIncomingMessage,
-      noteAcnServerLine: _noteAcnServerLine,
-      bumpAcnRx: () {
-        acnRx++;
-      },
-      resetAcnRx: () {
-        acnRx = 0;
-      },
+      identity: this,
+      position: this,
+      events: _StationEventSinkAdapter(this),
+      gate: _StationGatePortAdapter(this),
+      acn: _AcnPortAdapter(this),
       packetRepository: packetRepository,
     );
     messagingCoordinator = MessagingCoordinator(
@@ -9828,6 +9781,157 @@ class ConnStatus {
       case ConnPhase.demoBeacon:
         return l.connDemoBeacon;
     }
+  }
+}
+
+class _StationEventSinkAdapter implements StationEventSink {
+  _StationEventSinkAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  void onChanged() => _state._onStationsChanged();
+
+  @override
+  void onPersist() => _state.persist();
+
+  @override
+  void onLog(LogLevel level, String source, String message) =>
+      _state._log(level, source, message);
+
+  @override
+  void onNotifyRx() => _state._notifyRx();
+
+  @override
+  void noteSubscriptions(Packet packet) => _state._noteSubscriptions(packet);
+
+  @override
+  void bumpAchievement(String key) {
+    AchievementCenter.instance.bump(key);
+  }
+
+  @override
+  void onStationAchievement(int count) {
+    AchievementCenter.instance.reach('flowerWorld', count);
+  }
+
+  @override
+  void onRefreshFilter() => _state._refreshFilter();
+
+  @override
+  void trimMyTrack(int max) {
+    if (_state.myTrack.length > max) {
+      _state.myTrack.removeRange(0, _state.myTrack.length - max);
+    }
+  }
+
+  @override
+  void saveIgnoredStations(List<String> stations) {
+    unawaited(_state.preferencesDao
+        .setStringList('ignoredStations', stations)
+        .catchError((_) {}));
+  }
+
+  @override
+  Future<KeyValueStore?> openStore() => _state._openCoordinatorStore();
+
+  @override
+  Future<List<Station>> decodeStations(String json) =>
+      compute(StationCoordinator.parseSavedStations, json);
+
+  @override
+  bool get isDisposed => _state._disposed;
+
+  @override
+  void onHeardObserved(String line, String call, String? source) =>
+      _state._recordHeard(line, call, source);
+
+  @override
+  Set<String> activeHeard() => _state._heard.active();
+}
+
+class _StationGatePortAdapter implements StationGatePort {
+  _StationGatePortAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  void gateRfToIs(String line, {required String source}) {
+    _state._gateRfToIs(line, source: source);
+  }
+
+  @override
+  void observeInternetForGate(String line) {
+    if (_state._igateIsVerified && !_state.passcodeInvalid) {
+      _state._observeInternetForGate(line);
+    }
+  }
+
+  @override
+  void gateIsToRf(String line) => _state._gateIsToRf(line);
+
+  @override
+  void handleServerLine(
+    String line, {
+    required bool rf,
+    required String source,
+  }) =>
+      _state._handleServerLine(line, rf: rf, source: source);
+
+  @override
+  void observeRf(
+    String line,
+    String normalized, {
+    required bool rf,
+    required String source,
+  }) =>
+      _state._observeRf(line, normalized, rf: rf, source: source);
+
+  @override
+  String? handleIncomingMessage(
+    String src,
+    String body, {
+    required bool rf,
+    required String source,
+  }) =>
+      _state._handleIncomingMessage(src, body, rf: rf, source: source);
+}
+
+class _AcnPortAdapter implements AcnPort {
+  _AcnPortAdapter(this._state);
+
+  final AppState _state;
+
+  @override
+  Future<List<AcnStation>> fetchAcnStations({
+    required String account,
+    required String password,
+  }) =>
+      _state.acn.stations(account: account, password: password);
+
+  @override
+  String get acnServer => _state.acnServer;
+
+  @override
+  String get acnAccount => _state.acnAccount;
+
+  @override
+  String get acnPassword => _state.acnPassword;
+
+  @override
+  String acnErrorText(Object error) => _state._acnError(error);
+
+  @override
+  void noteAcnServerLine(String line) => _state._noteAcnServerLine(line);
+
+  @override
+  void bumpAcnRx() {
+    _state.acnRx++;
+  }
+
+  @override
+  void resetAcnRx() {
+    _state.acnRx = 0;
   }
 }
 

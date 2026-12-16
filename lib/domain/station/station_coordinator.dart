@@ -15,218 +15,44 @@ import '../../model/track_point.dart';
 import '../../utils/geo.dart';
 import '../radio/aprs_position_parser.dart';
 import '../radio/aprs_telemetry_parser.dart';
+import '../repositories/identity_repository.dart';
+import '../repositories/position_repository.dart';
+import '../services/acn_port.dart';
+import '../services/station_event_sink.dart';
+import '../services/station_gate_port.dart';
 
 class StationCoordinator {
-  StationCoordinator({
-    void Function()? onChanged,
-    void Function()? onPersist,
-    void Function(LogLevel, String, String)? onLog,
-    void Function()? onNotifyRx,
-    void Function(Packet)? noteSubscriptions,
-    void Function(String)? bumpAchievement,
-    void Function(int)? onStationAchievement,
-    void Function()? onRefreshFilter,
-    void Function(int)? trimMyTrack,
-    void Function(List<String>)? saveIgnoredStations,
-    Future<KeyValueStore?> Function()? openStore,
-    Future<List<Station>> Function(String)? decodeStations,
-    Future<List<AcnStation>> Function({
-      required String account,
-      required String password,
-    })? fetchAcnStations,
-    String Function()? acnServer,
-    String Function()? acnAccount,
-    String Function()? acnPassword,
-    String Function(Object)? acnErrorText,
-    String Function()? myCall,
-    String Function()? myFullCall,
-    bool Function()? myHasFix,
-    double? Function()? myLat,
-    double? Function()? myLng,
-    double? Function()? myAlt,
-    double? Function()? mySpeed,
-    double? Function()? myCourse,
-    String Function()? myComment,
-    String Function()? beaconSymbolNow,
-    bool Function()? isDisposed,
-    void Function(String line, String call, String? source)? onHeardObserved,
-    Set<String> Function()? activeHeard,
-    void Function(String line, {required String source})? gateRfToIs,
-    void Function(String line)? observeInternetForGate,
-    void Function(String line)? gateIsToRf,
-    void Function(String line, {required bool rf, required String source})?
-        handleServerLine,
-    void Function(
-      String line,
-      String normalized, {
-      required bool rf,
-      required String source,
-    })? observeRf,
-    String? Function(
-      String src,
-      String body, {
-      required bool rf,
-      required String source,
-    })? handleIncomingMessage,
-    void Function(String line)? noteAcnServerLine,
-    void Function()? bumpAcnRx,
-    void Function()? resetAcnRx,
+  factory StationCoordinator({
+    required IdentityRepository identity,
+    required PositionRepository position,
+    required StationEventSink events,
+    required StationGatePort gate,
+    required AcnPort acn,
     PacketRepository? packetRepository,
-  })  : _onChanged = onChanged ?? _noop,
-        _onPersist = onPersist ?? _noop,
-        _onLog = onLog ?? _noopLog,
-        _onNotifyRx = onNotifyRx ?? _noop,
-        _noteSubscriptions = noteSubscriptions ?? _noopPacket,
-        _bumpAchievement = bumpAchievement ?? _noopString,
-        _onStationAchievement = onStationAchievement ?? _noopCount,
-        _onRefreshFilter = onRefreshFilter ?? _noop,
-        _trimMyTrack = trimMyTrack ?? _noopCount,
-        _saveIgnoredStations = saveIgnoredStations ?? _noopList,
-        _openStore = openStore ?? _defaultOpenStore,
-        _decodeStations = decodeStations ?? _defaultDecodeStations,
-        _fetchAcnStations = fetchAcnStations ?? _defaultFetchAcnStations,
-        _acnServer = acnServer ?? _defaultString,
-        _acnAccount = acnAccount ?? _defaultString,
-        _acnPassword = acnPassword ?? _defaultString,
-        _acnErrorText = acnErrorText ?? _defaultAcnError,
-        _myCall = myCall ?? _defaultString,
-        _myFullCall = myFullCall ?? _defaultString,
-        _myHasFix = myHasFix ?? _defaultFalse,
-        _myLat = myLat ?? _defaultNullableDouble,
-        _myLng = myLng ?? _defaultNullableDouble,
-        _myAlt = myAlt ?? _defaultNullableDouble,
-        _mySpeed = mySpeed ?? _defaultNullableDouble,
-        _myCourse = myCourse ?? _defaultNullableDouble,
-        _myComment = myComment ?? _defaultString,
-        _beaconSymbolNow = beaconSymbolNow ?? _defaultString,
-        _isDisposed = isDisposed ?? _defaultFalse,
-        _onHeardObserved = onHeardObserved ?? _noopHeard,
-        _activeHeard = activeHeard ?? _defaultSet,
-        _gateRfToIs = gateRfToIs ?? _defaultGateRfToIs,
-        _observeInternetForGate =
-            observeInternetForGate ?? _noopString,
-        _gateIsToRf = gateIsToRf ?? _noopString,
-        _handleServerLine = handleServerLine ?? _defaultHandleServerLine,
-        _observeRf = observeRf ?? _defaultObserveRf,
-        _handleIncomingMessage =
-            handleIncomingMessage ?? _defaultHandleIncomingMessage,
-        _noteAcnServerLine = noteAcnServerLine ?? _noopString,
-        _bumpAcnRx = bumpAcnRx ?? _noop,
-        _resetAcnRx = resetAcnRx ?? _noop,
-        _packetRepository = packetRepository;
-
-  static void _noop() {}
-
-  static void _noopLog(LogLevel level, String source, String message) {}
-
-  static void _noopPacket(Packet p) {}
-
-  static void _noopString(String value) {}
-
-  static void _noopCount(int value) {}
-
-  static void _noopList(List<String> value) {}
-
-  static void _noopHeard(String line, String call, String? source) {}
-
-  static bool _defaultFalse() => false;
-
-  static double? _defaultNullableDouble() => null;
-
-  static String _defaultString() => '';
-
-  static Set<String> _defaultSet() => <String>{};
-
-  static Future<KeyValueStore?> _defaultOpenStore() async => null;
-
-  static Future<List<Station>> _defaultDecodeStations(String json) async =>
-      parseSavedStations(json);
-
-  static Future<List<AcnStation>> _defaultFetchAcnStations({
-    required String account,
-    required String password,
-  }) async =>
-      const <AcnStation>[];
-
-  static String _defaultAcnError(Object e) => '同步出错';
-
-  static void _defaultGateRfToIs(String line, {required String source}) {}
-
-  static void _defaultHandleServerLine(
-    String line, {
-    required bool rf,
-    required String source,
-  }) {}
-
-  static void _defaultObserveRf(
-    String line,
-    String normalized, {
-    required bool rf,
-    required String source,
-  }) {}
-
-  static String? _defaultHandleIncomingMessage(
-    String src,
-    String body, {
-    required bool rf,
-    required String source,
   }) =>
-      null;
+      StationCoordinator._(
+        identity,
+        position,
+        events,
+        gate,
+        acn,
+        packetRepository,
+      );
 
-  final void Function() _onChanged;
-  final void Function() _onPersist;
-  final void Function(LogLevel, String, String) _onLog;
-  final void Function() _onNotifyRx;
-  final void Function(Packet) _noteSubscriptions;
-  final void Function(String) _bumpAchievement;
-  final void Function(int) _onStationAchievement;
-  final void Function() _onRefreshFilter;
-  final void Function(int) _trimMyTrack;
-  final void Function(List<String>) _saveIgnoredStations;
-  final Future<KeyValueStore?> Function() _openStore;
-  final Future<List<Station>> Function(String) _decodeStations;
-  final Future<List<AcnStation>> Function({
-    required String account,
-    required String password,
-  }) _fetchAcnStations;
-  final String Function() _acnServer;
-  final String Function() _acnAccount;
-  final String Function() _acnPassword;
-  final String Function(Object) _acnErrorText;
-  final String Function() _myCall;
-  final String Function() _myFullCall;
-  final bool Function() _myHasFix;
-  final double? Function() _myLat;
-  final double? Function() _myLng;
-  final double? Function() _myAlt;
-  final double? Function() _mySpeed;
-  final double? Function() _myCourse;
-  final String Function() _myComment;
-  final String Function() _beaconSymbolNow;
-  final bool Function() _isDisposed;
-  final void Function(String line, String call, String? source)
-      _onHeardObserved;
-  final Set<String> Function() _activeHeard;
-  final void Function(String line, {required String source}) _gateRfToIs;
-  final void Function(String line) _observeInternetForGate;
-  final void Function(String line) _gateIsToRf;
-  final void Function(String line, {required bool rf, required String source})
-      _handleServerLine;
-  final void Function(
-    String line,
-    String normalized, {
-    required bool rf,
-    required String source,
-  }) _observeRf;
-  final String? Function(
-    String src,
-    String body, {
-    required bool rf,
-    required String source,
-  }) _handleIncomingMessage;
-  final void Function(String line) _noteAcnServerLine;
-  final void Function() _bumpAcnRx;
-  final void Function() _resetAcnRx;
+  StationCoordinator._(
+    this._identity,
+    this._position,
+    this._events,
+    this._gate,
+    this._acn,
+    this._packetRepository,
+  );
+
+  final IdentityRepository _identity;
+  final PositionRepository _position;
+  final StationEventSink _events;
+  final StationGatePort _gate;
+  final AcnPort _acn;
   final PacketRepository? _packetRepository;
 
   static const String _srcAprsIs = 'aprsis';
@@ -455,19 +281,19 @@ class StationCoordinator {
   }
 
   void _changed() {
-    if (!_detached) _onChanged();
+    if (!_detached) _events.onChanged();
   }
 
   void _persist() {
-    if (!_detached) _onPersist();
+    if (!_detached) _events.onPersist();
   }
 
   void _log(LogLevel level, String source, String message) {
-    if (!_detached) _onLog(level, source, message);
+    if (!_detached) _events.onLog(level, source, message);
   }
 
   void _notifyRx() {
-    if (!_detached) _onNotifyRx();
+    if (!_detached) _events.onNotifyRx();
   }
 
   void bumpStationsVersion() {
@@ -477,17 +303,17 @@ class StationCoordinator {
     }
   }
 
-  Station? get myStation => _myHasFix()
+  Station? get myStation => _position.myHasFix
       ? Station(
-          call: _myCall(),
-          symbol: _beaconSymbolNow(),
+          call: _identity.myCall,
+          symbol: _identity.beaconSymbolNow,
           alias: '我的位置',
-          lat: _myLat()!,
-          lng: _myLng()!,
-          alt: _myAlt(),
-          speed: _mySpeed(),
-          course: _myCourse(),
-          comment: _myComment(),
+          lat: _position.myLat!,
+          lng: _position.myLng!,
+          alt: _position.myAlt,
+          speed: _position.mySpeed,
+          course: _position.myCourse,
+          comment: _identity.myComment,
           lastHeard: DateTime.now(),
           status: St.moving,
         )
@@ -636,7 +462,7 @@ class StationCoordinator {
     receiveCountries.add(code);
     _matchCache.clear();
     _persist();
-    _onRefreshFilter();
+    _events.onRefreshFilter();
     bumpStationsVersion();
     _changed();
   }
@@ -645,7 +471,7 @@ class StationCoordinator {
     receiveCountries.remove(code);
     _matchCache.clear();
     _persist();
-    _onRefreshFilter();
+    _events.onRefreshFilter();
     bumpStationsVersion();
     _changed();
   }
@@ -654,7 +480,7 @@ class StationCoordinator {
     receiveOthers = v;
     _matchCache.clear();
     _persist();
-    _onRefreshFilter();
+    _events.onRefreshFilter();
     bumpStationsVersion();
     _changed();
   }
@@ -756,7 +582,7 @@ class StationCoordinator {
         s.track = s.track.sublist(s.track.length - maxTrackPts);
       }
     }
-    _trimMyTrack(maxTrackPts);
+    _events.trimMyTrack(maxTrackPts);
     bumpStationsVersion();
     _persist();
     _changed();
@@ -812,7 +638,7 @@ class StationCoordinator {
     required DateTime now,
   }) {
     final cutoff = now.subtract(maxAge);
-    final self = _myFullCall().toUpperCase();
+    final self = _identity.myFullCall.toUpperCase();
     return stations
         .where((s) => !s.favorite && !s.manual)
         .where((s) => s.call.toUpperCase() != self)
@@ -847,7 +673,7 @@ class StationCoordinator {
 
   void checkStationAchievement() {
     if (stations.length >= 500) {
-      _onStationAchievement(stations.length);
+      _events.onStationAchievement(stations.length);
     }
   }
 
@@ -923,11 +749,11 @@ class StationCoordinator {
   }
 
   void _saveIgnored() {
-    if (!_detached) _saveIgnoredStations(ignoredStations.toList());
+    if (!_detached) _events.saveIgnoredStations(ignoredStations.toList());
   }
 
   int mergeAcnStations(List<AcnStation> rows) {
-    final mine = _myFullCall().toUpperCase();
+    final mine = _identity.myFullCall.toUpperCase();
     var added = 0;
     for (final r in rows) {
       if (isStationIgnored(r.call)) continue;
@@ -994,14 +820,14 @@ class StationCoordinator {
 
   Future<AcnSyncResult> syncAcnStations() async {
     if (_acnSyncing) return acnLast ?? const AcnSyncResult(added: 0, total: 0);
-    if (_acnServer().trim().isEmpty) {
+    if (_acn.acnServer.trim().isEmpty) {
       final r = const AcnSyncResult(added: 0, total: 0, error: 'no-server');
       acnLast = r;
       _changed();
       return r;
     }
-    final account = _acnAccount().trim();
-    final password = _acnPassword();
+    final account = _acn.acnAccount.trim();
+    final password = _acn.acnPassword;
     if (account.isEmpty || password.isEmpty) {
       final r = const AcnSyncResult(added: 0, total: 0, error: 'no-account');
       acnLast = r;
@@ -1012,14 +838,14 @@ class StationCoordinator {
     _changed();
     AcnSyncResult result;
     try {
-      final rows = await _fetchAcnStations(account: account, password: password);
+      final rows = await _acn.fetchAcnStations(account: account, password: password);
       if (_detached) return const AcnSyncResult(added: 0, total: 0);
       final added = mergeAcnStations(rows);
       result = AcnSyncResult(added: added, total: rows.length);
       _log(LogLevel.info, 'APRSNETCN', '台站同步：${rows.length} 台，新增 $added');
     } catch (e) {
       if (_detached) return const AcnSyncResult(added: 0, total: 0);
-      result = AcnSyncResult(added: 0, total: 0, error: _acnErrorText(e));
+      result = AcnSyncResult(added: 0, total: 0, error: _acn.acnErrorText(e));
       _log(LogLevel.error, 'APRSNETCN', '台站同步失败：${result.error}');
     } finally {
       _acnSyncing = false;
@@ -1036,7 +862,7 @@ class StationCoordinator {
 
   Future<void> saveStationsNow() async {
     try {
-      final p = await _openStore();
+      final p = await _events.openStore();
       if (p == null) return;
       final json = stations
           .map(
@@ -1068,7 +894,7 @@ class StationCoordinator {
     if (json == null || json.isEmpty) return;
     List<Station> parsed;
     try {
-      parsed = await _decodeStations(json);
+      parsed = await _events.decodeStations(json);
     } catch (_) {
       return;
     }
@@ -1104,7 +930,7 @@ class StationCoordinator {
 
   Future<void> loadStationsSoon(KeyValueStore p) async {
     await Future<void>.delayed(const Duration(milliseconds: 80));
-    if (_isDisposed()) return;
+    if (_events.isDisposed) return;
     await loadStations(p);
     autoPruneStations();
     bumpStationsVersion();
@@ -1121,7 +947,7 @@ class StationCoordinator {
       _saveQueued = true;
       Future.delayed(const Duration(seconds: 10), () {
         _saveQueued = false;
-        if (!_isDisposed() && !_detached) saveStations();
+        if (!_events.isDisposed && !_detached) saveStations();
       });
     }
   }
@@ -1133,7 +959,7 @@ class StationCoordinator {
       await repo.init();
       final rows = await repo.recent(
           limit: maxPackets > 300 ? 300 : maxPackets);
-      if (_detached || _isDisposed() || rows.isEmpty) return;
+      if (_detached || _events.isDisposed || rows.isEmpty) return;
       final seen = packets
           .map((p) => '${p.time.millisecondsSinceEpoch}|${p.raw}')
           .toSet();
@@ -1159,8 +985,8 @@ class StationCoordinator {
     final repo = _packetRepository;
     if (repo != null) unawaited(repo.insert(p));
     packetsRx++;
-    _noteSubscriptions(p);
-    _bumpAchievement('worldListener');
+    _events.noteSubscriptions(p);
+    _events.bumpAchievement('worldListener');
     _rxTimes.add(DateTime.now());
     final now = DateTime.now();
     _rxTimes.removeWhere((t) => now.difference(t).inSeconds > 60);
@@ -1171,7 +997,7 @@ class StationCoordinator {
   void clearPackets() {
     packets.clear();
     packetsRx = 0;
-    _resetAcnRx();
+    _acn.resetAcnRx();
     _changed();
   }
 
@@ -1186,7 +1012,7 @@ class StationCoordinator {
     final gt = line.indexOf('>');
     if (gt <= 0) return;
     final call = line.substring(0, gt).trim();
-    _onHeardObserved(line, call, source);
+    _events.onHeardObserved(line, call, source);
     _heardCache.add(call.toUpperCase());
     _heardCacheAt = DateTime.now();
   }
@@ -1194,7 +1020,7 @@ class StationCoordinator {
   Set<String> _heardActive() {
     final now = DateTime.now();
     if (now.difference(_heardCacheAt).inMilliseconds > 1000) {
-      _heardCache = _activeHeard();
+      _heardCache = _events.activeHeard();
       _heardCacheAt = now;
     }
     return _heardCache;
@@ -1224,23 +1050,23 @@ class StationCoordinator {
     if (_detached) return;
     _rxSource = source;
     if (fromAcn && _isMainMirror(line)) return;
-    if (fromAcn && !line.startsWith('#')) _bumpAcnRx();
+    if (fromAcn && !line.startsWith('#')) _acn.bumpAcnRx();
     if (!fromAcn) _noteMainLine(line);
     if (!fromAcn) {
       if (rf) {
-        _gateRfToIs(line, source: source);
+        _gate.gateRfToIs(line, source: source);
       } else if (source == _srcAprsIs) {
-        _observeInternetForGate(line);
-        _gateIsToRf(line);
+        _gate.observeInternetForGate(line);
+        _gate.gateIsToRf(line);
       }
     }
     try {
       if (line.startsWith('#')) {
         if (fromAcn) {
-          _noteAcnServerLine(line);
+          _acn.noteAcnServerLine(line);
           return;
         }
-        _handleServerLine(line, rf: rf, source: source);
+        _gate.handleServerLine(line, rf: rf, source: source);
         return;
       }
       final outer = splitTnc2Header(line);
@@ -1252,7 +1078,7 @@ class StationCoordinator {
       final toCall = hdr.toCall;
       final relay = hdr.relay;
       if (!fromAcn) {
-        _observeRf(line, '${hdr.src}>${outer.toCall}:${hdr.body}',
+        _gate.observeRf(line, '${hdr.src}>${outer.toCall}:${hdr.body}',
             rf: rf, source: source);
       }
       if (rf) _noteHeard(line, source);
@@ -1300,7 +1126,7 @@ class StationCoordinator {
       if (telemetryMeta) info = '遥测定义';
 
       if (!telemetryMeta && body.startsWith(':')) {
-        final replaced = _handleIncomingMessage(src, body,
+        final replaced = _gate.handleIncomingMessage(src, body,
             rf: rf, source: source);
         if (replaced != null) info = replaced;
       }
