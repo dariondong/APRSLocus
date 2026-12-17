@@ -83,6 +83,7 @@ import 'domain/radio/link_error_text.dart';
 export 'domain/radio/link_error_text.dart' show linkErrorText;
 import 'domain/repositories/k10_repository.dart';
 import 'domain/repositories/k10_usage_repository.dart';
+import 'domain/repositories/clock_mode_repository.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/repositories/link_test_repository.dart';
 import 'domain/repositories/track_group_repository.dart';
@@ -256,7 +257,7 @@ class AppState extends ChangeNotifier
         HealthRepository, MapSettingsRepository, AppThemeRepository,
         NoticeRepository, K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
-        AdifExportRepository, K10UsageRepository {
+        AdifExportRepository, K10UsageRepository, ClockModeRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -4857,6 +4858,7 @@ class AppState extends ChangeNotifier
 
   List<Packet> get packets => stationCoordinator.packets;
 
+  @override
   int get packetsRx => stationCoordinator.packetsRx;
   set packetsRx(int v) => stationCoordinator.packetsRx = v;
 
@@ -8738,8 +8740,10 @@ class AppState extends ChangeNotifier
     return c.length > 60 ? '${c.substring(0, 57)}…' : c;
   }
 
+  @override
   ClockModeConfig clockMode = const ClockModeConfig();
 
+  @override
   void setClockMode(ClockModeConfig v) {
     clockMode = v;
     persist();
@@ -9286,6 +9290,7 @@ class AppState extends ChangeNotifier
       ? '${myLat!.toStringAsFixed(4)}, ${myLng!.toStringAsFixed(4)}'
       : '--';
 
+  @override
   String get myGrid => myHasFix ? maidenhead(myLat!, myLng!) : '--';
 
   AppLocalizations get l10n {

@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # 时钟模式页端口解耦：ClockModePage 改从 ClockModeRepository provider
+      # 读取时钟配置与统计；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test clock mode repository ports
+        run: flutter test test/clock_mode_repository_test.dart
+
       # K10 使用页端口解耦：K10TopologyPage 改从 K10UsageRepository provider
       # 读取 K10 链路与路由状态；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test K10 usage repository ports

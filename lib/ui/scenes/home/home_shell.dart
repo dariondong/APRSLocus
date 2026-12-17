@@ -1051,7 +1051,7 @@ class _HomeShell2State extends State<HomeShell2>
         Icons.schedule_rounded,
         C.cyan,
         () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ClockModePage(state: st)),
+          MaterialPageRoute(builder: (_) => const ClockModePage()),
         ),
       );
 

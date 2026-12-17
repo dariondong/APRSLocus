@@ -725,7 +725,7 @@ class _HomePageState extends State<HomePage> {
         child: ClickCursor(
           child: GestureDetector(
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => ClockModePage(state: widget.state)),
+              MaterialPageRoute(builder: (_) => const ClockModePage()),
             ),
             behavior: HitTestBehavior.opaque,
             child: Container(

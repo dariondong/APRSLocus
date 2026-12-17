@@ -30,7 +30,6 @@ ui lib/ui/scenes/messages/messages_page.dart
 ui lib/ui/scenes/satellite/satellite_mode_page.dart
 ui lib/ui/scenes/satellite/satellite_overlay_controller.dart
 ui lib/ui/scenes/satellite/satellite_shell.dart
-ui lib/ui/scenes/settings/clock_mode_page.dart
 ui lib/ui/scenes/settings/feature_page.dart
 ui lib/ui/scenes/settings/oobe_page.dart
 ui lib/ui/scenes/settings/settings_page.dart

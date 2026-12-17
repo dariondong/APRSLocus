@@ -5,19 +5,19 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../../model/clock_mode_config.dart';
 
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/clock_mode_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/hf_state.dart';
 import '../../../data/network/hf_service.dart';
 
 class ClockModePage extends StatefulWidget {
-  final AppState state;
-  const ClockModePage({super.key, required this.state});
+  const ClockModePage({super.key});
 
   @override
   State<ClockModePage> createState() => _ClockModePageState();
@@ -29,12 +29,13 @@ class _ClockModePageState extends State<ClockModePage> {
   bool _controls = true;
   Timer? _hideTimer;
 
-  AppState get st => widget.state;
+  late final ClockModeRepository st;
   ClockModeConfig get cfg => st.clockMode;
 
   @override
   void initState() {
     super.initState();
+    st = context.read<ClockModeRepository>();
     SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,

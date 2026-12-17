@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 时钟模式端口：ClockModeRepository 必须在 app_root 注册 ──
+    #
+    # ClockModePage 通过 provider 读取 ClockModeRepository（时钟布局、呼号、网格、
+    # 收包数、台站与 iGate 状态）；漏注册时打开时钟模式页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<ClockModeRepository>.value(value: _state)',
+         'ClockModePage 运行时读取 ClockModeRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 时钟模式页打不开')
+
     # ── K10 使用端口：K10UsageRepository 必须在 app_root 注册 ──
     #
     # K10GuidePage / K10TopologyPage 通过 provider 读取 K10UsageRepository（K10 链路、
