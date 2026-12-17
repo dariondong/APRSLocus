@@ -455,7 +455,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
               ? '${state.box.connected ? s.connected : s.disconnected}'
                   '${state.box.connected ? ' · ${state.box.device?.name ?? ''}' : ''}'
               : s.boxDeviceDesc,
-          page: BoxDevicePage(state: state),
+          page: const BoxDevicePage(),
         ),
         _entry(
           context,

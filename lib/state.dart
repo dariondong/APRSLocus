@@ -85,6 +85,7 @@ import 'domain/repositories/k10_repository.dart';
 import 'domain/repositories/k10_usage_repository.dart';
 import 'domain/repositories/k10_device_repository.dart';
 import 'domain/repositories/clock_mode_repository.dart';
+import 'domain/repositories/box_device_repository.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
 import 'domain/settings/app_mode.dart';
@@ -263,7 +264,7 @@ class AppState extends ChangeNotifier
         NoticeRepository, K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
-        FeatureSettingsRepository, K10DeviceRepository {
+        FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -385,6 +386,7 @@ class AppState extends ChangeNotifier
 
   bool _pendingSavedPos = false;
 
+  @override
   bool get myPositionReportable => myHasFix && !_pendingSavedPos;
 
   @override
@@ -3339,6 +3341,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   void adoptBoxLink(bool up) {
     _setLinkUp(srcBox, up);
     _notify();

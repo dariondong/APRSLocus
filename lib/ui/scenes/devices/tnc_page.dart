@@ -228,7 +228,7 @@ class DataSourceCard extends StatelessWidget {
           color: C.indigo,
           trailing: state.box.connected ? s.connected : s.disconnected,
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => BoxDevicePage(state: state)),
+            MaterialPageRoute(builder: (_) => const BoxDevicePage()),
           ),
         ),
         if (msgOptions.length > 1) ...[

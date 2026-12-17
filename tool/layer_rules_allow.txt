@@ -5,7 +5,6 @@
 domain lib/domain/agent/agent_tools.dart
 ui lib/ui/scenes/devices/acn_link_page.dart
 ui lib/ui/scenes/devices/audio_page.dart
-ui lib/ui/scenes/devices/box_device_page.dart
 ui lib/ui/scenes/devices/device_page.dart
 ui lib/ui/scenes/devices/hr_alarm.dart
 ui lib/ui/scenes/devices/ic705_device_page.dart

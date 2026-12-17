@@ -31,7 +31,7 @@ Widget buildDeviceQuickPage(BuildContext context, DeviceQuickPageKind kind) {
     case DeviceQuickPageKind.nmeaGps:
       return const ExtGpsDevicePage();
     case DeviceQuickPageKind.box:
-      return BoxDevicePage(state: state);
+      return const BoxDevicePage();
   }
 }
 

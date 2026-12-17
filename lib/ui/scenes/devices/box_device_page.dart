@@ -1,19 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 
 import '../../../data/devices/box_link.dart';
 import '../../../model/device/box_config.dart';
 import '../../../data/radio/tnc/tnc_link.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/repositories/box_device_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class BoxDevicePage extends StatefulWidget {
-  final AppState state;
-  const BoxDevicePage({super.key, required this.state});
+  const BoxDevicePage({super.key});
 
   @override
   State<BoxDevicePage> createState() => _BoxDevicePageState();
@@ -25,12 +26,13 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
   bool _busy = false;
   late final TextEditingController _baud;
 
-  AppState get st => widget.state;
+  late final BoxDeviceRepository st;
   BoxLink get link => st.box;
 
   @override
   void initState() {
     super.initState();
+    st = context.read<BoxDeviceRepository>();
     _baud = TextEditingController(text: '${link.config.baud}');
     unawaited(_probe());
   }
@@ -91,7 +93,7 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         _toast(s.tncNeedPermission, color: C.red);
         return;
       }
-      final conflict = await st.guardDeviceConnect(AppState.srcBox);
+      final conflict = await st.guardDeviceConnect(DeviceSources.box);
       if (conflict != null) {
         setState(() => _busy = false);
         _toast(s.deviceConflictTitle, color: C.red);
@@ -318,11 +320,11 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     final s = S.of(context);
     final selected = link.device?.id == d.id;
     final owner = st.deviceBoundBy(d.id);
-    final usedByOther = !selected && owner != null && owner != AppState.srcBox;
+    final usedByOther = !selected && owner != null && owner != DeviceSources.box;
     final ownerName = switch (owner) {
-      AppState.srcTnc => 'TNC',
-      AppState.srcPkwdwpl => 'WPL',
-      AppState.srcNmeaGps => s.dataSourceNmeaGps,
+      DeviceSources.tnc => 'TNC',
+      DeviceSources.pkwdwpl => 'WPL',
+      DeviceSources.nmeaGps => s.dataSourceNmeaGps,
       _ => '',
     };
     return InkWell(

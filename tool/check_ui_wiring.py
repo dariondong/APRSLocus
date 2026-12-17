@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── BOX 设备端口：BoxDeviceRepository 必须在 app_root 注册 ──
+    #
+    # BoxDevicePage 通过 provider 读取 BoxDeviceRepository（BOX 链路、位置馈送与设备控制）；
+    # 漏注册时打开 BOX 设备页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<BoxDeviceRepository>.value(value: _state)',
+         'BoxDevicePage 运行时读取 BoxDeviceRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / BOX 设备页打不开')
+
     # ── K10 设备端口：K10DeviceRepository 必须在 app_root 注册 ──
     #
     # K10DevicePage 通过 provider 读取 K10DeviceRepository（K10 链路、模式、设备占用、
