@@ -5,6 +5,7 @@ import '../../domain/result.dart';
 abstract class Command<T> extends ChangeNotifier {
   bool _running = false;
   Result<T>? _result;
+  bool _disposed = false;
 
   bool get running => _running;
 
@@ -21,16 +22,26 @@ abstract class Command<T> extends ChangeNotifier {
   Result<T>? get result => _result;
 
   Future<void> _run(Future<Result<T>> Function() action) async {
-    if (_running) return;
+    if (_running || _disposed) return;
     _running = true;
     _result = null;
     notifyListeners();
+    Result<T> result;
     try {
-      _result = await action();
-    } finally {
-      _running = false;
-      notifyListeners();
+      result = await action();
+    } catch (error, stackTrace) {
+      result = Error<T>(error, stackTrace);
     }
+    _running = false;
+    _result = result;
+    if (_disposed) return;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 
