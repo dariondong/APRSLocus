@@ -351,7 +351,7 @@ class _SettingsPageState extends State<SettingsPage> {
             color: const Color(0xFF16A34A),
             title: tx.byKey('exportAdif'),
             desc: s.exportAdifDesc,
-            onTap: () => _push(ExportAdifPage(state: widget.state)),
+            onTap: () => _push(const ExportAdifPage()),
           ),
       ];
 

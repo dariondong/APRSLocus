@@ -40,7 +40,6 @@ ui lib/ui/scenes/settings/settings_pages.dart
 ui lib/ui/scenes/stations/packets_page.dart
 ui lib/ui/scenes/stations/stations_page.dart
 ui lib/ui/scenes/system/app_widget_sync.dart
-ui lib/ui/scenes/tracker/export_adif_page.dart
 ui lib/ui/scenes/tracker/sport_rank_page.dart
 ui lib/ui/scenes/tracker/tracker_page.dart
 ui lib/ui/widgets/acn_cards.dart

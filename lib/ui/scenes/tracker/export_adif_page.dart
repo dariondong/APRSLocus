@@ -5,19 +5,20 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 
-
+import '../../../domain/export/adif_codec.dart';
+import '../../../domain/messaging/messaging_coordinator.dart';
+import '../../../domain/repositories/adif_export_repository.dart';
+import '../../../model/adif.dart';
+import '../../../model/app_info.dart';
 import '../../../model/chat_group.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';
-import '../../../model/adif.dart';
-import '../../../domain/export/adif_codec.dart';
 
 class ExportAdifPage extends StatefulWidget {
-  final AppState state;
-  const ExportAdifPage({super.key, required this.state});
+  const ExportAdifPage({super.key});
   @override
   State<ExportAdifPage> createState() => _ExportAdifPageState();
 }
@@ -36,17 +37,21 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
   late final FocusNode _freqFocus;
   String _freqText = '';
 
-  AppState get st => widget.state;
+  late AdifExportRepository repo;
+  bool _inited = false;
 
   @override
-  void initState() {
-    super.initState();
-    _opts = st.adifOptions;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_inited) return;
+    _inited = true;
+    repo = context.read<AdifExportRepository>();
+    _opts = repo.adifOptions;
     _freqText = _opts.freq ?? '';
     _freqCtrl = TextEditingController(text: _freqText);
     _freqFocus = FocusNode()
       ..addListener(() {
-        if (!_freqFocus.hasFocus) st.setAdifOptions(_opts);
+        if (!_freqFocus.hasFocus) repo.setAdifOptions(_opts);
       });
   }
 
@@ -69,7 +74,7 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
 
   void _setOpts(AdifOptions o) {
     setState(() => _opts = o);
-    st.setAdifOptions(o);
+    repo.setAdifOptions(o);
   }
 
   AdifRecord? _sampleRecord() {
@@ -98,9 +103,9 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
   DateTime? _firstTimeOfCall(String call) {
     final c = call.toUpperCase();
     DateTime? t;
-    for (final m in st.messages) {
+    for (final m in repo.messages) {
       if (m.groupId != null) continue;
-      final isGroup = st.chatGroups.any(
+      final isGroup = repo.chatGroups.any(
         (g) =>
             g.groupCall.toUpperCase() == m.to.toUpperCase() ||
             g.groupCall.toUpperCase() == m.from.toUpperCase(),
@@ -114,7 +119,7 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
 
   DateTime? _firstTimeOfGroup(String groupId) {
     DateTime? t;
-    for (final m in st.messages) {
+    for (final m in repo.messages) {
       if (m.groupId != groupId) continue;
       if (t == null || m.time.isBefore(t)) t = m.time;
     }
@@ -123,9 +128,9 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
 
   int _countOfCall(String call) {
     final c = call.toUpperCase();
-    return st.messages.where((m) {
+    return repo.messages.where((m) {
       if (m.groupId != null) return false;
-      final isGroup = st.chatGroups.any(
+      final isGroup = repo.chatGroups.any(
         (g) =>
             g.groupCall.toUpperCase() == m.to.toUpperCase() ||
             g.groupCall.toUpperCase() == m.from.toUpperCase(),
@@ -136,13 +141,13 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
   }
 
   int _countOfGroup(String groupId) =>
-      st.messages.where((m) => m.groupId == groupId).length;
+      repo.messages.where((m) => m.groupId == groupId).length;
 
   (List<ChatGroup>, List<String>) _exportables() {
-    final groups = st.chatGroups
+    final groups = repo.chatGroups
         .where((g) => _firstTimeOfGroup(g.id) != null)
         .toList();
-    final calls = AppState.partnersOf(st.messages, st.chatGroups, st.stations)
+    final calls = MessagingCoordinator.partnersOf(repo.messages, repo.chatGroups, repo.stations)
         .where((p) => _firstTimeOfCall(p) != null)
         .toList();
     return (groups, calls);
@@ -201,14 +206,14 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
       _toast(S.of(context).adifFreqInvalid);
       return;
     }
-    st.setAdifOptions(_opts);
+    repo.setAdifOptions(_opts);
 
     final loc = S.of(context);
     setState(() => _busy = true);
     final text = Adif.encode(
       records,
       options: _opts,
-      programVersion: AppState.appVersion,
+      programVersion: AppInfo.version,
     );
     final path = await _save(Adif.fileName(DateTime.now()), text);
     if (!mounted) return;

@@ -69,6 +69,7 @@ import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/station/station_coordinator.dart';
+import 'domain/repositories/adif_export_repository.dart';
 import 'domain/repositories/app_lifecycle_repository.dart';
 import 'domain/repositories/app_theme_repository.dart';
 import 'domain/repositories/device_links_repository.dart';
@@ -250,7 +251,7 @@ class AppState extends ChangeNotifier
         LogRepository, GateRepository, AppLifecycleRepository,
         HealthRepository, MapSettingsRepository, AppThemeRepository,
         NoticeRepository, K10Repository, LinkTestRepository,
-        DeviceLinksRepository, TrackGroupRepository {
+        DeviceLinksRepository, TrackGroupRepository, AdifExportRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -4409,6 +4410,7 @@ class AppState extends ChangeNotifier
   String adifFreq = '';
   bool adifStripSsid = false;
 
+  @override
   AdifOptions get adifOptions => AdifOptions(
     mode: adifMode.isEmpty ? null : adifMode,
     subModeAprs: adifSubMode,
@@ -4417,6 +4419,7 @@ class AppState extends ChangeNotifier
     stripSsid: adifStripSsid,
   );
 
+  @override
   void setAdifOptions(AdifOptions o) {
     adifMode = o.mode ?? '';
     adifSubMode = o.subModeAprs;
@@ -4988,6 +4991,7 @@ class AppState extends ChangeNotifier
   bool _bumpStatusVersionIfChanged() =>
       stationCoordinator.bumpStatusVersionIfChanged();
 
+  @override
   List<AprsMsg> get messages => messagingCoordinator.messages;
 
   @override

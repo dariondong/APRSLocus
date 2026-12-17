@@ -308,6 +308,15 @@ def main() -> int:
          'showTrackGroupPicker 运行时读取 TrackGroupRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 跟踪组面板打不开')
 
+    # ── ADIF 导出端口：AdifExportRepository 必须在 app_root 注册 ──
+    #
+    # ExportAdifPage 通过 provider 读取 AdifExportRepository（ADIF 导出选项、
+    # 消息、群组与台站）；漏注册时打开导出页就抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<AdifExportRepository>.value(value: _state)',
+         'ExportAdifPage 运行时读取 AdifExportRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / ADIF 导出页打不开')
+
     # ── 云同步 / 备份端口：provider 必须在 app_root 注册 ──
     #
     # CloudSyncCards 与 BackupPage 通过 provider 读取 CloudSyncService / BackupRepository；
