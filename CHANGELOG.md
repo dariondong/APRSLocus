@@ -1,5 +1,23 @@
 # 更新日志
 
+## [2.2.61] - 2026-12-18
+
+### 修复
+
+- **固定信标海拔**：用 App 当前位置填写固定信标时同时预览并填写经纬度与海拔（优先手填信标海拔，其次定位高度）；定位缺高度时保持缺失并清除上一来源的高度；预览显示「暂无数据」，可手填。
+- **K10 固件识别**：移除 `K10V7` 兼容分支；中文固件识别为 `8.01.xx`（从 8.01.49 起支持），英文固件识别为 `8.02.xx`，同步更新说明与六语言提示。
+- **K10 历史读取**：单块应答超时后重试一次（重试前复查会话与发射队列）；失败时保留已读记录；异常坐标的历史显示原始报文；设备页日志记录分类与失败类型。
+- **K10 蓝牙写入超时**：写入超时后清理待发分片并报告本次失败，保留 FFF3 上的 APRS 接收，不再主动断开 GATT；等待回调期间拒绝新写入；迟到回调只解除等待；断开后的旧 GATT 回调继续丢弃；设备页记录失败原因与 GATT 状态。
+
+## [2.2.61] - 2026-12-18 (English)
+
+### Fixed
+
+- **Fixed-beacon altitude**: filling a fixed beacon from the app position now previews and fills latitude, longitude and altitude (manual beacon altitude first, then GPS altitude); a missing altitude stays missing and clears the previous source's altitude; the preview shows "no data" and allows manual entry.
+- **K10 firmware recognition**: removed the `K10V7` compatibility branch; Chinese firmware is recognised as `8.01.xx` (supported from 8.01.49), English firmware as `8.02.xx`; docs and six-language hints updated.
+- **K10 history reads**: a timed-out block is retried once (session and TX queue rechecked first); already-read records are kept on failure; history with malformed coordinates shows the raw frame; device-page logs now record ring and failure type.
+- **K10 BLE write timeout**: clears pending fragments and reports the failed write, keeping APRS reception on FFF3 instead of disconnecting GATT; new writes are refused while a callback is pending; late callbacks only clear the wait; stale GATT callbacks after disconnect stay dropped; device page logs the failure reason and GATT status.
+
 ## [2.2.60] - 2026-12-16
 
 ### 新增
