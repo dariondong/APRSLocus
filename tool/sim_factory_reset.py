@@ -129,7 +129,7 @@ def _marker_check():
     need(pages, '恢复出厂卡片', 'S.of(context).factoryReset', 'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '恢复出厂二次确认', 'void _confirmFactoryReset()',
          'lib/ui/scenes/settings/settings_pages.dart')
-    need(pages, '调用 factoryReset', 'await st.factoryReset();',
+    need(pages, '调用 factoryReset', 'await _vm.factoryResetCommand.execute();',
          'lib/ui/scenes/settings/settings_pages.dart')
 
     # 新控件存在（供下拉天数）

@@ -1,11 +1,53 @@
 import 'dart:async';
 import '../../../domain/beacon/beacon_phase.dart';
+import '../../../domain/beacon/smart_beacon_tier.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/health/steps_status.dart';
+import '../../../domain/messaging/messaging_coordinator.dart';
+import '../../../domain/position/position_source_now.dart';
+import '../../../domain/repositories/acn_repository.dart';
+import '../../../domain/repositories/app_lifecycle_repository.dart';
+import '../../../domain/repositories/app_theme_repository.dart';
+import '../../../domain/repositories/aprs_is_repository.dart';
+import '../../../domain/repositories/audio_device_repository.dart';
+import '../../../domain/repositories/beacon_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
+import '../../../domain/repositories/feature_settings_repository.dart';
+import '../../../domain/repositories/gate_repository.dart';
+import '../../../domain/repositories/guide_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/log_repository.dart';
+import '../../../domain/repositories/maintenance_repository.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../domain/repositories/message_repository.dart';
+import '../../../domain/repositories/notice_repository.dart';
+import '../../../domain/repositories/packet_tx_repository.dart';
+import '../../../domain/repositories/power_save_repository.dart';
+import '../../../domain/repositories/sport_rank_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/system_ui_repository.dart';
+import '../../../domain/repositories/track_group_repository.dart';
+import '../../../domain/repositories/ui_intent_repository.dart';
+import '../../../domain/repositories/ui_settings_repository.dart';
+import '../../../domain/result.dart';
+import '../../../domain/settings/settings_options.dart';
+import '../../../domain/station/station_coordinator.dart';
+import '../../../model/device/icom_lan_config.dart';
+import '../../../ui/scenes/settings/advanced_settings_view_model.dart';
+import '../../../ui/scenes/settings/beacon_settings_view_model.dart';
+import '../../../ui/scenes/settings/connection_settings_view_model.dart';
+import '../../../ui/scenes/settings/data_settings_view_model.dart';
+import '../../../ui/scenes/settings/display_settings_view_model.dart';
+import '../../../ui/scenes/settings/station_identity_view_model.dart';
+import '../../../ui/scenes/settings/station_settings_view_model.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../../theme/theme.dart';
-import '../../../state.dart';
 
 import '../../../data/platform/desktop_metrics.dart';
 import '../../../model/aprs_symbol_meta.dart';
@@ -41,25 +83,135 @@ import '../../../model/consent.dart';
 import '../../../model/notice.dart';
 import '../../../data/sources/notice_store.dart';
 
-class StationSettingsPage extends StatefulWidget {
-  final AppState state;
+
+StationSettingsViewModel _createStationSettingsViewModel(BuildContext ctx) =>
+    StationSettingsViewModel(
+      identity: ctx.read<IdentityRepository>(),
+      location: ctx.read<LocationRepository>(),
+    );
+
+StationIdentityViewModel _createStationIdentityViewModel(BuildContext ctx) =>
+    StationIdentityViewModel(
+      identity: ctx.read<IdentityRepository>(),
+      aprs: ctx.read<AprsIsRepository>(),
+      beacon: ctx.read<BeaconRepository>(),
+    );
+
+BeaconSettingsViewModel _createBeaconSettingsPageViewModel(BuildContext ctx) =>
+    BeaconSettingsViewModel(
+      beacon: ctx.read<BeaconRepository>(),
+      location: ctx.read<LocationRepository>(),
+      sport: ctx.read<SportRankRepository>(),
+      power: ctx.read<PowerSaveRepository>(),
+      gate: ctx.read<GateRepository>(),
+      ui: ctx.read<UiSettingsRepository>(),
+      uiIntent: ctx.read<UiIntentRepository>(),
+      identity: ctx.read<IdentityRepository>(),
+    );
+
+ConnectionSettingsViewModel _createConnectionSettingsPageViewModel(
+        BuildContext ctx) =>
+    ConnectionSettingsViewModel(
+      aprs: ctx.read<AprsIsRepository>(),
+      acn: ctx.read<AcnRepository>(),
+      links: ctx.read<DeviceLinksRepository>(),
+      audioDevice: ctx.read<AudioDeviceRepository>(),
+      linkSource: ctx.read<LinkSourceRepository>(),
+      stats: ctx.read<StationStatsRepository>(),
+      messages: ctx.read<MessageRepository>(),
+    );
+
+DisplaySettingsViewModel _createDisplaySettingsPageViewModel(BuildContext ctx) =>
+    DisplaySettingsViewModel(
+      theme: ctx.read<AppThemeRepository>(),
+      ui: ctx.read<UiSettingsRepository>(),
+      systemUi: ctx.read<SystemUiRepository>(),
+      mapSettings: ctx.read<MapSettingsRepository>(),
+      feature: ctx.read<FeatureSettingsRepository>(),
+      notice: ctx.read<NoticeRepository>(),
+      lifecycle: ctx.read<AppLifecycleRepository>(),
+      location: ctx.read<LocationRepository>(),
+    );
+
+DataSettingsViewModel _createDataSettingsPageViewModel(BuildContext ctx) =>
+    DataSettingsViewModel(
+      stats: ctx.read<StationStatsRepository>(),
+      messages: ctx.read<MessageRepository>(),
+      groups: ctx.read<TrackGroupRepository>(),
+      logs: ctx.read<LogRepository>(),
+      maintenance: ctx.read<MaintenanceRepository>(),
+    );
+
+AdvancedSettingsViewModel _createAdvancedSettingsPageViewModel(
+        BuildContext ctx) =>
+    AdvancedSettingsViewModel(
+      ui: ctx.read<UiSettingsRepository>(),
+      gate: ctx.read<GateRepository>(),
+      logs: ctx.read<LogRepository>(),
+      guides: ctx.read<GuideRepository>(),
+      lifecycle: ctx.read<AppLifecycleRepository>(),
+      stats: ctx.read<StationStatsRepository>(),
+      packetTx: ctx.read<PacketTxRepository>(),
+      aprs: ctx.read<AprsIsRepository>(),
+    );
+
+class StationSettingsPage extends StatelessWidget {
+  final StationSettingsViewModel? viewModel;
   final String? initialSection;
-  const StationSettingsPage({super.key, required this.state, this.initialSection});
+  const StationSettingsPage({super.key, this.viewModel, this.initialSection});
+
   @override
-  State<StationSettingsPage> createState() => _StationSettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<StationSettingsViewModel>.value(
+        value: vm,
+        child: _StationSettingsView(initialSection: initialSection),
+      );
+    }
+    return ChangeNotifierProvider<StationSettingsViewModel>(
+      create: _createStationSettingsViewModel,
+      child: _StationSettingsView(initialSection: initialSection),
+    );
+  }
 }
 
-class StationIdentityCard extends StatefulWidget {
-  final AppState state;
+class _StationSettingsView extends StatefulWidget {
+  final String? initialSection;
+  const _StationSettingsView({this.initialSection});
+  @override
+  State<_StationSettingsView> createState() => _StationSettingsPageState();
+}
 
+class StationIdentityCard extends StatelessWidget {
+  final StationIdentityViewModel? viewModel;
   final bool full;
-  const StationIdentityCard({super.key, required this.state, this.full = true});
+  const StationIdentityCard({super.key, this.viewModel, this.full = true});
 
   @override
-  State<StationIdentityCard> createState() => _StationIdentityCardState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<StationIdentityViewModel>.value(
+        value: vm,
+        child: _StationIdentityCardView(full: full),
+      );
+    }
+    return ChangeNotifierProvider<StationIdentityViewModel>(
+      create: _createStationIdentityViewModel,
+      child: _StationIdentityCardView(full: full),
+    );
+  }
 }
 
-class _StationIdentityCardState extends State<StationIdentityCard> {
+class _StationIdentityCardView extends StatefulWidget {
+  final bool full;
+  const _StationIdentityCardView({required this.full});
+  @override
+  State<_StationIdentityCardView> createState() => _StationIdentityCardState();
+}
+
+class _StationIdentityCardState extends State<_StationIdentityCardView> {
   late final TextEditingController _call;
   late final TextEditingController _comment;
   late final TextEditingController _status;
@@ -70,7 +222,8 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
 
   bool _advOpen = false;
 
-  AppState get st => widget.state;
+  StationIdentityViewModel get _vm => context.read<StationIdentityViewModel>();
+  StationIdentityState get st => _vm.state;
 
   @override
   void initState() {
@@ -126,34 +279,31 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
       );
       return;
     }
-    _num(_power.text, st.setBeaconPower);
-    _num(_height.text, st.setBeaconAntennaHeight);
-    _num(_gain.text, st.setBeaconGain);
-    _num(_alt.text, st.setBeaconAltOverride);
-    st.myComment = _comment.text.trim();
-    st.setAprsStatusText(_status.text);
+    _num(_power.text, _vm.setBeaconPower);
+    _num(_height.text, _vm.setBeaconAntennaHeight);
+    _num(_gain.text, _vm.setBeaconGain);
+    _num(_alt.text, _vm.setBeaconAltOverride);
+    _vm.setComment(_comment.text);
+    _vm.setAprsStatusText(_status.text);
 
-    final hasExt = st.hasPhg;
-    final noFix = hasExt && !st.myPositionReportable;
+    final res = _vm.transmit();
     final sent = <String>[];
-    if (hasExt && st.myPositionReportable) {
-      st.sendBeacon();
+    if (res.sentPosition) {
       sent.add(s.txPartPosition);
     }
-    st.sendStatus();
     sent.add(s.txPartStatus);
     final parts = sent.join(' + ');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(noFix ? s.txNoFixKeptStatus(parts) : s.txSent(parts)),
+        content: Text(res.noFix ? s.txNoFixKeptStatus(parts) : s.txSent(parts)),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: noFix ? C.orange : null,
+        backgroundColor: res.noFix ? C.orange : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
 
-  Widget _advancedMenu(BuildContext context, AppState st) {
+  Widget _advancedMenu(BuildContext context) {
     final s = S.of(context);
     return Column(children: [
       InkWell(
@@ -181,7 +331,7 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
         children: [
           SettingsInput(s.beaconAltLabel, _alt,
               tip: s.beaconAltTip,
-              onChanged: (v) => _num(v, st.setBeaconAltOverride)),
+              onChanged: (v) => _num(v, _vm.setBeaconAltOverride)),
           SettingsHint(
               st.autoAltExtension.isEmpty
                   ? s.beaconAltNone
@@ -189,18 +339,18 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
               color: st.autoAltExtension.isEmpty ? C.grey : C.purple),
           SettingsInput(s.beaconPowerLabel, _power,
               tip: s.beaconPhgTip,
-              onChanged: (v) => _num(v, st.setBeaconPower)),
+              onChanged: (v) => _num(v, _vm.setBeaconPower)),
           SettingsInput(s.beaconAntHeightLabel, _height,
               tip: s.beaconPhgTip,
-              onChanged: (v) => _num(v, st.setBeaconAntennaHeight)),
+              onChanged: (v) => _num(v, _vm.setBeaconAntennaHeight)),
           SettingsInput(s.beaconGainLabel, _gain,
               tip: s.beaconPhgTip,
-              onChanged: (v) => _num(v, st.setBeaconGain)),
+              onChanged: (v) => _num(v, _vm.setBeaconGain)),
           if (st.phgPreview.isNotEmpty)
             SettingsHint(s.beaconPhgPreview(st.phgPreview), color: C.purple),
           SettingsInput(s.aprsStatus, _status,
               tip: s.aprsStatusHint,
-              onChanged: (v) => st.setAprsStatusText(v)),
+              onChanged: (v) => _vm.setAprsStatusText(v)),
         ],
       ),
     ]);
@@ -209,7 +359,7 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
   @override
   Widget build(BuildContext context) {
     return SettingsStateBuilder(
-      state: st,
+      state: _vm,
       builder: (context) => SettingsSectionCard(
         title: S.of(context).stationIdentity,
         subtitle: S.of(context).settingsStationIdentitySubtitle,
@@ -218,25 +368,15 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
         children: [
           SettingsInput(S.of(context).callsign, _call,
               tip: S.of(context).aprsCallsignHint,
-              onChanged: (v) {
-            if (v.trim().isNotEmpty) {
-              st.myCall = v.trim().toUpperCase();
-              st.persist();
-              st.notifyChanged();
-            }
-          }),
+              onChanged: _vm.setCall),
           _ssidRow(),
           _defaultBadgeRow(),
           SettingsInput(S.of(context).callComment, _comment,
               tip: S.of(context).callCommentHint,
               hint: S.of(context).callCommentEmpty,
-              onChanged: (v) {
-            st.myComment = v.trim();
-            st.persist();
-            st.notifyChanged();
-          }),
+              onChanged: _vm.setComment),
           if (widget.full) ...[
-            _advancedMenu(context, st),
+            _advancedMenu(context),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
               child: SettingsActionButton(
@@ -410,19 +550,20 @@ class _StationIdentityCardState extends State<StationIdentityCard> {
   Future<void> _pickSsid(BuildContext context) async {
     final v = await showSsidPicker(context, current: st.mySsid);
     if (v == null || !mounted) return;
-    st.setSsid(v);
+    _vm.setSsid(v);
     setState(() {});
   }
 
 }
 
-class _StationSettingsPageState extends State<StationSettingsPage> {
-  AppState get st => widget.state;
+class _StationSettingsPageState extends State<_StationSettingsView> {
+  StationSettingsViewModel get _vm => context.read<StationSettingsViewModel>();
+  StationSettingsState get st => _vm.state;
 
   @override
   Widget build(BuildContext context) {
     return SettingsStateBuilder(
-      state: st,
+      state: _vm,
       builder: (context) => SettingsPageShell(
         title: S.of(context).stationSettings2,
         subtitle: S.of(context).stationSettingsDetail,
@@ -434,7 +575,7 @@ class _StationSettingsPageState extends State<StationSettingsPage> {
           S.of(context).displayInfo,
         ],
         body: Column(children: [
-          StationIdentityCard(state: st),
+          const StationIdentityCard(),
           SizedBox(height: 16),
           SettingsSectionCard(
             title: S.of(context).displayInfo,
@@ -586,9 +727,7 @@ class _StationSettingsPageState extends State<StationSettingsPage> {
     final sel = st.mySymbol == s.$1;
     return GestureDetector(
       onTap: () {
-        st.mySymbol = s.$1;
-        st.persist();
-        st.notifyChanged();
+        _vm.applySymbol(s.$1);
         Navigator.pop(ctx);
       },
       child: AnimatedContainer(
@@ -868,15 +1007,35 @@ List<(String, IconData)> _smartQuickSymbols(S s) => [
 
 
 
-class BeaconSettingsPage extends StatefulWidget {
-  final AppState state;
+class BeaconSettingsPage extends StatelessWidget {
+  final BeaconSettingsViewModel? viewModel;
   final String? initialSection;
-  const BeaconSettingsPage({super.key, required this.state, this.initialSection});
+  const BeaconSettingsPage({super.key, this.viewModel, this.initialSection});
+
   @override
-  State<BeaconSettingsPage> createState() => _BeaconSettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<BeaconSettingsViewModel>.value(
+        value: vm,
+        child: _BeaconSettingsPageView(initialSection: initialSection),
+      );
+    }
+    return ChangeNotifierProvider<BeaconSettingsViewModel>(
+      create: _createBeaconSettingsPageViewModel,
+      child: _BeaconSettingsPageView(initialSection: initialSection),
+    );
+  }
 }
 
-class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
+class _BeaconSettingsPageView extends StatefulWidget {
+  final String? initialSection;
+  const _BeaconSettingsPageView({this.initialSection});
+  @override
+  State<_BeaconSettingsPageView> createState() => _BeaconSettingsPageState();
+}
+
+class _BeaconSettingsPageState extends State<_BeaconSettingsPageView> {
   late final TextEditingController _interval;
   late final TextEditingController _netInterval;
   late final TextEditingController _myLat;
@@ -886,12 +1045,13 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
   bool _manualOpen = false;
   int? _fastApproved;
 
-  AppState get st => widget.state;
+  BeaconSettingsViewModel get _vm => context.read<BeaconSettingsViewModel>();
+  BeaconSettingsState get st => _vm.state;
 
   Future<void> _pickAutoStart(int v) async {
     if (v == st.autoStartMode) return;
     if (v == 0) {
-      st.setAutoStartMode(0);
+      _vm.setAutoStartMode(0);
       return;
     }
     final s = S.of(context);
@@ -921,7 +1081,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
       ),
     );
     if (!mounted || ok != true) return;
-    st.setAutoStartMode(v);
+    _vm.setAutoStartMode(v);
   }
 
   Future<void> _pickNetSymbol() async {
@@ -1015,7 +1175,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
       ),
     );
     if (picked == null || !mounted) return;
-    st.setNetworkSymbol(picked);
+    _vm.setNetworkSymbol(picked);
     setState(() {});
   }
 
@@ -1054,7 +1214,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     if (n < 60) {
       _confirmFastInterval(n);
     } else {
-      st.setBeaconInterval(n);
+      _vm.setBeaconInterval(n);
     }
   }
 
@@ -1064,12 +1224,12 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
       _netInterval.text = '${st.beaconNetInterval}';
       return;
     }
-    st.setBeaconNetInterval(n);
+    _vm.setBeaconNetInterval(n);
   }
 
   Future<void> _confirmFastInterval(int n) async {
     if (_fastApproved == n) {
-      st.setBeaconInterval(n);
+      _vm.setBeaconInterval(n);
       return;
     }
     final keep = await showDialog<bool>(
@@ -1102,9 +1262,9 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
     if (!mounted) return;
     if (keep == true) {
       _fastApproved = n;
-      st.setBeaconInterval(n);
+      _vm.setBeaconInterval(n);
     } else if (keep == false) {
-      st.setBeaconInterval(60);
+      _vm.setBeaconInterval(60);
       setState(() => _interval.text = '60');
     }
   }
@@ -1112,7 +1272,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsStateBuilder(
-      state: st,
+      state: _vm,
       builder: (context) => SettingsPageShell(
         title: S.of(context).beaconSettings,
         subtitle: S.of(context).beaconSettingsDetail,
@@ -1145,7 +1305,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     icon: Icons.gps_fixed_rounded,
                     desc: S.of(context).useDeviceLocation,
                     selected: !st.useSimLocation,
-                    onTap: () => st.setUseSimLocation(false),
+                    onTap: () => _vm.setUseSimLocation(false),
                   ),
                 ),
                 SizedBox(width: 10),
@@ -1155,7 +1315,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     icon: Icons.gps_off_rounded,
                     desc: S.of(context).manualCoordinates,
                     selected: st.useSimLocation,
-                    onTap: () => st.setUseSimLocation(true),
+                    onTap: () => _vm.setUseSimLocation(true),
                   ),
                 ),
               ]),
@@ -1163,13 +1323,13 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             SettingsSwitch(S.of(context).sensorAssist,
                 value: st.sensorAssist, color: C.green,
                 enabled: motionPlatformSupported,
-                onChanged: st.setSensorAssist),
+                onChanged: _vm.setSensorAssist),
             SettingsHint(S.of(context).sensorAssistDesc,
                 color: motionPlatformSupported ? null : C.orange),
             SettingsHint(S.of(context).posSourcePrecedence, color: C.slate),
             SettingsRow2(
               S.of(context).locationSource,
-              S.of(context).posSourceUsing(_posSourceLabel(st, S.of(context))),
+              S.of(context).posSourceUsing(_posSourceLabel(S.of(context))),
             ),
             Divider(height: 1, color: C.border),
             if (st.useSimLocation)
@@ -1182,7 +1342,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                       style: ts(12, c: C.orange, w: FontWeight.w600)),
                 ]),
               )
-            else if (!st.loc.running)
+            else if (!st.locRunning)
               Padding(
                 padding: const EdgeInsets.all(14),
                 child: SettingsActionButton(
@@ -1191,7 +1351,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                       : S.of(context).startGps,
                   icon: Icons.gps_fixed_rounded,
                   color: C.blue,
-                  onPressed: st.startTracking,
+                  onPressed: () => _vm.startTrackingCommand.execute(),
                 ),
               )
             else
@@ -1277,7 +1437,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                           );
                           return;
                         }
-                        st.setMyPosition(lat, lng);
+                        _vm.setMyPosition(lat, lng);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(S.of(context)
@@ -1296,7 +1456,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                       color: C.orange,
                       onPressed: () {
                         Navigator.of(context).pop();
-                        st.startPick();
+                        _vm.startPick();
                       },
                     ),
                   ),
@@ -1321,7 +1481,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     icon: Icons.gps_fixed_rounded,
                     desc: S.of(context).locModeGpsDesc,
                     selected: st.locationMode == 'gps',
-                    onTap: () => st.setLocationMode('gps'),
+                    onTap: () => _vm.setLocationMode('gps'),
                     color: C.cyan,
                   ),
                   SizedBox(height: 8),
@@ -1330,7 +1490,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     icon: Icons.wifi_tethering_rounded,
                     desc: S.of(context).locModeGpsNetworkDesc,
                     selected: st.locationMode == 'gps_network',
-                    onTap: () => st.setLocationMode('gps_network'),
+                    onTap: () => _vm.setLocationMode('gps_network'),
                     color: C.cyan,
                   ),
                   SizedBox(height: 8),
@@ -1339,7 +1499,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     icon: Icons.network_cell_rounded,
                     desc: S.of(context).locModeNetworkDesc,
                     selected: st.locationMode == 'network',
-                    onTap: () => st.setLocationMode('network'),
+                    onTap: () => _vm.setLocationMode('network'),
                     color: C.cyan,
                   ),
                 ]),
@@ -1348,14 +1508,14 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 SettingsChoice<int>(
                   S.of(context).gpsSampleTitle,
                   value: st.gpsIntervalSec,
-                  options: AppState.gpsSampleChoices,
+                  options: gpsSampleChoices,
                   labelOf: (v) => S.of(context).gpsSampleSec('$v'),
-                  onChanged: st.setGpsIntervalSec,
+                  onChanged: _vm.setGpsIntervalSec,
                 ),
                 SettingsSwitch(
                   S.of(context).gpsAdaptive,
                   value: st.gpsAdaptive,
-                  onChanged: st.setGpsAdaptive,
+                  onChanged: _vm.setGpsAdaptive,
                 ),
                 SettingsHint(S.of(context).gpsAdaptiveHint),
               ],
@@ -1375,7 +1535,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                   onTap: () => unawaited(_pickNetSymbol()),
                 ),
               SettingsSwitch(S.of(context).extGpsStandby,
-                  value: st.extGpsStandby, onChanged: st.setExtGpsStandby),
+                  value: st.extGpsStandby, onChanged: _vm.setExtGpsStandby),
               SettingsHint(S.of(context).extGpsStandbyTip),
               SizedBox(height: 10),
             ],
@@ -1388,7 +1548,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
           color: C.blue,
           children: [
             SettingsSwitch(S.of(context).beaconEnabled, value: st.beaconEnabled,
-                onChanged: st.setBeaconEnabled),
+                onChanged: _vm.setBeaconEnabled),
             SettingsChoice<int>(
               S.of(context).beaconFuzz,
               value: st.beaconAmbiguity,
@@ -1399,7 +1559,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 3 => S.of(context).beaconFuzz20km,
                 _ => S.of(context).beaconFuzzOff,
               },
-              onChanged: st.setBeaconAmbiguity,
+              onChanged: _vm.setBeaconAmbiguity,
             ),
             SettingsChoice<int>(
               S.of(context).autoStartTitle,
@@ -1436,7 +1596,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     ],
                     selected: {st.beaconBarDetailed},
                     onSelectionChanged: (v) =>
-                        st.setBeaconBarDetailed(v.first),
+                        _vm.setBeaconBarDetailed(v.first),
                   ),
                 ],
               ),
@@ -1467,7 +1627,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                       _applyIntervalInput();
                     }),
               SettingsSwitch(S.of(context).smartBeacon,
-                  value: st.smartBeaconEnabled, onChanged: st.setSmartBeaconOn),
+                  value: st.smartBeaconEnabled, onChanged: _vm.setSmartBeaconOn),
               if (st.smartBeaconEnabled) _smartTierArea(),
             ],
           ],
@@ -1485,27 +1645,27 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SettingsMiniSwitch(S.of(context).speed, value: st.beaconIncludeSpeed,
-                      onChanged: st.setBeaconIncludeSpeed),
+                      onChanged: _vm.setBeaconIncludeSpeed),
                   SettingsMiniSwitch(S.of(context).bearing, value: st.beaconIncludeCourse,
-                      onChanged: st.setBeaconIncludeCourse),
+                      onChanged: _vm.setBeaconIncludeCourse),
                   SettingsMiniSwitch(S.of(context).phoneBattery, value: st.beaconIncludeBattery,
-                      onChanged: st.setBeaconIncludeBattery),
+                      onChanged: _vm.setBeaconIncludeBattery),
                   SettingsMiniSwitch(S.of(context).beaconTripMileage,
                       value: st.beaconIncludeTripMileage,
-                      onChanged: st.setBeaconIncludeTripMileage),
+                      onChanged: _vm.setBeaconIncludeTripMileage),
                   SettingsMiniSwitch(S.of(context).beaconTotalMileage,
                       value: st.beaconIncludeTotalMileage,
-                      onChanged: st.setBeaconIncludeTotalMileage),
+                      onChanged: _vm.setBeaconIncludeTotalMileage),
                   SettingsMiniSwitch(S.of(context).beaconIncludeSteps,
                       value: st.beaconIncludeSteps,
-                      onChanged: st.setBeaconIncludeSteps),
+                      onChanged: _vm.setBeaconIncludeSteps),
                   SettingsMiniSwitch(S.of(context).beaconIncludeSats,
                       value: st.beaconIncludeSats,
-                      onChanged: st.setBeaconIncludeSats),
+                      onChanged: _vm.setBeaconIncludeSats),
                   if (DesktopMetrics.supported)
                     SettingsMiniSwitch(S.of(context).beaconIncludeLoad,
                         value: st.beaconIncludeDeskLoad,
-                        onChanged: st.setBeaconIncludeDeskLoad),
+                        onChanged: _vm.setBeaconIncludeDeskLoad),
                 ],
               ),
             ),
@@ -1533,8 +1693,10 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                   kind: SettingsActionKind.secondary,
                   color: C.orange,
                   onPressed: () async {
-                    final ok = await st.requestStepsPermission();
+                    await _vm.requestStepsPermissionCommand.execute();
                     if (!context.mounted) return;
+                    final result = _vm.requestStepsPermissionCommand.result;
+                    final ok = result is Ok<bool> && result.value;
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                       content: Text(ok
                           ? S.of(context).stepsGranted
@@ -1560,7 +1722,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
           color: C.blue,
           children: [
             SettingsRow2(S.of(context).locationStatus,
-                localizedLocationStatus(context, st.locStatus)),
+                localizedLocationStatus(context, st.locationStatus)),
             SettingsRow2(S.of(context).beaconsSent,
             S.of(context).beaconsSentCount('${st.beaconsSent}')),
             SettingsRow2(S.of(context).nextBeacon, st.nextBeaconIn),
@@ -1578,7 +1740,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                       icon: Icons.wifi_tethering_rounded,
                       color: C.orange,
                       onPressed: () async {
-                        await st.enableRfBeacon();
+                        await _vm.enableRfBeaconCommand.execute();
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -1600,7 +1762,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             SettingsSwitch(S.of(context).beaconForceCoarse,
                 value: st.beaconForceCoarse,
                 color: C.orange,
-                onChanged: st.setBeaconForceCoarse),
+                onChanged: _vm.setBeaconForceCoarse),
             SettingsHint(S.of(context).beaconForceCoarseHint,
                 color: st.beaconForceCoarse ? C.orange : C.slate,
                 icon: Icons.warning_amber_rounded),
@@ -1618,16 +1780,16 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
             SettingsSwitch(S.of(context).powerSave,
                 value: st.powerSave,
                 color: C.green,
-                onChanged: st.setPowerSave),
+                onChanged: _vm.setPowerSave),
             SettingsHint(S.of(context).powerSaveTip),
             SettingsSwitch(S.of(context).powerSaveNotice,
                 value: st.powerSaveNotice,
                 color: C.green,
-                onChanged: st.setPowerSaveNotice),
+                onChanged: _vm.setPowerSaveNotice),
             SettingsSwitch(S.of(context).lowBatteryAsk,
                 value: st.lowBatteryAsk,
                 color: C.green,
-                onChanged: st.setLowBatteryAsk),
+                onChanged: _vm.setLowBatteryAsk),
             SizedBox(height: 10),
           ],
         ),
@@ -1641,7 +1803,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
 
   Widget _consentCard() {
     final s = S.of(context);
-    final log = st.consent.events;
+    final log = st.consentEvents;
     return SettingsSectionCard(
       title: s.consentSection,
       subtitle: s.consentSectionHint,
@@ -1651,12 +1813,12 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
         for (final scope in ConsentScope.values)
           SettingsSwitch(
             _consentScopeName(s, scope),
-            value: st.hasConsent(scope),
+            value: st.grantedScopes.contains(scope),
             onChanged: (v) {
               if (v) {
-                st.ensureConsent({scope});
+                _vm.ensureConsent(scope);
               } else {
-                unawaited(st.revokeConsent(scope));
+                unawaited(_vm.revokeConsentCommand.execute(scope));
               }
             },
           ),
@@ -1695,7 +1857,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
               onPressed: log.isEmpty
                   ? null
                   : () async {
-                      await st.clearConsentLog();
+                      await _vm.clearConsentLogCommand.execute();
                       if (!mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(s.consentLogCleared)),
@@ -1774,7 +1936,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
               style: ts(11, c: C.blue, w: FontWeight.w700)),
           Spacer(),
           GestureDetector(
-            onTap: () => st.resetSmartTiers(),
+            onTap: () => _vm.resetSmartTiers(),
             child: Row(children: [
               Icon(Icons.restart_alt_rounded, size: 13, color: C.slate),
               SizedBox(width: 3),
@@ -1793,7 +1955,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
           Align(
             alignment: Alignment.center,
             child: TextButton.icon(
-              onPressed: st.addSmartTier,
+              onPressed: _vm.addSmartTier,
               icon: Icon(Icons.add_rounded, size: 15, color: C.blue),
               label: Text(S.of(context).addSpeedTier, style: ts(11, c: C.blue)),
               style: TextButton.styleFrom(
@@ -1998,7 +2160,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                     if (!isIdle)
                       TextButton.icon(
                         onPressed: () {
-                          st.removeSmartTier(index);
+                          _vm.removeSmartTier(index);
                           close();
                         },
                         icon: Icon(Icons.delete_outline_rounded,
@@ -2039,7 +2201,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
                             ));
                           return;
                         }
-                        st.updateSmartTier(
+                        _vm.updateSmartTier(
                           index,
                           SmartBeaconTier(
                             minSpeed: th!,
@@ -2100,7 +2262,7 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
   }
 
 
-  String _posSourceLabel(AppState st, S s) {
+  String _posSourceLabel(S s) {
     switch (st.positionSourceNow) {
       case PositionSourceNow.sim:
         return s.posSrcSim;
@@ -2161,15 +2323,35 @@ class _BeaconSettingsPageState extends State<BeaconSettingsPage> {
   }
 }
 
-class ConnectionSettingsPage extends StatefulWidget {
-  final AppState state;
+class ConnectionSettingsPage extends StatelessWidget {
+  final ConnectionSettingsViewModel? viewModel;
   final String? initialSection;
-  const ConnectionSettingsPage({super.key, required this.state, this.initialSection});
+  const ConnectionSettingsPage({super.key, this.viewModel, this.initialSection});
+
   @override
-  State<ConnectionSettingsPage> createState() => _ConnectionSettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<ConnectionSettingsViewModel>.value(
+        value: vm,
+        child: _ConnectionSettingsPageView(initialSection: initialSection),
+      );
+    }
+    return ChangeNotifierProvider<ConnectionSettingsViewModel>(
+      create: _createConnectionSettingsPageViewModel,
+      child: _ConnectionSettingsPageView(initialSection: initialSection),
+    );
+  }
 }
 
-class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
+class _ConnectionSettingsPageView extends StatefulWidget {
+  final String? initialSection;
+  const _ConnectionSettingsPageView({this.initialSection});
+  @override
+  State<_ConnectionSettingsPageView> createState() => _ConnectionSettingsPageState();
+}
+
+class _ConnectionSettingsPageState extends State<_ConnectionSettingsPageView> {
   late final TextEditingController _filterLat;
   late final TextEditingController _filterLng;
   late final TextEditingController _filterRadius;
@@ -2179,7 +2361,8 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
   double _origFilterLat = 39.90;
   double _origFilterLng = 116.40;
 
-  AppState get st => widget.state;
+  ConnectionSettingsViewModel get _vm => context.read<ConnectionSettingsViewModel>();
+  ConnectionSettingsState get st => _vm.state;
 
   @override
   void initState() {
@@ -2204,9 +2387,9 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsStateBuilder(
-      state: st,
+      state: _vm,
       builder: (context) {
-        _syncFilterControllers(st);
+        _syncFilterControllers();
         return SettingsPageShell(
           title: S.of(context).connectionSettings2,
           subtitle: S.of(context).connectionSettingsSubtitle,
@@ -2218,8 +2401,8 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
             S.of(context).filter,
             if (st.tncOn) S.of(context).dataSourceTncDesc,
             if (st.audioOn)
-              st.audio.config.source == AudioSource.icomLan
-                  ? S.of(context).icomSwitchTitle(st.audio.config.icomLan.model.id)
+              st.audioIsIcom
+                  ? S.of(context).icomSwitchTitle(st.audioIcomModelId)
                   : S.of(context).dataSourceAudioDesc,
             if (st.pkwdwplOn) S.of(context).dataSourcePkwdwplDesc,
             S.of(context).msgRecvTitle,
@@ -2254,7 +2437,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                 SettingsSwitch(S.of(context).msgRecvSsid,
                     value: st.acceptOtherSsidMsgs,
                     color: C.purple,
-                    onChanged: st.setAcceptOtherSsidMsgs),
+                    onChanged: _vm.setAcceptOtherSsidMsgs),
               ],
             ),
             const SizedBox(height: 16),
@@ -2266,23 +2449,23 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                 SettingsSwitch(S.of(context).msgResend,
                     value: st.msgResend,
                     color: C.blue,
-                    onChanged: st.setMsgResend),
+                    onChanged: _vm.setMsgResend),
                 SettingsHint(S.of(context).msgResendTip),
                 if (st.msgResend) ...[
                   SettingsChoice<int>(
                     S.of(context).msgResendGap,
                     value: st.msgResendGapSec,
-                    options: AppState.msgResendGapChoices,
+                    options: MessagingCoordinator.msgResendGapChoices,
                     labelOf: (v) =>
                         S.of(context).msgResendSeconds('$v'),
-                    onChanged: st.setMsgResendGap,
+                    onChanged: _vm.setMsgResendGap,
                   ),
                   SettingsChoice<int>(
                     S.of(context).msgResendTimes,
                     value: st.msgResendTimes,
-                    options: AppState.msgResendTimesChoices,
+                    options: MessagingCoordinator.msgResendTimesChoices,
                     labelOf: (v) => S.of(context).msgResendCount('$v'),
-                    onChanged: st.setMsgResendTimes,
+                    onChanged: _vm.setMsgResendTimes,
                   ),
                 ],
               ],
@@ -2305,12 +2488,12 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
         SettingsLinkEntry(
           title: s.dataSourceAprsIs,
           subtitle: s.aprsIsEntryDesc,
-          status: st.aprs.server.trim().isEmpty
+          status: st.aprsServer.trim().isEmpty
               ? s.serverMissing
-              : '${st.aprs.server.trim()}:${st.aprs.port}',
-          up: st.isUp(AppState.srcAprsIs),
+              : '${st.aprsServer.trim()}:${st.aprsPort}',
+          up: st.aprsIsUp,
           on: st.aprsIsOn,
-          onToggle: (v) => st.toggleSource(AppState.srcAprsIs, v),
+          onToggle: (v) => _vm.toggleSource(DeviceSources.aprsIs, v),
           icon: Icons.cloud_rounded,
           color: C.purple,
           onTap: () => Navigator.of(context).push(
@@ -2326,7 +2509,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                 : '${st.acnServer.trim()}:${st.acnPort}',
             up: st.acnConnected,
             on: st.acnOn,
-            onToggle: st.setAcnOn,
+            onToggle: _vm.setAcnOn,
             icon: Icons.hub_rounded,
             color: C.purple,
             onTap: () => Navigator.of(context).push(
@@ -2348,18 +2531,29 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
       if (st.nmeaGpsOn) S.of(context).dataSourceNmeaGps,
     ];
     final srcs = [
-      if (st.aprsIsOn) AppState.srcAprsIs,
-      if (st.acnOn) AppState.srcAcn,
-      if (st.tncOn) AppState.srcTnc,
-      if (st.icomLanOn) AppState.srcAudio,
-      if (st.audioDeviceOn) AppState.srcAudio,
-      if (st.pkwdwplOn) AppState.srcPkwdwpl,
-      if (st.nmeaGpsOn) AppState.srcNmeaGps,
+      if (st.aprsIsOn) DeviceSources.aprsIs,
+      if (st.acnOn) DeviceSources.acn,
+      if (st.tncOn) DeviceSources.tnc,
+      if (st.icomLanOn) DeviceSources.audio,
+      if (st.audioDeviceOn) DeviceSources.audio,
+      if (st.pkwdwplOn) DeviceSources.pkwdwpl,
+      if (st.nmeaGpsOn) DeviceSources.nmeaGps,
     ];
+    bool posTxHas(String src) => src == DeviceSources.aprsIs
+        ? st.posTxAprsIs
+        : src == DeviceSources.acn
+            ? st.posTxAcn
+            : src == DeviceSources.tnc
+                ? st.posTxTnc
+                : src == DeviceSources.audio
+                    ? st.posTxAudio
+                    : src == DeviceSources.pkwdwpl
+                        ? st.posTxPkwdwpl
+                        : src == DeviceSources.nmeaGps && st.posTxNmeaGps;
     String mark(int i) {
       final tags = <String>[
-        if (st.posTxHas(srcs[i])) S.of(context).dataSourceTxBadge,
-        if (srcs[i] == st.dataSourceMsg && !st.posTxHas(srcs[i]))
+        if (posTxHas(srcs[i])) S.of(context).dataSourceTxBadge,
+        if (srcs[i] == st.dataSourceMsg && !posTxHas(srcs[i]))
           S.of(context).messages,
       ];
       return tags.isEmpty ? '' : '(${tags.join('·')})';
@@ -2417,14 +2611,14 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                 : Icons.play_circle_outline,
             color: st.connected ? C.red : C.green,
           ),
-          onPressed: st.toggleConnect,
+          onPressed: _vm.toggleConnect,
         ),
       ]),
     );
   }
 
   Widget _tncCard() {
-    final name = st.tnc.device?.label;
+    final name = st.tncDeviceLabel;
     return SettingsSectionCard(
       title: S.of(context).connectionCard2,
       subtitle: S.of(context).dataSourceTncDesc,
@@ -2438,18 +2632,18 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
           name ?? S.of(context).tncNotBound,
           valueColor: name == null ? C.grey : C.ink,
         ),
-        if (st.tnc.connected)
+        if (st.tncConnected)
           SettingsRow2(
             S.of(context).connection,
             S.of(context).tncStats(
-              '${st.tnc.rxFrames}',
-              '${st.tnc.txFrames}',
+              '${st.tncRxFrames}',
+              '${st.tncTxFrames}',
             ),
           ),
         SettingsRow2(
           S.of(context).kissRfBeacon,
-          st.tnc.config.rfBeacon ? S.of(context).tncSwitchOn : S.of(context).tncSwitchOff,
-          valueColor: st.tnc.config.rfBeacon ? C.green : C.grey,
+          st.tncRfBeacon ? S.of(context).tncSwitchOn : S.of(context).tncSwitchOff,
+          valueColor: st.tncRfBeacon ? C.green : C.grey,
         ),
         SettingsHint(S.of(context).connTncSourceHint),
         Padding(
@@ -2461,7 +2655,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
             color: C.indigo,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => DeviceSettingsPage(state: st),
+                builder: (_) => const DeviceSettingsPage(),
               ),
             ),
           ),
@@ -2471,11 +2665,10 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
   }
 
   Widget _audioCard() {
-    final a = st.audio;
-    final isIcom = a.config.source == AudioSource.icomLan;
+    final isIcom = st.audioIsIcom;
     return SettingsSectionCard(
       title: isIcom
-          ? S.of(context).icomSwitchTitle(a.config.icomLan.model.id)
+          ? S.of(context).icomSwitchTitle(st.audioIcomModelId)
           : S.of(context).connectionCard2,
       subtitle: isIcom ? S.of(context).icomLanHint : S.of(context).dataSourceAudioDesc,
       icon: isIcom ? Icons.wifi_tethering_rounded : Icons.graphic_eq_rounded,
@@ -2486,35 +2679,36 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
         SettingsRow2(
           isIcom ? S.of(context).icomLanAddr : S.of(context).audioBackend,
           isIcom
-              ? '${a.config.icomLan.host}:${a.config.icomLan.controlPort}'
-              : a.backendName,
+              ? '${st.audioIcomHost}:${st.audioIcomControlPort}'
+              : st.audioBackendName,
         ),
         SettingsRow2(
           isIcom ? S.of(context).icomLinkPhase : S.of(context).audioSampleRate,
           isIcom
               ? icomPhaseLabel(
                   S.of(context),
-                  a.icomLanLink?.phaseLabel ??
-                      (a.connected
-                          ? S.of(context).connected
-                          : S.of(context).disconnected))
-              : '${a.config.afsk.sampleRate} Hz',
+                  st.hasAudioIcomPhaseLabel
+                  ? st.audioIcomPhaseLabel
+                  : (st.audioConnected
+                      ? S.of(context).connected
+                      : S.of(context).disconnected))
+              : '${st.audioSampleRate} Hz',
         ),
         if (st.connected)
           SettingsRow2(
             S.of(context).connection,
-            S.of(context).tncStats('${a.rxFrames}', '${a.txFrames}'),
+            S.of(context).tncStats('${st.audioRxFrames}', '${st.audioTxFrames}'),
           ),
         SettingsRow2(
           S.of(context).kissRfBeacon,
-          a.config.rfBeacon
+          st.audioRfBeacon
               ? S.of(context).tncSwitchOn
               : S.of(context).tncSwitchOff,
-          valueColor: a.config.rfBeacon ? C.green : C.grey,
+          valueColor: st.audioRfBeacon ? C.green : C.grey,
         ),
         SettingsHint(isIcom
             ? S.of(context).icomCardActive(
-                icomModelName(S.of(context), a.config.icomLan.model))
+                icomModelName(S.of(context), WlanRadioModel.fromId(st.audioIcomModelId)))
             : S.of(context).connAudioSourceHint),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
@@ -2567,7 +2761,6 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
   }
 
   Widget _pkwdwplCard() {
-    final p = st.pkwdwpl;
     return SettingsSectionCard(
       title: S.of(context).connectionCard2,
       subtitle: S.of(context).dataSourcePkwdwplDesc,
@@ -2578,15 +2771,15 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
         Divider(height: 1, color: C.border),
         SettingsRow2(
           S.of(context).tncBoundDevice,
-          p.device?.label ?? S.of(context).tncNotBound,
-          valueColor: p.device == null ? C.grey : C.ink,
+          st.pkwdwplDeviceLabel ?? S.of(context).tncNotBound,
+          valueColor: st.pkwdwplDeviceLabel == null ? C.grey : C.ink,
         ),
         SettingsRow2(
           S.of(context).connection,
-          p.connected
-              ? S.of(context).pkwdwplStats('${p.rxFrames}')
+          st.pkwdwplConnected
+              ? S.of(context).pkwdwplStats('${st.pkwdwplRxFrames}')
               : S.of(context).disconnected,
-          valueColor: p.connected ? C.green : C.slate,
+          valueColor: st.pkwdwplConnected ? C.green : C.slate,
         ),
         SettingsRow2(
           S.of(context).dataSourcePkwdwpl,
@@ -2620,9 +2813,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
       color: C.cyan,
       children: [
         SettingsSwitch(S.of(context).filterCenterFollows, value: st.filterFollow, color: C.cyan,
-            onChanged: (v) {
-          st.filterFollow = v;
-        }),
+            onChanged: _vm.setFilterFollow),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(children: [
@@ -2734,7 +2925,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                   return;
                 }
                 if (st.filterFollow) {
-                  st.setFilter(st.filterLat, st.filterLng, r);
+                  _vm.setFilter(st.filterLat, st.filterLng, r);
                 } else {
                   final lat = double.tryParse(_filterLat.text);
                   final lng = double.tryParse(_filterLng.text);
@@ -2744,7 +2935,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                     );
                     return;
                   }
-                  st.setFilter(lat, lng, r);
+                  _vm.setFilter(lat, lng, r);
                   _filterLat.text = st.filterLat.toStringAsFixed(4);
                   _filterLng.text = st.filterLng.toStringAsFixed(4);
                 }
@@ -2804,7 +2995,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     _filterLat.text = lat.toStringAsFixed(4);
     _filterLng.text = lng.toStringAsFixed(4);
     _filterRadius.text = '$r';
-    st.setFilter(lat, lng, r);
+    _vm.setFilter(lat, lng, r);
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -2851,7 +3042,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
               Switch(
                 value: st.receiveOthers,
                 activeColor: C.purple,
-                onChanged: (v) => st.setReceiveOthers(v),
+                onChanged: (v) => _vm.setReceiveOthers(v),
               ),
             ]),
           ]),
@@ -2866,7 +3057,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                 style: ts(12, c: C.cyan, w: FontWeight.w700)),
             Spacer(),
             GestureDetector(
-              onTap: () => _showCountryDialog(st),
+              onTap: () => _showCountryDialog(),
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
@@ -2919,11 +3110,11 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(
-                            AppState.countryNames[code] ?? code,
+                            StationCoordinator.countryNames[code] ?? code,
                             style: ts(11, c: C.cyan, w: FontWeight.w700)),
                         SizedBox(width: 4),
                         GestureDetector(
-                          onTap: () => st.removeReceiveCountry(code),
+                          onTap: () => _vm.removeReceiveCountry(code),
                           child: Icon(Icons.close_rounded,
                               size: 12, color: C.cyan),
                         ),
@@ -2937,8 +3128,8 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  void _showCountryDialog(AppState st) {
-    final entries = AppState.countryNames.entries.toList()
+  void _showCountryDialog() {
+    final entries = StationCoordinator.countryNames.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
     showDialog(
       context: context,
@@ -2957,7 +3148,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                 for (final e in entries)
                   GestureDetector(
                     onTap: () {
-                      st.addReceiveCountry(e.key);
+                      _vm.addReceiveCountry(e.key);
                       Navigator.pop(ctx);
                     },
                     child: Container(
@@ -2996,7 +3187,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
     );
   }
 
-  void _syncFilterControllers(AppState st) {
+  void _syncFilterControllers() {
     if (!st.filterFollow) return;
     final latText = st.filterLat.toStringAsFixed(4);
     final lngText = st.filterLng.toStringAsFixed(4);
@@ -3005,21 +3196,42 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
   }
 }
 
-class DisplaySettingsPage extends StatefulWidget {
-  final AppState state;
+class DisplaySettingsPage extends StatelessWidget {
+  final DisplaySettingsViewModel? viewModel;
   final String? initialSection;
-  const DisplaySettingsPage({super.key, required this.state, this.initialSection});
+  const DisplaySettingsPage({super.key, this.viewModel, this.initialSection});
+
   @override
-  State<DisplaySettingsPage> createState() => _DisplaySettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<DisplaySettingsViewModel>.value(
+        value: vm,
+        child: _DisplaySettingsPageView(initialSection: initialSection),
+      );
+    }
+    return ChangeNotifierProvider<DisplaySettingsViewModel>(
+      create: _createDisplaySettingsPageViewModel,
+      child: _DisplaySettingsPageView(initialSection: initialSection),
+    );
+  }
 }
 
-class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
-  AppState get st => widget.state;
+class _DisplaySettingsPageView extends StatefulWidget {
+  final String? initialSection;
+  const _DisplaySettingsPageView({this.initialSection});
+  @override
+  State<_DisplaySettingsPageView> createState() => _DisplaySettingsPageState();
+}
+
+class _DisplaySettingsPageState extends State<_DisplaySettingsPageView> {
+  DisplaySettingsViewModel get _vm => context.read<DisplaySettingsViewModel>();
+  DisplaySettingsState get st => _vm.state;
 
   @override
   Widget build(BuildContext context) {
     return SettingsStateBuilder(
-      state: st,
+      state: _vm,
       builder: (context) => SettingsPageShell(
         title: S.of(context).displaySettings2,
         subtitle: S.of(context).settingsSubtitle,
@@ -3035,33 +3247,33 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             color: C.cyan,
             children: [
               SettingsSwitch(S.of(context).darkMode, value: st.darkMode,
-                  color: C.slate, onChanged: (v) => st.setDarkMode(v)),
+                  color: C.slate, onChanged: (v) => _vm.setDarkMode(v)),
               SettingsSwitch(S.of(context).weatherWidget, value: st.weatherEnabled,
-                  color: C.cyan, onChanged: (v) => st.setWeatherEnabled(v)),
+                  color: C.cyan, onChanged: (v) => _vm.setWeatherEnabled(v)),
               SettingsSwitch(S.of(context).noticeTitle,
                   value: st.noticeBanner,
                   color: C.cyan,
-                  onChanged: (v) => st.setNoticeBanner(v)),
-              _themeColorSelector(st),
+                  onChanged: (v) => _vm.setNoticeBanner(v)),
+              _themeColorSelector(),
               if (ThemeController.instance.active.overridesColor('primary'))
                 SettingsHint(S.of(context).themeFixedPrimary, color: C.orange),
-              _uiMaterialSelector(st),
+              _uiMaterialSelector(),
               SettingsSwitch(
                 S.of(context).autoPerf,
                 value: st.autoPerfMode,
-                onChanged: st.setAutoPerfMode,
+                onChanged: _vm.setAutoPerfMode,
               ),
               SettingsHint(S.of(context).autoPerfHint),
               if (desktopTraySupported)
                 SettingsSwitch(S.of(context).trayCloseToTray,
                     value: st.closeToTray,
                     color: C.slate,
-                    onChanged: (v) => st.setCloseToTray(v)),
-              _notifStyleSelector(st),
-              if (st.notifLiveUpdates) _notifLiveTextSelector(st),
-              _notifDiagRow(st),
-              _languageSelector(st),
-              _uiScaleSelector(st),
+                    onChanged: (v) => _vm.setCloseToTray(v)),
+              _notifStyleSelector(),
+              if (st.notifLiveUpdates) _notifLiveTextSelector(),
+              _notifDiagRow(),
+              _languageSelector(),
+              _uiScaleSelector(),
               SettingsRow2(S.of(context).unit, S.of(context).metricUnits),
               SettingsRow2(S.of(context).grid, 'Maidenhead'),
               SettingsChoice<String>(
@@ -3073,7 +3285,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                   CoordFormat.dm => S.of(context).coordFormatDm,
                   CoordFormat.dms => S.of(context).coordFormatDms,
                 },
-                onChanged: st.setCoordFormat,
+                onChanged: _vm.setCoordFormat,
               ),
               _datumSelector(),
             ],
@@ -3089,18 +3301,18 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
               SettingsSwitch(S.of(context).mapCenterCoord,
                   value: st.mapCenterCoord,
                   color: C.blue,
-                  onChanged: (v) => st.setMapCenterCoord(v)),
-              _heatLevelSelector(st),
+                  onChanged: (v) => _vm.setMapCenterCoord(v)),
+              _heatLevelSelector(),
               SettingsSwitch(S.of(context).mapLabelsAlways,
                   value: st.mapLabelsAlways,
                   color: C.blue,
-                  onChanged: (v) => st.setMapLabelsAlways(v)),
+                  onChanged: (v) => _vm.setMapLabelsAlways(v)),
               SettingsChoice<int>(
                 S.of(context).mapRecent,
                 value: st.mapRecentHours,
                 options: const [1, 3, 6, 12, 24, 0],
                 labelOf: (v) => v == 0 ? S.of(context).all : '$v h',
-                onChanged: st.setMapRecentHours,
+                onChanged: _vm.setMapRecentHours,
               ),
               SettingsNavRow(
                 title: S.of(context).offlineMap,
@@ -3120,7 +3332,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  Widget _themeColorSelector(AppState st) {
+  Widget _themeColorSelector() {
     const presetColors = [
       '2563EB', '16A34A', 'E11D48', 'EA580C',
       '7C3AED', '0E7490', '0EA5A4', 'DB2777',
@@ -3140,7 +3352,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             children: [
               for (final hex in presetColors)
                 GestureDetector(
-                  onTap: () => st.setThemeColor(hex),
+                  onTap: () => _vm.setThemeColor(hex),
                   child: Container(
                     width: 34, height: 34,
                     decoration: BoxDecoration(
@@ -3158,7 +3370,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                   ),
                 ),
               GestureDetector(
-                onTap: () => st.setThemeColor(''),
+                onTap: () => _vm.setThemeColor(''),
                 child: Container(
                   width: 34, height: 34,
                   decoration: BoxDecoration(
@@ -3180,7 +3392,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  Widget _notifStyleSelector(AppState st) {
+  Widget _notifStyleSelector() {
     final options = <(String, String, String)>[
       (
         'plain',
@@ -3204,7 +3416,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
           const SizedBox(height: 8),
           for (final (value, name, desc) in options)
             GestureDetector(
-              onTap: () => st.setNotifStyle(value),
+              onTap: () => _vm.setNotifStyle(value),
               behavior: HitTestBehavior.opaque,
               child: Container(
                 margin: const EdgeInsets.only(bottom: 6),
@@ -3261,7 +3473,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  Widget _notifLiveTextSelector(AppState st) {
+  Widget _notifLiveTextSelector() {
     final l = S.of(context);
     return SettingsChoice<String>(
       l.notifLiveTextTitle,
@@ -3308,11 +3520,11 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             return l.notifLiveTextDefault;
         }
       },
-      onChanged: st.setNotifLiveText,
+      onChanged: _vm.setNotifLiveText,
     );
   }
 
-  Widget _notifDiagRow(AppState st) {
+  Widget _notifDiagRow() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
       child: Row(children: [
@@ -3322,7 +3534,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
         ),
         const SizedBox(width: 8),
         TextButton.icon(
-          onPressed: () => _showNotifDiag(st),
+          onPressed: () => _showNotifDiag(),
           icon: Icon(Icons.bug_report_rounded, size: 15, color: C.blue),
           label: Text(S.of(context).notifDiag,
               style: ts(11, w: FontWeight.w700, c: C.blue)),
@@ -3336,13 +3548,11 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  Future<void> _showNotifDiag(AppState st) async {
-    final text = await st.loc.notifDiag(
-      liveText: st.notifLiveText,
-      dartRunning: st.loc.running,
-      dartStatus: st.locStatus,
-    );
+  Future<void> _showNotifDiag() async {
+    await _vm.notifDiagCommand.execute();
     if (!mounted) return;
+    final result = _vm.notifDiagCommand.result;
+    final text = result is Ok<String> ? result.value : '';
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -3368,8 +3578,8 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  Widget _uiMaterialSelector(AppState st) {
-    final cur = st.uiMaterialValue;
+  Widget _uiMaterialSelector() {
+    final cur = uiMaterialOf(st.uiMaterial);
     final options = <(UiMaterial, String, String)>[
       (
         UiMaterial.none,
@@ -3405,7 +3615,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
           const SizedBox(height: 8),
           for (final (m, name, desc) in options)
             GestureDetector(
-              onTap: () => st.setUiMaterial(uiMaterialName(m)),
+              onTap: () => _vm.setUiMaterial(uiMaterialName(m)),
               behavior: HitTestBehavior.opaque,
               child: Container(
                 margin: const EdgeInsets.only(bottom: 6),
@@ -3505,7 +3715,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
         ),
       );
 
-  Widget _languageSelector(AppState st) {
+  Widget _languageSelector() {
     final options = <(String, String)>[
       ('', S.of(context).languageSystem),
       ('zh', S.of(context).languageZh),
@@ -3530,7 +3740,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             children: [
               for (final (code, name) in options)
                 GestureDetector(
-                  onTap: () => st.setLocale(code),
+                  onTap: () => _vm.setLocale(code),
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -3563,7 +3773,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  Widget _heatLevelSelector(AppState st) {
+  Widget _heatLevelSelector() {
     final labels = [
       S.of(context).heatLevelLow,
       S.of(context).heatLevelMid,
@@ -3584,7 +3794,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             children: [
               for (var i = 0; i < labels.length; i++)
                 GestureDetector(
-                  onTap: () => st.setHeatLevel(i),
+                  onTap: () => _vm.setHeatLevel(i),
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -3613,7 +3823,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     );
   }
 
-  Widget _uiScaleSelector(AppState st) {
+  Widget _uiScaleSelector() {
     const presets = <double>[0.9, 1.0, 1.15, 1.3];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -3652,7 +3862,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
               max: 1.3,
               divisions: 18,
               label: '${(st.uiScale * 100).round()}%',
-              onChanged: (v) => st.setUiScale(v),
+              onChanged: (v) => _vm.setUiScale(v),
             ),
           ),
           Wrap(
@@ -3661,7 +3871,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
             children: [
               for (final s in presets)
                 GestureDetector(
-                  onTap: () => st.setUiScale(s),
+                  onTap: () => _vm.setUiScale(s),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 6),
@@ -3701,7 +3911,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
               label: Text(S.of(context).reloadUi,
                   style: ts(13, w: FontWeight.w600)),
               onPressed: () {
-                st.reloadUi();
+                _vm.reloadUi();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(S.of(context).reloadDone),
@@ -3752,7 +3962,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                 children: [
                   for (final t in MapType.values.where((t) => t.group == group))
                     GestureDetector(
-                      onTap: () => st.setMapType(t.name),
+                      onTap: () => _vm.setMapType(t.name),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
                         padding: const EdgeInsets.symmetric(
@@ -3801,11 +4011,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
               ButtonSegment(value: 'gcj', label: Text(S.of(context).gcj02)),
             ],
             selected: {st.coordDatum},
-            onSelectionChanged: (s) {
-              st.coordDatum = s.first;
-              st.persist();
-              st.notifyChanged();
-            },
+            onSelectionChanged: (s) => _vm.setCoordDatum(s.first),
             style: ButtonStyle(
               visualDensity: VisualDensity.compact,
               textStyle: WidgetStatePropertyAll(ts(11, w: FontWeight.w600)),
@@ -3826,25 +4032,45 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
 }
 
 class DeviceSettingsPage extends StatelessWidget {
-  final AppState state;
   final String? initialSection;
-  const DeviceSettingsPage({super.key, required this.state, this.initialSection});
+  const DeviceSettingsPage({super.key, this.initialSection});
 
   @override
   Widget build(BuildContext context) =>
       DeviceOverviewPage(initialSection: initialSection);
 }
 
-class DataSettingsPage extends StatefulWidget {
-  final AppState state;
+class DataSettingsPage extends StatelessWidget {
+  final DataSettingsViewModel? viewModel;
   final String? initialSection;
-  const DataSettingsPage({super.key, required this.state, this.initialSection});
+  const DataSettingsPage({super.key, this.viewModel, this.initialSection});
+
   @override
-  State<DataSettingsPage> createState() => _DataSettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<DataSettingsViewModel>.value(
+        value: vm,
+        child: _DataSettingsPageView(initialSection: initialSection),
+      );
+    }
+    return ChangeNotifierProvider<DataSettingsViewModel>(
+      create: _createDataSettingsPageViewModel,
+      child: _DataSettingsPageView(initialSection: initialSection),
+    );
+  }
 }
 
-class _DataSettingsPageState extends State<DataSettingsPage> {
-  AppState get st => widget.state;
+class _DataSettingsPageView extends StatefulWidget {
+  final String? initialSection;
+  const _DataSettingsPageView({this.initialSection});
+  @override
+  State<_DataSettingsPageView> createState() => _DataSettingsPageState();
+}
+
+class _DataSettingsPageState extends State<_DataSettingsPageView> {
+  DataSettingsViewModel get _vm => context.read<DataSettingsViewModel>();
+  DataSettingsState get st => _vm.state;
 
   static const List<int> _dayOptions = [0, 3, 7, 14, 30, 60, 90, 180, 365];
 
@@ -3884,22 +4110,22 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
             tip: S.of(context).maxStationsTip,
             onChanged: (v) {
           final n = int.tryParse(v);
-          if (n != null) st.setMaxStations(n);
+          if (n != null) _vm.setMaxStations(n);
         }),
         SettingsInput(S.of(context).maxPackets, _maxPackets,
             tip: S.of(context).maxPacketsTip, onChanged: (v) {
           final n = int.tryParse(v);
-          if (n != null) st.setMaxPackets(n);
+          if (n != null) _vm.setMaxPackets(n);
         }),
         SettingsInput(S.of(context).maxTrackPts, _maxTrackPts,
             tip: S.of(context).maxTrackPtsTip, onChanged: (v) {
           final n = int.tryParse(v);
-          if (n != null) st.setMaxTrackPts(n);
+          if (n != null) _vm.setMaxTrackPts(n);
         }),
         SettingsInput(S.of(context).onlineWindow, _onlineWindow,
             tip: S.of(context).onlineWindowTip, onChanged: (v) {
           final n = int.tryParse(v);
-          if (n != null) st.setOnlineWindowMin(n);
+          if (n != null) _vm.setOnlineWindowMin(n);
         }),
       ],
     );
@@ -3909,7 +4135,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsStateBuilder(
-      state: st,
+      state: _vm,
       builder: (context) => SettingsPageShell(
         title: S.of(context).dataMaintenance,
         subtitle: S.of(context).dataCatDesc,
@@ -3940,7 +4166,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                 _clearDataItem(S.of(context).chatHistory,
-                    S.of(context).nMessages('${st.messages.length}')),
+                    S.of(context).nMessages('${st.messageCount}')),
                 const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerRight,
@@ -3968,7 +4194,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                 _clearDataItem(S.of(context).stationList,
-                    S.of(context).nItems('${st.stations.length}')),
+                    S.of(context).nItems('${st.stationCount}')),
                 const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerRight,
@@ -3977,7 +4203,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                     icon: Icons.delete_sweep_rounded,
                     color: C.red,
                     onPressed:
-                        st.stations.isEmpty ? null : _confirmClearStations,
+                        st.stationCount == 0 ? null : _confirmClearStations,
                   ),
                 ),
               ]),
@@ -3999,7 +4225,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                   ? S.of(context).retentionDaysOff
                   : S.of(context).nDays('$v'),
               tip: S.of(context).stationRetentionTip,
-              onChanged: (v) => st.setStationRetentionDays(v),
+              onChanged: (v) => _vm.setStationRetentionDays(v),
             ),
             Padding(
               padding: const EdgeInsets.all(14),
@@ -4022,10 +4248,10 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                 SettingsActionButton(
                   label: _pruneDays <= 0
                       ? S.of(context).prunePickDays
-                      : st.prunableStationCountFor(_pruneDays) == 0
+                      : _vm.prunableStationCountFor(_pruneDays) == 0
                           ? S.of(context).pruneNone
                           : S.of(context).prunePreview(
-                              '${st.prunableStationCountFor(_pruneDays)}'),
+                              '${_vm.prunableStationCountFor(_pruneDays)}'),
                   icon: Icons.delete_sweep_rounded,
                   kind: SettingsActionKind.secondary,
                   color: C.orange,
@@ -4048,15 +4274,15 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
                 Text(S.of(context).clearAllDataIntro, style: ts(13)),
                 SizedBox(height: 8),
                 _clearDataItem(S.of(context).stationList,
-                    S.of(context).nItems('${st.stations.length}')),
+                    S.of(context).nItems('${st.stationCount}')),
                 _clearDataItem(S.of(context).chatHistory,
-                    S.of(context).nMessages('${st.messages.length}')),
+                    S.of(context).nMessages('${st.messageCount}')),
                 _clearDataItem(S.of(context).groupChatLabel,
-                    S.of(context).nItems('${st.chatGroups.length}')),
+                    S.of(context).nItems('${st.chatGroupCount}')),
                 _clearDataItem(S.of(context).logs,
-                    S.of(context).nMessages('${st.logs.length}')),
+                    S.of(context).nMessages('${st.logCount}')),
                 _clearDataItem(S.of(context).packets,
-                    S.of(context).nItems('${st.packets.length}')),
+                    S.of(context).nItems('${st.packetCount}')),
                 SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(10),
@@ -4173,7 +4399,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(S.of(context).clearMessages, style: ts(16, w: FontWeight.w700)),
-        content: Text(S.of(context).confirmDeleteMessages('${st.messages.length}'),
+        content: Text(S.of(context).confirmDeleteMessages('${st.messageCount}'),
             style: ts(13, c: C.slate)),
         actions: [
           TextButton(
@@ -4182,7 +4408,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
           ),
           FilledButton(
             onPressed: () {
-              st.clearMessages();
+              _vm.clearMessages();
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(S.of(context).chatRecordsCleared)),
@@ -4201,7 +4427,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
   }
 
   void _confirmClearStations() {
-    final n = st.stations.length;
+    final n = st.stationCount;
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -4217,7 +4443,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
           ),
           FilledButton(
             onPressed: () {
-              st.clearStations();
+              _vm.clearStations();
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(S.of(context).stationsCleared)),
@@ -4252,7 +4478,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
 
   void _confirmPrune() {
     final days = _pruneDays;
-    final n = st.prunableStationCountFor(days);
+    final n = _vm.prunableStationCountFor(days);
     if (n == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(S.of(context).pruneNone)),
@@ -4274,7 +4500,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
           ),
           FilledButton(
             onPressed: () {
-              final removed = st.pruneOldStations(days);
+              final removed = _vm.pruneOldStations(days);
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -4314,7 +4540,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
           ),
           FilledButton(
             onPressed: () {
-              st.clearAllData();
+              _vm.clearAllData();
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -4353,7 +4579,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
           FilledButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              await st.factoryReset();
+              await _vm.factoryResetCommand.execute();
               if (!mounted) return;
               Navigator.of(context).popUntil((r) => r.isFirst);
             },
@@ -4371,15 +4597,35 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
   }
 }
 
-class AdvancedSettingsPage extends StatefulWidget {
-  final AppState state;
+class AdvancedSettingsPage extends StatelessWidget {
+  final AdvancedSettingsViewModel? viewModel;
   final String? initialSection;
-  const AdvancedSettingsPage({super.key, required this.state, this.initialSection});
+  const AdvancedSettingsPage({super.key, this.viewModel, this.initialSection});
+
   @override
-  State<AdvancedSettingsPage> createState() => _AdvancedSettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<AdvancedSettingsViewModel>.value(
+        value: vm,
+        child: _AdvancedSettingsPageView(initialSection: initialSection),
+      );
+    }
+    return ChangeNotifierProvider<AdvancedSettingsViewModel>(
+      create: _createAdvancedSettingsPageViewModel,
+      child: _AdvancedSettingsPageView(initialSection: initialSection),
+    );
+  }
 }
 
-class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
+class _AdvancedSettingsPageView extends StatefulWidget {
+  final String? initialSection;
+  const _AdvancedSettingsPageView({this.initialSection});
+  @override
+  State<_AdvancedSettingsPageView> createState() => _AdvancedSettingsPageState();
+}
+
+class _AdvancedSettingsPageState extends State<_AdvancedSettingsPageView> {
   static const String _devCode = '134679';
 
   bool _labOpen = false;
@@ -4391,7 +4637,8 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
   final _devInput = TextEditingController();
   String? _devResult;
 
-  AppState get st => widget.state;
+  AdvancedSettingsViewModel get _vm => context.read<AdvancedSettingsViewModel>();
+  AdvancedSettingsState get st => _vm.state;
 
   @override
   void dispose() {
@@ -4549,7 +4796,7 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () {
-                st.resetGuides();
+                _vm.resetGuides();
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -4638,7 +4885,7 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () {
-                st.restartOobe();
+                _vm.restartOobe();
                 Navigator.of(ctx).popUntil((r) => r.isFirst);
               },
               child: Text(S.of(context).restartWizardButton,
@@ -4653,7 +4900,7 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
   @override
   Widget build(BuildContext context) {
     return SettingsStateBuilder(
-      state: st,
+      state: _vm,
       builder: (context) => SettingsPageShell(
         title: S.of(context).advancedSettings2,
         subtitle: S.of(context).advancedDesc,
@@ -4671,13 +4918,13 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
           onToggle: () => setState(() => _labOpen = !_labOpen),
           children: [
             SettingsSwitch(S.of(context).allowLandscape, value: st.labLandscape, color: C.cyan,
-                onChanged: st.setLabLandscape),
+                onChanged: _vm.setLabLandscape),
             SettingsHint(S.of(context).labDesc),
             Divider(height: 1, color: C.border),
             SettingsSwitch(S.of(context).agentMode,
                 value: AgentService.instance.config.enabled, color: C.purple,
                 onChanged: (v) async {
-              st.setAgentEnabled(v);
+              _vm.setAgentEnabled(v);
               if (mounted) setState(() {});
             }),
             if (!st.agentAllowed) SettingsHint(S.of(context).agentAuthHint),
@@ -4708,11 +4955,11 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
           onLongPress: _unlockDev,
           children: [
             SettingsSwitch(S.of(context).simData, value: st.devMode,
-                onChanged: st.setDevMode),
+                onChanged: _vm.setDevMode),
             Divider(height: 1, color: C.border),
             _buildWeatherSim(),
             SettingsRow2(S.of(context).rxTx, '${st.packetsRx} / ${st.packetsTx}'),
-            SettingsRow2(S.of(context).stationCount2, '${st.stations.length}'),
+            SettingsRow2(S.of(context).stationCount2, '${st.stationCount}'),
             SettingsRow2(S.of(context).connection,
             localizedConnectionInfo(context, st.connInfo)),
             Divider(height: 1, color: C.border),
@@ -4729,7 +4976,7 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
                   SizedBox(width: 8),
                   Text(S.of(context).systemLog, style: ts(12, c: C.slate, w: FontWeight.w600)),
                   Spacer(),
-                  Text(S.of(context).nMessages('${st.logs.length}'),
+                  Text(S.of(context).nMessages('${st.logCount}'),
                   style: ts(11, c: C.grey)),
                   SizedBox(width: 4),
                   Icon(Icons.chevron_right_rounded, size: 18, color: C.grey),
@@ -4809,7 +5056,7 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          final r = st.injectRawPacket(_devInput.text.trim());
+                          final r = _vm.injectRawPacket(_devInput.text.trim());
                           setState(() => _devResult = r);
                         },
                         icon: Icon(Icons.play_arrow_rounded, size: 16),
@@ -4826,7 +5073,7 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          st.clearPackets();
+                          _vm.clearPackets();
                           setState(() => _devResult = S.of(context).clearedPackets);
                         },
                         icon: Icon(Icons.delete_sweep_rounded, size: 16),
@@ -4865,7 +5112,7 @@ class _AdvancedSettingsPageState extends State<AdvancedSettingsPage> {
 }
 
 
-Future<void> showStationIdentitySheet(BuildContext context, AppState state) {
+Future<void> showStationIdentitySheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -4902,7 +5149,7 @@ Future<void> showStationIdentitySheet(BuildContext context, AppState state) {
                   ),
                 ),
                 const SizedBox(height: 12),
-                StationIdentityCard(state: state, full: false),
+                const StationIdentityCard(full: false),
                 const SizedBox(height: 6),
               ],
             ),

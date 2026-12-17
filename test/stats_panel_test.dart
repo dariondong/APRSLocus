@@ -96,6 +96,9 @@ class FakeStationStatsRepository extends ChangeNotifier
 
   @override
   bool addManualStation(String call) => true;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {

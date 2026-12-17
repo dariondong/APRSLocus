@@ -57,6 +57,9 @@ class FakeBeaconRepository extends ChangeNotifier
 
   @override
   bool beaconNeedsRfEnable = false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class FakePowerSaveRepository extends ChangeNotifier

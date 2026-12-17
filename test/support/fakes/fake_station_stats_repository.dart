@@ -125,6 +125,119 @@ class FakeStationStatsRepository extends ChangeNotifier
   }
 
   @override
+  int maxTrackPts = 1000;
+
+  @override
+  int onlineWindowMin = 5;
+
+  @override
+  int stationRetentionDays = 0;
+
+  @override
+  double filterLat = 39.9042;
+
+  @override
+  double filterLng = 116.4074;
+
+  @override
+  int filterRadius = 300;
+
+  @override
+  bool filterFollow = true;
+
+  @override
+  String get filterString =>
+      'r/${filterLat.toStringAsFixed(2)}/${filterLng.toStringAsFixed(2)}/$filterRadius';
+
+  final List<String> calls = <String>[];
+  int clearStationsCalls = 0;
+
+  @override
+  void setMaxStations(int n) {
+    maxStations = n;
+    calls.add('setMaxStations:$n');
+    notifyListeners();
+  }
+
+  @override
+  void setMaxPackets(int n) {
+    maxPackets = n;
+    calls.add('setMaxPackets:$n');
+    notifyListeners();
+  }
+
+  @override
+  void setMaxTrackPts(int n) {
+    maxTrackPts = n;
+    calls.add('setMaxTrackPts:$n');
+    notifyListeners();
+  }
+
+  @override
+  void setOnlineWindowMin(int v) {
+    onlineWindowMin = v;
+    calls.add('setOnlineWindowMin:$v');
+    notifyListeners();
+  }
+
+  @override
+  void setStationRetentionDays(int n) {
+    stationRetentionDays = n;
+    calls.add('setStationRetentionDays:$n');
+    notifyListeners();
+  }
+
+  int pruneResult = 0;
+
+  @override
+  int prunableStationCountFor(int days) => pruneResult;
+
+  @override
+  int pruneOldStations([int? days]) {
+    calls.add('pruneOldStations:${days ?? stationRetentionDays}');
+    notifyListeners();
+    return pruneResult;
+  }
+
+  @override
+  void clearStations() {
+    clearStationsCalls++;
+    stations = [];
+    notifyListeners();
+  }
+
+  @override
+  void setFilter(double lat, double lng, int radiusKm) {
+    filterLat = lat;
+    filterLng = lng;
+    filterRadius = radiusKm;
+    calls.add('setFilter');
+    notifyListeners();
+  }
+
+  @override
+  void setFilterFollow(bool v) {
+    filterFollow = v;
+    calls.add('setFilterFollow:$v');
+    notifyListeners();
+  }
+
+  @override
+  void addReceiveCountry(String code) {
+    receiveCountries = <String>[...receiveCountries, code];
+    calls.add('addReceiveCountry:$code');
+    notifyListeners();
+  }
+
+  @override
+  void removeReceiveCountry(String code) {
+    receiveCountries =
+        receiveCountries.where((c) => c != code).toList();
+    calls.add('removeReceiveCountry:$code');
+    notifyListeners();
+  }
+
+  @override
   void dispose() {
     _stationsController.close();
     super.dispose();

@@ -293,7 +293,7 @@ class _SettingsPageState extends State<SettingsPage> {
           slot: 'catRadio',
           title: tx.byKey('radioCat'),
           desc: tx.byKey('radioCatDesc'),
-          onTap: () => _push(StationSettingsPage(state: st)),
+          onTap: () => _push(StationSettingsPage()),
         ),
         _Entry(
           icon: Icons.my_location_rounded,
@@ -301,7 +301,7 @@ class _SettingsPageState extends State<SettingsPage> {
           slot: 'catBeacon',
           title: tx.byKey('beaconCat'),
           desc: tx.byKey('beaconCatDesc'),
-          onTap: () => _push(BeaconSettingsPage(state: st)),
+          onTap: () => _push(BeaconSettingsPage()),
         ),
         _Entry(
           icon: Icons.wifi_rounded,
@@ -309,7 +309,7 @@ class _SettingsPageState extends State<SettingsPage> {
           slot: 'catConnection',
           title: tx.byKey('connectionCat'),
           desc: tx.byKey('connectionCatDesc'),
-          onTap: () => _push(ConnectionSettingsPage(state: st)),
+          onTap: () => _push(ConnectionSettingsPage()),
         ),
         _Entry(
           icon: Icons.radio_rounded,
@@ -317,7 +317,7 @@ class _SettingsPageState extends State<SettingsPage> {
           slot: 'catDevice',
           title: tx.byKey('deviceCat'),
           desc: tx.byKey('deviceCatDesc'),
-          onTap: () => _push(DeviceSettingsPage(state: st)),
+          onTap: () => _push(DeviceSettingsPage()),
         ),
       ];
 
@@ -328,7 +328,7 @@ class _SettingsPageState extends State<SettingsPage> {
           slot: 'catDisplay',
           title: tx.byKey('displayCat'),
           desc: tx.byKey('displayCatDesc'),
-          onTap: () => _push(DisplaySettingsPage(state: st)),
+          onTap: () => _push(DisplaySettingsPage()),
         ),
         _Entry(
           icon: Icons.brush_rounded,
@@ -413,7 +413,7 @@ class _SettingsPageState extends State<SettingsPage> {
           slot: 'catAdvanced',
           title: tx.byKey('advancedCat'),
           desc: tx.byKey('advancedCatDesc'),
-          onTap: () => _push(AdvancedSettingsPage(state: st)),
+          onTap: () => _push(AdvancedSettingsPage()),
         ),
         _Entry(
           icon: Icons.storage_rounded,
@@ -421,7 +421,7 @@ class _SettingsPageState extends State<SettingsPage> {
           slot: 'catData',
           title: tx.byKey('dataCat'),
           desc: tx.byKey('dataCatDesc'),
-          onTap: () => _push(DataSettingsPage(state: st)),
+          onTap: () => _push(DataSettingsPage()),
         ),
         _Entry(
           icon: Icons.system_update_rounded,
@@ -529,7 +529,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.badge_rounded,
         color: C.blue,
         keywords: const ['呼号', 'ssid', '符号', 'callsign', 'call'],
-        build: (i) => StationSettingsPage(state: st, initialSection: i),
+        build: (i) => StationSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -539,7 +539,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.info_outline_rounded,
         color: C.purple,
         keywords: const ['符号', '经纬度', '网格'],
-        build: (i) => StationSettingsPage(state: st, initialSection: i),
+        build: (i) => StationSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -549,7 +549,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.gps_fixed_rounded,
         color: C.green,
         keywords: const ['gps', '定位', '模拟位置', '手动坐标'],
-        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+        build: (i) => BeaconSettingsPage(initialSection: i),
       ),
       if (!st.useSimLocation)
         _subpage(
@@ -560,7 +560,7 @@ class _SettingsPageState extends State<SettingsPage> {
           icon: Icons.satellite_alt_rounded,
           color: C.cyan,
           keywords: const ['gps', '定位模式', '外接'],
-          build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+          build: (i) => BeaconSettingsPage(initialSection: i),
         ),
       _subpage(
         s,
@@ -569,7 +569,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.battery_saver_rounded,
         color: C.green,
         keywords: const ['省电', '电池', '动画'],
-        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+        build: (i) => BeaconSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -578,7 +578,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.radio_rounded,
         color: C.blue,
         keywords: const ['信标', '间隔', '上报', 'beacon', '路径'],
-        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+        build: (i) => BeaconSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -587,7 +587,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.schedule_rounded,
         color: C.blue,
         keywords: const ['频率', '间隔', '智能信标', '速度', '上报'],
-        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+        build: (i) => BeaconSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -597,7 +597,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.notes_rounded,
         color: C.green,
         keywords: const ['内容', '速度', '电量', '步数', '卫星', '里程'],
-        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+        build: (i) => BeaconSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -606,7 +606,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.monitor_heart_rounded,
         color: C.blue,
         keywords: const ['状态', '倒计时', '发送', '射频', '粗定位'],
-        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+        build: (i) => BeaconSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -616,7 +616,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.gavel_rounded,
         color: C.orange,
         keywords: const ['同意', '授权', '撤回'],
-        build: (i) => BeaconSettingsPage(state: st, initialSection: i),
+        build: (i) => BeaconSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -626,7 +626,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.dns_rounded,
         color: C.purple,
         keywords: const ['aprs-is', 'aprsnetcn', '服务器', 'passcode'],
-        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+        build: (i) => ConnectionSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -636,7 +636,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.filter_alt_rounded,
         color: C.cyan,
         keywords: const ['范围', '半径', '过滤', '距离'],
-        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+        build: (i) => ConnectionSettingsPage(initialSection: i),
       ),
       if (st.tncOn)
         _subpage(
@@ -648,7 +648,7 @@ class _SettingsPageState extends State<SettingsPage> {
           color: C.indigo,
           keywords: const ['tnc', 'kiss', '射频', '蓝牙'],
           build: (i) =>
-              ConnectionSettingsPage(state: st, initialSection: s.dataSourceTncDesc),
+              ConnectionSettingsPage(initialSection: s.dataSourceTncDesc),
         ),
       if (st.audioOn)
         _subpage(
@@ -660,7 +660,7 @@ class _SettingsPageState extends State<SettingsPage> {
           color: C.cyan,
           keywords: const ['音频', '声卡', 'icom', 'wlan', '电台'],
           build: (i) =>
-              ConnectionSettingsPage(state: st, initialSection: audioInitial),
+              ConnectionSettingsPage(initialSection: audioInitial),
         ),
       if (st.pkwdwplOn)
         _subpage(
@@ -672,7 +672,7 @@ class _SettingsPageState extends State<SettingsPage> {
           color: C.green,
           keywords: const ['pkwdwpl', 'kenwood', '只读'],
           build: (i) => ConnectionSettingsPage(
-              state: st, initialSection: s.dataSourcePkwdwplDesc),
+              initialSection: s.dataSourcePkwdwplDesc),
         ),
       _subpage(
         s,
@@ -681,7 +681,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.forum_rounded,
         color: C.purple,
         keywords: const ['消息', '接收', 'ssid'],
-        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+        build: (i) => ConnectionSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -690,7 +690,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.sync_rounded,
         color: C.blue,
         keywords: const ['消息', '重发', '回执'],
-        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+        build: (i) => ConnectionSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -700,7 +700,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.public_rounded,
         color: C.cyan,
         keywords: const ['国家', '地区', '筛选', '接收'],
-        build: (i) => ConnectionSettingsPage(state: st, initialSection: i),
+        build: (i) => ConnectionSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -710,7 +710,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.display_settings_rounded,
         color: C.cyan,
         keywords: const ['单位', '坐标', '界面', '语言'],
-        build: (i) => DisplaySettingsPage(state: st, initialSection: i),
+        build: (i) => DisplaySettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -720,7 +720,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.map_rounded,
         color: C.blue,
         keywords: const ['地图', '最近', '台站', '标记', '热力', '离线'],
-        build: (i) => DisplaySettingsPage(state: st, initialSection: i),
+        build: (i) => DisplaySettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -739,7 +739,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.devices_other_rounded,
         color: C.indigo,
         keywords: const ['数据来源', 'tnc', '音频', 'icom', 'gps', 'aprs-is'],
-        build: (i) => DeviceSettingsPage(state: st),
+        build: (i) => DeviceSettingsPage(),
       ),
       _subpage(
         s,
@@ -749,7 +749,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.router_rounded,
         color: C.cyan,
         keywords: const ['igate', '网关', '转发'],
-        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+        build: (i) => DeviceSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -758,7 +758,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.cell_tower_rounded,
         color: C.cyan,
         keywords: const ['中继', 'digipeater', 'relay', 'wide', 'ack', '反馈'],
-        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+        build: (i) => DeviceSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -767,7 +767,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.sensors_rounded,
         color: C.green,
         keywords: const ['链路', '状态', '连接'],
-        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+        build: (i) => DeviceSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -776,7 +776,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.tune_rounded,
         color: C.cyan,
         keywords: const ['tnc', 'icom', '音频', 'pkwdwpl', 'gps', '心率', 'garmin'],
-        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+        build: (i) => DeviceSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -786,7 +786,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.health_and_safety_rounded,
         color: C.cyan,
         keywords: const ['自检', '诊断', '测试'],
-        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+        build: (i) => DeviceSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -796,7 +796,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.receipt_long_rounded,
         color: C.slate,
         keywords: const ['日志', 'log'],
-        build: (i) => DeviceSettingsPage(state: st, initialSection: i),
+        build: (i) => DeviceSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -806,7 +806,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.sd_storage_rounded,
         color: C.red,
         keywords: const ['上限', '缓存', '保留'],
-        build: (i) => DataSettingsPage(state: st, initialSection: i),
+        build: (i) => DataSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -816,7 +816,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.forum_rounded,
         color: C.purple,
         keywords: const ['聊天', '消息', '清除'],
-        build: (i) => DataSettingsPage(state: st, initialSection: i),
+        build: (i) => DataSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -826,7 +826,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.sensors_rounded,
         color: C.green,
         keywords: const ['台站', '清除'],
-        build: (i) => DataSettingsPage(state: st, initialSection: i),
+        build: (i) => DataSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -836,7 +836,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.delete_sweep_rounded,
         color: C.orange,
         keywords: const ['清理', '过期', '天数', '保留'],
-        build: (i) => DataSettingsPage(state: st, initialSection: i),
+        build: (i) => DataSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -846,7 +846,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.delete_forever_rounded,
         color: C.red,
         keywords: const ['清除', '全部', '数据'],
-        build: (i) => DataSettingsPage(state: st, initialSection: i),
+        build: (i) => DataSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -856,7 +856,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.settings_backup_restore_rounded,
         color: C.red,
         keywords: const ['恢复出厂', '重置', '重新引导'],
-        build: (i) => DataSettingsPage(state: st, initialSection: i),
+        build: (i) => DataSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -866,7 +866,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.download_for_offline_rounded,
         color: C.blue,
         keywords: const ['离线地图', '瓦片', '缓存'],
-        build: (i) => DataSettingsPage(state: st, initialSection: i),
+        build: (i) => DataSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -876,7 +876,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.science_rounded,
         color: C.cyan,
         keywords: const ['实验室', '横屏', '智能体'],
-        build: (i) => AdvancedSettingsPage(state: st, initialSection: i),
+        build: (i) => AdvancedSettingsPage(initialSection: i),
       ),
       _subpage(
         s,
@@ -886,7 +886,7 @@ class _SettingsPageState extends State<SettingsPage> {
         icon: Icons.bug_report_rounded,
         color: C.purple,
         keywords: const ['开发者', '模拟数据', '日志', '口令'],
-        build: (i) => AdvancedSettingsPage(state: st, initialSection: i),
+        build: (i) => AdvancedSettingsPage(initialSection: i),
       ),
       _subpage(
         s,

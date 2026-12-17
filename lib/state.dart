@@ -112,7 +112,10 @@ import 'ui/theme/app_theme_repository_impl.dart';
 import 'domain/repositories/sport_rank_repository.dart';
 import 'domain/health/steps_status.dart';
 import 'domain/beacon/beacon_phase.dart';
+import 'domain/beacon/smart_beacon_tier.dart';
 import 'domain/repositories/beacon_repository.dart';
+import 'domain/repositories/ui_settings_repository.dart';
+import 'domain/repositories/maintenance_repository.dart';
 import 'domain/repositories/link_source_repository.dart';
 import 'domain/repositories/rig_repository.dart';
 import 'domain/repositories/rf_relay_repository.dart';
@@ -253,52 +256,10 @@ import 'data/sources/track_log_store.dart';
 import 'data/sources/translate_service.dart';
 import 'model/update_channel.dart';
 
-class SmartBeaconTier {
-  int minSpeed;
-  int intervalSec;
-  String symbol;
-
-  int minDistM;
-
-  int minTurnDeg;
-
-  SmartBeaconTier({
-    this.minSpeed = 0,
-    this.intervalSec = 60,
-    this.symbol = '',
-    this.minDistM = 0,
-    this.minTurnDeg = 0,
-  });
-
-  SmartBeaconTier copy() => SmartBeaconTier(
-        minSpeed: minSpeed,
-        intervalSec: intervalSec,
-        symbol: symbol,
-        minDistM: minDistM,
-        minTurnDeg: minTurnDeg,
-      );
-
-  Map<String, dynamic> toJson() => {
-        'minSpeed': minSpeed,
-        'intervalSec': intervalSec,
-        'symbol': symbol,
-        'minDistM': minDistM,
-        'minTurnDeg': minTurnDeg,
-      };
-
-  factory SmartBeaconTier.fromJson(Map<String, dynamic> j) => SmartBeaconTier(
-        minSpeed: ((j['minSpeed'] as num?) ?? 0).toInt(),
-        intervalSec: ((j['intervalSec'] as num?) ?? 60).toInt(),
-        symbol: (j['symbol'] as String?) ?? '',
-        minDistM: ((j['minDistM'] as num?) ?? 0).toInt(),
-        minTurnDeg: ((j['minTurnDeg'] as num?) ?? 0).toInt(),
-      );
-}
-
-
 class AppState extends ChangeNotifier
     implements IdentityRepository, LocationHost,
         GateRepository, AppLifecycleRepository,
+        UiSettingsRepository, MaintenanceRepository,
         HealthRepository,
         K10Repository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
@@ -342,6 +303,7 @@ class AppState extends ChangeNotifier
 
   static String? normalizeToCall(String raw) => RfToCall.normalize(raw);
 
+  @override
   bool setSsid(String raw) {
     final v = normalizeSsid(raw);
     if (v == null) return false;
@@ -350,6 +312,20 @@ class AppState extends ChangeNotifier
     persist();
     _notify();
     return true;
+  }
+
+  @override
+  void setCall(String call) {
+    myCall = call;
+    persist();
+    notifyChanged();
+  }
+
+  @override
+  void setComment(String comment) {
+    myComment = comment;
+    persist();
+    notifyChanged();
   }
 
   @override
@@ -1641,6 +1617,14 @@ class AppState extends ChangeNotifier
     persist();
     _notify();
     return ok;
+  }
+
+  @override
+  void setFilterFollow(bool v) {
+    if (filterFollow == v) return;
+    filterFollow = v;
+    persist();
+    _notify();
   }
 
   void setFilter(double lat, double lng, int radiusKm) {
@@ -3763,6 +3747,13 @@ class AppState extends ChangeNotifier
 
   @override
   CoordFormat get coordFmt => coordFormatOf(coordFormat);
+
+  @override
+  void setCoordDatum(String v) {
+    coordDatum = v;
+    persist();
+    notifyChanged();
+  }
 
   void setCoordFormat(String v) {
     final n = coordFormatName(coordFormatOf(v));

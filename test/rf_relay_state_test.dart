@@ -626,7 +626,7 @@ void main() {
           ListenableProvider<GroupRepository>.value(value: state),
           ListenableProvider<StationStatsRepository>.value(value: state),
           ListenableProvider<StationDetailRepository>.value(value: state),
-          Provider<IdentityRepository>.value(
+          ListenableProvider<IdentityRepository>.value(
             value: AppIdentityRepository(state),
           ),
           ListenableProvider<LocationRepository>.value(

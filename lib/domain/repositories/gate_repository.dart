@@ -25,6 +25,10 @@ abstract class GateRepository implements Listenable {
   bool get agentAllowed;
   void setAgentEnabled(bool v);
   bool get agentAuthChecking;
+  bool hasConsent(ConsentScope s);
+  bool ensureConsent(Set<ConsentScope> want, {VoidCallback? then});
+  Future<void> revokeConsent(ConsentScope s);
+  Future<void> clearConsentLog();
   Future<bool> submitAgentAuthApplication();
   void dismissAgentAuth();
 }

@@ -31,4 +31,24 @@ abstract class StationStatsRepository implements Listenable {
   String get stationSort;
   void setStationSort(String v);
   bool addManualStation(String call);
+  int get maxTrackPts;
+  void setMaxStations(int n);
+  void setMaxPackets(int n);
+  void setMaxTrackPts(int n);
+  int get onlineWindowMin;
+  void setOnlineWindowMin(int v);
+  int get stationRetentionDays;
+  void setStationRetentionDays(int n);
+  int pruneOldStations([int? days]);
+  int prunableStationCountFor(int days);
+  void clearStations();
+  double get filterLat;
+  double get filterLng;
+  int get filterRadius;
+  bool get filterFollow;
+  String get filterString;
+  void setFilter(double lat, double lng, int radiusKm);
+  void setFilterFollow(bool v);
+  void addReceiveCountry(String code);
+  void removeReceiveCountry(String code);
 }

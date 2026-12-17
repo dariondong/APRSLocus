@@ -12,4 +12,3 @@ ui lib/ui/scenes/satellite/satellite_mode_page.dart
 ui lib/ui/scenes/satellite/satellite_overlay_controller.dart
 ui lib/ui/scenes/satellite/satellite_shell.dart
 ui lib/ui/scenes/settings/settings_page.dart
-ui lib/ui/scenes/settings/settings_pages.dart

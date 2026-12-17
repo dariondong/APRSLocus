@@ -1,4 +1,5 @@
 import 'package:aprslocus/data/platform/location_service.dart';
+import 'package:aprslocus/domain/position/position_source_now.dart';
 import 'package:aprslocus/domain/repositories/location_repository.dart';
 import 'package:flutter/foundation.dart';
 
@@ -33,6 +34,30 @@ class FakeLocationRepository extends ChangeNotifier
 
   @override
   bool nmeaGpsSupplying = false;
+
+  @override
+  int? mySats;
+
+  @override
+  String locationMode = 'gps';
+
+  @override
+  int gpsIntervalSec = 1;
+
+  @override
+  bool gpsAdaptive = true;
+
+  @override
+  bool extGpsStandby = false;
+
+  @override
+  bool useSimLocation = false;
+
+  @override
+  PositionSourceNow positionSourceNow = PositionSourceNow.none;
+
+  @override
+  bool myFixCoarse = false;
 
   @override
   String get myGrid => myHasFix ? 'OL63' : '--';

@@ -16,8 +16,15 @@ class FakeUiIntentRepository implements UiIntentRepository {
     requestSheetExpandCalls++;
   }
 
+  int startPickCalls = 0;
+
   @override
   void openStrategyMap([String groupCall = '']) {
     strategyMaps.add(groupCall);
+  }
+
+  @override
+  void startPick() {
+    startPickCalls++;
   }
 }

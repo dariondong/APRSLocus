@@ -1073,7 +1073,7 @@ class _HomeShell2State extends State<HomeShell2>
         child: GestureDetector(
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => ConnectionSettingsPage(state: st)),
+            MaterialPageRoute(builder: (_) => ConnectionSettingsPage()),
           ),
           child: Container(
             height: kChipControlHeight,

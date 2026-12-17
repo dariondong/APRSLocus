@@ -69,6 +69,9 @@ class FakeAprsIsRepository extends ChangeNotifier
     required int port,
     required String passcode,
   }) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {

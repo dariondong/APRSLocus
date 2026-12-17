@@ -872,7 +872,7 @@ class _HomePageState extends State<HomePage> {
               if (_tab != 4) setState(() => _tab = 4);
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => ConnectionSettingsPage(state: widget.state),
+                  builder: (_) => ConnectionSettingsPage(),
                 ),
               );
             },

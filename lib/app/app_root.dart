@@ -57,6 +57,8 @@ import '../domain/repositories/group_repository.dart';
 import '../domain/repositories/map_settings_repository.dart';
 import '../domain/repositories/notice_repository.dart';
 import '../domain/repositories/position_repository.dart';
+import '../domain/repositories/ui_settings_repository.dart';
+import '../domain/repositories/maintenance_repository.dart';
 import '../domain/repositories/location_repository.dart';
 import '../domain/repositories/subscription_repository.dart';
 import '../domain/repositories/track_group_repository.dart';
@@ -382,7 +384,7 @@ class _AppState extends State<AppRoot> {
     final nav = _navKey.currentState;
     if (nav == null) return;
     nav.push(MaterialPageRoute(
-      builder: (_) => ConnectionSettingsPage(state: _state),
+      builder: (_) => const ConnectionSettingsPage(),
     ));
   }
 
@@ -463,7 +465,8 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<OnAirRepository>.value(value: _state),
       Provider<SystemUiRepository>.value(value: AppSystemUiRepository(_state)),
       Provider<UiIntentRepository>.value(value: AppUiIntentRepository(_state)),
-      Provider<IdentityRepository>.value(value: AppIdentityRepository(_state)),
+      ListenableProvider<IdentityRepository>.value(
+          value: AppIdentityRepository(_state)),
       ListenableProvider<StationDetailRepository>.value(value: _state),
       ListenableProvider<MessageRepository>.value(value: _state),
       ListenableProvider<GroupRepository>.value(value: _state),
@@ -477,6 +480,8 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<HealthRepository>.value(value: _state),
       ListenableProvider<AppLifecycleRepository>.value(value: _state),
       ListenableProvider<OobeRepository>.value(value: _state),
+      ListenableProvider<UiSettingsRepository>.value(value: _state),
+      ListenableProvider<MaintenanceRepository>.value(value: _state),
       ListenableProvider<MapSettingsRepository>.value(value: _state.mapSettings),
       Provider<PositionRepository>.value(
           value: AppPositionRepository(_state.locationRepository)),

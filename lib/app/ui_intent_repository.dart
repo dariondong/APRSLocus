@@ -16,4 +16,7 @@ class AppUiIntentRepository implements UiIntentRepository {
   @override
   void openStrategyMap([String groupCall = '']) =>
       _state.openStrategyMap(groupCall);
+
+  @override
+  void startPick() => _state.startPick();
 }

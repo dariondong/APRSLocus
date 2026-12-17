@@ -20,6 +20,12 @@ class FakeLifecycleRepository extends ChangeNotifier
   bool isDisposed = false;
 
   @override
+  void setCloseToTray(bool v) {
+    closeToTray = v;
+    notifyListeners();
+  }
+
+  @override
   Future<void> shutdownForExit() async {
     shutdownForExitCalls++;
   }

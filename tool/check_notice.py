@@ -162,7 +162,7 @@ def main() -> int:
 
     # ── 设置页接线：开关 + 公告入口 ──
     sp = read('lib/ui/scenes/settings/settings_pages.dart')
-    need('lib/ui/scenes/settings/settings_pages.dart', 'st.setNoticeBanner(',
+    need('lib/ui/scenes/settings/settings_pages.dart', '_vm.setNoticeBanner(',
          '设置页没有公告开关的写回 —— 开关点了不生效')
     # 横幅要放**两处**：主页（1.0）与地图页（2.0）
     need('lib/ui/scenes/home/home_page.dart', 'NoticeBanner(',

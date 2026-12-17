@@ -12,6 +12,12 @@ abstract class MessageRepository implements Listenable {
   int get msgResendTimes;
   List<String> get quickTexts;
   bool get acceptOtherSsidMsgs;
+  bool get msgResend;
+  int get msgResendGapSec;
+  void setMsgResend(bool v);
+  void setMsgResendGap(int sec);
+  void setMsgResendTimes(int n);
+  void clearMessages();
   String? sendMessage(String to, String text, {String? sentAs, String? fromCall});
   bool sendLocation(String to, double lat, double lng, {String? asStation});
   int sendGroupMessage(String groupCall, String text, {String? groupId});

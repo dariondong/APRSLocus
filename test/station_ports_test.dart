@@ -40,6 +40,9 @@ class _FakeIdentity implements IdentityRepository {
   void applySymbol(String symbol) {
     mySymbol = symbol;
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakePosition implements PositionRepository {

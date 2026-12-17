@@ -105,6 +105,38 @@ class FakeGateRepository extends ChangeNotifier implements GateRepository {
   @override
   bool agentAuthChecking = false;
 
+  int ensureConsentCalls = 0;
+  final List<Set<ConsentScope>> requestedConsent = [];
+  int revokeConsentCalls = 0;
+  int clearConsentLogCalls = 0;
+
+  @override
+  bool hasConsent(ConsentScope s) => consent.has(s);
+
+  @override
+  bool ensureConsent(Set<ConsentScope> want, {VoidCallback? then}) {
+    ensureConsentCalls++;
+    requestedConsent.add(Set<ConsentScope>.from(want));
+    consent.debugGrant(want);
+    then?.call();
+    notifyListeners();
+    return true;
+  }
+
+  @override
+  Future<void> revokeConsent(ConsentScope s) async {
+    revokeConsentCalls++;
+    await consent.revoke(s, 'test');
+    notifyListeners();
+  }
+
+  @override
+  Future<void> clearConsentLog() async {
+    clearConsentLogCalls++;
+    await consent.clearLog();
+    notifyListeners();
+  }
+
   @override
   Future<bool> submitAgentAuthApplication() async {
     submitAgentAuthCalls++;

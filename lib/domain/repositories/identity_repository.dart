@@ -1,4 +1,6 @@
-abstract class IdentityRepository {
+import 'package:flutter/foundation.dart';
+
+abstract class IdentityRepository implements Listenable {
   String get myCall;
 
   String get myFullCall;
@@ -10,6 +12,12 @@ abstract class IdentityRepository {
   String get mySymbol;
 
   String get mySsid;
+
+  void setCall(String call);
+
+  void setComment(String comment);
+
+  bool setSsid(String raw);
 
   void applyCallsign(String call, String ssid);
 

@@ -216,7 +216,7 @@ def main() -> int:
     # 或「拨了不动」—— 本仓库已有多次「功能写好了但没接上」的前科。
     need('lib/ui/scenes/settings/settings_pages.dart', 'SettingsSwitch(S.of(context).beaconForceCoarse,',
          '信标上报页上没有这个开关 —— 功能等于不存在')
-    need('lib/ui/scenes/settings/settings_pages.dart', 'onChanged: st.setBeaconForceCoarse)',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'onChanged: _vm.setBeaconForceCoarse)',
          '开关没接上 setter —— 拨了不会生效（编译全绿，只是没用）')
     need('lib/ui/scenes/settings/settings_pages.dart',
          'if (st.beaconPhase == BeaconPhase.coarseForced)',

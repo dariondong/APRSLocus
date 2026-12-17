@@ -31,6 +31,39 @@ class FakeMessageRepository extends ChangeNotifier
   @override
   bool acceptOtherSsidMsgs = false;
 
+  @override
+  bool msgResend = false;
+
+  @override
+  int msgResendGapSec = 30;
+
+  int clearMessagesCalls = 0;
+
+  @override
+  void setMsgResend(bool v) {
+    msgResend = v;
+    notifyListeners();
+  }
+
+  @override
+  void setMsgResendGap(int sec) {
+    msgResendGapSec = sec;
+    notifyListeners();
+  }
+
+  @override
+  void setMsgResendTimes(int n) {
+    msgResendTimes = n;
+    notifyListeners();
+  }
+
+  @override
+  void clearMessages() {
+    clearMessagesCalls++;
+    messages = [];
+    notifyListeners();
+  }
+
   final List<({String to, String text, String? sentAs})> sentMessages = [];
   final List<({String to, double lat, double lng, String? asStation})>
       sentLocations = [];

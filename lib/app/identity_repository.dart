@@ -7,6 +7,13 @@ class AppIdentityRepository implements IdentityRepository {
   final AppState _state;
 
   @override
+  void addListener(void Function() listener) => _state.addListener(listener);
+
+  @override
+  void removeListener(void Function() listener) =>
+      _state.removeListener(listener);
+
+  @override
   String get myCall => _state.myCall;
 
   @override
@@ -23,6 +30,15 @@ class AppIdentityRepository implements IdentityRepository {
 
   @override
   String get mySsid => _state.mySsid;
+
+  @override
+  void setCall(String call) => _state.setCall(call);
+
+  @override
+  void setComment(String comment) => _state.setComment(comment);
+
+  @override
+  bool setSsid(String raw) => _state.setSsid(raw);
 
   @override
   void applyCallsign(String call, String ssid) =>

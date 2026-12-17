@@ -1716,7 +1716,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
             () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => StationSettingsPage(state: st),
+                builder: (_) => StationSettingsPage(),
               ),
             ),
           ),
@@ -1726,7 +1726,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
             () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => DeviceSettingsPage(state: st),
+                builder: (_) => DeviceSettingsPage(),
               ),
             ),
           ),
@@ -1736,7 +1736,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
             () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => DeviceSettingsPage(state: st),
+                builder: (_) => DeviceSettingsPage(),
               ),
             ),
           ),
@@ -2682,7 +2682,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     return ClickCursor(
       child: GestureDetector(
         onTap: _showMyPanel,
-        onLongPress: () => showStationIdentitySheet(context, st),
+        onLongPress: () => showStationIdentitySheet(context),
         child: MaterialSurface(
           radius: 12,
           blurSigma: C.chipBlur,

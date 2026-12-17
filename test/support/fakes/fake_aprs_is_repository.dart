@@ -24,6 +24,25 @@ class FakeAprsIsRepository extends ChangeNotifier
   String connInfo = '';
 
   @override
+  String aprsStatusText = '';
+
+  int setAprsStatusTextCalls = 0;
+  int sendStatusCalls = 0;
+
+  @override
+  void setAprsStatusText(String v) {
+    setAprsStatusTextCalls++;
+    aprsStatusText = v;
+    notifyListeners();
+  }
+
+  @override
+  String sendStatus() {
+    sendStatusCalls++;
+    return '';
+  }
+
+  @override
   bool connected = false;
 
   @override
