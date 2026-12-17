@@ -415,7 +415,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<LogRepository>.value(value: _state.logStore),
       ListenableProvider<NoticeRepository>.value(value: _state.noticeRepository),
       ListenableProvider<K10Repository>.value(value: _state),
-      ListenableProvider<LinkTestRepository>.value(value: _state),
+      ListenableProvider<LinkTestRepository>.value(value: _state.linkTestRepository),
       ListenableProvider<DeviceLinksRepository>.value(value: _state),
       ListenableProvider<DeviceControlRepository>.value(value: _state),
       ListenableProvider<K10UsageRepository>.value(value: _state),

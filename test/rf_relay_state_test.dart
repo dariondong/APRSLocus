@@ -177,7 +177,7 @@ void main() {
       ListenableProvider<GuideRepository>.value(
         value: state.guideRepository,
         child: ListenableProvider<LinkTestRepository>.value(
-          value: state,
+          value: state.linkTestRepository,
           child: MaterialApp(
             localizationsDelegates: S.localizationsDelegates,
             supportedLocales: S.supportedLocales,

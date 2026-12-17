@@ -37,6 +37,7 @@ import 'data/repositories/map_settings_repository_impl.dart';
 import 'data/repositories/power_save_repository_impl.dart';
 import 'data/repositories/clock_mode_repository_impl.dart';
 import 'data/repositories/adif_export_repository_impl.dart';
+import 'data/repositories/link_test_repository_impl.dart';
 import 'utils/pos_quality.dart';
 
 import 'data/platform/desktop_metrics.dart';
@@ -280,7 +281,7 @@ class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository,
         GateRepository, AppLifecycleRepository,
         HealthRepository, AppThemeRepository,
-        K10Repository, LinkTestRepository,
+        K10Repository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         K10UsageRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
@@ -5953,6 +5954,17 @@ class AppState extends ChangeNotifier
     subscriptionRepository =
         SubscriptionRepositoryImpl(host: _SubscriptionHostAdapter(this));
     _liveOwners++;
+    linkTestRepository = LinkTestRepositoryImpl(
+      audio: audio,
+      tnc: tnc,
+      connected: () => this.connected,
+      usingK10: () => this.usingK10,
+      myFullCall: () => this.myFullCall,
+      txPath: () => this.txPath,
+      dataSource: () => this.dataSource,
+      sendVia: _sendVia,
+      onSent: _onLinkTestFrameSent,
+    );
     adifExportRepository = AdifExportRepositoryImpl(
       messages: () => this.messages,
       chatGroups: () => this.chatGroups,
@@ -6609,6 +6621,7 @@ class AppState extends ChangeNotifier
     powerSaveRepository.dispose();
     clockModeRepository.dispose();
     adifExportRepository.dispose();
+    linkTestRepository.dispose();
     logStore.dispose();
     super.dispose();
   }
@@ -7948,13 +7961,11 @@ class AppState extends ChangeNotifier
     return null;
   }
 
-  @override
-  String? sendTestFrame() {
-    if (!connected) return 'not-connected';
-    final raw = LinkDiag.testFrame(myFullCall, txPath, appVersion);
-    if (usingK10) return _sendVia(srcK10, raw);
-    final err = _sendVia(dataSource, raw);
-    if (err != null) return err;
+  late final LinkTestRepositoryImpl linkTestRepository;
+
+  String? sendTestFrame() => linkTestRepository.sendTestFrame();
+
+  void _onLinkTestFrameSent(String raw, String src) {
     _lastTx = DateTime.now();
     _log(LogLevel.info, '测试', '已发出测试帧：${_trunc(raw)}');
     stationCoordinator.pushPacket(Packet(
@@ -7963,11 +7974,10 @@ class AppState extends ChangeNotifier
       'APRS',
       'status',
       DateTime.now(),
-      source: dataSource,
+      source: src,
       info: '链路测试',
     ));
     _notify();
-    return null;
   }
 
   String get _destHeader {
