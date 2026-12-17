@@ -3832,7 +3832,7 @@ class DeviceSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      DeviceOverviewPage(state: state, initialSection: initialSection);
+      DeviceOverviewPage(initialSection: initialSection);
 }
 
 class DataSettingsPage extends StatefulWidget {

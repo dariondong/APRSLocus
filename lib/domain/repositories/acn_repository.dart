@@ -6,6 +6,7 @@ abstract class AcnRepository implements Listenable {
   bool get acnConnected;
   bool get acnSyncing;
   bool get advChannels;
+  int get acnRx;
   String get acnServer;
   set acnServer(String v);
   int get acnPort;

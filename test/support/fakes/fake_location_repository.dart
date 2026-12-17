@@ -23,6 +23,9 @@ class FakeLocationRepository extends ChangeNotifier
   String locStatus = '未定位';
 
   @override
+  bool nmeaGpsSupplying = false;
+
+  @override
   String get myGrid => myHasFix ? 'OL63' : '--';
 
   @override
@@ -34,6 +37,8 @@ class FakeLocationRepository extends ChangeNotifier
     loc.debugMarkRunning();
     notifyListeners();
   }
+
+  void publish() => notifyListeners();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

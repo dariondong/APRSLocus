@@ -1,5 +1,7 @@
 library;
 
+const int rigDefaultPort = 4532;
+
 class RigDaemonConfig {
   final int model;
 

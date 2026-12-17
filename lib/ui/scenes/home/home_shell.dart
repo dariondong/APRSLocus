@@ -1059,7 +1059,7 @@ class _HomeShell2State extends State<HomeShell2>
     return _iconBtn(
       Icons.devices_other_rounded,
       C.blue,
-      () => showLinkSheet(context, st),
+      () => showLinkSheet(context),
     );
   }
 

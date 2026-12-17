@@ -414,8 +414,11 @@ def main() -> int:
          '位置来源没有用只读状态行 —— 会退化成「二选一」，未启动追踪时也显示已选中')
     need('lib/ui/scenes/devices/tnc_page.dart', 's.posSourceIdle',
          '位置来源没有显示「未追踪」状态 —— 用户看不出定位其实没在跑')
-    need('lib/ui/scenes/devices/tnc_page.dart', '!state.loc.running',
+    need('lib/ui/scenes/devices/tnc_page.dart', '!st.locRunning',
          '位置来源没有参考 loc.running —— 未启动追踪时仍会显示成在跑')
+    need('lib/ui/scenes/devices/data_source_view_model.dart',
+         'locRunning: _location.loc.running,',
+         '数据来源 VM 没有把 loc.running 同步进状态 —— 位置来源会与实际追踪状态漂开')
 
     need('lib/ui/scenes/devices/device_page.dart', 'page: const HrDevicePage()',
          '设备页的子页入口里没有「心率」—— 用户找不到连心率带的地方')

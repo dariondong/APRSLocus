@@ -532,7 +532,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
                           overflow: TextOverflow.ellipsis),
                     ),
                     TextButton(
-                      onPressed: () => showLinkSheet(context, st),
+                      onPressed: () => showLinkSheet(context),
                       child: Text(s.dataSourceTitle,
                           style: ts(10.5, c: C.orange, w: FontWeight.w700)),
                     ),

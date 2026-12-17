@@ -20,6 +20,9 @@ class FakeAcnRepository extends ChangeNotifier implements AcnRepository {
   bool advChannels = false;
 
   @override
+  int acnRx = 0;
+
+  @override
   String acnServer = '';
 
   @override

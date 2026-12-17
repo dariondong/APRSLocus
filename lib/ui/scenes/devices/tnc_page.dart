@@ -1,10 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../widgets/settings_widgets.dart';
-import 'acn_link_page.dart';
+import '../../../data/platform/platform_caps.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/repositories/acn_repository.dart';
+import '../../../domain/repositories/audio_device_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
+import '../../../domain/repositories/health_repository.dart';
+import '../../../domain/repositories/ic705_device_repository.dart';
+import '../../../domain/repositories/k10_tx_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/rig_repository.dart';
+import '../../../model/ssid_remote.dart';
+import '../../../model/station.dart';
+import '../../theme/theme.dart';
 import '../../widgets/aprs_is_cards.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import '../map/station_detail.dart';
+import 'acn_link_page.dart';
 import 'audio_page.dart';
 import 'box_device_page.dart';
+import 'data_source_view_model.dart';
 import 'ext_gps_device_page.dart';
 import 'garmin_page.dart';
 import 'hr_page.dart';
@@ -12,16 +30,9 @@ import 'ic705_device_page.dart';
 import 'k10_device_page.dart';
 import 'pkwdwpl_device_page.dart';
 import 'rig_link_page.dart';
-import '../../../model/station.dart';
-import '../../../data/platform/platform_caps.dart';
-import '../map/station_detail.dart';
-import '../../../model/ssid_remote.dart';
-import '../../../state.dart';
-import '../../theme/theme.dart';
 import 'tnc_device_page.dart';
-import '../../widgets/common_widgets.dart';
 
-Future<void> showLinkSheet(BuildContext context, AppState state) {
+Future<void> showLinkSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -29,44 +40,40 @@ Future<void> showLinkSheet(BuildContext context, AppState state) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
     ),
-    builder: (_) => _LinkSheet(state: state),
+    builder: (_) => const _LinkSheet(),
   );
 }
 
 class _LinkSheet extends StatelessWidget {
-  final AppState state;
-  const _LinkSheet({required this.state});
+  const _LinkSheet();
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: state,
-      builder: (context, _) => SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.82,
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: C.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.82,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: C.border,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(height: 12),
-                DataSourceCard(state: state, extra: s.dataSourceSwitchHint),
-                const SizedBox(height: 10),
-                Text(s.tapAnywhereClose, style: ts(11, c: C.grey)),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+              DataSourceCard(extra: s.dataSourceSwitchHint),
+              const SizedBox(height: 10),
+              Text(s.tapAnywhereClose, style: ts(11, c: C.grey)),
+            ],
           ),
         ),
       ),
@@ -75,28 +82,50 @@ class _LinkSheet extends StatelessWidget {
 }
 
 class DataSourceCard extends StatelessWidget {
-  final AppState state;
   final String? extra;
-  const DataSourceCard({super.key, required this.state, this.extra});
+  final DataSourceViewModel? viewModel;
+
+  const DataSourceCard({super.key, this.extra, this.viewModel});
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    final child = _DataSourceCardView(extra: extra);
+    if (vm != null) {
+      return ChangeNotifierProvider<DataSourceViewModel>.value(
+        value: vm,
+        child: child,
+      );
+    }
+    return ChangeNotifierProvider<DataSourceViewModel>(
+      create: (ctx) => DataSourceViewModel(
+        linkSource: ctx.read<LinkSourceRepository>(),
+        acn: ctx.read<AcnRepository>(),
+        links: ctx.read<DeviceLinksRepository>(),
+        audioDevice: ctx.read<AudioDeviceRepository>(),
+        ic705: ctx.read<Ic705DeviceRepository>(),
+        k10Tx: ctx.read<K10TxRepository>(),
+        health: ctx.read<HealthRepository>(),
+        location: ctx.read<LocationRepository>(),
+        rig: ctx.read<RigRepository>(),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _DataSourceCardView extends StatelessWidget {
+  final String? extra;
+
+  const _DataSourceCardView({this.extra});
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final msgOptions = <String>[
-      for (final src in const [
-        AppState.srcAprsIs,
-        AppState.srcAcn,
-        AppState.srcTnc,
-        AppState.srcAudio,
-        AppState.srcK10,
-      ])
-        if (state.enabledSources.contains(src) && AppState.canTransmit(src) &&
-            (src != AppState.srcK10 || state.k10GlobalTxReady))
-          src,
-    ];
-    final msgValue = msgOptions.contains(state.dataSourceMsg)
-        ? state.dataSourceMsg
-        : (msgOptions.isNotEmpty ? msgOptions.first : state.dataSourceMsg);
+    final vm = context.watch<DataSourceViewModel>();
+    final st = vm.state;
+    final msgOptions = st.msgOptions;
+    final msgValue = st.msgValue;
     return SettingsSectionCard(
       title: s.dataSourceTitle,
       icon: Icons.swap_horiz_rounded,
@@ -105,7 +134,8 @@ class DataSourceCard extends StatelessWidget {
         _ownLabel(context, s.sourceGroupInternet),
         _tile(
           context,
-          key: AppState.srcAprsIs,
+          vm,
+          key: DeviceSources.aprsIs,
           title: s.dataSourceAprsIs,
           icon: Icons.cloud_rounded,
           onConfigure: () => Navigator.of(context).push(
@@ -115,12 +145,13 @@ class DataSourceCard extends StatelessWidget {
         if (tcpLinkPlatformSupported)
           _tile(
             context,
-            key: AppState.srcAcn,
+            vm,
+            key: DeviceSources.acn,
             title: s.acnCardTitle,
             icon: Icons.hub_rounded,
-            enabled: state.acnOn,
-            up: state.acnConnected,
-            onToggle: (on) => state.setAcnOn(on),
+            enabled: st.acnOn,
+            up: st.acnConnected,
+            onToggle: (on) => vm.setAcnOn(on),
             onConfigure: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const AcnLinkPage()),
             ),
@@ -128,7 +159,8 @@ class DataSourceCard extends StatelessWidget {
         _ownLabel(context, s.sourceGroupRadio),
         _tile(
           context,
-          key: AppState.srcTnc,
+          vm,
+          key: DeviceSources.tnc,
           title: s.dataSourceTnc,
           icon: Icons.settings_input_antenna_rounded,
           disabled: !tncPlatformSupported,
@@ -139,42 +171,45 @@ class DataSourceCard extends StatelessWidget {
         ),
         _tile(
           context,
+          vm,
           key: 'icomlan',
-          title: 'WLAN 电台（${state.audio.config.icomLan.model.id}）',
-          desc: state.audio.config.icomLan.host.isNotEmpty
-              ? '${state.audio.config.icomLan.model.displayName} · ${state.audio.config.icomLan.host}:${state.audio.config.icomLan.controlPort}'
+          title: 'WLAN 电台（${st.icomLanModelId}）',
+          desc: st.icomLanHost.isNotEmpty
+              ? '${st.icomLanModelName} · ${st.icomLanHost}:${st.icomLanControlPort}'
               : '',
           icon: Icons.wifi_tethering_rounded,
-          enabled: state.icomLanOn,
-          isTx: state.isIcomLanTx,
-          isTxMsg: state.isIcomLanTxMsg,
-          up: state.icomLanOn && state.isUp(AppState.srcAudio),
-          onToggle: (on) => state.toggleIcomLan(on),
-          onSetTx: () => state.setTxIcomLan(),
-          onSetTxMsg: () => state.setTxIcomLan(forMsg: true),
+          enabled: st.icomLanOn,
+          isTx: st.isIcomLanTx,
+          isTxMsg: st.isIcomLanTxMsg,
+          up: st.icomLanUp,
+          onToggle: (on) => vm.toggleIcomLan(on),
+          onSetTx: () => vm.setTxIcomLan(),
+          onSetTxMsg: () => vm.setTxIcomLan(forMsg: true),
           onConfigure: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const Ic705DevicePage()),
           ),
         ),
         _tile(
           context,
-          key: AppState.srcAudio,
+          vm,
+          key: DeviceSources.audio,
           title: s.dataSourceAudio,
           icon: Icons.graphic_eq_rounded,
-          enabled: state.audioDeviceOn,
-          isTx: state.isAudioDeviceTx,
-          isTxMsg: state.isAudioDeviceTxMsg,
-          up: state.audioDeviceOn && state.isUp(AppState.srcAudio),
-          onToggle: (on) => state.toggleAudioDevice(on),
-          onSetTx: () => state.setTxAudioDevice(),
-          onSetTxMsg: () => state.setTxAudioDevice(forMsg: true),
+          enabled: st.audioDeviceOn,
+          isTx: st.isAudioDeviceTx,
+          isTxMsg: st.isAudioDeviceTxMsg,
+          up: st.audioDeviceUp,
+          onToggle: (on) => vm.toggleAudioDevice(on),
+          onSetTx: () => vm.setTxAudioDevice(),
+          onSetTxMsg: () => vm.setTxAudioDevice(forMsg: true),
           onConfigure: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const AudioSettingsPage()),
           ),
         ),
         _tile(
           context,
-          key: AppState.srcPkwdwpl,
+          vm,
+          key: DeviceSources.pkwdwpl,
           title: s.dataSourcePkwdwpl,
           icon: Icons.route_rounded,
           canTx: false,
@@ -187,121 +222,122 @@ class DataSourceCard extends StatelessWidget {
         if (tcpLinkPlatformSupported)
           _tile(
           context,
+          vm,
           key: 'rig',
           title: s.rigLinkTitle,
-          desc: state.rigConnected
-              ? (state.rigFreqHz == null
-                  ? state.rigAddr
-                  : '${(state.rigFreqHz! / 1000000).toStringAsFixed(3)} MHz'
-                      '${state.rigMode.isEmpty ? '' : ' · ${state.rigMode}'}')
-              : (state.rigAddr.isEmpty ? s.oobeDoneUnset : state.rigAddr),
+          desc: st.rigConnected
+              ? (st.rigFreqHz == null
+                  ? st.rigAddr
+                  : '${(st.rigFreqHz! / 1000000).toStringAsFixed(3)} MHz'
+                      '${st.rigMode.isEmpty ? '' : ' · ${st.rigMode}'}')
+              : (st.rigAddr.isEmpty ? s.oobeDoneUnset : st.rigAddr),
           icon: Icons.tune_rounded,
-          enabled: state.rigOn,
-          up: state.rigConnected,
+          enabled: st.rigOn,
+          up: st.rigConnected,
           canTx: false,
-          onToggle: (v) => state.setRigOn(v),
+          onToggle: (v) => vm.setRigOn(v),
           onConfigure: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => RigLinkPage(state: state)),
+            MaterialPageRoute(builder: (_) => const RigLinkPage()),
           ),
         ),
         if (k10PlatformSupported) SettingsNavRow(
           title: s.k10DeviceTitle,
-          subtitle: state.k10.connected
-              ? '${s.connected} · ${s.k10Frames} ${state.k10.rxFrames}'
-                  '${state.enabledSources.contains(AppState.srcK10) ? " · TNC TX" : ""}'
-              : (state.k10On ? s.k10WaitingDesc : s.k10DeviceDesc),
+          subtitle: st.k10Connected
+              ? '${s.connected} · ${s.k10Frames} ${st.k10RxFrames}'
+                  '${st.enabledSources.contains(DeviceSources.k10) ? " · TNC TX" : ""}'
+              : (st.k10On ? s.k10WaitingDesc : s.k10DeviceDesc),
           icon: Icons.radio_rounded,
           color: C.orange,
-          trailing: state.k10.connected ? s.connected : s.disconnected,
+          trailing: st.k10Connected ? s.connected : s.disconnected,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const K10DevicePage()),
           ),
         ),
         SettingsNavRow(
           title: s.boxDeviceTitle,
-          subtitle: state.box.config.enabled
-              ? (state.box.connected
-                  ? '${s.connected}${state.box.device?.name == null ? '' : ' · ${state.box.device!.name}'}'
+          subtitle: st.boxEnabled
+              ? (st.boxConnected
+                  ? '${s.connected}${st.boxDeviceName == null ? '' : ' · ${st.boxDeviceName}'}'
                   : s.disconnected)
               : s.boxDeviceDesc,
           icon: Icons.developer_board_rounded,
           color: C.indigo,
-          trailing: state.box.connected ? s.connected : s.disconnected,
+          trailing: st.boxConnected ? s.connected : s.disconnected,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const BoxDevicePage()),
           ),
         ),
-        if (msgOptions.length > 1) ...[
+        if (st.hasMsgChoice) ...[
           SettingsChoice<String>(
             s.msgTxPath,
             value: msgValue,
             options: msgOptions,
             labelOf: (v) => _msgSourceLabel(s, v),
             tip: s.msgTxPathTip,
-            onChanged: state.setTxMsgSource,
+            onChanged: vm.setTxMsgSource,
           ),
           SettingsHint(s.dataSourceTxHint),
         ],
         SettingsSwitch(
           s.advChannels,
-          value: state.advChannels,
+          value: st.advChannels,
           color: C.blue,
-          onChanged: state.setAdvChannels,
+          onChanged: vm.setAdvChannels,
         ),
         _ownLabel(context, s.posSourceLabel),
         _statusRow(
           context,
           icon: Icons.smartphone_rounded,
           title: s.ownSourcePhoneGps,
-          desc: state.nmeaGpsSupplying
+          desc: st.nmeaGpsSupplying
               ? s.ownSourceExtGpsLive
-              : (!state.loc.running
+              : (!st.locRunning
                   ? s.posSourceIdle
-                  : (state.garminOn
+                  : (st.garminOn
                       ? s.ownSourceGarminLive
                       : s.garminRunning)),
-          live: state.loc.running,
+          live: st.locRunning,
         ),
         _ownTile(
           context,
           icon: Icons.gps_fixed_rounded,
           title: s.dataSourceNmeaGps,
-          desc: state.nmeaGpsSupplying
-              ? s.extGpsStats('${state.nmeaGps.fixes}')
-              : (state.nmeaGpsOn
-                  ? (state.nmeaGps.up
+          desc: st.nmeaGpsSupplying
+              ? s.extGpsStats('${st.nmeaGpsFixes}')
+              : (st.nmeaGpsOn
+                  ? (st.nmeaGpsUp
                       ? s.extGpsWaitingFix
                       : s.dataSourceNmeaGpsDesc)
                   : s.extGpsDeviceDesc),
-          active: state.nmeaGpsSupplying,
+          active: st.nmeaGpsSupplying,
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
           onTap: () {
-            if (state.nmeaGps.device == null) {
+            if (!st.nmeaGpsDeviceBound) {
               Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const ExtGpsDevicePage()));
               return;
             }
-            if (state.nmeaGpsOn && state.enabledSources.length <= 1) return;
-            state.toggleSource(AppState.srcNmeaGps, !state.nmeaGpsOn);
+            if (st.nmeaGpsOn && st.enabledSources.length <= 1) return;
+            vm.toggleSource(DeviceSources.nmeaGps, !st.nmeaGpsOn);
           },
         ),
         _ownTile(
           context,
           icon: Icons.watch_rounded,
           title: s.garminCardTitle,
-          desc: !state.garminOn
-              ? (state.garminUrl.isEmpty
+          desc: !st.garminOn
+              ? (st.garminUrl.isEmpty
                   ? s.garminCardSubtitle
                   : s.ownSourceGarminStale)
               : s.garminRunning,
-          active: state.garminOn && state.garmin.fresh,
+          active: st.garminOn && st.garminFresh,
           onTap: () {
-            if (!state.garminOn && state.garminUrl.isEmpty) {
+            if (!st.garminOn && st.garminUrl.isEmpty) {
               Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const GarminTrackPage()));
             } else {
-              state.setGarminOn(!state.garminOn);
+              vm.setGarminOn(!st.garminOn);
             }
           },
         ),
@@ -310,26 +346,26 @@ class DataSourceCard extends StatelessWidget {
           context,
           icon: Icons.favorite_rounded,
           title: s.hrCardTitle,
-          desc: state.bleHr.connected
-              ? (state.bleHr.bpm == null
-                  ? s.hrConnected(state.bleHr.deviceName ?? '--')
-                  : '${s.hrConnected(state.bleHr.deviceName ?? '--')} · '
-                      '${s.hrLineHr('${state.bleHr.bpm} bpm')}')
-              : (state.garminOn && state.garmin.fresh
-                  ? (state.myHr == null
+          desc: st.bleHrConnected
+              ? (st.bleHrBpm == null
+                  ? s.hrConnected(st.bleHrDeviceName ?? '--')
+                  : '${s.hrConnected(st.bleHrDeviceName ?? '--')} · '
+                      '${s.hrLineHr('${st.bleHrBpm} bpm')}')
+              : (st.garminOn && st.garminFresh
+                  ? (st.myHr == null
                       ? s.hrFromGarmin
-                      : '${s.hrFromGarmin} · ${s.hrLineHr('${state.myHr} bpm')}')
+                      : '${s.hrFromGarmin} · ${s.hrLineHr('${st.myHr} bpm')}')
                   : s.ownSourceHrIdle),
-          active: (state.bleHr.connected && state.bleHr.bpm != null) ||
-              (state.garminOn && state.garmin.fresh && state.myHr != null),
+          active: (st.bleHrConnected && st.bleHrBpm != null) ||
+              (st.garminOn && st.garminFresh && st.myHr != null),
           onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const HrDevicePage())),
           disabled: !bleHrPlatformSupported,
           disabledReason: s.hrNotSupported,
         ),
-        if (state.myOtherSsidStations.isNotEmpty) ...[
+        if (st.hasSsidStations) ...[
           _ownLabel(context, s.myOtherSsidLabel),
-          for (final o in state.myOtherSsidStations) _ssidRow(context, o),
+          for (final o in st.myOtherSsidStations) _ssidRow(context, vm, o),
         ] else ...[
           _ownLabel(context, s.myOtherSsidLabel),
           Padding(
@@ -338,16 +374,16 @@ class DataSourceCard extends StatelessWidget {
           ),
         ],
         SettingsHint(s.posSourcePrecedence, color: C.slate),
-        if (state.multiSource) SettingsHint(s.dataSourceTxHint),
-        if (state.multiSource) SettingsHint(s.dataSourceIgateHint),
-        if (state.pkwdwplOn) SettingsHint(s.dataSourcePkwdwplHint),
-        if (state.nmeaGpsOn) SettingsHint(s.dataSourceNmeaGpsHint),
+        if (st.multiSource) SettingsHint(s.dataSourceTxHint),
+        if (st.multiSource) SettingsHint(s.dataSourceIgateHint),
+        if (st.pkwdwplOn) SettingsHint(s.dataSourcePkwdwplHint),
+        if (st.nmeaGpsOn) SettingsHint(s.dataSourceNmeaGpsHint),
         if (extra != null) SettingsHint(extra!),
       ],
     );
   }
 
-  Widget _ssidRow(BuildContext context, Station o) {
+  Widget _ssidRow(BuildContext context, DataSourceViewModel vm, Station o) {
     final s = S.of(context);
     final online = o.effectiveStatus != St.offline;
     final app = o.isAprslocusStation;
@@ -424,11 +460,11 @@ class DataSourceCard extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  _ssidCmd(context, s.ssidCmdActivate, Icons.power_settings_new_rounded,
-                      SsidCmd.activate, o),
-                  _ssidCmd(context, s.ssidCmdBeacon, Icons.send_rounded,
+                  _ssidCmd(context, vm, s.ssidCmdActivate,
+                      Icons.power_settings_new_rounded, SsidCmd.activate, o),
+                  _ssidCmd(context, vm, s.ssidCmdBeacon, Icons.send_rounded,
                       SsidCmd.beacon, o),
-                  _ssidCmd(context, s.ssidCmdStop,
+                  _ssidCmd(context, vm, s.ssidCmdStop,
                       Icons.stop_circle_outlined, SsidCmd.stop, o),
                 ],
               ),
@@ -438,11 +474,11 @@ class DataSourceCard extends StatelessWidget {
     );
   }
 
-  Widget _ssidCmd(BuildContext context, String label, IconData icon,
-      SsidCmd cmd, Station o) {
+  Widget _ssidCmd(BuildContext context, DataSourceViewModel vm,
+      String label, IconData icon, SsidCmd cmd, Station o) {
     return GestureDetector(
       onTap: () {
-        final ok = state.sendSsidCommand(o.call, cmd);
+        final ok = vm.sendSsidCommand(o.call, cmd);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(ok
               ? S.of(context).ssidCmdSent(o.call, label)
@@ -585,15 +621,16 @@ class DataSourceCard extends StatelessWidget {
   }
 
   String _msgSourceLabel(S s, String src) {
-    if (src == AppState.srcAcn) return s.acnCardTitle;
-    if (src == AppState.srcTnc) return s.dataSourceTnc;
-    if (src == AppState.srcAudio) return s.dataSourceAudio;
-    if (src == AppState.srcK10) return s.k10DeviceTitle;
+    if (src == DeviceSources.acn) return s.acnCardTitle;
+    if (src == DeviceSources.tnc) return s.dataSourceTnc;
+    if (src == DeviceSources.audio) return s.dataSourceAudio;
+    if (src == DeviceSources.k10) return s.k10DeviceTitle;
     return s.dataSourceAprsIs;
   }
 
   Widget _tile(
-    BuildContext context, {
+    BuildContext context,
+    DataSourceViewModel vm, {
     required String key,
     required String title,
     String desc = '',
@@ -611,11 +648,12 @@ class DataSourceCard extends StatelessWidget {
     String? disabledReason,
   }) {
     final s = S.of(context);
-    final isEnabled = enabled ?? state.enabledSources.contains(key);
-    final isUp = up ?? state.isUp(key);
-    final showPosDot = canTx && state.advChannels;
-    final posTx = isTx ?? (showPosDot && state.posTxHas(key));
-    final msgTx = isTxMsg ?? (canTx && state.dataSourceMsg == key);
+    final st = vm.state;
+    final isEnabled = enabled ?? st.enabledSources.contains(key);
+    final isUp = up ?? st.upSources.contains(key);
+    final showPosDot = canTx && st.advChannels;
+    final posTx = isTx ?? (showPosDot && st.posTxSources.contains(key));
+    final msgTx = isTxMsg ?? (canTx && st.dataSourceMsg == key);
     return SettingsLinkEntry(
       title: title,
       subtitle: disabled ? (disabledReason ?? desc) : desc,
@@ -623,14 +661,14 @@ class DataSourceCard extends StatelessWidget {
       up: isUp,
       on: isEnabled,
       enabled: !disabled,
-      onToggle: onToggle ?? (v) => state.toggleSource(key, v),
+      onToggle: onToggle ?? (v) => vm.toggleSource(key, v),
       icon: icon,
       color: C.blue,
       txPos: (!disabled && showPosDot) ? posTx : null,
-      txMsg: (!disabled && canTx && state.advChannels) ? msgTx : null,
-      onTxPos: () => state.togglePosTx(
-          key == 'icomlan' ? AppState.srcAudio : key),
-      onTxMsg: msgTx ? null : (onSetTxMsg ?? () => state.setTxMsgSource(key)),
+      txMsg: (!disabled && canTx && st.advChannels) ? msgTx : null,
+      onTxPos: () => vm.togglePosTx(
+          key == 'icomlan' ? DeviceSources.audio : key),
+      onTxMsg: msgTx ? null : (onSetTxMsg ?? () => vm.setTxMsgSource(key)),
       onTap: () {
         if (onConfigure != null) onConfigure();
       },

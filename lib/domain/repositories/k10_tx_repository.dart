@@ -22,6 +22,9 @@ abstract class K10TxRepository implements Listenable {
   double? get myLng;
   double? get myAlt;
   bool get igateActive;
+  bool get k10GlobalTxReady;
+  int get pendingK10AckCount;
+  int get pendingK10TxCount;
   List<K10RfBlocker> get k10RfBlockers;
   void setK10AutoFollow(bool v);
   void setK10AutoFeed(bool v);

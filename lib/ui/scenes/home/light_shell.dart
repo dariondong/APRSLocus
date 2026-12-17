@@ -95,7 +95,7 @@ class _LightShellState extends State<LightShell> {
                 const SizedBox(width: 10),
                 InkWell(
                   borderRadius: BorderRadius.circular(6),
-                  onTap: () => showLinkSheet(context, st),
+                  onTap: () => showLinkSheet(context),
                   child: Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 4, vertical: 6),

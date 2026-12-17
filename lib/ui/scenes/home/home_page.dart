@@ -837,7 +837,7 @@ class _HomePageState extends State<HomePage> {
       message: S.of(context).dataSourceTitle,
       child: ClickCursor(
         child: GestureDetector(
-          onTap: () => showLinkSheet(context, widget.state),
+          onTap: () => showLinkSheet(context),
           behavior: HitTestBehavior.opaque,
           child: Container(
             width: _kTopCtrlH,

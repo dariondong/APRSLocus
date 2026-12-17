@@ -114,6 +114,9 @@ import 'domain/health/steps_status.dart';
 import 'domain/beacon/beacon_phase.dart';
 import 'domain/repositories/beacon_repository.dart';
 import 'domain/repositories/link_source_repository.dart';
+import 'domain/repositories/rig_repository.dart';
+import 'domain/repositories/rf_relay_repository.dart';
+import 'domain/repositories/igate_repository.dart';
 import 'domain/repositories/station_detail_repository.dart';
 import 'domain/repositories/packet_tx_repository.dart';
 import 'domain/repositories/ticker_repository.dart';
@@ -299,7 +302,8 @@ class AppState extends ChangeNotifier
         WidgetSyncRepository, StationStatsRepository, AcnRepository,
         AprsIsRepository, K10TxRepository, HrAlarmRepository,
         SportRankRepository, BeaconRepository, StationDetailRepository,
-        PacketTxRepository, TickerRepository, LinkSourceRepository {
+        PacketTxRepository, TickerRepository, LinkSourceRepository,
+        RigRepository, RfRelayRepository, IgateRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1735,6 +1739,7 @@ class AppState extends ChangeNotifier
   @override
   bool advChannels = false;
 
+  @override
   void setAdvChannels(bool v) {
     if (advChannels == v) return;
     advChannels = v;
@@ -1757,21 +1762,28 @@ class AppState extends ChangeNotifier
   @override
   bool igateTwoWay = false;
 
+  @override
   bool igateAllowOwn = false;
 
+  @override
   int igateOwnDropped = 0;
 
+  @override
   String igateLastRfReject = '';
 
+  @override
   int igateRfSeen = 0;
 
   final Set<String> _gatedWaypoints = <String>{};
 
 
+  @override
   int igateGated = 0;
 
+  @override
   int igateToRf = 0;
 
+  @override
   int igateDupDropped = 0;
 
   final GateDedupe _igateDedupe = GateDedupe();
@@ -1817,18 +1829,22 @@ class AppState extends ChangeNotifier
   @override
   bool get icomLanOn => audioOn && audio.config.source == AudioSource.icomLan;
 
+  @override
   bool get audioDeviceOn => audioOn && audio.config.source == AudioSource.device;
 
   @override
   bool get isIcomLanTx =>
       posTxHas(srcAudio) && audio.config.source == AudioSource.icomLan;
 
+  @override
   bool get isIcomLanTxMsg =>
       dataSourceMsg == srcAudio && audio.config.source == AudioSource.icomLan;
 
+  @override
   bool get isAudioDeviceTx =>
       posTxHas(srcAudio) && audio.config.source == AudioSource.device;
 
+  @override
   bool get isAudioDeviceTxMsg =>
       dataSourceMsg == srcAudio && audio.config.source == AudioSource.device;
 
@@ -2156,14 +2172,21 @@ class AppState extends ChangeNotifier
       !versionBlocked &&
       hasConsent(ConsentScope.rf);
 
+  @override
   bool rfDigipeater = false;
+  @override
   int rfWideLimit = 1;
   String? _rfRelaySource;
   bool _k10AutoRfAck = false;
+  @override
   bool rfFeedbackEnabled = false;
+  @override
   Set<String> rfForwardCalls = {};
+  @override
   RfStatus rfFeedback = RfStatus.idle;
+  @override
   RfStatus rfMessageFeedback = RfStatus.idle;
+  @override
   RfStatus rfRelayStatus = RfStatus.idle;
   String? _rfFeedbackGate;
   int _rfEpoch = 0;
@@ -2179,6 +2202,12 @@ class AppState extends ChangeNotifier
       _rfStatusText(s, rfMessageFeedback, _rfAckPeer);
   String rfRelayStatusText(AppLocalizations s) =>
       _rfStatusText(s, rfRelayStatus);
+
+  @override
+  String? get rfFeedbackPeer => _rfFeedbackGate;
+
+  @override
+  String? get rfAckPeer => _rfAckPeer;
 
   static String _rfStatusText(AppLocalizations s, RfStatus status,
       [String? peer]) {
@@ -2216,9 +2245,13 @@ class AppState extends ChangeNotifier
     }
   }
   final Map<String, DateTime> _lastRfRelay = {};
+  @override
   int get pendingK10AckCount => k10.aprsSettings.pendingAckCount;
+  @override
   int get pendingK10TxCount => k10.aprsSettings.pendingTxCount;
+  @override
   final Map<String, int> rfRelayCounts = {};
+  @override
   String rfRelayLastDecision = '';
 
   void _recordRfRelay(String reason) {
@@ -2242,12 +2275,14 @@ class AppState extends ChangeNotifier
   String? _rfAckPeer, _rfAckId;
   DateTime? _rfAckAt;
 
+  @override
   bool get rfAutoAck => switch (rfRelaySource) {
     srcTnc => tnc.config.autoAck,
     srcAudio => audio.config.autoAck,
     _ => _k10AutoRfAck,
   };
 
+  @override
   void setRfRelaySource(String source) {
     if (!const [srcTnc, srcAudio, srcK10].contains(source) || _rfRelaySource == source) return;
     _clearRfSession();
@@ -2256,6 +2291,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setRfOptions({bool? digi, bool? ack, bool? feedback,
       Set<String>? calls, int? wideLimit}) {
     _rfRelaySource ??= rfRelaySource;
@@ -2385,6 +2421,7 @@ class AppState extends ChangeNotifier
     if (k10.aprsSettings.txUncertain) out.add(K10RfBlocker.uncertain);
     return out;
   }
+  @override
   bool get rfRelayReady => _rfSourceReady(rfRelaySource) &&
       hasConsent(ConsentScope.igate) &&
       (rfRelaySource != srcK10 || _k10ForwardArmed);
@@ -2652,6 +2689,7 @@ class AppState extends ChangeNotifier
   @override
   K10WorkMode get k10WorkMode => _k10WorkMode;
   bool _k10GlobalTxArmed = false;
+  @override
   bool get k10GlobalTxReady => _k10GlobalTxArmed && _k10RfReady;
   @override
   bool get k10ScheduledByApp => _k10GlobalTxArmed &&
@@ -2984,8 +3022,10 @@ class AppState extends ChangeNotifier
     }());
   }
 
+  @override
   bool get multiSource => enabledSources.length > 1;
 
+  @override
   bool isUp(String src) => _linkUp[src] == true;
 
   @override
@@ -3049,6 +3089,7 @@ class AppState extends ChangeNotifier
       _igateIsVerified && !passcodeInvalid &&
       hasConsent(ConsentScope.igate) && hasConsent(ConsentScope.rf);
 
+  @override
   String get igateIdleReason {
     if (!igateEnabled) return '';
     if (igateActive) {
@@ -3194,6 +3235,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   Future<void> toggleIcomLan(bool on) async {
     if (on) {
       final wasOther = audio.config.source != AudioSource.icomLan;
@@ -3216,6 +3258,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   Future<void> toggleAudioDevice(bool on) async {
     if (on) {
       final wasOther = audio.config.source != AudioSource.device;
@@ -3238,6 +3281,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   Future<void> setTxIcomLan({bool forMsg = false}) async {
     final wasOther = audio.config.source != AudioSource.icomLan;
     audio.config.source = AudioSource.icomLan;
@@ -3259,6 +3303,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   Future<void> setTxAudioDevice({bool forMsg = false}) async {
     final wasOther = audio.config.source != AudioSource.device;
     audio.config.source = AudioSource.device;
@@ -4949,6 +4994,7 @@ class AppState extends ChangeNotifier
   @override
   bool get acnConnected => isUp(srcAcn);
 
+  @override
   int acnRx = 0;
   bool _acnConnecting = false;
   int _acnAttempt = 0;
@@ -4968,40 +5014,62 @@ class AppState extends ChangeNotifier
   String? acnLogin;
 
   final RigLink rigLink = createRigLink();
+  @override
   bool rigOn = false;
+  @override
   String rigHost = '';
+  @override
   int rigPort = 0;
+  @override
   bool rigConnected = false;
+  @override
   bool rigBusy = false;
+  @override
   String rigError = '';
+  @override
   String rigInfo = '';
+  @override
   int? rigFreqHz;
+  @override
   String rigMode = '';
   bool rigPtt = false;
 
+  @override
   final RigDaemon rigDaemon = createRigDaemon();
+  @override
   bool rigLocalOn = false;
 
+  @override
   bool rigReuseExisting = true;
 
+  @override
   int rigLocalModel = 0;
 
+  @override
   String rigLocalDevice = '';
 
+  @override
   int rigLocalBaud = 0;
 
+  @override
   String rigLocalPttType = 'RIG';
 
+  @override
   int rigLocalPort = 0;
 
+  @override
   bool rigDaemonBusy = false;
 
+  @override
   RigDaemonError rigDaemonError = RigDaemonError.none;
 
+  @override
   bool rigKeyTx = true;
 
+  @override
   int rigTxFreqHz = 0;
 
+  @override
   String rigTxMode = '';
 
   int? _rigPreTxFreq;
@@ -6578,11 +6646,13 @@ class AppState extends ChangeNotifier
     return true;
   }
 
+  @override
   int igateBlocked = 0;
   int _packetsGatedLog = 0;
 
   int _igateRejectLog = 0;
 
+  @override
   String igateLastReject = '';
 
   void _gateIsToRf(String line) {
@@ -6596,6 +6666,7 @@ class AppState extends ChangeNotifier
     _gatePacket(line, source);
   }
 
+  @override
   void setIgateEnabled(bool v) {
     if (v && !ensureIgateConsent(() => setIgateEnabled(true))) return;
     igateEnabled = v;
@@ -6628,6 +6699,7 @@ class AppState extends ChangeNotifier
     _refreshFilter();
   }
 
+  @override
   void setIgateTwoWay(bool v) {
     if (v && !ensureIgateConsent(() => setIgateTwoWay(true))) return;
     igateTwoWay = v;
@@ -6641,6 +6713,7 @@ class AppState extends ChangeNotifier
     _refreshFilter();
   }
 
+  @override
   void setIgateAllowOwn(bool v) {
     if (igateAllowOwn == v) return;
     igateAllowOwn = v;
@@ -6656,6 +6729,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   void resetIgateStats() {
     igateGated = 0;
     igateToRf = 0;
@@ -7036,7 +7110,7 @@ class AppState extends ChangeNotifier
   }
 
 
-  static const int kRigDefaultPort = 4532;
+  static const int kRigDefaultPort = rigDefaultPort;
 
   int get rigListenPort => rigLocalPort > 0 ? rigLocalPort : kRigDefaultPort;
 
@@ -7044,12 +7118,14 @@ class AppState extends ChangeNotifier
 
   int get rigEffPort => rigLocalOn ? rigListenPort : rigPort;
 
+  @override
   String get rigAddr {
     final h = rigEffHost;
     final port = rigEffPort;
     return h.isEmpty || port <= 0 ? '' : '$h:$port';
   }
 
+  @override
   void setRigHost(String v) {
     final t = v.trim();
     if (rigHost == t) return;
@@ -7058,6 +7134,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setRigPort(int v) {
     if (rigPort == v) return;
     rigPort = v;
@@ -7065,6 +7142,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setRigLocalModel(int v) {
     final n = v < 0 ? 0 : v;
     if (rigLocalModel == n) return;
@@ -7074,6 +7152,7 @@ class AppState extends ChangeNotifier
     _maybeStartRigDaemon();
   }
 
+  @override
   void setRigLocalDevice(String v) {
     final t = v.trim();
     if (rigLocalDevice == t) return;
@@ -7083,6 +7162,7 @@ class AppState extends ChangeNotifier
     _maybeStartRigDaemon();
   }
 
+  @override
   void setRigLocalBaud(int v) {
     final n = v < 0 ? 0 : v;
     if (rigLocalBaud == n) return;
@@ -7091,6 +7171,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setRigLocalPttType(String v) {
     final t = v.trim().toUpperCase();
     if (rigLocalPttType == t) return;
@@ -7099,6 +7180,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setRigLocalPort(int v) {
     final n = v > 65535 ? 0 : (v < 0 ? 0 : v);
     if (rigLocalPort == n) return;
@@ -7116,6 +7198,7 @@ class AppState extends ChangeNotifier
     unawaited(startRigDaemon(connect: rigOn));
   }
 
+  @override
   Future<void> setRigLocalOn(bool v) async {
     if (rigLocalOn == v) return;
     rigLocalOn = v;
@@ -7132,6 +7215,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   Future<bool> startRigDaemon({bool connect = true}) async {
     if (kIsWeb || _disposed) return false;
     if (rigDaemon.running) return true;
@@ -7172,6 +7256,7 @@ class AppState extends ChangeNotifier
     return ok;
   }
 
+  @override
   Future<void> stopRigDaemon() async {
     rigDaemonBusy = true;
     _notify();
@@ -7181,6 +7266,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   Future<void> setRigReuseExisting(bool v) async {
     if (rigReuseExisting == v) return;
     rigReuseExisting = v;
@@ -7196,6 +7282,7 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   Future<void> setRigOn(bool v) async {
     if (rigOn == v) return;
     rigOn = v;
@@ -7209,6 +7296,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   Future<void> reconnectRig() async {
     _dropRig('');
     if (!rigOn) return;
@@ -7274,24 +7362,28 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   Future<void> rigSetFreq(int hz) async {
     final ok = await rigLink.setFreq(hz);
     if (ok) rigFreqHz = hz;
     _notify();
   }
 
+  @override
   Future<void> rigSetMode(String mode) async {
     final ok = await rigLink.setMode(mode);
     if (ok) rigMode = mode;
     _notify();
   }
 
+  @override
   Future<void> rigSetPtt(bool on) async {
     final ok = await rigLink.setPtt(on);
     rigPtt = ok && on;
     _notify();
   }
 
+  @override
   void setRigKeyTx(bool v) {
     if (rigKeyTx == v) return;
     rigKeyTx = v;
@@ -7299,6 +7391,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setRigTxFreq(int hz) {
     final v = hz < 0 ? 0 : hz;
     if (rigTxFreqHz == v) return;
@@ -7307,6 +7400,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setRigTxMode(String mode) {
     final v = mode.trim().toUpperCase();
     if (rigTxMode == v) return;
@@ -8557,6 +8651,7 @@ class AppState extends ChangeNotifier
   void removeContact(String call) => messagingCoordinator.removeContact(call);
 
 
+  @override
   List<Station> get myOtherSsidStations {
     final me = myFullCall.toUpperCase();
     final base = _baseCall(me);
@@ -8569,6 +8664,7 @@ class AppState extends ChangeNotifier
     return list.length > 12 ? list.sublist(0, 12) : list;
   }
 
+  @override
   bool sendSsidCommand(String call, SsidCmd cmd) =>
       messagingCoordinator.sendSsidCommand(call, cmd);
 

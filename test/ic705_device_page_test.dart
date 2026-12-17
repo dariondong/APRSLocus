@@ -24,6 +24,15 @@ class FakeIc705DeviceRepository extends ChangeNotifier
   }
 
   @override
+  bool get isIcomLanTxMsg => false;
+
+  @override
+  Future<void> toggleIcomLan(bool on) async {}
+
+  @override
+  Future<void> setTxIcomLan({bool forMsg = false}) async {}
+
+  @override
   Future<void> toggleSource(String src, bool on) async {}
 
   @override

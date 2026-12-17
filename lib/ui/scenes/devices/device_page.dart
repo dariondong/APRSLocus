@@ -1,41 +1,81 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/rf_relay_controller.dart';
+import '../../../domain/repositories/acn_repository.dart';
+import '../../../domain/repositories/aprs_is_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
+import '../../../domain/repositories/igate_repository.dart';
+import '../../../domain/repositories/k10_tx_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/log_repository.dart';
+import '../../../domain/repositories/rf_relay_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
 import '../../../model/device/audio_config.dart';
+import '../../../data/platform/platform_caps.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/link_test_card.dart';
+import '../../widgets/settings_widgets.dart';
 import 'audio_page.dart';
 import 'box_device_page.dart';
+import 'device_overview_view_model.dart';
 import 'ext_gps_device_page.dart';
 import 'garmin_page.dart';
 import 'hr_page.dart';
 import 'ic705_device_page.dart';
 import 'k10_device_page.dart';
-import '../../widgets/link_test_card.dart';
 import 'pkwdwpl_device_page.dart';
-import '../../../data/platform/platform_caps.dart';
-
-import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
-import '../../theme/theme.dart';
+import 'rf_status_text.dart';
 import 'tnc_device_page.dart';
 import 'tnc_page.dart';
-import '../../widgets/common_widgets.dart';
-import '../../../domain/radio/rf_relay_controller.dart';
 
-class DeviceOverviewPage extends StatefulWidget {
-  final AppState state;
+class DeviceOverviewPage extends StatelessWidget {
   final String? initialSection;
-  const DeviceOverviewPage({super.key, required this.state, this.initialSection});
+  final DeviceOverviewViewModel? viewModel;
+
+  const DeviceOverviewPage({super.key, this.initialSection, this.viewModel});
 
   @override
-  State<DeviceOverviewPage> createState() => _DeviceOverviewPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<DeviceOverviewViewModel>.value(
+        value: vm,
+        child: _DeviceOverviewView(initialSection: initialSection),
+      );
+    }
+    return ChangeNotifierProvider<DeviceOverviewViewModel>(
+      create: (ctx) => DeviceOverviewViewModel(
+        rfRelay: ctx.read<RfRelayRepository>(),
+        igate: ctx.read<IgateRepository>(),
+        linkSource: ctx.read<LinkSourceRepository>(),
+        links: ctx.read<DeviceLinksRepository>(),
+        aprsIs: ctx.read<AprsIsRepository>(),
+        acn: ctx.read<AcnRepository>(),
+        k10Tx: ctx.read<K10TxRepository>(),
+        log: ctx.read<LogRepository>(),
+        stats: ctx.read<StationStatsRepository>(),
+      ),
+      child: _DeviceOverviewView(initialSection: initialSection),
+    );
+  }
 }
 
-class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
+class _DeviceOverviewView extends StatefulWidget {
+  final String? initialSection;
+  const _DeviceOverviewView({this.initialSection});
+
+  @override
+  State<_DeviceOverviewView> createState() => _DeviceOverviewViewState();
+}
+
+class _DeviceOverviewViewState extends State<_DeviceOverviewView> {
   bool _testOpen = false;
   bool _logOpen = false;
   bool _relayOpen = false;
-
-  AppState get state => widget.state;
 
   @override
   void didChangeDependencies() {
@@ -45,71 +85,73 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final s = S.of(context);
+    final vm = context.read<DeviceOverviewViewModel>();
     return SettingsStateBuilder(
-      state: state,
-      builder: (context) => SettingsPageShell(
-        guideId: 'device',
-        title: s.deviceOverviewTitle,
-        icon: Icons.devices_other_rounded,
-        color: C.indigo,
-        initialSection: widget.initialSection,
-        sections: [
-          s.igateTitle,
-          s.rfRelayTitle,
-          s.deviceCurrentLink,
-          s.deviceEntries,
-          s.diagTitle,
-          s.deviceLogTitle,
-        ],
-        body: Column(children: [
-          DataSourceCard(
-            state: state,
-            extra: s.dataSourceSwitchHint,
-          ),
-          const SizedBox(height: 16),
-          _igateCard(context, s),
-          const SizedBox(height: 16),
-          _rfCard(s),
-          const SizedBox(height: 16),
-          _linksCard(context, s),
-          const SizedBox(height: 16),
-          _entriesCard(context, s),
-          const SizedBox(height: 16),
-          SettingsFold(
-            title: s.diagTitle,
-            subtitle: s.diagSubtitle,
-            icon: Icons.health_and_safety_rounded,
-            color: C.cyan,
-            open: _testOpen,
-            onToggle: () => setState(() => _testOpen = !_testOpen),
-            children: [
-              LinkTestCard(
-                source: state.audioOn && !state.tncOn
-                    ? LinkTestSource.audio
-                    : LinkTestSource.tnc,
-                showHeader: false,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          SettingsFold(
-            title: s.deviceLogTitle,
-            subtitle: s.deviceLogDesc,
-            icon: Icons.receipt_long_rounded,
-            color: C.slate,
-            open: _logOpen,
-            onToggle: () => setState(() => _logOpen = !_logOpen),
-            children: [_logBody(context, s)],
-          ),
-          const SizedBox(height: 24),
-        ]),
-      ),
+      state: vm,
+      builder: (context) {
+        final s = S.of(context);
+        return SettingsPageShell(
+          guideId: 'device',
+          title: s.deviceOverviewTitle,
+          icon: Icons.devices_other_rounded,
+          color: C.indigo,
+          initialSection: widget.initialSection,
+          sections: [
+            s.igateTitle,
+            s.rfRelayTitle,
+            s.deviceCurrentLink,
+            s.deviceEntries,
+            s.diagTitle,
+            s.deviceLogTitle,
+          ],
+          body: Column(children: [
+            DataSourceCard(
+              extra: s.dataSourceSwitchHint,
+            ),
+            const SizedBox(height: 16),
+            _igateCard(context, s, vm),
+            const SizedBox(height: 16),
+            _rfCard(context, s, vm),
+            const SizedBox(height: 16),
+            _linksCard(context, s, vm.state),
+            const SizedBox(height: 16),
+            _entriesCard(context, s, vm.state),
+            const SizedBox(height: 16),
+            SettingsFold(
+              title: s.diagTitle,
+              subtitle: s.diagSubtitle,
+              icon: Icons.health_and_safety_rounded,
+              color: C.cyan,
+              open: _testOpen,
+              onToggle: () => setState(() => _testOpen = !_testOpen),
+              children: [
+                LinkTestCard(
+                  source: vm.state.audioOn && !vm.state.tncOn
+                      ? LinkTestSource.audio
+                      : LinkTestSource.tnc,
+                  showHeader: false,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SettingsFold(
+              title: s.deviceLogTitle,
+              subtitle: s.deviceLogDesc,
+              icon: Icons.receipt_long_rounded,
+              color: C.slate,
+              open: _logOpen,
+              onToggle: () => setState(() => _logOpen = !_logOpen),
+              children: [_logBody(context, s, vm.state)],
+            ),
+            const SizedBox(height: 24),
+          ]),
+        );
+      },
     );
   }
 
-  String _igateIdleText(S s) {
-    switch (state.igateIdleReason) {
+  String _igateIdleText(S s, DeviceOverviewState st) {
+    switch (st.igateIdleReason) {
       case 'no-rf-source':
         return s.igateNeedRf;
       case 'rf-down':
@@ -127,7 +169,8 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     }
   }
 
-  Widget _igateCard(BuildContext context, S s) {
+  Widget _igateCard(BuildContext context, S s, DeviceOverviewViewModel vm) {
+    final st = vm.state;
     return SettingsSectionCard(
       title: s.igateTitle,
       subtitle: s.igateSubtitle,
@@ -136,57 +179,57 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
       children: [
         SettingsSwitch(
           s.igateEnable,
-          value: state.igateEnabled,
+          value: st.igateEnabled,
           color: C.purple,
-          onChanged: state.setIgateEnabled,
+          onChanged: vm.setIgateEnabled,
         ),
-        if (_igateIdleText(s).isNotEmpty)
-          SettingsHint(_igateIdleText(s), color: C.orange),
-        if (state.igateEnabled && state.igateLastRfReject.isNotEmpty)
-          SettingsHint('RF → IS: ${state.igateLastRfReject}', color: C.orange),
-        if (state.igateTwoWay && state.igateLastReject.isNotEmpty)
-          SettingsHint('IS → RF: ${state.igateLastReject}', color: C.orange),
-        if (state.igateEnabled) ...[
+        if (_igateIdleText(s, st).isNotEmpty)
+          SettingsHint(_igateIdleText(s, st), color: C.orange),
+        if (st.igateEnabled && st.igateLastRfReject.isNotEmpty)
+          SettingsHint('RF → IS: ${st.igateLastRfReject}', color: C.orange),
+        if (st.igateTwoWay && st.igateLastReject.isNotEmpty)
+          SettingsHint('IS → RF: ${st.igateLastReject}', color: C.orange),
+        if (st.igateEnabled) ...[
           SettingsSwitch(
             s.igateTwoWay,
-            value: state.igateTwoWay,
+            value: st.igateTwoWay,
             color: C.orange,
-            onChanged: state.setIgateTwoWay,
+            onChanged: vm.setIgateTwoWay,
           ),
           SettingsHint(s.igateTwoWayHint, color: C.orange),
           SettingsSwitch(
             s.igateAllowOwn,
-            value: state.igateAllowOwn,
+            value: st.igateAllowOwn,
             color: C.purple,
-            onChanged: state.setIgateAllowOwn,
+            onChanged: vm.setIgateAllowOwn,
           ),
           SettingsHint(s.igateAllowOwnHint),
-          if (state.igateActive && state.igateRfSeen == 0)
+          if (st.igateActive && st.igateRfSeen == 0)
             SettingsHint(s.igateNoRfTraffic, color: C.orange),
           SettingsRow2(
             s.igateStatRfSeen,
-            '${state.igateRfSeen}',
-            valueColor: state.igateRfSeen > 0 ? C.green : C.grey,
+            '${st.igateRfSeen}',
+            valueColor: st.igateRfSeen > 0 ? C.green : C.grey,
           ),
-          SettingsRow2(s.igateStatToIs, '${state.igateGated}',
-              valueColor: state.igateGated > 0 ? C.green : C.grey),
+          SettingsRow2(s.igateStatToIs, '${st.igateGated}',
+              valueColor: st.igateGated > 0 ? C.green : C.grey),
           SettingsRow2(
             s.igateStatToRf,
-            '${state.igateToRf}',
-            valueColor: state.igateToRf > 0 ? C.green : C.grey,
+            '${st.igateToRf}',
+            valueColor: st.igateToRf > 0 ? C.green : C.grey,
           ),
-          SettingsRow2(s.igateStatDup, '${state.igateDupDropped}'),
-          SettingsRow2(s.igateStatBlocked, '${state.igateBlocked}'),
+          SettingsRow2(s.igateStatDup, '${st.igateDupDropped}'),
+          SettingsRow2(s.igateStatBlocked, '${st.igateBlocked}'),
           SettingsRow2(
             s.igateStatOwn,
-            '${state.igateOwnDropped}',
-            valueColor: state.igateOwnDropped > 0 ? C.orange : C.grey,
+            '${st.igateOwnDropped}',
+            valueColor: st.igateOwnDropped > 0 ? C.orange : C.grey,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
             child: Row(children: [
               TextButton.icon(
-                onPressed: state.resetIgateStats,
+                onPressed: vm.resetIgateStats,
                 icon: const Icon(Icons.restart_alt_rounded, size: 15),
                 label: Text(s.igateResetStats, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.grey),
@@ -198,66 +241,68 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     );
   }
 
-  Widget _linksCard(BuildContext context, S s) {
+  Widget _linksCard(BuildContext context, S s, DeviceOverviewState st) {
     final rows = <Widget>[];
     for (final src in [
-      AppState.srcAprsIs,
-      AppState.srcAcn,
-      AppState.srcTnc,
-      AppState.srcK10,
-      AppState.srcAudio,
-      AppState.srcPkwdwpl,
-      AppState.srcNmeaGps,
+      DeviceSources.aprsIs,
+      DeviceSources.acn,
+      DeviceSources.tnc,
+      DeviceSources.k10,
+      DeviceSources.audio,
+      DeviceSources.pkwdwpl,
+      DeviceSources.nmeaGps,
     ]) {
-      if (src == AppState.srcK10) {
-        if (!state.k10On && !state.k10.connected) continue;
-      } else if (!state.enabledSources.contains(src)) {
+      if (src == DeviceSources.k10) {
+        if (!st.k10On && !st.k10Connected) continue;
+      } else if (!st.enabledSources.contains(src)) {
         continue;
       }
-      final up = state.isUp(src);
-      final isTx = state.posTxHas(src) || state.dataSourceMsg == src;
-      final isIcom = src == AppState.srcAudio &&
-          state.audio.config.source == AudioSource.icomLan;
-      final radioModel = state.audio.config.icomLan.model;
+      final up = st.upSources.contains(src);
+      final isTx = st.txSources.contains(src);
+      final isIcom = src == DeviceSources.audio &&
+          st.audioConfigSource == AudioSource.icomLan;
+      final radioModel = st.icomLanModelId;
       final name = switch (src) {
-        AppState.srcAprsIs => s.dataSourceAprsIs,
-        AppState.srcAcn => s.acnCardTitle,
-        AppState.srcTnc => s.dataSourceTnc,
-        AppState.srcK10 => s.k10DeviceTitle,
-        AppState.srcAudio =>
-          isIcom ? 'WLAN 电台（${radioModel.id}）' : s.dataSourceAudio,
-        AppState.srcPkwdwpl => s.dataSourcePkwdwpl,
+        DeviceSources.aprsIs => s.dataSourceAprsIs,
+        DeviceSources.acn => s.acnCardTitle,
+        DeviceSources.tnc => s.dataSourceTnc,
+        DeviceSources.k10 => s.k10DeviceTitle,
+        DeviceSources.audio =>
+          isIcom ? 'WLAN 电台（$radioModel）' : s.dataSourceAudio,
+        DeviceSources.pkwdwpl => s.dataSourcePkwdwpl,
         _ => s.dataSourceNmeaGps,
       };
       final detail = switch (src) {
-        AppState.srcAprsIs => '${state.aprs.server}:${state.aprs.port}',
-        AppState.srcAcn => '${state.acnServer}:${state.acnPort}',
-        AppState.srcTnc => state.tnc.device?.label ?? s.tncNotBound,
-        AppState.srcK10 => state.k10.device?.label ?? s.tncNotBound,
-        AppState.srcPkwdwpl =>
-          state.pkwdwpl.device?.label ?? s.tncNotBound,
-        AppState.srcNmeaGps =>
-          state.nmeaGps.device?.label ?? s.tncNotBound,
+        DeviceSources.aprsIs => '${st.aprsServer}:${st.aprsPort}',
+        DeviceSources.acn => '${st.acnServer}:${st.acnPort}',
+        DeviceSources.tnc => st.tncDeviceLabel ?? s.tncNotBound,
+        DeviceSources.k10 => st.k10DeviceLabel ?? s.tncNotBound,
+        DeviceSources.pkwdwpl =>
+          st.pkwdwplDeviceLabel ?? s.tncNotBound,
+        DeviceSources.nmeaGps =>
+          st.nmeaGpsDeviceLabel ?? s.tncNotBound,
         _ => isIcom
-            ? (state.audio.config.icomLan.host.isNotEmpty
-                ? '${radioModel.displayName} · ${state.audio.config.icomLan.host}:${state.audio.config.icomLan.controlPort}'
-                : 'WLAN 电台（${radioModel.id}）')
-            : '${state.audio.config.afsk.sampleRate} Hz · ${state.audio.backendName}',
+            ? (st.icomLanHost.isNotEmpty
+                ? '${st.icomLanModelName} · ${st.icomLanHost}:${st.icomLanControlPort}'
+                : 'WLAN 电台（$radioModel）')
+            : '${st.audioSampleRate} Hz · ${st.audioBackendName}',
       };
       final stats = switch (src) {
-        AppState.srcAprsIs => s.notifRx('${state.packetsRx}'),
-        AppState.srcAcn => s.notifRx('${state.acnRx}'),
-        AppState.srcTnc => s.tncStats(
-            '${state.tnc.rxFrames}', '${state.tnc.txFrames}'),
-        AppState.srcK10 => '${s.k10Frames} ${state.k10.rxFrames}',
-        AppState.srcPkwdwpl => s.pkwdwplStats('${state.pkwdwpl.rxFrames}'),
-        AppState.srcNmeaGps => s.extGpsStats('${state.nmeaGps.fixes}'),
+        DeviceSources.aprsIs => s.notifRx('${st.aprsPacketsRx}'),
+        DeviceSources.acn => s.notifRx('${st.acnRx}'),
+        DeviceSources.tnc => s.tncStats(
+            '${st.tncRxFrames}', '${st.tncTxFrames}'),
+        DeviceSources.k10 => '${s.k10Frames} ${st.k10RxFrames}',
+        DeviceSources.pkwdwpl => s.pkwdwplStats('${st.pkwdwplRxFrames}'),
+        DeviceSources.nmeaGps => s.extGpsStats('${st.nmeaGpsFixes}'),
         _ => s.tncStats(
-            '${state.audio.rxFrames}', '${state.audio.txFrames}'),
+            '${st.audioRxFrames}', '${st.audioTxFrames}'),
       };
-      final badge = (src == AppState.srcPkwdwpl ||
-              src == AppState.srcNmeaGps ||
-              (src == AppState.srcK10 && !state.k10GlobalTxReady && !state.k10ForwardArmed))
+      final badge = (src == DeviceSources.pkwdwpl ||
+              src == DeviceSources.nmeaGps ||
+              (src == DeviceSources.k10 &&
+                  !st.k10GlobalTxReady &&
+                  !st.k10ForwardArmed))
           ? ' · ${s.pkwdwplRxOnly}'
           : (isTx ? ' · ${s.dataSourceTxBadge}' : '');
       rows.add(SettingsRow2(
@@ -266,11 +311,11 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
         valueColor: up ? C.green : C.slate,
       ));
     }
-    if (state.usingRf) {
+    if (st.usingRf) {
       rows.add(SettingsRow2(
         s.kissRfBeacon,
-        state.rfBeaconEnabled ? s.tncSwitchOn : s.tncSwitchOff,
-        valueColor: state.rfBeaconEnabled ? C.green : C.grey,
+        st.rfBeaconEnabled ? s.tncSwitchOn : s.tncSwitchOff,
+        valueColor: st.rfBeaconEnabled ? C.green : C.grey,
       ));
     }
     return SettingsSectionCard(
@@ -281,101 +326,109 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     );
   }
 
-  Widget _rfCard(S s) => SettingsFold(
-    title: s.rfRelayTitle,
-    icon: Icons.cell_tower_rounded,
-    color: C.cyan,
-    open: _relayOpen,
-    onToggle: () => setState(() => _relayOpen = !_relayOpen),
-    children: [
-      SettingsHint(s.rfRelayHint),
-      if (!state.rfRelayReady) SettingsHint(s.igateRfDown, color: C.orange),
-      if (state.rfRelaySource == AppState.srcK10) SettingsHint(s.rfK10Hint),
-      SettingsChoice<String>(
-        s.txChannel,
-        value: state.rfRelaySource,
-        options: const [AppState.srcTnc, AppState.srcAudio, AppState.srcK10],
-        labelOf: (source) => switch (source) {
-          AppState.srcTnc => s.dataSourceTnc,
-          AppState.srcAudio => s.dataSourceAudio,
-          _ => s.k10DeviceTitle,
-        },
-        onChanged: state.setRfRelaySource,
-      ),
-      SettingsSwitch(s.k10RfDigi, value: state.rfDigipeater,
-          onChanged: (enabled) async {
-        if (enabled) {
-          final ok = await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => AlertDialog(
-              title: Text(s.rfDigiConfirmTitle),
-              content: Text(s.rfDigiConfirmBody),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(s.cancel),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: Text(s.confirm),
-                ),
-              ],
-            ),
-          );
-          if (ok != true || !mounted) return;
-        }
-        state.setRfOptions(digi: enabled);
-      }),
-      if (state.rfDigipeater) ...[
-        SettingsChoice<int>(s.k10RfWideLimit,
-          value: state.rfWideLimit,
-          options: const [1, 2, 3, 4, 5, 6, 7],
-          labelOf: (limit) => limit == 1 ? 'WIDE1-1' : 'WIDE1–WIDE$limit',
-          onChanged: (limit) => state.setRfOptions(wideLimit: limit)),
-        SettingsHint(s.k10RfWideHint),
-      ],
-      SettingsHint(s.igateTwoWayHint),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: TextFormField(
-          key: ValueKey(state.rfRelaySource),
-          initialValue: state.rfForwardCalls.join(', '),
-          textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(
-            labelText: s.k10RfAllowlist,
-            hintText: s.rfForwardCallsHint,
-          ),
-          onFieldSubmitted: (value) => state.setRfOptions(calls: value
-              .toUpperCase()
-              .split(',')
-              .map((call) => call.trim())
-              .where(RfRelay.validCall)
-              .toSet()),
+  Widget _rfCard(BuildContext context, S s, DeviceOverviewViewModel vm) {
+    final st = vm.state;
+    return SettingsFold(
+      title: s.rfRelayTitle,
+      icon: Icons.cell_tower_rounded,
+      color: C.cyan,
+      open: _relayOpen,
+      onToggle: () => setState(() => _relayOpen = !_relayOpen),
+      children: [
+        SettingsHint(s.rfRelayHint),
+        if (!st.rfRelayReady) SettingsHint(s.igateRfDown, color: C.orange),
+        if (st.rfRelaySource == DeviceSources.k10) SettingsHint(s.rfK10Hint),
+        SettingsChoice<String>(
+          s.txChannel,
+          value: st.rfRelaySource,
+          options: const [
+            DeviceSources.tnc,
+            DeviceSources.audio,
+            DeviceSources.k10
+          ],
+          labelOf: (source) => switch (source) {
+            DeviceSources.tnc => s.dataSourceTnc,
+            DeviceSources.audio => s.dataSourceAudio,
+            _ => s.k10DeviceTitle,
+          },
+          onChanged: vm.setRfRelaySource,
         ),
-      ),
-      if (state.rfForwardCalls.isNotEmpty)
-        SettingsHint(state.rfForwardCalls.join(', ')),
-      SettingsSwitch(s.kissAutoAck, value: state.rfAutoAck,
-          onChanged: (enabled) => state.setRfOptions(ack: enabled)),
-      SettingsSwitch(s.k10RfBeaconFeedback, value: state.rfFeedbackEnabled,
-          onChanged: (enabled) => state.setRfOptions(feedback: enabled)),
-      if (state.rfFeedback != RfStatus.idle)
-        SettingsHint(state.rfFeedbackText(s)),
-      if (state.rfMessageFeedback != RfStatus.idle)
-        SettingsHint(state.rfMessageFeedbackText(s)),
-      if (state.rfRelayStatus != RfStatus.idle)
-        SettingsHint(state.rfRelayStatusText(s)),
-      if (state.rfRelaySource == AppState.srcK10)
-        SettingsHint('AX.25: ${state.k10.rxNativeFrames} · TNC2: ${state.k10.rxTextFrames} · 128B drop: ${state.k10.rxTruncatedFrames} · ACK queue: ${state.pendingK10AckCount} / TX queue: ${state.pendingK10TxCount}'),
-      if (state.rfRelayLastDecision.isNotEmpty)
-        SettingsHint('RF: ${state.rfRelayLastDecision}'),
-      if (state.rfRelayCounts.isNotEmpty)
-        SettingsHint(state.rfRelayCounts.entries
-            .map((e) => '${e.key}=${e.value}').join(' · ')),
-    ],
-  );
+        SettingsSwitch(s.k10RfDigi, value: st.rfDigipeater,
+            onChanged: (enabled) async {
+          if (enabled) {
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: Text(s.rfDigiConfirmTitle),
+                content: Text(s.rfDigiConfirmBody),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: Text(s.cancel),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: Text(s.confirm),
+                  ),
+                ],
+              ),
+            );
+            if (ok != true || !mounted) return;
+          }
+          vm.setRfOptions(digi: enabled);
+        }),
+        if (st.rfDigipeater) ...[
+          SettingsChoice<int>(s.k10RfWideLimit,
+            value: st.rfWideLimit,
+            options: const [1, 2, 3, 4, 5, 6, 7],
+            labelOf: (limit) => limit == 1 ? 'WIDE1-1' : 'WIDE1–WIDE$limit',
+            onChanged: (limit) => vm.setRfOptions(wideLimit: limit)),
+          SettingsHint(s.k10RfWideHint),
+        ],
+        SettingsHint(s.igateTwoWayHint),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: TextFormField(
+            key: ValueKey(st.rfRelaySource),
+            initialValue: st.rfForwardCalls.join(', '),
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              labelText: s.k10RfAllowlist,
+              hintText: s.rfForwardCallsHint,
+            ),
+            onFieldSubmitted: (value) => vm.setRfOptions(calls: value
+                .toUpperCase()
+                .split(',')
+                .map((call) => call.trim())
+                .where(RfRelay.validCall)
+                .toSet()),
+          ),
+        ),
+        if (st.rfForwardCalls.isNotEmpty)
+          SettingsHint(st.rfForwardCalls.join(', ')),
+        SettingsSwitch(s.kissAutoAck, value: st.rfAutoAck,
+            onChanged: (enabled) => vm.setRfOptions(ack: enabled)),
+        SettingsSwitch(s.k10RfBeaconFeedback, value: st.rfFeedbackEnabled,
+            onChanged: (enabled) => vm.setRfOptions(feedback: enabled)),
+        if (st.rfFeedback != RfStatus.idle)
+          SettingsHint(rfStatusText(s, st.rfFeedback, st.rfFeedbackPeer)),
+        if (st.rfMessageFeedback != RfStatus.idle)
+          SettingsHint(
+              rfStatusText(s, st.rfMessageFeedback, st.rfAckPeer)),
+        if (st.rfRelayStatus != RfStatus.idle)
+          SettingsHint(rfStatusText(s, st.rfRelayStatus)),
+        if (st.rfRelaySource == DeviceSources.k10)
+          SettingsHint('AX.25: ${st.k10RxNativeFrames} · TNC2: ${st.k10RxTextFrames} · 128B drop: ${st.k10RxTruncatedFrames} · ACK queue: ${st.pendingK10AckCount} / TX queue: ${st.pendingK10TxCount}'),
+        if (st.rfRelayLastDecision.isNotEmpty)
+          SettingsHint('RF: ${st.rfRelayLastDecision}'),
+        if (st.rfRelayCounts.isNotEmpty)
+          SettingsHint(st.rfRelayCounts.entries
+              .map((e) => '${e.key}=${e.value}').join(' · ')),
+      ],
+    );
+  }
 
-  Widget _entriesCard(BuildContext context, S s) {
+  Widget _entriesCard(BuildContext context, S s, DeviceOverviewState st) {
     return SettingsSectionCard(
       title: s.deviceEntries,
       icon: Icons.tune_rounded,
@@ -396,9 +449,9 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           icon: Icons.radio_rounded,
           color: C.orange,
           title: s.k10DeviceTitle,
-          desc: state.k10.connected
-              ? '${s.connected} · ${s.k10Frames} ${state.k10.rxFrames}'
-              : (state.k10On ? s.k10WaitingDesc : s.k10DeviceDesc),
+          desc: st.k10Connected
+              ? '${s.connected} · ${s.k10Frames} ${st.k10RxFrames}'
+              : (st.k10On ? s.k10WaitingDesc : s.k10DeviceDesc),
           page: const K10DevicePage(),
           disabled: !k10PlatformSupported,
           disabledReason: s.k10Unsupported,
@@ -408,13 +461,11 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           icon: Icons.wifi_tethering_rounded,
           color: C.cyan,
           title: s.icomLanTitle,
-          desc: state.audio.config.source == AudioSource.icomLan
+          desc: st.audioConfigSource == AudioSource.icomLan
               ? icomPhaseLabel(
                   s,
-                  state.audio.icomLanLink?.phaseLabel ??
-                      (state.audio.connected
-                          ? s.connected
-                          : s.disconnected))
+                  st.audioIcomLanPhaseLabel ??
+                      (st.audioConnected ? s.connected : s.disconnected))
               : s.icomTitleSubtitle,
           page: const Ic705DevicePage(),
         ),
@@ -451,9 +502,9 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           icon: Icons.developer_board_rounded,
           color: C.indigo,
           title: s.boxDeviceTitle,
-          desc: state.box.config.enabled
-              ? '${state.box.connected ? s.connected : s.disconnected}'
-                  '${state.box.connected ? ' · ${state.box.device?.name ?? ''}' : ''}'
+          desc: st.boxEnabled
+              ? '${st.boxConnected ? s.connected : s.disconnected}'
+                  '${st.boxConnected ? ' · ${st.boxDeviceName ?? ''}' : ''}'
               : s.boxDeviceDesc,
           page: const BoxDevicePage(),
         ),
@@ -541,18 +592,18 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
     );
   }
 
-  Widget _logBody(BuildContext context, S s) {
+  Widget _logBody(BuildContext context, S s, DeviceOverviewState st) {
     final sections = <(String, List<String>)>[];
-    if (state.aprsIsOn) {
+    if (st.aprsIsOn) {
       sections.add((
         s.dataSourceAprsIs,
-        state.logs.map((e) => '${e.source} ${e.message}').toList(),
+        st.appLogs,
       ));
     }
-    if (state.tncOn) sections.add((s.dataSourceTnc, state.tnc.logs));
-    if (state.audioOn) sections.add((s.dataSourceAudio, state.audio.logs));
-    if (state.pkwdwplOn) {
-      sections.add((s.dataSourcePkwdwpl, state.pkwdwpl.logs));
+    if (st.tncOn) sections.add((s.dataSourceTnc, st.tncLogs));
+    if (st.audioOn) sections.add((s.dataSourceAudio, st.audioLogs));
+    if (st.pkwdwplOn) {
+      sections.add((s.dataSourcePkwdwpl, st.pkwdwplLogs));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

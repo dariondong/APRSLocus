@@ -18,6 +18,16 @@ import 'package:aprslocus/data/radio/tnc/tnc_link.dart' show TncDevice;
 import 'package:aprslocus/domain/repositories/guide_repository.dart';
 import 'package:aprslocus/domain/repositories/link_test_repository.dart';
 import 'package:aprslocus/domain/repositories/k10_usage_repository.dart';
+import 'package:aprslocus/domain/repositories/acn_repository.dart';
+import 'package:aprslocus/domain/repositories/audio_device_repository.dart';
+import 'package:aprslocus/domain/repositories/device_links_repository.dart';
+import 'package:aprslocus/domain/repositories/health_repository.dart';
+import 'package:aprslocus/domain/repositories/ic705_device_repository.dart';
+import 'package:aprslocus/domain/repositories/k10_tx_repository.dart';
+import 'package:aprslocus/domain/repositories/link_source_repository.dart';
+import 'package:aprslocus/domain/repositories/location_repository.dart';
+import 'package:aprslocus/domain/repositories/rig_repository.dart';
+import 'package:aprslocus/ui/scenes/devices/device_overview_view_model.dart';
 import 'package:aprslocus/state.dart';
 import 'package:provider/provider.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
@@ -173,17 +183,41 @@ void main() {
 
   testWidgets('公共设备页提供折叠中继入口，并可选择所有射频适配器', (tester) async {
     final (state, _) = (await tester.runAsync(() => fresh()))!;
+    final vm = DeviceOverviewViewModel(
+      rfRelay: state,
+      igate: state,
+      linkSource: state,
+      links: state,
+      aprsIs: state,
+      acn: state,
+      k10Tx: state,
+      log: state.logStore,
+      stats: state,
+    );
+    addTearDown(vm.dispose);
     await tester.pumpWidget(
-      ListenableProvider<GuideRepository>.value(
-        value: state.guideRepository,
-        child: ListenableProvider<LinkTestRepository>.value(
-          value: state.linkTestRepository,
-          child: MaterialApp(
-            localizationsDelegates: S.localizationsDelegates,
-            supportedLocales: S.supportedLocales,
-            locale: const Locale('en'),
-            home: DeviceOverviewPage(state: state),
-          ),
+      MultiProvider(
+        providers: [
+          ListenableProvider<GuideRepository>.value(
+              value: state.guideRepository),
+          ListenableProvider<LinkTestRepository>.value(
+              value: state.linkTestRepository),
+          ListenableProvider<LinkSourceRepository>.value(value: state),
+          ListenableProvider<AcnRepository>.value(value: state),
+          ListenableProvider<DeviceLinksRepository>.value(value: state),
+          ListenableProvider<AudioDeviceRepository>.value(value: state),
+          ListenableProvider<Ic705DeviceRepository>.value(value: state),
+          ListenableProvider<K10TxRepository>.value(value: state),
+          ListenableProvider<HealthRepository>.value(value: state),
+          ListenableProvider<LocationRepository>.value(
+              value: state.locationRepository),
+          ListenableProvider<RigRepository>.value(value: state),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          locale: const Locale('en'),
+          home: DeviceOverviewPage(viewModel: vm),
         ),
       ),
     );

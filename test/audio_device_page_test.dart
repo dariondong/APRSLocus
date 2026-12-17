@@ -27,6 +27,21 @@ class FakeAudioDeviceRepository extends ChangeNotifier
   bool usingAudio = false;
 
   @override
+  bool audioDeviceOn = false;
+
+  @override
+  bool isAudioDeviceTx = false;
+
+  @override
+  bool isAudioDeviceTxMsg = false;
+
+  @override
+  Future<void> toggleAudioDevice(bool on) async {}
+
+  @override
+  Future<void> setTxAudioDevice({bool forMsg = false}) async {}
+
+  @override
   bool ensureRfConsent([VoidCallback? then]) => true;
 
   @override

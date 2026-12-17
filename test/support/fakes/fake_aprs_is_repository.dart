@@ -9,6 +9,8 @@ class FakeAprsIsRepository extends ChangeNotifier
   final List<String> forgotten = [];
   int cleared = 0;
 
+  void publish() => notifyListeners();
+
   @override
   final AprsConnector aprs = createAprs();
 

@@ -7,6 +7,11 @@ abstract class AudioDeviceRepository implements Listenable {
   String get myCall;
   String get dataSource;
   bool get usingAudio;
+  bool get audioDeviceOn;
+  bool get isAudioDeviceTx;
+  bool get isAudioDeviceTxMsg;
+  Future<void> toggleAudioDevice(bool on);
+  Future<void> setTxAudioDevice({bool forMsg = false});
   bool ensureRfConsent([VoidCallback? then]);
   void adoptDeviceLink(String src, bool up);
   void reloadUi();

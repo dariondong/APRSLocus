@@ -7,4 +7,12 @@ class DeviceSources {
   static const String nmeaGps = 'spp';
   static const String box = 'box';
   static const String acn = 'acn';
+  static const Set<String> txCapableSources = {
+    aprsIs,
+    acn,
+    tnc,
+    audio,
+    k10,
+  };
+  static bool canTransmit(String src) => txCapableSources.contains(src);
 }

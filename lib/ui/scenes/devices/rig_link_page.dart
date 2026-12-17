@@ -1,16 +1,38 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../../data/radio/rig/rig_daemon.dart';
-import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/radio/rig/rig_daemon_base.dart';
+import '../../../domain/repositories/rig_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'rig_link_view_model.dart';
 
 class RigLinkPage extends StatelessWidget {
-  final AppState state;
-  const RigLinkPage({super.key, required this.state});
+  final RigLinkViewModel? viewModel;
+
+  const RigLinkPage({super.key, this.viewModel});
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<RigLinkViewModel>.value(
+        value: vm,
+        child: const _RigLinkView(),
+      );
+    }
+    return ChangeNotifierProvider<RigLinkViewModel>(
+      create: (ctx) => RigLinkViewModel(rig: ctx.read<RigRepository>()),
+      child: const _RigLinkView(),
+    );
+  }
+}
+
+class _RigLinkView extends StatelessWidget {
+  const _RigLinkView();
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +43,7 @@ class RigLinkPage extends StatelessWidget {
       icon: Icons.tune_rounded,
       color: C.blue,
       body: Column(children: [
-        RigCards(state: state),
+        const RigCards(),
         const SizedBox(height: 24),
       ]),
     );
@@ -29,8 +51,7 @@ class RigLinkPage extends StatelessWidget {
 }
 
 class RigCards extends StatefulWidget {
-  final AppState state;
-  const RigCards({super.key, required this.state});
+  const RigCards({super.key});
 
   @override
   State<RigCards> createState() => _RigCardsState();
@@ -50,8 +71,6 @@ class _RigCardsState extends State<RigCards> {
   bool _showLog = false;
   bool _showAdvanced = false;
 
-  AppState get st => widget.state;
-
   static const _modes = <String>[
     'FM',
     'NFM',
@@ -67,6 +86,8 @@ class _RigCardsState extends State<RigCards> {
   @override
   void initState() {
     super.initState();
+    final vm = context.read<RigLinkViewModel>();
+    final st = vm.state;
     _host = TextEditingController(text: st.rigHost);
     _port = TextEditingController(text: st.rigPort > 0 ? '${st.rigPort}' : '');
     _freq = TextEditingController(
@@ -84,9 +105,7 @@ class _RigCardsState extends State<RigCards> {
         text: st.rigLocalBaud > 0 ? '${st.rigLocalBaud}' : '');
     _localPort = TextEditingController(
         text: st.rigLocalPort > 0 ? '${st.rigLocalPort}' : '');
-    unawaited(st.rigDaemon.locate().then((_) {
-      if (mounted) setState(() {});
-    }));
+    unawaited(vm.locateDaemon());
     if (_modes.contains(st.rigMode)) _mode = st.rigMode;
   }
 
@@ -104,39 +123,34 @@ class _RigCardsState extends State<RigCards> {
     super.dispose();
   }
 
-  String get _freqText {
-    final hz = st.rigFreqHz;
-    if (hz == null) return '—';
-    return '${(hz / 1000000).toStringAsFixed(3)} MHz';
-  }
-
-  void _applyFreq() {
+  void _applyFreq(RigLinkViewModel vm) {
     final mhz = double.tryParse(_freq.text.trim().replaceAll(',', '.'));
     if (mhz == null || mhz <= 0) return;
-    unawaited(st.rigSetFreq((mhz * 1000000).round()));
+    unawaited(vm.rigSetFreq((mhz * 1000000).round()));
   }
 
-  void _pttOnce() {
-    unawaited(st.rigSetPtt(true));
+  void _pttOnce(RigLinkViewModel vm) {
+    unawaited(vm.rigSetPtt(true));
     _pttTimer?.cancel();
     _pttTimer = Timer(const Duration(seconds: 3), () {
-      unawaited(st.rigSetPtt(false));
+      unawaited(vm.rigSetPtt(false));
     });
   }
 
-  void _applyTxFreq() {
+  void _applyTxFreq(RigLinkViewModel vm) {
     final txt = _txFreq.text.trim().replaceAll(',', '.');
     if (txt.isEmpty) {
-      st.setRigTxFreq(0);
+      vm.setRigTxFreq(0);
       return;
     }
     final mhz = double.tryParse(txt);
     if (mhz == null || mhz <= 0) return;
-    st.setRigTxFreq((mhz * 1000000).round());
+    vm.setRigTxFreq((mhz * 1000000).round());
   }
 
   Future<void> _pickModel(S s) async {
-    final models = await st.rigDaemon.listModels();
+    final vm = context.read<RigLinkViewModel>();
+    final models = await vm.listModels();
     if (!mounted) return;
     if (models.isEmpty) {
       _toast(s.rigDaemonNoModels);
@@ -205,7 +219,7 @@ class _RigCardsState extends State<RigCards> {
                           ListTile(
                             dense: true,
                             title: Text('${m.id}  ${m.name}', style: ts(12.5)),
-                            trailing: st.rigLocalModel == m.id
+                            trailing: vm.state.rigLocalModel == m.id
                                 ? Icon(Icons.check_rounded,
                                     size: 16, color: C.blue)
                                 : null,
@@ -223,14 +237,15 @@ class _RigCardsState extends State<RigCards> {
     );
     ctrl.dispose();
     if (pick != null && mounted) {
-      st.setRigLocalModel(pick);
+      vm.setRigLocalModel(pick);
       _model.text = '$pick';
       setState(() {});
     }
   }
 
   Future<void> _pickPort(S s) async {
-    final ports = await st.rigDaemon.listPorts();
+    final vm = context.read<RigLinkViewModel>();
+    final ports = await vm.listPorts();
     if (!mounted) return;
     if (ports.isEmpty) {
       _toast(s.rigNoPorts);
@@ -256,7 +271,7 @@ class _RigCardsState extends State<RigCards> {
                 dense: true,
                 leading: Icon(Icons.usb_rounded, size: 18, color: C.blue),
                 title: Text(p, style: ts(13)),
-                trailing: st.rigLocalDevice == p
+                trailing: vm.state.rigLocalDevice == p
                     ? Icon(Icons.check_rounded, size: 16, color: C.blue)
                     : null,
                 onTap: () => Navigator.pop(ctx, p),
@@ -266,7 +281,7 @@ class _RigCardsState extends State<RigCards> {
       ),
     );
     if (pick != null && mounted) {
-      st.setRigLocalDevice(pick);
+      vm.setRigLocalDevice(pick);
       _device.text = pick;
       setState(() {});
     }
@@ -290,8 +305,9 @@ class _RigCardsState extends State<RigCards> {
     ]);
   }
 
-  Widget _localCard(S s) {
-    final err = _daemonErrorText(s);
+  Widget _localCard(S s, RigLinkViewModel vm) {
+    final st = vm.state;
+    final err = _daemonErrorText(s, st.rigDaemonError);
     return Column(children: [
       SettingsSectionCard(
         title: s.rigDaemonCard,
@@ -302,15 +318,15 @@ class _RigCardsState extends State<RigCards> {
             s.rigDaemonSwitch,
             value: st.rigLocalOn,
             color: C.blue,
-            enabled: st.rigDaemon.supported,
-            onChanged: (v) => unawaited(st.setRigLocalOn(v)),
+            enabled: st.daemonSupported,
+            onChanged: (v) => unawaited(vm.setRigLocalOn(v)),
           ),
           if (st.rigLocalOn)
             SettingsSwitch(
               s.rigDaemonReuse,
               value: st.rigReuseExisting,
               color: C.blue,
-              onChanged: (v) => unawaited(st.setRigReuseExisting(v)),
+              onChanged: (v) => unawaited(vm.setRigReuseExisting(v)),
             ),
           if (st.rigLocalOn && st.rigReuseExisting)
             SettingsHint(s.rigDaemonReuseHint, color: C.blue),
@@ -322,7 +338,7 @@ class _RigCardsState extends State<RigCards> {
             _model,
             hint: '3085 = IC-705',
             badge: st.rigLocalModel <= 0 ? s.oobeDoneUnset : null,
-            onChanged: (v) => st.setRigLocalModel(int.tryParse(v.trim()) ?? 0),
+            onChanged: (v) => vm.setRigLocalModel(int.tryParse(v.trim()) ?? 0),
           ),
           SettingsHint(
             'IC-705 3085 · IC-7300 3073 · FT-891 1036 · dummy 1',
@@ -347,7 +363,7 @@ class _RigCardsState extends State<RigCards> {
             s.rigDaemonDevice,
             _device,
             hint: 'COM3 / /dev/ttyUSB0',
-            onChanged: st.setRigLocalDevice,
+            onChanged: vm.setRigLocalDevice,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
@@ -391,7 +407,7 @@ class _RigCardsState extends State<RigCards> {
             s.rigDaemonBaud,
             _baud,
             hint: '38400',
-            onChanged: (v) => st.setRigLocalBaud(int.tryParse(v.trim()) ?? 0),
+            onChanged: (v) => vm.setRigLocalBaud(int.tryParse(v.trim()) ?? 0),
           ),
           SettingsChoice<String>(
             s.rigDaemonPtt,
@@ -399,17 +415,17 @@ class _RigCardsState extends State<RigCards> {
             options: const ['RIG', 'RTS', 'DTR', 'NONE'],
             labelOf: (v) => v == 'RIG' ? 'RIG (CAT)' : v,
             onChanged: (v) {
-              st.setRigLocalPttType(v);
+              vm.setRigLocalPttType(v);
               if (st.rigLocalOn) {
-                unawaited(st.startRigDaemon(connect: false));
+                unawaited(vm.startRigDaemon(connect: false));
               }
             },
           ),
           SettingsInput(
             s.rigDaemonPort,
             _localPort,
-            hint: '${AppState.kRigDefaultPort}',
-            onChanged: (v) => st.setRigLocalPort(int.tryParse(v.trim()) ?? 0),
+            hint: '$rigDefaultPort',
+            onChanged: (v) => vm.setRigLocalPort(int.tryParse(v.trim()) ?? 0),
           ),
           ],
           ],
@@ -417,16 +433,16 @@ class _RigCardsState extends State<RigCards> {
             s.rigDaemonState,
             st.rigDaemonBusy
                 ? s.rigDaemonStarting
-                : (st.rigDaemon.running
-                    ? (st.rigDaemon.reused
+                : (st.daemonRunning
+                    ? (st.daemonReused
                         ? s.rigDaemonReused
                         : s.rigDaemonRunning)
                     : s.rigDaemonStopped),
-            valueColor: st.rigDaemon.running ? C.green : C.slate,
+            valueColor: st.daemonRunning ? C.green : C.slate,
           ),
           SettingsRow2(
             s.rigDaemonExe,
-            st.rigDaemon.exe.isEmpty ? '—' : st.rigDaemon.exe,
+            st.daemonExe.isEmpty ? '—' : st.daemonExe,
           ),
           if (err != null)
             Padding(
@@ -453,7 +469,7 @@ class _RigCardsState extends State<RigCards> {
                   child: Text(s.rigDaemonLog,
                       style: ts(12, c: C.slate)),
                 ),
-                Text('${st.rigDaemon.log.split('\n').where((e) => e.trim().isNotEmpty).length}',
+                Text('${st.daemonLogLineCount}',
                     style: ts(10, c: C.grey)),
                 const SizedBox(width: 4),
                 Icon(
@@ -476,9 +492,9 @@ class _RigCardsState extends State<RigCards> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                st.rigDaemon.log.trim().isEmpty
+                st.daemonLog.trim().isEmpty
                     ? s.rigDaemonLogEmpty
-                    : st.rigDaemon.log.trim(),
+                    : st.daemonLog.trim(),
                 style: ts(9.5, c: C.slate, h: 1.35),
                 maxLines: 12,
                 overflow: TextOverflow.ellipsis,
@@ -494,10 +510,7 @@ class _RigCardsState extends State<RigCards> {
                 ),
                 onPressed: st.rigDaemonBusy
                     ? null
-                    : () async {
-                        await st.stopRigDaemon();
-                        await st.startRigDaemon();
-                      },
+                    : () => unawaited(vm.restartRigDaemon()),
                 child: Text(s.rigDaemonRestart, style: ts(13, c: C.blue)),
               ),
             ),
@@ -507,8 +520,8 @@ class _RigCardsState extends State<RigCards> {
     ]);
   }
 
-  String? _daemonErrorText(S s) {
-    switch (st.rigDaemonError) {
+  String? _daemonErrorText(S s, RigDaemonError error) {
+    switch (error) {
       case RigDaemonError.none:
         return null;
       case RigDaemonError.unsupported:
@@ -533,163 +546,167 @@ class _RigCardsState extends State<RigCards> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final txModes = <String>['', ..._modes];
-    if (st.rigTxMode.isNotEmpty && !txModes.contains(st.rigTxMode)) {
-      txModes.add(st.rigTxMode);
-    }
+    final vm = context.read<RigLinkViewModel>();
     return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => Column(children: [
-        if (st.rigDaemon.supported) _localCard(s) else _desktopOnlyCard(s),
-        SettingsSectionCard(
-          title: s.rigConnection,
-          icon: Icons.cable_rounded,
-          color: C.blue,
-          children: [
-            if (st.rigLocalOn)
-              SettingsRow2(s.rigAddr, st.rigAddr)
-            else ...[
-              SettingsInput(
-                s.rigAddr,
-                _host,
-                hint: s.rigAddrHint,
-                badge: st.rigHost.trim().isEmpty ? s.oobeDoneUnset : null,
-                onChanged: st.setRigHost,
+      listenable: vm,
+      builder: (context, _) {
+        final st = vm.state;
+        final txModes = <String>['', ..._modes];
+        if (st.rigTxMode.isNotEmpty && !txModes.contains(st.rigTxMode)) {
+          txModes.add(st.rigTxMode);
+        }
+        return Column(children: [
+          if (st.daemonSupported) _localCard(s, vm) else _desktopOnlyCard(s),
+          SettingsSectionCard(
+            title: s.rigConnection,
+            icon: Icons.cable_rounded,
+            color: C.blue,
+            children: [
+              if (st.rigLocalOn)
+                SettingsRow2(s.rigAddr, st.rigAddr)
+              else ...[
+                SettingsInput(
+                  s.rigAddr,
+                  _host,
+                  hint: s.rigAddrHint,
+                  badge: st.rigHost.trim().isEmpty ? s.oobeDoneUnset : null,
+                  onChanged: vm.setRigHost,
+                ),
+                SettingsInput(
+                  s.port,
+                  _port,
+                  onChanged: (v) => vm.setRigPort(int.tryParse(v.trim()) ?? 0),
+                ),
+              ],
+              SettingsRow2(
+                s.rigStatus,
+                st.rigBusy
+                    ? '…'
+                    : (st.rigConnected ? s.connected : s.disconnected),
+                valueColor: st.rigConnected ? C.green : C.slate,
               ),
-              SettingsInput(
-                s.port,
-                _port,
-                onChanged: (v) => st.setRigPort(int.tryParse(v.trim()) ?? 0),
-              ),
-            ],
-            SettingsRow2(
-              s.rigStatus,
-              st.rigBusy
-                  ? '…'
-                  : (st.rigConnected ? s.connected : s.disconnected),
-              valueColor: st.rigConnected ? C.green : C.slate,
-            ),
-            SettingsRow2(s.radioCat, st.rigInfo.isEmpty ? '—' : st.rigInfo),
-            SettingsRow2(s.rigFreqMhz, _freqText),
-            SettingsRow2(s.rigMode, st.rigMode.isEmpty ? '—' : st.rigMode),
-            if (st.rigError.isNotEmpty && st.rigError != 'no-address')
+              SettingsRow2(s.radioCat, st.rigInfo.isEmpty ? '—' : st.rigInfo),
+              SettingsRow2(s.rigFreqMhz, st.rigFreqText),
+              SettingsRow2(s.rigMode, st.rigMode.isEmpty ? '—' : st.rigMode),
+              if (st.rigError.isNotEmpty && st.rigError != 'no-address')
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                  child: Row(children: [
+                    Icon(Icons.error_outline_rounded, size: 14, color: C.red),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(st.rigError,
+                          style: ts(10.5, c: C.red),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                  ]),
+                ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 child: Row(children: [
-                  Icon(Icons.error_outline_rounded, size: 14, color: C.red),
-                  const SizedBox(width: 6),
                   Expanded(
-                    child: Text(st.rigError,
-                        style: ts(10.5, c: C.red),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis),
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        side: BorderSide(color: C.blue.withValues(alpha: 0.35)),
+                      ),
+                      onPressed: () => unawaited(vm.reconnectRig()),
+                      child: Text(s.reconnect, style: ts(13, c: C.blue)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: C.blue,
+                        disabledBackgroundColor: C.greyBg,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
+                      onPressed: () => unawaited(vm.setRigOn(!st.rigOn)),
+                      child: Text(st.rigOn ? s.disconnect : s.rigConnectNow,
+                          style: ts(13)),
+                    ),
                   ),
                 ]),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Row(children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      side: BorderSide(color: C.blue.withValues(alpha: 0.35)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SettingsSectionCard(
+            title: s.rigControl,
+            icon: Icons.radio_rounded,
+            color: C.blue,
+            children: [
+              SettingsInput(s.rigFreqMhz, _freq, hint: '144.640'),
+              SettingsChoice<String>(
+                s.rigMode,
+                value: _mode,
+                options: _modes,
+                labelOf: (m) => m,
+                onChanged: (v) {
+                  setState(() => _mode = v);
+                  unawaited(vm.rigSetMode(v));
+                },
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Row(children: [
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: C.blue,
+                        disabledBackgroundColor: C.greyBg,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
+                      onPressed: st.rigConnected ? () => _applyFreq(vm) : null,
+                      child: Text(s.rigApply, style: ts(13)),
                     ),
-                    onPressed: st.reconnectRig,
-                    child: Text(s.reconnect, style: ts(13, c: C.blue)),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: C.blue,
-                      disabledBackgroundColor: C.greyBg,
-                      padding: const EdgeInsets.symmetric(vertical: 11),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        side: BorderSide(color: C.orange.withValues(alpha: 0.45)),
+                      ),
+                      onPressed: st.rigConnected ? () => _pttOnce(vm) : null,
+                      child: Text(s.rigPttTest, style: ts(13, c: C.orange)),
                     ),
-                    onPressed: () => st.setRigOn(!st.rigOn),
-                    child: Text(st.rigOn ? s.disconnect : s.rigConnectNow,
-                        style: ts(13)),
                   ),
-                ),
-              ]),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SettingsSectionCard(
-          title: s.rigControl,
-          icon: Icons.radio_rounded,
-          color: C.blue,
-          children: [
-            SettingsInput(s.rigFreqMhz, _freq, hint: '144.640'),
-            SettingsChoice<String>(
-              s.rigMode,
-              value: _mode,
-              options: _modes,
-              labelOf: (m) => m,
-              onChanged: (v) {
-                setState(() => _mode = v);
-                unawaited(st.rigSetMode(v));
-              },
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Row(children: [
-                Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: C.blue,
-                      disabledBackgroundColor: C.greyBg,
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                    ),
-                    onPressed: st.rigConnected ? _applyFreq : null,
-                    child: Text(s.rigApply, style: ts(13)),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      side: BorderSide(color: C.orange.withValues(alpha: 0.45)),
-                    ),
-                    onPressed: st.rigConnected ? _pttOnce : null,
-                    child: Text(s.rigPttTest, style: ts(13, c: C.orange)),
-                  ),
-                ),
-              ]),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SettingsSectionCard(
-          title: s.rigTxLink,
-          icon: Icons.settings_input_antenna_rounded,
-          color: C.blue,
-          children: [
-            SettingsSwitch(
-              s.rigKeyTxTitle,
-              value: st.rigKeyTx,
-              color: C.blue,
-              onChanged: st.setRigKeyTx,
-            ),
-            SettingsChoice<String>(
-              s.rigTxMode,
-              value: st.rigTxMode,
-              options: txModes,
-              labelOf: (v) => v.isEmpty ? s.rigTxModeKeep : v,
-              onChanged: st.setRigTxMode,
-            ),
-            SettingsInput(
-              s.rigTxFreq,
-              _txFreq,
-              hint: 'MHz',
-              onChanged: (_) => _applyTxFreq(),
-            ),
-          ],
-        ),
-      ]),
+                ]),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SettingsSectionCard(
+            title: s.rigTxLink,
+            icon: Icons.settings_input_antenna_rounded,
+            color: C.blue,
+            children: [
+              SettingsSwitch(
+                s.rigKeyTxTitle,
+                value: st.rigKeyTx,
+                color: C.blue,
+                onChanged: vm.setRigKeyTx,
+              ),
+              SettingsChoice<String>(
+                s.rigTxMode,
+                value: st.rigTxMode,
+                options: txModes,
+                labelOf: (v) => v.isEmpty ? s.rigTxModeKeep : v,
+                onChanged: vm.setRigTxMode,
+              ),
+              SettingsInput(
+                s.rigTxFreq,
+                _txFreq,
+                hint: 'MHz',
+                onChanged: (_) => _applyTxFreq(vm),
+              ),
+            ],
+          ),
+        ]);
+      },
     );
   }
 }

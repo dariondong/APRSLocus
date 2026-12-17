@@ -323,6 +323,15 @@ jobs:
       - name: Test my panel view model
         run: flutter test test/my_panel_view_model_test.dart
 
+      - name: Test device overview view model
+        run: flutter test test/device_overview_view_model_test.dart
+
+      - name: Test rig link view model
+        run: flutter test test/rig_link_view_model_test.dart
+
+      - name: Test data source view model
+        run: flutter test test/data_source_view_model_test.dart
+
       - name: Test station coordinator ports
         run: flutter test test/station_ports_test.dart
 

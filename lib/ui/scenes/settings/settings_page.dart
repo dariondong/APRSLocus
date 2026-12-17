@@ -1201,7 +1201,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ? Icons.sync_rounded
         : Icons.cloud_off_rounded;
     return InkWell(
-      onTap: () => showLinkSheet(context, st),
+      onTap: () => showLinkSheet(context),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),
