@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../../../data/devices/audio_link.dart';
@@ -14,13 +15,15 @@ import '../../widgets/app_surface.dart';
 import '../../../data/radio/audio/audio_link.dart';
 import '../../../data/radio/audio/audio_export.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/rf_to_call.dart';
+import '../../../domain/radio/tnc/conn_phase.dart';
+import '../../../domain/repositories/audio_device_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class AudioSettingsPage extends StatefulWidget {
-  final AppState state;
-  const AudioSettingsPage({super.key, required this.state});
+  const AudioSettingsPage({super.key});
 
   @override
   State<AudioSettingsPage> createState() => _AudioSettingsPageState();
@@ -60,8 +63,8 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
 
   String _savedPath = '';
 
-  AppState get st => widget.state;
-  AudioLink get audio => widget.state.audio;
+  late final AudioDeviceRepository st;
+  AudioLink get audio => st.audio;
 
   Future<void> _setRfBeacon(bool v) async {
     if (v && !st.ensureRfConsent(() => unawaited(_setRfBeacon(true)))) return;
@@ -97,6 +100,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   @override
   void initState() {
     super.initState();
+    st = context.read<AudioDeviceRepository>();
     final c = audio.config;
     _sampleRate = TextEditingController(text: '${c.afsk.sampleRate}');
     _baud = TextEditingController(text: '${c.afsk.baud.round()}');
@@ -343,11 +347,11 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
 
   String _txSourceName(S s) {
     switch (st.dataSource) {
-      case AppState.srcTnc:
+      case DeviceSources.tnc:
         return s.dataSourceTnc;
-      case AppState.srcAudio:
+      case DeviceSources.audio:
         return s.dataSourceAudio;
-      case AppState.srcPkwdwpl:
+      case DeviceSources.pkwdwpl:
         return s.dataSourcePkwdwpl;
       default:
         return s.dataSourceAprsIs;
@@ -377,7 +381,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     );
     c.afsk = next;
     c.path = _path.text.trim();
-    final tc = AppState.normalizeToCall(_toCall.text);
+    final tc = RfToCall.normalize(_toCall.text);
     if (tc != null) c.toCall = tc;
     c.maxFrame = _intOf(_maxFrame, c.maxFrame).clamp(16, 512);
     c.csmaWaitMs = _intOf(_csma, c.csmaWaitMs).clamp(0, 10000);
@@ -399,7 +403,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     setState(() => _busy = true);
     if (audio.connected) {
       await audio.disconnect();
-      st.adoptDeviceLink(AppState.srcAudio, false);
+      st.adoptDeviceLink(DeviceSources.audio, false);
       st.setConnStatus(ConnPhase.manual);
     } else {
       final l = AppLocalizations.of(context);
@@ -410,7 +414,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
         return;
       }
       final ok = await audio.connect();
-      st.adoptDeviceLink(AppState.srcAudio, ok);
+      st.adoptDeviceLink(DeviceSources.audio, ok);
       st.setConnStatus(
         ok ? ConnPhase.audioConnected : ConnPhase.retryAudio,
         arg: ok ? '${audio.config.afsk.sampleRate}Hz' : audio.lastError,
@@ -664,7 +668,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                         setState(() => _busy = true);
                         await audio.restart();
                         st.adoptDeviceLink(
-                            AppState.srcAudio, audio.connected);
+                            DeviceSources.audio, audio.connected);
                         st.reloadUi();
                         if (mounted) setState(() => _busy = false);
                       },

@@ -21,7 +21,7 @@ Widget buildDeviceQuickPage(BuildContext context, DeviceQuickPageKind kind) {
     case DeviceQuickPageKind.icomLan:
       return const Ic705DevicePage();
     case DeviceQuickPageKind.audio:
-      return AudioSettingsPage(state: state);
+      return const AudioSettingsPage();
     case DeviceQuickPageKind.tnc:
       return const TncDevicePage();
     case DeviceQuickPageKind.k10:

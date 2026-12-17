@@ -88,6 +88,7 @@ import 'domain/repositories/clock_mode_repository.dart';
 import 'domain/repositories/box_device_repository.dart';
 import 'domain/repositories/ic705_device_repository.dart';
 import 'domain/repositories/tnc_device_repository.dart';
+import 'domain/repositories/audio_device_repository.dart';
 import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
@@ -268,7 +269,7 @@ class AppState extends ChangeNotifier
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
-        Ic705DeviceRepository, TncDeviceRepository {
+        Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1791,6 +1792,7 @@ class AppState extends ChangeNotifier
   bool passcodeInvalid = false;
   bool _igateIsVerified = false;
 
+  @override
   String dataSource = 'aprsis';
 
   @override
@@ -1862,6 +1864,7 @@ class AppState extends ChangeNotifier
 
   bool get usingTnc => dataSource == 'tnc';
 
+  @override
   bool get usingAudio => dataSource == 'audio';
 
   bool get aprsIsOn => enabledSources.contains(srcAprsIs);

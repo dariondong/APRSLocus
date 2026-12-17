@@ -424,7 +424,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           color: C.cyan,
           title: s.audioSettings,
           desc: s.audioSettingsSubtitle,
-          page: AudioSettingsPage(state: state),
+          page: const AudioSettingsPage(),
         ),
         _entry(
           context,

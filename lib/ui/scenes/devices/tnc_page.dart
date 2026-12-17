@@ -169,7 +169,7 @@ class DataSourceCard extends StatelessWidget {
           onSetTx: () => state.setTxAudioDevice(),
           onSetTxMsg: () => state.setTxAudioDevice(forMsg: true),
           onConfigure: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => AudioSettingsPage(state: state)),
+            MaterialPageRoute(builder: (_) => const AudioSettingsPage()),
           ),
         ),
         _tile(

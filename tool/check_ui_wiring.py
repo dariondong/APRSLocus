@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 音频设备端口：AudioDeviceRepository 必须在 app_root 注册 ──
+    #
+    # AudioSettingsPage 通过 provider 读取 AudioDeviceRepository（音频链路、呼号、
+    # 数据源与连接状态）；漏注册时打开音频设置页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<AudioDeviceRepository>.value(value: _state)',
+         'AudioSettingsPage 运行时读取 AudioDeviceRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 音频设置页打不开')
+
     # ── TNC 设备端口：TncDeviceRepository 必须在 app_root 注册 ──
     #
     # TncDevicePage 通过 provider 读取 TncDeviceRepository（TNC 链路、呼号与路径、
