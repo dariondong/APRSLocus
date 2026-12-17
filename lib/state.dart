@@ -125,6 +125,10 @@ import 'domain/repositories/log_repository.dart';
 import 'domain/repositories/notice_repository.dart';
 import 'domain/repositories/map_settings_repository.dart';
 import 'domain/repositories/position_repository.dart';
+import 'domain/repositories/location_repository.dart';
+import 'domain/position/location_host.dart';
+import 'domain/position/position_source_now.dart';
+import 'data/repositories/location_repository_impl.dart';
 import 'domain/repositories/subscription_repository.dart';
 
 export 'domain/device/k10_work_mode.dart';
@@ -133,6 +137,7 @@ export 'domain/radio/tnc/conn_phase.dart';
 export 'domain/radio/input_history.dart';
 export 'domain/health/steps_status.dart';
 export 'domain/beacon/beacon_phase.dart';
+export 'domain/position/position_source_now.dart';
 export 'domain/settings/app_mode.dart';
 import 'data/repositories/subscription_repository_impl.dart';
 import 'domain/services/acn_port.dart';
@@ -279,7 +284,7 @@ class SmartBeaconTier {
 
 
 class AppState extends ChangeNotifier
-    implements IdentityRepository, PositionRepository,
+    implements IdentityRepository, LocationHost,
         GateRepository, AppLifecycleRepository,
         HealthRepository,
         K10Repository,
@@ -402,31 +407,69 @@ class AppState extends ChangeNotifier
 
   void Function(String groupCall, String event)? onGroupEvent;
 
-  @override
-  bool myHasFix = false;
-
-  bool _pendingSavedPos = false;
+  late final LocationRepositoryImpl locationRepository;
 
   @override
-  bool get myPositionReportable => myHasFix && !_pendingSavedPos;
+  bool get myHasFix => locationRepository.myHasFix;
 
   @override
-  double? myLat, myLng, myAlt;
+  bool get myPositionReportable => locationRepository.myPositionReportable;
 
   @override
-  double? mySpeed, myCourse;
-  String locStatus = '未定位';
+  set myHasFix(bool v) => locationRepository.myHasFix = v;
 
-  double myAccuracy = 0;
+  @override
+  double? get myLat => locationRepository.myLat;
 
-  int? mySats;
+  @override
+  set myLat(double? v) => locationRepository.myLat = v;
 
-  bool myFixCoarse = false;
+  @override
+  double? get myLng => locationRepository.myLng;
+
+  @override
+  set myLng(double? v) => locationRepository.myLng = v;
+
+  @override
+  double? get myAlt => locationRepository.myAlt;
+
+  @override
+  set myAlt(double? v) => locationRepository.myAlt = v;
+
+  @override
+  double? get mySpeed => locationRepository.mySpeed;
+
+  @override
+  set mySpeed(double? v) => locationRepository.mySpeed = v;
+
+  @override
+  double? get myCourse => locationRepository.myCourse;
+
+  @override
+  set myCourse(double? v) => locationRepository.myCourse = v;
+
+  String get locStatus => locationRepository.locStatus;
+
+  set locStatus(String v) => locationRepository.locStatus = v;
+
+  double get myAccuracy => locationRepository.myAccuracy;
+
+  set myAccuracy(double v) => locationRepository.myAccuracy = v;
+
+  int? get mySats => locationRepository.mySats;
+
+  set mySats(int? v) => locationRepository.mySats = v;
+
+  bool get myFixCoarse => locationRepository.myFixCoarse;
+
+  set myFixCoarse(bool v) => locationRepository.myFixCoarse = v;
 
   @override
   int? myHr;
 
-  DateTime? myFixAt;
+  DateTime? get myFixAt => locationRepository.myFixAt;
+
+  set myFixAt(DateTime? v) => locationRepository.myFixAt = v;
 
   DateTime? myHrAt;
 
@@ -491,7 +534,7 @@ class AppState extends ChangeNotifier
     if (_disposed) return;
     final prev = _lastGarminPoint;
     _lastGarminPoint = p;
-    final first = _ingestExternalFix(
+    final first = locationRepository.ingestExternalFix(
       p.lat,
       p.lng,
       status: '佳明 LiveTrack',
@@ -514,94 +557,6 @@ class AppState extends ChangeNotifier
   void _onGarminChanged() {
     if (_disposed) return;
     _notify();
-  }
-
-  bool _ingestExternalFix(
-    double lat,
-    double lng, {
-    required String status,
-    double? altM,
-    double? speedKmh,
-    double? courseDeg,
-    double? prevLat,
-    double? prevLng,
-    int? hr,
-    double accuracyM = 0,
-    int? satellites,
-  }) {
-    final first = !myHasFix;
-    myLat = lat;
-    myLng = lng;
-    myHasFix = true;
-    myFixAt = DateTime.now();
-    _pendingSavedPos = false;
-    myFixCoarse = false;
-    myAccuracy = accuracyM;
-    mySats = satellites;
-    if (altM != null) myAlt = altM;
-    if (speedKmh != null) mySpeed = speedKmh;
-    if (hr != null && hr > 0) {
-      myHr = hr;
-      myHrAt = DateTime.now();
-      _checkHrAlarm();
-    }
-    _checkCrash();
-    final course = courseDeg ??
-        (prevLat == null || prevLng == null
-            ? null
-            : bearingDeg(prevLat, prevLng, lat, lng));
-    if (course != null) myCourse = course;
-    if ((mySpeed ?? 0) >= _kTurnMinSpeedKmh) {
-      _turnDot.onCourse(myCourse, DateTime.now());
-    }
-    _lastFixLat = lat;
-    _lastFixLng = lng;
-    _lastFixTime = DateTime.now();
-    _hadLiveFix = true;
-    final speed = speedKmh ?? 0;
-    final last = myTrack.isEmpty ? null : myTrack.last;
-    final weak = PosQuality.weakFix(sats: satellites, accuracyM: accuracyM);
-    final weakGate = weak && !beaconForceCoarse;
-    var minDistM = PosQuality.trackMinDistM(speedKmh: speed);
-    if (weakGate) {
-      minDistM = math.max(minDistM, PosQuality.weakTrackMinDistM);
-    }
-    final movedM = last == null
-        ? double.infinity
-        : haversine(last.lat, last.lng, lat, lng) * 1000;
-    final gapSec = last == null
-        ? double.infinity
-        : DateTime.now().difference(last.time).inSeconds.toDouble();
-    final farEnough = weakGate
-        ? (movedM > minDistM && gapSec >= PosQuality.weakTrackMinGapSec)
-        : movedM > minDistM;
-    final skipWeak = weakGate && accuracyM > PosQuality.weakSkipAccuracyM;
-    if (!skipWeak && (last == null || farEnough)) {
-      myTrack.add(TrackPt(lat, lng, DateTime.now()));
-      if (myTrack.length > maxTrackPts) {
-        myTrack.removeRange(0, myTrack.length - maxTrackPts);
-      }
-      if (trackLogOn) {
-        TrackLogStore.instance.record(
-          lat: lat,
-          lng: lng,
-          speedKmh: speed,
-          course: myCourse,
-          alt: altM,
-          accuracyM: accuracyM,
-          hr: myHr,
-        );
-      }
-      if (last != null) _addMileage(movedM / 1000.0);
-    }
-    if (filterFollow) {
-      filterLat = lat;
-      filterLng = lng;
-    }
-    locStatus = status;
-    _notify();
-    _updateNotification();
-    return first;
   }
 
   void _onSharedIncoming(String text) {
@@ -628,35 +583,15 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
-  bool get externalFixFresh =>
-      nmeaGpsSupplying || (garmin.on && garmin.fresh);
+  bool get externalFixFresh => locationRepository.externalFixFresh;
 
-  bool get nmeaGpsSupplying => nmeaGpsOn && nmeaGps.fresh;
+  bool get nmeaGpsSupplying => locationRepository.nmeaGpsSupplying;
 
-  PositionSourceNow get positionSourceNow {
-    if (useSimLocation) return PositionSourceNow.sim;
-    if (nmeaGpsOn && nmeaGps.fresh) return PositionSourceNow.spp;
-    if (garmin.on && garmin.fresh) return PositionSourceNow.garmin;
-    if (myHasFix || loc.running) return PositionSourceNow.phone;
-    return PositionSourceNow.none;
-  }
+  PositionSourceNow get positionSourceNow =>
+      locationRepository.positionSourceNow;
 
-  void setMyPosition(double lat, double lng, {double? alt}) {
-    myLat = lat;
-    myLng = lng;
-    myAlt = alt;
-    myHasFix = true;
-    myFixAt = DateTime.now();
-    useSimLocation = true;
-    if (loc.running) loc.stop();
-    unawaited(startTracking());
-    _resetSelfFix();
-    _pendingSavedPos = false;
-    locStatus = '模拟位置';
-    _syncFilterToPosition();
-    persist();
-    _notify();
-  }
+  void setMyPosition(double lat, double lng, {double? alt}) =>
+      locationRepository.setMyPosition(lat, lng, alt: alt);
 
   void _syncFilterToPosition() {
     if (!filterFollow) return;
@@ -922,58 +857,9 @@ class AppState extends ChangeNotifier
     } catch (_) {}
   }
 
-  bool extGpsStandby = true;
+  bool get extGpsStandby => locationRepository.extGpsStandby;
 
-  bool _phoneGpsPaused = false;
-
-  DateTime? _phoneGpsResumeAt;
-
-  void setExtGpsStandby(bool v) {
-    extGpsStandby = v;
-    persist();
-    _notify();
-  }
-
-  void _syncPhoneGps() {
-    if (useSimLocation) return;
-    final ext = externalFixFresh;
-    if (extGpsStandby && ext && !_phoneGpsPaused) {
-      _phoneGpsPaused = true;
-      _phoneGpsResumeAt = null;
-      unawaited(loc.pauseForExternal());
-      locStatus = '外置 GPS 供位 · 手机 GPS 已待机';
-      _log(LogLevel.info, '定位',
-          '外置 GPS（${nmeaGpsSupplying ? '外接模块' : '佳明'}）接管，手机 GPS 已待机');
-      _notify();
-      return;
-    }
-    if (_phoneGpsPaused && (!ext || !extGpsStandby)) {
-      final due = _phoneGpsResumeAt;
-      if (due != null && DateTime.now().isBefore(due)) return;
-      _phoneGpsPaused = false;
-      locStatus = ext ? '手机 GPS 已接管' : '外置 GPS 已失效 · 改用手机 GPS';
-      _log(LogLevel.info, '定位',
-          ext ? '手机 GPS 已接管' : '外置 GPS 已失效，改用手机 GPS');
-      _notify();
-      unawaited(_resumePhoneGps());
-    }
-  }
-
-  Future<void> _resumePhoneGps() async {
-    if (_disposed) return;
-    final ok = loc.pausedForExternal
-        ? await loc.resumeFromExternal()
-        : await startTracking();
-    if (_disposed) return;
-    if (ok) {
-      _phoneGpsResumeAt = null;
-      return;
-    }
-    if (useSimLocation) return;
-    _phoneGpsPaused = true;
-    _phoneGpsResumeAt = DateTime.now().add(const Duration(seconds: 10));
-    _log(LogLevel.warn, '定位', '手机定位没接回来，10 秒后重试');
-  }
+  void setExtGpsStandby(bool v) => locationRepository.setExtGpsStandby(v);
 
   @override
   bool crashDetectEnabled = true;
@@ -3693,7 +3579,7 @@ class AppState extends ChangeNotifier
       _plannedLinkChange(disconnecting: disconnecting);
 
   @visibleForTesting
-  void debugSetFreshFix() => _pendingSavedPos = false;
+  void debugSetFreshFix() => locationRepository.debugSetFreshFix();
 
   @visibleForTesting
   void debugFeedLine(String line) =>
@@ -3704,7 +3590,8 @@ class AppState extends ChangeNotifier
       subscriptionRepository.debugAgeSubNotify(ruleId, ago);
 
   @visibleForTesting
-  void debugSetSavedPosPending() => _pendingSavedPos = true;
+  void debugSetSavedPosPending() =>
+      locationRepository.debugSetSavedPosPending();
 
   @visibleForTesting
   void debugSyncSteps() => _syncSteps();
@@ -4027,74 +3914,23 @@ class AppState extends ChangeNotifier
 
   int get themeRevision => ThemeController.instance.revision;
 
-  bool useSimLocation = false;
+  bool get useSimLocation => locationRepository.useSimLocation;
 
-  void setUseSimLocation(bool v) {
-    useSimLocation = v;
-    if (v) {
-      unawaited(MotionService.instance.stop());
-      unawaited(startTracking());
-      if (myLat == null || myLng == null) {
-        setMyPosition(39.9042, 116.4074);
-      } else {
-        myHasFix = true;
-        _pendingSavedPos = false;
-        locStatus = '模拟位置';
-        _syncFilterToPosition();
-      }
-    } else {
-      locStatus = '未定位';
-      startTracking();
-    }
-    persist();
-    _notify();
-  }
+  void setUseSimLocation(bool v) => locationRepository.setUseSimLocation(v);
 
-  String locationMode = 'gps_network';
+  String get locationMode => locationRepository.locationMode;
 
-  int gpsIntervalSec = 1;
-  static const gpsSampleChoices = <int>[1, 2, 3, 5, 10, 30];
+  int get gpsIntervalSec => locationRepository.gpsIntervalSec;
 
-  bool gpsAdaptive = true;
+  static const gpsSampleChoices = LocationRepositoryImpl.gpsSampleChoices;
 
-  void setGpsIntervalSec(int v) {
-    if (!gpsSampleChoices.contains(v)) return;
-    gpsIntervalSec = v;
-    _gpsAdaptive.reset();
-    unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));
-    persist();
-    _notify();
-  }
+  bool get gpsAdaptive => locationRepository.gpsAdaptive;
 
-  void setGpsAdaptive(bool v) {
-    if (gpsAdaptive == v) return;
-    gpsAdaptive = v;
-    _gpsAdaptive.reset();
-    unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));
-    persist();
-    _notify();
-  }
+  void setGpsIntervalSec(int v) => locationRepository.setGpsIntervalSec(v);
 
-  void _adaptGpsSampling({
-    required double lat,
-    required double lng,
-    required double speed,
-    required double accuracy,
-  }) {
-    if (!gpsAdaptive || powerSave || locationMode == 'network') return;
-    if (nmeaGpsSupplying || (garmin.on && garmin.fresh)) return;
-    final ms = _gpsAdaptive.update(
-      at: DateTime.now(),
-      lat: lat,
-      lng: lng,
-      speedMps: speed.isFinite && speed >= 0 ? speed : null,
-      accuracyM: accuracy > 0 ? accuracy : null,
-      userSec: gpsIntervalSec,
-    );
-    if (ms != null) unawaited(loc.setSampling(ms));
-  }
+  void setGpsAdaptive(bool v) => locationRepository.setGpsAdaptive(v);
 
-  static const int powerSaveGpsSec = 30;
+  static const int powerSaveGpsSec = LocationRepositoryImpl.powerSaveGpsSec;
 
   late final PowerSaveRepositoryImpl powerSaveRepository;
 
@@ -4115,15 +3951,12 @@ class AppState extends ChangeNotifier
   void setPowerSaveNotice(bool v) => powerSaveRepository.setPowerSaveNotice(v);
 
   int get effectiveGpsIntervalSec =>
-      powerSave && gpsIntervalSec < powerSaveGpsSec
-          ? powerSaveGpsSec
-          : gpsIntervalSec;
+      locationRepository.effectiveGpsIntervalSec;
 
   void setPowerSave(bool v) => powerSaveRepository.setPowerSave(v);
 
   void _onPowerSaveChanged(bool v) {
-    _gpsAdaptive.reset();
-    unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));
+    locationRepository.onPowerSaveChanged();
     if (v) _lowBatteryWarned = -1;
   }
 
@@ -4229,13 +4062,7 @@ class AppState extends ChangeNotifier
 
   Future<String> syncClearCloud() => cloudSyncService.syncClearCloud();
 
-  void setLocationMode(String v) {
-    if (v != 'gps' && v != 'gps_network' && v != 'network') return;
-    locationMode = v;
-    loc.setMode(v);
-    persist();
-    _notify();
-  }
+  void setLocationMode(String v) => locationRepository.setLocationMode(v);
 
   String get mapType => mapSettings.mapType;
 
@@ -4553,7 +4380,7 @@ class AppState extends ChangeNotifier
     oobeDone = true;
     persist();
     _notify();
-    unawaited(_requestLocationAfterOobe());
+    unawaited(locationRepository.requestLocationAfterOobe());
   }
 
   @override
@@ -4643,7 +4470,7 @@ class AppState extends ChangeNotifier
     mapSettings.reset();
     closeToTray = true;
     networkSymbol = '';
-    extGpsStandby = true;
+    locationRepository.loadExtGpsStandby(true);
     hrAlarmEnabled = true;
     hrAlarmHigh = 150;
     hrAlarmLow = 40;
@@ -4689,10 +4516,7 @@ class AppState extends ChangeNotifier
     mapSettings.reset();
     updateService.reset();
     adifExportRepository.reset();
-    locationMode = 'gps_network';
-    loc.mode = locationMode;
-    gpsIntervalSec = 1;
-    gpsAdaptive = true;
+    locationRepository.reset();
     autoPerfMode = true;
     clockModeRepository.reset();
     k10AutoFollow = false;
@@ -4703,8 +4527,6 @@ class AppState extends ChangeNotifier
     lowBatteryAsk = true;
     cloudSyncService.reset();
     _lowBatteryWarned = -1;
-    loc.samplingMs = 1000;
-    useSimLocation = false;
     filterLat = 39.9042;
     filterLng = 116.4074;
     filterRadius = 300;
@@ -4792,14 +4614,9 @@ class AppState extends ChangeNotifier
     _minVersionNext = null;
     _agentAllowNext = null;
     acnRx = 0;
-    myLat = null;
-    myLng = null;
-    myHasFix = false;
     myHr = null;
-    myFixAt = null;
     myHrAt = null;
     subscriptionRepository.reset();
-    _resetSelfFix();
     _bumpStationsVersion();
     _reconnectAttempt = 0;
     _customStatusLost = false;
@@ -5067,7 +4884,7 @@ class AppState extends ChangeNotifier
     logStore.add(level, source, message);
   }
 
-  final List<TrackPt> myTrack = [];
+  List<TrackPt> get myTrack => locationRepository.myTrack;
 
   final List<TrackPt> beaconMarks = [];
   static const int maxBeaconMarks = 200;
@@ -5076,8 +4893,7 @@ class AppState extends ChangeNotifier
 
   static const double _kTurnMinGapSec = 20;
 
-  final LocService loc = LocService();
-  final GpsAdaptiveSampling _gpsAdaptive = GpsAdaptiveSampling();
+  LocService get loc => locationRepository.loc;
   @override
   final AprsConnector aprs = createAprs();
 
@@ -5324,7 +5140,7 @@ class AppState extends ChangeNotifier
           p.getBool('trackLogOn') ?? mapSettings.trackLogOn);
       closeToTray = p.getBool('closeToTray') ?? closeToTray;
       networkSymbol = p.getString('networkSymbol') ?? networkSymbol;
-      extGpsStandby = p.getBool('extGpsStandby') ?? extGpsStandby;
+      locationRepository.loadExtGpsStandby(p.getBool('extGpsStandby'));
       hrAlarmEnabled = p.getBool('hrAlarmEnabled') ?? hrAlarmEnabled;
       hrAlarmHigh = p.getInt('hrAlarmHigh') ?? hrAlarmHigh;
       hrAlarmLow = p.getInt('hrAlarmLow') ?? hrAlarmLow;
@@ -5408,31 +5224,29 @@ class AppState extends ChangeNotifier
       adifExportRepository.loadBand(p.getString('adifBand'));
       adifExportRepository.loadFreq(p.getString('adifFreq'));
       adifExportRepository.loadStripSsid(p.getBool('adifStripSsid'));
-      locationMode = p.getString('locationMode') ?? locationMode;
-      loc.mode = locationMode;
-      gpsIntervalSec = p.getInt('gpsIntervalSec') ?? gpsIntervalSec;
+      locationRepository.loadLocationMode(p.getString('locationMode'));
       k10AutoFollow = p.getBool('k10AutoFollow') ?? k10AutoFollow;
       final mode = p.getString('k10Mode');
       k10Mode = mode == 'app' ? 'app' : 'radio';
       k10AutoFeed = p.getBool('k10AutoFeed') ?? k10AutoFeed;
       k10AutoIntervalSec =
           (p.getInt('k10AutoIntervalSec') ?? k10AutoIntervalSec).clamp(30, 3600);
-      gpsAdaptive = p.getBool('gpsAdaptive') ?? gpsAdaptive;
+      locationRepository.loadGpsAdaptive(p.getBool('gpsAdaptive'));
       autoPerfMode = p.getBool('autoPerfMode') ?? autoPerfMode;
       clockModeRepository.loadJson(p.getString('clockModeJson'));
       if (!autoPerfMode) {
         _perfGuard.reset();
         C.perfMode = false;
       }
-      if (!gpsSampleChoices.contains(gpsIntervalSec)) gpsIntervalSec = 1;
+      locationRepository.loadGpsIntervalSec(p.getInt('gpsIntervalSec'));
       powerSaveRepository.loadPowerSave(
           p.getBool('powerSave') ?? powerSaveRepository.powerSave);
       powerSaveRepository.loadPowerSaveNotice(p.getBool('powerSaveNotice') ??
           powerSaveRepository.powerSaveNotice);
       lowBatteryAsk = p.getBool('lowBatteryAsk') ?? lowBatteryAsk;
-      loc.samplingMs = effectiveGpsIntervalSec * 1000;
+      locationRepository.applyLoadedSampling();
       cloudSyncService.load(p);
-      useSimLocation = p.getBool('useSimLocation') ?? useSimLocation;
+      locationRepository.loadUseSimLocation(p.getBool('useSimLocation'));
       filterLat = p.getDouble('filterLat') ?? filterLat;
       filterLng = p.getDouble('filterLng') ?? filterLng;
       filterRadius = p.getInt('filterRadius') ?? filterRadius;
@@ -5566,20 +5380,8 @@ class AppState extends ChangeNotifier
       await refreshStrongNotice()
           .timeout(const Duration(milliseconds: 400), onTimeout: () {});
 
-      final savedLat = p.getDouble('myLat');
-      final savedLng = p.getDouble('myLng');
-      if (savedLat != null && savedLng != null) {
-        myLat = savedLat;
-        myLng = savedLng;
-        myHasFix = true;
-        _pendingSavedPos = true;
-        locStatus = '已保存位置';
-      }
-      if (useSimLocation && savedLat != null && savedLng != null) {
-        _pendingSavedPos = false;
-        locStatus = '模拟位置';
-        _syncFilterToPosition();
-      }
+      locationRepository.loadSavedPosition(
+          p.getDouble('myLat'), p.getDouble('myLng'));
       messagingCoordinator.loadMessages(p);
       groupChatCoordinator.load(p);
       strategyCoordinator.load(p);
@@ -5669,7 +5471,7 @@ class AppState extends ChangeNotifier
     await w.setBool('trackLogOn', mapSettings.trackLogOn);
     await w.setBool('closeToTray', closeToTray);
     await w.setString('networkSymbol', networkSymbol);
-    await w.setBool('extGpsStandby', extGpsStandby);
+    await w.setBool('extGpsStandby', locationRepository.extGpsStandby);
     await w.setBool('hrAlarmEnabled', hrAlarmEnabled);
     await w.setInt('hrAlarmHigh', hrAlarmHigh);
     await w.setInt('hrAlarmLow', hrAlarmLow);
@@ -5722,9 +5524,9 @@ class AppState extends ChangeNotifier
     await w.setString('adifBand', adif.band ?? '');
     await w.setString('adifFreq', adif.freq ?? '');
     await w.setBool('adifStripSsid', adif.stripSsid);
-    await w.setString('locationMode', locationMode);
-    await w.setInt('gpsIntervalSec', gpsIntervalSec);
-    await w.setBool('gpsAdaptive', gpsAdaptive);
+    await w.setString('locationMode', locationRepository.locationMode);
+    await w.setInt('gpsIntervalSec', locationRepository.gpsIntervalSec);
+    await w.setBool('gpsAdaptive', locationRepository.gpsAdaptive);
     await w.setBool('autoPerfMode', autoPerfMode);
     await w.setString('clockModeJson',
         jsonEncode(clockModeRepository.clockMode.toJson()));
@@ -5736,7 +5538,7 @@ class AppState extends ChangeNotifier
     await w.setBool('powerSaveNotice', powerSaveRepository.powerSaveNotice);
     await w.setBool('lowBatteryAsk', lowBatteryAsk);
     await cloudSyncService.save(w);
-    await w.setBool('useSimLocation', useSimLocation);
+    await w.setBool('useSimLocation', locationRepository.useSimLocation);
     await w.setDouble('filterLat', filterLat);
     await w.setDouble('filterLng', filterLng);
     await w.setInt('filterRadius', filterRadius);
@@ -5946,6 +5748,7 @@ class AppState extends ChangeNotifier
     subscriptionRepository =
         SubscriptionRepositoryImpl(host: _SubscriptionHostAdapter(this));
     _liveOwners++;
+    locationRepository = LocationRepositoryImpl(host: this);
     appThemeRepository = AppThemeRepositoryImpl(
       material: () => this.uiMaterialValue,
       layout: () => this.uiLayoutValue,
@@ -6000,7 +5803,7 @@ class AppState extends ChangeNotifier
     noticeRepository.addListener(_onNoticeRepositoryChanged);
     stationCoordinator = StationCoordinator(
       identity: this,
-      position: this,
+      position: locationRepository,
       events: _StationEventSinkAdapter(this),
       gate: _StationGatePortAdapter(this),
       acn: _AcnPortAdapter(this),
@@ -6050,7 +5853,7 @@ class AppState extends ChangeNotifier
     );
     satelliteCoordinator = SatelliteCoordinator(
       events: _SatelliteEventSinkAdapter(this),
-      position: this,
+      position: locationRepository,
       tleFetcher: const _TleFetcherAdapter(),
     );
     _initDeviceDb();
@@ -6066,12 +5869,6 @@ class AppState extends ChangeNotifier
     unawaited(ensureMembersLoaded());
     unawaited(AchievementCenter.instance.ensureLoaded());
     _loadPrefs();
-    loc.onFix = _onFix;
-    loc.onStatus = (s) {
-      if (_disposed) return;
-      locStatus = s;
-      _notify();
-    };
     loc.onToggleConnect = () {
       if (_disposed) return;
       toggleConnect();
@@ -6157,30 +5954,7 @@ class AppState extends ChangeNotifier
   }
 
   @override
-  Future<void> ensureLocationRunning() async {
-    if (_disposed || !initialized || !oobeDone) return;
-    if (useSimLocation) return;
-    if (_phoneGpsPaused) return;
-    if (loc.running) {
-      if (defaultTargetPlatform == TargetPlatform.android &&
-          !await loc.serviceAlive()) {
-        _log(LogLevel.warn, '定位', '前台服务已不在，回到前台时重新启动');
-        loc.stop();
-        await startTracking();
-      }
-      return;
-    }
-    await startTracking();
-  }
-
-  Future<void> _requestLocationAfterOobe() async {
-    if (_disposed || useSimLocation) return;
-    for (int i = 0; i < 6; i++) {
-      final ok = await startTracking();
-      if (ok) break;
-      await Future.delayed(const Duration(seconds: 1));
-    }
-  }
+  Future<void> ensureLocationRunning() => locationRepository.ensureLocationRunning();
 
 
   void maybeAskBeaconAuto() {
@@ -6359,7 +6133,7 @@ class AppState extends ChangeNotifier
         unawaited(recheckAgentAllow());
       }
       unawaited(_refreshBattery());
-      _syncPhoneGps();
+      locationRepository.syncPhoneGps();
       if (boxOn && box.config.pushStatus && box.connected) {
         final now = DateTime.now();
         if (_lastBoxPushApp == null ||
@@ -6611,6 +6385,8 @@ class AppState extends ChangeNotifier
       _cancelTimers();
       _detachCallbacks();
     }
+    locationRepository.disposeLocation();
+    locationRepository.dispose();
     locationSignal.dispose();
     stationsSignal.dispose();
     linkSignal.dispose();
@@ -7012,7 +6788,7 @@ class AppState extends ChangeNotifier
   void _onNmeaGpsFix(NmeaFix fix) {
     final prev = _lastNmeaFix;
     _lastNmeaFix = fix;
-    final first = _ingestExternalFix(
+    final first = locationRepository.ingestExternalFix(
       fix.lat,
       fix.lng,
       status: '外接 GPS（蓝牙）',
@@ -8218,265 +7994,9 @@ class AppState extends ChangeNotifier
     );
   }
 
-  Future<bool> startTracking() async {
-    if (useSimLocation) {
-      final alive = await loc.startKeepAlive();
-      locStatus = alive ? '模拟位置 · 后台保活' : '模拟位置';
-      _notify();
-      return true;
-    }
-    final ok = await loc.start();
-    if (!ok) {
-      locStatus = '定位失败';
-      _log(LogLevel.error, '定位', '定位启动失败');
-      _notify();
-    } else {
-      _log(LogLevel.info, '定位', '定位服务已启动');
-      _verifyServiceUp();
-      unawaited(MotionService.instance.start(motion: _needMotion));
-      unawaited(MotionService.instance.refresh().then((_) {
-        if (!_disposed) _syncSteps();
-      }));
-    }
-    return ok;
-  }
+  Future<bool> startTracking() => locationRepository.startTracking();
 
-  int _serviceUpRetry = 0;
-
-  void _verifyServiceUp() {
-    Future.delayed(const Duration(seconds: 3), () async {
-      if (_disposed || !loc.running) return;
-      if (await loc.serviceAlive()) {
-        _serviceUpRetry = 0;
-        return;
-      }
-      if (_serviceUpRetry >= 3) {
-        locStatus = '定位失败';
-        _log(LogLevel.error, '定位', '前台服务三次都没起来');
-        _notify();
-        return;
-      }
-      _serviceUpRetry++;
-      _log(LogLevel.error, '定位', '前台服务没起来，第 $_serviceUpRetry 次重试');
-      _notify();
-      await startTracking();
-    });
-  }
-
-  void stopTracking() {
-    loc.stop();
-    if (crashDetectEnabled) {
-      unawaited(MotionService.instance.start(motion: true));
-    } else {
-      unawaited(MotionService.instance.stop());
-    }
-    myHasFix = false;
-    _resetSelfFix();
-    locStatus = '定位已停止';
-    _log(LogLevel.info, '定位', '定位已停止');
-    _notify();
-  }
-
-  Future<void> _onFix(
-    double lat,
-    double lng,
-    double alt,
-    double speed,
-    double bearing,
-    bool lastKnown,
-    double accuracy,
-    String source,
-    int? satellites,
-  ) async {
-    if (_disposed) return;
-    if (useSimLocation) return;
-    if (nmeaGpsOn && nmeaGps.fresh) return;
-    if (garmin.on && garmin.fresh) return;
-
-    final coarse = !lastKnown && (source == 'network' || source == 'passive');
-    if (coarse && garmin.on) return;
-    if (coarse) {
-      final gapSec = _lastFixTime == null
-          ? 1 << 30
-          : DateTime.now().difference(_lastFixTime!).inSeconds;
-      final jumpKm = _lastFixLat == null
-          ? 0.0
-          : haversine(_lastFixLat!, _lastFixLng!, lat, lng);
-      if (gapSec < _kCoarseHoldSec || jumpKm > _kCoarseJumpKm) {
-        _log(
-          LogLevel.debug,
-          '定位',
-          '忽略粗定位点（来源 $source）：'
-          '距上次 GPS ${gapSec}s / 位移 ${jumpKm.toStringAsFixed(2)}km',
-        );
-        _notify();
-        return;
-      }
-    }
-
-    if (!coarse && !lastKnown) {
-      _adaptGpsSampling(
-        lat: lat,
-        lng: lng,
-        speed: speed,
-        accuracy: accuracy,
-      );
-      _maybeFeedK10Position();
-    }
-
-    final motion = sensorAssist
-        ? await MotionService.instance.refresh()
-        : MotionSample.unknown;
-    if (!sensorAssist) await MotionService.instance.refresh();
-    if (_disposed) return;
-    _syncSteps();
-
-    if (!lastKnown && !coarse && _lastFixLat != null) {
-      final dKm = haversine(_lastFixLat!, _lastFixLng!, lat, lng);
-      final gapSec = DateTime.now().difference(_lastFixTime!).inSeconds;
-      if (dKm > _kFixJumpKm && gapSec < _kFixJumpWindowSec) {
-        final nearPending = _pendingFixLat != null &&
-            haversine(_pendingFixLat!, _pendingFixLng!, lat, lng) < _kFixConfirmKm;
-        if (nearPending) {
-          _pendingFixCount++;
-        } else {
-          _pendingFixLat = lat;
-          _pendingFixLng = lng;
-          _pendingFixCount = 1;
-        }
-        if (_pendingFixCount < _kFixConfirmNeed) {
-          _log(
-            LogLevel.info,
-            '定位',
-            '疑似跳变，暂不记录：距上次可信位置 ${dKm.toStringAsFixed(1)}km'
-                '（第 $_pendingFixCount 次，连续 $_kFixConfirmNeed 次一致才接受）',
-          );
-          _notify();
-          return;
-        }
-        _log(
-          LogLevel.info,
-          '定位',
-          '位置确认已变化（${_pendingFixCount} 次一致）：轨迹从新位置重新开始',
-        );
-        myTrack.clear();
-        _pendingFixLat = null;
-        _pendingFixLng = null;
-        _pendingFixCount = 0;
-      } else {
-        _pendingFixLat = null;
-        _pendingFixLng = null;
-        _pendingFixCount = 0;
-      }
-    }
-
-    if (lastKnown && _hadLiveFix) {
-      _log(LogLevel.debug, '定位', '已有实时定位，忽略系统缓存位置');
-      return;
-    }
-
-    final out = (lastKnown || coarse)
-        ? (lat, lng, false)
-        : _selfFilter.feed(
-            lat,
-            lng,
-            speed * 3.6,
-            accuracy,
-            sensorMoving: motion.moving,
-          );
-    final outLat = out.$1;
-    final outLng = out.$2;
-    final still = out.$3;
-
-    final first = !myHasFix;
-    myLat = outLat;
-    myLng = outLng;
-    myAlt = alt;
-    myHasFix = true;
-    if (!lastKnown) myFixAt = DateTime.now();
-    if (!lastKnown) _pendingSavedPos = false;
-    myFixCoarse = coarse;
-    myAccuracy = coarse
-        ? (accuracy > _kCoarseAccuracyFloorM ? accuracy : _kCoarseAccuracyFloorM)
-        : (accuracy > 0 ? accuracy : 0);
-    if (!lastKnown) mySats = satellites;
-    if (!lastKnown && !coarse) {
-      _lastFixLat = outLat;
-      _lastFixLng = outLng;
-      _lastFixTime = DateTime.now();
-      _hadLiveFix = true;
-    }
-    if (!coarse) {
-      mySpeed = speed * 3.6;
-      if (bearing >= 0) myCourse = bearing;
-      if (motion.hasCompass &&
-          motion.heading >= 0 &&
-          motion.moving &&
-          mySpeed! < 3.0) {
-        myCourse = motion.heading;
-      }
-      if ((mySpeed ?? 0) >= _kTurnMinSpeedKmh) {
-        _turnDot.onCourse(myCourse, DateTime.now());
-      }
-    }
-    locStatus = coarse ? '网络定位（粗）' : (still ? '静止' : '已定位');
-    final last = myTrack.isEmpty ? null : myTrack.last;
-    final weak = PosQuality.weakFix(sats: satellites, accuracyM: accuracy);
-    final weakGate = weak && !beaconForceCoarse;
-    if (!lastKnown &&
-        !coarse &&
-        !still &&
-        accuracy <= SelfFixFilter.trackAccuracyLimitM &&
-        !(weakGate && accuracy > PosQuality.weakSkipAccuracyM)) {
-      var minDistM = PosQuality.trackMinDistM(speedKmh: speed * 3.6);
-      var gapNeed = PosQuality.trackMaxGapSec;
-      if (weakGate) {
-        minDistM = math.max(minDistM, PosQuality.weakTrackMinDistM);
-        gapNeed = PosQuality.weakTrackMinGapSec;
-      }
-      final movedM = last == null
-          ? double.infinity
-          : haversine(last.lat, last.lng, outLat, outLng) * 1000;
-      final gapSec = last == null
-          ? double.infinity
-          : DateTime.now().difference(last.time).inSeconds.toDouble();
-      final keepAlive =
-          gapSec >= gapNeed && movedM >= PosQuality.trackMinMoveM;
-      if (last == null || movedM > minDistM || keepAlive) {
-        myTrack.add(TrackPt(outLat, outLng, DateTime.now()));
-        if (myTrack.length > maxTrackPts) {
-          myTrack.removeRange(0, myTrack.length - maxTrackPts);
-        }
-        if (trackLogOn) {
-          TrackLogStore.instance.record(
-            lat: outLat,
-            lng: outLng,
-            speedKmh: speed * 3.6,
-            course: myCourse,
-            alt: alt,
-            accuracyM: accuracy,
-            hr: myHr,
-          );
-        }
-        if (last != null) _addMileage(movedM / 1000.0);
-      }
-    }
-    if (filterFollow && !coarse) {
-      filterLat = outLat;
-      filterLng = outLng;
-    }
-    if (first) {
-      _log(
-        LogLevel.info,
-        '定位',
-        '首次定位 ${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)} 网格 $myGrid',
-      );
-    }
-    locationSignal.emit();
-    _notifyCoalesced();
-    _updateNotification();
-    unawaited(_refreshBattery());
-  }
+  void stopTracking() => locationRepository.stopTracking();
 
   @override
   String get beaconAttachedDetail {
@@ -8601,6 +8121,90 @@ class AppState extends ChangeNotifier
       }
     }
   }
+
+  @override
+  bool get locationReady => initialized && oobeDone;
+
+  @override
+  bool get nmeaGpsFresh => nmeaGpsOn && nmeaGps.fresh;
+
+  @override
+  bool get garminFresh => garmin.fresh;
+
+  @override
+  bool get needMotion => _needMotion;
+
+  @override
+  void locationLog(LogLevel level, String source, String message) =>
+      _log(level, source, message);
+
+  @override
+  void locationNotify({bool coalesced = false}) {
+    if (coalesced) {
+      _notifyCoalesced();
+    } else {
+      _notify();
+    }
+  }
+
+  @override
+  void locationSignalEmit() => locationSignal.emit();
+
+  @override
+  void locationUpdateNotification() => _updateNotification();
+
+  @override
+  Future<void> locationRefreshBattery() => _refreshBattery();
+
+  @override
+  void locationSyncSteps() => _syncSteps();
+
+  @override
+  void locationCheckAlarms(int? hr) {
+    if (hr != null && hr > 0) {
+      myHr = hr;
+      myHrAt = DateTime.now();
+      _checkHrAlarm();
+    }
+    _checkCrash();
+  }
+
+  @override
+  void locationFilterPosition(double lat, double lng) {
+    if (!filterFollow) return;
+    filterLat = lat;
+    filterLng = lng;
+    _refreshFilter();
+  }
+
+  @override
+  void locationTurnDot(double course) {
+    _turnDot.onCourse(course, DateTime.now());
+  }
+
+  @override
+  void locationTrackPoint(double lat, double lng, double speedKmh,
+      double? course, double? alt, double accuracyM, int? hr) {
+    if (!trackLogOn) return;
+    TrackLogStore.instance.record(
+      lat: lat,
+      lng: lng,
+      speedKmh: speedKmh,
+      course: course,
+      alt: alt,
+      accuracyM: accuracyM,
+      hr: hr,
+    );
+  }
+
+  @override
+  void locationMileage(double km) => _addMileage(km);
+
+  @override
+  void locationFeedK10() => _maybeFeedK10Position();
+
+  @override
+  void locationPersist() => persist();
 
   void _addMileage(double dKm) {
     if (!dKm.isFinite || dKm <= 0) return;
@@ -8785,43 +8389,6 @@ class AppState extends ChangeNotifier
     _plannedLinkChange(disconnecting: false);
     await _connect();
   }
-
-  static const double _kFixJumpKm = 30.0;
-
-  static const int _kCoarseHoldSec = 300;
-
-  static const double _kCoarseJumpKm = 3.0;
-
-  static const double _kCoarseAccuracyFloorM = 300.0;
-  static const int _kFixJumpWindowSec = 600;
-  static const double _kFixConfirmKm = 1.0;
-  static const int _kFixConfirmNeed = 3;
-  double? _pendingFixLat;
-  double? _pendingFixLng;
-  int _pendingFixCount = 0;
-
-  final SelfFixFilter _selfFilter = SelfFixFilter();
-
-  bool _hadLiveFix = false;
-
-  double? _lastFixLat, _lastFixLng;
-  DateTime? _lastFixTime;
-
-  void _resetSelfFix() {
-    _selfFilter.reset();
-    _hadLiveFix = false;
-    _lastFixLat = null;
-    _lastFixLng = null;
-    _lastFixTime = null;
-    _pendingFixLat = null;
-    _pendingFixLng = null;
-    _pendingFixCount = 0;
-    myAccuracy = 0;
-    myFixCoarse = false;
-    mySats = null;
-    _pendingSavedPos = true;
-  }
-
 
   String? _trunc(String? c) {
     if (c == null) return null;
@@ -9304,7 +8871,7 @@ class AppState extends ChangeNotifier
     stations.clear();
     myTrack.clear();
     beaconMarks.clear();
-    _resetSelfFix();
+    locationRepository.resetSelfFix();
     _bumpStationsVersion();
     messagingCoordinator.clearAllData();
     groupChatCoordinator.reset();
@@ -9377,7 +8944,7 @@ class AppState extends ChangeNotifier
       : '--';
 
   @override
-  String get myGrid => myHasFix ? maidenhead(myLat!, myLng!) : '--';
+  String get myGrid => locationRepository.myGrid;
 
   AppLocalizations get l10n {
     switch (locale) {
@@ -9575,7 +9142,6 @@ class AppState extends ChangeNotifier
   }
 }
 
-enum PositionSourceNow { sim, spp, garmin, phone, none }
 
 
 

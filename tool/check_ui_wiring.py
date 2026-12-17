@@ -475,6 +475,14 @@ def main() -> int:
          'FeaturePage 运行时读取 FeatureSettingsRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 功能模式页打不开')
 
+    # ── 定位端口：LocationRepository 必须在 app_root 注册 ──
+    #
+    # 定位服务已从 AppState 剥离到 LocationRepositoryImpl；app_root 同时提供
+    # PositionRepository/PositionSource 与 LocationRepository，漏注册会破坏定位读取。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<LocationRepository>.value(\n          value: _state.locationRepository)',
+         'LocationRepository 未在 app_root 注册，定位服务 provider 缺失')
+
     # ── 时钟模式端口：ClockModeRepository 必须在 app_root 注册 ──
     #
     # ClockModePage 通过 provider 读取 ClockModeRepository（时钟布局、呼号、网格、
@@ -579,7 +587,7 @@ def main() -> int:
     # WeatherBadge 与天气面板通过 provider 读取 PositionRepository（定位是否有效、
     # 经纬度）；漏注册时顶栏天气组件一构建就抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'Provider<PositionRepository>.value(value: AppPositionRepository(_state))',
+         'Provider<PositionRepository>.value(\n          value: AppPositionRepository(_state.locationRepository))',
          'WeatherBadge / 天气面板运行时读取 PositionRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 天气组件与面板打不开')
 

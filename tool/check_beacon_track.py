@@ -187,9 +187,10 @@ def main() -> int:
     if '_ref = last;' not in td:
         errors.append('lib/utils/turn_dot.dart 的基准航向不是「上一个**可信**航向」—— '
                       '发送那一刻的野值会被钉成基准，之后凭空触发一轮补点')
-    feeds = st.count('_turnDot.onCourse(')
-    if feeds < 2:
-        errors.append(f'lib/state.dart 只把航向喂进检测器 {feeds} 处 —— '
+    loc_src = read('lib/data/repositories/location_repository_impl.dart')
+    feeds = loc_src.count('_host.locationTurnDot(')
+    if feeds < 2 or '_turnDot.onCourse(' not in st:
+        errors.append(f'位置仓库只把航向喂进检测器 {feeds} 处 —— '
                       '手机 GPS 与佳明两条路径都要喂，否则那条路径下转弯打点静默失效')
     for field in ("'minTurnDeg': minTurnDeg",
                   "minTurnDeg: ((j['minTurnDeg'] as num?)"):

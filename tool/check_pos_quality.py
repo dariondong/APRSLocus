@@ -76,7 +76,7 @@ def main() -> int:
     need('android/app/src/main/kotlin/com/aprslocus/aprslocus/LocationService.kt',
          '"satellites" to',
          'Android 侧没有把卫星数发上来（机型 extras 缺失时还要回退 GnssStatus）')
-    need('lib/state.dart', 'if (!lastKnown) mySats = satellites;',
+    need('lib/state.dart', 'if (!lastKnown) _mySats = satellites;',
          '_onFix 没有接住原生给的卫星数（缓存点的颗数不算）')
     need('lib/state.dart', 'satellites: fix.satellites,',
          '外接 GPS 模组 GGA 的卫星数没有传给 _ingestExternalFix')
@@ -92,9 +92,9 @@ def main() -> int:
     # 之后系统随即冻结 Dart 隔离区 —— APRS-IS 连接静默死掉、信标定时器停摆，
     # 而界面上的「已连接」还亮着。这几条断言编译与 analyze 都过得去，错了只会
     # 表现成「后台悄悄不发了」，只能靠 CI 钉住。
-    need('lib/state.dart', 'unawaited(loc.pauseForExternal());',
+    need('lib/state.dart', 'unawaited(_loc.pauseForExternal());',
          '外置 GPS 接管时没有用「待机」—— 停了前台服务就会丢掉后台生存能力')
-    need('lib/state.dart', '? await loc.resumeFromExternal()',
+    need('lib/state.dart', '? await _loc.resumeFromExternal()',
          '外置 GPS 失效后没有把手机采样接回来（服务一直在，不用重启）')
     need('lib/state.dart', 'await startTracking();',
          '外置 GPS 失效后没有兵分两路：服务已经不在了必须真的起一遍')
@@ -119,11 +119,11 @@ def main() -> int:
     # 2026-11-01：省电模式会把间隔压到不低于 30 秒，所以这里落的是**生效值**
     # （`effectiveGpsIntervalSec`），不再是用户自己选的那一档。判据仍钉着「偏好
     # 里的采样间隔必须交给定位服务」这件事，只是现在多了一层省电换算。
-    need('lib/state.dart', 'loc.samplingMs = effectiveGpsIntervalSec * 1000;',
+    need('lib/state.dart', '_loc.samplingMs = effectiveGpsIntervalSec * 1000;',
          '偏好里的采样间隔没交给定位服务（启动时仍是默认 1 秒）')
     need('lib/state.dart', 'int get effectiveGpsIntervalSec =>',
          '没有 effectiveGpsIntervalSec —— 省电模式对采样间隔的换算没有单一口径')
-    need('lib/state.dart', 'unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));',
+    need('lib/state.dart', 'unawaited(_loc.setSampling(effectiveGpsIntervalSec * 1000));',
          '改采样档位时没有走生效值（省电模式下不生效）')
     need('lib/data/platform/location_service.dart', "'intervalMs': samplingMs",
          'startService 没把采样间隔带上 —— 原生侧会退回写死的 1 秒')
@@ -165,7 +165,7 @@ def main() -> int:
     # 粗点绝不许：进防抖滑窗、推进跳变参照点、写轨迹/历史台账
     need('lib/state.dart', 'final out = (lastKnown || coarse)',
          '粗定位点进了静止防抖滑窗 —— 会把中位数拉跑')
-    need('lib/state.dart', 'if (filterFollow && !coarse) {',
+    need('lib/state.dart', 'if (!coarse) {\n      _host.locationFilterPosition(outLat, outLng);',
          '粗定位点仍在推动 APRS-IS 过滤中心 —— 过滤串按 0.01° 取整，粗点漂移'
          '越过一条边界就会触发一次整链路 reconnect（见 _refreshFilter）')
     # 粗点绝不许自动上报（v1.6.163 用户明确要求「网络定位时不自动发定位包」）
@@ -195,12 +195,12 @@ def main() -> int:
     # 这个开关只放开「自动上报」，**绝不许顺手放宽位置质量闸**：
     # 否则地图/轨迹会重新「飞来飞去」（v1.6.163 修的就是它）。
     for probe, why in (
-        ('if (coarse && garmin.on) return;',
+        ('if (coarse && _host.garminOn) return;',
          '粗定位点又允许覆盖佳明给的位置了 —— 会拿基站质心替换手表的位置'),
         ('if (gapSec < _kCoarseHoldSec || jumpKm > _kCoarseJumpKm) {',
          '粗定位的两道闸（GPS 新鲜度 / 自身位移）被绕过 —— 这个开关不该影响它们，'
          '「飞来飞去」会回来'),
-        ('if (filterFollow && !coarse) {',
+        ('if (!coarse) {\n      _host.locationFilterPosition(outLat, outLng);',
          '强制开关放开了「粗点推动 APRS-IS 过滤中心」—— 过滤串按 0.01° 取整，'
          '粗点漂移越过一条边界就会触发一次整链路 reconnect'),
     ):
@@ -244,16 +244,16 @@ def main() -> int:
     need('lib/state.dart', 'bool _pendingSavedPos = false;',
          '「只是上次保存的位置」这一位没了（见 _pendingSavedPos）')
     need('lib/state.dart',
-         "_pendingSavedPos = true;\n        locStatus = '已保存位置';",
+         "_pendingSavedPos = true;\n      _locStatus = '已保存位置';",
          '「已保存位置」没有标记为「本轮尚未定位」—— 上报闸会误开')
     # 模拟位置（手动定位）模式：保存的坐标**就是**用户选定的坐标，不是
     # 「上一次的实时定位」。启动时若照搬上面那套「先关着上报闸」，而 GPS 自动
     # 定位路径又会被 useSimLocation 挡掉，上报闸就永远开不了 —— 界面一直显示
     # 「等待定位」，用户必须再点一次「应用坐标」才恢复（用户报的正是这个）。
     need('lib/state.dart',
-         'if (useSimLocation && savedLat != null && savedLng != null) {\n'
-         '        _pendingSavedPos = false;\n'
-         "        locStatus = '模拟位置';",
+         'if (_useSimLocation && lat != null && lng != null) {\n'
+         '      _pendingSavedPos = false;\n'
+         "      _locStatus = '模拟位置';",
          '启动时没有为模拟位置放行保存的坐标 —— 手动定位必须再点一次'
          '「应用坐标」才会生效（用户报的正是这个）')
     need('lib/state.dart', 'if (!lastKnown) _pendingSavedPos = false;',
@@ -353,7 +353,7 @@ def main() -> int:
     need('lib/utils/pos_quality.dart',
          'static bool weakFix({int? sats, required double accuracyM})',
          '弱信号判据（PosQuality.weakFix）没了 —— 卫星弱时轨迹又会堆成一坨')
-    need('lib/state.dart', 'final weakGate = weak && !beaconForceCoarse;',
+    need('lib/state.dart', 'final weakGate = weak && !_host.beaconForceCoarse;',
          '弱信号轨迹门限没接上，或者没尊重「强制网络上报」这个开关')
     need('lib/state.dart', 'PosQuality.weakSkipAccuracyM',
          '精度差到没法用时没有跳过落点（会画出方向都错的轨迹）')

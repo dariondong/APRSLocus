@@ -176,14 +176,17 @@ def main() -> int:
         gseg = gseg[:ge] if ge > 0 else gseg[:6000]
     if not gseg:
         errors.append('lib/state.dart 里找不到 _onGarminPoint 的函数体 —— 检查器自己失效')
-    if 'TrackLogStore.instance.record(' not in gseg:
-        errors.append('_onGarminPoint 里没有写历史台账 —— 佳明接管期间的历史记录会是'
-                      '一段空白（手机 GPS 正被让位，两边都不记）')
-    if 'bearingDeg(' not in gseg:
-        errors.append('_onGarminPoint 里没有算航向 —— 佳明点没有航向字段，不自己算'
-                      '就会沿用手机 GPS 的旧值（指南针停在旧方向）')
+    if 'ingestExternalFix(' not in gseg:
+        errors.append('_onGarminPoint 没有把佳明点交给位置仓库 —— 佳明接管期间位置不会更新')
     if '_lastGarminPoint' not in gseg:
         errors.append('_onGarminPoint 没有记上一个点 —— 算不出航向')
+    loc_src = read('lib/data/repositories/location_repository_impl.dart')
+    if 'bearingDeg(' not in loc_src:
+        errors.append('佳明/外置定位没有算航向 —— 佳明点没有航向字段，不自己算'
+                      '就会沿用手机 GPS 的旧值（指南针停在旧方向）')
+    if 'locationTrackPoint(' not in loc_src or 'TrackLogStore.instance.record(' not in st:
+        errors.append('佳明/外置定位没有写历史台账 —— 佳明接管期间的历史记录会是'
+                      '一段空白（手机 GPS 正被让位，两边都不记）')
     need('lib/state.dart', 'int? myHr;', '没有存心率 —— 界面与信标都拿不到读数')
     # ⚠ 心率带是**两个数据源之一**（另一个是佳明）。`myHr` 是界面与信标共用的那个值，
     # 所以**每个来源都必须往它同步**。曾经漏掉 BLE 这一处：设置页显示「已连接、128 bpm」
@@ -275,7 +278,7 @@ def main() -> int:
          '没有「积压超过 60 秒就跳点」—— 会补发一串过时轨迹')
     need('lib/data/network/garmin_track_service.dart', 'kMinForwardGapSec = 10',
          '没有最小转发间隔 —— 会把 APRS 信道刷满')
-    need('lib/state.dart', 'if (garmin.on && garmin.fresh) return;',
+    need('lib/state.dart', 'if (_host.garminOn && _host.garminFresh) return;',
          '佳明在跑时手机 GPS 没有让位 —— 两路会互相把标记拉来拉去')
     need('lib/state.dart', 'onGarminShared', '分享进来的链接没有回调出去（用户看不到任何提示）')
     # **两套外壳（1.0 HomePage / 2.0 HomeShell2）都必须注册这个回调**。
@@ -339,7 +342,7 @@ def main() -> int:
          '缺少 beaconGarminNext 文案 —— 横杠上的「佳明 · 倒计时 · 心率」拼不出来')
     # 粗定位点绝不许覆盖「佳明给的位置」：那一刻横杠显示的是正常倒计时，
     # 用户完全看不出正在发一个偏几百米的坐标。
-    if 'if (coarse && garmin.on) return;' not in st:
+    if 'if (coarse && _host.garminOn) return;' not in st:
         errors.append('粗定位点没有被拦住去覆盖佳明的位置 —— 佳明断流后，'
                       '一个基站质心会在横杠显示「正常倒计时」的情况下被上报出去')
 

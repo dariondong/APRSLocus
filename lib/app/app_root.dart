@@ -43,6 +43,7 @@ import '../domain/repositories/log_repository.dart';
 import '../domain/repositories/map_settings_repository.dart';
 import '../domain/repositories/notice_repository.dart';
 import '../domain/repositories/position_repository.dart';
+import '../domain/repositories/location_repository.dart';
 import '../domain/repositories/subscription_repository.dart';
 import '../domain/repositories/track_group_repository.dart';
 import 'position_source.dart';
@@ -445,9 +446,13 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<HealthRepository>.value(value: _state),
       ListenableProvider<AppLifecycleRepository>.value(value: _state),
       ListenableProvider<MapSettingsRepository>.value(value: _state.mapSettings),
-      Provider<PositionRepository>.value(value: AppPositionRepository(_state)),
+      Provider<PositionRepository>.value(
+          value: AppPositionRepository(_state.locationRepository)),
+      ListenableProvider<LocationRepository>.value(
+          value: _state.locationRepository),
       ListenableProvider<AppThemeRepository>.value(value: _state.appThemeRepository),
-      Provider<PositionSource>.value(value: AppPositionSource(_state)),
+      Provider<PositionSource>.value(
+          value: AppPositionSource(_state.locationRepository)),
       ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
       ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository),
       Provider<BackupRepository>.value(value: AppBackupRepository(_state)),

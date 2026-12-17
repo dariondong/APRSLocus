@@ -688,6 +688,10 @@ jobs:
       - name: Test log repository implementation
         run: flutter test test/log_repository_impl_test.dart
 
+      # 定位服务剥离：LocationRepositoryImpl 独立管理位置状态、模拟定位与外置定位。
+      - name: Test location repository implementation
+        run: flutter test test/location_repository_impl_test.dart
+
       # 主题仓库实现抽取：AppThemeRepositoryImpl 独立管理深色模式并应用主题回调。
       - name: Test app theme repository implementation
         run: flutter test test/app_theme_repository_impl_test.dart
