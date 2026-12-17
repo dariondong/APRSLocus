@@ -5,7 +5,7 @@
 ### 新增
 
 - **K10 Pro 奥维插件支持（Android）**：外接 GPS 与通用 TNC 可复用 K10 的 BLE GATT（FF12/FFF3）；GPS 接收 NMEA，KISS 仅接收位置报文、跳过初始化串并禁止下发参数/发送数据；扫描按 FF12 服务或 K8/K10 广播识别并校验 GATT 特征，绑定按通道类型与地址保存。步骤见 [K10-PLUGIN.md](K10-PLUGIN.md)。
-- **K10 固件支持范围调整为原厂 8.01.49 及以上**：8.02.16 等新版本与 8.01.49 同样开放配置读写、重启、蓝牙发射、机身历史与信道设置；`K10V7` 仍走「保存到电台」路径。
+- **K10 固件支持范围调整为原厂 8.01.49 及以上**：8.02.16 等新版本与 8.01.49 同样开放配置读写、重启、蓝牙发射、机身历史与信道设置。
 
 ### 说明
 
@@ -16,7 +16,7 @@
 ### Added
 
 - **K10 Pro Ovital-plugin support (Android)**: external GPS and generic TNC can reuse the K10 BLE GATT (FF12/FFF3); GPS receives NMEA, KISS only receives position frames, skips init strings and forbids parameter writes / data TX; scanning recognises FF12 or K8/K10 advertising and validates GATT characteristics, with bindings saved per channel type and address. See [K10-PLUGIN.md](K10-PLUGIN.md).
-- **K10 firmware support raised to stock 8.01.49 and later**: newer versions such as 8.02.16 get the same config read/write, reboot, BLE TX, on-radio history and channel settings as 8.01.49; `K10V7` still uses the save-to-radio path.
+- **K10 firmware support raised to stock 8.01.49 and later**: newer versions such as 8.02.16 get the same config read/write, reboot, BLE TX, on-radio history and channel settings as 8.01.49.
 
 ### Note
 
@@ -802,7 +802,7 @@
 
 ### 新增
 
-- **泉盛 UV-K10 Pro「电台 APRS 设置」**（设备 → 泉盛 UV-K10 Pro）：通过 BLE 读写电台自己的 APRS 配置 —— 普通 APRS / Mic-E 格式，电台 GPS / 固定坐标 / 手机位置三种位置来源，呼号、SSID、目的呼号、中继路径、信标间隔、图标、备注、接收过滤、短信自动回复，以及八组预设频率与发射参数（带宽 / 功率 / 前导 / 亚音）。保存前会重新读取并按字段合并、检查同一字段的并发变更；只写变化的 128 字节块并逐块读回校验。手机位置需单独点一次「同步当前位置」。支持中文固件 8.01.49 / K10V7 读写，英文 8.02.16 仅读取。（实现：guanzi008，PR #51）
+- **泉盛 UV-K10 Pro「电台 APRS 设置」**（设备 → 泉盛 UV-K10 Pro）：通过 BLE 读写电台自己的 APRS 配置 —— 普通 APRS / Mic-E 格式，电台 GPS / 固定坐标 / 手机位置三种位置来源，呼号、SSID、目的呼号、中继路径、信标间隔、图标、备注、接收过滤、短信自动回复，以及八组预设频率与发射参数（带宽 / 功率 / 前导 / 亚音）。保存前会重新读取并按字段合并、检查同一字段的并发变更；只写变化的 128 字节块并逐块读回校验。手机位置需单独点一次「同步当前位置」。支持中文固件 8.01.49 读写，英文 8.02.16 仅读取。（实现：guanzi008，PR #51）
 
 ### 优化
 
@@ -816,7 +816,7 @@
 
 ### Added
 
-- **Quansheng UV-K10 Pro "Radio APRS settings"** (Devices → Quansheng UV-K10 Pro): read and write the radio's own APRS configuration over BLE — normal APRS / Mic-E formats, radio GPS / fixed coordinates / phone position for the beacon source, callsign, SSID, destination, digipeater path, beacon interval, symbol, comment, receive filter, SMS auto-reply, plus eight preset frequencies with transmit parameters (bandwidth / power / preamble / tone). Before saving it re-reads the config, merges per-field changes and detects concurrent modifications; only changed 128-byte blocks are written and verified by reading back. Phone position is pushed by a separate "sync current position" action. Chinese firmware 8.01.49 / K10V7 support read and write; English 8.02.16 supports read only. (Implemented by guanzi008, PR #51)
+- **Quansheng UV-K10 Pro "Radio APRS settings"** (Devices → Quansheng UV-K10 Pro): read and write the radio's own APRS configuration over BLE — normal APRS / Mic-E formats, radio GPS / fixed coordinates / phone position for the beacon source, callsign, SSID, destination, digipeater path, beacon interval, symbol, comment, receive filter, SMS auto-reply, plus eight preset frequencies with transmit parameters (bandwidth / power / preamble / tone). Before saving it re-reads the config, merges per-field changes and detects concurrent modifications; only changed 128-byte blocks are written and verified by reading back. Phone position is pushed by a separate "sync current position" action. Chinese firmware 8.01.49 support read and write; English 8.02.16 supports read only. (Implemented by guanzi008, PR #51)
 
 ### Improved
 

@@ -187,6 +187,17 @@ class _SettingsState extends ChangeNotifier implements AppState {
   @override
   double? myLat, myLng, myAlt;
 
+  double? _beaconAltOverride;
+
+  @override
+  double? get effectiveAltM => _beaconAltOverride ?? myAlt;
+
+  @override
+  void setBeaconAltOverride(double? altitude) {
+    _beaconAltOverride = altitude;
+    notifyListeners();
+  }
+
   @override
   bool myPositionReportable = false;
 
@@ -521,6 +532,7 @@ void main() {
     expect(fieldValue(K10AprsField.longitude, 1), '118.133333');
     expect(fieldValue(K10AprsField.altitude, 1), '40');
     expect(find.text('-31.205760°, -120.817000°'), findsOneWidget);
+    expect(find.text('38 m'), findsOneWidget);
     expect(find.text(strings.k10AprsPositionFieldsHint), findsOneWidget);
     final fill = find.byKey(const ValueKey('k10-fill-fixed-position'));
     await tester.ensureVisible(fill);
@@ -530,6 +542,21 @@ void main() {
     expect(fieldValue(K10AprsField.latitude, 2), '-31.205760');
     expect(fieldValue(K10AprsField.longitude, 2), '-120.817000');
     expect(fieldValue(K10AprsField.altitude, 2), '38');
+
+    state.myAlt = null;
+    state.setBeaconAltOverride(null);
+    await tester.pumpAndSettle();
+    expect(find.text(strings.noData), findsOneWidget);
+    await tester.tap(fill);
+    await tester.pumpAndSettle();
+    expect(fieldValue(K10AprsField.altitude, 3), '38');
+
+    state.setBeaconAltOverride(57);
+    await tester.pumpAndSettle();
+    expect(find.text('57 m'), findsOneWidget);
+    await tester.tap(fill);
+    await tester.pumpAndSettle();
+    expect(fieldValue(K10AprsField.altitude, 4), '57');
     expect(radio.data[5], 0);
     expect(radio.writes, isEmpty);
     expect(radio.transmitted, isEmpty);
@@ -545,11 +572,13 @@ void main() {
     expect(radio.data[0x20], 'S'.codeUnitAt(0));
     expect(radio.data[0x21], 'W'.codeUnitAt(0));
     expect(radio.data[5], 1);
-    expect(fieldValue(K10AprsField.latitude, 3), '-31.205760');
-    expect(fieldValue(K10AprsField.longitude, 3), '-120.817000');
+    expect(fieldValue(K10AprsField.latitude, 5), '-31.205760');
+    expect(fieldValue(K10AprsField.longitude, 5), '-120.817000');
+    expect(fieldValue(K10AprsField.altitude, 5), '57');
     expect(radio.commands.sublist(radio.commands.length - 3), [0x02C5, 0x02C3, 0x05DD]);
     expect(radio.bootConfig!.value(K10AprsField.source), '1');
     expect(radio.bootConfig!.value(K10AprsField.latitude), '-31.205760');
+    expect(radio.bootConfig!.value(K10AprsField.altitude), '57');
     expect(link.connected, isFalse);
     expect(link.aprsSettings.lastSnapshot, isNull);
     expect(find.text(strings.k10AprsRebootSent), findsOneWidget);
@@ -1131,19 +1160,18 @@ void main() {
       await link.disconnect();
     });
 
-    test('K10V7 不支持重启；8.01.49 及以上支持', () async {
+    test('未知固件在握手时拒绝，已支持的中英文版本可重启', () async {
       final legacy = _CpsRadio(version: 'K10V7');
       final legacyLink = K10Link(transport: legacy);
       await legacyLink.connect(k10TestRadio);
-      final legacySnapshot = await legacyLink.aprsSettings.read();
       await expectLater(
-        legacyLink.rebootAfterAprsSave(legacySnapshot),
+        legacyLink.aprsSettings.read(),
         throwsA(K10AprsFailure.unsupported),
       );
-      expect(legacy.commands, isNot(contains(0x05DD)));
+      expect(legacy.commands, [0x02BC]);
       await legacyLink.disconnect();
 
-      for (final version in ['8.01.49', '8.02.16', '9.0.0']) {
+      for (final version in ['8.01.49', '8.01.75', '8.02.16']) {
         final radio = _CpsRadio(version: version);
         final link = K10Link(transport: radio);
         await link.connect(k10TestRadio);
@@ -1154,17 +1182,13 @@ void main() {
       }
     });
 
-    test('固件版本门槛为 8.01.49 及以上（K10V7 单独保留）', () {
-      for (final v in ['8.01.49', '8.01.50', '8.02.16', '8.10.0', '9.0.0']) {
-        expect(k10FirmwareAtLeast(v), isTrue, reason: v);
+    test('固件识别限于中文 8.01.49 起和英文 8.02 系列', () {
+      for (final v in ['8.01.49', '8.01.50', '8.02.00', '8.02.16', 'V8.02.25']) {
         expect(k10FirmwareSupported(v), isTrue, reason: v);
       }
-      for (final v in ['8.01.48', '8.0.99', '7.99.99', '', 'bad', '8.1']) {
-        expect(k10FirmwareAtLeast(v), isFalse, reason: v);
+      for (final v in ['8.01.48', '8.10.0', '9.0.0', '8.02', '', 'K10V7']) {
         expect(k10FirmwareSupported(v), isFalse, reason: v);
       }
-      expect(k10FirmwareAtLeast('K10V7'), isFalse);
-      expect(k10FirmwareSupported('K10V7'), isTrue);
     });
 
     test('手机度分坐标只随明确同步动作发送', () async {

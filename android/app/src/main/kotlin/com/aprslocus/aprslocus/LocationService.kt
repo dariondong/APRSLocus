@@ -827,7 +827,7 @@ class LocationService : Service() {
         LocationBus.emit(mapOf(
             "lat" to location.latitude,
             "lng" to location.longitude,
-            "alt" to location.altitude,
+            "alt" to (if (location.hasAltitude()) location.altitude else null),
             "speed" to location.speed,      // m/s
             "bearing" to location.bearing,  // 度
             "accuracy" to (if (acc.isNaN()) null else acc.toDouble()),

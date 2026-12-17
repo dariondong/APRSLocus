@@ -3316,7 +3316,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10HistoryLocal => '手动读取当前分类。记录保存在本机。';
 
   @override
-  String get k10HistoryFirmware => '机身历史读取支持原厂 8.01.49 及以上版本。';
+  String get k10HistoryFirmware => '机身历史读取支持中文 8.01.49 起的 8.01 系列及英文 8.02 系列。';
 
   @override
   String get k10HistoryFailed => '读取或保存历史失败。确认电台处于对应写频模式后再试。';
@@ -11628,8 +11628,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '电台连上后，每 30 秒把手机定位写进电台（电台屏幕/菜单能看到当前点）；信标仍由电台自己的周期发。';
 
   @override
-  String get k10AppModeHint =>
-      'App 负责计时与组报文，K10 只当射频输出（原厂 8.01.49 及以上）；电台自己的定时信标要设为 0。';
+  String get k10AppModeHint => 'App 负责计时和组帧，K10 负责发射。请将电台定时信标设为 0。';
 
   @override
   String get rfRelayTitle => '射频中继与反馈';
@@ -11721,7 +11720,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rfBlockNoSnapshot => '先到「电台 APRS 设置」读取配置';
 
   @override
-  String get rfBlockFirmware => '需要原厂 8.01.49 及以上';
+  String get rfBlockFirmware => '需要中文 8.01.49 起的 8.01 系列或英文 8.02 系列';
 
   @override
   String get rfBlockStale => '配置已过期，重新读取';
@@ -15148,7 +15147,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10HistoryLocal => '手動讀取目前分類。記錄儲存在本機。';
 
   @override
-  String get k10HistoryFirmware => '機身歷史讀取支援原廠 8.01.49 及以上版本。';
+  String get k10HistoryFirmware => '機身歷史讀取支援中文 8.01.49 起的 8.01 系列及英文 8.02 系列。';
 
   @override
   String get k10HistoryFailed => '讀取或儲存歷史失敗。確認電台處於對應寫頻模式後再試。';
@@ -23475,8 +23474,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '電台連上後，每 30 秒把手機定位寫進電台（電台螢幕/選單能看到目前位置）；信標仍由電台自己的週期發。';
 
   @override
-  String get k10AppModeHint =>
-      'App 負責計時與組報文，K10 只當射頻輸出（原廠 8.01.49 及以上）；電台自己的定時信標要設為 0。';
+  String get k10AppModeHint => 'App 負責計時與組封包，K10 負責發射。請將電台定時信標設為 0。';
 
   @override
   String get rfRelayTitle => '射頻中繼與回饋';
@@ -23568,7 +23566,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get rfBlockNoSnapshot => '先到「電台 APRS 設定」讀取設定';
 
   @override
-  String get rfBlockFirmware => '需要原廠 8.01.49 及以上';
+  String get rfBlockFirmware => '需要中文 8.01.49 起的 8.01 系列或英文 8.02 系列';
 
   @override
   String get rfBlockStale => '設定已過期，重新讀取';
