@@ -7,9 +7,14 @@ Flutter/Dart APRS app (`github.com/dariondong/APRSLocus`, default branch `main`)
 - 本机**不能跑 Android 构建**（无 Android SDK）；`flutter build apk/bundle` 会
   在 `build_hooks` 阶段报 `Android SDK could not be found`。要验证编译，用
   `flutter test` / `flutter build web`，别指望 APK。
-- Flutter SDK 在 `/tmp/flutter/bin/flutter`（不在默认 PATH）。
+- Flutter SDK 在 `/f/flutter/bin/flutter`（或 `F:\flutter\bin`，不在默认 PATH）。
+- **C 盘接近满，测试/分析产物不得落 C 盘**：本地 `flutter` / `dart` 命令一律走
+  `bash tool/flutter_local.sh <args>`（自动把 `TMP/TEMP/TMPDIR` 指到仓库内 `F:\APRSLocus\.tmp`，
+  该目录已在 `.git/info/exclude`）；完整验证走 `bash tool/verify_local.sh`（已内置同样重定向）。
+  直接调裸 `flutter` 会把 `flutter_tools.*` 临时目录写到 `C:\Users\<user>\AppData\Local\Temp`。
+  迭代时只跑被改动的 `python3 tool/check_*.py` 与 `flutter test test/xxx_test.dart`，整包 `verify_local.sh` 每批提交前跑一次（约 2–3 分钟）。
 - `flutter analyze` 有一条**已知可容忍**的假阳性：
-  `lib/vector_map.dart:295` `argument_type_not_assignable`。CI 用脚本过滤它，
+  `lib/ui/scenes/map/vector_map.dart:285` `argument_type_not_assignable`。CI 用脚本过滤它，
   本地判断「有没有新 error」时同样忽略这一条即可。
 
 ## 提交前必跑（与 CI 对齐）

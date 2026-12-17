@@ -5,6 +5,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 OUT="$ROOT/.git/verify_local"
 mkdir -p "$OUT"
+TMP_ROOT="$ROOT/.tmp"
+mkdir -p "$TMP_ROOT"
+if command -v cygpath >/dev/null 2>&1; then
+  TMP_ROOT="$(cygpath -w "$TMP_ROOT")"
+fi
+export TMPDIR="$TMP_ROOT" TMP="$TMP_ROOT" TEMP="$TMP_ROOT"
 
 if [ -n "${FLUTTER:-}" ]; then
   FLUTTER_BIN="$FLUTTER"
