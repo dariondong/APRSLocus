@@ -183,6 +183,7 @@ class K10Link {
       );
     } on K10AprsFailure catch (failure) {
       historyFailure = failure;
+      _log('APRS history ${ring?.name ?? 'all'}: ${failure.name}');
     } catch (error) {
       historyFailure = K10AprsFailure.transport;
       _log('APRS history: $error');

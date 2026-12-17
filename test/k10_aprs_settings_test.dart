@@ -324,10 +324,12 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 1)));
 
   testWidgets('K10 历史桌面双栏可离线看短信和信标坐标', (tester) async {
+    const malformedReport = 'N3ABC>APRS:!49  .12N/072  .34W>odd spacing';
     SharedPreferences.setMockInitialValues({
       'k10AprsHistoryJson': jsonEncode([
         [K10HistoryRing.inbox.index, 0, 1700000000, 2, 'N1ABC>APRS::N0CALL   :offline text{01'],
         [K10HistoryRing.reports.index, 0, 1700000000, 0, 'N2ABC>APRS:!4512.00N/12015.00E>fixture'],
+        [K10HistoryRing.reports.index, 1, 1700000001, 0, malformedReport],
       ]),
     });
     await tester.binding.setSurfaceSize(const Size(1024, 720));
@@ -341,6 +343,38 @@ void main() {
     await tester.tap(find.text('Beacons and reports'));
     await tester.pumpAndSettle();
     expect(find.text('45.20000, 120.25000'), findsOneWidget);
+    await tester.tap(find.text('N3ABC'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(malformedReport), findsOneWidget);
+    expect(find.text('45.20000, 120.25000'), findsNothing);
+  });
+
+  test('K10 长信标后半块应答丢失时重读该块并继续扫描', () async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio()
+      ..addHistory(K10HistoryRing.reports, 0, 1700000000,
+          'N1ABC>APRS:!4512.00N/12015.00E>${'X' * 110}')
+      ..addHistory(K10HistoryRing.reports, 1, 1700000001,
+          'N2ABC>APRS:>next report');
+    final answer = radio.onSend!;
+    var tailReads = 0;
+    radio.onSend = (wire) {
+      final body = ByteData.sublistView(wire, 4);
+      if (body.getUint16(0, Endian.little) == 0x02C3 &&
+          body.getUint32(4, Endian.little) == K10HistoryRing.reports.address + 128 &&
+          ++tailReads == 1) {
+        return;
+      }
+      answer(wire);
+    };
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    expect(await link.connect(k10TestRadio), isTrue);
+    await link.syncHistory(ring: K10HistoryRing.reports);
+    expect(tailReads, 2);
+    expect(link.historyFailure, isNull);
+    expect(link.history.map((entry) => entry.sender), ['N2ABC', 'N1ABC']);
   });
 
   test('K10 历史读取途中断开时，缓存已满也保留手动读取的旧短信', () async {

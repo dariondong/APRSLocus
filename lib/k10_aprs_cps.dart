@@ -445,8 +445,17 @@ class K10AprsCps {
       if (scheduledTxBusy) throw K10AprsFailure.busy;
     }
 
-    Future<Uint8List> read(int address, {int count = _blockSize}) =>
-        _readBlock(session, address, count: count, beforeSend: yieldToTransmit);
+    Future<Uint8List> read(int address, {int count = _blockSize}) async {
+      Future<Uint8List> request() =>
+          _readBlock(session, address, count: count, beforeSend: yieldToTransmit);
+
+      try {
+        return await request();
+      } on K10AprsFailure catch (failure) {
+        if (failure != K10AprsFailure.timeout) rethrow;
+        return request();
+      }
+    }
 
     await _hello(session, beforeSend: yieldToTransmit);
     for (final ring in rings) {

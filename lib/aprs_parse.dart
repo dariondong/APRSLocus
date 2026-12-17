@@ -149,8 +149,11 @@ ParsedPos? _parseNormal(String s, {DateTime? fixTime}) {
 
   if (latDeg > 89 || lngDeg > 179) return null;
 
-  var lat = latDeg + double.parse(latMin) / 60.0;
-  var lng = lngDeg + double.parse(lngMin) / 60.0;
+  final latMinutes = double.tryParse(latMin);
+  final lngMinutes = double.tryParse(lngMin);
+  if (latMinutes == null || lngMinutes == null) return null;
+  var lat = latDeg + latMinutes / 60.0;
+  var lng = lngDeg + lngMinutes / 60.0;
   if (latDir == 'S' || latDir == 's') lat = -lat;
   if (lngDir == 'W' || lngDir == 'w') lng = -lng;
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
