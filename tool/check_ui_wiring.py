@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── K10 APRS 设置端口：K10AprsSettingsRepository 必须在 app_root 注册 ──
+    #
+    # K10AprsSettingsPage 通过 provider 读取 K10AprsSettingsRepository（K10 链路、
+    # 设备接管与手机定位）；漏注册时打开 K10 APRS 设置页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<K10AprsSettingsRepository>.value(value: _state)',
+         'K10AprsSettingsPage 运行时读取 K10AprsSettingsRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / K10 APRS 设置页打不开')
+
     # ── 音频设备端口：AudioDeviceRepository 必须在 app_root 注册 ──
     #
     # AudioSettingsPage 通过 provider 读取 AudioDeviceRepository（音频链路、呼号、

@@ -89,6 +89,7 @@ import 'domain/repositories/box_device_repository.dart';
 import 'domain/repositories/ic705_device_repository.dart';
 import 'domain/repositories/tnc_device_repository.dart';
 import 'domain/repositories/audio_device_repository.dart';
+import 'domain/repositories/k10_aprs_settings_repository.dart';
 import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
@@ -269,7 +270,8 @@ class AppState extends ChangeNotifier
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
-        Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository {
+        Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
+        K10AprsSettingsRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';

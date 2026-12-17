@@ -12,6 +12,7 @@ import 'package:aprslocus/model/device/k10_aprs_symbols.dart';
 import 'package:aprslocus/data/devices/k10/k10_aprs_tx.dart';
 
 import 'package:aprslocus/ui/widgets/k10_tx_card.dart';
+import 'package:aprslocus/domain/repositories/k10_aprs_settings_repository.dart';
 import 'package:aprslocus/domain/repositories/k10_device_repository.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_device_page.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
@@ -387,7 +388,7 @@ void main() {
     final link = K10Link(transport: radio);
     final state = _SettingsState(link);
     await link.connect(const TncDevice(id: '36b7:0001:fixture', kind: 'usb'));
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
 
@@ -507,7 +508,7 @@ void main() {
       ..myAlt = 38
       ..myPositionReportable = true;
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     await tester.tap(find.text(strings.k10AprsRead));
@@ -574,7 +575,7 @@ void main() {
       ..myLat = 24
       ..myLng = 118;
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     await tester.tap(find.text(strings.k10AprsRead));
@@ -893,7 +894,7 @@ void main() {
     final link = K10Link(transport: radio);
     final state = _SettingsState(link);
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     final picker = find.byKey(const ValueKey(K10AprsField.symbol));
@@ -949,7 +950,7 @@ void main() {
     final link = K10Link(transport: radio);
     final state = _SettingsState(link);
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     await tester.tap(find.text(strings.k10AprsRead));
     await _pumpRadio(tester);
@@ -979,7 +980,7 @@ void main() {
       ..myLng = 118
       ..myPositionReportable = true;
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     await tester.tap(find.text(strings.k10AprsRead));

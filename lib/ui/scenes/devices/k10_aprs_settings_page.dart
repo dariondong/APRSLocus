@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/devices/k10/k10_aprs_cps.dart';
 import '../../../model/device/k10_aprs_config.dart';
 import '../../../model/device/k10_aprs_symbols.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/k10_aprs_settings_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class K10AprsSettingsPage extends StatefulWidget {
-  const K10AprsSettingsPage({super.key, required this.state});
-
-  final AppState state;
+  const K10AprsSettingsPage({super.key});
 
   @override
   State<K10AprsSettingsPage> createState() => _K10AprsSettingsPageState();
@@ -29,8 +28,11 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   K10AprsChannel? _channel;
   ({bool receive, int ptt, int preset})? _channelDraft;
 
-  K10AprsCps get _cps => widget.state.k10.aprsSettings;
-  bool get _connected => widget.state.k10.connected;
+  K10AprsSettingsRepository get st =>
+      context.read<K10AprsSettingsRepository>();
+
+  K10AprsCps get _cps => st.k10.aprsSettings;
+  bool get _connected => st.k10.connected;
   bool get _rebootsOnSave => _snapshot?.supportsReboot ?? false;
 
   bool get _canEdit =>
@@ -132,14 +134,14 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   };
 
   Future<void> _read() => _run(() async {
-    widget.state.k10.stopAutoBeacon();
+    st.k10.stopAutoBeacon();
     final snapshot = await _cps.read();
     if (mounted) _load(snapshot);
   });
 
   Future<void> _save() => _run(() async {
     if (_channelChanged) return;
-    final state = widget.state;
+    final state = st;
     final link = state.k10;
     final strings = S.of(context);
     final original = _snapshot!;
@@ -151,7 +153,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   });
 
   Future<void> _applySaved(
-    AppState state,
+    K10AprsSettingsRepository state,
     K10AprsSnapshot snapshot,
     S strings,
   ) async {
@@ -184,7 +186,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
 
   Future<void> _saveChannel() => _run(() async {
     if (_changes.isNotEmpty) return;
-    final state = widget.state;
+    final state = st;
     final snapshot = _snapshot!;
     final strings = S.of(context);
     final draft = _channelDraft!;
@@ -203,7 +205,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   });
 
   K10AprsPhoneFix? get _phoneFix {
-    final state = widget.state;
+    final state = st;
     final latitude = state.myLat, longitude = state.myLng;
     if (!state.myPositionReportable ||
         latitude == null ||
@@ -260,7 +262,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   }
 
   Future<void> _syncPosition() => _run(() async {
-    final state = widget.state;
+    final state = st;
     final lat = state.myLat, lng = state.myLng;
     final s = S.of(context);
     if (!state.myPositionReportable ||
@@ -640,7 +642,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           SettingsHint(s.k10AprsConnect, color: C.orange)
         else
           SettingsHint(
-            widget.state.k10.usingUsb ? s.k10UsbHint : s.k10AprsModeHint,
+            st.k10.usingUsb ? s.k10UsbHint : s.k10AprsModeHint,
           ),
         if (snapshot != null && !snapshot.writable)
           SettingsHint(s.k10AprsReadOnlyFirmware, color: C.orange),
@@ -968,7 +970,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       s.statusType,
     ];
     return ListenableBuilder(
-      listenable: widget.state,
+      listenable: st,
       builder: (context, _) => SettingsPageShell(
         title: s.k10AprsSettings,
         icon: Icons.tune_rounded,
