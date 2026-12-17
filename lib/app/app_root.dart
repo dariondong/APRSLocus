@@ -439,7 +439,8 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<ClockModeRepository>.value(value: _state.clockModeRepository),
       ListenableProvider<FeatureSettingsRepository>.value(value: _state),
       ListenableProvider<TrackGroupRepository>.value(value: _state),
-      ListenableProvider<AdifExportRepository>.value(value: _state),
+      ListenableProvider<AdifExportRepository>.value(
+          value: _state.adifExportRepository),
       ListenableProvider<GateRepository>.value(value: _state),
       ListenableProvider<HealthRepository>.value(value: _state),
       ListenableProvider<AppLifecycleRepository>.value(value: _state),

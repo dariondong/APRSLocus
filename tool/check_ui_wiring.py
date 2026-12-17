@@ -507,7 +507,7 @@ def main() -> int:
     # ExportAdifPage 通过 provider 读取 AdifExportRepository（ADIF 导出选项、
     # 消息、群组与台站）；漏注册时打开导出页就抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<AdifExportRepository>.value(value: _state)',
+         'ListenableProvider<AdifExportRepository>.value(\n          value: _state.adifExportRepository)',
          'ExportAdifPage 运行时读取 AdifExportRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / ADIF 导出页打不开')
 

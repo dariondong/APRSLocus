@@ -36,6 +36,7 @@ import 'data/repositories/notice_repository_impl.dart';
 import 'data/repositories/map_settings_repository_impl.dart';
 import 'data/repositories/power_save_repository_impl.dart';
 import 'data/repositories/clock_mode_repository_impl.dart';
+import 'data/repositories/adif_export_repository_impl.dart';
 import 'utils/pos_quality.dart';
 
 import 'data/platform/desktop_metrics.dart';
@@ -281,7 +282,7 @@ class AppState extends ChangeNotifier
         HealthRepository, AppThemeRepository,
         K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
-        AdifExportRepository, K10UsageRepository,
+        K10UsageRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
         K10AprsSettingsRepository, LocationPickerRepository,
@@ -4466,31 +4467,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
-  String adifMode = 'PKT';
-  bool adifSubMode = true;
-  String adifBand = '';
-  String adifFreq = '';
-  bool adifStripSsid = false;
-
-  @override
-  AdifOptions get adifOptions => AdifOptions(
-    mode: adifMode.isEmpty ? null : adifMode,
-    subModeAprs: adifSubMode,
-    band: adifBand.isEmpty ? null : adifBand,
-    freq: adifFreq.isEmpty ? null : adifFreq,
-    stripSsid: adifStripSsid,
-  );
-
-  @override
-  void setAdifOptions(AdifOptions o) {
-    adifMode = o.mode ?? '';
-    adifSubMode = o.subModeAprs;
-    adifBand = o.band ?? '';
-    adifFreq = o.freq ?? '';
-    adifStripSsid = o.stripSsid;
-    persist();
-    _notify();
-  }
+  late final AdifExportRepositoryImpl adifExportRepository;
 
   double filterLat = 39.9042;
   double filterLng = 116.4074;
@@ -4719,11 +4696,7 @@ class AppState extends ChangeNotifier
     featuresOff.clear();
     mapSettings.reset();
     updateService.reset();
-    adifMode = 'PKT';
-    adifSubMode = true;
-    adifBand = '';
-    adifFreq = '';
-    adifStripSsid = false;
+    adifExportRepository.reset();
     locationMode = 'gps_network';
     loc.mode = locationMode;
     gpsIntervalSec = 1;
@@ -5437,11 +5410,11 @@ class AppState extends ChangeNotifier
       mapSettings.loadOfflineOnly(
           p.getBool('offlineOnly') ?? mapSettings.offlineOnly);
       updateService.load(p);
-      adifMode = p.getString('adifMode') ?? adifMode;
-      adifSubMode = p.getBool('adifSubMode') ?? adifSubMode;
-      adifBand = p.getString('adifBand') ?? adifBand;
-      adifFreq = p.getString('adifFreq') ?? adifFreq;
-      adifStripSsid = p.getBool('adifStripSsid') ?? adifStripSsid;
+      adifExportRepository.loadMode(p.getString('adifMode'));
+      adifExportRepository.loadSubMode(p.getBool('adifSubMode'));
+      adifExportRepository.loadBand(p.getString('adifBand'));
+      adifExportRepository.loadFreq(p.getString('adifFreq'));
+      adifExportRepository.loadStripSsid(p.getBool('adifStripSsid'));
       locationMode = p.getString('locationMode') ?? locationMode;
       loc.mode = locationMode;
       gpsIntervalSec = p.getInt('gpsIntervalSec') ?? gpsIntervalSec;
@@ -5750,11 +5723,12 @@ class AppState extends ChangeNotifier
     await w.setBool('tileCacheOn', mapSettings.tileCacheOn);
     await w.setBool('offlineOnly', mapSettings.offlineOnly);
     await updateService.save(w);
-    await w.setString('adifMode', adifMode);
-    await w.setBool('adifSubMode', adifSubMode);
-    await w.setString('adifBand', adifBand);
-    await w.setString('adifFreq', adifFreq);
-    await w.setBool('adifStripSsid', adifStripSsid);
+    final adif = adifExportRepository.adifOptions;
+    await w.setString('adifMode', adif.mode ?? '');
+    await w.setBool('adifSubMode', adif.subModeAprs);
+    await w.setString('adifBand', adif.band ?? '');
+    await w.setString('adifFreq', adif.freq ?? '');
+    await w.setBool('adifStripSsid', adif.stripSsid);
     await w.setString('locationMode', locationMode);
     await w.setInt('gpsIntervalSec', gpsIntervalSec);
     await w.setBool('gpsAdaptive', gpsAdaptive);
@@ -5979,6 +5953,15 @@ class AppState extends ChangeNotifier
     subscriptionRepository =
         SubscriptionRepositoryImpl(host: _SubscriptionHostAdapter(this));
     _liveOwners++;
+    adifExportRepository = AdifExportRepositoryImpl(
+      messages: () => this.messages,
+      chatGroups: () => this.chatGroups,
+      stations: () => this.stations,
+      onPersist: () {
+        persist();
+        _notify();
+      },
+    );
     clockModeRepository = ClockModeRepositoryImpl(
       packetsRx: () => this.packetsRx,
       stations: () => this.stations,
@@ -6625,6 +6608,7 @@ class AppState extends ChangeNotifier
     mapSettings.dispose();
     powerSaveRepository.dispose();
     clockModeRepository.dispose();
+    adifExportRepository.dispose();
     logStore.dispose();
     super.dispose();
   }
