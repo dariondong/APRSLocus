@@ -50,35 +50,15 @@ class _K10TxJob {
   };
 }
 
-/// K10 固件支持门槛：原厂 8.01.49 及以上沿用同一套 APRS/CPS 协议。
-///
-/// `K10V7` 是更早的旧固件，仍走「保存到电台」路径（只开放配置读写），
-/// 单独保留，不参与 >= 比较。
-const String kK10MinimumFirmware = '8.01.49';
+final _k10FirmwareVersion = RegExp(r'^\s*[vV]?8\.(01|02)\.(\d+)');
 
-List<int>? _k10VersionParts(String version) {
-  final m = RegExp(r'^\s*[vV]?(\d+)\.(\d+)\.(\d+)').firstMatch(version);
-  if (m == null) return null;
-  return [int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!)];
+/// 中文 8.01 系列从 8.01.49 起支持，英文固件使用 8.02 系列。
+bool k10FirmwareSupported(String version) {
+  final match = _k10FirmwareVersion.firstMatch(version);
+  if (match == null) return false;
+  final patch = int.tryParse(match[2]!);
+  return patch != null && (match[1] == '02' || patch >= 49);
 }
-
-/// `version` 是否 >= [minimum]（按 x.y.z 数字比较，缺段视为不支持）。
-bool k10FirmwareAtLeast(
-  String version, [
-  String minimum = kK10MinimumFirmware,
-]) {
-  final a = _k10VersionParts(version);
-  final b = _k10VersionParts(minimum);
-  if (a == null || b == null) return false;
-  for (var i = 0; i < 3; i++) {
-    if (a[i] != b[i]) return a[i] > b[i];
-  }
-  return true;
-}
-
-/// hello 可识别的固件：>=8.01.49，或旧版 K10V7。
-bool k10FirmwareSupported(String version) =>
-    k10FirmwareAtLeast(version) || version == 'K10V7';
 
 class K10AprsSnapshot {
   const K10AprsSnapshot._(
@@ -96,9 +76,9 @@ class K10AprsSnapshot {
   final bool usb;
 
   bool get writable => k10FirmwareSupported(version);
-  bool get supportsReboot => k10FirmwareAtLeast(version);
-  bool get supportsTx => k10FirmwareAtLeast(version) && !usb;
-  bool get supportsUsbChannels => k10FirmwareAtLeast(version) && usb;
+  bool get supportsReboot => writable;
+  bool get supportsTx => writable && !usb;
+  bool get supportsUsbChannels => writable && usb;
 }
 
 typedef _Session = ({String peer, int generation, int nonce, bool usb});
@@ -468,9 +448,7 @@ class K10AprsCps {
     Future<Uint8List> read(int address, {int count = _blockSize}) =>
         _readBlock(session, address, count: count, beforeSend: yieldToTransmit);
 
-    if (!k10FirmwareAtLeast(await _hello(session, beforeSend: yieldToTransmit))) {
-      throw K10AprsFailure.unsupported;
-    }
+    await _hello(session, beforeSend: yieldToTransmit);
     for (final ring in rings) {
       for (var slot = 0; slot < K10HistoryRing.slots; slot++) {
         final address = ring.address + slot * K10HistoryRing.slotSize;

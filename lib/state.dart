@@ -552,7 +552,7 @@ class AppState extends ChangeNotifier {
     // **无条件赋值**而不是「有值才改」：「这个源不说」与「上一颗源说的」是两件事 ——
     // 留着上一个值会让信标里的 `SAT=nn` 变成一个没人再说得清来源的数字。
     mySats = satellites;
-    if (altM != null) myAlt = altM;
+    myAlt = altM?.isFinite == true ? altM : null;
     if (speedKmh != null) mySpeed = speedKmh;
     if (hr != null && hr > 0) {
       myHr = hr;
@@ -11469,7 +11469,7 @@ class AppState extends ChangeNotifier {
   Future<void> _onFix(
     double lat,
     double lng,
-    double alt,
+    double? alt,
     double speed,
     double bearing,
     bool lastKnown,

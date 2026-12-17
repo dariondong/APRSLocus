@@ -3366,7 +3366,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10HistoryLocal => '選択した分類を手動で読み込みます。履歴はこの端末に保存されます。';
 
   @override
-  String get k10HistoryFirmware => '履歴の読み込みは純正ファームウェア 8.01.49 以降に対応します。';
+  String get k10HistoryFirmware =>
+      '履歴の読み込みには中国語版 8.01.49 以降の 8.01 系列と英語版 8.02 系列に対応しています。';
 
   @override
   String get k10HistoryFailed =>
@@ -11808,7 +11809,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get k10AppModeHint =>
-      '計時とパケット生成はアプリ、K10 は RF 出力のみ（純正 8.01.49 以降）。無線機側の定時ビーコンは 0 にしてください。';
+      'アプリが送信時刻を決めてパケットを作り、K10 が送信します。無線機の定時ビーコン間隔は 0 に設定してください。';
 
   @override
   String get rfRelayTitle => 'RF 中継と受信確認';
@@ -11900,7 +11901,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rfBlockNoSnapshot => '先に APRS 設定で設定を読み込む';
 
   @override
-  String get rfBlockFirmware => '純正 8.01.49 以降が必要';
+  String get rfBlockFirmware => '中国語版 8.01.49 以降の 8.01 系列または英語版 8.02 系列が必要です';
 
   @override
   String get rfBlockStale => '設定が古いので再読み込み';

@@ -6281,7 +6281,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10HistoryFirmware.
   ///
   /// In zh, this message translates to:
-  /// **'机身历史读取已验证支持原厂 8.01.49。'**
+  /// **'机身历史读取支持中文 8.01.49 起的 8.01 系列及英文 8.02 系列。'**
   String get k10HistoryFirmware;
 
   /// No description provided for @k10HistoryFailed.
@@ -21413,7 +21413,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10AppModeHint.
   ///
   /// In zh, this message translates to:
-  /// **'App 负责计时与组报文，K10 只当射频输出（仅原厂 8.01.49）；电台自己的定时信标要设为 0。'**
+  /// **'App 负责计时和组帧，K10 负责发射。请将电台定时信标设为 0。'**
   String get k10AppModeHint;
 
   /// No description provided for @rfRelayTitle.
@@ -21587,7 +21587,7 @@ abstract class AppLocalizations {
   /// No description provided for @rfBlockFirmware.
   ///
   /// In zh, this message translates to:
-  /// **'仅支持原厂 8.01.49'**
+  /// **'需要中文 8.01.49 起的 8.01 系列或英文 8.02 系列'**
   String get rfBlockFirmware;
 
   /// No description provided for @rfBlockStale.

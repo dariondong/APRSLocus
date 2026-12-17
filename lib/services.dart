@@ -51,7 +51,7 @@ class LocService {
   /// 它**不参与任何定位取舍**，只用来：① 信标里可选地带上 `SAT=nn`；
   /// ② 设置页如实显示「现在几颗星」。所以 null（不知道）与 0（已知一颗都没有）
   /// 必须区分开，别把 null 当 0。
-  void Function(double lat, double lng, double alt, double speed, double bearing,
+  void Function(double lat, double lng, double? alt, double speed, double bearing,
       bool lastKnown, double accuracyM, String source, int? satellites)? onFix;
   void Function(String status)? onStatus;
   /// 通知栏"连接/断开"按钮点击回调
@@ -160,10 +160,11 @@ class LocService {
         if (status != null) onStatus?.call(status);
         final lat = event['lat'];
         if (lat is num && event['lng'] is num) {
+          final altitude = (event['alt'] as num?)?.toDouble();
           onFix?.call(
             lat.toDouble(),
             (event['lng'] as num).toDouble(),
-            (event['alt'] as num?)?.toDouble() ?? 0,
+            altitude?.isFinite == true ? altitude : null,
             (event['speed'] as num?)?.toDouble() ?? 0,
             (event['bearing'] as num?)?.toDouble() ?? -1,
             // 缓存位置标记：原生在「快速出图」时置真，上层据此不写轨迹
@@ -305,7 +306,7 @@ class LocService {
           // 「静止」的可靠依据。
           // source 传 'network'：IP 定位是城市级粗点，与 Wi-Fi 粗定位同类。
           // satellites 传 null：IP 定位没有卫星一说（0 会被误读成「一颗星都没有」）。
-          onFix?.call(lat, lng, 0, 0, -1, true, 50000, 'network', null);
+          onFix?.call(lat, lng, null, 0, -1, true, 50000, 'network', null);
           return true;
         } finally {
           client.close(force: true);

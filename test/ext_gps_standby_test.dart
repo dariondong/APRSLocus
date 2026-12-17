@@ -17,7 +17,10 @@
 // （手工登记在 .github/workflows/ci-test.yml）。
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/nmea.dart';
 import 'package:aprslocus/services.dart';
+import 'package:aprslocus/state.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -95,5 +98,31 @@ void main() {
     expect(await loc.pauseForExternal(), isFalse);
     // 没切成 keepalive 就不能说已待机，否则外置失效时不会有人去接回手机定位
     expect(loc.pausedForExternal, isFalse);
+  });
+
+  test('外接 GPS 缺少海拔时清除旧高度，并能接收实际的零米海拔', () async {
+    SharedPreferences.setMockInitialValues({});
+    final state = AppState();
+    addTearDown(state.dispose);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+
+    void fix({double? altitude}) {
+      state.nmeaGps.onFix!(NmeaFix(
+        at: DateTime.now(),
+        lat: 24,
+        lng: 118,
+        source: 'GNRMC',
+        raw: '',
+        altM: altitude,
+      ));
+    }
+
+    state.myAlt = 71.5;
+    fix();
+    expect(state.myAlt, isNull);
+    expect(state.effectiveAltM, isNull);
+
+    fix(altitude: 0);
+    expect(state.effectiveAltM, 0);
   });
 }

@@ -227,18 +227,26 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     return K10AprsPhoneFix(latitude, longitude, state.myAlt);
   }
 
+  int? get _fixedAltitudeMeters {
+    final altitude = widget.state.effectiveAltM;
+    if (altitude == null ||
+        !altitude.isFinite ||
+        altitude < 0 ||
+        altitude > 300000) {
+      return null;
+    }
+    return altitude.round();
+  }
+
   void _fillFixedPosition() {
     final fix = _phoneFix;
     if (!_editable || fix == null) return;
+    final altitude = _fixedAltitudeMeters;
     setState(() {
       _update(K10AprsField.latitude, fix.latitude.toStringAsFixed(6));
       _update(K10AprsField.longitude, fix.longitude.toStringAsFixed(6));
-      final altitude = fix.altitude;
-      if (altitude != null &&
-          altitude.isFinite &&
-          altitude >= 0 &&
-          altitude <= 300000) {
-        _update(K10AprsField.altitude, '${altitude.round()}');
+      if (altitude != null) {
+        _update(K10AprsField.altitude, altitude.toString());
       }
       _formRevision++;
     });
@@ -246,6 +254,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
 
   Widget _currentPosition(S s) {
     final fix = _phoneFix;
+    final altitude = _fixedAltitudeMeters;
     return Column(
       children: [
         SettingsRow2(
@@ -254,6 +263,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
               ? s.k10AprsNoFix
               : '${fix.latitude.toStringAsFixed(6)}°, ${fix.longitude.toStringAsFixed(6)}°',
         ),
+        if (fix != null)
+          SettingsRow2(s.altitude, altitude == null ? s.noData : '$altitude m'),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
           child: SettingsActionButton(

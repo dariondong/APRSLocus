@@ -201,16 +201,18 @@ final class LocationPlugin: NSObject, CLLocationManagerDelegate {
     // speed < 0 表示无效；bearing < 0 表示无效（与 Android 约定一致：-1）
     let speed = loc.speed >= 0 ? loc.speed : 0.0
     let bearing = loc.course >= 0 ? loc.course : -1.0
-    let alt = loc.verticalAccuracy >= 0 ? loc.altitude : 0.0
-    emit([
+    var fix: [String: Any] = [
       "lat": loc.coordinate.latitude,
       "lng": loc.coordinate.longitude,
-      "alt": alt,
       "speed": speed,
       "bearing": bearing,
       "accuracy": loc.horizontalAccuracy >= 0 ? loc.horizontalAccuracy : 0.0,
       "provider": "ios",
-    ])
+    ]
+    if loc.verticalAccuracy >= 0 {
+      fix["alt"] = loc.altitude
+    }
+    emit(fix)
   }
 
   func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
