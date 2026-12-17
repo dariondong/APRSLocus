@@ -65,6 +65,17 @@ class FakeAcnRepository extends ChangeNotifier implements AcnRepository {
   void setAcnOn(bool v) => acnOn = v;
 
   @override
+  void applyAcnServerConfig({
+    required String server,
+    required int port,
+    required String passcode,
+  }) {
+    acnServer = server;
+    acnPort = port;
+    acnPasscode = passcode;
+  }
+
+  @override
   void persist() {}
 
   @override

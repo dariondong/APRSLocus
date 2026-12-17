@@ -62,6 +62,13 @@ class FakeAprsIsRepository extends ChangeNotifier
 
   @override
   bool posTxHas(String src) => false;
+
+  @override
+  void applyAprsServerConfig({
+    required String server,
+    required int port,
+    required String passcode,
+  }) {}
 }
 
 void main() {

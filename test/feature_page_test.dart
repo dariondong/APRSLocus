@@ -34,6 +34,9 @@ class FakeFeatureSettingsRepository extends ChangeNotifier
   bool lightMode = false;
 
   @override
+  final Set<String> featuresOff = <String>{};
+
+  @override
   bool featureEnabled(AppFeature f) => true;
 
   @override

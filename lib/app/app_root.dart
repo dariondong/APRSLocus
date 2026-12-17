@@ -41,6 +41,7 @@ import '../domain/repositories/rf_relay_repository.dart';
 import '../domain/repositories/igate_repository.dart';
 import '../domain/repositories/strategy_repository.dart';
 import '../domain/repositories/on_air_repository.dart';
+import '../domain/repositories/oobe_repository.dart';
 import '../domain/repositories/system_ui_repository.dart';
 import '../domain/repositories/ui_intent_repository.dart';
 import '../domain/repositories/identity_repository.dart';
@@ -475,6 +476,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<GateRepository>.value(value: _state),
       ListenableProvider<HealthRepository>.value(value: _state),
       ListenableProvider<AppLifecycleRepository>.value(value: _state),
+      ListenableProvider<OobeRepository>.value(value: _state),
       ListenableProvider<MapSettingsRepository>.value(value: _state.mapSettings),
       Provider<PositionRepository>.value(
           value: AppPositionRepository(_state.locationRepository)),
@@ -556,7 +558,7 @@ class _AppState extends State<AppRoot> {
         listenable: _state,
         builder: (context, _) {
           if (!_state.initialized) return const SplashPage();
-          if (!_state.oobeDone) return OobePage(state: _state);
+          if (!_state.oobeDone) return const OobePage();
       final bl = _state.blacklistHit;
       if (bl != null) return BlacklistPage(hit: bl);
       if (_state.versionBlocked) return const MinVersionPage();

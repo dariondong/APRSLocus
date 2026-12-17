@@ -11,6 +11,7 @@ abstract class FeatureSettingsRepository implements Listenable {
   void setMiniStyle(String v);
   bool get liteMode;
   bool get lightMode;
+  Set<String> get featuresOff;
   bool featureEnabled(AppFeature f);
   void setFeature(String id, bool v);
   bool get weatherEnabled;

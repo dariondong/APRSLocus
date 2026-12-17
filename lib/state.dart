@@ -122,6 +122,7 @@ import 'domain/repositories/on_air_repository.dart';
 import 'domain/repositories/message_repository.dart';
 import 'domain/repositories/group_repository.dart';
 import 'domain/repositories/system_ui_repository.dart';
+import 'domain/repositories/oobe_repository.dart';
 import 'domain/repositories/ui_intent_repository.dart';
 import 'domain/repositories/station_detail_repository.dart';
 import 'domain/repositories/packet_tx_repository.dart';
@@ -311,11 +312,13 @@ class AppState extends ChangeNotifier
         PacketTxRepository, TickerRepository, LinkSourceRepository,
         RigRepository, RfRelayRepository, IgateRepository,
         StrategyRepository, OnAirRepository, SystemUiRepository,
+        OobeRepository,
         UiIntentRepository, MessageRepository, GroupRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
 
+  @override
   String mySsid = '';
 
   static final RegExp ssidPattern = ssid_util.ssidPattern;
@@ -349,7 +352,23 @@ class AppState extends ChangeNotifier
     return true;
   }
 
+  @override
+  void applyCallsign(String call, String ssid) {
+    myCall = call;
+    setSsid(ssid);
+    persist();
+  }
+
+  @override
   String mySymbol = '>';
+
+  @override
+  void applySymbol(String symbol) {
+    mySymbol = symbol;
+    persist();
+    notifyChanged();
+  }
+
   @override
   String myComment = '';
 
@@ -3859,6 +3878,7 @@ class AppState extends ChangeNotifier
     uiLayout = uiLayoutName(UiLayout.sheet);
   }
 
+  @override
   final Set<String> featuresOff = <String>{};
 
   bool featureOn(String id) =>
@@ -3891,6 +3911,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setLocale(String lang) {
     locale = lang;
     TranslateService.instance.setUiLocale(lang);
@@ -4450,8 +4471,10 @@ class AppState extends ChangeNotifier
   @override
   Future<void> restoreOrientation() => _applyOrientation();
 
+  @override
   bool oobeDone = false;
 
+  @override
   void completeOobe() {
     oobeDone = true;
     persist();
@@ -4849,6 +4872,14 @@ class AppState extends ChangeNotifier
   void removeReceiveCountry(String code) =>
       stationCoordinator.removeReceiveCountry(code);
 
+  @override
+  void setReceiveCountries(List<String> countries) {
+    receiveCountries
+      ..clear()
+      ..addAll(countries);
+  }
+
+  @override
   void setReceiveOthers(bool v) => stationCoordinator.setReceiveOthers(v);
 
   void clearMatchCache() => stationCoordinator.clearMatchCache();
@@ -8066,6 +8097,32 @@ class AppState extends ChangeNotifier
   @override
   void notifyChanged() {
     _notify();
+  }
+
+  @override
+  void applyAprsServerConfig({
+    required String server,
+    required int port,
+    required String passcode,
+  }) {
+    aprs.server = server;
+    aprs.port = port;
+    aprs.passcode = passcode;
+    persist();
+    notifyChanged();
+  }
+
+  @override
+  void applyAcnServerConfig({
+    required String server,
+    required int port,
+    required String passcode,
+  }) {
+    acnServer = server;
+    acnPort = port;
+    acnPasscode = passcode;
+    persist();
+    notifyChanged();
   }
 
   final DomainSignal locationSignal = DomainSignal();

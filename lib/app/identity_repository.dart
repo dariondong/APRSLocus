@@ -17,4 +17,17 @@ class AppIdentityRepository implements IdentityRepository {
 
   @override
   String get beaconSymbolNow => _state.beaconSymbolNow;
+
+  @override
+  String get mySymbol => _state.mySymbol;
+
+  @override
+  String get mySsid => _state.mySsid;
+
+  @override
+  void applyCallsign(String call, String ssid) =>
+      _state.applyCallsign(call, ssid);
+
+  @override
+  void applySymbol(String symbol) => _state.applySymbol(symbol);
 }

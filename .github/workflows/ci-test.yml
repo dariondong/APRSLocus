@@ -982,6 +982,9 @@ jobs:
       - name: Test tracker view model
         run: flutter test test/tracker_view_model_test.dart
 
+      - name: Test oobe view model
+        run: flutter test test/oobe_view_model_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

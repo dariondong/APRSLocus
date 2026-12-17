@@ -34,4 +34,9 @@ abstract class AcnRepository implements Listenable {
   void togglePosTx(String src);
   void setTxMsgSource(String src);
   Future<AcnSyncResult> syncAcnStations();
+  void applyAcnServerConfig({
+    required String server,
+    required int port,
+    required String passcode,
+  });
 }

@@ -34,6 +34,21 @@ class FakeStationStatsRepository extends ChangeNotifier
   @override
   List<String> receiveCountries = [];
 
+  final List<List<String>> setReceiveCountriesCalls = [];
+  final List<bool> setReceiveOthersCalls = [];
+
+  @override
+  void setReceiveCountries(List<String> countries) {
+    setReceiveCountriesCalls.add(List<String>.from(countries));
+    receiveCountries = List<String>.from(countries);
+  }
+
+  @override
+  void setReceiveOthers(bool v) {
+    setReceiveOthersCalls.add(v);
+    receiveOthers = v;
+  }
+
   @override
   List<Station> stations = [];
 

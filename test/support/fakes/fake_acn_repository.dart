@@ -19,7 +19,26 @@ class FakeAcnRepository extends ChangeNotifier implements AcnRepository {
   @override
   int acnPort = 0;
 
+  @override
+  String acnPasscode = '';
+
+  final List<({String server, int port, String passcode})> savedServerConfigs =
+      [];
+
   void publish() => notifyListeners();
+
+  @override
+  void applyAcnServerConfig({
+    required String server,
+    required int port,
+    required String passcode,
+  }) {
+    savedServerConfigs.add((server: server, port: port, passcode: passcode));
+    acnServer = server;
+    acnPort = port;
+    acnPasscode = passcode;
+    notifyListeners();
+  }
 
   @override
   void setAcnOn(bool v) {

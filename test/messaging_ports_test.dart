@@ -33,6 +33,23 @@ class _FakeIdentity implements IdentityRepository {
 
   @override
   String beaconSymbolNow = '>';
+
+  @override
+  String mySymbol = '>';
+
+  @override
+  String mySsid = '';
+
+  @override
+  void applyCallsign(String call, String ssid) {
+    myCall = call;
+    mySsid = ssid;
+  }
+
+  @override
+  void applySymbol(String symbol) {
+    mySymbol = symbol;
+  }
 }
 
 class _FakeTransport implements TransportService {

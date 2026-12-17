@@ -10,6 +10,9 @@ class AppSystemUiRepository implements SystemUiRepository {
   String get locale => _state.locale;
 
   @override
+  void setLocale(String lang) => _state.setLocale(lang);
+
+  @override
   Future<void> unlockLandscape() => _state.unlockLandscape();
 
   @override

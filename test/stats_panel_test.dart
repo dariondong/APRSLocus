@@ -29,6 +29,12 @@ class FakeStationStatsRepository extends ChangeNotifier
   List<String> receiveCountries = const [];
 
   @override
+  void setReceiveCountries(List<String> countries) {}
+
+  @override
+  void setReceiveOthers(bool v) => receiveOthers = v;
+
+  @override
   List<Station> stations = const [];
 
   @override

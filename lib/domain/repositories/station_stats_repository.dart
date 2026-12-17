@@ -12,6 +12,8 @@ abstract class StationStatsRepository implements Listenable {
   int get packetsPerMin;
   bool get receiveOthers;
   List<String> get receiveCountries;
+  void setReceiveCountries(List<String> countries);
+  void setReceiveOthers(bool v);
   List<Station> get stations;
   List<Packet> get packets;
   bool stationAllowedFor(Station s);

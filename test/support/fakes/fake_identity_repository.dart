@@ -6,7 +6,12 @@ class FakeIdentityRepository implements IdentityRepository {
     this.myFullCall = 'BG7LZG-9',
     this.myComment = 'test',
     this.beaconSymbolNow = '>',
+    this.mySymbol = '>',
+    this.mySsid = '',
   });
+
+  final List<({String call, String ssid})> callsigns = [];
+  final List<String> symbols = [];
 
   @override
   String myCall;
@@ -19,4 +24,23 @@ class FakeIdentityRepository implements IdentityRepository {
 
   @override
   String beaconSymbolNow;
+
+  @override
+  String mySymbol;
+
+  @override
+  String mySsid;
+
+  @override
+  void applyCallsign(String call, String ssid) {
+    callsigns.add((call: call, ssid: ssid));
+    myCall = call;
+    mySsid = ssid;
+  }
+
+  @override
+  void applySymbol(String symbol) {
+    symbols.add(symbol);
+    mySymbol = symbol;
+  }
 }

@@ -39,9 +39,6 @@ class FakeAprsIsRepository extends ChangeNotifier
   bool isUp(String src) => false;
 
   @override
-  void persist() {}
-
-  @override
   Future<void> reconnect() async {}
 
   @override
@@ -79,4 +76,27 @@ class FakeAprsIsRepository extends ChangeNotifier
 
   @override
   bool posTxHas(String src) => false;
+
+  @override
+  void applyAprsServerConfig({
+    required String server,
+    required int port,
+    required String passcode,
+  }) {
+    savedServerConfigs.add((server: server, port: port, passcode: passcode));
+    aprs.server = server;
+    aprs.port = port;
+    aprs.passcode = passcode;
+    persistCalls++;
+    notifyListeners();
+  }
+
+  @override
+  void persist() {
+    persistCalls++;
+  }
+
+  final List<({String server, int port, String passcode})> savedServerConfigs =
+      [];
+  int persistCalls = 0;
 }

@@ -21,4 +21,9 @@ abstract class AprsIsRepository implements Listenable {
   void togglePosTx(String src);
   void setTxMsgSource(String src);
   bool posTxHas(String src);
+  void applyAprsServerConfig({
+    required String server,
+    required int port,
+    required String passcode,
+  });
 }

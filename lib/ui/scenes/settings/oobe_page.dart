@@ -5,29 +5,77 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, kIsWeb;
 import 'package:flutter/services.dart' show Clipboard, SystemNavigator;
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../model/aprsdroid_import.dart';
 
 import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/repositories/acn_repository.dart';
+import '../../../domain/repositories/aprs_is_repository.dart';
+import '../../../domain/repositories/backup_repository.dart';
+import '../../../domain/repositories/feature_settings_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../domain/repositories/oobe_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/system_ui_repository.dart';
+import '../../../domain/station/station_coordinator.dart';
 import '../../theme/theme.dart';
-import '../../../state.dart';
 import '../../../model/aprs_symbol_meta.dart';
 import '../../../utils/features.dart';
+import '../../../utils/ssid.dart';
 import '../../widgets/common_widgets.dart';
 import 'terms_page.dart';
 import '../../widgets/settings_widgets.dart';
 import '../../../model/backup.dart';
 import '../../../data/sources/backup_store.dart';
+import 'oobe_view_model.dart';
 
-class OobePage extends StatefulWidget {
-  final AppState state;
-  const OobePage({super.key, required this.state});
+OobeViewModel _createOobeViewModel(BuildContext ctx) => OobeViewModel(
+      oobe: ctx.read<OobeRepository>(),
+      identity: ctx.read<IdentityRepository>(),
+      systemUi: ctx.read<SystemUiRepository>(),
+      aprs: ctx.read<AprsIsRepository>(),
+      acn: ctx.read<AcnRepository>(),
+      feature: ctx.read<FeatureSettingsRepository>(),
+      mapSettings: ctx.read<MapSettingsRepository>(),
+      stats: ctx.read<StationStatsRepository>(),
+      linkSource: ctx.read<LinkSourceRepository>(),
+      backup: ctx.read<BackupRepository>(),
+    );
+
+class OobePage extends StatelessWidget {
+  final OobeViewModel? viewModel;
+
+  const OobePage({super.key, this.viewModel});
+
   @override
-  State<OobePage> createState() => _OobePageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<OobeViewModel>.value(
+        value: vm,
+        child: const _OobeView(),
+      );
+    }
+    return ChangeNotifierProvider<OobeViewModel>(
+      create: _createOobeViewModel,
+      child: const _OobeView(),
+    );
+  }
 }
 
-class _OobePageState extends State<OobePage> {
+class _OobeView extends StatefulWidget {
+  const _OobeView();
+
+  @override
+  State<_OobeView> createState() => _OobePageState();
+}
+
+class _OobePageState extends State<_OobeView> {
   static const int _total = 9;
 
   int _step = 0;
@@ -40,12 +88,14 @@ class _OobePageState extends State<OobePage> {
   late final TextEditingController _port;
   late final TextEditingController _pass;
   String _symbol = '>';
-  String _link = AppState.srcAprsIs;
+  String _link = DeviceSources.aprsIs;
   String _ssid = '';
   String _lang = '';
   List<String> _filterCountries = [];
   bool _receiveOthers = false;
   bool _agreed = false;
+
+  OobeViewModel get _vm => context.read<OobeViewModel>();
 
   static const _syms = [
     ('>', '汽车', Icons.directions_car_rounded),
@@ -61,12 +111,12 @@ class _OobePageState extends State<OobePage> {
   @override
   void initState() {
     super.initState();
-    final st = widget.state;
+    final st = _vm.state;
     final rerun = st.oobeDone;
     _call = TextEditingController(text: st.myCall);
-    _server = TextEditingController(text: rerun ? st.aprs.server : '');
-    _port = TextEditingController(text: rerun ? '${st.aprs.port}' : '');
-    _pass = TextEditingController(text: rerun ? st.aprs.passcode : '');
+    _server = TextEditingController(text: rerun ? st.aprsServer : '');
+    _port = TextEditingController(text: rerun ? '${st.aprsPort}' : '');
+    _pass = TextEditingController(text: rerun ? st.aprsPasscode : '');
     _symbol = st.mySymbol;
     _ssid = st.mySsid;
     _lang = st.locale;
@@ -86,7 +136,7 @@ class _OobePageState extends State<OobePage> {
     if (_busy) return;
     switch (_step) {
       case 0:
-        widget.state.setLocale(_lang);
+        _vm.setLocale(_lang);
         break;
       case 1:
         if (!_agreed) {
@@ -97,50 +147,46 @@ class _OobePageState extends State<OobePage> {
       case 2:
         break;
       case 3:
-        final raw = _call.text.trim().toUpperCase();
-        if (raw.isEmpty) {
-          _toast(S.of(context).enterCallsign);
-          return;
-        }
-        final dash = raw.indexOf('-');
-        final base = (dash < 0 ? raw : raw.substring(0, dash)).trim();
-        final typedSsid = dash < 0 ? '' : raw.substring(dash + 1).trim();
-        if (!AppState.isValidCallsign(base)) {
-          _toast(S.of(context).oobeCallInvalid);
-          return;
-        }
-        if (typedSsid.isNotEmpty) {
-          final v = AppState.normalizeSsid(typedSsid);
-          if (v == null) {
+        final res = _vm.submitCallsign(_call.text, _ssid);
+        switch (res.error) {
+          case OobeCallError.empty:
+            _toast(S.of(context).enterCallsign);
+            return;
+          case OobeCallError.invalidCall:
+            _toast(S.of(context).oobeCallInvalid);
+            return;
+          case OobeCallError.invalidSsid:
             _toast(S.of(context).oobeSsidInvalid);
             return;
-          }
-          _ssid = v;
+          case OobeCallError.none:
+            break;
         }
-        _call.text = base;
-        widget.state.myCall = base;
-        widget.state.setSsid(_ssid);
-        widget.state.persist();
+        _ssid = res.ssid;
+        _call.text = res.base;
         break;
       case 4:
-        widget.state.mySymbol = _symbol;
-        widget.state.persist();
-        widget.state.notifyChanged();
+        _vm.applySymbol(_symbol);
         break;
       case 5:
-        _applyFilterCountries();
+        _vm.applyReceiveFilter(_filterCountries, _receiveOthers);
         break;
       case 6:
-        final tracksOn =
-            !widget.state.featuresOff.contains(AppFeature.tracks.id);
-        widget.state.setTrackLogOn(tracksOn);
+        _vm.applyTrackLogOn();
         break;
       case 7:
-        _saveServer();
+        _vm.saveServerConfig(
+          acn: _link == DeviceSources.acn,
+          serverInput: _server.text,
+          portInput: _port.text,
+          passInput: _pass.text,
+        );
         break;
     }
     if (_step >= _total - 1) {
-      _finish();
+      unawaited(_vm.finish(
+        acn: _link == DeviceSources.acn,
+        serverInput: _server.text,
+      ));
       return;
     }
     final target = _step + 1;
@@ -182,51 +228,17 @@ class _OobePageState extends State<OobePage> {
 
   void _pickLink(String link) {
     setState(() => _link = link);
-    final st = widget.state;
-    final isAcn = link == AppState.srcAcn;
+    final st = _vm.state;
+    final isAcn = link == DeviceSources.acn;
     _server.text = st.oobeDone
-        ? (isAcn ? st.acnServer : st.aprs.server)
+        ? (isAcn ? st.acnServer : st.aprsServer)
         : '';
     _port.text = st.oobeDone
-        ? '${isAcn ? st.acnPort : st.aprs.port}'
+        ? '${isAcn ? st.acnPort : st.aprsPort}'
         : '';
     _pass.text = st.oobeDone
-        ? (isAcn ? st.acnPasscode : st.aprs.passcode)
+        ? (isAcn ? st.acnPasscode : st.aprsPasscode)
         : '';
-  }
-
-  void _saveServer() {
-    final st = widget.state;
-    final acnLink = _link == AppState.srcAcn;
-    final server = _server.text.trim();
-    final port = int.tryParse(_port.text.trim()) ?? 14580;
-    final pass = _pass.text.trim().isEmpty
-        ? (acnLink ? '' : '-1')
-        : _pass.text.trim();
-    if (acnLink) {
-      st.acnServer = server;
-      st.acnPort = port;
-      st.acnPasscode = pass;
-    } else {
-      st.aprs.server = server;
-      st.aprs.port = port;
-      st.aprs.passcode = pass;
-    }
-    st.persist();
-    st.notifyChanged();
-  }
-
-  Future<void> _finish() async {
-    final st = widget.state;
-    final acnLink = _link == AppState.srcAcn;
-    final server = _server.text.trim();
-    st.completeOobe();
-    if (server.isEmpty) return;
-    if (acnLink) {
-      await st.toggleSource(AppState.srcAcn, true);
-      await st.toggleSource(AppState.srcAprsIs, false);
-    }
-    st.toggleConnect();
   }
 
 
@@ -317,7 +329,7 @@ class _OobePageState extends State<OobePage> {
           days = await backup_io.applyTrackDays(data.trackDays);
         } catch (_) {}
       }
-      if (res.applied > 0 || days > 0) await widget.state.reloadFromPrefs();
+      if (res.applied > 0 || days > 0) await _vm.reloadFromPrefs();
     } catch (_) {}
     if (!mounted) return;
     setState(() => _restoring = false);
@@ -325,25 +337,25 @@ class _OobePageState extends State<OobePage> {
       _toast(s.backupErrRead);
       return;
     }
-    if (widget.state.oobeDone) return;
+    if (_vm.state.oobeDone) return;
     _adoptRestored();
     _toast(s.backupImported(res.applied));
   }
 
   void _adoptRestored() {
-    final st = widget.state;
+    final st = _vm.state;
     final acn = st.acnOn;
     setState(() {
       _call.text = st.myCall;
       _ssid = st.mySsid;
       _symbol = st.mySymbol;
       _lang = st.locale;
-      _link = acn ? AppState.srcAcn : AppState.srcAprsIs;
+      _link = acn ? DeviceSources.acn : DeviceSources.aprsIs;
       _filterCountries = List<String>.from(st.receiveCountries);
       _receiveOthers = st.receiveOthers;
-      _server.text = acn ? st.acnServer : st.aprs.server;
-      _port.text = '${acn ? st.acnPort : st.aprs.port}';
-      _pass.text = acn ? st.acnPasscode : st.aprs.passcode;
+      _server.text = acn ? st.acnServer : st.aprsServer;
+      _port.text = '${acn ? st.acnPort : st.aprsPort}';
+      _pass.text = acn ? st.acnPasscode : st.aprsPasscode;
     });
   }
 
@@ -393,7 +405,7 @@ class _OobePageState extends State<OobePage> {
     if (!mounted) return;
     setState(() {
       _call.text = p.callsign;
-      _ssid = AppState.normalizeSsid(p.ssid) ?? '';
+      _ssid = normalizeSsid(p.ssid) ?? '';
       if (p.passcode.isNotEmpty) {
         _pass.text = p.passcode;
       } else {
@@ -406,7 +418,7 @@ class _OobePageState extends State<OobePage> {
         _server.text = p.server;
         _port.text = '${p.port}';
       }
-      _link = AppState.srcAprsIs;
+      _link = DeviceSources.aprsIs;
       _step = 3;
     });
     _toast('${s.oobeAdImportOk} ${p.fullCall}');
@@ -578,8 +590,8 @@ class _OobePageState extends State<OobePage> {
               onTap: () {
                 setState(() {
                   _lang = opt.$1;
-                  widget.state.setLocale(opt.$1);
                 });
+                _vm.setLocale(opt.$1);
               },
               child: Container(
                 margin: const EdgeInsets.only(bottom: 10),
@@ -1077,15 +1089,8 @@ class _OobePageState extends State<OobePage> {
     );
   }
 
-  void _applyFilterCountries() {
-    widget.state.receiveCountries
-      ..clear()
-      ..addAll(_filterCountries);
-    widget.state.setReceiveOthers(_receiveOthers);
-  }
-
   Widget _filterPick() {
-    final entries = AppState.countryNames.entries.toList()
+    final entries = StationCoordinator.countryNames.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
@@ -1196,6 +1201,7 @@ class _OobePageState extends State<OobePage> {
 
   Widget _featuresPage() {
     final s = S.of(context);
+    final vmState = context.select<OobeViewModel, OobeState>((vm) => vm.state);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
       child: Column(
@@ -1220,18 +1226,16 @@ class _OobePageState extends State<OobePage> {
               children: [
                 SettingsSwitch(
                   s.featureWeather,
-                  value: widget.state.weatherEnabled,
+                  value: vmState.weatherEnabled,
                   color: C.purple,
-                  onChanged: (v) =>
-                      setState(() => widget.state.setWeatherEnabled(v)),
+                  onChanged: (v) => _vm.setWeatherEnabled(v),
                 ),
                 for (final f in AppFeature.values)
                   SettingsSwitch(
                     _featureLabel(f, s),
-                    value: !widget.state.featuresOff.contains(f.id),
+                    value: !vmState.featuresOff.contains(f.id),
                     color: C.purple,
-                    onChanged: (v) =>
-                        setState(() => widget.state.setFeature(f.id, v)),
+                    onChanged: (v) => _vm.setFeature(f.id, v),
                   ),
               ],
             ),
@@ -1289,8 +1293,8 @@ class _OobePageState extends State<OobePage> {
                   title: S.of(context).dataSourceAprsIs,
                   desc: S.of(context).dataSourceAprsIsDesc,
                   icon: Icons.cloud_rounded,
-                  on: _link == AppState.srcAprsIs,
-                  onTap: () => _pickLink(AppState.srcAprsIs),
+                  on: _link == DeviceSources.aprsIs,
+                  onTap: () => _pickLink(DeviceSources.aprsIs),
                 ),
               ),
               SizedBox(width: 10),
@@ -1299,8 +1303,8 @@ class _OobePageState extends State<OobePage> {
                   title: S.of(context).acnCardTitle,
                   desc: S.of(context).acnCardSubtitle,
                   icon: Icons.hub_rounded,
-                  on: _link == AppState.srcAcn,
-                  onTap: () => _pickLink(AppState.srcAcn),
+                  on: _link == DeviceSources.acn,
+                  onTap: () => _pickLink(DeviceSources.acn),
                 ),
               ),
             ],
@@ -1440,7 +1444,7 @@ class _OobePageState extends State<OobePage> {
 
   Widget _done() {
     final s = S.of(context);
-    final acnLink = _link == AppState.srcAcn;
+    final acnLink = _link == DeviceSources.acn;
     final call =
         '${_call.text.trim().toUpperCase()}${_ssid.isEmpty ? '' : '-$_ssid'}';
     final server = _server.text.trim();
