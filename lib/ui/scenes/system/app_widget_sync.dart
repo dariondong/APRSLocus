@@ -1,19 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../widgets/hf_widget.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/widget_sync_repository.dart';
 import '../../../data/network/weather_service.dart';
 import '../../../data/network/hf_service.dart';
 import '../../../data/platform/app_widget_bridge.dart';
 import '../../../data/platform/system_widget_bridge.dart';
 
 class AppWidgetSync extends StatefulWidget {
-  const AppWidgetSync({super.key, required this.state, required this.child});
+  const AppWidgetSync({super.key, required this.child});
 
-  final AppState state;
   final Widget child;
 
   @override
@@ -32,26 +32,19 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
 
   DateTime? _lastHfLoad;
 
+  late final WidgetSyncRepository st;
+
   @override
   void initState() {
     super.initState();
+    st = context.read<WidgetSyncRepository>();
     WidgetsBinding.instance.addObserver(this);
     WeatherCenter.instance.version.addListener(_sync);
     HfCenter.instance.version.addListener(_sync);
-    widget.state.addListener(_syncSys);
+    st.addListener(_syncSys);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _sync();
     });
-  }
-
-  @override
-  void didUpdateWidget(covariant AppWidgetSync oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.state != widget.state) {
-      oldWidget.state.removeListener(_syncSys);
-      widget.state.addListener(_syncSys);
-      _syncSys(force: true);
-    }
   }
 
   @override
@@ -63,8 +56,8 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(widget.state.ensureLocationRunning());
-      unawaited(widget.state.refreshStrongNotice());
+      unawaited(st.ensureLocationRunning());
+      unawaited(st.refreshStrongNotice());
       return;
     }
     if (state == AppLifecycleState.paused ||
@@ -78,12 +71,12 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
     WidgetsBinding.instance.removeObserver(this);
     WeatherCenter.instance.version.removeListener(_sync);
     HfCenter.instance.version.removeListener(_sync);
-    widget.state.removeListener(_syncSys);
+    st.removeListener(_syncSys);
     super.dispose();
   }
 
   void _maybeLoad() {
-    final st = widget.state;
+    
     final wc = WeatherCenter.instance;
     if (wc.simulating || wc.loading || wc.now != null) return;
     if (!st.myHasFix || st.myLat == null || st.myLng == null) return;
@@ -121,7 +114,7 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
 
   void _syncSys({bool force = false}) {
     if (!mounted) return;
-    final st = widget.state;
+    
     final s = AppLocalizations.of(context);
     final important = [
       for (final t in sysLinkTiles(st, s)) '${t.name}=${t.state}',

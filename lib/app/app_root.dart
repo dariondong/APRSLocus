@@ -27,6 +27,7 @@ import '../domain/repositories/tnc_device_repository.dart';
 import '../domain/repositories/audio_device_repository.dart';
 import '../domain/repositories/k10_aprs_settings_repository.dart';
 import '../domain/repositories/location_picker_repository.dart';
+import '../domain/repositories/widget_sync_repository.dart';
 import '../domain/repositories/feature_settings_repository.dart';
 import '../domain/repositories/link_test_repository.dart';
 import '../domain/repositories/log_repository.dart';
@@ -416,6 +417,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<AudioDeviceRepository>.value(value: _state),
       ListenableProvider<K10AprsSettingsRepository>.value(value: _state),
       ListenableProvider<LocationPickerRepository>.value(value: _state),
+      ListenableProvider<WidgetSyncRepository>.value(value: _state),
       ListenableProvider<ClockModeRepository>.value(value: _state),
       ListenableProvider<FeatureSettingsRepository>.value(value: _state),
       ListenableProvider<TrackGroupRepository>.value(value: _state),
@@ -480,7 +482,7 @@ class _AppState extends State<AppRoot> {
       builder: (context, child) {
         final scale = _state.uiScale;
         final bg = ThemeController.instance.buildBackdrop();
-        Widget content = AppWidgetSync(state: _state, child: child!);
+        Widget content = AppWidgetSync(child: child!);
         content = DesktopTrayHost(child: content);
         if (bg != null) {
           content = Stack(

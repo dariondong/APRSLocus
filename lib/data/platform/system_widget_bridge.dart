@@ -4,14 +4,15 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../model/system_widget_snapshot.dart';
-import '../../state.dart';
+import '../../domain/device/device_sources.dart';
+import '../../domain/repositories/widget_sync_repository.dart';
 import 'app_widget_bridge.dart';
 
 const int _cOk = 0xFF16A34A;
 const int _cPending = 0xFFD97706;
 const int _cOff = 0xFF94A3B8;
 
-List<SysLinkTile> sysLinkTiles(AppState st, AppLocalizations s) {
+List<SysLinkTile> sysLinkTiles(WidgetSyncRepository st, AppLocalizations s) {
   SysLinkTile one(String src, String name) {
     if (!st.enabledSources.contains(src)) {
       return (name: name, state: s.sysLinkOff, color: _cOff);
@@ -23,12 +24,12 @@ List<SysLinkTile> sysLinkTiles(AppState st, AppLocalizations s) {
   }
 
   return [
-    one(AppState.srcAprsIs, 'APRS-IS'),
-    one(AppState.srcAcn, 'APRSNETCN'),
-    one(AppState.srcTnc, 'TNC'),
-    one(AppState.srcAudio,
+    one(DeviceSources.aprsIs, 'APRS-IS'),
+    one(DeviceSources.acn, 'APRSNETCN'),
+    one(DeviceSources.tnc, 'TNC'),
+    one(DeviceSources.audio,
         st.icomLanOn ? st.audio.config.icomLan.model.id : s.sysLinkAudio),
-    one(AppState.srcPkwdwpl, 'WPL'),
+    one(DeviceSources.pkwdwpl, 'WPL'),
   ];
 }
 
@@ -40,7 +41,7 @@ String _agoText(Duration d, AppLocalizations s) {
 }
 
 Map<String, Object?> buildSysWidgetSnapshot({
-  required AppState st,
+  required WidgetSyncRepository st,
   required AppLocalizations s,
   DateTime? now,
 }) {
@@ -91,7 +92,7 @@ class SysWidgetBridge {
 
   static Future<void> push({
     required AppLocalizations s,
-    required AppState st,
+    required WidgetSyncRepository st,
   }) async {
     final payload = jsonEncode(buildSysWidgetSnapshot(st: st, s: s));
     if (payload == _lastFingerprint) return;

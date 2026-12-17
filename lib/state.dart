@@ -91,6 +91,7 @@ import 'domain/repositories/tnc_device_repository.dart';
 import 'domain/repositories/audio_device_repository.dart';
 import 'domain/repositories/k10_aprs_settings_repository.dart';
 import 'domain/repositories/location_picker_repository.dart';
+import 'domain/repositories/widget_sync_repository.dart';
 import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
@@ -272,7 +273,8 @@ class AppState extends ChangeNotifier
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
-        K10AprsSettingsRepository, LocationPickerRepository {
+        K10AprsSettingsRepository, LocationPickerRepository,
+        WidgetSyncRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -4372,6 +4374,7 @@ class AppState extends ChangeNotifier
   void dismissStrongNotice(StrongNotice n) =>
       updateService.dismissStrongNotice(n);
 
+  @override
   Future<void> refreshStrongNotice({bool force = false}) =>
       updateService.refreshStrongNotice(force: force);
 
@@ -6108,6 +6111,7 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   Future<void> ensureLocationRunning() async {
     if (_disposed || !initialized || !oobeDone) return;
     if (useSimLocation) return;
@@ -9358,6 +9362,7 @@ class AppState extends ChangeNotifier
     return beaconSecondsLeft > 0 ? BeaconPhase.counting : BeaconPhase.imminent;
   }
 
+  @override
   String get nextBeaconIn {
     final l = l10n;
     switch (beaconPhase) {

@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 小组件同步端口：WidgetSyncRepository 必须在 app_root 注册 ──
+    #
+    # AppWidgetSync 与 SysWidgetBridge 通过 provider 读取 WidgetSyncRepository（定位、
+    # 台站、链路状态与收发包统计）；漏注册时应用根组件构建即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<WidgetSyncRepository>.value(value: _state)',
+         'AppWidgetSync 运行时读取 WidgetSyncRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 桌面小组件同步失效')
+
     # ── 位置选择端口：LocationPickerRepository 必须在 app_root 注册 ──
     #
     # LocationPickerPage 与 StationPickerSheet 通过 provider 读取 LocationPickerRepository
