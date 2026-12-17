@@ -26,6 +26,7 @@ import '../domain/repositories/ic705_device_repository.dart';
 import '../domain/repositories/tnc_device_repository.dart';
 import '../domain/repositories/audio_device_repository.dart';
 import '../domain/repositories/k10_aprs_settings_repository.dart';
+import '../domain/repositories/location_picker_repository.dart';
 import '../domain/repositories/feature_settings_repository.dart';
 import '../domain/repositories/link_test_repository.dart';
 import '../domain/repositories/log_repository.dart';
@@ -414,6 +415,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<TncDeviceRepository>.value(value: _state),
       ListenableProvider<AudioDeviceRepository>.value(value: _state),
       ListenableProvider<K10AprsSettingsRepository>.value(value: _state),
+      ListenableProvider<LocationPickerRepository>.value(value: _state),
       ListenableProvider<ClockModeRepository>.value(value: _state),
       ListenableProvider<FeatureSettingsRepository>.value(value: _state),
       ListenableProvider<TrackGroupRepository>.value(value: _state),

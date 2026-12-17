@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 位置选择端口：LocationPickerRepository 必须在 app_root 注册 ──
+    #
+    # LocationPickerPage 与 StationPickerSheet 通过 provider 读取 LocationPickerRepository
+    # （地图类型、坐标格式、缓存/离线开关、台站与当前位置）；漏注册即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<LocationPickerRepository>.value(value: _state)',
+         'LocationPickerPage/StationPickerSheet 运行时读取 LocationPickerRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 位置选择页打不开')
+
     # ── K10 APRS 设置端口：K10AprsSettingsRepository 必须在 app_root 注册 ──
     #
     # K10AprsSettingsPage 通过 provider 读取 K10AprsSettingsRepository（K10 链路、

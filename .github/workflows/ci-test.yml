@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # 位置选择页端口解耦：LocationPickerPage/StationPickerSheet 改从
+      # LocationPickerRepository provider 读取地图与台站；漏注册会抛 ProviderNotFoundException。
+      - name: Test location picker repository ports
+        run: flutter test test/location_picker_repository_test.dart
+
       # 音频设置页端口解耦：AudioSettingsPage 改从 AudioDeviceRepository provider
       # 读取音频链路与数据源；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test audio device page ports

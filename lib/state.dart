@@ -90,6 +90,7 @@ import 'domain/repositories/ic705_device_repository.dart';
 import 'domain/repositories/tnc_device_repository.dart';
 import 'domain/repositories/audio_device_repository.dart';
 import 'domain/repositories/k10_aprs_settings_repository.dart';
+import 'domain/repositories/location_picker_repository.dart';
 import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
@@ -271,7 +272,7 @@ class AppState extends ChangeNotifier
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
-        K10AprsSettingsRepository {
+        K10AprsSettingsRepository, LocationPickerRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -3719,10 +3720,12 @@ class AppState extends ChangeNotifier
     _scheduleReconnect();
   }
 
+  @override
   String coordDatum = 'wgs84';
 
   String coordFormat = 'dec';
 
+  @override
   CoordFormat get coordFmt => coordFormatOf(coordFormat);
 
   void setCoordFormat(String v) {

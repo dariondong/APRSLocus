@@ -14,7 +14,6 @@ ui lib/ui/scenes/home/light_shell.dart
 ui lib/ui/scenes/home/lite_shell.dart
 ui lib/ui/scenes/home/my_panel.dart
 ui lib/ui/scenes/map/immersive_page.dart
-ui lib/ui/scenes/map/location_picker_page.dart
 ui lib/ui/scenes/map/map_page.dart
 ui lib/ui/scenes/map/onair_page.dart
 ui lib/ui/scenes/map/station_detail.dart

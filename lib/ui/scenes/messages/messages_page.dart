@@ -997,7 +997,7 @@ class _MessagesPageState extends State<MessagesPage> {
     }
     final r = await Navigator.of(context).push<((double, double), String?)>(
       MaterialPageRoute(
-        builder: (_) => LocationPickerPage(state: st, call: _selected),
+        builder: (_) => LocationPickerPage(call: _selected),
       ),
     );
     if (r == null || !mounted) return;

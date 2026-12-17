@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../utils/coord.dart';
 import '../../../utils/coord_format.dart';
@@ -7,17 +8,16 @@ import '../../widgets/app_surface.dart';
 import '../../../model/station.dart';
 import '../../../utils/geo.dart';
 import 'station_detail.dart';
-import '../../../state.dart';
+import '../../../app/station_pages.dart';
+import '../../../domain/repositories/location_picker_repository.dart';
 import '../../theme/theme.dart';
 import 'tile_map.dart';
 import '../../widgets/common_widgets.dart';
 
 class LocationPickerPage extends StatefulWidget {
-  final AppState state;
-
   final String call;
 
-  const LocationPickerPage({super.key, required this.state, required this.call});
+  const LocationPickerPage({super.key, required this.call});
 
   @override
   State<LocationPickerPage> createState() => _LocationPickerPageState();
@@ -37,7 +37,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   String? _pickedStation;
 
   MapType get _mapType {
-    var t = mapTypeByName(widget.state.mapType);
+    var t = mapTypeByName(st.mapType);
     if (t == MapType.vector || t == MapType.vector_positron) {
       t = MapType.gaode_sat;
     }
@@ -70,7 +70,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
       s.dy + c.dy - _size.height / 2 - _pan.dy,
     );
     final g = _proj.pxToLatLng(p, _zoom);
-    if (_isGcj && widget.state.coordDatum != 'gcj') {
+    if (_isGcj && st.coordDatum != 'gcj') {
       final w = Gcj.gcjToWgs(g.$1, g.$2);
       return (w.$1, wrapLng(w.$2));
     }
@@ -85,10 +85,12 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     return c - p;
   }
 
+  late final LocationPickerRepository st;
+
   @override
   void initState() {
     super.initState();
-    final st = widget.state;
+    st = context.read<LocationPickerRepository>();
     if (st.myHasFix && st.myLat != null && st.myLng != null) {
       _pan = _panFor(st.myLat!, st.myLng!, _zoom);
     }
@@ -103,7 +105,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   }
 
   void _useMyPosition() {
-    final st = widget.state;
     if (!st.myHasFix || st.myLat == null || st.myLng == null) {
       _toast(S.of(context).needFixToSendLocation);
       return;
@@ -128,7 +129,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => StationPickerSheet(state: widget.state),
+      builder: (_) => const StationPickerSheet(),
     );
     if (s != null && mounted) _pickStation(s);
   }
@@ -150,7 +151,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     return Scaffold(
       backgroundColor: C.black,
       body: ListenableBuilder(
-        listenable: widget.state,
+        listenable: st,
         builder: (context, _) => LayoutBuilder(
           builder: (context, c) {
             _size = Size(c.maxWidth, c.maxHeight);
@@ -193,8 +194,8 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
             }),
             onTap: _onMapTap,
             mapType: _mapType,
-            cacheEnabled: widget.state.tileCacheOn,
-            offlineOnly: widget.state.offlineOnly,
+            cacheEnabled: st.tileCacheOn,
+            offlineOnly: st.offlineOnly,
           ),
           if (picked != null)
             IgnorePointer(
@@ -215,7 +216,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   Widget _topBar() {
     final gc = _picked == null
         ? ''
-        : fmtLatLng(_picked!.$1, _picked!.$2, widget.state.coordFmt);
+        : fmtLatLng(_picked!.$1, _picked!.$2, st.coordFmt);
     return Positioned(
       top: 8 + MediaQuery.of(context).padding.top,
       left: 12,
@@ -410,10 +411,9 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
 }
 
 class StationPickerSheet extends StatefulWidget {
-  final AppState state;
   static const int pageSize = 20;
 
-  const StationPickerSheet({super.key, required this.state});
+  const StationPickerSheet({super.key});
 
   @override
   State<StationPickerSheet> createState() => _StationPickerSheetState();
@@ -423,6 +423,13 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
   final _search = TextEditingController();
   String _q = '';
   int _page = 0;
+  late final LocationPickerRepository _repo;
+
+  @override
+  void initState() {
+    super.initState();
+    _repo = context.read<LocationPickerRepository>();
+  }
 
   @override
   void dispose() {
@@ -431,7 +438,7 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
   }
 
   List<Station> get _filtered {
-    final st = widget.state;
+    final st = _repo;
     final myLat = st.myLat;
     final myLng = st.myLng;
     final q = _q.trim().toUpperCase();
@@ -574,8 +581,8 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
                                   context: context,
                                   isScrollControlled: true,
                                   backgroundColor: Colors.transparent,
-                                  builder: (_) => StationDetail(
-                                      state: widget.state, station: st),
+                                  builder: (detailContext) =>
+                                      buildStationDetail(detailContext, st),
                                 ),
                                 child: Icon(Icons.info_outline_rounded,
                                     size: 18, color: C.grey),
