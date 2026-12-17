@@ -1,22 +1,53 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../domain/repositories/k10_usage_repository.dart';
+import '../../../domain/repositories/on_air_repository.dart';
+import '../../../domain/repositories/position_repository.dart';
+import '../../../domain/repositories/station_detail_repository.dart';
+import '../../../domain/satellite/satellite_coordinator.dart';
 import 'map_rail.dart';
 import '../../widgets/app_surface.dart';
-
-
 import '../../widgets/settings_widgets.dart';
 import 'station_detail.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/onair.dart';
 import '../../../model/satellite.dart';
+import 'onair_view_model.dart';
+
+OnAirViewModel _createOnAirViewModel(BuildContext ctx) => OnAirViewModel(
+      onAir: ctx.read<OnAirRepository>(),
+      satellite: ctx.read<SatelliteCoordinator>(),
+      position: ctx.read<PositionRepository>(),
+      stationDetail: ctx.read<StationDetailRepository>(),
+      k10: ctx.read<K10UsageRepository>(),
+    );
 
 class OnAirPage extends StatelessWidget {
-  final AppState state;
-  const OnAirPage({super.key, required this.state});
+  final OnAirViewModel? viewModel;
+  const OnAirPage({super.key, this.viewModel});
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<OnAirViewModel>.value(
+        value: vm,
+        child: const _OnAirPageView(),
+      );
+    }
+    return ChangeNotifierProvider<OnAirViewModel>(
+      create: _createOnAirViewModel,
+      child: const _OnAirPageView(),
+    );
+  }
+}
+
+class _OnAirPageView extends StatelessWidget {
+  const _OnAirPageView();
 
   @override
   Widget build(BuildContext context) {
@@ -26,22 +57,18 @@ class OnAirPage extends StatelessWidget {
       subtitle: s.onAirLead,
       icon: Icons.podcasts_rounded,
       color: C.green,
-      body: ListenableBuilder(
-        listenable: state,
-        builder: (context, _) => Column(
-          children: [
-            OnAirCards(state: state),
-            const SizedBox(height: 24),
-          ],
-        ),
+      body: const Column(
+        children: [
+          OnAirCards(),
+          SizedBox(height: 24),
+        ],
       ),
     );
   }
 }
 
 class OnAirCards extends StatefulWidget {
-  final AppState state;
-  const OnAirCards({super.key, required this.state});
+  const OnAirCards({super.key});
 
   @override
   State<OnAirCards> createState() => _OnAirCardsState();
@@ -75,7 +102,8 @@ class _OnAirCardsState extends State<OnAirCards> {
     'FT8',
   ];
 
-  AppState get st => widget.state;
+  OnAirViewModel get _vm => context.read<OnAirViewModel>();
+  OnAirState get _st => _vm.state;
 
   static const String _kAddSat = '__add_sat__';
   static const String _kDelSat = '__del_sat__';
@@ -83,6 +111,7 @@ class _OnAirCardsState extends State<OnAirCards> {
   @override
   void initState() {
     super.initState();
+    final st = _vm.state;
     _freq = TextEditingController(text: st.onAirFreq);
     _extra = TextEditingController(text: st.onAirExtra);
     _filter = TextEditingController();
@@ -113,8 +142,8 @@ class _OnAirCardsState extends State<OnAirCards> {
       if (!mounted) return;
       final ttl = int.tryParse(_ttlCtl.text.trim());
       final km = int.tryParse(_kmCtl.text.trim());
-      if (ttl != null) st.setOnAirTtlMinutes(ttl);
-      if (km != null) st.setOnAirMaxKm(km);
+      if (ttl != null) _vm.setOnAirTtlMinutes(ttl);
+      if (km != null) _vm.setOnAirMaxKm(km);
     });
   }
 
@@ -132,7 +161,8 @@ class _OnAirCardsState extends State<OnAirCards> {
       _toast(s.onAirModeBad);
       return;
     }
-    final ok = st.saveOnAir(
+    final vm = _vm;
+    final ok = vm.saveOnAir(
       freq: _freq.text,
       mode: mode,
       extra: _extra.text,
@@ -141,10 +171,11 @@ class _OnAirCardsState extends State<OnAirCards> {
       _toast(S.of(context).onAirFreqBad);
       return;
     }
-    _freq.text = st.onAirFreq;
+    final next = vm.state;
+    _freq.text = next.onAirFreq;
     setState(() {
-      _mode = st.onAirMode;
-      if (_customMode) _modeCtl.text = st.onAirMode;
+      _mode = next.onAirMode;
+      if (_customMode) _modeCtl.text = next.onAirMode;
     });
     _toast(S.of(context).onAirSaved);
   }
@@ -152,7 +183,7 @@ class _OnAirCardsState extends State<OnAirCards> {
   Future<void> _compose(OnAirFriend f) async {
     final s = S.of(context);
     final ctrl = TextEditingController();
-    final qsyFreq = st.onAirFreq.isNotEmpty ? st.onAirFreq : f.info.freq;
+    final qsyFreq = _st.onAirFreq.isNotEmpty ? _st.onAirFreq : f.info.freq;
     ctrl.text = 'QSY ${qsyFreq}MHz?';
     ctrl.selection = TextSelection.collapsed(offset: ctrl.text.length);
     final text = await showModalBottomSheet<String>(
@@ -246,17 +277,18 @@ class _OnAirCardsState extends State<OnAirCards> {
     );
     ctrl.dispose();
     if (text == null || text.isEmpty || !mounted) return;
-    if (!st.msgLinkUp) {
+    if (!_vm.state.msgLinkUp) {
       _toast(S.of(context).onAirQsoNoLink);
       return;
     }
-    st.sendMessage(f.call, text);
+    _vm.sendMessage(f.call, text);
     _toast(S.of(context).onAirQsoSent);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final st = context.watch<OnAirViewModel>().state;
     final all = st.onAirFriends;
     final modes = onAirModesOf(all);
     final q = _filter.text.trim().toLowerCase();
@@ -281,7 +313,7 @@ class _OnAirCardsState extends State<OnAirCards> {
             '',
             value: st.onAirOn,
             color: C.green,
-            onChanged: st.setOnAirOn,
+            onChanged: _vm.setOnAirOn,
           ),
           children: [
             if (st.onAirOn) ...[
@@ -325,7 +357,7 @@ class _OnAirCardsState extends State<OnAirCards> {
                 s.onAirLegacyCompat,
                 value: st.onAirLegacyCompat,
                 color: C.orange,
-                onChanged: st.setOnAirLegacyCompat,
+                onChanged: _vm.setOnAirLegacyCompat,
               ),
               SettingsHint(s.onAirLegacyCompatHint),
               Padding(
@@ -471,13 +503,14 @@ class _OnAirCardsState extends State<OnAirCards> {
 
   Widget _satCard() {
     final s = S.of(context);
+    final st = _st;
     final names = <String>[];
     for (final t in st.satTles) {
       final n = normalizeSatName(t.name);
       if (n.isNotEmpty && !names.contains(n)) names.add(n);
     }
     names.sort();
-    final passes = st.satQsoOn ? st.satPasses() : const <SatPass>[];
+    final passes = st.satQsoOn ? _vm.satPasses() : const <SatPass>[];
     final pass = st.satQsoOn ? st.satPickedPass : null;
     final synced = DateTime.tryParse(st.satSyncedAt);
     return SettingsSectionCard(
@@ -488,7 +521,7 @@ class _OnAirCardsState extends State<OnAirCards> {
         '',
         value: st.satQsoOn,
         color: C.blue,
-        onChanged: st.setSatQsoOn,
+        onChanged: _vm.setSatQsoOn,
       ),
       children: [
         if (!st.satQsoOn)
@@ -535,7 +568,7 @@ class _OnAirCardsState extends State<OnAirCards> {
                 child: Row(
                   children: [
                     for (var i = 0; i < passes.length; i++)
-                      _passChip(passes[i], i == st.satPassIndex, i),
+                      _passChip(passes[i], i == _st.satPassIndex, i),
                   ],
                 ),
               ),
@@ -582,7 +615,7 @@ class _OnAirCardsState extends State<OnAirCards> {
 
   Widget _satPickRow(List<String> names) {
     final s = S.of(context);
-    final chosen = names.contains(st.satName);
+    final chosen = names.contains(_st.satName);
     return InkWell(
       onTap: () => _pickSat(names),
       child: Container(
@@ -595,7 +628,7 @@ class _OnAirCardsState extends State<OnAirCards> {
             Text(s.satSatellite, style: ts(13)),
             const Spacer(),
             Text(
-              chosen ? st.satName : s.oobeDoneUnset,
+              chosen ? _st.satName : s.oobeDoneUnset,
               style: ts(13, w: FontWeight.w700, c: chosen ? C.ink : C.grey),
             ),
             const SizedBox(width: 4),
@@ -616,7 +649,7 @@ class _OnAirCardsState extends State<OnAirCards> {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: GestureDetector(
-        onTap: () => st.setSatPassIndex(i),
+        onTap: () => _vm.setSatPassIndex(i),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(
@@ -640,6 +673,8 @@ class _OnAirCardsState extends State<OnAirCards> {
   }
 
   Future<void> _pickSat(List<String> names) async {
+    final vm = _vm;
+    final st = vm.state;
     final pick = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -678,7 +713,7 @@ class _OnAirCardsState extends State<OnAirCards> {
                   itemBuilder: (_, i) {
                     final n = names[i];
                     final on = n == st.satName;
-                    final custom = st.satIsCustom(n);
+                    final custom = vm.satIsCustom(n);
                     return InkWell(
                       onTap: () => Navigator.pop(ctx, n),
                       child: Padding(
@@ -726,10 +761,10 @@ class _OnAirCardsState extends State<OnAirCards> {
       return;
     }
     if (pick.startsWith(_kDelSat)) {
-      st.removeSatCustomTle(pick.substring(_kDelSat.length));
+      vm.removeSatCustomTle(pick.substring(_kDelSat.length));
       return;
     }
-    st.setSatName(pick);
+    vm.setSatName(pick);
   }
 
   Future<void> _addSatTle() async {
@@ -764,13 +799,13 @@ class _OnAirCardsState extends State<OnAirCards> {
     );
     ctrl.dispose();
     if (blob == null || blob.trim().isEmpty || !mounted) return;
-    if (!st.addSatCustomTle(blob)) {
+    if (!_vm.addSatCustomTle(blob)) {
       _toast(S.of(context).satTleBad);
     }
   }
 
   Future<void> _syncSat() async {
-    final ok = await st.syncSatEphemeris();
+    final ok = await _vm.syncSatEphemeris();
     if (!mounted) return;
     _toast(ok
         ? S.of(context).satSyncOk
@@ -831,6 +866,7 @@ class _OnAirCardsState extends State<OnAirCards> {
     if (hasPos) {
       final bits = <String>[];
       if (g.isNotEmpty) bits.add(g);
+      final st = _st;
       if (st.myLat != null && st.myLng != null) {
         bits.add('${f.station.distKm(st.myLat!, st.myLng!).toStringAsFixed(1)} km');
       }
@@ -920,12 +956,31 @@ class _OnAirCardsState extends State<OnAirCards> {
 }
 
 class OnAirChip extends StatelessWidget {
-  final AppState state;
-  const OnAirChip({super.key, required this.state});
+  final OnAirViewModel? viewModel;
+  const OnAirChip({super.key, this.viewModel});
 
   @override
   Widget build(BuildContext context) {
-    final st = state;
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<OnAirViewModel>.value(
+        value: vm,
+        child: const _OnAirChipView(),
+      );
+    }
+    return ChangeNotifierProvider<OnAirViewModel>(
+      create: _createOnAirViewModel,
+      child: const _OnAirChipView(),
+    );
+  }
+}
+
+class _OnAirChipView extends StatelessWidget {
+  const _OnAirChipView();
+
+  @override
+  Widget build(BuildContext context) {
+    final st = context.watch<OnAirViewModel>().state;
     if (!st.onAirVisible) return const SizedBox.shrink();
     final s = S.of(context);
     final up = st.onAirServerUp;
@@ -951,7 +1006,7 @@ class OnAirChip extends StatelessWidget {
       borderColor: on ? accent.withValues(alpha: 0.30) : null,
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => OnAirPage(state: st)),
+        MaterialPageRoute(builder: (_) => const OnAirPage()),
       ),
       label: Column(
         mainAxisSize: MainAxisSize.min,

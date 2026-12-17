@@ -19,6 +19,12 @@ class FakeMapSettingsRepository extends ChangeNotifier
   String mapType = 'gaode';
 
   @override
+  void setMapType(String t) {
+    mapType = t;
+    notifyListeners();
+  }
+
+  @override
   bool tileCacheOn = true;
 
   @override

@@ -1,47 +1,86 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/location_picker_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/station_detail_repository.dart';
+import '../../../domain/repositories/strategy_repository.dart';
+import '../../../domain/repositories/track_group_repository.dart';
+import '../../../domain/repositories/ui_intent_repository.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/coord_format.dart';
 import '../../../utils/map_math.dart';
 import '../../widgets/app_surface.dart';
 import '../../../model/station.dart';
-import '../../../model/chat_group.dart';
+import '../../../model/strategy_map.dart';
 import 'station_detail.dart';
 
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import 'tile_map.dart';
 import '../../widgets/common_widgets.dart';
-import '../../../model/strategy_map.dart';
 import '../../../domain/messaging/strategy_codec.dart';
 import '../../presentation/strategy_presentation.dart';
+import 'strategy_map_view_model.dart';
 
-class StrategyMapPage extends StatefulWidget {
-  final AppState state;
+class StrategyMapPage extends StatelessWidget {
+  final StrategyMapViewModel? viewModel;
   final String groupCall;
   final String groupName;
 
   const StrategyMapPage({
     super.key,
-    required this.state,
+    this.viewModel,
     required this.groupCall,
     required this.groupName,
   });
 
   @override
-  State<StrategyMapPage> createState() => _StrategyMapPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<StrategyMapViewModel>.value(
+        value: vm,
+        child: _StrategyMapView(groupName: groupName),
+      );
+    }
+    return ChangeNotifierProvider<StrategyMapViewModel>(
+      create: (ctx) => StrategyMapViewModel(
+        strategy: ctx.read<StrategyRepository>(),
+        map: ctx.read<LocationPickerRepository>(),
+        identity: ctx.read<IdentityRepository>(),
+        location: ctx.read<LocationRepository>(),
+        stationDetail: ctx.read<StationDetailRepository>(),
+        groups: ctx.read<TrackGroupRepository>(),
+        intent: ctx.read<UiIntentRepository>(),
+        groupCall: groupCall,
+      ),
+      child: _StrategyMapView(groupName: groupName),
+    );
+  }
+}
+
+class _StrategyMapView extends StatefulWidget {
+  final String groupName;
+  const _StrategyMapView({required this.groupName});
+
+  @override
+  State<_StrategyMapView> createState() => _StrategyMapViewState();
 }
 
 enum _Tool { pan, point, line, circle, rally }
 
-class _StrategyMapPageState extends State<StrategyMapPage>
+class _StrategyMapViewState extends State<_StrategyMapView>
     with SingleTickerProviderStateMixin {
   static const _baseLat = 39.9042;
   static const _baseLng = 116.4074;
   static final (double, double) _gcjBase = Gcj.wgsToGcj(_baseLat, _baseLng);
+
+  late final StrategyMapViewModel _vm;
+  StrategyMapState get _st => _vm.state;
 
   double _zoom = 12.0;
   Offset _pan = Offset.zero;
@@ -51,61 +90,20 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   final List<(double, double)> _draft = [];
   StrategyItem? _selected;
 
-  List<Station> _teammates = const [];
-  String _teammateKey = '';
-
-  List<Station> _teammatesNow() {
-    ChatGroup? g;
-    for (final x in widget.state.chatGroups) {
-      if (x.groupCall.toUpperCase() == _gc) {
-        g = x;
-        break;
-      }
-    }
-    if (g == null) {
-      _teammateKey = '';
-      _teammates = const [];
-      return _teammates;
-    }
-    final list = widget.state.strategyTeammates(g);
-    final key = list
-        .map((s) =>
-            '${s.call}|${s.lat.toStringAsFixed(5)}|${s.lng.toStringAsFixed(5)}|${s.course?.round()}')
-        .join(',');
-    if (key != _teammateKey) {
-      _teammateKey = key;
-      _teammates = list;
-    }
-    return _teammates;
-  }
-
-  (double, double, double?)? _self;
-  String _selfKey = '';
+  List<Station> _teammatesNow() => _st.teammates;
 
   (double, double, double?)? _selfNow() {
-    final st = widget.state;
-    if (!st.myHasFix || st.myLat == null || st.myLng == null) {
-      _selfKey = '';
-      _self = null;
-      return _self;
-    }
-    final key = '${st.myLat!.toStringAsFixed(5)}|'
-        '${st.myLng!.toStringAsFixed(5)}|${st.myCourse?.round()}';
-    if (key != _selfKey) {
-      _selfKey = key;
-      _self = (st.myLat!, st.myLng!, st.myCourse);
-    }
-    return _self;
+    final st = _st;
+    if (!st.myHasFix || st.myLat == null || st.myLng == null) return null;
+    return (st.myLat!, st.myLng!, st.myCourse);
   }
 
   late final AnimationController _anim;
   double _fromZoom = 12, _toZoom = 12;
   Offset _fromPan = Offset.zero, _toPan = Offset.zero;
 
-  String get _gc => widget.groupCall.toUpperCase();
-
   MapType get _mapType {
-    var t = mapTypeByName(widget.state.mapType);
+    var t = mapTypeByName(_st.mapType);
     if (t == MapType.vector || t == MapType.vector_positron) {
       t = MapType.gaode_sat;
     }
@@ -138,7 +136,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
       s.dy + c.dy - _size.height / 2 - _pan.dy,
     );
     final g = _proj.pxToLatLng(p, _zoom);
-    if (_isGcj && widget.state.coordDatum != 'gcj') {
+    if (_isGcj && _st.coordDatum != 'gcj') {
       final w = Gcj.gcjToWgs(g.$1, g.$2);
       return (w.$1, wrapLng(w.$2));
     }
@@ -156,18 +154,19 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   @override
   void initState() {
     super.initState();
+    _vm = context.read<StrategyMapViewModel>();
     _anim = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
     )..addListener(_onAnim);
     _fromZoom = _toZoom = _zoom;
-    final st = widget.state;
+    final st = _vm.state;
     if (st.myHasFix && st.myLat != null && st.myLng != null) {
       _pan = _panFor(st.myLat!, st.myLng!, _zoom);
     } else {
       _pan = Offset.zero;
     }
-    st.requestStrategySnapshot(_gc);
+    _vm.requestSnapshot();
   }
 
   @override
@@ -193,7 +192,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   }
 
   void _openInTrackMap(StrategyItem it) {
-    widget.state.focusOnMap(
+    _vm.focusOnMap(
       Station(
         call: it.label.isEmpty ? it.id : it.label,
         symbol: _navSymbol(it.kind),
@@ -290,7 +289,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   StrategyItem? _hitTest(Offset local) {
     StrategyItem? best;
     var bestD = 26.0;
-    for (final it in widget.state.strategyOf(_gc)) {
+    for (final it in _st.items) {
       final pts = it.kind == StrategyKind.line && it.path.isNotEmpty
           ? it.path
           : [(it.lat, it.lng)];
@@ -309,7 +308,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     final me = _selfNow();
     if (me != null) {
       if ((_toScreen(me.$1, me.$2) - local).distance <= 26) {
-        return widget.state.myStation;
+        return _vm.myStation;
       }
     }
     Station? best;
@@ -340,8 +339,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
           : S.of(context).strategyAddPoint,
       initial: '',
       onOk: (label, _) {
-        final ok = widget.state.putStrategy(
-          _gc,
+        final ok = _vm.putStrategy(
           kind,
           lat: lat,
           lng: lng,
@@ -398,8 +396,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
               onPressed: () {
                 final r = int.tryParse(ctrl.text.trim()) ?? 800;
                 Navigator.pop(ctx);
-                final ok = widget.state.putStrategy(
-                  _gc,
+                final ok = _vm.putStrategy(
                   StrategyKind.circle,
                   lat: lat,
                   lng: lng,
@@ -511,8 +508,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
       initial: '',
       showColor: true,
       onOk: (label, colorIndex) {
-        final ok = widget.state.putStrategy(
-          _gc,
+        final ok = _vm.putStrategy(
           StrategyKind.line,
           lat: _draft.first.$1,
           lng: _draft.first.$2,
@@ -534,7 +530,10 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   }
 
   void _showItemSheet(StrategyItem it) {
-    final mine = it.owner == widget.state.myCall.toUpperCase();
+    final vm = _vm;
+    final myCall = vm.state.myCall;
+    final coordFmt = vm.state.coordFmt;
+    final mine = it.owner == myCall.toUpperCase();
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -569,7 +568,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
                           const SizedBox(height: 2),
                           Text(
                             '${S.of(ctx).strategyItemOf(it.owner)} · '
-                            '${fmtLatLng(it.lat, it.lng, widget.state.coordFmt)}',
+                            '${fmtLatLng(it.lat, it.lng, coordFmt)}',
                             style: ts(11, c: C.slate),
                           ),
                         ],
@@ -632,7 +631,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
                           C.red,
                           () {
                             Navigator.pop(ctx);
-                            widget.state.deleteStrategy(_gc, it.id);
+                            vm.deleteStrategy(it.id);
                             setState(() => _selected = null);
                           },
                         ),
@@ -649,6 +648,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   }
 
   void _editItem(StrategyItem it) {
+    final vm = _vm;
     final nameCtrl = TextEditingController(text: it.label);
     final rCtrl = TextEditingController(
       text: it.kind == StrategyKind.circle ? '${it.radiusM}' : '',
@@ -700,8 +700,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
               onPressed: () {
                 final r = int.tryParse(rCtrl.text.trim()) ?? it.radiusM;
                 Navigator.pop(ctx);
-                final ok = widget.state.putStrategy(
-                  _gc,
+                final ok = vm.putStrategy(
                   it.kind,
                   lat: it.lat,
                   lng: it.lng,
@@ -726,6 +725,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   }
 
   void _confirmClear() {
+    final vm = _vm;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -739,7 +739,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
             style: FilledButton.styleFrom(backgroundColor: C.red),
             onPressed: () {
               Navigator.pop(ctx);
-              widget.state.clearStrategy(_gc);
+              vm.clearStrategy();
               setState(() => _selected = null);
             },
             child: Text(S.of(ctx).strategyClearAll),
@@ -819,30 +819,28 @@ class _StrategyMapPageState extends State<StrategyMapPage>
 
   @override
   Widget build(BuildContext context) {
+    final st = context.watch<StrategyMapViewModel>().state;
     return Scaffold(
       backgroundColor: C.black,
-      body: ListenableBuilder(
-        listenable: widget.state,
-        builder: (context, _) => LayoutBuilder(
-          builder: (context, c) {
-            final size = Size(c.maxWidth, c.maxHeight);
-            _size = size;
-            return Stack(
-              children: [
-                _mapLayer(size),
-                _topBar(),
-                _locateBtn(),
-                _hintBar(),
-                _toolbar(),
-              ],
-            );
-          },
-        ),
+      body: LayoutBuilder(
+        builder: (context, c) {
+          final size = Size(c.maxWidth, c.maxHeight);
+          _size = size;
+          return Stack(
+            children: [
+              _mapLayer(size, st),
+              _topBar(st),
+              _locateBtn(),
+              _hintBar(st),
+              _toolbar(),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _mapLayer(Size size) {
+  Widget _mapLayer(Size size, StrategyMapState st) {
     if (size.width <= 0 || size.height <= 0) {
       return const Positioned.fill(child: SizedBox.shrink());
     }
@@ -871,19 +869,19 @@ class _StrategyMapPageState extends State<StrategyMapPage>
             }),
             onTap: _onMapTap,
             mapType: _mapType,
-            cacheEnabled: widget.state.tileCacheOn,
-            offlineOnly: widget.state.offlineOnly,
+            cacheEnabled: st.tileCacheOn,
+            offlineOnly: st.offlineOnly,
           ),
           IgnorePointer(
             child: CustomPaint(
               size: size,
               painter: _StrategyPainter(
-                items: widget.state.strategyOf(_gc),
+                items: st.items,
                 draft: _draft,
                 selected: _selected,
                 teammates: _teammatesNow(),
                 self: _selfNow(),
-                selfCall: widget.state.myCall,
+                selfCall: st.myCall,
                 selfLabel: S.of(context).meLabel,
                 sat: isSatelliteMapType(_mapType),
                 toScreen: _toScreen,
@@ -911,7 +909,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     return d <= 0 ? 1 : d;
   }
 
-  Widget _topBar() {
+  Widget _topBar(StrategyMapState st) {
     return Positioned(
       top: 8 + MediaQuery.of(context).padding.top,
       left: 12,
@@ -948,15 +946,12 @@ class _StrategyMapPageState extends State<StrategyMapPage>
             ),
           ),
           const SizedBox(width: 10),
-          _roundBtn(Icons.sync_rounded,
-              () => widget.state.requestStrategySnapshot(_gc)),
+          _roundBtn(Icons.sync_rounded, () => _vm.requestSnapshot()),
           const SizedBox(width: 8),
           _roundBtn(
             Icons.replay_rounded,
             _onRetry,
-            color: widget.state.strategyAckPending(_gc) > 0
-                ? C.orange
-                : Colors.white,
+            color: st.ackPending > 0 ? C.orange : Colors.white,
           ),
           const SizedBox(width: 8),
           _roundBtn(
@@ -970,10 +965,10 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   }
 
   void _onRetry() {
-    final pending = widget.state.strategyAckPending(_gc);
+    final pending = _vm.state.ackPending;
     final n = pending == 0
-        ? widget.state.retryStrategy(_gc, all: true)
-        : widget.state.retryStrategy(_gc);
+        ? _vm.retryStrategy(all: true)
+        : _vm.retryStrategy();
     if (n == 0) {
       _toast(S.of(context).strategyRetryNone);
     } else {
@@ -1025,7 +1020,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
   }
 
   void _locateMe() {
-    final st = widget.state;
+    final st = _st;
     if (!st.myHasFix || st.myLat == null || st.myLng == null) {
       _toast(S.of(context).noFixYet);
       return;
@@ -1033,7 +1028,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
     _navigateTo(st.myLat!, st.myLng!);
   }
 
-  Widget _hintBar() {
+  Widget _hintBar(StrategyMapState st) {
     String hint;
     switch (_tool) {
       case _Tool.line:
@@ -1049,16 +1044,16 @@ class _StrategyMapPageState extends State<StrategyMapPage>
         hint = S.of(context).strategyAddPoint;
         break;
       case _Tool.pan:
-        hint = widget.state.strategyOf(_gc).isEmpty
+        hint = st.items.isEmpty
             ? S.of(context).strategyEmpty
             : S.of(context).strategyMapHint;
         break;
     }
-    final pending = widget.state.strategyAckPending(_gc);
+    final pending = st.ackPending;
     if (pending > 0) {
       hint = '${S.of(context).strategyAckPending(pending)}\n$hint';
     }
-    if (!widget.state.myHasFix) {
+    if (!st.myHasFix) {
       hint = '$hint\n${S.of(context).noFixYet}';
     }
     return Positioned(

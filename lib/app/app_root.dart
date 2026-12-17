@@ -39,6 +39,10 @@ import '../domain/repositories/link_source_repository.dart';
 import '../domain/repositories/rig_repository.dart';
 import '../domain/repositories/rf_relay_repository.dart';
 import '../domain/repositories/igate_repository.dart';
+import '../domain/repositories/strategy_repository.dart';
+import '../domain/repositories/on_air_repository.dart';
+import '../domain/repositories/system_ui_repository.dart';
+import '../domain/repositories/ui_intent_repository.dart';
 import '../domain/repositories/identity_repository.dart';
 import '../domain/repositories/station_detail_repository.dart';
 import '../domain/repositories/packet_tx_repository.dart';
@@ -62,6 +66,8 @@ import '../domain/services/agent_host.dart';
 import '../domain/services/update_downloader_host.dart';
 import 'agent_host.dart';
 import 'identity_repository.dart';
+import 'system_ui_repository.dart';
+import 'ui_intent_repository.dart';
 import 'backup_repository.dart';
 import 'update_downloader_host.dart';
 import '../ui/scenes/satellite/satellite_view_model.dart';
@@ -450,6 +456,10 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<RigRepository>.value(value: _state),
       ListenableProvider<RfRelayRepository>.value(value: _state),
       ListenableProvider<IgateRepository>.value(value: _state),
+      ListenableProvider<StrategyRepository>.value(value: _state),
+      ListenableProvider<OnAirRepository>.value(value: _state),
+      Provider<SystemUiRepository>.value(value: AppSystemUiRepository(_state)),
+      Provider<UiIntentRepository>.value(value: AppUiIntentRepository(_state)),
       Provider<IdentityRepository>.value(value: AppIdentityRepository(_state)),
       ListenableProvider<StationDetailRepository>.value(value: _state),
       ListenableProvider<PowerSaveRepository>.value(value: _state.powerSaveRepository),

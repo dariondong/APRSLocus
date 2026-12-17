@@ -191,7 +191,7 @@ def main() -> int:
     i_rt = map_code.find('Widget _rightToolbar(int cols)')
     i_zoom = map_code.find('List<Widget> _zoomBtns()', i_rt + 1) if i_rt >= 0 else -1
     seg_rt = map_code[i_rt:i_zoom] if (i_rt >= 0 and i_zoom > i_rt) else ''
-    if 'ImmersiveMapPage(state: widget.state)' not in seg_rt:
+    if 'ImmersiveMapPage()' not in seg_rt:
         errors.append('沉浸地图入口不在右侧工具列里 —— 它要是那一栏的一颗按钮'
                       '（用户：「沉浸地图也归为右侧」）')
     if '_immersiveEntry' in map_code:

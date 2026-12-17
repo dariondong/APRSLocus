@@ -3,33 +3,70 @@ import '../../../domain/beacon/beacon_phase.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:provider/provider.dart';
 
+import '../../../domain/repositories/beacon_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/location_picker_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/system_ui_repository.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/coord_format.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../model/station.dart';
 import '../../../utils/geo.dart';
-import '../../../state.dart';
 import '../../theme/symbol_images.dart';
 import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
 import 'tile_map.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';
+import 'immersive_map_view_model.dart';
 
-class ImmersiveMapPage extends StatefulWidget {
-  final AppState state;
-  const ImmersiveMapPage({super.key, required this.state});
+class ImmersiveMapPage extends StatelessWidget {
+  final ImmersiveMapViewModel? viewModel;
+  const ImmersiveMapPage({super.key, this.viewModel});
 
   @override
-  State<ImmersiveMapPage> createState() => _ImmersiveMapPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<ImmersiveMapViewModel>.value(
+        value: vm,
+        child: const _ImmersiveMapView(),
+      );
+    }
+    return ChangeNotifierProvider<ImmersiveMapViewModel>(
+      create: (ctx) => ImmersiveMapViewModel(
+        mapSettings: ctx.read<MapSettingsRepository>(),
+        location: ctx.read<LocationRepository>(),
+        locationPicker: ctx.read<LocationPickerRepository>(),
+        beacon: ctx.read<BeaconRepository>(),
+        identity: ctx.read<IdentityRepository>(),
+        stats: ctx.read<StationStatsRepository>(),
+        systemUi: ctx.read<SystemUiRepository>(),
+      ),
+      child: const _ImmersiveMapView(),
+    );
+  }
 }
 
-class _ImmersiveMapPageState extends State<ImmersiveMapPage>
+class _ImmersiveMapView extends StatefulWidget {
+  const _ImmersiveMapView();
+
+  @override
+  State<_ImmersiveMapView> createState() => _ImmersiveMapViewState();
+}
+
+class _ImmersiveMapViewState extends State<_ImmersiveMapView>
     with SingleTickerProviderStateMixin {
   static const _baseLat = 39.9042;
   static const _baseLng = 116.4074;
   static final (double, double) _gcjBase = Gcj.wgsToGcj(_baseLat, _baseLng);
+
+  late final ImmersiveMapViewModel _vm;
 
   double _zoom = 10.0;
 
@@ -44,9 +81,11 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
   double _rot = 0;
   late final Ticker _ticker;
 
+  ImmersiveMapState get _st => _vm.state;
+
   MapType get _mapType {
     for (final m in MapType.values) {
-      if (m.name == widget.state.mapType) return m;
+      if (m.name == _st.mapType) return m;
     }
     return MapType.gaode;
   }
@@ -57,14 +96,15 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
   @override
   void initState() {
     super.initState();
+    _vm = context.read<ImmersiveMapViewModel>();
     _ticker = createTicker(_onTick)..start();
-    widget.state.unlockLandscape();
+    _vm.unlockLandscape();
   }
 
   @override
   void dispose() {
     _ticker.dispose();
-    widget.state.restoreOrientation();
+    _vm.restoreOrientation();
     super.dispose();
   }
 
@@ -76,7 +116,7 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
   }
 
   void _onTick(Duration _) {
-    final st = widget.state;
+    final st = _st;
     final moving = (st.mySpeed ?? 0) > 0.5;
     final course = st.myCourse;
     double target;
@@ -107,7 +147,7 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
   }
 
   Offset get _pan {
-    final st = widget.state;
+    final st = _st;
     if (_follow && st.myHasFix && st.myLat != null && st.myLng != null) {
       return _panFor(st.myLat!, st.myLng!, _zoom);
     }
@@ -150,7 +190,8 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
   }
 
   Future<void> _pickMapType() async {
-    final st = widget.state;
+    final vm = _vm;
+    final st = vm.state;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -173,7 +214,7 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
                 for (final t in MapType.values)
                   GestureDetector(
                     onTap: () {
-                      st.setMapType(t.name);
+                      vm.setMapType(t.name);
                       Navigator.pop(ctx);
                     },
                     child: Container(
@@ -201,21 +242,18 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
 
   @override
   Widget build(BuildContext context) {
-    final st = widget.state;
+    final st = context.watch<ImmersiveMapViewModel>().state;
     return Scaffold(
       backgroundColor: C.black,
-      body: ListenableBuilder(
-        listenable: st,
-        builder: (context, _) => LayoutBuilder(
-          builder: (context, c) {
-            final size = Size(c.maxWidth, c.maxHeight);
-            return Stack(children: [
-              _mapLayer(size),
-              GuideSheetOnce(guideId: 'immersive'),
-              _hud(size, st),
-            ]);
-          },
-        ),
+      body: LayoutBuilder(
+        builder: (context, c) {
+          final size = Size(c.maxWidth, c.maxHeight);
+          return Stack(children: [
+            _mapLayer(size),
+            GuideSheetOnce(guideId: 'immersive'),
+            _hud(size, st),
+          ]);
+        },
       ),
     );
   }
@@ -291,7 +329,7 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
   }
 
   Station? _meStation() {
-    final st = widget.state;
+    final st = _st;
     if (!st.myHasFix || st.myLat == null || st.myLng == null) return null;
     return Station(
       call: st.myFullCall,
@@ -307,27 +345,15 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
   }
 
   List<Station> _otherStations() {
-    final st = widget.state;
-    final me = st.myFullCall.toUpperCase();
-    return st.stations
-        .where((s) =>
-            s.call.toUpperCase() != me &&
-            st.stationAllowedFor(s) &&
-            !(s.lat == 0 && s.lng == 0))
-        .take(400)
-        .toList();
+    return _st.otherStations.take(400).toList();
   }
 
-  List<(Station, double)> _nearby(AppState st) {
+  List<(Station, double)> _nearby(ImmersiveMapState st) {
     final lat = st.myLat;
     final lng = st.myLng;
     if (lat == null || lng == null) return const [];
-    final me = st.myFullCall.toUpperCase();
     final list = <(Station, double)>[];
-    for (final s in st.stations) {
-      if (s.call.toUpperCase() == me) continue;
-      if (s.lat == 0 && s.lng == 0) continue;
-      if (!st.stationAllowedFor(s)) continue;
+    for (final s in st.otherStations) {
       list.add((s, haversine(lat, lng, s.lat, s.lng)));
     }
     list.sort((a, b) => a.$2.compareTo(b.$2));
@@ -338,7 +364,7 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
       v < 1 ? '${v.toStringAsFixed(1)}km' : '${v.round()}km';
 
 
-  Widget _hud(Size size, AppState st) {
+  Widget _hud(Size size, ImmersiveMapState st) {
     final pad = MediaQuery.of(context).padding;
     final s = S.of(context);
     const gap = 10.0;
@@ -358,7 +384,7 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
                   : Icons.gps_off_rounded,
               color: st.myPositionReportable ? C.green : C.yellow,
               value: st.myPositionReportable
-                  ? localizedLocationStatus(context, st.locStatus)
+                  ? localizedLocationStatus(context, st.locationStatus)
                   : s.unlocated,
               sub: st.myPositionReportable && st.myLat != null ? st.myGrid : null,
             ),
@@ -411,13 +437,13 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
       Positioned(
         left: gap + pad.left,
         bottom: gap + pad.bottom,
-        child: _beaconCard(st, s),
+        child: _beaconCard(st, s, _vm.beacon),
       ),
     ]);
   }
 
   Widget _nearbyPanel(
-      AppState st, AppLocalizations s, Size size, EdgeInsets pad, double gap) {
+      ImmersiveMapState st, AppLocalizations s, Size size, EdgeInsets pad, double gap) {
     final all = _nearby(st);
     if (all.isEmpty) return const SizedBox.shrink();
     final maxRows = size.height >= 700
@@ -494,7 +520,8 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
     );
   }
 
-  Widget _beaconCard(AppState st, AppLocalizations s) {
+  Widget _beaconCard(
+      ImmersiveMapState st, AppLocalizations s, BeaconRepository beacon) {
     final on = st.beaconEnabled;
     final col = st.connected ? C.green : C.grey;
     final String? note = switch (st.beaconPhase) {
@@ -535,12 +562,12 @@ class _ImmersiveMapPageState extends State<ImmersiveMapPage>
         Text('${s.beaconsSent} ${st.beaconsSent}${on ? '' : ' · ${s.beaconOff}'}',
             style: ts(9, c: Colors.white.withValues(alpha: 0.6))),
         const SizedBox(height: 8),
-        ReportActions(state: st, onDark: true),
+        ReportActions(state: beacon, onDark: true),
       ],
     );
   }
 
-  Widget _speedCard(AppState st, AppLocalizations s) {
+  Widget _speedCard(ImmersiveMapState st, AppLocalizations s) {
     final spd = st.mySpeed;
     final alt = st.myAlt;
     final crsRaw = st.myCourse;

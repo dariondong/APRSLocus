@@ -117,6 +117,10 @@ import 'domain/repositories/link_source_repository.dart';
 import 'domain/repositories/rig_repository.dart';
 import 'domain/repositories/rf_relay_repository.dart';
 import 'domain/repositories/igate_repository.dart';
+import 'domain/repositories/strategy_repository.dart';
+import 'domain/repositories/on_air_repository.dart';
+import 'domain/repositories/system_ui_repository.dart';
+import 'domain/repositories/ui_intent_repository.dart';
 import 'domain/repositories/station_detail_repository.dart';
 import 'domain/repositories/packet_tx_repository.dart';
 import 'domain/repositories/ticker_repository.dart';
@@ -303,7 +307,9 @@ class AppState extends ChangeNotifier
         AprsIsRepository, K10TxRepository, HrAlarmRepository,
         SportRankRepository, BeaconRepository, StationDetailRepository,
         PacketTxRepository, TickerRepository, LinkSourceRepository,
-        RigRepository, RfRelayRepository, IgateRepository {
+        RigRepository, RfRelayRepository, IgateRepository,
+        StrategyRepository, OnAirRepository, SystemUiRepository,
+        UiIntentRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1363,13 +1369,17 @@ class AppState extends ChangeNotifier
   }
 
 
+  @override
   OnAirInfo get onAirInfo =>
       OnAirInfo(freq: onAirFreq, mode: onAirMode, extra: onAirExtra);
 
+  @override
   bool get onAirVisible => (aprsIsOn || acnOn) && isValidCallsign(myCall);
 
+  @override
   bool get onAirServerUp => isUp(srcAprsIs) || isUp(srcAcn);
 
+  @override
   List<OnAirFriend> get onAirFriends => filterOnAirByDistance(
         onAirFriendsOf(
           stations,
@@ -1381,6 +1391,7 @@ class AppState extends ChangeNotifier
         maxKm: onAirMaxKm,
       );
 
+  @override
   void setOnAirOn(bool v) {
     if (onAirOn == v) return;
     onAirOn = v;
@@ -1389,6 +1400,7 @@ class AppState extends ChangeNotifier
     if (v) _publishOnAirNow();
   }
 
+  @override
   void setOnAirTtlMinutes(int v) {
     final n = v.clamp(1, 1440);
     if (onAirTtlMinutes == n) return;
@@ -1397,6 +1409,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setOnAirMaxKm(int v) {
     final n = v.clamp(0, 20000);
     if (onAirMaxKm == n) return;
@@ -1405,6 +1418,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setOnAirLegacyCompat(bool v) {
     if (onAirLegacyCompat == v) return;
     onAirLegacyCompat = v;
@@ -1412,6 +1426,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool saveOnAir({
     required String freq,
     required String mode,
@@ -4418,6 +4433,7 @@ class AppState extends ChangeNotifier
     } catch (_) {}
   }
 
+  @override
   Future<void> unlockLandscape() async {
     if (kIsWeb) return;
     try {
@@ -4429,6 +4445,7 @@ class AppState extends ChangeNotifier
     } catch (_) {}
   }
 
+  @override
   Future<void> restoreOrientation() => _applyOrientation();
 
   bool oobeDone = false;
@@ -4912,6 +4929,7 @@ class AppState extends ChangeNotifier
   Map<String, StrategyItem> get strategyItems =>
       strategyCoordinator.strategyItems;
 
+  @override
   int strategyAckPending(String groupCall) =>
       strategyCoordinator.strategyAckPending(groupCall);
 
@@ -5079,18 +5097,25 @@ class AppState extends ChangeNotifier
 
   DateTime? _rigAutoAt;
 
+  @override
   bool onAirOn = false;
 
+  @override
   String onAirFreq = '';
 
+  @override
   String onAirMode = 'FM';
 
+  @override
   String onAirExtra = '';
 
+  @override
   bool onAirLegacyCompat = true;
 
+  @override
   int onAirTtlMinutes = 30;
 
+  @override
   int onAirMaxKm = 0;
 
   bool isRfHeard(Station s) =>
@@ -8814,17 +8839,20 @@ class AppState extends ChangeNotifier
   void saveGroupNow() => groupChatCoordinator.saveGroupNow();
 
 
+  @override
   List<StrategyItem> strategyOf(String groupCall) =>
       strategyCoordinator.strategyOf(groupCall);
 
   List<StrategyItem> get allStrategy => strategyCoordinator.allStrategy;
 
+  @override
   List<Station> strategyTeammates(ChatGroup g) =>
       strategyCoordinator.strategyTeammates(g);
 
   static String _baseCall(String call) =>
       call.toUpperCase().replaceAll(_baseSuffixRe, '');
 
+  @override
   bool putStrategy(
     String groupCall,
     StrategyKind kind, {
@@ -8848,15 +8876,19 @@ class AppState extends ChangeNotifier
         colorIndex: colorIndex,
       );
 
+  @override
   void deleteStrategy(String groupCall, String id) =>
       strategyCoordinator.deleteStrategy(groupCall, id);
 
+  @override
   void requestStrategySnapshot(String groupCall) =>
       strategyCoordinator.requestStrategySnapshot(groupCall);
 
+  @override
   void clearStrategy(String groupCall) =>
       strategyCoordinator.clearStrategy(groupCall);
 
+  @override
   int retryStrategy(String groupCall, {bool all = false}) =>
       strategyCoordinator.retryStrategy(groupCall, all: all);
 

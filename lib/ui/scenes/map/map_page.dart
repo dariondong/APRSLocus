@@ -743,7 +743,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           _infoChip(vis, searched),
                           ...deviceQuickChips(context),
                           if (widget.state.onAirVisible)
-                            OnAirChip(state: widget.state),
+                            const OnAirChip(),
                         ],
                       ),
                     ),
@@ -2078,7 +2078,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => ImmersiveMapPage(state: widget.state),
+            builder: (_) => const ImmersiveMapPage(),
           ),
         ),
       ),
@@ -2260,7 +2260,6 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       context,
       MaterialPageRoute(
         builder: (_) => StrategyMapPage(
-          state: st,
           groupCall: g.groupCall,
           groupName: g.name,
         ),
@@ -2347,7 +2346,6 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       context,
       MaterialPageRoute(
         builder: (_) => StrategyMapPage(
-          state: st,
           groupCall: grp.groupCall,
           groupName: grp.name,
         ),

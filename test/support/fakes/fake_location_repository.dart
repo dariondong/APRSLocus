@@ -17,6 +17,15 @@ class FakeLocationRepository extends ChangeNotifier
   double? myLng;
 
   @override
+  double? myAlt;
+
+  @override
+  double? mySpeed;
+
+  @override
+  double? myCourse;
+
+  @override
   bool myPositionReportable = false;
 
   @override

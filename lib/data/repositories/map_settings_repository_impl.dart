@@ -11,6 +11,7 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   @override
   String get mapType => _mapType;
 
+  @override
   void setMapType(String t) {
     _mapType = t;
     notifyListeners();

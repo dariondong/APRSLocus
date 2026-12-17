@@ -7,10 +7,7 @@ ui lib/ui/scenes/home/home_page.dart
 ui lib/ui/scenes/home/home_shell.dart
 ui lib/ui/scenes/home/light_shell.dart
 ui lib/ui/scenes/home/lite_shell.dart
-ui lib/ui/scenes/map/immersive_page.dart
 ui lib/ui/scenes/map/map_page.dart
-ui lib/ui/scenes/map/onair_page.dart
-ui lib/ui/scenes/map/strategy_map_page.dart
 ui lib/ui/scenes/messages/messages_page.dart
 ui lib/ui/scenes/satellite/satellite_mode_page.dart
 ui lib/ui/scenes/satellite/satellite_overlay_controller.dart

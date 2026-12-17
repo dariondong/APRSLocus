@@ -332,6 +332,15 @@ jobs:
       - name: Test data source view model
         run: flutter test test/data_source_view_model_test.dart
 
+      - name: Test immersive map view model
+        run: flutter test test/immersive_map_view_model_test.dart
+
+      - name: Test strategy map view model
+        run: flutter test test/strategy_map_view_model_test.dart
+
+      - name: Test onair view model
+        run: flutter test test/onair_view_model_test.dart
+
       - name: Test station coordinator ports
         run: flutter test test/station_ports_test.dart
 

@@ -65,8 +65,12 @@ class FakeStationDetailRepository extends ChangeNotifier
   bool sendLocation(String to, double lat, double lng, {String? asStation}) =>
       false;
 
+  final List<({String to, String text})> sentMessages = [];
+
   @override
   String? sendMessage(String to, String text,
-          {String? sentAs, String? fromCall}) =>
-      null;
+      {String? sentAs, String? fromCall}) {
+    sentMessages.add((to: to, text: text));
+    return null;
+  }
 }
