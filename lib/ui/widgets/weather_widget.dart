@@ -13,6 +13,7 @@ import '../../model/weather.dart';
 import '../../data/network/hf_service.dart';
 import '../../data/network/weather_service.dart';
 import '../presentation/hf_presentation.dart';
+import 'weather_view_model.dart';
 
 export '../../model/weather.dart';
 export '../../data/network/weather_service.dart';
@@ -52,64 +53,135 @@ extension WeatherDailyUi on WeatherDaily {
   IconData get iconData => qwIcon(iconDay);
 }
 
+WeatherSnapshot _readWeatherSnapshot() {
+  final wc = WeatherCenter.instance;
+  return WeatherSnapshot(
+    simulating: wc.simulating,
+    hasData: wc.hasData,
+    loading: wc.loading,
+    errorCode: wc.errorCode,
+    now: wc.now,
+    air: wc.air,
+    daily: wc.daily,
+    daily15: wc.daily15,
+    loading15: wc.loading15,
+    errorCode15: wc.errorCode15,
+  );
+}
+
+WeatherViewModel _createWeatherViewModelFromPosition(
+  PositionRepository position, {
+  bool autoLoad = true,
+}) {
+  return WeatherViewModel(
+    position: position,
+    readWeather: _readWeatherSnapshot,
+    loadWeather: (lat, lng) => WeatherCenter.instance.load(lat, lng),
+    loadDaily15: () => WeatherCenter.instance.load15(),
+    readHfNow: () => HfCenter.instance.now,
+    loadHf: () => HfCenter.instance.load(),
+    weatherChanges: WeatherCenter.instance.version,
+    hfChanges: HfCenter.instance.version,
+    autoLoad: autoLoad,
+  );
+}
+
+WeatherViewModel _createWeatherViewModel(
+  BuildContext context, {
+  bool autoLoad = true,
+}) {
+  return _createWeatherViewModelFromPosition(
+    context.read<PositionRepository>(),
+    autoLoad: autoLoad,
+  );
+}
+
+class _EmptyPositionRepository implements PositionRepository {
+  @override
+  bool get myHasFix => false;
+  @override
+  double? get myLat => null;
+  @override
+  double? get myLng => null;
+  @override
+  double? get myAlt => null;
+  @override
+  double? get mySpeed => null;
+  @override
+  double? get myCourse => null;
+}
+
 class WeatherBadge extends StatelessWidget {
-  const WeatherBadge({super.key});
+  final WeatherViewModel? viewModel;
+
+  const WeatherBadge({super.key, this.viewModel});
 
   @override
   Widget build(BuildContext context) {
-    final pos = context.read<PositionRepository>();
-    final sim = WeatherCenter.instance.simulating;
-    final hasPos =
-        sim || (pos.myHasFix && pos.myLat != null && pos.myLng != null);
-    if (!sim && hasPos) {
-      WeatherCenter.instance.load(pos.myLat!, pos.myLng!);
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<WeatherViewModel>.value(
+        value: vm,
+        child: const _WeatherBadgeView(),
+      );
     }
-    return ValueListenableBuilder<int>(
-      valueListenable: WeatherCenter.instance.version,
-      builder: (context, _, _) {
-        final wc = WeatherCenter.instance;
-        final col = Theme.of(context).brightness == Brightness.dark
-            ? Colors.cyanAccent
-            : C.cyan;
-        final IconData icon;
-        final String label;
-        if (wc.hasData && wc.now != null) {
-          icon = wc.now!.iconData;
-          label = '${wc.now!.tempDisplay}°';
-        } else {
-          icon = Icons.cloud_outlined;
-          label = wc.loading ? '--' : '';
-        }
-        return GestureDetector(
-          onTap: () => showWeatherPanel(context),
-          child: Container(
-            height: kChipControlHeight,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: col.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: col.withValues(alpha: 0.35)),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (wc.loading && !wc.hasData)
-                SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2, color: col),
-                )
-              else
-                Icon(icon, size: 15, color: col),
-              if (label.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                Text(label,
-                    style: ts(11, c: col, w: FontWeight.w800)),
-              ],
-            ]),
-          ),
-        );
+    return ChangeNotifierProvider<WeatherViewModel>(
+      create: _createWeatherViewModel,
+      builder: (ctx, _) {
+        ctx.read<WeatherViewModel>().syncPositionIfNeeded();
+        return const _WeatherBadgeView();
       },
+    );
+  }
+}
+
+class _WeatherBadgeView extends StatelessWidget {
+  const _WeatherBadgeView();
+
+  @override
+  Widget build(BuildContext context) {
+    final st = context.watch<WeatherViewModel>().state;
+    final col = Theme.of(context).brightness == Brightness.dark
+        ? Colors.cyanAccent
+        : C.cyan;
+    final IconData icon;
+    final String label;
+    if (st.hasData && st.now != null) {
+      icon = st.now!.iconData;
+      label = '${st.now!.tempDisplay}°';
+    } else {
+      icon = Icons.cloud_outlined;
+      label = st.loading ? '--' : '';
+    }
+    return GestureDetector(
+      onTap: () => showWeatherPanel(
+        context,
+        viewModel: context.read<WeatherViewModel>(),
+      ),
+      child: Container(
+        height: kChipControlHeight,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: col.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: col.withValues(alpha: 0.35)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (st.loading && !st.hasData)
+            SizedBox(
+              width: 12,
+              height: 12,
+              child: CircularProgressIndicator(strokeWidth: 2, color: col),
+            )
+          else
+            Icon(icon, size: 15, color: col),
+          if (label.isNotEmpty) ...[
+            const SizedBox(width: 4),
+            Text(label, style: ts(11, c: col, w: FontWeight.w800)),
+          ],
+        ]),
+      ),
     );
   }
 }
@@ -217,8 +289,12 @@ bool _nearClock(String hhmm, int nowMin, {int win = 60}) {
   return d <= win;
 }
 
-List<HamTip> hamTips(WeatherCenter wc, AppLocalizations s) {
-  final w = wc.now;
+List<HamTip> hamTipsFromData(
+  WeatherNow? w,
+  AirNow? air,
+  List<WeatherDaily> daily,
+  AppLocalizations s,
+) {
   if (w == null) {
     return const [];
   }
@@ -244,9 +320,9 @@ List<HamTip> hamTips(WeatherCenter wc, AppLocalizations s) {
   final isSnow = n >= 400 && n < 500;
   final isDust = n == 503 || n == 504 || n == 507 || n == 508;
   final isHaze = n == 502 || n == 511 || n == 512 || n == 513;
-  final aqi = wc.air?.aqiValue ?? -1;
+  final aqi = air?.aqiValue ?? -1;
   final uv = int.tryParse(
-          wc.daily.isNotEmpty ? wc.daily.first.uvIndex : '') ??
+          daily.isNotEmpty ? daily.first.uvIndex : '') ??
       -1;
   final nowD = DateTime.now();
   final nowMin = nowD.hour * 60 + nowD.minute;
@@ -326,8 +402,8 @@ List<HamTip> hamTips(WeatherCenter wc, AppLocalizations s) {
   if (pressure >= 1020) {
     good.add(HamTip(Icons.waves_rounded, s.hamHighPressure(w.pressure), cGood, TipLevel.good));
   }
-  if (wc.daily.isNotEmpty) {
-    final d0 = wc.daily.first;
+  if (daily.isNotEmpty) {
+    final d0 = daily.first;
     if (_nearClock(d0.sunrise, nowMin) || _nearClock(d0.sunset, nowMin)) {
       good.add(HamTip(Icons.wb_twilight_rounded, s.hamGrayLine, cGood, TipLevel.good));
     }
@@ -340,6 +416,20 @@ List<HamTip> hamTips(WeatherCenter wc, AppLocalizations s) {
   }
 
   return [...danger, ...warn, ...good, ...tip];
+}
+
+List<HamTip> hamTips(WeatherCenter wc, AppLocalizations s) =>
+    hamTipsFromData(wc.now, wc.air, wc.daily, s);
+
+List<HamTip> allHamTipsFromState(WeatherState st, AppLocalizations s) {
+  final merged = <HamTip>[
+    ...hamTipsFromData(st.now, st.air, st.daily, s),
+    ...hfTips(st.hfNow, s),
+  ];
+  return <HamTip>[
+    for (final lv in TipLevel.values)
+      ...merged.where((t) => t.level == lv),
+  ];
 }
 
 List<HamTip> allHamTips(WeatherCenter wc, AppLocalizations s) {
@@ -742,15 +832,20 @@ class _FxPainter extends CustomPainter {
 }
 
 
-Future<void> showWeatherPanel(BuildContext context) async {
-  final pos = context.read<PositionRepository>();
-  final sim = WeatherCenter.instance.simulating;
-  final hasPos =
-      sim || (pos.myHasFix && pos.myLat != null && pos.myLng != null);
-  if (!sim && hasPos) {
-    WeatherCenter.instance.load(pos.myLat!, pos.myLng!);
+Future<void> showWeatherPanel(
+  BuildContext context, {
+  WeatherViewModel? viewModel,
+}) async {
+  PositionRepository? pos;
+  if (viewModel == null) {
+    try {
+      pos = Provider.of<PositionRepository>(context, listen: false);
+    } on ProviderNotFoundException {
+      pos = _EmptyPositionRepository();
+    }
+  } else {
+    viewModel.refreshPanel();
   }
-  HfCenter.instance.load();
   await showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -758,28 +853,68 @@ Future<void> showWeatherPanel(BuildContext context) async {
     isDismissible: true,
     enableDrag: true,
     barrierColor: Colors.black.withValues(alpha: 0.28),
-    builder: (ctx) => DraggableScrollableSheet(
-      initialChildSize: 0.58,
-      minChildSize: 0.32,
-      maxChildSize: 0.94,
-      snap: true,
-      snapSizes: const [0.58, 0.94],
-      expand: false,
-      builder: (ctx2, controller) => _WeatherPanel(
-        hasPos: hasPos,
-        scrollController: controller,
-      ),
-    ),
+    builder: (ctx) {
+      final sheet = DraggableScrollableSheet(
+        initialChildSize: 0.58,
+        minChildSize: 0.32,
+        maxChildSize: 0.94,
+        snap: true,
+        snapSizes: const [0.58, 0.94],
+        expand: false,
+        builder: (ctx2, controller) => _WeatherPanel(
+          scrollController: controller,
+        ),
+      );
+      if (viewModel != null) {
+        return ChangeNotifierProvider<WeatherViewModel>.value(
+          value: viewModel,
+          child: sheet,
+        );
+      }
+      return ChangeNotifierProvider<WeatherViewModel>(
+        create: (_) => _createWeatherViewModelFromPosition(
+          pos!,
+          autoLoad: false,
+        )..refreshPanel(),
+        child: sheet,
+      );
+    },
   );
 }
 
-Future<void> showDaily15Sheet(BuildContext context) async {
-  WeatherCenter.instance.load15();
+Future<void> showDaily15Sheet(
+  BuildContext context, {
+  WeatherViewModel? viewModel,
+}) async {
+  PositionRepository? pos;
+  if (viewModel == null) {
+    try {
+      pos = Provider.of<PositionRepository>(context, listen: false);
+    } on ProviderNotFoundException {
+      pos = _EmptyPositionRepository();
+    }
+  } else {
+    viewModel.loadDaily15();
+  }
   await showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (ctx) => const _Daily15Sheet(),
+    builder: (ctx) {
+      if (viewModel != null) {
+        return ChangeNotifierProvider<WeatherViewModel>.value(
+          value: viewModel,
+          child: const _Daily15Sheet(),
+        );
+      }
+      return ChangeNotifierProvider<WeatherViewModel>(
+        create: (_) => _createWeatherViewModelFromPosition(
+          pos!,
+          autoLoad: false,
+        )..loadDaily15(),
+        child: const _Daily15Sheet(),
+      );
+    },
   );
 }
 
@@ -886,11 +1021,8 @@ class _TempBarPainter extends CustomPainter {
 }
 
 class _WeatherPanel extends StatefulWidget {
-  final bool hasPos;
-
   final ScrollController scrollController;
   const _WeatherPanel({
-    required this.hasPos,
     required this.scrollController,
   });
   @override
@@ -900,7 +1032,6 @@ class _WeatherPanel extends StatefulWidget {
 class _WeatherPanelState extends State<_WeatherPanel>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ac;
-  bool _tipsExpanded = false;
 
   @override
   void initState() {
@@ -918,76 +1049,68 @@ class _WeatherPanelState extends State<_WeatherPanel>
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final st = context.watch<WeatherViewModel>().state;
+    final kind = (st.now != null) ? _fxKindOf(st.now!) : _FxKind.cloudy;
+    final intensity = (st.now != null) ? weatherIntensity(st.now!) : 0.0;
+    final grad = _fxGradient(kind, dark, rain: intensity);
     return SafeArea(
       child: Container(
         margin: const EdgeInsets.all(10),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),
-        child: ListenableBuilder(
-          listenable: Listenable.merge([
-            WeatherCenter.instance.version,
-            HfCenter.instance.version,
-          ]),
-          builder: (context, _) {
-            final wc = WeatherCenter.instance;
-            final kind = (wc.now != null) ? _fxKindOf(wc.now!) : _FxKind.cloudy;
-            final intensity = (wc.now != null) ? weatherIntensity(wc.now!) : 0.0;
-            final grad = _fxGradient(kind, dark, rain: intensity);
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeInOut,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: grad,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeInOut,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: grad,
+            ),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: _FxLayer(
+                    kind: kind,
+                    anim: _ac,
+                    dark: dark,
+                    intensity: intensity,
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(24),
               ),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: _FxLayer(
-                        kind: kind,
-                        anim: _ac,
-                        dark: dark,
-                        intensity: intensity,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: dark ? 0.10 : 0.05),
+                          Colors.black.withValues(alpha: dark ? 0.16 : 0.09),
+                        ],
                       ),
                     ),
                   ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: dark ? 0.10 : 0.05),
-                              Colors.black.withValues(alpha: dark ? 0.16 : 0.09),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  _body(wc, dark),
-                ],
+                ),
               ),
-            );
-          },
+              _body(st, dark),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _body(WeatherCenter wc, bool dark) {
+  Widget _body(WeatherState st, bool dark) {
     final s = S.of(context);
-    final hasPos = widget.hasPos;
-    final topInfo = (hasPos && wc.now != null)
-        ? _top(wc, s)
-        : _statusHint(wc, s, hasPos, dark);
+    final hasPos = st.hasPosition;
+    final topInfo = (hasPos && st.now != null)
+        ? _top(st, s)
+        : _statusHint(st, s, hasPos, dark);
     return ListView(
       controller: widget.scrollController,
       padding: EdgeInsets.zero,
@@ -1011,32 +1134,32 @@ class _WeatherPanelState extends State<_WeatherPanel>
         const SizedBox(height: 56),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
-          child: wc.now == null
+          child: st.now == null
               ? const SizedBox.shrink()
-              : _bottomCard(wc, s, dark),
+              : _bottomCard(st, s, dark),
         ),
       ],
     );
   }
 
   Widget _statusHint(
-      WeatherCenter wc, AppLocalizations s, bool hasPos, bool dark) {
+      WeatherState st, AppLocalizations s, bool hasPos, bool dark) {
     final IconData ic;
     final String msg;
     if (!hasPos) {
       ic = Icons.gps_off_rounded;
       msg = s.weatherNoLoc;
-    } else if (wc.loading) {
+    } else if (st.loading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 30),
         child: Center(
             child: CircularProgressIndicator(
                 strokeWidth: 2.5, color: Colors.white)),
       );
-    } else if (wc.errorCode == 1) {
+    } else if (st.errorCode == 1) {
       ic = Icons.cloud_off_rounded;
       msg = s.weatherDataFail;
-    } else if (wc.errorCode == 2) {
+    } else if (st.errorCode == 2) {
       ic = Icons.wifi_off_rounded;
       msg = s.weatherConnFail;
     } else {
@@ -1053,10 +1176,10 @@ class _WeatherPanelState extends State<_WeatherPanel>
     ]);
   }
 
-  Widget _top(WeatherCenter wc, AppLocalizations s) {
-    final now = wc.now!;
-    final aqi = wc.air?.aqiValue ?? -1;
-    final d0 = wc.daily.isNotEmpty ? wc.daily.first : null;
+  Widget _top(WeatherState st, AppLocalizations s) {
+    final now = st.now!;
+    final aqi = st.air?.aqiValue ?? -1;
+    final d0 = st.daily.isNotEmpty ? st.daily.first : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1072,7 +1195,7 @@ class _WeatherPanelState extends State<_WeatherPanel>
                     ls: 0.2),
                 overflow: TextOverflow.ellipsis),
           ),
-          if (aqi >= 0) ...[const SizedBox(width: 10), _aqiPill(aqi, s)],
+          if (aqi >= 0) ...[const SizedBox(width: 10), _aqiPill(st, aqi, s)],
         ]),
         const SizedBox(height: 10),
         FittedBox(
@@ -1132,13 +1255,13 @@ class _WeatherPanelState extends State<_WeatherPanel>
           ]),
         ),
         const SizedBox(height: 12),
-        _topMetrics(wc, s),
+        _topMetrics(st, s),
       ],
     );
   }
 
-  Widget _topMetrics(WeatherCenter wc, AppLocalizations s) {
-    final pairs = _metricPairs(wc, s);
+  Widget _topMetrics(WeatherState st, AppLocalizations s) {
+    final pairs = _metricPairs(st, s);
     final head = pairs.take(_topMetricCount).toList();
     final rows = <Widget>[];
     for (var i = 0; i < head.length; i += 2) {
@@ -1158,8 +1281,8 @@ class _WeatherPanelState extends State<_WeatherPanel>
     return Column(children: rows);
   }
 
-  Widget _aqiPill(int aqi, AppLocalizations s) {
-    final col = WeatherCenter.instance.air?.levelColor ?? Colors.white;
+  Widget _aqiPill(WeatherState st, int aqi, AppLocalizations s) {
+    final col = st.air?.levelColor ?? Colors.white;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -1183,7 +1306,7 @@ class _WeatherPanelState extends State<_WeatherPanel>
     );
   }
 
-  Widget _bottomCard(WeatherCenter wc, AppLocalizations s, bool dark) {
+  Widget _bottomCard(WeatherState st, AppLocalizations s, bool dark) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -1196,21 +1319,21 @@ class _WeatherPanelState extends State<_WeatherPanel>
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _hamCard(wc, s),
-          if (HfCenter.instance.now != null) ...[
+          _hamCard(st, s),
+          if (st.hfNow != null) ...[
             const SizedBox(height: 18),
-            _hfCard(HfCenter.instance.now!, s),
+            _hfCard(st.hfNow!, s),
           ],
           const SizedBox(height: 18),
           _sectionTitle(Icons.calendar_month_rounded, s.weatherForecast3),
           const SizedBox(height: 4),
-          ..._forecastRows(wc, s),
+          ..._forecastRows(st, s),
           const SizedBox(height: 14),
           _daily15Button(s),
           const SizedBox(height: 18),
           _sectionTitle(Icons.tune_rounded, s.weatherDetails),
           const SizedBox(height: 6),
-          _details(wc, s),
+          _details(st, s),
           const SizedBox(height: 12),
           Center(
             child: Text(s.weatherPowered,
@@ -1233,7 +1356,10 @@ class _WeatherPanelState extends State<_WeatherPanel>
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => showDaily15Sheet(context),
+        onTap: () => showDaily15Sheet(
+          context,
+          viewModel: context.read<WeatherViewModel>(),
+        ),
         borderRadius: BorderRadius.circular(16),
         child: Container(
           height: 44,
@@ -1260,17 +1386,17 @@ class _WeatherPanelState extends State<_WeatherPanel>
     );
   }
 
-  List<Widget> _forecastRows(WeatherCenter wc, AppLocalizations s) {
-    if (wc.daily.isEmpty) {
+  List<Widget> _forecastRows(WeatherState st, AppLocalizations s) {
+    if (st.daily.isEmpty) {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text(wc.loading ? s.weatherPanelSub : s.weatherUnavail,
+          child: Text(st.loading ? s.weatherPanelSub : s.weatherUnavail,
               style: ts(11, c: Colors.white.withValues(alpha: 0.65))),
         ),
       ];
     }
-    final list = wc.daily;
+    final list = st.daily;
     var lo = list.first.minV;
     var hi = list.first.maxV;
     for (final d in list) {
@@ -1339,12 +1465,12 @@ class _WeatherPanelState extends State<_WeatherPanel>
     );
   }
 
-  Widget _hamCard(WeatherCenter wc, AppLocalizations s) {
-    final all = allHamTips(wc, s);
+  Widget _hamCard(WeatherState st, AppLocalizations s) {
+    final all = allHamTipsFromState(st, s);
     const maxCollapsed = 4;
     final showToggle = all.length > maxCollapsed;
     final shown =
-        (_tipsExpanded || !showToggle) ? all : all.sublist(0, maxCollapsed);
+        (st.tipsExpanded || !showToggle) ? all : all.sublist(0, maxCollapsed);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -1382,7 +1508,7 @@ class _WeatherPanelState extends State<_WeatherPanel>
             ],
           if (showToggle) ...[
             const SizedBox(height: 4),
-            _tipsToggle(all.length, s),
+            _tipsToggle(all.length, st.tipsExpanded, s),
           ],
         ],
       ),
@@ -1430,19 +1556,19 @@ class _WeatherPanelState extends State<_WeatherPanel>
     );
   }
 
-  Widget _tipsToggle(int n, AppLocalizations s) {
+  Widget _tipsToggle(int n, bool tipsExpanded, AppLocalizations s) {
     return InkWell(
-      onTap: () => setState(() => _tipsExpanded = !_tipsExpanded),
+      onTap: () => context.read<WeatherViewModel>().toggleTipsExpanded(),
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(_tipsExpanded ? s.hamLess : s.hamMore('$n'),
+          Text(tipsExpanded ? s.hamLess : s.hamMore('$n'),
               style: ts(11,
                   w: FontWeight.w600,
                   c: Colors.white.withValues(alpha: 0.82))),
           Icon(
-              _tipsExpanded
+              tipsExpanded
                   ? Icons.keyboard_arrow_up_rounded
                   : Icons.keyboard_arrow_down_rounded,
               size: 16,
@@ -1452,11 +1578,11 @@ class _WeatherPanelState extends State<_WeatherPanel>
     );
   }
 
-  List<(String, String)> _metricPairs(WeatherCenter wc, AppLocalizations s) {
-    final n = wc.now;
+  List<(String, String)> _metricPairs(WeatherState st, AppLocalizations s) {
+    final n = st.now;
     if (n == null) return const [];
-    final air = wc.air;
-    final d0 = wc.daily.isNotEmpty ? wc.daily.first : null;
+    final air = st.air;
+    final d0 = st.daily.isNotEmpty ? st.daily.first : null;
     final hasAir = air != null && air.aqiValue >= 0;
     return [
       (s.weatherHumidity, '${n.humidity}%'),
@@ -1477,8 +1603,8 @@ class _WeatherPanelState extends State<_WeatherPanel>
     ];
   }
 
-  Widget _details(WeatherCenter wc, AppLocalizations s) {
-    final all = _metricPairs(wc, s);
+  Widget _details(WeatherState st, AppLocalizations s) {
+    final all = _metricPairs(st, s);
     if (all.length <= _topMetricCount) return const SizedBox.shrink();
     final pairs = all.sublist(_topMetricCount);
 
@@ -1676,81 +1802,76 @@ class _Daily15SheetState extends State<_Daily15Sheet>
     final dark = Theme.of(context).brightness == Brightness.dark;
     final s = S.of(context);
     final maxH = MediaQuery.of(context).size.height * 0.82;
+    final st = context.watch<WeatherViewModel>().state;
+    final kind = (st.now != null) ? _fxKindOf(st.now!) : _FxKind.cloudy;
+    final intensity = (st.now != null) ? weatherIntensity(st.now!) : 0.0;
+    final grad = _fxGradient(kind, dark, rain: intensity);
     return SafeArea(
       child: Container(
         margin: const EdgeInsets.all(10),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(24)),
-        child: ValueListenableBuilder<int>(
-          valueListenable: WeatherCenter.instance.version,
-          builder: (context, _, _) {
-            final wc = WeatherCenter.instance;
-            final kind = (wc.now != null) ? _fxKindOf(wc.now!) : _FxKind.cloudy;
-            final intensity = (wc.now != null) ? weatherIntensity(wc.now!) : 0.0;
-            final grad = _fxGradient(kind, dark, rain: intensity);
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeInOut,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: grad,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeInOut,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: grad,
+            ),
+          ),
+          child: Stack(children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: _FxLayer(
+                  kind: kind,
+                  anim: _ac,
+                  dark: dark,
+                  intensity: intensity,
                 ),
               ),
-              child: Stack(children: [
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: _FxLayer(
-                      kind: kind,
-                      anim: _ac,
-                      dark: dark,
-                      intensity: intensity,
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxH),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                ),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: maxH),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(height: 10),
-                      Container(
-                        width: 38,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
+                    child: Row(children: [
+                      const Icon(Icons.date_range_rounded,
+                          size: 18, color: Colors.white),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(s.weatherDaily15Title,
+                            style: ts(13,
+                                    w: FontWeight.w800, c: Colors.white)
+                                .copyWith(shadows: _kTextShadow)),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
-                        child: Row(children: [
-                          const Icon(Icons.date_range_rounded,
-                              size: 18, color: Colors.white),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(s.weatherDaily15Title,
-                                style: ts(13,
-                                        w: FontWeight.w800, c: Colors.white)
-                                    .copyWith(shadows: _kTextShadow)),
-                          ),
-                        ]),
-                      ),
-                      Flexible(child: _list(wc, S.of(context))),
-                    ],
+                    ]),
                   ),
-                ),
-              ]),
-            );
-          },
+                  Flexible(child: _list(st, s)),
+                ],
+              ),
+            ),
+          ]),
         ),
       ),
     );
   }
 
-  Widget _list(WeatherCenter wc, AppLocalizations s) {
-    if (wc.loading15 && wc.daily15.isEmpty) {
+  Widget _list(WeatherState st, AppLocalizations s) {
+    if (st.loading15 && st.daily15.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
         child: Center(
@@ -1758,20 +1879,20 @@ class _Daily15SheetState extends State<_Daily15Sheet>
                 CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
       );
     }
-    if (wc.daily15.isEmpty) {
+    if (st.daily15.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 30),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.cloud_off_rounded, size: 34, color: Colors.white70),
           const SizedBox(height: 10),
           Text(
-              wc.errorCode15 == 2 ? s.weatherConnFail : s.weatherDataFail,
+              st.errorCode15 == 2 ? s.weatherConnFail : s.weatherDataFail,
               textAlign: TextAlign.center,
               style: ts(12, c: Colors.white.withValues(alpha: 0.85))),
         ]),
       );
     }
-    final list = wc.daily15;
+    final list = st.daily15;
     var lo = list.first.minV;
     var hi = list.first.maxV;
     for (final d in list) {

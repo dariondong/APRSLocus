@@ -1,28 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../model/station.dart';
-import '../../widgets/settings_widgets.dart';
 import '../../../app/station_pages.dart';
 import '../../../domain/health/steps_status.dart';
-import '../../../domain/radio/rf_to_call.dart';
 import '../../../domain/repositories/sport_rank_repository.dart';
-import '../map/station_detail.dart';
+import '../../../domain/result.dart';
+import '../../../model/station.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'sport_rank_view_model.dart';
 
-class SportRankPage extends StatefulWidget {
-  const SportRankPage({super.key});
+class SportRankPage extends StatelessWidget {
+  final SportRankViewModel? viewModel;
+
+  const SportRankPage({super.key, this.viewModel});
 
   @override
-  State<SportRankPage> createState() => _SportRankPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<SportRankViewModel>.value(
+        value: vm,
+        child: const _SportRankView(),
+      );
+    }
+    return ChangeNotifierProvider<SportRankViewModel>(
+      create: (ctx) =>
+          SportRankViewModel(repo: ctx.read<SportRankRepository>()),
+      child: const _SportRankView(),
+    );
+  }
 }
 
-class _SportRankPageState extends State<SportRankPage> {
+class _SportRankView extends StatelessWidget {
+  const _SportRankView();
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final st = context.read<SportRankRepository>();
+    final vm = context.watch<SportRankViewModel>();
+    final st = vm.state;
 
     if (!st.beaconIncludeSteps) {
       return SettingsPageShell(
@@ -31,28 +49,18 @@ class _SportRankPageState extends State<SportRankPage> {
         icon: Icons.leaderboard_rounded,
         color: C.green,
         body: Column(children: [
-          _gateCard(context, st),
+          _gateCard(context, vm, st),
           const SizedBox(height: 16),
-          _meCard(context, st),
+          _meCard(context, vm, st),
           const SizedBox(height: 24),
         ]),
       );
     }
 
-    final ranked = st.sportRank();
+    final ranked = st.ranked;
     final mySteps = st.stepsToday;
-    final iAmListed = ranked.any((e) => e.$1.call == st.myFullCall);
-    final myRank = (mySteps <= 0 || iAmListed)
-        ? -1
-        : 1 + ranked.where((e) => e.$2 > mySteps).length;
-
-    final noSteps = st.stations
-        .where((x) =>
-            x.toCall == RfToCall.apaloc &&
-            !RegExp(r'STEPS=\d+').hasMatch(x.comment ?? '') &&
-            x.call != st.myFullCall)
-        .toList()
-      ..sort((a, b) => b.lastHeard.compareTo(a.lastHeard));
+    final myRank = st.myRank;
+    final noSteps = st.noSteps;
 
     return SettingsPageShell(
       title: s.sportRank,
@@ -62,7 +70,7 @@ class _SportRankPageState extends State<SportRankPage> {
       body: Column(children: [
         SettingsHint(s.sportRankNote, color: C.orange),
         const SizedBox(height: 12),
-        _meCard(context, st),
+        _meCard(context, vm, st),
         const SizedBox(height: 16),
         SettingsSectionCard(
           title: s.sportRankToday,
@@ -102,7 +110,27 @@ class _SportRankPageState extends State<SportRankPage> {
     );
   }
 
-  Widget _gateCard(BuildContext context, SportRankRepository st) {
+  Future<void> _requestPermission(
+    BuildContext context,
+    SportRankViewModel vm,
+  ) async {
+    await vm.requestStepsPermissionCommand.execute();
+    if (!context.mounted) return;
+    final res = vm.requestStepsPermissionCommand.result;
+    if (res is Ok<bool>) {
+      final s = S.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(res.value ? s.stepsGranted : s.stepsDenied),
+        behavior: SnackBarBehavior.floating,
+      ));
+    }
+  }
+
+  Widget _gateCard(
+    BuildContext context,
+    SportRankViewModel vm,
+    SportRankState st,
+  ) {
     final s = S.of(context);
     return SettingsSectionCard(
       title: s.sportRankGateTitle,
@@ -120,15 +148,9 @@ class _SportRankPageState extends State<SportRankPage> {
             child: SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () async {
-                  final ok = await st.requestStepsPermission();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(ok ? s.stepsGranted : s.stepsDenied),
-                    behavior: SnackBarBehavior.floating,
-                  ));
-                  setState(() {});
-                },
+                onPressed: st.permissionBusy
+                    ? null
+                    : () => _requestPermission(context, vm),
                 icon: const Icon(Icons.directions_walk_rounded, size: 16),
                 label: Text(s.stepsGrant),
                 style: OutlinedButton.styleFrom(
@@ -145,7 +167,7 @@ class _SportRankPageState extends State<SportRankPage> {
             width: double.infinity,
             height: 44,
             child: FilledButton.icon(
-              onPressed: () => setState(() => st.setBeaconIncludeSteps(true)),
+              onPressed: () => vm.setBeaconIncludeSteps(true),
               icon: const Icon(Icons.upload_rounded, size: 18),
               label: Text(s.sportRankGateEnable),
               style: FilledButton.styleFrom(
@@ -160,7 +182,11 @@ class _SportRankPageState extends State<SportRankPage> {
     );
   }
 
-  Widget _meCard(BuildContext context, SportRankRepository st) {
+  Widget _meCard(
+    BuildContext context,
+    SportRankViewModel vm,
+    SportRankState st,
+  ) {
     final s = S.of(context);
     return SettingsSectionCard(
       title: s.sportRankMe,
@@ -189,15 +215,9 @@ class _SportRankPageState extends State<SportRankPage> {
             child: SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () async {
-                  final ok = await st.requestStepsPermission();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(ok ? s.stepsGranted : s.stepsDenied),
-                    behavior: SnackBarBehavior.floating,
-                  ));
-                  setState(() {});
-                },
+                onPressed: st.permissionBusy
+                    ? null
+                    : () => _requestPermission(context, vm),
                 icon: const Icon(Icons.directions_walk_rounded, size: 16),
                 label: Text(s.stepsGrant),
                 style: OutlinedButton.styleFrom(
@@ -210,8 +230,7 @@ class _SportRankPageState extends State<SportRankPage> {
           ),
         SettingsSwitch(s.beaconIncludeSteps,
             value: st.beaconIncludeSteps,
-            onChanged: (v) =>
-                setState(() => st.setBeaconIncludeSteps(v))),
+            onChanged: vm.setBeaconIncludeSteps),
         SettingsHint(
           st.beaconIncludeSteps ? s.stepsHint : s.sportRankGateWhatSent,
           color: C.grey,
@@ -221,7 +240,7 @@ class _SportRankPageState extends State<SportRankPage> {
   }
 
   Widget _rankTile(
-      BuildContext context, SportRankRepository st, int rank, Station x, int steps) {
+      BuildContext context, SportRankState st, int rank, Station x, int steps) {
     final s = S.of(context);
     final medal = switch (rank) {
       1 => const Color(0xFFC9A227),
@@ -236,11 +255,12 @@ class _SportRankPageState extends State<SportRankPage> {
       icon: rank <= 3 ? Icons.emoji_events_rounded : Icons.person_rounded,
       color: medal,
       trailing: s.stepsCount('$steps'),
-      onTap: () => _open(context, st, x),
+      onTap: () => _open(context, x),
     );
   }
 
-  Widget _myRankTile(BuildContext context, SportRankRepository st, int rank, int steps) {
+  Widget _myRankTile(
+      BuildContext context, SportRankState st, int rank, int steps) {
     final s = S.of(context);
     final medal = switch (rank) {
       1 => const Color(0xFFC9A227),
@@ -267,17 +287,17 @@ class _SportRankPageState extends State<SportRankPage> {
     );
   }
 
-  Widget _noStepsTile(BuildContext context, SportRankRepository st, Station x) {
+  Widget _noStepsTile(BuildContext context, SportRankState st, Station x) {
     return SettingsNavRow(
       title: x.call,
       subtitle: _lineInfo(context, st, x),
       icon: Icons.person_outline_rounded,
       color: C.grey,
-      onTap: () => _open(context, st, x),
+      onTap: () => _open(context, x),
     );
   }
 
-  String _lineInfo(BuildContext context, SportRankRepository st, Station x) {
+  String _lineInfo(BuildContext context, SportRankState st, Station x) {
     final ago = _ago(context, x.lastHeard);
     final lat = st.myLat, lng = st.myLng;
     if (lat == null || lng == null) return ago;
@@ -287,7 +307,7 @@ class _SportRankPageState extends State<SportRankPage> {
     return '${km.toStringAsFixed(1)}km · $ago';
   }
 
-  void _open(BuildContext context, SportRankRepository st, Station x) {
+  void _open(BuildContext context, Station x) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

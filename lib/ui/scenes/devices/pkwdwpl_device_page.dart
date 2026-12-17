@@ -3,44 +3,54 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../data/radio/tnc/tnc_link.dart';
-import '../../../data/devices/pkwdwpl_link.dart';
-import '../../../model/device/pkwdwpl_config.dart';
-import '../../widgets/settings_widgets.dart';
 import '../../../domain/device/device_sources.dart';
-import '../../../domain/radio/tnc/conn_phase.dart';
+import '../../../domain/radio/tnc/tnc_base.dart';
 import '../../../domain/repositories/device_control_repository.dart';
 import '../../../domain/repositories/device_links_repository.dart';
+import '../../../model/device/pkwdwpl_config.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'pkwdwpl_device_view_model.dart';
 
-class PkwdwplDevicePage extends StatefulWidget {
-  const PkwdwplDevicePage({super.key});
+class PkwdwplDevicePage extends StatelessWidget {
+  const PkwdwplDevicePage({super.key, this.viewModel});
+
+  final PkwdwplDeviceViewModel? viewModel;
 
   @override
-  State<PkwdwplDevicePage> createState() => _PkwdwplDevicePageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<PkwdwplDeviceViewModel>.value(
+        value: vm,
+        child: const _PkwdwplDeviceView(),
+      );
+    }
+    return ChangeNotifierProvider<PkwdwplDeviceViewModel>(
+      create: (ctx) => PkwdwplDeviceViewModel(
+        control: ctx.read<DeviceControlRepository>(),
+        links: ctx.read<DeviceLinksRepository>(),
+      ),
+      child: const _PkwdwplDeviceView(),
+    );
+  }
 }
 
-class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
-  bool _scanning = false;
-  bool _supported = true;
-  bool _busy = false;
+class _PkwdwplDeviceView extends StatefulWidget {
+  const _PkwdwplDeviceView();
 
-  late final DeviceControlRepository st;
-  late final DeviceLinksRepository _links;
-  PkwdwplLink get link => _links.pkwdwpl;
+  @override
+  State<_PkwdwplDeviceView> createState() => _PkwdwplDeviceViewState();
+}
+
+class _PkwdwplDeviceViewState extends State<_PkwdwplDeviceView> {
+  late final PkwdwplDeviceViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<DeviceControlRepository>();
-    _links = context.read<DeviceLinksRepository>();
-    unawaited(_probe());
-  }
-
-  Future<void> _probe() async {
-    final ok = await link.supported();
-    if (mounted) setState(() => _supported = ok);
+    _vm = context.read<PkwdwplDeviceViewModel>();
   }
 
   void _toast(String msg, {Color? color}) {
@@ -56,61 +66,38 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
   }
 
   Future<void> _scan() async {
-    final S s = S.of(context);
-    setState(() => _scanning = true);
-    if (!await link.requestPermissions()) {
-      if (mounted) {
-        setState(() => _scanning = false);
-        _toast(s.tncNeedPermission, color: C.red);
-      }
-      return;
+    final s = S.of(context);
+    final res = await _vm.scan();
+    if (!mounted) return;
+    if (res == PkwdwplScanResult.permissionDenied) {
+      _toast(s.tncNeedPermission, color: C.red);
     }
-    await link.scan();
-    if (mounted) setState(() => _scanning = false);
   }
 
   Future<void> _toggleLink() async {
-    final S s = S.of(context);
-    setState(() => _busy = true);
-    if (link.connected) {
-      await link.disconnect();
-      st.adoptDeviceLink(DeviceSources.pkwdwpl, false);
-      st.setConnStatus(ConnPhase.manual);
-    } else {
-      if (link.device == null) {
-        setState(() => _busy = false);
+    final s = S.of(context);
+    final res = await _vm.toggleLink();
+    if (!mounted) return;
+    switch (res.outcome) {
+      case PkwdwplToggleOutcome.notBound:
         _toast(s.linkNotBound, color: C.orange);
-        return;
-      }
-      if (!await link.requestPermissions()) {
-        setState(() => _busy = false);
+      case PkwdwplToggleOutcome.permissionDenied:
         _toast(s.tncNeedPermission, color: C.red);
-        return;
-      }
-      final conflict = await st.guardDeviceConnect(DeviceSources.pkwdwpl);
-      if (conflict != null) {
-        setState(() => _busy = false);
+      case PkwdwplToggleOutcome.conflict:
         _toast(s.deviceConflictTitle, color: C.red);
-        return;
-      }
-      final ok = await link.connect();
-      st.adoptDeviceLink(DeviceSources.pkwdwpl, ok);
-      if (ok) {
-        st.setConnStatus(ConnPhase.pkwdwplConnected,
-            arg: link.device?.label ?? '');
-      } else if (link.status == PkwdwplStatus.openFailed) {
+      case PkwdwplToggleOutcome.openFailed:
         _toast(s.tncOpenFailedHint, color: C.red);
-      } else {
-        _toast('${s.connectFailedCheckConfig} ${link.lastDetail}',
-            color: C.red);
-      }
+      case PkwdwplToggleOutcome.failed:
+        _toast('${s.connectFailedCheckConfig} ${res.detail}', color: C.red);
+      case PkwdwplToggleOutcome.disconnected:
+      case PkwdwplToggleOutcome.connected:
+      case PkwdwplToggleOutcome.ignored:
+        break;
     }
-    st.reloadUi();
-    if (mounted) setState(() => _busy = false);
   }
 
-  String _statusText(S s) {
-    switch (link.status) {
+  String _statusText(S s, PkwdwplDeviceState st) {
+    switch (st.status) {
       case PkwdwplStatus.connected:
         return s.connected;
       case PkwdwplStatus.connecting:
@@ -133,28 +120,27 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
-        guideId: 'pkwdwpl',
-        title: s.pkwdwplDeviceTitle,
-        subtitle: s.pkwdwplDeviceDesc,
-        icon: Icons.route_rounded,
-        color: C.green,
-        body: Column(children: [
-          _bindCard(s),
-          const SizedBox(height: 16),
-          _statCard(s),
-          const SizedBox(height: 24),
-        ]),
-      ),
+    final st = context.watch<PkwdwplDeviceViewModel>().state;
+    return SettingsPageShell(
+      guideId: 'pkwdwpl',
+      title: s.pkwdwplDeviceTitle,
+      subtitle: s.pkwdwplDeviceDesc,
+      icon: Icons.route_rounded,
+      color: C.green,
+      body: Column(children: [
+        _bindCard(s, st),
+        const SizedBox(height: 16),
+        _statCard(s, st),
+        const SizedBox(height: 24),
+      ]),
     );
   }
 
-  Widget _bindCard(S s) {
-    final statusValue = link.connected
-        ? '${_statusText(s)} · ${s.pkwdwplStats('${link.rxFrames}')}'
-        : _statusText(s);
+  Widget _bindCard(S s, PkwdwplDeviceState st) {
+    final device = st.device;
+    final statusValue = st.connected
+        ? '${_statusText(s, st)} · ${s.pkwdwplStats('${st.rxFrames}')}'
+        : _statusText(s, st);
     return SettingsSectionCard(
       title: s.pkwdwplBindTitle,
       subtitle: s.pkwdwplBindSubtitle,
@@ -162,34 +148,35 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
       color: C.green,
       children: [
         if (st.tncPkwdwplConflict)
-          SettingsHint('${s.deviceConflictTitle}：${s.deviceConflictDesc}',
-              color: C.red),
+          SettingsHint(
+            '${s.deviceConflictTitle}：${s.deviceConflictDesc}',
+            color: C.red,
+          ),
         SettingsHint(s.pkwdwplTip, color: C.green),
         SettingsRow2(
           s.linkBoundDevice,
-          link.device?.label ?? s.linkNotBound,
-          valueColor: link.device == null ? C.grey : C.ink,
+          device?.label ?? s.linkNotBound,
+          valueColor: device == null ? C.grey : C.ink,
         ),
         SettingsRow2(
           s.connection,
           statusValue,
-          valueColor: link.connected
-              ? C.green
-              : (link.connecting ? C.blue : C.slate),
+          valueColor:
+              st.connected ? C.green : (st.connecting ? C.blue : C.slate),
         ),
         SettingsRow2(
           s.dataSourcePkwdwpl,
           s.pkwdwplRxOnly,
           valueColor: C.orange,
         ),
-        if (!_supported) SettingsHint(s.tncSupportedNo, color: C.orange),
+        if (!st.supported) SettingsHint(s.tncSupportedNo, color: C.orange),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _scanning || !_supported ? null : _scan,
-                icon: _scanning
+                onPressed: st.scanning || !st.supported ? null : _scan,
+                icon: st.scanning
                     ? const SizedBox(
                         width: 14,
                         height: 14,
@@ -207,77 +194,60 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.icon(
-                onPressed: _busy || !_supported ? null : _toggleLink,
+                onPressed: st.busy || !st.supported ? null : _toggleLink,
                 icon: Icon(
-                  link.connected
-                      ? Icons.link_off_rounded
-                      : Icons.link_rounded,
+                  st.connected ? Icons.link_off_rounded : Icons.link_rounded,
                   size: 16,
                 ),
-                label: Text(link.connected ? s.disconnect : s.linkConnectAction),
+                label: Text(st.connected ? s.disconnect : s.linkConnectAction),
                 style: FilledButton.styleFrom(
-                  backgroundColor: link.connected ? C.red : C.green,
+                  backgroundColor: st.connected ? C.red : C.green,
                   textStyle: ts(12, c: Colors.white, w: FontWeight.w600),
                 ),
               ),
             ),
           ]),
         ),
-        if (link.device != null)
+        if (device != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
             child: Row(children: [
               TextButton.icon(
-                onPressed: () async {
-                  link.bind(null);
-                  setState(() {});
-                },
+                onPressed: _vm.unbindDevice,
                 icon: const Icon(Icons.delete_outline_rounded, size: 15),
                 label: Text(s.tncUnbind, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.grey),
               ),
               const Spacer(),
               TextButton.icon(
-                onPressed: () async {
-                  setState(() => _busy = true);
-                  await link.restart();
-                  st.adoptDeviceLink(DeviceSources.pkwdwpl, link.connected);
-                  st.reloadUi();
-                  if (mounted) setState(() => _busy = false);
-                },
+                onPressed: () => unawaited(_vm.restart()),
                 icon: const Icon(Icons.restart_alt_rounded, size: 15),
                 label: Text(s.tncRestart, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.orange),
               ),
             ]),
           ),
-        if (link.devices.isNotEmpty) ...[
+        if (st.devices.isNotEmpty) ...[
           Divider(height: 1, color: C.border),
-          for (final d in link.devices) _deviceTile(d),
-        ] else if (!_scanning)
+          for (final d in st.devices) _deviceTile(s, st, d),
+        ] else if (!st.scanning)
           SettingsHint(s.linkNoPaired, icon: Icons.bluetooth_disabled_rounded),
       ],
     );
   }
 
-  Widget _deviceTile(TncDevice d) {
-    final s = S.of(context);
-    final selected = link.device?.id == d.id;
-    final owner = selected ? null : st.deviceBoundBy(d.id);
+  Widget _deviceTile(S s, PkwdwplDeviceState st, TncDevice d) {
+    final selected = st.device?.id == d.id;
+    final owner = selected ? null : st.boundOwnerOf(d.id);
     final usedByTnc = owner == DeviceSources.tnc;
-    final tncBusy = usedByTnc && _links.tnc.connected;
+    final tncBusy = usedByTnc && st.tncConnected;
     return InkWell(
-      onTap: tncBusy
-          ? null
-          : () async {
-              st.takeOverDeviceBinding(DeviceSources.pkwdwpl, d);
-              link.bind(d);
-              if (mounted) setState(() {});
-            },
+      onTap: tncBusy ? null : () => _vm.bindDevice(d),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? C.green.withValues(alpha: 0.10) : Colors.transparent,
+          color:
+              selected ? C.green.withValues(alpha: 0.10) : Colors.transparent,
           border: Border(bottom: BorderSide(color: C.border, width: 0.4)),
         ),
         child: Row(children: [
@@ -291,24 +261,29 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(d.label,
-                    style: ts(12,
-                        w: selected ? FontWeight.w700 : FontWeight.w500,
-                        c: tncBusy ? C.grey : null),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  d.label,
+                  style: ts(
+                    12,
+                    w: selected ? FontWeight.w700 : FontWeight.w500,
+                    c: tncBusy ? C.grey : null,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 if (tncBusy)
                   Text(s.deviceInUseByTnc, style: ts(10, c: C.orange)),
               ],
             ),
           ),
-          if (selected) Icon(Icons.check_circle_rounded, size: 16, color: C.green),
+          if (selected)
+            Icon(Icons.check_circle_rounded, size: 16, color: C.green),
         ]),
       ),
     );
   }
 
-  Widget _statCard(S s) {
+  Widget _statCard(S s, PkwdwplDeviceState st) {
     return SettingsSectionCard(
       title: s.pkwdwplStatTitle,
       subtitle: s.pkwdwplDeviceDesc,
@@ -316,48 +291,40 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
       color: C.cyan,
       children: [
         SettingsRow2(
-          s.pkwdwplStats('${link.rxFrames}'),
-          '${link.rxBytes} B',
+          s.pkwdwplStats('${st.rxFrames}'),
+          '${st.rxBytes} B',
         ),
         SettingsRow2(
           s.pkwdwplStatRejected,
-          '${link.rejected}',
-          valueColor: link.rejected > 0 ? C.orange : C.grey,
+          '${st.rejected}',
+          valueColor: st.rejected > 0 ? C.orange : C.grey,
         ),
         SettingsRow2(
           s.pkwdwplStatMismatch,
-          '${link.checksumMismatches}',
-          valueColor: link.checksumMismatches > 0 ? C.orange : C.grey,
+          '${st.checksumMismatches}',
+          valueColor: st.checksumMismatches > 0 ? C.orange : C.grey,
         ),
         SettingsRow2(
           s.pkwdwplStatIgnored,
-          '${link.ignoredLines}',
+          '${st.ignoredLines}',
           valueColor: C.slate,
         ),
-        if (link.frameOverflows > 0)
-          SettingsHint('帧缓冲溢出 ${link.frameOverflows} 字节', color: C.red),
+        if (st.frameOverflows > 0)
+          SettingsHint('帧缓冲溢出 ${st.frameOverflows} 字节', color: C.red),
         SettingsSwitch(
           s.pkwdwplStrictChecksum,
-          value: link.config.strictChecksum,
+          value: st.strictChecksum,
           color: C.cyan,
-          onChanged: (v) async {
-            link.config.strictChecksum = v;
-            await link.persistConfig();
-            if (mounted) setState(() {});
-          },
+          onChanged: (v) => unawaited(_vm.setStrictChecksum(v)),
         ),
         SettingsHint(s.pkwdwplStrictChecksumTip),
         SettingsSwitch(
           s.kissAutoReconnect,
-          value: link.config.autoReconnect,
+          value: st.autoReconnect,
           color: C.green,
-          onChanged: (v) async {
-            link.config.autoReconnect = v;
-            await link.persistConfig();
-            if (mounted) setState(() {});
-          },
+          onChanged: (v) => unawaited(_vm.setAutoReconnect(v)),
         ),
-        if (link.logs.isEmpty)
+        if (st.logs.isEmpty)
           SettingsHint(s.pkwdwplLogEmpty)
         else
           Padding(
@@ -365,7 +332,7 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final l in link.logs.take(12))
+                for (final l in st.logs.take(12))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3),
                     child: Text(

@@ -4,16 +4,15 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../domain/repositories/map_settings_repository.dart';
-import '../../../utils/coord.dart';
-import '../../widgets/app_surface.dart';
-import '../../../utils/geo.dart';
-import '../../theme/theme.dart';
-import '../map/tile_map.dart';
-
-import '../../widgets/common_widgets.dart';
-import '../../../model/track_log.dart';
 import '../../../data/sources/track_log_store.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../model/track_log.dart';
+import '../../../utils/coord.dart';
+import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import '../map/tile_map.dart';
+import 'track_day_view_model.dart';
 
 String dayLabelText(BuildContext context, String day) {
   final s = S.of(context);
@@ -25,48 +24,57 @@ String dayLabelText(BuildContext context, String day) {
   return day;
 }
 
-class TrackDayPage extends StatefulWidget {
+class TrackDayPage extends StatelessWidget {
   final DayTrack day;
+  final TrackDayViewModel? viewModel;
 
-  const TrackDayPage({super.key, required this.day});
+  const TrackDayPage({
+    super.key,
+    required this.day,
+    this.viewModel,
+  });
 
   @override
-  State<TrackDayPage> createState() => _TrackDayPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<TrackDayViewModel>.value(
+        value: vm,
+        child: const _TrackDayView(),
+      );
+    }
+    return ChangeNotifierProvider<TrackDayViewModel>(
+      create: (ctx) => TrackDayViewModel(
+        settings: ctx.read<MapSettingsRepository>(),
+        day: day,
+      ),
+      child: const _TrackDayView(),
+    );
+  }
 }
 
-class _TrackDayPageState extends State<TrackDayPage>
-    with SingleTickerProviderStateMixin {
-  static const double _gapCapSec = 45;
+class _TrackDayView extends StatefulWidget {
+  const _TrackDayView();
 
+  @override
+  State<_TrackDayView> createState() => _TrackDayViewState();
+}
+
+class _TrackDayViewState extends State<_TrackDayView>
+    with SingleTickerProviderStateMixin {
   static const double _followZoom = 15.0;
 
-  late final MapSettingsRepository _settings;
-
   late Float64List _lx, _ly;
-  late Float64List _animT;
-  late Float64List _cumKm;
-  double _totalAnim = 0;
-
   late (double, double) _base;
-  bool _isGcj = false;
-  int get _n => widget.day.points.length;
+  MapType? _preparedTileType;
+  DayTrack? _preparedDay;
 
   double _zoom = 11;
   Offset _manualPan = Offset.zero;
-  bool _follow = false;
   bool _fitDone = false;
 
   late final AnimationController _ac;
-  bool _playing = false;
-  double _speed = 1;
   bool _resumeAfterSeek = false;
-
-  bool _chartOpen = true;
-
-  final Set<String> _series = {'hr', 'spd', 'dist'};
-
-  int _cN = 0;
-  Float64List? _cHr, _cSpd, _cDist;
 
   final Path _donePath = Path();
   final Path _fullPath = Path();
@@ -76,13 +84,15 @@ class _TrackDayPageState extends State<TrackDayPage>
   @override
   void initState() {
     super.initState();
-    _settings = context.read<MapSettingsRepository>();
-    _prepare();
-    _ac = AnimationController(vsync: this, duration: _baseDuration);
-    _ac.addListener(() => setState(() {}));
+    final vm = context.read<TrackDayViewModel>();
+    _prepare(vm.state);
+    _ac = AnimationController(vsync: this, duration: vm.state.baseDuration);
+    _ac.addListener(() {
+      if (mounted) vm.setProgress(_ac.value);
+    });
     _ac.addStatusListener((st) {
-      if (st == AnimationStatus.completed && _playing) {
-        setState(() => _playing = false);
+      if (st == AnimationStatus.completed && vm.state.playing) {
+        vm.setPlaying(false);
       }
     });
   }
@@ -93,16 +103,8 @@ class _TrackDayPageState extends State<TrackDayPage>
     super.dispose();
   }
 
-  Duration get _baseDuration {
-    final ms = (_n * 200).clamp(10000, 30000);
-    return Duration(milliseconds: ms.toInt());
-  }
-
-  Duration get _scaledDuration => Duration(
-      microseconds: (_baseDuration.inMicroseconds / _speed).round());
-
-  MapType get _tileType {
-    final want = _settings.mapType;
+  MapType _tileTypeOf(TrackDayState state) {
+    final want = state.mapType;
     for (final t in MapType.values) {
       if (t.name == want) {
         if (t == MapType.vector || t == MapType.vector_positron) {
@@ -114,93 +116,70 @@ class _TrackDayPageState extends State<TrackDayPage>
     return MapType.gaode;
   }
 
-  (double, double) _tc(double lat, double lng) =>
-      _isGcj ? Gcj.wgsToGcj(lat, lng) : (lat, lng);
+  void _prepare(TrackDayState state) {
+    final tileType = _tileTypeOf(state);
+    if (identical(_preparedDay, state.day) && _preparedTileType == tileType) {
+      return;
+    }
+    _preparedDay = state.day;
+    _preparedTileType = tileType;
 
-  MapProjection get _proj => projectionFor(_tileType);
+    final pts = state.day.points;
+    final n = pts.length;
+    final isGcj = isGcjMapType(tileType);
+    final proj = projectionFor(tileType);
+    (double, double) tc(double lat, double lng) =>
+        isGcj ? Gcj.wgsToGcj(lat, lng) : (lat, lng);
 
-  void _prepare() {
-    final pts = widget.day.points;
-    _isGcj = isGcjMapType(_tileType);
-    final first = pts.isEmpty ? (0.0, 0.0) : _tc(pts.first.lat, pts.first.lng);
+    final first = pts.isEmpty ? (0.0, 0.0) : tc(pts.first.lat, pts.first.lng);
     _base = first;
-    final c0 = _proj.latLngToPx(_base.$1, _base.$2, 0);
+    final c0 = proj.latLngToPx(_base.$1, _base.$2, 0);
 
-    _lx = Float64List(_n);
-    _ly = Float64List(_n);
-    _animT = Float64List(_n);
-    _cumKm = Float64List(_n);
+    _lx = Float64List(n);
+    _ly = Float64List(n);
 
-    var anim = 0.0;
-    var km = 0.0;
-    for (var i = 0; i < _n; i++) {
-      final t = _tc(pts[i].lat, pts[i].lng);
-      final p = _proj.latLngToPx(t.$1, t.$2, 0);
+    for (var i = 0; i < n; i++) {
+      final t = tc(pts[i].lat, pts[i].lng);
+      final p = proj.latLngToPx(t.$1, t.$2, 0);
       _lx[i] = p.dx - c0.dx;
       _ly[i] = p.dy - c0.dy;
-      if (i > 0) {
-        final dt = pts[i].time
-            .difference(pts[i - 1].time)
-            .inMilliseconds
-            .abs() /
-            1000.0;
-        anim += dt > _gapCapSec ? _gapCapSec : dt;
-        km += haversine(
-            pts[i - 1].lat, pts[i - 1].lng, pts[i].lat, pts[i].lng);
-      }
-      _animT[i] = anim;
-      _cumKm[i] = km;
     }
-    _totalAnim = anim;
 
-    if (_n > 0) {
+    _fullPath.reset();
+    if (n > 0) {
       _fullPath.moveTo(_lx[0], _ly[0]);
-      for (var i = 1; i < _n; i++) {
+      for (var i = 1; i < n; i++) {
         _fullPath.lineTo(_lx[i], _ly[i]);
       }
       _rev++;
     }
-    _syncDrawn(0);
-    _prepareCharts();
+    _drawnTo = 0;
+    _donePath.reset();
+    if (n > 0) _donePath.moveTo(_lx[0], _ly[0]);
+    _fitDone = false;
   }
 
-  int get _index {
-    if (_n < 2) return 0;
-    if (_totalAnim <= 0) {
-      return ((_ac.value * (_n - 1)).round()).clamp(0, _n - 1);
-    }
-    final t = _ac.value * _totalAnim;
-    var lo = 0, hi = _n - 1;
-    while (lo < hi) {
-      final mid = (lo + hi + 1) >> 1;
-      if (_animT[mid] <= t) {
-        lo = mid;
-      } else {
-        hi = mid - 1;
-      }
-    }
-    return lo;
-  }
-
-  Offset get _localOfIndex => Offset(_lx[_index], _ly[_index]);
+  Offset _localOfIndex(int idx) => Offset(_lx[idx], _ly[idx]);
 
   double get _zscale => math.pow(2.0, _zoom).toDouble();
 
-  Offset get _pan {
-    if (_follow && _n > 0) return _localOfIndex * -_zscale;
+  Offset _panOf(TrackDayState state) {
+    if (state.follow && state.pointCount > 0) {
+      return _localOfIndex(state.currentIndex) * -_zscale;
+    }
     return _manualPan;
   }
 
-  void _ensureFit(Size size) {
+  void _ensureFit(Size size, int n) {
     if (_fitDone) return;
     _fitDone = true;
-    if (_n == 0) return;
-    if (_n == 1) {
+    if (n == 0) return;
+    if (n == 1) {
       _zoom = 15;
       return;
     }
     var minX = _lx[0], maxX = _lx[0], minY = _ly[0], maxY = _ly[0];
-    for (var i = 1; i < _n; i++) {
+    for (var i = 1; i < n; i++) {
       if (_lx[i] < minX) minX = _lx[i];
       if (_lx[i] > maxX) maxX = _lx[i];
       if (_ly[i] < minY) minY = _ly[i];
@@ -217,7 +196,8 @@ class _TrackDayPageState extends State<TrackDayPage>
     _manualPan = Offset(-(minX + maxX) / 2 * zs, -(minY + maxY) / 2 * zs);
   }
 
-  void _syncDrawn(int idx) {
+  void _syncDrawn(int idx, int n) {
+    if (n == 0) return;
     if (idx < _drawnTo) {
       _donePath.reset();
       _donePath.moveTo(_lx[0], _ly[0]);
@@ -236,42 +216,41 @@ class _TrackDayPageState extends State<TrackDayPage>
     _rev++;
   }
 
-  void _toggle() {
-    if (_n < 2) return;
-    if (_playing) {
+  void _toggle(TrackDayViewModel vm, TrackDayState state) {
+    if (!state.canPlay) return;
+    if (state.playing) {
       _ac.stop();
-      setState(() => _playing = false);
+      vm.setPlaying(false);
       return;
     }
     if (_ac.value >= 1) _ac.value = 0;
-    _ac.duration = _scaledDuration;
+    _ac.duration = state.scaledDuration;
     _ac.forward();
-    setState(() => _playing = true);
+    vm.setPlaying(true);
   }
 
-  void _setSpeed(double s) {
-    setState(() => _speed = s);
-    if (_playing) {
-      _ac.duration = _scaledDuration;
+  void _setSpeed(TrackDayViewModel vm, TrackDayState state, double s) {
+    vm.setSpeed(s);
+    if (state.playing) {
+      _ac.duration = vm.state.scaledDuration;
       _ac.forward();
     }
   }
 
-  void _seek(double p) {
-    _ac.value = p.clamp(0.0, 1.0);
-    setState(() {});
+  void _seek(TrackDayViewModel vm, double p) {
+    final clamped = p.clamp(0.0, 1.0);
+    _ac.value = clamped;
+    vm.setProgress(clamped);
   }
 
-  void _toggleFollow() {
-    setState(() {
-      if (_follow) {
-        _manualPan = _pan;
-        _follow = false;
-      } else {
-        _follow = true;
-        if (_zoom < _followZoom) _zoom = _followZoom;
-      }
-    });
+  void _toggleFollow(TrackDayViewModel vm, TrackDayState state) {
+    if (state.follow) {
+      _manualPan = _panOf(state);
+      vm.setFollow(false);
+    } else {
+      if (_zoom < _followZoom) _zoom = _followZoom;
+      vm.setFollow(true);
+    }
   }
 
   static String _hms(DateTime t) =>
@@ -282,7 +261,12 @@ class _TrackDayPageState extends State<TrackDayPage>
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final day = widget.day;
+    final vm = context.read<TrackDayViewModel>();
+    final state = context.watch<TrackDayViewModel>().state;
+    _prepare(state);
+    final day = state.day;
+    final n = state.pointCount;
+    final tileType = _tileTypeOf(state);
     return Scaffold(
       backgroundColor: C.pageFill,
       extendBodyBehindAppBar: true,
@@ -318,10 +302,10 @@ class _TrackDayPageState extends State<TrackDayPage>
       ), overWallpaper: false),
       body: LayoutBuilder(builder: (context, cons) {
         final size = Size(cons.maxWidth, cons.maxHeight);
-        _ensureFit(size);
-        final idx = _n == 0 ? 0 : _index;
-        _syncDrawn(idx);
-        final pan = _pan;
+        _ensureFit(size, n);
+        final idx = state.currentIndex;
+        _syncDrawn(idx, n);
+        final pan = _panOf(state);
         return Stack(
           children: [
             Positioned.fill(
@@ -330,34 +314,38 @@ class _TrackDayPageState extends State<TrackDayPage>
                 centerLng: _base.$2,
                 zoom: _zoom,
                 pan: pan,
-                onPan: (d) => setState(() {
-                  if (_follow) {
-                    _manualPan = _pan;
-                    _follow = false;
-                  }
-                  _manualPan += d;
-                }),
-                onViewChanged: (z, p) => setState(() {
-                  _follow = false;
-                  _zoom = z;
-                  _manualPan = p;
-                }),
+                onPan: (d) {
+                  setState(() {
+                    if (state.follow) {
+                      _manualPan = pan;
+                      vm.setFollow(false);
+                    }
+                    _manualPan += d;
+                  });
+                },
+                onViewChanged: (z, p) {
+                  vm.setFollow(false);
+                  setState(() {
+                    _zoom = z;
+                    _manualPan = p;
+                  });
+                },
                 onZoomRequest: (z, p) => setState(() {
                   _zoom = z;
-                  if (!_follow) _manualPan = p;
+                  if (!state.follow) _manualPan = p;
                 }),
                 onTap: (_) {},
-                mapType: _tileType,
-                cacheEnabled: _settings.tileCacheOn,
-                offlineOnly: _settings.offlineOnly,
+                mapType: tileType,
+                cacheEnabled: state.tileCacheOn,
+                offlineOnly: state.offlineOnly,
               ),
             ),
-            if (_n > 0)
+            if (n > 0)
               Positioned.fill(
                 child: IgnorePointer(
                   child: CustomPaint(
                     painter: _ReplayPainter(
-                      n: _n,
+                      n: n,
                       idx: idx,
                       lx: _lx,
                       ly: _ly,
@@ -372,7 +360,7 @@ class _TrackDayPageState extends State<TrackDayPage>
                   ),
                 ),
               ),
-            if (_n < 2)
+            if (!state.canPlay)
               Center(
                 child: MaterialSurface(
                   radius: 16,
@@ -404,11 +392,11 @@ class _TrackDayPageState extends State<TrackDayPage>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_chartOpen && _cN >= 2) ...[
-                      _charts(s, idx),
+                    if (state.chartOpen && state.hasEnoughCharts) ...[
+                      _charts(s, vm, state),
                       const SizedBox(height: 8),
                     ],
-                    _controls(s, idx),
+                    _controls(s, vm, state, idx),
                   ],
                 ),
               ),
@@ -419,11 +407,16 @@ class _TrackDayPageState extends State<TrackDayPage>
     );
   }
 
-  Widget _controls(S s, int idx) {
-    final pts = widget.day.points;
+  Widget _controls(
+    S s,
+    TrackDayViewModel vm,
+    TrackDayState state,
+    int idx,
+  ) {
+    final pts = state.day.points;
     final p = pts.isEmpty ? null : pts[idx];
-    final done = _ac.value >= 1;
-    final label = _playing
+    final done = state.isDone;
+    final label = state.playing
         ? s.historyPause
         : (done ? s.historyReplay : s.historyPlay);
     return MaterialSurface(
@@ -444,7 +437,7 @@ class _TrackDayPageState extends State<TrackDayPage>
                 Tooltip(
                   message: label,
                   child: GestureDetector(
-                    onTap: _n < 2 ? null : _toggle,
+                    onTap: state.canPlay ? () => _toggle(vm, state) : null,
                     child: Container(
                       width: 38,
                       height: 38,
@@ -456,7 +449,7 @@ class _TrackDayPageState extends State<TrackDayPage>
                         ],
                       ),
                       child: Icon(
-                        _playing
+                        state.playing
                             ? Icons.pause_rounded
                             : (done
                                 ? Icons.replay_rounded
@@ -480,7 +473,7 @@ class _TrackDayPageState extends State<TrackDayPage>
                         p == null
                             ? ''
                             : '${p.speedKmh.toStringAsFixed(0)} km/h · '
-                                '${fmtKm(_cumKm[idx])}',
+                                '${fmtKm(state.cumKm[idx])}',
                         style: ts(10, c: C.grey),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -491,30 +484,30 @@ class _TrackDayPageState extends State<TrackDayPage>
                 Tooltip(
                   message: s.historyFollow,
                   child: GestureDetector(
-                    onTap: _toggleFollow,
+                    onTap: () => _toggleFollow(vm, state),
                     child: Container(
                       width: 34,
                       height: 34,
                       decoration: BoxDecoration(
-                        color: _follow ? C.blue : C.bgSoft,
+                        color: state.follow ? C.blue : C.bgSoft,
                         borderRadius: BorderRadius.circular(11),
                         border: Border.all(
-                            color: _follow ? C.blue : C.border),
+                            color: state.follow ? C.blue : C.border),
                       ),
                       child: Icon(
                         Icons.my_location_rounded,
                         size: 17,
-                        color: _follow ? Colors.white : C.grey,
+                        color: state.follow ? Colors.white : C.grey,
                       ),
                     ),
                   ),
                 ),
-                if (!_chartOpen) ...[
+                if (!state.chartOpen) ...[
                   const SizedBox(width: 6),
                   Tooltip(
                     message: s.historyChartsShow,
                     child: GestureDetector(
-                      onTap: () => setState(() => _chartOpen = true),
+                      onTap: () => vm.setChartOpen(true),
                       child: Container(
                         width: 34,
                         height: 34,
@@ -543,19 +536,19 @@ class _TrackDayPageState extends State<TrackDayPage>
                     const RoundSliderOverlayShape(overlayRadius: 14),
               ),
               child: Slider(
-                value: _ac.value.clamp(0.0, 1.0),
-                onChangeStart: _n < 2
+                value: state.progress.clamp(0.0, 1.0),
+                onChangeStart: !state.canPlay
                     ? null
                     : (_) {
-                        _resumeAfterSeek = _playing;
-                        if (_playing) {
+                        _resumeAfterSeek = state.playing;
+                        if (state.playing) {
                           _ac.stop();
-                          setState(() => _playing = false);
+                          vm.setPlaying(false);
                         }
                       },
-                onChanged: _n < 2 ? null : _seek,
+                onChanged: !state.canPlay ? null : (v) => _seek(vm, v),
                 onChangeEnd: (_) {
-                  if (_resumeAfterSeek) _toggle();
+                  if (_resumeAfterSeek) _toggle(vm, vm.state);
                   _resumeAfterSeek = false;
                 },
               ),
@@ -565,27 +558,26 @@ class _TrackDayPageState extends State<TrackDayPage>
               child: Row(
                 children: [
                   Text(
-                    '${fmtKm(_cumKm.isEmpty ? 0 : _cumKm[_n - 1])} · '
-                    '${widget.day.count}',
+                    '${fmtKm(state.totalDistanceKm)} · ${state.day.count}',
                     style: ts(10, c: C.grey),
                   ),
                   const Spacer(),
                   for (final sp in const [0.5, 1.0, 2.0, 4.0]) ...[
                     GestureDetector(
-                      onTap: () => _setSpeed(sp),
+                      onTap: () => _setSpeed(vm, state, sp),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 9, vertical: 5),
                         decoration: BoxDecoration(
-                          color: _speed == sp ? C.blue : C.bgSoft,
+                          color: state.speed == sp ? C.blue : C.bgSoft,
                           borderRadius: BorderRadius.circular(9),
                           border: Border.all(
-                              color: _speed == sp ? C.blue : C.border),
+                              color: state.speed == sp ? C.blue : C.border),
                         ),
                         child: Text(
                           '×${sp == sp.roundToDouble() ? sp.toInt() : sp}',
                           style: ts(10,
-                              c: _speed == sp ? Colors.white : C.grey,
+                              c: state.speed == sp ? Colors.white : C.grey,
                               w: FontWeight.w700),
                         ),
                       ),
@@ -601,88 +593,39 @@ class _TrackDayPageState extends State<TrackDayPage>
     );
   }
 
-  static const int _chartBuckets = 240;
-
-  void _prepareCharts() {
-    final pts = widget.day.points;
-    if (pts.length < 2) {
-      _cN = 0;
-      _cHr = _cSpd = _cDist = null;
-      return;
-    }
-    final buckets = math.min(_chartBuckets, pts.length);
-    final rawHr = Float64List(buckets);
-    final rawSpd = Float64List(buckets);
-    final rawDist = Float64List(buckets);
-    var hrLo = double.infinity, hrHi = -double.infinity;
-    var spHi = 0.0;
-    final distTotal = _cumKm[_n - 1];
-    for (var b = 0; b < buckets; b++) {
-      final from = (b * pts.length / buckets).floor();
-      final to =
-          math.min(pts.length, ((b + 1) * pts.length / buckets).ceil());
-      var hrSum = 0, hrN = 0;
-      var spMax = 0.0;
-      var lastKm = 0.0;
-      for (var i = from; i < to; i++) {
-        final h = pts[i].hr;
-        if (h != null && h > 0) {
-          hrSum += h;
-          hrN++;
-        }
-        if (pts[i].speedKmh > spMax) spMax = pts[i].speedKmh;
-        lastKm = _cumKm[i];
-      }
-      final hrAvg = hrN == 0 ? double.nan : hrSum / hrN;
-      rawHr[b] = hrAvg;
-      rawSpd[b] = spMax;
-      rawDist[b] = lastKm;
-      if (hrN > 0) {
-        if (hrAvg < hrLo) hrLo = hrAvg;
-        if (hrAvg > hrHi) hrHi = hrAvg;
-      }
-      if (spMax > spHi) spHi = spMax;
-    }
-    _cN = buckets;
-    _cHr = _normSeries(rawHr, hrLo, hrHi);
-    _cSpd = _normSeries(rawSpd, 0, spHi);
-    _cDist = _normSeries(rawDist, 0, distTotal);
-  }
-
-  static Float64List _normSeries(Float64List v, double lo, double hi) {
-    final out = Float64List(v.length);
-    final span = hi - lo;
-    for (var i = 0; i < v.length; i++) {
-      final x = v[i];
-      if (x.isNaN) {
-        out[i] = double.nan;
-        continue;
-      }
-      out[i] = span <= 0 ? 0.5 : ((x - lo) / span).clamp(0.0, 1.0);
-    }
-    return out;
-  }
-
-  int get _chartCursor {
-    if (_cN == 0 || _n == 0) return 0;
-    return (((_index + 0.5) * _cN / _n).floor()).clamp(0, _cN - 1);
-  }
-
-  Widget _charts(S s, int idx) {
-    final day = widget.day;
-    final cur = _chartCursor;
+  Widget _charts(S s, TrackDayViewModel vm, TrackDayState state) {
+    final day = state.day;
+    final cur = state.chartCursor;
     final rows = <Widget>[];
-    if (_series.contains('hr') && day.hasHr) {
-      rows.add(_chartRow(s.historyChartHr, _cHr, cur, C.red,
-          '${day.minHr ?? 0}–${day.maxHr ?? 0}'));
-    }
-    if (_series.contains('spd')) {
-      rows.add(_chartRow(s.historyChartSpeed, _cSpd, cur, C.blue,
-          '${day.maxSpeedKmh.toStringAsFixed(0)} km/h'));
-    }
-    if (_series.contains('dist')) {
+    if (state.visibleSeries.contains('hr') && day.hasHr) {
       rows.add(_chartRow(
-          s.historyChartDist, _cDist, cur, C.green, fmtKm(day.distanceKm)));
+        s.historyChartHr,
+        state.chartHr,
+        state.chartBucketCount,
+        cur,
+        C.red,
+        '${day.minHr ?? 0}–${day.maxHr ?? 0}',
+      ));
+    }
+    if (state.visibleSeries.contains('spd')) {
+      rows.add(_chartRow(
+        s.historyChartSpeed,
+        state.chartSpd,
+        state.chartBucketCount,
+        cur,
+        C.blue,
+        '${day.maxSpeedKmh.toStringAsFixed(0)} km/h',
+      ));
+    }
+    if (state.visibleSeries.contains('dist')) {
+      rows.add(_chartRow(
+        s.historyChartDist,
+        state.chartDist,
+        state.chartBucketCount,
+        cur,
+        C.green,
+        fmtKm(day.distanceKm),
+      ));
     }
     return MaterialSurface(
       radius: 18,
@@ -708,7 +651,7 @@ class _TrackDayPageState extends State<TrackDayPage>
                 Tooltip(
                   message: s.historyChartsHide,
                   child: GestureDetector(
-                    onTap: () => setState(() => _chartOpen = false),
+                    onTap: () => vm.setChartOpen(false),
                     child: Container(
                       width: 30,
                       height: 30,
@@ -729,9 +672,10 @@ class _TrackDayPageState extends State<TrackDayPage>
               spacing: 6,
               runSpacing: 6,
               children: [
-                if (day.hasHr) _seriesChip('hr', s.historyChartHr, C.red),
-                _seriesChip('spd', s.historyChartSpeed, C.blue),
-                _seriesChip('dist', s.historyChartDist, C.green),
+                if (day.hasHr)
+                  _seriesChip(vm, state, 'hr', s.historyChartHr, C.red),
+                _seriesChip(vm, state, 'spd', s.historyChartSpeed, C.blue),
+                _seriesChip(vm, state, 'dist', s.historyChartDist, C.green),
               ],
             ),
             ...rows,
@@ -741,16 +685,16 @@ class _TrackDayPageState extends State<TrackDayPage>
     );
   }
 
-  Widget _seriesChip(String key, String label, Color color) {
-    final on = _series.contains(key);
+  Widget _seriesChip(
+    TrackDayViewModel vm,
+    TrackDayState state,
+    String key,
+    String label,
+    Color color,
+  ) {
+    final on = state.visibleSeries.contains(key);
     return GestureDetector(
-      onTap: () => setState(() {
-        if (on) {
-          _series.remove(key);
-        } else {
-          _series.add(key);
-        }
-      }),
+      onTap: () => vm.toggleSeries(key),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
@@ -765,7 +709,13 @@ class _TrackDayPageState extends State<TrackDayPage>
   }
 
   Widget _chartRow(
-      String label, Float64List? data, int cur, Color color, String range) {
+    String label,
+    Float64List? data,
+    int bucketCount,
+    int cur,
+    Color color,
+    String range,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Row(
@@ -781,7 +731,7 @@ class _TrackDayPageState extends State<TrackDayPage>
               child: CustomPaint(
                 painter: _SeriesPainter(
                   data: data,
-                  n: _cN,
+                  n: bucketCount,
                   cur: cur,
                   color: color,
                 ),

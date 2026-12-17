@@ -5,29 +5,49 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../widgets/app_surface.dart';
-import '../../../data/radio/tnc/tnc_link.dart';
-import '../../widgets/settings_widgets.dart';
 import '../../../domain/device/device_sources.dart';
-import '../../../domain/radio/tnc/conn_phase.dart';
-import '../../../domain/radio/rf_to_call.dart';
 import '../../../domain/radio/link_error_text.dart';
-import '../../../domain/repositories/tnc_device_repository.dart';
-import '../../theme/theme.dart';
-import '../../../data/devices/tnc_link.dart';
-import '../../../model/device/tnc_config.dart';
-
-import '../../widgets/common_widgets.dart';
+import '../../../domain/radio/tnc/tnc_base.dart';
 import '../../../domain/radio/tnc_framing.dart';
+import '../../../domain/repositories/tnc_device_repository.dart';
+import '../../../model/device/tnc_config.dart';
+import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'tnc_device_view_model.dart';
 
-class TncDevicePage extends StatefulWidget {
-  const TncDevicePage({super.key});
+class TncDevicePage extends StatelessWidget {
+  const TncDevicePage({super.key, this.viewModel});
+
+  final TncDeviceViewModel? viewModel;
 
   @override
-  State<TncDevicePage> createState() => _TncDevicePageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<TncDeviceViewModel>.value(
+        value: vm,
+        child: const _TncDeviceView(),
+      );
+    }
+    return ChangeNotifierProvider<TncDeviceViewModel>(
+      create: (ctx) => TncDeviceViewModel(
+        repo: ctx.read<TncDeviceRepository>(),
+      ),
+      child: const _TncDeviceView(),
+    );
+  }
 }
 
-class _TncDevicePageState extends State<TncDevicePage> {
+class _TncDeviceView extends StatefulWidget {
+  const _TncDeviceView();
+
+  @override
+  State<_TncDeviceView> createState() => _TncDeviceViewState();
+}
+
+class _TncDeviceViewState extends State<_TncDeviceView> {
   late final TextEditingController _txDelay;
   late final TextEditingController _txTail;
   late final TextEditingController _persistence;
@@ -40,63 +60,61 @@ class _TncDevicePageState extends State<TncDevicePage> {
   late final TextEditingController _hwVal;
   late final TextEditingController _initString;
   late final TextEditingController _initDelay;
-
   late final TextEditingController _baud;
-
   late final FocusNode _baudFocus;
 
-  bool _scanning = false;
-  bool _supported = true;
-  bool _busy = false;
   bool _initOpen = false;
   bool _kissOpen = false;
   String _txTestResult = '';
 
-  late final TncDeviceRepository st;
-  TncLink get tnc => st.tnc;
+  late final TncDeviceViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<TncDeviceRepository>();
-    final c = tnc.config;
-    _txDelay = TextEditingController(text: '${c.txDelayMs}');
-    _txTail = TextEditingController(text: '${c.txTailMs}');
-    _persistence = TextEditingController(text: '${c.persistence}');
-    _slotTime = TextEditingController(text: '${c.slotTimeMs}');
-    _channel = TextEditingController(text: '${c.channel}');
-    _maxFrame = TextEditingController(text: '${c.maxFrame}');
-    _path = TextEditingController(text: c.path);
-    _toCall = TextEditingController(text: c.toCall);
+    _vm = context.read<TncDeviceViewModel>();
+    final st = _vm.state;
+    _txDelay = TextEditingController(text: '${st.txDelayMs}');
+    _txTail = TextEditingController(text: '${st.txTailMs}');
+    _persistence = TextEditingController(text: '${st.persistence}');
+    _slotTime = TextEditingController(text: '${st.slotTimeMs}');
+    _channel = TextEditingController(text: '${st.channel}');
+    _maxFrame = TextEditingController(text: '${st.maxFrame}');
+    _path = TextEditingController(text: st.path);
+    _toCall = TextEditingController(text: st.toCall);
     _hwCmd =
-        TextEditingController(text: c.hardwareCmd < 0 ? '' : '${c.hardwareCmd}');
-    _hwVal = TextEditingController(text: '${c.hardwareVal}');
-    _initString = TextEditingController(text: c.initString);
-    _initDelay = TextEditingController(text: '${c.initDelayMs}');
-    _baud = TextEditingController(text: '${c.serialBaud}');
+        TextEditingController(text: st.hardwareCmd < 0 ? '' : '${st.hardwareCmd}');
+    _hwVal = TextEditingController(text: '${st.hardwareVal}');
+    _initString = TextEditingController(text: st.initString);
+    _initDelay = TextEditingController(text: '${st.initDelayMs}');
+    _baud = TextEditingController(text: '${st.serialBaud}');
     _baudFocus = FocusNode()
       ..addListener(() {
         if (!_baudFocus.hasFocus) unawaited(_collect());
       });
-    unawaited(_probe());
   }
 
   @override
   void dispose() {
     for (final c in [
-      _txDelay, _txTail, _persistence, _slotTime,
-      _channel, _maxFrame, _path, _toCall, _hwCmd, _hwVal, _initString, _initDelay,
+      _txDelay,
+      _txTail,
+      _persistence,
+      _slotTime,
+      _channel,
+      _maxFrame,
+      _path,
+      _toCall,
+      _hwCmd,
+      _hwVal,
+      _initString,
+      _initDelay,
       _baud,
     ]) {
       c.dispose();
     }
     _baudFocus.dispose();
     super.dispose();
-  }
-
-  Future<void> _probe() async {
-    final ok = await tnc.supported();
-    if (mounted) setState(() => _supported = ok);
   }
 
   void _toast(String msg, {Color? color}) {
@@ -116,30 +134,20 @@ class _TncDevicePageState extends State<TncDevicePage> {
       defaultTargetPlatform == TargetPlatform.linux ||
       defaultTargetPlatform == TargetPlatform.macOS;
 
-  List<TncDevice> _serials = const [];
-
-  Future<void> _loadSerials() async {
-    if (!_desktopSerial) return;
-    try {
-      await tnc.scan();
-      if (!mounted) return;
-      setState(() => _serials = tnc.devices.where((d) => d.needsBaud).toList());
-    } catch (_) {}
-  }
-
-  String _txSerialLabel(S s) {
-    final id = tnc.config.txSerialId;
+  String _txSerialLabel(S s, TncDeviceState st) {
+    final id = st.txSerialId;
     if (id.isEmpty) return s.tncTxSerialDefault;
-    for (final d in _serials) {
+    for (final d in st.serialDevices) {
       if (d.id == id) return d.label;
     }
     return id;
   }
 
   Future<void> _pickTxSerial(S s) async {
-    await _loadSerials();
+    await _vm.loadSerials();
     if (!mounted) return;
-    final cur = tnc.config.txSerialId;
+    final st = _vm.state;
+    final cur = st.txSerialId;
     final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -161,7 +169,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
               const SizedBox(height: 6),
               for (final opt in <(String, String)>[
                 ('', s.tncTxSerialDefault),
-                for (final d in _serials) (d.id, d.label),
+                for (final d in st.serialDevices) (d.id, d.label),
               ])
                 InkWell(
                   onTap: () => Navigator.pop(ctx, opt.$1),
@@ -195,132 +203,88 @@ class _TncDevicePageState extends State<TncDevicePage> {
       ),
     );
     if (picked == null || !mounted) return;
-    setState(() => tnc.config.txSerialId = picked);
-    await tnc.persistConfig();
-    _toast(s.tncTxSerialHint);
+    await _vm.setTxSerialId(picked);
+    if (mounted) _toast(s.tncTxSerialHint);
   }
 
   int _intOf(TextEditingController c, int fallback) =>
       int.tryParse(c.text.trim()) ?? fallback;
 
   Future<void> _collect() async {
-    final c = tnc.config;
-    c.txDelayMs = _intOf(_txDelay, c.txDelayMs).clamp(0, 2550);
-    c.txTailMs = _intOf(_txTail, c.txTailMs).clamp(0, 2550);
-    c.persistence = _intOf(_persistence, c.persistence).clamp(0, 255);
-    c.slotTimeMs = _intOf(_slotTime, c.slotTimeMs).clamp(0, 2550);
-    c.channel = _intOf(_channel, c.channel).clamp(0, 15);
-    c.maxFrame = _intOf(_maxFrame, c.maxFrame).clamp(0, 2048);
-    c.path = _path.text.trim();
-    final tc = RfToCall.normalize(_toCall.text);
-    if (tc != null) {
-      c.toCall = tc;
-      if (_toCall.text != tc) _toCall.text = tc;
-    }
-    final cmd = int.tryParse(_hwCmd.text.trim());
-    c.hardwareCmd = (cmd == null || cmd < 0) ? -1 : cmd.clamp(0, 15);
-    c.hardwareVal = _intOf(_hwVal, c.hardwareVal).clamp(0, 255);
-    c.initString = _initString.text;
-    c.initDelayMs = _intOf(_initDelay, c.initDelayMs).clamp(0, 5000);
-    final newBaud = _intOf(_baud, c.serialBaud).clamp(1200, 1000000);
-    _baud.text = '$newBaud';
-    c.serialBaud = newBaud;
-    await tnc.persistConfig();
+    final st = _vm.state;
+    final saved = await _vm.saveConfig(
+      txDelayMs: _intOf(_txDelay, st.txDelayMs),
+      txTailMs: _intOf(_txTail, st.txTailMs),
+      persistence: _intOf(_persistence, st.persistence),
+      slotTimeMs: _intOf(_slotTime, st.slotTimeMs),
+      channel: _intOf(_channel, st.channel),
+      maxFrame: _intOf(_maxFrame, st.maxFrame),
+      path: _path.text,
+      toCall: _toCall.text,
+      hardwareCmd: int.tryParse(_hwCmd.text.trim()),
+      hardwareVal: _intOf(_hwVal, st.hardwareVal),
+      initString: _initString.text,
+      initDelayMs: _intOf(_initDelay, st.initDelayMs),
+      serialBaud: _intOf(_baud, st.serialBaud),
+    );
+    if (!mounted) return;
+    if (_toCall.text != saved.toCall) _toCall.text = saved.toCall;
+    final baudText = '${saved.serialBaud}';
+    if (_baud.text != baudText) _baud.text = baudText;
   }
 
   Future<void> _setFraming(TncFramingMode mode) async {
-    if (tnc.config.framing == mode) return;
-    setState(() => tnc.config.framing = mode);
-    await tnc.persistConfig();
-    if (tnc.connected) {
-      await tnc.disconnect();
-      await tnc.connect();
-    }
-    if (mounted) {
+    final changed = await _vm.setFraming(mode);
+    if (changed && mounted) {
       _toast(S.of(context).tncFramingChanged, color: C.green);
     }
-    st.reloadUi();
   }
 
   Future<void> _apply() async {
-    await _collect();
-    if (!tnc.connected) {
-      _toast(S.of(context).kissNeedConnected, color: C.orange);
-      return;
+    final res = await _vm.applyParams(beforeApply: _collect);
+    if (!mounted) return;
+    switch (res) {
+      case TncApplyResult.needConnected:
+        _toast(S.of(context).kissNeedConnected, color: C.orange);
+      case TncApplyResult.framingChanged:
+        _toast(S.of(context).tncFramingChanged, color: C.green);
+      case TncApplyResult.paramsSent:
+        _toast(S.of(context).kissParamsSent, color: C.green);
+      case TncApplyResult.ignored:
+        break;
     }
-    if (tnc.config.framing == TncFramingMode.ax25Hdlc ||
-        tnc.config.framing == TncFramingMode.textAprs) {
-      if (tnc.device?.needsBaud == true) {
-        await tnc.disconnect();
-        await tnc.connect();
-      }
-      _toast(S.of(context).tncFramingChanged, color: C.green);
-      setState(() {});
-      return;
-    }
-    tnc.applyKiss();
-    if (tnc.device?.needsBaud == true) {
-      await tnc.disconnect();
-      await tnc.connect();
-    }
-    _toast(S.of(context).kissParamsSent, color: C.green);
-    setState(() {});
   }
 
   Future<void> _scan() async {
-    setState(() => _scanning = true);
-    if (!await tnc.requestPermissions()) {
-      if (mounted) {
-        setState(() => _scanning = false);
-        _toast(S.of(context).tncNeedPermission, color: C.red);
-      }
-      return;
+    final res = await _vm.scan();
+    if (!mounted) return;
+    if (res == TncScanResult.permissionDenied) {
+      _toast(S.of(context).tncNeedPermission, color: C.red);
     }
-    await tnc.scan();
-    if (mounted) setState(() => _scanning = false);
   }
 
   Future<void> _toggleLink() async {
-    setState(() => _busy = true);
-    if (tnc.connected) {
-      await tnc.disconnect();
-      st.adoptDeviceLink(DeviceSources.tnc, false);
-      st.setConnStatus(ConnPhase.manual);
-    } else {
-      if (tnc.device == null) {
-        setState(() => _busy = false);
-        _toast(S.of(context).tncNotBound, color: C.orange);
-        return;
-      }
-      if (!await tnc.requestPermissions()) {
-        setState(() => _busy = false);
-        _toast(S.of(context).tncNeedPermission, color: C.red);
-        return;
-      }
-      await st.guardDeviceConnect(DeviceSources.tnc);
-      await _collect();
-      final ok = await tnc.connect();
-      st.adoptDeviceLink(DeviceSources.tnc, ok);
-      if (ok) {
-        st.setConnStatus(ConnPhase.tncConnected,
-            arg: tnc.device?.label ?? '');
-      } else {
-        st.setConnStatus(ConnPhase.retryTnc,
-            arg: tnc.lastError, seconds: 8);
-        if (tnc.status == TncStatus.openFailed) {
-          _toast(S.of(context).tncOpenFailedHint, color: C.red);
-        } else {
-          _toast('${S.of(context).connectFailedCheckConfig} ${tnc.lastDetail}',
-              color: C.red);
-        }
-      }
+    final s = S.of(context);
+    final res = await _vm.toggleLink(beforeConnect: _collect);
+    if (!mounted) return;
+    switch (res.outcome) {
+      case TncToggleOutcome.notBound:
+        _toast(s.tncNotBound, color: C.orange);
+      case TncToggleOutcome.permissionDenied:
+        _toast(s.tncNeedPermission, color: C.red);
+      case TncToggleOutcome.openFailed:
+        _toast(s.tncOpenFailedHint, color: C.red);
+      case TncToggleOutcome.failed:
+        _toast('${s.connectFailedCheckConfig} ${res.detail}', color: C.red);
+      case TncToggleOutcome.disconnected:
+      case TncToggleOutcome.connected:
+      case TncToggleOutcome.ignored:
+        break;
     }
-    st.reloadUi();
-    if (mounted) setState(() => _busy = false);
   }
 
-  String _statusText(S s) {
-    switch (tnc.status) {
+  String _statusText(S s, TncDeviceState st) {
+    switch (st.status) {
       case TncStatus.connected:
         return s.connected;
       case TncStatus.connecting:
@@ -344,48 +308,47 @@ class _TncDevicePageState extends State<TncDevicePage> {
 
   Future<void> _txSelfTest() async {
     final s = S.of(context);
-    await _collect();
-    final err = await tnc.txSelfTest(st.myFullCall, st.txPath);
+    final res = await _vm.txSelfTest(beforeTest: _collect);
     if (!mounted) return;
     setState(() {
-      _txTestResult =
-          err == null ? s.tncTxTestOk('${tnc.txFrames}') : s.tncTxTestFail(linkErrorText(s, err));
+      _txTestResult = res.ok
+          ? s.tncTxTestOk('${res.txFrames}')
+          : s.tncTxTestFail(linkErrorText(s, res.error ?? ''));
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
-        guideId: 'tncDevice',
-        title: s.tncDeviceTitle,
-        subtitle: s.tncDeviceDesc,
-        icon: Icons.settings_input_antenna_rounded,
-        color: C.indigo,
-        body: Column(children: [
-          _bindCard(s),
+    final st = context.watch<TncDeviceViewModel>().state;
+    return SettingsPageShell(
+      guideId: 'tncDevice',
+      title: s.tncDeviceTitle,
+      subtitle: s.tncDeviceDesc,
+      icon: Icons.settings_input_antenna_rounded,
+      color: C.indigo,
+      body: Column(children: [
+        _bindCard(s, st),
+        const SizedBox(height: 16),
+        _txTestCard(s, st),
+        const SizedBox(height: 16),
+        _rfCard(s, st),
+        const SizedBox(height: 16),
+        _initCard(s, st),
+        if (st.framing == TncFramingMode.kiss) ...[
           const SizedBox(height: 16),
-          _txTestCard(s),
-          const SizedBox(height: 16),
-          _rfCard(s),
-          const SizedBox(height: 16),
-          _initCard(s),
-          if (tnc.config.framing == TncFramingMode.kiss) ...[
-            const SizedBox(height: 16),
-            _kissCard(s),
-          ],
-          const SizedBox(height: 24),
-        ]),
-      ),
+          _kissCard(s, st),
+        ],
+        const SizedBox(height: 24),
+      ]),
     );
   }
 
-  Widget _bindCard(S s) {
-    final statusValue = tnc.connected
-        ? '${_statusText(s)} · ${s.tncStats('${tnc.rxFrames}', '${tnc.txFrames}')}'
-        : _statusText(s);
+  Widget _bindCard(S s, TncDeviceState st) {
+    final device = st.device;
+    final statusValue = st.connected
+        ? '${_statusText(s, st)} · ${s.tncStats('${st.rxFrames}', '${st.txFrames}')}'
+        : _statusText(s, st);
     return SettingsSectionCard(
       title: s.tncBindTitle,
       subtitle: s.tncBindSubtitle,
@@ -393,23 +356,24 @@ class _TncDevicePageState extends State<TncDevicePage> {
       color: C.indigo,
       children: [
         if (st.tncPkwdwplConflict)
-          SettingsHint('${s.deviceConflictTitle}：${s.deviceConflictDesc}',
-              color: C.red),
+          SettingsHint(
+            '${s.deviceConflictTitle}：${s.deviceConflictDesc}',
+            color: C.red,
+          ),
         SettingsRow2(
           s.tncBoundDevice,
-          tnc.device?.label ?? s.tncNotBound,
-          valueColor: tnc.device == null ? C.grey : C.ink,
+          device?.label ?? s.tncNotBound,
+          valueColor: device == null ? C.grey : C.ink,
         ),
         SettingsRow2(
           s.connection,
           statusValue,
-          valueColor: tnc.connected
-              ? C.green
-              : (tnc.connecting ? C.blue : C.slate),
+          valueColor:
+              st.connected ? C.green : (st.connecting ? C.blue : C.slate),
         ),
         SettingsChoice<TncFramingMode>(
           s.tncFraming,
-          value: tnc.config.framing,
+          value: st.framing,
           options: const [
             TncFramingMode.kiss,
             TncFramingMode.ax25Hdlc,
@@ -424,18 +388,18 @@ class _TncDevicePageState extends State<TncDevicePage> {
           onChanged: (m) => unawaited(_setFraming(m)),
           tip: s.tncFramingTip,
         ),
-        if (tnc.config.framing == TncFramingMode.ax25Hdlc)
+        if (st.framing == TncFramingMode.ax25Hdlc)
           SettingsHint(s.tncFramingRawHint, color: C.orange),
-        if (tnc.config.framing == TncFramingMode.textAprs)
+        if (st.framing == TncFramingMode.textAprs)
           SettingsHint(s.tncFramingTextHint, color: C.orange),
-        if (!_supported) SettingsHint(s.tncSupportedNo, color: C.orange),
+        if (!st.supported) SettingsHint(s.tncSupportedNo, color: C.orange),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _scanning || !_supported ? null : _scan,
-                icon: _scanning
+                onPressed: st.scanning || !st.supported ? null : _scan,
+                icon: st.scanning
                     ? const SizedBox(
                         width: 14,
                         height: 14,
@@ -453,74 +417,56 @@ class _TncDevicePageState extends State<TncDevicePage> {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.icon(
-                onPressed: _busy || !_supported ? null : _toggleLink,
+                onPressed: st.busy || !st.supported ? null : _toggleLink,
                 icon: Icon(
-                  tnc.connected
-                      ? Icons.link_off_rounded
-                      : Icons.link_rounded,
+                  st.connected ? Icons.link_off_rounded : Icons.link_rounded,
                   size: 16,
                 ),
-                label: Text(tnc.connected ? s.disconnect : s.tncConnectAction),
+                label: Text(st.connected ? s.disconnect : s.tncConnectAction),
                 style: FilledButton.styleFrom(
-                  backgroundColor: tnc.connected ? C.red : C.green,
+                  backgroundColor: st.connected ? C.red : C.green,
                   textStyle: ts(12, c: Colors.white, w: FontWeight.w600),
                 ),
               ),
             ),
           ]),
         ),
-        if (tnc.device != null)
+        if (device != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
             child: Row(children: [
               TextButton.icon(
-                onPressed: () async {
-                  tnc.bind(null);
-                  setState(() {});
-                },
+                onPressed: _vm.unbindDevice,
                 icon: const Icon(Icons.delete_outline_rounded, size: 15),
                 label: Text(s.tncUnbind, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.grey),
               ),
               const Spacer(),
               TextButton.icon(
-                onPressed: () async {
-                  setState(() => _busy = true);
-                  await tnc.restart();
-                  st.adoptDeviceLink(DeviceSources.tnc, tnc.connected);
-                  st.reloadUi();
-                  if (mounted) setState(() => _busy = false);
-                },
+                onPressed: () => unawaited(_vm.restart()),
                 icon: const Icon(Icons.restart_alt_rounded, size: 15),
                 label: Text(s.tncRestart, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.orange),
               ),
             ]),
           ),
-        if (tnc.devices.isNotEmpty) ...[
+        if (st.devices.isNotEmpty) ...[
           Divider(height: 1, color: C.border),
-          for (final d in tnc.devices) _deviceTile(d),
-        ] else if (!_scanning)
+          for (final d in st.devices) _deviceTile(s, st, d),
+        ] else if (!st.scanning)
           SettingsHint(s.tncNoPaired, icon: Icons.bluetooth_disabled_rounded),
       ],
     );
   }
 
-  Widget _deviceTile(TncDevice d) {
-    final s = S.of(context);
-    final selected = tnc.device?.id == d.id;
+  Widget _deviceTile(S s, TncDeviceState st, TncDevice d) {
+    final selected = st.device?.id == d.id;
     final isK10 = '${d.name} ${d.id}'.toUpperCase().contains('K10');
-    final owner = selected ? null : st.deviceBoundBy(d.id);
+    final owner = selected ? null : st.boundOwnerOf(d.id);
     final usedByPkwdwpl = owner == DeviceSources.pkwdwpl;
-    final pkwdwplBusy = usedByPkwdwpl && st.pkwdwpl.connected;
+    final pkwdwplBusy = usedByPkwdwpl && st.pkwdwplConnected;
     return InkWell(
-      onTap: pkwdwplBusy
-          ? null
-          : () async {
-              st.takeOverDeviceBinding(DeviceSources.tnc, d);
-              tnc.bind(d);
-              if (mounted) setState(() {});
-            },
+      onTap: pkwdwplBusy ? null : () => _vm.bindDevice(d),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
@@ -545,17 +491,18 @@ class _TncDevicePageState extends State<TncDevicePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                    d.isBle
-                        ? '${d.label}  [BLE${isK10 ? ' · K10 Pro' : ''}]'
-                        : (d.isBluetooth ? '${d.label}  [SPP]' : d.label),
-                    style: pkwdwplBusy
-                        ? ts(12, w: FontWeight.w500, c: C.grey)
-                        : ts(12,
-                            w: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
+                  d.isBle
+                      ? '${d.label}  [BLE${isK10 ? ' · K10 Pro' : ''}]'
+                      : (d.isBluetooth ? '${d.label}  [SPP]' : d.label),
+                  style: pkwdwplBusy
+                      ? ts(12, w: FontWeight.w500, c: C.grey)
+                      : ts(
+                          12,
+                          w: selected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 if (pkwdwplBusy)
                   Text(s.deviceInUseByPkwdwpl, style: ts(10, c: C.orange)),
               ],
@@ -568,7 +515,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
     );
   }
 
-  Widget _initCard(S s) {
+  Widget _initCard(S s, TncDeviceState st) {
     return SettingsFold(
       title: s.tncInitTitle,
       subtitle: s.tncInitSubtitle,
@@ -578,9 +525,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
       onToggle: () => setState(() => _initOpen = !_initOpen),
       children: [
         SettingsHint(
-          tnc.config.framing == TncFramingMode.kiss
-              ? s.tncInitTip
-              : s.tncInitRawTip,
+          st.framing == TncFramingMode.kiss ? s.tncInitTip : s.tncInitRawTip,
           color: C.purple,
         ),
         Padding(
@@ -592,9 +537,8 @@ class _TncDevicePageState extends State<TncDevicePage> {
             style: ts(12).copyWith(fontFamily: 'monospace'),
             onChanged: (_) => unawaited(_collect()),
             decoration: InputDecoration(
-              hintText: tnc.config.framing == TncFramingMode.kiss
-                  ? 'KISS ON\nRESTART'
-                  : null,
+              hintText:
+                  st.framing == TncFramingMode.kiss ? 'KISS ON\nRESTART' : null,
               hintStyle: ts(12, c: C.grey).copyWith(fontFamily: 'monospace'),
               isDense: true,
               filled: true,
@@ -606,23 +550,29 @@ class _TncDevicePageState extends State<TncDevicePage> {
             ),
           ),
         ),
-        SettingsInput(s.tncInitDelay, _initDelay,
-            tip: s.tncInitDelayTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsInput(s.tncSerialBaud, _baud,
-            tip: s.tncSerialBaudTip,
-            focusNode: _baudFocus,
-            onEditingComplete: () => unawaited(_collect())),
+        SettingsInput(
+          s.tncInitDelay,
+          _initDelay,
+          tip: s.tncInitDelayTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsInput(
+          s.tncSerialBaud,
+          _baud,
+          tip: s.tncSerialBaudTip,
+          focusNode: _baudFocus,
+          onEditingComplete: () => unawaited(_collect()),
+        ),
         if (_desktopSerial)
           SettingsNavRow(
             title: s.tncTxSerial,
             subtitle: s.tncTxSerialHint,
             icon: Icons.call_made_rounded,
             color: C.indigo,
-            trailing: _txSerialLabel(s),
+            trailing: _txSerialLabel(s, st),
             onTap: () => unawaited(_pickTxSerial(s)),
           ),
-        if (tnc.device?.needsBaud == true)
+        if (st.device?.needsBaud == true)
           SettingsHint(s.tncSerialBaudHint, color: C.orange)
         else
           SettingsHint(s.tncSerialBaudBluetooth, color: C.grey),
@@ -632,20 +582,19 @@ class _TncDevicePageState extends State<TncDevicePage> {
             width: double.infinity,
             height: 42,
             child: OutlinedButton.icon(
-              onPressed: tnc.connected
+              onPressed: st.connected
                   ? () async {
-                      await _collect();
-                      final n = await tnc.sendInitString();
-                      if (!mounted) return;
+                      final n = await _vm.sendInitString(beforeSend: _collect);
+                      if (!mounted || n == null) return;
                       _toast(
                         n == 0 ? s.tncInitEmpty : s.tncInitSent(n),
                         color: n == 0 ? C.orange : C.green,
                       );
-                      setState(() {});
                     }
                   : null,
               icon: const Icon(Icons.send_rounded, size: 16),
-              label: Text(s.tncInitSendAction, style: ts(12, w: FontWeight.w600)),
+              label:
+                  Text(s.tncInitSendAction, style: ts(12, w: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: C.purple,
                 side: BorderSide(color: C.purple.withValues(alpha: 0.5)),
@@ -657,7 +606,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
     );
   }
 
-  Widget _kissCard(S s) {
+  Widget _kissCard(S s, TncDeviceState st) {
     return SettingsFold(
       title: s.kissParamsTitle,
       subtitle: s.kissParamsSubtitle,
@@ -666,46 +615,73 @@ class _TncDevicePageState extends State<TncDevicePage> {
       open: _kissOpen,
       onToggle: () => setState(() => _kissOpen = !_kissOpen),
       children: [
-        SettingsSwitch(s.tncPushParams, value: tnc.config.pushKissParams,
-            color: C.cyan, onChanged: (v) async {
-          tnc.config.pushKissParams = v;
-          await tnc.persistConfig();
-          if (mounted) setState(() {});
-        }),
+        SettingsSwitch(
+          s.tncPushParams,
+          value: st.pushKissParams,
+          color: C.cyan,
+          onChanged: (v) => unawaited(_vm.setPushKissParams(v)),
+        ),
         SettingsHint(s.tncPushParamsTip, color: C.cyan),
-        SettingsInput(s.kissTxDelay, _txDelay,
-            tip: s.kissTxDelayTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsInput(s.kissTxTail, _txTail,
-            tip: s.kissTxTailTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsInput(s.kissPersistence, _persistence,
-            tip: s.kissPersistenceTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsInput(s.kissSlotTime, _slotTime,
-            tip: s.kissSlotTimeTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsSwitch(s.kissFullDuplex, value: tnc.config.fullDuplex,
-            color: C.red, onChanged: (v) async {
-          tnc.config.fullDuplex = v;
-          await tnc.persistConfig();
-          setState(() {});
-        }),
-        SettingsInput(s.kissChannel, _channel,
-            tip: s.kissChannelTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsInput(s.kissMaxFrame, _maxFrame,
-            tip: s.kissMaxFrameTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsInput(s.kissRfPath, _path,
-            tip: s.kissRfPathTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsInput(s.kissHardwareCmd, _hwCmd,
-            tip: s.kissHardwareTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsInput(s.kissHardwareVal, _hwVal,
-            tip: s.kissHardwareTip,
-            onChanged: (_) => unawaited(_collect())),
+        SettingsInput(
+          s.kissTxDelay,
+          _txDelay,
+          tip: s.kissTxDelayTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsInput(
+          s.kissTxTail,
+          _txTail,
+          tip: s.kissTxTailTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsInput(
+          s.kissPersistence,
+          _persistence,
+          tip: s.kissPersistenceTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsInput(
+          s.kissSlotTime,
+          _slotTime,
+          tip: s.kissSlotTimeTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsSwitch(
+          s.kissFullDuplex,
+          value: st.fullDuplex,
+          color: C.red,
+          onChanged: (v) => unawaited(_vm.setFullDuplex(v)),
+        ),
+        SettingsInput(
+          s.kissChannel,
+          _channel,
+          tip: s.kissChannelTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsInput(
+          s.kissMaxFrame,
+          _maxFrame,
+          tip: s.kissMaxFrameTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsInput(
+          s.kissRfPath,
+          _path,
+          tip: s.kissRfPathTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsInput(
+          s.kissHardwareCmd,
+          _hwCmd,
+          tip: s.kissHardwareTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsInput(
+          s.kissHardwareVal,
+          _hwVal,
+          tip: s.kissHardwareTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
           child: SizedBox(
@@ -714,12 +690,15 @@ class _TncDevicePageState extends State<TncDevicePage> {
             child: FilledButton.icon(
               onPressed: _apply,
               icon: const Icon(Icons.upload_rounded, size: 16),
-              label: Text(s.kissApplyParams,
-                  style: ts(13, c: Colors.white, w: FontWeight.w700)),
+              label: Text(
+                s.kissApplyParams,
+                style: ts(13, c: Colors.white, w: FontWeight.w700),
+              ),
               style: FilledButton.styleFrom(
                 backgroundColor: C.cyan,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ),
@@ -730,11 +709,10 @@ class _TncDevicePageState extends State<TncDevicePage> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () {
-                  if (!tnc.connected) {
+                  if (!_vm.kissReturn()) {
                     _toast(s.kissNeedConnected, color: C.orange);
                     return;
                   }
-                  tnc.kissReturn();
                   _toast(s.kissBackToCommand, color: C.orange);
                 },
                 icon: const Icon(Icons.terminal_rounded, size: 15),
@@ -753,7 +731,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
     );
   }
 
-  Widget _txTestCard(S s) {
+  Widget _txTestCard(S s, TncDeviceState st) {
     return SettingsSectionCard(
       title: s.tncTxTestTitle,
       subtitle: s.tncTxTestSubtitle,
@@ -776,8 +754,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(_txTestResult,
-                    style: ts(11, c: C.slate, h: 1.4)),
+                child: Text(_txTestResult, style: ts(11, c: C.slate, h: 1.4)),
               ),
             ]),
           ),
@@ -787,58 +764,60 @@ class _TncDevicePageState extends State<TncDevicePage> {
             width: double.infinity,
             height: 42,
             child: FilledButton.icon(
-              onPressed: tnc.connected && !_busy ? _txSelfTest : null,
+              onPressed: st.connected && !st.busy ? _txSelfTest : null,
               icon: const Icon(Icons.bolt_rounded, size: 16),
-              label: Text(s.tncTxTestAction,
-                  style: ts(12, c: Colors.white, w: FontWeight.w600)),
+              label: Text(
+                s.tncTxTestAction,
+                style: ts(12, c: Colors.white, w: FontWeight.w600),
+              ),
               style: FilledButton.styleFrom(
                 backgroundColor: C.orange,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ),
         ),
-        if (!tnc.connected) SettingsHint(s.tncNeedConnected, color: C.grey),
+        if (!st.connected) SettingsHint(s.tncNeedConnected, color: C.grey),
       ],
     );
   }
 
-  Future<void> _setRfBeacon(bool v) async {
-    if (v && !st.ensureRfConsent(() => unawaited(_setRfBeacon(true)))) return;
-    tnc.config.rfBeacon = v;
-    await tnc.persistConfig();
-    st.reloadUi();
-    if (mounted) setState(() {});
-  }
-
-  Widget _rfCard(S s) {
+  Widget _rfCard(S s, TncDeviceState st) {
     return SettingsSectionCard(
       title: s.tncMsgTitle,
       subtitle: s.tncMsgDesc,
       icon: Icons.warning_amber_rounded,
       color: C.orange,
       children: [
-        SettingsInput(s.rfToCall, _toCall,
-            tip: s.rfToCallTip,
-            hint: 'APALOC',
-            onChanged: (_) => unawaited(_collect())),
-        SettingsSwitch(s.kissRfBeacon, value: tnc.config.rfBeacon,
-            color: C.orange, onChanged: (v) => unawaited(_setRfBeacon(v))),
+        SettingsInput(
+          s.rfToCall,
+          _toCall,
+          tip: s.rfToCallTip,
+          hint: 'APALOC',
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsSwitch(
+          s.kissRfBeacon,
+          value: st.rfBeacon,
+          color: C.orange,
+          onChanged: (v) => unawaited(_vm.setRfBeacon(v)),
+        ),
         SettingsHint(s.kissRfBeaconTip, color: C.orange),
-        SettingsSwitch(s.kissAutoAck, value: tnc.config.autoAck,
-            color: C.cyan, onChanged: (v) async {
-          tnc.config.autoAck = v;
-          await tnc.persistConfig();
-          if (mounted) setState(() {});
-        }),
+        SettingsSwitch(
+          s.kissAutoAck,
+          value: st.autoAck,
+          color: C.cyan,
+          onChanged: (v) => unawaited(_vm.setAutoAck(v)),
+        ),
         SettingsHint(s.kissAutoAckTip),
-        SettingsSwitch(s.kissAutoReconnect, value: tnc.config.autoReconnect,
-            color: C.green, onChanged: (v) async {
-          tnc.config.autoReconnect = v;
-          await tnc.persistConfig();
-          if (mounted) setState(() {});
-        }),
+        SettingsSwitch(
+          s.kissAutoReconnect,
+          value: st.autoReconnect,
+          color: C.green,
+          onChanged: (v) => unawaited(_vm.setAutoReconnect(v)),
+        ),
       ],
     );
   }

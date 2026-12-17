@@ -4,32 +4,53 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:provider/provider.dart';
 
-import '../../../data/devices/audio_link.dart';
-import '../../../model/device/audio_config.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../widgets/link_test_card.dart';
-import '../../widgets/app_surface.dart';
-import '../../../data/radio/audio/audio_link.dart';
-import '../../../data/radio/audio/audio_export.dart';
-import '../../widgets/settings_widgets.dart';
+import '../../../data/radio/audio/audio_export.dart' show pickAudioBytes;
 import '../../../domain/device/device_sources.dart';
-import '../../../domain/radio/rf_to_call.dart';
-import '../../../domain/radio/tnc/conn_phase.dart';
 import '../../../domain/repositories/audio_device_repository.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../model/device/audio_config.dart';
+import '../../../model/device/audio_device.dart';
 import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/link_test_card.dart';
+import '../../widgets/settings_widgets.dart';
+import 'audio_settings_view_model.dart';
 
-class AudioSettingsPage extends StatefulWidget {
-  const AudioSettingsPage({super.key});
+class AudioSettingsPage extends StatelessWidget {
+  const AudioSettingsPage({super.key, this.viewModel});
+
+  final AudioSettingsViewModel? viewModel;
 
   @override
-  State<AudioSettingsPage> createState() => _AudioSettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<AudioSettingsViewModel>.value(
+        value: vm,
+        child: const _AudioSettingsView(),
+      );
+    }
+    return ChangeNotifierProvider<AudioSettingsViewModel>(
+      create: (ctx) => AudioSettingsViewModel(
+        repo: ctx.read<AudioDeviceRepository>(),
+      ),
+      child: const _AudioSettingsView(),
+    );
+  }
 }
 
-class _AudioSettingsPageState extends State<AudioSettingsPage> {
+class _AudioSettingsView extends StatefulWidget {
+  const _AudioSettingsView();
+
+  @override
+  State<_AudioSettingsView> createState() => _AudioSettingsViewState();
+}
+
+class _AudioSettingsViewState extends State<_AudioSettingsView> {
   late final TextEditingController _sampleRate;
   late final TextEditingController _baud;
   late final TextEditingController _mark;
@@ -53,30 +74,16 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   late final FocusNode _csmaFocus;
   late final FocusNode _toCallFocus;
 
-  Future<void> _chain = Future<void>.value();
-
-  bool _busy = false;
-  bool _supported = true;
   bool _paramsOpen = false;
   bool _wavOpen = false;
   String _wavOut = '';
-
   String _savedPath = '';
 
-  late final AudioDeviceRepository st;
-  AudioLink get audio => st.audio;
-
-  Future<void> _setRfBeacon(bool v) async {
-    if (v && !st.ensureRfConsent(() => unawaited(_setRfBeacon(true)))) return;
-    audio.config.rfBeacon = v;
-    await audio.save();
-    st.reloadUi();
-    if (mounted) setState(() {});
-  }
+  late final AudioSettingsViewModel _vm;
 
   bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  String _wavName() {
+  String _wavName(AudioSettingsState st) {
     final t = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
     final stamp = '${t.year}${two(t.month)}${two(t.day)}'
@@ -100,19 +107,18 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   @override
   void initState() {
     super.initState();
-    st = context.read<AudioDeviceRepository>();
-    final c = audio.config;
-    _sampleRate = TextEditingController(text: '${c.afsk.sampleRate}');
-    _baud = TextEditingController(text: '${c.afsk.baud.round()}');
-    _mark = TextEditingController(text: '${c.afsk.markHz.round()}');
-    _space = TextEditingController(text: '${c.afsk.spaceHz.round()}');
-    _txDelay = TextEditingController(text: '${c.afsk.txDelayMs}');
-    _amplitude =
-        TextEditingController(text: c.afsk.amplitude.toStringAsFixed(2));
-    _path = TextEditingController(text: c.path);
-    _toCall = TextEditingController(text: c.toCall);
-    _maxFrame = TextEditingController(text: '${c.maxFrame}');
-    _csma = TextEditingController(text: '${c.csmaWaitMs}');
+    _vm = context.read<AudioSettingsViewModel>();
+    final st = _vm.state;
+    _sampleRate = TextEditingController(text: '${st.sampleRate}');
+    _baud = TextEditingController(text: '${st.baud.round()}');
+    _mark = TextEditingController(text: '${st.markHz.round()}');
+    _space = TextEditingController(text: '${st.spaceHz.round()}');
+    _txDelay = TextEditingController(text: '${st.txDelayMs}');
+    _amplitude = TextEditingController(text: st.amplitude.toStringAsFixed(2));
+    _path = TextEditingController(text: st.path);
+    _toCall = TextEditingController(text: st.toCall);
+    _maxFrame = TextEditingController(text: '${st.maxFrame}');
+    _csma = TextEditingController(text: '${st.csmaWaitMs}');
     _wavTnc2.text = diagSampleFrame;
     _sampleRateFocus = FocusNode()..addListener(_onModBlur);
     _baudFocus = FocusNode()..addListener(_onModBlur);
@@ -123,8 +129,6 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     _maxFrameFocus = FocusNode();
     _csmaFocus = FocusNode();
     _toCallFocus = FocusNode();
-    unawaited(_probe());
-    unawaited(_loadDevices());
   }
 
   List<FocusNode> get _modFocuses => [
@@ -147,33 +151,46 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
 
   void _normalizeTexts() {
     if (!mounted) return;
-    final a = audio.config.afsk;
+    final st = _vm.state;
     void put(TextEditingController c, FocusNode f, String v) {
       if (!f.hasFocus && c.text != v) c.text = v;
     }
 
-    put(_sampleRate, _sampleRateFocus, '${a.sampleRate}');
-    put(_baud, _baudFocus, '${a.baud.round()}');
-    put(_mark, _markFocus, '${a.markHz.round()}');
-    put(_space, _spaceFocus, '${a.spaceHz.round()}');
-    put(_txDelay, _txDelayFocus, '${a.txDelayMs}');
-    put(_amplitude, _amplitudeFocus, a.amplitude.toStringAsFixed(2));
-    put(_maxFrame, _maxFrameFocus, '${audio.config.maxFrame}');
-    put(_csma, _csmaFocus, '${audio.config.csmaWaitMs}');
-    put(_toCall, _toCallFocus, audio.config.toCall);
+    put(_sampleRate, _sampleRateFocus, '${st.sampleRate}');
+    put(_baud, _baudFocus, '${st.baud.round()}');
+    put(_mark, _markFocus, '${st.markHz.round()}');
+    put(_space, _spaceFocus, '${st.spaceHz.round()}');
+    put(_txDelay, _txDelayFocus, '${st.txDelayMs}');
+    put(_amplitude, _amplitudeFocus, st.amplitude.toStringAsFixed(2));
+    put(_maxFrame, _maxFrameFocus, '${st.maxFrame}');
+    put(_csma, _csmaFocus, '${st.csmaWaitMs}');
+    put(_toCall, _toCallFocus, st.toCall);
     setState(() {});
   }
 
   @override
   void dispose() {
     for (final c in [
-      _sampleRate, _baud, _mark, _space, _txDelay, _amplitude,
-      _path, _toCall, _maxFrame, _csma, _wavPath, _wavTnc2,
+      _sampleRate,
+      _baud,
+      _mark,
+      _space,
+      _txDelay,
+      _amplitude,
+      _path,
+      _toCall,
+      _maxFrame,
+      _csma,
+      _wavPath,
+      _wavTnc2,
     ]) {
       c.dispose();
     }
     for (final f in [
-      ..._modFocuses, _amplitudeFocus, _maxFrameFocus, _csmaFocus,
+      ..._modFocuses,
+      _amplitudeFocus,
+      _maxFrameFocus,
+      _csmaFocus,
       _toCallFocus,
     ]) {
       f.dispose();
@@ -181,45 +198,15 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     super.dispose();
   }
 
-  Future<void> _probe() async {
-    final ok = await audio.supported();
-    if (mounted) setState(() => _supported = ok);
-  }
-
-
-  static const int _devDefault = -1;
-
-  final Map<int, String> _outDevNames = {};
-  final Map<int, String> _inDevNames = {};
-  List<int> _outDevIds = const [];
-  List<int> _inDevIds = const [];
-
-  Future<void> _loadDevices() async {
-    if (defaultTargetPlatform != TargetPlatform.windows) return;
-    try {
-      audio.transport.setInputLoopback(audio.config.inputLoopback);
-      final outs = await audio.transport.listOutputDevices();
-      final ins = await audio.transport.listInputDevices();
-      if (!mounted) return;
-      setState(() {
-        _outDevIds = outs.map((d) => d.id).toList();
-        _inDevIds = ins.map((d) => d.id).toList();
-        _outDevNames
-          ..clear()
-          ..addEntries(outs.map((d) => MapEntry(d.id, d.name)));
-        _inDevNames
-          ..clear()
-          ..addEntries(ins.map((d) => MapEntry(d.id, d.name)));
-      });
-    } catch (_) {
-    }
-  }
-
-  List<Widget> _deviceRows(S s, {required bool output}) {
+  List<Widget> _deviceRows(
+    S s,
+    AudioSettingsState st, {
+    required bool output,
+  }) {
     if (defaultTargetPlatform != TargetPlatform.windows) return const [];
-    final cur = output ? audio.config.outDeviceId : audio.config.inDeviceId;
-    final names = output ? _outDevNames : _inDevNames;
-    final name = cur == _devDefault
+    final cur = output ? st.outDeviceId : st.inDeviceId;
+    final names = output ? st.outDevNames : st.inDevNames;
+    final name = cur == kAudioDeviceDefault
         ? s.audioDeviceDefault
         : (names[cur] ?? '#${cur + 1}');
     return [
@@ -234,11 +221,12 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   }
 
   Future<void> _pickDevice(S s, {required bool output}) async {
-    await _loadDevices();
+    await _vm.loadDevices();
     if (!mounted) return;
-    final ids = output ? _outDevIds : _inDevIds;
-    final cur = output ? audio.config.outDeviceId : audio.config.inDeviceId;
-    final names = output ? _outDevNames : _inDevNames;
+    final st = _vm.state;
+    final ids = output ? st.outDevIds : st.inDevIds;
+    final cur = output ? st.outDeviceId : st.inDeviceId;
+    final names = output ? st.outDevNames : st.inDevNames;
     final picked = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -256,10 +244,12 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(output ? s.audioOutDevice : s.audioInDevice,
-                  style: ts(13, w: FontWeight.w700)),
+              Text(
+                output ? s.audioOutDevice : s.audioInDevice,
+                style: ts(13, w: FontWeight.w700),
+              ),
               const SizedBox(height: 6),
-              for (final id in [_devDefault, ...ids])
+              for (final id in [kAudioDeviceDefault, ...ids])
                 InkWell(
                   onTap: () => Navigator.pop(ctx, id),
                   child: Padding(
@@ -276,7 +266,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            id == _devDefault
+                            id == kAudioDeviceDefault
                                 ? s.audioDeviceDefault
                                 : (names[id] ?? '#${id + 1}'),
                             style: ts(12, c: C.ink),
@@ -294,40 +284,22 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       ),
     );
     if (picked == null || !mounted) return;
-    setState(() {
-      if (output) {
-        audio.config.outDeviceId = picked;
-        audio.transport.setOutputDevice(picked);
-      } else {
-        audio.config.inDeviceId = picked;
-        audio.transport.setInputDevice(picked);
-      }
-    });
-    await audio.save();
+    await _vm.selectDevice(output: output, id: picked);
     if (mounted) _toast(s.audioDeviceHint);
   }
 
   Future<void> _setBackend(AudioBackend backend) async {
-    if (audio.config.backend == backend) return;
-    setState(() => audio.config.backend = backend);
-    await audio.save();
-    await audio.rebuildTransport();
-    await _probe();
-    await _loadDevices();
-    if (mounted) _toast(S.of(context).audioBackendChanged, color: C.green);
+    final changed = await _vm.setBackend(backend);
+    if (changed && mounted) {
+      _toast(S.of(context).audioBackendChanged, color: C.green);
+    }
   }
 
   Future<void> _setLoopback(bool value) async {
-    if (audio.config.inputLoopback == value) return;
-    setState(() {
-      audio.config.inputLoopback = value;
-      audio.config.inDeviceId = _devDefault;
-    });
-    audio.transport.setInputLoopback(value);
-    await audio.save();
-    if (audio.connected) await audio.rebuildTransport();
-    await _loadDevices();
-    if (mounted) _toast(S.of(context).audioBackendChanged, color: C.green);
+    final changed = await _vm.setLoopback(value);
+    if (changed && mounted) {
+      _toast(S.of(context).audioBackendChanged, color: C.green);
+    }
   }
 
   void _toast(String msg, {Color? color}) {
@@ -345,7 +317,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   int _intOf(TextEditingController c, int fallback) =>
       int.tryParse(c.text.trim()) ?? fallback;
 
-  String _txSourceName(S s) {
+  String _txSourceName(S s, AudioSettingsState st) {
     switch (st.dataSource) {
       case DeviceSources.tnc:
         return s.dataSourceTnc;
@@ -362,110 +334,60 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       double.tryParse(c.text.trim()) ?? fallback;
 
   Future<void> _collect({bool txOnly = false}) {
-    final run = _chain.then((_) => _applyNow(txOnly: txOnly));
-    final guarded = run.catchError((_) {});
-    _chain = guarded;
-    return guarded;
-  }
-
-  Future<void> _applyNow({required bool txOnly}) async {
-    final c = audio.config;
-    final old = c.afsk;
-    final next = old.copyWith(
-      sampleRate: _intOf(_sampleRate, old.sampleRate).clamp(8000, 192000),
-      baud: _doubleOf(_baud, old.baud).clamp(300, 9600),
-      markHz: _doubleOf(_mark, old.markHz).clamp(300, 4000),
-      spaceHz: _doubleOf(_space, old.spaceHz).clamp(300, 4000),
-      txDelayMs: _intOf(_txDelay, old.txDelayMs).clamp(0, 2550),
-      amplitude: _doubleOf(_amplitude, old.amplitude).clamp(0.05, 1.0),
+    final st = _vm.state;
+    return _vm.applyConfig(
+      sampleRate: _intOf(_sampleRate, st.sampleRate),
+      baud: _doubleOf(_baud, st.baud),
+      markHz: _doubleOf(_mark, st.markHz),
+      spaceHz: _doubleOf(_space, st.spaceHz),
+      txDelayMs: _intOf(_txDelay, st.txDelayMs),
+      amplitude: _doubleOf(_amplitude, st.amplitude),
+      path: _path.text,
+      toCall: _toCall.text,
+      maxFrame: _intOf(_maxFrame, st.maxFrame),
+      csmaWaitMs: _intOf(_csma, st.csmaWaitMs),
+      txOnly: txOnly,
     );
-    c.afsk = next;
-    c.path = _path.text.trim();
-    final tc = RfToCall.normalize(_toCall.text);
-    if (tc != null) c.toCall = tc;
-    c.maxFrame = _intOf(_maxFrame, c.maxFrame).clamp(16, 512);
-    c.csmaWaitMs = _intOf(_csma, c.csmaWaitMs).clamp(0, 10000);
-    await audio.save();
-    if (txOnly) {
-      if (next.amplitude != old.amplitude) audio.applyTxParams();
-    } else if (next.sampleRate != old.sampleRate ||
-        next.baud != old.baud ||
-        next.markHz != old.markHz ||
-        next.spaceHz != old.spaceHz ||
-        next.txDelayMs != old.txDelayMs) {
-      await audio.applyParams();
-      st.reloadUi();
-    }
-    if (mounted) setState(() {});
   }
 
   Future<void> _toggleLink() async {
-    setState(() => _busy = true);
-    if (audio.connected) {
-      await audio.disconnect();
-      st.adoptDeviceLink(DeviceSources.audio, false);
-      st.setConnStatus(ConnPhase.manual);
-    } else {
-      final l = AppLocalizations.of(context);
-      await _collect();
-      if (!await audio.requestPermissions()) {
-        setState(() => _busy = false);
+    final l = AppLocalizations.of(context);
+    final res = await _vm.toggleLink(beforeConnect: _collect);
+    if (!mounted) return;
+    switch (res.outcome) {
+      case AudioToggleOutcome.permissionDenied:
         _toast(l.audioNeedPermission, color: C.red);
-        return;
-      }
-      final ok = await audio.connect();
-      st.adoptDeviceLink(DeviceSources.audio, ok);
-      st.setConnStatus(
-        ok ? ConnPhase.audioConnected : ConnPhase.retryAudio,
-        arg: ok ? '${audio.config.afsk.sampleRate}Hz' : audio.lastError,
-        seconds: ok ? 0 : 8,
-      );
-      if (!ok) {
-        _toast('${l.connectFailedCheckConfig} ${audio.lastDetail}',
-            color: C.red);
-      }
+      case AudioToggleOutcome.failed:
+        _toast('${l.connectFailedCheckConfig} ${res.detail}', color: C.red);
+      case AudioToggleOutcome.connected:
+      case AudioToggleOutcome.disconnected:
+      case AudioToggleOutcome.ignored:
+        break;
     }
-    st.reloadUi();
-    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _decodeWav() async {
     final l = AppLocalizations.of(context);
-    setState(() => _busy = true);
-    List<String> lines = const [];
-    String? err;
+    AudioWavDecodeResult res;
     if (_android) {
       final picked = await pickAudioBytes();
       if (picked == null) {
-        if (mounted) {
-          setState(() {
-            _busy = false;
-            _wavOut = l.audioWavCanceled;
-          });
-        }
+        if (mounted) setState(() => _wavOut = l.audioWavCanceled);
         return;
       }
-      final r = await audio.decodeWavBytes(Uint8List.fromList(picked.$2));
-      lines = r.$1;
-      err = r.$2;
+      res = await _vm.decodeWavBytes(Uint8List.fromList(picked.$2));
     } else {
       final path = _wavPath.text.trim();
       if (path.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _busy = false;
-            _wavOut = l.audioWavPickHint;
-          });
-        }
+        if (mounted) setState(() => _wavOut = l.audioWavPickHint);
         return;
       }
-      final r = await audio.decodeWavFile(path);
-      lines = r.$1;
-      err = r.$2;
+      res = await _vm.decodeWavFile(path);
     }
     if (!mounted) return;
+    final err = res.error;
+    final lines = res.lines;
     setState(() {
-      _busy = false;
       _wavOut = err != null
           ? l.audioWavFailed(err)
           : (lines.isEmpty
@@ -481,20 +403,15 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       _toast(l.audioWavTnC2, color: C.orange);
       return;
     }
-    setState(() => _busy = true);
-    final typed = _wavPath.text.trim();
-    AudioExportResult r;
-    if (!_android && typed.isNotEmpty) {
-      final err = await audio.encodeWavFile(typed, tnc2);
-      r = err == null
-          ? AudioExportResult.ok(typed)
-          : AudioExportResult.fail(err);
-    } else {
-      r = await audio.exportWav(tnc2, _wavName());
-    }
+    final st = _vm.state;
+    final r = await _vm.exportWav(
+      tnc2: tnc2,
+      typedPath: _wavPath.text.trim(),
+      defaultFileName: _wavName(st),
+      android: _android,
+    );
     if (!mounted) return;
     setState(() {
-      _busy = false;
       _savedPath = r.path ?? '';
       _wavOut = r.isOk
           ? l.audioWavSavedTo(r.path!)
@@ -505,35 +422,33 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
-        guideId: 'audio',
-        title: s.audioSettings,
-        subtitle: s.audioSettingsSubtitle,
-        icon: Icons.graphic_eq_rounded,
-        color: C.cyan,
-        body: Column(children: [
-          SettingsHint(s.sourceMovedHint),
-          const SizedBox(height: 16),
-          _captureCard(s),
-          const SizedBox(height: 16),
-          _paramsCard(s),
-          const SizedBox(height: 16),
-          _txCard(s),
-          const SizedBox(height: 16),
-          _wavCard(s),
-          const SizedBox(height: 16),
-          LinkTestCard(source: LinkTestSource.audio),
-          const SizedBox(height: 16),
-          _logCard(s),
-          const SizedBox(height: 24),
-        ]),
-      ),
+    final st = context.watch<AudioSettingsViewModel>().state;
+    return SettingsPageShell(
+      guideId: 'audio',
+      title: s.audioSettings,
+      subtitle: s.audioSettingsSubtitle,
+      icon: Icons.graphic_eq_rounded,
+      color: C.cyan,
+      body: Column(children: [
+        SettingsHint(s.sourceMovedHint),
+        const SizedBox(height: 16),
+        _captureCard(s, st),
+        const SizedBox(height: 16),
+        _paramsCard(s),
+        const SizedBox(height: 16),
+        _txCard(s, st),
+        const SizedBox(height: 16),
+        _wavCard(s, st),
+        const SizedBox(height: 16),
+        LinkTestCard(source: LinkTestSource.audio),
+        const SizedBox(height: 16),
+        _logCard(s, st),
+        const SizedBox(height: 24),
+      ]),
     );
   }
 
-  Widget _captureCard(S s) {
+  Widget _captureCard(S s, AudioSettingsState st) {
     return SettingsSectionCard(
       title: s.audioCaptureTitle,
       subtitle: s.audioCaptureDesc,
@@ -541,10 +456,10 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       color: C.cyan,
       children: [
         if (defaultTargetPlatform == TargetPlatform.windows &&
-            audio.config.source == AudioSource.device) ...[
+            st.source == AudioSource.device) ...[
           SettingsChoice<AudioBackend>(
             s.audioBackendMode,
-            value: audio.config.backend,
+            value: st.backend,
             options: AudioBackend.values,
             labelOf: (b) => switch (b) {
               AudioBackend.auto => s.audioBackendAuto,
@@ -556,47 +471,50 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
           ),
           SettingsRow2(
             s.audioBackend,
-            _supported ? audio.backendName : s.audioUnsupported,
-            valueColor: _supported ? C.ink : C.orange,
+            st.supported ? st.backendName : s.audioUnsupported,
+            valueColor: st.supported ? C.ink : C.orange,
           ),
-          if (audio.transport.supportsLoopback)
+          if (st.supportsLoopback)
             SettingsSwitch(
               s.audioLoopback,
-              value: audio.config.inputLoopback,
+              value: st.inputLoopback,
               color: C.cyan,
               onChanged: (v) => unawaited(_setLoopback(v)),
             ),
-          if (audio.transport.supportsLoopback && audio.config.inputLoopback)
+          if (st.supportsLoopback && st.inputLoopback)
             SettingsHint(s.audioLoopbackTip, color: C.cyan),
-          if (audio.config.inputLoopback)
+          if (st.inputLoopback)
             SettingsHint(s.audioLoopbackDeviceHint, color: C.grey),
         ] else
           SettingsRow2(
             s.audioBackend,
-            _supported ? audio.backendName : s.audioUnsupported,
-            valueColor: _supported ? C.ink : C.orange,
+            st.supported ? st.backendName : s.audioUnsupported,
+            valueColor: st.supported ? C.ink : C.orange,
           ),
-        ..._deviceRows(s, output: false),
+        ..._deviceRows(s, st, output: false),
         SettingsRow2(
           s.connection,
-          audio.connected ? s.connected : s.disconnected,
-          valueColor: audio.connected ? C.green : C.slate,
+          st.connected ? s.connected : s.disconnected,
+          valueColor: st.connected ? C.green : C.slate,
         ),
         SettingsRow2(
           s.audioTxSourceRow,
-          st.usingAudio ? s.audioTxSourceYes : _txSourceName(s),
+          st.usingAudio ? s.audioTxSourceYes : _txSourceName(s, st),
           valueColor: st.usingAudio ? C.green : C.orange,
         ),
-        if (audio.connected && !st.usingAudio)
-          SettingsHint(s.audioTxNotSourceWarn(_txSourceName(s)),
-              color: C.orange, icon: Icons.warning_amber_rounded),
+        if (st.connected && !st.usingAudio)
+          SettingsHint(
+            s.audioTxNotSourceWarn(_txSourceName(s, st)),
+            color: C.orange,
+            icon: Icons.warning_amber_rounded,
+          ),
         SettingsRow2(
           s.audioSynced,
-          audio.synced ? s.audioSynced : s.audioUnlocked,
-          valueColor: audio.synced ? C.green : C.grey,
+          st.synced ? s.audioSynced : s.audioUnlocked,
+          valueColor: st.synced ? C.green : C.grey,
         ),
         ValueListenableBuilder<double>(
-          valueListenable: audio.levelNotifier,
+          valueListenable: _vm.levelListenable,
           builder: (context, rawLevel, _) {
             final level = rawLevel.clamp(0.0, 1.0);
             return Padding(
@@ -607,8 +525,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                   Row(children: [
                     Text(s.audioLevel, style: ts(12, c: C.slate)),
                     const Spacer(),
-                    Text('${(level * 100).round()}%',
-                        style: ts(11, c: C.grey)),
+                    Text('${(level * 100).round()}%', style: ts(11, c: C.grey)),
                   ]),
                   const SizedBox(height: 5),
                   ClipRRect(
@@ -618,7 +535,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                       minHeight: 7,
                       backgroundColor: C.greyBg,
                       valueColor: AlwaysStoppedAnimation(
-                        audio.channelBusy ? C.orange : C.cyan,
+                        st.channelBusy ? C.orange : C.cyan,
                       ),
                     ),
                   ),
@@ -629,49 +546,43 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
             );
           },
         ),
-        if (audio.badFrames > 0)
-          SettingsHint(s.audioBadFrames(audio.badFrames), color: C.orange),
+        if (st.badFrames > 0)
+          SettingsHint(s.audioBadFrames(st.badFrames), color: C.orange),
         SettingsRow2(
-          s.audioStatRx(audio.rxFrames),
-          s.audioStatTx(audio.txFrames),
+          s.audioStatRx(st.rxFrames),
+          s.audioStatTx(st.txFrames),
         ),
-        if (audio.droppedDuringTx > 0)
-          SettingsHint(s.audioStatDrop(audio.droppedDuringTx)),
-        if (!_supported) SettingsHint(s.audioUnsupported, color: C.orange),
+        if (st.droppedDuringTx > 0)
+          SettingsHint(s.audioStatDrop(st.droppedDuringTx)),
+        if (!st.supported) SettingsHint(s.audioUnsupported, color: C.orange),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
           child: Row(children: [
             Expanded(
               child: FilledButton.icon(
-                onPressed: _busy || !_supported ? null : _toggleLink,
+                onPressed: st.busy || !st.supported ? null : _toggleLink,
                 icon: Icon(
-                  audio.connected
+                  st.connected
                       ? Icons.stop_circle_outlined
                       : Icons.play_circle_outline,
                   size: 16,
                 ),
-                label: Text(audio.connected ? s.audioCaptureStop : s.audioCaptureStart,
-                    style: ts(12, c: Colors.white, w: FontWeight.w600)),
+                label: Text(
+                  st.connected ? s.audioCaptureStop : s.audioCaptureStart,
+                  style: ts(12, c: Colors.white, w: FontWeight.w600),
+                ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: audio.connected ? C.red : C.green,
+                  backgroundColor: st.connected ? C.red : C.green,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () async {
-                        setState(() => _busy = true);
-                        await audio.restart();
-                        st.adoptDeviceLink(
-                            DeviceSources.audio, audio.connected);
-                        st.reloadUi();
-                        if (mounted) setState(() => _busy = false);
-                      },
+                onPressed: st.busy ? null : () => unawaited(_vm.restart()),
                 icon: const Icon(Icons.restart_alt_rounded, size: 16),
                 label: Text(s.audioRestart, style: ts(12, w: FontWeight.w600)),
                 style: OutlinedButton.styleFrom(
@@ -695,122 +606,163 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       open: _paramsOpen,
       onToggle: () => setState(() => _paramsOpen = !_paramsOpen),
       children: [
-        SettingsInput(s.audioSampleRate, _sampleRate,
-            tip: s.audioSampleRateTip,
-            focusNode: _sampleRateFocus,
-            onEditingComplete: () =>
-                unawaited(_collect().then((_) => _normalizeTexts()))),
-        SettingsInput(s.audioBaud, _baud,
-            tip: s.audioBaudTip,
-            focusNode: _baudFocus,
-            onEditingComplete: () =>
-                unawaited(_collect().then((_) => _normalizeTexts()))),
-        SettingsInput(s.audioToneMark, _mark,
-            tip: s.audioMarkTip,
-            focusNode: _markFocus,
-            onEditingComplete: () =>
-                unawaited(_collect().then((_) => _normalizeTexts()))),
-        SettingsInput(s.audioToneSpace, _space,
-            tip: s.audioSpaceTip,
-            focusNode: _spaceFocus,
-            onEditingComplete: () =>
-                unawaited(_collect().then((_) => _normalizeTexts()))),
-        SettingsInput(s.audioTxDelayLabel, _txDelay,
-            tip: s.audioTxDelayTip,
-            focusNode: _txDelayFocus,
-            onEditingComplete: () =>
-                unawaited(_collect().then((_) => _normalizeTexts()))),
+        SettingsInput(
+          s.audioSampleRate,
+          _sampleRate,
+          tip: s.audioSampleRateTip,
+          focusNode: _sampleRateFocus,
+          onEditingComplete: () =>
+              unawaited(_collect().then((_) => _normalizeTexts())),
+        ),
+        SettingsInput(
+          s.audioBaud,
+          _baud,
+          tip: s.audioBaudTip,
+          focusNode: _baudFocus,
+          onEditingComplete: () =>
+              unawaited(_collect().then((_) => _normalizeTexts())),
+        ),
+        SettingsInput(
+          s.audioToneMark,
+          _mark,
+          tip: s.audioMarkTip,
+          focusNode: _markFocus,
+          onEditingComplete: () =>
+              unawaited(_collect().then((_) => _normalizeTexts())),
+        ),
+        SettingsInput(
+          s.audioToneSpace,
+          _space,
+          tip: s.audioSpaceTip,
+          focusNode: _spaceFocus,
+          onEditingComplete: () =>
+              unawaited(_collect().then((_) => _normalizeTexts())),
+        ),
+        SettingsInput(
+          s.audioTxDelayLabel,
+          _txDelay,
+          tip: s.audioTxDelayTip,
+          focusNode: _txDelayFocus,
+          onEditingComplete: () =>
+              unawaited(_collect().then((_) => _normalizeTexts())),
+        ),
       ],
     );
   }
 
-  Widget _txCard(S s) {
+  Widget _txCard(S s, AudioSettingsState st) {
     return SettingsSectionCard(
       title: s.audioTxTitle,
       subtitle: s.audioTxDesc,
       icon: Icons.warning_amber_rounded,
       color: C.orange,
       children: [
-        SettingsSwitch(s.audioTxEnabled, value: audio.config.txEnabled,
-            color: C.orange, onChanged: (v) async {
-          audio.config.txEnabled = v;
-          await audio.save();
-          st.reloadUi();
-          if (mounted) setState(() {});
-        }),
-        ..._deviceRows(s, output: true),
-        SettingsSwitch(s.kissRfBeacon, value: audio.config.rfBeacon,
-            color: C.orange, onChanged: (v) => unawaited(_setRfBeacon(v))),
+        SettingsSwitch(
+          s.audioTxEnabled,
+          value: st.txEnabled,
+          color: C.orange,
+          onChanged: (v) => unawaited(_vm.setTxEnabled(v)),
+        ),
+        ..._deviceRows(s, st, output: true),
+        SettingsSwitch(
+          s.kissRfBeacon,
+          value: st.rfBeacon,
+          color: C.orange,
+          onChanged: (v) => unawaited(_vm.setRfBeacon(v)),
+        ),
         SettingsHint(s.kissRfBeaconTip, color: C.orange),
-        SettingsInput(s.audioCsmaWait, _csma,
-            tip: s.audioCsmaWaitTip,
-            focusNode: _csmaFocus,
-            onChanged: (_) => unawaited(_collect()),
-            onEditingComplete: () =>
-                unawaited(_collect().then((_) => _normalizeTexts()))),
-        SettingsInput(s.rfToCall, _toCall,
-            tip: s.rfToCallTip,
-            hint: 'APALOC',
-            focusNode: _toCallFocus,
-            onChanged: (_) => unawaited(_collect()),
-            onEditingComplete: () =>
-                unawaited(_collect().then((_) => _normalizeTexts()))),
-        SettingsInput(s.kissRfPath, _path,
-            tip: s.kissRfPathTip,
-            onChanged: (_) => unawaited(_collect())),
-        SettingsInput(s.kissMaxFrame, _maxFrame,
-            tip: s.kissMaxFrameTip,
-            focusNode: _maxFrameFocus,
-            onChanged: (_) => unawaited(_collect()),
-            onEditingComplete: () =>
-                unawaited(_collect().then((_) => _normalizeTexts()))),
-        SettingsInput(s.audioTxAmplitude, _amplitude,
-            tip: s.audioTxAmplitudeTip,
-            focusNode: _amplitudeFocus,
-            onEditingComplete: () => unawaited(
-                _collect(txOnly: true).then((_) => _normalizeTexts()))),
-        if (audio.lastTxSeconds > 0) ...[
+        SettingsInput(
+          s.audioCsmaWait,
+          _csma,
+          tip: s.audioCsmaWaitTip,
+          focusNode: _csmaFocus,
+          onChanged: (_) => unawaited(_collect()),
+          onEditingComplete: () =>
+              unawaited(_collect().then((_) => _normalizeTexts())),
+        ),
+        SettingsInput(
+          s.rfToCall,
+          _toCall,
+          tip: s.rfToCallTip,
+          hint: 'APALOC',
+          focusNode: _toCallFocus,
+          onChanged: (_) => unawaited(_collect()),
+          onEditingComplete: () =>
+              unawaited(_collect().then((_) => _normalizeTexts())),
+        ),
+        SettingsInput(
+          s.kissRfPath,
+          _path,
+          tip: s.kissRfPathTip,
+          onChanged: (_) => unawaited(_collect()),
+        ),
+        SettingsInput(
+          s.kissMaxFrame,
+          _maxFrame,
+          tip: s.kissMaxFrameTip,
+          focusNode: _maxFrameFocus,
+          onChanged: (_) => unawaited(_collect()),
+          onEditingComplete: () =>
+              unawaited(_collect().then((_) => _normalizeTexts())),
+        ),
+        SettingsInput(
+          s.audioTxAmplitude,
+          _amplitude,
+          tip: s.audioTxAmplitudeTip,
+          focusNode: _amplitudeFocus,
+          onEditingComplete: () => unawaited(
+            _collect(txOnly: true).then((_) => _normalizeTexts()),
+          ),
+        ),
+        if (st.lastTxSeconds > 0) ...[
           SettingsRow2(
             s.audioTxLevel,
-            s.audioTxPeak(audio.txPeakPercent,
-                audio.lastTxSeconds.toStringAsFixed(2), audio.lastTxPreamble),
-            valueColor: audio.lastTxClipped
+            s.audioTxPeak(
+              st.txPeakPercent,
+              st.lastTxSeconds.toStringAsFixed(2),
+              st.lastTxPreamble,
+            ),
+            valueColor: st.lastTxClipped
                 ? C.red
-                : (audio.lastTxPeak < 0.15 ? C.orange : C.green),
+                : (st.lastTxPeak < 0.15 ? C.orange : C.green),
           ),
-          if (audio.lastTxClipped)
-            SettingsHint(s.audioTxLevelClip, color: C.red,
-                icon: Icons.warning_amber_rounded),
-          if (audio.lastTxPeak < 0.15)
-            SettingsHint(s.audioTxLevelLow, color: C.orange,
-                icon: Icons.warning_amber_rounded),
+          if (st.lastTxClipped)
+            SettingsHint(
+              s.audioTxLevelClip,
+              color: C.red,
+              icon: Icons.warning_amber_rounded,
+            ),
+          if (st.lastTxPeak < 0.15)
+            SettingsHint(
+              s.audioTxLevelLow,
+              color: C.orange,
+              icon: Icons.warning_amber_rounded,
+            ),
         ],
-        SettingsHint(s.audioTxPttHint, color: C.orange,
-            icon: Icons.info_outline_rounded),
-        SettingsSwitch(s.kissAutoAck, value: audio.config.autoAck,
-            color: C.cyan, onChanged: (v) async {
-          audio.config.autoAck = v;
-          await audio.save();
-          if (mounted) setState(() {});
-        }),
-        SettingsSwitch(s.kissAutoReconnect, value: audio.config.autoReconnect,
-            color: C.green, onChanged: (v) async {
-          audio.config.autoReconnect = v;
-          await audio.save();
-          if (mounted) setState(() {});
-        }),
+        SettingsHint(
+          s.audioTxPttHint,
+          color: C.orange,
+          icon: Icons.info_outline_rounded,
+        ),
+        SettingsSwitch(
+          s.kissAutoAck,
+          value: st.autoAck,
+          color: C.cyan,
+          onChanged: (v) => unawaited(_vm.setAutoAck(v)),
+        ),
+        SettingsSwitch(
+          s.kissAutoReconnect,
+          value: st.autoReconnect,
+          color: C.green,
+          onChanged: (v) => unawaited(_vm.setAutoReconnect(v)),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
           child: SizedBox(
             width: double.infinity,
             height: 42,
             child: OutlinedButton.icon(
-              onPressed: audio.transmitting
-                  ? () async {
-                      await audio.stopTx();
-                      if (mounted) setState(() {});
-                    }
-                  : null,
+              onPressed: st.transmitting ? () => unawaited(_vm.stopTx()) : null,
               icon: const Icon(Icons.stop_rounded, size: 16),
               label: Text(s.audioStopTx, style: ts(12, w: FontWeight.w600)),
               style: OutlinedButton.styleFrom(
@@ -824,7 +776,7 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
     );
   }
 
-  Widget _wavCard(S s) {
+  Widget _wavCard(S s, AudioSettingsState st) {
     return SettingsFold(
       title: s.audioWavTitle,
       subtitle: s.audioWavDesc,
@@ -834,30 +786,33 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
       onToggle: () => setState(() => _wavOpen = !_wavOpen),
       children: [
         SettingsInput(s.audioWavTnC2, _wavTnc2, tip: s.audioTnc2Tip),
-        if (!_android) SettingsInput(s.audioWavPath, _wavPath, tip: s.audioWavDesc),
+        if (!_android)
+          SettingsInput(s.audioWavPath, _wavPath, tip: s.audioWavDesc),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _busy ? null : _decodeWav,
+                onPressed: st.busy ? null : _decodeWav,
                 icon: const Icon(Icons.download_rounded, size: 16),
                 label: Text(
-                    _android ? s.audioWavImportAction : s.audioWavDecodeAction,
-                    style: ts(12)),
+                  _android ? s.audioWavImportAction : s.audioWavDecodeAction,
+                  style: ts(12),
+                ),
                 style: OutlinedButton.styleFrom(foregroundColor: C.indigo),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _busy ? null : _exportWav,
+                onPressed: st.busy ? null : _exportWav,
                 icon: const Icon(Icons.upload_rounded, size: 16),
                 label: Text(
-                    _android
-                        ? s.audioWavExportToDownloads
-                        : s.audioWavExportAction,
-                    style: ts(12)),
+                  _android
+                      ? s.audioWavExportToDownloads
+                      : s.audioWavExportAction,
+                  style: ts(12),
+                ),
                 style: OutlinedButton.styleFrom(foregroundColor: C.green),
               ),
             ),
@@ -875,9 +830,11 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_wavOut,
-                    style: ts(10, c: C.slate, h: 1.4)
-                        .copyWith(fontFamily: 'monospace')),
+                Text(
+                  _wavOut,
+                  style: ts(10, c: C.slate, h: 1.4)
+                      .copyWith(fontFamily: 'monospace'),
+                ),
                 if (_savedPath.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -885,7 +842,8 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                       OutlinedButton.icon(
                         onPressed: () async {
                           await Clipboard.setData(
-                              ClipboardData(text: _savedPath));
+                            ClipboardData(text: _savedPath),
+                          );
                           _toast(s.audioWavPathCopied, color: C.green);
                         },
                         icon: const Icon(Icons.copy_rounded, size: 14),
@@ -893,7 +851,9 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: C.slate,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4),
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           minimumSize: const Size(0, 30),
                         ),
                       ),
@@ -902,16 +862,21 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
               ],
             ),
           ),
-        SettingsHint(_android ? s.audioWavMobileHint : s.audioWavPickHint,
-            color: C.indigo),
-        SettingsHint(s.audioWiringHint, color: C.orange,
-            icon: Icons.cable_rounded),
+        SettingsHint(
+          _android ? s.audioWavMobileHint : s.audioWavPickHint,
+          color: C.indigo,
+        ),
+        SettingsHint(
+          s.audioWiringHint,
+          color: C.orange,
+          icon: Icons.cable_rounded,
+        ),
       ],
     );
   }
 
-  Widget _logCard(S s) {
-    final logs = audio.logs;
+  Widget _logCard(S s, AudioSettingsState st) {
+    final logs = st.logs;
     return SettingsSectionCard(
       title: s.tncLog,
       icon: Icons.receipt_long_rounded,
@@ -931,9 +896,8 @@ class _AudioSettingsPageState extends State<AudioSettingsPage> {
                     padding: const EdgeInsets.only(bottom: 3),
                     child: Text(
                       l,
-                      style: ts(10, c: C.slate, h: 1.35).copyWith(
-                        fontFamily: 'monospace',
-                      ),
+                      style: ts(10, c: C.slate, h: 1.35)
+                          .copyWith(fontFamily: 'monospace'),
                     ),
                   ),
               ],

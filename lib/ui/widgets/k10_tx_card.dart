@@ -2,54 +2,69 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../data/devices/k10/k10_aprs_cps.dart';
-import '../../model/device/k10_aprs_config.dart';
 import '../../data/devices/k10/k10_aprs_tx.dart';
-import '../scenes/devices/k10_usage_page.dart';
-import 'settings_widgets.dart';
 import '../../domain/device/k10_rf_blocker.dart';
 import '../../domain/device/k10_work_mode.dart';
 import '../../domain/repositories/k10_tx_repository.dart';
+import '../../model/device/k10_aprs_config.dart';
+import '../scenes/devices/k10_usage_page.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
+import 'k10_tx_view_model.dart';
+import 'settings_widgets.dart';
 
 String _rfBlockTextTop(S s, K10RfBlocker b) => switch (b) {
-  K10RfBlocker.mode => s.rfBlockMode,
-  K10RfBlocker.link => s.rfBlockLink,
-  K10RfBlocker.rfConsent => s.rfBlockConsent,
-  K10RfBlocker.noSnapshot => s.rfBlockNoSnapshot,
-  K10RfBlocker.firmware => s.rfBlockFirmware,
-  K10RfBlocker.stale => s.rfBlockStale,
-  K10RfBlocker.interval => s.rfBlockInterval,
-  K10RfBlocker.call => s.rfBlockCall,
-  K10RfBlocker.uncertain => s.rfBlockUncertain,
-};
+      K10RfBlocker.mode => s.rfBlockMode,
+      K10RfBlocker.link => s.rfBlockLink,
+      K10RfBlocker.rfConsent => s.rfBlockConsent,
+      K10RfBlocker.noSnapshot => s.rfBlockNoSnapshot,
+      K10RfBlocker.firmware => s.rfBlockFirmware,
+      K10RfBlocker.stale => s.rfBlockStale,
+      K10RfBlocker.interval => s.rfBlockInterval,
+      K10RfBlocker.call => s.rfBlockCall,
+      K10RfBlocker.uncertain => s.rfBlockUncertain,
+    };
 
-class K10TxCard extends StatefulWidget {
-  const K10TxCard({super.key});
+class K10TxCard extends StatelessWidget {
+  const K10TxCard({super.key, this.viewModel});
+
+  final K10TxViewModel? viewModel;
 
   @override
-  State<K10TxCard> createState() => _K10TxCardState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<K10TxViewModel>.value(
+        value: vm,
+        child: const _K10TxView(),
+      );
+    }
+    return ChangeNotifierProvider<K10TxViewModel>(
+      create: (ctx) => K10TxViewModel(repo: ctx.read<K10TxRepository>()),
+      child: const _K10TxView(),
+    );
+  }
 }
 
-class _K10TxCardState extends State<K10TxCard> {
-  K10AprsSnapshot? _snapshot;
-  String? _loadError;
-  bool _busy = false;
-  bool _feeding = false;
-  Timer? _intervalDebounce;
+class _K10TxView extends StatefulWidget {
+  const _K10TxView();
 
-  K10TxRepository get st => context.read<K10TxRepository>();
-  K10AprsCps get _cps => st.k10.aprsSettings;
-  bool get _connected => st.k10.connected;
+  @override
+  State<_K10TxView> createState() => _K10TxViewState();
+}
+
+class _K10TxViewState extends State<_K10TxView> {
+  Timer? _intervalDebounce;
+  late final K10TxViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_read());
+    _vm = context.read<K10TxViewModel>();
   }
 
   @override
@@ -58,123 +73,88 @@ class _K10TxCardState extends State<K10TxCard> {
     super.dispose();
   }
 
-  Future<void> _read() async {
-    if (!_connected) return;
-    try {
-      final cached = _cps.lastSnapshot;
-      final snapshot = cached != null && _cps.isCurrent(cached)
-          ? cached : await _cps.read();
-      if (!mounted) return;
-      setState(() {
-        _snapshot = snapshot;
-        _loadError = null;
-      });
-    } on K10AprsFailure catch (e) {
-      if (!mounted) return;
-      setState(() => _loadError = _failureText(S.of(context), e));
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loadError = S.of(context).k10AprsCommError);
-    }
-  }
-
-  bool get _canTransmit {
-    final snapshot = _snapshot;
-    return _connected &&
-        snapshot != null &&
-        snapshot.supportsTx &&
-        !_busy &&
-        !_cps.busy &&
-        !_cps.txUncertain &&
-        identical(snapshot, _cps.lastSnapshot) &&
-        _cps.isCurrent(snapshot);
-  }
-
-  String _failureText(S s, K10AprsFailure error) => switch (error) {
-    K10AprsFailure.disconnected => s.k10AprsConnect,
-    K10AprsFailure.busy => s.k10AprsWorking,
-    K10AprsFailure.timeout || K10AprsFailure.transport => s.k10AprsCommError,
-    K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
-    K10AprsFailure.protected => s.k10AprsProtected,
-    K10AprsFailure.empty => s.k10AprsEmpty,
-    K10AprsFailure.emptyChannel => s.k10ChannelEmpty,
-    K10AprsFailure.conflict => s.k10AprsConflict,
-    K10AprsFailure.uncertain => s.k10AprsUncertain,
-    K10AprsFailure.txRejected => s.k10TxRejected,
-    K10AprsFailure.txUncertain => s.k10TxUncertain,
-    K10AprsFailure.txCancelled => s.k10TxCancelled,
-    K10AprsFailure.txInvalid => s.k10TxInvalid,
-  };
+  String _failureText(S s, K10TxErrorCode error) => switch (error) {
+        K10TxErrorCode.disconnected => s.k10AprsConnect,
+        K10TxErrorCode.busy => s.k10AprsWorking,
+        K10TxErrorCode.timeout ||
+        K10TxErrorCode.transport =>
+          s.k10AprsCommError,
+        K10TxErrorCode.unsupported => s.k10AprsUnsupportedFirmware,
+        K10TxErrorCode.protected => s.k10AprsProtected,
+        K10TxErrorCode.empty => s.k10AprsEmpty,
+        K10TxErrorCode.emptyChannel => s.k10ChannelEmpty,
+        K10TxErrorCode.conflict => s.k10AprsConflict,
+        K10TxErrorCode.uncertain => s.k10AprsUncertain,
+        K10TxErrorCode.txRejected => s.k10TxRejected,
+        K10TxErrorCode.txUncertain => s.k10TxUncertain,
+        K10TxErrorCode.txCancelled => s.k10TxCancelled,
+        K10TxErrorCode.txInvalid => s.k10TxInvalid,
+      };
 
   void _show(String text, {Color? color}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(text),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: color ?? C.ink,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: color ?? C.ink,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
   }
 
-  Future<void> _run(Future<void> Function() action) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await action();
-    } on K10AprsFailure catch (e) {
-      if (mounted) _show(_failureText(S.of(context), e), color: C.red);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  void _withRfConsent(Future<void> Function() action) {
-    void start() => unawaited(action());
-    if (!st.ensureRfConsent(start)) return;
-    start();
-  }
-
-  Future<void> _setAutoBeacon(bool enabled) async {
-    if (!enabled) {
-      st.k10.stopAutoBeacon();
-      setState(() {});
-      return;
-    }
-    final snapshot = _snapshot;
-    if (!_canTransmit || snapshot == null || st.k10ScheduledByApp) return;
+  void _handleAutoBeaconOutcome(K10AutoBeaconOutcome outcome) {
+    if (!mounted) return;
     final s = S.of(context);
-    if (st.k10AutoFollow) {
-      if (!st.beaconEnabled) {
+    switch (outcome) {
+      case K10AutoBeaconOutcome.followNeedsApp:
         _show(s.k10TxFollowNeedsApp, color: C.orange);
-        return;
-      }
-      if (st.usingRf) {
+      case K10AutoBeaconOutcome.followUseIndependent:
         _show(s.k10TxFollowUseIndependent, color: C.orange);
-        return;
-      }
-    } else if (st.usingRf && st.rfBeaconEnabled) {
-      _show(s.k10TxDuplicateRf, color: C.orange);
-      return;
+      case K10AutoBeaconOutcome.duplicateRf:
+        _show(s.k10TxDuplicateRf, color: C.orange);
+      case K10AutoBeaconOutcome.nativeTimer:
+        _show(s.k10TxNativeTimer, color: C.orange);
+      case K10AutoBeaconOutcome.stopped:
+      case K10AutoBeaconOutcome.armed:
+      case K10AutoBeaconOutcome.awaitingConsent:
+      case K10AutoBeaconOutcome.ignored:
+        break;
     }
-    _withRfConsent(() async {
-      if (!mounted ||
-          !_canTransmit ||
-          _snapshot != snapshot ||
-          !st.canK10Transmit) {
-        return;
-      }
-      final ok = st.k10.armAutoBeacon(snapshot, DateTime.now());
-      if (!mounted) return;
-      setState(() {});
-      if (!ok) _show(S.of(context).k10TxNativeTimer, color: C.orange);
-    });
+  }
+
+  void _setAutoBeacon(bool enabled) {
+    final outcome = _vm.setAutoBeacon(
+      enabled,
+      onConsentOutcome: _handleAutoBeaconOutcome,
+    );
+    _handleAutoBeaconOutcome(outcome);
+  }
+
+  void _handleTransmitResult(K10TxTransmitResult res) {
+    if (!mounted) return;
+    final s = S.of(context);
+    switch (res.outcome) {
+      case K10TxTransmitOutcome.accepted:
+        _show(s.k10TxAccepted, color: C.green);
+      case K10TxTransmitOutcome.failure:
+        if (res.errorCode != null) {
+          _show(_failureText(s, res.errorCode!), color: C.red);
+        }
+      case K10TxTransmitOutcome.awaitingConsent:
+      case K10TxTransmitOutcome.ignored:
+        break;
+    }
   }
 
   Future<void> _sendPacket({(String, String)? message}) async {
-    final snapshot = _snapshot;
-    if (!_canTransmit || snapshot == null) return;
+    final st = _vm.state;
+    final config = _vm.snapshotConfig;
+    final token = _vm.snapshotToken;
+    if (!st.canTransmit || config == null) return;
     final s = S.of(context);
-    final lat = st.myLat, lng = st.myLng;
+    final lat = st.myLat;
+    final lng = st.myLng;
     if (message == null &&
         (!st.myPositionReportable || lat == null || lng == null)) {
       _show(s.k10AprsNoFix, color: C.orange);
@@ -183,10 +163,19 @@ class _K10TxCardState extends State<K10TxCard> {
     final K10AprsPacket packet;
     try {
       packet = message != null
-          ? K10AprsTx.message(snapshot.config, message.$1, message.$2,
-              messageId: Random.secure().nextInt(90000).toString().padLeft(5, '0'))
-          : K10AprsTx.beacon(snapshot.config, lat!, lng!,
-              ambiguity: st.beaconAmbiguity);
+          ? K10AprsTx.message(
+              config,
+              message.$1,
+              message.$2,
+              messageId:
+                  Random.secure().nextInt(90000).toString().padLeft(5, '0'),
+            )
+          : K10AprsTx.beacon(
+              config,
+              lat!,
+              lng!,
+              ambiguity: _vm.beaconAmbiguity,
+            );
     } on K10AprsInputError {
       _show(s.k10TxInvalid, color: C.orange);
       return;
@@ -211,45 +200,36 @@ class _K10TxCardState extends State<K10TxCard> {
         ],
       ),
     );
-    if (confirmed != true || !mounted || !_canTransmit || _snapshot != snapshot) {
+    if (confirmed != true || !mounted || !_vm.isActiveSnapshot(token)) {
       return;
     }
-    _withRfConsent(() => _transmit(snapshot, packet, isMessage: message != null));
-  }
-
-  Future<void> _transmit(
-    K10AprsSnapshot snapshot,
-    K10AprsPacket packet, {
-    required bool isMessage,
-  }) async {
-    final s = S.of(context);
-    if (!mounted || !_canTransmit || _snapshot != snapshot) return;
-    await _run(() async {
-      await _cps.scheduleTransmit(snapshot, packet.bytes,
-          priority: K10TxPriority.manual, key: packet.preview,
-          allowed: () => mounted && st.canK10Transmit && _snapshot == snapshot);
-      if (!mounted) return;
-      _show(s.k10TxAccepted, color: C.green);
-      st.noteK10Tx(packet.preview, kind: isMessage ? 'message' : 'position');
-    });
+    final res = await _vm.requestTransmit(
+      snapshotToken: token,
+      bytes: packet.bytes,
+      preview: packet.preview,
+      priority: K10TxPriority.manual,
+      isMessage: message != null,
+      onDelayedResult: _handleTransmitResult,
+    );
+    _handleTransmitResult(res);
   }
 
   Future<void> _feedPosition() async {
-    final snapshot = _snapshot;
     final s = S.of(context);
-    final lat = st.myLat, lng = st.myLng;
-    if (snapshot == null || lat == null || lng == null || !st.myPositionReportable) {
-      _show(s.k10AprsNoFix, color: C.orange);
-      return;
+    final res = await _vm.feedPosition();
+    if (!mounted) return;
+    switch (res.outcome) {
+      case K10TxFeedOutcome.synced:
+        _show(s.k10AprsPositionSynced, color: C.green);
+      case K10TxFeedOutcome.noFix:
+        _show(s.k10AprsNoFix, color: C.orange);
+      case K10TxFeedOutcome.failure:
+        if (res.errorCode != null) {
+          _show(_failureText(s, res.errorCode!), color: C.red);
+        }
+      case K10TxFeedOutcome.ignored:
+        break;
     }
-    setState(() => _feeding = true);
-    await _run(() async {
-      await _cps.syncPosition(
-          snapshot, K10AprsPhoneFix(lat, lng, st.myAlt));
-      if (!mounted) return;
-      _show(s.k10AprsPositionSynced, color: C.green);
-    });
-    if (mounted) setState(() => _feeding = false);
   }
 
   Future<void> _composeMessage() async {
@@ -257,7 +237,8 @@ class _K10TxCardState extends State<K10TxCard> {
     final message = await showDialog<(String, String)>(
       context: context,
       builder: (dialogContext) {
-        var recipient = '', text = '';
+        var recipient = '';
+        var text = '';
         return AlertDialog(
           title: Text(s.k10TxMessage),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -290,7 +271,7 @@ class _K10TxCardState extends State<K10TxCard> {
     if (mounted && message != null) await _sendPacket(message: message);
   }
 
-  Widget _intervalField(S s) {
+  Widget _intervalField(S s, K10TxState st) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -306,8 +287,7 @@ class _K10TxCardState extends State<K10TxCard> {
             _intervalDebounce?.cancel();
             _intervalDebounce = Timer(const Duration(milliseconds: 300), () {
               if (!mounted) return;
-              st.setK10AutoIntervalSec(n);
-              setState(() {});
+              _vm.setAutoIntervalSec(n);
             });
           },
           decoration: InputDecoration(
@@ -326,22 +306,11 @@ class _K10TxCardState extends State<K10TxCard> {
     );
   }
 
-  String _rfBlockText(S s, K10RfBlocker b) => switch (b) {
-    K10RfBlocker.mode => s.rfBlockMode,
-    K10RfBlocker.link => s.rfBlockLink,
-    K10RfBlocker.rfConsent => s.rfBlockConsent,
-    K10RfBlocker.noSnapshot => s.rfBlockNoSnapshot,
-    K10RfBlocker.firmware => s.rfBlockFirmware,
-    K10RfBlocker.stale => s.rfBlockStale,
-    K10RfBlocker.interval => s.rfBlockInterval,
-    K10RfBlocker.call => s.rfBlockCall,
-    K10RfBlocker.uncertain => s.rfBlockUncertain,
-  };
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    if (!_connected) {
+    final st = context.watch<K10TxViewModel>().state;
+    if (!st.connected) {
       return SettingsSectionCard(
         title: s.k10TxTitle,
         icon: Icons.cell_tower_rounded,
@@ -349,31 +318,34 @@ class _K10TxCardState extends State<K10TxCard> {
         children: [SettingsHint(s.k10AprsConnect)],
       );
     }
-    final snapshot = _snapshot;
-    final link = st.k10;
-    final nativeInterval = snapshot?.config.value(K10AprsField.interval);
-    final failure = _cps.txUncertain
-        ? K10AprsFailure.txUncertain
-        : link.autoBeaconFailure;
+    final loadErrorText = st.loadErrorUnexpected
+        ? s.k10AprsCommError
+        : (st.loadError == null ? null : _failureText(s, st.loadError!));
+    final failure = st.visibleFailure;
     return SettingsSectionCard(
       title: s.k10TxTitle,
       icon: Icons.cell_tower_rounded,
       color: C.orange,
       children: [
-        if (_loadError != null)
-          SettingsHint(_loadError!, color: C.red)
-        else if (snapshot == null)
+        if (loadErrorText != null)
+          SettingsHint(loadErrorText, color: C.red)
+        else if (!st.hasSnapshot)
           SettingsHint(s.k10AprsWorking)
         else ...[
           SettingsHint(s.k10TxHint),
-          SettingsHint(st.k10ScheduledByApp
-              ? 'K10 TNC: App message/position routing; independent beacon disabled.'
-              : 'K10 APRS: stock 0x02DD with FCS; device acceptance is not RF delivery.',
-              color: C.slate),
-          if (!identical(snapshot, _cps.lastSnapshot))
-            SettingsActionButton(label: s.k10AprsRead, icon: Icons.refresh,
-                onPressed: _cps.busy ? null : _read),
-          if (nativeInterval != '0')
+          SettingsHint(
+            st.k10ScheduledByApp
+                ? 'K10 TNC: App message/position routing; independent beacon disabled.'
+                : 'K10 APRS: stock 0x02DD with FCS; device acceptance is not RF delivery.',
+            color: C.slate,
+          ),
+          if (!st.isSnapshotLatest)
+            SettingsActionButton(
+              label: s.k10AprsRead,
+              icon: Icons.refresh,
+              onPressed: st.cpsBusy ? null : () => unawaited(_vm.read()),
+            ),
+          if (st.nativeInterval != '0')
             SettingsHint(s.k10TxNativeTimer, color: C.orange),
           if (failure != null)
             SettingsHint(_failureText(s, failure), color: C.orange),
@@ -383,24 +355,23 @@ class _K10TxCardState extends State<K10TxCard> {
             options: const [true, false],
             labelOf: (v) =>
                 v ? s.k10TxScheduleFollow : s.k10TxScheduleIndependent,
-            onChanged: (v) {
-              st.setK10AutoFollow(v);
-              setState(() {});
-            },
+            onChanged: _vm.setAutoFollow,
           ),
           if (st.k10AutoFollow)
             SettingsHint(s.k10TxFollowHint)
           else ...[
-            _intervalField(s),
+            _intervalField(s, st),
             SettingsHint(s.k10TxIndependentHint),
           ],
           if (st.usingRf && st.rfBeaconEnabled)
             SettingsHint(s.k10TxDuplicateRf, color: C.orange),
           SettingsSwitch(
             s.k10TxAuto,
-            value: link.autoBeaconEnabled,
-            enabled: link.autoBeaconEnabled ||
-                (_canTransmit && nativeInterval == '0' && !st.k10ScheduledByApp),
+            value: st.autoBeaconEnabled,
+            enabled: st.autoBeaconEnabled ||
+                (st.canTransmit &&
+                    st.nativeInterval == '0' &&
+                    !st.k10ScheduledByApp),
             onChanged: _setAutoBeacon,
             color: C.orange,
           ),
@@ -411,21 +382,24 @@ class _K10TxCardState extends State<K10TxCard> {
             SettingsActionButton(
               label: s.sendBeacon,
               icon: Icons.my_location_rounded,
-              onPressed: _canTransmit ? _sendPacket : null,
+              onPressed: st.canTransmit ? () => unawaited(_sendPacket()) : null,
             ),
             const SizedBox(height: 8),
             SettingsActionButton(
               label: s.message,
               icon: Icons.sms_outlined,
               kind: SettingsActionKind.secondary,
-              onPressed: _canTransmit ? _composeMessage : null,
+              onPressed:
+                  st.canTransmit ? () => unawaited(_composeMessage()) : null,
             ),
             const SizedBox(height: 8),
             SettingsActionButton(
               label: s.k10AprsSyncPosition,
               icon: Icons.place_rounded,
               kind: SettingsActionKind.secondary,
-              onPressed: _canTransmit && !_feeding ? _feedPosition : null,
+              onPressed: st.canTransmit && !st.feeding
+                  ? () => unawaited(_feedPosition())
+                  : null,
             ),
           ]),
         ),
@@ -434,123 +408,185 @@ class _K10TxCardState extends State<K10TxCard> {
   }
 }
 
-class K10InteropCard extends StatefulWidget {
-  const K10InteropCard({super.key});
+class K10InteropCard extends StatelessWidget {
+  const K10InteropCard({super.key, this.viewModel});
+
+  final K10InteropViewModel? viewModel;
 
   @override
-  State<K10InteropCard> createState() => _K10InteropCardState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<K10InteropViewModel>.value(
+        value: vm,
+        child: const _K10InteropView(),
+      );
+    }
+    return ChangeNotifierProvider<K10InteropViewModel>(
+      create: (ctx) => K10InteropViewModel(repo: ctx.read<K10TxRepository>()),
+      child: const _K10InteropView(),
+    );
+  }
 }
 
-class _K10InteropCardState extends State<K10InteropCard> {
-  K10TxRepository get st => context.read<K10TxRepository>();
-  K10WorkMode? _choice;
-  bool _reading = false;
+class _K10InteropView extends StatefulWidget {
+  const _K10InteropView();
+
+  @override
+  State<_K10InteropView> createState() => _K10InteropViewState();
+}
+
+class _K10InteropViewState extends State<_K10InteropView> {
+  late final K10InteropViewModel _vm;
+
+  @override
+  void initState() {
+    super.initState();
+    _vm = context.read<K10InteropViewModel>();
+  }
 
   bool get _zh => Localizations.localeOf(context).languageCode == 'zh';
+
   String _modeLabel(K10WorkMode mode) => switch (mode) {
-    K10WorkMode.custom => _zh ? '自定义模式' : 'Custom',
-    K10WorkMode.radio => _zh ? '电台原生模式' : 'Radio native',
-    K10WorkMode.bluetoothTnc => _zh ? '蓝牙 TNC（实验）' : 'Bluetooth TNC (experimental)',
-    K10WorkMode.offlineDigi => _zh ? '离线数字中继' : 'Offline digipeater',
-    K10WorkMode.offlineAck => _zh ? '离线短信 ACK' : 'Offline message ACK',
-    K10WorkMode.receiveGate => _zh ? '单向 iGate' : 'Receive-only iGate',
-    K10WorkMode.twoWayGate => _zh ? '双向 iGate' : 'Two-way iGate',
-  };
+        K10WorkMode.custom => _zh ? '自定义模式' : 'Custom',
+        K10WorkMode.radio => _zh ? '电台原生模式' : 'Radio native',
+        K10WorkMode.bluetoothTnc =>
+          _zh ? '蓝牙 TNC（实验）' : 'Bluetooth TNC (experimental)',
+        K10WorkMode.offlineDigi => _zh ? '离线数字中继' : 'Offline digipeater',
+        K10WorkMode.offlineAck => _zh ? '离线短信 ACK' : 'Offline message ACK',
+        K10WorkMode.receiveGate => _zh ? '单向 iGate' : 'Receive-only iGate',
+        K10WorkMode.twoWayGate => _zh ? '双向 iGate' : 'Two-way iGate',
+      };
 
   Future<void> _readForPreset() async {
-    setState(() => _reading = true);
-    try {
-      await st.k10.aprsSettings.read();
-      st.reloadUi();
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$error')));
-    } finally {
-      if (mounted) setState(() => _reading = false);
+    final err = await _vm.readForPreset();
+    if (err != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err)),
+      );
     }
   }
 
   Future<void> _applyPreset(K10WorkMode mode) async {
     final s = S.of(context);
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(_modeLabel(mode)),
-      content: Text(_zh
-          ? '将设置 App 对应工作模式，关闭自动信标并取消旧等待任务。不会写入电台配置、自动联网或立即发射；启用转发仍需授权。'
-          : 'Apply App settings, stop automatic beacons and cancel old jobs. No radio writes, automatic network connection or immediate RF TX. Required consent still applies.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.confirm)),
-      ],
-    ));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_modeLabel(mode)),
+        content: Text(
+          _zh
+              ? '将设置 App 对应工作模式，关闭自动信标并取消旧等待任务。不会写入电台配置、自动联网或立即发射；启用转发仍需授权。'
+              : 'Apply App settings, stop automatic beacons and cancel old jobs. No radio writes, automatic network connection or immediate RF TX. Required consent still applies.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.confirm),
+          ),
+        ],
+      ),
+    );
     if (!mounted || ok != true) return;
-    final applied = st.applyK10WorkMode(mode);
-    setState(() { if (applied) _choice = null; });
-    if (!applied && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_zh ? '请完成条件检查或授权后再次应用。' : 'Complete checks or consent, then apply again.')));
+    final applied = _vm.applyWorkMode(mode);
+    if (!applied && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _zh
+                ? '请完成条件检查或授权后再次应用。'
+                : 'Complete checks or consent, then apply again.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final snapshot = st.k10.aprsSettings.lastSnapshot;
-    final interval = snapshot?.config.value(K10AprsField.interval);
-    final mode = _choice ?? st.k10WorkMode;
-    final blockers = st.k10PresetBlockers(mode);
+    final st = context.watch<K10InteropViewModel>().state;
+    final mode = st.effectiveMode;
+    final blockers = st.presetBlockers;
     return SettingsSectionCard(
       title: s.k10InteropTitle,
       icon: Icons.sync_alt_rounded,
       color: C.blue,
       children: [
-        SettingsChoice<K10WorkMode>(_zh ? '工作模式预设' : 'Work mode preset',
-            value: mode, options: K10WorkMode.values, labelOf: _modeLabel,
-            onChanged: (v) => setState(() => _choice = v)),
-        SettingsHint('${_zh ? '当前模式' : 'Active mode'}: ${_modeLabel(st.k10WorkMode)}'),
-        if (blockers.isNotEmpty)
-          SettingsHint(blockers.map((blocker) => k10BlockerLabel(s, blocker)).join(' · '),
-              color: C.orange),
-        if (mode == K10WorkMode.receiveGate || mode == K10WorkMode.twoWayGate)
-          SettingsHint(st.igateActive ? 'APRS-IS: verified / active' :
-              'APRS-IS: connect and verify separately'),
-        if (mode == K10WorkMode.offlineDigi)
-          SettingsHint(_zh ? '发送台路径 WIDE1-1；中继台建议 300ms 前导。关闭不需要的互联网链路。' : 'Use WIDE1-1 on the sender; 300 ms preamble. Disable unused Internet links.'),
-        SettingsActionButton(label: s.k10AprsRead, icon: Icons.refresh,
-            onPressed: _reading || st.k10.aprsSettings.busy ? null : _readForPreset),
-        SettingsActionButton(label: _zh ? '应用工作模式' : 'Apply work mode',
-            icon: Icons.check_circle_outline,
-            onPressed: blockers.isEmpty && !_reading ? () => _applyPreset(mode) : null),
-        if (mode == K10WorkMode.custom) SettingsChoice<String>(
-          s.k10InteropMode,
-          value: st.k10Mode,
-          options: const ['radio', 'app'],
-          labelOf: (v) => v == 'app' ? s.k10ModeApp : s.k10ModeRadio,
-          onChanged: (v) {
-            st.setK10Mode(v);
-            setState(() {});
-          },
+        SettingsChoice<K10WorkMode>(
+          _zh ? '工作模式预设' : 'Work mode preset',
+          value: mode,
+          options: K10WorkMode.values,
+          labelOf: _modeLabel,
+          onChanged: _vm.selectMode,
         ),
+        SettingsHint(
+          '${_zh ? '当前模式' : 'Active mode'}: ${_modeLabel(st.k10WorkMode)}',
+        ),
+        if (blockers.isNotEmpty)
+          SettingsHint(
+            blockers.map((blocker) => k10BlockerLabel(s, blocker)).join(' · '),
+            color: C.orange,
+          ),
+        if (mode == K10WorkMode.receiveGate || mode == K10WorkMode.twoWayGate)
+          SettingsHint(
+            st.igateActive
+                ? 'APRS-IS: verified / active'
+                : 'APRS-IS: connect and verify separately',
+          ),
+        if (mode == K10WorkMode.offlineDigi)
+          SettingsHint(
+            _zh
+                ? '发送台路径 WIDE1-1；中继台建议 300ms 前导。关闭不需要的互联网链路。'
+                : 'Use WIDE1-1 on the sender; 300 ms preamble. Disable unused Internet links.',
+          ),
+        SettingsActionButton(
+          label: s.k10AprsRead,
+          icon: Icons.refresh,
+          onPressed: st.reading || st.cpsBusy ? null : _readForPreset,
+        ),
+        SettingsActionButton(
+          label: _zh ? '应用工作模式' : 'Apply work mode',
+          icon: Icons.check_circle_outline,
+          onPressed: blockers.isEmpty && !st.reading
+              ? () => unawaited(_applyPreset(mode))
+              : null,
+        ),
+        if (mode == K10WorkMode.custom)
+          SettingsChoice<String>(
+            s.k10InteropMode,
+            value: st.k10Mode,
+            options: const ['radio', 'app'],
+            labelOf: (v) => v == 'app' ? s.k10ModeApp : s.k10ModeRadio,
+            onChanged: _vm.setK10Mode,
+          ),
         if (st.k10Mode == 'radio') ...[
           SettingsSwitch(
             s.k10AutoFeed,
             value: st.k10AutoFeed,
-            onChanged: st.setK10AutoFeed,
+            onChanged: _vm.setK10AutoFeed,
             color: C.blue,
           ),
           SettingsHint(s.k10AutoFeedHint),
-          if (interval != null)
-            SettingsRow2(s.k10AprsInterval, '$interval s'),
+          if (st.snapshotInterval != null)
+            SettingsRow2(s.k10AprsInterval, '${st.snapshotInterval} s'),
         ] else ...[
           SettingsHint(s.k10AppModeHint),
           SettingsHint(s.rfK10Hint),
-          SettingsSwitch(s.rfK10Arm, value: st.k10ForwardArmed,
-              enabled: st.k10ForwardArmed ||
-                  (st.k10.connected && st.k10Mode == 'app'),
-              onChanged: st.armK10Forwarding, color: C.blue),
+          SettingsSwitch(
+            s.rfK10Arm,
+            value: st.k10ForwardArmed,
+            enabled:
+                st.k10ForwardArmed || (st.connected && st.k10Mode == 'app'),
+            onChanged: _vm.armK10Forwarding,
+            color: C.blue,
+          ),
           if (st.k10Mode == 'app')
             Builder(builder: (context) {
-              final pre = int.tryParse(st.k10.aprsSettings.lastSnapshot?.config
-                          .value(K10AprsField.preamble) ??
-                      '') ??
-                  0;
+              final pre = st.preambleMs;
               return SettingsHint(
                 pre < 300 || pre > 1000
                     ? '电台前导 $pre ms（发射允许 100–1000 ms，建议初测 300 ms）；请到「电台 APRS 设置」调整。'

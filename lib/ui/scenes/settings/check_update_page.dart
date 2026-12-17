@@ -2,46 +2,28 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../../../data/network/pinned_http.dart';
 import '../../../data/platform/device_abi.dart';
-import '../backup/backup_page.dart';
+import '../../../data/platform/update_downloader.dart';
+import '../../../data/platform/update_installer.dart';
 import '../../../domain/repositories/log_repository.dart';
 import '../../../domain/services/update_downloader_host.dart';
 import '../../../domain/system/update_service.dart';
 import '../../../model/app_info.dart';
-import '../../../model/log_entry.dart';
-import '../../../data/network/pinned_http.dart';
-import '../../theme/theme.dart';
-
-
-
-import '../../../utils/update_notes.dart';
-import '../../../model/update_packages.dart';
-import '../../widgets/settings_widgets.dart';
-import '../../../utils/version_compare.dart';
-import '../../widgets/common_widgets.dart';
-import '../../widgets/app_surface.dart';
 import '../../../model/update_channel.dart';
-import '../../../data/platform/update_downloader.dart';
-import '../../../data/platform/update_installer.dart';
-
-class _Pkg {
-  final String name;
-  final int size;
-  final String? path;
-
-  const _Pkg(this.name, this.size, [this.path]);
-
-  String get tag {
-    final m = RegExp(r'[Vv]?(\d[\d._a-z]*)').firstMatch(name);
-    return m?.group(1) ?? '';
-  }
-}
+import '../../../model/update_packages.dart';
+import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import '../backup/backup_page.dart';
+import 'check_update_view_model.dart';
 
 class _ReleaseInfo {
   final String tagName;
@@ -58,6 +40,14 @@ class _ReleaseInfo {
     required this.assets,
   });
 
+  factory _ReleaseInfo.fromItem(UpdateReleaseItem item) => _ReleaseInfo(
+        tagName: item.tagName,
+        name: item.name,
+        body: item.body,
+        prerelease: item.prerelease,
+        assets: item.assets,
+      );
+
   Map<String, dynamic>? assetFor(bool isWindows) {
     if (isWindows) {
       const exts = ['.exe', '.zip', '.msi'];
@@ -70,11 +60,6 @@ class _ReleaseInfo {
       return null;
     }
     return pickUpdateAssetFor(assets, deviceAbi());
-  }
-  String assetNameFor(bool isWindows) {
-    final a = assetFor(isWindows);
-    if (a != null) return (a['name'] ?? '').toString();
-    return isWindows ? 'Windows 安装包' : 'APK 安装包';
   }
 
   int assetSizeFor(bool isWindows) {
@@ -156,186 +141,12 @@ class _CollapsibleNotesState extends State<_CollapsibleNotes> {
   }
 }
 
-class CheckUpdatePage extends StatefulWidget {
-  const CheckUpdatePage({super.key});
-  @override
-  State<CheckUpdatePage> createState() => _CheckUpdatePageState();
-}
+class CheckUpdatePage extends StatelessWidget {
+  final CheckUpdateViewModel? viewModel;
 
-class _CheckUpdatePageState extends State<CheckUpdatePage>
-    with SingleTickerProviderStateMixin {
-  static const _repoOwner = 'DarionDong';
-  static const _repoName = 'APRSLocus';
+  const CheckUpdatePage({super.key, this.viewModel});
 
-  late final AnimationController _sheen;
-
-  late final UpdateService _service;
-  late final LogRepository _logs;
-  late final UpdateDownloaderHost _downloadHost;
-
-  String get _apiBase => _service.updateChannelBase;
-
-  bool _checking = false;
-  bool _hasError = false;
-  String _errorMsg = '';
-  _ReleaseInfo? _latest;
-  List<_ReleaseInfo> _allReleases = [];
-  bool _isNewer = false;
-  bool _latestHasAsset = false;
-  bool _moreOpen = false;
-
-  final _dl = UpdateDownloader.instance;
-
-  String? get _downloadingTag => _dl.running ? _dl.tag : null;
-  double get _progress => _dl.progress;
-  String get _dlStatus => _dl.statusText;
-  bool get _dlError => _dl.error != null;
-
-  _Pkg? _pkg;
-
-  int _doneSeqSeen = 0;
-
-  List<_Pkg> _localPackages = [];
-
-  String? get _downloadedTag => _pkg?.tag;
-
-  String? _sig;
-
-  String? _sigFor;
-
-  static bool _sameVersion(String? a, String? b) {
-    if (a == null || b == null) return false;
-    String norm(String s) => s.trim().replaceAll(RegExp('^[vV]'), '');
-    final na = norm(a);
-    return na.isNotEmpty && na == norm(b);
-  }
-
-  bool get _alreadyDownloadedLatest =>
-      _pkg != null &&
-      _downloadingTag == null &&
-      _sameVersion(_downloadedTag, _latest?.tagName);
-
-  @override
-  void initState() {
-    super.initState();
-    _service = context.read<UpdateService>();
-    _logs = context.read<LogRepository>();
-    _downloadHost = context.read<UpdateDownloaderHost>();
-    _sheen = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2600),
-    )..repeat();
-    _check();
-    unawaited(_scanPackages());
-    unawaited(_service.refreshUpdateChannels());
-    _dl.bind(_downloadHost);
-    _doneSeqSeen = _dl.doneSeq;
-    _dl.addListener(_onDownloadTick);
-    if (_dl.doneTag != null) _dl.clearDoneNotice();
-  }
-
-  @override
-  void dispose() {
-    _dl.removeListener(_onDownloadTick);
-    _sheen.dispose();
-    super.dispose();
-  }
-
-  void _onDownloadTick() {
-    if (!mounted) return;
-    final done = _dl.doneSeq;
-    if (done != _doneSeqSeen) {
-      _doneSeqSeen = done;
-      unawaited(_afterDownload());
-      return;
-    }
-    setState(() {});
-  }
-
-  Future<void> _afterDownload() async {
-    await _scanPackages();
-    if (!mounted) return;
-    final p = _pkg;
-    if (p == null) return;
-    if (defaultTargetPlatform == TargetPlatform.windows) {
-      _showWinDialog(p);
-    } else {
-      _showInstallDialog(p);
-    }
-  }
-
-  Future<void> _scanPackages() async {
-    final list = <_Pkg>[];
-    try {
-      if (UpdateInstaller.isAndroid) {
-        for (final r in await UpdateInstaller.packages()) {
-          list.add(_Pkg(r.key, r.value));
-        }
-        final p = _service.updatePkgPath;
-        if (p.isNotEmpty) {
-          final f = File(p);
-          if (f.existsSync() &&
-              !list.any((x) => x.name == f.uri.pathSegments.last)) {
-            list.add(_Pkg(f.uri.pathSegments.last, f.lengthSync(), p));
-          }
-        }
-      } else {
-        final dir = await _downloadDir();
-        for (final f in dir.listSync().whereType<File>()) {
-          final n = f.uri.pathSegments.last;
-          if (n.toLowerCase().endsWith('.exe') && n.startsWith('APRSLocus')) {
-            list.add(_Pkg(n, f.lengthSync(), f.path));
-          }
-        }
-      }
-    } catch (_) {}
-    list.sort((a, b) {
-      if (a.tag.isEmpty && b.tag.isEmpty) return b.name.compareTo(a.name);
-      if (a.tag.isEmpty) return 1;
-      if (b.tag.isEmpty) return -1;
-      return compareVersions(b.tag, a.tag);
-    });
-    _localPackages = list;
-    _pkg = list.isEmpty ? null : list.first;
-    if (mounted) setState(() {});
-    unawaited(_checkSignature());
-  }
-
-  Future<void> _checkSignature() async {
-    final p = _pkg;
-    if (p == null || !UpdateInstaller.isAndroid) {
-      if (mounted && _sig != null) setState(() => _sig = null);
-      return;
-    }
-    if (_sigFor == p.name && _sig != null && _sig != 'checking') return;
-    final name = p.name;
-    _sigFor = name;
-    if (mounted) setState(() => _sig = 'checking');
-    final path = p.path;
-    String state;
-    if (path != null && path.isNotEmpty) {
-      state = switch (await UpdateInstaller.verify(path)) {
-        ApkTrust.ok => 'ok',
-        ApkTrust.mismatch => 'mismatch',
-        ApkTrust.unknown || ApkTrust.skip => 'unreadable',
-      };
-    } else {
-      state = switch (await UpdateInstaller.verifyDownloads(name)) {
-        'ok' => 'ok',
-        'sig-mismatch' => 'mismatch',
-        _ => 'unreadable',
-      };
-    }
-    _logs.logLine(
-      state == 'ok' ? LogLevel.info : LogLevel.warn,
-      '更新校验',
-      state == 'ok' ? '签名与本机一致' : '签名没对上：$state',
-    );
-    if (!mounted || _pkg?.name != name) return;
-    setState(() => _sig = state);
-  }
-
-  Future<Directory> _downloadDir() async {
+  static Future<Directory> _downloadDir() async {
     if (defaultTargetPlatform == TargetPlatform.windows) {
       final docs = await getDownloadsDirectory();
       if (docs != null) return docs;
@@ -346,9 +157,189 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     return Directory('${tmp.path}/update_dl');
   }
 
-  void _switchChannel() {
-    final st = _service;
-    final channels = st.updateChannels.channels;
+  static Future<({int statusCode, String body})> _fetchReleases(
+    String url,
+  ) async {
+    final client = HttpClient(context: pinnedContextFor(url))
+      ..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final req = await client
+          .getUrl(Uri.parse(url))
+          .timeout(const Duration(seconds: 20));
+      req.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      req.headers.set(
+        HttpHeaders.userAgentHeader,
+        'APRSlocus/${AppInfo.version}',
+      );
+      final resp = await req.close().timeout(const Duration(seconds: 20));
+      final body = await resp.transform(utf8.decoder).join();
+      return (statusCode: resp.statusCode, body: body);
+    } finally {
+      client.close();
+    }
+  }
+
+  static Future<List<UpdatePkgItem>> _scanPackages(
+    String savedPkgPath,
+  ) async {
+    final list = <UpdatePkgItem>[];
+    try {
+      if (UpdateInstaller.isAndroid) {
+        for (final r in await UpdateInstaller.packages()) {
+          list.add(UpdatePkgItem(r.key, r.value));
+        }
+        if (savedPkgPath.isNotEmpty) {
+          final f = File(savedPkgPath);
+          if (f.existsSync() &&
+              !list.any((x) => x.name == f.uri.pathSegments.last)) {
+            list.add(
+              UpdatePkgItem(f.uri.pathSegments.last, f.lengthSync(), savedPkgPath),
+            );
+          }
+        }
+      } else {
+        final dir = await _downloadDir();
+        for (final f in dir.listSync().whereType<File>()) {
+          final n = f.uri.pathSegments.last;
+          if (n.toLowerCase().endsWith('.exe') && n.startsWith('APRSLocus')) {
+            list.add(UpdatePkgItem(n, f.lengthSync(), f.path));
+          }
+        }
+      }
+    } catch (_) {
+      return list;
+    }
+    return list;
+  }
+
+  static Future<String> _verifySignature(UpdatePkgItem p) async {
+    if (!UpdateInstaller.isAndroid) return 'unreadable';
+    final path = p.path;
+    if (path != null && path.isNotEmpty) {
+      return switch (await UpdateInstaller.verify(path)) {
+        ApkTrust.ok => 'ok',
+        ApkTrust.mismatch => 'mismatch',
+        ApkTrust.unknown || ApkTrust.skip => 'unreadable',
+      };
+    }
+    return switch (await UpdateInstaller.verifyDownloads(p.name)) {
+      'ok' => 'ok',
+      'sig-mismatch' => 'mismatch',
+      _ => 'unreadable',
+    };
+  }
+
+  static Future<void> _removePackage(UpdatePkgItem p) async {
+    if (UpdateInstaller.isAndroid) {
+      await UpdateInstaller.remove(p.name);
+    }
+    final path = p.path;
+    if (path != null) {
+      try {
+        final f = File(path);
+        if (f.existsSync()) f.deleteSync();
+      } catch (_) {
+        return;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<CheckUpdateViewModel>.value(
+        value: vm,
+        child: const _CheckUpdateView(),
+      );
+    }
+    final dl = UpdateDownloader.instance;
+    return ChangeNotifierProvider<CheckUpdateViewModel>(
+      create: (ctx) => CheckUpdateViewModel(
+        service: ctx.read<UpdateService>(),
+        logs: ctx.read<LogRepository>(),
+        downloadHost: ctx.read<UpdateDownloaderHost>(),
+        fetchReleases: _fetchReleases,
+        scanPackages: _scanPackages,
+        verifySignature: _verifySignature,
+        downloadListenable: dl,
+        readDownload: () => UpdateDownloadSnapshot(
+          running: dl.running,
+          tag: dl.tag,
+          progress: dl.progress,
+          statusText: dl.statusText,
+          error: dl.error,
+          doneSeq: dl.doneSeq,
+          doneTag: dl.doneTag,
+        ),
+        bindDownloadHost: dl.bind,
+        startDownload: ({
+          required url,
+          required fileName,
+          required versionTag,
+          required notes,
+        }) =>
+            dl.start(
+              url: url,
+              fileName: fileName,
+              versionTag: versionTag,
+              dirProvider: _downloadDir,
+              notes: notes,
+            ),
+        cancelDownload: dl.cancel,
+        clearDoneNotice: dl.clearDoneNotice,
+        removePackage: _removePackage,
+      ),
+      child: const _CheckUpdateView(),
+    );
+  }
+}
+
+class _CheckUpdateView extends StatefulWidget {
+  const _CheckUpdateView();
+
+  @override
+  State<_CheckUpdateView> createState() => _CheckUpdateViewState();
+}
+
+class _CheckUpdateViewState extends State<_CheckUpdateView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _sheen;
+  late final CheckUpdateViewModel _vm;
+
+  @override
+  void initState() {
+    super.initState();
+    _vm = context.read<CheckUpdateViewModel>();
+    _vm.onDownloadCompleted = _onDownloadCompleted;
+    _sheen = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    if (_vm.onDownloadCompleted == _onDownloadCompleted) {
+      _vm.onDownloadCompleted = null;
+    }
+    _sheen.dispose();
+    super.dispose();
+  }
+
+  void _onDownloadCompleted() {
+    if (!mounted) return;
+    final p = _vm.state.pkg;
+    if (p == null) return;
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      _showWinDialog(p);
+    } else {
+      _showInstallDialog(p);
+    }
+  }
+
+  void _switchChannel(CheckUpdateViewModel vm, CheckUpdateState st) {
+    final channels = st.channels;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -358,7 +349,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
         child: Container(
           decoration: BoxDecoration(
             color: C.sheetFill,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.all(20),
           child: SafeArea(
@@ -378,9 +369,8 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       _channelSub(channels[i]),
                       st.updateChannelId == channels[i].id,
                       () {
-                        st.setUpdateChannel(channels[i].id);
                         Navigator.pop(context);
-                        _check();
+                        vm.setUpdateChannel(channels[i].id);
                       },
                     ),
                   ],
@@ -459,111 +449,14 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  Future<void> _check() async {
-    setState(() {
-      _checking = true;
-      _hasError = false;
-      _errorMsg = '';
-    });
-    try {
-      final url = '$_apiBase/$_repoOwner/$_repoName/releases';
-      final client = HttpClient(context: pinnedContextFor(url))
-        ..connectionTimeout = const Duration(seconds: 15);
-      final req = await client
-          .getUrl(Uri.parse(url))
-          .timeout(const Duration(seconds: 20));
-      req.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      req.headers.set(
-        HttpHeaders.userAgentHeader,
-        'APRSlocus/${AppInfo.version}',
-      );
-      final resp = await req.close().timeout(const Duration(seconds: 20));
-      final body = await resp.transform(utf8.decoder).join();
-      client.close();
-
-      if (resp.statusCode != 200) {
-        throw Exception(S.of(context).serverReturned(resp.statusCode));
-      }
-
-      final data = jsonDecode(body);
-      if (data is! List) throw Exception(S.of(context).invalidResponseData);
-
-      List<_ReleaseInfo> releases = [];
-      for (final r in data) {
-        if (r is! Map) continue;
-        final tag = (r['tag_name'] ?? '').toString().replaceFirst(
-          RegExp(r'^[Vv]'),
-          '',
-        );
-        releases.add(
-          _ReleaseInfo(
-            tagName: tag,
-            name: (r['name'] ?? (r['tag_name'] ?? '')).toString(),
-            body: (r['body'] ?? '').toString(),
-            prerelease: r['prerelease'] == true,
-            assets: (r['assets'] as List? ?? [])
-                .whereType<Map>()
-                .cast<Map<String, dynamic>>()
-                .toList(),
-          ),
-        );
-      }
-      if (releases.isEmpty) throw Exception(S.of(context).noVersionsFound);
-
-      final formal = releases.where((r) => !r.prerelease).toList();
-      final pool = formal.isNotEmpty ? formal : releases;
-      pool.sort((a, b) => _cmpVersion(b.tagName, a.tagName));
-
-      _latest = pool.first;
-      _allReleases = List.of(pool);
-      _isNewer = _cmpVersion(_latest!.tagName, AppInfo.version) > 0;
-      final isWin = defaultTargetPlatform == TargetPlatform.windows;
-      _latestHasAsset = _latest!.assetUrlFor(isWin) != null;
-
-      setState(() {
-        _checking = false;
-      });
-    } catch (e) {
-      setState(() {
-        _checking = false;
-        _hasError = true;
-        _errorMsg = e.toString().replaceFirst('Exception: ', '');
-      });
-    }
-  }
-
-  int _cmpVersion(String a, String b) {
-    final sa = a.replaceAll(RegExp('^v'), '').split(RegExp(r'[._-]'));
-    final sb = b.replaceAll(RegExp('^v'), '').split(RegExp(r'[._-]'));
-    const letters = 'abcdefghijklmnopqrstuvwxyz';
-    final len = sa.length > sb.length ? sa.length : sb.length;
-    for (var i = 0; i < len; i++) {
-      final hasA = i < sa.length;
-      final hasB = i < sb.length;
-      if (!hasA && hasB) return -1;
-      if (hasA && !hasB) return 1;
-      final x = sa[i];
-      final y = sb[i];
-      final xv = int.tryParse(x);
-      final yv = int.tryParse(y);
-      if (xv != null && yv != null) {
-        if (xv != yv) return xv - yv;
-      } else if (xv != null && yv == null) {
-        return 1;
-      } else if (xv == null && yv != null) {
-        return -1;
-      } else {
-        final xl = x.isNotEmpty ? letters.indexOf(x[0]) : -1;
-        final yl = y.isNotEmpty ? letters.indexOf(y[0]) : -1;
-        if (xl != yl) return xl - yl;
-      }
-    }
-    return 0;
-  }
-
-  Future<void> _download([_ReleaseInfo? target]) async {
-    final rel = target ?? _latest;
-    if (rel == null) return;
+  Future<void> _download(
+    CheckUpdateViewModel vm,
+    CheckUpdateState st, [
+    UpdateReleaseItem? target,
+  ]) async {
+    final relItem = target ?? st.latest;
+    if (relItem == null) return;
+    final rel = _ReleaseInfo.fromItem(relItem);
     final isWin = defaultTargetPlatform == TargetPlatform.windows;
     final url = rel.assetUrlFor(isWin);
     if (url == null) {
@@ -572,24 +465,19 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       );
       return;
     }
-    if (_dl.running) {
+    if (st.downloadingTag != null) {
       _showSnack(S.of(context).downloadAlreadyRunning);
       return;
     }
-    final tag = rel.tagName;
-    final ver = tag.replaceAll(RegExp('^v'), '');
-    final fileName = isWin ? 'APRSLocus_$ver.exe' : 'APRSLocus_$ver.apk';
-    unawaited(_dl.start(
+    unawaited(vm.startDownload(
+      release: relItem,
       url: url,
-      fileName: fileName,
-      versionTag: tag,
-      dirProvider: _downloadDir,
-      notes: updateNotesSummary(rel.body),
+      isWindows: isWin,
     ));
   }
 
-  void _showInstallDialog(_Pkg p) {
-    if (_sig == 'mismatch') {
+  void _showInstallDialog(UpdatePkgItem p) {
+    if (_vm.state.signatureStatus == 'mismatch') {
       final s = S.of(context);
       showDialog<void>(
         context: context,
@@ -648,13 +536,13 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  String _shownPath(_Pkg p) {
+  String _shownPath(UpdatePkgItem p) {
     final path = p.path;
     if (path != null) return path;
     return 'Download/${p.name}';
   }
 
-  void _showWinDialog(_Pkg p) {
+  void _showWinDialog(UpdatePkgItem p) {
     final path = p.path;
     if (path == null) return;
     showDialog(
@@ -695,7 +583,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     }
   }
 
-  Future<void> _installPkg(_Pkg p) async {
+  Future<void> _installPkg(UpdatePkgItem p) async {
     if (defaultTargetPlatform != TargetPlatform.android) {
       final path = p.path;
       if (path != null) _runExe(path);
@@ -772,13 +660,17 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
   void _openInstallSettings() {
     try {
       unawaited(UpdateInstaller.openInstallSettings());
-    } catch (_) {}
+    } catch (_) {
+      return;
+    }
   }
 
   void _openFolder(String path) {
     try {
       Process.run('explorer', ['/select,', path]);
-    } catch (_) {}
+    } catch (_) {
+      return;
+    }
   }
 
   String _fmtSize(int bytes) {
@@ -794,8 +686,19 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  String _errorMessage(S s, CheckUpdateState st) => switch (st.errorKind) {
+        CheckUpdateErrorKind.none => '',
+        CheckUpdateErrorKind.httpStatus =>
+          s.serverReturned(st.errorStatusCode ?? 0),
+        CheckUpdateErrorKind.invalidResponse => s.invalidResponseData,
+        CheckUpdateErrorKind.noVersions => s.noVersionsFound,
+        CheckUpdateErrorKind.exception => st.errorDetail,
+      };
+
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<CheckUpdateViewModel>();
+    final st = vm.state;
     final isWin = defaultTargetPlatform == TargetPlatform.windows;
     return Scaffold(
       backgroundColor: C.pageFill,
@@ -808,23 +711,27 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
           actions: [
             IconButton(
               tooltip: S.of(context).allChangelog,
-              onPressed: _allReleases.isEmpty ? null : _showAllChangelog,
+              onPressed: st.allReleases.isEmpty
+                  ? null
+                  : () => _showAllChangelog(st),
               icon: Icon(
                 Icons.article_outlined,
-                color: _allReleases.isEmpty ? C.greyLight : C.blue,
+                color: st.allReleases.isEmpty ? C.greyLight : C.blue,
               ),
             ),
             IconButton(
-              tooltip: _service.updateChannelName,
-              onPressed: _switchChannel,
+              tooltip: st.updateChannelName,
+              onPressed: () => _switchChannel(vm, st),
               icon: Icon(
-                _channelIcon(_service.updateChannelNow?.icon ?? ''),
+                _channelIcon(st.updateChannelIcon),
                 color: C.blue,
               ),
             ),
             IconButton(
               tooltip: S.of(context).recheck,
-              onPressed: _checking ? null : _check,
+              onPressed: st.checking
+                  ? null
+                  : () => unawaited(vm.checkCommand.execute()),
               icon: Icon(Icons.refresh_rounded, color: C.blue),
             ),
           ],
@@ -838,25 +745,24 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
           16 + MediaQuery.of(context).viewPadding.bottom,
         ),
         children: [
-          _versionCard(isWin),
+          _versionCard(vm, st, isWin),
           const SizedBox(height: 16),
-          ..._buildStatusArea(isWin),
+          ..._buildStatusArea(vm, st, isWin),
           const SizedBox(height: 16),
-          if (_pkg != null && _downloadingTag == null)
-            _downloadedCard(isWin),
-          if (_allReleases.length > 1) ...[
+          if (st.pkg != null && st.downloadingTag == null)
+            _downloadedCard(vm, st, isWin),
+          if (st.allReleases.length > 1) ...[
             const SizedBox(height: 16),
-            _moreVersionsCard(isWin),
+            _moreVersionsCard(vm, st, isWin),
           ],
           const SizedBox(height: 16),
-          _packagePrefsCard(),
+          _packagePrefsCard(vm, st),
         ],
       ),
     );
   }
 
-  Widget _packagePrefsCard() {
-    final st = _service;
+  Widget _packagePrefsCard(CheckUpdateViewModel vm, CheckUpdateState st) {
     return SettingsSectionCard(
       title: S.of(context).updatePkgAction,
       icon: Icons.inventory_2_outlined,
@@ -871,14 +777,18 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
             'keep' => S.of(context).updatePkgActionKeep,
             _ => S.of(context).updatePkgActionAsk,
           },
-          onChanged: (v) => setState(() => st.setUpdatePkgAction(v)),
+          onChanged: vm.setUpdatePkgAction,
         ),
       ],
     );
   }
 
-  Widget _versionCard(bool isWin) {
-    final hasUpdate = !_hasError && !_checking && _isNewer;
+  Widget _versionCard(
+    CheckUpdateViewModel vm,
+    CheckUpdateState st,
+    bool isWin,
+  ) {
+    final hasUpdate = !st.hasError && !st.checking && st.isNewer;
     final gradient = hasUpdate
         ? const LinearGradient(
             colors: [Color(0xFFFF6B35), Color(0xFFD6450C)],
@@ -946,17 +856,19 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                               'v${AppInfo.version}',
                               style: ts(26, c: Colors.white, w: FontWeight.w800),
                             ),
-                            if (_latest != null && !_checking && !_hasError)
+                            if (st.latest != null &&
+                                !st.checking &&
+                                !st.hasError)
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
-                                  _isNewer
+                                  st.isNewer
                                       ? S
                                             .of(context)
-                                            .newVersionTitle(_latest!.tagName)
+                                            .newVersionTitle(st.latest!.tagName)
                                       : S
                                             .of(context)
-                                            .repoLatestTitle(_latest!.tagName),
+                                            .repoLatestTitle(st.latest!.tagName),
                                   style: ts(
                                     12,
                                     c: Colors.white,
@@ -968,10 +880,10 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                         ),
                       ),
                       const SizedBox(width: 10),
-                      _heroStatus(),
+                      _heroStatus(st),
                     ],
                   ),
-                  if (_alreadyDownloadedLatest) ...[
+                  if (st.alreadyDownloadedLatest) ...[
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
@@ -985,7 +897,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                           ),
                         ),
                         onPressed: () {
-                          final p = _pkg;
+                          final p = st.pkg;
                           if (p == null) return;
                           if (isWin) {
                             final path = p.path;
@@ -1004,11 +916,11 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       ),
                     ),
                   ],
-                  if (_isNewer &&
-                      !_checking &&
-                      !_hasError &&
-                      _downloadingTag == null &&
-                      !_alreadyDownloadedLatest) ...[
+                  if (st.isNewer &&
+                      !st.checking &&
+                      !st.hasError &&
+                      st.downloadingTag == null &&
+                      !st.alreadyDownloadedLatest) ...[
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
@@ -1023,7 +935,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        onPressed: () => _download(),
+                        onPressed: () => _download(vm, st),
                         icon: const Icon(Icons.download_rounded, size: 19),
                         label: Text(
                           S.of(context).downloadNow,
@@ -1032,7 +944,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       ),
                     ),
                   ],
-                  if (_downloadingTag != null) ...[
+                  if (st.downloadingTag != null) ...[
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -1040,7 +952,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(6),
                             child: LinearProgressIndicator(
-                              value: _progress,
+                              value: st.progress,
                               minHeight: 8,
                               backgroundColor: Colors.white.withValues(
                                 alpha: 0.22,
@@ -1051,7 +963,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          '${(_progress * 100).clamp(0, 100).toStringAsFixed(0)}%',
+                          '${(st.progress * 100).clamp(0, 100).toStringAsFixed(0)}%',
                           style: ts(14, c: Colors.white, w: FontWeight.w800),
                         ),
                       ],
@@ -1060,7 +972,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                 ],
               ),
             ),
-            if (hasUpdate || _checking)
+            if (hasUpdate || st.checking)
               Positioned.fill(
                 child: IgnorePointer(
                   child: AnimatedBuilder(
@@ -1085,7 +997,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                   ),
                 ),
               ),
-            if (_checking)
+            if (st.checking)
               Positioned(
                 left: 0,
                 right: 0,
@@ -1105,23 +1017,23 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  Widget _heroStatus() {
+  Widget _heroStatus(CheckUpdateState st) {
     Widget child;
-    if (_checking) {
+    if (st.checking) {
       child = const SizedBox(
         key: ValueKey('checking'),
         width: 24,
         height: 24,
         child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
       );
-    } else if (_hasError) {
+    } else if (st.hasError) {
       child = const Icon(
         Icons.warning_amber_rounded,
         key: ValueKey('error'),
         color: Colors.white,
         size: 28,
       );
-    } else if (_isNewer) {
+    } else if (st.isNewer) {
       child = const SizedBox.shrink(key: ValueKey('updateBlank'));
     } else {
       child = const Icon(
@@ -1139,8 +1051,12 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  List<Widget> _buildStatusArea(bool isWin) {
-    if (_checking) {
+  List<Widget> _buildStatusArea(
+    CheckUpdateViewModel vm,
+    CheckUpdateState st,
+    bool isWin,
+  ) {
+    if (st.checking) {
       return [
         Container(
           padding: const EdgeInsets.all(24),
@@ -1158,19 +1074,18 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                   ),
                 ),
               ),
-              SizedBox(height: 14),
+              const SizedBox(height: 14),
               Text(
                 S.of(context).checkingLatest,
                 style: TextStyle(fontSize: 13, color: C.grey),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
-                switch (_service.updateChannelId) {
+                switch (st.updateChannelId) {
                   'github' => S.of(context).connectingGitHub,
                   'gitcode' => S.of(context).connectingGitCode,
                   'aliyun' || 'aliyun_hk' => S.of(context).connectingAliyun,
-                  _ => S.of(context)
-                      .connectingChannel(_service.updateChannelName),
+                  _ => S.of(context).connectingChannel(st.updateChannelName),
                 },
                 style: TextStyle(fontSize: 11, color: C.greyLight),
               ),
@@ -1180,7 +1095,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       ];
     }
 
-    if (_hasError) {
+    if (st.hasError) {
       return [
         Container(
           padding: const EdgeInsets.all(24),
@@ -1188,18 +1103,18 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
           child: Column(
             children: [
               Icon(Icons.cloud_off_rounded, color: C.red, size: 40),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Text(
                 S.of(context).updateFailed,
                 style: ts(16, w: FontWeight.w700),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Text(
-                _errorMsg,
+                _errorMessage(S.of(context), st),
                 textAlign: TextAlign.center,
                 style: ts(12, c: C.grey, h: 1.5),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -1211,7 +1126,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                         vertical: 12,
                       ),
                     ),
-                    onPressed: _check,
+                    onPressed: () => unawaited(vm.checkCommand.execute()),
                     icon: const Icon(Icons.refresh_rounded, size: 18),
                     label: Text(S.of(context).recheck),
                   ),
@@ -1223,10 +1138,13 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       ];
     }
 
-    if (_latest == null) return [SizedBox()];
+    if (st.latest == null) return [const SizedBox()];
 
-    if (!_isNewer) {
-      final release = _latest!;
+    final releaseItem = st.latest!;
+    final release = _ReleaseInfo.fromItem(releaseItem);
+    final latestHasAsset = release.assetUrlFor(isWin) != null;
+
+    if (!st.isNewer) {
       return [
         Container(
           padding: const EdgeInsets.all(16),
@@ -1249,7 +1167,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       size: 20,
                     ),
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1258,7 +1176,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                           S.of(context).latestVersion,
                           style: ts(13, w: FontWeight.w700),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           S
                               .of(context)
@@ -1273,27 +1191,27 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                   ),
                 ],
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               if (_hasPackage(release, isWin)) ...[
                 _packageLine(release, isWin),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
               ],
               Row(
                 children: [
                   Icon(Icons.notes_rounded, size: 14, color: C.greyLight),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   Text(
                     S.of(context).releaseNotes,
                     style: ts(12, c: C.grey, w: FontWeight.w700),
                   ),
-                  Spacer(),
+                  const Spacer(),
                   Text(
                     'v${release.tagName}',
                     style: ts(12, c: C.slate, w: FontWeight.w700),
                   ),
                 ],
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -1307,12 +1225,13 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       : S.of(context).noReleaseNotes,
                 ),
               ),
-              SizedBox(height: 16),
-              if (_downloadingTag != null && _downloadingTag == release.tagName)
-                _progressCard()
-              else if (_dlError)
-                _retryDownloadCard()
-              else if (_pkg == null && !_latestHasAsset)
+              const SizedBox(height: 16),
+              if (st.downloadingTag != null &&
+                  st.downloadingTag == release.tagName)
+                _progressCard(vm, st)
+              else if (st.dlError)
+                _retryDownloadCard(vm, st)
+              else if (st.pkg == null && !latestHasAsset)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
@@ -1328,7 +1247,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                     style: ts(12, c: C.grey),
                   ),
                 )
-              else if (_pkg == null)
+              else if (st.pkg == null)
                 SizedBox(
                   width: double.infinity,
                   height: 46,
@@ -1339,7 +1258,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: _download,
+                    onPressed: () => _download(vm, st),
                     icon: const Icon(Icons.download_rounded, size: 18),
                     label: Text(
                       S.of(context).downloadAgain,
@@ -1353,7 +1272,6 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
       ];
     }
 
-    final release = _latest!;
     return [
       Container(
         padding: const EdgeInsets.all(16),
@@ -1371,7 +1289,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                         S.of(context).latestVersionLabel,
                         style: ts(11, c: C.grey, w: FontWeight.w600),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'v${release.tagName}',
                         style: ts(20, w: FontWeight.w800, c: C.red),
@@ -1392,7 +1310,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.arrow_upward_rounded, color: C.red, size: 16),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
                         'v${AppInfo.version} → v${release.tagName}',
                         style: ts(12, c: C.red, w: FontWeight.w700),
@@ -1403,11 +1321,11 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ],
             ),
             if (release.assetSizeFor(isWin) > 0) ...[
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Icon(Icons.sd_storage_rounded, size: 14, color: C.greyLight),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   Text(
                     S
                         .of(context)
@@ -1421,11 +1339,11 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ),
             ],
             if (_hasPackage(release, isWin)) ...[
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
               _packageLine(release, isWin),
             ],
             if (release.body.trim().isNotEmpty) ...[
-              SizedBox(height: 14),
+              const SizedBox(height: 14),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -1439,25 +1357,25 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                     Row(
                       children: [
                         Icon(Icons.notes_rounded, size: 14, color: C.greyLight),
-                        SizedBox(width: 4),
+                        const SizedBox(width: 4),
                         Text(
                           S.of(context).updateContents,
                           style: ts(12, c: C.grey, w: FontWeight.w700),
                         ),
                       ],
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     _CollapsibleNotes(release.body.trim()),
                   ],
                 ),
               ),
             ],
-            SizedBox(height: 18),
-            if (_downloadingTag != null && _downloadingTag == release.tagName)
-              _progressCard()
-            else if (_dlError)
-              _retryDownloadCard()
-            else if (_pkg == null && !_latestHasAsset)
+            const SizedBox(height: 18),
+            if (st.downloadingTag != null && st.downloadingTag == release.tagName)
+              _progressCard(vm, st)
+            else if (st.dlError)
+              _retryDownloadCard(vm, st)
+            else if (st.pkg == null && !latestHasAsset)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
@@ -1479,11 +1397,11 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     ];
   }
 
-  Widget _progressCard() {
+  Widget _progressCard(CheckUpdateViewModel vm, CheckUpdateState st) {
     return Column(
       children: [
-        Text(_dlStatus, style: ts(12, c: C.grey)),
-        SizedBox(height: 8),
+        Text(st.dlStatus, style: ts(12, c: C.grey)),
+        const SizedBox(height: 8),
         Row(
           children: [
             Icon(Icons.cloud_download_outlined, size: 13, color: C.green),
@@ -1494,7 +1412,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
             ),
             const SizedBox(width: 8),
             GestureDetector(
-              onTap: () => _dl.cancel(),
+              onTap: vm.cancelDownload,
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -1512,7 +1430,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  Widget _retryDownloadCard() {
+  Widget _retryDownloadCard(CheckUpdateViewModel vm, CheckUpdateState st) {
     return Column(
       children: [
         Container(
@@ -1523,17 +1441,17 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            _dlStatus,
+            st.dlStatus,
             style: ts(12, c: C.red, w: FontWeight.w600),
           ),
         ),
-        SizedBox(height: 10),
+        const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
           height: 46,
           child: FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: C.blue),
-            onPressed: _download,
+            onPressed: () => _download(vm, st),
             icon: const Icon(Icons.refresh_rounded, size: 20),
             label: Text(
               S.of(context).redownload,
@@ -1555,7 +1473,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     return Row(
       children: [
         Icon(Icons.inventory_2_outlined, size: 13, color: C.greyLight),
-        SizedBox(width: 4),
+        const SizedBox(width: 4),
         Expanded(
           child: Text(
             '$name$abi',
@@ -1568,28 +1486,33 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  IconData get _sigIcon => switch (_sig) {
+  IconData _sigIcon(String? sig) => switch (sig) {
         'ok' => Icons.verified_user_outlined,
         'mismatch' => Icons.gpp_bad_outlined,
         'checking' => Icons.hourglass_empty_rounded,
         _ => Icons.help_outline_rounded,
       };
 
-  Color get _sigColor => switch (_sig) {
+  Color _sigColor(String? sig) => switch (sig) {
         'ok' => C.green,
         'mismatch' => C.red,
         _ => C.grey,
       };
 
-  String get _sigLabel => switch (_sig) {
+  String _sigLabel(String? sig) => switch (sig) {
         'ok' => S.of(context).updatePkgSigOk,
         'mismatch' => S.of(context).updatePkgSigMismatch,
         'checking' => S.of(context).updatePkgSigChecking,
         _ => S.of(context).updatePkgSigUnchecked,
       };
 
-  Widget _downloadedCard(bool isWin) {
-    final p = _pkg!;
+  Widget _downloadedCard(
+    CheckUpdateViewModel vm,
+    CheckUpdateState st,
+    bool isWin,
+  ) {
+    final p = st.pkg!;
+    final sig = st.signatureStatus;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: cardDeco(),
@@ -1611,7 +1534,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                   size: 20,
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1620,7 +1543,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       S.of(context).alreadyDownloaded,
                       style: ts(13, w: FontWeight.w700),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'v${p.tag} · ${_fmtSize(p.size)}',
                       style: ts(11, c: C.grey),
@@ -1630,7 +1553,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ),
             ],
           ),
-          SizedBox(height: 10),
+          const SizedBox(height: 10),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
@@ -1646,37 +1569,36 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
             ),
           ),
           if (!isWin) ...[
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             InkWell(
-              onTap: _sig == 'checking'
+              onTap: sig == 'checking'
                   ? null
-                  : () {
-                      _sigFor = null;
-                      _sig = null;
-                      unawaited(_checkSignature());
-                    },
+                  : () => unawaited(vm.recheckSignature()),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(
                   children: [
-                    if (_sig == 'checking')
+                    if (sig == 'checking')
                       const SizedBox(
                         width: 12,
                         height: 12,
                         child: CircularProgressIndicator(strokeWidth: 1.6),
                       )
                     else
-                      Icon(_sigIcon, size: 13, color: _sigColor),
+                      Icon(_sigIcon(sig), size: 13, color: _sigColor(sig)),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(_sigLabel, style: ts(11, c: _sigColor)),
+                      child: Text(
+                        _sigLabel(sig),
+                        style: ts(11, c: _sigColor(sig)),
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
           ],
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           if (!isWin)
             Row(
               children: [
@@ -1713,7 +1635,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ],
             ),
           if (isWin) ...[
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               height: 44,
@@ -1728,13 +1650,13 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ),
             ),
           ],
-          SizedBox(height: 10),
+          const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             height: 44,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(foregroundColor: C.blue),
-              onPressed: _download,
+              onPressed: () => _download(vm, st),
               icon: const Icon(Icons.replay_rounded, size: 18),
               label: Text(
                 S.of(context).downloadAgain,
@@ -1742,13 +1664,13 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ),
             ),
           ),
-          SizedBox(height: 10),
+          const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             height: 44,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(foregroundColor: C.red),
-              onPressed: () => _deletePkg(p),
+              onPressed: () => _deletePkg(vm, p),
               icon: const Icon(Icons.delete_outline_rounded, size: 18),
               label: Text(
                 S.of(context).deletePackage,
@@ -1756,19 +1678,19 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ),
             ),
           ),
-          if (_localPackages.length > 1) ...[
-            SizedBox(height: 10),
+          if (st.localPackages.length > 1) ...[
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               height: 44,
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(foregroundColor: C.red),
-                onPressed: _deleteAllPackages,
+                onPressed: () => _deleteAllPackages(vm, st),
                 icon: const Icon(Icons.delete_sweep_rounded, size: 18),
                 label: Text(
                   S
                       .of(context)
-                      .deleteAllPackagesWithCount(_localPackages.length),
+                      .deleteAllPackagesWithCount(st.localPackages.length),
                   style: ts(13, w: FontWeight.w700),
                 ),
               ),
@@ -1779,65 +1701,31 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  void _deletePkg(_Pkg p) {
+  void _deletePkg(CheckUpdateViewModel vm, UpdatePkgItem p) {
     _confirmDelete(
       title: S.of(context).deletePackage,
       message: S.of(context).deletePackageConfirm(p.name),
       onConfirm: () async {
-        var ok = false;
-        if (UpdateInstaller.isAndroid) {
-          ok = await UpdateInstaller.remove(p.name);
-        }
-        final path = p.path;
-        if (path != null) {
-          try {
-            final f = File(path);
-            if (f.existsSync()) {
-              f.deleteSync();
-              ok = true;
-            }
-          } catch (_) {}
-        }
-        if (_service.updatePkgName == p.name ||
-            (path != null && _service.updatePkgPath == path)) {
-          _service.forgetUpdatePackage();
-        }
-        await _scanPackages();
+        await vm.deletePackage(p);
         if (mounted) _showSnack(S.of(context).packageDeleted);
       },
     );
   }
 
-  void _deleteAllPackages() {
-    if (_localPackages.isEmpty) return;
+  void _deleteAllPackages(CheckUpdateViewModel vm, CheckUpdateState st) {
+    if (st.localPackages.isEmpty) return;
     var total = 0;
-    for (final p in _localPackages) {
+    for (final p in st.localPackages) {
       total += p.size;
     }
     _confirmDelete(
       title: S.of(context).deleteAllPackages,
       message: S.of(context).deleteAllPackagesConfirm(
-        _localPackages.length,
-        _fmtSize(total),
-      ),
+            st.localPackages.length,
+            _fmtSize(total),
+          ),
       onConfirm: () async {
-        for (final p in _localPackages) {
-          if (UpdateInstaller.isAndroid) {
-            await UpdateInstaller.remove(p.name);
-          }
-          final path = p.path;
-          if (path != null) {
-            try {
-              final f = File(path);
-              if (f.existsSync()) f.deleteSync();
-            } catch (_) {}
-          }
-        }
-        _service.forgetUpdatePackage();
-        setState(() {
-          _localPackages = [];
-          _pkg = null;
-        });
+        await vm.deleteAllPackages();
         if (mounted) _showSnack(S.of(context).packageDeleted);
       },
     );
@@ -1872,16 +1760,21 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  Widget _moreVersionsCard(bool isWin) {
-    final history = _isNewer ? _allReleases : _allReleases.skip(1).toList();
-    if (history.isEmpty) return SizedBox();
+  Widget _moreVersionsCard(
+    CheckUpdateViewModel vm,
+    CheckUpdateState st,
+    bool isWin,
+  ) {
+    final history =
+        st.isNewer ? st.allReleases : st.allReleases.skip(1).toList();
+    if (history.isEmpty) return const SizedBox();
 
     return Container(
       decoration: cardDeco(),
       child: Column(
         children: [
           InkWell(
-            onTap: () => setState(() => _moreOpen = !_moreOpen),
+            onTap: vm.toggleMoreOpen,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(
@@ -1895,19 +1788,19 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                     ),
                     child: Icon(Icons.history_rounded, color: C.blue, size: 17),
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Text(
                     S.of(context).historyVersions,
                     style: ts(13, w: FontWeight.w700),
                   ),
-                  SizedBox(width: 6),
+                  const SizedBox(width: 6),
                   Text(
                     S.of(context).versionCount(history.length),
                     style: ts(11, c: C.grey),
                   ),
-                  Spacer(),
+                  const Spacer(),
                   AnimatedRotation(
-                    turns: _moreOpen ? 0.5 : 0,
+                    turns: st.moreOpen ? 0.5 : 0,
                     duration: const Duration(milliseconds: 200),
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
@@ -1919,18 +1812,25 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               ),
             ),
           ),
-          if (_moreOpen) ...history.map((rel) => _versionRow(isWin, rel)),
+          if (st.moreOpen)
+            ...history.map((rel) => _versionRow(vm, st, isWin, rel)),
         ],
       ),
     );
   }
 
-  Widget _versionRow(bool isWin, _ReleaseInfo rel) {
+  Widget _versionRow(
+    CheckUpdateViewModel vm,
+    CheckUpdateState st,
+    bool isWin,
+    UpdateReleaseItem relItem,
+  ) {
+    final rel = _ReleaseInfo.fromItem(relItem);
     final isCurrent = rel.tagName == AppInfo.version;
     final tag = rel.tagName;
     final size = rel.assetSizeFor(isWin);
     final hasAsset = rel.assetUrlFor(isWin) != null;
-    final busy = _downloadingTag == tag;
+    final busy = st.downloadingTag == tag;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -1947,13 +1847,13 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                       'v$tag',
                       style: ts(13, w: FontWeight.w700, c: C.blue),
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         S
                             .of(context)
                             .downloadProgress(
-                              (_progress * 100)
+                              (st.progress * 100)
                                   .clamp(0, 100)
                                   .toStringAsFixed(0),
                             ),
@@ -1963,20 +1863,20 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                     ),
                   ],
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
-                    value: _progress,
+                    value: st.progress,
                     minHeight: 6,
                     backgroundColor: C.greyBg,
                     color: C.blue,
                   ),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 Text(
-                  _dlStatus.isNotEmpty
-                      ? _dlStatus
+                  st.dlStatus.isNotEmpty
+                      ? st.dlStatus
                       : S.of(context).connectingEllipsis,
                   style: ts(10, c: C.greyLight),
                 ),
@@ -1999,7 +1899,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                             ),
                           ),
                           if (isCurrent) ...[
-                            SizedBox(width: 6),
+                            const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
@@ -2018,7 +1918,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                         ],
                       ),
                       if (size > 0) ...[
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           '${isWin ? 'Windows' : 'APK'} ${_fmtSize(size)}',
                           style: ts(11, c: C.grey),
@@ -2034,7 +1934,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                     height: 32,
                     child: TextButton.icon(
                       style: TextButton.styleFrom(foregroundColor: C.blue),
-                      onPressed: () => _download(rel),
+                      onPressed: () => _download(vm, st, relItem),
                       icon: const Icon(Icons.download_rounded, size: 16),
                       label: Text(
                         S.of(context).download,
@@ -2064,7 +1964,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
               S.of(context).versionChangelog(rel.tagName),
               style: ts(16, w: FontWeight.w700),
             ),
-            Spacer(),
+            const Spacer(),
             IconButton(
               icon: Icon(Icons.close_rounded, size: 18, color: C.grey),
               onPressed: () => Navigator.pop(ctx),
@@ -2090,8 +1990,8 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
     );
   }
 
-  void _showAllChangelog() {
-    if (_allReleases.isEmpty) return;
+  void _showAllChangelog(CheckUpdateState st) {
+    if (st.allReleases.isEmpty) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -2101,7 +2001,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
         child: Container(
           decoration: BoxDecoration(
             color: C.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2129,7 +2029,7 @@ class _CheckUpdatePageState extends State<CheckUpdatePage>
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                   children: [
-                    for (final rel in _allReleases) ...[
+                    for (final rel in st.allReleases) ...[
                       Row(
                         children: [
                           Text(

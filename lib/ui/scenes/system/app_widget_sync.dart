@@ -10,17 +10,42 @@ import '../../../data/network/weather_service.dart';
 import '../../../data/network/hf_service.dart';
 import '../../../data/platform/app_widget_bridge.dart';
 import '../../../data/platform/system_widget_bridge.dart';
+import 'app_widget_sync_view_model.dart';
 
-class AppWidgetSync extends StatefulWidget {
-  const AppWidgetSync({super.key, required this.child});
+class AppWidgetSync extends StatelessWidget {
+  const AppWidgetSync({super.key, required this.child, this.viewModel});
+
+  final Widget child;
+  final AppWidgetSyncViewModel? viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<AppWidgetSyncViewModel>.value(
+        value: vm,
+        child: _AppWidgetSyncView(child: child),
+      );
+    }
+    return ChangeNotifierProvider<AppWidgetSyncViewModel>(
+      create: (ctx) => AppWidgetSyncViewModel(
+        widgetSync: ctx.read<WidgetSyncRepository>(),
+      ),
+      child: _AppWidgetSyncView(child: child),
+    );
+  }
+}
+
+class _AppWidgetSyncView extends StatefulWidget {
+  const _AppWidgetSyncView({required this.child});
 
   final Widget child;
 
   @override
-  State<AppWidgetSync> createState() => _AppWidgetSyncState();
+  State<_AppWidgetSyncView> createState() => _AppWidgetSyncViewState();
 }
 
-class _AppWidgetSyncState extends State<AppWidgetSync>
+class _AppWidgetSyncViewState extends State<_AppWidgetSyncView>
     with WidgetsBindingObserver {
   DateTime? _lastAutoLoad;
 
@@ -32,16 +57,16 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
 
   DateTime? _lastHfLoad;
 
-  late final WidgetSyncRepository st;
+  late final AppWidgetSyncViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<WidgetSyncRepository>();
+    _vm = context.read<AppWidgetSyncViewModel>();
     WidgetsBinding.instance.addObserver(this);
     WeatherCenter.instance.version.addListener(_sync);
     HfCenter.instance.version.addListener(_sync);
-    st.addListener(_syncSys);
+    _vm.addListener(_syncSys);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _sync();
     });
@@ -56,8 +81,8 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(st.ensureLocationRunning());
-      unawaited(st.refreshStrongNotice());
+      unawaited(_vm.ensureLocationRunning());
+      unawaited(_vm.refreshStrongNotice());
       return;
     }
     if (state == AppLifecycleState.paused ||
@@ -71,14 +96,14 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
     WidgetsBinding.instance.removeObserver(this);
     WeatherCenter.instance.version.removeListener(_sync);
     HfCenter.instance.version.removeListener(_sync);
-    st.removeListener(_syncSys);
+    _vm.removeListener(_syncSys);
     super.dispose();
   }
 
   void _maybeLoad() {
-    
     final wc = WeatherCenter.instance;
     if (wc.simulating || wc.loading || wc.now != null) return;
+    final st = _vm.state;
     if (!st.myHasFix || st.myLat == null || st.myLng == null) return;
 
     final now = DateTime.now();
@@ -114,11 +139,15 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
 
   void _syncSys({bool force = false}) {
     if (!mounted) return;
-    
     final s = AppLocalizations.of(context);
+    final st = _vm.state;
+    final repo = _vm.widgetSync;
     final important = [
-      for (final t in sysLinkTiles(st, s)) '${t.name}=${t.state}',
-      '${st.myHasFix}', st.myGrid, st.nextBeaconIn, '${st.stations.length}',
+      for (final t in sysLinkTiles(repo, s)) '${t.name}=${t.state}',
+      '${st.myHasFix}',
+      st.myGrid,
+      st.nextBeaconIn,
+      '${st.stationCount}',
     ].join('|');
     final now = DateTime.now();
     final last = _lastSysPush;
@@ -128,7 +157,7 @@ class _AppWidgetSyncState extends State<AppWidgetSync>
     }
     _lastSysImportant = important;
     _lastSysPush = now;
-    SysWidgetBridge.push(s: s, st: st);
+    SysWidgetBridge.push(s: s, st: repo);
   }
 
   @override

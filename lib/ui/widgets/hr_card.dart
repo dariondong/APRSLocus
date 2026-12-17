@@ -1,49 +1,44 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/repositories/health_repository.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
-import '../../model/ble_hr_device.dart';
-import '../../data/platform/ble_hr_service.dart';
+import 'hr_card_view_model.dart';
 
-class HrSettingsCard extends StatefulWidget {
-  const HrSettingsCard({super.key});
+class HrSettingsCard extends StatelessWidget {
+  const HrSettingsCard({super.key, this.viewModel});
+
+  final HrSettingsViewModel? viewModel;
 
   @override
-  State<HrSettingsCard> createState() => _HrSettingsCardState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<HrSettingsViewModel>.value(
+        value: vm,
+        child: const _HrSettingsView(),
+      );
+    }
+    return ChangeNotifierProvider<HrSettingsViewModel>(
+      create: (ctx) => HrSettingsViewModel(
+        health: ctx.read<HealthRepository>(),
+      ),
+      child: const _HrSettingsView(),
+    );
+  }
 }
 
-class _HrSettingsCardState extends State<HrSettingsCard> {
-  late final HealthRepository _health;
-
-  BleHrService get _hr => _health.bleHr;
-
-  @override
-  void initState() {
-    super.initState();
-    _health = context.read<HealthRepository>();
-    _health.bleHr.ensureInit();
-  }
-
-  Future<void> _startScan() async {
-    final ok = await _hr.requestPermissions();
-    if (!ok) return;
-    await _hr.startScan();
-  }
-
-  Future<void> _connect(BleHrDevice d) async {
-    final ok = await _hr.connect(d);
-    if (ok && mounted) {
-      _health.setBleHrDevice(d.id, d.name.isEmpty ? d.id : d.name);
-    }
-  }
+class _HrSettingsView extends StatelessWidget {
+  const _HrSettingsView();
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final st = context.watch<HealthRepository>();
-    final h = _hr;
+    final vm = context.read<HrSettingsViewModel>();
+    final st = context.watch<HrSettingsViewModel>().state;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
       child: Column(
@@ -54,12 +49,14 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
               Icon(Icons.favorite_rounded, size: 15, color: C.red),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(s.hrIncludeInBeacon,
-                    style: ts(12, c: C.red, w: FontWeight.w700)),
+                child: Text(
+                  s.hrIncludeInBeacon,
+                  style: ts(12, c: C.red, w: FontWeight.w700),
+                ),
               ),
               Switch(
                 value: st.beaconIncludeHr,
-                onChanged: st.setBeaconIncludeHr,
+                onChanged: vm.setBeaconIncludeHr,
               ),
             ],
           ),
@@ -68,7 +65,7 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(s.hrIncludeHint, style: ts(10.5, c: C.grey, h: 1.5)),
             ),
-          if (st.garminOn && st.garmin.fresh)
+          if (st.garminOn && st.garminFresh)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Container(
@@ -92,12 +89,12 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
                 ]),
               ),
             ),
-          if (!h.platformSupported || !h.supported)
+          if (!st.platformSupported || !st.supported)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(s.hrNotSupported, style: ts(11, c: C.orange, h: 1.5)),
             )
-          else if (h.connected) ...[
+          else if (st.connected) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
@@ -113,34 +110,34 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          s.hrConnected(h.deviceName ?? '--'),
+                          s.hrConnected(st.deviceName ?? '--'),
                           style: ts(11.5, w: FontWeight.w700),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          h.bpm == null
+                          st.bpm == null
                               ? s.hrWaitReading
-                              : '${h.bpm} bpm'
-                                  '${h.batteryPct != null ? ' · 🔋${h.batteryPct}%' : ''}',
+                              : '${st.bpm} bpm'
+                                  '${st.batteryPct != null ? ' · 🔋${st.batteryPct}%' : ''}',
                           style: ts(
-                            h.bpm == null ? 10.5 : 16,
+                            st.bpm == null ? 10.5 : 16,
                             w: FontWeight.w800,
-                            c: h.bpm == null ? C.grey : C.red,
+                            c: st.bpm == null ? C.grey : C.red,
                           ),
                         ),
                       ],
                     ),
                   ),
                   TextButton(
-                    onPressed: () => _hr.disconnect(),
+                    onPressed: vm.disconnect,
                     child: Text(s.hrDisconnect, style: ts(11, c: C.grey)),
                   ),
                   IconButton(
                     tooltip: s.hrForget,
                     icon: Icon(Icons.link_off_rounded, size: 16, color: C.grey),
-                    onPressed: () => st.clearBleHrDevice(),
+                    onPressed: vm.clearDevice,
                   ),
                 ],
               ),
@@ -150,15 +147,16 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: h.scanning ? () => _hr.stopScan() : _startScan,
+                    onPressed:
+                        st.scanning ? vm.stopScan : () => unawaited(vm.startScan()),
                     icon: Icon(
-                      h.scanning
+                      st.scanning
                           ? Icons.stop_circle_outlined
                           : Icons.bluetooth_searching_rounded,
                       size: 15,
                     ),
                     label: Text(
-                      h.scanning ? s.hrScanning : s.hrSearch,
+                      st.scanning ? s.hrScanning : s.hrSearch,
                       style: ts(11.5, w: FontWeight.w600),
                     ),
                   ),
@@ -166,22 +164,16 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
                 if (st.bleHrId.isNotEmpty) ...[
                   const SizedBox(width: 8),
                   TextButton(
-                    onPressed: () => _connect(
-                      BleHrDevice(
-                        id: st.bleHrId,
-                        name: st.bleHrName,
-                        rssi: 0,
-                      ),
-                    ),
+                    onPressed: () => unawaited(vm.connectSaved()),
                     child: Text(s.hrConnect, style: ts(11.5, c: C.blue)),
                   ),
                 ],
               ],
             ),
             const SizedBox(height: 6),
-            for (final d in h.devices)
+            for (final d in st.devices)
               InkWell(
-                onTap: () => _connect(d),
+                onTap: () => unawaited(vm.connectDevice(d)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   child: Row(
@@ -201,22 +193,22 @@ class _HrSettingsCardState extends State<HrSettingsCard> {
                   ),
                 ),
               ),
-            if (h.scanning && h.devices.isEmpty)
+            if (st.scanning && st.devices.isEmpty)
               Text(s.hrScanning, style: ts(11, c: C.grey)),
-            if (!h.scanning && h.devices.isEmpty && h.lastError.isEmpty)
+            if (!st.scanning && st.devices.isEmpty && st.lastError.isEmpty)
               Text(s.hrNoDevice, style: ts(10.5, c: C.grey, h: 1.5)),
           ],
-          if (h.lastError.isNotEmpty)
+          if (st.lastError.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(
-                h.lastError.startsWith('conflict:')
+                st.lastError.startsWith('conflict:')
                     ? s.hrConflictWithTnc
-                    : h.lastError,
+                    : st.lastError,
                 style: ts(10.5, c: C.orange, h: 1.5),
               ),
             ),
-          if (h.platformSupported && h.supported)
+          if (st.platformSupported && st.supported)
             Text(s.hrStrapHint, style: ts(10, c: C.greyLight, h: 1.5)),
         ],
       ),

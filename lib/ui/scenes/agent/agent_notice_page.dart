@@ -4,14 +4,39 @@ import 'package:provider/provider.dart';
 import '../../../domain/repositories/gate_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import 'agent_notice_view_model.dart';
 
 class AgentNoticePage extends StatelessWidget {
-  const AgentNoticePage({super.key});
+  final AgentNoticeViewModel? viewModel;
+
+  const AgentNoticePage({
+    super.key,
+    this.viewModel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<AgentNoticeViewModel>.value(
+        value: vm,
+        child: const _AgentNoticeView(),
+      );
+    }
+    return ChangeNotifierProvider<AgentNoticeViewModel>(
+      create: (ctx) => AgentNoticeViewModel(gate: ctx.read<GateRepository>()),
+      child: const _AgentNoticeView(),
+    );
+  }
+}
+
+class _AgentNoticeView extends StatelessWidget {
+  const _AgentNoticeView();
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final gate = context.read<GateRepository>();
+    final vm = context.read<AgentNoticeViewModel>();
     return Scaffold(
       backgroundColor: C.pageFill,
       body: SafeArea(
@@ -56,14 +81,14 @@ class AgentNoticePage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: gate.declineAgentNotice,
+                      onPressed: vm.decline,
                       child: Text(s.agentNoticeDecline),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
-                      onPressed: gate.acceptAgentNotice,
+                      onPressed: vm.accept,
                       style: FilledButton.styleFrom(backgroundColor: C.purple),
                       child: Text(s.agentNoticeAccept),
                     ),

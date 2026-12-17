@@ -1,86 +1,111 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../utils/map_math.dart';
-
-import '../../widgets/settings_widgets.dart';
+import '../../../data/cache/tile_cache.dart';
+import '../../../data/sources/offline_map_store.dart';
 import '../../../domain/repositories/map_settings_repository.dart';
 import '../../../domain/repositories/position_repository.dart';
-import '../../theme/theme.dart';
-
-import '../map/tile_map.dart';
-import '../../widgets/common_widgets.dart';
-import '../../widgets/app_surface.dart';
 import '../../../model/offline_region.dart';
-import '../../../data/sources/offline_map_store.dart';
-import '../../../data/cache/tile_cache.dart';
+import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import '../map/tile_map.dart';
+import 'offline_map_view_model.dart';
 
-class OfflineMapPage extends StatefulWidget {
-  const OfflineMapPage({super.key});
-
-  @override
-  State<OfflineMapPage> createState() => _OfflineMapPageState();
+OfflineMapViewModel _createOfflineMapViewModel(BuildContext ctx) {
+  final store = OfflineMapStore.instance;
+  final dl = OfflineDownloader.instance;
+  return OfflineMapViewModel(
+    settings: ctx.read<MapSettingsRepository>(),
+    loadRegions: () => store.load(),
+    readRegions: () => store.regions,
+    addRegion: store.add,
+    removeRegion: store.remove,
+    deleteRegionTiles: (r, onProgress) =>
+        dl.deleteTiles(r, onProgress: onProgress),
+    clearAllRegions: () async {
+      for (final r in store.regions) {
+        r.done = 0;
+        r.bytes = 0;
+        r.status = OfflineStatus.pending;
+      }
+      await store.save();
+      store.touch();
+    },
+    loadCacheStats: TileCache.stats,
+    clearCache: () async {
+      await TileCache.clear();
+      TileMem.clear();
+    },
+    isTileCacheAvailable: () => TileCache.available,
+    startDownload: dl.start,
+    pauseDownload: dl.pause,
+    resumeDownload: dl.resume,
+    cancelDownload: dl.cancel,
+    activeRegionId: () => dl.active?.id,
+    isDownloadPaused: () => dl.paused,
+    isDownloadBusy: () => dl.busy,
+    storeChanges: store,
+    downloadChanges: dl,
+  );
 }
 
-class _OfflineMapPageState extends State<OfflineMapPage> {
-  late final MapSettingsRepository _settings;
-  final OfflineMapStore store = OfflineMapStore.instance;
-  final OfflineDownloader dl = OfflineDownloader.instance;
+class OfflineMapPage extends StatelessWidget {
+  final OfflineMapViewModel? viewModel;
 
-  (int, int)? _stats;
-  bool _deleting = false;
-  int _deleteDone = 0;
-  int _deleteTotal = 0;
+  const OfflineMapPage({
+    super.key,
+    this.viewModel,
+  });
 
   @override
-  void initState() {
-    super.initState();
-    _settings = context.read<MapSettingsRepository>();
-    store.load();
-    dl.addListener(_onDl);
-    _refreshStats();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<OfflineMapViewModel>.value(
+        value: vm,
+        child: const _OfflineMapView(),
+      );
+    }
+    return ChangeNotifierProvider<OfflineMapViewModel>(
+      create: _createOfflineMapViewModel,
+      child: const _OfflineMapView(),
+    );
   }
+}
 
-  @override
-  void dispose() {
-    dl.removeListener(_onDl);
-    super.dispose();
-  }
-
-  void _onDl() {
-    if (!dl.busy) _refreshStats();
-  }
-
-  Future<void> _refreshStats() async {
-    final s = await TileCache.stats();
-    if (mounted) setState(() => _stats = s);
-  }
+class _OfflineMapView extends StatelessWidget {
+  const _OfflineMapView();
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final vm = context.read<OfflineMapViewModel>();
+    final state = context.watch<OfflineMapViewModel>().state;
     return SettingsPageShell(
       guideId: 'offlineMap',
       title: s.offlineMap,
       subtitle: s.offlineMapDesc,
       icon: Icons.download_for_offline_rounded,
       color: C.blue,
-      body: ListenableBuilder(
-        listenable: Listenable.merge([store, dl]),
-        builder: (context, _) => Column(children: [
-          _cacheCard(s),
-          const SizedBox(height: 16),
-          _regionsCard(s),
-          const SizedBox(height: 16),
-          SettingsHint(s.offlineMapFooter, color: C.grey),
-        ]),
-      ),
+      body: Column(children: [
+        _cacheCard(context, vm, state, s),
+        const SizedBox(height: 16),
+        _regionsCard(context, vm, state, s),
+        const SizedBox(height: 16),
+        SettingsHint(s.offlineMapFooter, color: C.grey),
+      ]),
     );
   }
 
-  Widget _cacheCard(S s) {
-    final st = _settings;
-    final stats = _stats;
+  Widget _cacheCard(
+    BuildContext context,
+    OfflineMapViewModel vm,
+    OfflineMapState state,
+    S s,
+  ) {
+    final stats = state.stats;
     final text = stats == null
         ? s.offlineLoading
         : '${s.offlineTilesDownloaded('${stats.$1}')} · ${formatBytes(stats.$2)}';
@@ -97,47 +122,63 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
               Expanded(
                 child: Text(text, style: ts(12, c: C.slate)),
               ),
-              if (_deleting)
+              if (state.deleting)
                 Text(
                   s.offlineDeletingTiles(
-                      '$_deleteDone', '$_deleteTotal'),
+                    '${state.deleteDone}',
+                    '${state.deleteTotal}',
+                  ),
                   style: ts(11, c: C.orange, w: FontWeight.w600),
                 )
               else
                 GestureDetector(
-                  onTap: (stats == null || stats.$1 == 0)
+                  onTap: !state.canClearCache
                       ? null
-                      : () => _confirmClearCache(s),
+                      : () => _confirmClearCache(context, vm, s),
                   child: Text(
                     s.offlineClearCache,
-                    style: ts(12,
-                        c: stats == null || stats.$1 == 0 ? C.grey : C.red,
-                        w: FontWeight.w600),
+                    style: ts(
+                      12,
+                      c: !state.canClearCache ? C.grey : C.red,
+                      w: FontWeight.w600,
+                    ),
                   ),
                 ),
             ]),
             const SizedBox(height: 12),
-            SettingsSwitch(s.offlineCacheSwitch, value: st.tileCacheOn, color: C.blue, onChanged: (v) {
-              st.setTileCacheOn(v);
-              _refreshStats();
-            }),
+            SettingsSwitch(
+              s.offlineCacheSwitch,
+              value: state.tileCacheOn,
+              color: C.blue,
+              onChanged: vm.setTileCacheOn,
+            ),
             SettingsHint(s.offlineCacheSwitchDesc, color: C.grey),
-            SettingsSwitch(s.offlineOnlySwitch, value: st.offlineOnly, color: C.orange, onChanged: st.setOfflineOnly),
+            SettingsSwitch(
+              s.offlineOnlySwitch,
+              value: state.offlineOnly,
+              color: C.orange,
+              onChanged: vm.setOfflineOnly,
+            ),
           ]),
         ),
       ],
     );
   }
 
-  Widget _regionsCard(S s) {
-    final regions = store.regions;
+  Widget _regionsCard(
+    BuildContext context,
+    OfflineMapViewModel vm,
+    OfflineMapState state,
+    S s,
+  ) {
+    final regions = state.regions;
     return SettingsSectionCard(
       title: s.offlineRegions,
       subtitle: s.offlineRegionsDesc,
       icon: Icons.map_rounded,
       color: C.blue,
       trailing: GestureDetector(
-        onTap: () => _openPicker(s),
+        onTap: () => _openPicker(context, vm, s),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
@@ -165,15 +206,21 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             ]),
           )
         else
-          for (final r in regions) _regionTile(s, r),
+          for (final r in regions) _regionTile(context, vm, state, s, r),
       ],
     );
   }
 
-  Widget _regionTile(S s, OfflineRegion r) {
-    final active = dl.active?.id == r.id;
+  Widget _regionTile(
+    BuildContext context,
+    OfflineMapViewModel vm,
+    OfflineMapState state,
+    S s,
+    OfflineRegion r,
+  ) {
+    final active = state.activeRegionId == r.id;
     final status = active
-        ? (dl.paused ? OfflineStatus.paused : OfflineStatus.running)
+        ? (state.downloadPaused ? OfflineStatus.paused : OfflineStatus.running)
         : r.status;
     final color = switch (status) {
       OfflineStatus.pending => C.grey,
@@ -251,16 +298,21 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                   style: ts(10, c: C.orange)),
             ],
             const Spacer(),
-            if (active && !dl.paused)
-              _action(s.offlinePause, Icons.pause_rounded, C.yellow, () => dl.pause()),
-            if (active && dl.paused)
-              _action(s.offlineResume, Icons.play_arrow_rounded, C.blue, () => dl.resume()),
+            if (active && !state.downloadPaused)
+              _action(s.offlinePause, Icons.pause_rounded, C.yellow,
+                  vm.pauseDownload),
+            if (active && state.downloadPaused)
+              _action(s.offlineResume, Icons.play_arrow_rounded, C.blue,
+                  vm.resumeDownload),
             if (!active && r.status.resumable)
-              _action(s.offlineResume, Icons.download_rounded, C.blue, () => _start(r)),
+              _action(s.offlineResume, Icons.download_rounded, C.blue,
+                  () => _start(context, vm, r)),
             if (active)
-              _action(s.offlineCancelDownload, Icons.close_rounded, C.orange, () => dl.cancel())
+              _action(s.offlineCancelDownload, Icons.close_rounded, C.orange,
+                  vm.cancelDownload)
             else
-              _action(s.delete, Icons.delete_outline_rounded, C.red, () => _confirmDelete(s, r)),
+              _action(s.delete, Icons.delete_outline_rounded, C.red,
+                  () => _confirmDelete(context, vm, s, r)),
           ]),
         ] else ...[
           const SizedBox(height: 6),
@@ -269,9 +321,9 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
             const Spacer(),
             if (r.status.resumable)
               _action(s.offlineResume, Icons.download_rounded, C.blue,
-                  () => _start(r)),
+                  () => _start(context, vm, r)),
             _action(s.delete, Icons.delete_outline_rounded, C.red,
-                () => _confirmDelete(s, r)),
+                () => _confirmDelete(context, vm, s, r)),
           ]),
         ],
       ]),
@@ -292,38 +344,56 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     );
   }
 
-  void _start(OfflineRegion r) {
+  void _start(BuildContext context, OfflineMapViewModel vm, OfflineRegion r) {
     final s = S.of(context);
-    if (!TileCache.available) {
-      _snack(s.offlineCacheDisabled);
-      return;
-    }
-    if (!_settings.tileCacheOn) {
-      _snack(s.offlineSwitchFirst);
-      return;
-    }
-    if (!OfflineDownloader.instance.start(r)) {
-      _snack(s.offlineDownloadBusy);
-      return;
-    }
-    setState(() {});
+    _handleStartResult(context, s, vm.startRegionDownload(r));
   }
 
-  Future<void> _openPicker(S s) async {
-    if (!TileCache.available) {
-      _snack(s.offlineCacheDisabled);
+  void _handleStartResult(
+    BuildContext context,
+    S s,
+    OfflineStartResult result,
+  ) {
+    switch (result) {
+      case OfflineStartResult.started:
+        return;
+      case OfflineStartResult.cacheDisabled:
+        _snack(context, s.offlineCacheDisabled);
+        return;
+      case OfflineStartResult.switchOff:
+        _snack(context, s.offlineSwitchFirst);
+        return;
+      case OfflineStartResult.busy:
+        _snack(context, s.offlineDownloadBusy);
+        return;
+    }
+  }
+
+  Future<void> _openPicker(
+    BuildContext context,
+    OfflineMapViewModel vm,
+    S s,
+  ) async {
+    if (!vm.isTileCacheAvailable()) {
+      _snack(context, s.offlineCacheDisabled);
       return;
     }
     final r = await Navigator.push<OfflineRegion>(
       context,
       MaterialPageRoute(builder: (_) => const OfflineRegionPickerPage()),
     );
-    if (r == null) return;
-    await store.add(r);
-    _start(r);
+    if (r == null || !context.mounted) return;
+    final res = await vm.addAndStartRegion(r);
+    if (!context.mounted) return;
+    _handleStartResult(context, s, res);
   }
 
-  void _confirmDelete(S s, OfflineRegion r) {
+  void _confirmDelete(
+    BuildContext context,
+    OfflineMapViewModel vm,
+    S s,
+    OfflineRegion r,
+  ) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -353,8 +423,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                 title: Text(s.offlineDeleteKeepTiles, style: ts(13)),
                 onTap: () async {
                   Navigator.pop(ctx);
-                  await store.remove(r.id);
-                  _refreshStats();
+                  await vm.deleteKeepTilesCommand.execute(r);
                 },
               ),
               ListTile(
@@ -363,17 +432,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
                     style: ts(13, c: C.red, w: FontWeight.w600)),
                 onTap: () async {
                   Navigator.pop(ctx);
-                  setState(() {
-                    _deleting = true;
-                    _deleteDone = 0;
-                    _deleteTotal = r.tileCount;
-                  });
-                  await dl.deleteTiles(r, onProgress: (d, t) {
-                    if (mounted) setState(() => _deleteDone = d);
-                  });
-                  await store.remove(r.id);
-                  setState(() => _deleting = false);
-                  _refreshStats();
+                  await vm.deleteWithTilesCommand.execute(r);
                 },
               ),
               ListTile(
@@ -389,7 +448,11 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     );
   }
 
-  void _confirmClearCache(S s) {
+  void _confirmClearCache(
+    BuildContext context,
+    OfflineMapViewModel vm,
+    S s,
+  ) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -403,16 +466,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              await TileCache.clear();
-              TileMem.clear();
-              for (final r in store.regions) {
-                r.done = 0;
-                r.bytes = 0;
-                r.status = OfflineStatus.pending;
-              }
-              await store.save();
-              store.touch();
-              _refreshStats();
+              await vm.clearCacheCommand.execute();
             },
             child: Text(s.offlineClearCache, style: TextStyle(color: C.red)),
           ),
@@ -421,7 +475,7 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
     );
   }
 
-  void _snack(String text) {
+  void _snack(BuildContext context, String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(text),
       behavior: SnackBarBehavior.floating,
@@ -430,41 +484,67 @@ class _OfflineMapPageState extends State<OfflineMapPage> {
   }
 }
 
-class OfflineRegionPickerPage extends StatefulWidget {
-  const OfflineRegionPickerPage({super.key});
+class OfflineRegionPickerPage extends StatelessWidget {
+  final OfflineRegionPickerViewModel? viewModel;
+
+  const OfflineRegionPickerPage({
+    super.key,
+    this.viewModel,
+  });
 
   @override
-  State<OfflineRegionPickerPage> createState() => _OfflineRegionPickerPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<OfflineRegionPickerViewModel>.value(
+        value: vm,
+        child: const _OfflineRegionPickerView(),
+      );
+    }
+    return ChangeNotifierProvider<OfflineRegionPickerViewModel>(
+      create: (ctx) {
+        final settings = ctx.read<MapSettingsRepository>();
+        var t = mapTypeByName(settings.mapType);
+        if (!t.canDownloadOffline) t = MapType.gaode;
+        return OfflineRegionPickerViewModel(
+          settings: settings,
+          position: ctx.read<PositionRepository>(),
+          isTileCacheAvailable: () => TileCache.available,
+          generateRegionId: newOfflineRegionId,
+          maxOfflineTiles: kMaxOfflineTiles,
+          initialSelectedMapType: t.name,
+        );
+      },
+      child: const _OfflineRegionPickerView(),
+    );
+  }
 }
 
-class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
-  late final MapSettingsRepository _settings;
-  late final PositionRepository _position;
+class _OfflineRegionPickerView extends StatefulWidget {
+  const _OfflineRegionPickerView();
+
+  @override
+  State<_OfflineRegionPickerView> createState() =>
+      _OfflineRegionPickerViewState();
+}
+
+class _OfflineRegionPickerViewState extends State<_OfflineRegionPickerView> {
   double _zoom = 12;
   Offset _pan = Offset.zero;
-
-  late MapType _type;
+  late double _centerLat;
+  late double _centerLng;
   late final TextEditingController _name;
-  int _minZoom = 8;
-  int _maxZoom = 16;
-  GeoBounds? _bounds;
   Size _viewSize = Size.zero;
 
   @override
   void initState() {
     super.initState();
-    _settings = context.read<MapSettingsRepository>();
-    _position = context.read<PositionRepository>();
-    _type = mapTypeByName(_settings.mapType);
-    if (!_type.canDownloadOffline) _type = MapType.gaode;
-    _centerLat = _position.myHasFix ? _position.myLat! : 39.9042;
-    _centerLng = _position.myHasFix ? _position.myLng! : 116.4074;
-    _zoom = _position.myHasFix ? 12 : 11;
+    final st = context.read<OfflineRegionPickerViewModel>().state;
+    _centerLat = st.myHasFix && st.myLat != null ? st.myLat! : 39.9042;
+    _centerLng = st.myHasFix && st.myLng != null ? st.myLng! : 116.4074;
+    _zoom = st.myHasFix ? 12 : 11;
     _name = TextEditingController(text: DateTime.now().toString().substring(0, 10));
   }
-
-  late double _centerLat;
-  late double _centerLng;
 
   @override
   void dispose() {
@@ -472,63 +552,74 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
     super.dispose();
   }
 
-  bool get _gcj => isGcjMapType(_type);
+  MapType _typeOf(OfflineRegionPickerState state) {
+    final t = mapTypeByName(state.selectedMapType);
+    return t.canDownloadOffline ? t : MapType.gaode;
+  }
 
-  MapProjection get _proj => projectionFor(_type);
-
-  void _recompute(Size size) {
+  void _recompute(
+    OfflineRegionPickerViewModel vm,
+    Size size, {
+    MapType? typeOverride,
+    int? minZoomOverride,
+    int? maxZoomOverride,
+  }) {
     if (size.width <= 0 || size.height <= 0) return;
     _viewSize = size;
-    _bounds = viewBounds(
+    final state = vm.state;
+    final type = typeOverride ?? _typeOf(state);
+    final proj = projectionFor(type);
+    final gcj = isGcjMapType(type);
+    final bounds = viewBounds(
       centerLat: _centerLat,
       centerLng: _centerLng,
       zoom: _zoom,
       pan: _pan,
       size: size,
-      proj: _proj,
-      gcj: _gcj,
+      proj: proj,
+      gcj: gcj,
     );
+    final minZ = minZoomOverride ?? state.minZoom;
+    final maxZ = maxZoomOverride ?? state.maxZoom;
+    final tiles = countTilesIn(bounds, minZ, maxZ, proj);
+    vm.updateViewport(bounds: bounds, tileCount: tiles);
   }
 
-  void _panDelta(Offset d) {
+  void _panDelta(OfflineRegionPickerViewModel vm, Offset d) {
     setState(() => _pan += d);
-    _recompute(_viewSize);
+    _recompute(vm, _viewSize);
   }
 
-  void _setView(double zoom, Offset pan) {
+  void _setView(OfflineRegionPickerViewModel vm, double zoom, Offset pan) {
     setState(() {
       _zoom = zoom;
       _pan = pan;
     });
-    _recompute(_viewSize);
+    _recompute(vm, _viewSize);
   }
 
-  void _goMyLocation() {
-    if (!_position.myHasFix) return;
+  void _goMyLocation(OfflineRegionPickerViewModel vm) {
+    final st = vm.state;
+    if (!st.myHasFix || st.myLat == null || st.myLng == null) return;
     setState(() {
-      _centerLat = _position.myLat!;
-      _centerLng = _position.myLng!;
+      _centerLat = st.myLat!;
+      _centerLng = st.myLng!;
       _pan = Offset.zero;
       if (_zoom < 11) _zoom = 12;
     });
-    _recompute(_viewSize);
+    _recompute(vm, _viewSize);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final st = _settings;
-    final bounds = _bounds;
-    final tiles = bounds == null
-        ? 0
-        : countTilesIn(bounds, _minZoom, _maxZoom, _proj);
-    final tooMany = tiles > kMaxOfflineTiles;
-    final canStart = bounds != null &&
-        bounds.isValid &&
-        !tooMany &&
-        tiles > 0 &&
-        TileCache.available &&
-        st.tileCacheOn;
+    final vm = context.read<OfflineRegionPickerViewModel>();
+    final state = context.watch<OfflineRegionPickerViewModel>().state;
+    final type = _typeOf(state);
+    final bounds = state.bounds;
+    final tiles = state.tileCount;
+    final tooMany = state.tooManyTiles;
+    final canStart = state.canStart;
 
     return Scaffold(
       backgroundColor: C.pageFill,
@@ -548,8 +639,8 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
           child: LayoutBuilder(builder: (ctx, cons) {
             final size = Size(cons.maxWidth, cons.maxHeight);
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && (_viewSize != size || _bounds == null)) {
-                setState(() => _recompute(size));
+              if (mounted && (_viewSize != size || state.bounds == null)) {
+                _recompute(vm, size);
               }
             });
             return Stack(children: [
@@ -558,15 +649,15 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
                 centerLng: _centerLng,
                 zoom: _zoom,
                 pan: _pan,
-                onPan: _panDelta,
-                onViewChanged: _setView,
-                onZoomRequest: _setView,
+                onPan: (d) => _panDelta(vm, d),
+                onViewChanged: (z, p) => _setView(vm, z, p),
+                onZoomRequest: (z, p) => _setView(vm, z, p),
                 onTap: (_) {},
                 minZoom: 2,
                 maxZoom: 19,
-                mapType: _type,
-                cacheEnabled: st.tileCacheOn,
-                offlineOnly: st.offlineOnly,
+                mapType: type,
+                cacheEnabled: state.tileCacheOn,
+                offlineOnly: state.offlineOnly,
               ),
               IgnorePointer(
                 child: Container(
@@ -582,7 +673,7 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
                 left: 16, top: 16,
                 child: _chip(s.offlineAreaHint, C.blue),
               ),
-              if (st.offlineOnly)
+              if (state.offlineOnly)
                 Positioned(
                   left: 16, right: 16, bottom: 12,
                   child: _chip(s.offlineOnlyWarn, C.orange),
@@ -590,7 +681,7 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
               Positioned(
                 right: 14, bottom: 14,
                 child: GestureDetector(
-                  onTap: _goMyLocation,
+                  onTap: () => _goMyLocation(vm),
                   child: MaterialSurface(
                     radius: 24,
                     blurSigma: C.chipBlur,
@@ -647,28 +738,28 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
                     for (final t in MapType.values.where((t) => t.canDownloadOffline))
                       GestureDetector(
                         onTap: () {
-                          setState(() => _type = t);
-                          _recompute(_viewSize);
+                          vm.setSelectedMapType(t.name);
+                          _recompute(vm, _viewSize, typeOverride: t);
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: _type == t ? C.blue : C.bgSoft,
+                            color: type == t ? C.blue : C.bgSoft,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                                color: _type == t ? C.blue : C.border),
+                                color: type == t ? C.blue : C.border),
                           ),
                           child: Text(localizedMapTypeLabel(context, t.name),
                               style: ts(11,
-                                  c: _type == t ? Colors.white : C.slate,
+                                  c: type == t ? Colors.white : C.slate,
                                   w: FontWeight.w600)),
                         ),
                       ),
                   ]),
                   const SizedBox(height: 12),
                   Row(children: [
-                    Text(s.offlineZoomLevels('$_minZoom', '$_maxZoom'),
+                    Text(s.offlineZoomLevels('${state.minZoom}', '${state.maxZoom}'),
                         style: ts(12, c: C.slate, w: FontWeight.w600)),
                     const Spacer(),
                     Text(
@@ -680,16 +771,26 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
                     ),
                   ]),
                   RangeSlider(
-                    values: RangeValues(_minZoom.toDouble(), _maxZoom.toDouble()),
+                    values: RangeValues(
+                      state.minZoom.toDouble(),
+                      state.maxZoom.toDouble(),
+                    ),
                     min: 0,
                     max: 19,
                     divisions: 19,
-                    labels: RangeLabels('$_minZoom', '$_maxZoom'),
+                    labels: RangeLabels('${state.minZoom}', '${state.maxZoom}'),
                     activeColor: C.blue,
-                    onChanged: (v) => setState(() {
-                      _minZoom = v.start.round();
-                      _maxZoom = v.end.round();
-                    }),
+                    onChanged: (v) {
+                      final minZ = v.start.round();
+                      final maxZ = v.end.round();
+                      vm.setZoomRange(minZ, maxZ);
+                      _recompute(
+                        vm,
+                        _viewSize,
+                        minZoomOverride: minZ,
+                        maxZoomOverride: maxZ,
+                      );
+                    },
                   ),
                   if (tooMany)
                     Padding(
@@ -697,17 +798,17 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
                       child: SettingsHint(s.offlineTooManyTiles('$tiles'),
                           color: C.red, icon: Icons.warning_amber_rounded),
                     ),
-                  if (st.offlineOnly)
+                  if (state.offlineOnly)
                     SettingsHint(s.offlineOnlyWarn, color: C.orange),
-                  if (!TileCache.available)
+                  if (!state.tileCacheAvailable)
                     SettingsHint(s.offlineCacheDisabled, color: C.red),
-                  if (TileCache.available && !st.tileCacheOn)
+                  if (state.tileCacheAvailable && !state.tileCacheOn)
                     SettingsHint(s.offlineSwitchFirst, color: C.orange),
                   const SizedBox(height: 6),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: canStart ? _start : null,
+                      onPressed: canStart ? () => _start(vm) : null,
                       icon: const Icon(Icons.download_rounded, size: 18),
                       label: Text(s.offlineStartDownload,
                           style: ts(13, w: FontWeight.w700)),
@@ -737,22 +838,9 @@ class _OfflineRegionPickerPageState extends State<OfflineRegionPickerPage> {
         child: Text(text, style: ts(11, c: Colors.white, w: FontWeight.w600)),
       );
 
-  void _start() {
-    final b = _bounds;
-    if (b == null || !b.isValid) return;
-    Navigator.pop(context, _buildRegion(b));
-  }
-
-  OfflineRegion _buildRegion(GeoBounds b) {
-    final name = _name.text.trim();
-    return OfflineRegion(
-      id: newOfflineRegionId(),
-      name: name.isEmpty ? DateTime.now().toString().substring(0, 10) : name,
-      mapType: _type.name,
-      bounds: b,
-      minZoom: _minZoom,
-      maxZoom: _maxZoom,
-      status: OfflineStatus.pending,
-    );
+  void _start(OfflineRegionPickerViewModel vm) {
+    final region = vm.buildRegion(_name.text);
+    if (region == null) return;
+    Navigator.pop(context, region);
   }
 }

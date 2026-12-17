@@ -5,49 +5,61 @@ import 'package:flutter/services.dart' show Clipboard;
 import 'package:provider/provider.dart';
 
 import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as text_io;
-import '../../widgets/settings_widgets.dart';
-import '../../../domain/repositories/app_theme_repository.dart';
-import '../../theme/theme.dart';
-import '../../theme/theme_backdrop.dart';
 import '../../../data/platform/theme_icon_io.dart' if (dart.library.html) '../../../data/platform/theme_icon_io_web.dart'
     as icon_io;
-import '../../theme/theme_icons.dart';
-import '../../../model/theme.dart';
+import '../../../domain/repositories/app_theme_repository.dart';
+import '../../../domain/result.dart';
 import '../../../domain/theme/theme_controller.dart';
+import '../../../model/theme.dart';
+import '../../theme/theme.dart';
+import '../../theme/theme_backdrop.dart';
+import '../../theme/theme_icons.dart';
 import '../../theme/theme_text.dart';
-import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'theme_view_model.dart';
 
-class ThemePage extends StatefulWidget {
-  const ThemePage({super.key});
+class ThemePage extends StatelessWidget {
+  final ThemeViewModel? viewModel;
+
+  const ThemePage({
+    super.key,
+    this.viewModel,
+  });
 
   @override
-  State<ThemePage> createState() => _ThemePageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<ThemeViewModel>.value(
+        value: vm,
+        child: const _ThemeView(),
+      );
+    }
+    return ChangeNotifierProvider<ThemeViewModel>(
+      create: (ctx) => ThemeViewModel(
+        repo: ctx.read<AppThemeRepository>(),
+        saveThemeFile: (name, content) => text_io.saveBackupFile(
+          name,
+          content,
+          mimeType: 'application/json',
+        ),
+      ),
+      child: const _ThemeView(),
+    );
+  }
 }
 
-class _ThemePageState extends State<ThemePage> {
-  late final AppThemeRepository _themeRepo;
-  ThemeController get tc => ThemeController.instance;
+class _ThemeView extends StatefulWidget {
+  const _ThemeView();
 
   @override
-  void initState() {
-    super.initState();
-    _themeRepo = context.read<AppThemeRepository>();
-  }
+  State<_ThemeView> createState() => _ThemeViewState();
+}
 
-  bool _busy = false;
-
-  bool _withImages = true;
-
-  int _imgBytes = 0;
-
-  Future<void> _refreshImageSize() async {
-    try {
-      final n = await tc.imagesTotalBytes();
-      if (!mounted) return;
-      setState(() => _imgBytes = n);
-    } catch (_) {}
-  }
+class _ThemeViewState extends State<_ThemeView> {
+  ThemeController get _tc => ThemeController.instance;
 
   void _toast(String msg) {
     if (!mounted) return;
@@ -56,38 +68,12 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  void _commit() {
-    final d = tc.active.dark;
-    if (d != null && d != _themeRepo.darkMode) _themeRepo.darkMode = d;
-    _themeRepo.applySavedTheme();
-    _themeRepo.persist();
-    _themeRepo.notifyChanged();
-    setState(() {});
-  }
-
-  bool get _editable => !tc.active.builtin;
-
-  AppTheme get _t => tc.active;
-
-  void _mutate(void Function(AppTheme t) f) {
-    if (!_editable) return;
-    final t = _t;
-    f(t);
-    tc.upsert(t);
-    _commit();
-  }
-
-
-  Widget _themeList(S s) {
-    final list = tc.all;
+  Widget _themeList(S s, ThemeViewModel vm, ThemeState state) {
     return Column(
       children: [
-        for (final t in list)
+        for (final t in state.themes)
           InkWell(
-            onTap: () {
-              tc.setActive(t.id);
-              _commit();
-            },
+            onTap: () => vm.selectTheme(t.id),
             child: Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
               decoration: BoxDecoration(
@@ -95,7 +81,7 @@ class _ThemePageState extends State<ThemePage> {
               ),
               child: Row(
                 children: [
-                  _swatchPreview(t),
+                  _swatchPreview(t, state),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -118,15 +104,15 @@ class _ThemePageState extends State<ThemePage> {
                             ],
                           ],
                         ),
-                        if (t.id == tc.activeId)
+                        if (t.id == state.activeId)
                           Text(s.themeActive,
                               style: ts(10, c: C.green, w: FontWeight.w600)),
                       ],
                     ),
                   ),
-                  if (t.id == tc.activeId)
+                  if (t.id == state.activeId)
                     Icon(Icons.check_circle_rounded, size: 18, color: C.green),
-                  _themeMenu(s, t),
+                  _themeMenu(s, vm, t),
                 ],
               ),
             ),
@@ -135,8 +121,8 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  Widget _swatchPreview(AppTheme t) {
-    final isDark = t.dark ?? _themeRepo.darkMode;
+  Widget _swatchPreview(AppTheme t, ThemeState state) {
+    final isDark = t.dark ?? state.darkMode;
     Color c(String id) => t.colorOf(id, isDark: isDark);
     return Container(
       width: 34,
@@ -185,20 +171,21 @@ class _ThemePageState extends State<ThemePage> {
     return t.name;
   }
 
-  Widget _themeMenu(S s, AppTheme t) {
+  Widget _themeMenu(S s, ThemeViewModel vm, AppTheme t) {
     return PopupMenuButton<String>(
       icon: Icon(Icons.more_vert_rounded, size: 18, color: C.grey),
       tooltip: '',
       onSelected: (v) {
         switch (v) {
           case 'dup':
-            _duplicate(s, t);
+            vm.duplicateTheme(t);
+            _toast(s.themeSaved);
           case 'rename':
-            _rename(s, t);
+            _rename(s, vm, t);
           case 'delete':
-            _delete(s, t);
+            _delete(s, vm, t);
           case 'export':
-            _exportOne(s, t);
+            _exportOne(s, vm, t);
         }
       },
       itemBuilder: (_) => [
@@ -225,27 +212,17 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  void _duplicate(S s, AppTheme src) {
-    final copy = tc.duplicateOf(src);
-    tc.upsert(copy);
-    tc.setActive(copy.id);
-    _commit();
-    _toast(s.themeSaved);
-  }
-
-  Future<void> _rename(S s, AppTheme t) async {
+  Future<void> _rename(S s, ThemeViewModel vm, AppTheme t) async {
     final name = await _promptText(
       title: s.themeRename,
       initial: t.name,
       hint: s.themeNameHint,
     );
     if (name == null) return;
-    _mutate((x) {
-      x.name = tc.uniqueName(name);
-    });
+    vm.renameActive(name);
   }
 
-  Future<void> _delete(S s, AppTheme t) async {
+  Future<void> _delete(S s, ThemeViewModel vm, AppTheme t) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -266,32 +243,37 @@ class _ThemePageState extends State<ThemePage> {
       ),
     );
     if (ok != true) return;
-    tc.remove(t.id);
-    _commit();
+    vm.deleteTheme(t.id);
   }
 
-
-  Widget _colorsSection(S s) {
+  Widget _colorsSection(S s, ThemeViewModel vm, ThemeState state) {
     return SettingsSectionCard(
       title: s.themeColors,
       subtitle: s.themeColorsDesc,
       icon: Icons.palette_rounded,
       color: C.cyan,
-      trailing: _editable
+      trailing: state.editable
           ? null
           : Text(s.themeBuiltinHint, style: ts(9, c: C.grey)),
       children: [
-        for (final token in kThemeColorTokens) _colorRow(s, token),
+        for (final token in kThemeColorTokens)
+          _colorRow(s, vm, state, token),
       ],
     );
   }
 
-  Widget _colorRow(S s, ThemeColorToken token) {
-    final isDark = _t.dark ?? _themeRepo.darkMode;
-    final cur = _t.colorOf(token.id, isDark: isDark);
-    final overridden = _t.overridesColor(token.id);
+  Widget _colorRow(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state,
+    ThemeColorToken token,
+  ) {
+    final t = state.activeTheme;
+    final isDark = t.dark ?? state.darkMode;
+    final cur = t.colorOf(token.id, isDark: isDark);
+    final overridden = t.overridesColor(token.id);
     return InkWell(
-      onTap: _editable ? () => _pickColor(s, token) : null,
+      onTap: state.editable ? () => _pickColor(s, vm, state, token) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
@@ -318,14 +300,15 @@ class _ThemePageState extends State<ThemePage> {
                 hexOfColor(cur),
                 style: mono(10, c: C.grey),
               ),
-            if (overridden && _editable)
+            if (overridden && state.editable)
               IconButton(
                 padding: EdgeInsets.zero,
                 constraints:
                     const BoxConstraints(minWidth: 28, minHeight: 28),
                 icon: Icon(Icons.restart_alt_rounded,
                     size: 15, color: C.grey),
-                onPressed: () => _mutate((t) => t.colors.remove(token.id)),
+                onPressed: () =>
+                    vm.mutateActive((x) => x.colors.remove(token.id)),
               )
             else
               const SizedBox(width: 28),
@@ -464,22 +447,27 @@ class _ThemePageState extends State<ThemePage> {
     return hex;
   }
 
-  Future<void> _pickColor(S s, ThemeColorToken token) async {
-    final isDark = _t.dark ?? _themeRepo.darkMode;
+  Future<void> _pickColor(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state,
+    ThemeColorToken token,
+  ) async {
+    final t = state.activeTheme;
+    final isDark = t.dark ?? state.darkMode;
     final r = await _pickColorDialog(
       s,
       title: _tokenName(s, token.id),
-      initial: hexOfColor(_t.colorOf(token.id, isDark: isDark)),
-      allowReset: _t.overridesColor(token.id),
+      initial: hexOfColor(t.colorOf(token.id, isDark: isDark)),
+      allowReset: t.overridesColor(token.id),
     );
     if (r == null) return;
     if (r.isEmpty) {
-      _mutate((t) => t.colors.remove(token.id));
+      vm.mutateActive((x) => x.colors.remove(token.id));
       return;
     }
-    _mutate((t) => t.colors[token.id] = r);
+    vm.mutateActive((x) => x.colors[token.id] = r);
   }
-
 
   Widget _textRow({
     required String label,
@@ -515,14 +503,20 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  Future<void> _editSkinField(S s, {required bool author}) async {
+  Future<void> _editSkinField(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state, {
+    required bool author,
+  }) async {
+    final t = state.activeTheme;
     final v = await _promptText(
       title: author ? s.themeAuthor : s.themeDescription,
-      initial: author ? _t.author : _t.description,
+      initial: author ? t.author : t.description,
       hint: author ? s.themeAuthorHint : s.themeDescHint,
     );
     if (v == null) return;
-    _mutate((x) {
+    vm.mutateActive((x) {
       if (author) {
         x.author = v;
       } else {
@@ -531,8 +525,8 @@ class _ThemePageState extends State<ThemePage> {
     });
   }
 
-
-  Widget _surfaceSection(S s) {
+  Widget _surfaceSection(S s, ThemeViewModel vm, ThemeState state) {
+    final t = state.activeTheme;
     return SettingsSectionCard(
       title: s.themeSurface,
       subtitle: s.themeSurfaceDesc,
@@ -541,19 +535,21 @@ class _ThemePageState extends State<ThemePage> {
       children: [
         _sliderRow(
           s: s,
+          editable: state.editable,
           label: s.themeSurfaceAlpha,
-          value: _t.surfaceAlpha,
+          value: t.surfaceAlpha,
           min: 0.3,
           max: 1.0,
           decimals: 2,
-          hint: _t.hasBackground ? s.themeSurfaceAlphaDesc : s.themeSurfaceNoBg,
-          onChanged: (v) => _mutate((x) => x.surfaceAlpha = v),
+          hint: t.hasBackground ? s.themeSurfaceAlphaDesc : s.themeSurfaceNoBg,
+          onChanged: (v) => vm.mutateActive((x) => x.surfaceAlpha = v),
         ),
       ],
     );
   }
 
-  Widget _layoutSection(S s) {
+  Widget _layoutSection(S s, ThemeViewModel vm, ThemeState state) {
+    final t = state.activeTheme;
     return SettingsSectionCard(
       title: s.themeLayout,
       subtitle: s.themeLayoutDesc,
@@ -562,26 +558,29 @@ class _ThemePageState extends State<ThemePage> {
       children: [
         _chipGroup(
           s: s,
+          editable: state.editable,
           label: s.themeDensity,
           values: kThemeDensities,
-          current: _t.density,
+          current: t.density,
           nameOf: (v) => _densityName(s, v),
-          onPick: (v) => _mutate((x) => x.density = v),
+          onPick: (v) => vm.mutateActive((x) => x.density = v),
         ),
         const SizedBox(height: 4),
         _chipGroup(
           s: s,
+          editable: state.editable,
           label: s.themeFont,
           values: kThemeFonts.map((f) => f.id).toList(),
-          current: _t.font,
+          current: t.font,
           nameOf: (v) => _fontName(s, v),
-          onPick: (v) => _mutate((x) => x.font = v),
+          onPick: (v) => vm.mutateActive((x) => x.font = v),
         ),
       ],
     );
   }
 
-  Widget _tabsSection(S s) {
+  Widget _tabsSection(S s, ThemeViewModel vm, ThemeState state) {
+    final t = state.activeTheme;
     return SettingsSectionCard(
       title: s.themeTabs,
       subtitle: s.themeTabsDesc,
@@ -590,25 +589,34 @@ class _ThemePageState extends State<ThemePage> {
       children: [
         SettingsSwitch(
           s.themeUniformAccent,
-          value: _t.uniformAccent,
+          value: t.uniformAccent,
           color: C.indigo,
-          onChanged: (v) => _mutate((x) => x.uniformAccent = v),
+          onChanged: (v) => vm.mutateActive((x) => x.uniformAccent = v),
         ),
-        if (_t.uniformAccent) ...[
-          _tokenRow(s, 'accentFrom', s.themeAccentFrom),
-          _tokenRow(s, 'accentTo', s.themeAccentTo),
+        if (t.uniformAccent) ...[
+          _tokenRow(s, vm, state, 'accentFrom', s.themeAccentFrom),
+          _tokenRow(s, vm, state, 'accentTo', s.themeAccentTo),
         ],
         const Divider(height: 1),
-        for (final k in kThemeTabKeys) _tabColorRow(s, k),
+        for (final k in kThemeTabKeys) _tabColorRow(s, vm, state, k),
       ],
     );
   }
 
-  Widget _tokenRow(S s, String tokenId, String label) {
-    final isDark = _t.dark ?? _themeRepo.darkMode;
-    final cur = _t.colorOf(tokenId, isDark: isDark);
+  Widget _tokenRow(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state,
+    String tokenId,
+    String label,
+  ) {
+    final t = state.activeTheme;
+    final isDark = t.dark ?? state.darkMode;
+    final cur = t.colorOf(tokenId, isDark: isDark);
     return InkWell(
-      onTap: _editable ? () => _pickToken(s, tokenId, label) : null,
+      onTap: state.editable
+          ? () => _pickToken(s, vm, state, tokenId, label)
+          : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
@@ -634,12 +642,18 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  Widget _tabColorRow(S s, String tabKey) {
-    final t = _t;
+  Widget _tabColorRow(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state,
+    String tabKey,
+  ) {
+    final t = state.activeTheme;
     final overridden = t.tabColors.containsKey(tabKey);
-    final shown = overridden ? (parseHexColor(t.tabColors[tabKey]) ?? C.blue) : C.blue;
+    final shown =
+        overridden ? (parseHexColor(t.tabColors[tabKey]) ?? C.blue) : C.blue;
     return InkWell(
-      onTap: _editable ? () => _pickTabColor(s, tabKey) : null,
+      onTap: state.editable ? () => _pickTabColor(s, vm, state, tabKey) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
@@ -662,12 +676,13 @@ class _ThemePageState extends State<ThemePage> {
               overridden ? s.themeOverridden : s.themeFollowsPrimary,
               style: ts(10, c: overridden ? C.grey : C.greyLight),
             ),
-            if (overridden && _editable)
+            if (overridden && state.editable)
               IconButton(
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 icon: Icon(Icons.restart_alt_rounded, size: 15, color: C.grey),
-                onPressed: () => _mutate((x) => x.tabColors.remove(tabKey)),
+                onPressed: () =>
+                    vm.mutateActive((x) => x.tabColors.remove(tabKey)),
               )
             else
               const SizedBox(width: 28),
@@ -691,35 +706,48 @@ class _ThemePageState extends State<ThemePage> {
     return s.settings;
   }
 
-  Future<void> _pickTabColor(S s, String tabKey) async {
+  Future<void> _pickTabColor(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state,
+    String tabKey,
+  ) async {
+    final t = state.activeTheme;
     final r = await _pickColorDialog(
       s,
       title: _tabName(s, tabKey),
-      initial: _t.tabColors[tabKey] ?? hexOfColor(C.blue),
-      allowReset: _t.tabColors.containsKey(tabKey),
+      initial: t.tabColors[tabKey] ?? hexOfColor(C.blue),
+      allowReset: t.tabColors.containsKey(tabKey),
     );
     if (r == null) return;
     if (r.isEmpty) {
-      _mutate((x) => x.tabColors.remove(tabKey));
+      vm.mutateActive((x) => x.tabColors.remove(tabKey));
       return;
     }
-    _mutate((x) => x.tabColors[tabKey] = r);
+    vm.mutateActive((x) => x.tabColors[tabKey] = r);
   }
 
-  Future<void> _pickToken(S s, String tokenId, String label) async {
-    final isDark = _t.dark ?? _themeRepo.darkMode;
+  Future<void> _pickToken(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state,
+    String tokenId,
+    String label,
+  ) async {
+    final t = state.activeTheme;
+    final isDark = t.dark ?? state.darkMode;
     final r = await _pickColorDialog(
       s,
       title: label,
-      initial: hexOfColor(_t.colorOf(tokenId, isDark: isDark)),
-      allowReset: _t.overridesColor(tokenId),
+      initial: hexOfColor(t.colorOf(tokenId, isDark: isDark)),
+      allowReset: t.overridesColor(tokenId),
     );
     if (r == null) return;
     if (r.isEmpty) {
-      _mutate((x) => x.colors.remove(tokenId));
+      vm.mutateActive((x) => x.colors.remove(tokenId));
       return;
     }
-    _mutate((x) => x.colors[tokenId] = r);
+    vm.mutateActive((x) => x.colors[tokenId] = r);
   }
 
   String _densityName(S s, String id) {
@@ -774,6 +802,7 @@ class _ThemePageState extends State<ThemePage> {
 
   Widget _chipGroup({
     required S s,
+    required bool editable,
     required String label,
     required List<String> values,
     required String current,
@@ -792,7 +821,7 @@ class _ThemePageState extends State<ThemePage> {
             runSpacing: 8,
             children: [
               for (final v in values)
-                _chip(v == current, nameOf(v), _editable ? () => onPick(v) : null),
+                _chip(v == current, nameOf(v), editable ? () => onPick(v) : null),
             ],
           ),
         ],
@@ -821,9 +850,8 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-
-  Widget _backgroundSection(S s) {
-    final t = _t;
+  Widget _backgroundSection(S s, ThemeViewModel vm, ThemeState state) {
+    final t = state.activeTheme;
     final has = t.hasBackground;
     return SettingsSectionCard(
       title: s.themeBg,
@@ -832,7 +860,7 @@ class _ThemePageState extends State<ThemePage> {
       color: C.indigo,
       children: [
         InkWell(
-          onTap: _editable ? () => _pickBackground(s) : null,
+          onTap: state.editable ? () => _pickBackground(s, vm) : null,
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             decoration: BoxDecoration(
@@ -848,9 +876,9 @@ class _ThemePageState extends State<ThemePage> {
                     style: ts(12, w: FontWeight.w600),
                   ),
                 ),
-                if (has && _editable)
+                if (has && state.editable)
                   TextButton(
-                    onPressed: () => _mutate((x) => x.background = null),
+                    onPressed: () => vm.mutateActive((x) => x.background = null),
                     child: Text(s.themeBgRemove, style: ts(11, c: C.red)),
                   ),
               ],
@@ -862,49 +890,54 @@ class _ThemePageState extends State<ThemePage> {
         else ...[
           _sliderRow(
             s: s,
+            editable: state.editable,
             label: s.themeBgOpacity,
             value: t.bgOpacity,
             min: kThemeBgOpacityMin,
             max: kThemeBgOpacityMax,
             decimals: 2,
             hint: s.themeBgOpacityDesc,
-            onChanged: (v) => _mutate((x) => x.bgOpacity = v),
+            onChanged: (v) => vm.mutateActive((x) => x.bgOpacity = v),
           ),
           _sliderRow(
             s: s,
+            editable: state.editable,
             label: s.themeBgBlur,
             value: t.bgBlur,
             min: 0,
             max: kThemeBgBlurMax,
             decimals: 0,
             hint: s.themeBgBlurDesc,
-            onChanged: (v) => _mutate((x) => x.bgBlur = v),
+            onChanged: (v) => vm.mutateActive((x) => x.bgBlur = v),
           ),
           _chipGroup(
             s: s,
+            editable: state.editable,
             label: s.themeBgFit,
             values: kThemeBgFits,
             current: t.bgFit,
             nameOf: (v) => _fitName(s, v),
-            onPick: (v) => _mutate((x) => x.bgFit = v),
+            onPick: (v) => vm.mutateActive((x) => x.bgFit = v),
           ),
           _chipGroup(
             s: s,
+            editable: state.editable,
             label: s.themeBgAlign,
             values: kThemeBgAligns,
             current: t.bgAlign,
             nameOf: (v) => _alignName(s, v),
-            onPick: (v) => _mutate((x) => x.bgAlign = v),
+            onPick: (v) => vm.mutateActive((x) => x.bgAlign = v),
           ),
           _sliderRow(
             s: s,
+            editable: state.editable,
             label: s.themeBgScale,
             value: t.bgScale,
             min: kThemeBgScaleMin,
             max: kThemeBgScaleMax,
             decimals: 1,
             hint: s.themeBgScaleDesc,
-            onChanged: (v) => _mutate((x) => x.bgScale = v),
+            onChanged: (v) => vm.mutateActive((x) => x.bgScale = v),
           ),
           SettingsHint(s.themeBgLocalOnly,
               color: C.orange, icon: Icons.info_outline_rounded),
@@ -926,7 +959,7 @@ class _ThemePageState extends State<ThemePage> {
       clipBehavior: Clip.antiAlias,
       child: ref == null
           ? Icon(Icons.image_not_supported_outlined, size: 16, color: C.grey)
-          : (tc.buildBgThumb(ref) ??
+          : (_tc.buildBgThumb(ref) ??
               Icon(Icons.broken_image_outlined, size: 16, color: C.grey)),
     );
   }
@@ -945,6 +978,7 @@ class _ThemePageState extends State<ThemePage> {
 
   Widget _sliderRow({
     required S s,
+    required bool editable,
     required String label,
     required double value,
     required double min,
@@ -971,7 +1005,7 @@ class _ThemePageState extends State<ThemePage> {
             min: min,
             max: max,
             activeColor: C.indigo,
-            onChanged: _editable ? onChanged : null,
+            onChanged: editable ? onChanged : null,
           ),
           if (hint != null)
             Padding(
@@ -983,18 +1017,18 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  Future<void> _pickBackground(S s) async {
-    setState(() => _busy = true);
+  Future<void> _pickBackground(S s, ThemeViewModel vm) async {
+    vm.setBusy(true);
     icon_io.IconImportResult r;
     try {
-      r = await tc.importBackground();
-    } catch (_) {
+      r = await _tc.importBackground();
+    } on Object catch (_) {
       r = const icon_io.IconImportResult.fail(icon_io.IconImportError.failed);
     }
     if (!mounted) return;
-    setState(() => _busy = false);
+    vm.setBusy(false);
     if (r.isOk) {
-      _mutate((x) => x.background = r.ref);
+      vm.mutateActive((x) => x.background = r.ref);
       return;
     }
     switch (r.error) {
@@ -1011,8 +1045,7 @@ class _ThemePageState extends State<ThemePage> {
     }
   }
 
-
-  Widget _radiusSection(S s) {
+  Widget _radiusSection(S s, ThemeViewModel vm, ThemeState state) {
     return SettingsSectionCard(
       title: s.themeRadius,
       subtitle: s.themeRadiusDesc,
@@ -1021,19 +1054,19 @@ class _ThemePageState extends State<ThemePage> {
       children: [
         _sliderRow(
           s: s,
+          editable: state.editable,
           label: s.themeRadius,
-          value: _t.radius,
+          value: state.activeTheme.radius,
           min: kThemeMinRadius,
           max: kThemeMaxRadius,
-          onChanged: (v) => _mutate((x) => x.radius = v),
+          onChanged: (v) => vm.mutateActive((x) => x.radius = v),
         ),
         const SizedBox(height: 6),
       ],
     );
   }
 
-
-  Widget _iconsSection(S s) {
+  Widget _iconsSection(S s, ThemeViewModel vm, ThemeState state) {
     return SettingsSectionCard(
       title: s.themeIcons,
       subtitle: s.themeIconsDesc,
@@ -1042,7 +1075,7 @@ class _ThemePageState extends State<ThemePage> {
       children: [
         if (!icon_io.supportsFileIcons)
           SettingsHint(s.themeIconWebHint, color: C.orange),
-        for (final slot in kThemeIconSlots) _iconRow(s, slot),
+        for (final slot in kThemeIconSlots) _iconRow(s, vm, state, slot),
       ],
     );
   }
@@ -1063,11 +1096,17 @@ class _ThemePageState extends State<ThemePage> {
     'catUpdate': 'updateCat',
   };
 
-  Widget _iconRow(S s, ThemeIconSlot slot) {
-    final overridden = _t.iconOf(slot.id) != null;
+  Widget _iconRow(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state,
+    ThemeIconSlot slot,
+  ) {
+    final t = state.activeTheme;
+    final overridden = t.iconOf(slot.id) != null;
     final label = Tx.of(context).byKey(_slotTextKey[slot.id] ?? '');
     return InkWell(
-      onTap: _editable ? () => _pickIcon(s, slot) : null,
+      onTap: state.editable ? () => _pickIcon(s, vm, state, slot) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
@@ -1083,7 +1122,7 @@ class _ThemePageState extends State<ThemePage> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Center(
-                child: tc.buildSlotIcon(
+                child: _tc.buildSlotIcon(
                   slot.id,
                   size: 19,
                   color: C.ink,
@@ -1097,16 +1136,16 @@ class _ThemePageState extends State<ThemePage> {
             ),
             if (overridden)
               Text(
-                _iconRefLabel(_t.iconOf(slot.id)!),
+                _iconRefLabel(t.iconOf(slot.id)!),
                 style: mono(9, c: C.grey),
               ),
-            if (overridden && _editable)
+            if (overridden && state.editable)
               IconButton(
                 padding: EdgeInsets.zero,
                 constraints:
                     const BoxConstraints(minWidth: 28, minHeight: 28),
                 icon: Icon(Icons.restart_alt_rounded, size: 15, color: C.grey),
-                onPressed: () => _mutate((t) => t.icons.remove(slot.id)),
+                onPressed: () => vm.mutateActive((x) => x.icons.remove(slot.id)),
               )
             else
               const SizedBox(width: 28),
@@ -1119,7 +1158,12 @@ class _ThemePageState extends State<ThemePage> {
   String _iconRefLabel(String ref) =>
       ref.startsWith('lib:') ? ref.substring(4) : ref.substring(5);
 
-  Future<void> _pickIcon(S s, ThemeIconSlot slot) async {
+  Future<void> _pickIcon(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state,
+    ThemeIconSlot slot,
+  ) async {
     final chosen = await showModalBottomSheet<String?>(
       context: context,
       isScrollControlled: true,
@@ -1139,18 +1183,18 @@ class _ThemePageState extends State<ThemePage> {
             importLabel: s.themeIconImport,
             importHint: s.themeIconImportHint,
             resetLabel: s.themeReset,
-            canImport: _editable && icon_io.supportsFileIcons,
+            canImport: state.editable && icon_io.supportsFileIcons,
             onImport: () async => _importIcon(s),
-        ),
+          ),
         ),
       ),
     );
     if (chosen == null) return;
     if (chosen.isEmpty) {
-      _mutate((t) => t.icons.remove(slot.id));
+      vm.mutateActive((x) => x.icons.remove(slot.id));
       return;
     }
-    _mutate((t) => t.icons[slot.id] = chosen);
+    vm.mutateActive((x) => x.icons[slot.id] = chosen);
   }
 
   Future<String?> _importIcon(S s) async {
@@ -1175,10 +1219,10 @@ class _ThemePageState extends State<ThemePage> {
     return null;
   }
 
-
-  Widget _textsSection(S s) {
+  Widget _textsSection(S s, ThemeViewModel vm, ThemeState state) {
     final tx = Tx.of(context);
     final keys = kThemeTextKeys.toList()..sort();
+    final t = state.activeTheme;
     return SettingsSectionCard(
       title: s.themeTexts,
       subtitle: s.themeTextsDesc,
@@ -1187,7 +1231,7 @@ class _ThemePageState extends State<ThemePage> {
       children: [
         for (final k in keys)
           InkWell(
-            onTap: _editable ? () => _editText(s, k) : null,
+            onTap: state.editable ? () => _editText(s, vm, state, k) : null,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
@@ -1206,14 +1250,15 @@ class _ThemePageState extends State<ThemePage> {
                       ],
                     ),
                   ),
-                  if (_t.textOf(k) != null && _editable)
+                  if (t.textOf(k) != null && state.editable)
                     IconButton(
                       padding: EdgeInsets.zero,
                       constraints:
                           const BoxConstraints(minWidth: 28, minHeight: 28),
                       icon: Icon(Icons.restart_alt_rounded,
                           size: 15, color: C.grey),
-                      onPressed: () => _mutate((t) => t.texts.remove(k)),
+                      onPressed: () =>
+                          vm.mutateActive((x) => x.texts.remove(k)),
                     )
                   else
                     const SizedBox(width: 28),
@@ -1225,24 +1270,28 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  Future<void> _editText(S s, String key) async {
+  Future<void> _editText(
+    S s,
+    ThemeViewModel vm,
+    ThemeState state,
+    String key,
+  ) async {
     final cur = Tx.of(context).byKey(key);
     final v = await _promptText(
       title: s.themeEditText,
       initial: cur,
       hint: s.themeTextHint,
-      resetLabel: _t.textOf(key) != null ? s.themeReset : null,
+      resetLabel: state.activeTheme.textOf(key) != null ? s.themeReset : null,
     );
     if (v == null) return;
     if (v.isEmpty) {
-      _mutate((t) => t.texts.remove(key));
+      vm.mutateActive((x) => x.texts.remove(key));
       return;
     }
-    _mutate((t) => t.texts[key] = v);
+    vm.mutateActive((x) => x.texts[key] = v);
   }
 
-
-  Widget _ioSection(S s) {
+  Widget _ioSection(S s, ThemeViewModel vm, ThemeState state) {
     return SettingsSectionCard(
       title: s.themeIo,
       subtitle: s.themeIoDesc,
@@ -1251,18 +1300,18 @@ class _ThemePageState extends State<ThemePage> {
       children: [
         SettingsSwitch(
           s.themeExportWithImages,
-          value: _withImages,
+          value: state.withImages,
           color: C.blue,
-          onChanged: (v) => setState(() => _withImages = v),
+          onChanged: vm.setWithImages,
         ),
         SettingsHint(
-          _imgBytes > 0
-              ? s.themeExportWithImagesHint(_fmtBytes(_imgBytes))
+          state.hasImgBytes
+              ? s.themeExportWithImagesHint(_fmtBytes(state.imgBytes))
               : s.themeExportNoImages,
-          color: _imgBytes > 0 ? C.slate : C.grey,
+          color: state.hasImgBytes ? C.slate : C.grey,
           icon: Icons.info_outline_rounded,
         ),
-        if (_clipboardTooBig)
+        if (state.clipboardTooBig)
           SettingsHint(s.themeExportClipboardTooBig, color: C.orange,
               icon: Icons.warning_amber_rounded),
         Padding(
@@ -1271,15 +1320,18 @@ class _ThemePageState extends State<ThemePage> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _btn(s.themeExportAll, Icons.ios_share_rounded, C.blue,
-                  () => unawaited(_exportAll(s))),
-              _btn(s.themeImport, Icons.folder_open_rounded, C.green,
-                  () => unawaited(_import())),
+              _btn(s.themeExportAll, Icons.ios_share_rounded, C.blue, state,
+                  () => unawaited(_exportAll(s, vm))),
+              _btn(s.themeImport, Icons.folder_open_rounded, C.green, state,
+                  () => unawaited(_import(vm))),
               _btn(
                 s.themeImportPaste,
                 Icons.content_paste_rounded,
-                _clipboardTooBig ? C.grey : C.green,
-                _clipboardTooBig ? () {} : () => unawaited(_import(fromClipboard: true)),
+                state.clipboardTooBig ? C.grey : C.green,
+                state,
+                state.clipboardTooBig
+                    ? () {}
+                    : () => unawaited(_import(vm, fromClipboard: true)),
               ),
             ],
           ),
@@ -1288,9 +1340,9 @@ class _ThemePageState extends State<ThemePage> {
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
           child: Row(
             children: [
-              if (_editable)
-                _btn(s.themeResetAll, Icons.restart_alt_rounded, C.red,
-                    () => unawaited(_resetAll())),
+              if (state.editable)
+                _btn(s.themeResetAll, Icons.restart_alt_rounded, C.red, state,
+                    vm.resetAllActive),
             ],
           ),
         ),
@@ -1298,47 +1350,35 @@ class _ThemePageState extends State<ThemePage> {
     );
   }
 
-  bool get _clipboardTooBig => _withImages && _imgBytes > 192 * 1024;
-
   String _fmtBytes(int b) {
     if (b >= 1024 * 1024) return '${(b / 1048576).toStringAsFixed(1)} MB';
     if (b >= 1024) return '${(b / 1024).toStringAsFixed(0)} KB';
     return '$b B';
   }
 
-  Widget _btn(String label, IconData icon, Color color, VoidCallback onTap) {
+  Widget _btn(
+    String label,
+    IconData icon,
+    Color color,
+    ThemeState state,
+    VoidCallback onTap,
+  ) {
     return OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
         side: BorderSide(color: color.withValues(alpha: 0.4)),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
-      onPressed: _busy ? null : onTap,
+      onPressed: state.busy ? null : onTap,
       icon: Icon(icon, size: 15, color: color),
       label: Text(label, style: ts(12, c: color)),
     );
   }
 
-  Future<void> _resetAll() async {
-    _mutate((t) {
-      t.colors.clear();
-      t.texts.clear();
-      t.icons.clear();
-      t.radius = kThemeDefaultRadius;
-    });
-  }
-
-  Future<void> _exportAll(S s) async {
-    setState(() => _busy = true);
-    String? path;
-    try {
-      path = await text_io.saveBackupFile(
-        themeFileName(DateTime.now()),
-        await tc.exportBundleJson(includeImages: _withImages),
-        mimeType: 'application/json',
-      );
-    } catch (_) {}
+  Future<void> _exportAll(S s, ThemeViewModel vm) async {
+    await vm.exportAllCommand.execute();
     if (!mounted) return;
-    setState(() => _busy = false);
+    final res = vm.exportAllCommand.result;
+    final path = res is Ok<String?> ? res.value : null;
     if (path == null) {
       _toast(s.backupExportFailed);
       return;
@@ -1346,18 +1386,11 @@ class _ThemePageState extends State<ThemePage> {
     _toast(s.backupSavedTo(path));
   }
 
-  Future<void> _exportOne(S s, AppTheme t) async {
-    setState(() => _busy = true);
-    String? path;
-    try {
-      path = await text_io.saveBackupFile(
-        themeFileName(DateTime.now()),
-        await tc.exportOneJson(t, includeImages: _withImages),
-        mimeType: 'application/json',
-      );
-    } catch (_) {}
+  Future<void> _exportOne(S s, ThemeViewModel vm, AppTheme t) async {
+    await vm.exportOneCommand.execute(t);
     if (!mounted) return;
-    setState(() => _busy = false);
+    final res = vm.exportOneCommand.result;
+    final path = res is Ok<String?> ? res.value : null;
     if (path == null) {
       _toast(s.backupExportFailed);
       return;
@@ -1365,25 +1398,30 @@ class _ThemePageState extends State<ThemePage> {
     _toast(s.backupSavedTo(path));
   }
 
-  Future<void> _import({bool fromClipboard = false}) async {
+  Future<void> _import(
+    ThemeViewModel vm, {
+    bool fromClipboard = false,
+  }) async {
     final s = S.of(context);
     String? text;
     if (fromClipboard) {
       try {
         final d = await Clipboard.getData('text/plain');
         text = d?.text;
-      } catch (_) {}
+      } on Object catch (error) {
+        debugPrint('ThemePage clipboard read failed: $error');
+      }
       if (!mounted) return;
       if ((text ?? '').trim().isEmpty) {
         _toast(s.backupPasteEmpty);
         return;
       }
     } else {
-      setState(() => _busy = true);
+      vm.setBusy(true);
       try {
         final r = await text_io.pickBackupFile();
         if (!mounted) return;
-        setState(() => _busy = false);
+        vm.setBusy(false);
         if (r.file == null) {
           switch (r.error) {
             case text_io.BackupPickError.cancelled:
@@ -1400,38 +1438,23 @@ class _ThemePageState extends State<ThemePage> {
           }
         }
         text = r.file!.content;
-      } catch (_) {
-        if (mounted) setState(() => _busy = false);
+      } on Object catch (_) {
+        if (mounted) vm.setBusy(false);
         _toast(s.backupErrRead);
         return;
       }
     }
     if (!mounted) return;
-    await _applyImported(s, text ?? '');
-  }
-
-  Future<void> _applyImported(S s, String text) async {
-    try {
-      var absorb = const ThemeAbsorbResult({}, 0);
-      try {
-        absorb = await tc.absorbImages(text);
-      } catch (_) {}
-      final bundle = parseThemeJson(text, imageRemap: absorb.remap);
-      for (final t in bundle.themes) {
-        tc.upsert(t);
-      }
-      tc.setActive(bundle.themes.first.id);
-      _commit();
-      unawaited(_refreshImageSize());
-      final notes = <String>[];
-      if (bundle.warnings.isNotEmpty) {
-        notes.add(s.backupSkipped(bundle.warnings.length));
-      }
-      if (absorb.skipped > 0) notes.add(s.themeImportImagesSkipped(absorb.skipped));
-      _toast('${s.themeImportDone(bundle.themes.length)}'
-          '${notes.isEmpty ? '' : ' · ${notes.join(' · ')}'}');
-    } on ThemeException catch (e) {
-      switch (e.code) {
+    await vm.applyImportedCommand.execute(text ?? '');
+    if (!mounted) return;
+    final res = vm.applyImportedCommand.result;
+    if (res is! Ok<ThemeImportOutcome>) {
+      _toast(s.themeErrNotTheme);
+      return;
+    }
+    final outcome = res.value;
+    if (!outcome.isOk) {
+      switch (outcome.errorCode!) {
         case ThemeErrorCode.notJson:
           _toast(s.themeErrNotJson);
         case ThemeErrorCode.notTheme:
@@ -1442,11 +1465,18 @@ class _ThemePageState extends State<ThemePage> {
         case ThemeErrorCode.noThemes:
           _toast(s.themeErrEmpty);
       }
-    } catch (_) {
-      _toast(s.themeErrNotTheme);
+      return;
     }
+    final notes = <String>[];
+    if (outcome.warningCount > 0) {
+      notes.add(s.backupSkipped(outcome.warningCount));
+    }
+    if (outcome.skippedImages > 0) {
+      notes.add(s.themeImportImagesSkipped(outcome.skippedImages));
+    }
+    _toast('${s.themeImportDone(outcome.importedCount)}'
+        '${notes.isEmpty ? '' : ' · ${notes.join(' · ')}'}');
   }
-
 
   Future<String?> _promptText({
     required String title,
@@ -1493,6 +1523,9 @@ class _ThemePageState extends State<ThemePage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final vm = context.read<ThemeViewModel>();
+    final state = context.watch<ThemeViewModel>().state;
+    final t = state.activeTheme;
     return SettingsPageShell(
       guideId: 'theme',
       title: s.themeTitle,
@@ -1501,7 +1534,7 @@ class _ThemePageState extends State<ThemePage> {
       color: C.purple,
       body: Column(
         children: [
-          if (_editable)
+          if (state.editable)
             SettingsSectionCard(
               title: s.themeSkinInfo,
               subtitle: s.themeSkinInfoDesc,
@@ -1510,54 +1543,53 @@ class _ThemePageState extends State<ThemePage> {
               children: [
                 _textRow(
                   label: s.themeAuthor,
-                  value: _t.author.isEmpty ? s.themeAuthorHint : _t.author,
-                  muted: _t.author.isEmpty,
-                  onTap: () => _editSkinField(s, author: true),
+                  value: t.author.isEmpty ? s.themeAuthorHint : t.author,
+                  muted: t.author.isEmpty,
+                  onTap: () => _editSkinField(s, vm, state, author: true),
                 ),
                 _textRow(
                   label: s.themeDescription,
-                  value: _t.description.isEmpty
-                      ? s.themeDescHint
-                      : _t.description,
-                  muted: _t.description.isEmpty,
-                  onTap: () => _editSkinField(s, author: false),
+                  value:
+                      t.description.isEmpty ? s.themeDescHint : t.description,
+                  muted: t.description.isEmpty,
+                  onTap: () => _editSkinField(s, vm, state, author: false),
                 ),
                 _textRow(
                   label: s.themeRename,
-                  value: _themeName(s, _t),
+                  value: _themeName(s, t),
                   muted: false,
-                  onTap: () => _rename(s, _t),
+                  onTap: () => _rename(s, vm, t),
                 ),
               ],
             ),
-          if (_editable) const SizedBox(height: 16),
+          if (state.editable) const SizedBox(height: 16),
           SettingsSectionCard(
             title: s.themePresets,
             subtitle: s.themeSubtitle,
             icon: Icons.style_rounded,
             color: C.purple,
-            children: [_themeList(s)],
+            children: [_themeList(s, vm, state)],
           ),
           const SizedBox(height: 16),
-          if (!_editable)
+          if (!state.editable)
             SettingsHint(s.themeBuiltinHint, color: C.orange)
           else ...[
-            _colorsSection(s),
+            _colorsSection(s, vm, state),
             const SizedBox(height: 16),
-            _backgroundSection(s),
+            _backgroundSection(s, vm, state),
             const SizedBox(height: 16),
-            _radiusSection(s),
+            _radiusSection(s, vm, state),
             const SizedBox(height: 16),
-            _surfaceSection(s),
-            _layoutSection(s),
+            _surfaceSection(s, vm, state),
+            _layoutSection(s, vm, state),
             const SizedBox(height: 16),
-            _tabsSection(s),
-            _iconsSection(s),
+            _tabsSection(s, vm, state),
+            _iconsSection(s, vm, state),
             const SizedBox(height: 16),
-            _textsSection(s),
+            _textsSection(s, vm, state),
           ],
           const SizedBox(height: 16),
-          _ioSection(s),
+          _ioSection(s, vm, state),
         ],
       ),
     );

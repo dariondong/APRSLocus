@@ -4,44 +4,55 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-
-import '../../../data/devices/k10/k10_link.dart';
-import '../../../model/device/k10_config.dart';
-import 'k10_history_page.dart';
-import 'k10_usage_page.dart';
-import '../../../data/radio/tnc/tnc_link.dart';
-import '../../widgets/settings_widgets.dart';
 import '../../../app/device_pages.dart';
 import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/tnc/tnc_base.dart';
 import '../../../domain/repositories/k10_device_repository.dart';
+import '../../../model/device/k10_config.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'k10_device_view_model.dart';
+import 'k10_history_page.dart';
+import 'k10_usage_page.dart';
 
-class K10DevicePage extends StatefulWidget {
-  const K10DevicePage({super.key});
+class K10DevicePage extends StatelessWidget {
+  const K10DevicePage({super.key, this.viewModel});
+
+  final K10DeviceViewModel? viewModel;
 
   @override
-  State<K10DevicePage> createState() => _K10DevicePageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<K10DeviceViewModel>.value(
+        value: vm,
+        child: const _K10DeviceView(),
+      );
+    }
+    return ChangeNotifierProvider<K10DeviceViewModel>(
+      create: (ctx) => K10DeviceViewModel(
+        repo: ctx.read<K10DeviceRepository>(),
+      ),
+      child: const _K10DeviceView(),
+    );
+  }
 }
 
-class _K10DevicePageState extends State<K10DevicePage> {
-  bool _scanning = false;
-  bool _supported = true;
-  bool _busy = false;
+class _K10DeviceView extends StatefulWidget {
+  const _K10DeviceView();
 
-  late final K10DeviceRepository st;
-  K10Link get link => st.k10;
+  @override
+  State<_K10DeviceView> createState() => _K10DeviceViewState();
+}
+
+class _K10DeviceViewState extends State<_K10DeviceView> {
+  late final K10DeviceViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<K10DeviceRepository>();
-    unawaited(_probe());
-  }
-
-  Future<void> _probe() async {
-    final ok = await link.supported();
-    if (mounted) setState(() => _supported = ok);
+    _vm = context.read<K10DeviceViewModel>();
   }
 
   void _toast(String msg, {Color? color}) {
@@ -57,66 +68,42 @@ class _K10DevicePageState extends State<K10DevicePage> {
   }
 
   Future<void> _scan({bool usbOnly = false}) async {
-    final S s = S.of(context);
-    setState(() => _scanning = true);
-    final permitted = usbOnly || await link.requestPermissions(forScan: true);
-    await link.scan(usbOnly: usbOnly || !permitted);
-    if (mounted) {
-      setState(() => _scanning = false);
-      if (!permitted) _toast(s.tncNeedPermission, color: C.orange);
+    final s = S.of(context);
+    final res = await _vm.scan(usbOnly: usbOnly);
+    if (!mounted) return;
+    if (res == K10ScanResult.permissionMissingWarning) {
+      _toast(s.tncNeedPermission, color: C.orange);
     }
   }
 
   Future<void> _toggleLink() async {
-    final S s = S.of(context);
-    setState(() => _busy = true);
-    if (link.connected) {
-      await link.disconnect();
-      link.config.enabled = false;
-      await link.persistConfig();
-      st.adoptK10Link(false);
-    } else {
-      if (link.device == null) {
-        setState(() => _busy = false);
+    final s = S.of(context);
+    final res = await _vm.toggleLink();
+    if (!mounted) return;
+    switch (res.outcome) {
+      case K10ToggleOutcome.notBound:
         _toast(s.linkNotBound, color: C.orange);
-        return;
-      }
-      if (!await link.requestPermissions()) {
-        setState(() => _busy = false);
+      case K10ToggleOutcome.permissionDenied:
         _toast(s.tncNeedPermission, color: C.red);
-        return;
-      }
-      final conflict = await st.guardDeviceConnect(DeviceSources.k10);
-      if (conflict != null) {
-        setState(() => _busy = false);
+      case K10ToggleOutcome.conflict:
         _toast(s.deviceConflictTitle, color: C.red);
-        return;
-      }
-      final ok = await link.connect();
-      if (ok) {
-        link.config.enabled = true;
-        await link.persistConfig();
-      }
-      st.adoptK10Link(ok);
-      if (!ok) {
-        if (link.lastError == k10UsbLineCodingError) {
-          _toast(s.k10UsbLineCodingFailed, color: C.red);
-        } else if (link.status == K10Status.openFailed) {
-          _toast(s.tncOpenFailedHint, color: C.red);
-        } else if (link.status == K10Status.unsupported) {
-          _toast(s.tncSupportedNo, color: C.orange);
-        } else {
-          _toast('${s.connectFailedCheckConfig} ${link.lastDetail}',
-              color: C.red);
-        }
-      }
+      case K10ToggleOutcome.usbLineCodingFailed:
+        _toast(s.k10UsbLineCodingFailed, color: C.red);
+      case K10ToggleOutcome.openFailed:
+        _toast(s.tncOpenFailedHint, color: C.red);
+      case K10ToggleOutcome.unsupported:
+        _toast(s.tncSupportedNo, color: C.orange);
+      case K10ToggleOutcome.failed:
+        _toast('${s.connectFailedCheckConfig} ${res.detail}', color: C.red);
+      case K10ToggleOutcome.disconnected:
+      case K10ToggleOutcome.connected:
+      case K10ToggleOutcome.ignored:
+        break;
     }
-    st.reloadUi();
-    if (mounted) setState(() => _busy = false);
   }
 
-  String _statusText(S s) {
-    switch (link.status) {
+  String _statusText(S s, K10DeviceState st) {
+    switch (st.status) {
       case K10Status.connected:
         return s.connected;
       case K10Status.connecting:
@@ -139,84 +126,83 @@ class _K10DevicePageState extends State<K10DevicePage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
-        title: s.k10DeviceTitle,
-        subtitle: s.k10DeviceDesc,
-        icon: Icons.radio_rounded,
-        color: C.orange,
-        body: Column(children: [
-          SettingsEntryTile(
-            icon: Icons.help_outline_rounded,
-            title: s.k10GuideTitle,
-            fallback: [C.blue, C.cyan],
-            onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-              builder: (_) => K10GuidePage(
-                messagesBuilder: (_) => Scaffold(
-                  appBar: AppBar(title: Text(s.message)),
-                  body: buildMessagesPage(context),
-                ),
+    final st = context.watch<K10DeviceViewModel>().state;
+    return SettingsPageShell(
+      title: s.k10DeviceTitle,
+      subtitle: s.k10DeviceDesc,
+      icon: Icons.radio_rounded,
+      color: C.orange,
+      body: Column(children: [
+        SettingsEntryTile(
+          icon: Icons.help_outline_rounded,
+          title: s.k10GuideTitle,
+          fallback: [C.blue, C.cyan],
+          onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+            builder: (_) => K10GuidePage(
+              messagesBuilder: (_) => Scaffold(
+                appBar: AppBar(title: Text(s.message)),
+                body: buildMessagesPage(context),
               ),
-            )),
-          ),
-          const SizedBox(height: 16),
-          if (_supported) ...[
-            SettingsEntryTile(
-              icon: Icons.tune_rounded,
-              title: s.k10AprsSettings,
-              fallback: [C.orange, C.red],
-              onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-                builder: buildK10AprsSettingsPage,
-              )),
             ),
-            const SizedBox(height: 16),
-          ],
+          )),
+        ),
+        const SizedBox(height: 16),
+        if (st.supported) ...[
           SettingsEntryTile(
-            icon: Icons.history_rounded,
-            title: s.k10HistoryTitle,
-            fallback: [C.blue, C.orange],
+            icon: Icons.tune_rounded,
+            title: s.k10AprsSettings,
+            fallback: [C.orange, C.red],
             onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-              builder: (_) => const K10HistoryPage(),
+              builder: buildK10AprsSettingsPage,
             )),
           ),
           const SizedBox(height: 16),
-          _bindCard(s),
+        ],
+        SettingsEntryTile(
+          icon: Icons.history_rounded,
+          title: s.k10HistoryTitle,
+          fallback: [C.blue, C.orange],
+          onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+            builder: (_) => const K10HistoryPage(),
+          )),
+        ),
+        const SizedBox(height: 16),
+        _bindCard(s, st),
+        const SizedBox(height: 16),
+        SettingsEntryTile(
+          icon: Icons.account_tree_outlined,
+          title: s.k10TopoTitle,
+          fallback: [C.blue, C.cyan],
+          onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+            builder: (_) => const K10TopologyPage(),
+          )),
+        ),
+        const SizedBox(height: 16),
+        _statCard(s, st),
+        if (st.connected && !st.usingUsb) ...[
           const SizedBox(height: 16),
-          SettingsEntryTile(
-            icon: Icons.account_tree_outlined,
-            title: s.k10TopoTitle,
-            fallback: [C.blue, C.cyan],
-            onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-              builder: (_) => const K10TopologyPage(),
-            )),
-          ),
-          const SizedBox(height: 16),
-          _statCard(s),
-          if (link.connected && !link.usingUsb) ...[
-            const SizedBox(height: 16),
-            ExpansionTile(
-              leading: const Icon(Icons.tune_rounded),
-              title: Text(s.k10AdvancedTitle),
-              children: [
-                buildK10InteropCard(context),
-                if (st.k10Mode == 'app') ...[
-                  const SizedBox(height: 16),
-                  buildK10TxCard(context),
-                ],
+          ExpansionTile(
+            leading: const Icon(Icons.tune_rounded),
+            title: Text(s.k10AdvancedTitle),
+            children: [
+              buildK10InteropCard(context),
+              if (st.k10Mode == 'app') ...[
+                const SizedBox(height: 16),
+                buildK10TxCard(context),
               ],
-            ),
-          ],
-          const SizedBox(height: 24),
-        ]),
-      ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 24),
+      ]),
     );
   }
 
-  Widget _bindCard(S s) {
-    final statusValue = link.connected
-        ? '${_statusText(s)} · ${s.k10Frames} ${link.rxFrames}'
-        : _statusText(s);
+  Widget _bindCard(S s, K10DeviceState st) {
+    final device = st.device;
+    final statusValue = st.connected
+        ? '${_statusText(s, st)} · ${s.k10Frames} ${st.rxFrames}'
+        : _statusText(s, st);
     return SettingsSectionCard(
       title: s.k10BindTitle,
       icon: Icons.link_rounded,
@@ -224,26 +210,25 @@ class _K10DevicePageState extends State<K10DevicePage> {
       children: [
         SettingsRow2(
           s.linkBoundDevice,
-          link.device?.label ?? s.linkNotBound,
-          valueColor: link.device == null ? C.grey : C.ink,
+          device?.label ?? s.linkNotBound,
+          valueColor: device == null ? C.grey : C.ink,
         ),
         SettingsRow2(
           s.connection,
           statusValue,
-          valueColor: link.connected
-              ? C.green
-              : (link.connecting ? C.blue : C.slate),
+          valueColor:
+              st.connected ? C.green : (st.connecting ? C.blue : C.slate),
         ),
-        if (!_supported) SettingsHint(s.k10Unsupported, color: C.orange),
+        if (!st.supported) SettingsHint(s.k10Unsupported, color: C.orange),
         SettingsHint(s.k10UsbHint),
-        if (!link.usingUsb && link.device?.needsBaud != true) SettingsHint(s.k10Hint),
+        if (!st.usingUsb && device?.needsBaud != true) SettingsHint(s.k10Hint),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _scanning || !_supported ? null : () => _scan(),
-                icon: _scanning
+                onPressed: st.scanning || !st.supported ? null : () => _scan(),
+                icon: st.scanning
                     ? const SizedBox(
                         width: 14,
                         height: 14,
@@ -261,23 +246,23 @@ class _K10DevicePageState extends State<K10DevicePage> {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.icon(
-                onPressed: _busy || !_supported ? null : _toggleLink,
+                onPressed: st.busy || !st.supported ? null : _toggleLink,
                 icon: Icon(
-                  link.connected
-                      ? Icons.link_off_rounded
-                      : Icons.link_rounded,
+                  st.connected ? Icons.link_off_rounded : Icons.link_rounded,
                   size: 16,
                 ),
-                label: Text(link.connected ? s.disconnect : s.linkConnectAction),
+                label: Text(st.connected ? s.disconnect : s.linkConnectAction),
                 style: FilledButton.styleFrom(
-                  backgroundColor: link.connected ? C.red : C.orange,
+                  backgroundColor: st.connected ? C.red : C.orange,
                   textStyle: ts(12, c: Colors.white, w: FontWeight.w600),
                 ),
               ),
             ),
           ]),
         ),
-        if (!_scanning && _supported && defaultTargetPlatform == TargetPlatform.android)
+        if (!st.scanning &&
+            st.supported &&
+            defaultTargetPlatform == TargetPlatform.android)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -286,48 +271,35 @@ class _K10DevicePageState extends State<K10DevicePage> {
               label: Text('USB · ${s.linkScanAction}'),
             ),
           ),
-        if (link.device != null)
+        if (device != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
             child: Row(children: [
               TextButton.icon(
-                onPressed: () async {
-                  if (link.connected) {
-                    await link.disconnect();
-                    link.config.enabled = false;
-                    await link.persistConfig();
-                    st.adoptK10Link(false);
-                  }
-                  link.bind(null);
-                  if (mounted) setState(() {});
-                },
+                onPressed: () => unawaited(_vm.unbindDevice()),
                 icon: const Icon(Icons.delete_outline_rounded, size: 15),
                 label: Text(s.tncUnbind, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.grey),
               ),
             ]),
           ),
-        if (link.devices.isNotEmpty) ...[
+        if (st.devices.isNotEmpty) ...[
           Divider(height: 1, color: C.border),
-          for (final d in link.devices) _deviceTile(d),
-        ] else if (!_scanning)
+          for (final d in st.devices) _deviceTile(s, st, d),
+        ] else if (!st.scanning)
           SettingsHint(s.linkNoPaired, icon: Icons.bluetooth_disabled_rounded),
       ],
     );
   }
 
-  Widget _deviceTile(TncDevice d) {
-    final s = S.of(context);
-    final selected = link.device?.id == d.id;
-    final owner = selected ? null : st.deviceBoundBy(d.id);
+  Widget _deviceTile(S s, K10DeviceState st, TncDevice d) {
+    final selected = st.device?.id == d.id;
+    final owner = selected ? null : st.boundOwnerOf(d.id);
     final usedByOther = owner != null && owner != DeviceSources.k10;
     return InkWell(
-      onTap: usedByOther || link.connecting || (link.connected && !selected)
+      onTap: usedByOther || st.connecting || (st.connected && !selected)
           ? null
-          : () async {
-              link.bind(d);
-              if (mounted) setState(() {});
-            },
+          : () => _vm.bindDevice(d),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
@@ -346,12 +318,16 @@ class _K10DevicePageState extends State<K10DevicePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(d.label,
-                    style: ts(12,
-                        w: selected ? FontWeight.w700 : FontWeight.w500,
-                        c: usedByOther ? C.grey : null),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  d.label,
+                  style: ts(
+                    12,
+                    w: selected ? FontWeight.w700 : FontWeight.w500,
+                    c: usedByOther ? C.grey : null,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 if (usedByOther)
                   Text(s.deviceInUseByOther, style: ts(10, c: C.orange)),
               ],
@@ -364,12 +340,12 @@ class _K10DevicePageState extends State<K10DevicePage> {
     );
   }
 
-  Widget _statCard(S s) {
-    final last = link.lastRxAt;
+  Widget _statCard(S s, K10DeviceState st) {
+    final last = st.lastRxAt;
     final lastText = last == null
         ? s.k10NoFrame
         : '${last.toIso8601String().substring(11, 19)} · '
-            '${link.rxFrames} ${s.k10Frames}';
+            '${st.rxFrames} ${s.k10Frames}';
     return SettingsSectionCard(
       title: s.k10StatTitle,
       icon: Icons.insights_rounded,
@@ -377,16 +353,16 @@ class _K10DevicePageState extends State<K10DevicePage> {
       children: [
         SettingsRow2(
           s.k10Frames,
-          '${link.rxFrames}',
-          valueColor: link.rxFrames > 0 ? C.green : C.grey,
+          '${st.rxFrames}',
+          valueColor: st.rxFrames > 0 ? C.green : C.grey,
         ),
-        SettingsRow2(s.k10RxBytes, '${link.rxBytes} B'),
+        SettingsRow2(s.k10RxBytes, '${st.rxBytes} B'),
         SettingsRow2(
           s.k10LastRx,
           lastText,
           valueColor: last == null ? C.grey : C.ink,
         ),
-        if (link.lastLine != null)
+        if (st.lastLine != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
             child: Column(
@@ -395,26 +371,22 @@ class _K10DevicePageState extends State<K10DevicePage> {
                 Text(s.k10LastFrame, style: ts(11, c: C.slate)),
                 const SizedBox(height: 4),
                 Text(
-                  link.lastLine!,
-                  style:
-                      ts(10, c: C.slate, h: 1.35).copyWith(fontFamily: 'monospace'),
+                  st.lastLine!,
+                  style: ts(10, c: C.slate, h: 1.35)
+                      .copyWith(fontFamily: 'monospace'),
                 ),
               ],
             ),
           )
-        else if (link.connected && !link.usingUsb)
+        else if (st.connected && !st.usingUsb)
           SettingsHint(s.k10NoFrame),
         SettingsSwitch(
           s.kissAutoReconnect,
-          value: link.config.autoReconnect,
+          value: st.autoReconnect,
           color: C.orange,
-          onChanged: (v) async {
-            link.config.autoReconnect = v;
-            await link.persistConfig();
-            if (mounted) setState(() {});
-          },
+          onChanged: (v) => unawaited(_vm.setAutoReconnect(v)),
         ),
-        if (link.logs.isEmpty)
+        if (st.logs.isEmpty)
           SettingsHint(s.k10LogEmpty)
         else
           Padding(
@@ -422,7 +394,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final l in link.logs.take(12))
+                for (final l in st.logs.take(12))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3),
                     child: Text(

@@ -365,6 +365,42 @@ jobs:
       - name: Test light and lite shell view models
         run: flutter test test/light_lite_shell_view_model_test.dart
 
+      - name: Test tier 1 gate view models
+        run: flutter test test/tier1_gate_view_models_test.dart
+
+      - name: Test tier 1 system and settings view models
+        run: flutter test test/tier1_system_settings_view_models_test.dart
+
+      - name: Test tier 1 health and device view models
+        run: flutter test test/tier1_health_device_view_models_test.dart
+
+      - name: Test tier 2 map tracker sub view models
+        run: flutter test test/tier2_map_tracker_sub_view_models_test.dart
+
+      - name: Test tier 2 devices view models
+        run: flutter test test/tier2_devices_view_models_test.dart
+
+      - name: Test tier 2 k10 cards view models
+        run: flutter test test/tier2_k10_cards_view_models_test.dart
+
+      - name: Test tier 3 map theme tracker view models
+        run: flutter test test/tier3_map_theme_tracker_view_models_test.dart
+
+      - name: Test tier 3 devices view models
+        run: flutter test test/tier3_devices_view_models_test.dart
+
+      - name: Test tier 3 update agent backup clock view models
+        run: flutter test test/tier3_update_agent_backup_clock_view_models_test.dart
+
+      - name: Test tier 4 weather stats groups view models
+        run: flutter test test/tier4_weather_stats_groups_view_models_test.dart
+
+      - name: Test tier 4 device widgets view models
+        run: flutter test test/tier4_device_widgets_view_models_test.dart
+
+      - name: Test tier 4 core widgets view models
+        run: flutter test test/tier4_core_widgets_view_models_test.dart
+
       - name: Test station coordinator ports
         run: flutter test test/station_ports_test.dart
 

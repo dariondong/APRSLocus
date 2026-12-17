@@ -1,47 +1,72 @@
 import 'package:flutter/material.dart';
-
-import '../../../utils/features.dart';
-import '../satellite/satellite_overlay_controller.dart';
-
-import '../../widgets/settings_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../../app/feature_actions.dart';
 import '../../../domain/repositories/feature_settings_repository.dart';
 import '../../../domain/settings/app_mode.dart';
 import '../../../domain/settings/mini_overlay_catalog.dart';
+import '../../../utils/features.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import '../satellite/satellite_overlay_controller.dart';
+import 'feature_view_model.dart';
 
 class FeaturePage extends StatelessWidget {
-  const FeaturePage({super.key});
+  const FeaturePage({super.key, this.viewModel});
+
+  final FeatureViewModel? viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<FeatureViewModel>.value(
+        value: vm,
+        child: const _FeatureView(),
+      );
+    }
+    return ChangeNotifierProvider<FeatureViewModel>(
+      create: (ctx) => FeatureViewModel(
+        features: ctx.read<FeatureSettingsRepository>(),
+      ),
+      child: const _FeatureView(),
+    );
+  }
+}
+
+class _FeatureView extends StatelessWidget {
+  const _FeatureView();
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final state = context.read<FeatureSettingsRepository>();
-    return SettingsStateBuilder(
-      state: state,
-      builder: (context) => SettingsPageShell(
-        title: s.featureModeTitle,
-        subtitle: s.featureModeDesc,
-        icon: Icons.tune_rounded,
-        color: C.slate,
-        body: Column(
-          children: [
-            _modesCard(context, s, state),
-            const SizedBox(height: 16),
-            _miniCard(context, s, state),
-            const SizedBox(height: 16),
-            _modulesCard(s, state),
-            const SizedBox(height: 24),
-          ],
-        ),
+    final vm = context.watch<FeatureViewModel>();
+    final state = vm.state;
+    return SettingsPageShell(
+      title: s.featureModeTitle,
+      subtitle: s.featureModeDesc,
+      icon: Icons.tune_rounded,
+      color: C.slate,
+      body: Column(
+        children: [
+          _modesCard(context, s, vm, state),
+          const SizedBox(height: 16),
+          _miniCard(context, s, vm, state),
+          const SizedBox(height: 16),
+          _modulesCard(s, vm, state),
+          const SizedBox(height: 24),
+        ],
       ),
     );
   }
 
-  Widget _modesCard(BuildContext context, S s, FeatureSettingsRepository state) {
+  Widget _modesCard(
+    BuildContext context,
+    S s,
+    FeatureViewModel vm,
+    FeatureState state,
+  ) {
     final modes = <(AppMode, String, String, IconData, Color)>[
       (
         AppMode.sheet,
@@ -87,7 +112,7 @@ class FeaturePage extends StatelessWidget {
       children: [
         for (final (m, name, desc, icon, color) in modes)
           GestureDetector(
-            onTap: () => state.setAppMode(m),
+            onTap: () => vm.setAppMode(m),
             behavior: HitTestBehavior.opaque,
             child: Container(
               margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
@@ -110,9 +135,11 @@ class FeaturePage extends StatelessWidget {
                       children: [
                         Text(
                           name,
-                          style: ts(12.5,
-                              c: cur == m ? color : C.ink,
-                              w: cur == m ? FontWeight.w700 : FontWeight.w600),
+                          style: ts(
+                            12.5,
+                            c: cur == m ? color : C.ink,
+                            w: cur == m ? FontWeight.w700 : FontWeight.w600,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(desc, style: ts(10, c: C.grey, h: 1.3)),
@@ -136,7 +163,12 @@ class FeaturePage extends StatelessWidget {
     );
   }
 
-  Widget _miniCard(BuildContext context, S s, FeatureSettingsRepository state) {
+  Widget _miniCard(
+    BuildContext context,
+    S s,
+    FeatureViewModel vm,
+    FeatureState state,
+  ) {
     return ListenableBuilder(
       listenable: SatOverlayController.instance,
       builder: (context, _) {
@@ -172,7 +204,7 @@ class FeaturePage extends StatelessWidget {
                       selected: state.miniHas(id),
                       color: C.blue,
                       onTap: () {
-                        state.toggleMiniItem(id);
+                        vm.toggleMiniItem(id);
                         SatOverlayController.instance.refresh();
                       },
                     ),
@@ -189,7 +221,7 @@ class FeaturePage extends StatelessWidget {
                 _ => s.miniStyleStandard,
               },
               onChanged: (v) {
-                state.setMiniStyle(v);
+                vm.setMiniStyle(v);
                 SatOverlayController.instance.refresh();
               },
             ),
@@ -210,13 +242,13 @@ class FeaturePage extends StatelessWidget {
         _ => id,
       };
 
-  Widget _modulesCard(S s, FeatureSettingsRepository state) {
-    final lite = state.liteMode || state.lightMode;
+  Widget _modulesCard(S s, FeatureViewModel vm, FeatureState state) {
+    final lite = state.modulesLocked;
     Widget row(AppFeature f, String label) => SettingsSwitch(
           label,
           value: state.featureEnabled(f),
           enabled: !lite,
-          onChanged: (v) => state.setFeature(f.id, v),
+          onChanged: (v) => vm.setFeature(f.id, v),
         );
 
     return SettingsSectionCard(
@@ -228,7 +260,7 @@ class FeaturePage extends StatelessWidget {
           s.featureWeather,
           value: state.weatherEnabled,
           enabled: !lite,
-          onChanged: state.setWeatherEnabled,
+          onChanged: vm.setWeatherEnabled,
         ),
         row(AppFeature.rank, s.sportRank),
         row(AppFeature.honor, s.honorWall),

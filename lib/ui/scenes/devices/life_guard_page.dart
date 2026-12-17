@@ -2,21 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../domain/repositories/health_repository.dart';
-import '../../widgets/settings_widgets.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'life_guard_view_model.dart';
 
 class LifeGuardPage extends StatelessWidget {
-  const LifeGuardPage({super.key});
+  final LifeGuardViewModel? viewModel;
+
+  const LifeGuardPage({super.key, this.viewModel});
 
   @override
   Widget build(BuildContext context) {
-    final st = context.watch<HealthRepository>();
-    return _build(context, st);
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<LifeGuardViewModel>.value(
+        value: vm,
+        child: const _LifeGuardView(),
+      );
+    }
+    return ChangeNotifierProvider<LifeGuardViewModel>(
+      create: (ctx) =>
+          LifeGuardViewModel(health: ctx.read<HealthRepository>()),
+      child: const _LifeGuardView(),
+    );
   }
+}
 
-  Widget _build(BuildContext context, HealthRepository st) {
+class _LifeGuardView extends StatelessWidget {
+  const _LifeGuardView();
+
+  @override
+  Widget build(BuildContext context) {
     final s = S.of(context);
+    final vm = context.watch<LifeGuardViewModel>();
     return SettingsPageShell(
       title: s.lifeGuard,
       subtitle: s.lifeGuardSubtitle,
@@ -45,9 +64,9 @@ class LifeGuardPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        _CrashCard(state: st),
+        _CrashCard(vm: vm),
         const SizedBox(height: 16),
-        _HrAlarmCard(state: st),
+        _HrAlarmCard(vm: vm),
         const SizedBox(height: 24),
       ]),
     );
@@ -55,15 +74,16 @@ class LifeGuardPage extends StatelessWidget {
 }
 
 class _HrAlarmCard extends StatefulWidget {
-  final HealthRepository state;
-  const _HrAlarmCard({required this.state});
+  final LifeGuardViewModel vm;
+  const _HrAlarmCard({required this.vm});
 
   @override
   State<_HrAlarmCard> createState() => _HrAlarmCardState();
 }
 
 class _HrAlarmCardState extends State<_HrAlarmCard> {
-  HealthRepository get st => widget.state;
+  LifeGuardViewModel get vm => widget.vm;
+  LifeGuardState get st => vm.state;
 
   late final TextEditingController _high;
   late final TextEditingController _low;
@@ -103,9 +123,9 @@ class _HrAlarmCardState extends State<_HrAlarmCard> {
     final hi = int.tryParse(_high.text.trim());
     final lo = int.tryParse(_low.text.trim());
     if (hi != null || lo != null) {
-      st.setHrAlarmThresholds(high: hi, low: lo);
+      vm.setHrAlarmThresholds(high: hi, low: lo);
     }
-    if (_tel.text.trim().isNotEmpty) st.setEmergencyTel(_tel.text);
+    if (_tel.text.trim().isNotEmpty) vm.setEmergencyTel(_tel.text);
   }
 
   void _normalize() {
@@ -140,7 +160,7 @@ class _HrAlarmCardState extends State<_HrAlarmCard> {
           : null,
       children: [
         SettingsSwitch(s.hrAlarmEnabled, value: st.hrAlarmEnabled,
-            color: C.red, onChanged: st.setHrAlarmEnabled),
+            color: C.red, onChanged: vm.setHrAlarmEnabled),
         SettingsHint(s.hrAlarmEnabledTip, color: C.grey),
         if (st.hrAlarmEnabled) ...[
           SettingsRow2(
@@ -170,15 +190,14 @@ class _HrAlarmCardState extends State<_HrAlarmCard> {
   }
 }
 
-
 class _CrashCard extends StatelessWidget {
-  final HealthRepository state;
-  const _CrashCard({required this.state});
+  final LifeGuardViewModel vm;
+  const _CrashCard({required this.vm});
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final st = state;
+    final st = vm.state;
     return SettingsSectionCard(
       title: s.crashCard,
       subtitle: s.crashCardSub,
@@ -197,7 +216,7 @@ class _CrashCard extends StatelessWidget {
         SettingsSwitch(s.crashEnabled,
             value: st.crashDetectEnabled,
             color: C.orange,
-            onChanged: st.setCrashDetectEnabled),
+            onChanged: vm.setCrashDetectEnabled),
         if (st.crashDetectEnabled)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -219,7 +238,7 @@ class _CrashCard extends StatelessWidget {
                           value: 'firm', label: Text(s.crashSensFirm)),
                     ],
                     selected: {st.crashSensitivity},
-                    onSelectionChanged: (v) => st.setCrashSensitivity(v.first),
+                    onSelectionChanged: (v) => vm.setCrashSensitivity(v.first),
                     style: ButtonStyle(
                       visualDensity: VisualDensity.compact,
                       textStyle:

@@ -2,50 +2,51 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../data/sources/blacklist_store.dart';
 import '../../../domain/repositories/gate_repository.dart';
+import '../../../model/blacklist.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
-import '../../../model/blacklist.dart';
-import '../../../data/sources/blacklist_store.dart';
+import 'blacklist_view_model.dart';
 
-class BlacklistPage extends StatefulWidget {
+class BlacklistPage extends StatelessWidget {
   final BlacklistHit hit;
-  const BlacklistPage({super.key, required this.hit});
+  final BlacklistViewModel? viewModel;
+
+  const BlacklistPage({
+    super.key,
+    required this.hit,
+    this.viewModel,
+  });
 
   @override
-  State<BlacklistPage> createState() => _BlacklistPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<BlacklistViewModel>.value(
+        value: vm,
+        child: const _BlacklistView(),
+      );
+    }
+    return ChangeNotifierProvider<BlacklistViewModel>(
+      create: (ctx) => BlacklistViewModel(
+        gate: ctx.read<GateRepository>(),
+        hit: hit,
+        loadDeviceId: Blacklist.deviceId,
+        setLocalExempt: Blacklist.setLocalExempt,
+      ),
+      child: const _BlacklistView(),
+    );
+  }
 }
 
-class _BlacklistPageState extends State<BlacklistPage> {
-  bool _busy = false;
-  String _deviceId = '';
+class _BlacklistView extends StatelessWidget {
+  const _BlacklistView();
 
-  @override
-  void initState() {
-    super.initState();
-    Blacklist.deviceId().then((v) {
-      if (mounted) setState(() => _deviceId = v);
-    });
-  }
-
-  Future<void> _retry() async {
-    final gate = context.read<GateRepository>();
-    setState(() => _busy = true);
-    await gate.recheckBlacklist(force: true);
-    if (mounted) setState(() => _busy = false);
-  }
-
-  Future<void> _exemptLocally() async {
-    if (widget.hit.hard) return;
-    final gate = context.read<GateRepository>();
-    await Blacklist.setLocalExempt(true);
-    await gate.recheckBlacklist(force: true);
-  }
-
-  Future<void> _copyId() async {
-    if (_deviceId.isEmpty) return;
-    await Clipboard.setData(ClipboardData(text: _deviceId));
-    if (!mounted) return;
+  Future<void> _copyId(BuildContext context, String deviceId) async {
+    if (deviceId.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: deviceId));
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(S.of(context).copiedClipboard),
@@ -59,7 +60,9 @@ class _BlacklistPageState extends State<BlacklistPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final hit = widget.hit;
+    final vm = context.read<BlacklistViewModel>();
+    final state = context.watch<BlacklistViewModel>().state;
+    final hit = state.hit;
     return Scaffold(
       backgroundColor: C.pageFill,
       body: Center(
@@ -97,7 +100,7 @@ class _BlacklistPageState extends State<BlacklistPage> {
                   const SizedBox(height: 14),
                   Text(s.blBody, style: ts(13, c: C.slate, h: 1.7)),
                   const SizedBox(height: 14),
-                  if (hit.reason.isNotEmpty) ...[
+                  if (state.hasReason) ...[
                     Text(s.blReason, style: ts(11, c: C.grey, w: FontWeight.w700)),
                     const SizedBox(height: 3),
                     Text(hit.reason, style: ts(13, c: C.ink, h: 1.6)),
@@ -108,14 +111,14 @@ class _BlacklistPageState extends State<BlacklistPage> {
                   Text(hit.matched,
                       style: ts(12, c: C.ink, h: 1.5)
                           .copyWith(fontFamily: 'monospace')),
-                  if (_deviceId.isNotEmpty) ...[
+                  if (state.hasDeviceId) ...[
                     const SizedBox(height: 10),
                     Text(s.blId, style: ts(11, c: C.grey, w: FontWeight.w700)),
                     const SizedBox(height: 3),
                     DeviceIdRow(
-                      deviceId: _deviceId,
-                      onCopy: _copyId,
-                      onLongPress: _exemptLocally,
+                      deviceId: state.deviceId,
+                      onCopy: () => _copyId(context, state.deviceId),
+                      onLongPress: vm.exemptLocallyCommand.execute,
                     ),
                   ],
                   const SizedBox(height: 14),
@@ -123,15 +126,16 @@ class _BlacklistPageState extends State<BlacklistPage> {
                   const SizedBox(height: 16),
                   Row(children: [
                     FilledButton.icon(
-                      onPressed: _busy ? null : _retry,
-                      icon: _busy
+                      onPressed:
+                          state.busy ? null : vm.retryCommand.execute,
+                      icon: state.busy
                           ? const SizedBox(
                               width: 14,
                               height: 14,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.refresh_rounded, size: 16),
-                      label: Text(_busy ? s.blChecking : s.blRetry),
+                      label: Text(state.busy ? s.blChecking : s.blRetry),
                       style: FilledButton.styleFrom(
                         backgroundColor: C.blue,
                         textStyle: ts(12, c: Colors.white, w: FontWeight.w600),

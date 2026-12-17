@@ -1,46 +1,68 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../theme/theme.dart';
-import '../../widgets/app_surface.dart';
-import 'huangyan_island.dart';
-
-import '../../../model/station.dart';
-import '../../../model/track_point.dart';
-
-
-import 'map_links.dart';
-import '../../../domain/messaging/messaging_coordinator.dart';
+import '../../../data/network/ovital.dart';
 import '../../../domain/repositories/station_detail_repository.dart';
 import '../../../domain/station/station_coordinator.dart';
-import '../../widgets/common_widgets.dart';
-import '../../../utils/coord.dart';
-import '../../../utils/coord_format.dart';
-import '../../../data/network/ovital.dart';
-import '../home/honor_widgets.dart';
-import '../home/honor_wall_page.dart';
-import '../../widgets/station_note.dart';
-
-import '../../presentation/station_presentation.dart';
 import '../../../model/aprs_telemetry.dart';
 import '../../../model/onair.dart';
-import '../../../model/satellite.dart';
+import '../../../model/station.dart';
+import '../../../model/track_point.dart';
 import '../../../utils/aprs_format.dart';
+import '../../../utils/coord.dart';
+import '../../../utils/coord_format.dart';
+import '../../presentation/station_presentation.dart';
+import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/station_note.dart';
+import '../home/honor_wall_page.dart';
+import '../home/honor_widgets.dart';
+import 'huangyan_island.dart';
+import 'map_links.dart';
+import 'station_detail_view_model.dart';
 
-class StationDetail extends StatefulWidget {
+class StationDetail extends StatelessWidget {
   final Station station;
-  const StationDetail({super.key, required this.station});
+  final StationDetailViewModel? viewModel;
+
+  const StationDetail({
+    super.key,
+    required this.station,
+    this.viewModel,
+  });
+
   @override
-  State<StationDetail> createState() => _StationDetailState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<StationDetailViewModel>.value(
+        value: vm,
+        child: const _StationDetailView(),
+      );
+    }
+    return ChangeNotifierProvider<StationDetailViewModel>(
+      create: (ctx) => StationDetailViewModel(
+        repo: ctx.read<StationDetailRepository>(),
+        station: station,
+      ),
+      child: const _StationDetailView(),
+    );
+  }
 }
 
-class _StationDetailState extends State<StationDetail> {
-  final _msg = TextEditingController();
-  late final StationDetailRepository _repo;
+class _StationDetailView extends StatefulWidget {
+  const _StationDetailView();
 
-  int _telSec = 1800;
+  @override
+  State<_StationDetailView> createState() => _StationDetailViewState();
+}
+
+class _StationDetailViewState extends State<_StationDetailView> {
+  final _msg = TextEditingController();
+
   static const _telOptions = <(int, String)>[
     (600, '10m'),
     (1800, '30m'),
@@ -50,20 +72,14 @@ class _StationDetailState extends State<StationDetail> {
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _repo = context.read<StationDetailRepository>();
-  }
-
-  @override
   void dispose() {
     _msg.dispose();
     super.dispose();
   }
 
-  (List<_TrendPt>, List<_TrendPt>) _telData(Station s) {
+  (List<_TrendPt>, List<_TrendPt>) _telData(Station s, int telSec) {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final fromMs = _telSec > 0 ? nowMs - _telSec * 1000 : 0;
+    final fromMs = telSec > 0 ? nowMs - telSec * 1000 : 0;
     final speed = <_TrendPt>[];
     final alt = <_TrendPt>[];
     for (final t in s.telemetry) {
@@ -234,8 +250,10 @@ class _StationDetailState extends State<StationDetail> {
     return '${two(t.hour)}:${two(t.minute)}';
   }
 
-  Widget _trendChartCard(Station s) {
-    final (speed, alt) = _telData(s);
+  Widget _trendChartCard(StationDetailViewModel vm, StationDetailState state) {
+    final s = state.station;
+    final telSec = state.trendRangeSec;
+    final (speed, alt) = _telData(s, telSec);
     if (speed.isEmpty && alt.isEmpty) return const SizedBox.shrink();
     final labelOf = <int, String>{
       600: S.of(context).range10m,
@@ -266,17 +284,17 @@ class _StationDetailState extends State<StationDetail> {
             children: [
               for (final (sec, label) in _telOptions)
                 GestureDetector(
-                  onTap: () => setState(() => _telSec = sec),
+                  onTap: () => vm.setTrendRangeSec(sec),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: _telSec == sec ? C.blue : C.bgSoft,
+                      color: telSec == sec ? C.blue : C.bgSoft,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: _telSec == sec
+                        color: telSec == sec
                             ? C.blue
                             : C.border.withValues(alpha: 0.6),
                       ),
@@ -285,7 +303,7 @@ class _StationDetailState extends State<StationDetail> {
                       labelOf[sec] ?? label,
                       style: ts(
                         9,
-                        c: _telSec == sec ? Colors.white : C.slate,
+                        c: telSec == sec ? Colors.white : C.slate,
                         w: FontWeight.w700,
                       ),
                     ),
@@ -390,19 +408,15 @@ class _StationDetailState extends State<StationDetail> {
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.station;
-    final satInfo = SatQso.decode(s.comment);
-    final pkt = _repo.packets
-        .where((p) => p.src == s.call)
-        .take(5)
-        .toList();
-    final telemetry = _repo.telemetryFor(s.call);
-
-    final related =
-        _repo.stations
-            .where((x) => x.baseCall == s.baseCall && x.call != s.call)
-            .toList()
-          ..sort((a, b) => a.call.compareTo(b.call));
+    final vm = context.read<StationDetailViewModel>();
+    final state = context.watch<StationDetailViewModel>().state;
+    final s = state.station;
+    final satInfo = state.satInfo;
+    final pkt = state.recentPackets;
+    final telemetry = state.telemetry;
+    final related = state.relatedStations;
+    final distKm = state.distanceKm;
+    final bearingDeg = state.bearingDeg;
 
     return FractionallySizedBox(
       heightFactor: 0.92,
@@ -477,14 +491,14 @@ class _StationDetailState extends State<StationDetail> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              onSelected: (v) => _onStationAction(v, s),
+                              onSelected: (v) => _onStationAction(vm, state, v),
                               itemBuilder: (ctx) => [
                                 PopupMenuItem(
                                   value: 'fav',
                                   child: Row(
                                     children: [
                                       Icon(
-                                        s.favorite
+                                        state.favorite
                                             ? Icons.star_rounded
                                             : Icons.star_border_rounded,
                                         size: 18,
@@ -492,7 +506,7 @@ class _StationDetailState extends State<StationDetail> {
                                       ),
                                       SizedBox(width: 10),
                                       Text(
-                                        s.favorite
+                                        state.favorite
                                             ? S.of(ctx).unfavorite
                                             : S.of(ctx).favorite,
                                         style: ts(13),
@@ -539,8 +553,7 @@ class _StationDetailState extends State<StationDetail> {
                                   child: Row(
                                     children: [
                                       Icon(
-                                        _repo
-                                                .isSubscribedStation(s.call)
+                                        state.subscribed
                                             ? Icons.notifications_off_rounded
                                             : Icons.notifications_active_rounded,
                                         size: 18,
@@ -548,8 +561,7 @@ class _StationDetailState extends State<StationDetail> {
                                       ),
                                       SizedBox(width: 10),
                                       Text(
-                                        _repo
-                                                .isSubscribedStation(s.call)
+                                        state.subscribed
                                             ? S.of(ctx).subsMenuOff
                                             : S.of(ctx).subsMenuOn,
                                         style: ts(13),
@@ -608,10 +620,7 @@ class _StationDetailState extends State<StationDetail> {
                             GestureDetector(
                               onTap: () {
                                 if (_msg.text.isNotEmpty) {
-                                  _repo.sendMessage(
-                                    s.call,
-                                    _msg.text.trim(),
-                                  );
+                                  vm.sendMessage(_msg.text);
                                   _msg.clear();
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
@@ -799,7 +808,7 @@ class _StationDetailState extends State<StationDetail> {
                               Icons.map_rounded,
                               S.of(context).openInMap,
                               () {
-                                _repo.focusOnMap(s);
+                                vm.focusOnMap();
                                 Navigator.pop(context);
                               },
                             ),
@@ -854,7 +863,7 @@ class _StationDetailState extends State<StationDetail> {
                           SizedBox(height: 14),
                           _deviceCard(context, s)!,
                         ],
-                        if (_repo.myStation != null) ...[
+                        if (distKm != null && bearingDeg != null) ...[
                           SizedBox(height: 10),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -877,22 +886,10 @@ class _StationDetailState extends State<StationDetail> {
                                 ),
                                 SizedBox(width: 8),
                                 Text(
-                                  S
-                                      .of(context)
-                                      .distanceBearing(
-                                        s
-                                            .distKm(
-                                              _repo.myLat!,
-                                              _repo.myLng!,
-                                            )
-                                            .toStringAsFixed(1),
-                                        s
-                                            .bearingFrom(
-                                              _repo.myLat!,
-                                              _repo.myLng!,
-                                            )
-                                            .toStringAsFixed(0),
-                                      ),
+                                  S.of(context).distanceBearing(
+                                    distKm.toStringAsFixed(1),
+                                    bearingDeg.toStringAsFixed(0),
+                                  ),
                                   style: ts(12, c: C.blue, w: FontWeight.w600),
                                 ),
                               ],
@@ -956,13 +953,13 @@ class _StationDetailState extends State<StationDetail> {
                               ],
                               KV(
                                 S.of(context).latitude,
-                                fmtLat(s.lat, _repo.coordFmt),
+                                fmtLat(s.lat, state.coordFmt),
                                 icon: Icons.explore_rounded,
                               ),
                               SizedBox(height: 8),
                               KV(
                                 S.of(context).longitude,
-                                fmtLng(s.lng, _repo.coordFmt),
+                                fmtLng(s.lng, state.coordFmt),
                                 icon: Icons.explore_rounded,
                               ),
                               SizedBox(height: 8),
@@ -1010,7 +1007,8 @@ class _StationDetailState extends State<StationDetail> {
                                   spacing: 2,
                                   runSpacing: 8,
                                   crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: _buildPathHops(_pathHops(s.path!)),
+                                  children:
+                                      _buildPathHops(vm, _pathHops(s.path!)),
                                 ),
                                 SizedBox(height: 6),
                                 Text(
@@ -1213,7 +1211,7 @@ class _StationDetailState extends State<StationDetail> {
                         ),
                         if (s.telemetry.isNotEmpty) ...[
                           SizedBox(height: 14),
-                          _trendChartCard(s),
+                          _trendChartCard(vm, state),
                         ],
                         SizedBox(height: 14),
                         if (pkt.isNotEmpty) ...[
@@ -1446,8 +1444,8 @@ class _StationDetailState extends State<StationDetail> {
         return;
       }
       await launchUrl(uri);
-    } catch (_) {
-      _toast(S.of(context).linkOpenFailed);
+    } on Object catch (_) {
+      if (mounted) _toast(S.of(context).linkOpenFailed);
     }
   }
 
@@ -1478,7 +1476,7 @@ class _StationDetailState extends State<StationDetail> {
         }
         await launchUrl(uri, mode: mode);
         return true;
-      } catch (_) {
+      } on Object catch (_) {
         return false;
       }
     }
@@ -1508,7 +1506,7 @@ class _StationDetailState extends State<StationDetail> {
     if (await tryLaunch(osmUri)) {
       return;
     }
-    _toast(S.of(context).navigationUnavailable);
+    if (mounted) _toast(S.of(context).navigationUnavailable);
   }
 
   Map<String, String> _aprslocusFromComment(Station s) {
@@ -1599,13 +1597,14 @@ class _StationDetailState extends State<StationDetail> {
     );
   }
 
-  Future<void> _shareStation(Station s) async {
-    final st = _repo;
+  Future<void> _shareStation(
+    StationDetailViewModel vm,
+    StationDetailState state,
+  ) async {
+    final s = state.station;
     final loc = S.of(context);
-    final partners = MessagingCoordinator.partnersOf(
-        st.messages, st.chatGroups, st.stations)
-      ..remove(s.call);
-    if (!st.connected) {
+    final partners = vm.sharePartners();
+    if (!state.connected) {
       _toast(loc.chatNeedConnect);
       return;
     }
@@ -1676,23 +1675,25 @@ class _StationDetailState extends State<StationDetail> {
       ),
     );
     if (target == null || !mounted) return;
-    if (st.sendLocation(target, s.lat, s.lng, asStation: s.call)) {
+    if (vm.shareLocationTo(target)) {
       _toast(loc.shareStationSent(s.call));
     } else {
       _toast(loc.needFixToSendLocation);
     }
   }
 
-  Future<void> _onStationAction(String action, Station s) async {
-    final st = _repo;
+  Future<void> _onStationAction(
+    StationDetailViewModel vm,
+    StationDetailState state,
+    String action,
+  ) async {
+    final s = state.station;
     if (action == 'share') {
-      await _shareStation(s);
+      await _shareStation(vm, state);
       return;
     }
     if (action == 'fav') {
-      st.toggleFavorite(s.call);
-      if (!mounted) return;
-      setState(() {});
+      vm.toggleFavorite();
       return;
     }
     if (action == 'copy') {
@@ -1702,9 +1703,8 @@ class _StationDetailState extends State<StationDetail> {
       return;
     }
     if (action == 'sub') {
-      final on = st.toggleStationSubscription(s.call);
+      final on = vm.toggleSubscription();
       if (!mounted) return;
-      setState(() {});
       _toast(on ? S.of(context).subsAdded(s.baseCall) : S.of(context).subsRemoved);
       return;
     }
@@ -1730,7 +1730,7 @@ class _StationDetailState extends State<StationDetail> {
       ),
     );
     if (ok != true) return;
-    st.removeContact(s.call);
+    vm.removeStation();
     if (!mounted) return;
     Navigator.pop(context);
     messenger.showSnackBar(
@@ -1778,7 +1778,10 @@ class _StationDetailState extends State<StationDetail> {
     return hops;
   }
 
-  List<Widget> _buildPathHops(List<({String call, bool isClickable})> hops) {
+  List<Widget> _buildPathHops(
+    StationDetailViewModel vm,
+    List<({String call, bool isClickable})> hops,
+  ) {
     final widgets = <Widget>[];
     for (var i = 0; i < hops.length; i++) {
       if (i > 0) {
@@ -1797,7 +1800,7 @@ class _StationDetailState extends State<StationDetail> {
       if (hop.isClickable) {
         widgets.add(
           GestureDetector(
-            onTap: () => _jumpToHop(hop.call),
+            onTap: () => _jumpToHop(vm, hop.call),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
@@ -1831,10 +1834,8 @@ class _StationDetailState extends State<StationDetail> {
     return widgets;
   }
 
-  void _jumpToHop(String call) {
-    final target = _repo.stations
-        .where((s) => s.call.toUpperCase() == call.toUpperCase())
-        .firstOrNull;
+  void _jumpToHop(StationDetailViewModel vm, String call) {
+    final target = vm.findStationByCall(call);
     if (target == null) {
       _toast(S.of(context).stationNoData(call));
       return;
@@ -1993,7 +1994,6 @@ class _TrackPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _TrackPainter old) => old.pts != pts;
 }
-
 
 class _TrendPt {
   final DateTime time;

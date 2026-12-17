@@ -2,42 +2,70 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../domain/repositories/gate_repository.dart';
+import '../../../domain/result.dart';
+import '../../../model/consent.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
-import '../../../model/consent.dart';
+import 'consent_view_model.dart';
 
-class ConsentPage extends StatefulWidget {
+class ConsentPage extends StatelessWidget {
   final VoidCallback? onFinished;
-  const ConsentPage({super.key, this.onFinished});
+  final ConsentViewModel? viewModel;
+
+  const ConsentPage({
+    super.key,
+    this.onFinished,
+    this.viewModel,
+  });
 
   @override
-  State<ConsentPage> createState() => _ConsentPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<ConsentViewModel>.value(
+        value: vm,
+        child: _ConsentView(onFinished: onFinished),
+      );
+    }
+    return ChangeNotifierProvider<ConsentViewModel>(
+      create: (ctx) => ConsentViewModel(gate: ctx.read<GateRepository>()),
+      child: _ConsentView(onFinished: onFinished),
+    );
+  }
 }
 
-class _ConsentPageState extends State<ConsentPage> {
-  bool _agree = false;
-  final Set<ConsentScope> _picked = {};
-  String? _error;
+class _ConsentView extends StatelessWidget {
+  final VoidCallback? onFinished;
 
-  Future<void> _submit() async {
-    final s = S.of(context);
-    if (!_agree) {
-      setState(() => _error = s.consentPickAgree);
-      return;
+  const _ConsentView({this.onFinished});
+
+  Future<void> _submit(BuildContext context) async {
+    final vm = context.read<ConsentViewModel>();
+    await vm.submitCommand.execute();
+    if (!context.mounted) return;
+    final res = vm.submitCommand.result;
+    if (res is Ok<bool> && res.value) {
+      onFinished?.call();
     }
-    if (_picked.isEmpty) {
-      setState(() => _error = s.consentPickOne);
-      return;
+  }
+
+  String? _errorText(S s, ConsentSubmitError error) {
+    switch (error) {
+      case ConsentSubmitError.none:
+        return null;
+      case ConsentSubmitError.mustAgree:
+        return s.consentPickAgree;
+      case ConsentSubmitError.mustPickScope:
+        return s.consentPickOne;
     }
-    await context.read<GateRepository>().acceptConsent({..._picked});
-    if (mounted) widget.onFinished?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final gate = context.read<GateRepository>();
-    final granted = gate.consent.granted;
+    final vm = context.read<ConsentViewModel>();
+    final state = context.watch<ConsentViewModel>().state;
+    final errorText = _errorText(s, state.error);
     return Scaffold(
       backgroundColor: C.pageFill,
       body: SafeArea(
@@ -79,33 +107,23 @@ class _ConsentPageState extends State<ConsentPage> {
                     Divider(height: 20, color: C.border),
                     _check(
                       label: s.consentAgree,
-                      value: _agree,
-                      onChanged: (v) => setState(() {
-                        _agree = v;
-                        _error = null;
-                      }),
+                      value: state.agree,
+                      onChanged: vm.setAgree,
                       strong: true,
                     ),
                     const SizedBox(height: 4),
                     for (final scope in ConsentScope.values)
                       _check(
                         label: _scopeLabel(s, scope),
-                        value: granted.contains(scope) || _picked.contains(scope),
-                        onChanged: granted.contains(scope)
+                        value: state.isScopeSelected(scope),
+                        onChanged: state.isScopeLocked(scope)
                             ? null
-                            : (v) => setState(() {
-                                  if (v) {
-                                    _picked.add(scope);
-                                  } else {
-                                    _picked.remove(scope);
-                                  }
-                                  _error = null;
-                                }),
+                            : (v) => vm.toggleScope(scope, v),
                       ),
-                    if (_error != null)
+                    if (errorText != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Text(_error!, style: ts(12, c: C.orange)),
+                        child: Text(errorText, style: ts(12, c: C.orange)),
                       ),
                   ],
                 ),
@@ -118,8 +136,8 @@ class _ConsentPageState extends State<ConsentPage> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () {
-                        gate.declineConsent();
-                        widget.onFinished?.call();
+                        vm.decline();
+                        onFinished?.call();
                       },
                       child: Text(s.consentCancel),
                     ),
@@ -127,7 +145,7 @@ class _ConsentPageState extends State<ConsentPage> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
-                      onPressed: _submit,
+                      onPressed: state.submitting ? null : () => _submit(context),
                       style: FilledButton.styleFrom(backgroundColor: C.blue),
                       child: Text(s.consentAccept),
                     ),

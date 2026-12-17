@@ -1,26 +1,45 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/repositories/aprs_is_repository.dart';
+import '../../domain/result.dart';
+import '../theme/theme.dart';
+import 'aprs_is_cards_view_model.dart';
+import 'common_widgets.dart';
 import 'input_history.dart';
 import 'settings_widgets.dart';
-import '../../domain/device/device_sources.dart';
-import '../../domain/radio/input_history.dart';
-import '../../domain/repositories/aprs_is_repository.dart';
-import '../theme/theme.dart';
-import 'common_widgets.dart';
 
-class AprsIsCards extends StatefulWidget {
-  const AprsIsCards({super.key});
+class AprsIsCards extends StatelessWidget {
+  final AprsIsCardsViewModel? viewModel;
+
+  const AprsIsCards({super.key, this.viewModel});
 
   @override
-  State<AprsIsCards> createState() => _AprsIsCardsState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<AprsIsCardsViewModel>.value(
+        value: vm,
+        child: const _AprsIsCardsView(),
+      );
+    }
+    return ChangeNotifierProvider<AprsIsCardsViewModel>(
+      create: (ctx) =>
+          AprsIsCardsViewModel(repo: ctx.read<AprsIsRepository>()),
+      child: const _AprsIsCardsView(),
+    );
+  }
 }
 
-class _AprsIsCardsState extends State<AprsIsCards> {
-  late final TextEditingController _server;
+class _AprsIsCardsView extends StatefulWidget {
+  const _AprsIsCardsView();
 
+  @override
+  State<_AprsIsCardsView> createState() => _AprsIsCardsViewState();
+}
+
+class _AprsIsCardsViewState extends State<_AprsIsCardsView> {
+  late final TextEditingController _server;
   final _serverFocus = FocusNode();
   late final TextEditingController _port;
   late final TextEditingController _ws;
@@ -31,29 +50,26 @@ class _AprsIsCardsState extends State<AprsIsCards> {
   late final String _origPass;
   late final String? _origWs;
   bool _configDirty = false;
-
-  Timer? _saveTimer;
-
-  late final AprsIsRepository st;
+  late final AprsIsCardsViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<AprsIsRepository>();
-    _server = TextEditingController(text: st.aprs.server);
+    _vm = context.read<AprsIsCardsViewModel>();
+    final st = _vm.state;
+    _server = TextEditingController(text: st.server);
     _serverFocus.addListener(_onServerFocus);
-    _port = TextEditingController(text: '${st.aprs.port}');
-    _ws = TextEditingController(text: st.aprs.wsUrl ?? '');
-    _pass = TextEditingController(text: st.aprs.passcode);
-    _origServer = st.aprs.server;
-    _origPort = st.aprs.port;
-    _origPass = st.aprs.passcode;
-    _origWs = st.aprs.wsUrl;
+    _port = TextEditingController(text: '${st.port}');
+    _ws = TextEditingController(text: st.wsUrl ?? '');
+    _pass = TextEditingController(text: st.passcode);
+    _origServer = st.server;
+    _origPort = st.port;
+    _origPass = st.passcode;
+    _origWs = st.wsUrl;
   }
 
   @override
   void dispose() {
-    _saveTimer?.cancel();
     _serverFocus.removeListener(_onServerFocus);
     _serverFocus.dispose();
     _server.dispose();
@@ -65,41 +81,54 @@ class _AprsIsCardsState extends State<AprsIsCards> {
 
   void _onServerFocus() {
     if (_serverFocus.hasFocus) return;
-    st.rememberInput(InputHistory.server, _server.text);
+    _vm.rememberServer(_server.text);
   }
 
   void _pickServer(String v) {
     _server.text = v;
-    st.aprs.server = v.trim();
+    _vm.updateServer(v);
     _checkConfigDirty();
-    _save();
     setState(() {});
   }
 
-  void _save() {
-    _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 400), st.persist);
-  }
-
   void _checkConfigDirty() {
-    final dirty = st.aprs.server != _origServer ||
-        st.aprs.port != _origPort ||
-        st.aprs.passcode != _origPass ||
-        st.aprs.wsUrl != _origWs;
+    final st = _vm.state;
+    final dirty = st.server != _origServer ||
+        st.port != _origPort ||
+        st.passcode != _origPass ||
+        st.wsUrl != _origWs;
     if (dirty != _configDirty) {
       setState(() => _configDirty = dirty);
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => _linkCard(context),
+  Future<void> _reconnect(BuildContext context) async {
+    setState(() => _configDirty = false);
+    await _vm.reconnectCommand.execute();
+    if (!context.mounted) return;
+    final res = _vm.reconnectCommand.result;
+    final ok = res is Ok<bool> && res.value;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok
+            ? S.of(context).reconnected
+            : S.of(context).connectFailedCheckConfig),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
-  Widget _linkCard(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<AprsIsCardsViewModel>();
+    return _linkCard(context, vm, vm.state);
+  }
+
+  Widget _linkCard(
+    BuildContext context,
+    AprsIsCardsViewModel vm,
+    AprsIsCardsState st,
+  ) {
     return SettingsSectionCard(
       title: S.of(context).connectionCard2,
       subtitle: S.of(context).aprsIsCardSubtitle,
@@ -110,39 +139,34 @@ class _AprsIsCardsState extends State<AprsIsCards> {
           S.of(context).dataSourceAprsIs,
           value: st.aprsIsOn,
           color: C.purple,
-          onChanged: (v) => st.toggleSource(DeviceSources.aprsIs, v),
+          onChanged: vm.toggleEnabled,
         ),
         SettingsRow2(S.of(context).connection,
             localizedConnectionInfo(context, st.connInfo),
-            valueColor: st.isUp(DeviceSources.aprsIs) ? C.green : C.grey),
-        _serverInput(),
-        SettingsInput(S.of(context).port, _port,
-            onChanged: (v) {
-          final n = int.tryParse(v);
-          if (n != null) st.aprs.port = n;
+            valueColor: st.up ? C.green : C.grey),
+        _serverInput(vm, st),
+        SettingsInput(S.of(context).port, _port, onChanged: (v) {
+          vm.updatePort(v);
           _checkConfigDirty();
-          _save();
         }),
-        _passcodeInput(),
+        _passcodeInput(vm),
         if (st.advChannels)
           SettingsTxPick(
             S.of(context).txKindPosition,
             icon: Icons.my_location_rounded,
             multi: true,
-            checked: st.posTxHas(DeviceSources.aprsIs),
-            onTap: () => st.togglePosTx(DeviceSources.aprsIs),
+            checked: st.posTxAprsIs,
+            onTap: vm.togglePosTx,
           ),
         SettingsTxPick(
           S.of(context).messages,
           icon: Icons.forum_rounded,
-          checked: st.dataSourceMsg == DeviceSources.aprsIs,
-          onTap: () => st.setTxMsgSource(DeviceSources.aprsIs),
+          checked: st.dataSourceMsg == 'aprsis',
+          onTap: vm.setTxMsgSource,
         ),
-        SettingsInput(S.of(context).wsUrlOptional, _ws,
-            onChanged: (v) {
-          st.aprs.wsUrl = v.trim().isEmpty ? null : v.trim();
+        SettingsInput(S.of(context).wsUrlOptional, _ws, onChanged: (v) {
+          vm.updateWsUrl(v);
           _checkConfigDirty();
-          _save();
         }),
         if (_configDirty) ...[
           Divider(height: 1, color: C.border),
@@ -165,19 +189,7 @@ class _AprsIsCardsState extends State<AprsIsCards> {
               IconButton(
                 icon: Icon(Icons.refresh_rounded, color: C.orange, size: 22),
                 tooltip: S.of(context).reconnect,
-                onPressed: () async {
-                  setState(() => _configDirty = false);
-                  await st.reconnect();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(st.connected
-                          ? S.of(context).reconnected
-                          : S.of(context).connectFailedCheckConfig),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
+                onPressed: st.reconnecting ? null : () => _reconnect(context),
               ),
             ]),
           ),
@@ -186,7 +198,7 @@ class _AprsIsCardsState extends State<AprsIsCards> {
     );
   }
 
-  Widget _serverInput() {
+  Widget _serverInput(AprsIsCardsViewModel vm, AprsIsCardsState st) {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: _server,
       builder: (_, v, _) {
@@ -198,9 +210,8 @@ class _AprsIsCardsState extends State<AprsIsCards> {
             focusNode: _serverFocus,
             badge: missing ? S.of(context).serverMissing : null,
             onChanged: (x) {
-              st.aprs.server = x.trim();
+              vm.updateServer(x);
               _checkConfigDirty();
-              _save();
             },
             trailing: st.serverHistory.isEmpty
                 ? null
@@ -208,8 +219,8 @@ class _AprsIsCardsState extends State<AprsIsCards> {
                     entries: st.serverHistory,
                     title: S.of(context).serverHistoryTitle,
                     onPick: _pickServer,
-                    onDelete: (v) => st.forgetInput(InputHistory.server, v),
-                    onClear: () => st.clearInputHistory(InputHistory.server),
+                    onDelete: vm.forgetServer,
+                    onClear: vm.clearServerHistory,
                   ),
           ),
           if (missing)
@@ -231,7 +242,7 @@ class _AprsIsCardsState extends State<AprsIsCards> {
     );
   }
 
-  Widget _passcodeInput() {
+  Widget _passcodeInput(AprsIsCardsViewModel vm) {
     final isDefault = _pass.text.trim().isEmpty || _pass.text.trim() == '-1';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -259,9 +270,8 @@ class _AprsIsCardsState extends State<AprsIsCards> {
           controller: _pass,
           style: ts(13, w: FontWeight.w600),
           onChanged: (v) {
-            st.aprs.passcode = v.trim().isEmpty ? '-1' : v.trim();
+            vm.updatePasscode(v);
             _checkConfigDirty();
-            _save();
           },
           decoration: InputDecoration(
             hintText: S.of(context).passcodeUnverifiedHint,
@@ -283,7 +293,9 @@ class _AprsIsCardsState extends State<AprsIsCards> {
 }
 
 class AprsIsServerPage extends StatelessWidget {
-  const AprsIsServerPage({super.key});
+  final AprsIsCardsViewModel? viewModel;
+
+  const AprsIsServerPage({super.key, this.viewModel});
 
   @override
   Widget build(BuildContext context) {
@@ -294,7 +306,7 @@ class AprsIsServerPage extends StatelessWidget {
       icon: Icons.cloud_rounded,
       color: C.purple,
       body: Column(children: [
-        const AprsIsCards(),
+        AprsIsCards(viewModel: viewModel),
         const SizedBox(height: 24),
       ]),
     );

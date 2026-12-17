@@ -7,27 +7,52 @@ import '../../../data/platform/desktop_tray.dart';
 import '../../../data/platform/exit_app.dart' show exitApplication;
 import '../../../domain/repositories/app_lifecycle_repository.dart';
 import '../../widgets/common_widgets.dart' show S;
+import 'desktop_tray_view_model.dart';
 
-class DesktopTrayHost extends StatefulWidget {
-  const DesktopTrayHost({super.key, required this.child});
+class DesktopTrayHost extends StatelessWidget {
+  const DesktopTrayHost({super.key, required this.child, this.viewModel});
+
+  final Widget child;
+  final DesktopTrayViewModel? viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<DesktopTrayViewModel>.value(
+        value: vm,
+        child: _DesktopTrayView(child: child),
+      );
+    }
+    return ChangeNotifierProvider<DesktopTrayViewModel>(
+      create: (ctx) => DesktopTrayViewModel(
+        lifecycle: ctx.read<AppLifecycleRepository>(),
+      ),
+      child: _DesktopTrayView(child: child),
+    );
+  }
+}
+
+class _DesktopTrayView extends StatefulWidget {
+  const _DesktopTrayView({required this.child});
 
   final Widget child;
 
   @override
-  State<DesktopTrayHost> createState() => _DesktopTrayHostState();
+  State<_DesktopTrayView> createState() => _DesktopTrayViewState();
 }
 
-class _DesktopTrayHostState extends State<DesktopTrayHost> {
+class _DesktopTrayViewState extends State<_DesktopTrayView> {
   bool get _wanted => desktopTraySupported;
   bool _listening = false;
-  late final AppLifecycleRepository _lifecycle;
+  late final DesktopTrayViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = context.read<AppLifecycleRepository>();
+    _vm = context.read<DesktopTrayViewModel>();
     if (_wanted) {
-      _lifecycle.addListener(_sync);
+      _vm.addListener(_sync);
       _listening = true;
     }
   }
@@ -41,7 +66,7 @@ class _DesktopTrayHostState extends State<DesktopTrayHost> {
   @override
   void dispose() {
     if (_listening) {
-      _lifecycle.removeListener(_sync);
+      _vm.removeListener(_sync);
       _listening = false;
     }
     if (_wanted) unawaited(DesktopTray.teardown());
@@ -51,17 +76,16 @@ class _DesktopTrayHostState extends State<DesktopTrayHost> {
   void _sync() {
     if (!mounted) return;
     final s = S.of(context);
-    final st = _lifecycle;
     unawaited(DesktopTray.sync(
       labels: DesktopTrayLabels(
         show: s.trayMenuShow,
         hide: s.trayMenuHide,
         quit: s.trayMenuQuit,
       ),
-      closeToTray: st.closeToTray,
+      closeToTray: _vm.state.closeToTray,
       onQuit: () async {
-        if (st.isDisposed) return;
-        await st.shutdownForExit();
+        final shouldExit = await _vm.shutdownForExit();
+        if (!shouldExit) return;
         await exitApplication();
       },
     ));

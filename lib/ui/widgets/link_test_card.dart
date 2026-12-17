@@ -4,74 +4,65 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
-
+import '../../data/devices/audio_link.dart';
+import '../../data/platform/link_diag.dart';
 import '../../domain/radio/link_error_text.dart';
 import '../../domain/repositories/link_test_repository.dart';
 import '../../l10n/app_localizations.dart';
-import 'settings_widgets.dart';
-import '../theme/theme.dart';
 import '../../model/diag.dart';
-import '../../data/platform/link_diag.dart';
+import '../theme/theme.dart';
+import 'link_test_view_model.dart';
+import 'settings_widgets.dart';
 
-enum LinkTestSource { tnc, audio }
+export 'link_test_view_model.dart' show LinkTestSource;
 
-class LinkTestCard extends StatefulWidget {
+class LinkTestCard extends StatelessWidget {
   final LinkTestSource source;
-
   final bool showHeader;
+  final LinkTestViewModel? viewModel;
 
   const LinkTestCard({
     super.key,
     required this.source,
     this.showHeader = true,
+    this.viewModel,
   });
 
   @override
-  State<LinkTestCard> createState() => _LinkTestCardState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<LinkTestViewModel>.value(
+        value: vm,
+        child: _LinkTestView(showHeader: showHeader),
+      );
+    }
+    return ChangeNotifierProvider<LinkTestViewModel>(
+      create: (ctx) => LinkTestViewModel(
+        repo: ctx.read<LinkTestRepository>(),
+        source: source,
+      ),
+      child: _LinkTestView(showHeader: showHeader),
+    );
+  }
 }
 
-class _LinkTestCardState extends State<LinkTestCard> {
-  DiagResult? _result;
-  bool _running = false;
-  late final LinkTestRepository _repo;
+class _LinkTestView extends StatefulWidget {
+  final bool showHeader;
+
+  const _LinkTestView({required this.showHeader});
+
+  @override
+  State<_LinkTestView> createState() => _LinkTestViewState();
+}
+
+class _LinkTestViewState extends State<_LinkTestView> {
+  late final LinkTestViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    _repo = context.read<LinkTestRepository>();
-  }
-
-  bool get _isAudio => widget.source == LinkTestSource.audio;
-
-  Future<void> _run() async {
-    final l = AppLocalizations.of(context);
-    setState(() {
-      _running = true;
-      _result = null;
-    });
-    var r = DiagResult(const []);
-    try {
-      if (_isAudio) {
-        final a = _repo.audio;
-        r = r.plus(LinkDiag.protocolLoopbackAudio(l, sampleRate: a.config.afsk.sampleRate));
-        r = r.plus(await LinkDiag.audioPlatform(l, a));
-        r = r.plus(await LinkDiag.audioPermission(l, a));
-        r = r.plus(await LinkDiag.audioCapture(l, a));
-        r = r.plus(await LinkDiag.audioSpeaker(l, a));
-        r = r.plus(await LinkDiag.audioFileIo(l, await _tempDir()));
-      } else {
-        final t = _repo.tnc;
-        r = r.plus(LinkDiag.protocolLoopbackTnc(l));
-        r = r.plus(await LinkDiag.tncPlatform(l, t.supported, 'KISS'));
-      }
-    } catch (e) {
-      r = r.plus(DiagItem(l.diagTitle, '$e', ok: false));
-    }
-    if (!mounted) return;
-    setState(() {
-      _running = false;
-      _result = r;
-    });
+    _vm = context.read<LinkTestViewModel>();
   }
 
   Future<String> _tempDir() async {
@@ -83,13 +74,40 @@ class _LinkTestCardState extends State<LinkTestCard> {
     }
   }
 
-  Future<void> _testTx() async {
+  Future<void> _run() async {
     final l = AppLocalizations.of(context);
-    final err = _repo.sendTestFrame();
+    final isAudio = _vm.state.source == LinkTestSource.audio;
+    await _vm.runDiagnostics(({
+      required int sampleRate,
+      required dynamic audio,
+      required Future<bool> tncSupported,
+    }) async {
+      var r = const DiagResult([]);
+      try {
+        if (isAudio) {
+          final a = audio as AudioLink;
+          r = r.plus(LinkDiag.protocolLoopbackAudio(l, sampleRate: sampleRate));
+          r = r.plus(await LinkDiag.audioPlatform(l, a));
+          r = r.plus(await LinkDiag.audioPermission(l, a));
+          r = r.plus(await LinkDiag.audioCapture(l, a));
+          r = r.plus(await LinkDiag.audioSpeaker(l, a));
+          r = r.plus(await LinkDiag.audioFileIo(l, await _tempDir()));
+        } else {
+          r = r.plus(LinkDiag.protocolLoopbackTnc(l));
+          r = r.plus(await LinkDiag.tncPlatform(l, () => tncSupported, 'KISS'));
+        }
+      } catch (e) {
+        r = r.plus(DiagItem(l.diagTitle, '$e', ok: false));
+      }
+      return r;
+    });
+  }
+
+  void _testTx() {
+    final l = AppLocalizations.of(context);
+    final err = _vm.sendTestFrame();
     if (!mounted) return;
-    final msg = err == null
-        ? l.testTxSent
-        : l.testTxFail(linkErrorText(l, err));
+    final msg = err == null ? l.testTxSent : l.testTxFail(linkErrorText(l, err));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
@@ -98,13 +116,13 @@ class _LinkTestCardState extends State<LinkTestCard> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
-    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final children = _children(l, _result);
+    final st = context.watch<LinkTestViewModel>().state;
+    final children = _children(l, st);
     if (!widget.showHeader) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,80 +138,90 @@ class _LinkTestCardState extends State<LinkTestCard> {
     );
   }
 
-  List<Widget> _children(AppLocalizations l, DiagResult? r) => [
-    if (r != null)
+  List<Widget> _children(AppLocalizations l, LinkTestState st) {
+    final r = st.result;
+    final isAudio = st.source == LinkTestSource.audio;
+    return [
+      if (r != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final item in r.items) _row(item),
+              const SizedBox(height: 6),
+              Row(children: [
+                Icon(
+                  r.ok ? Icons.check_circle_rounded : Icons.error_rounded,
+                  size: 14,
+                  color: r.ok ? C.green : C.red,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  [
+                    l.diagPassed(r.passed),
+                    if (r.failures > 0) l.diagFailed(r.failures),
+                  ].join(' · '),
+                  style: ts(11, c: r.ok ? C.green : C.red, w: FontWeight.w700),
+                ),
+              ]),
+            ],
+          ),
+        )
+      else
+        SettingsHint(l.diagHint),
+      if (isAudio) SettingsHint(l.audioLoopbackHint),
       Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final item in r.items) _row(item),
-            const SizedBox(height: 6),
-            Row(children: [
-              Icon(
-                r.ok ? Icons.check_circle_rounded : Icons.error_rounded,
-                size: 14,
-                color: r.ok ? C.green : C.red,
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+        child: Row(children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: st.running ? null : _run,
+              icon: st.running
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.play_arrow_rounded, size: 16),
+              label: Text(
+                st.running ? l.diagRunning : l.diagRun,
+                style: ts(12, c: Colors.white, w: FontWeight.w600),
               ),
-              const SizedBox(width: 5),
-              Text(
-                [
-                  l.diagPassed(r.passed),
-                  if (r.failures > 0) l.diagFailed(r.failures),
-                ].join(' · '),
-                style: ts(11,
-                    c: r.ok ? C.green : C.red, w: FontWeight.w700),
+              style: FilledButton.styleFrom(
+                backgroundColor: C.cyan,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
-            ]),
-          ],
-        ),
-      )
-    else
-      SettingsHint(l.diagHint),
-    if (_isAudio) SettingsHint(l.audioLoopbackHint),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
-      child: Row(children: [
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: _running ? null : _run,
-            icon: _running
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.play_arrow_rounded, size: 16),
-            label: Text(_running ? l.diagRunning : l.diagRun,
-                style: ts(12, c: Colors.white, w: FontWeight.w600)),
-            style: FilledButton.styleFrom(
-              backgroundColor: C.cyan,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: _repo.connected ? _testTx : null,
-            icon: const Icon(Icons.wifi_tethering_rounded, size: 16),
-            label: Text(l.testTxAction, style: ts(12, w: FontWeight.w600)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: C.orange,
-              side: BorderSide(color: C.orange.withValues(alpha: 0.5)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: st.connected ? _testTx : null,
+              icon: const Icon(Icons.wifi_tethering_rounded, size: 16),
+              label: Text(l.testTxAction, style: ts(12, w: FontWeight.w600)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: C.orange,
+                side: BorderSide(color: C.orange.withValues(alpha: 0.5)),
+              ),
             ),
           ),
-        ),
-      ]),
-    ),
-    SettingsHint(
-      _repo.connected ? l.testTxDesc : l.testTxNeedsConnect,
-      color: _repo.connected ? C.orange : C.grey,
-      icon: Icons.warning_amber_rounded,
-    ),
-        SettingsHint(l.testTxHint, color: C.red, icon: Icons.campaign_rounded),
-  ];
+        ]),
+      ),
+      SettingsHint(
+        st.connected ? l.testTxDesc : l.testTxNeedsConnect,
+        color: st.connected ? C.orange : C.grey,
+        icon: Icons.warning_amber_rounded,
+      ),
+      SettingsHint(
+        l.testTxHint,
+        color: C.red,
+        icon: Icons.campaign_rounded,
+      ),
+    ];
+  }
 
   Widget _row(DiagItem item) {
     final col = item.ok ? (item.warn ? C.orange : C.green) : C.red;

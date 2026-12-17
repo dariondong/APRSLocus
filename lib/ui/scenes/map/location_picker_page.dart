@@ -1,29 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../utils/coord.dart';
-import '../../../utils/coord_format.dart';
-import '../../../utils/map_math.dart';
-import '../../widgets/app_surface.dart';
-import '../../../model/station.dart';
-import '../../../utils/geo.dart';
-import 'station_detail.dart';
 import '../../../app/station_pages.dart';
 import '../../../domain/repositories/location_picker_repository.dart';
+import '../../../model/station.dart';
+import '../../../utils/coord.dart';
+import '../../../utils/coord_format.dart';
 import '../../theme/theme.dart';
-import 'tile_map.dart';
+import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
+import 'location_picker_view_model.dart';
+import 'tile_map.dart';
 
-class LocationPickerPage extends StatefulWidget {
+class LocationPickerPage extends StatelessWidget {
   final String call;
+  final LocationPickerViewModel? viewModel;
 
-  const LocationPickerPage({super.key, required this.call});
+  const LocationPickerPage({
+    super.key,
+    required this.call,
+    this.viewModel,
+  });
 
   @override
-  State<LocationPickerPage> createState() => _LocationPickerPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<LocationPickerViewModel>.value(
+        value: vm,
+        child: const _LocationPickerView(),
+      );
+    }
+    return ChangeNotifierProvider<LocationPickerViewModel>(
+      create: (ctx) => LocationPickerViewModel(
+        repo: ctx.read<LocationPickerRepository>(),
+        call: call,
+      ),
+      child: const _LocationPickerView(),
+    );
+  }
 }
 
-class _LocationPickerPageState extends State<LocationPickerPage> {
+class _LocationPickerView extends StatefulWidget {
+  const _LocationPickerView();
+
+  @override
+  State<_LocationPickerView> createState() => _LocationPickerViewState();
+}
+
+class _LocationPickerViewState extends State<_LocationPickerView> {
   static const _baseLat = 39.9042;
   static const _baseLng = 116.4074;
   static final (double, double) _gcjBase = Gcj.wgsToGcj(_baseLat, _baseLng);
@@ -32,11 +57,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   Offset _pan = Offset.zero;
   Size _size = Size.zero;
 
-  (double, double)? _picked;
-
-  String? _pickedStation;
-
-  MapType get _mapType {
+  MapType _mapTypeOf(LocationPickerState st) {
     var t = mapTypeByName(st.mapType);
     if (t == MapType.vector || t == MapType.vector_positron) {
       t = MapType.gaode_sat;
@@ -44,83 +65,91 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     return t;
   }
 
-  bool get _isGcj => isGcjMapType(_mapType);
-  (double, double) get _base => _isGcj ? _gcjBase : (_baseLat, _baseLng);
-  MapProjection get _proj => projectionFor(_mapType);
+  bool _isGcj(LocationPickerState st) => isGcjMapType(_mapTypeOf(st));
 
-  (double, double) _tc(double lat, double lng) =>
-      _isGcj ? Gcj.wgsToGcj(lat, lng) : (lat, lng);
+  (double, double) _baseOf(LocationPickerState st) =>
+      _isGcj(st) ? _gcjBase : (_baseLat, _baseLng);
 
-  Offset _toScreen(double lat, double lng) {
-    final t = _tc(lat, lng);
-    final b = _base;
-    final c = _proj.latLngToPx(b.$1, b.$2, _zoom);
-    final p = _proj.latLngToPx(t.$1, t.$2, _zoom);
+  MapProjection _projOf(LocationPickerState st) =>
+      projectionFor(_mapTypeOf(st));
+
+  (double, double) _tc(LocationPickerState st, double lat, double lng) =>
+      _isGcj(st) ? Gcj.wgsToGcj(lat, lng) : (lat, lng);
+
+  Offset _toScreen(LocationPickerState st, double lat, double lng) {
+    final t = _tc(st, lat, lng);
+    final b = _baseOf(st);
+    final proj = _projOf(st);
+    final c = proj.latLngToPx(b.$1, b.$2, _zoom);
+    final p = proj.latLngToPx(t.$1, t.$2, _zoom);
     return Offset(
       p.dx - c.dx + _size.width / 2 + _pan.dx,
       p.dy - c.dy + _size.height / 2 + _pan.dy,
     );
   }
 
-  (double, double) _screenToLatLng(Offset s) {
-    final b = _base;
-    final c = _proj.latLngToPx(b.$1, b.$2, _zoom);
+  (double, double) _screenToLatLng(LocationPickerState st, Offset s) {
+    final b = _baseOf(st);
+    final proj = _projOf(st);
+    final c = proj.latLngToPx(b.$1, b.$2, _zoom);
     final p = Offset(
       s.dx + c.dx - _size.width / 2 - _pan.dx,
       s.dy + c.dy - _size.height / 2 - _pan.dy,
     );
-    final g = _proj.pxToLatLng(p, _zoom);
-    if (_isGcj && st.coordDatum != 'gcj') {
+    final g = proj.pxToLatLng(p, _zoom);
+    if (_isGcj(st) && st.coordDatum != 'gcj') {
       final w = Gcj.gcjToWgs(g.$1, g.$2);
       return (w.$1, wrapLng(w.$2));
     }
     return (g.$1, wrapLng(g.$2));
   }
 
-  Offset _panFor(double lat, double lng, double zoom) {
-    final b = _base;
-    final g = _tc(lat, lng);
-    final c = _proj.latLngToPx(b.$1, b.$2, zoom);
-    final p = _proj.latLngToPx(g.$1, g.$2, zoom);
+  Offset _panFor(
+    LocationPickerState st,
+    double lat,
+    double lng,
+    double zoom,
+  ) {
+    final b = _baseOf(st);
+    final g = _tc(st, lat, lng);
+    final proj = _projOf(st);
+    final c = proj.latLngToPx(b.$1, b.$2, zoom);
+    final p = proj.latLngToPx(g.$1, g.$2, zoom);
     return c - p;
   }
-
-  late final LocationPickerRepository st;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<LocationPickerRepository>();
-    if (st.myHasFix && st.myLat != null && st.myLng != null) {
-      _pan = _panFor(st.myLat!, st.myLng!, _zoom);
+    final st = context.read<LocationPickerViewModel>().state;
+    if (st.hasMyFix) {
+      _pan = _panFor(st, st.myLat!, st.myLng!, _zoom);
     }
   }
 
-
-  void _onMapTap(Offset local) {
-    setState(() {
-      _picked = _screenToLatLng(local);
-      _pickedStation = null;
-    });
+  void _onMapTap(LocationPickerState st, Offset local) {
+    final coords = _screenToLatLng(st, local);
+    context.read<LocationPickerViewModel>().pickCoords(coords.$1, coords.$2);
   }
 
   void _useMyPosition() {
-    if (!st.myHasFix || st.myLat == null || st.myLng == null) {
+    final vm = context.read<LocationPickerViewModel>();
+    if (!vm.pickMyPosition()) {
       _toast(S.of(context).needFixToSendLocation);
       return;
     }
+    final st = vm.state;
     setState(() {
-      _picked = (st.myLat!, st.myLng!);
-      _pickedStation = null;
-      _pan = _panFor(st.myLat!, st.myLng!, _zoom);
+      _pan = _panFor(st, st.myLat!, st.myLng!, _zoom);
     });
   }
 
-  void _pickStation(Station s) {
+  void _pickStation(Station station) {
+    final vm = context.read<LocationPickerViewModel>();
+    vm.pickStation(station);
+    final st = vm.state;
     setState(() {
-      _picked = (s.lat, s.lng);
-      _pickedStation = s.call;
-      _pan = _panFor(s.lat, s.lng, _zoom);
+      _pan = _panFor(st, station.lat, station.lng, _zoom);
     });
   }
 
@@ -134,9 +163,10 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     if (s != null && mounted) _pickStation(s);
   }
 
-  void _confirm() {
-    if (_picked == null) return;
-    Navigator.pop(context, (_picked!, _pickedStation));
+  void _confirm(LocationPickerState st) {
+    final picked = st.picked;
+    if (picked == null) return;
+    Navigator.pop(context, (picked, st.pickedStation));
   }
 
   void _toast(String text) {
@@ -145,42 +175,40 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
+    final st = context.watch<LocationPickerViewModel>().state;
     return Scaffold(
       backgroundColor: C.black,
-      body: ListenableBuilder(
-        listenable: st,
-        builder: (context, _) => LayoutBuilder(
-          builder: (context, c) {
-            _size = Size(c.maxWidth, c.maxHeight);
-            return Stack(
-              children: [
-                _mapLayer(_size),
-                _topBar(),
-                if (_picked == null) _hintBar(),
-                _bottomBar(),
-              ],
-            );
-          },
-        ),
+      body: LayoutBuilder(
+        builder: (context, c) {
+          _size = Size(c.maxWidth, c.maxHeight);
+          return Stack(
+            children: [
+              _mapLayer(st, _size),
+              _topBar(st),
+              if (!st.hasPicked) _hintBar(),
+              _bottomBar(st),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _mapLayer(Size size) {
+  Widget _mapLayer(LocationPickerState st, Size size) {
     if (size.width <= 0 || size.height <= 0) {
       return const Positioned.fill(child: SizedBox.shrink());
     }
-    final picked = _picked;
+    final picked = st.picked;
+    final base = _baseOf(st);
     return Positioned.fill(
       child: Stack(
         fit: StackFit.expand,
         children: [
           TileMapView(
-            centerLat: _base.$1,
-            centerLng: _base.$2,
+            centerLat: base.$1,
+            centerLng: base.$2,
             zoom: _zoom,
             pan: _pan,
             onPan: (d) => setState(() => _pan += d),
@@ -192,8 +220,8 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
               _zoom = z;
               _pan = p;
             }),
-            onTap: _onMapTap,
-            mapType: _mapType,
+            onTap: (local) => _onMapTap(st, local),
+            mapType: _mapTypeOf(st),
             cacheEnabled: st.tileCacheOn,
             offlineOnly: st.offlineOnly,
           ),
@@ -203,7 +231,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                 size: size,
                 painter: _PickPainter(
                   picked: picked,
-                  toScreen: _toScreen,
+                  toScreen: (lat, lng) => _toScreen(st, lat, lng),
                   color: C.orange,
                 ),
               ),
@@ -213,10 +241,11 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     );
   }
 
-  Widget _topBar() {
-    final gc = _picked == null
+  Widget _topBar(LocationPickerState st) {
+    final picked = st.picked;
+    final gc = picked == null
         ? ''
-        : fmtLatLng(_picked!.$1, _picked!.$2, st.coordFmt);
+        : fmtLatLng(picked.$1, picked.$2, st.coordFmt);
     return Positioned(
       top: 8 + MediaQuery.of(context).padding.top,
       left: 12,
@@ -245,7 +274,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                   Text(
                     gc.isEmpty
                         ? S.of(context).locationPickHint
-                        : '$gc  ·  ${S.of(context).locationSendTo(widget.call)}',
+                        : '$gc  ·  ${S.of(context).locationSendTo(st.call)}',
                     style: ts(10, c: Colors.white70),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -299,8 +328,8 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     );
   }
 
-  Widget _bottomBar() {
-    final has = _picked != null;
+  Widget _bottomBar(LocationPickerState st) {
+    final has = st.hasPicked;
     final s = S.of(context);
     return Positioned(
       left: 12,
@@ -341,7 +370,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
               ),
               const SizedBox(height: 8),
               GestureDetector(
-                onTap: has ? _confirm : null,
+                onTap: has ? () => _confirm(st) : null,
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 13),
@@ -358,7 +387,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          s.locationSendTo(widget.call),
+                          s.locationSendTo(st.call),
                           style: ts(13, c: Colors.white, w: FontWeight.w700),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -410,26 +439,43 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   }
 }
 
-class StationPickerSheet extends StatefulWidget {
+class StationPickerSheet extends StatelessWidget {
   static const int pageSize = 20;
+  final StationPickerViewModel? viewModel;
 
-  const StationPickerSheet({super.key});
+  const StationPickerSheet({
+    super.key,
+    this.viewModel,
+  });
 
   @override
-  State<StationPickerSheet> createState() => _StationPickerSheetState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<StationPickerViewModel>.value(
+        value: vm,
+        child: const _StationPickerView(),
+      );
+    }
+    return ChangeNotifierProvider<StationPickerViewModel>(
+      create: (ctx) => StationPickerViewModel(
+        repo: ctx.read<LocationPickerRepository>(),
+        pageSize: pageSize,
+      ),
+      child: const _StationPickerView(),
+    );
+  }
 }
 
-class _StationPickerSheetState extends State<StationPickerSheet> {
-  final _search = TextEditingController();
-  String _q = '';
-  int _page = 0;
-  late final LocationPickerRepository _repo;
+class _StationPickerView extends StatefulWidget {
+  const _StationPickerView();
 
   @override
-  void initState() {
-    super.initState();
-    _repo = context.read<LocationPickerRepository>();
-  }
+  State<_StationPickerView> createState() => _StationPickerViewState();
+}
+
+class _StationPickerViewState extends State<_StationPickerView> {
+  final _search = TextEditingController();
 
   @override
   void dispose() {
@@ -437,39 +483,12 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
     super.dispose();
   }
 
-  List<Station> get _filtered {
-    final st = _repo;
-    final myLat = st.myLat;
-    final myLng = st.myLng;
-    final q = _q.trim().toUpperCase();
-    final list = st.stations.where((s) {
-      if (q.isEmpty) return true;
-      return s.call.toUpperCase().contains(q) ||
-          s.alias.toUpperCase().contains(q);
-    }).toList();
-    if (q.isNotEmpty) {
-      list.sort((a, b) => a.call.compareTo(b.call));
-    } else if (myLat != null && myLng != null) {
-      list.sort((a, b) => haversine(myLat, myLng, a.lat, a.lng)
-          .compareTo(haversine(myLat, myLng, b.lat, b.lng)));
-    } else {
-      list.sort((a, b) => b.lastHeard.compareTo(a.lastHeard));
-    }
-    return list;
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final list = _filtered;
-    final pages =
-        (list.length + StationPickerSheet.pageSize - 1) ~/ StationPickerSheet.pageSize;
-    if (pages > 0 && _page >= pages) _page = pages - 1;
-    if (_page < 0) _page = 0;
-    final start = _page * StationPickerSheet.pageSize;
-    final end =
-        (start + StationPickerSheet.pageSize).clamp(0, list.length).toInt();
-    final pageItems = list.sublist(start, end);
+    final vm = context.read<StationPickerViewModel>();
+    final state = context.watch<StationPickerViewModel>().state;
+    final pageItems = state.pageItems;
 
     return FractionallySizedBox(
       heightFactor: 0.9,
@@ -515,24 +534,20 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: TextField(
                     controller: _search,
-                    onChanged: (v) => setState(() {
-                      _q = v;
-                      _page = 0;
-                    }),
+                    onChanged: vm.setQuery,
                     style: ts(13),
                     decoration: InputDecoration(
                       hintText: s.locationSearchHint,
                       hintStyle: ts(13, c: C.grey),
                       prefixIcon:
                           Icon(Icons.search_rounded, size: 18, color: C.grey),
-                      suffixIcon: _q.isEmpty
+                      suffixIcon: !state.hasQuery
                           ? null
                           : GestureDetector(
-                              onTap: () => setState(() {
+                              onTap: () {
                                 _search.clear();
-                                _q = '';
-                                _page = 0;
-                              }),
+                                vm.clearQuery();
+                              },
                               child: Icon(Icons.cancel_rounded,
                                   size: 18, color: C.grey),
                             ),
@@ -549,7 +564,7 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
                 ),
                 Divider(height: 1, color: C.border),
                 Expanded(
-                  child: pageItems.isEmpty
+                  child: state.isEmpty
                       ? Center(
                           child: Text(s.locationNoStation,
                               style: ts(12, c: C.grey)))
@@ -591,7 +606,7 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
                           },
                         ),
                 ),
-                if (pages > 1)
+                if (state.hasPagination)
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -603,13 +618,16 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
                         _pageBtn(
                           icon: Icons.chevron_left_rounded,
                           label: s.locationPrevPage,
-                          enabled: _page > 0,
-                          onTap: () => setState(() => _page--),
+                          enabled: state.canPrev,
+                          onTap: vm.prevPage,
                         ),
                         Expanded(
                           child: Center(
                             child: Text(
-                              s.locationPageInfo('${_page + 1}', '$pages'),
+                              s.locationPageInfo(
+                                '${state.page + 1}',
+                                '${state.totalPages}',
+                              ),
                               style: ts(12, c: C.slate, w: FontWeight.w700),
                             ),
                           ),
@@ -617,8 +635,8 @@ class _StationPickerSheetState extends State<StationPickerSheet> {
                         _pageBtn(
                           icon: Icons.chevron_right_rounded,
                           label: s.locationNextPage,
-                          enabled: _page < pages - 1,
-                          onTap: () => setState(() => _page++),
+                          enabled: state.canNext,
+                          onTap: vm.nextPage,
                         ),
                       ],
                     ),

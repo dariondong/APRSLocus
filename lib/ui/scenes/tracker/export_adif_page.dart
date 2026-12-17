@@ -7,51 +7,84 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
-import '../../../domain/export/adif_codec.dart';
-import '../../../domain/messaging/messaging_coordinator.dart';
+import '../../../domain/export/adif_codec.dart' show Adif;
 import '../../../domain/repositories/adif_export_repository.dart';
-import '../../../model/adif.dart';
-import '../../../model/app_info.dart';
+import '../../../domain/result.dart';
 import '../../../model/chat_group.dart';
 import '../../theme/theme.dart';
-import '../../widgets/common_widgets.dart';
 import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import 'export_adif_view_model.dart';
 
-class ExportAdifPage extends StatefulWidget {
-  const ExportAdifPage({super.key});
-  @override
-  State<ExportAdifPage> createState() => _ExportAdifPageState();
+Future<String?> _saveAdifFile(String filename, String content) async {
+  const channel = MethodChannel('com.aprslocus/export');
+  if (kIsWeb) return null;
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    try {
+      return await channel.invokeMethod<String>('saveToDownloads', {
+        'filename': filename,
+        'content': content,
+      });
+    } on Object catch (_) {
+      return null;
+    }
+  }
+  try {
+    final dir = await getApplicationDocumentsDirectory();
+    final f = File('${dir.path}${Platform.pathSeparator}$filename');
+    await f.writeAsString(content, flush: true);
+    return f.path;
+  } on Object catch (_) {
+    return null;
+  }
 }
 
-class _ExportAdifPageState extends State<ExportAdifPage> {
-  static const _channel = MethodChannel('com.aprslocus/export');
+class ExportAdifPage extends StatelessWidget {
+  final ExportAdifViewModel? viewModel;
 
-  final Set<String> _selCalls = {};
-  final Set<String> _selGroups = {};
-  bool _busy = false;
-  String? _lastPath;
-
-  late AdifOptions _opts;
-
-  late final TextEditingController _freqCtrl;
-  late final FocusNode _freqFocus;
-  String _freqText = '';
-
-  late AdifExportRepository repo;
-  bool _inited = false;
+  const ExportAdifPage({
+    super.key,
+    this.viewModel,
+  });
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_inited) return;
-    _inited = true;
-    repo = context.read<AdifExportRepository>();
-    _opts = repo.adifOptions;
-    _freqText = _opts.freq ?? '';
-    _freqCtrl = TextEditingController(text: _freqText);
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<ExportAdifViewModel>.value(
+        value: vm,
+        child: const _ExportAdifView(),
+      );
+    }
+    return ChangeNotifierProvider<ExportAdifViewModel>(
+      create: (ctx) => ExportAdifViewModel(
+        repo: ctx.read<AdifExportRepository>(),
+        saveFile: _saveAdifFile,
+      ),
+      child: const _ExportAdifView(),
+    );
+  }
+}
+
+class _ExportAdifView extends StatefulWidget {
+  const _ExportAdifView();
+
+  @override
+  State<_ExportAdifView> createState() => _ExportAdifViewState();
+}
+
+class _ExportAdifViewState extends State<_ExportAdifView> {
+  late final TextEditingController _freqCtrl;
+  late final FocusNode _freqFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    final vm = context.read<ExportAdifViewModel>();
+    _freqCtrl = TextEditingController(text: vm.state.freqText);
     _freqFocus = FocusNode()
       ..addListener(() {
-        if (!_freqFocus.hasFocus) repo.setAdifOptions(_opts);
+        if (!_freqFocus.hasFocus) vm.commitOptions();
       });
   }
 
@@ -62,171 +95,37 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     super.dispose();
   }
 
-  void _onFreqChanged(String v) {
-    setState(() {
-      _freqText = v;
-      _opts = _opts.copyWith(freq: Adif.normalizeFreq(v));
-    });
-  }
-
-  bool get _freqInvalid =>
-      _freqText.trim().isNotEmpty && Adif.normalizeFreq(_freqText) == null;
-
-  void _setOpts(AdifOptions o) {
-    setState(() => _opts = o);
-    repo.setAdifOptions(o);
-  }
-
-  AdifRecord? _sampleRecord() {
-    final (groups, calls) = _exportables();
-    for (final g in groups) {
-      if (!_selGroups.contains(g.id)) continue;
-      final t = _firstTimeOfGroup(g.id);
-      if (t != null) return AdifRecord(call: g.groupCall, timeOn: t);
-    }
-    for (final p in calls) {
-      if (!_selCalls.contains(p)) continue;
-      final t = _firstTimeOfCall(p);
-      if (t != null) return AdifRecord(call: p, timeOn: t);
-    }
-    if (groups.isNotEmpty) {
-      final t = _firstTimeOfGroup(groups.first.id);
-      if (t != null) return AdifRecord(call: groups.first.groupCall, timeOn: t);
-    }
-    if (calls.isNotEmpty) {
-      final t = _firstTimeOfCall(calls.first);
-      if (t != null) return AdifRecord(call: calls.first, timeOn: t);
-    }
-    return null;
-  }
-
-  DateTime? _firstTimeOfCall(String call) {
-    final c = call.toUpperCase();
-    DateTime? t;
-    for (final m in repo.messages) {
-      if (m.groupId != null) continue;
-      final isGroup = repo.chatGroups.any(
-        (g) =>
-            g.groupCall.toUpperCase() == m.to.toUpperCase() ||
-            g.groupCall.toUpperCase() == m.from.toUpperCase(),
-      );
-      if (isGroup) continue;
-      if (m.from.toUpperCase() != c && m.to.toUpperCase() != c) continue;
-      if (t == null || m.time.isBefore(t)) t = m.time;
-    }
-    return t;
-  }
-
-  DateTime? _firstTimeOfGroup(String groupId) {
-    DateTime? t;
-    for (final m in repo.messages) {
-      if (m.groupId != groupId) continue;
-      if (t == null || m.time.isBefore(t)) t = m.time;
-    }
-    return t;
-  }
-
-  int _countOfCall(String call) {
-    final c = call.toUpperCase();
-    return repo.messages.where((m) {
-      if (m.groupId != null) return false;
-      final isGroup = repo.chatGroups.any(
-        (g) =>
-            g.groupCall.toUpperCase() == m.to.toUpperCase() ||
-            g.groupCall.toUpperCase() == m.from.toUpperCase(),
-      );
-      if (isGroup) return false;
-      return m.from.toUpperCase() == c || m.to.toUpperCase() == c;
-    }).length;
-  }
-
-  int _countOfGroup(String groupId) =>
-      repo.messages.where((m) => m.groupId == groupId).length;
-
-  (List<ChatGroup>, List<String>) _exportables() {
-    final groups = repo.chatGroups
-        .where((g) => _firstTimeOfGroup(g.id) != null)
-        .toList();
-    final calls = MessagingCoordinator.partnersOf(repo.messages, repo.chatGroups, repo.stations)
-        .where((p) => _firstTimeOfCall(p) != null)
-        .toList();
-    return (groups, calls);
-  }
-
-  int get _selCount => _selCalls.length + _selGroups.length;
-
-  Future<String?> _save(String filename, String content) async {
-    if (kIsWeb) return null;
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      try {
-        return await _channel.invokeMethod<String>('saveToDownloads', {
-          'filename': filename,
-          'content': content,
-        });
-      } catch (_) {
-        return null;
-      }
-    }
-    try {
-      final dir = await getApplicationDocumentsDirectory();
-      final f = File('${dir.path}${Platform.pathSeparator}$filename');
-      await f.writeAsString(content, flush: true);
-      return f.path;
-    } catch (_) {
-      return null;
-    }
-  }
-
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
     );
   }
 
-  Future<void> _export() async {
-    if (_busy) return;
-    final (groups, calls) = _exportables();
-
-    final records = <AdifRecord>[];
-    for (final g in groups) {
-      if (!_selGroups.contains(g.id)) continue;
-      final t = _firstTimeOfGroup(g.id);
-      if (t != null) records.add(AdifRecord(call: g.groupCall, timeOn: t));
-    }
-    for (final p in calls) {
-      if (!_selCalls.contains(p)) continue;
-      final t = _firstTimeOfCall(p);
-      if (t != null) records.add(AdifRecord(call: p, timeOn: t));
-    }
-    if (records.isEmpty) {
-      _toast(S.of(context).adifNoSelection);
-      return;
-    }
-    if (_freqInvalid) {
-      _toast(S.of(context).adifFreqInvalid);
-      return;
-    }
-    repo.setAdifOptions(_opts);
-
+  Future<void> _export(ExportAdifViewModel vm) async {
+    if (vm.state.busy) return;
     final loc = S.of(context);
-    setState(() => _busy = true);
-    final text = Adif.encode(
-      records,
-      options: _opts,
-      programVersion: AppInfo.version,
-    );
-    final path = await _save(Adif.fileName(DateTime.now()), text);
+    await vm.exportCommand.execute();
     if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _lastPath = path;
-    });
-
-    if (path == null) {
+    final res = vm.exportCommand.result;
+    if (res is! Ok<ExportAdifOutcome>) {
       _toast(loc.adifExportFailed);
       return;
     }
-    await _showExportDoneDialog(loc, path, records.length);
+    final outcome = res.value;
+    switch (outcome.status) {
+      case ExportAdifStatus.noSelection:
+        _toast(loc.adifNoSelection);
+        return;
+      case ExportAdifStatus.freqInvalid:
+        _toast(loc.adifFreqInvalid);
+        return;
+      case ExportAdifStatus.failed:
+        _toast(loc.adifExportFailed);
+        return;
+      case ExportAdifStatus.saved:
+        await _showExportDoneDialog(loc, outcome.path!, outcome.count);
+        return;
+    }
   }
 
   Future<void> _showExportDoneDialog(S loc, String path, int n) async {
@@ -279,16 +178,19 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
   void _openFolder(String path) {
     try {
       Process.run('explorer', ['/select,', path]);
-    } catch (_) {}
+    } on Object catch (error) {
+      debugPrint('ExportAdifPage openFolder failed: $error');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final (groups, calls) = _exportables();
-    final total = groups.length + calls.length;
-    final all = total > 0 && _selCount >= total;
-    final sample = _sampleRecord();
+    final vm = context.read<ExportAdifViewModel>();
+    final state = context.watch<ExportAdifViewModel>().state;
+    final groups = state.exportableGroups;
+    final calls = state.exportableCalls;
+    final preview = state.previewText;
 
     return Scaffold(
       backgroundColor: C.pageFill,
@@ -300,7 +202,7 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
           title: Text(s.exportAdif),
         ),
       ),
-      body: total == 0
+      body: state.totalCount == 0
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
@@ -316,21 +218,21 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
               children: [
                 _hintCard(s),
                 const SizedBox(height: 12),
-                _toolbar(s, total, all),
+                _toolbar(s, vm, state),
                 const SizedBox(height: 12),
-                _optionsCard(s),
+                _optionsCard(s, vm, state),
                 const SizedBox(height: 12),
-                if (sample != null) ...[
-                  _previewCard(s, sample),
+                if (preview != null) ...[
+                  _previewCard(s, preview),
                   const SizedBox(height: 12),
                 ],
-                for (final g in groups) _groupRow(s, g),
-                for (final p in calls) _callRow(s, p),
+                for (final g in groups) _groupRow(s, vm, state, g),
+                for (final p in calls) _callRow(s, vm, state, p),
                 const SizedBox(height: 16),
-                _exportButton(s),
-                if (_lastPath != null) ...[
+                _exportButton(s, vm, state),
+                if (state.lastPath != null) ...[
                   const SizedBox(height: 12),
-                  _savedCard(s, _lastPath!),
+                  _savedCard(s, state.lastPath!),
                 ],
               ],
             ),
@@ -362,29 +264,14 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     ),
   );
 
-  Widget _toolbar(S s, int total, bool all) => Row(
+  Widget _toolbar(S s, ExportAdifViewModel vm, ExportAdifState state) => Row(
     children: [
-      Text(s.selectedCount(_selCount), style: T.h3),
+      Text(s.selectedCount(state.selectedCount), style: T.h3),
       const Spacer(),
       TextButton(
-        onPressed: () {
-          setState(() {
-            if (all) {
-              _selCalls.clear();
-              _selGroups.clear();
-            } else {
-              final (groups, calls) = _exportables();
-              _selGroups
-                ..clear()
-                ..addAll(groups.map((g) => g.id));
-              _selCalls
-                ..clear()
-                ..addAll(calls);
-            }
-          });
-        },
+        onPressed: vm.toggleSelectAll,
         child: Text(
-          all ? s.deselectAll : s.selectAll,
+          state.allSelected ? s.deselectAll : s.selectAll,
           style: ts(12, c: C.blue, w: FontWeight.w600),
         ),
       ),
@@ -484,40 +371,47 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     return '${t.year}-${p(t.month)}-${p(t.day)} ${p(t.hour)}:${p(t.minute)}';
   }
 
-  Widget _groupRow(S s, ChatGroup g) {
-    final checked = _selGroups.contains(g.id);
-    final t = _firstTimeOfGroup(g.id)!;
+  Widget _groupRow(
+    S s,
+    ExportAdifViewModel vm,
+    ExportAdifState state,
+    ChatGroup g,
+  ) {
+    final checked = state.selectedGroups.contains(g.id);
+    final t = state.groupFirstTimes[g.id]!;
+    final count = state.groupMessageCounts[g.id] ?? 0;
     return _tile(
       icon: Icons.group_rounded,
       color: C.orange,
       bg: C.orangeBg,
       title: g.name,
-      subtitle: '${s.messageTotal(_countOfGroup(g.id))} · ${_fmt(t)}',
+      subtitle: '${s.messageTotal(count)} · ${_fmt(t)}',
       chip: s.groupShortLabel,
       checked: checked,
-      onTap: () => setState(() {
-        checked ? _selGroups.remove(g.id) : _selGroups.add(g.id);
-      }),
+      onTap: () => vm.toggleGroup(g.id),
     );
   }
 
-  Widget _callRow(S s, String p) {
-    final checked = _selCalls.contains(p);
-    final t = _firstTimeOfCall(p)!;
+  Widget _callRow(
+    S s,
+    ExportAdifViewModel vm,
+    ExportAdifState state,
+    String p,
+  ) {
+    final checked = state.selectedCalls.contains(p);
+    final t = state.callFirstTimes[p]!;
+    final count = state.callMessageCounts[p] ?? 0;
     return _tile(
       icon: Icons.person_rounded,
       color: C.blue,
       bg: C.blueBg,
       title: p,
-      subtitle: '${s.messageTotal(_countOfCall(p))} · ${_fmt(t)}',
+      subtitle: '${s.messageTotal(count)} · ${_fmt(t)}',
       chip: s.chatShortLabel,
       checked: checked,
-      onTap: () => setState(() {
-        checked ? _selCalls.remove(p) : _selCalls.add(p);
-      }),
+      onTap: () => vm.toggleCall(p),
     );
   }
-
 
   List<String> get _modeItems => [for (final v in Adif.modeChoices) v ?? ''];
   List<String> get _bandItems => [for (final v in Adif.bandChoices) v ?? ''];
@@ -585,7 +479,12 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     ),
   );
 
-  Widget _optionsCard(S s) {
+  Widget _optionsCard(
+    S s,
+    ExportAdifViewModel vm,
+    ExportAdifState state,
+  ) {
+    final opts = state.options;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: cardDeco(),
@@ -604,42 +503,46 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
           const SizedBox(height: 10),
           _dropRow(
             label: s.adifMode,
-            value: _opts.mode ?? '',
+            value: opts.mode ?? '',
             items: _modeItems,
             labelOf: (v) => v.isEmpty ? s.adifNotWritten : _modeLabel(s, v),
-            onChanged: (v) => _setOpts(
-              _opts.copyWith(mode: (v == null || v.isEmpty) ? null : v),
+            onChanged: (v) => vm.setOptions(
+              opts.copyWith(mode: (v == null || v.isEmpty) ? null : v),
             ),
           ),
           _rowSwitch(
             title: s.adifSubModeAprs,
-            value: _opts.subModeAprs && _opts.mode != null,
-            onTap: _opts.mode == null
+            value: opts.subModeAprs && opts.mode != null,
+            onTap: opts.mode == null
                 ? null
-                : () => _setOpts(_opts.copyWith(subModeAprs: !_opts.subModeAprs)),
+                : () => vm.setOptions(
+                      opts.copyWith(subModeAprs: !opts.subModeAprs),
+                    ),
           ),
           _dropRow(
             label: s.adifBand,
-            value: _opts.band ?? '',
+            value: opts.band ?? '',
             items: _bandItems,
             labelOf: (v) => v.isEmpty ? s.adifNotWritten : v,
-            onChanged: (v) => _setOpts(
-              _opts.copyWith(band: (v == null || v.isEmpty) ? null : v),
+            onChanged: (v) => vm.setOptions(
+              opts.copyWith(band: (v == null || v.isEmpty) ? null : v),
             ),
           ),
-          _freqRow(s),
+          _freqRow(s, vm, state),
           _rowSwitch(
             title: s.adifStripSsid,
-            value: _opts.stripSsid,
-            onTap: () => _setOpts(_opts.copyWith(stripSsid: !_opts.stripSsid)),
+            value: opts.stripSsid,
+            onTap: () => vm.setOptions(
+              opts.copyWith(stripSsid: !opts.stripSsid),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _freqRow(S s) {
-    final invalid = _freqInvalid;
+  Widget _freqRow(S s, ExportAdifViewModel vm, ExportAdifState state) {
+    final invalid = state.freqInvalid;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -679,7 +582,7 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
                     ),
                   ),
                 ),
-                onChanged: _onFreqChanged,
+                onChanged: vm.setFreqText,
               ),
             ),
           ],
@@ -693,7 +596,7 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
               GestureDetector(
                 onTap: () {
                   _freqCtrl.text = f;
-                  _onFreqChanged(f);
+                  vm.setFreqText(f);
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -701,14 +604,14 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: _freqText.trim() == f ? C.blue : C.bgSoft,
+                    color: state.freqText.trim() == f ? C.blue : C.bgSoft,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     f,
                     style: ts(
                       11,
-                      c: _freqText.trim() == f ? Colors.white : C.slate,
+                      c: state.freqText.trim() == f ? Colors.white : C.slate,
                       w: FontWeight.w600,
                     ),
                   ),
@@ -725,7 +628,7 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     );
   }
 
-  Widget _previewCard(S s, AdifRecord r) {
+  Widget _previewCard(S s, String previewText) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: cardDeco(),
@@ -748,7 +651,7 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: SelectableText(
-              Adif.record(r, _opts).trim(),
+              previewText,
               style: mono(11, c: C.slate),
             ),
           ),
@@ -757,8 +660,8 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
     );
   }
 
-  Widget _exportButton(S s) {
-    final enabled = _selCount > 0 && !_busy && !_freqInvalid;
+  Widget _exportButton(S s, ExportAdifViewModel vm, ExportAdifState state) {
+    final enabled = state.canExport;
     return SizedBox(
       height: 46,
       child: FilledButton.icon(
@@ -768,8 +671,8 @@ class _ExportAdifPageState extends State<ExportAdifPage> {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        onPressed: enabled ? _export : null,
-        icon: _busy
+        onPressed: enabled ? () => _export(vm) : null,
+        icon: state.busy
             ? const SizedBox(
                 width: 16,
                 height: 16,

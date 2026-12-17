@@ -3,32 +3,60 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../domain/system/update_service.dart';
+import '../../../model/strong_notice.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
-import '../../../model/strong_notice.dart';
+import 'strong_notice_view_model.dart';
 
 class StrongNoticePage extends StatelessWidget {
   final StrongNotice notice;
+  final StrongNoticeViewModel? viewModel;
 
-  const StrongNoticePage({super.key, required this.notice});
+  const StrongNoticePage({
+    super.key,
+    required this.notice,
+    this.viewModel,
+  });
 
-  Color get _accent => switch (notice.level) {
-    'critical' => C.red,
-    'warn' => C.orange,
-    _ => C.blue,
-  };
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<StrongNoticeViewModel>.value(
+        value: vm,
+        child: const _StrongNoticeView(),
+      );
+    }
+    return ChangeNotifierProvider<StrongNoticeViewModel>(
+      create: (ctx) => StrongNoticeViewModel(
+        updateService: ctx.read<UpdateService>(),
+        notice: notice,
+      ),
+      child: const _StrongNoticeView(),
+    );
+  }
+}
 
-  Color get _accentBg => switch (notice.level) {
-    'critical' => C.redBg,
-    'warn' => C.orangeBg,
-    _ => C.blueBg,
-  };
+class _StrongNoticeView extends StatelessWidget {
+  const _StrongNoticeView();
 
-  IconData get _icon => switch (notice.level) {
-    'critical' => Icons.report_gmailerrorred_rounded,
-    'warn' => Icons.campaign_rounded,
-    _ => Icons.notifications_active_rounded,
-  };
+  Color _accent(String level) => switch (level) {
+        'critical' => C.red,
+        'warn' => C.orange,
+        _ => C.blue,
+      };
+
+  Color _accentBg(String level) => switch (level) {
+        'critical' => C.redBg,
+        'warn' => C.orangeBg,
+        _ => C.blueBg,
+      };
+
+  IconData _icon(String level) => switch (level) {
+        'critical' => Icons.report_gmailerrorred_rounded,
+        'warn' => Icons.campaign_rounded,
+        _ => Icons.notifications_active_rounded,
+      };
 
   Widget _block(NoticeBlock b) {
     switch (b.kind) {
@@ -77,20 +105,24 @@ class StrongNoticePage extends StatelessWidget {
   Future<void> _open(String url) async {
     try {
       await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } catch (_) {}
-  }
-
-  void _close(BuildContext context) {
-    context.read<UpdateService>().dismissStrongNotice(notice);
+    } on Object catch (error) {
+      debugPrint('StrongNoticePage launchUrl failed: $error');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.read<StrongNoticeViewModel>();
+    final state = context.watch<StrongNoticeViewModel>().state;
+    final notice = state.notice;
+    final accent = _accent(state.level);
+    final accentBg = _accentBg(state.level);
+    final icon = _icon(state.level);
     return PopScope(
-      canPop: !notice.hard,
+      canPop: state.canPop,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        _close(context);
+        vm.dismiss();
       },
       child: Scaffold(
         backgroundColor: C.bg,
@@ -104,14 +136,14 @@ class StrongNoticePage extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: _accentBg,
+                    color: accentBg,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(_icon, size: 22, color: _accent),
+                  child: Icon(icon, size: 22, color: accent),
                 ),
                 const SizedBox(height: 16),
                 Text(notice.title, style: ts(22, w: FontWeight.w800, h: 1.35)),
-                if (notice.subtitle.isNotEmpty) ...[
+                if (state.hasSubtitle) ...[
                   const SizedBox(height: 4),
                   Text(notice.subtitle, style: ts(11.5, c: C.grey, ls: 0.4)),
                 ],
@@ -121,26 +153,26 @@ class StrongNoticePage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final b in parseNoticeBody(notice.body)) _block(b),
+                        for (final b in state.blocks) _block(b),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
-                for (final a in notice.actions) ...[
+                for (final a in state.actions) ...[
                   SizedBox(
                     width: double.infinity,
                     height: 46,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: _accent,
+                        backgroundColor: accent,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       onPressed: () async {
                         if (a.url.isEmpty) {
-                          _close(context);
+                          vm.dismiss();
                           return;
                         }
                         await _open(a.url);
@@ -164,7 +196,7 @@ class StrongNoticePage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () => _close(context),
+                    onPressed: vm.dismiss,
                     child: Text(S.of(context).gotIt, style: ts(14)),
                   ),
                 ),

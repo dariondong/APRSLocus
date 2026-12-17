@@ -7,13 +7,16 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../domain/repositories/hr_alarm_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import 'hr_alarm_view_model.dart';
 
-class HrAlarmWatcher extends StatefulWidget {
+class HrAlarmWatcher extends StatelessWidget {
   final Widget child;
+  final HrAlarmViewModel? viewModel;
 
   const HrAlarmWatcher({
     super.key,
     required this.child,
+    this.viewModel,
   });
 
   static const double nearbyRadiusKm = 100;
@@ -21,35 +24,54 @@ class HrAlarmWatcher extends StatefulWidget {
   static const int maxTargets = 5;
 
   @override
-  State<HrAlarmWatcher> createState() => _HrAlarmWatcherState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<HrAlarmViewModel>.value(
+        value: vm,
+        child: _HrAlarmView(child: child),
+      );
+    }
+    return ChangeNotifierProvider<HrAlarmViewModel>(
+      create: (ctx) => HrAlarmViewModel(repo: ctx.read<HrAlarmRepository>()),
+      child: _HrAlarmView(child: child),
+    );
+  }
 }
 
-class _HrAlarmWatcherState extends State<HrAlarmWatcher> {
+class _HrAlarmView extends StatefulWidget {
+  final Widget child;
+
+  const _HrAlarmView({required this.child});
+
+  @override
+  State<_HrAlarmView> createState() => _HrAlarmViewState();
+}
+
+class _HrAlarmViewState extends State<_HrAlarmView> {
   int _lastSeq = 0;
-
   int _lastCrashSeq = 0;
-
   bool _showing = false;
-
-  late final HrAlarmRepository st;
+  late final HrAlarmViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<HrAlarmRepository>();
-    _lastSeq = st.hrAlarmSeq;
-    _lastCrashSeq = st.crashAlarmSeq;
-    st.addListener(_onState);
+    _vm = context.read<HrAlarmViewModel>();
+    _lastSeq = _vm.state.hrAlarmSeq;
+    _lastCrashSeq = _vm.state.crashAlarmSeq;
+    _vm.addListener(_onState);
   }
 
   @override
   void dispose() {
-    st.removeListener(_onState);
+    _vm.removeListener(_onState);
     super.dispose();
   }
 
   void _onState() {
     if (!mounted) return;
+    final st = _vm.state;
     final hrSeq = st.hrAlarmSeq;
     final crashSeq = st.crashAlarmSeq;
     final hrNew = hrSeq != _lastSeq;
@@ -64,13 +86,14 @@ class _HrAlarmWatcherState extends State<HrAlarmWatcher> {
 
   Future<void> _show({bool crash = false}) async {
     if (_showing) return;
+    final st = _vm.state;
     final bpm = st.hrAlarm;
     final isCrash = crash || (bpm == null && st.crashAlarm != null);
     if (isCrash && st.crashAlarm == null) return;
     if (!isCrash && bpm == null) return;
     final s = S.of(context);
     _showing = true;
-    final isFall = isCrash && st.crashAlarmKind == 'fall';
+    final isFall = isCrash && st.isFall;
     final action = await showDialog<String>(
       context: context,
       barrierDismissible: false,
@@ -127,9 +150,9 @@ class _HrAlarmWatcherState extends State<HrAlarmWatcher> {
 
   void _clear(bool isCrash) {
     if (isCrash) {
-      st.clearCrashAlarm();
+      _vm.clearCrashAlarm();
     } else {
-      st.clearHrAlarm();
+      _vm.clearHrAlarm();
     }
   }
 
@@ -141,18 +164,16 @@ class _HrAlarmWatcherState extends State<HrAlarmWatcher> {
     } catch (_) {
       _toast(s.hrAlarmNoDialer);
     }
-    st.clearHrAlarm();
-    st.clearCrashAlarm();
+    _vm.clearAllAlarms();
   }
 
   Future<void> _sendNearby() async {
     final s = S.of(context);
-    final targets = st.nearbyStations(HrAlarmWatcher.nearbyRadiusKm,
+    final targets = _vm.nearbyStations(HrAlarmWatcher.nearbyRadiusKm,
         limit: HrAlarmWatcher.maxTargets);
     if (targets.isEmpty) {
       _toast(s.hrAlarmNoNearby);
-      st.clearHrAlarm();
-      st.clearCrashAlarm();
+      _vm.clearAllAlarms();
       return;
     }
     final ok = await showDialog<bool>(
@@ -181,28 +202,12 @@ class _HrAlarmWatcherState extends State<HrAlarmWatcher> {
       ),
     );
     if (ok != true) {
-      st.clearHrAlarm();
-      st.clearCrashAlarm();
+      _vm.clearAllAlarms();
       return;
     }
-    final pos = st.myPositionReportable
-        ? '${st.myLat!.toStringAsFixed(4)},${st.myLng!.toStringAsFixed(4)}'
-        : '--';
-    final hr = st.myHr ?? 0;
-    final text = st.crashAlarm != null
-        ? 'SOS CRASH HR=$hr $pos'
-        : 'SOS HR=${st.hrAlarm ?? hr} $pos';
-    var sent = 0;
-    for (final t in targets) {
-      try {
-        st.sendMessage(t.call, text);
-        sent++;
-      } catch (_) {}
-    }
+    final sent = _vm.sendNearby(targets);
     if (!mounted) return;
     _toast(s.hrAlarmSent('$sent'));
-    st.clearHrAlarm();
-    st.clearCrashAlarm();
   }
 
   void _toast(String m) {

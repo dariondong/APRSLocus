@@ -7,57 +7,70 @@ import 'app_surface.dart';
 import '../../domain/repositories/notice_repository.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
-import '../../model/notice.dart';
 import '../../data/sources/notice_store.dart';
+import 'notice_banner_view_model.dart';
 
-class NoticeBanner extends StatefulWidget {
-  const NoticeBanner({super.key});
+class NoticeBanner extends StatelessWidget {
+  const NoticeBanner({super.key, this.viewModel});
+
+  final NoticeBannerViewModel? viewModel;
 
   static const double stripHeight = 34;
 
   @override
-  State<NoticeBanner> createState() => _NoticeBannerState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<NoticeBannerViewModel>.value(
+        value: vm,
+        child: const _NoticeBannerView(),
+      );
+    }
+    return ChangeNotifierProvider<NoticeBannerViewModel>(
+      create: (ctx) => NoticeBannerViewModel(
+        notice: ctx.read<NoticeRepository>(),
+        loadCached: () => NoticeStore.instance.cachedOnly(),
+        loadNetwork: (lang) => NoticeStore.instance.load(lang: lang),
+        summarize: NoticeStore.summaryOf,
+      ),
+      child: const _NoticeBannerView(),
+    );
+  }
 }
 
-class _NoticeBannerState extends State<NoticeBanner> {
-  NoticeDoc? _doc;
-  bool _loading = false;
-  bool _tried = false;
-  late final NoticeRepository _notice;
+class _NoticeBannerView extends StatefulWidget {
+  const _NoticeBannerView();
 
   @override
-  void initState() {
-    super.initState();
-    _notice = context.read<NoticeRepository>();
-    _boot();
+  State<_NoticeBannerView> createState() => _NoticeBannerViewState();
+}
+
+class _NoticeBannerViewState extends State<_NoticeBannerView> {
+  late NoticeBannerViewModel _notice;
+  bool _hasVm = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final vm = context.read<NoticeBannerViewModel>();
+    if (!_hasVm || !identical(_notice, vm)) {
+      _notice = vm;
+      _hasVm = true;
+      _boot();
+    }
   }
 
   Future<void> _boot() async {
     if (!_notice.noticeBanner) return;
-    final cached = await NoticeStore.instance.cachedOnly();
-    if (!mounted) return;
-    if (cached != null) {
-      setState(() => _doc = cached);
-      _notice.onNoticeLoaded(cached.body);
-    }
-    await _refresh();
+    await _notice.boot(noticeLangOf(context));
   }
 
   Future<void> _refresh() async {
-    if (!_notice.noticeBanner || _loading) return;
-    setState(() => _loading = true);
-    final d = await NoticeStore.instance.load(lang: noticeLangOf(context));
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _tried = true;
-      if (d != null) _doc = d;
-    });
-    if (d != null) _notice.onNoticeLoaded(d.body);
+    await _notice.refresh(noticeLangOf(context));
   }
 
   void _open() {
-    final d = _doc;
+    final d = _notice.state.doc;
     if (d == null) return;
     showNoticeSheet(context,
         markdown: d.body, fetchedAt: d.fetchedAt, fromCache: d.fromCache);
@@ -67,11 +80,15 @@ class _NoticeBannerState extends State<NoticeBanner> {
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<NoticeBannerViewModel>();
+    if (!identical(_notice, vm)) {
+      _notice = vm;
+    }
     if (!_notice.noticeBanner) return const SizedBox.shrink();
     final s = S.of(context);
-    final doc = _doc;
-    final summary = doc == null ? '' : NoticeStore.summaryOf(doc.body);
-    final hasContent = doc != null && summary.isNotEmpty;
+    final st = _notice.state;
+    final doc = st.doc;
+    final hasContent = st.hasContent;
 
     return SizedBox(
       height: NoticeBanner.stripHeight,
@@ -101,7 +118,7 @@ class _NoticeBannerState extends State<NoticeBanner> {
                                 text: '${s.noticeTitle} · ',
                                 style: ts(11, c: C.cyan, w: FontWeight.w700)),
                             TextSpan(
-                                text: summary,
+                                text: st.summary,
                                 style: ts(11, c: C.ink, w: FontWeight.w600)),
                           ]),
                           maxLines: 1,
@@ -111,13 +128,13 @@ class _NoticeBannerState extends State<NoticeBanner> {
                           children: [
                             Expanded(
                               child: Text(
-                                _loading ? s.noticeLoading : s.noticeEmpty,
+                                st.loading ? s.noticeLoading : s.noticeEmpty,
                                 style: ts(11, c: C.grey),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (!_loading && _tried)
+                            if (!st.loading && st.tried)
                               GestureDetector(
                                 behavior: HitTestBehavior.opaque,
                                 onTap: _refresh,
@@ -132,7 +149,7 @@ class _NoticeBannerState extends State<NoticeBanner> {
                           ],
                         ),
                 ),
-                if (_loading)
+                if (st.loading)
                   Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: SizedBox(
@@ -146,7 +163,7 @@ class _NoticeBannerState extends State<NoticeBanner> {
                   const SizedBox(width: 4),
                   Icon(Icons.chevron_right_rounded, size: 15, color: C.cyan),
                 ],
-                if (hasContent && doc.fromCache && doc.fetchedAt != null) ...[
+                if (hasContent && doc!.fromCache && doc.fetchedAt != null) ...[
                   const SizedBox(width: 6),
                   Icon(Icons.cloud_off_rounded, size: 12, color: C.orange),
                 ],

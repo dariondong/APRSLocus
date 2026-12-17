@@ -3,24 +3,44 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../data/devices/audio_link.dart';
-import '../../../model/device/audio_config.dart';
-import '../../../domain/radio/icom/icom_lan_settings.dart';
-import '../../widgets/settings_widgets.dart';
-import '../../../domain/device/device_sources.dart';
-import '../../../domain/radio/rf_to_call.dart';
 import '../../../domain/repositories/ic705_device_repository.dart';
+import '../../../model/device/icom_lan_config.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'ic705_device_view_model.dart';
 
-class Ic705DevicePage extends StatefulWidget {
-  const Ic705DevicePage({super.key});
+class Ic705DevicePage extends StatelessWidget {
+  const Ic705DevicePage({super.key, this.viewModel});
+
+  final Ic705DeviceViewModel? viewModel;
 
   @override
-  State<Ic705DevicePage> createState() => _Ic705DevicePageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<Ic705DeviceViewModel>.value(
+        value: vm,
+        child: const _Ic705DeviceView(),
+      );
+    }
+    return ChangeNotifierProvider<Ic705DeviceViewModel>(
+      create: (ctx) => Ic705DeviceViewModel(
+        repo: ctx.read<Ic705DeviceRepository>(),
+      ),
+      child: const _Ic705DeviceView(),
+    );
+  }
 }
 
-class _Ic705DevicePageState extends State<Ic705DevicePage> {
+class _Ic705DeviceView extends StatefulWidget {
+  const _Ic705DeviceView();
+
+  @override
+  State<_Ic705DeviceView> createState() => _Ic705DeviceViewState();
+}
+
+class _Ic705DeviceViewState extends State<_Ic705DeviceView> {
   late final TextEditingController _host;
   late final TextEditingController _port;
   late final TextEditingController _user;
@@ -42,37 +62,26 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   late final FocusNode _toCallFocus;
 
   late WlanRadioModel _selectedModel;
-  bool _busy = false;
   bool _logOpen = false;
   bool _guideOpen = false;
 
-  late final Ic705DeviceRepository st;
-  AudioLink get audio => st.audio;
-
-  Future<void> _setRfBeacon(bool v) async {
-    if (v && !st.ensureRfConsent(() => unawaited(_setRfBeacon(true)))) return;
-    audio.config.rfBeacon = v;
-    await audio.save();
-    if (mounted) setState(() {});
-  }
+  late final Ic705DeviceViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<Ic705DeviceRepository>();
-    final c = audio.config;
-    _selectedModel = c.icomLan.model;
-    _host = TextEditingController(text: c.icomLan.host);
-    _port = TextEditingController(text: '${c.icomLan.controlPort}');
-    _user = TextEditingController(text: c.icomLan.username);
-    _pass = TextEditingController(text: c.icomLan.password);
-    _civAddr = TextEditingController(
-      text: '0x${c.icomLan.radioCivAddress.toRadixString(16).toUpperCase()}',
-    );
-    _txDelay = TextEditingController(text: '${c.afsk.txDelayMs}');
-    _txTail = TextEditingController(text: '${c.icomLan.postTxDelayMs}');
-    _rfPath = TextEditingController(text: c.path);
-    _rfToCall = TextEditingController(text: c.toCall);
+    _vm = context.read<Ic705DeviceViewModel>();
+    final st = _vm.state;
+    _selectedModel = st.model;
+    _host = TextEditingController(text: st.host);
+    _port = TextEditingController(text: '${st.controlPort}');
+    _user = TextEditingController(text: st.username);
+    _pass = TextEditingController(text: st.password);
+    _civAddr = TextEditingController(text: st.civHex);
+    _txDelay = TextEditingController(text: '${st.txDelayMs}');
+    _txTail = TextEditingController(text: '${st.postTxDelayMs}');
+    _rfPath = TextEditingController(text: st.path);
+    _rfToCall = TextEditingController(text: st.toCall);
     _hostFocus = FocusNode();
     _portFocus = FocusNode();
     _userFocus = FocusNode();
@@ -88,8 +97,14 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   }
 
   List<FocusNode> get _focuses => [
-        _hostFocus, _portFocus, _userFocus,
-        _passFocus, _civFocus, _delayFocus, _tailFocus, _pathFocus,
+        _hostFocus,
+        _portFocus,
+        _userFocus,
+        _passFocus,
+        _civFocus,
+        _delayFocus,
+        _tailFocus,
+        _pathFocus,
         _toCallFocus,
       ];
 
@@ -135,87 +150,39 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     return int.tryParse(text) ?? defaultValue;
   }
 
-  Future<void> _saveConfig({bool? enabled}) async {
-    final c = audio.config;
-    final oldDelay = c.afsk.txDelayMs;
-    final civ = _parseInt(_civAddr, _selectedModel.defaultCivAddress).clamp(0x01, 0xFF);
-    final delay = _parseInt(_txDelay, 200).clamp(0, 2000);
-    final tail = _parseInt(_txTail, IcomLanConfig.defaultPostTxDelayMs)
-        .clamp(0, IcomLanConfig.maxPostTxDelayMs);
-
-    c.icomLan = IcomLanConfig(
-      host: _host.text.trim(),
-      controlPort: _parseInt(_port, _selectedModel.defaultPort).clamp(1, 65533),
-      username: _user.text.trim(),
-      password: _pass.text,
-      model: _selectedModel,
-      radioCivAddress: civ,
-      controllerCivAddress: c.icomLan.controllerCivAddress,
-      clientName: c.icomLan.clientName,
-      postTxDelayMs: tail,
-    );
-
-    c.afsk = c.afsk.copyWith(txDelayMs: delay);
-    c.path = _rfPath.text.trim();
-    final tc = RfToCall.normalize(_rfToCall.text);
-    if (tc != null) c.toCall = tc;
-
-    if (enabled != null) {
-      if (enabled) {
-        c.source = AudioSource.icomLan;
-        if (!st.enabledSources.contains(DeviceSources.audio)) {
-          await st.toggleSource(DeviceSources.audio, true);
-        }
-      } else {
-        c.source = AudioSource.device;
-      }
-    }
-
-    await audio.save();
-    if (delay != oldDelay) audio.applyTxParams();
-    if (mounted) setState(() {});
-  }
+  Future<void> _saveConfig({bool? enabled}) => _vm.saveConfig(
+        host: _host.text,
+        controlPort: _parseInt(_port, _selectedModel.defaultPort),
+        username: _user.text,
+        password: _pass.text,
+        model: _selectedModel,
+        radioCivAddress:
+            _parseInt(_civAddr, _selectedModel.defaultCivAddress),
+        txDelayMs: _parseInt(_txDelay, 200),
+        postTxDelayMs: _parseInt(_txTail, IcomLanConfig.defaultPostTxDelayMs),
+        path: _rfPath.text,
+        toCall: _rfToCall.text,
+        enabled: enabled,
+      );
 
   Future<void> _toggleConnection() async {
-    final S s = S.of(context);
-    setState(() => _busy = true);
+    final s = S.of(context);
     await _saveConfig();
-
-    try {
-      if (audio.connected && audio.usingIcomLan) {
-        await audio.disconnect();
-        st.adoptDeviceLink(DeviceSources.audio, false);
-      } else {
-        final err = audio.config.icomLan.validate();
-        if (err != null) {
-          _toast(err, color: C.orange);
-          setState(() => _busy = false);
-          return;
-        }
-
-        audio.config.source = AudioSource.icomLan;
-        if (!st.enabledSources.contains(DeviceSources.audio)) {
-          await st.toggleSource(DeviceSources.audio, true);
-        }
-        await audio.save();
-
-        final conflict = await st.guardDeviceConnect(DeviceSources.audio);
-        if (conflict != null) {
-          _toast(conflict, color: C.red);
-          setState(() => _busy = false);
-          return;
-        }
-
-        final ok = await audio.connect();
-        st.adoptDeviceLink(DeviceSources.audio, ok);
-        if (!ok) {
-          _toast(s.disconnected, color: C.red);
-        }
-      }
-    } catch (e) {
-      _toast('$e', color: C.red);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    final res = await _vm.toggleConnection();
+    if (!mounted) return;
+    switch (res.status) {
+      case Ic705ToggleStatus.validationError:
+        _toast(res.message ?? '', color: C.orange);
+      case Ic705ToggleStatus.conflict:
+        _toast(res.message ?? '', color: C.red);
+      case Ic705ToggleStatus.failed:
+        _toast(s.disconnected, color: C.red);
+      case Ic705ToggleStatus.error:
+        _toast(res.message ?? '', color: C.red);
+      case Ic705ToggleStatus.disconnected:
+      case Ic705ToggleStatus.connected:
+      case Ic705ToggleStatus.ignored:
+        break;
     }
   }
 
@@ -233,44 +200,33 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
 
   @override
   Widget build(BuildContext context) {
-    final S s = S.of(context);
-    final c = audio.config;
-    final isIcomMode = c.source == AudioSource.icomLan;
-    final link = audio.icomLanLink;
-    final isConnected = audio.connected && isIcomMode;
-    final rawPhase = link?.phaseLabel;
-
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
-        title: s.icomLanTitle,
-        subtitle: s.icomTitleSubtitle,
-        icon: Icons.wifi_tethering_rounded,
-        color: C.cyan,
-        body: Column(
-          children: [
-            _buildStatusCard(s, isIcomMode, isConnected, rawPhase),
-            const SizedBox(height: 16),
-
-            _buildNetworkCard(s, isIcomMode),
-            const SizedBox(height: 16),
-
-            _buildControlCard(s, isIcomMode),
-            const SizedBox(height: 16),
-
-            _buildGuideCard(s),
-            const SizedBox(height: 16),
-
-            _buildLogCard(s),
-            const SizedBox(height: 24),
-          ],
-        ),
+    final s = S.of(context);
+    final st = context.watch<Ic705DeviceViewModel>().state;
+    return SettingsPageShell(
+      title: s.icomLanTitle,
+      subtitle: s.icomTitleSubtitle,
+      icon: Icons.wifi_tethering_rounded,
+      color: C.cyan,
+      body: Column(
+        children: [
+          _buildStatusCard(s, st),
+          const SizedBox(height: 16),
+          _buildNetworkCard(s),
+          const SizedBox(height: 16),
+          _buildControlCard(s, st),
+          const SizedBox(height: 16),
+          _buildGuideCard(s),
+          const SizedBox(height: 16),
+          _buildLogCard(s, st),
+          const SizedBox(height: 24),
+        ],
       ),
     );
   }
 
-  Widget _buildStatusCard(
-      S s, bool isIcomMode, bool isConnected, String? rawPhase) {
+  Widget _buildStatusCard(S s, Ic705DeviceState st) {
+    final isConnected = st.isConnected;
+    final rawPhase = st.rawPhase;
     final statusColor = _phaseColor(rawPhase ?? (isConnected ? '接收' : ''));
     final phaseText = rawPhase == null
         ? (isConnected ? s.connected : s.disconnected)
@@ -286,7 +242,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
       children: [
         SettingsSwitch(
           s.icomLanEnable,
-          value: isIcomMode,
+          value: st.isIcomMode,
           color: C.cyan,
           onChanged: (v) => unawaited(_saveConfig(enabled: v)),
         ),
@@ -320,7 +276,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
         if (isConnected) ...[
           SettingsRow2(
             s.icomRfStats,
-            s.tncStats('${audio.rxFrames}', '${audio.txFrames}'),
+            s.tncStats('${st.rxFrames}', '${st.txFrames}'),
             valueColor: C.green,
           ),
           SettingsRow2(
@@ -334,19 +290,22 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
             width: double.infinity,
             height: 42,
             child: ElevatedButton.icon(
-              onPressed: _busy ? null : _toggleConnection,
+              onPressed: st.busy ? null : _toggleConnection,
               icon: Icon(
                 isConnected ? Icons.link_off_rounded : Icons.link_rounded,
                 size: 18,
               ),
               label: Text(
-                _busy
+                st.busy
                     ? s.icomProcessing
-                    : (isConnected ? s.icomDisconnectRadio : s.icomConnectRadio(modelName)),
+                    : (isConnected
+                        ? s.icomDisconnectRadio
+                        : s.icomConnectRadio(modelName)),
                 style: ts(13, w: FontWeight.w600),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: isConnected ? C.red.withValues(alpha: 0.15) : C.cyan,
+                backgroundColor:
+                    isConnected ? C.red.withValues(alpha: 0.15) : C.cyan,
                 foregroundColor: isConnected ? C.red : Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -360,7 +319,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
   }
 
-  Widget _buildNetworkCard(S s, bool isIcomMode) {
+  Widget _buildNetworkCard(S s) {
     final modelName = icomModelName(s, _selectedModel);
     return SettingsSectionCard(
       title: s.icomNetworkTitle,
@@ -454,9 +413,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
   }
 
-  Widget _buildControlCard(S s, bool isIcomMode) {
-    final c = audio.config;
-
+  Widget _buildControlCard(S s, Ic705DeviceState st) {
     return SettingsSectionCard(
       title: s.icomCivTitle,
       subtitle: s.icomCivSubtitle,
@@ -465,9 +422,9 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
       children: [
         SettingsSwitch(
           s.kissRfBeacon,
-          value: c.rfBeacon,
+          value: st.rfBeacon,
           color: C.indigo,
-          onChanged: (v) => unawaited(_setRfBeacon(v)),
+          onChanged: (v) => unawaited(_vm.setRfBeacon(v)),
         ),
         SettingsHint(s.icomRfBeaconHint),
         Divider(height: 1, color: C.border),
@@ -575,9 +532,8 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     );
   }
 
-  Widget _buildLogCard(S s) {
-    final logs = audio.logs;
-
+  Widget _buildLogCard(S s, Ic705DeviceState st) {
+    final logs = st.logs;
     return SettingsFold(
       title: s.icomLogTitle,
       subtitle: s.icomLogSubtitle,

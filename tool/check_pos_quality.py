@@ -136,7 +136,7 @@ def main() -> int:
          'fun setSamplingStatic(ms: Int)',
          '原生侧没有运行中调采样间隔的入口')
     need('lib/ui/scenes/system/app_widget_sync.dart',
-         'unawaited(st.ensureLocationRunning());',
+         'unawaited(_vm.ensureLocationRunning());',
          '回到前台没有补一次定位检查 —— 漏掉一次启动就再也恢复不了')
     # 外接 GPS 模块**启用着但早已断流**时，不准再拿它当挡粗点的理由：
     # 室内/纯网络模式下那等于永远没有位置（同一个用户报告的另一半）。

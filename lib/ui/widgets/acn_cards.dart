@@ -3,24 +3,45 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-
-import 'settings_widgets.dart';
-import '../../domain/device/device_sources.dart';
 import '../../domain/repositories/acn_repository.dart';
-import '../theme/theme.dart';
-import 'common_widgets.dart';
 import '../../model/acn.dart';
+import '../theme/theme.dart';
+import 'acn_cards_view_model.dart';
+import 'common_widgets.dart';
+import 'settings_widgets.dart';
 
-class AcnCards extends StatefulWidget {
+class AcnCards extends StatelessWidget {
   final bool full;
+  final AcnCardsViewModel? viewModel;
 
-  const AcnCards({super.key, this.full = false});
+  const AcnCards({super.key, this.full = false, this.viewModel});
 
   @override
-  State<AcnCards> createState() => _AcnCardsState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<AcnCardsViewModel>.value(
+        value: vm,
+        child: _AcnCardsView(full: full),
+      );
+    }
+    return ChangeNotifierProvider<AcnCardsViewModel>(
+      create: (ctx) => AcnCardsViewModel(repo: ctx.read<AcnRepository>()),
+      child: _AcnCardsView(full: full),
+    );
+  }
 }
 
-class _AcnCardsState extends State<AcnCards> {
+class _AcnCardsView extends StatefulWidget {
+  final bool full;
+
+  const _AcnCardsView({required this.full});
+
+  @override
+  State<_AcnCardsView> createState() => _AcnCardsViewState();
+}
+
+class _AcnCardsViewState extends State<_AcnCardsView> {
   late final TextEditingController _server;
   late final TextEditingController _port;
   late final TextEditingController _httpPort;
@@ -37,12 +58,11 @@ class _AcnCardsState extends State<AcnCards> {
   late final String _origPassword;
   bool _dirty = false;
 
-  late final AcnRepository st;
-
   @override
   void initState() {
     super.initState();
-    st = context.read<AcnRepository>();
+    final vm = context.read<AcnCardsViewModel>();
+    final st = vm.state;
     _server = TextEditingController(text: st.acnServer);
     _port = TextEditingController(text: '${st.acnPort}');
     _httpPort = TextEditingController(text: '${st.acnHttpPort}');
@@ -55,7 +75,7 @@ class _AcnCardsState extends State<AcnCards> {
     _origPasscode = st.acnPasscode;
     _origAccount = st.acnAccount;
     _origPassword = st.acnPassword;
-    if (widget.full) unawaited(st.fetchAcnInfo());
+    if (widget.full) unawaited(vm.fetchAcnInfo());
   }
 
   @override
@@ -69,7 +89,8 @@ class _AcnCardsState extends State<AcnCards> {
     super.dispose();
   }
 
-  void _touched() {
+  void _touched(AcnCardsViewModel vm) {
+    final st = vm.state;
     final dirty = st.acnServer != _origServer ||
         st.acnPort != _origPort ||
         st.acnPasscode != _origPasscode ||
@@ -77,38 +98,35 @@ class _AcnCardsState extends State<AcnCards> {
         st.acnPassword != _origPassword;
     if (dirty == _dirty) return;
     if (dirty) {
-      st.persist();
-      st.notifyChanged();
+      vm.commitDirty();
     }
     setState(() => _dirty = dirty);
   }
 
-  Future<void> _reconnect() async {
+  Future<void> _reconnect(AcnCardsViewModel vm) async {
     setState(() => _dirty = false);
-    await st.reconnectAcn();
-    unawaited(st.fetchAcnInfo());
+    await vm.reconnectCommand.execute();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => Column(children: [
-        _linkCard(s),
-        if (widget.full && st.acnInfo != null) ...[
-          const SizedBox(height: 16),
-          _serverCard(s, st.acnInfo!),
-        ],
-        if (widget.full) ...[
-          const SizedBox(height: 16),
-          _syncCard(s),
-        ],
-      ]),
-    );
+    final vm = context.watch<AcnCardsViewModel>();
+    final st = vm.state;
+    return Column(children: [
+      _linkCard(s, vm, st),
+      if (widget.full && st.acnInfo != null) ...[
+        const SizedBox(height: 16),
+        _serverCard(s, st.acnInfo!),
+      ],
+      if (widget.full) ...[
+        const SizedBox(height: 16),
+        _syncCard(s, vm, st),
+      ],
+    ]);
   }
 
-  Widget _linkCard(S s) {
+  Widget _linkCard(S s, AcnCardsViewModel vm, AcnCardsState st) {
     return SettingsSectionCard(
       title: s.acnCardTitle,
       subtitle: s.acnCardSubtitle,
@@ -118,7 +136,7 @@ class _AcnCardsState extends State<AcnCards> {
         SettingsSwitch(s.acnLinkSwitch,
             value: st.acnOn,
             color: C.purple,
-            onChanged: (v) => st.setAcnOn(v)),
+            onChanged: vm.setAcnOn),
         SettingsRow2(
           s.acnLinkStatus,
           st.acnConnected ? s.connected : s.disconnected,
@@ -134,44 +152,36 @@ class _AcnCardsState extends State<AcnCards> {
                     : s.acnLoginRejected),
             valueColor: st.acnLogin == '' ? C.slate : C.orange,
           ),
-        _serverInput(s),
-        SettingsInput(s.port, _port,
-            onChanged: (v) {
-          final n = int.tryParse(v.trim());
-          if (n != null && n > 0 && n <= 65535) st.acnPort = n;
-          _touched();
+        _serverInput(s, vm),
+        SettingsInput(s.port, _port, onChanged: (v) {
+          vm.updatePort(v);
+          _touched(vm);
         }),
-        SettingsInput(s.acnHttpPort, _httpPort,
-            onChanged: (v) {
-          final n = int.tryParse(v.trim());
-          if (n == null || n <= 0 || n > 65535) return;
-          st.acnHttpPort = n;
-          st.dropSyncSessionIfMoved(st.acnServer, _origHttpPort);
-          st.persist();
-          st.notifyChanged();
+        SettingsInput(s.acnHttpPort, _httpPort, onChanged: (v) {
+          vm.updateHttpPort(v, origHttpPort: _origHttpPort);
         }),
         SettingsInput(s.passcode, _passcode,
             hint: s.acnPasscodeHint,
             onChanged: (v) {
-          st.acnPasscode = v.trim();
-          _touched();
+          vm.updatePasscode(v);
+          _touched(vm);
         }),
-        _accountInputs(s),
+        _accountInputs(s, vm),
         if (st.advChannels)
           SettingsTxPick(
             S.of(context).txKindPosition,
             icon: Icons.my_location_rounded,
             multi: true,
-            checked: st.posTxHas(DeviceSources.acn),
-            onTap: () => st.togglePosTx(DeviceSources.acn),
+            checked: st.posTxAcn,
+            onTap: vm.togglePosTx,
           ),
         SettingsTxPick(
           S.of(context).messages,
           icon: Icons.forum_rounded,
-          checked: st.dataSourceMsg == DeviceSources.acn,
-          onTap: () => st.setTxMsgSource(DeviceSources.acn),
+          checked: st.dataSourceMsg == 'acn',
+          onTap: vm.setTxMsgSource,
         ),
-        if (_dirty) _reconnectRow(s),
+        if (_dirty) _reconnectRow(s, vm),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           child: Text(s.acnLinkNote, style: ts(10, c: C.grey)),
@@ -180,7 +190,7 @@ class _AcnCardsState extends State<AcnCards> {
     );
   }
 
-  Widget _serverInput(S s) {
+  Widget _serverInput(S s, AcnCardsViewModel vm) {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: _server,
       builder: (_, v, _) {
@@ -190,16 +200,15 @@ class _AcnCardsState extends State<AcnCards> {
           _server,
           badge: missing ? s.serverMissing : null,
           onChanged: (x) {
-            st.dropSyncSessionIfMoved(_origServer);
-            st.acnServer = x.trim();
-            _touched();
+            vm.updateServer(x, origServer: _origServer);
+            _touched(vm);
           },
         );
       },
     );
   }
 
-  Widget _accountInputs(S s) {
+  Widget _accountInputs(S s, AcnCardsViewModel vm) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -213,8 +222,8 @@ class _AcnCardsState extends State<AcnCards> {
           autocorrect: false,
           style: ts(13, w: FontWeight.w600),
           onChanged: (v) {
-            st.acnAccount = v.trim();
-            _touched();
+            vm.updateAccount(v);
+            _touched(vm);
           },
           decoration: InputDecoration(
             hintText: s.serverAccountHint,
@@ -236,8 +245,8 @@ class _AcnCardsState extends State<AcnCards> {
           enableSuggestions: false,
           style: ts(13, w: FontWeight.w600),
           onChanged: (v) {
-            st.acnPassword = v;
-            _touched();
+            vm.updatePassword(v);
+            _touched(vm);
           },
           decoration: InputDecoration(
             hintText: s.serverPasswordHint,
@@ -254,7 +263,8 @@ class _AcnCardsState extends State<AcnCards> {
                 color: C.grey,
               ),
               tooltip: s.serverPasswordTitle,
-              onPressed: () => setState(() => _passwordHidden = !_passwordHidden),
+              onPressed: () =>
+                  setState(() => _passwordHidden = !_passwordHidden),
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -268,7 +278,7 @@ class _AcnCardsState extends State<AcnCards> {
     );
   }
 
-  Widget _reconnectRow(S s) {
+  Widget _reconnectRow(S s, AcnCardsViewModel vm) {
     return Padding(
       padding: const EdgeInsets.all(14),
       child: Row(children: [
@@ -286,7 +296,7 @@ class _AcnCardsState extends State<AcnCards> {
         IconButton(
           icon: Icon(Icons.refresh_rounded, color: C.orange, size: 22),
           tooltip: s.reconnect,
-          onPressed: _reconnect,
+          onPressed: vm.state.reconnecting ? null : () => _reconnect(vm),
         ),
       ]),
     );
@@ -314,7 +324,7 @@ class _AcnCardsState extends State<AcnCards> {
     );
   }
 
-  Widget _syncCard(S s) {
+  Widget _syncCard(S s, AcnCardsViewModel vm, AcnCardsState st) {
     final last = st.acnLast;
     final busy = st.acnSyncing;
     return SettingsSectionCard(
@@ -329,7 +339,9 @@ class _AcnCardsState extends State<AcnCards> {
               child: Text(s.acnSyncHint, style: ts(11, c: C.slate, h: 1.4)),
             ),
             TextButton.icon(
-              onPressed: busy ? null : () => unawaited(st.syncAcnStations()),
+              onPressed: busy
+                  ? null
+                  : () => unawaited(vm.syncStationsCommand.execute()),
               icon: Icon(Icons.cloud_download_rounded,
                   size: 15, color: busy ? C.greyLight : C.purple),
               label: Text(busy ? s.acnSyncing : s.acnSyncNow,

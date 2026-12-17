@@ -1,79 +1,150 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
-import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
+import '../../../data/platform/backup_io.dart'
+    if (dart.library.html) '../../../data/platform/backup_io_web.dart'
+    as backup_io;
 import '../../../data/platform/exit_app.dart';
-import '../../widgets/settings_widgets.dart';
-import 'package:provider/provider.dart';
+import '../../../data/sources/backup_store.dart';
 import '../../../domain/repositories/backup_repository.dart';
+import '../../../domain/result.dart';
 import '../../../domain/system/cloud_sync_service.dart';
-import '../../../model/app_info.dart';
 import '../../../domain/theme/theme_controller.dart';
+import '../../../model/app_info.dart';
+import '../../../model/backup.dart';
 import '../../../model/theme.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
-import '../../../model/backup.dart';
-import '../../../data/sources/backup_store.dart';
+import '../../widgets/settings_widgets.dart';
+import 'backup_view_model.dart';
 
-class BackupPage extends StatefulWidget {
-  const BackupPage({super.key});
+class BackupPage extends StatelessWidget {
+  final BackupViewModel? viewModel;
+
+  const BackupPage({super.key, this.viewModel});
+
+  static Future<Map<BackupCategory, int>> _readCounts(
+    Set<BackupCategory> categories,
+  ) async {
+    final p = await SharedPreferences.getInstance();
+    return backupCounts(snapshotFromPrefs(p), categories);
+  }
+
+  static Future<int> _readTrackDays() async =>
+      (await backup_io.loadTrackDays()).length;
+
+  static Future<String> _buildJson(
+    Set<BackupCategory> categories, {
+    required bool withThemeImages,
+    required bool includeTrackDays,
+  }) async {
+    final p = await SharedPreferences.getInstance();
+    final snap = snapshotFromPrefs(p);
+    if (withThemeImages && categories.contains(BackupCategory.theme)) {
+      final raw = snap[ThemeController.kPrefsKey];
+      if (raw is String && raw.isNotEmpty) {
+        final images = await ThemeController.instance.collectImagesForExport();
+        if (images.isNotEmpty) {
+          snap[ThemeController.kPrefsKey] = attachImages(raw, images);
+        }
+      }
+    }
+    var trackDays = const <String, Object?>{};
+    if (includeTrackDays && categories.contains(BackupCategory.settings)) {
+      try {
+        trackDays = await backup_io.loadTrackDays();
+      } catch (_) {
+        trackDays = const <String, Object?>{};
+      }
+    }
+    return buildBackupJson(
+      snapshot: snap,
+      categories: categories,
+      appVersion: AppInfo.version,
+      platform: defaultTargetPlatform.name,
+      trackDays: trackDays,
+    );
+  }
+
+  static Future<BackupPickOutcome> _pickFile() async {
+    final r = await backup_io.pickBackupFile();
+    final f = r.file;
+    if (f != null) {
+      return BackupPickOutcome(
+        status: BackupPickStatus.ok,
+        name: f.name,
+        content: f.content,
+      );
+    }
+    return switch (r.error) {
+      backup_io.BackupPickError.cancelled =>
+        const BackupPickOutcome(status: BackupPickStatus.cancelled),
+      backup_io.BackupPickError.tooLarge =>
+        const BackupPickOutcome(status: BackupPickStatus.tooLarge),
+      backup_io.BackupPickError.unsupported =>
+        const BackupPickOutcome(status: BackupPickStatus.unsupported),
+      _ => const BackupPickOutcome(status: BackupPickStatus.readFailed),
+    };
+  }
+
+  static Future<BackupImportOutcome> _applyBackup(
+    BackupData data,
+    Set<BackupCategory> cats,
+  ) async {
+    final res = await applyBackup(data, cats);
+    var days = 0;
+    if (cats.contains(BackupCategory.settings) && data.trackDays.isNotEmpty) {
+      try {
+        days = await backup_io.applyTrackDays(data.trackDays);
+      } catch (_) {
+        days = 0;
+      }
+    }
+    return BackupImportOutcome(result: res, trackDays: days);
+  }
 
   @override
-  State<BackupPage> createState() => _BackupPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<BackupViewModel>.value(
+        value: vm,
+        child: const _BackupView(),
+      );
+    }
+    return ChangeNotifierProvider<BackupViewModel>(
+      create: (ctx) => BackupViewModel(
+        repo: ctx.read<BackupRepository>(),
+        sync: ctx.read<CloudSyncService>(),
+        readCounts: _readCounts,
+        readTrackDays: _readTrackDays,
+        buildJson: _buildJson,
+        saveFile: (json) =>
+            backup_io.saveBackupFile(backupFileName(DateTime.now()), json),
+        pickFile: _pickFile,
+        parseBackup: parseBackupJson,
+        applySelectedBackup: _applyBackup,
+      ),
+      child: const _BackupView(),
+    );
+  }
 }
 
-class _BackupPageState extends State<BackupPage> {
-  final Set<BackupCategory> _expCats = kBackupGroups.map((g) => g.id).toSet();
-
-  final Set<BackupCategory> _impCats = {};
-
-  bool _busy = false;
-  String? _lastPath;
-
-  bool _withThemeImages = true;
-
-  int _trackDayCount = 0;
-
-  Map<BackupCategory, int> _counts = const {};
-
-  BackupData? _data;
-  String _dataName = '';
-
-  late final BackupRepository _repo;
-  late final CloudSyncService _sync;
+class _BackupView extends StatefulWidget {
+  const _BackupView();
 
   @override
-  void initState() {
-    super.initState();
-    _repo = context.read<BackupRepository>();
-    _sync = context.read<CloudSyncService>();
-    _refreshCounts();
-  }
+  State<_BackupView> createState() => _BackupViewState();
+}
 
-  Future<void> _refreshCounts() async {
-    try {
-      await _repo.persistNow();
-      final p = await SharedPreferences.getInstance();
-      final counts = backupCounts(
-        snapshotFromPrefs(p),
-        kBackupGroups.map((g) => g.id).toSet(),
-      );
-      var days = 0;
-      try {
-        days = (await backup_io.loadTrackDays()).length;
-      } catch (_) {}
-      if (!mounted) return;
-      setState(() {
-        _counts = counts;
-        _trackDayCount = days;
-      });
-    } catch (_) {}
-  }
-
+class _BackupViewState extends State<_BackupView> {
   void _toast(String msg) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
     );
@@ -92,58 +163,28 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
-
-  Future<void> _export({required bool toFile}) async {
+  Future<void> _export(BackupViewModel vm, {required bool toFile}) async {
     final s = S.of(context);
-    if (_expCats.isEmpty) {
+    if (vm.state.expCats.isEmpty) {
       _toast(s.backupNoSelection);
       return;
     }
-    setState(() => _busy = true);
-    String? json;
-    String? path;
-    try {
-      await _repo.flushForBackup();
-      final p = await SharedPreferences.getInstance();
-      final snap = snapshotFromPrefs(p);
-      if (_withThemeImages && _expCats.contains(BackupCategory.theme)) {
-        final raw = snap[ThemeController.kPrefsKey];
-        if (raw is String && raw.isNotEmpty) {
-          final images = await ThemeController.instance.collectImagesForExport();
-          if (images.isNotEmpty) snap[ThemeController.kPrefsKey] = attachImages(raw, images);
-        }
-      }
-      var trackDays = const <String, Object?>{};
-      if (_expCats.contains(BackupCategory.settings)) {
-        try {
-          trackDays = await backup_io.loadTrackDays();
-        } catch (_) {}
-      }
-      json = buildBackupJson(
-        snapshot: snap,
-        categories: _expCats.toSet(),
-        appVersion: AppInfo.version,
-        platform: defaultTargetPlatform.name,
-        trackDays: trackDays,
-      );
-      if (!toFile) {
-        await Clipboard.setData(ClipboardData(text: json));
-      } else {
-        path = await backup_io.saveBackupFile(
-          backupFileName(DateTime.now()),
-          json,
-        );
-      }
-    } catch (_) {}
+    await vm.exportCommand.execute(toFile);
     if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _lastPath = path;
-    });
+    final res = vm.exportCommand.result;
+    final out = res is Ok<BackupExportOutcome> ? res.value : null;
     if (!toFile) {
+      final json = out?.json;
+      if (json == null) {
+        _toast(s.backupExportFailed);
+        return;
+      }
+      await Clipboard.setData(ClipboardData(text: json));
+      if (!mounted) return;
       _toast(s.backupCopyDone);
       return;
     }
+    final path = out?.path;
     if (path == null) {
       _toast(s.backupExportFailed);
       return;
@@ -178,79 +219,68 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
-
-  Future<void> _pick() async {
+  Future<void> _pick(BackupViewModel vm) async {
     final s = S.of(context);
-    if (_busy) return;
-    setState(() => _busy = true);
-    backup_io.BackupPickResult r;
-    try {
-      r = await backup_io.pickBackupFile();
-    } catch (_) {
-      r = const backup_io.BackupPickResult.fail(
-        backup_io.BackupPickError.readFailed,
-      );
-    }
+    if (vm.state.busy) return;
+    await vm.pickFileCommand.execute();
     if (!mounted) return;
-    setState(() => _busy = false);
-    final f = r.file;
-    if (f == null) {
-      switch (r.error) {
-        case backup_io.BackupPickError.cancelled:
-          return;
-        case backup_io.BackupPickError.tooLarge:
-          _toast(s.backupErrTooLarge);
-          return;
-        case backup_io.BackupPickError.unsupported:
-          _toast(s.backupErrUnsupported);
-          return;
-        default:
-          _toast(s.backupErrRead);
-          return;
-      }
+    final res = vm.pickFileCommand.result;
+    if (res is! Ok<BackupPickOutcome>) {
+      _toast(s.backupErrRead);
+      return;
     }
-    _loadPicked(s, f.name, f.content);
+    final outcome = res.value;
+    switch (outcome.status) {
+      case BackupPickStatus.ok:
+        _loadPicked(s, vm, outcome.name, outcome.content);
+      case BackupPickStatus.cancelled:
+        return;
+      case BackupPickStatus.tooLarge:
+        _toast(s.backupErrTooLarge);
+      case BackupPickStatus.unsupported:
+        _toast(s.backupErrUnsupported);
+      case BackupPickStatus.readFailed:
+        _toast(s.backupErrRead);
+    }
   }
 
-  Future<void> _paste() async {
+  Future<void> _paste(BackupViewModel vm) async {
     final s = S.of(context);
     Object? text;
     try {
       final d = await Clipboard.getData('text/plain');
       text = d?.text;
-    } catch (_) {}
+    } catch (_) {
+      text = null;
+    }
     if (!mounted) return;
     final t = (text ?? '').toString();
     if (t.trim().isEmpty) {
       _toast(s.backupPasteEmpty);
       return;
     }
-    _loadPicked(s, 'clipboard', t);
+    _loadPicked(s, vm, 'clipboard', t);
   }
 
-  void _loadPicked(S s, String name, String content) {
-    try {
-      final data = parseBackupJson(content);
-      setState(() {
-        _data = data;
-        _dataName = name;
-        _impCats
-          ..clear()
-          ..addAll(data.categories);
-      });
-    } on BackupException catch (e) {
-      _toast(_errText(s, e.code));
-    } catch (_) {
-      _toast(s.backupErrRead);
+  void _loadPicked(
+    S s,
+    BackupViewModel vm,
+    String name,
+    String content,
+  ) {
+    final err = vm.loadBackupContent(name, content);
+    if (err != null) {
+      _toast(_errText(s, err));
     }
   }
 
-  Future<void> _doImport() async {
+  Future<void> _doImport(BackupViewModel vm) async {
     final s = S.of(context);
-    final data = _data;
+    final st = vm.state;
+    final data = st.data;
     if (data == null) return;
     final cats =
-        _impCats.where((c) => data.groups.containsKey(c)).toSet();
+        st.impCats.where((c) => data.groups.containsKey(c)).toSet();
     if (cats.isEmpty) {
       _toast(s.backupImportNothing);
       return;
@@ -275,31 +305,16 @@ class _BackupPageState extends State<BackupPage> {
     );
     if (ok != true || !mounted) return;
 
-    setState(() => _busy = true);
-    BackupApplyResult? res;
-    var days = 0;
-    try {
-      res = await applyBackup(data, cats);
-      if (cats.contains(BackupCategory.settings) && data.trackDays.isNotEmpty) {
-        try {
-          days = await backup_io.applyTrackDays(data.trackDays);
-        } catch (_) {}
-      }
-      if (res.applied > 0 || days > 0) await _repo.reloadFromPrefs();
-    } catch (_) {}
+    await vm.importCommand.execute();
     if (!mounted) return;
-    setState(() => _busy = false);
-    if (res == null) {
+    final res = vm.importCommand.result;
+    final outcome = res is Ok<BackupImportOutcome> ? res.value : null;
+    final applied = outcome?.result;
+    if (applied == null) {
       _toast(s.backupErrRead);
       return;
     }
-    await _refreshCounts();
-    if (!mounted) return;
-    setState(() {
-      _data = null;
-      _impCats.clear();
-    });
-    await _showImportedDialog(s, res, days);
+    await _showImportedDialog(s, applied, outcome!.trackDays);
   }
 
   Future<void> _showImportedDialog(S s, BackupApplyResult res, int days) async {
@@ -329,7 +344,6 @@ class _BackupPageState extends State<BackupPage> {
     );
     if (act == 'quit') await exitApplication();
   }
-
 
   Widget _catRow({
     required S s,
@@ -379,8 +393,12 @@ class _BackupPageState extends State<BackupPage> {
         icon: icon,
       );
 
-  Widget _buttons({required S s, required bool toFile}) {
-    final busy = _busy;
+  Widget _buttons({
+    required S s,
+    required BackupViewModel vm,
+    required bool busy,
+    required bool toFile,
+  }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(
@@ -393,7 +411,7 @@ class _BackupPageState extends State<BackupPage> {
                   disabledBackgroundColor: C.greyBg,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-                onPressed: busy ? null : () => _export(toFile: true),
+                onPressed: busy ? null : () => _export(vm, toFile: true),
                 icon: busy
                     ? const SizedBox(
                         width: 14,
@@ -414,7 +432,7 @@ class _BackupPageState extends State<BackupPage> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 side: BorderSide(color: C.blue.withValues(alpha: 0.4)),
               ),
-              onPressed: busy ? null : () => _export(toFile: false),
+              onPressed: busy ? null : () => _export(vm, toFile: false),
               icon: Icon(Icons.copy_all_rounded, size: 16, color: C.blue),
               label: Text(
                 s.backupCopyJson,
@@ -427,64 +445,39 @@ class _BackupPageState extends State<BackupPage> {
     );
   }
 
-
-  Future<void> _cloudUpload() async {
+  Future<void> _cloudUpload(BackupViewModel vm) async {
     final s = S.of(context);
-    if (!_sync.syncReady) {
+    if (!vm.state.syncReady) {
       _toast(s.syncNeedLogin);
       return;
     }
-    if (_expCats.isEmpty) {
+    if (vm.state.expCats.isEmpty) {
       _toast(s.backupNoSelection);
       return;
     }
-    setState(() => _busy = true);
-    String? json;
-    try {
-      await _repo.flushForBackup();
-      final p = await SharedPreferences.getInstance();
-      final snap = snapshotFromPrefs(p);
-      if (_withThemeImages && _expCats.contains(BackupCategory.theme)) {
-        final raw = snap[ThemeController.kPrefsKey];
-        if (raw is String && raw.isNotEmpty) {
-          final images = await ThemeController.instance.collectImagesForExport();
-          if (images.isNotEmpty) {
-            snap[ThemeController.kPrefsKey] = attachImages(raw, images);
-          }
-        }
-      }
-      json = buildBackupJson(
-        snapshot: snap,
-        categories: _expCats.toSet(),
-        appVersion: AppInfo.version,
-        platform: defaultTargetPlatform.name,
-      );
-    } catch (_) {}
+    await vm.cloudUploadCommand.execute(defaultTargetPlatform.name);
     if (!mounted) return;
-    if (json == null) {
-      setState(() => _busy = false);
+    final res = vm.cloudUploadCommand.result;
+    final code = res is Ok<String> ? res.value : 'error:export-failed';
+    if (code == 'error:export-failed' || code == 'error:precondition') {
       _toast(s.backupExportFailed);
       return;
     }
-    final code = await _sync.syncUploadBackup(json, defaultTargetPlatform.name);
-    if (!mounted) return;
-    setState(() => _busy = false);
     _toast(code.isEmpty ? s.backupCloudDone : '${s.backupCloudFailed}（$code）');
   }
 
-  Future<void> _cloudRestore() async {
+  Future<void> _cloudRestore(BackupViewModel vm) async {
     final s = S.of(context);
-    if (!_sync.syncReady) {
+    if (!vm.state.syncReady) {
       _toast(s.syncNeedLogin);
       return;
     }
-    setState(() => _busy = true);
-    var list = const <Map<String, dynamic>>[];
-    try {
-      list = await _sync.syncApi.backups();
-    } catch (_) {}
+    await vm.fetchCloudBackupsCommand.execute();
     if (!mounted) return;
-    setState(() => _busy = false);
+    final listRes = vm.fetchCloudBackupsCommand.result;
+    final list = listRes is Ok<List<Map<String, dynamic>>>
+        ? listRes.value
+        : const <Map<String, dynamic>>[];
     if (list.isEmpty) {
       _toast(s.backupCloudEmpty);
       return;
@@ -533,15 +526,15 @@ class _BackupPageState extends State<BackupPage> {
       ),
     );
     if (!mounted || pick == null || pick.isEmpty) return;
-    setState(() => _busy = true);
-    final text = await _sync.syncDownloadBackup(pick);
+    await vm.downloadCloudBackupCommand.execute(pick);
     if (!mounted) return;
-    setState(() => _busy = false);
+    final dlRes = vm.downloadCloudBackupCommand.result;
+    final text = dlRes is Ok<String> ? dlRes.value : '';
     if (text.startsWith('error:')) {
       _toast('${s.backupCloudFailed}（${text.substring(6)}）');
       return;
     }
-    _loadPicked(s, 'cloud:$pick', text);
+    _loadPicked(s, vm, 'cloud:$pick', text);
   }
 
   String _cloudLabel(Map<String, dynamic> row) {
@@ -568,8 +561,9 @@ class _BackupPageState extends State<BackupPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final syncReady = context.watch<CloudSyncService>().syncReady;
-    final all = _expCats.length == kBackupGroups.length;
+    final vm = context.watch<BackupViewModel>();
+    final st = vm.state;
+    final all = st.allExportSelected;
     return SettingsPageShell(
       guideId: 'backup',
       title: s.backupTitle,
@@ -589,22 +583,13 @@ class _BackupPageState extends State<BackupPage> {
             ],
           ),
           const SizedBox(height: 16),
-
           SettingsSectionCard(
             title: s.backupExport,
             subtitle: s.backupExportDesc,
             icon: Icons.upload_file_rounded,
             color: C.green,
             trailing: TextButton(
-              onPressed: () => setState(() {
-                if (all) {
-                  _expCats.clear();
-                } else {
-                  _expCats
-                    ..clear()
-                    ..addAll(kBackupGroups.map((g) => g.id));
-                }
-              }),
+              onPressed: vm.toggleSelectAllExport,
               child: Text(
                 s.backupSelectAll,
                 style: ts(11, c: all ? C.grey : C.blue),
@@ -616,53 +601,46 @@ class _BackupPageState extends State<BackupPage> {
                   s: s,
                   title: _catName(s, spec.id),
                   desc: _catDesc(s, spec.id),
-                  count: (_counts[spec.id] ?? 0) +
+                  count: (st.counts[spec.id] ?? 0) +
                       (spec.id == BackupCategory.settings
-                          ? _trackDayCount
+                          ? st.trackDayCount
                           : 0),
-                  value: _expCats.contains(spec.id),
+                  value: st.expCats.contains(spec.id),
                   color: C.green,
-                  onChanged: (v) => setState(() {
-                    if (v) {
-                      _expCats.add(spec.id);
-                    } else {
-                      _expCats.remove(spec.id);
-                    }
-                  }),
+                  onChanged: (v) => vm.toggleExportCategory(spec.id, v),
                 ),
-              if (_expCats.contains(BackupCategory.settings) &&
-                  _trackDayCount > 0)
+              if (st.expCats.contains(BackupCategory.settings) &&
+                  st.trackDayCount > 0)
                 _tip(
-                  s.backupTracks(_trackDayCount),
+                  s.backupTracks(st.trackDayCount),
                   C.green,
                   Icons.route_rounded,
                 ),
-              if (_lastPath != null)
+              if (st.lastPath != null)
                 _tip(
-                  s.backupSavedTo(_lastPath!),
+                  s.backupSavedTo(st.lastPath!),
                   C.green,
                   Icons.check_circle_outline_rounded,
                 ),
-              if (_expCats.contains(BackupCategory.theme))
+              if (st.expCats.contains(BackupCategory.theme))
                 SettingsSwitch(
                   s.themeExportWithImages,
-                  value: _withThemeImages,
+                  value: st.withThemeImages,
                   color: C.green,
-                  onChanged: (v) => setState(() => _withThemeImages = v),
+                  onChanged: vm.setWithThemeImages,
                 ),
-              if (_expCats.contains(BackupCategory.theme))
+              if (st.expCats.contains(BackupCategory.theme))
                 SettingsHint(
-                  _withThemeImages
+                  st.withThemeImages
                       ? s.backupThemeImagesHint
                       : s.backupThemeImagesOff,
-                  color: _withThemeImages ? C.green : C.orange,
+                  color: st.withThemeImages ? C.green : C.orange,
                   icon: Icons.info_outline_rounded,
                 ),
-              _buttons(s: s, toFile: true),
+              _buttons(s: s, vm: vm, busy: st.busy, toFile: true),
             ],
           ),
           const SizedBox(height: 16),
-
           SettingsSectionCard(
             title: s.backupImport,
             subtitle: s.backupImportDesc,
@@ -680,7 +658,7 @@ class _BackupPageState extends State<BackupPage> {
                             backgroundColor: C.orange,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                           ),
-                          onPressed: _busy ? null : _pick,
+                          onPressed: st.busy ? null : () => _pick(vm),
                           icon: const Icon(Icons.folder_open_rounded, size: 16),
                           label: Text(s.backupPickFile, style: ts(12)),
                         ),
@@ -695,7 +673,7 @@ class _BackupPageState extends State<BackupPage> {
                             color: C.orange.withValues(alpha: 0.4),
                           ),
                         ),
-                        onPressed: _busy ? null : _paste,
+                        onPressed: st.busy ? null : () => _paste(vm),
                         icon: Icon(
                           Icons.content_paste_rounded,
                           size: 16,
@@ -710,14 +688,13 @@ class _BackupPageState extends State<BackupPage> {
                   ],
                 ),
               ),
-              if (_data != null) ..._preview(s, _data!),
+              if (st.data != null) ..._preview(s, vm, st, st.data!),
             ],
           ),
           const SizedBox(height: 16),
-
           SettingsSectionCard(
             title: s.backupCloud,
-            subtitle: syncReady ? null : s.syncNeedLogin,
+            subtitle: st.syncReady ? null : s.syncNeedLogin,
             icon: Icons.cloud_rounded,
             color: C.blue,
             children: [
@@ -732,8 +709,9 @@ class _BackupPageState extends State<BackupPage> {
                           disabledBackgroundColor: C.greyBg,
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        onPressed:
-                            (_busy || !syncReady) ? null : _cloudUpload,
+                        onPressed: (st.busy || !st.syncReady)
+                            ? null
+                            : () => _cloudUpload(vm),
                         icon: const Icon(Icons.cloud_upload_rounded, size: 16),
                         label: Text(s.backupCloudUpload, style: ts(12)),
                       ),
@@ -746,8 +724,9 @@ class _BackupPageState extends State<BackupPage> {
                           side: BorderSide(
                               color: C.blue.withValues(alpha: 0.4)),
                         ),
-                        onPressed:
-                            (_busy || !syncReady) ? null : _cloudRestore,
+                        onPressed: (st.busy || !st.syncReady)
+                            ? null
+                            : () => _cloudRestore(vm),
                         icon: Icon(Icons.cloud_download_rounded,
                             size: 16, color: C.blue),
                         label: Text(s.backupCloudRestore,
@@ -765,12 +744,17 @@ class _BackupPageState extends State<BackupPage> {
     );
   }
 
-  List<Widget> _preview(S s, BackupData data) {
+  List<Widget> _preview(
+    S s,
+    BackupViewModel vm,
+    BackupState st,
+    BackupData data,
+  ) {
     final stamp = data.exportedAt?.toLocal();
     final meta = <String>[
       if (data.appVersion.isNotEmpty) s.backupFromVersion(data.appVersion),
       if (stamp != null) s.backupExportedAt(_fmtTime(stamp)),
-      if (_dataName.isNotEmpty) _dataName,
+      if (st.dataName.isNotEmpty) st.dataName,
     ].join(' · ');
     return [
       Container(
@@ -811,15 +795,9 @@ class _BackupPageState extends State<BackupPage> {
           title: _catName(s, cat),
           desc: _catDesc(s, cat),
           count: data.displayCountOf(cat),
-          value: _impCats.contains(cat),
+          value: st.impCats.contains(cat),
           color: C.orange,
-          onChanged: (v) => setState(() {
-            if (v) {
-              _impCats.add(cat);
-            } else {
-              _impCats.remove(cat);
-            }
-          }),
+          onChanged: (v) => vm.toggleImportCategory(cat, v),
         ),
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -830,7 +808,7 @@ class _BackupPageState extends State<BackupPage> {
               backgroundColor: C.orange,
               padding: const EdgeInsets.symmetric(vertical: 12),
             ),
-            onPressed: _busy ? null : _doImport,
+            onPressed: st.busy ? null : () => _doImport(vm),
             icon: const Icon(Icons.restore_rounded, size: 16),
             label: Text(s.backupImportSelected, style: ts(12)),
           ),

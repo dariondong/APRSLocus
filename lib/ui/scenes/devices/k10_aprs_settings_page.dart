@@ -1,73 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../data/devices/k10/k10_aprs_cps.dart';
+import '../../../domain/repositories/k10_aprs_settings_repository.dart';
 import '../../../model/device/k10_aprs_config.dart';
 import '../../../model/device/k10_aprs_symbols.dart';
-import '../../widgets/settings_widgets.dart';
-import '../../../domain/repositories/k10_aprs_settings_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'k10_aprs_settings_view_model.dart';
 
-class K10AprsSettingsPage extends StatefulWidget {
-  const K10AprsSettingsPage({super.key});
+class K10AprsSettingsPage extends StatelessWidget {
+  const K10AprsSettingsPage({super.key, this.viewModel});
+
+  final K10AprsSettingsViewModel? viewModel;
 
   @override
-  State<K10AprsSettingsPage> createState() => _K10AprsSettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<K10AprsSettingsViewModel>.value(
+        value: vm,
+        child: const _K10AprsSettingsView(),
+      );
+    }
+    return ChangeNotifierProvider<K10AprsSettingsViewModel>(
+      create: (ctx) => K10AprsSettingsViewModel(
+        repo: ctx.read<K10AprsSettingsRepository>(),
+      ),
+      child: const _K10AprsSettingsView(),
+    );
+  }
 }
 
-class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
-  K10AprsSnapshot? _snapshot;
-  final _changes = <K10AprsField, String>{};
-  final _expanded = <_AprsSection>{};
-  K10AprsField? _invalid;
-  bool _busy = false;
-  bool _needsRead = false;
-  int _formRevision = 0;
-  int? _channelNumber = 1;
-  K10AprsChannel? _channel;
-  ({bool receive, int ptt, int preset})? _channelDraft;
+class _K10AprsSettingsView extends StatefulWidget {
+  const _K10AprsSettingsView();
 
-  K10AprsSettingsRepository get st =>
-      context.read<K10AprsSettingsRepository>();
+  @override
+  State<_K10AprsSettingsView> createState() => _K10AprsSettingsViewState();
+}
 
-  K10AprsCps get _cps => st.k10.aprsSettings;
-  bool get _connected => st.k10.connected;
-  bool get _rebootsOnSave => _snapshot?.supportsReboot ?? false;
+class _K10AprsSettingsViewState extends State<_K10AprsSettingsView> {
+  final Set<_AprsSection> _expanded = <_AprsSection>{};
+  late final K10AprsSettingsViewModel _vm;
 
-  bool get _canEdit =>
-      !_busy &&
-      !_needsRead &&
-      _connected &&
-      (_snapshot?.writable ?? false) &&
-      _cps.isCurrent(_snapshot!);
-
-  bool get _channelChanged {
-    final channel = _channel;
-    final draft = _channelDraft;
-    return channel != null && draft != null &&
-        (draft.receive != channel.receive ||
-            draft.ptt != channel.ptt ||
-            draft.preset != channel.preset);
-  }
-
-  bool get _editable => _canEdit && !_channelChanged;
-  bool get _channelEditable => _canEdit && _changes.isEmpty;
-  bool get _canSave => _editable && _changes.isNotEmpty;
-
-  String _value(K10AprsField field) =>
-      _changes[field] ?? _snapshot!.config.value(field);
-
-  void _update(K10AprsField field, String value) {
-    final preserveSpaces =
-        field == K10AprsField.comment || field == K10AprsField.replyText;
-    if ((preserveSpaces ? value : value.trim()) ==
-        _snapshot!.config.value(field)) {
-      _changes.remove(field);
-    } else {
-      _changes[field] = value;
-    }
-    if (_invalid == field) _invalid = null;
+  @override
+  void initState() {
+    super.initState();
+    _vm = context.read<K10AprsSettingsViewModel>();
   }
 
   void _show(String message, {Color? color}) {
@@ -82,162 +61,112 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  void _load(K10AprsSnapshot snapshot) {
-    _snapshot = snapshot;
-    _changes.clear();
-    _needsRead = false;
-    _invalid = null;
-    _channel = null;
-    _channelDraft = null;
-    _formRevision++;
-  }
-
-  Future<void> _run(Future<void> Function() operation) async {
-    if (_busy) return;
-    setState(() => _busy = true);
+  Future<void> _runAction(Future<K10AprsActionResult> Function() action) async {
     final s = S.of(context);
-    try {
-      await operation();
-    } on K10AprsInputError catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _invalid = error.field;
-        _expanded.add(_sectionOf(error.field));
-      });
-      _show(s.k10AprsInvalid(_label(s, error.field)), color: C.orange);
-    } on K10AprsFailure catch (error) {
-      if (!mounted) return;
-      if (error == K10AprsFailure.conflict ||
-          error == K10AprsFailure.uncertain) {
-        _needsRead = true;
-      }
-      _show(_failureText(s, error), color: C.red);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  String _failureText(S s, K10AprsFailure error) => switch (error) {
-    K10AprsFailure.disconnected => s.k10AprsConnect,
-    K10AprsFailure.busy => s.k10AprsWorking,
-    K10AprsFailure.timeout || K10AprsFailure.transport => s.k10AprsCommError,
-    K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
-    K10AprsFailure.protected => s.k10AprsProtected,
-    K10AprsFailure.empty => s.k10AprsEmpty,
-    K10AprsFailure.emptyChannel => s.k10ChannelEmpty,
-    K10AprsFailure.conflict => s.k10AprsConflict,
-    K10AprsFailure.uncertain => s.k10AprsUncertain,
-    K10AprsFailure.txRejected => s.k10TxRejected,
-    K10AprsFailure.txUncertain => s.k10TxUncertain,
-    K10AprsFailure.txCancelled => s.k10TxCancelled,
-    K10AprsFailure.txInvalid => s.k10TxInvalid,
-  };
-
-  Future<void> _read() => _run(() async {
-    st.k10.stopAutoBeacon();
-    final snapshot = await _cps.read();
-    if (mounted) _load(snapshot);
-  });
-
-  Future<void> _save() => _run(() async {
-    if (_channelChanged) return;
-    final state = st;
-    final link = state.k10;
-    final strings = S.of(context);
-    final original = _snapshot!;
-    link.stopAutoBeacon();
-    final snapshot = await _cps.save(original, Map.of(_changes));
-    if (mounted) _load(snapshot);
-    if (identical(snapshot, original)) return;
-    await _applySaved(state, snapshot, strings);
-  });
-
-  Future<void> _applySaved(
-    K10AprsSettingsRepository state,
-    K10AprsSnapshot snapshot,
-    S strings,
-  ) async {
-    final link = state.k10;
-    if (!snapshot.supportsReboot) {
-      _show(strings.k10AprsSaved, color: C.green);
-      return;
-    }
-    try {
-      await link.rebootAfterAprsSave(snapshot);
-      if (!link.connected) state.adoptK10Link(false);
-      _show(strings.k10AprsRebootSent, color: C.green);
-    } on K10AprsFailure {
-      _show(strings.k10AprsRebootUnconfirmed, color: C.orange);
-    }
-  }
-
-  Future<void> _readChannel() => _run(() async {
-    _channel = null;
-    _channelDraft = null;
-    final channel = await _cps.readUsbChannel(_snapshot!, _channelNumber!);
+    final res = await action();
     if (!mounted) return;
-    _channel = channel;
-    _channelDraft = (
-      receive: channel.receive,
-      ptt: channel.ptt,
-      preset: channel.preset,
-    );
-  });
-
-  Future<void> _saveChannel() => _run(() async {
-    if (_changes.isNotEmpty) return;
-    final state = st;
-    final snapshot = _snapshot!;
-    final strings = S.of(context);
-    final draft = _channelDraft!;
-    final written = await _cps.saveUsbChannel(
-      snapshot,
-      _channel!,
-      receive: draft.receive,
-      ptt: draft.ptt,
-      preset: draft.preset,
-    );
-    if (written) {
-      _channel = null;
-      _channelDraft = null;
-      await _applySaved(state, snapshot, strings);
+    switch (res.notice) {
+      case K10AprsActionNotice.none:
+        break;
+      case K10AprsActionNotice.saved:
+        _show(s.k10AprsSaved, color: C.green);
+      case K10AprsActionNotice.rebootSent:
+        _show(s.k10AprsRebootSent, color: C.green);
+      case K10AprsActionNotice.rebootUnconfirmed:
+        _show(s.k10AprsRebootUnconfirmed, color: C.orange);
+      case K10AprsActionNotice.positionSynced:
+        _show(s.k10AprsPositionSynced, color: C.green);
+      case K10AprsActionNotice.noFix:
+        _show(s.k10AprsNoFix, color: C.orange);
+      case K10AprsActionNotice.invalidInput:
+        final field = res.invalidField;
+        if (field != null) {
+          setState(() => _expanded.add(_sectionOf(field)));
+          _show(s.k10AprsInvalid(_label(s, field)), color: C.orange);
+        }
+      case K10AprsActionNotice.failure:
+        final code = res.errorCode;
+        if (code != null) {
+          _show(_failureText(s, code), color: C.red);
+        }
     }
-  });
-
-  K10AprsPhoneFix? get _phoneFix {
-    final state = st;
-    final latitude = state.myLat, longitude = state.myLng;
-    if (!state.myPositionReportable ||
-        latitude == null ||
-        longitude == null ||
-        !latitude.isFinite ||
-        !longitude.isFinite ||
-        latitude.abs() > 90 ||
-        longitude.abs() > 180) {
-      return null;
-    }
-    return K10AprsPhoneFix(latitude, longitude, state.myAlt);
   }
 
-  void _fillFixedPosition() {
-    final fix = _phoneFix;
-    if (!_editable || fix == null) return;
-    setState(() {
-      _update(K10AprsField.latitude, fix.latitude.toStringAsFixed(6));
-      _update(K10AprsField.longitude, fix.longitude.toStringAsFixed(6));
-      final altitude = fix.altitude;
-      if (altitude != null &&
-          altitude.isFinite &&
-          altitude >= 0 &&
-          altitude <= 300000) {
-        _update(K10AprsField.altitude, '${altitude.round()}');
-      }
-      _formRevision++;
-    });
-  }
+  String _failureText(S s, K10AprsErrorCode error) => switch (error) {
+        K10AprsErrorCode.disconnected => s.k10AprsConnect,
+        K10AprsErrorCode.busy => s.k10AprsWorking,
+        K10AprsErrorCode.timeout ||
+        K10AprsErrorCode.transport =>
+          s.k10AprsCommError,
+        K10AprsErrorCode.unsupported => s.k10AprsUnsupportedFirmware,
+        K10AprsErrorCode.protected => s.k10AprsProtected,
+        K10AprsErrorCode.empty => s.k10AprsEmpty,
+        K10AprsErrorCode.emptyChannel => s.k10ChannelEmpty,
+        K10AprsErrorCode.conflict => s.k10AprsConflict,
+        K10AprsErrorCode.uncertain => s.k10AprsUncertain,
+        K10AprsErrorCode.txRejected => s.k10TxRejected,
+        K10AprsErrorCode.txUncertain => s.k10TxUncertain,
+        K10AprsErrorCode.txCancelled => s.k10TxCancelled,
+        K10AprsErrorCode.txInvalid => s.k10TxInvalid,
+      };
 
-  Widget _currentPosition(S s) {
-    final fix = _phoneFix;
+  static String _label(S s, K10AprsField field) => switch (field) {
+        K10AprsField.gap => s.k10AprsGap,
+        K10AprsField.interval => s.k10AprsInterval,
+        K10AprsField.source => s.k10AprsSource,
+        K10AprsField.format => s.k10AprsFormat,
+        K10AprsField.symbol => s.k10AprsSymbol,
+        K10AprsField.latitude => s.latitude,
+        K10AprsField.longitude => s.longitude,
+        K10AprsField.altitude => s.altitude,
+        K10AprsField.localCall => s.callsign,
+        K10AprsField.destination => s.deviceToCall,
+        K10AprsField.localSsid => s.ssid,
+        K10AprsField.destinationSsid => s.k10AprsDestinationSsid,
+        K10AprsField.path => s.kissRfPath,
+        K10AprsField.comment => s.k10AprsComment,
+        K10AprsField.sidetone => s.k10AprsSidetone,
+        K10AprsField.messageId => s.k10AprsMessageId,
+        K10AprsField.autoReply => s.k10AprsAutoReply,
+        K10AprsField.replyDelay => s.k10AprsReplyDelay,
+        K10AprsField.replyText => s.k10AprsReplyText,
+        K10AprsField.filter => s.k10AprsFilter,
+        K10AprsField.bandwidth => s.k10AprsBandwidth,
+        K10AprsField.power => s.k10AprsPower,
+        K10AprsField.preamble => s.k10AprsPreamble,
+        K10AprsField.toneType => s.k10AprsTone,
+        K10AprsField.toneValue => s.k10AprsToneValue,
+        _ =>
+          '${s.k10AprsPreset} ${1 + K10AprsField.frequencies.indexOf(field)}',
+      };
+
+  static _AprsSection _sectionOf(K10AprsField field) => switch (field) {
+        K10AprsField.localCall ||
+        K10AprsField.destination ||
+        K10AprsField.localSsid ||
+        K10AprsField.destinationSsid ||
+        K10AprsField.path ||
+        K10AprsField.comment =>
+          _AprsSection.identity,
+        K10AprsField.messageId ||
+        K10AprsField.autoReply ||
+        K10AprsField.replyDelay ||
+        K10AprsField.replyText =>
+          _AprsSection.messages,
+        K10AprsField.filter => _AprsSection.filter,
+        K10AprsField.bandwidth ||
+        K10AprsField.power ||
+        K10AprsField.preamble ||
+        K10AprsField.toneType ||
+        K10AprsField.toneValue =>
+          _AprsSection.presets,
+        _ => K10AprsField.frequencies.contains(field)
+            ? _AprsSection.presets
+            : _AprsSection.beacon,
+      };
+
+  Widget _currentPosition(S s, K10AprsSettingsState st) {
+    final fix = st.phoneFix;
     return Column(
       children: [
         SettingsRow2(
@@ -253,7 +182,8 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             label: s.k10AprsFillFixedPosition,
             icon: Icons.edit_location_alt_outlined,
             kind: SettingsActionKind.secondary,
-            onPressed: _editable && fix != null ? _fillFixedPosition : null,
+            onPressed:
+                st.editable && fix != null ? _vm.fillFixedPosition : null,
           ),
         ),
         SettingsHint(s.k10AprsFillFixedHint),
@@ -261,64 +191,18 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  Future<void> _syncPosition() => _run(() async {
-    final state = st;
-    final lat = state.myLat, lng = state.myLng;
-    final s = S.of(context);
-    if (!state.myPositionReportable ||
-        lat == null ||
-        lng == null ||
-        !lat.isFinite ||
-        !lng.isFinite ||
-        lat.abs() > 90 ||
-        lng.abs() > 180) {
-      _show(s.k10AprsNoFix, color: C.orange);
-      return;
-    }
-    await _cps.syncPosition(_snapshot!, K10AprsPhoneFix(lat, lng, state.myAlt));
-    if (mounted) _show(s.k10AprsPositionSynced, color: C.green);
-  });
-
-  static String _label(S s, K10AprsField field) => switch (field) {
-    K10AprsField.gap => s.k10AprsGap,
-    K10AprsField.interval => s.k10AprsInterval,
-    K10AprsField.source => s.k10AprsSource,
-    K10AprsField.format => s.k10AprsFormat,
-    K10AprsField.symbol => s.k10AprsSymbol,
-    K10AprsField.latitude => s.latitude,
-    K10AprsField.longitude => s.longitude,
-    K10AprsField.altitude => s.altitude,
-    K10AprsField.localCall => s.callsign,
-    K10AprsField.destination => s.deviceToCall,
-    K10AprsField.localSsid => s.ssid,
-    K10AprsField.destinationSsid => s.k10AprsDestinationSsid,
-    K10AprsField.path => s.kissRfPath,
-    K10AprsField.comment => s.k10AprsComment,
-    K10AprsField.sidetone => s.k10AprsSidetone,
-    K10AprsField.messageId => s.k10AprsMessageId,
-    K10AprsField.autoReply => s.k10AprsAutoReply,
-    K10AprsField.replyDelay => s.k10AprsReplyDelay,
-    K10AprsField.replyText => s.k10AprsReplyText,
-    K10AprsField.filter => s.k10AprsFilter,
-    K10AprsField.bandwidth => s.k10AprsBandwidth,
-    K10AprsField.power => s.k10AprsPower,
-    K10AprsField.preamble => s.k10AprsPreamble,
-    K10AprsField.toneType => s.k10AprsTone,
-    K10AprsField.toneValue => s.k10AprsToneValue,
-    _ => '${s.k10AprsPreset} ${1 + K10AprsField.frequencies.indexOf(field)}',
-  };
-
   Widget _field(
     S s,
+    K10AprsSettingsState st,
     K10AprsField field, {
     String? hint,
     String? suffix,
     TextInputType? keyboard,
   }) {
     final tone = field == K10AprsField.toneValue
-        ? _value(K10AprsField.toneType)
+        ? st.value(K10AprsField.toneType)
         : null;
-    final error = _invalid == field;
+    final error = st.invalidField == field;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
       borderSide: BorderSide(color: C.border),
@@ -351,12 +235,12 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             ),
           const SizedBox(height: 6),
           TextFormField(
-            key: ValueKey((field, _formRevision, tone)),
-            initialValue: _value(field),
-            enabled: _editable,
+            key: ValueKey((field, st.formRevision, tone)),
+            initialValue: st.value(field),
+            enabled: st.editable,
             keyboardType: keyboard,
             style: ts(13.5, w: FontWeight.w500),
-            onChanged: (value) => setState(() => _update(field, value)),
+            onChanged: (value) => _vm.updateField(field, value),
             decoration: InputDecoration(
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(
@@ -384,10 +268,15 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  Widget _choice(S s, K10AprsField field, List<String> labels) {
-    final raw = int.tryParse(_value(field));
+  Widget _choice(
+    S s,
+    K10AprsSettingsState st,
+    K10AprsField field,
+    List<String> labels,
+  ) {
+    final raw = int.tryParse(st.value(field));
     final safe = (raw != null && raw >= 0 && raw < labels.length) ? raw : 0;
-    if (!_editable) {
+    if (!st.editable) {
       return SettingsRow2(_label(s, field), labels[safe]);
     }
     return SettingsChoice<int>(
@@ -395,29 +284,18 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       value: safe,
       options: [for (var i = 0; i < labels.length; i++) i],
       labelOf: (i) => labels[i],
-      onChanged: (index) => setState(() {
-        _update(field, '$index');
-        if (field == K10AprsField.toneType) {
-          _changes.remove(K10AprsField.toneValue);
-          if (index != 0 && '$index' != _snapshot!.config.value(field)) {
-            _update(K10AprsField.toneValue, switch (index) {
-              1 => '100.0',
-              2 || 3 => '023',
-              _ => '0',
-            });
-          }
-        }
-      }),
+      onChanged: (index) => _vm.selectChoice(field, index),
     );
   }
 
-  Widget _switch(S s, K10AprsField field) => SettingsSwitch(
-    _label(s, field),
-    value: _value(field) == '1',
-    color: C.orange,
-    enabled: _editable,
-    onChanged: (value) => setState(() => _update(field, value ? '1' : '0')),
-  );
+  Widget _switch(S s, K10AprsSettingsState st, K10AprsField field) =>
+      SettingsSwitch(
+        _label(s, field),
+        value: st.value(field) == '1',
+        color: C.orange,
+        enabled: st.editable,
+        onChanged: (value) => _vm.updateField(field, value ? '1' : '0'),
+      );
 
   Widget _symbolOption(S s, int index) {
     final entry = K10AprsSymbols.at(index);
@@ -452,11 +330,11 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  Widget _symbolPicker(S s) {
+  Widget _symbolPicker(S s, K10AprsSettingsState st) {
     const field = K10AprsField.symbol;
-    final index = int.parse(_value(field));
+    final index = int.parse(st.value(field));
     final entry = K10AprsSymbols.at(index);
-    final errorText = _invalid == field
+    final errorText = st.invalidField == field
         ? Padding(
             padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
             child: Text(
@@ -496,7 +374,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                   icon: Icon(
                     Icons.expand_more_rounded,
                     size: 18,
-                    color: _editable ? C.blue : C.grey,
+                    color: st.editable ? C.blue : C.grey,
                   ),
                   items: [
                     if (entry == null)
@@ -508,11 +386,9 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                           child: _symbolOption(s, index),
                         ),
                       ),
-                    for (
-                      var option = 0;
-                      option < K10AprsSymbols.entries.length;
-                      option++
-                    )
+                    for (var option = 0;
+                        option < K10AprsSymbols.entries.length;
+                        option++)
                       DropdownMenuItem<int>(
                         value: option,
                         child: SizedBox(
@@ -521,10 +397,9 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                         ),
                       ),
                   ],
-                  onChanged: _editable
+                  onChanged: st.editable
                       ? (value) {
-                          if (value != null)
-                            setState(() => _update(field, '$value'));
+                          if (value != null) _vm.updateField(field, '$value');
                         }
                       : null,
                 ),
@@ -532,33 +407,10 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             ],
           ),
         ),
-        if (errorText != null) errorText,
+        ?errorText,
       ],
     );
   }
-
-  static _AprsSection _sectionOf(K10AprsField field) => switch (field) {
-    K10AprsField.localCall ||
-    K10AprsField.destination ||
-    K10AprsField.localSsid ||
-    K10AprsField.destinationSsid ||
-    K10AprsField.path ||
-    K10AprsField.comment => _AprsSection.identity,
-    K10AprsField.messageId ||
-    K10AprsField.autoReply ||
-    K10AprsField.replyDelay ||
-    K10AprsField.replyText => _AprsSection.messages,
-    K10AprsField.filter => _AprsSection.filter,
-    K10AprsField.bandwidth ||
-    K10AprsField.power ||
-    K10AprsField.preamble ||
-    K10AprsField.toneType ||
-    K10AprsField.toneValue => _AprsSection.presets,
-    _ =>
-      K10AprsField.frequencies.contains(field)
-          ? _AprsSection.presets
-          : _AprsSection.beacon,
-  };
 
   Widget _section({
     required _AprsSection section,
@@ -625,8 +477,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  Widget _connCard(S s) {
-    final snapshot = _snapshot;
+  Widget _connCard(S s, K10AprsSettingsState st) {
     return SettingsSectionCard(
       title: s.connection,
       icon: Icons.link_rounded,
@@ -634,22 +485,20 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       children: [
         SettingsRow2(
           s.connection,
-          _connected ? s.connected : s.disconnected,
-          valueColor: _connected ? C.green : C.red,
+          st.connected ? s.connected : s.disconnected,
+          valueColor: st.connected ? C.green : C.red,
         ),
-        if (snapshot != null) SettingsRow2(s.version, snapshot.version),
-        if (!_connected)
+        if (st.hasSnapshot) SettingsRow2(s.version, st.snapshotVersion),
+        if (!st.connected)
           SettingsHint(s.k10AprsConnect, color: C.orange)
         else
-          SettingsHint(
-            st.k10.usingUsb ? s.k10UsbHint : s.k10AprsModeHint,
-          ),
-        if (snapshot != null && !snapshot.writable)
+          SettingsHint(st.usingUsb ? s.k10UsbHint : s.k10AprsModeHint),
+        if (st.hasSnapshot && !st.writable)
           SettingsHint(s.k10AprsReadOnlyFirmware, color: C.orange),
-        if (_rebootsOnSave) SettingsHint(s.k10AprsRebootHint),
-        if (_channelChanged) SettingsHint(s.k10AprsFinishDraft),
-        if (_needsRead) SettingsHint(s.k10AprsConflict, color: C.red),
-        if (_busy) SettingsHint(s.k10AprsWorking, color: C.blue),
+        if (st.rebootsOnSave) SettingsHint(s.k10AprsRebootHint),
+        if (st.channelChanged) SettingsHint(s.k10AprsFinishDraft),
+        if (st.needsRead) SettingsHint(s.k10AprsConflict, color: C.red),
+        if (st.busy) SettingsHint(s.k10AprsWorking, color: C.blue),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           child: Row(
@@ -660,19 +509,22 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                   icon: Icons.download_rounded,
                   kind: SettingsActionKind.secondary,
                   color: C.blue,
-                  onPressed: _connected && !_busy &&
-                      (!_channelChanged || _needsRead) ? _read : null,
+                  onPressed: st.connected &&
+                          !st.busy &&
+                          (!st.channelChanged || st.needsRead)
+                      ? () => _runAction(_vm.read)
+                      : null,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: SettingsActionButton(
-                  label: _rebootsOnSave
+                  label: st.rebootsOnSave
                       ? s.k10AprsWriteAndReboot
                       : s.k10AprsWrite,
                   icon: Icons.save_outlined,
                   color: C.orange,
-                  onPressed: _canSave ? _save : null,
+                  onPressed: st.canSave ? () => _runAction(_vm.save) : null,
                 ),
               ),
             ],
@@ -682,7 +534,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  Widget _beaconCard(S s) {
+  Widget _beaconCard(S s, K10AprsSettingsState st) {
     const number = TextInputType.number;
     const decimal = TextInputType.numberWithOptions(
       decimal: true,
@@ -694,13 +546,18 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       icon: Icons.pin_drop_outlined,
       color: C.orange,
       children: [
-        _choice(s, K10AprsField.format, [s.k10AprsNormalFormat, 'Mic-E']),
-        _choice(s, K10AprsField.source, [
+        _choice(
+          s,
+          st,
+          K10AprsField.format,
+          [s.k10AprsNormalFormat, 'Mic-E'],
+        ),
+        _choice(s, st, K10AprsField.source, [
           s.k10AprsRadioGps,
           s.k10AprsFixed,
           s.k10AprsPhone,
         ]),
-        if (_value(K10AprsField.source) == '2') ...[
+        if (st.value(K10AprsField.source) == '2') ...[
           SettingsHint(s.k10AprsPhoneHint),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
@@ -713,56 +570,53 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                 color: C.blue,
                 expand: false,
                 onPressed:
-                    _editable &&
-                        _snapshot!.config.value(K10AprsField.source) == '2'
-                    ? _syncPosition
-                    : null,
+                    st.editable && st.originalValue(K10AprsField.source) == '2'
+                        ? () => _runAction(_vm.syncPosition)
+                        : null,
               ),
             ),
           ),
         ],
         SettingsHint(s.k10AprsPositionFieldsHint),
-        _currentPosition(s),
+        _currentPosition(s, st),
         SettingsHint(s.k10AprsFixed),
-        _field(s, K10AprsField.latitude, suffix: '°', keyboard: decimal),
-        _field(s, K10AprsField.longitude, suffix: '°', keyboard: decimal),
-        _field(s, K10AprsField.altitude, suffix: 'm', keyboard: number),
-        _field(s, K10AprsField.gap, hint: '0–60 s', keyboard: number),
+        _field(s, st, K10AprsField.latitude, suffix: '°', keyboard: decimal),
+        _field(s, st, K10AprsField.longitude, suffix: '°', keyboard: decimal),
+        _field(s, st, K10AprsField.altitude, suffix: 'm', keyboard: number),
+        _field(s, st, K10AprsField.gap, hint: '0–60 s', keyboard: number),
         _field(
           s,
+          st,
           K10AprsField.interval,
           hint: s.k10AprsIntervalHint,
           keyboard: number,
         ),
-        _symbolPicker(s),
-        _switch(s, K10AprsField.sidetone),
+        _symbolPicker(s, st),
+        _switch(s, st, K10AprsField.sidetone),
       ],
     );
   }
 
-  Widget _channelCard(S s) {
-    final channel = _channel;
-    final draft = _channelDraft;
-    final canSelectChannel = _channelEditable && !_channelChanged;
+  Widget _channelCard(S s, K10AprsSettingsState st) {
+    final channel = st.channel;
+    final draft = st.channelDraft;
+    final canSelectChannel = st.channelEditable && !st.channelChanged;
     return _section(
       section: _AprsSection.channel,
       title: s.k10ChannelAprs,
       icon: Icons.tune_rounded,
       color: C.blue,
       children: [
-        if (_changes.isNotEmpty) SettingsHint(s.k10AprsFinishDraft),
+        if (st.changes.isNotEmpty) SettingsHint(s.k10AprsFinishDraft),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
           child: TextFormField(
-            initialValue: _channelNumber?.toString() ?? '',
+            initialValue: st.channelNumber?.toString() ?? '',
             enabled: canSelectChannel,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(labelText: s.k10ChannelNumber),
-            onChanged: (value) => setState(() {
-              _channelNumber = int.tryParse(value.trim());
-              _channel = null;
-              _channelDraft = null;
-            }),
+            onChanged: (value) =>
+                _vm.setChannelNumber(int.tryParse(value.trim())),
           ),
         ),
         Padding(
@@ -770,11 +624,10 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           child: SettingsActionButton(
             label: s.k10AprsRead,
             kind: SettingsActionKind.secondary,
-            onPressed:
-                canSelectChannel &&
-                    (_channelNumber ?? 0) >= 1 &&
-                    (_channelNumber ?? 0) <= 999
-                ? _readChannel
+            onPressed: canSelectChannel &&
+                    (st.channelNumber ?? 0) >= 1 &&
+                    (st.channelNumber ?? 0) <= 999
+                ? () => _runAction(_vm.readChannel)
                 : null,
           ),
         ),
@@ -786,16 +639,10 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           SettingsSwitch(
             s.k10ChannelRx,
             value: draft.receive,
-            enabled: _channelEditable,
-            onChanged: (value) => setState(
-              () => _channelDraft = (
-                receive: value,
-                ptt: draft.ptt,
-                preset: draft.preset,
-              ),
-            ),
+            enabled: st.channelEditable,
+            onChanged: (value) => _vm.updateChannelDraft(receive: value),
           ),
-          if (_channelEditable) ...[
+          if (st.channelEditable) ...[
             SettingsChoice<int>(
               s.k10ChannelPtt,
               value: draft.ptt,
@@ -806,13 +653,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                 2 => 'EOT',
                 _ => '#$value',
               },
-              onChanged: (value) => setState(
-                () => _channelDraft = (
-                  receive: draft.receive,
-                  ptt: value,
-                  preset: draft.preset,
-                ),
-              ),
+              onChanged: (value) => _vm.updateChannelDraft(ptt: value),
             ),
             SettingsChoice<int>(
               s.k10ChannelTxPreset,
@@ -826,13 +667,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
                 > 7 => '#$value',
                 _ => '$value → ${s.k10AprsPreset} ${value + 1}',
               },
-              onChanged: (value) => setState(
-                () => _channelDraft = (
-                  receive: draft.receive,
-                  ptt: draft.ptt,
-                  preset: value,
-                ),
-              ),
+              onChanged: (value) => _vm.updateChannelDraft(preset: value),
             ),
           ],
           Padding(
@@ -840,7 +675,9 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
             child: SettingsActionButton(
               label: s.k10AprsWriteAndReboot,
               icon: Icons.save_outlined,
-              onPressed: _channelEditable && _channelChanged ? _saveChannel : null,
+              onPressed: st.channelEditable && st.channelChanged
+                  ? () => _runAction(_vm.saveChannel)
+                  : null,
             ),
           ),
         ],
@@ -848,7 +685,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  Widget _identityCard(S s) {
+  Widget _identityCard(S s, K10AprsSettingsState st) {
     const number = TextInputType.number;
     return _section(
       section: _AprsSection.identity,
@@ -856,17 +693,23 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       icon: Icons.badge_outlined,
       color: C.blue,
       children: [
-        _field(s, K10AprsField.localCall),
-        _field(s, K10AprsField.localSsid, hint: '0–15', keyboard: number),
-        _field(s, K10AprsField.destination),
-        _field(s, K10AprsField.destinationSsid, hint: '0–15', keyboard: number),
-        _field(s, K10AprsField.path, hint: 'WIDE1-1,WIDE2-1'),
-        _field(s, K10AprsField.comment),
+        _field(s, st, K10AprsField.localCall),
+        _field(s, st, K10AprsField.localSsid, hint: '0–15', keyboard: number),
+        _field(s, st, K10AprsField.destination),
+        _field(
+          s,
+          st,
+          K10AprsField.destinationSsid,
+          hint: '0–15',
+          keyboard: number,
+        ),
+        _field(s, st, K10AprsField.path, hint: 'WIDE1-1,WIDE2-1'),
+        _field(s, st, K10AprsField.comment),
       ],
     );
   }
 
-  Widget _presetsCard(S s) {
+  Widget _presetsCard(S s, K10AprsSettingsState st) {
     const number = TextInputType.number;
     const decimal = TextInputType.numberWithOptions(
       decimal: true,
@@ -879,13 +722,17 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       color: C.orange,
       children: [
         for (final field in K10AprsField.frequencies)
-          _field(s, field, suffix: 'MHz', keyboard: decimal),
-        _choice(s, K10AprsField.bandwidth, ['25 kHz', '12.5 kHz']),
-        _choice(s, K10AprsField.power, [s.k10AprsLow, s.k10AprsHigh]),
-        _field(s, K10AprsField.preamble,
-            hint: '30–1000 ms；低于 100 ms 会拒绝发射，建议 300 ms',
-            keyboard: number),
-        _choice(s, K10AprsField.toneType, [
+          _field(s, st, field, suffix: 'MHz', keyboard: decimal),
+        _choice(s, st, K10AprsField.bandwidth, ['25 kHz', '12.5 kHz']),
+        _choice(s, st, K10AprsField.power, [s.k10AprsLow, s.k10AprsHigh]),
+        _field(
+          s,
+          st,
+          K10AprsField.preamble,
+          hint: '30–1000 ms；低于 100 ms 会拒绝发射，建议 300 ms',
+          keyboard: number,
+        ),
+        _choice(s, st, K10AprsField.toneType, [
           s.k10AprsOff,
           'CTCSS',
           'DCS N',
@@ -893,18 +740,14 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
           'RAW 23 bit',
           'RAW 24 bit',
         ]),
-        if (const [
-          '1',
-          '2',
-          '3',
-          '4',
-          '5',
-        ].contains(_value(K10AprsField.toneType)))
+        if (const ['1', '2', '3', '4', '5']
+            .contains(st.value(K10AprsField.toneType)))
           _field(
             s,
+            st,
             K10AprsField.toneValue,
             keyboard: decimal,
-            hint: switch (_value(K10AprsField.toneType)) {
+            hint: switch (st.value(K10AprsField.toneType)) {
               '1' => '60.0–260.0 Hz',
               '2' || '3' => '000–777',
               _ => null,
@@ -914,7 +757,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
     );
   }
 
-  Widget _messagesCard(S s) {
+  Widget _messagesCard(S s, K10AprsSettingsState st) {
     const number = TextInputType.number;
     return _section(
       section: _AprsSection.messages,
@@ -922,15 +765,21 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       icon: Icons.sms_outlined,
       color: C.blue,
       children: [
-        _switch(s, K10AprsField.messageId),
-        _switch(s, K10AprsField.autoReply),
-        _field(s, K10AprsField.replyDelay, hint: '0–60 s', keyboard: number),
-        _field(s, K10AprsField.replyText),
+        _switch(s, st, K10AprsField.messageId),
+        _switch(s, st, K10AprsField.autoReply),
+        _field(
+          s,
+          st,
+          K10AprsField.replyDelay,
+          hint: '0–60 s',
+          keyboard: number,
+        ),
+        _field(s, st, K10AprsField.replyText),
       ],
     );
   }
 
-  Widget _filterCard(S s, List<String> types) {
+  Widget _filterCard(S s, K10AprsSettingsState st, List<String> types) {
     return _section(
       section: _AprsSection.filter,
       title: s.k10AprsFilter,
@@ -940,16 +789,10 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
         for (var i = 0; i < types.length; i++)
           SettingsSwitch(
             types[i],
-            value: int.parse(_value(K10AprsField.filter)) & (1 << i) != 0,
+            value: int.parse(st.value(K10AprsField.filter)) & (1 << i) != 0,
             color: C.orange,
-            enabled: _editable,
-            onChanged: (value) => setState(() {
-              final mask = int.parse(_value(K10AprsField.filter));
-              _update(
-                K10AprsField.filter,
-                '${value ? mask | (1 << i) : mask & ~(1 << i)}',
-              );
-            }),
+            enabled: st.editable,
+            onChanged: (value) => _vm.toggleFilterBit(i, value),
           ),
       ],
     );
@@ -958,7 +801,7 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final snapshot = _snapshot;
+    final st = context.watch<K10AprsSettingsViewModel>().state;
     final types = [
       s.position,
       'Mic-E',
@@ -969,52 +812,50 @@ class _K10AprsSettingsPageState extends State<K10AprsSettingsPage> {
       'NMEA',
       s.statusType,
     ];
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
-        title: s.k10AprsSettings,
-        icon: Icons.tune_rounded,
-        color: C.orange,
-        sections: snapshot == null
-            ? const []
-            : [
-                s.k10AprsBeacon,
-                s.stationIdentity,
-                s.k10AprsPresets,
-                s.messages,
-                s.k10AprsFilter,
-                if (snapshot.supportsUsbChannels) s.k10ChannelAprs,
-              ],
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _connCard(s),
-            if (snapshot != null) ...[
-              const SizedBox(height: 14),
-              _beaconCard(s),
-              const SizedBox(height: 14),
-              _identityCard(s),
-              const SizedBox(height: 14),
-              _presetsCard(s),
-              const SizedBox(height: 14),
-              _messagesCard(s),
-              const SizedBox(height: 14),
-              _filterCard(s, types),
-              if (snapshot.supportsUsbChannels) ...[
-                const SizedBox(height: 14),
-                _channelCard(s),
-              ],
-              const SizedBox(height: 16),
-              SettingsActionButton(
-                label: _rebootsOnSave ? s.k10AprsWriteAndReboot : s.k10AprsWrite,
-                icon: Icons.save_outlined,
-                color: C.orange,
-                onPressed: _canSave ? _save : null,
-              ),
-              const SizedBox(height: 22),
+    return SettingsPageShell(
+      title: s.k10AprsSettings,
+      icon: Icons.tune_rounded,
+      color: C.orange,
+      sections: !st.hasSnapshot
+          ? const []
+          : [
+              s.k10AprsBeacon,
+              s.stationIdentity,
+              s.k10AprsPresets,
+              s.messages,
+              s.k10AprsFilter,
+              if (st.supportsUsbChannels) s.k10ChannelAprs,
             ],
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _connCard(s, st),
+          if (st.hasSnapshot) ...[
+            const SizedBox(height: 14),
+            _beaconCard(s, st),
+            const SizedBox(height: 14),
+            _identityCard(s, st),
+            const SizedBox(height: 14),
+            _presetsCard(s, st),
+            const SizedBox(height: 14),
+            _messagesCard(s, st),
+            const SizedBox(height: 14),
+            _filterCard(s, st, types),
+            if (st.supportsUsbChannels) ...[
+              const SizedBox(height: 14),
+              _channelCard(s, st),
+            ],
+            const SizedBox(height: 16),
+            SettingsActionButton(
+              label:
+                  st.rebootsOnSave ? s.k10AprsWriteAndReboot : s.k10AprsWrite,
+              icon: Icons.save_outlined,
+              color: C.orange,
+              onPressed: st.canSave ? () => _runAction(_vm.save) : null,
+            ),
+            const SizedBox(height: 22),
           ],
-        ),
+        ],
       ),
     );
   }

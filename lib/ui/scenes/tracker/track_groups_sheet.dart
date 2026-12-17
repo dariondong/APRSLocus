@@ -3,25 +3,38 @@ import 'package:provider/provider.dart';
 
 import '../../theme/theme.dart';
 import '../../widgets/app_surface.dart';
-import '../../../model/station.dart';
 import '../../../model/chat_group.dart';
 import '../../../app/tracker_pages.dart';
 import '../../../domain/repositories/track_group_repository.dart';
 import '../../widgets/common_widgets.dart';
+import 'track_groups_view_model.dart';
 
-void showTrackGroupPicker(BuildContext context) {
-  final repo = context.read<TrackGroupRepository>();
+void showTrackGroupPicker(
+  BuildContext context, {
+  TrackGroupsViewModel? viewModel,
+}) {
+  final repo = viewModel == null ? context.read<TrackGroupRepository>() : null;
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (_) => _GroupPicker(repo: repo),
+    builder: (_) {
+      if (viewModel != null) {
+        return ChangeNotifierProvider<TrackGroupsViewModel>.value(
+          value: viewModel,
+          child: const _GroupPicker(),
+        );
+      }
+      return ChangeNotifierProvider<TrackGroupsViewModel>(
+        create: (_) => TrackGroupsViewModel(repo: repo!),
+        child: const _GroupPicker(),
+      );
+    },
   );
 }
 
 class _GroupPicker extends StatelessWidget {
-  final TrackGroupRepository repo;
-  const _GroupPicker({required this.repo});
+  const _GroupPicker();
 
   void _enter(BuildContext ctx, ChatGroup g) {
     Navigator.pop(ctx);
@@ -32,14 +45,18 @@ class _GroupPicker extends StatelessWidget {
   }
 
   void _quickCreate(BuildContext ctx) async {
+    final vm = ctx.read<TrackGroupsViewModel>()..clearPicked();
     final g = await showModalBottomSheet<ChatGroup>(
       context: ctx,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       isDismissible: true,
-      builder: (_) => _QuickCreateSheet(repo: repo),
+      builder: (_) => ChangeNotifierProvider<TrackGroupsViewModel>.value(
+        value: vm,
+        child: const _QuickCreateSheet(),
+      ),
     );
-    if (g == null) return;
+    if (g == null || !ctx.mounted) return;
     Navigator.of(ctx).pop();
     Navigator.of(ctx).push(
       MaterialPageRoute(builder: (routeContext) => buildTrackerPage(routeContext, g)),
@@ -48,8 +65,8 @@ class _GroupPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final groups = List<ChatGroup>.from(repo.chatGroups)
-      ..sort((a, b) => a.name.compareTo(b.name));
+    final st = context.watch<TrackGroupsViewModel>().state;
+    final groups = st.groups;
     return MaterialSurface(
       radius: 24,
       topOnly: true,
@@ -158,14 +175,7 @@ class _GroupPicker extends StatelessWidget {
                                   .of(context)
                                   .memberOnlineCount(
                                     g.confirmedMembers.length,
-                                    g.confirmedMembers.where((c) {
-                                      for (final s in repo.stations) {
-                                        if (s.call.toUpperCase() == c) {
-                                          return s.effectiveStatus != St.offline;
-                                        }
-                                      }
-                                      return false;
-                                    }).length,
+                                    st.onlineCountFor(g),
                                   ),
                               style: ts(10, c: C.grey),
                             ),
@@ -189,8 +199,7 @@ class _GroupPicker extends StatelessWidget {
 }
 
 class _QuickCreateSheet extends StatefulWidget {
-  final TrackGroupRepository repo;
-  const _QuickCreateSheet({required this.repo});
+  const _QuickCreateSheet();
 
   @override
   State<_QuickCreateSheet> createState() => _QuickCreateSheetState();
@@ -199,9 +208,6 @@ class _QuickCreateSheet extends StatefulWidget {
 class _QuickCreateSheetState extends State<_QuickCreateSheet> {
   final _nameCtrl = TextEditingController();
   final _manualCtrl = TextEditingController();
-  final Set<String> _picked = {};
-
-  TrackGroupRepository get repo => widget.repo;
 
   @override
   void dispose() {
@@ -210,52 +216,12 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
     super.dispose();
   }
 
-  List<String> get _candidates {
-    final out = <String>[];
-    final seen = <String>{};
-    for (final s in repo.stations) {
-      if (!repo.stationAllowedFor(s)) continue;
-      final c = s.call.toUpperCase();
-      if (c == repo.myFullCall.toUpperCase()) continue;
-      if (seen.add(c)) out.add(c);
-    }
-    out.sort();
-    return out;
-  }
-
   void _applyManual() {
-    final text = _manualCtrl.text.trim();
-    if (text.isEmpty) return;
-    for (final part in text.split(RegExp(r'[,\s;，；]'))) {
-      final c = part.trim().toUpperCase();
-      if (c.isEmpty) continue;
-      if (!RegExp(r'^[A-Z0-9]+-[A-Z0-9]+$').hasMatch(c) &&
-          !RegExp(r'^[A-Z0-9]+$').hasMatch(c)) {
-        continue;
-      }
-      _picked.add(c);
-    }
-    setState(() {});
+    context.read<TrackGroupsViewModel>().addManualCalls(_manualCtrl.text);
   }
 
-  ChatGroup _build() {
-    final name = _nameCtrl.text.trim().isEmpty
-        ? '跟踪组'
-        : _nameCtrl.text.trim();
-    final g = ChatGroup(
-      id: 'track_${DateTime.now().millisecondsSinceEpoch}',
-      name: name,
-      groupCall: 'T${DateTime.now().millisecondsSinceEpoch % 100000}',
-      owner: repo.myCall,
-    );
-    for (final c in _picked) {
-      g.memberStatus[c] = GroupMemberStatus.joined;
-    }
-    return g;
-  }
-
-  void _confirm() {
-    if (_picked.isEmpty) {
+  void _confirm(Set<String> picked) {
+    if (picked.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(S.of(context).quickTrackNeedMembers),
@@ -264,12 +230,19 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
       );
       return;
     }
-    Navigator.of(context).pop(_build());
+    final group = context.read<TrackGroupsViewModel>().buildQuickGroup(
+          _nameCtrl.text,
+          fallbackName: '跟踪组',
+        );
+    Navigator.of(context).pop(group);
   }
 
   @override
   Widget build(BuildContext context) {
-    final cands = _candidates;
+    final vm = context.watch<TrackGroupsViewModel>();
+    final st = vm.state;
+    final cands = st.candidates;
+    final picked = st.pickedCalls;
     return MaterialSurface(
       radius: 24,
       topOnly: true,
@@ -354,13 +327,12 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           controlAffinity: ListTileControlAffinity.leading,
-                          value: _picked.contains(c),
+                          value: picked.contains(c),
                           title: Text(
                             c,
                             style: ts(12, c: C.ink, w: FontWeight.w600),
                           ),
-                          onChanged: (v) =>
-                              setState(() => v! ? _picked.add(c) : _picked.remove(c)),
+                          onChanged: (v) => vm.setPicked(c, v ?? false),
                         ),
                     ],
                   ),
@@ -393,16 +365,16 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
                   ),
                 ],
               ),
-              if (_picked.isNotEmpty) ...[
+              if (picked.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (final c in _picked)
+                    for (final c in picked)
                       InputChip(
                         label: Text(c, style: ts(11, w: FontWeight.w700)),
-                        onDeleted: () => setState(() => _picked.remove(c)),
+                        onDeleted: () => vm.setPicked(c, false),
                         visualDensity: VisualDensity.compact,
                         backgroundColor: C.blueBg,
                         deleteIconColor: C.blue,
@@ -414,7 +386,7 @@ class _QuickCreateSheetState extends State<_QuickCreateSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: _confirm,
+                  onPressed: () => _confirm(picked),
                   icon: Icon(Icons.play_arrow_rounded, size: 18),
                   label: Text(
                     S.of(context).quickTrackStart,

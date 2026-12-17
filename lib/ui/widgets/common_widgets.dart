@@ -20,6 +20,7 @@ import '../../domain/repositories/power_save_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../presentation/symbol_presentation.dart';
 import '../presentation/station_presentation.dart';
+import 'common_widgets_view_model.dart';
 
 typedef S = AppLocalizations;
 
@@ -418,7 +419,7 @@ class SymbolBadge extends StatelessWidget {
               width: size * 0.6,
               height: size * 0.6,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) =>
+              errorBuilder: (_, _, _) =>
                   Icon(station.icon, color: c, size: size * 0.5),
             )
           : Icon(station.icon, color: c, size: size * 0.5),
@@ -545,7 +546,7 @@ class LabelValueRow extends StatelessWidget {
         final maxLabel = (c.maxWidth * maxLabelFactor).clamp(0.0, c.maxWidth);
         return Row(
           children: [
-            if (leading != null) leading!,
+            ?leading,
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: maxLabel),
               child: _tip(
@@ -790,20 +791,45 @@ class ReportActions extends StatelessWidget {
 
   final bool onDark;
 
+  final ReportActionsViewModel? viewModel;
+
   const ReportActions({
     super.key,
     required this.state,
     this.onDark = false,
+    this.viewModel,
   });
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<ReportActionsViewModel>.value(
+        value: vm,
+        child: _ReportActionsView(onDark: onDark),
+      );
+    }
+    return ChangeNotifierProvider<ReportActionsViewModel>(
+      key: ObjectKey(state),
+      create: (_) => ReportActionsViewModel(beacon: state),
+      child: _ReportActionsView(onDark: onDark),
+    );
+  }
+}
+
+class _ReportActionsView extends StatelessWidget {
+  final bool onDark;
+
+  const _ReportActionsView({required this.onDark});
 
   static const double _h = kChipControlHeight;
   static const double _r = 9;
   static const double _icon = 14;
   static const double _font = 11;
 
-  Future<void> _toggle(BuildContext context) async {
+  Future<void> _toggle(BuildContext context, ReportActionsViewModel state) async {
     final r = await state.toggleAutoReport();
-    if (!context.mounted) return;
+    if (r == null || !context.mounted) return;
     final s = S.of(context);
     final msg = !r.on
         ? s.reportDisabledToast
@@ -811,7 +837,7 @@ class ReportActions extends StatelessWidget {
     _toast(context, msg);
   }
 
-  void _reportNow(BuildContext context) {
+  void _reportNow(BuildContext context, ReportActionsViewModel state) {
     final s = S.of(context);
     final reportable = state.myPositionReportable;
     final connected = state.connected;
@@ -826,7 +852,7 @@ class ReportActions extends StatelessWidget {
     );
   }
 
-  void _startReporting(BuildContext context) {
+  void _startReporting(BuildContext context, ReportActionsViewModel state) {
     final s = S.of(context);
     state.beginReporting();
     _toast(context, s.reportEnabledToast);
@@ -841,6 +867,7 @@ class ReportActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final state = context.watch<ReportActionsViewModel>();
     final on = state.beaconEnabled;
 
     final needsConfirm =
@@ -854,7 +881,7 @@ class ReportActions extends StatelessWidget {
     final toggle = ClickCursor(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => _toggle(context),
+        onTap: () => _toggle(context, state),
         child: Tooltip(
           message: s.reportToggleHint,
           child: Semantics(
@@ -897,7 +924,7 @@ class ReportActions extends StatelessWidget {
     final now = ClickCursor(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => _reportNow(context),
+        onTap: () => _reportNow(context, state),
         child: Container(
           height: _h,
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -929,7 +956,7 @@ class ReportActions extends StatelessWidget {
                   _toast(context, s.beaconWaitingFix);
                   return;
                 }
-                _startReporting(context);
+                _startReporting(context, state);
               },
               icon: Icon(
                 ready ? Icons.send_rounded : Icons.location_searching_rounded,
@@ -1231,7 +1258,7 @@ class AprsSymbolImage extends StatelessWidget {
         height: size,
         fit: BoxFit.contain,
         cacheWidth: (size * 3).clamp(32, 128).round(),
-        errorBuilder: (_, __, ___) => fallback,
+        errorBuilder: (_, _, _) => fallback,
       );
     }
     if (!grayscale) return _maybeHalo(child);
@@ -1266,61 +1293,110 @@ class AprsSymbolImage extends StatelessWidget {
 
 class PowerSaveHint extends StatelessWidget {
   final bool dense;
+  final PowerSaveViewModel? viewModel;
 
-  const PowerSaveHint({super.key, this.dense = false});
+  const PowerSaveHint({super.key, this.dense = false, this.viewModel});
 
   @override
   Widget build(BuildContext context) {
-    final state = context.read<PowerSaveRepository>();
-    return ListenableBuilder(
-      listenable: state,
-      builder: (context, _) {
-        if (!state.powerSave || !state.powerSaveNotice) {
-          return const SizedBox.shrink();
-        }
-        final s = S.of(context);
-        return Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: ClickCursor(
-            child: GestureDetector(
-              onTap: () => showPowerSaveSheet(context, state),
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                height: dense ? 24 : 26,
-                padding: EdgeInsets.symmetric(horizontal: dense ? 7 : 8),
-                decoration: BoxDecoration(
-                  color: C.green.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: C.green.withValues(alpha: 0.22)),
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<PowerSaveViewModel>.value(
+        value: vm,
+        child: _PowerSaveHintView(dense: dense),
+      );
+    }
+    return ChangeNotifierProvider<PowerSaveViewModel>(
+      create: (ctx) => PowerSaveViewModel(
+        powerSave: ctx.read<PowerSaveRepository>(),
+      ),
+      child: _PowerSaveHintView(dense: dense),
+    );
+  }
+}
+
+class _PowerSaveHintView extends StatelessWidget {
+  final bool dense;
+
+  const _PowerSaveHintView({required this.dense});
+
+  @override
+  Widget build(BuildContext context) {
+    final show = context.select<PowerSaveViewModel, bool>(
+      (vm) => vm.state.showHint,
+    );
+    if (!show) {
+      return const SizedBox.shrink();
+    }
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ClickCursor(
+        child: GestureDetector(
+          onTap: () => _showPowerSaveSheetWithVm(
+            context,
+            context.read<PowerSaveViewModel>(),
+          ),
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            height: dense ? 24 : 26,
+            padding: EdgeInsets.symmetric(horizontal: dense ? 7 : 8),
+            decoration: BoxDecoration(
+              color: C.green.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: C.green.withValues(alpha: 0.22)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.battery_saver_rounded,
+                    size: dense ? 12 : 13, color: C.green),
+                const SizedBox(width: 4),
+                Text(
+                  s.powerSave,
+                  style: ts(dense ? 10 : 10.5,
+                      c: C.green, w: FontWeight.w700),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.battery_saver_rounded,
-                        size: dense ? 12 : 13, color: C.green),
-                    const SizedBox(width: 4),
-                    Text(
-                      s.powerSave,
-                      style: ts(dense ? 10 : 10.5,
-                          c: C.green, w: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
+              ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
 void showPowerSaveSheet(BuildContext context, PowerSaveRepository state) {
-  final s = S.of(context);
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => MaterialSurface(
+    builder: (ctx) => ChangeNotifierProvider<PowerSaveViewModel>(
+      create: (_) => PowerSaveViewModel(powerSave: state),
+      child: const _PowerSaveSheetBody(),
+    ),
+  );
+}
+
+void _showPowerSaveSheetWithVm(BuildContext context, PowerSaveViewModel vm) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => ChangeNotifierProvider<PowerSaveViewModel>.value(
+      value: vm,
+      child: const _PowerSaveSheetBody(),
+    ),
+  );
+}
+
+class _PowerSaveSheetBody extends StatelessWidget {
+  const _PowerSaveSheetBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final vm = context.watch<PowerSaveViewModel>();
+    final st = vm.state;
+    return MaterialSurface(
       radius: 24,
       topOnly: true,
       child: Container(
@@ -1330,69 +1406,63 @@ void showPowerSaveSheet(BuildContext context, PowerSaveRepository state) {
         ),
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
         child: SafeArea(
-          child: ListenableBuilder(
-            listenable: state,
-            builder: (ctx, _) {
-              final l = S.of(ctx);
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      Icon(Icons.battery_saver_rounded,
-                          size: 18, color: C.green),
-                      const SizedBox(width: 8),
-                      Text(l.powerSaveOn,
-                          style: ts(16, w: FontWeight.w800)),
-                    ],
+                  Icon(Icons.battery_saver_rounded,
+                      size: 18, color: C.green),
+                  const SizedBox(width: 8),
+                  Text(s.powerSaveOn,
+                      style: ts(16, w: FontWeight.w800)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(s.powerSaveTip, style: ts(12.5, c: C.slate, h: 1.5)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(s.powerSaveNotice, style: ts(13)),
                   ),
-                  const SizedBox(height: 8),
-                  Text(l.powerSaveTip, style: ts(12.5, c: C.slate, h: 1.5)),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(l.powerSaveNotice, style: ts(13)),
-                      ),
-                      Switch(
-                        value: state.powerSaveNotice,
-                        activeThumbColor: C.green,
-                        onChanged: state.setPowerSaveNotice,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: C.green,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(C.fieldRadius),
-                        ),
-                      ),
-                      onPressed: () {
-                        state.setPowerSave(false);
-                        Navigator.of(ctx).pop();
-                      },
-                      child: Text(l.powerSaveTurnOff),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: Text(s.close),
-                    ),
+                  Switch(
+                    value: st.powerSaveNotice,
+                    activeThumbColor: C.green,
+                    onChanged: vm.setPowerSaveNotice,
                   ),
                 ],
-              );
-            },
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: C.green,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(C.fieldRadius),
+                    ),
+                  ),
+                  onPressed: () {
+                    vm.setPowerSave(false);
+                    Navigator.of(context).pop();
+                  },
+                  child: Text(s.powerSaveTurnOff),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(s.close),
+                ),
+              ),
+            ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

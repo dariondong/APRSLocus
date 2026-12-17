@@ -5,6 +5,7 @@ import 'app_surface.dart';
 import '../../domain/repositories/guide_repository.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
+import 'guide_view_model.dart';
 
 class Guide {
   final String id;
@@ -150,17 +151,48 @@ Guide? guideOf(BuildContext context, String id) {
 class GuideTipCard extends StatelessWidget {
   final String guideId;
   final EdgeInsetsGeometry margin;
+  final GuideViewModel? viewModel;
 
   const GuideTipCard({
     super.key,
     required this.guideId,
     this.margin = const EdgeInsets.fromLTRB(12, 6, 12, 0),
+    this.viewModel,
   });
 
   @override
   Widget build(BuildContext context) {
-    final seen = context.select<GuideRepository, bool>(
-      (r) => r.isSeen(guideId),
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<GuideViewModel>.value(
+        value: vm,
+        child: _GuideTipCardView(guideId: guideId, margin: margin),
+      );
+    }
+    return ChangeNotifierProvider<GuideViewModel>(
+      key: ValueKey(guideId),
+      create: (ctx) => GuideViewModel(
+        guides: ctx.read<GuideRepository>(),
+        guideId: guideId,
+      ),
+      child: _GuideTipCardView(guideId: guideId, margin: margin),
+    );
+  }
+}
+
+class _GuideTipCardView extends StatelessWidget {
+  final String guideId;
+  final EdgeInsetsGeometry margin;
+
+  const _GuideTipCardView({
+    required this.guideId,
+    required this.margin,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final seen = context.select<GuideViewModel, bool>(
+      (vm) => vm.state.seen,
     );
     if (seen) return const SizedBox.shrink();
     final g = guideOf(context, guideId);
@@ -169,7 +201,7 @@ class GuideTipCard extends StatelessWidget {
       padding: margin,
       child: GuideCardView(
         guide: g,
-        onClose: () => context.read<GuideRepository>().markSeen(guideId),
+        onClose: () => context.read<GuideViewModel>().markSeen(guideId),
       ),
     );
   }
@@ -241,43 +273,78 @@ class GuideCardView extends StatelessWidget {
   }
 }
 
-class GuideSheetOnce extends StatefulWidget {
+class GuideSheetOnce extends StatelessWidget {
   final String guideId;
-
   final bool enabled;
+  final GuideViewModel? viewModel;
 
   const GuideSheetOnce({
     super.key,
     required this.guideId,
     this.enabled = true,
+    this.viewModel,
   });
+
   @override
-  State<GuideSheetOnce> createState() => _GuideSheetOnceState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<GuideViewModel>.value(
+        value: vm,
+        child: _GuideSheetOnceView(guideId: guideId, enabled: enabled),
+      );
+    }
+    return ChangeNotifierProvider<GuideViewModel>(
+      key: ValueKey(guideId),
+      create: (ctx) => GuideViewModel(
+        guides: ctx.read<GuideRepository>(),
+        guideId: guideId,
+      ),
+      child: _GuideSheetOnceView(guideId: guideId, enabled: enabled),
+    );
+  }
 }
 
-class _GuideSheetOnceState extends State<GuideSheetOnce> {
-  bool _fired = false;
+class _GuideSheetOnceView extends StatefulWidget {
+  final String guideId;
+  final bool enabled;
+
+  const _GuideSheetOnceView({
+    required this.guideId,
+    required this.enabled,
+  });
 
   @override
-  void initState() {
-    super.initState();
-    _maybeFire();
+  State<_GuideSheetOnceView> createState() => _GuideSheetOnceViewState();
+}
+
+class _GuideSheetOnceViewState extends State<_GuideSheetOnceView> {
+  bool _fired = false;
+  bool _checked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_checked) {
+      _checked = true;
+      _maybeFire();
+    }
   }
 
   @override
-  void didUpdateWidget(covariant GuideSheetOnce old) {
+  void didUpdateWidget(covariant _GuideSheetOnceView old) {
     super.didUpdateWidget(old);
     if (widget.enabled && !old.enabled) _maybeFire();
   }
 
   void _maybeFire() {
     if (_fired || !widget.enabled) return;
-    final guides = context.read<GuideRepository>();
-    if (guides.isSeen(widget.guideId)) return;
+    final vm = context.read<GuideViewModel>();
+    if (vm.seen) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _fired || !context.mounted) return;
       _fired = true;
-      guides.markSeen(widget.guideId);
+      vm.markSeen(widget.guideId);
       showGuideSheet(context, widget.guideId);
     });
   }

@@ -1,15 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../widgets/guide.dart';
-import '../../widgets/app_surface.dart';
-import '../../widgets/settings_widgets.dart';
 import '../../../domain/repositories/app_lifecycle_repository.dart';
 import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/guide.dart';
+import '../../widgets/settings_widgets.dart';
+import 'guide_center_view_model.dart';
 
 class GuideCenterPage extends StatelessWidget {
-  const GuideCenterPage({super.key});
+  const GuideCenterPage({super.key, this.viewModel});
+
+  final GuideCenterViewModel? viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<GuideCenterViewModel>.value(
+        value: vm,
+        child: const _GuideCenterView(),
+      );
+    }
+    return ChangeNotifierProvider<GuideCenterViewModel>(
+      create: (ctx) => GuideCenterViewModel(
+        lifecycle: ctx.read<AppLifecycleRepository>(),
+      ),
+      child: const _GuideCenterView(),
+    );
+  }
+}
+
+class _GuideCenterView extends StatelessWidget {
+  const _GuideCenterView();
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +79,7 @@ class GuideCenterPage extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () {
-                context.read<AppLifecycleRepository>().restartOobe();
+                context.read<GuideCenterViewModel>().restartOobe();
                 Navigator.of(context).popUntil((r) => r.isFirst);
               },
               icon: const Icon(Icons.restart_alt_rounded, size: 16),

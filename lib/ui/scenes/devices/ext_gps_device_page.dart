@@ -3,45 +3,59 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../data/radio/tnc/tnc_link.dart';
-
-import '../../../data/devices/nmea_gps_link.dart';
 import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/tnc/tnc_base.dart';
 import '../../../domain/repositories/device_control_repository.dart';
 import '../../../domain/repositories/device_links_repository.dart';
 import '../../../model/device/nmea_gps_config.dart';
-import '../../widgets/settings_widgets.dart';
+import '../../../model/nmea_fix.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
-import '../../../model/nmea_fix.dart';
+import '../../widgets/settings_widgets.dart';
+import 'ext_gps_device_view_model.dart';
 
-class ExtGpsDevicePage extends StatefulWidget {
-  const ExtGpsDevicePage({super.key});
+class ExtGpsDevicePage extends StatelessWidget {
+  const ExtGpsDevicePage({super.key, this.viewModel});
+
+  final ExtGpsDeviceViewModel? viewModel;
 
   @override
-  State<ExtGpsDevicePage> createState() => _ExtGpsDevicePageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<ExtGpsDeviceViewModel>.value(
+        value: vm,
+        child: const _ExtGpsDeviceView(),
+      );
+    }
+    return ChangeNotifierProvider<ExtGpsDeviceViewModel>(
+      create: (ctx) => ExtGpsDeviceViewModel(
+        control: ctx.read<DeviceControlRepository>(),
+        links: ctx.read<DeviceLinksRepository>(),
+      ),
+      child: const _ExtGpsDeviceView(),
+    );
+  }
 }
 
-class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
-  bool _scanning = false;
-  bool _supported = true;
-  bool _busy = false;
+class _ExtGpsDeviceView extends StatefulWidget {
+  const _ExtGpsDeviceView();
 
+  @override
+  State<_ExtGpsDeviceView> createState() => _ExtGpsDeviceViewState();
+}
+
+class _ExtGpsDeviceViewState extends State<_ExtGpsDeviceView> {
   Timer? _ageTimer;
-
-  late final DeviceControlRepository _control;
-  late final DeviceLinksRepository _links;
-
-  NmeaGpsLink get link => _links.nmeaGps;
+  late final ExtGpsDeviceViewModel _vm;
 
   @override
   void initState() {
-    _control = context.read<DeviceControlRepository>();
-    _links = context.read<DeviceLinksRepository>();
     super.initState();
-    unawaited(_probe());
+    _vm = context.read<ExtGpsDeviceViewModel>();
     _ageTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || !link.connected || link.lastFix == null) return;
+      final st = _vm.state;
+      if (!mounted || !st.connected || st.lastFix == null) return;
       setState(() {});
     });
   }
@@ -50,11 +64,6 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
   void dispose() {
     _ageTimer?.cancel();
     super.dispose();
-  }
-
-  Future<void> _probe() async {
-    final ok = await link.supported();
-    if (mounted) setState(() => _supported = ok);
   }
 
   void _toast(String msg, {Color? color}) {
@@ -70,61 +79,40 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
   }
 
   Future<void> _scan() async {
-    final S s = S.of(context);
-    setState(() => _scanning = true);
-    if (!await link.requestPermissions()) {
-      if (mounted) {
-        setState(() => _scanning = false);
-        _toast(s.tncNeedPermission, color: C.red);
-      }
-      return;
+    final s = S.of(context);
+    final res = await _vm.scan();
+    if (!mounted) return;
+    if (res == ExtGpsScanResult.permissionDenied) {
+      _toast(s.tncNeedPermission, color: C.red);
     }
-    await link.scan();
-    if (mounted) setState(() => _scanning = false);
   }
 
   Future<void> _toggleLink() async {
-    final S s = S.of(context);
-    setState(() => _busy = true);
-    if (link.connected) {
-      await link.disconnect();
-      _control.adoptDeviceLink(DeviceSources.nmeaGps, false);
-    } else {
-      if (link.device == null) {
-        setState(() => _busy = false);
+    final s = S.of(context);
+    final res = await _vm.toggleLink();
+    if (!mounted) return;
+    switch (res.outcome) {
+      case ExtGpsToggleOutcome.notBound:
         _toast(s.linkNotBound, color: C.orange);
-        return;
-      }
-      if (!await link.requestPermissions()) {
-        setState(() => _busy = false);
+      case ExtGpsToggleOutcome.permissionDenied:
         _toast(s.tncNeedPermission, color: C.red);
-        return;
-      }
-      final conflict = await _control.guardDeviceConnect(DeviceSources.nmeaGps);
-      if (conflict != null) {
-        setState(() => _busy = false);
+      case ExtGpsToggleOutcome.conflict:
         _toast(s.deviceConflictTitle, color: C.red);
-        return;
-      }
-      final ok = await link.connect();
-      _control.adoptDeviceLink(DeviceSources.nmeaGps, ok);
-      if (!ok) {
-        if (link.status == NmeaGpsStatus.openFailed) {
-          _toast(s.tncOpenFailedHint, color: C.red);
-        } else if (link.status == NmeaGpsStatus.unsupported) {
-          _toast(s.tncSupportedNo, color: C.orange);
-        } else {
-          _toast('${s.connectFailedCheckConfig} ${link.lastDetail}',
-              color: C.red);
-        }
-      }
+      case ExtGpsToggleOutcome.openFailed:
+        _toast(s.tncOpenFailedHint, color: C.red);
+      case ExtGpsToggleOutcome.unsupported:
+        _toast(s.tncSupportedNo, color: C.orange);
+      case ExtGpsToggleOutcome.failed:
+        _toast('${s.connectFailedCheckConfig} ${res.detail}', color: C.red);
+      case ExtGpsToggleOutcome.disconnected:
+      case ExtGpsToggleOutcome.connected:
+      case ExtGpsToggleOutcome.ignored:
+        break;
     }
-    _control.reloadUi();
-    if (mounted) setState(() => _busy = false);
   }
 
-  String _statusText(S s) {
-    switch (link.status) {
+  String _statusText(S s, ExtGpsDeviceState st) {
+    switch (st.status) {
       case NmeaGpsStatus.connected:
         return s.connected;
       case NmeaGpsStatus.connecting:
@@ -146,41 +134,40 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
     }
   }
 
-  Widget? _liveHint(S s) {
-    if (!link.connected) return null;
-    if (link.silent) return SettingsHint(s.extGpsSilent, color: C.orange);
-    if (link.waitingFix) return SettingsHint(s.extGpsWaitingFix, color: C.blue);
+  Widget? _liveHint(S s, ExtGpsDeviceState st) {
+    if (!st.connected) return null;
+    if (st.silent) return SettingsHint(s.extGpsSilent, color: C.orange);
+    if (st.waitingFix) return SettingsHint(s.extGpsWaitingFix, color: C.blue);
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: _control,
-      builder: (context, _) => SettingsPageShell(
-        title: s.extGpsDeviceTitle,
-        subtitle: s.extGpsDeviceDesc,
-        icon: Icons.gps_fixed_rounded,
-        color: C.blue,
-        body: Column(children: [
-          _bindCard(s),
+    final st = context.watch<ExtGpsDeviceViewModel>().state;
+    return SettingsPageShell(
+      title: s.extGpsDeviceTitle,
+      subtitle: s.extGpsDeviceDesc,
+      icon: Icons.gps_fixed_rounded,
+      color: C.blue,
+      body: Column(children: [
+        _bindCard(s, st),
+        const SizedBox(height: 16),
+        if (st.connected) ...[
+          _fixCard(s, st),
           const SizedBox(height: 16),
-          if (link.connected) ...[
-            _fixCard(s),
-            const SizedBox(height: 16),
-          ],
-          _statCard(s),
-          const SizedBox(height: 24),
-        ]),
-      ),
+        ],
+        _statCard(s, st),
+        const SizedBox(height: 24),
+      ]),
     );
   }
 
-  Widget _bindCard(S s) {
-    final statusValue = link.connected
-        ? '${_statusText(s)} · ${s.extGpsStats('${link.fixes}')}'
-        : _statusText(s);
+  Widget _bindCard(S s, ExtGpsDeviceState st) {
+    final device = st.device;
+    final statusValue = st.connected
+        ? '${_statusText(s, st)} · ${s.extGpsStats('${st.fixes}')}'
+        : _statusText(s, st);
     return SettingsSectionCard(
       title: s.extGpsBindTitle,
       subtitle: s.extGpsBindSubtitle,
@@ -189,29 +176,28 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
       children: [
         SettingsRow2(
           s.linkBoundDevice,
-          link.device?.label ?? s.linkNotBound,
-          valueColor: link.device == null ? C.grey : C.ink,
+          device?.label ?? s.linkNotBound,
+          valueColor: device == null ? C.grey : C.ink,
         ),
         SettingsRow2(
           s.connection,
           statusValue,
-          valueColor: link.connected
-              ? C.green
-              : (link.connecting ? C.blue : C.slate),
+          valueColor:
+              st.connected ? C.green : (st.connecting ? C.blue : C.slate),
         ),
         SettingsRow2(
           s.dataSourceNmeaGps,
           s.extGpsReadOnly,
           valueColor: C.orange,
         ),
-        if (!_supported) SettingsHint(s.tncSupportedNo, color: C.orange),
+        if (!st.supported) SettingsHint(s.tncSupportedNo, color: C.orange),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _scanning || !_supported ? null : _scan,
-                icon: _scanning
+                onPressed: st.scanning || !st.supported ? null : _scan,
+                icon: st.scanning
                     ? const SizedBox(
                         width: 14,
                         height: 14,
@@ -229,71 +215,54 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.icon(
-                onPressed: _busy || !_supported ? null : _toggleLink,
+                onPressed: st.busy || !st.supported ? null : _toggleLink,
                 icon: Icon(
-                  link.connected
-                      ? Icons.link_off_rounded
-                      : Icons.link_rounded,
+                  st.connected ? Icons.link_off_rounded : Icons.link_rounded,
                   size: 16,
                 ),
-                label: Text(link.connected ? s.disconnect : s.linkConnectAction),
+                label: Text(st.connected ? s.disconnect : s.linkConnectAction),
                 style: FilledButton.styleFrom(
-                  backgroundColor: link.connected ? C.red : C.blue,
+                  backgroundColor: st.connected ? C.red : C.blue,
                   textStyle: ts(12, c: Colors.white, w: FontWeight.w600),
                 ),
               ),
             ),
           ]),
         ),
-        if (link.device != null)
+        if (device != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
             child: Row(children: [
               TextButton.icon(
-                onPressed: () async {
-                  link.bind(null);
-                  setState(() {});
-                },
+                onPressed: () => _vm.bindDevice(null),
                 icon: const Icon(Icons.delete_outline_rounded, size: 15),
                 label: Text(s.tncUnbind, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.grey),
               ),
               const Spacer(),
               TextButton.icon(
-                onPressed: () async {
-                  setState(() => _busy = true);
-                  await link.restart();
-                  _control.adoptDeviceLink(DeviceSources.nmeaGps, link.connected);
-                  _control.reloadUi();
-                  if (mounted) setState(() => _busy = false);
-                },
+                onPressed: () => unawaited(_vm.restart()),
                 icon: const Icon(Icons.restart_alt_rounded, size: 15),
                 label: Text(s.tncRestart, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.orange),
               ),
             ]),
           ),
-        if (link.devices.isNotEmpty) ...[
+        if (st.devices.isNotEmpty) ...[
           Divider(height: 1, color: C.border),
-          for (final d in link.devices) _deviceTile(d),
-        ] else if (!_scanning)
+          for (final d in st.devices) _deviceTile(s, st, d),
+        ] else if (!st.scanning)
           SettingsHint(s.linkNoPaired, icon: Icons.bluetooth_disabled_rounded),
       ],
     );
   }
 
-  Widget _deviceTile(TncDevice d) {
-    final s = S.of(context);
-    final selected = link.device?.id == d.id;
-    final owner = selected ? null : _control.deviceBoundBy(d.id);
+  Widget _deviceTile(S s, ExtGpsDeviceState st, TncDevice d) {
+    final selected = st.device?.id == d.id;
+    final owner = selected ? null : st.boundOwnerOf(d.id);
     final usedByOther = owner != null && owner != DeviceSources.nmeaGps;
     return InkWell(
-      onTap: usedByOther
-          ? null
-          : () async {
-              link.bind(d);
-              if (mounted) setState(() {});
-            },
+      onTap: usedByOther ? null : () => _vm.bindDevice(d),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
@@ -311,12 +280,16 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(d.label,
-                    style: ts(12,
-                        w: selected ? FontWeight.w700 : FontWeight.w500,
-                        c: usedByOther ? C.grey : null),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  d.label,
+                  style: ts(
+                    12,
+                    w: selected ? FontWeight.w700 : FontWeight.w500,
+                    c: usedByOther ? C.grey : null,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 if (usedByOther)
                   Text(s.deviceInUseByOther, style: ts(10, c: C.orange)),
               ],
@@ -328,9 +301,9 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
     );
   }
 
-  Widget _fixCard(S s) {
-    final fix = link.lastFix;
-    final hint = _liveHint(s);
+  Widget _fixCard(S s, ExtGpsDeviceState st) {
+    final fix = st.lastFix;
+    final hint = _liveHint(s, st);
     return SettingsSectionCard(
       title: s.extGpsFixTitle,
       subtitle: s.extGpsFixSubtitle,
@@ -341,8 +314,8 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
           : [
               SettingsRow2(
                 s.extGpsFixAge,
-                _ageText(s),
-                valueColor: link.fresh ? C.green : C.orange,
+                _ageText(s, fix),
+                valueColor: st.fresh ? C.green : C.orange,
               ),
               SettingsRow2(s.latitude, fix.lat.toStringAsFixed(6)),
               SettingsRow2(s.longitude, fix.lng.toStringAsFixed(6)),
@@ -377,8 +350,8 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
               ),
               SettingsRow2(
                 s.extGpsFixType,
-                _fixTypeText(s),
-                valueColor: link.fixType.isEmpty ? C.grey : C.ink,
+                _fixTypeText(s, st),
+                valueColor: st.fixType.isEmpty ? C.grey : C.ink,
               ),
               SettingsRow2(
                 s.extGpsFixUtc,
@@ -391,10 +364,8 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
     );
   }
 
-  String _ageText(S s) {
-    final at = link.lastFix?.at;
-    if (at == null) return '—';
-    final sec = DateTime.now().difference(at).inSeconds;
+  String _ageText(S s, NmeaFix fix) {
+    final sec = DateTime.now().difference(fix.at).inSeconds;
     if (sec < 60) return s.secondsAgo(sec < 0 ? 0 : sec);
     final min = sec ~/ 60;
     if (min < 60) return s.minutesAgo(min);
@@ -410,8 +381,8 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
     return parts.isEmpty ? '—' : parts.join(' · ');
   }
 
-  String _fixTypeText(S s) {
-    switch (link.fixType) {
+  String _fixTypeText(S s, ExtGpsDeviceState st) {
+    switch (st.fixType) {
       case '3':
         return s.extGpsFixType3d;
       case '2':
@@ -447,56 +418,48 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
     );
   }
 
-  Widget _statCard(S s) {
+  Widget _statCard(S s, ExtGpsDeviceState st) {
     return SettingsSectionCard(
       title: s.extGpsStatTitle,
       subtitle: s.extGpsDeviceDesc,
       icon: Icons.insights_rounded,
       color: C.cyan,
       children: [
-        SettingsRow2(s.extGpsStats('${link.fixes}'), '${link.rxBytes} B'),
+        SettingsRow2(s.extGpsStats('${st.fixes}'), '${st.rxBytes} B'),
         SettingsRow2(
           s.extGpsStatNoFix,
-          '${link.noFixYet}',
-          valueColor: link.noFixYet > 0 ? C.slate : C.grey,
+          '${st.noFixYet}',
+          valueColor: st.noFixYet > 0 ? C.slate : C.grey,
         ),
         SettingsRow2(
           s.extGpsStatMismatch,
-          '${link.checksumMismatches}',
-          valueColor: link.checksumMismatches > 0 ? C.orange : C.grey,
+          '${st.checksumMismatches}',
+          valueColor: st.checksumMismatches > 0 ? C.orange : C.grey,
         ),
         SettingsRow2(
           s.extGpsStatRejected,
-          '${link.rejected}',
-          valueColor: link.rejected > 0 ? C.orange : C.grey,
+          '${st.rejected}',
+          valueColor: st.rejected > 0 ? C.orange : C.grey,
         ),
         SettingsRow2(
           s.extGpsStatIgnored,
-          '${link.ignored}',
+          '${st.ignored}',
           valueColor: C.slate,
         ),
         SettingsSwitch(
           s.extGpsStrictChecksum,
-          value: link.config.strictChecksum,
+          value: st.strictChecksum,
           color: C.cyan,
-          onChanged: (v) async {
-            link.config.strictChecksum = v;
-            await link.persistConfig();
-            if (mounted) setState(() {});
-          },
+          onChanged: (v) => unawaited(_vm.setStrictChecksum(v)),
         ),
         SettingsHint(s.extGpsStrictChecksumTip),
         SettingsSwitch(
           s.kissAutoReconnect,
-          value: link.config.autoReconnect,
+          value: st.autoReconnect,
           color: C.blue,
-          onChanged: (v) async {
-            link.config.autoReconnect = v;
-            await link.persistConfig();
-            if (mounted) setState(() {});
-          },
+          onChanged: (v) => unawaited(_vm.setAutoReconnect(v)),
         ),
-        if (link.logs.isEmpty)
+        if (st.logs.isEmpty)
           SettingsHint(s.extGpsLogEmpty)
         else
           Padding(
@@ -504,7 +467,7 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final l in link.logs.take(12))
+                for (final l in st.logs.take(12))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3),
                     child: Text(

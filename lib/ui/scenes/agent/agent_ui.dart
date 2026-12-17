@@ -6,20 +6,141 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
-
-import '../../../l10n/app_localizations.dart';
-import '../../widgets/markdown_view.dart';
-import '../../widgets/app_surface.dart';
-import '../../widgets/settings_widgets.dart';
-import '../../../domain/repositories/gate_repository.dart';
-import '../../../domain/services/agent_host.dart';
-import '../../theme/theme.dart';
-import '../../widgets/common_widgets.dart';
-import '../../../model/agent.dart';
 import '../../../data/sources/agent_service.dart';
-import '../../../domain/agent/agent_tools.dart';
+import '../../../domain/repositories/gate_repository.dart';
+import '../../../domain/result.dart';
+import '../../../domain/services/agent_host.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../model/agent.dart';
+import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/markdown_view.dart';
+import '../../widgets/settings_widgets.dart';
+import 'agent_ui_view_model.dart';
 
+class _AgentServiceAdapter implements AgentServicePort {
+  AgentService get _svc => AgentService.instance;
+
+  @override
+  Listenable get listenable => _svc;
+
+  @override
+  AgentConfig get config => _svc.config;
+
+  @override
+  bool get loaded => _svc.loaded;
+
+  @override
+  bool get busy => _svc.busy;
+
+  @override
+  String get streamText => _svc.streamText;
+
+  @override
+  String? get currentTool => _svc.currentTool;
+
+  @override
+  List<AgentMessage> get messages => _svc.messages;
+
+  @override
+  List<AgentMemory> get memories => _svc.memories;
+
+  @override
+  List<AgentTask> get tasks => _svc.tasks;
+
+  @override
+  List<AgentToolRun> get toolRuns => _svc.toolRuns;
+
+  @override
+  Future<void> load() => _svc.load();
+
+  @override
+  Future<void> saveConfig() => _svc.saveConfig();
+
+  @override
+  Future<String> testConnection() => _svc.testConnection();
+
+  @override
+  Future<void> setTaskEnabled(String id, bool enabled) =>
+      _svc.setTaskEnabled(id, enabled);
+
+  @override
+  Future<void> removeTask(String id) => _svc.removeTask(id);
+
+  @override
+  Future<void> addTask(
+    String prompt, {
+    required AgentTaskTrigger trigger,
+    int intervalMinutes = 0,
+  }) =>
+      _svc.addTask(prompt, trigger: trigger, intervalMinutes: intervalMinutes);
+
+  @override
+  Future<void> clearMemories() => _svc.clearMemories();
+
+  @override
+  Future<bool> compressNow() => _svc.compressNow();
+
+  @override
+  void clearHistory() => _svc.clearHistory();
+
+  @override
+  void clearToolRuns() => _svc.clearToolRuns();
+
+  @override
+  void cancel() => _svc.cancel();
+
+  @override
+  List<AgentTask> dueTasks(DateTime now) => _svc.dueTasks(now);
+
+  @override
+  List<AgentTask> messageTasks() => _svc.messageTasks();
+
+  @override
+  Future<void> markTaskRun(String id) => _svc.markTaskRun(id);
+
+  @override
+  Future<void> touchTaskRun(String id) => _svc.touchTaskRun(id);
+
+  @override
+  Future<void> recordTaskRun(
+    String id,
+    String prompt,
+    bool ok,
+    String summary,
+  ) =>
+      _svc.recordTaskRun(id, prompt, ok, summary);
+
+  @override
+  bool canAutoReply(DateTime now) => _svc.canAutoReply(now);
+
+  @override
+  bool autoReplyAllowed(String key, DateTime now) =>
+      _svc.autoReplyAllowed(key, now);
+
+  @override
+  Future<void> send(
+    String text, {
+    required List<Map<String, dynamic>> tools,
+    required AgentToolExecutor execute,
+    required AgentToolConfirmer confirm,
+    required AgentNeedsConfirm needsConfirm,
+    required String needConfigText,
+    required String Function(String raw) formatError,
+    required String noFinalAnswerText,
+  }) =>
+      _svc.send(
+        text,
+        tools: tools,
+        execute: execute,
+        confirm: confirm,
+        needsConfirm: needsConfirm,
+        needConfigText: needConfigText,
+        formatError: formatError,
+        noFinalAnswerText: noFinalAnswerText,
+      );
+}
 
 class _Preset {
   final String label;
@@ -39,31 +160,50 @@ const List<_Preset> _presets = [
   _Preset('LM Studio', 'http://localhost:1234/v1', 'local-model'),
 ];
 
-class AgentSettingsPage extends StatefulWidget {
-  const AgentSettingsPage({super.key});
+class AgentSettingsPage extends StatelessWidget {
+  final AgentSettingsViewModel? viewModel;
+
+  const AgentSettingsPage({super.key, this.viewModel});
 
   @override
-  State<AgentSettingsPage> createState() => _AgentSettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<AgentSettingsViewModel>.value(
+        value: vm,
+        child: const _AgentSettingsView(),
+      );
+    }
+    return ChangeNotifierProvider<AgentSettingsViewModel>(
+      create: (ctx) => AgentSettingsViewModel(
+        gate: ctx.read<GateRepository>(),
+        service: _AgentServiceAdapter(),
+      ),
+      child: const _AgentSettingsView(),
+    );
+  }
 }
 
-class _AgentSettingsPageState extends State<AgentSettingsPage> {
+class _AgentSettingsView extends StatefulWidget {
+  const _AgentSettingsView();
+
+  @override
+  State<_AgentSettingsView> createState() => _AgentSettingsViewState();
+}
+
+class _AgentSettingsViewState extends State<_AgentSettingsView> {
   late final TextEditingController _baseUrl;
   late final TextEditingController _apiKey;
   late final TextEditingController _model;
   late final TextEditingController _systemPrompt;
-
   late final TextEditingController _quiet;
-
-  bool _testing = false;
-  bool _compressing = false;
-  String _testResult = '';
-  bool _testOk = false;
-
-  AgentConfig get cfg => AgentService.instance.config;
+  late final AgentSettingsViewModel _vm;
 
   @override
   void initState() {
     super.initState();
+    _vm = context.read<AgentSettingsViewModel>();
+    final cfg = _vm.config;
     _baseUrl = TextEditingController(text: cfg.baseUrl);
     _apiKey = TextEditingController(text: cfg.apiKey);
     _model = TextEditingController(text: cfg.model);
@@ -79,15 +219,13 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     super.dispose();
   }
 
-  Future<void> _collect() async {
-    cfg
-      ..baseUrl = _baseUrl.text.trim()
-      ..apiKey = _apiKey.text.trim()
-      ..model = _model.text.trim()
-      ..systemPrompt = _systemPrompt.text.trim()
-      ..quietHours = _quiet.text.trim();
-    await AgentService.instance.saveConfig();
-  }
+  Future<void> _collect() => _vm.updateConnectionFields(
+        baseUrl: _baseUrl.text,
+        apiKey: _apiKey.text,
+        model: _model.text,
+        systemPrompt: _systemPrompt.text,
+        quietHours: _quiet.text,
+      );
 
   void _toast(String msg, {Color? color}) {
     if (!mounted) return;
@@ -105,60 +243,42 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     await _collect();
     if (!mounted) return;
     final s = S.of(context);
-    if (!cfg.ready) {
+    if (!_vm.state.ready) {
       _toast(s.agentNeedConfig, color: C.orange);
       return;
     }
-    setState(() {
-      _testing = true;
-      _testResult = '';
-    });
-    try {
-      final r = await AgentService.instance.testConnection();
-      if (mounted) {
-        setState(() {
-          _testOk = true;
-          _testResult = s.agentTestOk(r);
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _testOk = false;
-          _testResult = s.agentError('$e');
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _testing = false);
+    await _vm.testConnectionCommand.execute();
+    if (!mounted) return;
+    final res = _vm.testConnectionCommand.result;
+    if (res is Ok<String>) {
+      _vm.setTestOutcome(ok: true, message: s.agentTestOk(res.value));
+    } else if (res is Error<String>) {
+      _vm.setTestOutcome(ok: false, message: s.agentError('${res.error}'));
     }
   }
-
-  int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final gate = context.watch<GateRepository>();
-    return ListenableBuilder(
-      listenable: AgentService.instance,
-      builder: (context, _) => SettingsPageShell(
-        title: s.agentSettings,
-        subtitle: s.agentSettingsDesc,
-        icon: Icons.smart_toy_rounded,
-        color: C.purple,
-        body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _segmented(s),
-          const SizedBox(height: 14),
-          if (_tab == 0) _connectionTab(s, gate),
-          if (_tab == 1) _permissionsTab(s),
-          if (_tab == 2) _automationTab(s),
-          if (_tab == 3) _memoryTab(s),
-        ]),
-      ),
+    final vm = context.watch<AgentSettingsViewModel>();
+    final st = vm.state;
+    return SettingsPageShell(
+      title: s.agentSettings,
+      subtitle: s.agentSettingsDesc,
+      icon: Icons.smart_toy_rounded,
+      color: C.purple,
+      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _segmented(s, vm, st),
+        const SizedBox(height: 14),
+        if (st.tabIndex == 0) _connectionTab(s, vm, st),
+        if (st.tabIndex == 1) _permissionsTab(s, vm, st),
+        if (st.tabIndex == 2) _automationTab(s, vm, st),
+        if (st.tabIndex == 3) _memoryTab(s, vm, st),
+      ]),
     );
   }
 
-  Widget _segmented(S s) {
+  Widget _segmented(S s, AgentSettingsViewModel vm, AgentSettingsState st) {
     final tabs = [
       s.agentTabConnection,
       s.agentTabPermissions,
@@ -176,12 +296,12 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         for (var i = 0; i < tabs.length; i++)
           Expanded(
             child: GestureDetector(
-              onTap: () => setState(() => _tab = i),
+              onTap: () => vm.setTab(i),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
-                  color: _tab == i ? C.purple : Colors.transparent,
+                  color: st.tabIndex == i ? C.purple : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(tabs[i],
@@ -189,7 +309,7 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: ts(12,
-                        c: _tab == i ? Colors.white : C.slate,
+                        c: st.tabIndex == i ? Colors.white : C.slate,
                         w: FontWeight.w700)),
               ),
             ),
@@ -198,7 +318,11 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     );
   }
 
-  Widget _connectionTab(S s, GateRepository gate) {
+  Widget _connectionTab(
+    S s,
+    AgentSettingsViewModel vm,
+    AgentSettingsState st,
+  ) {
     return Column(children: [
       SettingsFold(
         title: s.agentMode,
@@ -208,12 +332,13 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         open: true,
         onToggle: () {},
         children: [
-          SettingsSwitch(s.agentEnabled,
-              value: cfg.enabled, color: C.purple, onChanged: (v) async {
-            gate.setAgentEnabled(v);
-            if (mounted) setState(() {});
-          }),
-          if (!gate.agentAllowed) SettingsHint(s.agentAuthHint),
+          SettingsSwitch(
+            s.agentEnabled,
+            value: st.enabled,
+            color: C.purple,
+            onChanged: vm.setAgentEnabled,
+          ),
+          if (!st.agentAllowed) SettingsHint(s.agentAuthHint),
           SettingsHint(s.agentApiKeyTip),
         ],
       ),
@@ -234,8 +359,7 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
                   onTap: () {
                     _baseUrl.text = p.baseUrl;
                     _model.text = p.model;
-                    _collect();
-                    setState(() {});
+                    unawaited(_collect());
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -258,20 +382,20 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
           SettingsInput(s.agentModel, _model, hint: 'gpt-4o-mini'),
           SettingsInput(s.agentSystemPrompt, _systemPrompt,
               hint: s.agentSystemPromptHint),
-          SettingsSwitch(s.agentStreamReply,
-              value: cfg.streamReply, color: C.blue, onChanged: (v) async {
-            cfg.streamReply = v;
-            await AgentService.instance.saveConfig();
-            if (mounted) setState(() {});
-          }),
+          SettingsSwitch(
+            s.agentStreamReply,
+            value: st.streamReply,
+            color: C.blue,
+            onChanged: (v) => unawaited(vm.setStreamReply(v)),
+          ),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _testing ? null : _test,
+                  onPressed: st.testing ? null : _test,
                   icon: const Icon(Icons.wifi_tethering_rounded, size: 16),
-                  label: Text(_testing ? s.agentTesting : s.agentTest),
+                  label: Text(st.testing ? s.agentTesting : s.agentTest),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: C.blue,
                     side: BorderSide(color: C.blue.withValues(alpha: 0.5)),
@@ -282,20 +406,21 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
               ),
             ]),
           ),
-          if (_testResult.isNotEmpty)
+          if (st.testResult.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: _testOk ? C.greenBg : C.redBg,
+                  color: st.testOk ? C.greenBg : C.redBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(_testResult,
-                    style: ts(11,
-                        c: _testOk ? C.green : C.red,
-                        w: FontWeight.w600)),
+                child: Text(
+                  st.testResult,
+                  style: ts(11,
+                      c: st.testOk ? C.green : C.red, w: FontWeight.w600),
+                ),
               ),
             ),
         ],
@@ -303,8 +428,12 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     ]);
   }
 
-  Widget _permissionsTab(S s) {
-    final always = cfg.alwaysAllow.toList()..sort();
+  Widget _permissionsTab(
+    S s,
+    AgentSettingsViewModel vm,
+    AgentSettingsState st,
+  ) {
+    final always = st.alwaysAllow;
     return Column(children: [
       SettingsFold(
         title: s.agentPermissions,
@@ -314,24 +443,24 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         open: true,
         onToggle: () {},
         children: [
-          SettingsSwitch(s.agentAllowSend,
-              value: cfg.allowSend, color: C.orange, onChanged: (v) async {
-            cfg.allowSend = v;
-            await AgentService.instance.saveConfig();
-            if (mounted) setState(() {});
-          }),
-          SettingsSwitch(s.agentAllowSettings,
-              value: cfg.allowSettings, color: C.orange, onChanged: (v) async {
-            cfg.allowSettings = v;
-            await AgentService.instance.saveConfig();
-            if (mounted) setState(() {});
-          }),
-          SettingsSwitch(s.agentAllowNetwork,
-              value: cfg.allowNetwork, color: C.orange, onChanged: (v) async {
-            cfg.allowNetwork = v;
-            await AgentService.instance.saveConfig();
-            if (mounted) setState(() {});
-          }),
+          SettingsSwitch(
+            s.agentAllowSend,
+            value: st.allowSend,
+            color: C.orange,
+            onChanged: (v) => unawaited(vm.setAllowSend(v)),
+          ),
+          SettingsSwitch(
+            s.agentAllowSettings,
+            value: st.allowSettings,
+            color: C.orange,
+            onChanged: (v) => unawaited(vm.setAllowSettings(v)),
+          ),
+          SettingsSwitch(
+            s.agentAllowNetwork,
+            value: st.allowNetwork,
+            color: C.orange,
+            onChanged: (v) => unawaited(vm.setAllowNetwork(v)),
+          ),
           SettingsHint(s.agentAllowNetworkDesc),
         ],
       ),
@@ -353,11 +482,7 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
             Padding(
               padding: const EdgeInsets.all(12),
               child: OutlinedButton.icon(
-                onPressed: () async {
-                  cfg.alwaysAllow.clear();
-                  await AgentService.instance.saveConfig();
-                  if (mounted) setState(() {});
-                },
+                onPressed: () => unawaited(vm.clearAlwaysAllow()),
                 icon: const Icon(Icons.delete_sweep_rounded, size: 16),
                 label: Text(s.agentAlwaysAllowClear),
                 style: OutlinedButton.styleFrom(
@@ -373,7 +498,11 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     ]);
   }
 
-  Widget _automationTab(S s) {
+  Widget _automationTab(
+    S s,
+    AgentSettingsViewModel vm,
+    AgentSettingsState st,
+  ) {
     return Column(children: [
       SettingsFold(
         title: s.agentAutoReply,
@@ -383,26 +512,26 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         open: true,
         onToggle: () {},
         children: [
-          SettingsSwitch(s.agentAutoReplyOn,
-              value: cfg.autoReply, color: C.cyan, onChanged: (v) async {
-            cfg.autoReply = v;
-            await AgentService.instance.saveConfig();
-            if (mounted) setState(() {});
-          }),
+          SettingsSwitch(
+            s.agentAutoReplyOn,
+            value: st.autoReply,
+            color: C.cyan,
+            onChanged: (v) => unawaited(vm.setAutoReply(v)),
+          ),
           SettingsHint(s.agentAutoReplyHint),
-          SettingsSwitch(s.agentReplyGroups,
-              value: cfg.replyGroups, color: C.cyan, onChanged: (v) async {
-            cfg.replyGroups = v;
-            await AgentService.instance.saveConfig();
-            if (mounted) setState(() {});
-          }),
+          SettingsSwitch(
+            s.agentReplyGroups,
+            value: st.replyGroups,
+            color: C.cyan,
+            onChanged: (v) => unawaited(vm.setReplyGroups(v)),
+          ),
           SettingsHint(s.agentReplyGroupsDesc),
-          SettingsInput(s.agentQuietHours, _quiet,
-              hint: '23:00-07:00',
-              onEditingComplete: () {
-                _collect();
-                setState(() {});
-              }),
+          SettingsInput(
+            s.agentQuietHours,
+            _quiet,
+            hint: '23:00-07:00',
+            onEditingComplete: () => unawaited(_collect()),
+          ),
           SettingsHint(s.agentQuietHoursDesc),
         ],
       ),
@@ -415,20 +544,14 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         open: true,
         onToggle: () {},
         children: [
-          if (_tasksOf(AgentTaskTrigger.timer).isEmpty)
+          if (st.timerTasks.isEmpty)
             SettingsHint(s.agentTasksEmpty)
           else
-            for (final t in _tasksOf(AgentTaskTrigger.timer))
+            for (final t in st.timerTasks)
               _TaskRow(
                 task: t,
-                onToggle: (v) async {
-                  await AgentService.instance.setTaskEnabled(t.id, v);
-                  if (mounted) setState(() {});
-                },
-                onDelete: () async {
-                  await AgentService.instance.removeTask(t.id);
-                  if (mounted) setState(() {});
-                },
+                onToggle: (v) => unawaited(vm.setTaskEnabled(t.id, v)),
+                onDelete: () => unawaited(vm.removeTask(t.id)),
               ),
           Padding(
             padding: const EdgeInsets.all(12),
@@ -459,20 +582,14 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         open: true,
         onToggle: () {},
         children: [
-          if (_tasksOf(AgentTaskTrigger.message).isEmpty)
+          if (st.messageTasks.isEmpty)
             SettingsHint(s.agentMessageTasksEmpty)
           else
-            for (final t in _tasksOf(AgentTaskTrigger.message))
+            for (final t in st.messageTasks)
               _TaskRow(
                 task: t,
-                onToggle: (v) async {
-                  await AgentService.instance.setTaskEnabled(t.id, v);
-                  if (mounted) setState(() {});
-                },
-                onDelete: () async {
-                  await AgentService.instance.removeTask(t.id);
-                  if (mounted) setState(() {});
-                },
+                onToggle: (v) => unawaited(vm.setTaskEnabled(t.id, v)),
+                onDelete: () => unawaited(vm.removeTask(t.id)),
               ),
           Padding(
             padding: const EdgeInsets.all(12),
@@ -497,12 +614,12 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
     ]);
   }
 
-  List<AgentTask> _tasksOf(AgentTaskTrigger t) =>
-      [for (final x in AgentService.instance.tasks) if (x.trigger == t) x];
-
-  Widget _memoryTab(S s) {
-    final svc = AgentService.instance;
-    final mem = svc.memories;
+  Widget _memoryTab(
+    S s,
+    AgentSettingsViewModel vm,
+    AgentSettingsState st,
+  ) {
+    final mem = st.memories;
     return Column(children: [
       SettingsFold(
         title: s.agentMemory,
@@ -512,12 +629,12 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         open: true,
         onToggle: () {},
         children: [
-          SettingsSwitch(s.agentMemoryOn,
-              value: cfg.memoryEnabled, color: C.purple, onChanged: (v) async {
-            cfg.memoryEnabled = v;
-            await svc.saveConfig();
-            if (mounted) setState(() {});
-          }),
+          SettingsSwitch(
+            s.agentMemoryOn,
+            value: st.memoryEnabled,
+            color: C.purple,
+            onChanged: (v) => unawaited(vm.setMemoryEnabled(v)),
+          ),
           if (mem.isEmpty)
             SettingsHint(s.agentMemoryEmpty)
           else
@@ -544,8 +661,7 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
                     ),
                   );
                   if (ok == true) {
-                    await svc.clearMemories();
-                    if (mounted) setState(() {});
+                    await vm.clearMemories();
                   }
                 },
                 icon: const Icon(Icons.delete_sweep_rounded, size: 16),
@@ -569,38 +685,34 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
         open: true,
         onToggle: () {},
         children: [
-          SettingsSwitch(s.agentCompressOn,
-              value: cfg.compressEnabled, color: C.blue, onChanged: (v) async {
-            cfg.compressEnabled = v;
-            await svc.saveConfig();
-            if (mounted) setState(() {});
-          }),
+          SettingsSwitch(
+            s.agentCompressOn,
+            value: st.compressEnabled,
+            color: C.blue,
+            onChanged: (v) => unawaited(vm.setCompressEnabled(v)),
+          ),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _compressing
+                  onPressed: st.compressing
                       ? null
                       : () async {
-                          if (!svc.config.ready) {
+                          if (!st.ready) {
                             _toast(s.agentNeedConfig, color: C.orange);
                             return;
                           }
-                          setState(() => _compressing = true);
-                          try {
-                            final did = await svc.compressNow();
-                            if (mounted) {
-                              _toast(did
-                                  ? s.agentCompressDone
-                                  : s.agentCompressNothing);
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              _toast(s.agentError('$e'), color: C.orange);
-                            }
-                          } finally {
-                            if (mounted) setState(() => _compressing = false);
+                          await vm.compressNowCommand.execute();
+                          if (!mounted) return;
+                          final res = vm.compressNowCommand.result;
+                          if (res is Ok<bool>) {
+                            _toast(res.value
+                                ? s.agentCompressDone
+                                : s.agentCompressNothing);
+                          } else if (res is Error<bool>) {
+                            _toast(s.agentError('${res.error}'),
+                                color: C.orange);
                           }
                         },
                   icon: const Icon(Icons.compress_rounded, size: 16),
@@ -689,27 +801,45 @@ class _AgentSettingsPageState extends State<AgentSettingsPage> {
       return;
     }
     final mins = int.tryParse(interval.text.trim()) ?? 0;
-    await AgentService.instance.addTask(
-      p,
-      trigger: trigger,
-      intervalMinutes: trigger == AgentTaskTrigger.message || mins < 0 ? 0 : mins,
-    );
+    await _vm.addTask(p, trigger: trigger, intervalMinutes: mins);
     prompt.dispose();
     interval.dispose();
-    if (mounted) setState(() {});
   }
 }
 
+class AgentOverlay extends StatelessWidget {
+  final AgentOverlayViewModel? viewModel;
 
-class AgentOverlay extends StatefulWidget {
-  const AgentOverlay({super.key});
+  const AgentOverlay({super.key, this.viewModel});
 
   @override
-  State<AgentOverlay> createState() => _AgentOverlayState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<AgentOverlayViewModel>.value(
+        value: vm,
+        child: const _AgentOverlayView(),
+      );
+    }
+    return ChangeNotifierProvider<AgentOverlayViewModel>(
+      create: (ctx) => AgentOverlayViewModel(
+        host: ctx.read<AgentHost>(),
+        service: _AgentServiceAdapter(),
+      ),
+      child: const _AgentOverlayView(),
+    );
+  }
 }
 
-class _AgentOverlayState extends State<AgentOverlay> {
-  late final AgentHost _host;
+class _AgentOverlayView extends StatefulWidget {
+  const _AgentOverlayView();
+
+  @override
+  State<_AgentOverlayView> createState() => _AgentOverlayViewState();
+}
+
+class _AgentOverlayViewState extends State<_AgentOverlayView> {
+  late final AgentOverlayViewModel _vm;
   bool _minimized = false;
   Offset _drag = Offset.zero;
 
@@ -720,15 +850,12 @@ class _AgentOverlayState extends State<AgentOverlay> {
 
   AgentToolCall? _pendingCall;
   Completer<AgentConfirmResult>? _pendingCompleter;
-
   bool _clearPending = false;
-
   final ScrollController _scroll = ScrollController();
-
   bool _scrollScheduled = false;
-
-  AgentService get svc => AgentService.instance;
-  AgentConfig get cfg => svc.config;
+  final TextEditingController _controller = TextEditingController();
+  String _lastStream = '';
+  int _lastMsgCount = 0;
 
   void _scrollToBottom({bool animate = false}) {
     if (_scrollScheduled) return;
@@ -749,19 +876,57 @@ class _AgentOverlayState extends State<AgentOverlay> {
   @override
   void initState() {
     super.initState();
-    _host = context.read<AgentHost>();
-    if (!svc.loaded) svc.load();
+    _vm = context.read<AgentOverlayViewModel>();
+    _vm.readPrompts = _readPrompts;
+    _vm.formatMessageTaskPrompt = _formatMessageTaskPrompt;
+    _vm.formatAutoReplyPrompt = _formatAutoReplyPrompt;
+    _vm.confirmTool = _confirm;
+    _vm.onAgentError = _showAgentError;
+    _lastStream = _vm.state.streamText;
+    _lastMsgCount = _vm.state.messages.length;
     _loadBubblePos();
-    _taskTimer = Timer.periodic(const Duration(seconds: 60), (_) => _runDueTasks());
-    _host.addNewMessageListener(_onIncoming);
-    svc.addListener(_onSvcChanged);
+    _vm.addListener(_onVmChanged);
     if (!_minimized) _scrollToBottom();
   }
 
-  Timer? _taskTimer;
+  AgentPromptStrings? _readPrompts() {
+    if (!mounted) return null;
+    final s = S.of(context);
+    return AgentPromptStrings(
+      needConfigText: s.agentNeedConfig,
+      formatError: (raw) => s.agentError(raw),
+      noFinalAnswerText: s.agentNoFinalAnswer,
+    );
+  }
 
-  void _onSvcChanged() {
-    _scrollToBottom(animate: svc.streamText.isEmpty);
+  String _formatMessageTaskPrompt(
+    int index,
+    String prompt,
+    String src,
+    String text,
+  ) =>
+      S.of(context).agentMessageTaskRunPrompt(index, prompt, src, text);
+
+  String _formatAutoReplyPrompt(String src, String text) =>
+      S.of(context).agentAutoReplyPrompt(src, text);
+
+  void _showAgentError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(message),
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: C.orange,
+    ));
+  }
+
+  void _onVmChanged() {
+    if (!mounted) return;
+    final st = _vm.state;
+    if (st.streamText != _lastStream || st.messages.length != _lastMsgCount) {
+      _lastStream = st.streamText;
+      _lastMsgCount = st.messages.length;
+      _scrollToBottom(animate: st.streamText.isEmpty);
+    }
   }
 
   Future<void> _loadBubblePos() async {
@@ -774,7 +939,9 @@ class _AgentOverlayState extends State<AgentOverlay> {
       final y = double.tryParse(s.substring(i + 1));
       if (x == null || y == null || !mounted) return;
       setState(() => _bubblePos = Offset(x, y));
-    } catch (_) {}
+    } catch (_) {
+      return;
+    }
   }
 
   void _saveBubblePos(Offset pos) {
@@ -782,7 +949,9 @@ class _AgentOverlayState extends State<AgentOverlay> {
       try {
         final p = await SharedPreferences.getInstance();
         await p.setString(_kBubblePos, '${pos.dx},${pos.dy}');
-      } catch (_) {}
+      } catch (_) {
+        return;
+      }
     }());
   }
 
@@ -807,139 +976,52 @@ class _AgentOverlayState extends State<AgentOverlay> {
 
   @override
   void dispose() {
-    svc.removeListener(_onSvcChanged);
+    _vm.removeListener(_onVmChanged);
+    if (_vm.readPrompts == _readPrompts) _vm.readPrompts = null;
+    if (_vm.formatMessageTaskPrompt == _formatMessageTaskPrompt) {
+      _vm.formatMessageTaskPrompt = null;
+    }
+    if (_vm.formatAutoReplyPrompt == _formatAutoReplyPrompt) {
+      _vm.formatAutoReplyPrompt = null;
+    }
+    if (_vm.confirmTool == _confirm) _vm.confirmTool = null;
+    if (_vm.onAgentError == _showAgentError) _vm.onAgentError = null;
     _scroll.dispose();
-    _taskTimer?.cancel();
-    _host.removeNewMessageListener(_onIncoming);
+    _controller.dispose();
     super.dispose();
-
-  }
-
-  Future<void> _runDueTasks() async {
-    if (!mounted || !cfg.enabled || svc.busy) return;
-    if (!svc.loaded) return;
-    final due = svc.dueTasks(DateTime.now());
-    for (final t in due) {
-      if (!mounted) return;
-      await svc.markTaskRun(t.id);
-      if (!mounted) return;
-      if (!cfg.ready) {
-        await svc.recordTaskRun(t.id, t.prompt, false, 'Agent not configured');
-        continue;
-      }
-      final s = S.of(context);
-      final reply = await _runChat(s, t.prompt, background: true);
-      if (!mounted) return;
-      await svc.recordTaskRun(
-        t.id,
-        t.prompt,
-        reply != null,
-        reply == null ? 'No reply (see chat)' : reply,
-      );
-    }
-  }
-
-  Future<void> _onIncoming(String src, String text, String? groupId) async {
-    final now = DateTime.now();
-    if (!svc.loaded) await svc.load();
-    if (!mounted) return;
-    if (!cfg.enabled) return;
-    if (text.trim().isEmpty || src == '系统') return;
-    if (groupId != null && !cfg.replyGroups) return;
-
-    if (cfg.ready && !svc.busy) {
-      final triggers = svc.messageTasks();
-      if (triggers.isNotEmpty) {
-        if (!mounted) return;
-        final s = S.of(context);
-        for (var i = 0; i < triggers.length; i++) {
-          if (!mounted || svc.busy) break;
-          final tr = triggers[i];
-          await svc.touchTaskRun(tr.id);
-          if (!mounted || svc.busy) break;
-          String? reply;
-          Object? err;
-          try {
-            reply = await _runChat(
-              s,
-              s.agentMessageTaskRunPrompt(i + 1, tr.prompt, src, text),
-              background: true,
-            );
-          } catch (e) {
-            err = e;
-          }
-          if (!mounted) return;
-          await svc.recordTaskRun(
-            tr.id,
-            tr.prompt,
-            err == null && reply != null,
-            err != null
-                ? 'Error: $err'
-                : 'Message from $src: ${reply ?? 'no reply'}',
-          );
-        }
-      }
-    }
-    if (!mounted) return;
-
-    if (!svc.canAutoReply(now)) return;
-    if (!cfg.allowSend) return;
-    if (!cfg.ready || svc.busy) return;
-    final key = (groupId ?? src).toUpperCase();
-    if (!svc.autoReplyAllowed(key, now)) return;
-    if (!mounted) return;
-
-    final s = S.of(context);
-    String target = src;
-    if (groupId != null) {
-      final g =
-          _host.chatGroups.where((g) => g.id == groupId).firstOrNull;
-      if (g == null) return;
-      target = g.groupCall;
-    }
-    final draft = await _runChat(
-      s,
-      s.agentAutoReplyPrompt(src, text),
-      background: true,
-    );
-    if (draft == null || draft.isEmpty || !mounted) return;
-    _host.sendMessage(target, draft);
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: svc,
-      builder: (context, _) {
-        if (!cfg.enabled) return const SizedBox.shrink();
-        if (_minimized) {
-          final pos = _bubblePos == null
-              ? null
-              : _clampBubble(_bubblePos!, MediaQuery.of(context).size);
-          return Stack(children: [
-            if (pos == null)
-              Positioned(right: 16, bottom: 96, child: _bubble())
-            else if (_bubbleDragging)
-              Positioned(left: pos.dx, top: pos.dy, child: _bubble())
-            else
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOut,
-                left: pos.dx,
-                top: pos.dy,
-                child: _bubble(),
-              ),
-          ]);
-        }
-        return Stack(children: [
-          Positioned(
-            right: 12,
-            bottom: _panelBottom(context),
-            child: Transform.translate(offset: _drag, child: _panel(context)),
+    final vm = context.watch<AgentOverlayViewModel>();
+    final st = vm.state;
+    if (!st.enabled) return const SizedBox.shrink();
+    if (_minimized) {
+      final pos = _bubblePos == null
+          ? null
+          : _clampBubble(_bubblePos!, MediaQuery.of(context).size);
+      return Stack(children: [
+        if (pos == null)
+          Positioned(right: 16, bottom: 96, child: _bubble(st))
+        else if (_bubbleDragging)
+          Positioned(left: pos.dx, top: pos.dy, child: _bubble(st))
+        else
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            left: pos.dx,
+            top: pos.dy,
+            child: _bubble(st),
           ),
-        ]);
-      },
-    );
+      ]);
+    }
+    return Stack(children: [
+      Positioned(
+        right: 12,
+        bottom: _panelBottom(context),
+        child: Transform.translate(offset: _drag, child: _panel(context, st)),
+      ),
+    ]);
   }
 
   double _panelBottom(BuildContext context) {
@@ -947,7 +1029,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
     return kb > 0 ? kb + 12 : 88.0;
   }
 
-  Widget _bubble() {
+  Widget _bubble(AgentOverlayState st) {
     return GestureDetector(
       onTap: () {
         if (_bubbleDragged) {
@@ -966,7 +1048,8 @@ class _AgentOverlayState extends State<AgentOverlay> {
       onPanUpdate: (d) {
         _bubbleDragged = true;
         final screen = MediaQuery.of(context).size;
-        setState(() => _bubblePos = _clampBubble(_bubblePos! + d.delta, screen));
+        setState(
+            () => _bubblePos = _clampBubble(_bubblePos! + d.delta, screen));
       },
       onPanEnd: (_) {
         setState(() => _bubbleDragging = false);
@@ -987,7 +1070,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
               child: Icon(Icons.smart_toy_rounded,
                   color: Colors.white, size: 24),
             ),
-            if (svc.busy)
+            if (st.busy)
               Positioned(
                 right: 6,
                 top: 6,
@@ -1006,12 +1089,13 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  Widget _panel(BuildContext context) {
+  Widget _panel(BuildContext context, AgentOverlayState st) {
     final mq = MediaQuery.of(context);
     final size = mq.size;
     final w = size.width < 480 ? size.width - 24 : 380.0;
     final kb = mq.viewInsets.bottom;
-    final maxH = (size.height - mq.viewPadding.top - kb - 24).clamp(240.0, 560.0);
+    final maxH =
+        (size.height - mq.viewPadding.top - kb - 24).clamp(240.0, 560.0);
     final h = (size.height * 0.62).clamp(320.0, maxH);
     final s = S.of(context);
     return GestureDetector(
@@ -1031,16 +1115,16 @@ class _AgentOverlayState extends State<AgentOverlay> {
               boxShadow: elev2(),
             ),
             child: Column(children: [
-              _header(s),
+              _header(s, st),
               Divider(height: 1, color: C.border),
-              if (!cfg.ready) _notReady(s),
-              Expanded(child: _messageList(s)),
-              if (svc.busy && _pendingCall == null && svc.streamText.isEmpty)
+              if (!st.ready) _notReady(s),
+              Expanded(child: _messageList(s, st)),
+              if (st.busy && _pendingCall == null && st.streamText.isEmpty)
                 _thinking(s),
               if (_clearPending) _clearBar(s),
               if (_pendingCall != null) _confirmBar(s, _pendingCall!),
               Divider(height: 1, color: C.border),
-              _input(s),
+              _input(s, st),
             ]),
           ),
         ),
@@ -1048,7 +1132,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  Widget _header(S s) {
+  Widget _header(S s, AgentOverlayState st) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
       child: Row(children: [
@@ -1068,16 +1152,16 @@ class _AgentOverlayState extends State<AgentOverlay> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis),
         ),
-        if (svc.currentTool != null || (svc.busy && svc.streamText.isEmpty))
-          _workBubble(s),
+        if (st.currentTool != null || (st.busy && st.streamText.isEmpty))
+          _workBubble(s, st),
         Badge(
-          isLabelVisible: svc.toolRuns.isNotEmpty,
-          label: Text('${svc.toolRuns.length}'),
+          isLabelVisible: st.toolRuns.isNotEmpty,
+          label: Text('${st.toolRuns.length}'),
           backgroundColor: C.purple,
           textColor: Colors.white,
           child: IconButton(
             tooltip: s.agentToolHistory,
-            onPressed: () => _openToolHistory(),
+            onPressed: _openToolHistory,
             icon: Icon(Icons.history_rounded, size: 18, color: C.grey),
             visualDensity: VisualDensity.compact,
           ),
@@ -1091,8 +1175,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
         IconButton(
           tooltip: s.agentOpenSettings,
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(
-                builder: (_) => const AgentSettingsPage()),
+            MaterialPageRoute(builder: (_) => const AgentSettingsPage()),
           ),
           icon: Icon(Icons.settings_rounded, size: 18, color: C.grey),
           visualDensity: VisualDensity.compact,
@@ -1112,8 +1195,8 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  Widget _workBubble(S s) {
-    final tool = svc.currentTool;
+  Widget _workBubble(S s, AgentOverlayState st) {
+    final tool = st.currentTool;
     final text =
         tool != null ? s.agentToolWorking(s.agentToolLabel(tool)) : s.agentThinking;
     return Tooltip(
@@ -1151,7 +1234,10 @@ class _AgentOverlayState extends State<AgentOverlay> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _ToolHistorySheet(),
+      builder: (_) => ChangeNotifierProvider<AgentOverlayViewModel>.value(
+        value: _vm,
+        child: const _ToolHistorySheet(),
+      ),
     );
   }
 
@@ -1171,8 +1257,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
         ),
         TextButton(
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(
-                builder: (_) => const AgentSettingsPage()),
+            MaterialPageRoute(builder: (_) => const AgentSettingsPage()),
           ),
           child: Text(s.agentOpenSettings,
               style: ts(11, c: C.orange, w: FontWeight.w700)),
@@ -1181,15 +1266,15 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  Widget _messageList(S s) {
-    final msgs = svc.messages
+  Widget _messageList(S s, AgentOverlayState st) {
+    final msgs = st.messages
         .where((m) => m.role == 'user' || m.role == 'assistant' || m.role == 'tool')
         .toList();
     final items = <Widget>[
       _welcomeBubble(s),
       for (final m in msgs) _bubbleFor(m, s),
     ];
-    if (svc.streamText.isNotEmpty) items.add(_streamBubble(s));
+    if (st.streamText.isNotEmpty) items.add(_streamBubble(st));
     if (items.isEmpty) return const SizedBox.shrink();
     return ListView(
       controller: _scroll,
@@ -1198,7 +1283,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
     );
   }
 
-  Widget _streamBubble(S s) => Align(
+  Widget _streamBubble(AgentOverlayState st) => Align(
         alignment: Alignment.centerLeft,
         child: Container(
           margin: const EdgeInsets.only(bottom: 10),
@@ -1208,7 +1293,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
             color: C.bgSoft,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: SelectionArea(child: MarkdownView('${svc.streamText}▌')),
+          child: SelectionArea(child: MarkdownView('${st.streamText}▌')),
         ),
       );
 
@@ -1283,14 +1368,15 @@ class _AgentOverlayState extends State<AgentOverlay> {
         ]),
       );
 
-  Widget _input(S s) {
+  Widget _input(S s, AgentOverlayState st) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(10, 8, 10, 8 + MediaQuery.of(context).viewPadding.bottom),
+      padding: EdgeInsets.fromLTRB(
+          10, 8, 10, 8 + MediaQuery.of(context).viewPadding.bottom),
       child: Row(children: [
         Expanded(
           child: TextField(
             controller: _controller,
-            enabled: !svc.busy,
+            enabled: !st.busy,
             minLines: 1,
             maxLines: 4,
             textInputAction: TextInputAction.send,
@@ -1323,13 +1409,13 @@ class _AgentOverlayState extends State<AgentOverlay> {
         SizedBox(
           width: 44,
           height: 44,
-          child: svc.busy
+          child: st.busy
               ? OutlinedButton(
                   onPressed: () {
                     if (_pendingCompleter != null) {
                       _resolveConfirm(AgentConfirmResult.deny);
                     }
-                    svc.cancel();
+                    _vm.cancel();
                   },
                   style: OutlinedButton.styleFrom(
                     padding: EdgeInsets.zero,
@@ -1353,8 +1439,6 @@ class _AgentOverlayState extends State<AgentOverlay> {
       ]),
     );
   }
-
-  final TextEditingController _controller = TextEditingController();
 
   Widget _clearBar(S s) {
     return Container(
@@ -1381,7 +1465,7 @@ class _AgentOverlayState extends State<AgentOverlay> {
                 visualDensity: VisualDensity.compact,
               ),
               onPressed: () {
-                svc.clearHistory();
+                _vm.clearHistory();
                 setState(() => _clearPending = false);
               },
               child: Text(s.agentClear,
@@ -1461,58 +1545,19 @@ class _AgentOverlayState extends State<AgentOverlay> {
     return completer.future;
   }
 
-  Future<AgentConfirmResult> _denyBackground(
-          String name, Map<String, dynamic> args) async =>
-      AgentConfirmResult.deny;
-
   Future<void> _send() async {
     final text = _controller.text;
     if (text.trim().isEmpty) return;
     final s = S.of(context);
     _controller.clear();
     setState(() {});
-    await _runChat(s, text, background: false);
-  }
-
-  Future<String?> _runChat(S s, String text, {required bool background}) async {
-    final before = svc.messages.length;
-    try {
-      await svc.send(
-        text,
-        tools: agentToolSchemas(
-          allowSend: cfg.allowSend,
-          allowNetwork: cfg.allowNetwork,
-        ),
-        execute: (name, args) => _host.executeTool(
-          name,
-          args,
-          allowedSend: cfg.allowSend,
-          allowedSettings: cfg.allowSettings,
-          allowedNetwork: cfg.allowNetwork,
-        ),
-        confirm: background ? _denyBackground : _confirm,
-        needsConfirm: agentNeedsConfirm,
-        needConfigText: s.agentNeedConfig,
-        formatError: (raw) => s.agentError(raw),
-        noFinalAnswerText: s.agentNoFinalAnswer,
-      );
-    } on AgentException catch (e) {
-      if (!background && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(e.message),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: C.orange,
-        ));
-      }
-      return null;
-    }
-    for (var i = svc.messages.length - 1; i >= before; i--) {
-      final m = svc.messages[i];
-      if (m.role == 'assistant' && m.content.trim().isNotEmpty) {
-        return m.content.trim();
-      }
-    }
-    return null;
+    await _vm.runChat(
+      text,
+      background: false,
+      needConfigText: s.agentNeedConfig,
+      formatError: (raw) => s.agentError(raw),
+      noFinalAnswerText: s.agentNoFinalAnswer,
+    );
   }
 }
 
@@ -1522,83 +1567,78 @@ class _ToolHistorySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final svc = AgentService.instance;
-    return ListenableBuilder(
-      listenable: svc,
-      builder: (context, _) {
-        final runs = svc.toolRuns;
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.7,
-          ),
-          decoration: BoxDecoration(
-            color: C.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(top: 10, bottom: 4),
-                  decoration: BoxDecoration(
-                    color: C.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-                  child: Row(children: [
-                    Icon(Icons.history_rounded, size: 18, color: C.purple),
-                    const SizedBox(width: 8),
-                    Text(s.agentToolHistory, style: ts(14, w: FontWeight.w700)),
-                    const SizedBox(width: 8),
-                    Text('${runs.length}', style: ts(12, c: C.grey)),
-                    const Spacer(),
-                    if (runs.isNotEmpty)
-                      IconButton(
-                        tooltip: s.agentClear,
-                        onPressed: () => svc.clearToolRuns(),
-                        icon: Icon(Icons.delete_outline_rounded,
-                            size: 18, color: C.grey),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    IconButton(
-                      tooltip: s.close,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(Icons.close_rounded, size: 18, color: C.grey),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ]),
-                ),
-                Divider(height: 1, color: C.border),
-                if (runs.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      s.agentToolHistoryEmpty,
-                      style: ts(12, c: C.grey, h: 1.5),
-                      textAlign: TextAlign.center,
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.all(12),
-                      itemCount: runs.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) => _toolRunRow(runs[i], s),
-                    ),
-                  ),
-              ],
+    final vm = context.watch<AgentOverlayViewModel>();
+    final runs = vm.state.toolRuns;
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.7,
+      ),
+      decoration: BoxDecoration(
+        color: C.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(top: 10, bottom: 4),
+              decoration: BoxDecoration(
+                color: C.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-        );
-      },
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+              child: Row(children: [
+                Icon(Icons.history_rounded, size: 18, color: C.purple),
+                const SizedBox(width: 8),
+                Text(s.agentToolHistory, style: ts(14, w: FontWeight.w700)),
+                const SizedBox(width: 8),
+                Text('${runs.length}', style: ts(12, c: C.grey)),
+                const Spacer(),
+                if (runs.isNotEmpty)
+                  IconButton(
+                    tooltip: s.agentClear,
+                    onPressed: vm.clearToolRuns,
+                    icon: Icon(Icons.delete_outline_rounded,
+                        size: 18, color: C.grey),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                IconButton(
+                  tooltip: s.close,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: Icon(Icons.close_rounded, size: 18, color: C.grey),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ]),
+            ),
+            Divider(height: 1, color: C.border),
+            if (runs.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  s.agentToolHistoryEmpty,
+                  style: ts(12, c: C.grey, h: 1.5),
+                  textAlign: TextAlign.center,
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.all(12),
+                  itemCount: runs.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) => _toolRunRow(runs[i], s),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 

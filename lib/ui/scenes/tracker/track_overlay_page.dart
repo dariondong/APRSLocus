@@ -1,28 +1,51 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
+import '../../../data/sources/track_log_store.dart';
 import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../domain/result.dart';
+import '../../../model/track_log.dart';
 import '../../../utils/coord.dart';
-import '../../../utils/map_math.dart';
-import '../../widgets/app_surface.dart';
 import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
 import '../map/tile_map.dart';
 import 'track_day_page.dart' show dayLabelText;
+import 'track_overlay_view_model.dart';
 
-import '../../widgets/common_widgets.dart';
-import '../../../model/track_log.dart';
-import '../../../data/sources/track_log_store.dart';
+class TrackOverlayPage extends StatelessWidget {
+  final TrackOverlayViewModel? viewModel;
 
-class TrackOverlayPage extends StatefulWidget {
-  const TrackOverlayPage({super.key});
+  const TrackOverlayPage({
+    super.key,
+    this.viewModel,
+  });
 
   @override
-  State<TrackOverlayPage> createState() => _TrackOverlayPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<TrackOverlayViewModel>.value(
+        value: vm,
+        child: const _TrackOverlayView(),
+      );
+    }
+    return ChangeNotifierProvider<TrackOverlayViewModel>(
+      create: (ctx) => TrackOverlayViewModel(
+        settings: ctx.read<MapSettingsRepository>(),
+        loadDays: TrackLogStore.instance.loadAll,
+        saveImage: backup_io.saveImageBytes,
+        shareImage: backup_io.shareImageBytes,
+      ),
+      child: const _TrackOverlayView(),
+    );
+  }
 }
 
 class _DayLine {
@@ -33,15 +56,20 @@ class _DayLine {
   const _DayLine(this.day, this.color, this.path);
 }
 
-class _TrackOverlayPageState extends State<TrackOverlayPage> {
+class _TrackOverlayView extends StatefulWidget {
+  const _TrackOverlayView();
+
+  @override
+  State<_TrackOverlayView> createState() => _TrackOverlayViewState();
+}
+
+class _TrackOverlayViewState extends State<_TrackOverlayView> {
   final GlobalKey _shotKey = GlobalKey();
 
-  late final MapSettingsRepository _settings;
-
   List<_DayLine> _lines = const [];
-  bool _loading = true;
-
-  final Set<String> _off = <String>{};
+  List<DayTrack>? _lastDays;
+  MapType? _lastTileType;
+  Set<String> _lastHidden = const <String>{};
 
   double _zoom = 11;
   Offset _pan = Offset.zero;
@@ -51,28 +79,8 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
   (double, double) _base = (0, 0);
   double _minX = 0, _maxX = 0, _minY = 0, _maxY = 0;
 
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _settings = context.read<MapSettingsRepository>();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final days = await TrackLogStore.instance.loadAll();
-    final list = days.where((d) => d.points.isNotEmpty).toList();
-    if (!mounted) return;
-    setState(() {
-      _lines = _buildLines(list);
-      _fitDone = false;
-      _loading = false;
-    });
-  }
-
-  MapType get _tileType {
-    final want = _settings.mapType;
+  MapType _tileTypeOf(TrackOverlayState state) {
+    final want = state.mapType;
     for (final t in MapType.values) {
       if (t.name == want) {
         if (t == MapType.vector || t == MapType.vector_positron) {
@@ -101,9 +109,24 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     return palette[i % palette.length];
   }
 
-  List<_DayLine> _buildLines(List<DayTrack> days) {
-    _isGcj = isGcjMapType(_tileType);
-    final proj = projectionFor(_tileType);
+  void _syncGeometry(TrackOverlayState state, MapType tileType) {
+    final daysChanged = !identical(_lastDays, state.days);
+    final tileChanged = _lastTileType != tileType;
+    if (daysChanged || tileChanged) {
+      _lastDays = state.days;
+      _lastTileType = tileType;
+      _lines = _buildLines(state.days, tileType);
+      _fitDone = false;
+    }
+    if (!setEquals(_lastHidden, state.hiddenDays)) {
+      _lastHidden = state.hiddenDays;
+      _fitDone = false;
+    }
+  }
+
+  List<_DayLine> _buildLines(List<DayTrack> days, MapType tileType) {
+    _isGcj = isGcjMapType(tileType);
+    final proj = projectionFor(tileType);
     final firstPt = days.isEmpty ? null : days.first.points.first;
     _base = firstPt == null ? (0, 0) : _tc(firstPt.lat, firstPt.lng);
     final basePx = proj.latLngToPx(_base.$1, _base.$2, 0);
@@ -138,14 +161,14 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     return lines;
   }
 
-  void _ensureFit(Size size) {
+  void _ensureFit(Size size, Set<String> hiddenDays) {
     if (_fitDone) return;
     _fitDone = true;
     if (_lines.isEmpty) return;
     var loX = _minX, hiX = _maxX, loY = _minY, hiY = _maxY;
     var any = false;
     for (final l in _lines) {
-      if (_off.contains(l.day.day)) continue;
+      if (hiddenDays.contains(l.day.day)) continue;
       final b = l.path.getBounds();
       if (b.isEmpty) continue;
       if (!any) {
@@ -172,21 +195,6 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     _pan = Offset(-(loX + hiX) / 2 * zs, -(loY + hiY) / 2 * zs);
   }
 
-  void _toggleDay(String day) {
-    setState(() {
-      if (!_off.remove(day)) _off.add(day);
-      _fitDone = false;
-    });
-  }
-
-  void _showAll() {
-    setState(() {
-      _off.clear();
-      _fitDone = false;
-    });
-  }
-
-
   Future<List<int>?> _capturePng() async {
     final obj = _shotKey.currentContext?.findRenderObject();
     if (obj is! RenderRepaintBoundary) return null;
@@ -196,34 +204,27 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
       img.dispose();
       if (data == null) return null;
       return data.buffer.asUint8List();
-    } catch (_) {
+    } on Object catch (error) {
+      debugPrint('TrackOverlayPage capturePng failed: $error');
       return null;
     }
   }
 
-  static String _stampName() {
-    final n = DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return 'APRSLocus-tracks-${n.year}${two(n.month)}${two(n.day)}'
-        '-${two(n.hour)}${two(n.minute)}.png';
-  }
-
-  Future<void> _export() async {
-    if (_busy) return;
-    setState(() => _busy = true);
+  Future<void> _export(TrackOverlayViewModel vm) async {
+    if (vm.state.busy) return;
     final s = S.of(context);
     final bytes = await _capturePng();
     if (!mounted) return;
     if (bytes == null) {
-      setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(s.historyOverlayExportFailed)),
       );
       return;
     }
-    final path = await backup_io.saveImageBytes(_stampName(), bytes);
+    await vm.exportCommand.execute(bytes);
     if (!mounted) return;
-    setState(() => _busy = false);
+    final res = vm.exportCommand.result;
+    final path = res is Ok<String?> ? res.value : null;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(path == null
           ? s.historyOverlayExportFailed
@@ -231,22 +232,21 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     ));
   }
 
-  Future<void> _share() async {
-    if (_busy) return;
-    setState(() => _busy = true);
+  Future<void> _share(TrackOverlayViewModel vm) async {
+    if (vm.state.busy) return;
     final s = S.of(context);
     final bytes = await _capturePng();
     if (!mounted) return;
     if (bytes == null) {
-      setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(s.historyOverlayExportFailed)),
       );
       return;
     }
-    final ok = await backup_io.shareImageBytes(_stampName(), bytes);
+    await vm.shareCommand.execute(bytes);
     if (!mounted) return;
-    setState(() => _busy = false);
+    final res = vm.shareCommand.result;
+    final ok = res is Ok<bool> && res.value;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(s.historyOverlayExportFailed)),
@@ -257,6 +257,12 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final vm = context.read<TrackOverlayViewModel>();
+    final state = context.watch<TrackOverlayViewModel>().state;
+    final tileType = _tileTypeOf(state);
+    if (!state.loading) {
+      _syncGeometry(state, tileType);
+    }
     final zscale = math.pow(2.0, _zoom).toDouble();
     return Scaffold(
       backgroundColor: C.pageFill,
@@ -294,23 +300,23 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
             if (backup_io.shareImageSupported)
               IconButton(
                 tooltip: s.historyOverlayShare,
-                onPressed: _busy ? null : _share,
+                onPressed: state.busy ? null : () => _share(vm),
                 icon: Icon(Icons.ios_share_rounded, color: C.blue),
               ),
             IconButton(
               tooltip: s.historyOverlayExport,
-              onPressed: _busy ? null : _export,
+              onPressed: state.busy ? null : () => _export(vm),
               icon: Icon(Icons.image_outlined, color: C.green),
             ),
           ],
         ),
         overWallpaper: false,
       ),
-      body: _loading
+      body: state.loading
           ? const Center(child: CircularProgressIndicator())
           : LayoutBuilder(builder: (context, cons) {
               final size = Size(cons.maxWidth, cons.maxHeight);
-              _ensureFit(size);
+              _ensureFit(size, state.hiddenDays);
               if (_lines.isEmpty) return _emptyCard();
               return RepaintBoundary(
                 key: _shotKey,
@@ -336,9 +342,9 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
                                 _pan = p;
                               }),
                               onTap: (_) {},
-                              mapType: _tileType,
-                              cacheEnabled: _settings.tileCacheOn,
-                              offlineOnly: _settings.offlineOnly,
+                              mapType: tileType,
+                              cacheEnabled: state.tileCacheOn,
+                              offlineOnly: state.offlineOnly,
                             ),
                           ),
                           Positioned.fill(
@@ -346,11 +352,11 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
                               child: CustomPaint(
                                 painter: _OverlayPainter(
                                   lines: _lines,
-                                  off: _off,
+                                  off: state.hiddenDays,
                                   zscale: zscale,
                                   origin: Offset(msize.width / 2 + _pan.dx,
                                       msize.height / 2 + _pan.dy),
-                                  rev: _off.length,
+                                  rev: state.hiddenDays.length,
                                 ),
                               ),
                             ),
@@ -358,7 +364,7 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
                         ]);
                       }),
                     ),
-                    _legend(s),
+                    _legend(s, vm, state),
                   ],
                 ),
               );
@@ -388,12 +394,7 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     );
   }
 
-  Widget _legend(S s) {
-    final shown = _lines.where((l) => !_off.contains(l.day.day)).toList();
-    var km = 0.0;
-    for (final l in shown) {
-      km += l.day.distanceKm;
-    }
+  Widget _legend(S s, TrackOverlayViewModel vm, TrackOverlayState state) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
@@ -412,15 +413,18 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
               Expanded(
                 child: Text(
                   s.historyOverlaySummary(
-                      '${shown.length}', '${_lines.length}', fmtKm(km)),
+                    '${state.visibleDayCount}',
+                    '${_lines.length}',
+                    fmtKm(state.visibleDistanceKm),
+                  ),
                   style: ts(11, c: C.slate, w: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (_off.isNotEmpty)
+              if (state.hasHiddenDays)
                 GestureDetector(
-                  onTap: _showAll,
+                  onTap: vm.showAllDays,
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -441,7 +445,9 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
               child: Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: [for (final l in _lines) _dayChip(l)],
+                children: [
+                  for (final l in _lines) _dayChip(vm, state, l),
+                ],
               ),
             ),
           ),
@@ -450,14 +456,18 @@ class _TrackOverlayPageState extends State<TrackOverlayPage> {
     );
   }
 
-  Widget _dayChip(_DayLine l) {
-    final on = !_off.contains(l.day.day);
+  Widget _dayChip(
+    TrackOverlayViewModel vm,
+    TrackOverlayState state,
+    _DayLine l,
+  ) {
+    final on = state.isDayVisible(l.day.day);
     final full = dayLabelText(context, l.day.day);
     final oneYear = _lines.isNotEmpty &&
         _lines.first.day.day.substring(0, 4) == l.day.day.substring(0, 4);
     final label = oneYear && full.length >= 10 ? full.substring(5) : full;
     return GestureDetector(
-      onTap: () => _toggleDay(l.day.day),
+      onTap: () => vm.toggleDay(l.day.day),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(

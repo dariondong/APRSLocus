@@ -1,51 +1,63 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
-import '../../../data/devices/box_link.dart';
-import '../../../model/device/box_config.dart';
-import '../../../data/radio/tnc/tnc_link.dart';
-import '../../widgets/settings_widgets.dart';
 import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/tnc/tnc_base.dart';
 import '../../../domain/repositories/box_device_repository.dart';
+import '../../../model/device/box_config.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'box_device_view_model.dart';
 
-class BoxDevicePage extends StatefulWidget {
-  const BoxDevicePage({super.key});
+class BoxDevicePage extends StatelessWidget {
+  const BoxDevicePage({super.key, this.viewModel});
+
+  final BoxDeviceViewModel? viewModel;
 
   @override
-  State<BoxDevicePage> createState() => _BoxDevicePageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<BoxDeviceViewModel>.value(
+        value: vm,
+        child: const _BoxDeviceView(),
+      );
+    }
+    return ChangeNotifierProvider<BoxDeviceViewModel>(
+      create: (ctx) => BoxDeviceViewModel(
+        repo: ctx.read<BoxDeviceRepository>(),
+      ),
+      child: const _BoxDeviceView(),
+    );
+  }
 }
 
-class _BoxDevicePageState extends State<BoxDevicePage> {
-  bool _scanning = false;
-  bool _supported = true;
-  bool _busy = false;
-  late final TextEditingController _baud;
+class _BoxDeviceView extends StatefulWidget {
+  const _BoxDeviceView();
 
-  late final BoxDeviceRepository st;
-  BoxLink get link => st.box;
+  @override
+  State<_BoxDeviceView> createState() => _BoxDeviceViewState();
+}
+
+class _BoxDeviceViewState extends State<_BoxDeviceView> {
+  late final TextEditingController _baud;
+  late final BoxDeviceViewModel _vm;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<BoxDeviceRepository>();
-    _baud = TextEditingController(text: '${link.config.baud}');
-    unawaited(_probe());
+    _vm = context.read<BoxDeviceViewModel>();
+    _baud = TextEditingController(text: '${_vm.state.baud}');
   }
 
   @override
   void dispose() {
     _baud.dispose();
     super.dispose();
-  }
-
-  Future<void> _probe() async {
-    final ok = await link.supported();
-    if (mounted) setState(() => _supported = ok);
   }
 
   void _toast(String msg, {Color? color}) {
@@ -61,62 +73,38 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
   }
 
   Future<void> _scan() async {
-    final S s = S.of(context);
-    setState(() => _scanning = true);
-    if (!await link.requestPermissions()) {
-      if (mounted) {
-        setState(() => _scanning = false);
-        _toast(s.tncNeedPermission, color: C.red);
-      }
-      return;
+    final s = S.of(context);
+    final res = await _vm.scan();
+    if (!mounted) return;
+    if (res == BoxScanResult.permissionDenied) {
+      _toast(s.tncNeedPermission, color: C.red);
     }
-    await link.scan();
-    if (mounted) setState(() => _scanning = false);
   }
 
   Future<void> _toggleLink() async {
-    final S s = S.of(context);
-    setState(() => _busy = true);
-    if (link.connected) {
-      link.config.enabled = false;
-      await link.persistConfig();
-      await link.disconnect();
-      st.adoptBoxLink(false);
-    } else {
-      if (link.device == null) {
-        setState(() => _busy = false);
+    final s = S.of(context);
+    final res = await _vm.toggleLink();
+    if (!mounted) return;
+    switch (res.outcome) {
+      case BoxToggleOutcome.notBound:
         _toast(s.tncNotBound, color: C.orange);
-        return;
-      }
-      if (!await link.requestPermissions()) {
-        setState(() => _busy = false);
+      case BoxToggleOutcome.permissionDenied:
         _toast(s.tncNeedPermission, color: C.red);
-        return;
-      }
-      final conflict = await st.guardDeviceConnect(DeviceSources.box);
-      if (conflict != null) {
-        setState(() => _busy = false);
+      case BoxToggleOutcome.conflict:
         _toast(s.deviceConflictTitle, color: C.red);
-        return;
-      }
-      final ok = await link.connect();
-      link.config.enabled = ok;
-      await link.persistConfig();
-      st.adoptBoxLink(ok);
-      if (!ok) {
-        if (link.status == BoxStatus.openFailed) {
-          _toast(s.tncOpenFailedHint, color: C.red);
-        } else {
-          _toast('${s.connectFailedCheckConfig} ${link.lastDetail}',
-              color: C.red);
-        }
-      }
+      case BoxToggleOutcome.openFailed:
+        _toast(s.tncOpenFailedHint, color: C.red);
+      case BoxToggleOutcome.failed:
+        _toast('${s.connectFailedCheckConfig} ${res.detail}', color: C.red);
+      case BoxToggleOutcome.disconnected:
+      case BoxToggleOutcome.connected:
+      case BoxToggleOutcome.ignored:
+        break;
     }
-    if (mounted) setState(() => _busy = false);
   }
 
-  String _statusText(S s) {
-    switch (link.status) {
+  String _statusText(S s, BoxDeviceState st) {
+    switch (st.status) {
       case BoxStatus.connected:
         return s.connected;
       case BoxStatus.connecting:
@@ -136,59 +124,37 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     }
   }
 
-  String? _linkModeName(String? v) {
-    switch (v) {
-      case '0':
-        return 'wifi';
-      case '1':
-        return 'bt';
-      case '2':
-        return 'both';
-      default:
-        return null;
-    }
-  }
-
-  bool get _passIsRxOnly => (link.cfg['pass'] ?? '') == '-1';
-
-  bool get _btWontWork {
-    final m = _linkModeName(link.cfg['link']);
-    return link.device != null && link.device!.isBluetooth && m == 'wifi';
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) => SettingsPageShell(
-        guideId: 'device',
-        title: s.boxDeviceTitle,
-        subtitle: s.boxDeviceDesc,
-        icon: Icons.developer_board_rounded,
-        color: C.indigo,
-        body: Column(children: [
-          _bindCard(s),
-          const SizedBox(height: 16),
-          _statCard(s),
-          const SizedBox(height: 16),
-          _cfgCard(s),
-          const SizedBox(height: 16),
-          _pushCard(s),
-          const SizedBox(height: 16),
-          _feedCard(s),
-          const SizedBox(height: 16),
-          _actCard(s),
-          const SizedBox(height: 16),
-          _evtCard(s),
-          const SizedBox(height: 24),
-        ]),
-      ),
+    final st = context.watch<BoxDeviceViewModel>().state;
+    return SettingsPageShell(
+      guideId: 'device',
+      title: s.boxDeviceTitle,
+      subtitle: s.boxDeviceDesc,
+      icon: Icons.developer_board_rounded,
+      color: C.indigo,
+      body: Column(children: [
+        _bindCard(s, st),
+        const SizedBox(height: 16),
+        _statCard(s, st),
+        const SizedBox(height: 16),
+        _cfgCard(s, st),
+        const SizedBox(height: 16),
+        _pushCard(s, st),
+        const SizedBox(height: 16),
+        _feedCard(s, st),
+        const SizedBox(height: 16),
+        _actCard(s, st),
+        const SizedBox(height: 16),
+        _evtCard(s, st),
+        const SizedBox(height: 24),
+      ]),
     );
   }
 
-
-  Widget _bindCard(S s) {
+  Widget _bindCard(S s, BoxDeviceState st) {
+    final device = st.device;
     return SettingsSectionCard(
       title: s.boxBindTitle,
       subtitle: s.boxDeviceDesc,
@@ -196,29 +162,29 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
       color: C.indigo,
       children: [
         SettingsHint(s.boxModeTip, color: C.indigo),
-        if (_btWontWork) SettingsHint(s.boxBtLinkWarn, color: C.orange),
+        if (st.btWontWork) SettingsHint(s.boxBtLinkWarn, color: C.orange),
         SettingsRow2(
           s.tncBoundDevice,
-          link.device?.label ?? s.tncNotBound,
-          valueColor: link.device == null ? C.grey : C.ink,
+          device?.label ?? s.tncNotBound,
+          valueColor: device == null ? C.grey : C.ink,
         ),
         SettingsRow2(
           s.connection,
-          link.connected
-              ? '${_statusText(s)} · ${link.txCount}/${link.rxLines}'
-              : _statusText(s),
-          valueColor: link.connected
+          st.connected
+              ? '${_statusText(s, st)} · ${st.txCount}/${st.rxLines}'
+              : _statusText(s, st),
+          valueColor: st.connected
               ? C.green
-              : (link.connecting ? C.blue : C.slate),
+              : (st.connecting ? C.blue : C.slate),
         ),
-        if (!_supported) SettingsHint(s.boxLinkUnsupported, color: C.orange),
+        if (!st.supported) SettingsHint(s.boxLinkUnsupported, color: C.orange),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: _scanning || !_supported ? null : _scan,
-                icon: _scanning
+                onPressed: st.scanning || !st.supported ? null : _scan,
+                icon: st.scanning
                     ? const SizedBox(
                         width: 14,
                         height: 14,
@@ -236,24 +202,23 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.icon(
-                onPressed: _busy || !_supported ? null : _toggleLink,
+                onPressed: st.busy || !st.supported ? null : _toggleLink,
                 icon: Icon(
-                  link.connected
+                  st.connected
                       ? Icons.link_off_rounded
                       : Icons.link_rounded,
                   size: 16,
                 ),
-                label: Text(
-                    link.connected ? s.disconnect : s.boxConnectAction),
+                label: Text(st.connected ? s.disconnect : s.boxConnectAction),
                 style: FilledButton.styleFrom(
-                  backgroundColor: link.connected ? C.red : C.indigo,
+                  backgroundColor: st.connected ? C.red : C.indigo,
                   textStyle: ts(12, c: Colors.white, w: FontWeight.w600),
                 ),
               ),
             ),
           ]),
         ),
-        if (link.device?.needsBaud == true)
+        if (device?.needsBaud == true)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
             child: Row(children: [
@@ -269,57 +234,49 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
                     isDense: true,
                     border: InputBorder.none,
                   ),
-                  onSubmitted: (v) async {
+                  onSubmitted: (v) {
                     final n = int.tryParse(v.trim());
                     if (n == null || n <= 0) return;
-                    link.config.baud = n;
-                    await link.persistConfig();
-                    if (mounted) setState(() {});
+                    unawaited(_vm.setBaud(n));
                   },
                 ),
               ),
             ]),
           ),
-        if (link.device != null)
+        if (device != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
             child: Row(children: [
               TextButton.icon(
-                onPressed: () async {
-                  link.bind(null);
-                  setState(() {});
-                },
+                onPressed: () => _vm.bindDevice(null),
                 icon: const Icon(Icons.delete_outline_rounded, size: 15),
                 label: Text(s.tncUnbind, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.grey),
               ),
               const Spacer(),
               TextButton.icon(
-                onPressed: () async {
-                  setState(() => _busy = true);
-                  await link.restart();
-                  st.reloadUi();
-                  if (mounted) setState(() => _busy = false);
-                },
+                onPressed: () => unawaited(_vm.restart()),
                 icon: const Icon(Icons.restart_alt_rounded, size: 15),
                 label: Text(s.tncRestart, style: ts(12)),
                 style: TextButton.styleFrom(foregroundColor: C.orange),
               ),
             ]),
           ),
-        if (link.devices.isNotEmpty) ...[
+        if (st.devices.isNotEmpty) ...[
           Divider(height: 1, color: C.border),
-          for (final d in link.devices) _deviceTile(d),
-        ] else if (!_scanning)
-          SettingsHint(s.boxNoDevicePaired, icon: Icons.bluetooth_disabled_rounded),
+          for (final d in st.devices) _deviceTile(s, st, d),
+        ] else if (!st.scanning)
+          SettingsHint(
+            s.boxNoDevicePaired,
+            icon: Icons.bluetooth_disabled_rounded,
+          ),
       ],
     );
   }
 
-  Widget _deviceTile(TncDevice d) {
-    final s = S.of(context);
-    final selected = link.device?.id == d.id;
-    final owner = st.deviceBoundBy(d.id);
+  Widget _deviceTile(S s, BoxDeviceState st, TncDevice d) {
+    final selected = st.device?.id == d.id;
+    final owner = st.boundOwnerOf(d.id);
     final usedByOther = !selected && owner != null && owner != DeviceSources.box;
     final ownerName = switch (owner) {
       DeviceSources.tnc => 'TNC',
@@ -328,12 +285,7 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
       _ => '',
     };
     return InkWell(
-      onTap: usedByOther
-          ? null
-          : () async {
-              link.bind(d);
-              if (mounted) setState(() {});
-            },
+      onTap: usedByOther ? null : () => _vm.bindDevice(d),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
@@ -353,12 +305,16 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(d.label,
-                    style: ts(12,
-                        w: selected ? FontWeight.w700 : FontWeight.w500,
-                        c: usedByOther ? C.grey : null),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  d.label,
+                  style: ts(
+                    12,
+                    w: selected ? FontWeight.w700 : FontWeight.w500,
+                    c: usedByOther ? C.grey : null,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 if (usedByOther)
                   Text('${s.deviceInUseByTnc} · $ownerName',
                       style: ts(10, c: C.orange)),
@@ -372,23 +328,20 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-
-  Widget _statCard(S s) {
-    final cfg = link.cfg;
+  Widget _statCard(S s, BoxDeviceState st) {
+    final cfg = st.cfg;
     final call = (cfg['call'] ?? '').trim();
     final ssid = (cfg['ssid'] ?? '').trim();
     final full = call.isEmpty
         ? '—'
         : (ssid.isEmpty || ssid == '0' ? call : '$call-$ssid');
-    final mode = _linkModeName(cfg['link']);
+    final mode = st.linkModeName;
     final host = cfg['host'] ?? '';
     final port = cfg['port'] ?? '';
     final bsec = cfg['bsec'] ?? '';
     return SettingsSectionCard(
       title: s.boxStatTitle,
-      subtitle: link.cfgAt == null
-          ? s.boxCfgEmpty
-          : s.boxCfgRead,
+      subtitle: st.cfgAt == null ? s.boxCfgEmpty : s.boxCfgRead,
       icon: Icons.insights_rounded,
       color: C.cyan,
       children: [
@@ -399,16 +352,12 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         ),
         SettingsRow2(
           s.boxStatLinkMode,
-          mode == null
-              ? '—'
-              : (mode == 'wifi' ? 'wifi + APRS-IS' : mode),
+          mode == null ? '—' : (mode == 'wifi' ? 'wifi + APRS-IS' : mode),
           valueColor: mode == null ? C.grey : C.green,
         ),
         SettingsRow2(
           s.boxStatBeacon,
-          bsec.isEmpty || bsec == '0'
-              ? '—'
-              : '$bsec s',
+          bsec.isEmpty || bsec == '0' ? '—' : '$bsec s',
           valueColor: C.ink,
         ),
         SettingsRow2(
@@ -425,26 +374,21 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         ),
         SettingsRow2(
           s.boxStatEvents,
-          'TX ${link.txCount} · BEACON ${link.beaconCount} · '
-              'RXMSG ${link.rxMsgCount} · ACK ${link.ackCount}'
-              '${link.errCount > 0 ? ' · ERR ${link.errCount}' : ''}',
-          valueColor: link.errCount > 0 ? C.orange : C.slate,
+          'TX ${st.txCount} · BEACON ${st.beaconCount} · '
+              'RXMSG ${st.rxMsgCount} · ACK ${st.ackCount}'
+              '${st.errCount > 0 ? ' · ERR ${st.errCount}' : ''}',
+          valueColor: st.errCount > 0 ? C.orange : C.slate,
         ),
         SettingsRow2(
           s.boxLastEvent,
-          link.lastEvent.isEmpty ? s.boxNoEventYet : link.lastEvent,
-          valueColor: link.lastEvent.isEmpty ? C.grey : C.ink,
+          st.lastEvent.isEmpty ? s.boxNoEventYet : st.lastEvent,
+          valueColor: st.lastEvent.isEmpty ? C.grey : C.ink,
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
           child: Row(children: [
             TextButton.icon(
-              onPressed: link.connected
-                  ? () {
-                      link.readCfg();
-                      setState(() {});
-                    }
-                  : null,
+              onPressed: st.connected ? _vm.readCfg : null,
               icon: const Icon(Icons.download_rounded, size: 15),
               label: Text(s.boxCfgRead, style: ts(12)),
               style: TextButton.styleFrom(foregroundColor: C.cyan),
@@ -455,9 +399,8 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-
-  Widget _cfgCard(S s) {
-    final keys = link.cfg.keys.toList();
+  Widget _cfgCard(S s, BoxDeviceState st) {
+    final keys = st.cfg.keys.toList();
     return SettingsSectionCard(
       title: s.boxCfgTitle,
       subtitle: s.boxCfgSubtitle,
@@ -465,29 +408,31 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
       color: C.indigo,
       children: [
         SettingsHint(s.boxCfgRebootHint, color: C.orange),
-        if (link.cfg.isNotEmpty && _passIsRxOnly)
+        if (st.cfg.isNotEmpty && st.passIsRxOnly)
           SettingsHint(s.boxPassHint, color: C.orange),
         if (keys.isEmpty)
           SettingsHint(s.boxCfgEmpty)
         else
           for (final k in keys)
             InkWell(
-              onTap: link.connected ? () => unawaited(_editValue(k)) : null,
+              onTap: st.connected ? () => unawaited(_editValue(st, k)) : null,
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                 decoration: BoxDecoration(
-                  border: Border(
-                      bottom: BorderSide(color: C.border, width: 0.4)),
+                  border:
+                      Border(bottom: BorderSide(color: C.border, width: 0.4)),
                 ),
                 child: Row(children: [
-                  Text(k,
-                      style: ts(12, w: FontWeight.w600, c: C.slate)
-                          .copyWith(fontFamily: 'monospace')),
+                  Text(
+                    k,
+                    style: ts(12, w: FontWeight.w600, c: C.slate)
+                        .copyWith(fontFamily: 'monospace'),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      link.cfg[k] ?? '',
+                      st.cfg[k] ?? '',
                       textAlign: TextAlign.right,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -495,8 +440,11 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Icon(Icons.edit_rounded,
-                      size: 13, color: link.connected ? C.indigo : C.greyLight),
+                  Icon(
+                    Icons.edit_rounded,
+                    size: 13,
+                    color: st.connected ? C.indigo : C.greyLight,
+                  ),
                 ]),
               ),
             ),
@@ -504,15 +452,18 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
-  Future<void> _editValue(String key) async {
+  Future<void> _editValue(BoxDeviceState st, String key) async {
     final s = S.of(context);
-    final cur = link.cfg[key] ?? '';
+    final cur = st.cfg[key] ?? '';
     final masked = cur == kBoxMaskedValue;
     final ctl = TextEditingController(text: masked ? '' : cur);
     final v = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${s.boxCfgEditTitle} · $key', style: ts(15, w: FontWeight.w700)),
+        title: Text(
+          '${s.boxCfgEditTitle} · $key',
+          style: ts(15, w: FontWeight.w700),
+        ),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
             controller: ctl,
@@ -544,23 +495,20 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
       ),
     );
     ctl.dispose();
-    if (v == null) return;
+    if (!mounted || v == null) return;
     if (masked && v.isEmpty) {
       _toast(s.boxCfgNoChange, color: C.grey);
       return;
     }
-    if (link.setCfg(key, v)) {
+    if (_vm.setCfg(key, v)) {
       _toast('${s.boxCfgSent} · $key=$v', color: C.green);
-      await Future<void>.delayed(const Duration(milliseconds: 400));
-      link.readCfg();
-      if (mounted) setState(() {});
+      await _vm.refreshCfgDelayed();
     } else {
       _toast(s.disconnected, color: C.orange);
     }
   }
 
-
-  Widget _pushCard(S s) {
+  Widget _pushCard(S s, BoxDeviceState st) {
     return SettingsSectionCard(
       title: s.boxPushTitle,
       subtitle: s.boxPushHint,
@@ -569,20 +517,15 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
       children: [
         SettingsSwitch(
           s.boxPushStatus,
-          value: link.config.pushStatus,
+          value: st.pushStatus,
           color: C.cyan,
-          onChanged: (v) async {
-            link.config.pushStatus = v;
-            await link.persistConfig();
-            if (mounted) setState(() {});
-          },
+          onChanged: (v) => unawaited(_vm.setPushStatus(v)),
         ),
       ],
     );
   }
 
-
-  Widget _feedCard(S s) {
+  Widget _feedCard(S s, BoxDeviceState st) {
     return SettingsSectionCard(
       title: s.boxFeedTitle,
       subtitle: s.boxFeedSubtitle,
@@ -591,24 +534,22 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
       children: [
         SettingsSwitch(
           s.boxFeedAuto,
-          value: link.config.feedPos,
+          value: st.feedPosEnabled,
           color: C.green,
-          onChanged: (v) async {
-            link.config.feedPos = v;
-            await link.persistConfig();
-            if (mounted) setState(() {});
-          },
+          onChanged: (v) => unawaited(_vm.setFeedPos(v)),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
           child: Row(children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: link.connected && st.myPositionReportable
+                onPressed: st.connected && st.myPositionReportable
                     ? () {
-                        final ok = _feedNow();
-                        _toast(ok ? s.boxCfgSent : s.disconnected,
-                            color: ok ? C.green : C.orange);
+                        final ok = _vm.feedNow();
+                        _toast(
+                          ok ? s.boxCfgSent : s.disconnected,
+                          color: ok ? C.green : C.orange,
+                        );
                       }
                     : null,
                 icon: const Icon(Icons.send_rounded, size: 15),
@@ -623,9 +564,9 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
             const SizedBox(width: 10),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: link.connected
+                onPressed: st.connected
                     ? () {
-                        link.clearPos();
+                        _vm.clearPos();
                         _toast(s.boxFeedStop, color: C.orange);
                       }
                     : null,
@@ -640,29 +581,22 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
             ),
           ]),
         ),
-        if (!st.myPositionReportable) SettingsHint(s.boxFeedNoFix, color: C.orange),
+        if (!st.myPositionReportable)
+          SettingsHint(s.boxFeedNoFix, color: C.orange),
       ],
     );
   }
 
-  bool _feedNow() {
-    if (!st.myPositionReportable) return false;
-    return link.feedPos(
-      lat: st.myLat!,
-      lon: st.myLng!,
-      altM: st.myAlt,
-      speedMps: (st.mySpeed ?? 0) / 3.6,
-      courseDeg: st.myCourse,
-    );
-  }
-
-
-  Widget _actCard(S s) {
-    final on = link.connected;
-    Widget btn(IconData icon, String label, Future<void> Function() fn,
-        Color color) {
+  Widget _actCard(S s, BoxDeviceState st) {
+    final on = st.connected;
+    Widget btn(
+      IconData icon,
+      String label,
+      VoidCallback fn,
+      Color color,
+    ) {
       return OutlinedButton.icon(
-        onPressed: on ? () => unawaited(fn()) : null,
+        onPressed: on ? fn : null,
         icon: Icon(icon, size: 15),
         label: Text(label),
         style: OutlinedButton.styleFrom(
@@ -681,33 +615,30 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           child: Wrap(spacing: 8, runSpacing: 8, children: [
-            btn(Icons.cell_tower_rounded, s.boxActBeacon, () async {
-              link.beacon();
-            }, C.orange),
-            btn(Icons.info_outline_rounded, s.boxActStatus, () async {
-              link.sendStatusPacket();
-            }, C.orange),
-            btn(Icons.wifi_rounded, s.boxActNet, () async {
-              link.reconnectNet();
-            }, C.cyan),
-            btn(Icons.cleaning_services_rounded, s.boxActClear, () async {
-              link.clearStations();
-            }, C.grey),
-            btn(Icons.rule_rounded, s.boxActTest, () async {
-              link.selfTest();
-            }, C.green),
-            btn(Icons.restart_alt_rounded, s.boxActReboot, () async {
-              link.rebootBox();
-            }, C.red),
+            btn(Icons.cell_tower_rounded, s.boxActBeacon, _vm.beacon, C.orange),
+            btn(
+              Icons.info_outline_rounded,
+              s.boxActStatus,
+              _vm.sendStatusPacket,
+              C.orange,
+            ),
+            btn(Icons.wifi_rounded, s.boxActNet, _vm.reconnectNet, C.cyan),
+            btn(
+              Icons.cleaning_services_rounded,
+              s.boxActClear,
+              _vm.clearStations,
+              C.grey,
+            ),
+            btn(Icons.rule_rounded, s.boxActTest, _vm.selfTest, C.green),
+            btn(Icons.restart_alt_rounded, s.boxActReboot, _vm.rebootBox, C.red),
           ]),
         ),
       ],
     );
   }
 
-
-  Widget _evtCard(S s) {
-    final logs = link.logs;
+  Widget _evtCard(S s, BoxDeviceState st) {
+    final logs = st.logs;
     return SettingsSectionCard(
       title: s.boxEvtTitle,
       subtitle: s.boxDeviceDesc,

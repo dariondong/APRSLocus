@@ -2,22 +2,47 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../widgets/app_surface.dart';
 import '../../../domain/repositories/subscription_repository.dart';
-
-import '../../theme/theme.dart';
-import '../../widgets/common_widgets.dart';
 import '../../../model/subscriptions.dart';
+import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import 'subscriptions_view_model.dart';
 
-class SubscriptionsPage extends StatefulWidget {
-  const SubscriptionsPage({super.key});
+class SubscriptionsPage extends StatelessWidget {
+  final SubscriptionsViewModel? viewModel;
+
+  const SubscriptionsPage({
+    super.key,
+    this.viewModel,
+  });
 
   @override
-  State<SubscriptionsPage> createState() => _SubscriptionsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<SubscriptionsViewModel>.value(
+        value: vm,
+        child: const _SubscriptionsView(),
+      );
+    }
+    return ChangeNotifierProvider<SubscriptionsViewModel>(
+      create: (ctx) => SubscriptionsViewModel(
+        repo: ctx.read<SubscriptionRepository>(),
+      ),
+      child: const _SubscriptionsView(),
+    );
+  }
 }
 
-class _SubscriptionsPageState extends State<SubscriptionsPage> {
-  late final SubscriptionRepository _repo;
+class _SubscriptionsView extends StatefulWidget {
+  const _SubscriptionsView();
+
+  @override
+  State<_SubscriptionsView> createState() => _SubscriptionsViewState();
+}
+
+class _SubscriptionsViewState extends State<_SubscriptionsView> {
   final _input = TextEditingController();
   SubKind _kind = SubKind.station;
   bool _asSource = true;
@@ -51,9 +76,9 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   @override
   void initState() {
     super.initState();
-    _repo = context.read<SubscriptionRepository>();
+    final vm = context.read<SubscriptionsViewModel>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _repo.markSubscriptionsRead();
+      if (mounted) vm.markRead();
     });
   }
 
@@ -94,7 +119,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   }
 
   Future<void> _editSheet({SubRule? rule}) async {
-    final repo = _repo;
+    final vm = context.read<SubscriptionsViewModel>();
     final s = S.of(context);
     final editing = rule != null;
     _input.text = rule?.value ?? '';
@@ -164,7 +189,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                         borderSide: BorderSide(color: C.border),
                       ),
                     ),
-                    onSubmitted: (_) => _submit(ctx, rule),
+                    onSubmitted: (_) => _submit(ctx, vm, rule),
                   ),
                   if (_kind != SubKind.keyword) ...[
                     const SizedBox(height: 14),
@@ -220,7 +245,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                     width: double.infinity,
                     height: 44,
                     child: GestureDetector(
-                      onTap: () => _submit(ctx, rule),
+                      onTap: () => _submit(ctx, vm, rule),
                       child: Container(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
@@ -242,7 +267,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       ),
     );
     if (!mounted) return;
-    repo.markSubscriptionsRead();
+    vm.markRead();
   }
 
   Widget _chip({
@@ -277,12 +302,16 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     );
   }
 
-  void _submit(BuildContext ctx, SubRule? rule) {
+  void _submit(
+    BuildContext ctx,
+    SubscriptionsViewModel vm,
+    SubRule? rule,
+  ) {
     final s = S.of(context);
     final value = _input.text.trim();
     if (value.isEmpty) return;
     if (rule == null) {
-      final ok = _repo.addSubscription(
+      final ok = vm.addRule(
         _kind,
         value,
         asSource: _asSource,
@@ -293,7 +322,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
       _toast(ok ? s.subsAdded(value) : s.subsExists(value));
       return;
     }
-    _repo.updateSubscription(
+    vm.updateRule(
       rule.id,
       kind: _kind,
       value: value,
@@ -307,105 +336,102 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: _repo,
-      builder: (context, _) {
-        final rules = _repo.subscriptions;
-        final hits = _repo.subHits;
-        return Scaffold(
-          backgroundColor: C.bg,
-          appBar: MaterialAppBar(
-            AppBar(
-              backgroundColor: C.surfaceFillStrong,
-              elevation: 0,
-              leading: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(
-                  s.back,
-                  style: ts(13, c: C.blue, w: FontWeight.w600),
-                ),
-              ),
-              leadingWidth: 56,
-              title: Text(s.subsTitle,
-                  style: ts(16, w: FontWeight.w800, h: 1.0)),
-              actions: [
-                if (hits.isNotEmpty)
-                  TextButton(
-                    onPressed: () => _repo.clearSubHits(),
-                    child: Text(s.subsClear,
-                        style: ts(12, c: C.grey, w: FontWeight.w600)),
-                  ),
-              ],
+    final vm = context.read<SubscriptionsViewModel>();
+    final state = context.watch<SubscriptionsViewModel>().state;
+    final rules = state.rules;
+    final hits = state.hits;
+    return Scaffold(
+      backgroundColor: C.bg,
+      appBar: MaterialAppBar(
+        AppBar(
+          backgroundColor: C.surfaceFillStrong,
+          elevation: 0,
+          leading: TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              s.back,
+              style: ts(13, c: C.blue, w: FontWeight.w600),
             ),
           ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-            children: [
-              Text(s.subsLead,
-                  style: ts(12, c: C.slate, h: 1.6)),
-              const SizedBox(height: 12),
-              _notifyRow(s, _repo),
-              const SizedBox(height: 14),
-              if (rules.isEmpty)
-                SoftCard(
-                  child: Column(
-                    children: [
-                      Icon(Icons.notifications_none_rounded,
-                          size: 26, color: C.greyLight),
-                      const SizedBox(height: 8),
-                      Text(s.subsEmpty,
-                          style: ts(13, w: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(s.subsEmptyNote,
-                          textAlign: TextAlign.center,
-                          style: ts(11, c: C.grey, h: 1.5)),
-                    ],
-                  ),
-                )
-              else
-                SoftCard(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < rules.length; i++) ...[
-                        if (i > 0)
-                          Divider(height: 0.6, color: C.border, thickness: 0.6),
-                        _ruleRow(s, _repo, rules[i]),
-                      ],
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 12),
-              _addRow(s),
-              const SizedBox(height: 20),
-              Row(
+          leadingWidth: 56,
+          title: Text(s.subsTitle,
+              style: ts(16, w: FontWeight.w800, h: 1.0)),
+          actions: [
+            if (state.hasHits)
+              TextButton(
+                onPressed: vm.clearHits,
+                child: Text(s.subsClear,
+                    style: ts(12, c: C.grey, w: FontWeight.w600)),
+              ),
+          ],
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+        children: [
+          Text(s.subsLead,
+              style: ts(12, c: C.slate, h: 1.6)),
+          const SizedBox(height: 12),
+          _notifyRow(s, vm, state),
+          const SizedBox(height: 14),
+          if (!state.hasRules)
+            SoftCard(
+              child: Column(
                 children: [
-                  Icon(Icons.inbox_rounded, size: 14, color: C.slate),
-                  const SizedBox(width: 6),
-                  Text(s.subsHitsTitle,
-                      style: ts(12, c: C.slate, w: FontWeight.w700)),
-                  const Spacer(),
-                  if (hits.isNotEmpty)
-                    Text(s.subsHitsCount('${hits.length}'),
-                        style: ts(11, c: C.grey)),
+                  Icon(Icons.notifications_none_rounded,
+                      size: 26, color: C.greyLight),
+                  const SizedBox(height: 8),
+                  Text(s.subsEmpty,
+                      style: ts(13, w: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(s.subsEmptyNote,
+                      textAlign: TextAlign.center,
+                      style: ts(11, c: C.grey, h: 1.5)),
                 ],
               ),
-              const SizedBox(height: 8),
-              if (hits.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Text(s.subsNoHits, style: ts(11, c: C.grey)),
-                )
-              else
-                for (final h in hits) _hitRow(_repo, s, h),
+            )
+          else
+            SoftCard(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Column(
+                children: [
+                  for (var i = 0; i < rules.length; i++) ...[
+                    if (i > 0)
+                      Divider(height: 0.6, color: C.border, thickness: 0.6),
+                    _ruleRow(s, vm, rules[i]),
+                  ],
+                ],
+              ),
+            ),
+          const SizedBox(height: 12),
+          _addRow(s),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Icon(Icons.inbox_rounded, size: 14, color: C.slate),
+              const SizedBox(width: 6),
+              Text(s.subsHitsTitle,
+                  style: ts(12, c: C.slate, w: FontWeight.w700)),
+              const Spacer(),
+              if (state.hasHits)
+                Text(s.subsHitsCount('${hits.length}'),
+                    style: ts(11, c: C.grey)),
             ],
           ),
-        );
-      },
+          const SizedBox(height: 8),
+          if (!state.hasHits)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(s.subsNoHits, style: ts(11, c: C.grey)),
+            )
+          else
+            for (final h in hits) _hitRow(state, s, h),
+        ],
+      ),
     );
   }
 
-  Widget _ruleRow(S s, SubscriptionRepository st, SubRule r) {
+  Widget _ruleRow(S s, SubscriptionsViewModel vm, SubRule r) {
     final c = _kindColor(r.kind);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
@@ -444,11 +470,11 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
             scale: 0.8,
             child: Switch(
               value: r.enabled,
-              onChanged: (v) => st.setSubscriptionEnabled(r.id, v),
+              onChanged: (v) => vm.setRuleEnabled(r.id, v),
             ),
           ),
           GestureDetector(
-            onTap: () => st.removeSubscription(r.id),
+            onTap: () => vm.removeRule(r.id),
             child: Padding(
               padding: const EdgeInsets.all(6),
               child: Icon(Icons.close_rounded, size: 16, color: C.greyLight),
@@ -459,7 +485,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     );
   }
 
-  Widget _notifyRow(S s, SubscriptionRepository st) {
+  Widget _notifyRow(S s, SubscriptionsViewModel vm, SubscriptionsState state) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
       decoration: BoxDecoration(
@@ -478,8 +504,8 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
           Transform.scale(
             scale: 0.8,
             child: Switch(
-              value: st.subsNotify,
-              onChanged: (v) => st.setSubsNotify(v),
+              value: state.subsNotify,
+              onChanged: vm.setSubsNotify,
             ),
           ),
         ],
@@ -524,14 +550,8 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     return bits.join(' · ');
   }
 
-  Widget _hitRow(SubscriptionRepository st, S s, SubHit h) {
-    SubRule? rule;
-    for (final r in st.subscriptions) {
-      if (r.id == h.ruleId) {
-        rule = r;
-        break;
-      }
-    }
+  Widget _hitRow(SubscriptionsState state, S s, SubHit h) {
+    final rule = state.ruleForHit(h);
     final c = rule == null ? C.grey : _kindColor(rule.kind);
     final hhmm =
         '${h.time.hour.toString().padLeft(2, '0')}:${h.time.minute.toString().padLeft(2, '0')}';

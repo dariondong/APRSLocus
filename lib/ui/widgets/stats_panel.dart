@@ -6,68 +6,48 @@ import 'package:provider/provider.dart';
 import '../../model/device/device_info.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/station.dart';
-import '../../utils/geo.dart';
 import '../../domain/repositories/station_stats_repository.dart';
 import '../theme/theme.dart';
 import '../presentation/station_presentation.dart';
+import 'stats_panel_view_model.dart';
 
-class StationStatsPanel extends StatefulWidget {
-  const StationStatsPanel({super.key});
+class StationStatsPanel extends StatelessWidget {
+  final StationStatsViewModel? viewModel;
+
+  const StationStatsPanel({super.key, this.viewModel});
 
   @override
-  State<StationStatsPanel> createState() => _StationStatsPanelState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<StationStatsViewModel>.value(
+        value: vm,
+        child: const _StationStatsView(),
+      );
+    }
+    return ChangeNotifierProvider<StationStatsViewModel>(
+      create: (ctx) => StationStatsViewModel(
+        repo: ctx.read<StationStatsRepository>(),
+        resolveDeviceClassKey: (s) => s.deviceClassKey,
+      ),
+      child: const _StationStatsView(),
+    );
+  }
 }
 
-class _Dist {
-  final String name;
-  final int count;
-  const _Dist(this.name, this.count);
+class _StationStatsView extends StatefulWidget {
+  const _StationStatsView();
+
+  @override
+  State<_StationStatsView> createState() => _StationStatsViewState();
 }
 
-class _Stats {
-  final int totalRx, totalTx, perMin;
-  final int total, online, moving, stopped, offline;
-  final List<_Dist> types;
-  final List<_Dist> grids;
-  final List<_Dist> devs;
-  final int aprslocus;
-  final String? farCall;
-  final double? farKm;
-  final DateTime? lastHeard;
-  final String? lastCall;
-  const _Stats({
-    required this.totalRx,
-    required this.totalTx,
-    required this.perMin,
-    required this.total,
-    required this.online,
-    required this.moving,
-    required this.stopped,
-    required this.offline,
-    required this.types,
-    required this.grids,
-    required this.devs,
-    required this.aprslocus,
-    this.farCall,
-    this.farKm,
-    this.lastHeard,
-    this.lastCall,
-  });
-
-  int get onlineRatePct => total <= 0 ? 0 : (online * 100 / total).round();
-}
-
-class _StationStatsPanelState extends State<StationStatsPanel> {
-  int _cacheSig = -1;
-  _Stats? _cached;
+class _StationStatsViewState extends State<_StationStatsView> {
   Timer? _tick;
-
-  late final StationStatsRepository st;
 
   @override
   void initState() {
     super.initState();
-    st = context.read<StationStatsRepository>();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -79,142 +59,9 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
     super.dispose();
   }
 
-  static bool _validCoord(double lat, double lng) {
-    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return false;
-    if (lat.abs() < 0.01 && lng.abs() < 0.01) return false;
-    return true;
-  }
-
-  _Stats get _stats {
-    final sig = Object.hash(st.stationsVersion, st.packetsRx, st.receiveOthers,
-        Object.hashAll(st.receiveCountries));
-    if (sig == _cacheSig && _cached != null) return _cached!;
-
-    var online = 0, moving = 0, stopped = 0, offline = 0;
-    final gridCount = <String, int>{};
-    final typeCount = <TypeGroup, int>{};
-    final devCount = <String, int>{};
-    var aprslocus = 0;
-    String? farCall;
-    double? farKm;
-    DateTime? lastHeard;
-    String? lastCall;
-
-    final hasMe = st.myHasFix && st.myLat != null && st.myLng != null;
-
-    for (final s in st.stations) {
-      if (!st.stationAllowedFor(s)) continue;
-
-      switch (s.effectiveStatus) {
-        case St.moving:
-          moving++;
-          online++;
-          break;
-        case St.stopped:
-          stopped++;
-          online++;
-          break;
-        case St.online:
-          online++;
-          break;
-        case St.offline:
-        case St.emergency:
-          offline++;
-          break;
-      }
-
-      typeCount[s.typeGroup] = (typeCount[s.typeGroup] ?? 0) + 1;
-
-      final k = s.deviceClassKey;
-      if (k != null && k.isNotEmpty) {
-        devCount[k] = (devCount[k] ?? 0) + 1;
-      }
-
-      if (s.isAprslocusStation) aprslocus++;
-
-      final g = maidenhead(s.lat, s.lng, 4);
-      gridCount[g] = (gridCount[g] ?? 0) + 1;
-
-      if (lastHeard == null || s.lastHeard.isAfter(lastHeard)) {
-        lastHeard = s.lastHeard;
-        lastCall = s.call;
-      }
-      if (hasMe &&
-          s.effectiveStatus != St.offline &&
-          _validCoord(s.lat, s.lng)) {
-        final d = haversine(st.myLat!, st.myLng!, s.lat, s.lng);
-        if (farKm == null || d > farKm) {
-          farKm = d;
-          farCall = s.call;
-        }
-      }
-    }
-
-    List<_Dist> dist(Map<String, int> m) {
-      final l = m.entries.map((e) => _Dist(e.key, e.value)).toList()
-        ..sort((a, b) {
-          final c = b.count.compareTo(a.count);
-          return c != 0 ? c : a.name.compareTo(b.name);
-        });
-      return l;
-    }
-
-    const typeOrder = <TypeGroup>[
-      TypeGroup.mobile,
-      TypeGroup.fixed,
-      TypeGroup.infra,
-      TypeGroup.wx,
-      TypeGroup.fmo,
-      TypeGroup.other,
-    ];
-    final types = <_Dist>[
-      for (final t in typeOrder)
-        if ((typeCount[t] ?? 0) > 0) _Dist(_typeName(t), typeCount[t]!),
-    ];
-
-    final res = _Stats(
-      totalRx: st.packetsRx,
-      totalTx: st.packetsTx,
-      perMin: st.rxPerMin,
-      total: st.stations.length,
-      online: online,
-      moving: moving,
-      stopped: stopped,
-      offline: offline,
-      types: types,
-      grids: dist(gridCount),
-      devs: dist(devCount),
-      aprslocus: aprslocus,
-      farCall: farCall,
-      farKm: farKm,
-      lastHeard: lastHeard,
-      lastCall: lastCall,
-    );
-    _cacheSig = sig;
-    _cached = res;
-    return res;
-  }
-
-  static String _typeName(TypeGroup t) {
-    switch (t) {
-      case TypeGroup.mobile:
-        return 'mobile';
-      case TypeGroup.fixed:
-        return 'fixed';
-      case TypeGroup.infra:
-        return 'infra';
-      case TypeGroup.wx:
-        return 'wx';
-      case TypeGroup.fmo:
-        return 'fmo';
-      case TypeGroup.other:
-        return 'other';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final s = _stats;
+    final s = context.watch<StationStatsViewModel>().state;
     final loc = AppLocalizations.of(context);
     final zh =
         (Localizations.maybeLocaleOf(context)?.languageCode ?? 'zh') == 'zh';
@@ -236,10 +83,11 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
       }
     }
 
-    final typeDists = <_Dist>[
+    final typeDists = <StationStatsDist>[
       for (final d in s.types)
-        _Dist(
-          typeLabel(TypeGroup.values.firstWhere((t) => _typeName(t) == d.name)),
+        StationStatsDist(
+          typeLabel(TypeGroup.values
+              .firstWhere((t) => StationStatsViewModel.typeName(t) == d.name)),
           d.count,
         ),
     ];
@@ -270,21 +118,20 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
                 ),
                 _stat(
                   loc.statsConn,
-                  st.connected ? loc.statsConnected : loc.statsDisconnected,
-                  st.connected ? C.green : C.grey,
+                  s.connected ? loc.statsConnected : loc.statsDisconnected,
+                  s.connected ? C.green : C.grey,
                 ),
               ]),
               const SizedBox(height: 10),
               Row(children: [
-                _stat(loc.statsCap, _num(st.maxStations), C.grey),
+                _stat(loc.statsCap, _num(s.maxStations), C.grey),
                 _stat(loc.statsAprslocusUsers, _num(s.aprslocus), C.purple),
                 _stat(loc.statsMovingCount, _num(s.moving), C.blue),
               ]),
               const SizedBox(height: 10),
               Row(children: [
-                if (st.myHasFix && st.myLat != null && st.myLng != null)
-                  _stat(loc.statsMyGrid, maidenhead(st.myLat!, st.myLng!, 4),
-                      C.cyan)
+                if (s.myGrid != null)
+                  _stat(loc.statsMyGrid, s.myGrid!, C.cyan)
                 else
                   _stat(loc.statsMovingCount, _num(s.moving), C.blue),
                 _stat(loc.statsLastHeard,
@@ -305,10 +152,10 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
             icon: Icons.pie_chart_rounded,
             child: _bars(
               [
-                _Dist(loc.online, s.online),
-                _Dist(loc.moving, s.moving),
-                _Dist(loc.stationary, s.stopped),
-                _Dist(loc.offline, s.offline),
+                StationStatsDist(loc.online, s.online),
+                StationStatsDist(loc.moving, s.moving),
+                StationStatsDist(loc.stationary, s.stopped),
+                StationStatsDist(loc.offline, s.offline),
               ],
               total: s.online + s.offline,
               colors: [C.green, C.blue, C.yellow, C.grey],
@@ -348,7 +195,8 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
                 : _bars(
                     [
                       for (final d in s.devs)
-                        _Dist(DeviceClassNames.labelOf(d.name, zh), d.count),
+                        StationStatsDist(
+                            DeviceClassNames.labelOf(d.name, zh), d.count),
                     ],
                     total: s.devs.fold(0, (a, b) => a + b.count),
                   ),
@@ -361,7 +209,7 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
             child: Row(children: [
               _stat(loc.statsOnlineRate, '${s.onlineRatePct}%', C.green),
               _stat(loc.statsGridCountLabel, _num(s.grids.length), C.cyan),
-              _stat(loc.statsPackets, _num(st.packets.length), C.slate),
+              _stat(loc.statsPackets, _num(s.packetsCount), C.slate),
             ]),
           ),
         ],
@@ -495,7 +343,7 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
   }
 
   Widget _bars(
-    List<_Dist> items, {
+    List<StationStatsDist> items, {
     required int total,
     List<Color>? colors,
     bool showRank = false,

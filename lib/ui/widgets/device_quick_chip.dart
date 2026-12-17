@@ -6,19 +6,71 @@ import '../../domain/repositories/device_links_repository.dart';
 import '../scenes/map/map_rail.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
+import 'device_quick_chip_view_model.dart';
 
-List<Widget> deviceQuickChips(BuildContext context) {
+List<Widget> deviceQuickChips(
+  BuildContext context, {
+  DeviceQuickChipViewModel? viewModel,
+}) {
   final s = S.of(context);
-  final st = context.read<DeviceLinksRepository>();
+  final ownsVm = viewModel == null;
+  final vm = viewModel ??
+      DeviceQuickChipViewModel(links: context.read<DeviceLinksRepository>());
+  final items = vm.state.items;
+  if (ownsVm) vm.dispose();
   final out = <Widget>[];
 
-  void add({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String detail,
-    required DeviceQuickPageKind page,
-  }) {
+  for (final item in items) {
+    final (
+      IconData icon,
+      Color color,
+      String title,
+      DeviceQuickPageKind page,
+    ) = switch (item.kind) {
+      DeviceQuickChipKind.icomLan => (
+          Icons.wifi_tethering_rounded,
+          C.cyan,
+          s.icomLanTitle,
+          DeviceQuickPageKind.icomLan,
+        ),
+      DeviceQuickChipKind.audio => (
+          Icons.graphic_eq_rounded,
+          C.cyan,
+          s.audioSettings,
+          DeviceQuickPageKind.audio,
+        ),
+      DeviceQuickChipKind.tnc => (
+          Icons.bluetooth_rounded,
+          C.indigo,
+          s.tncDeviceTitle,
+          DeviceQuickPageKind.tnc,
+        ),
+      DeviceQuickChipKind.k10 => (
+          Icons.radio_rounded,
+          C.orange,
+          s.k10DeviceTitle,
+          DeviceQuickPageKind.k10,
+        ),
+      DeviceQuickChipKind.pkwdwpl => (
+          Icons.route_rounded,
+          C.green,
+          s.pkwdwplDeviceTitle,
+          DeviceQuickPageKind.pkwdwpl,
+        ),
+      DeviceQuickChipKind.nmeaGps => (
+          Icons.gps_fixed_rounded,
+          C.blue,
+          s.extGpsDeviceTitle,
+          DeviceQuickPageKind.nmeaGps,
+        ),
+      DeviceQuickChipKind.box => (
+          Icons.developer_board_rounded,
+          C.indigo,
+          s.boxDeviceTitle,
+          DeviceQuickPageKind.box,
+        ),
+    };
+    final detail = item.detail ?? s.connected;
     out.add(
       MapRailItem(
         icon: icon,
@@ -46,69 +98,6 @@ List<Widget> deviceQuickChips(BuildContext context) {
           ),
         ),
       ),
-    );
-  }
-
-  if (st.icomLanOn && st.audio.connected) {
-    add(
-      icon: Icons.wifi_tethering_rounded,
-      color: C.cyan,
-      title: s.icomLanTitle,
-      detail: st.audio.icomLanLink?.phaseLabel ?? s.connected,
-      page: DeviceQuickPageKind.icomLan,
-    );
-  } else if (st.audioOn && st.audio.connected) {
-    add(
-      icon: Icons.graphic_eq_rounded,
-      color: C.cyan,
-      title: s.audioSettings,
-      detail: s.connected,
-      page: DeviceQuickPageKind.audio,
-    );
-  }
-  if (st.tncOn && st.tnc.connected) {
-    add(
-      icon: Icons.bluetooth_rounded,
-      color: C.indigo,
-      title: s.tncDeviceTitle,
-      detail: st.tnc.device?.label ?? s.connected,
-      page: DeviceQuickPageKind.tnc,
-    );
-  }
-  if (st.k10On && st.k10.connected) {
-    add(
-      icon: Icons.radio_rounded,
-      color: C.orange,
-      title: s.k10DeviceTitle,
-      detail: st.k10.device?.label ?? s.connected,
-      page: DeviceQuickPageKind.k10,
-    );
-  }
-  if (st.pkwdwplOn && st.pkwdwpl.connected) {
-    add(
-      icon: Icons.route_rounded,
-      color: C.green,
-      title: s.pkwdwplDeviceTitle,
-      detail: st.pkwdwpl.device?.label ?? s.connected,
-      page: DeviceQuickPageKind.pkwdwpl,
-    );
-  }
-  if (st.nmeaGpsOn && st.nmeaGps.connected) {
-    add(
-      icon: Icons.gps_fixed_rounded,
-      color: C.blue,
-      title: s.extGpsDeviceTitle,
-      detail: st.nmeaGps.device?.label ?? s.connected,
-      page: DeviceQuickPageKind.nmeaGps,
-    );
-  }
-  if (st.box.config.enabled && st.box.connected) {
-    add(
-      icon: Icons.developer_board_rounded,
-      color: C.indigo,
-      title: s.boxDeviceTitle,
-      detail: st.box.device?.name ?? s.connected,
-      page: DeviceQuickPageKind.box,
     );
   }
   return out;

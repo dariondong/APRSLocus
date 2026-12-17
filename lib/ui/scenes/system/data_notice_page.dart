@@ -4,14 +4,39 @@ import 'package:provider/provider.dart';
 import '../../../domain/repositories/gate_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import 'data_notice_view_model.dart';
 
 class DataNoticePage extends StatelessWidget {
-  const DataNoticePage({super.key});
+  final DataNoticeViewModel? viewModel;
+
+  const DataNoticePage({
+    super.key,
+    this.viewModel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<DataNoticeViewModel>.value(
+        value: vm,
+        child: const _DataNoticeView(),
+      );
+    }
+    return ChangeNotifierProvider<DataNoticeViewModel>(
+      create: (ctx) => DataNoticeViewModel(gate: ctx.read<GateRepository>()),
+      child: const _DataNoticeView(),
+    );
+  }
+}
+
+class _DataNoticeView extends StatelessWidget {
+  const _DataNoticeView();
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final gate = context.read<GateRepository>();
+    final vm = context.read<DataNoticeViewModel>();
     return Scaffold(
       backgroundColor: C.pageFill,
       body: SafeArea(
@@ -56,14 +81,14 @@ class DataNoticePage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: gate.declineDataNotice,
+                      onPressed: vm.decline,
                       child: Text(s.dataNoticeDecline),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
-                      onPressed: gate.acceptDataNotice,
+                      onPressed: vm.accept,
                       style: FilledButton.styleFrom(backgroundColor: C.blue),
                       child: Text(s.dataNoticeAccept),
                     ),

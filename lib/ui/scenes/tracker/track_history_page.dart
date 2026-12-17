@@ -2,48 +2,51 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../data/platform/backup_io.dart' if (dart.library.html) '../../../data/platform/backup_io_web.dart' as backup_io;
-
-import '../../../domain/repositories/map_settings_repository.dart';
-import '../../widgets/app_surface.dart';
-import '../../widgets/settings_widgets.dart';
-import '../../theme/theme.dart';
-import 'track_day_page.dart';
-
-import 'track_overlay_page.dart';
-import '../../widgets/common_widgets.dart';
-import '../../../domain/export/gpx_codec.dart';
-import '../../../model/track_log.dart';
 import '../../../data/sources/track_log_store.dart';
+import '../../../domain/export/gpx_codec.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../model/track_log.dart';
+import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'track_day_page.dart';
+import 'track_history_view_model.dart';
+import 'track_overlay_page.dart';
 
-class TrackHistoryPage extends StatefulWidget {
-  const TrackHistoryPage({super.key});
+class TrackHistoryPage extends StatelessWidget {
+  final TrackHistoryViewModel? viewModel;
+
+  const TrackHistoryPage({
+    super.key,
+    this.viewModel,
+  });
 
   @override
-  State<TrackHistoryPage> createState() => _TrackHistoryPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<TrackHistoryViewModel>.value(
+        value: vm,
+        child: const _TrackHistoryView(),
+      );
+    }
+    return ChangeNotifierProvider<TrackHistoryViewModel>(
+      create: (ctx) => TrackHistoryViewModel(
+        settings: ctx.read<MapSettingsRepository>(),
+        loadDays: TrackLogStore.instance.loadAll,
+        deleteDay: TrackLogStore.instance.deleteDay,
+        clearAll: TrackLogStore.instance.clearAll,
+      ),
+      child: const _TrackHistoryView(),
+    );
+  }
 }
 
-class _TrackHistoryPageState extends State<TrackHistoryPage> {
-  late final MapSettingsRepository _settings;
-  List<DayTrack> _days = const [];
-  bool _loading = true;
+class _TrackHistoryView extends StatelessWidget {
+  const _TrackHistoryView();
 
-  @override
-  void initState() {
-    super.initState();
-    _settings = context.read<MapSettingsRepository>();
-    _reload();
-  }
-
-  Future<void> _reload() async {
-    final days = await TrackLogStore.instance.loadAll();
-    if (!mounted) return;
-    setState(() {
-      _days = days;
-      _loading = false;
-    });
-  }
-
-  void _openDay(DayTrack d) {
+  void _openDay(BuildContext context, DayTrack d) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => TrackDayPage(day: d),
@@ -51,7 +54,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
     );
   }
 
-  void _openOverlay() {
+  void _openOverlay(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const TrackOverlayPage(),
@@ -59,7 +62,11 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
     );
   }
 
-  Future<void> _confirmDeleteDay(DayTrack d) async {
+  Future<void> _confirmDeleteDay(
+    BuildContext context,
+    TrackHistoryViewModel vm,
+    DayTrack d,
+  ) async {
     final s = S.of(context);
     final label = dayLabelText(context, d.day);
     final ok = await showDialog<bool>(
@@ -89,16 +96,14 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
         ),
       ),
     );
-    if (ok != true) return;
-    await TrackLogStore.instance.deleteDay(d.day);
-    if (!mounted) return;
+    if (ok != true || !context.mounted) return;
+    await vm.deleteDayCommand.execute(d.day);
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(S.of(context).historyCleared)));
-    await _reload();
   }
 
-
-  Future<String?> _pickGpxRange() {
+  Future<String?> _pickGpxRange(BuildContext context) {
     final s = S.of(context);
     return showModalBottomSheet<String>(
       context: context,
@@ -146,10 +151,13 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
         ),
       );
 
-  Future<void> _exportGpx() async {
-    if (_days.isEmpty) return;
-    final picked = await _pickGpxRange();
-    if (picked == null || !mounted) return;
+  Future<void> _exportGpx(
+    BuildContext context,
+    TrackHistoryViewModel vm,
+  ) async {
+    if (vm.state.isEmpty) return;
+    final picked = await _pickGpxRange(context);
+    if (picked == null || !context.mounted) return;
 
     final today = DateTime.now();
     var fromDay = TrackLogStore.dayKey(today);
@@ -166,7 +174,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
         ),
         helpText: S.of(context).gpxRangeTitle,
       );
-      if (range == null || !mounted) return;
+      if (range == null || !context.mounted) return;
       fromDay = TrackLogStore.dayKey(range.start);
       toDay = TrackLogStore.dayKey(range.end);
     } else {
@@ -176,11 +184,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
       );
     }
 
-    final days = _days
-        .where(
-          (d) => d.day.compareTo(fromDay) >= 0 && d.day.compareTo(toDay) <= 0,
-        )
-        .toList();
+    final days = vm.daysInRange(fromDay, toDay);
     var points = 0;
     for (final d in days) {
       points += d.count;
@@ -200,7 +204,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
       xml,
       mimeType: 'application/gpx+xml',
     );
-    if (!mounted) return;
+    if (!context.mounted) return;
     final loc = S.of(context);
     final nDays = days.length.toString();
     final nPoints = points.toString();
@@ -225,7 +229,10 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
     );
   }
 
-  Future<void> _confirmClearAll() async {
+  Future<void> _confirmClearAll(
+    BuildContext context,
+    TrackHistoryViewModel vm,
+  ) async {
     final s = S.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -252,16 +259,17 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
         ),
       ),
     );
-    if (ok != true) return;
-    await TrackLogStore.instance.clearAll();
-    if (!mounted) return;
+    if (ok != true || !context.mounted) return;
+    await vm.clearAllCommand.execute();
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(S.of(context).historyClearedAll)));
-    await _reload();
   }
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.read<TrackHistoryViewModel>();
+    final state = context.watch<TrackHistoryViewModel>().state;
     return SettingsPageShell(
       guideId: 'trackHistory',
       title: S.of(context).historyTracks,
@@ -271,23 +279,23 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _recordCard(),
+          _recordCard(context, vm, state),
           const SizedBox(height: 10),
-          if (_loading)
+          if (state.loading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_days.isEmpty)
-            _emptyCard()
+          else if (state.isEmpty)
+            _emptyCard(context, state)
           else ...[
-            _summaryCard(),
+            _summaryCard(context, state),
             const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: _exportGpx,
+                    onPressed: () => _exportGpx(context, vm),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: C.green,
                       side: BorderSide(color: C.green.withValues(alpha: 0.4)),
@@ -301,7 +309,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: _openOverlay,
+                    onPressed: () => _openOverlay(context),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: C.blue,
                       side: BorderSide(color: C.blue.withValues(alpha: 0.4)),
@@ -328,13 +336,13 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
               ],
             ),
             const SizedBox(height: 10),
-            for (final d in _days) ...[
-              _dayCard(d),
+            for (final d in state.days) ...[
+              _dayCard(context, vm, d),
               const SizedBox(height: 10),
             ],
             const SizedBox(height: 4),
             OutlinedButton.icon(
-              onPressed: _confirmClearAll,
+              onPressed: () => _confirmClearAll(context, vm),
               style: OutlinedButton.styleFrom(
                 foregroundColor: C.red,
                 side: BorderSide(color: C.red.withValues(alpha: 0.4)),
@@ -350,7 +358,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
     );
   }
 
-  Widget _emptyCard() {
+  Widget _emptyCard(BuildContext context, TrackHistoryState state) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: cardDeco(),
@@ -359,7 +367,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
           Icon(Icons.route_rounded, size: 34, color: C.grey),
           const SizedBox(height: 10),
           Text(
-            _settings.trackLogOn
+            state.trackLogOn
                 ? S.of(context).historyEmpty
                 : S.of(context).historyEmptyOff,
             textAlign: TextAlign.center,
@@ -370,7 +378,11 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
     );
   }
 
-  Widget _recordCard() {
+  Widget _recordCard(
+    BuildContext context,
+    TrackHistoryViewModel vm,
+    TrackHistoryState state,
+  ) {
     final s = S.of(context);
     return SettingsSectionCard(
       title: s.historyRecord,
@@ -379,24 +391,15 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
       children: [
         SettingsSwitch(
           s.historyRecord,
-          value: _settings.trackLogOn,
+          value: state.trackLogOn,
           color: C.green,
-          onChanged: (v) {
-            _settings.setTrackLogOn(v);
-            setState(() {});
-          },
+          onChanged: vm.setTrackLogOn,
         ),
       ],
     );
   }
 
-  Widget _summaryCard() {
-    var totalKm = 0.0;
-    var points = 0;
-    for (final d in _days) {
-      totalKm += d.distanceKm;
-      points += d.count;
-    }
+  Widget _summaryCard(BuildContext context, TrackHistoryState state) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: cardDeco(),
@@ -410,13 +413,13 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
               children: [
                 Text(S.of(context).historyTotalDistance,
                     style: ts(11, c: C.grey)),
-                Text(fmtKm(totalKm),
+                Text(fmtKm(state.totalDistanceKm),
                     style: ts(20, c: C.green, w: FontWeight.w800)),
               ],
             ),
           ),
           Text(
-            '${_days.length} · $points',
+            '${state.days.length} · ${state.totalPoints}',
             style: ts(11, c: C.grey),
           ),
         ],
@@ -424,11 +427,22 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
     );
   }
 
-  Widget _dayCard(DayTrack d) {
-    return GestureDetector(onTap: () => _openDay(d), child: _dayCardBody(d));
+  Widget _dayCard(
+    BuildContext context,
+    TrackHistoryViewModel vm,
+    DayTrack d,
+  ) {
+    return GestureDetector(
+      onTap: () => _openDay(context, d),
+      child: _dayCardBody(context, vm, d),
+    );
   }
 
-  Widget _dayCardBody(DayTrack d) {
+  Widget _dayCardBody(
+    BuildContext context,
+    TrackHistoryViewModel vm,
+    DayTrack d,
+  ) {
     final s = S.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
@@ -449,14 +463,14 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
                 ),
               ),
               Text(
-                s.historyPoints + ' ${d.count}',
+                '${s.historyPoints} ${d.count}',
                 style: ts(10, c: C.grey),
               ),
               Icon(Icons.chevron_right_rounded, size: 18, color: C.grey),
               IconButton(
                 icon: Icon(Icons.delete_outline_rounded, size: 18, color: C.grey),
                 tooltip: s.historyClearDay,
-                onPressed: () => _confirmDeleteDay(d),
+                onPressed: () => _confirmDeleteDay(context, vm, d),
               ),
             ],
           ),
@@ -469,7 +483,7 @@ class _TrackHistoryPageState extends State<TrackHistoryPage> {
               color: C.bgSoft,
               child: d.count < 2
                   ? Center(
-                      child: Text(s.historyPoints + ' ${d.count}',
+                      child: Text('${s.historyPoints} ${d.count}',
                           style: ts(10, c: C.grey)),
                     )
                   : CustomPaint(

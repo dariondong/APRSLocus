@@ -1,45 +1,68 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-
+import '../../../data/network/garmin_track_service.dart' show garminFetchSupported;
 import '../../../domain/repositories/health_repository.dart';
-import '../../widgets/app_surface.dart';
-import '../../theme/theme.dart';
-import '../../widgets/common_widgets.dart';
+import '../../../domain/result.dart';
 import '../../../model/garmin.dart';
-import '../../../data/network/garmin_track_service.dart';
+import '../../theme/theme.dart';
+import '../../widgets/app_surface.dart';
+import '../../widgets/common_widgets.dart';
+import 'garmin_view_model.dart';
 
-class GarminTrackPage extends StatefulWidget {
-  const GarminTrackPage({super.key});
+class GarminTrackPage extends StatelessWidget {
+  final GarminTrackViewModel? viewModel;
+
+  const GarminTrackPage({super.key, this.viewModel});
 
   @override
-  State<GarminTrackPage> createState() => _GarminTrackPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<GarminTrackViewModel>.value(
+        value: vm,
+        child: const _GarminTrackView(),
+      );
+    }
+    return ChangeNotifierProvider<GarminTrackViewModel>(
+      create: (ctx) =>
+          GarminTrackViewModel(health: ctx.read<HealthRepository>()),
+      child: const _GarminTrackView(),
+    );
+  }
 }
 
-class _GarminTrackPageState extends State<GarminTrackPage> {
-  late final HealthRepository _health;
+class _GarminTrackView extends StatefulWidget {
+  const _GarminTrackView();
+
+  @override
+  State<_GarminTrackView> createState() => _GarminTrackViewState();
+}
+
+class _GarminTrackViewState extends State<_GarminTrackView> {
+  late final GarminTrackViewModel _vm;
   late final TextEditingController _url;
   final FocusNode _urlFocus = FocusNode();
 
   bool _badUrl = false;
-
   bool _autoFilled = false;
-
   String _lastStateUrl = '';
 
   @override
   void initState() {
     super.initState();
-    _health = context.read<HealthRepository>();
-    _url = TextEditingController(text: _health.garminUrl);
-    _lastStateUrl = _health.garminUrl;
-    _health.addListener(_syncFromState);
+    _vm = context.read<GarminTrackViewModel>();
+    _url = TextEditingController(text: _vm.state.garminUrl);
+    _lastStateUrl = _vm.state.garminUrl;
+    _vm.addListener(_syncFromState);
   }
 
   @override
   void dispose() {
-    _health.removeListener(_syncFromState);
+    _vm.removeListener(_syncFromState);
     _urlFocus.dispose();
     _url.dispose();
     super.dispose();
@@ -47,7 +70,7 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
 
   void _syncFromState() {
     if (!mounted) return;
-    final u = _health.garminUrl;
+    final u = _vm.state.garminUrl;
     if (u == _lastStateUrl) return;
     _lastStateUrl = u;
     if (u.isEmpty) return;
@@ -62,7 +85,7 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
   Future<void> _pasteFromClipboard() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text ?? '';
-    if (text.isEmpty) return;
+    if (!mounted || text.isEmpty) return;
     final url = extractLiveTrackUrl(text) ?? text.trim();
     setState(() {
       _url.text = url;
@@ -72,14 +95,11 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
   }
 
   Future<void> _start() async {
-    final typed = _url.text.trim();
-    _health.garminUrl = typed;
-    if (typed.isEmpty) {
-      setState(() => _badUrl = true);
-      return;
-    }
-    final ok = await _health.setGarminOn(true);
+    if (_vm.state.busy) return;
+    await _vm.startCommand.execute(_url.text);
     if (!mounted) return;
+    final res = _vm.startCommand.result;
+    final ok = res is Ok<bool> && res.value;
     setState(() {
       _badUrl = !ok;
       if (ok) _autoFilled = false;
@@ -95,7 +115,7 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
   }
 
   Future<void> _stop() async {
-    await _health.setGarminOn(false);
+    await _vm.stopCommand.execute();
   }
 
   @override
@@ -116,10 +136,9 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
         ),
       ),
       body: ListenableBuilder(
-        listenable: _health,
+        listenable: _vm,
         builder: (context, _) {
-          final st = _health;
-          final g = st.garmin;
+          final st = _vm.state;
           final linkOk = extractLiveTrackUrl(_url.text) != null;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
@@ -130,26 +149,26 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _statusRow(st),
-                    if (g.on) ...[
+                    if (st.on) ...[
                       _kv(
                         s.garminStats(
-                          '${g.forwarded}',
-                          g.lastFetchAt == null
+                          '${st.forwarded}',
+                          st.lastFetchAt == null
                               ? '--'
-                              : '${g.lastFetchAt!.hour.toString().padLeft(2, '0')}:'
-                                  '${g.lastFetchAt!.minute.toString().padLeft(2, '0')}',
+                              : '${st.lastFetchAt!.hour.toString().padLeft(2, '0')}:'
+                                  '${st.lastFetchAt!.minute.toString().padLeft(2, '0')}',
                         ),
                       ),
-                      if (g.lastError.isNotEmpty && g.lastError != 'badurl')
+                      if (st.lastError.isNotEmpty && st.lastError != 'badurl')
                         Padding(
                           padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                           child: _hint(
-                            s.garminError(g.lastError),
+                            s.garminError(st.lastError),
                             C.orange,
                             Icons.warning_amber_rounded,
                           ),
                         )
-                      else if (g.forwarded == 0)
+                      else if (st.forwarded == 0)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                           child: _hint(
@@ -211,10 +230,10 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
                 width: double.infinity,
                 height: 46,
                 child: FilledButton.icon(
-                  onPressed: g.on ? null : _start,
+                  onPressed: (st.on || st.busy) ? null : _start,
                   icon: const Icon(Icons.play_arrow_rounded, size: 20),
                   label: Text(
-                    g.on ? s.garminRunning : s.garminStart,
+                    st.on ? s.garminRunning : s.garminStart,
                     style: ts(13.5, c: Colors.white, w: FontWeight.w700),
                   ),
                   style: FilledButton.styleFrom(
@@ -227,13 +246,13 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
                   ),
                 ),
               ),
-              if (g.on) ...[
+              if (st.on) ...[
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
                   height: 44,
                   child: OutlinedButton.icon(
-                    onPressed: _stop,
+                    onPressed: st.busy ? null : () => unawaited(_stop()),
                     icon: const Icon(Icons.stop_rounded, size: 18),
                     label: Text(s.garminStop,
                         style: ts(13, c: C.red, w: FontWeight.w600)),
@@ -259,20 +278,21 @@ class _GarminTrackPageState extends State<GarminTrackPage> {
     );
   }
 
-  Widget _statusRow(HealthRepository st) {
+  Widget _statusRow(GarminTrackState st) {
     final s = S.of(context);
-    final g = st.garmin;
     final Color c;
     final IconData icon;
     final String label;
-    if (!g.on) {
+    if (!st.on) {
       c = C.grey;
       icon = Icons.pause_circle_outline_rounded;
       label = s.garminNotStarted;
-    } else if (g.lastError.isNotEmpty && g.lastError != 'badurl' && g.forwarded == 0) {
+    } else if (st.lastError.isNotEmpty &&
+        st.lastError != 'badurl' &&
+        st.forwarded == 0) {
       c = C.orange;
       icon = Icons.warning_amber_rounded;
-      label = s.garminError(g.lastError);
+      label = s.garminError(st.lastError);
     } else {
       c = C.green;
       icon = Icons.play_circle_outline_rounded;
