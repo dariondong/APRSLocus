@@ -327,7 +327,7 @@ def main() -> int:
          'ReportActions/beaconBarText 运行时读取 BeaconRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 信标上报控件失效')
     need('lib/app/app_root.dart',
-         'ListenableProvider<PowerSaveRepository>.value(value: _state)',
+         'ListenableProvider<PowerSaveRepository>.value(value: _state.powerSaveRepository)',
          'PowerSaveHint/showPowerSaveSheet 运行时读取 PowerSaveRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 省电提示失效')
 

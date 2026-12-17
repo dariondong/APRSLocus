@@ -688,6 +688,10 @@ jobs:
       - name: Test log repository implementation
         run: flutter test test/log_repository_impl_test.dart
 
+      # 省电仓库实现抽取：PowerSaveRepositoryImpl 独立管理省电开关与通知回调。
+      - name: Test power save repository implementation
+        run: flutter test test/power_save_repository_impl_test.dart
+
       # 地图设置仓库实现抽取：MapSettingsRepositoryImpl 独立管理地图类型与缓存/轨迹开关。
       - name: Test map settings repository implementation
         run: flutter test test/map_settings_repository_impl_test.dart

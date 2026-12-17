@@ -118,7 +118,7 @@ class _LightShellState extends State<LightShell> {
                     ),
                   ),
                 ),
-                PowerSaveHint(state: st, dense: true),
+                const PowerSaveHint(dense: true),
                 const Spacer(),
               ],
             ),

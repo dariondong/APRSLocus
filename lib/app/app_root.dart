@@ -435,7 +435,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<SportRankRepository>.value(value: _state),
       ListenableProvider<BeaconRepository>.value(value: _state),
       ListenableProvider<StationDetailRepository>.value(value: _state),
-      ListenableProvider<PowerSaveRepository>.value(value: _state),
+      ListenableProvider<PowerSaveRepository>.value(value: _state.powerSaveRepository),
       ListenableProvider<ClockModeRepository>.value(value: _state),
       ListenableProvider<FeatureSettingsRepository>.value(value: _state),
       ListenableProvider<TrackGroupRepository>.value(value: _state),

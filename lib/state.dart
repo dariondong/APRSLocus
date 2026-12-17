@@ -34,6 +34,7 @@ import 'data/sources/device_registry.dart';
 import 'data/repositories/guide_repository_impl.dart';
 import 'data/repositories/notice_repository_impl.dart';
 import 'data/repositories/map_settings_repository_impl.dart';
+import 'data/repositories/power_save_repository_impl.dart';
 import 'utils/pos_quality.dart';
 
 import 'data/platform/desktop_metrics.dart';
@@ -285,7 +286,7 @@ class AppState extends ChangeNotifier
         K10AprsSettingsRepository, LocationPickerRepository,
         WidgetSyncRepository, StationStatsRepository, AcnRepository,
         AprsIsRepository, K10TxRepository, HrAlarmRepository,
-        SportRankRepository, BeaconRepository, PowerSaveRepository, StationDetailRepository {
+        SportRankRepository, BeaconRepository, StationDetailRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -4101,11 +4102,11 @@ class AppState extends ChangeNotifier
 
   static const int powerSaveGpsSec = 30;
 
-  @override
-  bool powerSave = false;
+  late final PowerSaveRepositoryImpl powerSaveRepository;
 
-  @override
-  bool powerSaveNotice = true;
+  bool get powerSave => powerSaveRepository.powerSave;
+
+  bool get powerSaveNotice => powerSaveRepository.powerSaveNotice;
 
   bool lowBatteryAsk = true;
 
@@ -4117,28 +4118,19 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
-  @override
-  void setPowerSaveNotice(bool v) {
-    if (powerSaveNotice == v) return;
-    powerSaveNotice = v;
-    persist();
-    _notify();
-  }
+  void setPowerSaveNotice(bool v) => powerSaveRepository.setPowerSaveNotice(v);
 
   int get effectiveGpsIntervalSec =>
       powerSave && gpsIntervalSec < powerSaveGpsSec
           ? powerSaveGpsSec
           : gpsIntervalSec;
 
-  @override
-  void setPowerSave(bool v) {
-    if (powerSave == v) return;
-    powerSave = v;
+  void setPowerSave(bool v) => powerSaveRepository.setPowerSave(v);
+
+  void _onPowerSaveChanged(bool v) {
     _gpsAdaptive.reset();
     unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));
     if (v) _lowBatteryWarned = -1;
-    persist();
-    _notify();
   }
 
   late final CloudSyncService cloudSyncService;
@@ -4741,8 +4733,7 @@ class AppState extends ChangeNotifier
     k10AutoIntervalSec = 300;
     k10Mode = 'radio';
     k10AutoFeed = true;
-    powerSave = false;
-    powerSaveNotice = true;
+    powerSaveRepository.reset();
     lowBatteryAsk = true;
     cloudSyncService.reset();
     _lowBatteryWarned = -1;
@@ -5467,8 +5458,10 @@ class AppState extends ChangeNotifier
         C.perfMode = false;
       }
       if (!gpsSampleChoices.contains(gpsIntervalSec)) gpsIntervalSec = 1;
-      powerSave = p.getBool('powerSave') ?? powerSave;
-      powerSaveNotice = p.getBool('powerSaveNotice') ?? powerSaveNotice;
+      powerSaveRepository.loadPowerSave(
+          p.getBool('powerSave') ?? powerSaveRepository.powerSave);
+      powerSaveRepository.loadPowerSaveNotice(p.getBool('powerSaveNotice') ??
+          powerSaveRepository.powerSaveNotice);
       lowBatteryAsk = p.getBool('lowBatteryAsk') ?? lowBatteryAsk;
       loc.samplingMs = effectiveGpsIntervalSec * 1000;
       cloudSyncService.load(p);
@@ -5770,8 +5763,8 @@ class AppState extends ChangeNotifier
     await w.setString('k10Mode', k10Mode);
     await w.setBool('k10AutoFeed', k10AutoFeed);
     await w.setInt('k10AutoIntervalSec', k10AutoIntervalSec);
-    await w.setBool('powerSave', powerSave);
-    await w.setBool('powerSaveNotice', powerSaveNotice);
+    await w.setBool('powerSave', powerSaveRepository.powerSave);
+    await w.setBool('powerSaveNotice', powerSaveRepository.powerSaveNotice);
     await w.setBool('lowBatteryAsk', lowBatteryAsk);
     await cloudSyncService.save(w);
     await w.setBool('useSimLocation', useSimLocation);
@@ -5984,6 +5977,13 @@ class AppState extends ChangeNotifier
     subscriptionRepository =
         SubscriptionRepositoryImpl(host: _SubscriptionHostAdapter(this));
     _liveOwners++;
+    powerSaveRepository = PowerSaveRepositoryImpl(
+      onPersist: () {
+        persist();
+        _notify();
+      },
+      onPowerSaveChanged: _onPowerSaveChanged,
+    );
     mapSettings = MapSettingsRepositoryImpl();
     mapSettings.addListener(_onMapSettingsChanged);
     noticeRepository = NoticeRepositoryImpl(
@@ -6610,6 +6610,7 @@ class AppState extends ChangeNotifier
     noticeRepository.dispose();
     mapSettings.removeListener(_onMapSettingsChanged);
     mapSettings.dispose();
+    powerSaveRepository.dispose();
     logStore.dispose();
     super.dispose();
   }

@@ -911,7 +911,7 @@ class _HomeShell2State extends State<HomeShell2>
             const WeatherBadge(),
             const SizedBox(width: 6),
           ],
-          PowerSaveHint(state: st, dense: true),
+          const PowerSaveHint(dense: true),
           _statusPill(st),
           const SizedBox(width: 6),
           _connBtn(st),

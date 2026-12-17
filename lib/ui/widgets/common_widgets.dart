@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 
 import '../theme/theme.dart';
@@ -1264,14 +1265,13 @@ class AprsSymbolImage extends StatelessWidget {
 }
 
 class PowerSaveHint extends StatelessWidget {
-  final PowerSaveRepository state;
-
   final bool dense;
 
-  const PowerSaveHint({super.key, required this.state, this.dense = false});
+  const PowerSaveHint({super.key, this.dense = false});
 
   @override
   Widget build(BuildContext context) {
+    final state = context.read<PowerSaveRepository>();
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {

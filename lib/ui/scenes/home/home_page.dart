@@ -708,7 +708,7 @@ class _HomePageState extends State<HomePage> {
                   packets: wide && showPackets,
                 ),
                 const SizedBox(width: _kTopGap),
-                PowerSaveHint(state: st),
+                const PowerSaveHint(),
                 _quickPanelBtn(),
                 const SizedBox(width: _kTopGap),
                 _clockModeBtn(),

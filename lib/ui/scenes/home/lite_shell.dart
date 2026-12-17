@@ -112,7 +112,7 @@ class _LiteShellState extends State<LiteShell> {
                   ),
                 ),
               ),
-              PowerSaveHint(state: st, dense: true),
+              const PowerSaveHint(dense: true),
               const Spacer(),
             ],
           ),

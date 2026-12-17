@@ -3,6 +3,7 @@ import 'package:aprslocus/domain/repositories/beacon_repository.dart';
 import 'package:aprslocus/domain/repositories/power_save_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/ui/widgets/common_widgets.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,7 +75,10 @@ void main() {
           body: Row(
             children: [
               ReportActions(state: beacon),
-              PowerSaveHint(state: power),
+              ListenableProvider<PowerSaveRepository>.value(
+                value: power,
+                child: const PowerSaveHint(),
+              ),
             ],
           ),
         ),
