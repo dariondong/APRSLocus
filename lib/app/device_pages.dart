@@ -38,11 +38,9 @@ Widget buildDeviceQuickPage(BuildContext context, DeviceQuickPageKind kind) {
 Widget buildK10AprsSettingsPage(BuildContext context) =>
     const K10AprsSettingsPage();
 
-Widget buildK10TxCard(BuildContext context) =>
-    K10TxCard(state: context.read<AppState>());
+Widget buildK10TxCard(BuildContext context) => const K10TxCard();
 
-Widget buildK10InteropCard(BuildContext context) =>
-    K10InteropCard(state: context.read<AppState>());
+Widget buildK10InteropCard(BuildContext context) => const K10InteropCard();
 
 Widget buildMessagesPage(BuildContext context) =>
     MessagesPage(state: context.read<AppState>());

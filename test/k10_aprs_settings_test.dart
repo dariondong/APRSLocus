@@ -13,6 +13,7 @@ import 'package:aprslocus/data/devices/k10/k10_aprs_tx.dart';
 
 import 'package:aprslocus/ui/widgets/k10_tx_card.dart';
 import 'package:aprslocus/domain/repositories/k10_aprs_settings_repository.dart';
+import 'package:aprslocus/domain/repositories/k10_tx_repository.dart';
 import 'package:aprslocus/domain/repositories/k10_device_repository.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_device_page.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
@@ -848,7 +849,12 @@ void main() {
     await tester.pumpWidget(
       _settingsApp(
         Scaffold(
-          body: SingleChildScrollView(child: K10TxCard(state: state)),
+          body: SingleChildScrollView(
+            child: ListenableProvider<K10TxRepository>.value(
+              value: state,
+              child: const K10TxCard(),
+            ),
+          ),
         ),
       ),
     );

@@ -98,6 +98,8 @@ import 'domain/repositories/aprs_is_repository.dart';
 import 'domain/radio/input_history.dart';
 import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
+import 'domain/device/k10_rf_blocker.dart';
+import 'domain/repositories/k10_tx_repository.dart';
 import 'domain/radio/tnc/conn_phase.dart';
 import 'domain/settings/app_mode.dart';
 import 'domain/settings/mini_overlay_catalog.dart';
@@ -111,6 +113,7 @@ import 'domain/repositories/position_repository.dart';
 import 'domain/repositories/subscription_repository.dart';
 
 export 'domain/device/k10_work_mode.dart';
+export 'domain/device/k10_rf_blocker.dart';
 export 'domain/radio/tnc/conn_phase.dart';
 export 'domain/radio/input_history.dart';
 export 'domain/settings/app_mode.dart';
@@ -257,17 +260,6 @@ class SmartBeaconTier {
       );
 }
 
-enum K10RfBlocker {
-  mode,
-  link,
-  rfConsent,
-  noSnapshot,
-  firmware,
-  stale,
-  interval,
-  call,
-  uncertain,
-}
 
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository, GuideRepository,
@@ -280,7 +272,7 @@ class AppState extends ChangeNotifier
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
         K10AprsSettingsRepository, LocationPickerRepository,
         WidgetSyncRepository, StationStatsRepository, AcnRepository,
-        AprsIsRepository {
+        AprsIsRepository, K10TxRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -804,6 +796,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   int beaconAmbiguity = 0;
 
   void setBeaconAmbiguity(int n) {
@@ -2231,6 +2224,7 @@ class AppState extends ChangeNotifier
   @override
   bool get k10On => k10.config.enabled;
 
+  @override
   bool get canK10Transmit => !_disposed &&
       k10.receivingAprs &&
       blacklistHit == null &&
@@ -2423,6 +2417,7 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   void armK10Forwarding(bool enabled) {
     if (!enabled) {
       _rfSessionEnded(srcK10);
@@ -2439,9 +2434,11 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool get k10ForwardArmed => _k10ForwardArmed;
   bool get canArmK10Forwarding => _k10RfReady;
 
+  @override
   List<K10RfBlocker> get k10RfBlockers {
     final out = <K10RfBlocker>[];
     if (k10Mode != 'app') out.add(K10RfBlocker.mode);
@@ -2718,16 +2715,20 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   bool k10AutoFollow = false;
 
+  @override
   int k10AutoIntervalSec = 300;
 
   @override
   String k10Mode = 'radio';
   K10WorkMode _k10WorkMode = K10WorkMode.custom;
+  @override
   K10WorkMode get k10WorkMode => _k10WorkMode;
   bool _k10GlobalTxArmed = false;
   bool get k10GlobalTxReady => _k10GlobalTxArmed && _k10RfReady;
+  @override
   bool get k10ScheduledByApp => _k10GlobalTxArmed &&
       (dataSource == srcK10 || dataSourceMsg == srcK10);
   String? _k10PreviousPos, _k10PreviousMsg;
@@ -2822,6 +2823,7 @@ class AppState extends ChangeNotifier
     return out;
   }
 
+  @override
   bool applyK10WorkMode(K10WorkMode mode) {
     if (_disposed) return false;
     if (mode == K10WorkMode.custom) {
@@ -2869,9 +2871,11 @@ class AppState extends ChangeNotifier
     return true;
   }
 
+  @override
   bool k10AutoFeed = true;
   DateTime? _lastK10FeedAt;
 
+  @override
   void setK10Mode(String v) {
     final m = v == 'app' ? 'app' : 'radio';
     if (k10Mode == m) return;
@@ -2886,6 +2890,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setK10AutoFeed(bool v) {
     if (k10AutoFeed == v) return;
     k10AutoFeed = v;
@@ -2921,6 +2926,7 @@ class AppState extends ChangeNotifier
       myLng != null &&
       (!myFixCoarse || beaconForceCoarse || locationMode == 'network');
 
+  @override
   void setK10AutoFollow(bool v) {
     if (k10AutoFollow == v) return;
     k10AutoFollow = v;
@@ -2929,6 +2935,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setK10AutoIntervalSec(int v) {
     final n = v.clamp(30, 3600);
     if (k10AutoIntervalSec == n) return;
@@ -2937,6 +2944,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void noteK10Tx(String tnc2, {String kind = 'position', String? info}) {
     if (_disposed) return;
     final now = DateTime.now();
@@ -3133,6 +3141,7 @@ class AppState extends ChangeNotifier
       : (src == srcAudio ? audio.config.path : tnc.config.path);
 
   bool get usingK10 => dataSource == srcK10;
+  @override
   bool get usingRf => usingTnc || usingAudio || usingK10;
 
   bool get usingRfMsg =>
@@ -7077,6 +7086,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool get rfBeaconEnabled => usingK10 ? k10GlobalTxReady :
       (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon));
 

@@ -29,4 +29,3 @@ ui lib/ui/scenes/stations/stations_page.dart
 ui lib/ui/scenes/tracker/sport_rank_page.dart
 ui lib/ui/scenes/tracker/tracker_page.dart
 ui lib/ui/widgets/common_widgets.dart
-ui lib/ui/widgets/k10_tx_card.dart

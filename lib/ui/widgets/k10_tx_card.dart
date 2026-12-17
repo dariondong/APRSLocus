@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/devices/k10/k10_aprs_cps.dart';
@@ -9,7 +10,9 @@ import '../../model/device/k10_aprs_config.dart';
 import '../../data/devices/k10/k10_aprs_tx.dart';
 import '../scenes/devices/k10_usage_page.dart';
 import 'settings_widgets.dart';
-import '../../state.dart';
+import '../../domain/device/k10_rf_blocker.dart';
+import '../../domain/device/k10_work_mode.dart';
+import '../../domain/repositories/k10_tx_repository.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
 
@@ -26,8 +29,7 @@ String _rfBlockTextTop(S s, K10RfBlocker b) => switch (b) {
 };
 
 class K10TxCard extends StatefulWidget {
-  final AppState state;
-  const K10TxCard({super.key, required this.state});
+  const K10TxCard({super.key});
 
   @override
   State<K10TxCard> createState() => _K10TxCardState();
@@ -40,7 +42,7 @@ class _K10TxCardState extends State<K10TxCard> {
   bool _feeding = false;
   Timer? _intervalDebounce;
 
-  AppState get st => widget.state;
+  K10TxRepository get st => context.read<K10TxRepository>();
   K10AprsCps get _cps => st.k10.aprsSettings;
   bool get _connected => st.k10.connected;
 
@@ -433,15 +435,14 @@ class _K10TxCardState extends State<K10TxCard> {
 }
 
 class K10InteropCard extends StatefulWidget {
-  final AppState state;
-  const K10InteropCard({super.key, required this.state});
+  const K10InteropCard({super.key});
 
   @override
   State<K10InteropCard> createState() => _K10InteropCardState();
 }
 
 class _K10InteropCardState extends State<K10InteropCard> {
-  AppState get st => widget.state;
+  K10TxRepository get st => context.read<K10TxRepository>();
   K10WorkMode? _choice;
   bool _reading = false;
 

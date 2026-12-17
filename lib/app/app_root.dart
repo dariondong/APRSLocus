@@ -31,6 +31,7 @@ import '../domain/repositories/widget_sync_repository.dart';
 import '../domain/repositories/station_stats_repository.dart';
 import '../domain/repositories/acn_repository.dart';
 import '../domain/repositories/aprs_is_repository.dart';
+import '../domain/repositories/k10_tx_repository.dart';
 import '../domain/repositories/feature_settings_repository.dart';
 import '../domain/repositories/link_test_repository.dart';
 import '../domain/repositories/log_repository.dart';
@@ -424,6 +425,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<StationStatsRepository>.value(value: _state),
       ListenableProvider<AcnRepository>.value(value: _state),
       ListenableProvider<AprsIsRepository>.value(value: _state),
+      ListenableProvider<K10TxRepository>.value(value: _state),
       ListenableProvider<ClockModeRepository>.value(value: _state),
       ListenableProvider<FeatureSettingsRepository>.value(value: _state),
       ListenableProvider<TrackGroupRepository>.value(value: _state),
