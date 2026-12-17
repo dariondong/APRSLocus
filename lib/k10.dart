@@ -96,7 +96,11 @@ class K10Link {
     _t.onBytes = _onBytes;
     _t.onClosed = _onClosed;
     _t.onStatus = (s) => lastDetail = s;
-    _t.onTxFailed = (_) => aprsSettings.writeFailed();
+    _t.onTxFailed = (reason) {
+      _log('链路写入失败：$reason');
+      aprsSettings.writeFailed();
+      onStateChanged?.call();
+    };
     _t.onTxAck = aprsSettings.acceptWriteAck;
   }
 
@@ -440,6 +444,7 @@ class K10Link {
     unawaited(_persistDevice());
     status = K10Status.connecting;
     lastError = '';
+    lastDetail = '';
     _framing.reset();
     _framing.usbCps = target.needsBaud;
     onStateChanged?.call();
@@ -513,7 +518,10 @@ class K10Link {
     stopAutoBeacon();
     _framing.reset();
     status = K10Status.closed;
-    _log('链路已断开');
+    _log(switch (lastDetail) {
+      '' || 'connecting' || 'connected' => '链路已断开',
+      final detail => '链路已断开（$detail）',
+    });
     onStateChanged?.call();
     onClosed?.call();
   }

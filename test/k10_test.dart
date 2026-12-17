@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:aprslocus/k10.dart';
+import 'package:aprslocus/k10_aprs_cps.dart';
 import 'package:aprslocus/kiss.dart';
 import 'package:aprslocus/net/tnc.dart';
-import 'package:aprslocus/net/tnc_io.dart' show TncAutoTransport;
+import 'package:aprslocus/net/tnc_io.dart' show TncAutoTransport, TncNativeBluetooth;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/k10_transport.dart';
@@ -15,9 +17,11 @@ void main() {
     final transport = TncAutoTransport(ble: ble, usb: usb);
     final bytes = <List<int>>[];
     final completions = <int>[];
+    final statuses = <String>[];
     var closes = 0;
     transport.onBytes = bytes.add;
     transport.onTxAck = completions.add;
+    transport.onStatus = statuses.add;
     transport.onClosed = () => closes++;
     expect(await transport.connect(k10TestRadio), isNull);
     ble.connected = false;
@@ -26,14 +30,56 @@ void main() {
     expect(await transport.connect(const TncDevice(id: 'fixture', kind: 'usb')), isNull);
     ble.onBytes!([1]);
     ble.onTxAck!(12);
+    ble.onStatus!('GATT status=19');
     ble.onClosed!();
     usb.onBytes!([2]);
     usb.onTxAck!(24);
+    usb.onStatus!('connected');
     expect(bytes, [[2]]);
     expect(completions, [24]);
+    expect(statuses, ['connected']);
     expect(closes, 1);
     expect(transport.connected, isTrue);
     await transport.disconnect();
+  });
+
+  test('K10 写入超时后仍可接收，GATT 断开时记录状态码', () async {
+    final radio = K10TestTransport();
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    final events = StreamController<Map<String, Object>>();
+    final subscription = TncNativeBluetooth.wireEvents(
+      events.stream,
+      onBytes: radio.onBytes!,
+      onClosed: radio.onClosed!,
+      onStatus: radio.onStatus!,
+      onTxAck: radio.onTxAck!,
+      onTxFailed: radio.onTxFailed!,
+    );
+    addTearDown(() async {
+      await subscription.cancel();
+      await events.close();
+    });
+    expect(await link.connect(k10TestRadio), isTrue);
+
+    final failed = expectLater(link.aprsSettings.read(),
+        throwsA(K10AprsFailure.transport));
+    events.add({'type': 'txfail', 'message': 'BLE 写入应答超时'});
+    await failed;
+    expect(link.logs.first, contains('BLE 写入应答超时'));
+    expect(link.receivingAprs, isTrue);
+
+    final received = Completer<String>();
+    link.onLine = received.complete;
+    const report = 'N0CALL>APRS:>fixture';
+    events.add({'type': 'bytes', 'data': wrapK10TestFrame(Ax25.encodeTnc2(report)!)});
+    expect(await received.future, report);
+    final closed = Completer<void>();
+    link.onClosed = closed.complete;
+    events.add({'type': 'state', 'state': 'closed', 'detail': 'GATT status=19'});
+    await closed.future;
+    expect(link.receivingAprs, isFalse);
+    expect(link.logs.first, contains('GATT status=19'));
   });
 
   group('K10 read-only link', () {

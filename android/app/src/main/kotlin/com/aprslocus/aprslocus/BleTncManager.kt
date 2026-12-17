@@ -100,6 +100,7 @@ class BleTncManager(
         private const val CONNECT_TIMEOUT_MS = 20000L
         private const val K10_MTU = 253
         private const val K10_MTU_TIMEOUT_MS = 2000L
+        private const val K10_WRITE_TIMEOUT_MS = 2000L
         /** 默认 ATT MTU 23 → 有效负载 20 字节；协商失败时按此分片。 */
         private const val DEFAULT_WRITE_CHUNK = 20
     }
@@ -131,6 +132,7 @@ class BleTncManager(
     /** 待写分片队列：BLE 写入必须串行，且每片之间留间隔，否则部分模块会丢帧。 */
     private val writeQueue = java.util.LinkedList<ByteArray>()
     private var writing = false
+    private var k10WriteAwaitingCallback = false
 
     /** 写队列的代次：看门狗与回调谁先到都只推进一次。 */
     private var writeSeq = 0
@@ -170,7 +172,7 @@ class BleTncManager(
         connectTimeout = null
         clearK10Setup()
         connected = false
-        writeQueue.clear()
+        clearWrites()
         try {
             gatt?.disconnect()
             gatt?.close()
@@ -380,8 +382,7 @@ class BleTncManager(
                 connected = false
                 txChar = null
                 writeChar = null
-                writeQueue.clear()
-                writing = false
+                clearWrites()
                 try {
                     g.close()
                 } catch (_: Exception) {
@@ -398,7 +399,10 @@ class BleTncManager(
                     pendingConnect?.error("CONNECT_FAILED", reason, null)
                     pendingConnect = null
                 }
-                emit(mapOf("type" to "state", "state" to "closed", "reason" to "已断开"))
+                emit(mapOf(
+                    "type" to "state", "state" to "closed", "reason" to "已断开",
+                    "detail" to if (k10Only) "GATT status=$status" else null,
+                ))
                 onLinkChanged()
             }
         }
@@ -564,7 +568,15 @@ class BleTncManager(
             status: Int,
         ) {
             main.post {
-                if (g == null || g !== gatt || !writing) return@post
+                if (g == null || g !== gatt) return@post
+                if (k10Only && (ch?.uuid != K10_WRITE_CHAR || ch.service?.uuid != K10_SERVICE)) {
+                    return@post
+                }
+                if (k10WriteAwaitingCallback) {
+                    k10WriteAwaitingCallback = false
+                    return@post
+                }
+                if (!writing) return@post
                 writeSeq++
                 writing = false
                 if (status == BluetoothGatt.GATT_SUCCESS) {
@@ -675,8 +687,7 @@ class BleTncManager(
         txChar = null
         writeChar = null
         connected = false
-        writeQueue.clear()
-        writing = false
+        clearWrites()
         mtu = DEFAULT_WRITE_CHUNK
         val dev = try {
             a.getRemoteDevice(address)
@@ -732,8 +743,7 @@ class BleTncManager(
         pendingConnect = null
         connected = false
         mtu = DEFAULT_WRITE_CHUNK
-        writeQueue.clear()
-        writing = false
+        clearWrites()
         try {
             gatt?.disconnect()
             gatt?.close()
@@ -748,6 +758,12 @@ class BleTncManager(
 
     // ─── 发送（分片 + 串行）───
 
+    private fun clearWrites() {
+        writeQueue.clear()
+        writing = false
+        k10WriteAwaitingCallback = false
+    }
+
     @Suppress("DEPRECATION")
     fun send(data: ByteArray) {
         if (!connected || txChar == null) {
@@ -755,6 +771,10 @@ class BleTncManager(
             return
         }
         if (data.isEmpty()) return
+        if (k10WriteAwaitingCallback) {
+            emit(mapOf("type" to "txfail", "message" to "BLE 上一次写入仍在等待应答"))
+            return
+        }
         val chunk = mtu.coerceAtLeast(DEFAULT_WRITE_CHUNK)
         var off = 0
         while (off < data.size) {
@@ -796,14 +816,16 @@ class BleTncManager(
                     if (writing && writeSeq == seq) {
                         writing = false
                         if (k10Write) {
+                            // FFF3 可继续接收，等旧操作结束后才能再写 FFF2。
+                            k10WriteAwaitingCallback = true
+                            writeQueue.clear()
                             emit(mapOf("type" to "txfail", "message" to "BLE 写入应答超时"))
-                            disconnect()
                         } else {
                             emit(mapOf("type" to "txok", "size" to activeChunkSize))
                             pumpWrite()
                         }
                     }
-                }, if (k10Write) 2000L else 150L)
+                }, if (k10Write) K10_WRITE_TIMEOUT_MS else 150L)
             }
         } catch (_: SecurityException) {
             writing = false

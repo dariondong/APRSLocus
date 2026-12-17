@@ -219,6 +219,8 @@ class TncNativeBluetooth implements TncTransport {
         if (type == 'state') {
           final s = event['state']?.toString() ?? '';
           if (s == 'closed') {
+            final detail = event['detail'];
+            if (detail is String && detail.isNotEmpty) onStatus(detail);
             onClosed();
           } else if (s.isNotEmpty) {
             onStatus(s);
@@ -1108,7 +1110,9 @@ class TncAutoTransport implements K10PluginRoute {
       t.onBytes = (bytes) {
         if (t == _active) onBytes?.call(bytes);
       };
-      t.onStatus = (s) => onStatus?.call(s);
+      t.onStatus = (s) {
+        if (_active == null || t == _active) onStatus?.call(s);
+      };
       t.onTxAck = (size) {
         if (t == _active) onTxAck?.call(size);
       };
