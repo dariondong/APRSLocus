@@ -87,6 +87,7 @@ import 'domain/repositories/k10_device_repository.dart';
 import 'domain/repositories/clock_mode_repository.dart';
 import 'domain/repositories/box_device_repository.dart';
 import 'domain/repositories/ic705_device_repository.dart';
+import 'domain/repositories/tnc_device_repository.dart';
 import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
@@ -267,7 +268,7 @@ class AppState extends ChangeNotifier
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
-        Ic705DeviceRepository {
+        Ic705DeviceRepository, TncDeviceRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -3151,6 +3152,7 @@ class AppState extends ChangeNotifier
 
   static bool canTransmit(String src) => txCapableSources.contains(src);
 
+  @override
   String get txPath => pathFor(dataSource);
 
   String pathFor(String src) {

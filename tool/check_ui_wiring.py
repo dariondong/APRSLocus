@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── TNC 设备端口：TncDeviceRepository 必须在 app_root 注册 ──
+    #
+    # TncDevicePage 通过 provider 读取 TncDeviceRepository（TNC 链路、呼号与路径、
+    # RF 授权、设备控制与连接状态）；漏注册时打开 TNC 设备页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<TncDeviceRepository>.value(value: _state)',
+         'TncDevicePage 运行时读取 TncDeviceRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / TNC 设备页打不开')
+
     # ── IC-705 设备端口：Ic705DeviceRepository 必须在 app_root 注册 ──
     #
     # Ic705DevicePage 通过 provider 读取 Ic705DeviceRepository（音频链路、来源开关、

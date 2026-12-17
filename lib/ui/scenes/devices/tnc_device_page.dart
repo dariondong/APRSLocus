@@ -3,11 +3,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../widgets/app_surface.dart';
 import '../../../data/radio/tnc/tnc_link.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/tnc/conn_phase.dart';
+import '../../../domain/radio/rf_to_call.dart';
+import '../../../domain/radio/link_error_text.dart';
+import '../../../domain/repositories/tnc_device_repository.dart';
 import '../../theme/theme.dart';
 import '../../../data/devices/tnc_link.dart';
 import '../../../model/device/tnc_config.dart';
@@ -16,8 +21,7 @@ import '../../widgets/common_widgets.dart';
 import '../../../domain/radio/tnc_framing.dart';
 
 class TncDevicePage extends StatefulWidget {
-  final AppState state;
-  const TncDevicePage({super.key, required this.state});
+  const TncDevicePage({super.key});
 
   @override
   State<TncDevicePage> createState() => _TncDevicePageState();
@@ -48,12 +52,13 @@ class _TncDevicePageState extends State<TncDevicePage> {
   bool _kissOpen = false;
   String _txTestResult = '';
 
-  AppState get st => widget.state;
-  TncLink get tnc => widget.state.tnc;
+  late final TncDeviceRepository st;
+  TncLink get tnc => st.tnc;
 
   @override
   void initState() {
     super.initState();
+    st = context.read<TncDeviceRepository>();
     final c = tnc.config;
     _txDelay = TextEditingController(text: '${c.txDelayMs}');
     _txTail = TextEditingController(text: '${c.txTailMs}');
@@ -207,7 +212,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
     c.channel = _intOf(_channel, c.channel).clamp(0, 15);
     c.maxFrame = _intOf(_maxFrame, c.maxFrame).clamp(0, 2048);
     c.path = _path.text.trim();
-    final tc = AppState.normalizeToCall(_toCall.text);
+    final tc = RfToCall.normalize(_toCall.text);
     if (tc != null) {
       c.toCall = tc;
       if (_toCall.text != tc) _toCall.text = tc;
@@ -279,7 +284,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
     setState(() => _busy = true);
     if (tnc.connected) {
       await tnc.disconnect();
-      st.adoptDeviceLink(AppState.srcTnc, false);
+      st.adoptDeviceLink(DeviceSources.tnc, false);
       st.setConnStatus(ConnPhase.manual);
     } else {
       if (tnc.device == null) {
@@ -292,10 +297,10 @@ class _TncDevicePageState extends State<TncDevicePage> {
         _toast(S.of(context).tncNeedPermission, color: C.red);
         return;
       }
-      await st.guardDeviceConnect(AppState.srcTnc);
+      await st.guardDeviceConnect(DeviceSources.tnc);
       await _collect();
       final ok = await tnc.connect();
-      st.adoptDeviceLink(AppState.srcTnc, ok);
+      st.adoptDeviceLink(DeviceSources.tnc, ok);
       if (ok) {
         st.setConnStatus(ConnPhase.tncConnected,
             arg: tnc.device?.label ?? '');
@@ -482,7 +487,7 @@ class _TncDevicePageState extends State<TncDevicePage> {
                 onPressed: () async {
                   setState(() => _busy = true);
                   await tnc.restart();
-                  st.adoptDeviceLink(AppState.srcTnc, tnc.connected);
+                  st.adoptDeviceLink(DeviceSources.tnc, tnc.connected);
                   st.reloadUi();
                   if (mounted) setState(() => _busy = false);
                 },
@@ -506,13 +511,13 @@ class _TncDevicePageState extends State<TncDevicePage> {
     final selected = tnc.device?.id == d.id;
     final isK10 = '${d.name} ${d.id}'.toUpperCase().contains('K10');
     final owner = selected ? null : st.deviceBoundBy(d.id);
-    final usedByPkwdwpl = owner == AppState.srcPkwdwpl;
+    final usedByPkwdwpl = owner == DeviceSources.pkwdwpl;
     final pkwdwplBusy = usedByPkwdwpl && st.pkwdwpl.connected;
     return InkWell(
       onTap: pkwdwplBusy
           ? null
           : () async {
-              st.takeOverDeviceBinding(AppState.srcTnc, d);
+              st.takeOverDeviceBinding(DeviceSources.tnc, d);
               tnc.bind(d);
               if (mounted) setState(() {});
             },

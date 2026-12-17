@@ -134,7 +134,7 @@ class DataSourceCard extends StatelessWidget {
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
           onConfigure: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => TncDevicePage(state: state)),
+            MaterialPageRoute(builder: (_) => const TncDevicePage()),
           ),
         ),
         _tile(

@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # TNC 设备页端口解耦：TncDevicePage 改从 TncDeviceRepository provider
+      # 读取 TNC 链路与设备控制；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test TNC device page ports
+        run: flutter test test/tnc_device_page_test.dart
+
       # IC-705 设备页端口解耦：Ic705DevicePage 改从 Ic705DeviceRepository provider
       # 读取音频链路与来源控制；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test IC-705 device page ports

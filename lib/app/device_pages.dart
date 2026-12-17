@@ -23,7 +23,7 @@ Widget buildDeviceQuickPage(BuildContext context, DeviceQuickPageKind kind) {
     case DeviceQuickPageKind.audio:
       return AudioSettingsPage(state: state);
     case DeviceQuickPageKind.tnc:
-      return TncDevicePage(state: state);
+      return const TncDevicePage();
     case DeviceQuickPageKind.k10:
       return const K10DevicePage();
     case DeviceQuickPageKind.pkwdwpl:

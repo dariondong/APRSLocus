@@ -9,7 +9,6 @@ ui lib/ui/scenes/devices/device_page.dart
 ui lib/ui/scenes/devices/hr_alarm.dart
 ui lib/ui/scenes/devices/k10_aprs_settings_page.dart
 ui lib/ui/scenes/devices/rig_link_page.dart
-ui lib/ui/scenes/devices/tnc_device_page.dart
 ui lib/ui/scenes/devices/tnc_page.dart
 ui lib/ui/scenes/home/home_page.dart
 ui lib/ui/scenes/home/home_shell.dart

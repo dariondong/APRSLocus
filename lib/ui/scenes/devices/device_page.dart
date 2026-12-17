@@ -387,7 +387,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           color: C.indigo,
           title: s.tncDeviceTitle,
           desc: s.tncDeviceDesc,
-          page: TncDevicePage(state: state),
+          page: const TncDevicePage(),
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
         ),
