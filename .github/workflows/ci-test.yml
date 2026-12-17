@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # K10 设备页端口解耦：K10DevicePage 改从 K10DeviceRepository provider
+      # 读取链路、模式与设备控制；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test K10 device page ports
+        run: flutter test test/k10_device_page_test.dart
+
       # PKWDWPL 设备页端口解耦：PkwdwplDevicePage 改从 DeviceControlRepository 与
       # DeviceLinksRepository provider 读取控制/链路；漏注册会抛 ProviderNotFoundException。
       - name: Test PKWDWPL device page ports

@@ -399,7 +399,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           desc: state.k10.connected
               ? '${s.connected} · ${s.k10Frames} ${state.k10.rxFrames}'
               : (state.k10On ? s.k10WaitingDesc : s.k10DeviceDesc),
-          page: K10DevicePage(state: state),
+          page: const K10DevicePage(),
           disabled: !k10PlatformSupported,
           disabledReason: s.k10Unsupported,
         ),

@@ -2,24 +2,23 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../widgets/k10_tx_card.dart';
 
 import '../../../data/devices/k10/k10_link.dart';
 import '../../../model/device/k10_config.dart';
-import 'k10_aprs_settings_page.dart';
 import 'k10_history_page.dart';
 import 'k10_usage_page.dart';
-import '../messages/messages_page.dart';
 import '../../../data/radio/tnc/tnc_link.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../app/device_pages.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/repositories/k10_device_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class K10DevicePage extends StatefulWidget {
-  final AppState state;
-  const K10DevicePage({super.key, required this.state});
+  const K10DevicePage({super.key});
 
   @override
   State<K10DevicePage> createState() => _K10DevicePageState();
@@ -30,12 +29,13 @@ class _K10DevicePageState extends State<K10DevicePage> {
   bool _supported = true;
   bool _busy = false;
 
-  AppState get st => widget.state;
-  K10Link get link => widget.state.k10;
+  late final K10DeviceRepository st;
+  K10Link get link => st.k10;
 
   @override
   void initState() {
     super.initState();
+    st = context.read<K10DeviceRepository>();
     unawaited(_probe());
   }
 
@@ -86,7 +86,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
         _toast(s.tncNeedPermission, color: C.red);
         return;
       }
-      final conflict = await st.guardDeviceConnect(AppState.srcK10);
+      final conflict = await st.guardDeviceConnect(DeviceSources.k10);
       if (conflict != null) {
         setState(() => _busy = false);
         _toast(s.deviceConflictTitle, color: C.red);
@@ -155,7 +155,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
               builder: (_) => K10GuidePage(
                 messagesBuilder: (_) => Scaffold(
                   appBar: AppBar(title: Text(s.message)),
-                  body: MessagesPage(state: st),
+                  body: buildMessagesPage(context),
                 ),
               ),
             )),
@@ -167,7 +167,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
               title: s.k10AprsSettings,
               fallback: [C.orange, C.red],
               onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-                builder: (_) => K10AprsSettingsPage(state: st),
+                builder: buildK10AprsSettingsPage,
               )),
             ),
             const SizedBox(height: 16),
@@ -199,10 +199,10 @@ class _K10DevicePageState extends State<K10DevicePage> {
               leading: const Icon(Icons.tune_rounded),
               title: Text(s.k10AdvancedTitle),
               children: [
-                K10InteropCard(state: st),
+                buildK10InteropCard(context),
                 if (st.k10Mode == 'app') ...[
                   const SizedBox(height: 16),
-                  K10TxCard(state: st),
+                  buildK10TxCard(context),
                 ],
               ],
             ),
@@ -320,7 +320,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
     final s = S.of(context);
     final selected = link.device?.id == d.id;
     final owner = selected ? null : st.deviceBoundBy(d.id);
-    final usedByOther = owner != null && owner != AppState.srcK10;
+    final usedByOther = owner != null && owner != DeviceSources.k10;
     return InkWell(
       onTap: usedByOther || link.connecting || (link.connected && !selected)
           ? null

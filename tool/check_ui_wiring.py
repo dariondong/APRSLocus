@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── K10 设备端口：K10DeviceRepository 必须在 app_root 注册 ──
+    #
+    # K10DevicePage 通过 provider 读取 K10DeviceRepository（K10 链路、模式、设备占用、
+    # 连接守卫与界面刷新）；漏注册时打开 K10 设备页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<K10DeviceRepository>.value(value: _state)',
+         'K10DevicePage 运行时读取 K10DeviceRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / K10 设备页打不开')
+
     # ── 设备控制端口扩展：PkwdwplDevicePage 复用 DeviceControlRepository 与 DeviceLinksRepository ──
     #
     # 页面通过 provider 读取设备控制与链路仓库（连接状态、设备接管、TNC 冲突与 PKWDWPL 链路）；

@@ -214,7 +214,7 @@ class DataSourceCard extends StatelessWidget {
           color: C.orange,
           trailing: state.k10.connected ? s.connected : s.disconnected,
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => K10DevicePage(state: state)),
+            MaterialPageRoute(builder: (_) => const K10DevicePage()),
           ),
         ),
         SettingsNavRow(

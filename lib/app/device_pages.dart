@@ -8,6 +8,8 @@ import '../ui/scenes/devices/ext_gps_device_page.dart';
 import '../ui/scenes/devices/ic705_device_page.dart';
 import '../ui/scenes/devices/k10_aprs_settings_page.dart';
 import '../ui/scenes/devices/k10_device_page.dart';
+import '../ui/widgets/k10_tx_card.dart';
+import '../ui/scenes/messages/messages_page.dart';
 import '../ui/scenes/devices/pkwdwpl_device_page.dart';
 import '../ui/scenes/devices/tnc_device_page.dart';
 
@@ -23,7 +25,7 @@ Widget buildDeviceQuickPage(BuildContext context, DeviceQuickPageKind kind) {
     case DeviceQuickPageKind.tnc:
       return TncDevicePage(state: state);
     case DeviceQuickPageKind.k10:
-      return K10DevicePage(state: state);
+      return const K10DevicePage();
     case DeviceQuickPageKind.pkwdwpl:
       return const PkwdwplDevicePage();
     case DeviceQuickPageKind.nmeaGps:
@@ -35,3 +37,12 @@ Widget buildDeviceQuickPage(BuildContext context, DeviceQuickPageKind kind) {
 
 Widget buildK10AprsSettingsPage(BuildContext context) =>
     K10AprsSettingsPage(state: context.read<AppState>());
+
+Widget buildK10TxCard(BuildContext context) =>
+    K10TxCard(state: context.read<AppState>());
+
+Widget buildK10InteropCard(BuildContext context) =>
+    K10InteropCard(state: context.read<AppState>());
+
+Widget buildMessagesPage(BuildContext context) =>
+    MessagesPage(state: context.read<AppState>());

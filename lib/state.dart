@@ -83,6 +83,7 @@ import 'domain/radio/link_error_text.dart';
 export 'domain/radio/link_error_text.dart' show linkErrorText;
 import 'domain/repositories/k10_repository.dart';
 import 'domain/repositories/k10_usage_repository.dart';
+import 'domain/repositories/k10_device_repository.dart';
 import 'domain/repositories/clock_mode_repository.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
@@ -262,7 +263,7 @@ class AppState extends ChangeNotifier
         NoticeRepository, K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
-        FeatureSettingsRepository {
+        FeatureSettingsRepository, K10DeviceRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -2696,6 +2697,7 @@ class AppState extends ChangeNotifier
 
   int k10AutoIntervalSec = 300;
 
+  @override
   String k10Mode = 'radio';
   K10WorkMode _k10WorkMode = K10WorkMode.custom;
   K10WorkMode get k10WorkMode => _k10WorkMode;
@@ -3342,6 +3344,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void adoptK10Link(bool up) {
     if (up) _stopK10Reconnect();
     if (!up) _rfSessionEnded(srcK10);

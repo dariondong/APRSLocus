@@ -12,6 +12,7 @@ import 'package:aprslocus/model/device/k10_aprs_symbols.dart';
 import 'package:aprslocus/data/devices/k10/k10_aprs_tx.dart';
 
 import 'package:aprslocus/ui/widgets/k10_tx_card.dart';
+import 'package:aprslocus/domain/repositories/k10_device_repository.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_device_page.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
 
@@ -1011,7 +1012,10 @@ void main() {
       for (var i = 0; i < 30; i++)
         TncDevice(id: 'test-$i', name: 'BLE $i', kind: 'ble'),
     ];
-    await tester.pumpWidget(_settingsApp(K10DevicePage(state: state)));
+    await tester.pumpWidget(ListenableProvider<K10DeviceRepository>.value(
+      value: state,
+      child: _settingsApp(const K10DevicePage()),
+    ));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10DevicePage)));
     final entry = find.text(strings.k10AprsSettings);
