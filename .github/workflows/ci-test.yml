@@ -688,6 +688,10 @@ jobs:
       - name: Test log repository implementation
         run: flutter test test/log_repository_impl_test.dart
 
+      # 时钟模式仓库实现抽取：ClockModeRepositoryImpl 独立管理时钟配置与持久化回调。
+      - name: Test clock mode repository implementation
+        run: flutter test test/clock_mode_repository_impl_test.dart
+
       # 省电仓库实现抽取：PowerSaveRepositoryImpl 独立管理省电开关与通知回调。
       - name: Test power save repository implementation
         run: flutter test test/power_save_repository_impl_test.dart

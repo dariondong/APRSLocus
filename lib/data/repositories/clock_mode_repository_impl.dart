@@ -1,0 +1,62 @@
+import 'package:flutter/foundation.dart';
+import '../../domain/repositories/clock_mode_repository.dart';
+import '../../model/clock_mode_config.dart';
+import '../../model/station.dart';
+
+class ClockModeRepositoryImpl extends ChangeNotifier
+    implements ClockModeRepository {
+  ClockModeRepositoryImpl({
+    required int Function() packetsRx,
+    required List<Station> Function() stations,
+    required String Function() myFullCall,
+    required String Function() myGrid,
+    required bool Function() igateActive,
+    required void Function() onPersist,
+  })  : _packetsRx = packetsRx,
+        _stations = stations,
+        _myFullCall = myFullCall,
+        _myGrid = myGrid,
+        _igateActive = igateActive,
+        _onPersist = onPersist;
+
+  final int Function() _packetsRx;
+  final List<Station> Function() _stations;
+  final String Function() _myFullCall;
+  final String Function() _myGrid;
+  final bool Function() _igateActive;
+  final void Function() _onPersist;
+  ClockModeConfig _clockMode = const ClockModeConfig();
+
+  @override
+  ClockModeConfig get clockMode => _clockMode;
+
+  @override
+  void setClockMode(ClockModeConfig v) {
+    _clockMode = v;
+    _onPersist();
+    notifyListeners();
+  }
+
+  @override
+  int get packetsRx => _packetsRx();
+
+  @override
+  List<Station> get stations => _stations();
+
+  @override
+  String get myFullCall => _myFullCall();
+
+  @override
+  String get myGrid => _myGrid();
+
+  @override
+  bool get igateActive => _igateActive();
+
+  void loadJson(String? raw) {
+    _clockMode = ClockModeConfig.fromJson(raw);
+  }
+
+  void reset() {
+    _clockMode = const ClockModeConfig();
+  }
+}

@@ -35,6 +35,7 @@ import 'data/repositories/guide_repository_impl.dart';
 import 'data/repositories/notice_repository_impl.dart';
 import 'data/repositories/map_settings_repository_impl.dart';
 import 'data/repositories/power_save_repository_impl.dart';
+import 'data/repositories/clock_mode_repository_impl.dart';
 import 'utils/pos_quality.dart';
 
 import 'data/platform/desktop_metrics.dart';
@@ -280,7 +281,7 @@ class AppState extends ChangeNotifier
         HealthRepository, AppThemeRepository,
         K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
-        AdifExportRepository, K10UsageRepository, ClockModeRepository,
+        AdifExportRepository, K10UsageRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
         K10AprsSettingsRepository, LocationPickerRepository,
@@ -4728,7 +4729,7 @@ class AppState extends ChangeNotifier
     gpsIntervalSec = 1;
     gpsAdaptive = true;
     autoPerfMode = true;
-    clockMode = const ClockModeConfig();
+    clockModeRepository.reset();
     k10AutoFollow = false;
     k10AutoIntervalSec = 300;
     k10Mode = 'radio';
@@ -5452,7 +5453,7 @@ class AppState extends ChangeNotifier
           (p.getInt('k10AutoIntervalSec') ?? k10AutoIntervalSec).clamp(30, 3600);
       gpsAdaptive = p.getBool('gpsAdaptive') ?? gpsAdaptive;
       autoPerfMode = p.getBool('autoPerfMode') ?? autoPerfMode;
-      clockMode = ClockModeConfig.fromJson(p.getString('clockModeJson'));
+      clockModeRepository.loadJson(p.getString('clockModeJson'));
       if (!autoPerfMode) {
         _perfGuard.reset();
         C.perfMode = false;
@@ -5758,7 +5759,8 @@ class AppState extends ChangeNotifier
     await w.setInt('gpsIntervalSec', gpsIntervalSec);
     await w.setBool('gpsAdaptive', gpsAdaptive);
     await w.setBool('autoPerfMode', autoPerfMode);
-    await w.setString('clockModeJson', jsonEncode(clockMode.toJson()));
+    await w.setString('clockModeJson',
+        jsonEncode(clockModeRepository.clockMode.toJson()));
     await w.setBool('k10AutoFollow', k10AutoFollow);
     await w.setString('k10Mode', k10Mode);
     await w.setBool('k10AutoFeed', k10AutoFeed);
@@ -5977,6 +5979,17 @@ class AppState extends ChangeNotifier
     subscriptionRepository =
         SubscriptionRepositoryImpl(host: _SubscriptionHostAdapter(this));
     _liveOwners++;
+    clockModeRepository = ClockModeRepositoryImpl(
+      packetsRx: () => this.packetsRx,
+      stations: () => this.stations,
+      myFullCall: () => this.myFullCall,
+      myGrid: () => this.myGrid,
+      igateActive: () => this.igateActive,
+      onPersist: () {
+        persist();
+        _notify();
+      },
+    );
     powerSaveRepository = PowerSaveRepositoryImpl(
       onPersist: () {
         persist();
@@ -6611,6 +6624,7 @@ class AppState extends ChangeNotifier
     mapSettings.removeListener(_onMapSettingsChanged);
     mapSettings.dispose();
     powerSaveRepository.dispose();
+    clockModeRepository.dispose();
     logStore.dispose();
     super.dispose();
   }
@@ -8818,15 +8832,7 @@ class AppState extends ChangeNotifier
     return c.length > 60 ? '${c.substring(0, 57)}…' : c;
   }
 
-  @override
-  ClockModeConfig clockMode = const ClockModeConfig();
-
-  @override
-  void setClockMode(ClockModeConfig v) {
-    clockMode = v;
-    persist();
-    _notify();
-  }
+  late final ClockModeRepositoryImpl clockModeRepository;
 
   final PacketRepository packetRepository;
   final bool _ownsPacketRepository;
