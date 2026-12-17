@@ -1,16 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'input_history.dart';
 import 'settings_widgets.dart';
-import '../../state.dart';
+import '../../domain/device/device_sources.dart';
+import '../../domain/radio/input_history.dart';
+import '../../domain/repositories/aprs_is_repository.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
 
 class AprsIsCards extends StatefulWidget {
-  final AppState state;
-  const AprsIsCards({super.key, required this.state});
+  const AprsIsCards({super.key});
 
   @override
   State<AprsIsCards> createState() => _AprsIsCardsState();
@@ -32,11 +34,12 @@ class _AprsIsCardsState extends State<AprsIsCards> {
 
   Timer? _saveTimer;
 
-  AppState get st => widget.state;
+  late final AprsIsRepository st;
 
   @override
   void initState() {
     super.initState();
+    st = context.read<AprsIsRepository>();
     _server = TextEditingController(text: st.aprs.server);
     _serverFocus.addListener(_onServerFocus);
     _port = TextEditingController(text: '${st.aprs.port}');
@@ -107,11 +110,11 @@ class _AprsIsCardsState extends State<AprsIsCards> {
           S.of(context).dataSourceAprsIs,
           value: st.aprsIsOn,
           color: C.purple,
-          onChanged: (v) => st.toggleSource(AppState.srcAprsIs, v),
+          onChanged: (v) => st.toggleSource(DeviceSources.aprsIs, v),
         ),
         SettingsRow2(S.of(context).connection,
             localizedConnectionInfo(context, st.connInfo),
-            valueColor: st.isUp(AppState.srcAprsIs) ? C.green : C.grey),
+            valueColor: st.isUp(DeviceSources.aprsIs) ? C.green : C.grey),
         _serverInput(),
         SettingsInput(S.of(context).port, _port,
             onChanged: (v) {
@@ -126,14 +129,14 @@ class _AprsIsCardsState extends State<AprsIsCards> {
             S.of(context).txKindPosition,
             icon: Icons.my_location_rounded,
             multi: true,
-            checked: st.posTxHas(AppState.srcAprsIs),
-            onTap: () => st.togglePosTx(AppState.srcAprsIs),
+            checked: st.posTxHas(DeviceSources.aprsIs),
+            onTap: () => st.togglePosTx(DeviceSources.aprsIs),
           ),
         SettingsTxPick(
           S.of(context).messages,
           icon: Icons.forum_rounded,
-          checked: st.dataSourceMsg == AppState.srcAprsIs,
-          onTap: () => st.setTxMsgSource(AppState.srcAprsIs),
+          checked: st.dataSourceMsg == DeviceSources.aprsIs,
+          onTap: () => st.setTxMsgSource(DeviceSources.aprsIs),
         ),
         SettingsInput(S.of(context).wsUrlOptional, _ws,
             onChanged: (v) {
@@ -280,8 +283,7 @@ class _AprsIsCardsState extends State<AprsIsCards> {
 }
 
 class AprsIsServerPage extends StatelessWidget {
-  final AppState state;
-  const AprsIsServerPage({super.key, required this.state});
+  const AprsIsServerPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +294,7 @@ class AprsIsServerPage extends StatelessWidget {
       icon: Icons.cloud_rounded,
       color: C.purple,
       body: Column(children: [
-        AprsIsCards(state: state),
+        const AprsIsCards(),
         const SizedBox(height: 24),
       ]),
     );

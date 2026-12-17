@@ -109,7 +109,7 @@ class DataSourceCard extends StatelessWidget {
           title: s.dataSourceAprsIs,
           icon: Icons.cloud_rounded,
           onConfigure: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => AprsIsServerPage(state: state)),
+            MaterialPageRoute(builder: (_) => const AprsIsServerPage()),
           ),
         ),
         if (tcpLinkPlatformSupported)

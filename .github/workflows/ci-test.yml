@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # APRS-IS 卡片与页面端口解耦：AprsIsCards/AprsIsServerPage 改从 AprsIsRepository provider
+      # 读取服务器配置与连接状态；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test APRS-IS repository ports
+        run: flutter test test/aprs_is_repository_test.dart
+
       # ACN 卡片与链接页端口解耦：AcnCards/AcnLinkPage 改从 AcnRepository provider
       # 读取 ACN 配置与同步状态；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test ACN repository ports

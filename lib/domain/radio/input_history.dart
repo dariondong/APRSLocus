@@ -1,0 +1,4 @@
+enum InputHistory {
+  packetSearch,
+  server,
+}

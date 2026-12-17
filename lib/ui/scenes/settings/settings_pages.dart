@@ -2313,7 +2313,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
           icon: Icons.cloud_rounded,
           color: C.purple,
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => AprsIsServerPage(state: st)),
+            MaterialPageRoute(builder: (_) => const AprsIsServerPage()),
           ),
         ),
         if (tcpLinkPlatformSupported)

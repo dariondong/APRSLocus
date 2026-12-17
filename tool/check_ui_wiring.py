@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── APRS-IS 端口：AprsIsRepository 必须在 app_root 注册 ──
+    #
+    # AprsIsCards 与 AprsIsServerPage 通过 provider 读取 AprsIsRepository（服务器配置、
+    # 连接、历史与来源开关）；漏注册时打开 APRS-IS 页面即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<AprsIsRepository>.value(value: _state)',
+         'AprsIsCards/AprsIsServerPage 运行时读取 AprsIsRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / APRS-IS 页面打不开')
+
     # ── ACN 端口：AcnRepository 必须在 app_root 注册 ──
     #
     # AcnCards 与 AcnLinkPage 通过 provider 读取 AcnRepository（APRSNETCN 配置、

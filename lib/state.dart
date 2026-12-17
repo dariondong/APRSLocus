@@ -94,6 +94,8 @@ import 'domain/repositories/location_picker_repository.dart';
 import 'domain/repositories/widget_sync_repository.dart';
 import 'domain/repositories/station_stats_repository.dart';
 import 'domain/repositories/acn_repository.dart';
+import 'domain/repositories/aprs_is_repository.dart';
+import 'domain/radio/input_history.dart';
 import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
@@ -110,6 +112,7 @@ import 'domain/repositories/subscription_repository.dart';
 
 export 'domain/device/k10_work_mode.dart';
 export 'domain/radio/tnc/conn_phase.dart';
+export 'domain/radio/input_history.dart';
 export 'domain/settings/app_mode.dart';
 import 'data/repositories/subscription_repository_impl.dart';
 import 'domain/services/acn_port.dart';
@@ -276,7 +279,8 @@ class AppState extends ChangeNotifier
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
         K10AprsSettingsRepository, LocationPickerRepository,
-        WidgetSyncRepository, StationStatsRepository, AcnRepository {
+        WidgetSyncRepository, StationStatsRepository, AcnRepository,
+        AprsIsRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1749,11 +1753,13 @@ class AppState extends ChangeNotifier
 
   final List<String> packetSearchHistory = [];
 
+  @override
   final List<String> serverHistory = [];
 
   List<String> historyOf(InputHistory which) =>
       which == InputHistory.server ? serverHistory : packetSearchHistory;
 
+  @override
   void rememberInput(InputHistory which, String value) {
     final v = value.trim();
     if (v.isEmpty) return;
@@ -1766,12 +1772,14 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void forgetInput(InputHistory which, String value) {
     if (!historyOf(which).remove(value)) return;
     persist();
     _notify();
   }
 
+  @override
   void clearInputHistory(InputHistory which) {
     final list = historyOf(which);
     if (list.isEmpty) return;
@@ -1795,6 +1803,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   String get connInfo => _conn.localized(l10n);
   bool passcodeInvalid = false;
   bool _igateIsVerified = false;
@@ -1876,6 +1885,7 @@ class AppState extends ChangeNotifier
   @override
   bool get usingAudio => dataSource == 'audio';
 
+  @override
   bool get aprsIsOn => enabledSources.contains(srcAprsIs);
   @override
   bool get tncOn => enabledSources.contains(srcTnc);
@@ -5125,6 +5135,7 @@ class AppState extends ChangeNotifier
 
   final LocService loc = LocService();
   final GpsAdaptiveSampling _gpsAdaptive = GpsAdaptiveSampling();
+  @override
   final AprsConnector aprs = createAprs();
 
   AcnClient? _acnHttp;
@@ -8681,6 +8692,7 @@ class AppState extends ChangeNotifier
     return parts.join(' ');
   }
 
+  @override
   Future<void> reconnect() async {
     _userDisconnected = false;
     _reconnectTimer?.cancel();
@@ -9552,11 +9564,6 @@ class AppState extends ChangeNotifier
 
 enum PositionSourceNow { sim, spp, garmin, phone, none }
 
-enum InputHistory {
-  packetSearch,
-
-  server,
-}
 
 enum StepsStatus {
   unsupported,
