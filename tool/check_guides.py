@@ -145,11 +145,11 @@ def main() -> int:
     root_src = read('lib/app/app_root.dart')
     if not re.search(
         r'(?:ListenableProvider|ChangeNotifierProvider)<GuideRepository>'
-        r'\.value\(\s*value:\s*_state\s*[,)]',
+        r'\.value\(\s*value:\s*_state(?:\.guideRepository)?\s*[,)]',
         root_src,
     ):
         errors.append('lib/app/app_root.dart 没有用监听型 Provider 注册 GuideRepository '
-                      '并绑定 _state —— 引导卡片渲染/标记会抛 ProviderNotFoundException '
+                      '并绑定 _state 或 _state.guideRepository —— 引导卡片渲染/标记会抛 ProviderNotFoundException '
                       '或不会随已读状态刷新')
 
     for gid, where in sorted(used.items()):

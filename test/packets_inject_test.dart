@@ -26,7 +26,7 @@ void main() {
 
   Future<void> pumpPage(WidgetTester tester, AppState st) async {
     await tester.pumpWidget(ListenableProvider<GuideRepository>.value(
-      value: st,
+      value: st.guideRepository,
       child: MaterialApp(
         locale: const Locale('zh'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -684,6 +684,10 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # 引导仓库实现抽取：GuideRepositoryImpl 独立管理已读集合与通知。
+      - name: Test guide repository implementation
+        run: flutter test test/guide_repository_impl_test.dart
+
       # 台站详情端口解耦：StationDetail 改从 StationDetailRepository provider
       # 读取台站详情数据；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test station detail repository ports

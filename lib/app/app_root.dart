@@ -411,7 +411,7 @@ class _AppState extends State<AppRoot> {
     final providers = <SingleChildWidget>[
       if (application != null) ...application.providers,
       ChangeNotifierProvider<AppState>.value(value: _state),
-      ListenableProvider<GuideRepository>.value(value: _state),
+      ListenableProvider<GuideRepository>.value(value: _state.guideRepository),
       ListenableProvider<LogRepository>.value(value: _state),
       ListenableProvider<NoticeRepository>.value(value: _state),
       ListenableProvider<K10Repository>.value(value: _state),

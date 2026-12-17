@@ -31,6 +31,7 @@ import 'domain/simulation/mock_data.dart';
 
 
 import 'data/sources/device_registry.dart';
+import 'data/repositories/guide_repository_impl.dart';
 import 'utils/pos_quality.dart';
 
 import 'data/platform/desktop_metrics.dart';
@@ -271,7 +272,7 @@ class SmartBeaconTier {
 
 
 class AppState extends ChangeNotifier
-    implements IdentityRepository, PositionRepository, GuideRepository,
+    implements IdentityRepository, PositionRepository,
         LogRepository, GateRepository, AppLifecycleRepository,
         HealthRepository, MapSettingsRepository, AppThemeRepository,
         NoticeRepository, K10Repository, LinkTestRepository,
@@ -1745,31 +1746,23 @@ class AppState extends ChangeNotifier
     return f;
   }
 
-  final Set<String> guideSeen = {};
+  final GuideRepositoryImpl guideRepository = GuideRepositoryImpl();
 
-  bool isGuideSeen(String id) => guideSeen.contains(id);
+  bool isGuideSeen(String id) => guideRepository.isSeen(id);
 
   void markGuideSeen(String id) {
-    if (!guideSeen.add(id)) return;
+    if (guideRepository.isSeen(id)) return;
+    guideRepository.markSeen(id);
     persist();
     _notify();
   }
 
   void resetGuides() {
-    if (guideSeen.isEmpty) return;
-    guideSeen.clear();
+    if (guideRepository.seenIds.isEmpty) return;
+    guideRepository.resetSeen();
     persist();
     _notify();
   }
-
-  @override
-  bool isSeen(String id) => isGuideSeen(id);
-
-  @override
-  void markSeen(String id) => markGuideSeen(id);
-
-  @override
-  void resetSeen() => resetGuides();
 
   static const int historyLimit = 8;
 
@@ -4806,7 +4799,7 @@ class AppState extends ChangeNotifier
     onlineWindowMin = 5;
     _applyOnlineWindow();
     filterFollow = true;
-    guideSeen.clear();
+    guideRepository.reset();
     packetSearchHistory.clear();
     serverHistory.clear();
     labLandscape = false;
@@ -5542,7 +5535,7 @@ class AppState extends ChangeNotifier
       filterFollow = p.getBool('filterFollow') ?? filterFollow;
       try {
         final gseen = p.getStringList('guideSeen');
-        if (gseen != null) guideSeen..clear()..addAll(gseen);
+        if (gseen != null) guideRepository.loadSeen(gseen);
       } catch (_) {}
       try {
         final ps = p.getStringList('packetSearchHistory');
@@ -5840,7 +5833,7 @@ class AppState extends ChangeNotifier
     await stationCoordinator.save(w);
     await w.setInt('onlineWindowMin', onlineWindowMin);
     await w.setBool('filterFollow', filterFollow);
-    await w.setStringList('guideSeen', guideSeen.toList());
+    await w.setStringList('guideSeen', guideRepository.seenIds);
     await w.setStringList('packetSearchHistory', packetSearchHistory);
     await w.setStringList('serverHistory', serverHistory);
     await w.setBool('labLandscape', labLandscape);

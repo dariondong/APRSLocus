@@ -175,7 +175,7 @@ void main() {
     final (state, _) = (await tester.runAsync(() => fresh()))!;
     await tester.pumpWidget(
       ListenableProvider<GuideRepository>.value(
-        value: state,
+        value: state.guideRepository,
         child: ListenableProvider<LinkTestRepository>.value(
           value: state,
           child: MaterialApp(
@@ -574,7 +574,7 @@ void main() {
       expect(state.connected, isFalse);
 
       await tester.pumpWidget(ListenableProvider<GuideRepository>.value(
-        value: state,
+        value: state.guideRepository,
         child: MaterialApp(
           localizationsDelegates: S.localizationsDelegates,
           supportedLocales: S.supportedLocales,
