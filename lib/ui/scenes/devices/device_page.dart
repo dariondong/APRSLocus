@@ -432,7 +432,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           color: C.green,
           title: s.pkwdwplDeviceTitle,
           desc: s.pkwdwplDeviceDesc,
-          page: PkwdwplDevicePage(state: state),
+          page: const PkwdwplDevicePage(),
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
         ),

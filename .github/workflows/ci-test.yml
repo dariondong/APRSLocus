@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # PKWDWPL 设备页端口解耦：PkwdwplDevicePage 改从 DeviceControlRepository 与
+      # DeviceLinksRepository provider 读取控制/链路；漏注册会抛 ProviderNotFoundException。
+      - name: Test PKWDWPL device page ports
+        run: flutter test test/pkwdwpl_device_page_test.dart
+
       # 功能设置页端口解耦：FeaturePage 改从 FeatureSettingsRepository provider
       # 读取模式与模块开关；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test feature settings repository ports

@@ -1,18 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/radio/tnc/tnc_link.dart';
 import '../../../data/devices/pkwdwpl_link.dart';
 import '../../../model/device/pkwdwpl_config.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/tnc/conn_phase.dart';
+import '../../../domain/repositories/device_control_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class PkwdwplDevicePage extends StatefulWidget {
-  final AppState state;
-  const PkwdwplDevicePage({super.key, required this.state});
+  const PkwdwplDevicePage({super.key});
 
   @override
   State<PkwdwplDevicePage> createState() => _PkwdwplDevicePageState();
@@ -23,12 +26,15 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
   bool _supported = true;
   bool _busy = false;
 
-  AppState get st => widget.state;
-  PkwdwplLink get link => widget.state.pkwdwpl;
+  late final DeviceControlRepository st;
+  late final DeviceLinksRepository _links;
+  PkwdwplLink get link => _links.pkwdwpl;
 
   @override
   void initState() {
     super.initState();
+    st = context.read<DeviceControlRepository>();
+    _links = context.read<DeviceLinksRepository>();
     unawaited(_probe());
   }
 
@@ -68,7 +74,7 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
     setState(() => _busy = true);
     if (link.connected) {
       await link.disconnect();
-      st.adoptDeviceLink(AppState.srcPkwdwpl, false);
+      st.adoptDeviceLink(DeviceSources.pkwdwpl, false);
       st.setConnStatus(ConnPhase.manual);
     } else {
       if (link.device == null) {
@@ -81,14 +87,14 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
         _toast(s.tncNeedPermission, color: C.red);
         return;
       }
-      final conflict = await st.guardDeviceConnect(AppState.srcPkwdwpl);
+      final conflict = await st.guardDeviceConnect(DeviceSources.pkwdwpl);
       if (conflict != null) {
         setState(() => _busy = false);
         _toast(s.deviceConflictTitle, color: C.red);
         return;
       }
       final ok = await link.connect();
-      st.adoptDeviceLink(AppState.srcPkwdwpl, ok);
+      st.adoptDeviceLink(DeviceSources.pkwdwpl, ok);
       if (ok) {
         st.setConnStatus(ConnPhase.pkwdwplConnected,
             arg: link.device?.label ?? '');
@@ -235,7 +241,7 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
                 onPressed: () async {
                   setState(() => _busy = true);
                   await link.restart();
-                  st.adoptDeviceLink(AppState.srcPkwdwpl, link.connected);
+                  st.adoptDeviceLink(DeviceSources.pkwdwpl, link.connected);
                   st.reloadUi();
                   if (mounted) setState(() => _busy = false);
                 },
@@ -258,13 +264,13 @@ class _PkwdwplDevicePageState extends State<PkwdwplDevicePage> {
     final s = S.of(context);
     final selected = link.device?.id == d.id;
     final owner = selected ? null : st.deviceBoundBy(d.id);
-    final usedByTnc = owner == AppState.srcTnc;
-    final tncBusy = usedByTnc && st.tnc.connected;
+    final usedByTnc = owner == DeviceSources.tnc;
+    final tncBusy = usedByTnc && _links.tnc.connected;
     return InkWell(
       onTap: tncBusy
           ? null
           : () async {
-              st.takeOverDeviceBinding(AppState.srcPkwdwpl, d);
+              st.takeOverDeviceBinding(DeviceSources.pkwdwpl, d);
               link.bind(d);
               if (mounted) setState(() {});
             },

@@ -85,6 +85,7 @@ import 'domain/repositories/k10_repository.dart';
 import 'domain/repositories/k10_usage_repository.dart';
 import 'domain/repositories/clock_mode_repository.dart';
 import 'domain/device/k10_work_mode.dart';
+import 'domain/radio/tnc/conn_phase.dart';
 import 'domain/settings/app_mode.dart';
 import 'domain/settings/mini_overlay_catalog.dart';
 import 'domain/repositories/feature_settings_repository.dart';
@@ -97,6 +98,7 @@ import 'domain/repositories/position_repository.dart';
 import 'domain/repositories/subscription_repository.dart';
 
 export 'domain/device/k10_work_mode.dart';
+export 'domain/radio/tnc/conn_phase.dart';
 export 'domain/settings/app_mode.dart';
 import 'data/repositories/subscription_repository_impl.dart';
 import 'domain/services/acn_port.dart';
@@ -1777,6 +1779,7 @@ class AppState extends ChangeNotifier
   bool connecting = false;
   ConnStatus _conn = const ConnStatus(ConnPhase.idle);
 
+  @override
   void setConnStatus(ConnPhase phase, {String arg = '', int seconds = 0}) {
     _conn = ConnStatus(phase, arg: arg, seconds: seconds);
     _notify();
@@ -3056,6 +3059,7 @@ class AppState extends ChangeNotifier
     return null;
   }
 
+  @override
   bool get tncPkwdwplConflict {
     final a = tnc.device?.id;
     return a != null && a.isNotEmpty && a == pkwdwpl.device?.id;
@@ -3433,6 +3437,7 @@ class AppState extends ChangeNotifier
     return null;
   }
 
+  @override
   bool takeOverDeviceBinding(String src, TncDevice? device) {
     if (device == null || device.id.isEmpty) return false;
     final s0 = _normalizeSrc(src);
@@ -9531,36 +9536,6 @@ enum BeaconPhase {
   imminent,
 }
 
-enum ConnPhase {
-  idle,
-  connectingServer,
-  connectingTnc,
-  connectingAudio,
-
-  connectingPkwdwpl,
-  online,
-  tncConnected,
-  audioConnected,
-  pkwdwplConnected,
-  unverified,
-  retryServer,
-  retryTnc,
-  retryAudio,
-  linkLostServer,
-  linkLostTnc,
-  linkLostAudio,
-  manual,
-
-  positionSent,
-  positionSentTnc,
-  positionSentAudio,
-
-  statusSent,
-  statusSentTnc,
-  statusSentAudio,
-
-  demoBeacon,
-}
 
 class ConnStatus {
   final ConnPhase phase;

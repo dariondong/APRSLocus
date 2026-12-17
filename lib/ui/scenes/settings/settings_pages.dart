@@ -2602,7 +2602,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
             color: C.green,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => PkwdwplDevicePage(state: st),
+                builder: (_) => const PkwdwplDevicePage(),
               ),
             ),
           ),

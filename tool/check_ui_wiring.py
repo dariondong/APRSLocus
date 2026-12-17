@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 设备控制端口扩展：PkwdwplDevicePage 复用 DeviceControlRepository 与 DeviceLinksRepository ──
+    #
+    # 页面通过 provider 读取设备控制与链路仓库（连接状态、设备接管、TNC 冲突与 PKWDWPL 链路）；
+    # 漏注册时打开 PKWDWPL 设备页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<DeviceLinksRepository>.value(value: _state)',
+         'PkwdwplDevicePage 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / PKWDWPL 设备页打不开')
+
     # ── 功能设置端口：FeatureSettingsRepository 必须在 app_root 注册 ──
     #
     # FeaturePage 通过 provider 读取 FeatureSettingsRepository（界面模式、迷你浮层

@@ -181,7 +181,7 @@ class DataSourceCard extends StatelessWidget {
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
           onConfigure: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => PkwdwplDevicePage(state: state)),
+            MaterialPageRoute(builder: (_) => const PkwdwplDevicePage()),
           ),
         ),
         if (tcpLinkPlatformSupported)

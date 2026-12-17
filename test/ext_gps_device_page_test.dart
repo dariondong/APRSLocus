@@ -7,6 +7,7 @@ import 'package:aprslocus/data/devices/nmea_gps_link.dart';
 import 'package:aprslocus/data/devices/pkwdwpl_link.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
+import 'package:aprslocus/domain/radio/tnc/conn_phase.dart';
 import 'package:aprslocus/domain/repositories/device_control_repository.dart';
 import 'package:aprslocus/domain/repositories/device_links_repository.dart';
 import 'package:aprslocus/ui/scenes/devices/ext_gps_device_page.dart';
@@ -81,6 +82,17 @@ class FakeDeviceControlRepository extends ChangeNotifier
     calls.add('bound:$deviceId');
     return null;
   }
+
+  @override
+  void setConnStatus(ConnPhase phase, {String arg = '', int seconds = 0}) {
+    calls.add('conn:$phase');
+  }
+
+  @override
+  bool takeOverDeviceBinding(String src, TncDevice? device) => true;
+
+  @override
+  bool tncPkwdwplConflict = false;
 }
 
 class FakeDeviceLinksRepository extends ChangeNotifier
