@@ -103,6 +103,9 @@ import 'domain/repositories/k10_tx_repository.dart';
 import 'domain/repositories/hr_alarm_repository.dart';
 import 'domain/repositories/sport_rank_repository.dart';
 import 'domain/health/steps_status.dart';
+import 'domain/beacon/beacon_phase.dart';
+import 'domain/repositories/beacon_repository.dart';
+import 'domain/repositories/power_save_repository.dart';
 import 'domain/radio/tnc/conn_phase.dart';
 import 'domain/settings/app_mode.dart';
 import 'domain/settings/mini_overlay_catalog.dart';
@@ -120,6 +123,7 @@ export 'domain/device/k10_rf_blocker.dart';
 export 'domain/radio/tnc/conn_phase.dart';
 export 'domain/radio/input_history.dart';
 export 'domain/health/steps_status.dart';
+export 'domain/beacon/beacon_phase.dart';
 export 'domain/settings/app_mode.dart';
 import 'data/repositories/subscription_repository_impl.dart';
 import 'domain/services/acn_port.dart';
@@ -277,7 +281,7 @@ class AppState extends ChangeNotifier
         K10AprsSettingsRepository, LocationPickerRepository,
         WidgetSyncRepository, StationStatsRepository, AcnRepository,
         AprsIsRepository, K10TxRepository, HrAlarmRepository,
-        SportRankRepository {
+        SportRankRepository, BeaconRepository, PowerSaveRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -653,6 +657,7 @@ class AppState extends ChangeNotifier
     _refreshFilter();
   }
 
+  @override
   bool beaconEnabled = true;
   int beaconInterval = 60;
 
@@ -669,8 +674,10 @@ class AppState extends ChangeNotifier
 
   void Function()? onAskBeaconAuto;
 
+  @override
   bool beaconArmed = false;
 
+  @override
   void beginReporting() {
     if (!ensureConsent(beaconConsentScopes, then: beginReporting)) return;
     if (!beaconEnabled) {
@@ -4100,8 +4107,10 @@ class AppState extends ChangeNotifier
 
   static const int powerSaveGpsSec = 30;
 
+  @override
   bool powerSave = false;
 
+  @override
   bool powerSaveNotice = true;
 
   bool lowBatteryAsk = true;
@@ -4114,6 +4123,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setPowerSaveNotice(bool v) {
     if (powerSaveNotice == v) return;
     powerSaveNotice = v;
@@ -4126,6 +4136,7 @@ class AppState extends ChangeNotifier
           ? powerSaveGpsSec
           : gpsIntervalSec;
 
+  @override
   void setPowerSave(bool v) {
     if (powerSave == v) return;
     powerSave = v;
@@ -7127,6 +7138,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   Future<AutoReportResult> toggleAutoReport() async {
     if (beaconEnabled) {
       setBeaconEnabled(false);
@@ -8497,6 +8509,7 @@ class AppState extends ChangeNotifier
     unawaited(_refreshBattery());
   }
 
+  @override
   String get beaconAttachedDetail {
     final l = l10n;
     if (beaconIncludeHr && myHr != null && myHr! > 0) {
@@ -8505,6 +8518,7 @@ class AppState extends ChangeNotifier
     return l.beaconAttachedNone;
   }
 
+  @override
   void sendBeacon() {
     _sendBeaconNow(force: true);
   }
@@ -9423,6 +9437,7 @@ class AppState extends ChangeNotifier
     return remain > 0 ? remain : 0;
   }
 
+  @override
   BeaconPhase get beaconPhase {
     if (!beaconEnabled) return BeaconPhase.off;
     if (!connected) return BeaconPhase.disconnected;
@@ -9598,28 +9613,7 @@ enum PositionSourceNow { sim, spp, garmin, phone, none }
 
 
 
-class AutoReportResult {
-  final bool on;
 
-  final bool rfEnabled;
-
-  const AutoReportResult({required this.on, required this.rfEnabled});
-}
-
-enum BeaconPhase {
-  off,
-  disconnected,
-
-  rfDisabled,
-  needConfirm,
-  coarseFix,
-  coarseForced,
-  garmin,
-  spp,
-  waitingFix,
-  counting,
-  imminent,
-}
 
 
 class ConnStatus {

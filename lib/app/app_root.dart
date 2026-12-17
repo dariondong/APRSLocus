@@ -34,6 +34,8 @@ import '../domain/repositories/aprs_is_repository.dart';
 import '../domain/repositories/k10_tx_repository.dart';
 import '../domain/repositories/hr_alarm_repository.dart';
 import '../domain/repositories/sport_rank_repository.dart';
+import '../domain/repositories/beacon_repository.dart';
+import '../domain/repositories/power_save_repository.dart';
 import '../domain/repositories/feature_settings_repository.dart';
 import '../domain/repositories/link_test_repository.dart';
 import '../domain/repositories/log_repository.dart';
@@ -430,6 +432,8 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<K10TxRepository>.value(value: _state),
       ListenableProvider<HrAlarmRepository>.value(value: _state),
       ListenableProvider<SportRankRepository>.value(value: _state),
+      ListenableProvider<BeaconRepository>.value(value: _state),
+      ListenableProvider<PowerSaveRepository>.value(value: _state),
       ListenableProvider<ClockModeRepository>.value(value: _state),
       ListenableProvider<FeatureSettingsRepository>.value(value: _state),
       ListenableProvider<TrackGroupRepository>.value(value: _state),

@@ -309,6 +309,19 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 信标与省电端口：BeaconRepository / PowerSaveRepository 必须在 app_root 注册 ──
+    #
+    # common_widgets 的 ReportActions / PowerSaveHint / showPowerSaveSheet 通过 provider
+    # 或窄接口读取信标与省电状态；漏注册时首页/壳层状态栏构建即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<BeaconRepository>.value(value: _state)',
+         'ReportActions/beaconBarText 运行时读取 BeaconRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 信标上报控件失效')
+    need('lib/app/app_root.dart',
+         'ListenableProvider<PowerSaveRepository>.value(value: _state)',
+         'PowerSaveHint/showPowerSaveSheet 运行时读取 PowerSaveRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 省电提示失效')
+
     # ── 运动排行端口：SportRankRepository 必须在 app_root 注册 ──
     #
     # SportRankPage 通过 provider 读取 SportRankRepository（步数、排行、台站与位置）；

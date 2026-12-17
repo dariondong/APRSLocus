@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../../domain/beacon/beacon_phase.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'

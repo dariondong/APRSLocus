@@ -26,4 +26,3 @@ ui lib/ui/scenes/settings/settings_pages.dart
 ui lib/ui/scenes/stations/packets_page.dart
 ui lib/ui/scenes/stations/stations_page.dart
 ui lib/ui/scenes/tracker/tracker_page.dart
-ui lib/ui/widgets/common_widgets.dart

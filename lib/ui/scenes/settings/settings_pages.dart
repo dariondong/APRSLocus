@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../domain/beacon/beacon_phase.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';

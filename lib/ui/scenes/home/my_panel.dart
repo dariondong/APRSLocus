@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../domain/beacon/beacon_phase.dart';
 
 import '../map/map_links.dart';
 import '../../../state.dart';

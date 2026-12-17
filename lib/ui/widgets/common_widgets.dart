@@ -11,7 +11,11 @@ import 'app_surface.dart';
 import '../../model/station.dart';
 import '../../model/log_entry.dart';
 import '../../model/aprs_symbol_meta.dart';
-import '../../state.dart';
+import '../../domain/beacon/beacon_phase.dart';
+import '../../domain/device/device_sources.dart';
+import '../../domain/repositories/beacon_repository.dart';
+import '../../domain/repositories/device_links_repository.dart';
+import '../../domain/repositories/power_save_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../presentation/symbol_presentation.dart';
 import '../presentation/station_presentation.dart';
@@ -356,22 +360,22 @@ class SourceBadge extends StatelessWidget {
     final v = via;
     final String label;
     final Color c;
-    if (v == AppState.srcAcn || (v == null && remote)) {
+    if (v == DeviceSources.acn || (v == null && remote)) {
       label = s.packetSrcAcn;
       c = C.cyan;
-    } else if (v == AppState.srcTnc) {
+    } else if (v == DeviceSources.tnc) {
       label = s.dataSourceTnc;
       c = C.orange;
-    } else if (v == AppState.srcAudio) {
+    } else if (v == DeviceSources.audio) {
       label = s.dataSourceAudio;
       c = C.orange;
-    } else if (v == AppState.srcPkwdwpl) {
+    } else if (v == DeviceSources.pkwdwpl) {
       label = 'WPL';
       c = C.orange;
-    } else if (v == AppState.srcAcn) {
+    } else if (v == DeviceSources.acn) {
       label = s.packetSrcAcn;
       c = C.cyan;
-    } else if (v == AppState.srcAprsIs) {
+    } else if (v == DeviceSources.aprsIs) {
       label = s.dataSourceAprsIs;
       c = C.blue;
     } else {
@@ -636,7 +640,8 @@ class AudioLevelStrip extends StatelessWidget {
   }
 }
 
-bool showAudioLevel(AppState st) => st.audioOn && st.audio.connected;
+bool showAudioLevel(DeviceLinksRepository st) =>
+    st.audioOn && st.audio.connected;
 
 const double kChipControlHeight = 30;
 
@@ -780,7 +785,7 @@ class _AnyDrag extends ScrollBehavior {
 }
 
 class ReportActions extends StatelessWidget {
-  final AppState state;
+  final BeaconRepository state;
 
   final bool onDark;
 
@@ -957,7 +962,7 @@ class ReportActions extends StatelessWidget {
   }
 }
 
-String beaconBarText(BuildContext context, AppState st) {
+String beaconBarText(BuildContext context, BeaconRepository st) {
   final s = S.of(context);
   return switch (st.beaconPhase) {
     BeaconPhase.off => s.beaconOffChip,
@@ -977,7 +982,7 @@ String beaconBarText(BuildContext context, AppState st) {
   };
 }
 
-Color beaconBarColor(AppState st) {
+Color beaconBarColor(BeaconRepository st) {
   if (!st.beaconEnabled) return C.slate;
   return switch (st.beaconPhase) {
     BeaconPhase.needConfirm => C.orange,
@@ -1259,7 +1264,7 @@ class AprsSymbolImage extends StatelessWidget {
 }
 
 class PowerSaveHint extends StatelessWidget {
-  final AppState state;
+  final PowerSaveRepository state;
 
   final bool dense;
 
@@ -1310,7 +1315,7 @@ class PowerSaveHint extends StatelessWidget {
   }
 }
 
-void showPowerSaveSheet(BuildContext context, AppState state) {
+void showPowerSaveSheet(BuildContext context, PowerSaveRepository state) {
   final s = S.of(context);
   showModalBottomSheet<void>(
     context: context,

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../../domain/beacon/beacon_phase.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
