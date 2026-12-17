@@ -1,27 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../model/station.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../app/station_pages.dart';
+import '../../../domain/health/steps_status.dart';
+import '../../../domain/radio/rf_to_call.dart';
+import '../../../domain/repositories/sport_rank_repository.dart';
 import '../map/station_detail.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class SportRankPage extends StatefulWidget {
-  final AppState state;
-  const SportRankPage({super.key, required this.state});
+  const SportRankPage({super.key});
 
   @override
   State<SportRankPage> createState() => _SportRankPageState();
 }
 
 class _SportRankPageState extends State<SportRankPage> {
-  AppState get state => widget.state;
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final st = state;
+    final st = context.read<SportRankRepository>();
 
     if (!st.beaconIncludeSteps) {
       return SettingsPageShell(
@@ -47,7 +48,7 @@ class _SportRankPageState extends State<SportRankPage> {
 
     final noSteps = st.stations
         .where((x) =>
-            x.toCall == AppState.apalocToCall &&
+            x.toCall == RfToCall.apaloc &&
             !RegExp(r'STEPS=\d+').hasMatch(x.comment ?? '') &&
             x.call != st.myFullCall)
         .toList()
@@ -101,7 +102,7 @@ class _SportRankPageState extends State<SportRankPage> {
     );
   }
 
-  Widget _gateCard(BuildContext context, AppState st) {
+  Widget _gateCard(BuildContext context, SportRankRepository st) {
     final s = S.of(context);
     return SettingsSectionCard(
       title: s.sportRankGateTitle,
@@ -159,7 +160,7 @@ class _SportRankPageState extends State<SportRankPage> {
     );
   }
 
-  Widget _meCard(BuildContext context, AppState st) {
+  Widget _meCard(BuildContext context, SportRankRepository st) {
     final s = S.of(context);
     return SettingsSectionCard(
       title: s.sportRankMe,
@@ -220,7 +221,7 @@ class _SportRankPageState extends State<SportRankPage> {
   }
 
   Widget _rankTile(
-      BuildContext context, AppState st, int rank, Station x, int steps) {
+      BuildContext context, SportRankRepository st, int rank, Station x, int steps) {
     final s = S.of(context);
     final medal = switch (rank) {
       1 => const Color(0xFFC9A227),
@@ -239,7 +240,7 @@ class _SportRankPageState extends State<SportRankPage> {
     );
   }
 
-  Widget _myRankTile(BuildContext context, AppState st, int rank, int steps) {
+  Widget _myRankTile(BuildContext context, SportRankRepository st, int rank, int steps) {
     final s = S.of(context);
     final medal = switch (rank) {
       1 => const Color(0xFFC9A227),
@@ -266,7 +267,7 @@ class _SportRankPageState extends State<SportRankPage> {
     );
   }
 
-  Widget _noStepsTile(BuildContext context, AppState st, Station x) {
+  Widget _noStepsTile(BuildContext context, SportRankRepository st, Station x) {
     return SettingsNavRow(
       title: x.call,
       subtitle: _lineInfo(context, st, x),
@@ -276,7 +277,7 @@ class _SportRankPageState extends State<SportRankPage> {
     );
   }
 
-  String _lineInfo(BuildContext context, AppState st, Station x) {
+  String _lineInfo(BuildContext context, SportRankRepository st, Station x) {
     final ago = _ago(context, x.lastHeard);
     final lat = st.myLat, lng = st.myLng;
     if (lat == null || lng == null) return ago;
@@ -286,12 +287,12 @@ class _SportRankPageState extends State<SportRankPage> {
     return '${km.toStringAsFixed(1)}km · $ago';
   }
 
-  void _open(BuildContext context, AppState st, Station x) {
+  void _open(BuildContext context, SportRankRepository st, Station x) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => StationDetail(state: st, station: x),
+      builder: (sheetContext) => buildStationDetail(sheetContext, x),
     );
   }
 

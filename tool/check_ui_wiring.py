@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 运动排行端口：SportRankRepository 必须在 app_root 注册 ──
+    #
+    # SportRankPage 通过 provider 读取 SportRankRepository（步数、排行、台站与位置）；
+    # 漏注册时打开运动排行页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<SportRankRepository>.value(value: _state)',
+         'SportRankPage 运行时读取 SportRankRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 运动排行页打不开')
+
     # ── 心率告警端口：HrAlarmRepository 必须在 app_root 注册 ──
     #
     # HrAlarmWatcher 通过 provider 读取 HrAlarmRepository（告警序号、阈值、附近台站与

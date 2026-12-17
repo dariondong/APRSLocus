@@ -101,6 +101,8 @@ import 'domain/device/k10_work_mode.dart';
 import 'domain/device/k10_rf_blocker.dart';
 import 'domain/repositories/k10_tx_repository.dart';
 import 'domain/repositories/hr_alarm_repository.dart';
+import 'domain/repositories/sport_rank_repository.dart';
+import 'domain/health/steps_status.dart';
 import 'domain/radio/tnc/conn_phase.dart';
 import 'domain/settings/app_mode.dart';
 import 'domain/settings/mini_overlay_catalog.dart';
@@ -117,6 +119,7 @@ export 'domain/device/k10_work_mode.dart';
 export 'domain/device/k10_rf_blocker.dart';
 export 'domain/radio/tnc/conn_phase.dart';
 export 'domain/radio/input_history.dart';
+export 'domain/health/steps_status.dart';
 export 'domain/settings/app_mode.dart';
 import 'data/repositories/subscription_repository_impl.dart';
 import 'domain/services/acn_port.dart';
@@ -273,7 +276,8 @@ class AppState extends ChangeNotifier
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
         K10AprsSettingsRepository, LocationPickerRepository,
         WidgetSyncRepository, StationStatsRepository, AcnRepository,
-        AprsIsRepository, K10TxRepository, HrAlarmRepository {
+        AprsIsRepository, K10TxRepository, HrAlarmRepository,
+        SportRankRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -718,6 +722,7 @@ class AppState extends ChangeNotifier
 
   static const String apalocToCall = 'APALOC';
 
+  @override
   List<(Station, int)> sportRank({int limit = 50}) {
     final now = DateTime.now();
     final out = <(Station, int)>[];
@@ -785,6 +790,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   bool beaconIncludeSteps = false;
 
   bool beaconIncludeSats = false;
@@ -808,6 +814,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   int stepsToday = 0;
 
   int _stepsCarry = 0;
@@ -816,12 +823,15 @@ class AppState extends ChangeNotifier
 
   String _stepsDayKey = '';
 
+  @override
   int stepsRaw = -1;
 
+  @override
   bool hasStepSensor = false;
 
   bool stepsPermission = false;
 
+  @override
   StepsStatus get stepsStatus {
     if (!hasStepSensor) return StepsStatus.unsupported;
     if (!stepsPermission) return StepsStatus.needPermission;
@@ -829,12 +839,14 @@ class AppState extends ChangeNotifier
     return StepsStatus.ok;
   }
 
+  @override
   void setBeaconIncludeSteps(bool v) {
     beaconIncludeSteps = v;
     persist();
     _notify();
   }
 
+  @override
   Future<bool> requestStepsPermission() async {
     final ok = await MotionService.instance.requestActivityPermission();
     if (ok) {
@@ -9585,15 +9597,6 @@ class AppState extends ChangeNotifier
 enum PositionSourceNow { sim, spp, garmin, phone, none }
 
 
-enum StepsStatus {
-  unsupported,
-
-  needPermission,
-
-  waiting,
-
-  ok,
-}
 
 class AutoReportResult {
   final bool on;

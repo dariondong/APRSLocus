@@ -369,7 +369,7 @@ class _SettingsPageState extends State<SettingsPage> {
             color: const Color(0xFF16A34A),
             title: s.sportRank,
             desc: s.sportRankDesc,
-            onTap: () => _push(SportRankPage(state: widget.state)),
+            onTap: () => _push(const SportRankPage()),
           ),
         if (st.featureEnabled(AppFeature.honor))
           _Entry(
