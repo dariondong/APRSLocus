@@ -14,6 +14,7 @@ import '../domain/repositories/app_lifecycle_repository.dart';
 import '../domain/repositories/app_theme_repository.dart';
 import '../domain/repositories/device_control_repository.dart';
 import '../domain/repositories/device_links_repository.dart';
+import '../domain/repositories/device_status_repository.dart';
 import '../domain/repositories/gate_repository.dart';
 import '../domain/repositories/guide_repository.dart';
 import '../domain/repositories/health_repository.dart';
@@ -54,6 +55,7 @@ import '../domain/repositories/link_test_repository.dart';
 import '../domain/repositories/log_repository.dart';
 import '../domain/repositories/message_repository.dart';
 import '../domain/repositories/group_repository.dart';
+import '../domain/repositories/map_intent_repository.dart';
 import '../domain/repositories/map_settings_repository.dart';
 import '../domain/repositories/notice_repository.dart';
 import '../domain/repositories/position_repository.dart';
@@ -439,6 +441,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<LinkTestRepository>.value(value: _state.linkTestRepository),
       ListenableProvider<DeviceLinksRepository>.value(value: _state),
       ListenableProvider<DeviceControlRepository>.value(value: _state),
+      ListenableProvider<DeviceStatusRepository>.value(value: _state),
       ListenableProvider<K10UsageRepository>.value(value: _state),
       ListenableProvider<K10DeviceRepository>.value(value: _state),
       ListenableProvider<BoxDeviceRepository>.value(value: _state),
@@ -465,6 +468,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<OnAirRepository>.value(value: _state),
       Provider<SystemUiRepository>.value(value: AppSystemUiRepository(_state)),
       Provider<UiIntentRepository>.value(value: AppUiIntentRepository(_state)),
+      ListenableProvider<MapIntentRepository>.value(value: _state),
       ListenableProvider<IdentityRepository>.value(
           value: AppIdentityRepository(_state)),
       ListenableProvider<StationDetailRepository>.value(value: _state),
@@ -591,14 +595,14 @@ class _AppState extends State<AppRoot> {
           _maybeScheduleHonorCelebration();
           return HrAlarmWatcher(
             child: _state.satelliteMode
-                ? SatelliteShell(state: _state)
+                ? const SatelliteShell()
                 : _state.lightMode
-                    ? LightShell(state: _state)
+                    ? const LightShell()
                     : C.liteMode
-                        ? LiteShell(state: _state)
+                        ? const LiteShell()
                         : (C.sheetLayout
-                            ? HomeShell2(state: _state)
-                            : HomePage(state: _state)),
+                            ? const HomeShell2()
+                            : const HomePage()),
           );
         },
       ),

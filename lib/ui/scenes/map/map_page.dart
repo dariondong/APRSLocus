@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
@@ -15,7 +16,6 @@ import '../../../utils/geo.dart';
 import '../../../utils/pos_quality.dart';
 import '../settings/settings_pages.dart';
 import 'map_links.dart';
-import '../../../state.dart';
 import '../../widgets/common_widgets.dart';
 import 'station_detail.dart';
 import '../../widgets/station_note.dart';
@@ -34,13 +34,27 @@ import '../../widgets/app_surface.dart';
 import 'onair_page.dart';
 
 import '../../presentation/station_presentation.dart';
-import '../../../domain/station/station_filter_matcher.dart';
-import '../../../model/onair.dart';
 import '../../../model/satellite.dart';
 import '../../../domain/satellite/orbit.dart';
+import '../../../domain/satellite/satellite_coordinator.dart';
+import '../../../domain/repositories/beacon_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
+import '../../../domain/repositories/health_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/map_intent_repository.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../domain/repositories/on_air_repository.dart';
+import '../../../domain/repositories/power_save_repository.dart';
+import '../../../domain/repositories/station_detail_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/ticker_repository.dart';
+import '../../../domain/repositories/track_group_repository.dart';
+import '../../../domain/repositories/ui_settings_repository.dart';
+import 'map_view_model.dart';
 
-class MapPage extends StatefulWidget {
-  final AppState state;
+class MapPage extends StatelessWidget {
+  final MapViewModel? viewModel;
   final String searchQuery;
 
   final double topInset;
@@ -54,7 +68,70 @@ class MapPage extends StatefulWidget {
   final bool frozen;
   const MapPage({
     super.key,
-    required this.state,
+    this.viewModel,
+    this.searchQuery = '',
+    this.isActive = true,
+    this.frozen = false,
+    this.topInset = 0,
+    this.bottomInset = 0,
+    this.leftInset = 0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    final view = _MapPageView(
+      searchQuery: searchQuery,
+      isActive: isActive,
+      frozen: frozen,
+      topInset: topInset,
+      bottomInset: bottomInset,
+      leftInset: leftInset,
+    );
+    if (vm != null) {
+      return ChangeNotifierProvider<MapViewModel>.value(
+        value: vm,
+        child: view,
+      );
+    }
+    return ChangeNotifierProvider<MapViewModel>(
+      create: _createMapViewModel,
+      child: view,
+    );
+  }
+}
+
+MapViewModel _createMapViewModel(BuildContext ctx) => MapViewModel(
+      mapSettings: ctx.read<MapSettingsRepository>(),
+      uiSettings: ctx.read<UiSettingsRepository>(),
+      location: ctx.read<LocationRepository>(),
+      identity: ctx.read<IdentityRepository>(),
+      stats: ctx.read<StationStatsRepository>(),
+      detail: ctx.read<StationDetailRepository>(),
+      beacon: ctx.read<BeaconRepository>(),
+      health: ctx.read<HealthRepository>(),
+      links: ctx.read<DeviceLinksRepository>(),
+      powerSave: ctx.read<PowerSaveRepository>(),
+      onAir: ctx.read<OnAirRepository>(),
+      groups: ctx.read<TrackGroupRepository>(),
+      intent: ctx.read<MapIntentRepository>(),
+      ticker: ctx.read<TickerRepository>(),
+      satellite: ctx.read<SatelliteCoordinator>(),
+    );
+
+class _MapPageView extends StatefulWidget {
+  final String searchQuery;
+
+  final double topInset;
+
+  final double bottomInset;
+
+  final double leftInset;
+
+  final bool isActive;
+
+  final bool frozen;
+  const _MapPageView({
     this.searchQuery = '',
     this.isActive = true,
     this.frozen = false,
@@ -63,16 +140,21 @@ class MapPage extends StatefulWidget {
     this.leftInset = 0,
   });
   @override
-  State<MapPage> createState() => _MapPageState();
+  State<_MapPageView> createState() => _MapPageViewState();
 }
 
-class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
+class _MapPageViewState extends State<_MapPageView>
+    with TickerProviderStateMixin {
+  MapViewModel get _vm => context.read<MapViewModel>();
+
+  MapState get _st => _vm.state;
+
   double _zoom = 11.0;
   Offset _pan = Offset.zero;
   bool _showTracks = true;
   bool _heatEnabled = true;
 
-  int get _followMode => widget.state.mapFollowMode;
+  int get _followMode => _st.mapFollowMode;
 
   bool get _followMe => _followMode > 0;
 
@@ -94,7 +176,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       _OverlayInsetClipper(left: 0, top: 0, bottom: 0);
 
   MapType get _currentMapType => MapType.values.firstWhere(
-    (t) => t.name == widget.state.mapType,
+    (t) => t.name == _st.mapType,
     orElse: () => MapType.gaode,
   );
 
@@ -144,7 +226,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   void _syncPulse() {
-    if (widget.state.powerSave || C.perfMode) {
+    if (_st.powerSave || C.perfMode) {
       if (_pulse.isAnimating) {
         _pulse.stop();
         _forceMarkerRebuild = true;
@@ -177,7 +259,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(covariant MapPage old) {
+  void didUpdateWidget(covariant _MapPageView old) {
     super.didUpdateWidget(old);
     if (old.frozen && !widget.frozen) _forceMarkerRebuild = true;
   }
@@ -262,7 +344,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   void _syncRot() {
-    final st = widget.state;
+    final st = _st;
     final course = st.myCourse;
     final moving = (st.mySpeed ?? 0) > 0.5;
     final bool headingUp = _followMode == 2 &&
@@ -316,7 +398,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     );
     final g = _proj.pxToLatLng(p, _zoom);
     if (_isGcjTile) {
-      if (widget.state.coordDatum == 'gcj') return (g.$1, wrapLng(g.$2));
+      if (_st.coordDatum == 'gcj') return (g.$1, wrapLng(g.$2));
       final w = Gcj.gcjToWgs(g.$1, g.$2);
       return (w.$1, wrapLng(w.$2));
     }
@@ -410,88 +492,32 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     return _pan * sf;
   }
 
-  Set<TypeGroup> get _hiddenTypes => widget.state.mapHiddenTypes;
+  Set<TypeGroup> get _hiddenTypes => _st.mapHiddenTypes;
 
-  int _visibleStationsVersion = -1;
-  int _visibleFilterHash = 0;
-  List<Station> _visibleCache = const [];
-
-  List<Station> get _visible {
-    final sv = widget.state.stationsVersion;
-    final q = widget.searchQuery.trim().toLowerCase();
-    final filterHash = Object.hash(
-      q,
-      Object.hashAll(_hiddenTypes),
-      Object.hashAll(widget.state.receiveCountries),
-      widget.state.receiveOthers,
-      widget.state.applyFilterToMap,
-      widget.state.mapOnlyOnAir,
-      widget.state.stationFilter.key,
-      widget.state.mapRecentHours,
-    );
-    if (sv == _visibleStationsVersion && filterHash == _visibleFilterHash) {
-      return _visibleCache;
-    }
-    var list = widget.state.stations;
-    list = list.where(widget.state.stationAllowedFor).toList();
-    final recentH = widget.state.mapRecentHours;
-    if (recentH > 0) {
-      final cutoff = DateTime.now().subtract(Duration(hours: recentH));
-      final me = widget.state.myFullCall.toUpperCase();
-      list = list
-          .where((s) =>
-              s.favorite ||
-              s.manual ||
-              s.call.toUpperCase() == me ||
-              !s.lastHeard.isBefore(cutoff))
-          .toList();
-    }
-    if (q.isNotEmpty) {
-      list = list
-          .where(
-            (s) =>
-                s.call.toLowerCase().contains(q) ||
-                s.typeName.contains(q) ||
-                s.alias.contains(q) ||
-                (s.deviceName ?? '').toLowerCase().contains(q),
-          )
-          .toList();
-    }
-    if (_hiddenTypes.isNotEmpty) {
-      list = list.where((s) => !_hiddenTypes.contains(s.typeGroup)).toList();
-    }
-    if (widget.state.mapOnlyOnAir) {
-      list = list.where((s) => OnAirInfo.decode(s.comment) != null).toList();
-    }
-    final st = widget.state;
-    if (st.applyFilterToMap && !st.stationFilter.isEmpty) {
-      list = list.where(st.stationFilter.matches).toList();
-    }
-    _visibleStationsVersion = sv;
-    _visibleFilterHash = filterHash;
-    _visibleCache = list;
-    return list;
-  }
+  List<Station> get _visible => _vm.visibleStations(
+        widget.searchQuery,
+        typeNameOf: (s) => s.typeName,
+        deviceNameOf: (s) => s.deviceName,
+      );
 
   @override
   Widget build(BuildContext context) {
     if (!widget.isActive) {
       return const SizedBox.shrink();
     }
-    return ListenableBuilder(
-      listenable: widget.state,
-      builder: (context, _) {
-        _handleViewFocus();
-        _handleStrategyJump();
-        if (widget.state.pickSeq != _lastPickSeq) {
-          _lastPickSeq = widget.state.pickSeq;
-          final newPick = widget.state.pickMode;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _pickMode != newPick)
-              setState(() => _pickMode = newPick);
-          });
-        }
-        return LayoutBuilder(
+    final vm = context.watch<MapViewModel>();
+    final st = vm.state;
+    _handleViewFocus();
+    _handleStrategyJump();
+    if (st.pickSeq != _lastPickSeq) {
+      _lastPickSeq = st.pickSeq;
+      final newPick = st.pickMode;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pickMode != newPick)
+          setState(() => _pickMode = newPick);
+      });
+    }
+    return LayoutBuilder(
           builder: (ctx, constraints) {
             final size = Size(constraints.maxWidth, constraints.maxHeight);
             _lastSize = size;
@@ -500,7 +526,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                 size.width * size.width + size.height * size.height,
               );
             }
-            final st0 = widget.state;
+            final st0 = st;
             if (_followMe &&
                 st0.myHasFix &&
                 st0.myLat != null &&
@@ -517,7 +543,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               topInset: widget.topInset,
               bottomInset: widget.bottomInset,
               padBottom: padBottom,
-              beaconOn: widget.state.connected && widget.state.myHasFix,
+              beaconOn: _st.connected && _st.myHasFix,
             );
             final double topBase = tools.topBase;
             final int toolbarCols = tools.cols;
@@ -554,7 +580,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                       if (!_followMe || start == null) return;
                       if ((e.position - start).distance < 6) return;
                       _dragStart = null;
-                      setState(() => widget.state.setMapFollowMode(0));
+                      setState(() => _vm.setMapFollowMode(0));
                     },
                     onPointerUp: (_) => _dragStart = null,
                     onPointerCancel: (_) => _dragStart = null,
@@ -565,26 +591,26 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           ? VectorMapView(
                               stations: _visible,
                               styleUrl: vectorStyleUrlFor(_currentMapType.name),
-                              stationsVersion: widget.state.stationsVersion,
-                              myCall: widget.state.myFullCall,
+                              stationsVersion: _st.stationsVersion,
+                              myCall: _st.myFullCall,
         showHeatmap: _showHeatmap,
-        heatLevel: widget.state.heatLevel,
-                              myHasFix: widget.state.myHasFix,
-                              myLat: widget.state.myLat,
-                              myLng: widget.state.myLng,
-                              myCourse: widget.state.myCourse,
-                              myTrack: widget.state.myTrack,
+        heatLevel: _st.heatLevel,
+                              myHasFix: _st.myHasFix,
+                              myLat: _st.myLat,
+                              myLng: _st.myLng,
+                              myCourse: _st.myCourse,
+                              myTrack: _st.myTrack,
                               selectedCall: _selected?.call,
                               selectedTrack: _selected?.track ?? const [],
                               selectedColor: _selected?.color,
-                              focusSeq: widget.state.mapFocusSeq,
-                              focusLat: widget.state.mapFocus?.lat,
-                              focusLng: widget.state.mapFocus?.lng,
+                              focusSeq: _st.mapFocusSeq,
+                              focusLat: _st.mapFocus?.lat,
+                              focusLng: _st.mapFocus?.lng,
                               actionSeq: _mapActionSeq,
                               action: _mapAction,
                               showTracks: _showTracks,
                               follow: _followMe,
-                              showStationLabels: widget.state.mapLabelsAlways,
+                              showStationLabels: _st.mapLabelsAlways,
                               onTap: _handleMapLatLng,
                               onStationTap: (s) {
                                 _openDetail(s);
@@ -604,8 +630,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                                 onZoomRequest: (z, p) => _animateTo(z, p),
                                 onTap: _handleMapTap,
                                 mapType: _currentMapType,
-                                cacheEnabled: widget.state.tileCacheOn,
-                                offlineOnly: widget.state.offlineOnly,
+                                cacheEnabled: _st.tileCacheOn,
+                                offlineOnly: _st.offlineOnly,
                               ),
                             ),
                     ),
@@ -613,14 +639,14 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                 ),
                 if (!_usePluginMap &&
                     _showTracks &&
-                    widget.state.myTrack.length > 1)
+                    _st.myTrack.length > 1)
                   IgnorePointer(
                     child: ClipRect(
                       clipper: _ovClip,
                       child: CustomPaint(
                         size: size,
                         painter: _TrackOverlayPainter(
-                          points: widget.state.myTrack,
+                          points: _st.myTrack,
                           color: C.blue,
                           toScreen: (lat, lng) => _toScreen(lat, lng, size),
                           rot: _rot,
@@ -628,14 +654,14 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                       ),
                     ),
                   ),
-                if (!_usePluginMap && widget.state.beaconMarks.isNotEmpty)
+                if (!_usePluginMap && _st.beaconMarks.isNotEmpty)
                   IgnorePointer(
                     child: ClipRect(
                       clipper: _ovClip,
                       child: CustomPaint(
                         size: size,
                         painter: _BeaconMarkPainter(
-                          points: widget.state.beaconMarks,
+                          points: _st.beaconMarks,
                           color: C.orange,
                           toScreen: (lat, lng) => _toScreen(lat, lng, size),
                           rot: _rot,
@@ -661,17 +687,17 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                     ),
                   ),
                 if (!_usePluginMap &&
-                    widget.state.myHasFix &&
-                    widget.state.myAccuracy > 0)
+                    _st.myHasFix &&
+                    _st.myAccuracy > 0)
                   IgnorePointer(
                     child: ClipRect(
                       clipper: _ovClip,
                       child: CustomPaint(
                         size: size,
                         painter: _MyAccuracyPainter(
-                          lat: widget.state.myLat!,
-                          lng: widget.state.myLng!,
-                          accuracyM: widget.state.myAccuracy,
+                          lat: _st.myLat!,
+                          lng: _st.myLng!,
+                          accuracyM: _st.myAccuracy,
                           toScreen: (lat, lng) => _toScreen(lat, lng, size),
                         ),
                       ),
@@ -686,24 +712,24 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                         painter: _HeatmapPainter(
                           stations: _visible,
                           toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                          level: widget.state.heatLevel,
+                          level: _st.heatLevel,
                           rot: _rot,
                         ),
                       ),
                     ),
                   ),
                 if (!_usePluginMap &&
-                    widget.state.satelliteMode &&
-                    widget.state.satSelected != null)
+                    _st.satelliteMode &&
+                    _st.satSelected != null)
                   IgnorePointer(
                     child: ClipRect(
                       clipper: _ovClip,
                       child: ValueListenableBuilder<int>(
-                        valueListenable: widget.state.tick,
+                        valueListenable: vm.tick,
                         builder: (_, _, _) => CustomPaint(
                           size: size,
                           painter: _SatellitePainter(
-                            tle: widget.state.satSelected!,
+                            tle: _st.satSelected!,
                             now: DateTime.now(),
                             toScreen: (lat, lng) => _toScreen(lat, lng, size),
                           ),
@@ -711,7 +737,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                       ),
                     ),
                   ),
-                if (!_usePluginMap && widget.state.myHasFix) _myMarker(size),
+                if (!_usePluginMap && _st.myHasFix) _myMarker(size),
                 if (!_usePluginMap && !_showHeatmap)
                   ..._stationMarkers(size),
                 Positioned(
@@ -735,14 +761,14 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           ),
                         ),
                         children: [
-                          if (!widget.state.isGuideSeen('startChecklist'))
-                            _startChecklist(widget.state),
+                          if (!st.startChecklistSeen)
+                            _startChecklist(st),
                           if (_pickMode) _pickBanner(),
                           if (searched) _searchHint(vis.length),
-                          if (widget.state.myHr != null) _hrChip(),
+                          if (_st.myHr != null) _hrChip(),
                           _infoChip(vis, searched),
                           ...deviceQuickChips(context),
-                          if (widget.state.onAirVisible)
+                          if (_st.onAirVisible)
                             const OnAirChip(),
                         ],
                       ),
@@ -760,14 +786,14 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           child: _rightToolbar(toolbarCols),
                         ),
                         if (roomForBottom &&
-                            widget.state.connected &&
-                            widget.state.myHasFix)
+                            _st.connected &&
+                            _st.myHasFix)
                           Positioned(
                             left: 14 + widget.leftInset,
                             right: 14 + padRight,
                             bottom: 62 + MediaQuery.of(context).padding.bottom + widget.bottomInset,
                             child: ValueListenableBuilder<int>(
-                              valueListenable: widget.state.tick,
+                              valueListenable: vm.tick,
                               builder: (_, _, _) => _beaconBar(),
                             ),
                           ),
@@ -781,7 +807,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                               builder: (_, hp, _) => _bottomControls(hp),
                             ),
                           ),
-                        if (widget.state.mapCenterCoord)
+                        if (_st.mapCenterCoord)
                           Positioned.fill(child: _centerCoord(size)),
                       ],
                     ),
@@ -790,15 +816,13 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               ],
             );
           },
-        );
-      },
     );
   }
 
   bool _handleViewFocus() {
-    final focus = widget.state.mapFocus;
-    if (focus != null && widget.state.mapFocusSeq != _lastFocusSeq) {
-      _lastFocusSeq = widget.state.mapFocusSeq;
+    final focus = _st.mapFocus;
+    if (focus != null && _st.mapFocusSeq != _lastFocusSeq) {
+      _lastFocusSeq = _st.mapFocusSeq;
       _lastFocusedCall = focus.call;
       _didInitView = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -808,19 +832,19 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         setState(() {
           _zoom = 14.0;
           _pan = _panFor(focus.lat, focus.lng, 14.0);
-          widget.state.setMapFollowMode(0);
+          _vm.setMapFollowMode(0);
         });
       });
       return true;
     }
     if (!_didInitView) {
       _didInitView = true;
-      if (widget.state.myHasFix) {
+      if (_st.myHasFix) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           _animateTo(
             13.0,
-            _panFor(widget.state.myLat!, widget.state.myLng!, 13.0),
+            _panFor(_st.myLat!, _st.myLng!, 13.0),
           );
         });
       }
@@ -858,7 +882,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         viewHash != _markerViewHash || selHash != _markerSelHash;
     final force = _forceMarkerRebuild;
     _forceMarkerRebuild = false;
-    final labelsAlways = widget.state.mapLabelsAlways;
+    final labelsAlways = _st.mapLabelsAlways;
     final labelsAlwaysChanged = labelsAlways != _markerLabelsAlways;
     final sizeChanged = _markerCacheSize != size;
     final elapsed = now.difference(_markerCacheTime).inMilliseconds;
@@ -897,7 +921,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       }
       stations = keep.toList();
     }
-    final showLabels = widget.state.mapLabelsAlways ||
+    final showLabels = _st.mapLabelsAlways ||
         stations.length <= 60 ||
         _zoom >= 13;
     return stations.where((s) {
@@ -1003,10 +1027,11 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
 
   Widget _infoWindow(Station s) {
     final online = s.effectiveStatus != St.offline;
-    final my = widget.state.myStation;
-    final dist = my == null
+    final myLat = _st.myStationLat;
+    final myLng = _st.myStationLng;
+    final dist = myLat == null || myLng == null
         ? null
-        : '${s.distKm(my.lat, my.lng).toStringAsFixed(1)} km';
+        : '${s.distKm(myLat, myLng).toStringAsFixed(1)} km';
     final nums = <String>[
       if (s.speed != null) s.speedStr,
       if (s.alt != null) s.altStr,
@@ -1088,7 +1113,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   Widget _myMarker(Size size) {
-    final pos = _toScreen(widget.state.myLat!, widget.state.myLng!, size);
+    final pos = _toScreen(_st.myLat!, _st.myLng!, size);
     return Positioned(
       left: pos.dx - 40,
       top: pos.dy - 40,
@@ -1117,9 +1142,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                     ),
                   ),
                   HeadingCornerIndicator(
-                    course: widget.state.myCourse == null
+                    course: _st.myCourse == null
                         ? null
-                        : widget.state.myCourse! + _rot * 180 / math.pi,
+                        : _st.myCourse! + _rot * 180 / math.pi,
                     accent: C.blue,
                   ),
                   Container(
@@ -1154,7 +1179,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${S.of(context).meLabel} · ${widget.state.myCall}',
+                        '${S.of(context).meLabel} · ${_st.myCall}',
                         style: ts(9, c: Colors.white, w: FontWeight.w700),
                       ),
                     ),
@@ -1169,8 +1194,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   Widget _focusMarker(Size size) {
-    final f = widget.state.mapFocus;
-    if (f == null || widget.state.mapFocusSeq == 0) {
+    final f = _st.mapFocus;
+    if (f == null || _st.mapFocusSeq == 0) {
       return const SizedBox.shrink();
     }
     if (_visible.any((s) => s.call == f.call)) {
@@ -1234,11 +1259,17 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   void _showMyPanel() {
-    final st = widget.state;
+    final vm = _vm;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => MaterialSurface(
+      builder: (_) => ChangeNotifierProvider<MapViewModel>.value(
+        value: vm,
+        child: Builder(
+          builder: (ctx) {
+            final st = ctx.watch<MapViewModel>().state;
+            final b = ctx.read<MapViewModel>().beacon;
+            return MaterialSurface(
         radius: 24,
         topOnly: true,
         child: Container(
@@ -1294,7 +1325,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                 SoftCard(
                   padding: const EdgeInsets.all(14),
                   child: ValueListenableBuilder<int>(
-                    valueListenable: st.tick,
+                    valueListenable: vm.tick,
                     builder: (_, _, _) => Column(
                       children: [
                         KV(
@@ -1342,20 +1373,20 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                         KV(
                           S.of(context).beaconIntervalLabel,
                           st.smartBeaconEnabled
-                              ? '智能 · ${S.of(context).secondsValue(st.beaconIntervalNow)}'
-                              : S.of(context).secondsValue(st.beaconIntervalNow),
+                              ? '智能 · ${S.of(context).secondsValue(b.beaconIntervalNow)}'
+                              : S.of(context).secondsValue(b.beaconIntervalNow),
                           icon: Icons.timer_rounded,
                         ),
                         const SizedBox(height: 8),
                         KV(
                           S.of(context).beaconsSentLabel,
-                          S.of(context).countTimes(st.beaconsSent),
+                          S.of(context).countTimes(b.beaconsSent),
                           icon: Icons.sync_rounded,
                         ),
                         const SizedBox(height: 8),
                         KV(
                           S.of(context).nextBeaconLabel,
-                          st.nextBeaconIn,
+                          b.nextBeaconIn,
                           icon: Icons.access_time_rounded,
                         ),
                       ],
@@ -1369,7 +1400,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                       child: OutlinedButton.icon(
                         onPressed: () {
                           Navigator.pop(context);
-                          st.sendBeacon();
+                          vm.sendBeacon();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(st.myPositionReportable
@@ -1397,9 +1428,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                       child: OutlinedButton.icon(
                         onPressed: () {
                           Navigator.pop(context);
-                          st.finishPick();
+                          vm.finishPick();
                           setState(() => _pickMode = false);
-                          st.startPick();
+                          vm.startPick();
                         },
                         icon: Icon(Icons.edit_location_alt_rounded, size: 16),
                         label: Text(S.of(context).reselectPoint),
@@ -1468,6 +1499,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
             ),
           ),
         ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -1478,8 +1512,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         _canvasToPage(pos, _lastSize),
         _lastSize,
       );
-      widget.state.setMyPosition(lat, lng);
-      widget.state.finishPick();
+      _vm.setMyPosition(lat, lng);
+      _vm.finishPick();
       setState(() {
         _pickMode = false;
         _selected = null;
@@ -1491,8 +1525,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                 .of(context)
                 .pickedCoord(
                   maidenhead(lat, lng),
-                  fmtLat(lat, widget.state.coordFmt),
-                  fmtLng(lng, widget.state.coordFmt),
+                  fmtLat(lat, _st.coordFmt),
+                  fmtLng(lng, _st.coordFmt),
                 ),
           ),
           behavior: SnackBarBehavior.floating,
@@ -1505,8 +1539,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
 
   void _handleMapLatLng(double lat, double lng) {
     if (_pickMode) {
-      widget.state.setMyPosition(lat, lng);
-      widget.state.finishPick();
+      _vm.setMyPosition(lat, lng);
+      _vm.finishPick();
       setState(() {
         _pickMode = false;
         _selected = null;
@@ -1518,8 +1552,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                 .of(context)
                 .pickedCoord(
                   maidenhead(lat, lng),
-                  fmtLat(lat, widget.state.coordFmt),
-                  fmtLng(lng, widget.state.coordFmt),
+                  fmtLat(lat, _st.coordFmt),
+                  fmtLng(lng, _st.coordFmt),
                 ),
           ),
           behavior: SnackBarBehavior.floating,
@@ -1540,7 +1574,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   void _showQuickMessage(Station s) {
-    final st = widget.state;
+    final vm = _vm;
     final ctrl = TextEditingController();
     showModalBottomSheet(
       context: context,
@@ -1626,7 +1660,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                     onSubmitted: (v) {
                       final text = v.trim();
                       if (text.isEmpty) return;
-                      st.sendMessage(s.call, text);
+                      vm.sendMessage(s.call, text);
                       Navigator.pop(ctx);
                     },
                   ),
@@ -1653,7 +1687,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           onPressed: () {
                             final text = ctrl.text.trim();
                             if (text.isEmpty) return;
-                            st.sendMessage(s.call, text);
+                            vm.sendMessage(s.call, text);
                             Navigator.pop(ctx);
                           },
                           child: Text(
@@ -1673,14 +1707,14 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _startChecklist(AppState st) {
-    if (st.isGuideSeen('startChecklist')) return const SizedBox.shrink();
+  Widget _startChecklist(MapState st) {
+    if (st.startChecklistSeen) return const SizedBox.shrink();
     final callDone = st.myCall.trim().isNotEmpty;
     final linkDone = st.connected;
-    final stationDone = st.stations.isNotEmpty;
+    final stationDone = st.hasStations;
     if (callDone && linkDone && stationDone) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) st.markGuideSeen('startChecklist');
+        if (mounted) _vm.markStartChecklistSeen();
       });
       return const SizedBox.shrink();
     }
@@ -1705,7 +1739,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                     style: ts(11.5, c: C.blue, w: FontWeight.w800)),
               ),
               GestureDetector(
-                onTap: () => st.markGuideSeen('startChecklist'),
+                onTap: () => _vm.markStartChecklistSeen(),
                 child: Icon(Icons.close_rounded, size: 14, color: C.grey),
               ),
             ],
@@ -1743,7 +1777,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => st.requestTab(4),
+              onPressed: () => _vm.requestTab(4),
               style: TextButton.styleFrom(
                 foregroundColor: C.blue,
                 minimumSize: const Size(0, 26),
@@ -1808,7 +1842,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       trailing: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
-          widget.state.finishPick();
+          _vm.finishPick();
           setState(() => _pickMode = false);
         },
         child: SizedBox(
@@ -1834,11 +1868,11 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   Widget _hrChip() {
-    final st = widget.state;
+    final st = _st;
     final hr = st.myHr ?? 0;
-    final fromBle = st.bleHr.connected;
+    final fromBle = st.bleHrConnected;
     final tag = fromBle ? 'BLE' : (st.garminOn ? 'Garmin' : '');
-    final live = fromBle ? st.bleHr.bpm != null : st.garminOn;
+    final live = fromBle ? st.bleHrBpm != null : st.garminOn;
     return MapRailItem(
       icon: Icons.favorite_rounded,
       iconColor: C.red,
@@ -1869,12 +1903,12 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         children: [
           _countGroup(
             C.green,
-            S.of(context).onlineCount(widget.state.online),
+            S.of(context).onlineCount(_st.online),
             C.green,
           ),
           _countGroup(
             C.blue,
-            S.of(context).movingCount(widget.state.moving),
+            S.of(context).movingCount(_st.moving),
             C.blue,
           ),
           _countGroup(
@@ -1942,7 +1976,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         for (final t in types)
           GestureDetector(
             onTap: () {
-              widget.state.setMapType(t.name);
+              _vm.setMapType(t.name);
               onClose();
             },
             child: Container(
@@ -2019,13 +2053,13 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         icon: Icons.layers_rounded,
         onTap: () => _showLayerMenu(context),
         bg: chipTint(
-            _hiddenTypes.isNotEmpty || widget.state.mapOnlyOnAir
+            _hiddenTypes.isNotEmpty || _st.mapOnlyOnAir
                 ? C.blueBg
                 : C.white),
-        fg: _hiddenTypes.isNotEmpty || widget.state.mapOnlyOnAir
+        fg: _hiddenTypes.isNotEmpty || _st.mapOnlyOnAir
             ? C.blue
             : C.slate,
-        border: _hiddenTypes.isNotEmpty || widget.state.mapOnlyOnAir
+        border: _hiddenTypes.isNotEmpty || _st.mapOnlyOnAir
             ? C.blue
             : C.border,
       ),
@@ -2062,15 +2096,15 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         onTap: () => setState(() => _heatEnabled = !_heatEnabled),
       ),
       _toolBtn(
-        icon: widget.state.mapCenterCoord
+        icon: _st.mapCenterCoord
             ? Icons.center_focus_strong_rounded
             : Icons.center_focus_weak_rounded,
         onTap: () => setState(
-          () => widget.state.setMapCenterCoord(!widget.state.mapCenterCoord),
+          () => _vm.setMapCenterCoord(!_st.mapCenterCoord),
         ),
-        bg: chipTint(widget.state.mapCenterCoord ? C.blueBg : C.white),
-        fg: widget.state.mapCenterCoord ? C.blue : C.slate,
-        border: widget.state.mapCenterCoord ? C.blue : C.border,
+        bg: chipTint(_st.mapCenterCoord ? C.blueBg : C.white),
+        fg: _st.mapCenterCoord ? C.blue : C.slate,
+        border: _st.mapCenterCoord ? C.blue : C.border,
       ),
       _toolBtn(
         icon: Icons.navigation_rounded,
@@ -2155,10 +2189,10 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
             _pluginAction('myLoc');
             return;
           }
-          if (widget.state.myHasFix) {
+          if (_st.myHasFix) {
             _animateTo(
               15.0,
-              _panFor(widget.state.myLat!, widget.state.myLng!, 15.0),
+              _panFor(_st.myLat!, _st.myLng!, 15.0),
             );
           } else {
             _animateTo(11.0, Offset.zero);
@@ -2180,7 +2214,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         bg: chipTint(_followMe ? C.blueBg : C.white),
         border: _followMe ? C.blue : C.border,
         onTap: () {
-          final st = widget.state;
+          final st = _st;
           final next = (_followMode + 1) % 3;
           if (next > 0 &&
               st.myHasFix &&
@@ -2188,7 +2222,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               st.myLng != null) {
             _setView(_zoom, _panFor(st.myLat!, st.myLng!, _zoom));
           }
-          setState(() => st.setMapFollowMode(next));
+          setState(() => _vm.setMapFollowMode(next));
         },
       ),
     ];
@@ -2246,8 +2280,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   void _openStrategyMap() {
-    final st = widget.state;
-    if (st.chatGroups.isEmpty) {
+    final groups = _vm.chatGroups;
+    if (groups.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(S.of(context).strategyNeedGroup),
@@ -2265,8 +2299,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         ),
       ),
     );
-    if (st.chatGroups.length == 1) {
-      open(st.chatGroups.first);
+    if (groups.length == 1) {
+      open(groups.first);
       return;
     }
     showModalBottomSheet<void>(
@@ -2289,7 +2323,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                 Text(S.of(ctx).strategyPickGroup,
                     style: ts(16, w: FontWeight.w800)),
                 const SizedBox(height: 10),
-                for (final g in st.chatGroups)
+                for (final g in groups)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.groups_rounded),
@@ -2309,18 +2343,18 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   void _handleStrategyJump() {
-    final seq = widget.state.strategyJumpSeq;
+    final seq = _st.strategyJumpSeq;
     if (seq == _lastStrategyJumpSeq) return;
     _lastStrategyJumpSeq = seq;
-    final gc = widget.state.strategyJumpGroupCall;
+    final gc = _st.strategyJumpGroupCall;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _openStrategyMapGroup(gc);
     });
   }
 
   void _openStrategyMapGroup(String groupCall) {
-    final st = widget.state;
-    if (st.chatGroups.isEmpty) {
+    final groups = _vm.chatGroups;
+    if (groups.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(S.of(context).strategyNeedGroup),
@@ -2331,7 +2365,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     }
     ChatGroup? g;
     final gc = groupCall.toUpperCase();
-    for (final x in st.chatGroups) {
+    for (final x in groups) {
       if (x.groupCall.toUpperCase() == gc) {
         g = x;
         break;
@@ -2452,7 +2486,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                 if (_hiddenTypes.isNotEmpty)
                   GestureDetector(
                     onTap: () {
-                      widget.state.clearMapHiddenTypes();
+                      _vm.clearMapHiddenTypes();
                       setMenuState(() {});
                       setState(() {});
                     },
@@ -2476,8 +2510,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
             SizedBox(height: 8),
             GestureDetector(
               onTap: () {
-                widget.state
-                    .setApplyFilterToMap(!widget.state.applyFilterToMap);
+                _vm.setApplyFilterToMap(!_st.applyFilterToMap);
                 setMenuState(() {});
                 setState(() {});
               },
@@ -2487,7 +2520,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                   Icon(
                     Icons.filter_alt_rounded,
                     size: 16,
-                    color: widget.state.applyFilterToMap ? C.blue : C.greyLight,
+                    color: _st.applyFilterToMap ? C.blue : C.greyLight,
                   ),
                   SizedBox(width: 8),
                   Expanded(
@@ -2498,12 +2531,12 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           S.of(context).applyStationFilter,
                           style: ts(
                             12,
-                            c: widget.state.applyFilterToMap ? C.ink : C.grey,
+                            c: _st.applyFilterToMap ? C.ink : C.grey,
                             w: FontWeight.w600,
                           ),
                         ),
-                        if (widget.state.applyFilterToMap &&
-                            !widget.state.stationFilter.isEmpty)
+                        if (_st.applyFilterToMap &&
+                            !_st.stationFilter.isEmpty)
                           Text(
                             S.of(context).stationFilterOn,
                             style: ts(9, c: C.blue),
@@ -2515,13 +2548,13 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                     width: 40,
                     height: 22,
                     decoration: BoxDecoration(
-                      color: widget.state.applyFilterToMap
+                      color: _st.applyFilterToMap
                           ? C.blue.withValues(alpha: 0.25)
                           : C.greyBg,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Align(
-                      alignment: widget.state.applyFilterToMap
+                      alignment: _st.applyFilterToMap
                           ? Alignment.centerRight
                           : Alignment.centerLeft,
                       child: Container(
@@ -2529,7 +2562,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                         height: 18,
                         margin: const EdgeInsets.symmetric(horizontal: 2),
                         decoration: BoxDecoration(
-                          color: widget.state.applyFilterToMap ? C.blue : C.grey,
+                          color: _st.applyFilterToMap ? C.blue : C.grey,
                           borderRadius: BorderRadius.circular(8),
                           boxShadow: [
                             BoxShadow(
@@ -2547,7 +2580,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
             Divider(height: 14, color: C.border),
             GestureDetector(
               onTap: () {
-                widget.state.setMapOnlyOnAir(!widget.state.mapOnlyOnAir);
+                _vm.setMapOnlyOnAir(!_st.mapOnlyOnAir);
                 setMenuState(() {});
                 setState(() {});
               },
@@ -2560,7 +2593,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                       Icons.podcasts_rounded,
                       size: 16,
                       color:
-                          widget.state.mapOnlyOnAir ? C.green : C.greyLight,
+                          _st.mapOnlyOnAir ? C.green : C.greyLight,
                     ),
                     SizedBox(width: 8),
                     Expanded(
@@ -2568,7 +2601,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                         S.of(context).mapOnlyOnAir,
                         style: ts(
                           12,
-                          c: widget.state.mapOnlyOnAir ? C.ink : C.grey,
+                          c: _st.mapOnlyOnAir ? C.ink : C.grey,
                           w: FontWeight.w600,
                         ),
                       ),
@@ -2577,13 +2610,13 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                       width: 40,
                       height: 22,
                       decoration: BoxDecoration(
-                        color: widget.state.mapOnlyOnAir
+                        color: _st.mapOnlyOnAir
                             ? C.green.withValues(alpha: 0.25)
                             : C.greyBg,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Align(
-                        alignment: widget.state.mapOnlyOnAir
+                        alignment: _st.mapOnlyOnAir
                             ? Alignment.centerRight
                             : Alignment.centerLeft,
                         child: Container(
@@ -2591,7 +2624,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           height: 18,
                           margin: const EdgeInsets.symmetric(horizontal: 2),
                           decoration: BoxDecoration(
-                            color: widget.state.mapOnlyOnAir
+                            color: _st.mapOnlyOnAir
                                 ? C.green
                                 : C.grey,
                             borderRadius: BorderRadius.circular(8),
@@ -2609,7 +2642,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: GestureDetector(
                   onTap: () {
-                    widget.state.toggleMapHiddenType(t.$1);
+                    _vm.toggleMapHiddenType(t.$1);
                     setMenuState(() {});
                     setState(() {});
                   },
@@ -2675,10 +2708,12 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
 
 
   Widget _beaconBar() {
-    final st = widget.state;
+    final vm = _vm;
+    final st = vm.state;
+    final b = vm.beacon;
     final on = st.beaconEnabled;
-    final label = beaconBarText(context, st);
-    final c = beaconBarColor(st);
+    final label = beaconBarText(context, b);
+    final c = beaconBarColor(b);
     return ClickCursor(
       child: GestureDetector(
         onTap: _showMyPanel,
@@ -2735,27 +2770,27 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                       behavior: HitTestBehavior.opaque,
                       onTap: () {},
                       onLongPress: () {},
-                      child: ReportActions(state: st),
+                      child: ReportActions(state: b),
                     ),
                   ],
                 ),
                 if (st.beaconBarDetailed)
                   ValueListenableBuilder<int>(
-                    valueListenable: st.tick,
+                    valueListenable: vm.tick,
                     builder: (_, _, _) => Padding(
                       padding: const EdgeInsets.only(top: 5, left: 2),
                       child: Text(
-                        _beaconCriteriaLine(st),
+                        _beaconCriteriaLine(vm, st),
                         style: ts(10.5, c: C.slate, h: 1.3, w: FontWeight.w600),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
-                if (showAudioLevel(st))
+                if (st.audioLevelVisible)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: AudioLevelStrip(level: st.audio.levelNotifier),
+                    child: AudioLevelStrip(level: vm.links.audio.levelNotifier),
                   ),
               ],
             ),
@@ -2765,14 +2800,15 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     );
   }
 
-  String _beaconCriteriaLine(AppState st) {
+  String _beaconCriteriaLine(MapViewModel vm, MapState st) {
     final s = S.of(context);
+    final b = vm.beacon;
     final parts = <String>[];
 
     if (st.locationMode == 'network') {
       parts.add(s.beaconBarTierNetwork);
-    } else if (st.smartBeaconEnabled) {
-      final tier = st.activeSmartTier;
+    } else if (b.smartBeaconEnabled) {
+      final tier = b.activeSmartTier;
       parts.add(tier == null
           ? s.beaconBarTierSmart
           : s.beaconBarTierSmartFrom('${tier.minSpeed}'));
@@ -2780,35 +2816,35 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       parts.add(s.beaconBarTierFixed);
     }
 
-    switch (st.beaconPhase) {
+    switch (b.beaconPhase) {
       case BeaconPhase.counting:
       case BeaconPhase.coarseForced:
-        parts.add(s.beaconBarTimeLeft('${st.beaconSecondsLeft}s'));
+        parts.add(s.beaconBarTimeLeft('${b.beaconSecondsLeft}s'));
       case BeaconPhase.imminent:
         parts.add(s.beaconBarTimeLeft(s.beaconSoon));
       default:
-        if (st.beaconPhase == BeaconPhase.garmin) {
+        if (b.beaconPhase == BeaconPhase.garmin) {
           parts.add(s.beaconGarminSource);
-        } else if (st.beaconPhase == BeaconPhase.spp) {
+        } else if (b.beaconPhase == BeaconPhase.spp) {
           parts.add(s.beaconSppSource);
         }
     }
 
-    final needDist = st.beaconMinDistNow;
+    final needDist = b.beaconMinDistNow;
     if (needDist > 0) {
-      parts.add(s.beaconBarDistLeft(_fmtDistM(st.beaconDistToGoM)));
+      parts.add(s.beaconBarDistLeft(_fmtDistM(b.beaconDistToGoM)));
     }
 
-    final needTurn = st.beaconMinTurnNow;
+    final needTurn = b.beaconMinTurnNow;
     if (needTurn > 0) {
-      final gateLeft = st.beaconTurnGateSecLeft;
-      if ((st.mySpeed ?? 0) < AppState.turnGateSpeedKmh) {
-        parts.add(s.beaconBarTurnLowSpeed('${AppState.turnGateSpeedKmh}'));
+      final gateLeft = b.beaconTurnGateSecLeft;
+      if ((st.mySpeed ?? 0) < beaconTurnGateSpeedKmh) {
+        parts.add(s.beaconBarTurnLowSpeed('$beaconTurnGateSpeedKmh'));
       } else if (gateLeft > 0) {
         parts.add(s.beaconBarTurnWait('${gateLeft}s'));
       } else {
         parts.add(s.beaconBarTurnLeft(
-          st.beaconTurnDeg.toStringAsFixed(0),
+          b.beaconTurnDeg.toStringAsFixed(0),
           '$needTurn',
         ));
       }
@@ -2870,7 +2906,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                   boxShadow: elev1(),
                 ),
                 child: Text(
-                  fmtLatLng(lat, lng, widget.state.coordFmt),
+                  fmtLatLng(lat, lng, _st.coordFmt),
                   style: mono(10, c: C.ink, w: FontWeight.w600),
                 ),
               ),
@@ -2882,17 +2918,17 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   Widget _bottomControls(Offset? hoverPos) {
-    final myLat = widget.state.myLat;
-    final myLng = widget.state.myLng;
-    final hasFix = widget.state.myHasFix;
+    final myLat = _st.myLat;
+    final myLng = _st.myLng;
+    final hasFix = _st.myHasFix;
     String coord = S.of(context).mapDefaultCoord(_zoom.round());
     String grid = '';
-    String datum = !_isGcjTile || widget.state.coordDatum != 'gcj'
+    String datum = !_isGcjTile || _st.coordDatum != 'gcj'
         ? S.of(context).datumWgs
         : S.of(context).datumGcj;
     if (hoverPos != null && hoverPos.dx > 0 && _lastSize.width > 0) {
       final (lat, lng) = _pageToLatLng(hoverPos, _lastSize);
-      coord = fmtLatLng(lat, lng, widget.state.coordFmt);
+      coord = fmtLatLng(lat, lng, _st.coordFmt);
       grid = maidenhead(lat, lng);
     } else if (hasFix &&
         myLat != null &&

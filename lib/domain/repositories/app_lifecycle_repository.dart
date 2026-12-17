@@ -6,4 +6,6 @@ abstract class AppLifecycleRepository implements Listenable {
   void setCloseToTray(bool v);
   Future<void> shutdownForExit();
   void restartOobe();
+  void addShutdownHook(VoidCallback hook);
+  void removeShutdownHook(VoidCallback hook);
 }

@@ -17,6 +17,7 @@ abstract class StationStatsRepository implements Listenable {
   List<Station> get stations;
   List<Packet> get packets;
   bool stationAllowedFor(Station s);
+  bool isRfHeard(Station s);
   bool get myHasFix;
   double? get myLat;
   double? get myLng;
@@ -51,4 +52,11 @@ abstract class StationStatsRepository implements Listenable {
   void setFilterFollow(bool v);
   void addReceiveCountry(String code);
   void removeReceiveCountry(String code);
+  bool get applyFilterToMap;
+  void setApplyFilterToMap(bool v);
+  Set<TypeGroup> get mapHiddenTypes;
+  void toggleMapHiddenType(TypeGroup g);
+  void clearMapHiddenTypes();
+  bool get mapOnlyOnAir;
+  void setMapOnlyOnAir(bool v);
 }

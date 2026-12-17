@@ -47,6 +47,15 @@ class FakeHealthRepository extends ChangeNotifier
   String garminUrl = '';
 
   @override
+  void Function(String url)? onGarminShared;
+
+  @override
+  void Function()? onGarminShareNoLink;
+
+  @override
+  ({String? url, bool noLink})? consumeShareNotice() => null;
+
+  @override
   int? myHr;
 
   @override

@@ -1,6 +1,7 @@
 import 'package:aprslocus/data/platform/location_service.dart';
 import 'package:aprslocus/domain/position/position_source_now.dart';
 import 'package:aprslocus/domain/repositories/location_repository.dart';
+import 'package:aprslocus/model/track_point.dart';
 import 'package:flutter/foundation.dart';
 
 class FakeLocationRepository extends ChangeNotifier
@@ -28,6 +29,27 @@ class FakeLocationRepository extends ChangeNotifier
 
   @override
   bool myPositionReportable = false;
+
+  @override
+  double myAccuracy = 0;
+
+  @override
+  List<TrackPt> myTrack = <TrackPt>[];
+
+  int setMyPositionCalls = 0;
+  double? lastPosLat;
+  double? lastPosLng;
+
+  @override
+  void setMyPosition(double lat, double lng, {double? alt}) {
+    setMyPositionCalls++;
+    lastPosLat = lat;
+    lastPosLng = lng;
+    myLat = lat;
+    myLng = lng;
+    myHasFix = true;
+    notifyListeners();
+  }
 
   @override
   String locStatus = '未定位';

@@ -16,6 +16,9 @@ class FakeFeatureSettingsRepository extends ChangeNotifier
   void setAppMode(AppMode m) => appMode = m;
 
   @override
+  List<String> miniItems = <String>[];
+
+  @override
   bool miniHas(String id) => false;
 
   @override

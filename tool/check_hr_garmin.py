@@ -288,19 +288,34 @@ def main() -> int:
     # `onGarminShared = null;` 满足，等于永远查不出来（第一版就是这么写的，
     # 回归样本当场证明它不报红）。
     # **两个回调都要**：成功一条（带「去设置」）、失败一条（没找到链接时也要可见）。
-    for _f, _name in (('lib/ui/scenes/home/home_shell.dart', '2.0 HomeShell2'),
-                      ('lib/ui/scenes/home/home_page.dart', '1.0 HomePage')):
+    for _vm, _view, _name, _shared_evt, _nolink_evt in (
+        ('lib/ui/scenes/home/home_shell_view_model.dart',
+         'lib/ui/scenes/home/home_shell.dart',
+         '2.0 HomeShell2',
+         'HomeShellGarminSharedEvent',
+         'HomeShellGarminShareNoLinkEvent'),
+        ('lib/ui/scenes/home/home_page_view_model.dart',
+         'lib/ui/scenes/home/home_page.dart',
+         '1.0 HomePage',
+         'HomePageGarminSharedEvent',
+         'HomePageGarminShareNoLinkEvent'),
+    ):
         for _needle, _what in (
             ('onGarminShared = (url) {', 'onGarminShared（收到链接的提示）'),
             ('onGarminShareNoLink = () {', 'onGarminShareNoLink（没识别到链接的提示）'),
         ):
-            if _needle not in read(_f):
-                errors.append(f'{_f}（{_name}）没有注册 {_what} —— '
+            if _needle not in read(_vm):
+                errors.append(f'{_vm}（{_name}）没有注册 {_what} —— '
                               '在该布局下分享佳明链接后界面毫无反应')
-        # 还要**主动取一次**冷启动时存下的分享事件，否则「点分享 → 应用启动 →
-        # 毫无反应」（回调注册晚于那次平台往返）。
-        if 'consumeShareNotice' not in read(_f):
-            errors.append(f'{_f}（{_name}）没有调用 consumeShareNotice —— '
+        for _needle, _what in (
+            (_shared_evt, '收到分享链接事件处理'),
+            (_nolink_evt, '未识别链接事件处理'),
+        ):
+            if _needle not in read(_view):
+                errors.append(f'{_view}（{_name}）没有消费 {_what} —— '
+                              'VM 发出分享事件后外壳界面没有响应')
+        if 'consumeShareNotice' not in read(_vm) or 'consumeShareNotice' not in read(_view):
+            errors.append(f'{_vm} / {_view}（{_name}）没有完整接入 consumeShareNotice —— '
                           '冷启动时那次分享会因回调未注册而**完全没有反馈**')
     need('lib/ui/scenes/devices/garmin_page.dart', 'GarminTrackPage',
          '佳明设置页没了 —— 手贴链接那条路就断了')

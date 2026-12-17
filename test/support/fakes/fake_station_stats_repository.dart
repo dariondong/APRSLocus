@@ -60,6 +60,11 @@ class FakeStationStatsRepository extends ChangeNotifier
   @override
   bool stationAllowedFor(Station s) => allowed?.call(s) ?? true;
 
+  bool Function(Station)? rfHeard;
+
+  @override
+  bool isRfHeard(Station s) => rfHeard?.call(s) ?? false;
+
   @override
   bool myHasFix = false;
 
@@ -227,6 +232,44 @@ class FakeStationStatsRepository extends ChangeNotifier
     receiveCountries = <String>[...receiveCountries, code];
     calls.add('addReceiveCountry:$code');
     notifyListeners();
+  }
+
+  @override
+  bool applyFilterToMap = false;
+
+  @override
+  bool mapOnlyOnAir = false;
+
+  @override
+  Set<TypeGroup> mapHiddenTypes = <TypeGroup>{};
+
+  @override
+  void setApplyFilterToMap(bool v) {
+    if (v == applyFilterToMap) return;
+    applyFilterToMap = v;
+    stationsVersion++;
+    calls.add('setApplyFilterToMap:$v');
+  }
+
+  @override
+  void setMapOnlyOnAir(bool v) {
+    if (v == mapOnlyOnAir) return;
+    mapOnlyOnAir = v;
+    stationsVersion++;
+    calls.add('setMapOnlyOnAir:$v');
+  }
+
+  @override
+  void toggleMapHiddenType(TypeGroup g) {
+    if (!mapHiddenTypes.remove(g)) mapHiddenTypes.add(g);
+    calls.add('toggleMapHiddenType:${g.name}');
+  }
+
+  @override
+  void clearMapHiddenTypes() {
+    if (mapHiddenTypes.isEmpty) return;
+    mapHiddenTypes.clear();
+    calls.add('clearMapHiddenTypes');
   }
 
   @override

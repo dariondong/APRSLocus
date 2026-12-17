@@ -37,6 +37,40 @@ class FakeMessageRepository extends ChangeNotifier
   @override
   int msgResendGapSec = 30;
 
+  @override
+  int unreadMessages = 0;
+
+  int clearUnreadCalls = 0;
+  final List<void Function(String src, String text, String? groupId)>
+      newMessageListeners = [];
+
+  @override
+  void clearUnread() {
+    clearUnreadCalls++;
+    unreadMessages = 0;
+    notifyListeners();
+  }
+
+  @override
+  void addNewMessageListener(
+    void Function(String src, String text, String? groupId) f,
+  ) {
+    if (!newMessageListeners.contains(f)) newMessageListeners.add(f);
+  }
+
+  @override
+  void removeNewMessageListener(
+    void Function(String src, String text, String? groupId) f,
+  ) {
+    newMessageListeners.remove(f);
+  }
+
+  void emitNewMessage(String src, String text, String? groupId) {
+    for (final f in List.of(newMessageListeners)) {
+      f(src, text, groupId);
+    }
+  }
+
   int clearMessagesCalls = 0;
 
   @override

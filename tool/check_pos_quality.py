@@ -394,8 +394,10 @@ def main() -> int:
     # locStatus 白名单：所有赋值过的状态串都必须已登记
     # ⚠ 不能只抓 `locStatus = 'xxx';` —— 三元表达式里的字面量会全漏掉
     #   （第一版就是这么写的，结果恰好漏掉了新加的 '静止'）
+    # 2026-12-17：MapState 构造函数命名参数里的 `this.locStatus = '...'` 不是 locStatus 赋值，
+    # 且 `=>` getter 也不该被当成赋值；限制为同一行、非 this./成员的 `locStatus = ...;`（`_locStatus` 私有字段仍照抓）。
     status_vals = set()
-    for m in re.finditer(r'locStatus\s*=\s*([^;]+);', state):
+    for m in re.finditer(r'(?<![A-Za-z0-9.])locStatus\s*=(?!>)\s*([^;\n]+);', state):
         for lit in re.findall(r"'([^']+)'", m.group(1)):
             if lit:
                 status_vals.add(lit)

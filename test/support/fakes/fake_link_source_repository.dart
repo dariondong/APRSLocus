@@ -40,6 +40,24 @@ class FakeLinkSourceRepository extends ChangeNotifier
   bool readOnlyMode = false;
 
   @override
+  bool usingRf = false;
+
+  @override
+  bool anyLinkUp = false;
+
+  @override
+  bool rxActive = false;
+
+  @override
+  String rxSourceLabel = '—';
+
+  @override
+  bool passcodeInvalid = false;
+
+  @override
+  String dataSource = 'aprsis';
+
+  @override
   final Set<String> enabledSources = <String>{};
 
   @override

@@ -104,6 +104,9 @@ class FakeRigRepository extends ChangeNotifier implements RigRepository {
   String rigMode = '';
 
   @override
+  bool rigPtt = false;
+
+  @override
   String rigAddr = '';
 
   @override

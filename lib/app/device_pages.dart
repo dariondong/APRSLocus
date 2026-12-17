@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:provider/provider.dart';
 
-import '../state.dart';
 import '../ui/scenes/devices/audio_page.dart';
 import '../ui/scenes/devices/box_device_page.dart';
 import '../ui/scenes/devices/ext_gps_device_page.dart';
@@ -16,7 +14,6 @@ import '../ui/scenes/devices/tnc_device_page.dart';
 enum DeviceQuickPageKind { icomLan, audio, tnc, k10, pkwdwpl, nmeaGps, box }
 
 Widget buildDeviceQuickPage(BuildContext context, DeviceQuickPageKind kind) {
-  final state = context.read<AppState>();
   switch (kind) {
     case DeviceQuickPageKind.icomLan:
       return const Ic705DevicePage();

@@ -23,6 +23,20 @@ class FakeGroupRepository extends ChangeNotifier implements GroupRepository {
   ChatGroup? createResult;
 
   @override
+  void Function(String from, String groupCall, String groupName)?
+      onInviteReceived;
+
+  @override
+  void Function(String groupCall, String event)? onGroupEvent;
+
+  final List<({String ownerCall, String groupCall})> joinConfirms = [];
+
+  @override
+  void sendJoinConfirm(String ownerCall, String groupCall) {
+    joinConfirms.add((ownerCall: ownerCall, groupCall: groupCall));
+  }
+
+  @override
   ChatGroup createGroup(
     String name,
     Set<String> members, {

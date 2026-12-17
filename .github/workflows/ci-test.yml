@@ -341,6 +341,30 @@ jobs:
       - name: Test onair view model
         run: flutter test test/onair_view_model_test.dart
 
+      - name: Test map view model
+        run: flutter test test/map_view_model_test.dart
+
+      - name: Test settings view model
+        run: flutter test test/settings_view_model_test.dart
+
+      - name: Test satellite mode view model
+        run: flutter test test/satellite_mode_view_model_test.dart
+
+      - name: Test sat overlay view model
+        run: flutter test test/sat_overlay_view_model_test.dart
+
+      - name: Test satellite shell view model
+        run: flutter test test/satellite_shell_view_model_test.dart
+
+      - name: Test home page view model
+        run: flutter test test/home_page_view_model_test.dart
+
+      - name: Test home shell view model
+        run: flutter test test/home_shell_view_model_test.dart
+
+      - name: Test light and lite shell view models
+        run: flutter test test/light_lite_shell_view_model_test.dart
+
       - name: Test station coordinator ports
         run: flutter test test/station_ports_test.dart
 

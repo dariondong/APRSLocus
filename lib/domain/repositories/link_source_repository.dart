@@ -11,6 +11,12 @@ abstract class LinkSourceRepository implements Listenable {
   bool get isIcomLanTx;
   bool get txSourceUp;
   bool get readOnlyMode;
+  bool get usingRf;
+  bool get anyLinkUp;
+  bool get rxActive;
+  String get rxSourceLabel;
+  bool get passcodeInvalid;
+  String get dataSource;
   Set<String> get enabledSources;
   String get dataSourceMsg;
   bool get multiSource;

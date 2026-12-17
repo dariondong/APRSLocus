@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../beacon/beacon_phase.dart';
 import '../beacon/smart_beacon_tier.dart';
+import '../../model/track_point.dart';
 
 abstract class BeaconRepository implements Listenable {
   Future<AutoReportResult> toggleAutoReport();
@@ -64,4 +65,12 @@ abstract class BeaconRepository implements Listenable {
   bool get hasPhg;
   String get phgPreview;
   String get autoAltExtension;
+  List<TrackPt> get beaconMarks;
+  int get beaconSecondsLeft;
+  int get beaconMinDistNow;
+  int get beaconMinTurnNow;
+  double get beaconDistToGoM;
+  double get beaconTurnDeg;
+  int get beaconTurnGateSecLeft;
+  SmartBeaconTier? get activeSmartTier;
 }

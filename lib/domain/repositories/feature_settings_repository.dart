@@ -5,6 +5,7 @@ import '../settings/app_mode.dart';
 abstract class FeatureSettingsRepository implements Listenable {
   AppMode get appMode;
   void setAppMode(AppMode m);
+  List<String> get miniItems;
   bool miniHas(String id);
   void toggleMiniItem(String id);
   String get miniStyle;

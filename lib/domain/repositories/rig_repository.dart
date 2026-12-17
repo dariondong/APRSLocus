@@ -12,6 +12,7 @@ abstract class RigRepository implements Listenable {
   String get rigInfo;
   int? get rigFreqHz;
   String get rigMode;
+  bool get rigPtt;
   String get rigAddr;
   bool get rigLocalOn;
   String get rigLocalDevice;

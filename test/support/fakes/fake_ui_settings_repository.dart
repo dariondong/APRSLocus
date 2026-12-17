@@ -66,6 +66,17 @@ class FakeUiSettingsRepository extends ChangeNotifier
   }
 
   @override
+  String settingsLayout = 'list';
+
+  @override
+  void setSettingsLayout(String v) {
+    final t = v == 'classic' ? 'classic' : 'list';
+    settingsLayout = t;
+    calls.add('setSettingsLayout:$t');
+    notifyListeners();
+  }
+
+  @override
   String notifStyle = 'plain';
 
   @override
@@ -175,6 +186,29 @@ class FakeUiSettingsRepository extends ChangeNotifier
   void setHeatLevel(int v) {
     heatLevel = v;
     calls.add('setHeatLevel:$v');
+    notifyListeners();
+  }
+
+  @override
+  int mapFollowMode = 0;
+
+  @override
+  void setMapFollowMode(int v) {
+    final n = v.clamp(0, 2);
+    mapFollowMode = n;
+    calls.add('setMapFollowMode:$n');
+    notifyListeners();
+  }
+
+  final Set<String> guideSeen = <String>{};
+
+  @override
+  bool isGuideSeen(String id) => guideSeen.contains(id);
+
+  @override
+  void markGuideSeen(String id) {
+    if (!guideSeen.add(id)) return;
+    calls.add('markGuideSeen:$id');
     notifyListeners();
   }
 

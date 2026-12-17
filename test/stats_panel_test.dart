@@ -98,6 +98,9 @@ class FakeStationStatsRepository extends ChangeNotifier
   bool addManualStation(String call) => true;
 
   @override
+  bool isRfHeard(Station s) => false;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

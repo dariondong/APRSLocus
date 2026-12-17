@@ -13,6 +13,8 @@ abstract class UiSettingsRepository implements Listenable {
   void setUiMaterial(String v);
   double get uiScale;
   void setUiScale(double v);
+  String get settingsLayout;
+  void setSettingsLayout(String v);
   String get notifStyle;
   void setNotifStyle(String v);
   bool get notifLiveUpdates;
@@ -36,5 +38,9 @@ abstract class UiSettingsRepository implements Listenable {
   void setMapRecentHours(int v);
   int get heatLevel;
   void setHeatLevel(int v);
+  int get mapFollowMode;
+  void setMapFollowMode(int v);
+  bool isGuideSeen(String id);
+  void markGuideSeen(String id);
   void reloadUi();
 }

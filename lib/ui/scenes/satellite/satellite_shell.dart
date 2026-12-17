@@ -3,34 +3,79 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
-import '../map/map_page.dart';
-import '../../../model/station.dart';
-import 'sat_passes_page.dart';
-
-import 'satellite_compass.dart';
-
-import 'satellite_mode_page.dart';
-import 'satellites_page.dart';
-import '../../../state.dart';
-import '../../theme/theme.dart';
-import '../map/tile_map.dart';
-import '../devices/tnc_page.dart';
-import '../../widgets/common_widgets.dart';
-import 'satellite_overlay_controller.dart';
-import '../../../model/satellite.dart';
+import '../../../app/feature_actions.dart';
+import '../../../data/repositories/satellite_settings_repository.dart';
+import '../../../domain/position/position_source.dart';
+import '../../../domain/repositories/beacon_repository.dart';
+import '../../../domain/repositories/feature_settings_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../domain/repositories/rig_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/ticker_repository.dart';
 import '../../../domain/satellite/orbit.dart';
+import '../../../domain/satellite/satellite_coordinator.dart';
+import '../../../domain/settings/app_mode.dart';
+import '../../../model/satellite.dart';
+import '../../../model/station.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
+import '../devices/tnc_page.dart';
+import '../map/map_page.dart';
+import '../map/tile_map.dart';
+import 'sat_passes_page.dart';
+import 'satellite_compass.dart';
+import 'satellite_mode_page.dart';
+import 'satellite_overlay_controller.dart';
+import 'satellite_shell_view_model.dart';
+import 'satellites_page.dart';
 
-class SatelliteShell extends StatefulWidget {
-  final AppState state;
-  const SatelliteShell({super.key, required this.state});
+class SatelliteShell extends StatelessWidget {
+  final SatelliteShellViewModel? viewModel;
+  const SatelliteShell({super.key, this.viewModel});
 
   @override
-  State<SatelliteShell> createState() => _SatelliteShellState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<SatelliteShellViewModel>.value(
+        value: vm,
+        child: const _SatelliteShellView(),
+      );
+    }
+    return ChangeNotifierProvider<SatelliteShellViewModel>(
+      create: (ctx) => SatelliteShellViewModel(
+        coordinator: ctx.read<SatelliteCoordinator>(),
+        position: ctx.read<PositionSource>(),
+        settings: ctx.read<SatelliteSettingsRepository>(),
+        ticker: ctx.read<TickerRepository>(),
+        stats: ctx.read<StationStatsRepository>(),
+        mapSettings: ctx.read<MapSettingsRepository>(),
+        identity: ctx.read<IdentityRepository>(),
+        location: ctx.read<LocationRepository>(),
+        beacon: ctx.read<BeaconRepository>(),
+        link: ctx.read<LinkSourceRepository>(),
+        rig: ctx.read<RigRepository>(),
+        features: ctx.read<FeatureSettingsRepository>(),
+      ),
+      child: const _SatelliteShellView(),
+    );
+  }
 }
 
-class _SatelliteShellState extends State<SatelliteShell> {
-  AppState get st => widget.state;
+class _SatelliteShellView extends StatefulWidget {
+  const _SatelliteShellView();
+
+  @override
+  State<_SatelliteShellView> createState() => _SatelliteShellViewState();
+}
+
+class _SatelliteShellViewState extends State<_SatelliteShellView> {
+  late final SatelliteShellViewModel _vm;
 
   int _lastStationsVer = -1;
   double? _miniLat, _miniLng;
@@ -42,14 +87,14 @@ class _SatelliteShellState extends State<SatelliteShell> {
   Timer? _tuneTimer;
   int _lastTunedHz = 0;
   DateTime? _autoTunedFor;
-  String _lastSatKey = '';
 
   @override
   void initState() {
     super.initState();
-    st.addListener(_onState);
+    _vm = context.read<SatelliteShellViewModel>();
+    _vm.addListener(_onVm);
+    final st = _vm.state;
     _lastStationsVer = st.stationsVersion;
-    _lastSatKey = _satKey();
     _miniLat = st.myLat;
     _miniLng = st.myLng;
     _tuneTimer = Timer.periodic(
@@ -61,21 +106,17 @@ class _SatelliteShellState extends State<SatelliteShell> {
   @override
   void dispose() {
     _tuneTimer?.cancel();
-    st.removeListener(_onState);
+    _vm.removeListener(_onVm);
     super.dispose();
   }
 
-  void _onState() {
+  void _onVm() {
     if (!mounted) return;
-    final sk = _satKey();
-    if (sk != _lastSatKey) {
-      _lastSatKey = sk;
-      setState(() {});
-    }
+    final st = _vm.state;
     final ver = st.stationsVersion;
     if (ver == _lastStationsVer) return;
     _lastStationsVer = ver;
-    final latest = _latestStation();
+    final latest = _latestStation(st);
     if (latest == null) return;
     if (latest.call == _beaconCall &&
         !latest.lastHeard.isAfter(_beaconAt ?? DateTime(2000))) {
@@ -90,17 +131,12 @@ class _SatelliteShellState extends State<SatelliteShell> {
     });
   }
 
-  String _satKey() =>
-      '${st.satName}|${st.satPassIndex}|${st.satFavorites.length}'
-      '|${st.satAutoDoppler}|${st.satUpMhz}|${st.satDownMhz}'
-      '|${st.satTone}|${st.satPath}|${st.satTleText.length}';
-
-  Station? _latestStation() {
+  Station? _latestStation(SatelliteShellState st) {
     Station? best;
     final cutoff = DateTime.now().subtract(const Duration(minutes: 10));
     final me = st.myFullCall.toUpperCase();
     for (final s in st.stations) {
-      if (!st.isRfHeard(s)) continue;
+      if (!_vm.isRfHeard(s)) continue;
       if (s.call.toUpperCase() == me) continue;
       if (s.lat == 0 && s.lng == 0) continue;
       if (s.lastHeard.isBefore(cutoff)) continue;
@@ -109,11 +145,11 @@ class _SatelliteShellState extends State<SatelliteShell> {
     return best;
   }
 
-  List<Station> _miniStations() {
+  List<Station> _miniStations(SatelliteShellState st) {
     final cutoff = DateTime.now().subtract(const Duration(minutes: 30));
     return [
       for (final s in st.stations)
-        if (st.isRfHeard(s) &&
+        if (_vm.isRfHeard(s) &&
             !s.lastHeard.isBefore(cutoff) &&
             (s.lat != 0 || s.lng != 0))
           s,
@@ -123,6 +159,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final st = context.watch<SatelliteShellViewModel>().state;
     final tle = st.satSelected;
     final lat = st.myLat;
     final lng = st.myLng;
@@ -142,7 +179,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
       body: SafeArea(
         child: Column(
           children: [
-            _topBar(context, s),
+            _topBar(context, s, st),
             Expanded(
               child: Stack(
                 children: [
@@ -160,7 +197,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
                                   lng: lng,
                                   pass: st.satPickedPass,
                                 )
-                              : _compassHint(context, s),
+                              : _compassHint(context, s, st),
                         ),
                       ),
                     ),
@@ -169,7 +206,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
                     Positioned(
                       right: 14,
                       bottom: 12,
-                      child: _miniMap(context, s, miniLat, miniLng, tle),
+                      child: _miniMap(context, s, st, miniLat, miniLng, tle),
                     ),
                 ],
               ),
@@ -181,9 +218,8 @@ class _SatelliteShellState extends State<SatelliteShell> {
     );
   }
 
-
-  Widget _topBar(BuildContext context, S s) {
-    final fav = st.satName.isNotEmpty && st.isSatFavorite(st.satName);
+  Widget _topBar(BuildContext context, S s, SatelliteShellState st) {
+    final fav = st.satName.isNotEmpty && _vm.isFavorite(st.satName);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 10, 4),
       child: Row(
@@ -219,7 +255,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
                 _openCatalog(context);
                 return;
               }
-              st.toggleSatFavorite(st.satName);
+              _vm.toggleFavorite(st.satName);
             },
             icon: Icon(
               fav ? Icons.star_rounded : Icons.star_border_rounded,
@@ -262,7 +298,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
     );
   }
 
-  Widget _compassHint(BuildContext context, S s) {
+  Widget _compassHint(BuildContext context, S s, SatelliteShellState st) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -283,9 +319,15 @@ class _SatelliteShellState extends State<SatelliteShell> {
     );
   }
 
-
-  Widget _miniMap(BuildContext context, S s, double lat, double lng, Tle? tle) {
-    final rf = _miniStations();
+  Widget _miniMap(
+    BuildContext context,
+    S s,
+    SatelliteShellState st,
+    double lat,
+    double lng,
+    Tle? tle,
+  ) {
+    final rf = _miniStations(st);
     return GestureDetector(
       onTap: () => _openFullMap(context),
       child: Container(
@@ -383,11 +425,11 @@ class _SatelliteShellState extends State<SatelliteShell> {
     );
   }
 
-
   Widget _operatingBar(BuildContext context, S s) {
     return ValueListenableBuilder<int>(
-      valueListenable: st.tick,
+      valueListenable: _vm.tick,
       builder: (context, _, _) {
+        final st = _vm.state;
         final now = DateTime.now().toUtc();
         final pass = st.satPickedPass;
         final inPass = pass != null &&
@@ -579,8 +621,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
                       Tooltip(
                         message: s.satMini,
                         child: OutlinedButton(
-                          onPressed: () => SatOverlayController.instance
-                              .toggle(context, st),
+                          onPressed: () => toggleSatOverlay(context),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 11),
@@ -647,8 +688,8 @@ class _SatelliteShellState extends State<SatelliteShell> {
         ),
       );
 
-
   void _sendBeacon(BuildContext context, S s) {
+    final st = _vm.state;
     if (!st.usingRf) {
       _toast(context, s.satLinkNeeded);
       return;
@@ -658,7 +699,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
       return;
     }
     final ok = st.myPositionReportable;
-    st.sendBeacon();
+    _vm.sendBeacon();
     _toast(
       context,
       ok
@@ -670,7 +711,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
   void _openSettings(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => SatelliteModePage(state: st)),
+      MaterialPageRoute(builder: (_) => const SatelliteModePage()),
     );
   }
 
@@ -688,7 +729,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
     );
   }
 
-  double _tunedDownMhz() {
+  double _tunedDownMhz(SatelliteShellState st) {
     final tle = st.satSelected;
     final lat = st.myLat;
     final lng = st.myLng;
@@ -699,6 +740,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
   }
 
   void _autoDoppler() {
+    final st = _vm.state;
     if (!st.satAutoDoppler || !st.rigConnected || st.rigPtt) return;
     final pass = st.satPickedPass;
     if (pass == null) return;
@@ -708,19 +750,20 @@ class _SatelliteShellState extends State<SatelliteShell> {
       _autoTunedFor = pass.aos;
       _lastTunedHz = 0;
     }
-    final hz = (_tunedDownMhz() * 1e6).round();
+    final hz = (_tunedDownMhz(st) * 1e6).round();
     if ((hz - _lastTunedHz).abs() < 40) return;
     _lastTunedHz = hz;
-    st.rigSetFreq(hz);
+    _vm.rigSetFreq(hz);
   }
 
   Future<void> _tuneNow(BuildContext context, S s) async {
+    final st = _vm.state;
     if (!st.rigConnected) {
       _toast(context, s.satRigOff);
       return;
     }
-    final mhz = _tunedDownMhz();
-    await st.rigSetFreq((mhz * 1e6).round());
+    final mhz = _tunedDownMhz(st);
+    await _vm.rigSetFreq((mhz * 1e6).round());
     if (!context.mounted) return;
     _toast(context, '${mhz.toStringAsFixed(3)} MHz');
   }
@@ -728,7 +771,7 @@ class _SatelliteShellState extends State<SatelliteShell> {
   void _openFullMap(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => _FullMapPage(state: st)),
+      MaterialPageRoute(builder: (_) => const _FullMapPage()),
     );
   }
 
@@ -765,14 +808,14 @@ class _SatelliteShellState extends State<SatelliteShell> {
             for (final (m, label, icon) in modes)
               ListTile(
                 leading: Icon(icon,
-                    color: st.appMode == m ? C.blue : C.slate),
+                    color: _vm.state.appMode == m ? C.blue : C.slate),
                 title: Text(label, style: ts(13, w: FontWeight.w600)),
-                trailing: st.appMode == m
+                trailing: _vm.state.appMode == m
                     ? Icon(Icons.check_rounded, size: 18, color: C.blue)
                     : null,
                 onTap: () {
                   Navigator.pop(ctx);
-                  st.setAppMode(m);
+                  _vm.setAppMode(m);
                 },
               ),
             const SizedBox(height: 6),
@@ -919,8 +962,7 @@ class _MiniPainter extends CustomPainter {
 }
 
 class _FullMapPage extends StatelessWidget {
-  final AppState state;
-  const _FullMapPage({required this.state});
+  const _FullMapPage();
 
   @override
   Widget build(BuildContext context) {
@@ -929,7 +971,6 @@ class _FullMapPage extends StatelessWidget {
         children: [
           Positioned.fill(
             child: MapPage(
-              state: state,
               isActive: true,
               topInset: 60,
             ),

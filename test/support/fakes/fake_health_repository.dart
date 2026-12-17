@@ -20,6 +20,21 @@ class FakeHealthRepository extends ChangeNotifier implements HealthRepository {
   String garminUrl = '';
 
   @override
+  void Function(String url)? onGarminShared;
+
+  @override
+  void Function()? onGarminShareNoLink;
+
+  ({String? url, bool noLink})? pendingShareNotice;
+
+  @override
+  ({String? url, bool noLink})? consumeShareNotice() {
+    final r = pendingShareNotice;
+    pendingShareNotice = null;
+    return r;
+  }
+
+  @override
   int? myHr;
 
   void publish() => notifyListeners();

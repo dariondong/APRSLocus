@@ -16,6 +16,11 @@ abstract class HealthRepository implements Listenable {
   String get garminUrl;
   set garminUrl(String v);
   Future<bool> setGarminOn(bool v);
+  void Function(String url)? get onGarminShared;
+  set onGarminShared(void Function(String url)? f);
+  void Function()? get onGarminShareNoLink;
+  set onGarminShareNoLink(void Function()? f);
+  ({String? url, bool noLink})? consumeShareNotice();
   int? get myHr;
   int get hrAlarmHigh;
   int get hrAlarmLow;

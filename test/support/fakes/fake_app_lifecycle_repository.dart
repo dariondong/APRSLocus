@@ -12,6 +12,23 @@ class FakeAppLifecycleRepository extends ChangeNotifier
   int restartOobeCalls = 0;
   int shutdownCalls = 0;
   final List<bool> setCloseToTrayCalls = <bool>[];
+  final List<VoidCallback> shutdownHooks = <VoidCallback>[];
+
+  @override
+  void addShutdownHook(VoidCallback hook) {
+    if (!shutdownHooks.contains(hook)) shutdownHooks.add(hook);
+  }
+
+  @override
+  void removeShutdownHook(VoidCallback hook) {
+    shutdownHooks.remove(hook);
+  }
+
+  void runShutdownHooks() {
+    for (final hook in List.of(shutdownHooks)) {
+      hook();
+    }
+  }
 
   @override
   void setCloseToTray(bool v) {

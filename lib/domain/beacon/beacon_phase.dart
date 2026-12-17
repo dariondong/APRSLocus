@@ -1,3 +1,5 @@
+const int beaconTurnGateSpeedKmh = 5;
+
 class AutoReportResult {
   final bool on;
   final bool rfEnabled;

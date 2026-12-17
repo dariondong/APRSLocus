@@ -1,27 +1,56 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../../l10n/app_localizations.dart';
-import '../messages/messages_page.dart';
-import '../stations/packets_page.dart';
-import '../settings/settings_page.dart';
-import '../../../state.dart';
-import '../stations/stations_page.dart';
+import '../../../domain/repositories/beacon_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/message_repository.dart';
 import '../../theme/theme.dart';
-import '../devices/tnc_page.dart';
 import '../../widgets/common_widgets.dart';
+import '../devices/tnc_page.dart';
+import '../messages/messages_page.dart';
+import '../settings/settings_page.dart';
+import '../stations/packets_page.dart';
+import '../stations/stations_page.dart';
+import 'lite_shell_view_model.dart';
 
-class LiteShell extends StatefulWidget {
-  final AppState state;
-  const LiteShell({super.key, required this.state});
+class LiteShell extends StatelessWidget {
+  const LiteShell({super.key, this.viewModel});
+
+  final LiteShellViewModel? viewModel;
 
   @override
-  State<LiteShell> createState() => _LiteShellState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<LiteShellViewModel>.value(
+        value: vm,
+        child: const _LiteShellView(),
+      );
+    }
+    return ChangeNotifierProvider<LiteShellViewModel>(
+      create: (ctx) => LiteShellViewModel(
+        identity: ctx.read<IdentityRepository>(),
+        linkSource: ctx.read<LinkSourceRepository>(),
+        beacon: ctx.read<BeaconRepository>(),
+        links: ctx.read<DeviceLinksRepository>(),
+        messages: ctx.read<MessageRepository>(),
+      ),
+      child: const _LiteShellView(),
+    );
+  }
 }
 
-class _LiteShellState extends State<LiteShell> {
-  int _tab = 0;
+class _LiteShellView extends StatefulWidget {
+  const _LiteShellView();
 
-  AppState get st => widget.state;
+  @override
+  State<_LiteShellView> createState() => _LiteShellViewState();
+}
+
+class _LiteShellViewState extends State<_LiteShellView> {
+  int _tab = 0;
 
   Widget? _cachedPage;
   int _cachedPageTab = -1;
@@ -35,20 +64,21 @@ class _LiteShellState extends State<LiteShell> {
         StationsPage(),
         MessagesPage(isActive: _tab == 1),
         PacketsPage(),
-        SettingsPage(state: st, isActive: _tab == 3),
+        SettingsPage(isActive: _tab == 3),
       ],
     );
     return _cachedPage!;
   }
 
-  void _select(int i) {
+  void _select(LiteShellViewModel vm, int i) {
     if (i == _tab) return;
-    if (i == 1) st.clearUnread();
+    if (i == 1) vm.clearUnread();
     setState(() => _tab = i);
   }
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<LiteShellViewModel>();
     return PopScope(
       canPop: _tab == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -60,9 +90,9 @@ class _LiteShellState extends State<LiteShell> {
         body: SafeArea(
           child: Column(
             children: [
-              _statusLine(),
-              _tabs(),
-              _reportBar(),
+              _statusLine(vm),
+              _tabs(vm),
+              _reportBar(vm),
               Expanded(child: _pages()),
             ],
           ),
@@ -71,107 +101,99 @@ class _LiteShellState extends State<LiteShell> {
     );
   }
 
-  Widget _statusLine() {
+  Widget _statusLine(LiteShellViewModel vm) {
     final s = S.of(context);
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) {
-        final up = st.anyLinkUp;
-        return Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            children: [
-              Text(
-                st.myFullCall,
-                style: ts(15, w: FontWeight.w800, ls: -0.2),
-              ),
-              const SizedBox(width: 10),
-              InkWell(
-                borderRadius: BorderRadius.circular(6),
-                onTap: () => showLinkSheet(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 4, vertical: 6),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: up ? C.green : C.grey,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        up ? s.connected : s.disconnected,
-                        style: ts(11.5, c: up ? C.slate : C.grey),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const PowerSaveHint(dense: true),
-              const Spacer(),
-            ],
+    final st = vm.state;
+    final up = st.anyLinkUp;
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        children: [
+          Text(
+            st.myFullCall,
+            style: ts(15, w: FontWeight.w800, ls: -0.2),
           ),
-        );
-      },
-    );
-  }
-
-  Widget _reportBar() {
-    return ListenableBuilder(
-      listenable: st,
-      builder: (context, _) {
-        final c = beaconBarColor(st);
-        return Container(
-          padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: C.border, width: 0.5)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
+          const SizedBox(width: 10),
+          InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => showLinkSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 4, vertical: 6),
+              child: Row(
                 children: [
-                  Icon(
-                    st.beaconEnabled
-                        ? Icons.send_rounded
-                        : Icons.notifications_off_rounded,
-                    size: 14,
-                    color: c,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      beaconBarText(context, st),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ts(11.5, c: C.ink, w: FontWeight.w600),
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: up ? C.green : C.grey,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  ReportActions(state: st),
+                  const SizedBox(width: 5),
+                  Text(
+                    up ? s.connected : s.disconnected,
+                    style: ts(11.5, c: up ? C.slate : C.grey),
+                  ),
                 ],
               ),
-              if (showAudioLevel(st))
-                Padding(
-                  padding: const EdgeInsets.only(top: 5),
-                  child: AudioLevelStrip(level: st.audio.levelNotifier),
-                ),
-            ],
+            ),
           ),
-        );
-      },
+          const PowerSaveHint(dense: true),
+          const Spacer(),
+        ],
+      ),
     );
   }
 
-  Widget _tabs() {
+  Widget _reportBar(LiteShellViewModel vm) {
+    final st = vm.state;
+    final c = beaconBarColor(vm.beacon);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: C.border, width: 0.5)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(
+                st.beaconEnabled
+                    ? Icons.send_rounded
+                    : Icons.notifications_off_rounded,
+                size: 14,
+                color: c,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  beaconBarText(context, vm.beacon),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(11.5, c: C.ink, w: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 6),
+              ReportActions(state: vm.beacon),
+            ],
+          ),
+          if (showAudioLevel(vm.links))
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: AudioLevelStrip(level: vm.audioLevel),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabs(LiteShellViewModel vm) {
     final s = S.of(context);
     final items = <String>[s.stations, s.messages, s.packets, s.settings];
-    final unread = st.unreadMessages;
+    final unread = vm.state.unreadMessages;
     return Container(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: C.border, width: 0.5)),
@@ -181,7 +203,7 @@ class _LiteShellState extends State<LiteShell> {
           for (var i = 0; i < items.length; i++)
             Expanded(
               child: InkWell(
-                onTap: () => _select(i),
+                onTap: () => _select(vm, i),
                 child: Container(
                   height: 42,
                   alignment: Alignment.center,

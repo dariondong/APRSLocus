@@ -1,6 +1,7 @@
 import 'package:aprslocus/domain/beacon/beacon_phase.dart';
 import 'package:aprslocus/domain/beacon/smart_beacon_tier.dart';
 import 'package:aprslocus/domain/repositories/beacon_repository.dart';
+import 'package:aprslocus/model/track_point.dart';
 import 'package:flutter/foundation.dart';
 
 class FakeBeaconRepository extends ChangeNotifier
@@ -114,6 +115,30 @@ class FakeBeaconRepository extends ChangeNotifier
 
   @override
   String autoAltExtension = '';
+
+  @override
+  List<TrackPt> beaconMarks = <TrackPt>[];
+
+  @override
+  int beaconSecondsLeft = 0;
+
+  @override
+  int beaconMinDistNow = 0;
+
+  @override
+  int beaconMinTurnNow = 0;
+
+  @override
+  double beaconDistToGoM = 0;
+
+  @override
+  double beaconTurnDeg = 0;
+
+  @override
+  int beaconTurnGateSecLeft = 0;
+
+  @override
+  SmartBeaconTier? activeSmartTier;
 
   void _syncPhg() {
     hasPhg = beaconPowerW != null ||

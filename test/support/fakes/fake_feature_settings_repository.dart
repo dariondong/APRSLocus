@@ -20,10 +20,16 @@ class FakeFeatureSettingsRepository extends ChangeNotifier
   }
 
   @override
-  bool miniHas(String id) => false;
+  List<String> miniItems = <String>['speed', 'beaconIn'];
 
   @override
-  void toggleMiniItem(String id) {}
+  bool miniHas(String id) => miniItems.contains(id);
+
+  @override
+  void toggleMiniItem(String id) {
+    if (!miniItems.remove(id)) miniItems.add(id);
+    notifyListeners();
+  }
 
   @override
   String miniStyle = 'standard';

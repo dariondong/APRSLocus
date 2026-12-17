@@ -2,75 +2,117 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
-
-import 'satellite_point_page.dart';
-import 'sat_passes_page.dart';
-
-import 'satellites_page.dart';
-import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
-import '../../theme/theme.dart';
-import '../../widgets/common_widgets.dart';
+import '../../../data/repositories/satellite_settings_repository.dart';
+import '../../../domain/position/position_source.dart';
+import '../../../domain/repositories/on_air_repository.dart';
+import '../../../domain/repositories/ticker_repository.dart';
+import '../../../domain/satellite/orbit.dart';
+import '../../../domain/satellite/satellite_coordinator.dart';
 import '../../../model/sat_transponders.dart';
 import '../../../model/satellite.dart';
-import '../../../domain/satellite/orbit.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/settings_widgets.dart';
+import 'sat_passes_page.dart';
+import 'satellite_mode_view_model.dart';
+import 'satellite_point_page.dart';
+import 'satellites_page.dart';
 
 class SatelliteModePage extends StatelessWidget {
-  final AppState state;
-
   final bool embedded;
 
   final ScrollController? scrollController;
 
+  final SatelliteModeViewModel? viewModel;
+
   const SatelliteModePage({
     super.key,
-    required this.state,
     this.embedded = false,
     this.scrollController,
+    this.viewModel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<SatelliteModeViewModel>.value(
+        value: vm,
+        child: _SatelliteModeView(
+          embedded: embedded,
+          scrollController: scrollController,
+        ),
+      );
+    }
+    return ChangeNotifierProvider<SatelliteModeViewModel>(
+      create: (ctx) => SatelliteModeViewModel(
+        coordinator: ctx.read<SatelliteCoordinator>(),
+        position: ctx.read<PositionSource>(),
+        settings: ctx.read<SatelliteSettingsRepository>(),
+        onAir: ctx.read<OnAirRepository>(),
+        ticker: ctx.read<TickerRepository>(),
+      ),
+      child: _SatelliteModeView(
+        embedded: embedded,
+        scrollController: scrollController,
+      ),
+    );
+  }
+}
+
+class _SatelliteModeView extends StatelessWidget {
+  final bool embedded;
+
+  final ScrollController? scrollController;
+
+  const _SatelliteModeView({
+    required this.embedded,
+    required this.scrollController,
   });
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    List<Widget> cards() => [
-          _satCard(context, s),
-          const SizedBox(height: 16),
-          _passCard(context, s),
-          const SizedBox(height: 16),
-          _lookCard(context, s),
-          const SizedBox(height: 16),
-          _freqCard(context, s),
-          const SizedBox(height: 16),
-          _transponderCard(context, s),
-          const SizedBox(height: 16),
-          _qsoCard(context, s),
-          const SizedBox(height: 24),
-        ];
+    final vm = context.watch<SatelliteModeViewModel>();
+    final st = vm.state;
+    final cards = <Widget>[
+      _satCard(context, s, vm, st),
+      const SizedBox(height: 16),
+      _passCard(context, s, vm, st),
+      const SizedBox(height: 16),
+      _lookCard(context, s, vm, st),
+      const SizedBox(height: 16),
+      _freqCard(context, s, vm, st),
+      const SizedBox(height: 16),
+      _transponderCard(context, s, vm, st),
+      const SizedBox(height: 16),
+      _qsoCard(context, s, vm, st),
+      const SizedBox(height: 24),
+    ];
     if (embedded) {
-      return ListenableBuilder(
-        listenable: state,
-        builder: (context, _) => ListView(
-          controller: scrollController,
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
-          children: cards(),
-        ),
+      return ListView(
+        controller: scrollController,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+        children: cards,
       );
     }
-    return ListenableBuilder(
-      listenable: state,
-      builder: (context, _) => SettingsPageShell(
-        title: s.satMode,
-        subtitle: s.satModeDesc,
-        icon: Icons.satellite_alt_rounded,
-        color: C.blue,
-        body: Column(children: cards()),
-      ),
+    return SettingsPageShell(
+      title: s.satMode,
+      subtitle: s.satModeDesc,
+      icon: Icons.satellite_alt_rounded,
+      color: C.blue,
+      body: Column(children: cards),
     );
   }
 
-
-  Widget _satCard(BuildContext context, S s) {
+  Widget _satCard(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+    SatelliteModeState st,
+  ) {
     return SettingsSectionCard(
       title: s.satSatellite,
       icon: Icons.satellite_alt_rounded,
@@ -78,7 +120,7 @@ class SatelliteModePage extends StatelessWidget {
       children: [
         SettingsNavRow(
           title: s.satCatalog,
-          trailing: state.satName.isEmpty ? s.satNeedSync : state.satName,
+          trailing: st.satName.isEmpty ? s.satNeedSync : st.satName,
           icon: Icons.satellite_alt_rounded,
           color: C.blue,
           onTap: () => Navigator.push(
@@ -104,8 +146,8 @@ class SatelliteModePage extends StatelessWidget {
                 backgroundColor: C.blue,
                 padding: const EdgeInsets.symmetric(vertical: 11),
               ),
-              onPressed: state.satSyncing ? null : () => _sync(context),
-              child: state.satSyncing
+              onPressed: st.syncing ? null : () => _sync(context, vm),
+              child: st.syncing
                   ? const SizedBox(
                       width: 16,
                       height: 16,
@@ -120,19 +162,23 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-
-  Widget _passCard(BuildContext context, S s) {
-    final pass = state.satPickedPass;
-    final tle = state.satSelected;
-    final lat = state.myLat;
-    final lng = state.myLng;
+  Widget _passCard(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+    SatelliteModeState st,
+  ) {
+    final pass = st.pickedPass;
+    final tle = st.selected;
+    final lat = st.myLat;
+    final lng = st.myLng;
     final canPlot = tle != null && lat != null && lng != null;
     return SettingsSectionCard(
       title: s.satNextPass,
       icon: Icons.upcoming_rounded,
       color: C.indigo,
       children: [
-        if (state.satName.isEmpty)
+        if (st.satName.isEmpty)
           SettingsHint(s.satNeedSync, color: C.orange)
         else if (pass == null)
           SettingsHint(s.satNoPass, color: C.orange)
@@ -142,7 +188,7 @@ class SatelliteModePage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
               child: Center(
                 child: ValueListenableBuilder<int>(
-                  valueListenable: state.tick,
+                  valueListenable: vm.tick,
                   builder: (_, _, _) => SizedBox(
                     width: 210,
                     height: 210,
@@ -199,11 +245,15 @@ class SatelliteModePage extends StatelessWidget {
         ],
       );
 
-
-  Widget _lookCard(BuildContext context, S s) {
-    final t = state.satSelected;
-    final lat = state.myLat;
-    final lng = state.myLng;
+  Widget _lookCard(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+    SatelliteModeState st,
+  ) {
+    final t = st.selected;
+    final lat = st.myLat;
+    final lng = st.myLng;
     if (t == null || lat == null || lng == null) {
       return SettingsSectionCard(
         title: s.satDoppler,
@@ -213,13 +263,13 @@ class SatelliteModePage extends StatelessWidget {
       );
     }
     return ValueListenableBuilder<int>(
-      valueListenable: state.tick,
+      valueListenable: vm.tick,
       builder: (context, _, _) {
         final look = lookAt(t, lat, lng, DateTime.now());
-        final dUp = dopplerHz(state.satUpMhz, look.rangeRateKmS);
-        final dDown = dopplerHz(state.satDownMhz, look.rangeRateKmS);
-        final up = state.satUpMhz - dUp / 1e6;
-        final down = state.satDownMhz + dDown / 1e6;
+        final dUp = dopplerHz(st.upMhz, look.rangeRateKmS);
+        final dDown = dopplerHz(st.downMhz, look.rangeRateKmS);
+        final up = st.upMhz - dUp / 1e6;
+        final down = st.downMhz + dDown / 1e6;
         return SettingsSectionCard(
           title: s.satDoppler,
           icon: Icons.my_location_rounded,
@@ -254,8 +304,12 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-
-  Widget _freqCard(BuildContext context, S s) {
+  Widget _freqCard(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+    SatelliteModeState st,
+  ) {
     return SettingsSectionCard(
       title: s.satPath,
       icon: Icons.tune_rounded,
@@ -263,32 +317,32 @@ class SatelliteModePage extends StatelessWidget {
       children: [
         SettingsNavRow(
           title: s.satUplink,
-          trailing: '${state.satUpMhz.toStringAsFixed(3)} MHz',
+          trailing: '${st.upMhz.toStringAsFixed(3)} MHz',
           icon: Icons.north_rounded,
           color: C.blue,
-          onTap: () => _editFreq(context, s, true),
+          onTap: () => _editFreq(context, s, vm, true),
         ),
         SettingsNavRow(
           title: s.satDownlink,
-          trailing: '${state.satDownMhz.toStringAsFixed(3)} MHz',
+          trailing: '${st.downMhz.toStringAsFixed(3)} MHz',
           icon: Icons.south_rounded,
           color: C.green,
-          onTap: () => _editFreq(context, s, false),
+          onTap: () => _editFreq(context, s, vm, false),
         ),
         SettingsNavRow(
           title: s.satPath,
-          trailing: state.satPath,
+          trailing: st.path,
           icon: Icons.alt_route_rounded,
           color: C.purple,
-          onTap: () => _editPath(context, s),
+          onTap: () => _editPath(context, s, vm),
         ),
         SettingsHint(s.satPathHint),
         SettingsNavRow(
           title: s.satTone,
-          trailing: state.satTone.isEmpty ? '—' : state.satTone,
+          trailing: st.tone.isEmpty ? '—' : st.tone,
           icon: Icons.music_note_rounded,
           color: C.cyan,
-          onTap: () => _editTone(context, s),
+          onTap: () => _editTone(context, s, vm),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
@@ -297,16 +351,15 @@ class SatelliteModePage extends StatelessWidget {
             child: ActionChip(
               avatar: Icon(Icons.bolt_rounded, size: 14, color: C.orange),
               label: Text('APRS 145.825 MHz', style: ts(11)),
-              onPressed: () =>
-                  state.setSatFreqs(up: 145.825, down: 145.825),
+              onPressed: () => vm.setFreqs(up: 145.825, down: 145.825),
             ),
           ),
         ),
         SettingsSwitch(
           s.satAutoDoppler,
-          value: state.satAutoDoppler,
+          value: st.autoDoppler,
           color: C.green,
-          onChanged: state.setSatAutoDoppler,
+          onChanged: vm.setAutoDoppler,
         ),
         SettingsHint(s.satAutoDopplerHint),
         Padding(
@@ -315,7 +368,7 @@ class SatelliteModePage extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _copyDown(context, s),
+                  onPressed: () => _copyDown(context, s, st),
                   icon: const Icon(Icons.copy_rounded, size: 14),
                   label: Text(s.satCopyDown, style: ts(11.5)),
                 ),
@@ -324,7 +377,7 @@ class SatelliteModePage extends StatelessWidget {
               Expanded(
                 child: FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: C.green),
-                  onPressed: () => _useAsOnAir(context, s),
+                  onPressed: () => _useAsOnAir(context, s, vm, st),
                   child: Text(s.satUseAsOnAir, style: ts(11.5)),
                 ),
               ),
@@ -335,22 +388,26 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-
-  Widget _transponderCard(BuildContext context, S s) {
-    final list = transpondersFor(state.satName);
+  Widget _transponderCard(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+    SatelliteModeState st,
+  ) {
+    final list = transpondersFor(st.satName);
     return SettingsSectionCard(
       title: s.satTransponders,
       icon: Icons.settings_input_antenna_rounded,
       color: C.purple,
       children: [
-        if (state.satName.isEmpty)
+        if (st.satName.isEmpty)
           SettingsHint(s.satNeedSync, color: C.orange)
         else if (list.isEmpty)
           SettingsHint(s.satNoTransponders)
         else
           for (final t in list)
             InkWell(
-              onTap: () => _applyTransponder(context, t),
+              onTap: () => _applyTransponder(context, vm, t),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
                 decoration: BoxDecoration(
@@ -364,8 +421,7 @@ class SatelliteModePage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(t.name,
-                              style:
-                                  ts(12.5, w: FontWeight.w700),
+                              style: ts(12.5, w: FontWeight.w700),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis),
                         ),
@@ -400,8 +456,7 @@ class SatelliteModePage extends StatelessWidget {
                         ],
                         const Spacer(),
                         Text(s.satApply,
-                            style:
-                                ts(9.5, c: C.blue, w: FontWeight.w700)),
+                            style: ts(9.5, c: C.blue, w: FontWeight.w700)),
                       ],
                     ),
                     if (t.note.isNotEmpty) ...[
@@ -416,8 +471,12 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-
-  Widget _qsoCard(BuildContext context, S s) {
+  Widget _qsoCard(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+    SatelliteModeState st,
+  ) {
     return SettingsSectionCard(
       title: s.satQso,
       icon: Icons.campaign_rounded,
@@ -425,18 +484,22 @@ class SatelliteModePage extends StatelessWidget {
       children: [
         SettingsSwitch(
           s.satQso,
-          value: state.satQsoOn,
+          value: st.qsoOn,
           color: C.blue,
-          onChanged: state.setSatQsoOn,
+          onChanged: vm.setQsoOn,
         ),
         SettingsHint(s.satLead),
       ],
     );
   }
 
-  void _applyTransponder(BuildContext context, SatTransponder t) {
-    state.setSatFreqs(up: t.upMhz, down: t.downMhz);
-    state.setSatTone(t.tone);
+  void _applyTransponder(
+    BuildContext context,
+    SatelliteModeViewModel vm,
+    SatTransponder t,
+  ) {
+    vm.setFreqs(up: t.upMhz, down: t.downMhz);
+    vm.setTone(t.tone);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -449,17 +512,22 @@ class SatelliteModePage extends StatelessWidget {
     );
   }
 
-
-  Future<void> _sync(BuildContext context) async {
+  Future<void> _sync(BuildContext context, SatelliteModeViewModel vm) async {
     final s = S.of(context);
-    final ok = await state.syncSatEphemeris();
+    final ok = await vm.syncEphemeris();
     if (!context.mounted) return;
     _toast(context, ok ? s.satSyncOk : s.satSyncFail);
   }
 
-  Future<void> _editFreq(BuildContext context, S s, bool up) async {
+  Future<void> _editFreq(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+    bool up,
+  ) async {
+    final st = vm.state;
     final ctrl = TextEditingController(
-      text: (up ? state.satUpMhz : state.satDownMhz).toStringAsFixed(3),
+      text: (up ? st.upMhz : st.downMhz).toStringAsFixed(3),
     );
     final v = await showDialog<double>(
       context: context,
@@ -494,11 +562,15 @@ class SatelliteModePage extends StatelessWidget {
     );
     ctrl.dispose();
     if (v == null || !context.mounted) return;
-    state.setSatFreqs(up: up ? v : null, down: up ? null : v);
+    vm.setFreqs(up: up ? v : null, down: up ? null : v);
   }
 
-  Future<void> _editPath(BuildContext context, S s) async {
-    final ctrl = TextEditingController(text: state.satPath);
+  Future<void> _editPath(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+  ) async {
+    final ctrl = TextEditingController(text: vm.state.path);
     final v = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -524,11 +596,15 @@ class SatelliteModePage extends StatelessWidget {
     );
     ctrl.dispose();
     if (v == null || v.isEmpty || !context.mounted) return;
-    state.setSatPath(v);
+    vm.setPath(v);
   }
 
-  Future<void> _editTone(BuildContext context, S s) async {
-    final ctrl = TextEditingController(text: state.satTone);
+  Future<void> _editTone(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+  ) async {
+    final ctrl = TextEditingController(text: vm.state.tone);
     final v = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -553,35 +629,42 @@ class SatelliteModePage extends StatelessWidget {
     );
     ctrl.dispose();
     if (v == null || !context.mounted) return;
-    state.setSatTone(v);
+    vm.setTone(v);
   }
 
-  double _correctedDown() {
-    final t = state.satSelected;
-    final lat = state.myLat;
-    final lng = state.myLng;
-    if (t == null || lat == null || lng == null) return state.satDownMhz;
+  double _correctedDown(SatelliteModeState st) {
+    final t = st.selected;
+    final lat = st.myLat;
+    final lng = st.myLng;
+    if (t == null || lat == null || lng == null) return st.downMhz;
     final look = lookAt(t, lat, lng, DateTime.now());
-    return state.satDownMhz +
-        dopplerHz(state.satDownMhz, look.rangeRateKmS) / 1e6;
+    return st.downMhz + dopplerHz(st.downMhz, look.rangeRateKmS) / 1e6;
   }
 
-  Future<void> _copyDown(BuildContext context, S s) async {
-    final f = _correctedDown().toStringAsFixed(3);
+  Future<void> _copyDown(
+    BuildContext context,
+    S s,
+    SatelliteModeState st,
+  ) async {
+    final f = _correctedDown(st).toStringAsFixed(3);
     await Clipboard.setData(ClipboardData(text: '$f MHz'));
     if (context.mounted) _toast(context, s.satCopied);
   }
 
-  void _useAsOnAir(BuildContext context, S s) {
-    final ok = state.saveOnAir(
-      freq: _correctedDown().toStringAsFixed(3),
+  void _useAsOnAir(
+    BuildContext context,
+    S s,
+    SatelliteModeViewModel vm,
+    SatelliteModeState st,
+  ) {
+    final ok = vm.saveOnAir(
+      freq: _correctedDown(st).toStringAsFixed(3),
       mode: 'FM',
       extra: '',
     );
     if (!context.mounted) return;
     _toast(context, ok ? s.qsySetDone : s.onAirFreqBad);
   }
-
 
   String _hm(DateTime t) {
     final l = t.toLocal();

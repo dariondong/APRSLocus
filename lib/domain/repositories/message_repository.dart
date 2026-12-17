@@ -14,6 +14,14 @@ abstract class MessageRepository implements Listenable {
   bool get acceptOtherSsidMsgs;
   bool get msgResend;
   int get msgResendGapSec;
+  int get unreadMessages;
+  void clearUnread();
+  void addNewMessageListener(
+    void Function(String src, String text, String? groupId) f,
+  );
+  void removeNewMessageListener(
+    void Function(String src, String text, String? groupId) f,
+  );
   void setMsgResend(bool v);
   void setMsgResendGap(int sec);
   void setMsgResendTimes(int n);

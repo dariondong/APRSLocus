@@ -126,8 +126,10 @@ def main() -> int:
     mp = codes_only(read('lib/ui/scenes/map/map_page.dart'))
     need('lib/ui/scenes/map/map_page.dart', '_BeaconMarkPainter',
          '地图上没有信标点图层 —— 用户看不到「哪些点发到服务器了」')
-    need('lib/ui/scenes/map/map_page.dart', 'widget.state.beaconMarks',
-         '信标点图层没接上 beaconMarks')
+    call = mp.find('painter: _BeaconMarkPainter(')
+    if call < 0 or 'beaconMarks' not in mp[call:call + 260]:
+        errors.append('lib/ui/scenes/map/map_page.dart 的 `painter: _BeaconMarkPainter(...)` 没接上 beaconMarks —— '
+                      '信标点图层不会画出已发到服务器的点（应把本页 VM State 的 beaconMarks 传给 points）')
 
     # ── ④ 智能信标的距离打点 ──
     need('lib/state.dart', 'int get beaconMinDistNow',

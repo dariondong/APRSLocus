@@ -4,12 +4,23 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
-
-import '../../../state.dart';
-import '../../widgets/common_widgets.dart';
-import '../../../model/satellite.dart';
+import '../../../domain/position/position_source.dart';
+import '../../../domain/repositories/app_lifecycle_repository.dart';
+import '../../../domain/repositories/beacon_repository.dart';
+import '../../../domain/repositories/device_status_repository.dart';
+import '../../../domain/repositories/feature_settings_repository.dart';
+import '../../../domain/repositories/health_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/ticker_repository.dart';
 import '../../../domain/satellite/orbit.dart';
+import '../../../domain/satellite/satellite_coordinator.dart';
+import '../../../model/satellite.dart';
+import '../../widgets/common_widgets.dart';
+import 'sat_overlay_view_model.dart';
 
 class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   SatOverlayController._();
@@ -21,7 +32,8 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get enabled => _enabled;
 
-  AppState? _state;
+  SatOverlayViewModel? _vm;
+  bool _ownsVm = false;
   S? _s;
   bool _handlerReady = false;
   bool _pendingEnable = false;
@@ -31,7 +43,10 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   bool get _android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  Future<void> toggle(BuildContext context, AppState st) async {
+  Future<void> toggle(
+    BuildContext context, {
+    SatOverlayViewModel? viewModel,
+  }) async {
     final s = S.of(context);
     if (!_android) {
       _toast(context, s.satMiniUnsupported);
@@ -43,17 +58,35 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     final epoch = ++_epoch;
-    _state = st;
+    _detach();
+    final ownsVm = viewModel == null;
+    final vm = viewModel ??
+        SatOverlayViewModel(
+          coordinator: context.read<SatelliteCoordinator>(),
+          position: context.read<PositionSource>(),
+          ticker: context.read<TickerRepository>(),
+          lifecycle: context.read<AppLifecycleRepository>(),
+          identity: context.read<IdentityRepository>(),
+          location: context.read<LocationRepository>(),
+          beacon: context.read<BeaconRepository>(),
+          health: context.read<HealthRepository>(),
+          features: context.read<FeatureSettingsRepository>(),
+          link: context.read<LinkSourceRepository>(),
+          deviceStatus: context.read<DeviceStatusRepository>(),
+          onShutdown: detach,
+        );
+    if (!ownsVm) {
+      vm.setShutdownHandler(detach);
+    }
+    _vm = vm;
+    _ownsVm = ownsVm;
     _s = s;
     final can = await _canDraw();
     if (epoch != _epoch) return;
     if (!can) {
       _pendingEnable = true;
       _observe();
-      try {
-        await _ch.invokeMethod('openPermissionSettings');
-      } catch (_) {
-      }
+      await _ch.invokeMethod<void>('openPermissionSettings').catchError((_) {});
       if (epoch != _epoch) return;
       if (context.mounted) _toast(context, s.satMiniPermission);
       return;
@@ -73,15 +106,12 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     _enabled = false;
     _detach();
     if (!had) return;
-    try {
-      await _ch.invokeMethod('hide');
-    } catch (_) {
-    }
+    await _ch.invokeMethod<void>('hide').catchError((_) {});
     notifyListeners();
   }
 
-  void detach(AppState st) {
-    if (!identical(_state, st)) return;
+  void detach() {
+    if (_vm == null && !_enabled && !_pendingEnable) return;
     _epoch++;
     _pendingEnable = false;
     _removeObserver();
@@ -93,9 +123,18 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _detach() {
-    _state?.tick.removeListener(_push);
-    _state = null;
+    final vm = _vm;
+    final owns = _ownsVm;
+    _vm = null;
+    _ownsVm = false;
     _s = null;
+    if (vm == null) return;
+    vm.tick.removeListener(_push);
+    vm.setShutdownHandler(null);
+    vm.detachShutdownHook();
+    if (owns) {
+      vm.dispose();
+    }
   }
 
   void _removeObserver() {
@@ -114,17 +153,17 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _enable(int epoch) async {
     if (epoch != _epoch || _enabled) return;
-    final st = _state;
+    final vm = _vm;
     final s = _s;
-    if (st == null || s == null) return;
+    if (vm == null || s == null) return;
     _ensureHandler();
     bool ok;
     try {
-      ok = await _ch.invokeMethod<bool>('show', _data(st, s)) ?? false;
+      ok = await _ch.invokeMethod<bool>('show', _data(vm.state, s)) ?? false;
     } catch (_) {
       ok = false;
     }
-    if (epoch != _epoch || !identical(_state, st)) return;
+    if (epoch != _epoch || !identical(_vm, vm)) return;
     if (!ok) {
       _pendingEnable = false;
       _removeObserver();
@@ -135,7 +174,7 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (_enabled) return;
     _enabled = true;
-    st.tick.addListener(_push);
+    vm.tick.addListener(_push);
     _push();
     notifyListeners();
   }
@@ -170,7 +209,7 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     _handlerReady = true;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'closed') {
-        if (_enabled || _state != null) {
+        if (_enabled || _vm != null) {
           _epoch++;
           _enabled = false;
           _pendingEnable = false;
@@ -181,18 +220,19 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
         return null;
       }
       if (call.method != 'beacon') return null;
-      final st = _state;
+      final vm = _vm;
       final s = _s;
-      if (st == null || s == null) return null;
+      if (vm == null || s == null) return null;
+      final st = vm.state;
       if (st.isDisposed) {
-        detach(st);
+        detach();
         return null;
       }
       final hasSat = st.satelliteMode;
       if (hasSat && !st.usingRf) return s.satLinkNeeded;
       if (!st.connected) return s.beaconNotConnected;
       if (!st.myPositionReportable) return s.beaconWaitingFix;
-      st.sendBeacon();
+      vm.sendBeacon();
       return s.satSent;
     });
   }
@@ -202,13 +242,13 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _push() {
-    final st = _state;
+    final vm = _vm;
     final s = _s;
-    if (!_enabled || st == null || s == null) return;
-    _ch.invokeMethod('update', _data(st, s)).catchError((_) {});
+    if (!_enabled || vm == null || s == null) return;
+    _ch.invokeMethod('update', _data(vm.state, s)).catchError((_) {});
   }
 
-  Map<String, Object?> _data(AppState st, S s) {
+  Map<String, Object?> _data(SatOverlayState st, S s) {
     final now = DateTime.now().toUtc();
     final satMode = st.satelliteMode;
     final satActive = satMode && st.satName.isNotEmpty;
@@ -266,7 +306,7 @@ class SatOverlayController extends ChangeNotifier with WidgetsBindingObserver {
     };
   }
 
-  List<Map<String, String>> _rows(AppState st, S s) {
+  List<Map<String, String>> _rows(SatOverlayState st, S s) {
     final out = <Map<String, String>>[];
     final hasFix = st.myHasFix;
     for (final id in st.miniItems) {

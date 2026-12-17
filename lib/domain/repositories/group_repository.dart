@@ -15,6 +15,14 @@ abstract class GroupRepository implements Listenable {
   void sendInvite(String groupCall, String memberCall, String groupName);
   void sendLeave(String ownerCall, String groupCall);
   void saveGroupNow();
+  void Function(String from, String groupCall, String groupName)?
+      get onInviteReceived;
+  set onInviteReceived(
+    void Function(String from, String groupCall, String groupName)? f,
+  );
+  void Function(String groupCall, String event)? get onGroupEvent;
+  set onGroupEvent(void Function(String groupCall, String event)? f);
+  void sendJoinConfirm(String ownerCall, String groupCall);
   int groupUnreadCount(String groupId);
   void markGroupRead(String groupId);
   void clearGroupConversation(String groupId);

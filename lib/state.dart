@@ -82,6 +82,7 @@ import 'domain/repositories/app_lifecycle_repository.dart';
 import 'domain/repositories/app_theme_repository.dart';
 import 'domain/repositories/device_control_repository.dart';
 import 'domain/repositories/device_links_repository.dart';
+import 'domain/repositories/device_status_repository.dart';
 import 'domain/repositories/gate_repository.dart';
 import 'domain/repositories/guide_repository.dart';
 import 'domain/repositories/health_repository.dart';
@@ -114,6 +115,7 @@ import 'domain/health/steps_status.dart';
 import 'domain/beacon/beacon_phase.dart';
 import 'domain/beacon/smart_beacon_tier.dart';
 import 'domain/repositories/beacon_repository.dart';
+import 'domain/repositories/map_intent_repository.dart';
 import 'domain/repositories/ui_settings_repository.dart';
 import 'domain/repositories/maintenance_repository.dart';
 import 'domain/repositories/link_source_repository.dart';
@@ -243,7 +245,6 @@ import 'model/nmea_fix.dart';
 import 'data/sources/offline_map_store.dart';
 import 'model/onair.dart';
 import 'domain/radio/rf_relay_controller.dart';
-import 'ui/scenes/satellite/satellite_overlay_controller.dart';
 import 'model/satellite.dart';
 import 'utils/aprs_format.dart';
 import 'data/platform/location_service.dart';
@@ -262,7 +263,7 @@ class AppState extends ChangeNotifier
         UiSettingsRepository, MaintenanceRepository,
         HealthRepository,
         K10Repository,
-        DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
+        DeviceLinksRepository, DeviceControlRepository, DeviceStatusRepository, TrackGroupRepository,
         K10UsageRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
@@ -274,7 +275,8 @@ class AppState extends ChangeNotifier
         RigRepository, RfRelayRepository, IgateRepository,
         StrategyRepository, OnAirRepository, SystemUiRepository,
         OobeRepository,
-        UiIntentRepository, MessageRepository, GroupRepository {
+        UiIntentRepository, MapIntentRepository, MessageRepository,
+        GroupRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1257,6 +1259,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   SmartBeaconTier? get activeSmartTier {
     if (!smartBeaconEnabled || smartTiers.isEmpty) return null;
     final speed = mySpeed ?? 0;
@@ -1276,12 +1279,15 @@ class AppState extends ChangeNotifier
       ? beaconNetInterval
       : (activeSmartTier?.intervalSec ?? beaconInterval);
 
+  @override
   int get beaconMinDistNow =>
       locationMode == 'network' ? 0 : (activeSmartTier?.minDistM ?? 0);
 
+  @override
   int get beaconMinTurnNow =>
       locationMode == 'network' ? 0 : (activeSmartTier?.minTurnDeg ?? 0);
 
+  @override
   double get beaconTurnDeg => _turnDot.deviationDeg;
 
   int get beaconSecsSinceLast {
@@ -1289,6 +1295,7 @@ class AppState extends ChangeNotifier
     return s > 0 ? s : 0;
   }
 
+  @override
   double get beaconDistToGoM {
     final need = beaconMinDistNow;
     if (need <= 0 || !myHasFix) return 0;
@@ -1299,6 +1306,7 @@ class AppState extends ChangeNotifier
   static const int turnGateSpeedKmh = 5;
   static const int turnGateSec = 20;
 
+  @override
   int get beaconTurnGateSecLeft {
     final left = turnGateSec - beaconSecsSinceLast;
     return left > 0 ? left : 0;
@@ -1672,8 +1680,10 @@ class AppState extends ChangeNotifier
 
   final GuideRepositoryImpl guideRepository = GuideRepositoryImpl();
 
+  @override
   bool isGuideSeen(String id) => guideRepository.isSeen(id);
 
+  @override
   void markGuideSeen(String id) {
     if (guideRepository.isSeen(id)) return;
     guideRepository.markSeen(id);
@@ -3966,6 +3976,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setMapFollowMode(int v) {
     final n = v.clamp(0, 2);
     if (n == mapFollowMode) return;
@@ -4384,6 +4395,7 @@ class AppState extends ChangeNotifier
 
   int mapRecentHours = 6;
 
+  @override
   int mapFollowMode = 0;
 
   String get myBaseCall => _baseCall(myCall);
@@ -4794,12 +4806,17 @@ class AppState extends ChangeNotifier
   StationFilter get stationFilter => stationCoordinator.stationFilter;
   set stationFilter(StationFilter v) => stationCoordinator.stationFilter = v;
 
+  @override
   bool get applyFilterToMap => stationCoordinator.applyFilterToMap;
+  @override
   set applyFilterToMap(bool v) => stationCoordinator.applyFilterToMap = v;
 
+  @override
   Set<TypeGroup> get mapHiddenTypes => stationCoordinator.mapHiddenTypes;
 
+  @override
   bool get mapOnlyOnAir => stationCoordinator.mapOnlyOnAir;
+  @override
   set mapOnlyOnAir(bool v) => stationCoordinator.mapOnlyOnAir = v;
 
   String get stationSort => stationCoordinator.stationSort;
@@ -4881,17 +4898,21 @@ class AppState extends ChangeNotifier
   @override
   bool stationAllowedFor(Station s) => stationCoordinator.stationAllowedFor(s);
 
+  @override
   void toggleMapHiddenType(TypeGroup g) =>
       stationCoordinator.toggleMapHiddenType(g);
 
+  @override
   void clearMapHiddenTypes() => stationCoordinator.clearMapHiddenTypes();
 
   void setStationFilter(StationFilter f) =>
       stationCoordinator.setStationFilter(f);
 
+  @override
   void setApplyFilterToMap(bool v) =>
       stationCoordinator.setApplyFilterToMap(v);
 
+  @override
   void setMapOnlyOnAir(bool v) => stationCoordinator.setMapOnlyOnAir(v);
 
   void setStationSort(String v) => stationCoordinator.setStationSort(v);
@@ -4985,6 +5006,7 @@ class AppState extends ChangeNotifier
 
   List<TrackPt> get myTrack => locationRepository.myTrack;
 
+  @override
   final List<TrackPt> beaconMarks = [];
   static const int maxBeaconMarks = 200;
 
@@ -6143,7 +6165,7 @@ class AppState extends ChangeNotifier
   Future<void> _shutdownForExitBody() async {
     if (_disposed) return;
     _disposed = true;
-    SatOverlayController.instance.detach(this);
+    _runShutdownHooks();
     updateService.detach();
     cloudSyncService.detach();
     satelliteCoordinator.detach();
@@ -6475,7 +6497,7 @@ class AppState extends ChangeNotifier
     C.perfMode = false;
     final wasShutdown = _disposed;
     _disposed = true;
-    SatOverlayController.instance.detach(this);
+    _runShutdownHooks();
     tick.dispose();
     stationCoordinator.close();
     if (!wasShutdown) {
@@ -8043,6 +8065,25 @@ class AppState extends ChangeNotifier
   @override
   bool get isDisposed => _disposed;
 
+  final List<VoidCallback> _shutdownHooks = [];
+
+  @override
+  void addShutdownHook(VoidCallback hook) {
+    if (!_shutdownHooks.contains(hook)) _shutdownHooks.add(hook);
+  }
+
+  @override
+  void removeShutdownHook(VoidCallback hook) {
+    _shutdownHooks.remove(hook);
+  }
+
+  void _runShutdownHooks() {
+    for (final hook in List.of(_shutdownHooks)) {
+      hook();
+    }
+    _shutdownHooks.clear();
+  }
+
   final PerfGuard _perfGuard = PerfGuard();
 
   bool autoPerfMode = true;
@@ -9099,15 +9140,19 @@ class AppState extends ChangeNotifier
   late final UiIntentController _uiIntent =
       UiIntentController(onChanged: _notify);
 
+  @override
   Station? get mapFocus => _uiIntent.mapFocus;
 
+  @override
   int get mapFocusSeq => _uiIntent.mapFocusSeq;
 
   @override
   void focusOnMap(Station s) => _uiIntent.focusOnMap(s);
 
+  @override
   int get strategyJumpSeq => _uiIntent.strategyJumpSeq;
 
+  @override
   String get strategyJumpGroupCall => _uiIntent.strategyJumpGroupCall;
 
   void openStrategyMap([String groupCall = '']) =>
@@ -9121,14 +9166,19 @@ class AppState extends ChangeNotifier
 
   int get tabJumpIndex => _uiIntent.tabJumpIndex;
 
+  @override
   void requestTab(int index) => _uiIntent.requestTab(index);
 
+  @override
   bool get pickMode => _uiIntent.pickMode;
 
+  @override
   int get pickSeq => _uiIntent.pickSeq;
 
+  @override
   void startPick() => _uiIntent.startPick();
 
+  @override
   void finishPick() => _uiIntent.finishPick();
 
   String get myPosStr => locationRepository.myPosStr;
@@ -9154,6 +9204,7 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   int get beaconSecondsLeft {
     final remain =
         beaconIntervalNow - DateTime.now().difference(_lastBeacon).inSeconds;

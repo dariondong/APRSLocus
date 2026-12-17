@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../domain/repositories/app_lifecycle_repository.dart';
+import '../../../domain/repositories/aprs_is_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
+import '../../../domain/repositories/feature_settings_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/subscription_repository.dart';
+import '../../../domain/repositories/ui_settings_repository.dart';
 import '../../../model/device/audio_config.dart';
 import '../../widgets/entrance.dart';
 import 'feature_page.dart';
@@ -17,7 +27,7 @@ import '../tracker/sport_rank_page.dart';
 import '../../widgets/guide.dart';
 import 'guide_center_page.dart';
 import '../devices/tnc_page.dart';
-import '../../../state.dart';
+import 'settings_view_model.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/settings_widgets.dart';
 import 'about_page.dart';
@@ -37,18 +47,52 @@ import '../../../domain/theme/theme_controller.dart';
 import '../../theme/theme_text.dart';
 import '../../../data/sources/notice_store.dart';
 
-class SettingsPage extends StatefulWidget {
-  final AppState state;
+SettingsViewModel _createSettingsViewModel(BuildContext ctx) => SettingsViewModel(
+      uiSettings: ctx.read<UiSettingsRepository>(),
+      identity: ctx.read<IdentityRepository>(),
+      feature: ctx.read<FeatureSettingsRepository>(),
+      subscription: ctx.read<SubscriptionRepository>(),
+      location: ctx.read<LocationRepository>(),
+      deviceLinks: ctx.read<DeviceLinksRepository>(),
+      aprsIs: ctx.read<AprsIsRepository>(),
+      linkSource: ctx.read<LinkSourceRepository>(),
+      lifecycle: ctx.read<AppLifecycleRepository>(),
+    );
 
+class SettingsPage extends StatelessWidget {
   final bool isActive;
+  final SettingsViewModel? viewModel;
 
-  const SettingsPage({super.key, required this.state, this.isActive = true});
+  const SettingsPage({super.key, this.isActive = true, this.viewModel});
+
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<SettingsViewModel>.value(
+        value: vm,
+        child: _SettingsView(isActive: isActive),
+      );
+    }
+    return ChangeNotifierProvider<SettingsViewModel>(
+      create: _createSettingsViewModel,
+      child: _SettingsView(isActive: isActive),
+    );
+  }
 }
 
-class _SettingsPageState extends State<SettingsPage> {
-  AppState get st => widget.state;
+class _SettingsView extends StatefulWidget {
+  final bool isActive;
+
+  const _SettingsView({required this.isActive});
+
+  @override
+  State<_SettingsView> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<_SettingsView> {
+  SettingsViewModel get _vm => context.read<SettingsViewModel>();
+  SettingsState get st => _vm.state;
 
   bool _noticeLoading = false;
 
@@ -62,7 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   @override
-  void didUpdateWidget(covariant SettingsPage old) {
+  void didUpdateWidget(covariant _SettingsView old) {
     super.didUpdateWidget(old);
     if (!widget.isActive && old.isActive) {
       _search.clear();
@@ -86,7 +130,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final s = S.of(context);
     final tx = Tx.of(context);
     return SettingsStateBuilder(
-      state: widget.state,
+      state: _vm,
       active: widget.isActive,
       builder: (context) {
         final query = _q.trim().toLowerCase();
@@ -124,13 +168,13 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: [
                     Flexible(
                       child: Text(
-                        '$_greetingPrefix${widget.state.myCall}',
+                        '$_greetingPrefix${st.myCall}',
                         style: T.h1,
                       ),
                     ),
                     SizedBox(width: 8),
-                    HonorBadge(widget.state.myCall,
-                        symbol: widget.state.mySymbol),
+                    HonorBadge(st.myCall,
+                        symbol: st.mySymbol),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -238,7 +282,7 @@ class _SettingsPageState extends State<SettingsPage> {
         tooltip: s.settingsLayoutTitle,
         padding: EdgeInsets.zero,
         initialValue: classic ? 'classic' : 'list',
-        onSelected: st.setSettingsLayout,
+        onSelected: _vm.setSettingsLayout,
         itemBuilder: (_) => [
           PopupMenuItem(
             value: 'list',
@@ -379,8 +423,8 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
-                  builder: (_) => HonorWallPage(widget.state.myFullCall,
-                      symbol: widget.state.mySymbol, symbolTable: '/')),
+                  builder: (_) => HonorWallPage(st.myFullCall,
+                      symbol: st.mySymbol, symbolTable: '/')),
             ),
           ),
         if (st.featureEnabled(AppFeature.translate))
@@ -517,7 +561,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   List<_Entry> _subpageEntries(S s, Tx tx) {
     final audioInitial =
-        st.audio.config.source == AudioSource.icomLan
+        st.audioSource == AudioSource.icomLan
             ? s.icomLanHint
             : s.dataSourceAudioDesc;
     return [
@@ -1245,7 +1289,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     : Icons.play_circle_outline,
                 color: st.connected ? C.red : C.green,
               ),
-              onPressed: st.toggleConnect,
+              onPressed: _vm.toggleConnect,
             ),
           ],
         ),
@@ -1301,7 +1345,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
     if (ok != true || !mounted) return;
-    await st.shutdownForExit();
+    await _vm.shutdownForExit();
     if (!mounted) return;
     await exitApplication();
   }

@@ -34,6 +34,12 @@ class FakeLifecycleRepository extends ChangeNotifier
   void restartOobe() {
     restartOobeCalls++;
   }
+
+  @override
+  void addShutdownHook(VoidCallback hook) {}
+
+  @override
+  void removeShutdownHook(VoidCallback hook) {}
 }
 
 Widget _lifecycleApp(FakeLifecycleRepository repo, Widget home) {

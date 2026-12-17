@@ -1,38 +1,83 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../devices/garmin_page.dart';
-import '../map/map_page.dart';
-import '../../widgets/notice_banner.dart';
 import '../../../app/routing/back_router.dart';
-import '../../widgets/app_surface.dart';
-import '../messages/messages_page.dart';
-import 'my_panel.dart';
-import '../stations/packets_page.dart';
-import '../settings/settings_page.dart';
-import '../settings/clock_mode_page.dart';
-import '../settings/settings_pages.dart';
-import '../../../state.dart';
-import '../stations/stations_page.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/repositories/aprs_is_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
+import '../../../domain/repositories/feature_settings_repository.dart';
+import '../../../domain/repositories/group_repository.dart';
+import '../../../domain/repositories/health_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/map_intent_repository.dart';
+import '../../../domain/repositories/message_repository.dart';
+import '../../../domain/repositories/notice_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/theme/theme_controller.dart';
 import '../../theme/theme.dart';
 import '../../theme/theme_backdrop.dart';
 import '../../theme/theme_icons.dart';
-import '../../../domain/theme/theme_controller.dart';
 import '../../theme/theme_text.dart';
-import '../devices/tnc_page.dart';
-import '../../widgets/weather_widget.dart';
+import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/notice_banner.dart';
+import '../../widgets/weather_widget.dart';
+import '../devices/garmin_page.dart';
+import '../devices/tnc_page.dart';
+import '../map/map_page.dart';
+import '../messages/messages_page.dart';
+import '../settings/clock_mode_page.dart';
+import '../settings/settings_page.dart';
+import '../settings/settings_pages.dart';
+import '../stations/packets_page.dart';
+import '../stations/stations_page.dart';
+import 'home_shell_view_model.dart';
+import 'my_panel.dart';
 
-class HomeShell2 extends StatefulWidget {
-  final AppState state;
-  const HomeShell2({super.key, required this.state});
+class HomeShell2 extends StatelessWidget {
+  const HomeShell2({super.key, this.viewModel});
+
+  final HomeShellViewModel? viewModel;
 
   @override
-  State<HomeShell2> createState() => _HomeShell2State();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<HomeShellViewModel>.value(
+        value: vm,
+        child: const _HomeShell2View(),
+      );
+    }
+    return ChangeNotifierProvider<HomeShellViewModel>(
+      create: (ctx) => HomeShellViewModel(
+        mapIntent: ctx.read<MapIntentRepository>(),
+        messages: ctx.read<MessageRepository>(),
+        groups: ctx.read<GroupRepository>(),
+        health: ctx.read<HealthRepository>(),
+        notice: ctx.read<NoticeRepository>(),
+        features: ctx.read<FeatureSettingsRepository>(),
+        stats: ctx.read<StationStatsRepository>(),
+        location: ctx.read<LocationRepository>(),
+        aprsIs: ctx.read<AprsIsRepository>(),
+        linkSource: ctx.read<LinkSourceRepository>(),
+        deviceLinks: ctx.read<DeviceLinksRepository>(),
+      ),
+      child: const _HomeShell2View(),
+    );
+  }
 }
 
-class _HomeShell2State extends State<HomeShell2>
+class _HomeShell2View extends StatefulWidget {
+  const _HomeShell2View();
+
+  @override
+  State<_HomeShell2View> createState() => _HomeShell2ViewState();
+}
+
+class _HomeShell2ViewState extends State<_HomeShell2View>
     with SingleTickerProviderStateMixin {
   int _tab = 0;
 
@@ -103,6 +148,8 @@ class _HomeShell2State extends State<HomeShell2>
   String _bubbleCall = '';
   String _bubbleText = '';
   Timer? _bubbleTimer;
+  HomeShellViewModel? _vm;
+  StreamSubscription<HomeShellEvent>? _eventSub;
 
   static const List<(String, String)> _slots = [
     ('navMap', 'map_rounded'),
@@ -115,85 +162,83 @@ class _HomeShell2State extends State<HomeShell2>
   @override
   void initState() {
     super.initState();
-    widget.state.addListener(_onState);
-    widget.state.onGarminShareNoLink = () {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(S.of(context).garminShareNoLink),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    };
+      final n = _vm?.consumeShareNotice();
+      if (n == null) return;
+      _showGarminShareSnackBar(noLink: n.noLink);
+    });
+  }
 
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final n = widget.state.consumeShareNotice();
-        if (n == null) return;
-        final s = S.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(n.noLink ? s.garminShareNoLink : s.garminSharedToast),
-            behavior: SnackBarBehavior.floating,
-            action: n.noLink
-                ? null
-                : SnackBarAction(
-                    label: s.garminOpen,
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const GarminTrackPage(),
-                      ),
-                    ),
-                  ),
-          ),
-        );
-      });
-
-    widget.state.onGarminShared = (url) {
-      if (!mounted) return;
-      final s = S.of(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(s.garminSharedToast),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 8),
-          action: SnackBarAction(
-            label: s.garminOpen,
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const GarminTrackPage(),
-              ),
-            ),
-          ),
-        ),
-      );
-    };
-    widget.state.addNewMessageListener(_onIncomingMessage);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final vm = context.read<HomeShellViewModel>();
+    if (!identical(_vm, vm)) {
+      _eventSub?.cancel();
+      _vm?.removeListener(_onState);
+      _vm = vm;
+      _lastFocusSeq = vm.state.mapFocusSeq;
+      _lastPickSeq = vm.state.pickSeq;
+      _lastStrategyJumpSeq = vm.state.strategyJumpSeq;
+      _lastExpandSeq = vm.state.sheetExpandSeq;
+      _lastTabSeq = vm.state.tabJumpSeq;
+      vm.addListener(_onState);
+      _eventSub = vm.events.listen(_onEvent);
+    }
   }
 
   @override
   void dispose() {
     _anim.dispose();
     _bubbleTimer?.cancel();
-    widget.state.removeNewMessageListener(_onIncomingMessage);
-    widget.state.removeListener(_onState);
-    widget.state.onGarminShared = null;
-    widget.state.onGarminShareNoLink = null;
+    _eventSub?.cancel();
+    _vm?.removeListener(_onState);
     super.dispose();
   }
 
-  void _onIncomingMessage(String src, String text, String? groupId) {
-    String? groupName;
-    if (groupId != null) {
-      for (final g in widget.state.chatGroups) {
-        if (g.id == groupId) {
-          groupName = g.name;
-          break;
-        }
-      }
+  void _showGarminShareSnackBar({
+    required bool noLink,
+    Duration? duration,
+  }) {
+    if (!mounted) return;
+    final s = S.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(noLink ? s.garminShareNoLink : s.garminSharedToast),
+        behavior: SnackBarBehavior.floating,
+        duration: duration ?? const Duration(seconds: 4),
+        action: noLink
+            ? null
+            : SnackBarAction(
+                label: s.garminOpen,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const GarminTrackPage(),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  void _onEvent(HomeShellEvent event) {
+    if (!mounted) return;
+    switch (event) {
+      case HomeShellIncomingMessageEvent():
+        _onIncomingMessage(event.src, event.text, event.groupName);
+      case HomeShellGarminSharedEvent():
+        _showGarminShareSnackBar(
+          noLink: false,
+          duration: const Duration(seconds: 8),
+        );
+      case HomeShellGarminShareNoLinkEvent():
+        _showGarminShareSnackBar(noLink: true);
     }
+  }
+
+  void _onIncomingMessage(String src, String text, String? groupName) {
     if (!mounted) return;
     setState(() {
       _bubbleCall =
@@ -209,7 +254,9 @@ class _HomeShell2State extends State<HomeShell2>
 
   void _onState() {
     if (!mounted) return;
-    final st = widget.state;
+    final vm = _vm;
+    if (vm == null) return;
+    final st = vm.state;
     if (st.mapFocusSeq != _lastFocusSeq ||
         st.pickSeq != _lastPickSeq ||
         st.strategyJumpSeq != _lastStrategyJumpSeq) {
@@ -237,7 +284,11 @@ class _HomeShell2State extends State<HomeShell2>
     }
     final key = '${st.connected}|${st.connecting}|${st.online}|'
         '${st.unreadMessages}|${st.weatherEnabled}|${st.myHasFix}|'
-        '${st.readOnlyMode}|'
+        '${st.readOnlyMode}|${st.dataSource}|${st.isIcomLanTx}|'
+        '${st.aprsServer}|${st.aprsPort}|${st.aprsPasscode}|'
+        '${st.tncDeviceLabel}|${st.pkwdwplDeviceLabel}|'
+        '${st.icomLanHost}|${st.icomLanControlPort}|${st.icomLanModelId}|'
+        '${st.afskSampleRate}|'
         '${st.noticeBanner}';
     if (key == _stateKey) return;
     _stateKey = key;
@@ -269,7 +320,7 @@ class _HomeShell2State extends State<HomeShell2>
   }
 
   void _select(int i) {
-    if (i == 2) widget.state.clearUnread();
+    if (i == 2) _vm?.clearUnread();
     setState(() => _tab = i);
     _snapTo(i == 0 ? 0 : (_extent > 0.05 ? _extent : _kHalf));
   }
@@ -303,14 +354,15 @@ class _HomeShell2State extends State<HomeShell2>
       }
     });
 
+    final st = _vm!.state;
     final size = MediaQuery.of(context).size;
     final pad = MediaQuery.of(context).padding;
     final isWide = size.width > size.height;
     final navSpace = _navSpace(context);
     final barTop = pad.top + 6;
-    final showLink = _showLinkBanner(widget.state);
+    final showLink = _showLinkBanner(st);
     final linkBannerH = showLink ? _kLinkBannerH + 6 : 0.0;
-    final noticeH = widget.state.noticeBanner
+    final noticeH = st.noticeBanner
         ? NoticeBanner.stripHeight + 6
         : 0.0;
     final topInset = _topInset() + linkBannerH + noticeH;
@@ -332,7 +384,6 @@ class _HomeShell2State extends State<HomeShell2>
         children: [
           Positioned.fill(
             child: MapPage(
-              state: widget.state,
               isActive: true,
               frozen: _paneOpen,
               topInset: topInset,
@@ -398,7 +449,7 @@ class _HomeShell2State extends State<HomeShell2>
             child: KeyedSubtree(key: _barKey, child: _topBarCluster()),
           ),
 
-          if (widget.state.noticeBanner)
+          if (st.noticeBanner)
             Positioned(
               top: barTop + _barH + 6,
               left: _kGutter,
@@ -411,12 +462,12 @@ class _HomeShell2State extends State<HomeShell2>
               top: barTop +
                   _barH +
                   6 +
-                  (widget.state.noticeBanner
+                  (st.noticeBanner
                       ? NoticeBanner.stripHeight + 6
                       : 0),
               left: _kGutter,
               right: _kGutter,
-              child: _linkBanner(widget.state),
+              child: _linkBanner(st),
             ),
 
           Positioned(
@@ -515,7 +566,7 @@ class _HomeShell2State extends State<HomeShell2>
         StationsPage(),
         MessagesPage(isActive: _tab == 2),
         PacketsPage(),
-        SettingsPage(state: widget.state, isActive: _tab == 4),
+        SettingsPage(isActive: _tab == 4),
       ],
     );
     return _contentCache!;
@@ -523,7 +574,6 @@ class _HomeShell2State extends State<HomeShell2>
 
 
   Widget _navBar() {
-    final pad = MediaQuery.of(context).padding;
     return GestureDetector(
       onVerticalDragUpdate: (d) => _onDrag(d.delta.dy),
       onVerticalDragEnd: (_) => _onDragEnd(),
@@ -582,7 +632,7 @@ class _HomeShell2State extends State<HomeShell2>
   Widget _navItem(int i, {bool rail = false}) {
     final sel = _tab == i;
     final slot = _slots[i].$1;
-    final unread = widget.state.unreadMessages;
+    final unread = _vm!.state.unreadMessages;
     final accent = sel ? _accentOf(slot) : C.grey;
     final icon = ThemeController.instance.buildSlotIcon(
       slot,
@@ -622,7 +672,7 @@ class _HomeShell2State extends State<HomeShell2>
                     icon,
                     const SizedBox(width: 10),
                     Expanded(child: label),
-                    if (badge != null) badge,
+                    ?badge,
                   ],
                 )
               : Column(
@@ -665,6 +715,7 @@ class _HomeShell2State extends State<HomeShell2>
 
 
   Widget _landscapeBody(EdgeInsets pad, double barTop, double topInset) {
+    final st = _vm!.state;
     final size = MediaQuery.of(context).size;
     final safeL = pad.left + _kGutter;
     final safeR = pad.right + _kGutter;
@@ -687,7 +738,6 @@ class _HomeShell2State extends State<HomeShell2>
       children: [
         Positioned.fill(
           child: MapPage(
-            state: widget.state,
             isActive: true,
             frozen: showPane && _paneOpen,
             topInset: topInset,
@@ -695,24 +745,24 @@ class _HomeShell2State extends State<HomeShell2>
             leftInset: mapLeftInset,
           ),
         ),
-        if (widget.state.noticeBanner)
+        if (st.noticeBanner)
           Positioned(
             top: barTop + _barH + 6,
             left: mapLeftInset + _kGutter,
             right: safeR,
             child: const NoticeBanner(),
           ),
-        if (_showLinkBanner(widget.state))
+        if (_showLinkBanner(st))
           Positioned(
             top: barTop +
                 _barH +
                 6 +
-                (widget.state.noticeBanner
+                (st.noticeBanner
                     ? NoticeBanner.stripHeight + 6
                     : 0),
             left: mapLeftInset + _kGutter,
             right: safeR,
-            child: _linkBanner(widget.state),
+            child: _linkBanner(st),
           ),
         Positioned(
           left: safeL,
@@ -891,7 +941,7 @@ class _HomeShell2State extends State<HomeShell2>
 
 
   Widget _topBarCluster() {
-    final st = widget.state;
+    final st = _vm!.state;
     return Align(
       alignment: Alignment.centerRight,
       child: MaterialSurface(
@@ -926,22 +976,22 @@ class _HomeShell2State extends State<HomeShell2>
     );
   }
 
-  bool _showLinkBanner(AppState st) =>
+  bool _showLinkBanner(HomeShellState st) =>
       !st.connected && !st.connecting && !st.readOnlyMode;
 
-  String _linkReason(AppState st) {
+  String _linkReason(HomeShellState st) {
     final s = S.of(context);
-    if (st.aprs.server.trim().isEmpty) return s.linkNoServer;
-    if (st.aprs.passcode.trim().isEmpty) return s.linkNoPasscode;
+    if (st.aprsServer.trim().isEmpty) return s.linkNoServer;
+    if (st.aprsPasscode.trim().isEmpty) return s.linkNoPasscode;
     return s.connectNearbyDesc;
   }
 
-  Widget _linkBanner(AppState st) {
+  Widget _linkBanner(HomeShellState st) {
     final s = S.of(context);
     return ClickCursor(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: st.toggleConnect,
+        onTap: _vm!.toggleConnect,
         child: MaterialSurface(
           radius: 12,
           blurSigma: C.chipBlur,
@@ -992,7 +1042,7 @@ class _HomeShell2State extends State<HomeShell2>
     );
   }
 
-  Widget _connBtn(AppState st) {
+  Widget _connBtn(HomeShellState st) {
     final s = S.of(context);
     if (st.connecting) {
       return Tooltip(
@@ -1016,7 +1066,7 @@ class _HomeShell2State extends State<HomeShell2>
       message: up ? s.disconnect : s.connectAction,
       child: ClickCursor(
         child: GestureDetector(
-          onTap: st.toggleConnect,
+          onTap: _vm!.toggleConnect,
           behavior: HitTestBehavior.opaque,
           child: Container(
             height: kChipControlHeight,
@@ -1047,7 +1097,7 @@ class _HomeShell2State extends State<HomeShell2>
     );
   }
 
-  Widget _clockModeBtn(AppState st) => _iconBtn(
+  Widget _clockModeBtn(HomeShellState st) => _iconBtn(
         Icons.schedule_rounded,
         C.cyan,
         () => Navigator.of(context).push(
@@ -1055,7 +1105,7 @@ class _HomeShell2State extends State<HomeShell2>
         ),
       );
 
-  Widget _quickPanelBtn(AppState st) {
+  Widget _quickPanelBtn(HomeShellState st) {
     return _iconBtn(
       Icons.devices_other_rounded,
       C.blue,
@@ -1063,7 +1113,7 @@ class _HomeShell2State extends State<HomeShell2>
     );
   }
 
-  Widget _statusPill(AppState st) {
+  Widget _statusPill(HomeShellState st) {
     final s = S.of(context);
     final source = _sourceLabel(st);
     final (state, color) = _linkState(st);
@@ -1108,18 +1158,18 @@ class _HomeShell2State extends State<HomeShell2>
     );
   }
 
-  String _sourceLabel(AppState st) {
-    if (st.dataSource == AppState.srcTnc) return 'TNC';
-    if (st.dataSource == AppState.srcAudio) {
+  String _sourceLabel(HomeShellState st) {
+    if (st.dataSource == DeviceSources.tnc) return 'TNC';
+    if (st.dataSource == DeviceSources.audio) {
       return st.isIcomLanTx
-          ? st.audio.config.icomLan.model.id
+          ? st.icomLanModelId
           : S.of(context).dataSourceAudioShort;
     }
-    if (st.dataSource == AppState.srcPkwdwpl) return 'WPL';
+    if (st.dataSource == DeviceSources.pkwdwpl) return 'WPL';
     return 'APRS-IS';
   }
 
-  (String, Color) _linkState(AppState st) {
+  (String, Color) _linkState(HomeShellState st) {
     final s = S.of(context);
     if (st.readOnlyMode) return (s.pkwdwplRxOnly, C.cyan);
     if (st.connecting) return (s.connecting, C.blue);
@@ -1127,25 +1177,25 @@ class _HomeShell2State extends State<HomeShell2>
     return (s.linkNotConnected, C.slate);
   }
 
-  String _linkDetail(AppState st) {
-    if (st.dataSource == AppState.srcTnc) {
-      return st.tnc.device?.label ?? S.of(context).tncNotBound;
+  String _linkDetail(HomeShellState st) {
+    if (st.dataSource == DeviceSources.tnc) {
+      return st.tncDeviceLabel ?? S.of(context).tncNotBound;
     }
-    if (st.dataSource == AppState.srcPkwdwpl) {
-      return st.pkwdwpl.device?.label ?? S.of(context).tncNotBound;
+    if (st.dataSource == DeviceSources.pkwdwpl) {
+      return st.pkwdwplDeviceLabel ?? S.of(context).tncNotBound;
     }
-    if (st.dataSource == AppState.srcAudio) {
+    if (st.dataSource == DeviceSources.audio) {
       if (st.isIcomLanTx) {
-        return st.audio.config.icomLan.host.isNotEmpty
-            ? '${st.audio.config.icomLan.host}:${st.audio.config.icomLan.controlPort}'
-            : st.audio.config.icomLan.model.id;
+        return st.icomLanHost.isNotEmpty
+            ? '${st.icomLanHost}:${st.icomLanControlPort}'
+            : st.icomLanModelId;
       }
-      return '${st.audio.config.afsk.sampleRate} Hz';
+      return '${st.afskSampleRate} Hz';
     }
     final s = S.of(context);
     return st.readOnlyMode
         ? s.pkwdwplRxOnly
-        : '${st.aprs.server}:${st.aprs.port}';
+        : '${st.aprsServer}:${st.aprsPort}';
   }
 
   Widget _iconBtn(IconData icon, Color color, VoidCallback onTap) {
@@ -1173,7 +1223,7 @@ class _HomeShell2State extends State<HomeShell2>
         onTap: () {
           setState(() => _showBubble = false);
           _bubbleTimer?.cancel();
-          widget.state.clearUnread();
+          _vm?.clearUnread();
           _select(2);
         },
         child: MaterialSurface(
