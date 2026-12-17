@@ -105,6 +105,7 @@ import 'domain/repositories/sport_rank_repository.dart';
 import 'domain/health/steps_status.dart';
 import 'domain/beacon/beacon_phase.dart';
 import 'domain/repositories/beacon_repository.dart';
+import 'domain/repositories/station_detail_repository.dart';
 import 'domain/repositories/power_save_repository.dart';
 import 'domain/radio/tnc/conn_phase.dart';
 import 'domain/settings/app_mode.dart';
@@ -281,7 +282,7 @@ class AppState extends ChangeNotifier
         K10AprsSettingsRepository, LocationPickerRepository,
         WidgetSyncRepository, StationStatsRepository, AcnRepository,
         AprsIsRepository, K10TxRepository, HrAlarmRepository,
-        SportRankRepository, BeaconRepository, PowerSaveRepository {
+        SportRankRepository, BeaconRepository, PowerSaveRepository, StationDetailRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -5018,8 +5019,10 @@ class AppState extends ChangeNotifier
   set packetHistoryLoaded(int v) =>
       stationCoordinator.packetHistoryLoaded = v;
 
+  @override
   Station? get myStation => stationCoordinator.myStation;
 
+  @override
   AprsTelemetry? telemetryFor(String call) =>
       stationCoordinator.telemetryFor(call);
 
@@ -5085,6 +5088,7 @@ class AppState extends ChangeNotifier
   int pruneOldStations([int? days]) =>
       stationCoordinator.pruneOldStations(days);
 
+  @override
   void toggleFavorite(String call) => stationCoordinator.toggleFavorite(call);
 
   void setFavorite(String call, bool on) =>
@@ -8886,6 +8890,7 @@ class AppState extends ChangeNotifier
 
   void setSubsNotify(bool v) => subscriptionRepository.setSubsNotify(v);
 
+  @override
   bool isSubscribedStation(String call) =>
       subscriptionRepository.isSubscribedStation(call);
 
@@ -8927,6 +8932,7 @@ class AppState extends ChangeNotifier
   void setSubscriptionEnabled(String id, bool on) =>
       subscriptionRepository.setSubscriptionEnabled(id, on);
 
+  @override
   bool toggleStationSubscription(String call) =>
       subscriptionRepository.toggleStationSubscription(call);
 
@@ -9009,6 +9015,7 @@ class AppState extends ChangeNotifier
 
   void clearUnread() => messagingCoordinator.clearUnread();
 
+  @override
   void removeContact(String call) => messagingCoordinator.removeContact(call);
 
 
@@ -9114,6 +9121,7 @@ class AppState extends ChangeNotifier
       messagingCoordinator.sendMessage(to, text,
           sentAs: sentAs, fromCall: fromCall);
 
+  @override
   bool sendLocation(String to, double lat, double lng, {String? asStation}) =>
       messagingCoordinator.sendLocation(to, lat, lng, asStation: asStation);
 
@@ -9379,6 +9387,7 @@ class AppState extends ChangeNotifier
 
   int get mapFocusSeq => _uiIntent.mapFocusSeq;
 
+  @override
   void focusOnMap(Station s) => _uiIntent.focusOnMap(s);
 
   int get strategyJumpSeq => _uiIntent.strategyJumpSeq;

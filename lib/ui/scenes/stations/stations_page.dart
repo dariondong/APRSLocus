@@ -897,7 +897,7 @@ class _StationsPageState extends State<StationsPage> {
             context: context,
             isScrollControlled: true,
             backgroundColor: Colors.transparent,
-            builder: (_) => StationDetail(state: st, station: s),
+            builder: (_) => StationDetail(station: s),
           ),
           child: Container(
             padding: const EdgeInsets.all(14),

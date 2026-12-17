@@ -231,7 +231,7 @@ class _MessagesPageState extends State<MessagesPage> {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) => StationDetail(state: st, station: station),
+      builder: (_) => StationDetail(station: station),
     );
   }
 

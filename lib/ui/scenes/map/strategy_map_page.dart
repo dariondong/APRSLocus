@@ -329,10 +329,7 @@ class _StrategyMapPageState extends State<StrategyMapPage>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => StationDetail(
-        state: widget.state,
-        station: s,
-      ),
+      builder: (_) => StationDetail(station: s),
     );
   }
 

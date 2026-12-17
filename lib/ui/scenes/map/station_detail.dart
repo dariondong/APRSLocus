@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,7 +12,9 @@ import '../../../model/track_point.dart';
 
 
 import 'map_links.dart';
-import '../../../state.dart';
+import '../../../domain/messaging/messaging_coordinator.dart';
+import '../../../domain/repositories/station_detail_repository.dart';
+import '../../../domain/station/station_coordinator.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/coord_format.dart';
@@ -27,15 +30,15 @@ import '../../../model/satellite.dart';
 import '../../../utils/aprs_format.dart';
 
 class StationDetail extends StatefulWidget {
-  final AppState state;
   final Station station;
-  const StationDetail({super.key, required this.state, required this.station});
+  const StationDetail({super.key, required this.station});
   @override
   State<StationDetail> createState() => _StationDetailState();
 }
 
 class _StationDetailState extends State<StationDetail> {
   final _msg = TextEditingController();
+  late final StationDetailRepository _repo;
 
   int _telSec = 1800;
   static const _telOptions = <(int, String)>[
@@ -45,6 +48,12 @@ class _StationDetailState extends State<StationDetail> {
     (10800, '3h'),
     (0, 'All'),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _repo = context.read<StationDetailRepository>();
+  }
 
   @override
   void dispose() {
@@ -383,14 +392,14 @@ class _StationDetailState extends State<StationDetail> {
   Widget build(BuildContext context) {
     final s = widget.station;
     final satInfo = SatQso.decode(s.comment);
-    final pkt = widget.state.packets
+    final pkt = _repo.packets
         .where((p) => p.src == s.call)
         .take(5)
         .toList();
-    final telemetry = widget.state.telemetryFor(s.call);
+    final telemetry = _repo.telemetryFor(s.call);
 
     final related =
-        widget.state.stations
+        _repo.stations
             .where((x) => x.baseCall == s.baseCall && x.call != s.call)
             .toList()
           ..sort((a, b) => a.call.compareTo(b.call));
@@ -530,7 +539,7 @@ class _StationDetailState extends State<StationDetail> {
                                   child: Row(
                                     children: [
                                       Icon(
-                                        widget.state
+                                        _repo
                                                 .isSubscribedStation(s.call)
                                             ? Icons.notifications_off_rounded
                                             : Icons.notifications_active_rounded,
@@ -539,7 +548,7 @@ class _StationDetailState extends State<StationDetail> {
                                       ),
                                       SizedBox(width: 10),
                                       Text(
-                                        widget.state
+                                        _repo
                                                 .isSubscribedStation(s.call)
                                             ? S.of(ctx).subsMenuOff
                                             : S.of(ctx).subsMenuOn,
@@ -599,7 +608,7 @@ class _StationDetailState extends State<StationDetail> {
                             GestureDetector(
                               onTap: () {
                                 if (_msg.text.isNotEmpty) {
-                                  widget.state.sendMessage(
+                                  _repo.sendMessage(
                                     s.call,
                                     _msg.text.trim(),
                                   );
@@ -672,10 +681,8 @@ class _StationDetailState extends State<StationDetail> {
                                             context: context,
                                             backgroundColor: Colors.transparent,
                                             isScrollControlled: true,
-                                            builder: (_) => StationDetail(
-                                              state: widget.state,
-                                              station: r,
-                                            ),
+                                            builder: (_) =>
+                                                StationDetail(station: r),
                                           );
                                         },
                                         child: Container(
@@ -792,7 +799,7 @@ class _StationDetailState extends State<StationDetail> {
                               Icons.map_rounded,
                               S.of(context).openInMap,
                               () {
-                                widget.state.focusOnMap(s);
+                                _repo.focusOnMap(s);
                                 Navigator.pop(context);
                               },
                             ),
@@ -847,7 +854,7 @@ class _StationDetailState extends State<StationDetail> {
                           SizedBox(height: 14),
                           _deviceCard(context, s)!,
                         ],
-                        if (widget.state.myStation != null) ...[
+                        if (_repo.myStation != null) ...[
                           SizedBox(height: 10),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -875,14 +882,14 @@ class _StationDetailState extends State<StationDetail> {
                                       .distanceBearing(
                                         s
                                             .distKm(
-                                              widget.state.myLat!,
-                                              widget.state.myLng!,
+                                              _repo.myLat!,
+                                              _repo.myLng!,
                                             )
                                             .toStringAsFixed(1),
                                         s
                                             .bearingFrom(
-                                              widget.state.myLat!,
-                                              widget.state.myLng!,
+                                              _repo.myLat!,
+                                              _repo.myLng!,
                                             )
                                             .toStringAsFixed(0),
                                       ),
@@ -949,13 +956,13 @@ class _StationDetailState extends State<StationDetail> {
                               ],
                               KV(
                                 S.of(context).latitude,
-                                fmtLat(s.lat, widget.state.coordFmt),
+                                fmtLat(s.lat, _repo.coordFmt),
                                 icon: Icons.explore_rounded,
                               ),
                               SizedBox(height: 8),
                               KV(
                                 S.of(context).longitude,
-                                fmtLng(s.lng, widget.state.coordFmt),
+                                fmtLng(s.lng, _repo.coordFmt),
                                 icon: Icons.explore_rounded,
                               ),
                               SizedBox(height: 8),
@@ -1593,9 +1600,9 @@ class _StationDetailState extends State<StationDetail> {
   }
 
   Future<void> _shareStation(Station s) async {
-    final st = widget.state;
+    final st = _repo;
     final loc = S.of(context);
-    final partners = AppState.partnersOf(
+    final partners = MessagingCoordinator.partnersOf(
         st.messages, st.chatGroups, st.stations)
       ..remove(s.call);
     if (!st.connected) {
@@ -1677,7 +1684,7 @@ class _StationDetailState extends State<StationDetail> {
   }
 
   Future<void> _onStationAction(String action, Station s) async {
-    final st = widget.state;
+    final st = _repo;
     if (action == 'share') {
       await _shareStation(s);
       return;
@@ -1765,7 +1772,7 @@ class _StationDetailState extends State<StationDetail> {
           !isT2Node &&
           !isQConf &&
           !isNumeric &&
-          AppState.isValidCallsign(hop);
+          StationCoordinator.isValidCallsign(hop);
       hops.add((call: hop, isClickable: isClickable));
     }
     return hops;
@@ -1825,7 +1832,7 @@ class _StationDetailState extends State<StationDetail> {
   }
 
   void _jumpToHop(String call) {
-    final target = widget.state.stations
+    final target = _repo.stations
         .where((s) => s.call.toUpperCase() == call.toUpperCase())
         .firstOrNull;
     if (target == null) {
@@ -1837,7 +1844,7 @@ class _StationDetailState extends State<StationDetail> {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) => StationDetail(state: widget.state, station: target),
+      builder: (_) => StationDetail(station: target),
     );
   }
 

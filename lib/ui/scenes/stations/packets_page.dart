@@ -732,7 +732,7 @@ class _PacketsPageState extends State<PacketsPage> {
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (_) => StationDetail(state: widget.state, station: station),
+        builder: (_) => StationDetail(station: station),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

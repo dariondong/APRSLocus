@@ -1535,7 +1535,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => StationDetail(state: widget.state, station: s),
+      builder: (_) => StationDetail(station: s),
     );
   }
 

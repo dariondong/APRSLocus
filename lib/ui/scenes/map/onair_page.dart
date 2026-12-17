@@ -841,7 +841,7 @@ class _OnAirCardsState extends State<OnAirCards> {
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (_) => StationDetail(state: st, station: f.station),
+        builder: (_) => StationDetail(station: f.station),
       ),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),

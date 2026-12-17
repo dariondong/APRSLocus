@@ -367,7 +367,7 @@ class DataSourceCard extends StatelessWidget {
                 context: context,
                 isScrollControlled: true,
                 backgroundColor: Colors.transparent,
-                builder: (_) => StationDetail(state: state, station: o),
+                builder: (_) => StationDetail(station: o),
               ),
               child: Row(children: [
                 SizedBox(
