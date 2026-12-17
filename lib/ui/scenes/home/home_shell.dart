@@ -513,7 +513,7 @@ class _HomeShell2State extends State<HomeShell2>
       index: index,
       children: [
         StationsPage(),
-        MessagesPage(state: widget.state, isActive: _tab == 2),
+        MessagesPage(isActive: _tab == 2),
         PacketsPage(),
         SettingsPage(state: widget.state, isActive: _tab == 4),
       ],

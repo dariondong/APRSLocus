@@ -6,6 +6,9 @@ class FakeK10UsageRepository extends ChangeNotifier
   @override
   bool msgLinkUp = false;
 
+  @override
+  String dataSourceMsg = 'aprsis';
+
   void publish() => notifyListeners();
 
   @override

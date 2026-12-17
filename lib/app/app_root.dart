@@ -51,6 +51,8 @@ import '../domain/repositories/power_save_repository.dart';
 import '../domain/repositories/feature_settings_repository.dart';
 import '../domain/repositories/link_test_repository.dart';
 import '../domain/repositories/log_repository.dart';
+import '../domain/repositories/message_repository.dart';
+import '../domain/repositories/group_repository.dart';
 import '../domain/repositories/map_settings_repository.dart';
 import '../domain/repositories/notice_repository.dart';
 import '../domain/repositories/position_repository.dart';
@@ -462,6 +464,8 @@ class _AppState extends State<AppRoot> {
       Provider<UiIntentRepository>.value(value: AppUiIntentRepository(_state)),
       Provider<IdentityRepository>.value(value: AppIdentityRepository(_state)),
       ListenableProvider<StationDetailRepository>.value(value: _state),
+      ListenableProvider<MessageRepository>.value(value: _state),
+      ListenableProvider<GroupRepository>.value(value: _state),
       ListenableProvider<PowerSaveRepository>.value(value: _state.powerSaveRepository),
       ListenableProvider<ClockModeRepository>.value(value: _state.clockModeRepository),
       ListenableProvider<FeatureSettingsRepository>.value(value: _state),

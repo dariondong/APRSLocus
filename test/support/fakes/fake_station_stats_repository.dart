@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 
 class FakeStationStatsRepository extends ChangeNotifier
     implements StationStatsRepository {
+  void publish() => notifyListeners();
+
   final StreamController<int> _stationsController =
       StreamController<int>.broadcast();
 
@@ -97,6 +99,14 @@ class FakeStationStatsRepository extends ChangeNotifier
     if (v == stationSort) return;
     stationSort = v;
     notifyListeners();
+  }
+
+  final List<String> manualStations = [];
+
+  @override
+  bool addManualStation(String call) {
+    manualStations.add(call);
+    return true;
   }
 
   @override

@@ -9,4 +9,11 @@ class AppUiIntentRepository implements UiIntentRepository {
 
   @override
   void focusOnMap(Station s) => _state.focusOnMap(s);
+
+  @override
+  void requestSheetExpand() => _state.requestSheetExpand();
+
+  @override
+  void openStrategyMap([String groupCall = '']) =>
+      _state.openStrategyMap(groupCall);
 }

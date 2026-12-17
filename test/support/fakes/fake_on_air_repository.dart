@@ -83,6 +83,25 @@ class FakeOnAirRepository extends ChangeNotifier implements OnAirRepository {
     notifyListeners();
   }
 
+  int applyQsyCalls = 0;
+  bool applyQsyResult = true;
+
+  @override
+  bool applyQsy(
+    String freq, {
+    String mode = 'FM',
+    String tone = '',
+    String offset = '',
+  }) {
+    applyQsyCalls++;
+    if (!applyQsyResult) return false;
+    onAirFreq = freq;
+    onAirMode = mode;
+    onAirOn = true;
+    notifyListeners();
+    return true;
+  }
+
   @override
   bool saveOnAir({
     required String freq,

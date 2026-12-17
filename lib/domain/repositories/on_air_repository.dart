@@ -23,4 +23,10 @@ abstract class OnAirRepository implements Listenable {
     required String mode,
     required String extra,
   });
+  bool applyQsy(
+    String freq, {
+    String mode = 'FM',
+    String tone = '',
+    String offset = '',
+  });
 }

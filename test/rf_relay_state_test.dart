@@ -20,14 +20,26 @@ import 'package:aprslocus/domain/repositories/link_test_repository.dart';
 import 'package:aprslocus/domain/repositories/k10_usage_repository.dart';
 import 'package:aprslocus/domain/repositories/acn_repository.dart';
 import 'package:aprslocus/domain/repositories/audio_device_repository.dart';
+import 'package:aprslocus/domain/repositories/beacon_repository.dart';
 import 'package:aprslocus/domain/repositories/device_links_repository.dart';
+import 'package:aprslocus/domain/repositories/group_repository.dart';
 import 'package:aprslocus/domain/repositories/health_repository.dart';
 import 'package:aprslocus/domain/repositories/ic705_device_repository.dart';
+import 'package:aprslocus/domain/repositories/identity_repository.dart';
 import 'package:aprslocus/domain/repositories/k10_tx_repository.dart';
 import 'package:aprslocus/domain/repositories/link_source_repository.dart';
 import 'package:aprslocus/domain/repositories/location_repository.dart';
+import 'package:aprslocus/domain/repositories/message_repository.dart';
+import 'package:aprslocus/domain/repositories/on_air_repository.dart';
 import 'package:aprslocus/domain/repositories/rig_repository.dart';
+import 'package:aprslocus/domain/repositories/station_detail_repository.dart';
+import 'package:aprslocus/domain/repositories/station_stats_repository.dart';
+import 'package:aprslocus/domain/repositories/system_ui_repository.dart';
+import 'package:aprslocus/domain/repositories/ui_intent_repository.dart';
 import 'package:aprslocus/ui/scenes/devices/device_overview_view_model.dart';
+import 'package:aprslocus/app/identity_repository.dart';
+import 'package:aprslocus/app/system_ui_repository.dart';
+import 'package:aprslocus/app/ui_intent_repository.dart';
 import 'package:aprslocus/state.dart';
 import 'package:provider/provider.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
@@ -607,13 +619,35 @@ void main() {
       expect(state.useK10ForMessages(), isTrue);
       expect(state.connected, isFalse);
 
-      await tester.pumpWidget(ListenableProvider<GuideRepository>.value(
-        value: state.guideRepository,
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ListenableProvider<GuideRepository>.value(value: state.guideRepository),
+          ListenableProvider<MessageRepository>.value(value: state),
+          ListenableProvider<GroupRepository>.value(value: state),
+          ListenableProvider<StationStatsRepository>.value(value: state),
+          ListenableProvider<StationDetailRepository>.value(value: state),
+          Provider<IdentityRepository>.value(
+            value: AppIdentityRepository(state),
+          ),
+          ListenableProvider<LocationRepository>.value(
+            value: state.locationRepository,
+          ),
+          ListenableProvider<BeaconRepository>.value(value: state),
+          ListenableProvider<K10UsageRepository>.value(value: state),
+          ListenableProvider<K10TxRepository>.value(value: state),
+          ListenableProvider<OnAirRepository>.value(value: state),
+          Provider<UiIntentRepository>.value(
+            value: AppUiIntentRepository(state),
+          ),
+          Provider<SystemUiRepository>.value(
+            value: AppSystemUiRepository(state),
+          ),
+        ],
         child: MaterialApp(
           localizationsDelegates: S.localizationsDelegates,
           supportedLocales: S.supportedLocales,
           locale: const Locale('en'),
-          home: Scaffold(body: MessagesPage(state: state)),
+          home: const Scaffold(body: MessagesPage()),
         ),
       ));
       await tester.pumpAndSettle();

@@ -7,6 +7,9 @@ class AppSystemUiRepository implements SystemUiRepository {
   final AppState _state;
 
   @override
+  String get locale => _state.locale;
+
+  @override
   Future<void> unlockLandscape() => _state.unlockLandscape();
 
   @override

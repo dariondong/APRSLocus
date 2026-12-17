@@ -1,24 +1,64 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../theme/theme.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../domain/repositories/message_repository.dart';
+import '../../../domain/repositories/station_detail_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/system_ui_repository.dart';
 import '../../../model/station.dart';
 import '../../../model/aprs_message.dart';
 import '../../../model/chat_group.dart';
-import '../../../state.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../utils/coord.dart';
 import '../map/tile_map.dart';
 import '../../widgets/app_surface.dart';
 import '../../presentation/station_presentation.dart';
+import 'tracker_view_model.dart';
 
-class TrackerPage extends StatefulWidget {
-  final AppState state;
+class TrackerPage extends StatelessWidget {
   final ChatGroup group;
-  const TrackerPage({super.key, required this.state, required this.group});
+  final TrackerViewModel? viewModel;
+  const TrackerPage({super.key, required this.group, this.viewModel});
+
   @override
-  State<TrackerPage> createState() => _TrackerPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<TrackerViewModel>.value(
+        value: vm,
+        child: _TrackerView(group: group),
+      );
+    }
+    return ChangeNotifierProvider<TrackerViewModel>(
+      create: (ctx) => TrackerViewModel(
+        messages: ctx.read<MessageRepository>(),
+        identity: ctx.read<IdentityRepository>(),
+        location: ctx.read<LocationRepository>(),
+        detail: ctx.read<StationDetailRepository>(),
+        stats: ctx.read<StationStatsRepository>(),
+        mapSettings: ctx.read<MapSettingsRepository>(),
+        link: ctx.read<LinkSourceRepository>(),
+        systemUi: ctx.read<SystemUiRepository>(),
+      ),
+      child: _TrackerView(group: group),
+    );
+  }
+}
+
+class _TrackerView extends StatefulWidget {
+  const _TrackerView({super.key, required this.group});
+
+  final ChatGroup group;
+
+  @override
+  State<_TrackerView> createState() => _TrackerViewState();
 }
 
 class _Tm {
@@ -28,8 +68,9 @@ class _Tm {
   const _Tm(this.call, this.st, {this.isMe = false});
 }
 
-class _TrackerPageState extends State<TrackerPage>
+class _TrackerViewState extends State<_TrackerView>
     with SingleTickerProviderStateMixin {
+  late final TrackerViewModel _vm;
   double _zoom = 8.0;
   Offset _pan = Offset.zero;
   Size _size = Size.zero;
@@ -45,7 +86,7 @@ class _TrackerPageState extends State<TrackerPage>
 
   MapType get _mapType {
     for (final m in MapType.values) {
-      if (m.name == widget.state.mapType) return m;
+      if (m.name == _vm.state.mapType) return m;
     }
     return MapType.gaode;
   }
@@ -63,6 +104,7 @@ class _TrackerPageState extends State<TrackerPage>
   @override
   void initState() {
     super.initState();
+    _vm = context.read<TrackerViewModel>();
     _panCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 450),
@@ -70,14 +112,14 @@ class _TrackerPageState extends State<TrackerPage>
         final t = Curves.easeOutCubic.transform(_panCtrl.value);
         setState(() => _pan = Offset.lerp(_panFrom, _panTo, t)!);
       });
-    widget.state.unlockLandscape();
+    _vm.unlockLandscape();
   }
 
   @override
   void dispose() {
     _panCtrl.dispose();
     _sheetFocus.dispose();
-    widget.state.restoreOrientation();
+    _vm.restoreOrientation();
     super.dispose();
   }
 
@@ -212,16 +254,16 @@ class _TrackerPageState extends State<TrackerPage>
   List<_Tm> _members() {
     final calls = <String>{
       ...widget.group.confirmedMembers.map((c) => c.toUpperCase()),
-      widget.state.myFullCall.toUpperCase(),
+      _vm.state.myFullCall.toUpperCase(),
     };
     final out = <_Tm>[];
     for (final u in calls) {
-      final isMe = u == widget.state.myFullCall.toUpperCase();
+      final isMe = u == _vm.state.myFullCall.toUpperCase();
       Station? st;
       if (isMe) {
-        st = widget.state.myHasFix ? widget.state.myStation : null;
+        st = _vm.state.myHasFix ? _vm.state.myStation : null;
       } else {
-        for (final s in widget.state.stations) {
+        for (final s in _vm.state.stations) {
           if (s.call.toUpperCase() == u) {
             st = s;
             break;
@@ -272,31 +314,25 @@ class _TrackerPageState extends State<TrackerPage>
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.state,
-      builder: (context, _) {
-        final members = _members();
-        final follow = _followCall == null ? null : _memberByCall(_followCall!);
-        if (follow?.st != null) {
-          _followTick(follow!.st!.lat, follow.st!.lng);
-        } else {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _autoKeepFit();
-          });
-        }
-        return Scaffold(
-          backgroundColor: C.mapBg,
-          body: LayoutBuilder(
-            builder: (context, c) {
-              _size = Size(c.maxWidth, c.maxHeight);
-              final landscape = c.maxWidth >= c.maxHeight * 1.1;
-              return landscape
-                  ? _landscape(members)
-                  : _portrait(members);
-            },
-          ),
-        );
-      },
+    context.watch<TrackerViewModel>();
+    final members = _members();
+    final follow = _followCall == null ? null : _memberByCall(_followCall!);
+    if (follow?.st != null) {
+      _followTick(follow!.st!.lat, follow.st!.lng);
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _autoKeepFit();
+      });
+    }
+    return Scaffold(
+      backgroundColor: C.mapBg,
+      body: LayoutBuilder(
+        builder: (context, c) {
+          _size = Size(c.maxWidth, c.maxHeight);
+          final landscape = c.maxWidth >= c.maxHeight * 1.1;
+          return landscape ? _landscape(members) : _portrait(members);
+        },
+      ),
     );
   }
 
@@ -357,11 +393,11 @@ class _TrackerPageState extends State<TrackerPage>
                 size: _mapSize,
                 painter: _TrackerOverlayPainter(
                   members: members.where((m) => m.st != null).map((m) => m.st!).toList(),
-                  myCall: widget.state.myFullCall,
+                  myCall: _vm.state.myFullCall,
                   followCall: _followCall,
-                  myHasFix: widget.state.myHasFix,
-                  myLat: widget.state.myLat,
-                  myLng: widget.state.myLng,
+                  myHasFix: _vm.state.myHasFix,
+                  myLat: _vm.state.myLat,
+                  myLng: _vm.state.myLng,
                   toScreen: _toScreen,
                 ),
               ),
@@ -622,8 +658,8 @@ class _TrackerPageState extends State<TrackerPage>
     final offline = !hasPos || s!.effectiveStatus == St.offline;
     final moving = hasPos && s!.effectiveStatus == St.moving;
     final color = offline ? C.grey : s!.color;
-    final dist = hasPos && widget.state.myHasFix
-        ? s!.distKm(widget.state.myLat!, widget.state.myLng!)
+    final dist = hasPos && _vm.state.myHasFix
+        ? s!.distKm(_vm.state.myLat!, _vm.state.myLng!)
         : null;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -816,7 +852,7 @@ class _TrackerPageState extends State<TrackerPage>
   ) async {
     final text = ctrl.text.trim();
     if (text.isEmpty) return;
-    if (!widget.state.connected) {
+    if (!_vm.state.connected) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(S.of(context).chatNeedConnect),
@@ -827,13 +863,13 @@ class _TrackerPageState extends State<TrackerPage>
       return;
     }
     if (isGroup) {
-      widget.state.sendGroupMessage(
+      _vm.sendGroupMessage(
         widget.group.groupCall,
         text,
         groupId: widget.group.id,
       );
     } else {
-      widget.state.sendMessage(target!, text);
+      _vm.sendMessage(target!, text);
     }
     ctrl.clear();
     refresh();
@@ -856,7 +892,7 @@ class _TrackerPageState extends State<TrackerPage>
               final title = isGroup
                   ? S.of(bctx).groupChatTitle(widget.group.name)
                   : S.of(bctx).chatWithTitle(target!);
-              final hist = widget.state.messages
+              final hist = _vm.state.messages
                   .where((m) {
                     if (isGroup) return m.groupId == widget.group.id;
                     return m.from == target || m.to == target;
@@ -903,7 +939,7 @@ class _TrackerPageState extends State<TrackerPage>
                           itemCount: hist.length,
                           itemBuilder: (_, i) {
                             final m = hist[i];
-                            final mine = m.from == widget.state.myFullCall;
+                            final mine = m.from == _vm.state.myFullCall;
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 2),
                               child: Align(
@@ -998,7 +1034,7 @@ class _TrackerPageState extends State<TrackerPage>
 
   List<AprsMsg> _recentGroupMsgs() {
     final out = <AprsMsg>[];
-    for (final m in widget.state.messages) {
+    for (final m in _vm.state.messages) {
       final isGroupMsg = m.groupId == widget.group.id;
       final fromMember =
           widget.group.confirmedMembers.contains(m.from.toUpperCase());
@@ -1016,7 +1052,7 @@ class _TrackerPageState extends State<TrackerPage>
     final recent = _recentGroupMsgs();
     if (recent.isEmpty) return const SizedBox.shrink();
     final m = recent.first;
-    final mine = m.from == widget.state.myFullCall;
+    final mine = m.from == _vm.state.myFullCall;
     final fromName = mine ? S.of(context).meLabel : m.from;
     final isGroupMsg = m.groupId == widget.group.id;
     final target = isGroupMsg ? null : m.from;
@@ -1105,15 +1141,15 @@ class _TrackerPageState extends State<TrackerPage>
             tooltip: S.of(context).locateMe,
             color: C.blue,
             onTap: () {
-              if (widget.state.myHasFix &&
-                  widget.state.myLat != null &&
-                  widget.state.myLng != null) {
+              if (_vm.state.myHasFix &&
+                  _vm.state.myLat != null &&
+                  _vm.state.myLng != null) {
                 _exitKeepFit();
                 setState(() {
-                  _followCall = widget.state.myFullCall;
+                  _followCall = _vm.state.myFullCall;
                   _smoothCenterOn(
-                    widget.state.myLat!,
-                    widget.state.myLng!,
+                    _vm.state.myLat!,
+                    _vm.state.myLng!,
                     instant: true,
                   );
                 });

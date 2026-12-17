@@ -87,6 +87,9 @@ class FakeStationStatsRepository extends ChangeNotifier
     stationSort = v;
     notifyListeners();
   }
+
+  @override
+  bool addManualStation(String call) => true;
 }
 
 void main() {

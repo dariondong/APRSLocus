@@ -33,7 +33,7 @@ class _LiteShellState extends State<LiteShell> {
       index: _tab,
       children: [
         StationsPage(),
-        MessagesPage(state: st, isActive: _tab == 1),
+        MessagesPage(isActive: _tab == 1),
         PacketsPage(),
         SettingsPage(state: st, isActive: _tab == 3),
       ],

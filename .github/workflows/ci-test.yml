@@ -976,6 +976,12 @@ jobs:
       - name: Test Windows serial helpers
         run: flutter test test/serial_win32_test.dart
 
+      - name: Test messages view model
+        run: flutter test test/messages_view_model_test.dart
+
+      - name: Test tracker view model
+        run: flutter test test/tracker_view_model_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

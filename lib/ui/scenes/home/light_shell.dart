@@ -41,7 +41,7 @@ class _LightShellState extends State<LightShell> {
           bottomInset: 0,
         ),
         StationsPage(),
-        MessagesPage(state: st, isActive: _tab == 2),
+        MessagesPage(isActive: _tab == 2),
         PacketsPage(),
         SettingsPage(state: st, isActive: _tab == 4),
       ],

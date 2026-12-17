@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/theme.dart';
@@ -15,7 +16,20 @@ import '../../../model/aprs_message.dart';
 import '../../../model/chat_group.dart';
 
 import '../../../app/routing/back_router.dart';
-import '../../../state.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/repositories/beacon_repository.dart';
+import '../../../domain/repositories/group_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/k10_tx_repository.dart';
+import '../../../domain/repositories/k10_usage_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/message_repository.dart';
+import '../../../domain/repositories/on_air_repository.dart';
+import '../../../domain/repositories/station_detail_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/system_ui_repository.dart';
+import '../../../domain/repositories/ui_intent_repository.dart';
+import 'messages_view_model.dart';
 import 'chat_dates.dart';
 import 'chat_translate_ui.dart';
 
@@ -34,15 +48,50 @@ import '../../../model/onair.dart';
 import '../../../model/translate.dart';
 import '../../../data/sources/translate_service.dart';
 
-class MessagesPage extends StatefulWidget {
-  final AppState state;
+class MessagesPage extends StatelessWidget {
   final bool isActive;
-  const MessagesPage({super.key, required this.state, this.isActive = true});
+  final MessagesViewModel? viewModel;
+  const MessagesPage({super.key, this.isActive = true, this.viewModel});
+
   @override
-  State<MessagesPage> createState() => _MessagesPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<MessagesViewModel>.value(
+        value: vm,
+        child: _MessagesPageView(isActive: isActive),
+      );
+    }
+    return ChangeNotifierProvider<MessagesViewModel>(
+      create: (ctx) => MessagesViewModel(
+        messages: ctx.read<MessageRepository>(),
+        groups: ctx.read<GroupRepository>(),
+        stations: ctx.read<StationStatsRepository>(),
+        detail: ctx.read<StationDetailRepository>(),
+        identity: ctx.read<IdentityRepository>(),
+        location: ctx.read<LocationRepository>(),
+        beacon: ctx.read<BeaconRepository>(),
+        k10Usage: ctx.read<K10UsageRepository>(),
+        k10Tx: ctx.read<K10TxRepository>(),
+        onAir: ctx.read<OnAirRepository>(),
+        intent: ctx.read<UiIntentRepository>(),
+        systemUi: ctx.read<SystemUiRepository>(),
+      ),
+      child: _MessagesPageView(isActive: isActive),
+    );
+  }
 }
 
-class _MessagesPageState extends State<MessagesPage> {
+class _MessagesPageView extends StatefulWidget {
+  final bool isActive;
+  const _MessagesPageView({super.key, required this.isActive});
+  @override
+  State<_MessagesPageView> createState() => _MessagesPageState();
+}
+
+class _MessagesPageState extends State<_MessagesPageView> {
+  MessagesViewModel get _vm => context.read<MessagesViewModel>();
+
   String? _watchedKey;
 
   ConvTransState get _trans {
@@ -69,10 +118,10 @@ class _MessagesPageState extends State<MessagesPage> {
 
   void _syncActiveConversation() {
     if (!widget.isActive || _showList) {
-      widget.state.setActiveConversation();
+      _vm.setActiveConversation();
       return;
     }
-    widget.state.setActiveConversation(
+    _vm.setActiveConversation(
       groupId: _selectedGroupId,
       call: _selected.isEmpty ? null : _selected,
     );
@@ -110,9 +159,6 @@ class _MessagesPageState extends State<MessagesPage> {
   final _scrollGroup = ScrollController();
   final _scrollChat = ScrollController();
   final _manualAddCtrl = TextEditingController();
-
-  String _partnersKey = '';
-  List<String> _partnersCache = const [];
 
   bool _manageMode = false;
   final Set<String> _selCalls = {};
@@ -176,20 +222,7 @@ class _MessagesPageState extends State<MessagesPage> {
     super.dispose();
   }
 
-  List<String> _partners(AppState st) {
-    final key =
-        '${st.messages.length}|${st.messages.isEmpty ? 0 : st.messages.first.time.millisecondsSinceEpoch}|${st.stationsVersion}|${st.chatGroups.length}';
-    if (key == _partnersKey) return _partnersCache;
-    _partnersKey = key;
-    _partnersCache = AppState.partnersOf(
-      st.messages,
-      st.chatGroups,
-      st.stations,
-    );
-    return _partnersCache;
-  }
-
-  List<AprsMsg> _chatWith(AppState st, String call) => st.messages.where((m) {
+  List<AprsMsg> _chatWith(MessagesState st, String call) => st.messages.where((m) {
     if (m.groupId != null) return false;
     final isGroupCall = st.chatGroups.any(
       (g) =>
@@ -200,14 +233,14 @@ class _MessagesPageState extends State<MessagesPage> {
     return m.from == call || m.to == call;
   }).toList();
 
-  bool _isFav(AppState st, String call) {
+  bool _isFav(MessagesState st, String call) {
     for (final s in st.stations) {
       if (s.call == call) return s.favorite;
     }
     return false;
   }
 
-  void _openStation(AppState st, String call) {
+  void _openStation(MessagesState st, String call) {
     final up = call.toUpperCase();
     Station? found;
     for (final x in st.stations) {
@@ -235,14 +268,14 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  String _partnerGrid(AppState st, String call) {
+  String _partnerGrid(MessagesState st, String call) {
     for (final s in st.stations) {
       if (s.call == call) return s.grid;
     }
     return 'APRS';
   }
 
-  List<(AprsMsg, String)> _groupMessages(AppState st, {ChatGroup? group}) {
+  List<(AprsMsg, String)> _groupMessages(MessagesState st, {ChatGroup? group}) {
     final result = <(AprsMsg, String)>[];
     final members = group?.confirmedMembers ?? _groupRecipients;
     for (final m in st.messages) {
@@ -264,11 +297,11 @@ class _MessagesPageState extends State<MessagesPage> {
     return result;
   }
 
-  int _groupUnreadCount(AppState st, ChatGroup group) =>
-      st.groupUnreadCount(group.id);
+  int _groupUnreadCount(ChatGroup group) =>
+      _vm.groupUnreadCount(group.id);
 
   (String sender, String text, DateTime time)? _groupLastMsg(
-    AppState st,
+    MessagesState st,
     ChatGroup group,
   ) {
     for (final m in st.messages) {
@@ -282,16 +315,14 @@ class _MessagesPageState extends State<MessagesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<MessagesViewModel>();
     _syncActiveConversation();
-    return ListenableBuilder(
-      listenable: widget.state,
-      builder: (context, _) {
-        final st = widget.state;
-        final partners = _partners(st);
-        if (_selected.isEmpty && partners.isNotEmpty)
-          _selected = partners.first;
+    final st = vm.state;
+    final partners = vm.partners();
+    if (_selected.isEmpty && partners.isNotEmpty)
+      _selected = partners.first;
 
-        return GestureDetector(
+    return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _inputFocus.unfocus(),
           child: Column(
@@ -312,7 +343,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     if (!_askedSheetExpand) {
                       _askedSheetExpand = true;
                       WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted) widget.state.requestSheetExpand();
+                        if (mounted) _vm.requestSheetExpand();
                       });
                     }
                   } else {
@@ -379,8 +410,6 @@ class _MessagesPageState extends State<MessagesPage> {
           ],
           ),
         );
-      },
-    );
   }
 
   void _maybeAutoTranslate(AprsMsg m) {
@@ -462,7 +491,7 @@ class _MessagesPageState extends State<MessagesPage> {
       title: title,
       icon: Icons.chat_bubble_rounded,
       color: C.cyan,
-      myUiLocale: widget.state.locale,
+      myUiLocale: _vm.locale,
       allowOutgoing: _selectedGroupId == null,
       onChanged: () {
         if (mounted) setState(() {});
@@ -471,7 +500,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _translateBtnSmall(AppState st) {
+  Widget _translateBtnSmall(MessagesState st) {
     final ready = TransDirection.canTranslateOutgoing(_pref);
     final active = _outPreview != null;
     return GestureDetector(
@@ -498,7 +527,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _moreButton(AppState st, {required bool canLocate}) {
+  Widget _moreButton(MessagesState st, {required bool canLocate}) {
     return GestureDetector(
       onTap: () => _showMoreSheet(st, canLocate: canLocate),
       child: Tooltip(
@@ -540,7 +569,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showChatCreateSheet(AppState st) {
+  void _showChatCreateSheet(MessagesState st) {
     final s = S.of(context);
     showModalBottomSheet<void>(
       context: context,
@@ -619,7 +648,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showMoreSheet(AppState st, {required bool canLocate}) {
+  void _showMoreSheet(MessagesState st, {required bool canLocate}) {
     final s = S.of(context);
     showModalBottomSheet<void>(
       context: context,
@@ -689,10 +718,10 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Future<void> _showQsyInviteSheet(AppState st) async {
+  Future<void> _showQsyInviteSheet(MessagesState st) async {
     final s = S.of(context);
     final ctrl = TextEditingController(
-      text: st.onAirFreq.isNotEmpty ? st.onAirFreq : '',
+      text: _vm.state.onAirFreq.isNotEmpty ? _vm.state.onAirFreq : '',
     );
     var suffix = '?';
     String? error;
@@ -835,12 +864,14 @@ class _MessagesPageState extends State<MessagesPage> {
     );
     ctrl.dispose();
     if (text == null || text.isEmpty || !mounted) return;
-    if (!st.msgLinkUp) {
+    if (!_vm.state.msgLinkUp) {
       _toast(S.of(context).onAirQsoNoLink);
       return;
     }
-    if (!_submitPrivateMessage(st, _selected, text)) return;
-    _toast(st.dataSourceMsg == AppState.srcK10 ? s.k10SmsQueued : s.onAirQsoSent);
+    if (!_submitPrivateMessage(_vm.state, _selected, text)) return;
+    _toast(_vm.state.dataSourceMsg == DeviceSources.k10
+        ? s.k10SmsQueued
+        : s.onAirQsoSent);
   }
 
   void _showPointSheet(double lat, double lng, String label) {
@@ -885,7 +916,7 @@ class _MessagesPageState extends State<MessagesPage> {
                           Text(label.isEmpty ? s.msgLocation : label,
                               style: ts(13, w: FontWeight.w700)),
                           Text(
-                            fmtLatLng(lat, lng, widget.state.coordFmt),
+                            fmtLatLng(lat, lng, _vm.state.coordFmt),
                             style: mono(10, c: C.slate),
                           ),
                         ],
@@ -903,7 +934,7 @@ class _MessagesPageState extends State<MessagesPage> {
                         C.blue,
                         () {
                           Navigator.pop(ctx);
-                          widget.state.focusOnMap(
+                          _vm.focusOnMap(
                             Station(
                               call: label.isEmpty ? s.msgLocation : label,
                               symbol: '>',
@@ -989,9 +1020,9 @@ class _MessagesPageState extends State<MessagesPage> {
     _snack(S.of(context).navigationUnavailable, C.red);
   }
 
-  Future<void> _pickLocationAndSend(AppState st) async {
+  Future<void> _pickLocationAndSend(MessagesState st) async {
     if (_selected.isEmpty) return;
-    if (!st.connected) {
+    if (!_vm.state.connected) {
       _snack(S.of(context).chatNeedConnect, C.red);
       return;
     }
@@ -1002,7 +1033,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
     if (r == null || !mounted) return;
     final (ll, station) = r;
-    if (!st.sendLocation(_selected, ll.$1, ll.$2, asStation: station)) {
+    if (!_vm.sendLocation(_selected, ll.$1, ll.$2, asStation: station)) {
       _snack(S.of(context).needFixToSendLocation, C.red);
       return;
     }
@@ -1018,7 +1049,7 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
 
-  Future<void> _translateInput(AppState st) async {
+  Future<void> _translateInput(MessagesState st) async {
     final s = S.of(context);
     final text = _input.text.trim();
     if (text.isEmpty) return;
@@ -1051,7 +1082,7 @@ class _MessagesPageState extends State<MessagesPage> {
         _outPreviewLang = pref.peerLang;
         _outPreviewSrc = text;
       });
-      final limit = st.msgLenLimit;
+      final limit = _vm.state.msgLenLimit;
       if (TransDirection.exceedsLimit(r.text, limit)) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1075,12 +1106,12 @@ class _MessagesPageState extends State<MessagesPage> {
     }
   }
 
-  Widget _outPreviewBar(AppState st) {
+  Widget _outPreviewBar(MessagesState st) {
     final t = _outPreview;
     if (t == null) return const SizedBox.shrink();
     final s = S.of(context);
     final limit = st.msgLenLimit;
-    final k10 = st.dataSourceMsg == AppState.srcK10;
+    final k10 = st.dataSourceMsg == DeviceSources.k10;
     final tooLong = k10 ? utf8.encode(t).length > st.k10MessageByteLimit
         : TransDirection.exceedsLimit(t, limit);
     return Container(
@@ -1125,14 +1156,14 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _inputBar(AppState st) {
+  Widget _inputBar(MessagesState st) {
     final inGroupChat = _selectedGroupId != null;
     final group = inGroupChat
         ? st.chatGroups.where((g) => g.id == _selectedGroupId).firstOrNull
         : null;
     final canLocate = !inGroupChat && _selected.isNotEmpty;
     final limit = st.msgLenLimit;
-    final k10 = st.dataSourceMsg == AppState.srcK10;
+    final k10 = st.dataSourceMsg == DeviceSources.k10;
     final hintText = inGroupChat
         ? S.of(context).sendToGroupHint(group?.name ?? S.of(context).groupChat)
         : k10
@@ -1260,7 +1291,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  List<String> _sendAsOptions(AppState st) {
+  List<String> _sendAsOptions(MessagesState st) {
     final me = st.myFullCall.toUpperCase();
     final base = me.split('-').first;
     final names = <String>[me];
@@ -1277,7 +1308,7 @@ class _MessagesPageState extends State<MessagesPage> {
     return names;
   }
 
-  Widget _sendAsBar(AppState st) {
+  Widget _sendAsBar(MessagesState st) {
     if (_selectedGroupId != null || _selected.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -1294,7 +1325,7 @@ class _MessagesPageState extends State<MessagesPage> {
         const SizedBox(width: 8),
         for (final c in opts) ...[
           GestureDetector(
-            onTap: () => st.setMsgSendAs(c.toUpperCase() == st.myFullCall.toUpperCase() ? null : c),
+            onTap: () => _vm.setMsgSendAs(c.toUpperCase() == st.myFullCall.toUpperCase() ? null : c),
             child: Container(
               margin: const EdgeInsets.only(right: 6),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1320,7 +1351,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _listPane(AppState st, List<String> partners) {
+  Widget _listPane(MessagesState st, List<String> partners) {
     final q = _searchCtrl.text.trim().toLowerCase();
     final groups = q.isEmpty
         ? st.chatGroups
@@ -1471,7 +1502,7 @@ class _MessagesPageState extends State<MessagesPage> {
     });
   }
 
-  void _toggleSelectAll(AppState st, List<String> partners) {
+  void _toggleSelectAll(MessagesState st, List<String> partners) {
     setState(() {
       final total = st.chatGroups.length + partners.length;
       if (total > 0 && _selCount >= total) {
@@ -1540,7 +1571,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _recvButton(BuildContext context, AppState st) {
+  Widget _recvButton(BuildContext context, MessagesState st) {
     return Tooltip(
       message: S.of(context).msgRecvTitle,
       child: GestureDetector(
@@ -1559,7 +1590,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showRecvSheet(AppState st) {
+  void _showRecvSheet(MessagesState st) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1592,9 +1623,9 @@ class _MessagesPageState extends State<MessagesPage> {
                         ),
                         const SizedBox(width: 8),
                         Switch(
-                          value: st.acceptOtherSsidMsgs,
+                          value: _vm.state.acceptOtherSsidMsgs,
                           onChanged: (v) {
-                            st.setAcceptOtherSsidMsgs(v);
+                            _vm.setAcceptOtherSsidMsgs(v);
                             setSheet(() {});
                           },
                         ),
@@ -1611,16 +1642,17 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _sendBeaconButton(BuildContext context, AppState st,
+  Widget _sendBeaconButton(BuildContext context, MessagesState st,
       {required bool compact}) {
     final label = S.of(context).sendPositionBeacon;
     void send() {
-      st.sendBeacon();
+      _vm.sendBeacon();
+      final cur = _vm.state;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(st.myPositionReportable
+          content: Text(cur.myPositionReportable
               ? S.of(context).positionBeaconDetail(
-                  st.myGrid, st.beaconAttachedDetail)
+                  cur.myGrid, cur.beaconAttachedDetail)
               : S.of(context).beaconWaitingFix),
           behavior: SnackBarBehavior.floating,
         ),
@@ -1671,7 +1703,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _listHead(AppState st, List<String> partners) {
+  Widget _listHead(MessagesState st, List<String> partners) {
     final hasConvs = st.chatGroups.isNotEmpty || partners.isNotEmpty;
     return Row(
       children: [
@@ -1712,7 +1744,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _manageHead(AppState st, List<String> partners) {
+  Widget _manageHead(MessagesState st, List<String> partners) {
     final total = st.chatGroups.length + partners.length;
     final all = total > 0 && _selCount >= total;
     final s = S.of(context);
@@ -1793,7 +1825,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Future<void> _deleteSelectedConversations(AppState st) async {
+  Future<void> _deleteSelectedConversations(MessagesState st) async {
     final n = _selCount;
     if (n == 0) return;
     if (n == 1) {
@@ -1841,7 +1873,7 @@ class _MessagesPageState extends State<MessagesPage> {
     if (ok != true) return;
     final calls = Set<String>.from(_selCalls);
     final groups = Set<String>.from(_selGroups);
-    st.deleteConversations(calls, groups);
+    _vm.deleteConversations(calls, groups);
     if (!mounted) return;
     setState(() {
       _manageMode = false;
@@ -1866,8 +1898,8 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _groupListItem(AppState st, ChatGroup g) {
-    final unread = _groupUnreadCount(st, g);
+  Widget _groupListItem(MessagesState st, ChatGroup g) {
+    final unread = _groupUnreadCount(g);
     final last = _groupLastMsg(st, g);
     final sel = _selectedGroupId == g.id;
     final checked = _selGroups.contains(g.id);
@@ -1879,7 +1911,7 @@ class _MessagesPageState extends State<MessagesPage> {
           });
           return;
         }
-        st.markGroupRead(g.id);
+        _vm.markGroupRead(g.id);
         setState(() {
           _selectedGroupId = g.id;
           _selected = '';
@@ -2018,10 +2050,10 @@ class _MessagesPageState extends State<MessagesPage> {
     return m.text;
   }
 
-  Widget _chatListItem(AppState st, String p) {
+  Widget _chatListItem(MessagesState st, String p) {
     final msgs = _chatWith(st, p);
     final last = msgs.isNotEmpty ? msgs.first : null;
-    final unread = st.conversationUnread(p);
+    final unread = _vm.conversationUnread(p);
     final sel = _selected == p && _selectedGroupId == null;
     final checked = _selCalls.contains(p);
     return GestureDetector(
@@ -2032,8 +2064,8 @@ class _MessagesPageState extends State<MessagesPage> {
           });
           return;
         }
-        widget.state.markConversationRead(p);
-        widget.state.setMsgSendAs(null);
+        _vm.markConversationRead(p);
+        _vm.setMsgSendAs(null);
         setState(() {
           _selected = p;
           _selectedGroupId = null;
@@ -2125,7 +2157,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _chatPane(AppState st) {
+  Widget _chatPane(MessagesState st) {
     if (_selectedGroupId != null) {
       final group = st.chatGroups
           .where((g) => g.id == _selectedGroupId)
@@ -2140,7 +2172,7 @@ class _MessagesPageState extends State<MessagesPage> {
       if (_selectedGroupId == group.id) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _selectedGroupId == group.id) {
-            st.markGroupRead(group.id);
+            _vm.markGroupRead(group.id);
           }
         });
       }
@@ -2290,7 +2322,7 @@ class _MessagesPageState extends State<MessagesPage> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) =>
-                                  TrackerPage(state: st, group: group),
+                                  TrackerPage(group: group),
                                 ),
                               );
                             },
@@ -2446,7 +2478,7 @@ class _MessagesPageState extends State<MessagesPage> {
                           context,
                           MaterialPageRoute(
                             builder: (_) =>
-                            TrackerPage(state: st, group: group),
+                            TrackerPage(group: group),
                           ),
                         );
                       },
@@ -2519,7 +2551,7 @@ class _MessagesPageState extends State<MessagesPage> {
     if (_selected.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _selectedGroupId == null && _selected.isNotEmpty) {
-          widget.state.markConversationRead(_selected);
+          _vm.markConversationRead(_selected);
         }
       });
     }
@@ -2607,7 +2639,7 @@ class _MessagesPageState extends State<MessagesPage> {
                             ? S.of(context).unfavorite
                             : S.of(context).favorite,
                         child: GestureDetector(
-                          onTap: () => st.toggleFavorite(_selected),
+                          onTap: () => _vm.toggleFavorite(_selected),
                           child: Icon(
                             _isFav(st, _selected)
                                 ? Icons.star_rounded
@@ -2665,7 +2697,7 @@ class _MessagesPageState extends State<MessagesPage> {
       child: GestureDetector(
         onTap: () {
           if (isStation) {
-            _openStation(widget.state, call!);
+            _openStation(_vm.state, call!);
           } else {
             _showPointSheet(m.lat!, m.lng!, m.text);
           }
@@ -2714,7 +2746,7 @@ class _MessagesPageState extends State<MessagesPage> {
                         style: ts(12, w: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(
-                      fmtLatLng(m.lat!, m.lng!, widget.state.coordFmt),
+                      fmtLatLng(m.lat!, m.lng!, _vm.state.coordFmt),
                       style: mono(10, c: C.slate),
                     ),
                     const SizedBox(height: 2),
@@ -2751,14 +2783,14 @@ class _MessagesPageState extends State<MessagesPage> {
     final id = identityHashCode(m);
     Widget body = _bubbleBody(m,
         groupSender: groupSender, onSenderTap: onSenderTap);
-    if (widget.state.msgResendCounting(m)) {
+    if (_vm.msgResendCounting(m)) {
       body = GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _cancelResend(m),
         child: body,
       );
-    } else if (widget.state.msgResendGaveUp(m) ||
-        widget.state.msgResendCancelled(m)) {
+    } else if (_vm.msgResendGaveUp(m) ||
+        _vm.msgResendCancelled(m)) {
       body = GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _retrySend(m),
@@ -2773,11 +2805,11 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   void _cancelResend(AprsMsg m) {
-    widget.state.cancelMsgResend(m);
+    _vm.cancelMsgResend(m);
   }
 
   void _retrySend(AprsMsg m) {
-    if (widget.state.resendMessage(m)) return;
+    if (_vm.resendMessage(m)) return;
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(S.of(context).msgResendNoLink),
@@ -2790,7 +2822,7 @@ class _MessagesPageState extends State<MessagesPage> {
     if (q == null) return const SizedBox.shrink();
     final mine = m.sent;
     final s = S.of(context);
-    final st = widget.state;
+    final st = _vm.state;
     final applied = st.onAirOn && st.onAirFreq == q.freq;
     final hint = switch (q.suffix) {
       '!' => s.qsyNow,
@@ -2849,7 +2881,7 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   void _applyQsy(QsyRequest q, AprsMsg m) {
-    final st = widget.state;
+    final st = _vm.state;
     var mode = 'FM';
     var tone = '';
     var offset = '';
@@ -2863,7 +2895,7 @@ class _MessagesPageState extends State<MessagesPage> {
       }
       break;
     }
-    final ok = st.applyQsy(q.freq, mode: mode, tone: tone, offset: offset);
+    final ok = _vm.applyQsy(q.freq, mode: mode, tone: tone, offset: offset);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -2887,7 +2919,7 @@ class _MessagesPageState extends State<MessagesPage> {
       if (m.type == 'strategy') {
         return Center(
           child: GestureDetector(
-            onTap: () => widget.state.openStrategyMap(m.to),
+            onTap: () => _vm.openStrategyMap(m.to),
             child: Container(
               margin: const EdgeInsets.symmetric(vertical: 6),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -3033,7 +3065,7 @@ class _MessagesPageState extends State<MessagesPage> {
                   m.groupId == null &&
                   m.to.isNotEmpty &&
                   m.to.toUpperCase() !=
-                      widget.state.myFullCall.toUpperCase())
+                      _vm.state.myFullCall.toUpperCase())
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Row(
@@ -3059,9 +3091,9 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   Widget _resendLine(AprsMsg m) {
-    final st = widget.state;
+    final st = _vm.state;
     final s = S.of(context);
-    final task = st.msgResendOf(m.id);
+    final task = _vm.msgResendOf(m.id);
     String? text;
     var c = C.grey;
     if (m.k10Tx != null) {
@@ -3073,10 +3105,10 @@ class _MessagesPageState extends State<MessagesPage> {
         c = C.green;
       }
     } else if (task != null) {
-      final left = st.msgResendInSec(m.id) ?? 0;
+      final left = _vm.msgResendInSec(m.id) ?? 0;
       text = s.msgResendWaiting('$left', '${m.tries}', '${st.msgResendTimes}');
       c = C.orange;
-    } else if (st.msgResendCancelled(m)) {
+    } else if (_vm.msgResendCancelled(m)) {
       text = '${s.msgResendStopped} · ${s.msgResendTapRetry}';
       c = C.grey;
     } else if (m.tries > 0) {
@@ -3135,14 +3167,14 @@ class _MessagesPageState extends State<MessagesPage> {
       return !bad(s - 1) && !bad(e);
     }
 
-    final known = widget.state.stations
+    final known = _vm.state.stations
         .map((s) => s.call.toUpperCase())
         .toSet();
 
     for (final m in callRe.allMatches(text)) {
       if (!boundaryOk(m.start, m.end)) continue;
       final up = m.group(0)!.toUpperCase();
-      if (!AppState.isValidCallsign(up)) continue;
+      if (!_vm.isValidCallsign(up)) continue;
       if (hits.any((h) => h.$4 && m.start < h.$2 && m.end > h.$1)) {
         continue;
       }
@@ -3194,7 +3226,7 @@ class _MessagesPageState extends State<MessagesPage> {
               decorationColor: C.green,
             ),
             recognizer: TapGestureRecognizer()
-              ..onTap = () => _openStation(widget.state, call),
+              ..onTap = () => _openStation(_vm.state, call),
           ),
         );
       }
@@ -3210,7 +3242,7 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   Future<void> _confirmDeleteConversation(
-    AppState st,
+    MessagesState st,
     String call,
     ({String id, String name})? group,
   ) async {
@@ -3242,9 +3274,9 @@ class _MessagesPageState extends State<MessagesPage> {
     if (ok != true) return;
 
     if (isGroup) {
-      st.clearGroupConversation(group.id);
+      _vm.clearGroupConversation(group.id);
     } else {
-      st.deleteConversation(call);
+      _vm.deleteConversation(call);
     }
 
     if (!mounted) return;
@@ -3264,7 +3296,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showAddConversationDialog(AppState st) {
+  void _showAddConversationDialog(MessagesState st) {
     final ctrl = TextEditingController();
     showDialog(
       context: context,
@@ -3273,11 +3305,11 @@ class _MessagesPageState extends State<MessagesPage> {
           final q = ctrl.text.trim().toUpperCase();
           final suggestions = q.isEmpty
               ? <Station>[]
-              : st.stations
+              : _vm.state.stations
                     .where(
                       (s) =>
                           s.call.toUpperCase().contains(q) &&
-                          s.call != st.myFullCall,
+                          s.call != _vm.state.myFullCall,
                     )
                     .take(8)
                     .toList();
@@ -3412,8 +3444,8 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Future<void> _pickFavoriteAndStart(AppState st) async {
-    final favs = st.stations.where((s) => s.favorite).toList()
+  Future<void> _pickFavoriteAndStart(MessagesState st) async {
+    final favs = _vm.state.stations.where((s) => s.favorite).toList()
       ..sort((a, b) => a.call.compareTo(b.call));
     final picked = await showModalBottomSheet<String>(
       context: context,
@@ -3475,11 +3507,11 @@ class _MessagesPageState extends State<MessagesPage> {
     }
   }
 
-  void _startConversation(AppState st, String callRaw,
+  void _startConversation(MessagesState st, String callRaw,
       {bool closeDialog = true}) {
     final call = callRaw.trim().toUpperCase();
-    if (call.isEmpty || call == st.myFullCall.toUpperCase()) return;
-    st.addManualStation(call);
+    if (call.isEmpty || call == _vm.state.myFullCall.toUpperCase()) return;
+    _vm.addManualStation(call);
     if (closeDialog && mounted) Navigator.pop(context);
     setState(() {
       _selectedGroupId = null;
@@ -3488,7 +3520,7 @@ class _MessagesPageState extends State<MessagesPage> {
     });
   }
 
-  void _showBroadcastDialog(AppState st) {
+  void _showBroadcastDialog(MessagesState st) {
     final selected = <String>{};
     final searchCtrl = TextEditingController();
     final msgCtrl = TextEditingController();
@@ -3498,7 +3530,9 @@ class _MessagesPageState extends State<MessagesPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          var list = st.stations.where((s) => s.call != st.myFullCall).toList();
+          var list = _vm.state.stations
+              .where((s) => s.call != _vm.state.myFullCall)
+              .toList();
           if (onlyOnline) {
             list = list.where((s) => s.status != St.offline).toList();
           }
@@ -3812,7 +3846,7 @@ class _MessagesPageState extends State<MessagesPage> {
                       : () {
                           final text = msgCtrl.text.trim();
                           for (final call in selected) {
-                            widget.state.sendMessage(call, text);
+                            _vm.sendMessage(call, text);
                           }
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -3862,7 +3896,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showCreateGroupDialog(AppState st) {
+  void _showCreateGroupDialog(MessagesState st) {
     final nameCtrl = TextEditingController();
     final selected = <String>{};
     bool onlyOnline = true;
@@ -3872,7 +3906,9 @@ class _MessagesPageState extends State<MessagesPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          var list = st.stations.where((s) => s.call != st.myFullCall).toList();
+          var list = _vm.state.stations
+              .where((s) => s.call != _vm.state.myFullCall)
+              .toList();
           if (onlyOnline)
             list = list.where((s) => s.status != St.offline).toList();
           final q = searchCtrl.text.trim().toUpperCase();
@@ -3986,7 +4022,7 @@ class _MessagesPageState extends State<MessagesPage> {
                         ],
                       ),
                     ),
-                    if (st.usingRf) ...[
+                    if (_vm.state.usingRf) ...[
                       SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -4242,12 +4278,12 @@ class _MessagesPageState extends State<MessagesPage> {
                             S.of(context).confirmCreateGroup(selected.length),
                           );
                           if (!ok || !mounted) return;
-                          final g = widget.state.createGroup(
+                          final g = _vm.createGroup(
                             nameCtrl.text.trim(),
                             selected,
                           );
                           for (final m in selected) {
-                            widget.state.sendInvite(g.groupCall, m, g.name);
+                            _vm.sendInvite(g.groupCall, m, g.name);
                           }
                           final inviteCount = selected.length;
                           Navigator.pop(ctx);
@@ -4277,7 +4313,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showEditGroupDialog(AppState st, ChatGroup group) {
+  void _showEditGroupDialog(MessagesState st, ChatGroup group) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -4294,7 +4330,7 @@ class _MessagesPageState extends State<MessagesPage> {
           builder: (ctx, setSheetState) {
             final allMembers = <String>{...group.allMemberCalls};
             allMembers.removeWhere(
-              (m) => m.toUpperCase() == st.myFullCall.toUpperCase(),
+              (m) => m.toUpperCase() == _vm.state.myFullCall.toUpperCase(),
             );
 
             return Column(
@@ -4406,7 +4442,7 @@ class _MessagesPageState extends State<MessagesPage> {
                             final call = allMembers.elementAt(i);
                             final status =
                                 group.memberStatus[call.toUpperCase()];
-                            final isOnline = st.stations.any(
+                            final isOnline = _vm.state.stations.any(
                               (s) =>
                                   s.call.toUpperCase() == call.toUpperCase() &&
                                   s.status == St.online,
@@ -4414,7 +4450,7 @@ class _MessagesPageState extends State<MessagesPage> {
 
                             String statusText;
                             Color statusColor;
-                            final isOnlineStation = st.stations.any(
+                            final isOnlineStation = _vm.state.stations.any(
                               (s) =>
                                   s.call.toUpperCase() == call.toUpperCase() &&
                                   s.status != St.offline,
@@ -4486,7 +4522,7 @@ class _MessagesPageState extends State<MessagesPage> {
                                           call.toUpperCase(),
                                         );
                                       });
-                                      st.saveGroupNow();
+                                      _vm.saveGroupNow();
                                     },
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
@@ -4565,7 +4601,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showDeleteGroupConfirm(AppState st, ChatGroup group) {
+  void _showDeleteGroupConfirm(MessagesState st, ChatGroup group) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -4586,7 +4622,7 @@ class _MessagesPageState extends State<MessagesPage> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: C.red),
             onPressed: () {
-              st.deleteGroup(group.id);
+              _vm.deleteGroup(group.id);
               Navigator.pop(ctx);
               setState(() {
                 _selectedGroupId = null;
@@ -4603,7 +4639,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showGroupMembersSheet(AppState st, ChatGroup group) {
+  void _showGroupMembersSheet(MessagesState st, ChatGroup group) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -4616,12 +4652,14 @@ class _MessagesPageState extends State<MessagesPage> {
           final allMembers = <String>{...group.allMemberCalls};
           final members =
               allMembers
-                  .where((m) => m.toUpperCase() != st.myFullCall.toUpperCase())
+                  .where(
+                    (m) => m.toUpperCase() != _vm.state.myFullCall.toUpperCase(),
+                  )
                   .toList()
                 ..sort();
           final onlineCount = members
               .where(
-                (m) => st.stations.any(
+                (m) => _vm.state.stations.any(
                   (s) =>
                       s.call.toUpperCase() == m.toUpperCase() &&
                       s.status == St.online,
@@ -4677,12 +4715,12 @@ class _MessagesPageState extends State<MessagesPage> {
                     TextButton(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        if (group.isOwner(st.myCall)) {
+                        if (group.isOwner(_vm.state.myCall)) {
                           _showInviteMemberDialog(st, group);
                         }
                       },
                       child: Text(
-                        group.isOwner(st.myCall)
+                        group.isOwner(_vm.state.myCall)
                             ? '+ ${S.of(context).invite}'
                             : S.of(context).done,
                         style: ts(13, c: C.orange, w: FontWeight.w700),
@@ -4710,7 +4748,7 @@ class _MessagesPageState extends State<MessagesPage> {
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           itemBuilder: (_, i) {
                             final call = members[i];
-                            final isOnline = st.stations.any(
+                            final isOnline = _vm.state.stations.any(
                               (s) =>
                                   s.call.toUpperCase() == call.toUpperCase() &&
                                   s.status == St.online,
@@ -4765,7 +4803,7 @@ class _MessagesPageState extends State<MessagesPage> {
                               ),
                               onTap: () {
                                 Navigator.pop(ctx);
-                                _openStation(st, call);
+                                _openStation(_vm.state, call);
                               },
                             );
                           },
@@ -4780,7 +4818,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showLeaveGroupConfirm(AppState st, ChatGroup group) {
+  void _showLeaveGroupConfirm(MessagesState st, ChatGroup group) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -4801,8 +4839,8 @@ class _MessagesPageState extends State<MessagesPage> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: C.red),
             onPressed: () {
-              st.sendLeave(group.owner, group.groupCall);
-              st.deleteGroup(group.id);
+              _vm.sendLeave(group.owner, group.groupCall);
+              _vm.deleteGroup(group.id);
               Navigator.pop(ctx);
               setState(() {
                 _selectedGroupId = null;
@@ -4825,17 +4863,17 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showInviteMemberDialog(AppState st, ChatGroup group) {
+  void _showInviteMemberDialog(MessagesState st, ChatGroup group) {
     final searchCtrl = TextEditingController();
     final manualCtrl = TextEditingController();
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          var list = st.stations
+          var list = _vm.state.stations
               .where(
                 (s) =>
-                    s.call != st.myFullCall &&
+                    s.call != _vm.state.myFullCall &&
                     !group.confirmedMembers.contains(s.call.toUpperCase()) &&
                     !group.memberStatus.containsKey(s.call.toUpperCase()),
               )
@@ -4914,7 +4952,7 @@ class _MessagesPageState extends State<MessagesPage> {
                             S.of(context).confirmInviteMember(call),
                           );
                           if (!ok || !mounted) return;
-                          widget.state.sendInvite(
+                          _vm.sendInvite(
                             group.groupCall,
                             call,
                             group.name,
@@ -4972,7 +5010,7 @@ class _MessagesPageState extends State<MessagesPage> {
                                               .confirmInviteMember(s.call),
                                         );
                                         if (!ok || !mounted) return;
-                                        widget.state.sendInvite(
+                                        _vm.sendInvite(
                                           group.groupCall,
                                           s.call,
                                           group.name,
@@ -5066,7 +5104,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  void _showAddContactDialog(AppState st) {
+  void _showAddContactDialog(MessagesState st) {
     final ctrl = TextEditingController();
     showDialog(
       context: context,
@@ -5075,11 +5113,11 @@ class _MessagesPageState extends State<MessagesPage> {
           final q = ctrl.text.trim().toUpperCase();
           final suggestions = q.isEmpty
               ? <Station>[]
-              : st.stations
+              : _vm.state.stations
                     .where(
                       (s) =>
                           s.call.toUpperCase().contains(q) &&
-                          s.call != st.myFullCall,
+                          s.call != _vm.state.myFullCall,
                     )
                     .take(8)
                     .toList();
@@ -5185,7 +5223,7 @@ class _MessagesPageState extends State<MessagesPage> {
                 onPressed: () {
                   final call = ctrl.text.trim().toUpperCase();
                   if (call.isNotEmpty) {
-                    st.addManualStation(call);
+                    _vm.addManualStation(call);
                     setState(() => _selected = call);
                     Navigator.pop(context);
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -5236,12 +5274,13 @@ class _MessagesPageState extends State<MessagesPage> {
     return ok == true;
   }
 
-  Future<bool> _confirmLength(AppState st, String to, String text) async {
+  Future<bool> _confirmLength(MessagesState st, String to, String text) async {
     final l = S.of(context);
-    if (st.dataSourceMsg == AppState.srcK10) return true;
+    final cur = _vm.state;
+    if (cur.dataSourceMsg == DeviceSources.k10) return true;
     final r = MsgLimit.check(
-      from: st.msgSendCall,
-      path: st.txPathMsg,
+      from: cur.msgSendCall,
+      path: cur.txPathMsg,
       to: to,
       text: text,
     );
@@ -5284,22 +5323,23 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  bool _checkMessageLink(AppState state) {
-    if (state.msgLinkUp) return true;
+  bool _checkMessageLink(MessagesState state) {
+    final cur = _vm.state;
+    if (cur.msgLinkUp) return true;
     final s = S.of(context);
-    _snack(state.dataSourceMsg == AppState.srcK10
+    _snack(cur.dataSourceMsg == DeviceSources.k10
         ? s.k10SmsSetupHint : s.chatNeedConnect, C.red);
     return false;
   }
 
-  bool _submitPrivateMessage(AppState state, String to, String text,
+  bool _submitPrivateMessage(MessagesState state, String to, String text,
       {String? sentAs}) {
     if (!_checkMessageLink(state)) return false;
-    final error = state.sendMessage(to, text, sentAs: sentAs);
+    final error = _vm.sendMessage(to, text, sentAs: sentAs);
     if (error == null) return true;
     final s = S.of(context);
     _snack(switch (error) {
-      'too-long' => state.dataSourceMsg == AppState.srcK10
+      'too-long' => _vm.state.dataSourceMsg == DeviceSources.k10
           ? s.k10SmsBytesHint : s.msgBlockedTooLong,
       'bad-format' => s.k10SmsInvalid,
       'busy' => s.k10AprsWorking,
@@ -5309,7 +5349,7 @@ class _MessagesPageState extends State<MessagesPage> {
     return false;
   }
 
-  Widget _quickTextsBar(AppState st) {
+  Widget _quickTextsBar(MessagesState st) {
     if (_selectedGroupId == null && _selected.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -5369,7 +5409,7 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   Future<void> _sendQuickText(String text) async {
-    final st = widget.state;
+    final st = _vm.state;
     if (!_checkMessageLink(st)) return;
     final route = st.dataSourceMsg;
     final group = _selectedGroupId != null
@@ -5377,7 +5417,7 @@ class _MessagesPageState extends State<MessagesPage> {
         : null;
     if (_selectedGroupId != null && group == null) return;
     if (_selectedGroupId == null && _selected.isEmpty) return;
-    if (group != null && route == AppState.srcK10) {
+    if (group != null && route == DeviceSources.k10) {
       _snack(S.of(context).tncGroupDisabled, C.orange);
       return;
     }
@@ -5385,12 +5425,12 @@ class _MessagesPageState extends State<MessagesPage> {
     if (!await _confirmLength(st, to, text)) return;
     if (!mounted) return;
     if (group == null && _selected != to) return;
-    if (route != st.dataSourceMsg) {
+    if (route != _vm.state.dataSourceMsg) {
       _snack(S.of(context).k10SmsRouteChanged, C.orange);
       return;
     }
     if (group != null) {
-      st.sendGroupMessage(group.groupCall, text, groupId: group.id);
+      _vm.sendGroupMessage(group.groupCall, text, groupId: group.id);
       if (_scrollGroup.hasClients) {
         _scrollGroup.animateTo(0,
             duration: const Duration(milliseconds: 200),
@@ -5407,7 +5447,6 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   Future<void> _editQuickTexts() async {
-    final st = widget.state;
     final ctrl = TextEditingController();
     await showModalBottomSheet<void>(
       context: context,
@@ -5417,7 +5456,7 @@ class _MessagesPageState extends State<MessagesPage> {
         builder: (ctx, setSheet) {
           final s = S.of(ctx);
           void add() {
-            if (st.addQuickText(ctrl.text)) {
+            if (_vm.addQuickText(ctrl.text)) {
               ctrl.clear();
               setSheet(() {});
             }
@@ -5446,7 +5485,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     Expanded(
                       child: TextField(
                         controller: ctrl,
-                        maxLength: AppState.kQuickTextMaxLen,
+                        maxLength: MessagesState.kQuickTextMaxLen,
                         style: ts(13),
                         decoration: InputDecoration(
                           hintText: s.quickTextsAddHint,
@@ -5469,17 +5508,17 @@ class _MessagesPageState extends State<MessagesPage> {
                     ),
                   ]),
                   const SizedBox(height: 10),
-                  if (st.quickTexts.isEmpty)
+                  if (_vm.state.quickTexts.isEmpty)
                     Text(s.quickTextsEmpty, style: ts(12, c: C.grey))
                   else
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final t in List<String>.from(st.quickTexts))
+                        for (final t in List<String>.from(_vm.state.quickTexts))
                           GestureDetector(
                             onTap: () {
-                              st.removeQuickText(t);
+                              _vm.removeQuickText(t);
                               setSheet(() {});
                             },
                             child: Container(
@@ -5522,26 +5561,26 @@ class _MessagesPageState extends State<MessagesPage> {
 
   Future<void> _send() async {
     if (_input.text.isEmpty) return;
-    final st = widget.state;
+    final st = _vm.state;
     if (!_checkMessageLink(st)) return;
     final route = st.dataSourceMsg;
     if (_selectedGroupId != null) {
-      if (route == AppState.srcK10) {
+      if (route == DeviceSources.k10) {
         _snack(S.of(context).tncGroupDisabled, C.orange);
         return;
       }
-      final group = widget.state.chatGroups
+      final group = _vm.state.chatGroups
           .where((g) => g.id == _selectedGroupId)
           .firstOrNull;
       if (group != null) {
         final text = _input.text.trim();
         if (!await _confirmLength(st, group.groupCall, text)) return;
         if (!mounted) return;
-        if (route != st.dataSourceMsg) {
+        if (route != _vm.state.dataSourceMsg) {
           _snack(S.of(context).k10SmsRouteChanged, C.orange);
           return;
         }
-        widget.state.sendGroupMessage(group.groupCall, text, groupId: group.id);
+        _vm.sendGroupMessage(group.groupCall, text, groupId: group.id);
       }
       _input.clear();
       Future.delayed(const Duration(milliseconds: 80), () {
@@ -5586,7 +5625,7 @@ class _MessagesPageState extends State<MessagesPage> {
     if (!await _confirmLength(st, recipient, sentAs ?? typed)) return;
     if (!mounted) return;
     if (_selected != recipient || _input.text.trim() != typed) return;
-    if (route != st.dataSourceMsg) {
+    if (route != _vm.state.dataSourceMsg) {
       _snack(S.of(context).k10SmsRouteChanged, C.orange);
       return;
     }

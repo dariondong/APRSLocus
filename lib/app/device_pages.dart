@@ -42,5 +42,4 @@ Widget buildK10TxCard(BuildContext context) => const K10TxCard();
 
 Widget buildK10InteropCard(BuildContext context) => const K10InteropCard();
 
-Widget buildMessagesPage(BuildContext context) =>
-    MessagesPage(state: context.read<AppState>());
+Widget buildMessagesPage(BuildContext context) => const MessagesPage();

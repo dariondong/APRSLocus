@@ -119,6 +119,8 @@ import 'domain/repositories/rf_relay_repository.dart';
 import 'domain/repositories/igate_repository.dart';
 import 'domain/repositories/strategy_repository.dart';
 import 'domain/repositories/on_air_repository.dart';
+import 'domain/repositories/message_repository.dart';
+import 'domain/repositories/group_repository.dart';
 import 'domain/repositories/system_ui_repository.dart';
 import 'domain/repositories/ui_intent_repository.dart';
 import 'domain/repositories/station_detail_repository.dart';
@@ -309,7 +311,7 @@ class AppState extends ChangeNotifier
         PacketTxRepository, TickerRepository, LinkSourceRepository,
         RigRepository, RfRelayRepository, IgateRepository,
         StrategyRepository, OnAirRepository, SystemUiRepository,
-        UiIntentRepository {
+        UiIntentRepository, MessageRepository, GroupRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';

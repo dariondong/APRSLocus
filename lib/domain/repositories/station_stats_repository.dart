@@ -28,4 +28,5 @@ abstract class StationStatsRepository implements Listenable {
   void setStationFilter(StationFilter f);
   String get stationSort;
   void setStationSort(String v);
+  bool addManualStation(String call);
 }
