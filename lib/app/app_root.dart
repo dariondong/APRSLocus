@@ -446,7 +446,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<AppLifecycleRepository>.value(value: _state),
       ListenableProvider<MapSettingsRepository>.value(value: _state.mapSettings),
       Provider<PositionRepository>.value(value: AppPositionRepository(_state)),
-      ListenableProvider<AppThemeRepository>.value(value: _state),
+      ListenableProvider<AppThemeRepository>.value(value: _state.appThemeRepository),
       Provider<PositionSource>.value(value: AppPositionSource(_state)),
       ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
       ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository),

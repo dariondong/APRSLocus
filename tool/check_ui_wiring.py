@@ -588,7 +588,7 @@ def main() -> int:
     # ThemePage 通过 provider 读取 AppThemeRepository（深色模式、应用与持久化主题）；
     # 漏注册时页面打开即抛 ProviderNotFoundException，主题页直接白屏或崩溃。
     need('lib/app/app_root.dart',
-         'ListenableProvider<AppThemeRepository>.value(value: _state)',
+         'ListenableProvider<AppThemeRepository>.value(value: _state.appThemeRepository)',
          'ThemePage 运行时读取 AppThemeRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 主题页打不开')
 

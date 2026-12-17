@@ -108,6 +108,7 @@ import 'domain/device/k10_work_mode.dart';
 import 'domain/device/k10_rf_blocker.dart';
 import 'domain/repositories/k10_tx_repository.dart';
 import 'domain/repositories/hr_alarm_repository.dart';
+import 'ui/theme/app_theme_repository_impl.dart';
 import 'domain/repositories/sport_rank_repository.dart';
 import 'domain/health/steps_status.dart';
 import 'domain/beacon/beacon_phase.dart';
@@ -280,7 +281,7 @@ class SmartBeaconTier {
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository,
         GateRepository, AppLifecycleRepository,
-        HealthRepository, AppThemeRepository,
+        HealthRepository,
         K10Repository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         K10UsageRepository,
@@ -3800,10 +3801,10 @@ class AppState extends ChangeNotifier
     persist();
   }
 
-  @override
-  bool darkMode = false;
+  late final AppThemeRepositoryImpl appThemeRepository;
 
-  @override
+  bool get darkMode => appThemeRepository.darkMode;
+
   bool weatherEnabled = true;
 
 
@@ -3966,7 +3967,7 @@ class AppState extends ChangeNotifier
   String themeColor = '';
 
   void setDarkMode(bool v) {
-    darkMode = v;
+    appThemeRepository.darkMode = v;
     applySavedTheme();
     persist();
     _notify();
@@ -4022,17 +4023,7 @@ class AppState extends ChangeNotifier
     return Color(0xFF000000 | v);
   }
 
-  @override
-  void applySavedTheme() {
-    C.material = uiMaterialValue;
-    C.layout = uiLayoutValue;
-    C.liteMode = liteMode;
-    C.lightMode = lightMode;
-    ThemeController.instance.applyColors(
-      isDark: darkMode,
-      legacyPrimary: themeColorValue,
-    );
-  }
+  void applySavedTheme() => appThemeRepository.applySavedTheme();
 
   int get themeRevision => ThemeController.instance.revision;
 
@@ -4683,7 +4674,7 @@ class AppState extends ChangeNotifier
     coordDatum = 'wgs84';
     coordFormat = 'dec';
     mapCenterCoord = false;
-    darkMode = false;
+    appThemeRepository.reset();
     weatherEnabled = true;
     noticeRepository.reset();
     locale = '';
@@ -5382,7 +5373,8 @@ class AppState extends ChangeNotifier
       coordFormat =
           coordFormatName(coordFormatOf(p.getString('coordFormat') ?? coordFormat));
       mapCenterCoord = p.getBool('mapCenterCoord') ?? mapCenterCoord;
-      darkMode = p.getBool('darkMode') ?? darkMode;
+      appThemeRepository.loadDarkMode(
+          p.getBool('darkMode') ?? appThemeRepository.darkMode);
       weatherEnabled = p.getBool('weatherEnabled') ?? weatherEnabled;
       noticeRepository.loadBanner(
           p.getBool('noticeBanner') ?? noticeRepository.noticeBanner);
@@ -5708,7 +5700,7 @@ class AppState extends ChangeNotifier
     await w.setString('coordDatum', coordDatum);
     await w.setString('coordFormat', coordFormat);
     await w.setBool('mapCenterCoord', mapCenterCoord);
-    await w.setBool('darkMode', darkMode);
+    await w.setBool('darkMode', appThemeRepository.darkMode);
     await w.setBool('weatherEnabled', weatherEnabled);
     await w.setBool('noticeBanner', noticeRepository.noticeBanner);
     await w.setString('locale', locale);
@@ -5954,6 +5946,15 @@ class AppState extends ChangeNotifier
     subscriptionRepository =
         SubscriptionRepositoryImpl(host: _SubscriptionHostAdapter(this));
     _liveOwners++;
+    appThemeRepository = AppThemeRepositoryImpl(
+      material: () => this.uiMaterialValue,
+      layout: () => this.uiLayoutValue,
+      liteMode: () => this.liteMode,
+      lightMode: () => this.lightMode,
+      primary: () => this.themeColorValue,
+      onPersist: persist,
+      onNotify: _notify,
+    );
     linkTestRepository = LinkTestRepositoryImpl(
       audio: audio,
       tnc: tnc,
@@ -6622,6 +6623,7 @@ class AppState extends ChangeNotifier
     clockModeRepository.dispose();
     adifExportRepository.dispose();
     linkTestRepository.dispose();
+    appThemeRepository.dispose();
     logStore.dispose();
     super.dispose();
   }

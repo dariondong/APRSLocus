@@ -688,6 +688,10 @@ jobs:
       - name: Test log repository implementation
         run: flutter test test/log_repository_impl_test.dart
 
+      # 主题仓库实现抽取：AppThemeRepositoryImpl 独立管理深色模式并应用主题回调。
+      - name: Test app theme repository implementation
+        run: flutter test test/app_theme_repository_impl_test.dart
+
       # 链路测试仓库实现抽取：LinkTestRepositoryImpl 独立生成测试帧并处理发送回调。
       - name: Test link test repository implementation
         run: flutter test test/link_test_repository_impl_test.dart
