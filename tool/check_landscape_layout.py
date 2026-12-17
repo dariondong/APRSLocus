@@ -300,7 +300,7 @@ def main() -> int:
                           'lib/ui/scenes/home/my_panel.dart'):
         errors.append("shell2 没有导入 my_panel.dart —— MyPanel 用不了"
                       '（这类漏 import 只在 analyze/编译时报 undefined，本机查不出来）')
-    elif 'SingleChildScrollView(child: MyPanel(state: widget.state))' not in shell:
+    elif 'SingleChildScrollView(child: MyPanel())' not in shell:
         errors.append('竖条底部没有用共用的 MyPanel（lib/ui/scenes/home/my_panel.dart）—— 自己再写一份'
                       '「我的位置」必然与 1.0 侧栏那份漂开')
     if 'Widget _navItem(int i, {bool rail = false})' not in shell:

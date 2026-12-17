@@ -277,9 +277,12 @@ def main() -> int:
     forbid('lib/state.dart', 'if (!myHasFix) return;\n    if (!force',
            '手动上报又退回按 myHasFix 放行 —— 上次保存的位置会被发出去')
     # UI 侧：按钮必须与上报闸同源，否则会弹一条假的「已发送」。
-    need('lib/ui/scenes/home/my_panel.dart', 'final fix = state.myPositionReportable;',
+    need('lib/ui/scenes/home/my_panel.dart', 'final fix = st.myPositionReportable;',
          '主页按钮没有按上报闸显示 —— 只有保存位置时会显示「立即上报」'
          '并弹「已发送」，其实什么都没发')
+    need('lib/ui/scenes/home/my_panel_view_model.dart',
+         'myPositionReportable: _location.myPositionReportable,',
+         '主页 VM 没有把上报闸同步进状态 —— 界面与上报闸会漂开')
 
     # ── 连接后手动确认才上报（本次改动）──
     #

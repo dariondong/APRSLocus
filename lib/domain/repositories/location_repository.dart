@@ -24,6 +24,7 @@ abstract class LocationRepository implements PositionRepository, Listenable {
   DateTime? get myFixAt;
   String get locStatus;
   String get myGrid;
+  String get myPosStr;
   bool get useSimLocation;
   String get locationMode;
   int get gpsIntervalSec;

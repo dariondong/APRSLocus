@@ -759,7 +759,7 @@ class _HomeShell2State extends State<HomeShell2>
               const SizedBox(height: 8),
               ...nav,
               const SizedBox(height: 10),
-              Expanded(child: SingleChildScrollView(child: MyPanel(state: widget.state))),
+              Expanded(child: SingleChildScrollView(child: MyPanel())),
             ],
           )
         : SingleChildScrollView(

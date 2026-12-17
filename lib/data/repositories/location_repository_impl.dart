@@ -109,6 +109,11 @@ class LocationRepositoryImpl extends ChangeNotifier
   String get myGrid => _myHasFix ? maidenhead(_myLat!, _myLng!) : '--';
 
   @override
+  String get myPosStr => _myHasFix
+      ? '${_myLat!.toStringAsFixed(4)}, ${_myLng!.toStringAsFixed(4)}'
+      : '--';
+
+  @override
   bool get useSimLocation => _useSimLocation;
 
   @override

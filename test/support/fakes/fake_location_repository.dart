@@ -1,0 +1,40 @@
+import 'package:aprslocus/data/platform/location_service.dart';
+import 'package:aprslocus/domain/repositories/location_repository.dart';
+import 'package:flutter/foundation.dart';
+
+class FakeLocationRepository extends ChangeNotifier
+    implements LocationRepository {
+  @override
+  final LocService loc = LocService();
+
+  @override
+  bool myHasFix = false;
+
+  @override
+  double? myLat;
+
+  @override
+  double? myLng;
+
+  @override
+  bool myPositionReportable = false;
+
+  @override
+  String locStatus = '未定位';
+
+  @override
+  String get myGrid => myHasFix ? 'OL63' : '--';
+
+  @override
+  String get myPosStr => myHasFix && myLat != null && myLng != null
+      ? '${myLat!.toStringAsFixed(4)}, ${myLng!.toStringAsFixed(4)}'
+      : '--';
+
+  void markLocationRunning() {
+    loc.debugMarkRunning();
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

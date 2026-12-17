@@ -634,7 +634,7 @@ class _HomePageState extends State<HomePage> {
                 },
               ),
             ),
-            if (!compact) MyPanel(state: widget.state),
+            if (!compact) MyPanel(),
           ],
         ),
       ),

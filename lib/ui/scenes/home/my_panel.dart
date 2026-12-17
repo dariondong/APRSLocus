@@ -1,33 +1,71 @@
 import 'package:flutter/material.dart';
-import '../../../domain/beacon/beacon_phase.dart';
+import 'package:provider/provider.dart';
 
+import '../../../domain/beacon/beacon_phase.dart';
+import '../../../domain/repositories/beacon_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
+import '../../../domain/repositories/identity_repository.dart';
+import '../../../domain/repositories/link_source_repository.dart';
+import '../../../domain/repositories/location_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/ticker_repository.dart';
 import '../map/map_links.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
+import 'my_panel_view_model.dart';
 
 class MyPanel extends StatelessWidget {
-  final AppState state;
-  const MyPanel({super.key, required this.state});
+  const MyPanel({super.key, this.viewModel});
+
+  final MyPanelViewModel? viewModel;
 
   @override
   Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<MyPanelViewModel>.value(
+        value: vm,
+        child: const _MyPanelView(),
+      );
+    }
+    return ChangeNotifierProvider<MyPanelViewModel>(
+      create: (ctx) => MyPanelViewModel(
+        location: ctx.read<LocationRepository>(),
+        identity: ctx.read<IdentityRepository>(),
+        beacon: ctx.read<BeaconRepository>(),
+        links: ctx.read<DeviceLinksRepository>(),
+        linkSource: ctx.read<LinkSourceRepository>(),
+        stats: ctx.read<StationStatsRepository>(),
+        ticker: ctx.read<TickerRepository>(),
+      ),
+      child: const _MyPanelView(),
+    );
+  }
+}
+
+class _MyPanelView extends StatelessWidget {
+  const _MyPanelView();
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<MyPanelViewModel>();
     return ValueListenableBuilder<int>(
-      valueListenable: state.tick,
-      builder: (context, _, _) => _body(context),
+      valueListenable: vm.tick,
+      builder: (context, _, _) => _body(context, vm),
     );
   }
 
-  Widget _body(BuildContext context) {
-    final fix = state.myPositionReportable;
+  Widget _body(BuildContext context, MyPanelViewModel vm) {
+    final st = vm.state;
+    final fix = st.myPositionReportable;
     final locColor = fix
         ? C.green
-        : state.loc.running
+        : st.locRunning
         ? C.blue
         : C.yellow;
-    final connColor = state.connected
+    final connColor = st.connected
         ? C.green
-        : state.connecting
+        : st.connecting
         ? C.blue
         : C.slate;
     return Container(
@@ -56,10 +94,10 @@ class MyPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      state.myCall,
+                      st.myCall,
                       style: ts(13, w: FontWeight.w700),
                     ),
-                    Text(state.myPosStr, style: ts(9, c: C.grey)),
+                    Text(st.myPosStr, style: ts(9, c: C.grey)),
                   ],
                 ),
               ),
@@ -73,7 +111,7 @@ class MyPanel extends StatelessWidget {
               SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  S.of(context).gridValue(state.myGrid),
+                  S.of(context).gridValue(st.myGrid),
                   style: ts(10, c: C.slate),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -84,7 +122,7 @@ class MyPanel extends StatelessWidget {
               SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  S.of(context).packetsPerMinute(state.packetsPerMin),
+                  S.of(context).packetsPerMinute(st.packetsPerMin),
                   style: ts(10, c: C.slate),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -99,19 +137,19 @@ class MyPanel extends StatelessWidget {
               _dot(locColor),
               SizedBox(width: 6),
               Text(
-                localizedLocationStatus(context, state.locStatus),
+                localizedLocationStatus(context, st.locationStatus),
                 style: ts(11, c: locColor, w: FontWeight.w600),
               ),
               Spacer(),
               _dot(connColor),
               SizedBox(width: 6),
               Text(
-                state.connected
+                st.connected
                     ? S.of(context).connected
                     : S.of(context).demo,
                 style: ts(
                   11,
-                  c: state.connected ? C.green : C.slate,
+                  c: st.connected ? C.green : C.slate,
                   w: FontWeight.w600,
                 ),
               ),
@@ -123,19 +161,19 @@ class MyPanel extends StatelessWidget {
               Icon(Icons.timer_rounded, size: 12, color: C.grey),
               SizedBox(width: 4),
               Text(
-                switch (state.beaconPhase) {
+                switch (st.beaconPhase) {
                   BeaconPhase.rfDisabled => S.of(context).beaconRfBeaconOff,
                   BeaconPhase.needConfirm => S.of(context).beaconNeedConfirm,
                   BeaconPhase.coarseFix => S.of(context).beaconCoarseFix,
                   BeaconPhase.coarseForced =>
                     S.of(context).beaconCoarseForcedNote,
-                  _ => S.of(context).nextBeaconIn(state.nextBeaconIn),
+                  _ => S.of(context).nextBeaconIn(st.nextBeaconIn),
                 },
                 style: ts(10,
-                    c: (state.beaconNeedsRfEnable ||
-                            state.beaconPhase == BeaconPhase.needConfirm ||
-                            state.beaconPhase == BeaconPhase.coarseFix ||
-                            state.beaconPhase == BeaconPhase.coarseForced)
+                    c: (st.beaconNeedsRfEnable ||
+                            st.beaconPhase == BeaconPhase.needConfirm ||
+                            st.beaconPhase == BeaconPhase.coarseFix ||
+                            st.beaconPhase == BeaconPhase.coarseForced)
                         ? C.orange
                         : C.slate),
               ),
@@ -143,14 +181,14 @@ class MyPanel extends StatelessWidget {
               Icon(Icons.sync_rounded, size: 12, color: C.grey),
               SizedBox(width: 4),
               Text(
-                S.of(context).beaconCount(state.beaconsSent),
+                S.of(context).beaconCount(st.beaconsSent),
                 style: ts(10, c: C.slate),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          if (state.txSourceUp || state.pkwdwplOn) ...[
-            if (!state.txSourceUp)
+          if (st.txSourceUp || st.pkwdwplOn) ...[
+            if (!st.txSourceUp)
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -169,8 +207,7 @@ class MyPanel extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      S.of(context)
-                          .beaconCount(state.pkwdwpl.rxFrames),
+                      S.of(context).beaconCount(st.pkwdwplRxFrames),
                       style: ts(10, c: C.slate, w: FontWeight.w600),
                     ),
                   ],
@@ -181,29 +218,29 @@ class MyPanel extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: state.beaconEnabled ? C.greenBg : C.greyBg,
+                  color: st.beaconEnabled ? C.greenBg : C.greyBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
                     Icon(
-                      state.beaconEnabled
+                      st.beaconEnabled
                           ? Icons.send_rounded
                           : Icons.notifications_off_rounded,
                       size: 13,
-                      color: state.beaconEnabled ? C.green : C.grey,
+                      color: st.beaconEnabled ? C.green : C.grey,
                     ),
                     SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        state.beaconEnabled
-                            ? (state.smartBeaconEnabled
-                                ? '自动上报中 · 智能分档(每 ${state.beaconIntervalNow}s)'
-                                : '自动上报中 · 每 ${state.beaconIntervalNow}s')
+                        st.beaconEnabled
+                            ? (st.smartBeaconEnabled
+                                ? '自动上报中 · 智能分档(每 ${st.beaconIntervalNow}s)'
+                                : '自动上报中 · 每 ${st.beaconIntervalNow}s')
                             : '位置未上报 · 仅接收',
                         style: ts(
                           10.5,
-                          c: state.beaconEnabled ? C.green : C.slate,
+                          c: st.beaconEnabled ? C.green : C.slate,
                           w: FontWeight.w600,
                         ),
                       ),
@@ -213,7 +250,7 @@ class MyPanel extends StatelessWidget {
               ),
             SizedBox(height: 10),
           ],
-          if (state.readOnlyMode)
+          if (st.readOnlyMode)
             Row(
               children: [
                 Expanded(
@@ -234,16 +271,16 @@ class MyPanel extends StatelessWidget {
               ],
             )
           else
-            ReportActions(state: state),
+            ReportActions(state: vm.beacon),
           const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: (state.myLat != null &&
-                          state.myLng != null &&
-                          state.myFullCall.isNotEmpty)
-                      ? () => openOnAprsTv(context, state.myFullCall)
+                  onPressed: (st.myLat != null &&
+                          st.myLng != null &&
+                          st.myFullCall.isNotEmpty)
+                      ? () => openOnAprsTv(context, st.myFullCall)
                       : null,
                   icon: const Icon(Icons.travel_explore_rounded, size: 15),
                   label: Text(S.of(context).viewOnAprsTv),
@@ -259,12 +296,12 @@ class MyPanel extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: (state.myLat != null && state.myLng != null)
+                  onPressed: (st.myLat != null && st.myLng != null)
                       ? () => openOnOtherMaps(
                             context,
-                            label: state.myFullCall,
-                            lat: state.myLat!,
-                            lng: state.myLng!,
+                            label: st.myFullCall,
+                            lat: st.myLat!,
+                            lng: st.myLng!,
                           )
                       : null,
                   icon: const Icon(Icons.map_rounded, size: 15),
@@ -285,32 +322,32 @@ class MyPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: state.toggleConnect,
+                  onPressed: vm.toggleConnect,
                   icon: Icon(
-                    state.connected
+                    st.connected
                         ? Icons.stop_circle_outlined
-                        : (state.isIcomLanTx
+                        : (st.isIcomLanTx
                             ? Icons.wifi_tethering_rounded
                             : Icons.wifi_rounded),
                     size: 15,
                   ),
                   label: Text(
-                    state.connected
+                    st.connected
                         ? S.of(context).disconnect
-                        : state.connecting
+                        : st.connecting
                         ? S.of(context).connecting
-                        : state.isIcomLanTx
-                        ? '连接 ${state.audio.config.icomLan.model.id}'
-                        : state.usingAudio
+                        : st.isIcomLanTx
+                        ? '连接 ${st.icomLanModelId}'
+                        : st.usingAudio
                         ? S.of(context).audioCaptureStart
-                        : state.usingTnc
+                        : st.usingTnc
                         ? S.of(context).tncConnectAction
                         : S.of(context).connectAprsIs,
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: state.connected ? C.red : C.blue,
+                    foregroundColor: st.connected ? C.red : C.blue,
                     side: BorderSide(
-                      color: (state.connected ? C.red : C.blue)
+                      color: (st.connected ? C.red : C.blue)
                           .withValues(alpha: 0.5),
                     ),
                     minimumSize: const Size(0, 44),

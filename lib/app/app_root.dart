@@ -35,6 +35,8 @@ import '../domain/repositories/k10_tx_repository.dart';
 import '../domain/repositories/hr_alarm_repository.dart';
 import '../domain/repositories/sport_rank_repository.dart';
 import '../domain/repositories/beacon_repository.dart';
+import '../domain/repositories/link_source_repository.dart';
+import '../domain/repositories/identity_repository.dart';
 import '../domain/repositories/station_detail_repository.dart';
 import '../domain/repositories/packet_tx_repository.dart';
 import '../domain/repositories/ticker_repository.dart';
@@ -56,6 +58,7 @@ import '../domain/repositories/backup_repository.dart';
 import '../domain/services/agent_host.dart';
 import '../domain/services/update_downloader_host.dart';
 import 'agent_host.dart';
+import 'identity_repository.dart';
 import 'backup_repository.dart';
 import 'update_downloader_host.dart';
 import '../ui/scenes/satellite/satellite_view_model.dart';
@@ -440,6 +443,8 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<HrAlarmRepository>.value(value: _state),
       ListenableProvider<SportRankRepository>.value(value: _state),
       ListenableProvider<BeaconRepository>.value(value: _state),
+      ListenableProvider<LinkSourceRepository>.value(value: _state),
+      Provider<IdentityRepository>.value(value: AppIdentityRepository(_state)),
       ListenableProvider<StationDetailRepository>.value(value: _state),
       ListenableProvider<PowerSaveRepository>.value(value: _state.powerSaveRepository),
       ListenableProvider<ClockModeRepository>.value(value: _state.clockModeRepository),

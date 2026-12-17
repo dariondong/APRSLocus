@@ -320,6 +320,9 @@ jobs:
       - name: Test stations view model
         run: flutter test test/stations_view_model_test.dart
 
+      - name: Test my panel view model
+        run: flutter test test/my_panel_view_model_test.dart
+
       - name: Test station coordinator ports
         run: flutter test test/station_ports_test.dart
 

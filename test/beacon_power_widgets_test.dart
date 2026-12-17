@@ -45,6 +45,18 @@ class FakeBeaconRepository extends ChangeNotifier
 
   @override
   int? myHr;
+
+  @override
+  int beaconsSent = 0;
+
+  @override
+  bool smartBeaconEnabled = false;
+
+  @override
+  int beaconIntervalNow = 60;
+
+  @override
+  bool beaconNeedsRfEnable = false;
 }
 
 class FakePowerSaveRepository extends ChangeNotifier

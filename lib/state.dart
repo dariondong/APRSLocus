@@ -113,6 +113,7 @@ import 'domain/repositories/sport_rank_repository.dart';
 import 'domain/health/steps_status.dart';
 import 'domain/beacon/beacon_phase.dart';
 import 'domain/repositories/beacon_repository.dart';
+import 'domain/repositories/link_source_repository.dart';
 import 'domain/repositories/station_detail_repository.dart';
 import 'domain/repositories/packet_tx_repository.dart';
 import 'domain/repositories/ticker_repository.dart';
@@ -298,7 +299,7 @@ class AppState extends ChangeNotifier
         WidgetSyncRepository, StationStatsRepository, AcnRepository,
         AprsIsRepository, K10TxRepository, HrAlarmRepository,
         SportRankRepository, BeaconRepository, StationDetailRepository,
-        PacketTxRepository, TickerRepository {
+        PacketTxRepository, TickerRepository, LinkSourceRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -615,6 +616,7 @@ class AppState extends ChangeNotifier
   double? _lastBeaconLng;
 
   final TurnDotDetector _turnDot = TurnDotDetector();
+  @override
   int beaconsSent = 0;
 
   bool beaconAutoAsked = false;
@@ -1167,6 +1169,7 @@ class AppState extends ChangeNotifier
 
   bool beaconForceCoarse = false;
 
+  @override
   bool smartBeaconEnabled = false;
   final List<SmartBeaconTier> smartTiers = [];
 
@@ -1261,6 +1264,7 @@ class AppState extends ChangeNotifier
     return hit ?? smartTiers.first;
   }
 
+  @override
   int get beaconIntervalNow => locationMode == 'network'
       ? beaconNetInterval
       : (activeSmartTier?.intervalSec ?? beaconInterval);
@@ -1705,6 +1709,7 @@ class AppState extends ChangeNotifier
   @override
   bool get msgLinkUp => dataSourceMsg == srcK10
       ? k10GlobalTxReady : isUp(dataSourceMsg);
+  @override
   bool connecting = false;
   ConnStatus _conn = const ConnStatus(ConnPhase.idle);
 
@@ -1791,6 +1796,7 @@ class AppState extends ChangeNotifier
   @override
   final BoxLink box = BoxLink();
 
+  @override
   bool get usingTnc => dataSource == 'tnc';
 
   @override
@@ -1813,6 +1819,7 @@ class AppState extends ChangeNotifier
 
   bool get audioDeviceOn => audioOn && audio.config.source == AudioSource.device;
 
+  @override
   bool get isIcomLanTx =>
       posTxHas(srcAudio) && audio.config.source == AudioSource.icomLan;
 
@@ -2981,6 +2988,7 @@ class AppState extends ChangeNotifier
 
   bool isUp(String src) => _linkUp[src] == true;
 
+  @override
   bool get txSourceUp => isUp(dataSource);
 
   bool _rxSourceUp(String source) =>
@@ -2998,6 +3006,7 @@ class AppState extends ChangeNotifier
     return '—';
   }
 
+  @override
   bool get readOnlyMode => !enabledSources.any(canTransmit);
 
 
@@ -6873,6 +6882,7 @@ class AppState extends ChangeNotifier
   bool get rfBeaconEnabled => usingK10 ? k10GlobalTxReady :
       (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon));
 
+  @override
   bool get beaconNeedsRfEnable => beaconEnabled && usingRf && !rfBeaconEnabled;
 
   Future<void> enableRfBeacon() async {
@@ -8362,6 +8372,7 @@ class AppState extends ChangeNotifier
     await _connect();
   }
 
+  @override
   Future<void> toggleConnect() async {
     if (anyLinkUp) {
       _plannedLinkChange(disconnecting: true);
@@ -8942,9 +8953,7 @@ class AppState extends ChangeNotifier
 
   void finishPick() => _uiIntent.finishPick();
 
-  String get myPosStr => myHasFix
-      ? '${myLat!.toStringAsFixed(4)}, ${myLng!.toStringAsFixed(4)}'
-      : '--';
+  String get myPosStr => locationRepository.myPosStr;
 
   @override
   String get myGrid => locationRepository.myGrid;

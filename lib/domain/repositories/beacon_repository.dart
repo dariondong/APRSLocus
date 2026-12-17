@@ -14,4 +14,8 @@ abstract class BeaconRepository implements Listenable {
   BeaconPhase get beaconPhase;
   String get nextBeaconIn;
   int? get myHr;
+  int get beaconsSent;
+  bool get smartBeaconEnabled;
+  int get beaconIntervalNow;
+  bool get beaconNeedsRfEnable;
 }
