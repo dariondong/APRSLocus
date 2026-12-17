@@ -85,6 +85,9 @@ import 'domain/repositories/k10_repository.dart';
 import 'domain/repositories/k10_usage_repository.dart';
 import 'domain/repositories/clock_mode_repository.dart';
 import 'domain/device/k10_work_mode.dart';
+import 'domain/settings/app_mode.dart';
+import 'domain/settings/mini_overlay_catalog.dart';
+import 'domain/repositories/feature_settings_repository.dart';
 import 'domain/repositories/link_test_repository.dart';
 import 'domain/repositories/track_group_repository.dart';
 import 'domain/repositories/log_repository.dart';
@@ -94,6 +97,7 @@ import 'domain/repositories/position_repository.dart';
 import 'domain/repositories/subscription_repository.dart';
 
 export 'domain/device/k10_work_mode.dart';
+export 'domain/settings/app_mode.dart';
 import 'data/repositories/subscription_repository_impl.dart';
 import 'domain/services/acn_port.dart';
 import 'domain/services/coordinator_store.dart';
@@ -237,8 +241,6 @@ class SmartBeaconTier {
       );
 }
 
-enum AppMode { classic, sheet, lite, light, satellite }
-
 enum K10RfBlocker {
   mode,
   link,
@@ -257,7 +259,8 @@ class AppState extends ChangeNotifier
         HealthRepository, MapSettingsRepository, AppThemeRepository,
         NoticeRepository, K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
-        AdifExportRepository, K10UsageRepository, ClockModeRepository {
+        AdifExportRepository, K10UsageRepository, ClockModeRepository,
+        FeatureSettingsRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -3723,11 +3726,13 @@ class AppState extends ChangeNotifier
   @override
   bool darkMode = false;
 
+  @override
   bool weatherEnabled = true;
 
   @override
   bool noticeBanner = true;
 
+  @override
   void setWeatherEnabled(bool v) {
     weatherEnabled = v;
     persist();
@@ -3763,6 +3768,7 @@ class AppState extends ChangeNotifier
 
   UiLayout get uiLayoutValue => uiLayoutOf(uiLayout);
 
+  @override
   AppMode get appMode {
     if (satelliteMode) return AppMode.satellite;
     if (liteMode) return AppMode.lite;
@@ -3770,6 +3776,7 @@ class AppState extends ChangeNotifier
     return uiLayoutValue == UiLayout.sheet ? AppMode.sheet : AppMode.classic;
   }
 
+  @override
   void setAppMode(AppMode m) {
     if (m == appMode) return;
     if (m == AppMode.classic) {
@@ -3803,8 +3810,10 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   bool liteMode = false;
 
+  @override
   bool lightMode = false;
 
   void enterSatelliteMode() {
@@ -3818,10 +3827,12 @@ class AppState extends ChangeNotifier
   bool featureOn(String id) =>
       !liteMode && !lightMode && !featuresOff.contains(id);
 
+  @override
   bool featureEnabled(AppFeature f) => featureOn(f.id);
 
   bool get cloudSyncOn => featureEnabled(AppFeature.cloudSync);
 
+  @override
   void setFeature(String id, bool on) {
     if (appFeatureById(id) == null) return;
     final changed = on ? featuresOff.remove(id) : featuresOff.add(id);
@@ -5184,26 +5195,17 @@ class AppState extends ChangeNotifier
 
   List<String> miniItems = <String>['speed', 'beaconIn'];
 
+  @override
   String miniStyle = 'standard';
 
-  static const List<String> kMiniItemIds = <String>[
-    'speed',
-    'course',
-    'alt',
-    'grid',
-    'batt',
-    'hr',
-    'beaconIn',
-  ];
+  static const List<String> kMiniItemIds = MiniOverlayCatalog.itemIds;
 
-  static const List<String> kMiniStyles = <String>[
-    'standard',
-    'compact',
-    'large',
-  ];
+  static const List<String> kMiniStyles = MiniOverlayCatalog.styles;
 
+  @override
   bool miniHas(String id) => miniItems.contains(id);
 
+  @override
   void toggleMiniItem(String id) {
     if (!kMiniItemIds.contains(id)) return;
     if (miniItems.contains(id)) {
@@ -5217,6 +5219,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void setMiniStyle(String v) {
     if (!kMiniStyles.contains(v) || miniStyle == v) return;
     miniStyle = v;

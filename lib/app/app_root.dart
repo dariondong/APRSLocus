@@ -20,6 +20,7 @@ import '../domain/repositories/health_repository.dart';
 import '../domain/repositories/k10_repository.dart';
 import '../domain/repositories/k10_usage_repository.dart';
 import '../domain/repositories/clock_mode_repository.dart';
+import '../domain/repositories/feature_settings_repository.dart';
 import '../domain/repositories/link_test_repository.dart';
 import '../domain/repositories/log_repository.dart';
 import '../domain/repositories/map_settings_repository.dart';
@@ -402,6 +403,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<DeviceControlRepository>.value(value: _state),
       ListenableProvider<K10UsageRepository>.value(value: _state),
       ListenableProvider<ClockModeRepository>.value(value: _state),
+      ListenableProvider<FeatureSettingsRepository>.value(value: _state),
       ListenableProvider<TrackGroupRepository>.value(value: _state),
       ListenableProvider<AdifExportRepository>.value(value: _state),
       ListenableProvider<GateRepository>.value(value: _state),

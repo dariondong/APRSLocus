@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 功能设置端口：FeatureSettingsRepository 必须在 app_root 注册 ──
+    #
+    # FeaturePage 通过 provider 读取 FeatureSettingsRepository（界面模式、迷你浮层
+    # 配置与功能模块开关）；漏注册时打开功能模式页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<FeatureSettingsRepository>.value(value: _state)',
+         'FeaturePage 运行时读取 FeatureSettingsRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 功能模式页打不开')
+
     # ── 时钟模式端口：ClockModeRepository 必须在 app_root 注册 ──
     #
     # ClockModePage 通过 provider 读取 ClockModeRepository（时钟布局、呼号、网格、

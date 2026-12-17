@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../../../utils/features.dart';
-
-import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
-import '../../theme/theme.dart';
-import '../../widgets/common_widgets.dart';
 import '../satellite/satellite_overlay_controller.dart';
 
+import '../../widgets/settings_widgets.dart';
+import 'package:provider/provider.dart';
+
+import '../../../app/feature_actions.dart';
+import '../../../domain/repositories/feature_settings_repository.dart';
+import '../../../domain/settings/app_mode.dart';
+import '../../../domain/settings/mini_overlay_catalog.dart';
+import '../../theme/theme.dart';
+import '../../widgets/common_widgets.dart';
+
 class FeaturePage extends StatelessWidget {
-  final AppState state;
-  const FeaturePage({super.key, required this.state});
+  const FeaturePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final state = context.read<FeatureSettingsRepository>();
     return SettingsStateBuilder(
       state: state,
       builder: (context) => SettingsPageShell(
@@ -24,11 +29,11 @@ class FeaturePage extends StatelessWidget {
         color: C.slate,
         body: Column(
           children: [
-            _modesCard(context, s),
+            _modesCard(context, s, state),
             const SizedBox(height: 16),
-            _miniCard(context, s),
+            _miniCard(context, s, state),
             const SizedBox(height: 16),
-            _modulesCard(s),
+            _modulesCard(s, state),
             const SizedBox(height: 24),
           ],
         ),
@@ -36,7 +41,7 @@ class FeaturePage extends StatelessWidget {
     );
   }
 
-  Widget _modesCard(BuildContext context, S s) {
+  Widget _modesCard(BuildContext context, S s, FeatureSettingsRepository state) {
     final modes = <(AppMode, String, String, IconData, Color)>[
       (
         AppMode.sheet,
@@ -131,7 +136,7 @@ class FeaturePage extends StatelessWidget {
     );
   }
 
-  Widget _miniCard(BuildContext context, S s) {
+  Widget _miniCard(BuildContext context, S s, FeatureSettingsRepository state) {
     return ListenableBuilder(
       listenable: SatOverlayController.instance,
       builder: (context, _) {
@@ -146,7 +151,7 @@ class FeaturePage extends StatelessWidget {
               value: on,
               color: C.blue,
               onChanged: (_) {
-                SatOverlayController.instance.toggle(context, state);
+                toggleSatOverlay(context);
               },
             ),
             SettingsHint(s.satMiniTip),
@@ -161,7 +166,7 @@ class FeaturePage extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final id in AppState.kMiniItemIds)
+                  for (final id in MiniOverlayCatalog.itemIds)
                     FilterChip2(
                       label: _miniItemLabel(s, id),
                       selected: state.miniHas(id),
@@ -177,7 +182,7 @@ class FeaturePage extends StatelessWidget {
             SettingsChoice<String>(
               s.miniStyle,
               value: state.miniStyle,
-              options: AppState.kMiniStyles,
+              options: MiniOverlayCatalog.styles,
               labelOf: (v) => switch (v) {
                 'compact' => s.miniStyleCompact,
                 'large' => s.miniStyleLarge,
@@ -205,7 +210,7 @@ class FeaturePage extends StatelessWidget {
         _ => id,
       };
 
-  Widget _modulesCard(S s) {
+  Widget _modulesCard(S s, FeatureSettingsRepository state) {
     final lite = state.liteMode || state.lightMode;
     Widget row(AppFeature f, String label) => SettingsSwitch(
           label,

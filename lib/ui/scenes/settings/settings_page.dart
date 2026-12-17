@@ -361,7 +361,7 @@ class _SettingsPageState extends State<SettingsPage> {
           color: C.slate,
           title: s.featureModeTitle,
           desc: s.featureCatDesc,
-          onTap: () => _push(FeaturePage(state: st)),
+          onTap: () => _push(const FeaturePage()),
         ),
         if (st.featureEnabled(AppFeature.rank))
           _Entry(
