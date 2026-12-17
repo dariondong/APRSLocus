@@ -268,7 +268,7 @@ def main() -> int:
     # NoticeBanner 通过 provider 读取 NoticeRepository（公告开关、加载回调与关闭）；
     # 漏注册时公告横幅一构建就抛 ProviderNotFoundException，首页/地图页直接崩。
     need('lib/app/app_root.dart',
-         'ListenableProvider<NoticeRepository>.value(value: _state)',
+         'ListenableProvider<NoticeRepository>.value(value: _state.noticeRepository)',
          'NoticeBanner 运行时读取 NoticeRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 公告横幅打不开')
 

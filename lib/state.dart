@@ -32,6 +32,7 @@ import 'domain/simulation/mock_data.dart';
 
 import 'data/sources/device_registry.dart';
 import 'data/repositories/guide_repository_impl.dart';
+import 'data/repositories/notice_repository_impl.dart';
 import 'utils/pos_quality.dart';
 
 import 'data/platform/desktop_metrics.dart';
@@ -275,7 +276,7 @@ class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository,
         GateRepository, AppLifecycleRepository,
         HealthRepository, MapSettingsRepository, AppThemeRepository,
-        NoticeRepository, K10Repository, LinkTestRepository,
+        K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
@@ -3800,8 +3801,6 @@ class AppState extends ChangeNotifier
   @override
   bool weatherEnabled = true;
 
-  @override
-  bool noticeBanner = true;
 
   @override
   void setWeatherEnabled(bool v) {
@@ -4477,38 +4476,17 @@ class AppState extends ChangeNotifier
 
   void setUpdatePkgAction(String v) => updateService.setUpdatePkgAction(v);
 
-  String noticeIdentity = '';
+  late final NoticeRepositoryImpl noticeRepository;
 
-  String _noticeDismissedIdentity = '';
+  bool get noticeBanner => noticeRepository.noticeBanner;
 
-  @override
-  void setNoticeBanner(bool v) {
-    noticeBanner = v;
-    if (!v) _noticeDismissedIdentity = noticeIdentity;
+  void setNoticeBanner(bool v) => noticeRepository.setNoticeBanner(v);
+
+  void onNoticeLoaded(String body) => noticeRepository.onNoticeLoaded(body);
+
+  void _onNoticeRepositoryChanged() {
     persist();
     _notify();
-  }
-
-  @override
-  void onNoticeLoaded(String body) {
-    if (body.trim().isEmpty) return;
-    noticeIdentity = _noticeIdentityOf(body);
-    if (noticeIdentity == _noticeDismissedIdentity) return;
-    if (!noticeBanner) {
-      noticeBanner = true;
-      _log(LogLevel.info, '公告', '公告已更新，横幅重新显示');
-    }
-    persist();
-    _notify();
-  }
-
-  static String _noticeIdentityOf(String body) {
-    var h = 0x811c9dc5;
-    final t = body.trim();
-    for (final b in utf8.encode(t)) {
-      h = ((h ^ b) * 0x01000193) & 0xffffffff;
-    }
-    return '${t.length}-${h.toRadixString(16)}';
   }
 
   String adifMode = 'PKT';
@@ -4752,7 +4730,7 @@ class AppState extends ChangeNotifier
     mapCenterCoord = false;
     darkMode = false;
     weatherEnabled = true;
-    noticeBanner = true;
+    noticeRepository.reset();
     locale = '';
     themeColor = '';
     uiScale = 1.0;
@@ -5457,7 +5435,8 @@ class AppState extends ChangeNotifier
       mapCenterCoord = p.getBool('mapCenterCoord') ?? mapCenterCoord;
       darkMode = p.getBool('darkMode') ?? darkMode;
       weatherEnabled = p.getBool('weatherEnabled') ?? weatherEnabled;
-      noticeBanner = p.getBool('noticeBanner') ?? noticeBanner;
+      noticeRepository.loadBanner(
+          p.getBool('noticeBanner') ?? noticeRepository.noticeBanner);
       locale = p.getString('locale') ?? locale;
       themeColor = p.getString('themeColor') ?? themeColor;
       uiScale = p.getDouble('uiScale') ?? uiScale;
@@ -5778,7 +5757,7 @@ class AppState extends ChangeNotifier
     await w.setBool('mapCenterCoord', mapCenterCoord);
     await w.setBool('darkMode', darkMode);
     await w.setBool('weatherEnabled', weatherEnabled);
-    await w.setBool('noticeBanner', noticeBanner);
+    await w.setBool('noticeBanner', noticeRepository.noticeBanner);
     await w.setString('locale', locale);
     await w.setString('themeColor', themeColor);
     await w.setDouble('uiScale', uiScale);
@@ -6020,6 +5999,9 @@ class AppState extends ChangeNotifier
     subscriptionRepository =
         SubscriptionRepositoryImpl(host: _SubscriptionHostAdapter(this));
     _liveOwners++;
+    noticeRepository = NoticeRepositoryImpl(
+        onLog: (message) => _log(LogLevel.info, '公告', message));
+    noticeRepository.addListener(_onNoticeRepositoryChanged);
     stationCoordinator = StationCoordinator(
       identity: this,
       position: this,
@@ -6637,6 +6619,8 @@ class AppState extends ChangeNotifier
     stationsSignal.dispose();
     linkSignal.dispose();
     subscriptionRepository.dispose();
+    noticeRepository.removeListener(_onNoticeRepositoryChanged);
+    noticeRepository.dispose();
     logStore.dispose();
     super.dispose();
   }
