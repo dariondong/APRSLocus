@@ -273,7 +273,7 @@ class SmartBeaconTier {
 
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository,
-        LogRepository, GateRepository, AppLifecycleRepository,
+        GateRepository, AppLifecycleRepository,
         HealthRepository, MapSettingsRepository, AppThemeRepository,
         NoticeRepository, K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
@@ -5126,7 +5126,6 @@ class AppState extends ChangeNotifier
 
   @override
   final LogStore logStore = LogStore();
-  @override
   List<LogEntry> get logs => logStore.logs;
 
   int get unreadMessages => messagingCoordinator.unreadMessages;
@@ -5149,17 +5148,6 @@ class AppState extends ChangeNotifier
   void _log(LogLevel level, String source, String message) {
     if (_disposed) return;
     logStore.add(level, source, message);
-  }
-
-  @override
-  void logLine(LogLevel level, String source, String message) =>
-      _log(level, source, message);
-
-  @override
-  void clearLogs() {
-    if (_disposed) return;
-    logStore.clear();
-    _notify();
   }
 
   final List<TrackPt> myTrack = [];
@@ -9353,7 +9341,7 @@ class AppState extends ChangeNotifier
     stationCoordinator.saveStations();
     messagingCoordinator.saveMessages();
     groupChatCoordinator.saveChatGroups();
-    clearLogs();
+    logStore.clearLogs();
     _notify();
   }
 

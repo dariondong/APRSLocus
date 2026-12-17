@@ -684,6 +684,10 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # 日志仓库实现：LogStore 直接实现 LogRepository，提供日志读写与清空。
+      - name: Test log repository implementation
+        run: flutter test test/log_repository_impl_test.dart
+
       # 引导仓库实现抽取：GuideRepositoryImpl 独立管理已读集合与通知。
       - name: Test guide repository implementation
         run: flutter test test/guide_repository_impl_test.dart

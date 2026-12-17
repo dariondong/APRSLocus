@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 
 import '../../model/log_entry.dart';
+import '../repositories/log_repository.dart';
 
-class LogStore extends ChangeNotifier {
+class LogStore extends ChangeNotifier implements LogRepository {
   static const int maxLogs = 500;
 
+  @override
   final List<LogEntry> logs = [];
   bool agentQuiet = false;
 
@@ -15,12 +17,19 @@ class LogStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   void logLine(LogLevel level, String source, String message) =>
       add(level, source, message);
+
+  @override
+  LogStore get logStore => this;
 
   void clear() {
     if (logs.isEmpty) return;
     logs.clear();
     notifyListeners();
   }
+
+  @override
+  void clearLogs() => clear();
 }

@@ -259,7 +259,7 @@ def main() -> int:
     #
     # LogPage 通过 provider 读取 LogRepository（拿 logStore 与 clearLogs）；
     # 漏注册时页面打开就抛 ProviderNotFoundException，日志也无法清空/刷新设置页计数。
-    need('lib/app/app_root.dart', 'ListenableProvider<LogRepository>.value(value: _state)',
+    need('lib/app/app_root.dart', 'ListenableProvider<LogRepository>.value(value: _state.logStore)',
          'LogPage 运行时读取 LogRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 日志无法清空')
 
