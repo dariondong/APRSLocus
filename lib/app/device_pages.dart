@@ -6,6 +6,7 @@ import '../ui/scenes/devices/audio_page.dart';
 import '../ui/scenes/devices/box_device_page.dart';
 import '../ui/scenes/devices/ext_gps_device_page.dart';
 import '../ui/scenes/devices/ic705_device_page.dart';
+import '../ui/scenes/devices/k10_aprs_settings_page.dart';
 import '../ui/scenes/devices/k10_device_page.dart';
 import '../ui/scenes/devices/pkwdwpl_device_page.dart';
 import '../ui/scenes/devices/tnc_device_page.dart';
@@ -31,3 +32,6 @@ Widget buildDeviceQuickPage(BuildContext context, DeviceQuickPageKind kind) {
       return BoxDevicePage(state: state);
   }
 }
+
+Widget buildK10AprsSettingsPage(BuildContext context) =>
+    K10AprsSettingsPage(state: context.read<AppState>());

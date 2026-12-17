@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../data/devices/k10/k10_aprs_cps.dart';
 import '../../../model/device/k10_aprs_config.dart';
-import 'k10_aprs_settings_page.dart';
 import '../../../model/aprs_message.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import 'package:provider/provider.dart';
+
+import '../../../app/device_pages.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/device/k10_work_mode.dart';
+import '../../../domain/repositories/k10_usage_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -36,12 +40,10 @@ String k10MessageStatus(S s, AprsMsg message) => message.acked
 class K10GuidePage extends StatefulWidget {
   const K10GuidePage({
     super.key,
-    required this.state,
     this.fromMessages = false,
     this.messagesBuilder,
   });
 
-  final AppState state;
   final bool fromMessages;
   final WidgetBuilder? messagesBuilder;
 
@@ -52,6 +54,13 @@ class K10GuidePage extends StatefulWidget {
 class _K10GuidePageState extends State<K10GuidePage> {
   bool _reading = false;
   String? _error;
+  late final K10UsageRepository _repo;
+
+  @override
+  void initState() {
+    super.initState();
+    _repo = context.read<K10UsageRepository>();
+  }
 
   Future<void> _readRadio(S s) async {
     setState(() {
@@ -59,7 +68,7 @@ class _K10GuidePageState extends State<K10GuidePage> {
       _error = null;
     });
     try {
-      await widget.state.k10.aprsSettings.read();
+      await _repo.k10.aprsSettings.read();
     } on K10AprsFailure catch (failure) {
       _error = switch (failure) {
         K10AprsFailure.busy => s.k10AprsWorking,
@@ -75,7 +84,7 @@ class _K10GuidePageState extends State<K10GuidePage> {
 
   @override
   Widget build(BuildContext context) {
-    final st = widget.state;
+    final st = _repo;
     final s = S.of(context);
     return ListenableBuilder(
       listenable: st,
@@ -88,7 +97,7 @@ class _K10GuidePageState extends State<K10GuidePage> {
             ? radioCall
             : '$radioCall-$ssid';
         final blockers = st.k10PresetBlockers(K10WorkMode.bluetoothTnc);
-        final ready = st.dataSourceMsg == AppState.srcK10 && st.msgLinkUp;
+        final ready = st.dataSourceMsg == DeviceSources.k10 && st.msgLinkUp;
         final messagesBuilder = widget.messagesBuilder;
         return SettingsPageShell(
           title: s.k10GuideTitle,
@@ -160,8 +169,7 @@ class _K10GuidePageState extends State<K10GuidePage> {
                             OutlinedButton(
                               onPressed: () => Navigator.of(context).push<void>(
                                 MaterialPageRoute(
-                                  builder: (_) =>
-                                      K10AprsSettingsPage(state: st),
+                                  builder: buildK10AprsSettingsPage,
                                 ),
                               ),
                               child: Text(s.k10AprsSettings),
@@ -217,9 +225,7 @@ class _K10GuidePageState extends State<K10GuidePage> {
 }
 
 class K10TopologyPage extends StatelessWidget {
-  const K10TopologyPage({super.key, required this.state});
-
-  final AppState state;
+  const K10TopologyPage({super.key});
 
   Widget _node(IconData icon, String title, String detail, Color color) =>
       Container(
@@ -298,6 +304,7 @@ class K10TopologyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final state = context.read<K10UsageRepository>();
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
@@ -305,7 +312,7 @@ class K10TopologyPage extends StatelessWidget {
         final cps = link.aprsSettings;
         final ble = link.receivingAprs;
         final active =
-            state.dataSourceMsg == AppState.srcK10 && state.msgLinkUp;
+            state.dataSourceMsg == DeviceSources.k10 && state.msgLinkUp;
         final message = state.messages
             .where((m) => m.k10Tx != null)
             .firstOrNull;
@@ -323,7 +330,7 @@ class K10TopologyPage extends StatelessWidget {
             ? s.k10TopoUsb
             : (ble ? s.k10TopoBle : s.disconnected);
         final gate =
-            state.igateEnabled && state.rfRelaySource == AppState.srcK10;
+            state.igateEnabled && state.rfRelaySource == DeviceSources.k10;
         return SettingsPageShell(
           title: s.k10TopoTitle,
           icon: Icons.account_tree_outlined,

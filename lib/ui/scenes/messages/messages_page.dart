@@ -1163,7 +1163,7 @@ class _MessagesPageState extends State<MessagesPage> {
                   ? S.of(context).k10SmsReady : S.of(context).k10SmsSetupHint),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-                builder: (_) => K10GuidePage(state: st, fromMessages: true),
+                builder: (_) => const K10GuidePage(fromMessages: true),
               )),
             ),
           )

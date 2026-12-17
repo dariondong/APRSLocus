@@ -11,7 +11,6 @@ ui lib/ui/scenes/devices/hr_alarm.dart
 ui lib/ui/scenes/devices/ic705_device_page.dart
 ui lib/ui/scenes/devices/k10_aprs_settings_page.dart
 ui lib/ui/scenes/devices/k10_device_page.dart
-ui lib/ui/scenes/devices/k10_usage_page.dart
 ui lib/ui/scenes/devices/pkwdwpl_device_page.dart
 ui lib/ui/scenes/devices/rig_link_page.dart
 ui lib/ui/scenes/devices/tnc_device_page.dart

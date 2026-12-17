@@ -17,6 +17,7 @@ import 'package:aprslocus/data/radio/tnc/tnc_link.dart' show TncDevice;
 
 import 'package:aprslocus/domain/repositories/guide_repository.dart';
 import 'package:aprslocus/domain/repositories/link_test_repository.dart';
+import 'package:aprslocus/domain/repositories/k10_usage_repository.dart';
 import 'package:aprslocus/state.dart';
 import 'package:provider/provider.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
@@ -508,11 +509,14 @@ void main() {
 
   testWidgets('K10 链路拓扑随连接和收包更新', (tester) async {
     final (state, radio) = (await tester.runAsync(() => fresh()))!;
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: S.localizationsDelegates,
-      supportedLocales: S.supportedLocales,
-      locale: const Locale('en'),
-      home: K10TopologyPage(state: state),
+    await tester.pumpWidget(ListenableProvider<K10UsageRepository>.value(
+      value: state,
+      child: MaterialApp(
+        localizationsDelegates: S.localizationsDelegates,
+        supportedLocales: S.supportedLocales,
+        locale: const Locale('en'),
+        home: const K10TopologyPage(),
+      ),
     ));
     expect(find.text('K10 Pro link topology'), findsOneWidget);
     expect(find.text('Bluetooth connected'), findsNothing);

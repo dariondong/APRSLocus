@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # K10 使用页端口解耦：K10TopologyPage 改从 K10UsageRepository provider
+      # 读取 K10 链路与路由状态；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test K10 usage repository ports
+        run: flutter test test/k10_usage_repository_test.dart
+
       # ADIF 导出页端口解耦：ExportAdifPage 改从 AdifExportRepository provider
       # 读取导出选项、消息、群组与台站；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test ADIF export repository ports

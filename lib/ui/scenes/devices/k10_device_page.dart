@@ -153,7 +153,6 @@ class _K10DevicePageState extends State<K10DevicePage> {
             fallback: [C.blue, C.cyan],
             onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
               builder: (_) => K10GuidePage(
-                state: st,
                 messagesBuilder: (_) => Scaffold(
                   appBar: AppBar(title: Text(s.message)),
                   body: MessagesPage(state: st),
@@ -189,7 +188,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
             title: s.k10TopoTitle,
             fallback: [C.blue, C.cyan],
             onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-              builder: (_) => K10TopologyPage(state: st),
+              builder: (_) => const K10TopologyPage(),
             )),
           ),
           const SizedBox(height: 16),

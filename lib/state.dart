@@ -82,6 +82,8 @@ import 'domain/repositories/identity_repository.dart';
 import 'domain/radio/link_error_text.dart';
 export 'domain/radio/link_error_text.dart' show linkErrorText;
 import 'domain/repositories/k10_repository.dart';
+import 'domain/repositories/k10_usage_repository.dart';
+import 'domain/device/k10_work_mode.dart';
 import 'domain/repositories/link_test_repository.dart';
 import 'domain/repositories/track_group_repository.dart';
 import 'domain/repositories/log_repository.dart';
@@ -89,6 +91,8 @@ import 'domain/repositories/notice_repository.dart';
 import 'domain/repositories/map_settings_repository.dart';
 import 'domain/repositories/position_repository.dart';
 import 'domain/repositories/subscription_repository.dart';
+
+export 'domain/device/k10_work_mode.dart';
 import 'data/repositories/subscription_repository_impl.dart';
 import 'domain/services/acn_port.dart';
 import 'domain/services/coordinator_store.dart';
@@ -234,8 +238,6 @@ class SmartBeaconTier {
 
 enum AppMode { classic, sheet, lite, light, satellite }
 
-enum K10WorkMode { custom, radio, bluetoothTnc, offlineDigi, offlineAck, receiveGate, twoWayGate }
-
 enum K10RfBlocker {
   mode,
   link,
@@ -254,7 +256,7 @@ class AppState extends ChangeNotifier
         HealthRepository, MapSettingsRepository, AppThemeRepository,
         NoticeRepository, K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
-        AdifExportRepository {
+        AdifExportRepository, K10UsageRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1765,6 +1767,7 @@ class AppState extends ChangeNotifier
   @override
   bool connected = false;
 
+  @override
   bool get msgLinkUp => dataSourceMsg == srcK10
       ? k10GlobalTxReady : isUp(dataSourceMsg);
   bool connecting = false;
@@ -1781,6 +1784,7 @@ class AppState extends ChangeNotifier
 
   String dataSource = 'aprsis';
 
+  @override
   String dataSourceMsg = 'aprsis';
 
   List<String> posTxExtra = <String>[];
@@ -1801,8 +1805,10 @@ class AppState extends ChangeNotifier
 
   final Map<String, bool> _linkUp = {};
 
+  @override
   bool igateEnabled = false;
 
+  @override
   bool igateTwoWay = false;
 
   bool igateAllowOwn = false;
@@ -2211,6 +2217,7 @@ class AppState extends ChangeNotifier
   int _rfEpoch = 0;
   bool _k10ForwardArmed = false;
 
+  @override
   String get rfRelaySource => _rfRelaySource ?? activeRfSource ??
       (_k10RfReady ? srcK10 : srcTnc);
 
@@ -2716,6 +2723,7 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   bool useK10ForMessages() {
     if (_disposed || k10PresetBlockers(K10WorkMode.bluetoothTnc).isNotEmpty ||
         !ensureRfConsent(useK10ForMessages)) return false;
@@ -2746,6 +2754,7 @@ class AppState extends ChangeNotifier
     K10WorkMode.offlineAck, K10WorkMode.twoWayGate,
   }.contains(mode);
 
+  @override
   List<String> k10PresetBlockers(K10WorkMode mode) {
     if (mode == K10WorkMode.custom) return const [];
     final out = <String>[];
@@ -3065,6 +3074,7 @@ class AppState extends ChangeNotifier
       _rxSourceUp(srcK10) ||
       (pkwdwplOn && isUp(srcPkwdwpl));
 
+  @override
   bool get igateActive => igateEnabled && igateRfUp && isUp(srcAprsIs) &&
       _igateIsVerified && !passcodeInvalid &&
       hasConsent(ConsentScope.igate) && hasConsent(ConsentScope.rf);
