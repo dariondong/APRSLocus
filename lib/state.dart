@@ -92,6 +92,7 @@ import 'domain/repositories/audio_device_repository.dart';
 import 'domain/repositories/k10_aprs_settings_repository.dart';
 import 'domain/repositories/location_picker_repository.dart';
 import 'domain/repositories/widget_sync_repository.dart';
+import 'domain/repositories/station_stats_repository.dart';
 import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
@@ -274,7 +275,7 @@ class AppState extends ChangeNotifier
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
         K10AprsSettingsRepository, LocationPickerRepository,
-        WidgetSyncRepository {
+        WidgetSyncRepository, StationStatsRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -4892,6 +4893,7 @@ class AppState extends ChangeNotifier
   @override
   List<Station> get stations => stationCoordinator.stations;
 
+  @override
   List<Packet> get packets => stationCoordinator.packets;
 
   @override
@@ -4901,12 +4903,15 @@ class AppState extends ChangeNotifier
   int get packetsTx => stationCoordinator.packetsTx;
   set packetsTx(int v) => stationCoordinator.packetsTx = v;
 
+  @override
   int get rxPerMin => stationCoordinator.rxPerMin;
 
   int get packetsPerMin => stationCoordinator.packetsPerMin;
 
+  @override
   List<String> get receiveCountries => stationCoordinator.receiveCountries;
 
+  @override
   bool get receiveOthers => stationCoordinator.receiveOthers;
   set receiveOthers(bool v) => stationCoordinator.receiveOthers = v;
 
@@ -4924,6 +4929,7 @@ class AppState extends ChangeNotifier
   String get stationSort => stationCoordinator.stationSort;
   set stationSort(String v) => stationCoordinator.stationSort = v;
 
+  @override
   int get maxStations => stationCoordinator.maxStations;
   set maxStations(int v) => stationCoordinator.maxStations = v;
 
@@ -4959,6 +4965,7 @@ class AppState extends ChangeNotifier
 
   int get igateHeardCount => stationCoordinator.igateHeardCount;
 
+  @override
   int get stationsVersion => stationCoordinator.stationsVersion;
   set stationsVersion(int v) => stationCoordinator.stationsVersion = v;
 
@@ -4982,6 +4989,7 @@ class AppState extends ChangeNotifier
 
   bool stationAllowed(String call) => stationCoordinator.stationAllowed(call);
 
+  @override
   @override
   bool stationAllowedFor(Station s) => stationCoordinator.stationAllowedFor(s);
 

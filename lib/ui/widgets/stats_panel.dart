@@ -1,18 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../model/device/device_info.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/station.dart';
 import '../../utils/geo.dart';
-import '../../state.dart';
+import '../../domain/repositories/station_stats_repository.dart';
 import '../theme/theme.dart';
 import '../presentation/station_presentation.dart';
 
 class StationStatsPanel extends StatefulWidget {
-  final AppState state;
-  const StationStatsPanel({super.key, required this.state});
+  const StationStatsPanel({super.key});
 
   @override
   State<StationStatsPanel> createState() => _StationStatsPanelState();
@@ -62,9 +62,12 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
   _Stats? _cached;
   Timer? _tick;
 
+  late final StationStatsRepository st;
+
   @override
   void initState() {
     super.initState();
+    st = context.read<StationStatsRepository>();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -83,7 +86,6 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
   }
 
   _Stats get _stats {
-    final st = widget.state;
     final sig = Object.hash(st.stationsVersion, st.packetsRx, st.receiveOthers,
         Object.hashAll(st.receiveCountries));
     if (sig == _cacheSig && _cached != null) return _cached!;
@@ -212,7 +214,6 @@ class _StationStatsPanelState extends State<StationStatsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final st = widget.state;
     final s = _stats;
     final loc = AppLocalizations.of(context);
     final zh =

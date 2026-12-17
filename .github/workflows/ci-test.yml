@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # 台站统计面板端口解耦：StationStatsPanel 改从 StationStatsRepository provider
+      # 读取统计与台站；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test station stats repository ports
+        run: flutter test test/stats_panel_test.dart
+
       # 位置选择页端口解耦：LocationPickerPage/StationPickerSheet 改从
       # LocationPickerRepository provider 读取地图与台站；漏注册会抛 ProviderNotFoundException。
       - name: Test location picker repository ports

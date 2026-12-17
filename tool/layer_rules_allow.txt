@@ -33,4 +33,3 @@ ui lib/ui/widgets/acn_cards.dart
 ui lib/ui/widgets/aprs_is_cards.dart
 ui lib/ui/widgets/common_widgets.dart
 ui lib/ui/widgets/k10_tx_card.dart
-ui lib/ui/widgets/stats_panel.dart

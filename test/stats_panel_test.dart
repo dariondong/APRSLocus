@@ -1,0 +1,75 @@
+import 'package:aprslocus/domain/repositories/station_stats_repository.dart';
+import 'package:aprslocus/l10n/app_localizations.dart';
+import 'package:aprslocus/model/packet.dart';
+import 'package:aprslocus/model/station.dart';
+import 'package:aprslocus/ui/widgets/stats_panel.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+class FakeStationStatsRepository extends ChangeNotifier
+    implements StationStatsRepository {
+  @override
+  int stationsVersion = 0;
+
+  @override
+  int packetsRx = 0;
+
+  @override
+  int packetsTx = 0;
+
+  @override
+  int rxPerMin = 0;
+
+  @override
+  bool receiveOthers = false;
+
+  @override
+  List<String> receiveCountries = const [];
+
+  @override
+  List<Station> stations = const [];
+
+  @override
+  List<Packet> packets = const [];
+
+  @override
+  bool stationAllowedFor(Station s) => true;
+
+  @override
+  bool myHasFix = false;
+
+  @override
+  double? myLat;
+
+  @override
+  double? myLng;
+
+  @override
+  bool connected = false;
+
+  @override
+  int maxStations = 100;
+}
+
+void main() {
+  testWidgets('StationStatsPanel 通过 provider 注入仓库后可正常构建', (tester) async {
+    final repo = FakeStationStatsRepository();
+    await tester.pumpWidget(
+      ListenableProvider<StationStatsRepository>.value(
+        value: repo,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const Scaffold(body: StationStatsPanel()),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(StationStatsPanel), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    repo.dispose();
+  });
+}

@@ -243,7 +243,7 @@ class _StationsPageState extends State<StationsPage> {
               SizedBox(height: 8),
               Expanded(
                 child: _statsMode
-                    ? StationStatsPanel(state: st)
+                    ? const StationStatsPanel()
                     : list.isEmpty
                     ? _emptyState(st)
                     : ListView.separated(

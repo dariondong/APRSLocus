@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 台站统计端口：StationStatsRepository 必须在 app_root 注册 ──
+    #
+    # StationStatsPanel 通过 provider 读取 StationStatsRepository（台站、收发包、
+    # 位置与在线状态）；漏注册时台站页统计面板一构建即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<StationStatsRepository>.value(value: _state)',
+         'StationStatsPanel 运行时读取 StationStatsRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 台站统计面板打不开')
+
     # ── 小组件同步端口：WidgetSyncRepository 必须在 app_root 注册 ──
     #
     # AppWidgetSync 与 SysWidgetBridge 通过 provider 读取 WidgetSyncRepository（定位、
