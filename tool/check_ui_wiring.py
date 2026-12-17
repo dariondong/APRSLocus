@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── IC-705 设备端口：Ic705DeviceRepository 必须在 app_root 注册 ──
+    #
+    # Ic705DevicePage 通过 provider 读取 Ic705DeviceRepository（音频链路、来源开关、
+    # RF 授权与设备控制）；漏注册时打开 WLAN 电台直连页即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<Ic705DeviceRepository>.value(value: _state)',
+         'Ic705DevicePage 运行时读取 Ic705DeviceRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / WLAN 电台直连页打不开')
+
     # ── BOX 设备端口：BoxDeviceRepository 必须在 app_root 注册 ──
     #
     # BoxDevicePage 通过 provider 读取 BoxDeviceRepository（BOX 链路、位置馈送与设备控制）；

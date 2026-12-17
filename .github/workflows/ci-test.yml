@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # IC-705 设备页端口解耦：Ic705DevicePage 改从 Ic705DeviceRepository provider
+      # 读取音频链路与来源控制；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test IC-705 device page ports
+        run: flutter test test/ic705_device_page_test.dart
+
       # BOX 设备页端口解耦：BoxDevicePage 改从 BoxDeviceRepository provider
       # 读取链路、位置与设备控制；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test BOX device page ports

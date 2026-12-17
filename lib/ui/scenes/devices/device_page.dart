@@ -416,7 +416,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
                           ? s.connected
                           : s.disconnected))
               : s.icomTitleSubtitle,
-          page: Ic705DevicePage(state: state),
+          page: const Ic705DevicePage(),
         ),
         _entry(
           context,

@@ -2532,7 +2532,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => isIcom
-                          ? Ic705DevicePage(state: st)
+                          ? const Ic705DevicePage()
                           : AudioSettingsPage(state: st),
                     ),
                   ),
@@ -2553,7 +2553,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
                     MaterialPageRoute(
                       builder: (_) => isIcom
                           ? AudioSettingsPage(state: st)
-                          : Ic705DevicePage(state: st),
+                          : const Ic705DevicePage(),
                     ),
                   ),
                 ),

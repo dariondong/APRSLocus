@@ -153,7 +153,7 @@ class DataSourceCard extends StatelessWidget {
           onSetTx: () => state.setTxIcomLan(),
           onSetTxMsg: () => state.setTxIcomLan(forMsg: true),
           onConfigure: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => Ic705DevicePage(state: state)),
+            MaterialPageRoute(builder: (_) => const Ic705DevicePage()),
           ),
         ),
         _tile(

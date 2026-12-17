@@ -1,18 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/devices/audio_link.dart';
 import '../../../model/device/audio_config.dart';
 import '../../../domain/radio/icom/icom_lan_settings.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/rf_to_call.dart';
+import '../../../domain/repositories/ic705_device_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class Ic705DevicePage extends StatefulWidget {
-  final AppState state;
-  const Ic705DevicePage({super.key, required this.state});
+  const Ic705DevicePage({super.key});
 
   @override
   State<Ic705DevicePage> createState() => _Ic705DevicePageState();
@@ -44,8 +46,8 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   bool _logOpen = false;
   bool _guideOpen = false;
 
-  AppState get st => widget.state;
-  AudioLink get audio => widget.state.audio;
+  late final Ic705DeviceRepository st;
+  AudioLink get audio => st.audio;
 
   Future<void> _setRfBeacon(bool v) async {
     if (v && !st.ensureRfConsent(() => unawaited(_setRfBeacon(true)))) return;
@@ -57,6 +59,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
   @override
   void initState() {
     super.initState();
+    st = context.read<Ic705DeviceRepository>();
     final c = audio.config;
     _selectedModel = c.icomLan.model;
     _host = TextEditingController(text: c.icomLan.host);
@@ -154,14 +157,14 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
 
     c.afsk = c.afsk.copyWith(txDelayMs: delay);
     c.path = _rfPath.text.trim();
-    final tc = AppState.normalizeToCall(_rfToCall.text);
+    final tc = RfToCall.normalize(_rfToCall.text);
     if (tc != null) c.toCall = tc;
 
     if (enabled != null) {
       if (enabled) {
         c.source = AudioSource.icomLan;
-        if (!st.enabledSources.contains(AppState.srcAudio)) {
-          await st.toggleSource(AppState.srcAudio, true);
+        if (!st.enabledSources.contains(DeviceSources.audio)) {
+          await st.toggleSource(DeviceSources.audio, true);
         }
       } else {
         c.source = AudioSource.device;
@@ -181,7 +184,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
     try {
       if (audio.connected && audio.usingIcomLan) {
         await audio.disconnect();
-        st.adoptDeviceLink(AppState.srcAudio, false);
+        st.adoptDeviceLink(DeviceSources.audio, false);
       } else {
         final err = audio.config.icomLan.validate();
         if (err != null) {
@@ -191,12 +194,12 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
         }
 
         audio.config.source = AudioSource.icomLan;
-        if (!st.enabledSources.contains(AppState.srcAudio)) {
-          await st.toggleSource(AppState.srcAudio, true);
+        if (!st.enabledSources.contains(DeviceSources.audio)) {
+          await st.toggleSource(DeviceSources.audio, true);
         }
         await audio.save();
 
-        final conflict = await st.guardDeviceConnect(AppState.srcAudio);
+        final conflict = await st.guardDeviceConnect(DeviceSources.audio);
         if (conflict != null) {
           _toast(conflict, color: C.red);
           setState(() => _busy = false);
@@ -204,7 +207,7 @@ class _Ic705DevicePageState extends State<Ic705DevicePage> {
         }
 
         final ok = await audio.connect();
-        st.adoptDeviceLink(AppState.srcAudio, ok);
+        st.adoptDeviceLink(DeviceSources.audio, ok);
         if (!ok) {
           _toast(s.disconnected, color: C.red);
         }

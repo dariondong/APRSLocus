@@ -22,6 +22,7 @@ import '../domain/repositories/k10_usage_repository.dart';
 import '../domain/repositories/k10_device_repository.dart';
 import '../domain/repositories/clock_mode_repository.dart';
 import '../domain/repositories/box_device_repository.dart';
+import '../domain/repositories/ic705_device_repository.dart';
 import '../domain/repositories/feature_settings_repository.dart';
 import '../domain/repositories/link_test_repository.dart';
 import '../domain/repositories/log_repository.dart';
@@ -406,6 +407,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<K10UsageRepository>.value(value: _state),
       ListenableProvider<K10DeviceRepository>.value(value: _state),
       ListenableProvider<BoxDeviceRepository>.value(value: _state),
+      ListenableProvider<Ic705DeviceRepository>.value(value: _state),
       ListenableProvider<ClockModeRepository>.value(value: _state),
       ListenableProvider<FeatureSettingsRepository>.value(value: _state),
       ListenableProvider<TrackGroupRepository>.value(value: _state),

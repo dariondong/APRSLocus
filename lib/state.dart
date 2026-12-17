@@ -86,6 +86,8 @@ import 'domain/repositories/k10_usage_repository.dart';
 import 'domain/repositories/k10_device_repository.dart';
 import 'domain/repositories/clock_mode_repository.dart';
 import 'domain/repositories/box_device_repository.dart';
+import 'domain/repositories/ic705_device_repository.dart';
+import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
 import 'domain/settings/app_mode.dart';
@@ -264,7 +266,8 @@ class AppState extends ChangeNotifier
         NoticeRepository, K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
-        FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository {
+        FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
+        Ic705DeviceRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -290,12 +293,7 @@ class AppState extends ChangeNotifier
       caseSensitive: false);
   static final RegExp _ackIdRe = RegExp(r'^[A-Za-z0-9]{1,5}$');
 
-  static String? normalizeToCall(String raw) {
-    final v = raw.trim().toUpperCase().replaceAll(_wsRe, '');
-    if (v.isEmpty) return apalocToCall;
-    if (!toCallPattern.hasMatch(v)) return null;
-    return v;
-  }
+  static String? normalizeToCall(String raw) => RfToCall.normalize(raw);
 
   bool setSsid(String raw) {
     final v = normalizeSsid(raw);
@@ -1811,6 +1809,7 @@ class AppState extends ChangeNotifier
 
   bool posTxHas(String src) => posTxTargets.contains(src);
 
+  @override
   final Set<String> enabledSources = {srcAprsIs};
 
   final Map<String, bool> _linkUp = {};
@@ -1958,6 +1957,7 @@ class AppState extends ChangeNotifier
     return false;
   }
 
+  @override
   bool ensureRfConsent([VoidCallback? then]) =>
       ensureConsent({ConsentScope.rf}, then: then);
 
@@ -3192,6 +3192,7 @@ class AppState extends ChangeNotifier
     posTxExtra = <String>[...posTxExtra, src];
   }
 
+  @override
   Future<void> toggleSource(String src, bool on) async {
     final s0 = _normalizeSrc(src);
     if (s0 == srcK10) {
