@@ -569,7 +569,7 @@ def main() -> int:
     # （底图类型、瓦片缓存、仅离线、轨迹记录开关）；漏注册时打开轨迹页即抛
     # ProviderNotFoundException，页面直接白屏或崩溃。
     need('lib/app/app_root.dart',
-         'ListenableProvider<MapSettingsRepository>.value(value: _state)',
+         'ListenableProvider<MapSettingsRepository>.value(value: _state.mapSettings)',
          'TrackHistoryPage / TrackDayPage / TrackOverlayPage 运行时读取 '
          'MapSettingsRepository，app_root 漏注册会抛 ProviderNotFoundException / '
          '轨迹页打不开')

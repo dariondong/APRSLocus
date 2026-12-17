@@ -33,6 +33,7 @@ import 'domain/simulation/mock_data.dart';
 import 'data/sources/device_registry.dart';
 import 'data/repositories/guide_repository_impl.dart';
 import 'data/repositories/notice_repository_impl.dart';
+import 'data/repositories/map_settings_repository_impl.dart';
 import 'utils/pos_quality.dart';
 
 import 'data/platform/desktop_metrics.dart';
@@ -275,7 +276,7 @@ class SmartBeaconTier {
 class AppState extends ChangeNotifier
     implements IdentityRepository, PositionRepository,
         GateRepository, AppLifecycleRepository,
-        HealthRepository, MapSettingsRepository, AppThemeRepository,
+        HealthRepository, AppThemeRepository,
         K10Repository, LinkTestRepository,
         DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
         AdifExportRepository, K10UsageRepository, ClockModeRepository,
@@ -1229,13 +1230,13 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
-  @override
-  bool trackLogOn = false;
+  late final MapSettingsRepositoryImpl mapSettings;
 
-  @override
-  void setTrackLogOn(bool v) {
-    if (trackLogOn == v) return;
-    trackLogOn = v;
+  bool get trackLogOn => mapSettings.trackLogOn;
+
+  void setTrackLogOn(bool v) => mapSettings.setTrackLogOn(v);
+
+  void _onMapSettingsChanged() {
     persist();
     _notify();
   }
@@ -4250,34 +4251,17 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
-  @override
-  String mapType = 'gaode';
+  String get mapType => mapSettings.mapType;
 
-  void setMapType(String t) {
-    mapType = t;
-    persist();
-    _notify();
-  }
+  void setMapType(String t) => mapSettings.setMapType(t);
 
-  @override
-  bool tileCacheOn = true;
+  bool get tileCacheOn => mapSettings.tileCacheOn;
 
-  @override
-  void setTileCacheOn(bool v) {
-    tileCacheOn = v;
-    persist();
-    _notify();
-  }
+  void setTileCacheOn(bool v) => mapSettings.setTileCacheOn(v);
 
-  @override
-  bool offlineOnly = false;
+  bool get offlineOnly => mapSettings.offlineOnly;
 
-  @override
-  void setOfflineOnly(bool v) {
-    offlineOnly = v;
-    persist();
-    _notify();
-  }
+  void setOfflineOnly(bool v) => mapSettings.setOfflineOnly(v);
 
   late final SatelliteCoordinator satelliteCoordinator;
 
@@ -4694,7 +4678,7 @@ class AppState extends ChangeNotifier
     beaconAltOverrideM = null;
     beaconIncludeHr = true;
     beaconBarDetailed = true;
-    trackLogOn = false;
+    mapSettings.reset();
     closeToTray = true;
     networkSymbol = '';
     extGpsStandby = true;
@@ -4740,9 +4724,7 @@ class AppState extends ChangeNotifier
     liteMode = false;
     lightMode = false;
     featuresOff.clear();
-    mapType = 'gaode';
-    tileCacheOn = true;
-    offlineOnly = false;
+    mapSettings.reset();
     updateService.reset();
     adifMode = 'PKT';
     adifSubMode = true;
@@ -5381,7 +5363,8 @@ class AppState extends ChangeNotifier
       beaconIncludeHr = p.getBool('beaconIncludeHr') ?? beaconIncludeHr;
       beaconBarDetailed =
           p.getBool('beaconBarDetailed') ?? beaconBarDetailed;
-      trackLogOn = p.getBool('trackLogOn') ?? trackLogOn;
+      mapSettings.loadTrackLogOn(
+          p.getBool('trackLogOn') ?? mapSettings.trackLogOn);
       closeToTray = p.getBool('closeToTray') ?? closeToTray;
       networkSymbol = p.getString('networkSymbol') ?? networkSymbol;
       extGpsStandby = p.getBool('extGpsStandby') ?? extGpsStandby;
@@ -5456,9 +5439,11 @@ class AppState extends ChangeNotifier
           (p.getStringList('featuresOff') ?? const <String>[])
               .where((id) => appFeatureById(id) != null),
         );
-      mapType = p.getString('mapType') ?? mapType;
-      tileCacheOn = p.getBool('tileCacheOn') ?? tileCacheOn;
-      offlineOnly = p.getBool('offlineOnly') ?? offlineOnly;
+      mapSettings.loadMapType(p.getString('mapType') ?? mapSettings.mapType);
+      mapSettings.loadTileCacheOn(
+          p.getBool('tileCacheOn') ?? mapSettings.tileCacheOn);
+      mapSettings.loadOfflineOnly(
+          p.getBool('offlineOnly') ?? mapSettings.offlineOnly);
       updateService.load(p);
       adifMode = p.getString('adifMode') ?? adifMode;
       adifSubMode = p.getBool('adifSubMode') ?? adifSubMode;
@@ -5721,7 +5706,7 @@ class AppState extends ChangeNotifier
     await w.setString('aprsStatusText', aprsStatusText);
     await w.setBool('beaconIncludeHr', beaconIncludeHr);
     await w.setBool('beaconBarDetailed', beaconBarDetailed);
-    await w.setBool('trackLogOn', trackLogOn);
+    await w.setBool('trackLogOn', mapSettings.trackLogOn);
     await w.setBool('closeToTray', closeToTray);
     await w.setString('networkSymbol', networkSymbol);
     await w.setBool('extGpsStandby', extGpsStandby);
@@ -5767,9 +5752,9 @@ class AppState extends ChangeNotifier
     await w.setBool('liteMode', liteMode);
     await w.setBool('lightMode', lightMode);
     await w.setStringList('featuresOff', featuresOff.toList()..sort());
-    await w.setString('mapType', mapType);
-    await w.setBool('tileCacheOn', tileCacheOn);
-    await w.setBool('offlineOnly', offlineOnly);
+    await w.setString('mapType', mapSettings.mapType);
+    await w.setBool('tileCacheOn', mapSettings.tileCacheOn);
+    await w.setBool('offlineOnly', mapSettings.offlineOnly);
     await updateService.save(w);
     await w.setString('adifMode', adifMode);
     await w.setBool('adifSubMode', adifSubMode);
@@ -5999,6 +5984,8 @@ class AppState extends ChangeNotifier
     subscriptionRepository =
         SubscriptionRepositoryImpl(host: _SubscriptionHostAdapter(this));
     _liveOwners++;
+    mapSettings = MapSettingsRepositoryImpl();
+    mapSettings.addListener(_onMapSettingsChanged);
     noticeRepository = NoticeRepositoryImpl(
         onLog: (message) => _log(LogLevel.info, '公告', message));
     noticeRepository.addListener(_onNoticeRepositoryChanged);
@@ -6621,6 +6608,8 @@ class AppState extends ChangeNotifier
     subscriptionRepository.dispose();
     noticeRepository.removeListener(_onNoticeRepositoryChanged);
     noticeRepository.dispose();
+    mapSettings.removeListener(_onMapSettingsChanged);
+    mapSettings.dispose();
     logStore.dispose();
     super.dispose();
   }
