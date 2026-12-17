@@ -122,7 +122,7 @@ class DataSourceCard extends StatelessWidget {
             up: state.acnConnected,
             onToggle: (on) => state.setAcnOn(on),
             onConfigure: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => AcnLinkPage(state: state)),
+              MaterialPageRoute(builder: (_) => const AcnLinkPage()),
             ),
           ),
         _ownLabel(context, s.sourceGroupRadio),

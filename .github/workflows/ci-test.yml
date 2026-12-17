@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # ACN 卡片与链接页端口解耦：AcnCards/AcnLinkPage 改从 AcnRepository provider
+      # 读取 ACN 配置与同步状态；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test ACN repository ports
+        run: flutter test test/acn_repository_test.dart
+
       # 台站统计面板端口解耦：StationStatsPanel 改从 StationStatsRepository provider
       # 读取统计与台站；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test station stats repository ports

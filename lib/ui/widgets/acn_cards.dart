@@ -1,20 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 
 import 'settings_widgets.dart';
-import '../../state.dart';
+import '../../domain/device/device_sources.dart';
+import '../../domain/repositories/acn_repository.dart';
 import '../theme/theme.dart';
 import 'common_widgets.dart';
 import '../../model/acn.dart';
 
 class AcnCards extends StatefulWidget {
-  final AppState state;
-
   final bool full;
 
-  const AcnCards({super.key, required this.state, this.full = false});
+  const AcnCards({super.key, this.full = false});
 
   @override
   State<AcnCards> createState() => _AcnCardsState();
@@ -37,11 +37,12 @@ class _AcnCardsState extends State<AcnCards> {
   late final String _origPassword;
   bool _dirty = false;
 
-  AppState get st => widget.state;
+  late final AcnRepository st;
 
   @override
   void initState() {
     super.initState();
+    st = context.read<AcnRepository>();
     _server = TextEditingController(text: st.acnServer);
     _port = TextEditingController(text: '${st.acnPort}');
     _httpPort = TextEditingController(text: '${st.acnHttpPort}');
@@ -161,14 +162,14 @@ class _AcnCardsState extends State<AcnCards> {
             S.of(context).txKindPosition,
             icon: Icons.my_location_rounded,
             multi: true,
-            checked: st.posTxHas(AppState.srcAcn),
-            onTap: () => st.togglePosTx(AppState.srcAcn),
+            checked: st.posTxHas(DeviceSources.acn),
+            onTap: () => st.togglePosTx(DeviceSources.acn),
           ),
         SettingsTxPick(
           S.of(context).messages,
           icon: Icons.forum_rounded,
-          checked: st.dataSourceMsg == AppState.srcAcn,
-          onTap: () => st.setTxMsgSource(AppState.srcAcn),
+          checked: st.dataSourceMsg == DeviceSources.acn,
+          onTap: () => st.setTxMsgSource(DeviceSources.acn),
         ),
         if (_dirty) _reconnectRow(s),
         Padding(

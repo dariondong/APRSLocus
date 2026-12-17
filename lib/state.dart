@@ -93,6 +93,7 @@ import 'domain/repositories/k10_aprs_settings_repository.dart';
 import 'domain/repositories/location_picker_repository.dart';
 import 'domain/repositories/widget_sync_repository.dart';
 import 'domain/repositories/station_stats_repository.dart';
+import 'domain/repositories/acn_repository.dart';
 import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/radio/tnc/conn_phase.dart';
@@ -275,7 +276,7 @@ class AppState extends ChangeNotifier
         FeatureSettingsRepository, K10DeviceRepository, BoxDeviceRepository,
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
         K10AprsSettingsRepository, LocationPickerRepository,
-        WidgetSyncRepository, StationStatsRepository {
+        WidgetSyncRepository, StationStatsRepository, AcnRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -1806,6 +1807,7 @@ class AppState extends ChangeNotifier
 
   List<String> posTxExtra = <String>[];
 
+  @override
   bool advChannels = false;
 
   void setAdvChannels(bool v) {
@@ -1816,6 +1818,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   bool posTxHas(String src) => posTxTargets.contains(src);
 
   @override
@@ -3498,6 +3501,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   void togglePosTx(String src) {
     final s0 = _normalizeSrc(src);
     if (usingK10 || s0 == srcK10) return;
@@ -3536,6 +3540,7 @@ class AppState extends ChangeNotifier
     return out.isEmpty ? <String>[dataSource] : out;
   }
 
+  @override
   void setTxMsgSource(String src) {
     final s0 = _normalizeSrc(src);
     if (!enabledSources.contains(s0) || dataSourceMsg == s0) return;
@@ -3855,6 +3860,7 @@ class AppState extends ChangeNotifier
   @override
   bool featureEnabled(AppFeature f) => featureOn(f.id);
 
+  @override
   bool get cloudSyncOn => featureEnabled(AppFeature.cloudSync);
 
   @override
@@ -4149,6 +4155,7 @@ class AppState extends ChangeNotifier
 
   bool get syncReady => cloudSyncService.syncReady;
 
+  @override
   void dropSyncSessionIfMoved(String oldServer, [int? oldPort]) =>
       cloudSyncService.dropSyncSessionIfMoved(oldServer, oldPort);
 
@@ -4945,9 +4952,11 @@ class AppState extends ChangeNotifier
 
   Set<String> get ignoredStations => stationCoordinator.ignoredStations;
 
+  @override
   AcnSyncResult? get acnLast => stationCoordinator.acnLast;
   set acnLast(AcnSyncResult? v) => stationCoordinator.acnLast = v;
 
+  @override
   bool get acnSyncing => stationCoordinator.acnSyncing;
 
   String? get packetHistoryError => stationCoordinator.packetHistoryError;
@@ -5042,6 +5051,7 @@ class AppState extends ChangeNotifier
   int mergeAcnStations(List<AcnStation> rows) =>
       stationCoordinator.mergeAcnStations(rows);
 
+  @override
   Future<AcnSyncResult> syncAcnStations() =>
       stationCoordinator.syncAcnStations();
 
@@ -5127,8 +5137,10 @@ class AppState extends ChangeNotifier
     return fresh;
   }
 
+  @override
   AcnInfo? acnInfo;
 
+  @override
   Future<void> fetchAcnInfo() async {
     if (acnServer.trim().isEmpty) return;
     try {
@@ -5142,12 +5154,17 @@ class AppState extends ChangeNotifier
 
   final AprsConnector acnLink = createAprs();
 
+  @override
   bool get acnOn => enabledSources.contains(srcAcn);
 
+  @override
   String acnServer = '';
+  @override
   int acnPort = kAcnServerPort;
+  @override
   int acnHttpPort = kAcnHttpPort;
 
+  @override
   bool get acnConnected => isUp(srcAcn);
 
   int acnRx = 0;
@@ -5157,11 +5174,15 @@ class AppState extends ChangeNotifier
 
   DateTime? _acnRetryAt;
 
+  @override
   String acnAccount = '';
+  @override
   String acnPassword = '';
 
+  @override
   String acnPasscode = '';
 
+  @override
   String? acnLogin;
 
   final RigLink rigLink = createRigLink();
@@ -5621,6 +5642,7 @@ class AppState extends ChangeNotifier
     }
   }
 
+  @override
   @override
   void persist() {
     if (_disposed || _resetting) return;
@@ -7171,6 +7193,7 @@ class AppState extends ChangeNotifier
     _acnRetryAt = DateTime.now().add(Duration(seconds: backoff));
   }
 
+  @override
   void setAcnOn(bool v) {
     if (acnOn == v) return;
     unawaited(toggleSource(srcAcn, v));
@@ -7184,6 +7207,7 @@ class AppState extends ChangeNotifier
     acnLink.disconnect();
   }
 
+  @override
   Future<void> reconnectAcn() async {
     if (!acnOn || _disposed) return;
     _setLinkUp(srcAcn, false);
@@ -8105,6 +8129,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   @override
   void notifyChanged() {
     _notify();

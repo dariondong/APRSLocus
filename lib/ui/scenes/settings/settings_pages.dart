@@ -2329,7 +2329,7 @@ class _ConnectionSettingsPageState extends State<ConnectionSettingsPage> {
             icon: Icons.hub_rounded,
             color: C.purple,
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => AcnLinkPage(state: st)),
+              MaterialPageRoute(builder: (_) => const AcnLinkPage()),
             ),
           ),
       ],
