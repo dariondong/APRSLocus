@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
 import '../map/huangyan_island.dart';
 import '../../../model/station.dart';
 import '../../../model/station_filter.dart';
-import '../../../state.dart';
+import '../../../domain/repositories/station_detail_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/ticker_repository.dart';
 import '../../../data/sources/device_registry.dart';
 import '../../../model/device/device_info.dart';
 import '../../widgets/common_widgets.dart';
@@ -16,29 +19,56 @@ import '../../widgets/station_note.dart';
 import '../../widgets/stats_panel.dart';
 import '../../widgets/app_surface.dart';
 import '../../presentation/station_presentation.dart';
-import '../../../domain/station/station_filter_matcher.dart';
+import 'stations_view_model.dart';
 
-class StationsPage extends StatefulWidget {
-  final AppState state;
+class StationsPage extends StatelessWidget {
+  const StationsPage({
+    super.key,
+    this.searchQuery = '',
+    this.viewModel,
+  });
+
   final String searchQuery;
-  const StationsPage({super.key, required this.state, this.searchQuery = ''});
+  final StationsViewModel? viewModel;
+
   @override
-  State<StationsPage> createState() => _StationsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<StationsViewModel>.value(
+        value: vm,
+        child: _StationsView(searchQuery: searchQuery),
+      );
+    }
+    return ChangeNotifierProvider<StationsViewModel>(
+      create: (ctx) => StationsViewModel(
+        stats: ctx.read<StationStatsRepository>(),
+        detail: ctx.read<StationDetailRepository>(),
+        ticker: ctx.read<TickerRepository>(),
+      ),
+      child: _StationsView(searchQuery: searchQuery),
+    );
+  }
 }
 
-class _StationsPageState extends State<StationsPage> {
-  StationFilter get _f => widget.state.stationFilter;
-  void _setFilter(StationFilter f) => widget.state.setStationFilter(f);
+class _StationsView extends StatefulWidget {
+  const _StationsView({required this.searchQuery});
+
+  final String searchQuery;
+
+  @override
+  State<_StationsView> createState() => _StationsViewState();
+}
+
+class _StationsViewState extends State<_StationsView> {
+  StationFilter get _f => context.read<StationsViewModel>().state.stationFilter;
+  void _setFilter(StationFilter f) => context.read<StationsViewModel>().setFilter(f);
 
   bool _statsMode = false;
 
-  String get _sort => widget.state.stationSort;
+  String get _sort => context.read<StationsViewModel>().state.stationSort;
   final _searchCtrl = TextEditingController();
   Timer? _searchDebounce;
-
-  int _cacheVersion = -1;
-  String _cacheKey = '';
-  List<Station> _cacheList = const [];
 
   @override
   void dispose() {
@@ -53,66 +83,27 @@ class _StationsPageState extends State<StationsPage> {
     return widget.searchQuery.trim().toLowerCase();
   }
 
-  List<Station> _list(AppState st) {
-    final key =
-        '${st.stationsVersion}|${st.stationFilter.key}|$_sort|$_query|${st.receiveCountries.join(',')}|${st.receiveOthers}';
-    if (key == _cacheKey && st.stationsVersion == _cacheVersion) {
-      return _cacheList;
-    }
-    var s = List<Station>.from(st.stations);
-    s = s.where(st.stationAllowedFor).toList();
+  bool _matchesQuery(Station s, String q) =>
+      s.call.toLowerCase().contains(q) ||
+      s.typeName.contains(q) ||
+      (s.comment ?? '').contains(q) ||
+      (s.deviceName ?? '').toLowerCase().contains(q) ||
+      s.grid.contains(q);
+
+  List<Station> _list(StationsViewModel vm) {
     final q = _query;
-    if (q.isNotEmpty) {
-      s = s
-          .where(
-            (s) =>
-                s.call.toLowerCase().contains(q) ||
-                s.typeName.contains(q) ||
-                (s.comment ?? '').contains(q) ||
-                (s.deviceName ?? '').toLowerCase().contains(q) ||
-                s.grid.contains(q),
-          )
-          .toList();
-    }
-    final f = st.stationFilter;
-    if (!f.isEmpty) s = s.where(f.matches).toList();
-    if (isHuangyanQuery(q)) s.add(huangyanStation(S.of(context)));
-    final my = st.myStation;
-    switch (_sort) {
-      case 'recent':
-        s.sort((a, b) => b.lastHeard.compareTo(a.lastHeard));
-        break;
-      case 'distance':
-        if (my != null) {
-          s.sort(
-            (a, b) =>
-                a.distKm(my.lat, my.lng).compareTo(b.distKm(my.lat, my.lng)),
-          );
-        }
-        break;
-      case 'status':
-        s.sort((a, b) => b.status.index.compareTo(a.status.index));
-        break;
-      default:
-        s.sort((a, b) => a.call.compareTo(b.call));
-    }
-    _cacheKey = key;
-    _cacheVersion = st.stationsVersion;
-    _cacheList = List.unmodifiable(s);
-    return s;
+    final huangyan = isHuangyanQuery(q) ? huangyanStation(S.of(context)) : null;
+    return vm.stationsFor(q, matchesQuery: _matchesQuery, huangyan: huangyan);
   }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<int>(
-      stream: widget.state.stationsStream,
-      initialData: widget.state.stationsVersion,
-      builder: (context, _) {
-        final st = widget.state;
-        final list = _list(st);
-        final landscape =
-            MediaQuery.of(context).orientation == Orientation.landscape;
-        return Padding(
+    final vm = context.watch<StationsViewModel>();
+    final st = vm.state;
+    final list = _list(vm);
+    final landscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+    return Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,8 +246,6 @@ class _StationsPageState extends State<StationsPage> {
             ],
           ),
         );
-      },
-    );
   }
 
   Widget _modeToggle() {
@@ -298,7 +287,7 @@ class _StationsPageState extends State<StationsPage> {
     );
   }
 
-  List<String> _activeConditions(AppState st, S s) {
+  List<String> _activeConditions(StationsState st, S s) {
     final f = st.stationFilter;
     final out = <String>[];
     switch (f.status) {
@@ -340,7 +329,7 @@ class _StationsPageState extends State<StationsPage> {
     return out;
   }
 
-  Widget _emptyState(AppState st) {
+  Widget _emptyState(StationsState st) {
     final s = S.of(context);
     final conds = _activeConditions(st, s);
     final narrowed = conds.isNotEmpty;
@@ -470,14 +459,14 @@ class _StationsPageState extends State<StationsPage> {
   bool _zh(BuildContext context) =>
       (Localizations.maybeLocaleOf(context)?.languageCode ?? 'zh') == 'zh';
 
-  List<String> _deviceClassKeys(AppState st) {
+  List<String> _deviceClassKeys(StationsViewModel vm) {
     final present = <String>{};
-    for (final s in st.stations) {
-      if (!st.stationAllowedFor(s)) continue;
+    for (final s in vm.state.stations) {
+      if (!vm.stationAllowedFor(s)) continue;
       final k = s.deviceClassKey;
       if (k != null && k.isNotEmpty) present.add(k);
     }
-    final f = widget.state.stationFilter;
+    final f = vm.state.stationFilter;
     if (f.dev != 'all') present.add(f.dev);
     final order = <String>[];
     for (final k in AprsDevice.instance.classKeys) {
@@ -489,17 +478,17 @@ class _StationsPageState extends State<StationsPage> {
     return order;
   }
 
-  List<String> _deviceModelOptions(AppState st, {String? cls}) {
+  List<String> _deviceModelOptions(StationsViewModel vm, {String? cls}) {
     final counts = <String, int>{};
-    for (final s in st.stations) {
-      if (!st.stationAllowedFor(s)) continue;
+    for (final s in vm.state.stations) {
+      if (!vm.stationAllowedFor(s)) continue;
       if (cls != null && s.deviceClassKey != cls) continue;
       final n = s.deviceName;
       if (n != null && n.isNotEmpty) counts[n] = (counts[n] ?? 0) + 1;
     }
-    final model = widget.state.stationFilter.model;
+    final model = vm.state.stationFilter.model;
     if (model != 'all' &&
-        (cls == null || _modelDeviceClass(st, model) == cls) &&
+        (cls == null || _modelDeviceClass(vm, model) == cls) &&
         !counts.containsKey(model)) {
       counts[model] = 0;
     }
@@ -511,9 +500,9 @@ class _StationsPageState extends State<StationsPage> {
     return list;
   }
 
-  String? _modelDeviceClass(AppState st, String model) {
-    for (final s in st.stations) {
-      if (!st.stationAllowedFor(s)) continue;
+  String? _modelDeviceClass(StationsViewModel vm, String model) {
+    for (final s in vm.state.stations) {
+      if (!vm.stationAllowedFor(s)) continue;
       if (s.deviceName == model) return s.deviceClassKey;
     }
     return null;
@@ -607,9 +596,9 @@ class _StationsPageState extends State<StationsPage> {
   }
 
   Future<void> _openDeviceSheet(BuildContext context) async {
-    final st = widget.state;
+    final vm = context.read<StationsViewModel>();
     final zh = _zh(context);
-    final devKeys = _deviceClassKeys(st);
+    final devKeys = _deviceClassKeys(vm);
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -617,7 +606,7 @@ class _StationsPageState extends State<StationsPage> {
       builder: (sheetCtx) => StatefulBuilder(
         builder: (sheetCtx, setSheet) {
           final models = _deviceModelOptions(
-            st,
+            vm,
             cls: _f.dev == 'all' ? null : _f.dev,
           );
           Widget groupTitle(String t) => Padding(
@@ -734,7 +723,7 @@ class _StationsPageState extends State<StationsPage> {
                                   C.indigo,
                                   () => apply(() {
                                     var m = _f.model;
-                                    if (m != 'all' && _modelDeviceClass(st, m) != k) {
+                                    if (m != 'all' && _modelDeviceClass(vm, m) != k) {
                                       m = 'all';
                                     }
                                     _setFilter(_f.copyWith(
@@ -845,7 +834,7 @@ class _StationsPageState extends State<StationsPage> {
     };
     return PopupMenuButton<String>(
       initialValue: _sort,
-      onSelected: (v) => setState(() => widget.state.setStationSort(v)),
+      onSelected: (v) => context.read<StationsViewModel>().setSort(v),
       offset: const Offset(0, 28),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Container(
@@ -876,7 +865,7 @@ class _StationsPageState extends State<StationsPage> {
     );
   }
 
-  Widget _tile(AppState st, Station s, int index) {
+  Widget _tile(StationsState st, Station s, int index) {
     return TweenAnimationBuilder<double>(
       key: ValueKey('st-${s.call}'),
       tween: Tween(begin: 0, end: 1),
@@ -947,14 +936,15 @@ class _StationsPageState extends State<StationsPage> {
                           _mini(Icons.height_rounded, s.altStr),
                           _mini(Icons.grid_4x4_rounded, s.grid),
                           ValueListenableBuilder<int>(
-                            valueListenable: widget.state.tick,
+                            valueListenable:
+                                context.read<StationsViewModel>().tick,
                             builder: (_, _, _) => _mini(
                               Icons.access_time_rounded,
                               localizedLastSeen(context, s),
                             ),
                           ),
                           if (s.wx != null) _mini(Icons.cloud_outlined, s.wx!),
-                          if (st.myStation != null) ...[
+                          if (st.hasMyStation) ...[
                             _mini(
                               Icons.place_outlined,
                               '${s.distKm(st.myLat!, st.myLng!).toStringAsFixed(1)}km',
@@ -970,15 +960,17 @@ class _StationsPageState extends State<StationsPage> {
                   ),
                 ),
                 SizedBox(width: 6),
-                if (_f.favoriteOnly)
+                if (st.stationFilter.favoriteOnly)
                   IconButton(
-                    onPressed: () => st.toggleFavorite(s.call),
+                    onPressed: () =>
+                        context.read<StationsViewModel>().toggleFavorite(s.call),
                     icon: Icon(Icons.star_rounded, color: C.orange, size: 20),
                     tooltip: S.of(context).unfavorite,
                     visualDensity: VisualDensity.compact,
                   ),
                 IconButton(
-                  onPressed: () => st.focusOnMap(s),
+                  onPressed: () =>
+                      context.read<StationsViewModel>().focusOnMap(s),
                   icon: Icon(Icons.map_outlined, color: C.blue, size: 20),
                   tooltip: S.of(context).openInMap,
                   visualDensity: VisualDensity.compact,

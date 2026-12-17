@@ -114,6 +114,8 @@ import 'domain/health/steps_status.dart';
 import 'domain/beacon/beacon_phase.dart';
 import 'domain/repositories/beacon_repository.dart';
 import 'domain/repositories/station_detail_repository.dart';
+import 'domain/repositories/packet_tx_repository.dart';
+import 'domain/repositories/ticker_repository.dart';
 import 'domain/repositories/power_save_repository.dart';
 import 'domain/radio/tnc/conn_phase.dart';
 import 'domain/settings/app_mode.dart';
@@ -295,7 +297,8 @@ class AppState extends ChangeNotifier
         K10AprsSettingsRepository, LocationPickerRepository,
         WidgetSyncRepository, StationStatsRepository, AcnRepository,
         AprsIsRepository, K10TxRepository, HrAlarmRepository,
-        SportRankRepository, BeaconRepository, StationDetailRepository {
+        SportRankRepository, BeaconRepository, StationDetailRepository,
+        PacketTxRepository, TickerRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';

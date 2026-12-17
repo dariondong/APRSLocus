@@ -36,6 +36,8 @@ import '../domain/repositories/hr_alarm_repository.dart';
 import '../domain/repositories/sport_rank_repository.dart';
 import '../domain/repositories/beacon_repository.dart';
 import '../domain/repositories/station_detail_repository.dart';
+import '../domain/repositories/packet_tx_repository.dart';
+import '../domain/repositories/ticker_repository.dart';
 import '../domain/repositories/power_save_repository.dart';
 import '../domain/repositories/feature_settings_repository.dart';
 import '../domain/repositories/link_test_repository.dart';
@@ -114,6 +116,7 @@ class App extends StatelessWidget {
 class _AppState extends State<AppRoot> {
   late final AppState _state;
   late final bool _ownsState;
+  late final TickerRepository _ticker = ValueTickerRepository(_state.tick);
 
   ThemeData _themeFor(Brightness b) =>
       (b == Brightness.dark
@@ -429,6 +432,8 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<LocationPickerRepository>.value(value: _state),
       ListenableProvider<WidgetSyncRepository>.value(value: _state),
       ListenableProvider<StationStatsRepository>.value(value: _state),
+      ListenableProvider<PacketTxRepository>.value(value: _state),
+      Provider<TickerRepository>.value(value: _ticker),
       ListenableProvider<AcnRepository>.value(value: _state),
       ListenableProvider<AprsIsRepository>.value(value: _state),
       ListenableProvider<K10TxRepository>.value(value: _state),

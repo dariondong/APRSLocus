@@ -512,9 +512,9 @@ class _HomeShell2State extends State<HomeShell2>
     _contentCache = IndexedStack(
       index: index,
       children: [
-        StationsPage(state: widget.state),
+        StationsPage(),
         MessagesPage(state: widget.state, isActive: _tab == 2),
-        PacketsPage(state: widget.state),
+        PacketsPage(),
         SettingsPage(state: widget.state, isActive: _tab == 4),
       ],
     );

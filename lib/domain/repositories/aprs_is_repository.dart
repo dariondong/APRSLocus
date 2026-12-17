@@ -10,6 +10,7 @@ abstract class AprsIsRepository implements Listenable {
   bool get connected;
   String get dataSourceMsg;
   List<String> get serverHistory;
+  List<String> get packetSearchHistory;
   bool isUp(String src);
   void persist();
   Future<void> reconnect();

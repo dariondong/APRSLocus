@@ -374,9 +374,9 @@ class _HomePageState extends State<HomePage> {
                   bottomInset: bottomInset,
                 )
               : const SizedBox.shrink(),
-          padRest(StationsPage(state: widget.state, searchQuery: _search)),
+          padRest(StationsPage(searchQuery: _search)),
           padRest(MessagesPage(state: widget.state, isActive: _tab == 2)),
-          padRest(PacketsPage(state: widget.state)),
+          padRest(PacketsPage()),
           padRest(SettingsPage(state: widget.state, isActive: _tab == 4)),
         ],
       ),

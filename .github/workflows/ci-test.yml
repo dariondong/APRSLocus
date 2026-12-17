@@ -314,6 +314,12 @@ jobs:
       - name: Test command pattern
         run: flutter test test/command_test.dart
 
+      - name: Test packets view model
+        run: flutter test test/packets_view_model_test.dart
+
+      - name: Test stations view model
+        run: flutter test test/stations_view_model_test.dart
+
       - name: Test station coordinator ports
         run: flutter test test/station_ports_test.dart
 

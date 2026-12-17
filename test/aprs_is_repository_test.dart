@@ -31,6 +31,9 @@ class FakeAprsIsRepository extends ChangeNotifier
   final List<String> serverHistory = [];
 
   @override
+  final List<String> packetSearchHistory = [];
+
+  @override
   bool isUp(String src) => false;
 
   @override

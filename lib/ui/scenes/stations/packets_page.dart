@@ -2,25 +2,59 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
 import '../../widgets/input_history.dart';
-import '../../../model/station.dart';
 import '../../../model/packet.dart';
 import '../../../model/packet_filter.dart';
-import '../../../state.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/link_error_text.dart';
+import '../../../domain/repositories/aprs_is_repository.dart';
+import '../../../domain/repositories/k10_tx_repository.dart';
+import '../../../domain/repositories/packet_tx_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/tnc_device_repository.dart';
 import '../../widgets/common_widgets.dart';
 import '../map/station_detail.dart';
+import 'packets_view_model.dart';
 
-class PacketsPage extends StatefulWidget {
-  final AppState state;
-  const PacketsPage({super.key, required this.state});
+class PacketsPage extends StatelessWidget {
+  const PacketsPage({super.key, this.viewModel});
+
+  final PacketsViewModel? viewModel;
+
   @override
-  State<PacketsPage> createState() => _PacketsPageState();
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<PacketsViewModel>.value(
+        value: vm,
+        child: const _PacketsView(),
+      );
+    }
+    return ChangeNotifierProvider<PacketsViewModel>(
+      create: (ctx) => PacketsViewModel(
+        stats: ctx.read<StationStatsRepository>(),
+        aprsIs: ctx.read<AprsIsRepository>(),
+        k10Tx: ctx.read<K10TxRepository>(),
+        tnc: ctx.read<TncDeviceRepository>(),
+        packetTx: ctx.read<PacketTxRepository>(),
+      ),
+      child: const _PacketsView(),
+    );
+  }
 }
 
-class _PacketsPageState extends State<PacketsPage> {
+class _PacketsView extends StatefulWidget {
+  const _PacketsView();
+
+  @override
+  State<_PacketsView> createState() => _PacketsViewState();
+}
+
+class _PacketsViewState extends State<_PacketsView> {
   String _filter = 'all';
 
   String _source = 'all';
@@ -45,10 +79,10 @@ class _PacketsPageState extends State<PacketsPage> {
 
   void _onSearchFocus() {
     if (_searchFocus.hasFocus) return;
-    widget.state.rememberInput(InputHistory.packetSearch, _search.text);
+    context.read<PacketsViewModel>().rememberSearch(_search.text);
   }
 
-  List<Packet> _list(AppState st) {
+  List<Packet> _list(PacketsState st) {
     final base = (_paused && _frozen != null) ? _frozen! : st.packets;
     return filterPackets(
       base,
@@ -58,7 +92,7 @@ class _PacketsPageState extends State<PacketsPage> {
     );
   }
 
-  void _togglePause(AppState st) {
+  void _togglePause(PacketsState st) {
     setState(() {
       _paused = !_paused;
       if (_paused) {
@@ -126,17 +160,17 @@ class _PacketsPageState extends State<PacketsPage> {
   String _sn(BuildContext context, String s) {
     final l = S.of(context);
     switch (s) {
-      case AppState.srcAprsIs:
+      case DeviceSources.aprsIs:
         return l.packetSrcAprsIs;
-      case AppState.srcTnc:
+      case DeviceSources.tnc:
         return l.packetSrcTnc;
-      case AppState.srcAudio:
+      case DeviceSources.audio:
         return l.packetSrcAudio;
-      case AppState.srcPkwdwpl:
+      case DeviceSources.pkwdwpl:
         return l.packetSrcPkwdwpl;
-      case AppState.srcK10:
+      case DeviceSources.k10:
         return l.packetSrcK10;
-      case AppState.srcAcn:
+      case DeviceSources.acn:
         return l.packetSrcAcn;
       default:
         return l.packetSrcLocal;
@@ -145,17 +179,17 @@ class _PacketsPageState extends State<PacketsPage> {
 
   Color _sc(String s) {
     switch (s) {
-      case AppState.srcAprsIs:
+      case DeviceSources.aprsIs:
         return C.blue;
-      case AppState.srcTnc:
+      case DeviceSources.tnc:
         return C.green;
-      case AppState.srcAudio:
+      case DeviceSources.audio:
         return C.orange;
-      case AppState.srcPkwdwpl:
+      case DeviceSources.pkwdwpl:
         return C.purple;
-      case AppState.srcK10:
+      case DeviceSources.k10:
         return C.orange;
-      case AppState.srcAcn:
+      case DeviceSources.acn:
         return C.cyan;
       default:
         return C.slate;
@@ -174,12 +208,10 @@ class _PacketsPageState extends State<PacketsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.state,
-      builder: (context, _) {
-        final st = widget.state;
-        final list = _list(st);
-        return Padding(
+    final vm = context.watch<PacketsViewModel>();
+    final st = vm.state;
+    final list = _list(st);
+    return Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,7 +337,7 @@ class _PacketsPageState extends State<PacketsPage> {
                 focusNode: _searchFocus,
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (v) {
-                  widget.state.rememberInput(InputHistory.packetSearch, v);
+                  context.read<PacketsViewModel>().rememberSearch(v);
                 },
                 textInputAction: TextInputAction.search,
                 style: ts(13),
@@ -319,7 +351,7 @@ class _PacketsPageState extends State<PacketsPage> {
                   ),
                   suffixIconConstraints:
                       const BoxConstraints(minWidth: 0, minHeight: 0),
-                  suffixIcon: (widget.state.packetSearchHistory.isEmpty &&
+                  suffixIcon: (st.searchHistory.isEmpty &&
                           _search.text.isEmpty)
                       ? null
                       : Padding(
@@ -327,13 +359,15 @@ class _PacketsPageState extends State<PacketsPage> {
                           child:
                               Row(mainAxisSize: MainAxisSize.min, children: [
                             HistoryButton(
-                              entries: widget.state.packetSearchHistory,
+                              entries: st.searchHistory,
                               title: S.of(context).searchHistoryTitle,
                               onPick: (v) => setState(() => _search.text = v),
-                              onDelete: (v) => widget.state
-                                  .forgetInput(InputHistory.packetSearch, v),
-                              onClear: () => widget.state
-                                  .clearInputHistory(InputHistory.packetSearch),
+                              onDelete: (v) => context
+                                  .read<PacketsViewModel>()
+                                  .forgetSearch(v),
+                              onClear: () => context
+                                  .read<PacketsViewModel>()
+                                  .clearSearchHistory(),
                             ),
                             if (_search.text.isNotEmpty)
                               GestureDetector(
@@ -444,11 +478,9 @@ class _PacketsPageState extends State<PacketsPage> {
             ],
           ),
         );
-      },
-    );
   }
 
-  Widget _injectHint(AppState st, S l) {
+  Widget _injectHint(PacketsState st, S l) {
     final bytes = utf8.encode(_tx.text.trim()).length;
     final parts = <String>[
       st.usingRf
@@ -472,7 +504,7 @@ class _PacketsPageState extends State<PacketsPage> {
     final line = _tx.text.trim();
     if (line.isEmpty) return;
     final l = S.of(context);
-    final err = widget.state.sendPacket(line);
+    final err = context.read<PacketsViewModel>().sendPacket(line);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -500,12 +532,12 @@ class _PacketsPageState extends State<PacketsPage> {
       itemBuilder: (_) => [
         PopupMenuItem(value: 'all', child: Text(l.all, style: ts(12))),
         for (final src in const [
-          AppState.srcAprsIs,
-          AppState.srcTnc,
-          AppState.srcAudio,
-          AppState.srcPkwdwpl,
-          AppState.srcK10,
-          AppState.srcAcn,
+          DeviceSources.aprsIs,
+          DeviceSources.tnc,
+          DeviceSources.audio,
+          DeviceSources.pkwdwpl,
+          DeviceSources.k10,
+          DeviceSources.acn,
           'local',
         ])
           PopupMenuItem(
@@ -719,20 +751,13 @@ class _PacketsPageState extends State<PacketsPage> {
   }
 
   void _openStation(String call) {
-    Station? s;
-    for (final x in widget.state.stations) {
-      if (x.call == call) {
-        s = x;
-        break;
-      }
-    }
+    final s = context.read<PacketsViewModel>().stationFor(call);
     if (s != null) {
-      final station = s;
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (_) => StationDetail(station: station),
+        builder: (_) => StationDetail(station: s),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

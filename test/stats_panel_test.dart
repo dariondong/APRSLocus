@@ -1,4 +1,5 @@
 import 'package:aprslocus/domain/repositories/station_stats_repository.dart';
+import 'package:aprslocus/model/station_filter.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/model/packet.dart';
 import 'package:aprslocus/model/station.dart';
@@ -50,6 +51,42 @@ class FakeStationStatsRepository extends ChangeNotifier
 
   @override
   int maxStations = 100;
+
+  @override
+  int maxPackets = 2000;
+
+  @override
+  int packetsPerMin = 0;
+
+  @override
+  Stream<int> get stationsStream => const Stream<int>.empty();
+
+  @override
+  int online = 0;
+
+  @override
+  int moving = 0;
+
+  @override
+  int stoppedCount = 0;
+
+  @override
+  StationFilter stationFilter = const StationFilter();
+
+  @override
+  void setStationFilter(StationFilter f) {
+    stationFilter = f;
+    notifyListeners();
+  }
+
+  @override
+  String stationSort = 'call';
+
+  @override
+  void setStationSort(String v) {
+    stationSort = v;
+    notifyListeners();
+  }
 }
 
 void main() {
