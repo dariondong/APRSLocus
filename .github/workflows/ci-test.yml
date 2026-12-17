@@ -684,6 +684,11 @@ jobs:
       - name: Test track group repository ports
         run: flutter test test/track_group_repository_test.dart
 
+      # 心率告警端口解耦：HrAlarmWatcher 改从 HrAlarmRepository provider
+      # 读取告警状态与附近台站；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test heart rate alarm repository ports
+        run: flutter test test/hr_alarm_repository_test.dart
+
       # APRS-IS 卡片与页面端口解耦：AprsIsCards/AprsIsServerPage 改从 AprsIsRepository provider
       # 读取服务器配置与连接状态；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test APRS-IS repository ports

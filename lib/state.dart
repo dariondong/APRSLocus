@@ -100,6 +100,7 @@ import 'domain/radio/rf_to_call.dart';
 import 'domain/device/k10_work_mode.dart';
 import 'domain/device/k10_rf_blocker.dart';
 import 'domain/repositories/k10_tx_repository.dart';
+import 'domain/repositories/hr_alarm_repository.dart';
 import 'domain/radio/tnc/conn_phase.dart';
 import 'domain/settings/app_mode.dart';
 import 'domain/settings/mini_overlay_catalog.dart';
@@ -272,7 +273,7 @@ class AppState extends ChangeNotifier
         Ic705DeviceRepository, TncDeviceRepository, AudioDeviceRepository,
         K10AprsSettingsRepository, LocationPickerRepository,
         WidgetSyncRepository, StationStatsRepository, AcnRepository,
-        AprsIsRepository, K10TxRepository {
+        AprsIsRepository, K10TxRepository, HrAlarmRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -949,13 +950,16 @@ class AppState extends ChangeNotifier
   @override
   bool crashDetectEnabled = true;
 
+  @override
   String? crashAlarm;
 
   @override
   String crashSensitivity = 'standard';
 
+  @override
   String crashAlarmKind = 'crash';
 
+  @override
   int crashAlarmSeq = 0;
 
   @override
@@ -993,6 +997,7 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   void clearCrashAlarm() {
     if (crashAlarm == null) return;
     crashAlarm = null;
@@ -1055,14 +1060,17 @@ class AppState extends ChangeNotifier
     _notify();
   }
 
+  @override
   int? hrAlarm;
 
+  @override
   int hrAlarmSeq = 0;
 
   DateTime _lastHrAlarm = DateTime.fromMillisecondsSinceEpoch(0);
 
   static const Duration _kHrAlarmCooldown = Duration(minutes: 3);
 
+  @override
   void clearHrAlarm() {
     if (hrAlarm == null) return;
     hrAlarm = null;
@@ -1101,6 +1109,7 @@ class AppState extends ChangeNotifier
     unawaited(loc.showAlarmNotification(title, body));
   }
 
+  @override
   List<Station> nearbyStations(double radiusKm, {int limit = 5}) {
     if (!myHasFix || myLat == null || myLng == null) return const [];
     final lat = myLat!, lng = myLng!;
@@ -9073,6 +9082,7 @@ class AppState extends ChangeNotifier
   void debugTickMsgResend(DateTime now) =>
       messagingCoordinator.tickMsgResend(now);
 
+  @override
   String? sendMessage(String to, String text,
           {String? sentAs, String? fromCall}) =>
       messagingCoordinator.sendMessage(to, text,

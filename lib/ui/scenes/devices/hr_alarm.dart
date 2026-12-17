@@ -1,19 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../state.dart';
+import '../../../domain/repositories/hr_alarm_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 
 class HrAlarmWatcher extends StatefulWidget {
-  final AppState state;
   final Widget child;
 
   const HrAlarmWatcher({
     super.key,
-    required this.state,
     required this.child,
   });
 
@@ -32,11 +31,12 @@ class _HrAlarmWatcherState extends State<HrAlarmWatcher> {
 
   bool _showing = false;
 
-  AppState get st => widget.state;
+  late final HrAlarmRepository st;
 
   @override
   void initState() {
     super.initState();
+    st = context.read<HrAlarmRepository>();
     _lastSeq = st.hrAlarmSeq;
     _lastCrashSeq = st.crashAlarmSeq;
     st.addListener(_onState);

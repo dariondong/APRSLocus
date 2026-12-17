@@ -309,6 +309,15 @@ def main() -> int:
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
+    # ── 心率告警端口：HrAlarmRepository 必须在 app_root 注册 ──
+    #
+    # HrAlarmWatcher 通过 provider 读取 HrAlarmRepository（告警序号、阈值、附近台站与
+    # 消息发送）；漏注册时应用根组件挂载告警监听即抛 ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<HrAlarmRepository>.value(value: _state)',
+         'HrAlarmWatcher 运行时读取 HrAlarmRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 心率与跌倒告警弹窗失效')
+
     # ── K10 发射端口：K10TxRepository 必须在 app_root 注册 ──
     #
     # K10TxCard 与 K10InteropCard 通过 provider 读取 K10TxRepository（K10 链路、发射模式、
