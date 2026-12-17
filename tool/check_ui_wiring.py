@@ -290,6 +290,16 @@ def main() -> int:
          'LinkTestCard 运行时读取 LinkTestRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 链路测试卡打不开')
 
+    # ── 设备控制端口：DeviceControlRepository 必须在 app_root 注册 ──
+    #
+    # ExtGpsDevicePage 通过 provider 读取 DeviceControlRepository（连接冲突守卫、
+    # 设备占用查询、链路状态回写与界面刷新）；漏注册时打开外接 GPS 页即抛
+    # ProviderNotFoundException。
+    need('lib/app/app_root.dart',
+         'ListenableProvider<DeviceControlRepository>.value(value: _state)',
+         'ExtGpsDevicePage 运行时读取 DeviceControlRepository，app_root 漏注册会抛 '
+         'ProviderNotFoundException / 外接 GPS 页打不开')
+
     # ── 设备链路端口：DeviceLinksRepository 必须在 app_root 注册 ──
     #
     # deviceQuickChips 通过 provider 读取 DeviceLinksRepository（各链路开关与实例）；

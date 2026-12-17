@@ -12,6 +12,7 @@ import '../domain/position/position_source.dart';
 import '../domain/repositories/adif_export_repository.dart';
 import '../domain/repositories/app_lifecycle_repository.dart';
 import '../domain/repositories/app_theme_repository.dart';
+import '../domain/repositories/device_control_repository.dart';
 import '../domain/repositories/device_links_repository.dart';
 import '../domain/repositories/gate_repository.dart';
 import '../domain/repositories/guide_repository.dart';
@@ -396,6 +397,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<K10Repository>.value(value: _state),
       ListenableProvider<LinkTestRepository>.value(value: _state),
       ListenableProvider<DeviceLinksRepository>.value(value: _state),
+      ListenableProvider<DeviceControlRepository>.value(value: _state),
       ListenableProvider<TrackGroupRepository>.value(value: _state),
       ListenableProvider<AdifExportRepository>.value(value: _state),
       ListenableProvider<GateRepository>.value(value: _state),

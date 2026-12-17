@@ -442,7 +442,7 @@ class _DeviceOverviewPageState extends State<DeviceOverviewPage> {
           color: C.blue,
           title: s.extGpsDeviceTitle,
           desc: s.extGpsDeviceDesc,
-          page: ExtGpsDevicePage(state: state),
+          page: const ExtGpsDevicePage(),
           disabled: !tncPlatformSupported,
           disabledReason: s.iosFeatureUnsupported,
         ),

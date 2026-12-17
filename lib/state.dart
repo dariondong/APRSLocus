@@ -69,9 +69,11 @@ import 'domain/system/update_service.dart';
 import 'domain/system/cloud_sync_service.dart';
 import 'domain/satellite/satellite_coordinator.dart';
 import 'domain/station/station_coordinator.dart';
+import 'domain/device/device_sources.dart';
 import 'domain/repositories/adif_export_repository.dart';
 import 'domain/repositories/app_lifecycle_repository.dart';
 import 'domain/repositories/app_theme_repository.dart';
+import 'domain/repositories/device_control_repository.dart';
 import 'domain/repositories/device_links_repository.dart';
 import 'domain/repositories/gate_repository.dart';
 import 'domain/repositories/guide_repository.dart';
@@ -251,7 +253,8 @@ class AppState extends ChangeNotifier
         LogRepository, GateRepository, AppLifecycleRepository,
         HealthRepository, MapSettingsRepository, AppThemeRepository,
         NoticeRepository, K10Repository, LinkTestRepository,
-        DeviceLinksRepository, TrackGroupRepository, AdifExportRepository {
+        DeviceLinksRepository, DeviceControlRepository, TrackGroupRepository,
+        AdifExportRepository {
   static const appVersion = AppInfo.version;
   @override
   String myCall = 'BV2AAA';
@@ -3029,6 +3032,7 @@ class AppState extends ChangeNotifier
   bool get readOnlyMode => !enabledSources.any(canTransmit);
 
 
+  @override
   String? deviceBoundBy(String? deviceId) {
     if (deviceId == null || deviceId.isEmpty) return null;
     if (tnc.device?.id == deviceId) return srcTnc;
@@ -3101,19 +3105,19 @@ class AppState extends ChangeNotifier
                       ? '外接 GPS（蓝牙）'
                       : (s == srcK10 ? '泉盛 K10 Pro（BLE）' : 'APRS-IS')))));
 
-  static const String srcAprsIs = 'aprsis';
-  static const String srcTnc = 'tnc';
-  static const String srcAudio = 'audio';
+  static const String srcAprsIs = DeviceSources.aprsIs;
+  static const String srcTnc = DeviceSources.tnc;
+  static const String srcAudio = DeviceSources.audio;
 
-  static const String srcPkwdwpl = 'pkwdwpl';
+  static const String srcPkwdwpl = DeviceSources.pkwdwpl;
 
-  static const String srcK10 = 'k10';
+  static const String srcK10 = DeviceSources.k10;
 
-  static const String srcNmeaGps = 'spp';
+  static const String srcNmeaGps = DeviceSources.nmeaGps;
 
-  static const String srcBox = 'box';
+  static const String srcBox = DeviceSources.box;
 
-  static const String srcAcn = 'acn';
+  static const String srcAcn = DeviceSources.acn;
 
   static const Set<String> txCapableSources = {
     srcAprsIs,
@@ -3305,6 +3309,7 @@ class AppState extends ChangeNotifier
   }
 
 
+  @override
   void adoptDeviceLink(String src, bool up) {
     final s0 = _normalizeSrc(src);
     if (!up) _rfSessionEnded(s0);
@@ -3327,6 +3332,7 @@ class AppState extends ChangeNotifier
     _updateNotification();
   }
 
+  @override
   Future<String?> guardDeviceConnect(String src) async {
     final s0 = _normalizeSrc(src);
     final wantId = _targetDeviceId(s0);
@@ -3852,6 +3858,7 @@ class AppState extends ChangeNotifier
 
   int reloadTick = 0;
 
+  @override
   void reloadUi() {
     reloadTick++;
     persist();

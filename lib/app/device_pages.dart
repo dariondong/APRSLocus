@@ -26,7 +26,7 @@ Widget buildDeviceQuickPage(BuildContext context, DeviceQuickPageKind kind) {
     case DeviceQuickPageKind.pkwdwpl:
       return PkwdwplDevicePage(state: state);
     case DeviceQuickPageKind.nmeaGps:
-      return ExtGpsDevicePage(state: state);
+      return const ExtGpsDevicePage();
     case DeviceQuickPageKind.box:
       return BoxDevicePage(state: state);
   }

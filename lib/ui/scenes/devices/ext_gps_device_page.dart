@@ -1,20 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/radio/tnc/tnc_link.dart';
 
 import '../../../data/devices/nmea_gps_link.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/repositories/device_control_repository.dart';
+import '../../../domain/repositories/device_links_repository.dart';
 import '../../../model/device/nmea_gps_config.dart';
 import '../../widgets/settings_widgets.dart';
-import '../../../state.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../../model/nmea_fix.dart';
 
 class ExtGpsDevicePage extends StatefulWidget {
-  final AppState state;
-  const ExtGpsDevicePage({super.key, required this.state});
+  const ExtGpsDevicePage({super.key});
 
   @override
   State<ExtGpsDevicePage> createState() => _ExtGpsDevicePageState();
@@ -27,11 +29,15 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
 
   Timer? _ageTimer;
 
-  AppState get st => widget.state;
-  NmeaGpsLink get link => widget.state.nmeaGps;
+  late final DeviceControlRepository _control;
+  late final DeviceLinksRepository _links;
+
+  NmeaGpsLink get link => _links.nmeaGps;
 
   @override
   void initState() {
+    _control = context.read<DeviceControlRepository>();
+    _links = context.read<DeviceLinksRepository>();
     super.initState();
     unawaited(_probe());
     _ageTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -82,7 +88,7 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
     setState(() => _busy = true);
     if (link.connected) {
       await link.disconnect();
-      st.adoptDeviceLink(AppState.srcNmeaGps, false);
+      _control.adoptDeviceLink(DeviceSources.nmeaGps, false);
     } else {
       if (link.device == null) {
         setState(() => _busy = false);
@@ -94,14 +100,14 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
         _toast(s.tncNeedPermission, color: C.red);
         return;
       }
-      final conflict = await st.guardDeviceConnect(AppState.srcNmeaGps);
+      final conflict = await _control.guardDeviceConnect(DeviceSources.nmeaGps);
       if (conflict != null) {
         setState(() => _busy = false);
         _toast(s.deviceConflictTitle, color: C.red);
         return;
       }
       final ok = await link.connect();
-      st.adoptDeviceLink(AppState.srcNmeaGps, ok);
+      _control.adoptDeviceLink(DeviceSources.nmeaGps, ok);
       if (!ok) {
         if (link.status == NmeaGpsStatus.openFailed) {
           _toast(s.tncOpenFailedHint, color: C.red);
@@ -113,7 +119,7 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
         }
       }
     }
-    st.reloadUi();
+    _control.reloadUi();
     if (mounted) setState(() => _busy = false);
   }
 
@@ -151,7 +157,7 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return ListenableBuilder(
-      listenable: st,
+      listenable: _control,
       builder: (context, _) => SettingsPageShell(
         title: s.extGpsDeviceTitle,
         subtitle: s.extGpsDeviceDesc,
@@ -257,8 +263,8 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
                 onPressed: () async {
                   setState(() => _busy = true);
                   await link.restart();
-                  st.adoptDeviceLink(AppState.srcNmeaGps, link.connected);
-                  st.reloadUi();
+                  _control.adoptDeviceLink(DeviceSources.nmeaGps, link.connected);
+                  _control.reloadUi();
                   if (mounted) setState(() => _busy = false);
                 },
                 icon: const Icon(Icons.restart_alt_rounded, size: 15),
@@ -279,8 +285,8 @@ class _ExtGpsDevicePageState extends State<ExtGpsDevicePage> {
   Widget _deviceTile(TncDevice d) {
     final s = S.of(context);
     final selected = link.device?.id == d.id;
-    final owner = selected ? null : st.deviceBoundBy(d.id);
-    final usedByOther = owner != null && owner != AppState.srcNmeaGps;
+    final owner = selected ? null : _control.deviceBoundBy(d.id);
+    final usedByOther = owner != null && owner != DeviceSources.nmeaGps;
     return InkWell(
       onTap: usedByOther
           ? null

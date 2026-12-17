@@ -279,7 +279,7 @@ class DataSourceCard extends StatelessWidget {
           onTap: () {
             if (state.nmeaGps.device == null) {
               Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => ExtGpsDevicePage(state: state)));
+                  builder: (_) => const ExtGpsDevicePage()));
               return;
             }
             if (state.nmeaGpsOn && state.enabledSources.length <= 1) return;
