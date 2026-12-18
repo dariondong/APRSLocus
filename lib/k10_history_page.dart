@@ -203,7 +203,10 @@ class _K10HistoryPageState extends State<K10HistoryPage> {
                   K10AprsFailure.unsupported => s.k10HistoryFirmware,
                   K10AprsFailure.protected => s.k10AprsProtected,
                   K10AprsFailure.busy => s.k10AprsWorking,
-                  K10AprsFailure.disconnected => s.k10AprsConnect,
+                  K10AprsFailure.disconnected when !_link.connected => s.k10AprsConnect,
+                  K10AprsFailure.timeout || K10AprsFailure.transport ||
+                  K10AprsFailure.disconnected || null
+                      when _link.automaticHistoryPaused => s.k10HistoryAutoPaused,
                   null when !_link.connected => s.k10AprsConnect,
                   null => s.k10HistoryLocal,
                   _ => s.k10HistoryFailed,

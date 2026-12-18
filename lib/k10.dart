@@ -72,6 +72,10 @@ class K10Link {
       peer: () => _t.connected ? _connectedId : null,
       send: _t.send,
       usb: () => _framing.usbCps,
+      wholeFrameWriteAcks: () => switch (_t) {
+        TncFrameWriteAcks transport => transport.wholeFrameWriteAcks,
+        _ => false,
+      },
     );
     aprsSettings.onSnapshotInvalidated = () {
       stopAutoBeacon();
@@ -113,11 +117,17 @@ class K10Link {
   List<K10HistoryEntry> _history = const [];
   Future<void>? _historyLoad;
   Future<void>? _historySync;
+  String? _pausedBleHistoryPeer;
   int _connectionSession = 0;
   K10AprsFailure? historyFailure;
 
   List<K10HistoryEntry> get history => _history;
   bool get historyBusy => _historySync != null;
+  bool get automaticHistoryPaused =>
+      receivingAprs &&
+      config.historyWindow != K10HistoryWindow.off &&
+      _connectedId != null &&
+      _connectedId == _pausedBleHistoryPeer;
 
   Future<void> loadHistory() => _historyLoad ??= _loadHistory();
 
@@ -128,6 +138,7 @@ class K10Link {
     await _historyLoad;
     _history = const [];
     _historyLoad = null;
+    _pausedBleHistoryPeer = null;
     historyFailure = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kHistory);
@@ -162,7 +173,7 @@ class K10Link {
   Future<void> _syncRecentHistory(int session) async {
     await _historySync;
     if (connected && session == _connectionSession &&
-        config.historyWindow != K10HistoryWindow.off) {
+        config.historyWindow != K10HistoryWindow.off && !automaticHistoryPaused) {
       await syncHistory(recent: config.historyWindow.duration);
     }
   }
@@ -174,6 +185,7 @@ class K10Link {
   ) async {
     await loadHistory();
     if (!connected || session != _connectionSession) return;
+    final blePeer = usingUsb ? null : _connectedId;
     final now = DateTime.now();
     final records = <K10HistoryEntry>[];
     try {
@@ -185,9 +197,21 @@ class K10Link {
         since: recent == null ? null : now.subtract(recent),
         through: recent == null ? null : now,
       );
+      if (recent == null && blePeer != null && blePeer == _pausedBleHistoryPeer &&
+          session == _connectionSession) {
+        _pausedBleHistoryPeer = null;
+      }
     } on K10AprsFailure catch (failure) {
       historyFailure = failure;
       _log('APRS history ${ring?.name ?? 'all'}: ${failure.name}');
+      if (recent != null && blePeer != null && session == _connectionSession &&
+          (connected || status == K10Status.closed) &&
+          (failure == K10AprsFailure.transport ||
+              failure == K10AprsFailure.timeout ||
+              failure == K10AprsFailure.disconnected)) {
+        _pausedBleHistoryPeer = blePeer;
+        _log('APRS history: auto sync paused after BLE read failure');
+      }
     } catch (error) {
       historyFailure = K10AprsFailure.transport;
       _log('APRS history: $error');

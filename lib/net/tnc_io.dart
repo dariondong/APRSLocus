@@ -93,7 +93,7 @@ TncTransport createK10Transport() {
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
       return TncAutoTransport(
-        ble: TncNativeBle(channel: 'com.aprslocus/k10ble'),
+        ble: TncNativeBle(channel: 'com.aprslocus/k10ble', wholeFrameWriteAcks: true),
         usb: TncNativeUsb(channel: 'com.aprslocus/k10usb'),
       );
     case TargetPlatform.linux:
@@ -342,12 +342,17 @@ class TncNativeBluetooth implements TncTransport {
 /// `walkie-talkie`，串口服务 FFE0 / 特征 FFE1）。原生侧 BleTncManager
 /// 完成 GATT 连接与订阅，这里同样只搬字节；事件协议与 SPP 完全一致，
 /// 因此直接复用 [TncNativeBluetooth.wireEvents]，避免两份解析各自走样。
-class TncNativeBle implements TncTransport {
-  TncNativeBle({String channel = 'com.aprslocus/bletnc'})
+class TncNativeBle implements TncTransport, TncFrameWriteAcks {
+  TncNativeBle({
+    String channel = 'com.aprslocus/bletnc',
+    this.wholeFrameWriteAcks = false,
+  })
     : _ch = MethodChannel(channel), _ev = EventChannel('${channel}_events');
 
   final MethodChannel _ch;
   final EventChannel _ev;
+  @override
+  final bool wholeFrameWriteAcks;
 
   StreamSubscription<dynamic>? _sub;
   String? _connectedAddress;
@@ -1065,7 +1070,7 @@ class TncNativeUsb implements TncTransport {
 /// 连 USB 前先断蓝牙，反之亦然。两条同时开着只会把接收字节流瓜分掉
 /// （串口两个句柄各读一部分 / 蓝牙第二条 RFCOMM 顶掉第一条），
 /// 症状正是「能发不能收」。
-class TncAutoTransport implements K10PluginRoute {
+class TncAutoTransport implements K10PluginRoute, TncFrameWriteAcks {
   TncAutoTransport({this.bluetooth, this.ble, this.k10Plugin, required this.usb});
 
   final TncTransport? bluetooth;
@@ -1076,6 +1081,12 @@ class TncAutoTransport implements K10PluginRoute {
   final TncTransport usb;
 
   TncTransport? _active;
+
+  @override
+  bool get wholeFrameWriteAcks => switch (_active) {
+    TncFrameWriteAcks transport => transport.wholeFrameWriteAcks,
+    _ => false,
+  };
 
   /// 所有后端（用于遍历接线 / 断开）。BLE 为可选。
   List<TncTransport> get _all => [?bluetooth, ?ble, ?k10Plugin, usb];

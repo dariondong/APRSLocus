@@ -1585,6 +1585,7 @@
   "k10HistoryOutbox": "Kotak keluar",
   "k10HistoryReports": "Suar dan laporan",
   "k10HistoryAuto": "Ambil saat tersambung",
+  "k10HistoryAutoPaused": "Pengambilan riwayat otomatis dijeda karena pembacaan Bluetooth gagal. Fitur ini dilanjutkan setelah pembacaan manual berhasil.",
   "k10HistoryMinutes": "15 menit terakhir",
   "k10HistoryHours": "{hours} jam terakhir",
   "k10HistoryEmpty": "Belum ada riwayat lokal.",

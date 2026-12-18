@@ -3477,6 +3477,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10HistoryAuto => 'Recuperar al conectar';
 
   @override
+  String get k10HistoryAutoPaused =>
+      'La recuperación automática del historial se pausó tras un fallo de lectura por Bluetooth. Se reanudará cuando una lectura manual tenga éxito.';
+
+  @override
   String get k10HistoryMinutes => 'Últimos 15 min';
 
   @override

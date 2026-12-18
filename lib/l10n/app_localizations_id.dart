@@ -3459,6 +3459,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10HistoryAuto => 'Ambil saat tersambung';
 
   @override
+  String get k10HistoryAutoPaused =>
+      'Pengambilan riwayat otomatis dijeda karena pembacaan Bluetooth gagal. Fitur ini dilanjutkan setelah pembacaan manual berhasil.';
+
+  @override
   String get k10HistoryMinutes => '15 menit terakhir';
 
   @override

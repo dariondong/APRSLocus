@@ -186,3 +186,8 @@ abstract class TncTransport {
 abstract interface class K10PluginRoute implements TncTransport {
   TncTransport? get k10Plugin;
 }
+
+/// Write confirmations report the original send size after all fragments finish.
+abstract interface class TncFrameWriteAcks {
+  bool get wholeFrameWriteAcks;
+}

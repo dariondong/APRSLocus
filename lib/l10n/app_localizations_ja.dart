@@ -3349,6 +3349,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10HistoryAuto => '接続時に履歴を取得';
 
   @override
+  String get k10HistoryAutoPaused =>
+      'Bluetooth の読み取りに失敗したため、履歴の自動取得を一時停止しました。手動で読み取りに成功すると再開します。';
+
+  @override
   String get k10HistoryMinutes => '直近15分';
 
   @override

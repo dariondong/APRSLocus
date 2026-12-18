@@ -1641,6 +1641,7 @@
   "k10HistoryOutbox": "发件箱",
   "k10HistoryReports": "信标与报告",
   "k10HistoryAuto": "连接后自动补录",
+  "k10HistoryAutoPaused": "蓝牙读取失败，自动补录已暂停。手动读取成功后会恢复自动补录。",
   "k10HistoryMinutes": "最近 15 分钟",
   "k10HistoryHours": "最近 {hours} 小时",
   "@k10HistoryHours": {

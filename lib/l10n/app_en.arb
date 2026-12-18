@@ -1652,6 +1652,7 @@
   "k10HistoryOutbox": "Outbox",
   "k10HistoryReports": "Beacons and reports",
   "k10HistoryAuto": "Backfill on connect",
+  "k10HistoryAutoPaused": "Automatic history retrieval was paused after a Bluetooth read failed. A successful manual read resumes it.",
   "k10HistoryMinutes": "Last 15 min",
   "k10HistoryHours": "Last {hours} h",
   "k10HistoryEmpty": "No local records yet.",

@@ -6248,6 +6248,12 @@ abstract class AppLocalizations {
   /// **'连接后自动补录'**
   String get k10HistoryAuto;
 
+  /// No description provided for @k10HistoryAutoPaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'蓝牙读取失败，自动补录已暂停。手动读取成功后会恢复自动补录。'**
+  String get k10HistoryAutoPaused;
+
   /// No description provided for @k10HistoryMinutes.
   ///
   /// In zh, this message translates to:
