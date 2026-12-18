@@ -209,7 +209,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 30));
     state.identityRepository.myCall = 'N0CALL';
     state.identityRepository.mySsid = '7';
-    if (consent) state.debugGrantConsent();
+    if (consent) state.gateRepository.debugGrantConsent();
     state.debugFeedLine('# logresp ${state.myFullCall} verified');
     addTearDown(state.dispose);
     return (state, radio);
@@ -289,7 +289,7 @@ void main() {
       state.linkOrchestrator.enabledSources.add(source);
       state.tnc.connected = state.audio.connected = true;
       state.linkOrchestrator.debugSetLinkUp(source, true);
-      state.setRfRelaySource(source);
+      state.rfRelayAndIgateCoordinator.setRfRelaySource(source);
       state.setRfOptions(digi: true);
       final frame = Ax25.encodeUi(
         source: 'N1ABC',
@@ -312,7 +312,7 @@ void main() {
       state.tnc.debugEmitRawAprsFrame(frame);
       state.audio.debugEmitRawAprsFrame(frame);
       expect(frames, hasLength(1));
-      state.adoptDeviceLink(source, false);
+      state.linkOrchestrator.adoptDeviceLink(source, false);
       expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
     }
   });
@@ -329,10 +329,10 @@ void main() {
 
   test('待同意时切换链路或断开，旧回调不能重新开启中继', () async {
     final (state, _) = await fresh(consent: false);
-    state.setRfRelaySource(AppContainer.srcTnc);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcTnc);
     state.setRfOptions(digi: true);
-    state.setRfRelaySource(AppContainer.srcAudio);
-    await state.acceptConsent({ConsentScope.rf, ConsentScope.igate});
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcAudio);
+    await state.gateRepository.acceptConsent({ConsentScope.rf, ConsentScope.igate});
     expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
   });
 
@@ -341,9 +341,9 @@ void main() {
     state.linkOrchestrator.enabledSources.add(AppContainer.srcTnc);
     state.tnc.connected = true;
     state.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
-    state.setRfRelaySource(AppContainer.srcTnc);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcTnc);
     state.setRfOptions(digi: true, feedback: true);
-    await state.revokeConsent(ConsentScope.igate);
+    await state.gateRepository.revokeConsent(ConsentScope.igate);
     expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
     expect(state.rfFeedbackEnabled, isFalse);
     expect(state.rfForwardCalls, isEmpty);
@@ -356,8 +356,8 @@ void main() {
     final snapshot = await state.k10.aprsSettings.read();
     expect(state.k10.aprsSettings.lastSnapshot, same(snapshot));
     state.rfRelayAndIgateCoordinator.setK10Mode('app');
-    state.setRfRelaySource(AppContainer.srcK10);
-    state.armK10Forwarding(true);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
+    state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
     state.setRfOptions(digi: true, ack: true);
     state.k10.debugEmitRawAprsFrame(
       Ax25.encodeUi(
@@ -384,8 +384,8 @@ void main() {
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
     state.rfRelayAndIgateCoordinator.setK10Mode('app');
-    state.setRfRelaySource(AppContainer.srcK10);
-    state.armK10Forwarding(true);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
+    state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
     state.setRfOptions(digi: true, ack: true);
     expect(state.rfRelayAndIgateCoordinator.k10ForwardArmed, isTrue);
   }
@@ -446,7 +446,7 @@ void main() {
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
-    expect(state.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
     state.setRfOptions(ack: true);
     radio.receiveRf(Ax25.encodeUi(
       source: 'N1ABC',
@@ -521,9 +521,9 @@ void main() {
     final (state, radio) = await fresh();
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
-    expect(state.applyK10WorkMode(K10WorkMode.bluetoothTnc), isFalse);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.bluetoothTnc), isFalse);
     await state.k10.aprsSettings.read();
-    expect(state.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
     expect(state.linkOrchestrator.dataSource, AppContainer.srcK10);
     expect(state.linkOrchestrator.dataSourceMsg, AppContainer.srcK10);
     expect(state.posTxTargets, [AppContainer.srcK10]);
@@ -618,7 +618,7 @@ void main() {
     expect(find.text('Bluetooth connected'), findsNothing);
 
     state.rfRelayAndIgateCoordinator.igateEnabled = true;
-    state.setRfRelaySource(AppContainer.srcK10);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
     await tester.binding.setSurfaceSize(const Size(390, 920));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpAndSettle();
@@ -640,7 +640,7 @@ void main() {
       await tester.pump();
       state.identityRepository.myCall = 'N0CALL';
       state.identityRepository.mySsid = '7';
-      state.debugGrantConsent();
+      state.gateRepository.debugGrantConsent();
       state.linkOrchestrator.enabledSources.clear();
       link.config.enabled = true;
       state.messagingCoordinator.messages.add(AprsMsg('N1ABC', state.myFullCall, 'Hi', DateTime.now()));
@@ -869,13 +869,13 @@ void main() {
   test('K10 离线中继预设与双向网关互斥，WIDE1-1 默认', () async {
     final (state, radio) = await fresh();
     await armK10(state);
-    expect(state.applyK10WorkMode(K10WorkMode.offlineDigi), isTrue);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.offlineDigi), isTrue);
     expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isTrue);
     expect(state.rfRelayAndIgateCoordinator.rfWideLimit, 1);
     expect(state.rfRelayAndIgateCoordinator.igateEnabled, isFalse);
     expect(state.rfRelayAndIgateCoordinator.igateTwoWay, isFalse);
     expect(state.rfRelayAndIgateCoordinator.k10ForwardArmed, isTrue);
-    expect(state.applyK10WorkMode(K10WorkMode.twoWayGate), isTrue);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.twoWayGate), isTrue);
     expect(state.rfRelayAndIgateCoordinator.igateTwoWay, isTrue);
     expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
     expect(radio.transmitted, isEmpty);
@@ -964,7 +964,7 @@ void main() {
     state.tnc.connected = state.audio.connected = true;
     state.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
     state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAudio, true);
-    state.setRfRelaySource(AppContainer.srcTnc);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcTnc);
     state.tnc.debugEmitLine('N1ABC>APRS:>online');
     await Future<void>.delayed(Duration.zero);
     const message = 'N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello';
@@ -980,7 +980,7 @@ void main() {
     );
     expect(state.rfRelayAndIgateCoordinator.igateToRf, 1);
     expect(state.audio.frames, isEmpty);
-    state.setRfRelaySource(AppContainer.srcAudio);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcAudio);
     state.debugFeedLine(message);
     expect(state.audio.frames, isEmpty);
   });
@@ -992,8 +992,8 @@ void main() {
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
     state.rfRelayAndIgateCoordinator.setK10Mode('app');
-    state.setRfRelaySource(AppContainer.srcK10);
-    state.armK10Forwarding(true);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
+    state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
     state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
     const message = 'N2ABC-5>APALOC,TCPIP*,qAC,SERVER::N1ABC    :hello';
     state.debugFeedLine(message);
@@ -1024,8 +1024,8 @@ void main() {
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
     state.rfRelayAndIgateCoordinator.setK10Mode('app');
-    state.setRfRelaySource(AppContainer.srcK10);
-    state.armK10Forwarding(true);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
+    state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
     state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
     const position = 'N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>';
     state.debugFeedLine(position);

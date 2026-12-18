@@ -35,7 +35,7 @@ void main() {
     expect(countNotifies(st, () => st.setDarkMode(true)), 1);
     expect(countNotifies(st, () => st.uiSettingsRepository.setCoordFormat('dm')), 1);
     expect(countNotifies(st, () => st.uiSettingsRepository.setMapCenterCoord(true)), 1);
-    expect(countNotifies(st, () => st.setMapFollowMode(1)), 1);
+    expect(countNotifies(st, () => st.uiSettingsRepository.setMapFollowMode(1)), 1);
     expect(countNotifies(st, () => st.uiSettingsRepository.toggleMiniItem('batt')), 1);
     st.dispose();
   });

@@ -121,7 +121,7 @@ void main() {
   Future<_GateHarness> fresh() async {
     final h = _GateHarness();
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    h.c.debugGrantConsent();
+    h.c.gateRepository.debugGrantConsent();
     h.feedLogresp('# logresp ${h.c.myFullCall} verified');
     return h;
   }
@@ -154,7 +154,7 @@ void main() {
     h.feedTnc(rfLine);
     expect(h.igate.igateGated, 1);
     expect(h.aprs.sent.last, contains('WIDE2-1*,qAO,'));
-    await h.c.revokeConsent(ConsentScope.igate);
+    await h.c.gateRepository.revokeConsent(ConsentScope.igate);
     h.feedTnc('N1ABC>APRS:>new');
     expect(h.igate.igateGated, 1);
   });

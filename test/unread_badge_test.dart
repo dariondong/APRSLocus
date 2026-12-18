@@ -49,7 +49,7 @@ void main() {
       st.messagingCoordinator.recalcUnreadForTest();
       expect(st.messagingCoordinator.unreadMessages, 2, reason: '两条群消息都应计为未读');
 
-      st.markGroupRead('grp_1');
+      st.messagingCoordinator.markGroupRead('grp_1');
       expect(st.messagingCoordinator.unreadMessages, 0, reason: '标记群已读后应立即清零');
     });
 
@@ -61,7 +61,7 @@ void main() {
       st.messagingCoordinator.recalcUnreadForTest();
       expect(st.messagingCoordinator.unreadMessages, 1);
 
-      st.markConversationRead('JA1XYZ');
+      st.messagingCoordinator.markConversationRead('JA1XYZ');
       expect(st.messagingCoordinator.unreadMessages, 0);
     });
   });
@@ -134,7 +134,7 @@ void main() {
       st.messagingCoordinator.recalcUnreadForTest();
       expect(st.messagingCoordinator.unreadMessages, 1);
 
-      st.markConversationRead('JA1XYZ');
+      st.messagingCoordinator.markConversationRead('JA1XYZ');
       expect(st.messagingCoordinator.unreadMessages, 0,
           reason: '大小写不同不应视为另一个会话（否则红点永不消除）');
 
@@ -142,7 +142,7 @@ void main() {
       st2.messagingCoordinator.messages
         ..clear()
         ..add(priv('JA1XYZ'));
-      st2.markConversationRead('ja1xyz');
+      st2.messagingCoordinator.markConversationRead('ja1xyz');
       expect(st2.messagingCoordinator.unreadMessages, 0, reason: '反方向同样要匹配');
     });
 
@@ -151,8 +151,8 @@ void main() {
       st.messagingCoordinator.messages
         ..clear()
         ..add(priv('ja1xyz'));
-      expect(st.conversationUnread('JA1XYZ'), 1);
-      expect(st.conversationUnread('ja1xyz'), 1);
+      expect(st.messagingCoordinator.conversationUnread('JA1XYZ'), 1);
+      expect(st.messagingCoordinator.conversationUnread('ja1xyz'), 1);
     });
 
     test('群消息不会被误算进同名的私聊会话', () {
@@ -160,7 +160,7 @@ void main() {
       st.messagingCoordinator.messages
         ..clear()
         ..add(groupMsg('JA1XYZ', 'grp_1'));
-      expect(st.conversationUnread('JA1XYZ'), 0);
+      expect(st.messagingCoordinator.conversationUnread('JA1XYZ'), 0);
     });
   });
 
@@ -189,7 +189,7 @@ void main() {
     test('已读之后到达的消息仍计未读', () {
       final st = TestAppContainer().container;
       st.messagingCoordinator.messages.clear();
-      st.markConversationRead('JA1XYZ');
+      st.messagingCoordinator.markConversationRead('JA1XYZ');
       st.messagingCoordinator.messages.add(priv('JA1XYZ',
           at: DateTime.now().add(const Duration(seconds: 1))));
       st.messagingCoordinator.recalcUnreadForTest();
@@ -202,7 +202,7 @@ void main() {
         ..clear()
         ..add(priv('JA1XYZ',
             at: DateTime.now().subtract(const Duration(minutes: 5))));
-      st.markConversationRead('JA1XYZ');
+      st.messagingCoordinator.markConversationRead('JA1XYZ');
       expect(st.messagingCoordinator.unreadMessages, 0);
     });
   });

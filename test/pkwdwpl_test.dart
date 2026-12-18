@@ -343,7 +343,7 @@ void main() {
     test('永远不会成为发射来源（只读）', () async {
       final st = await fresh();
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      st.setTxSource(AppContainer.srcPkwdwpl);
+      st.linkOrchestrator.setTxSource(AppContainer.srcPkwdwpl);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs,
           reason: '只读链路不能当发射来源');
       expect(DeviceSources.canTransmit(AppContainer.srcPkwdwpl), isFalse);
@@ -424,7 +424,7 @@ void main() {
 
     test('冲突时 PKWDWPL 拒绝连接（否则会瓜分 TNC 的接收字节流）', () async {
       final st = await fresh();
-      st.debugGrantConsent();
+      st.gateRepository.debugGrantConsent();
       st.gateRepository.acceptDataNotice();
       const dev = TncDevice(id: 'AA:BB:CC:DD:EE:FF', name: 'Shared');
       st.tnc.bind(dev);
@@ -440,15 +440,15 @@ void main() {
     test('设备页连上后自动启用来源（否则一直显示未连接）', () async {
       final st = await fresh();
       expect(st.pkwdwplOn, isFalse, reason: '默认不启用');
-      st.ensureSourceEnabled(AppContainer.srcPkwdwpl);
+      st.linkOrchestrator.ensureSourceEnabled(AppContainer.srcPkwdwpl);
       expect(st.pkwdwplOn, isTrue);
       expect(st.linkOrchestrator.enabledSources, contains(AppContainer.srcPkwdwpl));
     });
 
     test('ensureSourceEnabled 幂等，且不改发射来源', () async {
       final st = await fresh();
-      st.ensureSourceEnabled(AppContainer.srcPkwdwpl);
-      st.ensureSourceEnabled(AppContainer.srcPkwdwpl);
+      st.linkOrchestrator.ensureSourceEnabled(AppContainer.srcPkwdwpl);
+      st.linkOrchestrator.ensureSourceEnabled(AppContainer.srcPkwdwpl);
       expect(st.linkOrchestrator.enabledSources.where((s) => s == AppContainer.srcPkwdwpl).length, 1);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs, reason: '只读链路不能变成发射来源');
       expect(st.readOnlyMode, isFalse, reason: 'APRS-IS 还在，不是只读模式');
@@ -476,7 +476,7 @@ void main() {
     test('只读链路同步状态：不改变「发射来源是否可用」', () async {
       final st = await fresh();
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      st.adoptDeviceLink(AppContainer.srcPkwdwpl, st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl));
+      st.linkOrchestrator.adoptDeviceLink(AppContainer.srcPkwdwpl, st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl));
       expect(st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl), isFalse);
       expect(st.linkOrchestrator.connected, isFalse, reason: 'connected 仍只表达发射来源');
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);

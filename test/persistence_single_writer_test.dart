@@ -78,7 +78,7 @@ void main() {
     final t = TestAppContainer(store: store);
     await Future<void>.delayed(const Duration(milliseconds: 20));
     t.container.setFilterFollow(false);
-    t.container.setHeatLevel(2);
+    t.container.uiSettingsRepository.setHeatLevel(2);
     t.container.mapSettings.setMapType('osm');
     await t.container.preferencesCoordinator.persistNow();
     expect(store.getBool('filterFollow'), isFalse);

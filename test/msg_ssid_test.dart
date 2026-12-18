@@ -41,12 +41,12 @@ void main() {
   test('关掉「其他 SSID 的消息也收」后，只收发给本机 ID 的', () async {
     final st = await ready();
     expect(st.messagingCoordinator.acceptOtherSsidMsgs, isTrue);
-    st.setAcceptOtherSsidMsgs(false);
+    st.messagingCoordinator.setAcceptOtherSsidMsgs(false);
     st.injectRawPacket(line('BG7LZQ-9', 'to the other device'));
     expect(st.messagingCoordinator.messages, isEmpty);
     st.injectRawPacket(line('BG7LZQ-7', 'to me'));
     expect(st.messagingCoordinator.messages.length, 1);
-    st.setAcceptOtherSsidMsgs(true);
+    st.messagingCoordinator.setAcceptOtherSsidMsgs(true);
     st.injectRawPacket(line('BG7LZQ-9', 'again to the other device'));
     expect(st.messagingCoordinator.messages.length, 2);
   });

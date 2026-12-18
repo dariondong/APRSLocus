@@ -44,9 +44,9 @@ void main() {
 
       expect(st.beaconConsentScopes,
           {ConsentScope.internet, ConsentScope.rf});
-      st.debugGrantConsent({ConsentScope.internet});
+      st.gateRepository.debugGrantConsent({ConsentScope.internet});
       expect(st.consentSatisfied, isFalse, reason: '只签一项不够');
-      st.debugGrantConsent({ConsentScope.rf});
+      st.gateRepository.debugGrantConsent({ConsentScope.rf});
       expect(st.consentSatisfied, isTrue);
     });
   });
@@ -69,7 +69,7 @@ void main() {
       st.beaconCoordinator.beaconEnabled = false;
       st.beaconCoordinator.setBeaconEnabled(true);
 
-      await st.acceptConsent({ConsentScope.internet});
+      await st.gateRepository.acceptConsent({ConsentScope.internet});
 
       expect(st.gateRepository.pendingConsent, isEmpty);
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isTrue);
@@ -85,7 +85,7 @@ void main() {
       st.beaconCoordinator.beaconEnabled = false;
       st.beaconCoordinator.setBeaconEnabled(true);
 
-      await st.acceptConsent({ConsentScope.rf});
+      await st.gateRepository.acceptConsent({ConsentScope.rf});
 
       expect(st.gateRepository.hasConsent(ConsentScope.rf), isTrue);
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isFalse);
@@ -111,10 +111,10 @@ void main() {
   group('撤回：授权与撤回同层，撤回即停', () {
     test('撤回后立刻不满足条件，日志里留下一条撤回', () async {
       final st = await fresh();
-      st.debugGrantConsent();
+      st.gateRepository.debugGrantConsent();
       expect(st.consentSatisfied, isTrue);
 
-      await st.revokeConsent(ConsentScope.internet);
+      await st.gateRepository.revokeConsent(ConsentScope.internet);
 
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isFalse);
       expect(st.consentSatisfied, isFalse);
@@ -137,7 +137,7 @@ void main() {
       expect(st.gateRepository.pendingConsent, {ConsentScope.internet},
           reason: '手动上报撞上闸门时要顺势把同意书摆出来');
 
-      await st.acceptConsent({ConsentScope.internet});
+      await st.gateRepository.acceptConsent({ConsentScope.internet});
       st.beaconCoordinator.sendBeacon();
       expect(st.stationCoordinator.packets, isNotEmpty, reason: '签过之后手动上报要照常发');
     });
@@ -146,8 +146,8 @@ void main() {
   group('日志', () {
     test('重复同意不重复记；清日志不等于撤回', () async {
       final st = await fresh();
-      await st.acceptConsent({ConsentScope.internet});
-      await st.acceptConsent({ConsentScope.internet});
+      await st.gateRepository.acceptConsent({ConsentScope.internet});
+      await st.gateRepository.acceptConsent({ConsentScope.internet});
 
       expect(st.gateRepository.consent.events.length, 1, reason: '状态没变就不该再记一条');
 

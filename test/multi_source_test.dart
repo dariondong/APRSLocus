@@ -46,7 +46,7 @@ void main() {
     test('关掉发射来源时，发射自动改到还启用的那条', () async {
       final st = await fresh();
       await st.toggleSource(AppContainer.srcTnc, true);
-      st.setTxSource(AppContainer.srcTnc);
+      st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcTnc);
       await st.toggleSource(AppContainer.srcTnc, false);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs,
@@ -56,7 +56,7 @@ void main() {
 
     test('setTxSource 拒绝未启用的来源', () async {
       final st = await fresh();
-      st.setTxSource(AppContainer.srcTnc);
+      st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
       expect(st.linkOrchestrator.enabledSources.contains(st.linkOrchestrator.dataSource), isTrue);
     });
@@ -66,10 +66,10 @@ void main() {
       await st.toggleSource(AppContainer.srcTnc, true);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
-      st.setTxSource(AppContainer.srcTnc);
+      st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
       expect(st.linkOrchestrator.connected, isTrue, reason: '发射来源在线就是已连接');
       expect(st.anyLinkUp, isTrue);
-      st.setTxSource(AppContainer.srcAprsIs);
+      st.linkOrchestrator.setTxSource(AppContainer.srcAprsIs);
       expect(st.linkOrchestrator.connected, isFalse);
       expect(st.anyLinkUp, isTrue, reason: '仍有链路可用');
     });
@@ -84,7 +84,7 @@ void main() {
 
     test('关掉网关时同时关掉双向（不留下「还会往射频发」的开关）', () async {
       final st = await fresh();
-      st.debugGrantConsent();
+      st.gateRepository.debugGrantConsent();
       st.rfRelayAndIgateCoordinator.setIgateEnabled(true);
       st.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
       expect(st.rfRelayAndIgateCoordinator.igateTwoWay, isTrue);
@@ -95,7 +95,7 @@ void main() {
 
     test('打开双向会自动把网关也打开（避免「开了双向但没生效」）', () async {
       final st = await fresh();
-      st.debugGrantConsent();
+      st.gateRepository.debugGrantConsent();
       st.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
       expect(st.rfRelayAndIgateCoordinator.igateEnabled, isTrue);
     });

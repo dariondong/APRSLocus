@@ -28,8 +28,8 @@ void main() {
   test('关掉两个类型后落盘：新实例能读回来（按名字、不分顺序）', () async {
     final store = FakeKeyValueStore();
     final a = await fresh(store);
-    a.toggleMapHiddenType(TypeGroup.wx);
-    a.toggleMapHiddenType(TypeGroup.fmo);
+    a.stationCoordinator.toggleMapHiddenType(TypeGroup.wx);
+    a.stationCoordinator.toggleMapHiddenType(TypeGroup.fmo);
     await a.preferencesCoordinator.persistNow();
 
     final b = await fresh(store);
@@ -38,16 +38,16 @@ void main() {
 
   test('再点一下同一个类型就是打开它', () async {
     final a = await fresh();
-    a.toggleMapHiddenType(TypeGroup.mobile);
+    a.stationCoordinator.toggleMapHiddenType(TypeGroup.mobile);
     expect(a.stationCoordinator.mapHiddenTypes.contains(TypeGroup.mobile), isTrue);
-    a.toggleMapHiddenType(TypeGroup.mobile);
+    a.stationCoordinator.toggleMapHiddenType(TypeGroup.mobile);
     expect(a.stationCoordinator.mapHiddenTypes.contains(TypeGroup.mobile), isFalse);
   });
 
   test('清空筛选也落盘', () async {
     final store = FakeKeyValueStore();
     final a = await fresh(store);
-    a.toggleMapHiddenType(TypeGroup.infra);
+    a.stationCoordinator.toggleMapHiddenType(TypeGroup.infra);
     await a.preferencesCoordinator.persistNow();
     a.stationCoordinator.clearMapHiddenTypes();
     await a.preferencesCoordinator.persistNow();
@@ -59,7 +59,7 @@ void main() {
   test('「套用台站面板筛选」也落盘', () async {
     final store = FakeKeyValueStore();
     final a = await fresh(store);
-    a.setApplyFilterToMap(true);
+    a.stationCoordinator.setApplyFilterToMap(true);
     await a.preferencesCoordinator.persistNow();
 
     final b = await fresh(store);

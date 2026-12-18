@@ -18,7 +18,7 @@ void main() {
     st.locationRepository.myLat = 39.9075;
     st.locationRepository.myLng = 116.3972;
     st.locationRepository.debugSetFreshFix();
-    st.debugGrantConsent();
+    st.gateRepository.debugGrantConsent();
     return st;
   }
 
@@ -102,7 +102,7 @@ void main() {
       st.locationRepository.myHasFix = true;
       st.locationRepository.myLat = 22.5;
       st.locationRepository.myLng = 114.0;
-      st.debugSetSavedPosPending();
+      st.locationRepository.debugSetSavedPosPending();
 
       expect(st.locationRepository.myPositionReportable, isFalse,
           reason: '只有保存的位置，不算「本轮定位」');
@@ -123,7 +123,7 @@ void main() {
       st.locationRepository.myHasFix = true;
       st.locationRepository.myLat = 22.5;
       st.locationRepository.myLng = 114.0;
-      st.debugSetSavedPosPending();
+      st.locationRepository.debugSetSavedPosPending();
       expect(st.locationRepository.myPositionReportable, isFalse);
 
       st.locationRepository.debugSetFreshFix();

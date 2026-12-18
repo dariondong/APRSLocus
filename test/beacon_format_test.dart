@@ -18,7 +18,7 @@ void main() {
     st.locationRepository.myLat = 39.9075;
     st.locationRepository.myLng = 116.3972;
     st.locationRepository.debugSetFreshFix();
-    st.debugGrantConsent();
+    st.gateRepository.debugGrantConsent();
     return st;
   }
 
@@ -243,7 +243,7 @@ void main() {
         ..beaconCoordinator.beaconAntennaHeightFt = 5120
         ..beaconCoordinator.beaconGainDb = 5
         ..beaconCoordinator.beaconAltOverrideM = 12
-        ..debugGrantConsent();
+        ..gateRepository.debugGrantConsent();
       st.beaconCoordinator.sendBeacon();
       final raw = st.stationCoordinator.packets.map((p) => p.raw).firstWhere(
             (r) => r.contains('PHG'),
@@ -288,7 +288,7 @@ void main() {
         ..locationRepository.myLng = 116.4
         ..locationRepository.myHasFix = true
         ..locationRepository.debugSetFreshFix()
-        ..debugGrantConsent()
+        ..gateRepository.debugGrantConsent()
         ..linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
       st.beaconCoordinator.sendBeacon();
       expect(st.linkOrchestrator.connInfo, contains('位置'));
@@ -341,7 +341,7 @@ void main() {
       ..beaconCoordinator.beaconAltOverrideM = 10.0584
       ..beaconCoordinator.beaconIncludeBattery = false
       ..identityRepository.myComment = 'E4[中国人能飞]'
-      ..debugGrantConsent();
+      ..gateRepository.debugGrantConsent();
 
     String sentRaw(AppContainer st) => st.stationCoordinator.packets
         .map((p) => p.raw)
@@ -464,7 +464,7 @@ void main() {
       ..beaconCoordinator.beaconIncludeSpeed = false
       ..beaconCoordinator.beaconIncludeCourse = false
       ..identityRepository.myComment = ''
-      ..debugGrantConsent();
+      ..gateRepository.debugGrantConsent();
 
     String posRaw(AppContainer st) {
       final hits = st.stationCoordinator.packets.where((p) => p.type == 'position');
@@ -534,7 +534,7 @@ void main() {
       ..beaconCoordinator.beaconIncludeSpeed = false
       ..beaconCoordinator.beaconIncludeCourse = false
       ..identityRepository.myComment = ''
-      ..debugGrantConsent();
+      ..gateRepository.debugGrantConsent();
 
     String posRaw(AppContainer st) {
       final hits = st.stationCoordinator.packets.where((p) => p.type == 'position');

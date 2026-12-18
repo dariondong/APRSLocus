@@ -26,7 +26,7 @@ void main() {
   test('选过之后落盘：新实例能读回来', () async {
     final store = FakeKeyValueStore();
     final a = await fresh(store);
-    a.setMapFollowMode(2);
+    a.uiSettingsRepository.setMapFollowMode(2);
     expect(a.mapFollowMode, 2);
     await a.preferencesCoordinator.persistNow();
 
@@ -37,7 +37,7 @@ void main() {
   test('三档都认', () async {
     final st = await fresh();
     for (final v in [1, 2, 0]) {
-      st.setMapFollowMode(v);
+      st.uiSettingsRepository.setMapFollowMode(v);
       expect(st.mapFollowMode, v);
     }
   });
@@ -45,9 +45,9 @@ void main() {
   test('脏值夹回 0..2，不写进偏好', () async {
     final store = FakeKeyValueStore();
     final a = await fresh(store);
-    a.setMapFollowMode(7);
+    a.uiSettingsRepository.setMapFollowMode(7);
     expect(a.mapFollowMode, 2);
-    a.setMapFollowMode(-3);
+    a.uiSettingsRepository.setMapFollowMode(-3);
     expect(a.mapFollowMode, 0);
     await a.preferencesCoordinator.persistNow();
 

@@ -20,7 +20,7 @@ void main() {
     st.locationRepository.debugSetFreshFix();
     st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
     st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
-    st.debugGrantConsent();
+    st.gateRepository.debugGrantConsent();
     return st;
   }
 

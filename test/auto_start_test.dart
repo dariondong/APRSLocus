@@ -56,7 +56,7 @@ void main() {
 
     test('2（自动上报）：连过之后直接进入上报流程', () async {
       final st = await fresh();
-      st.debugGrantConsent();
+      st.gateRepository.debugGrantConsent();
       st.beaconCoordinator.setAutoStartMode(2);
 
       await st.autoStartOnLaunch();

@@ -314,8 +314,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void applyCallsign(String call, String ssid) =>
-      identityRepository.applyCallsign(call, ssid);
 
 
 
@@ -332,9 +330,6 @@ class AppContainer extends ChangeNotifier {
     stationCoordinator.setOnlineWindowMin(v);
   }
 
-  void setOnlineWindowMin(int v) {
-    stationCoordinator.setOnlineWindowMin(v);
-  }
 
   String get myFullCall => identityRepository.mySsid.isEmpty ? identityRepository.myCall : '${identityRepository.myCall}-${identityRepository.mySsid}';
 
@@ -418,13 +413,9 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void Function(String url)? get onGarminShared =>
-      healthCoordinator.onGarminShared;
   set onGarminShared(void Function(String url)? f) =>
       healthCoordinator.onGarminShared = f;
 
-  void Function()? get onGarminShareNoLink =>
-      healthCoordinator.onGarminShareNoLink;
   set onGarminShareNoLink(void Function()? f) =>
       healthCoordinator.onGarminShareNoLink = f;
 
@@ -432,17 +423,15 @@ class AppContainer extends ChangeNotifier {
       healthCoordinator.consumeShareNotice();
 
 
-  PositionSourceNow get positionSourceNow =>
-      locationRepository.positionSourceNow;
 
   void setMyPosition(double lat, double lng, {double? alt}) =>
       locationRepository.setMyPosition(lat, lng, alt: alt);
 
   void _syncFilterToPosition() {
-    if (!filterFollow) return;
+    if (!mapSettings.filterFollow) return;
     if (locationRepository.myLat == null || locationRepository.myLng == null) return;
-    filterLat = locationRepository.myLat!;
-    filterLng = locationRepository.myLng!;
+    mapSettings.filterLat = locationRepository.myLat!;
+    mapSettings.filterLng = locationRepository.myLng!;
     _refreshFilter();
   }
 
@@ -501,9 +490,6 @@ class AppContainer extends ChangeNotifier {
     return notificationCoordinator.notifExtra;
   }
 
-  void setNotifExtra(String v) {
-    notificationCoordinator.setNotifExtra(v);
-  }
 
 
 
@@ -524,8 +510,6 @@ class AppContainer extends ChangeNotifier {
     'beacon',
   ];
 
-  void setNotifLiveText(String v) =>
-      notificationCoordinator.setNotifLiveText(v);
 
 
 
@@ -547,8 +531,6 @@ class AppContainer extends ChangeNotifier {
     _notify();
   }
 
-  Future<bool> requestStepsPermission() =>
-      healthCoordinator.requestStepsPermission();
 
 
 
@@ -561,11 +543,7 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setCrashDetectEnabled(bool v) =>
-      healthCoordinator.setCrashDetectEnabled(v);
 
-  void setCrashSensitivity(String v) =>
-      healthCoordinator.setCrashSensitivity(v);
 
 
 
@@ -602,7 +580,7 @@ class AppContainer extends ChangeNotifier {
     if (!locationRepository.myHasFix || locationRepository.myLat == null || locationRepository.myLng == null) return const [];
     final lat = locationRepository.myLat!, lng = locationRepository.myLng!;
     final list =
-        healthCoordinator.nearbyStations(filterRadius.toDouble(), limit: 8);
+        healthCoordinator.nearbyStations(mapSettings.filterRadius.toDouble(), limit: 8);
     final rows = <BoxNearRow>[];
     for (final st in list) {
       if (st.call == myFullCall) continue;
@@ -783,8 +761,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setOnAirLegacyCompat(bool v) =>
-      beaconCoordinator.setOnAirLegacyCompat(v);
 
   bool saveOnAir({
     required String freq,
@@ -803,8 +779,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setAprsStatusText(String v) =>
-      identityRepository.setAprsStatusText(v);
 
 
 
@@ -852,8 +826,6 @@ class AppContainer extends ChangeNotifier {
         f == null ? null : healthCoordinator.lowBatteryEvents.listen(f);
   }
 
-  void setBleHrDevice(String id, String name) =>
-      healthCoordinator.setBleHrDevice(id, name);
 
 
   Future<bool> setGarminOn(bool v) async {
@@ -875,7 +847,7 @@ class AppContainer extends ChangeNotifier {
   }
 
   void setFilterFollow(bool v) {
-    if (filterFollow == v) return;
+    if (mapSettings.filterFollow == v) return;
     mapSettings.filterFollow = v;
     preferencesCoordinator.scheduleSection(mapSettings);
     _notify();
@@ -898,7 +870,7 @@ class AppContainer extends ChangeNotifier {
 
   String get filterString {
     var f =
-        'r/${filterLat.toStringAsFixed(2)}/${filterLng.toStringAsFixed(2)}/$filterRadius';
+        'r/${filterLat.toStringAsFixed(2)}/${filterLng.toStringAsFixed(2)}/${mapSettings.filterRadius}';
     final calls = groupChatCoordinator.chatGroups
         .map((g) => g.groupCall.trim().toUpperCase())
         .where((c) => c.isNotEmpty)
@@ -1077,16 +1049,10 @@ class AppContainer extends ChangeNotifier {
   bool ensureIgateConsent([VoidCallback? then]) =>
       ensureConsent({ConsentScope.igate, ConsentScope.rf}, then: then);
 
-  Future<void> acceptConsent(Set<ConsentScope> picked) =>
-      gateRepository.acceptConsent(picked);
 
 
-  Future<void> revokeConsent(ConsentScope s) =>
-      gateRepository.revokeConsent(s);
 
 
-  void debugGrantConsent([Iterable<ConsentScope>? scopes]) =>
-      gateRepository.debugGrantConsent(scopes);
 
   void debugBattery(int level, {bool? charging}) =>
       healthCoordinator.debugBattery(level, charging: charging);
@@ -1095,17 +1061,11 @@ class AppContainer extends ChangeNotifier {
     return linkOrchestrator.connectNoServerSeq;
   }
 
-  set connectNoServerSeq(int v) {
-    linkOrchestrator.connectNoServerSeq = v;
-  }
 
   bool get connectBlockedNoServer {
     return linkOrchestrator.connectBlockedNoServer;
   }
 
-  void markConnectNoServer() {
-    linkOrchestrator.markConnectNoServer();
-  }
 
 
 
@@ -1117,8 +1077,6 @@ class AppContainer extends ChangeNotifier {
   Future<void> recheckAgentAllow({bool force = false}) =>
       gateRepository.recheckAgentAllow(force: force);
 
-  Future<bool> submitAgentAuthApplication() =>
-      gateRepository.submitAgentAuthApplication();
 
 
 
@@ -1140,15 +1098,11 @@ class AppContainer extends ChangeNotifier {
     return rfRelayAndIgateCoordinator.rfFeedbackEnabled;
   }
 
-  set rfFeedbackEnabled(bool v) =>
-      rfRelayAndIgateCoordinator.rfFeedbackEnabled = v;
 
   Set<String> get rfForwardCalls {
     return rfRelayAndIgateCoordinator.rfForwardCalls;
   }
 
-  set rfForwardCalls(Set<String> v) =>
-      rfRelayAndIgateCoordinator.rfForwardCalls = v;
 
   RfStatus get rfFeedback {
     return rfRelayAndIgateCoordinator.rfFeedback;
@@ -1159,15 +1113,11 @@ class AppContainer extends ChangeNotifier {
     return rfRelayAndIgateCoordinator.rfMessageFeedback;
   }
 
-  set rfMessageFeedback(RfStatus v) =>
-      rfRelayAndIgateCoordinator.rfMessageFeedback = v;
 
   RfStatus get rfRelayStatus {
     return rfRelayAndIgateCoordinator.rfRelayStatus;
   }
 
-  set rfRelayStatus(RfStatus v) =>
-      rfRelayAndIgateCoordinator.rfRelayStatus = v;
 
   String get rfRelaySource {
     return rfRelayAndIgateCoordinator.rfRelaySource;
@@ -1201,20 +1151,14 @@ class AppContainer extends ChangeNotifier {
     return rfRelayAndIgateCoordinator.rfRelayLastDecision;
   }
 
-  set rfRelayLastDecision(String v) =>
-      rfRelayAndIgateCoordinator.rfRelayLastDecision = v;
 
 
-  void setRfRelaySource(String source) =>
-      rfRelayAndIgateCoordinator.setRfRelaySource(source);
 
   void setRfOptions({bool? digi, bool? ack, bool? feedback,
       Set<String>? calls, int? wideLimit}) =>
       rfRelayAndIgateCoordinator.setRfOptions(
         digi: digi, ack: ack, feedback: feedback, calls: calls, wideLimit: wideLimit);
 
-  void armK10Forwarding(bool enabled) =>
-      rfRelayAndIgateCoordinator.armK10Forwarding(enabled);
 
 
   List<K10RfBlocker> get k10RfBlockers {
@@ -1226,8 +1170,6 @@ class AppContainer extends ChangeNotifier {
   }
 
 
-  set k10AutoIntervalSec(int v) =>
-      rfRelayAndIgateCoordinator.k10AutoIntervalSec = v;
 
 
   K10WorkMode get k10WorkMode {
@@ -1247,19 +1189,11 @@ class AppContainer extends ChangeNotifier {
     return rfRelayAndIgateCoordinator.k10PresetBlockers(mode);
   }
 
-  bool applyK10WorkMode(K10WorkMode mode) =>
-      rfRelayAndIgateCoordinator.applyK10WorkMode(mode);
 
 
 
-  void setK10AutoFeed(bool v) =>
-      rfRelayAndIgateCoordinator.setK10AutoFeed(v);
 
-  void setK10AutoFollow(bool v) =>
-      rfRelayAndIgateCoordinator.setK10AutoFollow(v);
 
-  void setK10AutoIntervalSec(int v) =>
-      rfRelayAndIgateCoordinator.setK10AutoIntervalSec(v);
 
   void noteK10Tx(String tnc2, {String kind = 'position', String? info}) =>
       rfRelayAndIgateCoordinator.noteK10Tx(tnc2, kind: kind, info: info);
@@ -1416,16 +1350,8 @@ class AppContainer extends ChangeNotifier {
     await linkOrchestrator.setTxAudioDevice(forMsg: forMsg);
   }
 
-  void ensureSourceEnabled(String src) {
-    linkOrchestrator.ensureSourceEnabled(src);
-  }
 
-  void adoptDeviceLink(String src, bool up) =>
-      linkOrchestrator.adoptDeviceLink(src, up);
 
-  void adoptBoxLink(bool up) {
-    linkOrchestrator.adoptBoxLink(up);
-  }
 
 
   Future<String?> guardDeviceConnect(String src) {
@@ -1436,17 +1362,8 @@ class AppContainer extends ChangeNotifier {
     return linkOrchestrator.takeOverDeviceBinding(src, device);
   }
 
-  void setTxSource(String src) {
-    linkOrchestrator.setTxSource(src);
-  }
 
-  void togglePosTx(String src) {
-    linkOrchestrator.togglePosTx(src);
-  }
 
-  void setTxMsgSource(String src) {
-    linkOrchestrator.setTxMsgSource(src);
-  }
 
   @visibleForTesting
 
@@ -1464,12 +1381,8 @@ class AppContainer extends ChangeNotifier {
   }
 
   @visibleForTesting
-  void debugAgeSubNotify(String ruleId, Duration ago) =>
-      subscriptionRepository.debugAgeSubNotify(ruleId, ago);
 
   @visibleForTesting
-  void debugSetSavedPosPending() =>
-      locationRepository.debugSetSavedPosPending();
 
   @visibleForTesting
 
@@ -1546,9 +1459,6 @@ class AppContainer extends ChangeNotifier {
     return uiSettingsRepository.themeColor;
   }
 
-  set themeColor(String v) {
-    uiSettingsRepository.themeColor = v;
-  }
 
   void setDarkMode(bool v) {
     appThemeRepository.darkMode = v;
@@ -1557,28 +1467,13 @@ class AppContainer extends ChangeNotifier {
     _notify();
   }
 
-  void setHeatLevel(int v) {
-    uiSettingsRepository.setHeatLevel(v);
-  }
 
-  void setMapLabelsAlways(bool v) {
-    uiSettingsRepository.setMapLabelsAlways(v);
-  }
 
-  void setMapRecentHours(int v) {
-    uiSettingsRepository.setMapRecentHours(v);
-  }
 
-  void setMapFollowMode(int v) {
-    uiSettingsRepository.setMapFollowMode(v);
-  }
 
-  void setThemeColor(String hex) {
-    uiSettingsRepository.setThemeColor(hex);
-  }
 
   Color? get themeColorValue {
-    final h = themeColor.trim().replaceAll('#', '');
+    final h = uiSettingsRepository.themeColor.trim().replaceAll('#', '');
     if (h.length != 6) return null;
     final v = int.tryParse(h, radix: 16);
     if (v == null) return null;
@@ -1605,8 +1500,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  int get effectiveGpsIntervalSec =>
-      locationRepository.effectiveGpsIntervalSec;
 
 
   void _onPowerSaveChanged(bool v) {
@@ -1636,8 +1529,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void dropSyncSessionIfMoved(String oldServer, [int? oldPort]) =>
-      cloudSyncService.dropSyncSessionIfMoved(oldServer, oldPort);
 
 
 
@@ -1659,11 +1550,7 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  Future<String> syncUploadBackup(String text, String label) =>
-      cloudSyncService.syncUploadBackup(text, label);
 
-  Future<String> syncDownloadBackup(String id) =>
-      cloudSyncService.syncDownloadBackup(id);
 
 
 
@@ -1696,11 +1583,7 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  bool addSatCustomTle(String blob) =>
-      satelliteCoordinator.addSatCustomTle(blob);
 
-  void removeSatCustomTle(String name) =>
-      satelliteCoordinator.removeSatCustomTle(name);
 
 
 
@@ -1718,12 +1601,8 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void toggleSatFavorite(String name) =>
-      satelliteCoordinator.toggleSatFavorite(name);
 
 
-  void selectSatPass(String name, DateTime aos) =>
-      satelliteCoordinator.selectSatPass(name, aos);
 
 
   late final UpdateService updateService;
@@ -1746,8 +1625,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void dismissStrongNotice(StrongNotice n) =>
-      updateService.dismissStrongNotice(n);
 
   Future<void> refreshStrongNotice({bool force = false}) =>
       updateService.refreshStrongNotice(force: force);
@@ -1773,11 +1650,7 @@ class AppContainer extends ChangeNotifier {
       );
 
 
-  void markUpdatePkgWelcomeSeen(String tag) =>
-      updateService.markUpdatePkgWelcomeSeen(tag);
 
-  void markUpdatePkgAsked(String tag) =>
-      updateService.markUpdatePkgAsked(tag);
 
 
   late final NoticeRepositoryImpl noticeRepository;
@@ -1796,57 +1669,36 @@ class AppContainer extends ChangeNotifier {
     return mapSettings.filterLat;
   }
 
-  set filterLat(double v) {
-    mapSettings.filterLat = v;
-  }
 
   double get filterLng {
     return mapSettings.filterLng;
   }
 
-  set filterLng(double v) {
-    mapSettings.filterLng = v;
-  }
 
   int get filterRadius {
     return mapSettings.filterRadius;
   }
 
-  set filterRadius(int v) {
-    mapSettings.filterRadius = v;
-  }
 
   int get heatLevel {
     return uiSettingsRepository.heatLevel;
   }
 
-  set heatLevel(int v) {
-    uiSettingsRepository.heatLevel = v;
-  }
 
   bool get mapLabelsAlways {
     return uiSettingsRepository.mapLabelsAlways;
   }
 
-  set mapLabelsAlways(bool v) {
-    uiSettingsRepository.mapLabelsAlways = v;
-  }
 
   int get mapRecentHours {
     return uiSettingsRepository.mapRecentHours;
   }
 
-  set mapRecentHours(int v) {
-    uiSettingsRepository.mapRecentHours = v;
-  }
 
   int get mapFollowMode {
     return uiSettingsRepository.mapFollowMode;
   }
 
-  set mapFollowMode(int v) {
-    uiSettingsRepository.mapFollowMode = v;
-  }
 
   String get myBaseCall => _baseCall(identityRepository.myCall);
 
@@ -1854,9 +1706,6 @@ class AppContainer extends ChangeNotifier {
     return mapSettings.filterFollow;
   }
 
-  set filterFollow(bool v) {
-    mapSettings.filterFollow = v;
-  }
 
   DateTime? _lastBoxFeed;
 
@@ -1870,27 +1719,16 @@ class AppContainer extends ChangeNotifier {
     return uiSettingsRepository.sensorAssist;
   }
 
-  set sensorAssist(bool v) {
-    uiSettingsRepository.sensorAssist = v;
-  }
 
 
-  bool get _needMotion => sensorAssist || healthCoordinator.crashDetectEnabled;
-
-  void setSensorAssist(bool v) {
-    uiSettingsRepository.setSensorAssist(v);
-  }
+  bool get _needMotion => uiSettingsRepository.sensorAssist || healthCoordinator.crashDetectEnabled;
 
 
 
-  Future<void> restoreOrientation() =>
-      uiSettingsRepository.restoreOrientation();
 
 
 
-  void restartOobe() {
-    appLifecycleService.restartOobe();
-  }
+
 
   void _performRestartOobe() {
     gateRepository.oobeDone = false;
@@ -1987,7 +1825,7 @@ class AppContainer extends ChangeNotifier {
     beaconCoordinator.autoStartMode = 0;
     appThemeRepository.reset();
     noticeRepository.reset();
-    themeColor = '';
+    uiSettingsRepository.themeColor = '';
     mapSettings.reset();
     updateService.reset();
     adifExportRepository.reset();
@@ -1999,20 +1837,20 @@ class AppContainer extends ChangeNotifier {
     rfRelayAndIgateCoordinator.k10AutoFeed = true;
     powerSaveRepository.reset();
     cloudSyncService.reset();
-    filterLat = 39.9042;
-    filterLng = 116.4074;
-    filterRadius = 300;
-    heatLevel = 1;
-    mapLabelsAlways = false;
-    mapRecentHours = 6;
-    mapFollowMode = 0;
+    mapSettings.filterLat = 39.9042;
+    mapSettings.filterLng = 116.4074;
+    mapSettings.filterRadius = 300;
+    uiSettingsRepository.heatLevel = 1;
+    uiSettingsRepository.mapLabelsAlways = false;
+    uiSettingsRepository.mapRecentHours = 6;
+    uiSettingsRepository.mapFollowMode = 0;
     stationCoordinator.reset();
     onlineWindowMin = 5;
-    filterFollow = true;
+    mapSettings.filterFollow = true;
     guideRepository.reset();
     linkOrchestrator.packetSearchHistory.clear();
     linkOrchestrator.serverHistory.clear();
-    sensorAssist = true;
+    uiSettingsRepository.sensorAssist = true;
     aprs.server = '';
     aprs.port = 14580;
     aprs.passcode = '-1';
@@ -2128,15 +1966,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  set stationRetentionDays(int v) =>
-      stationCoordinator.stationRetentionDays = v;
-
-
-
-
-
-  AprsTelemetry? telemetryFor(String call) =>
-      stationCoordinator.telemetryFor(call);
 
 
 
@@ -2144,11 +1973,12 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void addReceiveCountry(String code) =>
-      stationCoordinator.addReceiveCountry(code);
 
-  void removeReceiveCountry(String code) =>
-      stationCoordinator.removeReceiveCountry(code);
+
+
+
+
+
 
   void setReceiveCountries(List<String> countries) {
     stationCoordinator.receiveCountries
@@ -2158,54 +1988,30 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void toggleMapHiddenType(TypeGroup g) =>
-      stationCoordinator.toggleMapHiddenType(g);
-
-
-  void setStationFilter(StationFilter f) =>
-      stationCoordinator.setStationFilter(f);
-
-  void setApplyFilterToMap(bool v) =>
-      stationCoordinator.setApplyFilterToMap(v);
 
 
 
 
 
 
-  void setStationRetentionDays(int n) =>
-      stationCoordinator.setStationRetentionDays(n);
-
-
-  int prunableStationCountFor(int days) =>
-      stationCoordinator.prunableStationCountFor(days);
-
-  int pruneOldStations([int? days]) =>
-      stationCoordinator.pruneOldStations(days);
-
-
-  bool addManualStation(String call) =>
-      stationCoordinator.addManualStation(call);
-
-  bool isStationIgnored(String call) =>
-      stationCoordinator.isStationIgnored(call);
-
-  void setStationIgnored(String call, bool ignored) =>
-      stationCoordinator.setStationIgnored(call, ignored);
-
-  Future<AcnSyncResult> syncAcnStations() =>
-      stationCoordinator.syncAcnStations();
 
 
 
 
 
 
-  Map<String, StrategyItem> get strategyItems =>
-      strategyCoordinator.strategyItems;
 
-  int strategyAckPending(String groupCall) =>
-      strategyCoordinator.strategyAckPending(groupCall);
+
+
+
+
+
+
+
+
+
+
+
 
   final LogStore logStore = LogStore();
 
@@ -2565,7 +2371,7 @@ class AppContainer extends ChangeNotifier {
       getMyCall: () => identityRepository.myCall,
       getMyFullCall: () => this.myFullCall,
       getAprsStatusText: () => identityRepository.aprsStatusText,
-      onSetAprsStatusText: setAprsStatusText,
+      onSetAprsStatusText: identityRepository.setAprsStatusText,
       getFilterString: () => this.filterString,
       getDataNoticeAccepted: () => gateRepository.dataNoticeAccepted,
       onRequestDataNotice: () => gateRepository.requestDataNotice(),
@@ -2800,7 +2606,7 @@ class AppContainer extends ChangeNotifier {
       rfBeaconEnabled: () => this.rfBeaconEnabled,
       stations: () => stationCoordinator.stations,
       nearbyStationCount: nearbyStationCount,
-      filterRadius: () => this.filterRadius,
+      filterRadius: () => mapSettings.filterRadius,
       enabledSources: () => linkOrchestrator.enabledSources,
       isUp: (s) => linkOrchestrator.isUp(s),
       connected: () => linkOrchestrator.connected,
@@ -3054,10 +2860,10 @@ class AppContainer extends ChangeNotifier {
       isConnected: () => linkOrchestrator.connected,
       coordFmt: () => this.coordFmt,
       removeContact: messagingCoordinator.removeContact,
-      filterLat: () => this.filterLat,
-      filterLng: () => this.filterLng,
-      filterRadius: () => this.filterRadius,
-      filterFollow: () => this.filterFollow,
+      filterLat: () => mapSettings.filterLat,
+      filterLng: () => mapSettings.filterLng,
+      filterRadius: () => mapSettings.filterRadius,
+      filterFollow: () => mapSettings.filterFollow,
       filterString: () => this.filterString,
       setFilter: setFilter,
       setFilterFollow: setFilterFollow,
@@ -3350,8 +3156,8 @@ class AppContainer extends ChangeNotifier {
     onInviteReceived = null;
     onGroupEvent = null;
     onAskBeaconAuto = null;
-    onGarminShared = null;
-    onGarminShareNoLink = null;
+    healthCoordinator.onGarminShared = null;
+    healthCoordinator.onGarminShareNoLink = null;
     onLowBattery = null;
   }
 
@@ -3469,13 +3275,7 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setIgateAllowOwn(bool v) {
-    rfRelayAndIgateCoordinator.setIgateAllowOwn(v);
-  }
 
-  void resetIgateStats() {
-    rfRelayAndIgateCoordinator.resetIgateStats();
-  }
 
   bool get rfBeaconEnabled => usingK10 ? k10GlobalTxReady :
       (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon));
@@ -3520,9 +3320,6 @@ class AppContainer extends ChangeNotifier {
       (!locationRepository.myFixCoarse || beaconCoordinator.beaconForceCoarse || locationRepository.locationMode == 'network') &&
       rfBeaconEnabled;
 
-  void setAcnOn(bool v) {
-    linkOrchestrator.setAcnOn(v);
-  }
 
   Future<void> reconnectAcn() async {
     await linkOrchestrator.reconnectAcn();
@@ -3544,8 +3341,6 @@ class AppContainer extends ChangeNotifier {
 
   Future<bool> startRigDaemon({bool connect = true}) =>
       rigController.startRigDaemon(connect: connect);
-  Future<void> setRigReuseExisting(bool v) =>
-      rigController.setRigReuseExisting(v);
 
 
   late final LinkTestRepositoryImpl linkTestRepository;
@@ -3617,13 +3412,7 @@ class AppContainer extends ChangeNotifier {
   void Function()? _prevDeviceReadyCallback;
 
 
-  void addShutdownHook(VoidCallback hook) {
-    appLifecycleService.addShutdownHook(hook);
-  }
 
-  void removeShutdownHook(VoidCallback hook) {
-    appLifecycleService.removeShutdownHook(hook);
-  }
 
 
 
@@ -3788,8 +3577,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  bool isSubscribedStation(String call) =>
-      subscriptionRepository.isSubscribedStation(call);
 
   bool addSubscription(
     SubKind kind,
@@ -3823,14 +3610,8 @@ class AppContainer extends ChangeNotifier {
         packet: packet,
       );
 
-  void removeSubscription(String id) =>
-      subscriptionRepository.removeSubscription(id);
 
-  void setSubscriptionEnabled(String id, bool on) =>
-      subscriptionRepository.setSubscriptionEnabled(id, on);
 
-  bool toggleStationSubscription(String call) =>
-      subscriptionRepository.toggleStationSubscription(call);
 
 
 
@@ -3871,11 +3652,7 @@ class AppContainer extends ChangeNotifier {
   ) => MessagingCoordinator.partnersOf(messages, groups, stations);
 
 
-  void deleteConversation(String call) =>
-      messagingCoordinator.deleteConversation(call);
 
-  void clearGroupConversation(String groupId) =>
-      messagingCoordinator.clearGroupConversation(groupId);
 
   void deleteConversations(
     Iterable<String> calls,
@@ -3889,17 +3666,9 @@ class AppContainer extends ChangeNotifier {
   void setActiveConversation({String? call, String? groupId}) =>
       messagingCoordinator.setActiveConversation(call: call, groupId: groupId);
 
-  int conversationUnread(String call) =>
-      messagingCoordinator.conversationUnread(call);
 
-  void markConversationRead(String call) =>
-      messagingCoordinator.markConversationRead(call);
 
-  int groupUnreadCount(String groupId) =>
-      messagingCoordinator.groupUnreadCount(groupId);
 
-  void markGroupRead(String groupId) =>
-      messagingCoordinator.markGroupRead(groupId);
 
   @visibleForTesting
 
@@ -3918,17 +3687,9 @@ class AppContainer extends ChangeNotifier {
     return list.length > 12 ? list.sublist(0, 12) : list;
   }
 
-  bool sendSsidCommand(String call, SsidCmd cmd) =>
-      messagingCoordinator.sendSsidCommand(call, cmd);
 
-  void applySsidCommand(SsidCmd cmd) =>
-      messagingCoordinator.applySsidCommand(cmd);
 
-  set acceptOtherSsidMsgs(bool v) =>
-      messagingCoordinator.acceptOtherSsidMsgs = v;
 
-  void setAcceptOtherSsidMsgs(bool v) =>
-      messagingCoordinator.setAcceptOtherSsidMsgs(v);
 
 
 
@@ -3943,25 +3704,13 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  int? msgResendInSec(String? id) =>
-      messagingCoordinator.msgResendInSec(id);
 
-  bool msgResendCounting(AprsMsg m) =>
-      messagingCoordinator.msgResendCounting(m);
 
-  bool cancelMsgResend(AprsMsg m) =>
-      messagingCoordinator.cancelMsgResend(m);
 
-  bool msgResendCancelled(AprsMsg m) =>
-      messagingCoordinator.msgResendCancelled(m);
 
-  bool msgResendGaveUp(AprsMsg m) =>
-      messagingCoordinator.msgResendGaveUp(m);
 
 
   @visibleForTesting
-  void debugTickMsgResend(DateTime now) =>
-      messagingCoordinator.tickMsgResend(now);
 
   String? sendMessage(String to, String text,
           {String? sentAs, String? fromCall}) =>
@@ -3991,25 +3740,13 @@ class AppContainer extends ChangeNotifier {
         owner: owner,
       );
 
-  void sendInvite(String groupCall, String memberCall, String groupName) =>
-      groupChatCoordinator.sendInvite(groupCall, memberCall, groupName);
-
-  void sendJoinConfirm(String ownerCall, String groupCall) =>
-      groupChatCoordinator.sendJoinConfirm(ownerCall, groupCall);
-
-  void sendLeave(String ownerCall, String groupCall) =>
-      groupChatCoordinator.sendLeave(ownerCall, groupCall);
-
-  void deleteGroup(String groupId) =>
-      groupChatCoordinator.deleteGroup(groupId);
 
 
 
-  List<StrategyItem> strategyOf(String groupCall) =>
-      strategyCoordinator.strategyOf(groupCall);
 
-  List<Station> strategyTeammates(ChatGroup g) =>
-      strategyCoordinator.strategyTeammates(g);
+
+
+
 
   static String _baseCall(String call) =>
       call.toUpperCase().replaceAll(_baseSuffixRe, '');
@@ -4037,11 +3774,7 @@ class AppContainer extends ChangeNotifier {
         colorIndex: colorIndex,
       );
 
-  void deleteStrategy(String groupCall, String id) =>
-      strategyCoordinator.deleteStrategy(groupCall, id);
 
-  void clearStrategy(String groupCall) =>
-      strategyCoordinator.clearStrategy(groupCall);
 
   int retryStrategy(String groupCall, {bool all = false}) =>
       strategyCoordinator.retryStrategy(groupCall, all: all);
@@ -4058,9 +3791,6 @@ class AppContainer extends ChangeNotifier {
     return linkOrchestrator.injectRawPacket(raw);
   }
 
-  void clearAllData() {
-    maintenanceService.clearAllData();
-  }
 
   void _performClearAllData() {
     stationCoordinator.stations.clear();
@@ -4204,7 +3934,7 @@ class _UiSettingsLegacyAdapter implements UiSettingsLegacyPort {
   @override
   String get notifLiveText => _state.notificationCoordinator.notifLiveText;
   @override
-  void setNotifLiveText(String v) => _state.setNotifLiveText(v);
+  void setNotifLiveText(String v) => _state.notificationCoordinator.setNotifLiveText(v);
   @override
   bool isGuideSeen(String id) => _state.guideRepository.isSeen(id);
   @override

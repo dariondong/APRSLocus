@@ -54,7 +54,7 @@ void main() {
     st.identityRepository.myCall = 'BG7LZQ';
     st.gateRepository.agentNoticeAccepted = true;
 
-    final ok = await st.submitAgentAuthApplication();
+    final ok = await st.gateRepository.submitAgentAuthApplication();
 
     expect(ok, isFalse, reason: '锁没钥匙不该开');
     expect(st.gateRepository.agentAllowed, isFalse);
@@ -111,7 +111,7 @@ void main() {
     st.gateRepository.agentNoticeAccepted = true;
     st.gateRepository.pendingAgentAuth = true;
 
-    final ok = await st.submitAgentAuthApplication();
+    final ok = await st.gateRepository.submitAgentAuthApplication();
 
     expect(ok, isTrue);
     expect(st.gateRepository.pendingAgentAuth, isFalse, reason: '已授权应关掉申请页');

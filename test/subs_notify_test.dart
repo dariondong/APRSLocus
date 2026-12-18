@@ -70,7 +70,7 @@ void main() {
     feed(st, 'BG5CCC-7', 'three');
     expect(subsCalls().length, 1, reason: '限流窗口内不能刷屏');
 
-    st.debugAgeSubNotify(id, const Duration(seconds: 31));
+    st.subscriptionRepository.debugAgeSubNotify(id, const Duration(seconds: 31));
     feed(st, 'BG5CCC-7', 'four');
     final sent = subsCalls();
     expect(sent.length, 2);

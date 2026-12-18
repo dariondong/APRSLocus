@@ -720,11 +720,11 @@ void main() {
 
     test('set_station_ignored 隐藏台站（upsert 被跳过）', () async {
       final st = TestAppContainer().container;
-      st.setStationIgnored('BAD', true);
-      expect(st.isStationIgnored('bad'), isTrue);
+      st.stationCoordinator.setStationIgnored('BAD', true);
+      expect(st.stationCoordinator.isStationIgnored('bad'), isTrue);
       final r = await run(st, 'set_station_ignored', {'call': 'BAD', 'ignored': false});
       expect(r.text, isNot(contains('ERROR')));
-      expect(st.isStationIgnored('BAD'), isFalse);
+      expect(st.stationCoordinator.isStationIgnored('BAD'), isFalse);
     });
 
     test('get_station_packets 返回原始帧', () async {
@@ -915,7 +915,7 @@ void main() {
       final add = await run(st, 'strategy_add_point',
           {'group': 'Team', 'lat': 39.9, 'lng': 116.4, 'label': '集合'});
       expect(add.text, isNot(contains('ERROR')));
-      final items = st.strategyOf(g.groupCall);
+      final items = st.strategyCoordinator.strategyOf(g.groupCall);
       expect(items.length, 1);
       expect(items.single.kind, StrategyKind.point);
       expect(items.single.label, '集合');
@@ -936,7 +936,7 @@ void main() {
         'points': '39.90,116.40;39.91,116.41;39.92,116.42',
       });
       expect(r.text, isNot(contains('ERROR')));
-      final it = st.strategyOf(g.groupCall).single;
+      final it = st.strategyCoordinator.strategyOf(g.groupCall).single;
       expect(it.kind, StrategyKind.line);
       expect(it.path.length, 3);
       final bad = await run(st, 'strategy_add_line',
@@ -957,19 +957,19 @@ void main() {
       final g = st.createGroup('Team', {'BG1AAA'});
       await run(st, 'strategy_add_point',
           {'group': 'Team', 'lat': 39.9, 'lng': 116.4});
-      final id = st.strategyOf(g.groupCall).single.id;
+      final id = st.strategyCoordinator.strategyOf(g.groupCall).single.id;
 
       final upd = await run(st, 'strategy_update',
           {'group': 'Team', 'id': id, 'lat': 30.0, 'lng': 120.0, 'label': 'X'});
       expect(upd.text, isNot(contains('ERROR')));
-      final it = st.strategyOf(g.groupCall).single;
+      final it = st.strategyCoordinator.strategyOf(g.groupCall).single;
       expect(it.id, id);
       expect(it.lat, 30.0);
       expect(it.label, 'X');
 
       final del = await run(st, 'strategy_delete', {'group': 'Team', 'id': id});
       expect(del.text, isNot(contains('ERROR')));
-      expect(st.strategyOf(g.groupCall), isEmpty);
+      expect(st.strategyCoordinator.strategyOf(g.groupCall), isEmpty);
       final again = await run(st, 'strategy_delete', {'group': 'Team', 'id': id});
       expect(again.text, contains('ERROR'));
     });
@@ -981,7 +981,7 @@ void main() {
       await run(st, 'strategy_add_rally', {'group': 'Team', 'lat': 3.0, 'lng': 4.0});
       final r = await run(st, 'strategy_clear', {'group': 'Team'});
       expect(r.text, isNot(contains('ERROR')));
-      expect(st.strategyOf(g.groupCall), isEmpty);
+      expect(st.strategyCoordinator.strategyOf(g.groupCall), isEmpty);
     });
 
     test('写工具需发送权限，list_strategy 免确认', () async {
@@ -991,7 +991,7 @@ void main() {
           {'group': 'Team', 'lat': 1.0, 'lng': 2.0},
           allowSend: false);
       expect(denied.text, contains('Permission denied'));
-      expect(st.strategyOf(st.groupChatCoordinator.chatGroups.single.groupCall), isEmpty);
+      expect(st.strategyCoordinator.strategyOf(st.groupChatCoordinator.chatGroups.single.groupCall), isEmpty);
 
       expect(agentNeedsConfirm('list_strategy'), isFalse);
       expect(agentNeedsConfirm('strategy_add_point'), isTrue);
@@ -1002,7 +1002,7 @@ void main() {
       final r = await run(st, 'strategy_add_point',
           {'group': 'nope', 'lat': 1.0, 'lng': 2.0});
       expect(r.text, contains('ERROR'));
-      expect(st.strategyItems, isEmpty);
+      expect(st.strategyCoordinator.strategyItems, isEmpty);
     });
   });
 }

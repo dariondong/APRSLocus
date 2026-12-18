@@ -27,7 +27,7 @@ void main() {
 
   test('选过的筛选落盘：新实例能读回来', () async {
     final a = await fresh();
-    a.setStationFilter(const StationFilter(
+    a.stationCoordinator.setStationFilter(const StationFilter(
       status: 'moving',
       type: 'mobile',
       app: 'aprslocus',
@@ -71,16 +71,16 @@ void main() {
 
   test('筛选没变化时不写盘（别把脏偏好反写成别的值）', () async {
     final a = await fresh();
-    a.setStationFilter(const StationFilter(status: 'online'));
-    a.setStationFilter(const StationFilter(status: 'online'));
+    a.stationCoordinator.setStationFilter(const StationFilter(status: 'online'));
+    a.stationCoordinator.setStationFilter(const StationFilter(status: 'online'));
     expect(a.stationCoordinator.stationFilter.status, 'online');
   });
 
   test('清空筛选也落盘', () async {
     final a = await fresh();
-    a.setStationFilter(const StationFilter(type: 'wx'));
+    a.stationCoordinator.setStationFilter(const StationFilter(type: 'wx'));
     await a.preferencesCoordinator.persistNow();
-    a.setStationFilter(const StationFilter());
+    a.stationCoordinator.setStationFilter(const StationFilter());
     await a.preferencesCoordinator.persistNow();
 
     final b = await fresh();

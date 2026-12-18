@@ -65,8 +65,8 @@ void main() {
   test('收藏与自动多普勒会落盘', () async {
     final st = await fresh();
     expect(st.satelliteCoordinator.isSatFavorite('ISS (ZARYA)'), isFalse);
-    st.toggleSatFavorite('ISS (ZARYA)');
-    st.toggleSatFavorite('so-50');
+    st.satelliteCoordinator.toggleSatFavorite('ISS (ZARYA)');
+    st.satelliteCoordinator.toggleSatFavorite('so-50');
     expect(st.satelliteCoordinator.isSatFavorite('ISS (ZARYA)'), isTrue);
     expect(st.satelliteCoordinator.isSatFavorite('SO-50'), isTrue);
     expect(st.satelliteCoordinator.satFavorites.length, 2);
@@ -78,7 +78,7 @@ void main() {
     expect(st2.satelliteCoordinator.isSatFavorite('SO-50'), isTrue);
     expect(st2.satelliteCoordinator.satAutoDoppler, isTrue);
 
-    st2.toggleSatFavorite('SO-50');
+    st2.satelliteCoordinator.toggleSatFavorite('SO-50');
     expect(st2.satelliteCoordinator.isSatFavorite('SO-50'), isFalse);
     expect(st2.satelliteCoordinator.satFavorites.length, 1);
     st.dispose();

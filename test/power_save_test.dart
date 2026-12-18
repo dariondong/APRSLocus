@@ -21,7 +21,7 @@ void main() {
   test('默认关，采样按用户自己那一档', () async {
     final st = await fresh();
     expect(st.powerSaveRepository.powerSave, isFalse);
-    expect(st.effectiveGpsIntervalSec, 1);
+    expect(st.locationRepository.effectiveGpsIntervalSec, 1);
     expect(st.locationRepository.loc.samplingMs, 1000);
   });
 
@@ -30,18 +30,18 @@ void main() {
     st.locationRepository.setGpsIntervalSec(5);
     st.powerSaveRepository.setPowerSave(true);
     expect(st.locationRepository.gpsIntervalSec, 5, reason: '用户自己那一档不被改掉');
-    expect(st.effectiveGpsIntervalSec, AppContainer.powerSaveGpsSec);
+    expect(st.locationRepository.effectiveGpsIntervalSec, AppContainer.powerSaveGpsSec);
     expect(st.locationRepository.loc.samplingMs, AppContainer.powerSaveGpsSec * 1000);
   });
 
   test('用户本来就选得比 30 秒更省：不被反向调快', () async {
     final st = await fresh();
     st.powerSaveRepository.setPowerSave(true);
-    expect(st.effectiveGpsIntervalSec, AppContainer.powerSaveGpsSec);
+    expect(st.locationRepository.effectiveGpsIntervalSec, AppContainer.powerSaveGpsSec);
     st.powerSaveRepository.setPowerSave(false);
     st.locationRepository.setGpsIntervalSec(30);
     st.powerSaveRepository.setPowerSave(true);
-    expect(st.effectiveGpsIntervalSec, 30);
+    expect(st.locationRepository.effectiveGpsIntervalSec, 30);
   });
 
   test('关掉省电：回到用户那一档', () async {

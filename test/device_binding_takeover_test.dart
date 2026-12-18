@@ -46,7 +46,7 @@ void main() {
       final st = await fresh();
       st.tnc.bind(dev);
       st.tnc.connected = true;
-      st.adoptDeviceLink(AppContainer.srcTnc, true);
+      st.linkOrchestrator.adoptDeviceLink(AppContainer.srcTnc, true);
 
       final ok = st.takeOverDeviceBinding(AppContainer.srcPkwdwpl, dev);
       expect(ok, isFalse);

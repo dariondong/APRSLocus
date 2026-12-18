@@ -72,6 +72,6 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     st.identityRepository.myCall = 'BG7LZQ';
     st.identityRepository.setSsid('7');
-    expect(st.sendSsidCommand('BG7LZQ-9', SsidCmd.beacon), isFalse);
+    expect(st.messagingCoordinator.sendSsidCommand('BG7LZQ-9', SsidCmd.beacon), isFalse);
   });
 }

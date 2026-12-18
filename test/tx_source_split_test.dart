@@ -29,13 +29,13 @@ void main() {
     final st = await fresh();
     await st.toggleSource(AppContainer.srcTnc, true);
 
-    st.setTxMsgSource(AppContainer.srcTnc);
+    st.linkOrchestrator.setTxMsgSource(AppContainer.srcTnc);
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcTnc);
     expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs, reason: '位置/状态那条不该被带走');
 
-    st.setTxSource(AppContainer.srcTnc);
+    st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
     expect(st.linkOrchestrator.dataSource, AppContainer.srcTnc);
-    st.setTxMsgSource(AppContainer.srcAprsIs);
+    st.linkOrchestrator.setTxMsgSource(AppContainer.srcAprsIs);
     expect(st.linkOrchestrator.dataSource, AppContainer.srcTnc, reason: '改消息不该改位置');
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcAprsIs);
   });
@@ -43,8 +43,8 @@ void main() {
   test('两条可以落在同一条链路上', () async {
     final st = await fresh();
     await st.toggleSource(AppContainer.srcTnc, true);
-    st.setTxSource(AppContainer.srcTnc);
-    st.setTxMsgSource(AppContainer.srcTnc);
+    st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
+    st.linkOrchestrator.setTxMsgSource(AppContainer.srcTnc);
     expect(st.linkOrchestrator.dataSource, AppContainer.srcTnc);
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcTnc);
   });
@@ -52,8 +52,8 @@ void main() {
   test('只读链路哪一条都不能当发射来源', () async {
     final st = await fresh();
     await st.toggleSource(AppContainer.srcPkwdwpl, true);
-    st.setTxMsgSource(AppContainer.srcPkwdwpl);
-    st.setTxSource(AppContainer.srcPkwdwpl);
+    st.linkOrchestrator.setTxMsgSource(AppContainer.srcPkwdwpl);
+    st.linkOrchestrator.setTxSource(AppContainer.srcPkwdwpl);
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcAprsIs);
     expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
   });
@@ -61,8 +61,8 @@ void main() {
   test('关掉一条链路时，指着它的两条来源各自换走', () async {
     final st = await fresh();
     await st.toggleSource(AppContainer.srcTnc, true);
-    st.setTxSource(AppContainer.srcTnc);
-    st.setTxMsgSource(AppContainer.srcTnc);
+    st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
+    st.linkOrchestrator.setTxMsgSource(AppContainer.srcTnc);
     await st.toggleSource(AppContainer.srcTnc, false);
     expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcAprsIs);
@@ -70,15 +70,15 @@ void main() {
 
   test('没启用的链路不能被选', () async {
     final st = await fresh();
-    st.setTxMsgSource(AppContainer.srcAcn);
+    st.linkOrchestrator.setTxMsgSource(AppContainer.srcAcn);
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcAprsIs);
   });
 
   test('落盘：两个键各存各的，冷启动都读得回来', () async {
     final a = await fresh();
     await a.toggleSource(AppContainer.srcTnc, true);
-    a.setTxSource(AppContainer.srcAprsIs);
-    a.setTxMsgSource(AppContainer.srcTnc);
+    a.linkOrchestrator.setTxSource(AppContainer.srcAprsIs);
+    a.linkOrchestrator.setTxMsgSource(AppContainer.srcTnc);
     await a.preferencesCoordinator.persistNow();
 
     final b = await fresh();
@@ -97,9 +97,9 @@ void main() {
         [AppContainer.srcAprsIs, AppContainer.srcTnc],
         reason: '两条都要发');
 
-    st.togglePosTx(AppContainer.srcAprsIs);
+    st.linkOrchestrator.togglePosTx(AppContainer.srcAprsIs);
     expect(st.posTxTargets, [AppContainer.srcTnc]);
-    st.togglePosTx(AppContainer.srcTnc);
+    st.linkOrchestrator.togglePosTx(AppContainer.srcTnc);
     expect(st.posTxTargets, [AppContainer.srcTnc], reason: '不能一条都不剩');
   });
 

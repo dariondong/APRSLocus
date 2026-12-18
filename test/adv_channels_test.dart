@@ -64,7 +64,7 @@ void main() {
         reason: '启用通道 = 这条通道也发位置');
     st.linkOrchestrator.setAdvChannels(true);
     expect(st.posTxTargets, <String>[AppContainer.srcAprsIs, AppContainer.srcAudio]);
-    st.togglePosTx(AppContainer.srcAudio);
+    st.linkOrchestrator.togglePosTx(AppContainer.srcAudio);
     expect(st.posTxTargets, <String>[AppContainer.srcAprsIs]);
   });
 
@@ -78,7 +78,7 @@ void main() {
 
   test('开关不动消息链路', () async {
     final st = await bothUp();
-    st.setTxMsgSource(AppContainer.srcAudio);
+    st.linkOrchestrator.setTxMsgSource(AppContainer.srcAudio);
     st.linkOrchestrator.setAdvChannels(true);
     st.linkOrchestrator.setAdvChannels(false);
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcAudio,
