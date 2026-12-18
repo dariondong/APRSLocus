@@ -22,7 +22,7 @@ void main() {
 
   test('默认为空筛选', () async {
     final st = await fresh();
-    expect(st.stationFilter.isEmpty, isTrue);
+    expect(st.stationCoordinator.stationFilter.isEmpty, isTrue);
   });
 
   test('选过的筛选落盘：新实例能读回来', () async {
@@ -35,10 +35,10 @@ void main() {
       model: 'FTM-400',
       favoriteOnly: true,
     ));
-    await a.persistNow();
+    await a.preferencesCoordinator.persistNow();
 
     final b = await fresh();
-    final f = b.stationFilter;
+    final f = b.stationCoordinator.stationFilter;
     expect(f.status, 'moving');
     expect(f.type, 'mobile');
     expect(f.app, 'aprslocus');
@@ -54,7 +54,7 @@ void main() {
               '"favoriteOnly":"yes"}',
     });
     final st = await fresh();
-    final f = st.stationFilter;
+    final f = st.stationCoordinator.stationFilter;
     expect(f.status, 'all');
     expect(f.type, 'all');
     expect(f.app, 'all');
@@ -66,24 +66,24 @@ void main() {
   test('偏好文件不是 JSON 也不崩', () async {
     store = FakeKeyValueStore({'stationFilterJson': 'not json'});
     final st = await fresh();
-    expect(st.stationFilter.isEmpty, isTrue);
+    expect(st.stationCoordinator.stationFilter.isEmpty, isTrue);
   });
 
   test('筛选没变化时不写盘（别把脏偏好反写成别的值）', () async {
     final a = await fresh();
     a.setStationFilter(const StationFilter(status: 'online'));
     a.setStationFilter(const StationFilter(status: 'online'));
-    expect(a.stationFilter.status, 'online');
+    expect(a.stationCoordinator.stationFilter.status, 'online');
   });
 
   test('清空筛选也落盘', () async {
     final a = await fresh();
     a.setStationFilter(const StationFilter(type: 'wx'));
-    await a.persistNow();
+    await a.preferencesCoordinator.persistNow();
     a.setStationFilter(const StationFilter());
-    await a.persistNow();
+    await a.preferencesCoordinator.persistNow();
 
     final b = await fresh();
-    expect(b.stationFilter.isEmpty, isTrue, reason: '清掉的筛选不该在重启后回来');
+    expect(b.stationCoordinator.stationFilter.isEmpty, isTrue, reason: '清掉的筛选不该在重启后回来');
   });
 }

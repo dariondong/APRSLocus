@@ -63,11 +63,11 @@ void main() {
       notes: ['fix one', 'fix two'],
     );
 
-    expect(st.updatePkgTag, 'v2.2.45');
-    expect(st.updatePkgName, 'APRSLocus_2.2.45.apk');
-    expect(st.updatePkgPath, '/tmp/APRSLocus_2.2.45.apk');
-    expect(st.updatePkgSize, 12345);
-    expect(st.updatePkgNotes, ['fix one', 'fix two']);
+    expect(st.updateService.updatePkgTag, 'v2.2.45');
+    expect(st.updateService.updatePkgName, 'APRSLocus_2.2.45.apk');
+    expect(st.updateService.updatePkgPath, '/tmp/APRSLocus_2.2.45.apk');
+    expect(st.updateService.updatePkgSize, 12345);
+    expect(st.updateService.updatePkgNotes, ['fix one', 'fix two']);
 
     st.dispose();
   });

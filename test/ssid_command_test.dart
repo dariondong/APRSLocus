@@ -36,8 +36,8 @@ void main() {
     Future<AppContainer> ready() async {
       final st = TestAppContainer().container;
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      st.myCall = 'BG7LZQ';
-      st.setSsid('7');
+      st.identityRepository.myCall = 'BG7LZQ';
+      st.identityRepository.setSsid('7');
       return st;
     }
 
@@ -46,32 +46,32 @@ void main() {
 
     test('同呼号的另一个 SSID 可以停止上报', () async {
       final st = await ready();
-      st.beaconEnabled = true;
+      st.beaconCoordinator.beaconEnabled = true;
       st.injectRawPacket(line('BG7LZQ-9', 'BG7LZQ-7', '!AL STP'));
-      expect(st.beaconEnabled, isFalse);
-      expect(st.messages.length, 1);
+      expect(st.beaconCoordinator.beaconEnabled, isFalse);
+      expect(st.messagingCoordinator.messages.length, 1);
     });
 
     test('外人发来的指令一律不执行', () async {
       final st = await ready();
-      st.beaconEnabled = true;
+      st.beaconCoordinator.beaconEnabled = true;
       st.injectRawPacket(line('BG5CCC-7', 'BG7LZQ-7', '!AL STP'));
-      expect(st.beaconEnabled, isTrue);
+      expect(st.beaconCoordinator.beaconEnabled, isTrue);
     });
 
     test('自己发出去的指令不会回灌执行', () async {
       final st = await ready();
-      st.beaconEnabled = true;
+      st.beaconCoordinator.beaconEnabled = true;
       st.injectRawPacket(line('BG7LZQ-7', 'BG7LZQ-9', '!AL STP'));
-      expect(st.beaconEnabled, isTrue);
+      expect(st.beaconCoordinator.beaconEnabled, isTrue);
     });
   });
 
   test('只在链路通时才算发得出去', () async {
     final st = TestAppContainer().container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    st.myCall = 'BG7LZQ';
-    st.setSsid('7');
+    st.identityRepository.myCall = 'BG7LZQ';
+    st.identityRepository.setSsid('7');
     expect(st.sendSsidCommand('BG7LZQ-9', SsidCmd.beacon), isFalse);
   });
 }

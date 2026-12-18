@@ -7,7 +7,7 @@ class AppBackupRepository implements BackupRepository {
   final AppContainer _state;
 
   @override
-  Future<void> persistNow() => _state.persistNow();
+  Future<void> persistNow() => _state.preferencesCoordinator.persistNow();
 
   @override
   Future<void> flushForBackup() => _state.flushForBackup();

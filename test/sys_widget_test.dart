@@ -48,7 +48,7 @@ void main() {
     test('最近收到：取 lastHeard 最新的那条，并给出「多久前」', () {
       final st = fresh();
       final now = DateTime(2026, 9, 18, 12, 0, 0);
-      st.stations
+      st.stationCoordinator.stations
         ..clear()
         ..addAll([
           Station(call: 'OLD-1', symbol: '', lat: 0, lng: 0,
@@ -66,7 +66,7 @@ void main() {
 
     test('最近收到：没有台站时留下空串（Kotlin 据此整行收起）', () {
       final st = fresh();
-      st.stations.clear();
+      st.stationCoordinator.stations.clear();
       final snap = buildSysWidgetSnapshot(st: st.notificationCoordinator, s: zh);
       expect(snap['recentCall'], '');
       expect(snap['recentAgo'], '');
@@ -91,7 +91,7 @@ void main() {
 
     test('定位状态：未定位时用「等待定位」而不是空串', () {
       final st = fresh();
-      st.myHasFix = false;
+      st.locationRepository.myHasFix = false;
       final snap = buildSysWidgetSnapshot(st: st.notificationCoordinator, s: zh);
       expect(snap['fixState'], zh.beaconWaitingFix);
       expect(snap['fixState'], isNotEmpty);
@@ -99,10 +99,10 @@ void main() {
 
     test('已定位时用「已定位」，且网格不是 --', () {
       final st = fresh();
-      st.myHasFix = true;
-      st.debugSetFreshFix();
-      st.myLat = 22.5;
-      st.myLng = 114.0;
+      st.locationRepository.myHasFix = true;
+      st.locationRepository.debugSetFreshFix();
+      st.locationRepository.myLat = 22.5;
+      st.locationRepository.myLng = 114.0;
       final snap = buildSysWidgetSnapshot(st: st.notificationCoordinator, s: zh);
       expect(snap['fixState'], zh.sysFixOk);
       expect(snap['grid'], isNot('--'));
@@ -110,12 +110,12 @@ void main() {
 
     test('计数与台站数都带上了', () {
       final st = fresh();
-      st.packetsRx = 1284;
-      st.packetsTx = 37;
+      st.stationCoordinator.packetsRx = 1284;
+      st.stationCoordinator.packetsTx = 37;
       final snap = buildSysWidgetSnapshot(st: st.notificationCoordinator, s: zh);
       expect(snap['rx'], zh.sysRx('1284'));
       expect(snap['tx'], zh.sysTx('37'));
-      expect(snap['stations'], zh.sysStations('${st.stations.length}'));
+      expect(snap['stations'], zh.sysStations('${st.stationCoordinator.stations.length}'));
     });
 
     test('信标用的是状态层已本地化的倒计时（不在这里再判一次）', () {

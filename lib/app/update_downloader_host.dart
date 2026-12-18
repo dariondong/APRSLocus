@@ -32,10 +32,10 @@ class AppUpdateDownloaderHost implements UpdateDownloaderHost {
   String get downloadCanceled => _state.l10n.downloadCanceled;
 
   @override
-  String get notifExtra => _state.notifExtra;
+  String get notifExtra => _state.notificationCoordinator.notifExtra;
 
   @override
-  void setNotifExtra(String v) => _state.setNotifExtra(v);
+  void setNotifExtra(String v) => _state.notificationCoordinator.setNotifExtra(v);
 
   @override
   String notifUpdateDownload(String tag, String pct) =>

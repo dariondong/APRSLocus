@@ -210,9 +210,9 @@ void main() {
       harness = TestAppContainer();
       st = harness.container;
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      st.setRigHost('127.0.0.1');
-      st.setRigPort(rig.port);
-      await st.setRigOn(true);
+      st.rigController.setRigHost('127.0.0.1');
+      st.rigController.setRigPort(rig.port);
+      await st.rigController.setRigOn(true);
     }
 
     setUp(() async {
@@ -221,7 +221,7 @@ void main() {
     });
 
     tearDown(() async {
-      st.rigLink.disconnect();
+      st.rigController.rigLink.disconnect();
       harness.dispose();
       await rig.stop();
     });
@@ -229,9 +229,9 @@ void main() {
     test('切频率 → 对齐 FM → 按键，发完放开', () async {
       rig.mode = 'USB';
       await up();
-      expect(st.rigConnected, isTrue);
-      st.setRigTxFreq(144640000);
-      expect(await st.debugRigKeyForTx(), isTrue);
+      expect(st.rigController.rigConnected, isTrue);
+      st.rigController.setRigTxFreq(144640000);
+      expect(await st.rigController.debugRigKeyForTx(), isTrue);
       expect(rig.freq, 144640000);
       expect(rig.mode, 'FM');
       expect(rig.ptt, isTrue, reason: '按键这一步必须真的发出 T 1');
@@ -242,7 +242,7 @@ void main() {
       expect(m, greaterThan(f));
       expect(t, greaterThan(m));
 
-      await st.debugRigUnkey();
+      await st.rigController.debugRigUnkey();
       expect(rig.ptt, isFalse, reason: '放不开 PTT 会一直压着载波');
     });
 
@@ -250,12 +250,12 @@ void main() {
       rig.mode = 'USB';
       await up();
       final rx = rig.freq;
-      st.setRigTxFreq(144640000);
-      st.setRigTxMode('PKTUSB');
-      expect(await st.debugRigKeyForTx(), isTrue);
+      st.rigController.setRigTxFreq(144640000);
+      st.rigController.setRigTxMode('PKTUSB');
+      expect(await st.rigController.debugRigKeyForTx(), isTrue);
       expect(rig.freq, 144640000);
       expect(rig.mode, 'PKTUSB');
-      await st.debugRigUnkey();
+      await st.rigController.debugRigUnkey();
       expect(rig.ptt, isFalse);
       expect(rig.freq, rx, reason: '发完要回到原接收频率');
       expect(rig.mode, 'USB', reason: '发完要回到原接收模式');
@@ -263,29 +263,29 @@ void main() {
 
     test('没填发报频率就只按键，不动电台当前的频率', () async {
       await up();
-      st.setRigTxFreq(0);
+      st.rigController.setRigTxFreq(0);
       final before = rig.freq;
-      expect(await st.debugRigKeyForTx(), isTrue);
+      expect(await st.rigController.debugRigKeyForTx(), isTrue);
       expect(rig.freq, before);
       expect(rig.ptt, isTrue);
-      await st.debugRigUnkey();
+      await st.rigController.debugRigUnkey();
       expect(rig.ptt, isFalse);
     });
 
     test('关掉「发报时按下 PTT」就完全不碰电台', () async {
       await up();
-      st.setRigKeyTx(false);
+      st.rigController.setRigKeyTx(false);
       final before = rig.seen.length;
-      expect(await st.debugRigKeyForTx(), isTrue, reason: '音频照旧发出去');
+      expect(await st.rigController.debugRigKeyForTx(), isTrue, reason: '音频照旧发出去');
       expect(rig.seen.length, before);
       expect(rig.ptt, isFalse);
     });
 
     test('电台控制没开时直接放行', () async {
       await up();
-      await st.setRigOn(false);
-      expect(st.rigConnected, isFalse);
-      expect(await st.debugRigKeyForTx(), isTrue);
+      await st.rigController.setRigOn(false);
+      expect(st.rigController.rigConnected, isFalse);
+      expect(await st.rigController.debugRigKeyForTx(), isTrue);
     });
   });
 }

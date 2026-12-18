@@ -66,7 +66,7 @@ void main() {
 
   test('接收范围为空时不过滤台站（沉浸页与主地图口径一致）', () {
     final st = TestAppContainer().container;
-    expect(st.receiveCountries, isEmpty);
+    expect(st.stationCoordinator.receiveCountries, isEmpty);
     Station mk(String call) => Station(
           call: call,
           symbol: '>',
@@ -76,7 +76,7 @@ void main() {
           status: St.online,
         );
     final list = [mk('BG7PGW-9'), mk('BA1AAA-1'), mk('RS0ISS')];
-    expect(list.where(st.stationAllowedFor).length, list.length,
+    expect(list.where(st.stationCoordinator.stationAllowedFor).length, list.length,
         reason: '未选国家=不限制，沉浸页不应因此看不到台站');
   });
 

@@ -52,7 +52,7 @@ void main() {
     expect('${sent.first['title']}', contains('BG5CCC'));
     expect('${sent.first['text']}', contains('BG5CCC-7'));
     expect('${sent.first['text']}', contains('hello'));
-    expect(sent.first['id'], st.subscriptions.first.id,
+    expect(sent.first['id'], st.subscriptionRepository.subscriptions.first.id,
         reason: '通知 id 用订阅自己的 id，一条订阅只占一个通知位');
 
     st.dispose();
@@ -61,7 +61,7 @@ void main() {
   test('30 秒内同一条订阅不再弹，压下的条数在下一条里说明', () async {
     final st = await fresh();
     st.addSubscription(SubKind.station, 'BG5CCC');
-    final id = st.subscriptions.first.id;
+    final id = st.subscriptionRepository.subscriptions.first.id;
 
     feed(st, 'BG5CCC-7', 'one');
     expect(subsCalls().length, 1);
@@ -83,13 +83,13 @@ void main() {
   test('关掉「系统通知」后不弹，但命中记录照旧', () async {
     final st = await fresh();
     st.addSubscription(SubKind.station, 'BG5CCC');
-    st.setSubsNotify(false);
+    st.subscriptionRepository.setSubsNotify(false);
 
     feed(st, 'BG5CCC-7', 'quiet');
 
     expect(subsCalls(), isEmpty);
-    expect(st.subHits.length, 1, reason: '关的只是通知，订阅本身照旧记账');
-    expect(st.subscriptions.first.hits, 1);
+    expect(st.subscriptionRepository.subHits.length, 1, reason: '关的只是通知，订阅本身照旧记账');
+    expect(st.subscriptionRepository.subscriptions.first.hits, 1);
 
     st.dispose();
   });

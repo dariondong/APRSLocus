@@ -51,20 +51,20 @@ void main() {
   group('接收范围（未选国家 = 不限制）', () {
     test('未选择任何国家时，所有台站可见', () {
       final st = TestAppContainer().container;
-      expect(st.receiveCountries, isEmpty);
+      expect(st.stationCoordinator.receiveCountries, isEmpty);
       for (final c in ['BG7PGW-9', 'RS0ISS', 'N0CALL-7', 'JA1XXX', 'VK2ABC']) {
-        expect(st.stationAllowedFor(_mk(c)), isTrue,
+        expect(st.stationCoordinator.stationAllowedFor(_mk(c)), isTrue,
             reason: '$c 在未选择国家时应可见');
       }
     });
 
     test('选择了国家时，仅匹配前缀的台站可见（+ 收藏/手动始终可见）', () {
       final st = TestAppContainer().container;
-      st.receiveCountries.add('CN');
-      expect(st.stationAllowedFor(_mk('BG7PGW-9')), isTrue);
-      expect(st.stationAllowedFor(_mk('N0CALL-7')), isFalse);
+      st.stationCoordinator.receiveCountries.add('CN');
+      expect(st.stationCoordinator.stationAllowedFor(_mk('BG7PGW-9')), isTrue);
+      expect(st.stationCoordinator.stationAllowedFor(_mk('N0CALL-7')), isFalse);
       final fav = _mk('N0CALL-7')..favorite = true;
-      expect(st.stationAllowedFor(fav), isTrue);
+      expect(st.stationCoordinator.stationAllowedFor(fav), isTrue);
     });
   });
 

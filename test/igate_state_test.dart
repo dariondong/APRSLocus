@@ -53,7 +53,7 @@ class _GateHarness {
       onHasConsent: c.gateRepository.hasConsent,
       onEnsureConsent: (want, {then}) =>
           c.gateRepository.ensureConsent(want, then: then),
-      getMyCall: () => c.myCall,
+      getMyCall: () => c.identityRepository.myCall,
       getMyFullCall: () => c.myFullCall,
       onClearRfSession: () => igate.clearRfSession(),
       onRfSessionEnded: (src) => igate.rfSessionEnded(src),

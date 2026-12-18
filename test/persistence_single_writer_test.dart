@@ -12,8 +12,8 @@ void main() {
     final store = FakeKeyValueStore();
     final t = TestAppContainer(store: store);
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    t.container.setCall('BG2XYZ');
-    t.container.setSsid('7');
+    t.container.identityRepository.setCall('BG2XYZ');
+    t.container.identityRepository.setSsid('7');
     t.dispose();
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(store.getString('myCall'), 'BG2XYZ');
@@ -42,8 +42,8 @@ void main() {
     c.rfRelayAndIgateCoordinator.setK10AutoFeed(false);
     c.healthCoordinator.setBeaconIncludeHr(false);
     c.healthCoordinator.setBeaconIncludeSteps(true);
-    c.locationMileage(1.5);
-    await c.persistNow();
+    c.beaconCoordinator.addMileage(1.5);
+    await c.preferencesCoordinator.persistNow();
 
     expect(store.getString('acnServer'), 'acn.example');
     expect(store.getInt('acnPort'), 1234);
@@ -79,8 +79,8 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     t.container.setFilterFollow(false);
     t.container.setHeatLevel(2);
-    t.container.setMapType('osm');
-    await t.container.persistNow();
+    t.container.mapSettings.setMapType('osm');
+    await t.container.preferencesCoordinator.persistNow();
     expect(store.getBool('filterFollow'), isFalse);
     expect(store.getInt('heatLevel'), 2);
     expect(store.getString('mapType'), 'osm');
@@ -101,7 +101,7 @@ void main() {
     a.container.rfRelayAndIgateCoordinator.setK10AutoFollow(true);
     a.container.healthCoordinator.setBeaconIncludeHr(false);
     a.container.healthCoordinator.setBeaconIncludeSteps(true);
-    await a.container.persistNow();
+    await a.container.preferencesCoordinator.persistNow();
     a.dispose();
 
     final b = TestAppContainer(store: store);

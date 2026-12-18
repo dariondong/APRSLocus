@@ -619,7 +619,7 @@ def main() -> int:
     # AgentOverlay 通过 provider 读取 AgentHost 来监听新消息、发送消息与执行工具；
     # 漏注册时智能体浮层初始化即抛 ProviderNotFoundException，工具执行全部失败。
     need('lib/app/app_root.dart',
-         'Provider<AgentHost>.value(value: AppAgentHost(_state))',
+         'Provider<AgentHost>.value(value: AppAgentHost(',
          'AgentOverlay 运行时读取 AgentHost，app_root 漏注册会抛 '
          'ProviderNotFoundException / 智能体浮层与工具执行失败')
 

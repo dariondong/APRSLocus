@@ -27,41 +27,41 @@ void main() {
     final st = await fresh();
     st.setFeature(AppFeature.cloudSync.id, false);
     expect(st.cloudSyncOn, isFalse);
-    expect(await st.syncNow(), 'disabled');
-    expect(st.syncState(), throwsA(isA<SyncException>()));
-    expect(await st.syncLogin(), 'disabled');
+    expect(await st.cloudSyncService.syncNow(), 'disabled');
+    expect(st.cloudSyncService.syncState(), throwsA(isA<SyncException>()));
+    expect(await st.cloudSyncService.syncLogin(), 'disabled');
   });
 
   test('精简模式下一律算关掉', () async {
     final st = await fresh();
     st.setLiteMode(true);
     expect(st.cloudSyncOn, isFalse);
-    expect(await st.syncNow(), 'disabled');
+    expect(await st.cloudSyncService.syncNow(), 'disabled');
   });
 
   test('同步内容：关掉消息就只走轨迹', () async {
     final st = await fresh();
-    st.setSyncMessagesOn(false);
-    expect(st.syncMessagesOn, isFalse);
+    st.cloudSyncService.setSyncMessagesOn(false);
+    expect(st.cloudSyncService.syncMessagesOn, isFalse);
     expect(await st.syncPushMessages(), '');
     expect(await st.syncPullMessages(), '');
-    expect(st.syncTracksOn, isTrue);
+    expect(st.cloudSyncService.syncTracksOn, isTrue);
   });
 
   test('同步内容：关掉轨迹就只走消息', () async {
     final st = await fresh();
-    st.setSyncTracksOn(false);
-    expect(st.syncTracksOn, isFalse);
+    st.cloudSyncService.setSyncTracksOn(false);
+    expect(st.cloudSyncService.syncTracksOn, isFalse);
     expect(await st.syncPushTracks(), '');
-    expect(await st.syncPullTracks(), '');
+    expect(await st.cloudSyncService.syncPullTracks(), '');
   });
 
   test('自动间隔只认 5 / 15 / 60 分钟', () async {
     final st = await fresh();
-    expect(st.syncAutoMinutes, 5);
-    st.setSyncAutoMinutes(60);
-    expect(st.syncAutoMinutes, 60);
-    st.setSyncAutoMinutes(7);
-    expect(st.syncAutoMinutes, 60, reason: '认不出的档位不该写进去');
+    expect(st.cloudSyncService.syncAutoMinutes, 5);
+    st.cloudSyncService.setSyncAutoMinutes(60);
+    expect(st.cloudSyncService.syncAutoMinutes, 60);
+    st.cloudSyncService.setSyncAutoMinutes(7);
+    expect(st.cloudSyncService.syncAutoMinutes, 60, reason: '认不出的档位不该写进去');
   });
 }

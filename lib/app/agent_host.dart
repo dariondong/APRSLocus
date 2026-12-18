@@ -1,30 +1,44 @@
+import '../domain/agent/agent_tool_context.dart';
 import '../domain/agent/agent_tools.dart';
 import '../domain/services/agent_host.dart';
 import '../model/agent.dart';
 import '../model/chat_group.dart';
-import 'app_container.dart';
 
 class AppAgentHost implements AgentHost {
-  const AppAgentHost(this._state);
-  final AppContainer _state;
+  const AppAgentHost(
+    this._context,
+    this._addListener,
+    this._removeListener,
+  );
+
+  final AgentToolContext _context;
+  final void Function(
+      void Function(String src, String text, String? groupId)) _addListener;
+  final void Function(
+      void Function(String src, String text, String? groupId)) _removeListener;
+
   @override
   void addNewMessageListener(
           void Function(String src, String text, String? groupId) f) =>
-      _state.addNewMessageListener(f);
+      _addListener(f);
+
   @override
   void removeNewMessageListener(
           void Function(String src, String text, String? groupId) f) =>
-      _state.removeNewMessageListener(f);
+      _removeListener(f);
+
   @override
-  List<ChatGroup> get chatGroups => _state.chatGroups;
+  List<ChatGroup> get chatGroups => _context.chatGroups;
+
   @override
-  String? sendMessage(String to, String text) => _state.sendMessage(to, text);
+  String? sendMessage(String to, String text) => _context.sendMessage(to, text);
+
   @override
   Future<AgentToolOutcome> executeTool(String name, Map<String, dynamic> args,
           {required bool allowedSend,
           required bool allowedSettings,
           bool allowedNetwork = false}) =>
-      executeAgentTool(_state, name, args,
+      executeAgentTool(_context, name, args,
           allowedSend: allowedSend,
           allowedSettings: allowedSettings,
           allowedNetwork: allowedNetwork);

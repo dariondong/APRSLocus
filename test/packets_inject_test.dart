@@ -91,18 +91,18 @@ void main() {
       expect(st.validateTnc2('BG7LZQ-9>:>x'), 'bad-format');
       expect(st.validateTnc2('   '), 'bad-format');
 
-      final before = st.packetsTx;
+      final before = st.stationCoordinator.packetsTx;
       expect(st.sendPacket('BG7LZQ-9>APALOC'), 'bad-format');
-      expect(st.packetsTx, before, reason: '格式不合法不该计入发包统计');
+      expect(st.stationCoordinator.packetsTx, before, reason: '格式不合法不该计入发包统计');
     });
 
     test('未连接时不发送，但如实返回 not-connected', () async {
       final st = await fresh();
-      expect(st.connected, isFalse);
-      final rx = st.packetsRx;
+      expect(st.linkOrchestrator.connected, isFalse);
+      final rx = st.stationCoordinator.packetsRx;
       expect(st.sendPacket('BG7LZQ-9>APALOC:>hello'), 'not-connected');
-      expect(st.packetsTx, 0);
-      expect(st.packetsRx, rx);
+      expect(st.stationCoordinator.packetsTx, 0);
+      expect(st.stationCoordinator.packetsRx, rx);
     });
   });
 

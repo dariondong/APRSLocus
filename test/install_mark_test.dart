@@ -44,14 +44,14 @@ void main() {
       expect(preview, startsWith('APRSlocus ID:'),
           reason: '注册帧的正文只有应用名与安装标识，不跟别的报文混在一起');
       expect(preview!.length <= AppContainer.statusMaxLen, isTrue);
-      expect(st.installMarkSent, isFalse,
+      expect(st.identityRepository.installMarkSent, isFalse,
           reason: '连接失败的那一次不能把标识用掉，下次连上还要报');
 
       expect(await st.debugInstallMarkPreview(), preview,
           reason: '同一个安装标识算出来是同一帧');
 
       expect(await st.debugInstallMarkText(), preview);
-      expect(st.installMarkSent, isTrue);
+      expect(st.identityRepository.installMarkSent, isTrue);
       expect(await st.debugInstallMarkPreview(), isNull);
       st.dispose();
     });
@@ -63,13 +63,13 @@ void main() {
       expect(first!.contains('ID:'), isTrue);
       expect(first.length <= AppContainer.statusMaxLen, isTrue,
           reason: '状态信息字段按 APRS101 限 60 个字符');
-      expect(st.installMarkSent, isTrue);
+      expect(st.identityRepository.installMarkSent, isTrue);
 
       expect(await st.debugInstallMarkText(), isNull,
           reason: '只有装好后那一次发注册帧，之后上线不再发');
 
       await st.factoryReset();
-      expect(st.installMarkSent, isFalse);
+      expect(st.identityRepository.installMarkSent, isFalse);
       expect(await st.debugInstallMarkText(), isNotNull);
       st.dispose();
     });

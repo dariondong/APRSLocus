@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import '../data/repositories/satellite_settings_repository.dart';
+import '../domain/agent/agent_tool_context.dart';
+import '../domain/position/location_host.dart';
 import '../domain/position/position_source.dart';
 import '../domain/repositories/adif_export_repository.dart';
 import '../domain/repositories/app_lifecycle_repository.dart';
@@ -132,7 +134,7 @@ class App extends StatelessWidget {
 class _AppState extends State<AppRoot> {
   late final AppContainer _state;
   late final bool _ownsState;
-  late final TickerRepository _ticker = ValueTickerRepository(_state.tick);
+  late final TickerRepository _ticker = ValueTickerRepository(_state.tickService.tick);
   StreamSubscription<int>? _lowBatterySub;
 
   ThemeData _themeFor(Brightness b) =>
@@ -199,7 +201,7 @@ class _AppState extends State<AppRoot> {
     _lowBatterySub =
         _state.healthCoordinator.lowBatteryEvents.listen(_onLowBattery);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _state.applySavedTheme();
+      _state.appThemeRepository.applySavedTheme();
       _syncAgentOverlay();
       if (mounted) setState(() {});
     });
@@ -219,16 +221,16 @@ class _AppState extends State<AppRoot> {
   }
 
   void _onThemeChange() {
-    final dark = _state.darkMode;
-    final tc = _state.themeColor;
-    final loc = _state.locale;
-    final mat = _state.uiMaterial;
-    final lay = _state.uiLayout;
-    final lite = _state.liteMode;
-    final light = _state.lightMode;
-    final sat = _state.satelliteMode;
-    final rt = _state.reloadTick;
-    final tr = _state.themeRevision;
+    final dark = _state.appThemeRepository.darkMode;
+    final tc = _state.uiSettingsRepository.themeColor;
+    final loc = _state.uiSettingsRepository.locale;
+    final mat = _state.uiSettingsRepository.uiMaterial;
+    final lay = _state.uiSettingsRepository.uiLayout;
+    final lite = _state.uiSettingsRepository.liteMode;
+    final light = _state.uiSettingsRepository.lightMode;
+    final sat = _state.satelliteCoordinator.satelliteMode;
+    final rt = _state.uiSettingsRepository.reloadTick;
+    final tr = ThemeController.instance.revision;
     if (dark != _lastDark ||
         tc != _lastTheme ||
         lay != _lastLayout ||
@@ -277,7 +279,7 @@ class _AppState extends State<AppRoot> {
       _honorListenerAttached = true;
       memberListVersion.addListener(_onHonorsMaybeChanged);
     }
-    final call = _state.myFullCall;
+    final call = _state.identityRepository.myFullCall;
     unawaited(setHonorCelebrationCall(call));
     WidgetsBinding.instance.addPostFrameCallback((_) => _onHonorsMaybeChanged());
   }
@@ -290,7 +292,7 @@ class _AppState extends State<AppRoot> {
   }
 
   void _maybePromptNoServer() {
-    final seq = _state.connectNoServerSeq;
+    final seq = _state.linkOrchestrator.connectNoServerSeq;
     if (seq == _lastNoServerSeq) return;
     _lastNoServerSeq = seq;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -322,7 +324,7 @@ class _AppState extends State<AppRoot> {
       behavior: SnackBarBehavior.floating,
       action: SnackBarAction(
         label: l.powerSave,
-        onPressed: () => _state.setPowerSave(true),
+        onPressed: () => _state.powerSaveRepository.setPowerSave(true),
       ),
     ));
   }
@@ -418,7 +420,7 @@ class _AppState extends State<AppRoot> {
           removed = true;
           entry.remove();
           consumeCurrentHonorCelebration();
-          unawaited(markHonorsSeen(memberHonorKeys(_state.myFullCall)));
+          unawaited(markHonorsSeen(memberHonorKeys(_state.identityRepository.myFullCall)));
           _honorCelebration = 1;
           WidgetsBinding.instance
               .addPostFrameCallback((_) => _onHonorsMaybeChanged());
@@ -529,7 +531,13 @@ class _AppState extends State<AppRoot> {
       ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
       ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository),
       Provider<BackupRepository>.value(value: AppBackupRepository(_state)),
-      Provider<AgentHost>.value(value: AppAgentHost(_state)),
+      Provider<LocationHost>.value(value: _state.locationHostAdapter),
+      Provider<AgentToolContext>.value(value: _state.agentToolContextAdapter),
+      Provider<AgentHost>.value(value: AppAgentHost(
+        _state.agentToolContextAdapter,
+        _state.addNewMessageListener,
+        _state.removeNewMessageListener,
+      )),
       Provider<UpdateService>.value(value: _state.updateService),
       Provider<UpdateDownloaderHost>.value(
         value: AppUpdateDownloaderHost(_state),
@@ -551,17 +559,19 @@ class _AppState extends State<AppRoot> {
       child: MultiProvider(
         providers: providers,
         child: MaterialApp(
-      key: ValueKey('app_${_state.reloadTick}'),
+      key: ValueKey('app_${_state.uiSettingsRepository.reloadTick}'),
       navigatorKey: _navKey,
       scaffoldMessengerKey: _msgKey,
       title: 'APRSlocus',
       debugShowCheckedModeBanner: false,
       theme: _themeFor(Brightness.light),
       darkTheme: _themeFor(Brightness.dark),
-      themeMode: _state.darkMode ? ThemeMode.dark : ThemeMode.light,
-      locale: _state.locale.isEmpty
+      themeMode: _state.appThemeRepository.darkMode
+          ? ThemeMode.dark
+          : ThemeMode.light,
+      locale: _state.uiSettingsRepository.locale.isEmpty
           ? null
-          : _localeOf(_state.locale),
+          : _localeOf(_state.uiSettingsRepository.locale),
       supportedLocales: const [
         Locale('zh'),
         Locale('zh', 'TW'),
@@ -577,7 +587,7 @@ class _AppState extends State<AppRoot> {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
-        final scale = _state.uiScale;
+        final scale = _state.uiSettingsRepository.uiScale;
         final bg = ThemeController.instance.buildBackdrop();
         Widget content = AppWidgetSync(child: child!);
         content = DesktopTrayHost(child: content);
@@ -614,7 +624,7 @@ class _AppState extends State<AppRoot> {
       }
       if (gate.pendingAgentNotice) return const AgentNoticePage();
       if (gate.pendingAgentAuth) return const AgentAuthPage();
-      final sn = _state.strongNoticeNow;
+      final sn = _state.updateService.strongNoticeNow;
       if (sn != null) return StrongNoticePage(notice: sn);
       _maybePromptNoServer();
       _maybePromptPermissions(context);
@@ -631,9 +641,9 @@ class _AppState extends State<AppRoot> {
           }
           _maybeScheduleHonorCelebration();
           return HrAlarmWatcher(
-            child: _state.satelliteMode
+            child: _state.satelliteCoordinator.satelliteMode
                 ? const SatelliteShell()
-                : _state.lightMode
+                : _state.uiSettingsRepository.lightMode
                     ? const LightShell()
                     : C.liteMode
                         ? const LiteShell()

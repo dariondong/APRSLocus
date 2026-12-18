@@ -20,7 +20,7 @@ void main() {
           '}BG7LZQ-2>APALOC,TCPIP,LX0WX-13*::LX6FB-15 :I received it.{5224';
       st.injectRawPacket(line);
 
-      final p = st.packets.first;
+      final p = st.stationCoordinator.packets.first;
       expect(p.type, 'message', reason: '内层是消息包，不该落到默认的「位置」');
       expect(p.src, 'BG7LZQ-2', reason: '详情里的发信台必须是内层台，不是转递它的那一跳');
       expect(p.info, contains('[转递 LX0WX-13]'), reason: '要能看出这条是绕了一手来的');
@@ -36,10 +36,10 @@ void main() {
         '}BG7LZQ-2>APALOC,TCPIP,LX0WX-13*::BV2AAA   :I received it.{5224',
       );
 
-      expect(st.packets.first.type, 'message');
-      expect(st.messages, isNotEmpty, reason: '收件人是本机（默认呼号 BV2AAA），必须进消息列表');
-      expect(st.messages.first.text, 'I received it.');
-      expect(st.messages.first.from, 'BG7LZQ-2', reason: '会话另一头是内层发信台');
+      expect(st.stationCoordinator.packets.first.type, 'message');
+      expect(st.messagingCoordinator.messages, isNotEmpty, reason: '收件人是本机（默认呼号 BV2AAA），必须进消息列表');
+      expect(st.messagingCoordinator.messages.first.text, 'I received it.');
+      expect(st.messagingCoordinator.messages.first.from, 'BG7LZQ-2', reason: '会话另一头是内层发信台');
 
       st.dispose();
     });
@@ -51,11 +51,11 @@ void main() {
         '}DM0AAA>APALOC,TCPIP*:!5001.60N/00838.40E>test',
       );
 
-      final idx = st.stations.indexWhere((s) => s.call == 'DM0AAA');
+      final idx = st.stationCoordinator.stations.indexWhere((s) => s.call == 'DM0AAA');
       expect(idx, isNonNegative, reason: '内层位置包要落到它自己的台站上');
-      expect(st.stations[idx].lat, closeTo(50.0267, 0.0005));
-      expect(st.stations[idx].lng, closeTo(8.6400, 0.0005));
-      expect(st.stations.any((s) => s.call == 'LX0WX-13'), isFalse);
+      expect(st.stationCoordinator.stations[idx].lat, closeTo(50.0267, 0.0005));
+      expect(st.stationCoordinator.stations[idx].lng, closeTo(8.6400, 0.0005));
+      expect(st.stationCoordinator.stations.any((s) => s.call == 'LX0WX-13'), isFalse);
 
       st.dispose();
     });
@@ -64,8 +64,8 @@ void main() {
       final st = await fresh();
       st.injectRawPacket('LX0WX-13>APRS,TCPIP*:}garbage>X');
 
-      expect(st.packets, hasLength(1), reason: '畸形报文也要如实展示，不能凭空丢掉');
-      final p = st.packets.first;
+      expect(st.stationCoordinator.packets, hasLength(1), reason: '畸形报文也要如实展示，不能凭空丢掉');
+      final p = st.stationCoordinator.packets.first;
       expect(p.info, contains('}garbage>X'), reason: '解不了就显示原文');
       expect(p.type, 'position');
 
@@ -78,9 +78,9 @@ void main() {
         'REL0Y>APRS:}MID0Y>APRS:}SRC0Y>APALOC::BV2AAA   :nested{4321',
       );
 
-      expect(st.packets.first.src, 'SRC0Y');
-      expect(st.packets.first.type, 'message');
-      expect(st.messages.first.text, 'nested');
+      expect(st.stationCoordinator.packets.first.src, 'SRC0Y');
+      expect(st.stationCoordinator.packets.first.type, 'message');
+      expect(st.messagingCoordinator.messages.first.text, 'nested');
 
       st.dispose();
     });
@@ -93,7 +93,7 @@ void main() {
         'LX0WX-13>APRS,TCPIP*:;145.5875D*131532z4939.25N/00625.28Er145.587MHz',
       );
 
-      expect(st.packets.first.type, 'object');
+      expect(st.stationCoordinator.packets.first.type, 'object');
 
       st.dispose();
     });

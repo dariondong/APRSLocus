@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:aprslocus/app/app_container.dart';
+import 'package:aprslocus/domain/device/device_sources.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:aprslocus/data/devices/pkwdwpl_link.dart';
 import 'package:aprslocus/model/device/pkwdwpl_config.dart';
@@ -343,9 +344,9 @@ void main() {
       final st = await fresh();
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
       st.setTxSource(AppContainer.srcPkwdwpl);
-      expect(st.dataSource, AppContainer.srcAprsIs,
+      expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs,
           reason: '只读链路不能当发射来源');
-      expect(AppContainer.canTransmit(AppContainer.srcPkwdwpl), isFalse);
+      expect(DeviceSources.canTransmit(AppContainer.srcPkwdwpl), isFalse);
       expect(st.usingRf, isFalse, reason: '射频判断不该把只读链路算进去');
     });
 
@@ -353,7 +354,7 @@ void main() {
       final st = await fresh();
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
       await st.toggleSource(AppContainer.srcAprsIs, false);
-      expect(st.enabledSources, {AppContainer.srcPkwdwpl});
+      expect(st.linkOrchestrator.enabledSources, {AppContainer.srcPkwdwpl});
       expect(st.pkwdwplOn, isTrue);
     });
 
@@ -361,24 +362,24 @@ void main() {
       final st = await fresh();
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
       await st.toggleSource(AppContainer.srcAprsIs, false);
-      st.debugSetLinkUp(AppContainer.srcPkwdwpl, true);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcPkwdwpl, true);
 
       expect(st.readOnlyMode, isTrue);
-      expect(st.connected, isFalse, reason: '只读模式绝不能声称能发射');
+      expect(st.linkOrchestrator.connected, isFalse, reason: '只读模式绝不能声称能发射');
       expect(st.txSourceUp, isFalse);
       expect(st.rxActive, isTrue);
-      expect(st.isUp(AppContainer.srcPkwdwpl), isTrue);
+      expect(st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl), isTrue);
     });
 
     test('只读模式下依然拒绝发射（三道防线都不需要界面配合）', () async {
       final st = await fresh();
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
       await st.toggleSource(AppContainer.srcAprsIs, false);
-      st.debugSetLinkUp(AppContainer.srcPkwdwpl, true);
-      final before = st.packetsTx;
-      st.sendTestFrame();
-      st.sendBeacon();
-      expect(st.packetsTx, before, reason: '只读模式下不应产生任何发射');
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcPkwdwpl, true);
+      final before = st.stationCoordinator.packetsTx;
+      st.linkTestRepository.sendTestFrame();
+      st.beaconCoordinator.sendBeacon();
+      expect(st.stationCoordinator.packetsTx, before, reason: '只读模式下不应产生任何发射');
     });
 
     test('只读模式：重新启用可发射来源后正常恢复', () async {
@@ -388,8 +389,8 @@ void main() {
       expect(st.readOnlyMode, isTrue);
       await st.toggleSource(AppContainer.srcAprsIs, true);
       expect(st.readOnlyMode, isFalse, reason: '有可发射来源就退出只读模式');
-      st.debugSetLinkUp(AppContainer.srcAprsIs, true);
-      expect(st.connected, isTrue);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+      expect(st.linkOrchestrator.connected, isTrue);
       expect(st.txSourceUp, isTrue);
     });
 
@@ -397,7 +398,7 @@ void main() {
       final st = await fresh();
       await st.toggleSource(AppContainer.srcAprsIs, false);
       expect(st.aprsIsOn, isTrue);
-      expect(st.enabledSources.length, 1);
+      expect(st.linkOrchestrator.enabledSources.length, 1);
     });
 
 
@@ -424,7 +425,7 @@ void main() {
     test('冲突时 PKWDWPL 拒绝连接（否则会瓜分 TNC 的接收字节流）', () async {
       final st = await fresh();
       st.debugGrantConsent();
-      st.acceptDataNotice();
+      st.gateRepository.acceptDataNotice();
       const dev = TncDevice(id: 'AA:BB:CC:DD:EE:FF', name: 'Shared');
       st.tnc.bind(dev);
       st.pkwdwpl.bind(dev);
@@ -432,7 +433,7 @@ void main() {
       await st.toggleSource(AppContainer.srcAprsIs, false);
       await st.toggleConnect();
       expect(st.pkwdwpl.lastError, 'device-in-use');
-      expect(st.isUp(AppContainer.srcPkwdwpl), isFalse);
+      expect(st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl), isFalse);
     });
 
 
@@ -441,15 +442,15 @@ void main() {
       expect(st.pkwdwplOn, isFalse, reason: '默认不启用');
       st.ensureSourceEnabled(AppContainer.srcPkwdwpl);
       expect(st.pkwdwplOn, isTrue);
-      expect(st.enabledSources, contains(AppContainer.srcPkwdwpl));
+      expect(st.linkOrchestrator.enabledSources, contains(AppContainer.srcPkwdwpl));
     });
 
     test('ensureSourceEnabled 幂等，且不改发射来源', () async {
       final st = await fresh();
       st.ensureSourceEnabled(AppContainer.srcPkwdwpl);
       st.ensureSourceEnabled(AppContainer.srcPkwdwpl);
-      expect(st.enabledSources.where((s) => s == AppContainer.srcPkwdwpl).length, 1);
-      expect(st.dataSource, AppContainer.srcAprsIs, reason: '只读链路不能变成发射来源');
+      expect(st.linkOrchestrator.enabledSources.where((s) => s == AppContainer.srcPkwdwpl).length, 1);
+      expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs, reason: '只读链路不能变成发射来源');
       expect(st.readOnlyMode, isFalse, reason: 'APRS-IS 还在，不是只读模式');
     });
 
@@ -469,18 +470,18 @@ void main() {
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
       await st.toggleSource(AppContainer.srcPkwdwpl, false);
       expect(st.pkwdwplOn, isFalse);
-      expect(st.dataSource, AppContainer.srcAprsIs);
+      expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
     });
 
     test('只读链路同步状态：不改变「发射来源是否可用」', () async {
       final st = await fresh();
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      st.adoptDeviceLink(AppContainer.srcPkwdwpl, st.isUp(AppContainer.srcPkwdwpl));
-      expect(st.isUp(AppContainer.srcPkwdwpl), isFalse);
-      expect(st.connected, isFalse, reason: 'connected 仍只表达发射来源');
-      st.debugSetLinkUp(AppContainer.srcAprsIs, true);
-      expect(st.connected, isTrue);
-      expect(st.isUp(AppContainer.srcPkwdwpl), isFalse);
+      st.adoptDeviceLink(AppContainer.srcPkwdwpl, st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl));
+      expect(st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl), isFalse);
+      expect(st.linkOrchestrator.connected, isFalse, reason: 'connected 仍只表达发射来源');
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+      expect(st.linkOrchestrator.connected, isTrue);
+      expect(st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl), isFalse);
     });
 
     test('旧配置里若把 dataSource 存成 pkwdwpl，加载时回落 APRS-IS', () async {
@@ -488,9 +489,9 @@ void main() {
         'dataSource': 'pkwdwpl',
         'enabledSources': ['pkwdwpl', 'aprsis'],
       }));
-      expect(AppContainer.canTransmit(st.dataSource), isTrue,
+      expect(DeviceSources.canTransmit(st.linkOrchestrator.dataSource), isTrue,
           reason: '只读来源不能成为发射来源');
-      expect(st.enabledSources, contains(AppContainer.srcPkwdwpl));
+      expect(st.linkOrchestrator.enabledSources, contains(AppContainer.srcPkwdwpl));
     });
   });
 }

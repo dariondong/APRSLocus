@@ -11,8 +11,8 @@ void main() {
   Future<AppContainer> fresh() async {
     final st = TestAppContainer().container;
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    st.myCall = 'BG7LZQ';
-    st.mySsid = '9';
+    st.identityRepository.myCall = 'BG7LZQ';
+    st.identityRepository.mySsid = '9';
     return st;
   }
 
@@ -29,7 +29,7 @@ void main() {
 
   test('只统计今天：三天前的步数不进「今日」榜', () async {
     final st = await fresh();
-    st.stations
+    st.stationCoordinator.stations
       ..clear()
       ..addAll([
         mk('BH7GZB-7', 'STEPS=8000'),
@@ -44,7 +44,7 @@ void main() {
 
   test('自己在榜里，并按步数排在正确的位置（用户要求）', () async {
     final st = await fresh();
-    st.stations
+    st.stationCoordinator.stations
       ..clear()
       ..addAll([
         mk('BG7LZQ-9', 'STEPS=12000'),
@@ -57,7 +57,7 @@ void main() {
 
   test('按步数降序；没带步数、非 APRSlocus、步数为 0 的都不进榜', () async {
     final st = await fresh();
-    st.stations
+    st.stationCoordinator.stations
       ..clear()
       ..addAll([
         mk('BH7GZB-7', 'STEPS=8000'),

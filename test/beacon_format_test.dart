@@ -14,10 +14,10 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   AppContainer located(AppContainer st) {
-    st.myHasFix = true;
-    st.myLat = 39.9075;
-    st.myLng = 116.3972;
-    st.debugSetFreshFix();
+    st.locationRepository.myHasFix = true;
+    st.locationRepository.myLat = 39.9075;
+    st.locationRepository.myLng = 116.3972;
+    st.locationRepository.debugSetFreshFix();
     st.debugGrantConsent();
     return st;
   }
@@ -85,14 +85,14 @@ void main() {
   group('发射路径的目的呼号（必须始终是 APALOC）', () {
     test('APRS-IS 模式：APALOC,TCPIP*', () {
       final st = TestAppContainer().container;
-      expect(st.dataSource, AppContainer.srcAprsIs, reason: '默认数据来源应为 APRS-IS');
+      expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs, reason: '默认数据来源应为 APRS-IS');
       expect(st.usingTnc, isFalse);
       expect(st.txPath, 'APALOC,TCPIP*',
           reason: 'APRS-IS 的报头目的呼号必须是 APALOC，不能是通用的 APRS');
     });
 
     test('TNC（射频）模式：目的呼号同样是 APALOC，且不带 TCPIP*', () {
-      final st = TestAppContainer().container..dataSource = AppContainer.srcTnc;
+      final st = TestAppContainer().container..linkOrchestrator.dataSource = AppContainer.srcTnc;
       expect(st.usingTnc, isTrue);
       expect(st.txPath, startsWith('APALOC'));
       expect(st.txPath, isNot(contains('APRS')));
@@ -101,7 +101,7 @@ void main() {
     });
 
     test('音频/WLAN 来源：txPath 跟随 audio.config.path（中继路径可改）', () {
-      final st = TestAppContainer().container..dataSource = AppContainer.srcAudio;
+      final st = TestAppContainer().container..linkOrchestrator.dataSource = AppContainer.srcAudio;
       st.audio.config.path = 'WIDE1-1,WIDE2-1';
       expect(st.txPath, 'APALOC,WIDE1-1,WIDE2-1');
       st.audio.config.path = 'WIDE2-2';
@@ -113,9 +113,9 @@ void main() {
     });
 
     test('射频信标未开启时：不得报告倒计时（必须报 rfDisabled）', () {
-      final st = located(TestAppContainer().container..dataSource = AppContainer.srcAudio);
-      st.beaconEnabled = true;
-      st.connected = true;
+      final st = located(TestAppContainer().container..linkOrchestrator.dataSource = AppContainer.srcAudio);
+      st.beaconCoordinator.beaconEnabled = true;
+      st.linkOrchestrator.connected = true;
       st.audio.config.rfBeacon = false;
       st.beaconSecondsLeft;
       expect(st.rfBeaconEnabled, isFalse);
@@ -126,10 +126,10 @@ void main() {
     });
 
     test('打开射频信标后：同一状态才开始倒计时', () async {
-      final st = located(TestAppContainer().container..dataSource = AppContainer.srcAudio);
-      st.beaconEnabled = true;
-      st.connected = true;
-      st.beaconArmed = true;
+      final st = located(TestAppContainer().container..linkOrchestrator.dataSource = AppContainer.srcAudio);
+      st.beaconCoordinator.beaconEnabled = true;
+      st.linkOrchestrator.connected = true;
+      st.beaconCoordinator.beaconArmed = true;
       expect(st.beaconPhase, BeaconPhase.rfDisabled);
       await st.enableRfBeacon();
       expect(st.audio.config.rfBeacon, isTrue, reason: '一键开启要落到当前来源的配置');
@@ -140,22 +140,22 @@ void main() {
     });
 
     test('TNC 与音频的射频信标开关互相独立', () async {
-      final st = located(TestAppContainer().container..dataSource = AppContainer.srcTnc);
-      st.beaconEnabled = true;
-      st.connected = true;
+      final st = located(TestAppContainer().container..linkOrchestrator.dataSource = AppContainer.srcTnc);
+      st.beaconCoordinator.beaconEnabled = true;
+      st.linkOrchestrator.connected = true;
       await st.enableRfBeacon();
       expect(st.tnc.config.rfBeacon, isTrue);
       expect(st.audio.config.rfBeacon, isFalse,
           reason: '两种射频链路的中继/许可不同，开关不能互相影响');
-      st.dataSource = AppContainer.srcAudio;
+      st.linkOrchestrator.dataSource = AppContainer.srcAudio;
       expect(st.beaconNeedsRfEnable, isTrue);
       expect(st.beaconPhase, BeaconPhase.rfDisabled);
     });
 
     test('APRS-IS 不受射频信标开关影响（无此概念）', () {
       final st = TestAppContainer().container;
-      st.beaconEnabled = true;
-      st.connected = true;
+      st.beaconCoordinator.beaconEnabled = true;
+      st.linkOrchestrator.connected = true;
       expect(st.usingRf, isFalse);
       expect(st.rfBeaconEnabled, isTrue);
       expect(st.beaconNeedsRfEnable, isFalse);
@@ -221,7 +221,7 @@ void main() {
     test('只填功率 / 天线高度 / 增益里的任一项，都要带 PHG', () {
       final st = TestAppContainer().container;
       expect(st.hasPhg, isFalse);
-      st.beaconAntennaHeightFt = 5120;
+      st.beaconCoordinator.beaconAntennaHeightFt = 5120;
       expect(st.hasPhg, isTrue,
           reason: '说明里写的是「填任一项即附上固定 7 字节的 PHGphgd」');
       expect(st.phgPreview, startsWith('PHG'));
@@ -231,21 +231,21 @@ void main() {
 
     test('实际发出的位置报文：PHG 紧跟符号，且排在 /A= 之前', () {
       final st = TestAppContainer().container
-        ..smartBeaconEnabled = false
-        ..myCall = 'BI7KZM'
-        ..mySsid = '13'
-        ..mySymbol = 'r'
-        ..myLat = 22 + 16.45 / 60
-        ..myLng = 111 + 13.90 / 60
-        ..myHasFix = true
-        ..debugSetFreshFix()
-        ..beaconPowerW = 25
-        ..beaconAntennaHeightFt = 5120
-        ..beaconGainDb = 5
-        ..beaconAltOverrideM = 12
+        ..beaconCoordinator.smartBeaconEnabled = false
+        ..identityRepository.myCall = 'BI7KZM'
+        ..identityRepository.mySsid = '13'
+        ..identityRepository.mySymbol = 'r'
+        ..locationRepository.myLat = 22 + 16.45 / 60
+        ..locationRepository.myLng = 111 + 13.90 / 60
+        ..locationRepository.myHasFix = true
+        ..locationRepository.debugSetFreshFix()
+        ..beaconCoordinator.beaconPowerW = 25
+        ..beaconCoordinator.beaconAntennaHeightFt = 5120
+        ..beaconCoordinator.beaconGainDb = 5
+        ..beaconCoordinator.beaconAltOverrideM = 12
         ..debugGrantConsent();
-      st.sendBeacon();
-      final raw = st.packets.map((p) => p.raw).firstWhere(
+      st.beaconCoordinator.sendBeacon();
+      final raw = st.stationCoordinator.packets.map((p) => p.raw).firstWhere(
             (r) => r.contains('PHG'),
             orElse: () => '',
           );
@@ -268,12 +268,12 @@ void main() {
 
     test('发状态报文 → 文案说「状态报文」，不再说「位置已上报」', () {
       final st = TestAppContainer().container
-        ..setLocale('zh')
-        ..myCall = 'BG7LZG'
-        ..debugSetLinkUp(AppContainer.srcAprsIs, true);
+        ..uiSettingsRepository.setLocale('zh')
+        ..identityRepository.myCall = 'BG7LZG'
+        ..linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
       st.sendStatus();
-      expect(st.connInfo, contains('状态报文'));
-      expect(st.connInfo, isNot(contains('位置已上报')),
+      expect(st.linkOrchestrator.connInfo, contains('状态报文'));
+      expect(st.linkOrchestrator.connInfo, isNot(contains('位置已上报')),
           reason: '状态帧不含坐标，不能显示成位置已上报');
 
       st.dispose();
@@ -281,45 +281,45 @@ void main() {
 
     test('发位置报文 → 仍然说「位置已上报」（两档没混）', () {
       final st = TestAppContainer().container
-        ..setLocale('zh')
-        ..myCall = 'BG7LZG'
-        ..mySymbol = '>'
-        ..myLat = 39.1
-        ..myLng = 116.4
-        ..myHasFix = true
-        ..debugSetFreshFix()
+        ..uiSettingsRepository.setLocale('zh')
+        ..identityRepository.myCall = 'BG7LZG'
+        ..identityRepository.mySymbol = '>'
+        ..locationRepository.myLat = 39.1
+        ..locationRepository.myLng = 116.4
+        ..locationRepository.myHasFix = true
+        ..locationRepository.debugSetFreshFix()
         ..debugGrantConsent()
-        ..debugSetLinkUp(AppContainer.srcAprsIs, true);
-      st.sendBeacon();
-      expect(st.connInfo, contains('位置'));
-      expect(st.connInfo, isNot(contains('状态报文')));
+        ..linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+      st.beaconCoordinator.sendBeacon();
+      expect(st.linkOrchestrator.connInfo, contains('位置'));
+      expect(st.linkOrchestrator.connInfo, isNot(contains('状态报文')));
 
       st.dispose();
     });
 
     test('TNC 发射时状态文案也分档（TNC + 状态报文）', () {
       final st = TestAppContainer().container
-        ..setLocale('zh')
-        ..myCall = 'BG7LZG'
-        ..debugSetLinkUp(AppContainer.srcAprsIs, false)
-        ..dataSource = AppContainer.srcTnc
-        ..debugSetLinkUp(AppContainer.srcTnc, true);
+        ..uiSettingsRepository.setLocale('zh')
+        ..identityRepository.myCall = 'BG7LZG'
+        ..linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false)
+        ..linkOrchestrator.dataSource = AppContainer.srcTnc
+        ..linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
       st.sendStatus();
-      expect(st.connInfo, contains('TNC'));
-      expect(st.connInfo, contains('状态报文'));
+      expect(st.linkOrchestrator.connInfo, contains('TNC'));
+      expect(st.linkOrchestrator.connInfo, contains('状态报文'));
 
       st.dispose();
     });
 
     test('填了 PHG 但没定位：位置包不发，状态帧照发（这就是界面要提示的情形）', () {
       final st = TestAppContainer().container
-        ..myCall = 'BG7LZG'
-        ..beaconPowerW = 25;
-      st.sendBeacon();
+        ..identityRepository.myCall = 'BG7LZG'
+        ..beaconCoordinator.beaconPowerW = 25;
+      st.beaconCoordinator.sendBeacon();
       st.sendStatus();
-      expect(st.packets.where((p) => p.type == 'position'), isEmpty,
+      expect(st.stationCoordinator.packets.where((p) => p.type == 'position'), isEmpty,
           reason: '没有定位不能发位置包');
-      expect(st.packets.where((p) => p.type == 'status'), isNotEmpty,
+      expect(st.stationCoordinator.packets.where((p) => p.type == 'status'), isNotEmpty,
           reason: '状态帧不含坐标，无定位也能发');
 
       st.dispose();
@@ -328,37 +328,37 @@ void main() {
 
   group('数据扩展必须整块紧贴（否则第三方读不出 PHG）', () {
     AppContainer userSetup() => TestAppContainer().container
-      ..myCall = 'BG7LZQ'
-      ..mySsid = '2'
-      ..mySymbol = 'b'
-      ..myLat = 21 + 55.17 / 60
-      ..myLng = 110 + 52.40 / 60
-      ..myHasFix = true
-      ..debugSetFreshFix()
-      ..beaconPowerW = 4
-      ..beaconAntennaHeightFt = 20
-      ..beaconGainDb = 3
-      ..beaconAltOverrideM = 10.0584
-      ..beaconIncludeBattery = false
-      ..myComment = 'E4[中国人能飞]'
+      ..identityRepository.myCall = 'BG7LZQ'
+      ..identityRepository.mySsid = '2'
+      ..identityRepository.mySymbol = 'b'
+      ..locationRepository.myLat = 21 + 55.17 / 60
+      ..locationRepository.myLng = 110 + 52.40 / 60
+      ..locationRepository.myHasFix = true
+      ..locationRepository.debugSetFreshFix()
+      ..beaconCoordinator.beaconPowerW = 4
+      ..beaconCoordinator.beaconAntennaHeightFt = 20
+      ..beaconCoordinator.beaconGainDb = 3
+      ..beaconCoordinator.beaconAltOverrideM = 10.0584
+      ..beaconCoordinator.beaconIncludeBattery = false
+      ..identityRepository.myComment = 'E4[中国人能飞]'
       ..debugGrantConsent();
 
-    String sentRaw(AppContainer st) => st.packets
+    String sentRaw(AppContainer st) => st.stationCoordinator.packets
         .map((p) => p.raw)
         .firstWhere((r) => r.contains('PHG'), orElse: () => '');
 
     String posRaw(AppContainer st) {
-      final hits = st.packets.where((p) => p.type == 'position');
+      final hits = st.stationCoordinator.packets.where((p) => p.type == 'position');
       return hits.isEmpty ? '' : hits.first.raw;
     }
 
     test('速度/方位角开着 + 有 PHG：PHG 仍占首位，CsT 让位', () {
       final st = userSetup()
-        ..beaconIncludeSpeed = true
-        ..beaconIncludeCourse = true
-        ..myCourse = 0
-        ..mySpeed = 0;
-      st.sendBeacon();
+        ..beaconCoordinator.beaconIncludeSpeed = true
+        ..beaconCoordinator.beaconIncludeCourse = true
+        ..locationRepository.myCourse = 0
+        ..locationRepository.mySpeed = 0;
+      st.beaconCoordinator.sendBeacon();
       final raw = sentRaw(st);
       expect(
         raw,
@@ -376,15 +376,15 @@ void main() {
 
     test('没有 PHG 时：CsT 照旧占首位（既有行为不变）', () {
       final st = userSetup()
-        ..beaconPowerW = null
-        ..beaconAntennaHeightFt = null
-        ..beaconGainDb = null
-        ..beaconIncludeSpeed = true
-        ..beaconIncludeCourse = true
-        ..myCourse = 0
-        ..mySpeed = 0;
-      st.sendBeacon();
-      final raw = st.packets
+        ..beaconCoordinator.beaconPowerW = null
+        ..beaconCoordinator.beaconAntennaHeightFt = null
+        ..beaconCoordinator.beaconGainDb = null
+        ..beaconCoordinator.beaconIncludeSpeed = true
+        ..beaconCoordinator.beaconIncludeCourse = true
+        ..locationRepository.myCourse = 0
+        ..locationRepository.mySpeed = 0;
+      st.beaconCoordinator.sendBeacon();
+      final raw = st.stationCoordinator.packets
           .map((p) => p.raw)
           .firstWhere((r) => r.contains('/A='), orElse: () => '');
       expect(
@@ -399,9 +399,9 @@ void main() {
 
     test('关掉速度/方位角时：PHG 紧跟符号（= 标准报文形状）', () {
       final st = userSetup()
-        ..beaconIncludeSpeed = false
-        ..beaconIncludeCourse = false;
-      st.sendBeacon();
+        ..beaconCoordinator.beaconIncludeSpeed = false
+        ..beaconCoordinator.beaconIncludeCourse = false;
+      st.beaconCoordinator.sendBeacon();
       final raw = sentRaw(st);
       expect(
         raw,
@@ -426,15 +426,15 @@ void main() {
         (true, false, false),
       ]) {
         final st = userSetup()
-          ..beaconIncludeSpeed = cse
-          ..beaconIncludeCourse = cse
-          ..myCourse = cse ? 123.0 : null
-          ..mySpeed = cse ? 20.0 : null
-          ..beaconPowerW = phg ? 25 : null
-          ..beaconAntennaHeightFt = phg ? 5120 : null
-          ..beaconGainDb = phg ? 5 : null
-          ..beaconAltOverrideM = alt ? 10.0584 : null;
-        st.sendBeacon();
+          ..beaconCoordinator.beaconIncludeSpeed = cse
+          ..beaconCoordinator.beaconIncludeCourse = cse
+          ..locationRepository.myCourse = cse ? 123.0 : null
+          ..locationRepository.mySpeed = cse ? 20.0 : null
+          ..beaconCoordinator.beaconPowerW = phg ? 25 : null
+          ..beaconCoordinator.beaconAntennaHeightFt = phg ? 5120 : null
+          ..beaconCoordinator.beaconGainDb = phg ? 5 : null
+          ..beaconCoordinator.beaconAltOverrideM = alt ? 10.0584 : null;
+        st.beaconCoordinator.sendBeacon();
         final raw = posRaw(st);
         final body = raw.substring(raw.indexOf(':') + 1);
         final head = body.split(' ').first;
@@ -453,29 +453,29 @@ void main() {
 
   group('信标带上卫星数（SAT=nn）', () {
     AppContainer base() => TestAppContainer().container
-      ..myCall = 'BG7LZQ'
-      ..mySsid = '2'
-      ..mySymbol = 'b'
-      ..myLat = 39.9075
-      ..myLng = 116.3972
-      ..myHasFix = true
-      ..debugSetFreshFix()
-      ..beaconIncludeBattery = false
-      ..beaconIncludeSpeed = false
-      ..beaconIncludeCourse = false
-      ..myComment = ''
+      ..identityRepository.myCall = 'BG7LZQ'
+      ..identityRepository.mySsid = '2'
+      ..identityRepository.mySymbol = 'b'
+      ..locationRepository.myLat = 39.9075
+      ..locationRepository.myLng = 116.3972
+      ..locationRepository.myHasFix = true
+      ..locationRepository.debugSetFreshFix()
+      ..beaconCoordinator.beaconIncludeBattery = false
+      ..beaconCoordinator.beaconIncludeSpeed = false
+      ..beaconCoordinator.beaconIncludeCourse = false
+      ..identityRepository.myComment = ''
       ..debugGrantConsent();
 
     String posRaw(AppContainer st) {
-      final hits = st.packets.where((p) => p.type == 'position');
+      final hits = st.stationCoordinator.packets.where((p) => p.type == 'position');
       return hits.isEmpty ? '' : hits.first.raw;
     }
 
     test('开着 + 有颗数：SAT=nn 拼在注释里，且紧贴符号', () {
       final st = base()
-        ..beaconIncludeSats = true
-        ..mySats = 9;
-      st.sendBeacon();
+        ..beaconCoordinator.beaconIncludeSats = true
+        ..locationRepository.mySats = 9;
+      st.beaconCoordinator.sendBeacon();
       final raw = posRaw(st);
       expect(raw, endsWith('SAT=9'),
           reason: '卫星数是非标准备注字段，拼在注释里');
@@ -486,10 +486,10 @@ void main() {
 
     test('带数据扩展时：SAT=nn 排在扩展块之后，不挤进扩展块', () {
       final st = base()
-        ..beaconIncludeSats = true
-        ..mySats = 12
-        ..beaconAltOverrideM = 10.0584;
-      st.sendBeacon();
+        ..beaconCoordinator.beaconIncludeSats = true
+        ..locationRepository.mySats = 12
+        ..beaconCoordinator.beaconAltOverrideM = 10.0584;
+      st.beaconCoordinator.sendBeacon();
       final info = posRaw(st);
       final toks = info.substring(info.indexOf(':') + 1).split(' ');
       expect(toks.first, endsWith('/A=000033'),
@@ -501,9 +501,9 @@ void main() {
 
     test('开关关着：即使有颗数也不发', () {
       final st = base()
-        ..beaconIncludeSats = false
-        ..mySats = 12;
-      st.sendBeacon();
+        ..beaconCoordinator.beaconIncludeSats = false
+        ..locationRepository.mySats = 12;
+      st.beaconCoordinator.sendBeacon();
       expect(posRaw(st).contains('SAT='), isFalse);
       st.dispose();
     });
@@ -511,9 +511,9 @@ void main() {
     test('来源不说（null）与真没星（0）：都不发，不能写成 SAT=0', () {
       for (final int? v in [null, 0]) {
         final st = base()
-          ..beaconIncludeSats = true
-          ..mySats = v;
-        st.sendBeacon();
+          ..beaconCoordinator.beaconIncludeSats = true
+          ..locationRepository.mySats = v;
+        st.beaconCoordinator.sendBeacon();
         expect(posRaw(st).contains('SAT='), isFalse,
             reason: 'mySats=$v 时发 SAT=0，收端会读成「一颗星都没有」');
         st.dispose();
@@ -523,21 +523,21 @@ void main() {
 
   group('定位模糊', () {
     AppContainer base() => TestAppContainer().container
-      ..myCall = 'BG7LZQ'
-      ..mySsid = '2'
-      ..mySymbol = 'b'
-      ..myLat = 39.9075
-      ..myLng = 116.3972
-      ..myHasFix = true
-      ..debugSetFreshFix()
-      ..beaconIncludeBattery = false
-      ..beaconIncludeSpeed = false
-      ..beaconIncludeCourse = false
-      ..myComment = ''
+      ..identityRepository.myCall = 'BG7LZQ'
+      ..identityRepository.mySsid = '2'
+      ..identityRepository.mySymbol = 'b'
+      ..locationRepository.myLat = 39.9075
+      ..locationRepository.myLng = 116.3972
+      ..locationRepository.myHasFix = true
+      ..locationRepository.debugSetFreshFix()
+      ..beaconCoordinator.beaconIncludeBattery = false
+      ..beaconCoordinator.beaconIncludeSpeed = false
+      ..beaconCoordinator.beaconIncludeCourse = false
+      ..identityRepository.myComment = ''
       ..debugGrantConsent();
 
     String posRaw(AppContainer st) {
-      final hits = st.packets.where((p) => p.type == 'position');
+      final hits = st.stationCoordinator.packets.where((p) => p.type == 'position');
       return hits.isEmpty ? '' : hits.first.raw;
     }
 
@@ -559,12 +559,12 @@ void main() {
     });
 
     test('发报时按档位模糊，本机坐标不动', () {
-      final st = base()..beaconAmbiguity = 2;
-      st.sendBeacon();
+      final st = base()..beaconCoordinator.beaconAmbiguity = 2;
+      st.beaconCoordinator.sendBeacon();
       final raw = posRaw(st);
       expect(raw, 'BG7LZQ-2>APALOC,TCPIP*:!3954.  N/11623.  Eb');
-      expect(st.myLat, 39.9075, reason: '模糊只作用于报文，本机仍按真实坐标画');
-      expect(st.myLng, 116.3972);
+      expect(st.locationRepository.myLat, 39.9075, reason: '模糊只作用于报文，本机仍按真实坐标画');
+      expect(st.locationRepository.myLng, 116.3972);
       final p = parseAprsPosition(raw.substring(raw.indexOf(':') + 1));
       expect(p, isNotNull);
       expect(p!.posAmbiguity, 2);
@@ -576,24 +576,24 @@ void main() {
 
     test('档位夹在 0..3：越界不会把整个分钟位擦空', () {
       final st = base();
-      st.setBeaconAmbiguity(9);
-      expect(st.beaconAmbiguity, 3);
-      st.setBeaconAmbiguity(-2);
-      expect(st.beaconAmbiguity, 0);
+      st.beaconCoordinator.setBeaconAmbiguity(9);
+      expect(st.beaconCoordinator.beaconAmbiguity, 3);
+      st.beaconCoordinator.setBeaconAmbiguity(-2);
+      expect(st.beaconCoordinator.beaconAmbiguity, 0);
       st.dispose();
     });
   });
 
   group('每条链路用自己的报头路径', () {
     AppContainer base() => TestAppContainer().container
-      ..myCall = 'BG7LZQ'
-      ..mySsid = '2'
-      ..mySymbol = 'b';
+      ..identityRepository.myCall = 'BG7LZQ'
+      ..identityRepository.mySsid = '2'
+      ..identityRepository.mySymbol = 'b';
 
     test('位置同发射频与互联网：两边路径不同，且互不串味', () {
-      final st = base()..dataSource = AppContainer.srcAprsIs;
+      final st = base()..linkOrchestrator.dataSource = AppContainer.srcAprsIs;
       st.audio.config.path = 'WIDE1-1';
-      st.posTxExtra = [AppContainer.srcAudio];
+      st.linkOrchestrator.posTxExtra = [AppContainer.srcAudio];
       final raw = AprsFmt.position(
           st.myFullCall, 39.070833, 116.407333, 'b', path: st.txPath);
       final isLine = st.lineForLink(AppContainer.srcAprsIs, raw);
@@ -606,7 +606,7 @@ void main() {
     });
 
     test('主链路是射频时，另发的互联网那一份回到 APALOC,TCPIP*', () {
-      final st = base()..dataSource = AppContainer.srcTnc;
+      final st = base()..linkOrchestrator.dataSource = AppContainer.srcTnc;
       st.tnc.config.path = 'WIDE2-1';
       final raw = AprsFmt.position(
           st.myFullCall, 39.070833, 116.407333, 'b', path: st.txPath);
@@ -619,7 +619,7 @@ void main() {
 
     test('消息走消息链路自己的路径', () {
       final st = base();
-      st.dataSourceMsg = AppContainer.srcAudio;
+      st.linkOrchestrator.dataSourceMsg = AppContainer.srcAudio;
       st.audio.config.path = '';
       expect(st.txPath, 'APALOC,TCPIP*');
       expect(st.txPathMsg, 'APALOC', reason: '中继留空 = 只写目的呼号');
@@ -631,7 +631,7 @@ void main() {
     });
 
     test('不是自己组的报文，路径原样保留', () {
-      final st = base()..dataSource = AppContainer.srcAudio;
+      final st = base()..linkOrchestrator.dataSource = AppContainer.srcAudio;
       const foreign = 'BG7LZZ-9>APRS,WIDE1-1,qAR,BG7LZQ-2:>hello';
       expect(st.lineForLink(AppContainer.srcAudio, foreign), foreign);
       expect(st.lineForLink(AppContainer.srcAprsIs, foreign), foreign);

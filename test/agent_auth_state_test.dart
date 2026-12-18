@@ -24,40 +24,40 @@ void main() {
 
   test('默认未授权：点开关只弹授权页，不真正启用', () async {
     final st = await newState();
-    st.myCall = 'BA1AAA';
-    st.agentNoticeAccepted = true;
+    st.identityRepository.myCall = 'BA1AAA';
+    st.gateRepository.agentNoticeAccepted = true;
 
-    st.setAgentEnabled(true);
+    st.gateRepository.setAgentEnabled(true);
 
-    expect(st.agentAllowed, isFalse);
-    expect(st.pendingAgentAuth, isTrue, reason: '应弹授权/申请页');
+    expect(st.gateRepository.agentAllowed, isFalse);
+    expect(st.gateRepository.pendingAgentAuth, isTrue, reason: '应弹授权/申请页');
     expect(AgentService.instance.config.enabled, isFalse,
         reason: '未授权绝不能真的开');
   });
 
   test('先签告知再点开关：签完继续走到授权这道闸', () async {
     final st = await newState();
-    st.myCall = 'BA1AAA';
+    st.identityRepository.myCall = 'BA1AAA';
 
-    st.setAgentEnabled(true);
-    expect(st.pendingAgentNotice, isTrue);
-    expect(st.pendingAgentAuth, isFalse);
+    st.gateRepository.setAgentEnabled(true);
+    expect(st.gateRepository.pendingAgentNotice, isTrue);
+    expect(st.gateRepository.pendingAgentAuth, isFalse);
 
-    st.acceptAgentNotice();
-    expect(st.pendingAgentNotice, isFalse);
-    expect(st.pendingAgentAuth, isTrue, reason: '授权这道闸要接得住');
+    st.gateRepository.acceptAgentNotice();
+    expect(st.gateRepository.pendingAgentNotice, isFalse);
+    expect(st.gateRepository.pendingAgentAuth, isTrue, reason: '授权这道闸要接得住');
     expect(AgentService.instance.config.enabled, isFalse);
   });
 
   test('名单拉不到（无缓存）→ 判为未授权，申请也返回 false', () async {
     final st = await newState();
-    st.myCall = 'BG7LZQ';
-    st.agentNoticeAccepted = true;
+    st.identityRepository.myCall = 'BG7LZQ';
+    st.gateRepository.agentNoticeAccepted = true;
 
     final ok = await st.submitAgentAuthApplication();
 
     expect(ok, isFalse, reason: '锁没钥匙不该开');
-    expect(st.agentAllowed, isFalse);
+    expect(st.gateRepository.agentAllowed, isFalse);
   });
 
   test('曾成功拉到过名单 → 离线按缓存判：授权者断网也能用', () async {
@@ -65,12 +65,12 @@ void main() {
       'agentAllowCacheJson': allowJson,
       'agentAllowCheckedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    st.myCall = 'BG7LZQ';
-    st.agentNoticeAccepted = true;
+    st.identityRepository.myCall = 'BG7LZQ';
+    st.gateRepository.agentNoticeAccepted = true;
 
     await st.recheckAgentAllow();
 
-    expect(st.agentAllowed, isTrue);
+    expect(st.gateRepository.agentAllowed, isTrue);
     expect(AgentService.instance.config.enabled, isFalse,
         reason: '重查只判授权，不替你按下开关');
   });
@@ -80,11 +80,11 @@ void main() {
       'agentAllowCacheJson': allowJson,
       'agentAllowCheckedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    st.myCall = 'BA1AAA';
+    st.identityRepository.myCall = 'BA1AAA';
 
     await st.recheckAgentAllow();
 
-    expect(st.agentAllowed, isFalse);
+    expect(st.gateRepository.agentAllowed, isFalse);
   });
 
   test('兜底强制关闭：确认未授权时，把已开的智能体关掉', () async {
@@ -92,12 +92,12 @@ void main() {
       'agentAllowCacheJson': allowJson,
       'agentAllowCheckedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    st.myCall = 'BA1AAA';
+    st.identityRepository.myCall = 'BA1AAA';
     AgentService.instance.config.enabled = true;
 
     await st.recheckAgentAllow();
 
-    expect(st.agentAllowed, isFalse);
+    expect(st.gateRepository.agentAllowed, isFalse);
     expect(AgentService.instance.config.enabled, isFalse,
         reason: '确认未授权后必须强制关闭，防绕过');
   });
@@ -107,14 +107,14 @@ void main() {
       'agentAllowCacheJson': allowJson,
       'agentAllowCheckedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    st.myCall = 'BG7LZQ';
-    st.agentNoticeAccepted = true;
-    st.pendingAgentAuth = true;
+    st.identityRepository.myCall = 'BG7LZQ';
+    st.gateRepository.agentNoticeAccepted = true;
+    st.gateRepository.pendingAgentAuth = true;
 
     final ok = await st.submitAgentAuthApplication();
 
     expect(ok, isTrue);
-    expect(st.pendingAgentAuth, isFalse, reason: '已授权应关掉申请页');
+    expect(st.gateRepository.pendingAgentAuth, isFalse, reason: '已授权应关掉申请页');
     expect(AgentService.instance.config.enabled, isTrue, reason: '此刻才真正启用');
   });
 }

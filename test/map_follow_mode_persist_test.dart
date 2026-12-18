@@ -28,7 +28,7 @@ void main() {
     final a = await fresh(store);
     a.setMapFollowMode(2);
     expect(a.mapFollowMode, 2);
-    await a.persistNow();
+    await a.preferencesCoordinator.persistNow();
 
     final b = await fresh(store);
     expect(b.mapFollowMode, 2, reason: '冷启动后航向朝上那一档该还在');
@@ -49,7 +49,7 @@ void main() {
     expect(a.mapFollowMode, 2);
     a.setMapFollowMode(-3);
     expect(a.mapFollowMode, 0);
-    await a.persistNow();
+    await a.preferencesCoordinator.persistNow();
 
     final b = await fresh(store);
     expect(b.mapFollowMode, 0);

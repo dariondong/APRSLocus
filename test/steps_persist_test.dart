@@ -30,27 +30,27 @@ void main() {
   Future<AppContainer> fresh() async {
     final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    st.myHasFix = true;
-    st.myLat = 39.9075;
-    st.myLng = 116.3972;
-    st.debugSetFreshFix();
+    st.locationRepository.myHasFix = true;
+    st.locationRepository.myLat = 39.9075;
+    st.locationRepository.myLng = 116.3972;
+    st.locationRepository.debugSetFreshFix();
     return st;
   }
 
   test('步数变化后落盘：新实例能读回来（升级 / 冷启动不清零）', () async {
     final a = await fresh();
     MotionService.instance.sample = sample(1000);
-    a.debugSyncSteps();
-    expect(a.stepsToday, 0);
+    a.healthCoordinator.syncSteps();
+    expect(a.healthCoordinator.stepsToday, 0);
 
     MotionService.instance.sample = sample(1123);
-    a.debugSyncSteps();
-    expect(a.stepsToday, 123, reason: '走了 123 步');
-    await a.persistNow();
+    a.healthCoordinator.syncSteps();
+    expect(a.healthCoordinator.stepsToday, 123, reason: '走了 123 步');
+    await a.preferencesCoordinator.persistNow();
 
     MotionService.instance.sample = MotionSample.unknown;
     final b = await fresh();
-    expect(b.stepsToday, 123, reason: '升级/冷启动后今日步数不能归零');
+    expect(b.healthCoordinator.stepsToday, 123, reason: '升级/冷启动后今日步数不能归零');
     a.dispose();
     b.dispose();
   });

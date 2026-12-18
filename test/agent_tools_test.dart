@@ -35,7 +35,7 @@ void main() {
     bool allowSettings = true,
     bool allowedNetwork = true,
   }) =>
-      executeAgentTool(st, name, args,
+      executeAgentTool(st.agentToolContextAdapter, name, args,
           allowedSend: allowSend,
           allowedSettings: allowSettings,
           allowedNetwork: allowedNetwork);
@@ -73,20 +73,20 @@ void main() {
   group('权限闸门', () {
     test('未授权发送：send_message 被拒且不产生消息', () async {
       final st = TestAppContainer().container;
-      final before = st.messages.length;
+      final before = st.messagingCoordinator.messages.length;
       final r = await run(st, 'send_message', {'to': 'BG7LZQ', 'text': 'hi'},
           allowSend: false);
       expect(r.text, contains('Permission denied'));
-      expect(st.messages.length, before);
+      expect(st.messagingCoordinator.messages.length, before);
     });
 
     test('未授权改设置：set_preferences 被拒且值不变', () async {
       final st = TestAppContainer().container;
-      final before = st.darkMode;
+      final before = st.appThemeRepository.darkMode;
       final r = await run(st, 'set_preferences', {'dark_mode': !before},
           allowSettings: false);
       expect(r.text, contains('Permission denied'));
-      expect(st.darkMode, before);
+      expect(st.appThemeRepository.darkMode, before);
     });
 
     test('navigate 不受「改设置」开关限制（只切页面）', () async {
@@ -100,18 +100,18 @@ void main() {
   group('参数校验', () {
     test('非法枚举值被拒、状态不变', () async {
       final st = TestAppContainer().container;
-      final before = st.mapType;
+      final before = st.mapSettings.mapType;
       final r = await run(st, 'set_preferences', {'map_type': 'no-such-map'});
       expect(r.text, contains('ERROR'));
-      expect(st.mapType, before);
+      expect(st.mapSettings.mapType, before);
     });
 
     test('越界的 ui_scale 被拒', () async {
       final st = TestAppContainer().container;
-      final before = st.uiScale;
+      final before = st.uiSettingsRepository.uiScale;
       final r = await run(st, 'set_preferences', {'ui_scale': 5.0});
       expect(r.text, contains('ERROR'));
-      expect(st.uiScale, before);
+      expect(st.uiSettingsRepository.uiScale, before);
     });
 
     test('越界的 max_stations 被拒、合法值被接受', () async {
@@ -120,14 +120,14 @@ void main() {
           contains('ERROR'));
       final ok = await run(st, 'set_station_filters', {'max_stations': 1234});
       expect(ok.text, isNot(contains('ERROR')));
-      expect(st.maxStations, 1234);
+      expect(st.stationCoordinator.maxStations, 1234);
     });
 
     test('字符串数字被接受（模型常把数字当字符串传）', () async {
       final st = TestAppContainer().container;
       final r = await run(st, 'set_station_filters', {'max_stations': '4321'});
       expect(r.text, isNot(contains('ERROR')));
-      expect(st.maxStations, 4321);
+      expect(st.stationCoordinator.maxStations, 4321);
     });
 
     test('未知工具名被拒', () async {
@@ -159,18 +159,18 @@ void main() {
         'comment': 'hello',
       });
       expect(r.text, isNot(contains('ERROR')));
-      expect(st.myCall, 'BD7ABC');
-      expect(st.mySsid, '7');
-      expect(st.myComment, 'hello');
+      expect(st.identityRepository.myCall, 'BD7ABC');
+      expect(st.identityRepository.mySsid, '7');
+      expect(st.identityRepository.myComment, 'hello');
       expect(st.myFullCall, 'BD7ABC-7');
     });
 
     test('非法呼号（含空格）被拒、不改动现有值', () async {
       final st = TestAppContainer().container;
-      final before = st.myCall;
+      final before = st.identityRepository.myCall;
       final r = await run(st, 'set_nickname', {'callsign': 'BAD CALL'});
       expect(r.text, contains('ERROR'));
-      expect(st.myCall, before);
+      expect(st.identityRepository.myCall, before);
     });
   });
 
@@ -191,7 +191,7 @@ void main() {
 
     test('search_stations 命中已存在的台站', () async {
       final st = TestAppContainer().container;
-      st.stations.add(Station(
+      st.stationCoordinator.stations.add(Station(
         call: 'BG7LZQ-9',
         symbol: '>',
         lat: 1,
@@ -205,10 +205,10 @@ void main() {
     test('list_stations 按最近听到排序（最新在前）', () async {
       final st = TestAppContainer().container;
       final now = DateTime.now();
-      st.stations.add(Station(
+      st.stationCoordinator.stations.add(Station(
           call: 'OLD', symbol: '>', lat: 0, lng: 0,
           lastHeard: now.subtract(const Duration(hours: 2))));
-      st.stations.add(Station(
+      st.stationCoordinator.stations.add(Station(
           call: 'NEW', symbol: '>', lat: 0, lng: 0,
           lastHeard: now));
       final list = jsonDecodeSafe(
@@ -218,7 +218,7 @@ void main() {
 
     test('station_detail 取到更全字段；未知呼号报错', () async {
       final st = TestAppContainer().container;
-      st.stations.add(Station(
+      st.stationCoordinator.stations.add(Station(
           call: 'BG7LZQ-9', symbol: '>', lat: 1, lng: 2,
           lastHeard: DateTime.now()));
       final ok = jsonDecodeSafe(
@@ -231,7 +231,7 @@ void main() {
 
     test('read_messages 返回消息且不含 "null" 字面量', () async {
       final st = TestAppContainer().container;
-      st.messages.insert(0,
+      st.messagingCoordinator.messages.insert(0,
           AprsMsg('BG7LZQ', st.myFullCall, 'hello there', DateTime.now()));
       final r = await run(st, 'read_messages', {'limit': 10});
       expect(r.text, isNot(contains('ERROR')));
@@ -244,9 +244,9 @@ void main() {
     test('read_messages 支持关键字与时间过滤，并如实报告是否标记已读', () async {
       final st = TestAppContainer().container;
       final now = DateTime.now();
-      st.messages.insert(
+      st.messagingCoordinator.messages.insert(
           0, AprsMsg('BG7LZQ', st.myFullCall, 'alpha one', now));
-      st.messages.insert(
+      st.messagingCoordinator.messages.insert(
           0,
           AprsMsg('BG7LZQ', st.myFullCall, 'beta two',
               now.subtract(const Duration(hours: 2))));
@@ -422,8 +422,8 @@ void main() {
         'members': ['BG1AAA', 'bg2bbb'],
       });
       expect(r.text, isNot(contains('ERROR')));
-      expect(st.chatGroups.length, 1);
-      final g = st.chatGroups.single;
+      expect(st.groupChatCoordinator.chatGroups.length, 1);
+      final g = st.groupChatCoordinator.chatGroups.single;
       expect(g.name, '测试群');
       expect(g.memberStatus.containsKey('BG1AAA'), isTrue);
       expect(g.memberStatus.containsKey('BG2BBB'), isTrue);
@@ -434,7 +434,7 @@ void main() {
       final st = TestAppContainer().container;
       final r = await run(st, 'create_group', {'name': '  '});
       expect(r.text, contains('ERROR'));
-      expect(st.chatGroups, isEmpty);
+      expect(st.groupChatCoordinator.chatGroups, isEmpty);
     });
 
     test('nearby_stations 无定位时给出明确错误', () async {
@@ -575,7 +575,7 @@ void main() {
 
     test('未签署告知时 connect 被拒（不发起网络连接）', () async {
       final st = TestAppContainer().container;
-      expect(st.dataNoticeAccepted, isFalse);
+      expect(st.gateRepository.dataNoticeAccepted, isFalse);
       final r = await run(st, 'connect', {});
       expect(r.text, contains('notice'));
     });
@@ -664,7 +664,7 @@ void main() {
       st.createGroup('Team', {'BG1AAA', 'BG2BBB'});
       final list = jsonDecodeSafe((await run(st, 'list_groups', {})).text) as List;
       final g = list.single as Map;
-      expect(g['owner'], st.myCall);
+      expect(g['owner'], st.identityRepository.myCall);
       expect(g['is_owner'], isTrue);
       final members = g['members'] as List;
       expect(members.length, 3);
@@ -680,11 +680,11 @@ void main() {
         'remove': ['BG1AAA'],
       });
       expect(r.text, isNot(contains('ERROR')));
-      final grp = st.chatGroups.single;
+      final grp = st.groupChatCoordinator.chatGroups.single;
       expect(grp.name, 'Renamed');
       expect(grp.allMemberCalls, contains('BG2BBB'));
       expect(grp.allMemberCalls, isNot(contains('BG1AAA')));
-      expect(grp.recipients, contains(st.myCall.toUpperCase()));
+      expect(grp.recipients, contains(st.identityRepository.myCall.toUpperCase()));
       expect(g.id, grp.id);
     });
 
@@ -693,10 +693,10 @@ void main() {
       st.createGroup('Team', {'BG1AAA'});
       final left = await run(st, 'leave_group', {'group': 'Team'});
       expect(left.text, isNot(contains('ERROR')));
-      expect(st.chatGroups.single.recipients, isNot(contains(st.myCall.toUpperCase())));
+      expect(st.groupChatCoordinator.chatGroups.single.recipients, isNot(contains(st.identityRepository.myCall.toUpperCase())));
       final joined = await run(st, 'join_group', {'group': 'Team'});
       expect(joined.text, isNot(contains('ERROR')));
-      expect(st.chatGroups.single.recipients, contains(st.myCall.toUpperCase()));
+      expect(st.groupChatCoordinator.chatGroups.single.recipients, contains(st.identityRepository.myCall.toUpperCase()));
     });
 
     test('dismiss_group 删除群', () async {
@@ -704,7 +704,7 @@ void main() {
       st.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'dismiss_group', {'group': 'Team'});
       expect(r.text, isNot(contains('ERROR')));
-      expect(st.chatGroups, isEmpty);
+      expect(st.groupChatCoordinator.chatGroups, isEmpty);
     });
   });
 
@@ -713,7 +713,7 @@ void main() {
       final st = TestAppContainer().container;
       final r = await run(st, 'set_favorite', {'call': 'bg9zzz', 'favorite': true});
       expect(r.text, isNot(contains('ERROR')));
-      expect(st.stations.where((s) => s.call == 'BG9ZZZ').single.favorite, isTrue);
+      expect(st.stationCoordinator.stations.where((s) => s.call == 'BG9ZZZ').single.favorite, isTrue);
       final contacts = jsonDecodeSafe((await run(st, 'list_contacts', {})).text) as List;
       expect(contacts.single['call'], 'BG9ZZZ');
     });
@@ -729,7 +729,7 @@ void main() {
 
     test('get_station_packets 返回原始帧', () async {
       final st = TestAppContainer().container;
-      st.packets.insert(0,
+      st.stationCoordinator.packets.insert(0,
           Packet('BG1>APRS:x', 'BG1', 'APRS', 'message', DateTime.now()));
       final list = jsonDecodeSafe(
               (await run(st, 'get_station_packets', {'call': 'BG1'})).text) as List;
@@ -738,7 +738,7 @@ void main() {
 
     test('get_track / export_track_gpx 走自身轨迹', () async {
       final st = TestAppContainer().container;
-      st.myTrack.add(TrackPt(1, 2, DateTime(2026)));
+      st.locationRepository.myTrack.add(TrackPt(1, 2, DateTime(2026)));
       final js = jsonDecodeSafe((await run(st, 'get_track', {'call': 'me'})).text) as List;
       expect(js.single['lat'], 1);
       final gpx = await run(st, 'export_track_gpx', {'call': 'me'});
@@ -749,7 +749,7 @@ void main() {
     test('distance_between 计算距离与方位', () async {
       final st = TestAppContainer().container;
       st.setMyPosition(0, 0);
-      st.stations.add(Station(
+      st.stationCoordinator.stations.add(Station(
           call: 'FAR', symbol: '>', lat: 0, lng: 1, lastHeard: DateTime.now()));
       final m = jsonDecodeSafe(
               (await run(st, 'distance_between', {'from': 'me', 'to': 'FAR'})).text)
@@ -775,7 +775,7 @@ void main() {
       final st = TestAppContainer().container;
       final r = await run(st, 'set_status_text', {'text': 'On the air'});
       expect(r.text, isNot(contains('ERROR')));
-      expect(st.aprsStatusText, 'On the air');
+      expect(st.identityRepository.aprsStatusText, 'On the air');
     });
 
     test('broadcast_message 逐个收件人入队，受发送权限约束', () async {
@@ -785,7 +785,7 @@ void main() {
         'text': 'hi all',
       });
       expect(ok.text, isNot(contains('ERROR')));
-      expect(st.messages.where((m) => m.sent).length, 2);
+      expect(st.messagingCoordinator.messages.where((m) => m.sent).length, 2);
 
       final denied = await run(st, 'broadcast_message', {
         'to': ['BG3'],
@@ -798,19 +798,19 @@ void main() {
       final st = TestAppContainer().container;
       final denied = await run(st, 'set_my_position', {'lat': 1, 'lng': 2});
       expect(denied.text, contains('ERROR'));
-      st.dataNoticeAccepted = true;
+      st.gateRepository.dataNoticeAccepted = true;
       final ok = await run(st, 'set_my_position', {'lat': 1, 'lng': 2});
       expect(ok.text, isNot(contains('ERROR')));
-      expect(st.myLat, 1);
-      expect(st.useSimLocation, isTrue);
+      expect(st.locationRepository.myLat, 1);
+      expect(st.locationRepository.useSimLocation, isTrue);
       final cleared = await run(st, 'clear_my_position', {});
       expect(cleared.text, isNot(contains('ERROR')));
-      expect(st.useSimLocation, isFalse);
+      expect(st.locationRepository.useSimLocation, isFalse);
     });
 
     test('越界坐标被拒', () async {
       final st = TestAppContainer().container;
-      st.dataNoticeAccepted = true;
+      st.gateRepository.dataNoticeAccepted = true;
       final r = await run(st, 'set_my_position', {'lat': 200, 'lng': 0});
       expect(r.text, contains('ERROR'));
     });
@@ -991,7 +991,7 @@ void main() {
           {'group': 'Team', 'lat': 1.0, 'lng': 2.0},
           allowSend: false);
       expect(denied.text, contains('Permission denied'));
-      expect(st.strategyOf(st.chatGroups.single.groupCall), isEmpty);
+      expect(st.strategyOf(st.groupChatCoordinator.chatGroups.single.groupCall), isEmpty);
 
       expect(agentNeedsConfirm('list_strategy'), isFalse);
       expect(agentNeedsConfirm('strategy_add_point'), isTrue);

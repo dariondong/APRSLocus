@@ -25,25 +25,25 @@ void main() {
 
   test('persist() 本身不再通知', () async {
     final st = await fresh();
-    expect(countNotifies(st, st.persist), 0);
+    expect(countNotifies(st, st.preferencesCoordinator.schedulePersist), 0);
     st.dispose();
   });
 
   test('setter 每次状态变更只通知一次', () async {
     final st = await fresh();
-    expect(countNotifies(st, () => st.setSsid('7')), 1);
+    expect(countNotifies(st, () => st.identityRepository.setSsid('7')), 1);
     expect(countNotifies(st, () => st.setDarkMode(true)), 1);
-    expect(countNotifies(st, () => st.setCoordFormat('dm')), 1);
-    expect(countNotifies(st, () => st.setMapCenterCoord(true)), 1);
+    expect(countNotifies(st, () => st.uiSettingsRepository.setCoordFormat('dm')), 1);
+    expect(countNotifies(st, () => st.uiSettingsRepository.setMapCenterCoord(true)), 1);
     expect(countNotifies(st, () => st.setMapFollowMode(1)), 1);
-    expect(countNotifies(st, () => st.toggleMiniItem('batt')), 1);
+    expect(countNotifies(st, () => st.uiSettingsRepository.toggleMiniItem('batt')), 1);
     st.dispose();
   });
 
   test('值未变化时不通知', () async {
     final st = await fresh();
-    expect(countNotifies(st, () => st.setCoordFormat(st.coordFormat)), 0);
-    expect(countNotifies(st, () => st.setMiniStyle(st.miniStyle)), 0);
+    expect(countNotifies(st, () => st.uiSettingsRepository.setCoordFormat(st.uiSettingsRepository.coordFormat)), 0);
+    expect(countNotifies(st, () => st.uiSettingsRepository.setMiniStyle(st.uiSettingsRepository.miniStyle)), 0);
     st.dispose();
   });
 }

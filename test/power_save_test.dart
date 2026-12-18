@@ -20,48 +20,48 @@ void main() {
 
   test('默认关，采样按用户自己那一档', () async {
     final st = await fresh();
-    expect(st.powerSave, isFalse);
+    expect(st.powerSaveRepository.powerSave, isFalse);
     expect(st.effectiveGpsIntervalSec, 1);
-    expect(st.loc.samplingMs, 1000);
+    expect(st.locationRepository.loc.samplingMs, 1000);
   });
 
   test('开了省电：采样压到 30 秒，并真的交给定位服务', () async {
     final st = await fresh();
-    st.setGpsIntervalSec(5);
-    st.setPowerSave(true);
-    expect(st.gpsIntervalSec, 5, reason: '用户自己那一档不被改掉');
+    st.locationRepository.setGpsIntervalSec(5);
+    st.powerSaveRepository.setPowerSave(true);
+    expect(st.locationRepository.gpsIntervalSec, 5, reason: '用户自己那一档不被改掉');
     expect(st.effectiveGpsIntervalSec, AppContainer.powerSaveGpsSec);
-    expect(st.loc.samplingMs, AppContainer.powerSaveGpsSec * 1000);
+    expect(st.locationRepository.loc.samplingMs, AppContainer.powerSaveGpsSec * 1000);
   });
 
   test('用户本来就选得比 30 秒更省：不被反向调快', () async {
     final st = await fresh();
-    st.setPowerSave(true);
+    st.powerSaveRepository.setPowerSave(true);
     expect(st.effectiveGpsIntervalSec, AppContainer.powerSaveGpsSec);
-    st.setPowerSave(false);
-    st.setGpsIntervalSec(30);
-    st.setPowerSave(true);
+    st.powerSaveRepository.setPowerSave(false);
+    st.locationRepository.setGpsIntervalSec(30);
+    st.powerSaveRepository.setPowerSave(true);
     expect(st.effectiveGpsIntervalSec, 30);
   });
 
   test('关掉省电：回到用户那一档', () async {
     final st = await fresh();
-    st.setGpsIntervalSec(3);
-    st.setPowerSave(true);
-    expect(st.loc.samplingMs, 30000);
-    st.setPowerSave(false);
-    expect(st.gpsIntervalSec, 3);
-    expect(st.loc.samplingMs, 3000);
+    st.locationRepository.setGpsIntervalSec(3);
+    st.powerSaveRepository.setPowerSave(true);
+    expect(st.locationRepository.loc.samplingMs, 30000);
+    st.powerSaveRepository.setPowerSave(false);
+    expect(st.locationRepository.gpsIntervalSec, 3);
+    expect(st.locationRepository.loc.samplingMs, 3000);
   });
 
   test('省电状态能落盘，新实例读得回来', () async {
     final store = FakeKeyValueStore();
     final a = await fresh(store);
-    a.setPowerSave(true);
-    await a.persistNow();
+    a.powerSaveRepository.setPowerSave(true);
+    await a.preferencesCoordinator.persistNow();
     final b = await fresh(store);
-    expect(b.powerSave, isTrue);
-    expect(b.loc.samplingMs, AppContainer.powerSaveGpsSec * 1000,
+    expect(b.powerSaveRepository.powerSave, isTrue);
+    expect(b.locationRepository.loc.samplingMs, AppContainer.powerSaveGpsSec * 1000,
         reason: '冷启动那一刻就该按省电的间隔注册定位');
   });
 
@@ -93,11 +93,11 @@ void main() {
     st.debugBattery(15, charging: false);
     expect(hits, [15]);
 
-    st.setPowerSave(true);
+    st.powerSaveRepository.setPowerSave(true);
     st.debugBattery(8, charging: false);
     expect(hits, [15], reason: '已经开着省电模式就没什么可劝的了');
 
-    st.setPowerSave(false);
+    st.powerSaveRepository.setPowerSave(false);
     st.debugBattery(30, charging: false);
     st.debugBattery(19, charging: false);
     expect(hits, [15, 19], reason: '电量回升再掉下来，应该重新提醒');
