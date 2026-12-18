@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../data/contracts/key_value_store.dart';
+import '../../data/contracts/persistable_section.dart';
 import '../../model/app_info.dart';
 import '../../model/log_entry.dart';
 import '../../model/strong_notice.dart';
@@ -8,7 +9,7 @@ import '../../data/network/strong_notice_service.dart';
 import '../../model/update_channel.dart';
 import '../../data/network/update_channels_service.dart';
 
-class UpdateService {
+class UpdateService implements PersistableSection {
   UpdateService({
     void Function()? onChanged,
     void Function()? onPersist,
@@ -248,7 +249,22 @@ class UpdateService {
     _changed();
   }
 
-  void load(KeyValueStore p) {
+  @override
+  Set<String> get prefKeys => const {
+        'updateChannel',
+        'updateChannelsJson',
+        'updateChannelsAt',
+        'updatePkgAction',
+        'updatePkgJson',
+        'updatePkgAsked',
+        'updatePkgWelcomeSeen',
+        'strongNoticeJson',
+        'strongNoticeAt',
+        'strongNoticeSeen',
+      };
+
+  @override
+  Future<void> load(KeyValueStore p) async {
     updateChannel = p.getString('updateChannel') ?? updateChannel;
     updateChannelsJson =
         p.getString('updateChannelsJson') ?? updateChannelsJson;
@@ -265,6 +281,7 @@ class UpdateService {
     strongNoticeSeen = p.getString('strongNoticeSeen') ?? strongNoticeSeen;
   }
 
+  @override
   Future<void> save(KeyValueStore p) async {
     await p.setString('updateChannel', updateChannel);
     await p.setString('updateChannelsJson', updateChannelsJson);
@@ -276,6 +293,11 @@ class UpdateService {
     await p.setString('strongNoticeJson', strongNoticeJson);
     await p.setInt('strongNoticeAt', strongNoticeAt);
     await p.setString('strongNoticeSeen', strongNoticeSeen);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void reset() {

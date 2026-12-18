@@ -47,7 +47,8 @@ void main() {
 
     expect(store.getString('acnServer'), 'acn.example');
     expect(store.getInt('acnPort'), 1234);
-    expect(store.getString('acnPasscode'), 'p');
+    expect(store.getString('acnPasscode'), isNull);
+    expect(await t.secureStore.getString('acnPasscode'), 'p');
     expect(store.getString('notifStyle'), 'live');
     expect(store.getString('notifLiveText'), 'batt');
     expect(store.getInt('autoStartMode'), 2);

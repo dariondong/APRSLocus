@@ -1,10 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/clock_mode_repository.dart';
 import '../../model/clock_mode_config.dart';
 import '../../model/station.dart';
+import '../contracts/persistable_section.dart';
+import '../sources/pref_write_cache.dart';
+import '../sources/preferences_dao.dart';
 
 class ClockModeRepositoryImpl extends ChangeNotifier
-    implements ClockModeRepository {
+    implements ClockModeRepository, PersistableSection {
   ClockModeRepositoryImpl({
     required int Function() packetsRx,
     required List<Station> Function() stations,
@@ -51,6 +56,27 @@ class ClockModeRepositoryImpl extends ChangeNotifier
 
   @override
   bool get igateActive => _igateActive();
+
+  @override
+  Set<String> get prefKeys => const {'clockModeJson'};
+
+  @override
+  Future<void> load(PreferencesDao prefs) async {
+    loadJson(prefs.getString('clockModeJson'));
+  }
+
+  @override
+  Future<void> save(PrefWriteCache writer) async {
+    await writer.setString(
+      'clockModeJson',
+      jsonEncode(_clockMode.toJson()),
+    );
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
+  }
 
   void loadJson(String? raw) {
     _clockMode = ClockModeConfig.fromJson(raw);

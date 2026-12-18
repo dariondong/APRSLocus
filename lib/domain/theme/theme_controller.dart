@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 import '../../data/contracts/key_value_store.dart';
+import '../../data/contracts/persistable_section.dart';
 import '../../data/contracts/theme_asset_store.dart';
+import '../../data/sources/pref_write_cache.dart';
 import '../../model/theme.dart';
 
 class ThemeAbsorbResult {
@@ -17,7 +19,7 @@ class ThemeAbsorbResult {
   bool get isEmpty => remap.isEmpty && skipped == 0;
 }
 
-class ThemeController extends ChangeNotifier {
+class ThemeController extends ChangeNotifier implements PersistableSection {
   ThemeController._();
 
   static final ThemeController instance = ThemeController._();
@@ -221,6 +223,10 @@ class ThemeController extends ChangeNotifier {
   bool get isDefault => active.id == 'builtin:default' && active.isEmpty;
 
 
+  @override
+  Set<String> get prefKeys => const {kPrefsKey};
+
+  @override
   Future<void> load(KeyValueStore storage) async {
     try {
       final raw = storage.getString(kPrefsKey);
@@ -260,11 +266,17 @@ class ThemeController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void resetToDefaults() {
+  @override
+  Future<void> resetToDefaults() async {
     _user.clear();
     _activeId = builtinPresets.first.id;
     revision++;
     notifyListeners();
+  }
+
+  @override
+  Future<void> save(PrefWriteCache writer) async {
+    await saveTo(writer);
   }
 
   Future<void> _warmIconStore() async {

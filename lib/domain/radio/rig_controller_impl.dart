@@ -153,6 +153,23 @@ class RigControllerImpl
   }
 
   @override
+  Set<String> get prefKeys => const {
+        'rigOn',
+        'rigHost',
+        'rigPort',
+        'rigKeyTx',
+        'rigTxFreqHz',
+        'rigTxMode',
+        'rigLocalOn',
+        'rigReuseExisting',
+        'rigLocalModel',
+        'rigLocalDevice',
+        'rigLocalBaud',
+        'rigLocalPttType',
+        'rigLocalPort',
+      };
+
+  @override
   Future<void> load(PreferencesDao prefs) async {
     rigOn = prefs.getBool('rigOn') ?? rigOn;
     rigHost = prefs.getString('rigHost') ?? rigHost;

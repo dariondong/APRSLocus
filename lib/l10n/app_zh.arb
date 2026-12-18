@@ -3603,6 +3603,22 @@
   "notifConnected": "已连接",
   "notifConnecting": "连接中",
   "notifDisconnected": "未连接",
+  "notifIcomLanConnected": "{name} 已连接",
+  "@notifIcomLanConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifIcomLanDisconnected": "{name} 未连接",
+  "@notifIcomLanDisconnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "notifOnline": "{n} 在线",
   "@notifOnline": {
     "placeholders": {

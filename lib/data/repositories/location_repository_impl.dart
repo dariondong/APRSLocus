@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart'
 import '../../domain/position/location_host.dart';
 import '../../domain/position/position_source_now.dart';
 import '../../domain/repositories/location_repository.dart';
+import '../../domain/services/clock.dart';
 import '../../model/garmin.dart';
 import '../../model/log_entry.dart';
 import '../../model/motion_sample.dart';
@@ -14,16 +15,75 @@ import '../../model/track_point.dart';
 import '../../utils/geo.dart';
 import '../../utils/gps_adaptive.dart';
 import '../../utils/pos_quality.dart';
+import '../contracts/persistable_section.dart';
 import '../platform/location_service.dart';
 import '../platform/motion_service.dart';
+import '../sources/pref_write_cache.dart';
+import '../sources/preferences_dao.dart';
 
 class LocationRepositoryImpl extends ChangeNotifier
-    implements LocationRepository {
-  LocationRepositoryImpl({required LocationHost host, LocService? loc})
-      : _host = host,
-        _loc = loc ?? LocService() {
+    implements LocationRepository, TimerService, PersistableSection {
+  LocationRepositoryImpl({
+    required LocationHost host,
+    LocService? loc,
+    Clock? clock,
+    TimerFactory? timers,
+  })  : _host = host,
+        _loc = loc ?? LocService(),
+        _clock = clock ?? const SystemClock(),
+        _timers = timers ?? const SystemTimerFactory() {
     _loc.onFix = _onFix;
     _loc.onStatus = _onStatus;
+  }
+
+  final Clock _clock;
+  final TimerFactory _timers;
+  TimerHandle? _phoneGpsTimer;
+  bool _timersActive = false;
+
+  void _cancelPhoneGpsTimer() {
+    _phoneGpsTimer?.cancel();
+    _phoneGpsTimer = null;
+  }
+
+  void _armPhoneGpsTimer() {
+    _cancelPhoneGpsTimer();
+    if (!_timersActive) return;
+    _phoneGpsTimer = _timers.periodic(const Duration(seconds: 1), () {
+      if (!_timersActive || _host.isDisposed) return;
+      syncPhoneGps();
+    });
+  }
+
+  @override
+  void startTimers() {
+    _timersActive = true;
+    _armPhoneGpsTimer();
+  }
+
+  @override
+  void pauseTimers() {
+    _timersActive = false;
+    _cancelPhoneGpsTimer();
+  }
+
+  @override
+  void resumeTimers() {
+    _timersActive = true;
+    _armPhoneGpsTimer();
+  }
+
+  @override
+  void disposeTimers() {
+    _timersActive = false;
+    _cancelPhoneGpsTimer();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    disposeTimers();
+    super.dispose();
   }
 
   static const int powerSaveGpsSec = 30;
@@ -40,6 +100,7 @@ class LocationRepositoryImpl extends ChangeNotifier
 
   final LocationHost _host;
   final LocService _loc;
+  bool _disposed = false;
   bool _myHasFix = false;
   bool _pendingSavedPos = false;
   double? _myLat, _myLng, _myAlt, _mySpeed, _myCourse;
@@ -154,13 +215,13 @@ class LocationRepositoryImpl extends ChangeNotifier
   List<TrackPt> get myTrack => _myTrack;
 
   void _notify() {
-    if (_host.isDisposed) return;
+    if (_disposed || _host.isDisposed) return;
     notifyListeners();
     _host.locationNotify();
   }
 
   void _notifyCoalesced() {
-    if (_host.isDisposed) return;
+    if (_disposed || _host.isDisposed) return;
     _host.locationNotify(coalesced: true);
   }
 
@@ -170,7 +231,7 @@ class LocationRepositoryImpl extends ChangeNotifier
   }
 
   void _onStatus(String s) {
-    if (_host.isDisposed) return;
+    if (_disposed || _host.isDisposed) return;
     _locStatus = s;
     _notify();
   }
@@ -346,7 +407,7 @@ class LocationRepositoryImpl extends ChangeNotifier
     }
     if (_phoneGpsPaused && (!ext || !_extGpsStandby)) {
       final due = _phoneGpsResumeAt;
-      if (due != null && DateTime.now().isBefore(due)) return;
+      if (due != null && _clock.now().isBefore(due)) return;
       _phoneGpsPaused = false;
       _locStatus = ext ? '手机 GPS 已接管' : '外置 GPS 已失效 · 改用手机 GPS';
       _host.locationLog(
@@ -358,18 +419,18 @@ class LocationRepositoryImpl extends ChangeNotifier
 
   @override
   Future<void> resumePhoneGps() async {
-    if (_host.isDisposed) return;
+    if (_disposed || _host.isDisposed) return;
     final ok = _loc.pausedForExternal
         ? await _loc.resumeFromExternal()
         : await startTracking();
-    if (_host.isDisposed) return;
+    if (_disposed || _host.isDisposed) return;
     if (ok) {
       _phoneGpsResumeAt = null;
       return;
     }
     if (_useSimLocation) return;
     _phoneGpsPaused = true;
-    _phoneGpsResumeAt = DateTime.now().add(const Duration(seconds: 10));
+    _phoneGpsResumeAt = _clock.now().add(const Duration(seconds: 10));
     _host.locationLog(LogLevel.warn, '定位', '手机定位没接回来，10 秒后重试');
   }
 
@@ -447,13 +508,16 @@ class LocationRepositoryImpl extends ChangeNotifier
 
   @override
   Future<bool> startTracking() async {
+    if (_disposed || _host.isDisposed) return false;
     if (_useSimLocation) {
       final alive = await _loc.startKeepAlive();
+      if (_disposed || _host.isDisposed) return true;
       _locStatus = alive ? '模拟位置 · 后台保活' : '模拟位置';
       _notify();
       return true;
     }
     final ok = await _loc.start();
+    if (_disposed || _host.isDisposed) return ok;
     if (!ok) {
       _locStatus = '定位失败';
       _host.locationLog(LogLevel.error, '定位', '定位启动失败');
@@ -463,7 +527,7 @@ class LocationRepositoryImpl extends ChangeNotifier
       _verifyServiceUp();
       unawaited(MotionService.instance.start(motion: _host.needMotion));
       unawaited(MotionService.instance.refresh().then((_) {
-        if (!_host.isDisposed) _host.locationSyncSteps();
+        if (!_disposed && !_host.isDisposed) _host.locationSyncSteps();
       }));
     }
     return ok;
@@ -471,11 +535,12 @@ class LocationRepositoryImpl extends ChangeNotifier
 
   void _verifyServiceUp() {
     Future.delayed(const Duration(seconds: 3), () async {
-      if (_host.isDisposed || !_loc.running) return;
+      if (_disposed || _host.isDisposed || !_loc.running) return;
       if (await _loc.serviceAlive()) {
         _serviceUpRetry = 0;
         return;
       }
+      if (_disposed || _host.isDisposed) return;
       if (_serviceUpRetry >= 3) {
         _locStatus = '定位失败';
         _host.locationLog(LogLevel.error, '定位', '前台服务三次都没起来');
@@ -543,7 +608,7 @@ class LocationRepositoryImpl extends ChangeNotifier
     String source,
     int? satellites,
   ) async {
-    if (_host.isDisposed) return;
+    if (_disposed || _host.isDisposed) return;
     if (_useSimLocation) return;
     if (nmeaGpsSupplying) return;
     if (_host.garminOn && _host.garminFresh) return;
@@ -583,7 +648,7 @@ class LocationRepositoryImpl extends ChangeNotifier
         ? await MotionService.instance.refresh()
         : MotionSample.unknown;
     if (!_host.sensorAssist) await MotionService.instance.refresh();
-    if (_host.isDisposed) return;
+    if (_disposed || _host.isDisposed) return;
     _host.locationSyncSteps();
 
     if (!lastKnown && !coarse && _lastFixLat != null) {
@@ -723,6 +788,46 @@ class LocationRepositoryImpl extends ChangeNotifier
     _notifyCoalesced();
     _host.locationUpdateNotification();
     unawaited(_host.locationRefreshBattery());
+  }
+
+  @override
+  Set<String> get prefKeys => const {
+        'extGpsStandby',
+        'locationMode',
+        'gpsIntervalSec',
+        'gpsAdaptive',
+        'useSimLocation',
+        'myLat',
+        'myLng',
+      };
+
+  @override
+  Future<void> load(PreferencesDao prefs) async {
+    loadExtGpsStandby(prefs.getBool('extGpsStandby'));
+    loadLocationMode(prefs.getString('locationMode'));
+    loadGpsIntervalSec(prefs.getInt('gpsIntervalSec'));
+    loadGpsAdaptive(prefs.getBool('gpsAdaptive'));
+    loadUseSimLocation(prefs.getBool('useSimLocation'));
+    loadSavedPosition(prefs.getDouble('myLat'), prefs.getDouble('myLng'));
+    applyLoadedSampling();
+  }
+
+  @override
+  Future<void> save(PrefWriteCache writer) async {
+    await writer.setBool('extGpsStandby', _extGpsStandby);
+    await writer.setString('locationMode', _locationMode);
+    await writer.setInt('gpsIntervalSec', _gpsIntervalSec);
+    await writer.setBool('gpsAdaptive', _gpsAdaptive);
+    await writer.setBool('useSimLocation', _useSimLocation);
+    if (_myHasFix && _myLat != null && _myLng != null) {
+      await writer.setDouble('myLat', _myLat!);
+      await writer.setDouble('myLng', _myLng!);
+    }
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   @override

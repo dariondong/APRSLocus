@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../data/contracts/key_value_store.dart';
+import '../../data/contracts/persistable_section.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
@@ -21,7 +22,7 @@ import 'group_protocol.dart';
 
 class GroupChatCoordinator
     with ChangeNotifier
-    implements GroupChatPort, GroupRepository {
+    implements GroupChatPort, GroupRepository, PersistableSection {
   GroupChatCoordinator({
     required IdentityRepository identity,
     required TransportService transport,
@@ -101,7 +102,11 @@ class GroupChatCoordinator
     if (!_detached) _events.showGroupNotification(title, body);
   }
 
-  void load(KeyValueStore p) {
+  @override
+  Set<String> get prefKeys => const {'chatGroups'};
+
+  @override
+  Future<void> load(KeyValueStore p) async {
     final groupsJson = p.getString('chatGroups');
     if (groupsJson != null && groupsJson.isNotEmpty) {
       try {
@@ -114,9 +119,15 @@ class GroupChatCoordinator
     }
   }
 
+  @override
   Future<void> save(KeyValueStore p) async {
     final groupsJson = jsonEncode(chatGroups.map((g) => g.toJson()).toList());
     await p.setString('chatGroups', groupsJson);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void reset() {

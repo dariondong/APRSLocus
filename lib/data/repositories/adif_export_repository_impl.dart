@@ -1,12 +1,15 @@
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/adif_export_repository.dart';
+import '../contracts/persistable_section.dart';
+import '../sources/pref_write_cache.dart';
+import '../sources/preferences_dao.dart';
 import '../../model/adif.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
 import '../../model/station.dart';
 
 class AdifExportRepositoryImpl extends ChangeNotifier
-    implements AdifExportRepository {
+    implements AdifExportRepository, PersistableSection {
   AdifExportRepositoryImpl({
     required List<AprsMsg> Function() messages,
     required List<ChatGroup> Function() chatGroups,
@@ -55,6 +58,38 @@ class AdifExportRepositoryImpl extends ChangeNotifier
 
   @override
   List<Station> get stations => _stations();
+
+  @override
+  Set<String> get prefKeys => const {
+        'adifMode',
+        'adifSubMode',
+        'adifBand',
+        'adifFreq',
+        'adifStripSsid',
+      };
+
+  @override
+  Future<void> load(PreferencesDao prefs) async {
+    loadMode(prefs.getString('adifMode'));
+    loadSubMode(prefs.getBool('adifSubMode'));
+    loadBand(prefs.getString('adifBand'));
+    loadFreq(prefs.getString('adifFreq'));
+    loadStripSsid(prefs.getBool('adifStripSsid'));
+  }
+
+  @override
+  Future<void> save(PrefWriteCache writer) async {
+    await writer.setString('adifMode', _mode);
+    await writer.setBool('adifSubMode', _subModeAprs);
+    await writer.setString('adifBand', _band);
+    await writer.setString('adifFreq', _freq);
+    await writer.setBool('adifStripSsid', _stripSsid);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
+  }
 
   void loadMode(String? v) {
     if (v != null) _mode = v;

@@ -9,6 +9,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'support/fakes/fake_secure_key_value_store.dart';
+
 class FakeCloudSyncHost implements CloudSyncHost {
   FakeCloudSyncHost({
     this.cloudSyncOn = true,
@@ -53,7 +55,7 @@ class FakeCloudSyncHost implements CloudSyncHost {
 void main() {
   test('setters update state and call host persist/notify', () {
     final host = FakeCloudSyncHost();
-    final service = CloudSyncService(host: host);
+    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
     var listened = 0;
     service.addListener(() => listened++);
 
@@ -100,7 +102,7 @@ void main() {
 
   test('host server and port drive syncBase and drop session on move', () {
     final host = FakeCloudSyncHost();
-    final service = CloudSyncService(host: host);
+    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
     expect(service.syncBase, 'http://sync.example.com:8080');
 
     service.syncToken = 'tok';
@@ -122,7 +124,7 @@ void main() {
 
   test('disabled feature blocks login and sync', () async {
     final host = FakeCloudSyncHost(cloudSyncOn: false);
-    final service = CloudSyncService(host: host);
+    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
 
     expect(await service.syncLogin(), 'disabled');
     expect(await service.syncNow(), 'disabled');
@@ -137,7 +139,7 @@ void main() {
 
   test('enabled feature reaches login validation without AppState', () async {
     final host = FakeCloudSyncHost();
-    final service = CloudSyncService(host: host);
+    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
 
     expect(await service.syncLogin(), 'missing-account');
     expect(service.syncReady, isFalse);
@@ -150,7 +152,7 @@ void main() {
 
   test('dispose blocks further notifications and host callbacks', () {
     final host = FakeCloudSyncHost();
-    final service = CloudSyncService(host: host);
+    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
     var listened = 0;
     service.addListener(() => listened++);
 
@@ -170,7 +172,7 @@ void main() {
   ) async {
     final l10n = lookupAppLocalizations(const Locale('en'));
     final host = FakeCloudSyncHost();
-    final service = CloudSyncService(host: host);
+    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
 
     await tester.pumpWidget(
       ChangeNotifierProvider<CloudSyncService>.value(

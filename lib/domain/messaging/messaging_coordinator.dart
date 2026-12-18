@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../data/contracts/key_value_store.dart';
+import '../../data/contracts/persistable_section.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
@@ -15,6 +16,7 @@ import '../../utils/aprs_format.dart';
 import '../radio/rf_relay_controller.dart';
 import '../repositories/identity_repository.dart';
 import '../repositories/message_repository.dart';
+import '../services/clock.dart';
 import '../services/coordinator_store.dart';
 import '../services/group_chat_port.dart';
 import '../services/message_tx_port.dart';
@@ -27,7 +29,8 @@ import 'group_protocol.dart';
 import 'strategy_codec.dart';
 
 class MsgResend {
-  MsgResend(this.id, this.raw, this.to, this.dueAt);
+  MsgResend(this.id, this.raw, this.to, this.dueAt, {DateTime? startedAt})
+      : startedAt = startedAt ?? DateTime.now();
 
   final String id;
 
@@ -37,14 +40,14 @@ class MsgResend {
 
   DateTime dueAt;
 
-  final DateTime startedAt = DateTime.now();
+  final DateTime startedAt;
 
   int tries = 0;
 }
 
 class MessagingCoordinator
     with ChangeNotifier
-    implements MessageTxPort, MessageRepository {
+    implements MessageTxPort, MessageRepository, TimerService, PersistableSection {
   MessagingCoordinator({
     required IdentityRepository identity,
     required TransportService transport,
@@ -52,12 +55,16 @@ class MessagingCoordinator
     required MessagingHost host,
     required StationDirectory stations,
     required CoordinatorStore store,
+    Clock? clock,
+    TimerFactory? timers,
   }) : _identity = identity,
        _transport = transport,
        _events = events,
        _host = host,
        _stationDirectory = stations,
-       _store = store;
+       _store = store,
+       _clock = clock ?? const SystemClock(),
+       _timers = timers ?? const SystemTimerFactory();
 
   final IdentityRepository _identity;
   final TransportService _transport;
@@ -65,6 +72,10 @@ class MessagingCoordinator
   final MessagingHost _host;
   final StationDirectory _stationDirectory;
   final CoordinatorStore _store;
+  final Clock _clock;
+  final TimerFactory _timers;
+  TimerHandle? _resendTimer;
+  bool _timersActive = false;
   late final GroupChatPort _groupChat;
   late final StrategyPort _strategy;
 
@@ -116,7 +127,71 @@ class MessagingCoordinator
 
   void detach() {
     _detached = true;
+    _timersActive = false;
+    _cancelResendTimer();
     _newMessageListeners.clear();
+  }
+
+  void _cancelResendTimer() {
+    _resendTimer?.cancel();
+    _resendTimer = null;
+  }
+
+  DateTime _resendDeadline(MsgResend t) {
+    final expireAt = t.startedAt.add(
+      const Duration(minutes: 15, milliseconds: 1),
+    );
+    return t.dueAt.isBefore(expireAt) ? t.dueAt : expireAt;
+  }
+
+  void _rescheduleResendTimer() {
+    _cancelResendTimer();
+    if (!_timersActive || _detached || _msgResend.isEmpty) return;
+    DateTime? earliest;
+    for (final t in _msgResend.values) {
+      final at = _resendDeadline(t);
+      if (earliest == null || at.isBefore(earliest)) earliest = at;
+    }
+    if (earliest == null) return;
+    var delay = earliest.difference(_clock.now());
+    if (delay.isNegative) delay = Duration.zero;
+    _resendTimer = _timers.once(delay, _onResendTimer);
+  }
+
+  void _onResendTimer() {
+    _resendTimer = null;
+    if (!_timersActive || _detached) return;
+    tickMsgResend(_clock.now());
+  }
+
+  @override
+  void startTimers() {
+    _timersActive = true;
+    _rescheduleResendTimer();
+  }
+
+  @override
+  void pauseTimers() {
+    _timersActive = false;
+    _cancelResendTimer();
+  }
+
+  @override
+  void resumeTimers() {
+    _timersActive = true;
+    _rescheduleResendTimer();
+  }
+
+  @override
+  void disposeTimers() {
+    _timersActive = false;
+    _cancelResendTimer();
+  }
+
+  @override
+  void dispose() {
+    disposeTimers();
+    super.dispose();
   }
 
   void _changed() {
@@ -212,10 +287,24 @@ class MessagingCoordinator
     return s.toList();
   }
 
-  void load(KeyValueStore p) {
+  @override
+  Set<String> get prefKeys => const {
+        'acceptOtherSsidMsgs',
+        'msgResend',
+        'msgResendGapSec',
+        'msgResendTimes',
+        'quickTexts',
+        'messages',
+        'readAt',
+        'groupReadAt',
+      };
+
+  @override
+  Future<void> load(KeyValueStore p) async {
     loadSettings(p);
     loadQuickTexts(p);
     loadMessages(p);
+    _recalcUnread();
   }
 
   void loadSettings(KeyValueStore p) {
@@ -279,6 +368,7 @@ class MessagingCoordinator
     }
   }
 
+  @override
   Future<void> save(KeyValueStore p) async {
     await p.setBool('acceptOtherSsidMsgs', acceptOtherSsidMsgs);
     await p.setBool('msgResend', msgResend);
@@ -287,6 +377,11 @@ class MessagingCoordinator
     await p.setStringList('quickTexts', quickTexts);
     final msgsJson = jsonEncode(messages.map((m) => m.toJson()).toList());
     await p.setString('messages', msgsJson);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void reset() {
@@ -298,6 +393,7 @@ class MessagingCoordinator
     msgResendTimes = 2;
     _msgResend.clear();
     _msgResendStopped.clear();
+    _rescheduleResendTimer();
     _seenProtoMsgs.clear();
     _readAt.clear();
     _groupReadAt.clear();
@@ -587,6 +683,7 @@ class MessagingCoordinator
     if (!v) {
       _msgResend.clear();
       _msgResendStopped.clear();
+      _rescheduleResendTimer();
     }
     _persist();
     _changed();
@@ -613,7 +710,7 @@ class MessagingCoordinator
   int? msgResendInSec(String? id) {
     final t = msgResendOf(id);
     if (t == null) return null;
-    final left = t.dueAt.difference(DateTime.now()).inSeconds;
+    final left = t.dueAt.difference(_clock.now()).inSeconds;
     return left < 0 ? 0 : left;
   }
 
@@ -624,6 +721,7 @@ class MessagingCoordinator
     if (id == null || id.isEmpty) return false;
     final had = _msgResend.remove(id) != null;
     _msgResendStopped.add(id);
+    _rescheduleResendTimer();
     if (had) {
       _log(LogLevel.info, '消息', '取消发给 ${m.to} 的重发（编号 $id）');
     }
@@ -641,13 +739,16 @@ class MessagingCoordinator
 
   void _armMsgResend(String id, String raw, String to) {
     if (_isK10Msg || !msgResend) return;
+    final now = _clock.now();
     _msgResendStopped.remove(id);
     _msgResend[id] = MsgResend(
       id,
       raw,
       to,
-      DateTime.now().add(Duration(seconds: msgResendGapSec)),
+      now.add(Duration(seconds: msgResendGapSec)),
+      startedAt: now,
     );
+    _rescheduleResendTimer();
   }
 
   void _noteMsgTries(String id) {
@@ -661,7 +762,10 @@ class MessagingCoordinator
   }
 
   void tickMsgResend(DateTime now) {
-    if (_msgResend.isEmpty) return;
+    if (_msgResend.isEmpty) {
+      _rescheduleResendTimer();
+      return;
+    }
     var changed = false;
     var counting = false;
     for (final t in _msgResend.values.toList()) {
@@ -698,6 +802,7 @@ class MessagingCoordinator
       counting = true;
     }
     if (changed || counting) _changed();
+    _rescheduleResendTimer();
   }
 
   bool msgResendGaveUp(AprsMsg m) =>
@@ -746,12 +851,15 @@ class MessagingCoordinator
     m.tries = 0;
     _msgResendStopped.remove(m.id);
     if (msgResend && m.id != null) {
+      final now = _clock.now();
       _msgResend[m.id!] = MsgResend(
         m.id!,
         raw,
         m.to,
-        DateTime.now().add(Duration(seconds: msgResendGapSec)),
+        now.add(Duration(seconds: msgResendGapSec)),
+        startedAt: now,
       );
+      _rescheduleResendTimer();
     }
     saveMessages();
     _log(LogLevel.info, '消息', '手动重发给 ${m.to}（编号 ${m.id}）');
@@ -1011,6 +1119,7 @@ class MessagingCoordinator
       }
       _msgResend.remove(ackedId);
       _msgResendStopped.remove(ackedId);
+      _rescheduleResendTimer();
       if (!_detached) _strategy.acknowledgeStrategy(ackedId, src);
       saveMessages();
       _changed();
@@ -1118,10 +1227,12 @@ class MessagingCoordinator
   void stopAllMsgResend() {
     _msgResendStopped.addAll(_msgResend.keys);
     _msgResend.clear();
+    _rescheduleResendTimer();
   }
 
   void clearMsgResendState() {
     _msgResend.clear();
     _msgResendStopped.clear();
+    _rescheduleResendTimer();
   }
 }

@@ -381,6 +381,10 @@ class GateRepositoryImpl
   Future<void> shutdownForExit() => _onShutdownForExit();
 
   @override
+  Set<String> get prefKeys =>
+      const {'dataNoticeAccepted', 'agentNoticeAccepted', 'oobeDone'};
+
+  @override
   Future<void> load(PreferencesDao prefs) async {
     dataNoticeAccepted = prefs.getBool('dataNoticeAccepted') ?? false;
     await consent.load();

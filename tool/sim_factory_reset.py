@@ -117,11 +117,13 @@ def _marker_check():
     need(state, '复位已读荣誉', 'await resetHonorSeen();', 'lib/ 下（迁移期位置无关）')
     need(state, '进入首次引导', 'oobeDone = false;', 'lib/ 下（迁移期位置无关）')
     need(state, '重建导航栈', 'reloadTick++;', 'lib/ 下（迁移期位置无关）')
-    need(state, '先清磁盘再写回默认主题', 'await p.clear();\n      await ThemeController.instance.saveTo(p);',
+    need(state, '先清磁盘再写回默认主题',
+         'await p.clear();\n      await credentialStore.clearAll();\n      await ThemeController.instance.saveTo(p);',
          'lib/ 下（迁移期位置无关）')
 
     # 各单例提供 resetToDefaults()
-    need(theme, '主题单例复位方法', 'void resetToDefaults()', 'lib/domain/theme/theme_controller.dart')
+    need(theme, '主题单例复位方法', 'Future<void> resetToDefaults() async {',
+         'lib/domain/theme/theme_controller.dart')
     need(ach, '成就单例复位方法', 'void resetToDefaults()', 'lib/data/sources/achievements_store.dart')
     need(tr, '翻译单例复位方法', 'void resetToDefaults()', 'lib/data/sources/translate_service.dart')
 

@@ -513,11 +513,11 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<GateRepository>.value(value: _state.gateRepository),
       ListenableProvider<HealthRepository>.value(
           value: _state.healthCoordinator),
-      ListenableProvider<AppLifecycleRepository>.value(value: _state),
+      ListenableProvider<AppLifecycleRepository>.value(value: _state.appLifecycleService),
       ListenableProvider<OobeRepository>.value(value: _state.gateRepository),
       ListenableProvider<UiSettingsRepository>.value(
           value: _state.uiSettingsRepository),
-      ListenableProvider<MaintenanceRepository>.value(value: _state),
+      ListenableProvider<MaintenanceRepository>.value(value: _state.maintenanceService),
       ListenableProvider<MapSettingsRepository>.value(value: _state.mapSettings),
       Provider<PositionRepository>.value(
           value: AppPositionRepository(_state.locationRepository)),

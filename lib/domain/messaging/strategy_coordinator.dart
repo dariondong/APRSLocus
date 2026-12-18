@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../data/contracts/key_value_store.dart';
+import '../../data/contracts/persistable_section.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
 import '../../model/packet.dart';
@@ -24,7 +25,7 @@ import 'strategy_codec.dart';
 
 class StrategyCoordinator
     with ChangeNotifier
-    implements StrategyPort, StrategyRepository {
+    implements StrategyPort, StrategyRepository, PersistableSection {
   StrategyCoordinator({
     required IdentityRepository identity,
     required TransportService transport,
@@ -82,7 +83,11 @@ class StrategyCoordinator
     }
   }
 
-  void load(KeyValueStore p) {
+  @override
+  Set<String> get prefKeys => const {'strategyItems'};
+
+  @override
+  Future<void> load(KeyValueStore p) async {
     final stratJson = p.getString('strategyItems');
     if (stratJson != null && stratJson.isNotEmpty) {
       try {
@@ -96,11 +101,17 @@ class StrategyCoordinator
     }
   }
 
+  @override
   Future<void> save(KeyValueStore p) async {
     final stratJson = jsonEncode(
       strategyItems.values.map((e) => e.toJson()).toList(),
     );
     await p.setString('strategyItems', stratJson);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void reset() {

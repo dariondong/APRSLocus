@@ -557,7 +557,7 @@ def main() -> int:
     # （托盘关闭行为/退出流程/重启向导）；漏注册时托盘宿主或引导中心一构建就抛
     # ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<AppLifecycleRepository>.value(value: _state)',
+         'ListenableProvider<AppLifecycleRepository>.value(value: _state.appLifecycleService)',
          'DesktopTrayHost / GuideCenterPage 运行时读取 AppLifecycleRepository，'
          'app_root 漏注册会抛 ProviderNotFoundException / 托盘与引导中心打不开')
 

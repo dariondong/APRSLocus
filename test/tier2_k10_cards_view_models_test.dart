@@ -26,6 +26,8 @@ import 'package:aprslocus/ui/widgets/aprs_is_cards_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/fakes/fake_secure_key_value_store.dart';
+
 class _FakeK10Transport implements TncTransport {
   @override
   bool connected = false;
@@ -440,7 +442,7 @@ void main() {
 
   test('CloudSyncCardsViewModel 同步设置、登录校验与监听清理', () async {
     final host = _FakeCloudSyncHost();
-    final service = CloudSyncService(host: host);
+    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
     final vm = CloudSyncCardsViewModel(sync: service);
 
     vm.setSyncAccount('  user1  ');
@@ -472,7 +474,7 @@ void main() {
 
   testWidgets('CloudSyncCards 接收 viewModel 并响应同步模式切换', (tester) async {
     final host = _FakeCloudSyncHost();
-    final service = CloudSyncService(host: host);
+    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
     final vm = CloudSyncCardsViewModel(sync: service);
     addTearDown(vm.dispose);
     addTearDown(service.dispose);

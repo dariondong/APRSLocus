@@ -33,7 +33,7 @@ abstract class SubscriptionRepository extends ChangeNotifier {
   void clearSubHits();
   void markSubscriptionsRead();
   void notePacket(Packet p);
-  void load(KeyValueStore p);
+  Future<void> load(KeyValueStore p);
   Future<void> save(KeyValueStore w);
   void reset();
   void debugAgeSubNotify(String ruleId, Duration ago);

@@ -9,12 +9,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../radio/tnc/tnc_link.dart';
 import '../../model/nmea_fix.dart';
 import '../../domain/radio/nmea_parser.dart';
+import '../../domain/services/clock.dart';
 import '../../model/device/nmea_gps_config.dart';
 
-class NmeaGpsLink with ChangeNotifier {
-  NmeaGpsLink({TncTransport? transport, DateTime Function()? clock})
-      : _t = transport ?? createGpsTransport(),
-        _now = clock ?? DateTime.now {
+class NmeaGpsLink with ChangeNotifier implements TimerService {
+  NmeaGpsLink({
+    TncTransport? transport,
+    DateTime Function()? clock,
+    TimerFactory? timers,
+  })  : _t = transport ?? createGpsTransport(),
+        _now = clock ?? DateTime.now,
+        _timers = timers ?? const SystemTimerFactory() {
     _t.onBytes = _onBytes;
     _t.onClosed = _onClosed;
     _t.onStatus = (s) => lastDetail = s;
@@ -24,6 +29,46 @@ class NmeaGpsLink with ChangeNotifier {
   final TncTransport _t;
 
   final DateTime Function() _now;
+  final TimerFactory _timers;
+  TimerHandle? _heartbeatTimer;
+  bool _timersActive = false;
+
+  void _cancelHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+  }
+
+  void _armHeartbeat() {
+    _cancelHeartbeat();
+    if (!_timersActive || !connected || _disposed) return;
+    _heartbeatTimer = _timers.periodic(const Duration(seconds: 1), () {
+      if (!_disposed && connected) heartbeat();
+    });
+  }
+
+  @override
+  void startTimers() {
+    _timersActive = true;
+    _armHeartbeat();
+  }
+
+  @override
+  void pauseTimers() {
+    _timersActive = false;
+    _cancelHeartbeat();
+  }
+
+  @override
+  void resumeTimers() {
+    _timersActive = true;
+    _armHeartbeat();
+  }
+
+  @override
+  void disposeTimers() {
+    _timersActive = false;
+    _cancelHeartbeat();
+  }
 
   final NmeaGpsConfig config = NmeaGpsConfig();
 
@@ -201,6 +246,7 @@ class NmeaGpsLink with ChangeNotifier {
     connecting = false;
     if (err != null) {
       connected = false;
+      _cancelHeartbeat();
       lastError = err;
       lastDetail = err;
       status =
@@ -214,6 +260,7 @@ class NmeaGpsLink with ChangeNotifier {
     status = NmeaGpsStatus.connected;
     lastError = '';
     _log('已连接 ${target.label}（等待 NMEA 语句）');
+    _armHeartbeat();
     _notifyState();
     return true;
   }
@@ -221,6 +268,7 @@ class NmeaGpsLink with ChangeNotifier {
   Future<void> disconnect({bool manual = true}) async {
     connected = false;
     connecting = false;
+    _cancelHeartbeat();
     status = NmeaGpsStatus.idle;
     _resetData();
     await _t.disconnect();
@@ -238,6 +286,7 @@ class NmeaGpsLink with ChangeNotifier {
   void _onClosed() {
     if (!connected) return;
     connected = false;
+    _cancelHeartbeat();
     status = NmeaGpsStatus.closed;
     _log('链路断开');
     _notifyState();
@@ -361,6 +410,7 @@ class NmeaGpsLink with ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    disposeTimers();
     onFix = null;
     onClosed = null;
     onStateChanged = null;

@@ -7263,6 +7263,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notifDisconnected => 'Sin conexión';
 
   @override
+  String notifIcomLanConnected(String name) {
+    return '$name conectado';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name desconectado';
+  }
+
+  @override
   String notifOnline(String n) {
     return '$n en línea';
   }

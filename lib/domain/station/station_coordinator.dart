@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../data/contracts/key_value_store.dart';
+import '../../data/contracts/persistable_section.dart';
 import '../../data/contracts/packet_repository.dart';
 import '../../model/acn.dart';
 import '../../model/aprs_message.dart';
@@ -30,11 +31,16 @@ import '../repositories/subscription_repository.dart';
 import '../repositories/ui_intent_repository.dart';
 import '../services/acn_port.dart';
 import '../services/station_event_sink.dart';
+import '../services/clock.dart';
 import '../services/station_gate_port.dart';
 
 class StationCoordinator
     with ChangeNotifier
-    implements StationStatsRepository, StationDetailRepository {
+    implements
+        StationStatsRepository,
+        StationDetailRepository,
+        TimerService,
+        PersistableSection {
   factory StationCoordinator({
     required IdentityRepository identity,
     required PositionRepository position,
@@ -43,6 +49,8 @@ class StationCoordinator
     required AcnPort acn,
     PacketRepository? packetRepository,
     SubscriptionRepository? subscriptions,
+    Clock? clock,
+    TimerFactory? timers,
   }) =>
       StationCoordinator._(
         identity,
@@ -52,6 +60,8 @@ class StationCoordinator
         acn,
         packetRepository,
         subscriptions,
+        clock ?? const SystemClock(),
+        timers ?? const SystemTimerFactory(),
       );
 
   StationCoordinator._(
@@ -62,6 +72,8 @@ class StationCoordinator
     this._acn,
     this._packetRepository,
     this._subscriptions,
+    this._clock,
+    this._timers,
   );
 
   final IdentityRepository _identity;
@@ -71,6 +83,58 @@ class StationCoordinator
   final AcnPort _acn;
   final PacketRepository? _packetRepository;
   final SubscriptionRepository? _subscriptions;
+  final Clock _clock;
+  final TimerFactory _timers;
+  TimerHandle? _statusTimer;
+  bool _timersActive = false;
+
+  void _cancelStatusTimer() {
+    _statusTimer?.cancel();
+    _statusTimer = null;
+  }
+
+  void _armStatusTimer() {
+    _cancelStatusTimer();
+    if (!_timersActive || _detached || _closed) return;
+    _statusTimer = _timers.once(const Duration(seconds: 1), _onStatusTimer);
+  }
+
+  void _onStatusTimer() {
+    _statusTimer = null;
+    if (!_timersActive || _detached || _closed) return;
+    if (bumpStatusVersionIfChanged()) _changed();
+    _armStatusTimer();
+  }
+
+  @override
+  void startTimers() {
+    _timersActive = true;
+    _armStatusTimer();
+  }
+
+  @override
+  void pauseTimers() {
+    _timersActive = false;
+    _cancelStatusTimer();
+  }
+
+  @override
+  void resumeTimers() {
+    _timersActive = true;
+    _armStatusTimer();
+  }
+
+  @override
+  void disposeTimers() {
+    _timersActive = false;
+    _cancelStatusTimer();
+  }
+
+  @override
+  void dispose() {
+    disposeTimers();
+    super.dispose();
+  }
   MessageRepository? _messagesRepo;
   GroupRepository? _groupsRepo;
   UiIntentRepository? _uiIntent;
@@ -79,6 +143,7 @@ class StationCoordinator
   void Function(String call)? _removeContact;
   int Function()? _onlineWindowMin;
   void Function(int v)? _setOnlineWindowMin;
+  int _onlineWindowMinValue = 5;
   double Function()? _filterLat;
   double Function()? _filterLng;
   int Function()? _filterRadius;
@@ -94,8 +159,8 @@ class StationCoordinator
     required bool Function() isConnected,
     required CoordFormat Function() coordFmt,
     required void Function(String call) removeContact,
-    required int Function() onlineWindowMin,
-    required void Function(int v) setOnlineWindowMin,
+    int Function()? onlineWindowMin,
+    void Function(int v)? setOnlineWindowMin,
     required double Function() filterLat,
     required double Function() filterLng,
     required int Function() filterRadius,
@@ -338,6 +403,7 @@ class StationCoordinator
 
   void detach() {
     _detached = true;
+    _cancelStatusTimer();
   }
 
   bool _closed = false;
@@ -345,6 +411,7 @@ class StationCoordinator
   void close() {
     if (_closed) return;
     _closed = true;
+    _cancelStatusTimer();
     _rxNotifyTimer?.cancel();
     if (!_stationsCtrl.isClosed) {
       _stationsCtrl.close();
@@ -407,11 +474,15 @@ class StationCoordinator
   bool isRfHeard(Station s) => s.heardVia == 'tnc' || s.heardVia == 'audio';
 
   @override
-  int get onlineWindowMin => _onlineWindowMin?.call() ?? 5;
+  int get onlineWindowMin => _onlineWindowMin?.call() ?? _onlineWindowMinValue;
 
   @override
   void setOnlineWindowMin(int v) {
-    _setOnlineWindowMin?.call(v);
+    final n = v.clamp(1, 240);
+    _onlineWindowMinValue = n;
+    Station.onlineWindowSec = n * 60;
+    _setOnlineWindowMin?.call(n);
+    _persist();
     _changed();
   }
 
@@ -550,7 +621,25 @@ class StationCoordinator
     return _rxTimes.length;
   }
 
-  void load(KeyValueStore p) {
+  @override
+  Set<String> get prefKeys => const {
+        'stationFilterJson',
+        'applyFilterToMap',
+        'mapOnlyOnAir',
+        'mapHiddenTypes',
+        'stationSort',
+        'maxStations',
+        'maxPackets',
+        'maxTrackPts',
+        'stationRetentionDays',
+        'receiveCountries',
+        'receiveOthers',
+        'onlineWindowMin',
+        'stations',
+      };
+
+  @override
+  Future<void> load(KeyValueStore p) async {
     try {
       final sf = p.getString('stationFilterJson');
       if (sf != null && sf.isNotEmpty) {
@@ -588,8 +677,11 @@ class StationCoordinator
     ignoredStations
       ..clear()
       ..addAll(p.getStringList('ignoredStations') ?? const []);
+    _onlineWindowMinValue = p.getInt('onlineWindowMin') ?? _onlineWindowMinValue;
+    Station.onlineWindowSec = _onlineWindowMinValue * 60;
   }
 
+  @override
   Future<void> save(KeyValueStore p) async {
     await p.setString('stationFilterJson', jsonEncode(stationFilter.toJson()));
     await p.setBool('applyFilterToMap', applyFilterToMap);
@@ -603,6 +695,12 @@ class StationCoordinator
     await p.setInt('stationRetentionDays', stationRetentionDays);
     await p.setStringList('receiveCountries', receiveCountries);
     await p.setBool('receiveOthers', receiveOthers);
+    await p.setInt('onlineWindowMin', _onlineWindowMinValue);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void reset() {
@@ -624,6 +722,8 @@ class StationCoordinator
     receiveCountries.clear();
     receiveOthers = false;
     ignoredStations.clear();
+    _onlineWindowMinValue = 5;
+    Station.onlineWindowSec = 300;
     _matchCache.clear();
     _pendingFmo.clear();
     _apStatusCache.clear();
@@ -911,6 +1011,7 @@ class StationCoordinator
         favorite: true,
       ),
     );
+    checkStationAchievement();
     bumpStationsVersion();
     _changed();
     saveStations();
@@ -996,6 +1097,7 @@ class StationCoordinator
       added++;
     }
     if (added > 0) {
+      checkStationAchievement();
       bumpStationsVersion();
       _changed();
       saveStations();
@@ -1111,6 +1213,7 @@ class StationCoordinator
         stations.add(saved);
       }
     }
+    checkStationAchievement();
   }
 
   Future<void> loadStationsSoon(KeyValueStore p) async {
@@ -1668,6 +1771,7 @@ class StationCoordinator
           heardVia: via,
         ),
       );
+      checkStationAchievement();
       _stationsDirty = true;
     }
     _notifyRx();
@@ -1693,7 +1797,7 @@ class StationCoordinator
   }
 
   int _computeStatusSig() {
-    final now = DateTime.now();
+    final now = _clock.now();
     final window = Station.onlineWindowSec;
     final expiry = _statusSigExpiry;
     if (_statusSigCacheValid &&

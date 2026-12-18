@@ -74,6 +74,10 @@ EXCLUDE = {
     'strongNoticeSeen': '已经弹过的强提醒（跟着这台设备走）',
     'syncToken': '云同步的登录令牌（只属于这台设备）',
     'syncPassword': '云同步的口令（换令牌用，用完即清，不进备份）',
+    'passcode': 'APRS-IS 登录 passcode（只存安全存储，不进明文备份）',
+    'aprsPassword': 'APRS-IS 账号口令（只存安全存储，不进明文备份）',
+    'acnPasscode': 'APRSNETCN 登录 passcode（只存安全存储，不进明文备份）',
+    'acnPassword': 'APRSNETCN 账号口令（只存安全存储，不进明文备份）',
     # 刚下载好的那个更新包：存的是**本机文件名与路径**（安卓还在系统「下载」
     # 目录里），换机后这两个都对不上，恢复过去只会让新机去删一个不存在的文件。
     # 官网那份更新渠道清单的本地副本：随时能重拉，换机后拿旧副本反而

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../domain/repositories/app_theme_repository.dart';
 import '../../domain/theme/theme_controller.dart';
+import '../../data/contracts/persistable_section.dart';
+import '../../data/sources/pref_write_cache.dart';
+import '../../data/sources/preferences_dao.dart';
 import 'theme.dart';
 import 'theme_backdrop.dart';
 
 class AppThemeRepositoryImpl extends ChangeNotifier
-    implements AppThemeRepository {
+    implements AppThemeRepository, PersistableSection {
   AppThemeRepositoryImpl({
     required UiMaterial Function() material,
     required UiLayout Function() layout,
@@ -58,6 +61,24 @@ class AppThemeRepositoryImpl extends ChangeNotifier
   void notifyChanged() {
     _onNotify();
     notifyListeners();
+  }
+
+  @override
+  Set<String> get prefKeys => const {'darkMode'};
+
+  @override
+  Future<void> load(PreferencesDao prefs) async {
+    loadDarkMode(prefs.getBool('darkMode') ?? _darkMode);
+  }
+
+  @override
+  Future<void> save(PrefWriteCache writer) async {
+    await writer.setBool('darkMode', _darkMode);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void loadDarkMode(bool v) {

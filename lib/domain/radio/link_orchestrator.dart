@@ -18,6 +18,7 @@ import '../../data/devices/tnc_link.dart';
 import '../../data/network/aprsnetcn_client.dart';
 import '../../data/radio/aprs/aprs_link.dart';
 import '../../data/sources/blacklist_store.dart';
+import '../../data/sources/credential_store.dart';
 import '../../data/sources/device_registry.dart';
 import '../../data/sources/pref_write_cache.dart';
 import '../../data/sources/preferences_dao.dart';
@@ -56,6 +57,7 @@ import '../repositories/link_source_repository.dart';
 import '../repositories/location_repository.dart';
 import '../repositories/packet_tx_repository.dart';
 import '../repositories/tnc_device_repository.dart';
+import '../services/clock.dart';
 import '../services/l10n_service.dart';
 import '../services/transport_service.dart';
 import '../station/station_coordinator.dart';
@@ -84,8 +86,12 @@ class LinkOrchestrator
         Ic705DeviceRepository,
         PacketTxRepository,
         TransportService,
+        TimerService,
         PersistableSection {
   LinkOrchestrator({
+    required CredentialStore credentials,
+    Clock? clock,
+    TimerFactory? timers,
     AprsConnector? aprs,
     AprsConnector? acnLink,
     TncLink? tnc,
@@ -152,16 +158,23 @@ class LinkOrchestrator
     int Function()? getRfEpoch,
     VoidCallback? onClearK10Acks,
     VoidCallback? onClearIgateDedupe,
-  })  : aprs = aprs ?? createAprs(),
+  })  : _clock = clock ?? const SystemClock(),
+        _timers = timers ?? const SystemTimerFactory(),
+        aprs = aprs ?? createAprs(),
         acnLink = acnLink ?? createAprs(),
         tnc = tnc ?? TncLink(),
         k10 = k10 ?? K10Link(),
         audio = audio ?? AudioLink(),
         pkwdwpl = pkwdwpl ?? PkwdwplLink(),
-        nmeaGps = nmeaGps ?? NmeaGpsLink(),
+        nmeaGps = nmeaGps ??
+            NmeaGpsLink(
+              clock: (clock ?? const SystemClock()).now,
+              timers: timers ?? const SystemTimerFactory(),
+            ),
         box = box ?? BoxLink(),
         linkSignal = linkSignal ?? DomainSignal(),
         _locationRepository = locationRepository,
+        _credentials = credentials,
         _getL10n = getL10n,
         _onPersist = onPersist,
         _onUpdateNotification = onUpdateNotification,
@@ -292,6 +305,9 @@ class LinkOrchestrator
   final DomainSignal linkSignal;
 
   final LocationRepository? _locationRepository;
+  final CredentialStore _credentials;
+  final Clock _clock;
+  final TimerFactory _timers;
   final AppLocalizations Function()? _getL10n;
   final VoidCallback? _onPersist;
   final VoidCallback? _onUpdateNotification;
@@ -434,10 +450,12 @@ class LinkOrchestrator
 
   bool _connectingAll = false;
   int _reconnectAttempt = 0;
-  Timer? _reconnectTimer;
-  Timer? _k10ReconnectTimer;
-  Timer? _k10ReconnectWindow;
-  Timer? _keepaliveTimer;
+  TimerHandle? _reconnectTimer;
+  TimerHandle? _k10ReconnectTimer;
+  TimerHandle? _k10ReconnectWindow;
+  TimerHandle? _keepaliveTimer;
+  TimerHandle? _acnRetryTimer;
+  bool _timersActive = false;
 
   DateTime lastTx = DateTime.now();
 
@@ -716,54 +734,114 @@ class LinkOrchestrator
 
   // ── 15s Keepalive & ACN retry tick ──
 
-  void startKeepaliveTimer() {
-    if (_disposed || _resetting) return;
-    _keepaliveTimer?.cancel();
-    _keepaliveTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (!aprsIsOn) return;
-      if (!connected || userDisconnected) return;
-      final lost = _customStatusLost;
-      if (!lost && DateTime.now().difference(lastTx).inSeconds < 25) return;
-      if (lost) {
-        final re = _customStatusFrame();
-        if (re == null) {
-          _customStatusLost = false;
-        } else if (_sendAprs(re)) {
-          _customStatusLost = false;
-          lastTx = DateTime.now();
-          _updateNotification();
-          return;
-        } else {
-          return;
-        }
-      }
-      final frame = _customStatusFrame();
-      if (frame != null) {
-        _customStatusLost = !_sendAprs(frame);
+  void _keepaliveTick() {
+    if (_disposed || !aprsIsOn) return;
+    if (!connected || userDisconnected) return;
+    final lost = _customStatusLost;
+    final now = _clock.now();
+    if (!lost && now.difference(lastTx).inSeconds < 25) return;
+    if (lost) {
+      final re = _customStatusFrame();
+      if (re == null) {
+        _customStatusLost = false;
+      } else if (_sendAprs(re)) {
+        _customStatusLost = false;
+        lastTx = now;
+        _updateNotification();
+        return;
       } else {
-        _sendAprs(_defaultStatusFrame());
+        return;
       }
-      lastTx = DateTime.now();
-      _updateNotification();
-    });
+    }
+    final frame = _customStatusFrame();
+    if (frame != null) {
+      _customStatusLost = !_sendAprs(frame);
+    } else {
+      _sendAprs(_defaultStatusFrame());
+    }
+    lastTx = now;
+    _updateNotification();
   }
 
   void tickAcnRetry() {
+    if (_disposed) return;
     if (acnOn && !acnConnected && !_acnConnecting && !userDisconnected) {
       final due = _acnRetryAt;
-      if (due != null && DateTime.now().isAfter(due)) {
+      if (due != null && _clock.now().isAfter(due)) {
         _acnRetryAt = null;
+        _acnRetryTimer = null;
         unawaited(_connectAcn());
       }
     }
   }
 
-  void cancelTimers() {
+  void _cancelAcnRetryTimer() {
+    _acnRetryTimer?.cancel();
+    _acnRetryTimer = null;
+  }
+
+  void _armAcnRetryTimer() {
+    _cancelAcnRetryTimer();
+    if (!_timersActive || _disposed || _resetting) return;
+    final due = _acnRetryAt;
+    if (due == null) return;
+    final remaining = due.difference(_clock.now());
+    _acnRetryTimer = _timers.once(
+      remaining.isNegative ? Duration.zero : remaining,
+      () {
+        _acnRetryTimer = null;
+        if (_disposed || !_timersActive) return;
+        tickAcnRetry();
+      },
+    );
+  }
+
+  void _armTimers() {
+    _keepaliveTimer?.cancel();
+    _keepaliveTimer = _timers.periodic(
+      const Duration(seconds: 15),
+      _keepaliveTick,
+    );
+    _armAcnRetryTimer();
+  }
+
+  void _cancelTimers() {
     _keepaliveTimer?.cancel();
     _keepaliveTimer = null;
+    _cancelAcnRetryTimer();
     stopK10Reconnect();
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
+  }
+
+  @override
+  void startTimers() {
+    if (_disposed || _resetting || _timersActive) return;
+    _timersActive = true;
+    _armTimers();
+  }
+
+  @override
+  void pauseTimers() {
+    _timersActive = false;
+    _keepaliveTimer?.cancel();
+    _keepaliveTimer = null;
+    _cancelAcnRetryTimer();
+  }
+
+  @override
+  void resumeTimers() {
+    if (_disposed || _resetting || _timersActive) return;
+    _timersActive = true;
+    _armTimers();
+  }
+
+  @override
+  void disposeTimers() {
+    _timersActive = false;
+    _keepaliveTimer?.cancel();
+    _keepaliveTimer = null;
+    _cancelAcnRetryTimer();
   }
 
   // ── Helpers & Host Accessors ──
@@ -1415,6 +1493,33 @@ class LinkOrchestrator
     _notify();
   }
 
+  ConnPhase get connPhase => _connPhase;
+
+  void refreshFilter() {
+    final newFilter = _filterString;
+    if (aprsIsOn && isUp(srcAprsIs) && aprs.connected && lastFilter != newFilter) {
+      aprs.filter = newFilter;
+      _log(LogLevel.info, '连接', '过滤规则变更，仅重连 APRS-IS: $newFilter');
+      aprs.disconnect();
+      _setLinkUp(srcAprsIs, false);
+      unawaited(connectAprsIs());
+    }
+    if (acnConnected && acnLink.filter != newFilter) {
+      _log(LogLevel.info, 'APRSNETCN', '过滤规则变更，重连: $newFilter');
+      unawaited(reconnectAcn());
+    }
+  }
+
+  void onChatGroupsChanged() {
+    if (!connected) return;
+    final newFilter = _filterString;
+    if (lastFilter != newFilter) {
+      aprs.filter = newFilter;
+      _log(LogLevel.info, '连接', '群组变更，更新过滤器: $newFilter');
+      unawaited(reconnect());
+    }
+  }
+
   @override
   String get connInfo {
     final l = _getL10n?.call() ?? L10nService.resolve('');
@@ -1556,6 +1661,7 @@ class LinkOrchestrator
     _setLinkUp(srcAcn, false);
     _acnAttempt = 0;
     _acnRetryAt = null;
+    _cancelAcnRetryTimer();
     persist();
     acnLink.disconnect();
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -2140,6 +2246,7 @@ class LinkOrchestrator
     if (ok) {
       _acnAttempt = 0;
       _acnRetryAt = null;
+      _cancelAcnRetryTimer();
       _log(LogLevel.info, 'APRSNETCN', '第二条链路已连接');
       if (markText != null &&
           acnLink.send('$myFullCall>APALOC,TCPIP*:>$markText')) {
@@ -2156,7 +2263,8 @@ class LinkOrchestrator
     if (!acnOn || userDisconnected || _disposed) return;
     final backoff = [8, 16, 32, 60][_acnAttempt.clamp(0, 3)];
     _acnAttempt++;
-    _acnRetryAt = DateTime.now().add(Duration(seconds: backoff));
+    _acnRetryAt = _clock.now().add(Duration(seconds: backoff));
+    _armAcnRetryTimer();
   }
 
   void _dropAcn() {
@@ -2164,6 +2272,7 @@ class LinkOrchestrator
     acnLogin = null;
     _acnRetryAt = null;
     _acnAttempt = 0;
+    _cancelAcnRetryTimer();
     acnLink.disconnect();
   }
 
@@ -2518,7 +2627,7 @@ class LinkOrchestrator
     _reconnectTimer?.cancel();
     final backoff = [8, 16, 32, 60][_reconnectAttempt.clamp(0, 3)];
     _reconnectAttempt++;
-    _reconnectTimer = Timer(Duration(seconds: backoff), () {
+    _reconnectTimer = _timers.once(Duration(seconds: backoff), () {
       if (_disposed || userDisconnected) return;
       if (_allExpectedLinksUp) return;
       connectAll(autoRetry: true);
@@ -2544,7 +2653,7 @@ class LinkOrchestrator
   void _startK10Reconnect() {
     if (!_canRetryK10 || _k10ReconnectWindow != null) return;
     final device = k10.device;
-    final window = Timer(const Duration(minutes: 2), stopK10Reconnect);
+    final window = _timers.once(const Duration(minutes: 2), stopK10Reconnect);
     _k10ReconnectWindow = window;
 
     bool eligible() =>
@@ -2559,7 +2668,7 @@ class LinkOrchestrator
         return;
       }
       final seconds = [8, 16, 32][attempt.clamp(0, 2)];
-      _k10ReconnectTimer = Timer(Duration(seconds: seconds), () async {
+      _k10ReconnectTimer = _timers.once(Duration(seconds: seconds), () async {
         if (eligible() && !_connectingAll && !k10.connecting) {
           try {
             await _connectK10(allowed: eligible);
@@ -2660,6 +2769,25 @@ class LinkOrchestrator
   // ── PersistableSection ──
 
   @override
+  Set<String> get prefKeys => const {
+        'packetSearchHistory',
+        'serverHistory',
+        'server',
+        'port',
+        'aprsAccount',
+        'acnOn',
+        'acnServer',
+        'acnPort',
+        'acnHttpPort',
+        'acnAccount',
+        'dataSource',
+        'dataSourceMsg',
+        'enabledSources',
+        'posTxExtra',
+        'advChannels',
+      };
+
+  @override
   Future<void> load(PreferencesDao p) async {
     try {
       final ps = p.getStringList('packetSearchHistory');
@@ -2679,18 +2807,21 @@ class LinkOrchestrator
     } catch (_) {}
     aprs.server = p.getString('server') ?? aprs.server;
     aprs.port = p.getInt('port') ?? aprs.port;
-    aprs.passcode = p.getString('passcode') ?? aprs.passcode;
+    aprs.passcode =
+        await _credentials.read(CredentialKeys.passcode) ?? aprs.passcode;
     aprs.account = p.getString('aprsAccount') ?? aprs.account;
-    aprs.password = p.getString('aprsPassword') ?? aprs.password;
+    aprs.password =
+        await _credentials.read(CredentialKeys.aprsPassword) ?? aprs.password;
     final legacyAcnOn = p.getBool('acnOn') ?? false;
     acnServer = p.getString('acnServer') ?? acnServer;
     acnPort = p.getInt('acnPort') ?? acnPort;
     final httpPort = p.getInt('acnHttpPort') ?? acnHttpPort;
     if (httpPort > 0 && httpPort <= 65535) acnHttpPort = httpPort;
-    acnPasscode = p.getString('acnPasscode') ?? acnPasscode;
+    acnPasscode =
+        await _credentials.read(CredentialKeys.acnPasscode) ?? acnPasscode;
     acnAccount = p.getString('acnAccount') ??
         (aprs.server.trim() == kAcnServerHost ? aprs.account : '');
-    acnPassword = p.getString('acnPassword') ??
+    acnPassword = await _credentials.read(CredentialKeys.acnPassword) ??
         (aprs.server.trim() == kAcnServerHost ? aprs.password : '');
     dataSource = p.getString('dataSource') ?? dataSource;
     dataSourceMsg = p.getString('dataSourceMsg') ?? dataSource;
@@ -2742,15 +2873,15 @@ class LinkOrchestrator
     await w.setStringList('serverHistory', serverHistory);
     await w.setString('server', aprs.server);
     await w.setInt('port', aprs.port);
-    await w.setString('passcode', aprs.passcode);
     await w.setString('aprsAccount', aprs.account);
-    await w.setString('aprsPassword', aprs.password);
-    await w.setString('acnPasscode', acnPasscode);
+    await _credentials.write(CredentialKeys.passcode, aprs.passcode);
+    await _credentials.write(CredentialKeys.aprsPassword, aprs.password);
+    await _credentials.write(CredentialKeys.acnPasscode, acnPasscode);
     await w.setString('acnServer', acnServer);
     await w.setInt('acnPort', acnPort);
     await w.setInt('acnHttpPort', acnHttpPort);
     await w.setString('acnAccount', acnAccount);
-    await w.setString('acnPassword', acnPassword);
+    await _credentials.write(CredentialKeys.acnPassword, acnPassword);
     await w.setString(
       'dataSource',
       dataSource == srcK10 ? k10PreviousPos ?? srcAprsIs : dataSource,
@@ -2779,7 +2910,7 @@ class LinkOrchestrator
   Future<void> resetToDefaults() async {
     _resetting = true;
     try {
-      cancelTimers();
+      _cancelTimers();
       packetSearchHistory.clear();
       serverHistory.clear();
       aprs.disconnect();
@@ -2797,6 +2928,7 @@ class LinkOrchestrator
       _acnAttempt = 0;
       _acnConfWarned = false;
       _acnRetryAt = null;
+      lastFilter = '';
       dataSource = srcAprsIs;
       dataSourceMsg = srcAprsIs;
       posTxExtra = <String>[];
@@ -2825,13 +2957,15 @@ class LinkOrchestrator
     } finally {
       _resetting = false;
     }
+    if (_timersActive) _armTimers();
   }
 
   @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    cancelTimers();
+    disposeTimers();
+    _cancelTimers();
     for (final sub in _subs) {
       unawaited(sub.cancel());
     }

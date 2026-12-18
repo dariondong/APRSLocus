@@ -1,3 +1,7 @@
+import '../../data/contracts/persistable_section.dart';
+import '../../data/repositories/satellite_settings_repository.dart';
+import '../../data/sources/pref_write_cache.dart';
+import '../../data/sources/preferences_dao.dart';
 import '../../model/satellite.dart';
 import '../repositories/position_repository.dart';
 import '../services/satellite_event_sink.dart';
@@ -5,7 +9,7 @@ import '../services/tle_fetcher.dart';
 import 'orbit.dart';
 import 'satellite_settings.dart';
 
-class SatelliteCoordinator {
+class SatelliteCoordinator implements PersistableSection {
   SatelliteCoordinator({
     required SatelliteEventSink events,
     required PositionRepository position,
@@ -95,6 +99,24 @@ class SatelliteCoordinator {
 
   void _enterSatelliteMode() {
     if (!_detached) _events.onEnterSatelliteMode();
+  }
+
+  @override
+  Set<String> get prefKeys => SatelliteSettingsRepository.prefKeys;
+
+  @override
+  Future<void> load(PreferencesDao prefs) async {
+    applySettings(SatelliteSettingsRepository(prefs).read());
+  }
+
+  @override
+  Future<void> save(PrefWriteCache writer) async {
+    await SatelliteSettingsRepository(writer).write(settings);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void applySettings(SatelliteSettings settings) {

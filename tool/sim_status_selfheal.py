@@ -99,7 +99,10 @@ def _dart_marker_check():
         (web, 'web: 未连接返回 false', 'if (!connected || _ch == null) return false;'),
         (state, '丢帧标记字段', 'bool _customStatusLost = false;'),
         (state, '保活自愈分支', 'final lost = _customStatusLost;'),
-        (state, '自愈无视门槛', 'if (!lost && DateTime.now().difference(_lastTx).inSeconds < 25) return;'),
+        (state, '自愈无视门槛',
+         'final lost = _customStatusLost;\n'
+         '    final now = _clock.now();\n'
+         '    if (!lost && now.difference(lastTx).inSeconds < 25) return;'),
         (state, '自愈补自定义帧', 'final re = _customStatusFrame();'),
         (state, '空文本清标记', '_customStatusLost = false;'),
         (state, '补发成功清标记', '} else if (_sendAprs(re)) {'),

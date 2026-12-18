@@ -98,6 +98,16 @@ class IdentityRepositoryImpl
   }
 
   @override
+  Set<String> get prefKeys => const {
+        'myCall',
+        'mySsid',
+        'mySymbol',
+        'myComment',
+        'aprsStatusText',
+        'installMarkSent',
+      };
+
+  @override
   Future<void> load(PreferencesDao prefs) async {
     myCall = prefs.getString('myCall') ?? myCall;
     final rawSsid = prefs.get('mySsid');

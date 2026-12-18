@@ -6999,6 +6999,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get notifDisconnected => '未接続';
 
   @override
+  String notifIcomLanConnected(String name) {
+    return '$name 接続済み';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name 未接続';
+  }
+
+  @override
   String notifOnline(String n) {
     return '$n オンライン';
   }

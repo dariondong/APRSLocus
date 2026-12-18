@@ -4,6 +4,22 @@ import '../../domain/satellite/satellite_settings.dart';
 class SatelliteSettingsRepository {
   SatelliteSettingsRepository(this._store);
 
+  static const Set<String> prefKeys = {
+    'satQsoOn',
+    'satName',
+    'satPassIndex',
+    'satTleText',
+    'satCustomTles',
+    'satSyncedAt',
+    'satelliteMode',
+    'satPath',
+    'satTone',
+    'satUpMhz',
+    'satDownMhz',
+    'satFavorites',
+    'satAutoDoppler',
+  };
+
   final KeyValueStore _store;
 
   SatelliteSettings read() => SatelliteSettings(

@@ -6,23 +6,36 @@ import 'package:flutter/foundation.dart'
     show ChangeNotifier, defaultTargetPlatform, TargetPlatform;
 
 import '../../data/contracts/key_value_store.dart';
+import '../../data/contracts/persistable_section.dart';
 import '../../model/aprs_message.dart';
 import '../../model/app_info.dart';
 import '../../data/network/http_send.dart';
 import '../../data/sources/blacklist_store.dart';
+import '../../data/sources/credential_store.dart';
 import '../../model/cloud_sync.dart';
 import '../../data/network/cloud_sync_api.dart';
 import '../../data/sources/track_log_store.dart';
+import '../services/clock.dart';
 import '../services/cloud_sync_host.dart';
 
-class CloudSyncService extends ChangeNotifier {
+class CloudSyncService extends ChangeNotifier
+    implements TimerService, PersistableSection {
   CloudSyncService({
-    required CloudSyncHost host,
+    required this.host,
+    required this.credentials,
     this.appVersion = AppInfo.version,
-  }) : _host = host;
+    Clock? clock,
+    TimerFactory? timers,
+  })  : _clock = clock ?? const SystemClock(),
+        _timers = timers ?? const SystemTimerFactory();
 
-  final CloudSyncHost _host;
+  final CloudSyncHost host;
+  final CredentialStore credentials;
+  final Clock _clock;
+  final TimerFactory _timers;
   final String appVersion;
+  TimerHandle? _autoTimer;
+  bool _timersActive = false;
 
   static const syncModes = ['off', 'manual', 'auto'];
 
@@ -57,10 +70,62 @@ class CloudSyncService extends ChangeNotifier {
 
   void detach() {
     _detached = true;
+    _cancelAutoTimer();
+  }
+
+  void _cancelAutoTimer() {
+    _autoTimer?.cancel();
+    _autoTimer = null;
+  }
+
+  void _rescheduleAutoTimer() {
+    _cancelAutoTimer();
+    if (!_timersActive || _detached) return;
+    if (!host.cloudSyncOn) return;
+    if (syncMode != 'auto' || syncToken.isEmpty || _syncBusy) return;
+    var delay = _syncNextAt.difference(_clock.now());
+    if (delay.isNegative) delay = Duration.zero;
+    _autoTimer = _timers.once(delay, _onAutoTimer);
+  }
+
+  void _onAutoTimer() {
+    _autoTimer = null;
+    if (!_timersActive || _detached) return;
+    autoTick();
+    _rescheduleAutoTimer();
+  }
+
+  void rescheduleAutoSync() {
+    _rescheduleAutoTimer();
+  }
+
+  @override
+  void startTimers() {
+    _timersActive = true;
+    _rescheduleAutoTimer();
+  }
+
+  @override
+  void pauseTimers() {
+    _timersActive = false;
+    _cancelAutoTimer();
+  }
+
+  @override
+  void resumeTimers() {
+    _timersActive = true;
+    _rescheduleAutoTimer();
+  }
+
+  @override
+  void disposeTimers() {
+    _timersActive = false;
+    _cancelAutoTimer();
   }
 
   @override
   void dispose() {
+    disposeTimers();
     _detached = true;
     super.dispose();
   }
@@ -68,16 +133,16 @@ class CloudSyncService extends ChangeNotifier {
   void _notify() {
     if (_detached) return;
     notifyListeners();
-    _host.onNotify();
+    host.onNotify();
   }
 
   void _persist() {
-    if (!_detached) _host.onPersist();
+    if (!_detached) host.onPersist();
   }
 
   bool get syncBusy => _syncBusy;
 
-  String get syncBase => SyncApi.baseFor(_host.server, _host.httpPort);
+  String get syncBase => SyncApi.baseFor(host.server, host.httpPort);
 
   SyncApi get syncApi => SyncApi(base: syncBase, token: syncToken);
 
@@ -85,7 +150,7 @@ class CloudSyncService extends ChangeNotifier {
 
   void dropSyncSessionIfMoved(String oldServer, [int? oldPort]) {
     if (syncToken.isEmpty && syncCall.isEmpty) return;
-    if (SyncApi.baseFor(oldServer, oldPort ?? _host.httpPort) == syncBase) return;
+    if (SyncApi.baseFor(oldServer, oldPort ?? host.httpPort) == syncBase) return;
     syncToken = '';
     syncCall = '';
     syncMsgAt = 0;
@@ -96,6 +161,7 @@ class CloudSyncService extends ChangeNotifier {
     syncServerSig = '{}';
     _notify();
     _persist();
+    _rescheduleAutoTimer();
   }
 
   void setSyncMode(String v) {
@@ -103,6 +169,7 @@ class CloudSyncService extends ChangeNotifier {
     syncMode = v;
     _persist();
     _notify();
+    _rescheduleAutoTimer();
   }
 
   void setSyncAutoMinutes(int v) {
@@ -111,6 +178,7 @@ class CloudSyncService extends ChangeNotifier {
     _syncNextAt = DateTime.fromMillisecondsSinceEpoch(0);
     _persist();
     _notify();
+    _rescheduleAutoTimer();
   }
 
   void setSyncMessagesOn(bool v) {
@@ -138,7 +206,7 @@ class CloudSyncService extends ChangeNotifier {
   }
 
   Future<String> syncLogin() async {
-    if (!_host.cloudSyncOn) return 'disabled';
+    if (!host.cloudSyncOn) return 'disabled';
     if (syncBase.isEmpty) return 'no-server';
     if (syncAccount.isEmpty || syncPassword.isEmpty) return 'missing-account';
     if (!await isHttpAvailable()) return 'no-http';
@@ -160,6 +228,7 @@ class CloudSyncService extends ChangeNotifier {
       syncPassword = '';
       _persist();
       _notify();
+      _rescheduleAutoTimer();
       return '';
     } on SyncException catch (error) {
       return error.code;
@@ -181,10 +250,11 @@ class CloudSyncService extends ChangeNotifier {
     syncMsgAllDone = false;
     _persist();
     _notify();
+    _rescheduleAutoTimer();
   }
 
   Future<Map<String, dynamic>> syncState() async {
-    if (!_host.cloudSyncOn) throw const SyncException('disabled');
+    if (!host.cloudSyncOn) throw const SyncException('disabled');
     if (syncToken.isEmpty) throw const SyncException('need-login');
     return syncApi.state();
   }
@@ -194,7 +264,7 @@ class CloudSyncService extends ChangeNotifier {
     if (syncToken.isEmpty) return 'need-login';
     final since = all ? 0 : syncMsgAt;
     final pending = <Map<String, dynamic>>[];
-    for (final m in _host.messages) {
+    for (final m in host.messages) {
       if (m.system) continue;
       if (!all && m.time.millisecondsSinceEpoch <= since) continue;
       pending.add(syncMessagePayload(m));
@@ -225,7 +295,7 @@ class CloudSyncService extends ChangeNotifier {
     try {
       final rows = await syncApi.pullMessages(all ? 0 : syncPullAt);
       if (_detached) return '';
-      final list = _host.messages;
+      final list = host.messages;
       if (rows.isEmpty) {
         if (all && !syncMsgAllDone) {
           syncMsgAllDone = true;
@@ -254,8 +324,8 @@ class CloudSyncService extends ChangeNotifier {
         final peer = (row['peer'] as String?) ?? '';
         list.add(
           AprsMsg(
-            sent ? _host.myBaseCall : peer,
-            sent ? peer : _host.myFullCall,
+            sent ? host.myBaseCall : peer,
+            sent ? peer : host.myFullCall,
             (row['text'] as String?) ?? '',
             DateTime.fromMillisecondsSinceEpoch(stamp),
             sent: sent,
@@ -275,7 +345,7 @@ class CloudSyncService extends ChangeNotifier {
         if (list.length > 500) {
           list.removeRange(500, list.length);
         }
-        if (!_detached) await _host.saveMessages();
+        if (!_detached) await host.saveMessages();
         _notify();
       }
       return '';
@@ -373,7 +443,7 @@ class CloudSyncService extends ChangeNotifier {
 
   Future<String> syncNow() async {
     if (_detached) return 'disabled';
-    if (!_host.cloudSyncOn) return 'disabled';
+    if (!host.cloudSyncOn) return 'disabled';
     if (syncBase.isEmpty) return 'no-server';
     if (_syncBusy) return 'busy';
     _syncBusy = true;
@@ -393,13 +463,14 @@ class CloudSyncService extends ChangeNotifier {
     } finally {
       _syncBusy = false;
       _notify();
+      _rescheduleAutoTimer();
     }
   }
 
   void autoTick() {
-    if (_detached || !_host.cloudSyncOn) return;
+    if (_detached || !host.cloudSyncOn) return;
     if (syncMode != 'auto' || syncToken.isEmpty || _syncBusy) return;
-    final now = DateTime.now();
+    final now = _clock.now();
     if (now.isBefore(_syncNextAt)) return;
     _syncNextAt = now.add(Duration(minutes: syncAutoMinutes));
     unawaited(syncNow());
@@ -475,12 +546,32 @@ class CloudSyncService extends ChangeNotifier {
     return names[defaultTargetPlatform] ?? 'other';
   }
 
-  void load(KeyValueStore p) {
+  @override
+  Set<String> get prefKeys => const {
+        'syncMode',
+        'syncAccount',
+        'syncDeviceId',
+        'syncCall',
+        'syncMsgAt',
+        'syncPullAt',
+        'syncTrackAt',
+        'syncMsgAllDone',
+        'syncTrackSig',
+        'syncServerSig',
+        'syncAutoMinutes',
+        'syncMessagesOn',
+        'syncTracksOn',
+      };
+
+  @override
+  Future<void> load(KeyValueStore p) async {
     syncMode = p.getString('syncMode') ?? syncMode;
     if (!syncModes.contains(syncMode)) syncMode = 'off';
     syncAccount = p.getString('syncAccount') ?? syncAccount;
-    syncPassword = p.getString('syncPassword') ?? syncPassword;
-    syncToken = p.getString('syncToken') ?? syncToken;
+    syncPassword =
+        await credentials.read(CredentialKeys.syncPassword) ?? syncPassword;
+    syncToken =
+        await credentials.read(CredentialKeys.syncToken) ?? syncToken;
     syncDeviceId = p.getString('syncDeviceId') ?? syncDeviceId;
     syncCall = p.getString('syncCall') ?? syncCall;
     syncMsgAt = p.getInt('syncMsgAt') ?? syncMsgAt;
@@ -493,13 +584,15 @@ class CloudSyncService extends ChangeNotifier {
     if (!syncAutoChoices.contains(syncAutoMinutes)) syncAutoMinutes = 5;
     syncMessagesOn = p.getBool('syncMessagesOn') ?? syncMessagesOn;
     syncTracksOn = p.getBool('syncTracksOn') ?? syncTracksOn;
+    _rescheduleAutoTimer();
   }
 
+  @override
   Future<void> save(KeyValueStore p) async {
     await p.setString('syncMode', syncMode);
     await p.setString('syncAccount', syncAccount);
-    await p.setString('syncPassword', syncPassword);
-    await p.setString('syncToken', syncToken);
+    await credentials.write(CredentialKeys.syncPassword, syncPassword);
+    await credentials.write(CredentialKeys.syncToken, syncToken);
     await p.setString('syncDeviceId', syncDeviceId);
     await p.setString('syncCall', syncCall);
     await p.setInt('syncMsgAt', syncMsgAt);
@@ -511,6 +604,11 @@ class CloudSyncService extends ChangeNotifier {
     await p.setInt('syncAutoMinutes', syncAutoMinutes);
     await p.setBool('syncMessagesOn', syncMessagesOn);
     await p.setBool('syncTracksOn', syncTracksOn);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void reset() {
@@ -530,5 +628,6 @@ class CloudSyncService extends ChangeNotifier {
     syncServerSig = '{}';
     _syncBusy = false;
     _syncNextAt = DateTime.fromMillisecondsSinceEpoch(0);
+    _rescheduleAutoTimer();
   }
 }

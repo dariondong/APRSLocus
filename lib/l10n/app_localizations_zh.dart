@@ -6896,6 +6896,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notifDisconnected => '未连接';
 
   @override
+  String notifIcomLanConnected(String name) {
+    return '$name 已连接';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name 未连接';
+  }
+
+  @override
   String notifOnline(String n) {
     return '$n 在线';
   }
@@ -18732,6 +18742,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get notifDisconnected => '未連線';
+
+  @override
+  String notifIcomLanConnected(String name) {
+    return '$name 已連線';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name 未連線';
+  }
 
   @override
   String notifOnline(String n) {

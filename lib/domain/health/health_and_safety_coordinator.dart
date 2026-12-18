@@ -860,6 +860,24 @@ class HealthAndSafetyCoordinator
 
   // ── PersistableSection ──
   @override
+  Set<String> get prefKeys => const {
+        'hrAlarmEnabled',
+        'hrAlarmHigh',
+        'hrAlarmLow',
+        'crashDetectEnabled',
+        'crashSensitivity',
+        'emergencyTel',
+        'stepsBaseline',
+        'stepsDayKey',
+        'stepsCarry',
+        'stepsToday',
+        'bleHrId',
+        'bleHrName',
+        'garminUrl',
+        'lowBatteryAsk',
+      };
+
+  @override
   Future<void> load(PreferencesDao prefs) async {
     hrAlarmEnabled = prefs.getBool('hrAlarmEnabled') ?? hrAlarmEnabled;
     hrAlarmHigh = prefs.getInt('hrAlarmHigh') ?? hrAlarmHigh;

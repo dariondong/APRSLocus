@@ -206,8 +206,10 @@ def main() -> int:
     need('lib/ui/widgets/notice_banner.dart', 'static const double stripHeight',
          '横幅高度不是常量 —— 让位量会随内容抖动')
     # 开关要落盘 + 进备份（换机后不该被静默打开）
-    need('lib/app/app_container.dart', "setBool('noticeBanner'", '公告开关没有落盘')
-    need('lib/app/app_container.dart', "getBool('noticeBanner')", '公告开关没有读回')
+    need('lib/data/repositories/notice_repository_impl.dart', "setBool('noticeBanner'",
+         '公告开关没有落盘')
+    need('lib/data/repositories/notice_repository_impl.dart', "getBool('noticeBanner')",
+         '公告开关没有读回')
     need('lib/model/backup.dart', "'noticeBanner'",
          '公告开关没进备份分组 —— 换机后会被静默打开（表现为「又开始联网拉公告」）')
 

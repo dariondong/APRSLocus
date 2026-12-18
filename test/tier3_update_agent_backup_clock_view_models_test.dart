@@ -28,6 +28,8 @@ import 'package:aprslocus/ui/scenes/settings/clock_mode_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+
+import 'support/fakes/fake_secure_key_value_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes/fake_gate_repository.dart';
@@ -563,7 +565,7 @@ void main() {
   test('BackupViewModel 读写分类计数、解析导入与云备份命令', () async {
     final repo = _FakeBackupRepository();
     final syncHost = _FakeCloudSyncHost();
-    final sync = CloudSyncService(host: syncHost);
+    final sync = CloudSyncService(host: syncHost, credentials: inMemoryCredentialStore());
     final vm = BackupViewModel(
       repo: repo,
       sync: sync,
@@ -616,7 +618,7 @@ void main() {
 
   testWidgets('BackupPage 接收 viewModel 渲染导出与导入区', (tester) async {
     final repo = _FakeBackupRepository();
-    final sync = CloudSyncService(host: _FakeCloudSyncHost());
+    final sync = CloudSyncService(host: _FakeCloudSyncHost(), credentials: inMemoryCredentialStore());
     final guide = FakeGuideRepository();
     final vm = BackupViewModel(
       repo: repo,

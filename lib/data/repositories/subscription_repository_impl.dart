@@ -8,9 +8,10 @@ import '../../domain/services/subscription_host.dart';
 import '../../model/packet.dart';
 import '../../model/subscriptions.dart';
 import '../contracts/key_value_store.dart';
+import '../contracts/persistable_section.dart';
 
 class SubscriptionRepositoryImpl extends ChangeNotifier
-    implements SubscriptionRepository {
+    implements SubscriptionRepository, PersistableSection {
   SubscriptionRepositoryImpl({required SubscriptionHost host}) : _host = host;
 
   final SubscriptionHost _host;
@@ -274,7 +275,10 @@ class SubscriptionRepositoryImpl extends ChangeNotifier
   }
 
   @override
-  void load(KeyValueStore p) {
+  Set<String> get prefKeys => const {'subsNotify', 'subscriptions'};
+
+  @override
+  Future<void> load(KeyValueStore p) async {
     subsNotify = p.getBool('subsNotify') ?? subsNotify;
     final subRaw = p.getString('subscriptions');
     if (subRaw != null && subRaw.isNotEmpty) {
@@ -295,6 +299,11 @@ class SubscriptionRepositoryImpl extends ChangeNotifier
     await w.setString(
         'subscriptions',
         _subJson ??= encodeSubscriptions(subscriptions, subHits));
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   @override

@@ -46,6 +46,7 @@ dependencies:
   # 不进 apk / ipa）。
   tray_manager: ^0.5.3
   window_manager: ^0.5.2
+  flutter_secure_storage: ^11.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

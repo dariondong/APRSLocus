@@ -2,8 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/notice_repository.dart';
+import '../contracts/persistable_section.dart';
+import '../sources/pref_write_cache.dart';
+import '../sources/preferences_dao.dart';
 
-class NoticeRepositoryImpl extends ChangeNotifier implements NoticeRepository {
+class NoticeRepositoryImpl extends ChangeNotifier
+    implements NoticeRepository, PersistableSection {
   NoticeRepositoryImpl({void Function(String message)? onLog}) : _onLog = onLog;
 
   final void Function(String message)? _onLog;
@@ -31,6 +35,24 @@ class NoticeRepositoryImpl extends ChangeNotifier implements NoticeRepository {
       _onLog?.call('公告已更新，横幅重新显示');
     }
     notifyListeners();
+  }
+
+  @override
+  Set<String> get prefKeys => const {'noticeBanner'};
+
+  @override
+  Future<void> load(PreferencesDao prefs) async {
+    loadBanner(prefs.getBool('noticeBanner') ?? _banner);
+  }
+
+  @override
+  Future<void> save(PrefWriteCache writer) async {
+    await writer.setBool('noticeBanner', _banner);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void loadBanner(bool v) {

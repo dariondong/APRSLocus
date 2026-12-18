@@ -3,6 +3,8 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+# 开始前直接清理上次残留的缓存/运行目录，腾出 F 盘空间。
+bash "$ROOT/tool/clean_caches.sh" || true
 OUT="$ROOT/.git/verify_local"
 mkdir -p "$OUT"
 TMP_BASE="$ROOT/.tmp"
@@ -13,6 +15,8 @@ cleanup() {
     sleep 0.3
     rm -rf "$RUN_TMP" 2>/dev/null || true
   }
+  # 验证结束后直接清掉构建/测试缓存，避免整轮验证留下大体积产物。
+  bash "$ROOT/tool/clean_caches.sh" || true
 }
 trap cleanup EXIT INT TERM
 TMP_WIN="$RUN_TMP"

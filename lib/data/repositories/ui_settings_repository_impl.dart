@@ -22,29 +22,14 @@ abstract interface class UiSettingsLegacyPort {
   bool get lowBatteryAsk;
   void setLowBatteryAsk(bool v);
 
-  bool get sensorAssist;
-  void setSensorAssist(bool v);
-
   int get autoStartMode;
   void setAutoStartMode(int v);
-
-  String get themeColor;
-  void setThemeColor(String hex);
 
   String get notifStyle;
   void setNotifStyle(String v);
   bool get notifLiveUpdates;
   String get notifLiveText;
   void setNotifLiveText(String v);
-
-  bool get mapLabelsAlways;
-  void setMapLabelsAlways(bool v);
-  int get mapRecentHours;
-  void setMapRecentHours(int v);
-  int get heatLevel;
-  void setHeatLevel(int v);
-  int get mapFollowMode;
-  void setMapFollowMode(int v);
 
   bool isGuideSeen(String id);
   void markGuideSeen(String id);
@@ -66,13 +51,17 @@ class UiSettingsRepositoryImpl
     VoidCallback? onUpdateNotification,
     void Function(String lang)? onLocaleChanged,
     void Function(bool bad)? onPerfModeChanged,
+    void Function(bool v)? onSensorAssistChanged,
+    void Function(String hex)? onThemeColorChanged,
   })  : _legacy = legacy,
         _onPersist = onPersist,
         _onChanged = onChanged,
         _onApplyTheme = onApplyTheme,
         _onUpdateNotification = onUpdateNotification,
         _onLocaleChanged = onLocaleChanged,
-        _onPerfModeChanged = onPerfModeChanged;
+        _onPerfModeChanged = onPerfModeChanged,
+        _onSensorAssistChanged = onSensorAssistChanged,
+        _onThemeColorChanged = onThemeColorChanged;
 
   final UiSettingsLegacyPort _legacy;
   final VoidCallback? _onPersist;
@@ -81,6 +70,8 @@ class UiSettingsRepositoryImpl
   final VoidCallback? _onUpdateNotification;
   final void Function(String lang)? _onLocaleChanged;
   final void Function(bool bad)? _onPerfModeChanged;
+  final void Function(bool v)? _onSensorAssistChanged;
+  final void Function(String hex)? _onThemeColorChanged;
 
   @override
   String locale = '';
@@ -135,6 +126,24 @@ class UiSettingsRepositoryImpl
 
   @override
   bool devMode = false;
+
+  @override
+  bool sensorAssist = true;
+
+  @override
+  String themeColor = '';
+
+  @override
+  int heatLevel = 1;
+
+  @override
+  bool mapLabelsAlways = false;
+
+  @override
+  int mapRecentHours = 6;
+
+  @override
+  int mapFollowMode = 0;
 
   final PerfGuard _perfGuard = PerfGuard();
   TimingsCallback? _timingsCallback;
@@ -402,21 +411,57 @@ class UiSettingsRepositoryImpl
   }
 
   @override
+  void setSensorAssist(bool v) {
+    if (sensorAssist == v) return;
+    sensorAssist = v;
+    _onSensorAssistChanged?.call(v);
+    _emitChanged();
+  }
+
+  @override
+  void setThemeColor(String hex) {
+    final v = hex.trim().replaceAll('#', '').toUpperCase();
+    themeColor = v;
+    _onThemeColorChanged?.call(v);
+    _emitChanged();
+  }
+
+  @override
+  void setHeatLevel(int v) {
+    heatLevel = v.clamp(0, 2);
+    _emitChanged();
+  }
+
+  @override
+  void setMapLabelsAlways(bool v) {
+    mapLabelsAlways = v;
+    _emitChanged();
+  }
+
+  @override
+  void setMapRecentHours(int v) {
+    final n = v < 0 ? 0 : (v > 72 ? 72 : v);
+    if (mapRecentHours == n) return;
+    mapRecentHours = n;
+    _emitChanged();
+  }
+
+  @override
+  void setMapFollowMode(int v) {
+    final n = v.clamp(0, 2);
+    if (mapFollowMode == n) return;
+    mapFollowMode = n;
+    _emitChanged();
+  }
+
+  @override
   bool get lowBatteryAsk => _legacy.lowBatteryAsk;
   @override
   void setLowBatteryAsk(bool v) => _legacy.setLowBatteryAsk(v);
   @override
-  bool get sensorAssist => _legacy.sensorAssist;
-  @override
-  void setSensorAssist(bool v) => _legacy.setSensorAssist(v);
-  @override
   int get autoStartMode => _legacy.autoStartMode;
   @override
   void setAutoStartMode(int v) => _legacy.setAutoStartMode(v);
-  @override
-  String get themeColor => _legacy.themeColor;
-  @override
-  void setThemeColor(String hex) => _legacy.setThemeColor(hex);
   @override
   String get notifStyle => _legacy.notifStyle;
   @override
@@ -428,25 +473,36 @@ class UiSettingsRepositoryImpl
   @override
   void setNotifLiveText(String v) => _legacy.setNotifLiveText(v);
   @override
-  bool get mapLabelsAlways => _legacy.mapLabelsAlways;
-  @override
-  void setMapLabelsAlways(bool v) => _legacy.setMapLabelsAlways(v);
-  @override
-  int get mapRecentHours => _legacy.mapRecentHours;
-  @override
-  void setMapRecentHours(int v) => _legacy.setMapRecentHours(v);
-  @override
-  int get heatLevel => _legacy.heatLevel;
-  @override
-  void setHeatLevel(int v) => _legacy.setHeatLevel(v);
-  @override
-  int get mapFollowMode => _legacy.mapFollowMode;
-  @override
-  void setMapFollowMode(int v) => _legacy.setMapFollowMode(v);
-  @override
   bool isGuideSeen(String id) => _legacy.isGuideSeen(id);
   @override
   void markGuideSeen(String id) => _legacy.markGuideSeen(id);
+
+  @override
+  Set<String> get prefKeys => const {
+        'closeToTray',
+        'coordDatum',
+        'coordFormat',
+        'mapCenterCoord',
+        'weatherEnabled',
+        'locale',
+        'uiScale',
+        'settingsLayout',
+        'uiMaterial',
+        'uiLayout',
+        'liteMode',
+        'lightMode',
+        'featuresOff',
+        'autoPerfMode',
+        'labLandscape',
+        'miniItems',
+        'miniStyle',
+        'sensorAssist',
+        'themeColor',
+        'heatLevel',
+        'mapLabelsAlways',
+        'mapRecentHours',
+        'mapFollowMode',
+      };
 
   @override
   Future<void> load(PreferencesDao prefs) async {
@@ -495,6 +551,13 @@ class UiSettingsRepositoryImpl
     }
     final miniSt = prefs.getString('miniStyle');
     if (miniSt != null && kMiniStyles.contains(miniSt)) miniStyle = miniSt;
+    sensorAssist = prefs.getBool('sensorAssist') ?? sensorAssist;
+    themeColor = prefs.getString('themeColor') ?? themeColor;
+    heatLevel = (prefs.getInt('heatLevel') ?? heatLevel).clamp(0, 2);
+    mapLabelsAlways = prefs.getBool('mapLabelsAlways') ?? mapLabelsAlways;
+    mapRecentHours = prefs.getInt('mapRecentHours') ?? mapRecentHours;
+    mapFollowMode =
+        (prefs.getInt('mapFollowMode') ?? mapFollowMode).clamp(0, 2);
     _onLocaleChanged?.call(locale);
   }
 
@@ -517,6 +580,12 @@ class UiSettingsRepositoryImpl
     await writer.setBool('labLandscape', labLandscape);
     await writer.setStringList('miniItems', miniItems);
     await writer.setString('miniStyle', miniStyle);
+    await writer.setBool('sensorAssist', sensorAssist);
+    await writer.setString('themeColor', themeColor);
+    await writer.setInt('heatLevel', heatLevel);
+    await writer.setBool('mapLabelsAlways', mapLabelsAlways);
+    await writer.setInt('mapRecentHours', mapRecentHours);
+    await writer.setInt('mapFollowMode', mapFollowMode);
   }
 
   @override
@@ -538,6 +607,12 @@ class UiSettingsRepositoryImpl
     labLandscape = false;
     miniItems = <String>['speed', 'beaconIn'];
     miniStyle = 'standard';
+    sensorAssist = true;
+    themeColor = '';
+    heatLevel = 1;
+    mapLabelsAlways = false;
+    mapRecentHours = 6;
+    mapFollowMode = 0;
     notifyListeners();
   }
 

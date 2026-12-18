@@ -32,6 +32,7 @@ import '../repositories/k10_repository.dart';
 import '../repositories/k10_tx_repository.dart';
 import '../repositories/k10_usage_repository.dart';
 import '../repositories/rf_relay_repository.dart';
+import '../services/clock.dart';
 import '../services/station_gate_port.dart';
 import 'igate_controller.dart';
 import 'kiss_codec.dart';
@@ -50,6 +51,7 @@ class RfRelayAndIgateCoordinator
         K10DeviceRepository,
         K10AprsSettingsRepository,
         StationGatePort,
+        TimerService,
         PersistableSection {
   static const int tncMaxMsgLen = 67;
   static const Duration _igatePositionTtl = Duration(minutes: 30);
@@ -65,6 +67,8 @@ class RfRelayAndIgateCoordinator
   static final RegExp _ackIdRe = RegExp(r'^[A-Za-z0-9]{1,5}$');
 
   RfRelayAndIgateCoordinator({
+    Clock? clock,
+    TimerFactory? timers,
     K10Link? k10,
     TncLink? tnc,
     AudioLink? audio,
@@ -142,7 +146,9 @@ class RfRelayAndIgateCoordinator
     Stream<PkwdwplFix>? inboundWaypoints,
     Stream<String>? sessionEndedSources,
     bool wireK10OnInit = true,
-  })  : k10 = k10 ?? K10Link(),
+  })  : _clock = clock ?? const SystemClock(),
+        _timers = timers ?? const SystemTimerFactory(),
+        k10 = k10 ?? K10Link(),
         _tnc = tnc ?? TncLink(),
         _audio = audio ?? AudioLink(),
         _myFullCall = myFullCall,
@@ -231,6 +237,8 @@ class RfRelayAndIgateCoordinator
     }
   }
 
+  final Clock _clock;
+  final TimerFactory _timers;
   @override
   final K10Link k10;
   final TncLink _tnc;
@@ -403,8 +411,10 @@ class RfRelayAndIgateCoordinator
   @override
   bool k10AutoFeed = true;
   DateTime? _lastK10FeedAt;
-  Timer? _k10ReconnectTimer;
-  Timer? _k10ReconnectWindow;
+  TimerHandle? _k10ReconnectTimer;
+  TimerHandle? _k10ReconnectWindow;
+  TimerHandle? _tickTimer;
+  bool _timersActive = false;
 
   // ── Host helpers ──────────────────────────────────────────────────────────
   AppLocalizations get _loc => _l10n?.call() ?? AppLocalizationsZh();
@@ -453,6 +463,17 @@ class RfRelayAndIgateCoordinator
       };
 
   // ── PersistableSection ────────────────────────────────────────────────────
+  @override
+  Set<String> get prefKeys => const {
+        'igateEnabled',
+        'igateTwoWay',
+        'igateAllowOwn',
+        'k10AutoFollow',
+        'k10Mode',
+        'k10AutoFeed',
+        'k10AutoIntervalSec',
+      };
+
   @override
   Future<void> load(PreferencesDao prefs) async {
     igateEnabled = prefs.getBool('igateEnabled') ?? igateEnabled;
@@ -851,7 +872,7 @@ class RfRelayAndIgateCoordinator
     }
     igateLastRfReject = '';
     igateGated++;
-    _onSetLastTx?.call(DateTime.now());
+    _onSetLastTx?.call(_clock.now());
     if (_packetsGatedLog++ % 10 == 1) {
       _log(LogLevel.info, '网关', '已转递 $igateGated 条 → APRS-IS');
     }
@@ -865,7 +886,7 @@ class RfRelayAndIgateCoordinator
     if (src == null) return;
     if (Igate.directInternet(line)) _internetHeard.heard(src);
     if (!RfRelay.position(line) || Igate.noRfGateMarker(line)) return;
-    final now = DateTime.now();
+    final now = _clock.now();
     _igatePositions.remove(src);
     _igatePositions[src] = (line: line, at: now);
     _igatePositions.removeWhere(
@@ -936,7 +957,7 @@ class RfRelayAndIgateCoordinator
     final src = RfRelay.source(normalized);
     if (src == null) return;
     if (rf && src != local) recordHeard(line, src, source);
-    final now = DateTime.now();
+    final now = _clock.now();
     if (rfFeedbackEnabled &&
         _rfBeaconAt != null &&
         now.difference(_rfBeaconAt!).inSeconds <= 120 &&
@@ -1039,7 +1060,7 @@ class RfRelayAndIgateCoordinator
           _call,
           'APRS',
           'message',
-          DateTime.now(),
+          _clock.now(),
           source: _curDataSourceMsg,
           info: '自动 ack → $src ($ackId)',
         ),
@@ -1174,7 +1195,7 @@ class RfRelayAndIgateCoordinator
     VoidCallback? onAccepted,
     Duration dedupe = const Duration(seconds: 60),
   }) {
-    final now = DateTime.now();
+    final now = _clock.now();
     if (!_rfSourceReady(source) || !enabled()) {
       _recordRfRelay('not-ready');
       return;
@@ -1241,7 +1262,7 @@ class RfRelayAndIgateCoordinator
           igateLastReject = '';
         }
         _onIncrementPacketsTx?.call();
-        final txAt = DateTime.now();
+        final txAt = _clock.now();
         _onSetLastTx?.call(txAt);
         _lastRfRelay[source] = txAt;
         rfRelayStatus = RfStatus.txAccepted;
@@ -1385,7 +1406,7 @@ class RfRelayAndIgateCoordinator
           ? () {
               final cached = _igatePositions[src];
               if (cached != null &&
-                  DateTime.now().difference(cached.at) < _igatePositionTtl &&
+                  _clock.now().difference(cached.at) < _igatePositionTtl &&
                   stillEligible()) {
                 _gatePacket(cached.line, source, associatedRecipient: target);
               }
@@ -1403,7 +1424,7 @@ class RfRelayAndIgateCoordinator
         fix.callsign,
         'WPL',
         'position',
-        DateTime.now(),
+        _clock.now(),
         source: DeviceSources.pkwdwpl,
         info: '${fix.latitude.toStringAsFixed(4)}, '
             '${fix.longitude.toStringAsFixed(4)}'
@@ -1789,7 +1810,7 @@ class RfRelayAndIgateCoordinator
     if (!canK10Transmit) return;
     final snapshot = k10.aprsSettings.lastSnapshot;
     if (snapshot == null) return;
-    final now = DateTime.now();
+    final now = _clock.now();
     final last = _lastK10FeedAt;
     if (last != null && now.difference(last).inSeconds < 30) return;
     final lat = myLat;
@@ -1832,7 +1853,7 @@ class RfRelayAndIgateCoordinator
   @override
   void noteK10Tx(String tnc2, {String kind = 'position', String? info}) {
     if (_disposed) return;
-    final now = DateTime.now();
+    final now = _clock.now();
     _lastRfRelay[DeviceSources.k10] = now;
     noteRfTx(tnc2);
     _onSetLastTx?.call(now);
@@ -1854,7 +1875,7 @@ class RfRelayAndIgateCoordinator
 
   void noteRfTx(String line) {
     if (!rfFeedbackEnabled) return;
-    final now = DateTime.now();
+    final now = _clock.now();
     if (RfRelay.position(line)) {
       _rfBeaconKey = RfRelay.key(line);
       _rfBeaconAt = now;
@@ -1879,12 +1900,12 @@ class RfRelayAndIgateCoordinator
     return !cps.scheduledTxBusy &&
         !cps.busy &&
         (last == null ||
-            DateTime.now().difference(last).inSeconds >=
+            _clock.now().difference(last).inSeconds >=
                 _rfGapSeconds(DeviceSources.k10, cps.lastSnapshot));
   }
 
   void tickK10Beacon() {
-    final now = DateTime.now();
+    final now = _clock.now();
     if (_rfBeaconKey != null &&
         _rfBeaconAt != null &&
         now.difference(_rfBeaconAt!).inSeconds > 120) {
@@ -1909,7 +1930,7 @@ class RfRelayAndIgateCoordinator
     }
     unawaited(
       k10.tickAutoBeacon(
-        DateTime.now(),
+        _clock.now(),
         intervalSeconds: k10AutoIntervalSec,
         allowed: () => k10On && canK10Transmit && !k10ScheduledByApp,
         positionReady: _k10PositionReadyNow,
@@ -2019,7 +2040,7 @@ class RfRelayAndIgateCoordinator
   void startK10Reconnect() {
     if (!canRetryK10 || _k10ReconnectWindow != null) return;
     final device = k10.device;
-    final window = Timer(const Duration(minutes: 2), stopK10Reconnect);
+    final window = _timers.once(const Duration(minutes: 2), stopK10Reconnect);
     _k10ReconnectWindow = window;
 
     bool eligible() =>
@@ -2031,11 +2052,10 @@ class RfRelayAndIgateCoordinator
       if (!identical(_k10ReconnectWindow, window)) return;
       if (!eligible()) {
         stopK10Reconnect();
-    k10.removeListener(_notify);
         return;
       }
       final seconds = [8, 16, 32][attempt.clamp(0, 2)];
-      _k10ReconnectTimer = Timer(Duration(seconds: seconds), () async {
+      _k10ReconnectTimer = _timers.once(Duration(seconds: seconds), () async {
         if (eligible() &&
             !(_isConnectingAll?.call() ?? false) &&
             !k10.connecting) {
@@ -2167,10 +2187,52 @@ class RfRelayAndIgateCoordinator
       ? k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.path) ?? ''
       : (src == DeviceSources.audio ? _audio.config.path : _tnc.config.path);
 
+  void _tickTimerFire() {
+    if (_disposed) return;
+    tickK10Beacon();
+  }
+
+  void _armTickTimer() {
+    _tickTimer?.cancel();
+    _tickTimer = _timers.periodic(
+      const Duration(seconds: 1),
+      _tickTimerFire,
+    );
+  }
+
+  @override
+  void startTimers() {
+    if (_disposed || _timersActive) return;
+    _timersActive = true;
+    _armTickTimer();
+  }
+
+  @override
+  void pauseTimers() {
+    _timersActive = false;
+    _tickTimer?.cancel();
+    _tickTimer = null;
+  }
+
+  @override
+  void resumeTimers() {
+    if (_disposed || _timersActive) return;
+    _timersActive = true;
+    _armTickTimer();
+  }
+
+  @override
+  void disposeTimers() {
+    _timersActive = false;
+    _tickTimer?.cancel();
+    _tickTimer = null;
+  }
+
   @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    disposeTimers();
     stopK10Reconnect();
     k10.removeListener(_notify);
     unawaited(_rawFramesSub?.cancel());

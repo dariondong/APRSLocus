@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/contracts/persistable_section.dart';
 import '../../data/devices/audio_link.dart';
-import '../../data/platform/live_activity.dart';
 import '../../data/platform/location_service.dart';
 import '../../data/sources/pref_write_cache.dart';
 import '../../data/sources/preferences_dao.dart';
@@ -12,13 +11,19 @@ import '../../l10n/app_localizations.dart';
 import '../../model/station.dart';
 import '../beacon/beacon_phase.dart';
 import '../repositories/widget_sync_repository.dart';
+import '../services/clock.dart';
+import '../services/notification_sink.dart';
+import 'notification_snapshot.dart';
+import 'notification_text_builder.dart';
 
 /// 前台通知、Live Updates / LiveActivity 与桌面小组件同步协调器。
 class ForegroundNotificationCoordinator
     with ChangeNotifier
-    implements WidgetSyncRepository, PersistableSection {
+    implements WidgetSyncRepository, PersistableSection, TimerService {
   factory ForegroundNotificationCoordinator({
     required LocService Function() loc,
+    required NotificationSink sink,
+    DateTime Function()? now,
     required bool Function() isDisposed,
     required Future<void> Function() ensureLocationRunning,
     required Future<void> Function({bool force}) refreshStrongNotice,
@@ -68,6 +73,7 @@ class ForegroundNotificationCoordinator
     required String? Function() crashAlarm,
     required VoidCallback onPersist,
     required VoidCallback onChanged,
+    TimerFactory? timers,
   }) =>
       ForegroundNotificationCoordinator._(
         loc,
@@ -120,6 +126,9 @@ class ForegroundNotificationCoordinator
         crashAlarm,
         onPersist,
         onChanged,
+        sink,
+        now,
+        timers ?? const SystemTimerFactory(),
       );
 
   ForegroundNotificationCoordinator._(
@@ -173,7 +182,10 @@ class ForegroundNotificationCoordinator
     this._crashAlarm,
     this._onPersist,
     this._onChanged,
-  );
+    this._sink,
+    DateTime Function()? now,
+    this._timers,
+  ) : _now = now ?? DateTime.now;
 
   final LocService Function() _loc;
   final bool Function() _isDisposed;
@@ -225,6 +237,14 @@ class ForegroundNotificationCoordinator
   final String? Function() _crashAlarm;
   final VoidCallback _onPersist;
   final VoidCallback _onChanged;
+  final NotificationSink _sink;
+  final DateTime Function() _now;
+  final TimerFactory _timers;
+  TimerHandle? _renderTimer;
+  TimerHandle? _countdownTimer;
+  TimerHandle? _pollTimer;
+  DateTime? _lastRenderAt;
+  bool _timersActive = false;
 
   static const _notifLiveTexts = <String>[
     'default',
@@ -244,9 +264,136 @@ class ForegroundNotificationCoordinator
   String notifExtra = '';
   String notifStyle = 'plain';
   String notifLiveText = 'default';
-  int _notifPollTick = 0;
 
   bool get notifLiveUpdates => notifStyle == 'live';
+
+  bool get _beaconCounting {
+    final phase = _beaconPhase();
+    return phase == BeaconPhase.counting ||
+        phase == BeaconPhase.coarseForced;
+  }
+
+  bool get _wantBeaconCountdown =>
+      notifLiveUpdates &&
+      notifLiveText == 'beacon' &&
+      _beaconCounting &&
+      _beaconSecondsLeft() > 0;
+
+  bool get _wantLivePoll =>
+      notifLiveUpdates &&
+      notifLiveText != 'default' &&
+      notifLiveText != 'beacon';
+
+  void _cancelRenderTimer() {
+    _renderTimer?.cancel();
+    _renderTimer = null;
+  }
+
+  void _cancelSamplers() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  void _syncSamplers() {
+    if (!_timersActive || _isDisposed()) {
+      _cancelSamplers();
+      return;
+    }
+    if (_wantBeaconCountdown) {
+      _countdownTimer ??= _timers.periodic(const Duration(seconds: 1), () {
+        if (!_timersActive || _isDisposed()) return;
+        if (_wantBeaconCountdown) {
+          render();
+        } else {
+          _syncSamplers();
+        }
+      });
+    } else if (_countdownTimer != null) {
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+    }
+    if (_wantLivePoll) {
+      _pollTimer ??= _timers.periodic(const Duration(seconds: 5), () {
+        if (!_timersActive || _isDisposed()) return;
+        if (!_wantLivePoll) {
+          _syncSamplers();
+          return;
+        }
+        if (notifLiveText == 'batt') {
+          unawaited(_refreshBattery().then((_) {
+            if (!_isDisposed() && _timersActive) render();
+          }));
+        } else {
+          render();
+        }
+      });
+    } else if (_pollTimer != null) {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+    }
+  }
+
+  void requestRender() {
+    if (_isDisposed()) return;
+    if (!_timersActive) {
+      _lastRenderAt = _now();
+      render();
+      return;
+    }
+    final now = _now();
+    final last = _lastRenderAt;
+    if (last == null ||
+        now.difference(last) >= const Duration(milliseconds: 100)) {
+      _cancelRenderTimer();
+      _lastRenderAt = now;
+      render();
+      return;
+    }
+    _renderTimer ??= _timers.once(const Duration(milliseconds: 100), () {
+      _renderTimer = null;
+      if (!_timersActive || _isDisposed()) return;
+      _lastRenderAt = _now();
+      render();
+    });
+  }
+
+  @override
+  void startTimers() {
+    if (_isDisposed()) return;
+    _timersActive = true;
+    _syncSamplers();
+    requestRender();
+  }
+
+  @override
+  void pauseTimers() {
+    _timersActive = false;
+    _cancelRenderTimer();
+    _cancelSamplers();
+  }
+
+  @override
+  void resumeTimers() {
+    if (_isDisposed()) return;
+    _timersActive = true;
+    _syncSamplers();
+    requestRender();
+  }
+
+  @override
+  void disposeTimers() {
+    _timersActive = false;
+    _cancelRenderTimer();
+    _cancelSamplers();
+  }
+
+  @override
+  void dispose() {
+    disposeTimers();
+    super.dispose();
+  }
 
   void _notifyAll() {
     notifyListeners();
@@ -267,7 +414,7 @@ class ForegroundNotificationCoordinator
   void setNotifExtra(String v) {
     if (notifExtra == v) return;
     notifExtra = v;
-    updateNotification();
+    requestRender();
   }
 
   void setNotifStyle(String v) {
@@ -276,7 +423,7 @@ class ForegroundNotificationCoordinator
     notifStyle = v;
     _onPersist();
     _loc().setLiveUpdates(notifLiveUpdates);
-    updateNotification();
+    requestRender();
     _notifyAll();
   }
 
@@ -285,165 +432,100 @@ class ForegroundNotificationCoordinator
     if (notifLiveText == v) return;
     notifLiveText = v;
     _onPersist();
-    updateNotification();
+    requestRender();
     _notifyAll();
   }
 
-  void tickNotification() {
-    final phase = _beaconPhase();
-    final secLeft = _beaconSecondsLeft();
-    if (notifLiveUpdates &&
-        notifLiveText == 'beacon' &&
-        (phase == BeaconPhase.counting || phase == BeaconPhase.coarseForced) &&
-        secLeft > 0 &&
-        secLeft % 5 == 0) {
-      updateNotification();
+  void render() {
+    final now = _now();
+    final l = _l10n();
+    final snap = _snapshot();
+    final text = NotificationTextBuilder.summary(snap, l);
+    final live = NotificationTextBuilder.live(snap, l, now);
+    _sink.update(
+      text,
+      live: snap.liveUpdates,
+      short: live.short,
+      countdown: live.countdown,
+    );
+    if (snap.liveUpdates) {
+      _sink.updateLiveActivity(
+        call: snap.myFullCall,
+        line: text,
+        short: live.short,
+        endsAt: snap.beaconCounting
+            ? now.add(Duration(seconds: snap.beaconSecondsLeft))
+            : null,
+      );
+    } else {
+      _sink.endLiveActivity();
     }
-    if (++_notifPollTick >= 5) {
-      _notifPollTick = 0;
-      if (notifLiveUpdates &&
-          notifLiveText != 'default' &&
-          notifLiveText != 'beacon') {
-        if (notifLiveText == 'batt') {
-          unawaited(_refreshBattery().then((_) {
-            if (!_isDisposed()) updateNotification();
-          }));
-        } else {
-          updateNotification();
-        }
-      }
-    }
+    _syncSamplers();
   }
 
-  void updateNotification() {
-    final l = _l10n();
-    final parts = <String>[];
-    final hr = _hrAlarm();
-    if (hr != null) parts.add('⚠ ${l.hrAlarmNotif('$hr')}');
-    if (_crashAlarm() != null) parts.add('⚠ ${l.crashNotif}');
-    if (notifExtra.isNotEmpty) parts.add(notifExtra);
+  NotificationSnapshot _snapshot() {
+    final hasFix = _myHasFix();
     final usingTnc = _usingTnc();
     final usingAudio = _usingAudio();
     final isIcomLanTx = _isIcomLanTx();
-    final aud = _audio();
-    final radioName = aud.config.icomLan.model.id;
-    final ro = _readOnlyMode();
-    if (_connected()) {
-      parts.add(usingTnc
-          ? l.notifTncConnected
-          : (usingAudio
-              ? (isIcomLanTx ? '$radioName 已连接' : l.notifAudioConnected)
-              : l.notifConnected));
-    } else if (_connecting()) {
-      parts.add(l.notifConnecting);
-    } else if (ro) {
-      parts.add(l.pkwdwplReadOnly);
-    } else {
-      parts.add(usingTnc
-          ? l.notifTncDisconnected
-          : (usingAudio
-              ? (isIcomLanTx ? '$radioName 未连接' : l.notifAudioDisconnected)
-              : l.notifDisconnected));
-    }
-    if (myHasFix) {
-      parts.add('GPS·$myGrid');
-    }
-    if (usingTnc) {
-      parts.add('RF·${_tncRxFrames()}/${_tncTxFrames()}');
-    } else if (usingAudio) {
-      parts.add(
-          '${isIcomLanTx ? radioName : "AFSK"}·${aud.rxFrames}/${aud.txFrames}');
-    }
-    final aprsOn = _aprsIsOn();
-    if (aprsOn) {
-      parts.add(l.notifOnline('${_online()}'));
-      parts.add(l.notifRx('$packetsRx'));
-    }
-    if (_pkwdwplOn()) {
-      parts.add('PKWDWPL·${_pkwdwplRxFrames()}');
-    }
-    if (_beaconEnabled() && !ro && _rfBeaconEnabled()) {
-      parts.add(l.notifBeacon(nextBeaconIn));
-    }
-    var short = '';
-    var countdown = 0;
-    final phase = _beaconPhase();
-    final secLeft = _beaconSecondsLeft();
-    final counting =
-        phase == BeaconPhase.counting || phase == BeaconPhase.coarseForced;
-    switch (notifLiveText) {
-      case 'counts':
-        short = usingTnc
-            ? '${_tncRxFrames()}/${_tncTxFrames()}'
-            : (usingAudio
-                ? '${aud.rxFrames}/${aud.txFrames}'
-                : (aprsOn ? '$packetsRx/$packetsTx' : ''));
-        break;
-      case 'msgs':
-        short = '✉${_unreadMessages()}';
-        break;
-      case 'near':
-        short = (myHasFix && myLat != null && myLng != null)
-            ? l.notifLiveNearShort(
-                '${_nearbyStationCount(_filterRadius().toDouble())}')
-            : l.notifLiveNearShort('--');
-        break;
-      case 'speed':
-        final sp = _mySpeed();
-        short = sp == null ? '--km/h' : '${sp.round()}km/h';
-        break;
-      case 'alt':
-        final al = _myAlt();
-        short = al == null ? '--m' : '${al.round()}m';
-        break;
-      case 'hr':
-        final bp = _myHr();
-        final hat = _myHrAt();
-        final hrFresh = bp != null &&
-            bp > 0 &&
-            hat != null &&
-            DateTime.now().difference(hat).inMinutes < 5;
-        short = hrFresh ? '❤$bp' : '❤--';
-        break;
-      case 'batt':
-        final b = _battery();
-        short = b >= 0 ? '$b%' : '--';
-        break;
-      case 'trip':
-        short = '${_tripMileageKm().toStringAsFixed(1)}km';
-        break;
-      case 'grid':
-        short = myHasFix ? myGrid : '--';
-        break;
-      case 'course':
-        final c = _myCourse();
-        short = c == null ? '--°' : '${c.round()}°';
-        break;
-      case 'beacon':
-        if (counting) {
-          countdown = secLeft;
-          short = '${secLeft}s';
-        } else if (phase == BeaconPhase.imminent) {
-          short = l.beaconSoon;
-        }
-        break;
-      default:
-        break;
-    }
-    _loc().updateNotification(parts.join(' · '),
-        live: notifLiveUpdates, short: short, countdown: countdown);
-    if (notifLiveUpdates) {
-      unawaited(LiveActivity.update(
-        call: myFullCall,
-        line: parts.join(' · '),
-        short: short,
-        endsAt: counting
-            ? DateTime.now().add(Duration(seconds: secLeft))
-            : null,
-      ));
-    } else {
-      unawaited(LiveActivity.end());
-    }
+    final audioLink = _audio();
+    final radioName = audioLink.config.icomLan.model.id;
+    final isConnected = _connected();
+    final isConnecting = _connecting();
+    final readOnly = _readOnlyMode();
+    final linkKind = usingTnc
+        ? NotificationLinkKind.tnc
+        : (usingAudio
+            ? (isIcomLanTx
+                ? NotificationLinkKind.icomLan
+                : NotificationLinkKind.audio)
+            : NotificationLinkKind.aprsIs);
+    final linkState = isConnected
+        ? NotificationLinkState.connected
+        : (isConnecting
+            ? NotificationLinkState.connecting
+            : (readOnly
+                ? NotificationLinkState.readOnly
+                : NotificationLinkState.disconnected));
+    return NotificationSnapshot(
+      hrAlarmBpm: _hrAlarm(),
+      crashAlarm: _crashAlarm() != null,
+      extra: notifExtra,
+      linkKind: linkKind,
+      linkState: linkState,
+      radioName: radioName,
+      readOnlyMode: readOnly,
+      aprsIsOn: _aprsIsOn(),
+      pkwdwplOn: _pkwdwplOn(),
+      online: _online(),
+      packetsRx: _packetsRx(),
+      packetsTx: _packetsTx(),
+      tncRxFrames: _tncRxFrames(),
+      tncTxFrames: _tncTxFrames(),
+      audioRxFrames: audioLink.rxFrames,
+      audioTxFrames: audioLink.txFrames,
+      pkwdwplRxFrames: _pkwdwplRxFrames(),
+      unreadMessages: _unreadMessages(),
+      beaconEnabled: _beaconEnabled(),
+      rfBeaconEnabled: _rfBeaconEnabled(),
+      beaconPhase: _beaconPhase(),
+      beaconSecondsLeft: _beaconSecondsLeft(),
+      liveUpdates: notifLiveUpdates,
+      liveText: NotificationLiveText.fromWire(notifLiveText),
+      hasFix: hasFix,
+      grid: _myGrid(),
+      nearbyCount: hasFix && _myLat() != null && _myLng() != null
+          ? _nearbyStationCount(_filterRadius().toDouble())
+          : null,
+      speedKmh: _mySpeed(),
+      altM: _myAlt(),
+      courseDeg: _myCourse(),
+      hr: _myHr(),
+      hrAt: _myHrAt(),
+      battery: _battery(),
+      tripMileageKm: _tripMileageKm(),
+      myFullCall: _myFullCall(),
+    );
   }
 
   @override
@@ -493,12 +575,16 @@ class ForegroundNotificationCoordinator
   int get packetsTx => _packetsTx();
 
   @override
+  Set<String> get prefKeys => const {'notifStyle', 'notifLiveText'};
+
+  @override
   Future<void> load(PreferencesDao p) async {
     notifStyle = p.getString('notifStyle') == 'live' ? 'live' : 'plain';
     final liveText = p.getString('notifLiveText');
     notifLiveText =
         _notifLiveTexts.contains(liveText) ? liveText! : 'default';
     _loc().setLiveUpdates(notifLiveUpdates);
+    _syncSamplers();
   }
 
   @override
@@ -512,6 +598,6 @@ class ForegroundNotificationCoordinator
     notifStyle = 'plain';
     notifLiveText = 'default';
     notifExtra = '';
-    _notifPollTick = 0;
+    _syncSamplers();
   }
 }

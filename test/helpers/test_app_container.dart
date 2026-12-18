@@ -2,10 +2,12 @@ import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/data/contracts/key_value_store.dart';
 import 'package:aprslocus/data/contracts/packet_repository.dart';
 import 'package:aprslocus/data/repositories/satellite_settings_repository.dart';
+import 'package:aprslocus/data/sources/credential_store.dart';
 import 'package:aprslocus/data/sources/preferences_dao.dart';
 import 'package:aprslocus/model/packet.dart';
 
 import '../support/fakes/fake_key_value_store.dart';
+import '../support/fakes/fake_secure_key_value_store.dart';
 
 class InMemoryPacketRepository implements PacketRepository {
   final List<Packet> _items = <Packet>[];
@@ -59,6 +61,7 @@ class InMemoryPacketRepository implements PacketRepository {
 class TestAppContainer {
   TestAppContainer._({
     required this.store,
+    required this.secureStore,
     required this.preferencesDao,
     required this.packetRepository,
     required this.satelliteSettings,
@@ -67,21 +70,25 @@ class TestAppContainer {
 
   factory TestAppContainer({
     KeyValueStore? store,
+    FakeSecureKeyValueStore? secureStore,
     PacketRepository? packetRepository,
     bool skipTimers = true,
   }) {
     final kv = store ?? FakeKeyValueStore();
     final prefs = PreferencesDao(kv);
+    final secure = secureStore ?? FakeSecureKeyValueStore();
     final packets = packetRepository ?? InMemoryPacketRepository();
     final satSettings = SatelliteSettingsRepository(prefs);
     final container = AppContainer(
       packetRepository: packets,
       preferencesDao: prefs,
+      secureKeyValueStore: secure,
       satelliteSettings: satSettings,
       skipTimers: skipTimers,
     );
     return TestAppContainer._(
       store: kv,
+      secureStore: secure,
       preferencesDao: prefs,
       packetRepository: packets,
       satelliteSettings: satSettings,
@@ -90,10 +97,13 @@ class TestAppContainer {
   }
 
   final KeyValueStore store;
+  final FakeSecureKeyValueStore secureStore;
   final PreferencesDao preferencesDao;
   final PacketRepository packetRepository;
   final SatelliteSettingsRepository satelliteSettings;
   final AppContainer container;
+
+  CredentialStore get credentialStore => container.credentialStore;
 
   void dispose() {
     container.dispose();

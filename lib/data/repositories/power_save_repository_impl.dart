@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/power_save_repository.dart';
+import '../contracts/persistable_section.dart';
+import '../sources/pref_write_cache.dart';
+import '../sources/preferences_dao.dart';
 
 class PowerSaveRepositoryImpl extends ChangeNotifier
-    implements PowerSaveRepository {
+    implements PowerSaveRepository, PersistableSection {
   PowerSaveRepositoryImpl({
     required void Function() onPersist,
     required void Function(bool value) onPowerSaveChanged,
@@ -35,6 +38,28 @@ class PowerSaveRepositoryImpl extends ChangeNotifier
     _onPowerSaveChanged(v);
     _onPersist();
     notifyListeners();
+  }
+
+  @override
+  Set<String> get prefKeys => const {'powerSave', 'powerSaveNotice'};
+
+  @override
+  Future<void> load(PreferencesDao prefs) async {
+    loadPowerSave(prefs.getBool('powerSave') ?? _powerSave);
+    loadPowerSaveNotice(
+      prefs.getBool('powerSaveNotice') ?? _powerSaveNotice,
+    );
+  }
+
+  @override
+  Future<void> save(PrefWriteCache writer) async {
+    await writer.setBool('powerSave', _powerSave);
+    await writer.setBool('powerSaveNotice', _powerSaveNotice);
+  }
+
+  @override
+  Future<void> resetToDefaults() async {
+    reset();
   }
 
   void loadPowerSave(bool v) {

@@ -23,6 +23,7 @@ import '../../utils/turn_dot.dart';
 import '../device/device_sources.dart';
 import '../radio/tnc/conn_phase.dart';
 import '../repositories/beacon_repository.dart';
+import '../services/clock.dart';
 import '../repositories/location_picker_repository.dart';
 import '../repositories/on_air_repository.dart';
 import '../repositories/track_group_repository.dart';
@@ -38,7 +39,8 @@ class BeaconCoordinator
         OnAirRepository,
         TrackGroupRepository,
         LocationPickerRepository,
-        PersistableSection {
+        PersistableSection,
+        TimerService {
   factory BeaconCoordinator({
     required PreferencesDao prefs,
     required bool Function() isDisposed,
@@ -104,6 +106,8 @@ class BeaconCoordinator
     required VoidCallback onPersist,
     required VoidCallback onChanged,
     required VoidCallback onUpdateNotification,
+    Clock? clock,
+    TimerFactory? timers,
   }) =>
       BeaconCoordinator._(
         prefs,
@@ -170,6 +174,8 @@ class BeaconCoordinator
         onPersist,
         onChanged,
         onUpdateNotification,
+        clock ?? const SystemClock(),
+        timers ?? const SystemTimerFactory(),
       );
 
   BeaconCoordinator._(
@@ -237,7 +243,11 @@ class BeaconCoordinator
     this._onPersist,
     this._onChanged,
     this._onUpdateNotification,
-  );
+    this._clock,
+    this._timers,
+  ) {
+    _lastBeacon = _clock.now();
+  }
 
   final PreferencesDao _prefs;
   final bool Function() _isDisposed;
@@ -303,9 +313,88 @@ class BeaconCoordinator
   final VoidCallback _onPersist;
   final VoidCallback _onChanged;
   final VoidCallback _onUpdateNotification;
+  final Clock _clock;
+  final TimerFactory _timers;
+  TimerHandle? _autoBeaconTimer;
+  bool _timersActive = false;
+
+  bool _beaconEnabled = true;
 
   @override
-  bool beaconEnabled = true;
+  bool get beaconEnabled => _beaconEnabled;
+
+  set beaconEnabled(bool v) {
+    if (_beaconEnabled == v) return;
+    _beaconEnabled = v;
+    _rescheduleAutoBeaconTimer();
+  }
+
+  void _cancelAutoBeaconTimer() {
+    _autoBeaconTimer?.cancel();
+    _autoBeaconTimer = null;
+  }
+
+  DateTime? _nextAutoBeaconDeadline() {
+    if (!canAutoBeacon || !myPositionReportable) return null;
+    var deadline = _lastBeacon.add(Duration(seconds: beaconIntervalNow));
+    final minTurn = beaconMinTurnNow;
+    if (minTurn > 0 &&
+        beaconTurnDeg >= minTurn &&
+        (_mySpeed() ?? 0) >= _kTurnMinSpeedKmh) {
+      final turnAt = _lastBeacon
+          .add(Duration(milliseconds: (_kTurnMinGapSec * 1000).round()));
+      if (turnAt.isBefore(deadline)) deadline = turnAt;
+    }
+    return deadline;
+  }
+
+  void _rescheduleAutoBeaconTimer() {
+    _cancelAutoBeaconTimer();
+    if (!_timersActive) return;
+    final deadline = _nextAutoBeaconDeadline();
+    if (deadline == null) return;
+    var delay = deadline.difference(_clock.now());
+    if (delay < const Duration(seconds: 1)) {
+      delay = const Duration(seconds: 1);
+    }
+    _autoBeaconTimer = _timers.once(delay, _onAutoBeaconTimer);
+  }
+
+  void _onAutoBeaconTimer() {
+    _autoBeaconTimer = null;
+    if (!_timersActive || _isDisposed()) return;
+    tickAutoBeacon();
+  }
+
+  @override
+  void startTimers() {
+    _timersActive = true;
+    _rescheduleAutoBeaconTimer();
+  }
+
+  @override
+  void pauseTimers() {
+    _timersActive = false;
+    _cancelAutoBeaconTimer();
+  }
+
+  @override
+  void resumeTimers() {
+    _timersActive = true;
+    _rescheduleAutoBeaconTimer();
+  }
+
+  @override
+  void disposeTimers() {
+    _timersActive = false;
+    _cancelAutoBeaconTimer();
+  }
+
+  @override
+  void dispose() {
+    disposeTimers();
+    super.dispose();
+  }
 
   @override
   int beaconInterval = 60;
@@ -313,7 +402,7 @@ class BeaconCoordinator
   @override
   int beaconNetInterval = 300;
 
-  DateTime _lastBeacon = DateTime.now();
+  late DateTime _lastBeacon;
   double? _lastBeaconLat;
   double? _lastBeaconLng;
 
@@ -326,8 +415,16 @@ class BeaconCoordinator
 
   void Function()? onAskBeaconAuto;
 
+  bool _beaconArmed = false;
+
   @override
-  bool beaconArmed = false;
+  bool get beaconArmed => _beaconArmed;
+
+  set beaconArmed(bool v) {
+    if (_beaconArmed == v) return;
+    _beaconArmed = v;
+    _rescheduleAutoBeaconTimer();
+  }
 
   int autoStartMode = 0;
 
@@ -404,6 +501,7 @@ class BeaconCoordinator
   int onAirMaxKm = 0;
 
   void _notifyAll() {
+    _rescheduleAutoBeaconTimer();
     notifyListeners();
     _onChanged();
   }
@@ -670,7 +768,7 @@ class BeaconCoordinator
   double get beaconTurnDeg => _turnDot.deviationDeg;
 
   int get beaconSecsSinceLast {
-    final s = DateTime.now().difference(_lastBeacon).inSeconds;
+    final s = _clock.now().difference(_lastBeacon).inSeconds;
     return s > 0 ? s : 0;
   }
 
@@ -885,7 +983,7 @@ class BeaconCoordinator
   @override
   int get beaconSecondsLeft {
     final remain =
-        beaconIntervalNow - DateTime.now().difference(_lastBeacon).inSeconds;
+        beaconIntervalNow - _clock.now().difference(_lastBeacon).inSeconds;
     return remain > 0 ? remain : 0;
   }
 
@@ -1058,19 +1156,20 @@ class BeaconCoordinator
 
   int? boxUploadInSec() {
     if (!canAutoBeacon) return -1;
-    final since = DateTime.now().difference(_lastBeacon).inSeconds;
+    final since = _clock.now().difference(_lastBeacon).inSeconds;
     final left = beaconIntervalNow - since;
     return left < 0 ? 0 : left;
   }
 
   void onLocationCourse(double course) {
-    _turnDot.onCourse(course, DateTime.now());
+    _turnDot.onCourse(course, _clock.now());
+    _rescheduleAutoBeaconTimer();
   }
 
   void tickAutoBeacon() {
     if (canAutoBeacon && myPositionReportable) {
       final sinceSec =
-          DateTime.now().difference(_lastBeacon).inSeconds.toDouble();
+          _clock.now().difference(_lastBeacon).inSeconds.toDouble();
       final dueByTime = sinceSec >= beaconIntervalNow;
       final minDistM = beaconMinDistNow;
       final dueByDist = minDistM > 0 && beaconDistMovedM >= minDistM;
@@ -1082,6 +1181,7 @@ class BeaconCoordinator
           beaconTurnDeg >= minTurn;
       if (dueByTime || dueByDist || dueByTurn) _sendBeaconNow();
     }
+    _rescheduleAutoBeaconTimer();
   }
 
   @override
@@ -1100,6 +1200,7 @@ class BeaconCoordinator
     }
     final lat = myLat!;
     final lng = myLng!;
+    final now = _clock.now();
     final raw = AprsFmt.position(
       myFullCall,
       lat,
@@ -1111,7 +1212,7 @@ class BeaconCoordinator
     );
     if (_usingK10()) {
       if (_sendVia(DeviceSources.k10, raw) == null) {
-        _lastBeacon = DateTime.now();
+        _lastBeacon = now;
         _lastBeaconLat = lat;
         _lastBeaconLng = lng;
         _turnDot.markSent();
@@ -1125,7 +1226,7 @@ class BeaconCoordinator
         myFullCall,
         'APRS',
         'position',
-        DateTime.now(),
+        now,
         source: _dataSource(),
         info: '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)} · 手动上报',
       ),
@@ -1134,7 +1235,7 @@ class BeaconCoordinator
       _sendRaw(raw);
       _markLastTxNow();
       _onK10FollowBeacon();
-      final mark = TrackPt(lat, lng, DateTime.now());
+      final mark = TrackPt(lat, lng, now);
       final prev = beaconMarks.isEmpty ? null : beaconMarks.last;
       if (prev == null ||
           haversine(prev.lat, prev.lng, lat, lng) * 1000 >= 5) {
@@ -1157,7 +1258,7 @@ class BeaconCoordinator
       _setConnStatus(ConnPhase.demoBeacon);
     }
     beaconsSent++;
-    _lastBeacon = DateTime.now();
+    _lastBeacon = now;
     _lastBeaconLat = lat;
     _lastBeaconLng = lng;
     _turnDot.markSent();
@@ -1186,7 +1287,7 @@ class BeaconCoordinator
   }
 
   void _saveMileageThrottled() {
-    final now = DateTime.now();
+    final now = _clock.now();
     if (now.difference(_lastMileageSave).inSeconds < 20) return;
     _lastMileageSave = now;
     unawaited(_persistTotalMileage());
@@ -1288,6 +1389,42 @@ class BeaconCoordinator
     if (sat != null) parts.add(sat.encode());
     return parts.join(' ');
   }
+
+  @override
+  Set<String> get prefKeys => const {
+        'beacon',
+        'beaconAutoAsked',
+        'beaconInterval',
+        'beaconNetInterval',
+        'smartBeaconOn',
+        'smartTiers',
+        'beaconIncludeSpeed',
+        'beaconIncludeCourse',
+        'beaconIncludeBattery',
+        'beaconPowerW',
+        'beaconAntennaHeightFt',
+        'beaconGainDb',
+        'beaconAltOverrideM',
+        'beaconIncludeHr',
+        'beaconBarDetailed',
+        'networkSymbol',
+        'beaconIncludeSteps',
+        'beaconIncludeSats',
+        'beaconIncludeDeskLoad',
+        'beaconAmbiguity',
+        'beaconIncludeTripMileage',
+        'beaconIncludeTotalMileage',
+        'totalMileageKm',
+        'beaconForceCoarse',
+        'autoStartMode',
+        'onAirOn',
+        'onAirFreq',
+        'onAirMode',
+        'onAirExtra',
+        'onAirLegacyCompat',
+        'onAirTtlMinutes',
+        'onAirMaxKm',
+      };
 
   @override
   Future<void> load(PreferencesDao p) async {
@@ -1437,5 +1574,6 @@ class BeaconCoordinator
     onAirTtlMinutes = 30;
     onAirMaxKm = 0;
     beaconMarks.clear();
+    _rescheduleAutoBeaconTimer();
   }
 }

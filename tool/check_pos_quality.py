@@ -289,7 +289,7 @@ def main() -> int:
     # 用户要求：无论用哪种方式定位，**连上服务器后不要自动上报**，必须由用户
     # 手动点一下正式的「开始上报」按钮、确认坐标有效之后才开始。否则一连上就
     # 抢在用户看清坐标之前把位置发出去。
-    need('lib/state.dart', 'bool beaconArmed = false;',
+    need('lib/state.dart', 'bool _beaconArmed = false;',
          '没有「本次连接已确认开始上报」的闸（beaconArmed）—— '
          '连上后会自动上报，用户要求手动确认后才开始')
     need('lib/state.dart', '  bool get canAutoBeacon => connected &&\n'
@@ -301,16 +301,17 @@ def main() -> int:
     # **计划外**的掉线自愈必须保留确认 —— 用户 2026-10-14：
     # 「如果是计划外断开，可以直接重连」。
     need('lib/state.dart',
-         'void _plannedLinkChange({required bool disconnecting}) {\n'
-         '    _userDisconnected = disconnecting;\n'
-         '    beaconArmed = false;',
+         'void plannedLinkChange({required bool disconnecting}) {\n'
+         '    userDisconnected = disconnecting;\n'
+         '    _onSetBeaconArmed?.call(false);',
          '没有 _plannedLinkChange —— 用户自己点连接/断开时不会作废上报确认，'
          '新连接会继承上一次的确认，又变成「连上就自动上报」')
-    need('lib/state.dart', '    _plannedLinkChange(disconnecting: true);\n'
+    need('lib/state.dart', '    if (anyLinkUp) {\n'
+         '      plannedLinkChange(disconnecting: true);\n'
          '      _reconnectAttempt = 0;',
          'toggleConnect 的断开分支没走 _plannedLinkChange —— 手动断开后确认还留着')
-    need('lib/state.dart', '    _plannedLinkChange(disconnecting: false);\n'
-         '    await _connect();',
+    need('lib/state.dart', '    plannedLinkChange(disconnecting: false);\n'
+         '    await connectAll();',
          'toggleConnect 的连接分支没走 _plannedLinkChange —— 用户自己发起连接'
          '会继承上一次的确认，变成「连上就自动上报」')
     # 老写法：connected 一翻转就复位 —— 计划外的掉线自愈（链路抖动、自动重连、

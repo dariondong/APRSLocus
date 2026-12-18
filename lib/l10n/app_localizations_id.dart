@@ -7218,6 +7218,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get notifDisconnected => 'Terputus';
 
   @override
+  String notifIcomLanConnected(String name) {
+    return '$name tersambung';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name terputus';
+  }
+
+  @override
   String notifOnline(String n) {
     return '$n online';
   }

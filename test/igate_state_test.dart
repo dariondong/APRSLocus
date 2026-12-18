@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_secure_key_value_store.dart';
 
 class _TestAprs extends AprsConnector {
   bool accept = true;
@@ -47,6 +48,7 @@ class _GateHarness {
     final aprs = _TestAprs();
     late final RfRelayAndIgateCoordinator igate;
     final links = LinkOrchestrator(
+      credentials: inMemoryCredentialStore(),
       aprs: aprs,
       onHasConsent: c.gateRepository.hasConsent,
       onEnsureConsent: (want, {then}) =>
