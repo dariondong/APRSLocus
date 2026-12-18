@@ -138,7 +138,7 @@ class _CpsRadio extends K10TestTransport {
         ),
         _ => throw StateError('Unexpected CPS address: $address'),
       };
-      expect(count, address == 0 ? 64 : address >= 0x22000 ? anyOf(8, 128) : 128);
+      expect(count, address == 0 ? 64 : 128);
       expect(view.getUint32(12, Endian.little), session);
       if (command == 0x02C5) {
         expect(body.length, 144);
@@ -375,6 +375,34 @@ void main() {
     expect(tailReads, 2);
     expect(link.historyFailure, isNull);
     expect(link.history.map((entry) => entry.sender), ['N2ABC', 'N1ABC']);
+  });
+
+  test('K10 长信标读取中首块变化时跳过该条并继续扫描', () async {
+    SharedPreferences.setMockInitialValues({});
+    const ring = K10HistoryRing.reports;
+    const seconds = 1700000000;
+    final radio = _CpsRadio(version: '8.01.53')
+      ..addHistory(
+        ring, 0, seconds, 'N1ABC>APRS:!4512.00N/12015.00E>${'X' * 110}',
+      )
+      ..addHistory(ring, 1, seconds + 1, 'N2ABC>APRS:>next report');
+    final answer = radio.onSend!;
+    radio.onSend = (wire) {
+      final request = ByteData.sublistView(wire, 4);
+      if (request.getUint16(0, Endian.little) == 0x02C3 &&
+          request.getUint32(4, Endian.little) == ring.address + 128) {
+        radio.addHistory(
+          ring, 0, seconds, 'N1ABC>APRS:!4512.00N/12015.00E>${'Y' * 110}',
+        );
+      }
+      answer(wire);
+    };
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    expect(await link.connect(k10TestRadio), isTrue);
+    await link.syncHistory(ring: ring);
+    expect(link.historyFailure, isNull);
+    expect(link.history.single.sender, 'N2ABC');
   });
 
   test('K10 历史读取途中断开时，缓存已满也保留手动读取的旧短信', () async {

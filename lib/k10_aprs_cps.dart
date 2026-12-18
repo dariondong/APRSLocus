@@ -445,9 +445,9 @@ class K10AprsCps {
       if (scheduledTxBusy) throw K10AprsFailure.busy;
     }
 
-    Future<Uint8List> read(int address, {int count = _blockSize}) async {
+    Future<Uint8List> read(int address) async {
       Future<Uint8List> request() =>
-          _readBlock(session, address, count: count, beforeSend: yieldToTransmit);
+          _readBlock(session, address, beforeSend: yieldToTransmit);
 
       try {
         return await request();
@@ -475,8 +475,10 @@ class K10AprsCps {
         var page = first;
         if (first.indexOf(0, K10HistoryRing.frameOffset) < 0) {
           final tail = await read(address + _blockSize);
-          final current = await read(address, count: 8);
-          if (!_sameBytes(current, first.sublist(0, 8))) continue;
+          // Verify the first block before joining it to the tail. Use the same
+          // full-block CPS request as the rest of the scan.
+          final current = await read(address);
+          if (!_sameBytes(current, first)) continue;
           page = Uint8List(K10HistoryRing.slotSize)
             ..setAll(0, first)
             ..setAll(_blockSize, tail);
