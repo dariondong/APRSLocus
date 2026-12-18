@@ -3201,6 +3201,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get boxNoEventYet => 'No events yet';
+  String get boxModeTitle => 'Page mode';
+  String get boxModeHint => 'Auto picks the mode from the box config. AI Passport card mode shows the card settings; Generic mode keeps the APRS-IS / beacon / radio settings.';
+  String get boxModeLabel => 'Mode';
+  String get boxModeAuto => 'Auto';
+  String get boxModeCard => 'AI Passport card mode';
+  String get boxModeGeneric => 'Generic mode';
+  String get boxModeCurrent => 'Current mode';
+  String get boxAiDesc => 'AI Passport card: your phone feeds it data; the screen shows radar, position and stations.';
+  String get boxAiSettingsTitle => 'AI Passport settings';
+  String get boxAiSettingsHint => 'Settings are stored on the card. Tap an item to edit; changes take effect immediately.';
+  String get boxAiName => 'Device name';
+  String get boxAiSsid => 'SSID';
+  String get boxAiBright => 'Screen brightness (20–100)';
+  String get boxAiDim => 'Auto dim (s, 0 = off)';
+  String get boxAiDimPct => 'Dim level (0–40)';
+  String get boxAiSleep => 'Auto sleep (s, 0 = off)';
+  String get boxAiBeep => 'Button beep';
+  String get boxAiBeepVol => 'Beep volume (0–100)';
+  String get boxAiPageNear => 'Show Nearby page';
+  String get boxAiPageEvt => 'Show Events page';
+  String get boxAiBle => 'Bluetooth';
+  String get boxAiRadar => 'Radar range (km, 0 = auto)';
+  String get boxAiRadarTip => '0 auto-fits the farthest station; 1–500 sets a fixed range, and stations beyond it sit on the compass rim.';
+  String get boxAiRadarInvalid => 'Enter a whole number from 0 to 500 (0 = auto)';
 
   @override
   String get boxCfgTitle => 'Box config';

@@ -281,4 +281,35 @@ void main() {
       expect(link.status, BoxStatus.idle);
     });
   });
+
+  group('页面模式（AI Passport 卡片 / 通用）', () {
+    test('auto：读到 AI Passport 专项键才判为卡片模式', () {
+      expect(link.config.mode, 'auto');
+      expect(link.cardMode, isFalse);
+      // 通用盒子的键（link/host/bsec）不该触发卡片模式。
+      t.feed('CFG link=1\nCFG host=aprs.example\nCFG bsec=300\n');
+      expect(link.isAiPassport, isFalse);
+      expect(link.cardMode, isFalse);
+      // AI Passport 固件独有的专项键（bright / beep_vol / page_near / page_evt）。
+      t.feed('CFG bright=80\nCFG beep_vol=60\nCFG page_near=1\n'
+          'CFG page_evt=1\nCFG radar=25\n');
+      expect(link.isAiPassport, isTrue);
+      expect(link.cardMode, isTrue);
+    });
+
+    test('手动指定优先于自动识别', () {
+      t.feed('CFG bright=80\nCFG beep_vol=60\nCFG page_near=1\n'
+          'CFG page_evt=1\n');
+      link.config.mode = 'generic';
+      expect(link.cardMode, isFalse);
+      link.config.mode = 'card';
+      expect(link.cardMode, isTrue);
+    });
+
+    test('BoxConfig 往返保留 mode，默认 auto', () {
+      final c = BoxConfig(mode: 'card');
+      expect(BoxConfig.fromJson(c.toJson()).mode, 'card');
+      expect(BoxConfig.fromJson(<String, dynamic>{}).mode, 'auto');
+    });
+  });
 }
