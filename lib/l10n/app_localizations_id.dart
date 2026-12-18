@@ -3198,6 +3198,30 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get boxNoEventYet => 'Belum ada peristiwa';
+  String get boxModeTitle => 'Mode halaman';
+  String get boxModeHint => 'Otomatis memilih mode dari konfigurasi kotak; mode kartu AI Passport menampilkan setelan kartu, sedangkan mode umum mempertahankan setelan APRS-IS / beacon / radio.';
+  String get boxModeLabel => 'Mode';
+  String get boxModeAuto => 'Otomatis';
+  String get boxModeCard => 'Mode kartu AI Passport';
+  String get boxModeGeneric => 'Mode umum';
+  String get boxModeCurrent => 'Mode saat ini';
+  String get boxAiDesc => 'Kartu AI Passport: ponsel mengirim data, layar menampilkan radar, posisi, dan stasiun.';
+  String get boxAiSettingsTitle => 'Setelan AI Passport';
+  String get boxAiSettingsHint => 'Tersimpan di kartu. Ketuk item untuk mengubah; perubahan langsung berlaku setelah disimpan.';
+  String get boxAiName => 'Nama perangkat';
+  String get boxAiSsid => 'SSID';
+  String get boxAiBright => 'Kecerahan layar (20–100)';
+  String get boxAiDim => 'Redup otomatis (dtk, 0 = mati)';
+  String get boxAiDimPct => 'Tingkat redup (0–40)';
+  String get boxAiSleep => 'Tidur otomatis (dtk, 0 = mati)';
+  String get boxAiBeep => 'Bunyi tombol';
+  String get boxAiBeepVol => 'Volume bunyi (0–100)';
+  String get boxAiPageNear => 'Tampilkan halaman Sekitar';
+  String get boxAiPageEvt => 'Tampilkan halaman Peristiwa';
+  String get boxAiBle => 'Bluetooth';
+  String get boxAiRadar => 'Jangkauan radar (km, 0 = otomatis)';
+  String get boxAiRadarTip => '0 menyesuaikan stasiun terjauh; 1–500 menetapkan jangkauan tetap dan stasiun di luar tampil di tepi.';
+  String get boxAiRadarInvalid => 'Masukkan bilangan bulat 0–500 (0 = otomatis)';
 
   @override
   String get boxCfgTitle => 'Konfigurasi kotak';

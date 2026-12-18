@@ -126,12 +126,20 @@ class BoxConfig {
   /// 桌面串口上填错就是一屏乱码（比「连不上」更难判断）。
   int baud;
 
+  /// APRSlocusBOX 页面的显示模式（**手机侧**偏好，存在 App 里）：
+  ///   * `auto`（默认）：按 CFG 回读识别 —— 有 AI Passport 专项键就是卡片模式；
+  ///   * `card`：强制「AI Passport 卡片模式」（专项设置，隐藏电台/APRS-IS 项）；
+  ///   * `generic`：强制「通用模式」（现有 APRSlocusBOX 页面）。
+  /// 键名与页面下拉选项一一对应。
+  String mode;
+
   BoxConfig({
     this.enabled = false,
     this.autoReconnect = true,
     this.feedPos = false,
     this.pushStatus = true,
     this.baud = 115200,
+    this.mode = 'auto',
   });
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -140,6 +148,7 @@ class BoxConfig {
         'feedPos': feedPos,
         'pushStatus': pushStatus,
         'baud': baud,
+        'mode': mode,
       };
 
   static BoxConfig fromJson(Object? j) {
@@ -150,6 +159,7 @@ class BoxConfig {
     if (j['feedPos'] is bool) c.feedPos = j['feedPos'] as bool;
     if (j['pushStatus'] is bool) c.pushStatus = j['pushStatus'] as bool;
     if (j['baud'] is int) c.baud = j['baud'] as int;
+    if (j['mode'] is String) c.mode = j['mode'] as String;
     return c;
   }
 }
@@ -265,6 +275,22 @@ class BoxLink {
   void Function(String kind, String text)? onEvent;
 
   bool get up => connected;
+
+  /// 是否像 AI Passport 卡片固件：它没有电台 / APRS-IS 配置，只带屏幕与按键的
+  /// 专项键（bright / beep_vol / page_near / page_evt）。通用 APRSlocusBOX 没有这些键。
+  bool get isAiPassport =>
+      cfg.containsKey('bright') &&
+      cfg.containsKey('beep_vol') &&
+      cfg.containsKey('page_near') &&
+      cfg.containsKey('page_evt');
+
+  /// 页面实际使用的模式：手动选择优先；`auto` 时按回读的 CFG 识别。
+  bool get cardMode {
+    final m = config.mode;
+    if (m == 'card') return true;
+    if (m == 'generic') return false;
+    return isAiPassport;
+  }
 
   void _log(String s) {
     final ts = DateTime.now().toIso8601String().substring(11, 19);
@@ -604,7 +630,8 @@ class BoxLink {
           ..autoReconnect = parsed.autoReconnect
           ..feedPos = parsed.feedPos
           ..pushStatus = parsed.pushStatus
-          ..baud = parsed.baud;
+          ..baud = parsed.baud
+          ..mode = parsed.mode;
       }
       final d = p.getString(_kDevice);
       if (d != null && d.isNotEmpty) device = TncDevice.fromJson(jsonDecode(d));

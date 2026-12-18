@@ -194,15 +194,17 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         guideId: 'device',
         state: widget.state,
         title: s.boxDeviceTitle,
-        subtitle: s.boxDeviceDesc,
+        subtitle: link.cardMode ? s.boxAiDesc : s.boxDeviceDesc,
         icon: Icons.developer_board_rounded,
         color: C.indigo,
         body: Column(children: [
+          _modeCard(s),
+          const SizedBox(height: 16),
           _bindCard(s),
           const SizedBox(height: 16),
           _statCard(s),
           const SizedBox(height: 16),
-          _cfgCard(s),
+          if (link.cardMode) _aiSettingsCard(s) else _cfgCard(s),
           const SizedBox(height: 16),
           _pushCard(s),
           const SizedBox(height: 16),
@@ -217,17 +219,51 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     );
   }
 
+  // ─── ⓪ 页面模式（AI Passport 卡片 / 通用） ───
+
+  Widget _modeCard(S s) {
+    final auto = link.config.mode == 'auto';
+    final current = auto && link.cfg.isEmpty
+        ? s.boxModeAuto
+        : (link.cardMode ? s.boxModeCard : s.boxModeGeneric);
+    return SettingsSectionCard(
+      title: s.boxModeTitle,
+      subtitle: s.boxModeHint,
+      icon: Icons.style_rounded,
+      color: C.indigo,
+      children: [
+        SettingsChoice<String>(
+          s.boxModeLabel,
+          value: link.config.mode,
+          options: const ['auto', 'card', 'generic'],
+          labelOf: (m) => m == 'card'
+              ? s.boxModeCard
+              : (m == 'generic' ? s.boxModeGeneric : s.boxModeAuto),
+          onChanged: (m) async {
+            link.config.mode = m;
+            await link.persistConfig();
+            if (mounted) setState(() {});
+          },
+        ),
+        if (auto) SettingsRow2(s.boxModeCurrent, current, valueColor: C.ink),
+      ],
+    );
+  }
+
   // ─── ① 连接 ───
 
   Widget _bindCard(S s) {
     return SettingsSectionCard(
       title: s.boxBindTitle,
-      subtitle: s.boxDeviceDesc,
+      subtitle: link.cardMode ? s.boxAiDesc : s.boxDeviceDesc,
       icon: Icons.bluetooth_rounded,
       color: C.indigo,
       children: [
-        SettingsHint(s.boxModeTip, color: C.indigo),
-        if (_btWontWork) SettingsHint(s.boxBtLinkWarn, color: C.orange),
+        // 卡片没有电台/APRS-IS，link=bt/wifi 的提示只对通用盒子成立。
+        if (!link.cardMode) ...[
+          SettingsHint(s.boxModeTip, color: C.indigo),
+          if (_btWontWork) SettingsHint(s.boxBtLinkWarn, color: C.orange),
+        ],
         SettingsRow2(
           s.tncBoundDevice,
           link.device?.label ?? s.tncNotBound,
@@ -426,9 +462,7 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     final bsec = cfg['bsec'] ?? '';
     return SettingsSectionCard(
       title: s.boxStatTitle,
-      subtitle: link.cfgAt == null
-          ? s.boxCfgEmpty
-          : s.boxCfgRead,
+      subtitle: link.cfgAt == null ? s.boxCfgEmpty : s.boxCfgRead,
       icon: Icons.insights_rounded,
       color: C.cyan,
       children: [
@@ -437,35 +471,36 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
           full,
           valueColor: call.isEmpty ? C.grey : C.ink,
         ),
-        SettingsRow2(
-          s.boxStatLinkMode,
-          // 盒子对 wifi 模式的定义是「只走 WiFi + APRS-IS」；而且另外两档（bt / both）
-          // 都是直接显示模式名，写 `wifi (no BT)` 是在描述"少了什么"，口径也不一致。
-          mode == null
-              ? '—'
-              : (mode == 'wifi' ? 'wifi + APRS-IS' : mode),
-          // wifi 是一等模式（只是蓝牙管理不可用，另有提示），别用橙色当异常标。
-          valueColor: mode == null ? C.grey : C.green,
-        ),
-        SettingsRow2(
-          s.boxStatBeacon,
-          bsec.isEmpty || bsec == '0'
-              ? '—'
-              : '$bsec s',
-          valueColor: C.ink,
-        ),
-        SettingsRow2(
-          s.boxStatHost,
-          (host.isEmpty && port.isEmpty) ? '—' : '$host:$port',
-          valueColor: C.ink,
-        ),
-        SettingsRow2(
-          s.boxStatGps,
-          (cfg['gps'] ?? '').isEmpty || cfg['gps'] == '0'
-              ? 'off'
-              : '${cfg['gps']} bd',
-          valueColor: C.ink,
-        ),
+        // AI Passport 卡片模式：不显示链路模式 / 信标 / APRS-IS / GPS 等电台项。
+        if (!link.cardMode) ...[
+          SettingsRow2(
+            s.boxStatLinkMode,
+            // 盒子对 wifi 模式的定义是「只走 WiFi + APRS-IS」；而且另外两档（bt / both）
+            // 都是直接显示模式名，写 `wifi (no BT)` 是在描述"少了什么"，口径也不一致。
+            mode == null
+                ? '—'
+                : (mode == 'wifi' ? 'wifi + APRS-IS' : mode),
+            // wifi 是一等模式（只是蓝牙管理不可用，另有提示），别用橙色当异常标。
+            valueColor: mode == null ? C.grey : C.green,
+          ),
+          SettingsRow2(
+            s.boxStatBeacon,
+            bsec.isEmpty || bsec == '0' ? '—' : '$bsec s',
+            valueColor: C.ink,
+          ),
+          SettingsRow2(
+            s.boxStatHost,
+            (host.isEmpty && port.isEmpty) ? '—' : '$host:$port',
+            valueColor: C.ink,
+          ),
+          SettingsRow2(
+            s.boxStatGps,
+            (cfg['gps'] ?? '').isEmpty || cfg['gps'] == '0'
+                ? 'off'
+                : '${cfg['gps']} bd',
+            valueColor: C.ink,
+          ),
+        ],
         SettingsRow2(
           s.boxStatEvents,
           'TX ${link.txCount} · BEACON ${link.beaconCount} · '
@@ -494,6 +529,145 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
             ),
           ]),
         ),
+      ],
+    );
+  }
+
+  // ─── AI Passport 卡片专项设置 ───
+
+  Widget _aiValueRow(S s, String label, String key, {VoidCallback? onTap}) {
+    final value = link.cfg[key] ?? '';
+    return InkWell(
+      onTap: link.connected
+          ? (onTap ?? () => unawaited(_editValue(key)))
+          : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: C.border, width: 0.4))),
+        child: Row(children: [
+          Expanded(
+            child: Text(label,
+                style: ts(12, w: FontWeight.w600, c: C.slate),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ts(12, w: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(Icons.edit_rounded,
+              size: 13, color: link.connected ? C.indigo : C.greyLight),
+        ]),
+      ),
+    );
+  }
+
+  Widget _aiSwitchRow(S s, String label, String key) {
+    final on = (link.cfg[key] ?? '0') != '0';
+    return SettingsSwitch(
+      label,
+      value: on,
+      color: C.indigo,
+      enabled: link.connected,
+      onChanged: (v) => unawaited(_setAiCfg(s, key, v ? '1' : '0')),
+    );
+  }
+
+  Future<void> _setAiCfg(S s, String key, String value) async {
+    if (!link.setCfg(key, value)) {
+      _toast(s.disconnected, color: C.orange);
+      return;
+    }
+    // 与 _editValue 一致：写完回读，界面以盒子里的真值为准。
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    link.readCfg();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _editRadar(S s) async {
+    final cur = link.cfg['radar'] ?? '0';
+    final ctl = TextEditingController(text: cur);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.boxAiRadar, style: ts(15, w: FontWeight.w700)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: ctl,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            style: ts(14).copyWith(fontFamily: 'monospace'),
+            decoration: const InputDecoration(
+              hintText: '0',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(s.boxAiRadarTip, style: ts(11, c: C.slate)),
+          ),
+        ]),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(ctl.text),
+            style: FilledButton.styleFrom(backgroundColor: C.indigo),
+            child: Text(s.ok),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+    if (v == null || !mounted) return;
+    final n = int.tryParse(v.trim());
+    if (n == null || n < 0 || n > 500) {
+      _toast(s.boxAiRadarInvalid, color: C.orange);
+      return;
+    }
+    if (link.setCfg('radar', '$n')) {
+      _toast('${s.boxCfgSent} · radar=$n', color: C.green);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      link.readCfg();
+      if (mounted) setState(() {});
+    } else {
+      _toast(s.disconnected, color: C.orange);
+    }
+  }
+
+  Widget _aiSettingsCard(S s) {
+    return SettingsSectionCard(
+      title: s.boxAiSettingsTitle,
+      subtitle: s.boxAiSettingsHint,
+      icon: Icons.tune_rounded,
+      color: C.indigo,
+      children: [
+        _aiValueRow(s, s.callsign, 'call'),
+        _aiValueRow(s, s.boxAiSsid, 'ssid'),
+        _aiValueRow(s, s.boxAiName, 'name'),
+        _aiValueRow(s, s.boxAiRadar, 'radar',
+            onTap: () => unawaited(_editRadar(s))),
+        _aiValueRow(s, s.boxAiBright, 'bright'),
+        _aiValueRow(s, s.boxAiDim, 'dim'),
+        _aiValueRow(s, s.boxAiDimPct, 'dim_pct'),
+        _aiValueRow(s, s.boxAiSleep, 'sleep'),
+        _aiSwitchRow(s, s.boxAiBeep, 'beep'),
+        _aiValueRow(s, s.boxAiBeepVol, 'beep_vol'),
+        _aiSwitchRow(s, s.boxAiPageNear, 'page_near'),
+        _aiSwitchRow(s, s.boxAiPageEvt, 'page_evt'),
+        _aiSwitchRow(s, s.boxAiBle, 'ble'),
       ],
     );
   }
@@ -742,15 +916,18 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           child: Wrap(spacing: 8, runSpacing: 8, children: [
-            btn(Icons.cell_tower_rounded, s.boxActBeacon, () async {
-              link.beacon();
-            }, C.orange),
-            btn(Icons.info_outline_rounded, s.boxActStatus, () async {
-              link.sendStatusPacket();
-            }, C.orange),
-            btn(Icons.wifi_rounded, s.boxActNet, () async {
-              link.reconnectNet();
-            }, C.cyan),
+            // AI Passport 卡片没有电台：信标 / 状态 / 重连 APRS-IS 都不适用。
+            if (!link.cardMode) ...[
+              btn(Icons.cell_tower_rounded, s.boxActBeacon, () async {
+                link.beacon();
+              }, C.orange),
+              btn(Icons.info_outline_rounded, s.boxActStatus, () async {
+                link.sendStatusPacket();
+              }, C.orange),
+              btn(Icons.wifi_rounded, s.boxActNet, () async {
+                link.reconnectNet();
+              }, C.cyan),
+            ],
             btn(Icons.cleaning_services_rounded, s.boxActClear, () async {
               link.clearStations();
             }, C.grey),
@@ -772,7 +949,7 @@ class _BoxDevicePageState extends State<BoxDevicePage> {
     final logs = link.logs;
     return SettingsSectionCard(
       title: s.boxEvtTitle,
-      subtitle: s.boxDeviceDesc,
+      subtitle: link.cardMode ? s.boxAiDesc : s.boxDeviceDesc,
       icon: Icons.receipt_long_rounded,
       color: C.slate,
       children: [

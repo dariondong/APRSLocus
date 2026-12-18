@@ -651,6 +651,11 @@ jobs:
       - name: Test embed box
         run: flutter test test/embed_box_test.dart
 
+      # APRSlocusBOX 链路：CFG 回读、事件计数、模式识别（AI Passport 卡片 /
+      # 通用）与 BoxConfig 持久化；UI 的页面模式分支靠这条守住。
+      - name: Test box link
+        run: flutter test test/box_link_test.dart
+
       # 卫星 QSO：TLE 解析、星下点、过境时间与 `OAS:` 声明的编解码。
       # 算式错的表现是过境时间差几个小时，而这种错只有固定样本能钉住。
       - name: Test satellite pass

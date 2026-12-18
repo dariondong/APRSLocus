@@ -3073,6 +3073,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get boxNoEventYet => '還沒有事件';
+  String get boxModeTitle => '页面模式';
+  String get boxModeHint => '自动识别会按盒子配置选择；AI Passport 卡片模式显示卡片专项设置，通用模式保留 APRS-IS / 信标 / 电台设置。';
+  String get boxModeLabel => '模式';
+  String get boxModeAuto => '自动识别';
+  String get boxModeCard => 'AI Passport 卡片模式';
+  String get boxModeGeneric => '通用模式';
+  String get boxModeCurrent => '当前模式';
+  String get boxAiDesc => 'AI Passport 卡片：手机推送数据，屏幕显示雷达、位置与台站';
+  String get boxAiSettingsTitle => 'AI Passport 专项设置';
+  String get boxAiSettingsHint => '配置保存在卡片上；点一项修改，保存后立即生效。';
+  String get boxAiName => '设备名称';
+  String get boxAiSsid => 'SSID';
+  String get boxAiBright => '屏幕亮度（20–100）';
+  String get boxAiDim => '自动变暗（秒，0=关）';
+  String get boxAiDimPct => '变暗亮度（0–40）';
+  String get boxAiSleep => '自动息屏（秒，0=关）';
+  String get boxAiBeep => '按键提示音';
+  String get boxAiBeepVol => '提示音音量（0–100）';
+  String get boxAiPageNear => '显示附近页';
+  String get boxAiPageEvt => '显示事件页';
+  String get boxAiBle => '蓝牙';
+  String get boxAiRadar => '雷达量程（km，0=自动）';
+  String get boxAiRadarTip => '0 = 按最远台站自动选档；1–500 = 固定公里数，超出的台站贴在罗盘边缘。';
+  String get boxAiRadarInvalid => '请输入 0–500 的整数（0 = 自动）';
 
   @override
   String get boxCfgTitle => '盒子設定';
@@ -14906,6 +14930,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get boxNoEventYet => '還沒有事件';
+  String get boxModeTitle => '頁面模式';
+  String get boxModeHint => '自動識別會依盒子設定選擇；AI Passport 卡片模式顯示卡片專項設定，通用模式保留 APRS-IS / 信標 / 電台設定。';
+  String get boxModeLabel => '模式';
+  String get boxModeAuto => '自動識別';
+  String get boxModeCard => 'AI Passport 卡片模式';
+  String get boxModeGeneric => '通用模式';
+  String get boxModeCurrent => '目前模式';
+  String get boxAiDesc => 'AI Passport 卡片：手機推送資料，螢幕顯示雷達、位置與台站';
+  String get boxAiSettingsTitle => 'AI Passport 專項設定';
+  String get boxAiSettingsHint => '設定儲存在卡片上；點一項修改，儲存後立即生效。';
+  String get boxAiName => '裝置名稱';
+  String get boxAiSsid => 'SSID';
+  String get boxAiBright => '螢幕亮度（20–100）';
+  String get boxAiDim => '自動變暗（秒，0=關）';
+  String get boxAiDimPct => '變暗亮度（0–40）';
+  String get boxAiSleep => '自動熄屏（秒，0=關）';
+  String get boxAiBeep => '按鍵提示音';
+  String get boxAiBeepVol => '提示音音量（0–100）';
+  String get boxAiPageNear => '顯示附近頁';
+  String get boxAiPageEvt => '顯示事件頁';
+  String get boxAiBle => '藍牙';
+  String get boxAiRadar => '雷達量程（km，0=自動）';
+  String get boxAiRadarTip => '0 = 依最遠台站自動選檔；1–500 = 固定公里數，超出的台站貼在羅盤邊緣。';
+  String get boxAiRadarInvalid => '請輸入 0–500 的整數（0 = 自動）';
 
   @override
   String get boxCfgTitle => '盒子設定';

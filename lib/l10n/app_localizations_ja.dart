@@ -3104,6 +3104,30 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get boxNoEventYet => 'イベントはまだありません';
+  String get boxModeTitle => 'ページモード';
+  String get boxModeHint => '自動はボックスの設定から判別します。AI Passport カードモードはカード専用設定、汎用モードは APRS-IS / ビーコン / 無線機の設定を表示します。';
+  String get boxModeLabel => 'モード';
+  String get boxModeAuto => '自動';
+  String get boxModeCard => 'AI Passport カードモード';
+  String get boxModeGeneric => '汎用モード';
+  String get boxModeCurrent => '現在のモード';
+  String get boxAiDesc => 'AI Passport カード：スマートフォンがデータを送り、画面にレーダー・位置・局を表示します';
+  String get boxAiSettingsTitle => 'AI Passport 専用設定';
+  String get boxAiSettingsHint => '設定はカードに保存されます。項目をタップして編集し、保存するとすぐ反映されます。';
+  String get boxAiName => 'デバイス名';
+  String get boxAiSsid => 'SSID';
+  String get boxAiBright => '画面の明るさ（20–100）';
+  String get boxAiDim => '自動減光（秒、0=オフ）';
+  String get boxAiDimPct => '減光時の明るさ（0–40）';
+  String get boxAiSleep => '自動スリープ（秒、0=オフ）';
+  String get boxAiBeep => 'ボタン音';
+  String get boxAiBeepVol => 'ボタン音の音量（0–100）';
+  String get boxAiPageNear => '近隣ページを表示';
+  String get boxAiPageEvt => 'イベントページを表示';
+  String get boxAiBle => 'Bluetooth';
+  String get boxAiRadar => 'レーダー距離（km、0=自動）';
+  String get boxAiRadarTip => '0 = 最遠局に合わせて自動選択、1–500 = 固定 km（範囲外の局はコンパスの縁に表示）';
+  String get boxAiRadarInvalid => '0〜500 の整数を入力してください（0 = 自動）';
 
   @override
   String get boxCfgTitle => '箱の設定';
