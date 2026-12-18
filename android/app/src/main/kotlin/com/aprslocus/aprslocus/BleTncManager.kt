@@ -100,7 +100,8 @@ class BleTncManager(
         private const val CONNECT_TIMEOUT_MS = 20000L
         private const val K10_MTU = 253
         private const val K10_MTU_TIMEOUT_MS = 2000L
-        private const val K10_WRITE_TIMEOUT_MS = 2000L
+        private const val K10_NOTIFY_SETTLE_MS = 300L
+        private const val K10_WRITE_TIMEOUT_MS = 15000L
         /** 默认 ATT MTU 23 → 有效负载 20 字节；协商失败时按此分片。 */
         private const val DEFAULT_WRITE_CHUNK = 20
     }
@@ -119,7 +120,7 @@ class BleTncManager(
     private val found = LinkedHashMap<String, Map<String, Any?>>()
     private var pendingConnect: MethodChannel.Result? = null
     private var connectTimeout: Runnable? = null
-    private enum class K10Setup { LINK, SERVICES, MTU, NOTIFICATIONS }
+    private enum class K10Setup { LINK, SERVICES, MTU, NOTIFICATIONS, SETTLING }
     private var k10Setup: K10Setup? = null
     private var k10MtuTimeout: Runnable? = null
 
@@ -130,15 +131,16 @@ class BleTncManager(
     private var connected = false
 
     /** 待写分片队列：BLE 写入必须串行，且每片之间留间隔，否则部分模块会丢帧。 */
-    private val writeQueue = java.util.LinkedList<ByteArray>()
+    private data class WriteChunk(val data: ByteArray, val ackSize: Int, val first: Boolean)
+    private val writeQueue = java.util.LinkedList<WriteChunk>()
     private var writing = false
     private var k10WriteAwaitingCallback = false
+    private var k10WriteFrame = 0
 
     /** 写队列的代次：看门狗与回调谁先到都只推进一次。 */
     private var writeSeq = 0
 
-    /** 当前在写的分片大小（无应答写不回调时，看门狗用它上报 txok）。 */
-    private var activeChunkSize = 0
+    private var activeAckSize = 0
 
     private val adapter: BluetoothAdapter?
         get() = (activity.getSystemService(Activity.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
@@ -541,7 +543,7 @@ class BleTncManager(
                     descriptor.characteristic?.uuid != K10_NOTIFY_CHAR ||
                     descriptor.characteristic?.service?.uuid != K10_SERVICE) return@post
                 if (status == BluetoothGatt.GATT_SUCCESS) {
-                    finishConnect()
+                    finishK10Notifications(g)
                 } else {
                     failK10Setup("NOTIFICATIONS_FAILED", "BLE FFF3 CCCD status=$status")
                 }
@@ -556,9 +558,11 @@ class BleTncManager(
             if (g == null || g !== gatt) return
             val c = txChar ?: return
             if (ch?.uuid != c.uuid) return
-            val data = ch.value ?: return
+            val data = ch.value?.copyOf() ?: return
             if (data.isEmpty()) return
-            emit(mapOf("type" to "bytes", "data" to data))
+            main.post {
+                if (g === gatt) sink?.success(mapOf("type" to "bytes", "data" to data))
+            }
         }
 
         @Suppress("DEPRECATION")
@@ -580,7 +584,10 @@ class BleTncManager(
                 writeSeq++
                 writing = false
                 if (status == BluetoothGatt.GATT_SUCCESS) {
-                    emit(mapOf("type" to "txok", "size" to activeChunkSize))
+                    if (activeAckSize > 0) {
+                        if (k10Only) k10WriteFrame++
+                        sink?.success(mapOf("type" to "txok", "size" to activeAckSize))
+                    }
                 } else {
                     emit(mapOf("type" to "txfail", "message" to "BLE 写入失败（$status）"))
                     if (k10Only) {
@@ -624,7 +631,7 @@ class BleTncManager(
             }
             val descriptor = notify.getDescriptor(CCCD)
             if (descriptor == null) {
-                finishConnect()
+                finishK10Notifications(g)
                 return
             }
             k10Setup = K10Setup.NOTIFICATIONS
@@ -639,6 +646,13 @@ class BleTncManager(
         } catch (_: SecurityException) {
             failK10Setup("NO_PERMISSION", "BLUETOOTH_CONNECT")
         }
+    }
+
+    private fun finishK10Notifications(g: BluetoothGatt) {
+        k10Setup = K10Setup.SETTLING
+        main.postDelayed({
+            if (g === gatt && k10Setup == K10Setup.SETTLING) finishConnect()
+        }, K10_NOTIFY_SETTLE_MS)
     }
 
     private fun clearK10Setup() {
@@ -762,6 +776,7 @@ class BleTncManager(
         writeQueue.clear()
         writing = false
         k10WriteAwaitingCallback = false
+        k10WriteFrame++
     }
 
     @Suppress("DEPRECATION")
@@ -779,7 +794,9 @@ class BleTncManager(
         var off = 0
         while (off < data.size) {
             val len = minOf(chunk, data.size - off)
-            writeQueue.add(data.copyOfRange(off, off + len))
+            val end = off + len
+            val ackSize = if (!k10Only) len else if (end == data.size) data.size else 0
+            writeQueue.add(WriteChunk(data.copyOfRange(off, end), ackSize, off == 0))
             off += len
         }
         pumpWrite()
@@ -791,13 +808,12 @@ class BleTncManager(
         val c = writeChar ?: txChar ?: return
         val next = writeQueue.poll() ?: return
         writing = true
-        activeChunkSize = next.size
+        activeAckSize = next.ackSize
         val seq = ++writeSeq
         try {
-            c.value = next
-            val k10Write = c.uuid == K10_WRITE_CHAR && c.service?.uuid == K10_SERVICE
+            c.value = next.data
             // 优先无应答写（更快）；不支持则退回普通写
-            if (!k10Write && c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) {
+            if (!k10Only && c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) {
                 c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
             } else {
                 c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
@@ -806,8 +822,10 @@ class BleTncManager(
             if (ok != true) {
                 writing = false
                 emit(mapOf("type" to "txfail", "message" to "BLE 写入入队失败"))
-                if (k10Write) disconnect()
+                if (k10Only) disconnect()
                 else main.postDelayed({ pumpWrite() }, 20)
+            } else if (k10Only) {
+                if (next.first) startK10WriteTimeout()
             } else {
                 // 无应答写（WRITE_TYPE_NO_RESPONSE）在部分 ROM 上**不会**回调
                 // onCharacteristicWrite；只等回调会让队列在第一片之后永久卡住。
@@ -815,21 +833,28 @@ class BleTncManager(
                 main.postDelayed({
                     if (writing && writeSeq == seq) {
                         writing = false
-                        if (k10Write) {
-                            // FFF3 可继续接收，等旧操作结束后才能再写 FFF2。
-                            k10WriteAwaitingCallback = true
-                            writeQueue.clear()
-                            emit(mapOf("type" to "txfail", "message" to "BLE 写入应答超时"))
-                        } else {
-                            emit(mapOf("type" to "txok", "size" to activeChunkSize))
-                            pumpWrite()
-                        }
+                        emit(mapOf("type" to "txok", "size" to activeAckSize))
+                        pumpWrite()
                     }
-                }, if (k10Write) K10_WRITE_TIMEOUT_MS else 150L)
+                }, 150L)
             }
         } catch (_: SecurityException) {
             writing = false
+            if (k10Only) clearWrites()
             emit(mapOf("type" to "txfail", "message" to "缺少蓝牙权限"))
         }
+    }
+
+    private fun startK10WriteTimeout() {
+        val frame = ++k10WriteFrame
+        main.postDelayed({
+            if (writing && k10WriteFrame == frame) {
+                // Keep notifications active while Android finishes the outstanding ATT write.
+                writing = false
+                k10WriteAwaitingCallback = true
+                writeQueue.clear()
+                emit(mapOf("type" to "txfail", "message" to "BLE 写入应答超时"))
+            }
+        }, K10_WRITE_TIMEOUT_MS)
     }
 }

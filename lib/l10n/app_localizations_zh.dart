@@ -3299,6 +3299,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10HistoryAuto => '连接后自动补录';
 
   @override
+  String get k10HistoryAutoPaused => '蓝牙读取失败，自动补录已暂停。手动读取成功后会恢复自动补录。';
+
+  @override
   String get k10HistoryMinutes => '最近 15 分钟';
 
   @override
@@ -15134,6 +15137,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10HistoryAuto => '連線後自動補錄';
+
+  @override
+  String get k10HistoryAutoPaused => '藍牙讀取失敗，自動補錄已暫停。手動讀取成功後會恢復自動補錄。';
 
   @override
   String get k10HistoryMinutes => '最近 15 分鐘';

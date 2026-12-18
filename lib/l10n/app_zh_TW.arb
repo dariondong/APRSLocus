@@ -1634,6 +1634,7 @@
   "k10HistoryOutbox": "寄件匣",
   "k10HistoryReports": "信標與報告",
   "k10HistoryAuto": "連線後自動補錄",
+  "k10HistoryAutoPaused": "藍牙讀取失敗，自動補錄已暫停。手動讀取成功後會恢復自動補錄。",
   "k10HistoryMinutes": "最近 15 分鐘",
   "k10HistoryHours": "最近 {hours} 小時",
   "k10HistoryEmpty": "目前沒有本機歷史記錄。",

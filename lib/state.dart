@@ -6870,6 +6870,9 @@ class AppState extends ChangeNotifier {
   Timer? _reconnectTimer;
   Timer? _k10ReconnectTimer;
   Timer? _k10ReconnectWindow;
+  Timer? _k10StableConnection;
+  TncDevice? _k10ReconnectDevice;
+  int _k10ReconnectAttempt = 0;
   bool _userDisconnected = false;
 
   /// 用户（或智能体）是否主动断开过 —— 为 true 时自动重连不会把链路拉起来。
@@ -9315,37 +9318,49 @@ class AppState extends ChangeNotifier {
     _k10ReconnectTimer = null;
     _k10ReconnectWindow?.cancel();
     _k10ReconnectWindow = null;
+    _k10StableConnection?.cancel();
+    _k10StableConnection = null;
+    _k10ReconnectDevice = null;
+    _k10ReconnectAttempt = 0;
   }
 
   void _startK10Reconnect() {
-    if (!_canRetryK10 || _k10ReconnectWindow != null) return;
+    if (!_canRetryK10) return;
     final device = k10.device;
-    final window = Timer(const Duration(minutes: 2), _stopK10Reconnect);
-    _k10ReconnectWindow = window;
+    if (!identical(device, _k10ReconnectDevice)) _stopK10Reconnect();
+    _k10ReconnectDevice = device;
+    _k10StableConnection?.cancel();
+    final window = _k10ReconnectWindow ??= Timer(const Duration(minutes: 2), () {
+      _k10ReconnectTimer?.cancel();
+      _k10ReconnectTimer = null;
+    });
+    // Keep the expired window until the link recovers or the user connects again.
+    if (!window.isActive || _k10ReconnectTimer != null) return;
 
     bool eligible() => identical(_k10ReconnectWindow, window) &&
-        _canRetryK10 && identical(k10.device, device);
+        window.isActive && _canRetryK10 && identical(k10.device, device);
 
-    void schedule(int attempt) {
-      if (!identical(_k10ReconnectWindow, window)) return;
-      if (!eligible()) {
-        _stopK10Reconnect();
-        return;
-      }
-      final seconds = [8, 16, 32][attempt.clamp(0, 2)];
-      _k10ReconnectTimer = Timer(Duration(seconds: seconds), () async {
-        if (eligible() && !_connectingAll && !k10.connecting) {
-          try {
-            await _connectK10(allowed: eligible);
-          } catch (error) {
-            if (eligible()) _log(LogLevel.warn, 'K10', '重连失败：$error');
-          }
+    final seconds = [8, 16, 32][_k10ReconnectAttempt.clamp(0, 2)];
+    _k10ReconnectTimer = Timer(Duration(seconds: seconds), () async {
+      if (eligible() && !_connectingAll && !k10.connecting) {
+        _k10ReconnectAttempt++;
+        try {
+          await _connectK10(allowed: eligible);
+        } catch (error) {
+          if (eligible()) _log(LogLevel.warn, 'K10', '重连失败：$error');
         }
-        schedule(attempt + 1);
-      });
-    }
-
-    schedule(0);
+      }
+      if (!identical(_k10ReconnectWindow, window)) return;
+      _k10ReconnectTimer = null;
+      if (k10.connected && identical(k10.device, device)) {
+        // Android can terminate an unanswered ATT transaction after 30 seconds.
+        _k10StableConnection = Timer(const Duration(seconds: 35), () {
+          if (k10.connected && identical(k10.device, device)) _stopK10Reconnect();
+        });
+      } else if (eligible()) {
+        _startK10Reconnect();
+      }
+    });
   }
 
   /// 把 TNC 链路接入既有报文管线。
@@ -9722,6 +9737,8 @@ class AppState extends ChangeNotifier {
     };
     k10.onClosed = () {
       if (_disposed) return;
+      // A confirmed CPS reboot requests a planned disconnect before recovery.
+      if (k10.status == K10Status.idle) _stopK10Reconnect();
       _rfSessionEnded(srcK10);
       _setLinkUp(srcK10, false);
       final retry = _canRetryK10;
@@ -10788,6 +10805,7 @@ class AppState extends ChangeNotifier {
     if (_disposed) return;
     _setLinkUp(srcK10, ok);
     if (ok) {
+      if (allowed == null) _stopK10Reconnect();
       _log(LogLevel.info, 'K10', '已连接 ${k10.device?.label ?? ''}，只读接收 APRS');
     } else {
       _log(LogLevel.warn, 'K10', '连接失败：${k10.lastError}');

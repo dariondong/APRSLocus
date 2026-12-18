@@ -1584,6 +1584,7 @@
   "k10HistoryOutbox": "Enviados",
   "k10HistoryReports": "Balizas e informes",
   "k10HistoryAuto": "Recuperar al conectar",
+  "k10HistoryAutoPaused": "La recuperación automática del historial se pausó tras un fallo de lectura por Bluetooth. Se reanudará cuando una lectura manual tenga éxito.",
   "k10HistoryMinutes": "Últimos 15 min",
   "k10HistoryHours": "Últimas {hours} h",
   "k10HistoryEmpty": "Aún no hay registros locales.",

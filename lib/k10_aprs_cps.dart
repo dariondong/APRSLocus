@@ -85,10 +85,17 @@ typedef _Session = ({String peer, int generation, int nonce, bool usb});
 
 /// Official BLE and CDC CPS for bounded APRS configuration and history.
 class K10AprsCps {
-  K10AprsCps({required this._peer, required this._send, this.usb});
+  K10AprsCps({
+    required this._peer,
+    required this._send,
+    this.usb,
+    this.wholeFrameWriteAcks,
+  });
 
   static const _blockSize = 128;
   static const _replyTimeout = Duration(seconds: 4);
+  // Allow the native 15-second GATT deadline to report a write failure first.
+  static const _writeTimeout = Duration(seconds: 20);
   static const _spacing = Duration(milliseconds: 120);
   static const _rebootDelay = Duration(seconds: 1);
   static const _rxTurnaround = Duration(seconds: 2);
@@ -96,12 +103,13 @@ class K10AprsCps {
   final String? Function() _peer;
   final void Function(Uint8List) _send;
   final bool Function()? usb;
+  final bool Function()? wholeFrameWriteAcks;
   final _sendClock = Stopwatch();
   int _generation = 0;
   bool _busy = false;
   bool _txUncertain = false;
   ({int command, int? address, Completer<Uint8List> result})? _pending;
-  Completer<void>? _rebootWrite;
+  ({int size, Completer<void> result})? _pendingWrite;
 
   bool get busy => _busy;
   K10AprsSnapshot? _lastSnapshot;
@@ -305,10 +313,19 @@ class K10AprsCps {
   void writeFailed() => _reject(K10AprsFailure.transport);
 
   void acceptWriteAck(int size) {
-    final write = _rebootWrite;
-    if (size == _rebootBody.length + 8 && write != null && !write.isCompleted) {
-      write.complete();
+    final write = _pendingWrite;
+    if (write != null && size == write.size && !write.result.isCompleted) {
+      write.result.complete();
     }
+  }
+
+  Future<void> _expectWriteAck(int size, {required bool wholeFrame}) {
+    final result = Completer<void>();
+    _pendingWrite = (size: size, result: result);
+    return result.future.timeout(
+      wholeFrame ? _writeTimeout : _replyTimeout,
+      onTimeout: () => throw (wholeFrame ? K10AprsFailure.transport : K10AprsFailure.timeout),
+    );
   }
 
   void _reject(K10AprsFailure error) {
@@ -316,7 +333,7 @@ class K10AprsCps {
     if (pending != null && !pending.result.isCompleted) {
       pending.result.completeError(error);
     }
-    final write = _rebootWrite;
+    final write = _pendingWrite?.result;
     if (write != null && !write.isCompleted) write.completeError(error);
   }
 
@@ -411,21 +428,20 @@ class K10AprsCps {
         }
         await Future<void>.delayed(_rebootDelay);
         _ensureSession(session);
-        final written = Completer<void>();
-        _rebootWrite = written;
-        final acknowledgement = written.future.timeout(
-          _replyTimeout,
-          onTimeout: () => throw K10AprsFailure.timeout,
+        final frame = UvK10Framing.encodeCps(_rebootBody, usb: session.usb);
+        final acknowledgement = _expectWriteAck(
+          frame.length,
+          wholeFrame: wholeFrameWriteAcks?.call() == true,
         );
         try {
           try {
-            _send(UvK10Framing.encodeCps(_rebootBody, usb: session.usb));
+            _send(frame);
           } catch (_) {
             writeFailed();
           }
           await acknowledgement;
         } finally {
-          _rebootWrite = null;
+          _pendingWrite = null;
         }
       });
 
@@ -661,24 +677,38 @@ class K10AprsCps {
     }
     _ensureSession(session);
     beforeSend?.call();
+    final frame = UvK10Framing.encodeCps(body, usb: session.usb);
     final result = Completer<Uint8List>();
     _pending = (command: response, address: address, result: result);
-    final reply = result.future.timeout(
+    Future<Uint8List> awaitReply() => result.future.timeout(
       timeout,
       onTimeout: () => throw K10AprsFailure.timeout,
     );
+    // Firmware may notify before Android confirms the write. Keep both futures observed.
+    final reply = wholeFrameWriteAcks?.call() == true
+        ? Future.wait<Uint8List>([
+            result.future,
+            _expectWriteAck(frame.length, wholeFrame: true).then((_) {
+              _sendClock
+                ..reset()
+                ..start();
+              return awaitReply();
+            }),
+          ], eagerError: true).then((results) => results.first)
+        : awaitReply();
     try {
       _sendClock
         ..reset()
         ..start();
       try {
-        _send(UvK10Framing.encodeCps(body, usb: session.usb));
+        _send(frame);
       } catch (_) {
         writeFailed();
       }
       return await reply;
     } finally {
       _pending = null;
+      _pendingWrite = null;
     }
   }
 

@@ -643,6 +643,7 @@ void main() {
       expect(link.rxNativeFrames, 1);
       expect(state.packets.first.raw, 'N1ABC>APRS:>back after reconnect');
 
+      await tester.pump(const Duration(seconds: 35));
       radio.dropConnection();
       await tester.pump(const Duration(seconds: 8));
       expect(radio.connectionAttempts, 4);
@@ -668,6 +669,10 @@ void main() {
       link.config.enabled = true;
       expect(await link.connect(k10TestRadio), isTrue);
       state.adoptK10Link(true);
+      radio.dropConnection();
+      await tester.pump(const Duration(seconds: 8));
+      expect(radio.connectionAttempts, 2);
+      expect(link.connected, isTrue);
 
       final reading = link.aprsSettings.read();
       for (var i = 0; i < 3; i++) {
@@ -690,11 +695,11 @@ void main() {
       expect(state.isUp(AppState.srcK10), isFalse);
 
       await tester.pump(const Duration(seconds: 8));
-      expect(radio.connectionAttempts, 2);
+      expect(radio.connectionAttempts, 3);
       expect(link.connected, isFalse);
       radio.available = true;
       await tester.pump(const Duration(seconds: 16));
-      expect(radio.connectionAttempts, 3);
+      expect(radio.connectionAttempts, 4);
       expect(state.isUp(AppState.srcK10), isTrue);
     } finally {
       state.dispose();
@@ -720,6 +725,40 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
       expect(radio.connectionAttempts, 5);
       expect(link.connected, isFalse);
+    } finally {
+      state.dispose();
+    }
+  });
+
+  testWidgets('K10 多次短连共享重连窗口和退避', (tester) async {
+    final radio = _Radio();
+    final link = K10Link(transport: radio);
+    final state = _State(link, _Tnc(), _Audio());
+    try {
+      await tester.pump();
+      state.enabledSources.clear();
+      link.config.enabled = true;
+      expect(await link.connect(k10TestRadio), isTrue);
+      state.adoptK10Link(true);
+      for (final (delay, attempts) in [(8, 2), (16, 3), (32, 4)]) {
+        radio.dropConnection();
+        await tester.pump(Duration(seconds: delay - 1));
+        expect(radio.connectionAttempts, attempts - 1);
+        await tester.pump(const Duration(seconds: 1));
+        expect(radio.connectionAttempts, attempts);
+        expect(link.connected, isTrue);
+        await tester.pump(const Duration(seconds: 30));
+      }
+      radio.dropConnection();
+      await tester.pump(const Duration(minutes: 2));
+      expect(radio.connectionAttempts, 4);
+      expect(link.connected, isFalse);
+      expect(await link.connect(k10TestRadio), isTrue);
+      state.adoptK10Link(true);
+      radio.dropConnection();
+      await tester.pump(const Duration(seconds: 8));
+      expect(radio.connectionAttempts, 6);
+      expect(link.connected, isTrue);
     } finally {
       state.dispose();
     }

@@ -27,8 +27,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/k10_transport.dart';
 
 /// 原厂 Android CPS 的应答模拟。每条请求同时核对帧 CRC、长度、会话和 NOR 范围。
-class _CpsRadio extends K10TestTransport {
-  _CpsRadio({this.version = '8.01.49', this.password = false, this.usb = false}) {
+class _CpsRadio extends K10TestTransport implements TncFrameWriteAcks {
+  _CpsRadio({
+    this.version = '8.01.49',
+    this.password = false,
+    this.usb = false,
+    this.wholeFrameWriteAcks = false,
+  }) {
     onSend = _answer;
     data[0] = 0xFE;
     data[0x27] = 0x5A;
@@ -38,6 +43,8 @@ class _CpsRadio extends K10TestTransport {
   final String version;
   final bool password;
   final bool usb;
+  @override
+  final bool wholeFrameWriteAcks;
   final data = Uint8List(K10AprsConfig.size);
   final channelData = Uint8List(64);
   final attributes = Uint8List(128)..fillRange(0, 128, 0xff);
@@ -80,26 +87,26 @@ class _CpsRadio extends K10TestTransport {
   void _answer(Uint8List wire) {
     final plain = usb ? _unpackUsb(wire) : wire;
     final body = Uint8List.sublistView(plain, 4, plain.length - 4);
-    expect(plain, wrapK10TestFrame(body));
+    expectSync(plain, wrapK10TestFrame(body));
     final view = ByteData.sublistView(body);
     final command = view.getUint16(0, Endian.little);
     commands.add(command);
-    expect(view.getUint16(2, Endian.little), switch (command) {
+    expectSync(view.getUint16(2, Endian.little), switch (command) {
       0x02BC when usb => 4,
       0x02C5 when usb => 12,
       _ => body.length - 4,
     });
     Uint8List result;
     if (command == 0x02BC) {
-      expect(body.length, 28);
+      expectSync(body.length, 28);
       session = view.getUint32(4, Endian.little);
-      expect(session, isNot(0));
+      expectSync(session, isNot(0));
       hellos.add(Uint8List.fromList(body));
       result = Uint8List(56)
         ..setRange(4, 4 + version.length, version.codeUnits);
       result[20] = password ? 1 : 0;
     } else if (command == 0x05DD) {
-      expect(body.length, 4);
+      expectSync(body.length, 4);
       if (failRebootWrite) {
         onTxFailed!('write-failed');
       } else {
@@ -113,18 +120,18 @@ class _CpsRadio extends K10TestTransport {
       }
       return;
     } else if (command == 0x02DD) {
-      expect(body.length, 136);
+      expectSync(body.length, 136);
       final length = view.getUint16(4, Endian.little);
-      expect(length, inInclusiveRange(16, 128));
-      expect(view.getUint16(6, Endian.little), 0);
-      expect(body.skip(8 + length), everyElement(0));
+      expectSync(length, inInclusiveRange(16, 128));
+      expectSync(view.getUint16(6, Endian.little), 0);
+      expectSync(body.skip(8 + length), everyElement(0));
       final wire = body.sublist(8, 8 + length);
-      expect(Hdlc.checkFcs(wire), isTrue);
+      expectSync(Hdlc.checkFcs(wire), isTrue);
       transmitted.add(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2))!);
       if (dropTxReply) return;
       result = Uint8List(8)..[4] = txResult;
     } else {
-      expect(command, anyOf(0x02C3, 0x02C5));
+      expectSync(command, anyOf(0x02C3, 0x02C5));
       final address = view.getUint32(4, Endian.little);
       final count = view.getUint16(8, Endian.little);
       final (target, offset) = switch (address) {
@@ -138,18 +145,18 @@ class _CpsRadio extends K10TestTransport {
         ),
         _ => throw StateError('Unexpected CPS address: $address'),
       };
-      expect(count, address == 0 ? 64 : 128);
-      expect(view.getUint32(12, Endian.little), session);
+      expectSync(count, address == 0 ? 64 : 128);
+      expectSync(view.getUint32(12, Endian.little), session);
       if (command == 0x02C5) {
-        expect(body.length, 144);
-        expect(body[10], usb ? 0 : 1);
+        expectSync(body.length, 144);
+        expectSync(body[10], usb ? 0 : 1);
         writes.add(address);
-        expect(target, isNot(same(attributes)));
+        expectSync(target, isNot(same(attributes)));
         if (!dropWrites) target.setRange(offset, offset + count, body, 16);
         result = Uint8List(8);
       } else {
-        expect(body.length, 16);
-        expect(body[10], 0);
+        expectSync(body.length, 16);
+        expectSync(body[10], 0);
         result = Uint8List(12 + count)..setRange(12, 12 + count, target, offset);
         ByteData.sublistView(result).setUint16(8, count, Endian.little);
       }
@@ -259,26 +266,201 @@ Future<void> _pumpRadio(WidgetTester tester) async {
 }
 
 void main() {
-  test('USB CPS 写入与重启使用 PC 帧，禁用实时 RF 发射', () async {
-    final radio = _CpsRadio(usb: true);
-    final link = K10Link(transport: radio);
-    await link.connect(const TncDevice(id: '36b7:0001:fixture', kind: 'usb'));
-    expect(link.usingUsb, isTrue);
-    final before = await link.aprsSettings.read();
-    expect(before.supportsUsbChannels, isTrue);
-    expect(before.supportsTx, isFalse);
-    final saved = await link.aprsSettings.save(before, {
-      K10AprsField.latitude: '-10.5',
-      K10AprsField.longitude: '20.25',
-      K10AprsField.source: '1',
-    });
-    await link.rebootAfterAprsSave(saved);
-    expect(radio.commands.reversed.take(3), [0x05DD, 0x02C3, 0x02C5]);
-    expect(radio.bootConfig!.value(K10AprsField.latitude), '-10.500000');
-    expect(link.connected, isFalse);
-  });
-
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final version in ['8.01.49', '8.01.53']) {
+    test('K10 $version USB 设置写入、校验和重启', () async {
+      final radio = _CpsRadio(version: version, usb: true);
+      final link = K10Link(transport: radio);
+      addTearDown(link.dispose);
+      await link.connect(const TncDevice(id: '36b7:0001:fixture', kind: 'usb'));
+      expect(link.usingUsb, isTrue);
+      final before = await link.aprsSettings.read();
+      expect(before.supportsUsbChannels, isTrue);
+      expect(before.supportsTx, isFalse);
+      final saved = await link.aprsSettings.save(before, {
+        K10AprsField.latitude: '-10.5',
+        K10AprsField.longitude: '20.25',
+        K10AprsField.source: '1',
+      });
+      await link.rebootAfterAprsSave(saved);
+      expect(radio.commands.reversed.take(3), [0x05DD, 0x02C3, 0x02C5]);
+      expect(radio.bootConfig!.value(K10AprsField.latitude), '-10.500000');
+      expect(link.connected, isFalse);
+    });
+
+    testWidgets('K10 $version 蓝牙设置写入、校验和重启', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final radio = _CpsRadio(version: version, wholeFrameWriteAcks: true);
+      final answer = radio.onSend!;
+      radio.onSend = (wire) {
+        if (ByteData.sublistView(wire, 4).getUint16(0, Endian.little) != 0x05DD) {
+          radio.onTxAck!(wire.length);
+        }
+        answer(wire);
+      };
+      final link = K10Link(transport: radio);
+      addTearDown(link.dispose);
+      expect(await link.connect(k10TestRadio), isTrue);
+      final read = link.aprsSettings.read();
+      await _pumpRadio(tester);
+      final save = link.aprsSettings.save(await read, {K10AprsField.comment: 'fixture'});
+      await _pumpRadio(tester);
+      final reboot = link.rebootAfterAprsSave(await save);
+      await tester.pump(const Duration(seconds: 1));
+      await reboot;
+      expect(radio.bootConfig!.value(K10AprsField.comment), 'fixture');
+      expect(radio.commands.last, 0x05DD);
+      expect(link.connected, isFalse);
+    });
+
+    testWidgets('K10 $version 等整帧写入确认后才等待协议回包', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final radio = _CpsRadio(version: version, wholeFrameWriteAcks: true);
+      final answer = radio.onSend!;
+      int? helloSize;
+      radio.onSend = (wire) {
+        final request = ByteData.sublistView(wire, 4);
+        if (request.getUint16(0, Endian.little) == 0x02BC) {
+          helloSize = wire.length;
+          radio.onTxAck!(20);
+          answer(wire);
+        } else {
+          radio.onTxAck!(wire.length);
+          answer(wire);
+        }
+      };
+      final link = K10Link(transport: radio);
+      addTearDown(link.dispose);
+      expect(await link.connect(k10TestRadio), isTrue);
+
+      final read = link.aprsSettings.read();
+      await tester.pump(const Duration(milliseconds: 4500));
+      expect(link.aprsSettings.busy, isTrue);
+      expect(radio.commands, [0x02BC]);
+      radio.onTxAck!(helloSize!);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect((await read).version, version);
+      expect(radio.commands, [0x02BC, 0x02C3, 0x02C3]);
+    });
+
+    testWidgets('K10 $version 区分写入确认超时与 CPS 回包超时', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final radio = _CpsRadio(version: version, wholeFrameWriteAcks: true);
+      final writes = <int>[];
+      radio.onSend = (wire) => writes.add(wire.length);
+      final link = K10Link(transport: radio);
+      addTearDown(link.dispose);
+      expect(await link.connect(k10TestRadio), isTrue);
+
+      final noReply = expectLater(link.aprsSettings.read(), throwsA(K10AprsFailure.timeout));
+      await tester.pump(const Duration(milliseconds: 4500));
+      radio.onTxAck!(writes.single);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 3999));
+      expect(link.aprsSettings.busy, isTrue);
+      await tester.pump(const Duration(milliseconds: 1));
+      await noReply;
+
+      final noAck = link.syncHistory(ring: K10HistoryRing.reports);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(writes, hasLength(2));
+      await tester.pump(const Duration(seconds: 20));
+      await noAck;
+      expect(link.historyFailure, K10AprsFailure.transport);
+      expect(writes, hasLength(2));
+    });
+
+    testWidgets('K10 $version 自动补录失败后先恢复接收，手动读通后再补录', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final radio = _CpsRadio(version: version, wholeFrameWriteAcks: true)
+        ..addHistory(K10HistoryRing.reports, 0, 1700000000, 'N1ABC>APRS:>fixture');
+      final answer = radio.onSend!;
+      var writeAttempts = 0;
+      radio.onSend = (wire) => writeAttempts++;
+      final link = K10Link(transport: radio);
+      addTearDown(link.dispose);
+      link.config.historyWindow = K10HistoryWindow.hour;
+      expect(await link.connect(k10TestRadio), isTrue);
+      await tester.pump();
+      expect(writeAttempts, 1);
+
+      await tester.pump(const Duration(seconds: 15));
+      radio.onTxFailed!('BLE 写入应答超时');
+      await tester.pump();
+      expect(link.historyFailure, K10AprsFailure.transport);
+      expect(link.automaticHistoryPaused, isTrue);
+
+      radio.connected = false;
+      radio.onClosed!();
+      expect(await link.connect(k10TestRadio), isTrue);
+      await tester.pump(const Duration(seconds: 1));
+      expect(writeAttempts, 1);
+      expect(link.receivingAprs, isTrue);
+      expect(link.automaticHistoryPaused, isTrue);
+
+      radio.onSend = (wire) {
+        radio.onTxAck!(wire.length);
+        answer(wire);
+      };
+      final manual = link.syncHistory(ring: K10HistoryRing.reports);
+      await tester.pump();
+      for (var i = 0; i <= K10HistoryRing.slots; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await manual;
+      expect(link.history.single.info, '>fixture');
+      expect(link.automaticHistoryPaused, isFalse);
+
+      final hellos = radio.hellos.length;
+      await link.disconnect();
+      expect(await link.connect(k10TestRadio), isTrue);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(radio.hellos.length, hellos + 1);
+      await link.disconnect();
+      await tester.pump(const Duration(milliseconds: 150));
+    });
+  }
+
+  testWidgets('K10 主动断开不暂停补录，意外掉线重连后显示暂停提示', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    var writeAttempts = 0;
+    final radio = _CpsRadio(version: '8.01.53')
+      ..onSend = (_) => writeAttempts++;
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    link.config.historyWindow = K10HistoryWindow.hour;
+
+    expect(await link.connect(k10TestRadio), isTrue);
+    await tester.pump();
+    expect(writeAttempts, 1);
+    await link.disconnect();
+    await tester.pump();
+    expect(await link.connect(k10TestRadio), isTrue);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(writeAttempts, 2);
+    expect(link.automaticHistoryPaused, isFalse);
+
+    radio.connected = false;
+    radio.onClosed!();
+    await tester.pump();
+    expect(link.historyFailure, K10AprsFailure.disconnected);
+    expect(await link.connect(k10TestRadio), isTrue);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(writeAttempts, 2);
+    expect(link.automaticHistoryPaused, isTrue);
+
+    final state = _SettingsState(link);
+    addTearDown(state.dispose);
+    await tester.pumpWidget(_settingsApp(K10HistoryPage(state: state)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Automatic history retrieval was paused'), findsOneWidget);
+  });
 
   test('K10 重连补录按时间过滤，手动读取旧短信并在离线时保留', () async {
     SharedPreferences.setMockInitialValues({
