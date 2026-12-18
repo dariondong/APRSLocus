@@ -14,10 +14,11 @@ import '../radio/icom/icom_lan_link.dart';
 import '../../utils/wav.dart';
 import '../../domain/radio/afsk_codec.dart';
 import '../../domain/radio/kiss_codec.dart';
+import '../../domain/radio/tx_ptt_hook.dart';
 import '../../model/device/audio_config.dart';
 
-class AudioLink {
-  AudioLink({AudioTransport? transport})
+class AudioLink with ChangeNotifier {
+  AudioLink({AudioTransport? transport, this.pttHook})
       : _t = transport ?? createAudioTransport(),
         _injectedTransport = transport != null {
     _bindTransport();
@@ -37,7 +38,7 @@ class AudioLink {
     _t.onStatus = (s) {
       if (_disposed) return;
       _log(s);
-      onStateChanged?.call();
+      _notifyState();
     };
     _t.onClosed = _onClosed;
     _t.onPlaybackDone = () {
@@ -45,7 +46,7 @@ class AudioLink {
       _playing = false;
       _playDone?.complete();
       _playDone = null;
-      onStateChanged?.call();
+      _notifyState();
     };
   }
 
@@ -101,6 +102,57 @@ class AudioLink {
 
   Future<bool> Function()? onTxKey;
   Future<void> Function()? onTxUnkey;
+  TxPttHook? pttHook;
+
+  final StreamController<String> _linesController =
+      StreamController<String>.broadcast();
+  final StreamController<List<int>> _rawAprsFramesController =
+      StreamController<List<int>>.broadcast();
+  final StreamController<void> _closedController =
+      StreamController<void>.broadcast();
+  final StreamController<void> _sessionEndedController =
+      StreamController<void>.broadcast();
+
+  Stream<String> get lines => _linesController.stream;
+  Stream<List<int>> get rawAprsFrames => _rawAprsFramesController.stream;
+  Stream<void> get closedEvents => _closedController.stream;
+  Stream<void> get sessionEndedEvents => _sessionEndedController.stream;
+
+  void _notifyState() {
+    onStateChanged?.call();
+    if (!_disposed) notifyListeners();
+  }
+
+  void _emitLine(String line) {
+    if (!_disposed && !_linesController.isClosed) {
+      _linesController.add(line);
+    }
+    onLine?.call(line);
+  }
+
+  @visibleForTesting
+  void debugEmitRawAprsFrame(List<int> frame) => _emitRawAprsFrame(frame);
+
+  void _emitRawAprsFrame(List<int> frame) {
+    if (!_disposed && !_rawAprsFramesController.isClosed) {
+      _rawAprsFramesController.add(frame);
+    }
+    onRawAprsFrame?.call(frame);
+  }
+
+  void _emitClosed() {
+    if (!_disposed && !_closedController.isClosed) {
+      _closedController.add(null);
+    }
+    onClosed?.call();
+  }
+
+  void _emitSessionEnded() {
+    if (!_disposed && !_sessionEndedController.isClosed) {
+      _sessionEndedController.add(null);
+    }
+    onSessionEnded?.call();
+  }
 
   bool get up => connected;
 
@@ -178,7 +230,7 @@ class AudioLink {
     _bindTransport();
     if (wantIcom) _syncIcomSampleRate();
     _rebuildModem();
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<void> rebuildTransport() async {
@@ -193,7 +245,7 @@ class AudioLink {
     _icomLan = _t is IcomLanLink ? _t as IcomLanLink : null;
     _bindTransport();
     _rebuildModem();
-    onStateChanged?.call();
+    _notifyState();
     if (wasConnected) await connect();
   }
 
@@ -214,7 +266,7 @@ class AudioLink {
       status = AudioStatus.unsupported;
       lastError = 'unsupported';
       _log('当前平台不支持实时音频（可用 WAV 文件模式）');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     if (!await _t.requestPermissions()) {
@@ -222,7 +274,7 @@ class AudioLink {
       status = AudioStatus.noPermission;
       lastError = 'no-permission';
       _log('缺少录音权限（RECORD_AUDIO）');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     if (_disposed) return false;
@@ -230,7 +282,7 @@ class AudioLink {
     status = AudioStatus.connecting;
     lastError = '';
     _log('打开音频采集 @${config.afsk.sampleRate}Hz（${_t.backendName}）…');
-    onStateChanged?.call();
+    _notifyState();
     _rebuildModem();
     _t.setInputLoopback(config.inputLoopback);
     _t.setInputDevice(config.inDeviceId);
@@ -244,13 +296,13 @@ class AudioLink {
       lastDetail = err;
       status = AudioStatus.error;
       _log('打开采集失败：$err');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     connected = true;
     status = AudioStatus.connected;
     _log('音频链路已建立（${_t.backendName} @${config.afsk.sampleRate}Hz）');
-    onStateChanged?.call();
+    _notifyState();
     return true;
   }
 
@@ -265,7 +317,7 @@ class AudioLink {
 
   Future<void> _disconnectBody({required bool manual}) async {
     if (_disposed) return;
-    onSessionEnded?.call();
+    _emitSessionEnded();
     connected = false;
     connecting = false;
     await _t.stopCapture();
@@ -280,19 +332,19 @@ class AudioLink {
     if (!_levelNotifierDisposed) levelNotifier.value = 0;
     status = AudioStatus.idle;
     if (manual) _log('已断开');
-    onStateChanged?.call();
+    _notifyState();
   }
 
   void _onClosed() {
     if (_disposed) return;
     if (!connected) return;
     connected = false;
-    onSessionEnded?.call();
+    _emitSessionEnded();
     status = AudioStatus.closed;
     if (!_levelNotifierDisposed) levelNotifier.value = 0;
     _log('音频采集被系统中断');
-    onStateChanged?.call();
-    onClosed?.call();
+    _notifyState();
+    _emitClosed();
   }
 
   Future<bool> restart() async {
@@ -307,12 +359,12 @@ class AudioLink {
     if (connected && restartIfConnected) {
       await restart();
     }
-    onStateChanged?.call();
+    _notifyState();
   }
 
   void applyTxParams() {
     _mod = AfskModulator(config.afsk);
-    onStateChanged?.call();
+    _notifyState();
   }
 
 
@@ -334,10 +386,10 @@ class AudioLink {
       }
       rxFrames++;
       lastRxAt = DateTime.now();
-      onRawAprsFrame?.call(List<int>.of(f));
-      onLine?.call(tnc2);
+      _emitRawAprsFrame(List<int>.of(f));
+      _emitLine(tnc2);
     }
-    onStateChanged?.call();
+    _notifyState();
   }
 
 
@@ -367,13 +419,13 @@ class AudioLink {
     if (config.maxFrame > 0 && frame.length > config.maxFrame) {
       lastError = 'frame-too-long';
       _log('帧过长 ${frame.length}B > ${config.maxFrame}B，未发送');
-      onStateChanged?.call();
+      _notifyState();
       return lastError;
     }
     if (_txQueue.length >= 16) {
       lastError = 'queue-full';
       _log('发射队列已满（16 条），丢弃本包');
-      onStateChanged?.call();
+      _notifyState();
       return lastError;
     }
     _txQueue.add((frame: List<int>.of(frame),
@@ -393,7 +445,7 @@ class AudioLink {
       }
     } finally {
       _txRunning = false;
-      if (!_disposed) onStateChanged?.call();
+      if (!_disposed) _notifyState();
     }
   }
 
@@ -432,16 +484,28 @@ class AudioLink {
     }
 
     var keyed = false;
+    var hookKeyed = false;
     if (onTxKey != null) {
       keyed = await onTxKey!();
       if (!keyed) {
         lastError = 'ptt-failed';
         _log('发射中止：电台没有按下 PTT');
-        onStateChanged?.call();
+        _notifyState();
+        return;
+      }
+    }
+    if (pttHook != null) {
+      hookKeyed = await pttHook!.beforeTx();
+      if (!hookKeyed) {
+        if (keyed) await onTxUnkey?.call();
+        lastError = 'ptt-failed';
+        _log('发射中止：电台没有按下 PTT');
+        _notifyState();
         return;
       }
     }
     if (_disposed) {
+      if (hookKeyed) await pttHook?.afterTx();
       if (keyed) await onTxUnkey?.call();
       return;
     }
@@ -460,7 +524,7 @@ class AudioLink {
         _txActive = false;
         _playing = false;
         _playDone = null;
-        onStateChanged?.call();
+        _notifyState();
         return;
       }
       txFrames++;
@@ -474,8 +538,9 @@ class AudioLink {
       _txActive = false;
       _playing = false;
       _demod.reset();
-      onStateChanged?.call();
+      _notifyState();
     } finally {
+      if (hookKeyed) await pttHook?.afterTx();
       if (keyed) await onTxUnkey?.call();
     }
   }
@@ -495,9 +560,10 @@ class AudioLink {
     if (_disposed) return;
     _txActive = false;
     _playing = false;
-    onStateChanged?.call();
+    _notifyState();
   }
 
+  @override
   Future<void> dispose() {
     final existing = _disposeFuture;
     if (existing != null) return existing;
@@ -516,6 +582,7 @@ class AudioLink {
     onStateChanged = null;
     onTxKey = null;
     onTxUnkey = null;
+    pttHook = null;
     _txQueue.clear();
     final done = _playDone;
     _playDone = null;
@@ -549,6 +616,11 @@ class AudioLink {
       levelNotifier.value = 0;
       levelNotifier.dispose();
     }
+    await _linesController.close();
+    await _rawAprsFramesController.close();
+    await _closedController.close();
+    await _sessionEndedController.close();
+    super.dispose();
   }
 
 

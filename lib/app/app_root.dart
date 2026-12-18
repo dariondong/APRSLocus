@@ -72,9 +72,6 @@ import '../domain/repositories/backup_repository.dart';
 import '../domain/services/agent_host.dart';
 import '../domain/services/update_downloader_host.dart';
 import 'agent_host.dart';
-import 'identity_repository.dart';
-import 'system_ui_repository.dart';
-import 'ui_intent_repository.dart';
 import 'backup_repository.dart';
 import 'update_downloader_host.dart';
 import '../ui/scenes/satellite/satellite_view_model.dart';
@@ -82,7 +79,7 @@ import '../ui/theme/theme.dart';
 import '../ui/theme/theme_backdrop.dart';
 import '../domain/theme/theme_controller.dart';
 import '../ui/scenes/system/strong_notice_page.dart';
-import '../state.dart';
+import 'app_container.dart';
 import 'main_application.dart';
 import 'app_scope.dart';
 import '../ui/scenes/home/home_page.dart';
@@ -133,9 +130,10 @@ class App extends StatelessWidget {
 }
 
 class _AppState extends State<AppRoot> {
-  late final AppState _state;
+  late final AppContainer _state;
   late final bool _ownsState;
   late final TickerRepository _ticker = ValueTickerRepository(_state.tick);
+  StreamSubscription<int>? _lowBatterySub;
 
   ThemeData _themeFor(Brightness b) =>
       (b == Brightness.dark
@@ -190,14 +188,16 @@ class _AppState extends State<AppRoot> {
     super.initState();
     final application = widget.application;
     if (application == null) {
-      _state = AppState();
+      _state = AppContainer();
       _ownsState = true;
     } else {
       _state = application.state;
       _ownsState = false;
     }
-    _state.addListener(_onThemeChange);
-    _state.onLowBattery = _onLowBattery;
+    _state.uiSettingsRepository.addListener(_onThemeChange);
+    _state.appThemeRepository.addListener(_onThemeChange);
+    _lowBatterySub =
+        _state.healthCoordinator.lowBatteryEvents.listen(_onLowBattery);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _state.applySavedTheme();
       _syncAgentOverlay();
@@ -260,10 +260,10 @@ class _AppState extends State<AppRoot> {
   void dispose() {
     _honorListenerAttached = false;
     memberListVersion.removeListener(_onHonorsMaybeChanged);
-    _state.removeListener(_onThemeChange);
-    if (_state.onLowBattery == _onLowBattery) {
-      _state.onLowBattery = null;
-    }
+    _state.uiSettingsRepository.removeListener(_onThemeChange);
+    _state.appThemeRepository.removeListener(_onThemeChange);
+    _lowBatterySub?.cancel();
+    _lowBatterySub = null;
     _agentEntry?.remove();
     _agentEntry = null;
     if (_ownsState) _state.dispose();
@@ -433,58 +433,90 @@ class _AppState extends State<AppRoot> {
     final application = widget.application;
     final providers = <SingleChildWidget>[
       if (application != null) ...application.providers,
-      ChangeNotifierProvider<AppState>.value(value: _state),
       ListenableProvider<GuideRepository>.value(value: _state.guideRepository),
       ListenableProvider<LogRepository>.value(value: _state.logStore),
       ListenableProvider<NoticeRepository>.value(value: _state.noticeRepository),
-      ListenableProvider<K10Repository>.value(value: _state),
+      ListenableProvider<K10Repository>.value(
+          value: _state.rfRelayAndIgateCoordinator),
       ListenableProvider<LinkTestRepository>.value(value: _state.linkTestRepository),
-      ListenableProvider<DeviceLinksRepository>.value(value: _state),
-      ListenableProvider<DeviceControlRepository>.value(value: _state),
-      ListenableProvider<DeviceStatusRepository>.value(value: _state),
-      ListenableProvider<K10UsageRepository>.value(value: _state),
-      ListenableProvider<K10DeviceRepository>.value(value: _state),
-      ListenableProvider<BoxDeviceRepository>.value(value: _state),
-      ListenableProvider<Ic705DeviceRepository>.value(value: _state),
-      ListenableProvider<TncDeviceRepository>.value(value: _state),
-      ListenableProvider<AudioDeviceRepository>.value(value: _state),
-      ListenableProvider<K10AprsSettingsRepository>.value(value: _state),
-      ListenableProvider<LocationPickerRepository>.value(value: _state),
-      ListenableProvider<WidgetSyncRepository>.value(value: _state),
-      ListenableProvider<StationStatsRepository>.value(value: _state),
-      ListenableProvider<PacketTxRepository>.value(value: _state),
+      ListenableProvider<DeviceLinksRepository>.value(
+          value: _state.linkOrchestrator),
+      ListenableProvider<DeviceControlRepository>.value(
+          value: _state.linkOrchestrator),
+      ListenableProvider<DeviceStatusRepository>.value(
+          value: _state.linkOrchestrator),
+      ListenableProvider<K10UsageRepository>.value(
+          value: _state.rfRelayAndIgateCoordinator),
+      ListenableProvider<K10DeviceRepository>.value(
+          value: _state.rfRelayAndIgateCoordinator),
+      ListenableProvider<BoxDeviceRepository>.value(
+          value: _state.boxCoordinator),
+      ListenableProvider<Ic705DeviceRepository>.value(
+          value: _state.linkOrchestrator),
+      ListenableProvider<TncDeviceRepository>.value(
+          value: _state.linkOrchestrator),
+      ListenableProvider<AudioDeviceRepository>.value(
+          value: _state.linkOrchestrator),
+      ListenableProvider<K10AprsSettingsRepository>.value(
+          value: _state.rfRelayAndIgateCoordinator),
+      ListenableProvider<LocationPickerRepository>.value(
+          value: _state.beaconCoordinator),
+      ListenableProvider<WidgetSyncRepository>.value(
+          value: _state.notificationCoordinator),
+      ListenableProvider<StationStatsRepository>.value(
+          value: _state.stationCoordinator),
+      ListenableProvider<PacketTxRepository>.value(
+          value: _state.linkOrchestrator),
       Provider<TickerRepository>.value(value: _ticker),
-      ListenableProvider<AcnRepository>.value(value: _state),
-      ListenableProvider<AprsIsRepository>.value(value: _state),
-      ListenableProvider<K10TxRepository>.value(value: _state),
-      ListenableProvider<HrAlarmRepository>.value(value: _state),
-      ListenableProvider<SportRankRepository>.value(value: _state),
-      ListenableProvider<BeaconRepository>.value(value: _state),
-      ListenableProvider<LinkSourceRepository>.value(value: _state),
-      ListenableProvider<RigRepository>.value(value: _state),
-      ListenableProvider<RfRelayRepository>.value(value: _state),
-      ListenableProvider<IgateRepository>.value(value: _state),
-      ListenableProvider<StrategyRepository>.value(value: _state),
-      ListenableProvider<OnAirRepository>.value(value: _state),
-      Provider<SystemUiRepository>.value(value: AppSystemUiRepository(_state)),
-      Provider<UiIntentRepository>.value(value: AppUiIntentRepository(_state)),
-      ListenableProvider<MapIntentRepository>.value(value: _state),
+      ListenableProvider<AcnRepository>.value(value: _state.linkOrchestrator),
+      ListenableProvider<AprsIsRepository>.value(
+          value: _state.linkOrchestrator),
+      ListenableProvider<K10TxRepository>.value(
+          value: _state.rfRelayAndIgateCoordinator),
+      ListenableProvider<HrAlarmRepository>.value(
+          value: _state.healthCoordinator),
+      ListenableProvider<SportRankRepository>.value(
+          value: _state.healthCoordinator),
+      ListenableProvider<BeaconRepository>.value(
+          value: _state.beaconCoordinator),
+      ListenableProvider<LinkSourceRepository>.value(
+          value: _state.linkOrchestrator),
+      ListenableProvider<RigRepository>.value(value: _state.rigController),
+      ListenableProvider<RfRelayRepository>.value(
+          value: _state.rfRelayAndIgateCoordinator),
+      ListenableProvider<IgateRepository>.value(
+          value: _state.rfRelayAndIgateCoordinator),
+      ListenableProvider<StrategyRepository>.value(
+          value: _state.strategyCoordinator),
+      ListenableProvider<OnAirRepository>.value(
+          value: _state.beaconCoordinator),
+      InheritedProvider<SystemUiRepository>.value(
+          value: _state.uiSettingsRepository),
+      InheritedProvider<UiIntentRepository>.value(value: _state.uiIntent),
+      ListenableProvider<MapIntentRepository>.value(value: _state.uiIntent),
       ListenableProvider<IdentityRepository>.value(
-          value: AppIdentityRepository(_state)),
-      ListenableProvider<StationDetailRepository>.value(value: _state),
-      ListenableProvider<MessageRepository>.value(value: _state),
-      ListenableProvider<GroupRepository>.value(value: _state),
+          value: _state.identityRepository),
+      ListenableProvider<StationDetailRepository>.value(
+          value: _state.stationCoordinator),
+      ListenableProvider<MessageRepository>.value(
+          value: _state.messagingCoordinator),
+      ListenableProvider<GroupRepository>.value(
+          value: _state.groupChatCoordinator),
       ListenableProvider<PowerSaveRepository>.value(value: _state.powerSaveRepository),
       ListenableProvider<ClockModeRepository>.value(value: _state.clockModeRepository),
-      ListenableProvider<FeatureSettingsRepository>.value(value: _state),
-      ListenableProvider<TrackGroupRepository>.value(value: _state),
+      ListenableProvider<FeatureSettingsRepository>.value(
+          value: _state.uiSettingsRepository),
+      ListenableProvider<TrackGroupRepository>.value(
+          value: _state.beaconCoordinator),
       ListenableProvider<AdifExportRepository>.value(
           value: _state.adifExportRepository),
-      ListenableProvider<GateRepository>.value(value: _state),
-      ListenableProvider<HealthRepository>.value(value: _state),
+      ListenableProvider<GateRepository>.value(value: _state.gateRepository),
+      ListenableProvider<HealthRepository>.value(
+          value: _state.healthCoordinator),
       ListenableProvider<AppLifecycleRepository>.value(value: _state),
-      ListenableProvider<OobeRepository>.value(value: _state),
-      ListenableProvider<UiSettingsRepository>.value(value: _state),
+      ListenableProvider<OobeRepository>.value(value: _state.gateRepository),
+      ListenableProvider<UiSettingsRepository>.value(
+          value: _state.uiSettingsRepository),
       ListenableProvider<MaintenanceRepository>.value(value: _state),
       ListenableProvider<MapSettingsRepository>.value(value: _state.mapSettings),
       Provider<PositionRepository>.value(
@@ -564,19 +596,24 @@ class _AppState extends State<AppRoot> {
         );
       },
       home: ListenableBuilder(
-        listenable: _state,
+        listenable: Listenable.merge([
+          _state.uiSettingsRepository,
+          _state.appThemeRepository,
+          _state.gateRepository,
+        ]),
         builder: (context, _) {
-          if (!_state.initialized) return const SplashPage();
-          if (!_state.oobeDone) return const OobePage();
-      final bl = _state.blacklistHit;
+          final gate = _state.gateRepository;
+          if (!gate.initialized) return const SplashPage();
+          if (!gate.oobeDone) return const OobePage();
+      final bl = gate.blacklistHit;
       if (bl != null) return BlacklistPage(hit: bl);
-      if (_state.versionBlocked) return const MinVersionPage();
-      if (_state.pendingDataNotice) return const DataNoticePage();
-      if (_state.pendingConsent.isNotEmpty) {
+      if (gate.versionBlocked) return const MinVersionPage();
+      if (gate.pendingDataNotice) return const DataNoticePage();
+      if (gate.pendingConsent.isNotEmpty) {
         return const ConsentPage();
       }
-      if (_state.pendingAgentNotice) return const AgentNoticePage();
-      if (_state.pendingAgentAuth) return const AgentAuthPage();
+      if (gate.pendingAgentNotice) return const AgentNoticePage();
+      if (gate.pendingAgentAuth) return const AgentAuthPage();
       final sn = _state.strongNoticeNow;
       if (sn != null) return StrongNoticePage(notice: sn);
       _maybePromptNoServer();

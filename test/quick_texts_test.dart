@@ -1,15 +1,18 @@
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh([FakeKeyValueStore? store]) async {
+    final harness = TestAppContainer(store: store);
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    return st;
+    return harness.container;
   }
 
   group('常用文本：默认值与增删', () {
@@ -26,7 +29,7 @@ void main() {
       expect(st.addQuickText('收到'), isFalse, reason: '重复的不该加两遍');
       final long = 'x' * 100;
       expect(st.addQuickText(long), isTrue);
-      expect(st.quickTexts.last.length, AppState.kQuickTextMaxLen);
+      expect(st.quickTexts.last.length, AppContainer.kQuickTextMaxLen);
       st.dispose();
     });
 
@@ -43,7 +46,7 @@ void main() {
       for (var i = 0; i < 20; i++) {
         st.addQuickText('t$i');
       }
-      expect(st.quickTexts.length, AppState.kQuickTextMax);
+      expect(st.quickTexts.length, AppContainer.kQuickTextMax);
       expect(st.quickTexts.first, '73');
       st.dispose();
     });
@@ -61,7 +64,7 @@ void main() {
   group('常用文本：从偏好读回时也要清洗', () {
     test('空串/重复/超长/超条数的脏数据都被清掉', () async {
       final long = 'y' * 100;
-      SharedPreferences.setMockInitialValues({
+      final st = await fresh(FakeKeyValueStore({
         'quickTexts': <String>[
           '  hello  ',
           '',
@@ -70,14 +73,12 @@ void main() {
           long,
           for (var i = 0; i < 20; i++) 'item$i',
         ],
-      });
-      final st = AppState();
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      }));
       expect(st.quickTexts.first, 'hello');
-      expect(st.quickTexts.length, AppState.kQuickTextMax);
+      expect(st.quickTexts.length, AppContainer.kQuickTextMax);
       expect(st.quickTexts.any((e) => e.isEmpty), isFalse);
       expect(
-        st.quickTexts.every((e) => e.length <= AppState.kQuickTextMaxLen),
+        st.quickTexts.every((e) => e.length <= AppContainer.kQuickTextMaxLen),
         isTrue,
       );
       st.dispose();

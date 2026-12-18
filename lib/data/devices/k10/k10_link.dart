@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'k10_aprs_cps.dart';
@@ -14,7 +15,7 @@ import '../../../model/device/k10_aprs_config.dart';
 import '../../../model/device/k10_config.dart';
 import '../../../model/device/k10_history.dart';
 
-class K10Link {
+class K10Link with ChangeNotifier {
   K10Link({TncTransport? transport}) : _t = transport ?? createK10Transport() {
     aprsSettings = K10AprsCps(
       peer: () => _t.connected ? _connectedId : null,
@@ -23,7 +24,7 @@ class K10Link {
     );
     aprsSettings.onSnapshotInvalidated = () {
       stopAutoBeacon();
-      onSessionEnded?.call();
+      _emitSessionEnded();
     };
     _framing.onCpsReply = aprsSettings.acceptReply;
     _framing.onPossiblyTruncated = () {
@@ -91,10 +92,10 @@ class K10Link {
     historyFailure = null;
     final sync = _readHistory(_connectionSession, ring, recent).whenComplete(() {
       _historySync = null;
-      onStateChanged?.call();
+      _notifyState();
     });
     _historySync = sync;
-    onStateChanged?.call();
+    _notifyState();
     return sync;
   }
 
@@ -184,7 +185,7 @@ class K10Link {
     _autoBeacon = snapshot;
     _lastAutoAttempt = now;
     _autoBeaconFailure = null;
-    onStateChanged?.call();
+    _notifyState();
     return true;
   }
 
@@ -193,7 +194,7 @@ class K10Link {
     _autoBeacon = null;
     _lastAutoAttempt = null;
     _autoBeaconFailure = failure;
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<void> tickAutoBeacon(
@@ -301,6 +302,69 @@ class K10Link {
   void Function()? onSessionEnded;
   void Function()? onStateChanged;
 
+  final StreamController<String> _linesController =
+      StreamController<String>.broadcast();
+  final StreamController<String> _textLinesController =
+      StreamController<String>.broadcast();
+  final StreamController<List<int>> _rawAprsFramesController =
+      StreamController<List<int>>.broadcast();
+  final StreamController<void> _closedController =
+      StreamController<void>.broadcast();
+  final StreamController<void> _sessionEndedController =
+      StreamController<void>.broadcast();
+
+  Stream<String> get lines => _linesController.stream;
+  Stream<String> get textLines => _textLinesController.stream;
+  Stream<List<int>> get rawAprsFrames => _rawAprsFramesController.stream;
+  Stream<void> get closedEvents => _closedController.stream;
+  Stream<void> get sessionEndedEvents => _sessionEndedController.stream;
+
+  void _notifyState() {
+    onStateChanged?.call();
+    if (!_disposed) notifyListeners();
+  }
+
+  @visibleForTesting
+  void debugEmitLine(String line) => _emitLine(line);
+
+  @visibleForTesting
+  void debugEmitRawAprsFrame(List<int> frame) => _emitRawAprsFrame(frame);
+
+  void _emitLine(String line) {
+    if (!_disposed && !_linesController.isClosed) {
+      _linesController.add(line);
+    }
+    onLine?.call(line);
+  }
+
+  void _emitTextLine(String line) {
+    if (!_disposed && !_textLinesController.isClosed) {
+      _textLinesController.add(line);
+    }
+    (onTextLine ?? onLine)?.call(line);
+  }
+
+  void _emitRawAprsFrame(List<int> frame) {
+    if (!_disposed && !_rawAprsFramesController.isClosed) {
+      _rawAprsFramesController.add(frame);
+    }
+    onRawAprsFrame?.call(frame);
+  }
+
+  void _emitClosed() {
+    if (!_disposed && !_closedController.isClosed) {
+      _closedController.add(null);
+    }
+    onClosed?.call();
+  }
+
+  void _emitSessionEnded() {
+    if (!_disposed && !_sessionEndedController.isClosed) {
+      _sessionEndedController.add(null);
+    }
+    onSessionEnded?.call();
+  }
+
   bool get up => connected;
   bool get usingUsb => connected && _framing.usbCps;
   bool get receivingAprs => connected && !_framing.usbCps;
@@ -323,7 +387,7 @@ class K10Link {
   Future<List<TncDevice>> scan({bool usbOnly = false}) async {
     devices = await listK10Devices(_t, usbOnly: usbOnly);
     _log('扫描到 ${devices.length} 个设备');
-    onStateChanged?.call();
+    _notifyState();
     return devices;
   }
 
@@ -333,7 +397,7 @@ class K10Link {
     lastError = '';
     _log(d == null ? '已解除绑定' : '绑定 ${d.label}');
     unawaited(_persistDevice());
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<bool> connect([TncDevice? d]) async {
@@ -351,7 +415,7 @@ class K10Link {
     if (target == null) {
       status = K10Status.noDevice;
       lastError = 'no-device';
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     connecting = true;
@@ -360,7 +424,7 @@ class K10Link {
       status = K10Status.unsupported;
       lastError = 'unsupported';
       _log('当前平台不支持 BLE 串口');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     device = target;
@@ -369,7 +433,7 @@ class K10Link {
     lastError = '';
     _framing.reset();
     _framing.usbCps = target.needsBaud;
-    onStateChanged?.call();
+    _notifyState();
     _log('连接 ${target.label}…');
     final err = await _t.connect(
       target.needsBaud ? target.copyWith(baud: 38400) : target,
@@ -381,7 +445,7 @@ class K10Link {
       lastDetail = err;
       status = err.startsWith('open-') ? K10Status.openFailed : K10Status.error;
       _log('连接失败：$err');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     connected = true;
@@ -390,7 +454,7 @@ class K10Link {
     status = K10Status.connected;
     lastError = '';
     _log(usingUsb ? '已连接 ${target.label}，USB 写频' : '已连接 ${target.label}，等待 APRS 帧');
-    onStateChanged?.call();
+    _notifyState();
     if (config.historyWindow != K10HistoryWindow.off) {
       unawaited(_syncRecentHistory(session));
     }
@@ -401,14 +465,14 @@ class K10Link {
     connected = false;
     _connectedId = null;
     aprsSettings.linkClosed();
-    onSessionEnded?.call();
+    _emitSessionEnded();
     stopAutoBeacon();
     connecting = false;
     status = K10Status.idle;
     _framing.reset();
     await _t.disconnect();
     if (manual) _log('已断开');
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<bool> restart() async {
@@ -426,7 +490,7 @@ class K10Link {
     await disconnect(manual: false);
     if (!snapshot.usb && !connected && !connecting &&
         session == _connectionSession && identical(device, target)) {
-      onClosed?.call();
+      _emitClosed();
     }
   }
 
@@ -435,13 +499,13 @@ class K10Link {
     connected = false;
     _connectedId = null;
     aprsSettings.linkClosed();
-    onSessionEnded?.call();
+    _emitSessionEnded();
     stopAutoBeacon();
     _framing.reset();
     status = K10Status.closed;
     _log('链路已断开');
-    onStateChanged?.call();
-    onClosed?.call();
+    _notifyState();
+    _emitClosed();
   }
 
   void _onBytes(List<int> bytes) {
@@ -464,13 +528,13 @@ class K10Link {
         rxTextFrames++;
       }
       if (native) {
-        onLine?.call(tnc2);
+        _emitLine(tnc2);
       } else {
-        (onTextLine ?? onLine)?.call(tnc2);
+        _emitTextLine(tnc2);
       }
-      if (native && connected) onRawAprsFrame?.call(List<int>.of(frame));
+      if (native && connected) _emitRawAprsFrame(List<int>.of(frame));
     }
-    onStateChanged?.call();
+    _notifyState();
   }
 
   String? send(String raw) {
@@ -505,6 +569,7 @@ class K10Link {
     } catch (_) {}
   }
 
+  @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -513,6 +578,9 @@ class K10Link {
     _autoBeacon = null;
     aprsSettings.onSnapshotInvalidated = null;
     aprsSettings.linkClosed();
+    if (!_sessionEndedController.isClosed) {
+      _sessionEndedController.add(null);
+    }
     onSessionEnded?.call();
     onLine = null;
     onTextLine = null;
@@ -526,5 +594,11 @@ class K10Link {
     _t.onTxFailed = null;
     _t.onTxAck = null;
     unawaited(_t.disconnect());
+    unawaited(_linesController.close());
+    unawaited(_textLinesController.close());
+    unawaited(_rawAprsFramesController.close());
+    unawaited(_closedController.close());
+    unawaited(_sessionEndedController.close());
+    super.dispose();
   }
 }

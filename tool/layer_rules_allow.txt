@@ -1,5 +1,0 @@
-# 层依赖迁移期白名单：允许这些文件暂时直接 import lib/state.dart。
-# 每迁移完一个文件就删掉它对应的一行；白名单清空即为全量门禁。
-# 格式：<rule> <相对路径>   （rule 取值 ui / domain）
-
-domain lib/domain/agent/agent_tools.dart

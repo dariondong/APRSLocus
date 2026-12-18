@@ -2,11 +2,11 @@ import '../domain/agent/agent_tools.dart';
 import '../domain/services/agent_host.dart';
 import '../model/agent.dart';
 import '../model/chat_group.dart';
-import '../state.dart';
+import 'app_container.dart';
 
 class AppAgentHost implements AgentHost {
   const AppAgentHost(this._state);
-  final AppState _state;
+  final AppContainer _state;
   @override
   void addNewMessageListener(
           void Function(String src, String text, String? groupId) f) =>

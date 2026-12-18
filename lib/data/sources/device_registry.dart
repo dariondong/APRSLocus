@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,7 +45,7 @@ class _DeviceEntry {
   }
 }
 
-class AprsDevice implements DeviceDirectory {
+class AprsDevice with ChangeNotifier implements DeviceDirectory {
   AprsDevice._() {
     DeviceDirectoryRegistry.current = this;
   }
@@ -216,6 +217,7 @@ class AprsDevice implements DeviceDirectory {
 
   void _notifyReady() {
     onReady?.call();
+    notifyListeners();
   }
 
   static Future<String?> _httpGet(String url) async {

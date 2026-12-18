@@ -1,17 +1,18 @@
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/model/terms_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aprslocus/model/consent.dart';
 
+import 'helpers/test_app_container.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    SharedPreferences.setMockInitialValues({});
+    final st = TestAppContainer().container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
@@ -32,14 +33,14 @@ void main() {
       final st = await fresh();
       st.enabledSources
         ..clear()
-        ..add(AppState.srcTnc);
+        ..add(AppContainer.srcTnc);
 
       expect(st.beaconConsentScopes, {ConsentScope.rf});
     });
 
     test('两条链路都在用时，两项都要', () async {
       final st = await fresh();
-      st.enabledSources.add(AppState.srcTnc);
+      st.enabledSources.add(AppContainer.srcTnc);
 
       expect(st.beaconConsentScopes,
           {ConsentScope.internet, ConsentScope.rf});

@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:aprslocus/model/install_mark.dart';
-import 'package:aprslocus/state.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/app/app_container.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,12 +38,12 @@ void main() {
     });
 
     test('预览不记账：算得出正文，还没发出去就仍算没报过', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final preview = await st.debugInstallMarkPreview();
       expect(preview, isNotNull);
       expect(preview, startsWith('APRSlocus ID:'),
           reason: '注册帧的正文只有应用名与安装标识，不跟别的报文混在一起');
-      expect(preview!.length <= AppState.statusMaxLen, isTrue);
+      expect(preview!.length <= AppContainer.statusMaxLen, isTrue);
       expect(st.installMarkSent, isFalse,
           reason: '连接失败的那一次不能把标识用掉，下次连上还要报');
 
@@ -55,11 +57,11 @@ void main() {
     });
 
     test('只报一次；恢复出厂后再报一次', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final first = await st.debugInstallMarkText();
       expect(first, isNotNull);
       expect(first!.contains('ID:'), isTrue);
-      expect(first.length <= AppState.statusMaxLen, isTrue,
+      expect(first.length <= AppContainer.statusMaxLen, isTrue,
           reason: '状态信息字段按 APRS101 限 60 个字符');
       expect(st.installMarkSent, isTrue);
 

@@ -1,17 +1,15 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/model/station.dart';
-import 'package:aprslocus/state.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer().container;
     await Future<void>.delayed(const Duration(milliseconds: 30));
     st.myCall = 'BG7LZQ';
     st.mySsid = '9';
@@ -25,7 +23,7 @@ void main() {
         lat: 22.5,
         lng: 113.5,
         comment: comment,
-        toCall: AppState.apalocToCall,
+        toCall: AppContainer.apalocToCall,
         lastHeard: DateTime.now().subtract(ago),
       );
 

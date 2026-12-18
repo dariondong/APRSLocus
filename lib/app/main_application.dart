@@ -18,7 +18,7 @@ import '../data/sources/packet_dao_factory.dart';
 import '../data/sources/preferences_dao.dart';
 import '../data/sources/shared_preferences_store.dart';
 import '../data/sources/track_log_store.dart';
-import '../state.dart';
+import 'app_container.dart';
 
 class MainApplication {
   MainApplication._();
@@ -31,7 +31,7 @@ class MainApplication {
   PacketDao? _packetDao;
   PacketRepository? _packetRepository;
   DeviceDirectory? _deviceDirectory;
-  AppState? _state;
+  AppContainer? _state;
 
   Future<void>? _bootstrapFuture;
   Future<void>? _shutdownFuture;
@@ -56,8 +56,8 @@ class MainApplication {
 
   DeviceDirectory get deviceDirectory => _deviceDirectory ??= AprsDevice.instance;
 
-  AppState get state =>
-      _state ??= AppState(
+  AppContainer get state =>
+      _state ??= AppContainer(
         packetRepository: packetRepository,
         preferencesDao: preferencesDao,
         satelliteSettings: satelliteSettings,

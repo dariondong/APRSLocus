@@ -1,12 +1,11 @@
+import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/model/ssid_remote.dart';
-import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('指令解析', () {
     test('三个指令都认', () {
@@ -34,8 +33,8 @@ void main() {
   });
 
   group('执行边界', () {
-    Future<AppState> ready() async {
-      final st = AppState();
+    Future<AppContainer> ready() async {
+      final st = TestAppContainer().container;
       await Future<void>.delayed(const Duration(milliseconds: 20));
       st.myCall = 'BG7LZQ';
       st.setSsid('7');
@@ -69,7 +68,7 @@ void main() {
   });
 
   test('只在链路通时才算发得出去', () async {
-    final st = AppState();
+    final st = TestAppContainer().container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     st.myCall = 'BG7LZQ';
     st.setSsid('7');

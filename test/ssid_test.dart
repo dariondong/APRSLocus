@@ -1,16 +1,19 @@
 library;
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/utils/ssid.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() => store = FakeKeyValueStore());
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
@@ -45,8 +48,8 @@ void main() {
   });
 
   test('0 等于不要后缀（-0 与无后缀是一回事）', () async {
-    expect(AppState.normalizeSsid('0'), '');
-    expect(AppState.normalizeSsid('-0'), '');
+    expect(AppContainer.normalizeSsid('0'), '');
+    expect(AppContainer.normalizeSsid('-0'), '');
   });
 
   test('形状不对的一律不接受，且不改动已有值', () async {
@@ -80,20 +83,20 @@ void main() {
   });
 
   test('老版本存的是整数：升级后变成字符串后缀', () async {
-    SharedPreferences.setMockInitialValues({'mySsid': 3});
+    store = FakeKeyValueStore({'mySsid': 3});
     final st = await fresh();
     expect(st.mySsid, '3');
     expect(st.myFullCall, '${st.myCall}-3');
   });
 
   test('老版本的 0（无后缀）迁移成空串', () async {
-    SharedPreferences.setMockInitialValues({'mySsid': 0});
+    store = FakeKeyValueStore({'mySsid': 0});
     final st = await fresh();
     expect(st.mySsid, '');
   });
 
   test('偏好里是脏字符串时回到无后缀', () async {
-    SharedPreferences.setMockInitialValues({'mySsid': 'zzz'});
+    store = FakeKeyValueStore({'mySsid': 'zzz'});
     final st = await fresh();
     expect(st.mySsid, '');
   });

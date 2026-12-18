@@ -4,8 +4,9 @@ import 'dart:ui' show Offset, Size;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/model/station.dart';
-import 'package:aprslocus/state.dart';
 import 'package:aprslocus/ui/scenes/map/tile_map.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   const baseLat = 39.9042, baseLng = 116.4074;
@@ -64,7 +65,7 @@ void main() {
   });
 
   test('接收范围为空时不过滤台站（沉浸页与主地图口径一致）', () {
-    final st = AppState();
+    final st = TestAppContainer().container;
     expect(st.receiveCountries, isEmpty);
     Station mk(String call) => Station(
           call: call,

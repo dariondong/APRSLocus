@@ -1,34 +1,40 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/app/app_container.dart';
 
-import 'package:aprslocus/state.dart';
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    store = FakeKeyValueStore();
+  });
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 40));
     return st;
   }
 
   test('卫星模式下射频路径改用卫星路径，关掉后恢复', () async {
     final st = await fresh();
-    final beforeTnc = st.pathFor(AppState.srcTnc);
-    final beforeAudio = st.pathFor(AppState.srcAudio);
+    final beforeTnc = st.pathFor(AppContainer.srcTnc);
+    final beforeAudio = st.pathFor(AppContainer.srcAudio);
 
     st.setSatelliteMode(true);
-    expect(st.pathFor(AppState.srcTnc), 'APALOC,ARISS');
-    expect(st.pathFor(AppState.srcAudio), 'APALOC,ARISS');
-    expect(st.pathFor(AppState.srcAprsIs), 'APALOC,TCPIP*');
+    expect(st.pathFor(AppContainer.srcTnc), 'APALOC,ARISS');
+    expect(st.pathFor(AppContainer.srcAudio), 'APALOC,ARISS');
+    expect(st.pathFor(AppContainer.srcAprsIs), 'APALOC,TCPIP*');
 
     st.setSatPath('wide1-1');
-    expect(st.pathFor(AppState.srcTnc), 'APALOC,WIDE1-1');
+    expect(st.pathFor(AppContainer.srcTnc), 'APALOC,WIDE1-1');
 
     st.setSatelliteMode(false);
-    expect(st.pathFor(AppState.srcTnc), beforeTnc);
-    expect(st.pathFor(AppState.srcAudio), beforeAudio);
+    expect(st.pathFor(AppContainer.srcTnc), beforeTnc);
+    expect(st.pathFor(AppContainer.srcAudio), beforeAudio);
     st.dispose();
   });
 

@@ -1,17 +1,21 @@
 library;
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh([FakeKeyValueStore? store]) async {
+    final harness = TestAppContainer(store: store);
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    return st;
+    addTearDown(harness.dispose);
+    return harness.container;
   }
 
   test('默认不锁（0）', () async {
@@ -20,12 +24,13 @@ void main() {
   });
 
   test('选过之后落盘：新实例能读回来', () async {
-    final a = await fresh();
+    final store = FakeKeyValueStore();
+    final a = await fresh(store);
     a.setMapFollowMode(2);
     expect(a.mapFollowMode, 2);
     await a.persistNow();
 
-    final b = await fresh();
+    final b = await fresh(store);
     expect(b.mapFollowMode, 2, reason: '冷启动后航向朝上那一档该还在');
   });
 
@@ -38,20 +43,20 @@ void main() {
   });
 
   test('脏值夹回 0..2，不写进偏好', () async {
-    final a = await fresh();
+    final store = FakeKeyValueStore();
+    final a = await fresh(store);
     a.setMapFollowMode(7);
     expect(a.mapFollowMode, 2);
     a.setMapFollowMode(-3);
     expect(a.mapFollowMode, 0);
     await a.persistNow();
 
-    final b = await fresh();
+    final b = await fresh(store);
     expect(b.mapFollowMode, 0);
   });
 
   test('偏好文件里是三档之外的值也夹回默认', () async {
-    SharedPreferences.setMockInitialValues({'mapFollowMode': 9});
-    final st = await fresh();
+    final st = await fresh(FakeKeyValueStore({'mapFollowMode': 9}));
     expect(st.mapFollowMode, 2);
   });
 }

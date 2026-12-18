@@ -1,22 +1,25 @@
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppState> connectedFresh() async {
-    final st = AppState();
+  Future<AppContainer> connectedFresh() async {
+    final st = TestAppContainer().container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     st.beaconEnabled = true;
-    st.dataSource = AppState.srcAprsIs;
+    st.dataSource = AppContainer.srcAprsIs;
     st.myHasFix = true;
     st.myLat = 39.9075;
     st.myLng = 116.3972;
     st.debugSetFreshFix();
-    st.debugSetLinkUp(AppState.srcAprsIs, true);
+    st.debugSetLinkUp(AppContainer.srcAprsIs, true);
+    st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
     st.debugGrantConsent();
     return st;
   }
@@ -52,8 +55,10 @@ void main() {
       st.beginReporting();
       expect(st.beaconArmed, isTrue);
 
-      st.debugSetLinkUp(AppState.srcAprsIs, false);
-      st.debugSetLinkUp(AppState.srcAprsIs, true);
+      st.debugSetLinkUp(AppContainer.srcAprsIs, false);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
+      st.debugSetLinkUp(AppContainer.srcAprsIs, true);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
 
       expect(st.beaconArmed, isTrue,
           reason: '计划外掉线自愈不能抹掉用户已做的确认（用户要求：计划外断开可以直接重连）');
@@ -70,9 +75,11 @@ void main() {
       expect(st.beaconArmed, isTrue);
 
       st.debugPlannedLinkChange(disconnecting: true);
-      st.debugSetLinkUp(AppState.srcAprsIs, false);
+      st.debugSetLinkUp(AppContainer.srcAprsIs, false);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
       st.debugPlannedLinkChange(disconnecting: false);
-      st.debugSetLinkUp(AppState.srcAprsIs, true);
+      st.debugSetLinkUp(AppContainer.srcAprsIs, true);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
 
       expect(st.beaconArmed, isFalse, reason: '新连接不能继承上一次的确认');
       expect(st.canAutoBeacon, isFalse);
@@ -82,7 +89,7 @@ void main() {
     });
 
     test('重开 App：确认不持久化，仍是未确认', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await Future<void>.delayed(const Duration(milliseconds: 20));
 
       expect(st.beaconArmed, isFalse,
@@ -94,14 +101,14 @@ void main() {
     test('自动上报没开时：「开始上报」只发一次，不打开自动上报', () async {
       final st = await connectedFresh();
       st.beaconEnabled = false;
-      final before = st.beaconsSent;
+      final before = st.beaconCoordinator.beaconsSent;
 
       st.beginReporting();
 
       expect(st.beaconEnabled, isFalse,
           reason: '用户要求：待确认上报点一下只发报一次，不能顺手把自动上报打开');
       expect(st.beaconArmed, isFalse, reason: '没进自动流程，就不该留下「已放行」的确认');
-      expect(st.beaconsSent, before + 1, reason: '这一下要真的发出去一次');
+      expect(st.beaconCoordinator.beaconsSent, before + 1, reason: '这一下要真的发出去一次');
       expect(st.beaconPhase, BeaconPhase.off);
 
       st.dispose();
@@ -113,9 +120,9 @@ void main() {
       expect(st.beaconArmed, isFalse);
 
       expect(st.myPositionReportable, isTrue);
-      final before = st.beaconsSent;
+      final before = st.beaconCoordinator.beaconsSent;
       st.sendBeacon();
-      expect(st.beaconsSent, before + 1,
+      expect(st.beaconCoordinator.beaconsSent, before + 1,
           reason: '手动上报是用户显式动作，不该被连接确认闸挡住');
 
       st.dispose();

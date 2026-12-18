@@ -98,10 +98,11 @@ def write_allow() -> int:
 def main() -> int:
     if "--write-allow" in sys.argv:
         return write_allow()
-    allow = allowed()
+    if os.path.exists(os.path.join(ROOT, TARGET)):
+        print(f"层依赖检查失败：{TARGET} 仍存在，应已物理删除。")
+        return 1
     violations = []
-    exempted = 0
-    for rule, folder in RULES.items():
+    for folder in (os.path.join(ROOT, "lib"), os.path.join(ROOT, "test")):
         if not os.path.isdir(folder):
             continue
         for dirpath, _dirnames, filenames in os.walk(folder):
@@ -109,21 +110,15 @@ def main() -> int:
                 if not name.endswith(".dart"):
                     continue
                 full = os.path.join(dirpath, name)
-                if not imports_state(full):
-                    continue
-                rel = os.path.relpath(full, ROOT).replace("\\", "/")
-                if rel in allow[rule]:
-                    exempted += 1
-                    continue
-                violations.append((rule, rel))
+                if imports_state(full):
+                    rel = os.path.relpath(full, ROOT).replace("\\", "/")
+                    violations.append(("import", rel))
     if violations:
-        print("层依赖检查失败：以下文件仍直接依赖 AppState（lib/state.dart）")
+        print("层依赖检查失败：以下文件仍直接引用 lib/state.dart")
         for rule, rel in sorted(violations):
             print(f"  VIOLATION  {rule:6}  {rel}")
-        print("迁移完成后请把它们从 tool/layer_rules_allow.txt 白名单里移除。")
         return 1
-    print("层依赖检查通过：UI 层与 domain 层均未直接依赖 lib/state.dart。")
-    print(f"  迁移期白名单剩余豁免：{exempted} 条（白名单清空后即为全量门禁）")
+    print("层依赖检查通过：lib/state.dart 已删除且全仓零引用。")
     return 0
 
 

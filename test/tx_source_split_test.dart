@@ -1,122 +1,127 @@
 library;
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() => store = FakeKeyValueStore());
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
 
   test('默认两条都是 APRS-IS：只有一个来源时没有第二个选项', () async {
     final st = await fresh();
-    expect(st.dataSource, AppState.srcAprsIs);
-    expect(st.dataSourceMsg, AppState.srcAprsIs);
+    expect(st.dataSource, AppContainer.srcAprsIs);
+    expect(st.dataSourceMsg, AppContainer.srcAprsIs);
   });
 
   test('选消息那条不影响位置那条，反过来也一样', () async {
     final st = await fresh();
-    await st.toggleSource(AppState.srcTnc, true);
+    await st.toggleSource(AppContainer.srcTnc, true);
 
-    st.setTxMsgSource(AppState.srcTnc);
-    expect(st.dataSourceMsg, AppState.srcTnc);
-    expect(st.dataSource, AppState.srcAprsIs, reason: '位置/状态那条不该被带走');
+    st.setTxMsgSource(AppContainer.srcTnc);
+    expect(st.dataSourceMsg, AppContainer.srcTnc);
+    expect(st.dataSource, AppContainer.srcAprsIs, reason: '位置/状态那条不该被带走');
 
-    st.setTxSource(AppState.srcTnc);
-    expect(st.dataSource, AppState.srcTnc);
-    st.setTxMsgSource(AppState.srcAprsIs);
-    expect(st.dataSource, AppState.srcTnc, reason: '改消息不该改位置');
-    expect(st.dataSourceMsg, AppState.srcAprsIs);
+    st.setTxSource(AppContainer.srcTnc);
+    expect(st.dataSource, AppContainer.srcTnc);
+    st.setTxMsgSource(AppContainer.srcAprsIs);
+    expect(st.dataSource, AppContainer.srcTnc, reason: '改消息不该改位置');
+    expect(st.dataSourceMsg, AppContainer.srcAprsIs);
   });
 
   test('两条可以落在同一条链路上', () async {
     final st = await fresh();
-    await st.toggleSource(AppState.srcTnc, true);
-    st.setTxSource(AppState.srcTnc);
-    st.setTxMsgSource(AppState.srcTnc);
-    expect(st.dataSource, AppState.srcTnc);
-    expect(st.dataSourceMsg, AppState.srcTnc);
+    await st.toggleSource(AppContainer.srcTnc, true);
+    st.setTxSource(AppContainer.srcTnc);
+    st.setTxMsgSource(AppContainer.srcTnc);
+    expect(st.dataSource, AppContainer.srcTnc);
+    expect(st.dataSourceMsg, AppContainer.srcTnc);
   });
 
   test('只读链路哪一条都不能当发射来源', () async {
     final st = await fresh();
-    await st.toggleSource(AppState.srcPkwdwpl, true);
-    st.setTxMsgSource(AppState.srcPkwdwpl);
-    st.setTxSource(AppState.srcPkwdwpl);
-    expect(st.dataSourceMsg, AppState.srcAprsIs);
-    expect(st.dataSource, AppState.srcAprsIs);
+    await st.toggleSource(AppContainer.srcPkwdwpl, true);
+    st.setTxMsgSource(AppContainer.srcPkwdwpl);
+    st.setTxSource(AppContainer.srcPkwdwpl);
+    expect(st.dataSourceMsg, AppContainer.srcAprsIs);
+    expect(st.dataSource, AppContainer.srcAprsIs);
   });
 
   test('关掉一条链路时，指着它的两条来源各自换走', () async {
     final st = await fresh();
-    await st.toggleSource(AppState.srcTnc, true);
-    st.setTxSource(AppState.srcTnc);
-    st.setTxMsgSource(AppState.srcTnc);
-    await st.toggleSource(AppState.srcTnc, false);
-    expect(st.dataSource, AppState.srcAprsIs);
-    expect(st.dataSourceMsg, AppState.srcAprsIs);
+    await st.toggleSource(AppContainer.srcTnc, true);
+    st.setTxSource(AppContainer.srcTnc);
+    st.setTxMsgSource(AppContainer.srcTnc);
+    await st.toggleSource(AppContainer.srcTnc, false);
+    expect(st.dataSource, AppContainer.srcAprsIs);
+    expect(st.dataSourceMsg, AppContainer.srcAprsIs);
   });
 
   test('没启用的链路不能被选', () async {
     final st = await fresh();
-    st.setTxMsgSource(AppState.srcAcn);
-    expect(st.dataSourceMsg, AppState.srcAprsIs);
+    st.setTxMsgSource(AppContainer.srcAcn);
+    expect(st.dataSourceMsg, AppContainer.srcAprsIs);
   });
 
   test('落盘：两个键各存各的，冷启动都读得回来', () async {
     final a = await fresh();
-    await a.toggleSource(AppState.srcTnc, true);
-    a.setTxSource(AppState.srcAprsIs);
-    a.setTxMsgSource(AppState.srcTnc);
+    await a.toggleSource(AppContainer.srcTnc, true);
+    a.setTxSource(AppContainer.srcAprsIs);
+    a.setTxMsgSource(AppContainer.srcTnc);
     await a.persistNow();
 
     final b = await fresh();
-    expect(b.dataSource, AppState.srcAprsIs);
-    expect(b.dataSourceMsg, AppState.srcTnc, reason: '消息那条该记得');
+    expect(b.dataSource, AppContainer.srcAprsIs);
+    expect(b.dataSourceMsg, AppContainer.srcTnc, reason: '消息那条该记得');
   });
 
   test('位置/状态报文可以同时发好几条：取消主链路时另一条顶上来', () async {
     final st = await fresh();
-    await st.toggleSource(AppState.srcTnc, true);
+    await st.toggleSource(AppContainer.srcTnc, true);
     st.setAdvChannels(true);
 
-    expect(st.posTxHas(AppState.srcTnc), isTrue,
+    expect(st.posTxHas(AppContainer.srcTnc), isTrue,
         reason: '启用通道 = 这条通道也发位置，切到高级模式不该又变成没勾');
     expect(st.posTxTargets,
-        [AppState.srcAprsIs, AppState.srcTnc],
+        [AppContainer.srcAprsIs, AppContainer.srcTnc],
         reason: '两条都要发');
 
-    st.togglePosTx(AppState.srcAprsIs);
-    expect(st.posTxTargets, [AppState.srcTnc]);
-    st.togglePosTx(AppState.srcTnc);
-    expect(st.posTxTargets, [AppState.srcTnc], reason: '不能一条都不剩');
+    st.togglePosTx(AppContainer.srcAprsIs);
+    expect(st.posTxTargets, [AppContainer.srcTnc]);
+    st.togglePosTx(AppContainer.srcTnc);
+    expect(st.posTxTargets, [AppContainer.srcTnc], reason: '不能一条都不剩');
   });
 
   test('同时发的那几条也落盘', () async {
     final a = await fresh();
-    await a.toggleSource(AppState.srcTnc, true);
+    await a.toggleSource(AppContainer.srcTnc, true);
     a.setAdvChannels(true);
     await a.persistNow();
 
     final b = await fresh();
     expect(b.advChannels, isTrue, reason: '高级开关本身也要记得');
-    expect(b.posTxHas(AppState.srcTnc), isTrue);
+    expect(b.posTxHas(AppContainer.srcTnc), isTrue);
   });
 
   test('旧配置只有 dataSource：消息那条跟着它走', () async {
-    SharedPreferences.setMockInitialValues({
-      'dataSource': AppState.srcTnc,
-      'enabledSources': <String>[AppState.srcAprsIs, AppState.srcTnc],
+    store = FakeKeyValueStore({
+      'dataSource': AppContainer.srcTnc,
+      'enabledSources': <String>[AppContainer.srcAprsIs, AppContainer.srcTnc],
     });
     final st = await fresh();
-    expect(st.dataSource, AppState.srcTnc);
-    expect(st.dataSourceMsg, AppState.srcTnc,
+    expect(st.dataSource, AppContainer.srcTnc);
+    expect(st.dataSourceMsg, AppContainer.srcTnc,
         reason: '升级用户不该被悄悄改成「消息走 APRS-IS」');
   });
 }

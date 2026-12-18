@@ -1,13 +1,12 @@
 
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:aprslocus/state.dart';
 import 'package:aprslocus/model/chat_group.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/domain/messaging/group_protocol.dart';
 
+import 'helpers/test_app_container.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  SharedPreferences.setMockInitialValues({});
 
   group('协议解析（唯一入口）', () {
     test('INVITE：群名含空格也能完整取回（不得按长度切）', () {
@@ -114,7 +113,7 @@ void main() {
 
   group('群聊状态一致性（state 层）', () {
     test('建群：群主立即 joined，被邀请者 pending', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await Future<void>.delayed(Duration.zero);
       final g = st.createGroup('测试群', {'BA7KSM', 'BD7ABC'});
       expect(g.memberStatus[g.owner.toUpperCase()], GroupMemberStatus.joined,
@@ -125,7 +124,7 @@ void main() {
     });
 
     test('群呼号生成：不超过 9 字符且序号递增', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await Future<void>.delayed(Duration.zero);
       final g1 = st.createGroup('群一', {});
       final g2 = st.createGroup('群二', {});

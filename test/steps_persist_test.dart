@@ -1,15 +1,20 @@
 library;
 
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aprslocus/model/motion_sample.dart';
 import 'package:aprslocus/data/platform/motion_service.dart';
 
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() => store = FakeKeyValueStore());
 
   MotionSample sample(int steps) => MotionSample(
         available: true,
@@ -22,8 +27,8 @@ void main() {
         stepsPermission: true,
       );
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     st.myHasFix = true;
     st.myLat = 39.9075;

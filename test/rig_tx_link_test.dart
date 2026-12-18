@@ -7,9 +7,11 @@ import 'dart:typed_data';
 import 'package:aprslocus/data/devices/audio_link.dart';
 import 'package:aprslocus/model/device/audio_config.dart';
 import 'package:aprslocus/data/radio/audio/audio_link.dart';
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
 
 class _FakeTransport implements AudioTransport {
   final List<String> events;
@@ -198,13 +200,15 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 2)));
   });
 
-  group('AppState 的发报按键', () {
+  group('AppContainer 的发报按键', () {
     late _FakeRig rig;
-    late AppState st;
+    late TestAppContainer harness;
+    late AppContainer st;
 
     Future<void> up() async {
       SharedPreferences.setMockInitialValues({});
-      st = AppState();
+      harness = TestAppContainer();
+      st = harness.container;
       await Future<void>.delayed(const Duration(milliseconds: 20));
       st.setRigHost('127.0.0.1');
       st.setRigPort(rig.port);
@@ -218,6 +222,7 @@ void main() {
 
     tearDown(() async {
       st.rigLink.disconnect();
+      harness.dispose();
       await rig.stop();
     });
 

@@ -34,7 +34,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-STATE = 'lib/state.dart'
+STATE = 'lib/app/app_container.dart'
 CHANNELS_JSON = 'docs/assets/update_channels.json'
 CHANNELS_DART = 'lib/model/update_channel.dart'
 UPDATE_PAGE = 'lib/ui/scenes/settings/check_update_page.dart'

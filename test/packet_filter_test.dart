@@ -45,6 +45,6 @@ void main() {
   test('搜索无结果时返回空；不改动原列表', () {
     final before = List<Packet>.from(all);
     expect(filterPackets(all, query: '不存在的呼号'), isEmpty);
-    expect(all, before, reason: '纯函数不能动 AppState 的那份数据');
+    expect(all, before, reason: '纯函数不能动 AppContainer 的那份数据');
   });
 }

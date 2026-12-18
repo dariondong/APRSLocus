@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import '../../../domain/radio/aprs/aprs_base.dart';
-import '../../../state.dart';
+import '../../../model/app_info.dart';
 import '../../../utils/text_decode.dart';
 
 class AprsIo extends AprsConnector {
@@ -26,7 +26,7 @@ class AprsIo extends AprsConnector {
       );
       _sock = sock;
       sock.setOption(SocketOption.tcpNoDelay, true);
-      sock.write('user $callsign pass $passcode vers APRSlocus ${AppState.appVersion}'
+      sock.write('user $callsign pass $passcode vers APRSlocus ${AppInfo.version}'
           '${authSegment} filter $filter\r\n');
       _sub = sock.listen(
         (data) {
@@ -39,13 +39,14 @@ class AprsIo extends AprsConnector {
             final line = _decodeLine(lineBytes).trimRight();
             if (line.isEmpty) continue;
             rxCount++;
-            onLine?.call(line);
+            emitLine(line);
           }
         },
         onError: (_) => _handleGone(),
         onDone: () => _handleGone(),
       );
       connected = true;
+      notifyStateChanged();
       return true;
     } catch (_) {
       _handleGone();
@@ -87,11 +88,17 @@ class AprsIo extends AprsConnector {
       _sock?.destroy();
     } catch (_) {}
     _sock = null;
-    onDisconnected?.call();
+    emitDisconnected();
   }
 
   @override
   void disconnect() => _handleGone();
+
+  @override
+  void dispose() {
+    _silentTeardown();
+    super.dispose();
+  }
 }
 
 AprsConnector createAprs() => AprsIo();

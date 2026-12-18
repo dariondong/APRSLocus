@@ -28,7 +28,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JSON_PATH = os.path.join(ROOT, 'docs', 'assets', 'min_version.json')
 APP = os.path.join(ROOT, 'lib', 'data', 'sources', 'min_version_store.dart')
-STATE = os.path.join(ROOT, 'lib', 'state.dart')
+STATE = os.path.join(ROOT, 'lib', 'model', 'app_info.dart')
 
 RE_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 # 与 lib/version_compare.dart 能读的形状一致：可带前导 v，点或下划线分段，段是数字。
@@ -52,12 +52,12 @@ def _cmp(a, b):
 
 
 def app_version():
-    """从 lib/state.dart 读当前版本号（唯一真源，tool/sync_version.py 写它）。"""
+    """从 lib/model/app_info.dart 读当前版本号（唯一真源，tool/sync_version.py 写它）。"""
     try:
         src = io.open(STATE, encoding='utf-8').read()
     except Exception:
         return ''
-    m = re.search(r"static const appVersion = '([^']+)'", src)
+    m = re.search(r"static const String version = '([^']+)'", src)
     return m.group(1) if m else ''
 
 

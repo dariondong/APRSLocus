@@ -1,16 +1,20 @@
 library;
 
 import 'package:aprslocus/utils/features.dart';
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() => store = FakeKeyValueStore());
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh([Map<String, Object?>? initial]) async {
+    if (initial != null) store = FakeKeyValueStore(initial);
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
@@ -71,10 +75,9 @@ void main() {
   });
 
   test('偏好里的脏 id 被过滤掉', () async {
-    SharedPreferences.setMockInitialValues({
+    final st = await fresh({
       'featuresOff': ['rank', 'gone-module'],
     });
-    final st = await fresh();
     expect(st.featuresOff, {AppFeature.rank.id});
     expect(st.featureEnabled(AppFeature.rank), isFalse);
   });

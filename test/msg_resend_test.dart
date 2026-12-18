@@ -1,19 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/model/aprs_message.dart';
-import 'package:aprslocus/state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  AppState online() => AppState()
+  AppContainer online() => TestAppContainer().container
     ..myCall = 'BG7LZQ'
     ..mySsid = '7'
-    ..debugSetLinkUp(AppState.srcAprsIs, true);
+    ..debugSetLinkUp(AppContainer.srcAprsIs, true)
+    ..linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
 
-  AprsMsg firstSent(AppState st) =>
+  AprsMsg firstSent(AppContainer st) =>
       st.messages.firstWhere((m) => m.sent && m.groupId == null);
 
   group('消息重发', () {
@@ -101,13 +104,15 @@ void main() {
       st.sendMessage('BG0TST-9', '断线时别发');
       final m = firstSent(st);
       final id = m.id!;
-      st.debugSetLinkUp(AppState.srcAprsIs, false);
+      st.debugSetLinkUp(AppContainer.srcAprsIs, false);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
 
       st.debugTickMsgResend(DateTime.now().add(const Duration(seconds: 16)));
       expect(m.tries, 0, reason: '链路没连上，这一轮不算重发');
       expect(st.msgResendOf(id), isNotNull, reason: '任务留着，链路回来再试');
 
-      st.debugSetLinkUp(AppState.srcAprsIs, true);
+      st.debugSetLinkUp(AppContainer.srcAprsIs, true);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
       st.debugTickMsgResend(DateTime.now().add(const Duration(seconds: 20)));
       expect(m.tries, 1);
       st.dispose();
@@ -169,7 +174,8 @@ void main() {
       final m = firstSent(st);
       st.debugTickMsgResend(DateTime.now().add(const Duration(seconds: 16)));
       st.debugTickMsgResend(DateTime.now().add(const Duration(seconds: 40)));
-      st.debugSetLinkUp(AppState.srcAprsIs, false);
+      st.debugSetLinkUp(AppContainer.srcAprsIs, false);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
       expect(st.resendMessage(m), isFalse);
       expect(st.msgResendOf(m.id), isNull);
       st.dispose();

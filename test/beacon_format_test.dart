@@ -2,16 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aprslocus/domain/radio/aprs_position_parser.dart';
 import 'package:aprslocus/utils/aprs_format.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  AppState located(AppState st) {
+  AppContainer located(AppContainer st) {
     st.myHasFix = true;
     st.myLat = 39.9075;
     st.myLng = 116.3972;
@@ -82,15 +84,15 @@ void main() {
 
   group('发射路径的目的呼号（必须始终是 APALOC）', () {
     test('APRS-IS 模式：APALOC,TCPIP*', () {
-      final st = AppState();
-      expect(st.dataSource, AppState.srcAprsIs, reason: '默认数据来源应为 APRS-IS');
+      final st = TestAppContainer().container;
+      expect(st.dataSource, AppContainer.srcAprsIs, reason: '默认数据来源应为 APRS-IS');
       expect(st.usingTnc, isFalse);
       expect(st.txPath, 'APALOC,TCPIP*',
           reason: 'APRS-IS 的报头目的呼号必须是 APALOC，不能是通用的 APRS');
     });
 
     test('TNC（射频）模式：目的呼号同样是 APALOC，且不带 TCPIP*', () {
-      final st = AppState()..dataSource = AppState.srcTnc;
+      final st = TestAppContainer().container..dataSource = AppContainer.srcTnc;
       expect(st.usingTnc, isTrue);
       expect(st.txPath, startsWith('APALOC'));
       expect(st.txPath, isNot(contains('APRS')));
@@ -99,7 +101,7 @@ void main() {
     });
 
     test('音频/WLAN 来源：txPath 跟随 audio.config.path（中继路径可改）', () {
-      final st = AppState()..dataSource = AppState.srcAudio;
+      final st = TestAppContainer().container..dataSource = AppContainer.srcAudio;
       st.audio.config.path = 'WIDE1-1,WIDE2-1';
       expect(st.txPath, 'APALOC,WIDE1-1,WIDE2-1');
       st.audio.config.path = 'WIDE2-2';
@@ -111,7 +113,7 @@ void main() {
     });
 
     test('射频信标未开启时：不得报告倒计时（必须报 rfDisabled）', () {
-      final st = located(AppState()..dataSource = AppState.srcAudio);
+      final st = located(TestAppContainer().container..dataSource = AppContainer.srcAudio);
       st.beaconEnabled = true;
       st.connected = true;
       st.audio.config.rfBeacon = false;
@@ -124,7 +126,7 @@ void main() {
     });
 
     test('打开射频信标后：同一状态才开始倒计时', () async {
-      final st = located(AppState()..dataSource = AppState.srcAudio);
+      final st = located(TestAppContainer().container..dataSource = AppContainer.srcAudio);
       st.beaconEnabled = true;
       st.connected = true;
       st.beaconArmed = true;
@@ -138,20 +140,20 @@ void main() {
     });
 
     test('TNC 与音频的射频信标开关互相独立', () async {
-      final st = located(AppState()..dataSource = AppState.srcTnc);
+      final st = located(TestAppContainer().container..dataSource = AppContainer.srcTnc);
       st.beaconEnabled = true;
       st.connected = true;
       await st.enableRfBeacon();
       expect(st.tnc.config.rfBeacon, isTrue);
       expect(st.audio.config.rfBeacon, isFalse,
           reason: '两种射频链路的中继/许可不同，开关不能互相影响');
-      st.dataSource = AppState.srcAudio;
+      st.dataSource = AppContainer.srcAudio;
       expect(st.beaconNeedsRfEnable, isTrue);
       expect(st.beaconPhase, BeaconPhase.rfDisabled);
     });
 
     test('APRS-IS 不受射频信标开关影响（无此概念）', () {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.beaconEnabled = true;
       st.connected = true;
       expect(st.usingRf, isFalse);
@@ -161,7 +163,7 @@ void main() {
     });
 
     test('位置信标报头用 APALOC（不得出现通用的 APRS）', () {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final raw = AprsFmt.position('BG7LZG-9', 39.070833, 116.407333, '>',
           comment: 'Bat:88% APRSlocus v1.6.104', path: st.txPath);
       expect(raw, startsWith('BG7LZG-9>APALOC,TCPIP*:'));
@@ -170,7 +172,7 @@ void main() {
     });
 
     test('消息报头也用 APALOC', () {
-      final st = AppState();
+      final st = TestAppContainer().container;
       expect(AprsFmt.message('BG7LZG-9', 'BG7LZQ', 'hello', '1234',
               path: st.txPath),
           startsWith('BG7LZG-9>APALOC,TCPIP*::BG7LZQ   :'));
@@ -217,7 +219,7 @@ void main() {
     });
 
     test('只填功率 / 天线高度 / 增益里的任一项，都要带 PHG', () {
-      final st = AppState();
+      final st = TestAppContainer().container;
       expect(st.hasPhg, isFalse);
       st.beaconAntennaHeightFt = 5120;
       expect(st.hasPhg, isTrue,
@@ -228,7 +230,7 @@ void main() {
     });
 
     test('实际发出的位置报文：PHG 紧跟符号，且排在 /A= 之前', () {
-      final st = AppState()
+      final st = TestAppContainer().container
         ..smartBeaconEnabled = false
         ..myCall = 'BI7KZM'
         ..mySsid = '13'
@@ -265,10 +267,10 @@ void main() {
     });
 
     test('发状态报文 → 文案说「状态报文」，不再说「位置已上报」', () {
-      final st = AppState()
+      final st = TestAppContainer().container
         ..setLocale('zh')
         ..myCall = 'BG7LZG'
-        ..debugSetLinkUp(AppState.srcAprsIs, true);
+        ..debugSetLinkUp(AppContainer.srcAprsIs, true);
       st.sendStatus();
       expect(st.connInfo, contains('状态报文'));
       expect(st.connInfo, isNot(contains('位置已上报')),
@@ -278,7 +280,7 @@ void main() {
     });
 
     test('发位置报文 → 仍然说「位置已上报」（两档没混）', () {
-      final st = AppState()
+      final st = TestAppContainer().container
         ..setLocale('zh')
         ..myCall = 'BG7LZG'
         ..mySymbol = '>'
@@ -287,7 +289,7 @@ void main() {
         ..myHasFix = true
         ..debugSetFreshFix()
         ..debugGrantConsent()
-        ..debugSetLinkUp(AppState.srcAprsIs, true);
+        ..debugSetLinkUp(AppContainer.srcAprsIs, true);
       st.sendBeacon();
       expect(st.connInfo, contains('位置'));
       expect(st.connInfo, isNot(contains('状态报文')));
@@ -296,12 +298,12 @@ void main() {
     });
 
     test('TNC 发射时状态文案也分档（TNC + 状态报文）', () {
-      final st = AppState()
+      final st = TestAppContainer().container
         ..setLocale('zh')
         ..myCall = 'BG7LZG'
-        ..debugSetLinkUp(AppState.srcAprsIs, false)
-        ..dataSource = AppState.srcTnc
-        ..debugSetLinkUp(AppState.srcTnc, true);
+        ..debugSetLinkUp(AppContainer.srcAprsIs, false)
+        ..dataSource = AppContainer.srcTnc
+        ..debugSetLinkUp(AppContainer.srcTnc, true);
       st.sendStatus();
       expect(st.connInfo, contains('TNC'));
       expect(st.connInfo, contains('状态报文'));
@@ -310,7 +312,7 @@ void main() {
     });
 
     test('填了 PHG 但没定位：位置包不发，状态帧照发（这就是界面要提示的情形）', () {
-      final st = AppState()
+      final st = TestAppContainer().container
         ..myCall = 'BG7LZG'
         ..beaconPowerW = 25;
       st.sendBeacon();
@@ -325,7 +327,7 @@ void main() {
   });
 
   group('数据扩展必须整块紧贴（否则第三方读不出 PHG）', () {
-    AppState userSetup() => AppState()
+    AppContainer userSetup() => TestAppContainer().container
       ..myCall = 'BG7LZQ'
       ..mySsid = '2'
       ..mySymbol = 'b'
@@ -341,11 +343,11 @@ void main() {
       ..myComment = 'E4[中国人能飞]'
       ..debugGrantConsent();
 
-    String sentRaw(AppState st) => st.packets
+    String sentRaw(AppContainer st) => st.packets
         .map((p) => p.raw)
         .firstWhere((r) => r.contains('PHG'), orElse: () => '');
 
-    String posRaw(AppState st) {
+    String posRaw(AppContainer st) {
       final hits = st.packets.where((p) => p.type == 'position');
       return hits.isEmpty ? '' : hits.first.raw;
     }
@@ -450,7 +452,7 @@ void main() {
   });
 
   group('信标带上卫星数（SAT=nn）', () {
-    AppState base() => AppState()
+    AppContainer base() => TestAppContainer().container
       ..myCall = 'BG7LZQ'
       ..mySsid = '2'
       ..mySymbol = 'b'
@@ -464,7 +466,7 @@ void main() {
       ..myComment = ''
       ..debugGrantConsent();
 
-    String posRaw(AppState st) {
+    String posRaw(AppContainer st) {
       final hits = st.packets.where((p) => p.type == 'position');
       return hits.isEmpty ? '' : hits.first.raw;
     }
@@ -520,7 +522,7 @@ void main() {
   });
 
   group('定位模糊', () {
-    AppState base() => AppState()
+    AppContainer base() => TestAppContainer().container
       ..myCall = 'BG7LZQ'
       ..mySsid = '2'
       ..mySymbol = 'b'
@@ -534,7 +536,7 @@ void main() {
       ..myComment = ''
       ..debugGrantConsent();
 
-    String posRaw(AppState st) {
+    String posRaw(AppContainer st) {
       final hits = st.packets.where((p) => p.type == 'position');
       return hits.isEmpty ? '' : hits.first.raw;
     }
@@ -583,19 +585,19 @@ void main() {
   });
 
   group('每条链路用自己的报头路径', () {
-    AppState base() => AppState()
+    AppContainer base() => TestAppContainer().container
       ..myCall = 'BG7LZQ'
       ..mySsid = '2'
       ..mySymbol = 'b';
 
     test('位置同发射频与互联网：两边路径不同，且互不串味', () {
-      final st = base()..dataSource = AppState.srcAprsIs;
+      final st = base()..dataSource = AppContainer.srcAprsIs;
       st.audio.config.path = 'WIDE1-1';
-      st.posTxExtra = [AppState.srcAudio];
+      st.posTxExtra = [AppContainer.srcAudio];
       final raw = AprsFmt.position(
           st.myFullCall, 39.070833, 116.407333, 'b', path: st.txPath);
-      final isLine = st.lineForLink(AppState.srcAprsIs, raw);
-      final rfLine = st.lineForLink(AppState.srcAudio, raw);
+      final isLine = st.lineForLink(AppContainer.srcAprsIs, raw);
+      final rfLine = st.lineForLink(AppContainer.srcAudio, raw);
       expect(isLine, startsWith('${st.myFullCall}>APALOC,TCPIP*:'));
       expect(rfLine, startsWith('${st.myFullCall}>APALOC,WIDE1-1:'));
       expect(rfLine.toUpperCase(), isNot(contains('TCPIP')),
@@ -604,35 +606,35 @@ void main() {
     });
 
     test('主链路是射频时，另发的互联网那一份回到 APALOC,TCPIP*', () {
-      final st = base()..dataSource = AppState.srcTnc;
+      final st = base()..dataSource = AppContainer.srcTnc;
       st.tnc.config.path = 'WIDE2-1';
       final raw = AprsFmt.position(
           st.myFullCall, 39.070833, 116.407333, 'b', path: st.txPath);
-      expect(st.lineForLink(AppState.srcTnc, raw),
+      expect(st.lineForLink(AppContainer.srcTnc, raw),
           startsWith('${st.myFullCall}>APALOC,WIDE2-1:'));
-      expect(st.lineForLink(AppState.srcAprsIs, raw),
+      expect(st.lineForLink(AppContainer.srcAprsIs, raw),
           startsWith('${st.myFullCall}>APALOC,TCPIP*:'));
       st.dispose();
     });
 
     test('消息走消息链路自己的路径', () {
       final st = base();
-      st.dataSourceMsg = AppState.srcAudio;
+      st.dataSourceMsg = AppContainer.srcAudio;
       st.audio.config.path = '';
       expect(st.txPath, 'APALOC,TCPIP*');
       expect(st.txPathMsg, 'APALOC', reason: '中继留空 = 只写目的呼号');
       final raw = AprsFmt.message(st.myFullCall, 'BG7LZZ-9', 'hi', '01',
           path: st.txPathMsg);
-      expect(st.lineForLink(AppState.srcAudio, raw),
+      expect(st.lineForLink(AppContainer.srcAudio, raw),
           startsWith('${st.myFullCall}>APALOC:'));
       st.dispose();
     });
 
     test('不是自己组的报文，路径原样保留', () {
-      final st = base()..dataSource = AppState.srcAudio;
+      final st = base()..dataSource = AppContainer.srcAudio;
       const foreign = 'BG7LZZ-9>APRS,WIDE1-1,qAR,BG7LZQ-2:>hello';
-      expect(st.lineForLink(AppState.srcAudio, foreign), foreign);
-      expect(st.lineForLink(AppState.srcAprsIs, foreign), foreign);
+      expect(st.lineForLink(AppContainer.srcAudio, foreign), foreign);
+      expect(st.lineForLink(AppContainer.srcAprsIs, foreign), foreign);
       st.dispose();
     });
   });

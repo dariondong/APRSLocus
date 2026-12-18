@@ -1,14 +1,15 @@
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  Future<AppState> armed() async {
-    final st = AppState();
+  Future<AppContainer> armed() async {
+    SharedPreferences.setMockInitialValues({});
+    final st = TestAppContainer().container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     st.beaconEnabled = true;
     st.connected = true;

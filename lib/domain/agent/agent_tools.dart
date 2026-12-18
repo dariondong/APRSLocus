@@ -11,7 +11,8 @@ import '../../model/track_point.dart';
 import '../../model/chat_group.dart';
 import '../../utils/geo.dart';
 import '../../data/network/http_send.dart';
-import '../../state.dart';
+import '../../utils/ssid.dart';
+import 'agent_tool_context.dart';
 
 import '../../ui/presentation/station_presentation.dart';
 import '../../model/agent.dart';
@@ -997,7 +998,7 @@ bool? _asBool(Object? v) {
 AgentToolOutcome _err(String msg) => AgentToolOutcome('ERROR: $msg');
 
 Future<AgentToolOutcome> executeAgentTool(
-  AppState st,
+  AgentToolContext st,
   String name,
   Map<String, dynamic> args, {
   required bool allowedSend,
@@ -1522,7 +1523,7 @@ Future<AgentToolOutcome> executeAgentTool(
           final raw = args['ssid'];
           if (raw == null) return _err('ssid is null');
           final text = '$raw'.trim();
-          final v = AppState.normalizeSsid(text == '0' ? '' : text);
+          final v = normalizeSsid(text == '0' ? '' : text);
           if (v == null) {
             return _err('ssid must be 1-2 digits or letters, or 0 for none');
           }
@@ -2319,7 +2320,7 @@ DateTime? _asEpoch(Object? v) {
   return DateTime.tryParse(s);
 }
 
-(double, double)? _pointOf(AppState st, String who) {
+(double, double)? _pointOf(AgentToolContext st, String who) {
   final q = who.trim().toUpperCase();
   if (q.isEmpty) return null;
   if (q == 'ME' || q == '我' || q == st.myFullCall.toUpperCase()) {
@@ -2333,7 +2334,7 @@ DateTime? _asEpoch(Object? v) {
   return (s.lat, s.lng);
 }
 
-AgentToolOutcome _trackOutcome(AppState st, String who,
+AgentToolOutcome _trackOutcome(AgentToolContext st, String who,
     {required bool asGpx, int? limit}) {
   final q = who.trim().toUpperCase();
   if (q.isEmpty) {
@@ -2421,7 +2422,7 @@ bool _sameGroup(ChatGroup g, String q) {
   return g.groupCall.toUpperCase() == key || g.name.toUpperCase() == key;
 }
 
-ChatGroup? _resolveGroup(AppState st, String q) {
+ChatGroup? _resolveGroup(AgentToolContext st, String q) {
   final key = q.trim().toUpperCase();
   if (key.isEmpty) return null;
   for (final g in st.chatGroups) {

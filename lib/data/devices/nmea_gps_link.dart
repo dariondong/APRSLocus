@@ -3,6 +3,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../radio/tnc/tnc_link.dart';
@@ -10,7 +11,7 @@ import '../../model/nmea_fix.dart';
 import '../../domain/radio/nmea_parser.dart';
 import '../../model/device/nmea_gps_config.dart';
 
-class NmeaGpsLink {
+class NmeaGpsLink with ChangeNotifier {
   NmeaGpsLink({TncTransport? transport, DateTime Function()? clock})
       : _t = transport ?? createGpsTransport(),
         _now = clock ?? DateTime.now {
@@ -70,6 +71,33 @@ class NmeaGpsLink {
 
   void Function()? onStateChanged;
 
+  final StreamController<NmeaFix> _fixesController =
+      StreamController<NmeaFix>.broadcast();
+  final StreamController<void> _closedController =
+      StreamController<void>.broadcast();
+
+  Stream<NmeaFix> get fixesStream => _fixesController.stream;
+  Stream<void> get closedEvents => _closedController.stream;
+
+  void _notifyState() {
+    onStateChanged?.call();
+    if (!_disposed) notifyListeners();
+  }
+
+  void _emitFix(NmeaFix fix) {
+    if (!_disposed && !_fixesController.isClosed) {
+      _fixesController.add(fix);
+    }
+    onFix?.call(fix);
+  }
+
+  void _emitClosed() {
+    if (!_disposed && !_closedController.isClosed) {
+      _closedController.add(null);
+    }
+    onClosed?.call();
+  }
+
   bool get up => connected;
 
   static const Duration kSilentAfter = Duration(seconds: 10);
@@ -108,7 +136,7 @@ class NmeaGpsLink {
         _log('已连接但 ${kSilentAfter.inSeconds}s 没有收到任何语句'
             '（${lastLineAt == null ? '尚未收到数据' : '数据已断流'}）');
       }
-      onStateChanged?.call();
+      _notifyState();
     }
   }
 
@@ -128,7 +156,7 @@ class NmeaGpsLink {
   Future<List<TncDevice>> scan() async {
     devices = await _t.listDevices();
     _log('扫描到 ${devices.length} 个设备');
-    onStateChanged?.call();
+    _notifyState();
     return devices;
   }
 
@@ -137,7 +165,7 @@ class NmeaGpsLink {
     lastError = '';
     _log(d == null ? '解除绑定' : '绑定 ${d.label}');
     unawaited(_persistDevice());
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<bool> connect([TncDevice? d]) async {
@@ -151,14 +179,14 @@ class NmeaGpsLink {
     if (target == null) {
       status = NmeaGpsStatus.noDevice;
       lastError = 'no-device';
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     if (!await supported()) {
       status = NmeaGpsStatus.unsupported;
       lastError = 'unsupported';
       _log('平台不支持外接 GPS 链路');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     device = target;
@@ -167,7 +195,7 @@ class NmeaGpsLink {
     status = NmeaGpsStatus.connecting;
     lastError = '';
     _resetData();
-    onStateChanged?.call();
+    _notifyState();
     _log('连接 ${target.label} …');
     final err = await _t.connect(target);
     connecting = false;
@@ -178,7 +206,7 @@ class NmeaGpsLink {
       status =
           err.startsWith('open-') ? NmeaGpsStatus.openFailed : NmeaGpsStatus.error;
       _log('连接失败：$err');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     connected = true;
@@ -186,7 +214,7 @@ class NmeaGpsLink {
     status = NmeaGpsStatus.connected;
     lastError = '';
     _log('已连接 ${target.label}（等待 NMEA 语句）');
-    onStateChanged?.call();
+    _notifyState();
     return true;
   }
 
@@ -197,7 +225,7 @@ class NmeaGpsLink {
     _resetData();
     await _t.disconnect();
     if (manual) _log('已断开');
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<bool> restart() async {
@@ -212,8 +240,8 @@ class NmeaGpsLink {
     connected = false;
     status = NmeaGpsStatus.closed;
     _log('链路断开');
-    onStateChanged?.call();
-    onClosed?.call();
+    _notifyState();
+    _emitClosed();
   }
 
   void _resetData() {
@@ -239,7 +267,7 @@ class NmeaGpsLink {
       status = NmeaGpsStatus.connected;
       _log('数据恢复');
     }
-    onStateChanged?.call();
+    _notifyState();
   }
 
   void _handleLine(String line, {DateTime? now}) {
@@ -257,7 +285,7 @@ class NmeaGpsLink {
       final last = _lastEmitAt;
       if (last == null || at.difference(last) >= kEmitInterval) {
         _lastEmitAt = at;
-        onFix?.call(fix);
+        _emitFix(fix);
       }
       return;
     }
@@ -329,6 +357,7 @@ class NmeaGpsLink {
 
   bool _disposed = false;
 
+  @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -339,5 +368,8 @@ class NmeaGpsLink {
     _t.onClosed = null;
     _t.onStatus = null;
     unawaited(_t.disconnect());
+    unawaited(_fixesController.close());
+    unawaited(_closedController.close());
+    super.dispose();
   }
 }

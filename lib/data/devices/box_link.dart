@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../radio/tnc/tnc_link.dart';
 import '../../model/device/box_config.dart';
 
-class BoxLink {
+class BoxLink with ChangeNotifier {
   BoxLink({TncTransport? transport})
       : _t = transport ?? createBoxTransport() {
     _t.onBytes = _onBytes;
@@ -70,6 +71,19 @@ class BoxLink {
 
   void Function(String kind, String text)? onEvent;
 
+  final StreamController<({String kind, String text})> _eventsController =
+      StreamController<({String kind, String text})>.broadcast();
+  final StreamController<void> _closedController =
+      StreamController<void>.broadcast();
+
+  Stream<({String kind, String text})> get events => _eventsController.stream;
+  Stream<void> get closedEvents => _closedController.stream;
+
+  void _emitStateChanged() {
+    onStateChanged?.call();
+    if (!_disposed) notifyListeners();
+  }
+
   bool get up => connected;
 
   void _log(String s) {
@@ -88,7 +102,7 @@ class BoxLink {
   Future<List<TncDevice>> scan() async {
     devices = await _t.listDevices();
     _log('扫描到 ${devices.length} 个设备');
-    onStateChanged?.call();
+    _emitStateChanged();
     return devices;
   }
 
@@ -97,7 +111,7 @@ class BoxLink {
     lastError = '';
     _log(d == null ? '解除绑定' : '绑定 ${d.label}');
     unawaited(_persistDevice());
-    onStateChanged?.call();
+    _emitStateChanged();
   }
 
   Future<bool> connect([TncDevice? d]) async {
@@ -111,14 +125,14 @@ class BoxLink {
     if (target == null) {
       status = BoxStatus.noDevice;
       lastError = 'no-device';
-      onStateChanged?.call();
+      _emitStateChanged();
       return false;
     }
     if (!await supported()) {
       status = BoxStatus.unsupported;
       lastError = 'unsupported';
       _log('平台不支持串口/蓝牙链路');
-      onStateChanged?.call();
+      _emitStateChanged();
       return false;
     }
     device = target;
@@ -127,7 +141,7 @@ class BoxLink {
     status = BoxStatus.connecting;
     lastError = '';
     _splitter.reset();
-    onStateChanged?.call();
+    _emitStateChanged();
     _log('连接 ${target.label} …');
     final err = await _t.connect(target.copyWith(baud: config.baud));
     connecting = false;
@@ -138,14 +152,14 @@ class BoxLink {
       status =
           err.startsWith('open-') ? BoxStatus.openFailed : BoxStatus.error;
       _log('连接失败：$err');
-      onStateChanged?.call();
+      _emitStateChanged();
       return false;
     }
     connected = true;
     status = BoxStatus.connected;
     lastError = '';
     _log('已连接 ${target.label}');
-    onStateChanged?.call();
+    _emitStateChanged();
     readCfg();
     return true;
   }
@@ -157,7 +171,7 @@ class BoxLink {
     _splitter.reset();
     await _t.disconnect();
     if (manual) _log('已断开');
-    onStateChanged?.call();
+    _emitStateChanged();
   }
 
   Future<bool> restart() async {
@@ -172,8 +186,9 @@ class BoxLink {
     connected = false;
     status = BoxStatus.closed;
     _log('链路断开');
-    onStateChanged?.call();
+    _emitStateChanged();
     onClosed?.call();
+    if (!_closedController.isClosed) _closedController.add(null);
   }
 
 
@@ -182,7 +197,7 @@ class BoxLink {
     for (final line in _splitter.feed(bytes)) {
       _handleLine(line);
     }
-    onStateChanged?.call();
+    _emitStateChanged();
   }
 
   void handleLine(String line) => _handleLine(line);
@@ -201,7 +216,7 @@ class BoxLink {
         cfgLines++;
         cfgAt = DateTime.now();
       }
-      onStateChanged?.call();
+      _emitStateChanged();
       return;
     }
 
@@ -214,7 +229,7 @@ class BoxLink {
     if (line.startsWith('unknown') || line.startsWith('usage')) {
       lastError = line;
     }
-    onStateChanged?.call();
+    _emitStateChanged();
   }
 
   void _handleEvent(String body, String fullLine) {
@@ -244,7 +259,10 @@ class BoxLink {
     lastEventAt = DateTime.now();
     _log(fullLine);
     onEvent?.call(kind, text);
-    onStateChanged?.call();
+    if (!_eventsController.isClosed) {
+      _eventsController.add((kind: kind, text: text));
+    }
+    _emitStateChanged();
   }
 
 
@@ -391,6 +409,7 @@ class BoxLink {
 
   bool _disposed = false;
 
+  @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -401,5 +420,8 @@ class BoxLink {
     _t.onClosed = null;
     _t.onStatus = null;
     unawaited(_t.disconnect());
+    unawaited(_eventsController.close());
+    unawaited(_closedController.close());
+    super.dispose();
   }
 }

@@ -1,15 +1,20 @@
 library;
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() => store = FakeKeyValueStore());
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
@@ -38,12 +43,12 @@ void main() {
 
   test('超过上限就丢掉最旧的一条', () async {
     final st = await fresh();
-    for (var i = 0; i < AppState.historyLimit + 3; i++) {
+    for (var i = 0; i < AppContainer.historyLimit + 3; i++) {
       st.rememberInput(InputHistory.packetSearch, 'q$i');
     }
-    expect(st.packetSearchHistory.length, AppState.historyLimit);
+    expect(st.packetSearchHistory.length, AppContainer.historyLimit);
     expect(st.packetSearchHistory.first,
-        'q${AppState.historyLimit + 2}');
+        'q${AppContainer.historyLimit + 2}');
     expect(st.packetSearchHistory.contains('q0'), isFalse);
   });
 

@@ -3,6 +3,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../radio/tnc/tnc_link.dart';
@@ -10,7 +11,7 @@ import '../../domain/radio/nmea_parser.dart';
 import '../../model/device/pkwdwpl_config.dart';
 export '../../domain/radio/nmea_parser.dart' show NmeaLineSplitter;
 
-class PkwdwplLink {
+class PkwdwplLink with ChangeNotifier {
   PkwdwplLink({TncTransport? transport})
       : _t = transport ?? createPkwdwplTransport() {
     _t.onBytes = _onBytes;
@@ -55,6 +56,33 @@ class PkwdwplLink {
 
   void Function()? onStateChanged;
 
+  final StreamController<PkwdwplFix> _fixesController =
+      StreamController<PkwdwplFix>.broadcast();
+  final StreamController<void> _closedController =
+      StreamController<void>.broadcast();
+
+  Stream<PkwdwplFix> get fixesStream => _fixesController.stream;
+  Stream<void> get closedEvents => _closedController.stream;
+
+  void _notifyState() {
+    onStateChanged?.call();
+    if (!_disposed) notifyListeners();
+  }
+
+  void _emitFix(PkwdwplFix fix) {
+    if (!_disposed && !_fixesController.isClosed) {
+      _fixesController.add(fix);
+    }
+    onFix?.call(fix);
+  }
+
+  void _emitClosed() {
+    if (!_disposed && !_closedController.isClosed) {
+      _closedController.add(null);
+    }
+    onClosed?.call();
+  }
+
   bool get up => connected;
 
   void _log(String s) {
@@ -73,7 +101,7 @@ class PkwdwplLink {
   Future<List<TncDevice>> scan() async {
     devices = await _t.listDevices();
     _log('扫描到 ${devices.length} 个设备');
-    onStateChanged?.call();
+    _notifyState();
     return devices;
   }
 
@@ -82,7 +110,7 @@ class PkwdwplLink {
     lastError = '';
     _log(d == null ? '解除绑定' : '绑定 ${d.label}');
     unawaited(_persistDevice());
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<bool> connect([TncDevice? d]) async {
@@ -96,14 +124,14 @@ class PkwdwplLink {
     if (target == null) {
       status = PkwdwplStatus.noDevice;
       lastError = 'no-device';
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     if (!await supported()) {
       status = PkwdwplStatus.unsupported;
       lastError = 'unsupported';
       _log('平台不支持 PKWDWPL 链路');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     device = target;
@@ -112,7 +140,7 @@ class PkwdwplLink {
     status = PkwdwplStatus.connecting;
     lastError = '';
     _splitter.reset();
-    onStateChanged?.call();
+    _notifyState();
     _log('连接 ${target.label} …');
     final err = await _t.connect(target);
     connecting = false;
@@ -123,14 +151,14 @@ class PkwdwplLink {
       status =
           err.startsWith('open-') ? PkwdwplStatus.openFailed : PkwdwplStatus.error;
       _log('连接失败：$err');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     connected = true;
     status = PkwdwplStatus.connected;
     lastError = '';
     _log('已连接 ${target.label}（等待 \$PKWDWPL 语句）');
-    onStateChanged?.call();
+    _notifyState();
     return true;
   }
 
@@ -141,7 +169,7 @@ class PkwdwplLink {
     _splitter.reset();
     await _t.disconnect();
     if (manual) _log('已断开');
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<bool> restart() async {
@@ -156,8 +184,8 @@ class PkwdwplLink {
     connected = false;
     status = PkwdwplStatus.closed;
     _log('链路断开');
-    onStateChanged?.call();
-    onClosed?.call();
+    _notifyState();
+    _emitClosed();
   }
 
 
@@ -166,7 +194,7 @@ class PkwdwplLink {
     for (final line in _splitter.feed(bytes)) {
       _handleLine(line);
     }
-    onStateChanged?.call();
+    _notifyState();
   }
 
   void _handleLine(String line) {
@@ -193,7 +221,7 @@ class PkwdwplLink {
     }
     rxFrames++;
     lastRxAt = DateTime.now();
-    onFix?.call(fix);
+    _emitFix(fix);
   }
 
 
@@ -242,6 +270,7 @@ class PkwdwplLink {
 
   bool _disposed = false;
 
+  @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -252,5 +281,8 @@ class PkwdwplLink {
     _t.onClosed = null;
     _t.onStatus = null;
     unawaited(_t.disconnect());
+    unawaited(_fixesController.close());
+    unawaited(_closedController.close());
+    super.dispose();
   }
 }

@@ -1,16 +1,21 @@
 library;
 
+import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/model/station_filter.dart';
-import 'package:aprslocus/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() => store = FakeKeyValueStore());
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
@@ -43,7 +48,7 @@ void main() {
   });
 
   test('偏好文件里是脏值时回到空筛选（不变成第三种状态）', () async {
-    SharedPreferences.setMockInitialValues({
+    store = FakeKeyValueStore({
       'stationFilterJson':
           '{"status":"bogus","type":42,"app":null,"dev":[],"model":"X",'
               '"favoriteOnly":"yes"}',
@@ -59,7 +64,7 @@ void main() {
   });
 
   test('偏好文件不是 JSON 也不崩', () async {
-    SharedPreferences.setMockInitialValues({'stationFilterJson': 'not json'});
+    store = FakeKeyValueStore({'stationFilterJson': 'not json'});
     final st = await fresh();
     expect(st.stationFilter.isEmpty, isTrue);
   });

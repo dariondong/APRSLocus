@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ChangeNotifier;
+
 import '../../model/garmin.dart';
 import '../platform/garmin_fetch_io.dart'
     if (dart.library.html) '../platform/garmin_fetch_web.dart' as fetch;
@@ -7,7 +9,7 @@ import '../platform/garmin_fetch_io.dart'
 bool get garminFetchSupported => fetch.supported;
 
 
-class GarminTrackService {
+class GarminTrackService with ChangeNotifier {
   GarminTrackService._();
   static final GarminTrackService instance = GarminTrackService._();
 
@@ -29,6 +31,11 @@ class GarminTrackService {
   void Function(GarminPoint p)? onPoint;
   void Function()? onChanged;
 
+  final StreamController<GarminPoint> _pointsController =
+      StreamController<GarminPoint>.broadcast();
+
+  Stream<GarminPoint> get points => _pointsController.stream;
+
   Timer? _timer;
   final Map<String, DateTime> _seen = {};
   DateTime? _lastForwardAt;
@@ -36,7 +43,10 @@ class GarminTrackService {
   int _epoch = 0;
   int? _activeFetchEpoch;
 
-  void _changed() => onChanged?.call();
+  void _changed() {
+    onChanged?.call();
+    notifyListeners();
+  }
 
   bool get fresh {
     final at = lastPointAt ?? lastFetchAt;
@@ -74,6 +84,9 @@ class GarminTrackService {
     _changed();
   }
 
+  // 单例服务可被重置后再次 start，不能永久销毁 ChangeNotifier。
+  @override
+  // ignore: must_call_super
   void dispose() {
     _epoch++;
     _timer?.cancel();
@@ -149,6 +162,7 @@ class GarminTrackService {
       latest = target;
       forwarded++;
       onPoint?.call(target);
+      _pointsController.add(target);
       _changed();
     } catch (e) {
       if (!on || epoch != _epoch) return;

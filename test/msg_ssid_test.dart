@@ -1,15 +1,19 @@
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppState> ready() async {
-    final st = AppState();
+  Future<AppContainer> ready() async {
+    final harness = TestAppContainer();
+    final st = harness.container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
+    addTearDown(harness.dispose);
     st.myCall = 'BG7LZQ';
     st.setSsid('7');
     return st;

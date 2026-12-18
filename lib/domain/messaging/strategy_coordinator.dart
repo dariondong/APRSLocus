@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../../data/contracts/key_value_store.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
@@ -9,6 +11,7 @@ import '../../model/station.dart';
 import '../../model/strategy_map.dart';
 import '../../utils/aprs_format.dart';
 import '../repositories/identity_repository.dart';
+import '../repositories/strategy_repository.dart';
 import '../services/coordinator_store.dart';
 import '../services/group_chat_port.dart';
 import '../services/message_tx_port.dart';
@@ -19,7 +22,9 @@ import '../services/strategy_strings.dart';
 import '../services/transport_service.dart';
 import 'strategy_codec.dart';
 
-class StrategyCoordinator implements StrategyPort {
+class StrategyCoordinator
+    with ChangeNotifier
+    implements StrategyPort, StrategyRepository {
   StrategyCoordinator({
     required IdentityRepository identity,
     required TransportService transport,
@@ -62,7 +67,9 @@ class StrategyCoordinator implements StrategyPort {
   }
 
   void _changed() {
-    if (!_detached) _events.onChanged();
+    if (_detached) return;
+    notifyListeners();
+    _events.onChanged();
   }
 
   void _log(LogLevel level, String source, String message) {

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../../data/contracts/key_value_store.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
@@ -12,6 +14,7 @@ import '../../model/strategy_map.dart';
 import '../../utils/aprs_format.dart';
 import '../radio/rf_relay_controller.dart';
 import '../repositories/identity_repository.dart';
+import '../repositories/message_repository.dart';
 import '../services/coordinator_store.dart';
 import '../services/group_chat_port.dart';
 import '../services/message_tx_port.dart';
@@ -39,7 +42,9 @@ class MsgResend {
   int tries = 0;
 }
 
-class MessagingCoordinator implements MessageTxPort {
+class MessagingCoordinator
+    with ChangeNotifier
+    implements MessageTxPort, MessageRepository {
   MessagingCoordinator({
     required IdentityRepository identity,
     required TransportService transport,
@@ -105,14 +110,19 @@ class MessagingCoordinator implements MessageTxPort {
   final Set<String> _msgResendStopped = {};
 
   final List<String> _pendingTx = [];
+  final List<void Function(String src, String text, String? groupId)>
+      _newMessageListeners = [];
   bool _detached = false;
 
   void detach() {
     _detached = true;
+    _newMessageListeners.clear();
   }
 
   void _changed() {
-    if (!_detached) _events.onChanged();
+    if (_detached) return;
+    notifyListeners();
+    _events.onChanged();
   }
 
   void _persist() {
@@ -132,8 +142,40 @@ class MessagingCoordinator implements MessageTxPort {
   }
 
   void _emitMessage(String src, String text, String? groupId) {
-    if (!_detached) _events.emitNewMessage(src, text, groupId);
+    if (_detached) return;
+    for (final f in List.of(_newMessageListeners)) {
+      f(src, text, groupId);
+    }
+    _events.emitNewMessage(src, text, groupId);
   }
+
+  @override
+  void addNewMessageListener(
+    void Function(String src, String text, String? groupId) f,
+  ) {
+    _newMessageListeners.add(f);
+  }
+
+  @override
+  void removeNewMessageListener(
+    void Function(String src, String text, String? groupId) f,
+  ) {
+    _newMessageListeners.remove(f);
+  }
+
+  @override
+  int get msgLenLimit =>
+      _transport.usingRfMsg ? _transport.tncMaxMsgLen : 0;
+
+  @override
+  int get k10MessageByteLimit => _transport.k10MessageByteLimit;
+
+  @override
+  String get txPathMsg => _transport.txPathMsg;
+
+  @override
+  int sendGroupMessage(String groupCall, String text, {String? groupId}) =>
+      _groupChat.sendGroupMessage(groupCall, text, groupId: groupId);
 
   bool get _isK10Msg => _transport.dataSourceMsg == _srcK10;
 

@@ -9,11 +9,13 @@ import 'package:aprslocus/model/station.dart';
 import 'package:aprslocus/model/track_point.dart';
 import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/model/packet.dart';
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/model/agent.dart';
 import 'package:aprslocus/data/sources/agent_service.dart';
 import 'package:aprslocus/domain/agent/agent_tools.dart';
 import 'package:aprslocus/model/strategy_map.dart';
+
+import 'helpers/test_app_container.dart';
 
 
 void main() {
@@ -26,7 +28,7 @@ void main() {
   });
 
   Future<AgentToolOutcome> run(
-    AppState st,
+    AppContainer st,
     String name,
     Map<String, dynamic> args, {
     bool allowSend = true,
@@ -61,7 +63,7 @@ void main() {
       expect(names(net: false), isNot(contains('http_request')));
       expect(names(net: true), contains('http_request'));
       final r = await run(
-          AppState(), 'http_request', {'url': 'https://example.com'},
+          TestAppContainer().container, 'http_request', {'url': 'https://example.com'},
           allowedNetwork: false);
       expect(r.text, contains('Permission denied'));
       expect(agentNeedsConfirm('http_request'), isTrue);
@@ -70,7 +72,7 @@ void main() {
 
   group('权限闸门', () {
     test('未授权发送：send_message 被拒且不产生消息', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final before = st.messages.length;
       final r = await run(st, 'send_message', {'to': 'BG7LZQ', 'text': 'hi'},
           allowSend: false);
@@ -79,7 +81,7 @@ void main() {
     });
 
     test('未授权改设置：set_preferences 被拒且值不变', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final before = st.darkMode;
       final r = await run(st, 'set_preferences', {'dark_mode': !before},
           allowSettings: false);
@@ -88,7 +90,7 @@ void main() {
     });
 
     test('navigate 不受「改设置」开关限制（只切页面）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'navigate', {'screen': 'map'},
           allowSettings: false);
       expect(r.text, isNot(contains('Permission denied')));
@@ -97,7 +99,7 @@ void main() {
 
   group('参数校验', () {
     test('非法枚举值被拒、状态不变', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final before = st.mapType;
       final r = await run(st, 'set_preferences', {'map_type': 'no-such-map'});
       expect(r.text, contains('ERROR'));
@@ -105,7 +107,7 @@ void main() {
     });
 
     test('越界的 ui_scale 被拒', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final before = st.uiScale;
       final r = await run(st, 'set_preferences', {'ui_scale': 5.0});
       expect(r.text, contains('ERROR'));
@@ -113,7 +115,7 @@ void main() {
     });
 
     test('越界的 max_stations 被拒、合法值被接受', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       expect((await run(st, 'set_station_filters', {'max_stations': -1})).text,
           contains('ERROR'));
       final ok = await run(st, 'set_station_filters', {'max_stations': 1234});
@@ -122,35 +124,35 @@ void main() {
     });
 
     test('字符串数字被接受（模型常把数字当字符串传）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'set_station_filters', {'max_stations': '4321'});
       expect(r.text, isNot(contains('ERROR')));
       expect(st.maxStations, 4321);
     });
 
     test('未知工具名被拒', () async {
-      final r = await run(AppState(), 'do_something_wild', {});
+      final r = await run(TestAppContainer().container, 'do_something_wild', {});
       expect(r.text, contains('Unknown tool'));
     });
   });
 
   group('参数提取（_val 的 null 归一）', () {
     test('缺少 focus_call 时不会拿 "NULL" 去搜台站', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'navigate', {'screen': 'map'});
       expect(r.text, isNot(contains('not found')));
       expect(r.text, isNot(contains('ERROR')));
     });
 
     test('search_stations 缺 query 时报错而不是搜 "null"', () async {
-      final r = await run(AppState(), 'search_stations', {});
+      final r = await run(TestAppContainer().container, 'search_stations', {});
       expect(r.text, contains('ERROR'));
     });
   });
 
   group('身份信息', () {
     test('set_nickname 同时改呼号/SSID/备注并落盘', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'set_nickname', {
         'callsign': 'bd7abc',
         'ssid': 7,
@@ -164,7 +166,7 @@ void main() {
     });
 
     test('非法呼号（含空格）被拒、不改动现有值', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final before = st.myCall;
       final r = await run(st, 'set_nickname', {'callsign': 'BAD CALL'});
       expect(r.text, contains('ERROR'));
@@ -174,7 +176,7 @@ void main() {
 
   group('只读工具', () {
     test('get_app_state 返回可解析的 JSON 且含允许值', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'get_app_state', {});
       expect(r.text, isNot(contains('ERROR')));
       final decoded = jsonDecodeSafe(r.text);
@@ -183,12 +185,12 @@ void main() {
     });
 
     test('list_groups 返回数组', () async {
-      final r = await run(AppState(), 'list_groups', {});
+      final r = await run(TestAppContainer().container, 'list_groups', {});
       expect(jsonDecodeSafe(r.text), isA<List>());
     });
 
     test('search_stations 命中已存在的台站', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.stations.add(Station(
         call: 'BG7LZQ-9',
         symbol: '>',
@@ -201,7 +203,7 @@ void main() {
     });
 
     test('list_stations 按最近听到排序（最新在前）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final now = DateTime.now();
       st.stations.add(Station(
           call: 'OLD', symbol: '>', lat: 0, lng: 0,
@@ -215,7 +217,7 @@ void main() {
     });
 
     test('station_detail 取到更全字段；未知呼号报错', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.stations.add(Station(
           call: 'BG7LZQ-9', symbol: '>', lat: 1, lng: 2,
           lastHeard: DateTime.now()));
@@ -228,7 +230,7 @@ void main() {
     });
 
     test('read_messages 返回消息且不含 "null" 字面量', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.messages.insert(0,
           AprsMsg('BG7LZQ', st.myFullCall, 'hello there', DateTime.now()));
       final r = await run(st, 'read_messages', {'limit': 10});
@@ -240,7 +242,7 @@ void main() {
     });
 
     test('read_messages 支持关键字与时间过滤，并如实报告是否标记已读', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final now = DateTime.now();
       st.messages.insert(
           0, AprsMsg('BG7LZQ', st.myFullCall, 'alpha one', now));
@@ -264,7 +266,7 @@ void main() {
 
   group('定时任务工具', () {
     test('无权限闸门：直接能建、列、取消', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final created = await run(
           st, 'create_task', {'prompt': 'summarize', 'interval_minutes': 30});
       expect(created.text, isNot(contains('ERROR')));
@@ -281,7 +283,7 @@ void main() {
     });
 
     test('create_task 支持消息触发（trigger=message）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final created = await run(st, 'create_task',
           {'prompt': 'note the location', 'trigger': 'message'});
       expect(created.text, isNot(contains('ERROR')));
@@ -347,7 +349,7 @@ void main() {
     });
 
     test('create_task 未给 trigger 仍按定时处理（兼容旧行为）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await run(st, 'create_task', {'prompt': 'ping', 'interval_minutes': 5});
       final t = AgentService.instance.tasks.single;
       expect(t.trigger, AgentTaskTrigger.timer);
@@ -355,7 +357,7 @@ void main() {
     });
 
     test('间隔不受限（1 分钟也可）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(
           st, 'create_task', {'prompt': 'x', 'interval_minutes': 1});
       expect(r.text, isNot(contains('ERROR')));
@@ -414,7 +416,7 @@ void main() {
 
   group('新增工具', () {
     test('create_group 建群并加入成员', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'create_group', {
         'name': '测试群',
         'members': ['BG1AAA', 'bg2bbb'],
@@ -429,26 +431,26 @@ void main() {
     });
 
     test('create_group 缺 name 被拒', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'create_group', {'name': '  '});
       expect(r.text, contains('ERROR'));
       expect(st.chatGroups, isEmpty);
     });
 
     test('nearby_stations 无定位时给出明确错误', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'nearby_stations', {});
       expect(r.text, contains('ERROR'));
     });
 
     test('send_group_message 找不到群时给出错误', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'send_group_message', {'group': 'nope', 'text': 'hi'});
       expect(r.text, contains('ERROR'));
     });
 
     test('set_task_enabled 可暂停 / 恢复', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final t = await AgentService.instance.addTask('ping', intervalMinutes: 10);
       final off = await run(st, 'set_task_enabled', {'id': t.id, 'enabled': false});
       expect(off.text, isNot(contains('ERROR')));
@@ -540,7 +542,7 @@ void main() {
 
   group('连接工具', () {
     test('set_connection_server 改地址与端口；端口越界被拒', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'set_connection_server',
           {'server': 'test.aprs.net', 'port': 14580});
       expect(r.text, contains('test.aprs.net'));
@@ -553,7 +555,7 @@ void main() {
     });
 
     test('set_connection_source 启停来源；不允许关掉最后一个', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await run(st, 'set_connection_source', {'source': 'tnc', 'enabled': true});
       expect(st.tncOn, isTrue);
 
@@ -572,20 +574,20 @@ void main() {
     });
 
     test('未签署告知时 connect 被拒（不发起网络连接）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       expect(st.dataNoticeAccepted, isFalse);
       final r = await run(st, 'connect', {});
       expect(r.text, contains('notice'));
     });
 
     test('disconnect 在未连接时返回已断开', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'disconnect', {});
       expect(r.text, contains('Already disconnected'));
     });
 
     test('get_app_state 暴露连接信息', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.aprs.server = 'x.example';
       final r = await run(st, 'get_app_state', {});
       final m = jsonDecodeSafe(r.text) as Map<String, dynamic>;
@@ -595,7 +597,7 @@ void main() {
     });
 
     test('连接类工具受「修改设置」权限约束', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'set_connection_server', {'server': 'a.b'},
           allowSettings: false);
       expect(r.text, contains('Permission denied'));
@@ -605,7 +607,7 @@ void main() {
 
   group('任务编辑与执行记录', () {
     test('update_task 就地改提示词与间隔', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await run(st, 'create_task', {'prompt': 'old', 'interval_minutes': 30});
       final id = AgentService.instance.tasks.single.id;
       final r = await run(st, 'update_task',
@@ -617,7 +619,7 @@ void main() {
     });
 
     test('update_task 支持绝对时刻 run_at（只跑一次）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await run(st, 'create_task', {'prompt': 'x', 'interval_minutes': 30});
       final id = AgentService.instance.tasks.single.id;
       final when = DateTime(2030, 1, 2, 3, 4);
@@ -630,13 +632,13 @@ void main() {
     });
 
     test('update_task 未知 id 报错', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'update_task', {'id': 'nope', 'prompt': 'x'});
       expect(r.text, contains('ERROR'));
     });
 
     test('recordTaskRun / list_task_runs 记录并可清空', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await AgentService.instance.recordTaskRun('t1', 'p', true, 'done');
       final listed = jsonDecodeSafe((await run(st, 'list_task_runs', {})).text) as List;
       expect(listed.single['task_id'], 't1');
@@ -658,7 +660,7 @@ void main() {
 
   group('群管理工具', () {
     test('list_groups 现在带成员', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.createGroup('Team', {'BG1AAA', 'BG2BBB'});
       final list = jsonDecodeSafe((await run(st, 'list_groups', {})).text) as List;
       final g = list.single as Map;
@@ -669,7 +671,7 @@ void main() {
     });
 
     test('update_group 改名并加/删成员', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final g = st.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'update_group', {
         'group': 'Team',
@@ -687,7 +689,7 @@ void main() {
     });
 
     test('leave_group / join_group 改变自身成员状态', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.createGroup('Team', {'BG1AAA'});
       final left = await run(st, 'leave_group', {'group': 'Team'});
       expect(left.text, isNot(contains('ERROR')));
@@ -698,7 +700,7 @@ void main() {
     });
 
     test('dismiss_group 删除群', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'dismiss_group', {'group': 'Team'});
       expect(r.text, isNot(contains('ERROR')));
@@ -708,7 +710,7 @@ void main() {
 
   group('台站：收藏 / 屏蔽 / 数据', () {
     test('set_favorite 关注不存在的呼号会补一条手动台站', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'set_favorite', {'call': 'bg9zzz', 'favorite': true});
       expect(r.text, isNot(contains('ERROR')));
       expect(st.stations.where((s) => s.call == 'BG9ZZZ').single.favorite, isTrue);
@@ -717,7 +719,7 @@ void main() {
     });
 
     test('set_station_ignored 隐藏台站（upsert 被跳过）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.setStationIgnored('BAD', true);
       expect(st.isStationIgnored('bad'), isTrue);
       final r = await run(st, 'set_station_ignored', {'call': 'BAD', 'ignored': false});
@@ -726,7 +728,7 @@ void main() {
     });
 
     test('get_station_packets 返回原始帧', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.packets.insert(0,
           Packet('BG1>APRS:x', 'BG1', 'APRS', 'message', DateTime.now()));
       final list = jsonDecodeSafe(
@@ -735,7 +737,7 @@ void main() {
     });
 
     test('get_track / export_track_gpx 走自身轨迹', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.myTrack.add(TrackPt(1, 2, DateTime(2026)));
       final js = jsonDecodeSafe((await run(st, 'get_track', {'call': 'me'})).text) as List;
       expect(js.single['lat'], 1);
@@ -745,7 +747,7 @@ void main() {
     });
 
     test('distance_between 计算距离与方位', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.setMyPosition(0, 0);
       st.stations.add(Station(
           call: 'FAR', symbol: '>', lat: 0, lng: 1, lastHeard: DateTime.now()));
@@ -760,7 +762,7 @@ void main() {
 
   group('传感器 / 位置 / 状态 / 群发', () {
     test('get_sensors 无数据时字段为 null 而非 "null"', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'get_sensors', {});
       expect(r.text, isNot(contains('ERROR')));
       final m = jsonDecodeSafe(r.text) as Map;
@@ -770,14 +772,14 @@ void main() {
     });
 
     test('set_status_text 写入状态文本', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'set_status_text', {'text': 'On the air'});
       expect(r.text, isNot(contains('ERROR')));
       expect(st.aprsStatusText, 'On the air');
     });
 
     test('broadcast_message 逐个收件人入队，受发送权限约束', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final ok = await run(st, 'broadcast_message', {
         'to': ['BG1', 'BG2'],
         'text': 'hi all',
@@ -793,7 +795,7 @@ void main() {
     });
 
     test('set_my_position 需要已签数据告知；clear 复位', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final denied = await run(st, 'set_my_position', {'lat': 1, 'lng': 2});
       expect(denied.text, contains('ERROR'));
       st.dataNoticeAccepted = true;
@@ -807,7 +809,7 @@ void main() {
     });
 
     test('越界坐标被拒', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.dataNoticeAccepted = true;
       final r = await run(st, 'set_my_position', {'lat': 200, 'lng': 0});
       expect(r.text, contains('ERROR'));
@@ -816,7 +818,7 @@ void main() {
 
   group('权限可见性', () {
     test('get_app_state 暴露 permissions 与自身位置时间', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final m = jsonDecodeSafe((await run(st, 'get_app_state', {})).text)
           as Map<String, dynamic>;
       final p = m['permissions'] as Map;
@@ -829,7 +831,7 @@ void main() {
   group('长期记忆', () {
     test('save_memory 去重 / 截断 / list / forget 全链路', () async {
       final svc = AgentService.instance;
-      final st = AppState();
+      final st = TestAppContainer().container;
       final denied = await run(st, 'save_memory', {'text': 'x'},
           allowSettings: false);
       expect(denied.text, contains('Permission denied'));
@@ -877,7 +879,7 @@ void main() {
 
   group('消息到达事件（多监听者）', () {
     test('外壳的顶部气泡监听器不会顶掉智能体的消息任务回调', () {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final got = <String>[];
       void agentCb(String s, String t, String? g) => got.add('agent:$s/$t');
       void shellCb(String s, String t, String? g) => got.add('shell:$s/$t');
@@ -900,7 +902,7 @@ void main() {
 
   group('策略地图工具', () {
     test('list_strategy 空群返回空数组', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'list_strategy', {'group': 'Team'});
       expect(r.text, isNot(contains('ERROR')));
@@ -908,7 +910,7 @@ void main() {
     });
 
     test('strategy_add_point 落图，能自己列出来（mine=true）', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final g = st.createGroup('Team', {'BG1AAA'});
       final add = await run(st, 'strategy_add_point',
           {'group': 'Team', 'lat': 39.9, 'lng': 116.4, 'label': '集合'});
@@ -927,7 +929,7 @@ void main() {
     });
 
     test('strategy_add_line 解析 "lat,lng;lat,lng" 字符串', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final g = st.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'strategy_add_line', {
         'group': 'Team',
@@ -943,7 +945,7 @@ void main() {
     });
 
     test('strategy_add_circle 半径越界被拒', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'strategy_add_circle',
           {'group': 'Team', 'lat': 39.9, 'lng': 116.4, 'radius_m': 999999999});
@@ -951,7 +953,7 @@ void main() {
     });
 
     test('strategy_update / delete 按 id 操作', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final g = st.createGroup('Team', {'BG1AAA'});
       await run(st, 'strategy_add_point',
           {'group': 'Team', 'lat': 39.9, 'lng': 116.4});
@@ -973,7 +975,7 @@ void main() {
     });
 
     test('strategy_clear 清空整群', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final g = st.createGroup('Team', {'BG1AAA'});
       await run(st, 'strategy_add_point', {'group': 'Team', 'lat': 1.0, 'lng': 2.0});
       await run(st, 'strategy_add_rally', {'group': 'Team', 'lat': 3.0, 'lng': 4.0});
@@ -983,7 +985,7 @@ void main() {
     });
 
     test('写工具需发送权限，list_strategy 免确认', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.createGroup('Team', {'BG1AAA'});
       final denied = await run(st, 'strategy_add_point',
           {'group': 'Team', 'lat': 1.0, 'lng': 2.0},
@@ -996,7 +998,7 @@ void main() {
     });
 
     test('找不到群时报错，不落任何元素', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       final r = await run(st, 'strategy_add_point',
           {'group': 'nope', 'lat': 1.0, 'lng': 2.0});
       expect(r.text, contains('ERROR'));

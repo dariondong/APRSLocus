@@ -1,17 +1,21 @@
 library;
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh([FakeKeyValueStore? store]) async {
+    final harness = TestAppContainer(store: store);
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    return st;
+    addTearDown(harness.dispose);
+    return harness.container;
   }
 
   test('默认关，采样按用户自己那一档', () async {
@@ -26,14 +30,14 @@ void main() {
     st.setGpsIntervalSec(5);
     st.setPowerSave(true);
     expect(st.gpsIntervalSec, 5, reason: '用户自己那一档不被改掉');
-    expect(st.effectiveGpsIntervalSec, AppState.powerSaveGpsSec);
-    expect(st.loc.samplingMs, AppState.powerSaveGpsSec * 1000);
+    expect(st.effectiveGpsIntervalSec, AppContainer.powerSaveGpsSec);
+    expect(st.loc.samplingMs, AppContainer.powerSaveGpsSec * 1000);
   });
 
   test('用户本来就选得比 30 秒更省：不被反向调快', () async {
     final st = await fresh();
     st.setPowerSave(true);
-    expect(st.effectiveGpsIntervalSec, AppState.powerSaveGpsSec);
+    expect(st.effectiveGpsIntervalSec, AppContainer.powerSaveGpsSec);
     st.setPowerSave(false);
     st.setGpsIntervalSec(30);
     st.setPowerSave(true);
@@ -51,12 +55,13 @@ void main() {
   });
 
   test('省电状态能落盘，新实例读得回来', () async {
-    final a = await fresh();
+    final store = FakeKeyValueStore();
+    final a = await fresh(store);
     a.setPowerSave(true);
     await a.persistNow();
-    final b = await fresh();
+    final b = await fresh(store);
     expect(b.powerSave, isTrue);
-    expect(b.loc.samplingMs, AppState.powerSaveGpsSec * 1000,
+    expect(b.loc.samplingMs, AppContainer.powerSaveGpsSec * 1000,
         reason: '冷启动那一刻就该按省电的间隔注册定位');
   });
 

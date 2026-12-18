@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../../data/contracts/key_value_store.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
 import '../../model/packet.dart';
 import '../../utils/aprs_format.dart';
+import '../repositories/group_repository.dart';
 import '../repositories/identity_repository.dart';
 import '../services/coordinator_store.dart';
 import '../services/group_chat_event_sink.dart';
@@ -16,7 +19,9 @@ import '../services/message_tx_port.dart';
 import '../services/transport_service.dart';
 import 'group_protocol.dart';
 
-class GroupChatCoordinator implements GroupChatPort {
+class GroupChatCoordinator
+    with ChangeNotifier
+    implements GroupChatPort, GroupRepository {
   GroupChatCoordinator({
     required IdentityRepository identity,
     required TransportService transport,
@@ -41,15 +46,31 @@ class GroupChatCoordinator implements GroupChatPort {
   static final RegExp _baseSuffixRe = RegExp(r'-\w+$');
   static final RegExp _groupSsidRe = RegExp(r'-G(\d+)$');
 
+  @override
   final List<ChatGroup> chatGroups = [];
+
+  @override
+  bool get groupChatAllowed => true;
+
+  @override
+  void Function(String from, String groupCall, String groupName)?
+      onInviteReceived;
+
+  @override
+  void Function(String groupCall, String event)? onGroupEvent;
+
   bool _detached = false;
 
   void detach() {
     _detached = true;
+    onInviteReceived = null;
+    onGroupEvent = null;
   }
 
   void _changed() {
-    if (!_detached) _events.onChanged();
+    if (_detached) return;
+    notifyListeners();
+    _events.onChanged();
   }
 
   void _log(LogLevel level, String source, String message) {
@@ -65,11 +86,15 @@ class GroupChatCoordinator implements GroupChatPort {
   }
 
   void _emitInvite(String from, String groupCall, String name) {
-    if (!_detached) _events.onInviteReceived(from, groupCall, name);
+    if (_detached) return;
+    onInviteReceived?.call(from, groupCall, name);
+    _events.onInviteReceived(from, groupCall, name);
   }
 
   void _emitGroupEvent(String groupCall, String event) {
-    if (!_detached) _events.onGroupEvent(groupCall, event);
+    if (_detached) return;
+    onGroupEvent?.call(groupCall, event);
+    _events.onGroupEvent(groupCall, event);
   }
 
   void _notifyGroup(String title, String body) {
@@ -500,8 +525,19 @@ class GroupChatCoordinator implements GroupChatPort {
     } catch (_) {}
   }
 
+  @override
   void saveGroupNow() {
     saveChatGroups();
     _changed();
   }
+
+  @override
+  int groupUnreadCount(String groupId) => _messageTx.groupUnreadCount(groupId);
+
+  @override
+  void markGroupRead(String groupId) => _messageTx.markGroupRead(groupId);
+
+  @override
+  void clearGroupConversation(String groupId) =>
+      _messageTx.clearGroupConversation(groupId);
 }

@@ -21,7 +21,7 @@ import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
 import 'package:aprslocus/model/aprs_symbol_meta.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:aprslocus/ui/widgets/settings_widgets.dart';
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/domain/repositories/k10_repository.dart';
 import 'package:aprslocus/ui/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
@@ -185,7 +185,7 @@ class _CpsRadio extends K10TestTransport {
   }
 }
 
-class _SettingsState extends ChangeNotifier implements AppState {
+class _SettingsState extends ChangeNotifier implements AppContainer, K10Repository, K10AprsSettingsRepository, K10TxRepository, K10DeviceRepository {
   _SettingsState(this.k10);
 
   @override

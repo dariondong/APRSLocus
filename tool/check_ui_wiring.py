@@ -277,7 +277,7 @@ def main() -> int:
     # K10HistoryPage 通过 provider 读取 K10Repository（K10Link 历史与配置）；
     # 漏注册时打开 K10 历史页就抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<K10Repository>.value(value: _state)',
+         'ListenableProvider<K10Repository>.value(\n          value: _state.rfRelayAndIgateCoordinator)',
          'K10HistoryPage 运行时读取 K10Repository，app_root 漏注册会抛 '
          'ProviderNotFoundException / K10 历史页打不开')
 
@@ -296,7 +296,7 @@ def main() -> int:
     # 设备占用查询、链路状态回写与界面刷新）；漏注册时打开外接 GPS 页即抛
     # ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<DeviceControlRepository>.value(value: _state)',
+         'ListenableProvider<DeviceControlRepository>.value(\n          value: _state.linkOrchestrator)',
          'ExtGpsDevicePage 运行时读取 DeviceControlRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 外接 GPS 页打不开')
 
@@ -305,7 +305,7 @@ def main() -> int:
     # deviceQuickChips 通过 provider 读取 DeviceLinksRepository（各链路开关与实例）；
     # 漏注册时地图页快捷胶囊一构建就抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<DeviceLinksRepository>.value(value: _state)',
+         'ListenableProvider<DeviceLinksRepository>.value(\n          value: _state.linkOrchestrator)',
          'deviceQuickChips 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 地图快捷胶囊打不开')
 
@@ -314,7 +314,7 @@ def main() -> int:
     # StationDetail 通过 provider 读取 StationDetailRepository（台站、包、遥测、消息、
     # 收藏/订阅/共享与地图聚焦）；漏注册时打开台站详情即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<StationDetailRepository>.value(value: _state)',
+         'ListenableProvider<StationDetailRepository>.value(\n          value: _state.stationCoordinator)',
          'StationDetail 运行时读取 StationDetailRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 台站详情打不开')
 
@@ -323,7 +323,7 @@ def main() -> int:
     # common_widgets 的 ReportActions / PowerSaveHint / showPowerSaveSheet 通过 provider
     # 或窄接口读取信标与省电状态；漏注册时首页/壳层状态栏构建即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<BeaconRepository>.value(value: _state)',
+         'ListenableProvider<BeaconRepository>.value(\n          value: _state.beaconCoordinator)',
          'ReportActions/beaconBarText 运行时读取 BeaconRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 信标上报控件失效')
     need('lib/app/app_root.dart',
@@ -336,7 +336,7 @@ def main() -> int:
     # SportRankPage 通过 provider 读取 SportRankRepository（步数、排行、台站与位置）；
     # 漏注册时打开运动排行页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<SportRankRepository>.value(value: _state)',
+         'ListenableProvider<SportRankRepository>.value(\n          value: _state.healthCoordinator)',
          'SportRankPage 运行时读取 SportRankRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 运动排行页打不开')
 
@@ -345,7 +345,7 @@ def main() -> int:
     # HrAlarmWatcher 通过 provider 读取 HrAlarmRepository（告警序号、阈值、附近台站与
     # 消息发送）；漏注册时应用根组件挂载告警监听即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<HrAlarmRepository>.value(value: _state)',
+         'ListenableProvider<HrAlarmRepository>.value(\n          value: _state.healthCoordinator)',
          'HrAlarmWatcher 运行时读取 HrAlarmRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 心率与跌倒告警弹窗失效')
 
@@ -354,7 +354,7 @@ def main() -> int:
     # K10TxCard 与 K10InteropCard 通过 provider 读取 K10TxRepository（K10 链路、发射模式、
     # 自动信标与阻断项）；漏注册时打开 K10 主页发射卡即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<K10TxRepository>.value(value: _state)',
+         'ListenableProvider<K10TxRepository>.value(\n          value: _state.rfRelayAndIgateCoordinator)',
          'K10TxCard/K10InteropCard 运行时读取 K10TxRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / K10 发射卡打不开')
 
@@ -363,7 +363,7 @@ def main() -> int:
     # AprsIsCards 与 AprsIsServerPage 通过 provider 读取 AprsIsRepository（服务器配置、
     # 连接、历史与来源开关）；漏注册时打开 APRS-IS 页面即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<AprsIsRepository>.value(value: _state)',
+         'ListenableProvider<AprsIsRepository>.value(\n          value: _state.linkOrchestrator)',
          'AprsIsCards/AprsIsServerPage 运行时读取 AprsIsRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / APRS-IS 页面打不开')
 
@@ -372,7 +372,7 @@ def main() -> int:
     # AcnCards 与 AcnLinkPage 通过 provider 读取 AcnRepository（APRSNETCN 配置、
     # 连接与台站同步）；漏注册时打开 ACN 页面即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<AcnRepository>.value(value: _state)',
+         'ListenableProvider<AcnRepository>.value(value: _state.linkOrchestrator)',
          'AcnCards/AcnLinkPage 运行时读取 AcnRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / ACN 页面打不开')
 
@@ -381,7 +381,7 @@ def main() -> int:
     # StationStatsPanel 通过 provider 读取 StationStatsRepository（台站、收发包、
     # 位置与在线状态）；漏注册时台站页统计面板一构建即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<StationStatsRepository>.value(value: _state)',
+         'ListenableProvider<StationStatsRepository>.value(\n          value: _state.stationCoordinator)',
          'StationStatsPanel 运行时读取 StationStatsRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 台站统计面板打不开')
 
@@ -390,7 +390,7 @@ def main() -> int:
     # AppWidgetSync 与 SysWidgetBridge 通过 provider 读取 WidgetSyncRepository（定位、
     # 台站、链路状态与收发包统计）；漏注册时应用根组件构建即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<WidgetSyncRepository>.value(value: _state)',
+         'ListenableProvider<WidgetSyncRepository>.value(\n          value: _state.notificationCoordinator)',
          'AppWidgetSync 运行时读取 WidgetSyncRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 桌面小组件同步失效')
 
@@ -399,7 +399,7 @@ def main() -> int:
     # LocationPickerPage 与 StationPickerSheet 通过 provider 读取 LocationPickerRepository
     # （地图类型、坐标格式、缓存/离线开关、台站与当前位置）；漏注册即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<LocationPickerRepository>.value(value: _state)',
+         'ListenableProvider<LocationPickerRepository>.value(\n          value: _state.beaconCoordinator)',
          'LocationPickerPage/StationPickerSheet 运行时读取 LocationPickerRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 位置选择页打不开')
 
@@ -408,7 +408,7 @@ def main() -> int:
     # K10AprsSettingsPage 通过 provider 读取 K10AprsSettingsRepository（K10 链路、
     # 设备接管与手机定位）；漏注册时打开 K10 APRS 设置页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<K10AprsSettingsRepository>.value(value: _state)',
+         'ListenableProvider<K10AprsSettingsRepository>.value(\n          value: _state.rfRelayAndIgateCoordinator)',
          'K10AprsSettingsPage 运行时读取 K10AprsSettingsRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / K10 APRS 设置页打不开')
 
@@ -417,7 +417,7 @@ def main() -> int:
     # AudioSettingsPage 通过 provider 读取 AudioDeviceRepository（音频链路、呼号、
     # 数据源与连接状态）；漏注册时打开音频设置页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<AudioDeviceRepository>.value(value: _state)',
+         'ListenableProvider<AudioDeviceRepository>.value(\n          value: _state.linkOrchestrator)',
          'AudioSettingsPage 运行时读取 AudioDeviceRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 音频设置页打不开')
 
@@ -426,7 +426,7 @@ def main() -> int:
     # TncDevicePage 通过 provider 读取 TncDeviceRepository（TNC 链路、呼号与路径、
     # RF 授权、设备控制与连接状态）；漏注册时打开 TNC 设备页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<TncDeviceRepository>.value(value: _state)',
+         'ListenableProvider<TncDeviceRepository>.value(\n          value: _state.linkOrchestrator)',
          'TncDevicePage 运行时读取 TncDeviceRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / TNC 设备页打不开')
 
@@ -435,7 +435,7 @@ def main() -> int:
     # Ic705DevicePage 通过 provider 读取 Ic705DeviceRepository（音频链路、来源开关、
     # RF 授权与设备控制）；漏注册时打开 WLAN 电台直连页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<Ic705DeviceRepository>.value(value: _state)',
+         'ListenableProvider<Ic705DeviceRepository>.value(\n          value: _state.linkOrchestrator)',
          'Ic705DevicePage 运行时读取 Ic705DeviceRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / WLAN 电台直连页打不开')
 
@@ -444,7 +444,7 @@ def main() -> int:
     # BoxDevicePage 通过 provider 读取 BoxDeviceRepository（BOX 链路、位置馈送与设备控制）；
     # 漏注册时打开 BOX 设备页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<BoxDeviceRepository>.value(value: _state)',
+         'ListenableProvider<BoxDeviceRepository>.value(\n          value: _state.boxCoordinator)',
          'BoxDevicePage 运行时读取 BoxDeviceRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / BOX 设备页打不开')
 
@@ -453,7 +453,7 @@ def main() -> int:
     # K10DevicePage 通过 provider 读取 K10DeviceRepository（K10 链路、模式、设备占用、
     # 连接守卫与界面刷新）；漏注册时打开 K10 设备页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<K10DeviceRepository>.value(value: _state)',
+         'ListenableProvider<K10DeviceRepository>.value(\n          value: _state.rfRelayAndIgateCoordinator)',
          'K10DevicePage 运行时读取 K10DeviceRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / K10 设备页打不开')
 
@@ -462,7 +462,7 @@ def main() -> int:
     # 页面通过 provider 读取设备控制与链路仓库（连接状态、设备接管、TNC 冲突与 PKWDWPL 链路）；
     # 漏注册时打开 PKWDWPL 设备页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<DeviceLinksRepository>.value(value: _state)',
+         'ListenableProvider<DeviceLinksRepository>.value(\n          value: _state.linkOrchestrator)',
          'PkwdwplDevicePage 运行时读取 DeviceLinksRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / PKWDWPL 设备页打不开')
 
@@ -471,7 +471,7 @@ def main() -> int:
     # FeaturePage 通过 provider 读取 FeatureSettingsRepository（界面模式、迷你浮层
     # 配置与功能模块开关）；漏注册时打开功能模式页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<FeatureSettingsRepository>.value(value: _state)',
+         'ListenableProvider<FeatureSettingsRepository>.value(\n          value: _state.uiSettingsRepository)',
          'FeaturePage 运行时读取 FeatureSettingsRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 功能模式页打不开')
 
@@ -497,7 +497,7 @@ def main() -> int:
     # K10GuidePage / K10TopologyPage 通过 provider 读取 K10UsageRepository（K10 链路、
     # 消息路由、iGate 与阻断项）；漏注册时打开 K10 指南/拓扑页即抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<K10UsageRepository>.value(value: _state)',
+         'ListenableProvider<K10UsageRepository>.value(\n          value: _state.rfRelayAndIgateCoordinator)',
          'K10GuidePage/K10TopologyPage 运行时读取 K10UsageRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / K10 指南与拓扑页打不开')
 
@@ -506,7 +506,7 @@ def main() -> int:
     # 跟踪组选择面板通过 provider 读取 TrackGroupRepository（群组、台站与呼号）；
     # 漏注册时点击地图跟踪组按钮即抛 ProviderNotFoundException，面板打不开。
     need('lib/app/app_root.dart',
-         'ListenableProvider<TrackGroupRepository>.value(value: _state)',
+         'ListenableProvider<TrackGroupRepository>.value(\n          value: _state.beaconCoordinator)',
          'showTrackGroupPicker 运行时读取 TrackGroupRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 跟踪组面板打不开')
 
@@ -547,7 +547,7 @@ def main() -> int:
     # 都通过 provider 读取 GateRepository；漏注册时页面打开即抛
     # ProviderNotFoundException，用户会卡在启动或闸门页直接崩溃。
     need('lib/app/app_root.dart',
-         'ListenableProvider<GateRepository>.value(value: _state)',
+         'ListenableProvider<GateRepository>.value(value: _state.gateRepository)',
          '闸门页面运行时读取 GateRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 闸门页打不开')
 
@@ -567,7 +567,7 @@ def main() -> int:
     # （心率带/佳明状态、心率告警与碰撞检测开关）；漏注册时心率页或生命守护页
     # 一构建就抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ListenableProvider<HealthRepository>.value(value: _state)',
+         'ListenableProvider<HealthRepository>.value(\n          value: _state.healthCoordinator)',
          'LifeGuardPage / HrSettingsCard 运行时读取 HealthRepository，'
          'app_root 漏注册会抛 ProviderNotFoundException / 心率页与生命守护页打不开')
 

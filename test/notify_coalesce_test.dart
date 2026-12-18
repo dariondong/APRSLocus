@@ -1,15 +1,17 @@
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final harness = TestAppContainer();
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    return st;
+    return harness.container;
   }
 
   test('连续台站变更合并全局通知并触发 stationsSignal', () async {

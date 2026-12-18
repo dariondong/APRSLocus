@@ -1,15 +1,21 @@
 library;
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() => store = FakeKeyValueStore());
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh([Map<String, Object?>? initial]) async {
+    if (initial != null) store = FakeKeyValueStore(initial);
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
@@ -42,15 +48,14 @@ void main() {
   });
 
   test('偏好文件里是脏值也回落到默认', () async {
-    SharedPreferences.setMockInitialValues({'gpsIntervalSec': 7});
-    final st = await fresh();
+    final st = await fresh({'gpsIntervalSec': 7});
     expect(st.gpsIntervalSec, 1);
     expect(st.loc.samplingMs, 1000);
   });
 
   test('六档都认', () async {
     final st = await fresh();
-    for (final v in AppState.gpsSampleChoices) {
+    for (final v in AppContainer.gpsSampleChoices) {
       st.setGpsIntervalSec(v);
       expect(st.gpsIntervalSec, v);
     }

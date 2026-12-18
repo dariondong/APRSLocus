@@ -103,7 +103,7 @@ INSERT_AFTER = {
 CONST_FILES = ['lib/model/acn.dart', 'lib/domain/radio/aprs/aprs_base.dart']
 
 CONFIG_FILES = [
-    'lib/state.dart',
+    'lib/app/app_container.dart',
     'lib/model/device/tnc_config.dart',
     'lib/model/device/audio_config.dart',
     'lib/domain/radio/afsk_codec.dart',
@@ -250,16 +250,25 @@ def first_arb(fragment):
 
 # ─────────────────────────── 默认值 ───────────────────────────
 def defaults():
-    """state.dart 顶层 + 各 Config 类构造/字段初始化 → (顶层dict, 嵌套dict)"""
+    """AppContainer + lib/data/repositories + lib/domain 默认值 → (顶层dict, 嵌套dict)"""
     top, nested = {}, {}
 
-    src = io.open(os.path.join(ROOT, 'lib/state.dart'), encoding='utf-8').read()
-    for m in re.finditer(
-            r'^\s{2}(?:final\s+)?(int|double|bool|String)(\?)?\s+(\w+)\s*=\s*([^;/]+);',
-            src, re.M):
-        typ, null, name, val = m.groups()
-        top[name] = {'type': typ + ('?' if null else ''),
-                     'default': val.strip().strip("'\"")}
+    sources = [os.path.join(ROOT, 'lib/app/app_container.dart')]
+    for folder in ('lib/data/repositories', 'lib/domain'):
+        base = os.path.join(ROOT, folder)
+        if os.path.isdir(base):
+            for dp, _dn, fns in os.walk(base):
+                for fn in fns:
+                    if fn.endswith('.dart'):
+                        sources.append(os.path.join(dp, fn))
+    for path in sources:
+        src = io.open(path, encoding='utf-8').read()
+        for m in re.finditer(
+                r'^\s{2}(?:final\s+)?(int|double|bool|String)(\?)?\s+(\w+)\s*=\s*([^;/]+);',
+                src, re.M):
+            typ, null, name, val = m.groups()
+            top.setdefault(name, {'type': typ + ('?' if null else ''),
+                                  'default': val.strip().strip("'\"")})
 
     for rel in CONFIG_FILES:
         path = os.path.join(ROOT, rel)

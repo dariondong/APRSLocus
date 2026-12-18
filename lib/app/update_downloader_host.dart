@@ -1,10 +1,10 @@
 import '../domain/services/update_downloader_host.dart';
-import '../state.dart';
+import 'app_container.dart';
 
 class AppUpdateDownloaderHost implements UpdateDownloaderHost {
   const AppUpdateDownloaderHost(this._state);
 
-  final AppState _state;
+  final AppContainer _state;
 
   @override
   String get connectingEllipsis => _state.l10n.connectingEllipsis;

@@ -6,11 +6,13 @@ import 'package:aprslocus/domain/repositories/station_stats_repository.dart';
 import 'package:aprslocus/domain/repositories/tnc_device_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/ui/scenes/stations/packets_page.dart';
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
 
 import 'support/fakes/fake_aprs_is_repository.dart';
 import 'support/fakes/fake_guide_repository.dart';
@@ -61,10 +63,11 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final harness = TestAppContainer();
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    return st;
+    addTearDown(harness.dispose);
+    return harness.container;
   }
 
   Future<void> pumpPage(WidgetTester tester, _PacketsHarness harness) async {

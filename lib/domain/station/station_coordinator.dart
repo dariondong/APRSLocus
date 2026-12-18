@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../../data/contracts/key_value_store.dart';
 import '../../data/contracts/packet_repository.dart';
 import '../../model/acn.dart';
+import '../../model/aprs_message.dart';
 import '../../model/aprs_telemetry.dart';
+import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
 import '../../model/packet.dart';
 import '../../model/parsed_position.dart';
@@ -12,16 +16,25 @@ import '../../model/station.dart';
 import '../../model/station_filter.dart';
 import '../../model/telemetry_point.dart';
 import '../../model/track_point.dart';
+import '../../utils/coord_format.dart';
 import '../../utils/geo.dart';
 import '../radio/aprs_position_parser.dart';
 import '../radio/aprs_telemetry_parser.dart';
+import '../repositories/group_repository.dart';
 import '../repositories/identity_repository.dart';
+import '../repositories/message_repository.dart';
 import '../repositories/position_repository.dart';
+import '../repositories/station_detail_repository.dart';
+import '../repositories/station_stats_repository.dart';
+import '../repositories/subscription_repository.dart';
+import '../repositories/ui_intent_repository.dart';
 import '../services/acn_port.dart';
 import '../services/station_event_sink.dart';
 import '../services/station_gate_port.dart';
 
-class StationCoordinator {
+class StationCoordinator
+    with ChangeNotifier
+    implements StationStatsRepository, StationDetailRepository {
   factory StationCoordinator({
     required IdentityRepository identity,
     required PositionRepository position,
@@ -29,6 +42,7 @@ class StationCoordinator {
     required StationGatePort gate,
     required AcnPort acn,
     PacketRepository? packetRepository,
+    SubscriptionRepository? subscriptions,
   }) =>
       StationCoordinator._(
         identity,
@@ -37,6 +51,7 @@ class StationCoordinator {
         gate,
         acn,
         packetRepository,
+        subscriptions,
       );
 
   StationCoordinator._(
@@ -46,6 +61,7 @@ class StationCoordinator {
     this._gate,
     this._acn,
     this._packetRepository,
+    this._subscriptions,
   );
 
   final IdentityRepository _identity;
@@ -54,6 +70,56 @@ class StationCoordinator {
   final StationGatePort _gate;
   final AcnPort _acn;
   final PacketRepository? _packetRepository;
+  final SubscriptionRepository? _subscriptions;
+  MessageRepository? _messagesRepo;
+  GroupRepository? _groupsRepo;
+  UiIntentRepository? _uiIntent;
+  bool Function()? _isConnected;
+  CoordFormat Function()? _coordFmt;
+  void Function(String call)? _removeContact;
+  int Function()? _onlineWindowMin;
+  void Function(int v)? _setOnlineWindowMin;
+  double Function()? _filterLat;
+  double Function()? _filterLng;
+  int Function()? _filterRadius;
+  bool Function()? _filterFollow;
+  String Function()? _filterString;
+  void Function(double lat, double lng, int radiusKm)? _setFilter;
+  void Function(bool v)? _setFilterFollow;
+
+  void bindDetailPorts({
+    required MessageRepository messages,
+    required GroupRepository groups,
+    required UiIntentRepository uiIntent,
+    required bool Function() isConnected,
+    required CoordFormat Function() coordFmt,
+    required void Function(String call) removeContact,
+    required int Function() onlineWindowMin,
+    required void Function(int v) setOnlineWindowMin,
+    required double Function() filterLat,
+    required double Function() filterLng,
+    required int Function() filterRadius,
+    required bool Function() filterFollow,
+    required String Function() filterString,
+    required void Function(double lat, double lng, int radiusKm) setFilter,
+    required void Function(bool v) setFilterFollow,
+  }) {
+    _messagesRepo = messages;
+    _groupsRepo = groups;
+    _uiIntent = uiIntent;
+    _isConnected = isConnected;
+    _coordFmt = coordFmt;
+    _removeContact = removeContact;
+    _onlineWindowMin = onlineWindowMin;
+    _setOnlineWindowMin = setOnlineWindowMin;
+    _filterLat = filterLat;
+    _filterLng = filterLng;
+    _filterRadius = filterRadius;
+    _filterFollow = filterFollow;
+    _filterString = filterString;
+    _setFilter = setFilter;
+    _setFilterFollow = setFilterFollow;
+  }
 
   static const String _srcAprsIs = 'aprsis';
   static const String _srcAcn = 'acn';
@@ -274,14 +340,22 @@ class StationCoordinator {
     _detached = true;
   }
 
+  bool _closed = false;
+
   void close() {
+    if (_closed) return;
+    _closed = true;
+    _rxNotifyTimer?.cancel();
     if (!_stationsCtrl.isClosed) {
       _stationsCtrl.close();
     }
+    dispose();
   }
 
   void _changed() {
-    if (!_detached) _events.onChanged();
+    if (_detached) return;
+    notifyListeners();
+    _events.onChanged();
   }
 
   void _persist() {
@@ -292,8 +366,119 @@ class StationCoordinator {
     if (!_detached) _events.onLog(level, source, message);
   }
 
+  Timer? _rxNotifyTimer;
+  bool _rxNotifyPending = false;
+
   void _notifyRx() {
-    if (!_detached) _events.onNotifyRx();
+    if (_detached) return;
+    _events.onNotifyRx();
+    if (_rxNotifyPending) return;
+    _rxNotifyPending = true;
+    _rxNotifyTimer?.cancel();
+    final desktop = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.macOS);
+    _rxNotifyTimer = Timer(
+      Duration(milliseconds: desktop ? 800 : 250),
+      () {
+        _rxNotifyPending = false;
+        if (!_detached) notifyListeners();
+      },
+    );
+  }
+
+  @override
+  bool get myHasFix => _position.myHasFix;
+
+  @override
+  double? get myLat => _position.myLat;
+
+  @override
+  double? get myLng => _position.myLng;
+
+  @override
+  bool get connected => _isConnected?.call() ?? false;
+
+  @override
+  CoordFormat get coordFmt => _coordFmt?.call() ?? CoordFormat.dec;
+
+  @override
+  bool isRfHeard(Station s) => s.heardVia == 'tnc' || s.heardVia == 'audio';
+
+  @override
+  int get onlineWindowMin => _onlineWindowMin?.call() ?? 5;
+
+  @override
+  void setOnlineWindowMin(int v) {
+    _setOnlineWindowMin?.call(v);
+    _changed();
+  }
+
+  @override
+  double get filterLat => _filterLat?.call() ?? 39.9042;
+
+  @override
+  double get filterLng => _filterLng?.call() ?? 116.4074;
+
+  @override
+  int get filterRadius => _filterRadius?.call() ?? 100;
+
+  @override
+  bool get filterFollow => _filterFollow?.call() ?? true;
+
+  @override
+  String get filterString => _filterString?.call() ?? '';
+
+  @override
+  void setFilter(double lat, double lng, int radiusKm) {
+    _setFilter?.call(lat, lng, radiusKm);
+    _changed();
+  }
+
+  @override
+  void setFilterFollow(bool v) {
+    _setFilterFollow?.call(v);
+    _changed();
+  }
+
+  @override
+  List<AprsMsg> get messages => _messagesRepo?.messages ?? const [];
+
+  @override
+  List<ChatGroup> get chatGroups => _groupsRepo?.chatGroups ?? const [];
+
+  @override
+  void focusOnMap(Station s) => _uiIntent?.focusOnMap(s);
+
+  @override
+  bool isSubscribedStation(String call) =>
+      _subscriptions?.isSubscribedStation(call) ?? false;
+
+  @override
+  bool toggleStationSubscription(String call) {
+    final res = _subscriptions?.toggleStationSubscription(call) ?? false;
+    _changed();
+    return res;
+  }
+
+  @override
+  void removeContact(String call) => _removeContact?.call(call);
+
+  @override
+  bool sendLocation(String to, double lat, double lng, {String? asStation}) =>
+      _messagesRepo?.sendLocation(to, lat, lng, asStation: asStation) ?? false;
+
+  @override
+  String? sendMessage(String to, String text,
+          {String? sentAs, String? fromCall}) =>
+      _messagesRepo?.sendMessage(to, text, sentAs: sentAs, fromCall: fromCall);
+
+  @override
+  void setReceiveCountries(List<String> countries) {
+    receiveCountries
+      ..clear()
+      ..addAll(countries);
   }
 
   void bumpStationsVersion() {

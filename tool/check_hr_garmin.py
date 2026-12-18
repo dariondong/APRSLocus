@@ -168,15 +168,16 @@ def main() -> int:
     # 佳明接管期间必须补齐的两件事，**限定在 _onGarminPoint 函数体内**查：
     # 全文件搜索会被 GPS 那条路径里的同名调用满足（`TrackLogStore.instance.record(`
     # 两边都有），于是「佳明不写台账」这种缺陷永远抓不到 —— 回归样本当场证明过。
-    gi = st.find('void _onGarminPoint')
+    hs_src = read('lib/domain/health/health_and_safety_coordinator.dart')
+    gi = hs_src.find('void _onGarminPoint')
     gseg = ''
     if gi >= 0:
-        gseg = st[gi:]
-        ge = gseg.find('\n  void _onSharedIncoming')
+        gseg = hs_src[gi:]
+        ge = gseg.find('\n  void ')
         gseg = gseg[:ge] if ge > 0 else gseg[:6000]
     if not gseg:
-        errors.append('lib/state.dart 里找不到 _onGarminPoint 的函数体 —— 检查器自己失效')
-    if 'ingestExternalFix(' not in gseg:
+        errors.append('health_and_safety_coordinator.dart 里找不到 _onGarminPoint 的函数体 —— 检查器自己失效')
+    if ('ingestExternalFix' not in gseg and 'ingest?.call' not in gseg):
         errors.append('_onGarminPoint 没有把佳明点交给位置仓库 —— 佳明接管期间位置不会更新')
     if '_lastGarminPoint' not in gseg:
         errors.append('_onGarminPoint 没有记上一个点 —— 算不出航向')
@@ -191,16 +192,16 @@ def main() -> int:
     # ⚠ 心率带是**两个数据源之一**（另一个是佳明）。`myHr` 是界面与信标共用的那个值，
     # 所以**每个来源都必须往它同步**。曾经漏掉 BLE 这一处：设置页显示「已连接、128 bpm」
     # （那张卡直接读 bleHr.bpm），而主屏幕的心率胶囊一直不出现、信标也不带 HR=。
-    # 判据：`bleHr.onChanged` 处理函数体内必须出现 `myHr =`。
-    _i = st.find('bleHr.onChanged = () {')
-    if _i < 0:
-        errors.append('找不到 bleHr.onChanged 的接线')
+    # 判据：`bleHr.addListener(_onBleHrChanged)` 且 `_onBleHrChanged` 内必须出现 `myHr =`。
+    _i = hs_src.find('void _onBleHrChanged')
+    if 'bleHr.addListener(_onBleHrChanged)' not in hs_src or _i < 0:
+        errors.append('找不到 bleHr 的监听接线')
     else:
-        _blk = st[_i:_i + 1200]
-        _end = _blk.find('};')
+        _blk = hs_src[_i:_i + 1200]
+        _end = _blk.find('\n  }')
         _blk = _blk[:_end] if _end > 0 else _blk
         if 'myHr =' not in _blk:
-            errors.append('bleHr.onChanged 里没有把读数同步到 myHr —— '
+            errors.append('_onBleHrChanged 里没有把读数同步到 myHr —— '
                           '设置页会显示已连接/有读数，而主屏幕心率胶囊与信标 HR= 都拿不到值')
     need('lib/state.dart', "'HR=$myHr'", '信标备注里没有 HR=nn（需求：信标附带心率）')
     if 'HR=0' in strip_code(lib_text()):

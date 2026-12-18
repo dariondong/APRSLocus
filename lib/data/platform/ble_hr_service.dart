@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart'
-    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+    show ChangeNotifier, kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 
 import '../../model/ble_hr_device.dart';
 
-class BleHrService {
+class BleHrService with ChangeNotifier {
   BleHrService._();
   static final BleHrService instance = BleHrService._();
 
@@ -44,7 +44,10 @@ class BleHrService {
   bool _disposed = false;
   Future<void>? _disposeFuture;
 
-  void _changed() => onChanged?.call();
+  void _changed() {
+    onChanged?.call();
+    notifyListeners();
+  }
 
   Future<void> ensureInit() async {
     if (initialized) return;
@@ -219,6 +222,9 @@ class BleHrService {
     _changed();
   }
 
+  // 单例服务可被重置后再次 ensureInit，不能永久销毁 ChangeNotifier。
+  @override
+  // ignore: must_call_super
   Future<void> dispose() {
     if (_disposed && _disposeFuture != null) return _disposeFuture!;
     final f = _disposeBody();

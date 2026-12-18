@@ -80,9 +80,9 @@ def main() -> int:
          '_onFix 没有接住原生给的卫星数（缓存点的颗数不算）')
     need('lib/state.dart', 'satellites: fix.satellites,',
          '外接 GPS 模组 GGA 的卫星数没有传给 _ingestExternalFix')
-    need('lib/state.dart',
-         'if (beaconIncludeSats && (mySats ?? 0) > 0) {\n'
-         '      parts.add(\'SAT=$mySats\');',
+    need('lib/domain/beacon/beacon_coordinator.dart',
+         'if (beaconIncludeSats && (sats ?? 0) > 0) {\n'
+         '      parts.add(\'SAT=$sats\');',
          '信标里没有把卫星数带上 —— 或者写成了「发 SAT=0」（收端会读成「一颗星都没有」）')
 
     # 外置 GPS 接管手机定位：只能「待机」（切原生模式），**不能停服务**。

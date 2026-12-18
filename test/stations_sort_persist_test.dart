@@ -1,15 +1,20 @@
 library;
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() => store = FakeKeyValueStore());
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
@@ -41,18 +46,18 @@ void main() {
   });
 
   test('偏好文件里是脏值时回到默认的按呼号排', () async {
-    SharedPreferences.setMockInitialValues({'stationSort': 'whatever'});
+    store = FakeKeyValueStore({'stationSort': 'whatever'});
     final st = await fresh();
     expect(st.stationSort, 'call');
   });
 
   test('菜单给出的四个选项都认', () async {
     final st = await fresh();
-    for (final v in AppState.stationSorts) {
+    for (final v in AppContainer.stationSorts) {
       st.setStationSort(v);
       expect(st.stationSort, v);
     }
-    expect(AppState.stationSorts.first, 'call',
+    expect(AppContainer.stationSorts.first, 'call',
         reason: '默认值必须在选项里，否则一开面板就显示成 fallback');
   });
 }

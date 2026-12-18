@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../radio/tnc/tnc_link.dart';
@@ -9,7 +10,7 @@ import '../../domain/radio/kiss_codec.dart';
 import '../../domain/radio/tnc_framing.dart';
 import '../../model/device/tnc_config.dart';
 
-class TncLink {
+class TncLink with ChangeNotifier {
   TncLink({TncTransport? transport})
       : _t = transport ?? createTncTransport() {
     _t.onBytes = _onBytes;
@@ -26,13 +27,13 @@ class TncLink {
       _txWait = null;
       if (connected) {
         connected = false;
-        onSessionEnded?.call();
+        _emitSessionEnded();
         status = TncStatus.error;
         _log('发送失败，按链路断开处理');
-        onStateChanged?.call();
-        onClosed?.call();
+        _notifyState();
+        _emitClosed();
       } else {
-        onStateChanged?.call();
+        _notifyState();
       }
     };
     _t.onTxAck = (size) {
@@ -87,6 +88,59 @@ class TncLink {
 
   void Function()? onStateChanged;
 
+  final StreamController<String> _linesController =
+      StreamController<String>.broadcast();
+  final StreamController<List<int>> _rawAprsFramesController =
+      StreamController<List<int>>.broadcast();
+  final StreamController<void> _closedController =
+      StreamController<void>.broadcast();
+  final StreamController<void> _sessionEndedController =
+      StreamController<void>.broadcast();
+
+  Stream<String> get lines => _linesController.stream;
+  Stream<List<int>> get rawAprsFrames => _rawAprsFramesController.stream;
+  Stream<void> get closedEvents => _closedController.stream;
+  Stream<void> get sessionEndedEvents => _sessionEndedController.stream;
+
+  void _notifyState() {
+    onStateChanged?.call();
+    if (!_disposed) notifyListeners();
+  }
+
+  @visibleForTesting
+  void debugEmitLine(String line) => _emitLine(line);
+
+  @visibleForTesting
+  void debugEmitRawAprsFrame(List<int> frame) => _emitRawAprsFrame(frame);
+
+  void _emitLine(String line) {
+    if (!_disposed && !_linesController.isClosed) {
+      _linesController.add(line);
+    }
+    onLine?.call(line);
+  }
+
+  void _emitRawAprsFrame(List<int> frame) {
+    if (!_disposed && !_rawAprsFramesController.isClosed) {
+      _rawAprsFramesController.add(frame);
+    }
+    onRawAprsFrame?.call(frame);
+  }
+
+  void _emitClosed() {
+    if (!_disposed && !_closedController.isClosed) {
+      _closedController.add(null);
+    }
+    onClosed?.call();
+  }
+
+  void _emitSessionEnded() {
+    if (!_disposed && !_sessionEndedController.isClosed) {
+      _sessionEndedController.add(null);
+    }
+    onSessionEnded?.call();
+  }
+
   bool get up => connected;
   bool get supportsTx => _framing.supportsTx;
 
@@ -106,7 +160,7 @@ class TncLink {
   Future<List<TncDevice>> scan() async {
     devices = await _t.listDevices();
     _log('扫描到 ${devices.length} 个设备');
-    onStateChanged?.call();
+    _notifyState();
     return devices;
   }
 
@@ -115,7 +169,7 @@ class TncLink {
     lastError = '';
     _log(device == null ? '解除绑定' : '绑定 ${device!.label}');
     unawaited(_persistDevice());
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<bool> connect([TncDevice? d]) async {
@@ -131,14 +185,14 @@ class TncLink {
     if (target == null) {
       status = TncStatus.noDevice;
       lastError = 'no-device';
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     if (!await supported()) {
       status = TncStatus.unsupported;
       lastError = 'unsupported';
       _log('平台不支持 TNC 链路');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     device = target;
@@ -160,7 +214,7 @@ class TncLink {
           '${payload.length > 48 ? ' …' : ''}');
     };
     _framing.reset();
-    onStateChanged?.call();
+    _notifyState();
     _log('连接 ${target.label} …（帧格式：${_framing.name}）');
     final wireTarget = target.needsBaud
         ? target.copyWith(baud: config.serialBaud, txSerialId: config.txSerialId)
@@ -173,7 +227,7 @@ class TncLink {
       lastDetail = err;
       status = err.startsWith('open-') ? TncStatus.openFailed : TncStatus.error;
       _log('连接失败：$err');
-      onStateChanged?.call();
+      _notifyState();
       return false;
     }
     connected = true;
@@ -188,28 +242,28 @@ class TncLink {
     } else {
       _log('跳过 KISS 参数下发（可在设备页打开「连接后下发 KISS 参数」）');
     }
-    onStateChanged?.call();
+    _notifyState();
     return true;
   }
 
   Future<void> disconnect({bool manual = true}) async {
     connected = false;
-    onSessionEnded?.call();
+    _emitSessionEnded();
     connecting = false;
     status = TncStatus.idle;
     await _t.disconnect();
     if (manual) _log('已断开');
-    onStateChanged?.call();
+    _notifyState();
   }
 
   void _onClosed() {
     if (!connected) return;
     connected = false;
-    onSessionEnded?.call();
+    _emitSessionEnded();
     status = TncStatus.closed;
     _log('链路断开');
-    onStateChanged?.call();
-    onClosed?.call();
+    _notifyState();
+    _emitClosed();
   }
 
 
@@ -219,9 +273,9 @@ class TncLink {
       for (final tnc2 in (_framing as TextAprsFraming).feedLines(bytes)) {
         rxFrames++;
         lastRxAt = DateTime.now();
-        onLine?.call(tnc2);
+        _emitLine(tnc2);
       }
-      onStateChanged?.call();
+      _notifyState();
       return;
     }
     for (final frame in _framing.feed(bytes)) {
@@ -234,11 +288,11 @@ class TncLink {
       lastRxAt = DateTime.now();
       if (_framing is! UvK10Framing ||
           (_framing as UvK10Framing).isNativeAx25(frame)) {
-        onRawAprsFrame?.call(List<int>.of(frame));
+        _emitRawAprsFrame(List<int>.of(frame));
       }
-      onLine?.call(tnc2);
+      _emitLine(tnc2);
     }
-    onStateChanged?.call();
+    _notifyState();
   }
 
 
@@ -264,7 +318,7 @@ class TncLink {
     if (config.maxFrame > 0 && frame.length > config.maxFrame) {
       lastError = 'frame-too-long';
       _log('帧过长 ${frame.length}B > ${config.maxFrame}B，未发送');
-      onStateChanged?.call();
+      _notifyState();
       return lastError;
     }
     final bytes = _framing.encode(frame, port: config.channel);
@@ -273,7 +327,7 @@ class TncLink {
     txBytes += bytes.length;
     lastTxAt = DateTime.now();
     lastError = '';
-    onStateChanged?.call();
+    _notifyState();
     return null;
   }
 
@@ -296,7 +350,7 @@ class TncLink {
       if (d > 0) await Future.delayed(Duration(milliseconds: d));
     }
     _log('已发送 ${lines.length} 行 TNC 初始化串');
-    onStateChanged?.call();
+    _notifyState();
     return lines.length;
   }
 
@@ -341,7 +395,7 @@ class TncLink {
     if (!_framing.supportsKissParams) {
       lastError = 'not-kiss-mode';
       _log('当前帧格式为 ${_framing.name}，KISS 参数不下发');
-      onStateChanged?.call();
+      _notifyState();
       return;
     }
     void param(int cmd, int value) =>
@@ -360,7 +414,7 @@ class TncLink {
         ' / Slot ${config.slotTimeMs}ms / TxTail ${config.txTailMs}ms'
         ' / FullDuplex ${config.fullDuplex ? 1 : 0}'
         ' / 信道 ${config.channel}）');
-    onStateChanged?.call();
+    _notifyState();
   }
 
   void sendKissCommand(int cmd, [int? value]) {
@@ -394,7 +448,7 @@ class TncLink {
     }
     _t.send(Kiss.commandFrame(config.channel, Kiss.cmdReturn));
     _log('已发送 RETURN（退出 KISS 命令模式）');
-    onStateChanged?.call();
+    _notifyState();
   }
 
   Future<bool> restart() async {
@@ -473,6 +527,7 @@ class TncLink {
     } catch (_) {}
   }
 
+  @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -490,5 +545,10 @@ class TncLink {
     _t.onTxFailed = null;
     _t.onTxAck = null;
     unawaited(_t.disconnect());
+    unawaited(_linesController.close());
+    unawaited(_rawAprsFramesController.close());
+    unawaited(_closedController.close());
+    unawaited(_sessionEndedController.close());
+    super.dispose();
   }
 }

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('TNC onClosed 不得在安排重连之前 return（会静默失去重连）', () {
-    final src = File('lib/state.dart').readAsStringSync();
+    final src = File('lib/app/app_container.dart').readAsStringSync();
 
     final start = src.indexOf('void _wireTnc()');
     expect(start, greaterThan(0), reason: '找不不到 _wireTnc —— 结构变了，本护栏需要更新');
@@ -33,7 +33,7 @@ void main() {
 
   test('APRS-IS 已连接时不得被重建（否则累积孤儿 socket → 越用越卡）', () {
     final io = File('lib/data/radio/aprs/aprs_io.dart').readAsStringSync();
-    final state = File('lib/state.dart').readAsStringSync();
+    final orch = File('lib/domain/radio/link_orchestrator.dart').readAsStringSync();
 
     final ci = io.indexOf('Future<bool> connect() async {');
     expect(ci, greaterThan(0));
@@ -48,18 +48,18 @@ void main() {
     expect(teardownAt, lessThan(assignAt),
         reason: '_silentTeardown() 必须在 `_sock = sock` 之前调用');
 
-    final ai = state.indexOf('Future<void> _connectAprsIs() async {');
+    final ai = orch.indexOf('Future<void> connectAprsIs() async {');
     expect(ai, greaterThan(0));
-    final aiBody = state.substring(ai, ai + 700);
+    final aiBody = orch.substring(ai, ai + 700);
     expect(
       aiBody.contains('if (isUp(srcAprsIs)) return;'),
       isTrue,
-      reason: '_connectAprsIs 必须先判断「已经连着」，否则重连 tick 会反复重建 TCP 连接',
+      reason: 'connectAprsIs 必须先判断「已经连着」，否则重连 tick 会反复重建 TCP 连接',
     );
 
-    final ci2 = state.indexOf('Future<void> _connect() async {');
+    final ci2 = orch.indexOf('Future<void> connectAll({bool autoRetry = false}) async {');
     expect(ci2, greaterThan(0));
-    final connectBody = state.substring(ci2, ci2 + 1200);
+    final connectBody = orch.substring(ci2, ci2 + 1200);
     for (final probe in [
       'aprsIsOn && !isUp(srcAprsIs)',
       'tncOn && !isUp(srcTnc)',
@@ -67,17 +67,17 @@ void main() {
       'pkwdwplOn && !isUp(srcPkwdwpl)',
     ]) {
       expect(connectBody.contains(probe), isTrue,
-          reason: '_connect() 必须用「未连上」条件包住每条链路（缺：$probe）');
+          reason: 'connectAll() 必须用「未连上」条件包住每条链路（缺：$probe）');
     }
 
-    expect(state.contains('bool _permanentlyDown(String src)'), isTrue,
+    expect(orch.contains('bool _permanentlyDown(String src)'), isTrue,
         reason: '需要 _permanentlyDown 识别「永久失败」的链路（未绑定设备等）');
-    expect(state.contains('|| _permanentlyDown(s));'), isTrue,
+    expect(orch.contains('|| _permanentlyDown(s));'), isTrue,
         reason: '_allExpectedLinksUp 必须把永久失败的链路也算作「不用再重试」');
   });
 
   test('射频链路在退出/销毁时必须被释放（不能只断 APRS-IS）', () {
-    final src = File('lib/state.dart').readAsStringSync();
+    final src = File('lib/app/app_container.dart').readAsStringSync();
     final shutdown = src.indexOf('Future<void> shutdownForExit()');
     final dispose = src.indexOf('void dispose()', shutdown);
     expect(shutdown, greaterThan(0));

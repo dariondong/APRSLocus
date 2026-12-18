@@ -1,24 +1,31 @@
 library;
 
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late FakeKeyValueStore store;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    store = FakeKeyValueStore();
+  });
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer(store: store).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
 
-  Future<AppState> bothUp() async {
+  Future<AppContainer> bothUp() async {
     final st = await fresh();
-    await st.toggleSource(AppState.srcAudio, true);
-    st.debugSetLinkUp(AppState.srcAprsIs, true);
-    st.debugSetLinkUp(AppState.srcAudio, true);
+    await st.toggleSource(AppContainer.srcAudio, true);
+    st.debugSetLinkUp(AppContainer.srcAprsIs, true);
+    st.debugSetLinkUp(AppContainer.srcAudio, true);
     return st;
   }
 
@@ -27,54 +34,54 @@ void main() {
     expect(st.advChannels, isFalse);
     expect(
       st.posTxTargets,
-      containsAll(<String>[AppState.srcAprsIs, AppState.srcAudio]),
+      containsAll(<String>[AppContainer.srcAprsIs, AppContainer.srcAudio]),
     );
-    expect(st.posTxHas(AppState.srcAprsIs), isTrue);
-    expect(st.posTxHas(AppState.srcAudio), isTrue,
+    expect(st.posTxHas(AppContainer.srcAprsIs), isTrue);
+    expect(st.posTxHas(AppContainer.srcAudio), isTrue,
         reason: '两条链路都连着，位置就该两条都发');
-    expect(st.posTxHas(AppState.srcPkwdwpl), isFalse,
+    expect(st.posTxHas(AppContainer.srcPkwdwpl), isFalse,
         reason: '只读链路永远不发射');
   });
 
   test('没连上的链路不进默认列表', () async {
     final st = await bothUp();
-    st.debugSetLinkUp(AppState.srcAudio, false);
-    expect(st.posTxTargets, <String>[AppState.srcAprsIs]);
-    expect(st.posTxHas(AppState.srcAudio), isFalse);
+    st.debugSetLinkUp(AppContainer.srcAudio, false);
+    expect(st.posTxTargets, <String>[AppContainer.srcAprsIs]);
+    expect(st.posTxHas(AppContainer.srcAudio), isFalse);
   });
 
   test('一条都没连上时仍留主链路（发送路径照常报错，不静默）', () async {
     final st = await bothUp();
-    st.debugSetLinkUp(AppState.srcAprsIs, false);
-    st.debugSetLinkUp(AppState.srcAudio, false);
+    st.debugSetLinkUp(AppContainer.srcAprsIs, false);
+    st.debugSetLinkUp(AppContainer.srcAudio, false);
     expect(st.posTxTargets, <String>[st.dataSource]);
   });
 
   test('简单模式下启用通道，该通道的位置发射也跟着开', () async {
     final st = await bothUp();
     expect(st.advChannels, isFalse);
-    expect(st.posTxHas(AppState.srcAudio), isTrue,
+    expect(st.posTxHas(AppContainer.srcAudio), isTrue,
         reason: '启用通道 = 这条通道也发位置');
     st.setAdvChannels(true);
-    expect(st.posTxTargets, <String>[AppState.srcAprsIs, AppState.srcAudio]);
-    st.togglePosTx(AppState.srcAudio);
-    expect(st.posTxTargets, <String>[AppState.srcAprsIs]);
+    expect(st.posTxTargets, <String>[AppContainer.srcAprsIs, AppContainer.srcAudio]);
+    st.togglePosTx(AppContainer.srcAudio);
+    expect(st.posTxTargets, <String>[AppContainer.srcAprsIs]);
   });
 
   test('关掉通道时，它的位置勾选一起删掉', () async {
     final st = await bothUp();
     st.setAdvChannels(true);
-    await st.toggleSource(AppState.srcAudio, false);
-    expect(st.posTxHas(AppState.srcAudio), isFalse);
-    expect(st.posTxTargets, <String>[AppState.srcAprsIs]);
+    await st.toggleSource(AppContainer.srcAudio, false);
+    expect(st.posTxHas(AppContainer.srcAudio), isFalse);
+    expect(st.posTxTargets, <String>[AppContainer.srcAprsIs]);
   });
 
   test('开关不动消息链路', () async {
     final st = await bothUp();
-    st.setTxMsgSource(AppState.srcAudio);
+    st.setTxMsgSource(AppContainer.srcAudio);
     st.setAdvChannels(true);
     st.setAdvChannels(false);
-    expect(st.dataSourceMsg, AppState.srcAudio,
+    expect(st.dataSourceMsg, AppContainer.srcAudio,
         reason: '消息保留原来的勾选，开关只决定位置要不要逐条挑');
   });
 

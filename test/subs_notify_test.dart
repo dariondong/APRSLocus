@@ -1,9 +1,10 @@
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aprslocus/model/subscriptions.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -12,7 +13,6 @@ void main() {
   final calls = <MethodCall>[];
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -31,13 +31,13 @@ void main() {
       .map((c) => Map<String, dynamic>.from(c.arguments as Map))
       .toList();
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final st = TestAppContainer().container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return st;
   }
 
-  void feed(AppState st, String call, String text) {
+  void feed(AppContainer st, String call, String text) {
     st.debugFeedLine('$call>APRS:>$text');
   }
 

@@ -1,15 +1,18 @@
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh([FakeKeyValueStore? store]) async {
+    final harness = TestAppContainer(store: store);
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    return st;
+    return harness.container;
   }
 
   group('小窗显示内容', () {
@@ -69,12 +72,10 @@ void main() {
 
   group('从偏好读回时清洗', () {
     test('无效读数 id 被丢掉、未知样式回落标准', () async {
-      SharedPreferences.setMockInitialValues({
+      final st = await fresh(FakeKeyValueStore({
         'miniItems': <String>['batt', '不存在的', 'speed', 'speed'],
         'miniStyle': 'weird',
-      });
-      final st = AppState();
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      }));
       expect(st.miniItems, ['speed', 'batt'], reason: '去重 + 丢无效 + 按固定顺序');
       expect(st.miniStyle, 'standard');
       st.dispose();

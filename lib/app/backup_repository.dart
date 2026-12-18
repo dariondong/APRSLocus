@@ -1,10 +1,10 @@
 import '../domain/repositories/backup_repository.dart';
-import '../state.dart';
+import 'app_container.dart';
 
 class AppBackupRepository implements BackupRepository {
   const AppBackupRepository(this._state);
 
-  final AppState _state;
+  final AppContainer _state;
 
   @override
   Future<void> persistNow() => _state.persistNow();

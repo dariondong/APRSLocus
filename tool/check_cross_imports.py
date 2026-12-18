@@ -87,7 +87,6 @@ NAMES = {
     'ImmersiveMapPage': ('ui/scenes/map/immersive_page.dart', r'\bImmersiveMapPage\s*\('),
     'ConnectionSettingsPage': ('ui/scenes/settings/settings_pages.dart', r'\bConnectionSettingsPage\s*\('),
     'DeviceSettingsPage': ('ui/scenes/settings/settings_pages.dart', r'\bDeviceSettingsPage\s*\('),
-    'AppState': ('*', r'\bAppState\b'),
     'BeaconPhase': ('*', r'\bBeaconPhase\.'),
     'Station': ('model/station.dart', r'\bStation\b'),
 }

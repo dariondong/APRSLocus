@@ -1,18 +1,20 @@
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/test_app_container.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppState> fresh() async {
-    final st = AppState();
+  Future<AppContainer> fresh() async {
+    final harness = TestAppContainer();
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    return st;
+    return harness.container;
   }
 
-  int countNotifies(AppState st, void Function() action) {
+  int countNotifies(AppContainer st, void Function() action) {
     var n = 0;
     void listener() => n++;
     st.addListener(listener);

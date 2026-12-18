@@ -307,6 +307,10 @@ jobs:
       - name: Test pref write cache
         run: flutter test test/pref_write_cache_test.dart
 
+      # 持久化单一写入者与销毁落盘：dispose 前的防抖改动不丢；协调器与容器不再各写一份键。
+      - name: Test persistence single writer
+        run: flutter test test/persistence_single_writer_test.dart
+
       # 启动冒烟：App 能正常挂载并渲染首屏，无运行时异常。
       - name: Test app startup smoke
         run: flutter test test/app_startup_test.dart

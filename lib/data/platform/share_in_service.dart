@@ -21,6 +21,16 @@ class ShareInService {
 
   void Function(String text)? onShared;
 
+  final StreamController<String> _sharedTextsController =
+      StreamController<String>.broadcast();
+
+  Stream<String> get sharedTexts => _sharedTextsController.stream;
+
+  void _emitShared(String text) {
+    onShared?.call(text);
+    _sharedTextsController.add(text);
+  }
+
   Future<void> ensureInit() async {
     if (_init) return;
     final pending = _disposeFuture;
@@ -37,13 +47,13 @@ class ShareInService {
       if (_disposed) return;
       if (event is Map && event['type'] == 'shared') {
         final text = event['text'] as String?;
-        if (text != null && text.isNotEmpty) onShared?.call(text);
+        if (text != null && text.isNotEmpty) _emitShared(text);
       }
     }, onError: (_) {});
     try {
       final text = await _ch.invokeMethod<String>('takePendingSharedText');
       if (!_disposed && text != null && text.isNotEmpty) {
-        onShared?.call(text);
+        _emitShared(text);
       }
     } catch (_) {
     }

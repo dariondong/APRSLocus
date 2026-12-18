@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../domain/radio/aprs/aprs_base.dart';
-import '../../../state.dart';
+import '../../../model/app_info.dart';
 
 class AprsWeb extends AprsConnector {
   WebSocketChannel? _ch;
@@ -18,17 +18,18 @@ class AprsWeb extends AprsConnector {
       final ch = WebSocketChannel.connect(url);
       await ch.ready;
       _ch = ch;
-      ch.sink.add('user $callsign pass $passcode vers APRSlocus ${AppState.appVersion}'
+      ch.sink.add('user $callsign pass $passcode vers APRSlocus ${AppInfo.version}'
           ' filter $filter');
       ch.stream.listen(
         (d) {
           rxCount++;
-          onLine?.call(d.toString());
+          emitLine(d.toString());
         },
         onError: (_) => _handleGone(),
         onDone: () => _handleGone(),
       );
       connected = true;
+      notifyStateChanged();
       return true;
     } catch (_) {
       _handleGone();
@@ -53,7 +54,7 @@ class AprsWeb extends AprsConnector {
       _ch?.sink.close();
     } catch (_) {}
     _ch = null;
-    onDisconnected?.call();
+    emitDisconnected();
   }
 
   @override
@@ -63,6 +64,17 @@ class AprsWeb extends AprsConnector {
       _ch?.sink.close();
     } catch (_) {}
     _ch = null;
+    notifyStateChanged();
+  }
+
+  @override
+  void dispose() {
+    connected = false;
+    try {
+      _ch?.sink.close();
+    } catch (_) {}
+    _ch = null;
+    super.dispose();
   }
 }
 

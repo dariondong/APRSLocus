@@ -2,8 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:aprslocus/model/station.dart';
 import 'package:aprslocus/model/station_filter.dart';
-import 'package:aprslocus/state.dart';
 import 'package:aprslocus/domain/station/station_filter_matcher.dart';
+
+import 'helpers/test_app_container.dart';
 
 Station _mk(
   String call, {
@@ -49,7 +50,7 @@ Station _mk(
 void main() {
   group('接收范围（未选国家 = 不限制）', () {
     test('未选择任何国家时，所有台站可见', () {
-      final st = AppState();
+      final st = TestAppContainer().container;
       expect(st.receiveCountries, isEmpty);
       for (final c in ['BG7PGW-9', 'RS0ISS', 'N0CALL-7', 'JA1XXX', 'VK2ABC']) {
         expect(st.stationAllowedFor(_mk(c)), isTrue,
@@ -58,7 +59,7 @@ void main() {
     });
 
     test('选择了国家时，仅匹配前缀的台站可见（+ 收藏/手动始终可见）', () {
-      final st = AppState();
+      final st = TestAppContainer().container;
       st.receiveCountries.add('CN');
       expect(st.stationAllowedFor(_mk('BG7PGW-9')), isTrue);
       expect(st.stationAllowedFor(_mk('N0CALL-7')), isFalse);

@@ -8,4 +8,10 @@ abstract class MessageTxPort {
   void saveMessages();
 
   Future<void> saveMessagesNow();
+
+  int groupUnreadCount(String groupId);
+
+  void markGroupRead(String groupId);
+
+  void clearGroupConversation(String groupId);
 }

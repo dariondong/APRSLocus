@@ -3,9 +3,10 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/data/sources/agent_service.dart';
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,10 +14,10 @@ void main() {
   const allowJson =
       '{"updated":"2026-10-03","entries":[{"call":"BG7LZQ","note":"作者"}]}';
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  Future<AppState> newState() async {
-    final st = AppState();
+  Future<AppContainer> newState([Map<String, Object?>? initial]) async {
+    SharedPreferences.setMockInitialValues(
+        initial?.cast<String, Object>() ?? const {});
+    final st = TestAppContainer(store: FakeKeyValueStore(initial)).container;
     await Future<void>.delayed(const Duration(milliseconds: 30));
     return st;
   }
@@ -60,11 +61,10 @@ void main() {
   });
 
   test('曾成功拉到过名单 → 离线按缓存判：授权者断网也能用', () async {
-    SharedPreferences.setMockInitialValues({
+    final st = await newState({
       'agentAllowCacheJson': allowJson,
       'agentAllowCheckedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    final st = await newState();
     st.myCall = 'BG7LZQ';
     st.agentNoticeAccepted = true;
 
@@ -76,11 +76,10 @@ void main() {
   });
 
   test('缓存里没有本机呼号 → 未授权', () async {
-    SharedPreferences.setMockInitialValues({
+    final st = await newState({
       'agentAllowCacheJson': allowJson,
       'agentAllowCheckedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    final st = await newState();
     st.myCall = 'BA1AAA';
 
     await st.recheckAgentAllow();
@@ -89,11 +88,10 @@ void main() {
   });
 
   test('兜底强制关闭：确认未授权时，把已开的智能体关掉', () async {
-    SharedPreferences.setMockInitialValues({
+    final st = await newState({
       'agentAllowCacheJson': allowJson,
       'agentAllowCheckedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    final st = await newState();
     st.myCall = 'BA1AAA';
     AgentService.instance.config.enabled = true;
 
@@ -105,11 +103,10 @@ void main() {
   });
 
   test('提交申请时已在名单里 → 关页并真正启用', () async {
-    SharedPreferences.setMockInitialValues({
+    final st = await newState({
       'agentAllowCacheJson': allowJson,
       'agentAllowCheckedAt': DateTime.now().millisecondsSinceEpoch,
     });
-    final st = await newState();
     st.myCall = 'BG7LZQ';
     st.agentNoticeAccepted = true;
     st.pendingAgentAuth = true;
