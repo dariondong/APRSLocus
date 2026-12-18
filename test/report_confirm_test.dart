@@ -30,9 +30,9 @@ void main() {
 
       expect(st.linkOrchestrator.connected, isTrue);
       expect(st.beaconCoordinator.beaconArmed, isFalse, reason: '连上后必须处于「待确认」，不能自动上报');
-      expect(st.canAutoBeacon, isFalse,
+      expect(st.beaconCoordinator.canAutoBeacon, isFalse,
           reason: '未确认就能自动上报 —— 正是用户反对的「连上就自动上报」');
-      expect(st.beaconPhase, BeaconPhase.needConfirm,
+      expect(st.beaconCoordinator.beaconPhase, BeaconPhase.needConfirm,
           reason: '不能发时必须报告原因（needConfirm），而不是继续倒计时');
 
       st.dispose();
@@ -44,8 +44,8 @@ void main() {
       st.beaconCoordinator.beginReporting();
 
       expect(st.beaconCoordinator.beaconArmed, isTrue);
-      expect(st.canAutoBeacon, isTrue, reason: '确认之后自动上报要真的能进行');
-      expect(st.beaconPhase, isNot(BeaconPhase.needConfirm));
+      expect(st.beaconCoordinator.canAutoBeacon, isTrue, reason: '确认之后自动上报要真的能进行');
+      expect(st.beaconCoordinator.beaconPhase, isNot(BeaconPhase.needConfirm));
 
       st.dispose();
     });
@@ -62,8 +62,8 @@ void main() {
 
       expect(st.beaconCoordinator.beaconArmed, isTrue,
           reason: '计划外掉线自愈不能抹掉用户已做的确认（用户要求：计划外断开可以直接重连）');
-      expect(st.canAutoBeacon, isTrue, reason: '自愈后要能接着上报，不再让用户点一遍');
-      expect(st.beaconPhase, isNot(BeaconPhase.needConfirm),
+      expect(st.beaconCoordinator.canAutoBeacon, isTrue, reason: '自愈后要能接着上报，不再让用户点一遍');
+      expect(st.beaconCoordinator.beaconPhase, isNot(BeaconPhase.needConfirm),
           reason: '反复跳回 needConfirm 就是用户报的「反复提示确认上报」');
 
       st.dispose();
@@ -74,16 +74,16 @@ void main() {
       st.beaconCoordinator.beginReporting();
       expect(st.beaconCoordinator.beaconArmed, isTrue);
 
-      st.debugPlannedLinkChange(disconnecting: true);
+      st.linkOrchestrator.plannedLinkChange(disconnecting: true);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
-      st.debugPlannedLinkChange(disconnecting: false);
+      st.linkOrchestrator.plannedLinkChange(disconnecting: false);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
 
       expect(st.beaconCoordinator.beaconArmed, isFalse, reason: '新连接不能继承上一次的确认');
-      expect(st.canAutoBeacon, isFalse);
-      expect(st.beaconPhase, BeaconPhase.needConfirm);
+      expect(st.beaconCoordinator.canAutoBeacon, isFalse);
+      expect(st.beaconCoordinator.beaconPhase, BeaconPhase.needConfirm);
 
       st.dispose();
     });
@@ -109,7 +109,7 @@ void main() {
           reason: '用户要求：待确认上报点一下只发报一次，不能顺手把自动上报打开');
       expect(st.beaconCoordinator.beaconArmed, isFalse, reason: '没进自动流程，就不该留下「已放行」的确认');
       expect(st.beaconCoordinator.beaconsSent, before + 1, reason: '这一下要真的发出去一次');
-      expect(st.beaconPhase, BeaconPhase.off);
+      expect(st.beaconCoordinator.beaconPhase, BeaconPhase.off);
 
       st.dispose();
     });

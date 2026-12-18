@@ -100,7 +100,7 @@ class MainApplication {
     try {
       final state = _state;
       if (state != null) {
-        await state.shutdownForExit();
+        await state.appLifecycleService.shutdownForExit();
       }
       await packetRepository.close();
       state?.dispose();

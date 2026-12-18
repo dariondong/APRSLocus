@@ -121,8 +121,8 @@ void main() {
     test('信标用的是状态层已本地化的倒计时（不在这里再判一次）', () {
       final st = fresh();
       final snap = buildSysWidgetSnapshot(st: st.notificationCoordinator, s: zh);
-      expect(snap['beacon'], zh.sysBeacon(st.nextBeaconIn));
-      expect(snap['beacon'], contains(st.nextBeaconIn));
+      expect(snap['beacon'], zh.sysBeacon(st.beaconCoordinator.nextBeaconIn));
+      expect(snap['beacon'], contains(st.beaconCoordinator.nextBeaconIn));
     });
 
     test('跟随语言：标题与状态文字在中英下不同', () {

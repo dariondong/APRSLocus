@@ -54,7 +54,7 @@ class _GateHarness {
       onEnsureConsent: (want, {then}) =>
           c.gateRepository.ensureConsent(want, then: then),
       getMyCall: () => c.identityRepository.myCall,
-      getMyFullCall: () => c.myFullCall,
+      getMyFullCall: () => c.identityRepository.myFullCall,
       onClearRfSession: () => igate.clearRfSession(),
       onRfSessionEnded: (src) => igate.rfSessionEnded(src),
       onNoteRfTx: (raw) => igate.noteRfTx(raw),
@@ -68,10 +68,10 @@ class _GateHarness {
       inboundRawFrames: links.inboundRawFrames,
       inboundWaypoints: links.inboundWaypoints,
       sessionEndedSources: links.sessionEndedSources,
-      myFullCall: () => c.myFullCall,
+      myFullCall: () => c.identityRepository.myFullCall,
       isBlacklistBlocked: () => c.gateRepository.blacklistHit != null,
       hasConsent: c.gateRepository.hasConsent,
-      onEnsureRfConsent: ([then]) => c.ensureRfConsent(then),
+      onEnsureRfConsent: ([then]) => c.linkOrchestrator.ensureRfConsent(then),
       onEnsureIgateConsent: ([then]) => c.ensureIgateConsent(then),
       isPasscodeInvalid: () => links.passcodeInvalid,
       onSetPasscodeInvalid: (v) => links.passcodeInvalid = v,
@@ -122,7 +122,7 @@ void main() {
     final h = _GateHarness();
     await Future<void>.delayed(const Duration(milliseconds: 30));
     h.c.gateRepository.debugGrantConsent();
-    h.feedLogresp('# logresp ${h.c.myFullCall} verified');
+    h.feedLogresp('# logresp ${h.c.identityRepository.myFullCall} verified');
     return h;
   }
 
@@ -142,10 +142,10 @@ void main() {
   test('未验证、撤权和发送失败不计成功，失败后可接收同一帧', () async {
     final h = await armed();
     addTearDown(h.dispose);
-    h.feedLogresp('# logresp ${h.c.myFullCall} unverified');
+    h.feedLogresp('# logresp ${h.c.identityRepository.myFullCall} unverified');
     h.feedTnc(rfLine);
     expect(h.igate.igateGated, 0);
-    h.feedLogresp('# logresp ${h.c.myFullCall} verified');
+    h.feedLogresp('# logresp ${h.c.identityRepository.myFullCall} verified');
     h.aprs.accept = false;
     h.feedTnc(rfLine);
     expect(h.igate.igateGated, 0);

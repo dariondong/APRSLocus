@@ -19,7 +19,7 @@ void main() {
       expect(st.beaconCoordinator.autoStartMode, 0);
 
       final before = st.beaconCoordinator.beaconsSent;
-      await st.autoStartOnLaunch();
+      await st.beaconCoordinator.autoStartOnLaunch();
 
       expect(st.beaconCoordinator.beaconArmed, isFalse, reason: '默认档不能放行上报');
       expect(st.beaconCoordinator.beaconsSent, before, reason: '默认档不能发位置');
@@ -44,7 +44,7 @@ void main() {
       st.beaconCoordinator.setAutoStartMode(1);
       final before = st.beaconCoordinator.beaconsSent;
 
-      await st.autoStartOnLaunch();
+      await st.beaconCoordinator.autoStartOnLaunch();
 
       expect(st.linkOrchestrator.connectNoServerSeq, 1, reason: '这一档要真的去连接服务器');
       expect(st.beaconCoordinator.beaconArmed, isFalse, reason: '自动连接不等于自动上报');
@@ -59,11 +59,11 @@ void main() {
       st.gateRepository.debugGrantConsent();
       st.beaconCoordinator.setAutoStartMode(2);
 
-      await st.autoStartOnLaunch();
+      await st.beaconCoordinator.autoStartOnLaunch();
 
       expect(st.beaconCoordinator.beaconArmed, isTrue, reason: '这一档要放行本次连接的自动上报');
       expect(st.beaconCoordinator.beaconEnabled, isTrue, reason: '自动上报总开关要跟着打开');
-      expect(st.beaconPhase, isNot(BeaconPhase.needConfirm));
+      expect(st.beaconCoordinator.beaconPhase, isNot(BeaconPhase.needConfirm));
 
       st.dispose();
     });
@@ -73,7 +73,7 @@ void main() {
       st.beaconCoordinator.setAutoStartMode(2);
       st.beaconCoordinator.beaconEnabled = false;
 
-      st.startReportingAuto();
+      st.beaconCoordinator.startReportingAuto();
 
       expect(st.gateRepository.pendingConsent, isNotEmpty, reason: '要先让用户签同意书');
       expect(st.beaconCoordinator.beaconEnabled, isFalse, reason: '没签就不替他把上报打开');

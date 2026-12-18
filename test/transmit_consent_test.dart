@@ -21,10 +21,10 @@ void main() {
     test('默认没有同意：APRS-IS 链路在用时需要「信标上传」这一项', () async {
       final st = await fresh();
 
-      expect(st.aprsIsOn, isTrue, reason: '默认来源就是 APRS-IS');
+      expect(st.linkOrchestrator.aprsIsOn, isTrue, reason: '默认来源就是 APRS-IS');
       expect(st.beaconConsentScopes, {ConsentScope.internet});
       expect(st.consentSatisfied, isFalse);
-      expect(st.canAutoBeacon, isFalse,
+      expect(st.beaconCoordinator.canAutoBeacon, isFalse,
           reason: '没签单独同意就绝不能自动把位置发出去');
       expect(st.gateRepository.consent.events, isEmpty);
     });
@@ -118,7 +118,7 @@ void main() {
 
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isFalse);
       expect(st.consentSatisfied, isFalse);
-      expect(st.canAutoBeacon, isFalse, reason: '撤回后不许再自动发新的数据');
+      expect(st.beaconCoordinator.canAutoBeacon, isFalse, reason: '撤回后不许再自动发新的数据');
       final ev = st.gateRepository.consent.events.single;
       expect(ev.granted, isFalse, reason: '撤回也要记一条（什么时候撤的同样是事实）');
       expect(ev.version, kTermsVersion);

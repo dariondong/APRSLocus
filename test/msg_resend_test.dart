@@ -41,7 +41,7 @@ void main() {
     test('发出后排队；到点用同一个编号重发，并把次数记在消息上', () {
       final st = online();
       st.messagingCoordinator.setMsgResendGap(15);
-      st.sendMessage('BG0TST-9', '到山顶了');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '到山顶了');
 
       final m = firstSent(st);
       final id = m.id!;
@@ -65,7 +65,7 @@ void main() {
       final st = online();
       st.messagingCoordinator.setMsgResendGap(15);
       st.messagingCoordinator.setMsgResendTimes(1);
-      st.sendMessage('BG0TST-9', '一句话');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '一句话');
       final m = firstSent(st);
       final id = m.id!;
 
@@ -82,7 +82,7 @@ void main() {
     test('收到回执立刻取消重发，之后也不再发', () {
       final st = online();
       st.messagingCoordinator.setMsgResendGap(15);
-      st.sendMessage('BG0TST-9', '收到请回');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '收到请回');
       final m = firstSent(st);
       final id = m.id!;
 
@@ -101,7 +101,7 @@ void main() {
     test('链路断开期间不计次、不重发', () {
       final st = online();
       st.messagingCoordinator.setMsgResendGap(15);
-      st.sendMessage('BG0TST-9', '断线时别发');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '断线时别发');
       final m = firstSent(st);
       final id = m.id!;
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
@@ -120,7 +120,7 @@ void main() {
 
     test('关掉开关时，手上排着的也一起取消', () {
       final st = online();
-      st.sendMessage('BG0TST-9', '关了就停');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '关了就停');
       final id = firstSent(st).id!;
       expect(st.messagingCoordinator.msgResendOf(id), isNotNull);
 
@@ -133,7 +133,7 @@ void main() {
     test('关掉开关后新发的消息不再排队', () {
       final st = online();
       st.messagingCoordinator.setMsgResend(false);
-      st.sendMessage('BG0TST-9', '不开重发');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '不开重发');
       final m = firstSent(st);
       expect(m.id, isNotNull);
       expect(st.messagingCoordinator.msgResendOf(m.id), isNull);
@@ -144,7 +144,7 @@ void main() {
       final st = online();
       st.messagingCoordinator.setMsgResendGap(15);
       st.messagingCoordinator.setMsgResendTimes(1);
-      st.sendMessage('BG0TST-9', '再试一次');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '再试一次');
       final m = firstSent(st);
       final id = m.id!;
 
@@ -170,7 +170,7 @@ void main() {
       final st = online();
       st.messagingCoordinator.setMsgResendGap(15);
       st.messagingCoordinator.setMsgResendTimes(1);
-      st.sendMessage('BG0TST-9', '断线时的点击');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '断线时的点击');
       final m = firstSent(st);
       st.messagingCoordinator.tickMsgResend(DateTime.now().add(const Duration(seconds: 16)));
       st.messagingCoordinator.tickMsgResend(DateTime.now().add(const Duration(seconds: 40)));
@@ -185,7 +185,7 @@ void main() {
       final st = online();
       st.messagingCoordinator.setMsgResendGap(15);
       st.messagingCoordinator.setMsgResendTimes(2);
-      st.sendMessage('BG0TST-9', '先别发了');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '先别发了');
       final m = firstSent(st);
       final id = m.id!;
       expect(st.messagingCoordinator.msgResendCounting(m), isTrue);
@@ -209,7 +209,7 @@ void main() {
     test('重发过一次再取消：次数留着，点一下开新的一轮（编号不变）', () {
       final st = online();
       st.messagingCoordinator.setMsgResendGap(15);
-      st.sendMessage('BG0TST-9', '再试最后一回');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '再试最后一回');
       final m = firstSent(st);
       final id = m.id!;
 
@@ -230,7 +230,7 @@ void main() {
 
     test('取消之后收到回执：不再显示「已取消」，也不再重发', () {
       final st = online();
-      st.sendMessage('BG0TST-9', '取消了也算到了');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '取消了也算到了');
       final m = firstSent(st);
       final id = m.id!;
       st.messagingCoordinator.cancelMsgResend(m);
@@ -243,7 +243,7 @@ void main() {
 
     test('关掉重发开关时，取消的那句说明也一并收走', () {
       final st = online();
-      st.sendMessage('BG0TST-9', '整项关掉');
+      st.messagingCoordinator.sendMessage('BG0TST-9', '整项关掉');
       final m = firstSent(st);
       st.messagingCoordinator.cancelMsgResend(m);
       expect(st.messagingCoordinator.msgResendCancelled(m), isTrue);

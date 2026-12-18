@@ -43,7 +43,7 @@ void main() {
 
   test('命中会弹系统通知：标题带订阅值，正文是呼号 + 报文内容', () async {
     final st = await fresh();
-    st.addSubscription(SubKind.station, 'BG5CCC');
+    st.subscriptionRepository.addSubscription(SubKind.station, 'BG5CCC');
 
     feed(st, 'BG5CCC-7', 'hello');
 
@@ -60,7 +60,7 @@ void main() {
 
   test('30 秒内同一条订阅不再弹，压下的条数在下一条里说明', () async {
     final st = await fresh();
-    st.addSubscription(SubKind.station, 'BG5CCC');
+    st.subscriptionRepository.addSubscription(SubKind.station, 'BG5CCC');
     final id = st.subscriptionRepository.subscriptions.first.id;
 
     feed(st, 'BG5CCC-7', 'one');
@@ -82,7 +82,7 @@ void main() {
 
   test('关掉「系统通知」后不弹，但命中记录照旧', () async {
     final st = await fresh();
-    st.addSubscription(SubKind.station, 'BG5CCC');
+    st.subscriptionRepository.addSubscription(SubKind.station, 'BG5CCC');
     st.subscriptionRepository.setSubsNotify(false);
 
     feed(st, 'BG5CCC-7', 'quiet');

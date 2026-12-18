@@ -115,7 +115,7 @@ void main() {
     test('建群：群主立即 joined，被邀请者 pending', () async {
       final st = TestAppContainer().container;
       await Future<void>.delayed(Duration.zero);
-      final g = st.createGroup('测试群', {'BA7KSM', 'BD7ABC'});
+      final g = st.groupChatCoordinator.createGroup('测试群', {'BA7KSM', 'BD7ABC'});
       expect(g.memberStatus[g.owner.toUpperCase()], GroupMemberStatus.joined,
           reason: '群主不能是「待确认」，否则自己在收件人里都没有');
       expect(g.memberStatus['BA7KSM'], GroupMemberStatus.pending);
@@ -126,8 +126,8 @@ void main() {
     test('群呼号生成：不超过 9 字符且序号递增', () async {
       final st = TestAppContainer().container;
       await Future<void>.delayed(Duration.zero);
-      final g1 = st.createGroup('群一', {});
-      final g2 = st.createGroup('群二', {});
+      final g1 = st.groupChatCoordinator.createGroup('群一', {});
+      final g2 = st.groupChatCoordinator.createGroup('群二', {});
       expect(g1.groupCall.length, lessThanOrEqualTo(9));
       expect(g2.groupCall.length, lessThanOrEqualTo(9));
       expect(g1.groupCall, isNot(g2.groupCall));

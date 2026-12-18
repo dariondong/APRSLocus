@@ -20,13 +20,13 @@ void main() {
   test('云同步默认开着，模块 id 固定为 cloudSync', () async {
     final st = await fresh();
     expect(appFeatureById('cloudSync'), AppFeature.cloudSync);
-    expect(st.cloudSyncOn, isTrue);
+    expect(st.linkOrchestrator.cloudSyncOn, isTrue);
   });
 
   test('关掉模块之后，手动同步一个请求也不发', () async {
     final st = await fresh();
-    st.setFeature(AppFeature.cloudSync.id, false);
-    expect(st.cloudSyncOn, isFalse);
+    st.uiSettingsRepository.setFeature(AppFeature.cloudSync.id, false);
+    expect(st.linkOrchestrator.cloudSyncOn, isFalse);
     expect(await st.cloudSyncService.syncNow(), 'disabled');
     expect(st.cloudSyncService.syncState(), throwsA(isA<SyncException>()));
     expect(await st.cloudSyncService.syncLogin(), 'disabled');
@@ -34,8 +34,8 @@ void main() {
 
   test('精简模式下一律算关掉', () async {
     final st = await fresh();
-    st.setLiteMode(true);
-    expect(st.cloudSyncOn, isFalse);
+    st.uiSettingsRepository.setLiteMode(true);
+    expect(st.linkOrchestrator.cloudSyncOn, isFalse);
     expect(await st.cloudSyncService.syncNow(), 'disabled');
   });
 
@@ -43,8 +43,8 @@ void main() {
     final st = await fresh();
     st.cloudSyncService.setSyncMessagesOn(false);
     expect(st.cloudSyncService.syncMessagesOn, isFalse);
-    expect(await st.syncPushMessages(), '');
-    expect(await st.syncPullMessages(), '');
+    expect(await st.cloudSyncService.syncPushMessages(), '');
+    expect(await st.cloudSyncService.syncPullMessages(), '');
     expect(st.cloudSyncService.syncTracksOn, isTrue);
   });
 
@@ -52,7 +52,7 @@ void main() {
     final st = await fresh();
     st.cloudSyncService.setSyncTracksOn(false);
     expect(st.cloudSyncService.syncTracksOn, isFalse);
-    expect(await st.syncPushTracks(), '');
+    expect(await st.cloudSyncService.syncPushTracks(), '');
     expect(await st.cloudSyncService.syncPullTracks(), '');
   });
 

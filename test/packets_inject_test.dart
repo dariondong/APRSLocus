@@ -84,15 +84,15 @@ void main() {
   group('手动注入：格式校验（发送前就该拦下）', () {
     test('缺 > 或 : 都是 bad-format，且不计入发包数', () async {
       final st = await fresh();
-      expect(st.validateTnc2('BG7LZQ-9>APALOC:>hello'), isNull);
-      expect(st.validateTnc2('BG7LZQ-9 APALOC>hello'), 'bad-format');
-      expect(st.validateTnc2('BG7LZQ-9>APALOC'), 'bad-format');
-      expect(st.validateTnc2('>APALOC:>x'), 'bad-format');
-      expect(st.validateTnc2('BG7LZQ-9>:>x'), 'bad-format');
-      expect(st.validateTnc2('   '), 'bad-format');
+      expect(st.linkOrchestrator.validateTnc2('BG7LZQ-9>APALOC:>hello'), isNull);
+      expect(st.linkOrchestrator.validateTnc2('BG7LZQ-9 APALOC>hello'), 'bad-format');
+      expect(st.linkOrchestrator.validateTnc2('BG7LZQ-9>APALOC'), 'bad-format');
+      expect(st.linkOrchestrator.validateTnc2('>APALOC:>x'), 'bad-format');
+      expect(st.linkOrchestrator.validateTnc2('BG7LZQ-9>:>x'), 'bad-format');
+      expect(st.linkOrchestrator.validateTnc2('   '), 'bad-format');
 
       final before = st.stationCoordinator.packetsTx;
-      expect(st.sendPacket('BG7LZQ-9>APALOC'), 'bad-format');
+      expect(st.linkOrchestrator.sendPacket('BG7LZQ-9>APALOC'), 'bad-format');
       expect(st.stationCoordinator.packetsTx, before, reason: '格式不合法不该计入发包统计');
     });
 
@@ -100,7 +100,7 @@ void main() {
       final st = await fresh();
       expect(st.linkOrchestrator.connected, isFalse);
       final rx = st.stationCoordinator.packetsRx;
-      expect(st.sendPacket('BG7LZQ-9>APALOC:>hello'), 'not-connected');
+      expect(st.linkOrchestrator.sendPacket('BG7LZQ-9>APALOC:>hello'), 'not-connected');
       expect(st.stationCoordinator.packetsTx, 0);
       expect(st.stationCoordinator.packetsRx, rx);
     });

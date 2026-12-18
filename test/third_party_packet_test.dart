@@ -18,7 +18,7 @@ void main() {
       const line =
           'LX0WX-13>APMI06,TCPIP,LX0WX-13*:'
           '}BG7LZQ-2>APALOC,TCPIP,LX0WX-13*::LX6FB-15 :I received it.{5224';
-      st.injectRawPacket(line);
+      st.linkOrchestrator.injectRawPacket(line);
 
       final p = st.stationCoordinator.packets.first;
       expect(p.type, 'message', reason: '内层是消息包，不该落到默认的「位置」');
@@ -31,7 +31,7 @@ void main() {
 
     test('内层消息发给本机 → 进消息列表（这就是用户要的「识别成消息」）', () async {
       final st = await fresh();
-      st.injectRawPacket(
+      st.linkOrchestrator.injectRawPacket(
         'LX0WX-13>APMI06,TCPIP,LX0WX-13*:'
         '}BG7LZQ-2>APALOC,TCPIP,LX0WX-13*::BV2AAA   :I received it.{5224',
       );
@@ -46,7 +46,7 @@ void main() {
 
     test('内层是位置包 → 内层台站上台站列表（以前一个点都上不去）', () async {
       final st = await fresh();
-      st.injectRawPacket(
+      st.linkOrchestrator.injectRawPacket(
         'LX0WX-13>APMI06,TCPIP,LX0WX-13*:'
         '}DM0AAA>APALOC,TCPIP*:!5001.60N/00838.40E>test',
       );
@@ -62,7 +62,7 @@ void main() {
 
     test('内层不是 TNC2（缺 : 或 >）→ 原样保留，不吞包、不抛异常', () async {
       final st = await fresh();
-      st.injectRawPacket('LX0WX-13>APRS,TCPIP*:}garbage>X');
+      st.linkOrchestrator.injectRawPacket('LX0WX-13>APRS,TCPIP*:}garbage>X');
 
       expect(st.stationCoordinator.packets, hasLength(1), reason: '畸形报文也要如实展示，不能凭空丢掉');
       final p = st.stationCoordinator.packets.first;
@@ -74,7 +74,7 @@ void main() {
 
     test('套娃两层也能解到最内层，且层数有限不会失控', () async {
       final st = await fresh();
-      st.injectRawPacket(
+      st.linkOrchestrator.injectRawPacket(
         'REL0Y>APRS:}MID0Y>APRS:}SRC0Y>APALOC::BV2AAA   :nested{4321',
       );
 
@@ -89,7 +89,7 @@ void main() {
   group('对象报告（DTI `;`）', () {
     test('分类成「对象」—— 否则数据包页的「对象」筛选永远筛不出东西', () async {
       final st = await fresh();
-      st.injectRawPacket(
+      st.linkOrchestrator.injectRawPacket(
         'LX0WX-13>APRS,TCPIP*:;145.5875D*131532z4939.25N/00625.28Er145.587MHz',
       );
 

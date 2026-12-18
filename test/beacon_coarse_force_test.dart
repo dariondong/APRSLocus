@@ -28,9 +28,9 @@ void main() {
       st.locationRepository.myFixCoarse = true;
 
       expect(st.beaconCoordinator.beaconForceCoarse, isFalse, reason: '默认必须是关的（v1.6.163 的约定）');
-      expect(st.canAutoBeacon, isFalse,
+      expect(st.beaconCoordinator.canAutoBeacon, isFalse,
           reason: '粗点默认绝不能自动发出去 —— 这是 v1.6.163 按用户反馈立的规矩');
-      expect(st.beaconPhase, BeaconPhase.coarseFix,
+      expect(st.beaconCoordinator.beaconPhase, BeaconPhase.coarseFix,
           reason: '不能发时必须报告原因，而不是继续倒计时');
 
       st.dispose();
@@ -42,9 +42,9 @@ void main() {
       st.beaconCoordinator.setBeaconForceCoarse(true);
 
       expect(st.beaconCoordinator.beaconForceCoarse, isTrue);
-      expect(st.canAutoBeacon, isTrue,
+      expect(st.beaconCoordinator.canAutoBeacon, isTrue,
           reason: '打开后粗点要真的能自动发 —— 否则这个开关等于没做');
-      expect(st.beaconPhase, BeaconPhase.coarseForced,
+      expect(st.beaconCoordinator.beaconPhase, BeaconPhase.coarseForced,
           reason: '必须与 counting 分开（见文件头第 3 条），否则界面上看不出'
               '「正在发一个偏几百米的坐标」');
 
@@ -58,7 +58,7 @@ void main() {
       st.locationRepository.myLng = 116.3972;
       st.locationRepository.myFixCoarse = true;
 
-      expect(st.canAutoBeacon, isFalse, reason: '开关关着时粗点不自动发');
+      expect(st.beaconCoordinator.canAutoBeacon, isFalse, reason: '开关关着时粗点不自动发');
       st.beaconCoordinator.sendBeacon();
 
       expect(st.beaconCoordinator.beaconsSent, greaterThan(0),
@@ -72,12 +72,12 @@ void main() {
       final st = await armed();
       st.locationRepository.myFixCoarse = true;
       st.beaconCoordinator.setBeaconForceCoarse(true);
-      expect(st.beaconPhase, BeaconPhase.coarseForced);
+      expect(st.beaconCoordinator.beaconPhase, BeaconPhase.coarseForced);
 
       st.locationRepository.myFixCoarse = false;
-      expect(st.beaconPhase, isNot(BeaconPhase.coarseForced));
-      expect(st.beaconPhase, isNot(BeaconPhase.coarseFix));
-      expect(st.canAutoBeacon, isTrue);
+      expect(st.beaconCoordinator.beaconPhase, isNot(BeaconPhase.coarseForced));
+      expect(st.beaconCoordinator.beaconPhase, isNot(BeaconPhase.coarseFix));
+      expect(st.beaconCoordinator.canAutoBeacon, isTrue);
 
       st.dispose();
     });
@@ -86,11 +86,11 @@ void main() {
       final st = await armed();
       st.locationRepository.myFixCoarse = true;
       st.beaconCoordinator.setBeaconForceCoarse(true);
-      expect(st.canAutoBeacon, isTrue);
+      expect(st.beaconCoordinator.canAutoBeacon, isTrue);
 
       st.beaconCoordinator.setBeaconForceCoarse(false);
-      expect(st.canAutoBeacon, isFalse, reason: '关掉必须立刻生效（不能等到重连/重启）');
-      expect(st.beaconPhase, BeaconPhase.coarseFix);
+      expect(st.beaconCoordinator.canAutoBeacon, isFalse, reason: '关掉必须立刻生效（不能等到重连/重启）');
+      expect(st.beaconCoordinator.beaconPhase, BeaconPhase.coarseFix);
 
       st.dispose();
     });
@@ -106,8 +106,8 @@ void main() {
 
       expect(st.locationRepository.myPositionReportable, isFalse,
           reason: '只有保存的位置，不算「本轮定位」');
-      expect(st.canAutoBeacon, isFalse, reason: '没重新定位前不许自动上报');
-      expect(st.beaconPhase, BeaconPhase.waitingFix,
+      expect(st.beaconCoordinator.canAutoBeacon, isFalse, reason: '没重新定位前不许自动上报');
+      expect(st.beaconCoordinator.beaconPhase, BeaconPhase.waitingFix,
           reason: '不能显示一个照走的倒计时（到点也不会发）');
 
       final before = st.stationCoordinator.packets.length;
@@ -129,8 +129,8 @@ void main() {
       st.locationRepository.debugSetFreshFix();
 
       expect(st.locationRepository.myPositionReportable, isTrue);
-      expect(st.canAutoBeacon, isTrue);
-      expect(st.beaconPhase, isNot(BeaconPhase.waitingFix));
+      expect(st.beaconCoordinator.canAutoBeacon, isTrue);
+      expect(st.beaconCoordinator.beaconPhase, isNot(BeaconPhase.waitingFix));
       st.beaconCoordinator.sendBeacon();
       expect(st.stationCoordinator.packets, isNotEmpty, reason: '重新定位后手动上报要能出去');
 

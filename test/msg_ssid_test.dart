@@ -24,7 +24,7 @@ void main() {
 
   test('发给本机 ID 的消息照旧收下', () async {
     final st = await ready();
-    st.injectRawPacket(line('BG7LZQ-7', 'hello'));
+    st.linkOrchestrator.injectRawPacket(line('BG7LZQ-7', 'hello'));
     expect(st.messagingCoordinator.messages.length, 1);
     expect(st.messagingCoordinator.messages.first.text, 'hello');
     expect(st.messagingCoordinator.messages.first.to.toUpperCase(), 'BG7LZQ-7');
@@ -32,7 +32,7 @@ void main() {
 
   test('发给同一呼号另一个 SSID 的消息也收下', () async {
     final st = await ready();
-    st.injectRawPacket(line('BG7LZQ-9', 'to the other device'));
+    st.linkOrchestrator.injectRawPacket(line('BG7LZQ-9', 'to the other device'));
     expect(st.messagingCoordinator.messages.length, 1);
     expect(st.messagingCoordinator.messages.first.text, 'to the other device');
     expect(st.messagingCoordinator.messages.first.to.toUpperCase(), 'BG7LZQ-9');
@@ -42,18 +42,18 @@ void main() {
     final st = await ready();
     expect(st.messagingCoordinator.acceptOtherSsidMsgs, isTrue);
     st.messagingCoordinator.setAcceptOtherSsidMsgs(false);
-    st.injectRawPacket(line('BG7LZQ-9', 'to the other device'));
+    st.linkOrchestrator.injectRawPacket(line('BG7LZQ-9', 'to the other device'));
     expect(st.messagingCoordinator.messages, isEmpty);
-    st.injectRawPacket(line('BG7LZQ-7', 'to me'));
+    st.linkOrchestrator.injectRawPacket(line('BG7LZQ-7', 'to me'));
     expect(st.messagingCoordinator.messages.length, 1);
     st.messagingCoordinator.setAcceptOtherSsidMsgs(true);
-    st.injectRawPacket(line('BG7LZQ-9', 'again to the other device'));
+    st.linkOrchestrator.injectRawPacket(line('BG7LZQ-9', 'again to the other device'));
     expect(st.messagingCoordinator.messages.length, 2);
   });
 
   test('发给别人呼号的消息仍然丢掉', () async {
     final st = await ready();
-    st.injectRawPacket(line('BG5XYZ-3', 'not for me'));
+    st.linkOrchestrator.injectRawPacket(line('BG5XYZ-3', 'not for me'));
     expect(st.messagingCoordinator.messages, isEmpty);
   });
 

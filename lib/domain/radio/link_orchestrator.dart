@@ -157,6 +157,7 @@ class LinkOrchestrator
     int Function()? getRfEpoch,
     VoidCallback? onClearK10Acks,
     VoidCallback? onClearIgateDedupe,
+    VoidCallback? onClearHeard,
   })  : _clock = clock ?? const SystemClock(),
         _timers = timers ?? const SystemTimerFactory(),
         aprs = aprs ?? createAprs(),
@@ -224,7 +225,8 @@ class LinkOrchestrator
         _onRecordRfRelay = onRecordRfRelay,
         _getRfEpoch = getRfEpoch,
         _onClearK10Acks = onClearK10Acks,
-        _onClearIgateDedupe = onClearIgateDedupe {
+        _onClearIgateDedupe = onClearIgateDedupe,
+        _onClearHeard = onClearHeard {
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -363,6 +365,7 @@ class LinkOrchestrator
   final int Function()? _getRfEpoch;
   final VoidCallback? _onClearK10Acks;
   final VoidCallback? _onClearIgateDedupe;
+  final VoidCallback? _onClearHeard;
 
   final StreamController<InboundAprsLine> _inboundLinesController =
       StreamController<InboundAprsLine>.broadcast();
@@ -1137,6 +1140,7 @@ class LinkOrchestrator
     }
     if (s0 == srcTnc || s0 == srcAudio) {
       _onClearIgateDedupe?.call();
+      _onClearHeard?.call();
     }
     await _reconcileSources();
     persist();

@@ -39,7 +39,7 @@ void main() {
 
     test('预览不记账：算得出正文，还没发出去就仍算没报过', () async {
       final st = TestAppContainer().container;
-      final preview = await st.debugInstallMarkPreview();
+      final preview = await st.linkOrchestrator.installMarkPreview();
       expect(preview, isNotNull);
       expect(preview, startsWith('APRSlocus ID:'),
           reason: '注册帧的正文只有应用名与安装标识，不跟别的报文混在一起');
@@ -47,12 +47,12 @@ void main() {
       expect(st.identityRepository.installMarkSent, isFalse,
           reason: '连接失败的那一次不能把标识用掉，下次连上还要报');
 
-      expect(await st.debugInstallMarkPreview(), preview,
+      expect(await st.linkOrchestrator.installMarkPreview(), preview,
           reason: '同一个安装标识算出来是同一帧');
 
       expect(await st.debugInstallMarkText(), preview);
       expect(st.identityRepository.installMarkSent, isTrue);
-      expect(await st.debugInstallMarkPreview(), isNull);
+      expect(await st.linkOrchestrator.installMarkPreview(), isNull);
       st.dispose();
     });
 
@@ -68,7 +68,7 @@ void main() {
       expect(await st.debugInstallMarkText(), isNull,
           reason: '只有装好后那一次发注册帧，之后上线不再发');
 
-      await st.factoryReset();
+      await st.maintenanceService.factoryReset();
       expect(st.identityRepository.installMarkSent, isFalse);
       expect(await st.debugInstallMarkText(), isNotNull);
       st.dispose();

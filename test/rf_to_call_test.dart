@@ -19,17 +19,17 @@ void main() {
     final st = fresh()..linkOrchestrator.dataSource = AppContainer.srcTnc;
     st.linkOrchestrator.tnc.config.path = '';
     st.linkOrchestrator.tnc.config.toCall = 'APDW15';
-    expect(st.txPath, 'APDW15');
+    expect(st.linkOrchestrator.txPath, 'APDW15');
 
     st.linkOrchestrator.dataSource = AppContainer.srcAprsIs;
-    expect(st.txPath, 'APALOC,TCPIP*');
+    expect(st.linkOrchestrator.txPath, 'APALOC,TCPIP*');
   });
 
   test('音频/外部硬件的 ToCall 与中继路径同时生效', () {
     final st = fresh()..linkOrchestrator.dataSource = AppContainer.srcAudio;
     st.linkOrchestrator.audio.config.path = 'WIDE1-1,WIDE2-1';
     st.linkOrchestrator.audio.config.toCall = 'APRS';
-    expect(st.txPath, 'APRS,WIDE1-1,WIDE2-1');
+    expect(st.linkOrchestrator.txPath, 'APRS,WIDE1-1,WIDE2-1');
   });
 
   test('ToCall 规范化与非法值回退', () {
@@ -41,6 +41,6 @@ void main() {
     final st = fresh()..linkOrchestrator.dataSource = AppContainer.srcTnc;
     st.linkOrchestrator.tnc.config.path = '';
     st.linkOrchestrator.tnc.config.toCall = 'bad value!';
-    expect(st.txPath, 'APALOC');
+    expect(st.linkOrchestrator.txPath, 'APALOC');
   });
 }

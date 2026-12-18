@@ -47,7 +47,7 @@ void main() {
     test('同呼号的另一个 SSID 可以停止上报', () async {
       final st = await ready();
       st.beaconCoordinator.beaconEnabled = true;
-      st.injectRawPacket(line('BG7LZQ-9', 'BG7LZQ-7', '!AL STP'));
+      st.linkOrchestrator.injectRawPacket(line('BG7LZQ-9', 'BG7LZQ-7', '!AL STP'));
       expect(st.beaconCoordinator.beaconEnabled, isFalse);
       expect(st.messagingCoordinator.messages.length, 1);
     });
@@ -55,14 +55,14 @@ void main() {
     test('外人发来的指令一律不执行', () async {
       final st = await ready();
       st.beaconCoordinator.beaconEnabled = true;
-      st.injectRawPacket(line('BG5CCC-7', 'BG7LZQ-7', '!AL STP'));
+      st.linkOrchestrator.injectRawPacket(line('BG5CCC-7', 'BG7LZQ-7', '!AL STP'));
       expect(st.beaconCoordinator.beaconEnabled, isTrue);
     });
 
     test('自己发出去的指令不会回灌执行', () async {
       final st = await ready();
       st.beaconCoordinator.beaconEnabled = true;
-      st.injectRawPacket(line('BG7LZQ-7', 'BG7LZQ-9', '!AL STP'));
+      st.linkOrchestrator.injectRawPacket(line('BG7LZQ-7', 'BG7LZQ-9', '!AL STP'));
       expect(st.beaconCoordinator.beaconEnabled, isTrue);
     });
   });

@@ -55,7 +55,7 @@ class AppUpdateDownloaderHost implements UpdateDownloaderHost {
     int size = 0,
     List<String> notes = const [],
   }) =>
-      _state.rememberUpdatePackage(
+      _state.updateService.rememberUpdatePackage(
         tag: tag,
         name: name,
         path: path,

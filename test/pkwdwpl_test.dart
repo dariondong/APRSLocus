@@ -331,50 +331,50 @@ void main() {
 
     test('默认不启用；可以与 TNC 一起启用（并列）', () async {
       final st = await fresh();
-      expect(st.pkwdwplOn, isFalse);
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      expect(st.pkwdwplOn, isTrue);
-      expect(st.tncOn, isFalse);
-      await st.toggleSource(AppContainer.srcTnc, true);
-      expect(st.pkwdwplOn && st.tncOn, isTrue, reason: '两条链路可同时开');
-      expect(st.multiSource, isTrue);
+      expect(st.linkOrchestrator.pkwdwplOn, isFalse);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
+      expect(st.linkOrchestrator.pkwdwplOn, isTrue);
+      expect(st.linkOrchestrator.tncOn, isFalse);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
+      expect(st.linkOrchestrator.pkwdwplOn && st.linkOrchestrator.tncOn, isTrue, reason: '两条链路可同时开');
+      expect(st.linkOrchestrator.multiSource, isTrue);
     });
 
     test('永远不会成为发射来源（只读）', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
       st.linkOrchestrator.setTxSource(AppContainer.srcPkwdwpl);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs,
           reason: '只读链路不能当发射来源');
       expect(DeviceSources.canTransmit(AppContainer.srcPkwdwpl), isFalse);
-      expect(st.usingRf, isFalse, reason: '射频判断不该把只读链路算进去');
+      expect(st.linkOrchestrator.usingRf, isFalse, reason: '射频判断不该把只读链路算进去');
     });
 
     test('可以只启用只读链路（离线记台账是合理用法）', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      await st.toggleSource(AppContainer.srcAprsIs, false);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
       expect(st.linkOrchestrator.enabledSources, {AppContainer.srcPkwdwpl});
-      expect(st.pkwdwplOn, isTrue);
+      expect(st.linkOrchestrator.pkwdwplOn, isTrue);
     });
 
     test('只读模式下 connected=false 但 rxActive=true（关键区分）', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      await st.toggleSource(AppContainer.srcAprsIs, false);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcPkwdwpl, true);
 
-      expect(st.readOnlyMode, isTrue);
+      expect(st.linkOrchestrator.readOnlyMode, isTrue);
       expect(st.linkOrchestrator.connected, isFalse, reason: '只读模式绝不能声称能发射');
-      expect(st.txSourceUp, isFalse);
-      expect(st.rxActive, isTrue);
+      expect(st.linkOrchestrator.txSourceUp, isFalse);
+      expect(st.linkOrchestrator.rxActive, isTrue);
       expect(st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl), isTrue);
     });
 
     test('只读模式下依然拒绝发射（三道防线都不需要界面配合）', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      await st.toggleSource(AppContainer.srcAprsIs, false);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcPkwdwpl, true);
       final before = st.stationCoordinator.packetsTx;
       st.linkTestRepository.sendTestFrame();
@@ -384,20 +384,20 @@ void main() {
 
     test('只读模式：重新启用可发射来源后正常恢复', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      await st.toggleSource(AppContainer.srcAprsIs, false);
-      expect(st.readOnlyMode, isTrue);
-      await st.toggleSource(AppContainer.srcAprsIs, true);
-      expect(st.readOnlyMode, isFalse, reason: '有可发射来源就退出只读模式');
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
+      expect(st.linkOrchestrator.readOnlyMode, isTrue);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, true);
+      expect(st.linkOrchestrator.readOnlyMode, isFalse, reason: '有可发射来源就退出只读模式');
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
       expect(st.linkOrchestrator.connected, isTrue);
-      expect(st.txSourceUp, isTrue);
+      expect(st.linkOrchestrator.txSourceUp, isTrue);
     });
 
     test('保留「最后一条来源不可取消」的守卫（这个是对的）', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcAprsIs, false);
-      expect(st.aprsIsOn, isTrue);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
+      expect(st.linkOrchestrator.aprsIsOn, isTrue);
       expect(st.linkOrchestrator.enabledSources.length, 1);
     });
 
@@ -408,7 +408,7 @@ void main() {
       st.linkOrchestrator.tnc.bind(dev);
       st.linkOrchestrator.pkwdwpl.bind(dev);
       expect(st.linkOrchestrator.tncPkwdwplConflict, isTrue);
-      expect(st.deviceBoundBy(dev.id), AppContainer.srcTnc);
+      expect(st.linkOrchestrator.deviceBoundBy(dev.id), AppContainer.srcTnc);
     });
 
     test('设备占用检测：不同设备不算冲突', () async {
@@ -416,10 +416,10 @@ void main() {
       st.linkOrchestrator.tnc.bind(const TncDevice(id: 'AAA'));
       st.linkOrchestrator.pkwdwpl.bind(const TncDevice(id: 'BBB'));
       expect(st.linkOrchestrator.tncPkwdwplConflict, isFalse);
-      expect(st.deviceBoundBy('AAA'), AppContainer.srcTnc);
-      expect(st.deviceBoundBy('BBB'), AppContainer.srcPkwdwpl);
-      expect(st.deviceBoundBy('CCC'), isNull);
-      expect(st.deviceBoundBy(null), isNull);
+      expect(st.linkOrchestrator.deviceBoundBy('AAA'), AppContainer.srcTnc);
+      expect(st.linkOrchestrator.deviceBoundBy('BBB'), AppContainer.srcPkwdwpl);
+      expect(st.linkOrchestrator.deviceBoundBy('CCC'), isNull);
+      expect(st.linkOrchestrator.deviceBoundBy(null), isNull);
     });
 
     test('冲突时 PKWDWPL 拒绝连接（否则会瓜分 TNC 的接收字节流）', () async {
@@ -429,9 +429,9 @@ void main() {
       const dev = TncDevice(id: 'AA:BB:CC:DD:EE:FF', name: 'Shared');
       st.linkOrchestrator.tnc.bind(dev);
       st.linkOrchestrator.pkwdwpl.bind(dev);
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      await st.toggleSource(AppContainer.srcAprsIs, false);
-      await st.toggleConnect();
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
+      await st.linkOrchestrator.toggleConnect();
       expect(st.linkOrchestrator.pkwdwpl.lastError, 'device-in-use');
       expect(st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl), isFalse);
     });
@@ -439,9 +439,9 @@ void main() {
 
     test('设备页连上后自动启用来源（否则一直显示未连接）', () async {
       final st = await fresh();
-      expect(st.pkwdwplOn, isFalse, reason: '默认不启用');
+      expect(st.linkOrchestrator.pkwdwplOn, isFalse, reason: '默认不启用');
       st.linkOrchestrator.ensureSourceEnabled(AppContainer.srcPkwdwpl);
-      expect(st.pkwdwplOn, isTrue);
+      expect(st.linkOrchestrator.pkwdwplOn, isTrue);
       expect(st.linkOrchestrator.enabledSources, contains(AppContainer.srcPkwdwpl));
     });
 
@@ -451,7 +451,7 @@ void main() {
       st.linkOrchestrator.ensureSourceEnabled(AppContainer.srcPkwdwpl);
       expect(st.linkOrchestrator.enabledSources.where((s) => s == AppContainer.srcPkwdwpl).length, 1);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs, reason: '只读链路不能变成发射来源');
-      expect(st.readOnlyMode, isFalse, reason: 'APRS-IS 还在，不是只读模式');
+      expect(st.linkOrchestrator.readOnlyMode, isFalse, reason: 'APRS-IS 还在，不是只读模式');
     });
 
 
@@ -460,22 +460,22 @@ void main() {
       const dev = TncDevice(id: 'AA:BB:CC:DD:EE:FF', name: 'Shared');
       st.linkOrchestrator.tnc.bind(dev);
       st.linkOrchestrator.pkwdwpl.bind(dev);
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      expect(st.blockedByConflict(AppContainer.srcPkwdwpl), isTrue);
-      expect(st.blockedByConflict(AppContainer.srcTnc), isFalse);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
+      expect(st.linkOrchestrator.blockedByConflict(AppContainer.srcPkwdwpl), isTrue);
+      expect(st.linkOrchestrator.blockedByConflict(AppContainer.srcTnc), isFalse);
     });
 
     test('关掉不发射的 pkwdwpl 不影响发射来源', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
-      await st.toggleSource(AppContainer.srcPkwdwpl, false);
-      expect(st.pkwdwplOn, isFalse);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, false);
+      expect(st.linkOrchestrator.pkwdwplOn, isFalse);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
     });
 
     test('只读链路同步状态：不改变「发射来源是否可用」', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcPkwdwpl, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
       st.linkOrchestrator.adoptDeviceLink(AppContainer.srcPkwdwpl, st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl));
       expect(st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl), isFalse);
       expect(st.linkOrchestrator.connected, isFalse, reason: 'connected 仍只表达发射来源');

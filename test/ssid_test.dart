@@ -22,14 +22,14 @@ void main() {
     final st = await fresh();
     st.identityRepository.myCall = 'BG7LZQ';
     expect(st.identityRepository.mySsid, '');
-    expect(st.myFullCall, 'BG7LZQ');
+    expect(st.identityRepository.myFullCall, 'BG7LZQ');
   });
 
   test('数字后缀照旧', () async {
     final st = await fresh();
     st.identityRepository.myCall = 'BG7LZQ';
     expect(st.identityRepository.setSsid('9'), isTrue);
-    expect(st.myFullCall, 'BG7LZQ-9');
+    expect(st.identityRepository.myFullCall, 'BG7LZQ-9');
   });
 
   test('字母后缀可以用，大小写与前导 - 都规整掉', () async {
@@ -37,14 +37,14 @@ void main() {
     st.identityRepository.myCall = 'BI1QKA';
     expect(st.identityRepository.setSsid('-b'), isTrue);
     expect(st.identityRepository.mySsid, 'B');
-    expect(st.myFullCall, 'BI1QKA-B');
+    expect(st.identityRepository.myFullCall, 'BI1QKA-B');
   });
 
   test('两位后缀可以', () async {
     final st = await fresh();
     st.identityRepository.myCall = 'BG7LZQ';
     expect(st.identityRepository.setSsid('ab'), isTrue);
-    expect(st.myFullCall, 'BG7LZQ-AB');
+    expect(st.identityRepository.myFullCall, 'BG7LZQ-AB');
   });
 
   test('0 等于不要后缀（-0 与无后缀是一回事）', () async {
@@ -68,7 +68,7 @@ void main() {
     st.identityRepository.myCall = 'BG7LZQ';
     st.identityRepository.setSsid('B');
     expect(st.identityRepository.setSsid(''), isTrue);
-    expect(st.myFullCall, 'BG7LZQ');
+    expect(st.identityRepository.myFullCall, 'BG7LZQ');
   });
 
   test('落盘后新实例读得回来', () async {
@@ -79,14 +79,14 @@ void main() {
 
     final b = await fresh();
     expect(b.identityRepository.mySsid, 'B');
-    expect(b.myFullCall, 'BI1QKA-B');
+    expect(b.identityRepository.myFullCall, 'BI1QKA-B');
   });
 
   test('老版本存的是整数：升级后变成字符串后缀', () async {
     store = FakeKeyValueStore({'mySsid': 3});
     final st = await fresh();
     expect(st.identityRepository.mySsid, '3');
-    expect(st.myFullCall, '${st.identityRepository.myCall}-3');
+    expect(st.identityRepository.myFullCall, '${st.identityRepository.myCall}-3');
   });
 
   test('老版本的 0（无后缀）迁移成空串', () async {

@@ -21,20 +21,20 @@ void main() {
 
   test('卫星模式下射频路径改用卫星路径，关掉后恢复', () async {
     final st = await fresh();
-    final beforeTnc = st.pathFor(AppContainer.srcTnc);
-    final beforeAudio = st.pathFor(AppContainer.srcAudio);
+    final beforeTnc = st.linkOrchestrator.pathFor(AppContainer.srcTnc);
+    final beforeAudio = st.linkOrchestrator.pathFor(AppContainer.srcAudio);
 
     st.satelliteCoordinator.setSatelliteMode(true);
-    expect(st.pathFor(AppContainer.srcTnc), 'APALOC,ARISS');
-    expect(st.pathFor(AppContainer.srcAudio), 'APALOC,ARISS');
-    expect(st.pathFor(AppContainer.srcAprsIs), 'APALOC,TCPIP*');
+    expect(st.linkOrchestrator.pathFor(AppContainer.srcTnc), 'APALOC,ARISS');
+    expect(st.linkOrchestrator.pathFor(AppContainer.srcAudio), 'APALOC,ARISS');
+    expect(st.linkOrchestrator.pathFor(AppContainer.srcAprsIs), 'APALOC,TCPIP*');
 
     st.satelliteCoordinator.setSatPath('wide1-1');
-    expect(st.pathFor(AppContainer.srcTnc), 'APALOC,WIDE1-1');
+    expect(st.linkOrchestrator.pathFor(AppContainer.srcTnc), 'APALOC,WIDE1-1');
 
     st.satelliteCoordinator.setSatelliteMode(false);
-    expect(st.pathFor(AppContainer.srcTnc), beforeTnc);
-    expect(st.pathFor(AppContainer.srcAudio), beforeAudio);
+    expect(st.linkOrchestrator.pathFor(AppContainer.srcTnc), beforeTnc);
+    expect(st.linkOrchestrator.pathFor(AppContainer.srcAudio), beforeAudio);
     st.dispose();
   });
 
@@ -42,7 +42,7 @@ void main() {
     final st = await fresh();
     st.satelliteCoordinator.setSatelliteMode(true);
     st.satelliteCoordinator.setSatPath('ariss');
-    st.setSatFreqs(up: 145.850, down: 145.825);
+    st.satelliteCoordinator.setSatFreqs(up: 145.850, down: 145.825);
     await Future<void>.delayed(const Duration(milliseconds: 120));
 
     final st2 = await fresh();
@@ -56,7 +56,7 @@ void main() {
 
   test('非法频率被忽略，不会把默认值写坏', () async {
     final st = await fresh();
-    st.setSatFreqs(up: 0, down: 99999);
+    st.satelliteCoordinator.setSatFreqs(up: 0, down: 99999);
     expect(st.satelliteCoordinator.satUpMhz, closeTo(145.825, 1e-9));
     expect(st.satelliteCoordinator.satDownMhz, closeTo(145.825, 1e-9));
     st.dispose();
@@ -87,27 +87,27 @@ void main() {
 
   test('模式互斥：卫星 / 精简 / 2.0 / 1.0 一次只选一个', () async {
     final st = await fresh();
-    st.setAppMode(AppMode.satellite);
+    st.uiSettingsRepository.setAppMode(AppMode.satellite);
     expect(st.uiSettingsRepository.appMode, AppMode.satellite);
     expect(st.uiSettingsRepository.liteMode, isFalse);
 
-    st.setAppMode(AppMode.lite);
+    st.uiSettingsRepository.setAppMode(AppMode.lite);
     expect(st.uiSettingsRepository.appMode, AppMode.lite);
     expect(st.satelliteCoordinator.satelliteMode, isFalse);
     expect(st.uiSettingsRepository.lightMode, isFalse);
 
-    st.setAppMode(AppMode.light);
+    st.uiSettingsRepository.setAppMode(AppMode.light);
     expect(st.uiSettingsRepository.appMode, AppMode.light);
     expect(st.uiSettingsRepository.liteMode, isFalse);
     expect(st.satelliteCoordinator.satelliteMode, isFalse);
     expect(st.uiSettingsRepository.featureOn('rank'), isFalse);
 
-    st.setAppMode(AppMode.classic);
+    st.uiSettingsRepository.setAppMode(AppMode.classic);
     expect(st.uiSettingsRepository.appMode, AppMode.classic);
     expect(st.uiSettingsRepository.liteMode, isFalse);
     expect(st.satelliteCoordinator.satelliteMode, isFalse);
 
-    st.setAppMode(AppMode.sheet);
+    st.uiSettingsRepository.setAppMode(AppMode.sheet);
     expect(st.uiSettingsRepository.appMode, AppMode.sheet);
     st.dispose();
   });

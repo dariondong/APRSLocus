@@ -68,7 +68,7 @@ void main() {
     st.identityRepository.myCall = 'BG7LZQ';
     st.gateRepository.agentNoticeAccepted = true;
 
-    await st.recheckAgentAllow();
+    await st.gateRepository.recheckAgentAllow();
 
     expect(st.gateRepository.agentAllowed, isTrue);
     expect(AgentService.instance.config.enabled, isFalse,
@@ -82,7 +82,7 @@ void main() {
     });
     st.identityRepository.myCall = 'BA1AAA';
 
-    await st.recheckAgentAllow();
+    await st.gateRepository.recheckAgentAllow();
 
     expect(st.gateRepository.agentAllowed, isFalse);
   });
@@ -95,7 +95,7 @@ void main() {
     st.identityRepository.myCall = 'BA1AAA';
     AgentService.instance.config.enabled = true;
 
-    await st.recheckAgentAllow();
+    await st.gateRepository.recheckAgentAllow();
 
     expect(st.gateRepository.agentAllowed, isFalse);
     expect(AgentService.instance.config.enabled, isFalse,

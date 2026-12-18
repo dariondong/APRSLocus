@@ -162,7 +162,7 @@ void main() {
       expect(st.identityRepository.myCall, 'BD7ABC');
       expect(st.identityRepository.mySsid, '7');
       expect(st.identityRepository.myComment, 'hello');
-      expect(st.myFullCall, 'BD7ABC-7');
+      expect(st.identityRepository.myFullCall, 'BD7ABC-7');
     });
 
     test('非法呼号（含空格）被拒、不改动现有值', () async {
@@ -232,7 +232,7 @@ void main() {
     test('read_messages 返回消息且不含 "null" 字面量', () async {
       final st = TestAppContainer().container;
       st.messagingCoordinator.messages.insert(0,
-          AprsMsg('BG7LZQ', st.myFullCall, 'hello there', DateTime.now()));
+          AprsMsg('BG7LZQ', st.identityRepository.myFullCall, 'hello there', DateTime.now()));
       final r = await run(st, 'read_messages', {'limit': 10});
       expect(r.text, isNot(contains('ERROR')));
       final obj = jsonDecodeSafe(r.text) as Map;
@@ -245,10 +245,10 @@ void main() {
       final st = TestAppContainer().container;
       final now = DateTime.now();
       st.messagingCoordinator.messages.insert(
-          0, AprsMsg('BG7LZQ', st.myFullCall, 'alpha one', now));
+          0, AprsMsg('BG7LZQ', st.identityRepository.myFullCall, 'alpha one', now));
       st.messagingCoordinator.messages.insert(
           0,
-          AprsMsg('BG7LZQ', st.myFullCall, 'beta two',
+          AprsMsg('BG7LZQ', st.identityRepository.myFullCall, 'beta two',
               now.subtract(const Duration(hours: 2))));
 
       final kw = jsonDecodeSafe(
@@ -557,16 +557,16 @@ void main() {
     test('set_connection_source 启停来源；不允许关掉最后一个', () async {
       final st = TestAppContainer().container;
       await run(st, 'set_connection_source', {'source': 'tnc', 'enabled': true});
-      expect(st.tncOn, isTrue);
+      expect(st.linkOrchestrator.tncOn, isTrue);
 
       await run(st, 'set_connection_source',
           {'source': 'aprsis', 'enabled': false});
-      expect(st.aprsIsOn, isFalse);
+      expect(st.linkOrchestrator.aprsIsOn, isFalse);
 
       final last = await run(st, 'set_connection_source',
           {'source': 'tnc', 'enabled': false});
       expect(last.text, contains('At least one'));
-      expect(st.tncOn, isTrue);
+      expect(st.linkOrchestrator.tncOn, isTrue);
 
       final bogus = await run(st, 'set_connection_source',
           {'source': 'bogus', 'enabled': true});
@@ -661,7 +661,7 @@ void main() {
   group('群管理工具', () {
     test('list_groups 现在带成员', () async {
       final st = TestAppContainer().container;
-      st.createGroup('Team', {'BG1AAA', 'BG2BBB'});
+      st.groupChatCoordinator.createGroup('Team', {'BG1AAA', 'BG2BBB'});
       final list = jsonDecodeSafe((await run(st, 'list_groups', {})).text) as List;
       final g = list.single as Map;
       expect(g['owner'], st.identityRepository.myCall);
@@ -672,7 +672,7 @@ void main() {
 
     test('update_group 改名并加/删成员', () async {
       final st = TestAppContainer().container;
-      final g = st.createGroup('Team', {'BG1AAA'});
+      final g = st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'update_group', {
         'group': 'Team',
         'name': 'Renamed',
@@ -690,7 +690,7 @@ void main() {
 
     test('leave_group / join_group 改变自身成员状态', () async {
       final st = TestAppContainer().container;
-      st.createGroup('Team', {'BG1AAA'});
+      st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       final left = await run(st, 'leave_group', {'group': 'Team'});
       expect(left.text, isNot(contains('ERROR')));
       expect(st.groupChatCoordinator.chatGroups.single.recipients, isNot(contains(st.identityRepository.myCall.toUpperCase())));
@@ -701,7 +701,7 @@ void main() {
 
     test('dismiss_group 删除群', () async {
       final st = TestAppContainer().container;
-      st.createGroup('Team', {'BG1AAA'});
+      st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'dismiss_group', {'group': 'Team'});
       expect(r.text, isNot(contains('ERROR')));
       expect(st.groupChatCoordinator.chatGroups, isEmpty);
@@ -748,7 +748,7 @@ void main() {
 
     test('distance_between 计算距离与方位', () async {
       final st = TestAppContainer().container;
-      st.setMyPosition(0, 0);
+      st.locationRepository.setMyPosition(0, 0);
       st.stationCoordinator.stations.add(Station(
           call: 'FAR', symbol: '>', lat: 0, lng: 1, lastHeard: DateTime.now()));
       final m = jsonDecodeSafe(
@@ -903,7 +903,7 @@ void main() {
   group('策略地图工具', () {
     test('list_strategy 空群返回空数组', () async {
       final st = TestAppContainer().container;
-      st.createGroup('Team', {'BG1AAA'});
+      st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'list_strategy', {'group': 'Team'});
       expect(r.text, isNot(contains('ERROR')));
       expect(jsonDecodeSafe(r.text), isEmpty);
@@ -911,7 +911,7 @@ void main() {
 
     test('strategy_add_point 落图，能自己列出来（mine=true）', () async {
       final st = TestAppContainer().container;
-      final g = st.createGroup('Team', {'BG1AAA'});
+      final g = st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       final add = await run(st, 'strategy_add_point',
           {'group': 'Team', 'lat': 39.9, 'lng': 116.4, 'label': '集合'});
       expect(add.text, isNot(contains('ERROR')));
@@ -930,7 +930,7 @@ void main() {
 
     test('strategy_add_line 解析 "lat,lng;lat,lng" 字符串', () async {
       final st = TestAppContainer().container;
-      final g = st.createGroup('Team', {'BG1AAA'});
+      final g = st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'strategy_add_line', {
         'group': 'Team',
         'points': '39.90,116.40;39.91,116.41;39.92,116.42',
@@ -946,7 +946,7 @@ void main() {
 
     test('strategy_add_circle 半径越界被拒', () async {
       final st = TestAppContainer().container;
-      st.createGroup('Team', {'BG1AAA'});
+      st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       final r = await run(st, 'strategy_add_circle',
           {'group': 'Team', 'lat': 39.9, 'lng': 116.4, 'radius_m': 999999999});
       expect(r.text, contains('ERROR'));
@@ -954,7 +954,7 @@ void main() {
 
     test('strategy_update / delete 按 id 操作', () async {
       final st = TestAppContainer().container;
-      final g = st.createGroup('Team', {'BG1AAA'});
+      final g = st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       await run(st, 'strategy_add_point',
           {'group': 'Team', 'lat': 39.9, 'lng': 116.4});
       final id = st.strategyCoordinator.strategyOf(g.groupCall).single.id;
@@ -976,7 +976,7 @@ void main() {
 
     test('strategy_clear 清空整群', () async {
       final st = TestAppContainer().container;
-      final g = st.createGroup('Team', {'BG1AAA'});
+      final g = st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       await run(st, 'strategy_add_point', {'group': 'Team', 'lat': 1.0, 'lng': 2.0});
       await run(st, 'strategy_add_rally', {'group': 'Team', 'lat': 3.0, 'lng': 4.0});
       final r = await run(st, 'strategy_clear', {'group': 'Team'});
@@ -986,7 +986,7 @@ void main() {
 
     test('写工具需发送权限，list_strategy 免确认', () async {
       final st = TestAppContainer().container;
-      st.createGroup('Team', {'BG1AAA'});
+      st.groupChatCoordinator.createGroup('Team', {'BG1AAA'});
       final denied = await run(st, 'strategy_add_point',
           {'group': 'Team', 'lat': 1.0, 'lng': 2.0},
           allowSend: false);

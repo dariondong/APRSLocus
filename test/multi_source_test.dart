@@ -21,34 +21,34 @@ void main() {
       final st = await fresh();
       expect(st.linkOrchestrator.enabledSources, {AppContainer.srcAprsIs});
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
-      expect(st.aprsIsOn, isTrue);
-      expect(st.tncOn, isFalse);
-      expect(st.audioOn, isFalse);
-      expect(st.multiSource, isFalse);
+      expect(st.linkOrchestrator.aprsIsOn, isTrue);
+      expect(st.linkOrchestrator.tncOn, isFalse);
+      expect(st.linkOrchestrator.audioOn, isFalse);
+      expect(st.linkOrchestrator.multiSource, isFalse);
     });
 
     test('可以同时启用 APRS-IS 与 TNC（网关的典型配置）', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcTnc, true);
-      expect(st.aprsIsOn, isTrue);
-      expect(st.tncOn, isTrue);
-      expect(st.multiSource, isTrue);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
+      expect(st.linkOrchestrator.aprsIsOn, isTrue);
+      expect(st.linkOrchestrator.tncOn, isTrue);
+      expect(st.linkOrchestrator.multiSource, isTrue);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
     });
 
     test('不能把最后一条来源关掉（否则应用什么都不收）', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcAprsIs, false);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
       expect(st.linkOrchestrator.enabledSources, {AppContainer.srcAprsIs},
           reason: '最后一条必须保留，且要有日志说明原因');
     });
 
     test('关掉发射来源时，发射自动改到还启用的那条', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcTnc, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
       st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcTnc);
-      await st.toggleSource(AppContainer.srcTnc, false);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, false);
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs,
           reason: '发射来源必须始终落在已启用集合内');
       expect(st.linkOrchestrator.enabledSources.contains(st.linkOrchestrator.dataSource), isTrue);
@@ -63,15 +63,15 @@ void main() {
 
     test('connected 由「发射来源」的链路状态推导，不受其它来源影响', () async {
       final st = await fresh();
-      await st.toggleSource(AppContainer.srcTnc, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
       st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
       expect(st.linkOrchestrator.connected, isTrue, reason: '发射来源在线就是已连接');
-      expect(st.anyLinkUp, isTrue);
+      expect(st.linkOrchestrator.anyLinkUp, isTrue);
       st.linkOrchestrator.setTxSource(AppContainer.srcAprsIs);
       expect(st.linkOrchestrator.connected, isFalse);
-      expect(st.anyLinkUp, isTrue, reason: '仍有链路可用');
+      expect(st.linkOrchestrator.anyLinkUp, isTrue, reason: '仍有链路可用');
     });
   });
 
@@ -102,8 +102,8 @@ void main() {
 
     test('igateReady 只反映「有没有射频来源」', () async {
       final st = await fresh();
-      expect(st.igateReady, isFalse);
-      expect(st.multiSource, isFalse);
+      expect(st.rfRelayAndIgateCoordinator.igateReady, isFalse);
+      expect(st.linkOrchestrator.multiSource, isFalse);
     });
   });
 }

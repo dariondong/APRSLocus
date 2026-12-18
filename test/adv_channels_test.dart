@@ -23,7 +23,7 @@ void main() {
 
   Future<AppContainer> bothUp() async {
     final st = await fresh();
-    await st.toggleSource(AppContainer.srcAudio, true);
+    await st.linkOrchestrator.toggleSource(AppContainer.srcAudio, true);
     st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
     st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAudio, true);
     return st;
@@ -71,7 +71,7 @@ void main() {
   test('关掉通道时，它的位置勾选一起删掉', () async {
     final st = await bothUp();
     st.linkOrchestrator.setAdvChannels(true);
-    await st.toggleSource(AppContainer.srcAudio, false);
+    await st.linkOrchestrator.toggleSource(AppContainer.srcAudio, false);
     expect(st.linkOrchestrator.posTxHas(AppContainer.srcAudio), isFalse);
     expect(st.linkOrchestrator.posTxTargets, <String>[AppContainer.srcAprsIs]);
   });
@@ -96,7 +96,7 @@ void main() {
   test('出厂复位回到关（位置全发）', () async {
     final st = await bothUp();
     st.linkOrchestrator.setAdvChannels(true);
-    await st.factoryReset();
+    await st.maintenanceService.factoryReset();
     expect(st.linkOrchestrator.advChannels, isFalse);
   });
 }

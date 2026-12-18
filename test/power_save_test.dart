@@ -70,16 +70,16 @@ void main() {
     final hits = <int>[];
     st.onLowBattery = hits.add;
 
-    st.debugBattery(19, charging: false);
+    st.healthCoordinator.debugBattery(19, charging: false);
     expect(hits, [19]);
-    st.debugBattery(18, charging: false);
+    st.healthCoordinator.debugBattery(18, charging: false);
     expect(hits, [19], reason: '同一个电量档只在掉进来的那一刻提醒一次');
 
-    st.debugBattery(9, charging: false);
+    st.healthCoordinator.debugBattery(9, charging: false);
     expect(hits, [19, 9]);
-    st.debugBattery(4, charging: false);
+    st.healthCoordinator.debugBattery(4, charging: false);
     expect(hits, [19, 9, 4]);
-    st.debugBattery(3, charging: false);
+    st.healthCoordinator.debugBattery(3, charging: false);
     expect(hits, [19, 9, 4], reason: '5% 这一档也只在掉进来时提醒一次');
   });
 
@@ -88,18 +88,18 @@ void main() {
     final hits = <int>[];
     st.onLowBattery = hits.add;
 
-    st.debugBattery(15, charging: true);
+    st.healthCoordinator.debugBattery(15, charging: true);
     expect(hits, isEmpty, reason: '插着电提醒只会招烦');
-    st.debugBattery(15, charging: false);
+    st.healthCoordinator.debugBattery(15, charging: false);
     expect(hits, [15]);
 
     st.powerSaveRepository.setPowerSave(true);
-    st.debugBattery(8, charging: false);
+    st.healthCoordinator.debugBattery(8, charging: false);
     expect(hits, [15], reason: '已经开着省电模式就没什么可劝的了');
 
     st.powerSaveRepository.setPowerSave(false);
-    st.debugBattery(30, charging: false);
-    st.debugBattery(19, charging: false);
+    st.healthCoordinator.debugBattery(30, charging: false);
+    st.healthCoordinator.debugBattery(19, charging: false);
     expect(hits, [15, 19], reason: '电量回升再掉下来，应该重新提醒');
   });
 
@@ -107,7 +107,7 @@ void main() {
     final st = await fresh();
     final hits = <int>[];
     st.onLowBattery = hits.add;
-    st.debugBattery(12);
+    st.healthCoordinator.debugBattery(12);
     expect(hits, [12]);
   });
 }

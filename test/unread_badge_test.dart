@@ -32,8 +32,8 @@ void main() {
     });
 
     test('会话键：私聊按呼号（归一化）、群聊按 groupId', () {
-      expect(AppContainer.convKeyOfMsg(priv('bg7lzq')), 'c:BG7LZQ');
-      expect(AppContainer.convKeyOfMsg(groupMsg('JA1XYZ', 'grp_1')), 'g:grp_1');
+      expect(MessagingCoordinator.convKeyOfMsg(priv('bg7lzq')), 'c:BG7LZQ');
+      expect(MessagingCoordinator.convKeyOfMsg(groupMsg('JA1XYZ', 'grp_1')), 'g:grp_1');
     });
   });
 
@@ -96,10 +96,10 @@ void main() {
       st.messagingCoordinator.recalcUnreadForTest();
       expect(st.messagingCoordinator.unreadMessages, 1);
 
-      st.setActiveConversation(call: 'JA1XYZ');
+      st.messagingCoordinator.setActiveConversation(call: 'JA1XYZ');
       expect(st.messagingCoordinator.unreadMessages, 0, reason: '正看着的会话不该有红点');
 
-      st.setActiveConversation();
+      st.messagingCoordinator.setActiveConversation();
       expect(st.messagingCoordinator.unreadMessages, 1);
     });
 
@@ -108,9 +108,9 @@ void main() {
       st.messagingCoordinator.messages
         ..clear()
         ..add(groupMsg('JA1XYZ', 'grp_1'));
-      st.setActiveConversation(groupId: 'grp_1');
+      st.messagingCoordinator.setActiveConversation(groupId: 'grp_1');
       expect(st.messagingCoordinator.unreadMessages, 0);
-      st.setActiveConversation();
+      st.messagingCoordinator.setActiveConversation();
       expect(st.messagingCoordinator.unreadMessages, 1);
     });
 
@@ -120,7 +120,7 @@ void main() {
         ..clear()
         ..add(priv('JA1XYZ'))
         ..add(priv('BD3QID'));
-      st.setActiveConversation(call: 'JA1XYZ');
+      st.messagingCoordinator.setActiveConversation(call: 'JA1XYZ');
       expect(st.messagingCoordinator.unreadMessages, 1, reason: '只应跳过当前会话');
     });
   });

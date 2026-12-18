@@ -27,7 +27,7 @@ void main() {
 
   test('选消息那条不影响位置那条，反过来也一样', () async {
     final st = await fresh();
-    await st.toggleSource(AppContainer.srcTnc, true);
+    await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
 
     st.linkOrchestrator.setTxMsgSource(AppContainer.srcTnc);
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcTnc);
@@ -42,7 +42,7 @@ void main() {
 
   test('两条可以落在同一条链路上', () async {
     final st = await fresh();
-    await st.toggleSource(AppContainer.srcTnc, true);
+    await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
     st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
     st.linkOrchestrator.setTxMsgSource(AppContainer.srcTnc);
     expect(st.linkOrchestrator.dataSource, AppContainer.srcTnc);
@@ -51,7 +51,7 @@ void main() {
 
   test('只读链路哪一条都不能当发射来源', () async {
     final st = await fresh();
-    await st.toggleSource(AppContainer.srcPkwdwpl, true);
+    await st.linkOrchestrator.toggleSource(AppContainer.srcPkwdwpl, true);
     st.linkOrchestrator.setTxMsgSource(AppContainer.srcPkwdwpl);
     st.linkOrchestrator.setTxSource(AppContainer.srcPkwdwpl);
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcAprsIs);
@@ -60,10 +60,10 @@ void main() {
 
   test('关掉一条链路时，指着它的两条来源各自换走', () async {
     final st = await fresh();
-    await st.toggleSource(AppContainer.srcTnc, true);
+    await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
     st.linkOrchestrator.setTxSource(AppContainer.srcTnc);
     st.linkOrchestrator.setTxMsgSource(AppContainer.srcTnc);
-    await st.toggleSource(AppContainer.srcTnc, false);
+    await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, false);
     expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
     expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcAprsIs);
   });
@@ -76,7 +76,7 @@ void main() {
 
   test('落盘：两个键各存各的，冷启动都读得回来', () async {
     final a = await fresh();
-    await a.toggleSource(AppContainer.srcTnc, true);
+    await a.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
     a.linkOrchestrator.setTxSource(AppContainer.srcAprsIs);
     a.linkOrchestrator.setTxMsgSource(AppContainer.srcTnc);
     await a.preferencesCoordinator.persistNow();
@@ -88,7 +88,7 @@ void main() {
 
   test('位置/状态报文可以同时发好几条：取消主链路时另一条顶上来', () async {
     final st = await fresh();
-    await st.toggleSource(AppContainer.srcTnc, true);
+    await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
     st.linkOrchestrator.setAdvChannels(true);
 
     expect(st.linkOrchestrator.posTxHas(AppContainer.srcTnc), isTrue,
@@ -105,7 +105,7 @@ void main() {
 
   test('同时发的那几条也落盘', () async {
     final a = await fresh();
-    await a.toggleSource(AppContainer.srcTnc, true);
+    await a.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
     a.linkOrchestrator.setAdvChannels(true);
     await a.preferencesCoordinator.persistNow();
 

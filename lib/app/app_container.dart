@@ -212,7 +212,6 @@ class AppContainer extends ChangeNotifier {
   }
 
 
-  String get myFullCall => identityRepository.mySsid.isEmpty ? identityRepository.myCall : '${identityRepository.myCall}-${identityRepository.mySsid}';
 
   static String get platformTag {
     if (kIsWeb) return 'Web';
@@ -305,8 +304,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setMyPosition(double lat, double lng, {double? alt}) =>
-      locationRepository.setMyPosition(lat, lng, alt: alt);
 
   void _syncFilterToPosition() {
     if (!mapSettings.filterFollow) return;
@@ -325,23 +322,7 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  Future<void> autoStartOnLaunch() async {
-    final mode = beaconCoordinator.autoStartMode;
-    if (mode <= 0 || _disposed) return;
-    if (!gateRepository.oobeDone) return;
-    if (!anyLinkUp) {
-      await toggleConnect();
-      if (_disposed) return;
-    }
-    if (mode >= 2) startReportingAuto();
-  }
 
-  void startReportingAuto() {
-    if (_disposed) return;
-    if (!ensureConsent(beaconConsentScopes, then: startReportingAuto)) return;
-    if (!beaconCoordinator.beaconEnabled) beaconCoordinator.setBeaconEnabled(true);
-    beaconCoordinator.beginReporting();
-  }
 
 
 
@@ -403,11 +384,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setBeaconIncludeSteps(bool v) {
-    beaconCoordinator.beaconIncludeSteps = v;
-    preferencesCoordinator.scheduleSection(beaconCoordinator);
-    _notify();
-  }
 
 
 
@@ -430,8 +406,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setHrAlarmThresholds({int? high, int? low}) =>
-      healthCoordinator.setHrAlarmThresholds(high: high, low: low);
 
 
 
@@ -441,7 +415,7 @@ class AppContainer extends ChangeNotifier {
     final lat = locationRepository.myLat!, lng = locationRepository.myLng!;
     var n = 0;
     for (final s in stationCoordinator.stations) {
-      if (s.call == myFullCall) continue;
+      if (s.call == identityRepository.myFullCall) continue;
       if (s.distKm(lat, lng) <= radiusKm) n++;
     }
     return n;
@@ -461,7 +435,7 @@ class AppContainer extends ChangeNotifier {
         healthCoordinator.nearbyStations(mapSettings.filterRadius.toDouble(), limit: 8);
     final rows = <BoxNearRow>[];
     for (final st in list) {
-      if (st.call == myFullCall) continue;
+      if (st.call == identityRepository.myFullCall) continue;
       rows.add(BoxNearRow(
         call: st.call,
         distM: (st.distKm(lat, lng) * 1000).round(),
@@ -493,17 +467,9 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  static List<SmartBeaconTier> defaultSmartTiers() => [
-        SmartBeaconTier(minSpeed: 0, intervalSec: 300, symbol: '', minDistM: 200),
-        SmartBeaconTier(minSpeed: 5, intervalSec: 120, symbol: '[', minDistM: 250),
-        SmartBeaconTier(
-            minSpeed: 20, intervalSec: 60, symbol: '>', minDistM: 400, minTurnDeg: 45),
-        SmartBeaconTier(
-            minSpeed: 70, intervalSec: 30, symbol: '>', minDistM: 700, minTurnDeg: 30),
-      ];
 
   void _ensureSmartTiers() {
-    if (beaconCoordinator.smartTiers.isEmpty) beaconCoordinator.smartTiers.addAll(defaultSmartTiers());
+    if (beaconCoordinator.smartTiers.isEmpty) beaconCoordinator.smartTiers.addAll(BeaconCoordinator.defaultSmartTiers());
   }
 
   void _normalizeSmartTiers() {
@@ -525,66 +491,13 @@ class AppContainer extends ChangeNotifier {
     beaconCoordinator.smartTiers.sort((a, b) => a.minSpeed.compareTo(b.minSpeed));
   }
 
-  void resetSmartTiers() {
-    beaconCoordinator.smartTiers
-      ..clear()
-      ..addAll(defaultSmartTiers());
-    preferencesCoordinator.scheduleSection(beaconCoordinator);
-    _notify();
-  }
 
-  void addSmartTier() {
-    _ensureSmartTiers();
-    var next = 10;
-    for (final t in beaconCoordinator.smartTiers) {
-      if (t.minSpeed >= next) next = t.minSpeed + 10;
-    }
-    beaconCoordinator.smartTiers.add(SmartBeaconTier(
-        minSpeed: next, intervalSec: 60, symbol: '', minDistM: 400, minTurnDeg: 45));
-    _normalizeSmartTiers();
-    preferencesCoordinator.scheduleSection(beaconCoordinator);
-    _notify();
-  }
 
-  void updateSmartTier(int index, SmartBeaconTier tier) {
-    if (index < 0 || index >= beaconCoordinator.smartTiers.length) return;
-    beaconCoordinator.smartTiers[index] = tier;
-    _normalizeSmartTiers();
-    preferencesCoordinator.scheduleSection(beaconCoordinator);
-    _notify();
-  }
 
-  void removeSmartTier(int index) {
-    if (index <= 0 || index >= beaconCoordinator.smartTiers.length) return;
-    beaconCoordinator.smartTiers.removeAt(index);
-    _normalizeSmartTiers();
-    preferencesCoordinator.scheduleSection(beaconCoordinator);
-    _notify();
-  }
 
-  SmartBeaconTier? get activeSmartTier {
-    if (!beaconCoordinator.smartBeaconEnabled || beaconCoordinator.smartTiers.isEmpty) return null;
-    final speed = locationRepository.mySpeed ?? 0;
-    SmartBeaconTier? hit;
-    for (final t in beaconCoordinator.smartTiers) {
-      if (t.minSpeed <= speed) {
-        hit = t;
-      } else {
-        break;
-      }
-    }
-    return hit ?? beaconCoordinator.smartTiers.first;
-  }
 
-  int get beaconIntervalNow => locationRepository.locationMode == 'network'
-      ? beaconCoordinator.beaconNetInterval
-      : (activeSmartTier?.intervalSec ?? beaconCoordinator.beaconInterval);
 
-  int get beaconMinDistNow =>
-      locationRepository.locationMode == 'network' ? 0 : (activeSmartTier?.minDistM ?? 0);
 
-  int get beaconMinTurnNow =>
-      locationRepository.locationMode == 'network' ? 0 : (activeSmartTier?.minTurnDeg ?? 0);
 
 
 
@@ -596,14 +509,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  String get beaconSymbolNow {
-    final tier = activeSmartTier;
-    if (tier != null && tier.symbol.isNotEmpty) return tier.symbol;
-    if (locationRepository.locationMode == 'network' && beaconCoordinator.networkSymbol.isNotEmpty) {
-      return beaconCoordinator.networkSymbol;
-    }
-    return identityRepository.mySymbol;
-  }
 
 
 
@@ -625,20 +530,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  bool saveOnAir({
-    required String freq,
-    required String mode,
-    required String extra,
-  }) =>
-      beaconCoordinator.saveOnAir(freq: freq, mode: mode, extra: extra);
-
-  bool applyQsy(
-    String freq, {
-    String mode = 'FM',
-    String tone = '',
-    String offset = '',
-  }) =>
-      beaconCoordinator.applyQsy(freq, mode: mode, tone: tone, offset: offset);
 
 
 
@@ -653,28 +544,10 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  bool get hasPhg =>
-      beaconCoordinator.beaconPowerW != null ||
-      beaconCoordinator.beaconAntennaHeightFt != null ||
-      beaconCoordinator.beaconGainDb != null;
 
-  String get phgPreview {
-    if (!hasPhg) return '';
-    return AprsPhg.encode(
-      watts: beaconCoordinator.beaconPowerW ?? 0,
-      heightFeet: beaconCoordinator.beaconAntennaHeightFt ?? 0,
-      gainDb: beaconCoordinator.beaconGainDb ?? 0,
-    );
-  }
 
-  double? get effectiveAltM => beaconCoordinator.beaconAltOverrideM ?? locationRepository.myAlt;
 
-  String get autoAltExtension {
-    final a = effectiveAltM;
-    if (a == null || a < 0) return '';
-    final ft = (a / 0.3048).round().clamp(0, 999999);
-    return '/A=${ft.toString().padLeft(6, '0')}';
-  }
+
 
 
 
@@ -691,23 +564,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  Future<bool> setGarminOn(bool v) async {
-    if (!v) {
-      healthCoordinator.garmin.stop();
-      healthCoordinator.garminOn = false;
-      preferencesCoordinator.scheduleSection(healthCoordinator);
-      _notify();
-      return true;
-    }
-    final url = extractLiveTrackUrl(healthCoordinator.garminUrl);
-    if (url == null) return false;
-    final ok = await healthCoordinator.garmin.start(url);
-    healthCoordinator.garminOn = ok;
-    if (ok) healthCoordinator.garminUrl = url;
-    preferencesCoordinator.scheduleSection(healthCoordinator);
-    _notify();
-    return ok;
-  }
 
   void setFilterFollow(bool v) {
     if (mapSettings.filterFollow == v) return;
@@ -750,6 +606,7 @@ class AppContainer extends ChangeNotifier {
   final GuideRepositoryImpl guideRepository = GuideRepositoryImpl();
 
 
+
   void markGuideSeen(String id) {
     if (guideRepository.isSeen(id)) return;
     guideRepository.markSeen(id);
@@ -768,38 +625,11 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  List<String> historyOf(InputHistory which) =>
-      which == InputHistory.server ? linkOrchestrator.serverHistory : linkOrchestrator.packetSearchHistory;
-
-  void rememberInput(InputHistory which, String value) {
-    final v = value.trim();
-    if (v.isEmpty) return;
-    final list = historyOf(which);
-    if (list.isNotEmpty && list.first == v) return;
-    list.remove(v);
-    list.insert(0, v);
-    if (list.length > historyLimit) list.removeRange(historyLimit, list.length);
-    preferencesCoordinator.scheduleSection(linkOrchestrator);
-    _notify();
-  }
-
-  void forgetInput(InputHistory which, String value) {
-    if (!historyOf(which).remove(value)) return;
-    preferencesCoordinator.scheduleSection(linkOrchestrator);
-    _notify();
-  }
-
-  void clearInputHistory(InputHistory which) {
-    final list = historyOf(which);
-    if (list.isEmpty) return;
-    list.clear();
-    preferencesCoordinator.scheduleSection(linkOrchestrator);
-    _notify();
-  }
 
 
-  void setConnStatus(ConnPhase phase, {String arg = '', int seconds = 0}) =>
-      linkOrchestrator.setConnStatus(phase, arg: arg, seconds: seconds);
+
+
+
 
 
 
@@ -830,32 +660,15 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  bool get usingTnc => linkOrchestrator.dataSource == 'tnc';
 
-  bool get usingAudio => linkOrchestrator.dataSource == 'audio';
 
-  bool get aprsIsOn => linkOrchestrator.enabledSources.contains(srcAprsIs);
-  bool get tncOn => linkOrchestrator.enabledSources.contains(srcTnc);
-  bool get audioOn => linkOrchestrator.enabledSources.contains(srcAudio);
-  bool get pkwdwplOn => linkOrchestrator.enabledSources.contains(srcPkwdwpl);
 
-  bool get nmeaGpsOn => linkOrchestrator.enabledSources.contains(srcNmeaGps);
 
-  bool get icomLanOn => audioOn && linkOrchestrator.audio.config.source == AudioSource.icomLan;
 
-  bool get audioDeviceOn => audioOn && linkOrchestrator.audio.config.source == AudioSource.device;
 
-  bool get isIcomLanTx =>
-      linkOrchestrator.posTxHas(srcAudio) && linkOrchestrator.audio.config.source == AudioSource.icomLan;
 
-  bool get isIcomLanTxMsg =>
-      linkOrchestrator.dataSourceMsg == srcAudio && linkOrchestrator.audio.config.source == AudioSource.icomLan;
 
-  bool get isAudioDeviceTx =>
-      linkOrchestrator.posTxHas(srcAudio) && linkOrchestrator.audio.config.source == AudioSource.device;
 
-  bool get isAudioDeviceTxMsg =>
-      linkOrchestrator.dataSourceMsg == srcAudio && linkOrchestrator.audio.config.source == AudioSource.device;
 
 
 
@@ -870,8 +683,8 @@ class AppContainer extends ChangeNotifier {
   Set<ConsentScope> get beaconConsentScopes {
     final s = <ConsentScope>{};
     if (linkOrchestrator.dataSource == srcK10) return {ConsentScope.rf};
-    if (aprsIsOn || acnOn) s.add(ConsentScope.internet);
-    if (tncOn || audioOn || linkOrchestrator.k10GlobalTxArmed) {
+    if (linkOrchestrator.aprsIsOn || linkOrchestrator.acnOn) s.add(ConsentScope.internet);
+    if (linkOrchestrator.tncOn || linkOrchestrator.audioOn || linkOrchestrator.k10GlobalTxArmed) {
       s.add(ConsentScope.rf);
     }
     return s;
@@ -879,22 +692,16 @@ class AppContainer extends ChangeNotifier {
 
   bool get consentSatisfied => gateRepository.consent.hasAll(beaconConsentScopes);
 
-  bool ensureConsent(Set<ConsentScope> want, {VoidCallback? then}) =>
-      gateRepository.ensureConsent(want, then: then);
 
-  bool ensureRfConsent([VoidCallback? then]) =>
-      ensureConsent({ConsentScope.rf}, then: then);
 
   bool ensureIgateConsent([VoidCallback? then]) =>
-      ensureConsent({ConsentScope.igate, ConsentScope.rf}, then: then);
+      gateRepository.ensureConsent({ConsentScope.igate, ConsentScope.rf}, then: then);
 
 
 
 
 
 
-  void debugBattery(int level, {bool? charging}) =>
-      healthCoordinator.debugBattery(level, charging: charging);
 
 
 
@@ -907,25 +714,14 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  Future<void> recheckAgentAllow({bool force = false}) =>
-      gateRepository.recheckAgentAllow(force: force);
 
 
 
 
-  Future<void> recheckBlacklist({bool force = false}) =>
-      gateRepository.recheckBlacklist(force: force);
 
-  Future<void> recheckMinVersion({bool force = false}) =>
-      gateRepository.recheckMinVersion(force: force);
 
 
 
-  bool get canK10Transmit => !_disposed &&
-      linkOrchestrator.k10.receivingAprs &&
-      gateRepository.blacklistHit == null &&
-      !gateRepository.versionBlocked &&
-      gateRepository.hasConsent(ConsentScope.rf);
 
 
 
@@ -938,17 +734,8 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  String rfFeedbackText(AppLocalizations s) {
-    return rfRelayAndIgateCoordinator.rfFeedbackText(s);
-  }
 
-  String rfMessageFeedbackText(AppLocalizations s) {
-    return rfRelayAndIgateCoordinator.rfMessageFeedbackText(s);
-  }
 
-  String rfRelayStatusText(AppLocalizations s) {
-    return rfRelayAndIgateCoordinator.rfRelayStatusText(s);
-  }
 
 
 
@@ -957,10 +744,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setRfOptions({bool? digi, bool? ack, bool? feedback,
-      Set<String>? calls, int? wideLimit}) =>
-      rfRelayAndIgateCoordinator.setRfOptions(
-        digi: digi, ack: ack, feedback: feedback, calls: calls, wideLimit: wideLimit);
 
 
 
@@ -973,9 +756,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  List<String> k10PresetBlockers(K10WorkMode mode) {
-    return rfRelayAndIgateCoordinator.k10PresetBlockers(mode);
-  }
 
 
 
@@ -983,81 +763,27 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void noteK10Tx(String tnc2, {String kind = 'position', String? info}) =>
-      rfRelayAndIgateCoordinator.noteK10Tx(tnc2, kind: kind, info: info);
 
-  bool get multiSource => linkOrchestrator.enabledSources.length > 1;
 
 
-  bool get txSourceUp => linkOrchestrator.isUp(linkOrchestrator.dataSource);
 
   bool _rxSourceUp(String source) =>
       source == srcK10 ? linkOrchestrator.k10.config.enabled && linkOrchestrator.k10.receivingAprs : linkOrchestrator.isUp(source);
 
-  bool get rxActive => _rxSourceUp(srcK10) || linkOrchestrator.enabledSources.any(_rxSourceUp);
-
-  String get rxSourceLabel {
-    for (final s in [srcTnc, srcAudio, srcPkwdwpl, srcK10, srcAprsIs]) {
-      if (s != linkOrchestrator.dataSource && _rxSourceUp(s)) return _sourceName(s);
-    }
-    for (final s in [srcAprsIs, srcTnc, srcAudio, srcPkwdwpl, srcK10]) {
-      if (_rxSourceUp(s)) return _sourceName(s);
-    }
-    return '—';
-  }
-
-  bool get readOnlyMode => !linkOrchestrator.enabledSources.any(txCapableSources.contains);
 
 
-  String? deviceBoundBy(String? deviceId) {
-    return linkOrchestrator.deviceBoundBy(deviceId);
-  }
 
 
-  bool get anyLinkUp => linkOrchestrator.enabledSources.any(linkOrchestrator.isUp);
 
-  String? get activeRfSource {
-    if (usingRf && linkOrchestrator.isUp(linkOrchestrator.dataSource)) return linkOrchestrator.dataSource;
-    if (tncOn && linkOrchestrator.isUp(srcTnc)) return srcTnc;
-    if (audioOn && linkOrchestrator.isUp(srcAudio)) return srcAudio;
-    return null;
-  }
 
-  bool get igateReady => tncOn || audioOn || linkOrchestrator.k10.config.enabled || pkwdwplOn;
 
-  bool get igateRfUp =>
-      (tncOn && linkOrchestrator.isUp(srcTnc)) ||
-      (audioOn && linkOrchestrator.isUp(srcAudio)) ||
-      _rxSourceUp(srcK10) ||
-      (pkwdwplOn && linkOrchestrator.isUp(srcPkwdwpl));
 
-  bool get igateActive => rfRelayAndIgateCoordinator.igateEnabled && igateRfUp && linkOrchestrator.isUp(srcAprsIs) &&
-      rfRelayAndIgateCoordinator.igateIsVerified && !linkOrchestrator.passcodeInvalid &&
-      gateRepository.hasConsent(ConsentScope.igate) && gateRepository.hasConsent(ConsentScope.rf);
 
-  String get igateIdleReason {
-    if (!rfRelayAndIgateCoordinator.igateEnabled) return '';
-    if (igateActive) {
-      return (rfRelayAndIgateCoordinator.igateRfSeen > 0 && rfRelayAndIgateCoordinator.igateGated == 0 && rfRelayAndIgateCoordinator.igateBlocked > 0)
-          ? 'all-rejected'
-          : '';
-    }
-    if (!igateReady) return 'no-rf-source';
-    if (!igateRfUp) return 'rf-down';
-    if (!linkOrchestrator.isUp(srcAprsIs)) return 'is-down';
-    if (!rfRelayAndIgateCoordinator.igateIsVerified || linkOrchestrator.passcodeInvalid) return 'is-unverified';
-    return 'consent-required';
-  }
 
-  String rfPathOf(String src) => src == srcK10
-      ? linkOrchestrator.k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.path) ?? ''
-      : (src == srcAudio ? linkOrchestrator.audio.config.path : linkOrchestrator.tnc.config.path);
 
-  bool get usingK10 => linkOrchestrator.dataSource == srcK10;
-  bool get usingRf => usingTnc || usingAudio || usingK10;
 
-  bool get usingRfMsg =>
-      linkOrchestrator.dataSourceMsg == srcTnc || linkOrchestrator.dataSourceMsg == srcAudio || linkOrchestrator.dataSourceMsg == srcK10;
+
+
 
   String _sourceName(String s) => s == srcTnc
       ? 'TNC（电台）'
@@ -1094,58 +820,25 @@ class AppContainer extends ChangeNotifier {
   };
 
 
-  String get txPath => pathFor(linkOrchestrator.dataSource);
 
-  String pathFor(String src) {
-    return linkOrchestrator.pathFor(src);
-  }
 
-  String get txPathMsg => pathFor(linkOrchestrator.dataSourceMsg);
 
-  String lineForLink(String src, String raw) {
-    return linkOrchestrator.lineForLink(src, raw);
-  }
 
   void _notePosTxLink(String src) {
     if (linkOrchestrator.advChannels || !txCapableSources.contains(src) || linkOrchestrator.posTxExtra.contains(src)) return;
     linkOrchestrator.posTxExtra = <String>[...linkOrchestrator.posTxExtra, src];
   }
 
-  Future<void> toggleSource(String src, bool on) async {
-    await linkOrchestrator.toggleSource(src, on);
-    final s0 = linkOrchestrator.normalizeSrc(src);
-    if (s0 == srcTnc || s0 == srcAudio) {
-      _heard.clear();
-    }
-  }
-
-  Future<void> toggleIcomLan(bool on) async {
-    await linkOrchestrator.toggleIcomLan(on);
-  }
-
-  Future<void> toggleAudioDevice(bool on) async {
-    await linkOrchestrator.toggleAudioDevice(on);
-  }
-
-  Future<void> setTxIcomLan({bool forMsg = false}) async {
-    await linkOrchestrator.setTxIcomLan(forMsg: forMsg);
-  }
-
-  Future<void> setTxAudioDevice({bool forMsg = false}) async {
-    await linkOrchestrator.setTxAudioDevice(forMsg: forMsg);
-  }
 
 
 
 
 
-  Future<String?> guardDeviceConnect(String src) {
-    return linkOrchestrator.guardDeviceConnect(src);
-  }
 
-  bool takeOverDeviceBinding(String src, TncDevice? device) {
-    return linkOrchestrator.takeOverDeviceBinding(src, device);
-  }
+
+
+
+
 
 
 
@@ -1153,9 +846,6 @@ class AppContainer extends ChangeNotifier {
   @visibleForTesting
 
   @visibleForTesting
-  void debugPlannedLinkChange({required bool disconnecting}) {
-    linkOrchestrator.plannedLinkChange(disconnecting: disconnecting);
-  }
 
   @visibleForTesting
 
@@ -1172,9 +862,6 @@ class AppContainer extends ChangeNotifier {
   @visibleForTesting
 
 
-  bool blockedByConflict(String src) {
-    return linkOrchestrator.blockedByConflict(src);
-  }
 
 
 
@@ -1195,10 +882,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setAppMode(AppMode m) {
-    uiSettingsRepository.setAppMode(m);
-    cloudSyncService.rescheduleAutoSync();
-  }
 
   set liteMode(bool v) {
     uiSettingsRepository.liteMode = v;
@@ -1210,25 +893,12 @@ class AppContainer extends ChangeNotifier {
     cloudSyncService.rescheduleAutoSync();
   }
 
-  void enterSatelliteMode() {
-    uiSettingsRepository.enterSatelliteMode();
-    cloudSyncService.rescheduleAutoSync();
-  }
 
 
 
 
-  bool get cloudSyncOn => uiSettingsRepository.featureEnabled(AppFeature.cloudSync);
 
-  void setFeature(String id, bool on) {
-    uiSettingsRepository.setFeature(id, on);
-    cloudSyncService.rescheduleAutoSync();
-  }
 
-  void setLiteMode(bool v) {
-    uiSettingsRepository.setLiteMode(v);
-    cloudSyncService.rescheduleAutoSync();
-  }
 
 
 
@@ -1318,14 +988,8 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  Future<String> syncPushMessages({bool all = false}) =>
-      cloudSyncService.syncPushMessages(all: all);
 
-  Future<String> syncPullMessages({bool all = false}) =>
-      cloudSyncService.syncPullMessages(all: all);
 
-  Future<String> syncPushTracks({bool all = false}) =>
-      cloudSyncService.syncPushTracks(all: all);
 
 
 
@@ -1375,8 +1039,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setSatFreqs({double? up, double? down}) =>
-      satelliteCoordinator.setSatFreqs(up: up, down: down);
 
 
 
@@ -1398,35 +1060,17 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  Future<void> refreshUpdateChannels({bool force = false}) =>
-      updateService.refreshUpdateChannels(force: force);
-
-
-
-
-
-  Future<void> refreshStrongNotice({bool force = false}) =>
-      updateService.refreshStrongNotice(force: force);
 
 
 
 
 
 
-  void rememberUpdatePackage({
-    required String tag,
-    required String name,
-    required String path,
-    int size = 0,
-    List<String> notes = const [],
-  }) =>
-      updateService.rememberUpdatePackage(
-        tag: tag,
-        name: name,
-        path: path,
-        size: size,
-        notes: notes,
-      );
+
+
+
+
+
 
 
 
@@ -1488,9 +1132,6 @@ class AppContainer extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> factoryReset() {
-    return maintenanceService.factoryReset();
-  }
 
   Future<void> _performFactoryReset() async {
     _resetting = true;
@@ -1544,7 +1185,7 @@ class AppContainer extends ChangeNotifier {
     beaconCoordinator.smartBeaconEnabled = false;
     beaconCoordinator.smartTiers
       ..clear()
-      ..addAll(defaultSmartTiers());
+      ..addAll(BeaconCoordinator.defaultSmartTiers());
     beaconCoordinator.beaconIncludeSpeed = true;
     beaconCoordinator.beaconIncludeCourse = true;
     beaconCoordinator.beaconIncludeBattery = true;
@@ -1699,8 +1340,6 @@ class AppContainer extends ChangeNotifier {
   static const Map<String, String> countryNames =
       StationCoordinator.countryNames;
 
-  static bool isValidCallsign(String raw) =>
-      StationCoordinator.isValidCallsign(raw);
 
 
 
@@ -1732,11 +1371,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void setReceiveCountries(List<String> countries) {
-    stationCoordinator.receiveCountries
-      ..clear()
-      ..addAll(countries);
-  }
 
 
 
@@ -1789,16 +1423,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  Future<void> fetchAcnInfo() async {
-    await linkOrchestrator.fetchAcnInfo();
-  }
-
-  bool get acnOn => linkOrchestrator.enabledSources.contains(srcAcn);
-
-
-
-
-  bool get acnConnected => linkOrchestrator.isUp(srcAcn);
 
 
 
@@ -1809,8 +1433,11 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  bool isRfHeard(Station s) =>
-      s.heardVia == srcTnc || s.heardVia == srcAudio;
+
+
+
+
+
 
 
 
@@ -1839,16 +1466,16 @@ class AppContainer extends ChangeNotifier {
     uiSettingsRepository.applyOrientation();
     _notify();
     unawaited(stationCoordinator.loadStationsSoon(preferencesDao));
-    if (rigController.rigLocalOn) unawaited(startRigDaemon());
+    if (rigController.rigLocalOn) unawaited(rigController.startRigDaemon());
     unawaited(_runStartupRechecks());
   }
 
   Future<void> _runStartupRechecks() async {
-    await _runStartupCheck(recheckBlacklist);
-    await _runStartupCheck(recheckMinVersion);
-    await _runStartupCheck(recheckAgentAllow);
-    await _runStartupCheck(refreshUpdateChannels);
-    await _runStartupCheck(refreshStrongNotice);
+    await _runStartupCheck(gateRepository.recheckBlacklist);
+    await _runStartupCheck(gateRepository.recheckMinVersion);
+    await _runStartupCheck(gateRepository.recheckAgentAllow);
+    await _runStartupCheck(updateService.refreshUpdateChannels);
+    await _runStartupCheck(updateService.refreshStrongNotice);
   }
 
   Future<void> _runStartupCheck(Future<void> Function() check) async {
@@ -1964,13 +1591,13 @@ class AppContainer extends ChangeNotifier {
     identityRepository = IdentityRepositoryImpl(
       onPersist: _sectionPersist(() => identityRepository),
       onChanged: _notify,
-      beaconSymbolNow: () => this.beaconSymbolNow,
+      beaconSymbolNow: () => beaconCoordinator.beaconSymbolNow,
     );
     gateRepository = GateRepositoryImpl(
       identity: identityRepository,
       appVersion: appVersion,
       onToggleConnect: () => linkOrchestrator.toggleConnect(),
-      onShutdownForExit: shutdownForExit,
+      onShutdownForExit: appLifecycleService.shutdownForExit,
       onLog: _log,
       onPersist: _sectionPersist(() => gateRepository),
       onChanged: _notify,
@@ -2036,7 +1663,7 @@ class AppContainer extends ChangeNotifier {
     preferencesCoordinator.register(rigController);
     subscriptionRepository = SubscriptionRepositoryImpl(
       host: SubscriptionHostAdapter(
-        fullCall: () => myFullCall,
+        fullCall: () => identityRepository.myFullCall,
         isDisposed: () => _disposed,
         isResetting: () => _resetting,
         callbacks: _callbacksFor(() => subscriptionRepository),
@@ -2100,10 +1727,10 @@ class AppContainer extends ChangeNotifier {
       getAcnLast: () => stationCoordinator.acnLast,
       onDropSyncSessionIfMoved: (oldServer, [oldPort]) =>
           cloudSyncService.dropSyncSessionIfMoved(oldServer, oldPort),
-      getCloudSyncOn: () => this.cloudSyncOn,
+      getCloudSyncOn: () => linkOrchestrator.cloudSyncOn,
       getBattery: () => healthCoordinator.battery,
       getMyCall: () => identityRepository.myCall,
-      getMyFullCall: () => this.myFullCall,
+      getMyFullCall: () => identityRepository.myFullCall,
       getAprsStatusText: () => identityRepository.aprsStatusText,
       onSetAprsStatusText: identityRepository.setAprsStatusText,
       getFilterString: () => this.filterString,
@@ -2141,6 +1768,7 @@ class AppContainer extends ChangeNotifier {
       getRfEpoch: () => rfRelayAndIgateCoordinator.rfEpoch,
       onClearK10Acks: () => rfRelayAndIgateCoordinator.clearK10Acks(),
       onClearIgateDedupe: () => rfRelayAndIgateCoordinator.clearIgateDedupe(),
+      onClearHeard: _heard.clear,
     );
     linkOrchestrator.addListener(_notify);
     preferencesCoordinator.register(linkOrchestrator);
@@ -2154,10 +1782,10 @@ class AppContainer extends ChangeNotifier {
       inboundRawFrames: linkOrchestrator.inboundRawFrames,
       inboundWaypoints: linkOrchestrator.inboundWaypoints,
       sessionEndedSources: linkOrchestrator.sessionEndedSources,
-      myFullCall: () => this.myFullCall,
+      myFullCall: () => identityRepository.myFullCall,
       isBlacklistBlocked: () => gateRepository.blacklistHit != null,
       hasConsent: (s) => gateRepository.hasConsent(s),
-      onEnsureRfConsent: ([then]) => ensureRfConsent(then),
+      onEnsureRfConsent: ([then]) => linkOrchestrator.ensureRfConsent(then),
       onEnsureIgateConsent: ([then]) => ensureIgateConsent(then),
       isPasscodeInvalid: () => linkOrchestrator.passcodeInvalid,
       onSetPasscodeInvalid: (v) => linkOrchestrator.passcodeInvalid = v,
@@ -2187,7 +1815,7 @@ class AppContainer extends ChangeNotifier {
       isBeaconEnabled: () => beaconCoordinator.beaconEnabled,
       onSetBeaconEnabled: (v, [save = true]) => beaconCoordinator.setBeaconEnabled(v),
       beaconAmbiguity: () => beaconCoordinator.beaconAmbiguity,
-      isRfBeaconEnabled: () => this.rfBeaconEnabled,
+      isRfBeaconEnabled: () => beaconCoordinator.rfBeaconEnabled,
       isAutoAckEnabled: () => _autoAckEnabled,
       onClearPendingMsgTx: () => messagingCoordinator.clearPendingTx(),
       onSetK10GlobalTxArmed: (v) => linkOrchestrator.k10GlobalTxArmed = v,
@@ -2249,17 +1877,17 @@ class AppContainer extends ChangeNotifier {
       mySats: () => locationRepository.mySats,
       myGrid: () => locationRepository.myGrid,
       myCall: () => identityRepository.myCall,
-      myFullCall: () => this.myFullCall,
+      myFullCall: () => identityRepository.myFullCall,
       mySymbol: () => identityRepository.mySymbol,
       myComment: () => identityRepository.myComment,
-      txPath: () => this.txPath,
+      txPath: () => linkOrchestrator.txPath,
       locationMode: () => locationRepository.locationMode,
       nmeaGpsSupplying: () => locationRepository.nmeaGpsSupplying,
       garminSupplying: () => healthCoordinator.garmin.on && healthCoordinator.garmin.fresh,
-      usingK10: () => this.usingK10,
-      usingRf: () => this.usingRf,
-      usingTnc: () => this.usingTnc,
-      usingAudio: () => this.usingAudio,
+      usingK10: () => linkOrchestrator.usingK10,
+      usingRf: () => linkOrchestrator.usingRf,
+      usingTnc: () => linkOrchestrator.usingTnc,
+      usingAudio: () => linkOrchestrator.usingAudio,
       k10GlobalTxReady: () => rfRelayAndIgateCoordinator.k10GlobalTxReady,
       tncRfBeacon: () => linkOrchestrator.tnc.config.rfBeacon,
       audioRfBeacon: () => linkOrchestrator.audio.config.rfBeacon,
@@ -2273,16 +1901,16 @@ class AppContainer extends ChangeNotifier {
       },
       dataSource: () => linkOrchestrator.dataSource,
       sourceName: (s) => linkOrchestrator.sourceName(s),
-      aprsIsOn: () => this.aprsIsOn,
-      acnOn: () => this.acnOn,
+      aprsIsOn: () => linkOrchestrator.aprsIsOn,
+      acnOn: () => linkOrchestrator.acnOn,
       isUp: (s) => linkOrchestrator.isUp(s),
       oobeDone: () => gateRepository.oobeDone,
-      anyLinkUp: () => this.anyLinkUp,
+      anyLinkUp: () => linkOrchestrator.anyLinkUp,
       toggleConnect: linkOrchestrator.toggleConnect,
       consentSatisfied: () => this.consentSatisfied,
       ensureBeaconConsent: ({then}) =>
           gateRepository.ensureConsent(beaconConsentScopes, then: then),
-      ensureRfConsent: ([then]) => ensureRfConsent(then),
+      ensureRfConsent: ([then]) => linkOrchestrator.ensureRfConsent(then),
       sendRaw: (raw) => linkOrchestrator.sendRaw(raw),
       sendVia: (src, raw) => linkOrchestrator.sendVia(src, raw),
       pushPacket: (p) => stationCoordinator.pushPacket(p),
@@ -2337,7 +1965,7 @@ class AppContainer extends ChangeNotifier {
       beaconPhase: () => beaconCoordinator.beaconPhase,
       beaconSecondsLeft: () => beaconCoordinator.beaconSecondsLeft,
       beaconEnabled: () => beaconCoordinator.beaconEnabled,
-      rfBeaconEnabled: () => this.rfBeaconEnabled,
+      rfBeaconEnabled: () => beaconCoordinator.rfBeaconEnabled,
       stations: () => stationCoordinator.stations,
       nearbyStationCount: nearbyStationCount,
       filterRadius: () => mapSettings.filterRadius,
@@ -2345,18 +1973,18 @@ class AppContainer extends ChangeNotifier {
       isUp: (s) => linkOrchestrator.isUp(s),
       connected: () => linkOrchestrator.connected,
       connecting: () => linkOrchestrator.connecting,
-      readOnlyMode: () => this.readOnlyMode,
-      usingTnc: () => this.usingTnc,
-      usingAudio: () => this.usingAudio,
-      isIcomLanTx: () => this.isIcomLanTx,
-      aprsIsOn: () => this.aprsIsOn,
-      pkwdwplOn: () => this.pkwdwplOn,
-      icomLanOn: () => this.icomLanOn,
+      readOnlyMode: () => linkOrchestrator.readOnlyMode,
+      usingTnc: () => linkOrchestrator.usingTnc,
+      usingAudio: () => linkOrchestrator.usingAudio,
+      isIcomLanTx: () => linkOrchestrator.isIcomLanTx,
+      aprsIsOn: () => linkOrchestrator.aprsIsOn,
+      pkwdwplOn: () => linkOrchestrator.pkwdwplOn,
+      icomLanOn: () => linkOrchestrator.icomLanOn,
       audio: () => linkOrchestrator.audio,
       tncRxFrames: () => linkOrchestrator.tnc.rxFrames,
       tncTxFrames: () => linkOrchestrator.tnc.txFrames,
       pkwdwplRxFrames: () => linkOrchestrator.pkwdwpl.rxFrames,
-      myFullCall: () => this.myFullCall,
+      myFullCall: () => identityRepository.myFullCall,
       online: () => stationCoordinator.online,
       packetsRx: () => stationCoordinator.packetsRx,
       packetsTx: () => stationCoordinator.packetsTx,
@@ -2373,12 +2001,13 @@ class AppContainer extends ChangeNotifier {
       locationRepository: locationRepository,
       prefs: this.preferencesDao,
       stations: () => stationCoordinator.stations,
-      myFullCall: () => myFullCall,
+      myFullCall: () => identityRepository.myFullCall,
       needMotion: () => _needMotion,
       shouldPollBattery: () =>
           beaconCoordinator.beaconIncludeBattery || linkOrchestrator.box.config.enabled || notificationCoordinator.notifLiveText == 'batt',
       isPowerSave: () => powerSaveRepository.powerSave,
-      sendMessage: sendMessage,
+      sendMessage: (to, text, {sentAs, fromCall}) => messagingCoordinator
+          .sendMessage(to, text, sentAs: sentAs, fromCall: fromCall),
       l10n: () => l10n,
       log: _log,
       onPersist: _sectionPersist(() => healthCoordinator),
@@ -2406,7 +2035,7 @@ class AppContainer extends ChangeNotifier {
       tripMileageKm: () => beaconCoordinator.tripMileageKm,
       totalMileageKm: () => beaconCoordinator.totalMileageKm,
       nextBeaconSec: _boxUploadInSec,
-      beaconIntervalSec: () => this.beaconIntervalNow,
+      beaconIntervalSec: () => beaconCoordinator.beaconIntervalNow,
       stepsToday: () => healthCoordinator.stepsToday,
       crashDetectEnabled: () => healthCoordinator.crashDetectEnabled,
       nearbyRows: _buildBoxNearRows,
@@ -2433,9 +2062,9 @@ class AppContainer extends ChangeNotifier {
       audio: linkOrchestrator.audio,
       tnc: linkOrchestrator.tnc,
       connected: () => linkOrchestrator.connected,
-      usingK10: () => this.usingK10,
-      myFullCall: () => this.myFullCall,
-      txPath: () => this.txPath,
+      usingK10: () => linkOrchestrator.usingK10,
+      myFullCall: () => identityRepository.myFullCall,
+      txPath: () => linkOrchestrator.txPath,
       dataSource: () => linkOrchestrator.dataSource,
       sendVia: linkOrchestrator.sendVia,
       onSent: _onLinkTestFrameSent,
@@ -2452,9 +2081,9 @@ class AppContainer extends ChangeNotifier {
     clockModeRepository = ClockModeRepositoryImpl(
       packetsRx: () => stationCoordinator.packetsRx,
       stations: () => stationCoordinator.stations,
-      myFullCall: () => this.myFullCall,
+      myFullCall: () => identityRepository.myFullCall,
       myGrid: () => locationRepository.myGrid,
-      igateActive: () => this.igateActive,
+      igateActive: () => rfRelayAndIgateCoordinator.igateActive,
       onPersist: () {
         preferencesCoordinator.scheduleSection(clockModeRepository);
         _notify();
@@ -2543,8 +2172,8 @@ class AppContainer extends ChangeNotifier {
         newMessage: _emitNewMessage,
       ),
       host: MessagingHostAdapter(
-        isAcnOn: () => acnOn,
-        isAcnConnected: () => this.acnConnected,
+        isAcnOn: () => linkOrchestrator.acnOn,
+        isAcnConnected: () => linkOrchestrator.acnConnected,
         isDisposed: () => _disposed,
         isResetting: () => _resetting,
         l10n: () => l10n,
@@ -2613,11 +2242,11 @@ class AppContainer extends ChangeNotifier {
       credentials: credentialStore,
       host: CloudSyncHostAdapter(
         callbacks: _callbacksFor(() => cloudSyncService),
-        cloudSyncEnabled: () => cloudSyncOn,
+        cloudSyncEnabled: () => linkOrchestrator.cloudSyncOn,
         serverAddress: () => linkOrchestrator.acnServer,
         port: () => linkOrchestrator.acnHttpPort,
         baseCall: () => myBaseCall,
-        fullCall: () => myFullCall,
+        fullCall: () => identityRepository.myFullCall,
         currentMessages: () => messagingCoordinator.messages,
         saveMessagesNow: messagingCoordinator.saveMessagesNow,
       ),
@@ -2631,7 +2260,7 @@ class AppContainer extends ChangeNotifier {
         publishOnAir: beaconCoordinator.publishOnAirNow,
         applySavedTheme: appThemeRepository.applySavedTheme,
         updateNotification: _updateNotification,
-        enterSatelliteMode: enterSatelliteMode,
+        enterSatelliteMode: uiSettingsRepository.enterSatelliteMode,
       ),
       position: locationRepository,
       tleFetcher: httpTleFetcher,
@@ -2688,7 +2317,7 @@ class AppContainer extends ChangeNotifier {
     healthCoordinator.start();
     unawaited(TranslateService.instance.load());
     unawaited(AgentService.instance.load().then((_) {
-      if (!_disposed) unawaited(recheckAgentAllow());
+      if (!_disposed) unawaited(gateRepository.recheckAgentAllow());
     }));
     TranslateService.instance.setUiLocale(uiSettingsRepository.locale);
     unawaited(ensureMembersLoaded());
@@ -2721,7 +2350,7 @@ class AppContainer extends ChangeNotifier {
       });
       Future.delayed(const Duration(milliseconds: 1200), () {
         if (_disposed) return;
-        unawaited(autoStartOnLaunch());
+        unawaited(beaconCoordinator.autoStartOnLaunch());
       });
     }
   }
@@ -2735,45 +2364,9 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void maybeAskBeaconAuto() {
-    if (_disposed) return;
-    if (beaconCoordinator.beaconAutoAsked) return;
-    if (!linkOrchestrator.connected) return;
-    if (!beaconCoordinator.beaconEnabled) return;
-    onAskBeaconAuto?.call();
-  }
 
-  void beaconAutoAnswered() {
-    beaconCoordinator.beaconAutoAsked = true;
-    preferencesCoordinator.scheduleSection(beaconCoordinator);
-    _notify();
-  }
 
-  void setDevMode(bool v) {
-    uiSettingsRepository.devMode = v;
-    if (v) {
-      final demo = makeStations();
-      for (final s in demo) {
-        if (!stationCoordinator.stations.any((x) => x.call == s.call)) {
-          stationCoordinator.stations.add(s);
-        }
-        _demoCalls.add(s.call);
-      }
-      if (messagingCoordinator.messages.isEmpty) {
-        messagingCoordinator.messages.addAll(makeMessages());
-      }
-    } else {
-      stationCoordinator.stations.removeWhere((s) => _demoCalls.contains(s.call));
-      _demoCalls.clear();
-    }
-    stationCoordinator.bumpStationsVersion();
-    preferencesCoordinator.scheduleSection(uiSettingsRepository);
-    _notify();
-  }
 
-  Future<void> shutdownForExit() {
-    return appLifecycleService.shutdownForExit();
-  }
 
   Future<void> _performShutdownForExit() async {
     final existing = _shutdownFuture;
@@ -3011,70 +2604,19 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  bool get rfBeaconEnabled => usingK10 ? rfRelayAndIgateCoordinator.k10GlobalTxReady :
-      (!usingRf || (usingTnc ? linkOrchestrator.tnc.config.rfBeacon : linkOrchestrator.audio.config.rfBeacon));
-
-  bool get beaconNeedsRfEnable => beaconCoordinator.beaconEnabled && usingRf && !rfBeaconEnabled;
-
-  Future<void> enableRfBeacon() async {
-    if (!ensureRfConsent(() => unawaited(enableRfBeacon()))) return;
-    if (usingTnc) {
-      linkOrchestrator.tnc.config.rfBeacon = true;
-      await linkOrchestrator.tnc.persistConfig();
-    } else if (usingAudio) {
-      linkOrchestrator.audio.config.rfBeacon = true;
-      await linkOrchestrator.audio.save();
-    }
-    _log(LogLevel.info, '信标', '已打开射频信标（${_sourceName(linkOrchestrator.dataSource)}）');
-    _notify();
-    _updateNotification();
-  }
-
-  Future<AutoReportResult> toggleAutoReport() async {
-    if (beaconCoordinator.beaconEnabled) {
-      beaconCoordinator.setBeaconEnabled(false);
-      return const AutoReportResult(on: false, rfEnabled: false);
-    }
-    if (!ensureConsent(beaconConsentScopes,
-        then: () => unawaited(toggleAutoReport()))) {
-      return const AutoReportResult(on: false, rfEnabled: false);
-    }
-    beaconCoordinator.setBeaconEnabled(true);
-    final needRf = beaconNeedsRfEnable;
-    if (needRf) await enableRfBeacon();
-    if (locationRepository.myPositionReportable) beaconCoordinator.sendBeacon();
-    return AutoReportResult(on: true, rfEnabled: needRf);
-  }
-
-  bool get canAutoBeacon => linkOrchestrator.connected &&
-      beaconCoordinator.beaconEnabled &&
-      locationRepository.myPositionReportable &&
-      beaconCoordinator.beaconArmed &&
-      consentSatisfied &&
-      (!locationRepository.myFixCoarse || beaconCoordinator.beaconForceCoarse || locationRepository.locationMode == 'network') &&
-      rfBeaconEnabled;
 
 
-  Future<void> reconnectAcn() async {
-    await linkOrchestrator.reconnectAcn();
-  }
+
+
+
+
 
   static const int kRigDefaultPort = rigDefaultPort;
 
-  int get rigListenPort => rigController.rigLocalPort > 0 ? rigController.rigLocalPort : kRigDefaultPort;
 
-  String get rigEffHost => rigController.rigLocalOn ? '127.0.0.1' : rigController.rigHost.trim();
 
-  int get rigEffPort => rigController.rigLocalOn ? rigListenPort : rigController.rigPort;
 
-  String get rigAddr {
-    final h = rigEffHost;
-    final port = rigEffPort;
-    return h.isEmpty || port <= 0 ? '' : '$h:$port';
-  }
 
-  Future<bool> startRigDaemon({bool connect = true}) =>
-      rigController.startRigDaemon(connect: connect);
 
 
   late final LinkTestRepositoryImpl linkTestRepository;
@@ -3085,7 +2627,7 @@ class AppContainer extends ChangeNotifier {
     _log(LogLevel.info, '测试', '已发出测试帧：${_trunc(raw)}');
     stationCoordinator.pushPacket(Packet(
       raw,
-      myFullCall,
+      identityRepository.myFullCall,
       'APRS',
       'status',
       DateTime.now(),
@@ -3095,14 +2637,8 @@ class AppContainer extends ChangeNotifier {
     _notify();
   }
 
-  String sendStatus() {
-    return linkOrchestrator.sendStatus();
-  }
 
   @visibleForTesting
-  Future<String?> debugInstallMarkPreview() {
-    return linkOrchestrator.installMarkPreview();
-  }
 
   @visibleForTesting
   Future<String?> debugInstallMarkText() async {
@@ -3112,31 +2648,16 @@ class AppContainer extends ChangeNotifier {
   }
 
   bool get _autoAckEnabled => linkOrchestrator.dataSourceMsg == srcK10 ? false :
-      !usingRfMsg || (linkOrchestrator.dataSourceMsg == srcTnc ? linkOrchestrator.tnc.config.autoAck : linkOrchestrator.audio.config.autoAck);
+      !linkOrchestrator.usingRfMsg || (linkOrchestrator.dataSourceMsg == srcTnc ? linkOrchestrator.tnc.config.autoAck : linkOrchestrator.audio.config.autoAck);
 
 
   static const int tncMaxMsgLen = 67;
 
-  int get msgLenLimit => usingRfMsg ? tncMaxMsgLen : 0;
-
-  int get k10MessageByteLimit {
-    final snapshot = linkOrchestrator.k10.aprsSettings.lastSnapshot;
-    if (snapshot == null) return tncMaxMsgLen;
-    try {
-      final overhead = K10AprsTx.raw(snapshot.config, ':N0CALL   :{00000').bytes.length;
-      return math.min(tncMaxMsgLen, K10AprsTx.maxFrameLength - overhead);
-    } on K10AprsInputError {
-      return tncMaxMsgLen;
-    } on FormatException {
-      return tncMaxMsgLen;
-    }
-  }
-
-  int get rfMaxFrame => usingK10 ? K10AprsTx.maxFrameLength :
-      (usingTnc ? linkOrchestrator.tnc.config.maxFrame : linkOrchestrator.audio.config.maxFrame);
 
 
-  bool get rfActive => usingRf && linkOrchestrator.connected;
+
+
+  bool get rfActive => linkOrchestrator.usingRf && linkOrchestrator.connected;
 
   bool _disposed = false;
   bool _resetting = false;
@@ -3154,28 +2675,7 @@ class AppContainer extends ChangeNotifier {
     _notify();
   }
 
-  void applyAprsServerConfig({
-    required String server,
-    required int port,
-    required String passcode,
-  }) {
-    linkOrchestrator.applyAprsServerConfig(
-      server: server,
-      port: port,
-      passcode: passcode,
-    );
-  }
 
-  void applyAcnServerConfig({
-    required String server,
-    required int port,
-    required String passcode,
-  }) =>
-      linkOrchestrator.applyAcnServerConfig(
-        server: server,
-        port: port,
-        passcode: passcode,
-      );
 
   final DomainSignal locationSignal = DomainSignal();
   final DomainSignal stationsSignal = DomainSignal();
@@ -3240,13 +2740,6 @@ class AppContainer extends ChangeNotifier {
   }
 
 
-  String get beaconAttachedDetail {
-    final l = l10n;
-    if (beaconCoordinator.beaconIncludeHr && healthCoordinator.myHr != null && healthCoordinator.myHr! > 0) {
-      return l.beaconAttachedHr('${healthCoordinator.myHr} bpm');
-    }
-    return l.beaconAttachedNone;
-  }
 
 
   void _sendBeaconNow({bool force = false}) =>
@@ -3262,14 +2755,14 @@ class AppContainer extends ChangeNotifier {
       final status = lm.group(2)!.toLowerCase();
       if (!rf && source == srcAprsIs) {
         rfRelayAndIgateCoordinator.igateIsVerified = status == 'verified' &&
-            lm.group(1)!.toUpperCase() == myFullCall.toUpperCase();
+            lm.group(1)!.toUpperCase() == identityRepository.myFullCall.toUpperCase();
       }
       if (status == 'unverified') {
         linkOrchestrator.passcodeInvalid = true;
         _log(LogLevel.warn, '连接',
             '登录未验证：passcode 或账号口令可能不对（unverified）');
         if (linkOrchestrator.connected) {
-          setConnStatus(ConnPhase.unverified);
+          linkOrchestrator.setConnStatus(ConnPhase.unverified);
           _notify();
           _updateNotification();
         }
@@ -3287,13 +2780,7 @@ class AppContainer extends ChangeNotifier {
   }
 
 
-  Future<void> reconnect() async {
-    await linkOrchestrator.reconnect();
-  }
 
-  Future<void> toggleConnect() {
-    return linkOrchestrator.toggleConnect();
-  }
 
   String? _trunc(String? c) {
     if (c == null) return null;
@@ -3312,37 +2799,7 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  bool addSubscription(
-    SubKind kind,
-    String value, {
-    bool? asSource,
-    bool? asPath,
-    SubPacket? packet,
-  }) =>
-      subscriptionRepository.addSubscription(
-        kind,
-        value,
-        asSource: asSource,
-        asPath: asPath,
-        packet: packet,
-      );
 
-  bool updateSubscription(
-    String id, {
-    SubKind? kind,
-    String? value,
-    bool? asSource,
-    bool? asPath,
-    SubPacket? packet,
-  }) =>
-      subscriptionRepository.updateSubscription(
-        id,
-        kind: kind,
-        value: value,
-        asSource: asSource,
-        asPath: asPath,
-        packet: packet,
-      );
 
 
 
@@ -3379,26 +2836,13 @@ class AppContainer extends ChangeNotifier {
     _notify();
   }
 
-  static List<String> partnersOf(
-    List<AprsMsg> messages,
-    List<ChatGroup> groups,
-    List<Station> stations,
-  ) => MessagingCoordinator.partnersOf(messages, groups, stations);
 
 
 
 
-  void deleteConversations(
-    Iterable<String> calls,
-    Iterable<String> groupIds,
-  ) => messagingCoordinator.deleteConversations(calls, groupIds);
 
 
-  static String convKeyOfMsg(AprsMsg m) =>
-      MessagingCoordinator.convKeyOfMsg(m);
 
-  void setActiveConversation({String? call, String? groupId}) =>
-      messagingCoordinator.setActiveConversation(call: call, groupId: groupId);
 
 
 
@@ -3409,17 +2853,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  List<Station> get myOtherSsidStations {
-    final me = myFullCall.toUpperCase();
-    final base = _baseCall(me);
-    final list = stationCoordinator.stations
-        .where((s) =>
-            s.call.toUpperCase() != me &&
-            _baseCall(s.call.toUpperCase()) == base)
-        .toList()
-      ..sort((a, b) => b.lastHeard.compareTo(a.lastHeard));
-    return list.length > 12 ? list.sublist(0, 12) : list;
-  }
 
 
 
@@ -3446,33 +2879,9 @@ class AppContainer extends ChangeNotifier {
 
   @visibleForTesting
 
-  String? sendMessage(String to, String text,
-          {String? sentAs, String? fromCall}) =>
-      messagingCoordinator.sendMessage(to, text,
-          sentAs: sentAs, fromCall: fromCall);
 
-  bool sendLocation(String to, double lat, double lng, {String? asStation}) =>
-      messagingCoordinator.sendLocation(to, lat, lng, asStation: asStation);
 
-  int sendGroupMessage(String groupCall, String text, {String? groupId}) =>
-      groupChatCoordinator.sendGroupMessage(
-        groupCall,
-        text,
-        groupId: groupId,
-      );
 
-  ChatGroup createGroup(
-    String name,
-    Set<String> members, {
-    String? groupCall,
-    String? owner,
-  }) =>
-      groupChatCoordinator.createGroup(
-        name,
-        members,
-        groupCall: groupCall,
-        owner: owner,
-      );
 
 
 
@@ -3485,45 +2894,12 @@ class AppContainer extends ChangeNotifier {
   static String _baseCall(String call) =>
       call.toUpperCase().replaceAll(_baseSuffixRe, '');
 
-  bool putStrategy(
-    String groupCall,
-    StrategyKind kind, {
-    required double lat,
-    required double lng,
-    String id = '',
-    int radiusM = 0,
-    List<(double, double)> path = const [],
-    String label = '',
-    int colorIndex = -1,
-  }) =>
-      strategyCoordinator.putStrategy(
-        groupCall,
-        kind,
-        lat: lat,
-        lng: lng,
-        id: id,
-        radiusM: radiusM,
-        path: path,
-        label: label,
-        colorIndex: colorIndex,
-      );
 
 
 
-  int retryStrategy(String groupCall, {bool all = false}) =>
-      strategyCoordinator.retryStrategy(groupCall, all: all);
 
-  String? validateTnc2(String raw) {
-    return linkOrchestrator.validateTnc2(raw);
-  }
 
-  String? sendPacket(String raw) {
-    return linkOrchestrator.sendPacket(raw);
-  }
 
-  String injectRawPacket(String raw) {
-    return linkOrchestrator.injectRawPacket(raw);
-  }
 
 
   void _performClearAllData() {
@@ -3571,8 +2947,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  void openStrategyMap([String groupCall = '']) =>
-      uiIntent.openStrategyMap(groupCall);
 
 
 
@@ -3590,49 +2964,7 @@ class AppContainer extends ChangeNotifier {
   AppLocalizations get l10n => l10nService.of(uiSettingsRepository.locale);
 
 
-  BeaconPhase get beaconPhase {
-    if (!beaconCoordinator.beaconEnabled) return BeaconPhase.off;
-    if (!linkOrchestrator.connected) return BeaconPhase.disconnected;
-    if (!rfBeaconEnabled) return BeaconPhase.rfDisabled;
-    if (!beaconCoordinator.beaconArmed) return BeaconPhase.needConfirm;
-    if (locationRepository.nmeaGpsSupplying) return BeaconPhase.spp;
-    if (healthCoordinator.garmin.on && healthCoordinator.garmin.fresh) return BeaconPhase.garmin;
-    if (locationRepository.myFixCoarse && locationRepository.locationMode != 'network') {
-      return beaconCoordinator.beaconForceCoarse
-          ? BeaconPhase.coarseForced
-          : BeaconPhase.coarseFix;
-    }
-    if (!locationRepository.myPositionReportable) return BeaconPhase.waitingFix;
-    return beaconCoordinator.beaconSecondsLeft > 0 ? BeaconPhase.counting : BeaconPhase.imminent;
-  }
 
-  String get nextBeaconIn {
-    final l = l10n;
-    switch (beaconPhase) {
-      case BeaconPhase.off:
-        return l.beaconDisabled;
-      case BeaconPhase.disconnected:
-        return l.beaconNotConnected;
-      case BeaconPhase.rfDisabled:
-        return l.beaconRfBeaconOff;
-      case BeaconPhase.needConfirm:
-        return l.beaconNeedConfirm;
-      case BeaconPhase.coarseFix:
-        return l.beaconCoarseFix;
-      case BeaconPhase.coarseForced:
-        return '${beaconCoordinator.beaconSecondsLeft}s';
-      case BeaconPhase.garmin:
-        return l.beaconGarminSource;
-      case BeaconPhase.spp:
-        return l.beaconSppSource;
-      case BeaconPhase.waitingFix:
-        return l.beaconWaitingFix;
-      case BeaconPhase.imminent:
-        return l.beaconSoon;
-      case BeaconPhase.counting:
-        return '${beaconCoordinator.beaconSecondsLeft}s';
-    }
-  }
 
   void _updateNotification() {
     notificationCoordinator.requestRender();

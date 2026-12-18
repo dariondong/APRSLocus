@@ -29,7 +29,7 @@ void main() {
 
   test('关掉的模块落盘，新实例读回来', () async {
     final a = await fresh();
-    a.setFeature(AppFeature.rank.id, false);
+    a.uiSettingsRepository.setFeature(AppFeature.rank.id, false);
     expect(a.uiSettingsRepository.featureEnabled(AppFeature.rank), isFalse);
     expect(a.uiSettingsRepository.featureEnabled(AppFeature.honor), isTrue, reason: '只关一个');
     await a.preferencesCoordinator.persistNow();
@@ -41,8 +41,8 @@ void main() {
 
   test('精简模式按掉全部模块，但不动用户自己的选择', () async {
     final st = await fresh();
-    st.setFeature(AppFeature.rank.id, false);
-    st.setLiteMode(true);
+    st.uiSettingsRepository.setFeature(AppFeature.rank.id, false);
+    st.uiSettingsRepository.setLiteMode(true);
 
     expect(st.uiSettingsRepository.liteMode, isTrue);
     for (final f in AppFeature.values) {
@@ -50,15 +50,15 @@ void main() {
     }
     expect(st.uiSettingsRepository.featuresOff, {AppFeature.rank.id}, reason: '只记着用户真关掉的那个');
 
-    st.setLiteMode(false);
+    st.uiSettingsRepository.setLiteMode(false);
     expect(st.uiSettingsRepository.featureEnabled(AppFeature.rank), isFalse, reason: '用户自己的选择还在');
     expect(st.uiSettingsRepository.featureEnabled(AppFeature.honor), isTrue, reason: '别的模块回来了');
   });
 
   test('精简模式落盘：新实例还是精简的', () async {
     final a = await fresh();
-    a.setFeature(AppFeature.sponsor.id, false);
-    a.setLiteMode(true);
+    a.uiSettingsRepository.setFeature(AppFeature.sponsor.id, false);
+    a.uiSettingsRepository.setLiteMode(true);
     await a.preferencesCoordinator.persistNow();
 
     final b = await fresh();
@@ -68,7 +68,7 @@ void main() {
 
   test('认不出的模块 id 直接忽略', () async {
     final st = await fresh();
-    st.setFeature('no-such-module', false);
+    st.uiSettingsRepository.setFeature('no-such-module', false);
     expect(st.uiSettingsRepository.featuresOff, isEmpty);
     expect(st.uiSettingsRepository.featureOn('no-such-module'), isTrue, reason: '不认识的 id 当没关');
     expect(appFeatureById('no-such-module'), isNull);
