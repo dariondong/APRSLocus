@@ -2,17 +2,29 @@
 
 ## [2.2.62] - 2026-12-18
 
+### 新增
+
+- **地图界面重做**：右上角显示类工具（图层 / 底图 / 轨迹 / 跟踪组 / 热力 / 中心经纬度 / 沉浸 / 策略）收进「堆叠工具卡」，点开以缩放 + 淡入动画展开；右侧常驻只留缩放 / 定位 / 锁定；左上统计与 On-Air Friends 合并成一张紧凑卡。
+- **On-Air Friends 显示开关**：设置 → 显示 → 地图新增「显示 On-Air Friends」（默认开）；关闭只隐藏地图上的 On-Air 行，守听与发送设置不变。
+- **APRSlocusBOX 页面模式**：支持「AI Passport 卡片模式 / 通用模式」（可自动识别）；卡片专项设置含屏幕亮度、自动变暗 / 息屏、提示音、附近页 / 事件页、蓝牙与雷达量程（`0` 自动、`1–500` km，固件 v0.1.10+）。
+
 ### 修复
 
-- **K10 APRS 历史长信标复核**：跨块记录改用 128 字节 CPS 整块请求复核首块，并比较整块数据；读取期间首块变化时跳过该记录并继续读取后面的报告。
-- 历史读取测试统一校验 128 字节请求，覆盖「序号与时间不变但首块内容变化」的情况。
+- **K10 APRS 历史长信标**：跨块记录改用 128 字节 CPS 整块请求复核首块；读取期间首块变化时跳过该记录并继续读取后面的报告。
+- **K10 蓝牙自动补录重连循环**：通知订阅完成后等 300ms 再开放 CPS 写入；整帧收到 GATT 确认后才计算回包超时；写入失败保留实时接收；补录中断只暂停同一蓝牙设备的补录，手动读取成功后恢复；短暂恢复共用两分钟重连窗口，稳定连接与保存后的电台重启会重置退避。
 
 ## [2.2.62] - 2026-12-18 (English)
 
+### Added
+
+- **Map UI redesign**: display tools (layers / map type / tracks / track groups / heatmap / center coordinates / immersive / strategy) moved into a stacked tools card at the top-right that expands with a scale + fade animation; the right rail keeps only zoom / locate / lock; station stats and On-Air Friends are merged into one compact card at the top-left.
+- **On-Air Friends visibility switch**: Settings → Display → Map now has "Show On-Air Friends" (on by default); turning it off only hides the On-Air row on the map and leaves listening/transmission settings unchanged.
+- **APRSlocusBOX page modes**: "AI Passport card mode / generic mode" (auto-detected); card settings cover screen brightness, auto-dim / screen-off, beeps, nearby / events pages, Bluetooth and radar range (`0` auto, `1–500` km, firmware v0.1.10+).
+
 ### Fixed
 
-- **K10 APRS history long-beacon verification**: cross-block records now re-read the first block with a full 128-byte CPS request and compare the whole block; if the first block changes while reading, the record is skipped and later reports continue.
-- History tests now verify the 128-byte request and cover the case where the sequence and time stay the same but the first block changes.
+- **K10 APRS history long beacons**: cross-block records re-read the first block with a full 128-byte CPS request; if the first block changes while reading, the record is skipped and later reports continue.
+- **K10 BLE auto-backfill reconnect loop**: wait 300 ms after notification subscription before allowing CPS writes; start the reply timeout only after full GATT confirmation; keep live reception when a write fails; pause only the same device's backfill after an interruption and resume after a successful manual read; short recoveries share the same two-minute reconnect window, while stable connections and a post-save radio reboot reset the backoff.
 
 ## [2.2.61] - 2026-12-18
 
