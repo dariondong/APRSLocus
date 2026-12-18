@@ -5,7 +5,6 @@ import '../../l10n/app_localizations_id.dart';
 import '../../l10n/app_localizations_ja.dart';
 import '../../l10n/app_localizations_zh.dart';
 
-/// 无头后台本地化服务：按语言代码缓存并切换 [AppLocalizations] 实例。
 class L10nService {
   L10nService([String initialLocale = '']): _locale = initialLocale, _current = resolve(initialLocale);
 

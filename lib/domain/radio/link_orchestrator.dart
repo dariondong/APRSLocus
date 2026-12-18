@@ -71,7 +71,6 @@ import 'tnc/conn_phase.dart';
 import 'tnc/tnc_base.dart';
 import 'tx_ptt_hook.dart';
 
-/// 链路、设备连接、收发路由、保活与自动重连协调器。
 class LinkOrchestrator
     with ChangeNotifier, CoalescedNotifier
     implements
@@ -466,7 +465,6 @@ class LinkOrchestrator
 
   NmeaFix? _lastNmeaFix;
 
-  // K10 TX / mode state mirrored for transport routing
   bool k10GlobalTxArmed = false;
   String k10Mode = 'radio';
   K10WorkMode k10WorkMode = K10WorkMode.custom;
@@ -732,7 +730,6 @@ class LinkOrchestrator
     }
   }
 
-  // ── 15s Keepalive & ACN retry tick ──
 
   void _keepaliveTick() {
     if (_disposed || !aprsIsOn) return;
@@ -844,7 +841,6 @@ class LinkOrchestrator
     _cancelAcnRetryTimer();
   }
 
-  // ── Helpers & Host Accessors ──
 
   String get _myCall => _getMyCall?.call() ?? '';
   @override
@@ -895,7 +891,6 @@ class LinkOrchestrator
   bool ensureRfConsent([VoidCallback? then]) =>
       _onEnsureConsent?.call({ConsentScope.rf}, then: then) ?? true;
 
-  // ── DeviceLinksRepository ──
 
   @override
   bool get aprsIsOn => enabledSources.contains(srcAprsIs);
@@ -915,7 +910,6 @@ class LinkOrchestrator
   @override
   bool get audioDeviceOn => audioOn && audio.config.source == AudioSource.device;
 
-  // ── LinkSourceRepository / AudioDeviceRepository / Ic705DeviceRepository ──
 
   @override
   bool get usingTnc => dataSource == srcTnc;
@@ -1483,7 +1477,6 @@ class LinkOrchestrator
   bool sendSsidCommand(String call, SsidCmd cmd) =>
       _onSendSsidCommand?.call(call, cmd) ?? false;
 
-  // ── AprsIsRepository ──
 
   @override
   void setConnStatus(ConnPhase phase, {String arg = '', int seconds = 0}) {
@@ -1624,7 +1617,6 @@ class LinkOrchestrator
     notifyChanged();
   }
 
-  // ── AcnRepository ──
 
   @override
   bool get acnOn => enabledSources.contains(srcAcn);
@@ -1717,7 +1709,6 @@ class LinkOrchestrator
     _notify();
   }
 
-  // ── TransportService & PacketTxRepository ──
 
   @override
   int get tncMaxMsgLen => _tncMaxMsgLen;
@@ -2074,7 +2065,6 @@ class LinkOrchestrator
     }
   }
 
-  // ── Connect / Reconnect / ToggleConnect ──
 
   @override
   Future<void> reconnect() async {
@@ -2683,7 +2673,6 @@ class LinkOrchestrator
     schedule(0);
   }
 
-  // ── Internal TX & Install Mark helpers ──
 
   bool _sendAprs(String raw) {
     final ok = aprs.send(raw);
@@ -2766,7 +2755,6 @@ class LinkOrchestrator
   static String _baseCall(String call) =>
       call.toUpperCase().replaceAll(_baseSuffixRe, '');
 
-  // ── PersistableSection ──
 
   @override
   Set<String> get prefKeys => const {

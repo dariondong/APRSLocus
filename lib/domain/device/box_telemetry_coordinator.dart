@@ -10,7 +10,6 @@ import '../../model/log_entry.dart';
 import '../repositories/box_device_repository.dart';
 import 'device_sources.dart';
 
-/// 盒子链路状态监听与遥测/位置定时推送协调器。
 class BoxTelemetryCoordinator
     with ChangeNotifier
     implements BoxDeviceRepository {

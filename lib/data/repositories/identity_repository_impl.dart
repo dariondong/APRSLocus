@@ -6,7 +6,6 @@ import '../contracts/persistable_section.dart';
 import '../sources/pref_write_cache.dart';
 import '../sources/preferences_dao.dart';
 
-/// 本机呼号身份与状态文本仓库实现，接管呼号/SSID/图标/注释/状态文本持久化。
 class IdentityRepositoryImpl
     with ChangeNotifier
     implements IdentityRepository, PersistableSection {

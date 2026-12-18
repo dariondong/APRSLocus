@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-/// 通用节流通知混入：封装高频状态变更的 100ms 合并通知与收包通知节流。
 mixin CoalescedNotifier on ChangeNotifier {
   DateTime? _coalescedNotifyAt;
   Timer? _coalesceTimer;

@@ -1,4 +1,3 @@
-/// Inbound APRS line decoded from an IS or RF link.
 class InboundAprsLine {
   const InboundAprsLine({
     required this.line,
@@ -13,7 +12,6 @@ class InboundAprsLine {
   final bool fromAcn;
 }
 
-/// Inbound raw AX.25 frame received from an RF link.
 class InboundAx25Frame {
   const InboundAx25Frame({
     required this.frame,
@@ -24,7 +22,6 @@ class InboundAx25Frame {
   final String source;
 }
 
-/// Notification that a link closed unexpectedly.
 class LinkClosedEvent {
   const LinkClosedEvent({required this.source});
 

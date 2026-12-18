@@ -16,7 +16,6 @@ import '../services/notification_sink.dart';
 import 'notification_snapshot.dart';
 import 'notification_text_builder.dart';
 
-/// 前台通知、Live Updates / LiveActivity 与桌面小组件同步协调器。
 class ForegroundNotificationCoordinator
     with ChangeNotifier
     implements WidgetSyncRepository, PersistableSection, TimerService {

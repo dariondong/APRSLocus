@@ -31,7 +31,6 @@ import '../station/station_coordinator.dart';
 import 'beacon_phase.dart';
 import 'smart_beacon_tier.dart';
 
-/// 信标、SmartBeaconing、PHG、OnAir 通联广播、里程统计与位置拾取协调器。
 class BeaconCoordinator
     with ChangeNotifier
     implements

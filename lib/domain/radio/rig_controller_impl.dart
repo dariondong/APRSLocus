@@ -13,7 +13,6 @@ import '../../model/log_entry.dart';
 import '../repositories/rig_repository.dart';
 import 'tx_ptt_hook.dart';
 
-/// 电台 CAT 控制与本机 rigctld 守护进程协调器。
 class RigControllerImpl
     with ChangeNotifier
     implements RigRepository, TxPttHook, PersistableSection {

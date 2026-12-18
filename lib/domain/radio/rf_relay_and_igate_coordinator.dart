@@ -39,7 +39,6 @@ import 'kiss_codec.dart';
 import 'link_events.dart';
 import 'rf_relay_controller.dart';
 
-/// RF 中继（Digipeater）、双向 IGate、以及 K10 Pro APRS 工作模式/发射/航点网关协调器。
 class RfRelayAndIgateCoordinator
     with ChangeNotifier
     implements
@@ -322,7 +321,6 @@ class RfRelayAndIgateCoordinator
 
   bool _disposed = false;
 
-  // ── RF Relay state ────────────────────────────────────────────────────────
   @override
   bool rfDigipeater = false;
   @override
@@ -362,7 +360,6 @@ class RfRelayAndIgateCoordinator
   String? _rfAckId;
   DateTime? _rfAckAt;
 
-  // ── IGate state ───────────────────────────────────────────────────────────
   @override
   bool igateEnabled = false;
   @override
@@ -391,7 +388,6 @@ class RfRelayAndIgateCoordinator
   int _igateRejectLog = 0;
   final GateDedupe _igateDedupe = GateDedupe();
 
-  // ── K10 state ─────────────────────────────────────────────────────────────
   @override
   bool k10AutoFollow = false;
   @override
@@ -416,7 +412,6 @@ class RfRelayAndIgateCoordinator
   TimerHandle? _tickTimer;
   bool _timersActive = false;
 
-  // ── Host helpers ──────────────────────────────────────────────────────────
   AppLocalizations get _loc => _l10n?.call() ?? AppLocalizationsZh();
   String get _call => _myFullCall?.call() ?? '';
   bool get _blacklistBlocked => _isBlacklistBlocked?.call() ?? false;
@@ -462,7 +457,6 @@ class RfRelayAndIgateCoordinator
         _ => 'APRS-IS（网络）',
       };
 
-  // ── PersistableSection ────────────────────────────────────────────────────
   @override
   Set<String> get prefKeys => const {
         'igateEnabled',
@@ -513,7 +507,6 @@ class RfRelayAndIgateCoordinator
     _notify();
   }
 
-  // ── RfRelayRepository ─────────────────────────────────────────────────────
   @override
   String get rfRelaySource =>
       _rfRelaySource ??
@@ -650,7 +643,6 @@ class RfRelayAndIgateCoordinator
       _consent(ConsentScope.igate) &&
       (rfRelaySource != DeviceSources.k10 || _k10ForwardArmed);
 
-  // ── IgateRepository ───────────────────────────────────────────────────────
   bool get igateReady => _tncOn || _audioOn || k10On || _pkwdwplOn;
 
   bool get igateRfUp =>
@@ -789,7 +781,6 @@ class RfRelayAndIgateCoordinator
     }
   }
 
-  // ── Heard & StationGatePort ───────────────────────────────────────────────
   void recordHeard(String line, String call, String? source) {
     _heard.heard(call);
     final internetGate =
@@ -1069,7 +1060,6 @@ class RfRelayAndIgateCoordinator
     return info;
   }
 
-  // ── Digipeater & RF Relay ─────────────────────────────────────────────────
   void digiFrame(List<int> frame, String source) {
     if (!rfDigipeater || source != rfRelaySource) return;
     if (!_rfSourceReady(source) ||
@@ -1415,7 +1405,6 @@ class RfRelayAndIgateCoordinator
     );
   }
 
-  // ── Pkwdwpl Waypoint Gating ───────────────────────────────────────────────
   void handlePkwdwplFix(PkwdwplFix fix) {
     if (_disposed) return;
     _onPushPacket?.call(
@@ -1455,7 +1444,6 @@ class RfRelayAndIgateCoordinator
     _notify();
   }
 
-  // ── K10TxRepository / K10UsageRepository / K10DeviceRepository / K10AprsSettingsRepository ──
   @override
   K10WorkMode get k10WorkMode => _k10WorkMode;
 
@@ -1984,7 +1972,6 @@ class RfRelayAndIgateCoordinator
     }());
   }
 
-  // ── K10 Link Wiring, Connect, Reconnect, TX ───────────────────────────────
   void wireK10() {
     k10.onRawAprsFrame = (frame) => digiFrame(frame, DeviceSources.k10);
     k10.onSessionEnded = () => rfSessionEnded(DeviceSources.k10);

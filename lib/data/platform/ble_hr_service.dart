@@ -222,7 +222,6 @@ class BleHrService with ChangeNotifier {
     _changed();
   }
 
-  // 单例服务可被重置后再次 ensureInit，不能永久销毁 ChangeNotifier。
   @override
   // ignore: must_call_super
   Future<void> dispose() {

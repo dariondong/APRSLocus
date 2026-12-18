@@ -42,8 +42,6 @@ typedef SendMessageFn = String? Function(
   String? fromCall,
 });
 
-/// 健康与安全协调器：接管 BLE 心率、Garmin LiveTrack、分享入口、计步/运动榜、
-/// 心率/跌倒碰撞告警与低电量检测。
 class HealthAndSafetyCoordinator
     with ChangeNotifier
     implements
@@ -204,7 +202,6 @@ class HealthAndSafetyCoordinator
   bool _started = false;
   bool _disposed = false;
 
-  // ── BLE 心率 & Garmin LiveTrack ──
   @override
   String bleHrId = '';
 
@@ -241,7 +238,6 @@ class HealthAndSafetyCoordinator
   String? _shareNotice;
   bool _shareNoticeNoLink = false;
 
-  // ── 计步 & 运动榜 ──
   bool _beaconIncludeStepsFallback = false;
 
   @override
@@ -263,7 +259,6 @@ class HealthAndSafetyCoordinator
 
   bool _stepsPermission = false;
 
-  // ── 碰撞/跌倒检测 ──
   @override
   bool crashDetectEnabled = true;
 
@@ -288,7 +283,6 @@ class HealthAndSafetyCoordinator
   int _crashSeqSeen = 0;
   bool _crashSeqInited = false;
 
-  // ── 心率告警 ──
   @override
   bool hrAlarmEnabled = true;
 
@@ -309,7 +303,6 @@ class HealthAndSafetyCoordinator
 
   DateTime _lastHrAlarm = DateTime.fromMillisecondsSinceEpoch(0);
 
-  // ── 电量检测 ──
   int _battery = -1;
   bool? _charging;
   int _lowBatteryWarned = -1;
@@ -320,7 +313,6 @@ class HealthAndSafetyCoordinator
   DateTime? get batteryAt => _batteryAt;
   bool? get charging => _charging;
 
-  // ── 生命周期 ──
   void start() {
     if (_started || _disposed) return;
     _started = true;
@@ -365,7 +357,6 @@ class HealthAndSafetyCoordinator
     }
   }
 
-  // ── Host 代理读取 ──
   @override
   List<Station> get stations => _stations?.call() ?? const [];
 
@@ -387,7 +378,6 @@ class HealthAndSafetyCoordinator
   bool get _locRunning =>
       _isLocRunning?.call() ?? _location?.loc.running ?? false;
 
-  // ── BLE 心率 ──
   @override
   void setBleHrDevice(String id, String name) {
     bleHrId = id;
@@ -437,7 +427,6 @@ class HealthAndSafetyCoordinator
     }
   }
 
-  // ── Garmin & 分享入口 ──
   @override
   ({String? url, bool noLink})? consumeShareNotice() {
     if (_shareNotice == null && !_shareNoticeNoLink) return null;
@@ -536,7 +525,6 @@ class HealthAndSafetyCoordinator
     return ok;
   }
 
-  // ── 计步 & 运动榜 ──
   @override
   StepsStatus get stepsStatus {
     if (!hasStepSensor) return StepsStatus.unsupported;
@@ -635,7 +623,6 @@ class HealthAndSafetyCoordinator
   static bool _heardToday(DateTime t, DateTime now) =>
       t.year == now.year && t.month == now.month && t.day == now.day;
 
-  // ── 碰撞/跌倒检测 ──
   void _syncCrashTimer() {
     if (_started && !_disposed && crashDetectEnabled) {
       _crashTimer ??= Timer.periodic(
@@ -710,7 +697,6 @@ class HealthAndSafetyCoordinator
     _emitChanged(persist: false);
   }
 
-  // ── 心率告警 & 紧急联络 ──
   @override
   void setEmergencyTel(String v) {
     emergencyTel = v.trim().isEmpty ? '120' : v.trim();
@@ -797,7 +783,6 @@ class HealthAndSafetyCoordinator
           {String? sentAs, String? fromCall}) =>
       _sendMessage?.call(to, text, sentAs: sentAs, fromCall: fromCall);
 
-  // ── 低电量检测 ──
   void setLowBatteryAsk(bool v) {
     if (lowBatteryAsk == v) return;
     lowBatteryAsk = v;
@@ -858,7 +843,6 @@ class HealthAndSafetyCoordinator
     }
   }
 
-  // ── PersistableSection ──
   @override
   Set<String> get prefKeys => const {
         'hrAlarmEnabled',

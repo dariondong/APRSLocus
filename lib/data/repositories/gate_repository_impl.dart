@@ -18,7 +18,6 @@ import '../sources/min_version_store.dart';
 import '../sources/pref_write_cache.dart';
 import '../sources/preferences_dao.dart';
 
-/// 合规门禁（OOBE / 数据告知 / 单独同意 / 黑名单 / 最低版本 / 智能体白名单）仓库实现。
 class GateRepositoryImpl
     with ChangeNotifier
     implements GateRepository, OobeRepository, PersistableSection {

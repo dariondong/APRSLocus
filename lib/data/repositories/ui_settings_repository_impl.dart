@@ -35,7 +35,6 @@ abstract interface class UiSettingsLegacyPort {
   void markGuideSeen(String id);
 }
 
-/// 外观、特性开关、系统 UI 与 PerfGuard 帧率守护仓库实现。
 class UiSettingsRepositoryImpl
     with ChangeNotifier
     implements

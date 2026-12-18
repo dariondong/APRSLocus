@@ -7,7 +7,6 @@ import '../../model/track_point.dart';
 import '../health/steps_status.dart';
 import '../radio/aprs/aprs_base.dart';
 
-/// [agent_tools.dart] 对应用状态的最小能力契约，避免 domain 层直接依赖 `AppState`。
 abstract interface class AgentToolContext {
   bool get agentQuiet;
   set agentQuiet(bool v);
