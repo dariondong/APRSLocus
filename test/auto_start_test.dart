@@ -23,7 +23,7 @@ void main() {
 
       expect(st.beaconCoordinator.beaconArmed, isFalse, reason: '默认档不能放行上报');
       expect(st.beaconCoordinator.beaconsSent, before, reason: '默认档不能发位置');
-      expect(st.connectNoServerSeq, 0, reason: '默认档连服务器都不该碰');
+      expect(st.linkOrchestrator.connectNoServerSeq, 0, reason: '默认档连服务器都不该碰');
 
       st.dispose();
     });
@@ -46,7 +46,7 @@ void main() {
 
       await st.autoStartOnLaunch();
 
-      expect(st.connectNoServerSeq, 1, reason: '这一档要真的去连接服务器');
+      expect(st.linkOrchestrator.connectNoServerSeq, 1, reason: '这一档要真的去连接服务器');
       expect(st.beaconCoordinator.beaconArmed, isFalse, reason: '自动连接不等于自动上报');
       expect(st.beaconCoordinator.beaconsSent, before, reason: '这一档不能发位置');
       expect(st.linkOrchestrator.connecting, isFalse);

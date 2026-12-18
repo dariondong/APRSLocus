@@ -405,17 +405,17 @@ void main() {
     test('设备占用检测：同一设备被两条链路绑定 → 识别为冲突', () async {
       final st = await fresh();
       const dev = TncDevice(id: 'AA:BB:CC:DD:EE:FF', name: 'Shared');
-      st.tnc.bind(dev);
-      st.pkwdwpl.bind(dev);
-      expect(st.tncPkwdwplConflict, isTrue);
+      st.linkOrchestrator.tnc.bind(dev);
+      st.linkOrchestrator.pkwdwpl.bind(dev);
+      expect(st.linkOrchestrator.tncPkwdwplConflict, isTrue);
       expect(st.deviceBoundBy(dev.id), AppContainer.srcTnc);
     });
 
     test('设备占用检测：不同设备不算冲突', () async {
       final st = await fresh();
-      st.tnc.bind(const TncDevice(id: 'AAA'));
-      st.pkwdwpl.bind(const TncDevice(id: 'BBB'));
-      expect(st.tncPkwdwplConflict, isFalse);
+      st.linkOrchestrator.tnc.bind(const TncDevice(id: 'AAA'));
+      st.linkOrchestrator.pkwdwpl.bind(const TncDevice(id: 'BBB'));
+      expect(st.linkOrchestrator.tncPkwdwplConflict, isFalse);
       expect(st.deviceBoundBy('AAA'), AppContainer.srcTnc);
       expect(st.deviceBoundBy('BBB'), AppContainer.srcPkwdwpl);
       expect(st.deviceBoundBy('CCC'), isNull);
@@ -427,12 +427,12 @@ void main() {
       st.gateRepository.debugGrantConsent();
       st.gateRepository.acceptDataNotice();
       const dev = TncDevice(id: 'AA:BB:CC:DD:EE:FF', name: 'Shared');
-      st.tnc.bind(dev);
-      st.pkwdwpl.bind(dev);
+      st.linkOrchestrator.tnc.bind(dev);
+      st.linkOrchestrator.pkwdwpl.bind(dev);
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
       await st.toggleSource(AppContainer.srcAprsIs, false);
       await st.toggleConnect();
-      expect(st.pkwdwpl.lastError, 'device-in-use');
+      expect(st.linkOrchestrator.pkwdwpl.lastError, 'device-in-use');
       expect(st.linkOrchestrator.isUp(AppContainer.srcPkwdwpl), isFalse);
     });
 
@@ -458,8 +458,8 @@ void main() {
     test('冲突链路被重连逻辑跳过（否则会无限重连）', () async {
       final st = await fresh();
       const dev = TncDevice(id: 'AA:BB:CC:DD:EE:FF', name: 'Shared');
-      st.tnc.bind(dev);
-      st.pkwdwpl.bind(dev);
+      st.linkOrchestrator.tnc.bind(dev);
+      st.linkOrchestrator.pkwdwpl.bind(dev);
       await st.toggleSource(AppContainer.srcPkwdwpl, true);
       expect(st.blockedByConflict(AppContainer.srcPkwdwpl), isTrue);
       expect(st.blockedByConflict(AppContainer.srcTnc), isFalse);

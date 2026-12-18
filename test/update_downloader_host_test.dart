@@ -41,11 +41,11 @@ void main() {
     final host = AppUpdateDownloaderHost(st);
 
     host.setNotifExtra('downloading 50%');
-    expect(st.notifExtra, 'downloading 50%');
+    expect(st.notificationCoordinator.notifExtra, 'downloading 50%');
     expect(host.notifExtra, 'downloading 50%');
 
     host.setNotifExtra('');
-    expect(st.notifExtra, isEmpty);
+    expect(st.notificationCoordinator.notifExtra, isEmpty);
     expect(host.notifExtra, isEmpty);
 
     st.dispose();

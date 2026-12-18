@@ -546,12 +546,12 @@ void main() {
       final r = await run(st, 'set_connection_server',
           {'server': 'test.aprs.net', 'port': 14580});
       expect(r.text, contains('test.aprs.net'));
-      expect(st.aprs.server, 'test.aprs.net');
-      expect(st.aprs.port, 14580);
+      expect(st.linkOrchestrator.aprs.server, 'test.aprs.net');
+      expect(st.linkOrchestrator.aprs.port, 14580);
 
       final bad = await run(st, 'set_connection_server', {'port': 70000});
       expect(bad.text, contains('port'));
-      expect(st.aprs.port, 14580);
+      expect(st.linkOrchestrator.aprs.port, 14580);
     });
 
     test('set_connection_source 启停来源；不允许关掉最后一个', () async {
@@ -588,7 +588,7 @@ void main() {
 
     test('get_app_state 暴露连接信息', () async {
       final st = TestAppContainer().container;
-      st.aprs.server = 'x.example';
+      st.linkOrchestrator.aprs.server = 'x.example';
       final r = await run(st, 'get_app_state', {});
       final m = jsonDecodeSafe(r.text) as Map<String, dynamic>;
       final c = m['connections'] as Map<String, dynamic>;
@@ -601,7 +601,7 @@ void main() {
       final r = await run(st, 'set_connection_server', {'server': 'a.b'},
           allowSettings: false);
       expect(r.text, contains('Permission denied'));
-      expect(st.aprs.server, isNot('a.b'));
+      expect(st.linkOrchestrator.aprs.server, isNot('a.b'));
     });
   });
 

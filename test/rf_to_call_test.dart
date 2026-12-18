@@ -17,8 +17,8 @@ void main() {
 
   test('TNC 的 ToCall 可配置，APRS-IS 仍固定 APALOC,TCPIP*', () {
     final st = fresh()..linkOrchestrator.dataSource = AppContainer.srcTnc;
-    st.tnc.config.path = '';
-    st.tnc.config.toCall = 'APDW15';
+    st.linkOrchestrator.tnc.config.path = '';
+    st.linkOrchestrator.tnc.config.toCall = 'APDW15';
     expect(st.txPath, 'APDW15');
 
     st.linkOrchestrator.dataSource = AppContainer.srcAprsIs;
@@ -27,8 +27,8 @@ void main() {
 
   test('音频/外部硬件的 ToCall 与中继路径同时生效', () {
     final st = fresh()..linkOrchestrator.dataSource = AppContainer.srcAudio;
-    st.audio.config.path = 'WIDE1-1,WIDE2-1';
-    st.audio.config.toCall = 'APRS';
+    st.linkOrchestrator.audio.config.path = 'WIDE1-1,WIDE2-1';
+    st.linkOrchestrator.audio.config.toCall = 'APRS';
     expect(st.txPath, 'APRS,WIDE1-1,WIDE2-1');
   });
 
@@ -39,8 +39,8 @@ void main() {
     expect(RfToCall.normalize('TOOLONG'), isNull);
 
     final st = fresh()..linkOrchestrator.dataSource = AppContainer.srcTnc;
-    st.tnc.config.path = '';
-    st.tnc.config.toCall = 'bad value!';
+    st.linkOrchestrator.tnc.config.path = '';
+    st.linkOrchestrator.tnc.config.toCall = 'bad value!';
     expect(st.txPath, 'APALOC');
   });
 }

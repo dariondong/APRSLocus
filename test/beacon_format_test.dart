@@ -102,12 +102,12 @@ void main() {
 
     test('音频/WLAN 来源：txPath 跟随 audio.config.path（中继路径可改）', () {
       final st = TestAppContainer().container..linkOrchestrator.dataSource = AppContainer.srcAudio;
-      st.audio.config.path = 'WIDE1-1,WIDE2-1';
+      st.linkOrchestrator.audio.config.path = 'WIDE1-1,WIDE2-1';
       expect(st.txPath, 'APALOC,WIDE1-1,WIDE2-1');
-      st.audio.config.path = 'WIDE2-2';
+      st.linkOrchestrator.audio.config.path = 'WIDE2-2';
       expect(st.txPath, 'APALOC,WIDE2-2',
           reason: 'WLAN 直连与声卡音频同源，改 audio.config.path 必须改变发射路径');
-      st.audio.config.path = '';
+      st.linkOrchestrator.audio.config.path = '';
       expect(st.txPath, 'APALOC',
           reason: '留空 = 不指定中继（不应出现 APALOC, 或 APALOC,,）');
     });
@@ -116,8 +116,8 @@ void main() {
       final st = located(TestAppContainer().container..linkOrchestrator.dataSource = AppContainer.srcAudio);
       st.beaconCoordinator.beaconEnabled = true;
       st.linkOrchestrator.connected = true;
-      st.audio.config.rfBeacon = false;
-      st.beaconSecondsLeft;
+      st.linkOrchestrator.audio.config.rfBeacon = false;
+      st.beaconCoordinator.beaconSecondsLeft;
       expect(st.rfBeaconEnabled, isFalse);
       expect(st.beaconNeedsRfEnable, isTrue);
       expect(st.canAutoBeacon, isFalse, reason: '未开射频信标就不能自动发射');
@@ -132,7 +132,7 @@ void main() {
       st.beaconCoordinator.beaconArmed = true;
       expect(st.beaconPhase, BeaconPhase.rfDisabled);
       await st.enableRfBeacon();
-      expect(st.audio.config.rfBeacon, isTrue, reason: '一键开启要落到当前来源的配置');
+      expect(st.linkOrchestrator.audio.config.rfBeacon, isTrue, reason: '一键开启要落到当前来源的配置');
       expect(st.rfBeaconEnabled, isTrue);
       expect(st.beaconNeedsRfEnable, isFalse);
       expect(st.canAutoBeacon, isTrue);
@@ -144,8 +144,8 @@ void main() {
       st.beaconCoordinator.beaconEnabled = true;
       st.linkOrchestrator.connected = true;
       await st.enableRfBeacon();
-      expect(st.tnc.config.rfBeacon, isTrue);
-      expect(st.audio.config.rfBeacon, isFalse,
+      expect(st.linkOrchestrator.tnc.config.rfBeacon, isTrue);
+      expect(st.linkOrchestrator.audio.config.rfBeacon, isFalse,
           reason: '两种射频链路的中继/许可不同，开关不能互相影响');
       st.linkOrchestrator.dataSource = AppContainer.srcAudio;
       expect(st.beaconNeedsRfEnable, isTrue);
@@ -592,7 +592,7 @@ void main() {
 
     test('位置同发射频与互联网：两边路径不同，且互不串味', () {
       final st = base()..linkOrchestrator.dataSource = AppContainer.srcAprsIs;
-      st.audio.config.path = 'WIDE1-1';
+      st.linkOrchestrator.audio.config.path = 'WIDE1-1';
       st.linkOrchestrator.posTxExtra = [AppContainer.srcAudio];
       final raw = AprsFmt.position(
           st.myFullCall, 39.070833, 116.407333, 'b', path: st.txPath);
@@ -607,7 +607,7 @@ void main() {
 
     test('主链路是射频时，另发的互联网那一份回到 APALOC,TCPIP*', () {
       final st = base()..linkOrchestrator.dataSource = AppContainer.srcTnc;
-      st.tnc.config.path = 'WIDE2-1';
+      st.linkOrchestrator.tnc.config.path = 'WIDE2-1';
       final raw = AprsFmt.position(
           st.myFullCall, 39.070833, 116.407333, 'b', path: st.txPath);
       expect(st.lineForLink(AppContainer.srcTnc, raw),
@@ -620,7 +620,7 @@ void main() {
     test('消息走消息链路自己的路径', () {
       final st = base();
       st.linkOrchestrator.dataSourceMsg = AppContainer.srcAudio;
-      st.audio.config.path = '';
+      st.linkOrchestrator.audio.config.path = '';
       expect(st.txPath, 'APALOC,TCPIP*');
       expect(st.txPathMsg, 'APALOC', reason: '中继留空 = 只写目的呼号');
       final raw = AprsFmt.message(st.myFullCall, 'BG7LZZ-9', 'hi', '01',

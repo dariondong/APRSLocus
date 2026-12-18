@@ -33,7 +33,7 @@ void main() {
     final st = await bothUp();
     expect(st.linkOrchestrator.advChannels, isFalse);
     expect(
-      st.posTxTargets,
+      st.linkOrchestrator.posTxTargets,
       containsAll(<String>[AppContainer.srcAprsIs, AppContainer.srcAudio]),
     );
     expect(st.linkOrchestrator.posTxHas(AppContainer.srcAprsIs), isTrue);
@@ -46,7 +46,7 @@ void main() {
   test('没连上的链路不进默认列表', () async {
     final st = await bothUp();
     st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAudio, false);
-    expect(st.posTxTargets, <String>[AppContainer.srcAprsIs]);
+    expect(st.linkOrchestrator.posTxTargets, <String>[AppContainer.srcAprsIs]);
     expect(st.linkOrchestrator.posTxHas(AppContainer.srcAudio), isFalse);
   });
 
@@ -54,7 +54,7 @@ void main() {
     final st = await bothUp();
     st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
     st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAudio, false);
-    expect(st.posTxTargets, <String>[st.linkOrchestrator.dataSource]);
+    expect(st.linkOrchestrator.posTxTargets, <String>[st.linkOrchestrator.dataSource]);
   });
 
   test('简单模式下启用通道，该通道的位置发射也跟着开', () async {
@@ -63,9 +63,9 @@ void main() {
     expect(st.linkOrchestrator.posTxHas(AppContainer.srcAudio), isTrue,
         reason: '启用通道 = 这条通道也发位置');
     st.linkOrchestrator.setAdvChannels(true);
-    expect(st.posTxTargets, <String>[AppContainer.srcAprsIs, AppContainer.srcAudio]);
+    expect(st.linkOrchestrator.posTxTargets, <String>[AppContainer.srcAprsIs, AppContainer.srcAudio]);
     st.linkOrchestrator.togglePosTx(AppContainer.srcAudio);
-    expect(st.posTxTargets, <String>[AppContainer.srcAprsIs]);
+    expect(st.linkOrchestrator.posTxTargets, <String>[AppContainer.srcAprsIs]);
   });
 
   test('关掉通道时，它的位置勾选一起删掉', () async {
@@ -73,7 +73,7 @@ void main() {
     st.linkOrchestrator.setAdvChannels(true);
     await st.toggleSource(AppContainer.srcAudio, false);
     expect(st.linkOrchestrator.posTxHas(AppContainer.srcAudio), isFalse);
-    expect(st.posTxTargets, <String>[AppContainer.srcAprsIs]);
+    expect(st.linkOrchestrator.posTxTargets, <String>[AppContainer.srcAprsIs]);
   });
 
   test('开关不动消息链路', () async {

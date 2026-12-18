@@ -93,14 +93,14 @@ void main() {
 
     expect(st.linkOrchestrator.posTxHas(AppContainer.srcTnc), isTrue,
         reason: '启用通道 = 这条通道也发位置，切到高级模式不该又变成没勾');
-    expect(st.posTxTargets,
+    expect(st.linkOrchestrator.posTxTargets,
         [AppContainer.srcAprsIs, AppContainer.srcTnc],
         reason: '两条都要发');
 
     st.linkOrchestrator.togglePosTx(AppContainer.srcAprsIs);
-    expect(st.posTxTargets, [AppContainer.srcTnc]);
+    expect(st.linkOrchestrator.posTxTargets, [AppContainer.srcTnc]);
     st.linkOrchestrator.togglePosTx(AppContainer.srcTnc);
-    expect(st.posTxTargets, [AppContainer.srcTnc], reason: '不能一条都不剩');
+    expect(st.linkOrchestrator.posTxTargets, [AppContainer.srcTnc], reason: '不能一条都不剩');
   });
 
   test('同时发的那几条也落盘', () async {

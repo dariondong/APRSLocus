@@ -345,8 +345,8 @@ void main() {
     state.setRfOptions(digi: true, feedback: true);
     await state.gateRepository.revokeConsent(ConsentScope.igate);
     expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
-    expect(state.rfFeedbackEnabled, isFalse);
-    expect(state.rfForwardCalls, isEmpty);
+    expect(state.rfRelayAndIgateCoordinator.rfFeedbackEnabled, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.rfForwardCalls, isEmpty);
   });
 
   test('K10 缓存成功读回，手动断开清除授权且重连不恢复', () async {
@@ -410,8 +410,8 @@ void main() {
     expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
         'N1ABC>APRS,N0CALL-7*:>DIGI test');
     expect(state.k10.rxNativeFrames, 2);
-    expect(state.rfRelayCounts['tx-accepted'], 1);
-    expect(state.rfRelayStatus, RfStatus.txAccepted);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['tx-accepted'], 1);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayStatus, RfStatus.txAccepted);
   });
 
   test('K10 发射命令前收到新帧会让中继继续等待', () async {
@@ -437,7 +437,7 @@ void main() {
     ));
     await radio.waitForTransmission();
     expect(sinceLastReceive.elapsedMilliseconds, greaterThanOrEqualTo(2000));
-    expect(state.rfRelayCounts['tx-accepted'], 1);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['tx-accepted'], 1);
     expect(state.k10.aprsSettings.pendingTxCount, 0);
   });
 
@@ -486,7 +486,7 @@ void main() {
     await radio.waitForTransmission();
     expect(sinceLastReceive.elapsedMilliseconds, greaterThanOrEqualTo(2000));
     expect(state.k10.aprsSettings.pendingTxCount, 0);
-    expect(state.rfRelayCounts['tx-accepted'], 1);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['tx-accepted'], 1);
   });
 
   test('K10 本机短信先发 ACK，不被同一帧数字中继抢占', () async {
@@ -499,7 +499,7 @@ void main() {
     expect(Hdlc.checkFcs(wire), isTrue);
     expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
         'N0CALL-7>APALOC::N1ABC    :ack12345');
-    expect(state.rfRelayCounts['ack-accepted'], 1);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['ack-accepted'], 1);
   });
 
   test('K10 限频时暂存尚未发送的 ACK，断开即取消', () async {
@@ -526,7 +526,7 @@ void main() {
     expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
     expect(state.linkOrchestrator.dataSource, AppContainer.srcK10);
     expect(state.linkOrchestrator.dataSourceMsg, AppContainer.srcK10);
-    expect(state.posTxTargets, [AppContainer.srcK10]);
+    expect(state.linkOrchestrator.posTxTargets, [AppContainer.srcK10]);
     expect(state.beaconCoordinator.beaconEnabled, isFalse);
     expect(radio.transmitted, isEmpty);
     state.sendMessage('N1ABC', 'hello');
@@ -535,14 +535,14 @@ void main() {
     expect(Hdlc.checkFcs(frame), isTrue);
     expect(Ax25.decodeToTnc2(frame.sublist(0, frame.length - 2)),
         startsWith('N0CALL-7>APALOC::N1ABC    :hello'));
-    expect(state.k10GlobalTxReady, isTrue);
+    expect(state.rfRelayAndIgateCoordinator.k10GlobalTxReady, isTrue);
     await state.k10.disconnect();
-    expect(state.k10GlobalTxReady, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.k10GlobalTxReady, isFalse);
     expect(state.linkOrchestrator.dataSourceMsg, AppContainer.srcK10);
     expect(state.linkOrchestrator.msgLinkUp, isFalse);
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
-    expect(state.k10GlobalTxReady, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.k10GlobalTxReady, isFalse);
   });
 
   test('K10 短信向导只接管消息，显示排队、设备接受和对方回执', () async {
@@ -907,7 +907,7 @@ void main() {
     state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, isEmpty);
-    expect(state.igateLastReject, 'recipient-not-local-rf-only');
+    expect(state.rfRelayAndIgateCoordinator.igateLastReject, 'recipient-not-local-rf-only');
   });
 
   test('五位消息编号沿原始射频链路 ACK，不走网络或其他电台', () async {
@@ -947,15 +947,15 @@ void main() {
     state.debugFeedLine(
       'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :ack12345',
     );
-    expect(state.rfMessageFeedback, RfStatus.ack);
+    expect(state.rfRelayAndIgateCoordinator.rfMessageFeedback, RfStatus.ack);
     state.noteK10Tx('N0CALL-7>APALOC::N1ABC    :test{54321', kind: 'message');
     state.debugFeedLine(
       'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :rej54321',
     );
-    expect(state.rfMessageFeedback, RfStatus.rej);
+    expect(state.rfRelayAndIgateCoordinator.rfMessageFeedback, RfStatus.rej);
     state.noteK10Tx('N0CALL-7>APALOC:!test');
     state.debugFeedLine('N0CALL-7>APALOC,qAr,N1GATE:!test');
-    expect(state.rfFeedback, RfStatus.ingress);
+    expect(state.rfRelayAndIgateCoordinator.rfFeedback, RfStatus.ingress);
   });
 
   test('网关下行复用全局开关并按射频链路 heard 列表隔离', () async {
@@ -1014,7 +1014,7 @@ void main() {
     state.debugFeedLine('N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>');
     expect(radio.transmitted, hasLength(1));
     state.setRfOptions(calls: {'N2ABC-5'});
-    expect(state.rfForwardCalls, contains('N2ABC-5'));
+    expect(state.rfRelayAndIgateCoordinator.rfForwardCalls, contains('N2ABC-5'));
     expect(state.filterString, contains('t/m'));
   });
 

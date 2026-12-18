@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
@@ -30,18 +29,15 @@ import 'app_runtime.dart';
 
 import '../model/app_info.dart';
 import '../model/station.dart';
-import '../model/station_filter.dart';
 import '../model/track_point.dart';
 import '../model/aprs_message.dart';
 import '../model/chat_group.dart';
 import '../model/packet.dart';
 import '../model/log_entry.dart';
-import '../utils/geo.dart';
 import '../utils/ssid.dart' as ssid_util;
 
 
 
-import '../model/install_mark.dart';
 
 import '../utils/coord_format.dart';
 
@@ -75,28 +71,20 @@ import '../domain/radio/rig_controller_impl.dart';
 import '../domain/system/foreground_notification_coordinator.dart';
 import '../domain/system/tick_service.dart';
 import '../domain/services/clock.dart';
-import '../domain/radio/link_maintenance_timers.dart';
 import '../data/platform/desktop_metrics_monitor.dart';
 import '../domain/services/l10n_service.dart';
-import '../utils/pos_quality.dart';
 
-import '../model/ssid_remote.dart';
 
 
 
 import '../l10n/app_localizations.dart';
-import '../data/radio/aprs/aprs_link.dart';
 import '../data/network/http_send.dart';
 import '../data/radio/rig/rig_daemon.dart';
-import '../data/radio/rig/rig_link.dart';
 import '../data/radio/tnc/tnc_link.dart';
 
 import '../data/devices/audio_link.dart';
 import '../model/device/audio_config.dart';
-import '../data/devices/box_link.dart';
 import '../model/device/box_config.dart';
-import '../model/clock_mode_config.dart';
-import '../utils/gps_adaptive.dart';
 import '../data/sources/packet_dao_factory.dart';
 import '../data/sources/credential_store.dart';
 import '../data/sources/flutter_secure_key_value_store.dart';
@@ -114,69 +102,15 @@ import '../domain/system/cloud_sync_service.dart';
 import '../domain/satellite/satellite_coordinator.dart';
 import '../domain/station/station_coordinator.dart';
 import '../domain/device/device_sources.dart';
-import '../domain/repositories/adif_export_repository.dart';
-import '../domain/repositories/app_lifecycle_repository.dart';
-import '../domain/repositories/app_theme_repository.dart';
-import '../domain/repositories/device_control_repository.dart';
-import '../domain/repositories/device_links_repository.dart';
-import '../domain/repositories/device_status_repository.dart';
-import '../domain/repositories/gate_repository.dart';
-import '../domain/repositories/guide_repository.dart';
-import '../domain/repositories/health_repository.dart';
-import '../domain/repositories/identity_repository.dart';
-import '../domain/radio/link_error_text.dart';
 export '../domain/radio/link_error_text.dart' show linkErrorText;
-import '../domain/repositories/k10_repository.dart';
-import '../domain/repositories/k10_usage_repository.dart';
-import '../domain/repositories/k10_device_repository.dart';
-import '../domain/repositories/clock_mode_repository.dart';
-import '../domain/repositories/box_device_repository.dart';
-import '../domain/repositories/ic705_device_repository.dart';
-import '../domain/repositories/tnc_device_repository.dart';
-import '../domain/repositories/audio_device_repository.dart';
-import '../domain/repositories/k10_aprs_settings_repository.dart';
-import '../domain/repositories/location_picker_repository.dart';
-import '../domain/repositories/widget_sync_repository.dart';
-import '../domain/repositories/acn_repository.dart';
-import '../domain/repositories/aprs_is_repository.dart';
 import '../domain/radio/input_history.dart';
-import '../domain/radio/rf_to_call.dart';
 import '../domain/device/k10_work_mode.dart';
-import '../domain/device/k10_rf_blocker.dart';
-import '../domain/repositories/k10_tx_repository.dart';
-import '../domain/repositories/hr_alarm_repository.dart';
 import '../ui/theme/app_theme_repository_impl.dart';
-import '../domain/repositories/sport_rank_repository.dart';
-import '../domain/health/steps_status.dart';
 import '../domain/beacon/beacon_phase.dart';
 import '../domain/beacon/smart_beacon_tier.dart';
-import '../domain/repositories/beacon_repository.dart';
-import '../domain/repositories/ui_settings_repository.dart';
-import '../domain/repositories/maintenance_repository.dart';
-import '../domain/repositories/link_source_repository.dart';
-import '../domain/repositories/rig_repository.dart';
-import '../domain/repositories/rf_relay_repository.dart';
-import '../domain/repositories/igate_repository.dart';
-import '../domain/repositories/on_air_repository.dart';
-import '../domain/repositories/system_ui_repository.dart';
-import '../domain/repositories/oobe_repository.dart';
-import '../domain/repositories/packet_tx_repository.dart';
-import '../domain/repositories/ticker_repository.dart';
-import '../domain/repositories/power_save_repository.dart';
 import '../domain/radio/tnc/conn_phase.dart';
 import '../domain/settings/app_mode.dart';
-import '../domain/settings/mini_overlay_catalog.dart';
-import '../domain/repositories/feature_settings_repository.dart';
-import '../domain/repositories/link_test_repository.dart';
-import '../domain/repositories/track_group_repository.dart';
-import '../domain/repositories/log_repository.dart';
-import '../domain/repositories/notice_repository.dart';
-import '../domain/repositories/map_settings_repository.dart';
-import '../domain/repositories/position_repository.dart';
-import '../domain/repositories/location_repository.dart';
-import '../domain/position/position_source_now.dart';
 import '../data/repositories/location_repository_impl.dart';
-import '../domain/repositories/subscription_repository.dart';
 
 export '../domain/device/k10_work_mode.dart';
 export '../domain/device/k10_rf_blocker.dart';
@@ -187,54 +121,28 @@ export '../domain/beacon/beacon_phase.dart';
 export '../domain/position/position_source_now.dart';
 export '../domain/settings/app_mode.dart';
 import '../data/repositories/subscription_repository_impl.dart';
-import '../domain/services/acn_port.dart';
-import '../domain/services/coordinator_store.dart';
-import '../domain/services/group_chat_event_sink.dart';
-import '../domain/services/group_chat_strings.dart';
-import '../domain/services/messaging_event_sink.dart';
-import '../domain/services/messaging_host.dart';
-import '../domain/services/cloud_sync_host.dart';
-import '../domain/services/satellite_event_sink.dart';
-import '../domain/services/station_directory.dart';
-import '../domain/services/station_event_sink.dart';
-import '../domain/services/station_gate_port.dart';
-import '../domain/services/strategy_event_sink.dart';
-import '../domain/services/strategy_strings.dart';
-import '../domain/services/subscription_host.dart';
-import '../domain/services/tle_fetcher.dart';
-import '../domain/services/transport_service.dart';
 import '../domain/system/log_store.dart';
 import '../domain/messaging/messaging_coordinator.dart';
 import '../domain/messaging/group_chat_coordinator.dart';
 import '../domain/messaging/strategy_coordinator.dart';
 export '../domain/messaging/messaging_coordinator.dart' show MsgResend;
-import '../utils/perf_guard.dart';
 import '../data/devices/k10/k10_link.dart';
-import '../model/device/k10_config.dart';
-import '../data/devices/k10/k10_aprs_cps.dart';
 import '../model/device/k10_aprs_config.dart';
 import '../data/devices/k10/k10_aprs_tx.dart';
 
 
-import '../data/devices/pkwdwpl_link.dart';
-import '../model/device/pkwdwpl_config.dart';
-
-import '../data/devices/nmea_gps_link.dart';
-import '../model/device/nmea_gps_config.dart';
 
 
 
 
 
-import '../model/terms_version.dart';
+
 import '../data/devices/tnc_link.dart';
-import '../model/device/tnc_config.dart';
 
 
 import '../data/sources/honor_store.dart';
 
 import '../ui/theme/theme.dart';
-import '../ui/theme/theme_backdrop.dart';
 import '../domain/theme/theme_controller.dart';
 
 
@@ -246,43 +154,19 @@ import '../domain/theme/theme_controller.dart';
 
 
 import '../data/sources/achievements_store.dart';
-import '../model/adif.dart';
 import '../data/sources/agent_service.dart';
-import '../data/sources/agent_allow_store.dart';
-import '../model/parsed_position.dart';
-import '../domain/radio/aprs_position_parser.dart';
-import '../model/aprs_telemetry.dart';
 import '../model/acn.dart';
-import '../data/network/aprsnetcn_client.dart';
-import '../model/blacklist.dart';
-import '../data/sources/blacklist_store.dart';
-import '../data/platform/ble_hr_service.dart';
-import '../data/network/cloud_sync_api.dart';
 import '../model/consent.dart';
-import '../data/sources/consent_store.dart';
-import '../data/platform/link_diag.dart';
 import '../model/garmin.dart';
-import '../data/network/garmin_track_service.dart';
 import '../domain/radio/igate_controller.dart';
-import '../domain/radio/kiss_codec.dart';
-import '../data/sources/min_version_store.dart';
-import '../model/motion_sample.dart';
 import '../data/platform/motion_service.dart';
-import '../model/nmea_fix.dart';
 import '../data/sources/offline_map_store.dart';
-import '../model/onair.dart';
-import '../domain/radio/rf_relay_controller.dart';
-import '../model/satellite.dart';
 import '../utils/aprs_format.dart';
-import '../data/platform/location_service.dart';
-import '../data/platform/share_in_service.dart';
 import '../model/strategy_map.dart';
-import '../model/strong_notice.dart';
 import '../model/subscriptions.dart';
 import '../data/cache/tile_cache.dart';
 import '../data/sources/track_log_store.dart';
 import '../data/sources/translate_service.dart';
-import '../model/update_channel.dart';
 
 class AppContainer extends ChangeNotifier {
   final Clock _clock;
@@ -322,9 +206,6 @@ class AppContainer extends ChangeNotifier {
   static const int statusMaxLen = 60;
 
 
-  int get onlineWindowMin {
-    return stationCoordinator.onlineWindowMin;
-  }
 
   set onlineWindowMin(int v) {
     stationCoordinator.setOnlineWindowMin(v);
@@ -486,9 +367,6 @@ class AppContainer extends ChangeNotifier {
   static bool _heardToday(DateTime t, DateTime now) =>
       t.year == now.year && t.month == now.month && t.day == now.day;
 
-  String get notifExtra {
-    return notificationCoordinator.notifExtra;
-  }
 
 
 
@@ -708,28 +586,13 @@ class AppContainer extends ChangeNotifier {
   int get beaconMinTurnNow =>
       locationRepository.locationMode == 'network' ? 0 : (activeSmartTier?.minTurnDeg ?? 0);
 
-  double get beaconTurnDeg {
-    return beaconCoordinator.beaconTurnDeg;
-  }
 
-  int get beaconSecsSinceLast {
-    return beaconCoordinator.beaconSecsSinceLast;
-  }
 
-  double get beaconDistToGoM {
-    return beaconCoordinator.beaconDistToGoM;
-  }
 
   static const int turnGateSpeedKmh = 5;
   static const int turnGateSec = 20;
 
-  int get beaconTurnGateSecLeft {
-    return beaconCoordinator.beaconTurnGateSecLeft;
-  }
 
-  double get beaconDistMovedM {
-    return beaconCoordinator.beaconDistMovedM;
-  }
 
 
 
@@ -870,7 +733,7 @@ class AppContainer extends ChangeNotifier {
 
   String get filterString {
     var f =
-        'r/${filterLat.toStringAsFixed(2)}/${filterLng.toStringAsFixed(2)}/${mapSettings.filterRadius}';
+        'r/${mapSettings.filterLat.toStringAsFixed(2)}/${mapSettings.filterLng.toStringAsFixed(2)}/${mapSettings.filterRadius}';
     final calls = groupChatCoordinator.chatGroups
         .map((g) => g.groupCall.trim().toUpperCase())
         .where((c) => c.isNotEmpty)
@@ -951,14 +814,8 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  String get igateLastReject {
-    return rfRelayAndIgateCoordinator.igateLastReject;
-  }
 
 
-  int get igateBlocked {
-    return rfRelayAndIgateCoordinator.igateBlocked;
-  }
 
 
 
@@ -967,29 +824,11 @@ class AppContainer extends ChangeNotifier {
 
   final HeardList _heard = HeardList();
 
-  TncLink get tnc {
-    return linkOrchestrator.tnc;
-  }
 
-  K10Link get k10 {
-    return linkOrchestrator.k10;
-  }
 
-  AudioLink get audio {
-    return linkOrchestrator.audio;
-  }
 
-  PkwdwplLink get pkwdwpl {
-    return linkOrchestrator.pkwdwpl;
-  }
 
-  NmeaGpsLink get nmeaGps {
-    return linkOrchestrator.nmeaGps;
-  }
 
-  BoxLink get box {
-    return linkOrchestrator.box;
-  }
 
   bool get usingTnc => linkOrchestrator.dataSource == 'tnc';
 
@@ -1002,21 +841,21 @@ class AppContainer extends ChangeNotifier {
 
   bool get nmeaGpsOn => linkOrchestrator.enabledSources.contains(srcNmeaGps);
 
-  bool get icomLanOn => audioOn && audio.config.source == AudioSource.icomLan;
+  bool get icomLanOn => audioOn && linkOrchestrator.audio.config.source == AudioSource.icomLan;
 
-  bool get audioDeviceOn => audioOn && audio.config.source == AudioSource.device;
+  bool get audioDeviceOn => audioOn && linkOrchestrator.audio.config.source == AudioSource.device;
 
   bool get isIcomLanTx =>
-      linkOrchestrator.posTxHas(srcAudio) && audio.config.source == AudioSource.icomLan;
+      linkOrchestrator.posTxHas(srcAudio) && linkOrchestrator.audio.config.source == AudioSource.icomLan;
 
   bool get isIcomLanTxMsg =>
-      linkOrchestrator.dataSourceMsg == srcAudio && audio.config.source == AudioSource.icomLan;
+      linkOrchestrator.dataSourceMsg == srcAudio && linkOrchestrator.audio.config.source == AudioSource.icomLan;
 
   bool get isAudioDeviceTx =>
-      linkOrchestrator.posTxHas(srcAudio) && audio.config.source == AudioSource.device;
+      linkOrchestrator.posTxHas(srcAudio) && linkOrchestrator.audio.config.source == AudioSource.device;
 
   bool get isAudioDeviceTxMsg =>
-      linkOrchestrator.dataSourceMsg == srcAudio && audio.config.source == AudioSource.device;
+      linkOrchestrator.dataSourceMsg == srcAudio && linkOrchestrator.audio.config.source == AudioSource.device;
 
 
 
@@ -1057,14 +896,8 @@ class AppContainer extends ChangeNotifier {
   void debugBattery(int level, {bool? charging}) =>
       healthCoordinator.debugBattery(level, charging: charging);
 
-  int get connectNoServerSeq {
-    return linkOrchestrator.connectNoServerSeq;
-  }
 
 
-  bool get connectBlockedNoServer {
-    return linkOrchestrator.connectBlockedNoServer;
-  }
 
 
 
@@ -1089,39 +922,21 @@ class AppContainer extends ChangeNotifier {
 
 
   bool get canK10Transmit => !_disposed &&
-      k10.receivingAprs &&
+      linkOrchestrator.k10.receivingAprs &&
       gateRepository.blacklistHit == null &&
       !gateRepository.versionBlocked &&
       gateRepository.hasConsent(ConsentScope.rf);
 
-  bool get rfFeedbackEnabled {
-    return rfRelayAndIgateCoordinator.rfFeedbackEnabled;
-  }
 
 
-  Set<String> get rfForwardCalls {
-    return rfRelayAndIgateCoordinator.rfForwardCalls;
-  }
 
 
-  RfStatus get rfFeedback {
-    return rfRelayAndIgateCoordinator.rfFeedback;
-  }
 
 
-  RfStatus get rfMessageFeedback {
-    return rfRelayAndIgateCoordinator.rfMessageFeedback;
-  }
 
 
-  RfStatus get rfRelayStatus {
-    return rfRelayAndIgateCoordinator.rfRelayStatus;
-  }
 
 
-  String get rfRelaySource {
-    return rfRelayAndIgateCoordinator.rfRelaySource;
-  }
 
   String rfFeedbackText(AppLocalizations s) {
     return rfRelayAndIgateCoordinator.rfFeedbackText(s);
@@ -1135,21 +950,9 @@ class AppContainer extends ChangeNotifier {
     return rfRelayAndIgateCoordinator.rfRelayStatusText(s);
   }
 
-  String? get rfFeedbackPeer {
-    return rfRelayAndIgateCoordinator.rfFeedbackPeer;
-  }
 
-  String? get rfAckPeer {
-    return rfRelayAndIgateCoordinator.rfAckPeer;
-  }
 
-  Map<String, int> get rfRelayCounts {
-    return rfRelayAndIgateCoordinator.rfRelayCounts;
-  }
 
-  String get rfRelayLastDecision {
-    return rfRelayAndIgateCoordinator.rfRelayLastDecision;
-  }
 
 
 
@@ -1161,28 +964,13 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  List<K10RfBlocker> get k10RfBlockers {
-    return rfRelayAndIgateCoordinator.k10RfBlockers;
-  }
-
-  bool get rfRelayReady {
-    return rfRelayAndIgateCoordinator.rfRelayReady;
-  }
 
 
 
 
-  K10WorkMode get k10WorkMode {
-    return rfRelayAndIgateCoordinator.k10WorkMode;
-  }
 
-  bool get k10GlobalTxReady {
-    return rfRelayAndIgateCoordinator.k10GlobalTxReady;
-  }
 
-  bool get k10ScheduledByApp {
-    return rfRelayAndIgateCoordinator.k10ScheduledByApp;
-  }
+
 
 
   List<String> k10PresetBlockers(K10WorkMode mode) {
@@ -1204,7 +992,7 @@ class AppContainer extends ChangeNotifier {
   bool get txSourceUp => linkOrchestrator.isUp(linkOrchestrator.dataSource);
 
   bool _rxSourceUp(String source) =>
-      source == srcK10 ? k10.config.enabled && k10.receivingAprs : linkOrchestrator.isUp(source);
+      source == srcK10 ? linkOrchestrator.k10.config.enabled && linkOrchestrator.k10.receivingAprs : linkOrchestrator.isUp(source);
 
   bool get rxActive => _rxSourceUp(srcK10) || linkOrchestrator.enabledSources.any(_rxSourceUp);
 
@@ -1225,9 +1013,6 @@ class AppContainer extends ChangeNotifier {
     return linkOrchestrator.deviceBoundBy(deviceId);
   }
 
-  bool get tncPkwdwplConflict {
-    return linkOrchestrator.tncPkwdwplConflict;
-  }
 
   bool get anyLinkUp => linkOrchestrator.enabledSources.any(linkOrchestrator.isUp);
 
@@ -1238,7 +1023,7 @@ class AppContainer extends ChangeNotifier {
     return null;
   }
 
-  bool get igateReady => tncOn || audioOn || k10.config.enabled || pkwdwplOn;
+  bool get igateReady => tncOn || audioOn || linkOrchestrator.k10.config.enabled || pkwdwplOn;
 
   bool get igateRfUp =>
       (tncOn && linkOrchestrator.isUp(srcTnc)) ||
@@ -1265,8 +1050,8 @@ class AppContainer extends ChangeNotifier {
   }
 
   String rfPathOf(String src) => src == srcK10
-      ? k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.path) ?? ''
-      : (src == srcAudio ? audio.config.path : tnc.config.path);
+      ? linkOrchestrator.k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.path) ?? ''
+      : (src == srcAudio ? linkOrchestrator.audio.config.path : linkOrchestrator.tnc.config.path);
 
   bool get usingK10 => linkOrchestrator.dataSource == srcK10;
   bool get usingRf => usingTnc || usingAudio || usingK10;
@@ -1386,9 +1171,6 @@ class AppContainer extends ChangeNotifier {
 
   @visibleForTesting
 
-  List<String> get posTxTargets {
-    return linkOrchestrator.posTxTargets;
-  }
 
   bool blockedByConflict(String src) {
     return linkOrchestrator.blockedByConflict(src);
@@ -1455,9 +1237,6 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  String get themeColor {
-    return uiSettingsRepository.themeColor;
-  }
 
 
   void setDarkMode(bool v) {
@@ -1665,46 +1444,22 @@ class AppContainer extends ChangeNotifier {
 
   late final AdifExportRepositoryImpl adifExportRepository;
 
-  double get filterLat {
-    return mapSettings.filterLat;
-  }
 
 
-  double get filterLng {
-    return mapSettings.filterLng;
-  }
 
 
-  int get filterRadius {
-    return mapSettings.filterRadius;
-  }
 
 
-  int get heatLevel {
-    return uiSettingsRepository.heatLevel;
-  }
 
 
-  bool get mapLabelsAlways {
-    return uiSettingsRepository.mapLabelsAlways;
-  }
 
 
-  int get mapRecentHours {
-    return uiSettingsRepository.mapRecentHours;
-  }
 
 
-  int get mapFollowMode {
-    return uiSettingsRepository.mapFollowMode;
-  }
 
 
   String get myBaseCall => _baseCall(identityRepository.myCall);
 
-  bool get filterFollow {
-    return mapSettings.filterFollow;
-  }
 
 
   DateTime? _lastBoxFeed;
@@ -1715,9 +1470,6 @@ class AppContainer extends ChangeNotifier {
   final Set<String> _demoCalls = {};
 
 
-  bool get sensorAssist {
-    return uiSettingsRepository.sensorAssist;
-  }
 
 
 
@@ -1746,31 +1498,31 @@ class AppContainer extends ChangeNotifier {
     _cancelTimers();
     linkOrchestrator.plannedLinkChange(disconnecting: true);
     try {
-      aprs.disconnect();
+      linkOrchestrator.aprs.disconnect();
     } catch (_) {}
     try {
-      acnLink.disconnect();
+      linkOrchestrator.acnLink.disconnect();
     } catch (_) {}
     try {
-      await tnc.disconnect(manual: false);
+      await linkOrchestrator.tnc.disconnect(manual: false);
     } catch (_) {}
     try {
-      await audio.disconnect(manual: false);
+      await linkOrchestrator.audio.disconnect(manual: false);
     } catch (_) {}
     try {
-      await pkwdwpl.disconnect(manual: false);
+      await linkOrchestrator.pkwdwpl.disconnect(manual: false);
     } catch (_) {}
     try {
-      await k10.disconnect(manual: false);
+      await linkOrchestrator.k10.disconnect(manual: false);
     } catch (_) {}
     try {
-      await k10.resetHistory();
+      await linkOrchestrator.k10.resetHistory();
     } catch (_) {}
     try {
-      await nmeaGps.disconnect(manual: false);
+      await linkOrchestrator.nmeaGps.disconnect(manual: false);
     } catch (_) {}
     try {
-      await box.disconnect(manual: false);
+      await linkOrchestrator.box.disconnect(manual: false);
     } catch (_) {}
     try {
       locationRepository.loc.stop();
@@ -1845,17 +1597,17 @@ class AppContainer extends ChangeNotifier {
     uiSettingsRepository.mapRecentHours = 6;
     uiSettingsRepository.mapFollowMode = 0;
     stationCoordinator.reset();
-    onlineWindowMin = 5;
+    stationCoordinator.setOnlineWindowMin(5);
     mapSettings.filterFollow = true;
     guideRepository.reset();
     linkOrchestrator.packetSearchHistory.clear();
     linkOrchestrator.serverHistory.clear();
     uiSettingsRepository.sensorAssist = true;
-    aprs.server = '';
-    aprs.port = 14580;
-    aprs.passcode = '-1';
-    aprs.account = '';
-    aprs.password = '';
+    linkOrchestrator.aprs.server = '';
+    linkOrchestrator.aprs.port = 14580;
+    linkOrchestrator.aprs.passcode = '-1';
+    linkOrchestrator.aprs.account = '';
+    linkOrchestrator.aprs.password = '';
     linkOrchestrator.acnServer = '';
     linkOrchestrator.acnPort = kAcnServerPort;
     linkOrchestrator.acnHttpPort = kAcnHttpPort;
@@ -2032,21 +1784,9 @@ class AppContainer extends ChangeNotifier {
   final List<TrackPt> beaconMarks = [];
   static const int maxBeaconMarks = 200;
 
-  AprsConnector get aprs {
-    return linkOrchestrator.aprs;
-  }
 
-  AprsConnector get acnLink {
-    return linkOrchestrator.acnLink;
-  }
 
-  AcnClient get acn {
-    return linkOrchestrator.acn;
-  }
 
-  AcnInfo? get acnInfo {
-    return linkOrchestrator.acnInfo;
-  }
 
 
   Future<void> fetchAcnInfo() async {
@@ -2060,17 +1800,11 @@ class AppContainer extends ChangeNotifier {
 
   bool get acnConnected => linkOrchestrator.isUp(srcAcn);
 
-  int get acnRx {
-    return linkOrchestrator.acnRx;
-  }
 
 
 
 
 
-  String? get acnLogin {
-    return linkOrchestrator.acnLogin;
-  }
 
 
 
@@ -2243,7 +1977,7 @@ class AppContainer extends ChangeNotifier {
       onUpdateNotification: _updateNotification,
       onOobeCompleted: () => unawaited(locationRepository.requestLocationAfterOobe()),
       onConsentRevoked: (s) {
-        if (s == ConsentScope.rf) k10.stopAutoBeacon();
+        if (s == ConsentScope.rf) linkOrchestrator.k10.stopAutoBeacon();
         if (s == ConsentScope.rf || s == ConsentScope.igate) {
           rfRelayAndIgateCoordinator.clearRfSession();
           rfRelayAndIgateCoordinator.igateEnabled = false;
@@ -2527,15 +2261,15 @@ class AppContainer extends ChangeNotifier {
       usingTnc: () => this.usingTnc,
       usingAudio: () => this.usingAudio,
       k10GlobalTxReady: () => rfRelayAndIgateCoordinator.k10GlobalTxReady,
-      tncRfBeacon: () => tnc.config.rfBeacon,
-      audioRfBeacon: () => audio.config.rfBeacon,
+      tncRfBeacon: () => linkOrchestrator.tnc.config.rfBeacon,
+      audioRfBeacon: () => linkOrchestrator.audio.config.rfBeacon,
       enableTncRfBeacon: () async {
-        tnc.config.rfBeacon = true;
-        await tnc.persistConfig();
+        linkOrchestrator.tnc.config.rfBeacon = true;
+        await linkOrchestrator.tnc.persistConfig();
       },
       enableAudioRfBeacon: () async {
-        audio.config.rfBeacon = true;
-        await audio.save();
+        linkOrchestrator.audio.config.rfBeacon = true;
+        await linkOrchestrator.audio.save();
       },
       dataSource: () => linkOrchestrator.dataSource,
       sourceName: (s) => linkOrchestrator.sourceName(s),
@@ -2618,10 +2352,10 @@ class AppContainer extends ChangeNotifier {
       aprsIsOn: () => this.aprsIsOn,
       pkwdwplOn: () => this.pkwdwplOn,
       icomLanOn: () => this.icomLanOn,
-      audio: () => audio,
-      tncRxFrames: () => tnc.rxFrames,
-      tncTxFrames: () => tnc.txFrames,
-      pkwdwplRxFrames: () => pkwdwpl.rxFrames,
+      audio: () => linkOrchestrator.audio,
+      tncRxFrames: () => linkOrchestrator.tnc.rxFrames,
+      tncTxFrames: () => linkOrchestrator.tnc.txFrames,
+      pkwdwplRxFrames: () => linkOrchestrator.pkwdwpl.rxFrames,
       myFullCall: () => this.myFullCall,
       online: () => stationCoordinator.online,
       packetsRx: () => stationCoordinator.packetsRx,
@@ -2642,7 +2376,7 @@ class AppContainer extends ChangeNotifier {
       myFullCall: () => myFullCall,
       needMotion: () => _needMotion,
       shouldPollBattery: () =>
-          beaconCoordinator.beaconIncludeBattery || box.config.enabled || notificationCoordinator.notifLiveText == 'batt',
+          beaconCoordinator.beaconIncludeBattery || linkOrchestrator.box.config.enabled || notificationCoordinator.notifLiveText == 'batt',
       isPowerSave: () => powerSaveRepository.powerSave,
       sendMessage: sendMessage,
       l10n: () => l10n,
@@ -3074,20 +2808,20 @@ class AppContainer extends ChangeNotifier {
     _detachCallbacks();
     messagingCoordinator.clearMsgResendState();
     messagingCoordinator.clearPendingTx();
-    k10.stopAutoBeacon();
+    linkOrchestrator.k10.stopAutoBeacon();
     final persistFuture = preferencesCoordinator.persistNow();
     final stationsFuture = stationCoordinator.stationsDirty
         ? stationCoordinator.saveStationsNow()
         : null;
     locationRepository.loc.stop();
-    aprs.disconnect();
-    acnLink.disconnect();
-    unawaited(k10.disconnect(manual: false));
-    unawaited(pkwdwpl.disconnect(manual: false));
-    unawaited(nmeaGps.disconnect(manual: false));
-    unawaited(box.disconnect(manual: false));
-    unawaited(tnc.disconnect(manual: false));
-    unawaited(audio.disconnect(manual: false));
+    linkOrchestrator.aprs.disconnect();
+    linkOrchestrator.acnLink.disconnect();
+    unawaited(linkOrchestrator.k10.disconnect(manual: false));
+    unawaited(linkOrchestrator.pkwdwpl.disconnect(manual: false));
+    unawaited(linkOrchestrator.nmeaGps.disconnect(manual: false));
+    unawaited(linkOrchestrator.box.disconnect(manual: false));
+    unawaited(linkOrchestrator.tnc.disconnect(manual: false));
+    unawaited(linkOrchestrator.audio.disconnect(manual: false));
     unawaited(rigController.rigDaemon.stop());
     rigController.rigLink.disconnect();
     await _disposeConnections();
@@ -3113,7 +2847,7 @@ class AppContainer extends ChangeNotifier {
     });
     final runtime = _runtime ??= AppRuntime(
       services: [
-        nmeaGps,
+        linkOrchestrator.nmeaGps,
         linkOrchestrator,
         rfRelayAndIgateCoordinator,
         messagingCoordinator,
@@ -3162,12 +2896,12 @@ class AppContainer extends ChangeNotifier {
   }
 
   Future<void> _disposeConnections() async {
-    tnc.dispose();
-    box.dispose();
-    pkwdwpl.dispose();
-    k10.dispose();
-    nmeaGps.dispose();
-    await audio.dispose();
+    linkOrchestrator.tnc.dispose();
+    linkOrchestrator.box.dispose();
+    linkOrchestrator.pkwdwpl.dispose();
+    linkOrchestrator.k10.dispose();
+    linkOrchestrator.nmeaGps.dispose();
+    await linkOrchestrator.audio.dispose();
   }
 
   Future<void> _disposeSharedServices() async {
@@ -3210,14 +2944,14 @@ class AppContainer extends ChangeNotifier {
       messagingCoordinator.clearPendingTx();
       locationRepository.loc.stop();
       unawaited(TrackLogStore.instance.flush());
-      aprs.disconnect();
-      acnLink.disconnect();
-      unawaited(k10.disconnect(manual: false));
-      unawaited(pkwdwpl.disconnect(manual: false));
-      unawaited(nmeaGps.disconnect(manual: false));
-      unawaited(box.disconnect(manual: false));
-      unawaited(tnc.disconnect(manual: false));
-      unawaited(audio.disconnect(manual: false));
+      linkOrchestrator.aprs.disconnect();
+      linkOrchestrator.acnLink.disconnect();
+      unawaited(linkOrchestrator.k10.disconnect(manual: false));
+      unawaited(linkOrchestrator.pkwdwpl.disconnect(manual: false));
+      unawaited(linkOrchestrator.nmeaGps.disconnect(manual: false));
+      unawaited(linkOrchestrator.box.disconnect(manual: false));
+      unawaited(linkOrchestrator.tnc.disconnect(manual: false));
+      unawaited(linkOrchestrator.audio.disconnect(manual: false));
       unawaited(rigController.rigDaemon.stop());
       rigController.rigLink.disconnect();
       unawaited(_disposeConnections());
@@ -3277,19 +3011,19 @@ class AppContainer extends ChangeNotifier {
 
 
 
-  bool get rfBeaconEnabled => usingK10 ? k10GlobalTxReady :
-      (!usingRf || (usingTnc ? tnc.config.rfBeacon : audio.config.rfBeacon));
+  bool get rfBeaconEnabled => usingK10 ? rfRelayAndIgateCoordinator.k10GlobalTxReady :
+      (!usingRf || (usingTnc ? linkOrchestrator.tnc.config.rfBeacon : linkOrchestrator.audio.config.rfBeacon));
 
   bool get beaconNeedsRfEnable => beaconCoordinator.beaconEnabled && usingRf && !rfBeaconEnabled;
 
   Future<void> enableRfBeacon() async {
     if (!ensureRfConsent(() => unawaited(enableRfBeacon()))) return;
     if (usingTnc) {
-      tnc.config.rfBeacon = true;
-      await tnc.persistConfig();
+      linkOrchestrator.tnc.config.rfBeacon = true;
+      await linkOrchestrator.tnc.persistConfig();
     } else if (usingAudio) {
-      audio.config.rfBeacon = true;
-      await audio.save();
+      linkOrchestrator.audio.config.rfBeacon = true;
+      await linkOrchestrator.audio.save();
     }
     _log(LogLevel.info, '信标', '已打开射频信标（${_sourceName(linkOrchestrator.dataSource)}）');
     _notify();
@@ -3378,7 +3112,7 @@ class AppContainer extends ChangeNotifier {
   }
 
   bool get _autoAckEnabled => linkOrchestrator.dataSourceMsg == srcK10 ? false :
-      !usingRfMsg || (linkOrchestrator.dataSourceMsg == srcTnc ? tnc.config.autoAck : audio.config.autoAck);
+      !usingRfMsg || (linkOrchestrator.dataSourceMsg == srcTnc ? linkOrchestrator.tnc.config.autoAck : linkOrchestrator.audio.config.autoAck);
 
 
   static const int tncMaxMsgLen = 67;
@@ -3386,7 +3120,7 @@ class AppContainer extends ChangeNotifier {
   int get msgLenLimit => usingRfMsg ? tncMaxMsgLen : 0;
 
   int get k10MessageByteLimit {
-    final snapshot = k10.aprsSettings.lastSnapshot;
+    final snapshot = linkOrchestrator.k10.aprsSettings.lastSnapshot;
     if (snapshot == null) return tncMaxMsgLen;
     try {
       final overhead = K10AprsTx.raw(snapshot.config, ':N0CALL   :{00000').bytes.length;
@@ -3399,7 +3133,7 @@ class AppContainer extends ChangeNotifier {
   }
 
   int get rfMaxFrame => usingK10 ? K10AprsTx.maxFrameLength :
-      (usingTnc ? tnc.config.maxFrame : audio.config.maxFrame);
+      (usingTnc ? linkOrchestrator.tnc.config.maxFrame : linkOrchestrator.audio.config.maxFrame);
 
 
   bool get rfActive => usingRf && linkOrchestrator.connected;
@@ -3855,9 +3589,6 @@ class AppContainer extends ChangeNotifier {
 
   AppLocalizations get l10n => l10nService.of(uiSettingsRepository.locale);
 
-  int get beaconSecondsLeft {
-    return beaconCoordinator.beaconSecondsLeft;
-  }
 
   BeaconPhase get beaconPhase {
     if (!beaconCoordinator.beaconEnabled) return BeaconPhase.off;
@@ -3872,7 +3603,7 @@ class AppContainer extends ChangeNotifier {
           : BeaconPhase.coarseFix;
     }
     if (!locationRepository.myPositionReportable) return BeaconPhase.waitingFix;
-    return beaconSecondsLeft > 0 ? BeaconPhase.counting : BeaconPhase.imminent;
+    return beaconCoordinator.beaconSecondsLeft > 0 ? BeaconPhase.counting : BeaconPhase.imminent;
   }
 
   String get nextBeaconIn {
@@ -3889,7 +3620,7 @@ class AppContainer extends ChangeNotifier {
       case BeaconPhase.coarseFix:
         return l.beaconCoarseFix;
       case BeaconPhase.coarseForced:
-        return '${beaconSecondsLeft}s';
+        return '${beaconCoordinator.beaconSecondsLeft}s';
       case BeaconPhase.garmin:
         return l.beaconGarminSource;
       case BeaconPhase.spp:
@@ -3899,7 +3630,7 @@ class AppContainer extends ChangeNotifier {
       case BeaconPhase.imminent:
         return l.beaconSoon;
       case BeaconPhase.counting:
-        return '${beaconSecondsLeft}s';
+        return '${beaconCoordinator.beaconSecondsLeft}s';
     }
   }
 
