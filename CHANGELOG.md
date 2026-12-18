@@ -1,5 +1,19 @@
 # 更新日志
 
+## [2.2.62] - 2026-12-18
+
+### 修复
+
+- **K10 APRS 历史长信标复核**：跨块记录改用 128 字节 CPS 整块请求复核首块，并比较整块数据；读取期间首块变化时跳过该记录并继续读取后面的报告。
+- 历史读取测试统一校验 128 字节请求，覆盖「序号与时间不变但首块内容变化」的情况。
+
+## [2.2.62] - 2026-12-18 (English)
+
+### Fixed
+
+- **K10 APRS history long-beacon verification**: cross-block records now re-read the first block with a full 128-byte CPS request and compare the whole block; if the first block changes while reading, the record is skipped and later reports continue.
+- History tests now verify the 128-byte request and cover the case where the sequence and time stay the same but the first block changes.
+
 ## [2.2.61] - 2026-12-18
 
 ### 修复
