@@ -36,15 +36,10 @@ import '../model/packet.dart';
 import '../model/log_entry.dart';
 import '../utils/ssid.dart' as ssid_util;
 
-
-
-
 import '../utils/coord_format.dart';
 
 import '../utils/features.dart';
 import '../domain/simulation/mock_data.dart';
-
-
 
 import '../data/sources/device_registry.dart';
 import '../data/repositories/guide_repository_impl.dart';
@@ -73,9 +68,6 @@ import '../domain/system/tick_service.dart';
 import '../domain/services/clock.dart';
 import '../data/platform/desktop_metrics_monitor.dart';
 import '../domain/services/l10n_service.dart';
-
-
-
 
 import '../l10n/app_localizations.dart';
 import '../data/network/http_send.dart';
@@ -130,28 +122,12 @@ import '../data/devices/k10/k10_link.dart';
 import '../model/device/k10_aprs_config.dart';
 import '../data/devices/k10/k10_aprs_tx.dart';
 
-
-
-
-
-
-
-
 import '../data/devices/tnc_link.dart';
-
 
 import '../data/sources/honor_store.dart';
 
 import '../ui/theme/theme.dart';
 import '../domain/theme/theme_controller.dart';
-
-
-
-
-
-
-
-
 
 import '../data/sources/achievements_store.dart';
 import '../data/sources/agent_service.dart';
@@ -175,43 +151,31 @@ class AppContainer extends ChangeNotifier {
   AppRuntime? _runtime;
   static const appVersion = AppInfo.version;
 
-
   static final RegExp ssidPattern = ssid_util.ssidPattern;
 
-
-  static final RegExp toCallPattern =
-      RegExp(r'^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$');
+  static final RegExp toCallPattern = RegExp(
+    r'^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$',
+  );
   static final RegExp _wsRe = RegExp(r'\s+');
   static final RegExp _lineBreaksRe = RegExp(r'[\r\n]+');
   static final RegExp _baseSuffixRe = RegExp(r'-\w+$');
   static final RegExp _stepsRe = RegExp(r'STEPS=(\d+)');
   static final RegExp _digiAckRe = RegExp(r'\{[A-Za-z0-9]{1,5}$');
-  static final RegExp _rfAckMsgRe =
-      RegExp(r'^:([^:]{9}):.*\{([A-Za-z0-9]{1,5})$');
+  static final RegExp _rfAckMsgRe = RegExp(
+    r'^:([^:]{9}):.*\{([A-Za-z0-9]{1,5})$',
+  );
   static final RegExp _leadingCommaSpaceRe = RegExp(r'^[,\s]+');
   static final RegExp _isLogRespRe = RegExp(
-      r'#\s*logresp[:\s]*(\S+)\s+(unverified|verified)',
-      caseSensitive: false);
+    r'#\s*logresp[:\s]*(\S+)\s+(unverified|verified)',
+    caseSensitive: false,
+  );
   static final RegExp _ackIdRe = RegExp(r'^[A-Za-z0-9]{1,5}$');
 
-
-
-
-
-
-
-
-
-
   static const int statusMaxLen = 60;
-
-
 
   set onlineWindowMin(int v) {
     stationCoordinator.setOnlineWindowMin(v);
   }
-
-
 
   static String get platformTag {
     if (kIsWeb) return 'Web';
@@ -232,15 +196,17 @@ class AppContainer extends ChangeNotifier {
   }
 
   final List<void Function(String src, String text, String? groupId)>
-      _newMessageListeners = [];
+  _newMessageListeners = [];
 
   void addNewMessageListener(
-          void Function(String src, String text, String? groupId) f) {
+    void Function(String src, String text, String? groupId) f,
+  ) {
     if (!_newMessageListeners.contains(f)) _newMessageListeners.add(f);
   }
 
   void removeNewMessageListener(
-          void Function(String src, String text, String? groupId) f) {
+    void Function(String src, String text, String? groupId) f,
+  ) {
     _newMessageListeners.remove(f);
   }
 
@@ -263,36 +229,6 @@ class AppContainer extends ChangeNotifier {
   late final AppLocationHostAdapter locationHostAdapter;
   late final AppAgentToolContextAdapter agentToolContextAdapter;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   set onGarminShared(void Function(String url)? f) =>
       healthCoordinator.onGarminShared = f;
 
@@ -302,30 +238,16 @@ class AppContainer extends ChangeNotifier {
   ({String? url, bool noLink})? consumeShareNotice() =>
       healthCoordinator.consumeShareNotice();
 
-
-
-
   void _syncFilterToPosition() {
     if (!mapSettings.filterFollow) return;
-    if (locationRepository.myLat == null || locationRepository.myLng == null) return;
+    if (locationRepository.myLat == null || locationRepository.myLng == null)
+      return;
     mapSettings.filterLat = locationRepository.myLat!;
     mapSettings.filterLng = locationRepository.myLng!;
     _refreshFilter();
   }
 
-
-
-
   void Function()? onAskBeaconAuto;
-
-
-
-
-
-
-
-
-
 
   static const String apalocToCall = 'APALOC';
 
@@ -348,12 +270,6 @@ class AppContainer extends ChangeNotifier {
   static bool _heardToday(DateTime t, DateTime now) =>
       t.year == now.year && t.month == now.month && t.day == now.day;
 
-
-
-
-
-
-
   static const _notifLiveTexts = <String>[
     'default',
     'counts',
@@ -369,49 +285,16 @@ class AppContainer extends ChangeNotifier {
     'beacon',
   ];
 
-
-
-
   set beaconIncludeDeskLoad(bool v) {
     beaconCoordinator.beaconIncludeDeskLoad = v;
     desktopMetricsMonitor.sync();
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   int nearbyStationCount(double radiusKm) {
-    if (!locationRepository.myHasFix || locationRepository.myLat == null || locationRepository.myLng == null) return 0;
+    if (!locationRepository.myHasFix ||
+        locationRepository.myLat == null ||
+        locationRepository.myLng == null)
+      return 0;
     final lat = locationRepository.myLat!, lng = locationRepository.myLng!;
     var n = 0;
     for (final s in stationCoordinator.stations) {
@@ -429,29 +312,32 @@ class AppContainer extends ChangeNotifier {
   }
 
   List<BoxNearRow> _buildBoxNearRows() {
-    if (!locationRepository.myHasFix || locationRepository.myLat == null || locationRepository.myLng == null) return const [];
+    if (!locationRepository.myHasFix ||
+        locationRepository.myLat == null ||
+        locationRepository.myLng == null)
+      return const [];
     final lat = locationRepository.myLat!, lng = locationRepository.myLng!;
-    final list =
-        healthCoordinator.nearbyStations(mapSettings.filterRadius.toDouble(), limit: 8);
+    final list = healthCoordinator.nearbyStations(
+      mapSettings.filterRadius.toDouble(),
+      limit: 8,
+    );
     final rows = <BoxNearRow>[];
     for (final st in list) {
       if (st.call == identityRepository.myFullCall) continue;
-      rows.add(BoxNearRow(
-        call: st.call,
-        distM: (st.distKm(lat, lng) * 1000).round(),
-        brg: st.bearingFrom(lat, lng).round(),
-        ageSec: DateTime.now().difference(st.lastHeard).inSeconds,
-        comment: st.comment ?? '',
-      ));
+      rows.add(
+        BoxNearRow(
+          call: st.call,
+          distM: (st.distKm(lat, lng) * 1000).round(),
+          brg: st.bearingFrom(lat, lng).round(),
+          ageSec: DateTime.now().difference(st.lastHeard).inSeconds,
+          comment: st.comment ?? '',
+        ),
+      );
     }
     return rows;
   }
 
-
-
   late final MapSettingsRepositoryImpl mapSettings;
-
-
 
   void _onMapSettingsChanged() {
     preferencesCoordinator.scheduleSection(mapSettings);
@@ -462,14 +348,11 @@ class AppContainer extends ChangeNotifier {
     preferencesCoordinator.scheduleSection(ThemeController.instance);
   }
 
-
-
-
-
-
-
   void _ensureSmartTiers() {
-    if (beaconCoordinator.smartTiers.isEmpty) beaconCoordinator.smartTiers.addAll(BeaconCoordinator.defaultSmartTiers());
+    if (beaconCoordinator.smartTiers.isEmpty)
+      beaconCoordinator.smartTiers.addAll(
+        BeaconCoordinator.defaultSmartTiers(),
+      );
   }
 
   void _normalizeSmartTiers() {
@@ -481,75 +364,23 @@ class AppContainer extends ChangeNotifier {
     }
     for (final t in beaconCoordinator.smartTiers) {
       if (t.minDistM != 0) {
-        t.minDistM = t.minDistM < 20 ? 20 : (t.minDistM > 20000 ? 20000 : t.minDistM);
+        t.minDistM = t.minDistM < 20
+            ? 20
+            : (t.minDistM > 20000 ? 20000 : t.minDistM);
       }
       if (t.minTurnDeg != 0) {
-        t.minTurnDeg =
-            t.minTurnDeg < 10 ? 10 : (t.minTurnDeg > 180 ? 180 : t.minTurnDeg);
+        t.minTurnDeg = t.minTurnDeg < 10
+            ? 10
+            : (t.minTurnDeg > 180 ? 180 : t.minTurnDeg);
       }
     }
-    beaconCoordinator.smartTiers.sort((a, b) => a.minSpeed.compareTo(b.minSpeed));
+    beaconCoordinator.smartTiers.sort(
+      (a, b) => a.minSpeed.compareTo(b.minSpeed),
+    );
   }
-
-
-
-
-
-
-
-
-
-
-
 
   static const int turnGateSpeedKmh = 5;
   static const int turnGateSec = 20;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   void Function(int level)? _onLowBatteryLegacy;
   StreamSubscription<int>? _lowBatteryLegacySub;
@@ -558,12 +389,10 @@ class AppContainer extends ChangeNotifier {
   set onLowBattery(void Function(int level)? f) {
     _onLowBatteryLegacy = f;
     _lowBatteryLegacySub?.cancel();
-    _lowBatteryLegacySub =
-        f == null ? null : healthCoordinator.lowBatteryEvents.listen(f);
+    _lowBatteryLegacySub = f == null
+        ? null
+        : healthCoordinator.lowBatteryEvents.listen(f);
   }
-
-
-
 
   void setFilterFollow(bool v) {
     if (mapSettings.filterFollow == v) return;
@@ -599,13 +428,13 @@ class AppContainer extends ChangeNotifier {
       final end = i + 5 < calls.length ? i + 5 : calls.length;
       f += ' b/${calls.sublist(i, end).join('/')}';
     }
-    if (rfRelayAndIgateCoordinator.igateEnabled && rfRelayAndIgateCoordinator.igateTwoWay) f += ' t/m';
+    if (rfRelayAndIgateCoordinator.igateEnabled &&
+        rfRelayAndIgateCoordinator.igateTwoWay)
+      f += ' t/m';
     return f;
   }
 
   final GuideRepositoryImpl guideRepository = GuideRepositoryImpl();
-
-
 
   void markGuideSeen(String id) {
     if (guideRepository.isSeen(id)) return;
@@ -623,179 +452,47 @@ class AppContainer extends ChangeNotifier {
 
   static const int historyLimit = 8;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   final HeardList _heard = HeardList();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   Set<ConsentScope> get beaconConsentScopes {
     final s = <ConsentScope>{};
     if (linkOrchestrator.dataSource == srcK10) return {ConsentScope.rf};
-    if (linkOrchestrator.aprsIsOn || linkOrchestrator.acnOn) s.add(ConsentScope.internet);
-    if (linkOrchestrator.tncOn || linkOrchestrator.audioOn || linkOrchestrator.k10GlobalTxArmed) {
+    if (linkOrchestrator.aprsIsOn || linkOrchestrator.acnOn)
+      s.add(ConsentScope.internet);
+    if (linkOrchestrator.tncOn ||
+        linkOrchestrator.audioOn ||
+        linkOrchestrator.k10GlobalTxArmed) {
       s.add(ConsentScope.rf);
     }
     return s;
   }
 
-  bool get consentSatisfied => gateRepository.consent.hasAll(beaconConsentScopes);
-
-
-
-  bool ensureIgateConsent([VoidCallback? then]) =>
-      gateRepository.ensureConsent({ConsentScope.igate, ConsentScope.rf}, then: then);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  bool _rxSourceUp(String source) =>
-      source == srcK10 ? linkOrchestrator.k10.config.enabled && linkOrchestrator.k10.receivingAprs : linkOrchestrator.isUp(source);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  bool get consentSatisfied =>
+      gateRepository.consent.hasAll(beaconConsentScopes);
+
+  bool ensureIgateConsent([VoidCallback? then]) => gateRepository.ensureConsent(
+    {ConsentScope.igate, ConsentScope.rf},
+    then: then,
+  );
+
+  bool _rxSourceUp(String source) => source == srcK10
+      ? linkOrchestrator.k10.config.enabled &&
+            linkOrchestrator.k10.receivingAprs
+      : linkOrchestrator.isUp(source);
 
   String _sourceName(String s) => s == srcTnc
       ? 'TNC（电台）'
       : (s == srcAudio
-          ? '音频（声卡）'
-          : (s == srcAcn
-              ? 'APRSNETCN'
-              : (s == srcPkwdwpl
-                  ? 'PKWDWPL（Kenwood）'
-                  : (s == srcNmeaGps
-                      ? '外接 GPS（蓝牙）'
-                      : (s == srcK10 ? '泉盛 K10 Pro（BLE）' : 'APRS-IS')))));
+            ? '音频（声卡）'
+            : (s == srcAcn
+                  ? 'APRSNETCN'
+                  : (s == srcPkwdwpl
+                        ? 'PKWDWPL（Kenwood）'
+                        : (s == srcNmeaGps
+                              ? '外接 GPS（蓝牙）'
+                              : (s == srcK10
+                                    ? '泉盛 K10 Pro（BLE）'
+                                    : 'APRS-IS')))));
 
   static const String srcAprsIs = DeviceSources.aprsIs;
   static const String srcTnc = DeviceSources.tnc;
@@ -819,69 +516,33 @@ class AppContainer extends ChangeNotifier {
     srcK10,
   };
 
-
-
-
-
-
   void _notePosTxLink(String src) {
-    if (linkOrchestrator.advChannels || !txCapableSources.contains(src) || linkOrchestrator.posTxExtra.contains(src)) return;
+    if (linkOrchestrator.advChannels ||
+        !txCapableSources.contains(src) ||
+        linkOrchestrator.posTxExtra.contains(src))
+      return;
     linkOrchestrator.posTxExtra = <String>[...linkOrchestrator.posTxExtra, src];
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   @visibleForTesting
-
   @visibleForTesting
-
   @visibleForTesting
-
   @visibleForTesting
   void debugFeedLine(String line) {
     stationCoordinator.onAprsLine(line, rf: false, source: srcAprsIs);
-    rfRelayAndIgateCoordinator.handleServerLine(line, rf: false, source: srcAprsIs);
+    rfRelayAndIgateCoordinator.handleServerLine(
+      line,
+      rf: false,
+      source: srcAprsIs,
+    );
   }
 
   @visibleForTesting
-
   @visibleForTesting
-
   @visibleForTesting
-
-
-
-
-
   CoordFormat get coordFmt => coordFormatOf(uiSettingsRepository.coordFormat);
 
-
-
-
-
   late final AppThemeRepositoryImpl appThemeRepository;
-
-
-
-
-
-
-
-
-
-
 
   set liteMode(bool v) {
     uiSettingsRepository.liteMode = v;
@@ -893,33 +554,12 @@ class AppContainer extends ChangeNotifier {
     cloudSyncService.rescheduleAutoSync();
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   void setDarkMode(bool v) {
     appThemeRepository.darkMode = v;
     appThemeRepository.applySavedTheme();
     preferencesCoordinator.scheduleSection(appThemeRepository);
     _notify();
   }
-
-
-
-
-
 
   Color? get themeColorValue {
     final h = uiSettingsRepository.themeColor.trim().replaceAll('#', '');
@@ -929,27 +569,11 @@ class AppContainer extends ChangeNotifier {
     return Color(0xFF000000 | v);
   }
 
-
-
-
-
-
-
   static const gpsSampleChoices = LocationRepositoryImpl.gpsSampleChoices;
-
-
-
 
   static const int powerSaveGpsSec = LocationRepositoryImpl.powerSaveGpsSec;
 
   late final PowerSaveRepositoryImpl powerSaveRepository;
-
-
-
-
-
-
-
 
   void _onPowerSaveChanged(bool v) {
     locationRepository.onPowerSaveChanged();
@@ -962,89 +586,12 @@ class AppContainer extends ChangeNotifier {
 
   static const syncAutoChoices = CloudSyncService.syncAutoChoices;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   late final SatelliteCoordinator satelliteCoordinator;
 
   static const Duration satPassWindow = SatelliteCoordinator.satPassWindow;
 
   static const List<String> satFavoriteDefaults =
       SatelliteCoordinator.satFavoriteDefaults;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   late final UpdateService updateService;
 
@@ -1054,32 +601,7 @@ class AppContainer extends ChangeNotifier {
 
   static const updatePkgActions = UpdateService.updatePkgActions;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   late final NoticeRepositoryImpl noticeRepository;
-
-
-
 
   void _onNoticeRepositoryChanged() {
     preferencesCoordinator.scheduleSection(noticeRepository);
@@ -1088,23 +610,7 @@ class AppContainer extends ChangeNotifier {
 
   late final AdifExportRepositoryImpl adifExportRepository;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   String get myBaseCall => _baseCall(identityRepository.myCall);
-
-
 
   DateTime? _lastBoxFeed;
 
@@ -1113,25 +619,14 @@ class AppContainer extends ChangeNotifier {
 
   final Set<String> _demoCalls = {};
 
-
-
-
-
-  bool get _needMotion => uiSettingsRepository.sensorAssist || healthCoordinator.crashDetectEnabled;
-
-
-
-
-
-
-
+  bool get _needMotion =>
+      uiSettingsRepository.sensorAssist || healthCoordinator.crashDetectEnabled;
 
   void _performRestartOobe() {
     gateRepository.oobeDone = false;
     preferencesCoordinator.scheduleSection(gateRepository);
     _notify();
   }
-
 
   Future<void> _performFactoryReset() async {
     _resetting = true;
@@ -1326,7 +821,6 @@ class AppContainer extends ChangeNotifier {
     _notify();
   }
 
-
   late final StationCoordinator stationCoordinator;
   late final MessagingCoordinator messagingCoordinator;
   late final GroupChatCoordinator groupChatCoordinator;
@@ -1340,114 +834,24 @@ class AppContainer extends ChangeNotifier {
   static const Map<String, String> countryNames =
       StationCoordinator.countryNames;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   final LogStore logStore = LogStore();
-
-
 
   static const int kQuickTextMax = MessagingCoordinator.kQuickTextMax;
 
   static const int kQuickTextMaxLen = MessagingCoordinator.kQuickTextMaxLen;
-
-
 
   void _log(LogLevel level, String source, String message) {
     if (_disposed) return;
     logStore.add(level, source, message);
   }
 
-
   final List<TrackPt> beaconMarks = [];
   static const int maxBeaconMarks = 200;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  static const List<String> kMiniItemIds = UiSettingsRepositoryImpl.kMiniItemIds;
+  static const List<String> kMiniItemIds =
+      UiSettingsRepositoryImpl.kMiniItemIds;
 
   static const List<String> kMiniStyles = UiSettingsRepositoryImpl.kMiniStyles;
-
-
-
 
   TimerHandle? _simTimer;
 
@@ -1455,9 +859,9 @@ class AppContainer extends ChangeNotifier {
   late final ValueNotifier<int> tick = tickService.tick;
   late final DesktopMetricsMonitor desktopMetricsMonitor =
       DesktopMetricsMonitor(
-    enabled: () => beaconCoordinator.beaconIncludeDeskLoad,
-    timers: _timers,
-  );
+        enabled: () => beaconCoordinator.beaconIncludeDeskLoad,
+        timers: _timers,
+      );
   Future<void> _restorePreferences() async {
     await preferencesCoordinator.loadAll();
     locationRepository.applyLoadedSampling();
@@ -1480,7 +884,10 @@ class AppContainer extends ChangeNotifier {
 
   Future<void> _runStartupCheck(Future<void> Function() check) async {
     try {
-      await check().timeout(const Duration(milliseconds: 400), onTimeout: () {});
+      await check().timeout(
+        const Duration(milliseconds: 400),
+        onTimeout: () {},
+      );
     } catch (e) {
       _log(LogLevel.warn, '启动', '后台检查失败：$e');
     }
@@ -1500,8 +907,6 @@ class AppContainer extends ChangeNotifier {
       log: _log,
     );
   }
-
-
 
   Future<KeyValueStore?> _openCoordinatorStore() async {
     try {
@@ -1562,13 +967,13 @@ class AppContainer extends ChangeNotifier {
     bool skipTimers = false,
     Clock? clock,
     TimerFactory? timers,
-  })  : _ownsPacketRepository = packetRepository == null,
-        packetRepository =
-            packetRepository ?? PacketRepositoryImpl(createPacketDao()),
-        preferencesDao = preferencesDao ?? PreferencesDao(),
-        _clock = clock ?? const SystemClock(),
-        _timers = timers ?? const SystemTimerFactory(),
-        _skipTimers = skipTimers {
+  }) : _ownsPacketRepository = packetRepository == null,
+       packetRepository =
+           packetRepository ?? PacketRepositoryImpl(createPacketDao()),
+       preferencesDao = preferencesDao ?? PreferencesDao(),
+       _clock = clock ?? const SystemClock(),
+       _timers = timers ?? const SystemTimerFactory(),
+       _skipTimers = skipTimers {
     credentialStore = CredentialStore(
       secure: secureKeyValueStore ?? FlutterSecureKeyValueStore(),
       prefs: this.preferencesDao,
@@ -1585,8 +990,8 @@ class AppContainer extends ChangeNotifier {
       clearAllData: _performClearAllData,
       factoryReset: _performFactoryReset,
     );
-    this.satelliteSettings = satelliteSettings ??
-        SatelliteSettingsRepository(this.preferencesDao);
+    this.satelliteSettings =
+        satelliteSettings ?? SatelliteSettingsRepository(this.preferencesDao);
     _prefWriter = PrefWriteCache(this.preferencesDao);
     identityRepository = IdentityRepositoryImpl(
       onPersist: _sectionPersist(() => identityRepository),
@@ -1602,7 +1007,8 @@ class AppContainer extends ChangeNotifier {
       onPersist: _sectionPersist(() => gateRepository),
       onChanged: _notify,
       onUpdateNotification: _updateNotification,
-      onOobeCompleted: () => unawaited(locationRepository.requestLocationAfterOobe()),
+      onOobeCompleted: () =>
+          unawaited(locationRepository.requestLocationAfterOobe()),
       onConsentRevoked: (s) {
         if (s == ConsentScope.rf) linkOrchestrator.k10.stopAutoBeacon();
         if (s == ConsentScope.rf || s == ConsentScope.igate) {
@@ -1623,11 +1029,7 @@ class AppContainer extends ChangeNotifier {
       onLocaleChanged: TranslateService.instance.setUiLocale,
       onPerfModeChanged: (bad) {
         C.perfMode = bad;
-        _log(
-          LogLevel.info,
-          '性能',
-          bad ? '掉帧偏多，已关闭磨砂与脉冲动画' : '帧率恢复，已回到常规渲染',
-        );
+        _log(LogLevel.info, '性能', bad ? '掉帧偏多，已关闭磨砂与脉冲动画' : '帧率恢复，已回到常规渲染');
       },
       onSensorAssistChanged: (v) {
         if (locationRepository.loc.running) {
@@ -1647,11 +1049,7 @@ class AppContainer extends ChangeNotifier {
     preferencesCoordinator = PreferencesCoordinator(
       prefs: this.preferencesDao,
       writer: _prefWriter,
-      sections: [
-        identityRepository,
-        uiSettingsRepository,
-        gateRepository,
-      ],
+      sections: [identityRepository, uiSettingsRepository, gateRepository],
       onLog: _log,
       canPersist: () => !_disposed && !_resetting,
     );
@@ -1667,8 +1065,8 @@ class AppContainer extends ChangeNotifier {
         isDisposed: () => _disposed,
         isResetting: () => _resetting,
         callbacks: _callbacksFor(() => subscriptionRepository),
-        showNotification: (title, text, id) =>
-            locationRepository.loc.showSubscriptionNotification(title, text, id),
+        showNotification: (title, text, id) => locationRepository.loc
+            .showSubscriptionNotification(title, text, id),
         l10n: () => l10n,
       ),
     );
@@ -1746,7 +1144,8 @@ class AppContainer extends ChangeNotifier {
       getSatelliteMode: () => satelliteCoordinator.satelliteMode,
       getSatPath: () => satelliteCoordinator.satPath,
       getBeaconEnabled: () => beaconCoordinator.beaconEnabled,
-      onSetBeaconEnabled: (v, [save = true]) => beaconCoordinator.setBeaconEnabled(v),
+      onSetBeaconEnabled: (v, [save = true]) =>
+          beaconCoordinator.setBeaconEnabled(v),
       onSetBeaconArmed: (v) => beaconCoordinator.beaconArmed = v,
       onBumpBeaconsSent: () => beaconCoordinator.beaconsSent++,
       getStations: () => stationCoordinator.stations,
@@ -1813,7 +1212,8 @@ class AppContainer extends ChangeNotifier {
       onAddEnabledSource: (s) => linkOrchestrator.enabledSources.add(s),
       onRemoveEnabledSource: (s) => linkOrchestrator.enabledSources.remove(s),
       isBeaconEnabled: () => beaconCoordinator.beaconEnabled,
-      onSetBeaconEnabled: (v, [save = true]) => beaconCoordinator.setBeaconEnabled(v),
+      onSetBeaconEnabled: (v, [save = true]) =>
+          beaconCoordinator.setBeaconEnabled(v),
       beaconAmbiguity: () => beaconCoordinator.beaconAmbiguity,
       isRfBeaconEnabled: () => beaconCoordinator.rfBeaconEnabled,
       isAutoAckEnabled: () => _autoAckEnabled,
@@ -1822,8 +1222,10 @@ class AppContainer extends ChangeNotifier {
       onK10ModeChanged: (v) => linkOrchestrator.k10Mode = v,
       onSetConnected: (v) => linkOrchestrator.connected = v,
       messages: () => messagingCoordinator.messages,
-      findChatGroupName: (id) =>
-          groupChatCoordinator.chatGroups.where((g) => g.id == id).firstOrNull?.name,
+      findChatGroupName: (id) => groupChatCoordinator.chatGroups
+          .where((g) => g.id == id)
+          .firstOrNull
+          ?.name,
       onParseIncomingMessage: (src, body) =>
           messagingCoordinator.parseIncomingMessage(src, body),
       myPositionReportable: () => locationRepository.myPositionReportable,
@@ -1856,8 +1258,8 @@ class AppContainer extends ChangeNotifier {
       isAppInBackground: () =>
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused ||
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.inactive,
-      onShowMessageNotification: (src, text, {group}) =>
-          locationRepository.loc.showMessageNotification(group != null ? '群·$group' : src, text),
+      onShowMessageNotification: (src, text, {group}) => locationRepository.loc
+          .showMessageNotification(group != null ? '群·$group' : src, text),
     );
     rfRelayAndIgateCoordinator.addListener(_notify);
     preferencesCoordinator.register(rfRelayAndIgateCoordinator);
@@ -1883,7 +1285,8 @@ class AppContainer extends ChangeNotifier {
       txPath: () => linkOrchestrator.txPath,
       locationMode: () => locationRepository.locationMode,
       nmeaGpsSupplying: () => locationRepository.nmeaGpsSupplying,
-      garminSupplying: () => healthCoordinator.garmin.on && healthCoordinator.garmin.fresh,
+      garminSupplying: () =>
+          healthCoordinator.garmin.on && healthCoordinator.garmin.fresh,
       usingK10: () => linkOrchestrator.usingK10,
       usingRf: () => linkOrchestrator.usingRf,
       usingTnc: () => linkOrchestrator.usingTnc,
@@ -2004,7 +1407,9 @@ class AppContainer extends ChangeNotifier {
       myFullCall: () => identityRepository.myFullCall,
       needMotion: () => _needMotion,
       shouldPollBattery: () =>
-          beaconCoordinator.beaconIncludeBattery || linkOrchestrator.box.config.enabled || notificationCoordinator.notifLiveText == 'batt',
+          beaconCoordinator.beaconIncludeBattery ||
+          linkOrchestrator.box.config.enabled ||
+          notificationCoordinator.notifLiveText == 'batt',
       isPowerSave: () => powerSaveRepository.powerSave,
       sendMessage: (to, text, {sentAs, fromCall}) => messagingCoordinator
           .sendMessage(to, text, sentAs: sentAs, fromCall: fromCall),
@@ -2099,7 +1504,8 @@ class AppContainer extends ChangeNotifier {
     mapSettings = MapSettingsRepositoryImpl();
     mapSettings.addListener(_onMapSettingsChanged);
     noticeRepository = NoticeRepositoryImpl(
-        onLog: (message) => _log(LogLevel.info, '公告', message));
+      onLog: (message) => _log(LogLevel.info, '公告', message),
+    );
     noticeRepository.addListener(_onNoticeRepositoryChanged);
     stationCoordinator = StationCoordinator(
       identity: identityRepository,
@@ -2147,11 +1553,7 @@ class AppContainer extends ChangeNotifier {
         );
         return;
       }
-      stationCoordinator.onAprsLine(
-        ev.line,
-        rf: ev.rf,
-        source: ev.source,
-      );
+      stationCoordinator.onAprsLine(ev.line, rf: ev.rf, source: ev.source);
       rfRelayAndIgateCoordinator.handleServerLine(
         ev.line,
         rf: ev.rf,
@@ -2196,8 +1598,7 @@ class AppContainer extends ChangeNotifier {
         showNotification: locationRepository.loc.showGroupNotification,
         inviteReceived: (from, groupCall, groupName) =>
             onInviteReceived?.call(from, groupCall, groupName),
-        groupEvent: (groupCall, event) =>
-            onGroupEvent?.call(groupCall, event),
+        groupEvent: (groupCall, event) => onGroupEvent?.call(groupCall, event),
       ),
       strings: GroupChatStringsAdapter(l10n: () => l10n),
       store: storePort,
@@ -2316,9 +1717,11 @@ class AppContainer extends ChangeNotifier {
     gateRepository.startPeriodicRecheck();
     healthCoordinator.start();
     unawaited(TranslateService.instance.load());
-    unawaited(AgentService.instance.load().then((_) {
-      if (!_disposed) unawaited(gateRepository.recheckAgentAllow());
-    }));
+    unawaited(
+      AgentService.instance.load().then((_) {
+        if (!_disposed) unawaited(gateRepository.recheckAgentAllow());
+      }),
+    );
     TranslateService.instance.setUiLocale(uiSettingsRepository.locale);
     unawaited(ensureMembersLoaded());
     unawaited(AchievementCenter.instance.ensureLoaded());
@@ -2361,12 +1764,6 @@ class AppContainer extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 100));
     }
   }
-
-
-
-
-
-
 
   Future<void> _performShutdownForExit() async {
     final existing = _shutdownFuture;
@@ -2600,46 +1997,28 @@ class AppContainer extends ChangeNotifier {
     super.dispose();
   }
 
-
-
-
-
-
-
-
-
-
-
-
   static const int kRigDefaultPort = rigDefaultPort;
 
-
-
-
-
-
-
   late final LinkTestRepositoryImpl linkTestRepository;
-
 
   void _onLinkTestFrameSent(String raw, String src) {
     linkOrchestrator.markTx();
     _log(LogLevel.info, '测试', '已发出测试帧：${_trunc(raw)}');
-    stationCoordinator.pushPacket(Packet(
-      raw,
-      identityRepository.myFullCall,
-      'APRS',
-      'status',
-      DateTime.now(),
-      source: src,
-      info: '链路测试',
-    ));
+    stationCoordinator.pushPacket(
+      Packet(
+        raw,
+        identityRepository.myFullCall,
+        'APRS',
+        'status',
+        DateTime.now(),
+        source: src,
+        info: '链路测试',
+      ),
+    );
     _notify();
   }
 
-
   @visibleForTesting
-
   @visibleForTesting
   Future<String?> debugInstallMarkText() async {
     final text = await linkOrchestrator.installMarkPreview();
@@ -2647,15 +2026,14 @@ class AppContainer extends ChangeNotifier {
     return linkOrchestrator.commitInstallMark(text) ? text : null;
   }
 
-  bool get _autoAckEnabled => linkOrchestrator.dataSourceMsg == srcK10 ? false :
-      !linkOrchestrator.usingRfMsg || (linkOrchestrator.dataSourceMsg == srcTnc ? linkOrchestrator.tnc.config.autoAck : linkOrchestrator.audio.config.autoAck);
-
+  bool get _autoAckEnabled => linkOrchestrator.dataSourceMsg == srcK10
+      ? false
+      : !linkOrchestrator.usingRfMsg ||
+            (linkOrchestrator.dataSourceMsg == srcTnc
+                ? linkOrchestrator.tnc.config.autoAck
+                : linkOrchestrator.audio.config.autoAck);
 
   static const int tncMaxMsgLen = 67;
-
-
-
-
 
   bool get rfActive => linkOrchestrator.usingRf && linkOrchestrator.connected;
 
@@ -2666,16 +2044,9 @@ class AppContainer extends ChangeNotifier {
   void Function()? _deviceReadyCallback;
   void Function()? _prevDeviceReadyCallback;
 
-
-
-
-
-
   void notifyChanged() {
     _notify();
   }
-
-
 
   final DomainSignal locationSignal = DomainSignal();
   final DomainSignal stationsSignal = DomainSignal();
@@ -2723,24 +2094,19 @@ class AppContainer extends ChangeNotifier {
     if (_rxNotifyPending) return;
     _rxNotifyPending = true;
     _rxNotifyTimer?.cancel();
-    final desktop = !kIsWeb &&
+    final desktop =
+        !kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.windows ||
             defaultTargetPlatform == TargetPlatform.linux ||
             defaultTargetPlatform == TargetPlatform.macOS);
-    _rxNotifyTimer = Timer(
-      Duration(milliseconds: desktop ? 800 : 250),
-      () {
-        _rxNotifyPending = false;
-        if (!_disposed) {
-          linkSignal.emit();
-          super.notifyListeners();
-        }
-      },
-    );
+    _rxNotifyTimer = Timer(Duration(milliseconds: desktop ? 800 : 250), () {
+      _rxNotifyPending = false;
+      if (!_disposed) {
+        linkSignal.emit();
+        super.notifyListeners();
+      }
+    });
   }
-
-
-
 
   void _sendBeaconNow({bool force = false}) =>
       beaconCoordinator.sendBeaconNow(force: force);
@@ -2754,13 +2120,14 @@ class AppContainer extends ChangeNotifier {
     if (lm != null) {
       final status = lm.group(2)!.toLowerCase();
       if (!rf && source == srcAprsIs) {
-        rfRelayAndIgateCoordinator.igateIsVerified = status == 'verified' &&
-            lm.group(1)!.toUpperCase() == identityRepository.myFullCall.toUpperCase();
+        rfRelayAndIgateCoordinator.igateIsVerified =
+            status == 'verified' &&
+            lm.group(1)!.toUpperCase() ==
+                identityRepository.myFullCall.toUpperCase();
       }
       if (status == 'unverified') {
         linkOrchestrator.passcodeInvalid = true;
-        _log(LogLevel.warn, '连接',
-            '登录未验证：passcode 或账号口令可能不对（unverified）');
+        _log(LogLevel.warn, '连接', '登录未验证：passcode 或账号口令可能不对（unverified）');
         if (linkOrchestrator.connected) {
           linkOrchestrator.setConnStatus(ConnPhase.unverified);
           _notify();
@@ -2773,14 +2140,10 @@ class AppContainer extends ChangeNotifier {
     }
   }
 
-
   String _fmtMileageField(double km) {
     final k = km < 0 ? 0.0 : km;
     return k >= 100 ? '${k.round()}km' : '${k.toStringAsFixed(1)}km';
   }
-
-
-
 
   String? _trunc(String? c) {
     if (c == null) return null;
@@ -2791,21 +2154,6 @@ class AppContainer extends ChangeNotifier {
 
   final PacketRepository packetRepository;
   final bool _ownsPacketRepository;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   String _acnError(Object e) {
     if (e is HttpStatusError) {
@@ -2836,71 +2184,15 @@ class AppContainer extends ChangeNotifier {
     _notify();
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
   @visibleForTesting
-
-
-
-
-
-
-
-
-
-
-
-
   static const msgResendGapChoices = MessagingCoordinator.msgResendGapChoices;
 
-
-  static const msgResendTimesChoices = MessagingCoordinator.msgResendTimesChoices;
-
-
-
-
-
-
-
-
-
-
-
+  static const msgResendTimesChoices =
+      MessagingCoordinator.msgResendTimesChoices;
 
   @visibleForTesting
-
-
-
-
-
-
-
-
-
-
-
-
-
   static String _baseCall(String call) =>
       call.toUpperCase().replaceAll(_baseSuffixRe, '');
-
-
-
-
-
-
-
-
 
   void _performClearAllData() {
     stationCoordinator.stations.clear();
@@ -2924,7 +2216,9 @@ class AppContainer extends ChangeNotifier {
   }
 
   void _simTick() {
-    final moving = stationCoordinator.stations.where((s) => s.status == St.moving).toList();
+    final moving = stationCoordinator.stations
+        .where((s) => s.status == St.moving)
+        .toList();
     if (moving.isNotEmpty) {
       final s = moving[math.Random().nextInt(moving.length)];
       s.lat += (math.Random().nextDouble() - 0.5) * 0.004;
@@ -2932,39 +2226,22 @@ class AppContainer extends ChangeNotifier {
       s.lastHeard = DateTime.now();
       s.track = [...s.track, TrackPt(s.lat, s.lng, DateTime.now())];
       if (s.track.length > stationCoordinator.maxTrackPts) {
-        s.track = s.track.sublist(s.track.length - stationCoordinator.maxTrackPts);
+        s.track = s.track.sublist(
+          s.track.length - stationCoordinator.maxTrackPts,
+        );
       }
     }
     stationCoordinator.bumpStationsVersion();
     _notify();
   }
 
-  late final UiIntentController uiIntent =
-      UiIntentController(onChanged: _notify);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  late final UiIntentController uiIntent = UiIntentController(
+    onChanged: _notify,
+  );
 
   late final L10nService l10nService = L10nService(uiSettingsRepository.locale);
 
   AppLocalizations get l10n => l10nService.of(uiSettingsRepository.locale);
-
-
-
 
   void _updateNotification() {
     notificationCoordinator.requestRender();
@@ -2991,13 +2268,15 @@ class _UiSettingsLegacyAdapter implements UiSettingsLegacyPort {
   @override
   String get notifStyle => _state.notificationCoordinator.notifStyle;
   @override
-  void setNotifStyle(String v) => _state.notificationCoordinator.setNotifStyle(v);
+  void setNotifStyle(String v) =>
+      _state.notificationCoordinator.setNotifStyle(v);
   @override
   bool get notifLiveUpdates => _state.notificationCoordinator.notifLiveUpdates;
   @override
   String get notifLiveText => _state.notificationCoordinator.notifLiveText;
   @override
-  void setNotifLiveText(String v) => _state.notificationCoordinator.setNotifLiveText(v);
+  void setNotifLiveText(String v) =>
+      _state.notificationCoordinator.setNotifLiveText(v);
   @override
   bool isGuideSeen(String id) => _state.guideRepository.isSeen(id);
   @override
