@@ -3215,6 +3215,30 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get boxNoEventYet => 'Aún no hay eventos';
+  String get boxModeTitle => 'Modo de página';
+  String get boxModeHint => 'Automático elige el modo según la configuración del equipo; el modo tarjeta AI Passport muestra sus ajustes propios y el modo genérico conserva los de APRS-IS / baliza / radio.';
+  String get boxModeLabel => 'Modo';
+  String get boxModeAuto => 'Automático';
+  String get boxModeCard => 'Modo tarjeta AI Passport';
+  String get boxModeGeneric => 'Modo genérico';
+  String get boxModeCurrent => 'Modo actual';
+  String get boxAiDesc => 'Tarjeta AI Passport: el teléfono envía los datos y la pantalla muestra radar, posición y estaciones.';
+  String get boxAiSettingsTitle => 'Ajustes de AI Passport';
+  String get boxAiSettingsHint => 'Se guardan en la tarjeta. Toca un elemento para editar; los cambios se aplican al guardar.';
+  String get boxAiName => 'Nombre del dispositivo';
+  String get boxAiSsid => 'SSID';
+  String get boxAiBright => 'Brillo de pantalla (20–100)';
+  String get boxAiDim => 'Atenuación automática (s, 0 = off)';
+  String get boxAiDimPct => 'Nivel atenuado (0–40)';
+  String get boxAiSleep => 'Apagado automático (s, 0 = off)';
+  String get boxAiBeep => 'Tono de botones';
+  String get boxAiBeepVol => 'Volumen del tono (0–100)';
+  String get boxAiPageNear => 'Mostrar página Cerca';
+  String get boxAiPageEvt => 'Mostrar página Eventos';
+  String get boxAiBle => 'Bluetooth';
+  String get boxAiRadar => 'Alcance del radar (km, 0 = auto)';
+  String get boxAiRadarTip => '0 ajusta al faro más lejano; 1–500 fija el alcance y las estaciones fuera quedan en el borde.';
+  String get boxAiRadarInvalid => 'Introduce un número entero de 0 a 500 (0 = auto)';
 
   @override
   String get boxCfgTitle => 'Configuración de la caja';

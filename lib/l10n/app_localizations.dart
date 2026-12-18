@@ -5803,6 +5803,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'还没有事件'**
   String get boxNoEventYet;
+  String get boxModeTitle;
+  String get boxModeHint;
+  String get boxModeLabel;
+  String get boxModeAuto;
+  String get boxModeCard;
+  String get boxModeGeneric;
+  String get boxModeCurrent;
+  String get boxAiDesc;
+  String get boxAiSettingsTitle;
+  String get boxAiSettingsHint;
+  String get boxAiName;
+  String get boxAiSsid;
+  String get boxAiBright;
+  String get boxAiDim;
+  String get boxAiDimPct;
+  String get boxAiSleep;
+  String get boxAiBeep;
+  String get boxAiBeepVol;
+  String get boxAiPageNear;
+  String get boxAiPageEvt;
+  String get boxAiBle;
+  String get boxAiRadar;
+  String get boxAiRadarTip;
+  String get boxAiRadarInvalid;
 
   /// No description provided for @boxCfgTitle.
   ///
