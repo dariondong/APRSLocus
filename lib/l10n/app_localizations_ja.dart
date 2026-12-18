@@ -12012,4 +12012,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get trackGroup => '追跡グループ';
+
+  @override
+  String get onAirShowFriends => 'On-Air Friends を表示';
+
+  @override
+  String get onAirShowFriendsHint => 'オフにすると地図上の On-Air Friends 行だけを隠します。守聴・送信設定は変わりません。';
 }

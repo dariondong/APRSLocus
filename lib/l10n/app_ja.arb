@@ -5343,5 +5343,7 @@
   "featureLightDesc": "地図を常時表示したまま、タブだけの簡易構成。ドラッグ式パネル・浮層・フローティングナビはありません。",
   "featureLightBlocks": "軽量モードではモジュールはオフです。標準またはクラシックモードに戻してから選んでください。",
   "mapTools": "地図ツール",
-  "trackGroup": "追跡グループ"
+  "trackGroup": "追跡グループ",
+  "onAirShowFriends": "On-Air Friends を表示",
+  "onAirShowFriendsHint": "オフにすると地図上の On-Air Friends 行だけを隠します。守聴・送信設定は変わりません。"
 }

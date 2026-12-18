@@ -12408,4 +12408,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackGroup => 'Track groups';
+
+  @override
+  String get onAirShowFriends => 'Show On-Air Friends';
+
+  @override
+  String get onAirShowFriendsHint => 'This only hides the On-Air Friends row on the map; listening and transmission settings are unchanged.';
 }

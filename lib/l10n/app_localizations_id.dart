@@ -12426,4 +12426,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get trackGroup => 'Grup trek';
+
+  @override
+  String get onAirShowFriends => 'Tampilkan On-Air Friends';
+
+  @override
+  String get onAirShowFriendsHint => 'Ini hanya menyembunyikan baris On-Air Friends di peta; pengaturan mendengarkan dan pengiriman tidak berubah.';
 }

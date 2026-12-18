@@ -1918,6 +1918,15 @@ class AppState extends ChangeNotifier {
         maxKm: onAirMaxKm,
       );
 
+  /// 地图左上是否显示 On-Air Friends（设置 → 显示 → 地图）。
+  /// 关掉只隐藏这一行，守听/发送设置不受影响。
+  void setOnAirShowCard(bool v) {
+    if (onAirShowCard == v) return;
+    onAirShowCard = v;
+    persist();
+    _notify();
+  }
+
   /// 开关。关掉只影响**之后**的信标（已经发出去的那些收不回来）。
   void setOnAirOn(bool v) {
     if (onAirOn == v) return;
@@ -7230,6 +7239,7 @@ class AppState extends ChangeNotifier {
     rigKeyTx = true;
     rigTxFreqHz = 0;
     onAirOn = false;
+    onAirShowCard = true;
     onAirFreq = '';
     onAirMode = 'FM';
     onAirExtra = '';
@@ -7730,6 +7740,9 @@ class AppState extends ChangeNotifier {
   // （`OAF:145.500:FM`，见 lib/onair.dart），谁的客户端都按同一份规则读回来。
   // 它不是一个新链路：不占端口、不发额外报文，只是备注里多十几字节。
   bool onAirOn = false;
+
+  /// 是否在地图上显示 On-Air Friends 行（设置 → 显示 → 地图）。
+  bool onAirShowCard = true;
 
   /// 守听频率，MHz、三位小数。空 = 没设置（那时一个字符都不写进备注）。
   String onAirFreq = '';
@@ -8240,6 +8253,7 @@ class AppState extends ChangeNotifier {
       rigLocalPttType = p.getString('rigLocalPttType') ?? rigLocalPttType;
       rigLocalPort = p.getInt('rigLocalPort') ?? rigLocalPort;
       onAirOn = p.getBool('onAirOn') ?? onAirOn;
+      onAirShowCard = p.getBool('onAirShowCard') ?? onAirShowCard;
       onAirFreq = p.getString('onAirFreq') ?? onAirFreq;
       onAirMode = p.getString('onAirMode') ?? onAirMode;
       onAirExtra = p.getString('onAirExtra') ?? onAirExtra;
@@ -8707,6 +8721,7 @@ class AppState extends ChangeNotifier {
     await p.setString('rigLocalPttType', rigLocalPttType);
     await p.setInt('rigLocalPort', rigLocalPort);
     await p.setBool('onAirOn', onAirOn);
+    await p.setBool('onAirShowCard', onAirShowCard);
     await p.setString('onAirFreq', onAirFreq);
     await p.setString('onAirMode', onAirMode);
     await p.setString('onAirExtra', onAirExtra);

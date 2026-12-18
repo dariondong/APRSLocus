@@ -3407,6 +3407,12 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                   value: st.mapCenterCoord,
                   color: C.blue,
                   onChanged: (v) => st.setMapCenterCoord(v)),
+              SettingsSwitch(S.of(context).onAirShowFriends,
+                  value: st.onAirShowCard,
+                  color: C.blue,
+                  onChanged: (v) => st.setOnAirShowCard(v)),
+              if (!st.onAirShowCard)
+                SettingsHint(S.of(context).onAirShowFriendsHint),
               _heatLevelSelector(st),
               // 无论台站多密 / 缩得多小都画呼号标签。开 = 强制显示（可能糊成一片、
               // 也更费渲染）；关 = 沿用原取舍（台站少或放大到 13 级以上才显示）。

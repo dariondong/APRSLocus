@@ -2323,7 +2323,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   Widget _mapSummaryCard(List<Station> vis, bool searched) {
     final st = widget.state;
     final s = S.of(context);
-    final onAir = st.onAirVisible;
+    final onAir = st.onAirVisible && st.onAirShowCard;
     final up = st.onAirServerUp;
     final on = st.onAirOn && up;
     final accent = on ? C.green : C.grey;

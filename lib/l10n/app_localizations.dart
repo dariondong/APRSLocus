@@ -21805,6 +21805,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'跟踪组'**
   String get trackGroup;
+
+  /// No description provided for @onAirShowFriends.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示 On-Air Friends'**
+  String get onAirShowFriends;
+
+  /// No description provided for @onAirShowFriendsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后只隐藏地图上的 On-Air Friends 行，守听与发送设置不受影响。'**
+  String get onAirShowFriendsHint;
 }
 
 class _AppLocalizationsDelegate

@@ -5931,5 +5931,7 @@
   "featureLightDesc": "地圖常駐、頁籤更簡；比標準模式少掉可拖曳面板、浮層與懸浮導航。",
   "featureLightBlocks": "輕便模式下模組都關著，換回標準或經典模式再選。",
   "mapTools": "地圖工具",
-  "trackGroup": "追蹤組"
+  "trackGroup": "追蹤組",
+  "onAirShowFriends": "顯示 On-Air Friends",
+  "onAirShowFriendsHint": "關閉後只隱藏地圖上的 On-Air Friends 行，守聽與傳送設定不受影響。"
 }

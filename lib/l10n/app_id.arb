@@ -5343,5 +5343,7 @@
   "featureLightDesc": "Peta tetap tampil dengan tab yang lebih ringkas; tanpa panel geser, lapisan mengambang, atau navigasi mengambang.",
   "featureLightBlocks": "Di mode ringan modul nonaktif; kembali ke mode standar atau klasik untuk memilihnya.",
   "mapTools": "Alat peta",
-  "trackGroup": "Grup trek"
+  "trackGroup": "Grup trek",
+  "onAirShowFriends": "Tampilkan On-Air Friends",
+  "onAirShowFriendsHint": "Ini hanya menyembunyikan baris On-Air Friends di peta; pengaturan mendengarkan dan pengiriman tidak berubah."
 }

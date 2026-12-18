@@ -992,7 +992,9 @@ class OnAirChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final st = state;
-    if (!st.onAirVisible) return const SizedBox.shrink();
+    if (!st.onAirVisible || !st.onAirShowCard) {
+      return const SizedBox.shrink();
+    }
     final s = S.of(context);
     final up = st.onAirServerUp;
     final on = st.onAirOn && up;

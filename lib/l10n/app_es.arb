@@ -5343,5 +5343,7 @@
   "featureLightDesc": "El mapa permanece en pantalla con pestañas más simples; sin panel arrastrable, capas flotantes ni navegación flotante.",
   "featureLightBlocks": "En el modo ligero los módulos están desactivados; vuelve al modo estándar o clásico para elegirlos.",
   "mapTools": "Herramientas de mapa",
-  "trackGroup": "Grupos de seguimiento"
+  "trackGroup": "Grupos de seguimiento",
+  "onAirShowFriends": "Mostrar On-Air Friends",
+  "onAirShowFriendsHint": "Solo oculta la fila On-Air Friends en el mapa; la escucha y el envío no cambian."
 }

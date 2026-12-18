@@ -12490,4 +12490,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get trackGroup => 'Grupos de seguimiento';
+
+  @override
+  String get onAirShowFriends => 'Mostrar On-Air Friends';
+
+  @override
+  String get onAirShowFriendsHint => 'Solo oculta la fila On-Air Friends en el mapa; la escucha y el envío no cambian.';
 }

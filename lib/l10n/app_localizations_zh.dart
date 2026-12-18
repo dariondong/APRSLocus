@@ -11829,6 +11829,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trackGroup => '跟踪组';
+
+  @override
+  String get onAirShowFriends => '显示 On-Air Friends';
+
+  @override
+  String get onAirShowFriendsHint => '关闭后只隐藏地图上的 On-Air Friends 行，守听与发送设置不受影响。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23681,4 +23687,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get trackGroup => '追蹤組';
+
+  @override
+  String get onAirShowFriends => '顯示 On-Air Friends';
+
+  @override
+  String get onAirShowFriendsHint => '關閉後只隱藏地圖上的 On-Air Friends 行，守聽與傳送設定不受影響。';
 }
