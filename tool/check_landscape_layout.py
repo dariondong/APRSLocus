@@ -170,17 +170,20 @@ def main() -> int:
     if 'child: MapRail(' not in map_code:
         errors.append('左上竖列没走 `MapRail` 定宽列 —— 各行会重新按内容伸缩、'
                       '宽度参差不齐（用户报的「好乱 难看」）')
-    # 沉浸入口 2026-11-22 挪到右侧工具列（用户：「沉浸地图也归为右侧」）：它是
-    # 「进另一个视图」的入口，混在左列的读数中间既不像读数也不像工具。
-    i_rt = map_code.find('Widget _rightToolbar(int cols)')
-    i_zoom = map_code.find('List<Widget> _zoomBtns()', i_rt + 1) if i_rt >= 0 else -1
-    seg_rt = map_code[i_rt:i_zoom] if (i_rt >= 0 and i_zoom > i_rt) else ''
-    if 'ImmersiveMapPage(state: widget.state)' not in seg_rt:
-        errors.append('沉浸地图入口不在右侧工具列里 —— 它要是那一栏的一颗按钮'
-                      '（用户：「沉浸地图也归为右侧」）')
+    # 沉浸入口 2026-12-18 起收进右上角「堆叠工具卡」的展开面板（仍是右侧：
+    # 用户要它归右，但常驻工具栏只留缩放/定位/锁定，显示类工具都进面板）。
+    i_rt = map_code.find('Widget _rightToolbar()')
+    seg_rt = map_code[i_rt:i_rt + 700] if i_rt >= 0 else ''
+    if '_stackButton()' not in seg_rt or '_moveRail()' not in seg_rt:
+        errors.append('右上角常驻工具栏不是「堆叠卡 + 移动控件」—— 显示类按钮会又摊回一列')
+    i_tp = map_code.find('Widget _toolsPanel(')
+    i_rt2 = map_code.find('Widget _rightToolbar()', i_tp + 1) if i_tp >= 0 else -1
+    seg_tp = map_code[i_tp:i_rt2] if (i_tp >= 0 and i_rt2 > i_tp) else ''
+    if 'ImmersiveMapPage(state: widget.state)' not in seg_tp:
+        errors.append('沉浸地图入口不在工具面板里 —— 它应该在右侧堆叠卡展开后可见')
     if '_immersiveEntry' in map_code:
         errors.append('左列还留着 `_immersiveEntry` —— 沉浸入口只能有一个位置'
-                      '（右侧工具列）')
+                      '（右侧堆叠工具卡）')
     if 'left: widget.leftInset,' not in map_code:
         errors.append('搜索提示条没有按 leftInset 对齐 —— 横屏时它会偏向左侧、压到卡片边缘')
     if 'leftInset: mapLeftInset' not in shell:
@@ -192,25 +195,29 @@ def main() -> int:
         errors.append('mapLeftInset 的公式变了/漏了项 —— 竖条与展开时的内容面板宽度都'
                       '必须算进去，否则地图贴左控件会糊在工作区卡背后')
 
-    # ② 右侧工具列必须按**当帧可用高度**分列（数量由按钮尺寸算，不许写死）
-    if 'child: _rightToolbar(toolbarCols)' not in map_page:
-        errors.append('右侧工具列没走 `_rightToolbar(toolbarCols)` —— 手机横屏 / 矮窗口下'
-                      '最下面的那颗会被 Stack 裁掉且点不到')
-    if 'Widget _rightToolbar(int cols)' not in map_page:
+    # ② 右上角（2026-12-18 重做）：堆叠工具卡 + 可动画展开的面板 + 常驻移动控件
+    if 'child: _rightToolbar()' not in map_page:
+        errors.append('右上角工具列没走 `_rightToolbar()` —— 面板与常驻控件的结构不对')
+    if 'Widget _rightToolbar()' not in map_page:
         errors.append('_rightToolbar 没了')
+    if 'Widget _toolsPanel(double maxHeight)' not in map_page:
+        errors.append('_toolsPanel 没了（显示类工具的展开面板）')
+    if 'Widget _stackButton()' not in map_page:
+        errors.append('_stackButton 没了（右上角堆叠卡片入口）')
     else:
-        seg = map_code[map_code.find('Widget _rightToolbar(int cols)'):]
-        end = seg.find('List<Widget> _zoomBtns()')
-        if end > 0:
-            seg = seg[:end]
-        if 'Row(' not in seg:
-            errors.append('_rightToolbar 分列的分支没有 Row( —— 矮屏还是单列，仍会被裁掉')
-        if 'crossAxisAlignment: CrossAxisAlignment.start' not in seg:
-            errors.append('_rightToolbar 多列没有 start 对齐 —— 矮的那列会被推居中，'
-                          '两列上沿不齐')
-        if '_spaced(' not in seg:
-            errors.append('_rightToolbar 没给按钮加统一间距 —— 列高算式的 n-1 道 gap '
-                          '就对不上了，最后一颗仍可能被裁')
+        i_tp = map_code.find('Widget _toolsPanel(')
+        i_rt = map_code.find('Widget _rightToolbar()', i_tp + 1)
+        seg_tp = map_code[i_tp:i_rt] if (i_tp >= 0 and i_rt > i_tp) else ''
+        if 'AnimatedSwitcher(' not in seg_tp or 'ScaleTransition(' not in seg_tp:
+            errors.append('工具面板没有展开/收起动画（AnimatedSwitcher + ScaleTransition）')
+        if 'SingleChildScrollView(' not in seg_tp or 'maxHeight:' not in seg_tp:
+            errors.append('工具面板没有限高/滚动 —— 矮横屏下面板会被裁掉')
+        # 堆叠卡必须仍是可点的整块（opaque）并且切换 _toolsOpen
+        i_stack = map_code.find('Widget _stackButton()')
+        i_panel = map_code.find('Widget _toolsPanel(', i_stack + 1)
+        seg_stack = map_code[i_stack:i_panel] if (i_stack >= 0 and i_panel > i_stack) else ''
+        if 'HitTestBehavior.opaque' not in seg_stack or '_toolsOpen = !_toolsOpen' not in seg_stack:
+            errors.append('堆叠卡没有整块可点 / 没切换展开状态')
 
     # ②b 列高与列数只在 `lib/map_toolbar.dart` 里算（2026-11-12 抽出去的：
     # 同一套算式以前在 build 里出现两遍，裁剪线那份漏改就只剩眼睛能发现）
@@ -345,19 +352,20 @@ def main() -> int:
     if 'maxWidth: (_availW > 0' not in msgs:
         errors.append('消息气泡的最大宽度没有用 _availW 算')
 
-    # ⑦ 地图左上统计条在窄地图区必须能折行，整列超出可用高度时必须能滚
-    i = map_code.find('Widget _infoChip(')
+    # ⑦ 地图左上信息卡（2026-12-18 起统计 + On-Air 合成一张卡）：
+    # 统计一行在窄地图区必须整体缩放兜底，On-Air 行必须省略号/可点。
+    i = map_code.find('Widget _mapSummaryCard(')
     j = map_code.find('Widget _mapTypeGroup(', i + 1) if i >= 0 else -1
     seg = map_code[i:j] if (i >= 0 and j > i) else ''
     if not seg:
-        errors.append('_infoChip 没了（或检查器自己坏了：找不到它到 _mapTypeGroup 之间）')
+        errors.append('_mapSummaryCard 没了（或检查器自己坏了：找不到它到 _mapTypeGroup 之间）')
     else:
-        if 'label: Wrap(' not in seg:
-            errors.append('_infoChip 的三段计数不是 Wrap —— 放不下时只能按比例压缩，'
-                          '数字会被挤成省略号（「统计面板上的数据都挤没了」）')
-        if 'Flexible(' not in seg or 'TextOverflow.ellipsis' not in seg:
-            errors.append('_infoChip 的计数段没有 Flexible + ellipsis 兜底 —— 西语/日语'
-                          '的长文案（`120 en movimiento`）会溢出列宽')
+        if 'FittedBox(' not in seg or 'BoxFit.scaleDown' not in seg:
+            errors.append('统计那一行没用 FittedBox(scaleDown) —— 窄地图区会挤成省略号/溢出')
+        if 'TextOverflow.ellipsis' not in seg:
+            errors.append('On-Air 状态行没有省略号兜底 —— 长文案会撑破卡片')
+        if 'OnAirPage(state: st)' not in seg:
+            errors.append('信息卡里的 On-Air 行没有入口进 OnAirPage')
     if 'railBottom' not in map_code:
         errors.append('地图左上那一列没有算出可用底边（railBottom）—— 溢出的高度没处判')
     if 'maxHeight: math.max(96.0, railBottom - topBase)' not in map_code:
@@ -378,10 +386,8 @@ def main() -> int:
     if 'static const double topBasePad = 14;' not in toolbar_code:
         errors.append('map_toolbar.dart 里的顶部锚点没了（topBasePad）—— '
                       '工具列与贴底控件的几何都无从判断')
-    if 'final int toolbarCols = tools.cols;' not in map_code:
-        errors.append('工具列列数不是拿 MapToolbar.layout 的结果（tools.cols）—— '
-                      '自己算就会带进当帧让位量，横幅/上报横杠/面板一改列数就重排'
-                      '（控件排序被重排）')
+    # 2026-12-18：显示类工具收进堆叠面板后不再按列排，`tools.cols` 不再使用；
+    # 但顶部锚点 / 贴底让位仍必须来自 MapToolbar.layout（下面两条继续守）。
     if 'final MapToolbarLayout tools = MapToolbar.layout(' not in map_code:
         errors.append('MapPage 没有那次 `MapToolbar.layout(` 调用')
     if 'roomNoBottom' in map_code:

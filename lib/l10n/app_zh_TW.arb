@@ -5929,5 +5929,7 @@
   "mapBaidu": "百度地圖",
   "featureLight": "輕便模式",
   "featureLightDesc": "地圖常駐、頁籤更簡；比標準模式少掉可拖曳面板、浮層與懸浮導航。",
-  "featureLightBlocks": "輕便模式下模組都關著，換回標準或經典模式再選。"
+  "featureLightBlocks": "輕便模式下模組都關著，換回標準或經典模式再選。",
+  "mapTools": "地圖工具",
+  "trackGroup": "追蹤組"
 }

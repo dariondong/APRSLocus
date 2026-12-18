@@ -5341,5 +5341,7 @@
   "mapBaidu": "Baidu Maps",
   "featureLight": "Mode ringan",
   "featureLightDesc": "Peta tetap tampil dengan tab yang lebih ringkas; tanpa panel geser, lapisan mengambang, atau navigasi mengambang.",
-  "featureLightBlocks": "Di mode ringan modul nonaktif; kembali ke mode standar atau klasik untuk memilihnya."
+  "featureLightBlocks": "Di mode ringan modul nonaktif; kembali ke mode standar atau klasik untuk memilihnya.",
+  "mapTools": "Alat peta",
+  "trackGroup": "Grup trek"
 }

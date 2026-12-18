@@ -11823,6 +11823,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featureLightBlocks => '轻便模式下模块都关着，换回标准或经典模式再选。';
+
+  @override
+  String get mapTools => '地图工具';
+
+  @override
+  String get trackGroup => '跟踪组';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23669,4 +23675,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get featureLightBlocks => '輕便模式下模組都關著，換回標準或經典模式再選。';
+
+  @override
+  String get mapTools => '地圖工具';
+
+  @override
+  String get trackGroup => '追蹤組';
 }

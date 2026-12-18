@@ -21793,6 +21793,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'轻便模式下模块都关着，换回标准或经典模式再选。'**
   String get featureLightBlocks;
+
+  /// No description provided for @mapTools.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图工具'**
+  String get mapTools;
+
+  /// No description provided for @trackGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟踪组'**
+  String get trackGroup;
 }
 
 class _AppLocalizationsDelegate

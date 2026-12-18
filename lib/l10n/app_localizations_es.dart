@@ -12484,4 +12484,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get featureLightBlocks =>
       'En el modo ligero los módulos están desactivados; vuelve al modo estándar o clásico para elegirlos.';
+
+  @override
+  String get mapTools => 'Herramientas de mapa';
+
+  @override
+  String get trackGroup => 'Grupos de seguimiento';
 }

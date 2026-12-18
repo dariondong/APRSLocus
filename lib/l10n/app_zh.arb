@@ -6034,5 +6034,7 @@
   "mapBaidu": "百度地图",
   "featureLight": "轻便模式",
   "featureLightDesc": "地图常驻、页签更简；比标准模式少掉可拖拽面板、浮层与悬浮导航。",
-  "featureLightBlocks": "轻便模式下模块都关着，换回标准或经典模式再选。"
+  "featureLightBlocks": "轻便模式下模块都关着，换回标准或经典模式再选。",
+  "mapTools": "地图工具",
+  "trackGroup": "跟踪组"
 }

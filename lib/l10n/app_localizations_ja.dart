@@ -12006,4 +12006,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get featureLightBlocks =>
       '軽量モードではモジュールはオフです。標準またはクラシックモードに戻してから選んでください。';
+
+  @override
+  String get mapTools => '地図ツール';
+
+  @override
+  String get trackGroup => '追跡グループ';
 }

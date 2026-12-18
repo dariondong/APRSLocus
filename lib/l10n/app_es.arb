@@ -5341,5 +5341,7 @@
   "mapBaidu": "Baidu Maps",
   "featureLight": "Modo ligero",
   "featureLightDesc": "El mapa permanece en pantalla con pestañas más simples; sin panel arrastrable, capas flotantes ni navegación flotante.",
-  "featureLightBlocks": "En el modo ligero los módulos están desactivados; vuelve al modo estándar o clásico para elegirlos."
+  "featureLightBlocks": "En el modo ligero los módulos están desactivados; vuelve al modo estándar o clásico para elegirlos.",
+  "mapTools": "Herramientas de mapa",
+  "trackGroup": "Grupos de seguimiento"
 }

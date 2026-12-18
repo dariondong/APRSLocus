@@ -12420,4 +12420,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get featureLightBlocks =>
       'Di mode ringan modul nonaktif; kembali ke mode standar atau klasik untuk memilihnya.';
+
+  @override
+  String get mapTools => 'Alat peta';
+
+  @override
+  String get trackGroup => 'Grup trek';
 }

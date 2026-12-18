@@ -105,6 +105,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   bool _showTracks = true;
   bool _heatEnabled = true; // 低缩放热力图开关
 
+  /// 右上角「堆叠工具卡」是否展开（显示类工具收进卡片，右侧只留移动控件）。
+  bool _toolsOpen = false;
+
   /// 锁定地图中心的**三态**（用户要求把这一颗改成切换）：
   /// 0 关（自由拖动）/ 1 锁定中心·正北朝上 / 2 锁定中心·航向朝上。
   ///
@@ -692,7 +695,6 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               beaconOn: widget.state.connected && widget.state.myHasFix,
             );
             final double topBase = tools.topBase;
-            final int toolbarCols = tools.cols;
             final bool roomForBottom = tools.roomForBottom;
             final double rightGutter = tools.rightGutter;
             // 左上那一列能长多高：到贴底控件上沿（没有贴底控件就是安全区之上）。
@@ -995,7 +997,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           // 而台站计数是「背景信息」（需求原话：「让心率显示在主屏幕上面」）。
                           // 没有读数就不占位，不摆一个空白胶囊。
                           if (widget.state.myHr != null) _hrChip(),
-                          _infoChip(vis, searched),
+                          // 台站统计与 On-Air Friends 合并成一张紧凑卡：原先两块
+                          // 各带一个图标气泡的卡片叠在左上，是「杂乱」的主要来源。
+                          _mapSummaryCard(vis, searched),
                           // On-Air Friends：只连服务器（APRS-IS / APRSNETCN）且呼号合法时
                           // 才有。摆在**这一列的最后一个**：它出现 / 消失不会把上面的心
                           // 率、计数、沉浸入口推来推去（那正是「控件被重排」的那类毛病）。
@@ -1003,8 +1007,6 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                           // 放在 OnAir 之前，OnAir 仍然压在这列最后（出现/消失
                           // 不会把上面推来推去的那条规则不变）。
                           ...deviceQuickChips(context, widget.state),
-                          if (widget.state.onAirVisible)
-                            OnAirChip(state: widget.state),
                         ],
                       ),
                     ),
@@ -1038,14 +1040,34 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
                     child: Stack(
                       children: [
                         // ── 右侧工具列 ──
-                        // 以前是 14 / 58 / 102 / 146 四个硬编码 top 各自 Positioned，
-                        // 8 颗钮排到 448，矮屏上必然打架。现在是「一串按钮 + 按可用
-                        // 高度分列」（见 `_rightToolbar`），结构上不会再互相盖住，
-                        // 也不会被 Stack 裁掉最下面那颗 —— 位置由 toolbarCols 定。
+                        // 展开工具面板时，点地图/空白处先收起（放在工具列之前，
+                        // 不能盖住右上角按钮与面板）。
+                        if (_toolsOpen)
+                          Positioned.fill(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setState(() => _toolsOpen = false),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                        // 右上角：堆叠工具卡 + 移动控件。显示类工具收进卡片，
+                        // 常驻只剩缩放/定位/锁定，不再是一整面两列小按钮。
                         Positioned(
                           right: 14 + padRight,
                           top: topBase,
-                          child: _rightToolbar(toolbarCols),
+                          child: _rightToolbar(),
+                        ),
+                        // 面板常驻挂载，由内部 AnimatedSwitcher 做展开/收起动画；
+                        // 不能套 if(_toolsOpen)，否则收起时直接消失、没有退出动画。
+                        Positioned(
+                          right: 14 + padRight,
+                          top: topBase + 54,
+                          child: _toolsPanel(
+                            math.max(
+                              140.0,
+                              size.height - (topBase + 54) - 74 - padBottom,
+                            ),
+                          ),
                         ),
                         // 竖屏：底部通栏“上报通知”横杠（仅已连接+有定位时显示，横屏由侧边栏承担）
                         if (roomForBottom &&
@@ -2293,61 +2315,142 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _infoChip(List<Station> vis, bool searched) {
-    return MapRailItem(
-      icon: Icons.cell_tower_rounded,
-      iconColor: C.slate,
-      // 三段计数**各自成组、放不下就折行**，不把数字挤成省略号。
-      //
-      // 上一版是「够宽给三段 / 紧的时候只留两段」+ 每段 `Flexible` + 省略号：
-      // 圆点与间隙是定宽的，三段文字按比例分剩下的宽度 —— 窄屏上分到的宽度
-      // 不够一次数字，读数就整段变成「…」，一列小面板里只剩三个点（用户报的
-      // 「统计面板上的数据都挤没了」）。折行只让列变高，不让数字消失；列本身
-      // 超出可用高度时自己滚（见 build 里那段 constrained 的 MapRail）。
-      label: Wrap(
-        spacing: 10,
-        runSpacing: 2,
-        children: [
-          _countGroup(
-            C.green,
-            S.of(context).onlineCount(widget.state.online),
-            C.green,
-          ),
-          _countGroup(
-            C.blue,
-            S.of(context).movingCount(widget.state.moving),
-            C.blue,
-          ),
-          _countGroup(
-            C.slate,
-            S.of(context).stationCount(vis.length),
-            searched ? C.slate : C.grey,
-            w: null,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 计数的一段：圆点 + 一句读数，整段按最小宽度排，由 [Wrap] 决定换行。
+  /// 左上信息卡：台站统计 + On-Air Friends 合成一张紧凑卡。
   ///
-  /// 段内仍留 `Flexible` + 省略号兜底：西语的「en movimiento」比中文长一倍，
-  /// 单段就可能超过列宽 —— 那种情况才该在这一段里省略，而不是三段一起压。
-  Widget _countGroup(Color dot, String text, Color fg, {FontWeight? w}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _dot(dot),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: ts(12, c: fg, w: w),
-          ),
+  /// 原先统计与 On-Air 是两张各带图标气泡的卡片，叠在左上既挡地图又显得杂乱；
+  /// 合并后统计一行（放不下用 FittedBox 缩放，不折成参差的两行），On-Air 缩成
+  /// 一条可点的细行，仍在同一张卡里。
+  Widget _mapSummaryCard(List<Station> vis, bool searched) {
+    final st = widget.state;
+    final s = S.of(context);
+    final onAir = st.onAirVisible;
+    final up = st.onAirServerUp;
+    final on = st.onAirOn && up;
+    final accent = on ? C.green : C.grey;
+    var onAirStatus = '';
+    if (onAir) {
+      final same = on
+          ? st.onAirFriends.where((f) =>
+              f.info.freq == st.onAirFreq &&
+              (f.info.mode.isEmpty ? 'FM' : f.info.mode) ==
+                  (st.onAirMode.isEmpty ? 'FM' : st.onAirMode)).length
+          : 0;
+      onAirStatus = !up
+          ? s.onAirNeedServer
+          : !st.onAirOn
+              ? s.onAirOff
+              : st.onAirFreq.isEmpty
+                  ? s.onAirNoFreq
+                  : '${st.onAirInfo.label} · ${s.onAirSameFreq('$same')}';
+    }
+    return MaterialSurface(
+      radius: kRailRadius,
+      blurSigma: C.chipBlur,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+        decoration: BoxDecoration(
+          color: C.chipFill,
+          borderRadius: BorderRadius.circular(kRailRadius),
+          boxShadow: elev1(),
+          border: Border.all(color: C.border.withValues(alpha: 0.7)),
         ),
-      ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.cell_tower_rounded, size: 14, color: C.slate),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _dot(C.green),
+                        const SizedBox(width: 4),
+                        Text(
+                          s.onlineCount(st.online),
+                          style: ts(11.5, c: C.green, w: FontWeight.w600),
+                        ),
+                        const SizedBox(width: 9),
+                        _dot(C.blue),
+                        const SizedBox(width: 4),
+                        Text(
+                          s.movingCount(st.moving),
+                          style: ts(11.5, c: C.blue, w: FontWeight.w600),
+                        ),
+                        const SizedBox(width: 9),
+                        _dot(C.slate),
+                        const SizedBox(width: 4),
+                        Text(
+                          s.stationCount(vis.length),
+                          style: ts(
+                            11.5,
+                            c: searched ? C.slate : C.grey,
+                            w: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (onAir) ...[
+              Container(
+                height: 0.5,
+                margin: const EdgeInsets.only(top: 7, bottom: 6),
+                color: C.border.withValues(alpha: 0.7),
+              ),
+              ClickCursor(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => OnAirPage(state: st)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.podcasts_rounded, size: 14, color: accent),
+                      const SizedBox(width: 7),
+                      Text(
+                        s.onAirTitle,
+                        style: ts(
+                          10.5,
+                          c: on ? C.green : C.grey,
+                          w: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          onAirStatus,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(
+                            11,
+                            c: on ? C.ink : C.grey,
+                            w: on ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 15,
+                        color: accent,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -2426,43 +2529,316 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     );
   }
 
-  /// 右侧工具列的单颗按钮（统一 38×38 / 圆角 12 / 柔和投影）。
-  /// 抽出来是为了让工具列能写成单个 Column 顺序排布，
-  /// 避免多个硬编码 top 的 Positioned 在矮屏上互相重叠。
+  /// 右上角堆叠工具卡：三张错位卡片叠在一起，点开切换显示类工具面板。
+  Widget _stackButton() {
+    final s = S.of(context);
+    final active =
+        _hiddenTypes.isNotEmpty || widget.state.mapOnlyOnAir;
+    return Tooltip(
+      message: s.mapTools,
+      child: ClickCursor(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _toolsOpen = !_toolsOpen),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Transform.translate(
+                  offset: const Offset(4, 4),
+                  child: Transform.rotate(
+                    angle: 0.10,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: C.blue.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+                Transform.translate(
+                  offset: const Offset(2, 2),
+                  child: Transform.rotate(
+                    angle: 0.05,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: C.blue.withValues(alpha: 0.20),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: _toolsOpen ? C.blue : chipTint(C.white),
+                    borderRadius: BorderRadius.circular(13),
+                    boxShadow: elev2(),
+                    border: Border.all(
+                      color: _toolsOpen
+                          ? C.blue
+                          : (active ? C.blue : C.border),
+                    ),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    transitionBuilder: (child, anim) => RotationTransition(
+                      turns: Tween(begin: 0.88, end: 1.0).animate(anim),
+                      child: FadeTransition(opacity: anim, child: child),
+                    ),
+                    child: Icon(
+                      _toolsOpen ? Icons.close_rounded : Icons.layers_rounded,
+                      key: ValueKey<bool>(_toolsOpen),
+                      size: 20,
+                      color: _toolsOpen
+                          ? Colors.white
+                          : (active ? C.blue : C.slate),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 展开的显示类工具面板（两列卡片，点开/收起由 AnimatedSwitcher 做缩放淡入）。
+  Widget _toolsPanel(double maxHeight) {
+    final s = S.of(context);
+    final st = widget.state;
+    Widget item(
+      IconData icon,
+      String label,
+      bool selected,
+      Color accent,
+      VoidCallback onTap,
+    ) {
+      return Expanded(
+        child: ClickCursor(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              setState(() => _toolsOpen = false);
+              onTap();
+            },
+            child: Container(
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: selected
+                    ? accent.withValues(alpha: 0.12)
+                    : C.bgSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: selected ? accent : C.border.withValues(alpha: 0.7),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(icon, size: 17, color: selected ? accent : C.slate),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(
+                        11,
+                        c: selected ? accent : C.ink,
+                        w: selected ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget row(Widget a, Widget b) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            children: [
+              a,
+              const SizedBox(width: 6),
+              b,
+            ],
+          ),
+        );
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.88, end: 1.0).animate(anim),
+          alignment: Alignment.topRight,
+          child: child,
+        ),
+      ),
+      child: !_toolsOpen
+          ? const SizedBox.shrink(key: ValueKey('tools-closed'))
+          : ConstrainedBox(
+              key: const ValueKey('tools-open'),
+              constraints: BoxConstraints(maxWidth: 256, maxHeight: maxHeight),
+              child: MaterialSurface(
+                radius: 18,
+                blurSigma: C.chipBlur,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                  decoration: BoxDecoration(
+                    color: C.chipFill,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: elev2(),
+                    border: Border.all(color: C.border),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.tune_rounded, size: 15, color: C.blue),
+                            const SizedBox(width: 6),
+                            Text(
+                              s.mapTools,
+                              style: ts(12, w: FontWeight.w800),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        row(
+                          item(
+                            Icons.layers_rounded,
+                            s.layerFilter,
+                            _hiddenTypes.isNotEmpty || st.mapOnlyOnAir,
+                            C.blue,
+                            () => _showLayerMenu(context),
+                          ),
+                          item(
+                            Icons.map_rounded,
+                            s.mapTypeTitle,
+                            false,
+                            C.blue,
+                            () => _showMapTypeMenu(),
+                          ),
+                        ),
+                        row(
+                          item(
+                            _showTracks
+                                ? Icons.route_rounded
+                                : Icons.route_outlined,
+                            s.track,
+                            _showTracks,
+                            C.green,
+                            () => setState(() => _showTracks = !_showTracks),
+                          ),
+                          item(
+                            Icons.group_rounded,
+                            s.trackGroup,
+                            false,
+                            C.orange,
+                            () => showTrackGroupPicker(context, st),
+                          ),
+                        ),
+                        row(
+                          item(
+                            _heatEnabled
+                                ? Icons.local_fire_department_rounded
+                                : Icons.local_fire_department_outlined,
+                            s.heatmap,
+                            _heatEnabled,
+                            C.orange,
+                            () => setState(() => _heatEnabled = !_heatEnabled),
+                          ),
+                          item(
+                            st.mapCenterCoord
+                                ? Icons.center_focus_strong_rounded
+                                : Icons.center_focus_weak_rounded,
+                            s.mapCenterCoord,
+                            st.mapCenterCoord,
+                            C.blue,
+                            () => setState(
+                              () => st.setMapCenterCoord(!st.mapCenterCoord),
+                            ),
+                          ),
+                        ),
+                        row(
+                          item(
+                            Icons.navigation_rounded,
+                            s.immersiveMap,
+                            false,
+                            C.blue,
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ImmersiveMapPage(state: widget.state),
+                              ),
+                            ),
+                          ),
+                          item(
+                            Icons.flag_rounded,
+                            s.strategyMap,
+                            false,
+                            C.green,
+                            _openStrategyMap,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
+  /// 右上角常驻：堆叠工具卡 + 移动控件（缩放 / 定位 / 锁定中心）。
+  Widget _rightToolbar() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        _stackButton(),
+        const SizedBox(height: 8),
+        _moveRail(),
+      ],
+    );
+  }
+
+  /// 移动控件的小按钮。命中区必须显式 opaque —— 自绘圆角容器不吸收点击，
+  /// 否则 36px 的按钮只有中心图标能点。
   Widget _toolBtn({
     required IconData icon,
     required VoidCallback onTap,
-    Color? bg,
-    Color? fg,
-    Color? border,
     String? tooltip,
+    Color? fg,
   }) {
     final btn = ClickCursor(
       child: GestureDetector(
-        onTap: onTap,
-        // ⚠ 必须显式 opaque：按钮的底色来自 `BoxDecoration`，而它对应的
-        // `DecoratedBox`（`RenderDecoratedBox extends RenderProxyBox`）**不重写
-        // `hitTestSelf`** —— 也就是**不吸收点击**，命中全交给子节点。默认的
-        // `deferToChild` 于是把可点区域缩到中间那个图标上：38px 的按钮只有中心
-        // 28% 能点，按到边缘/圆角**完全没反应**（用户报的「图层选择面板打不开」
-        // 就是这么来的：他按的是按钮，不是图标）。
         behavior: HitTestBehavior.opaque,
-        child: MaterialSurface(
-          radius: 12,
-          // 38px 的小控件：不模糊（省一层离屏重绘），所以底色给「实心」的
-          // chipTint —— 调用点不传时就是常规的白底。
-          blurSigma: C.chipBlur,
-          child: Container(
-            width: MapToolbar.btn,
-            height: MapToolbar.btn,
-            decoration: BoxDecoration(
-              color: bg ?? chipTint(C.white),
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: elev1(),
-              border: Border.all(color: border ?? C.border),
-            ),
-            child: Icon(icon, size: 19, color: fg ?? C.slate),
-          ),
+        onTap: onTap,
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(icon, size: 19, color: fg ?? C.slate),
         ),
       ),
     );
@@ -2470,235 +2846,88 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     return Tooltip(message: tooltip, child: btn);
   }
 
-  /// 右侧工具列：按钮摊平成一串，再按 [cols] 分列（[cols] 由可用高度算，见
-  /// [MapToolbar.columns]）。
-  ///
-  /// 为什么摊平：按钮的**颗数**与**尺寸**是唯一真相（[MapToolbar.btn] / [MapToolbar.gap]），
-  /// 列高由它们算出来。以前是「单列固定多高 + 一个朝向判据」，每加一颗钮就得
-  /// 重新猜阈值，猜漏了的表现就是最下面那颗被裁掉、点不到。
-  /// 右侧工具列：按钮摊平成一串，再按 [cols] 分列（[cols] 由可用高度算，见
-  /// [MapToolbar.columns]）。
-  ///
-  /// 顺序按**操作的性质**分三段，一根竖栏里从上往下读就是「看什么 → 去哪个视图 →
-  /// 怎么移动地图」：
-  ///   ① 显示类：台站类型筛选 / 底图 / 轨迹 / 轨迹组 / 热力 / 中心经纬度；
-  ///   ② 两个入口：沉浸地图、策略地图；
-  ///   ③ 移动：放大 / 缩小 / 定位 / 锁定中心。
-  /// 以前这十一颗是按「谁先写进来」排的，显示类与缩放穿插着放，用户看着就是一
-  /// 根没有顺序的柱子（他的原话是「显示类的合并成一栏」，沉浸地图也归到这一侧）。
-  Widget _rightToolbar(int cols) {
-    final btns = <Widget>[
-      // ── ① 显示类 ──
-      _toolBtn(
-        icon: Icons.layers_rounded,
-        onTap: () => _showLayerMenu(context),
-        // 用 surfaceTint 保留「选中变蓝 / 普通白」的语义，
-        // 只让通透程度跟着材质走（详见 material.dart）
-        bg: chipTint(
-            _hiddenTypes.isNotEmpty || widget.state.mapOnlyOnAir
-                ? C.blueBg
-                : C.white),
-        fg: _hiddenTypes.isNotEmpty || widget.state.mapOnlyOnAir
-            ? C.blue
-            : C.slate,
-        border: _hiddenTypes.isNotEmpty || widget.state.mapOnlyOnAir
-            ? C.blue
-            : C.border,
-      ),
-      _toolBtn(
-        icon: Icons.map_rounded,
-        // ⚠ 必须带 ()：写成 `() => _showMapTypeMenu` 只是**返回这个函数本身**，
-        // 从不调用它 —— 点下去等于什么都不做（用户报的「底图选择面板弹不出来」）。
-        // 而 Dart 允许把 `void Function() Function()` 赋给 `VoidCallback`
-        // （返回值位置的 `void` 是顶类型），所以编译与 analyze **都不会报**。
-        onTap: () => _showMapTypeMenu(),
-        bg: chipTint(C.white),
-        fg: C.slate,
-        border: C.border,
-      ),
-      _toolBtn(
-        icon: _showTracks ? Icons.route_rounded : Icons.route_outlined,
-        tooltip: S.of(context).track,
-        bg: chipTint(_showTracks ? C.greenBg : C.white),
-        fg: _showTracks ? C.green : C.slate,
-        border: _showTracks ? C.green : C.border,
-        onTap: () => setState(() => _showTracks = !_showTracks),
-      ),
-      _toolBtn(
-        icon: Icons.group_rounded,
-        onTap: () => showTrackGroupPicker(context, widget.state),
-        bg: C.orangeBg,
-        fg: C.orange,
-        border: C.orange.withValues(alpha: 0.4),
-      ),
-      // 低缩放热力图开关
-      _toolBtn(
-        icon: _heatEnabled
-            ? Icons.local_fire_department_rounded
-            : Icons.local_fire_department_outlined,
-        tooltip: S.of(context).heatmap,
-        bg: chipTint(_heatEnabled ? C.orangeBg : C.white),
-        fg: _heatEnabled ? C.orange : C.slate,
-        border: _heatEnabled ? C.orange : C.border,
-        onTap: () => setState(() => _heatEnabled = !_heatEnabled),
-      ),
-      // 屏幕正中的经纬度读数：**默认关**，开关就摆在地图自己身上。
-      // 想看「正中这个点在哪」的人在图上点一下就开，不必绕进设置 → 显示；
-      // 状态本身持久化（AppState.mapCenterCoord），下次打开还是他选的那样。
-      _toolBtn(
-        icon: widget.state.mapCenterCoord
-            ? Icons.center_focus_strong_rounded
-            : Icons.center_focus_weak_rounded,
-        onTap: () => setState(
-          () => widget.state.setMapCenterCoord(!widget.state.mapCenterCoord),
+  /// 移动控件合并成一条细胶囊，只保留地图必需的四颗。
+  Widget _moveRail() {
+    final s = S.of(context);
+    return MaterialSurface(
+      radius: 18,
+      blurSigma: C.chipBlur,
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: C.chipFill,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: elev1(),
+          border: Border.all(color: C.border),
         ),
-        bg: chipTint(widget.state.mapCenterCoord ? C.blueBg : C.white),
-        fg: widget.state.mapCenterCoord ? C.blue : C.slate,
-        border: widget.state.mapCenterCoord ? C.blue : C.border,
-      ),
-      // ── ② 两个入口 ──
-      // 沉浸地图（导航风格：以我为中心 / 航向朝上 / 四角 HUD）。它原先挂在左上
-      // 那一列里，混在读数中间既不像读数也不像工具（用户：「沉浸地图也归为右侧」）。
-      _toolBtn(
-        icon: Icons.navigation_rounded,
-        tooltip: S.of(context).immersiveMapTip,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ImmersiveMapPage(state: widget.state),
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _toolBtn(icon: Icons.add_rounded, onTap: () => _zoomStep(1)),
+            _toolBtn(icon: Icons.remove_rounded, onTap: () => _zoomStep(-1)),
+            Container(
+              width: 20,
+              height: 0.5,
+              margin: const EdgeInsets.symmetric(vertical: 3),
+              color: C.border,
+            ),
+            _toolBtn(
+              icon: Icons.my_location_rounded,
+              tooltip: s.locateMe,
+              fg: C.blue,
+              onTap: _locateMe,
+            ),
+            _toolBtn(
+              icon: _followMode == 1
+                  ? Icons.gps_fixed_rounded
+                  : (_followMode == 2
+                        ? Icons.explore_rounded
+                        : Icons.gps_not_fixed_rounded),
+              tooltip: _followMode == 0
+                  ? s.lockMapCenter
+                  : (_followMode == 1 ? s.headingUp : s.unlockMapCenter),
+              fg: _followMe ? C.blue : C.slate,
+              onTap: _cycleFollowMode,
+            ),
+          ],
         ),
       ),
-      _toolBtn(
-        icon: Icons.flag_rounded,
-        onTap: _openStrategyMap,
-        bg: C.green.withValues(alpha: 0.14),
-        fg: C.green,
-        border: C.green.withValues(alpha: 0.4),
-      ),
-      // ── ③ 移动 ──
-      ..._zoomBtns(),
-    ];
-    // 高屏一栏（用户要的「合并成一栏」）；只有真装不下时才按列数让位 ——
-    // 让位时也是先排满一列再排下一列，读的顺序始终是按钮表本身的顺序。
-    if (cols <= 1) {
-      return Column(mainAxisSize: MainAxisSize.min, children: _spaced(btns));
-    }
-    final per = (btns.length + cols - 1) ~/ cols;
-    final columns = <Widget>[];
-    for (var i = 0; i < btns.length; i += per) {
-      final end = math.min(i + per, btns.length);
-      columns.add(Column(
-        mainAxisSize: MainAxisSize.min,
-        children: _spaced(btns.sublist(i, end)),
-      ));
-    }
-    // 工具列整体靠右（`right: 14`），所以最后一列贴着屏幕边。
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < columns.length; i++) ...[
-          if (i > 0) const SizedBox(width: MapToolbar.gap),
-          columns[i],
-        ],
-      ],
     );
   }
 
-  /// 按钮之间插 [MapToolbar.gap] 的竖间距（[MapToolbar.height] 的算式与它一一对应）
-  static List<Widget> _spaced(List<Widget> btns) => [
-        for (var i = 0; i < btns.length; i++) ...[
-          if (i > 0) const SizedBox(height: MapToolbar.gap),
-          btns[i],
-        ],
-      ];
+  void _zoomStep(double delta) {
+    if (_usePluginMap) {
+      _pluginAction(delta > 0 ? 'zoomIn' : 'zoomOut');
+      return;
+    }
+    final z = (_zoom + delta).clamp(3.0, 19.0);
+    _animateTo(z, _panForCenter(z));
+  }
 
-  List<Widget> _zoomBtns() {
-    return [
-      _toolBtn(
-        icon: Icons.add_rounded,
-        onTap: () {
-          if (_usePluginMap) {
-            _pluginAction('zoomIn');
-            return;
-          }
-          final z = (_zoom + 1).clamp(3.0, 19.0);
-          _animateTo(z, _panForCenter(z));
-        },
-      ),
-      _toolBtn(
-        icon: Icons.remove_rounded,
-        onTap: () {
-          if (_usePluginMap) {
-            _pluginAction('zoomOut');
-            return;
-          }
-          final z = (_zoom - 1).clamp(3.0, 19.0);
-          _animateTo(z, _panForCenter(z));
-        },
-      ),
-      _toolBtn(
-        icon: Icons.my_location_rounded,
-        tooltip: S.of(context).locateMe,
-        fg: C.blue,
-        onTap: () {
-          if (_usePluginMap) {
-            _pluginAction('myLoc');
-            return;
-          }
-          if (widget.state.myHasFix) {
-            _animateTo(
-              15.0,
-              _panFor(widget.state.myLat!, widget.state.myLng!, 15.0),
-            );
-          } else {
-            _animateTo(11.0, Offset.zero);
-          }
-        },
-      ),
-      // ── 锁定地图中心（三态）──
-      //
-      // 与上面那颗「定位」配成一对：定位是**跳一次**（还会把缩放拉到 15），
-      // 锁定是**一直跟着** —— 开了之后自己走动时地图持续把我的位置摆在中心，
-      // 缩放交给用户（锁定只管位置，不抢缩放）。
-      //
-      // 用户要求把这一颗改成切换，于是三态循环：
-      //   关（自由拖动）→ 锁定中心·正北朝上 → 锁定中心·航向朝上 → 关
-      // 图标用 gps_fixed / gps_not_fixed 这一对：它就是「定位是否锁在我身上」
-      // 的通用符号，比再画一颗准星更不容易被认成别的意思；航向朝上那态
-      // 换成指南针（explore），与沉浸页切航向的按钮同一套图标。
-      _toolBtn(
-        icon: _followMode == 1
-            ? Icons.gps_fixed_rounded
-            : (_followMode == 2
-                  ? Icons.explore_rounded
-                  : Icons.gps_not_fixed_rounded),
-        // 提示语说的是**这一下按下去会切到哪**：
-        // 关 → 锁定中心 → 航向朝上 → 关（最后一态回到「取消锁定」）
-        tooltip: _followMode == 0
-            ? S.of(context).lockMapCenter
-            : (_followMode == 1
-                  ? S.of(context).headingUp
-                  : S.of(context).unlockMapCenter),
-        fg: _followMe ? C.blue : C.slate,
-        bg: chipTint(_followMe ? C.blueBg : C.white),
-        border: _followMe ? C.blue : C.border,
-        onTap: () {
-          final st = widget.state;
-          final next = (_followMode + 1) % 3;
-          if (next > 0 &&
-              st.myHasFix &&
-              st.myLat != null &&
-              st.myLng != null) {
-            // 打开就立刻居中一次（不缩放），否则要等到下一个定位点才生效，
-            // 按下去像没反应。
-            _setView(_zoom, _panFor(st.myLat!, st.myLng!, _zoom));
-          }
-          setState(() => st.setMapFollowMode(next));
-        },
-      ),
-    ];
+  void _locateMe() {
+    if (_usePluginMap) {
+      _pluginAction('myLoc');
+      return;
+    }
+    if (widget.state.myHasFix) {
+      _animateTo(
+        15.0,
+        _panFor(widget.state.myLat!, widget.state.myLng!, 15.0),
+      );
+    } else {
+      _animateTo(11.0, Offset.zero);
+    }
+  }
+
+  /// 锁定地图中心三态：关 → 锁定·正北 → 锁定·航向朝上 → 关。
+  void _cycleFollowMode() {
+    final st = widget.state;
+    final next = (_followMode + 1) % 3;
+    if (next > 0 && st.myHasFix && st.myLat != null && st.myLng != null) {
+      // 打开就立刻居中一次（不缩放），否则要等到下一个定位点才生效。
+      _setView(_zoom, _panFor(st.myLat!, st.myLng!, _zoom));
+    }
+    setState(() => st.setMapFollowMode(next));
   }
 
   // ─── 插件地图（矢量）动作分发 ───

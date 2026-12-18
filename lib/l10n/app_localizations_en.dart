@@ -12402,4 +12402,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get featureLightBlocks =>
       'Modules are off in lightweight mode; switch back to standard or classic mode to choose them.';
+
+  @override
+  String get mapTools => 'Map tools';
+
+  @override
+  String get trackGroup => 'Track groups';
 }

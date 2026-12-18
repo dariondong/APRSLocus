@@ -5341,5 +5341,7 @@
   "mapBaidu": "Baidu Maps",
   "featureLight": "Lightweight mode",
   "featureLightDesc": "Map stays on screen with simpler tabs; no draggable sheet, floating layers or floating nav.",
-  "featureLightBlocks": "Modules are off in lightweight mode; switch back to standard or classic mode to choose them."
+  "featureLightBlocks": "Modules are off in lightweight mode; switch back to standard or classic mode to choose them.",
+  "mapTools": "Map tools",
+  "trackGroup": "Track groups"
 }
