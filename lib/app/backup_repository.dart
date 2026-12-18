@@ -10,8 +10,8 @@ class AppBackupRepository implements BackupRepository {
   Future<void> persistNow() => _state.preferencesCoordinator.persistNow();
 
   @override
-  Future<void> flushForBackup() => _state.flushForBackup();
+  Future<void> flushForBackup() => _state.wiring.flushForBackup();
 
   @override
-  Future<void> reloadFromPrefs() => _state.reloadFromPrefs();
+  Future<void> reloadFromPrefs() => _state.wiring.reloadFromPrefs();
 }

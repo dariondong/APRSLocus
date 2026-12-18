@@ -35,7 +35,7 @@ void main() {
         mk('BH7GZB-7', 'STEPS=8000'),
         mk('BH7NOR-9', 'STEPS=30000', ago: const Duration(days: 3)),
       ]);
-    final r = st.sportRank();
+    final r = st.healthCoordinator.sportRank();
     expect(r.map((e) => e.$1.call).toList(), ['BH7GZB-7'],
         reason: '过期条目不该排在今天的数字前面');
     expect(r.single.$2, 8000);
@@ -50,7 +50,7 @@ void main() {
         mk('BG7LZQ-9', 'STEPS=12000'),
         mk('BH7GZB-7', 'STEPS=8000'),
       ]);
-    expect(st.sportRank().map((e) => e.$1.call).toList(),
+    expect(st.healthCoordinator.sportRank().map((e) => e.$1.call).toList(),
         ['BG7LZQ-9', 'BH7GZB-7']);
     st.dispose();
   });
@@ -74,7 +74,7 @@ void main() {
           lastHeard: DateTime.now(),
         ),
       ]);
-    expect(st.sportRank().map((e) => e.$1.call).toList(),
+    expect(st.healthCoordinator.sportRank().map((e) => e.$1.call).toList(),
         ['BH7NOR-9', 'BH7GZB-7']);
     st.dispose();
   });

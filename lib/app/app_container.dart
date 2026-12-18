@@ -1,15 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-
 import 'adapters/acn_port_adapter.dart';
 import 'adapters/agent_tool_context_adapter.dart';
 import 'adapters/app_callbacks.dart';
+import 'adapters/ui_settings_legacy_adapter.dart';
 import 'adapters/cloud_sync_host_adapter.dart';
 import 'adapters/coordinator_store_adapter.dart';
 import 'adapters/group_chat_event_sink_adapter.dart';
@@ -26,7 +25,8 @@ import 'adapters/strategy_strings_adapter.dart';
 import 'adapters/subscription_host_adapter.dart';
 import 'adapters/tle_fetcher_adapter.dart';
 import 'app_runtime.dart';
-
+import 'app_signals.dart';
+import 'services/app_reset_service.dart';
 import '../model/app_info.dart';
 import '../model/station.dart';
 import '../model/track_point.dart';
@@ -35,12 +35,9 @@ import '../model/chat_group.dart';
 import '../model/packet.dart';
 import '../model/log_entry.dart';
 import '../utils/ssid.dart' as ssid_util;
-
 import '../utils/coord_format.dart';
-
 import '../utils/features.dart';
 import '../domain/simulation/mock_data.dart';
-
 import '../data/sources/device_registry.dart';
 import '../data/repositories/guide_repository_impl.dart';
 import '../data/repositories/notice_repository_impl.dart';
@@ -68,12 +65,10 @@ import '../domain/system/tick_service.dart';
 import '../domain/services/clock.dart';
 import '../data/platform/desktop_metrics_monitor.dart';
 import '../domain/services/l10n_service.dart';
-
 import '../l10n/app_localizations.dart';
 import '../data/network/http_send.dart';
 import '../data/radio/rig/rig_daemon.dart';
 import '../data/radio/tnc/tnc_link.dart';
-
 import '../data/devices/audio_link.dart';
 import '../model/device/audio_config.dart';
 import '../model/device/box_config.dart';
@@ -94,7 +89,6 @@ import '../domain/system/cloud_sync_service.dart';
 import '../domain/satellite/satellite_coordinator.dart';
 import '../domain/station/station_coordinator.dart';
 import '../domain/device/device_sources.dart';
-export '../domain/radio/link_error_text.dart' show linkErrorText;
 import '../domain/radio/input_history.dart';
 import '../domain/device/k10_work_mode.dart';
 import '../ui/theme/app_theme_repository_impl.dart';
@@ -103,32 +97,18 @@ import '../domain/beacon/smart_beacon_tier.dart';
 import '../domain/radio/tnc/conn_phase.dart';
 import '../domain/settings/app_mode.dart';
 import '../data/repositories/location_repository_impl.dart';
-
-export '../domain/device/k10_work_mode.dart';
-export '../domain/device/k10_rf_blocker.dart';
-export '../domain/radio/tnc/conn_phase.dart';
-export '../domain/radio/input_history.dart';
-export '../domain/health/steps_status.dart';
-export '../domain/beacon/beacon_phase.dart';
-export '../domain/position/position_source_now.dart';
-export '../domain/settings/app_mode.dart';
 import '../data/repositories/subscription_repository_impl.dart';
 import '../domain/system/log_store.dart';
 import '../domain/messaging/messaging_coordinator.dart';
 import '../domain/messaging/group_chat_coordinator.dart';
 import '../domain/messaging/strategy_coordinator.dart';
-export '../domain/messaging/messaging_coordinator.dart' show MsgResend;
 import '../data/devices/k10/k10_link.dart';
 import '../model/device/k10_aprs_config.dart';
 import '../data/devices/k10/k10_aprs_tx.dart';
-
 import '../data/devices/tnc_link.dart';
-
 import '../data/sources/honor_store.dart';
-
 import '../ui/theme/theme.dart';
 import '../domain/theme/theme_controller.dart';
-
 import '../data/sources/achievements_store.dart';
 import '../data/sources/agent_service.dart';
 import '../model/acn.dart';
@@ -143,806 +123,120 @@ import '../model/subscriptions.dart';
 import '../data/cache/tile_cache.dart';
 import '../data/sources/track_log_store.dart';
 import '../data/sources/translate_service.dart';
+import 'wiring/app_wiring.dart';
+
+export '../domain/radio/link_error_text.dart' show linkErrorText;
+export '../domain/device/k10_work_mode.dart';
+export '../domain/device/k10_rf_blocker.dart';
+export '../domain/radio/tnc/conn_phase.dart';
+export '../domain/radio/input_history.dart';
+export '../domain/health/steps_status.dart';
+export '../domain/beacon/beacon_phase.dart';
+export '../domain/position/position_source_now.dart';
+export '../domain/settings/app_mode.dart';
+export '../domain/messaging/messaging_coordinator.dart' show MsgResend;
 
 class AppContainer extends ChangeNotifier {
-  final Clock _clock;
-  final TimerFactory _timers;
-  final bool _skipTimers;
-  AppRuntime? _runtime;
-  static const appVersion = AppInfo.version;
-
-  static final RegExp ssidPattern = ssid_util.ssidPattern;
-
-  static final RegExp toCallPattern = RegExp(
-    r'^[A-Z0-9]{1,6}(?:-(?:[0-9]|1[0-5]))?$',
-  );
-  static final RegExp _wsRe = RegExp(r'\s+');
-  static final RegExp _lineBreaksRe = RegExp(r'[\r\n]+');
-  static final RegExp _baseSuffixRe = RegExp(r'-\w+$');
-  static final RegExp _stepsRe = RegExp(r'STEPS=(\d+)');
-  static final RegExp _digiAckRe = RegExp(r'\{[A-Za-z0-9]{1,5}$');
-  static final RegExp _rfAckMsgRe = RegExp(
-    r'^:([^:]{9}):.*\{([A-Za-z0-9]{1,5})$',
-  );
-  static final RegExp _leadingCommaSpaceRe = RegExp(r'^[,\s]+');
-  static final RegExp _isLogRespRe = RegExp(
-    r'#\s*logresp[:\s]*(\S+)\s+(unverified|verified)',
-    caseSensitive: false,
-  );
-  static final RegExp _ackIdRe = RegExp(r'^[A-Za-z0-9]{1,5}$');
-
-  static const int statusMaxLen = 60;
-
-  set onlineWindowMin(int v) {
-    stationCoordinator.setOnlineWindowMin(v);
+  AppContainer({
+    PacketRepository? packetRepository,
+    PreferencesDao? preferencesDao,
+    SecureKeyValueStore? secureKeyValueStore,
+    SatelliteSettingsRepository? satelliteSettings,
+    K10Link? k10Link,
+    TncLink? tncLink,
+    AudioLink? audioLink,
+    bool skipTimers = false,
+    Clock? clock,
+    TimerFactory? timers,
+  }) {
+    wiring = AppWiring(
+      packetRepository: packetRepository,
+      preferencesDao: preferencesDao,
+      secureKeyValueStore: secureKeyValueStore,
+      satelliteSettings: satelliteSettings,
+      k10Link: k10Link,
+      tncLink: tncLink,
+      audioLink: audioLink,
+      skipTimers: skipTimers,
+      clock: clock,
+      timers: timers,
+      notifyContainer: () => notifyListeners(),
+    );
+    locationRepository = wiring.locationRepository;
+    locationHostAdapter = wiring.locationHostAdapter;
+    agentToolContextAdapter = wiring.agentToolContextAdapter;
+    mapSettings = wiring.mapSettings;
+    guideRepository = wiring.guideRepository;
+    appThemeRepository = wiring.appThemeRepository;
+    powerSaveRepository = wiring.powerSaveRepository;
+    cloudSyncService = wiring.cloudSyncService;
+    satelliteCoordinator = wiring.satelliteCoordinator;
+    updateService = wiring.updateService;
+    noticeRepository = wiring.noticeRepository;
+    adifExportRepository = wiring.adifExportRepository;
+    stationCoordinator = wiring.stationCoordinator;
+    messagingCoordinator = wiring.messagingCoordinator;
+    groupChatCoordinator = wiring.groupChatCoordinator;
+    strategyCoordinator = wiring.strategyCoordinator;
+    tickService = wiring.tickService;
+    tick = wiring.tick;
+    appLifecycleService = wiring.appLifecycleService;
+    resetService = wiring.resetService;
+    signals = wiring.signals;
+    maintenanceService = wiring.maintenanceService;
+    preferencesDao = wiring.preferencesDao;
+    credentialStore = wiring.credentialStore;
+    satelliteSettings = wiring.satelliteSettings;
+    preferencesCoordinator = wiring.preferencesCoordinator;
+    identityRepository = wiring.identityRepository;
+    uiSettingsRepository = wiring.uiSettingsRepository;
+    gateRepository = wiring.gateRepository;
+    healthCoordinator = wiring.healthCoordinator;
+    rigController = wiring.rigController;
+    boxCoordinator = wiring.boxCoordinator;
+    linkOrchestrator = wiring.linkOrchestrator;
+    rfRelayAndIgateCoordinator = wiring.rfRelayAndIgateCoordinator;
+    beaconCoordinator = wiring.beaconCoordinator;
+    notificationCoordinator = wiring.notificationCoordinator;
+    subscriptionRepository = wiring.subscriptionRepository;
+    linkTestRepository = wiring.linkTestRepository;
+    clockModeRepository = wiring.clockModeRepository;
+    packetRepository = wiring.packetRepository;
+    logStore = wiring.logStore;
+    desktopMetricsMonitor = wiring.desktopMetricsMonitor;
+    locationSignal = wiring.locationSignal;
+    stationsSignal = wiring.stationsSignal;
+    linkSignal = wiring.linkSignal;
+    uiIntent = wiring.uiIntent;
+    l10nService = wiring.l10nService;
   }
 
-  static String get platformTag {
-    if (kIsWeb) return 'Web';
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        return 'Android';
-      case TargetPlatform.iOS:
-        return 'iOS';
-      case TargetPlatform.windows:
-        return 'Win';
-      case TargetPlatform.macOS:
-        return 'Mac';
-      case TargetPlatform.linux:
-        return 'Linux';
-      case TargetPlatform.fuchsia:
-        return 'Fuchsia';
-    }
-  }
-
-  final List<void Function(String src, String text, String? groupId)>
-  _newMessageListeners = [];
-
-  void addNewMessageListener(
-    void Function(String src, String text, String? groupId) f,
-  ) {
-    if (!_newMessageListeners.contains(f)) _newMessageListeners.add(f);
-  }
-
-  void removeNewMessageListener(
-    void Function(String src, String text, String? groupId) f,
-  ) {
-    _newMessageListeners.remove(f);
-  }
-
-  void _emitNewMessage(String src, String text, String? groupId) {
-    for (final f in List.of(_newMessageListeners)) {
-      f(src, text, groupId);
-    }
-  }
-
-  @visibleForTesting
-  void emitNewMessageForTest(String src, String text, String? groupId) =>
-      _emitNewMessage(src, text, groupId);
-
-  void Function(String from, String groupCall, String groupName)?
-  onInviteReceived;
-
-  void Function(String groupCall, String event)? onGroupEvent;
-
+  late final AppWiring wiring;
   late final LocationRepositoryImpl locationRepository;
   late final AppLocationHostAdapter locationHostAdapter;
   late final AppAgentToolContextAdapter agentToolContextAdapter;
-
-  set onGarminShared(void Function(String url)? f) =>
-      healthCoordinator.onGarminShared = f;
-
-  set onGarminShareNoLink(void Function()? f) =>
-      healthCoordinator.onGarminShareNoLink = f;
-
-  ({String? url, bool noLink})? consumeShareNotice() =>
-      healthCoordinator.consumeShareNotice();
-
-  void _syncFilterToPosition() {
-    if (!mapSettings.filterFollow) return;
-    if (locationRepository.myLat == null || locationRepository.myLng == null)
-      return;
-    mapSettings.filterLat = locationRepository.myLat!;
-    mapSettings.filterLng = locationRepository.myLng!;
-    _refreshFilter();
-  }
-
-  void Function()? onAskBeaconAuto;
-
-  static const String apalocToCall = 'APALOC';
-
-  List<(Station, int)> sportRank({int limit = 50}) {
-    final now = DateTime.now();
-    final out = <(Station, int)>[];
-    for (final s in stationCoordinator.stations) {
-      if (s.toCall != apalocToCall) continue;
-      if (!_heardToday(s.lastHeard, now)) continue;
-      final m = _stepsRe.firstMatch(s.comment ?? '');
-      if (m == null) continue;
-      final n = int.tryParse(m.group(1)!) ?? 0;
-      if (n <= 0) continue;
-      out.add((s, n));
-    }
-    out.sort((a, b) => b.$2.compareTo(a.$2));
-    return out.length > limit ? out.sublist(0, limit) : out;
-  }
-
-  static bool _heardToday(DateTime t, DateTime now) =>
-      t.year == now.year && t.month == now.month && t.day == now.day;
-
-  static const _notifLiveTexts = <String>[
-    'default',
-    'counts',
-    'msgs',
-    'near',
-    'grid',
-    'course',
-    'speed',
-    'alt',
-    'hr',
-    'batt',
-    'trip',
-    'beacon',
-  ];
-
-  set beaconIncludeDeskLoad(bool v) {
-    beaconCoordinator.beaconIncludeDeskLoad = v;
-    desktopMetricsMonitor.sync();
-  }
-
-  int nearbyStationCount(double radiusKm) {
-    if (!locationRepository.myHasFix ||
-        locationRepository.myLat == null ||
-        locationRepository.myLng == null)
-      return 0;
-    final lat = locationRepository.myLat!, lng = locationRepository.myLng!;
-    var n = 0;
-    for (final s in stationCoordinator.stations) {
-      if (s.call == identityRepository.myFullCall) continue;
-      if (s.distKm(lat, lng) <= radiusKm) n++;
-    }
-    return n;
-  }
-
-  Future<void> _refreshBattery({bool force = false}) =>
-      healthCoordinator.refreshBattery(force: force);
-
-  int? _boxUploadInSec() {
-    return beaconCoordinator.boxUploadInSec();
-  }
-
-  List<BoxNearRow> _buildBoxNearRows() {
-    if (!locationRepository.myHasFix ||
-        locationRepository.myLat == null ||
-        locationRepository.myLng == null)
-      return const [];
-    final lat = locationRepository.myLat!, lng = locationRepository.myLng!;
-    final list = healthCoordinator.nearbyStations(
-      mapSettings.filterRadius.toDouble(),
-      limit: 8,
-    );
-    final rows = <BoxNearRow>[];
-    for (final st in list) {
-      if (st.call == identityRepository.myFullCall) continue;
-      rows.add(
-        BoxNearRow(
-          call: st.call,
-          distM: (st.distKm(lat, lng) * 1000).round(),
-          brg: st.bearingFrom(lat, lng).round(),
-          ageSec: DateTime.now().difference(st.lastHeard).inSeconds,
-          comment: st.comment ?? '',
-        ),
-      );
-    }
-    return rows;
-  }
-
   late final MapSettingsRepositoryImpl mapSettings;
-
-  void _onMapSettingsChanged() {
-    preferencesCoordinator.scheduleSection(mapSettings);
-    _notify();
-  }
-
-  void _onThemeControllerChanged() {
-    preferencesCoordinator.scheduleSection(ThemeController.instance);
-  }
-
-  void _ensureSmartTiers() {
-    if (beaconCoordinator.smartTiers.isEmpty)
-      beaconCoordinator.smartTiers.addAll(
-        BeaconCoordinator.defaultSmartTiers(),
-      );
-  }
-
-  void _normalizeSmartTiers() {
-    beaconCoordinator.smartTiers.first.minSpeed = 0;
-    for (int i = 1; i < beaconCoordinator.smartTiers.length; i++) {
-      final t = beaconCoordinator.smartTiers[i];
-      if (t.minSpeed < 1) t.minSpeed = 1;
-      if (t.intervalSec < 5) t.intervalSec = 5;
-    }
-    for (final t in beaconCoordinator.smartTiers) {
-      if (t.minDistM != 0) {
-        t.minDistM = t.minDistM < 20
-            ? 20
-            : (t.minDistM > 20000 ? 20000 : t.minDistM);
-      }
-      if (t.minTurnDeg != 0) {
-        t.minTurnDeg = t.minTurnDeg < 10
-            ? 10
-            : (t.minTurnDeg > 180 ? 180 : t.minTurnDeg);
-      }
-    }
-    beaconCoordinator.smartTiers.sort(
-      (a, b) => a.minSpeed.compareTo(b.minSpeed),
-    );
-  }
-
-  static const int turnGateSpeedKmh = 5;
-  static const int turnGateSec = 20;
-
-  void Function(int level)? _onLowBatteryLegacy;
-  StreamSubscription<int>? _lowBatteryLegacySub;
-
-  void Function(int level)? get onLowBattery => _onLowBatteryLegacy;
-  set onLowBattery(void Function(int level)? f) {
-    _onLowBatteryLegacy = f;
-    _lowBatteryLegacySub?.cancel();
-    _lowBatteryLegacySub = f == null
-        ? null
-        : healthCoordinator.lowBatteryEvents.listen(f);
-  }
-
-  void setFilterFollow(bool v) {
-    if (mapSettings.filterFollow == v) return;
-    mapSettings.filterFollow = v;
-    preferencesCoordinator.scheduleSection(mapSettings);
-    _notify();
-  }
-
-  void setFilter(double lat, double lng, int radiusKm) {
-    mapSettings.filterLat = lat;
-    mapSettings.filterLng = lng;
-    final r = radiusKm < 10 ? 10 : radiusKm;
-    mapSettings.filterRadius = r;
-    if (r >= 5000) AchievementCenter.instance.unlock('bigRadius');
-    preferencesCoordinator.scheduleSection(mapSettings);
-    _notify();
-    _refreshFilter();
-  }
-
-  void _refreshFilter() {
-    linkOrchestrator.refreshFilter();
-  }
-
-  String get filterString {
-    var f =
-        'r/${mapSettings.filterLat.toStringAsFixed(2)}/${mapSettings.filterLng.toStringAsFixed(2)}/${mapSettings.filterRadius}';
-    final calls = groupChatCoordinator.chatGroups
-        .map((g) => g.groupCall.trim().toUpperCase())
-        .where((c) => c.isNotEmpty)
-        .toSet()
-        .toList();
-    for (var i = 0; i < calls.length; i += 5) {
-      final end = i + 5 < calls.length ? i + 5 : calls.length;
-      f += ' b/${calls.sublist(i, end).join('/')}';
-    }
-    if (rfRelayAndIgateCoordinator.igateEnabled &&
-        rfRelayAndIgateCoordinator.igateTwoWay)
-      f += ' t/m';
-    return f;
-  }
-
-  final GuideRepositoryImpl guideRepository = GuideRepositoryImpl();
-
-  void markGuideSeen(String id) {
-    if (guideRepository.isSeen(id)) return;
-    guideRepository.markSeen(id);
-    preferencesCoordinator.scheduleSection(guideRepository);
-    _notify();
-  }
-
-  void resetGuides() {
-    if (guideRepository.seenIds.isEmpty) return;
-    guideRepository.resetSeen();
-    preferencesCoordinator.scheduleSection(guideRepository);
-    _notify();
-  }
-
-  static const int historyLimit = 8;
-
-  final HeardList _heard = HeardList();
-
-  Set<ConsentScope> get beaconConsentScopes {
-    final s = <ConsentScope>{};
-    if (linkOrchestrator.dataSource == srcK10) return {ConsentScope.rf};
-    if (linkOrchestrator.aprsIsOn || linkOrchestrator.acnOn)
-      s.add(ConsentScope.internet);
-    if (linkOrchestrator.tncOn ||
-        linkOrchestrator.audioOn ||
-        linkOrchestrator.k10GlobalTxArmed) {
-      s.add(ConsentScope.rf);
-    }
-    return s;
-  }
-
-  bool get consentSatisfied =>
-      gateRepository.consent.hasAll(beaconConsentScopes);
-
-  bool ensureIgateConsent([VoidCallback? then]) => gateRepository.ensureConsent(
-    {ConsentScope.igate, ConsentScope.rf},
-    then: then,
-  );
-
-  bool _rxSourceUp(String source) => source == srcK10
-      ? linkOrchestrator.k10.config.enabled &&
-            linkOrchestrator.k10.receivingAprs
-      : linkOrchestrator.isUp(source);
-
-  String _sourceName(String s) => s == srcTnc
-      ? 'TNC（电台）'
-      : (s == srcAudio
-            ? '音频（声卡）'
-            : (s == srcAcn
-                  ? 'APRSNETCN'
-                  : (s == srcPkwdwpl
-                        ? 'PKWDWPL（Kenwood）'
-                        : (s == srcNmeaGps
-                              ? '外接 GPS（蓝牙）'
-                              : (s == srcK10
-                                    ? '泉盛 K10 Pro（BLE）'
-                                    : 'APRS-IS')))));
-
-  static const String srcAprsIs = DeviceSources.aprsIs;
-  static const String srcTnc = DeviceSources.tnc;
-  static const String srcAudio = DeviceSources.audio;
-
-  static const String srcPkwdwpl = DeviceSources.pkwdwpl;
-
-  static const String srcK10 = DeviceSources.k10;
-
-  static const String srcNmeaGps = DeviceSources.nmeaGps;
-
-  static const String srcBox = DeviceSources.box;
-
-  static const String srcAcn = DeviceSources.acn;
-
-  static const Set<String> txCapableSources = {
-    srcAprsIs,
-    srcAcn,
-    srcTnc,
-    srcAudio,
-    srcK10,
-  };
-
-  void _notePosTxLink(String src) {
-    if (linkOrchestrator.advChannels ||
-        !txCapableSources.contains(src) ||
-        linkOrchestrator.posTxExtra.contains(src))
-      return;
-    linkOrchestrator.posTxExtra = <String>[...linkOrchestrator.posTxExtra, src];
-  }
-
-  @visibleForTesting
-  @visibleForTesting
-  @visibleForTesting
-  @visibleForTesting
-  void debugFeedLine(String line) {
-    stationCoordinator.onAprsLine(line, rf: false, source: srcAprsIs);
-    rfRelayAndIgateCoordinator.handleServerLine(
-      line,
-      rf: false,
-      source: srcAprsIs,
-    );
-  }
-
-  @visibleForTesting
-  @visibleForTesting
-  @visibleForTesting
-  CoordFormat get coordFmt => coordFormatOf(uiSettingsRepository.coordFormat);
-
+  late final GuideRepositoryImpl guideRepository;
   late final AppThemeRepositoryImpl appThemeRepository;
-
-  set liteMode(bool v) {
-    uiSettingsRepository.liteMode = v;
-    cloudSyncService.rescheduleAutoSync();
-  }
-
-  set lightMode(bool v) {
-    uiSettingsRepository.lightMode = v;
-    cloudSyncService.rescheduleAutoSync();
-  }
-
-  void setDarkMode(bool v) {
-    appThemeRepository.darkMode = v;
-    appThemeRepository.applySavedTheme();
-    preferencesCoordinator.scheduleSection(appThemeRepository);
-    _notify();
-  }
-
-  Color? get themeColorValue {
-    final h = uiSettingsRepository.themeColor.trim().replaceAll('#', '');
-    if (h.length != 6) return null;
-    final v = int.tryParse(h, radix: 16);
-    if (v == null) return null;
-    return Color(0xFF000000 | v);
-  }
-
-  static const gpsSampleChoices = LocationRepositoryImpl.gpsSampleChoices;
-
-  static const int powerSaveGpsSec = LocationRepositoryImpl.powerSaveGpsSec;
-
   late final PowerSaveRepositoryImpl powerSaveRepository;
-
-  void _onPowerSaveChanged(bool v) {
-    locationRepository.onPowerSaveChanged();
-    healthCoordinator.onPowerSaveChanged(v);
-  }
-
   late final CloudSyncService cloudSyncService;
-
-  static const syncModes = CloudSyncService.syncModes;
-
-  static const syncAutoChoices = CloudSyncService.syncAutoChoices;
-
   late final SatelliteCoordinator satelliteCoordinator;
-
-  static const Duration satPassWindow = SatelliteCoordinator.satPassWindow;
-
-  static const List<String> satFavoriteDefaults =
-      SatelliteCoordinator.satFavoriteDefaults;
-
   late final UpdateService updateService;
-
-  static const int updateChannelsTtlMs = UpdateService.updateChannelsTtlMs;
-
-  static const int strongNoticeTtlMs = UpdateService.strongNoticeTtlMs;
-
-  static const updatePkgActions = UpdateService.updatePkgActions;
-
   late final NoticeRepositoryImpl noticeRepository;
-
-  void _onNoticeRepositoryChanged() {
-    preferencesCoordinator.scheduleSection(noticeRepository);
-    _notify();
-  }
-
   late final AdifExportRepositoryImpl adifExportRepository;
-
-  String get myBaseCall => _baseCall(identityRepository.myCall);
-
-  DateTime? _lastBoxFeed;
-
-  DateTime? _lastBoxPushApp;
-  DateTime? _lastBoxPushNear;
-
-  final Set<String> _demoCalls = {};
-
-  bool get _needMotion =>
-      uiSettingsRepository.sensorAssist || healthCoordinator.crashDetectEnabled;
-
-  void _performRestartOobe() {
-    gateRepository.oobeDone = false;
-    preferencesCoordinator.scheduleSection(gateRepository);
-    _notify();
-  }
-
-  Future<void> _performFactoryReset() async {
-    _resetting = true;
-    preferencesCoordinator.cancelPending();
-    _cancelTimers();
-    linkOrchestrator.plannedLinkChange(disconnecting: true);
-    try {
-      linkOrchestrator.aprs.disconnect();
-    } catch (_) {}
-    try {
-      linkOrchestrator.acnLink.disconnect();
-    } catch (_) {}
-    try {
-      await linkOrchestrator.tnc.disconnect(manual: false);
-    } catch (_) {}
-    try {
-      await linkOrchestrator.audio.disconnect(manual: false);
-    } catch (_) {}
-    try {
-      await linkOrchestrator.pkwdwpl.disconnect(manual: false);
-    } catch (_) {}
-    try {
-      await linkOrchestrator.k10.disconnect(manual: false);
-    } catch (_) {}
-    try {
-      await linkOrchestrator.k10.resetHistory();
-    } catch (_) {}
-    try {
-      await linkOrchestrator.nmeaGps.disconnect(manual: false);
-    } catch (_) {}
-    try {
-      await linkOrchestrator.box.disconnect(manual: false);
-    } catch (_) {}
-    try {
-      locationRepository.loc.stop();
-    } catch (_) {}
-    try {
-      await healthCoordinator.bleHr.disconnect();
-    } catch (_) {}
-    try {
-      healthCoordinator.garmin.stop();
-    } catch (_) {}
-    healthCoordinator.garminOn = false;
-
-    await preferencesCoordinator.resetAll();
-    beaconCoordinator.beaconEnabled = true;
-    beaconCoordinator.beaconAutoAsked = false;
-    beaconCoordinator.beaconArmed = false;
-    beaconCoordinator.beaconInterval = 60;
-    beaconCoordinator.beaconNetInterval = 300;
-    beaconCoordinator.smartBeaconEnabled = false;
-    beaconCoordinator.smartTiers
-      ..clear()
-      ..addAll(BeaconCoordinator.defaultSmartTiers());
-    beaconCoordinator.beaconIncludeSpeed = true;
-    beaconCoordinator.beaconIncludeCourse = true;
-    beaconCoordinator.beaconIncludeBattery = true;
-    beaconCoordinator.beaconPowerW = null;
-    beaconCoordinator.beaconAntennaHeightFt = null;
-    beaconCoordinator.beaconGainDb = null;
-    beaconCoordinator.beaconAltOverrideM = null;
-    beaconCoordinator.beaconIncludeHr = true;
-    beaconCoordinator.beaconBarDetailed = true;
-    mapSettings.reset();
-    uiSettingsRepository.closeToTray = true;
-    beaconCoordinator.networkSymbol = '';
-    locationRepository.loadExtGpsStandby(true);
-    healthCoordinator.hrAlarmEnabled = true;
-    healthCoordinator.hrAlarmHigh = 150;
-    healthCoordinator.hrAlarmLow = 40;
-    healthCoordinator.crashDetectEnabled = true;
-    healthCoordinator.crashSensitivity = 'standard';
-    healthCoordinator.emergencyTel = '120';
-    beaconCoordinator.beaconIncludeSteps = false;
-    beaconCoordinator.beaconIncludeSats = false;
-    beaconCoordinator.beaconIncludeDeskLoad = false;
-    beaconCoordinator.beaconAmbiguity = 0;
-    notificationCoordinator.notifStyle = 'plain';
-    notificationCoordinator.notifLiveText = 'default';
-    beaconCoordinator.beaconIncludeTripMileage = false;
-    beaconCoordinator.beaconIncludeTotalMileage = false;
-    beaconCoordinator.totalMileageKm = 0;
-    beaconCoordinator.beaconForceCoarse = false;
-    beaconCoordinator.autoStartMode = 0;
-    appThemeRepository.reset();
-    noticeRepository.reset();
-    uiSettingsRepository.themeColor = '';
-    mapSettings.reset();
-    updateService.reset();
-    adifExportRepository.reset();
-    locationRepository.reset();
-    clockModeRepository.reset();
-    rfRelayAndIgateCoordinator.k10AutoFollow = false;
-    rfRelayAndIgateCoordinator.k10AutoIntervalSec = 300;
-    rfRelayAndIgateCoordinator.k10Mode = 'radio';
-    rfRelayAndIgateCoordinator.k10AutoFeed = true;
-    powerSaveRepository.reset();
-    cloudSyncService.reset();
-    mapSettings.filterLat = 39.9042;
-    mapSettings.filterLng = 116.4074;
-    mapSettings.filterRadius = 300;
-    uiSettingsRepository.heatLevel = 1;
-    uiSettingsRepository.mapLabelsAlways = false;
-    uiSettingsRepository.mapRecentHours = 6;
-    uiSettingsRepository.mapFollowMode = 0;
-    stationCoordinator.reset();
-    stationCoordinator.setOnlineWindowMin(5);
-    mapSettings.filterFollow = true;
-    guideRepository.reset();
-    linkOrchestrator.packetSearchHistory.clear();
-    linkOrchestrator.serverHistory.clear();
-    uiSettingsRepository.sensorAssist = true;
-    linkOrchestrator.aprs.server = '';
-    linkOrchestrator.aprs.port = 14580;
-    linkOrchestrator.aprs.passcode = '-1';
-    linkOrchestrator.aprs.account = '';
-    linkOrchestrator.aprs.password = '';
-    linkOrchestrator.acnServer = '';
-    linkOrchestrator.acnPort = kAcnServerPort;
-    linkOrchestrator.acnHttpPort = kAcnHttpPort;
-    linkOrchestrator.acnPasscode = '';
-    linkOrchestrator.acnAccount = '';
-    beaconCoordinator.onAirOn = false;
-    beaconCoordinator.onAirFreq = '';
-    beaconCoordinator.onAirMode = 'FM';
-    beaconCoordinator.onAirExtra = '';
-    beaconCoordinator.onAirTtlMinutes = 30;
-    beaconCoordinator.onAirMaxKm = 0;
-    satelliteCoordinator.reset();
-    linkOrchestrator.acnPassword = '';
-    linkOrchestrator.acnLogin = null;
-    linkOrchestrator.dataSource = srcAprsIs;
-    linkOrchestrator.dataSourceMsg = srcAprsIs;
-    linkOrchestrator.posTxExtra = <String>[];
-    linkOrchestrator.advChannels = false;
-    linkOrchestrator.enabledSources
-      ..clear()
-      ..add(srcAprsIs);
-    rfRelayAndIgateCoordinator.igateEnabled = false;
-    rfRelayAndIgateCoordinator.igateTwoWay = false;
-    rfRelayAndIgateCoordinator.igateAllowOwn = false;
-
-    locationRepository.myTrack.clear();
-    beaconMarks.clear();
-    messagingCoordinator.reset();
-    groupChatCoordinator.reset();
-    strategyCoordinator.reset();
-    logStore.clear();
-    _lastBoxFeed = null;
-    _lastBoxPushApp = null;
-    _lastBoxPushNear = null;
-    linkOrchestrator.acnRx = 0;
-    healthCoordinator.myHr = null;
-    healthCoordinator.myHrAt = null;
-    subscriptionRepository.reset();
-    stationCoordinator.bumpStationsVersion();
-    gateRepository.pendingDataNotice = false;
-
-    ThemeController.instance.resetToDefaults();
-    AchievementCenter.instance.resetToDefaults();
-    TranslateService.instance.resetToDefaults();
-    AgentService.instance.resetToDefaults();
-    try {
-      await resetHonorSeen();
-    } catch (_) {}
-
-    appThemeRepository.applySavedTheme();
-
-    _cancelTimers();
-    OfflineMapStore.instance.reset();
-    try {
-      await preferencesDao.ensureReady();
-      final p = preferencesDao;
-      await p.clear();
-      await credentialStore.clearAll();
-      await ThemeController.instance.saveTo(p);
-      _prefWriter.forgetAll();
-    } catch (_) {}
-    try {
-      await TrackLogStore.instance.clearAll();
-    } catch (_) {}
-    try {
-      await TileCache.clear();
-      TileMem.clear();
-    } catch (_) {}
-
-    gateRepository.oobeDone = false;
-    _resetting = false;
-    _startTimers();
-    uiSettingsRepository.reloadTick++;
-    _log(LogLevel.warn, '数据维护', '已恢复出厂设置：全部数据与设置已清除，正在重新运行首次引导');
-    _notify();
-  }
-
   late final StationCoordinator stationCoordinator;
   late final MessagingCoordinator messagingCoordinator;
   late final GroupChatCoordinator groupChatCoordinator;
   late final StrategyCoordinator strategyCoordinator;
-
-  static const List<String> stationSorts = StationCoordinator.stationSorts;
-
-  static const Map<String, List<String>> countryCallPrefixes =
-      StationCoordinator.countryCallPrefixes;
-
-  static const Map<String, String> countryNames =
-      StationCoordinator.countryNames;
-
-  final LogStore logStore = LogStore();
-
-  static const int kQuickTextMax = MessagingCoordinator.kQuickTextMax;
-
-  static const int kQuickTextMaxLen = MessagingCoordinator.kQuickTextMaxLen;
-
-  void _log(LogLevel level, String source, String message) {
-    if (_disposed) return;
-    logStore.add(level, source, message);
-  }
-
-  final List<TrackPt> beaconMarks = [];
-  static const int maxBeaconMarks = 200;
-
-  static const List<String> kMiniItemIds =
-      UiSettingsRepositoryImpl.kMiniItemIds;
-
-  static const List<String> kMiniStyles = UiSettingsRepositoryImpl.kMiniStyles;
-
-  TimerHandle? _simTimer;
-
   late final TickService tickService;
-  late final ValueNotifier<int> tick = tickService.tick;
-  late final DesktopMetricsMonitor desktopMetricsMonitor =
-      DesktopMetricsMonitor(
-        enabled: () => beaconCoordinator.beaconIncludeDeskLoad,
-        timers: _timers,
-      );
-  Future<void> _restorePreferences() async {
-    await preferencesCoordinator.loadAll();
-    locationRepository.applyLoadedSampling();
-    appThemeRepository.applySavedTheme();
-    gateRepository.markInitialized();
-    uiSettingsRepository.applyOrientation();
-    _notify();
-    unawaited(stationCoordinator.loadStationsSoon(preferencesDao));
-    if (rigController.rigLocalOn) unawaited(rigController.startRigDaemon());
-    unawaited(_runStartupRechecks());
-  }
-
-  Future<void> _runStartupRechecks() async {
-    await _runStartupCheck(gateRepository.recheckBlacklist);
-    await _runStartupCheck(gateRepository.recheckMinVersion);
-    await _runStartupCheck(gateRepository.recheckAgentAllow);
-    await _runStartupCheck(updateService.refreshUpdateChannels);
-    await _runStartupCheck(updateService.refreshStrongNotice);
-  }
-
-  Future<void> _runStartupCheck(Future<void> Function() check) async {
-    try {
-      await check().timeout(
-        const Duration(milliseconds: 400),
-        onTimeout: () {},
-      );
-    } catch (e) {
-      _log(LogLevel.warn, '启动', '后台检查失败：$e');
-    }
-  }
-
-  VoidCallback _sectionPersist(PersistableSection Function() section) {
-    return () {
-      preferencesCoordinator.scheduleSection(section());
-    };
-  }
-
-  AppCallbacks _callbacksFor(PersistableSection Function() section) {
-    return AppCallbacks(
-      notify: _notify,
-      notifyRx: _notifyRx,
-      persist: _sectionPersist(section),
-      log: _log,
-    );
-  }
-
-  Future<KeyValueStore?> _openCoordinatorStore() async {
-    try {
-      await preferencesDao.ensureReady();
-      return preferencesDao;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  void _onChatGroupsChanged() {
-    linkOrchestrator.onChatGroupsChanged();
-  }
-
-  void _recordHeard(String line, String call, String? source) {
-    _heard.heard(call);
-  }
-
-  void _initDeviceDb() {
-    final callback = () {
-      if (_disposed) return;
-      stationCoordinator.bumpStationsVersion();
-      _notify();
-    };
-    _prevDeviceReadyCallback = AprsDevice.instance.onReady;
-    _deviceReadyCallback = callback;
-    AprsDevice.instance.onReady = callback;
-    unawaited(AprsDevice.instance.ensureLoaded());
-  }
-
+  late final ValueNotifier<int> tick;
   late final AppLifecycleService appLifecycleService;
+  late final AppResetService resetService;
+  late final AppSignals signals;
   late final MaintenanceService maintenanceService;
-  final PreferencesDao preferencesDao;
+  late final PreferencesDao preferencesDao;
   late final CredentialStore credentialStore;
   late final SatelliteSettingsRepository satelliteSettings;
-  late final PrefWriteCache _prefWriter;
   late final PreferencesCoordinator preferencesCoordinator;
   late final IdentityRepositoryImpl identityRepository;
   late final UiSettingsRepositoryImpl uiSettingsRepository;
@@ -955,1330 +249,64 @@ class AppContainer extends ChangeNotifier {
   late final BeaconCoordinator beaconCoordinator;
   late final ForegroundNotificationCoordinator notificationCoordinator;
   late final SubscriptionRepositoryImpl subscriptionRepository;
+  late final LinkTestRepositoryImpl linkTestRepository;
+  late final ClockModeRepositoryImpl clockModeRepository;
+  late final PacketRepository packetRepository;
+  late final LogStore logStore;
+  late final DesktopMetricsMonitor desktopMetricsMonitor;
+  late final DomainSignal locationSignal;
+  late final DomainSignal stationsSignal;
+  late final DomainSignal linkSignal;
+  late final UiIntentController uiIntent;
+  late final L10nService l10nService;
 
-  AppContainer({
-    PacketRepository? packetRepository,
-    PreferencesDao? preferencesDao,
-    SecureKeyValueStore? secureKeyValueStore,
-    SatelliteSettingsRepository? satelliteSettings,
-    K10Link? k10Link,
-    TncLink? tncLink,
-    AudioLink? audioLink,
-    bool skipTimers = false,
-    Clock? clock,
-    TimerFactory? timers,
-  }) : _ownsPacketRepository = packetRepository == null,
-       packetRepository =
-           packetRepository ?? PacketRepositoryImpl(createPacketDao()),
-       preferencesDao = preferencesDao ?? PreferencesDao(),
-       _clock = clock ?? const SystemClock(),
-       _timers = timers ?? const SystemTimerFactory(),
-       _skipTimers = skipTimers {
-    credentialStore = CredentialStore(
-      secure: secureKeyValueStore ?? FlutterSecureKeyValueStore(),
-      prefs: this.preferencesDao,
-    );
-    tickService = TickService(timers: _timers);
-    appLifecycleService = AppLifecycleService(
-      closeToTray: () => uiSettingsRepository.closeToTray,
-      setCloseToTray: (v) => uiSettingsRepository.setCloseToTray(v),
-      isDisposed: () => _disposed,
-      shutdownForExit: _performShutdownForExit,
-      restartOobe: _performRestartOobe,
-    );
-    maintenanceService = MaintenanceService(
-      clearAllData: _performClearAllData,
-      factoryReset: _performFactoryReset,
-    );
-    this.satelliteSettings =
-        satelliteSettings ?? SatelliteSettingsRepository(this.preferencesDao);
-    _prefWriter = PrefWriteCache(this.preferencesDao);
-    identityRepository = IdentityRepositoryImpl(
-      onPersist: _sectionPersist(() => identityRepository),
-      onChanged: _notify,
-      beaconSymbolNow: () => beaconCoordinator.beaconSymbolNow,
-    );
-    gateRepository = GateRepositoryImpl(
-      identity: identityRepository,
-      appVersion: appVersion,
-      onToggleConnect: () => linkOrchestrator.toggleConnect(),
-      onShutdownForExit: appLifecycleService.shutdownForExit,
-      onLog: _log,
-      onPersist: _sectionPersist(() => gateRepository),
-      onChanged: _notify,
-      onUpdateNotification: _updateNotification,
-      onOobeCompleted: () =>
-          unawaited(locationRepository.requestLocationAfterOobe()),
-      onConsentRevoked: (s) {
-        if (s == ConsentScope.rf) linkOrchestrator.k10.stopAutoBeacon();
-        if (s == ConsentScope.rf || s == ConsentScope.igate) {
-          rfRelayAndIgateCoordinator.clearRfSession();
-          rfRelayAndIgateCoordinator.igateEnabled = false;
-          rfRelayAndIgateCoordinator.igateTwoWay = false;
-          preferencesCoordinator.scheduleSection(rfRelayAndIgateCoordinator);
-        }
-        if (!consentSatisfied) beaconCoordinator.beaconArmed = false;
-      },
-    );
-    uiSettingsRepository = UiSettingsRepositoryImpl(
-      legacy: _UiSettingsLegacyAdapter(this),
-      onPersist: _sectionPersist(() => uiSettingsRepository),
-      onChanged: _notify,
-      onApplyTheme: () => appThemeRepository.applySavedTheme(),
-      onUpdateNotification: _updateNotification,
-      onLocaleChanged: TranslateService.instance.setUiLocale,
-      onPerfModeChanged: (bad) {
-        C.perfMode = bad;
-        _log(LogLevel.info, '性能', bad ? '掉帧偏多，已关闭磨砂与脉冲动画' : '帧率恢复，已回到常规渲染');
-      },
-      onSensorAssistChanged: (v) {
-        if (locationRepository.loc.running) {
-          unawaited(MotionService.instance.start(motion: _needMotion));
-        }
-      },
-      onThemeColorChanged: (v) {
-        final tc = ThemeController.instance;
-        final a = tc.active;
-        if (a.overridesColor('primary') && !a.builtin) {
-          a.colors['primary'] = v;
-          tc.upsert(a);
-        }
-        appThemeRepository.applySavedTheme();
-      },
-    );
-    preferencesCoordinator = PreferencesCoordinator(
-      prefs: this.preferencesDao,
-      writer: _prefWriter,
-      sections: [identityRepository, uiSettingsRepository, gateRepository],
-      onLog: _log,
-      canPersist: () => !_disposed && !_resetting,
-    );
-    rigController = RigControllerImpl(
-      onPersist: _sectionPersist(() => rigController),
-      onChanged: _notify,
-      onLog: _log,
-    );
-    preferencesCoordinator.register(rigController);
-    subscriptionRepository = SubscriptionRepositoryImpl(
-      host: SubscriptionHostAdapter(
-        fullCall: () => identityRepository.myFullCall,
-        isDisposed: () => _disposed,
-        isResetting: () => _resetting,
-        callbacks: _callbacksFor(() => subscriptionRepository),
-        showNotification: (title, text, id) => locationRepository.loc
-            .showSubscriptionNotification(title, text, id),
-        l10n: () => l10n,
-      ),
-    );
-    preferencesCoordinator.register(subscriptionRepository);
-    locationHostAdapter = AppLocationHostAdapter(
-      callbacks: AppCallbacks(
-        notify: _notify,
-        notifyRx: _notifyRx,
-        persist: _sectionPersist(() => locationRepository),
-        log: _log,
-      ),
-      notifyCoalesced: _notifyCoalesced,
-      isDisposedCallback: () => _disposed,
-      locationSignal: locationSignal,
-      gateRepository: gateRepository,
-      uiSettingsRepository: uiSettingsRepository,
-      preferencesCoordinator: preferencesCoordinator,
-      trackLogStore: TrackLogStore.instance,
-      linkOrchestrator: () => linkOrchestrator,
-      rfRelayAndIgateCoordinator: () => rfRelayAndIgateCoordinator,
-      beacon: () => beaconCoordinator,
-      notifier: () => notificationCoordinator,
-      healthCoordinator: () => healthCoordinator,
-      mapSettings: () => mapSettings,
-      powerSaveRepository: () => powerSaveRepository,
-      station: () => stationCoordinator,
-    );
-    locationRepository = LocationRepositoryImpl(
-      host: locationHostAdapter,
-      clock: _clock,
-      timers: _timers,
-    );
-    linkOrchestrator = LinkOrchestrator(
-      credentials: credentialStore,
-      clock: _clock,
-      timers: _timers,
-      k10: k10Link,
-      tnc: tncLink,
-      audio: audioLink,
-      pttHook: rigController,
-      linkSignal: linkSignal,
-      locationRepository: locationRepository,
-      getL10n: () => l10n,
-      onPersist: _sectionPersist(() => linkOrchestrator),
-      onUpdateNotification: _updateNotification,
-      onReloadUi: uiSettingsRepository.reloadUi,
-      onBeforeRxNotify: () => stationCoordinator.bumpStationsVersion(),
-      onDeviceRegistryReady: () => stationCoordinator.bumpStationsVersion(),
-      onLog: _log,
-      onBumpAchievement: (k) => AchievementCenter.instance.bump(k),
-      onPushPacket: (p) => stationCoordinator.pushPacket(p),
-      onBumpPacketsTx: () => stationCoordinator.packetsTx++,
-      onClearPackets: () => stationCoordinator.clearPackets(),
-      onSyncAcnStations: () => stationCoordinator.syncAcnStations(),
-      isAcnSyncing: () => stationCoordinator.acnSyncing,
-      getAcnLast: () => stationCoordinator.acnLast,
-      onDropSyncSessionIfMoved: (oldServer, [oldPort]) =>
-          cloudSyncService.dropSyncSessionIfMoved(oldServer, oldPort),
-      getCloudSyncOn: () => linkOrchestrator.cloudSyncOn,
-      getBattery: () => healthCoordinator.battery,
-      getMyCall: () => identityRepository.myCall,
-      getMyFullCall: () => identityRepository.myFullCall,
-      getAprsStatusText: () => identityRepository.aprsStatusText,
-      onSetAprsStatusText: identityRepository.setAprsStatusText,
-      getFilterString: () => this.filterString,
-      getDataNoticeAccepted: () => gateRepository.dataNoticeAccepted,
-      onRequestDataNotice: () => gateRepository.requestDataNotice(),
-      getInstallMarkSent: () => identityRepository.installMarkSent,
-      onMarkInstallSent: () => identityRepository.markInstallSent(),
-      onEnsureConsent: (want, {then}) =>
-          gateRepository.ensureConsent(want, then: then),
-      onHasConsent: (s) => gateRepository.hasConsent(s),
-      getBlacklistHit: () => gateRepository.blacklistHit,
-      getVersionBlocked: () => gateRepository.versionBlocked,
-      getSatelliteMode: () => satelliteCoordinator.satelliteMode,
-      getSatPath: () => satelliteCoordinator.satPath,
-      getBeaconEnabled: () => beaconCoordinator.beaconEnabled,
-      onSetBeaconEnabled: (v, [save = true]) =>
-          beaconCoordinator.setBeaconEnabled(v),
-      onSetBeaconArmed: (v) => beaconCoordinator.beaconArmed = v,
-      onBumpBeaconsSent: () => beaconCoordinator.beaconsSent++,
-      getStations: () => stationCoordinator.stations,
-      onUpsertStation: (call, pos, {raw, toCall}) =>
-          stationCoordinator.upsertStation(call, pos, raw: raw, toCall: toCall),
-      onParseIncomingMessage: (src, body) =>
-          messagingCoordinator.parseIncomingMessage(src, body),
-      onSendSsidCommand: (call, cmd) =>
-          messagingCoordinator.sendSsidCommand(call, cmd),
-      onFlushPendingTx: () => messagingCoordinator.flushPendingTx(),
-      onClearPendingTx: () => messagingCoordinator.clearPendingTx(),
-      onStopAllMsgResend: () => messagingCoordinator.stopAllMsgResend(),
-      onClearRfSession: () => rfRelayAndIgateCoordinator.clearRfSession(),
-      onRfSessionEnded: (src) => rfRelayAndIgateCoordinator.rfSessionEnded(src),
-      onNoteRfTx: (raw) => rfRelayAndIgateCoordinator.noteRfTx(raw),
-      onNoteK10Tx: (preview, {required kind, required info}) =>
-          rfRelayAndIgateCoordinator.noteK10Tx(preview, kind: kind, info: info),
-      onRecordRfRelay: (ev) => rfRelayAndIgateCoordinator.recordRfRelay(ev),
-      getRfEpoch: () => rfRelayAndIgateCoordinator.rfEpoch,
-      onClearK10Acks: () => rfRelayAndIgateCoordinator.clearK10Acks(),
-      onClearIgateDedupe: () => rfRelayAndIgateCoordinator.clearIgateDedupe(),
-      onClearHeard: _heard.clear,
-    );
-    linkOrchestrator.addListener(_notify);
-    preferencesCoordinator.register(linkOrchestrator);
-    rfRelayAndIgateCoordinator = RfRelayAndIgateCoordinator(
-      wireK10OnInit: false,
-      clock: _clock,
-      timers: _timers,
-      k10: linkOrchestrator.k10,
-      tnc: linkOrchestrator.tnc,
-      audio: linkOrchestrator.audio,
-      inboundRawFrames: linkOrchestrator.inboundRawFrames,
-      inboundWaypoints: linkOrchestrator.inboundWaypoints,
-      sessionEndedSources: linkOrchestrator.sessionEndedSources,
-      myFullCall: () => identityRepository.myFullCall,
-      isBlacklistBlocked: () => gateRepository.blacklistHit != null,
-      hasConsent: (s) => gateRepository.hasConsent(s),
-      onEnsureRfConsent: ([then]) => linkOrchestrator.ensureRfConsent(then),
-      onEnsureIgateConsent: ([then]) => ensureIgateConsent(then),
-      isPasscodeInvalid: () => linkOrchestrator.passcodeInvalid,
-      onSetPasscodeInvalid: (v) => linkOrchestrator.passcodeInvalid = v,
-      isUp: (s) => linkOrchestrator.isUp(s),
-      isPkwdwplOn: () => linkOrchestrator.pkwdwplOn,
-      isAprsIsOn: () => linkOrchestrator.aprsIsOn,
-      activeRfSource: () => linkOrchestrator.activeRfSource,
-      isUsingRf: () => linkOrchestrator.usingRf,
-      isUsingK10: () => linkOrchestrator.usingK10,
-      pathFor: (s) => linkOrchestrator.pathFor(s),
-      destHeader: () => linkOrchestrator.destHeader,
-      isConnConnected: () => linkOrchestrator.connConnected,
-      onSetConnUnverified: () => linkOrchestrator.setConnUnverified(),
-      isResetting: () => _resetting,
-      isUserDisconnected: () => linkOrchestrator.userDisconnected,
-      isPermanentlyDown: (s) => linkOrchestrator.permanentlyDown(s),
-      isConnectingAll: () => linkOrchestrator.connectingAll,
-      dataSource: () => linkOrchestrator.dataSource,
-      onSetDataSource: (v) => linkOrchestrator.dataSource = v,
-      dataSourceMsg: () => linkOrchestrator.dataSourceMsg,
-      onSetDataSourceMsg: (v) => linkOrchestrator.dataSourceMsg = v,
-      posTxExtra: () => linkOrchestrator.posTxExtra,
-      onSetPosTxExtra: (v) => linkOrchestrator.posTxExtra = v,
-      enabledSources: () => linkOrchestrator.enabledSources,
-      onAddEnabledSource: (s) => linkOrchestrator.enabledSources.add(s),
-      onRemoveEnabledSource: (s) => linkOrchestrator.enabledSources.remove(s),
-      isBeaconEnabled: () => beaconCoordinator.beaconEnabled,
-      onSetBeaconEnabled: (v, [save = true]) =>
-          beaconCoordinator.setBeaconEnabled(v),
-      beaconAmbiguity: () => beaconCoordinator.beaconAmbiguity,
-      isRfBeaconEnabled: () => beaconCoordinator.rfBeaconEnabled,
-      isAutoAckEnabled: () => _autoAckEnabled,
-      onClearPendingMsgTx: () => messagingCoordinator.clearPendingTx(),
-      onSetK10GlobalTxArmed: (v) => linkOrchestrator.k10GlobalTxArmed = v,
-      onK10ModeChanged: (v) => linkOrchestrator.k10Mode = v,
-      onSetConnected: (v) => linkOrchestrator.connected = v,
-      messages: () => messagingCoordinator.messages,
-      findChatGroupName: (id) => groupChatCoordinator.chatGroups
-          .where((g) => g.id == id)
-          .firstOrNull
-          ?.name,
-      onParseIncomingMessage: (src, body) =>
-          messagingCoordinator.parseIncomingMessage(src, body),
-      myPositionReportable: () => locationRepository.myPositionReportable,
-      myLat: () => locationRepository.myLat,
-      myLng: () => locationRepository.myLng,
-      myAlt: () => locationRepository.myAlt,
-      isMyFixCoarse: () => locationRepository.myFixCoarse,
-      isBeaconForceCoarse: () => beaconCoordinator.beaconForceCoarse,
-      locationMode: () => locationRepository.locationMode,
-      onSendAprs: (raw) => linkOrchestrator.sendAprs(raw),
-      onSendRawMsg: (raw, {onK10Result}) =>
-          linkOrchestrator.sendRawMsg(raw, onK10Result: onK10Result),
-      onPushPacket: (p) => stationCoordinator.pushPacket(p),
-      onIncrementPacketsTx: () => stationCoordinator.packetsTx++,
-      onIncrementBeaconsSent: () => beaconCoordinator.beaconsSent++,
-      onSetLastTx: (t) => linkOrchestrator.lastTx = t,
-      onGuardDeviceConnect: (s) => linkOrchestrator.guardDeviceConnect(s),
-      onDeviceBoundBy: (id) => linkOrchestrator.deviceBoundBy(id),
-      onSetLinkUp: (s, up) => linkOrchestrator.setLinkUp(s, up),
-      onK10AprsLine: (line, {required rf, required source}) =>
-          stationCoordinator.onAprsLine(line, rf: rf, source: source),
-      onRefreshConnected: () => linkOrchestrator.refreshConnected(),
-      onRefreshFilter: _refreshFilter,
-      onPersist: _sectionPersist(() => rfRelayAndIgateCoordinator),
-      onUpdateNotification: _updateNotification,
-      onNotifyRx: _notifyRx,
-      onReloadUi: uiSettingsRepository.reloadUi,
-      onLog: _log,
-      l10n: () => l10n,
-      isAppInBackground: () =>
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused ||
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.inactive,
-      onShowMessageNotification: (src, text, {group}) => locationRepository.loc
-          .showMessageNotification(group != null ? '群·$group' : src, text),
-    );
-    rfRelayAndIgateCoordinator.addListener(_notify);
-    preferencesCoordinator.register(rfRelayAndIgateCoordinator);
-    beaconCoordinator = BeaconCoordinator(
-      prefs: this.preferencesDao,
-      isDisposed: () => _disposed,
-      myPositionReportable: () => locationRepository.myPositionReportable,
-      connected: () => linkOrchestrator.connected,
-      myHasFix: () => locationRepository.myHasFix,
-      myLat: () => locationRepository.myLat,
-      myLng: () => locationRepository.myLng,
-      myAlt: () => locationRepository.myAlt,
-      mySpeed: () => locationRepository.mySpeed,
-      myFixCoarse: () => locationRepository.myFixCoarse,
-      myCourse: () => locationRepository.myCourse,
-      myHr: () => healthCoordinator.myHr,
-      mySats: () => locationRepository.mySats,
-      myGrid: () => locationRepository.myGrid,
-      myCall: () => identityRepository.myCall,
-      myFullCall: () => identityRepository.myFullCall,
-      mySymbol: () => identityRepository.mySymbol,
-      myComment: () => identityRepository.myComment,
-      txPath: () => linkOrchestrator.txPath,
-      locationMode: () => locationRepository.locationMode,
-      nmeaGpsSupplying: () => locationRepository.nmeaGpsSupplying,
-      garminSupplying: () =>
-          healthCoordinator.garmin.on && healthCoordinator.garmin.fresh,
-      usingK10: () => linkOrchestrator.usingK10,
-      usingRf: () => linkOrchestrator.usingRf,
-      usingTnc: () => linkOrchestrator.usingTnc,
-      usingAudio: () => linkOrchestrator.usingAudio,
-      k10GlobalTxReady: () => rfRelayAndIgateCoordinator.k10GlobalTxReady,
-      tncRfBeacon: () => linkOrchestrator.tnc.config.rfBeacon,
-      audioRfBeacon: () => linkOrchestrator.audio.config.rfBeacon,
-      enableTncRfBeacon: () async {
-        linkOrchestrator.tnc.config.rfBeacon = true;
-        await linkOrchestrator.tnc.persistConfig();
-      },
-      enableAudioRfBeacon: () async {
-        linkOrchestrator.audio.config.rfBeacon = true;
-        await linkOrchestrator.audio.save();
-      },
-      dataSource: () => linkOrchestrator.dataSource,
-      sourceName: (s) => linkOrchestrator.sourceName(s),
-      aprsIsOn: () => linkOrchestrator.aprsIsOn,
-      acnOn: () => linkOrchestrator.acnOn,
-      isUp: (s) => linkOrchestrator.isUp(s),
-      oobeDone: () => gateRepository.oobeDone,
-      anyLinkUp: () => linkOrchestrator.anyLinkUp,
-      toggleConnect: linkOrchestrator.toggleConnect,
-      consentSatisfied: () => this.consentSatisfied,
-      ensureBeaconConsent: ({then}) =>
-          gateRepository.ensureConsent(beaconConsentScopes, then: then),
-      ensureRfConsent: ([then]) => linkOrchestrator.ensureRfConsent(then),
-      sendRaw: (raw) => linkOrchestrator.sendRaw(raw),
-      sendVia: (src, raw) => linkOrchestrator.sendVia(src, raw),
-      pushPacket: (p) => stationCoordinator.pushPacket(p),
-      markLastTxNow: () => linkOrchestrator.lastTx = DateTime.now(),
-      onK10FollowBeacon: rfRelayAndIgateCoordinator.k10FollowBeacon,
-      setConnStatus: (phase, {arg = '', seconds = 0}) =>
-          linkOrchestrator.setConnStatus(phase, arg: arg, seconds: seconds),
-      battery: () => healthCoordinator.battery,
-      stepsToday: () => healthCoordinator.stepsToday,
-      satQso: () => satelliteCoordinator.satQso,
-      stations: () => stationCoordinator.stations,
-      chatGroups: () => groupChatCoordinator.chatGroups,
-      stationAllowedFor: (s) => stationCoordinator.stationAllowedFor(s),
-      mapType: () => mapSettings.mapType,
-      coordDatum: () => uiSettingsRepository.coordDatum,
-      coordFmt: () => this.coordFmt,
-      tileCacheOn: () => mapSettings.tileCacheOn,
-      offlineOnly: () => mapSettings.offlineOnly,
-      l10n: () => l10n,
-      log: _log,
-      onPersist: _sectionPersist(() => beaconCoordinator),
-      onChanged: _notify,
-      onUpdateNotification: _updateNotification,
-      clock: _clock,
-      timers: _timers,
-    );
-    beaconCoordinator.addListener(_notify);
-    beaconCoordinator.addListener(desktopMetricsMonitor.sync);
-    preferencesCoordinator.register(beaconCoordinator);
-    notificationCoordinator = ForegroundNotificationCoordinator(
-      loc: () => locationRepository.loc,
-      sink: NotificationSinkAdapter(loc: () => locationRepository.loc),
-      isDisposed: () => _disposed,
-      ensureLocationRunning: locationRepository.ensureLocationRunning,
-      refreshStrongNotice: ({force = false}) =>
-          updateService.refreshStrongNotice(force: force),
-      toggleConnect: linkOrchestrator.toggleConnect,
-      refreshBattery: ({force = false}) => _refreshBattery(force: force),
-      l10n: () => l10n,
-      myHasFix: () => locationRepository.myHasFix,
-      myLat: () => locationRepository.myLat,
-      myLng: () => locationRepository.myLng,
-      myGrid: () => locationRepository.myGrid,
-      mySpeed: () => locationRepository.mySpeed,
-      myAlt: () => locationRepository.myAlt,
-      myCourse: () => locationRepository.myCourse,
-      myHr: () => healthCoordinator.myHr,
-      myHrAt: () => healthCoordinator.myHrAt,
-      battery: () => healthCoordinator.battery,
-      tripMileageKm: () => beaconCoordinator.tripMileageKm,
-      nextBeaconIn: () => beaconCoordinator.nextBeaconIn,
-      beaconPhase: () => beaconCoordinator.beaconPhase,
-      beaconSecondsLeft: () => beaconCoordinator.beaconSecondsLeft,
-      beaconEnabled: () => beaconCoordinator.beaconEnabled,
-      rfBeaconEnabled: () => beaconCoordinator.rfBeaconEnabled,
-      stations: () => stationCoordinator.stations,
-      nearbyStationCount: nearbyStationCount,
-      filterRadius: () => mapSettings.filterRadius,
-      enabledSources: () => linkOrchestrator.enabledSources,
-      isUp: (s) => linkOrchestrator.isUp(s),
-      connected: () => linkOrchestrator.connected,
-      connecting: () => linkOrchestrator.connecting,
-      readOnlyMode: () => linkOrchestrator.readOnlyMode,
-      usingTnc: () => linkOrchestrator.usingTnc,
-      usingAudio: () => linkOrchestrator.usingAudio,
-      isIcomLanTx: () => linkOrchestrator.isIcomLanTx,
-      aprsIsOn: () => linkOrchestrator.aprsIsOn,
-      pkwdwplOn: () => linkOrchestrator.pkwdwplOn,
-      icomLanOn: () => linkOrchestrator.icomLanOn,
-      audio: () => linkOrchestrator.audio,
-      tncRxFrames: () => linkOrchestrator.tnc.rxFrames,
-      tncTxFrames: () => linkOrchestrator.tnc.txFrames,
-      pkwdwplRxFrames: () => linkOrchestrator.pkwdwpl.rxFrames,
-      myFullCall: () => identityRepository.myFullCall,
-      online: () => stationCoordinator.online,
-      packetsRx: () => stationCoordinator.packetsRx,
-      packetsTx: () => stationCoordinator.packetsTx,
-      unreadMessages: () => messagingCoordinator.unreadMessages,
-      hrAlarm: () => healthCoordinator.hrAlarm,
-      crashAlarm: () => healthCoordinator.crashAlarm,
-      onPersist: _sectionPersist(() => notificationCoordinator),
-      onChanged: _notify,
-      timers: _timers,
-    );
-    notificationCoordinator.addListener(_notify);
-    preferencesCoordinator.register(notificationCoordinator);
-    healthCoordinator = HealthAndSafetyCoordinator(
-      locationRepository: locationRepository,
-      prefs: this.preferencesDao,
-      stations: () => stationCoordinator.stations,
-      myFullCall: () => identityRepository.myFullCall,
-      needMotion: () => _needMotion,
-      shouldPollBattery: () =>
-          beaconCoordinator.beaconIncludeBattery ||
-          linkOrchestrator.box.config.enabled ||
-          notificationCoordinator.notifLiveText == 'batt',
-      isPowerSave: () => powerSaveRepository.powerSave,
-      sendMessage: (to, text, {sentAs, fromCall}) => messagingCoordinator
-          .sendMessage(to, text, sentAs: sentAs, fromCall: fromCall),
-      l10n: () => l10n,
-      log: _log,
-      onPersist: _sectionPersist(() => healthCoordinator),
-      onChanged: _notify,
-      getBeaconIncludeHr: () => beaconCoordinator.beaconIncludeHr,
-      setBeaconIncludeHr: beaconCoordinator.setBeaconIncludeHr,
-      getBeaconIncludeSteps: () => beaconCoordinator.beaconIncludeSteps,
-      setBeaconIncludeSteps: beaconCoordinator.setBeaconIncludeSteps,
-    );
-    preferencesCoordinator.register(healthCoordinator);
-    boxCoordinator = BoxTelemetryCoordinator(
-      box: linkOrchestrator.box,
-      myPositionReportable: () => locationRepository.myPositionReportable,
-      myHasFix: () => locationRepository.myHasFix,
-      myLat: () => locationRepository.myLat,
-      myLng: () => locationRepository.myLng,
-      myAlt: () => locationRepository.myAlt,
-      mySpeed: () => locationRepository.mySpeed,
-      myCourse: () => locationRepository.myCourse,
-      myAccuracy: () => locationRepository.myAccuracy,
-      isAprsIsUp: () => linkOrchestrator.isUp(srcAprsIs),
-      unreadMessages: () => messagingCoordinator.unreadMessages,
-      myHr: () => healthCoordinator.myHr,
-      batteryLevel: () => healthCoordinator.battery,
-      tripMileageKm: () => beaconCoordinator.tripMileageKm,
-      totalMileageKm: () => beaconCoordinator.totalMileageKm,
-      nextBeaconSec: _boxUploadInSec,
-      beaconIntervalSec: () => beaconCoordinator.beaconIntervalNow,
-      stepsToday: () => healthCoordinator.stepsToday,
-      crashDetectEnabled: () => healthCoordinator.crashDetectEnabled,
-      nearbyRows: _buildBoxNearRows,
-      isUserDisconnected: () => linkOrchestrator.userDisconnected,
-      onAdoptBoxLink: linkOrchestrator.adoptBoxLink,
-      onGuardDeviceConnect: linkOrchestrator.guardDeviceConnect,
-      onReloadUi: uiSettingsRepository.reloadUi,
-      onDeviceBoundBy: linkOrchestrator.deviceBoundBy,
-      onSetLinkUp: linkOrchestrator.setLinkUp,
-      onScheduleReconnectIfNeeded: linkOrchestrator.scheduleReconnectIfNeeded,
-      onNotifyRx: _notifyRx,
-      onLog: _log,
-    );
-    appThemeRepository = AppThemeRepositoryImpl(
-      material: () => uiSettingsRepository.uiMaterialValue,
-      layout: () => uiSettingsRepository.uiLayoutValue,
-      liteMode: () => uiSettingsRepository.liteMode,
-      lightMode: () => uiSettingsRepository.lightMode,
-      primary: () => this.themeColorValue,
-      onPersist: _sectionPersist(() => appThemeRepository),
-      onNotify: _notify,
-    );
-    linkTestRepository = LinkTestRepositoryImpl(
-      audio: linkOrchestrator.audio,
-      tnc: linkOrchestrator.tnc,
-      connected: () => linkOrchestrator.connected,
-      usingK10: () => linkOrchestrator.usingK10,
-      myFullCall: () => identityRepository.myFullCall,
-      txPath: () => linkOrchestrator.txPath,
-      dataSource: () => linkOrchestrator.dataSource,
-      sendVia: linkOrchestrator.sendVia,
-      onSent: _onLinkTestFrameSent,
-    );
-    adifExportRepository = AdifExportRepositoryImpl(
-      messages: () => messagingCoordinator.messages,
-      chatGroups: () => groupChatCoordinator.chatGroups,
-      stations: () => stationCoordinator.stations,
-      onPersist: () {
-        preferencesCoordinator.scheduleSection(adifExportRepository);
-        _notify();
-      },
-    );
-    clockModeRepository = ClockModeRepositoryImpl(
-      packetsRx: () => stationCoordinator.packetsRx,
-      stations: () => stationCoordinator.stations,
-      myFullCall: () => identityRepository.myFullCall,
-      myGrid: () => locationRepository.myGrid,
-      igateActive: () => rfRelayAndIgateCoordinator.igateActive,
-      onPersist: () {
-        preferencesCoordinator.scheduleSection(clockModeRepository);
-        _notify();
-      },
-    );
-    powerSaveRepository = PowerSaveRepositoryImpl(
-      onPersist: () {
-        preferencesCoordinator.scheduleSection(powerSaveRepository);
-        _notify();
-      },
-      onPowerSaveChanged: _onPowerSaveChanged,
-    );
-    mapSettings = MapSettingsRepositoryImpl();
-    mapSettings.addListener(_onMapSettingsChanged);
-    noticeRepository = NoticeRepositoryImpl(
-      onLog: (message) => _log(LogLevel.info, '公告', message),
-    );
-    noticeRepository.addListener(_onNoticeRepositoryChanged);
-    stationCoordinator = StationCoordinator(
-      identity: identityRepository,
-      position: locationRepository,
-      events: StationEventSinkAdapter(
-        callbacks: _callbacksFor(() => stationCoordinator),
-        onStationsChanged: _onStationsChanged,
-        onSubscriptionsNoted: subscriptionRepository.notePacket,
-        refreshFilter: _refreshFilter,
-        myTrack: () => locationRepository.myTrack,
-        preferencesDao: this.preferencesDao,
-        openCoordinatorStore: _openCoordinatorStore,
-        disposed: () => _disposed,
-        recordHeard: _recordHeard,
-        activeHeardSet: () => _heard.active(),
-      ),
-      gate: rfRelayAndIgateCoordinator,
-      acn: AcnPortAdapter(
-        client: () => linkOrchestrator.acn,
-        server: () => linkOrchestrator.acnServer,
-        account: () => linkOrchestrator.acnAccount,
-        password: () => linkOrchestrator.acnPassword,
-        acnError: _acnError,
-        onServerLine: (line) => linkOrchestrator.noteAcnServerLine(line),
-        onBumpRx: () {
-          linkOrchestrator.acnRx++;
-        },
-        onResetRx: () {
-          linkOrchestrator.acnRx = 0;
-        },
-      ),
-      packetRepository: packetRepository,
-      subscriptions: subscriptionRepository,
-      clock: _clock,
-      timers: _timers,
-    );
-    _inboundLinesSub = linkOrchestrator.inboundLines.listen((ev) {
-      if (_disposed) return;
-      if (ev.fromAcn) {
-        stationCoordinator.onAprsLine(
-          ev.line,
-          rf: false,
-          source: srcAcn,
-          fromAcn: true,
-        );
-        return;
-      }
-      stationCoordinator.onAprsLine(ev.line, rf: ev.rf, source: ev.source);
-      rfRelayAndIgateCoordinator.handleServerLine(
-        ev.line,
-        rf: ev.rf,
-        source: ev.source,
-      );
-    });
-    final stationDirectoryPort = StationDirectoryAdapter(
-      stationList: () => stationCoordinator.stations,
-      onBumpStationsVersion: stationCoordinator.bumpStationsVersion,
-      onSaveStations: stationCoordinator.saveStations,
-    );
-    final storePort = CoordinatorStoreAdapter(_openCoordinatorStore);
-    messagingCoordinator = MessagingCoordinator(
-      identity: identityRepository,
-      transport: linkOrchestrator,
-      events: MessagingEventSinkAdapter(
-        callbacks: _callbacksFor(() => messagingCoordinator),
-        newMessage: _emitNewMessage,
-      ),
-      host: MessagingHostAdapter(
-        isAcnOn: () => linkOrchestrator.acnOn,
-        isAcnConnected: () => linkOrchestrator.acnConnected,
-        isDisposed: () => _disposed,
-        isResetting: () => _resetting,
-        l10n: () => l10n,
-        ensureLocationRunning: locationRepository.ensureLocationRunning,
-        sendBeacon: beaconCoordinator.sendBeacon,
-        setBeaconEnabled: beaconCoordinator.setBeaconEnabled,
-      ),
-      stations: stationDirectoryPort,
-      store: storePort,
-      clock: _clock,
-      timers: _timers,
-    );
-    groupChatCoordinator = GroupChatCoordinator(
-      identity: identityRepository,
-      transport: linkOrchestrator,
-      messageTx: messagingCoordinator,
-      events: GroupChatEventSinkAdapter(
-        callbacks: _callbacksFor(() => groupChatCoordinator),
-        groupsChanged: _onChatGroupsChanged,
-        showNotification: locationRepository.loc.showGroupNotification,
-        inviteReceived: (from, groupCall, groupName) =>
-            onInviteReceived?.call(from, groupCall, groupName),
-        groupEvent: (groupCall, event) => onGroupEvent?.call(groupCall, event),
-      ),
-      strings: GroupChatStringsAdapter(l10n: () => l10n),
-      store: storePort,
-    );
-    strategyCoordinator = StrategyCoordinator(
-      identity: identityRepository,
-      transport: linkOrchestrator,
-      messageTx: messagingCoordinator,
-      groupChat: groupChatCoordinator,
-      stationDirectory: stationDirectoryPort,
-      events: StrategyEventSinkAdapter(
-        callbacks: _callbacksFor(() => strategyCoordinator),
-      ),
-      strings: StrategyStringsAdapter(l10n: () => l10n),
-      store: storePort,
-    );
-    messagingCoordinator.bindGroupChat(groupChatCoordinator);
-    messagingCoordinator.bindStrategy(strategyCoordinator);
-    stationCoordinator.bindDetailPorts(
-      messages: messagingCoordinator,
-      groups: groupChatCoordinator,
-      uiIntent: uiIntent,
-      isConnected: () => linkOrchestrator.connected,
-      coordFmt: () => this.coordFmt,
-      removeContact: messagingCoordinator.removeContact,
-      filterLat: () => mapSettings.filterLat,
-      filterLng: () => mapSettings.filterLng,
-      filterRadius: () => mapSettings.filterRadius,
-      filterFollow: () => mapSettings.filterFollow,
-      filterString: () => this.filterString,
-      setFilter: setFilter,
-      setFilterFollow: setFilterFollow,
-    );
-    updateService = UpdateService(
-      onChanged: _notify,
-      onPersist: _sectionPersist(() => updateService),
-      onLog: _log,
-      locale: () => uiSettingsRepository.locale,
-      appVersion: appVersion,
-    );
-    cloudSyncService = CloudSyncService(
-      credentials: credentialStore,
-      host: CloudSyncHostAdapter(
-        callbacks: _callbacksFor(() => cloudSyncService),
-        cloudSyncEnabled: () => linkOrchestrator.cloudSyncOn,
-        serverAddress: () => linkOrchestrator.acnServer,
-        port: () => linkOrchestrator.acnHttpPort,
-        baseCall: () => myBaseCall,
-        fullCall: () => identityRepository.myFullCall,
-        currentMessages: () => messagingCoordinator.messages,
-        saveMessagesNow: messagingCoordinator.saveMessagesNow,
-      ),
-      appVersion: appVersion,
-      clock: _clock,
-      timers: _timers,
-    );
-    satelliteCoordinator = SatelliteCoordinator(
-      events: SatelliteEventSinkAdapter(
-        callbacks: _callbacksFor(() => satelliteCoordinator),
-        publishOnAir: beaconCoordinator.publishOnAirNow,
-        applySavedTheme: appThemeRepository.applySavedTheme,
-        updateNotification: _updateNotification,
-        enterSatelliteMode: uiSettingsRepository.enterSatelliteMode,
-      ),
-      position: locationRepository,
-      tleFetcher: httpTleFetcher,
-    );
-    agentToolContextAdapter = AppAgentToolContextAdapter(
-      callbacks: AppCallbacks(
-        notify: _notify,
-        notifyRx: _notifyRx,
-        persist: () => preferencesCoordinator.schedulePersist(),
-        log: _log,
-      ),
-      clearHeard: _heard.clear,
-      identityRepository: identityRepository,
-      locationRepository: locationRepository,
-      logStore: logStore,
-      linkOrchestrator: linkOrchestrator,
-      gateRepository: gateRepository,
-      stationCoordinator: stationCoordinator,
-      messagingCoordinator: messagingCoordinator,
-      groupChatCoordinator: groupChatCoordinator,
-      strategyCoordinator: strategyCoordinator,
-      beaconCoordinator: beaconCoordinator,
-      uiSettingsRepository: uiSettingsRepository,
-      appThemeRepository: appThemeRepository,
-      mapSettings: mapSettings,
-      healthCoordinator: healthCoordinator,
-      uiIntent: uiIntent,
-      preferencesCoordinator: preferencesCoordinator,
-    );
-    preferencesCoordinator
-      ..register(mapSettings)
-      ..register(powerSaveRepository)
-      ..register(locationRepository)
-      ..register(adifExportRepository)
-      ..register(clockModeRepository)
-      ..register(appThemeRepository)
-      ..register(noticeRepository)
-      ..register(updateService)
-      ..register(cloudSyncService)
-      ..register(guideRepository)
-      ..register(stationCoordinator)
-      ..register(messagingCoordinator)
-      ..register(groupChatCoordinator)
-      ..register(strategyCoordinator)
-      ..register(satelliteCoordinator)
-      ..register(ThemeController.instance);
-    ThemeController.instance.addListener(_onThemeControllerChanged);
-    _initDeviceDb();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_disposed) unawaited(stationCoordinator.initPacketHistory());
-    });
-    uiSettingsRepository.startPerfGuard();
-    gateRepository.startPeriodicRecheck();
-    healthCoordinator.start();
-    unawaited(TranslateService.instance.load());
-    unawaited(
-      AgentService.instance.load().then((_) {
-        if (!_disposed) unawaited(gateRepository.recheckAgentAllow());
-      }),
-    );
-    TranslateService.instance.setUiLocale(uiSettingsRepository.locale);
-    unawaited(ensureMembersLoaded());
-    unawaited(AchievementCenter.instance.ensureLoaded());
-    unawaited(_restorePreferences());
-    notificationCoordinator.bindLocToggleConnect();
-    unawaited(healthCoordinator.shareIn.ensureInit());
-    if (!skipTimers) {
-      _startTimers();
-      Future.delayed(const Duration(milliseconds: 900), () async {
-        if (_disposed) return;
-        await _waitInitialized();
-        if (_disposed) return;
-        if (!gateRepository.initialized) return;
-        if (!gateRepository.oobeDone) return;
-        if (locationRepository.useSimLocation) {
-          await locationRepository.startTracking();
-          if (_disposed) return;
-          _updateNotification();
-          return;
-        }
-        for (int i = 0; i < 15; i++) {
-          if (_disposed) return;
-          final ok = await locationRepository.startTracking();
-          if (_disposed) return;
-          if (ok) break;
-          await Future.delayed(const Duration(seconds: 1));
-        }
-        _updateNotification();
-      });
-      Future.delayed(const Duration(milliseconds: 1200), () {
-        if (_disposed) return;
-        unawaited(beaconCoordinator.autoStartOnLaunch());
-      });
-    }
+  static const appVersion = AppWiring.appVersion;
+  static final RegExp ssidPattern = AppWiring.ssidPattern;
+  static final RegExp toCallPattern = AppWiring.toCallPattern;
+  static const int statusMaxLen = AppWiring.statusMaxLen;
+
+  static String get platformTag {
+    return AppWiring.platformTag;
   }
 
-  Future<void> _waitInitialized() async {
-    for (var i = 0; i < 300; i++) {
-      if (_disposed || gateRepository.initialized) return;
-      await Future.delayed(const Duration(milliseconds: 100));
-    }
-  }
-
-  Future<void> _performShutdownForExit() async {
-    final existing = _shutdownFuture;
-    if (existing != null) {
-      await existing;
-      return;
-    }
-    if (_disposed) return;
-    late final Future<void> future;
-    future = _shutdownForExitBody();
-    _shutdownFuture = future;
-    try {
-      await future;
-    } finally {
-      if (identical(_shutdownFuture, future)) _shutdownFuture = null;
-    }
-  }
-
-  Future<void> _shutdownForExitBody() async {
-    if (_disposed) return;
-    _disposed = true;
-    appLifecycleService.runShutdownHooks();
-    updateService.detach();
-    cloudSyncService.detach();
-    satelliteCoordinator.detach();
-    stationCoordinator.detach();
-    messagingCoordinator.detach();
-    groupChatCoordinator.detach();
-    strategyCoordinator.detach();
-    rfRelayAndIgateCoordinator.clearRfSession();
-    _cancelTimers();
-    _detachCallbacks();
-    messagingCoordinator.clearMsgResendState();
-    messagingCoordinator.clearPendingTx();
-    linkOrchestrator.k10.stopAutoBeacon();
-    final persistFuture = preferencesCoordinator.persistNow();
-    final stationsFuture = stationCoordinator.stationsDirty
-        ? stationCoordinator.saveStationsNow()
-        : null;
-    locationRepository.loc.stop();
-    linkOrchestrator.aprs.disconnect();
-    linkOrchestrator.acnLink.disconnect();
-    unawaited(linkOrchestrator.k10.disconnect(manual: false));
-    unawaited(linkOrchestrator.pkwdwpl.disconnect(manual: false));
-    unawaited(linkOrchestrator.nmeaGps.disconnect(manual: false));
-    unawaited(linkOrchestrator.box.disconnect(manual: false));
-    unawaited(linkOrchestrator.tnc.disconnect(manual: false));
-    unawaited(linkOrchestrator.audio.disconnect(manual: false));
-    unawaited(rigController.rigDaemon.stop());
-    rigController.rigLink.disconnect();
-    await _disposeConnections();
-    await _disposeSharedServices();
-    if (_ownsPacketRepository) {
-      try {
-        await packetRepository.close();
-      } catch (_) {}
-    }
-    await TrackLogStore.instance.flush();
-    await persistFuture;
-    if (stationsFuture != null) await stationsFuture;
-    await Future.delayed(const Duration(milliseconds: 400));
-  }
-
-  bool _finalized = false;
-
-  void _startTimers() {
-    if (_disposed || _resetting || _skipTimers) return;
-    _simTimer?.cancel();
-    _simTimer = _timers.periodic(const Duration(seconds: 2), () {
-      if (uiSettingsRepository.devMode) _simTick();
-    });
-    final runtime = _runtime ??= AppRuntime(
-      services: [
-        linkOrchestrator.nmeaGps,
-        linkOrchestrator,
-        rfRelayAndIgateCoordinator,
-        messagingCoordinator,
-        beaconCoordinator,
-        stationCoordinator,
-        notificationCoordinator,
-        locationRepository,
-        desktopMetricsMonitor,
-        cloudSyncService,
-        tickService,
-      ],
-      onResume: notificationCoordinator.requestRender,
-    );
-    runtime.start();
-  }
-
-  void _cancelTimers() {
-    _simTimer?.cancel();
-    _simTimer = null;
-    _runtime?.pause();
-    _rxNotifyTimer?.cancel();
-    _rxNotifyTimer = null;
-    _rxNotifyPending = false;
-    subscriptionRepository.detach();
-    preferencesCoordinator.cancelPending();
-    _coalesceTimer?.cancel();
-    _coalesceTimer = null;
-    _coalescedNotifyAt = null;
-  }
-
-  StreamSubscription<InboundAprsLine>? _inboundLinesSub;
-
-  void _detachCallbacks() {
-    unawaited(_inboundLinesSub?.cancel());
-    _inboundLinesSub = null;
-    locationRepository.loc.onFix = null;
-    locationRepository.loc.onStatus = null;
-    notificationCoordinator.unbindLocToggleConnect();
-    _newMessageListeners.clear();
-    onInviteReceived = null;
-    onGroupEvent = null;
-    onAskBeaconAuto = null;
-    healthCoordinator.onGarminShared = null;
-    healthCoordinator.onGarminShareNoLink = null;
-    onLowBattery = null;
-  }
-
-  Future<void> _disposeConnections() async {
-    linkOrchestrator.tnc.dispose();
-    linkOrchestrator.box.dispose();
-    linkOrchestrator.pkwdwpl.dispose();
-    linkOrchestrator.k10.dispose();
-    linkOrchestrator.nmeaGps.dispose();
-    await linkOrchestrator.audio.dispose();
-  }
-
-  Future<void> _disposeSharedServices() async {
-    if (_sharedReleased) return;
-    _sharedReleased = true;
-    if (_deviceReadyCallback != null &&
-        AprsDevice.instance.onReady == _deviceReadyCallback) {
-      AprsDevice.instance.onReady = _prevDeviceReadyCallback;
-    }
-    _deviceReadyCallback = null;
-    _prevDeviceReadyCallback = null;
-  }
+  static const String apalocToCall = AppWiring.apalocToCall;
+  static const int turnGateSpeedKmh = AppWiring.turnGateSpeedKmh;
+  static const int turnGateSec = AppWiring.turnGateSec;
+  static const int historyLimit = AppWiring.historyLimit;
+  static const String srcAprsIs = AppWiring.srcAprsIs;
+  static const String srcTnc = AppWiring.srcTnc;
+  static const String srcAudio = AppWiring.srcAudio;
+  static const String srcPkwdwpl = AppWiring.srcPkwdwpl;
+  static const String srcK10 = AppWiring.srcK10;
+  static const String srcNmeaGps = AppWiring.srcNmeaGps;
+  static const String srcBox = AppWiring.srcBox;
+  static const String srcAcn = AppWiring.srcAcn;
+  static const Set<String> txCapableSources = AppWiring.txCapableSources;
+  static const gpsSampleChoices = AppWiring.gpsSampleChoices;
+  static const int powerSaveGpsSec = AppWiring.powerSaveGpsSec;
+  static const syncModes = AppWiring.syncModes;
+  static const syncAutoChoices = AppWiring.syncAutoChoices;
+  static const Duration satPassWindow = AppWiring.satPassWindow;
+  static const List<String> satFavoriteDefaults = AppWiring.satFavoriteDefaults;
+  static const int updateChannelsTtlMs = AppWiring.updateChannelsTtlMs;
+  static const int strongNoticeTtlMs = AppWiring.strongNoticeTtlMs;
+  static const updatePkgActions = AppWiring.updatePkgActions;
+  static const List<String> stationSorts = AppWiring.stationSorts;
+  static const Map<String, List<String>> countryCallPrefixes = AppWiring.countryCallPrefixes;
+  static const Map<String, String> countryNames = AppWiring.countryNames;
+  static const int kQuickTextMax = AppWiring.kQuickTextMax;
+  static const int kQuickTextMaxLen = AppWiring.kQuickTextMaxLen;
+  static const int maxBeaconMarks = AppWiring.maxBeaconMarks;
+  static const List<String> kMiniItemIds = AppWiring.kMiniItemIds;
+  static const List<String> kMiniStyles = AppWiring.kMiniStyles;
+  static const int kRigDefaultPort = AppWiring.kRigDefaultPort;
+  static const int tncMaxMsgLen = AppWiring.tncMaxMsgLen;
+  static const msgResendGapChoices = AppWiring.msgResendGapChoices;
+  static const msgResendTimesChoices = AppWiring.msgResendTimesChoices;
 
   @override
   void dispose() {
-    if (_finalized) return;
-    _finalized = true;
-    C.perfMode = false;
-    final wasShutdown = _disposed;
-    _disposed = true;
-    appLifecycleService.runShutdownHooks();
-    _runtime?.dispose();
-    _runtime = null;
-    tickService.disposeTimers();
-    stationCoordinator.close();
-    if (!wasShutdown) {
-      updateService.detach();
-      cloudSyncService.dispose();
-      satelliteCoordinator.detach();
-      stationCoordinator.detach();
-      messagingCoordinator.detach();
-      groupChatCoordinator.detach();
-      strategyCoordinator.detach();
-      if (_ownsPacketRepository) unawaited(packetRepository.close());
-      rfRelayAndIgateCoordinator.clearRfSession();
-      _cancelTimers();
-      _detachCallbacks();
-      unawaited(preferencesCoordinator.persistNow());
-      messagingCoordinator.clearMsgResendState();
-      messagingCoordinator.clearPendingTx();
-      locationRepository.loc.stop();
-      unawaited(TrackLogStore.instance.flush());
-      linkOrchestrator.aprs.disconnect();
-      linkOrchestrator.acnLink.disconnect();
-      unawaited(linkOrchestrator.k10.disconnect(manual: false));
-      unawaited(linkOrchestrator.pkwdwpl.disconnect(manual: false));
-      unawaited(linkOrchestrator.nmeaGps.disconnect(manual: false));
-      unawaited(linkOrchestrator.box.disconnect(manual: false));
-      unawaited(linkOrchestrator.tnc.disconnect(manual: false));
-      unawaited(linkOrchestrator.audio.disconnect(manual: false));
-      unawaited(rigController.rigDaemon.stop());
-      rigController.rigLink.disconnect();
-      unawaited(_disposeConnections());
-      unawaited(_disposeSharedServices());
-      if (stationCoordinator.stationsDirty) {
-        unawaited(stationCoordinator.saveStationsNow());
-      }
-    } else {
-      _cancelTimers();
-      _detachCallbacks();
-    }
-    locationRepository.disposeLocation();
-    locationRepository.dispose();
-    locationSignal.dispose();
-    stationsSignal.dispose();
-    linkSignal.dispose();
-    subscriptionRepository.dispose();
-    preferencesCoordinator.dispose();
-    identityRepository.dispose();
-    uiSettingsRepository.dispose();
-    gateRepository.dispose();
-    healthCoordinator.dispose();
-    rigController.dispose();
-    boxCoordinator.dispose();
-    linkOrchestrator.removeListener(_notify);
-    linkOrchestrator.dispose();
-    rfRelayAndIgateCoordinator.removeListener(_notify);
-    rfRelayAndIgateCoordinator.dispose();
-    beaconCoordinator.removeListener(_notify);
-    beaconCoordinator.removeListener(desktopMetricsMonitor.sync);
-    beaconCoordinator.dispose();
-    notificationCoordinator.removeListener(_notify);
-    notificationCoordinator.dispose();
-    _lowBatteryLegacySub?.cancel();
-    _lowBatteryLegacySub = null;
-    messagingCoordinator.dispose();
-    groupChatCoordinator.dispose();
-    strategyCoordinator.dispose();
-    uiIntent.dispose();
-    noticeRepository.removeListener(_onNoticeRepositoryChanged);
-    noticeRepository.dispose();
-    appLifecycleService.dispose();
-    maintenanceService.dispose();
-    ThemeController.instance.removeListener(_onThemeControllerChanged);
-    mapSettings.removeListener(_onMapSettingsChanged);
-    mapSettings.dispose();
-    powerSaveRepository.dispose();
-    clockModeRepository.dispose();
-    adifExportRepository.dispose();
-    linkTestRepository.dispose();
-    appThemeRepository.dispose();
-    logStore.dispose();
+    wiring.dispose();
     super.dispose();
   }
-
-  static const int kRigDefaultPort = rigDefaultPort;
-
-  late final LinkTestRepositoryImpl linkTestRepository;
-
-  void _onLinkTestFrameSent(String raw, String src) {
-    linkOrchestrator.markTx();
-    _log(LogLevel.info, '测试', '已发出测试帧：${_trunc(raw)}');
-    stationCoordinator.pushPacket(
-      Packet(
-        raw,
-        identityRepository.myFullCall,
-        'APRS',
-        'status',
-        DateTime.now(),
-        source: src,
-        info: '链路测试',
-      ),
-    );
-    _notify();
-  }
-
-  @visibleForTesting
-  @visibleForTesting
-  Future<String?> debugInstallMarkText() async {
-    final text = await linkOrchestrator.installMarkPreview();
-    if (text == null) return null;
-    return linkOrchestrator.commitInstallMark(text) ? text : null;
-  }
-
-  bool get _autoAckEnabled => linkOrchestrator.dataSourceMsg == srcK10
-      ? false
-      : !linkOrchestrator.usingRfMsg ||
-            (linkOrchestrator.dataSourceMsg == srcTnc
-                ? linkOrchestrator.tnc.config.autoAck
-                : linkOrchestrator.audio.config.autoAck);
-
-  static const int tncMaxMsgLen = 67;
-
-  bool get rfActive => linkOrchestrator.usingRf && linkOrchestrator.connected;
-
-  bool _disposed = false;
-  bool _resetting = false;
-  Future<void>? _shutdownFuture;
-  bool _sharedReleased = false;
-  void Function()? _deviceReadyCallback;
-  void Function()? _prevDeviceReadyCallback;
-
-  void notifyChanged() {
-    _notify();
-  }
-
-  final DomainSignal locationSignal = DomainSignal();
-  final DomainSignal stationsSignal = DomainSignal();
-  final DomainSignal linkSignal = DomainSignal();
-
-  DateTime? _coalescedNotifyAt;
-  Timer? _coalesceTimer;
-
-  void _notifyCoalesced() {
-    if (_disposed) return;
-    final now = DateTime.now();
-    final last = _coalescedNotifyAt;
-    if (last == null ||
-        now.difference(last) >= const Duration(milliseconds: 100)) {
-      _coalescedNotifyAt = now;
-      _coalesceTimer?.cancel();
-      _coalesceTimer = null;
-      super.notifyListeners();
-      return;
-    }
-    _coalesceTimer ??= Timer(const Duration(milliseconds: 100), () {
-      _coalesceTimer = null;
-      _coalescedNotifyAt = DateTime.now();
-      if (!_disposed) super.notifyListeners();
-    });
-  }
-
-  void _onStationsChanged() {
-    stationsSignal.emit();
-    _notifyCoalesced();
-  }
-
-  void _notify() {
-    if (_disposed) return;
-    super.notifyListeners();
-    appLifecycleService.notifyStateChanged();
-    maintenanceService.notifyStateChanged();
-  }
-
-  bool _rxNotifyPending = false;
-  Timer? _rxNotifyTimer;
-
-  void _notifyRx() {
-    if (_disposed || _resetting) return;
-    if (_rxNotifyPending) return;
-    _rxNotifyPending = true;
-    _rxNotifyTimer?.cancel();
-    final desktop =
-        !kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.windows ||
-            defaultTargetPlatform == TargetPlatform.linux ||
-            defaultTargetPlatform == TargetPlatform.macOS);
-    _rxNotifyTimer = Timer(Duration(milliseconds: desktop ? 800 : 250), () {
-      _rxNotifyPending = false;
-      if (!_disposed) {
-        linkSignal.emit();
-        super.notifyListeners();
-      }
-    });
-  }
-
-  void _sendBeaconNow({bool force = false}) =>
-      beaconCoordinator.sendBeaconNow(force: force);
-
-  void _handleServerLine(
-    String line, {
-    required bool rf,
-    required String source,
-  }) {
-    final lm = _isLogRespRe.firstMatch(line);
-    if (lm != null) {
-      final status = lm.group(2)!.toLowerCase();
-      if (!rf && source == srcAprsIs) {
-        rfRelayAndIgateCoordinator.igateIsVerified =
-            status == 'verified' &&
-            lm.group(1)!.toUpperCase() ==
-                identityRepository.myFullCall.toUpperCase();
-      }
-      if (status == 'unverified') {
-        linkOrchestrator.passcodeInvalid = true;
-        _log(LogLevel.warn, '连接', '登录未验证：passcode 或账号口令可能不对（unverified）');
-        if (linkOrchestrator.connected) {
-          linkOrchestrator.setConnStatus(ConnPhase.unverified);
-          _notify();
-          _updateNotification();
-        }
-      } else {
-        linkOrchestrator.passcodeInvalid = false;
-        _log(LogLevel.info, '连接', '登录已通过服务器验证');
-      }
-    }
-  }
-
-  String _fmtMileageField(double km) {
-    final k = km < 0 ? 0.0 : km;
-    return k >= 100 ? '${k.round()}km' : '${k.toStringAsFixed(1)}km';
-  }
-
-  String? _trunc(String? c) {
-    if (c == null) return null;
-    return c.length > 60 ? '${c.substring(0, 57)}…' : c;
-  }
-
-  late final ClockModeRepositoryImpl clockModeRepository;
-
-  final PacketRepository packetRepository;
-  final bool _ownsPacketRepository;
-
-  String _acnError(Object e) {
-    if (e is HttpStatusError) {
-      if (e.status == 401) return '账号或口令不对';
-      if (e.status == 403) return '这个账号没有权限';
-      if (e.status == 429) return '请求太频繁';
-      return '服务器返回 ${e.status}';
-    }
-    if (e is TimeoutException) return '服务器没响应';
-    return '同步出错';
-  }
-
-  Future<void> flushForBackup() async {
-    await preferencesCoordinator.persistNow();
-    await messagingCoordinator.saveMessagesNow();
-    await stationCoordinator.saveStationsNow();
-    await groupChatCoordinator.saveGroupsNow();
-  }
-
-  Future<void> reloadFromPrefs() async {
-    messagingCoordinator.clearLoadedContent();
-    groupChatCoordinator.clearLoadedContent();
-    stationCoordinator.stations.clear();
-    stationCoordinator.clearTelemetry();
-    await _restorePreferences();
-    messagingCoordinator.recalcUnread();
-    stationCoordinator.bumpStationsVersion();
-    _notify();
-  }
-
-  @visibleForTesting
-  static const msgResendGapChoices = MessagingCoordinator.msgResendGapChoices;
-
-  static const msgResendTimesChoices =
-      MessagingCoordinator.msgResendTimesChoices;
-
-  @visibleForTesting
-  static String _baseCall(String call) =>
-      call.toUpperCase().replaceAll(_baseSuffixRe, '');
-
-  void _performClearAllData() {
-    stationCoordinator.stations.clear();
-    locationRepository.myTrack.clear();
-    beaconMarks.clear();
-    locationRepository.resetSelfFix();
-    stationCoordinator.bumpStationsVersion();
-    messagingCoordinator.clearAllData();
-    groupChatCoordinator.reset();
-    logStore.clear();
-    stationCoordinator.packets.clear();
-    stationCoordinator.clearTelemetry();
-    stationCoordinator.packetsTx = 0;
-    stationCoordinator.packetsRx = 0;
-    linkOrchestrator.acnRx = 0;
-    stationCoordinator.saveStations();
-    messagingCoordinator.saveMessages();
-    groupChatCoordinator.saveChatGroups();
-    logStore.clearLogs();
-    _notify();
-  }
-
-  void _simTick() {
-    final moving = stationCoordinator.stations
-        .where((s) => s.status == St.moving)
-        .toList();
-    if (moving.isNotEmpty) {
-      final s = moving[math.Random().nextInt(moving.length)];
-      s.lat += (math.Random().nextDouble() - 0.5) * 0.004;
-      s.lng += (math.Random().nextDouble() - 0.5) * 0.004;
-      s.lastHeard = DateTime.now();
-      s.track = [...s.track, TrackPt(s.lat, s.lng, DateTime.now())];
-      if (s.track.length > stationCoordinator.maxTrackPts) {
-        s.track = s.track.sublist(
-          s.track.length - stationCoordinator.maxTrackPts,
-        );
-      }
-    }
-    stationCoordinator.bumpStationsVersion();
-    _notify();
-  }
-
-  late final UiIntentController uiIntent = UiIntentController(
-    onChanged: _notify,
-  );
-
-  late final L10nService l10nService = L10nService(uiSettingsRepository.locale);
-
-  AppLocalizations get l10n => l10nService.of(uiSettingsRepository.locale);
-
-  void _updateNotification() {
-    notificationCoordinator.requestRender();
-  }
-}
-
-class _UiSettingsLegacyAdapter implements UiSettingsLegacyPort {
-  _UiSettingsLegacyAdapter(this._state);
-
-  final AppContainer _state;
-
-  @override
-  bool get satelliteMode => _state.satelliteCoordinator.satelliteMode;
-  @override
-  set satelliteMode(bool v) => _state.satelliteCoordinator.satelliteMode = v;
-  @override
-  bool get lowBatteryAsk => _state.healthCoordinator.lowBatteryAsk;
-  @override
-  void setLowBatteryAsk(bool v) => _state.healthCoordinator.setLowBatteryAsk(v);
-  @override
-  int get autoStartMode => _state.beaconCoordinator.autoStartMode;
-  @override
-  void setAutoStartMode(int v) => _state.beaconCoordinator.setAutoStartMode(v);
-  @override
-  String get notifStyle => _state.notificationCoordinator.notifStyle;
-  @override
-  void setNotifStyle(String v) =>
-      _state.notificationCoordinator.setNotifStyle(v);
-  @override
-  bool get notifLiveUpdates => _state.notificationCoordinator.notifLiveUpdates;
-  @override
-  String get notifLiveText => _state.notificationCoordinator.notifLiveText;
-  @override
-  void setNotifLiveText(String v) =>
-      _state.notificationCoordinator.setNotifLiveText(v);
-  @override
-  bool isGuideSeen(String id) => _state.guideRepository.isSeen(id);
-  @override
-  void markGuideSeen(String id) => _state.markGuideSeen(id);
 }

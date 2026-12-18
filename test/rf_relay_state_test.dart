@@ -210,7 +210,7 @@ void main() {
     state.identityRepository.myCall = 'N0CALL';
     state.identityRepository.mySsid = '7';
     if (consent) state.gateRepository.debugGrantConsent();
-    state.debugFeedLine('# logresp ${state.identityRepository.myFullCall} verified');
+    state.wiring.debugFeedLine('# logresp ${state.identityRepository.myFullCall} verified');
     addTearDown(state.dispose);
     return (state, radio);
   }
@@ -887,9 +887,9 @@ void main() {
     state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
     state.k10.debugEmitLine('N1ABC>APRS:>local RF station');
     await Future<void>.delayed(Duration.zero);
-    state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER:!4807.20N/01130.00E>');
+    state.wiring.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER:!4807.20N/01130.00E>');
     expect(radio.transmitted, isEmpty);
-    state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
+    state.wiring.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
     await Future<void>.delayed(const Duration(milliseconds: 500));
     expect(radio.transmitted, hasLength(1));
     expect(state.k10.aprsSettings.pendingTxCount, 1);
@@ -903,8 +903,8 @@ void main() {
     state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
     state.k10.debugEmitLine('N1ABC>APRS:>local RF station');
     await Future<void>.delayed(Duration.zero);
-    state.debugFeedLine('N1ABC>APRS,TCPIP*,qAC,SERVER:>online');
-    state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
+    state.wiring.debugFeedLine('N1ABC>APRS,TCPIP*,qAC,SERVER:>online');
+    state.wiring.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, isEmpty);
     expect(state.rfRelayAndIgateCoordinator.igateLastReject, 'recipient-not-local-rf-only');
@@ -944,17 +944,17 @@ void main() {
     final (state, _) = await fresh();
     state.rfRelayAndIgateCoordinator.setRfOptions(feedback: true);
     state.rfRelayAndIgateCoordinator.noteK10Tx('N0CALL-7>APALOC::N1ABC    :test{12345', kind: 'message');
-    state.debugFeedLine(
+    state.wiring.debugFeedLine(
       'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :ack12345',
     );
     expect(state.rfRelayAndIgateCoordinator.rfMessageFeedback, RfStatus.ack);
     state.rfRelayAndIgateCoordinator.noteK10Tx('N0CALL-7>APALOC::N1ABC    :test{54321', kind: 'message');
-    state.debugFeedLine(
+    state.wiring.debugFeedLine(
       'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :rej54321',
     );
     expect(state.rfRelayAndIgateCoordinator.rfMessageFeedback, RfStatus.rej);
     state.rfRelayAndIgateCoordinator.noteK10Tx('N0CALL-7>APALOC:!test');
-    state.debugFeedLine('N0CALL-7>APALOC,qAr,N1GATE:!test');
+    state.wiring.debugFeedLine('N0CALL-7>APALOC,qAr,N1GATE:!test');
     expect(state.rfRelayAndIgateCoordinator.rfFeedback, RfStatus.ingress);
   });
 
@@ -968,10 +968,10 @@ void main() {
     state.tnc.debugEmitLine('N1ABC>APRS:>online');
     await Future<void>.delayed(Duration.zero);
     const message = 'N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello';
-    state.debugFeedLine(message);
+    state.wiring.debugFeedLine(message);
     expect(state.tnc.frames, isEmpty);
     state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
-    state.debugFeedLine(message);
+    state.wiring.debugFeedLine(message);
     await Future<void>.delayed(Duration.zero);
     expect(state.tnc.frames, hasLength(1));
     expect(
@@ -981,7 +981,7 @@ void main() {
     expect(state.rfRelayAndIgateCoordinator.igateToRf, 1);
     expect(state.audio.frames, isEmpty);
     state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcAudio);
-    state.debugFeedLine(message);
+    state.wiring.debugFeedLine(message);
     expect(state.audio.frames, isEmpty);
   });
 
@@ -996,12 +996,12 @@ void main() {
     state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
     state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
     const message = 'N2ABC-5>APALOC,TCPIP*,qAC,SERVER::N1ABC    :hello';
-    state.debugFeedLine(message);
+    state.wiring.debugFeedLine(message);
     expect(radio.transmitted, isEmpty);
     state.k10.debugEmitLine('N1ABC>APRS:>local RF station');
     await Future<void>.delayed(Duration.zero);
     expect(state.stationCoordinator.igateHeardCount, 1);
-    state.debugFeedLine(message);
+    state.wiring.debugFeedLine(message);
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, hasLength(1));
     expect(
@@ -1011,11 +1011,11 @@ void main() {
     );
     expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
     expect(state.rfRelayAndIgateCoordinator.igateToRf, 1);
-    state.debugFeedLine('N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>');
+    state.wiring.debugFeedLine('N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>');
     expect(radio.transmitted, hasLength(1));
     state.rfRelayAndIgateCoordinator.setRfOptions(calls: {'N2ABC-5'});
     expect(state.rfRelayAndIgateCoordinator.rfForwardCalls, contains('N2ABC-5'));
-    expect(state.filterString, contains('t/m'));
+    expect(state.mapSettings.filterString, contains('t/m'));
   });
 
   test('远端位置只在听到本地台站并添加合成测试呼号白名单后下发', () async {
@@ -1028,14 +1028,14 @@ void main() {
     state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
     state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
     const position = 'N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>';
-    state.debugFeedLine(position);
+    state.wiring.debugFeedLine(position);
     expect(radio.transmitted, isEmpty);
     state.k10.debugEmitLine('N1ABC>APRS:>local RF station');
     await Future<void>.delayed(Duration.zero);
-    state.debugFeedLine(position);
+    state.wiring.debugFeedLine(position);
     expect(radio.transmitted, isEmpty);
     state.rfRelayAndIgateCoordinator.setRfOptions(calls: {'N2ABC-5'});
-    state.debugFeedLine(position);
+    state.wiring.debugFeedLine(position);
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, hasLength(1));
     expect(Ax25.decodeToTnc2(

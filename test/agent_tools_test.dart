@@ -883,19 +883,19 @@ void main() {
       final got = <String>[];
       void agentCb(String s, String t, String? g) => got.add('agent:$s/$t');
       void shellCb(String s, String t, String? g) => got.add('shell:$s/$t');
-      st.addNewMessageListener(agentCb);
-      st.addNewMessageListener(shellCb);
-      st.emitNewMessageForTest('BG2HCB', 'hi', null);
+      st.messagingCoordinator.addNewMessageListener(agentCb);
+      st.messagingCoordinator.addNewMessageListener(shellCb);
+      st.messagingCoordinator.emitNewMessageForTest('BG2HCB', 'hi', null);
       expect(got, containsAll(['agent:BG2HCB/hi', 'shell:BG2HCB/hi']));
 
-      st.removeNewMessageListener(shellCb);
+      st.messagingCoordinator.removeNewMessageListener(shellCb);
       got.clear();
-      st.emitNewMessageForTest('BG2HCB', 'yo', null);
+      st.messagingCoordinator.emitNewMessageForTest('BG2HCB', 'yo', null);
       expect(got, ['agent:BG2HCB/yo']);
 
-      st.addNewMessageListener(agentCb);
+      st.messagingCoordinator.addNewMessageListener(agentCb);
       got.clear();
-      st.emitNewMessageForTest('BG2HCB', 'dup', null);
+      st.messagingCoordinator.emitNewMessageForTest('BG2HCB', 'dup', null);
       expect(got, ['agent:BG2HCB/dup']);
     });
   });

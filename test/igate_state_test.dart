@@ -72,7 +72,7 @@ class _GateHarness {
       isBlacklistBlocked: () => c.gateRepository.blacklistHit != null,
       hasConsent: c.gateRepository.hasConsent,
       onEnsureRfConsent: ([then]) => c.linkOrchestrator.ensureRfConsent(then),
-      onEnsureIgateConsent: ([then]) => c.ensureIgateConsent(then),
+      onEnsureIgateConsent: ([then]) => c.gateRepository.ensureIgateConsent(then),
       isPasscodeInvalid: () => links.passcodeInvalid,
       onSetPasscodeInvalid: (v) => links.passcodeInvalid = v,
       isUp: links.isUp,

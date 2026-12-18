@@ -68,7 +68,7 @@ void main() {
   test('低电量提醒：20 / 10 / 5 各一次，不重复弹', () async {
     final st = await fresh();
     final hits = <int>[];
-    st.onLowBattery = hits.add;
+    st.healthCoordinator.onLowBattery = hits.add;
 
     st.healthCoordinator.debugBattery(19, charging: false);
     expect(hits, [19]);
@@ -86,7 +86,7 @@ void main() {
   test('低电量提醒：充电中 / 已开省电 / 电量回升 都不弹', () async {
     final st = await fresh();
     final hits = <int>[];
-    st.onLowBattery = hits.add;
+    st.healthCoordinator.onLowBattery = hits.add;
 
     st.healthCoordinator.debugBattery(15, charging: true);
     expect(hits, isEmpty, reason: '插着电提醒只会招烦');
@@ -106,7 +106,7 @@ void main() {
   test('充电状态未知（桌面 / iOS）不挡提醒', () async {
     final st = await fresh();
     final hits = <int>[];
-    st.onLowBattery = hits.add;
+    st.healthCoordinator.onLowBattery = hits.add;
     st.healthCoordinator.debugBattery(12);
     expect(hits, [12]);
   });

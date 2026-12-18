@@ -50,7 +50,7 @@ void main() {
       expect(await st.linkOrchestrator.installMarkPreview(), preview,
           reason: '同一个安装标识算出来是同一帧');
 
-      expect(await st.debugInstallMarkText(), preview);
+      expect(await st.linkOrchestrator.debugInstallMarkText(), preview);
       expect(st.identityRepository.installMarkSent, isTrue);
       expect(await st.linkOrchestrator.installMarkPreview(), isNull);
       st.dispose();
@@ -58,19 +58,19 @@ void main() {
 
     test('只报一次；恢复出厂后再报一次', () async {
       final st = TestAppContainer().container;
-      final first = await st.debugInstallMarkText();
+      final first = await st.linkOrchestrator.debugInstallMarkText();
       expect(first, isNotNull);
       expect(first!.contains('ID:'), isTrue);
       expect(first.length <= AppContainer.statusMaxLen, isTrue,
           reason: '状态信息字段按 APRS101 限 60 个字符');
       expect(st.identityRepository.installMarkSent, isTrue);
 
-      expect(await st.debugInstallMarkText(), isNull,
+      expect(await st.linkOrchestrator.debugInstallMarkText(), isNull,
           reason: '只有装好后那一次发注册帧，之后上线不再发');
 
       await st.maintenanceService.factoryReset();
       expect(st.identityRepository.installMarkSent, isFalse);
-      expect(await st.debugInstallMarkText(), isNotNull);
+      expect(await st.linkOrchestrator.debugInstallMarkText(), isNotNull);
       st.dispose();
     });
   });

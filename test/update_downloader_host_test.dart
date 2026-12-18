@@ -16,7 +16,7 @@ void main() {
   test('AppUpdateDownloaderHost 映射 l10n 文案', () async {
     final st = await fresh();
     final host = AppUpdateDownloaderHost(st);
-    final l = st.l10n;
+    final l = st.l10nService.of(st.uiSettingsRepository.locale);
 
     expect(host.connectingEllipsis, l.connectingEllipsis);
     expect(host.connectingEllipsis, isNotEmpty);

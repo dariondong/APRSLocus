@@ -535,8 +535,8 @@ class _AppState extends State<AppRoot> {
       Provider<AgentToolContext>.value(value: _state.agentToolContextAdapter),
       Provider<AgentHost>.value(value: AppAgentHost(
         _state.agentToolContextAdapter,
-        _state.addNewMessageListener,
-        _state.removeNewMessageListener,
+        _state.messagingCoordinator.addNewMessageListener,
+        _state.messagingCoordinator.removeNewMessageListener,
       )),
       Provider<UpdateService>.value(value: _state.updateService),
       Provider<UpdateDownloaderHost>.value(

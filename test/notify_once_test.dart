@@ -32,7 +32,7 @@ void main() {
   test('setter 每次状态变更只通知一次', () async {
     final st = await fresh();
     expect(countNotifies(st, () => st.identityRepository.setSsid('7')), 1);
-    expect(countNotifies(st, () => st.setDarkMode(true)), 1);
+    expect(countNotifies(st, () => st.appThemeRepository.setDarkMode(true)), 1);
     expect(countNotifies(st, () => st.uiSettingsRepository.setCoordFormat('dm')), 1);
     expect(countNotifies(st, () => st.uiSettingsRepository.setMapCenterCoord(true)), 1);
     expect(countNotifies(st, () => st.uiSettingsRepository.setMapFollowMode(1)), 1);

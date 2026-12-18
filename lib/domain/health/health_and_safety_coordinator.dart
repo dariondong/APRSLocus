@@ -329,6 +329,17 @@ class HealthAndSafetyCoordinator
   }
 
   @override
+  void Function(int level)? _onLowBatteryLegacy;
+  StreamSubscription<int>? _lowBatteryLegacySub;
+
+  void Function(int level)? get onLowBattery => _onLowBatteryLegacy;
+
+  set onLowBattery(void Function(int level)? f) {
+    _onLowBatteryLegacy = f;
+    _lowBatteryLegacySub?.cancel();
+    _lowBatteryLegacySub = f == null ? null : lowBatteryEvents.listen(f);
+  }
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -345,6 +356,7 @@ class HealthAndSafetyCoordinator
     bleHr.removeListener(_onBleHrChanged);
     onGarminShared = null;
     onGarminShareNoLink = null;
+    onLowBattery = null;
     unawaited(_lowBatteryController.close());
     super.dispose();
   }

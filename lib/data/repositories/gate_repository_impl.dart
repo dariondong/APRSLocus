@@ -32,6 +32,7 @@ class GateRepositoryImpl
     VoidCallback? onUpdateNotification,
     VoidCallback? onOobeCompleted,
     void Function(ConsentScope scope)? onConsentRevoked,
+    Set<ConsentScope> Function()? beaconConsentScopes,
   })  : _identity = identity,
         _appVersion = appVersion,
         _onToggleConnect = onToggleConnect,
@@ -41,7 +42,8 @@ class GateRepositoryImpl
         _onChanged = onChanged,
         _onUpdateNotification = onUpdateNotification,
         _onOobeCompleted = onOobeCompleted,
-        _onConsentRevoked = onConsentRevoked;
+        _onConsentRevoked = onConsentRevoked,
+        _beaconConsentScopes = beaconConsentScopes;
 
   final IdentityRepository _identity;
   final String _appVersion;
@@ -53,6 +55,17 @@ class GateRepositoryImpl
   final VoidCallback? _onUpdateNotification;
   final VoidCallback? _onOobeCompleted;
   final void Function(ConsentScope scope)? _onConsentRevoked;
+  final Set<ConsentScope> Function()? _beaconConsentScopes;
+
+  Set<ConsentScope> get beaconConsentScopes =>
+      _beaconConsentScopes?.call() ?? const {};
+
+  bool get consentSatisfied => consent.hasAll(beaconConsentScopes);
+
+  bool ensureIgateConsent([VoidCallback? then]) => ensureConsent(
+        {ConsentScope.igate, ConsentScope.rf},
+        then: then,
+      );
 
   bool initialized = false;
 

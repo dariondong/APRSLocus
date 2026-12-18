@@ -22,8 +22,8 @@ void main() {
       final st = await fresh();
 
       expect(st.linkOrchestrator.aprsIsOn, isTrue, reason: '默认来源就是 APRS-IS');
-      expect(st.beaconConsentScopes, {ConsentScope.internet});
-      expect(st.consentSatisfied, isFalse);
+      expect(st.linkOrchestrator.beaconConsentScopes, {ConsentScope.internet});
+      expect(st.gateRepository.consentSatisfied, isFalse);
       expect(st.beaconCoordinator.canAutoBeacon, isFalse,
           reason: '没签单独同意就绝不能自动把位置发出去');
       expect(st.gateRepository.consent.events, isEmpty);
@@ -35,19 +35,19 @@ void main() {
         ..clear()
         ..add(AppContainer.srcTnc);
 
-      expect(st.beaconConsentScopes, {ConsentScope.rf});
+      expect(st.linkOrchestrator.beaconConsentScopes, {ConsentScope.rf});
     });
 
     test('两条链路都在用时，两项都要', () async {
       final st = await fresh();
       st.linkOrchestrator.enabledSources.add(AppContainer.srcTnc);
 
-      expect(st.beaconConsentScopes,
+      expect(st.linkOrchestrator.beaconConsentScopes,
           {ConsentScope.internet, ConsentScope.rf});
       st.gateRepository.debugGrantConsent({ConsentScope.internet});
-      expect(st.consentSatisfied, isFalse, reason: '只签一项不够');
+      expect(st.gateRepository.consentSatisfied, isFalse, reason: '只签一项不够');
       st.gateRepository.debugGrantConsent({ConsentScope.rf});
-      expect(st.consentSatisfied, isTrue);
+      expect(st.gateRepository.consentSatisfied, isTrue);
     });
   });
 
@@ -91,7 +91,7 @@ void main() {
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isFalse);
       expect(st.beaconCoordinator.beaconEnabled, isFalse,
           reason: '没签的那一项对应的功能不能因为「点了同意」就打开');
-      expect(st.consentSatisfied, isFalse);
+      expect(st.gateRepository.consentSatisfied, isFalse);
     });
 
     test('选择「暂不开启」：什么都不记，也不改变开关', () async {
@@ -112,12 +112,12 @@ void main() {
     test('撤回后立刻不满足条件，日志里留下一条撤回', () async {
       final st = await fresh();
       st.gateRepository.debugGrantConsent();
-      expect(st.consentSatisfied, isTrue);
+      expect(st.gateRepository.consentSatisfied, isTrue);
 
       await st.gateRepository.revokeConsent(ConsentScope.internet);
 
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isFalse);
-      expect(st.consentSatisfied, isFalse);
+      expect(st.gateRepository.consentSatisfied, isFalse);
       expect(st.beaconCoordinator.canAutoBeacon, isFalse, reason: '撤回后不许再自动发新的数据');
       final ev = st.gateRepository.consent.events.single;
       expect(ev.granted, isFalse, reason: '撤回也要记一条（什么时候撤的同样是事实）');

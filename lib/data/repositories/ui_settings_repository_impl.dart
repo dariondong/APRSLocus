@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -131,6 +133,14 @@ class UiSettingsRepositoryImpl
 
   @override
   String themeColor = '';
+
+  Color? get themeColorValue {
+    final h = themeColor.trim().replaceAll('#', '');
+    if (h.length != 6) return null;
+    final v = int.tryParse(h, radix: 16);
+    if (v == null) return null;
+    return Color(0xFF000000 | v);
+  }
 
   @override
   int heatLevel = 1;

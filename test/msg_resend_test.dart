@@ -86,7 +86,7 @@ void main() {
       final m = firstSent(st);
       final id = m.id!;
 
-      st.debugFeedLine('BG0TST-9>APRS::BG7LZQ-7 :ack$id');
+      st.wiring.debugFeedLine('BG0TST-9>APRS::BG7LZQ-7 :ack$id');
       expect(m.acked, isTrue);
       expect(st.messagingCoordinator.msgResendOf(id), isNull, reason: '回执到了就不该再排队');
 
@@ -234,7 +234,7 @@ void main() {
       final m = firstSent(st);
       final id = m.id!;
       st.messagingCoordinator.cancelMsgResend(m);
-      st.debugFeedLine('BG0TST-9>APRS::BG7LZQ-7 :ack$id');
+      st.wiring.debugFeedLine('BG0TST-9>APRS::BG7LZQ-7 :ack$id');
       expect(m.acked, isTrue);
       expect(st.messagingCoordinator.msgResendCancelled(m), isFalse,
           reason: '回执到了就只说回执，别提取消');

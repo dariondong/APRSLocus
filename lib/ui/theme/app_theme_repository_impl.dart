@@ -81,6 +81,13 @@ class AppThemeRepositoryImpl extends ChangeNotifier
     reset();
   }
 
+  void setDarkMode(bool v) {
+    _darkMode = v;
+    applySavedTheme();
+    persist();
+    notifyChanged();
+  }
+
   void loadDarkMode(bool v) {
     _darkMode = v;
   }

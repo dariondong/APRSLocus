@@ -6,6 +6,13 @@ import '../sources/preferences_dao.dart';
 
 class GuideRepositoryImpl extends ChangeNotifier
     implements GuideRepository, PersistableSection {
+  GuideRepositoryImpl({VoidCallback? onPersist, VoidCallback? onChanged})
+      : _onPersist = onPersist,
+        _onChanged = onChanged;
+
+  final VoidCallback? _onPersist;
+  final VoidCallback? _onChanged;
+
   final Set<String> _seen = <String>{};
 
   List<String> get seenIds => _seen.toList();
@@ -16,14 +23,18 @@ class GuideRepositoryImpl extends ChangeNotifier
   @override
   void markSeen(String id) {
     if (!_seen.add(id)) return;
+    _onPersist?.call();
     notifyListeners();
+    _onChanged?.call();
   }
 
   @override
   void resetSeen() {
     if (_seen.isEmpty) return;
     _seen.clear();
+    _onPersist?.call();
     notifyListeners();
+    _onChanged?.call();
   }
 
   @override

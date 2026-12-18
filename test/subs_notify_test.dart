@@ -38,7 +38,7 @@ void main() {
   }
 
   void feed(AppContainer st, String call, String text) {
-    st.debugFeedLine('$call>APRS:>$text');
+    st.wiring.debugFeedLine('$call>APRS:>$text');
   }
 
   test('命中会弹系统通知：标题带订阅值，正文是呼号 + 报文内容', () async {

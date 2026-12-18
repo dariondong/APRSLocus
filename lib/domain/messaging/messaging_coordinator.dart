@@ -224,6 +224,10 @@ class MessagingCoordinator
     _events.emitNewMessage(src, text, groupId);
   }
 
+  @visibleForTesting
+  void emitNewMessageForTest(String src, String text, String? groupId) =>
+      _emitMessage(src, text, groupId);
+
   @override
   void addNewMessageListener(
     void Function(String src, String text, String? groupId) f,

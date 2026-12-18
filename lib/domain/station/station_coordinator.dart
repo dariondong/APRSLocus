@@ -476,6 +476,19 @@ class StationCoordinator
   @override
   int get onlineWindowMin => _onlineWindowMin?.call() ?? _onlineWindowMinValue;
 
+  set onlineWindowMin(int v) => setOnlineWindowMin(v);
+
+  int nearbyStationCount(double radiusKm) {
+    if (!myHasFix || myLat == null || myLng == null) return 0;
+    final lat = myLat!, lng = myLng!;
+    var n = 0;
+    for (final s in stations) {
+      if (s.call == _identity.myFullCall) continue;
+      if (s.distKm(lat, lng) <= radiusKm) n++;
+    }
+    return n;
+  }
+
   @override
   void setOnlineWindowMin(int v) {
     final n = v.clamp(1, 240);

@@ -6,6 +6,49 @@ import '../sources/preferences_dao.dart';
 
 class MapSettingsRepositoryImpl extends ChangeNotifier
     implements MapSettingsRepository, PersistableSection {
+  MapSettingsRepositoryImpl({
+    VoidCallback? onFilterChanged,
+    VoidCallback? onBigRadiusUnlocked,
+    List<String> Function()? groupCalls,
+    bool Function()? igateTwoWay,
+  })  : _onFilterChanged = onFilterChanged,
+        _onBigRadiusUnlocked = onBigRadiusUnlocked,
+        _groupCalls = groupCalls,
+        _igateTwoWay = igateTwoWay;
+
+  final VoidCallback? _onFilterChanged;
+  final VoidCallback? _onBigRadiusUnlocked;
+  final List<String> Function()? _groupCalls;
+  final bool Function()? _igateTwoWay;
+
+  void setFilterFollow(bool v) {
+    if (filterFollow == v) return;
+    filterFollow = v;
+    notifyListeners();
+  }
+
+  void setFilter(double lat, double lng, int radiusKm) {
+    filterLat = lat;
+    filterLng = lng;
+    final r = radiusKm < 10 ? 10 : radiusKm;
+    filterRadius = r;
+    if (r >= 5000) _onBigRadiusUnlocked?.call();
+    notifyListeners();
+    _onFilterChanged?.call();
+  }
+
+  String get filterString {
+    var f =
+        'r/${filterLat.toStringAsFixed(2)}/${filterLng.toStringAsFixed(2)}/$filterRadius';
+    final calls = _groupCalls?.call() ?? const <String>[];
+    for (var i = 0; i < calls.length; i += 5) {
+      final end = i + 5 < calls.length ? i + 5 : calls.length;
+      f += ' b/${calls.sublist(i, end).join('/')}';
+    }
+    if (_igateTwoWay?.call() ?? false) f += ' t/m';
+    return f;
+  }
+
   String _mapType = 'gaode';
   bool _tileCacheOn = true;
   bool _offlineOnly = false;

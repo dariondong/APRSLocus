@@ -896,6 +896,20 @@ class LinkOrchestrator
 
 
   @override
+  Set<ConsentScope> get beaconConsentScopes {
+    final s = <ConsentScope>{};
+    if (dataSource == srcK10) return {ConsentScope.rf};
+    if (aprsIsOn || acnOn) s.add(ConsentScope.internet);
+    if (tncOn || audioOn || k10GlobalTxArmed) s.add(ConsentScope.rf);
+    return s;
+  }
+
+  Future<String?> debugInstallMarkText() async {
+    final text = await installMarkPreview();
+    if (text == null) return null;
+    return commitInstallMark(text) ? text : null;
+  }
+
   bool get aprsIsOn => enabledSources.contains(srcAprsIs);
   @override
   bool get tncOn => enabledSources.contains(srcTnc);
