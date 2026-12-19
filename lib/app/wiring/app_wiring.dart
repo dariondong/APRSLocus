@@ -132,7 +132,6 @@ import '../../data/sources/track_log_store.dart';
 import '../../data/sources/translate_service.dart';
 
 class AppWiring {
-  final VoidCallback notifyContainer;
   final Clock _clock;
   final TimerFactory _timers;
   final bool _skipTimers;
@@ -566,7 +565,6 @@ class AppWiring {
   late final SubscriptionRepositoryImpl subscriptionRepository;
 
   AppWiring({
-    required this.notifyContainer,
     PacketRepository? packetRepository,
     PreferencesDao? preferencesDao,
     SecureKeyValueStore? secureKeyValueStore,
@@ -594,7 +592,6 @@ class AppWiring {
       stationsSignal: stationsSignal,
       linkSignal: linkSignal,
       logStore: logStore,
-      notifyContainer: notifyContainer,
       onStateChanged: () {
         appLifecycleService.notifyStateChanged();
         maintenanceService.notifyStateChanged();

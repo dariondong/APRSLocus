@@ -136,7 +136,7 @@ export '../domain/position/position_source_now.dart';
 export '../domain/settings/app_mode.dart';
 export '../domain/messaging/messaging_coordinator.dart' show MsgResend;
 
-class AppContainer extends ChangeNotifier {
+class AppContainer {
   AppContainer({
     PacketRepository? packetRepository,
     PreferencesDao? preferencesDao,
@@ -160,7 +160,6 @@ class AppContainer extends ChangeNotifier {
       skipTimers: skipTimers,
       clock: clock,
       timers: timers,
-      notifyContainer: () => notifyListeners(),
     );
     locationRepository = wiring.locationRepository;
     locationHostAdapter = wiring.locationHostAdapter;
@@ -304,9 +303,7 @@ class AppContainer extends ChangeNotifier {
   static const msgResendGapChoices = AppWiring.msgResendGapChoices;
   static const msgResendTimesChoices = AppWiring.msgResendTimesChoices;
 
-  @override
   void dispose() {
     wiring.dispose();
-    super.dispose();
   }
 }

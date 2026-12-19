@@ -83,7 +83,6 @@ import '../domain/theme/theme_controller.dart';
 import '../ui/scenes/system/strong_notice_page.dart';
 import 'app_container.dart';
 import 'main_application.dart';
-import 'app_scope.dart';
 import '../ui/scenes/home/home_page.dart';
 import '../ui/scenes/devices/hr_alarm.dart';
 import '../ui/scenes/home/light_shell.dart';
@@ -554,11 +553,9 @@ class _AppState extends State<AppRoot> {
         ),
       ),
     ];
-    return AppScope(
-      application: application,
-      child: MultiProvider(
-        providers: providers,
-        child: MaterialApp(
+    return MultiProvider(
+      providers: providers,
+      child: MaterialApp(
       key: ValueKey('app_${_state.uiSettingsRepository.reloadTick}'),
       navigatorKey: _navKey,
       scaffoldMessengerKey: _msgKey,
@@ -652,8 +649,6 @@ class _AppState extends State<AppRoot> {
                             : const HomePage()),
           );
         },
-      ),
-        ),
       ),
     );
   }

@@ -12,7 +12,6 @@ class AppSignals {
     required this.stationsSignal,
     required this.linkSignal,
     required this.logStore,
-    required this.notifyContainer,
     required this.onStateChanged,
     required this.onUpdateNotification,
     required this.isDisposed,
@@ -23,14 +22,11 @@ class AppSignals {
   final DomainSignal stationsSignal;
   final DomainSignal linkSignal;
   final LogStore logStore;
-  final VoidCallback notifyContainer;
   final VoidCallback onStateChanged;
   final VoidCallback onUpdateNotification;
   final bool Function() isDisposed;
   final bool Function() isResetting;
 
-  DateTime? _coalescedNotifyAt;
-  Timer? _coalesceTimer;
   bool _rxNotifyPending = false;
   Timer? _rxNotifyTimer;
 
@@ -41,28 +37,10 @@ class AppSignals {
 
   void notify() {
     if (isDisposed()) return;
-    notifyContainer();
     onStateChanged();
   }
 
-  void notifyCoalesced() {
-    if (isDisposed()) return;
-    final now = DateTime.now();
-    final last = _coalescedNotifyAt;
-    if (last == null ||
-        now.difference(last) >= const Duration(milliseconds: 100)) {
-      _coalescedNotifyAt = now;
-      _coalesceTimer?.cancel();
-      _coalesceTimer = null;
-      notifyContainer();
-      return;
-    }
-    _coalesceTimer ??= Timer(const Duration(milliseconds: 100), () {
-      _coalesceTimer = null;
-      _coalescedNotifyAt = DateTime.now();
-      if (!isDisposed()) notifyContainer();
-    });
-  }
+  void notifyCoalesced() {}
 
   void onStationsChanged() {
     stationsSignal.emit();
@@ -83,7 +61,6 @@ class AppSignals {
       _rxNotifyPending = false;
       if (!isDisposed()) {
         linkSignal.emit();
-        notifyContainer();
       }
     });
   }
@@ -91,8 +68,6 @@ class AppSignals {
   void updateNotification() => onUpdateNotification();
 
   void dispose() {
-    _coalesceTimer?.cancel();
-    _coalesceTimer = null;
     _rxNotifyTimer?.cancel();
     _rxNotifyTimer = null;
   }
