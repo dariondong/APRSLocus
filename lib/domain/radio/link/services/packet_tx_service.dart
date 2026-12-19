@@ -137,7 +137,12 @@ class PacketTxService implements TxActivityPort {
       }
       return null;
     }
-    return capabilities.lineSender(DeviceSources.aprsIs)?.sendLine(raw);
+    final err = capabilities.lineSender(DeviceSources.aprsIs)?.sendLine(raw);
+    if (err != null) {
+      env.log(LogLevel.warn, '连接', 'APRS-IS 没有发出：${_trunc(raw)}');
+      return 'send-failed';
+    }
+    return null;
   }
 
   String? sendRawMsg(String raw, {void Function(bool)? onK10Result}) => sendVia(

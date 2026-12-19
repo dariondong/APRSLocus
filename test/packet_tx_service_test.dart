@@ -20,6 +20,7 @@ import 'package:aprslocus/domain/radio/link/services/link_source_router.dart';
 import 'package:aprslocus/domain/radio/link/services/packet_tx_service.dart';
 import 'package:aprslocus/domain/radio/tnc/conn_phase.dart';
 import 'package:aprslocus/domain/services/station_directory.dart';
+import 'package:aprslocus/model/log_entry.dart';
 import 'package:aprslocus/model/parsed_position.dart';
 import 'package:aprslocus/model/packet.dart';
 import 'package:aprslocus/model/ssid_remote.dart';
@@ -437,5 +438,20 @@ void main() {
     final h = _Harness();
     expect(h.service.k10MessageByteLimit, 60);
     expect(h.service.rfMaxFrame, 256);
+  });
+
+  test('sendVia APRS-IS 失败记 warn 日志且返回 send-failed，成功无日志', () {
+    final h = _Harness();
+    h.cap.line[DeviceSources.aprsIs] = _Line('send-failed');
+    expect(h.service.sendVia(DeviceSources.aprsIs, 'A>B:hello'), 'send-failed');
+    expect(h.env.logs.length, 1);
+    expect(h.env.logs.single.$1, LogLevel.warn);
+    expect(h.env.logs.single.$2, '连接');
+    expect(h.env.logs.single.$3, 'APRS-IS 没有发出：A>B:hello');
+
+    h.env.logs.clear();
+    h.cap.line[DeviceSources.aprsIs] = _Line(null);
+    expect(h.service.sendVia(DeviceSources.aprsIs, 'A>B:hello'), isNull);
+    expect(h.env.logs, isEmpty);
   });
 }
