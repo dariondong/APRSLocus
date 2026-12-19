@@ -45,11 +45,14 @@ import 'link/services/link_source_router.dart';
 import 'link/services/packet_tx_service.dart';
 import 'link/services/box_link_service.dart';
 import 'link/services/pkwdwpl_link_service.dart';
+import 'link/services/tnc_link_service.dart';
 import 'link/services/nmea_gps_link_service.dart';
 import 'link/ports/box_device_port.dart';
 import 'link/ports/box_link_control_port.dart';
 import 'link/ports/pkwdwpl_device_port.dart';
 import 'link/ports/pkwdwpl_link_control_port.dart';
+import 'link/ports/tnc_device_port.dart';
+import 'link/ports/tnc_link_control_port.dart';
 import 'link/ports/k10_route_port.dart';
 import 'link/ports/k10_send_port.dart';
 import 'link/ports/packet_tx_status_port.dart';
@@ -360,6 +363,19 @@ class LinkOrchestrator
       ),
       waypoints: _WaypointSinkAdapter(this),
     );
+    _tncService = TncLinkService(
+      device: _TncDeviceAdapter(tnc),
+      controller: _TncControllerAdapter(this),
+      clock: _clock,
+      env: LinkEnvironment(
+        l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+        log: _log,
+        persist: () => _onPersist?.call(),
+        notify: _notify,
+        notifyRx: _notifyRx,
+        reloadUi: reloadUi,
+      ),
+    );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -546,6 +562,8 @@ class LinkOrchestrator
 
   late final PkwdwplLinkService _pkwdwplService;
 
+  late final TncLinkService _tncService;
+
   @override
   String get dataSource => _sourceRouter.dataSource;
   set dataSource(String value) => _sourceRouter.dataSource = value;
@@ -669,41 +687,7 @@ class LinkOrchestrator
       _inboundLinesController
           .add(InboundAprsLine(line: l, source: srcTnc, rf: true));
     }));
-    _subs.add(tnc.closedEvents.listen((_) {
-      if (_disposed) return;
-      _emitSessionEnded(srcTnc);
-      _setLinkUp(srcTnc, false);
-      final manual = userDisconnected;
-      final bannerRelevant = usingTnc || multiSource;
-      if (bannerRelevant) {
-        setConnStatus(manual ? ConnPhase.manual : ConnPhase.linkLostTnc,
-            seconds: 8);
-        _log(
-          manual ? LogLevel.info : LogLevel.warn,
-          '连接',
-          manual ? '已手动断开 TNC' : 'TNC 链路断开，稍后自动重连',
-        );
-      } else if (!manual) {
-        _log(LogLevel.warn, '连接', 'TNC 链路断开（当前不是发射来源），稍后自动重连');
-      }
-      final ack = tnc.lastTxAckAt;
-      if (!manual && ack != null) {
-        final gap = DateTime.now().difference(ack);
-        if (gap.inSeconds <= 5) {
-          _log(
-            LogLevel.warn,
-            '连接',
-            '链路在发射后 ${gap.inMilliseconds}ms 断开'
-                '（累计发 ${tnc.txFrames} 帧 / 确认写出 ${tnc.txAckedBytes} 字节'
-                '${tnc.txErrors > 0 ? ' / 写失败 ${tnc.txErrors} 次' : ''}'
-                '${tnc.lastTxError.isEmpty ? '' : ' / 最后错误：${tnc.lastTxError}'}）',
-          );
-        }
-      }
-      _notify();
-      _updateNotification();
-      if (!userDisconnected && tnc.config.autoReconnect) _scheduleReconnect();
-    }));
+    _subs.add(tnc.closedEvents.listen((_) => _tncService.onClosed()));
     tnc.addListener(_onTncChanged);
 
     _subs.add(audio.rawAprsFrames.listen((frame) {
@@ -1988,55 +1972,7 @@ class LinkOrchestrator
     acnLink.disconnect();
   }
 
-  Future<void> _connectTnc() async {
-    if (tncPkwdwplConflict) {
-      _log(
-        LogLevel.warn,
-        '连接',
-        'TNC 与 PKWDWPL 绑定了同一台设备（${tnc.device?.label}）：'
-            '已先断开 PKWDWPL，把设备让给 TNC（两条链路同时连会瓜分接收数据，'
-            '表现为「能发不能收」）。',
-      );
-      await pkwdwpl.disconnect(manual: false);
-      _setLinkUp(srcPkwdwpl, false);
-    }
-    connecting = true;
-    final name = tnc.device?.label ?? '未绑定设备';
-    setConnStatus(ConnPhase.connectingTnc, arg: name);
-    _log(LogLevel.info, '连接', '正在连接 TNC：$name');
-    _notify();
-    _updateNotification();
-    final ok = await tnc.connect();
-    connecting = false;
-    _setLinkUp(srcTnc, ok);
-    if (ok) {
-      userDisconnected = false;
-      _reconnectAttempt = 0;
-      passcodeInvalid = false;
-      lastTx = DateTime.now();
-      setConnStatus(ConnPhase.tncConnected, arg: name);
-      _log(LogLevel.info, '连接', 'TNC 已连接 · $name（KISS 参数已下发）');
-      _onFlushPendingTx?.call();
-      if (_beaconEnabled && !tnc.config.rfBeacon) {
-        _log(
-          LogLevel.warn,
-          '信标',
-          'TNC 模式下射频信标开关未打开，不会自动发射位置（可在设备页开启）',
-        );
-      }
-    } else {
-      final backoff = [8, 16, 32, 60][_reconnectAttempt.clamp(0, 3)];
-      setConnStatus(ConnPhase.retryTnc, arg: tnc.lastError, seconds: backoff);
-      _log(
-        LogLevel.error,
-        '连接',
-        'TNC 连接失败（${tnc.lastError}），$backoff 秒后自动重试',
-      );
-    }
-    _notify();
-    _updateNotification();
-    scheduleReconnectIfNeeded();
-  }
+  Future<void> _connectTnc() => _tncService.connect();
 
   Future<void> _connectAudio() async {
     final isIcom = audio.config.source == AudioSource.icomLan;
@@ -2390,7 +2326,7 @@ class LinkOrchestrator
         (aprs.server.trim() == kAcnServerHost ? aprs.account : '');
     acnPassword = await _credentials.read(CredentialKeys.acnPassword) ??
         (aprs.server.trim() == kAcnServerHost ? aprs.password : '');
-    await tnc.load();
+    await _tncService.load();
     await audio.load();
     await _pkwdwplService.load();
     await nmeaGps.load();
@@ -2981,4 +2917,97 @@ class _WaypointSinkAdapter implements WaypointSinkPort {
     if (owner._inboundWaypointsController.isClosed) return;
     owner._inboundWaypointsController.add(fix);
   }
+}
+
+class _TncDeviceAdapter implements TncDevicePort {
+  _TncDeviceAdapter(this.link);
+
+  final TncLink? link;
+
+  @override
+  bool get connected => link?.connected ?? false;
+
+  @override
+  String? get deviceLabel => link?.device?.label;
+
+  @override
+  String get lastError => link?.lastError ?? '';
+
+  @override
+  bool get autoReconnect => link?.config.autoReconnect ?? false;
+
+  @override
+  bool get rfBeacon => link?.config.rfBeacon ?? false;
+
+  @override
+  DateTime? get lastTxAckAt => link?.lastTxAckAt;
+
+  @override
+  int get txFrames => link?.txFrames ?? 0;
+
+  @override
+  int get txAckedBytes => link?.txAckedBytes ?? 0;
+
+  @override
+  int get txErrors => link?.txErrors ?? 0;
+
+  @override
+  String get lastTxError => link?.lastTxError ?? '';
+
+  @override
+  Future<bool> connect() => link?.connect() ?? Future.value(false);
+
+  @override
+  Future<void> disconnect({bool manual = true}) =>
+      link?.disconnect(manual: manual) ?? Future.value();
+
+  @override
+  Future<void> load() => link?.load() ?? Future.value();
+}
+
+class _TncControllerAdapter extends _NmeaGpsControllerPort
+    implements TncLinkControlPort {
+  _TncControllerAdapter(super.owner);
+
+  @override
+  bool get usingTnc => owner.usingTnc;
+
+  @override
+  bool get multiSource => owner.multiSource;
+
+  @override
+  bool get tncPkwdwplConflict => owner.tncPkwdwplConflict;
+
+  @override
+  bool get beaconEnabled => owner._beaconEnabled;
+
+  @override
+  int get reconnectAttempt => owner._reconnectAttempt;
+
+  @override
+  Future<void> preemptPkwdwpl() async {
+    await owner.pkwdwpl.disconnect(manual: false);
+    owner._setLinkUp(LinkOrchestrator.srcPkwdwpl, false);
+  }
+
+  @override
+  void emitSessionEnded(String src) => owner._emitSessionEnded(src);
+
+  @override
+  void setConnStatus(ConnPhase phase, {String arg = '', int seconds = 0}) =>
+      owner.setConnStatus(phase, arg: arg, seconds: seconds);
+
+  @override
+  void noteConnected() {
+    owner.userDisconnected = false;
+    owner._reconnectAttempt = 0;
+    owner.passcodeInvalid = false;
+    owner.lastTx = owner._clock.now();
+  }
+
+  @override
+  void flushPendingTx() => owner._onFlushPendingTx?.call();
+
+  @override
+  void scheduleReconnect() => owner._scheduleReconnect();
 }
