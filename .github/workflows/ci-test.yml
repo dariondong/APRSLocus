@@ -319,6 +319,12 @@ jobs:
       - name: Test link behavior lock
         run: flutter test test/link_behavior_lock_test.dart
 
+      # P3 WP2：各 link 适配器把具体链路映射成 LinkSession/能力端口。
+      # 事件映射（rf 标志、frame/line 分流）或状态序列错了编译与 analyze 都不报，
+      # 只在真机收包时表现为「包丢/来源标错」。
+      - name: Test link adapters
+        run: flutter test test/link_adapters_test.dart
+
       - name: Test persistence coordinator
         run: flutter test test/persistence_coordinator_test.dart
 
