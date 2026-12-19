@@ -1,6 +1,7 @@
 import 'package:aprslocus/app/adapters/links/aprs_connector_session_adapter.dart';
 import 'package:aprslocus/app/adapters/links/audio_link_adapter.dart';
 import 'package:aprslocus/app/adapters/links/box_link_adapter.dart';
+import 'package:aprslocus/app/adapters/links/device_binding_adapter.dart';
 import 'package:aprslocus/app/adapters/links/k10_link_adapter.dart';
 import 'package:aprslocus/app/adapters/links/nmea_gps_link_adapter.dart';
 import 'package:aprslocus/app/adapters/links/pkwdwpl_link_adapter.dart';
@@ -16,6 +17,8 @@ import 'package:aprslocus/domain/device/device_sources.dart';
 import 'package:aprslocus/domain/radio/link/link_status_hub.dart';
 import 'package:aprslocus/domain/radio/link/ports/link_event.dart';
 import 'package:aprslocus/domain/radio/link/ports/link_state.dart';
+import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
+import 'package:aprslocus/model/log_entry.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -105,7 +108,7 @@ void main() {
       final line = await lineEvent as LinkLine;
       expect(line.rf, isTrue);
 
-      expect(adapter.sendFrame('A>APRS:tx'), isA<String?>());
+      expect(adapter.sendFrame('A>APRS:tx'), 'not-connected');
       adapter.dispose();
     });
   });
@@ -137,7 +140,7 @@ void main() {
 
       expect(adapter.icomLanSelected, isFalse);
       expect(adapter.deviceSelected, isTrue);
-      expect(adapter.sendFrame('A>APRS:tx'), isA<String?>());
+      expect(adapter.sendFrame('A>APRS:tx'), 'not-connected');
 
       final frameEvent = _next(adapter.events);
       audio.debugEmitRawAprsFrame([5, 6]);
@@ -151,14 +154,14 @@ void main() {
       final wpl = PkwdwplLinkAdapter(PkwdwplLink());
       wpl.bind();
       expect(wpl.id, DeviceSources.pkwdwpl);
-      expect(wpl.fixes, isNotNull);
+      expect(wpl.fixes.isBroadcast, isTrue);
 
       final gps = NmeaGpsLinkAdapter(
         NmeaGpsLink(),
       );
       gps.bind();
       expect(gps.id, DeviceSources.nmeaGps);
-      expect(gps.fixes, isNotNull);
+      expect(gps.fixes.isBroadcast, isTrue);
       wpl.dispose();
       gps.dispose();
     });
@@ -205,6 +208,67 @@ void main() {
       tnc.dispose();
       k10.dispose();
       aprs.dispose();
+    });
+  });
+
+  group('DeviceBindingAdapter', () {
+    test('占用冲突拒连、TNC/PKWDWPL 冲突日志、交接与 normalizeSrc', () async {
+      final tnc = TncLink();
+      final pkwdwpl = PkwdwplLink();
+      final nmeaGps = NmeaGpsLink();
+      final box = BoxLink();
+      final k10 = K10Link();
+      final logs = <(LogLevel, String, String)>[];
+      final up = <String, bool>{};
+      var notifies = 0;
+
+      final dev = TncDevice(id: 'dev-1', name: 'Radio1', kind: 'bluetooth');
+      tnc.bind(dev);
+      k10.bind(dev);
+      pkwdwpl.bind(dev);
+
+      final adapter = DeviceBindingAdapter(
+        tnc: tnc,
+        pkwdwpl: pkwdwpl,
+        nmeaGps: nmeaGps,
+        box: box,
+        k10: k10,
+        log: (level, src, msg) => logs.add((level, src, msg)),
+        notify: () => notifies++,
+        setLinkUp: (src, v) => up[src] = v,
+        sourceName: (src) => src,
+        normalizeSrc: (src) => src == 'bogus' ? DeviceSources.aprsIs : src,
+      );
+
+      expect(adapter.deviceBoundBy('dev-1'), DeviceSources.tnc);
+      expect(adapter.tncPkwdwplConflict, isTrue);
+
+      expect(await adapter.guardDeviceConnect(DeviceSources.k10), 'device-in-use');
+      expect(k10.lastError, 'device-in-use');
+
+      expect(
+        await adapter.guardDeviceConnect(DeviceSources.pkwdwpl),
+        'device-in-use',
+      );
+      expect(pkwdwpl.lastError, 'device-in-use');
+
+      expect(await adapter.guardDeviceConnect(DeviceSources.tnc), isNull);
+      expect(logs.any((l) => l.$1 == LogLevel.warn && l.$3.contains('PKWDWPL')),
+          isTrue);
+      expect(up[DeviceSources.pkwdwpl], isFalse);
+
+      expect(await adapter.guardDeviceConnect('bogus'), isNull);
+
+      expect(adapter.takeOverDeviceBinding(DeviceSources.pkwdwpl, dev), isTrue);
+      expect(tnc.device, isNull);
+      expect(notifies, greaterThan(0));
+      expect(logs.any((l) => l.$3.contains('绑定转给')), isTrue);
+
+      tnc.dispose();
+      pkwdwpl.dispose();
+      nmeaGps.dispose();
+      box.dispose();
+      k10.dispose();
     });
   });
 }
