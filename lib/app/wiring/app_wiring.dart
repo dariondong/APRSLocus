@@ -78,9 +78,9 @@ import '../../data/sources/packet_dao_factory.dart';
 import '../../data/sources/credential_store.dart';
 import '../../data/sources/flutter_secure_key_value_store.dart';
 import '../../data/sources/preferences_dao.dart';
-import '../../data/contracts/key_value_store.dart';
+import '../../domain/contracts/key_value_store.dart';
 import '../../data/contracts/secure_key_value_store.dart';
-import '../../data/contracts/packet_repository.dart';
+import '../../domain/contracts/packet_repository.dart';
 import '../../data/repositories/packet_repository_impl.dart';
 import '../../data/repositories/satellite_settings_repository.dart';
 import '../../data/sources/pref_write_cache.dart';
@@ -1347,7 +1347,43 @@ class AppWiring {
     );
     resetService = AppResetService(
       preferencesCoordinator: preferencesCoordinator,
-      linkOrchestrator: linkOrchestrator,
+      onResetAcnRx: () => linkOrchestrator.acnRx = 0,
+      onPlannedLinkDisconnect: () =>
+          linkOrchestrator.plannedLinkChange(disconnecting: true),
+      linkDisconnectSteps: [
+        () async => linkOrchestrator.aprs.disconnect(),
+        () async => linkOrchestrator.acnLink.disconnect(),
+        () => linkOrchestrator.tnc.disconnect(manual: false),
+        () => linkOrchestrator.audio.disconnect(manual: false),
+        () => linkOrchestrator.pkwdwpl.disconnect(manual: false),
+        () => linkOrchestrator.k10.disconnect(manual: false),
+        () => linkOrchestrator.k10.resetHistory(),
+        () => linkOrchestrator.nmeaGps.disconnect(manual: false),
+        () => linkOrchestrator.box.disconnect(manual: false),
+      ],
+      onResetLinkConfig: () {
+        linkOrchestrator.packetSearchHistory.clear();
+        linkOrchestrator.serverHistory.clear();
+        linkOrchestrator.aprs.server = '';
+        linkOrchestrator.aprs.port = 14580;
+        linkOrchestrator.aprs.passcode = '-1';
+        linkOrchestrator.aprs.account = '';
+        linkOrchestrator.aprs.password = '';
+        linkOrchestrator.acnServer = '';
+        linkOrchestrator.acnPort = kAcnServerPort;
+        linkOrchestrator.acnHttpPort = kAcnHttpPort;
+        linkOrchestrator.acnPasscode = '';
+        linkOrchestrator.acnAccount = '';
+        linkOrchestrator.acnPassword = '';
+        linkOrchestrator.acnLogin = null;
+        linkOrchestrator.dataSource = DeviceSources.aprsIs;
+        linkOrchestrator.dataSourceMsg = DeviceSources.aprsIs;
+        linkOrchestrator.posTxExtra = <String>[];
+        linkOrchestrator.advChannels = false;
+        linkOrchestrator.enabledSources
+          ..clear()
+          ..add(DeviceSources.aprsIs);
+      },
       locationRepository: locationRepository,
       healthCoordinator: healthCoordinator,
       beaconCoordinator: beaconCoordinator,

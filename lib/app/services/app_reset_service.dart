@@ -23,7 +23,6 @@ import '../../domain/health/health_and_safety_coordinator.dart';
 import '../../domain/messaging/group_chat_coordinator.dart';
 import '../../domain/messaging/messaging_coordinator.dart';
 import '../../domain/messaging/strategy_coordinator.dart';
-import '../../domain/radio/link_orchestrator.dart';
 import '../../domain/radio/rf_relay_and_igate_coordinator.dart';
 import '../../domain/repositories/notice_repository.dart';
 import '../../domain/repositories/power_save_repository.dart';
@@ -33,11 +32,9 @@ import '../../data/repositories/clock_mode_repository_impl.dart';
 import '../../data/repositories/notice_repository_impl.dart';
 import '../../data/repositories/power_save_repository_impl.dart';
 import '../../domain/system/cloud_sync_service.dart';
-import '../../domain/device/device_sources.dart';
 import '../../domain/system/foreground_notification_coordinator.dart';
 import '../../domain/system/log_store.dart';
 import '../../domain/system/update_service.dart';
-import '../../model/acn.dart';
 import '../../domain/theme/theme_controller.dart';
 import '../../model/log_entry.dart';
 import '../../ui/theme/app_theme_repository_impl.dart';
@@ -45,7 +42,10 @@ import '../../ui/theme/app_theme_repository_impl.dart';
 class AppResetService {
   AppResetService({
     required this.preferencesCoordinator,
-    required this.linkOrchestrator,
+    required this.onResetAcnRx,
+    required this.onPlannedLinkDisconnect,
+    required this.linkDisconnectSteps,
+    required this.onResetLinkConfig,
     required this.locationRepository,
     required this.healthCoordinator,
     required this.beaconCoordinator,
@@ -80,7 +80,10 @@ class AppResetService {
   });
 
   final PreferencesCoordinator preferencesCoordinator;
-  final LinkOrchestrator linkOrchestrator;
+  final VoidCallback onResetAcnRx;
+  final VoidCallback onPlannedLinkDisconnect;
+  final List<Future<void> Function()> linkDisconnectSteps;
+  final VoidCallback onResetLinkConfig;
   final LocationRepositoryImpl locationRepository;
   final HealthAndSafetyCoordinator healthCoordinator;
   final BeaconCoordinator beaconCoordinator;
@@ -131,7 +134,7 @@ void clearAllData() {
   stationCoordinator.clearTelemetry();
   stationCoordinator.packetsTx = 0;
   stationCoordinator.packetsRx = 0;
-  linkOrchestrator.acnRx = 0;
+  onResetAcnRx();
   stationCoordinator.saveStations();
   messagingCoordinator.saveMessages();
   groupChatCoordinator.saveChatGroups();
@@ -143,34 +146,12 @@ Future<void> factoryReset() async {
   setResetting(true);
   preferencesCoordinator.cancelPending();
   cancelTimers();
-  linkOrchestrator.plannedLinkChange(disconnecting: true);
-  try {
-    linkOrchestrator.aprs.disconnect();
-  } catch (_) {}
-  try {
-    linkOrchestrator.acnLink.disconnect();
-  } catch (_) {}
-  try {
-    await linkOrchestrator.tnc.disconnect(manual: false);
-  } catch (_) {}
-  try {
-    await linkOrchestrator.audio.disconnect(manual: false);
-  } catch (_) {}
-  try {
-    await linkOrchestrator.pkwdwpl.disconnect(manual: false);
-  } catch (_) {}
-  try {
-    await linkOrchestrator.k10.disconnect(manual: false);
-  } catch (_) {}
-  try {
-    await linkOrchestrator.k10.resetHistory();
-  } catch (_) {}
-  try {
-    await linkOrchestrator.nmeaGps.disconnect(manual: false);
-  } catch (_) {}
-  try {
-    await linkOrchestrator.box.disconnect(manual: false);
-  } catch (_) {}
+  onPlannedLinkDisconnect();
+  for (final step in linkDisconnectSteps) {
+    try {
+      await step();
+    } catch (_) {}
+  }
   try {
     locationRepository.loc.stop();
   } catch (_) {}
@@ -247,19 +228,8 @@ Future<void> factoryReset() async {
   stationCoordinator.setOnlineWindowMin(5);
   mapSettings.filterFollow = true;
   guideRepository.reset();
-  linkOrchestrator.packetSearchHistory.clear();
-  linkOrchestrator.serverHistory.clear();
+  onResetLinkConfig();
   uiSettingsRepository.sensorAssist = true;
-  linkOrchestrator.aprs.server = '';
-  linkOrchestrator.aprs.port = 14580;
-  linkOrchestrator.aprs.passcode = '-1';
-  linkOrchestrator.aprs.account = '';
-  linkOrchestrator.aprs.password = '';
-  linkOrchestrator.acnServer = '';
-  linkOrchestrator.acnPort = kAcnServerPort;
-  linkOrchestrator.acnHttpPort = kAcnHttpPort;
-  linkOrchestrator.acnPasscode = '';
-  linkOrchestrator.acnAccount = '';
   beaconCoordinator.onAirOn = false;
   beaconCoordinator.onAirFreq = '';
   beaconCoordinator.onAirMode = 'FM';
@@ -267,15 +237,6 @@ Future<void> factoryReset() async {
   beaconCoordinator.onAirTtlMinutes = 30;
   beaconCoordinator.onAirMaxKm = 0;
   satelliteCoordinator.reset();
-  linkOrchestrator.acnPassword = '';
-  linkOrchestrator.acnLogin = null;
-  linkOrchestrator.dataSource = DeviceSources.aprsIs;
-  linkOrchestrator.dataSourceMsg = DeviceSources.aprsIs;
-  linkOrchestrator.posTxExtra = <String>[];
-  linkOrchestrator.advChannels = false;
-  linkOrchestrator.enabledSources
-    ..clear()
-    ..add(DeviceSources.aprsIs);
   rfRelayAndIgateCoordinator.igateEnabled = false;
   rfRelayAndIgateCoordinator.igateTwoWay = false;
   rfRelayAndIgateCoordinator.igateAllowOwn = false;
@@ -285,7 +246,7 @@ Future<void> factoryReset() async {
   groupChatCoordinator.reset();
   strategyCoordinator.reset();
   logStore.clear();
-  linkOrchestrator.acnRx = 0;
+  onResetAcnRx();
   healthCoordinator.myHr = null;
   healthCoordinator.myHrAt = null;
   subscriptionRepository.reset();
