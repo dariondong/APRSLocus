@@ -305,7 +305,7 @@ class AppWiring {
 
 
 
-  static const int historyLimit = 8;
+  static const int historyLimit = InputHistoryStore.historyLimit;
 
   final HeardList _heard = HeardList();
 

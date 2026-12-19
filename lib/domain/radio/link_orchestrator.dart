@@ -351,14 +351,9 @@ class LinkOrchestrator
     srcK10,
   };
 
-  static const int historyLimit = 8;
-  static const int statusMaxLen = 60;
   static const int _tncMaxMsgLen = 67;
   static const String apalocToCall = 'APALOC';
 
-  static final RegExp _leadingCommaSpaceRe = RegExp(r'^[,\s]+');
-  static final RegExp _lineBreaksRe = RegExp(r'[\r\n]+');
-  static final RegExp _baseSuffixRe = RegExp(r'-\d+$');
   static final RegExp _acnReject = RegExp(r'not authorized \(([^)]*)\)');
   static final RegExp _acnLogresp =
       RegExp(r'logresp\s+(\S+)\s+(unverified|verified)');
@@ -1137,12 +1132,6 @@ class LinkOrchestrator
   String pathFor(String src) => _sourceRouter.pathFor(src);
 
   String lineForLink(String src, String raw) => _sourceRouter.lineForLink(src, raw);
-
-
-  void _notePosTxLink(String src) {
-    if (advChannels || !canTransmit(src) || posTxExtra.contains(src)) return;
-    posTxExtra = <String>[...posTxExtra, src];
-  }
 
   void disarmK10Global({bool restoreRoutes = false}) {
     final wasArmed = k10GlobalTxArmed;
@@ -2410,10 +2399,6 @@ class LinkOrchestrator
     if (c == null) return null;
     return c.length > 60 ? '${c.substring(0, 57)}…' : c;
   }
-
-  static String _baseCall(String call) =>
-      call.toUpperCase().replaceAll(_baseSuffixRe, '');
-
 
   @override
   Set<String> get prefKeys => const {
