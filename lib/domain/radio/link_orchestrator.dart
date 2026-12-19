@@ -47,6 +47,7 @@ import 'link/services/acn_link_service.dart';
 import 'link/services/aprs_is_link_service.dart';
 import 'link/services/audio_link_service.dart';
 import 'link/services/box_link_service.dart';
+import 'link/services/k10_link_service.dart';
 import 'link/services/pkwdwpl_link_service.dart';
 import 'link/services/tnc_link_service.dart';
 import 'link/services/nmea_gps_link_service.dart';
@@ -58,6 +59,8 @@ import 'link/ports/audio_device_port.dart';
 import 'link/ports/audio_link_control_port.dart';
 import 'link/ports/box_device_port.dart';
 import 'link/ports/box_link_control_port.dart';
+import 'link/ports/k10_device_port.dart';
+import 'link/ports/k10_link_control_port.dart';
 import 'link/ports/pkwdwpl_device_port.dart';
 import 'link/ports/pkwdwpl_link_control_port.dart';
 import 'link/ports/tnc_device_port.dart';
@@ -422,6 +425,18 @@ class LinkOrchestrator
         reloadUi: reloadUi,
       ),
     );
+    _k10Service = K10LinkService(
+      device: _K10DeviceAdapter(this.k10),
+      controller: _K10ControllerAdapter(this),
+      env: LinkEnvironment(
+        l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+        log: _log,
+        persist: () => _onPersist?.call(),
+        notify: _notify,
+        notifyRx: _notifyRx,
+        reloadUi: reloadUi,
+      ),
+    );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -616,6 +631,8 @@ class LinkOrchestrator
 
   late final AprsIsLinkService _aprsIsService;
 
+  late final K10LinkService _k10Service;
+
   @override
   String get dataSource => _sourceRouter.dataSource;
   set dataSource(String value) => _sourceRouter.dataSource = value;
@@ -772,20 +789,7 @@ class LinkOrchestrator
       _inboundLinesController
           .add(InboundAprsLine(line: line, source: srcK10, rf: false));
     }));
-    _subs.add(k10.closedEvents.listen((_) {
-      if (_disposed) return;
-      _emitSessionEnded(srcK10);
-      _setLinkUp(srcK10, false);
-      final retry = _canRetryK10;
-      _log(
-        userDisconnected ? LogLevel.info : LogLevel.warn,
-        'K10',
-        retry ? 'K10 Pro 链路断开，稍后自动重连' : 'K10 Pro 链路断开',
-      );
-      _notify();
-      _updateNotification();
-      if (retry) _startK10Reconnect();
-    }));
+    _subs.add(k10.closedEvents.listen((_) => _k10Service.onClosed()));
     k10.addListener(_onK10Changed);
 
     _subs.add(pkwdwpl.fixesStream.listen(_pkwdwplService.onFix));
@@ -1916,27 +1920,8 @@ class LinkOrchestrator
 
   Future<void> _connectBox() => _boxService.connect();
 
-  Future<void> _connectK10({bool Function()? allowed}) async {
-    if (k10.connected || k10.connecting) return;
-    final conflict = await guardDeviceConnect(srcK10);
-    if (_disposed || allowed?.call() == false) return;
-    if (conflict != null) {
-      k10.lastError = conflict;
-      k10.lastDetail = conflict;
-      _setLinkUp(srcK10, false);
-      _log(LogLevel.warn, 'K10', '设备被其它链路占用，暂时不连接 K10 Pro');
-      return;
-    }
-    final ok = await k10.connect();
-    if (_disposed) return;
-    _setLinkUp(srcK10, ok);
-    if (ok) {
-      _log(LogLevel.info, 'K10', '已连接 ${k10.device?.label ?? ''}，只读接收 APRS');
-    } else {
-      _log(LogLevel.warn, 'K10', '连接失败：${k10.lastError}');
-    }
-    _notify();
-  }
+  Future<void> _connectK10({bool Function()? allowed}) =>
+      _k10Service.connect(allowed: allowed);
 
   Future<void> _connectPkwdwpl() => _pkwdwplService.connect();
 
@@ -3172,4 +3157,65 @@ class _AprsIsControllerAdapter implements AprsIsControlPort {
 
   @override
   void scheduleReconnectIfNeeded() => owner.scheduleReconnectIfNeeded();
+}
+
+class _K10DeviceAdapter implements K10DevicePort {
+  _K10DeviceAdapter(this.link);
+
+  final K10Link link;
+
+  @override
+  bool get connected => link.connected;
+
+  @override
+  bool get connecting => link.connecting;
+
+  @override
+  String? get deviceLabel => link.device?.label;
+
+  @override
+  String get lastError => link.lastError;
+
+  @override
+  Future<bool> connect() => link.connect();
+
+  @override
+  void markConflict(String conflict) {
+    link.lastError = conflict;
+    link.lastDetail = conflict;
+  }
+}
+
+class _K10ControllerAdapter implements K10LinkControlPort {
+  _K10ControllerAdapter(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  bool get disposed => owner._disposed;
+
+  @override
+  bool get userDisconnected => owner.userDisconnected;
+
+  @override
+  bool get canRetry => owner._canRetryK10;
+
+  @override
+  Future<String?> guardDeviceConnect(String src) =>
+      owner.guardDeviceConnect(src);
+
+  @override
+  void setLinkUp(String src, bool up) => owner._setLinkUp(src, up);
+
+  @override
+  void emitSessionEnded(String src) => owner._emitSessionEnded(src);
+
+  @override
+  void stopReconnect() => owner.stopK10Reconnect();
+
+  @override
+  void startReconnect() => owner._startK10Reconnect();
+
+  @override
+  void updateNotification() => owner._updateNotification();
 }
