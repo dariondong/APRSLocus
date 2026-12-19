@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../app/device_pages.dart';
+import '../navigation/device_pages.dart';
 import '../../domain/repositories/device_links_repository.dart';
 import '../scenes/map/map_rail.dart';
 import '../theme/theme.dart';

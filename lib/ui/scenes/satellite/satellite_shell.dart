@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/feature_actions.dart';
+import '../../navigation/feature_actions.dart';
 import '../../../data/repositories/satellite_settings_repository.dart';
 import '../../../domain/position/position_source.dart';
 import '../../../domain/repositories/beacon_repository.dart';

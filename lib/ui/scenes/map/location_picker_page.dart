@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/station_pages.dart';
+import '../../navigation/station_pages.dart';
 import '../../../domain/repositories/location_picker_repository.dart';
 import '../../../model/station.dart';
 import '../../../utils/coord.dart';

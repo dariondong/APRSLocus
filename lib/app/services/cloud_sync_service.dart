@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
     show ChangeNotifier, defaultTargetPlatform, TargetPlatform;
 
 import '../../domain/contracts/persistable_section.dart';
+import '../../domain/repositories/cloud_sync_repository.dart';
 import '../../model/aprs_message.dart';
 import '../../model/app_info.dart';
 import '../../data/network/http_send.dart';
@@ -21,7 +22,7 @@ import '../../domain/contracts/pref_reader.dart';
 import '../../domain/contracts/pref_writer.dart';
 
 class CloudSyncService extends ChangeNotifier
-    implements TimerService, PersistableSection {
+    implements CloudSyncRepository, TimerService, PersistableSection {
   CloudSyncService({
     required this.host,
     required this.credentials,
@@ -490,6 +491,10 @@ class CloudSyncService extends ChangeNotifier
     }
   }
 
+  @override
+  Future<List<Map<String, dynamic>>> syncListBackups() => syncApi.backups();
+
+  @override
   Future<String> syncDownloadBackup(String id) async {
     if (syncToken.isEmpty) return 'need-login';
     try {

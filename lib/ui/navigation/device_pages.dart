@@ -1,15 +1,15 @@
 import 'package:flutter/widgets.dart';
 
-import '../ui/scenes/devices/audio_page.dart';
-import '../ui/scenes/devices/box_device_page.dart';
-import '../ui/scenes/devices/ext_gps_device_page.dart';
-import '../ui/scenes/devices/ic705_device_page.dart';
-import '../ui/scenes/devices/k10_aprs_settings_page.dart';
-import '../ui/scenes/devices/k10_device_page.dart';
-import '../ui/widgets/k10_tx_card.dart';
-import '../ui/scenes/messages/messages_page.dart';
-import '../ui/scenes/devices/pkwdwpl_device_page.dart';
-import '../ui/scenes/devices/tnc_device_page.dart';
+import '../scenes/devices/audio_page.dart';
+import '../scenes/devices/box_device_page.dart';
+import '../scenes/devices/ext_gps_device_page.dart';
+import '../scenes/devices/ic705_device_page.dart';
+import '../scenes/devices/k10_aprs_settings_page.dart';
+import '../scenes/devices/k10_device_page.dart';
+import '../widgets/k10_tx_card.dart';
+import '../scenes/messages/messages_page.dart';
+import '../scenes/devices/pkwdwpl_device_page.dart';
+import '../scenes/devices/tnc_device_page.dart';
 
 enum DeviceQuickPageKind { icomLan, audio, tnc, k10, pkwdwpl, nmeaGps, box }
 

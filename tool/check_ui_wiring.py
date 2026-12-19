@@ -524,8 +524,8 @@ def main() -> int:
     # CloudSyncCards 与 BackupPage 通过 provider 读取 CloudSyncService / BackupRepository；
     # 漏注册时打开云同步卡片或备份页直接抛 ProviderNotFoundException。
     need('lib/app/app_root.dart',
-         'ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService)',
-         'CloudSyncCards / BackupPage 运行时读取 CloudSyncService，app_root 漏注册会抛 '
+         'ListenableProvider<CloudSyncRepository>.value(value: _state.cloudSyncService)',
+         'CloudSyncCards / BackupPage 运行时读取 CloudSyncRepository，app_root 漏注册会抛 '
          'ProviderNotFoundException / 云同步卡片与备份页打不开')
     need('lib/app/app_root.dart',
          'Provider<BackupRepository>.value(value: AppBackupRepository(_state))',

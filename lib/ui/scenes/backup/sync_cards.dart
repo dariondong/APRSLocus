@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../domain/result.dart';
-import '../../../app/services/cloud_sync_service.dart';
+import '../../../domain/repositories/cloud_sync_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/settings_widgets.dart';
@@ -26,7 +26,7 @@ class CloudSyncCards extends StatelessWidget {
     }
     return ChangeNotifierProvider<CloudSyncCardsViewModel>(
       create: (ctx) =>
-          CloudSyncCardsViewModel(sync: ctx.read<CloudSyncService>()),
+          CloudSyncCardsViewModel(sync: ctx.read<CloudSyncRepository>()),
       child: const _CloudSyncCardsView(),
     );
   }

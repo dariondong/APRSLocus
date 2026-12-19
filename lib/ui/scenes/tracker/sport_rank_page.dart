@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/station_pages.dart';
+import '../../navigation/station_pages.dart';
 import '../../../domain/health/steps_status.dart';
 import '../../../domain/repositories/sport_rank_repository.dart';
 import '../../../domain/result.dart';

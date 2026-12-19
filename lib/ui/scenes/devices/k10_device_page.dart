@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/device_pages.dart';
+import '../../navigation/device_pages.dart';
 import '../../../domain/device/device_sources.dart';
 import '../../../domain/radio/tnc/tnc_base.dart';
 import '../../../domain/repositories/k10_device_repository.dart';

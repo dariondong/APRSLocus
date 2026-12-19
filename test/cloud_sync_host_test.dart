@@ -1,3 +1,4 @@
+import 'package:aprslocus/domain/repositories/cloud_sync_repository.dart';
 import 'package:aprslocus/domain/services/cloud_sync_host.dart';
 import 'package:aprslocus/app/services/cloud_sync_service.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
@@ -175,7 +176,7 @@ void main() {
     final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<CloudSyncService>.value(
+      ListenableProvider<CloudSyncRepository>.value(
         value: service,
         child: MaterialApp(
           localizationsDelegates: const [

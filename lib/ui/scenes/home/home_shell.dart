@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/routing/back_router.dart';
+import '../../navigation/back_router.dart';
 import '../../../domain/device/device_sources.dart';
 import '../../../domain/repositories/aprs_is_repository.dart';
 import '../../../domain/repositories/device_links_repository.dart';

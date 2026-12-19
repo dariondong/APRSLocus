@@ -13,7 +13,7 @@ import '../../../data/platform/exit_app.dart';
 import '../../../data/sources/backup_store.dart';
 import '../../../domain/repositories/backup_repository.dart';
 import '../../../domain/result.dart';
-import '../../../app/services/cloud_sync_service.dart';
+import '../../../domain/repositories/cloud_sync_repository.dart';
 import '../../../domain/theme/theme_controller.dart';
 import '../../../model/app_info.dart';
 import '../../../model/backup.dart';
@@ -120,7 +120,7 @@ class BackupPage extends StatelessWidget {
     return ChangeNotifierProvider<BackupViewModel>(
       create: (ctx) => BackupViewModel(
         repo: ctx.read<BackupRepository>(),
-        sync: ctx.read<CloudSyncService>(),
+        sync: ctx.read<CloudSyncRepository>(),
         readCounts: _readCounts,
         readTrackDays: _readTrackDays,
         buildJson: _buildJson,

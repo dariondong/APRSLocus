@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/device_pages.dart';
+import '../../navigation/device_pages.dart';
 import '../../../domain/repositories/k10_usage_repository.dart';
 import '../../../model/aprs_message.dart';
 import '../../theme/theme.dart';

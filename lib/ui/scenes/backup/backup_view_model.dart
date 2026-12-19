@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../domain/repositories/backup_repository.dart';
 import '../../../domain/result.dart';
-import '../../../app/services/cloud_sync_service.dart';
+import '../../../domain/repositories/cloud_sync_repository.dart';
 import '../../../model/backup.dart';
 import '../../view_models/command.dart';
 import '../../view_models/view_model.dart';
@@ -125,7 +125,7 @@ typedef BackupApplier = Future<BackupImportOutcome> Function(
 class BackupViewModel extends ViewModel<BackupState> {
   BackupViewModel({
     required BackupRepository repo,
-    required CloudSyncService sync,
+    required CloudSyncRepository sync,
     BackupSnapshotReader? readCounts,
     BackupTrackDaysCounter? readTrackDays,
     BackupJsonBuilder? buildJson,
@@ -178,7 +178,7 @@ class BackupViewModel extends ViewModel<BackupState> {
   }
 
   final BackupRepository _repo;
-  final CloudSyncService _sync;
+  final CloudSyncRepository _sync;
   final BackupSnapshotReader? _readCounts;
   final BackupTrackDaysCounter? _readTrackDays;
   final BackupJsonBuilder? _buildJson;
@@ -418,7 +418,7 @@ class BackupViewModel extends ViewModel<BackupState> {
     if (!_sync.syncReady) return const Ok<List<Map<String, dynamic>>>(<Map<String, dynamic>>[]);
     var list = const <Map<String, dynamic>>[];
     try {
-      list = await _sync.syncApi.backups();
+      list = await _sync.syncListBackups();
     } catch (_) {
       list = const <Map<String, dynamic>>[];
     }

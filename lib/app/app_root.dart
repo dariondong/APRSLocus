@@ -69,7 +69,7 @@ import '../domain/repositories/track_group_repository.dart';
 import 'position_source.dart';
 import '../domain/satellite/satellite_coordinator.dart';
 import '../domain/system/update_service.dart';
-import 'services/cloud_sync_service.dart';
+import '../domain/repositories/cloud_sync_repository.dart';
 import '../domain/repositories/backup_repository.dart';
 import '../domain/services/agent_host.dart';
 import '../domain/services/update_downloader_host.dart';
@@ -527,7 +527,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<AppThemeRepository>.value(value: _state.appThemeRepository),
       Provider<PositionSource>.value(
           value: AppPositionSource(_state.locationRepository)),
-      ChangeNotifierProvider<CloudSyncService>.value(value: _state.cloudSyncService),
+      ListenableProvider<CloudSyncRepository>.value(value: _state.cloudSyncService),
       ChangeNotifierProvider<SubscriptionRepository>.value(value: _state.subscriptionRepository),
       Provider<BackupRepository>.value(value: AppBackupRepository(_state)),
       Provider<LocationHost>.value(value: _state.locationHostAdapter),

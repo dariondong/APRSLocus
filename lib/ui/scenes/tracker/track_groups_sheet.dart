@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../theme/theme.dart';
 import '../../widgets/app_surface.dart';
 import '../../../model/chat_group.dart';
-import '../../../app/tracker_pages.dart';
+import '../../navigation/tracker_pages.dart';
 import '../../../domain/repositories/track_group_repository.dart';
 import '../../widgets/common_widgets.dart';
 import 'track_groups_view_model.dart';

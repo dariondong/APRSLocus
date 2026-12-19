@@ -15,7 +15,7 @@ import '../../../model/station.dart';
 import '../../../model/aprs_message.dart';
 import '../../../model/chat_group.dart';
 
-import '../../../app/routing/back_router.dart';
+import '../../navigation/back_router.dart';
 import '../../../domain/device/device_sources.dart';
 import '../../../domain/repositories/beacon_repository.dart';
 import '../../../domain/repositories/group_repository.dart';

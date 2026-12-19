@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/feature_actions.dart';
+import '../../navigation/feature_actions.dart';
 import '../../../domain/repositories/feature_settings_repository.dart';
 import '../../../domain/settings/app_mode.dart';
 import '../../../domain/settings/mini_overlay_catalog.dart';

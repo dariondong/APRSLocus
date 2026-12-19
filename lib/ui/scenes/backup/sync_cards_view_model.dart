@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/result.dart';
-import '../../../app/services/cloud_sync_service.dart';
+import '../../../domain/repositories/cloud_sync_repository.dart';
 import '../../../model/cloud_sync.dart';
 import '../../view_models/command.dart';
 import '../../view_models/view_model.dart';
@@ -132,7 +132,7 @@ class CloudSyncCardsState {
 }
 
 class CloudSyncCardsViewModel extends ViewModel<CloudSyncCardsState> {
-  CloudSyncCardsViewModel({required CloudSyncService sync}) : this._(sync);
+  CloudSyncCardsViewModel({required CloudSyncRepository sync}) : this._(sync);
 
   CloudSyncCardsViewModel._(this._sync) : super(const CloudSyncCardsState()) {
     loginCommand = Command2<bool, String, String>(_login);
@@ -152,9 +152,9 @@ class CloudSyncCardsViewModel extends ViewModel<CloudSyncCardsState> {
     }
   }
 
-  static const List<int> syncAutoChoices = CloudSyncService.syncAutoChoices;
+  static const List<int> syncAutoChoices = CloudSyncRepository.syncAutoChoices;
 
-  final CloudSyncService _sync;
+  final CloudSyncRepository _sync;
   late final Command2<bool, String, String> loginCommand;
   late final Command0<void> logoutCommand;
   late final Command0<bool> runNowCommand;
