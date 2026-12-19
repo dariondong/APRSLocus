@@ -12123,10 +12123,41 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10GuideReadHint =>
-      'Buka pemrograman Bluetooth pada radio, lalu baca pengaturannya.';
+      'Di radio, tekan MENU, Bawah, lalu 2 untuk pemrograman Bluetooth. Jika memakai kabel data, pilih pemrograman USB lalu baca radio.';
 
   @override
   String get k10GuideCallCompare => 'Tanda panggil (aplikasi / radio)';
+
+  @override
+  String get k10GuideReceiveHint =>
+      'Aktifkan penerimaan APRS pada kanal yang digunakan dan lihat jumlah paket di topologi tautan. Gunakan Bluetooth untuk komunikasi langsung dan USB untuk pengaturan serta riwayat.';
+
+  @override
+  String get k10GuideSeparateCalls =>
+      'RF memakai tanda panggil dan SSID radio. APRS-IS memakai tanda panggil masuk aplikasi. Minta stasiun lain membalas ke tanda panggil lengkap radio.';
+
+  @override
+  String get k10GuideBeaconTitle => 'Kirim posisi dan beacon';
+
+  @override
+  String get k10GuideBeaconRadio =>
+      'Tunggu posisi GPS radio jika digunakan. Untuk beacon tetap, masukkan lintang, bujur, dan ketinggian. Posisi ponsel juga dapat disinkronkan melalui Bluetooth. Atur interval di radio untuk beacon yang dikirim oleh radio.';
+
+  @override
+  String get k10GuideBeaconApp =>
+      'Untuk beacon yang dikendalikan aplikasi, atur interval beacon radio ke 0 dan pilih pengatur waktu aplikasi. Kirim beacon secara manual dan pastikan diterima sebelum mengaktifkan transmisi otomatis.';
+
+  @override
+  String get k10GuideHistoryHint =>
+      'Pilih Kotak masuk, Terkirim, atau Beacon dan laporan, lalu ketuk Baca radio. Riwayat dapat dibaca melalui Bluetooth atau USB dan dilihat secara luring setelah disimpan.';
+
+  @override
+  String get k10GuideRelayHint =>
+      'Gunakan digipeater luring untuk meneruskan paket pada kanal RF yang sama. Untuk ACK dari aplikasi, matikan balasan otomatis radio dan aktifkan ACK pesan luring.';
+
+  @override
+  String get k10GuideGateHint =>
+      'Gunakan iGate hanya terima untuk mengunggah paket RF melalui koneksi APRS-IS terverifikasi. Untuk pesan Internet ke stasiun setempat, pilih iGate dua arah dan ikuti petunjuk izin di halaman Perangkat.';
 
   @override
   String get k10GuideEnableHint =>
@@ -12257,11 +12288,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rfK10Hint =>
-      'Atur relai, daftar izin dan umpan balik di Pengaturan → Perangkat → Relai RF dan umpan balik. K10 memerlukan mode APP, tanda panggil sama, dan timer beacon internal dimatikan.';
+      'Penerusan K10 memerlukan mode aplikasi dan pengaturan radio yang baru dibaca. Atur interval beacon radio ke 0, lalu ikuti petunjuk izin.';
 
   @override
   String get k10RfExtensionsHint =>
-      'Ekstensi RF eksperimental: hanya berlaku pada koneksi ini. Paket dibuang saat perangkat sibuk, tanpa pengiriman ulang otomatis. Downlink memerlukan iGate dua arah global dan tanda panggil yang sama. Hanya frame AX.25 asli yang dapat diteruskan.';
+      'Ekstensi RF berlaku untuk koneksi ini. Pesan Internet ke RF memerlukan iGate dua arah global dan memakai tanda panggil radio di RF. Digipeater memakai frame AX.25 asli.';
 
   @override
   String get k10RfDigi => 'Digipeater (RF → RF)';
@@ -12351,7 +12382,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get rfBlockInterval => 'Setel interval beacon radio ke 0';
 
   @override
-  String get rfBlockCall => 'Tanda panggil radio berbeda dari aplikasi';
+  String get rfBlockCall => 'Atur tanda panggil dan SSID yang valid di radio';
 
   @override
   String get rfBlockUncertain =>

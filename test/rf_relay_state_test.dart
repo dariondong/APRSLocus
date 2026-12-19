@@ -7,6 +7,7 @@ import 'package:aprslocus/consent.dart';
 import 'package:aprslocus/device_page.dart';
 import 'package:aprslocus/k10.dart';
 import 'package:aprslocus/k10_aprs_settings.dart';
+import 'package:aprslocus/k10_history_page.dart';
 import 'package:aprslocus/k10_usage_page.dart';
 import 'package:aprslocus/kiss.dart';
 import 'package:aprslocus/messages_page.dart';
@@ -17,6 +18,7 @@ import 'package:aprslocus/state.dart';
 import 'package:aprslocus/tnc.dart';
 import 'package:aprslocus/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -398,6 +400,7 @@ void main() {
 
   test('K10 本机短信先发 ACK，不被同一帧数字中继抢占', () async {
     final (state, radio) = await fresh();
+    state.mySsid = '5';
     await armK10(state);
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         digis: ['WIDE1-1'], info: ':N0CALL-7 :hello{12345'));
@@ -488,6 +491,128 @@ void main() {
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS', info: reply));
     expect(message.acked, isTrue);
     expect(following.acked, isFalse);
+  });
+
+  test('K10 短信和回执使用电台身份，APRS-IS 保留 App 身份', () async {
+    final (state, radio) = await fresh();
+    state.myCall = 'N3ABC';
+    state.mySsid = '5';
+    state.acceptOtherSsidMsgs = false;
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    expect(state.k10RadioCall, 'N0CALL-7');
+    expect(state.useK10ForMessages(), isTrue);
+    expect(state.msgSendCall, 'N0CALL-7');
+    expect(state.lineForLink(AppState.srcK10, 'N3ABC-5>APRS:>fixture'),
+        'N0CALL-7>APALOC:>fixture');
+    expect(state.lineForLink(AppState.srcAprsIs, 'N3ABC-5>APRS:>fixture'),
+        'N3ABC-5>APALOC,TCPIP*:>fixture');
+
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        info: ':N0CALL-8 :different ssid'));
+    expect(state.messages, isEmpty);
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        info: ':N0CALL-7 :to the radio'));
+    expect(state.messages.single.to, 'N0CALL-7');
+    expect(state.messages.single.text, 'to the radio');
+
+    expect(state.sendMessage('N1ABC', 'hello'), isNull);
+    final sent = state.messages.first;
+    expect(sent.from, 'N0CALL-7');
+    await radio.waitForTransmission();
+    final wire = radio.transmitted.single;
+    expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
+        startsWith('N0CALL-7>APALOC::N1ABC    :hello'));
+    state.debugFeedLine('N1ABC>APRS::N3ABC-5  :ack${sent.id}');
+    expect(sent.acked, isFalse);
+    state.k10.onTextLine!('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
+    expect(sent.acked, isFalse);
+    state.debugFeedLine('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
+    expect(sent.acked, isTrue);
+    expect(state.rfMessageFeedback, RfStatus.ack);
+  });
+
+  test('发给独立电台呼号的邀请文本不会创建 App 群组', () async {
+    final (state, radio) = await fresh();
+    state.myCall = 'N3ABC';
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+
+    radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
+        info: ':N0CALL-7 :INVITE N1ABC-G1 Fixture'));
+    expect(state.chatGroups, isEmpty);
+    expect(state.messages.single.text, 'INVITE N1ABC-G1 Fixture');
+  });
+
+  for (final useGroup in [false, true]) {
+    test('K10 ${useGroup ? '群发文本' : '私聊位置'}使用电台呼号', () async {
+      final (state, radio) = await fresh();
+      state.myCall = 'N3ABC';
+      state.k10.config.enabled = true;
+      await state.k10.connect(k10TestRadio);
+      await state.k10.aprsSettings.read();
+      expect(state.useK10ForMessages(), isTrue);
+      if (useGroup) {
+        expect(state.sendGroupMessage('N2ABC-G1', 'fixture', groupId: 'fixture'), 1);
+      } else {
+        expect(state.sendLocation('N1ABC', 1.25, 2.5), isTrue);
+      }
+      await radio.waitForTransmission();
+      final frame = radio.transmitted.single;
+      expect(Ax25.decodeToTnc2(frame.sublist(0, frame.length - 2)), startsWith('N0CALL-7>'));
+      expect(state.messages.single.from, 'N0CALL-7');
+      expect(state.messages.single.k10Tx, K10MessageTx.accepted);
+    });
+  }
+
+  testWidgets('K10 向导展示分开的身份并按用途导航', (tester) async {
+    const shareEvents = MethodChannel('com.aprslocus/share_in_events');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(shareEvents, (_) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(shareEvents, null));
+    final (state, _) = (await tester.runAsync(() async {
+      final (state, radio) = await fresh();
+      state.mySsid = '5';
+      state.k10.config.enabled = true;
+      await state.k10.connect(k10TestRadio);
+      await state.k10.aprsSettings.read();
+      return (state, radio);
+    }))!;
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: S.localizationsDelegates,
+      supportedLocales: S.supportedLocales,
+      locale: const Locale('en'),
+      home: K10GuidePage(state: state),
+    ));
+    await tester.pumpAndSettle();
+    final s = S.of(tester.element(find.byType(K10GuidePage)));
+    expect(find.text('N0CALL-5 / N0CALL-7'), findsOneWidget);
+    expect(find.text(s.k10GuideSeparateCalls), findsOneWidget);
+    final enable = find.widgetWithText(FilledButton, s.k10SmsEnable);
+    expect(tester.widget<FilledButton>(enable).onPressed, isNotNull);
+    for (final (title, detail) in [
+      (s.k10GuideBeaconTitle, s.k10GuideBeaconApp),
+      (s.k10HistoryTitle, s.k10GuideHistoryHint),
+      (s.rfRelayTitle, s.k10GuideGateHint),
+    ]) {
+      final heading = find.text(title).first;
+      final instructions = find.text(detail);
+      expect(instructions.hitTestable(), findsNothing);
+      await tester.ensureVisible(heading);
+      await tester.tap(heading.hitTestable());
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(instructions);
+      expect(instructions.hitTestable(), findsOneWidget);
+    }
+    final history = find.widgetWithText(OutlinedButton, s.k10HistoryTitle);
+    await tester.ensureVisible(history);
+    await tester.tap(history.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.byType(K10HistoryPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('K10 链路拓扑随连接和收包更新', (tester) async {
@@ -882,6 +1007,9 @@ void main() {
 
   test('远端合成台站经网络向本地 K10 附近台站发短信和信标', () async {
     final (state, radio) = await fresh();
+    state.myCall = 'N3ABC';
+    state.mySsid = '5';
+    state.debugFeedLine('# logresp ${state.myFullCall} verified');
     expect(RfRelay.validCall('TOOLONG'), isFalse);
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);

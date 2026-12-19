@@ -12184,10 +12184,41 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10GuideReadHint =>
-      'Abre el modo de programación Bluetooth en la radio y lee sus ajustes.';
+      'En la radio, pulsa MENU, Abajo y 2 para programar por Bluetooth. Si usas un cable de datos, elige la programación USB y lee la radio.';
 
   @override
   String get k10GuideCallCompare => 'Indicativo (aplicación / radio)';
+
+  @override
+  String get k10GuideReceiveHint =>
+      'Activa la recepción APRS en el canal que vayas a usar y consulta el recuento de paquetes en la topología. Usa Bluetooth para el tráfico en directo y USB para los ajustes y el historial.';
+
+  @override
+  String get k10GuideSeparateCalls =>
+      'En RF se usan el indicativo y el SSID de la radio. APRS-IS usa el indicativo de inicio de sesión de la app. Pide a la otra estación que responda al indicativo completo de la radio.';
+
+  @override
+  String get k10GuideBeaconTitle => 'Enviar posiciones y balizas';
+
+  @override
+  String get k10GuideBeaconRadio =>
+      'Si usas el GPS de la radio, espera a que obtenga la posición. Para una baliza fija, introduce latitud, longitud y altitud. También puedes sincronizar la posición del teléfono por Bluetooth. Configura en la radio el intervalo de sus balizas.';
+
+  @override
+  String get k10GuideBeaconApp =>
+      'Para controlar las balizas desde la app, pon el intervalo de la radio en 0 y activa la temporización de la app. Envía una baliza manualmente y confirma su recepción antes de activar la transmisión automática.';
+
+  @override
+  String get k10GuideHistoryHint =>
+      'Elige Recibidos, Enviados o Balizas e informes y pulsa Leer radio. Puedes leer por Bluetooth o USB y consultar los registros guardados sin conexión.';
+
+  @override
+  String get k10GuideRelayHint =>
+      'Usa el repetidor digital sin conexión para retransmitir en el mismo canal RF. Para los ACK de la app, desactiva la respuesta automática de la radio y activa el ACK de mensajes sin conexión.';
+
+  @override
+  String get k10GuideGateHint =>
+      'Usa una iGate de solo recepción para subir paquetes RF mediante una conexión APRS-IS verificada. Para los mensajes de Internet destinados a estaciones locales, elige la iGate bidireccional y sigue los avisos de autorización en Dispositivos.';
 
   @override
   String get k10GuideEnableHint =>
@@ -12319,11 +12350,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rfK10Hint =>
-      'Configura repetidor, lista permitida y confirmaciones en Ajustes → Dispositivos → Repetidor RF y confirmaciones. K10 requiere modo APP, indicativos iguales y temporizador propio desactivado.';
+      'La retransmisión K10 requiere el modo de la app y una lectura reciente de los ajustes de la radio. Pon el intervalo de balizas de la radio en 0 y sigue los avisos de autorización.';
 
   @override
   String get k10RfExtensionsHint =>
-      'Extensiones RF experimentales: solo durante esta conexión. Si el dispositivo está ocupado, se descarta sin reintento automático. La bajada requiere el iGate bidireccional global y distintivos coincidentes. Solo se repiten tramas AX.25 originales.';
+      'Las extensiones RF se aplican a esta conexión. Los mensajes de Internet a RF requieren la iGate bidireccional global y usan el indicativo de la radio en RF. La retransmisión digital usa las tramas AX.25 originales.';
 
   @override
   String get k10RfDigi => 'Repetidor digital (RF → RF)';
@@ -12414,7 +12445,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rfBlockInterval => 'Pon el intervalo de baliza de la radio en 0';
 
   @override
-  String get rfBlockCall => 'El indicativo de la radio no coincide con la app';
+  String get rfBlockCall =>
+      'Configura un indicativo y un SSID válidos en la radio';
 
   @override
   String get rfBlockUncertain =>

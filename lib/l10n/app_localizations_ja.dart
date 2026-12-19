@@ -11724,10 +11724,42 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10GuidePrepare => '無線メッセージの準備';
 
   @override
-  String get k10GuideReadHint => '無線機の Bluetooth 書き込み画面を開き、設定を読み取ります。';
+  String get k10GuideReadHint =>
+      '無線機の MENU、下、2 の順に押して Bluetooth 書き込みモードに入ります。データケーブルでは USB 書き込みを選び、無線機を読み取ります。';
 
   @override
   String get k10GuideCallCompare => 'コールサイン（アプリ / 無線機）';
+
+  @override
+  String get k10GuideReceiveHint =>
+      '使用する APRS チャンネルで APRS 受信を有効にし、リンク構成画面で受信数を確認します。リアルタイムの送受信には Bluetooth、設定と履歴には USB を使えます。';
+
+  @override
+  String get k10GuideSeparateCalls =>
+      'RF では無線機のコールサインと SSID、APRS-IS ではアプリのログインコールサインを使います。相手には無線機の完全なコールサイン宛てに返信してもらってください。';
+
+  @override
+  String get k10GuideBeaconTitle => '位置とビーコンを送信';
+
+  @override
+  String get k10GuideBeaconRadio =>
+      '無線機の GPS を使う場合は測位を待ちます。固定ビーコンには緯度・経度・高度を入力します。スマートフォンの位置は Bluetooth で同期できます。無線機で自動送信する場合は無線機で間隔を設定します。';
+
+  @override
+  String get k10GuideBeaconApp =>
+      'アプリで送信を制御する場合は無線機の定時ビーコンを 0 にして、アプリのタイマーを選びます。手動で送って受信を確認してから自動送信を有効にします。';
+
+  @override
+  String get k10GuideHistoryHint =>
+      '受信箱、送信済み、またはビーコンとレポートを選び、無線機を読み取ります。Bluetooth または USB で取得でき、保存した履歴はオフラインで確認できます。';
+
+  @override
+  String get k10GuideRelayHint =>
+      '同じ RF チャンネルで中継する場合はオフラインデジピーターを使います。アプリで ACK を返す場合は無線機の自動応答を切り、オフラインメッセージ ACK を有効にします。';
+
+  @override
+  String get k10GuideGateHint =>
+      '受信した RF パケットを認証済み APRS-IS に送る場合は片方向 iGate を使います。インターネットから近くの局へメッセージを転送する場合は双方向 iGate を選び、デバイス画面の承認手順に従います。';
 
   @override
   String get k10GuideEnableHint =>
@@ -11851,11 +11883,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rfK10Hint =>
-      '中継、許可リスト、受信確認は「設定 → デバイス → RF 中継と受信確認」で設定します。K10 は APP モード、同じコールサイン、内部ビーコンタイマーの無効化が必要です。';
+      'K10 の中継にはアプリモードと読み取った無線機の設定が必要です。定時ビーコンを 0 にして、承認手順に従ってください。';
 
   @override
   String get k10RfExtensionsHint =>
-      '実験的な RF 拡張：今回の接続中のみ有効です。機器がビジーの場合は破棄し、自動再送しません。ダウンリンクには全体設定の双方向 iGate と一致するコールサインが必要です。元の AX.25 フレームのみ中継できます。';
+      'RF 拡張は今回の接続で有効です。インターネットから RF への転送には全体の双方向 iGate が必要で、RF では無線機のコールサインを使います。デジピーターは元の AX.25 フレームを使います。';
 
   @override
   String get k10RfDigi => 'デジピーター（RF → RF）';
@@ -11938,7 +11970,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rfBlockInterval => '無線機の定時ビーコンを 0 に設定';
 
   @override
-  String get rfBlockCall => '無線機のコールサインがアプリと不一致';
+  String get rfBlockCall => '無線機に有効なコールサインと SSID を設定してください';
 
   @override
   String get rfBlockUncertain => '前回送信結果が不明。再接続して再試行';

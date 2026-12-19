@@ -93,6 +93,16 @@ void main() {
       expect(d.ok, isTrue);
     });
 
+    test('电台和 APRS-IS 身份分开时仍过滤本机报文', () {
+      const radioPacket = 'N0CALL-7>APRS:>fixture';
+      expect(Igate.toIs(tnc2: radioPacket, myFullCall: 'N3ABC-5',
+          radioCall: 'N0CALL-7').reason, 'own-packet');
+      expect(Igate.toIs(tnc2: radioPacket, myFullCall: 'N3ABC-5',
+          radioCall: 'N0CALL-7', allowOwn: true).ok, isTrue);
+      expect(Igate.toIsLine(tnc2: radioPacket, myFullCall: 'N3ABC-5', twoWay: true),
+          'N0CALL-7>APRS,qAR,N3ABC-5:>fixture');
+    });
+
     test('畸形/空报文不放行（不能把垃圾灌进 IS）', () {
       for (final line in ['', 'no-separator', 'A>:x', 'A>B>']) {
         expect(Igate.toIs(tnc2: line, myFullCall: 'X').ok, isFalse,

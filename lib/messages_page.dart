@@ -1242,7 +1242,7 @@ class _MessagesPageState extends State<MessagesPage> {
         : S.of(context).selectMessageReply;
     final counter = MsgLenCounter(
       controller: _input,
-      from: st.myFullCall,
+      from: k10 ? st.msgSendCall : st.myFullCall,
       path: st.txPathMsg,
       to: inGroupChat ? (group?.groupCall ?? '') : _selected,
       preview: _outPreview,
