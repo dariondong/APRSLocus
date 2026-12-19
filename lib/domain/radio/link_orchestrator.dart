@@ -43,10 +43,13 @@ import '../../utils/geo.dart';
 import 'link/services/input_history_store.dart';
 import 'link/services/link_source_router.dart';
 import 'link/services/packet_tx_service.dart';
+import 'link/services/audio_link_service.dart';
 import 'link/services/box_link_service.dart';
 import 'link/services/pkwdwpl_link_service.dart';
 import 'link/services/tnc_link_service.dart';
 import 'link/services/nmea_gps_link_service.dart';
+import 'link/ports/audio_device_port.dart';
+import 'link/ports/audio_link_control_port.dart';
 import 'link/ports/box_device_port.dart';
 import 'link/ports/box_link_control_port.dart';
 import 'link/ports/pkwdwpl_device_port.dart';
@@ -376,6 +379,18 @@ class LinkOrchestrator
         reloadUi: reloadUi,
       ),
     );
+    _audioService = AudioLinkService(
+      device: _AudioDeviceAdapter(audio),
+      controller: _AudioControllerAdapter(this),
+      env: LinkEnvironment(
+        l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+        log: _log,
+        persist: () => _onPersist?.call(),
+        notify: _notify,
+        notifyRx: _notifyRx,
+        reloadUi: reloadUi,
+      ),
+    );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -564,6 +579,8 @@ class LinkOrchestrator
 
   late final TncLinkService _tncService;
 
+  late final AudioLinkService _audioService;
+
   @override
   String get dataSource => _sourceRouter.dataSource;
   set dataSource(String value) => _sourceRouter.dataSource = value;
@@ -702,23 +719,7 @@ class LinkOrchestrator
       _inboundLinesController
           .add(InboundAprsLine(line: l, source: srcAudio, rf: true));
     }));
-    _subs.add(audio.closedEvents.listen((_) {
-      if (_disposed) return;
-      _emitSessionEnded(srcAudio);
-      _setLinkUp(srcAudio, false);
-      if (!usingAudio && !multiSource) return;
-      final manual = userDisconnected;
-      setConnStatus(manual ? ConnPhase.manual : ConnPhase.linkLostAudio,
-          seconds: 8);
-      _log(
-        manual ? LogLevel.info : LogLevel.warn,
-        '连接',
-        manual ? '已手动断开音频链路' : '音频采集被中断，稍后自动重连',
-      );
-      _notify();
-      _updateNotification();
-      if (!userDisconnected && audio.config.autoReconnect) _scheduleReconnect();
-    }));
+    _subs.add(audio.closedEvents.listen((_) => _audioService.onClosed()));
     audio.addListener(_onAudioChanged);
 
     _subs.add(k10.rawAprsFrames.listen((frame) {
@@ -1974,63 +1975,7 @@ class LinkOrchestrator
 
   Future<void> _connectTnc() => _tncService.connect();
 
-  Future<void> _connectAudio() async {
-    final isIcom = audio.config.source == AudioSource.icomLan;
-    final radioName = audio.config.icomLan.model.id;
-    connecting = true;
-    setConnStatus(ConnPhase.connectingAudio,
-        arg: isIcom ? '$radioName 直连' : audio.backendName);
-    _log(
-      LogLevel.info,
-      '连接',
-      isIcom
-          ? '正在连接 $radioName 电台（${audio.config.icomLan.host.isNotEmpty ? audio.config.icomLan.host : "未配IP"}）…'
-          : '正在打开音频采集（${audio.backendName}）…',
-    );
-    _notify();
-    _updateNotification();
-    final ok = await audio.connect();
-    connecting = false;
-    _setLinkUp(srcAudio, ok);
-    if (ok) {
-      userDisconnected = false;
-      _reconnectAttempt = 0;
-      passcodeInvalid = false;
-      lastTx = DateTime.now();
-      final rate = audio.config.afsk.sampleRate;
-      setConnStatus(ConnPhase.audioConnected,
-          arg: isIcom ? '$radioName 直连' : '${rate}Hz');
-      _log(
-        LogLevel.info,
-        '连接',
-        isIcom
-            ? '$radioName 直连链路已建立（${audio.config.icomLan.host}:${audio.config.icomLan.controlPort}）'
-            : '音频链路已建立 · AFSK 1200 @${rate}Hz（${audio.backendName}）',
-      );
-      _onFlushPendingTx?.call();
-      if (_beaconEnabled && !audio.config.rfBeacon) {
-        _log(
-          LogLevel.warn,
-          '信标',
-          '${isIcom ? radioName : "音频"}模式下射频信标开关未打开，不会自动发射位置（可在设备页开启）',
-        );
-      }
-    } else {
-      final backoff = [8, 16, 32, 60][_reconnectAttempt.clamp(0, 3)];
-      setConnStatus(ConnPhase.retryAudio,
-          arg: audio.lastError, seconds: backoff);
-      _log(
-        LogLevel.error,
-        '连接',
-        isIcom
-            ? '$radioName 连接失败（${audio.lastError}），$backoff 秒后自动重试'
-            : '音频链路打开失败（${audio.lastError}），$backoff 秒后自动重试',
-      );
-    }
-    _notify();
-    _updateNotification();
-    scheduleReconnectIfNeeded();
-  }
+  Future<void> _connectAudio() => _audioService.connect();
 
   Future<void> _connectBox() => _boxService.connect();
 
@@ -2327,7 +2272,7 @@ class LinkOrchestrator
     acnPassword = await _credentials.read(CredentialKeys.acnPassword) ??
         (aprs.server.trim() == kAcnServerHost ? aprs.password : '');
     await _tncService.load();
-    await audio.load();
+    await _audioService.load();
     await _pkwdwplService.load();
     await nmeaGps.load();
     await _boxService.load();
@@ -2989,6 +2934,90 @@ class _TncControllerAdapter extends _NmeaGpsControllerPort
     await owner.pkwdwpl.disconnect(manual: false);
     owner._setLinkUp(LinkOrchestrator.srcPkwdwpl, false);
   }
+
+  @override
+  void emitSessionEnded(String src) => owner._emitSessionEnded(src);
+
+  @override
+  void setConnStatus(ConnPhase phase, {String arg = '', int seconds = 0}) =>
+      owner.setConnStatus(phase, arg: arg, seconds: seconds);
+
+  @override
+  void noteConnected() {
+    owner.userDisconnected = false;
+    owner._reconnectAttempt = 0;
+    owner.passcodeInvalid = false;
+    owner.lastTx = owner._clock.now();
+  }
+
+  @override
+  void flushPendingTx() => owner._onFlushPendingTx?.call();
+
+  @override
+  void scheduleReconnect() => owner._scheduleReconnect();
+}
+
+class _AudioDeviceAdapter implements AudioDevicePort {
+  _AudioDeviceAdapter(this.link);
+
+  final AudioLink? link;
+
+  @override
+  bool get connected => link?.connected ?? false;
+
+  @override
+  bool get isIcomLan => link?.config.source == AudioSource.icomLan;
+
+  @override
+  String get icomModelId => link?.config.icomLan.model.id ?? '';
+
+  @override
+  String get icomHost => link?.config.icomLan.host ?? '';
+
+  @override
+  int get icomControlPort => link?.config.icomLan.controlPort ?? 0;
+
+  @override
+  String get backendName => link?.backendName ?? '';
+
+  @override
+  int get sampleRate => link?.config.afsk.sampleRate ?? 0;
+
+  @override
+  String get lastError => link?.lastError ?? '';
+
+  @override
+  bool get autoReconnect => link?.config.autoReconnect ?? false;
+
+  @override
+  bool get rfBeacon => link?.config.rfBeacon ?? false;
+
+  @override
+  Future<bool> connect() => link?.connect() ?? Future.value(false);
+
+  @override
+  Future<void> disconnect({bool manual = true}) =>
+      link?.disconnect(manual: manual) ?? Future.value();
+
+  @override
+  Future<void> load() => link?.load() ?? Future.value();
+}
+
+class _AudioControllerAdapter extends _NmeaGpsControllerPort
+    implements AudioLinkControlPort {
+  _AudioControllerAdapter(super.owner);
+
+  @override
+  bool get usingAudio => owner.usingAudio;
+
+  @override
+  bool get multiSource => owner.multiSource;
+
+  @override
+  bool get beaconEnabled => owner._beaconEnabled;
+
+  @override
+  int get reconnectAttempt => owner._reconnectAttempt;
 
   @override
   void emitSessionEnded(String src) => owner._emitSessionEnded(src);
