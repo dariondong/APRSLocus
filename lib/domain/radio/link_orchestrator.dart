@@ -41,6 +41,7 @@ import '../../model/ssid_remote.dart';
 import '../../model/station.dart';
 import '../../utils/geo.dart';
 import 'link/services/input_history_store.dart';
+import 'link/services/link_session_controller.dart';
 import 'link/services/link_source_router.dart';
 import 'link/services/packet_tx_service.dart';
 import 'link/services/acn_link_service.dart';
@@ -108,7 +109,6 @@ import '../services/transport_service.dart';
 import '../station/station_coordinator.dart';
 import 'aprs_position_parser.dart';
 import 'input_history.dart';
-import 'link_error_text.dart';
 import 'link_events.dart';
 import 'rf_relay_controller.dart';
 import 'tnc/conn_phase.dart';
@@ -437,6 +437,11 @@ class LinkOrchestrator
         reloadUi: reloadUi,
       ),
     );
+    _sessionController = LinkSessionController(
+      getL10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+      onNotify: _notify,
+      onSetBeaconArmed: (v) => _onSetBeaconArmed?.call(v),
+    );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -599,15 +604,16 @@ class LinkOrchestrator
 
   @override
   bool connected = false;
+  late final LinkSessionController _sessionController;
+
   @override
-  bool connecting = false;
+  bool get connecting => _sessionController.connecting;
+  set connecting(bool value) => _sessionController.connecting = value;
   @override
   bool passcodeInvalid = false;
   bool igateIsVerified = false;
 
-  ConnPhase _connPhase = ConnPhase.idle;
-  String _connArg = '';
-  int _connSeconds = 0;
+  ConnPhase get _connPhase => _sessionController.connPhase;
 
   late final LinkSourceRouter _sourceRouter;
 
@@ -680,7 +686,9 @@ class LinkOrchestrator
   @override
   String? acnLogin;
 
-  bool userDisconnected = false;
+  bool get userDisconnected => _sessionController.userDisconnected;
+  set userDisconnected(bool value) =>
+      _sessionController.userDisconnected = value;
 
   bool _connectingAll = false;
   int _reconnectAttempt = 0;
@@ -1464,13 +1472,11 @@ class LinkOrchestrator
 
   @override
   void setConnStatus(ConnPhase phase, {String arg = '', int seconds = 0}) {
-    _connPhase = phase;
-    _connArg = arg;
-    _connSeconds = seconds;
+    _sessionController.setConnStatus(phase, arg: arg, seconds: seconds);
     _notify();
   }
 
-  ConnPhase get connPhase => _connPhase;
+  ConnPhase get connPhase => _sessionController.connPhase;
 
   void refreshFilter() {
     final newFilter = _filterString;
@@ -1498,63 +1504,7 @@ class LinkOrchestrator
   }
 
   @override
-  String get connInfo {
-    final l = _getL10n?.call() ?? L10nService.resolve('');
-    switch (_connPhase) {
-      case ConnPhase.idle:
-        return l.connTapToConnect;
-      case ConnPhase.connectingServer:
-        return l.connConnectingTarget(_connArg);
-      case ConnPhase.connectingTnc:
-        return l.connectingToTnc(_connArg);
-      case ConnPhase.connectingAudio:
-        return l.connConnectingAudio(_connArg);
-      case ConnPhase.connectingPkwdwpl:
-        return l.connConnectingPkwdwpl(_connArg);
-      case ConnPhase.online:
-        return l.connOnline(_connArg);
-      case ConnPhase.tncConnected:
-        return l.connTncConnected(_connArg);
-      case ConnPhase.audioConnected:
-        return l.connAudioConnected(_connArg);
-      case ConnPhase.pkwdwplConnected:
-        return l.connPkwdwplConnected(_connArg);
-      case ConnPhase.unverified:
-        return l.connPasscodeInvalid;
-      case ConnPhase.retryServer:
-        return l.connRetry(_connSeconds);
-      case ConnPhase.retryAudio:
-        return _connArg.isEmpty
-            ? l.connRetryAudio(_connSeconds)
-            : l.connRetryAudioDetail(linkErrorText(l, _connArg), _connSeconds);
-      case ConnPhase.retryTnc:
-        return _connArg.isEmpty
-            ? l.connRetryTnc(_connSeconds)
-            : l.connRetryTncDetail(linkErrorText(l, _connArg), _connSeconds);
-      case ConnPhase.linkLostServer:
-        return l.connAutoReconnect(_connSeconds);
-      case ConnPhase.linkLostTnc:
-        return l.connTncLinkLost(_connSeconds);
-      case ConnPhase.linkLostAudio:
-        return l.connAudioLinkLost(_connSeconds);
-      case ConnPhase.manual:
-        return l.connManuallyDisconnected;
-      case ConnPhase.positionSent:
-        return l.connPositionSent(_connArg);
-      case ConnPhase.positionSentTnc:
-        return l.connTncPositionSent(_connArg);
-      case ConnPhase.positionSentAudio:
-        return l.connAudioPositionSent(_connArg);
-      case ConnPhase.statusSent:
-        return l.connStatusSent(_connArg);
-      case ConnPhase.statusSentTnc:
-        return l.connTncStatusSent(_connArg);
-      case ConnPhase.statusSentAudio:
-        return l.connAudioStatusSent(_connArg);
-      case ConnPhase.demoBeacon:
-        return l.connDemoBeacon;
-    }
-  }
+  String get connInfo => _sessionController.connInfo;
 
   List<String> historyOf(InputHistory which) =>
       _inputHistoryStore.historyOf(which);
@@ -2236,16 +2186,12 @@ class LinkOrchestrator
       _acnService.resetState();
       lastFilter = '';
       _linkUp.clear();
+      _sessionController.reset();
       connected = false;
-      connecting = false;
       passcodeInvalid = false;
       igateIsVerified = false;
-      userDisconnected = false;
       _reconnectAttempt = 0;
       _customStatusLost = false;
-      _connPhase = ConnPhase.idle;
-      _connArg = '';
-      _connSeconds = 0;
       k10GlobalTxArmed = false;
       k10Mode = 'radio';
       k10WorkMode = K10WorkMode.custom;
