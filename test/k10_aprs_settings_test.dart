@@ -230,6 +230,9 @@ class _SettingsState extends ChangeNotifier implements AppState {
   bool get k10ScheduledByApp => false;
 
   @override
+  String get k10Mode => 'radio';
+
+  @override
   bool get rfBeaconEnabled => false;
 
   @override
@@ -1287,6 +1290,31 @@ void main() {
     expect(tester.getTopLeft(entry).dy, lessThan(tester.getTopLeft(scan).dy));
     await tester.pumpWidget(const SizedBox.shrink());
     state.dispose();
+  });
+
+  testWidgets('蓝牙连接后收起扫描结果，主动扫描时重新显示', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final link = K10Link(transport: K10TestTransport());
+    addTearDown(link.dispose);
+    final state = _SettingsState(link);
+    addTearDown(state.dispose);
+    expect(await link.scan(), [k10TestRadio]);
+    expect(await link.connect(const TncDevice(
+      id: 'active-radio', name: 'Portable demo', kind: 'ble',
+    )), isTrue);
+    await tester.pumpWidget(_settingsApp(K10DevicePage(state: state)));
+    await tester.pumpAndSettle();
+    final strings = S.of(tester.element(find.byType(K10DevicePage)));
+    final scannedDevice = find.text(k10TestRadio.label);
+    expect(scannedDevice, findsNothing);
+    expect(find.text(strings.linkNoPaired), findsNothing);
+
+    final scan = find.text(strings.linkScanAction);
+    await tester.ensureVisible(scan);
+    await tester.tap(scan.hitTestable());
+    await tester.pumpAndSettle();
+    expect(scannedDevice, findsOneWidget);
+    expect(link.receivingAprs, isTrue);
   });
 
   group('K10 APRS configuration', () {

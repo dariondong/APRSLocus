@@ -422,7 +422,11 @@ class K10Link {
           : _t.requestPermissions();
 
   Future<List<TncDevice>> scan({bool usbOnly = false}) async {
-    devices = await listK10Devices(_t, usbOnly: usbOnly);
+    final session = _connectionSession;
+    final found = await listK10Devices(_t, usbOnly: usbOnly);
+    // A scan started before a new Bluetooth connection must not reopen the list.
+    if (receivingAprs && session != _connectionSession) return devices;
+    devices = found;
     _log('扫描到 ${devices.length} 个设备');
     onStateChanged?.call();
     return devices;
@@ -489,6 +493,7 @@ class K10Link {
     connected = true;
     _connectedId = target.id;
     final session = ++_connectionSession;
+    if (receivingAprs) devices = const [];
     status = K10Status.connected;
     lastError = '';
     _log(usingUsb ? '已连接 ${target.label}，USB 写频' : '已连接 ${target.label}，等待 APRS 帧');

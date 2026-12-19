@@ -312,7 +312,7 @@ class _K10DevicePageState extends State<K10DevicePage> {
         if (link.devices.isNotEmpty) ...[
           Divider(height: 1, color: C.border),
           for (final d in link.devices) _deviceTile(d),
-        ] else if (!_scanning)
+        ] else if (!_scanning && !link.receivingAprs)
           SettingsHint(s.linkNoPaired, icon: Icons.bluetooth_disabled_rounded),
       ],
     );

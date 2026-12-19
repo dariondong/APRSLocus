@@ -603,7 +603,9 @@ class MainActivity : FlutterActivity() {
         kissK10Ble = BleTncManager(this, onLinkChanged = ::refreshBtActive, k10Only = true, pluginRequest = 4924).also {
             registerBleSerial("com.aprslocus/kissk10ble", it)
         }
-        k10Ble = BleTncManager(this, onLinkChanged = ::refreshBtActive, k10Only = true).also {
+        k10Ble = BleTncManager(
+            this, onLinkChanged = ::refreshBtActive, k10Only = true, scanAllBleDevices = true,
+        ).also {
             registerBleSerial(BleTncManager.K10_CHANNEL, it)
         }
         // 盒子 BLE 串口（NUS）：与 SPP 盒子/其它 BLE 链路都是独立实例。

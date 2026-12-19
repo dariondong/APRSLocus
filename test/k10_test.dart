@@ -10,7 +10,35 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/k10_transport.dart';
 
+class _DeferredScanTransport extends K10TestTransport {
+  Completer<List<TncDevice>>? pendingScan;
+
+  @override
+  Future<List<TncDevice>> listDevices() =>
+      pendingScan?.future ?? super.listDevices();
+}
+
 void main() {
+  test('新蓝牙连接清除旧扫描结果，晚到结果不重新打开列表', () async {
+    final radio = _DeferredScanTransport();
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    expect(await link.scan(), [k10TestRadio]);
+    final pending = Completer<List<TncDevice>>();
+    radio.pendingScan = pending;
+    final earlierSearch = link.scan();
+
+    expect(await link.connect(k10TestRadio), isTrue);
+    expect(link.devices, isEmpty);
+    pending.complete([k10TestRadio]);
+    expect(await earlierSearch, isEmpty);
+    expect(link.devices, isEmpty);
+
+    radio.pendingScan = null;
+    expect(await link.scan(), [k10TestRadio]);
+    expect(link.receivingAprs, isTrue);
+  });
+
   test('蓝牙断开后切换 USB，旧蓝牙回调不进入 USB 会话', () async {
     final ble = K10TestTransport();
     final usb = K10TestTransport();
