@@ -344,6 +344,11 @@ jobs:
       - name: Test packet tx service
         run: flutter test test/packet_tx_service_test.dart
 
+      # P3 WP4-1：外接 GPS 链路拆成单一 owner 服务。
+      # 入库/首帧日志/重连分支错了编译与 analyze 都不报，只表现为定位不入库或多连。
+      - name: Test NmeaGps link service
+        run: flutter test test/nmea_gps_link_service_test.dart
+
       - name: Test persistence coordinator
         run: flutter test test/persistence_coordinator_test.dart
 

@@ -43,6 +43,7 @@ import '../../utils/geo.dart';
 import 'link/services/input_history_store.dart';
 import 'link/services/link_source_router.dart';
 import 'link/services/packet_tx_service.dart';
+import 'link/services/nmea_gps_link_service.dart';
 import 'link/ports/k10_route_port.dart';
 import 'link/ports/k10_send_port.dart';
 import 'link/ports/packet_tx_status_port.dart';
@@ -51,6 +52,9 @@ import 'link/ports/identity_port.dart';
 import 'link/ports/link_capability_read.dart';
 import 'link/ports/frame_sender.dart';
 import 'link/ports/line_sender.dart';
+import 'link/ports/external_fix_port.dart';
+import 'link/ports/nmea_gps_device_port.dart';
+import 'link/ports/link_controller_port.dart';
 import 'link/ports/packet_journal_port.dart';
 import 'link/ports/station_upsert_port.dart';
 import 'link/ports/path_config_port.dart';
@@ -115,6 +119,7 @@ class LinkOrchestrator
   LinkOrchestrator({
     LinkSourceRouter? sourceRouter,
     PacketTxService? packetTxService,
+    NmeaGpsLinkService? nmeaGpsService,
     required CredentialStore credentials,
     Clock? clock,
     TimerFactory? timers,
@@ -309,6 +314,20 @@ class LinkOrchestrator
           k10: _K10SendPortImpl(this),
           status: _PacketTxStatusPortImpl(this),
         );
+    _nmeaGpsService = nmeaGpsService ??
+        NmeaGpsLinkService(
+          device: _NmeaGpsDeviceAdapter(nmeaGps),
+          controller: _NmeaGpsControllerPort(this),
+          env: LinkEnvironment(
+            l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+            log: _log,
+            persist: () => _onPersist?.call(),
+            notify: _notify,
+            notifyRx: _notifyRx,
+            reloadUi: reloadUi,
+          ),
+          fixes: _ExternalFixPortAdapter(this),
+        );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -494,6 +513,8 @@ class LinkOrchestrator
 
   PacketTxService get packetTx => _packetTx;
 
+  late final NmeaGpsLinkService _nmeaGpsService;
+
   @override
   String get dataSource => _sourceRouter.dataSource;
   set dataSource(String value) => _sourceRouter.dataSource = value;
@@ -561,7 +582,6 @@ class LinkOrchestrator
   bool _customStatusLost = false;
   int connectNoServerSeq = 0;
 
-  NmeaFix? _lastNmeaFix;
 
   bool k10GlobalTxArmed = false;
   String k10Mode = 'radio';
@@ -740,21 +760,7 @@ class LinkOrchestrator
     pkwdwpl.addListener(_onPkwdwplChanged);
 
     _subs.add(nmeaGps.fixesStream.listen(_onNmeaGpsFix));
-    _subs.add(nmeaGps.closedEvents.listen((_) {
-      if (_disposed) return;
-      _setLinkUp(srcNmeaGps, false);
-      final manual = userDisconnected;
-      _log(
-        manual ? LogLevel.info : LogLevel.warn,
-        '连接',
-        manual ? '已手动断开外接 GPS 链路' : '外接 GPS 链路断开，稍后自动重连',
-      );
-      _notify();
-      _updateNotification();
-      if (!userDisconnected && nmeaGps.config.autoReconnect) {
-        scheduleReconnectIfNeeded();
-      }
-    }));
+    _subs.add(nmeaGps.closedEvents.listen((_) => _nmeaGpsService.onClosed()));
     nmeaGps.addListener(_onNmeaGpsChanged);
 
     AprsDevice.instance.addListener(_onAprsDeviceChanged);
@@ -781,10 +787,7 @@ class LinkOrchestrator
     if (pkwdwplOn) _notifyRx();
   }
 
-  void _onNmeaGpsChanged() {
-    if (_disposed) return;
-    if (nmeaGpsOn) _notifyRx();
-  }
+  void _onNmeaGpsChanged() => _nmeaGpsService.onChanged();
 
   void _onAprsDeviceChanged() {
     if (_disposed) return;
@@ -799,35 +802,7 @@ class LinkOrchestrator
     }
   }
 
-  void _onNmeaGpsFix(NmeaFix fix) {
-    if (_disposed) return;
-    final prev = _lastNmeaFix;
-    _lastNmeaFix = fix;
-    final first = _locationRepository?.ingestExternalFix(
-          fix.lat,
-          fix.lng,
-          status: '外接 GPS（蓝牙）',
-          altM: fix.altM,
-          speedKmh: fix.speedKmh,
-          courseDeg: fix.courseDeg,
-          prevLat: prev?.lat,
-          prevLng: prev?.lng,
-          accuracyM: fix.accuracyM ?? 0,
-          satellites: fix.satellites,
-        ) ??
-        false;
-    if (first || nmeaGps.fixes == 1) {
-      _log(
-        LogLevel.info,
-        '外接 GPS',
-        '收到定位：${fix.lat.toStringAsFixed(5)}, '
-            '${fix.lng.toStringAsFixed(5)}'
-            '${fix.satellites == null ? '' : ' · ${fix.satellites} 颗星'}'
-            '${fix.accuracyM == null ? '' : ' · ±${fix.accuracyM!.toStringAsFixed(0)}m'}',
-      );
-    }
-  }
-
+  void _onNmeaGpsFix(NmeaFix fix) => _nmeaGpsService.onFix(fix);
 
   void _keepaliveTick() {
     if (_disposed || !aprsIsOn) return;
@@ -999,7 +974,11 @@ class LinkOrchestrator
     return s;
   }
 
-  Future<String?> debugInstallMarkText() => _packetTx.debugInstallMarkText();
+  Future<String?> debugInstallMarkText() async {
+    final text = await installMarkPreview();
+    if (text == null) return null;
+    return commitInstallMark(text) ? text : null;
+  }
 
   bool get aprsIsOn => enabledSources.contains(srcAprsIs);
   @override
@@ -2219,44 +2198,7 @@ class LinkOrchestrator
     scheduleReconnectIfNeeded();
   }
 
-  Future<void> _connectNmeaGps() async {
-    if (nmeaGps.connected) return;
-    final owner = deviceBoundBy(nmeaGps.device?.id);
-    if (owner != null && owner != srcNmeaGps) {
-      nmeaGps.lastError = 'device-in-use';
-      nmeaGps.lastDetail = 'device-in-use';
-      _setLinkUp(srcNmeaGps, false);
-      _log(
-        LogLevel.warn,
-        '连接',
-        '${nmeaGps.device?.label} 正被 ${_sourceName(owner)} 占用，'
-            '外接 GPS 暂不连接（两条链路同时连会互相抢走接收数据）。',
-      );
-      _notify();
-      _updateNotification();
-      return;
-    }
-    connecting = true;
-    final name = nmeaGps.device?.label ?? '未绑定设备';
-    _log(LogLevel.info, '连接', '正在连接外接 GPS：$name');
-    _notify();
-    _updateNotification();
-    final ok = await nmeaGps.connect();
-    connecting = false;
-    _setLinkUp(srcNmeaGps, ok);
-    if (ok) {
-      _log(LogLevel.info, '连接', '外接 GPS 链路已建立 · $name（只收定位）');
-    } else {
-      _log(
-        LogLevel.error,
-        '连接',
-        '外接 GPS 连接失败（${nmeaGps.lastError}），稍后自动重试',
-      );
-    }
-    _notify();
-    _updateNotification();
-    scheduleReconnectIfNeeded();
-  }
+  Future<void> _connectNmeaGps() => _nmeaGpsService.connect(deviceBoundBy(nmeaGps.device?.id));
 
   Future<void> _reconcileSources() async {
     final wasActive = anyLinkUp || _connectingAll;
@@ -2596,7 +2538,7 @@ class LinkOrchestrator
       k10PreviousPos = null;
       k10PreviousMsg = null;
       k10PreviousExtras = null;
-      _lastNmeaFix = null;
+      _nmeaGpsService.resetFix();
     } finally {
       _resetting = false;
     }
@@ -2915,4 +2857,109 @@ class _PacketTxStatusPortImpl implements PacketTxStatusPort {
 
   @override
   void updateNotification() => owner._updateNotification();
+}
+
+class _NmeaGpsControllerPort implements LinkControllerPort {
+  _NmeaGpsControllerPort(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  bool get userDisconnected => owner.userDisconnected;
+
+  @override
+  bool get disposed => owner._disposed;
+
+  @override
+  bool isSourceEnabled(String src) => owner.enabledSources.contains(src);
+
+  @override
+  void setLinkUp(String src, bool up) => owner._setLinkUp(src, up);
+
+  @override
+  void setConnecting(bool value) => owner.connecting = value;
+
+  @override
+  void scheduleReconnectIfNeeded() => owner.scheduleReconnectIfNeeded();
+
+  @override
+  void updateNotification() => owner._updateNotification();
+
+  @override
+  void notifyRx() => owner._notifyRx();
+
+  @override
+  String sourceName(String src) => owner._sourceName(src);
+}
+
+class _ExternalFixPortAdapter implements ExternalFixPort {
+  _ExternalFixPortAdapter(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  bool ingest(
+    double lat,
+    double lng, {
+    required String status,
+    double? altM,
+    double? speedKmh,
+    double? courseDeg,
+    double? prevLat,
+    double? prevLng,
+    int? hr,
+    double accuracyM = 0,
+    int? satellites,
+  }) =>
+      owner._locationRepository?.ingestExternalFix(
+        lat,
+        lng,
+        status: status,
+        altM: altM,
+        speedKmh: speedKmh,
+        courseDeg: courseDeg,
+        prevLat: prevLat,
+        prevLng: prevLng,
+        hr: hr,
+        accuracyM: accuracyM,
+        satellites: satellites,
+      ) ??
+      false;
+}
+
+class _NmeaGpsDeviceAdapter implements NmeaGpsDevicePort {
+  _NmeaGpsDeviceAdapter(this.link);
+
+  final NmeaGpsLink? link;
+
+  @override
+  bool get connected => link?.connected ?? false;
+
+  @override
+  String? get deviceId => link?.device?.id;
+
+  @override
+  String? get deviceLabel => link?.device?.label;
+
+  @override
+  String get lastError => link?.lastError ?? '';
+
+  @override
+  int get fixes => link?.fixes ?? 0;
+
+  @override
+  bool get autoReconnect => link?.config.autoReconnect ?? false;
+
+  @override
+  Future<bool> connect() => link?.connect() ?? Future.value(false);
+
+  @override
+  Future<void> disconnect() => link?.disconnect(manual: false) ?? Future.value();
+
+  @override
+  void markDeviceInUse() {
+    if (link == null) return;
+    link!.lastError = 'device-in-use';
+    link!.lastDetail = 'device-in-use';
+  }
 }
