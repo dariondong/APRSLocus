@@ -313,7 +313,7 @@ class CloudSyncCardsViewModel extends ViewModel<CloudSyncCardsState> {
   Future<Result<bool>> _removeDevice(String id) async {
     if (id.isEmpty) return const Ok<bool>(false);
     try {
-      await _sync.syncApi.dropDevice(id);
+      await _sync.syncDropDevice(id);
       if (_disposed) return const Ok<bool>(false);
       await refreshRemote();
       if (_disposed) return const Ok<bool>(false);

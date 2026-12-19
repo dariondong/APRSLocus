@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../domain/services/weather_tips.dart';
 import '../../model/weather.dart';
 import '../network/weather_service.dart';
 
@@ -216,7 +217,7 @@ Map<String, Object?> buildAppWidgetSnapshot({
 
   if (w == null) return snap;
 
-  final tips = hamTips(wc, s);
+  final tips = hamTipsFromData(wc.now, wc.air, wc.daily, s);
 
   snap['hasData'] = true;
   snap['kind'] = widgetWeatherKind(w);
@@ -226,7 +227,7 @@ Map<String, Object?> buildAppWidgetSnapshot({
         : w.city!,
     'aqi': aqi < 0 ? '' : '$aqi',
     'aqiLabel': aqi < 0 ? '' : airLabel(aqi, s),
-    'aqiColor': aqi < 0 ? 0 : colorToArgb(wc.air!.levelColor),
+    'aqiColor': aqi < 0 ? 0 : colorToArgb(Color(wc.air!.aqiColorArgb)),
     'observed': s.weatherObserved(w.obsTimeShort),
   };
   snap['hero'] = <String, Object?>{

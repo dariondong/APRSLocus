@@ -495,6 +495,9 @@ class CloudSyncService extends ChangeNotifier
   Future<List<Map<String, dynamic>>> syncListBackups() => syncApi.backups();
 
   @override
+  Future<void> syncDropDevice(String id) => syncApi.dropDevice(id);
+
+  @override
   Future<String> syncDownloadBackup(String id) async {
     if (syncToken.isEmpty) return 'need-login';
     try {

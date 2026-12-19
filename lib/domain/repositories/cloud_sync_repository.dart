@@ -31,5 +31,6 @@ abstract class CloudSyncRepository implements Listenable {
   Future<String> syncUploadBackup(String text, String label);
   Future<List<Map<String, dynamic>>> syncListBackups();
   Future<String> syncDownloadBackup(String id);
+  Future<void> syncDropDevice(String id);
   Future<String> syncClearCloud();
 }
