@@ -976,49 +976,41 @@ class LinkOrchestrator
 
   Future<String?> debugInstallMarkText() => _packetTx.debugInstallMarkText();
 
-  bool get aprsIsOn => enabledSources.contains(srcAprsIs);
+  bool get aprsIsOn => _sourceRouter.aprsIsOn;
   @override
-  bool get tncOn => enabledSources.contains(srcTnc);
+  bool get tncOn => _sourceRouter.tncOn;
   @override
-  bool get audioOn => enabledSources.contains(srcAudio);
+  bool get audioOn => _sourceRouter.audioOn;
   @override
-  bool get pkwdwplOn => enabledSources.contains(srcPkwdwpl);
+  bool get pkwdwplOn => _sourceRouter.pkwdwplOn;
   @override
-  bool get nmeaGpsOn => enabledSources.contains(srcNmeaGps);
+  bool get nmeaGpsOn => _sourceRouter.nmeaGpsOn;
   bool get boxOn => box.config.enabled;
   @override
   bool get k10On => k10.config.enabled;
   @override
-  bool get icomLanOn => audioOn && audio.config.source == AudioSource.icomLan;
+  bool get icomLanOn => _sourceRouter.icomLanOn;
   @override
-  bool get audioDeviceOn => audioOn && audio.config.source == AudioSource.device;
-
-
-  @override
-  bool get usingTnc => dataSource == srcTnc;
-  @override
-  bool get usingAudio => dataSource == srcAudio;
-  bool get usingK10 => dataSource == srcK10;
-  @override
-  bool get usingRf => usingTnc || usingAudio || usingK10;
-  @override
-  bool get usingRfMsg =>
-      dataSourceMsg == srcTnc ||
-      dataSourceMsg == srcAudio ||
-      dataSourceMsg == srcK10;
+  bool get audioDeviceOn => _sourceRouter.audioDeviceOn;
 
   @override
-  bool get isIcomLanTx =>
-      posTxHas(srcAudio) && audio.config.source == AudioSource.icomLan;
+  bool get usingTnc => _sourceRouter.usingTnc;
   @override
-  bool get isIcomLanTxMsg =>
-      dataSourceMsg == srcAudio && audio.config.source == AudioSource.icomLan;
+  bool get usingAudio => _sourceRouter.usingAudio;
+  bool get usingK10 => _sourceRouter.usingK10;
   @override
-  bool get isAudioDeviceTx =>
-      posTxHas(srcAudio) && audio.config.source == AudioSource.device;
+  bool get usingRf => _sourceRouter.usingRf;
   @override
-  bool get isAudioDeviceTxMsg =>
-      dataSourceMsg == srcAudio && audio.config.source == AudioSource.device;
+  bool get usingRfMsg => _sourceRouter.usingRfMsg;
+
+  @override
+  bool get isIcomLanTx => _sourceRouter.isIcomLanTx;
+  @override
+  bool get isIcomLanTxMsg => _sourceRouter.isIcomLanTxMsg;
+  @override
+  bool get isAudioDeviceTx => _sourceRouter.isAudioDeviceTx;
+  @override
+  bool get isAudioDeviceTxMsg => _sourceRouter.isAudioDeviceTxMsg;
 
   @override
   bool get k10ReceivingAprs => k10.receivingAprs;
@@ -1077,37 +1069,25 @@ class LinkOrchestrator
   bool isUp(String src) => _linkUp[src] == true;
 
   @override
-  bool get txSourceUp => isUp(dataSource);
+  bool get txSourceUp => _sourceRouter.txSourceUp;
 
   @override
-  bool get msgLinkUp =>
-      dataSourceMsg == srcK10 ? k10GlobalTxReady : isUp(dataSourceMsg);
-
-  bool _rxSourceUp(String source) =>
-      source == srcK10 ? k10On && k10.receivingAprs : isUp(source);
+  bool get msgLinkUp => _sourceRouter.msgLinkUp;
 
   @override
-  bool get rxActive => _rxSourceUp(srcK10) || enabledSources.any(_rxSourceUp);
+  bool get rxActive => _sourceRouter.rxActive;
 
   @override
-  String get rxSourceLabel {
-    for (final s in [srcTnc, srcAudio, srcPkwdwpl, srcK10, srcAprsIs]) {
-      if (s != dataSource && _rxSourceUp(s)) return _sourceName(s);
-    }
-    for (final s in [srcAprsIs, srcTnc, srcAudio, srcPkwdwpl, srcK10]) {
-      if (_rxSourceUp(s)) return _sourceName(s);
-    }
-    return '—';
-  }
+  String get rxSourceLabel => _sourceRouter.rxSourceLabel;
 
   @override
-  bool get readOnlyMode => !enabledSources.any(canTransmit);
+  bool get readOnlyMode => _sourceRouter.readOnlyMode;
 
   @override
-  bool get anyLinkUp => enabledSources.any(isUp);
+  bool get anyLinkUp => _sourceRouter.anyLinkUp;
 
   @override
-  bool get multiSource => enabledSources.length > 1;
+  bool get multiSource => _sourceRouter.multiSource;
 
   bool get canK10Transmit =>
       !_disposed &&
@@ -2572,8 +2552,7 @@ class _LinkUpHub implements LinkStatusRead {
   bool get anyLinkUp => owner.anyLinkUp;
 
   @override
-  bool get rxActive => owner._rxSourceUp(LinkOrchestrator.srcK10) ||
-      owner.enabledSources.any(owner._rxSourceUp);
+  bool get rxActive => owner.rxActive;
 }
 
 class _MessagingPort implements MessagingLinkPort {

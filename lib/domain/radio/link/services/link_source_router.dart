@@ -145,11 +145,7 @@ class LinkSourceRouter implements PersistableSection {
     return out.isEmpty ? <String>[dataSource] : out;
   }
 
-  String rfPathOf(String src) => src == srcK10
-      ? k10Route.k10Path(src)
-      : (src == srcAudio
-          ? pathConfig.rfPath(srcAudio)
-          : pathConfig.rfPath(srcTnc));
+  String rfPathOf(String src) => pathConfig.rfPath(src);
 
   String get txPath => pathFor(dataSource);
   String get txPathMsg => pathFor(dataSourceMsg);
