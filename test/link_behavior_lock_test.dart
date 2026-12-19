@@ -8,6 +8,7 @@ import 'package:aprslocus/domain/radio/input_history.dart';
 import 'package:aprslocus/domain/radio/link/ports/link_environment.dart';
 import 'package:aprslocus/domain/radio/link/services/input_history_store.dart';
 import 'package:aprslocus/domain/radio/link_orchestrator.dart';
+import 'package:aprslocus/domain/radio/tnc/conn_phase.dart';
 import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -135,7 +136,7 @@ void main() {
     test('空闲→连接→手动断开的 ConnPhase 与 userDisconnected 转换', () async {
       final h = _LockHarness();
       try {
-        expect(h.links.connPhase.name, 'idle');
+        expect(h.links.connPhase, ConnPhase.idle);
         expect(h.links.connected, isFalse);
         expect(h.links.userDisconnected, isFalse);
 
@@ -143,7 +144,7 @@ void main() {
         expect(h.aprs.connectCalls, 1);
         expect(h.links.isUp(AppContainer.srcAprsIs), isTrue);
         expect(h.links.connected, isTrue);
-        expect(h.links.connPhase.name, 'online');
+        expect(h.links.connPhase, ConnPhase.online);
         expect(h.links.userDisconnected, isFalse);
 
         await h.links.toggleConnect();
@@ -151,7 +152,7 @@ void main() {
         expect(h.links.isUp(AppContainer.srcAprsIs), isFalse);
         expect(h.links.connected, isFalse);
         expect(h.links.userDisconnected, isTrue);
-        expect(h.links.connPhase.name, 'manual');
+        expect(h.links.connPhase, ConnPhase.manual);
       } finally {
         h.dispose();
       }
@@ -166,7 +167,7 @@ void main() {
         await h.links.toggleConnect();
         expect(h.links.connectNoServerSeq, seq + 1);
         expect(h.aprs.connectCalls, 0);
-        expect(h.links.connPhase.name, 'idle');
+        expect(h.links.connPhase, ConnPhase.idle);
       } finally {
         h.dispose();
       }
