@@ -15,9 +15,10 @@ import '../../utils/wav.dart';
 import '../../domain/radio/afsk_codec.dart';
 import '../../domain/radio/kiss_codec.dart';
 import '../../domain/radio/tx_ptt_hook.dart';
+import '../../domain/radio/link/contracts/audio_link_contract.dart';
 import '../../model/device/audio_config.dart';
 
-class AudioLink with ChangeNotifier {
+class AudioLink with ChangeNotifier implements AudioLinkContract {
   AudioLink({AudioTransport? transport, this.pttHook})
       : _t = transport ?? createAudioTransport(),
         _injectedTransport = transport != null {

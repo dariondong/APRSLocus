@@ -1,8 +1,8 @@
 import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/data/radio/aprs/aprs_link.dart';
 import 'package:aprslocus/domain/radio/kiss_codec.dart';
-import 'package:aprslocus/domain/radio/link_orchestrator.dart';
-import 'package:aprslocus/domain/radio/rf_relay_and_igate_coordinator.dart';
+import 'package:aprslocus/app/services/link_orchestrator.dart';
+import 'package:aprslocus/app/services/rf_relay_and_igate_coordinator.dart';
 import 'package:aprslocus/model/consent.dart';
 import 'package:aprslocus/model/device/pkwdwpl_config.dart';
 import 'package:flutter_test/flutter_test.dart';

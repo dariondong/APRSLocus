@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
-import '../../data/devices/audio_link.dart';
+import '../radio/link/contracts/audio_link_contract.dart';
 
 abstract class Ic705DeviceRepository implements Listenable {
-  AudioLink get audio;
+  AudioLinkContract get audio;
   Set<String> get enabledSources;
   bool ensureRfConsent([VoidCallback? then]);
   bool get isIcomLanTxMsg;

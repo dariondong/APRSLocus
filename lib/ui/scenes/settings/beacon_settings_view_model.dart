@@ -321,7 +321,7 @@ class BeaconSettingsViewModel extends ViewModel<BeaconSettingsState> {
       mySymbol: _identity.mySymbol,
       useSimLocation: _location.useSimLocation,
       myHasFix: _location.myHasFix,
-      locRunning: _location.loc.running,
+      locRunning: _location.locRunning,
       myGrid: _location.myGrid,
       locationStatus: _location.locStatus,
       myLat: _location.myLat,

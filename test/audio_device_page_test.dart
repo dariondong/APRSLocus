@@ -1,10 +1,12 @@
 import 'package:aprslocus/data/devices/audio_link.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
+import 'package:aprslocus/data/platform/link_diag.dart';
 import 'package:aprslocus/domain/radio/tnc/conn_phase.dart';
 import 'package:aprslocus/domain/repositories/audio_device_repository.dart';
 import 'package:aprslocus/domain/repositories/guide_repository.dart';
 import 'package:aprslocus/domain/repositories/link_test_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
+import 'package:aprslocus/model/diag.dart';
 import 'package:aprslocus/ui/scenes/devices/audio_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,11 +58,31 @@ class FakeAudioDeviceRepository extends ChangeNotifier
 
 class FakeLinkTestRepository extends ChangeNotifier
     implements LinkTestRepository {
-  @override
   final AudioLink audio = AudioLink();
 
-  @override
   final TncLink tnc = TncLink();
+
+  @override
+  int get audioSampleRate => audio.config.afsk.sampleRate;
+
+  @override
+  Future<bool> tncSupported() => tnc.supported();
+
+  @override
+  Future<DiagItem> checkAudioPlatform(AppLocalizations l) =>
+      LinkDiag.audioPlatform(l, audio);
+
+  @override
+  Future<DiagItem> checkAudioPermission(AppLocalizations l) =>
+      LinkDiag.audioPermission(l, audio);
+
+  @override
+  Future<DiagItem> checkAudioCapture(AppLocalizations l) =>
+      LinkDiag.audioCapture(l, audio);
+
+  @override
+  Future<DiagItem> checkAudioSpeaker(AppLocalizations l) =>
+      LinkDiag.audioSpeaker(l, audio);
 
   @override
   bool connected = false;

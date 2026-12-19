@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
-import '../../data/devices/k10/k10_link.dart';
+import '../radio/link/contracts/k10_link_contract.dart';
 
 abstract class K10AprsSettingsRepository implements Listenable {
-  K10Link get k10;
+  K10LinkContract get k10;
   void adoptK10Link(bool up);
   double? get myLat;
   double? get myLng;

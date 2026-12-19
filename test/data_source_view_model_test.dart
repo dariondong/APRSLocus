@@ -136,7 +136,7 @@ void main() {
         ..deviceName = 'Polar H10';
       h.health.garmin.lastPointAt = DateTime.now();
       h.location.nmeaGpsSupplying = true;
-      h.location.loc.debugMarkRunning();
+      h.location.markLocationRunning();
       h.rig
         ..rigOn = true
         ..rigConnected = true

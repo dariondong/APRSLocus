@@ -4,37 +4,47 @@ import 'package:flutter/foundation.dart'
     show ChangeNotifier, kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 
+import '../../domain/health/ble_hr_port.dart';
 import '../../model/ble_hr_device.dart';
 
-class BleHrService with ChangeNotifier {
+class BleHrService with ChangeNotifier implements BleHrPort {
   BleHrService._();
   static final BleHrService instance = BleHrService._();
 
   static const MethodChannel _ch = MethodChannel('com.aprslocus/blehr');
   static const EventChannel _ev = EventChannel('com.aprslocus/blehr_events');
 
+  @override
   bool get platformSupported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
+  @override
   bool supported = false;
   bool initialized = false;
 
+  @override
   bool scanning = false;
+  @override
   final List<BleHrDevice> devices = [];
 
   bool connecting = false;
+  @override
   bool connected = false;
   String? deviceId;
+  @override
   String? deviceName;
   bool deviceBonded = false;
 
+  @override
   int? bpm;
   bool contact = true;
+  @override
   int? batteryPct;
   DateTime? lastBeatAt;
 
+  @override
   String lastError = '';
 
   void Function()? onChanged;
@@ -49,6 +59,7 @@ class BleHrService with ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   Future<void> ensureInit() async {
     if (initialized) return;
     final pending = _disposeFuture;
@@ -77,6 +88,7 @@ class BleHrService with ChangeNotifier {
     _changed();
   }
 
+  @override
   Future<bool> requestPermissions() async {
     if (!platformSupported) return false;
     try {
@@ -88,6 +100,7 @@ class BleHrService with ChangeNotifier {
     }
   }
 
+  @override
   Future<bool> startScan() async {
     if (!platformSupported || !supported) return false;
     lastError = '';
@@ -107,6 +120,7 @@ class BleHrService with ChangeNotifier {
     }
   }
 
+  @override
   Future<void> stopScan() async {
     if (!platformSupported) return;
     try {
@@ -117,6 +131,7 @@ class BleHrService with ChangeNotifier {
     _changed();
   }
 
+  @override
   Future<bool> connect(BleHrDevice d, {Set<String> busySppAddresses = const {}}) async {
     if (!platformSupported || !supported) return false;
     if (busySppAddresses.contains(d.id.toUpperCase())) {
@@ -140,6 +155,7 @@ class BleHrService with ChangeNotifier {
     }
   }
 
+  @override
   Future<void> disconnect() async {
     if (!platformSupported) return;
     try {

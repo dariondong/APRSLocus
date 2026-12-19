@@ -26,7 +26,7 @@ import 'package:aprslocus/domain/services/station_gate_port.dart';
 import 'package:aprslocus/domain/services/strategy_port.dart';
 import 'package:aprslocus/domain/services/transport_service.dart';
 import 'package:aprslocus/domain/station/station_coordinator.dart';
-import 'package:aprslocus/domain/system/cloud_sync_service.dart';
+import 'package:aprslocus/app/services/cloud_sync_service.dart';
 
 import 'support/fakes/fake_secure_key_value_store.dart';
 import 'package:aprslocus/domain/system/tick_service.dart';

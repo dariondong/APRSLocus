@@ -57,7 +57,7 @@ void main() {
         ..myLng = 116.4074
         ..myPositionReportable = true
         ..locStatus = '定位正常';
-      h.location.loc.debugMarkRunning();
+      h.location.markLocationRunning();
       h.identity
         ..myCall = 'BG7LZG-9'
         ..myFullCall = 'BG7LZG-9';

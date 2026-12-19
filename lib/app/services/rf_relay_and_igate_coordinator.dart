@@ -6,10 +6,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-import '../contracts/persistable_section.dart';
+import '../../domain/contracts/persistable_section.dart';
 import '../../data/devices/audio_link.dart';
-import 'k10/k10_aprs_tx.dart';
-import 'k10/k10_aprs_types.dart';
+import '../../domain/radio/k10/k10_aprs_tx.dart';
+import '../../domain/radio/k10/k10_aprs_types.dart';
 import '../../data/devices/k10/k10_link.dart';
 import '../../data/devices/tnc_link.dart';
 import '../../l10n/app_localizations.dart';
@@ -20,24 +20,24 @@ import '../../model/device/k10_aprs_config.dart';
 import '../../model/device/pkwdwpl_config.dart';
 import '../../model/log_entry.dart';
 import '../../model/packet.dart';
-import '../device/device_sources.dart';
-import '../device/k10_rf_blocker.dart';
-import '../device/k10_work_mode.dart';
-import '../repositories/igate_repository.dart';
-import '../repositories/k10_aprs_settings_repository.dart';
-import '../repositories/k10_device_repository.dart';
-import '../repositories/k10_repository.dart';
-import '../repositories/k10_tx_repository.dart';
-import '../repositories/k10_usage_repository.dart';
-import '../repositories/rf_relay_repository.dart';
-import '../services/clock.dart';
-import '../services/station_gate_port.dart';
-import 'igate_controller.dart';
-import 'kiss_codec.dart';
-import 'link_events.dart';
-import 'rf_relay_controller.dart';
-import '../contracts/pref_reader.dart';
-import '../contracts/pref_writer.dart';
+import '../../domain/device/device_sources.dart';
+import '../../domain/device/k10_rf_blocker.dart';
+import '../../domain/device/k10_work_mode.dart';
+import '../../domain/repositories/igate_repository.dart';
+import '../../domain/repositories/k10_aprs_settings_repository.dart';
+import '../../domain/repositories/k10_device_repository.dart';
+import '../../domain/repositories/k10_repository.dart';
+import '../../domain/repositories/k10_tx_repository.dart';
+import '../../domain/repositories/k10_usage_repository.dart';
+import '../../domain/repositories/rf_relay_repository.dart';
+import '../../domain/services/clock.dart';
+import '../../domain/services/station_gate_port.dart';
+import '../../domain/radio/igate_controller.dart';
+import '../../domain/radio/kiss_codec.dart';
+import '../../domain/radio/link_events.dart';
+import '../../domain/radio/rf_relay_controller.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class RfRelayAndIgateCoordinator
     with ChangeNotifier

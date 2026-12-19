@@ -7,7 +7,7 @@ import 'package:aprslocus/domain/result.dart';
 import 'package:aprslocus/domain/services/agent_host.dart';
 import 'package:aprslocus/domain/services/cloud_sync_host.dart';
 import 'package:aprslocus/domain/services/update_downloader_host.dart';
-import 'package:aprslocus/domain/system/cloud_sync_service.dart';
+import 'package:aprslocus/app/services/cloud_sync_service.dart';
 import 'package:aprslocus/domain/system/update_service.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/model/agent.dart';

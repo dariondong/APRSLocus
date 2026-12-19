@@ -10,6 +10,21 @@ class FakeLocationRepository extends ChangeNotifier
   final LocService loc = LocService();
 
   @override
+  bool get locRunning => loc.running;
+
+  @override
+  Future<String> notifDiag({
+    String liveText = '',
+    bool dartRunning = false,
+    String dartStatus = '',
+  }) =>
+      loc.notifDiag(
+        liveText: liveText,
+        dartRunning: dartRunning,
+        dartStatus: dartStatus,
+      );
+
+  @override
   bool myHasFix = false;
 
   @override

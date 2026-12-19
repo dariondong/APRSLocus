@@ -168,7 +168,7 @@ def main() -> int:
     # 佳明接管期间必须补齐的两件事，**限定在 _onGarminPoint 函数体内**查：
     # 全文件搜索会被 GPS 那条路径里的同名调用满足（`TrackLogStore.instance.record(`
     # 两边都有），于是「佳明不写台账」这种缺陷永远抓不到 —— 回归样本当场证明过。
-    hs_src = read('lib/domain/health/health_and_safety_coordinator.dart')
+    hs_src = read('lib/app/services/health_and_safety_coordinator.dart')
     gi = hs_src.find('void _onGarminPoint')
     gseg = ''
     if gi >= 0:

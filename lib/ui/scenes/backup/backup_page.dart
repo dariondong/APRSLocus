@@ -13,7 +13,7 @@ import '../../../data/platform/exit_app.dart';
 import '../../../data/sources/backup_store.dart';
 import '../../../domain/repositories/backup_repository.dart';
 import '../../../domain/result.dart';
-import '../../../domain/system/cloud_sync_service.dart';
+import '../../../app/services/cloud_sync_service.dart';
 import '../../../domain/theme/theme_controller.dart';
 import '../../../model/app_info.dart';
 import '../../../model/backup.dart';

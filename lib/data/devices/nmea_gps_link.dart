@@ -8,11 +8,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../radio/tnc/tnc_link.dart';
 import '../../model/nmea_fix.dart';
+import '../../domain/radio/link/contracts/nmea_gps_link_contract.dart';
 import '../../domain/radio/nmea_parser.dart';
 import '../../domain/services/clock.dart';
 import '../../model/device/nmea_gps_config.dart';
 
-class NmeaGpsLink with ChangeNotifier implements TimerService {
+class NmeaGpsLink with ChangeNotifier implements TimerService, NmeaGpsLinkContract {
   NmeaGpsLink({
     TncTransport? transport,
     DateTime Function()? clock,

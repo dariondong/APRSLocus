@@ -97,7 +97,7 @@ class HrSettingsViewModel extends ViewModel<HrSettingsState> {
     final next = HrSettingsState(
       beaconIncludeHr: _health.beaconIncludeHr,
       garminOn: _health.garminOn,
-      garminFresh: _health.garmin.fresh,
+      garminFresh: _health.garminFresh,
       myHr: _health.myHr,
       bleHrId: _health.bleHrId,
       bleHrName: _health.bleHrName,

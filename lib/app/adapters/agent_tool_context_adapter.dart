@@ -1,22 +1,25 @@
+import '../../data/network/http_send.dart' as net_http;
 import '../../data/repositories/gate_repository_impl.dart';
 import '../../data/repositories/identity_repository_impl.dart';
 import '../../data/repositories/location_repository_impl.dart';
 import '../../data/repositories/map_settings_repository_impl.dart';
 import '../../data/repositories/preferences_coordinator.dart';
 import '../../data/repositories/ui_settings_repository_impl.dart';
+import '../../data/sources/agent_service.dart';
 import '../../domain/agent/agent_tool_context.dart';
 import '../../domain/beacon/beacon_coordinator.dart';
 import '../../domain/device/device_sources.dart';
-import '../../domain/health/health_and_safety_coordinator.dart';
+import '../services/health_and_safety_coordinator.dart';
 import '../../domain/health/steps_status.dart';
 import '../../domain/messaging/group_chat_coordinator.dart';
 import '../../domain/messaging/messaging_coordinator.dart';
 import '../../domain/messaging/strategy_coordinator.dart';
 import '../../domain/navigation/ui_intent_controller.dart';
 import '../../domain/radio/aprs/aprs_base.dart';
-import '../../domain/radio/link_orchestrator.dart';
+import '../services/link_orchestrator.dart';
 import '../../domain/station/station_coordinator.dart';
 import '../../domain/system/log_store.dart';
+import '../../model/agent.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
 import '../../model/consent.dart';
@@ -26,6 +29,70 @@ import '../../model/strategy_map.dart';
 import '../../model/track_point.dart';
 import '../../ui/theme/app_theme_repository_impl.dart';
 import 'app_callbacks.dart';
+
+class _AgentServicePortAdapter implements AgentServicePort {
+  _AgentServicePortAdapter(this._service);
+
+  final AgentService _service;
+
+  @override
+  AgentConfig get config => _service.config;
+
+  @override
+  List<AgentTask> get tasks => _service.tasks;
+
+  @override
+  List<AgentMemory> get memories => _service.memories;
+
+  @override
+  Future<AgentTask> addTask(
+    String prompt, {
+    AgentTaskTrigger trigger = AgentTaskTrigger.timer,
+    int intervalMinutes = 0,
+  }) =>
+      _service.addTask(
+        prompt,
+        trigger: trigger,
+        intervalMinutes: intervalMinutes,
+      );
+
+  @override
+  Future<void> removeTask(String id) => _service.removeTask(id);
+
+  @override
+  Future<void> setTaskEnabled(String id, bool on) =>
+      _service.setTaskEnabled(id, on);
+
+  @override
+  Future<bool> updateTask(
+    String id, {
+    String? prompt,
+    AgentTaskTrigger? trigger,
+    int? intervalMinutes,
+    DateTime? runAt,
+    bool clearRunAt = false,
+  }) =>
+      _service.updateTask(
+        id,
+        prompt: prompt,
+        trigger: trigger,
+        intervalMinutes: intervalMinutes,
+        runAt: runAt,
+        clearRunAt: clearRunAt,
+      );
+
+  @override
+  List<AgentTaskRun> taskRunsFor(String taskId) => _service.taskRunsFor(taskId);
+
+  @override
+  Future<void> clearTaskRuns(String taskId) => _service.clearTaskRuns(taskId);
+
+  @override
+  Future<bool> addMemory(String text) => _service.addMemory(text);
+
+  @override
+  Future<int> forgetMemory(String key) => _service.forgetMemory(key);
+}
 
 class AppAgentToolContextAdapter implements AgentToolContext {
   AppAgentToolContextAdapter({
@@ -47,8 +114,14 @@ class AppAgentToolContextAdapter implements AgentToolContext {
     required this.healthCoordinator,
     required this.uiIntent,
     required this.preferencesCoordinator,
-  });
+    AgentServicePort? agentService,
+    AgentHttpSendFn? httpSend,
+  })  : _agentService =
+            agentService ?? _AgentServicePortAdapter(AgentService.instance),
+        _httpSend = httpSend ?? net_http.httpSend;
 
+  final AgentServicePort _agentService;
+  final AgentHttpSendFn _httpSend;
   final AppCallbacks callbacks;
   final void Function() clearHeard;
   final IdentityRepositoryImpl identityRepository;
@@ -67,6 +140,12 @@ class AppAgentToolContextAdapter implements AgentToolContext {
   final HealthAndSafetyCoordinator healthCoordinator;
   final UiIntentController uiIntent;
   final PreferencesCoordinator preferencesCoordinator;
+
+  @override
+  AgentServicePort get agentService => _agentService;
+
+  @override
+  AgentHttpSendFn get httpSend => _httpSend;
 
   @override
   bool get agentQuiet => logStore.agentQuiet;

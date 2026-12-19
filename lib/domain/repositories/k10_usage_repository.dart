@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
-import '../../data/devices/k10/k10_link.dart';
+import '../radio/link/contracts/k10_link_contract.dart';
 import '../../model/aprs_message.dart';
 import '../device/k10_work_mode.dart';
 
 abstract class K10UsageRepository implements Listenable {
-  K10Link get k10;
+  K10LinkContract get k10;
   String get myFullCall;
   String get dataSourceMsg;
   List<String> k10PresetBlockers(K10WorkMode mode);

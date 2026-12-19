@@ -1,13 +1,7 @@
 #!/usr/bin/env python3
-"""层依赖护栏：UI 层与 domain 层不得直接依赖 AppState（lib/state.dart）。
-
-背景：AppState 是全局上帝对象，UI 层与 domain 层直接 import 它会让"删掉
-AppState"这件事无法收口。本脚本把这条约束变成机器可检的规则。
-
-白名单：tool/layer_rules_allow.txt，每行一条 "<rule> <相对路径>"，形如
-    ui lib/ui/scenes/map/map_page.dart
-白名单只用于迁移期的渐进收紧 —— 迁完一个文件就从白名单里删掉它，
-白名单清空后本规则即成为全量门禁。
+"""层依赖护栏：
+1. 全仓（lib/ 与 test/）不得直接依赖已删除的 AppState（lib/state.dart）。
+2. lib/domain/ 不得反向依赖 lib/data/、lib/ui/ 或 lib/app/（import / export / part）。
 """
 
 from __future__ import annotations
@@ -26,6 +20,8 @@ RULES = {
 
 TARGET = "lib/state.dart"
 IMPORT_RE = re.compile(r"""import\s+'([^']*state\.dart)'""")
+DIRECTIVE_RE = re.compile(r"""^\s*(?:import|export|part)\s+['"]([^'"]+)['"]""", re.M)
+DOMAIN_FORBIDDEN_TOPS = ("data", "ui", "app")
 PACKAGE_PREFIX = "package:aprslocus/"
 
 
@@ -95,6 +91,37 @@ def write_allow() -> int:
     return 0
 
 
+def collect_domain_reverse_deps() -> list:
+    found = []
+    domain_dir = os.path.join(ROOT, "lib", "domain")
+    lib_dir = os.path.join(ROOT, "lib")
+    if not os.path.isdir(domain_dir):
+        return found
+    for dirpath, _dirnames, filenames in os.walk(domain_dir):
+        for name in sorted(filenames):
+            if not name.endswith(".dart"):
+                continue
+            full = os.path.join(dirpath, name)
+            with open(full, encoding="utf-8") as handle:
+                text = handle.read()
+            rel = os.path.relpath(full, ROOT).replace("\\", "/")
+            for match in DIRECTIVE_RE.finditer(text):
+                target = match.group(1)
+                if target.startswith("dart:"):
+                    continue
+                if target.startswith(PACKAGE_PREFIX):
+                    sub = target[len(PACKAGE_PREFIX):].replace("\\", "/")
+                elif target.startswith("package:"):
+                    continue
+                else:
+                    resolved = os.path.normpath(os.path.join(dirpath, target))
+                    sub = os.path.relpath(resolved, lib_dir).replace("\\", "/")
+                top = sub.split("/", 1)[0]
+                if top in DOMAIN_FORBIDDEN_TOPS:
+                    found.append((f"domain->{top}", f"{rel} -> lib/{sub}"))
+    return found
+
+
 def main() -> int:
     if "--write-allow" in sys.argv:
         return write_allow()
@@ -113,12 +140,13 @@ def main() -> int:
                 if imports_state(full):
                     rel = os.path.relpath(full, ROOT).replace("\\", "/")
                     violations.append(("import", rel))
+    violations.extend(collect_domain_reverse_deps())
     if violations:
-        print("层依赖检查失败：以下文件仍直接引用 lib/state.dart")
+        print("层依赖检查失败：发现以下违例")
         for rule, rel in sorted(violations):
-            print(f"  VIOLATION  {rule:6}  {rel}")
+            print(f"  VIOLATION  {rule:12}  {rel}")
         return 1
-    print("层依赖检查通过：lib/state.dart 已删除且全仓零引用。")
+    print("层依赖检查通过：lib/state.dart 已删除且全仓零引用；lib/domain/ 对 data/ui/app 零反向依赖。")
     return 0
 
 

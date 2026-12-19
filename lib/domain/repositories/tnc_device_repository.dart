@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
-import '../../data/devices/pkwdwpl_link.dart';
-import '../../data/devices/tnc_link.dart';
+import '../radio/link/contracts/pkwdwpl_link_contract.dart';
+import '../radio/link/contracts/tnc_link_contract.dart';
 import '../radio/tnc/conn_phase.dart';
 import '../radio/tnc/tnc_base.dart';
 
 abstract class TncDeviceRepository implements Listenable {
-  TncLink get tnc;
-  PkwdwplLink get pkwdwpl;
+  TncLinkContract get tnc;
+  PkwdwplLinkContract get pkwdwpl;
   String get myFullCall;
   String get txPath;
   bool ensureRfConsent([VoidCallback? then]);

@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/devices/audio_link.dart';
-import '../../data/devices/tnc_link.dart';
+import '../../l10n/app_localizations.dart';
+import '../../model/diag.dart';
 
 abstract class LinkTestRepository implements Listenable {
-  AudioLink get audio;
-  TncLink get tnc;
+  int get audioSampleRate;
+  Future<bool> tncSupported();
+  Future<DiagItem> checkAudioPlatform(AppLocalizations l);
+  Future<DiagItem> checkAudioPermission(AppLocalizations l);
+  Future<DiagItem> checkAudioCapture(AppLocalizations l);
+  Future<DiagItem> checkAudioSpeaker(AppLocalizations l);
   String? sendTestFrame();
   bool get connected;
 }

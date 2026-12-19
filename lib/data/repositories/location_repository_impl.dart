@@ -131,6 +131,21 @@ class LocationRepositoryImpl extends ChangeNotifier
   LocService get loc => _loc;
 
   @override
+  bool get locRunning => _loc.running;
+
+  @override
+  Future<String> notifDiag({
+    String liveText = '',
+    bool dartRunning = false,
+    String dartStatus = '',
+  }) =>
+      _loc.notifDiag(
+        liveText: liveText,
+        dartRunning: dartRunning,
+        dartStatus: dartStatus,
+      );
+
+  @override
   bool get myHasFix => _myHasFix;
 
   @override

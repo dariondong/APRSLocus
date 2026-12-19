@@ -1,11 +1,23 @@
 import 'package:flutter/foundation.dart';
-import '../../data/platform/location_service.dart';
 import '../../model/track_point.dart';
 import '../position/position_source_now.dart';
 import 'position_repository.dart';
 
+abstract interface class LocationServicePort {
+  bool get running;
+  Future<void> showAlarmNotification(String title, String text);
+  Future<int> getBatteryLevel();
+  Future<bool?> chargingNow();
+}
+
 abstract class LocationRepository implements PositionRepository, Listenable {
-  LocService get loc;
+  LocationServicePort get loc;
+  bool get locRunning;
+  Future<String> notifDiag({
+    String liveText = '',
+    bool dartRunning = false,
+    String dartStatus = '',
+  });
   set myHasFix(bool v);
   set myLat(double? v);
   set myLng(double? v);

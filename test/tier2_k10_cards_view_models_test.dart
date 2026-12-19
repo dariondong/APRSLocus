@@ -11,7 +11,7 @@ import 'package:aprslocus/domain/repositories/aprs_is_repository.dart';
 import 'package:aprslocus/domain/repositories/k10_usage_repository.dart';
 import 'package:aprslocus/domain/result.dart';
 import 'package:aprslocus/domain/services/cloud_sync_host.dart';
-import 'package:aprslocus/domain/system/cloud_sync_service.dart';
+import 'package:aprslocus/app/services/cloud_sync_service.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/model/acn.dart';
 import 'package:aprslocus/model/aprs_message.dart';

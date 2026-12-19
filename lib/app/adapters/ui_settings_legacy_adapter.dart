@@ -1,7 +1,7 @@
 import '../../data/repositories/guide_repository_impl.dart';
 import '../../data/repositories/ui_settings_repository_impl.dart';
 import '../../domain/beacon/beacon_coordinator.dart';
-import '../../domain/health/health_and_safety_coordinator.dart';
+import '../services/health_and_safety_coordinator.dart';
 import '../../domain/system/foreground_notification_coordinator.dart';
 import '../../domain/satellite/satellite_coordinator.dart';
 

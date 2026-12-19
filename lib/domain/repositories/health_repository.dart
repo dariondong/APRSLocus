@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/network/garmin_track_service.dart';
-import '../../data/platform/ble_hr_service.dart';
+import '../health/ble_hr_port.dart';
 
 abstract class HealthRepository implements Listenable {
-  BleHrService get bleHr;
+  BleHrPort get bleHr;
   void setBleHrDevice(String id, String name);
   void clearBleHrDevice();
   String get bleHrId;
@@ -12,7 +11,11 @@ abstract class HealthRepository implements Listenable {
   bool get beaconIncludeHr;
   void setBeaconIncludeHr(bool v);
   bool get garminOn;
-  GarminTrackService get garmin;
+  bool get garminFresh;
+  bool get garminServiceOn;
+  int get garminForwarded;
+  DateTime? get garminLastFetchAt;
+  String get garminLastError;
   String get garminUrl;
   set garminUrl(String v);
   Future<bool> setGarminOn(bool v);

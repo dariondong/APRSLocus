@@ -33,7 +33,7 @@ void main() {
 
   test('APRS-IS 已连接时不得被重建（否则累积孤儿 socket → 越用越卡）', () {
     final io = File('lib/data/radio/aprs/aprs_io.dart').readAsStringSync();
-    final orch = File('lib/domain/radio/link_orchestrator.dart').readAsStringSync();
+    final orch = File('lib/app/services/link_orchestrator.dart').readAsStringSync();
 
     final ci = io.indexOf('Future<bool> connect() async {');
     expect(ci, greaterThan(0));

@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/devices/audio_link.dart';
-import '../../data/devices/box_link.dart';
-import '../../data/devices/k10/k10_link.dart';
-import '../../data/devices/nmea_gps_link.dart';
-import '../../data/devices/pkwdwpl_link.dart';
-import '../../data/devices/tnc_link.dart';
+import '../radio/link/contracts/audio_link_contract.dart';
+import '../radio/link/contracts/box_link_contract.dart';
+import '../radio/link/contracts/k10_link_contract.dart';
+import '../radio/link/contracts/nmea_gps_link_contract.dart';
+import '../radio/link/contracts/pkwdwpl_link_contract.dart';
+import '../radio/link/contracts/tnc_link_contract.dart';
 
 abstract class DeviceLinksRepository implements Listenable {
   bool get icomLanOn;
@@ -14,10 +14,10 @@ abstract class DeviceLinksRepository implements Listenable {
   bool get k10On;
   bool get pkwdwplOn;
   bool get nmeaGpsOn;
-  AudioLink get audio;
-  TncLink get tnc;
-  K10Link get k10;
-  PkwdwplLink get pkwdwpl;
-  NmeaGpsLink get nmeaGps;
-  BoxLink get box;
+  AudioLinkContract get audio;
+  TncLinkContract get tnc;
+  K10LinkContract get k10;
+  PkwdwplLinkContract get pkwdwpl;
+  NmeaGpsLinkContract get nmeaGps;
+  BoxLinkContract get box;
 }

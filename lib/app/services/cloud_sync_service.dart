@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart'
     show ChangeNotifier, defaultTargetPlatform, TargetPlatform;
 
-import '../contracts/persistable_section.dart';
+import '../../domain/contracts/persistable_section.dart';
 import '../../model/aprs_message.dart';
 import '../../model/app_info.dart';
 import '../../data/network/http_send.dart';
@@ -15,10 +15,10 @@ import '../../model/cloud_sync.dart';
 import '../../model/track_log.dart';
 import '../../data/network/cloud_sync_api.dart';
 import '../../data/sources/track_log_store.dart';
-import '../services/clock.dart';
-import '../services/cloud_sync_host.dart';
-import '../contracts/pref_reader.dart';
-import '../contracts/pref_writer.dart';
+import '../../domain/services/clock.dart';
+import '../../domain/services/cloud_sync_host.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class CloudSyncService extends ChangeNotifier
     implements TimerService, PersistableSection {

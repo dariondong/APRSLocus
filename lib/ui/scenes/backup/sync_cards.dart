@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../domain/result.dart';
-import '../../../domain/system/cloud_sync_service.dart';
+import '../../../app/services/cloud_sync_service.dart';
 import '../../theme/theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/settings_widgets.dart';

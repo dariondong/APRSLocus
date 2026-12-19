@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/devices/audio_link.dart';
 import '../../data/platform/link_diag.dart';
 import '../../domain/radio/link_error_text.dart';
 import '../../domain/repositories/link_test_repository.dart';
@@ -79,18 +78,20 @@ class _LinkTestViewState extends State<_LinkTestView> {
     final isAudio = _vm.state.source == LinkTestSource.audio;
     await _vm.runDiagnostics(({
       required int sampleRate,
-      required dynamic audio,
+      required Future<DiagItem> Function(AppLocalizations l) checkAudioPlatform,
+      required Future<DiagItem> Function(AppLocalizations l) checkAudioPermission,
+      required Future<DiagItem> Function(AppLocalizations l) checkAudioCapture,
+      required Future<DiagItem> Function(AppLocalizations l) checkAudioSpeaker,
       required Future<bool> tncSupported,
     }) async {
       var r = const DiagResult([]);
       try {
         if (isAudio) {
-          final a = audio as AudioLink;
           r = r.plus(LinkDiag.protocolLoopbackAudio(l, sampleRate: sampleRate));
-          r = r.plus(await LinkDiag.audioPlatform(l, a));
-          r = r.plus(await LinkDiag.audioPermission(l, a));
-          r = r.plus(await LinkDiag.audioCapture(l, a));
-          r = r.plus(await LinkDiag.audioSpeaker(l, a));
+          r = r.plus(await checkAudioPlatform(l));
+          r = r.plus(await checkAudioPermission(l));
+          r = r.plus(await checkAudioCapture(l));
+          r = r.plus(await checkAudioSpeaker(l));
           r = r.plus(await LinkDiag.audioFileIo(l, await _tempDir()));
         } else {
           r = r.plus(LinkDiag.protocolLoopbackTnc(l));

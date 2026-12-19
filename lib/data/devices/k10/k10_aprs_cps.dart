@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../../../domain/radio/k10/k10_aprs_cps_contract.dart';
 import '../../../domain/radio/k10/k10_aprs_tx.dart';
 import '../../../domain/radio/k10/k10_aprs_types.dart';
 import '../../../model/device/k10_aprs_config.dart';
@@ -35,7 +36,7 @@ class _K10TxJob {
 
 typedef _Session = ({String peer, int generation, int nonce, bool usb});
 
-class K10AprsCps {
+class K10AprsCps implements K10AprsCpsContract {
   K10AprsCps({required this._peer, required this._send, this.usb});
 
   static const _blockSize = 128;

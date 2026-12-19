@@ -7,10 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../radio/tnc/tnc_link.dart';
 import '../../domain/radio/kiss_codec.dart';
+import '../../domain/radio/link/contracts/tnc_link_contract.dart';
 import '../../domain/radio/tnc_framing.dart';
 import '../../model/device/tnc_config.dart';
 
-class TncLink with ChangeNotifier {
+class TncLink with ChangeNotifier implements TncLinkContract {
   TncLink({TncTransport? transport})
       : _t = transport ?? createTncTransport() {
     _t.onBytes = _onBytes;

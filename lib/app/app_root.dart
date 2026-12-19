@@ -69,7 +69,7 @@ import '../domain/repositories/track_group_repository.dart';
 import 'position_source.dart';
 import '../domain/satellite/satellite_coordinator.dart';
 import '../domain/system/update_service.dart';
-import '../domain/system/cloud_sync_service.dart';
+import 'services/cloud_sync_service.dart';
 import '../domain/repositories/backup_repository.dart';
 import '../domain/services/agent_host.dart';
 import '../domain/services/update_downloader_host.dart';

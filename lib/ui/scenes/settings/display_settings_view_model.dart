@@ -277,9 +277,9 @@ class DisplaySettingsViewModel extends ViewModel<DisplaySettingsState> {
   Future<Result<String>> _notifDiag() async {
     if (_disposed) return Error<String>(StateError('disposed'));
     try {
-      final text = await _location.loc.notifDiag(
+      final text = await _location.notifDiag(
         liveText: _ui.notifLiveText,
-        dartRunning: _location.loc.running,
+        dartRunning: _location.locRunning,
         dartStatus: _location.locStatus,
       );
       return Ok<String>(text);

@@ -61,13 +61,12 @@ class GarminTrackViewModel extends ViewModel<GarminTrackState> {
 
   void _sync() {
     if (_disposed) return;
-    final g = _health.garmin;
     final next = GarminTrackState(
       garminUrl: _health.garminUrl,
-      on: _health.garminOn || g.on,
-      forwarded: g.forwarded,
-      lastFetchAt: g.lastFetchAt,
-      lastError: g.lastError,
+      on: _health.garminOn || _health.garminServiceOn,
+      forwarded: _health.garminForwarded,
+      lastFetchAt: _health.garminLastFetchAt,
+      lastError: _health.garminLastError,
       busy: startCommand.running || stopCommand.running,
     );
     if (next == state) return;

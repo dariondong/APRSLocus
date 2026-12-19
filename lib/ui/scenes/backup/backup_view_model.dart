@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../domain/repositories/backup_repository.dart';
 import '../../../domain/result.dart';
-import '../../../domain/system/cloud_sync_service.dart';
+import '../../../app/services/cloud_sync_service.dart';
 import '../../../model/backup.dart';
 import '../../view_models/command.dart';
 import '../../view_models/view_model.dart';

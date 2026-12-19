@@ -4,6 +4,7 @@ import 'package:aprslocus/data/devices/audio_link.dart';
 import 'package:aprslocus/data/devices/k10/k10_link.dart';
 import 'package:aprslocus/data/devices/pkwdwpl_link.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
+import 'package:aprslocus/data/platform/link_diag.dart';
 import 'package:aprslocus/data/radio/audio/audio_link.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:aprslocus/domain/device/device_sources.dart';
@@ -16,6 +17,7 @@ import 'package:aprslocus/domain/repositories/link_test_repository.dart';
 import 'package:aprslocus/domain/repositories/tnc_device_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/model/device/k10_aprs_config.dart';
+import 'package:aprslocus/model/diag.dart';
 import 'package:aprslocus/ui/scenes/devices/audio_page.dart';
 import 'package:aprslocus/ui/scenes/devices/audio_settings_view_model.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_aprs_settings_page.dart';
@@ -350,11 +352,31 @@ class _FakeAudioDeviceRepository extends ChangeNotifier
 
 class _FakeLinkTestRepository extends ChangeNotifier
     implements LinkTestRepository {
-  @override
   final AudioLink audio = AudioLink(transport: _TestAudioTransport());
 
-  @override
   final TncLink tnc = TncLink(transport: _TestTncTransport());
+
+  @override
+  int get audioSampleRate => audio.config.afsk.sampleRate;
+
+  @override
+  Future<bool> tncSupported() => tnc.supported();
+
+  @override
+  Future<DiagItem> checkAudioPlatform(AppLocalizations l) =>
+      LinkDiag.audioPlatform(l, audio);
+
+  @override
+  Future<DiagItem> checkAudioPermission(AppLocalizations l) =>
+      LinkDiag.audioPermission(l, audio);
+
+  @override
+  Future<DiagItem> checkAudioCapture(AppLocalizations l) =>
+      LinkDiag.audioCapture(l, audio);
+
+  @override
+  Future<DiagItem> checkAudioSpeaker(AppLocalizations l) =>
+      LinkDiag.audioSpeaker(l, audio);
 
   @override
   bool connected = false;

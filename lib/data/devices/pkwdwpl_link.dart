@@ -7,11 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../radio/tnc/tnc_link.dart';
+import '../../domain/radio/link/contracts/pkwdwpl_link_contract.dart';
 import '../../domain/radio/nmea_parser.dart';
 import '../../model/device/pkwdwpl_config.dart';
 export '../../domain/radio/nmea_parser.dart' show NmeaLineSplitter;
 
-class PkwdwplLink with ChangeNotifier {
+class PkwdwplLink with ChangeNotifier implements PkwdwplLinkContract {
   PkwdwplLink({TncTransport? transport})
       : _t = transport ?? createPkwdwplTransport() {
     _t.onBytes = _onBytes;

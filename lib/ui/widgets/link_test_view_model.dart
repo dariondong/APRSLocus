@@ -1,4 +1,5 @@
 import '../../domain/repositories/link_test_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../model/diag.dart';
 import '../view_models/view_model.dart';
 
@@ -63,7 +64,10 @@ class LinkTestViewModel extends ViewModel<LinkTestState> {
   Future<void> runDiagnostics(
     Future<DiagResult> Function({
       required int sampleRate,
-      required dynamic audio,
+      required Future<DiagItem> Function(AppLocalizations l) checkAudioPlatform,
+      required Future<DiagItem> Function(AppLocalizations l) checkAudioPermission,
+      required Future<DiagItem> Function(AppLocalizations l) checkAudioCapture,
+      required Future<DiagItem> Function(AppLocalizations l) checkAudioSpeaker,
       required Future<bool> tncSupported,
     }) runner,
   ) async {
@@ -74,9 +78,12 @@ class LinkTestViewModel extends ViewModel<LinkTestState> {
     DiagResult result;
     try {
       result = await runner(
-        sampleRate: _repo.audio.config.afsk.sampleRate,
-        audio: _repo.audio,
-        tncSupported: _repo.tnc.supported(),
+        sampleRate: _repo.audioSampleRate,
+        checkAudioPlatform: _repo.checkAudioPlatform,
+        checkAudioPermission: _repo.checkAudioPermission,
+        checkAudioCapture: _repo.checkAudioCapture,
+        checkAudioSpeaker: _repo.checkAudioSpeaker,
+        tncSupported: _repo.tncSupported(),
       );
     } catch (e) {
       result = DiagResult([DiagItem('', '$e', ok: false)]);

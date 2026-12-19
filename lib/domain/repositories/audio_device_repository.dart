@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
-import '../../data/devices/audio_link.dart';
+import '../radio/link/contracts/audio_link_contract.dart';
 import '../radio/tnc/conn_phase.dart';
 
 abstract class AudioDeviceRepository implements Listenable {
-  AudioLink get audio;
+  AudioLinkContract get audio;
   String get myCall;
   String get dataSource;
   bool get usingAudio;

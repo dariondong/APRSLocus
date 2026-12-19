@@ -4,19 +4,17 @@ import 'dart:convert';
 
 
 
+import '../contracts/device_directory.dart';
 import '../messaging/group_protocol.dart';
 import '../../utils/map_math.dart';
 import '../../model/station.dart';
 import '../../model/track_point.dart';
 import '../../model/chat_group.dart';
 import '../../utils/geo.dart';
-import '../../data/network/http_send.dart';
 import '../../utils/ssid.dart';
 import 'agent_tool_context.dart';
 
-import '../../ui/presentation/station_presentation.dart';
 import '../../model/agent.dart';
-import '../../data/sources/agent_service.dart';
 import '../../model/garmin.dart';
 import '../../model/strategy_map.dart';
 import '../messaging/strategy_codec.dart';
@@ -1038,9 +1036,9 @@ Future<AgentToolOutcome> executeAgentTool(
         'connected': st.connected,
         'using_rf': st.usingRf,
         'permissions': {
-          'agent_enabled': AgentService.instance.config.enabled,
-          'allow_send': AgentService.instance.config.allowSend,
-          'allow_settings': AgentService.instance.config.allowSettings,
+          'agent_enabled': st.agentService.config.enabled,
+          'allow_send': st.agentService.config.allowSend,
+          'allow_settings': st.agentService.config.allowSettings,
           'agent_notice_accepted': st.agentNoticeAccepted,
           'agent_authorized': st.agentAllowed,
           'data_notice_accepted': st.dataNoticeAccepted,
@@ -1068,7 +1066,7 @@ Future<AgentToolOutcome> executeAgentTool(
         'messages': st.messages.length,
         'unread_messages': st.unreadMessages,
         'groups': st.chatGroups.length,
-        'scheduled_tasks': AgentService.instance.tasks.length,
+        'scheduled_tasks': st.agentService.tasks.length,
         'tracking': {
           'beacon_enabled': st.beaconEnabled,
           'beacon_interval_sec': st.beaconInterval,
@@ -1183,7 +1181,7 @@ Future<AgentToolOutcome> executeAgentTool(
             'speed_kmh': s.speed,
             'course': s.course,
             'status_text': s.statusText,
-            'device': s.deviceName,
+            'device': _deviceNameOf(s),
             'path': s.path,
             'track_points': s.track.length,
           }),
@@ -1588,7 +1586,7 @@ Future<AgentToolOutcome> executeAgentTool(
         var mins = _asInt(args['interval_minutes']) ?? 0;
         if (mins < 0) mins = 0;
         final isMessage = trigger == AgentTaskTrigger.message;
-        final t = await AgentService.instance.addTask(
+        final t = await st.agentService.addTask(
           prompt,
           trigger: trigger,
           intervalMinutes: isMessage ? 0 : mins,
@@ -1605,7 +1603,7 @@ Future<AgentToolOutcome> executeAgentTool(
     case 'list_tasks':
       {
         final list = [
-          for (final t in AgentService.instance.tasks)
+          for (final t in st.agentService.tasks)
             {
               'id': t.id,
               'prompt': t.prompt,
@@ -1623,9 +1621,9 @@ Future<AgentToolOutcome> executeAgentTool(
       {
         final id = _val(args, 'id').trim();
         if (id.isEmpty) return _err('id is required');
-        final hit = AgentService.instance.tasks.where((t) => t.id == id).toList();
+        final hit = st.agentService.tasks.where((t) => t.id == id).toList();
         if (hit.isEmpty) return _err('No task with id $id.');
-        await AgentService.instance.removeTask(id);
+        await st.agentService.removeTask(id);
         return AgentToolOutcome('Task $id canceled.', note: 'cancel_task $id');
       }
 
@@ -1635,9 +1633,9 @@ Future<AgentToolOutcome> executeAgentTool(
         if (id.isEmpty) return _err('id is required');
         final on = _asBool(args['enabled']);
         if (on == null) return _err('"enabled" must be true or false.');
-        final hit = AgentService.instance.tasks.where((t) => t.id == id).toList();
+        final hit = st.agentService.tasks.where((t) => t.id == id).toList();
         if (hit.isEmpty) return _err('No task with id $id.');
-        await AgentService.instance.setTaskEnabled(id, on);
+        await st.agentService.setTaskEnabled(id, on);
         return AgentToolOutcome('Task $id ${on ? 'resumed' : 'paused'}.',
             note: 'set_task_enabled $id → $on');
       }
@@ -1646,7 +1644,7 @@ Future<AgentToolOutcome> executeAgentTool(
       {
         final id = _val(args, 'id').trim();
         if (id.isEmpty) return _err('id is required');
-        final svc = AgentService.instance;
+        final svc = st.agentService;
         if (svc.tasks.where((t) => t.id == id).isEmpty) {
           return _err('No task with id $id.');
         }
@@ -1702,7 +1700,7 @@ Future<AgentToolOutcome> executeAgentTool(
           final n = _asInt(args['limit']) ?? 20;
           return n.clamp(1, 100);
         })();
-        final runs = AgentService.instance.taskRunsFor(id).take(lim);
+        final runs = st.agentService.taskRunsFor(id).take(lim);
         final list = [
           for (final r in runs)
             {
@@ -1719,7 +1717,7 @@ Future<AgentToolOutcome> executeAgentTool(
     case 'clear_task_runs':
       {
         final id = _val(args, 'id').trim();
-        await AgentService.instance.clearTaskRuns(id);
+        await st.agentService.clearTaskRuns(id);
         return AgentToolOutcome(
             id.isEmpty ? 'Cleared all task run history.' : 'Cleared runs for $id.',
             note: 'clear_task_runs${id.isEmpty ? '' : ' $id'}');
@@ -2046,7 +2044,7 @@ Future<AgentToolOutcome> executeAgentTool(
         }
         final body = _val(args, 'body');
         try {
-          final r = await httpSend(
+          final r = await st.httpSend(
             method.isEmpty ? 'GET' : method,
             uri,
             headers: headers.isEmpty ? null : headers,
@@ -2069,7 +2067,7 @@ Future<AgentToolOutcome> executeAgentTool(
         }
         final text = _val(args, 'text').trim();
         if (text.isEmpty) return _err('"text" is required.');
-        final added = await AgentService.instance.addMemory(text);
+        final added = await st.agentService.addMemory(text);
         return AgentToolOutcome(
             added ? 'Memory saved.' : 'Already remembered (refreshed).',
             note: 'save_memory');
@@ -2078,7 +2076,7 @@ Future<AgentToolOutcome> executeAgentTool(
     case 'list_memories':
       {
         final list = [
-          for (final m in AgentService.instance.memories)
+          for (final m in st.agentService.memories)
             {'id': m.id, 'text': m.text, 'at': m.at.toIso8601String()},
         ];
         return AgentToolOutcome(jsonEncode(list),
@@ -2092,7 +2090,7 @@ Future<AgentToolOutcome> executeAgentTool(
         }
         final key = _val(args, 'key').trim();
         if (key.isEmpty) return _err('"key" is required.');
-        final n = await AgentService.instance.forgetMemory(key);
+        final n = await st.agentService.forgetMemory(key);
         return AgentToolOutcome(
             n == 0 ? 'No matching memory found.' : 'Forgot $n memory(ies).',
             note: 'forget_memory $key');
@@ -2489,4 +2487,10 @@ List<(double, double)>? _parsePath(Object? v) {
     return out.isEmpty ? null : out;
   }
   return null;
+}
+
+String? _deviceNameOf(Station s) {
+  final d = DeviceDirectoryRegistry.current.lookup(s.toCall);
+  if (d == null || !d.isKnown) return null;
+  return d.displayName;
 }

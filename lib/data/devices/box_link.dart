@@ -6,9 +6,10 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../radio/tnc/tnc_link.dart';
+import '../../domain/radio/link/contracts/box_link_contract.dart';
 import '../../model/device/box_config.dart';
 
-class BoxLink with ChangeNotifier {
+class BoxLink with ChangeNotifier implements BoxLinkContract {
   BoxLink({TncTransport? transport})
       : _t = transport ?? createBoxTransport() {
     _t.onBytes = _onBytes;

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../contracts/persistable_section.dart';
+import '../../domain/contracts/persistable_section.dart';
 import '../../data/network/garmin_track_service.dart';
 import '../../data/platform/ble_hr_service.dart';
 import '../../data/platform/motion_service.dart';
@@ -14,13 +14,13 @@ import '../../model/garmin.dart';
 import '../../model/log_entry.dart';
 import '../../model/station.dart';
 import '../../model/track_log.dart';
-import '../repositories/health_repository.dart';
-import '../repositories/hr_alarm_repository.dart';
-import '../repositories/location_repository.dart';
-import '../repositories/sport_rank_repository.dart';
-import 'steps_status.dart';
-import '../contracts/pref_reader.dart';
-import '../contracts/pref_writer.dart';
+import '../../domain/repositories/health_repository.dart';
+import '../../domain/repositories/hr_alarm_repository.dart';
+import '../../domain/repositories/location_repository.dart';
+import '../../domain/repositories/sport_rank_repository.dart';
+import '../../domain/health/steps_status.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 typedef ExternalFixIngestor = bool Function(
   double lat,
@@ -153,7 +153,6 @@ class HealthAndSafetyCoordinator
   @override
   final BleHrService bleHr;
 
-  @override
   final GarminTrackService garmin;
 
   final ShareInService _shareIn;
@@ -228,7 +227,20 @@ class HealthAndSafetyCoordinator
   @override
   bool garminOn = false;
 
+  @override
   bool get garminFresh => garmin.fresh;
+
+  @override
+  bool get garminServiceOn => garmin.on;
+
+  @override
+  int get garminForwarded => garmin.forwarded;
+
+  @override
+  DateTime? get garminLastFetchAt => garmin.lastFetchAt;
+
+  @override
+  String get garminLastError => garmin.lastError;
 
   @override
   void Function(String url)? onGarminShared;

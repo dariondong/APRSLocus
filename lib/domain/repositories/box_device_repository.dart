@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
-import '../../data/devices/box_link.dart';
+import '../radio/link/contracts/box_link_contract.dart';
 
 abstract class BoxDeviceRepository implements Listenable {
-  BoxLink get box;
+  BoxLinkContract get box;
   bool get myPositionReportable;
   double? get myLat;
   double? get myLng;

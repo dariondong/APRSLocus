@@ -1,3 +1,4 @@
+import '../../model/agent.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
 import '../../model/packet.dart';
@@ -7,7 +8,44 @@ import '../../model/track_point.dart';
 import '../health/steps_status.dart';
 import '../radio/aprs/aprs_base.dart';
 
+typedef AgentHttpSendFn = Future<String> Function(
+  String method,
+  Uri uri, {
+  Map<String, String>? headers,
+  String? body,
+  Duration timeout,
+});
+
+abstract interface class AgentServicePort {
+  AgentConfig get config;
+  List<AgentTask> get tasks;
+  List<AgentMemory> get memories;
+
+  Future<AgentTask> addTask(
+    String prompt, {
+    AgentTaskTrigger trigger = AgentTaskTrigger.timer,
+    int intervalMinutes = 0,
+  });
+  Future<void> removeTask(String id);
+  Future<void> setTaskEnabled(String id, bool on);
+  Future<bool> updateTask(
+    String id, {
+    String? prompt,
+    AgentTaskTrigger? trigger,
+    int? intervalMinutes,
+    DateTime? runAt,
+    bool clearRunAt = false,
+  });
+  List<AgentTaskRun> taskRunsFor(String taskId);
+  Future<void> clearTaskRuns(String taskId);
+  Future<bool> addMemory(String text);
+  Future<int> forgetMemory(String key);
+}
+
 abstract interface class AgentToolContext {
+  AgentServicePort get agentService;
+  AgentHttpSendFn get httpSend;
+
   bool get agentQuiet;
   set agentQuiet(bool v);
 

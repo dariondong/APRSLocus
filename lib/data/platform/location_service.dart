@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
+import '../../domain/repositories/location_repository.dart'
+    show LocationServicePort;
 
-class LocService {
+class LocService implements LocationServicePort {
   bool _running = false;
   static const _channel = MethodChannel('com.aprslocus/location');
   static const _eventChannel = EventChannel('com.aprslocus/location_events');
@@ -18,6 +20,7 @@ class LocService {
   void Function(String status)? onStatus;
   void Function()? onToggleConnect;
 
+  @override
   bool get running => _running;
 
   bool _keepAliveMode = false;
@@ -293,6 +296,7 @@ class LocService {
     } catch (_) {}
   }
 
+  @override
   Future<void> showAlarmNotification(String title, String text) async {
     try {
       await _channel.invokeMethod('showAlarm', {'title': title, 'text': text});
@@ -313,6 +317,7 @@ class LocService {
     } catch (_) {}
   }
 
+  @override
   Future<int> getBatteryLevel() async {
     try {
       return await _channel.invokeMethod<int>('getBattery') ?? -1;
@@ -321,6 +326,7 @@ class LocService {
     }
   }
 
+  @override
   Future<bool?> chargingNow() async {
     try {
       final m = await _channel.invokeMapMethod<String, dynamic>('getPower');

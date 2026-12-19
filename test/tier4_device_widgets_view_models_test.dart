@@ -4,6 +4,7 @@ import 'package:aprslocus/data/devices/audio_link.dart';
 import 'package:aprslocus/data/devices/k10/k10_aprs_cps.dart';
 import 'package:aprslocus/data/devices/k10/k10_link.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
+import 'package:aprslocus/data/platform/link_diag.dart';
 import 'package:aprslocus/data/radio/audio/audio_link.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:aprslocus/domain/device/k10_rf_blocker.dart';
@@ -366,11 +367,31 @@ class _TestLinkTestRepository extends ChangeNotifier
     implements LinkTestRepository {
   _TestLinkTestRepository(this.audio, this.tnc);
 
-  @override
   final AudioLink audio;
 
-  @override
   final TncLink tnc;
+
+  @override
+  int get audioSampleRate => audio.config.afsk.sampleRate;
+
+  @override
+  Future<bool> tncSupported() => tnc.supported();
+
+  @override
+  Future<DiagItem> checkAudioPlatform(AppLocalizations l) =>
+      LinkDiag.audioPlatform(l, audio);
+
+  @override
+  Future<DiagItem> checkAudioPermission(AppLocalizations l) =>
+      LinkDiag.audioPermission(l, audio);
+
+  @override
+  Future<DiagItem> checkAudioCapture(AppLocalizations l) =>
+      LinkDiag.audioCapture(l, audio);
+
+  @override
+  Future<DiagItem> checkAudioSpeaker(AppLocalizations l) =>
+      LinkDiag.audioSpeaker(l, audio);
 
   bool isConnected = true;
   int sendCount = 0;
@@ -568,7 +589,10 @@ void main() {
     await vm.runDiagnostics(
       ({
         required int sampleRate,
-        required dynamic audio,
+        required Future<DiagItem> Function(AppLocalizations l) checkAudioPlatform,
+        required Future<DiagItem> Function(AppLocalizations l) checkAudioPermission,
+        required Future<DiagItem> Function(AppLocalizations l) checkAudioCapture,
+        required Future<DiagItem> Function(AppLocalizations l) checkAudioSpeaker,
         required Future<bool> tncSupported,
       }) async {
         expect(sampleRate, repo.audio.config.afsk.sampleRate);

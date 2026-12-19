@@ -7,8 +7,8 @@ import 'package:flutter/foundation.dart';
 import '../../data/devices/box_link.dart';
 import '../../model/device/box_config.dart';
 import '../../model/log_entry.dart';
-import '../repositories/box_device_repository.dart';
-import 'device_sources.dart';
+import '../../domain/repositories/box_device_repository.dart';
+import '../../domain/device/device_sources.dart';
 
 class BoxTelemetryCoordinator
     with ChangeNotifier

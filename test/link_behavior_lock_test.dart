@@ -7,7 +7,7 @@ import 'package:aprslocus/model/packet.dart';
 import 'package:aprslocus/domain/radio/input_history.dart';
 import 'package:aprslocus/domain/radio/link/ports/link_environment.dart';
 import 'package:aprslocus/domain/radio/link/services/input_history_store.dart';
-import 'package:aprslocus/domain/radio/link_orchestrator.dart';
+import 'package:aprslocus/app/services/link_orchestrator.dart';
 import 'package:aprslocus/domain/radio/tnc/conn_phase.dart';
 import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
 import 'package:flutter_test/flutter_test.dart';

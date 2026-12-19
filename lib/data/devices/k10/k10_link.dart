@@ -9,13 +9,14 @@ import 'k10_aprs_tx.dart';
 import 'k10_aprs_history_store.dart';
 import 'k10_aprs_settings_store.dart';
 import '../../radio/tnc/tnc_link.dart';
+import '../../../domain/radio/link/contracts/k10_link_contract.dart';
 import '../../../domain/radio/kiss_codec.dart';
 import '../../../domain/radio/tnc_framing.dart';
 import '../../../model/device/k10_aprs_config.dart';
 import '../../../model/device/k10_config.dart';
 import '../../../model/device/k10_history.dart';
 
-class K10Link with ChangeNotifier {
+class K10Link with ChangeNotifier implements K10LinkContract {
   K10Link({TncTransport? transport}) : _t = transport ?? createK10Transport() {
     aprsSettings = K10AprsCps(
       peer: () => _t.connected ? _connectedId : null,

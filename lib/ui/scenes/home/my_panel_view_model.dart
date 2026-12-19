@@ -181,7 +181,7 @@ class MyPanelViewModel extends ViewModel<MyPanelState> {
       myLat: _location.myLat,
       myLng: _location.myLng,
       myPositionReportable: _location.myPositionReportable,
-      locRunning: _location.loc.running,
+      locRunning: _location.locRunning,
       locationStatus: _location.locStatus,
       connected: _linkSource.connected,
       connecting: _linkSource.connecting,

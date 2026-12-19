@@ -28,8 +28,22 @@ class FakeHealthRepository extends ChangeNotifier
   @override
   final BleHrService bleHr = BleHrService.instance;
 
-  @override
   final GarminTrackService garmin = GarminTrackService.instance;
+
+  @override
+  bool get garminFresh => garmin.fresh;
+
+  @override
+  bool get garminServiceOn => garmin.on;
+
+  @override
+  int get garminForwarded => garmin.forwarded;
+
+  @override
+  DateTime? get garminLastFetchAt => garmin.lastFetchAt;
+
+  @override
+  String get garminLastError => garmin.lastError;
 
   @override
   String bleHrId = '';
