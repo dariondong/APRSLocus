@@ -90,6 +90,7 @@ class _Controller implements LinkControllerPort {
 
 class _FixPort implements ExternalFixPort {
   final calls = <(double, double)>[];
+  final prevs = <(double?, double?)>[];
   bool result = false;
 
   @override
@@ -107,6 +108,7 @@ class _FixPort implements ExternalFixPort {
     int? satellites,
   }) {
     calls.add((lat, lng));
+    prevs.add((prevLat, prevLng));
     return result;
   }
 }
@@ -156,6 +158,12 @@ void main() {
 
     env.logs.clear();
     fixPort.result = false;
+    device.fixes = 1;
+    s.onFix(fixAt(31.25, 121.55));
+    expect(env.logs.single.$2, '外接 GPS');
+    expect(env.logs.single.$3, contains('收到定位'));
+
+    env.logs.clear();
     device.fixes = 2;
     s.onFix(fixAt(31.3, 121.6));
     expect(env.logs, isEmpty);
@@ -167,6 +175,7 @@ void main() {
     s.onFix(fixAt(31.2, 121.5));
     s.onFix(fixAt(31.3, 121.6));
     expect(fixPort.calls.length, 2);
+    expect(fixPort.prevs, [(null, null), (31.2, 121.5)]);
   });
 
   test('onChanged 仅在来源启用且未销毁时通知接收侧', () {
@@ -229,5 +238,6 @@ void main() {
     s.resetFix();
     s.onFix(fixAt(31.3, 121.6));
     expect(fixPort.calls.length, 2);
+    expect(fixPort.prevs, [(null, null), (null, null)]);
   });
 }

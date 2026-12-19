@@ -1,5 +1,6 @@
 import '../../../../model/log_entry.dart';
 import '../../../../model/nmea_fix.dart';
+import '../../../device/device_sources.dart';
 import '../ports/external_fix_port.dart';
 import '../ports/link_controller_port.dart';
 import '../ports/link_environment.dart';
@@ -13,7 +14,7 @@ class NmeaGpsLinkService {
     required this.fixes,
   });
 
-  static const String srcNmeaGps = 'spp';
+  static const String srcNmeaGps = DeviceSources.nmeaGps;
 
   final NmeaGpsDevicePort device;
   final LinkControllerPort controller;
