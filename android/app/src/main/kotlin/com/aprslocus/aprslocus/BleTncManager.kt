@@ -59,6 +59,7 @@ class BleTncManager(
     private val pluginRequest: Int? = null,
     /** APRSlocusBOX 蓝牙串口（NUS 服务）；与 K10 一样是独立通道/独立实例。 */
     private val boxOnly: Boolean = false,
+    private val scanAllBleDevices: Boolean = false,
 ) {
     companion object {
         const val METHOD_CHANNEL = "com.aprslocus/bletnc"
@@ -246,10 +247,10 @@ class BleTncManager(
                 it.uuid == K10_SERVICE
             } == true
             val namedK10 = name?.contains("K10", ignoreCase = true) == true
-            // Some firmware omits FF12 from advertising. The name only makes
-            // a scan candidate eligible; service discovery verifies the device.
+            // The GPS/KISS plugin pickers only add likely K10 devices to their lists.
+            // The dedicated K10 picker accepts all advertisements and checks GATT on connect.
             val namedK8 = name != null && K8_NAME.containsMatchIn(name.trim())
-            if (k10Only && !advertisesK10 && !namedK10 && !namedK8) return
+            if (k10Only && !scanAllBleDevices && !advertisesK10 && !namedK10 && !namedK8) return
             if (!k10Only && (advertisesK10 || namedK10)) return
             if (boxOnly) {
                 val advertisesNus = result.scanRecord?.serviceUuids?.any {
@@ -691,7 +692,7 @@ class BleTncManager(
             result.error("CONNECT_BUSY", "BLE connection in progress", null)
             return
         }
-        stopScanSilently()
+        finishScan()
         clearK10Setup()
         try {
             gatt?.close()
