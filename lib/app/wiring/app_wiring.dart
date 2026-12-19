@@ -57,6 +57,8 @@ import '../../domain/beacon/beacon_coordinator.dart';
 import '../../domain/device/box_telemetry_coordinator.dart';
 import '../../domain/health/health_and_safety_coordinator.dart';
 import '../../domain/radio/link_events.dart';
+import '../../domain/radio/link/ports/link_environment.dart';
+import '../../domain/radio/link/services/input_history_store.dart';
 import '../../domain/radio/link_orchestrator.dart';
 import '../../domain/radio/rf_relay_and_igate_coordinator.dart';
 import '../../domain/radio/rig_controller_impl.dart';
@@ -726,10 +728,22 @@ class AppWiring {
       clock: _clock,
       timers: _timers,
     );
+    late final InputHistoryStore inputHistoryStore;
+    inputHistoryStore = InputHistoryStore(
+      env: LinkEnvironment(
+        l10n: () => l10n,
+        log: signals.log,
+        persist: _sectionPersist(() => inputHistoryStore),
+        notify: signals.notify,
+        notifyRx: signals.notifyRx,
+        reloadUi: uiSettingsRepository.reloadUi,
+      ),
+    );
     linkOrchestrator = LinkOrchestrator(
       credentials: credentialStore,
       clock: _clock,
       timers: _timers,
+      inputHistoryStore: inputHistoryStore,
       k10: k10Link,
       tnc: tncLink,
       audio: audioLink,
@@ -797,6 +811,7 @@ class AppWiring {
       onClearHeard: _heard.clear,
     );
     linkOrchestrator.addListener(signals.notify);
+    preferencesCoordinator.register(inputHistoryStore);
     preferencesCoordinator.register(linkOrchestrator);
     rfRelayAndIgateCoordinator = RfRelayAndIgateCoordinator(
       wireK10OnInit: false,

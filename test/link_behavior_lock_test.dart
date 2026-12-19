@@ -3,6 +3,8 @@ import 'package:aprslocus/data/radio/aprs/aprs_link.dart';
 import 'package:aprslocus/data/sources/preferences_dao.dart';
 import 'package:aprslocus/data/sources/pref_write_cache.dart';
 import 'package:aprslocus/domain/radio/input_history.dart';
+import 'package:aprslocus/domain/radio/link/ports/link_environment.dart';
+import 'package:aprslocus/domain/radio/link/services/input_history_store.dart';
 import 'package:aprslocus/domain/radio/link_orchestrator.dart';
 import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +49,7 @@ class _LockHarness {
     required this.timers,
     required this.store,
     required this.secure,
+    required this.historyStore,
   });
 
   factory _LockHarness({
@@ -58,6 +61,17 @@ class _LockHarness {
     final aprs = _LockAprs()..server = 'test.example';
     final store = FakeKeyValueStore(prefs);
     final secure = FakeSecureKeyValueStore();
+    late final InputHistoryStore historyStore;
+    historyStore = InputHistoryStore(
+      env: LinkEnvironment(
+        l10n: () => throw UnimplementedError(),
+        log: (level, source, message) {},
+        persist: () {},
+        notify: () {},
+        notifyRx: () {},
+        reloadUi: () {},
+      ),
+    );
     final links = LinkOrchestrator(
       credentials: inMemoryCredentialStore(
         secure: secure,
@@ -66,6 +80,7 @@ class _LockHarness {
       aprs: aprs,
       clock: clock,
       timers: timers,
+      inputHistoryStore: historyStore,
       getMyCall: () => 'BG7LZQ',
       getMyFullCall: () => 'BG7LZQ-9',
       getAprsStatusText: () => '',
@@ -79,6 +94,7 @@ class _LockHarness {
       timers: timers,
       store: store,
       secure: secure,
+      historyStore: historyStore,
     );
   }
 
@@ -88,6 +104,7 @@ class _LockHarness {
   final FakeTimerFactory timers;
   final FakeKeyValueStore store;
   final FakeSecureKeyValueStore secure;
+  final InputHistoryStore historyStore;
 
   void dispose() => links.dispose();
 }
@@ -190,7 +207,8 @@ void main() {
     test('save/reset 覆盖 15 键，含历史上限与默认值复位', () async {
       final h = _LockHarness();
       try {
-        expect(h.links.prefKeys, containsAll(<String>[
+        final allKeys = <String>{...h.links.prefKeys, ...h.historyStore.prefKeys};
+        expect(allKeys, containsAll(<String>[
           'packetSearchHistory',
           'serverHistory',
           'server',
@@ -207,7 +225,9 @@ void main() {
           'posTxExtra',
           'advChannels',
         ]));
-        expect(h.links.prefKeys.length, 15);
+        expect(allKeys.length, 15);
+        expect(h.links.prefKeys.contains('packetSearchHistory'), isFalse);
+        expect(h.historyStore.prefKeys, {'packetSearchHistory', 'serverHistory'});
 
         for (var i = 0; i < 10; i++) {
           h.links.rememberInput(InputHistory.packetSearch, 'q$i');

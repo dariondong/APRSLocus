@@ -325,6 +325,11 @@ jobs:
       - name: Test link adapters
         run: flutter test test/link_adapters_test.dart
 
+      # P3 WP3-a：输入历史从 orchestrator 拆成单一 owner 服务。
+      # 历史键的两个 writer 若回归 orchestrator 会破坏单 writer 与落盘正确性。
+      - name: Test input history store
+        run: flutter test test/input_history_store_test.dart
+
       - name: Test persistence coordinator
         run: flutter test test/persistence_coordinator_test.dart
 

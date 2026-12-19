@@ -40,6 +40,8 @@ import '../../model/parsed_position.dart';
 import '../../model/ssid_remote.dart';
 import '../../model/station.dart';
 import '../../utils/geo.dart';
+import 'link/services/input_history_store.dart';
+import 'link/ports/link_environment.dart';
 import '../device/device_sources.dart';
 import '../device/k10_work_mode.dart';
 import '../notifications/coalesced_notifier.dart';
@@ -158,6 +160,7 @@ class LinkOrchestrator
     VoidCallback? onClearK10Acks,
     VoidCallback? onClearIgateDedupe,
     VoidCallback? onClearHeard,
+    InputHistoryStore? inputHistoryStore,
   })  : _clock = clock ?? const SystemClock(),
         _timers = timers ?? const SystemTimerFactory(),
         aprs = aprs ?? createAprs(),
@@ -227,6 +230,17 @@ class LinkOrchestrator
         _onClearK10Acks = onClearK10Acks,
         _onClearIgateDedupe = onClearIgateDedupe,
         _onClearHeard = onClearHeard {
+    _inputHistoryStore = inputHistoryStore ??
+        InputHistoryStore(
+          env: LinkEnvironment(
+            l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+            log: _log,
+            persist: () => _onPersist?.call(),
+            notify: _notify,
+            notifyRx: _notifyRx,
+            reloadUi: reloadUi,
+          ),
+        );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -387,10 +401,12 @@ class LinkOrchestrator
   bool _disposed = false;
   bool _resetting = false;
 
+  late final InputHistoryStore _inputHistoryStore;
+
   @override
-  final List<String> packetSearchHistory = [];
+  List<String> get packetSearchHistory => _inputHistoryStore.packetSearchHistory;
   @override
-  final List<String> serverHistory = [];
+  List<String> get serverHistory => _inputHistoryStore.serverHistory;
 
   @override
   bool connected = false;
@@ -1591,36 +1607,19 @@ class LinkOrchestrator
   }
 
   List<String> historyOf(InputHistory which) =>
-      which == InputHistory.server ? serverHistory : packetSearchHistory;
+      _inputHistoryStore.historyOf(which);
 
   @override
-  void rememberInput(InputHistory which, String value) {
-    final v = value.trim();
-    if (v.isEmpty) return;
-    final list = historyOf(which);
-    if (list.isNotEmpty && list.first == v) return;
-    list.remove(v);
-    list.insert(0, v);
-    if (list.length > historyLimit) list.removeRange(historyLimit, list.length);
-    persist();
-    _notify();
-  }
+  void rememberInput(InputHistory which, String value) =>
+      _inputHistoryStore.rememberInput(which, value);
 
   @override
-  void forgetInput(InputHistory which, String value) {
-    if (!historyOf(which).remove(value)) return;
-    persist();
-    _notify();
-  }
+  void forgetInput(InputHistory which, String value) =>
+      _inputHistoryStore.forgetInput(which, value);
 
   @override
-  void clearInputHistory(InputHistory which) {
-    final list = historyOf(which);
-    if (list.isEmpty) return;
-    list.clear();
-    persist();
-    _notify();
-  }
+  void clearInputHistory(InputHistory which) =>
+      _inputHistoryStore.clearInputHistory(which);
 
   @override
   void applyAprsServerConfig({
@@ -2776,8 +2775,6 @@ class LinkOrchestrator
 
   @override
   Set<String> get prefKeys => const {
-        'packetSearchHistory',
-        'serverHistory',
         'server',
         'port',
         'aprsAccount',
@@ -2795,22 +2792,7 @@ class LinkOrchestrator
 
   @override
   Future<void> load(PrefReader p) async {
-    try {
-      final ps = p.getStringList('packetSearchHistory');
-      if (ps != null) {
-        packetSearchHistory
-          ..clear()
-          ..addAll(ps);
-      }
-    } catch (_) {}
-    try {
-      final sh = p.getStringList('serverHistory');
-      if (sh != null) {
-        serverHistory
-          ..clear()
-          ..addAll(sh);
-      }
-    } catch (_) {}
+    await _inputHistoryStore.load(p);
     aprs.server = p.getString('server') ?? aprs.server;
     aprs.port = p.getInt('port') ?? aprs.port;
     aprs.passcode =
@@ -2875,8 +2857,7 @@ class LinkOrchestrator
 
   @override
   Future<void> save(PrefWriter w) async {
-    await w.setStringList('packetSearchHistory', packetSearchHistory);
-    await w.setStringList('serverHistory', serverHistory);
+    await _inputHistoryStore.save(w);
     await w.setString('server', aprs.server);
     await w.setInt('port', aprs.port);
     await w.setString('aprsAccount', aprs.account);
@@ -2917,8 +2898,7 @@ class LinkOrchestrator
     _resetting = true;
     try {
       _cancelTimers();
-      packetSearchHistory.clear();
-      serverHistory.clear();
+      await _inputHistoryStore.resetToDefaults();
       aprs.disconnect();
       acnLink.disconnect();
       acnServer = '';
