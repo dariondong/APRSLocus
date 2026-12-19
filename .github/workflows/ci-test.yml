@@ -314,6 +314,11 @@ jobs:
       - name: Test persistence single writer
         run: flutter test test/persistence_single_writer_test.dart
 
+      # P3 拆分前的行为锁定：连接状态序列、来源回退、15 键往返、错误码、设备绑定。
+      # 拆分后只许改装配/构造，断言不得改弱；防止绞杀式重构中行为悄悄漂移。
+      - name: Test link behavior lock
+        run: flutter test test/link_behavior_lock_test.dart
+
       - name: Test persistence coordinator
         run: flutter test test/persistence_coordinator_test.dart
 

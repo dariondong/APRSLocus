@@ -1,0 +1,312 @@
+import 'package:aprslocus/app/app_container.dart';
+import 'package:aprslocus/data/radio/aprs/aprs_link.dart';
+import 'package:aprslocus/data/sources/preferences_dao.dart';
+import 'package:aprslocus/data/sources/pref_write_cache.dart';
+import 'package:aprslocus/domain/radio/input_history.dart';
+import 'package:aprslocus/domain/radio/link_orchestrator.dart';
+import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fakes/fake_key_value_store.dart';
+import 'support/fakes/fake_secure_key_value_store.dart';
+import 'support/fakes/fake_timers.dart';
+
+class _LockAprs extends AprsConnector {
+  bool accept = true;
+  final sent = <String>[];
+  int connectCalls = 0;
+  int disconnectCalls = 0;
+
+  @override
+  Future<bool> connect() async {
+    connectCalls++;
+    connected = accept;
+    return accept;
+  }
+
+  @override
+  bool send(String raw) {
+    if (!accept) return false;
+    sent.add(raw);
+    return true;
+  }
+
+  @override
+  void disconnect() {
+    disconnectCalls++;
+    connected = false;
+  }
+}
+
+class _LockHarness {
+  _LockHarness._({
+    required this.aprs,
+    required this.links,
+    required this.clock,
+    required this.timers,
+    required this.store,
+    required this.secure,
+  });
+
+  factory _LockHarness({
+    Map<String, Object?>? prefs,
+    void Function(bool armed)? onSetBeaconArmed,
+  }) {
+    final clock = FakeClock();
+    final timers = FakeTimerFactory(clock);
+    final aprs = _LockAprs()..server = 'test.example';
+    final store = FakeKeyValueStore(prefs);
+    final secure = FakeSecureKeyValueStore();
+    final links = LinkOrchestrator(
+      credentials: inMemoryCredentialStore(
+        secure: secure,
+        prefs: PreferencesDao(store),
+      ),
+      aprs: aprs,
+      clock: clock,
+      timers: timers,
+      getMyCall: () => 'BG7LZQ',
+      getMyFullCall: () => 'BG7LZQ-9',
+      getAprsStatusText: () => '',
+      onSetBeaconArmed: onSetBeaconArmed,
+      onLog: (level, source, message) {},
+    );
+    return _LockHarness._(
+      aprs: aprs,
+      links: links,
+      clock: clock,
+      timers: timers,
+      store: store,
+      secure: secure,
+    );
+  }
+
+  final _LockAprs aprs;
+  final LinkOrchestrator links;
+  final FakeClock clock;
+  final FakeTimerFactory timers;
+  final FakeKeyValueStore store;
+  final FakeSecureKeyValueStore secure;
+
+  void dispose() => links.dispose();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('连接状态序列', () {
+    test('空闲→连接→手动断开的 ConnPhase 与 userDisconnected 转换', () async {
+      final h = _LockHarness();
+      try {
+        expect(h.links.connPhase.name, 'idle');
+        expect(h.links.connected, isFalse);
+        expect(h.links.userDisconnected, isFalse);
+
+        await h.links.toggleConnect();
+        expect(h.aprs.connectCalls, 1);
+        expect(h.links.isUp(AppContainer.srcAprsIs), isTrue);
+        expect(h.links.connected, isTrue);
+        expect(h.links.connPhase.name, 'online');
+        expect(h.links.userDisconnected, isFalse);
+
+        await h.links.toggleConnect();
+        expect(h.aprs.disconnectCalls, greaterThanOrEqualTo(1));
+        expect(h.links.isUp(AppContainer.srcAprsIs), isFalse);
+        expect(h.links.connected, isFalse);
+        expect(h.links.userDisconnected, isTrue);
+        expect(h.links.connPhase.name, 'manual');
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('未填服务器时点击连接只递增 connectNoServerSeq 不发起连接', () async {
+      final h = _LockHarness();
+      try {
+        h.aprs.server = '';
+        h.aprs.wsUrl = null;
+        final seq = h.links.connectNoServerSeq;
+        await h.links.toggleConnect();
+        expect(h.links.connectNoServerSeq, seq + 1);
+        expect(h.aprs.connectCalls, 0);
+        expect(h.links.connPhase.name, 'idle');
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('plannedLinkChange 显式置 userDisconnected 且复位 beaconArmed', () {
+      var armed = true;
+      final h = _LockHarness(onSetBeaconArmed: (v) => armed = v);
+      try {
+        h.links.plannedLinkChange(disconnecting: true);
+        expect(h.links.userDisconnected, isTrue);
+        expect(armed, isFalse);
+        h.links.plannedLinkChange(disconnecting: false);
+        expect(h.links.userDisconnected, isFalse);
+      } finally {
+        h.dispose();
+      }
+    });
+  });
+
+  group('来源切换与回退', () {
+    test('至少保留一个源；移除当前源时两条来源各自回退', () async {
+      final h = _LockHarness();
+      try {
+        await h.links.toggleSource(AppContainer.srcTnc, true);
+        expect(h.links.enabledSources, contains(AppContainer.srcTnc));
+        h.links.setTxSource(AppContainer.srcTnc);
+        h.links.setTxMsgSource(AppContainer.srcTnc);
+        expect(h.links.dataSource, AppContainer.srcTnc);
+        expect(h.links.dataSourceMsg, AppContainer.srcTnc);
+
+        await h.links.toggleSource(AppContainer.srcTnc, false);
+        expect(h.links.dataSource, AppContainer.srcAprsIs);
+        expect(h.links.dataSourceMsg, AppContainer.srcAprsIs);
+
+        await h.links.toggleSource(AppContainer.srcAprsIs, false);
+        expect(h.links.enabledSources, contains(AppContainer.srcAprsIs));
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('srcK10 不进 enabledSources；非法 src 归一化为 aprsis', () {
+      final h = _LockHarness();
+      try {
+        expect(h.links.normalizeSrc('garbage'), AppContainer.srcAprsIs);
+        expect(h.links.normalizeSrc(AppContainer.srcK10), AppContainer.srcK10);
+        expect(h.links.enabledSources.contains(AppContainer.srcK10), isFalse);
+      } finally {
+        h.dispose();
+      }
+    });
+  });
+
+  group('偏好键往返', () {
+    test('save/reset 覆盖 15 键，含历史上限与默认值复位', () async {
+      final h = _LockHarness();
+      try {
+        expect(h.links.prefKeys, containsAll(<String>[
+          'packetSearchHistory',
+          'serverHistory',
+          'server',
+          'port',
+          'aprsAccount',
+          'acnOn',
+          'acnServer',
+          'acnPort',
+          'acnHttpPort',
+          'acnAccount',
+          'dataSource',
+          'dataSourceMsg',
+          'enabledSources',
+          'posTxExtra',
+          'advChannels',
+        ]));
+        expect(h.links.prefKeys.length, 15);
+
+        for (var i = 0; i < 10; i++) {
+          h.links.rememberInput(InputHistory.packetSearch, 'q$i');
+        }
+        expect(h.links.packetSearchHistory.length, 8);
+        expect(h.links.packetSearchHistory.first, 'q9');
+
+        h.links.advChannels = true;
+        final writer = PrefWriteCache(h.store);
+        await h.links.save(writer);
+        expect(h.store.getStringList('packetSearchHistory')?.length, 8);
+        expect(h.store.getBool('advChannels'), isTrue);
+
+        await h.links.resetToDefaults();
+        expect(h.links.packetSearchHistory, isEmpty);
+        expect(h.links.serverHistory, isEmpty);
+        expect(h.links.dataSource, AppContainer.srcAprsIs);
+        expect(h.links.dataSourceMsg, AppContainer.srcAprsIs);
+        expect(h.links.advChannels, isFalse);
+        expect(h.links.enabledSources, {AppContainer.srcAprsIs});
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('load：旧 acnOn 键并入 enabledSources，非法 dataSource 回退', () async {
+      final h = _LockHarness(prefs: {
+        'acnOn': true,
+        'dataSource': 'bogus',
+        'enabledSources': ['tnc', 'k10'],
+        'posTxExtra': ['k10', 'tnc', 'bogus'],
+        'acnHttpPort': 99999,
+      });
+      try {
+        await h.links.load(_prefsDao(h.store));
+        expect(h.links.dataSource, AppContainer.srcTnc,
+            reason: '非法 dataSource 回退到首个可发射的已启用源');
+        expect(h.links.dataSourceMsg, AppContainer.srcTnc);
+        expect(h.links.enabledSources, contains(AppContainer.srcAcn));
+        expect(h.links.enabledSources, contains(AppContainer.srcTnc));
+        expect(h.links.enabledSources.contains(AppContainer.srcK10), isFalse);
+        expect(h.links.posTxExtra.contains(AppContainer.srcK10), isFalse);
+        expect(h.links.acnHttpPort, 8899);
+      } finally {
+        h.dispose();
+      }
+    });
+  });
+
+  group('错误码与格式校验', () {
+    test('sendVia 只读分支与 validateTnc2 逐字保持', () {
+      final h = _LockHarness();
+      try {
+        expect(h.links.sendVia(AppContainer.srcBox, 'x'), 'read-only');
+        expect(h.links.validateTnc2(''), 'bad-format');
+        expect(h.links.validateTnc2('A>B'), 'bad-format');
+        expect(h.links.validateTnc2('A> :hi'), 'bad-format');
+        expect(h.links.validateTnc2('A>B:'), isNull);
+        expect(h.links.validateTnc2('A>APRS:>hi'), isNull);
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('未连接时 sendVia 网络源返回 not-connected', () {
+      final h = _LockHarness();
+      try {
+        expect(h.links.sendVia(AppContainer.srcAcn, 'A>B:C'), 'not-connected');
+      } finally {
+        h.dispose();
+      }
+    });
+  });
+
+  group('设备绑定与冲突', () {
+    test('deviceBoundBy / tncPkwdwplConflict / takeOverDeviceBinding 保持', () {
+      final h = _LockHarness();
+      try {
+        final device = TncDevice(id: 'dev-1', name: 'Test-dev-1');
+        h.links.tnc.bind(device);
+        expect(h.links.deviceBoundBy('dev-1'), AppContainer.srcTnc);
+        expect(h.links.tncPkwdwplConflict, isFalse);
+
+        h.links.pkwdwpl.bind(device);
+        expect(h.links.tncPkwdwplConflict, isTrue);
+        expect(h.links.blockedByConflict(AppContainer.srcPkwdwpl), isTrue);
+
+        expect(
+          h.links.takeOverDeviceBinding(AppContainer.srcPkwdwpl, device),
+          isTrue,
+        );
+        expect(h.links.tnc.device, isNull,
+            reason: '接管会解绑占用方（tnc），不主动绑定新设备');
+        expect(h.links.pkwdwpl.device?.id, 'dev-1');
+      } finally {
+        h.dispose();
+      }
+    });
+  });
+}
+
+PreferencesDao _prefsDao(FakeKeyValueStore store) => PreferencesDao(store);
