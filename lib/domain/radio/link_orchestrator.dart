@@ -42,7 +42,17 @@ import '../../model/station.dart';
 import '../../utils/geo.dart';
 import 'link/services/input_history_store.dart';
 import 'link/services/link_source_router.dart';
+import 'link/services/packet_tx_service.dart';
 import 'link/ports/k10_route_port.dart';
+import 'link/ports/k10_send_port.dart';
+import 'link/ports/packet_tx_status_port.dart';
+import 'link/ports/achievement_port.dart';
+import 'link/ports/identity_port.dart';
+import 'link/ports/link_capability_read.dart';
+import 'link/ports/frame_sender.dart';
+import 'link/ports/line_sender.dart';
+import 'link/ports/packet_journal_port.dart';
+import 'link/ports/station_upsert_port.dart';
 import 'link/ports/path_config_port.dart';
 import 'link/ports/source_reconcile_port.dart';
 import 'link/ports/link_environment.dart';
@@ -104,6 +114,7 @@ class LinkOrchestrator
         SourceReconcilePort {
   LinkOrchestrator({
     LinkSourceRouter? sourceRouter,
+    PacketTxService? packetTxService,
     required CredentialStore credentials,
     Clock? clock,
     TimerFactory? timers,
@@ -275,6 +286,28 @@ class LinkOrchestrator
             notifyRx: _notifyRx,
             reloadUi: reloadUi,
           ),
+        );
+    _packetTx = packetTxService ??
+        PacketTxService(
+          capabilities: _CapabilityTable(this),
+          router: _sourceRouter,
+          env: LinkEnvironment(
+            l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+            log: _log,
+            persist: () => _onPersist?.call(),
+            notify: _notify,
+            notifyRx: _notifyRx,
+            reloadUi: reloadUi,
+          ),
+          rfRelay: _RfRelayPort(this),
+          identity: _IdentityPortImpl(this),
+          journal: _JournalPort(this),
+          achievement: _AchievementPortImpl(this),
+          stations: _StationUpsertPortImpl(this),
+          messaging: _MessagingPort(this),
+          clock: _clock,
+          k10: _K10SendPortImpl(this),
+          status: _PacketTxStatusPortImpl(this),
         );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
@@ -457,6 +490,10 @@ class LinkOrchestrator
 
   LinkSourceRouter get sourceRouter => _sourceRouter;
 
+  late final PacketTxService _packetTx;
+
+  PacketTxService get packetTx => _packetTx;
+
   @override
   String get dataSource => _sourceRouter.dataSource;
   set dataSource(String value) => _sourceRouter.dataSource = value;
@@ -516,7 +553,8 @@ class LinkOrchestrator
   TimerHandle? _acnRetryTimer;
   bool _timersActive = false;
 
-  DateTime lastTx = DateTime.now();
+  DateTime get lastTx => _packetTx.lastTx;
+  set lastTx(DateTime value) => _packetTx.lastTx = value;
 
   String lastFilter = '';
 
@@ -961,11 +999,7 @@ class LinkOrchestrator
     return s;
   }
 
-  Future<String?> debugInstallMarkText() async {
-    final text = await installMarkPreview();
-    if (text == null) return null;
-    return commitInstallMark(text) ? text : null;
-  }
+  Future<String?> debugInstallMarkText() => _packetTx.debugInstallMarkText();
 
   bool get aprsIsOn => enabledSources.contains(srcAprsIs);
   @override
@@ -1031,7 +1065,9 @@ class LinkOrchestrator
   String get satPath => _satPath;
 
   @override
-  String rfPath(String src) => rfPathOf(src);
+  String rfPath(String src) => src == srcK10
+      ? k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.path) ?? ''
+      : (src == srcAudio ? audio.config.path : tnc.config.path);
 
   @override
   String toCallOf(String src) =>
@@ -1662,168 +1698,109 @@ class LinkOrchestrator
 
 
   @override
-  int get tncMaxMsgLen => _tncMaxMsgLen;
+  int get tncMaxMsgLen => PacketTxService.tncMaxMsgLen;
 
   @override
-  int get k10MessageByteLimit {
-    final snapshot = k10.aprsSettings.lastSnapshot;
-    if (snapshot == null) return _tncMaxMsgLen;
-    try {
-      final overhead =
-          K10AprsTx.raw(snapshot.config, ':N0CALL   :{00000').bytes.length;
-      return math.min(_tncMaxMsgLen, K10AprsTx.maxFrameLength - overhead);
-    } on K10AprsInputError {
-      return _tncMaxMsgLen;
-    } on FormatException {
-      return _tncMaxMsgLen;
-    }
-  }
+  int get k10MessageByteLimit => _packetTx.k10MessageByteLimit;
 
   @override
-  int get rfMaxFrame => usingK10
-      ? K10AprsTx.maxFrameLength
-      : (usingTnc ? tnc.config.maxFrame : audio.config.maxFrame);
+  int get rfMaxFrame => _packetTx.rfMaxFrame;
 
-  @override
   String? sendRawMsg(String raw, {void Function(bool)? onK10Result}) =>
-      sendVia(dataSourceMsg, lineForLink(dataSourceMsg, raw),
-          onK10Result: onK10Result);
+      _packetTx.sendRawMsg(raw, onK10Result: onK10Result);
 
-  void sendRaw(String raw) {
-    for (final src in posTxTargets) {
-      if (sendVia(src, lineForLink(src, raw)) == null && src != srcK10) {
-        bumpPacketsTx();
-      }
-    }
-  }
+  void sendRaw(String raw) => _packetTx.sendRaw(raw);
 
-  String? sendVia(String src, String raw, {void Function(bool)? onK10Result}) {
-    if (!canTransmit(src)) {
-      _log(LogLevel.warn, _sourceName(src), '该链路为只读，已拒绝发送：${_trunc(raw)}');
-      return 'read-only';
+  String? sendVia(String src, String raw, {void Function(bool)? onK10Result}) =>
+      _packetTx.sendVia(src, raw, onK10Result: onK10Result);
+
+  String? _sendViaK10(String src, String raw, {void Function(bool)? onK10Result}) {
+    if (!k10GlobalTxReady) return 'not-connected';
+    final snapshot = k10.aprsSettings.lastSnapshot!;
+    final colon = raw.indexOf(':');
+    if (colon < 0 ||
+        RfRelay.source(raw) != myFullCall.toUpperCase() ||
+        raw.contains('\r') ||
+        raw.contains('\n')) {
+      return 'bad-format';
     }
-    if (src == srcK10) {
-      if (!k10GlobalTxReady) return 'not-connected';
-      final snapshot = k10.aprsSettings.lastSnapshot!;
-      final colon = raw.indexOf(':');
-      if (colon < 0 ||
-          RfRelay.source(raw) != myFullCall.toUpperCase() ||
-          raw.contains('\r') ||
-          raw.contains('\n')) {
-        return 'bad-format';
-      }
-      final info = raw.substring(colon + 1);
-      if (info.isEmpty || info.startsWith('}')) return 'bad-format';
-      if (info.startsWith(':')) {
-        if (info.length < 11 ||
-            info[10] != ':' ||
-            utf8.encode(info.substring(11).split('{').first).length >
-                tncMaxMsgLen) {
-          return 'too-long';
-        }
-      }
-      try {
-        final packet = K10AprsTx.raw(snapshot.config, info);
-        final position = RfRelay.position(packet.preview);
-        final epoch = _rfEpoch;
-        final future = k10.aprsSettings.scheduleTransmit(
-          snapshot,
-          packet.bytes,
-          priority: position
-              ? K10TxPriority.beacon
-              : (info.startsWith(':')
-                  ? K10TxPriority.message
-                  : K10TxPriority.manual),
-          lifetime: Duration(seconds: position ? 15 : 65),
-          key: position ? 'beacon' : packet.preview,
-          allowed: () =>
-              k10GlobalTxReady &&
-              _rfEpoch == epoch &&
-              (position
-                  ? dataSource == srcK10
-                  : (dataSource == srcK10 || dataSourceMsg == srcK10)),
-        );
-        _onRecordRfRelay?.call('tx-queued');
-        unawaited(future.then((_) {
-          if (_disposed) return;
-          onK10Result?.call(true);
-          final l = _getL10n?.call() ?? L10nService.resolve('');
-          _onNoteK10Tx?.call(
-            packet.preview,
-            kind: position
-                ? 'position'
-                : (info.startsWith(':') ? 'message' : 'status'),
-            info: l.k10RfTxAccepted,
-          );
-          _onRecordRfRelay?.call('tx-accepted');
-          if (position) _onBumpBeaconsSent?.call();
-        }).catchError((Object error) {
-          if (_disposed) return;
-          onK10Result?.call(false);
-          _onRecordRfRelay?.call('tx-error');
-          final l = _getL10n?.call() ?? L10nService.resolve('');
-          _log(LogLevel.warn, 'K10', '${l.k10RfTxUnconfirmed}: $error');
-        }));
-        return null;
-      } on K10AprsFailure catch (error) {
-        _log(LogLevel.warn, 'K10', 'TX: ${error.name}');
-        return error == K10AprsFailure.busy ? 'busy' : 'send-failed';
-      } on K10AprsInputError {
-        return 'bad-format';
-      } on FormatException {
+    final info = raw.substring(colon + 1);
+    if (info.isEmpty || info.startsWith('}')) return 'bad-format';
+    if (info.startsWith(':')) {
+      if (info.length < 11 ||
+          info[10] != ':' ||
+          utf8.encode(info.substring(11).split('{').first).length >
+              tncMaxMsgLen) {
         return 'too-long';
       }
     }
-    if (src == srcTnc) {
-      final err = tnc.sendTnc2(raw);
-      if (err != null) {
-        _log(LogLevel.warn, 'TNC', '发送失败（$err）：${_trunc(raw)}');
-      } else {
-        _onNoteRfTx?.call(raw);
-      }
-      return err;
-    }
-    if (src == srcAudio) {
-      final err = audio.sendTnc2(raw);
-      if (err != null) {
-        _log(LogLevel.warn, '音频', '发送失败（$err）：${_trunc(raw)}');
-      } else {
-        _onNoteRfTx?.call(raw);
-      }
-      return err;
-    }
-    if (src == srcAcn) {
-      if (!acnConnected || !acnLink.connected) {
-        _log(LogLevel.warn, 'APRSNETCN', '链路没在线，这条没有发：${_trunc(raw)}');
-        return 'not-connected';
-      }
-      final ok = acnLink.send(raw);
-      if (!ok) {
-        _log(LogLevel.warn, 'APRSNETCN', '发送失败：${_trunc(raw)}');
-        return 'send-failed';
-      }
+    try {
+      final packet = K10AprsTx.raw(snapshot.config, info);
+      final position = RfRelay.position(packet.preview);
+      final epoch = _rfEpoch;
+      final future = k10.aprsSettings.scheduleTransmit(
+        snapshot,
+        packet.bytes,
+        priority: position
+            ? K10TxPriority.beacon
+            : (info.startsWith(':')
+                ? K10TxPriority.message
+                : K10TxPriority.manual),
+        lifetime: Duration(seconds: position ? 15 : 65),
+        key: position ? 'beacon' : packet.preview,
+        allowed: () =>
+            k10GlobalTxReady &&
+            _rfEpoch == epoch &&
+            (position
+                ? dataSource == srcK10
+                : (dataSource == srcK10 || dataSourceMsg == srcK10)),
+      );
+      _onRecordRfRelay?.call('tx-queued');
+      unawaited(future.then((_) {
+        if (_disposed) return;
+        onK10Result?.call(true);
+        final l = _getL10n?.call() ?? L10nService.resolve('');
+        _onNoteK10Tx?.call(
+          packet.preview,
+          kind: position
+              ? 'position'
+              : (info.startsWith(':') ? 'message' : 'status'),
+          info: l.k10RfTxAccepted,
+        );
+        _onRecordRfRelay?.call('tx-accepted');
+        if (position) _onBumpBeaconsSent?.call();
+      }).catchError((Object error) {
+        if (_disposed) return;
+        onK10Result?.call(false);
+        _onRecordRfRelay?.call('tx-error');
+        final l = _getL10n?.call() ?? L10nService.resolve('');
+        _log(LogLevel.warn, 'K10', '${l.k10RfTxUnconfirmed}: $error');
+      }));
       return null;
+    } on K10AprsFailure catch (error) {
+      _log(LogLevel.warn, 'K10', 'TX: ${error.name}');
+      return error == K10AprsFailure.busy ? 'busy' : 'send-failed';
+    } on K10AprsInputError {
+      return 'bad-format';
+    } on FormatException {
+      return 'too-long';
     }
-    if (!_sendAprs(raw)) return 'send-failed';
-    return null;
   }
 
   @override
-  void markTx() {
-    lastTx = DateTime.now();
-  }
+  void markTx() => _packetTx.markTx();
 
   @override
-  void bumpPacketsTx() => _onBumpPacketsTx?.call();
+  void bumpPacketsTx() => _packetTx.bumpPacketsTx();
 
   @override
-  void pushPacket(Packet packet) => _onPushPacket?.call(packet);
+  void pushPacket(Packet packet) => _packetTx.pushPacket(packet);
 
   @override
-  void bumpAchievement(String key) => _onBumpAchievement?.call(key);
+  void bumpAchievement(String key) => _packetTx.bumpAchievement(key);
 
   @override
-  void clearPackets() => _onClearPackets?.call();
+  void clearPackets() => _packetTx.clearPackets();
 
   String? get activeRfSource =>
       usingRf ? (tncOn ? srcTnc : (audioOn ? srcAudio : null)) : null;
@@ -1844,178 +1821,16 @@ class LinkOrchestrator
   }
 
   @override
-  String sendStatus() {
-    var text = aprsStatusText.trim();
-    if (text.isEmpty) {
-      text = _defaultStatusText;
-    }
-    if (text.length > statusMaxLen) {
-      text = text.substring(0, statusMaxLen);
-    }
-    text = text.replaceAll(_lineBreaksRe, ' ').trim();
-    final raw = '$myFullCall>$_destHeader:>$text';
-    if (usingK10) {
-      sendVia(srcK10, raw);
-      return raw;
-    }
-    pushPacket(Packet(
-      raw,
-      myFullCall,
-      'APRS',
-      'status',
-      DateTime.now(),
-      source: dataSource,
-      info: text,
-    ));
-    sendRaw(raw);
-    lastTx = DateTime.now();
-    _log(LogLevel.info, '状态', '已发出状态报文：${_trunc(text)}');
-    setConnStatus(
-      usingTnc
-          ? ConnPhase.statusSentTnc
-          : (usingAudio ? ConnPhase.statusSentAudio : ConnPhase.statusSent),
-      arg: myCall,
-    );
-    _notify();
-    _updateNotification();
-    return raw;
-  }
+  @override
+  String sendStatus() => _packetTx.sendStatus();
 
-  String? validateTnc2(String raw) {
-    final line = raw.trim();
-    if (line.isEmpty) return 'bad-format';
-    final gt = line.indexOf('>');
-    if (gt <= 0) return 'bad-format';
-    final rest = line.substring(gt + 1);
-    final colon = rest.indexOf(':');
-    if (colon < 0) return 'bad-format';
-    if (rest.substring(0, colon).trim().isEmpty) return 'bad-format';
-    return null;
-  }
+  String? validateTnc2(String raw) => _packetTx.validateTnc2(raw);
 
   @override
-  String? sendPacket(String raw) {
-    final line = raw.trim();
-    final bad = validateTnc2(line);
-    if (bad != null) {
-      _log(
-        LogLevel.warn,
-        '发送',
-        '手动注入被拒绝（格式应为 SRC>DEST,PATH:info）：${_trunc(line)}',
-      );
-      return bad;
-    }
-    if (usingRf && line.toUpperCase().contains('TCPIP')) {
-      _log(LogLevel.warn, '发送', '报文含 TCPIP*：射频上会被自动剔除（那是 APRS-IS 的路径）');
-    }
-    if (!connected) {
-      _log(
-        LogLevel.warn,
-        '发送',
-        '未连接（${_sourceName(dataSource)}），未发送：${_trunc(line)}',
-      );
-      return 'not-connected';
-    }
-    if (usingK10) return sendVia(srcK10, line);
-    final src = line.substring(0, line.indexOf('>')).trim();
-    pushPacket(
-      Packet(
-        line,
-        src.isEmpty ? myCall : src,
-        'APRS',
-        'unknown',
-        DateTime.now(),
-        info: line,
-      ),
-    );
-    final err = sendVia(dataSource, line);
-    if (err == null) {
-      bumpPacketsTx();
-      lastTx = DateTime.now();
-      _log(LogLevel.info, '发送', '手动注入已发出：${_trunc(line)}');
-    } else {
-      _log(LogLevel.warn, '发送', '手动注入发送失败（$err）：${_trunc(line)}');
-    }
-    _notify();
-    return err;
-  }
+  String? sendPacket(String raw) => _packetTx.sendPacket(raw);
 
   @override
-  String injectRawPacket(String raw) {
-    if (raw.trim().isEmpty) return '输入为空';
-    try {
-      final hdr = StationCoordinator.unwrapThirdParty(
-        StationCoordinator.splitTnc2Header(raw),
-      );
-      if (hdr.src.isEmpty) {
-        pushPacket(
-          Packet(
-            raw.trim(),
-            '?',
-            'APRS',
-            'unknown',
-            DateTime.now(),
-            source: 'local',
-            info: raw.trim(),
-          ),
-        );
-        _notify();
-        return '格式异常：缺少 > 或 :';
-      }
-      final src = hdr.src;
-      final body = hdr.body;
-      final toCall = hdr.toCall;
-      if (body.startsWith('!') ||
-          body.startsWith('=') ||
-          body.startsWith('/') ||
-          body.startsWith('@') ||
-          body.startsWith("'") ||
-          body.startsWith('`')) {
-        final p = parseAprsPosition(body, dest: toCall);
-        if (p != null) {
-          _onUpsertStation?.call(src, p, raw: raw, toCall: toCall);
-          pushPacket(
-            Packet(
-              raw.trim(),
-              src,
-              'APRS',
-              'position',
-              DateTime.now(),
-              info: '${p.lat.toStringAsFixed(4)}, ${p.lng.toStringAsFixed(4)}'
-                  ' · ${maidenhead(p.lat, p.lng)}',
-            ),
-          );
-          _notify();
-          return '已解析台站 $src：'
-              '${p.lat.toStringAsFixed(5)}, ${p.lng.toStringAsFixed(5)}'
-              ' 网格 ${maidenhead(p.lat, p.lng)}';
-        }
-      }
-      final type = StationCoordinator.packetType(body);
-      var info = body;
-      if (body.startsWith(':')) {
-        final parsed = _onParseIncomingMessage?.call(src, body);
-        if (parsed != null) info = parsed.$1;
-      }
-      if (hdr.relay.isNotEmpty) info = '$info  ·  [转递 ${hdr.relay}]';
-      pushPacket(
-        Packet(
-          raw.trim(),
-          src,
-          'APRS',
-          type,
-          DateTime.now(),
-          source: 'local',
-          info: info,
-        ),
-      );
-      _notify();
-      return '已加入数据包（$src · $type）';
-    } catch (e) {
-      return '解析异常：$e';
-    }
-  }
-
+  String injectRawPacket(String raw) => _packetTx.injectRawPacket(raw);
 
   @override
   Future<void> reconnect() async {
@@ -2633,30 +2448,13 @@ class LinkOrchestrator
     return ok;
   }
 
-  String _defaultStatusFrame() =>
-      '$myFullCall>$apalocToCall,TCPIP*:>$_defaultStatusText';
+  String _defaultStatusFrame() => _packetTx.defaultStatusFrame;
 
-  String? _customStatusFrame() {
-    final custom = aprsStatusText.trim();
-    if (custom.isEmpty) return null;
-    var txt = custom.replaceAll(_lineBreaksRe, ' ').trim();
-    if (txt.length > statusMaxLen) txt = txt.substring(0, statusMaxLen);
-    return '$myFullCall>$_destHeader:>$txt';
-  }
+  String? _customStatusFrame() => _packetTx.customStatusFrame();
 
-  Future<String?> installMarkPreview() async {
-    if (_installMarkSent) return null;
-    final mark = InstallMark.of(await Blacklist.deviceId());
-    if (mark == null) return null;
-    return InstallMark.text('APRSlocus', mark, max: statusMaxLen);
-  }
+  Future<String?> installMarkPreview() => _packetTx.installMarkPreview();
 
-  bool commitInstallMark(String text) {
-    if (_installMarkSent) return false;
-    _onMarkInstallSent?.call();
-    _log(LogLevel.info, '连接', '首次上线：单独发一帧注册帧 $text');
-    return true;
-  }
+  bool commitInstallMark(String text) => _packetTx.commitInstallMark(text);
 
   String normalizeSrc(String src) => _sourceRouter.normalizeSrc(src);
 
@@ -2934,4 +2732,187 @@ class _RfRelayPort implements RfRelayPort {
 
   @override
   void clearIgateDedupe() => owner._onClearIgateDedupe?.call();
+}
+
+class _CapabilityTable implements LinkCapabilityRead {
+  _CapabilityTable(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  LineSender? lineSender(String src) => src == DeviceSources.acn
+      ? _AprsLineSender(owner.acnLink)
+      : (src == DeviceSources.aprsIs ? _AprsLineSender(owner.aprs) : null);
+
+  @override
+  FrameSender? frameSender(String src) => src == DeviceSources.tnc
+      ? _TncFrameSender(owner.tnc)
+      : (src == DeviceSources.audio ? _AudioFrameSender(owner.audio) : null);
+
+  @override
+  bool isConnected(String src) => src == DeviceSources.acn
+      ? owner.isUp(src) && owner.acnLink.connected
+      : owner.isUp(src);
+
+  @override
+  int maxFrame(String src) => src == DeviceSources.tnc
+      ? owner.tnc.config.maxFrame
+      : owner.audio.config.maxFrame;
+}
+
+class _AprsLineSender implements LineSender {
+  _AprsLineSender(this.link);
+
+  final AprsConnector link;
+
+  @override
+  String? sendLine(String raw) => link.send(raw) ? null : 'send-failed';
+}
+
+class _TncFrameSender implements FrameSender {
+  _TncFrameSender(this.link);
+
+  final TncLink link;
+
+  @override
+  int get txFrames => link.txFrames;
+
+  @override
+  int get rxFrames => link.rxFrames;
+
+  @override
+  String? sendFrame(
+    String raw, {
+    bool Function()? allowed,
+    void Function(bool ok)? onResult,
+  }) =>
+      link.sendTnc2(raw);
+}
+
+class _AudioFrameSender implements FrameSender {
+  _AudioFrameSender(this.link);
+
+  final AudioLink link;
+
+  @override
+  int get txFrames => link.txFrames;
+
+  @override
+  int get rxFrames => link.rxFrames;
+
+  @override
+  String? sendFrame(
+    String raw, {
+    bool Function()? allowed,
+    void Function(bool ok)? onResult,
+  }) =>
+      link.sendTnc2(raw);
+}
+
+class _IdentityPortImpl implements IdentityPort {
+  _IdentityPortImpl(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  String get myCall => owner.myCall;
+
+  @override
+  String get myFullCall => owner.myFullCall;
+
+  @override
+  String get aprsStatusText => owner.aprsStatusText;
+
+  @override
+  set aprsStatusText(String value) => owner.setAprsStatusText(value);
+
+  @override
+  bool get installMarkSent => owner._installMarkSent;
+
+  @override
+  void markInstallSent() => owner._onMarkInstallSent?.call();
+
+  @override
+  Future<String> deviceId() => Blacklist.deviceId();
+}
+
+class _JournalPort implements PacketJournalPort {
+  _JournalPort(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  void pushPacket(Packet packet) => owner._onPushPacket?.call(packet);
+
+  @override
+  void bumpPacketsTx() => owner._onBumpPacketsTx?.call();
+
+  @override
+  void clearPackets() => owner._onClearPackets?.call();
+}
+
+class _AchievementPortImpl implements AchievementPort {
+  _AchievementPortImpl(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  void bump(String key) => owner._onBumpAchievement?.call(key);
+}
+
+class _StationUpsertPortImpl implements StationUpsertPort {
+  _StationUpsertPortImpl(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  void upsert(String call, ParsedPos pos, {String? raw, String? toCall}) =>
+      owner._onUpsertStation?.call(call, pos, raw: raw, toCall: toCall);
+}
+
+class _K10SendPortImpl implements K10SendPort {
+  _K10SendPortImpl(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  String? send(String src, String raw, {void Function(bool)? onK10Result}) =>
+      owner._sendViaK10(src, raw, onK10Result: onK10Result);
+
+  @override
+  int get messageByteLimit {
+    final snapshot = owner.k10.aprsSettings.lastSnapshot;
+    if (snapshot == null) return PacketTxService.tncMaxMsgLen;
+    try {
+      final overhead =
+          K10AprsTx.raw(snapshot.config, ':N0CALL   :{00000').bytes.length;
+      return math.min(
+        PacketTxService.tncMaxMsgLen,
+        K10AprsTx.maxFrameLength - overhead,
+      );
+    } on K10AprsInputError {
+      return PacketTxService.tncMaxMsgLen;
+    } on FormatException {
+      return PacketTxService.tncMaxMsgLen;
+    }
+  }
+
+  @override
+  int get maxFrame => K10AprsTx.maxFrameLength;
+}
+
+class _PacketTxStatusPortImpl implements PacketTxStatusPort {
+  _PacketTxStatusPortImpl(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  bool get connected => owner.connected;
+
+  @override
+  void setConnPhase(ConnPhase phase, {String arg = '', int seconds = 0}) =>
+      owner.setConnStatus(phase, arg: arg, seconds: seconds);
+
+  @override
+  void updateNotification() => owner._updateNotification();
 }

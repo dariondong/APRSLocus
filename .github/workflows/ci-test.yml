@@ -339,6 +339,11 @@ jobs:
       - name: Test link source router
         run: flutter test test/link_source_router_test.dart
 
+      # P3 WP3-c：发送链路拆成单一 owner 服务。
+      # 错误码/帧格式/计数副作用错了编译与 analyze 都不报，只表现为发错链路或漏计数。
+      - name: Test packet tx service
+        run: flutter test test/packet_tx_service_test.dart
+
       - name: Test persistence coordinator
         run: flutter test test/persistence_coordinator_test.dart
 

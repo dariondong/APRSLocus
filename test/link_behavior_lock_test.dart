@@ -3,6 +3,7 @@ import 'package:aprslocus/data/radio/aprs/aprs_link.dart';
 import 'package:aprslocus/data/sources/preferences_dao.dart';
 import 'package:aprslocus/data/sources/pref_write_cache.dart';
 import 'package:aprslocus/domain/device/k10_work_mode.dart';
+import 'package:aprslocus/model/packet.dart';
 import 'package:aprslocus/domain/radio/input_history.dart';
 import 'package:aprslocus/domain/radio/link/ports/link_environment.dart';
 import 'package:aprslocus/domain/radio/link/services/input_history_store.dart';
@@ -60,6 +61,10 @@ class _LockHarness {
     void Function()? onClearK10Acks,
     void Function()? onClearPendingTx,
     void Function()? onStopAllMsgResend,
+    void Function(Packet packet)? onPushPacket,
+    void Function()? onBumpPacketsTx,
+    void Function()? onClearPackets,
+    void Function(String key)? onBumpAchievement,
   }) {
     final clock = FakeClock();
     final timers = FakeTimerFactory(clock);
@@ -94,6 +99,10 @@ class _LockHarness {
       onClearK10Acks: onClearK10Acks,
       onClearPendingTx: onClearPendingTx,
       onStopAllMsgResend: onStopAllMsgResend,
+      onPushPacket: onPushPacket,
+      onBumpPacketsTx: onBumpPacketsTx,
+      onClearPackets: onClearPackets,
+      onBumpAchievement: onBumpAchievement,
       onLog: (level, source, message) {},
     );
     return _LockHarness._(
@@ -359,6 +368,73 @@ void main() {
       final h = _LockHarness();
       try {
         expect(h.links.sendVia(AppContainer.srcAcn, 'A>B:C'), 'not-connected');
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('sendPacket 未连接返回 not-connected 且不入包', () {
+      final packets = <Packet>[];
+      final h = _LockHarness(onPushPacket: packets.add);
+      try {
+        expect(h.links.sendPacket('A>B:C'), 'not-connected');
+        expect(packets, isEmpty);
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('injectRawPacket 的输入为空与缺少 header 文案', () {
+      final h = _LockHarness();
+      try {
+        expect(h.links.injectRawPacket(''), '输入为空');
+        expect(h.links.injectRawPacket('no-header'), contains('格式异常'));
+      } finally {
+        h.dispose();
+      }
+    });
+  });
+
+  group('数据包与计数副作用', () {
+    test('pushPacket/bumpPacketsTx/bumpAchievement/clearPackets 各自触发端口', () {
+      final packets = <Packet>[];
+      var bumpTx = 0;
+      var clear = 0;
+      final achievements = <String>[];
+      final h = _LockHarness(
+        onPushPacket: packets.add,
+        onBumpPacketsTx: () => bumpTx++,
+        onClearPackets: () => clear++,
+        onBumpAchievement: achievements.add,
+      );
+      try {
+        final packet = Packet(
+          'A>B:C',
+          'A',
+          'APRS',
+          'status',
+          DateTime(2026, 12, 19),
+        );
+        h.links.pushPacket(packet);
+        expect(packets, [packet]);
+        h.links.bumpPacketsTx();
+        expect(bumpTx, 1);
+        h.links.bumpAchievement('first-login');
+        expect(achievements, ['first-login']);
+        h.links.clearPackets();
+        expect(clear, 1);
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('markTx 更新 lastTx', () {
+      final h = _LockHarness();
+      try {
+        final before = h.links.lastTx;
+        h.clock.advance(const Duration(seconds: 1));
+        h.links.markTx();
+        expect(h.links.lastTx.isAfter(before), isTrue);
       } finally {
         h.dispose();
       }

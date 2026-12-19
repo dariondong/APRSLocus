@@ -10,4 +10,6 @@ abstract interface class IdentityPort {
   bool get installMarkSent;
 
   void markInstallSent();
+
+  Future<String> deviceId();
 }
