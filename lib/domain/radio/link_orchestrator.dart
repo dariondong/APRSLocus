@@ -974,11 +974,7 @@ class LinkOrchestrator
     return s;
   }
 
-  Future<String?> debugInstallMarkText() async {
-    final text = await installMarkPreview();
-    if (text == null) return null;
-    return commitInstallMark(text) ? text : null;
-  }
+  Future<String?> debugInstallMarkText() => _packetTx.debugInstallMarkText();
 
   bool get aprsIsOn => enabledSources.contains(srcAprsIs);
   @override
