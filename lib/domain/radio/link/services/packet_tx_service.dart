@@ -109,7 +109,8 @@ class PacketTxService implements TxActivityPort {
       return k10.send(src, raw, onK10Result: onK10Result);
     }
     if (src == DeviceSources.tnc || src == DeviceSources.audio) {
-      final err = capabilities.frameSender(src)?.sendFrame(raw) ?? 'send-failed';
+      final sender = capabilities.frameSender(src);
+      final err = sender == null ? 'send-failed' : sender.sendFrame(raw);
       if (err != null) {
         env.log(
           LogLevel.warn,
@@ -130,16 +131,16 @@ class PacketTxService implements TxActivityPort {
         );
         return 'not-connected';
       }
-      final err = capabilities.lineSender(src)?.sendLine(raw) ?? 'send-failed';
+      final sender = capabilities.lineSender(src);
+      final err = sender == null ? 'send-failed' : sender.sendLine(raw);
       if (err != null) {
         env.log(LogLevel.warn, 'APRSNETCN', '发送失败：${_trunc(raw)}');
         return 'send-failed';
       }
       return null;
     }
-    final err =
-        capabilities.lineSender(DeviceSources.aprsIs)?.sendLine(raw) ??
-            'send-failed';
+    final sender = capabilities.lineSender(DeviceSources.aprsIs);
+    final err = sender == null ? 'send-failed' : sender.sendLine(raw);
     if (err != null) {
       env.log(LogLevel.warn, '连接', 'APRS-IS 没有发出：${_trunc(raw)}');
       return 'send-failed';
