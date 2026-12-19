@@ -309,11 +309,15 @@ void main() {
 
         h.links.advChannels = true;
         final writer = PrefWriteCache(h.store);
+        await h.historyStore.save(writer);
         await h.links.save(writer);
+        await h.links.sourceRouter.save(writer);
         expect(h.store.getStringList('packetSearchHistory')?.length, 8);
         expect(h.store.getBool('advChannels'), isTrue);
 
+        await h.historyStore.resetToDefaults();
         await h.links.resetToDefaults();
+        await h.links.sourceRouter.resetToDefaults();
         expect(h.links.packetSearchHistory, isEmpty);
         expect(h.links.serverHistory, isEmpty);
         expect(h.links.dataSource, AppContainer.srcAprsIs);
@@ -334,7 +338,10 @@ void main() {
         'acnHttpPort': 99999,
       });
       try {
-        await h.links.load(_prefsDao(h.store));
+        final reader = _prefsDao(h.store);
+        await h.historyStore.load(reader);
+        await h.links.load(reader);
+        await h.links.sourceRouter.load(reader);
         expect(h.links.dataSource, AppContainer.srcTnc,
             reason: '非法 dataSource 回退到首个可发射的已启用源');
         expect(h.links.dataSourceMsg, AppContainer.srcTnc);

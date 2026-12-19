@@ -2453,7 +2453,6 @@ class LinkOrchestrator
 
   @override
   Future<void> load(PrefReader p) async {
-    await _inputHistoryStore.load(p);
     aprs.server = p.getString('server') ?? aprs.server;
     aprs.port = p.getInt('port') ?? aprs.port;
     aprs.passcode =
@@ -2471,7 +2470,6 @@ class LinkOrchestrator
         (aprs.server.trim() == kAcnServerHost ? aprs.account : '');
     acnPassword = await _credentials.read(CredentialKeys.acnPassword) ??
         (aprs.server.trim() == kAcnServerHost ? aprs.password : '');
-    await _sourceRouter.load(p);
     await tnc.load();
     await audio.load();
     await pkwdwpl.load();
@@ -2482,7 +2480,6 @@ class LinkOrchestrator
 
   @override
   Future<void> save(PrefWriter w) async {
-    await _inputHistoryStore.save(w);
     await w.setString('server', aprs.server);
     await w.setInt('port', aprs.port);
     await w.setString('aprsAccount', aprs.account);
@@ -2494,7 +2491,6 @@ class LinkOrchestrator
     await w.setInt('acnHttpPort', acnHttpPort);
     await w.setString('acnAccount', acnAccount);
     await _credentials.write(CredentialKeys.acnPassword, acnPassword);
-    await _sourceRouter.save(w);
     await w.setBool('acnOn', acnOn);
   }
 
@@ -2503,7 +2499,6 @@ class LinkOrchestrator
     _resetting = true;
     try {
       _cancelTimers();
-      await _inputHistoryStore.resetToDefaults();
       aprs.disconnect();
       acnLink.disconnect();
       acnServer = '';
@@ -2520,7 +2515,6 @@ class LinkOrchestrator
       _acnConfWarned = false;
       _acnRetryAt = null;
       lastFilter = '';
-      await _sourceRouter.resetToDefaults();
       _linkUp.clear();
       connected = false;
       connecting = false;

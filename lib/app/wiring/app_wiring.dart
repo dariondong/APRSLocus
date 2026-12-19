@@ -734,7 +734,7 @@ class AppWiring {
         l10n: () => l10n,
         log: signals.log,
         persist: _sectionPersist(() => inputHistoryStore),
-        notify: signals.notify,
+        notify: signals.notifyCoalesced,
         notifyRx: signals.notifyRx,
         reloadUi: uiSettingsRepository.reloadUi,
       ),
