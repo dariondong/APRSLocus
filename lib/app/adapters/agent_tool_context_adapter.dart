@@ -16,7 +16,6 @@ import '../../domain/messaging/messaging_coordinator.dart';
 import '../../domain/messaging/strategy_coordinator.dart';
 import '../../domain/navigation/ui_intent_controller.dart';
 import '../../domain/radio/aprs/aprs_base.dart';
-import '../services/link_orchestrator.dart';
 import '../../domain/station/station_coordinator.dart';
 import '../../domain/system/log_store.dart';
 import '../../model/agent.dart';
@@ -29,6 +28,28 @@ import '../../model/strategy_map.dart';
 import '../../model/track_point.dart';
 import '../../ui/theme/app_theme_repository_impl.dart';
 import 'app_callbacks.dart';
+
+abstract interface class AgentLinkPort {
+  bool get connected;
+  bool get usingRf;
+  bool get anyLinkUp;
+  bool get userDisconnected;
+  AprsConnector get aprs;
+  bool get acnOn;
+  bool isUp(String src);
+  String get dataSource;
+  String get dataSourceMsg;
+  bool get aprsIsOn;
+  bool get tncOn;
+  bool get audioOn;
+  bool get pkwdwplOn;
+  bool get nmeaGpsOn;
+  bool get k10GlobalTxArmed;
+  Set<String> get enabledSources;
+  String normalizeSrc(String src);
+  Future<void> toggleSource(String src, bool on);
+  Future<void> toggleConnect();
+}
 
 class _AgentServicePortAdapter implements AgentServicePort {
   _AgentServicePortAdapter(this._service);
@@ -101,7 +122,7 @@ class AppAgentToolContextAdapter implements AgentToolContext {
     required this.identityRepository,
     required this.locationRepository,
     required this.logStore,
-    required this.linkOrchestrator,
+    required this.link,
     required this.gateRepository,
     required this.stationCoordinator,
     required this.messagingCoordinator,
@@ -127,7 +148,7 @@ class AppAgentToolContextAdapter implements AgentToolContext {
   final IdentityRepositoryImpl identityRepository;
   final LocationRepositoryImpl locationRepository;
   final LogStore logStore;
-  final LinkOrchestrator linkOrchestrator;
+  final AgentLinkPort link;
   final GateRepositoryImpl gateRepository;
   final StationCoordinator stationCoordinator;
   final MessagingCoordinator messagingCoordinator;
@@ -196,10 +217,10 @@ class AppAgentToolContextAdapter implements AgentToolContext {
   DateTime? get myFixAt => locationRepository.myFixAt;
 
   @override
-  bool get connected => linkOrchestrator.connected;
+  bool get connected => link.connected;
 
   @override
-  bool get usingRf => linkOrchestrator.usingRf;
+  bool get usingRf => link.usingRf;
 
   @override
   bool get agentNoticeAccepted => gateRepository.agentNoticeAccepted;
@@ -211,40 +232,40 @@ class AppAgentToolContextAdapter implements AgentToolContext {
   bool get dataNoticeAccepted => gateRepository.dataNoticeAccepted;
 
   @override
-  bool get anyLinkUp => linkOrchestrator.anyLinkUp;
+  bool get anyLinkUp => link.anyLinkUp;
 
   @override
-  bool get userDisconnected => linkOrchestrator.userDisconnected;
+  bool get userDisconnected => link.userDisconnected;
 
   @override
-  AprsConnector get aprs => linkOrchestrator.aprs;
+  AprsConnector get aprs => link.aprs;
 
   @override
-  bool get acnOn => linkOrchestrator.acnOn;
+  bool get acnOn => link.acnOn;
 
   @override
-  bool get acnConnected => linkOrchestrator.isUp(DeviceSources.acn);
+  bool get acnConnected => link.isUp(DeviceSources.acn);
 
   @override
-  String get dataSource => linkOrchestrator.dataSource;
+  String get dataSource => link.dataSource;
 
   @override
-  String get dataSourceMsg => linkOrchestrator.dataSourceMsg;
+  String get dataSourceMsg => link.dataSourceMsg;
 
   @override
-  bool get aprsIsOn => linkOrchestrator.aprsIsOn;
+  bool get aprsIsOn => link.aprsIsOn;
 
   @override
-  bool get tncOn => linkOrchestrator.tncOn;
+  bool get tncOn => link.tncOn;
 
   @override
-  bool get audioOn => linkOrchestrator.audioOn;
+  bool get audioOn => link.audioOn;
 
   @override
-  bool get pkwdwplOn => linkOrchestrator.pkwdwplOn;
+  bool get pkwdwplOn => link.pkwdwplOn;
 
   @override
-  bool get nmeaGpsOn => linkOrchestrator.nmeaGpsOn;
+  bool get nmeaGpsOn => link.nmeaGpsOn;
 
   @override
   List<Station> get stations => stationCoordinator.stations;
@@ -318,15 +339,15 @@ class AppAgentToolContextAdapter implements AgentToolContext {
 
   Set<ConsentScope> get _beaconConsentScopes {
     final scopes = <ConsentScope>{};
-    if (linkOrchestrator.dataSource == DeviceSources.k10) {
+    if (link.dataSource == DeviceSources.k10) {
       return {ConsentScope.rf};
     }
-    if (linkOrchestrator.aprsIsOn || linkOrchestrator.acnOn) {
+    if (link.aprsIsOn || link.acnOn) {
       scopes.add(ConsentScope.internet);
     }
-    if (linkOrchestrator.tncOn ||
-        linkOrchestrator.audioOn ||
-        linkOrchestrator.k10GlobalTxArmed) {
+    if (link.tncOn ||
+        link.audioOn ||
+        link.k10GlobalTxArmed) {
       scopes.add(ConsentScope.rf);
     }
     return scopes;
@@ -369,7 +390,7 @@ class AppAgentToolContextAdapter implements AgentToolContext {
   bool get useSimLocation => locationRepository.useSimLocation;
 
   @override
-  Set<String> get enabledSources => linkOrchestrator.enabledSources;
+  Set<String> get enabledSources => link.enabledSources;
 
   @override
   Map<String, StrategyItem> get strategyItems =>
@@ -568,15 +589,15 @@ class AppAgentToolContextAdapter implements AgentToolContext {
 
   @override
   Future<void> toggleSource(String src, bool on) async {
-    await linkOrchestrator.toggleSource(src, on);
-    final s0 = linkOrchestrator.normalizeSrc(src);
+    await link.toggleSource(src, on);
+    final s0 = link.normalizeSrc(src);
     if (s0 == DeviceSources.tnc || s0 == DeviceSources.audio) {
       clearHeard();
     }
   }
 
   @override
-  Future<void> toggleConnect() => linkOrchestrator.toggleConnect();
+  Future<void> toggleConnect() => link.toggleConnect();
 
   @override
   List<StrategyItem> strategyOf(String groupCall) =>

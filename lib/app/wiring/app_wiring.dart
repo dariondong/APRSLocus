@@ -56,6 +56,7 @@ import '../../data/repositories/ui_settings_repository_impl.dart';
 import '../../domain/beacon/beacon_coordinator.dart';
 import '../services/box_telemetry_coordinator.dart';
 import '../services/health_and_safety_coordinator.dart';
+import '../../domain/radio/aprs/aprs_base.dart';
 import '../../domain/radio/link_events.dart';
 import '../../domain/radio/link/ports/link_environment.dart';
 import '../../domain/radio/link/services/input_history_store.dart';
@@ -1349,7 +1350,7 @@ class AppWiring {
       identityRepository: identityRepository,
       locationRepository: locationRepository,
       logStore: logStore,
-      linkOrchestrator: linkOrchestrator,
+      link: _AgentLinkPortAdapter(linkOrchestrator),
       gateRepository: gateRepository,
       stationCoordinator: stationCoordinator,
       messagingCoordinator: messagingCoordinator,
@@ -1890,4 +1891,67 @@ class AppWiring {
 
   AppLocalizations get l10n => l10nService.of(uiSettingsRepository.locale);
 
+}
+
+class _AgentLinkPortAdapter implements AgentLinkPort {
+  _AgentLinkPortAdapter(this._link);
+
+  final LinkOrchestrator _link;
+
+  @override
+  bool get connected => _link.connected;
+
+  @override
+  bool get usingRf => _link.usingRf;
+
+  @override
+  bool get anyLinkUp => _link.anyLinkUp;
+
+  @override
+  bool get userDisconnected => _link.userDisconnected;
+
+  @override
+  AprsConnector get aprs => _link.aprs;
+
+  @override
+  bool get acnOn => _link.acnOn;
+
+  @override
+  bool isUp(String src) => _link.isUp(src);
+
+  @override
+  String get dataSource => _link.dataSource;
+
+  @override
+  String get dataSourceMsg => _link.dataSourceMsg;
+
+  @override
+  bool get aprsIsOn => _link.aprsIsOn;
+
+  @override
+  bool get tncOn => _link.tncOn;
+
+  @override
+  bool get audioOn => _link.audioOn;
+
+  @override
+  bool get pkwdwplOn => _link.pkwdwplOn;
+
+  @override
+  bool get nmeaGpsOn => _link.nmeaGpsOn;
+
+  @override
+  bool get k10GlobalTxArmed => _link.k10GlobalTxArmed;
+
+  @override
+  Set<String> get enabledSources => _link.enabledSources;
+
+  @override
+  String normalizeSrc(String src) => _link.normalizeSrc(src);
+
+  @override
+  Future<void> toggleSource(String src, bool on) => _link.toggleSource(src, on);
+
+  @override
+  Future<void> toggleConnect() => _link.toggleConnect();
 }
