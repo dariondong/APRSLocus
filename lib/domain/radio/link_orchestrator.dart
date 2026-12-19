@@ -44,9 +44,12 @@ import 'link/services/input_history_store.dart';
 import 'link/services/link_source_router.dart';
 import 'link/services/packet_tx_service.dart';
 import 'link/services/box_link_service.dart';
+import 'link/services/pkwdwpl_link_service.dart';
 import 'link/services/nmea_gps_link_service.dart';
 import 'link/ports/box_device_port.dart';
 import 'link/ports/box_link_control_port.dart';
+import 'link/ports/pkwdwpl_device_port.dart';
+import 'link/ports/pkwdwpl_link_control_port.dart';
 import 'link/ports/k10_route_port.dart';
 import 'link/ports/k10_send_port.dart';
 import 'link/ports/packet_tx_status_port.dart';
@@ -344,6 +347,19 @@ class LinkOrchestrator
         reloadUi: reloadUi,
       ),
     );
+    _pkwdwplService = PkwdwplLinkService(
+      device: _PkwdwplDeviceAdapter(pkwdwpl),
+      controller: _PkwdwplControllerAdapter(this),
+      env: LinkEnvironment(
+        l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+        log: _log,
+        persist: () => _onPersist?.call(),
+        notify: _notify,
+        notifyRx: _notifyRx,
+        reloadUi: reloadUi,
+      ),
+      waypoints: _WaypointSinkAdapter(this),
+    );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -527,6 +543,8 @@ class LinkOrchestrator
   late final NmeaGpsLinkService _nmeaGpsService;
 
   late final BoxLinkService _boxService;
+
+  late final PkwdwplLinkService _pkwdwplService;
 
   @override
   String get dataSource => _sourceRouter.dataSource;
@@ -751,25 +769,8 @@ class LinkOrchestrator
     }));
     k10.addListener(_onK10Changed);
 
-    _subs.add(pkwdwpl.fixesStream.listen((fix) {
-      if (_disposed || _inboundWaypointsController.isClosed) return;
-      _inboundWaypointsController.add(fix);
-    }));
-    _subs.add(pkwdwpl.closedEvents.listen((_) {
-      if (_disposed) return;
-      _setLinkUp(srcPkwdwpl, false);
-      final manual = userDisconnected;
-      _log(
-        manual ? LogLevel.info : LogLevel.warn,
-        '连接',
-        manual ? '已手动断开航点链路' : '航点链路断开，稍后自动重连',
-      );
-      _notify();
-      _updateNotification();
-      if (!userDisconnected && pkwdwpl.config.autoReconnect) {
-        scheduleReconnectIfNeeded();
-      }
-    }));
+    _subs.add(pkwdwpl.fixesStream.listen(_pkwdwplService.onFix));
+    _subs.add(pkwdwpl.closedEvents.listen((_) => _pkwdwplService.onClosed()));
     pkwdwpl.addListener(_onPkwdwplChanged);
 
     _subs.add(nmeaGps.fixesStream.listen(_onNmeaGpsFix));
@@ -795,10 +796,7 @@ class LinkOrchestrator
     if (k10On) _notifyRx();
   }
 
-  void _onPkwdwplChanged() {
-    if (_disposed) return;
-    if (pkwdwplOn) _notifyRx();
-  }
+  void _onPkwdwplChanged() => _pkwdwplService.onChanged();
 
   void _onNmeaGpsChanged() => _nmeaGpsService.onChanged();
 
@@ -2122,47 +2120,7 @@ class LinkOrchestrator
     _notify();
   }
 
-  Future<void> _connectPkwdwpl() async {
-    if (tncPkwdwplConflict) {
-      pkwdwpl.lastError = 'device-in-use';
-      pkwdwpl.lastDetail = 'device-in-use';
-      _setLinkUp(srcPkwdwpl, false);
-      _log(
-        LogLevel.warn,
-        '连接',
-        '航点链路与 TNC 绑定了同一台设备（${tnc.device?.label}），已拒绝连接：'
-            '两条链路同时连会互相抢走接收数据（发送正常、收不到报文）。'
-            '请到设备页给航点链路换一台设备。',
-      );
-      _notify();
-      _updateNotification();
-      return;
-    }
-    connecting = true;
-    final name = pkwdwpl.device?.label ?? '未绑定设备';
-    setConnStatus(ConnPhase.connectingPkwdwpl, arg: name);
-    _log(LogLevel.info, '连接', '正在连接航点链路：$name');
-    _notify();
-    _updateNotification();
-    final ok = await pkwdwpl.connect();
-    connecting = false;
-    _setLinkUp(srcPkwdwpl, ok);
-    if (ok) {
-      userDisconnected = false;
-      _reconnectAttempt = 0;
-      setConnStatus(ConnPhase.pkwdwplConnected, arg: name);
-      _log(LogLevel.info, '连接', '航点链路已建立 · $name（只收不发）');
-    } else {
-      _log(
-        LogLevel.error,
-        '连接',
-        '航点连接失败（${pkwdwpl.lastError}），稍后自动重试',
-      );
-    }
-    _notify();
-    _updateNotification();
-    scheduleReconnectIfNeeded();
-  }
+  Future<void> _connectPkwdwpl() => _pkwdwplService.connect();
 
   Future<void> _connectNmeaGps() => _nmeaGpsService.connect(deviceBoundBy(nmeaGps.device?.id));
 
@@ -2434,7 +2392,7 @@ class LinkOrchestrator
         (aprs.server.trim() == kAcnServerHost ? aprs.password : '');
     await tnc.load();
     await audio.load();
-    await pkwdwpl.load();
+    await _pkwdwplService.load();
     await nmeaGps.load();
     await _boxService.load();
     await k10.load();
@@ -2956,4 +2914,71 @@ class _BoxLinkControlAdapter implements BoxLinkControlPort {
   @override
   Future<String?> guardDeviceConnect(String src) =>
       owner.guardDeviceConnect(src);
+}
+
+class _PkwdwplDeviceAdapter implements PkwdwplDevicePort {
+  _PkwdwplDeviceAdapter(this.link);
+
+  final PkwdwplLink? link;
+
+  @override
+  bool get connected => link?.connected ?? false;
+
+  @override
+  String? get deviceLabel => link?.device?.label;
+
+  @override
+  String get lastError => link?.lastError ?? '';
+
+  @override
+  bool get autoReconnect => link?.config.autoReconnect ?? false;
+
+  @override
+  Future<bool> connect() => link?.connect() ?? Future.value(false);
+
+  @override
+  Future<void> disconnect() => link?.disconnect(manual: false) ?? Future.value();
+
+  @override
+  void markDeviceInUse() {
+    if (link == null) return;
+    link!.lastError = 'device-in-use';
+    link!.lastDetail = 'device-in-use';
+  }
+
+  @override
+  Future<void> load() => link?.load() ?? Future.value();
+}
+
+class _PkwdwplControllerAdapter extends _NmeaGpsControllerPort
+    implements PkwdwplLinkControlPort {
+  _PkwdwplControllerAdapter(super.owner);
+
+  @override
+  bool get tncPkwdwplConflict => owner.tncPkwdwplConflict;
+
+  @override
+  String? get tncDeviceLabel => owner.tnc.device?.label;
+
+  @override
+  void setConnStatus(ConnPhase phase, {String arg = ''}) =>
+      owner.setConnStatus(phase, arg: arg);
+
+  @override
+  void noteConnected() {
+    owner.userDisconnected = false;
+    owner._reconnectAttempt = 0;
+  }
+}
+
+class _WaypointSinkAdapter implements WaypointSinkPort {
+  _WaypointSinkAdapter(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  void add(PkwdwplFix fix) {
+    if (owner._inboundWaypointsController.isClosed) return;
+    owner._inboundWaypointsController.add(fix);
+  }
 }

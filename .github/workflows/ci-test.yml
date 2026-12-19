@@ -352,6 +352,9 @@ jobs:
       - name: Test Box link service
         run: flutter test test/box_link_service_test.dart
 
+      - name: Test Pkwdwpl link service
+        run: flutter test test/pkwdwpl_link_service_test.dart
+
       - name: Test persistence coordinator
         run: flutter test test/persistence_coordinator_test.dart
 
