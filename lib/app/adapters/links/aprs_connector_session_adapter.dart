@@ -45,7 +45,7 @@ class AprsConnectorSessionAdapter implements LinkSession, LineSender {
   }
 
   @override
-  Future<void> disconnect() async {
+  Future<void> disconnect({bool manual = true}) async {
     link.disconnect();
     _state.value = LinkState.disconnected;
   }
