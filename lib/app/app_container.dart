@@ -184,9 +184,9 @@ class AppContainer extends ChangeNotifier {
     resetService = wiring.resetService;
     signals = wiring.signals;
     maintenanceService = wiring.maintenanceService;
-    preferencesDao = wiring.preferencesDao;
+    this.preferencesDao = wiring.preferencesDao;
     credentialStore = wiring.credentialStore;
-    satelliteSettings = wiring.satelliteSettings;
+    this.satelliteSettings = wiring.satelliteSettings;
     preferencesCoordinator = wiring.preferencesCoordinator;
     identityRepository = wiring.identityRepository;
     uiSettingsRepository = wiring.uiSettingsRepository;
@@ -201,7 +201,7 @@ class AppContainer extends ChangeNotifier {
     subscriptionRepository = wiring.subscriptionRepository;
     linkTestRepository = wiring.linkTestRepository;
     clockModeRepository = wiring.clockModeRepository;
-    packetRepository = wiring.packetRepository;
+    this.packetRepository = wiring.packetRepository;
     logStore = wiring.logStore;
     desktopMetricsMonitor = wiring.desktopMetricsMonitor;
     locationSignal = wiring.locationSignal;

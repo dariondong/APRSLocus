@@ -775,7 +775,8 @@ class AppWiring {
       getAcnLast: () => stationCoordinator.acnLast,
       onDropSyncSessionIfMoved: (oldServer, [oldPort]) =>
           cloudSyncService.dropSyncSessionIfMoved(oldServer, oldPort),
-      getCloudSyncOn: () => linkOrchestrator.cloudSyncOn,
+      getCloudSyncOn: () =>
+          uiSettingsRepository.featureEnabled(AppFeature.cloudSync),
       getBattery: () => healthCoordinator.battery,
       getMyCall: () => identityRepository.myCall,
       getMyFullCall: () => identityRepository.myFullCall,
@@ -1316,7 +1317,8 @@ class AppWiring {
       credentials: credentialStore,
       host: CloudSyncHostAdapter(
         callbacks: _callbacksFor(() => cloudSyncService),
-        cloudSyncEnabled: () => linkOrchestrator.cloudSyncOn,
+        cloudSyncEnabled: () =>
+            uiSettingsRepository.featureEnabled(AppFeature.cloudSync),
         serverAddress: () => linkOrchestrator.acnServer,
         port: () => linkOrchestrator.acnHttpPort,
         baseCall: () => myBaseCall,
