@@ -4,9 +4,9 @@ import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../utils/version_compare.dart';
+import '../../model/min_version.dart';
 
-class MinVersion {
+class MinVersionStore {
   static const String kBase = 'https://aprslocus.theez.top/';
   static const String kPath = 'assets/min_version.json';
 
@@ -15,42 +15,12 @@ class MinVersion {
 
   static const Duration kRefresh = Duration(hours: 6);
 
-  final String minVersion;
-
-  final String reason;
-
-  final String updated;
-
-  const MinVersion({this.minVersion = '', this.reason = '', this.updated = ''});
-
-  bool get active => minVersion.isNotEmpty;
-
-  bool blocks(String current) =>
-      active && compareVersions(current, minVersion) < 0;
-
-  static String _norm(Object? v) =>
-      (v?.toString() ?? '').trim().replaceFirst(RegExp('^[Vv]'), '');
-
-  static MinVersion? parse(String text) {
-    try {
-      final j = jsonDecode(text);
-      if (j is! Map) return null;
-      return MinVersion(
-        minVersion: _norm(j['minVersion'] ?? j['min_version']),
-        reason: (j['reason'] ?? '').toString().trim(),
-        updated: (j['updated'] ?? '').toString().trim(),
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
   static Future<MinVersion?> cached() async {
     try {
       final p = await SharedPreferences.getInstance();
       final s = p.getString(_kCache);
       if (s == null || s.isEmpty) return null;
-      return parse(s);
+      return MinVersion.parse(s);
     } catch (_) {
       return null;
     }
@@ -77,7 +47,7 @@ class MinVersion {
       final res = await req.close();
       if (res.statusCode != 200) return null;
       final text = await res.transform(utf8.decoder).join().timeout(timeout);
-      final mv = parse(text);
+      final mv = MinVersion.parse(text);
       if (mv == null) return null;
       final p = await SharedPreferences.getInstance();
       await p.setString(_kCache, text);

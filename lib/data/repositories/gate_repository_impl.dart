@@ -8,6 +8,7 @@ import '../../domain/repositories/oobe_repository.dart';
 import '../../model/blacklist.dart';
 import '../../model/consent.dart';
 import '../../model/log_entry.dart';
+import '../../model/min_version.dart';
 import '../../model/terms_version.dart';
 import '../../domain/contracts/persistable_section.dart';
 import '../sources/agent_allow_store.dart';
@@ -87,8 +88,13 @@ class GateRepositoryImpl
   @override
   bool pendingDataNotice = false;
 
-  @override
   final ConsentStore consent = ConsentStore();
+
+  @override
+  List<ConsentEvent> get consentEvents => consent.events;
+
+  @override
+  Set<ConsentScope> get grantedConsentScopes => consent.granted;
 
   @override
   Set<ConsentScope> pendingConsent = {};
@@ -359,15 +365,15 @@ class GateRepositoryImpl
   @override
   Future<void> recheckMinVersion({bool force = false}) async {
     try {
-      final cached = await MinVersion.cached();
+      final cached = await MinVersionStore.cached();
       var mv = cached;
-      final last = await MinVersion.lastChecked();
+      final last = await MinVersionStore.lastChecked();
       final due = force ||
           !_minVersionFetched ||
           last == null ||
-          DateTime.now().difference(last) > MinVersion.kRefresh;
+          DateTime.now().difference(last) > MinVersionStore.kRefresh;
       if (due) {
-        final fresh = await MinVersion.fetch();
+        final fresh = await MinVersionStore.fetch();
         if (fresh != null) {
           mv = fresh;
           _minVersionFetched = true;

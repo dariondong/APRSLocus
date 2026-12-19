@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 import '../contracts/persistable_section.dart';
-import '../../data/contracts/theme_asset_store.dart';
+import '../contracts/theme_asset_store.dart';
 import '../../model/theme.dart';
 import '../contracts/pref_writer.dart';
 import '../contracts/pref_reader.dart';

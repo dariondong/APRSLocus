@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 
 import 'package:aprslocus/utils/version_compare.dart';
-import 'package:aprslocus/data/sources/min_version_store.dart';
+import 'package:aprslocus/model/min_version.dart';
 
 void main() {
   group('parse', () {

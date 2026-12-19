@@ -1,4 +1,4 @@
-import '../../data/contracts/key_value_store.dart';
+import '../contracts/key_value_store.dart';
 import '../../model/log_entry.dart';
 import '../../model/packet.dart';
 import '../../model/station.dart';

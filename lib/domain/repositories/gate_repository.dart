@@ -1,15 +1,15 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/sources/consent_store.dart';
-import '../../data/sources/min_version_store.dart';
 import '../../model/blacklist.dart';
 import '../../model/consent.dart';
+import '../../model/min_version.dart';
 
 abstract class GateRepository implements Listenable {
   bool get pendingDataNotice;
   void acceptDataNotice();
   void declineDataNotice();
-  ConsentStore get consent;
+  List<ConsentEvent> get consentEvents;
+  Set<ConsentScope> get grantedConsentScopes;
   Set<ConsentScope> get pendingConsent;
   Future<void> acceptConsent(Set<ConsentScope> picked);
   void declineConsent();

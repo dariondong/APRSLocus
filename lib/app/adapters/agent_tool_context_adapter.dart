@@ -235,7 +235,7 @@ class AppAgentToolContextAdapter implements AgentToolContext {
 
   @override
   bool get consentSatisfied =>
-      gateRepository.consent.hasAll(_beaconConsentScopes);
+      _beaconConsentScopes.every(gateRepository.hasConsent);
 
   Set<ConsentScope> get _beaconConsentScopes {
     final scopes = <ConsentScope>{};

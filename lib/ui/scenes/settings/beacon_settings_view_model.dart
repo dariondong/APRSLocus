@@ -315,8 +315,8 @@ class BeaconSettingsViewModel extends ViewModel<BeaconSettingsState> {
     final tiers = List<SmartBeaconTier>.unmodifiable(
       _beacon.smartTiers.map((t) => t.copy()),
     );
-    final events = List<ConsentEvent>.unmodifiable(_gate.consent.events);
-    final granted = Set<ConsentScope>.unmodifiable(_gate.consent.granted);
+    final events = List<ConsentEvent>.unmodifiable(_gate.consentEvents);
+    final granted = Set<ConsentScope>.unmodifiable(_gate.grantedConsentScopes);
     final next = BeaconSettingsState(
       mySymbol: _identity.mySymbol,
       useSimLocation: _location.useSimLocation,

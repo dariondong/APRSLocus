@@ -1,5 +1,5 @@
-import '../../domain/contracts/pref_reader.dart';
-import '../../domain/contracts/pref_writer.dart';
+import 'pref_reader.dart';
+import 'pref_writer.dart';
 
 abstract class KeyValueStore implements PrefReader, PrefWriter {
   Future<void> ensureReady();

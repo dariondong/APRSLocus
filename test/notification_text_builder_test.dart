@@ -1,5 +1,3 @@
-import 'package:aprslocus/data/devices/audio_link.dart';
-import 'package:aprslocus/data/radio/audio/audio_stub.dart';
 import 'package:aprslocus/domain/beacon/beacon_phase.dart';
 import 'package:aprslocus/domain/services/clock.dart';
 import 'package:aprslocus/domain/services/notification_sink.dart';
@@ -723,7 +721,6 @@ void main() {
 
   group('ForegroundNotificationCoordinator.render', () {
     final now = DateTime(2026, 12, 18, 12, 0, 0);
-    final audio = AudioLink(transport: AudioStub());
 
     ForegroundNotificationCoordinator build({
       required NotificationSink sink,
@@ -771,7 +768,8 @@ void main() {
       Future<void> Function({bool force})? refreshBatteryFn,
     }) {
       final c = ForegroundNotificationCoordinator(
-        loc: () => throw StateError('loc not used'),
+        setLiveUpdates: (_) {},
+        setToggleConnectHandler: (_) {},
         sink: sink,
         now: nowFn ?? () => now,
         isDisposed: () => false,
@@ -813,7 +811,7 @@ void main() {
         aprsIsOn: () => aprsIsOn,
         pkwdwplOn: () => pkwdwplOn,
         icomLanOn: () => false,
-        audio: () => audio,
+        audioSnapshot: () => (radioName: '', rxFrames: 0, txFrames: 0),
         tncRxFrames: () => tncRx,
         tncTxFrames: () => tncTx,
         pkwdwplRxFrames: () => pkwdwplRx,
@@ -930,7 +928,7 @@ void main() {
         isIcomLanTx: true,
       );
       connected.render();
-      final name = audio.config.icomLan.model.id;
+      final name = connected.icomLanModelId;
       expect(
         sink.updates.last.text,
         '${zh.notifIcomLanConnected(name)} · $name·0/0',

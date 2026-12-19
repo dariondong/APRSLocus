@@ -8,8 +8,8 @@ import 'package:flutter/foundation.dart';
 
 import '../contracts/persistable_section.dart';
 import '../../data/devices/audio_link.dart';
-import '../../data/devices/k10/k10_aprs_cps.dart';
-import '../../data/devices/k10/k10_aprs_tx.dart';
+import 'k10/k10_aprs_tx.dart';
+import 'k10/k10_aprs_types.dart';
 import '../../data/devices/k10/k10_link.dart';
 import '../../data/devices/tnc_link.dart';
 import '../../l10n/app_localizations.dart';

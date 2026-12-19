@@ -1,4 +1,4 @@
-import 'package:aprslocus/data/contracts/key_value_store.dart';
+import 'package:aprslocus/domain/contracts/key_value_store.dart';
 
 class FakeKeyValueStore implements KeyValueStore {
   FakeKeyValueStore([Map<String, Object?>? initial]) {

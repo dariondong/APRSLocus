@@ -8,12 +8,12 @@ import '../../data/platform/ble_hr_service.dart';
 import '../../data/platform/motion_service.dart';
 import '../../data/platform/share_in_service.dart';
 import '../../data/sources/preferences_dao.dart';
-import '../../data/sources/track_log_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/app_localizations_zh.dart';
 import '../../model/garmin.dart';
 import '../../model/log_entry.dart';
 import '../../model/station.dart';
+import '../../model/track_log.dart';
 import '../repositories/health_repository.dart';
 import '../repositories/hr_alarm_repository.dart';
 import '../repositories/location_repository.dart';
@@ -578,7 +578,7 @@ class HealthAndSafetyCoordinator
       return;
     }
     stepsRaw = raw;
-    final today = TrackLogStore.dayKey(DateTime.now());
+    final today = trackDayKey(DateTime.now());
     if (_stepsDayKey != today) {
       _stepsDayKey = today;
       _stepsBaseline = raw;

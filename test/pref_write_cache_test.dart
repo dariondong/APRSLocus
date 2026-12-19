@@ -1,4 +1,4 @@
-import 'package:aprslocus/data/contracts/key_value_store.dart';
+import 'package:aprslocus/domain/contracts/key_value_store.dart';
 import 'package:aprslocus/data/sources/pref_write_cache.dart';
 import 'package:flutter_test/flutter_test.dart';
 

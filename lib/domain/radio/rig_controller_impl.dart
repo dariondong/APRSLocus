@@ -1,12 +1,10 @@
-// ignore_for_file: prefer_initializing_formals
-
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
 import '../contracts/persistable_section.dart';
-import '../../data/radio/rig/rig_daemon.dart';
-import '../../data/radio/rig/rig_link.dart';
+import 'rig/rig_daemon_base.dart';
+import 'rig/rig_link_base.dart';
 import '../../model/log_entry.dart';
 import '../repositories/rig_repository.dart';
 import 'tx_ptt_hook.dart';
@@ -17,14 +15,12 @@ class RigControllerImpl
     with ChangeNotifier
     implements RigRepository, TxPttHook, PersistableSection {
   RigControllerImpl({
-    RigLink? rigLink,
-    RigDaemon? rigDaemon,
+    required this.rigLink,
+    required this.rigDaemon,
     VoidCallback? onPersist,
     VoidCallback? onChanged,
     void Function(LogLevel level, String source, String message)? onLog,
-  })  : rigLink = rigLink ?? createRigLink(),
-        rigDaemon = rigDaemon ?? createRigDaemon(),
-        _onPersist = onPersist,
+  })  : _onPersist = onPersist,
         _onChanged = onChanged,
         _onLog = onLog;
 

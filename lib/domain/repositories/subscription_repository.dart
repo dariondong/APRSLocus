@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/key_value_store.dart';
+import '../contracts/key_value_store.dart';
 import '../../model/packet.dart';
 import '../../model/subscriptions.dart';
 

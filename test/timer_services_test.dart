@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:aprslocus/data/contracts/key_value_store.dart';
+import 'package:aprslocus/domain/contracts/key_value_store.dart';
 import 'package:aprslocus/data/devices/nmea_gps_link.dart';
 import 'package:aprslocus/data/platform/desktop_metrics_monitor.dart';
 import 'package:aprslocus/data/platform/location_service.dart';

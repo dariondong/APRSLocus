@@ -1,4 +1,4 @@
-import '../contracts/theme_asset_store.dart';
+import '../../domain/contracts/theme_asset_store.dart';
 import 'theme_icon_io.dart'
     if (dart.library.html) 'theme_icon_io_web.dart' as icon_io;
 

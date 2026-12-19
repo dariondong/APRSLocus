@@ -1,8 +1,8 @@
 import 'package:aprslocus/data/sources/consent_store.dart';
-import 'package:aprslocus/data/sources/min_version_store.dart';
 import 'package:aprslocus/domain/repositories/gate_repository.dart';
 import 'package:aprslocus/model/blacklist.dart';
 import 'package:aprslocus/model/consent.dart';
+import 'package:aprslocus/model/min_version.dart';
 import 'package:flutter/foundation.dart';
 
 class FakeGateRepository extends ChangeNotifier implements GateRepository {
@@ -37,8 +37,13 @@ class FakeGateRepository extends ChangeNotifier implements GateRepository {
     declineDataNoticeCalls++;
   }
 
-  @override
   final ConsentStore consent = ConsentStore();
+
+  @override
+  List<ConsentEvent> get consentEvents => consent.events;
+
+  @override
+  Set<ConsentScope> get grantedConsentScopes => consent.granted;
 
   @override
   Set<ConsentScope> pendingConsent = {};

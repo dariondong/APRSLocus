@@ -26,7 +26,7 @@ void main() {
       expect(st.gateRepository.consentSatisfied, isFalse);
       expect(st.beaconCoordinator.canAutoBeacon, isFalse,
           reason: '没签单独同意就绝不能自动把位置发出去');
-      expect(st.gateRepository.consent.events, isEmpty);
+      expect(st.gateRepository.consentEvents, isEmpty);
     });
 
     test('只开射频来源时，需要的是「射频发射」那一项', () async {
@@ -74,7 +74,7 @@ void main() {
       expect(st.gateRepository.pendingConsent, isEmpty);
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isTrue);
       expect(st.beaconCoordinator.beaconEnabled, isTrue, reason: '签完要接着把用户点的那个开关打开');
-      final ev = st.gateRepository.consent.events.single;
+      final ev = st.gateRepository.consentEvents.single;
       expect(ev.scope, ConsentScope.internet);
       expect(ev.granted, isTrue);
       expect(ev.version, kTermsVersion, reason: '日志要记下告知文本的版本');
@@ -103,7 +103,7 @@ void main() {
 
       expect(st.gateRepository.pendingConsent, isEmpty);
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isFalse);
-      expect(st.gateRepository.consent.events, isEmpty);
+      expect(st.gateRepository.consentEvents, isEmpty);
       expect(st.beaconCoordinator.beaconEnabled, isFalse);
     });
   });
@@ -119,7 +119,7 @@ void main() {
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isFalse);
       expect(st.gateRepository.consentSatisfied, isFalse);
       expect(st.beaconCoordinator.canAutoBeacon, isFalse, reason: '撤回后不许再自动发新的数据');
-      final ev = st.gateRepository.consent.events.single;
+      final ev = st.gateRepository.consentEvents.single;
       expect(ev.granted, isFalse, reason: '撤回也要记一条（什么时候撤的同样是事实）');
       expect(ev.version, kTermsVersion);
     });
@@ -149,11 +149,11 @@ void main() {
       await st.gateRepository.acceptConsent({ConsentScope.internet});
       await st.gateRepository.acceptConsent({ConsentScope.internet});
 
-      expect(st.gateRepository.consent.events.length, 1, reason: '状态没变就不该再记一条');
+      expect(st.gateRepository.consentEvents.length, 1, reason: '状态没变就不该再记一条');
 
       await st.gateRepository.clearConsentLog();
 
-      expect(st.gateRepository.consent.events, isEmpty);
+      expect(st.gateRepository.consentEvents, isEmpty);
       expect(st.gateRepository.hasConsent(ConsentScope.internet), isTrue,
           reason: '协议 5.4：清日志只清日志，已经作出的同意不受影响');
     });

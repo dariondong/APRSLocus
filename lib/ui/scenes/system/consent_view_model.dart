@@ -70,7 +70,7 @@ class ConsentViewModel extends ViewModel<ConsentState> {
   void _sync() {
     if (_disposed) return;
     final next = ConsentState(
-      granted: Set<ConsentScope>.unmodifiable(_gate.consent.granted),
+      granted: Set<ConsentScope>.unmodifiable(_gate.grantedConsentScopes),
       picked: Set<ConsentScope>.unmodifiable(_picked),
       agree: _agree,
       error: _error,
@@ -89,7 +89,7 @@ class ConsentViewModel extends ViewModel<ConsentState> {
 
   void toggleScope(ConsentScope scope, bool selected) {
     if (_disposed) return;
-    if (_gate.consent.granted.contains(scope)) return;
+    if (_gate.hasConsent(scope)) return;
     if (selected) {
       _picked.add(scope);
     } else {

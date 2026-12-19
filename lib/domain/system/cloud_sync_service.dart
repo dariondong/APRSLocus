@@ -12,6 +12,7 @@ import '../../data/network/http_send.dart';
 import '../../data/sources/blacklist_store.dart';
 import '../../data/sources/credential_store.dart';
 import '../../model/cloud_sync.dart';
+import '../../model/track_log.dart';
 import '../../data/network/cloud_sync_api.dart';
 import '../../data/sources/track_log_store.dart';
 import '../services/clock.dart';
@@ -365,7 +366,7 @@ class CloudSyncService extends ChangeNotifier
     final days = await store.loadAll();
     if (_detached || days.isEmpty) return '';
     final sig = _jsonMap(syncTrackSig);
-    final today = TrackLogStore.dayKey(DateTime.now());
+    final today = trackDayKey(DateTime.now());
     final api = syncApi;
     try {
       final remote = <String, int>{};

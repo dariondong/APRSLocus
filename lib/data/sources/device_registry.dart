@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../data/contracts/device_directory.dart';
+import '../../domain/contracts/device_directory.dart';
 import '../../model/device/device_info.dart';
 
 class _DeviceEntry {

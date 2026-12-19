@@ -49,6 +49,9 @@ class _FakeWidgetSyncRepository extends ChangeNotifier
   bool icomLanOn = false;
 
   @override
+  String icomLanModelId = '';
+
+  @override
   String myFullCall = 'N0CALL';
 
   @override

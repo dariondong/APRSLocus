@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../contracts/persistable_section.dart';
-import '../../data/devices/audio_link.dart';
-import '../../data/platform/location_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/station.dart';
 import '../beacon/beacon_phase.dart';
@@ -20,7 +18,8 @@ class ForegroundNotificationCoordinator
     with ChangeNotifier
     implements WidgetSyncRepository, PersistableSection, TimerService {
   factory ForegroundNotificationCoordinator({
-    required LocService Function() loc,
+    required void Function(bool live) setLiveUpdates,
+    required void Function(VoidCallback? handler) setToggleConnectHandler,
     required NotificationSink sink,
     DateTime Function()? now,
     required bool Function() isDisposed,
@@ -59,7 +58,8 @@ class ForegroundNotificationCoordinator
     required bool Function() aprsIsOn,
     required bool Function() pkwdwplOn,
     required bool Function() icomLanOn,
-    required AudioLink Function() audio,
+    required ({String radioName, int rxFrames, int txFrames}) Function()
+        audioSnapshot,
     required int Function() tncRxFrames,
     required int Function() tncTxFrames,
     required int Function() pkwdwplRxFrames,
@@ -75,7 +75,8 @@ class ForegroundNotificationCoordinator
     TimerFactory? timers,
   }) =>
       ForegroundNotificationCoordinator._(
-        loc,
+        setLiveUpdates,
+        setToggleConnectHandler,
         isDisposed,
         ensureLocationRunning,
         refreshStrongNotice,
@@ -112,7 +113,7 @@ class ForegroundNotificationCoordinator
         aprsIsOn,
         pkwdwplOn,
         icomLanOn,
-        audio,
+        audioSnapshot,
         tncRxFrames,
         tncTxFrames,
         pkwdwplRxFrames,
@@ -131,7 +132,8 @@ class ForegroundNotificationCoordinator
       );
 
   ForegroundNotificationCoordinator._(
-    this._loc,
+    this._setLiveUpdates,
+    this._setToggleConnectHandler,
     this._isDisposed,
     this._ensureLocationRunning,
     this._refreshStrongNotice,
@@ -168,7 +170,7 @@ class ForegroundNotificationCoordinator
     this._aprsIsOn,
     this._pkwdwplOn,
     this._icomLanOn,
-    this._audio,
+    this._audioSnapshot,
     this._tncRxFrames,
     this._tncTxFrames,
     this._pkwdwplRxFrames,
@@ -186,7 +188,8 @@ class ForegroundNotificationCoordinator
     this._timers,
   ) : _now = now ?? DateTime.now;
 
-  final LocService Function() _loc;
+  final void Function(bool live) _setLiveUpdates;
+  final void Function(VoidCallback? handler) _setToggleConnectHandler;
   final bool Function() _isDisposed;
   final Future<void> Function() _ensureLocationRunning;
   final Future<void> Function({bool force}) _refreshStrongNotice;
@@ -223,7 +226,8 @@ class ForegroundNotificationCoordinator
   final bool Function() _aprsIsOn;
   final bool Function() _pkwdwplOn;
   final bool Function() _icomLanOn;
-  final AudioLink Function() _audio;
+  final ({String radioName, int rxFrames, int txFrames}) Function()
+      _audioSnapshot;
   final int Function() _tncRxFrames;
   final int Function() _tncTxFrames;
   final int Function() _pkwdwplRxFrames;
@@ -400,14 +404,14 @@ class ForegroundNotificationCoordinator
   }
 
   void bindLocToggleConnect() {
-    _loc().onToggleConnect = () {
+    _setToggleConnectHandler(() {
       if (_isDisposed()) return;
       _toggleConnect();
-    };
+    });
   }
 
   void unbindLocToggleConnect() {
-    _loc().onToggleConnect = null;
+    _setToggleConnectHandler(null);
   }
 
   void setNotifExtra(String v) {
@@ -421,7 +425,7 @@ class ForegroundNotificationCoordinator
     if (notifStyle == v) return;
     notifStyle = v;
     _onPersist();
-    _loc().setLiveUpdates(notifLiveUpdates);
+    _setLiveUpdates(notifLiveUpdates);
     requestRender();
     _notifyAll();
   }
@@ -467,8 +471,8 @@ class ForegroundNotificationCoordinator
     final usingTnc = _usingTnc();
     final usingAudio = _usingAudio();
     final isIcomLanTx = _isIcomLanTx();
-    final audioLink = _audio();
-    final radioName = audioLink.config.icomLan.model.id;
+    final audioSnap = _audioSnapshot();
+    final radioName = audioSnap.radioName;
     final isConnected = _connected();
     final isConnecting = _connecting();
     final readOnly = _readOnlyMode();
@@ -501,8 +505,8 @@ class ForegroundNotificationCoordinator
       packetsTx: _packetsTx(),
       tncRxFrames: _tncRxFrames(),
       tncTxFrames: _tncTxFrames(),
-      audioRxFrames: audioLink.rxFrames,
-      audioTxFrames: audioLink.txFrames,
+      audioRxFrames: audioSnap.rxFrames,
+      audioTxFrames: audioSnap.txFrames,
       pkwdwplRxFrames: _pkwdwplRxFrames(),
       unreadMessages: _unreadMessages(),
       beaconEnabled: _beaconEnabled(),
@@ -562,7 +566,7 @@ class ForegroundNotificationCoordinator
   bool get icomLanOn => _icomLanOn();
 
   @override
-  AudioLink get audio => _audio();
+  String get icomLanModelId => _audioSnapshot().radioName;
 
   @override
   String get myFullCall => _myFullCall();
@@ -582,7 +586,7 @@ class ForegroundNotificationCoordinator
     final liveText = p.getString('notifLiveText');
     notifLiveText =
         _notifLiveTexts.contains(liveText) ? liveText! : 'default';
-    _loc().setLiveUpdates(notifLiveUpdates);
+    _setLiveUpdates(notifLiveUpdates);
     _syncSamplers();
   }
 

@@ -5,11 +5,11 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import '../data/cache/tile_cache.dart';
-import '../data/contracts/device_directory.dart';
-import '../data/contracts/key_value_store.dart';
+import '../domain/contracts/device_directory.dart';
+import '../domain/contracts/key_value_store.dart';
 import '../data/contracts/packet_dao.dart';
-import '../data/contracts/packet_repository.dart';
-import '../data/contracts/theme_asset_store.dart';
+import '../domain/contracts/packet_repository.dart';
+import '../domain/contracts/theme_asset_store.dart';
 import '../data/platform/theme_asset_store.dart';
 import '../data/repositories/packet_repository_impl.dart';
 import '../data/repositories/satellite_settings_repository.dart';

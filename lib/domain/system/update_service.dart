@@ -4,9 +4,7 @@ import '../contracts/persistable_section.dart';
 import '../../model/app_info.dart';
 import '../../model/log_entry.dart';
 import '../../model/strong_notice.dart';
-import '../../data/network/strong_notice_service.dart';
 import '../../model/update_channel.dart';
-import '../../data/network/update_channels_service.dart';
 import '../contracts/pref_reader.dart';
 import '../contracts/pref_writer.dart';
 
@@ -16,11 +14,15 @@ class UpdateService implements PersistableSection {
     void Function()? onPersist,
     void Function(LogLevel, String, String)? onLog,
     String Function()? locale,
+    Future<String?> Function({required String userAgent})? fetchUpdateChannels,
+    Future<String?> Function({required String userAgent})? fetchStrongNotice,
     this.appVersion = AppInfo.version,
   }) : _onChanged = onChanged ?? _noop,
        _onPersist = onPersist ?? _noop,
        _onLog = onLog ?? _noopLog,
-       _locale = locale ?? _defaultLocale;
+       _locale = locale ?? _defaultLocale,
+       _fetchUpdateChannels = fetchUpdateChannels ?? _noopFetch,
+       _fetchStrongNotice = fetchStrongNotice ?? _noopFetch;
 
   static void _noop() {}
 
@@ -28,10 +30,16 @@ class UpdateService implements PersistableSection {
 
   static String _defaultLocale() => '';
 
+  static Future<String?> _noopFetch({required String userAgent}) async => null;
+
   final void Function() _onChanged;
   final void Function() _onPersist;
   final void Function(LogLevel, String, String) _onLog;
   final String Function() _locale;
+  final Future<String?> Function({required String userAgent})
+      _fetchUpdateChannels;
+  final Future<String?> Function({required String userAgent})
+      _fetchStrongNotice;
   final String appVersion;
 
   static const int updateChannelsTtlMs = 6 * 60 * 60 * 1000;
@@ -71,7 +79,7 @@ class UpdateService implements PersistableSection {
         now - updateChannelsAt < updateChannelsTtlMs) {
       return;
     }
-    final text = await fetchUpdateChannelsJson(
+    final text = await _fetchUpdateChannels(
       userAgent: 'APRSlocus/$appVersion',
     );
     if (_detached || text == null || text.trim().isEmpty) return;
@@ -156,7 +164,7 @@ class UpdateService implements PersistableSection {
         now - strongNoticeAt < strongNoticeTtlMs) {
       return;
     }
-    final text = await fetchStrongNoticeJson(
+    final text = await _fetchStrongNotice(
       userAgent: 'APRSlocus/$appVersion',
     );
     if (_detached || text == null || text.trim().isEmpty) return;

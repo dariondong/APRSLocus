@@ -3,10 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../contracts/key_value_store.dart';
 import '../contracts/persistable_section.dart';
-import '../../data/platform/desktop_metrics.dart';
-import '../../data/sources/achievements_store.dart';
-import '../../data/sources/preferences_dao.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
@@ -42,7 +40,7 @@ class BeaconCoordinator
         PersistableSection,
         TimerService {
   factory BeaconCoordinator({
-    required PreferencesDao prefs,
+    required KeyValueStore prefs,
     required bool Function() isDisposed,
     required bool Function() myPositionReportable,
     required bool Function() connected,
@@ -106,6 +104,8 @@ class BeaconCoordinator
     required VoidCallback onPersist,
     required VoidCallback onChanged,
     required VoidCallback onUpdateNotification,
+    void Function(String key)? onBumpAchievement,
+    ({int? cpu, int? mem})? Function()? desktopMetrics,
     Clock? clock,
     TimerFactory? timers,
   }) =>
@@ -174,6 +174,8 @@ class BeaconCoordinator
         onPersist,
         onChanged,
         onUpdateNotification,
+        onBumpAchievement,
+        desktopMetrics,
         clock ?? const SystemClock(),
         timers ?? const SystemTimerFactory(),
       );
@@ -243,13 +245,15 @@ class BeaconCoordinator
     this._onPersist,
     this._onChanged,
     this._onUpdateNotification,
+    this._onBumpAchievement,
+    this._desktopMetrics,
     this._clock,
     this._timers,
   ) {
     _lastBeacon = _clock.now();
   }
 
-  final PreferencesDao _prefs;
+  final KeyValueStore _prefs;
   final bool Function() _isDisposed;
   final bool Function() _myPositionReportable;
   final bool Function() _connected;
@@ -313,6 +317,8 @@ class BeaconCoordinator
   final VoidCallback _onPersist;
   final VoidCallback _onChanged;
   final VoidCallback _onUpdateNotification;
+  final void Function(String key)? _onBumpAchievement;
+  final ({int? cpu, int? mem})? Function()? _desktopMetrics;
   final Clock _clock;
   final TimerFactory _timers;
   TimerHandle? _autoBeaconTimer;
@@ -1262,7 +1268,7 @@ class BeaconCoordinator
     _lastBeaconLat = lat;
     _lastBeaconLng = lng;
     _turnDot.markSent();
-    AchievementCenter.instance.bump('sendCoord');
+    _onBumpAchievement?.call('sendCoord');
     final mySpeed = _mySpeed();
     _log(
       LogLevel.info,
@@ -1375,7 +1381,7 @@ class BeaconCoordinator
       parts.add('SAT=$sats');
     }
     if (beaconIncludeDeskLoad) {
-      final u = DesktopMetrics.latest;
+      final u = _desktopMetrics?.call();
       final cpu = u?.cpu;
       final mem = u?.mem;
       if (cpu != null && cpu >= 0) parts.add('CPU=$cpu%');

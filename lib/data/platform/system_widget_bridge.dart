@@ -28,7 +28,7 @@ List<SysLinkTile> sysLinkTiles(WidgetSyncRepository st, AppLocalizations s) {
     one(DeviceSources.acn, 'APRSNETCN'),
     one(DeviceSources.tnc, 'TNC'),
     one(DeviceSources.audio,
-        st.icomLanOn ? st.audio.config.icomLan.model.id : s.sysLinkAudio),
+        st.icomLanOn ? st.icomLanModelId : s.sysLinkAudio),
     one(DeviceSources.pkwdwpl, 'WPL'),
   ];
 }

@@ -1,4 +1,4 @@
-import '../../data/contracts/device_directory.dart';
+import '../contracts/device_directory.dart';
 import '../../model/station.dart';
 import '../../model/station_filter.dart';
 

@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import '../../data/devices/audio_link.dart';
 import '../../model/station.dart';
 
 abstract class WidgetSyncRepository implements Listenable {
@@ -14,7 +13,7 @@ abstract class WidgetSyncRepository implements Listenable {
   Set<String> get enabledSources;
   bool isUp(String src);
   bool get icomLanOn;
-  AudioLink get audio;
+  String get icomLanModelId;
   String get myFullCall;
   int get packetsRx;
   int get packetsTx;

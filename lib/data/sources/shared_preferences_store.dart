@@ -1,6 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../contracts/key_value_store.dart';
+import '../../domain/contracts/key_value_store.dart';
 
 class SharedPreferencesStore implements KeyValueStore {
   SharedPreferences? _prefs;

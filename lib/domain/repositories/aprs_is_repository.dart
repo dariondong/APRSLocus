@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import '../../data/radio/aprs/aprs_link.dart';
+import '../radio/aprs/aprs_base.dart';
 import '../radio/input_history.dart';
 
 abstract class AprsIsRepository implements Listenable {

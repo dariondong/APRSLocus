@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show compute;
 
-import '../../data/contracts/key_value_store.dart';
+import '../../domain/contracts/key_value_store.dart';
 import '../../data/sources/achievements_store.dart';
 import '../../data/sources/preferences_dao.dart';
 import '../../domain/services/station_event_sink.dart';

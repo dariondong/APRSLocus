@@ -34,11 +34,7 @@ class TrackLogStore {
   final List<_TrackFlushRequest> _flushQueue = [];
   int _generation = 0;
 
-  static String dayKey(DateTime t) {
-    final m = t.month.toString().padLeft(2, '0');
-    final d = t.day.toString().padLeft(2, '0');
-    return '${t.year}-$m-$d';
-  }
+  static String dayKey(DateTime t) => trackDayKey(t);
 
   Future<void> ensureInit() async {
     if (_dir != null) return;

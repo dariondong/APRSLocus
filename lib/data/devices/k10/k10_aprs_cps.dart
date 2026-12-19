@@ -2,30 +2,14 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'k10_aprs_tx.dart';
+import '../../../domain/radio/k10/k10_aprs_tx.dart';
+import '../../../domain/radio/k10/k10_aprs_types.dart';
 import '../../../model/device/k10_aprs_config.dart';
 import '../../../model/device/k10_history.dart';
 import '../../../domain/radio/afsk_codec.dart';
 import '../../../domain/radio/tnc_framing.dart';
 
-enum K10AprsFailure implements Exception {
-  disconnected,
-  busy,
-  timeout,
-  transport,
-  unsupported,
-  protected,
-  empty,
-  emptyChannel,
-  conflict,
-  uncertain,
-  txRejected,
-  txUncertain,
-  txCancelled,
-  txInvalid,
-}
-
-enum K10TxPriority { ack, manual, message, digipeat, gateMessage, beacon, gatePosition }
+export '../../../domain/radio/k10/k10_aprs_types.dart';
 
 enum _K10TxDeferred implements Exception { recentReceive }
 
@@ -47,27 +31,6 @@ class _K10TxJob {
     K10TxPriority.gatePosition => true,
     _ => false,
   };
-}
-
-class K10AprsSnapshot {
-  const K10AprsSnapshot._(
-    this._peer,
-    this._generation,
-    this.version,
-    this.config,
-    this.usb,
-  );
-
-  final String _peer;
-  final int _generation;
-  final String version;
-  final K10AprsConfig config;
-  final bool usb;
-
-  bool get writable => version == '8.01.49' || version == 'K10V7';
-  bool get supportsReboot => version == '8.01.49';
-  bool get supportsTx => version == '8.01.49' && !usb;
-  bool get supportsUsbChannels => version == '8.01.49' && usb;
 }
 
 typedef _Session = ({String peer, int generation, int nonce, bool usb});
@@ -269,7 +232,7 @@ class K10AprsCps {
   }
 
   bool isCurrent(K10AprsSnapshot snapshot) =>
-      snapshot._peer == _peer() && snapshot._generation == _generation;
+      snapshot.matchesSession(_peer(), _generation);
 
   void linkClosed() {
     cancelScheduled();
@@ -319,12 +282,12 @@ class K10AprsCps {
     _lastSnapshot = null;
     final version = await _hello(session);
     final raw = await _readConfig(session);
-    return _lastSnapshot = K10AprsSnapshot._(
-      session.peer,
-      session.generation,
-      version,
-      K10AprsConfig(raw),
-      session.usb,
+    return _lastSnapshot = K10AprsSnapshot(
+      peer: session.peer,
+      generation: session.generation,
+      version: version,
+      config: K10AprsConfig(raw),
+      usb: session.usb,
     );
   });
 
@@ -372,12 +335,12 @@ class K10AprsCps {
         if (writeAttempted) throw K10AprsFailure.uncertain;
         rethrow;
       }
-      return _lastSnapshot = K10AprsSnapshot._(
-        session.peer,
-        session.generation,
-        snapshot.version,
-        K10AprsConfig(desired),
-        session.usb,
+      return _lastSnapshot = K10AprsSnapshot(
+        peer: session.peer,
+        generation: session.generation,
+        version: snapshot.version,
+        config: K10AprsConfig(desired),
+        usb: session.usb,
       );
     });
   }

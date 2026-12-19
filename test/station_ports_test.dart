@@ -1,4 +1,4 @@
-import 'package:aprslocus/data/contracts/key_value_store.dart';
+import 'package:aprslocus/domain/contracts/key_value_store.dart';
 import 'package:aprslocus/domain/repositories/identity_repository.dart';
 import 'package:aprslocus/domain/repositories/position_repository.dart';
 import 'package:aprslocus/domain/services/acn_port.dart';

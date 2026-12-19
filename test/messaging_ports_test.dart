@@ -1,4 +1,4 @@
-import 'package:aprslocus/data/contracts/key_value_store.dart';
+import 'package:aprslocus/domain/contracts/key_value_store.dart';
 import 'package:aprslocus/domain/messaging/group_chat_coordinator.dart';
 import 'package:aprslocus/domain/messaging/messaging_coordinator.dart';
 import 'package:aprslocus/domain/messaging/strategy_coordinator.dart';

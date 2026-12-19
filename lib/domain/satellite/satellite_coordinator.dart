@@ -1,5 +1,4 @@
 import '../contracts/persistable_section.dart';
-import '../../data/repositories/satellite_settings_repository.dart';
 import '../../model/satellite.dart';
 import '../repositories/position_repository.dart';
 import '../services/satellite_event_sink.dart';
@@ -102,16 +101,16 @@ class SatelliteCoordinator implements PersistableSection {
   }
 
   @override
-  Set<String> get prefKeys => SatelliteSettingsRepository.prefKeys;
+  Set<String> get prefKeys => SatelliteSettingsCodec.prefKeys;
 
   @override
   Future<void> load(PrefReader prefs) async {
-    applySettings(SatelliteSettingsRepository.readFrom(prefs));
+    applySettings(SatelliteSettingsCodec.readFrom(prefs));
   }
 
   @override
   Future<void> save(PrefWriter writer) async {
-    await SatelliteSettingsRepository.writeTo(writer, settings);
+    await SatelliteSettingsCodec.writeTo(writer, settings);
   }
 
   @override

@@ -65,11 +65,15 @@ import '../../domain/radio/rig_controller_impl.dart';
 import '../../domain/system/foreground_notification_coordinator.dart';
 import '../../domain/system/tick_service.dart';
 import '../../domain/services/clock.dart';
+import '../../data/platform/desktop_metrics.dart';
 import '../../data/platform/desktop_metrics_monitor.dart';
 import '../../domain/services/l10n_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../../data/network/http_send.dart';
+import '../../data/network/strong_notice_service.dart';
+import '../../data/network/update_channels_service.dart';
 import '../../data/radio/rig/rig_daemon.dart';
+import '../../data/radio/rig/rig_link.dart';
 import '../../data/radio/tnc/tnc_link.dart';
 import '../../data/devices/audio_link.dart';
 import '../../model/device/audio_config.dart';
@@ -683,6 +687,8 @@ class AppWiring {
       canPersist: () => !_disposed && !_resetting,
     );
     rigController = RigControllerImpl(
+      rigLink: createRigLink(),
+      rigDaemon: createRigDaemon(),
       onPersist: _sectionPersist(() => rigController),
       onChanged: signals.notify,
       onLog: signals.log,
@@ -982,6 +988,8 @@ class AppWiring {
       onPersist: _sectionPersist(() => beaconCoordinator),
       onChanged: signals.notify,
       onUpdateNotification: signals.updateNotification,
+      onBumpAchievement: (k) => AchievementCenter.instance.bump(k),
+      desktopMetrics: () => DesktopMetrics.latest,
       clock: _clock,
       timers: _timers,
     );
@@ -989,7 +997,9 @@ class AppWiring {
     beaconCoordinator.addListener(desktopMetricsMonitor.sync);
     preferencesCoordinator.register(beaconCoordinator);
     notificationCoordinator = ForegroundNotificationCoordinator(
-      loc: () => locationRepository.loc,
+      setLiveUpdates: (live) => locationRepository.loc.setLiveUpdates(live),
+      setToggleConnectHandler: (handler) =>
+          locationRepository.loc.onToggleConnect = handler,
       sink: NotificationSinkAdapter(loc: () => locationRepository.loc),
       isDisposed: () => _disposed,
       ensureLocationRunning: locationRepository.ensureLocationRunning,
@@ -1028,7 +1038,11 @@ class AppWiring {
       aprsIsOn: () => linkOrchestrator.aprsIsOn,
       pkwdwplOn: () => linkOrchestrator.pkwdwplOn,
       icomLanOn: () => linkOrchestrator.icomLanOn,
-      audio: () => linkOrchestrator.audio,
+      audioSnapshot: () => (
+        radioName: linkOrchestrator.audio.config.icomLan.model.id,
+        rxFrames: linkOrchestrator.audio.rxFrames,
+        txFrames: linkOrchestrator.audio.txFrames,
+      ),
       tncRxFrames: () => linkOrchestrator.tnc.rxFrames,
       tncTxFrames: () => linkOrchestrator.tnc.txFrames,
       pkwdwplRxFrames: () => linkOrchestrator.pkwdwpl.rxFrames,
@@ -1291,6 +1305,10 @@ class AppWiring {
       onPersist: _sectionPersist(() => updateService),
       onLog: signals.log,
       locale: () => uiSettingsRepository.locale,
+      fetchUpdateChannels: ({required userAgent}) =>
+          fetchUpdateChannelsJson(userAgent: userAgent),
+      fetchStrongNotice: ({required userAgent}) =>
+          fetchStrongNoticeJson(userAgent: userAgent),
       appVersion: appVersion,
     );
     cloudSyncService = CloudSyncService(

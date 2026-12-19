@@ -1,8 +1,8 @@
-import 'package:aprslocus/data/sources/min_version_store.dart';
 import 'package:aprslocus/domain/repositories/gate_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/model/app_info.dart';
 import 'package:aprslocus/model/blacklist.dart';
+import 'package:aprslocus/model/min_version.dart';
 import 'package:aprslocus/ui/scenes/agent/agent_auth_page.dart';
 import 'package:aprslocus/ui/scenes/agent/agent_notice_page.dart';
 import 'package:aprslocus/ui/scenes/system/blacklist_page.dart';

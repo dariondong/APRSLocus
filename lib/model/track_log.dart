@@ -158,6 +158,12 @@ class DayTrack {
 }
 
 
+String trackDayKey(DateTime t) {
+  final m = t.month.toString().padLeft(2, '0');
+  final d = t.day.toString().padLeft(2, '0');
+  return '${t.year}-$m-$d';
+}
+
 String fmtKm(double km) {
   if (km <= 0) return '0 m';
   if (km < 1) return '${(km * 1000).round()} m';

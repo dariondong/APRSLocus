@@ -1,4 +1,4 @@
-import '../../data/contracts/key_value_store.dart';
+import '../../domain/contracts/key_value_store.dart';
 import '../../domain/services/coordinator_store.dart';
 
 class CoordinatorStoreAdapter implements CoordinatorStore {

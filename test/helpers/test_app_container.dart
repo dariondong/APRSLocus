@@ -1,6 +1,6 @@
 import 'package:aprslocus/app/app_container.dart';
-import 'package:aprslocus/data/contracts/key_value_store.dart';
-import 'package:aprslocus/data/contracts/packet_repository.dart';
+import 'package:aprslocus/domain/contracts/key_value_store.dart';
+import 'package:aprslocus/domain/contracts/packet_repository.dart';
 import 'package:aprslocus/data/repositories/satellite_settings_repository.dart';
 import 'package:aprslocus/data/sources/credential_store.dart';
 import 'package:aprslocus/data/sources/preferences_dao.dart';

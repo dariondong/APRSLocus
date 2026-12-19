@@ -3,9 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/key_value_store.dart';
+import '../contracts/key_value_store.dart';
 import '../contracts/persistable_section.dart';
-import '../../data/contracts/packet_repository.dart';
+import '../contracts/packet_repository.dart';
 import '../../model/acn.dart';
 import '../../model/aprs_message.dart';
 import '../../model/aprs_telemetry.dart';
