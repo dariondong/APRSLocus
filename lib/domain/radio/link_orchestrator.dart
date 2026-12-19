@@ -44,6 +44,7 @@ import 'link/services/input_history_store.dart';
 import 'link/services/link_source_router.dart';
 import 'link/services/packet_tx_service.dart';
 import 'link/services/acn_link_service.dart';
+import 'link/services/aprs_is_link_service.dart';
 import 'link/services/audio_link_service.dart';
 import 'link/services/box_link_service.dart';
 import 'link/services/pkwdwpl_link_service.dart';
@@ -51,6 +52,8 @@ import 'link/services/tnc_link_service.dart';
 import 'link/services/nmea_gps_link_service.dart';
 import 'link/ports/acn_link_control_port.dart';
 import 'link/ports/acn_link_port.dart';
+import 'link/ports/aprs_is_control_port.dart';
+import 'link/ports/aprs_is_link_port.dart';
 import 'link/ports/audio_device_port.dart';
 import 'link/ports/audio_link_control_port.dart';
 import 'link/ports/box_device_port.dart';
@@ -407,6 +410,18 @@ class LinkOrchestrator
         reloadUi: reloadUi,
       ),
     );
+    _aprsIsService = AprsIsLinkService(
+      link: _AprsIsLinkAdapter(this.aprs),
+      controller: _AprsIsControllerAdapter(this),
+      env: LinkEnvironment(
+        l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+        log: _log,
+        persist: () => _onPersist?.call(),
+        notify: _notify,
+        notifyRx: _notifyRx,
+        reloadUi: reloadUi,
+      ),
+    );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -598,6 +613,8 @@ class LinkOrchestrator
   late final AudioLinkService _audioService;
 
   late final AcnLinkService _acnService;
+
+  late final AprsIsLinkService _aprsIsService;
 
   @override
   String get dataSource => _sourceRouter.dataSource;
@@ -1885,46 +1902,7 @@ class LinkOrchestrator
     }
   }
 
-  Future<void> connectAprsIs() async {
-    if (isUp(srcAprsIs)) return;
-    if (connecting) return;
-    connecting = true;
-    setConnStatus(ConnPhase.connectingServer, arg: '${aprs.server}:${aprs.port}');
-    _log(LogLevel.info, '连接', '正在连接 ${aprs.server}:${aprs.port}…');
-    _notify();
-    _updateNotification();
-    aprs.callsign = myFullCall;
-    aprs.filter = _filterString;
-    final markText = await installMarkPreview();
-    igateIsVerified = false;
-    final ok = await aprs.connect();
-    connecting = false;
-    _setLinkUp(srcAprsIs, ok);
-    if (ok) {
-      userDisconnected = false;
-      _reconnectAttempt = 0;
-      passcodeInvalid = false;
-      lastTx = DateTime.now();
-      lastFilter = aprs.filter;
-      setConnStatus(ConnPhase.online, arg: myCall);
-      _log(LogLevel.info, '连接', '已连接 · $myCall 在线 (过滤: $_filterString)');
-      if (markText != null &&
-          _sendAprs('$myFullCall>APALOC,TCPIP*:>$markText')) {
-        commitInstallMark(markText);
-      }
-      _sendAprs(_defaultStatusFrame());
-      _onFlushPendingTx?.call();
-      final customFrame = _customStatusFrame();
-      if (customFrame != null) _customStatusLost = !_sendAprs(customFrame);
-    } else {
-      final backoff = [8, 16, 32, 60][_reconnectAttempt.clamp(0, 3)];
-      setConnStatus(ConnPhase.retryServer, seconds: backoff);
-      _log(LogLevel.error, '连接', '连接失败，$backoff 秒后自动重试');
-    }
-    _notify();
-    _updateNotification();
-    scheduleReconnectIfNeeded();
-  }
+  Future<void> connectAprsIs() => _aprsIsService.connect();
 
   Future<void> _connectAcn() => _acnService.connect();
 
@@ -3094,4 +3072,104 @@ class _AcnControllerAdapter implements AcnLinkControlPort {
 
   @override
   bool commitInstallMark(String text) => owner.commitInstallMark(text);
+}
+
+class _AprsIsLinkAdapter implements AprsIsLinkPort {
+  _AprsIsLinkAdapter(this.link);
+
+  final AprsConnector link;
+
+  @override
+  String get server => link.server;
+
+  @override
+  int get port => link.port;
+
+  @override
+  String get filter => link.filter;
+
+  @override
+  set callsign(String value) => link.callsign = value;
+
+  @override
+  set filter(String value) => link.filter = value;
+
+  @override
+  Future<bool> connect() => link.connect();
+
+  @override
+  bool send(String raw) => link.send(raw);
+}
+
+class _AprsIsControllerAdapter implements AprsIsControlPort {
+  _AprsIsControllerAdapter(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  bool get isUp => owner.isUp(LinkOrchestrator.srcAprsIs);
+
+  @override
+  bool get connecting => owner.connecting;
+
+  @override
+  String get myCall => owner.myCall;
+
+  @override
+  String get myFullCall => owner.myFullCall;
+
+  @override
+  String get filterString => owner._filterString;
+
+  @override
+  int get reconnectAttempt => owner._reconnectAttempt;
+
+  @override
+  void setConnecting(bool value) => owner.connecting = value;
+
+  @override
+  void setLinkUp(String src, bool up) => owner._setLinkUp(src, up);
+
+  @override
+  void setConnStatus(ConnPhase phase, {String arg = '', int seconds = 0}) =>
+      owner.setConnStatus(phase, arg: arg, seconds: seconds);
+
+  @override
+  void resetVerified() => owner.igateIsVerified = false;
+
+  @override
+  void noteConnected(String filter) {
+    owner.userDisconnected = false;
+    owner._reconnectAttempt = 0;
+    owner.passcodeInvalid = false;
+    owner.lastTx = owner._clock.now();
+    owner.lastFilter = filter;
+  }
+
+  @override
+  Future<String?> installMarkPreview() => owner.installMarkPreview();
+
+  @override
+  bool commitInstallMark(String text) => owner.commitInstallMark(text);
+
+  @override
+  bool sendAprs(String raw) => owner._sendAprs(raw);
+
+  @override
+  String defaultStatusFrame() => owner._defaultStatusFrame();
+
+  @override
+  String? customStatusFrame() => owner._customStatusFrame();
+
+  @override
+  void setCustomStatusLost(bool value) => owner._customStatusLost = value;
+
+  @override
+  void flushPendingTx() => owner._onFlushPendingTx?.call();
+
+  @override
+  void updateNotification() => owner._updateNotification();
+
+  @override
+  void scheduleReconnectIfNeeded() => owner.scheduleReconnectIfNeeded();
 }
