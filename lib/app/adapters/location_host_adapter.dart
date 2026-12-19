@@ -8,7 +8,6 @@ import '../../domain/beacon/beacon_coordinator.dart';
 import '../../domain/health/health_and_safety_coordinator.dart';
 import '../../domain/notifications/domain_signal.dart';
 import '../../domain/position/location_host.dart';
-import '../../domain/radio/link_orchestrator.dart';
 import '../../domain/radio/rf_relay_and_igate_coordinator.dart';
 import '../../domain/station/station_coordinator.dart';
 import '../../domain/system/foreground_notification_coordinator.dart';
@@ -25,7 +24,8 @@ class AppLocationHostAdapter implements LocationHost {
     required this.uiSettingsRepository,
     required this.preferencesCoordinator,
     required this.trackLogStore,
-    required this.linkOrchestrator,
+    required this.isNmeaGpsFresh,
+    required this.onRefreshFilter,
     required this.rfRelayAndIgateCoordinator,
     required this.beacon,
     required this.notifier,
@@ -43,7 +43,8 @@ class AppLocationHostAdapter implements LocationHost {
   final UiSettingsRepositoryImpl uiSettingsRepository;
   final PreferencesCoordinator preferencesCoordinator;
   final TrackLogStore trackLogStore;
-  final LinkOrchestrator Function() linkOrchestrator;
+  final bool Function() isNmeaGpsFresh;
+  final void Function() onRefreshFilter;
   final RfRelayAndIgateCoordinator Function() rfRelayAndIgateCoordinator;
   final BeaconCoordinator Function() beacon;
   final ForegroundNotificationCoordinator Function() notifier;
@@ -60,10 +61,7 @@ class AppLocationHostAdapter implements LocationHost {
       gateRepository.initialized && gateRepository.oobeDone;
 
   @override
-  bool get nmeaGpsFresh {
-    final link = linkOrchestrator();
-    return link.nmeaGpsOn && link.nmeaGps.fresh;
-  }
+  bool get nmeaGpsFresh => isNmeaGpsFresh();
 
   @override
   bool get garminOn => healthCoordinator().garminOn;
@@ -135,7 +133,7 @@ class AppLocationHostAdapter implements LocationHost {
     map.filterLat = lat;
     map.filterLng = lng;
     preferencesCoordinator.scheduleSection(map);
-    linkOrchestrator().refreshFilter();
+    onRefreshFilter();
   }
 
   @override

@@ -714,7 +714,9 @@ class AppWiring {
       uiSettingsRepository: uiSettingsRepository,
       preferencesCoordinator: preferencesCoordinator,
       trackLogStore: TrackLogStore.instance,
-      linkOrchestrator: () => linkOrchestrator,
+      isNmeaGpsFresh: () =>
+          linkOrchestrator.nmeaGpsOn && linkOrchestrator.nmeaGps.fresh,
+      onRefreshFilter: () => linkOrchestrator.refreshFilter(),
       rfRelayAndIgateCoordinator: () => rfRelayAndIgateCoordinator,
       beacon: () => beaconCoordinator,
       notifier: () => notificationCoordinator,
