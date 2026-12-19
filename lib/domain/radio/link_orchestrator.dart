@@ -1765,7 +1765,6 @@ class LinkOrchestrator
   }
 
   @override
-  @override
   String sendStatus() => _packetTx.sendStatus();
 
   String? validateTnc2(String raw) => _packetTx.validateTnc2(raw);
