@@ -61,7 +61,8 @@ class TncLinkAdapter implements LinkSession, FrameSender {
   }
 
   @override
-  Future<void> disconnect() => link.disconnect(manual: true);
+  Future<void> disconnect({bool manual = true}) =>
+      link.disconnect(manual: manual);
 
   @override
   String? sendFrame(

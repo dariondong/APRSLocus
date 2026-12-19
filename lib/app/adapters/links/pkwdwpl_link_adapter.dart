@@ -51,7 +51,8 @@ class PkwdwplLinkAdapter implements LinkSession, FixSource<PkwdwplFix> {
   }
 
   @override
-  Future<void> disconnect() => link.disconnect(manual: true);
+  Future<void> disconnect({bool manual = true}) =>
+      link.disconnect(manual: manual);
 
   @override
   void dispose() {

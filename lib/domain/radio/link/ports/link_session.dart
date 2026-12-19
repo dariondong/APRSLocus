@@ -12,7 +12,7 @@ abstract interface class LinkSession {
 
   Future<bool> connect();
 
-  Future<void> disconnect();
+  Future<void> disconnect({bool manual = true});
 
   void dispose();
 }

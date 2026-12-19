@@ -19,6 +19,7 @@ class FakeLinkSession implements LinkSession {
   bool connectResult = true;
   int connectCalls = 0;
   int disconnectCalls = 0;
+  bool? lastDisconnectManual;
 
   @override
   ValueListenable<LinkState> get state => _state;
@@ -39,8 +40,9 @@ class FakeLinkSession implements LinkSession {
   }
 
   @override
-  Future<void> disconnect() async {
+  Future<void> disconnect({bool manual = true}) async {
     disconnectCalls++;
+    lastDisconnectManual = manual;
     _state.value = LinkState.disconnected;
   }
 

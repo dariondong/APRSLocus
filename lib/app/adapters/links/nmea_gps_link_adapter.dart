@@ -51,7 +51,8 @@ class NmeaGpsLinkAdapter implements LinkSession, FixSource<NmeaFix> {
   }
 
   @override
-  Future<void> disconnect() => link.disconnect(manual: true);
+  Future<void> disconnect({bool manual = true}) =>
+      link.disconnect(manual: manual);
 
   @override
   void dispose() {

@@ -53,7 +53,8 @@ class K10LinkAdapter implements LinkSession {
   }
 
   @override
-  Future<void> disconnect() => link.disconnect(manual: true);
+  Future<void> disconnect({bool manual = true}) =>
+      link.disconnect(manual: manual);
 
   @override
   void dispose() {
