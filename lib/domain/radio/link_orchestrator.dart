@@ -43,11 +43,14 @@ import '../../utils/geo.dart';
 import 'link/services/input_history_store.dart';
 import 'link/services/link_source_router.dart';
 import 'link/services/packet_tx_service.dart';
+import 'link/services/acn_link_service.dart';
 import 'link/services/audio_link_service.dart';
 import 'link/services/box_link_service.dart';
 import 'link/services/pkwdwpl_link_service.dart';
 import 'link/services/tnc_link_service.dart';
 import 'link/services/nmea_gps_link_service.dart';
+import 'link/ports/acn_link_control_port.dart';
+import 'link/ports/acn_link_port.dart';
 import 'link/ports/audio_device_port.dart';
 import 'link/ports/audio_link_control_port.dart';
 import 'link/ports/box_device_port.dart';
@@ -391,6 +394,19 @@ class LinkOrchestrator
         reloadUi: reloadUi,
       ),
     );
+    _acnService = AcnLinkService(
+      link: _AcnLinkAdapter(this.acnLink),
+      controller: _AcnControllerAdapter(this),
+      clock: _clock,
+      env: LinkEnvironment(
+        l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+        log: _log,
+        persist: () => _onPersist?.call(),
+        notify: _notify,
+        notifyRx: _notifyRx,
+        reloadUi: reloadUi,
+      ),
+    );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -581,6 +597,8 @@ class LinkOrchestrator
 
   late final AudioLinkService _audioService;
 
+  late final AcnLinkService _acnService;
+
   @override
   String get dataSource => _sourceRouter.dataSource;
   set dataSource(String value) => _sourceRouter.dataSource = value;
@@ -616,10 +634,9 @@ class LinkOrchestrator
   int acnHttpPort = kAcnHttpPort;
   @override
   int acnRx = 0;
-  bool _acnConnecting = false;
-  int _acnAttempt = 0;
-  bool _acnConfWarned = false;
-  DateTime? _acnRetryAt;
+  bool get _acnConnecting => _acnService.connecting;
+  DateTime? get _acnRetryAt => _acnService.retryAt;
+  set _acnRetryAt(DateTime? value) => _acnService.retryAt = value;
   @override
   String acnAccount = '';
   @override
@@ -1580,8 +1597,7 @@ class LinkOrchestrator
   Future<void> reconnectAcn() async {
     if (!acnOn || _disposed) return;
     _setLinkUp(srcAcn, false);
-    _acnAttempt = 0;
-    _acnRetryAt = null;
+    _acnService.resetState();
     _cancelAcnRetryTimer();
     persist();
     acnLink.disconnect();
@@ -1910,68 +1926,11 @@ class LinkOrchestrator
     scheduleReconnectIfNeeded();
   }
 
-  Future<void> _connectAcn() async {
-    if (kIsWeb) return;
-    if (!acnOn || acnConnected || _acnConnecting || _disposed) return;
-    if (userDisconnected) return;
-    final host = acnServer.trim();
-    if (host.isEmpty || acnPort <= 0) {
-      if (!_acnConfWarned) {
-        _acnConfWarned = true;
-        _log(LogLevel.error, 'APRSNETCN', '没有填服务器地址，先填好再连');
-        _notify();
-      }
-      return;
-    }
-    _acnConfWarned = false;
-    _acnConnecting = true;
-    acnLogin = null;
-    _log(LogLevel.info, 'APRSNETCN', '正在连接 $host:$acnPort…');
-    _notify();
-    acnLink.server = host;
-    acnLink.port = acnPort;
-    acnLink.callsign = myFullCall;
-    acnLink.passcode =
-        acnPasscode.trim().isEmpty ? aprs.passcode : acnPasscode.trim();
-    acnLink.account = acnAccount.trim();
-    acnLink.password = acnPassword;
-    acnLink.filter = _filterString;
-    final markText = await installMarkPreview();
-    final ok = await acnLink.connect();
-    _acnConnecting = false;
-    _setLinkUp(srcAcn, ok);
-    if (ok) {
-      _acnAttempt = 0;
-      _acnRetryAt = null;
-      _cancelAcnRetryTimer();
-      _log(LogLevel.info, 'APRSNETCN', '第二条链路已连接');
-      if (markText != null &&
-          acnLink.send('$myFullCall>APALOC,TCPIP*:>$markText')) {
-        commitInstallMark(markText);
-      }
-    } else {
-      _log(LogLevel.error, 'APRSNETCN', '连接失败，稍后重试');
-      _scheduleAcnRetry();
-    }
-    _notify();
-  }
+  Future<void> _connectAcn() => _acnService.connect();
 
-  void _scheduleAcnRetry() {
-    if (!acnOn || userDisconnected || _disposed) return;
-    final backoff = [8, 16, 32, 60][_acnAttempt.clamp(0, 3)];
-    _acnAttempt++;
-    _acnRetryAt = _clock.now().add(Duration(seconds: backoff));
-    _armAcnRetryTimer();
-  }
+  void _scheduleAcnRetry() => _acnService.scheduleRetry();
 
-  void _dropAcn() {
-    _setLinkUp(srcAcn, false);
-    acnLogin = null;
-    _acnRetryAt = null;
-    _acnAttempt = 0;
-    _cancelAcnRetryTimer();
-    acnLink.disconnect();
-  }
+  void _dropAcn() => _acnService.drop();
 
   Future<void> _connectTnc() => _tncService.connect();
 
@@ -2311,10 +2270,7 @@ class LinkOrchestrator
       acnLogin = null;
       acnInfo = null;
       acnRx = 0;
-      _acnConnecting = false;
-      _acnAttempt = 0;
-      _acnConfWarned = false;
-      _acnRetryAt = null;
+      _acnService.resetState();
       lastFilter = '';
       _linkUp.clear();
       connected = false;
@@ -3039,4 +2995,103 @@ class _AudioControllerAdapter extends _NmeaGpsControllerPort
 
   @override
   void scheduleReconnect() => owner._scheduleReconnect();
+}
+
+class _AcnLinkAdapter implements AcnLinkPort {
+  _AcnLinkAdapter(this.link);
+
+  final AprsConnector link;
+
+  @override
+  bool get connected => link.connected;
+
+  @override
+  set server(String value) => link.server = value;
+
+  @override
+  set port(int value) => link.port = value;
+
+  @override
+  set callsign(String value) => link.callsign = value;
+
+  @override
+  set passcode(String value) => link.passcode = value;
+
+  @override
+  set account(String value) => link.account = value;
+
+  @override
+  set password(String value) => link.password = value;
+
+  @override
+  set filter(String value) => link.filter = value;
+
+  @override
+  Future<bool> connect() => link.connect();
+
+  @override
+  bool send(String raw) => link.send(raw);
+
+  @override
+  void disconnect() => link.disconnect();
+}
+
+class _AcnControllerAdapter implements AcnLinkControlPort {
+  _AcnControllerAdapter(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  bool get isWeb => kIsWeb;
+
+  @override
+  bool get acnOn => owner.acnOn;
+
+  @override
+  bool get disposed => owner._disposed;
+
+  @override
+  bool get userDisconnected => owner.userDisconnected;
+
+  @override
+  String get acnServer => owner.acnServer;
+
+  @override
+  int get acnPort => owner.acnPort;
+
+  @override
+  String get acnPasscode => owner.acnPasscode;
+
+  @override
+  String get aprsPasscode => owner.aprs.passcode;
+
+  @override
+  String get acnAccount => owner.acnAccount;
+
+  @override
+  String get acnPassword => owner.acnPassword;
+
+  @override
+  String get myFullCall => owner.myFullCall;
+
+  @override
+  String get filterString => owner._filterString;
+
+  @override
+  void setLinkUp(String src, bool up) => owner._setLinkUp(src, up);
+
+  @override
+  void clearAcnLogin() => owner.acnLogin = null;
+
+  @override
+  void cancelRetryTimer() => owner._cancelAcnRetryTimer();
+
+  @override
+  void armRetryTimer() => owner._armAcnRetryTimer();
+
+  @override
+  Future<String?> installMarkPreview() => owner.installMarkPreview();
+
+  @override
+  bool commitInstallMark(String text) => owner.commitInstallMark(text);
 }

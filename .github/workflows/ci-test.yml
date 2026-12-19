@@ -361,6 +361,9 @@ jobs:
       - name: Test Audio link service
         run: flutter test test/audio_link_service_test.dart
 
+      - name: Test Acn link service
+        run: flutter test test/acn_link_service_test.dart
+
       - name: Test persistence coordinator
         run: flutter test test/persistence_coordinator_test.dart
 
