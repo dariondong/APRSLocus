@@ -54,12 +54,12 @@ NAMES = {
     'cardDeco': ('ui/theme/theme.dart', r'\bcardDeco\s*\('),
     'fieldDeco': ('ui/theme/theme.dart', r'\bfieldDeco\s*\('),
     'sheetDeco': ('ui/theme/theme.dart', r'\bsheetDeco\s*\('),
-    'UiMaterial': ('ui/theme/theme.dart', r'\bUiMaterial\b'),
-    'UiLayout': ('ui/theme/theme.dart', r'\bUiLayout\b'),
-    'uiMaterialOf': ('ui/theme/theme.dart', r'\buiMaterialOf\s*\('),
-    'uiMaterialName': ('ui/theme/theme.dart', r'\buiMaterialName\s*\('),
-    'uiLayoutOf': ('ui/theme/theme.dart', r'\buiLayoutOf\s*\('),
-    'uiLayoutName': ('ui/theme/theme.dart', r'\buiLayoutName\s*\('),
+    'UiMaterial': ('model/ui_material.dart', r'\bUiMaterial\b'),
+    'UiLayout': ('model/ui_material.dart', r'\bUiLayout\b'),
+    'uiMaterialOf': ('model/ui_material.dart', r'\buiMaterialOf\s*\('),
+    'uiMaterialName': ('model/ui_material.dart', r'\buiMaterialName\s*\('),
+    'uiLayoutOf': ('model/ui_material.dart', r'\buiLayoutOf\s*\('),
+    'uiLayoutName': ('model/ui_material.dart', r'\buiLayoutName\s*\('),
     'MaterialSurface': ('ui/widgets/app_surface.dart', r'\bMaterialSurface\s*\('),
     'MaterialAppBar': ('ui/widgets/app_surface.dart', r'\bMaterialAppBar\s*\('),
     'surfaceTint': ('ui/widgets/app_surface.dart', r'\bsurfaceTint\s*\('),
@@ -158,7 +158,39 @@ def main() -> int:
             print('  STALE  %-24s → lib/%-22s %s' % (name, rel, why))
         return 1
 
-    # ② 逐个文件查漏导入
+    # ② 逐个文件查漏导入（含 re-export：如 theme.dart 导出 model/ui_material.dart）
+    reexports = {}
+    for base, _dirs, files in os.walk(LIB):
+        for fn in sorted(files):
+            if not fn.endswith('.dart'):
+                continue
+            path = os.path.join(base, fn)
+            rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
+            if rel.startswith(SKIP_PATHS):
+                continue
+            text = io.open(path, encoding='utf-8').read()
+            norm_rel = os.path.normpath(rel)
+            for m in re.finditer(r"^\s*export\s+['\"]([^'\"]+)['\"]", text, re.M):
+                uri = m.group(1)
+                if uri.startswith('package:aprslocus/'):
+                    resolved = os.path.normpath(os.path.join('lib', uri[len('package:aprslocus/'):]))
+                elif uri.startswith('dart:') or uri.startswith('package:'):
+                    continue
+                else:
+                    resolved = os.path.normpath(os.path.join(os.path.dirname(rel), uri))
+                reexports.setdefault(resolved, set()).add(norm_rel)
+
+    def expand_targets(defs):
+        targets = {os.path.normpath(os.path.join('lib', d)) for d in defs}
+        queue = list(targets)
+        while queue:
+            cur = queue.pop()
+            for exporter in reexports.get(cur, ()):
+                if exporter not in targets:
+                    targets.add(exporter)
+                    queue.append(exporter)
+        return targets
+
     problems = []
     for base, _dirs, files in os.walk(LIB):
         for fn in sorted(files):
@@ -169,6 +201,12 @@ def main() -> int:
             if rel.startswith(SKIP_PATHS):
                 continue
             text = io.open(path, encoding='utf-8').read()
+            import_text = text
+            part_m = re.search(r"^\s*part\s+of\s+['\"]([^'\"]+)['\"]\s*;", text, re.M)
+            if part_m:
+                parent_path = os.path.normpath(os.path.join(os.path.dirname(path), part_m.group(1)))
+                if os.path.exists(parent_path):
+                    import_text = io.open(parent_path, encoding='utf-8').read()
             code = strip_code(text)
             for name, (rel_def, pat) in NAMES.items():
                 # 定义文件自己用它，不需要导入自己
@@ -181,16 +219,17 @@ def main() -> int:
                 # theme_text.dart 就是 `import 'widgets.dart' show S;`，
                 # 只认裸 import 会把它误报成漏导入 —— 这是本检查遇到的最后一个
                 # 假失败，记在这儿免得下次又把组合子形式当漏导入。
-                targets = {os.path.normpath(os.path.join('lib', d)) for d in defs}
+                targets = expand_targets(defs)
                 found = False
-                for m in re.finditer(r"^\s*import\s+['\"]([^'\"]+)['\"]", text, re.M):
+                for m in re.finditer(r"^\s*import\s+['\"]([^'\"]+)['\"]", import_text, re.M):
                     uri = m.group(1)
                     if uri.startswith('package:aprslocus/'):
                         resolved = os.path.normpath(os.path.join('lib', uri[len('package:aprslocus/'):]))
                     elif uri.startswith('dart:') or uri.startswith('package:'):
                         continue
                     else:
-                        resolved = os.path.normpath(os.path.join(os.path.dirname(rel), uri))
+                        base_rel = os.path.relpath(parent_path, ROOT).replace(os.sep, '/') if part_m else rel
+                        resolved = os.path.normpath(os.path.join(os.path.dirname(base_rel), uri))
                     if resolved in targets:
                         found = True
                         break
