@@ -236,7 +236,9 @@ class ThemeController extends ChangeNotifier implements PersistableSection {
         if (!absorbed.isEmpty) {
           effective = _remapJson(raw, absorbed.remap);
           try {
-            await storage.setString(kPrefsKey, effective);
+            if (storage is PrefWriter) {
+              await (storage as PrefWriter).setString(kPrefsKey, effective);
+            }
           } catch (_) {}
         }
         final d = jsonDecode(effective);
