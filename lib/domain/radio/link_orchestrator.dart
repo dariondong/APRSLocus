@@ -41,7 +41,17 @@ import '../../model/ssid_remote.dart';
 import '../../model/station.dart';
 import '../../utils/geo.dart';
 import 'link/services/input_history_store.dart';
+import 'link/services/link_source_router.dart';
+import 'link/ports/k10_route_port.dart';
+import 'link/ports/path_config_port.dart';
+import 'link/ports/source_reconcile_port.dart';
 import 'link/ports/link_environment.dart';
+import 'link/ports/link_status_read.dart';
+import 'link/ports/audio_mode_port.dart';
+import 'link/ports/heard_port.dart';
+import 'link/ports/messaging_link_port.dart';
+import 'link/ports/rf_relay_port.dart';
+import '../services/station_directory.dart';
 import '../device/device_sources.dart';
 import '../device/k10_work_mode.dart';
 import '../notifications/coalesced_notifier.dart';
@@ -66,7 +76,6 @@ import 'input_history.dart';
 import 'link_error_text.dart';
 import 'link_events.dart';
 import 'rf_relay_controller.dart';
-import 'rf_to_call.dart';
 import 'tnc/conn_phase.dart';
 import 'tnc/tnc_base.dart';
 import 'tx_ptt_hook.dart';
@@ -88,8 +97,13 @@ class LinkOrchestrator
         PacketTxRepository,
         TransportService,
         TimerService,
-        PersistableSection {
+        PersistableSection,
+        LinkStatusRead,
+        K10RoutePort,
+        PathConfigPort,
+        SourceReconcilePort {
   LinkOrchestrator({
+    LinkSourceRouter? sourceRouter,
     required CredentialStore credentials,
     Clock? clock,
     TimerFactory? timers,
@@ -230,6 +244,27 @@ class LinkOrchestrator
         _onClearK10Acks = onClearK10Acks,
         _onClearIgateDedupe = onClearIgateDedupe,
         _onClearHeard = onClearHeard {
+    _sourceRouter = sourceRouter ??
+        LinkSourceRouter(
+          hub: _LinkUpHub(this),
+          env: LinkEnvironment(
+            l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+            log: _log,
+            persist: () => _onPersist?.call(),
+            notify: _notify,
+            notifyRx: _notifyRx,
+            reloadUi: reloadUi,
+          ),
+          messaging: _MessagingPort(this),
+          stations: _StationsPort(this),
+          audioMode: _OrchAudioModePort(this),
+          heard: _HeardPort(this),
+          rfRelay: _RfRelayPort(this),
+          k10Route: this,
+          pathConfig: this,
+          reconcile: this,
+          onUpdateNotification: _updateNotification,
+        );
     _inputHistoryStore = inputHistoryStore ??
         InputHistoryStore(
           env: LinkEnvironment(
@@ -277,8 +312,6 @@ class LinkOrchestrator
       RegExp(r'logresp\s+(\S+)\s+(unverified|verified)');
 
   static bool canTransmit(String src) => txCapableSources.contains(src);
-
-  static String? normalizeToCall(String raw) => RfToCall.normalize(raw);
 
   static String get _platformTag {
     if (kIsWeb) return 'Web';
@@ -420,15 +453,23 @@ class LinkOrchestrator
   String _connArg = '';
   int _connSeconds = 0;
 
+  late final LinkSourceRouter _sourceRouter;
+
+  LinkSourceRouter get sourceRouter => _sourceRouter;
+
   @override
-  String dataSource = srcAprsIs;
+  String get dataSource => _sourceRouter.dataSource;
+  set dataSource(String value) => _sourceRouter.dataSource = value;
   @override
-  String dataSourceMsg = srcAprsIs;
-  List<String> posTxExtra = <String>[];
+  String get dataSourceMsg => _sourceRouter.dataSourceMsg;
+  set dataSourceMsg(String value) => _sourceRouter.dataSourceMsg = value;
+  List<String> get posTxExtra => _sourceRouter.posTxExtra;
+  set posTxExtra(List<String> value) => _sourceRouter.posTxExtra = value;
   @override
-  bool advChannels = false;
+  bool get advChannels => _sourceRouter.advChannels;
+  set advChannels(bool value) => _sourceRouter.advChannels = value;
   @override
-  final Set<String> enabledSources = {srcAprsIs};
+  Set<String> get enabledSources => _sourceRouter.enabledSources;
   final Map<String, bool> _linkUp = {};
 
   AcnClient? _acnHttp;
@@ -971,6 +1012,57 @@ class LinkOrchestrator
       dataSourceMsg == srcAudio && audio.config.source == AudioSource.device;
 
   @override
+  bool get k10ReceivingAprs => k10.receivingAprs;
+
+  @override
+  String k10Path(String src) {
+    final cfg = k10.aprsSettings.lastSnapshot?.config;
+    if (cfg == null) return '';
+    final call = cfg.value(K10AprsField.destination).trim().toUpperCase();
+    final ssid = int.tryParse(cfg.value(K10AprsField.destinationSsid)) ?? 0;
+    final dest = ssid == 0 ? call : '$call-$ssid';
+    final path = cfg.value(K10AprsField.path).trim().toUpperCase();
+    return path.isEmpty ? dest : '$dest,$path';
+  }
+
+  @override
+  bool get satelliteMode => _satelliteMode;
+  @override
+  String get satPath => _satPath;
+
+  @override
+  String rfPath(String src) => rfPathOf(src);
+
+  @override
+  String toCallOf(String src) =>
+      src == srcTnc ? tnc.config.toCall : audio.config.toCall;
+
+  @override
+  Future<void> reconcileSources() => _reconcileSources();
+
+  @override
+  void setConnected(bool value) => connected = value;
+
+  @override
+  void disarmK10({bool restoreRoutes = false}) =>
+      disarmK10Global(restoreRoutes: restoreRoutes);
+
+  @override
+  void resetK10BeaconState() {
+    _onSetBeaconArmed?.call(false);
+    _onSetBeaconEnabled?.call(false);
+  }
+
+  @override
+  void resetK10WorkMode() => k10WorkMode = K10WorkMode.custom;
+
+  @override
+  void requestDataNotice() => _onRequestDataNotice?.call();
+
+  @override
+  bool get dataNoticeAccepted => _dataNoticeAccepted;
+
+  @override
   bool isUp(String src) => _linkUp[src] == true;
 
   @override
@@ -1035,36 +1127,15 @@ class LinkOrchestrator
   }
 
   @override
-  void setAdvChannels(bool v) {
-    if (advChannels == v) return;
-    advChannels = v;
-    persist();
-    _notify();
-    _updateNotification();
-  }
+  void setAdvChannels(bool v) => _sourceRouter.setAdvChannels(v);
+
 
   @override
-  bool posTxHas(String src) => posTxTargets.contains(src);
+  bool posTxHas(String src) => _sourceRouter.posTxHas(src);
 
-  List<String> get posTxTargets {
-    if (dataSource == srcK10) return [srcK10];
-    if (advChannels) {
-      return <String>[
-        dataSource,
-        ...posTxExtra.where((s) => s != dataSource && s != srcK10),
-      ];
-    }
-    final out = <String>[
-      if (isUp(dataSource)) dataSource,
-      for (final s in enabledSources)
-        if (s != dataSource && s != srcK10 && canTransmit(s) && isUp(s)) s,
-    ];
-    return out.isEmpty ? <String>[dataSource] : out;
-  }
+  List<String> get posTxTargets => _sourceRouter.posTxTargets;
 
-  String rfPathOf(String src) => src == srcK10
-      ? k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.path) ?? ''
-      : (src == srcAudio ? audio.config.path : tnc.config.path);
+  String rfPathOf(String src) => _sourceRouter.rfPathOf(src);
 
   @override
   String get txPath => pathFor(dataSource);
@@ -1072,37 +1143,10 @@ class LinkOrchestrator
   @override
   String get txPathMsg => pathFor(dataSourceMsg);
 
-  String pathFor(String src) {
-    final s0 = normalizeSrc(src);
-    if (s0 == srcK10) {
-      final cfg = k10.aprsSettings.lastSnapshot?.config;
-      if (cfg == null) return apalocToCall;
-      final call = cfg.value(K10AprsField.destination).trim().toUpperCase();
-      final ssid = int.tryParse(cfg.value(K10AprsField.destinationSsid)) ?? 0;
-      final dest = ssid == 0 ? call : '$call-$ssid';
-      final path = cfg.value(K10AprsField.path).trim().toUpperCase();
-      return path.isEmpty ? dest : '$dest,$path';
-    }
-    if (s0 != srcTnc && s0 != srcAudio) return '$apalocToCall,TCPIP*';
-    final p = (_satelliteMode && _satPath.trim().isNotEmpty)
-        ? _satPath.trim()
-        : rfPathOf(s0).trim();
-    final rawToCall = s0 == srcTnc ? tnc.config.toCall : audio.config.toCall;
-    final toCall = normalizeToCall(rawToCall) ?? apalocToCall;
-    final cleaned = p.replaceAll(_leadingCommaSpaceRe, '');
-    return cleaned.isEmpty ? toCall : '$toCall,$cleaned';
-  }
+  String pathFor(String src) => _sourceRouter.pathFor(src);
 
-  String lineForLink(String src, String raw) {
-    final gt = raw.indexOf('>');
-    if (gt <= 0) return raw;
-    final colon = raw.indexOf(':', gt);
-    if (colon < 0) return raw;
-    if (raw.substring(0, gt).trim() != myFullCall) return raw;
-    final want = pathFor(src);
-    if (raw.substring(gt + 1, colon) == want) return raw;
-    return '${raw.substring(0, gt)}>$want${raw.substring(colon)}';
-  }
+  String lineForLink(String src, String raw) => _sourceRouter.lineForLink(src, raw);
+
 
   void _notePosTxLink(String src) {
     if (advChannels || !canTransmit(src) || posTxExtra.contains(src)) return;
@@ -1134,49 +1178,8 @@ class LinkOrchestrator
   }
 
   @override
-  Future<void> toggleSource(String src, bool on) async {
-    final s0 = normalizeSrc(src);
-    if (s0 == srcK10) {
-      if (!on) {
-        disarmK10Global();
-        _onClearK10Acks?.call();
-      }
-      _refreshConnected();
-      _notify();
-      return;
-    }
-    if (on) {
-      if (enabledSources.contains(s0)) return;
-      enabledSources.add(s0);
-      _notePosTxLink(s0);
-    } else {
-      if (!enabledSources.contains(s0)) return;
-      if (enabledSources.length <= 1) {
-        _log(LogLevel.warn, '连接', '至少要保留一个数据来源');
-        return;
-      }
-      enabledSources.remove(s0);
-      if (dataSource == s0) {
-        dataSource =
-            enabledSources.firstWhere(canTransmit, orElse: () => dataSource);
-      }
-      if (dataSourceMsg == s0) {
-        dataSourceMsg =
-            enabledSources.firstWhere(canTransmit, orElse: () => dataSourceMsg);
-      }
-      if (posTxExtra.contains(s0)) {
-        posTxExtra = [...posTxExtra]..remove(s0);
-      }
-    }
-    if (s0 == srcTnc || s0 == srcAudio) {
-      _onClearIgateDedupe?.call();
-      _onClearHeard?.call();
-    }
-    await _reconcileSources();
-    persist();
-    _notify();
-    _updateNotification();
-  }
+  Future<void> toggleSource(String src, bool on) => _sourceRouter.toggleSource(src, on);
+
 
   @override
   Future<void> toggleIcomLan(bool on) async {
@@ -1268,16 +1271,8 @@ class LinkOrchestrator
     _updateNotification();
   }
 
-  void ensureSourceEnabled(String src) {
-    final s0 = normalizeSrc(src);
-    if (enabledSources.contains(s0)) return;
-    enabledSources.add(s0);
-    _notePosTxLink(s0);
-    _log(LogLevel.info, '连接', '${_sourceName(s0)} 已加入数据来源（设备页手动连接）');
-    persist();
-    _notify();
-    _updateNotification();
-  }
+  void ensureSourceEnabled(String src) => _sourceRouter.ensureSourceEnabled(src);
+
 
   @override
   void adoptDeviceLink(String src, bool up) {
@@ -1431,85 +1426,24 @@ class LinkOrchestrator
     return true;
   }
 
-  void setTxSource(String src) {
-    final s0 = normalizeSrc(src);
-    if (!enabledSources.contains(s0) || dataSource == s0) return;
-    if (!canTransmit(s0) || (s0 == srcK10 && !k10GlobalTxReady)) return;
-    if (dataSource == srcK10 && s0 != srcK10) {
-      _onClearK10Acks?.call();
-      _onSetBeaconArmed?.call(false);
-      _onSetBeaconEnabled?.call(false);
-      k10WorkMode = K10WorkMode.custom;
-    }
-    dataSource = s0;
-    _log(LogLevel.info, '连接', '发射来源切换为 ${_sourceName(s0)}');
-    persist();
-    _refreshConnected();
-    _notify();
-    _updateNotification();
-  }
+  void setTxSource(String src) => _sourceRouter.setTxSource(src);
+
 
   @override
-  void togglePosTx(String src) {
-    final s0 = normalizeSrc(src);
-    if (usingK10 || s0 == srcK10) return;
-    if (posTxHas(s0)) {
-      if (s0 == dataSource) {
-        if (posTxExtra.isEmpty) return;
-        dataSource = posTxExtra.removeAt(0);
-      } else {
-        posTxExtra = [...posTxExtra]..remove(s0);
-      }
-    } else {
-      if (!enabledSources.contains(s0) || !canTransmit(s0)) return;
-      posTxExtra = [...posTxExtra, s0];
-    }
-    _log(
-      LogLevel.info,
-      '连接',
-      '位置/状态报文发射链路：${posTxTargets.map(_sourceName).join(' + ')}',
-    );
-    persist();
-    _refreshConnected();
-    _notify();
-    _updateNotification();
-  }
+  void togglePosTx(String src) => _sourceRouter.togglePosTx(src);
+
 
   @override
-  void setTxMsgSource(String src) {
-    final s0 = normalizeSrc(src);
-    if (!enabledSources.contains(s0) || dataSourceMsg == s0) return;
-    if (!canTransmit(s0) || (s0 == srcK10 && !k10GlobalTxReady)) return;
-    if (dataSourceMsg == srcK10 || s0 == srcK10) {
-      _onClearK10Acks?.call();
-      _onClearPendingTx?.call();
-      _onStopAllMsgResend?.call();
-      k10WorkMode = K10WorkMode.custom;
-    }
-    dataSourceMsg = s0;
-    _log(LogLevel.info, '连接', '消息发射来源切换为 ${_sourceName(s0)}');
-    persist();
-    _notify();
-    _updateNotification();
-  }
+  void setTxMsgSource(String src) => _sourceRouter.setTxMsgSource(src);
+
 
   @override
-  List<Station> get myOtherSsidStations {
-    final me = myFullCall.toUpperCase();
-    final base = _baseCall(me);
-    final stations = _getStations?.call() ?? const <Station>[];
-    final list = stations
-        .where((s) =>
-            s.call.toUpperCase() != me &&
-            _baseCall(s.call.toUpperCase()) == base)
-        .toList()
-      ..sort((a, b) => b.lastHeard.compareTo(a.lastHeard));
-    return list.length > 12 ? list.sublist(0, 12) : list;
-  }
+  List<Station> get myOtherSsidStations => _sourceRouter.myOtherSsidStations;
+
 
   @override
   bool sendSsidCommand(String call, SsidCmd cmd) =>
-      _onSendSsidCommand?.call(call, cmd) ?? false;
+      _sourceRouter.sendSsidCommand(call, cmd);
 
 
   @override
@@ -2724,16 +2658,8 @@ class LinkOrchestrator
     return true;
   }
 
-  String normalizeSrc(String src) {
-    if (src == srcAcn) return srcAcn;
-    if (src == srcTnc) return srcTnc;
-    if (src == srcAudio) return srcAudio;
-    if (src == srcPkwdwpl) return srcPkwdwpl;
-    if (src == srcNmeaGps) return srcNmeaGps;
-    if (src == srcBox) return srcBox;
-    if (src == srcK10) return srcK10;
-    return srcAprsIs;
-  }
+  String normalizeSrc(String src) => _sourceRouter.normalizeSrc(src);
+
 
   String? _targetDeviceId(String src) {
     switch (src) {
@@ -2783,11 +2709,6 @@ class LinkOrchestrator
         'acnPort',
         'acnHttpPort',
         'acnAccount',
-        'dataSource',
-        'dataSourceMsg',
-        'enabledSources',
-        'posTxExtra',
-        'advChannels',
       };
 
   @override
@@ -2800,7 +2721,6 @@ class LinkOrchestrator
     aprs.account = p.getString('aprsAccount') ?? aprs.account;
     aprs.password =
         await _credentials.read(CredentialKeys.aprsPassword) ?? aprs.password;
-    final legacyAcnOn = p.getBool('acnOn') ?? false;
     acnServer = p.getString('acnServer') ?? acnServer;
     acnPort = p.getInt('acnPort') ?? acnPort;
     final httpPort = p.getInt('acnHttpPort') ?? acnHttpPort;
@@ -2811,42 +2731,7 @@ class LinkOrchestrator
         (aprs.server.trim() == kAcnServerHost ? aprs.account : '');
     acnPassword = await _credentials.read(CredentialKeys.acnPassword) ??
         (aprs.server.trim() == kAcnServerHost ? aprs.password : '');
-    dataSource = p.getString('dataSource') ?? dataSource;
-    dataSourceMsg = p.getString('dataSourceMsg') ?? dataSource;
-    if (dataSource == srcK10 || !canTransmit(dataSource)) {
-      dataSource = srcAprsIs;
-    }
-    if (dataSourceMsg == srcK10 || !canTransmit(dataSourceMsg)) {
-      dataSourceMsg = dataSource;
-    }
-    final savedSrcs = p.getStringList('enabledSources');
-    enabledSources.clear();
-    if (savedSrcs != null && savedSrcs.isNotEmpty) {
-      for (final v in savedSrcs) {
-        final n = normalizeSrc(v);
-        if (n != srcK10) enabledSources.add(n);
-      }
-    } else {
-      enabledSources.add(dataSource);
-    }
-    if (legacyAcnOn) enabledSources.add(srcAcn);
-    if (enabledSources.isEmpty) enabledSources.add(srcAprsIs);
-    if (!enabledSources.contains(dataSource)) {
-      dataSource = enabledSources.firstWhere(
-        canTransmit,
-        orElse: () => srcAprsIs,
-      );
-    }
-    if (!enabledSources.contains(dataSourceMsg)) {
-      dataSourceMsg = dataSource;
-    }
-    posTxExtra = (p.getStringList('posTxExtra') ?? <String>[])
-        .map(normalizeSrc)
-        .where((s) =>
-            s != dataSource && enabledSources.contains(s) && canTransmit(s))
-        .toSet()
-        .toList();
-    advChannels = p.getBool('advChannels') ?? advChannels;
+    await _sourceRouter.load(p);
     await tnc.load();
     await audio.load();
     await pkwdwpl.load();
@@ -2869,27 +2754,7 @@ class LinkOrchestrator
     await w.setInt('acnHttpPort', acnHttpPort);
     await w.setString('acnAccount', acnAccount);
     await _credentials.write(CredentialKeys.acnPassword, acnPassword);
-    await w.setString(
-      'dataSource',
-      dataSource == srcK10 ? k10PreviousPos ?? srcAprsIs : dataSource,
-    );
-    await w.setString(
-      'dataSourceMsg',
-      dataSourceMsg == srcK10 ? k10PreviousMsg ?? srcAprsIs : dataSourceMsg,
-    );
-    await w.setStringList(
-      'posTxExtra',
-      (dataSource == srcK10
-              ? k10PreviousExtras ?? <String>[]
-              : posTxExtra)
-          .where((s) => s != srcK10)
-          .toList(),
-    );
-    await w.setBool('advChannels', advChannels);
-    await w.setStringList(
-      'enabledSources',
-      enabledSources.where((s) => s != srcK10).toList(),
-    );
+    await _sourceRouter.save(w);
     await w.setBool('acnOn', acnOn);
   }
 
@@ -2915,13 +2780,7 @@ class LinkOrchestrator
       _acnConfWarned = false;
       _acnRetryAt = null;
       lastFilter = '';
-      dataSource = srcAprsIs;
-      dataSourceMsg = srcAprsIs;
-      posTxExtra = <String>[];
-      advChannels = false;
-      enabledSources
-        ..clear()
-        ..add(srcAprsIs);
+      await _sourceRouter.resetToDefaults();
       _linkUp.clear();
       connected = false;
       connecting = false;
@@ -2969,4 +2828,110 @@ class LinkOrchestrator
     unawaited(_sessionEndedController.close());
     super.dispose();
   }
+}
+
+class _LinkUpHub implements LinkStatusRead {
+  _LinkUpHub(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  bool isUp(String src) => owner.isUp(src);
+
+  @override
+  bool get anyLinkUp => owner.anyLinkUp;
+
+  @override
+  bool get rxActive => owner._rxSourceUp(LinkOrchestrator.srcK10) ||
+      owner.enabledSources.any(owner._rxSourceUp);
+}
+
+class _MessagingPort implements MessagingLinkPort {
+  _MessagingPort(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  (String, String?)? parseIncomingMessage(String src, String body) =>
+      owner._onParseIncomingMessage?.call(src, body);
+
+  @override
+  bool sendSsidCommand(String call, SsidCmd cmd) =>
+      owner._onSendSsidCommand?.call(call, cmd) ?? false;
+
+  @override
+  void flushPendingTx() => owner._onFlushPendingTx?.call();
+
+  @override
+  void clearPendingTx() => owner._onClearPendingTx?.call();
+
+  @override
+  void stopAllMsgResend() => owner._onStopAllMsgResend?.call();
+}
+
+class _StationsPort implements StationDirectory {
+  _StationsPort(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  List<Station> get stations => owner._getStations?.call() ?? const <Station>[];
+
+  @override
+  void bumpStationsVersion() => owner._onDeviceRegistryReady?.call();
+
+  @override
+  void saveStations() {}
+}
+
+class _OrchAudioModePort implements AudioModePort {
+  _OrchAudioModePort(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  bool get icomLanSelected => owner.audio.config.source == AudioSource.icomLan;
+
+  @override
+  bool get deviceSelected => owner.audio.config.source == AudioSource.device;
+}
+
+class _HeardPort implements HeardPort {
+  _HeardPort(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  void clearHeard() => owner._onClearHeard?.call();
+}
+
+class _RfRelayPort implements RfRelayPort {
+  _RfRelayPort(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  void clearRfSession() => owner._onClearRfSession?.call();
+
+  @override
+  void rfSessionEnded(String source) => owner._onRfSessionEnded?.call(source);
+
+  @override
+  void noteRfTx(String raw) => owner._onNoteRfTx?.call(raw);
+
+  @override
+  void noteK10Tx(String preview, {required String kind, required String info}) =>
+      owner._onNoteK10Tx?.call(preview, kind: kind, info: info);
+
+  @override
+  void recordRfRelay(String event) => owner._onRecordRfRelay?.call(event);
+
+  @override
+  int get rfEpoch => owner._getRfEpoch?.call() ?? 0;
+
+  @override
+  void clearK10Acks() => owner._onClearK10Acks?.call();
+
+  @override
+  void clearIgateDedupe() => owner._onClearIgateDedupe?.call();
 }

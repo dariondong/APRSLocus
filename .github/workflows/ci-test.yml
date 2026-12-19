@@ -88,6 +88,10 @@ jobs:
       - name: Check Dart comments
         run: python3 tool/check_dart_comments.py
 
+      # 防御性写法（空 catch / ?? null）按 baseline 计数，新增即失败。
+      - name: Check defensive baseline
+        run: python3 tool/check_agent_hygiene.py
+
       # `const Padding(... color: C.blue)` 会报 invalid_constant（C 的字段是非常量）。
       # 仓库里早就踩过（station_detail.dart 留着注释），我写 2.0 连接按钮时又踩了
       # 一次。这种判据完全确定，本机几秒可查，没必要再等一轮 CI。
@@ -329,6 +333,11 @@ jobs:
       # 历史键的两个 writer 若回归 orchestrator 会破坏单 writer 与落盘正确性。
       - name: Test input history store
         run: flutter test test/input_history_store_test.dart
+
+      # P3 WP3-b：来源路由从 orchestrator 拆成单一 owner 服务。
+      # 来源回退/路径格式/旧键归一化错了编译与 analyze 都不报，只表现为发错链路。
+      - name: Test link source router
+        run: flutter test test/link_source_router_test.dart
 
       - name: Test persistence coordinator
         run: flutter test test/persistence_coordinator_test.dart

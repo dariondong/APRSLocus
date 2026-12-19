@@ -813,6 +813,7 @@ class AppWiring {
     linkOrchestrator.addListener(signals.notify);
     preferencesCoordinator.register(inputHistoryStore);
     preferencesCoordinator.register(linkOrchestrator);
+    preferencesCoordinator.register(linkOrchestrator.sourceRouter);
     rfRelayAndIgateCoordinator = RfRelayAndIgateCoordinator(
       wireK10OnInit: false,
       clock: _clock,

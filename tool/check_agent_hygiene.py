@@ -3,7 +3,7 @@
 """子 Agent 合入门禁：Dart 源码禁手写注释、禁未来 AI 标记，并告警典型防御性写法。
 
 硬失败：任何非指令注释（含 ai_comment_for_future_ai / TODO / FIXME / HACK）。
-告警（不阻断）：空 catch、`?? null` 等兜底分支，交主模型人工审查。
+告警（不阻断）：空 catch、`?? null` 等兜底分支，数量受 tool/defensive_baseline.txt 约束；新增即失败。
 """
 import bisect
 import io
@@ -14,6 +14,7 @@ import sys
 from check_dart_comments import DartScanner, is_allowed, skipped
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASELINE = os.path.join(ROOT, 'tool', 'defensive_baseline.txt')
 
 MARKERS = ('ai_comment_for_future_ai',)
 WORD_MARKERS = re.compile(r'\b(TODO|FIXME|HACK)\b')
@@ -23,10 +24,28 @@ DEFENSIVE = (
 )
 
 
+def load_baseline():
+    result = {}
+    if not os.path.exists(BASELINE):
+        return result
+    for line in io.open(BASELINE, encoding='utf-8').read().splitlines():
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        parts = line.split('|')
+        if len(parts) == 3:
+            try:
+                result[(parts[0], parts[2])] = int(parts[1])
+            except ValueError:
+                continue
+    return result
+
+
 def main():
     hard = []
     warn = []
     files = []
+    baseline = load_baseline()
     for top in ('lib', 'test', 'tool'):
         root = os.path.join(ROOT, top)
         for base, _dirs, names in os.walk(root):
@@ -70,6 +89,18 @@ def main():
                 line = bisect.bisect_right(line_starts, m.start())
                 warn.append('%s:%d: %s' % (rel, line, what))
 
+    counts = {}
+    for item in warn:
+        parts = item.split(':', 2)
+        if len(parts) != 3:
+            continue
+        key = (parts[0], parts[2].strip())
+        counts[key] = counts.get(key, 0) + 1
+    for (rel, what), n in sorted(counts.items()):
+        allowed = baseline.get((rel, what), 0)
+        if n > allowed:
+            hard.append('%s: 新增 %d 处%s（基线 %d）' % (rel, n - allowed, what, allowed))
+
     if hard:
         print('子 Agent 卫生检查失败：')
         for item in hard:
@@ -80,7 +111,7 @@ def main():
             print('  WARN  ' + item)
     if hard:
         return 1
-    print('agent hygiene ok: 检查了 %d 个 Dart 文件，无注释/禁止标记，%d 条防御性告警'
+    print('agent hygiene ok: 检查了 %d 个 Dart 文件，无注释/禁止标记，%d 条基线内防御性告警（新增 0）'
           % (len(files), len(warn)))
     return 0
 

@@ -2,6 +2,7 @@ import 'package:aprslocus/app/app_container.dart';
 import 'package:aprslocus/data/radio/aprs/aprs_link.dart';
 import 'package:aprslocus/data/sources/preferences_dao.dart';
 import 'package:aprslocus/data/sources/pref_write_cache.dart';
+import 'package:aprslocus/domain/device/k10_work_mode.dart';
 import 'package:aprslocus/domain/radio/input_history.dart';
 import 'package:aprslocus/domain/radio/link/ports/link_environment.dart';
 import 'package:aprslocus/domain/radio/link/services/input_history_store.dart';
@@ -55,6 +56,10 @@ class _LockHarness {
   factory _LockHarness({
     Map<String, Object?>? prefs,
     void Function(bool armed)? onSetBeaconArmed,
+    void Function(bool enabled)? onSetBeaconEnabled,
+    void Function()? onClearK10Acks,
+    void Function()? onClearPendingTx,
+    void Function()? onStopAllMsgResend,
   }) {
     final clock = FakeClock();
     final timers = FakeTimerFactory(clock);
@@ -85,6 +90,10 @@ class _LockHarness {
       getMyFullCall: () => 'BG7LZQ-9',
       getAprsStatusText: () => '',
       onSetBeaconArmed: onSetBeaconArmed,
+      onSetBeaconEnabled: onSetBeaconEnabled,
+      onClearK10Acks: onClearK10Acks,
+      onClearPendingTx: onClearPendingTx,
+      onStopAllMsgResend: onStopAllMsgResend,
       onLog: (level, source, message) {},
     );
     return _LockHarness._(
@@ -191,6 +200,49 @@ void main() {
       }
     });
 
+    test('从 K10 切走发射源时 beacon 与 K10 工作模式复位', () {
+      var armed = true;
+      var enabled = true;
+      final h = _LockHarness(
+        onSetBeaconArmed: (v) => armed = v,
+        onSetBeaconEnabled: (v) => enabled = v,
+      );
+      try {
+        h.links.dataSource = AppContainer.srcK10;
+        h.links.k10WorkMode = K10WorkMode.radio;
+        h.links.setTxSource(AppContainer.srcAprsIs);
+        expect(h.links.dataSource, AppContainer.srcAprsIs);
+        expect(armed, isFalse);
+        expect(enabled, isFalse);
+        expect(h.links.k10WorkMode, K10WorkMode.custom);
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('消息源从 K10 切走时清理 ACK、待发与重发并复位工作模式', () {
+      var acks = 0;
+      var pending = 0;
+      var resend = 0;
+      final h = _LockHarness(
+        onClearK10Acks: () => acks++,
+        onClearPendingTx: () => pending++,
+        onStopAllMsgResend: () => resend++,
+      );
+      try {
+        h.links.dataSourceMsg = AppContainer.srcK10;
+        h.links.k10WorkMode = K10WorkMode.radio;
+        h.links.setTxMsgSource(AppContainer.srcAprsIs);
+        expect(h.links.dataSourceMsg, AppContainer.srcAprsIs);
+        expect(acks, 1);
+        expect(pending, 1);
+        expect(resend, 1);
+        expect(h.links.k10WorkMode, K10WorkMode.custom);
+      } finally {
+        h.dispose();
+      }
+    });
+
     test('srcK10 不进 enabledSources；非法 src 归一化为 aprsis', () {
       final h = _LockHarness();
       try {
@@ -207,7 +259,11 @@ void main() {
     test('save/reset 覆盖 15 键，含历史上限与默认值复位', () async {
       final h = _LockHarness();
       try {
-        final allKeys = <String>{...h.links.prefKeys, ...h.historyStore.prefKeys};
+        final allKeys = <String>{
+          ...h.links.prefKeys,
+          ...h.historyStore.prefKeys,
+          ...h.links.sourceRouter.prefKeys,
+        };
         expect(allKeys, containsAll(<String>[
           'packetSearchHistory',
           'serverHistory',
@@ -228,6 +284,13 @@ void main() {
         expect(allKeys.length, 15);
         expect(h.links.prefKeys.contains('packetSearchHistory'), isFalse);
         expect(h.historyStore.prefKeys, {'packetSearchHistory', 'serverHistory'});
+        expect(h.links.sourceRouter.prefKeys, {
+          'dataSource',
+          'dataSourceMsg',
+          'enabledSources',
+          'posTxExtra',
+          'advChannels',
+        });
 
         for (var i = 0; i < 10; i++) {
           h.links.rememberInput(InputHistory.packetSearch, 'q$i');
