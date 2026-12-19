@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/notice_repository.dart';
-import '../contracts/persistable_section.dart';
-import '../sources/pref_write_cache.dart';
-import '../sources/preferences_dao.dart';
+import '../../domain/contracts/persistable_section.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class NoticeRepositoryImpl extends ChangeNotifier
     implements NoticeRepository, PersistableSection {
@@ -41,12 +41,12 @@ class NoticeRepositoryImpl extends ChangeNotifier
   Set<String> get prefKeys => const {'noticeBanner'};
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     loadBanner(prefs.getBool('noticeBanner') ?? _banner);
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setBool('noticeBanner', _banner);
   }
 

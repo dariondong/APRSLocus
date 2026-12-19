@@ -6,14 +6,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../data/devices/audio_link.dart';
 import '../../data/devices/k10/k10_aprs_cps.dart';
 import '../../data/devices/k10/k10_aprs_tx.dart';
 import '../../data/devices/k10/k10_link.dart';
 import '../../data/devices/tnc_link.dart';
-import '../../data/sources/pref_write_cache.dart';
-import '../../data/sources/preferences_dao.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/app_localizations_zh.dart';
 import '../../model/aprs_message.dart';
@@ -38,6 +36,8 @@ import 'igate_controller.dart';
 import 'kiss_codec.dart';
 import 'link_events.dart';
 import 'rf_relay_controller.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class RfRelayAndIgateCoordinator
     with ChangeNotifier
@@ -469,7 +469,7 @@ class RfRelayAndIgateCoordinator
       };
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     igateEnabled = prefs.getBool('igateEnabled') ?? igateEnabled;
     igateTwoWay = prefs.getBool('igateTwoWay') ?? igateTwoWay;
     igateAllowOwn = prefs.getBool('igateAllowOwn') ?? igateAllowOwn;
@@ -484,7 +484,7 @@ class RfRelayAndIgateCoordinator
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setBool('k10AutoFollow', k10AutoFollow);
     await writer.setString('k10Mode', k10Mode);
     await writer.setBool('k10AutoFeed', k10AutoFeed);

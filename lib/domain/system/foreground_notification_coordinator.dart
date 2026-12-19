@@ -2,11 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../data/devices/audio_link.dart';
 import '../../data/platform/location_service.dart';
-import '../../data/sources/pref_write_cache.dart';
-import '../../data/sources/preferences_dao.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/station.dart';
 import '../beacon/beacon_phase.dart';
@@ -15,6 +13,8 @@ import '../services/clock.dart';
 import '../services/notification_sink.dart';
 import 'notification_snapshot.dart';
 import 'notification_text_builder.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class ForegroundNotificationCoordinator
     with ChangeNotifier
@@ -577,7 +577,7 @@ class ForegroundNotificationCoordinator
   Set<String> get prefKeys => const {'notifStyle', 'notifLiveText'};
 
   @override
-  Future<void> load(PreferencesDao p) async {
+  Future<void> load(PrefReader p) async {
     notifStyle = p.getString('notifStyle') == 'live' ? 'live' : 'plain';
     final liveText = p.getString('notifLiveText');
     notifLiveText =
@@ -587,7 +587,7 @@ class ForegroundNotificationCoordinator
   }
 
   @override
-  Future<void> save(PrefWriteCache w) async {
+  Future<void> save(PrefWriter w) async {
     await w.setString('notifStyle', notifStyle);
     await w.setString('notifLiveText', notifLiveText);
   }

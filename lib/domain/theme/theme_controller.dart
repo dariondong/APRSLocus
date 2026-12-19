@@ -3,11 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 
-import '../../data/contracts/key_value_store.dart';
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../data/contracts/theme_asset_store.dart';
-import '../../data/sources/pref_write_cache.dart';
 import '../../model/theme.dart';
+import '../contracts/pref_writer.dart';
+import '../contracts/pref_reader.dart';
 
 class ThemeAbsorbResult {
   final Map<String, String> remap;
@@ -227,7 +227,7 @@ class ThemeController extends ChangeNotifier implements PersistableSection {
   Set<String> get prefKeys => const {kPrefsKey};
 
   @override
-  Future<void> load(KeyValueStore storage) async {
+  Future<void> load(PrefReader storage) async {
     try {
       final raw = storage.getString(kPrefsKey);
       if (raw != null && raw.isNotEmpty) {
@@ -275,7 +275,7 @@ class ThemeController extends ChangeNotifier implements PersistableSection {
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await saveTo(writer);
   }
 
@@ -290,7 +290,7 @@ class ThemeController extends ChangeNotifier implements PersistableSection {
     }
   }
 
-  Future<void> saveTo(KeyValueStore storage) async {
+  Future<void> saveTo(PrefWriter storage) async {
     try {
       await storage.setString(
         kPrefsKey,

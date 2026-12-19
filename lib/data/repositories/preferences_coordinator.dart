@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import '../../model/log_entry.dart';
-import '../contracts/persistable_section.dart';
+import '../../domain/contracts/persistable_section.dart';
 import '../sources/pref_write_cache.dart';
 import '../sources/preferences_dao.dart';
 

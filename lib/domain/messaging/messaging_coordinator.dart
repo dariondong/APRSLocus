@@ -3,8 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/key_value_store.dart';
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
@@ -27,6 +26,8 @@ import '../services/strategy_port.dart';
 import '../services/transport_service.dart';
 import 'group_protocol.dart';
 import 'strategy_codec.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class MsgResend {
   MsgResend(this.id, this.raw, this.to, this.dueAt, {DateTime? startedAt})
@@ -304,14 +305,14 @@ class MessagingCoordinator
       };
 
   @override
-  Future<void> load(KeyValueStore p) async {
+  Future<void> load(PrefReader p) async {
     loadSettings(p);
     loadQuickTexts(p);
     loadMessages(p);
     _recalcUnread();
   }
 
-  void loadSettings(KeyValueStore p) {
+  void loadSettings(PrefReader p) {
     acceptOtherSsidMsgs =
         p.getBool('acceptOtherSsidMsgs') ?? acceptOtherSsidMsgs;
     msgResend = p.getBool('msgResend') ?? msgResend;
@@ -321,7 +322,7 @@ class MessagingCoordinator
     if (!msgResendTimesChoices.contains(msgResendTimes)) msgResendTimes = 2;
   }
 
-  void loadQuickTexts(KeyValueStore p) {
+  void loadQuickTexts(PrefReader p) {
     final quick = p.getStringList('quickTexts');
     if (quick != null) {
       final out = <String>[];
@@ -339,7 +340,7 @@ class MessagingCoordinator
     }
   }
 
-  void loadMessages(KeyValueStore p) {
+  void loadMessages(PrefReader p) {
     final msgsJson = p.getString('messages');
     if (msgsJson != null && msgsJson.isNotEmpty) {
       try {
@@ -373,7 +374,7 @@ class MessagingCoordinator
   }
 
   @override
-  Future<void> save(KeyValueStore p) async {
+  Future<void> save(PrefWriter p) async {
     await p.setBool('acceptOtherSsidMsgs', acceptOtherSsidMsgs);
     await p.setBool('msgResend', msgResend);
     await p.setInt('msgResendGapSec', msgResendGapSec);

@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../data/contracts/key_value_store.dart';
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../data/contracts/packet_repository.dart';
 import '../../model/acn.dart';
 import '../../model/aprs_message.dart';
@@ -33,6 +33,8 @@ import '../services/acn_port.dart';
 import '../services/station_event_sink.dart';
 import '../services/clock.dart';
 import '../services/station_gate_port.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class StationCoordinator
     with ChangeNotifier
@@ -652,7 +654,7 @@ class StationCoordinator
       };
 
   @override
-  Future<void> load(KeyValueStore p) async {
+  Future<void> load(PrefReader p) async {
     try {
       final sf = p.getString('stationFilterJson');
       if (sf != null && sf.isNotEmpty) {
@@ -695,7 +697,7 @@ class StationCoordinator
   }
 
   @override
-  Future<void> save(KeyValueStore p) async {
+  Future<void> save(PrefWriter p) async {
     await p.setString('stationFilterJson', jsonEncode(stationFilter.toJson()));
     await p.setBool('applyFilterToMap', applyFilterToMap);
     await p.setBool('mapOnlyOnAir', mapOnlyOnAir);

@@ -3,8 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/key_value_store.dart';
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
 import '../../model/packet.dart';
@@ -22,6 +21,8 @@ import '../services/strategy_port.dart';
 import '../services/strategy_strings.dart';
 import '../services/transport_service.dart';
 import 'strategy_codec.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class StrategyCoordinator
     with ChangeNotifier
@@ -87,7 +88,7 @@ class StrategyCoordinator
   Set<String> get prefKeys => const {'strategyItems'};
 
   @override
-  Future<void> load(KeyValueStore p) async {
+  Future<void> load(PrefReader p) async {
     final stratJson = p.getString('strategyItems');
     if (stratJson != null && stratJson.isNotEmpty) {
       try {
@@ -102,7 +103,7 @@ class StrategyCoordinator
   }
 
   @override
-  Future<void> save(KeyValueStore p) async {
+  Future<void> save(PrefWriter p) async {
     final stratJson = jsonEncode(
       strategyItems.values.map((e) => e.toJson()).toList(),
     );

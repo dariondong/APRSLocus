@@ -1,4 +1,4 @@
-import '../contracts/key_value_store.dart';
+import '../../domain/contracts/pref_access.dart';
 import '../../domain/satellite/satellite_settings.dart';
 
 class SatelliteSettingsRepository {
@@ -20,7 +20,7 @@ class SatelliteSettingsRepository {
     'satAutoDoppler',
   };
 
-  final KeyValueStore _store;
+  final PrefAccess _store;
 
   SatelliteSettings read() => SatelliteSettings(
         qsoOn: _store.getBool('satQsoOn') ?? false,

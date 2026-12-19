@@ -7,8 +7,9 @@ import '../../domain/repositories/subscription_repository.dart';
 import '../../domain/services/subscription_host.dart';
 import '../../model/packet.dart';
 import '../../model/subscriptions.dart';
-import '../contracts/key_value_store.dart';
-import '../contracts/persistable_section.dart';
+import '../../domain/contracts/persistable_section.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class SubscriptionRepositoryImpl extends ChangeNotifier
     implements SubscriptionRepository, PersistableSection {
@@ -278,7 +279,7 @@ class SubscriptionRepositoryImpl extends ChangeNotifier
   Set<String> get prefKeys => const {'subsNotify', 'subscriptions'};
 
   @override
-  Future<void> load(KeyValueStore p) async {
+  Future<void> load(PrefReader p) async {
     subsNotify = p.getBool('subsNotify') ?? subsNotify;
     final subRaw = p.getString('subscriptions');
     if (subRaw != null && subRaw.isNotEmpty) {
@@ -294,7 +295,7 @@ class SubscriptionRepositoryImpl extends ChangeNotifier
   }
 
   @override
-  Future<void> save(KeyValueStore w) async {
+  Future<void> save(PrefWriter w) async {
     await w.setBool('subsNotify', subsNotify);
     await w.setString(
         'subscriptions',

@@ -9,14 +9,14 @@ import '../../model/blacklist.dart';
 import '../../model/consent.dart';
 import '../../model/log_entry.dart';
 import '../../model/terms_version.dart';
-import '../contracts/persistable_section.dart';
+import '../../domain/contracts/persistable_section.dart';
 import '../sources/agent_allow_store.dart';
 import '../sources/agent_service.dart';
 import '../sources/blacklist_store.dart';
 import '../sources/consent_store.dart';
 import '../sources/min_version_store.dart';
-import '../sources/pref_write_cache.dart';
-import '../sources/preferences_dao.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class GateRepositoryImpl
     with ChangeNotifier
@@ -397,7 +397,7 @@ class GateRepositoryImpl
       const {'dataNoticeAccepted', 'agentNoticeAccepted', 'oobeDone'};
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     dataNoticeAccepted = prefs.getBool('dataNoticeAccepted') ?? false;
     await consent.load();
     agentNoticeAccepted = prefs.getBool('agentNoticeAccepted') ?? false;
@@ -405,7 +405,7 @@ class GateRepositoryImpl
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setBool('dataNoticeAccepted', dataNoticeAccepted);
     await writer.setBool('agentNoticeAccepted', agentNoticeAccepted);
     await writer.setBool('oobeDone', oobeDone);

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../domain/repositories/app_theme_repository.dart';
 import '../../domain/theme/theme_controller.dart';
-import '../../data/contracts/persistable_section.dart';
-import '../../data/sources/pref_write_cache.dart';
-import '../../data/sources/preferences_dao.dart';
+import '../../domain/contracts/persistable_section.dart';
 import 'theme.dart';
 import 'theme_backdrop.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class AppThemeRepositoryImpl extends ChangeNotifier
     implements AppThemeRepository, PersistableSection {
@@ -67,12 +67,12 @@ class AppThemeRepositoryImpl extends ChangeNotifier
   Set<String> get prefKeys => const {'darkMode'};
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     loadDarkMode(prefs.getBool('darkMode') ?? _darkMode);
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setBool('darkMode', _darkMode);
   }
 

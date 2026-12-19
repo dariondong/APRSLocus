@@ -4,14 +4,14 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../data/radio/rig/rig_daemon.dart';
 import '../../data/radio/rig/rig_link.dart';
-import '../../data/sources/pref_write_cache.dart';
-import '../../data/sources/preferences_dao.dart';
 import '../../model/log_entry.dart';
 import '../repositories/rig_repository.dart';
 import 'tx_ptt_hook.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class RigControllerImpl
     with ChangeNotifier
@@ -169,7 +169,7 @@ class RigControllerImpl
       };
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     rigOn = prefs.getBool('rigOn') ?? rigOn;
     rigHost = prefs.getString('rigHost') ?? rigHost;
     rigPort = prefs.getInt('rigPort') ?? rigPort;
@@ -187,7 +187,7 @@ class RigControllerImpl
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setBool('rigOn', rigOn);
     await writer.setString('rigHost', rigHost);
     await writer.setInt('rigPort', rigPort);

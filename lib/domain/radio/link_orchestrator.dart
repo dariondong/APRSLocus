@@ -6,7 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../data/devices/audio_link.dart';
 import '../../data/devices/box_link.dart';
 import '../../data/devices/k10/k10_aprs_cps.dart';
@@ -20,8 +20,6 @@ import '../../data/radio/aprs/aprs_link.dart';
 import '../../data/sources/blacklist_store.dart';
 import '../../data/sources/credential_store.dart';
 import '../../data/sources/device_registry.dart';
-import '../../data/sources/pref_write_cache.dart';
-import '../../data/sources/preferences_dao.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/acn.dart';
 import '../../model/app_info.dart';
@@ -70,6 +68,8 @@ import 'rf_to_call.dart';
 import 'tnc/conn_phase.dart';
 import 'tnc/tnc_base.dart';
 import 'tx_ptt_hook.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class LinkOrchestrator
     with ChangeNotifier, CoalescedNotifier
@@ -2794,7 +2794,7 @@ class LinkOrchestrator
       };
 
   @override
-  Future<void> load(PreferencesDao p) async {
+  Future<void> load(PrefReader p) async {
     try {
       final ps = p.getStringList('packetSearchHistory');
       if (ps != null) {
@@ -2874,7 +2874,7 @@ class LinkOrchestrator
   }
 
   @override
-  Future<void> save(PrefWriteCache w) async {
+  Future<void> save(PrefWriter w) async {
     await w.setStringList('packetSearchHistory', packetSearchHistory);
     await w.setStringList('serverHistory', serverHistory);
     await w.setString('server', aprs.server);

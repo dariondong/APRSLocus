@@ -3,10 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../data/platform/desktop_metrics.dart';
 import '../../data/sources/achievements_store.dart';
-import '../../data/sources/pref_write_cache.dart';
 import '../../data/sources/preferences_dao.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/chat_group.dart';
@@ -30,6 +29,8 @@ import '../repositories/track_group_repository.dart';
 import '../station/station_coordinator.dart';
 import 'beacon_phase.dart';
 import 'smart_beacon_tier.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class BeaconCoordinator
     with ChangeNotifier
@@ -1426,7 +1427,7 @@ class BeaconCoordinator
       };
 
   @override
-  Future<void> load(PreferencesDao p) async {
+  Future<void> load(PrefReader p) async {
     beaconEnabled = p.getBool('beacon') ?? beaconEnabled;
     beaconAutoAsked = p.getBool('beaconAutoAsked') ?? beaconAutoAsked;
     beaconInterval = p.getInt('beaconInterval') ?? beaconInterval;
@@ -1481,7 +1482,7 @@ class BeaconCoordinator
   }
 
   @override
-  Future<void> save(PrefWriteCache w) async {
+  Future<void> save(PrefWriter w) async {
     await w.setBool('beacon', beaconEnabled);
     await w.setBool('beaconAutoAsked', beaconAutoAsked);
     await w.setInt('beaconInterval', beaconInterval);

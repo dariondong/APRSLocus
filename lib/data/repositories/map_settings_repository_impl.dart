@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/map_settings_repository.dart';
-import '../contracts/persistable_section.dart';
-import '../sources/pref_write_cache.dart';
-import '../sources/preferences_dao.dart';
+import '../../domain/contracts/persistable_section.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class MapSettingsRepositoryImpl extends ChangeNotifier
     implements MapSettingsRepository, PersistableSection {
@@ -124,7 +124,7 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
       };
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     _trackLogOn = prefs.getBool('trackLogOn') ?? _trackLogOn;
     _mapType = prefs.getString('mapType') ?? _mapType;
     _tileCacheOn = prefs.getBool('tileCacheOn') ?? _tileCacheOn;
@@ -136,7 +136,7 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setBool('trackLogOn', _trackLogOn);
     await writer.setString('mapType', _mapType);
     await writer.setBool('tileCacheOn', _tileCacheOn);

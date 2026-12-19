@@ -48,7 +48,7 @@ import '../../data/repositories/adif_export_repository_impl.dart';
 import '../../data/repositories/gate_repository_impl.dart';
 import '../../data/repositories/identity_repository_impl.dart';
 import '../../data/repositories/link_test_repository_impl.dart';
-import '../../data/contracts/persistable_section.dart';
+import '../../domain/contracts/persistable_section.dart';
 import '../../data/repositories/preferences_coordinator.dart';
 import '../../domain/system/app_lifecycle_service.dart';
 import '../../domain/system/maintenance_service.dart';

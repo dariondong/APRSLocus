@@ -13,9 +13,9 @@ import '../../ui/theme/theme.dart';
 import '../../utils/coord_format.dart';
 import '../../utils/features.dart';
 import '../../utils/perf_guard.dart';
-import '../contracts/persistable_section.dart';
-import '../sources/pref_write_cache.dart';
-import '../sources/preferences_dao.dart';
+import '../../domain/contracts/persistable_section.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 abstract interface class UiSettingsLegacyPort {
   bool get satelliteMode;
@@ -514,7 +514,7 @@ class UiSettingsRepositoryImpl
       };
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     closeToTray = prefs.getBool('closeToTray') ?? closeToTray;
     coordDatum = prefs.getString('coordDatum') ?? coordDatum;
     coordFormat = coordFormatName(
@@ -571,7 +571,7 @@ class UiSettingsRepositoryImpl
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setBool('closeToTray', closeToTray);
     await writer.setString('coordDatum', coordDatum);
     await writer.setString('coordFormat', coordFormat);

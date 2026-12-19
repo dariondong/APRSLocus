@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/guide_repository.dart';
-import '../contracts/persistable_section.dart';
-import '../sources/pref_write_cache.dart';
-import '../sources/preferences_dao.dart';
+import '../../domain/contracts/persistable_section.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class GuideRepositoryImpl extends ChangeNotifier
     implements GuideRepository, PersistableSection {
@@ -41,13 +41,13 @@ class GuideRepositoryImpl extends ChangeNotifier
   Set<String> get prefKeys => const {'guideSeen'};
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     final seen = prefs.getStringList('guideSeen');
     if (seen != null) loadSeen(seen);
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setStringList('guideSeen', _seen.toList());
   }
 

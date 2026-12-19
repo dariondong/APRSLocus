@@ -5,8 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart'
     show ChangeNotifier, defaultTargetPlatform, TargetPlatform;
 
-import '../../data/contracts/key_value_store.dart';
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../model/aprs_message.dart';
 import '../../model/app_info.dart';
 import '../../data/network/http_send.dart';
@@ -17,6 +16,8 @@ import '../../data/network/cloud_sync_api.dart';
 import '../../data/sources/track_log_store.dart';
 import '../services/clock.dart';
 import '../services/cloud_sync_host.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class CloudSyncService extends ChangeNotifier
     implements TimerService, PersistableSection {
@@ -564,7 +565,7 @@ class CloudSyncService extends ChangeNotifier
       };
 
   @override
-  Future<void> load(KeyValueStore p) async {
+  Future<void> load(PrefReader p) async {
     syncMode = p.getString('syncMode') ?? syncMode;
     if (!syncModes.contains(syncMode)) syncMode = 'off';
     syncAccount = p.getString('syncAccount') ?? syncAccount;
@@ -588,7 +589,7 @@ class CloudSyncService extends ChangeNotifier
   }
 
   @override
-  Future<void> save(KeyValueStore p) async {
+  Future<void> save(PrefWriter p) async {
     await p.setString('syncMode', syncMode);
     await p.setString('syncAccount', syncAccount);
     await credentials.write(CredentialKeys.syncPassword, syncPassword);

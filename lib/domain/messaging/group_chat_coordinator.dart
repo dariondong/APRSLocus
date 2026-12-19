@@ -3,8 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/key_value_store.dart';
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
@@ -19,6 +18,8 @@ import '../services/group_chat_strings.dart';
 import '../services/message_tx_port.dart';
 import '../services/transport_service.dart';
 import 'group_protocol.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class GroupChatCoordinator
     with ChangeNotifier
@@ -106,7 +107,7 @@ class GroupChatCoordinator
   Set<String> get prefKeys => const {'chatGroups'};
 
   @override
-  Future<void> load(KeyValueStore p) async {
+  Future<void> load(PrefReader p) async {
     final groupsJson = p.getString('chatGroups');
     if (groupsJson != null && groupsJson.isNotEmpty) {
       try {
@@ -120,7 +121,7 @@ class GroupChatCoordinator
   }
 
   @override
-  Future<void> save(KeyValueStore p) async {
+  Future<void> save(PrefWriter p) async {
     final groupsJson = jsonEncode(chatGroups.map((g) => g.toJson()).toList());
     await p.setString('chatGroups', groupsJson);
   }

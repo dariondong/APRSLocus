@@ -1,13 +1,14 @@
 import 'dart:convert';
 
-import '../../data/contracts/key_value_store.dart';
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../model/app_info.dart';
 import '../../model/log_entry.dart';
 import '../../model/strong_notice.dart';
 import '../../data/network/strong_notice_service.dart';
 import '../../model/update_channel.dart';
 import '../../data/network/update_channels_service.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 class UpdateService implements PersistableSection {
   UpdateService({
@@ -264,7 +265,7 @@ class UpdateService implements PersistableSection {
       };
 
   @override
-  Future<void> load(KeyValueStore p) async {
+  Future<void> load(PrefReader p) async {
     updateChannel = p.getString('updateChannel') ?? updateChannel;
     updateChannelsJson =
         p.getString('updateChannelsJson') ?? updateChannelsJson;
@@ -282,7 +283,7 @@ class UpdateService implements PersistableSection {
   }
 
   @override
-  Future<void> save(KeyValueStore p) async {
+  Future<void> save(PrefWriter p) async {
     await p.setString('updateChannel', updateChannel);
     await p.setString('updateChannelsJson', updateChannelsJson);
     await p.setInt('updateChannelsAt', updateChannelsAt);

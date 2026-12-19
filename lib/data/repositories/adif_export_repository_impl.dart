@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/adif_export_repository.dart';
-import '../contracts/persistable_section.dart';
-import '../sources/pref_write_cache.dart';
-import '../sources/preferences_dao.dart';
+import '../../domain/contracts/persistable_section.dart';
 import '../../model/adif.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
 import '../../model/station.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class AdifExportRepositoryImpl extends ChangeNotifier
     implements AdifExportRepository, PersistableSection {
@@ -69,7 +69,7 @@ class AdifExportRepositoryImpl extends ChangeNotifier
       };
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     loadMode(prefs.getString('adifMode'));
     loadSubMode(prefs.getBool('adifSubMode'));
     loadBand(prefs.getString('adifBand'));
@@ -78,7 +78,7 @@ class AdifExportRepositoryImpl extends ChangeNotifier
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setString('adifMode', _mode);
     await writer.setBool('adifSubMode', _subModeAprs);
     await writer.setString('adifBand', _band);

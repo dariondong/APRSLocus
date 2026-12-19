@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/repositories/identity_repository.dart';
 import '../../utils/ssid.dart' as ssid_util;
-import '../contracts/persistable_section.dart';
-import '../sources/pref_write_cache.dart';
-import '../sources/preferences_dao.dart';
+import '../../domain/contracts/persistable_section.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class IdentityRepositoryImpl
     with ChangeNotifier
@@ -107,7 +107,7 @@ class IdentityRepositoryImpl
       };
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     myCall = prefs.getString('myCall') ?? myCall;
     final rawSsid = prefs.get('mySsid');
     if (rawSsid is int) {
@@ -123,7 +123,7 @@ class IdentityRepositoryImpl
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setString('myCall', myCall);
     await writer.setString('mySsid', mySsid);
     await writer.setString('mySymbol', mySymbol);

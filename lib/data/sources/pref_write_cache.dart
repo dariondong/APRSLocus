@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart' show listEquals;
 
 import '../contracts/key_value_store.dart';
+import '../../domain/contracts/pref_writer.dart';
 
-class PrefWriteCache implements KeyValueStore {
+class PrefWriteCache implements KeyValueStore, PrefWriter {
   PrefWriteCache(this._store);
 
   final KeyValueStore _store;

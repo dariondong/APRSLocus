@@ -2,8 +2,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'shared_preferences_store.dart';
 import '../contracts/key_value_store.dart';
+import '../../domain/contracts/pref_reader.dart';
 
-class PreferencesDao implements KeyValueStore {
+class PreferencesDao implements KeyValueStore, PrefReader {
   PreferencesDao([KeyValueStore? store])
       : _store = store ?? SharedPreferencesStore();
 

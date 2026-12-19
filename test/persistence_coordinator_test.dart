@@ -1,15 +1,17 @@
 import 'dart:io';
 
-import 'package:aprslocus/data/contracts/persistable_section.dart';
+import 'package:aprslocus/domain/contracts/persistable_section.dart';
 import 'package:aprslocus/data/repositories/clock_mode_repository_impl.dart';
 import 'package:aprslocus/data/repositories/map_settings_repository_impl.dart';
 import 'package:aprslocus/data/repositories/preferences_coordinator.dart';
-import 'package:aprslocus/data/sources/pref_write_cache.dart';
 import 'package:aprslocus/data/sources/preferences_dao.dart';
+import 'package:aprslocus/data/sources/pref_write_cache.dart';
 import 'package:aprslocus/model/log_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes/fake_key_value_store.dart';
+import 'package:aprslocus/domain/contracts/pref_reader.dart';
+import 'package:aprslocus/domain/contracts/pref_writer.dart';
 
 class _Section implements PersistableSection {
   _Section(this.name, this.keys, {this.writeKey});
@@ -28,13 +30,13 @@ class _Section implements PersistableSection {
   Set<String> get prefKeys => keys;
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     loads++;
     if (failLoad) throw Exception('load $name');
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     saves++;
     if (failSave) throw Exception('save $name');
     final key = writeKey;

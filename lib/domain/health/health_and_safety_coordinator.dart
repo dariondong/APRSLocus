@@ -2,12 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/contracts/persistable_section.dart';
+import '../contracts/persistable_section.dart';
 import '../../data/network/garmin_track_service.dart';
 import '../../data/platform/ble_hr_service.dart';
 import '../../data/platform/motion_service.dart';
 import '../../data/platform/share_in_service.dart';
-import '../../data/sources/pref_write_cache.dart';
 import '../../data/sources/preferences_dao.dart';
 import '../../data/sources/track_log_store.dart';
 import '../../l10n/app_localizations.dart';
@@ -20,6 +19,8 @@ import '../repositories/hr_alarm_repository.dart';
 import '../repositories/location_repository.dart';
 import '../repositories/sport_rank_repository.dart';
 import 'steps_status.dart';
+import '../contracts/pref_reader.dart';
+import '../contracts/pref_writer.dart';
 
 typedef ExternalFixIngestor = bool Function(
   double lat,
@@ -874,7 +875,7 @@ class HealthAndSafetyCoordinator
       };
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     hrAlarmEnabled = prefs.getBool('hrAlarmEnabled') ?? hrAlarmEnabled;
     hrAlarmHigh = prefs.getInt('hrAlarmHigh') ?? hrAlarmHigh;
     hrAlarmLow = prefs.getInt('hrAlarmLow') ?? hrAlarmLow;
@@ -899,7 +900,7 @@ class HealthAndSafetyCoordinator
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setBool('hrAlarmEnabled', hrAlarmEnabled);
     await writer.setInt('hrAlarmHigh', hrAlarmHigh);
     await writer.setInt('hrAlarmLow', hrAlarmLow);

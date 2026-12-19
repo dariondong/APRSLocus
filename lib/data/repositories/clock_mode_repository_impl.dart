@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 import '../../domain/repositories/clock_mode_repository.dart';
 import '../../model/clock_mode_config.dart';
 import '../../model/station.dart';
-import '../contracts/persistable_section.dart';
-import '../sources/pref_write_cache.dart';
-import '../sources/preferences_dao.dart';
+import '../../domain/contracts/persistable_section.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class ClockModeRepositoryImpl extends ChangeNotifier
     implements ClockModeRepository, PersistableSection {
@@ -61,12 +61,12 @@ class ClockModeRepositoryImpl extends ChangeNotifier
   Set<String> get prefKeys => const {'clockModeJson'};
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     loadJson(prefs.getString('clockModeJson'));
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setString(
       'clockModeJson',
       jsonEncode(_clockMode.toJson()),

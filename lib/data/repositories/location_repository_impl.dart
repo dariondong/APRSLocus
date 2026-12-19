@@ -15,11 +15,11 @@ import '../../model/track_point.dart';
 import '../../utils/geo.dart';
 import '../../utils/gps_adaptive.dart';
 import '../../utils/pos_quality.dart';
-import '../contracts/persistable_section.dart';
+import '../../domain/contracts/persistable_section.dart';
 import '../platform/location_service.dart';
 import '../platform/motion_service.dart';
-import '../sources/pref_write_cache.dart';
-import '../sources/preferences_dao.dart';
+import '../../domain/contracts/pref_reader.dart';
+import '../../domain/contracts/pref_writer.dart';
 
 class LocationRepositoryImpl extends ChangeNotifier
     implements LocationRepository, TimerService, PersistableSection {
@@ -802,7 +802,7 @@ class LocationRepositoryImpl extends ChangeNotifier
       };
 
   @override
-  Future<void> load(PreferencesDao prefs) async {
+  Future<void> load(PrefReader prefs) async {
     loadExtGpsStandby(prefs.getBool('extGpsStandby'));
     loadLocationMode(prefs.getString('locationMode'));
     loadGpsIntervalSec(prefs.getInt('gpsIntervalSec'));
@@ -813,7 +813,7 @@ class LocationRepositoryImpl extends ChangeNotifier
   }
 
   @override
-  Future<void> save(PrefWriteCache writer) async {
+  Future<void> save(PrefWriter writer) async {
     await writer.setBool('extGpsStandby', _extGpsStandby);
     await writer.setString('locationMode', _locationMode);
     await writer.setInt('gpsIntervalSec', _gpsIntervalSec);
