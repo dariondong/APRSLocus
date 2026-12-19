@@ -43,7 +43,10 @@ import '../../utils/geo.dart';
 import 'link/services/input_history_store.dart';
 import 'link/services/link_source_router.dart';
 import 'link/services/packet_tx_service.dart';
+import 'link/services/box_link_service.dart';
 import 'link/services/nmea_gps_link_service.dart';
+import 'link/ports/box_device_port.dart';
+import 'link/ports/box_link_control_port.dart';
 import 'link/ports/k10_route_port.dart';
 import 'link/ports/k10_send_port.dart';
 import 'link/ports/packet_tx_status_port.dart';
@@ -328,6 +331,19 @@ class LinkOrchestrator
           ),
           fixes: _ExternalFixPortAdapter(this),
         );
+    _boxService = BoxLinkService(
+      device: _BoxDeviceAdapter(box),
+      control: _BoxLinkControlAdapter(this),
+      controller: _NmeaGpsControllerPort(this),
+      env: LinkEnvironment(
+        l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
+        log: _log,
+        persist: () => _onPersist?.call(),
+        notify: _notify,
+        notifyRx: _notifyRx,
+        reloadUi: reloadUi,
+      ),
+    );
     if (pttHook != null) {
       this.audio.pttHook = pttHook;
     }
@@ -509,6 +525,8 @@ class LinkOrchestrator
   PacketTxService get packetTx => _packetTx;
 
   late final NmeaGpsLinkService _nmeaGpsService;
+
+  late final BoxLinkService _boxService;
 
   @override
   String get dataSource => _sourceRouter.dataSource;
@@ -1264,10 +1282,7 @@ class LinkOrchestrator
     _updateNotification();
   }
 
-  void adoptBoxLink(bool up) {
-    _setLinkUp(srcBox, up);
-    _notify();
-  }
+  void adoptBoxLink(bool up) => _boxService.adoptBoxLink(up);
 
   void adoptK10Link(bool up) {
     if (up) stopK10Reconnect();
@@ -2083,20 +2098,7 @@ class LinkOrchestrator
     scheduleReconnectIfNeeded();
   }
 
-  Future<void> _connectBox() async {
-    if (box.connected) return;
-    final conflict = await guardDeviceConnect(srcBox);
-    if (conflict != null) {
-      box.lastError = conflict;
-      _log(LogLevel.warn, '盒子', '设备被别的链路占用，盒子暂不连接。');
-      return;
-    }
-    final ok = await box.connect();
-    _setLinkUp(srcBox, ok);
-    if (ok) {
-      _log(LogLevel.info, '盒子', '已连接 ${box.device?.label ?? ''}');
-    }
-  }
+  Future<void> _connectBox() => _boxService.connect();
 
   Future<void> _connectK10({bool Function()? allowed}) async {
     if (k10.connected || k10.connecting) return;
@@ -2434,7 +2436,7 @@ class LinkOrchestrator
     await audio.load();
     await pkwdwpl.load();
     await nmeaGps.load();
-    await box.load();
+    await _boxService.load();
     await k10.load();
   }
 
@@ -2915,4 +2917,43 @@ class _NmeaGpsDeviceAdapter implements NmeaGpsDevicePort {
     link!.lastError = 'device-in-use';
     link!.lastDetail = 'device-in-use';
   }
+}
+
+class _BoxDeviceAdapter implements BoxDevicePort {
+  _BoxDeviceAdapter(this.link);
+
+  final BoxLink? link;
+
+  @override
+  bool get connected => link?.connected ?? false;
+
+  @override
+  String? get deviceLabel => link?.device?.label;
+
+  @override
+  String get lastError => link?.lastError ?? '';
+
+  @override
+  set lastError(String value) {
+    if (link != null) link!.lastError = value;
+  }
+
+  @override
+  Future<bool> connect() => link?.connect() ?? Future.value(false);
+
+  @override
+  Future<void> load() => link?.load() ?? Future.value();
+}
+
+class _BoxLinkControlAdapter implements BoxLinkControlPort {
+  _BoxLinkControlAdapter(this.owner);
+
+  final LinkOrchestrator owner;
+
+  @override
+  bool get boxOn => owner.boxOn;
+
+  @override
+  Future<String?> guardDeviceConnect(String src) =>
+      owner.guardDeviceConnect(src);
 }
