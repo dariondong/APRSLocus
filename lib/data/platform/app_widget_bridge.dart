@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../ui/widgets/weather_widget.dart';
+import '../../model/weather.dart';
+import '../network/weather_service.dart';
 
 const String kAppWidgetChannel = 'com.aprslocus/app_widget';
 

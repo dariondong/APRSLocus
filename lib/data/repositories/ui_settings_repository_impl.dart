@@ -9,7 +9,7 @@ import '../../domain/repositories/system_ui_repository.dart';
 import '../../domain/repositories/ui_settings_repository.dart';
 import '../../domain/settings/app_mode.dart';
 import '../../domain/settings/mini_overlay_catalog.dart';
-import '../../ui/theme/theme.dart';
+import '../../model/ui_material.dart';
 import '../../utils/coord_format.dart';
 import '../../utils/features.dart';
 import '../../utils/perf_guard.dart';
