@@ -3,7 +3,7 @@ abstract interface class SourceReconcilePort {
 
   void refreshConnected();
 
-  void disarmK10({bool restoreRoutes});
+  void disarmK10({bool restoreRoutes = false});
 
   void resetK10BeaconState();
 
