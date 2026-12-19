@@ -106,12 +106,12 @@ class SatelliteCoordinator implements PersistableSection {
 
   @override
   Future<void> load(PrefReader prefs) async {
-    applySettings(SatelliteSettingsRepository(prefs).read());
+    applySettings(SatelliteSettingsRepository.readFrom(prefs));
   }
 
   @override
   Future<void> save(PrefWriter writer) async {
-    await SatelliteSettingsRepository(writer).write(settings);
+    await SatelliteSettingsRepository.writeTo(writer, settings);
   }
 
   @override
