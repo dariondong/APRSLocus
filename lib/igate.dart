@@ -73,13 +73,14 @@ class Igate {
     required String tnc2,
     required String myFullCall,
     bool allowOwn = false,
-  }) => _checkedRf(tnc2, myFullCall, allowOwn).$1;
+    String? radioCall,
+  }) => _checkedRf(tnc2, myFullCall, allowOwn, radioCall: radioCall).$1;
 
   // Check every RF/third-party header before exposing the inner packet.
   // Internet-originated third-party packets must NEVER be gated back to IS.
   // Genuine RF third-party packets are unwrapped per APRS-IS IGate Details.
   static (GateDecision, String?) _checkedRf(
-      String line, String myFullCall, bool allowOwn) {
+      String line, String myFullCall, bool allowOwn, {String? radioCall}) {
     if (line.contains('\r') || line.contains('\n')) {
       return (const GateDecision(false, 'malformed'), null);
     }
@@ -114,7 +115,7 @@ class Igate {
           parts.any((p) => p.trim().isEmpty)) {
         return (const GateDecision(false, 'malformed'), null);
       }
-      if (!allowOwn && src == myFullCall.toUpperCase()) {
+      if (!allowOwn && (src == myFullCall.toUpperCase() || src == radioCall?.toUpperCase())) {
         return (const GateDecision(false, 'own-packet'), null);
       }
       if (body.startsWith('?')) {

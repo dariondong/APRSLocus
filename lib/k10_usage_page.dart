@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'device_page.dart';
 import 'k10_aprs_cps.dart';
-import 'k10_aprs_settings.dart';
 import 'k10_aprs_settings_page.dart';
+import 'k10_device_page.dart';
+import 'k10_history_page.dart';
+import 'k10_tx_card.dart';
 import 'models.dart';
 import 'settings_widgets.dart';
 import 'state.dart';
@@ -52,6 +55,58 @@ class K10GuidePage extends StatefulWidget {
 class _K10GuidePageState extends State<K10GuidePage> {
   bool _reading = false;
   String? _error;
+  final _openSections = <String>{};
+
+  void _open(WidgetBuilder builder) =>
+      Navigator.of(context).push<void>(MaterialPageRoute(builder: builder));
+
+  void _openDevice() {
+    if (widget.fromMessages) {
+      _open((_) => K10DevicePage(state: widget.state));
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _openRadioControls() {
+    final st = widget.state;
+    _open((context) => ListenableBuilder(
+      listenable: st,
+      builder: (context, _) => SettingsPageShell(
+        state: st,
+        title: S.of(context).k10AdvancedTitle,
+        icon: Icons.tune_rounded,
+        color: C.orange,
+        body: Column(children: [
+          K10InteropCard(state: st),
+          if (st.k10.receivingAprs && st.k10Mode == 'app') ...[
+            const SizedBox(height: 12),
+            K10TxCard(state: st),
+          ],
+        ]),
+      ),
+    ));
+  }
+
+  Widget _section(String title, IconData icon, List<Widget> children) => SettingsFold(
+    title: title,
+    icon: icon,
+    color: C.blue,
+    open: _openSections.contains(title),
+    onToggle: () => setState(() {
+      if (!_openSections.remove(title)) _openSections.add(title);
+    }),
+    children: children,
+  );
+
+  Widget _action(String label, IconData icon, VoidCallback onPressed) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+    child: OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon),
+      label: Text(label),
+    ),
+  );
 
   Future<void> _readRadio(S s) async {
     setState(() {
@@ -66,7 +121,7 @@ class _K10GuidePageState extends State<K10GuidePage> {
         K10AprsFailure.disconnected => s.k10AprsConnect,
         K10AprsFailure.protected => s.k10AprsProtected,
         K10AprsFailure.unsupported => s.k10AprsUnsupportedFirmware,
-        _ => s.k10AprsCommError,
+        _ => widget.state.k10.usingUsb ? s.connectFailedCheckConfig : s.k10AprsCommError,
       };
     } finally {
       if (mounted) setState(() => _reading = false);
@@ -82,11 +137,7 @@ class _K10GuidePageState extends State<K10GuidePage> {
       builder: (context, _) {
         final link = st.k10;
         final snapshot = link.aprsSettings.lastSnapshot;
-        final radioCall = snapshot?.config.value(K10AprsField.localCall) ?? '';
-        final ssid = snapshot?.config.value(K10AprsField.localSsid);
-        final radioIdentity = ssid == null || ssid == '0'
-            ? radioCall
-            : '$radioCall-$ssid';
+        final radioIdentity = st.k10RadioCall;
         final blockers = st.k10PresetBlockers(K10WorkMode.bluetoothTnc);
         final ready = st.dataSourceMsg == AppState.srcK10 && st.msgLinkUp;
         final messagesBuilder = widget.messagesBuilder;
@@ -109,14 +160,11 @@ class _K10GuidePageState extends State<K10GuidePage> {
                               ? s.k10UsbHint
                               : s.k10GuideConnectHint),
                   ),
-                  if (!link.receivingAprs && !widget.fromMessages)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: Text(s.k10DeviceTitle),
-                      ),
-                    ),
+                  SettingsHint(s.k10GuideReceiveHint),
+                  if (!link.receivingAprs)
+                    _action(s.k10DeviceTitle, Icons.bluetooth_rounded, _openDevice),
+                  _action(s.k10TopoTitle, Icons.account_tree_outlined,
+                      () => _open((_) => K10TopologyPage(state: st))),
                 ],
               ),
               const SizedBox(height: 12),
@@ -129,25 +177,25 @@ class _K10GuidePageState extends State<K10GuidePage> {
                     SettingsHint(s.k10GuideReadHint),
                   if (!ready)
                     for (final blocker in blockers)
-                      SettingsHint(
-                        k10BlockerLabel(s, blocker),
-                        color: C.orange,
-                      ),
-                  if (snapshot != null)
+                      if (!link.usingUsb || (blocker != 'link' && blocker != 'firmware'))
+                        SettingsHint(k10BlockerLabel(s, blocker), color: C.orange),
+                  if (radioIdentity != null)
                     SettingsRow2(
                       s.k10GuideCallCompare,
                       '${st.myFullCall} / $radioIdentity',
                     ),
+                  if (radioIdentity != null && radioIdentity != st.myFullCall.toUpperCase())
+                    SettingsHint(s.k10GuideSeparateCalls, color: C.orange),
                   if (_error case final error?)
                     SettingsHint(error, color: C.orange),
-                  if (!ready && (link.receivingAprs || snapshot != null))
+                  if (!ready && (link.connected || snapshot != null))
                     Padding(
                       padding: const EdgeInsets.all(12),
                       child: Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          if (link.receivingAprs && !ready)
+                          if (link.connected && !ready)
                             OutlinedButton.icon(
                               icon: const Icon(Icons.download_rounded),
                               label: Text(
@@ -209,6 +257,30 @@ class _K10GuidePageState extends State<K10GuidePage> {
                     ),
                 ],
               ),
+              const SizedBox(height: 12),
+              _section(s.k10GuideBeaconTitle, Icons.my_location_rounded, [
+                SettingsHint(s.k10GuideBeaconRadio),
+                SettingsHint(s.k10GuideBeaconApp),
+                _action(s.k10AprsSettings, Icons.tune_rounded,
+                    () => _open((_) => K10AprsSettingsPage(state: st))),
+                _action(s.k10AdvancedTitle, Icons.cell_tower_rounded, _openRadioControls),
+              ]),
+              const SizedBox(height: 12),
+              _section(s.k10HistoryTitle, Icons.history_rounded, [
+                SettingsHint(s.k10GuideHistoryHint),
+                _action(s.k10HistoryTitle, Icons.history_rounded,
+                    () => _open((_) => K10HistoryPage(state: st))),
+              ]),
+              const SizedBox(height: 12),
+              _section(s.rfRelayTitle, Icons.swap_horiz_rounded, [
+                SettingsHint(s.k10GuideRelayHint),
+                SettingsHint(s.k10GuideGateHint),
+                _action(s.k10AdvancedTitle, Icons.cell_tower_rounded, _openRadioControls),
+                _action(s.rfRelayTitle, Icons.settings_ethernet_rounded, () => _open((_) =>
+                    DeviceOverviewPage(state: st, initialSection: s.rfRelayTitle))),
+                _action(s.igateTitle, Icons.cloud_upload_outlined, () => _open((_) =>
+                    DeviceOverviewPage(state: st, initialSection: s.igateTitle))),
+              ]),
             ],
           ),
         );

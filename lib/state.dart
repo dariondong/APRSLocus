@@ -3799,7 +3799,7 @@ class AppState extends ChangeNotifier {
 
   String? _rfBeaconKey;
   DateTime? _rfBeaconAt;
-  String? _rfAckPeer, _rfAckId;
+  String? _rfAckPeer, _rfAckId, _rfAckLocal;
   DateTime? _rfAckAt;
 
   bool get rfAutoAck => switch (rfRelaySource) {
@@ -3859,6 +3859,7 @@ class AppState extends ChangeNotifier {
       _rfAckId = null;
       _rfAckAt = null;
       _rfAckPeer = null;
+      _rfAckLocal = null;
       rfFeedback = RfStatus.idle;
       rfMessageFeedback = RfStatus.idle;
       _rfFeedbackGate = null;
@@ -3882,7 +3883,7 @@ class AppState extends ChangeNotifier {
     _rfBeaconKey = _rfAckId = null;
     _rfBeaconAt = _rfAckAt = null;
     _rfEpoch++;
-    _rfFeedbackGate = _rfAckPeer = null;
+    _rfFeedbackGate = _rfAckPeer = _rfAckLocal = null;
     rfFeedback = rfMessageFeedback = rfRelayStatus = RfStatus.idle;
   }
 
@@ -3940,7 +3941,7 @@ class AppState extends ChangeNotifier {
     if (snapshot.config.value(K10AprsField.interval) != '0') {
       out.add(K10RfBlocker.interval);
     }
-    if (_k10LocalCall == null) out.add(K10RfBlocker.call);
+    if (k10RadioCall == null) out.add(K10RfBlocker.call);
     if (k10.aprsSettings.txUncertain) out.add(K10RfBlocker.uncertain);
     return out;
   }
@@ -3948,19 +3949,23 @@ class AppState extends ChangeNotifier {
       hasConsent(ConsentScope.igate) &&
       (rfRelaySource != srcK10 || _k10ForwardArmed);
 
-  String? get _k10LocalCall {
-    final config = k10.aprsSettings.lastSnapshot?.config;
-    if (config == null) return null;
+  /// The station identity configured on the connected K10 radio.
+  String? get k10RadioCall {
+    final snapshot = k10.aprsSettings.lastSnapshot;
+    if (snapshot == null || !k10.aprsSettings.isCurrent(snapshot)) return null;
+    final config = snapshot.config;
     final call = config.value(K10AprsField.localCall).trim().toUpperCase();
     final ssid = int.tryParse(config.value(K10AprsField.localSsid));
     if (ssid == null || ssid < 0 || ssid > 15) return null;
     final full = ssid == 0 ? call : '$call-$ssid';
-    return RfRelay.validCall(full) &&
-        full == myFullCall.toUpperCase() ? full : null;
+    return RfRelay.validCall(full) ? full : null;
   }
 
+  String? _rfCallFor(String source) =>
+      source == srcK10 ? k10RadioCall : myFullCall.toUpperCase();
+
   bool get _k10RfReady => k10Mode == 'app' && k10On && canK10Transmit &&
-      _k10LocalCall != null &&
+      k10RadioCall != null &&
       k10.aprsSettings.lastSnapshot?.supportsTx == true &&
       k10.aprsSettings.isCurrent(k10.aprsSettings.lastSnapshot!) &&
       k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.interval) == '0' &&
@@ -4062,12 +4067,14 @@ class AppState extends ChangeNotifier {
       _recordRfRelay('not-ready');
       return;
     }
+    final local = _rfCallFor(source);
+    if (local == null) return;
     if (source == srcK10 && _k10AutoRfAck && (_k10ForwardArmed || k10GlobalTxReady)) {
       final line = Ax25.decodeToTnc2(frame);
       final colon = line?.indexOf(':') ?? -1;
       if (line != null && colon >= 0) {
         final info = line.substring(colon + 1);
-        if (info.startsWith(':${myFullCall.padRight(9)}:') &&
+        if (info.startsWith(':${local.padRight(9)}:') &&
             RegExp(r'\{[A-Za-z0-9]{1,5}$').hasMatch(info)) {
           // This station is the final destination; ACK rather than echo it.
           _recordRfRelay('local-message-ack');
@@ -4076,7 +4083,7 @@ class AppState extends ChangeNotifier {
       }
     }
     final limit = rfWideLimit;
-    final out = RfRelay.digipeat(frame, myFullCall.toUpperCase(),
+    final out = RfRelay.digipeat(frame, local,
         maxWide: limit,
         maxLength: source == srcK10 ? K10AprsTx.maxFrameLength : 330);
     if (out == null) {
@@ -4093,12 +4100,17 @@ class AppState extends ChangeNotifier {
   void _gatePacket(String line, String source, {String? associatedRecipient}) {
     final heard = _rfHeard[source]?.active() ?? <String>{};
     final src = RfRelay.source(line);
+    final local = _rfCallFor(source);
     void reject(String reason) {
       igateLastReject = reason;
       _recordRfRelay('gate-$reason');
     }
-    if (src == null || Igate.noRfGateMarker(line)) {
+    if (src == null || local == null || Igate.noRfGateMarker(line)) {
       reject('invalid-or-no-rf-gate');
+      return;
+    }
+    if (source == srcK10 && (src == local || src == myFullCall.toUpperCase())) {
+      reject('own-packet');
       return;
     }
     if (heard.contains(src)) {
@@ -4114,7 +4126,7 @@ class AppState extends ChangeNotifier {
       }
     } else {
       final decision = Igate.toRf(tnc2: line, heardOnRf: heard,
-          myFullCall: myFullCall, allowMessages: true);
+          myFullCall: local, allowMessages: true);
       if (!decision.ok) {
         reject(decision.reason);
         return;
@@ -4122,11 +4134,12 @@ class AppState extends ChangeNotifier {
       recipient = Igate.messageAddressee(line.substring(line.indexOf(':') + 1));
     }
     if (recipient != null &&
-        (!heard.contains(recipient) || _internetHeard.contains(recipient))) {
+        ((source == srcK10 && recipient == local) ||
+            !heard.contains(recipient) || _internetHeard.contains(recipient))) {
       reject('recipient-not-local-rf-only');
       return;
     }
-    final out = RfRelay.thirdParty(line, myFullCall.toUpperCase(),
+    final out = RfRelay.thirdParty(line, local,
         rfHeader: source == srcK10 ? 'APALOC' : pathFor(source));
     final key = RfRelay.key(line);
     if (out == null || key == null) {
@@ -4194,7 +4207,7 @@ class AppState extends ChangeNotifier {
         now.difference(_rfAckAt!).inMinutes >= 5 || src != _rfAckPeer ||
         (!rf && source != srcAprsIs)) return;
     final body = normalized.substring(colon + 1);
-    final prefix = ':${local.padRight(9)}:';
+    final prefix = ':${(_rfAckLocal ?? local).padRight(9)}:';
     if (body == '${prefix}ack$_rfAckId' ||
         body == '${prefix}rej$_rfAckId') {
       rfMessageFeedback = body.contains(':ack') ? RfStatus.ack : RfStatus.rej;
@@ -4293,7 +4306,7 @@ class AppState extends ChangeNotifier {
         if (snapshot.config.value(K10AprsField.interval) != '0') {
           out.add('native-interval-0');
         }
-        if (_k10LocalCall == null) out.add('callsign-ssid');
+        if (k10RadioCall == null) out.add('callsign-ssid');
         if (!K10AprsTx.validPreamble(snapshot.config)) out.add('preamble');
         if (mode == K10WorkMode.offlineAck &&
             snapshot.config.value(K10AprsField.autoReply) != '0') {
@@ -4442,7 +4455,7 @@ class AppState extends ChangeNotifier {
     packetsTx++;
     _pushPacket(Packet(
       tnc2,
-      myFullCall,
+      RfRelay.source(tnc2) ?? myFullCall,
       'APRS',
       kind,
       now,
@@ -4468,6 +4481,7 @@ class AppState extends ChangeNotifier {
           .firstMatch(line.substring(colon + 1));
       if (message != null) {
         _rfAckPeer = message.group(1)!.trim();
+        _rfAckLocal = RfRelay.source(line);
         _rfAckId = message.group(2);
         _rfAckAt = now;
         rfMessageFeedback = RfStatus.waitingAck;
@@ -4804,10 +4818,12 @@ class AppState extends ChangeNotifier {
     if (gt <= 0) return raw;
     final colon = raw.indexOf(':', gt);
     if (colon < 0) return raw;
-    if (raw.substring(0, gt).trim() != myFullCall) return raw;
+    final from = raw.substring(0, gt);
+    if (from.trim() != myFullCall) return raw;
+    final identity = src == srcK10 ? (k10RadioCall ?? from) : from;
     final want = pathFor(src);
-    if (raw.substring(gt + 1, colon) == want) return raw;
-    return '${raw.substring(0, gt)}>$want${raw.substring(colon)}';
+    if (identity == from && raw.substring(gt + 1, colon) == want) return raw;
+    return '$identity>$want${raw.substring(colon)}';
   }
 
   /// 简单模式（[advChannels] 关）下「启用通道 = 该通道也发位置」。
@@ -9463,6 +9479,7 @@ class AppState extends ChangeNotifier {
     final d = Igate.toIs(
       tnc2: line,
       myFullCall: myFullCall,
+      radioCall: source == srcK10 ? k10RadioCall : null,
       allowOwn: igateAllowOwn,
     );
     if (!d.ok) {
@@ -9482,7 +9499,7 @@ class AppState extends ChangeNotifier {
           _log(
             LogLevel.warn,
             '网关',
-            '未转递（own-packet）· 源呼号等于本机呼号 $myFullCall，'
+            '未转递（own-packet）· 源呼号匹配本机或电台，'
             '射频已收 $igateRfSeen 条：${_trunc(line)}',
           );
         }
@@ -10942,7 +10959,7 @@ class AppState extends ChangeNotifier {
 
   /// 发一条**消息**：走用户给消息单独选的那条链路。
   String? _sendRawMsg(String raw, {void Function(bool)? onK10Result}) =>
-      _sendVia(dataSourceMsg, lineForLink(dataSourceMsg, raw),
+      _sendVia(dataSourceMsg, dataSourceMsg == srcK10 ? raw : lineForLink(dataSourceMsg, raw),
           onK10Result: onK10Result);
 
   String? _sendVia(String src, String raw, {void Function(bool)? onK10Result}) {
@@ -10956,7 +10973,7 @@ class AppState extends ChangeNotifier {
       if (!k10GlobalTxReady) return 'not-connected';
       final snapshot = k10.aprsSettings.lastSnapshot!;
       final colon = raw.indexOf(':');
-      if (colon < 0 || RfRelay.source(raw) != myFullCall.toUpperCase() ||
+      if (colon < 0 || RfRelay.source(raw) != k10RadioCall ||
           raw.contains('\r') || raw.contains('\n')) return 'bad-format';
       final info = raw.substring(colon + 1);
       if (info.isEmpty || info.startsWith('}')) return 'bad-format';
@@ -12362,7 +12379,11 @@ class AppState extends ChangeNotifier {
 
       // 收到的 APRS 消息 → 仅处理发给本机的 + 自动回 ack
       if (!telemetryMeta && body.startsWith(':')) {
-        final parsed = _parseIncomingMessage(src, body);
+        final parsed = _parseIncomingMessage(
+          src, body,
+          radioCall: rf && source == srcK10 ? k10RadioCall : null,
+          acceptK10Ack: rf || source == srcAprsIs,
+        );
         if (parsed != null) {
           info = parsed.$1;
           _log(LogLevel.info, '消息', '收到 $src：${_trunc(parsed.$1)}');
@@ -12399,11 +12420,12 @@ class AppState extends ChangeNotifier {
               _ => _k10AutoRfAck && (_k10ForwardArmed || k10GlobalTxReady) &&
                   k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.autoReply) == '0',
             };
-            if (enabled() &&
-                body.startsWith(':${myFullCall.padRight(9)}:') &&
+            final local = _rfCallFor(source);
+            if (enabled() && local != null &&
+                body.startsWith(':${local.padRight(9)}:') &&
                 RfRelay.validCall(src) &&
                 RegExp(r'^[A-Za-z0-9]{1,5}$').hasMatch(ackId)) {
-              final ack = '$myFullCall>APALOC::${src.padRight(9)}:ack$ackId';
+              final ack = '$local>APALOC::${src.padRight(9)}:ack$ackId';
               final frame = Ax25.encodeTnc2(ack);
               if (frame != null) _relayRf(frame, ack, source, enabled, ack: true,
                   dedupe: const Duration(seconds: 15));
@@ -12595,42 +12617,18 @@ class AppState extends ChangeNotifier {
 
   /// 解析收到的 APRS 消息体 `:TO  :text{id_`
   /// 返回 (消息文本, 需要 ack 的消息编号)；ack 回复返回 null（不加入会话）
-  (String, String?)? _parseIncomingMessage(String src, String body) {
+  (String, String?)? _parseIncomingMessage(
+    String src,
+    String body, {
+    String? radioCall,
+    bool acceptK10Ack = false,
+  }) {
     final rest = body.substring(1); // 去掉开头的 ':'
     final colon = rest.indexOf(':');
     if (colon < 0) return null;
     // 提取收件人（9 字符填充）：`:TO  :text{id`
     final addressee = rest.substring(0, colon).trim();
     var text = rest.substring(colon + 1);
-    // 判断消息类型：私信 or 群聊
-    String? groupId;
-    bool isGroupMsg = false;
-    if (addressee == myFullCall) {
-      // 私信：发给我的
-      isGroupMsg = false;
-    } else {
-      // 检查是否是某个群聊的群呼号
-      for (final g in chatGroups) {
-        if (g.groupCall.toUpperCase() == addressee.toUpperCase()) {
-          groupId = g.id;
-          isGroupMsg = true;
-          _log(LogLevel.debug, '消息', '匹配群聊: $addressee → ${g.name}');
-          break;
-        }
-      }
-      if (!isGroupMsg) {
-        // 「同一呼号的其他 SSID」也能收（用户要求）：对方可能发给 BG7LZQ-9，
-        // 而这台设备是 BG7LZQ-7。直接丢掉的话，看起来就是「对方发了、我没收到」。
-        // 收下时 `to` 保留原收件人，气泡上据此提示「这不是发给本机 ID 的」。
-        if (addressee.isEmpty ||
-            _baseCall(addressee.toUpperCase()) !=
-                _baseCall(myFullCall.toUpperCase())) {
-          return null; // 既不是我的 SSID，也不是群呼号，忽略
-        }
-        // 用户关掉「接收其他 SSID 的消息」时退回旧行为：只收发给本机 ID 的
-        if (!acceptOtherSsidMsgs) return null;
-      }
-    }
     // 提取消息编号与 ack 标记：`{NNNN` 或 `{NNNN_`
     String? ackId;
     final brace = text.indexOf('{');
@@ -12642,24 +12640,39 @@ class AppState extends ChangeNotifier {
     }
     text = text.trim();
     if (text.isEmpty) return null;
-    // 对方回复的 ack
-    if (text.startsWith('ack')) {
-      final ackedId = text.substring(3).trim();
-      for (final m in messages) {
-        if (m.sent && m.id == ackedId &&
-            (m.k10Tx == null || (m.to.toUpperCase() == src.toUpperCase() &&
-                m.from.toUpperCase() == addressee.toUpperCase()))) {
-          m.acked = true;
+    final to = addressee.toUpperCase();
+    final appCall = myFullCall.toUpperCase();
+    final toApp = to == appCall;
+    final toAppAlias = to.isNotEmpty && acceptOtherSsidMsgs &&
+        _baseCall(to) == _baseCall(appCall);
+    final toRadio = to == radioCall;
+    final ackedId = text.startsWith('ack') ? text.substring(3).trim() : null;
+    // A K10 reply can return over IS. Match the original on-air identities and ID.
+    final radioAck = !acceptK10Ack || ackedId == null ? null : messages.where((m) =>
+        m.sent && m.k10Tx != null && m.id == ackedId &&
+        m.to.toUpperCase() == src.toUpperCase() && m.from.toUpperCase() == to).firstOrNull;
+    String? groupId;
+    if (!toApp && !toRadio && radioAck == null) {
+      final group = chatGroups.where((g) => g.groupCall.toUpperCase() == to).firstOrNull;
+      groupId = group?.id;
+      if (groupId == null && !toAppAlias) return null;
+      if (group != null) _log(LogLevel.debug, '消息', '匹配群聊: $addressee → ${group.name}');
+    }
+    final isGroupMsg = groupId != null;
+    final addressedToApp = toApp || toAppAlias || isGroupMsg;
+    if (ackedId != null) {
+      if (radioAck != null) {
+        radioAck.acked = true;
+      } else if (addressedToApp) {
+        for (final m in messages) {
+          if (m.sent && m.k10Tx == null && m.id == ackedId) m.acked = true;
         }
-      }
-      // 回执到了：这条不再重发。
-      _msgResend.remove(ackedId);
-      _msgResendStopped.remove(ackedId);
-      // 策略帧的 ack：确认至少有一个队友收到（射频下这才是「送达」凭据），
-      // 顺带把这条帧从待确认表里摘掉并记日志，便于排查射频丢包。
-      final sf = _strategyAckWait.remove(ackedId);
-      if (sf != null) {
-        _log(LogLevel.info, '策略地图', '$src 已确认收到：${sf.$2}');
+        _msgResend.remove(ackedId);
+        _msgResendStopped.remove(ackedId);
+        final sf = _strategyAckWait.remove(ackedId);
+        if (sf != null) {
+          _log(LogLevel.info, '策略地图', '$src 已确认收到：${sf.$2}');
+        }
       }
       _saveMessages();
       _notify();
@@ -12667,7 +12680,7 @@ class AppState extends ChangeNotifier {
     }
     // 「我的其他 SSID」远程指令（`!AL ACT/BCN/STP`）：执行，但**照旧进会话**，
     // 用户能看到自己另一台设备收到了什么指令。
-    _maybeSsidCommand(src, text);
+    if (addressedToApp) _maybeSsidCommand(src, text);
     // ─── 策略地图帧（群内共享的标点/线/圈/集合点）───
     // 与群协议一样只解析一次、命中的帧**不进聊天列表**（否则几十个元素会
     // 把聊天记录冲掉）。策略帧前缀 `$M`，与 GroupProto 的命令字不冲突。
@@ -12682,18 +12695,18 @@ class AppState extends ChangeNotifier {
       if (_seenProtoMsgs.length > 200) {
         _seenProtoMsgs.remove(_seenProtoMsgs.keys.first);
       }
-      if (isGroupMsg && groupId != null) {
+      if (groupId != null) {
         // 群内：位置点（`Q`）是**一对一私聊**专用。若误发进群，忽略即可 ——
         // 不能当策略元素落图，否则「私聊发的位置点」会污染全群的策略图层。
         if (strat.op != 'Q') _ingestStrategy(src, groupId, strat);
         return null;
       }
       // 私聊里收到位置点：插一条可点气泡（**不进**策略图层，见 sendLocation）。
-      if (strat.op == 'Q') _ingestPrivateLocation(src, strat);
+      if (strat.op == 'Q') _ingestPrivateLocation(src, strat, addressee);
       return null;
     }
     // ─── 协议消息处理（唯一入口：lib/group_chat.dart 已解析一次）───
-    final proto = GroupProto.parse(text);
+    final proto = addressedToApp ? GroupProto.parse(text) : null;
     if (proto != null) {
       // 去重：同一帧可能被重复送达 —— 同时开着 APRS-IS 与射频、
       // 或经 iGate 回环时都会发生。没有这层去重，同一次「确认加入」会
@@ -12732,7 +12745,7 @@ class AppState extends ChangeNotifier {
     messages.insert(0, msg);
     if (messages.length > 500) messages.removeLast();
     // 群聊：记录活跃成员
-    if (isGroupMsg && groupId != null) {
+    if (groupId != null) {
       final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
       if (g != null && !g.isOwner(src)) {
         g.activeMembers.add(src.toUpperCase());
@@ -14274,7 +14287,9 @@ class AppState extends ChangeNotifier {
     final target = call.trim().toUpperCase();
     if (target.isEmpty) return false;
     if (!msgLinkUp) return false;
-    sendMessage(target, ssidCmdText(cmd), fromCall: myFullCall);
+    final from = dataSourceMsg == srcK10 ? k10RadioCall : myFullCall;
+    if (from == null || _baseCall(from) != _baseCall(myFullCall)) return false;
+    if (sendMessage(target, ssidCmdText(cmd), fromCall: from) != null) return false;
     _log(LogLevel.info, '远程', '已向 $target 发送指令 ${ssidCmdCode(cmd)}');
     return true;
   }
@@ -14344,7 +14359,9 @@ class AppState extends ChangeNotifier {
   }
 
   /// 实际用来发消息的呼号
-  String get msgSendCall => dataSourceMsg == srcK10 ? myFullCall : (msgSendAs ?? myFullCall);
+  String get msgSendCall => dataSourceMsg == srcK10
+      ? (k10RadioCall ?? myFullCall)
+      : (msgSendAs ?? myFullCall);
 
   // ─── 消息重发（对方没回执时按设定重试）──
   //
@@ -14564,7 +14581,7 @@ class AppState extends ChangeNotifier {
     if (m.type == 'location' && m.lat != null && m.lng != null) {
       final station = (m.stationCall ?? '').trim().toUpperCase();
       text = StrategyProto.encodeLocation(
-        StrategyProto.makeId(myCall, 0),
+        StrategyProto.makeId(m.k10Tx == null ? myCall : _baseCall(m.from), 0),
         m.lat!,
         m.lng!,
         label: station.isEmpty ? '' : 'S:$station',
@@ -14639,8 +14656,9 @@ class AppState extends ChangeNotifier {
     // 防止误发给群呼号：重定向到对应群聊
     for (final g in chatGroups) {
       if (g.groupCall.toUpperCase() == to.toUpperCase()) {
-        sendGroupMessage(g.groupCall, text, groupId: g.id);
-        return null;
+        return sendGroupMessage(g.groupCall, text, groupId: g.id) == 0
+            ? 'send-failed'
+            : null;
       }
     }
     // 发送身份：默认本机 ID，也可以选用自己另一个 SSID
@@ -14721,7 +14739,8 @@ class AppState extends ChangeNotifier {
   /// 本端气泡文案就用该呼号，比干巴巴的「位置点」清楚。
   bool sendLocation(String to, double lat, double lng, {String? asStation}) {
     final target = to.trim().toUpperCase();
-    if (target.isEmpty) return false;
+    final k10Queued = dataSourceMsg == srcK10;
+    if (target.isEmpty || (k10Queued && !RfRelay.validCall(target))) return false;
     if (!StrategyProto.validLocation(
         StrategyFrame(op: 'Q', lat: lat, lng: lng))) {
       _log(LogLevel.warn, '消息', '位置点坐标非法（$lat,$lng），已中止');
@@ -14729,33 +14748,37 @@ class AppState extends ChangeNotifier {
     }
     final station = (asStation ?? '').trim().toUpperCase();
     final label = station.isEmpty ? '' : 'S:$station';
+    final from = k10Queued ? msgSendCall : myFullCall;
     final frame = StrategyProto.encodeLocation(
-      StrategyProto.makeId(myCall, 0),
+      StrategyProto.makeId(k10Queued ? _baseCall(from) : myCall, 0),
       lat,
       lng,
       label: label,
     );
-    final id = AprsFmt.randId();
+    final id = k10Queued ? _k10MessageId() : AprsFmt.randId();
+    if (id == null) return false;
     // 私聊是点对点：用带 ack 的单播（与 [sendMessage] 一致），射频下靠对方
     // 标准自动 ack 确认送达 —— 位置点丢了对双方都没意义，值得要回执。
-    final raw = AprsFmt.message(myFullCall, target, frame, id, path: txPathMsg);
-    final k10Queued = dataSourceMsg == srcK10;
-    if (k10Queued && _sendRawMsg(raw) != null) return false;
-    messages.insert(
-      0,
-      AprsMsg(
-        myFullCall,
-        target,
-        station.isEmpty ? l10n.msgLocation : station,
-        DateTime.now(),
-        sent: true,
-        id: id,
-        type: 'location',
-        lat: lat,
-        lng: lng,
-        stationCall: station.isEmpty ? null : station,
-      ),
+    final raw = AprsFmt.message(from, target, frame, id, path: txPathMsg);
+    final message = AprsMsg(
+      from,
+      target,
+      station.isEmpty ? l10n.msgLocation : station,
+      DateTime.now(),
+      sent: true,
+      id: id,
+      type: 'location',
+      lat: lat,
+      lng: lng,
+      stationCall: station.isEmpty ? null : station,
+      k10Tx: k10Queued ? K10MessageTx.queued : null,
     );
+    if (k10Queued && _sendRawMsg(raw, onK10Result: (accepted) {
+      _noteK10MessageTx(message, accepted);
+    }) != null) {
+      return false;
+    }
+    messages.insert(0, message);
     if (messages.length > 500) messages.removeLast();
     _saveMessages();
     if (!k10Queued) packetsTx++;
@@ -14766,23 +14789,23 @@ class AppState extends ChangeNotifier {
       _armMsgResend(id, raw, target);
     }
     _log(LogLevel.info, '消息', '发送位置点给 $target：${frame}');
-    _pushPacket(
-      Packet(raw, myFullCall, 'APRS', 'message', DateTime.now(),
-          source: dataSourceMsg, info: '发给 $target 位置点：${frame}'),
-    );
+    if (!k10Queued) {
+      _pushPacket(Packet(raw, myFullCall, 'APRS', 'message', DateTime.now(),
+          source: dataSourceMsg, info: '发给 $target 位置点：$frame'));
+    }
     _notify();
     return true;
   }
 
   /// 收到私聊位置点（[src] 发来，[frame] 已解析）：插一条可点气泡。
-  void _ingestPrivateLocation(String src, StrategyFrame frame) {
+  void _ingestPrivateLocation(String src, StrategyFrame frame, String addressee) {
     // 标签形如 `S:<CALL>` 表示这是「分享台站」，其余一律当自由选点。
     final st = _stationFromLabel(frame.label);
     messages.insert(
       0,
       AprsMsg(
         src,
-        myFullCall,
+        addressee,
         st ?? l10n.msgLocation,
         DateTime.now(),
         type: 'location',
@@ -14814,27 +14837,29 @@ class AppState extends ChangeNotifier {
   /// （如策略地图帧）改用带 ack 的单播发送，见 [_sendStrategyFrame]。
   int sendGroupMessage(String groupCall, String text, {String? groupId}) {
     if (text.trim().isEmpty || groupCall.isEmpty) return 0;
-    final id = AprsFmt.randId();
-    final raw = AprsFmt.messageNoAck(
-        myFullCall, groupCall, text.trim(), id, path: txPathMsg);
     final k10Queued = dataSourceMsg == srcK10;
-    if (k10Queued && _sendRawMsg(raw) != null) return 0;
+    final from = k10Queued ? msgSendCall : myFullCall;
+    final id = k10Queued ? _k10MessageId() : AprsFmt.randId();
+    if (id == null) return 0;
+    final raw = AprsFmt.messageNoAck(
+        from, groupCall, text.trim(), id, path: txPathMsg);
+    final message = AprsMsg(from, groupCall, text.trim(), DateTime.now(),
+        sent: true, id: id, groupId: groupId,
+        k10Tx: k10Queued ? K10MessageTx.queued : null);
+    if (k10Queued && _sendRawMsg(raw, onK10Result: (accepted) {
+      _noteK10MessageTx(message, accepted);
+    }) != null) {
+      return 0;
+    }
     AchievementCenter.instance.bump('sendMsg'); // 我发出去了吗？
-    messages.insert(
-      0,
-      AprsMsg(
-        myFullCall,
-        groupCall,
-        text.trim(),
-        DateTime.now(),
-        sent: true,
-        id: id,
-        groupId: groupId,
-      ),
-    );
+    messages.insert(0, message);
     _saveMessages();
-    if (!k10Queued) packetsTx++;
-    if (!k10Queued && msgLinkUp) {
+    if (k10Queued) {
+      _notify();
+      return 1;
+    }
+    packetsTx++;
+    if (msgLinkUp) {
       _sendRawMsg(raw);
       _lastTx = DateTime.now();
     }
@@ -14920,7 +14945,7 @@ class AppState extends ChangeNotifier {
       AprsFmt.randId(),
       path: txPathMsg,
     );
-    _trySend(raw);
+    if (!_trySend(raw)) return;
     _log(LogLevel.info, '群聊', '发送邀请给 $memberCall：$groupCall $groupName');
   }
 
@@ -14933,7 +14958,7 @@ class AppState extends ChangeNotifier {
       AprsFmt.randId(),
       path: txPathMsg,
     );
-    _trySend(raw);
+    if (!_trySend(raw)) return;
     // 同时更新本地状态：否则「我点了同意」但成员表里自己仍是 pending，
     // 群里也看不到自己加入 —— 表现为「确认了却没进群」。
     final g = chatGroups
@@ -14957,7 +14982,7 @@ class AppState extends ChangeNotifier {
       AprsFmt.randId(),
       path: txPathMsg,
     );
-    _trySend(raw);
+    if (!_trySend(raw)) return;
     final g = chatGroups
         .where((x) => x.groupCall.toUpperCase() == groupCall.toUpperCase())
         .firstOrNull;
@@ -14972,10 +14997,9 @@ class AppState extends ChangeNotifier {
   }
 
   /// 尽力发送：连接就发，未连接只记录（等待重连后由定时器补发待发队列）
-  void _trySend(String raw) {
+  bool _trySend(String raw) {
     if (dataSourceMsg == srcK10) {
-      _sendRawMsg(raw);
-      return;
+      return _sendRawMsg(raw) == null;
     }
     if (msgLinkUp) {
       _sendRawMsg(raw);
@@ -14985,6 +15009,7 @@ class AppState extends ChangeNotifier {
       _pendingTx.add(raw);
       _log(LogLevel.debug, '消息', '未连接，加入待发队列');
     }
+    return true;
   }
 
   /// 连接成功后补发待发队列
@@ -15206,7 +15231,7 @@ class AppState extends ChangeNotifier {
     final raw = usingRfMsg
         ? AprsFmt.message(myFullCall, gc, frame, id, path: txPathMsg)
         : AprsFmt.messageNoAck(myFullCall, gc, frame, id, path: txPathMsg);
-    _trySend(raw);
+    if (!_trySend(raw)) return false;
     // 只有射频才记「待确认」：APRS-IS 用的是 no-ack，本来就不会有回执，
     // 记进去只会让 UI 永远显示「未确认」。射频下队友的标准自动 ack 会带
     // 这个 id 回来（见收到分支）。

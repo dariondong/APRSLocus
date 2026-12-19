@@ -12104,10 +12104,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10GuideReadHint =>
-      'Open Bluetooth programming on the radio and read its settings.';
+      'On the radio, press MENU, Down, then 2 for Bluetooth programming. Choose USB programming for a data cable, then read the radio.';
 
   @override
   String get k10GuideCallCompare => 'Callsign (app / radio)';
+
+  @override
+  String get k10GuideReceiveHint =>
+      'Enable APRS reception on the APRS channel you use and check the packet count in Link topology. Use Bluetooth for live traffic and USB for settings and history.';
+
+  @override
+  String get k10GuideSeparateCalls =>
+      'RF uses the radio’s callsign and SSID. APRS-IS uses the app’s login callsign. Ask the other station to reply to the radio’s full callsign.';
+
+  @override
+  String get k10GuideBeaconTitle => 'Send positions and beacons';
+
+  @override
+  String get k10GuideBeaconRadio =>
+      'Wait for a fix if using the radio’s GPS. For a fixed beacon, enter latitude, longitude, and altitude. You can also sync the phone’s position over Bluetooth. Set the interval on the radio for radio-timed beacons.';
+
+  @override
+  String get k10GuideBeaconApp =>
+      'For app-controlled beaconing, set the radio’s beacon interval to 0 and select app timing. Send a beacon manually and confirm reception before enabling automatic transmission.';
+
+  @override
+  String get k10GuideHistoryHint =>
+      'Choose Inbox, Sent, or Beacons and reports, then tap Read radio. You can read over Bluetooth or USB and view saved records offline.';
+
+  @override
+  String get k10GuideRelayHint =>
+      'Use Offline digipeater to relay on the same RF channel. For app ACKs, turn off the radio’s native auto reply and enable Offline message ACK.';
+
+  @override
+  String get k10GuideGateHint =>
+      'Use a receive-only iGate to upload RF packets through a verified APRS-IS connection. Choose two-way iGate for Internet messages to local stations, then follow the consent prompts on the Devices page.';
 
   @override
   String get k10GuideEnableHint =>
@@ -12238,11 +12269,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rfK10Hint =>
-      'Configure relay, allowlist and feedback under Settings → Devices → RF relay and feedback. K10 requires APP mode, matching callsigns and its own beacon timer disabled.';
+      'K10 forwarding requires app mode and a fresh read of the radio settings. Set the radio’s beacon interval to 0, then follow the consent prompts.';
 
   @override
   String get k10RfExtensionsHint =>
-      'Experimental RF extensions: session only; drop when the device is busy, with no automatic retry. Downlink needs the global two-way iGate and matching callsigns. Only native AX.25 frames can be digipeated.';
+      'RF extensions apply to this connection. Internet-to-RF messages require the global two-way iGate and use the radio’s callsign on RF. Digipeating uses the original AX.25 frames.';
 
   @override
   String get k10RfDigi => 'Digipeater (RF → RF)';
@@ -12332,7 +12363,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rfBlockInterval => 'Set the radio beacon interval to 0';
 
   @override
-  String get rfBlockCall => 'Radio callsign differs from the app';
+  String get rfBlockCall => 'Set a valid callsign and SSID on the radio';
 
   @override
   String get rfBlockUncertain =>

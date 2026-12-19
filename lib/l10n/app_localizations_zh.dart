@@ -11545,10 +11545,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10GuidePrepare => '准备通过电台发短信';
 
   @override
-  String get k10GuideReadHint => '在电台打开蓝牙写频页，然后读取配置。';
+  String get k10GuideReadHint => '机身按 MENU、下键和 2 进入蓝牙写频。使用数据线时选择 USB 写频，再读取电台。';
 
   @override
   String get k10GuideCallCompare => '呼号（App / 电台）';
+
+  @override
+  String get k10GuideReceiveHint =>
+      '在常用 APRS 信道开启 APRS 接收，打开链路拓扑看收包数。蓝牙用于实时收发，USB 用于设置和读取历史。';
+
+  @override
+  String get k10GuideSeparateCalls =>
+      '射频发射使用电台的呼号和 SSID，APRS-IS 使用 App 登录呼号。请让对方回复电台的完整呼号。';
+
+  @override
+  String get k10GuideBeaconTitle => '发送位置与信标';
+
+  @override
+  String get k10GuideBeaconRadio =>
+      '机身 GPS 需要先定位。固定信标填写经纬度和海拔，手机位置可通过蓝牙同步。由电台自动发信标时，在机身设置周期。';
+
+  @override
+  String get k10GuideBeaconApp =>
+      '让 App 控制发射时，把电台定时信标设为 0，再切到 App 计时。先手动发一次并确认接收，再开启自动发射。';
+
+  @override
+  String get k10GuideHistoryHint =>
+      '选收件箱、发件箱或信标与报告，再点「读取电台」。可通过蓝牙或 USB 读取，已保存的记录可离线查看。';
+
+  @override
+  String get k10GuideRelayHint =>
+      '同频射频转发选离线数字中继。需要 App 自动回执时，先关闭机身自动回复，再启用离线短信 ACK。';
+
+  @override
+  String get k10GuideGateHint =>
+      '把收到的射频报文上传到已验证的 APRS-IS 连接时用单向网关。需要向本地电台转发网络短信时选双向网关，并按设备页提示授权。';
 
   @override
   String get k10GuideEnableHint => '启用后，本次连接的普通短信通过 K10 Pro 发射。位置发送线路由位置设置决定。';
@@ -11668,12 +11699,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rfK10Arm => '允许本次连接参与公共中继与网关';
 
   @override
-  String get rfK10Hint =>
-      '中继、白名单和反馈在「设置 → 设备 → 射频中继与反馈」统一配置。K10 需使用 APP 模式、相同呼号，并关闭电台定时信标。';
+  String get rfK10Hint => 'K10 转发需要 App 模式和已读取的电台配置。将电台定时信标设为 0，再按提示授权。';
 
   @override
   String get k10RfExtensionsHint =>
-      '实验性射频扩展：仅本次连接生效。设备忙时丢弃，不自动重试。网关下行需要启用全局双向网关，且本机呼号与电台一致。仅原始 AX.25 帧可参与数字中继。';
+      '射频扩展仅在本次连接生效。网关下行需开启全局双向网关，射频使用电台呼号。数字中继使用原始 AX.25 帧。';
 
   @override
   String get k10RfDigi => '数字中继（RF → RF）';
@@ -11756,7 +11786,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rfBlockInterval => '电台定时信标需设为 0';
 
   @override
-  String get rfBlockCall => '电台呼号与 App 不一致';
+  String get rfBlockCall => '请配置有效的电台呼号和 SSID';
 
   @override
   String get rfBlockUncertain => '上次发射结果不确定，重连后再试';
@@ -23430,10 +23460,42 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10GuidePrepare => '準備透過電台發送簡訊';
 
   @override
-  String get k10GuideReadHint => '在電台開啟藍牙寫頻頁，然後讀取設定。';
+  String get k10GuideReadHint =>
+      '在電台按 MENU、下鍵和 2 進入藍牙寫頻。使用資料線時選擇 USB 寫頻，再讀取電台。';
 
   @override
   String get k10GuideCallCompare => '呼號（App / 電台）';
+
+  @override
+  String get k10GuideReceiveHint =>
+      '在常用 APRS 信道開啟 APRS 接收，打開鏈路拓撲查看收包數。藍牙用於即時收發，USB 用於設定與讀取歷史。';
+
+  @override
+  String get k10GuideSeparateCalls =>
+      '射頻發射使用電台的呼號與 SSID，APRS-IS 使用 App 登入呼號。請讓對方回覆電台的完整呼號。';
+
+  @override
+  String get k10GuideBeaconTitle => '傳送位置與信標';
+
+  @override
+  String get k10GuideBeaconRadio =>
+      '電台 GPS 需要先定位。固定信標填寫經緯度與海拔，手機位置可透過藍牙同步。由電台自動發送信標時，在電台設定週期。';
+
+  @override
+  String get k10GuideBeaconApp =>
+      '讓 App 控制發射時，將電台定時信標設為 0，再切到 App 計時。先手動發送並確認接收，再啟用自動發射。';
+
+  @override
+  String get k10GuideHistoryHint =>
+      '選擇收件匣、寄件匣或信標與報告，再點「讀取電台」。可透過藍牙或 USB 讀取，已儲存的記錄可離線查看。';
+
+  @override
+  String get k10GuideRelayHint =>
+      '同頻射頻轉發選離線數位中繼。需要 App 自動回執時，先關閉電台自動回覆，再啟用離線簡訊 ACK。';
+
+  @override
+  String get k10GuideGateHint =>
+      '把收到的射頻報文上傳至已驗證的 APRS-IS 連線時用單向閘道。需要向本地電台轉發網路簡訊時選雙向閘道，並依裝置頁提示授權。';
 
   @override
   String get k10GuideEnableHint => '啟用後，本次連線的普通簡訊透過 K10 Pro 發射。位置發送路線由位置設定決定。';
@@ -23553,12 +23615,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get rfK10Arm => '允許本次連線參與共用中繼與閘道';
 
   @override
-  String get rfK10Hint =>
-      '中繼、允許清單與回饋在「設定 → 裝置 → 射頻中繼與回饋」統一設定。K10 須使用 APP 模式、相同呼號，並關閉電台定時信標。';
+  String get rfK10Hint => 'K10 轉發需要 App 模式與已讀取的電台設定。將電台定時信標設為 0，再依提示授權。';
 
   @override
   String get k10RfExtensionsHint =>
-      '實驗性射頻擴充：僅本次連線有效。裝置忙碌時捨棄，不自動重試。閘道下行需要啟用全域雙向閘道，且本機呼號與電台一致。僅原始 AX.25 訊框可參與數位中繼。';
+      '射頻擴充僅在本次連線生效。閘道下行需開啟全域雙向閘道，射頻使用電台呼號。數位中繼使用原始 AX.25 碼框。';
 
   @override
   String get k10RfDigi => '數位中繼（RF → RF）';
@@ -23641,7 +23702,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get rfBlockInterval => '電台定時信標需設為 0';
 
   @override
-  String get rfBlockCall => '電台呼號與 App 不一致';
+  String get rfBlockCall => '請設定有效的電台呼號與 SSID';
 
   @override
   String get rfBlockUncertain => '上次發射結果不確定，重連後再試';

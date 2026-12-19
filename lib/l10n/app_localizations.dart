@@ -21227,7 +21227,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10GuideReadHint.
   ///
   /// In zh, this message translates to:
-  /// **'在电台打开蓝牙写频页，然后读取配置。'**
+  /// **'机身按 MENU、下键和 2 进入蓝牙写频。使用数据线时选择 USB 写频，再读取电台。'**
   String get k10GuideReadHint;
 
   /// No description provided for @k10GuideCallCompare.
@@ -21235,6 +21235,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'呼号（App / 电台）'**
   String get k10GuideCallCompare;
+
+  /// No description provided for @k10GuideReceiveHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在常用 APRS 信道开启 APRS 接收，打开链路拓扑看收包数。蓝牙用于实时收发，USB 用于设置和读取历史。'**
+  String get k10GuideReceiveHint;
+
+  /// No description provided for @k10GuideSeparateCalls.
+  ///
+  /// In zh, this message translates to:
+  /// **'射频发射使用电台的呼号和 SSID，APRS-IS 使用 App 登录呼号。请让对方回复电台的完整呼号。'**
+  String get k10GuideSeparateCalls;
+
+  /// No description provided for @k10GuideBeaconTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送位置与信标'**
+  String get k10GuideBeaconTitle;
+
+  /// No description provided for @k10GuideBeaconRadio.
+  ///
+  /// In zh, this message translates to:
+  /// **'机身 GPS 需要先定位。固定信标填写经纬度和海拔，手机位置可通过蓝牙同步。由电台自动发信标时，在机身设置周期。'**
+  String get k10GuideBeaconRadio;
+
+  /// No description provided for @k10GuideBeaconApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'让 App 控制发射时，把电台定时信标设为 0，再切到 App 计时。先手动发一次并确认接收，再开启自动发射。'**
+  String get k10GuideBeaconApp;
+
+  /// No description provided for @k10GuideHistoryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选收件箱、发件箱或信标与报告，再点「读取电台」。可通过蓝牙或 USB 读取，已保存的记录可离线查看。'**
+  String get k10GuideHistoryHint;
+
+  /// No description provided for @k10GuideRelayHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同频射频转发选离线数字中继。需要 App 自动回执时，先关闭机身自动回复，再启用离线短信 ACK。'**
+  String get k10GuideRelayHint;
+
+  /// No description provided for @k10GuideGateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'把收到的射频报文上传到已验证的 APRS-IS 连接时用单向网关。需要向本地电台转发网络短信时选双向网关，并按设备页提示授权。'**
+  String get k10GuideGateHint;
 
   /// No description provided for @k10GuideEnableHint.
   ///
@@ -21467,13 +21515,13 @@ abstract class AppLocalizations {
   /// No description provided for @rfK10Hint.
   ///
   /// In zh, this message translates to:
-  /// **'中继、白名单和反馈在「设置 → 设备 → 射频中继与反馈」统一配置。K10 需使用 APP 模式、相同呼号，并关闭电台定时信标。'**
+  /// **'K10 转发需要 App 模式和已读取的电台配置。将电台定时信标设为 0，再按提示授权。'**
   String get rfK10Hint;
 
   /// No description provided for @k10RfExtensionsHint.
   ///
   /// In zh, this message translates to:
-  /// **'实验性射频扩展：仅本次连接生效。设备忙时丢弃，不自动重试。网关下行需要启用全局双向网关，且本机呼号与电台一致。仅原始 AX.25 帧可参与数字中继。'**
+  /// **'射频扩展仅在本次连接生效。网关下行需开启全局双向网关，射频使用电台呼号。数字中继使用原始 AX.25 帧。'**
   String get k10RfExtensionsHint;
 
   /// No description provided for @k10RfDigi.
@@ -21635,7 +21683,7 @@ abstract class AppLocalizations {
   /// No description provided for @rfBlockCall.
   ///
   /// In zh, this message translates to:
-  /// **'电台呼号与 App 不一致'**
+  /// **'请配置有效的电台呼号和 SSID'**
   String get rfBlockCall;
 
   /// No description provided for @rfBlockUncertain.
