@@ -13,8 +13,10 @@ import 'package:aprslocus/data/devices/pkwdwpl_link.dart';
 import 'package:aprslocus/data/devices/tnc_link.dart';
 import 'package:aprslocus/data/radio/aprs/aprs_link.dart';
 import 'package:aprslocus/domain/device/device_sources.dart';
+import 'package:aprslocus/domain/radio/link/link_status_hub.dart';
 import 'package:aprslocus/domain/radio/link/ports/link_event.dart';
 import 'package:aprslocus/domain/radio/link/ports/link_state.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -172,6 +174,37 @@ void main() {
       adapter.adopt(false);
       expect(adapter.state.value, LinkState.disconnected);
       adapter.dispose();
+    });
+  });
+
+  group('LinkStatusHub', () {
+    test('rxActive 保留 K10 receivingAprs 特例与 enabledSources 过滤', () {
+      var k10Rx = false;
+      var enabled = <String>{DeviceSources.aprsIs};
+      final hub = LinkStatusHub(
+        isK10ReceivingAprs: () => k10Rx,
+        enabledSources: () => enabled,
+      );
+      final tnc = ValueNotifier(LinkState.connected);
+      final k10 = ValueNotifier(LinkState.disconnected);
+      final aprs = ValueNotifier(LinkState.disconnected);
+      hub.register(DeviceSources.tnc, tnc);
+      hub.register(DeviceSources.k10, k10);
+      hub.register(DeviceSources.aprsIs, aprs);
+
+      expect(hub.anyLinkUp, isTrue);
+      expect(hub.rxActive, isFalse);
+
+      k10Rx = true;
+      expect(hub.rxActive, isTrue);
+
+      k10Rx = false;
+      enabled = {DeviceSources.tnc};
+      expect(hub.rxActive, isTrue);
+
+      tnc.dispose();
+      k10.dispose();
+      aprs.dispose();
     });
   });
 }
