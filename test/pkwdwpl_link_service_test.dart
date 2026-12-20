@@ -151,6 +151,7 @@ PkwdwplFix waypointAt(double lat, double lng) => PkwdwplFix(
 void main() {
   test('连接成功保留连接态文案、ConnPhase 与通知次数', () async {
     final c = _Controller();
+    c.enabled.add(PkwdwplLinkService.srcPkwdwpl);
     final d = _Device();
     final env = FakeLinkEnvironment();
     final s = buildService(device: d, controller: c, env: env);
@@ -203,6 +204,7 @@ void main() {
 
   test('连接失败保留 lastError 文案并触发重连', () async {
     final c = _Controller();
+    c.enabled.add(PkwdwplLinkService.srcPkwdwpl);
     final d = _Device()..connectOk = false;
     final env = FakeLinkEnvironment();
     final s = buildService(device: d, controller: c, env: env);

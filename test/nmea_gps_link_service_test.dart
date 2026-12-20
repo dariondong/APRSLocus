@@ -211,6 +211,7 @@ void main() {
 
   test('连接成功/失败/设备占用三条路径', () async {
     final c = _Controller();
+    c.enabled.add(NmeaGpsLinkService.srcNmeaGps);
     final d = _Device();
     final env = FakeLinkEnvironment();
     final s = buildService(device: d, controller: c, env: env);
