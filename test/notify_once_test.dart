@@ -17,9 +17,9 @@ void main() {
   int countNotifies(AppContainer st, void Function() action) {
     var n = 0;
     void listener() => n++;
-    st.addListener(listener);
+    st.appLifecycleService.addListener(listener);
     action();
-    st.removeListener(listener);
+    st.appLifecycleService.removeListener(listener);
     return n;
   }
 

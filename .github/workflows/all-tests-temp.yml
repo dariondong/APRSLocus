@@ -1,0 +1,48 @@
+name: Temp All Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  all-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Run all CI-listed tests
+        shell: bash
+        run: |
+          python3 - <<'PY' > /tmp/tests.txt
+          import re
+          seen=[]
+          for line in open('.github/workflows/ci-test.yml'):
+              if 'run: flutter test ' in line:
+                  args=line.split('run: flutter test ',1)[1].strip()
+                  for f in args.split():
+                      if f.endswith('.dart') and f not in seen:
+                          seen.append(f)
+          print('\n'.join(seen))
+          PY
+          : > /tmp/failures.txt
+          while IFS= read -r t; do
+            [ -z "$t" ] && continue
+            if ! flutter test "$t" > /tmp/one.log 2>&1; then
+              echo "FAILED: $t" | tee -a /tmp/failures.txt
+              grep -E "Error:|Expected:|Actual:|Test failed|Some tests failed|Exception|No tests ran|Compilation failed" /tmp/one.log | head -30
+            fi
+          done < /tmp/tests.txt
+          echo "===== FAILED FILES ====="
+          cat /tmp/failures.txt
+          echo "===== TOTAL $(wc -l < /tmp/tests.txt) FILES, $(wc -l < /tmp/failures.txt) FAILED ====="
+          exit 0
