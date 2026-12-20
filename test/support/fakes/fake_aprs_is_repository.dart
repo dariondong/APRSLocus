@@ -3,8 +3,7 @@ import 'package:aprslocus/domain/radio/input_history.dart';
 import 'package:aprslocus/domain/repositories/aprs_is_repository.dart';
 import 'package:flutter/foundation.dart';
 
-class FakeAprsIsRepository extends ChangeNotifier
-    implements AprsIsRepository {
+class FakeAprsIsRepository extends ChangeNotifier implements AprsIsRepository {
   final List<String> remembered = [];
   final List<String> forgotten = [];
   int cleared = 0;
@@ -30,9 +29,21 @@ class FakeAprsIsRepository extends ChangeNotifier
   int sendStatusCalls = 0;
 
   @override
+  int statusIntervalSec = 30;
+
+  int setStatusIntervalSecCalls = 0;
+
+  @override
   void setAprsStatusText(String v) {
     setAprsStatusTextCalls++;
     aprsStatusText = v;
+    notifyListeners();
+  }
+
+  @override
+  void setStatusIntervalSec(int v) {
+    setStatusIntervalSecCalls++;
+    statusIntervalSec = v;
     notifyListeners();
   }
 

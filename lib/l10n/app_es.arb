@@ -5380,5 +5380,12 @@
   "mapTools": "Herramientas de mapa",
   "trackGroup": "Grupos de seguimiento",
   "onAirShowFriends": "Mostrar On-Air Friends",
-  "onAirShowFriendsHint": "Solo oculta la fila On-Air Friends en el mapa; la escucha y el envío no cambian."
+  "onAirShowFriendsHint": "Solo oculta la fila On-Air Friends en el mapa; la escucha y el envío no cambian.",
+  "aprsStatusInterval": "Intervalo de envío del paquete de estado",
+  "aprsStatusIntervalHint": "0 = no reenviar tras conectar; el paquete de estado de registro (versión y plataforma) se sigue enviando al conectar.",
+  "stationSourceFilter": "Fuente de datos",
+  "stationTimeRange": "Rango de tiempo",
+  "boxProtocolTitle": "Documento del protocolo BOX",
+  "boxProtocolHint": "Protocolo de líneas serie / Bluetooth: comandos, claves de configuración, eventos y ejemplos",
+  "boxProtocolOpen": "Abrir documento del protocolo"
 }

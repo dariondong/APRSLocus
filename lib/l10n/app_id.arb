@@ -5380,5 +5380,12 @@
   "mapTools": "Alat peta",
   "trackGroup": "Grup trek",
   "onAirShowFriends": "Tampilkan On-Air Friends",
-  "onAirShowFriendsHint": "Ini hanya menyembunyikan baris On-Air Friends di peta; pengaturan mendengarkan dan pengiriman tidak berubah."
+  "onAirShowFriendsHint": "Ini hanya menyembunyikan baris On-Air Friends di peta; pengaturan mendengarkan dan pengiriman tidak berubah.",
+  "aprsStatusInterval": "Interval unggah paket status",
+  "aprsStatusIntervalHint": "0 = tidak mengunggah ulang setelah terhubung; paket status pendaftaran (versi dan platform) tetap dikirim saat terhubung.",
+  "stationSourceFilter": "Sumber data",
+  "stationTimeRange": "Rentang waktu",
+  "boxProtocolTitle": "Dokumen protokol BOX",
+  "boxProtocolHint": "Protokol baris serial / Bluetooth: perintah, kunci konfigurasi, event, dan contoh",
+  "boxProtocolOpen": "Buka dokumen protokol"
 }

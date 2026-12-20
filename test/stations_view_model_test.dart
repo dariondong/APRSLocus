@@ -281,6 +281,65 @@ void main() {
     expect(fourth.map((s) => s.call), ['BG7LZQ-7', 'BG7LZQ-9']);
   });
 
+  test('source and range filters narrow and clear together', () {
+    final h = _Harness();
+    addTearDown(h.dispose);
+
+    final now = DateTime.now();
+    final fresh = _station('FRESH')..heardVia = 'k10';
+    final stale = _station(
+      'STALE',
+      lastHeard: now.subtract(const Duration(minutes: 20)),
+    )..heardVia = 'k10';
+    final other = _station('OTHER')..heardVia = 'aprsis';
+    h.stats
+      ..stations = [fresh, stale, other]
+      ..notifyListeners();
+
+    h.vm.setFilter(const StationFilter(source: 'k10'));
+    expect(
+      h.vm.stationsFor('', matchesQuery: _match).map((s) => s.call),
+      ['FRESH', 'STALE'],
+    );
+
+    h.vm.setFilter(const StationFilter(source: 'k10', range: '10m'));
+    expect(
+      h.vm.stationsFor('', matchesQuery: _match).map((s) => s.call),
+      ['FRESH'],
+    );
+
+    h.vm.setFilter(const StationFilter());
+    expect(
+      h.vm.stationsFor('', matchesQuery: _match).map((s) => s.call),
+      ['FRESH', 'OTHER', 'STALE'],
+    );
+    expect(h.vm.state.stationFilter.source, 'all');
+    expect(h.vm.state.stationFilter.range, 'all');
+    expect(h.vm.state.stationFilter.isEmpty, isTrue);
+  });
+
+  test('time range filtering bypasses the list cache', () {
+    final h = _Harness();
+    addTearDown(h.dispose);
+
+    final now = DateTime.now();
+    final edge = _station(
+      'EDGE',
+      lastHeard: now.subtract(const Duration(minutes: 9)),
+    );
+    h.stats
+      ..stations = [edge]
+      ..notifyListeners();
+    h.vm.setFilter(const StationFilter(range: '10m'));
+
+    final first = h.vm.stationsFor('', matchesQuery: _match);
+    expect(first.map((s) => s.call), ['EDGE']);
+
+    edge.lastHeard = now.subtract(const Duration(minutes: 20));
+    final second = h.vm.stationsFor('', matchesQuery: _match);
+    expect(second, isEmpty);
+  });
+
   test('dispose stops repository and stream updates', () async {
     final h = _Harness();
     addTearDown(() {

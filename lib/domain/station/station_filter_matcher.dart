@@ -40,6 +40,20 @@ extension StationFilterMatcher on StationFilter {
     if (dev != 'all' && _deviceClassKeyOf(s, dir) != dev) return false;
     if (model != 'all' && (_deviceNameOf(s, dir) ?? '') != model) return false;
     if (app == 'aprslocus' && !s.isAprslocusStation) return false;
+    if (source != 'all' && (s.heardVia ?? '') != source) return false;
+    if (range != 'all') {
+      final minutes = switch (range) {
+        '10m' => 10,
+        '30m' => 30,
+        '1h' => 60,
+        '3h' => 180,
+        _ => 0,
+      };
+      if (minutes > 0) {
+        final cutoff = DateTime.now().subtract(Duration(minutes: minutes));
+        if (s.lastHeard.isBefore(cutoff)) return false;
+      }
+    }
     return true;
   }
 }

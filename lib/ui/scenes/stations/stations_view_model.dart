@@ -155,9 +155,12 @@ class StationsViewModel extends ViewModel<StationsState> {
   }) {
     final st = state;
     final q = query.trim().toLowerCase();
+    final timeFiltered = st.stationFilter.range != 'all';
     final key =
         '${st.stationsVersion}|${st.stationFilter.key}|${st.stationSort}|$q|${st.receiveCountries.join(',')}|${st.receiveOthers}';
-    if (key == _cacheKey && st.stationsVersion == _cacheVersion) {
+    if (!timeFiltered &&
+        key == _cacheKey &&
+        st.stationsVersion == _cacheVersion) {
       return _cacheList;
     }
     var s = List<Station>.from(st.stations);
@@ -187,9 +190,11 @@ class StationsViewModel extends ViewModel<StationsState> {
       default:
         s.sort((a, b) => a.call.compareTo(b.call));
     }
-    _cacheKey = key;
-    _cacheVersion = st.stationsVersion;
-    _cacheList = List.unmodifiable(s);
+    if (!timeFiltered) {
+      _cacheKey = key;
+      _cacheVersion = st.stationsVersion;
+      _cacheList = List.unmodifiable(s);
+    }
     return s;
   }
 

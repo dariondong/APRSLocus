@@ -155,6 +155,7 @@ const List<BackupGroupSpec> kBackupGroups = [
     'sensorAssist',
     'server',
     'port',
+    'statusIntervalSec',
     'dataSource',
     'dataSourceMsg',
     'posTxExtra',

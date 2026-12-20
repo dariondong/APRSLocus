@@ -680,6 +680,12 @@ jobs:
       - name: Test station filter persistence
         run: flutter test test/station_filter_persist_test.dart
 
+      - name: Test station filter matching
+        run: flutter test test/station_filter_test.dart
+
+      - name: Test settings page view models
+        run: flutter test test/settings_pages_view_models_test.dart
+
       # 地图图层筛选「能记忆」（用户要求）：关掉的台站类型与「套用台站面板筛选」
       # 原来都不落盘，重启就全显示出来。存的是类型名字，脏名字必须被丢掉。
       - name: Test map filter persistence

@@ -11903,6 +11903,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onAirShowFriendsHint => '关闭后只隐藏地图上的 On-Air Friends 行，守听与发送设置不受影响。';
+
+  @override
+  String get aprsStatusInterval => '状态包上传间隔';
+
+  @override
+  String get aprsStatusIntervalHint => '0 = 连接后不再重复上传；连接时的注册状态包（版本号与平台）仍会发送。';
+
+  @override
+  String get stationSourceFilter => '数据来源';
+
+  @override
+  String get stationTimeRange => '时间范围';
+
+  @override
+  String get boxProtocolTitle => 'BOX 协议文档';
+
+  @override
+  String get boxProtocolHint => '串口 / 蓝牙行协议：命令、配置键、事件与示例';
+
+  @override
+  String get boxProtocolOpen => '打开协议文档';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23830,4 +23851,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get onAirShowFriendsHint => '關閉後只隱藏地圖上的 On-Air Friends 行，守聽與傳送設定不受影響。';
+
+  @override
+  String get aprsStatusInterval => '狀態包上傳間隔';
+
+  @override
+  String get aprsStatusIntervalHint => '0 = 連線後不再重複上傳；連線時的註冊狀態包（版本號與平台）仍會發送。';
+
+  @override
+  String get stationSourceFilter => '資料來源';
+
+  @override
+  String get stationTimeRange => '時間範圍';
+
+  @override
+  String get boxProtocolTitle => 'BOX 協定文件';
+
+  @override
+  String get boxProtocolHint => '序列埠 / 藍牙行協定：指令、設定鍵、事件與範例';
+
+  @override
+  String get boxProtocolOpen => '開啟協定文件';
 }

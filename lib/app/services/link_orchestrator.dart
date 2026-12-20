@@ -725,6 +725,11 @@ class LinkOrchestrator
 
   String lastFilter = '';
 
+  @override
+  int statusIntervalSec = 30;
+
+  DateTime? _lastStatusAt;
+
   bool _customStatusLost = false;
   int connectNoServerSeq = 0;
 
@@ -917,19 +922,29 @@ class LinkOrchestrator
       } else if (_sendAprs(re)) {
         _customStatusLost = false;
         lastTx = now;
+        _lastStatusAt = now;
         _updateNotification();
         return;
       } else {
         return;
       }
     }
+    if (statusIntervalSec <= 0) return;
+    final lastStatus = _lastStatusAt;
+    if (lastStatus != null &&
+        now.difference(lastStatus).inSeconds < statusIntervalSec) {
+      return;
+    }
     final frame = _customStatusFrame();
+    var sent = false;
     if (frame != null) {
       _customStatusLost = !_sendAprs(frame);
+      sent = !_customStatusLost;
     } else {
-      _sendAprs(_defaultStatusFrame());
+      sent = _sendAprs(_defaultStatusFrame());
     }
     lastTx = now;
+    if (sent) _lastStatusAt = now;
     _updateNotification();
   }
 
@@ -1825,6 +1840,16 @@ class LinkOrchestrator
   @override
   String sendStatus() => _packetTx.sendStatus();
 
+  @override
+  void setStatusIntervalSec(int v) {
+    final next = v < 0 ? 0 : v;
+    if (next == statusIntervalSec) return;
+    statusIntervalSec = next;
+    _lastStatusAt = _clock.now();
+    persist();
+    notifyChanged();
+  }
+
   String? validateTnc2(String raw) => _packetTx.validateTnc2(raw);
 
   @override
@@ -1931,7 +1956,9 @@ class LinkOrchestrator
     }
   }
 
-  Future<void> connectAprsIs() => _aprsIsService.connect();
+  Future<void> connectAprsIs() async {
+    await _aprsIsService.connect();
+  }
 
   Future<void> _connectAcn() => _acnService.connect();
 
@@ -2019,6 +2046,7 @@ class LinkOrchestrator
 
   void _setLinkUp(String src, bool up) {
     if (src == srcAprsIs && !up) igateIsVerified = false;
+    if (src == srcAprsIs && up) _lastStatusAt = _clock.now();
     if (!up) _onRfSessionEnded?.call(src);
     final wasConnected = connected;
     _linkUp[src] = up;
@@ -2218,6 +2246,7 @@ class LinkOrchestrator
     'server',
     'port',
     'aprsAccount',
+    'statusIntervalSec',
     'acnOn',
     'acnServer',
     'acnPort',
@@ -2234,6 +2263,8 @@ class LinkOrchestrator
     aprs.account = p.getString('aprsAccount') ?? aprs.account;
     aprs.password =
         await _credentials.read(CredentialKeys.aprsPassword) ?? aprs.password;
+    final interval = p.getInt('statusIntervalSec');
+    if (interval != null && interval >= 0) statusIntervalSec = interval;
     acnServer = p.getString('acnServer') ?? acnServer;
     acnPort = p.getInt('acnPort') ?? acnPort;
     final httpPort = p.getInt('acnHttpPort') ?? acnHttpPort;
@@ -2259,6 +2290,7 @@ class LinkOrchestrator
     await w.setString('server', aprs.server);
     await w.setInt('port', aprs.port);
     await w.setString('aprsAccount', aprs.account);
+    await w.setInt('statusIntervalSec', statusIntervalSec);
     await _credentials.write(CredentialKeys.passcode, aprs.passcode);
     await _credentials.write(CredentialKeys.aprsPassword, aprs.password);
     await _credentials.write(CredentialKeys.acnPasscode, acnPasscode);
@@ -2295,6 +2327,8 @@ class LinkOrchestrator
       igateIsVerified = false;
       _reconnectAttempt = 0;
       _customStatusLost = false;
+      statusIntervalSec = 30;
+      _lastStatusAt = null;
       k10GlobalTxArmed = false;
       k10Mode = 'radio';
       k10WorkMode = K10WorkMode.custom;

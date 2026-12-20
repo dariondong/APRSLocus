@@ -12090,4 +12090,27 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get onAirShowFriendsHint =>
       'オフにすると地図上の On-Air Friends 行だけを隠します。守聴・送信設定は変わりません。';
+
+  @override
+  String get aprsStatusInterval => 'ステータスパケット送信間隔';
+
+  @override
+  String get aprsStatusIntervalHint =>
+      '0 = 接続後に再送しない。接続時の登録ステータスパケット（バージョンとプラットフォーム）は送信されます。';
+
+  @override
+  String get stationSourceFilter => 'データソース';
+
+  @override
+  String get stationTimeRange => '時間範囲';
+
+  @override
+  String get boxProtocolTitle => 'BOX プロトコル文書';
+
+  @override
+  String get boxProtocolHint =>
+      'シリアル / Bluetooth 行プロトコル：コマンド、設定キー、イベント、例';
+
+  @override
+  String get boxProtocolOpen => 'プロトコル文書を開く';
 }

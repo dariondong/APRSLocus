@@ -12572,4 +12572,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get onAirShowFriendsHint =>
       'Solo oculta la fila On-Air Friends en el mapa; la escucha y el envío no cambian.';
+
+  @override
+  String get aprsStatusInterval => 'Intervalo de envío del paquete de estado';
+
+  @override
+  String get aprsStatusIntervalHint =>
+      '0 = no reenviar tras conectar; el paquete de estado de registro (versión y plataforma) se sigue enviando al conectar.';
+
+  @override
+  String get stationSourceFilter => 'Fuente de datos';
+
+  @override
+  String get stationTimeRange => 'Rango de tiempo';
+
+  @override
+  String get boxProtocolTitle => 'Documento del protocolo BOX';
+
+  @override
+  String get boxProtocolHint =>
+      'Protocolo de líneas serie / Bluetooth: comandos, claves de configuración, eventos y ejemplos';
+
+  @override
+  String get boxProtocolOpen => 'Abrir documento del protocolo';
 }

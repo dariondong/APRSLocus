@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../domain/device/device_sources.dart';
 import '../../../domain/radio/tnc/tnc_base.dart';
@@ -150,9 +151,36 @@ class _BoxDeviceViewState extends State<_BoxDeviceView> {
           _actCard(s, st),
           const SizedBox(height: 16),
           _evtCard(s, st),
+          const SizedBox(height: 16),
+          _protocolCard(s),
           const SizedBox(height: 24),
         ],
       ),
+    );
+  }
+
+  Widget _protocolCard(S s) {
+    return SettingsSectionCard(
+      title: s.boxProtocolTitle,
+      subtitle: s.boxProtocolHint,
+      icon: Icons.description_rounded,
+      color: C.indigo,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+          child: SettingsActionButton(
+            label: s.boxProtocolOpen,
+            icon: Icons.open_in_new_rounded,
+            kind: SettingsActionKind.secondary,
+            onPressed: () => launchUrl(
+              Uri.parse(
+                'https://github.com/dariondong/APRSLocus/blob/main/docs/box-protocol.md',
+              ),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

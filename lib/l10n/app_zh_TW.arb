@@ -5968,5 +5968,12 @@
   "mapTools": "地圖工具",
   "trackGroup": "追蹤組",
   "onAirShowFriends": "顯示 On-Air Friends",
-  "onAirShowFriendsHint": "關閉後只隱藏地圖上的 On-Air Friends 行，守聽與傳送設定不受影響。"
+  "onAirShowFriendsHint": "關閉後只隱藏地圖上的 On-Air Friends 行，守聽與傳送設定不受影響。",
+  "aprsStatusInterval": "狀態包上傳間隔",
+  "aprsStatusIntervalHint": "0 = 連線後不再重複上傳；連線時的註冊狀態包（版本號與平台）仍會發送。",
+  "stationSourceFilter": "資料來源",
+  "stationTimeRange": "時間範圍",
+  "boxProtocolTitle": "BOX 協定文件",
+  "boxProtocolHint": "序列埠 / 藍牙行協定：指令、設定鍵、事件與範例",
+  "boxProtocolOpen": "開啟協定文件"
 }

@@ -9,6 +9,8 @@ abstract class AprsIsRepository implements Listenable {
   String get connInfo;
   String get aprsStatusText;
   void setAprsStatusText(String v);
+  int get statusIntervalSec;
+  void setStatusIntervalSec(int v);
   String sendStatus();
   bool get connected;
   String get dataSourceMsg;

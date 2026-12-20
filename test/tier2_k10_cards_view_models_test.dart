@@ -273,8 +273,7 @@ class _FakeAcnRepository extends ChangeNotifier implements AcnRepository {
   void publish() => notifyListeners();
 }
 
-class _FakeAprsIsRepository extends ChangeNotifier
-    implements AprsIsRepository {
+class _FakeAprsIsRepository extends ChangeNotifier implements AprsIsRepository {
   @override
   final AprsConnector aprs = createAprs();
 
@@ -291,7 +290,13 @@ class _FakeAprsIsRepository extends ChangeNotifier
   String aprsStatusText = '';
 
   @override
+  int statusIntervalSec = 30;
+
+  @override
   void setAprsStatusText(String v) => aprsStatusText = v;
+
+  @override
+  void setStatusIntervalSec(int v) => statusIntervalSec = v;
 
   @override
   String sendStatus() => '';
@@ -448,7 +453,10 @@ void main() {
 
   test('CloudSyncCardsViewModel 同步设置、登录校验与监听清理', () async {
     final host = _FakeCloudSyncHost();
-    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
+    final service = CloudSyncService(
+      host: host,
+      credentials: inMemoryCredentialStore(),
+    );
     final vm = CloudSyncCardsViewModel(sync: service);
 
     vm.setSyncAccount('  user1  ');
@@ -480,14 +488,21 @@ void main() {
 
   testWidgets('CloudSyncCards 接收 viewModel 并响应同步模式切换', (tester) async {
     final host = _FakeCloudSyncHost();
-    final service = CloudSyncService(host: host, credentials: inMemoryCredentialStore());
+    final service = CloudSyncService(
+      host: host,
+      credentials: inMemoryCredentialStore(),
+    );
     final vm = CloudSyncCardsViewModel(sync: service);
     addTearDown(vm.dispose);
     addTearDown(service.dispose);
     final l10n = lookupAppLocalizations(const Locale('en'));
 
     await tester.pumpWidget(
-      _app(Scaffold(body: SingleChildScrollView(child: CloudSyncCards(viewModel: vm)))),
+      _app(
+        Scaffold(
+          body: SingleChildScrollView(child: CloudSyncCards(viewModel: vm)),
+        ),
+      ),
     );
     await tester.pump();
 
@@ -545,7 +560,13 @@ void main() {
     addTearDown(repo.dispose);
 
     await tester.pumpWidget(
-      _app(Scaffold(body: SingleChildScrollView(child: AcnCards(full: true, viewModel: vm)))),
+      _app(
+        Scaffold(
+          body: SingleChildScrollView(
+            child: AcnCards(full: true, viewModel: vm),
+          ),
+        ),
+      ),
     );
     await tester.pump();
 

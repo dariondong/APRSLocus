@@ -33,6 +33,8 @@ void main() {
       app: 'aprslocus',
       dev: 'aprs',
       model: 'FTM-400',
+      source: 'aprsis',
+      range: '30m',
       favoriteOnly: true,
     ));
     await a.preferencesCoordinator.persistNow();
@@ -44,6 +46,8 @@ void main() {
     expect(f.app, 'aprslocus');
     expect(f.dev, 'aprs');
     expect(f.model, 'FTM-400');
+    expect(f.source, 'aprsis');
+    expect(f.range, '30m');
     expect(f.favoriteOnly, isTrue);
   });
 
@@ -51,7 +55,7 @@ void main() {
     store = FakeKeyValueStore({
       'stationFilterJson':
           '{"status":"bogus","type":42,"app":null,"dev":[],"model":"X",'
-              '"favoriteOnly":"yes"}',
+              '"source":"bogus","range":"7d","favoriteOnly":"yes"}',
     });
     final st = await fresh();
     final f = st.stationCoordinator.stationFilter;
@@ -60,6 +64,8 @@ void main() {
     expect(f.app, 'all');
     expect(f.dev, 'all', reason: '非字符串一律回落');
     expect(f.model, 'X', reason: '合法的自由字段照常读回');
+    expect(f.source, 'all', reason: '未知来源回落 all');
+    expect(f.range, 'all', reason: '未知时间范围回落 all');
     expect(f.favoriteOnly, isFalse);
   });
 
@@ -78,7 +84,9 @@ void main() {
 
   test('清空筛选也落盘', () async {
     final a = await fresh();
-    a.stationCoordinator.setStationFilter(const StationFilter(type: 'wx'));
+    a.stationCoordinator.setStationFilter(
+      const StationFilter(type: 'wx', source: 'tnc', range: '1h'),
+    );
     await a.preferencesCoordinator.persistNow();
     a.stationCoordinator.setStationFilter(const StationFilter());
     await a.preferencesCoordinator.persistNow();

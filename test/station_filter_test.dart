@@ -15,6 +15,7 @@ Station _mk(
   Map<String, String>? aprslocus,
   double? speed,
   DateTime? heard,
+  String? via,
 }) {
   final s = Station(
     call: call,
@@ -27,6 +28,7 @@ Station _mk(
     aprslocus: aprslocus,
     lastHeard: heard ?? DateTime.now(),
     status: status,
+    heardVia: via,
   );
   switch (tg) {
     case TypeGroup.mobile:
@@ -110,11 +112,91 @@ void main() {
     });
 
     test('key 随条件变化', () {
-      expect(const StationFilter().key, 'all|all|all|all|all');
-      expect(const StationFilter(status: 'iss').key, 'iss|all|all|all|all');
+      expect(const StationFilter().key, 'all|all|all|all|all|all|all|fav0');
+      expect(const StationFilter(status: 'iss').key,
+          'iss|all|all|all|all|all|all|fav0');
       expect(
         const StationFilter(status: 'iss').copyWith(type: 'mobile').key,
-        'iss|mobile|all|all|all',
+        'iss|mobile|all|all|all|all|all|fav0',
+      );
+      expect(
+        const StationFilter(source: 'k10', range: '10m').key,
+        'all|all|all|all|all|k10|10m|fav0',
+      );
+    });
+
+    test('数据来源筛选按 heardVia 命中', () {
+      const k10 = StationFilter(source: 'k10');
+      expect(k10.matches(_mk('A1AAA', via: 'k10')), isTrue);
+      expect(k10.matches(_mk('A1AAA', via: 'aprsis')), isFalse);
+      expect(k10.matches(_mk('A1AAA')), isFalse);
+      const aprsis = StationFilter(source: 'aprsis');
+      expect(aprsis.matches(_mk('A1AAA', via: 'aprsis')), isTrue);
+      expect(aprsis.matches(_mk('A1AAA', via: 'tnc')), isFalse);
+      expect(const StationFilter(source: 'pkwdwpl').matches(_mk('A1AAA', via: 'pkwdwpl')),
+          isTrue);
+    });
+
+    test('时间范围筛选按 lastHeard 窗口命中', () {
+      final now = DateTime.now();
+      const ten = StationFilter(range: '10m');
+      expect(
+        ten.matches(_mk('A1AAA', heard: now.subtract(const Duration(minutes: 5)))),
+        isTrue,
+      );
+      expect(
+        ten.matches(_mk('A1AAA', heard: now.subtract(const Duration(minutes: 15)))),
+        isFalse,
+      );
+      const oneHour = StationFilter(range: '1h');
+      expect(
+        oneHour.matches(
+            _mk('A1AAA', heard: now.subtract(const Duration(minutes: 50)))),
+        isTrue,
+      );
+      expect(
+        oneHour.matches(
+            _mk('A1AAA', heard: now.subtract(const Duration(minutes: 70)))),
+        isFalse,
+      );
+      const threeHours = StationFilter(range: '3h');
+      expect(
+        threeHours.matches(
+            _mk('A1AAA', heard: now.subtract(const Duration(hours: 2)))),
+        isTrue,
+      );
+      expect(
+        threeHours.matches(
+            _mk('A1AAA', heard: now.subtract(const Duration(hours: 4)))),
+        isFalse,
+      );
+    });
+
+    test('source/range 纳入 isEmpty、toJson、fromJson 与 copyWith', () {
+      expect(const StationFilter(source: 'aprsis').isEmpty, isFalse);
+      expect(const StationFilter(range: '10m').isEmpty, isFalse);
+      final f = const StationFilter(source: 'k10', range: '30m');
+      final raw = f.toJson();
+      expect(raw['source'], 'k10');
+      expect(raw['range'], '30m');
+      final back = StationFilter.fromJson(raw);
+      expect(back.source, 'k10');
+      expect(back.range, '30m');
+      expect(back.key, f.key);
+      final dirtySource =
+          StationFilter.fromJson({'source': 'bogus', 'range': 42});
+      expect(dirtySource.source, 'all');
+      expect(dirtySource.range, 'all');
+      expect(dirtySource.isEmpty, isTrue);
+      expect(const StationFilter().copyWith(source: 'tnc').source, 'tnc');
+      expect(const StationFilter().copyWith(range: '3h').range, '3h');
+      expect(
+        const StationFilter(source: 'tnc').copyWith(source: 'all').isEmpty,
+        isTrue,
+      );
+      expect(
+        const StationFilter(range: '3h').copyWith(range: 'all').isEmpty,
+        isTrue,
       );
     });
   });
@@ -150,7 +232,7 @@ void _moreTests() {
       final list = [stale('BG7PGW-9')];
       const f = StationFilter(status: 'online', type: 'mobile');
       expect(list.where(f.matches), isEmpty);
-      expect(f.key, 'online|mobile|all|all|all');
+      expect(f.key, 'online|mobile|all|all|all|all|all|fav0');
     });
   });
 

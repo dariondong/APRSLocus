@@ -5380,5 +5380,12 @@
   "mapTools": "地図ツール",
   "trackGroup": "追跡グループ",
   "onAirShowFriends": "On-Air Friends を表示",
-  "onAirShowFriendsHint": "オフにすると地図上の On-Air Friends 行だけを隠します。守聴・送信設定は変わりません。"
+  "onAirShowFriendsHint": "オフにすると地図上の On-Air Friends 行だけを隠します。守聴・送信設定は変わりません。",
+  "aprsStatusInterval": "ステータスパケット送信間隔",
+  "aprsStatusIntervalHint": "0 = 接続後に再送しない。接続時の登録ステータスパケット（バージョンとプラットフォーム）は送信されます。",
+  "stationSourceFilter": "データソース",
+  "stationTimeRange": "時間範囲",
+  "boxProtocolTitle": "BOX プロトコル文書",
+  "boxProtocolHint": "シリアル / Bluetooth 行プロトコル：コマンド、設定キー、イベント、例",
+  "boxProtocolOpen": "プロトコル文書を開く"
 }

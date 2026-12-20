@@ -19,6 +19,7 @@ class StationIdentityState {
   final String mySymbol;
   final String myComment;
   final String aprsStatusText;
+  final int statusIntervalSec;
   final bool connected;
   final bool myPositionReportable;
   final bool hasPhg;
@@ -36,6 +37,7 @@ class StationIdentityState {
     this.mySymbol = '>',
     this.myComment = '',
     this.aprsStatusText = '',
+    this.statusIntervalSec = 30,
     this.connected = false,
     this.myPositionReportable = false,
     this.hasPhg = false,
@@ -57,6 +59,7 @@ class StationIdentityState {
           other.mySymbol == mySymbol &&
           other.myComment == myComment &&
           other.aprsStatusText == aprsStatusText &&
+          other.statusIntervalSec == statusIntervalSec &&
           other.connected == connected &&
           other.myPositionReportable == myPositionReportable &&
           other.hasPhg == hasPhg &&
@@ -69,22 +72,23 @@ class StationIdentityState {
 
   @override
   int get hashCode => Object.hashAll(<Object?>[
-        myCall,
-        myFullCall,
-        mySsid,
-        mySymbol,
-        myComment,
-        aprsStatusText,
-        connected,
-        myPositionReportable,
-        hasPhg,
-        phgPreview,
-        autoAltExtension,
-        beaconAltOverrideM,
-        beaconPowerW,
-        beaconAntennaHeightFt,
-        beaconGainDb,
-      ]);
+    myCall,
+    myFullCall,
+    mySsid,
+    mySymbol,
+    myComment,
+    aprsStatusText,
+    statusIntervalSec,
+    connected,
+    myPositionReportable,
+    hasPhg,
+    phgPreview,
+    autoAltExtension,
+    beaconAltOverrideM,
+    beaconPowerW,
+    beaconAntennaHeightFt,
+    beaconGainDb,
+  ]);
 }
 
 class StationIdentityViewModel extends ViewModel<StationIdentityState> {
@@ -92,10 +96,10 @@ class StationIdentityViewModel extends ViewModel<StationIdentityState> {
     required IdentityRepository identity,
     required AprsIsRepository aprs,
     required BeaconRepository beacon,
-  })  : _identity = identity,
-        _aprs = aprs,
-        _beacon = beacon,
-        super(const StationIdentityState()) {
+  }) : _identity = identity,
+       _aprs = aprs,
+       _beacon = beacon,
+       super(const StationIdentityState()) {
     _sources = <Listenable>[identity, aprs, beacon];
     for (final source in _sources) {
       source.addListener(_sync);
@@ -118,6 +122,7 @@ class StationIdentityViewModel extends ViewModel<StationIdentityState> {
       mySymbol: _identity.mySymbol,
       myComment: _identity.myComment,
       aprsStatusText: _aprs.aprsStatusText,
+      statusIntervalSec: _aprs.statusIntervalSec,
       connected: _beacon.connected,
       myPositionReportable: _beacon.myPositionReportable,
       hasPhg: _beacon.hasPhg,
@@ -152,6 +157,11 @@ class StationIdentityViewModel extends ViewModel<StationIdentityState> {
 
   void setAprsStatusText(String v) {
     _aprs.setAprsStatusText(v);
+    _sync();
+  }
+
+  void setStatusIntervalSec(int v) {
+    _aprs.setStatusIntervalSec(v);
     _sync();
   }
 

@@ -1,9 +1,9 @@
 # APRSlocusBOX 串口 / 蓝牙行协议
 
 > 本文是 **手机端 APRSlocus ↔ APRSlocusBOX（ESP32 小盒子）** 的线协议说明，
-> 面向固件实现与联调。客户端实现见 [`lib/box.dart`](../lib/box.dart)、
-> [`lib/net/tnc_io.dart`](../lib/net/tnc_io.dart) 与
-> [`lib/box_device_page.dart`](../lib/box_device_page.dart)。
+> 面向固件实现与联调。客户端实现见 [`box_link.dart`](../lib/data/devices/box_link.dart)、
+> [`tnc_io.dart`](../lib/data/radio/tnc/tnc_io.dart) 与
+> [`box_device_page.dart`](../lib/ui/scenes/devices/box_device_page.dart)。
 
 ## 1. 传输与物理层
 
@@ -168,6 +168,8 @@ EVT <KIND> [<text>]
 配置回读在进入设备页、保存后回读；动作命令由用户点击触发。盒子不应假设
 手机一定会定时发，断线期间自己继续工作。
 
+手机端入口：设备页的「BOX 协议文档」卡片可直接打开本文。
+
 ## 6. 错误与边界
 
 - 未连接时客户端不会发命令，也不排队；
@@ -200,12 +202,12 @@ EVT <KIND> [<text>]
 
 | 内容 | 位置 |
 |---|---|
-| 协议实现 / 命令方法 | `lib/box.dart` → `BoxLink` |
-| 行拆包 | `lib/box.dart` → `BoxLineSplitter` |
-| 传输选择 | `lib/net/tnc_io.dart` → `createBoxTransport()` |
+| 协议实现 / 命令方法 | `lib/data/devices/box_link.dart` → `BoxLink` |
+| 行拆包 | `lib/data/devices/box_link.dart` → `BoxLineSplitter` |
+| 传输选择 | `lib/data/radio/tnc/tnc_io.dart` → `createBoxTransport()` |
 | Android 通道常量 | `android/.../TncManager.kt`：`com.aprslocus/box` / `com.aprslocus/box_events`；BLE NUS：`com.aprslocus/blebox`（`BleTncManager.boxOnly`） |
-| 设备页 UI | `lib/box_device_page.dart` |
-| 自动推送节流 | `lib/state.dart`（APP/TEL 5s、NEAR 15s、POS 15s） |
+| 设备页 UI | `lib/ui/scenes/devices/box_device_page.dart` |
+| 自动推送节流 | `lib/app/services/box_telemetry_coordinator.dart`（APP/TEL 5s、NEAR 15s、POS 15s） |
 
 ## 9. 固件实现检查清单
 

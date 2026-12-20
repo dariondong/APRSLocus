@@ -21907,6 +21907,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'关闭后只隐藏地图上的 On-Air Friends 行，守听与发送设置不受影响。'**
   String get onAirShowFriendsHint;
+
+  /// No description provided for @aprsStatusInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态包上传间隔'**
+  String get aprsStatusInterval;
+
+  /// No description provided for @aprsStatusIntervalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'0 = 连接后不再重复上传；连接时的注册状态包（版本号与平台）仍会发送。'**
+  String get aprsStatusIntervalHint;
+
+  /// No description provided for @stationSourceFilter.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据来源'**
+  String get stationSourceFilter;
+
+  /// No description provided for @stationTimeRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间范围'**
+  String get stationTimeRange;
+
+  /// No description provided for @boxProtocolTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'BOX 协议文档'**
+  String get boxProtocolTitle;
+
+  /// No description provided for @boxProtocolHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'串口 / 蓝牙行协议：命令、配置键、事件与示例'**
+  String get boxProtocolHint;
+
+  /// No description provided for @boxProtocolOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开协议文档'**
+  String get boxProtocolOpen;
 }
 
 class _AppLocalizationsDelegate

@@ -12507,4 +12507,27 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get onAirShowFriendsHint =>
       'Ini hanya menyembunyikan baris On-Air Friends di peta; pengaturan mendengarkan dan pengiriman tidak berubah.';
+
+  @override
+  String get aprsStatusInterval => 'Interval unggah paket status';
+
+  @override
+  String get aprsStatusIntervalHint =>
+      '0 = tidak mengunggah ulang setelah terhubung; paket status pendaftaran (versi dan platform) tetap dikirim saat terhubung.';
+
+  @override
+  String get stationSourceFilter => 'Sumber data';
+
+  @override
+  String get stationTimeRange => 'Rentang waktu';
+
+  @override
+  String get boxProtocolTitle => 'Dokumen protokol BOX';
+
+  @override
+  String get boxProtocolHint =>
+      'Protokol baris serial / Bluetooth: perintah, kunci konfigurasi, event, dan contoh';
+
+  @override
+  String get boxProtocolOpen => 'Buka dokumen protokol';
 }

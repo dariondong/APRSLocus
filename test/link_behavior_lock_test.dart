@@ -19,6 +19,7 @@ import 'support/fakes/fake_timers.dart';
 
 class _LockAprs extends AprsConnector {
   bool accept = true;
+  String? rejectContains;
   final sent = <String>[];
   int connectCalls = 0;
   int disconnectCalls = 0;
@@ -33,6 +34,8 @@ class _LockAprs extends AprsConnector {
   @override
   bool send(String raw) {
     if (!accept) return false;
+    final rej = rejectContains;
+    if (rej != null && raw.contains(rej)) return false;
     sent.add(raw);
     return true;
   }
@@ -57,6 +60,7 @@ class _LockHarness {
 
   factory _LockHarness({
     Map<String, Object?>? prefs,
+    String statusText = '',
     void Function(bool armed)? onSetBeaconArmed,
     void Function(bool enabled)? onSetBeaconEnabled,
     void Function()? onClearK10Acks,
@@ -94,7 +98,7 @@ class _LockHarness {
       inputHistoryStore: historyStore,
       getMyCall: () => 'BG7LZQ',
       getMyFullCall: () => 'BG7LZQ-9',
-      getAprsStatusText: () => '',
+      getAprsStatusText: () => statusText,
       onSetBeaconArmed: onSetBeaconArmed,
       onSetBeaconEnabled: onSetBeaconEnabled,
       onClearK10Acks: onClearK10Acks,
@@ -266,7 +270,7 @@ void main() {
   });
 
   group('偏好键往返', () {
-    test('save/reset 覆盖 15 键，含历史上限与默认值复位', () async {
+    test('save/reset 覆盖 16 键，含历史上限与默认值复位', () async {
       final h = _LockHarness();
       try {
         final allKeys = <String>{
@@ -274,26 +278,33 @@ void main() {
           ...h.historyStore.prefKeys,
           ...h.links.sourceRouter.prefKeys,
         };
-        expect(allKeys, containsAll(<String>[
+        expect(
+          allKeys,
+          containsAll(<String>[
+            'packetSearchHistory',
+            'serverHistory',
+            'server',
+            'port',
+            'aprsAccount',
+            'statusIntervalSec',
+            'acnOn',
+            'acnServer',
+            'acnPort',
+            'acnHttpPort',
+            'acnAccount',
+            'dataSource',
+            'dataSourceMsg',
+            'enabledSources',
+            'posTxExtra',
+            'advChannels',
+          ]),
+        );
+        expect(allKeys.length, 16);
+        expect(h.links.prefKeys.contains('packetSearchHistory'), isFalse);
+        expect(h.historyStore.prefKeys, {
           'packetSearchHistory',
           'serverHistory',
-          'server',
-          'port',
-          'aprsAccount',
-          'acnOn',
-          'acnServer',
-          'acnPort',
-          'acnHttpPort',
-          'acnAccount',
-          'dataSource',
-          'dataSourceMsg',
-          'enabledSources',
-          'posTxExtra',
-          'advChannels',
-        ]));
-        expect(allKeys.length, 15);
-        expect(h.links.prefKeys.contains('packetSearchHistory'), isFalse);
-        expect(h.historyStore.prefKeys, {'packetSearchHistory', 'serverHistory'});
+        });
         expect(h.links.sourceRouter.prefKeys, {
           'dataSource',
           'dataSourceMsg',
@@ -331,26 +342,146 @@ void main() {
     });
 
     test('load：旧 acnOn 键并入 enabledSources，非法 dataSource 回退', () async {
-      final h = _LockHarness(prefs: {
-        'acnOn': true,
-        'dataSource': 'bogus',
-        'enabledSources': ['tnc', 'k10'],
-        'posTxExtra': ['k10', 'tnc', 'bogus'],
-        'acnHttpPort': 99999,
-      });
+      final h = _LockHarness(
+        prefs: {
+          'acnOn': true,
+          'dataSource': 'bogus',
+          'enabledSources': ['tnc', 'k10'],
+          'posTxExtra': ['k10', 'tnc', 'bogus'],
+          'acnHttpPort': 99999,
+        },
+      );
       try {
         final reader = _prefsDao(h.store);
         await h.historyStore.load(reader);
         await h.links.load(reader);
         await h.links.sourceRouter.load(reader);
-        expect(h.links.dataSource, AppContainer.srcTnc,
-            reason: '非法 dataSource 回退到首个可发射的已启用源');
+        expect(
+          h.links.dataSource,
+          AppContainer.srcTnc,
+          reason: '非法 dataSource 回退到首个可发射的已启用源',
+        );
         expect(h.links.dataSourceMsg, AppContainer.srcTnc);
         expect(h.links.enabledSources, contains(AppContainer.srcAcn));
         expect(h.links.enabledSources, contains(AppContainer.srcTnc));
         expect(h.links.enabledSources.contains(AppContainer.srcK10), isFalse);
         expect(h.links.posTxExtra.contains(AppContainer.srcK10), isFalse);
         expect(h.links.acnHttpPort, 8899);
+      } finally {
+        h.dispose();
+      }
+    });
+  });
+
+  group('状态包发送间隔', () {
+    test('默认 30，set/save/load/reset 往返', () async {
+      final h = _LockHarness();
+      try {
+        expect(h.links.statusIntervalSec, 30);
+        h.links.setStatusIntervalSec(120);
+        expect(h.links.statusIntervalSec, 120);
+        h.links.setStatusIntervalSec(-5);
+        expect(h.links.statusIntervalSec, 0);
+        h.links.setStatusIntervalSec(120);
+        final writer = PrefWriteCache(h.store);
+        await h.links.save(writer);
+        expect(h.store.getInt('statusIntervalSec'), 120);
+        await h.links.resetToDefaults();
+        expect(h.links.statusIntervalSec, 30);
+
+        final h2 = _LockHarness(prefs: {'statusIntervalSec': 300});
+        try {
+          await h2.links.load(_prefsDao(h2.store));
+          expect(h2.links.statusIntervalSec, 300);
+        } finally {
+          h2.dispose();
+        }
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('0：连接后停止周期状态包，注册状态包仍发送', () async {
+      final h = _LockHarness();
+      try {
+        h.links.setStatusIntervalSec(0);
+        await h.links.toggleConnect();
+        expect(h.aprs.sent.any((f) => f.contains('APRSlocus CONNECT')), isTrue);
+        h.aprs.sent.clear();
+        h.links.startTimers();
+        h.timers.advance(const Duration(seconds: 300));
+        expect(h.aprs.sent, isEmpty);
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('>0：距上次周期状态至少间隔秒数才再发', () async {
+      final h = _LockHarness();
+      try {
+        h.links.setStatusIntervalSec(60);
+        await h.links.toggleConnect();
+        h.aprs.sent.clear();
+        h.links.startTimers();
+        h.timers.advance(const Duration(seconds: 45));
+        expect(h.aprs.sent, isEmpty);
+        h.timers.advance(const Duration(seconds: 15));
+        expect(h.aprs.sent, hasLength(1));
+        h.timers.advance(const Duration(seconds: 45));
+        expect(h.aprs.sent, hasLength(1));
+        h.timers.advance(const Duration(seconds: 15));
+        expect(h.aprs.sent, hasLength(2));
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('从偏好加载的间隔：连接注册包之后也按间隔等待', () async {
+      final h = _LockHarness(prefs: {'statusIntervalSec': 600});
+      try {
+        await h.links.load(_prefsDao(h.store));
+        expect(h.links.statusIntervalSec, 600);
+        await h.links.toggleConnect();
+        expect(
+          h.aprs.sent.any((f) => f.contains('APRSlocus CONNECT')),
+          isTrue,
+        );
+        h.aprs.sent.clear();
+        h.links.startTimers();
+        h.timers.advance(const Duration(seconds: 60));
+        expect(h.aprs.sent, isEmpty);
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('从偏好加载的间隔从连接后开始计算', () async {
+      final h = _LockHarness(prefs: {'statusIntervalSec': 300});
+      try {
+        await h.links.load(_prefsDao(h.store));
+        await h.links.toggleConnect();
+        h.aprs.sent.clear();
+        h.links.startTimers();
+        h.timers.advance(const Duration(seconds: 120));
+        expect(h.aprs.sent, isEmpty);
+        h.timers.advance(const Duration(seconds: 180));
+        expect(h.aprs.sent, hasLength(1));
+      } finally {
+        h.dispose();
+      }
+    });
+
+    test('0：自定义状态丢帧后仍补发', () async {
+      final h = _LockHarness(statusText: 'IN SHACK');
+      try {
+        h.aprs.rejectContains = 'IN SHACK';
+        h.links.setStatusIntervalSec(0);
+        await h.links.toggleConnect();
+        expect(h.aprs.sent.where((f) => f.contains('IN SHACK')), isEmpty);
+        h.aprs.rejectContains = null;
+        h.links.startTimers();
+        h.timers.advance(const Duration(seconds: 15));
+        expect(h.aprs.sent.where((f) => f.contains('IN SHACK')), hasLength(1));
       } finally {
         h.dispose();
       }
@@ -466,8 +597,7 @@ void main() {
           h.links.takeOverDeviceBinding(AppContainer.srcPkwdwpl, device),
           isTrue,
         );
-        expect(h.links.tnc.device, isNull,
-            reason: '接管会解绑占用方（tnc），不主动绑定新设备');
+        expect(h.links.tnc.device, isNull, reason: '接管会解绑占用方（tnc），不主动绑定新设备');
         expect(h.links.pkwdwpl.device?.id, 'dev-1');
       } finally {
         h.dispose();

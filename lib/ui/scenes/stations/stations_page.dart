@@ -96,6 +96,30 @@ class _StationsViewState extends State<_StationsView> {
     return vm.stationsFor(q, matchesQuery: _matchesQuery, huangyan: huangyan);
   }
 
+  Widget _stationsBody(
+    StationsViewModel vm,
+    StationsState st,
+    List<Station> list,
+  ) {
+    if (st.stationFilter.range == 'all') {
+      return list.isEmpty ? _emptyState(st) : _stationList(st, list);
+    }
+    return ValueListenableBuilder<int>(
+      valueListenable: vm.tick,
+      builder: (_, _, _) {
+        final live = _list(vm);
+        return live.isEmpty ? _emptyState(st) : _stationList(st, live);
+      },
+    );
+  }
+
+  Widget _stationList(StationsState st, List<Station> list) =>
+      ListView.separated(
+        itemCount: list.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (_, i) => _tile(st, list[i], i),
+      );
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<StationsViewModel>();
@@ -235,13 +259,7 @@ class _StationsViewState extends State<_StationsView> {
               Expanded(
                 child: _statsMode
                     ? const StationStatsPanel()
-                    : list.isEmpty
-                    ? _emptyState(st)
-                    : ListView.separated(
-                        itemCount: list.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (_, i) => _tile(st, list[i], i),
-                      ),
+                    : _stationsBody(vm, st, list),
               ),
             ],
           ),
@@ -321,6 +339,8 @@ class _StationsViewState extends State<_StationsView> {
     if (f.app == 'aprslocus') out.add(s.aprslocusOnly);
     if (f.dev != 'all') out.add(DeviceClassNames.labelOf(f.dev, _zh(context)));
     if (f.model != 'all') out.add(f.model);
+    if (f.source != 'all') out.add(_sourceLabel(s, f.source));
+    if (f.range != 'all') out.add(_rangeLabel(s, f.range));
     final q = _query;
     if (q.isNotEmpty) out.add('${s.search}: $q');
     if (st.receiveCountries.isNotEmpty) {
@@ -580,6 +600,12 @@ class _StationsViewState extends State<_StationsView> {
           const SizedBox(width: 8),
           _divider(),
           const SizedBox(width: 8),
+          _sourceEntryChip(context),
+          const SizedBox(width: 4),
+          _rangeEntryChip(context),
+          const SizedBox(width: 8),
+          _divider(),
+          const SizedBox(width: 8),
           _deviceEntryChip(context),
         ],
       ),
@@ -762,6 +788,192 @@ class _StationsViewState extends State<_StationsView> {
                               ],
                             ),
                           ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  String _sourceLabel(S s, String v) => switch (v) {
+        'aprsis' => s.dataSourceAprsIs,
+        'tnc' => s.dataSourceTnc,
+        'audio' => s.dataSourceAudio,
+        'acn' => s.packetSrcAcn,
+        'k10' => s.packetSrcK10,
+        'pkwdwpl' => s.dataSourcePkwdwpl,
+        _ => s.all,
+      };
+
+  String _rangeLabel(S s, String v) => switch (v) {
+        '10m' => s.range10m,
+        '30m' => s.range30m,
+        '1h' => s.range1h,
+        '3h' => s.range3h,
+        _ => s.rangeAll,
+      };
+
+  Widget _sourceEntryChip(BuildContext context) {
+    final s = S.of(context);
+    final active = _f.source != 'all';
+    final label = active ? _sourceLabel(s, _f.source) : s.stationSourceFilter;
+    return _miniChip(label, active, C.cyan, () => _openSourceSheet(context));
+  }
+
+  Widget _rangeEntryChip(BuildContext context) {
+    final s = S.of(context);
+    final active = _f.range != 'all';
+    final label = active ? _rangeLabel(s, _f.range) : s.stationTimeRange;
+    return _miniChip(label, active, C.orange, () => _openRangeSheet(context));
+  }
+
+  Future<void> _openSourceSheet(BuildContext context) async {
+    final s = S.of(context);
+    await _openChoiceSheet(
+      context,
+      title: s.stationSourceFilter,
+      icon: Icons.alt_route_rounded,
+      color: C.cyan,
+      selectedOf: () => _f.source,
+      options: [
+        ('all', s.all),
+        ('aprsis', s.dataSourceAprsIs),
+        ('tnc', s.dataSourceTnc),
+        ('audio', s.dataSourceAudio),
+        ('acn', s.packetSrcAcn),
+        ('k10', s.packetSrcK10),
+        ('pkwdwpl', s.dataSourcePkwdwpl),
+      ],
+      onPick: (v) => _setFilter(
+        _f.copyWith(source: _f.source == v ? 'all' : v),
+      ),
+    );
+  }
+
+  Future<void> _openRangeSheet(BuildContext context) async {
+    final s = S.of(context);
+    await _openChoiceSheet(
+      context,
+      title: s.stationTimeRange,
+      icon: Icons.schedule_rounded,
+      color: C.orange,
+      selectedOf: () => _f.range,
+      options: [
+        ('all', s.rangeAll),
+        ('10m', s.range10m),
+        ('30m', s.range30m),
+        ('1h', s.range1h),
+        ('3h', s.range3h),
+      ],
+      onPick: (v) => _setFilter(
+        _f.copyWith(range: _f.range == v ? 'all' : v),
+      ),
+    );
+  }
+
+  Future<void> _openChoiceSheet(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required Color color,
+    required String Function() selectedOf,
+    required List<(String, String)> options,
+    required void Function(String) onPick,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, setSheet) {
+          final current = selectedOf();
+          void apply(VoidCallback change) {
+            change();
+            setSheet(() {});
+            setState(() {});
+          }
+
+          Widget opt(String key, String label) {
+            final selected = current == key;
+            return GestureDetector(
+              onTap: () => apply(() => onPick(key)),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: selected ? color.withValues(alpha: 0.12) : C.bgSoft,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: selected ? color.withValues(alpha: 0.4) : C.border,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(
+                    12,
+                    c: selected ? color : C.ink,
+                    w: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return MaterialSurface(
+            radius: 24,
+            topOnly: true,
+            child: Container(
+              decoration: BoxDecoration(
+                color: C.sheetFill,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetCtx).size.height * 0.78,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 10, 4),
+                    child: Row(
+                      children: [
+                        Icon(icon, size: 18, color: color),
+                        const SizedBox(width: 8),
+                        Text(
+                          title,
+                          style: ts(16, c: C.ink, w: FontWeight.w800),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: C.grey,
+                          ),
+                          onPressed: () => Navigator.pop(sheetCtx),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final o in options) opt(o.$1, o.$2),
                         ],
                       ),
                     ),

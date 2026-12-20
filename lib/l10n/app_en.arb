@@ -5380,5 +5380,12 @@
   "mapTools": "Map tools",
   "trackGroup": "Track groups",
   "onAirShowFriends": "Show On-Air Friends",
-  "onAirShowFriendsHint": "This only hides the On-Air Friends row on the map; listening and transmission settings are unchanged."
+  "onAirShowFriendsHint": "This only hides the On-Air Friends row on the map; listening and transmission settings are unchanged.",
+  "aprsStatusInterval": "Status packet upload interval",
+  "aprsStatusIntervalHint": "0 = no repeat uploads after connecting; the registration status packet (version and platform) is still sent on connect.",
+  "stationSourceFilter": "Data source",
+  "stationTimeRange": "Time range",
+  "boxProtocolTitle": "BOX protocol document",
+  "boxProtocolHint": "Serial / Bluetooth line protocol: commands, config keys, events and examples",
+  "boxProtocolOpen": "Open protocol document"
 }

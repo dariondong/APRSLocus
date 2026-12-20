@@ -6087,5 +6087,12 @@
   "mapTools": "地图工具",
   "trackGroup": "跟踪组",
   "onAirShowFriends": "显示 On-Air Friends",
-  "onAirShowFriendsHint": "关闭后只隐藏地图上的 On-Air Friends 行，守听与发送设置不受影响。"
+  "onAirShowFriendsHint": "关闭后只隐藏地图上的 On-Air Friends 行，守听与发送设置不受影响。",
+  "aprsStatusInterval": "状态包上传间隔",
+  "aprsStatusIntervalHint": "0 = 连接后不再重复上传；连接时的注册状态包（版本号与平台）仍会发送。",
+  "stationSourceFilter": "数据来源",
+  "stationTimeRange": "时间范围",
+  "boxProtocolTitle": "BOX 协议文档",
+  "boxProtocolHint": "串口 / 蓝牙行协议：命令、配置键、事件与示例",
+  "boxProtocolOpen": "打开协议文档"
 }

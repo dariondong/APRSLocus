@@ -4,6 +4,8 @@ class StationFilter {
   final String app;
   final String dev;
   final String model;
+  final String source;
+  final String range;
   final bool favoriteOnly;
 
   const StationFilter({
@@ -12,6 +14,8 @@ class StationFilter {
     this.app = 'all',
     this.dev = 'all',
     this.model = 'all',
+    this.source = 'all',
+    this.range = 'all',
     this.favoriteOnly = false,
   });
 
@@ -21,10 +25,12 @@ class StationFilter {
       app == 'all' &&
       dev == 'all' &&
       model == 'all' &&
+      source == 'all' &&
+      range == 'all' &&
       !favoriteOnly;
 
   String get key =>
-      '$status|$type|$app|$dev|$model|fav${favoriteOnly ? 1 : 0}';
+      '$status|$type|$app|$dev|$model|$source|$range|fav${favoriteOnly ? 1 : 0}';
 
   Map<String, dynamic> toJson() => {
         'status': status,
@@ -32,6 +38,8 @@ class StationFilter {
         'app': app,
         'dev': dev,
         'model': model,
+        'source': source,
+        'range': range,
         'favoriteOnly': favoriteOnly,
       };
 
@@ -50,6 +58,16 @@ class StationFilter {
     'wx',
   ];
   static const List<String> appValues = ['all', 'aprslocus'];
+  static const List<String> sourceValues = [
+    'all',
+    'aprsis',
+    'tnc',
+    'audio',
+    'acn',
+    'k10',
+    'pkwdwpl',
+  ];
+  static const List<String> rangeValues = ['all', '10m', '30m', '1h', '3h'];
 
   static StationFilter fromJson(Object? raw) {
     if (raw is! Map) return const StationFilter();
@@ -67,6 +85,8 @@ class StationFilter {
       app: pick('app', appValues),
       dev: dev is String ? dev : 'all',
       model: model is String ? model : 'all',
+      source: pick('source', sourceValues),
+      range: pick('range', rangeValues),
       favoriteOnly: fav is bool ? fav : false,
     );
   }
@@ -77,6 +97,8 @@ class StationFilter {
     String? app,
     String? dev,
     String? model,
+    String? source,
+    String? range,
     bool? favoriteOnly,
   }) =>
       StationFilter(
@@ -85,6 +107,8 @@ class StationFilter {
         app: app ?? this.app,
         dev: dev ?? this.dev,
         model: model ?? this.model,
+        source: source ?? this.source,
+        range: range ?? this.range,
         favoriteOnly: favoriteOnly ?? this.favoriteOnly,
       );
 }

@@ -62,16 +62,20 @@ void main() {
       expect(vm.state.mySsid, '9');
       expect(vm.state.connected, isTrue);
       expect(vm.state.hasPhg, isTrue);
+      expect(vm.state.statusIntervalSec, 30);
 
       vm.setCall(' bg7lzg ');
       vm.setComment(' hello ');
       vm.setSsid('7');
       vm.setAprsStatusText('status');
+      vm.setStatusIntervalSec(60);
       expect(identity.myCall, 'BG7LZG');
       expect(identity.myComment, 'hello');
       expect(identity.mySsid, '7');
       expect(aprs.aprsStatusText, 'status');
+      expect(aprs.statusIntervalSec, 60);
       expect(vm.state.myComment, 'hello');
+      expect(vm.state.statusIntervalSec, 60);
       vm.dispose();
     });
 
@@ -432,15 +436,15 @@ void main() {
     });
 
     DisplaySettingsViewModel build() => DisplaySettingsViewModel(
-          theme: theme,
-          ui: ui,
-          systemUi: systemUi,
-          mapSettings: mapSettings,
-          feature: feature,
-          notice: notice,
-          lifecycle: lifecycle,
-          location: location,
-        );
+      theme: theme,
+      ui: ui,
+      systemUi: systemUi,
+      mapSettings: mapSettings,
+      feature: feature,
+      notice: notice,
+      lifecycle: lifecycle,
+      location: location,
+    );
 
     test('syncs initial display preferences', () {
       final vm = build();
@@ -540,12 +544,12 @@ void main() {
     });
 
     DataSettingsViewModel build() => DataSettingsViewModel(
-          stats: stats,
-          messages: messages,
-          groups: groups,
-          logs: logs,
-          maintenance: maintenance,
-        );
+      stats: stats,
+      messages: messages,
+      groups: groups,
+      logs: logs,
+      maintenance: maintenance,
+    );
 
     test('syncs limits and retention', () {
       final vm = build();
@@ -629,15 +633,15 @@ void main() {
     });
 
     AdvancedSettingsViewModel build() => AdvancedSettingsViewModel(
-          ui: ui,
-          gate: gate,
-          logs: logs,
-          guides: guides,
-          lifecycle: lifecycle,
-          stats: stats,
-          packetTx: packetTx,
-          aprs: aprs,
-        );
+      ui: ui,
+      gate: gate,
+      logs: logs,
+      guides: guides,
+      lifecycle: lifecycle,
+      stats: stats,
+      packetTx: packetTx,
+      aprs: aprs,
+    );
 
     test('syncs initial advanced state', () {
       final vm = build();

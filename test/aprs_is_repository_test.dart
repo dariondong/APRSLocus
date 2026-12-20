@@ -7,8 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-class FakeAprsIsRepository extends ChangeNotifier
-    implements AprsIsRepository {
+class FakeAprsIsRepository extends ChangeNotifier implements AprsIsRepository {
   @override
   final AprsConnector aprs = createAprs();
 
@@ -20,6 +19,14 @@ class FakeAprsIsRepository extends ChangeNotifier
 
   @override
   String connInfo = '';
+
+  @override
+  int statusIntervalSec = 30;
+
+  @override
+  void setStatusIntervalSec(int v) {
+    statusIntervalSec = v;
+  }
 
   @override
   bool connected = false;
