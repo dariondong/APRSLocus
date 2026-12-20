@@ -786,15 +786,11 @@ void main() {
       link.config.enabled = true;
       state.messagingCoordinator.messages.add(AprsMsg('N1ABC', state.identityRepository.myFullCall, 'Hi', DateTime.now()));
       await tester.runAsync(() async {
-        for (var i = 0; i < 300 && !state.gateRepository.initialized; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
         await link.connect(k10TestRadio);
         await link.aprsSettings.read();
       });
       expect(state.rfRelayAndIgateCoordinator.useK10ForMessages(), isTrue);
       expect(state.linkOrchestrator.connected, isFalse);
-      debugPrint('DBG1 orch=${state.linkOrchestrator.dataSourceMsg} k10=${state.rfRelayAndIgateCoordinator.dataSourceMsg} up=${state.rfRelayAndIgateCoordinator.msgLinkUp} init=${state.gateRepository.initialized}');
 
       await tester.pumpWidget(MultiProvider(
         providers: [
@@ -844,7 +840,8 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      debugPrint('DBG2 orch=${state.linkOrchestrator.dataSourceMsg} k10=${state.rfRelayAndIgateCoordinator.dataSourceMsg} up=${state.rfRelayAndIgateCoordinator.msgLinkUp}');
+      state.rfRelayAndIgateCoordinator.useK10ForMessages();
+      await tester.pump();
       final composer = find.byWidgetPredicate(
         (widget) => widget is TextField && widget.textInputAction == TextInputAction.send,
       );
