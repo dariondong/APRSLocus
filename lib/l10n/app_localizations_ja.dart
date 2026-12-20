@@ -3106,7 +3106,8 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get boxNoEventYet => 'イベントはまだありません';
   String get boxModeTitle => 'ページモード';
-  String get boxModeHint => '自動はボックスの設定から判別します。AI Passport カードモードはカード専用設定、汎用モードは APRS-IS / ビーコン / 無線機の設定を表示します。';
+  String get boxModeHint =>
+      '自動はボックスの設定から判別します。AI Passport カードモードはカード専用設定、汎用モードは APRS-IS / ビーコン / 無線機の設定を表示します。';
   String get boxModeLabel => 'モード';
   String get boxModeAuto => '自動';
   String get boxModeCard => 'AI Passport カードモード';
@@ -7026,6 +7027,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get notifDisconnected => '未接続';
+
+  @override
+  String notifIcomLanConnected(String name) {
+    return '$name 接続済み';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name 未接続';
+  }
 
   @override
   String notifOnline(String n) {
@@ -12077,5 +12088,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onAirShowFriends => 'On-Air Friends を表示';
 
   @override
-  String get onAirShowFriendsHint => 'オフにすると地図上の On-Air Friends 行だけを隠します。守聴・送信設定は変わりません。';
+  String get onAirShowFriendsHint =>
+      'オフにすると地図上の On-Air Friends 行だけを隠します。守聴・送信設定は変わりません。';
 }

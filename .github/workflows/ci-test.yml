@@ -37,6 +37,9 @@ jobs:
       - name: Check backup preference keys
         run: python3 tool/check_backup_keys.py
 
+      - name: Check preference key single writer
+        run: python3 tool/check_pref_keys.py
+
       # 桌面三平台的插件注册表（windows/linux/macos 的 generated_plugin_* 和
       # GeneratedPluginRegistrant.swift）**只由 `flutter create` 重写**，
       # pub get 与 build 都不碰它们。于是新加一个原生插件后：分析过、CI 绿，
@@ -75,6 +78,19 @@ jobs:
       # 只有 analyze 报 undefined_getter。本机跑不了 analyze，所以本机查。
       - name: Check widget members
         run: python3 tool/check_widget_members.py
+
+      # 层依赖：UI 层与 domain 层不得直接依赖上帝对象 AppState（lib/state.dart）。
+      # 迁移期白名单见 tool/layer_rules_allow.txt，只减不增。
+      - name: Check layer rules
+        run: python3 tool/check_layer_rules.py
+
+      # 源码零手写注释：注释只允许作为 ignore: 等指令存在。
+      - name: Check Dart comments
+        run: python3 tool/check_dart_comments.py
+
+      # 防御性写法（空 catch / ?? null）按 baseline 计数，新增即失败。
+      - name: Check defensive baseline
+        run: python3 tool/check_agent_hygiene.py
 
       # `const Padding(... color: C.blue)` 会报 invalid_constant（C 的字段是非常量）。
       # 仓库里早就踩过（station_detail.dart 留着注释），我写 2.0 连接按钮时又踩了
@@ -285,6 +301,208 @@ jobs:
       - name: Test manual report confirmation
         run: flutter test test/report_confirm_test.dart
 
+      # 通知拓扑：persist() 不再顺带通知；每个 setter 一次状态变更只广播一次。
+      # 双发会让全树监听点多重建一次，少发会让 UI 不刷新 —— 两者编译/analyze 都不报。
+      - name: Test notify once per setter
+        run: flutter test test/notify_once_test.dart
+
+      # 高频路径（定位/台站变更）全局通知按 100ms 合并；域信号独立触发。
+      - name: Test coalesced notify and domain signals
+        run: flutter test test/notify_coalesce_test.dart
+
+      # 偏好写盘缓存：值未变的键不重复写平台通道，变化/清除后必须写回。
+      - name: Test pref write cache
+        run: flutter test test/pref_write_cache_test.dart
+
+      # 持久化单一写入者与销毁落盘：dispose 前的防抖改动不丢；协调器与容器不再各写一份键。
+      - name: Test persistence single writer
+        run: flutter test test/persistence_single_writer_test.dart
+
+      # P3 拆分前的行为锁定：连接状态序列、来源回退、15 键往返、错误码、设备绑定。
+      # 拆分后只许改装配/构造，断言不得改弱；防止绞杀式重构中行为悄悄漂移。
+      - name: Test link behavior lock
+        run: flutter test test/link_behavior_lock_test.dart
+
+      # P3 WP2：各 link 适配器把具体链路映射成 LinkSession/能力端口。
+      # 事件映射（rf 标志、frame/line 分流）或状态序列错了编译与 analyze 都不报，
+      # 只在真机收包时表现为「包丢/来源标错」。
+      - name: Test link adapters
+        run: flutter test test/link_adapters_test.dart
+
+      # P3 WP3-a：输入历史从 orchestrator 拆成单一 owner 服务。
+      # 历史键的两个 writer 若回归 orchestrator 会破坏单 writer 与落盘正确性。
+      - name: Test input history store
+        run: flutter test test/input_history_store_test.dart
+
+      # P3 WP3-b：来源路由从 orchestrator 拆成单一 owner 服务。
+      # 来源回退/路径格式/旧键归一化错了编译与 analyze 都不报，只表现为发错链路。
+      - name: Test link source router
+        run: flutter test test/link_source_router_test.dart
+
+      # P3 WP3-c：发送链路拆成单一 owner 服务。
+      # 错误码/帧格式/计数副作用错了编译与 analyze 都不报，只表现为发错链路或漏计数。
+      - name: Test packet tx service
+        run: flutter test test/packet_tx_service_test.dart
+
+      # P3 WP4-1：外接 GPS 链路拆成单一 owner 服务。
+      # 入库/首帧日志/重连分支错了编译与 analyze 都不报，只表现为定位不入库或多连。
+      - name: Test NmeaGps link service
+        run: flutter test test/nmea_gps_link_service_test.dart
+
+      - name: Test Box link service
+        run: flutter test test/box_link_service_test.dart
+
+      - name: Test Pkwdwpl link service
+        run: flutter test test/pkwdwpl_link_service_test.dart
+
+      - name: Test Tnc link service
+        run: flutter test test/tnc_link_service_test.dart
+
+      - name: Test Audio link service
+        run: flutter test test/audio_link_service_test.dart
+
+      - name: Test Acn link service
+        run: flutter test test/acn_link_service_test.dart
+
+      - name: Test AprsIs link service
+        run: flutter test test/aprs_is_link_service_test.dart
+
+      - name: Test K10 link service
+        run: flutter test test/k10_link_service_test.dart
+
+      - name: Test link registry
+        run: flutter test test/link_registry_test.dart
+
+      - name: Test link session controller
+        run: flutter test test/link_session_controller_test.dart
+
+      - name: Test persistence coordinator
+        run: flutter test test/persistence_coordinator_test.dart
+
+      - name: Test secure credential store
+        run: flutter test test/secure_credential_store_test.dart
+
+      # 启动冒烟：App 能正常挂载并渲染首屏，无运行时异常。
+      - name: Test app startup smoke
+        run: flutter test test/app_startup_test.dart
+
+      - name: Test command pattern
+        run: flutter test test/command_test.dart
+
+      - name: Test packets view model
+        run: flutter test test/packets_view_model_test.dart
+
+      - name: Test stations view model
+        run: flutter test test/stations_view_model_test.dart
+
+      - name: Test my panel view model
+        run: flutter test test/my_panel_view_model_test.dart
+
+      - name: Test device overview view model
+        run: flutter test test/device_overview_view_model_test.dart
+
+      - name: Test rig link view model
+        run: flutter test test/rig_link_view_model_test.dart
+
+      - name: Test data source view model
+        run: flutter test test/data_source_view_model_test.dart
+
+      - name: Test immersive map view model
+        run: flutter test test/immersive_map_view_model_test.dart
+
+      - name: Test strategy map view model
+        run: flutter test test/strategy_map_view_model_test.dart
+
+      - name: Test onair view model
+        run: flutter test test/onair_view_model_test.dart
+
+      - name: Test map view model
+        run: flutter test test/map_view_model_test.dart
+
+      - name: Test settings view model
+        run: flutter test test/settings_view_model_test.dart
+
+      - name: Test satellite mode view model
+        run: flutter test test/satellite_mode_view_model_test.dart
+
+      - name: Test sat overlay view model
+        run: flutter test test/sat_overlay_view_model_test.dart
+
+      - name: Test satellite shell view model
+        run: flutter test test/satellite_shell_view_model_test.dart
+
+      - name: Test home page view model
+        run: flutter test test/home_page_view_model_test.dart
+
+      - name: Test home shell view model
+        run: flutter test test/home_shell_view_model_test.dart
+
+      - name: Test light and lite shell view models
+        run: flutter test test/light_lite_shell_view_model_test.dart
+
+      - name: Test tier 1 gate view models
+        run: flutter test test/tier1_gate_view_models_test.dart
+
+      - name: Test tier 1 system and settings view models
+        run: flutter test test/tier1_system_settings_view_models_test.dart
+
+      - name: Test tier 1 health and device view models
+        run: flutter test test/tier1_health_device_view_models_test.dart
+
+      - name: Test tier 2 map tracker sub view models
+        run: flutter test test/tier2_map_tracker_sub_view_models_test.dart
+
+      - name: Test tier 2 devices view models
+        run: flutter test test/tier2_devices_view_models_test.dart
+
+      - name: Test tier 2 k10 cards view models
+        run: flutter test test/tier2_k10_cards_view_models_test.dart
+
+      - name: Test tier 3 map theme tracker view models
+        run: flutter test test/tier3_map_theme_tracker_view_models_test.dart
+
+      - name: Test tier 3 devices view models
+        run: flutter test test/tier3_devices_view_models_test.dart
+
+      - name: Test tier 3 update agent backup clock view models
+        run: flutter test test/tier3_update_agent_backup_clock_view_models_test.dart
+
+      - name: Test tier 4 weather stats groups view models
+        run: flutter test test/tier4_weather_stats_groups_view_models_test.dart
+
+      - name: Test tier 4 device widgets view models
+        run: flutter test test/tier4_device_widgets_view_models_test.dart
+
+      - name: Test tier 4 core widgets view models
+        run: flutter test test/tier4_core_widgets_view_models_test.dart
+
+      - name: Test station coordinator ports
+        run: flutter test test/station_ports_test.dart
+
+      - name: Test messaging coordinator ports
+        run: flutter test test/messaging_ports_test.dart
+
+      - name: Test satellite coordinator ports
+        run: flutter test test/satellite_ports_test.dart
+
+      - name: Test strong notice page
+        run: flutter test test/strong_notice_page_test.dart
+
+      # 引导与日志端口解耦：GuideRepository / LogStore 通过 provider 注入，
+      # 卡片关闭与日志刷新依赖监听，不再读取 AppState。
+      - name: Test guide and log ports
+        run: flutter test test/guide_log_ports_test.dart
+
+      # 云同步 host 端口与备份仓库解耦：CloudSyncService 通过 CloudSyncHost 注入，
+      # 卡片与备份页走 provider；漏接线或 dispose 后仍通知会在这里被拦住。
+      - name: Test cloud sync host ports
+        run: flutter test test/cloud_sync_host_test.dart
+
+      # 更新下载器宿主端口：AppUpdateDownloaderHost 把 AppState 的 l10n、
+      # 通知附加文案与安装包记录映射给 UpdateDownloader；映射错会导致下载状态乱码/丢记录。
+      - name: Test update downloader host ports
+        run: flutter test test/update_downloader_host_test.dart
+
       # 「打开软件时」三档（2026-10-20）：默认不做操作、自动连接不放行上报、
       # 自动上报要过单独同意。错了同样编译能过、analyze 全绿，只会表现成
       # 「一开机就把位置发出去」—— 那是替用户做决定，所以钉在 CI。
@@ -303,6 +521,15 @@ jobs:
       # 只会表现成「偶发多弹一次」或「文字永远不更新」，只能靠 CI 钉住。
       - name: Test foreground notification dedupe
         run: flutter test test/notification_dedupe_test.dart
+
+      # 通知文案下沉：快照 → 纯函数文案 → sink，覆盖链路/计数/信标/实时短文案与 Live Activity 结束时间。
+      - name: Test notification text builder
+        run: flutter test test/notification_text_builder_test.dart
+
+      # P1-c 调度去轮询：Clock/TimerFactory 注入下各服务按单次 deadline/re-arm 与生命周期暂停恢复，
+      # 不依赖真实时间；错了编译与 analyze 都不会报，只会在后台乱发/停摆。
+      - name: Test timer services
+        run: flutter test test/timer_services_test.dart
 
       # 报文字节的 UTF-8 / GBK 自动识别：旧实现把字节喂给 16 位编码的 `gbk`，
       # GBK 中文一直是乱码（`ÄãºÃ`），却没有任何测试发现。
@@ -499,6 +726,11 @@ jobs:
       - name: Test subscription notifications
         run: flutter test test/subs_notify_test.dart
 
+      # 订阅仓库脱离 AppState：增删改、命中限流与压条数、持久化键名/往返、
+      # 重置与销毁守卫都走 SubscriptionHost 端口验证，错了只会表现为订阅不提醒或设置丢失。
+      - name: Test subscription repository
+        run: flutter test test/subscription_repository_test.dart
+
       # 设置页卡片逐条进场（用户：「设置页引入线性动画」，选的是卡片淡入上移）。
       # 错了不会编译失败，只会表现成「设置页空白」或「只在开机时播一次」。
       - name: Test settings entrance animation
@@ -561,6 +793,203 @@ jobs:
       # 名单判未授权、备份/旧版本带进来的 enabled=true 要兜底关掉。驱动真实方法。
       - name: Test agent authorization gate
         run: flutter test test/agent_auth_state_test.dart
+
+      # 合规闸门页面解耦：6 个闸门页（数据告知/智能体告知/同意/黑名单/最低版本/
+      # 智能体授权）改从 GateRepository provider 读取；漏注册会抛
+      # ProviderNotFoundException，按钮回调接错则点了没反应，所以用 fake 驱动验证。
+      - name: Test gate repository ports
+        run: flutter test test/gate_repository_test.dart
+
+      # 智能体界面解耦：AgentOverlay 改从 AgentHost provider 监听消息/发送/执行工具，
+      # AgentSettingsPage 改从 GateRepository 读写授权开关；漏注册会抛
+      # ProviderNotFoundException，监听/开关接错则浮层不工作或点了没反应。
+      - name: Test agent host ports
+        run: flutter test test/agent_host_test.dart
+
+      # 应用生命周期端口解耦：DesktopTrayHost 与 GuideCenterPage 改从
+      # AppLifecycleRepository provider 读取托盘配置/退出/重启向导；漏注册会抛
+      # ProviderNotFoundException，回调接错则点了没反应，所以用 fake 驱动验证。
+      - name: Test app lifecycle repository ports
+        run: flutter test test/app_lifecycle_repository_test.dart
+
+      # 健康端口解耦：LifeGuardPage 与 HrSettingsCard 改从 HealthRepository
+      # provider 读取心率/佳明状态与告警开关；漏注册会抛 ProviderNotFoundException，
+      # 开关回调接错则点了没反应，所以用 fake 驱动验证。
+      - name: Test health repository ports
+        run: flutter test test/health_repository_test.dart
+
+      # 地图设置端口解耦：TrackHistoryPage / TrackDayPage / TrackOverlayPage 改从
+      # MapSettingsRepository provider 读取底图/缓存/离线与轨迹记录开关；漏注册会抛
+      # ProviderNotFoundException，开关回调接错则点了没反应，所以用 fake 驱动验证。
+      - name: Test map settings repository ports
+        run: flutter test test/map_settings_repository_test.dart
+
+      # 主题端口解耦：ThemePage 改从 AppThemeRepository provider 读写深色模式、
+      # 应用并持久化主题；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test app theme repository ports
+        run: flutter test test/theme_repository_test.dart
+
+      # 天气组件解耦：WeatherBadge 改从 PositionRepository provider 读取定位状态；
+      # 漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证可正常构建。
+      - name: Test weather badge
+        run: flutter test test/weather_badge_test.dart
+
+      # 公告横幅与 K10 历史端口解耦：NoticeBanner / K10HistoryPage 改从
+      # NoticeRepository / K10Repository provider 读取状态；漏注册会抛
+      # ProviderNotFoundException，所以用 fake 驱动验证可正常构建。
+      - name: Test notice and K10 ports
+        run: flutter test test/notice_k10_ports_test.dart
+
+      # 链路测试卡端口解耦：LinkTestCard 改从 LinkTestRepository provider 读取
+      # 音频/TNC 链路与测试帧发送；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test link test repository ports
+        run: flutter test test/link_test_repository_test.dart
+
+      # 设备快捷胶囊端口解耦：deviceQuickChips 改从 DeviceLinksRepository provider 读取
+      # 各链路开关与实例；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test device quick chip ports
+        run: flutter test test/device_quick_chip_test.dart
+
+      # 跟踪组面板端口解耦：showTrackGroupPicker 改从 TrackGroupRepository provider
+      # 读取群组、台站与呼号；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test track group repository ports
+        run: flutter test test/track_group_repository_test.dart
+
+      # 日志仓库实现：LogStore 直接实现 LogRepository，提供日志读写与清空。
+      - name: Test log repository implementation
+        run: flutter test test/log_repository_impl_test.dart
+
+      # 定位服务剥离：LocationRepositoryImpl 独立管理位置状态、模拟定位与外置定位。
+      - name: Test location repository implementation
+        run: flutter test test/location_repository_impl_test.dart
+
+      # 主题仓库实现抽取：AppThemeRepositoryImpl 独立管理深色模式并应用主题回调。
+      - name: Test app theme repository implementation
+        run: flutter test test/app_theme_repository_impl_test.dart
+
+      # 链路测试仓库实现抽取：LinkTestRepositoryImpl 独立生成测试帧并处理发送回调。
+      - name: Test link test repository implementation
+        run: flutter test test/link_test_repository_impl_test.dart
+
+      # ADIF 导出仓库实现抽取：AdifExportRepositoryImpl 独立管理导出选项与持久化回调。
+      - name: Test ADIF export repository implementation
+        run: flutter test test/adif_export_repository_impl_test.dart
+
+      # 时钟模式仓库实现抽取：ClockModeRepositoryImpl 独立管理时钟配置与持久化回调。
+      - name: Test clock mode repository implementation
+        run: flutter test test/clock_mode_repository_impl_test.dart
+
+      # 省电仓库实现抽取：PowerSaveRepositoryImpl 独立管理省电开关与通知回调。
+      - name: Test power save repository implementation
+        run: flutter test test/power_save_repository_impl_test.dart
+
+      # 地图设置仓库实现抽取：MapSettingsRepositoryImpl 独立管理地图类型与缓存/轨迹开关。
+      - name: Test map settings repository implementation
+        run: flutter test test/map_settings_repository_impl_test.dart
+
+      # 公告仓库实现抽取：NoticeRepositoryImpl 独立管理横幅、公告身份与关闭状态。
+      - name: Test notice repository implementation
+        run: flutter test test/notice_repository_impl_test.dart
+
+      # 引导仓库实现抽取：GuideRepositoryImpl 独立管理已读集合与通知。
+      - name: Test guide repository implementation
+        run: flutter test test/guide_repository_impl_test.dart
+
+      # 台站详情端口解耦：StationDetail 改从 StationDetailRepository provider
+      # 读取台站详情数据；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test station detail repository ports
+        run: flutter test test/station_detail_repository_test.dart
+
+      # 公共组件端口解耦：ReportActions/PowerSaveHint 改用 BeaconRepository 与
+      # PowerSaveRepository 窄接口；验证控件只靠窄接口即可构建。
+      - name: Test beacon and power save widgets
+        run: flutter test test/beacon_power_widgets_test.dart
+
+      # 运动排行页端口解耦：SportRankPage 改从 SportRankRepository provider
+      # 读取步数与排行；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test sport rank repository ports
+        run: flutter test test/sport_rank_repository_test.dart
+
+      # 心率告警端口解耦：HrAlarmWatcher 改从 HrAlarmRepository provider
+      # 读取告警状态与附近台站；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test heart rate alarm repository ports
+        run: flutter test test/hr_alarm_repository_test.dart
+
+      # APRS-IS 卡片与页面端口解耦：AprsIsCards/AprsIsServerPage 改从 AprsIsRepository provider
+      # 读取服务器配置与连接状态；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test APRS-IS repository ports
+        run: flutter test test/aprs_is_repository_test.dart
+
+      # ACN 卡片与链接页端口解耦：AcnCards/AcnLinkPage 改从 AcnRepository provider
+      # 读取 ACN 配置与同步状态；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test ACN repository ports
+        run: flutter test test/acn_repository_test.dart
+
+      # 台站统计面板端口解耦：StationStatsPanel 改从 StationStatsRepository provider
+      # 读取统计与台站；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test station stats repository ports
+        run: flutter test test/stats_panel_test.dart
+
+      # 位置选择页端口解耦：LocationPickerPage/StationPickerSheet 改从
+      # LocationPickerRepository provider 读取地图与台站；漏注册会抛 ProviderNotFoundException。
+      - name: Test location picker repository ports
+        run: flutter test test/location_picker_repository_test.dart
+
+      # 音频设置页端口解耦：AudioSettingsPage 改从 AudioDeviceRepository provider
+      # 读取音频链路与数据源；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test audio device page ports
+        run: flutter test test/audio_device_page_test.dart
+
+      # TNC 设备页端口解耦：TncDevicePage 改从 TncDeviceRepository provider
+      # 读取 TNC 链路与设备控制；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test TNC device page ports
+        run: flutter test test/tnc_device_page_test.dart
+
+      # IC-705 设备页端口解耦：Ic705DevicePage 改从 Ic705DeviceRepository provider
+      # 读取音频链路与来源控制；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test IC-705 device page ports
+        run: flutter test test/ic705_device_page_test.dart
+
+      # BOX 设备页端口解耦：BoxDevicePage 改从 BoxDeviceRepository provider
+      # 读取链路、位置与设备控制；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test BOX device page ports
+        run: flutter test test/box_device_page_test.dart
+
+      # K10 设备页端口解耦：K10DevicePage 改从 K10DeviceRepository provider
+      # 读取链路、模式与设备控制；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test K10 device page ports
+        run: flutter test test/k10_device_page_test.dart
+
+      # PKWDWPL 设备页端口解耦：PkwdwplDevicePage 改从 DeviceControlRepository 与
+      # DeviceLinksRepository provider 读取控制/链路；漏注册会抛 ProviderNotFoundException。
+      - name: Test PKWDWPL device page ports
+        run: flutter test test/pkwdwpl_device_page_test.dart
+
+      # 功能设置页端口解耦：FeaturePage 改从 FeatureSettingsRepository provider
+      # 读取模式与模块开关；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test feature settings repository ports
+        run: flutter test test/feature_page_test.dart
+
+      # 时钟模式页端口解耦：ClockModePage 改从 ClockModeRepository provider
+      # 读取时钟配置与统计；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test clock mode repository ports
+        run: flutter test test/clock_mode_repository_test.dart
+
+      # K10 使用页端口解耦：K10TopologyPage 改从 K10UsageRepository provider
+      # 读取 K10 链路与路由状态；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test K10 usage repository ports
+        run: flutter test test/k10_usage_repository_test.dart
+
+      # ADIF 导出页端口解耦：ExportAdifPage 改从 AdifExportRepository provider
+      # 读取导出选项、消息、群组与台站；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
+      - name: Test ADIF export repository ports
+        run: flutter test test/adif_export_repository_test.dart
+
+      # 外接 GPS 页端口解耦：ExtGpsDevicePage 改从 DeviceControlRepository 与
+      # DeviceLinksRepository provider 读取控制/链路；漏注册会抛
+      # ProviderNotFoundException，所以用 fake 驱动验证可正常构建。
+      - name: Test external GPS device page ports
+        run: flutter test test/ext_gps_device_page_test.dart
 
       # 电台热点路由（issue #35）：Android 网络通道的解析/请求/释放/诊断，以及
       # UDP 套接字按 Wi-Fi IPv4 绑定。这些只有在真机连电台热点时才看得出，
@@ -696,6 +1125,15 @@ jobs:
       # 错了不会编译失败，只会表现成「COM10 打不开」或用户只看到一句连接失败。
       - name: Test Windows serial helpers
         run: flutter test test/serial_win32_test.dart
+
+      - name: Test messages view model
+        run: flutter test test/messages_view_model_test.dart
+
+      - name: Test tracker view model
+        run: flutter test test/tracker_view_model_test.dart
+
+      - name: Test oobe view model
+        run: flutter test test/oobe_view_model_test.dart
 
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash

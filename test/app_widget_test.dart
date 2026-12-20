@@ -4,21 +4,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/app_widget.dart';
+import 'package:aprslocus/data/platform/app_widget_bridge.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/weather.dart';
+import 'package:aprslocus/ui/widgets/weather_widget.dart';
 
-/// 桌面小组件快照的单元测试。
-///
-/// 这一层值得测，是因为**组件不会自己纠错**：一旦快照里少了字段、图标名拼错、
-/// 或者 tips 越过了行数，Kotlin 侧只会安静地把空格子/兵底图标画出来
-/// （那是刻意设计的容错）。于是错误全部落在「界面看起来有点怪」上 ——
-/// 不去测试就没人会发现。
 void main() {
   final zh = lookupAppLocalizations(const Locale('zh'));
   final en = lookupAppLocalizations(const Locale('en'));
 
-  /// 造一个确定的天气状态，避免测试之间互相污染（WeatherCenter 是单例）
   void seed({
     String? icon,
     String temp = '23',
@@ -49,8 +42,6 @@ void main() {
       precip: precip,
       cloud: '20',
       dew: dew,
-      // 故意用「不带时区偏移」的本地时间串：带 +08:00 的话，测试机器的
-      // 时区会把 14:30 转成别的钟点，测试会随环境飘。
       obsTime: '2026-09-17T14:30:00',
       city: city,
     );
@@ -80,7 +71,6 @@ void main() {
       expect(snap['kind'], 'cloudy');
       expect(snap['tips'], isEmpty);
       expect(snap['metrics'], isEmpty);
-      // 没有数据时也必须能编码 —— Kotlin 侧对 null 的处理是有意省略的
       expect(() => jsonEncode(snap), returnsNormally);
     });
 
@@ -97,10 +87,6 @@ void main() {
     });
 
     test('字段名与 Kotlin 侧读的键一致（跨语言契约）', () {
-      // Kotlin 用 `header.read("city")` / `hero.read("iconName")` /
-      // `tip.read("shortText")` 这样的字面量取值。键名一旦改了而 Kotlin 没跟着改，
-      // 组件上是**安静的空白**（read() 刻意容错返回空串），极难查。
-      // 所以把键名固定成契约，改这里就必须同时去改 Kotlin。
       seed(icon: '302');
       final snap = buildAppWidgetSnapshot(wc: WeatherCenter.instance, s: zh);
 
@@ -125,9 +111,6 @@ void main() {
     });
 
     test('指标格数量与布局里的格子数一致（主档 2×2 → 4 格）', () {
-      // 布局 aw_widget_tile 的指标区是 2×2 网格。数量对不上的后果：
-      // 少了 → 网格里永久留一个空白块；多了 → Kotlin 会把多余格隐藏（补救），
-      // 但根子上的数量对齐应该在这里保证。
       expect(kAppWidgetMetricCount, 4);
       for (final icon in ['100', '104', '302', '400', '501']) {
         seed(icon: icon, precip: '1');
@@ -137,7 +120,6 @@ void main() {
     });
 
     test('提示最多下发 4 条（各档按自己的行数取前 N 条）', () {
-      // 雷暴 + 大风 + 高湿 + 低能见度，一次凑出远超 4 条建议
       seed(
         icon: '302',
         temp: '36',
@@ -152,7 +134,6 @@ void main() {
 
       final tips = snap['tips'] as List;
       expect(tips.length, lessThanOrEqualTo(kAppWidgetMaxTips));
-      // tipTotal 是「一共有多少条」，和截断后的条数不是一回事
       expect(snap['tipTotal'] as int, greaterThanOrEqualTo(tips.length));
     });
 
@@ -164,7 +145,6 @@ void main() {
       expect(first['level'], 'danger');
       expect(first['iconName'], 'flash_on');
       expect(first['levelLabel'], zh.hamLevelDanger);
-      // 颜色是给 Kotlin setColorFilter / setTextColor 用的 0xAARRGGBB 整数
       expect(first['color'], isA<int>());
       expect(first['color'] as int, isNot(0));
     });
@@ -198,7 +178,6 @@ void main() {
 
       expect((zhSnap['header'] as Map)['observed'],
           isNot((enSnap['header'] as Map)['observed']));
-      // 图标名与语言无关，不该跟着变
       expect((zhSnap['hero'] as Map)['iconName'],
           (enSnap['hero'] as Map)['iconName']);
     });
@@ -257,7 +236,7 @@ void main() {
     test('天气档位与面板同口径', () {
       seed(icon: '100');
       expect(widgetWeatherKind(WeatherCenter.instance.now!), 'clear');
-      seed(icon: '150'); // 夜间晴
+      seed(icon: '150');
       expect(widgetWeatherKind(WeatherCenter.instance.now!), 'clear');
       seed(icon: '101');
       expect(widgetWeatherKind(WeatherCenter.instance.now!), 'cloudy');
@@ -265,7 +244,7 @@ void main() {
       expect(widgetWeatherKind(WeatherCenter.instance.now!), 'overcast');
       seed(icon: '305');
       expect(widgetWeatherKind(WeatherCenter.instance.now!), 'rain');
-      seed(icon: '302'); // 雷阵雨
+      seed(icon: '302');
       expect(widgetWeatherKind(WeatherCenter.instance.now!), 'storm');
       seed(icon: '400');
       expect(widgetWeatherKind(WeatherCenter.instance.now!), 'snow');
@@ -297,14 +276,10 @@ void main() {
       expect(widgetTipIconName(Icons.power_off_rounded), 'power_off');
       expect(widgetTipIconName(Icons.nightlight_round), 'nightlight');
       expect(widgetTipIconName(Icons.rss_feed_rounded), 'rss_feed');
-      // 未登记的新图标不能让组件出现空白格
       expect(widgetTipIconName(Icons.abc), kAppWidgetIconFallback);
     });
 
     test('面板能发出的每个 HamTip 图标都登记了图标名', () {
-      // 把所有可能出现的建议图标都跑一遍：任何一条落到兜底都说明
-      // lib/weather.dart 新加了图标而忘了登记（组件上会显示成一个收音机图标，
-      // 不报错、只是文不对题）
       seed(
         icon: '302', temp: '36', humidity: '92', windScale: '7', vis: '1',
         precip: '12',
@@ -319,11 +294,6 @@ void main() {
     });
 
     test('全部图标名都在生成器产出的集合里（跨语言契约）', () {
-      // 清单由 tool/gen_app_widget_icons.py 产出（test/reference/
-      // widget_icon_names.json），测试读文件 —— **不手抄**。
-      // 原本这份清单是手写在测试里的，于是每加一个图标都要记得改测试，
-      // 我这轮加 5 个图标就忘了、测试立刻红。让生成器产出、测试读，
-      // 两边就不可能再漂移。
       final produced = {
         ...?(jsonDecode(File('test/reference/widget_icon_names.json')
                 .readAsStringSync())['small'] as List?)
@@ -367,7 +337,6 @@ void main() {
       final sh = shortTipText(full);
       expect(sh.length, lessThanOrEqualTo(kAppWidgetShortTextMax));
       expect(full.contains(sh.replaceAll('…', '')), isTrue);
-      // 关键：不该出现「请勿在室」这种半截词 —— 必须切在标点处
       expect(sh.contains('！') || sh.endsWith('…'), isTrue,
           reason: '短文案「$sh」没有切在标点处，会读成半截话');
     });
@@ -395,10 +364,6 @@ void main() {
     });
 
     test('每条建议都带了短文案，且优先挑放得下的', () {
-      // 契约：shortText 必须是「切出来的版本之一」，而且**只要有任意一版**
-      // 不超过上限，就必须挑那一版。
-      // 极端情况下可能每一版都超长（比如一条没有标点的长句），此时返回最短的那版、
-      // 交给系统省略号处理 —— 这是有意的降级，不是失败。
       seed(icon: '302', text: '雷阵雨');
       final snap = buildAppWidgetSnapshot(wc: WeatherCenter.instance, s: zh);
       final tips = snap['tips'] as List;
@@ -428,17 +393,11 @@ void main() {
     });
 
     test('四个级别的提亮色 = 预览图用的色（跨语言契约）', () {
-      // 圆点与提示图标都是「白色 PNG + setColorFilter 染色」，染的就是这个值；
-      // 预览图 tool/preview_app_widget.py 的 LEVEL_LIT 必须与之一致，
-      // 否则预览会骗人（看着好、装上去另一个色）。
-      //
-      // 断言**精确值**、不留容差：widgetTipTextArgb 刻意用整数分量运算，
-      // 就是为了让 Dart 与 Python 两侧结果确定一致。
       const expected = {
-        0xFFE11D48: 0xFFEC6C88, // danger
-        0xFFD97706: 0xFFE6A75D, // warn
-        0xFF16A34A: 0xFF68C389, // good
-        0xFF2563EB: 0xFF719AF2, // tip
+        0xFFE11D48: 0xFFEC6C88,
+        0xFFD97706: 0xFFE6A75D,
+        0xFF16A34A: 0xFF68C389,
+        0xFF2563EB: 0xFF719AF2,
       };
       expected.forEach((base, lit) {
         expect(widgetTipTextArgb(Color(base)), lit,
@@ -447,8 +406,6 @@ void main() {
     });
 
     test('快照里出现的 level 只有 Kotlin 认识的那 4 个', () {
-      // Kotlin 用 level 判断危险级、并用 color 染色。将来 weather.dart 新增级别时
-      // 这里必须红 —— 否则新级别在组件上没有自己的颜色，而且不会报错。
       const known = {'danger', 'warn', 'good', 'tip'};
       for (final icon in ['100', '104', '302', '305', '400', '501']) {
         seed(icon: icon, temp: '36', humidity: '90', windScale: '7',
@@ -462,7 +419,7 @@ void main() {
     });
 
     test('提示色比原色更亮（压在天气渐变上要能看清）', () {
-      const raw = Color(0xFF2563EB); // 深蓝，直接压在晴天渐变上会糊
+      const raw = Color(0xFF2563EB);
       final shown = widgetTipTextArgb(raw);
       int lum(int c) => ((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF);
       expect(lum(shown), greaterThan(lum(colorToArgb(raw))));

@@ -1,6 +1,5 @@
-// 连接信息重试策略回归（对应 mod 的 Ic705ConnectionInfoRetryPolicyTest）
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_connection_info_retry_policy.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_connection_info_retry_policy.dart';
 
 void main() {
   test('未发出请求、或端点已到手时忽略状态包', () {

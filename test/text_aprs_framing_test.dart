@@ -1,14 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:aprslocus/tnc_framing.dart';
-import 'package:flutter_test/flutter_test.dart';
 
-/// 行式文本 APRS（电台 PC / GPS 口两行输出）解析。
-///
-/// 样本取自实际抓包（八重洲等内置 TNC 的文本输出）：
-///   头行 `SRC>DST,PATH [时间] <UI>:` + 下一行信息体。
-/// 解析结果要能还原成 TNC2，后续与 KISS TNC 完全同一条路。
+import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/tnc_framing.dart';
+
 void main() {
   String? one(TextAprsFraming f, String text) {
     final lines = f.feedLines(utf8.encode(text));

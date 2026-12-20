@@ -1,10 +1,9 @@
-// 接收音频校验回归（对应 mod 的 Ic705RxAudioReceiverTest）
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_audio_reorder_buffer.dart';
-import 'package:aprslocus/net/icom_lan_protocol.dart';
-import 'package:aprslocus/net/icom_lan_rx_audio_receiver.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_audio_reorder_buffer.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_protocol.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_audio_receiver.dart';
 
 const int localId = 0x11223344;
 const int radioId = 0x55667788;
@@ -22,7 +21,6 @@ Uint8List audioDatagram({
       pcmPayload: pcm ?? Uint8List.fromList([0x01, 0x00]),
     );
 
-/// 记录落盘样本的假 sink（格式固定 12 kHz 单声道）。
 class RecordingSink implements IcomLanPcmSink {
   final List<int> samples = [];
 
@@ -109,8 +107,6 @@ void main() {
           sequence: 8, pcm: Uint8List.fromList([0x02, 0x00]))),
       IcomLanAudioReceiveResult.outOfOrderDropped,
     );
-    // 序号 8 是 12 kHz 交替包里的"大"半边；还没有观测到偶包，
-    // 所以补齐用 171 样本的兜底值。
     expect(sink.samples.length, 1 + 171 + 4);
     expect(discontinuities, isEmpty);
   });

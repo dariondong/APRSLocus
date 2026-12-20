@@ -3,9 +3,9 @@
 """功能引导的 l10n 键（27 个 × 6 语言）。
 
 背景：用户要求「添加更多的小引导，为软件的功能做功能引导」。形态定为**各页首次
-进入时的一张小提示卡**（见 lib/guide.dart），记住已读、设置里可重置。
+进入时的一张小提示卡**（见 lib/ui/widgets/guide.dart），记住已读、设置里可重置。
 
-键的命名约定：`guide<Id>Title` / `guide<Id>Body`，`<Id>` 就是 lib/guide.dart 里
+键的命名约定：`guide<Id>Title` / `guide<Id>Body`，`<Id>` 就是 lib/ui/widgets/guide.dart 里
 Guide.id 的驼峰写法（如 id 'offlineMap' → guideOfflineMapTitle）。
 另有 3 个通用键（弹层标题、知道了、重看）和 4 个「重置引导」的键。
 

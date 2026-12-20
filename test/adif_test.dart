@@ -1,23 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/adif.dart';
+import 'package:aprslocus/domain/export/adif_codec.dart';
 
-import 'package:aprslocus/adif.dart';
 
-/// ADIF 导出的回归测试。
-///
-/// 背景一：ADIF 是**长度前缀**格式（`<名称:长度>值`），而长度是
-/// **值的 UTF-8 字节数、不是字符数**。这类错误不会抛异常，
-/// 只会让日志软件静默解析错乱 —— 最难靠肉眼发现，所以用测试钉住。
-///
-/// 背景二（真实踩坑）：早期版本为了「不写入不确定的信息」而**完全省略 MODE**，
-/// 结果 QRZ Logbook 报「缺少 MODE」并**拒收全部记录**。所以现在默认写
-/// `MODE=PKT` + `SUBMODE=APRS`，且做成用户可选。本文件把
-/// 「默认必须有 MODE」「SUBMODE 不得脱离 MODE」都钉住。
+
 void main() {
   group('ADIF 字段编码', () {
     test('长度是 UTF-8 字节数，不是字符数', () {
-      // 3 个中日韩字符 = 9 字节（每个 3 字节），若按字符数会写成 :3
       final out = Adif.encode([
         AdifRecord(call: '测试台', timeOn: DateTime.utc(2026, 9, 12, 1, 2, 3)),
       ]);
@@ -37,7 +28,6 @@ void main() {
         AdifRecord(call: '  bg7abc ', timeOn: DateTime.utc(2026, 9, 12)),
       ]);
       expect(out.contains('<CALL:6>BG7ABC'), isTrue);
-      // 长度必须按**转换后**的值算，否则长度与值不一致
       expect(out.contains('<CALL:8>'), isFalse);
     });
 
@@ -63,19 +53,12 @@ void main() {
         );
         n++;
       }
-      // 本调用未传 programVersion，故头部字段为 3 个
-      // （ADIF_VER / PROGRAMID / CREATED_TIMESTAMP）；
-      // 每条记录 5 个字段（CALL/QSO_DATE/TIME_ON/MODE/SUBMODE），2 条 = 10。
-      // 断言精确值：将来若增删字段会主动暴露，而不是静默溜过。
       expect(n, 13);
     });
   });
 
   group('ADIF 日期与时间（必须 UTC）', () {
     test('本地时间按 UTC 写出（与运行机器时区无关的等价性检查）', () {
-      // 传本地墙上时间，写出的必须是它的 UTC 等价时刻。
-      // 若实现漏掉 toUtc()，在非 UTC 时区的机器上就会整体偏移 ——
-      // 该断言在任何时区下都成立，因此不会随机器而假绿。
       final local = DateTime(2026, 9, 12, 13, 15, 0);
       final u = local.toUtc();
       final out = Adif.encode([AdifRecord(call: 'BG7ABC', timeOn: local)]);
@@ -139,7 +122,6 @@ void main() {
     });
   });
 
-  // ─── 用户可选选项（本次新增，直接对应 QRZ 拒收问题）───
   group('ADIF 导出选项：MODE / SUBMODE', () {
     final r = AdifRecord(call: 'BG6XVJ', timeOn: DateTime.utc(2026, 9, 12, 13, 58));
 
@@ -173,7 +155,6 @@ void main() {
     });
 
     test('SUBMODE 不得脱离 MODE 单独出现（ADIF 规定）', () {
-      // 即使显式要求 subModeAprs，只要没有 MODE 就必须一并省略
       final out = Adif.encode(
         [r],
         options: const AdifOptions(mode: null, subModeAprs: true),
@@ -235,7 +216,6 @@ void main() {
     });
 
     test('畸形输入（连字符在首位）不被破坏', () {
-      // 防御性：不应把 '-2' 截成空串
       expect(Adif.stripSsid('-2'), '-2');
     });
 
@@ -243,7 +223,6 @@ void main() {
       final r = AdifRecord(call: 'BG7PGW-2', timeOn: DateTime.utc(2026, 9, 12));
       expect(Adif.encode([r]).contains('<CALL:8>BG7PGW-2'), isTrue);
       final stripped = Adif.encode([r], options: const AdifOptions(stripSsid: true));
-      // BG7PGW = 6 字符（不是 7）
       expect(stripped.contains('<CALL:6>BG7PGW'), isTrue);
       expect(stripped.contains('BG7PGW-2'), isFalse);
     });
@@ -262,7 +241,6 @@ void main() {
             .contains('<FREQ:7>144.640'),
         isTrue,
       );
-      // HF 频率位数较少
       expect(
         Adif.encode([r], options: const AdifOptions(freq: '7.035'))
             .contains('<FREQ:5>7.035'),
@@ -290,7 +268,6 @@ void main() {
     });
 
     test('逗号必须被转成点（ADIF 与语言环境无关）', () {
-      // 若原样写 <FREQ:7>144,640，欧/法语区日志软件会解析错位
       final n = Adif.normalizeFreq('144,640');
       expect(n, isNotNull);
       expect(n!.contains(','), isFalse);
@@ -305,7 +282,6 @@ void main() {
       ]) {
         expect(Adif.normalizeFreq(bad), isNull, reason: '应拒绝: $bad');
       }
-      // 上边界允许
       expect(Adif.normalizeFreq('30000'), '30000');
     });
 
@@ -319,8 +295,6 @@ void main() {
 
   group('界面「预览」与实际写出必须完全一致', () {
     test('record() 是 encode() 输出的组成部分', () {
-      // 预览如果和实际写出走两条代码路径，就会骗人 ——
-      // 这条断言保证两者同源。
       final r = AdifRecord(call: 'BG7PGW-2', timeOn: DateTime.utc(2026, 9, 12, 1, 2, 3));
       for (final o in const [
         AdifOptions(),

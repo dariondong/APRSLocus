@@ -1,11 +1,10 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:aprslocus/net/icom_lan_rx_session.dart';
-import 'package:aprslocus/net/icom_lan_settings.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_rx_session.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_settings.dart';
 
 Uint8List generateSineTone({
   required int sampleRate,
@@ -61,7 +60,6 @@ Future<void> main() async {
     print('\n[Step 1] Connecting to IC-705...');
     await session.start();
 
-    // Wait up to 30 seconds for session to reach receiving
     final stopwatch = Stopwatch()..start();
     while (!session.isReceiving && stopwatch.elapsedMilliseconds < 30000) {
       await Future.delayed(const Duration(milliseconds: 200));

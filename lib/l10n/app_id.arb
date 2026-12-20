@@ -2807,6 +2807,8 @@
   "notifConnected": "Tersambung",
   "notifConnecting": "Menghubungkan",
   "notifDisconnected": "Terputus",
+  "notifIcomLanConnected": "{name} tersambung",
+  "notifIcomLanDisconnected": "{name} terputus",
   "notifOnline": "{n} online",
   "notifRx": "RX {n}",
   "notifBeacon": "Beacon {v}",

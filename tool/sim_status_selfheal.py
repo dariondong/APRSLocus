@@ -28,6 +28,8 @@ CONNECT —— 等于每 15s 把错误文本又续一次。
 import io
 import os
 import sys
+
+from needle_helpers import lib_text
 from datetime import datetime, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -82,14 +84,13 @@ class Sim:
 
 def _dart_marker_check():
     errs = []
-    base = io.open(os.path.join(ROOT, 'lib', 'net', 'aprs_base.dart'),
+    base = io.open(os.path.join(ROOT, 'lib', 'domain', 'radio', 'aprs', 'aprs_base.dart'),
                    encoding='utf-8').read()
-    io_ = io.open(os.path.join(ROOT, 'lib', 'net', 'aprs_io.dart'),
+    io_ = io.open(os.path.join(ROOT, 'lib', 'data', 'radio', 'aprs', 'aprs_io.dart'),
                   encoding='utf-8').read()
-    web = io.open(os.path.join(ROOT, 'lib', 'net', 'aprs_web.dart'),
+    web = io.open(os.path.join(ROOT, 'lib', 'data', 'radio', 'aprs', 'aprs_web.dart'),
                   encoding='utf-8').read()
-    state = io.open(os.path.join(ROOT, 'lib', 'state.dart'),
-                    encoding='utf-8').read()
+    state = lib_text()
 
     need = [
         (base, '连接器 send 回传成败', 'bool send(String raw);'),
@@ -98,15 +99,18 @@ def _dart_marker_check():
         (web, 'web: 未连接返回 false', 'if (!connected || _ch == null) return false;'),
         (state, '丢帧标记字段', 'bool _customStatusLost = false;'),
         (state, '保活自愈分支', 'final lost = _customStatusLost;'),
-        (state, '自愈无视门槛', 'if (!lost && DateTime.now().difference(_lastTx).inSeconds < 25) return;'),
+        (state, '自愈无视门槛',
+         'final lost = _customStatusLost;\n'
+         '    final now = _clock.now();\n'
+         '    if (!lost && now.difference(lastTx).inSeconds < 25) return;'),
         (state, '自愈补自定义帧', 'final re = _customStatusFrame();'),
         (state, '空文本清标记', '_customStatusLost = false;'),
         (state, '补发成功清标记', '} else if (_sendAprs(re)) {'),
         (state, '保活记录失败', '_customStatusLost = !_sendAprs(frame);'),
         (state, '内置默认状态帧', 'String _defaultStatusFrame() =>'),
         (state, '保活无自定义→默认帧', '_sendAprs(_defaultStatusFrame());'),
-        (state, '连接时记录失败', 'if (customFrame != null) _customStatusLost = !_sendAprs(customFrame);'),
-        (state, '两条链路各发一份', 'acnLink.send(raw);'),
+        (state, '连接时记录失败', 'if (customFrame != null) {\n        controller.setCustomStatusLost(!controller.sendAprs(customFrame));'),
+        (state, '两条链路各发一份', 'if (src == DeviceSources.acn) {'),
     ]
     for src, label, frag in need:
         if frag not in src:

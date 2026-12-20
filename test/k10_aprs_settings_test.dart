@@ -2,31 +2,40 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:aprslocus/k10.dart';
-import 'package:aprslocus/k10_aprs_cps.dart';
-import 'package:aprslocus/k10_aprs_history.dart';
-import 'package:aprslocus/k10_aprs_settings.dart';
-import 'package:aprslocus/k10_aprs_settings_page.dart';
-import 'package:aprslocus/k10_aprs_symbols.dart';
-import 'package:aprslocus/k10_aprs_tx.dart';
-import 'package:aprslocus/afsk.dart' show Hdlc;
-import 'package:aprslocus/k10_tx_card.dart';
-import 'package:aprslocus/k10_device_page.dart';
-import 'package:aprslocus/k10_history_page.dart';
-import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/models.dart';
-import 'package:aprslocus/net/tnc.dart';
-import 'package:aprslocus/settings_widgets.dart';
-import 'package:aprslocus/state.dart';
-import 'package:aprslocus/widgets.dart';
+import 'package:aprslocus/data/devices/k10/k10_link.dart';
+import 'package:aprslocus/model/device/k10_config.dart';
+import 'package:aprslocus/data/devices/k10/k10_aprs_cps.dart';
+import 'package:aprslocus/model/device/k10_history.dart';
+import 'package:aprslocus/model/device/k10_aprs_config.dart';
+import 'package:aprslocus/ui/scenes/devices/k10_aprs_settings_page.dart';
+import 'package:aprslocus/model/device/k10_aprs_symbols.dart';
+import 'package:aprslocus/data/devices/k10/k10_aprs_tx.dart';
+
+import 'package:aprslocus/ui/widgets/k10_tx_card.dart';
+import 'package:aprslocus/domain/repositories/k10_aprs_settings_repository.dart';
+import 'package:aprslocus/domain/repositories/k10_tx_repository.dart';
+import 'package:aprslocus/domain/repositories/k10_device_repository.dart';
+import 'package:aprslocus/ui/scenes/devices/k10_device_page.dart';
+import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
+
+import 'package:aprslocus/model/aprs_symbol_meta.dart';
+import 'package:aprslocus/domain/device/k10_rf_blocker.dart';
+import 'package:aprslocus/domain/device/k10_work_mode.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
+import 'package:aprslocus/ui/widgets/settings_widgets.dart';
+import 'package:aprslocus/app/app_container.dart';
+import 'package:aprslocus/domain/repositories/k10_repository.dart';
+import 'package:aprslocus/ui/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/k10_transport.dart';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
-/// 原厂 Android CPS 的应答模拟。每条请求同时核对帧 CRC、长度、会话和 NOR 范围。
 class _CpsRadio extends K10TestTransport implements TncFrameWriteAcks {
   _CpsRadio({
     this.version = '8.01.49',
@@ -185,7 +194,7 @@ class _CpsRadio extends K10TestTransport implements TncFrameWriteAcks {
   }
 }
 
-class _SettingsState extends ChangeNotifier implements AppState {
+class _SettingsState extends ChangeNotifier implements AppContainer, K10Repository, K10AprsSettingsRepository, K10TxRepository, K10DeviceRepository {
   _SettingsState(this.k10);
 
   @override
@@ -199,7 +208,6 @@ class _SettingsState extends ChangeNotifier implements AppState {
   @override
   double? get effectiveAltM => _beaconAltOverride ?? myAlt;
 
-  @override
   void setBeaconAltOverride(double? altitude) {
     _beaconAltOverride = altitude;
     notifyListeners();
@@ -231,6 +239,51 @@ class _SettingsState extends ChangeNotifier implements AppState {
 
   @override
   String get k10Mode => 'radio';
+
+  @override
+  K10WorkMode k10WorkMode = K10WorkMode.custom;
+
+  @override
+  bool k10AutoFeed = false;
+
+  @override
+  bool k10ForwardArmed = false;
+
+  @override
+  bool igateActive = false;
+
+  @override
+  int beaconAmbiguity = 0;
+
+  @override
+  bool k10GlobalTxReady = false;
+
+  @override
+  int pendingK10AckCount = 0;
+
+  @override
+  int pendingK10TxCount = 0;
+
+  @override
+  List<K10RfBlocker> k10RfBlockers = const <K10RfBlocker>[];
+
+  @override
+  List<String> k10PresetBlockers(K10WorkMode mode) => const <String>[];
+
+  @override
+  bool applyK10WorkMode(K10WorkMode mode) => true;
+
+  @override
+  void armK10Forwarding(bool enabled) {}
+
+  @override
+  void setK10Mode(String v) {}
+
+  @override
+  void setK10AutoFeed(bool v) {}
+
+  @override
+  void reloadUi() {}
 
   @override
   bool get rfBeaconEnabled => false;
@@ -460,7 +513,12 @@ void main() {
 
     final state = _SettingsState(link);
     addTearDown(state.dispose);
-    await tester.pumpWidget(_settingsApp(K10HistoryPage(state: state)));
+    await tester.pumpWidget(_settingsApp(
+      ListenableProvider<K10Repository>.value(
+        value: state,
+        child: const K10HistoryPage(),
+      ),
+    ));
     await tester.pumpAndSettle();
     expect(find.textContaining('Automatic history retrieval was paused'), findsOneWidget);
   });
@@ -521,7 +579,10 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final link = K10Link(transport: K10TestTransport());
     addTearDown(link.dispose);
-    await tester.pumpWidget(_settingsApp(K10HistoryPage(state: _SettingsState(link))));
+    await tester.pumpWidget(ListenableProvider<K10Repository>.value(
+      value: _SettingsState(link),
+      child: _settingsApp(const K10HistoryPage()),
+    ));
     await tester.pumpAndSettle();
     expect(find.text('offline text'), findsOneWidget);
     expect(find.byType(VerticalDivider), findsOneWidget);
@@ -637,7 +698,7 @@ void main() {
     final link = K10Link(transport: radio);
     final state = _SettingsState(link);
     await link.connect(const TncDevice(id: '36b7:0001:fixture', kind: 'usb'));
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
 
@@ -757,7 +818,7 @@ void main() {
       ..myAlt = 38
       ..myPositionReportable = true;
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     await tester.tap(find.text(strings.k10AprsRead));
@@ -842,7 +903,7 @@ void main() {
       ..myLat = 24
       ..myLng = 118;
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     await tester.tap(find.text(strings.k10AprsRead));
@@ -1115,11 +1176,15 @@ void main() {
     await tester.pumpWidget(
       _settingsApp(
         Scaffold(
-          body: SingleChildScrollView(child: K10TxCard(state: state)),
+          body: SingleChildScrollView(
+            child: ListenableProvider<K10TxRepository>.value(
+              value: state,
+              child: const K10TxCard(),
+            ),
+          ),
         ),
       ),
     );
-    // 卡片进入时异步读取电台配置；给它几拍把结果画出来。
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.byType(Switch).evaluate().isNotEmpty) break;
@@ -1162,7 +1227,7 @@ void main() {
     final link = K10Link(transport: radio);
     final state = _SettingsState(link);
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     final picker = find.byKey(const ValueKey(K10AprsField.symbol));
@@ -1218,7 +1283,7 @@ void main() {
     final link = K10Link(transport: radio);
     final state = _SettingsState(link);
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     await tester.tap(find.text(strings.k10AprsRead));
     await _pumpRadio(tester);
@@ -1248,7 +1313,7 @@ void main() {
       ..myLng = 118
       ..myPositionReportable = true;
     await link.connect(k10TestRadio);
-    await tester.pumpWidget(_settingsApp(K10AprsSettingsPage(state: state)));
+    await tester.pumpWidget(_settingsApp(ListenableProvider<K10AprsSettingsRepository>.value(value: state, child: const K10AprsSettingsPage())));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     await tester.tap(find.text(strings.k10AprsRead));
@@ -1281,7 +1346,10 @@ void main() {
       for (var i = 0; i < 30; i++)
         TncDevice(id: 'test-$i', name: 'BLE $i', kind: 'ble'),
     ];
-    await tester.pumpWidget(_settingsApp(K10DevicePage(state: state)));
+    await tester.pumpWidget(ListenableProvider<K10DeviceRepository>.value(
+      value: state,
+      child: _settingsApp(const K10DevicePage()),
+    ));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10DevicePage)));
     final entry = find.text(strings.k10AprsSettings);
@@ -1302,7 +1370,15 @@ void main() {
     expect(await link.connect(const TncDevice(
       id: 'active-radio', name: 'Portable demo', kind: 'ble',
     )), isTrue);
-    await tester.pumpWidget(_settingsApp(K10DevicePage(state: state)));
+    await tester.pumpWidget(_settingsApp(
+      MultiProvider(
+        providers: [
+          ListenableProvider<K10DeviceRepository>.value(value: state),
+          ListenableProvider<K10TxRepository>.value(value: state),
+        ],
+        child: const K10DevicePage(),
+      ),
+    ));
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10DevicePage)));
     final scannedDevice = find.text(k10TestRadio.label);
@@ -1330,7 +1406,7 @@ void main() {
       expect(link.rxFrames, 1);
       expect(radio.writes, isEmpty);
 
-      radio.data[0xF8] = 0x42; // 读取后由机身更改的保留字节。
+      radio.data[0xF8] = 0x42;
       final after = await link.aprsSettings.save(before, {
         K10AprsField.format: '1',
         K10AprsField.source: '1',
@@ -1374,7 +1450,7 @@ void main() {
       final link = K10Link(transport: radio);
       await link.connect(k10TestRadio);
       final before = await link.aprsSettings.read();
-      radio.data[0x23] = 1; // 机身修改周期高字节，App 草稿修改低字节。
+      radio.data[0x23] = 1;
       await expectLater(
         link.aprsSettings.save(before, {K10AprsField.interval: '30'}),
         throwsA(K10AprsFailure.conflict),

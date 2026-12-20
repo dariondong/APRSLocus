@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aprslocus/net/rig_daemon_base.dart';
-import 'package:aprslocus/net/rig_daemon_io.dart';
+import 'package:aprslocus/domain/radio/rig/rig_daemon_base.dart';
+import 'package:aprslocus/data/radio/rig/rig_daemon_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -16,7 +16,6 @@ void main() {
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .listen((line) {
-        // rigctld 扩展协议：每条命令以 RPRT 0 结束。
         s.write('RPRT 0\n');
       });
     });
@@ -30,7 +29,6 @@ void main() {
     expect(daemon.running, isTrue);
     expect(daemon.reused, isTrue);
 
-    // 复用的进程不该被 stop 杀掉，只解除引用。
     await daemon.stop();
     expect(daemon.running, isFalse);
     expect(sockets, isNotEmpty);

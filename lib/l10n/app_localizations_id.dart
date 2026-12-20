@@ -3199,15 +3199,18 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get boxNoEventYet => 'Belum ada peristiwa';
   String get boxModeTitle => 'Mode halaman';
-  String get boxModeHint => 'Otomatis memilih mode dari konfigurasi kotak; mode kartu AI Passport menampilkan setelan kartu, sedangkan mode umum mempertahankan setelan APRS-IS / beacon / radio.';
+  String get boxModeHint =>
+      'Otomatis memilih mode dari konfigurasi kotak; mode kartu AI Passport menampilkan setelan kartu, sedangkan mode umum mempertahankan setelan APRS-IS / beacon / radio.';
   String get boxModeLabel => 'Mode';
   String get boxModeAuto => 'Otomatis';
   String get boxModeCard => 'Mode kartu AI Passport';
   String get boxModeGeneric => 'Mode umum';
   String get boxModeCurrent => 'Mode saat ini';
-  String get boxAiDesc => 'Kartu AI Passport: ponsel mengirim data, layar menampilkan radar, posisi, dan stasiun.';
+  String get boxAiDesc =>
+      'Kartu AI Passport: ponsel mengirim data, layar menampilkan radar, posisi, dan stasiun.';
   String get boxAiSettingsTitle => 'Setelan AI Passport';
-  String get boxAiSettingsHint => 'Tersimpan di kartu. Ketuk item untuk mengubah; perubahan langsung berlaku setelah disimpan.';
+  String get boxAiSettingsHint =>
+      'Tersimpan di kartu. Ketuk item untuk mengubah; perubahan langsung berlaku setelah disimpan.';
   String get boxAiName => 'Nama perangkat';
   String get boxAiSsid => 'SSID';
   String get boxAiBright => 'Kecerahan layar (20–100)';
@@ -3220,8 +3223,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get boxAiPageEvt => 'Tampilkan halaman Peristiwa';
   String get boxAiBle => 'Bluetooth';
   String get boxAiRadar => 'Jangkauan radar (km, 0 = otomatis)';
-  String get boxAiRadarTip => '0 menyesuaikan stasiun terjauh; 1–500 menetapkan jangkauan tetap dan stasiun di luar tampil di tepi.';
-  String get boxAiRadarInvalid => 'Masukkan bilangan bulat 0–500 (0 = otomatis)';
+  String get boxAiRadarTip =>
+      '0 menyesuaikan stasiun terjauh; 1–500 menetapkan jangkauan tetap dan stasiun di luar tampil di tepi.';
+  String get boxAiRadarInvalid =>
+      'Masukkan bilangan bulat 0–500 (0 = otomatis)';
 
   @override
   String get boxCfgTitle => 'Konfigurasi kotak';
@@ -7244,6 +7249,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get notifDisconnected => 'Terputus';
+
+  @override
+  String notifIcomLanConnected(String name) {
+    return '$name tersambung';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name terputus';
+  }
 
   @override
   String notifOnline(String n) {
@@ -12490,5 +12505,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get onAirShowFriends => 'Tampilkan On-Air Friends';
 
   @override
-  String get onAirShowFriendsHint => 'Ini hanya menyembunyikan baris On-Air Friends di peta; pengaturan mendengarkan dan pengiriman tidak berubah.';
+  String get onAirShowFriendsHint =>
+      'Ini hanya menyembunyikan baris On-Air Friends di peta; pengaturan mendengarkan dan pengiriman tidak berubah.';
 }

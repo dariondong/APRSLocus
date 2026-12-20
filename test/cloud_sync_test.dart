@@ -1,23 +1,13 @@
-/// 云同步的纯逻辑回归：消息的云端 id、上传字段、同步地址。
-///
-/// 为什么这几条要钉在 CI：
-///   * `syncMessageId` 是**两台设备对同一条消息算出同一个 id** 的唯一依据。
-///     它一变（换了算法、改了字段顺序），第一次同步就会把整份消息历史重复
-///     传一遍，而且云端去重也跟着失效 —— 界面上只表现为「同一个对话里
-///     每条都成了两条」。
-///   * 上传字段名与服务端的列一一对应，写错一个（`peer` 写成 `to`）不会报错，
-///     只会安静地存成一列空值。
-///   * 地址跟着「APRSNETCN」链路那一格走：空着就是没配，不发请求；填了主机
-///     就补上 8899（APRS 端口与 HTTP 端口是分开的），带协议的写法原样用。
-///     这里钉住 `baseFor` 的几种输入 —— 拼错了只会表现为「登录失败」。
 library;
 
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aprslocus/cloud_sync.dart';
-import 'package:aprslocus/models.dart';
+
+import 'package:aprslocus/model/aprs_message.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/cloud_sync.dart';
+import 'package:aprslocus/data/network/cloud_sync_api.dart';
 
 AprsMsg msg(
   String from,

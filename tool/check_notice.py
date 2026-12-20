@@ -34,7 +34,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# 应用支持的语言（与 lib/notice.dart 的构造规则一致）
+# 应用支持的语言（与 lib/data/sources/notice_store.dart 的构造规则一致）
 LANGS = ['zh', 'zh_TW', 'en', 'ja', 'es', 'id']
 
 
@@ -88,7 +88,7 @@ def main() -> int:
             errors.append(f'{rel} 太短（<20 字符）—— 要么写完整，要么删掉'
                           '（删掉后该语言会退回 en.md）')
     # 公告里的内嵌视频标记必须真的被渲染（否则会露出一行 `@video ...` 文字）
-    need('lib/markdown_view.dart', '@video',
+    need('lib/ui/widgets/markdown_view.dart', '@video',
          '公告的内嵌视频标记（`@video <url>`）没有被 markdown_view 渲染')
 
     # ── ①b 官网公告区必须与 app 公告（docs/notice/*.md）逐字节一致 ──
@@ -121,53 +121,53 @@ def main() -> int:
                               '跑 `python3 tool/sync_notice_site.py`')
 
     # ── ② 开关关掉必须真的不发请求 ──
-    nb = read('lib/notice_banner.dart')
-    if 'if (!widget.state.noticeBanner) return; // 关掉 → 一次请求都不发' \
+    nb = read('lib/ui/widgets/notice_banner.dart')
+    if 'if (!_notice.noticeBanner) return;' \
             not in nb:
-        errors.append('lib/notice_banner.dart 的 _boot() 没有在开头拦掉'
+        errors.append('lib/ui/widgets/notice_banner.dart 的 _boot() 没有在开头拦掉'
                       '「开关已关」—— 用户关了它却还会联网拉公告')
-    if 'if (!widget.state.noticeBanner) return const SizedBox.shrink();' \
+    if 'if (!_notice.noticeBanner) return const SizedBox.shrink();' \
             not in nb:
-        errors.append('lib/notice_banner.dart 的 build() 没有在开关关闭时返回空'
+        errors.append('lib/ui/widgets/notice_banner.dart 的 build() 没有在开关关闭时返回空'
                       '—— 关掉后横幅还在')
 
     # ── ③④ 渲染器：链接、相对地址、GFM ──
-    mv = read('lib/markdown_view.dart')
-    mv_code = code_only('lib/markdown_view.dart')
+    mv = read('lib/ui/widgets/markdown_view.dart')
+    mv_code = code_only('lib/ui/widgets/markdown_view.dart')
     if 'ExtensionSet.gitHubFlavored' not in mv_code:
         errors.append('Markdown 解析没用 GFM 扩展集（`ExtensionSet.gitHubFlavored`）'
                       '—— 表格/任务列表/自动链接会**静默**消失')
-    need('lib/markdown_view.dart', 'launchUrl(',
+    need('lib/ui/widgets/markdown_view.dart', 'launchUrl(',
          '公告里的链接没有交给系统浏览器打开 —— 用户会以为链接坏了')
-    need('lib/markdown_view.dart', 'LaunchMode.externalApplication',
+    need('lib/ui/widgets/markdown_view.dart', 'LaunchMode.externalApplication',
          '打开链接的方式与应用其它地方不一致（统一用 externalApplication）')
-    need('lib/markdown_view.dart', 'WidgetSpan',
+    need('lib/ui/widgets/markdown_view.dart', 'WidgetSpan',
          '链接没有用 WidgetSpan 实现（用 TapGestureRecognizer 需要 dispose，'
          '公告会因刷新而重建 → 每次重建泄漏一批）')
     # ⚠ 必须断言**定义那一行**：只断言 `_abs(` 出现过是无效的 —— 把定义改名后
     #   调用点仍然写着 `_abs(...)`，检查照样绿（回归样本当场验出来的）。
     if 'baseUrl' not in mv_code or 'String _abs(String url) {' not in mv_code:
-        errors.append('lib/markdown_view.dart 没有相对地址补全'
+        errors.append('lib/ui/widgets/markdown_view.dart 没有相对地址补全'
                       '（缺 `String _abs(String url) {`）—— '
                       '`[手册](/manual/)` 这类链接点了会直接失败')
     # 表格 / 代码块 / 图片三个块级类型都要有分支，否则「支持 MD」是半截的
     for tag, why in (("case 'table':", '表格'), ("case 'pre':", '代码块'),
                      ("case 'img':", '图片')):
         if tag not in mv_code:
-            errors.append(f'lib/markdown_view.dart 缺 {why} 的渲染分支（`{tag}`）')
+            errors.append(f'lib/ui/widgets/markdown_view.dart 缺 {why} 的渲染分支（`{tag}`）')
 
     # ── 依赖 ──
     need('pubspec.yaml', 'markdown:',
          'pubspec 没有 markdown 依赖 —— markdown_view.dart 编译不过（只在 CI 报）')
 
     # ── 设置页接线：开关 + 公告入口 ──
-    sp = read('lib/settings_pages.dart')
-    need('lib/settings_pages.dart', 'st.setNoticeBanner(',
+    sp = read('lib/ui/scenes/settings/settings_pages.dart')
+    need('lib/ui/scenes/settings/settings_pages.dart', '_vm.setNoticeBanner(',
          '设置页没有公告开关的写回 —— 开关点了不生效')
     # 横幅要放**两处**：主页（1.0）与地图页（2.0）
-    need('lib/home_page.dart', 'NoticeBanner(',
+    need('lib/ui/scenes/home/home_page.dart', 'NoticeBanner(',
          '1.0 主页没有公告横幅 —— 用户要求「在主页显示横幅」')
-    need('lib/shell2.dart', 'NoticeBanner(',
+    need('lib/ui/scenes/home/home_shell.dart', 'NoticeBanner(',
          '2.0 地图页没有公告横幅 —— 用户要求「在主页显示横幅」')
     # ── 设置子页**不许**再放横幅 ──
     #
@@ -178,42 +178,44 @@ def main() -> int:
     #   先把开关名字整个删掉，剩下的才是「真的用了横幅组件」。
     sp_no_switch = re.sub(r'setNoticeBanner\s*\(', '', sp)
     if 'NoticeBanner(' in sp_no_switch:
-        errors.append('lib/settings_pages.dart 里又出现了 `NoticeBanner(` —— '
+        errors.append('lib/ui/scenes/settings/settings_pages.dart 里又出现了 `NoticeBanner(` —— '
                       '用户明确要求「不要在子页留」（设置子页里只留开关）')
     # ── 设置**主页**底部要有公告入口（用户：「在设置主页底下添加一个公告进入按钮」）──
-    hsp = read('lib/settings_page.dart')
+    hsp = read('lib/ui/scenes/settings/settings_page.dart')
     # 也带左括号：同样是为了不被 `setNoticeBanner(` 骗到
     if 'showNoticeSheet(' not in hsp:
-        errors.append('lib/settings_page.dart 里没有 `showNoticeSheet(` —— '
+        errors.append('lib/ui/scenes/settings/settings_page.dart 里没有 `showNoticeSheet(` —— '
                       '设置主页那个公告入口没有打开全文（点了没反应）')
     if 'NoticeStore.instance.load(' not in hsp:
-        errors.append('lib/settings_page.dart 里没有 `NoticeStore.instance.load(` —— '
+        errors.append('lib/ui/scenes/settings/settings_page.dart 里没有 `NoticeStore.instance.load(` —— '
                       '设置主页那个公告入口不会去取公告（得先拿内容才能弹层）')
     # 全文用**底部弹层**而不是整页（用户：「打开就不能以弹窗的形式？」）
-    need('lib/notice_banner.dart', 'showNoticeSheet(',
+    need('lib/ui/widgets/notice_banner.dart', 'showNoticeSheet(',
          '公告全文没有用底部弹层 —— 用户明确要求不要整页')
-    need('lib/notice_banner.dart', 'showModalBottomSheet',
+    need('lib/ui/widgets/notice_banner.dart', 'showModalBottomSheet',
          '全文不是「底部弹层」（showModalBottomSheet）')
-    if 'class NoticeSheet' not in read('lib/notice_banner.dart'):
+    if 'class NoticeSheet' not in read('lib/ui/widgets/notice_banner.dart'):
         errors.append('没有 NoticeSheet（弹层内容）—— 全文又退回整页了')
     # 横幅自带关闭按钮，且关闭 = 把**开关**置 off（一个来源、两种入口）
-    need('lib/notice_banner.dart', 'widget.state.setNoticeBanner(false)',
+    need('lib/ui/widgets/notice_banner.dart', '_notice.setNoticeBanner(false)',
          '横幅的关闭按钮没有把开关置为 off —— 那样关掉后下次打开又回来（「我明明关了」）')
     # 2.0 那边要把横幅高度算进地图让位量，否则会压住地图自己的浮层
-    need('lib/shell2.dart', 'NoticeBanner.stripHeight',
+    need('lib/ui/scenes/home/home_shell.dart', 'NoticeBanner.stripHeight',
          '2.0 外壳没把公告横幅的高度算进顶部让位量 —— 横幅会压住地图浮层')
     # 高度必须是常量（组件里声明），外壳才能安全地引用
-    need('lib/notice_banner.dart', 'static const double stripHeight',
+    need('lib/ui/widgets/notice_banner.dart', 'static const double stripHeight',
          '横幅高度不是常量 —— 让位量会随内容抖动')
     # 开关要落盘 + 进备份（换机后不该被静默打开）
-    need('lib/state.dart', "setBool('noticeBanner'", '公告开关没有落盘')
-    need('lib/state.dart', "getBool('noticeBanner')", '公告开关没有读回')
-    need('lib/backup.dart', "'noticeBanner'",
+    need('lib/data/repositories/notice_repository_impl.dart', "setBool('noticeBanner'",
+         '公告开关没有落盘')
+    need('lib/data/repositories/notice_repository_impl.dart', "getBool('noticeBanner')",
+         '公告开关没有读回')
+    need('lib/model/backup.dart', "'noticeBanner'",
          '公告开关没进备份分组 —— 换机后会被静默打开（表现为「又开始联网拉公告」）')
 
     # ── 语言码要与官网文件名对得上（对不上就是「只显示兜底英文」） ──
-    if 'notice/${' not in read('lib/notice.dart'):
-        errors.append('lib/notice.dart 的取址规则变了 —— 本检查按 '
+    if 'notice/${' not in read('lib/data/sources/notice_store.dart'):
+        errors.append('lib/data/sources/notice_store.dart 的取址规则变了 —— 本检查按 '
                       '`notice/<语言>.md` 校验官网文件，请同步更新')
 
     if errors:

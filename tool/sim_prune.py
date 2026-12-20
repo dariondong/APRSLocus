@@ -21,6 +21,8 @@
 import io
 import os
 import sys
+
+from needle_helpers import lib_text
 from datetime import datetime, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -61,8 +63,8 @@ def prunable(stations, retention_days, now, my_full_call):
 def _dart_marker_check():
     """校验 Dart 与本文判据一致；返回错误列表（空 = 通过）。"""
     errs = []
-    state = io.open(os.path.join(ROOT, 'lib', 'state.dart'), encoding='utf-8').read()
-    backup = io.open(os.path.join(ROOT, 'lib', 'backup.dart'), encoding='utf-8').read()
+    state = lib_text()
+    backup = io.open(os.path.join(ROOT, 'lib', 'model', 'backup.dart'), encoding='utf-8').read()
 
     need_state = [
         ('收藏/手动排除', '.where((s) => !s.favorite && !s.manual)'),
@@ -71,16 +73,16 @@ def _dart_marker_check():
         ('天数为 0 短路', 'if (d <= 0) return 0;'),
         ('天数上限 3650', 'n.clamp(0, 3650)'),
         ('预览按当前保留天数', 'Duration(days: stationRetentionDays)'),
-        ('启动自动清理', '_autoPruneStations();'),
+        ('启动自动清理', 'autoPruneStations();'),
         ('自动清理尊重配置', 'if (stationRetentionDays <= 0) return;'),
     ]
     for label, frag in need_state:
         if frag not in state:
-            errs.append('lib/state.dart 缺少判据片段（%s）：%s' % (label, frag))
+            errs.append('lib/ 下缺少判据片段（%s）：%s' % (label, frag))
     if "'stationRetentionDays'" not in backup:
-        errs.append('lib/backup.dart 未把 stationRetentionDays 纳入备份白名单')
+        errs.append('lib/model/backup.dart 未把 stationRetentionDays 纳入备份白名单')
     if 'stationRetentionDays' not in state:
-        errs.append('lib/state.dart 未见 stationRetentionDays 字段/读写')
+        errs.append('lib/ 下未见 stationRetentionDays 字段/读写')
     return errs
 
 

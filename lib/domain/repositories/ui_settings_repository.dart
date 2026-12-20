@@ -1,0 +1,48 @@
+import 'package:flutter/foundation.dart';
+
+abstract class UiSettingsRepository implements Listenable {
+  bool get lowBatteryAsk;
+  void setLowBatteryAsk(bool v);
+  bool get sensorAssist;
+  void setSensorAssist(bool v);
+  int get autoStartMode;
+  void setAutoStartMode(int v);
+  String get themeColor;
+  void setThemeColor(String hex);
+  String get uiMaterial;
+  void setUiMaterial(String v);
+  double get uiScale;
+  void setUiScale(double v);
+  String get settingsLayout;
+  void setSettingsLayout(String v);
+  String get notifStyle;
+  void setNotifStyle(String v);
+  bool get notifLiveUpdates;
+  String get notifLiveText;
+  void setNotifLiveText(String v);
+  bool get autoPerfMode;
+  void setAutoPerfMode(bool v);
+  bool get devMode;
+  void setDevMode(bool v);
+  bool get labLandscape;
+  void setLabLandscape(bool v);
+  String get coordDatum;
+  void setCoordDatum(String v);
+  String get coordFormat;
+  void setCoordFormat(String v);
+  bool get mapCenterCoord;
+  void setMapCenterCoord(bool v);
+  bool get onAirShowCard;
+  void setOnAirShowCard(bool v);
+  bool get mapLabelsAlways;
+  void setMapLabelsAlways(bool v);
+  int get mapRecentHours;
+  void setMapRecentHours(int v);
+  int get heatLevel;
+  void setHeatLevel(int v);
+  int get mapFollowMode;
+  void setMapFollowMode(int v);
+  bool isGuideSeen(String id);
+  void markGuideSeen(String id);
+  void reloadUi();
+}

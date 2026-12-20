@@ -1,12 +1,8 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// APRSdroid 配置导入的回归测试。
-//
-// 解析错会把别人的呼号/passcode 填进来，所以只测纯函数，不起 UI。
 
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/aprsdroid_import.dart';
+import 'package:aprslocus/model/aprsdroid_import.dart';
 
 void main() {
   group('APRSdroid 配置导入', () {

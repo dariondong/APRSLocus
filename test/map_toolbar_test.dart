@@ -1,17 +1,7 @@
-/// 右侧工具列分列算式的回归测试。
-///
-/// 用户报过两次同类问题：「地图控件排序被重排」和「浮层工具挡在一起了」。
-/// 两次都编译能过、analyze 全绿，只在真机上看得见，所以把算式抽成
-/// `lib/map_toolbar.dart` 的纯函数，在这里钉住它的几条不变量：
-///
-///   * 列数从尺寸算得出来，封顶三列；
-///   * 同一块屏幕、同一组 inset，列数永远同一个答案（不随上报横杠出现而变）；
-///   * 工具列最后一颗按钮永远在贴底控件上面，真的装不下时让它让位；
-///   * 让位之后地图那几层的裁剪下边距必须归零，否则画上去的线会露在屏幕底。
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/map_toolbar.dart';
+import 'package:aprslocus/ui/scenes/map/map_toolbar.dart';
 
 void main() {
   group('颗数、尺寸与分列', () {

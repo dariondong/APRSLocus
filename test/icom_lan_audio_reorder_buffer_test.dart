@@ -1,8 +1,7 @@
-// 音频重排缓冲回归（对应 mod 的 Ic705AudioReorderBufferTest）
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_audio_reorder_buffer.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_audio_reorder_buffer.dart';
 
 Int16List samples(List<int> values) => Int16List.fromList(values);
 
@@ -60,11 +59,9 @@ void main() {
       writeSamples: (data) => writes.add(Int16List.fromList(data)),
     );
 
-    // 先教会缓冲：偶包 3 个样本、奇包 2 个样本。
     buffer.accept(0, samples([10, 10, 10]));
     buffer.accept(1, samples([11, 11]));
 
-    // 缺 2；当挂起包攒到 4 个时，最靠前的 3 会被放出，前面补一个偶包静音。
     buffer.accept(3, samples([13, 13]));
     buffer.accept(4, samples([14, 14, 14]));
     buffer.accept(5, samples([15, 15]));
@@ -93,7 +90,6 @@ void main() {
     buffer.accept(5, samples([15, 15]));
     buffer.accept(6, samples([16, 16, 16]));
 
-    // 序号 2 是偶包：序号 0 的 1000 样本越界没被学习 → 回退到 171。
     expect(writes[2].length, 171 + 2);
   });
 }

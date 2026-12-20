@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aprslocus/net/ovital_io.dart';
+import 'package:aprslocus/data/network/ovital_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

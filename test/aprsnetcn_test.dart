@@ -1,16 +1,8 @@
-/// APRSNETCN 的 24 小时台站接口：解析那一层的回归测试。
-///
-/// 为什么钉在 CI：这一层全是「错了也不报错」的活。
-///   * 服务器给的时间是**不带偏移的北京时间**（`2026-10-17T23:44:01`），
-///     直接交给 `DateTime.tryParse` 会按本机时区解释 —— 编译过、analyze 全绿、
-///     界面上也能显示，只是出了国门「多久前听到」差 8 小时，在线离线判反。
-///   * 缺坐标的台站若带着 0,0 进列表，地图会在几内亚湾堆出一片假台站。
-///   * 符号表字段是嵌套的 `{"table","code"}`，当成字符串取就会全变 `/`。
-/// 这三条都只能靠测试钉住。
 library;
 
-import 'package:aprslocus/aprsnetcn.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/acn.dart';
 
 Map<String, Object?> row({
   Object? call = 'BG7LZQ-9',
@@ -60,7 +52,6 @@ void main() {
   });
 
   test('不带偏移的时间按北京时间解释（不是本机时区）', () {
-    // 2026-10-17T23:44:01 +08:00 == 2026-10-17T15:44:01Z
     final s = AcnStation.fromJson(row());
     expect(s!.lastSeen.toUtc(),
         DateTime.utc(2026, 10, 17, 15, 44, 1));

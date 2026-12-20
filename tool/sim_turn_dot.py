@@ -39,6 +39,8 @@ import random
 import re
 import sys
 
+from needle_helpers import lib_text
+
 # ───────── 与 lib/turn_dot.dart 的 TurnDotDetector 逐行对应 ─────────
 # --check 会拿这些值与 Dart 源码比对，两处必须同步改。
 DART_CONSTS = [
@@ -335,26 +337,26 @@ def cells(kind, clean, spec):
 
 def check_dart_consts():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    path = os.path.join(root, 'lib', 'turn_dot.dart')
+    path = os.path.join(root, 'lib', 'utils', 'turn_dot.dart')
     if not os.path.exists(path):
-        return ['lib/turn_dot.dart 不存在']
+        return ['lib/utils/turn_dot.dart 不存在']
     src = io.open(path, encoding='utf-8').read()
     bad = []
     for name, val, ty in DART_CONSTS:
         m = re.search(r'static const ' + ty + r'\s+' + name + r'\s*=\s*([0-9.]+)', src)
         if not m:
-            bad.append('%s 在 lib/turn_dot.dart 里找不到' % name)
+            bad.append('%s 在 lib/utils/turn_dot.dart 里找不到' % name)
             continue
         if abs(float(m.group(1)) - float(val)) > 1e-9:
             bad.append('%s: Dart=%s 仿真=%s' % (name, m.group(1), val))
-    st = io.open(os.path.join(root, 'lib', 'state.dart'), encoding='utf-8').read()
+    st = lib_text()
     for needle, why in (
         ('TurnDotDetector', '状态层没有用 TurnDotDetector —— 算法没接线'),
         ('_turnDot.onCourse', '没有把 1Hz 航向喂进检测器 —— 这道门等于没上'),
         ('_turnDot.markSent', '发送后没有复位检测器 —— 基准航向会一直是旧的'),
     ):
         if needle not in st:
-            bad.append('lib/state.dart 里找不到 `%s`：%s' % (needle, why))
+            bad.append('lib/ 下找不到 `%s`：%s' % (needle, why))
     return bad
 
 

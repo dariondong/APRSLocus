@@ -29,7 +29,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JSON_PATH = os.path.join(ROOT, 'docs', 'assets', 'agent_allow.json')
-APP = os.path.join(ROOT, 'lib', 'agent_allow.dart')
+APP = os.path.join(ROOT, 'lib', 'data', 'sources', 'agent_allow_store.dart')
 
 RE_CALL = re.compile(r'^[A-Z0-9*-]{1,16}$')
 RE_HAS_ALNUM = re.compile(r'[A-Z0-9]')
@@ -86,17 +86,21 @@ def main() -> int:
 
     # 应用必须从这份文件取，且必须显式写出"默认拒绝"这条安全底线
     if not os.path.exists(APP):
-        errors.append('缺 lib/agent_allow.dart')
+        errors.append('缺 lib/data/sources/agent_allow_store.dart')
     else:
         app = io.open(APP, encoding='utf-8').read()
         if 'assets/agent_allow.json' not in app:
-            errors.append('lib/agent_allow.dart 里找不到 `assets/agent_allow.json` —— '
+            errors.append('lib/data/sources/agent_allow_store.dart 里找不到 `assets/agent_allow.json` —— '
                           '应用取的地址与这份文件不一致')
-        if '默认拒绝' not in app:
-            errors.append('lib/agent_allow.dart 里没有"默认拒绝"的说明 —— '
+        fetch_at = app.find('static Future<AgentAllow?> fetch(')
+        fetch_seg = app[fetch_at:] if fetch_at >= 0 else ''
+        if fetch_at < 0 or 'catch (_) {\n      return null;' not in fetch_seg:
+            errors.append('lib/data/sources/agent_allow_store.dart 的 fetch 失败时没有返回 null（默认拒绝）—— '
                           '这条是安全底线（拉不到名单时绝不能自动放行）')
+        if 'bool allows(String call)' not in app or '    return false;\n  }\n\n  static Future<AgentAllow?> cached()' not in app:
+            errors.append('lib/data/sources/agent_allow_store.dart 的 allows 未命中时没有返回 false（默认拒绝）')
         if 'mc081208@163.com' not in app:
-            errors.append('lib/agent_allow.dart 里没有申请邮箱 mc081208@163.com —— '
+            errors.append('lib/data/sources/agent_allow_store.dart 里没有申请邮箱 mc081208@163.com —— '
                           '授权页拿不到投递地址')
 
     if errors:

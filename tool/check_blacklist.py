@@ -15,7 +15,7 @@
 最要命的是：这三种情况在应用里**都不报错**，只是"名单没生效"。所以钉在这里，
 并且把"应用到底从哪里取这份文件"也一并核对（路径改了而这里没改 = 取不到）。
 另外把**自伤**也挡在门外：条目必须至少有一项、标识必须是应用生成的那种 32 位十六进制
-（`lib/blacklist.dart` 的 `deviceId()`）—— 格式不对的标识写了也不会命中。
+（`lib/data/sources/blacklist_store.dart` 的 `deviceId()`）—— 格式不对的标识写了也不会命中。
 
 用法：python3 tool/check_blacklist.py
 退出码 0 = 一致；1 = 有问题（列出具体哪一条）。
@@ -28,7 +28,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JSON_PATH = os.path.join(ROOT, 'docs', 'assets', 'blacklist.json')
-APP = os.path.join(ROOT, 'lib', 'blacklist.dart')
+APP = os.path.join(ROOT, 'lib', 'data', 'sources', 'blacklist_store.dart')
 
 RE_CALL = re.compile(r'^[A-Z0-9*-]{1,16}$')
 RE_HAS_ALNUM = re.compile(r'[A-Z0-9]')
@@ -101,15 +101,16 @@ def main() -> int:
 
     # 应用必须从这份文件取（路径写错 = 名单取不到，而应用只会"静默放行"）
     if not os.path.exists(APP):
-        errors.append('缺 lib/blacklist.dart')
+        errors.append('缺 lib/data/sources/blacklist_store.dart')
     else:
         app = io.open(APP, encoding='utf-8').read()
         if 'assets/blacklist.json' not in app:
-            errors.append('lib/blacklist.dart 里找不到 `assets/blacklist.json` —— '
+            errors.append('lib/data/sources/blacklist_store.dart 里找不到 `assets/blacklist.json` —— '
                           '应用取的地址与这份文件不一致')
-        # "失败放行"是设计要求（写错就会把所有人挡在门外），代码里必须有说明
-        if '失败放行' not in app:
-            errors.append('lib/blacklist.dart 里没有"失败放行"的说明 —— '
+        fetch_at = app.find('static Future<Blacklist?> fetch(')
+        fetch_seg = app[fetch_at:] if fetch_at >= 0 else ''
+        if fetch_at < 0 or 'catch (_) {\n      return null;' not in fetch_seg:
+            errors.append('lib/data/sources/blacklist_store.dart 的 fetch 失败时没有返回 null（失败放行）—— '
                           '这条是安全底线（拉不到名单时绝不能不让人用）')
 
     if errors:

@@ -1,10 +1,9 @@
-// IC-705 会话策略回归（对应 mod 的 Ic705WatchdogPolicyTest /
-// Ic705SessionPolicy 的客户端 ID 部分）
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_types.dart';
-import 'package:aprslocus/net/icom_lan_session_policy.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_types.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_session_policy.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_client_id.dart';
 
 void main() {
   group('通道 watchdog 超时', () {
@@ -45,7 +44,6 @@ void main() {
         ),
         IcomLanWatchdogDecision.startSoftRecovery,
       );
-      // PTT 可能按着时 CI-V 超时不能"悄悄恢复"。
       expect(
         icomLanWatchdogDecision(
           role: IcomLanChannelRole.civ,

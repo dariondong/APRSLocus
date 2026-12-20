@@ -1,20 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aprslocus/contributors.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/model/contributor.dart';
+import 'package:aprslocus/data/sources/contributors_store.dart';
 
-/// ─── 关于页「代码贡献」名单（从 GitHub 拉）的自证性测试 ───
-///
-/// 名单走 GitHub contributors 接口，失败回退内置快照。这条链路上「错了也不
-/// 报错」的地方有三类，都用纯函数钉住：
-///
-///  1. **过滤**：机器人 / `web-flow` / 仓库所有者不该出现在名单里（漏了就是
-///     「贡献者名单里混进一个 bot」）；
-///  2. **坏 JSON**：接口返回登录页 / 限流提示时，必须判定为「拉不到」→ 用快照，
-///     而不是把一段 HTML 当成名单把关于页搞空白；
-///  3. **节流**：6 小时内不重复拉（匿名接口 60 次/小时，关于页会被反复打开）。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));

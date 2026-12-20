@@ -1,6 +1,5 @@
-// 音频序号策略回归（对应 mod 的 Ic705AudioSequencePolicyTest）
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_audio_sequence_policy.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_audio_sequence_policy.dart';
 
 void main() {
   test('序号运算在 16 位处回绕', () {

@@ -1,18 +1,9 @@
-// 会话列表头部「管理」按钮的对齐回归测试。
-//
-// 背景（这已是第二次出现）：头部标题用 `Flexible` 且其后跟 `Spacer` 时，
-// 两者 flex 都是 1 → 各分走一半空白；而 Flexible 没占满的那份会被
-// Row 留到最右侧，于是尾部的计数/管理按钮**被顶离右边缘**。
-// 英文标题（Conversations）够长会占满份额，碰巧掩盖这个问题；
-// 中文短标题「会话」实测偏移 37.5px。改用 Expanded 后间隙为 0。
-//
-// 本文件用真实布局测量（不靠肉眼）钉住这个不变量。
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const double _barWidth = 252; // 横屏下会话列表栏（280）减内边距后的可用宽度
+const double _barWidth = 252;
 
 Future<void> _pumpBar(WidgetTester tester, String title, {required bool expanded}) {
   return tester.pumpWidget(
@@ -77,16 +68,14 @@ void main() {
   });
 
   testWidgets('Flexible + Spacer 会把尾按钮顶离右边缘（记录此陷阱）', (tester) async {
-    // 中文短标题会暴露问题
     await _pumpBar(tester, '会话', expanded: false);
     expect(_rightGap(tester), greaterThan(1.0));
-    // 英文标题较长、占满份额，反而看不出问题 —— 这正是它容易被漏掉的原因
     await _pumpBar(tester, 'Conversations', expanded: false);
     expect(_rightGap(tester), moreOrLessEquals(0, epsilon: 0.01));
   });
 
   test('源码守卫：_listHead / _manageHead 不得同时使用 Flexible 与 Spacer', () {
-    final src = File('lib/messages_page.dart').readAsStringSync();
+    final src = File('lib/ui/scenes/messages/messages_page.dart').readAsStringSync();
     for (final name in ['_listHead', '_manageHead']) {
       final body = _methodBody(src, name);
       expect(body, contains('Expanded('), reason: '$name 应使用 Expanded');
@@ -98,7 +87,6 @@ void main() {
   });
 }
 
-/// 取 `Widget <name>(...)` 方法体（按花括号配对；先剥离字符串与注释）
 String _methodBody(String src, String name) {
   final i = src.indexOf('Widget $name(');
   if (i < 0) {
@@ -117,7 +105,6 @@ String _methodBody(String src, String name) {
   throw StateError('$name 方法体未闭合');
 }
 
-/// 去掉字符串字面量与行注释，避免其中的花括号/关键词干扰
 String _strip(String t) {
   final out = StringBuffer();
   var i = 0;

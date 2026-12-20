@@ -3586,6 +3586,8 @@
   "notifConnected": "已連線",
   "notifConnecting": "連線中",
   "notifDisconnected": "未連線",
+  "notifIcomLanConnected": "{name} 已連線",
+  "notifIcomLanDisconnected": "{name} 未連線",
   "notifOnline": "{n} 在線",
   "@notifOnline": {
     "placeholders": {

@@ -31,6 +31,8 @@
 import io
 import os
 import sys
+
+from needle_helpers import lib_text
 from datetime import datetime, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -67,12 +69,12 @@ def read(path):
 def _marker_check():
     """校验 Dart 仍满足本改版的判据；返回错误列表（空 = 通过）。"""
     errs = []
-    pages = read('lib/settings_pages.dart')
-    state = read('lib/state.dart')
-    widgets = read('lib/settings_widgets.dart')
-    theme = read('lib/theme_store.dart')
-    ach = read('lib/achievements.dart')
-    tr = read('lib/translate.dart')
+    pages = read('lib/ui/scenes/settings/settings_pages.dart')
+    state = lib_text()
+    widgets = read('lib/ui/widgets/settings_widgets.dart')
+    theme = read('lib/domain/theme/theme_controller.dart')
+    ach = read('lib/data/sources/achievements_store.dart')
+    tr = read('lib/data/sources/translate_service.dart')
 
     def need(src, label, frag, where):
         if frag not in src:
@@ -80,58 +82,60 @@ def _marker_check():
 
     # ── 1. 保留天数移入数据维护页（不再在连接设置页）──
     need(pages, '数据维护页有保留天数选择器',
-         'S.of(context).stationRetention', 'lib/settings_pages.dart')
+         'S.of(context).stationRetention', 'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '数据维护页按天数设置保留',
-         'setStationRetentionDays', 'lib/settings_pages.dart')
+         'setStationRetentionDays', 'lib/ui/scenes/settings/settings_pages.dart')
     # 连接设置页的 retention 输入框已删（旧代码用 _retention 控制器）
     if '_retention' in pages:
-        errs.append('lib/settings_pages.dart 仍残留 _retention（应已从连接设置页移除）')
+        errs.append('lib/ui/scenes/settings/settings_pages.dart 仍残留 _retention（应已从连接设置页移除）')
 
     # ── 2. 手动清理用独立天数（_pruneDays），不套用保留天数 ──
-    need(pages, '手动清理独立天数变量', 'int _pruneDays', 'lib/settings_pages.dart')
+    need(pages, '手动清理独立天数变量', 'int _pruneDays', 'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '手动清理天数选择器', 'S.of(context).pruneWithin',
-         'lib/settings_pages.dart')
+         'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '手动清理按所选天数预览', 'prunableStationCountFor(_pruneDays)',
-         'lib/settings_pages.dart')
+         'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '确认框使用所选天数', 'final days = _pruneDays;',
-         'lib/settings_pages.dart')
+         'lib/ui/scenes/settings/settings_pages.dart')
     # 关键：手动清理不得再读自动保留天数
     if 'final days = st.stationRetentionDays;' in pages:
-        errs.append('lib/settings_pages.dart 手动清理仍复用 stationRetentionDays')
+        errs.append('lib/ui/scenes/settings/settings_pages.dart 手动清理仍复用 stationRetentionDays')
     need(state, '按指定天数预览的可数接口', 'int prunableStationCountFor(int days)',
-         'lib/state.dart')
+         'lib/ 下（迁移期位置无关）')
 
     # ── 3. 恢复出厂（清全部数据与设置 + 重跑 OOBE）──
-    need(state, '恢复出厂方法', 'Future<void> factoryReset()', 'lib/state.dart')
-    need(state, '清空磁盘偏好', 'await p.clear();', 'lib/state.dart')
-    need(state, '清呼号', "myCall = 'BV2AAA';", 'lib/state.dart')
+    need(state, '恢复出厂方法', 'Future<void> factoryReset()', 'lib/ 下（迁移期位置无关）')
+    need(state, '清空磁盘偏好', 'await p.clear();', 'lib/ 下（迁移期位置无关）')
+    need(state, '清呼号', "myCall = 'BV2AAA';", 'lib/ 下（迁移期位置无关）')
     need(state, '复位服务器地址为空',
-         "aprs.server = '';", 'lib/state.dart')
-    need(state, '复位主题包', 'ThemeController.instance.saveTo(p);', 'lib/state.dart')
+         "aprs.server = '';", 'lib/ 下（迁移期位置无关）')
+    need(state, '复位主题包', 'ThemeController.instance.saveTo(p);', 'lib/ 下（迁移期位置无关）')
     need(state, '复位成就内存态',
-         'AchievementCenter.instance.resetToDefaults();', 'lib/state.dart')
+         'AchievementCenter.instance.resetToDefaults();', 'lib/ 下（迁移期位置无关）')
     need(state, '复位翻译内存态',
-         'TranslateService.instance.resetToDefaults();', 'lib/state.dart')
-    need(state, '复位已读荣誉', 'await resetHonorSeen();', 'lib/state.dart')
-    need(state, '进入首次引导', 'oobeDone = false;', 'lib/state.dart')
-    need(state, '重建导航栈', 'reloadTick++;', 'lib/state.dart')
-    need(state, '先清磁盘再写回默认主题', 'await p.clear();\n      await ThemeController.instance.saveTo(p);',
-         'lib/state.dart')
+         'TranslateService.instance.resetToDefaults();', 'lib/ 下（迁移期位置无关）')
+    need(state, '复位已读荣誉', 'await resetHonorSeen();', 'lib/ 下（迁移期位置无关）')
+    need(state, '进入首次引导', 'oobeDone = false;', 'lib/ 下（迁移期位置无关）')
+    need(state, '重建导航栈', 'reloadTick++;', 'lib/ 下（迁移期位置无关）')
+    need(state, '先清磁盘再写回默认主题',
+         'await p.clear();\n    await credentialStore.clearAll();\n    await ThemeController.instance.saveTo(p);',
+         'lib/ 下（迁移期位置无关）')
 
     # 各单例提供 resetToDefaults()
-    need(theme, '主题单例复位方法', 'void resetToDefaults()', 'lib/theme_store.dart')
-    need(ach, '成就单例复位方法', 'void resetToDefaults()', 'lib/achievements.dart')
-    need(tr, '翻译单例复位方法', 'void resetToDefaults()', 'lib/translate.dart')
+    need(theme, '主题单例复位方法', 'Future<void> resetToDefaults() async {',
+         'lib/domain/theme/theme_controller.dart')
+    need(ach, '成就单例复位方法', 'void resetToDefaults()', 'lib/data/sources/achievements_store.dart')
+    need(tr, '翻译单例复位方法', 'void resetToDefaults()', 'lib/data/sources/translate_service.dart')
 
     # UI：数据维护页有恢复出厂卡片 + 二次确认
-    need(pages, '恢复出厂卡片', 'S.of(context).factoryReset', 'lib/settings_pages.dart')
+    need(pages, '恢复出厂卡片', 'S.of(context).factoryReset', 'lib/ui/scenes/settings/settings_pages.dart')
     need(pages, '恢复出厂二次确认', 'void _confirmFactoryReset()',
-         'lib/settings_pages.dart')
-    need(pages, '调用 factoryReset', 'await st.factoryReset();',
-         'lib/settings_pages.dart')
+         'lib/ui/scenes/settings/settings_pages.dart')
+    need(pages, '调用 factoryReset', 'await _vm.factoryResetCommand.execute();',
+         'lib/ui/scenes/settings/settings_pages.dart')
 
     # 新控件存在（供下拉天数）
-    need(widgets, '下拉选择控件', 'class SettingsChoice<T>', 'lib/settings_widgets.dart')
+    need(widgets, '下拉选择控件', 'class SettingsChoice<T>', 'lib/ui/widgets/settings_widgets.dart')
 
     return errs
 

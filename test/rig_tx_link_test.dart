@@ -1,24 +1,18 @@
-// 音频链路与电台控制是**一体**的：音频要发报，先让电台按下 PTT、切到发报
-// 频率，播完再放开。
-//
-// 这里的两种错都编译得过、analyze 也全绿，只有接上真电台才看得出来：
-//   ① 顺序反了 —— 先播音频再按键，对方听到的是后半截；
-//   ② 放不开 —— PTT 一直按着，载波堵住整个频段。
-// 所以两半都钉在这里：AudioLink 的 hooks 顺序（用假传输层），
-// AppState 的「切频率 → 对齐 FM → 按键 → 放开」（用本机假 rigctld）。
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:aprslocus/audio.dart';
-import 'package:aprslocus/net/audio.dart';
-import 'package:aprslocus/state.dart';
+import 'package:aprslocus/data/devices/audio_link.dart';
+import 'package:aprslocus/model/device/audio_config.dart';
+import 'package:aprslocus/data/radio/audio/audio_link.dart';
+import 'package:aprslocus/app/app_container.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 假传输层：只留下「播过几次、什么时候播」。
+import 'helpers/test_app_container.dart';
+
 class _FakeTransport implements AudioTransport {
   final List<String> events;
   int playCount = 0;
@@ -75,7 +69,6 @@ class _FakeTransport implements AudioTransport {
   Future<void> dispose() async {}
 }
 
-/// 一台假 rigctld（回包格式与真 daemon 一致，见 rig_link_test）。
 class _FakeRig {
   late ServerSocket _server;
   final List<String> seen = <String>[];
@@ -148,7 +141,6 @@ void main() {
 
   const line = 'BG7LZQ-9>APALOC:>APRSlocus RIG TX TEST';
 
-  /// 等到这条帧的发射窗口结束（假传输层不发 playDone，靠超时兜底）。
   Future<void> settle(AudioLink link) async {
     for (var i = 0; i < 60 && link.transmitting; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -171,8 +163,6 @@ void main() {
       expect(await link.connect(), isTrue);
       expect(link.sendTnc2(line), isNull);
       await settle(link);
-      // 放开 PTT 在播放窗口之后（finally 里），不能只等 transmitting 变 false：
-      // 那一瞬只是音频播完了，CAT 还在路上。
       await unkeyed.future.timeout(const Duration(seconds: 5));
       expect(events, <String>['key', 'play', 'unkey']);
       expect(link.txFrames, 1);
@@ -210,17 +200,19 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 2)));
   });
 
-  group('AppState 的发报按键', () {
+  group('AppContainer 的发报按键', () {
     late _FakeRig rig;
-    late AppState st;
+    late TestAppContainer harness;
+    late AppContainer st;
 
     Future<void> up() async {
       SharedPreferences.setMockInitialValues({});
-      st = AppState();
+      harness = TestAppContainer();
+      st = harness.container;
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      st.setRigHost('127.0.0.1');
-      st.setRigPort(rig.port);
-      await st.setRigOn(true);
+      st.rigController.setRigHost('127.0.0.1');
+      st.rigController.setRigPort(rig.port);
+      await st.rigController.setRigOn(true);
     }
 
     setUp(() async {
@@ -229,21 +221,20 @@ void main() {
     });
 
     tearDown(() async {
-      st.rigLink.disconnect();
+      st.rigController.rigLink.disconnect();
+      harness.dispose();
       await rig.stop();
     });
 
     test('切频率 → 对齐 FM → 按键，发完放开', () async {
-      // 电台停在其他模式上：报文只能走 FM，发报前要自己对齐。
       rig.mode = 'USB';
       await up();
-      expect(st.rigConnected, isTrue);
-      st.setRigTxFreq(144640000);
-      expect(await st.debugRigKeyForTx(), isTrue);
+      expect(st.rigController.rigConnected, isTrue);
+      st.rigController.setRigTxFreq(144640000);
+      expect(await st.rigController.debugRigKeyForTx(), isTrue);
       expect(rig.freq, 144640000);
       expect(rig.mode, 'FM');
       expect(rig.ptt, isTrue, reason: '按键这一步必须真的发出 T 1');
-      // 命令顺序：先改频率，再改模式，最后才按键。
       final f = rig.seen.lastIndexOf('F 144640000');
       final m = rig.seen.lastIndexOf('M FM 0');
       final t = rig.seen.lastIndexOf('T 1');
@@ -251,7 +242,7 @@ void main() {
       expect(m, greaterThan(f));
       expect(t, greaterThan(m));
 
-      await st.debugRigUnkey();
+      await st.rigController.debugRigUnkey();
       expect(rig.ptt, isFalse, reason: '放不开 PTT 会一直压着载波');
     });
 
@@ -259,12 +250,12 @@ void main() {
       rig.mode = 'USB';
       await up();
       final rx = rig.freq;
-      st.setRigTxFreq(144640000);
-      st.setRigTxMode('PKTUSB');
-      expect(await st.debugRigKeyForTx(), isTrue);
+      st.rigController.setRigTxFreq(144640000);
+      st.rigController.setRigTxMode('PKTUSB');
+      expect(await st.rigController.debugRigKeyForTx(), isTrue);
       expect(rig.freq, 144640000);
       expect(rig.mode, 'PKTUSB');
-      await st.debugRigUnkey();
+      await st.rigController.debugRigUnkey();
       expect(rig.ptt, isFalse);
       expect(rig.freq, rx, reason: '发完要回到原接收频率');
       expect(rig.mode, 'USB', reason: '发完要回到原接收模式');
@@ -272,29 +263,29 @@ void main() {
 
     test('没填发报频率就只按键，不动电台当前的频率', () async {
       await up();
-      st.setRigTxFreq(0);
+      st.rigController.setRigTxFreq(0);
       final before = rig.freq;
-      expect(await st.debugRigKeyForTx(), isTrue);
+      expect(await st.rigController.debugRigKeyForTx(), isTrue);
       expect(rig.freq, before);
       expect(rig.ptt, isTrue);
-      await st.debugRigUnkey();
+      await st.rigController.debugRigUnkey();
       expect(rig.ptt, isFalse);
     });
 
     test('关掉「发报时按下 PTT」就完全不碰电台', () async {
       await up();
-      st.setRigKeyTx(false);
+      st.rigController.setRigKeyTx(false);
       final before = rig.seen.length;
-      expect(await st.debugRigKeyForTx(), isTrue, reason: '音频照旧发出去');
+      expect(await st.rigController.debugRigKeyForTx(), isTrue, reason: '音频照旧发出去');
       expect(rig.seen.length, before);
       expect(rig.ptt, isFalse);
     });
 
     test('电台控制没开时直接放行', () async {
       await up();
-      await st.setRigOn(false);
-      expect(st.rigConnected, isFalse);
-      expect(await st.debugRigKeyForTx(), isTrue);
+      await st.rigController.setRigOn(false);
+      expect(st.rigController.rigConnected, isFalse);
+      expect(await st.rigController.debugRigKeyForTx(), isTrue);
     });
   });
 }

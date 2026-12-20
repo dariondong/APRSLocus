@@ -2998,6 +2998,8 @@
   "notifConnected": "Connected",
   "notifConnecting": "Connecting",
   "notifDisconnected": "Disconnected",
+  "notifIcomLanConnected": "{name} connected",
+  "notifIcomLanDisconnected": "{name} disconnected",
   "notifOnline": "{n} online",
   "@notifOnline": {
     "placeholders": {

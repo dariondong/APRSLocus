@@ -1,17 +1,9 @@
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/net/icom_lan_settings.dart';
-import 'package:aprslocus/settings_widgets.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_settings.dart';
+import 'package:aprslocus/ui/widgets/settings_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// WLAN 电台文案本地化的回归测试。
-///
-/// 背景：`net/icom_lan_io.dart` 的 `phaseLabel` 与 `WlanRadioModel.description`
-/// 都是**写死的中文**，界面直接把它们贴出来 —— 只要界面语言不是中文，用户就会
-/// 看到中文夹在英/日/西文里。修法是界面层用下面这几个 helper 把「中文基准值」
-/// 映射回 l10n 键。
-///
-/// 这几条错了不会编译失败、analyze 也全绿，只会在切到非中文界面时才暴露。
 void main() {
   final zh = lookupAppLocalizations(const Locale('zh'));
   final en = lookupAppLocalizations(const Locale('en'));
@@ -58,8 +50,6 @@ void main() {
     });
 
     test('对已本地化的字符串是恒等映射（调用点会先取 connected/disconnected）', () {
-      // settings_pages / device_page 会在 link 为空时先取 s.connected / s.disconnected，
-      // 若这两个值恰好等于某个已知中文（中文界面下就是），也必须原样返回。
       expect(icomPhaseLabel(zh, zh.connected), zh.connected);
       expect(icomPhaseLabel(zh, zh.disconnected), zh.disconnected);
     });
@@ -79,7 +69,6 @@ void main() {
       expect(icomModelName(en, WlanRadioModel.custom), en.modelCustomName);
       expect(icomModelName(en, WlanRadioModel.custom),
           isNot(WlanRadioModel.custom.displayName));
-      // IC-705 官方型号名跨语言一致，直接沿用。
       expect(icomModelName(en, WlanRadioModel.ic705),
           WlanRadioModel.ic705.displayName);
     });

@@ -27,7 +27,7 @@ CLOSE = set(')]}')
 # ── 浮层（MaterialSurface）──
 # 文件 → [(锚点行(忽略缩进), 圆角, 小尺寸模糊或 None, 表面色替换或 None, 仅上圆角)]
 SURFACES = {
-    'lib/map_page.dart': [
+    'lib/ui/scenes/map/map_page.dart': [
         ('boxShadow: softShadow(blur: 14, alpha: 0.09),', 14, None, 'C.sheetFill', False),   # _infoChip
         ('boxShadow: softShadow(blur: 12, alpha: 0.07),', 12, None, 'C.sheetFill', False),   # _legend
         ('boxShadow: softShadow(blur: 12, y: 3, alpha: 0.08),', 12, 14.0, None, False),      # _toolBtn
@@ -42,7 +42,7 @@ SURFACES = {
         ('borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),', 20, None,
          'C.sheetFill', True),                                                              # 站台面板
     ],
-    'lib/tracker_page.dart': [
+    'lib/ui/scenes/tracker/tracker_page.dart': [
         ('boxShadow: softShadow(blur: 16, alpha: 0.12),', 16, None, None, False),            # 成员横条（本来就只有 0.6）
         ('boxShadow: softShadow(blur: 10, alpha: 0.08),', 14, None,
          ('C.white.withValues(alpha: 0.92),', 'C.sheetFill,'), False),                       # 页头
@@ -54,16 +54,16 @@ SURFACES = {
 # ── 顶栏（MaterialAppBar）──
 # 文件 → 帧颜色替换（保留原色相，只让它随材质变透）
 APPBARS = {
-    'lib/about_page.dart': None,
-    'lib/check_update_page.dart': ('Colors.white', 'surfaceTint(Colors.white)'),
-    'lib/export_adif_page.dart': ('Colors.white', 'surfaceTint(Colors.white)'),
-    'lib/honor_wall_page.dart': (
+    'lib/ui/scenes/settings/about_page.dart': None,
+    'lib/ui/scenes/settings/check_update_page.dart': ('Colors.white', 'surfaceTint(Colors.white)'),
+    'lib/ui/scenes/tracker/export_adif_page.dart': ('Colors.white', 'surfaceTint(Colors.white)'),
+    'lib/ui/scenes/home/honor_wall_page.dart': (
         'const Color(0xFFF4F6FB)', 'surfaceTint(const Color(0xFFF4F6FB))'),
-    'lib/log_page.dart': None,
-    'lib/offline_map_page.dart': None,
-    'lib/sponsor_page.dart': None,
-    'lib/terms_page.dart': None,
-    'lib/settings_widgets.dart': None,
+    'lib/ui/scenes/system/log_page.dart': None,
+    'lib/ui/scenes/tracker/offline_map_page.dart': None,
+    'lib/ui/scenes/settings/sponsor_page.dart': None,
+    'lib/ui/scenes/settings/terms_page.dart': None,
+    'lib/ui/widgets/settings_widgets.dart': None,
 }
 
 
@@ -219,16 +219,16 @@ def wrap_appbar(path, tint):
 
 
 def ensure_import(path):
-    """把 `import 'material.dart';` 插到 import 块末尾（幂等）。"""
+    """把 `import 'ui/widgets/app_surface.dart';` 插到 import 块末尾（幂等）。"""
     lines = io.open(path, encoding='utf-8').read().split('\n')
-    if any("import 'material.dart';" in l for l in lines):
+    if any("import 'ui/widgets/app_surface.dart';" in l for l in lines):
         return
     starts = [i for i, l in enumerate(lines) if l.startswith('import ')]
     if not starts:
         print('  ✗ 找不到 import 块')
         return
     last = starts[-1]
-    lines.insert(last + 1, "import 'material.dart';")
+    lines.insert(last + 1, "import 'ui/widgets/app_surface.dart';")
     io.open(path, 'w', encoding='utf-8').write('\n'.join(lines))
 
 

@@ -60,3 +60,9 @@ HANDOVER.md
 
 # 手册设置抽取的中间产物（每次跑 tool/extract_settings.py 都会重写）
 tool/_settings_extract.json
+
+# 本地规划文档（不纳入版本跟踪）
+/STATE-DECOUPLING-PLAN.md
+/ARCHITECTURE-MVVM-PLAN.md
+/PROPAGATION-LAYER-SCOPE.md
+/P3-LINK-ORCHESTRATOR-SPLIT-PLAN.md

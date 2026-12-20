@@ -2,25 +2,18 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/map_math.dart';
-import 'package:aprslocus/offline_map.dart';
+import 'package:aprslocus/utils/map_math.dart';
+import 'package:aprslocus/model/offline_region.dart';
+import 'package:aprslocus/data/sources/offline_map_store.dart';
 
-/// 离线地图的纯逻辑测试。
-///
-/// 重点在三处「错了就会静默出问题」的地方：
-///   1. **估算与实际下载的瓦片集合必须完全一致** —— 不一致的表现是
-///      「界面说 300 张，实际下了 320 张」或者更糟：「下完了却缺一条边」。
-///   2. **瓦片编号的边界**：±180° 经线、±85° 纬度、整圈区域。这些地方
-///      差一个 tile 就是多下一列或者漏一列，肉眼看不出来。
-///   3. **国内图源的 GCJ 纠偏**：瓦片编号必须用 GCJ 坐标算，
-///      用 WGS 算会整体偏移，下回来的图与地图错位。
+
 void main() {
   group('瓦片编号与范围', () {
     test('z=1 时的四个象限边界', () {
       expect(tileXFor(0, -180, 1), 0);
       expect(tileXFor(0, -0.0001, 1), 0);
       expect(tileXFor(0, 0, 1), 1);
-      expect(tileXFor(0, 180, 1), 2); // 经度 +180 与 -180 是同一列，由 tileRange 收口
+      expect(tileXFor(0, 180, 1), 2);
       expect(tileYFor(85.0, 0, 1), 0);
       expect(tileYFor(0, 0, 1), 1);
       expect(tileYFor(-85.0, 0, 1), 1);
@@ -44,9 +37,6 @@ void main() {
         GeoBounds(south: 60, west: 170, north: 70, east: 179.9),
         GeoBounds(south: -85, west: -180, north: 85, east: 180),
       ];
-      // 全球框必须换一套层级：z14~16 在全球范围下是 4.3 亿张瓦片，
-      // 枚举本身跑不完（不是引擎慢，是样本选错了 —— 真实下载会被
-      // kMaxOfflineTiles 挡在 20 万张，永远到不了这一层）。
       const normalZooms = [[10, 10], [8, 11], [14, 16]];
       const worldZooms = [[0, 0], [1, 3], [4, 6]];
       for (final b in boxes) {
@@ -154,7 +144,6 @@ void main() {
       expect(g, isNot(equals(b)));
       expect((g.south - b.south).abs() < 0.01, isTrue);
       expect((g.east - b.east).abs() < 0.01, isTrue);
-      // 国外不做纠偏（否则会把 WGS 图源整体推歪）
       const uk = GeoBounds(south: 51.4, west: -0.2, north: 51.6, east: 0.1);
       expect(uk.toGcj(), uk);
     });
@@ -190,11 +179,8 @@ void main() {
           gcj: gcj,
         );
         expect(b.isValid, isTrue);
-        // 视口 400×800 px，z15 时 1 px ≈ 1.19 m（纬度），跨度应很小
         expect(b.latSpan > 0 && b.latSpan < 0.05, isTrue);
         expect(b.lngSpan > 0 && b.lngSpan < 0.05, isTrue);
-        // 纬度方向像素比经度方向长一倍 → 跨度约为 2:1（按度数是 4:1，
-        // 因为经度的度-米换算要乘 cos(lat)；这里只验证「南北比东西长」）
         expect(b.latSpan > b.lngSpan, isTrue);
       }
     });
@@ -213,7 +199,7 @@ void main() {
           centerLat: 39.9042,
           centerLng: 116.4074,
           zoom: 15,
-          pan: const Offset(100, 0), // 内容向右拖 → 看的是更西边
+          pan: const Offset(100, 0),
           size: size);
       expect(base.isValid, isTrue);
       expect(b.centerLng < a.centerLng, isTrue);
@@ -274,7 +260,6 @@ void main() {
         id: 'b', name: 'b', mapType: MapType.osm.name,
         bounds: b, minZoom: 10, maxZoom: 12,
       );
-      // 百度是 BD-09 + 百度自有投影：编号空间既不是 WGS 也不是 GCJ
       final bd = OfflineRegion(
         id: 'c', name: 'c', mapType: MapType.baidu.name,
         bounds: b, minZoom: 10, maxZoom: 12,

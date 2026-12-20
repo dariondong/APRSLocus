@@ -1,8 +1,6 @@
-// 会话任务注册表回归（对应 mod 的 Ic705SessionTaskRegistryTest）
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_session_task_registry.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_session_task_registry.dart';
 
-/// 只记录取消行为的假任务（对齐 Kotlin 侧 RecordingFuture 的断言点）。
 class _RecordingTask implements IcomLanCancellable {
   int cancelCalls = 0;
   bool cancelled = false;

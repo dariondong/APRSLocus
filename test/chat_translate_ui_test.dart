@@ -1,17 +1,13 @@
 import 'dart:io';
 
-import 'package:aprslocus/chat_translate_ui.dart';
+import 'package:aprslocus/ui/scenes/messages/chat_translate_ui.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
-import 'package:aprslocus/models.dart';
-import 'package:aprslocus/translate.dart';
+import 'package:aprslocus/model/aprs_message.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/model/translate.dart';
 
-/// 译文块渲染 + 「两个气泡都要接上译文块」的回归测试
-///
-/// 起因：曾经只有**瀑布流**气泡渲染了译文块，会话/群聊气泡漏了 ——
-/// 结果是「长按翻译成功（状态里有译文）但界面上什么都不显示」。
-/// 这类 bug 不会让编译失败、也不会有异常，只能靠测试挡住。
 void main() {
   AprsMsg msg(String text, {bool sent = false}) => AprsMsg(
         sent ? 'BG7LZQ' : 'JA1XYZ',
@@ -21,11 +17,6 @@ void main() {
         sent: sent,
       );
 
-  /// 渲染一个需要 BuildContext 的译文块。
-  ///
-  /// 必须用 Builder 在**已挂载**的树里取 context：测试里常见的错误是先
-  /// `tester.element(...)` 再 pumpWidget —— 那时树还不存在，会报
-  /// `Bad state: No element`。
   Future<void> pumpBlock(
     WidgetTester tester,
     Widget Function(BuildContext) build,
@@ -53,7 +44,6 @@ void main() {
       ));
 
       expect(find.text('你好'), findsOneWidget);
-      // 标签要说明「这段是译文、翻成了什么语言」
       expect(find.textContaining('简体中文'), findsOneWidget);
     });
 
@@ -145,16 +135,8 @@ void main() {
   });
 
   group('防回归：两个气泡都必须渲染译文块', () {
-    /// 源码级断言。这不是「测试实现细节」，而是挡住一类
-    /// 「编译通过、运行无异常、界面静默少一块」的漏接 ——
-    /// 曾经就只接了瀑布流那一处。
-    ///
-    /// 注：瀑布流模式已按需求整体移除（消息页现在只有会话模式），
-    /// 所以断言从「两个气泡都要接」改为「**唯一的**气泡必须接」。
-    /// 这条护栏不能删 —— 它挡的是「长按翻译成功、界面却不显示」那类静默 bug，
-    /// 与有没有瀑布流无关。
     test('会话/群聊气泡调用 translationBlock', () {
-      final src = File('lib/messages_page.dart').readAsStringSync();
+      final src = File('lib/ui/scenes/messages/messages_page.dart').readAsStringSync();
       final iBubble = src.indexOf('Widget _bubble(');
       expect(iBubble, greaterThan(0), reason: '找不到 _bubble');
 
@@ -168,7 +150,6 @@ void main() {
     test('私聊按呼号（大写归一），群聊按 groupId', () {
       expect(convKeyOf(call: 'bg7lzq'), 'c:BG7LZQ');
       expect(convKeyOf(groupId: 'grp_1'), 'g:grp_1');
-      // 群聊优先：即使同时给了 call，也必须归到群
       expect(convKeyOf(groupId: 'grp_1', call: 'BG7LZQ'), 'g:grp_1');
       expect(convKeyOf(), 'c:');
     });
@@ -222,20 +203,16 @@ void main() {
       expect(TransLang.fromUiLocale('zh'), 'zh');
       expect(TransLang.fromUiLocale('zh_TW'), 'zh-TW');
       expect(TransLang.fromUiLocale('en'), 'en');
-      // 关键：中文界面下「我的语言」必须是 zh，否则中文消息翻成中文
-      // = 原文照抄，用户会以为翻译没生效
       expect(TransLang.fromUiLocale('zh'), 'zh');
     });
   });
   group('发送前翻译', () {
     test('canTranslateOutgoing：必须知道对方语言，且不能等于我的语言', () {
-      // 未知对方语言 → 不能译（否则可能译成同一种语言，等于没译）
       expect(
         TransDirection.canTranslateOutgoing(
             ConvTranslatePref(targetLang: 'zh', peerLang: '')),
         isFalse,
       );
-      // 对方语言 == 我的语言 → 也没有意义
       expect(
         TransDirection.canTranslateOutgoing(
             ConvTranslatePref(targetLang: 'zh', peerLang: 'zh')),
@@ -252,7 +229,6 @@ void main() {
       expect(TransDirection.exceedsLimit('a' * 200, 0), isFalse);
       expect(TransDirection.exceedsLimit('a' * 67, 67), isFalse);
       expect(TransDirection.exceedsLimit('a' * 68, 67), isTrue);
-      // 关键：射频模式的上限是对「空中内容」的，译文超长必须拦住
       expect(TransDirection.exceedsLimit('a' * 80, 67), isTrue);
     });
 
@@ -292,7 +268,6 @@ void main() {
 
     test('未译发时 translated 为 false（不显示标记）', () {
       expect(mk('你好').translated, isFalse);
-      // 译文与原文相同的「假译发」也不显示
       expect(mk('hello', sentAs: 'hello').translated, isFalse);
     });
 
@@ -338,8 +313,6 @@ void main() {
   });
   group('免密钥接口', () {
     test('默认是「自动」模式，无需任何凭据即 ready', () {
-      // 默认不再是单一接口，而是「自动链」——实测任何单一免密钥接口
-      // 都不可靠（Google 公开端点会 429、MyMemory 对部分语对返回原文）
       final c = TranslateConfig();
       expect(c.provider, TransProvider.auto);
       expect(c.ready, isTrue);
@@ -363,8 +336,6 @@ void main() {
   });
 
   group('Google 公开端点响应解析（免费接口的核心）', () {
-    // 该端点返回嵌套数组，长文本会被拆成多段 —— 只取第一段会得到半截译文。
-    // 这里用与 service 中 _googlePublic 相同的拼接规则做等价校验。
     test('多段必须全部拼接（否则译文被截断）', () {
       String join(List<dynamic> resp) {
         final segs = resp[0] as List;
@@ -388,7 +359,6 @@ void main() {
         ]),
         'Hello world',
       );
-      // 单段
       expect(join([
         [
           ['Hi', '嗨', null, null, 10],
@@ -396,7 +366,6 @@ void main() {
         null,
         'zh-CN',
       ]), 'Hi');
-      // 空段被跳过
       expect(join([
         [
           ['Hi', '嗨', null, null, 10],
@@ -424,7 +393,6 @@ void main() {
       final m = msg('今晚八点集合');
       final st = ConvTransState();
       final pref = ConvTranslatePref(targetLang: 'zh');
-      // 同语言内容：接口把原文原样返回
       st.setTranslated(msgKey(m), '今晚八点集合', 'zh', sameAsSource: true);
 
       await pumpBlock(tester, (ctx) => translationBlock(
@@ -433,9 +401,7 @@ void main() {
         st: st,
         pref: pref,
       ));
-      // 不应重复显示原文
       expect(find.text('今晚八点集合'), findsNothing);
-      // 应给出说明
       expect(find.textContaining('相同'), findsOneWidget);
     });
 

@@ -1,15 +1,13 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// See LICENSING.md: this file is additionally available under GPL-2.0-or-later.
 
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_backend_controller.dart';
-import 'package:aprslocus/net/icom_lan_radio_session.dart';
-import 'package:aprslocus/net/icom_lan_reconnect_scheduler.dart';
-import 'package:aprslocus/net/icom_lan_rx_session.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_engine.dart';
-import 'package:aprslocus/net/icom_lan_settings.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_backend_controller.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_radio_session.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_reconnect_scheduler.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_rx_session.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_engine.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_settings.dart';
 
 class FakeService implements IcomLanBackendService {
   int linkOnCalls = 0;
@@ -177,7 +175,6 @@ void main() {
     expect(controller.isLinkUp, isTrue);
     expect(service.linkOnCalls, 1);
 
-    // 再次触发 RECEIVING 不会重复发 linkOn
     session.emitPhase(IcomLanPhase.receiving);
     expect(service.linkOnCalls, 1);
 
@@ -193,7 +190,6 @@ void main() {
     session1.emitPhase(IcomLanPhase.receiving);
     expect(controller.isLinkUp, isTrue);
 
-    // 会话进入重连等待，随后失败
     session1.emitPhase(IcomLanPhase.reconnectWait);
     expect(controller.isLinkUp, isFalse);
 
@@ -202,7 +198,6 @@ void main() {
     expect(scheduler.tasks.length, 1);
     expect(service.aborts, isEmpty);
 
-    // 运行调度器下一次重试，应产生第 2 代会话
     scheduler.runNext();
     expect(sessions.length, 2);
     final session2 = sessions[1];
@@ -214,7 +209,6 @@ void main() {
     controller.start();
     final session = sessions.first;
 
-    // 直接认证失败/硬失败
     session.emitPhase(IcomLanPhase.failed);
     expect(session.closeCalls, 1);
     expect(scheduler.tasks, isEmpty);
@@ -226,16 +220,13 @@ void main() {
     final session = sessions.first;
     final pcm = Uint8List(240);
 
-    // 未进入 RECEIVING 时拒绝发射
     expect(controller.transmitAudio(pcm), isFalse);
     expect(session.transmitted, isEmpty);
 
-    // 进入 RECEIVING 后允许发射
     session.emitPhase(IcomLanPhase.receiving);
     expect(controller.transmitAudio(pcm), isTrue);
     expect(session.transmitted.length, 1);
 
-    // 发射中禁止重入
     session.isTransmitting = true;
     expect(controller.transmitAudio(pcm), isFalse);
   });

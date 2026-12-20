@@ -1,14 +1,7 @@
-// 灵动岛（Live Activity）的 Dart 侧回归。
-//
-// 这段逻辑只有真机 iPhone 上才看得见，而它最容易错的两点都不报编译错误：
-//   ① 去重写坏 —— 定位回调每秒都调一次，逐字重发会让系统当成刷屏限流；
-//   ② 非 iOS 平台没拦住 —— Android 上会白跑一次通道，抛 MissingPlugin 之
-//      后又被 catch 掉，看起来「没事」，其实是每次都失败。
-// 所以用 mock 通道钉住「调了几次、参数是什么」。
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/live_activity.dart';
+import 'package:aprslocus/data/platform/live_activity.dart';
 
 const _channel = MethodChannel('com.aprslocus/live_activity');
 
@@ -44,7 +37,6 @@ void main() {
     final args = calls.last.arguments as Map;
     expect(args['call'], 'BG7LZQ-7');
     expect(args['short'], '20s');
-    // 倒计时按整秒对齐：同一秒里的不同毫秒不该算「变了」。
     expect(args['endsAtMs'], 1700000000000);
 
     await LiveActivity.update(

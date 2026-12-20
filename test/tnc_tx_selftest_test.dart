@@ -1,23 +1,16 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:aprslocus/net/tnc.dart';
-import 'package:aprslocus/tnc.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
+import 'package:aprslocus/data/devices/tnc_link.dart';
+import 'package:aprslocus/model/device/tnc_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 假传输层：可控制「写入成功」或「写入被原生拒收」。
-///
-/// 存在的理由：**发射自检不许误报**。v1.6.105 引入的自检直接看
-/// `txFrames++`（发送后无条件自增），于是明明一个字节都没送出去、
-/// 它也报「已写入」—— 而真实事故正是「Dart 传 `List<int>`，Kotlin 取不到
-/// `ByteArray`」，字节全被丢掉。这个 fake 让「字节没出去」可被测试。
 class _FakeTransport implements TncTransport {
   _FakeTransport({this.failOnSend = false});
 
-  /// true = 模拟原生侧拒收（异步回调 onTxFailed）
   final bool failOnSend;
 
-  /// 实际被写出的字节（用于断言「真的发出去了什么」）
   final List<Uint8List> written = [];
 
   @override
@@ -61,13 +54,10 @@ class _FakeTransport implements TncTransport {
   @override
   void send(Uint8List bytes) {
     if (failOnSend) {
-      // 模拟原生侧异步拒绝（MethodChannel 的失败不是同步抛出的）
       scheduleMicrotask(() => onTxFailed?.call('NO_DATA: 期望 ByteArray'));
       return;
     }
     written.add(bytes);
-    // 真实链路会在 writer 线程写完后异步回报，这里同样异步，避免测试
-    // 依赖「回调先于 await」这种偶然顺序
     scheduleMicrotask(() => onTxAck?.call(bytes.length));
   }
 }
@@ -82,7 +72,6 @@ void main() {
       expect(err, isNull);
       expect(link.txErrors, 0);
       expect(t.written, hasLength(1), reason: '必须真的写出一帧');
-      // 写出的必须是完整 KISS 帧：首尾 FEND
       expect(t.written.first.first, 0xC0, reason: 'KISS 帧首字节必须是 FEND');
       expect(t.written.first.last, 0xC0);
       expect(link.txFrames, 1);

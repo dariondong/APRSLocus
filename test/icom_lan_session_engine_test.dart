@@ -1,11 +1,6 @@
-// IC-705 / Icom LAN 会话状态机回归测试
-//
-// 覆盖的是「握手推进」与「失败恢复」两类判据：正常路径必须一步步推进；
-// 重复/乱序事件必须幂等；可恢复失败必须关套接字 + 通知音频中断 + 按次数退避；
-// 电台明确拒绝必须与「暂时没准备好」区分开。
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_engine.dart';
-import 'package:aprslocus/net/icom_lan_connection_info_retry_policy.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_engine.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_connection_info_retry_policy.dart';
 
 const endpoints = IcomLanStreamEndpoints(civPort: 50002, audioPort: 50003);
 
@@ -24,7 +19,6 @@ IcomLanSessionState step(
   return transition.state;
 }
 
-/// 已完成探测与登录发送、等待登录应答的状态。
 IcomLanSessionState authenticatedState() {
   var state = IcomLanSessionEngine.reduce(
           const IcomLanSessionState(), const IcomLanStart())
@@ -36,14 +30,12 @@ IcomLanSessionState authenticatedState() {
   return state;
 }
 
-/// 已完成登录应答、等待连接信息的后续事实的状态。
 IcomLanSessionState negotiatingState() {
   final state = IcomLanSessionEngine.reduce(
       authenticatedState(), const IcomLanLoginAccepted(0x12345678));
   return state.state;
 }
 
-/// 已进入 RECEIVING 的状态。
 IcomLanSessionState receivingState() {
   var state = negotiatingState();
   state = IcomLanSessionEngine.reduce(
@@ -182,13 +174,11 @@ void main() {
       expect(scheduled.attempt, 1);
       expect(scheduled.cooldown, IcomLanRetryCooldown.normal);
 
-      // 重连等待期间再来一次失败：状态不变（不叠加退避）。
       final again = IcomLanSessionEngine.reduce(transition.state,
           const IcomLanRecoverableFailure('duplicate'));
       expect(again.state.retryAttempt, 1);
       expect(again.actions, isEmpty);
 
-      // 计时器到点：清空上一轮的事实，重新开套接字。
       final retry = IcomLanSessionEngine.reduce(
           again.state, const IcomLanRetryTimerFired());
       expect(retry.state.phase, IcomLanPhase.openingSockets);
@@ -224,10 +214,8 @@ void main() {
       final ignored = IcomLanSessionEngine.reduce(negotiating,
           const IcomLanStatusNotReady(errorCode: 0, disconnectFlag: 0));
       expect(ignored.actions, isEmpty);
-      // 尚未发出连接信息 → 这条状态与本次协商无关，忽略。
       expect(ignored.state.phase, IcomLanPhase.negotiating);
 
-      // 连上信息之后再报「未就绪」→ 同会话重试。
       var state = IcomLanSessionEngine.reduce(
               negotiating, const IcomLanConnectionRequestAuthorized())
           .state;
@@ -243,7 +231,6 @@ void main() {
           [IcomLanScheduleConnectionInfoRetry]);
       expect(retry.state.failureReason, 'radio session not ready');
 
-      // 电台明确拒绝（errorCode/disconnectFlag 非 0）→ 整段重连且冷却更长。
       final rejected = IcomLanSessionEngine.reduce(state,
           const IcomLanStatusNotReady(errorCode: 1, disconnectFlag: 0));
       expect(rejected.state.phase, IcomLanPhase.reconnectWait);

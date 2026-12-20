@@ -30,7 +30,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JSON_PATH = os.path.join(ROOT, 'docs', 'assets', 'strong_notice.json')
-APP = os.path.join(ROOT, 'lib', 'strong_notice.dart')
+APP = os.path.join(ROOT, 'lib', 'model', 'strong_notice.dart')
 
 RE_DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 LEVELS = ('info', 'warn', 'critical')
@@ -133,14 +133,14 @@ def main() -> int:
 
     # 应用必须从这份文件取（路径写错 = 取不到，而应用只会「安静进主界面」）
     if not os.path.exists(APP):
-        errors.append('缺 lib/strong_notice.dart')
+        errors.append('缺 lib/model/strong_notice.dart')
     else:
         src = io.open(APP, encoding='utf-8').read()
         if 'assets/strong_notice.json' not in src:
-            errors.append('lib/strong_notice.dart 里找不到 `assets/strong_notice.json` —— '
+            errors.append('lib/model/strong_notice.dart 里找不到 `assets/strong_notice.json` —— '
                           '应用取的地址与这份文件不一致')
         if 'dart:convert' not in src:
-            errors.append('lib/strong_notice.dart 没有解析 JSON（dart:convert）')
+            errors.append('lib/model/strong_notice.dart 没有解析 JSON（dart:convert）')
 
     if warnings:
         for w in warnings:

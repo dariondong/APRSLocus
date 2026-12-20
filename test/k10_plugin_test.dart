@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
-import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/net/tnc_base.dart';
-import 'package:aprslocus/net/tnc_io.dart';
-import 'package:aprslocus/net/tnc_stub.dart' show TncStub;
-import 'package:aprslocus/nmea_gps.dart';
-import 'package:aprslocus/tnc.dart';
+import 'package:aprslocus/data/devices/nmea_gps_link.dart';
+import 'package:aprslocus/data/devices/tnc_link.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_io.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_stub.dart' show TncStub;
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
+import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

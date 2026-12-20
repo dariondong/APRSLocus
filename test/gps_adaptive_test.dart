@@ -1,11 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/gps_adaptive.dart';
+import 'package:aprslocus/utils/gps_adaptive.dart';
 
-/// 自适应 GPS 采样：静止/慢速降频、迟滞、精度门控。
-///
-/// 这些行为错了不会编译失败，只会表现成「还是烫」「定位迟钝」或「慢走时
-/// 采样率来回跳」—— 所以钉在 CI 里。
 void main() {
   group('自适应 GPS 采样', () {
     var t = DateTime(2026, 1, 1, 12);

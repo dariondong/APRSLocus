@@ -1,0 +1,811 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
+import '../../theme/theme.dart';
+import '../../widgets/guide.dart';
+import '../../widgets/input_history.dart';
+import '../../../model/packet.dart';
+import '../../../model/packet_filter.dart';
+import '../../../domain/device/device_sources.dart';
+import '../../../domain/radio/link_error_text.dart';
+import '../../../domain/repositories/aprs_is_repository.dart';
+import '../../../domain/repositories/k10_tx_repository.dart';
+import '../../../domain/repositories/packet_tx_repository.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
+import '../../../domain/repositories/tnc_device_repository.dart';
+import '../../widgets/common_widgets.dart';
+import '../map/station_detail.dart';
+import 'packets_view_model.dart';
+
+class PacketsPage extends StatelessWidget {
+  const PacketsPage({super.key, this.viewModel});
+
+  final PacketsViewModel? viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = viewModel;
+    if (vm != null) {
+      return ChangeNotifierProvider<PacketsViewModel>.value(
+        value: vm,
+        child: const _PacketsView(),
+      );
+    }
+    return ChangeNotifierProvider<PacketsViewModel>(
+      create: (ctx) => PacketsViewModel(
+        stats: ctx.read<StationStatsRepository>(),
+        aprsIs: ctx.read<AprsIsRepository>(),
+        k10Tx: ctx.read<K10TxRepository>(),
+        tnc: ctx.read<TncDeviceRepository>(),
+        packetTx: ctx.read<PacketTxRepository>(),
+      ),
+      child: const _PacketsView(),
+    );
+  }
+}
+
+class _PacketsView extends StatefulWidget {
+  const _PacketsView();
+
+  @override
+  State<_PacketsView> createState() => _PacketsViewState();
+}
+
+class _PacketsViewState extends State<_PacketsView> {
+  String _filter = 'all';
+
+  String _source = 'all';
+
+  bool _paused = false;
+  List<Packet>? _frozen;
+  int _frozenTotal = 0;
+
+  final _scroll = ScrollController();
+
+  bool _raw = false;
+  final _tx = TextEditingController();
+  final _search = TextEditingController();
+
+  final _searchFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFocus.addListener(_onSearchFocus);
+  }
+
+  void _onSearchFocus() {
+    if (_searchFocus.hasFocus) return;
+    context.read<PacketsViewModel>().rememberSearch(_search.text);
+  }
+
+  List<Packet> _list(PacketsState st) {
+    final base = (_paused && _frozen != null) ? _frozen! : st.packets;
+    return filterPackets(
+      base,
+      type: _filter,
+      source: _source,
+      query: _search.text,
+    );
+  }
+
+  void _togglePause(PacketsState st) {
+    setState(() {
+      _paused = !_paused;
+      if (_paused) {
+        _frozen = List<Packet>.from(st.packets);
+        _frozenTotal = st.packets.length;
+      } else {
+        _frozen = null;
+        _frozenTotal = 0;
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+      }
+    });
+  }
+
+  void _copyFiltered(List<Packet> list) {
+    if (list.isEmpty) return;
+    final text = list.map((p) => p.raw).join('\n');
+    Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${S.of(context).copiedPacket} (${list.length})',
+          style: ts(12),
+        ),
+        duration: const Duration(seconds: 1),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Color _tc(String t) {
+    switch (t) {
+      case 'position':
+        return C.green;
+      case 'message':
+        return C.blue;
+      case 'weather':
+        return C.yellow;
+      case 'status':
+        return C.purple;
+      case 'telemetry':
+        return C.cyan;
+      default:
+        return C.cyan;
+    }
+  }
+
+  String _tn(BuildContext context, String t) {
+    switch (t) {
+      case 'position':
+        return S.of(context).position;
+      case 'message':
+        return S.of(context).message;
+      case 'weather':
+        return S.of(context).weather;
+      case 'status':
+        return S.of(context).statusType;
+      case 'telemetry':
+        return S.of(context).aprsTelemetry;
+      default:
+        return S.of(context).objectType;
+    }
+  }
+
+  String _sn(BuildContext context, String s) {
+    final l = S.of(context);
+    switch (s) {
+      case DeviceSources.aprsIs:
+        return l.packetSrcAprsIs;
+      case DeviceSources.tnc:
+        return l.packetSrcTnc;
+      case DeviceSources.audio:
+        return l.packetSrcAudio;
+      case DeviceSources.pkwdwpl:
+        return l.packetSrcPkwdwpl;
+      case DeviceSources.k10:
+        return l.packetSrcK10;
+      case DeviceSources.acn:
+        return l.packetSrcAcn;
+      default:
+        return l.packetSrcLocal;
+    }
+  }
+
+  Color _sc(String s) {
+    switch (s) {
+      case DeviceSources.aprsIs:
+        return C.blue;
+      case DeviceSources.tnc:
+        return C.green;
+      case DeviceSources.audio:
+        return C.orange;
+      case DeviceSources.pkwdwpl:
+        return C.purple;
+      case DeviceSources.k10:
+        return C.orange;
+      case DeviceSources.acn:
+        return C.cyan;
+      default:
+        return C.slate;
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchFocus.removeListener(_onSearchFocus);
+    _searchFocus.dispose();
+    _scroll.dispose();
+    _tx.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<PacketsViewModel>();
+    final st = vm.state;
+    final list = _list(st);
+    return Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GuideTipCard(
+                guideId: 'packets',
+                margin: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text(
+                    S.of(context).packetConsole,
+                    style: ts(15, w: FontWeight.w800),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: st.connected ? C.green : C.greyLight,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${st.connected ? S.of(context).connected : S.of(context).disconnected}'
+                      ' · ${S.of(context).packetStats(st.packetsPerMin, st.packetsRx, st.packetsTx)}',
+                      style: ts(10.5, c: C.grey),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  RoundIconBtn(
+                    _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                    color: _paused ? C.orange : C.slate,
+                    tooltip: _paused
+                        ? S.of(context).packetResume
+                        : S.of(context).packetLive,
+                    onTap: () => _togglePause(st),
+                  ),
+                  const SizedBox(width: 4),
+                  RoundIconBtn(
+                    Icons.copy_all_rounded,
+                    color: C.slate,
+                    tooltip: S.of(context).packetCopyFiltered,
+                    onTap: () => _copyFiltered(list),
+                  ),
+                  const SizedBox(width: 4),
+                  RoundIconBtn(
+                    _raw ? Icons.code_rounded : Icons.view_list_rounded,
+                    color: _raw ? C.blue : C.slate,
+                    tooltip:
+                        _raw ? S.of(context).rawMode : S.of(context).parsedMode,
+                    onTap: () => setState(() => _raw = !_raw),
+                  ),
+                ],
+              ),
+              SizedBox(height: 14),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    FilterChip2(
+                      label: S.of(context).all,
+                      selected: _filter == 'all',
+                      color: C.slate,
+                      onTap: () => setState(() => _filter = 'all'),
+                    ),
+                    SizedBox(width: 6),
+                    FilterChip2(
+                      label: S.of(context).position,
+                      selected: _filter == 'position',
+                      color: C.green,
+                      onTap: () => setState(() => _filter = 'position'),
+                    ),
+                    SizedBox(width: 6),
+                    FilterChip2(
+                      label: S.of(context).message,
+                      selected: _filter == 'message',
+                      color: C.blue,
+                      onTap: () => setState(() => _filter = 'message'),
+                    ),
+                    SizedBox(width: 6),
+                    FilterChip2(
+                      label: S.of(context).weather,
+                      selected: _filter == 'weather',
+                      color: C.yellow,
+                      onTap: () => setState(() => _filter = 'weather'),
+                    ),
+                    SizedBox(width: 6),
+                    FilterChip2(
+                      label: S.of(context).statusType,
+                      selected: _filter == 'status',
+                      color: C.purple,
+                      onTap: () => setState(() => _filter = 'status'),
+                    ),
+                    SizedBox(width: 6),
+                    FilterChip2(
+                      label: S.of(context).objectType,
+                      selected: _filter == 'object',
+                      color: C.cyan,
+                      onTap: () => setState(() => _filter = 'object'),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 10),
+              Row(
+                children: [
+                  _sourceMenu(context, S.of(context)),
+                  const Spacer(),
+                  Text(
+                    '${list.length}/${st.packets.length}',
+                    style: ts(10, c: C.grey),
+                  ),
+                ],
+              ),
+              SizedBox(height: 10),
+              TextField(
+                controller: _search,
+                focusNode: _searchFocus,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (v) {
+                  context.read<PacketsViewModel>().rememberSearch(v);
+                },
+                textInputAction: TextInputAction.search,
+                style: ts(13),
+                decoration: InputDecoration(
+                  hintText: S.of(context).searchPacket,
+                  hintStyle: ts(12, c: C.greyLight),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    size: 18,
+                    color: C.grey,
+                  ),
+                  suffixIconConstraints:
+                      const BoxConstraints(minWidth: 0, minHeight: 0),
+                  suffixIcon: (st.searchHistory.isEmpty &&
+                          _search.text.isEmpty)
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child:
+                              Row(mainAxisSize: MainAxisSize.min, children: [
+                            HistoryButton(
+                              entries: st.searchHistory,
+                              title: S.of(context).searchHistoryTitle,
+                              onPick: (v) => setState(() => _search.text = v),
+                              onDelete: (v) => context
+                                  .read<PacketsViewModel>()
+                                  .forgetSearch(v),
+                              onClear: () => context
+                                  .read<PacketsViewModel>()
+                                  .clearSearchHistory(),
+                            ),
+                            if (_search.text.isNotEmpty)
+                              GestureDetector(
+                                onTap: () {
+                                  _search.clear();
+                                  setState(() {});
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 6),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: C.grey,
+                                  ),
+                                ),
+                              ),
+                          ]),
+                        ),
+                  filled: true,
+                  fillColor: C.surfaceFill,
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: C.border),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                ),
+              ),
+              if (_paused) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8, left: 2),
+                  child: Row(children: [
+                    Icon(Icons.pause_circle_outline_rounded,
+                        size: 14, color: C.orange),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        (st.packets.length - _frozenTotal).clamp(0, 999) > 0
+                            ? '${S.of(context).packetPaused} · '
+                                '${st.packets.length - _frozenTotal}'
+                            : S.of(context).packetPaused,
+                        style: ts(11, c: C.orange, w: FontWeight.w600),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _togglePause(st),
+                      child: Text(S.of(context).packetResume,
+                          style: ts(11, c: C.blue, w: FontWeight.w600)),
+                    ),
+                  ]),
+                ),
+              ],
+
+              Expanded(
+                child: list.isEmpty
+                    ? Center(
+                        child: Text(
+                          _filter != 'all' || _search.text.isNotEmpty
+                              ? S.of(context).noMatchingPackets
+                              : S.of(context).noPackets,
+                          style: ts(13, c: C.grey),
+                        ),
+                      )
+                    : _raw
+                    ? _rawList(list)
+                    : _parsedList(list),
+              ),
+              SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _tx,
+                      style: mono(11),
+                      decoration: InputDecoration(
+                        hintText: S.of(context).manualInject,
+                        hintStyle: ts(12, c: C.grey),
+                        filled: true,
+                        fillColor: C.surfaceFill,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: C.border),
+                        ),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _sendRaw(),
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  RoundIconBtn(
+                    Icons.send_rounded,
+                    color: C.blue,
+                    tooltip: S.of(context).send,
+                    onTap: _sendRaw,
+                  ),
+                ],
+              ),
+              SizedBox(height: 6),
+              _injectHint(st, S.of(context)),
+            ],
+          ),
+        );
+  }
+
+  Widget _injectHint(PacketsState st, S l) {
+    final bytes = utf8.encode(_tx.text.trim()).length;
+    final parts = <String>[
+      st.usingRf
+          ? l.packetLimitRf(bytes, st.rfMaxFrame)
+          : l.packetLimitIs(bytes),
+      '${l.kissRfPath}: ${st.txPath}',
+    ];
+    if (st.usingRf && _tx.text.toUpperCase().contains('TCPIP')) {
+      parts.add(l.packetTcpipWarning);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(left: 2),
+      child: Text(
+        parts.join(' · '),
+        style: ts(10, c: st.usingRf ? C.orange : C.greyLight, h: 1.4),
+      ),
+    );
+  }
+
+  Future<void> _sendRaw() async {
+    final line = _tx.text.trim();
+    if (line.isEmpty) return;
+    final l = S.of(context);
+    final err = context.read<PacketsViewModel>().sendPacket(line);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          err == null ? l.packetSent(line) : l.packetSendFailed(linkErrorText(l, err)),
+          style: ts(12),
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: err == null ? C.green : C.red,
+        duration: Duration(seconds: err == null ? 2 : 5),
+      ),
+    );
+    if (err == null) {
+      _tx.clear();
+      setState(() {});
+    }
+  }
+
+  Widget _sourceMenu(BuildContext context, S l) {
+    final label = _source == 'all' ? l.all : _sn(context, _source);
+    return PopupMenuButton<String>(
+      tooltip: l.packetSource,
+      initialValue: _source,
+      onSelected: (v) => setState(() => _source = v),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'all', child: Text(l.all, style: ts(12))),
+        for (final src in const [
+          DeviceSources.aprsIs,
+          DeviceSources.tnc,
+          DeviceSources.audio,
+          DeviceSources.pkwdwpl,
+          DeviceSources.k10,
+          DeviceSources.acn,
+          'local',
+        ])
+          PopupMenuItem(
+            value: src,
+            child: Row(children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration:
+                    BoxDecoration(shape: BoxShape.circle, color: _sc(src)),
+              ),
+              const SizedBox(width: 8),
+              Text(_sn(context, src), style: ts(12)),
+            ]),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: C.controlFill,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: C.border),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.filter_alt_outlined, size: 14, color: C.slate),
+          const SizedBox(width: 5),
+          Text('${l.packetSource} · $label',
+              style: ts(11, c: C.slate, w: FontWeight.w600)),
+          Icon(Icons.arrow_drop_down_rounded, size: 16, color: C.grey),
+        ]),
+      ),
+    );
+  }
+
+  Widget _parsedList(List<Packet> list) {
+    return ListView.separated(
+      controller: _scroll,
+      itemCount: list.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (_, i) {
+        final p = list[i];
+        final tc = _tc(p.type);
+        return _FadeInOnce(
+          delayMs: (i % 8) * 18,
+          child: SoftCard(
+            padding: const EdgeInsets.all(12),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => _openStation(p.src),
+                onLongPress: () {
+                  Clipboard.setData(ClipboardData(text: p.raw));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(S.of(context).copiedPacket, style: ts(12)),
+                      duration: const Duration(seconds: 1),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tc.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            _tn(context, p.type),
+                            style: ts(9, c: tc, w: FontWeight.w700, ls: 0.5),
+                          ),
+                        ),
+                        SizedBox(width: 6),
+                        Tooltip(
+                          message: S.of(context).packetSource,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _sc(p.source).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 5,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: _sc(p.source),
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  _sn(context, p.source),
+                                  style: ts(9,
+                                      c: _sc(p.source), w: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(_fmt(p.time), style: ts(10, c: C.grey)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Flexible(
+                        child: Text(
+                          p.src,
+                          style: ts(13, c: C.blue, w: FontWeight.w700),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(Icons.arrow_forward_rounded,
+                            size: 13, color: C.greyLight),
+                      ),
+                      Flexible(
+                        child: Text(
+                          p.dest,
+                          style: ts(13, c: C.slate),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ]),
+                    if (p.info != null) ...[
+                      SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: C.bgSoft,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(p.info!, style: mono(11, c: C.slate)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _rawList(List<Packet> list) {
+    return ListView.builder(
+      controller: _scroll,
+      itemCount: list.length,
+      itemBuilder: (_, i) {
+        final p = list[i];
+        return GestureDetector(
+          onLongPress: () {
+            Clipboard.setData(ClipboardData(text: p.raw));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(S.of(context).copiedPacket, style: ts(12)),
+                duration: const Duration(seconds: 1),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          },
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: C.surfaceFill,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: C.border),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_fts(p.time), style: mono(10, c: C.greyLight)),
+                SizedBox(width: 8),
+                Text(
+                  _sn(context, p.source),
+                  style: mono(10, c: _sc(p.source)),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    p.raw,
+                    style: mono(11, c: C.green),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _openStation(String call) {
+    final s = context.read<PacketsViewModel>().stationFor(call);
+    if (s != null) {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => StationDetail(station: s),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(S.of(context).noPositionInfo(call)),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  String _fmt(DateTime t) {
+    final d = DateTime.now().difference(t);
+    if (d.inSeconds < 60) return S.of(context).secondsAgo(d.inSeconds);
+    if (d.inMinutes < 60) return S.of(context).minutesAgo(d.inMinutes);
+    if (d.inHours < 24) return S.of(context).hoursAgo(d.inHours);
+    return S.of(context).daysAgo(d.inDays);
+  }
+
+  String _fts(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
+}
+
+class _FadeInOnce extends StatefulWidget {
+  final Widget child;
+  final int delayMs;
+  const _FadeInOnce({required this.child, this.delayMs = 0});
+
+  @override
+  State<_FadeInOnce> createState() => _FadeInOnceState();
+}
+
+class _FadeInOnceState extends State<_FadeInOnce> {
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
+      if (mounted) setState(() => _shown = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+        opacity: _shown ? 1 : 0,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        child: widget.child,
+      );
+}

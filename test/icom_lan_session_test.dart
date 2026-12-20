@@ -1,17 +1,11 @@
-// IC-705 / Icom LAN 会话运行时的端到端测试（假 UDP 套接字）
-//
-// 这里跑的是**完整握手链**：探测 → 发现 → 登录 → 令牌 → 连接信息 → 开流
-// → 收音频 → 发射（PTT + 音频包）。全部用注入的假 socket 驱动，不需要电台、
-// 不需要网络 —— 因此握手顺序、报文类型、寻址对象都可以被逐条断言。
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_protocol.dart';
-import 'package:aprslocus/net/icom_lan_session.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_engine.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_protocol.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_session.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_engine.dart';
 
-/// 记录所有发出的报文，并允许注入"电台发来的"报文。
 class FakeSocket implements IcomLanDatagramSocket {
   FakeSocket(this.localPort);
 
@@ -73,12 +67,9 @@ Uint8List loginResponse({required int senderId, required int receiverId}) {
   IcomLanBytes.writeUInt16Be(packet, 0x16, 0x9abc);
   IcomLanBytes.writeUInt16Be(packet, 0x1a, 0x1357);
   IcomLanBytes.writeInt32Be(packet, 0x1c, 0x2468ace0);
-  // errorCode（0x30）保持 0 → 认证成功。
   return packet;
 }
 
-/// 电台的 0x90 应答：`busy=false` 是「流可用并提供身份块」，
-/// `busy=true` + 我们的客户端名是「我们自己刚申请的流」。
 Uint8List connectionInfo({
   required int senderId,
   required int receiverId,
@@ -145,7 +136,6 @@ void main() {
     return session;
   }
 
-  /// 把控制通道推进到「已登录 + 已授权」。
   Future<void> driveToAuthorized() async {
     final control = sockets[50001]!;
     final controlId = session.localIdFor(IcomLanChannelRole.control)!;
@@ -215,7 +205,6 @@ void main() {
     expect(token.length, IcomLanHandshakeCodec.tokenPacketSize);
     expect(token[0x15], IcomLanHandshakeCodec.tokenRequestConfirm);
 
-    // 认证失败：另一条会话（错误码非 0）。
     final rejected = loginResponse(senderId: radioId, receiverId: controlId);
     IcomLanBytes.writeInt32Le(rejected, 0x30, 1);
     final second = await startSession();
@@ -262,7 +251,6 @@ void main() {
     await driveToAuthorized();
     expect(session.state.phase, IcomLanPhase.negotiating);
 
-    // 连接信息 settle 计时器到点后，客户端会发出 0x90 请求。
     await Future<void>.delayed(const Duration(milliseconds: 3400));
     final control = sockets[50001]!;
     final controlId = session.localIdFor(IcomLanChannelRole.control)!;
@@ -273,7 +261,6 @@ void main() {
     expect(IcomLanBytes.readInt32Be(request, 0x80), 50003,
         reason: '0x90 里必须带上本机音频端口');
 
-    // 电台把这条流标成"我们占用" → 端点确认 → 打开流。
     control.deliver(connectionInfo(
         senderId: radioId, receiverId: controlId, busy: true));
     expect(session.state.phase, IcomLanPhase.openingStreams);
@@ -294,7 +281,6 @@ void main() {
         type: IcomLanControlCodec.typeReady, senderId: radioId, receiverId: audioId));
     expect(session.state.phase, IcomLanPhase.streamsReady);
 
-    // 第一段 PCM → RECEIVING。
     final pcmChunk = Uint8List.fromList(
         List.generate(IcomLanAudioCodec.bytesPerPacket, (i) => i & 0xff));
     sockets[50003]!.deliver(IcomLanAudioCodec.encode(
@@ -306,7 +292,6 @@ void main() {
     ));
     expect(session.state.phase, IcomLanPhase.receiving);
 
-    // 发射：CI-V 通道应出现 PTT ON 帧，音频通道应出现音频包。
     final civBefore = sockets[50002]!.sent.length;
     final audioBefore = sockets[50003]!.sent.length;
     final error = await session.transmitPcm(pcmChunk);
@@ -321,7 +306,6 @@ void main() {
     expect(pttFrames.first[6], 0x01, reason: '第一条应是 PTT ON');
     expect(pttFrames.last[6], 0x00, reason: '最后一条应是 PTT OFF');
 
-    // 音频通道上也有心跳（0x15 字节），按长度筛出真正的音频包。
     final audioPackets = sockets[50003]!
         .sent
         .sublist(audioBefore)

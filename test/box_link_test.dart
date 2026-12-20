@@ -1,13 +1,3 @@
-/// APRSlocusBOX（小盒子）链路回归测试。
-///
-/// 这条链路线上是**明文行**（`CFG k=v` / `EVT …` / `OK`），所以测试的重点
-/// 不是编解码数学，而是**协议约定**：
-///   1. 断行：盒子 println 出的是 `\r\n`，`\n` 与 `\r` 都得当行尾；
-///   2. `CFG key=value` 回读进配置表；密码回的 `***` **原样保留**，
-///      不能被当成内容（否则用户一点保存就把密码改成三个星号）；
-///   3. `EVT` 分类计数（TX/BEACON/RXMSG/ACK/ERR）与「最近事件」；
-///   4. `POS` 的**参数顺序不能跳**：固件用 sscanf 顺序解析、靠个数判断有没有
-///      后一项，所以「没有高度却发速度」会被当成「高度=速度」。
 library;
 
 import 'dart:typed_data';
@@ -15,10 +5,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aprslocus/box.dart';
-import 'package:aprslocus/net/tnc_base.dart';
+import 'package:aprslocus/data/devices/box_link.dart';
+import 'package:aprslocus/model/device/box_config.dart';
+import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
 
-/// 假传输：把字节喂给链路，并**记下**链路写出去的每一行。
 class _FakeTransport implements TncTransport {
   final List<String> sent = [];
 
@@ -43,7 +33,6 @@ class _FakeTransport implements TncTransport {
   @override
   Future<bool> get supported async => true;
 
-  /// 线路 → 链路
   void feed(String text) => onBytes?.call(Uint8List.fromList(text.codeUnits));
 
   void feedBytes(List<int> b) => onBytes?.call(b);
@@ -79,8 +68,6 @@ void main() {
     t = _FakeTransport();
     link = BoxLink(transport: t);
     await link.connect(const TncDevice(id: 'AA:BB', name: 'APRSBox'));
-    // 连上会自动回读一次配置（`CFG`）—— 那一条由下面的生命周期用例专门验证，
-    // 其余用例都不该被它干扰。
     t.sent.clear();
   });
 
@@ -186,8 +173,12 @@ void main() {
   group('喂位置（POS lat lon [alt] [spd] [crs]）', () {
     test('齐活：5 位小数 + 米 + m/s + 度', () {
       link.feedPos(
-          lat: 22.123456, lon: 113.987654,
-          altM: 12.3, speedMps: 5.0, courseDeg: 271.4);
+        lat: 22.123456,
+        lon: 113.987654,
+        altM: 12.3,
+        speedMps: 5.0,
+        courseDeg: 271.4,
+      );
       expect(t.sent.single, 'POS 22.12346 113.98765 12.3 5.00 271\n');
     });
 
@@ -215,15 +206,25 @@ void main() {
 
     test('APP：有数就带数（速度 km/h、方位度、海拔米）', () {
       link.pushApp(
-          fix: true, isUp: false, unread: 0,
-          speedKmh: 12.34, courseDeg: 45.6, altM: 32.4);
+        fix: true,
+        isUp: false,
+        unread: 0,
+        speedKmh: 12.34,
+        courseDeg: 45.6,
+        altM: 32.4,
+      );
       expect(t.sent.single, 'APP 12.3 46 32 1 0 0\n');
     });
 
     test('NEAR：一条一行，带 total/idx（固件靠 idx==total 才算整轮完整）', () {
       link.pushNear(const [
-        BoxNearRow(call: 'BG7LZQ-9', distM: 3200, brg: 45, ageSec: 12,
-                   comment: 'TEST'),
+        BoxNearRow(
+          call: 'BG7LZQ-9',
+          distM: 3200,
+          brg: 45,
+          ageSec: 12,
+          comment: 'TEST',
+        ),
         BoxNearRow(call: 'BH7GZB-7', distM: 8100, ageSec: 270),
       ]);
       expect(t.sent, [
@@ -247,11 +248,22 @@ void main() {
 
   group('实时状态推送（TEL）', () {
     test('发 k=v；空值不发（盒子写 `--`，而不是假的 0）', () {
-      link.pushTel(hr: 75, bat: 88, tripKm: 12.34, odoKm: 456.78,
-          nextSec: 42, ivalSec: 300, steps: 1234, accM: 5.4, guard: true);
-      expect(t.sent.single,
-          'TEL hr=75 bat=88 trip=12.3 odo=456.8 next=42 ival=300 '
-          'step=1234 acc=5 guard=1\n');
+      link.pushTel(
+        hr: 75,
+        bat: 88,
+        tripKm: 12.34,
+        odoKm: 456.78,
+        nextSec: 42,
+        ivalSec: 300,
+        steps: 1234,
+        accM: 5.4,
+        guard: true,
+      );
+      expect(
+        t.sent.single,
+        'TEL hr=75 bat=88 trip=12.3 odo=456.8 next=42 ival=300 '
+        'step=1234 acc=5 guard=1\n',
+      );
     });
 
     test('心率没测到 / 没定位时那些键直接不发', () {
@@ -286,20 +298,22 @@ void main() {
     test('auto：读到 AI Passport 专项键才判为卡片模式', () {
       expect(link.config.mode, 'auto');
       expect(link.cardMode, isFalse);
-      // 通用盒子的键（link/host/bsec）不该触发卡片模式。
       t.feed('CFG link=1\nCFG host=aprs.example\nCFG bsec=300\n');
       expect(link.isAiPassport, isFalse);
       expect(link.cardMode, isFalse);
-      // AI Passport 固件独有的专项键（bright / beep_vol / page_near / page_evt）。
-      t.feed('CFG bright=80\nCFG beep_vol=60\nCFG page_near=1\n'
-          'CFG page_evt=1\nCFG radar=25\n');
+      t.feed(
+        'CFG bright=80\nCFG beep_vol=60\nCFG page_near=1\n'
+        'CFG page_evt=1\nCFG radar=25\n',
+      );
       expect(link.isAiPassport, isTrue);
       expect(link.cardMode, isTrue);
     });
 
     test('手动指定优先于自动识别', () {
-      t.feed('CFG bright=80\nCFG beep_vol=60\nCFG page_near=1\n'
-          'CFG page_evt=1\n');
+      t.feed(
+        'CFG bright=80\nCFG beep_vol=60\nCFG page_near=1\n'
+        'CFG page_evt=1\n',
+      );
       link.config.mode = 'generic';
       expect(link.cardMode, isFalse);
       link.config.mode = 'card';

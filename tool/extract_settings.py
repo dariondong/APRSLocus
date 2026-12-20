@@ -70,46 +70,46 @@ KEEP_SECTION_KEYS = {
 }
 
 SINGLE_FILES = [
-    'lib/device_page.dart',            # 设备总览（DeviceSettingsPage 转发到这里）
-    'lib/tnc_device_page.dart',        # 设备 · TNC
-    'lib/ic705_device_page.dart',      # 设备 · WLAN 电台直连
-    'lib/audio_page.dart',             # 设备 · 音频
-    'lib/pkwdwpl_device_page.dart',    # 设备 · PKWDWPL
-    'lib/ext_gps_device_page.dart',    # 设备 · 外接 GPS（NMEA 蓝牙模块）
-    'lib/aprs_is_cards.dart',          # 服务器 · APRS-IS
-    'lib/acn_cards.dart',              # 服务器 · APRSNETCN（无 PageShell，标题取自 arb）
-    'lib/feature_page.dart',           # 功能启用（自选模块 + 精简模式）
-    'lib/translate_page.dart',         # 翻译设置
-    'lib/theme_page.dart',             # 主题
-    'lib/backup_page.dart',            # 备份与恢复
-    'lib/offline_map_page.dart',       # 离线地图
-    'lib/sync_cards.dart',             # 服务器 · 云同步（两张卡，没有自己的一页）
+    'lib/ui/scenes/devices/device_page.dart',            # 设备总览（DeviceSettingsPage 转发到这里）
+    'lib/ui/scenes/devices/tnc_device_page.dart',        # 设备 · TNC
+    'lib/ui/scenes/devices/ic705_device_page.dart',      # 设备 · WLAN 电台直连
+    'lib/ui/scenes/devices/audio_page.dart',             # 设备 · 音频
+    'lib/ui/scenes/devices/pkwdwpl_device_page.dart',    # 设备 · PKWDWPL
+    'lib/ui/scenes/devices/ext_gps_device_page.dart',    # 设备 · 外接 GPS（NMEA 蓝牙模块）
+    'lib/ui/widgets/aprs_is_cards.dart',          # 服务器 · APRS-IS
+    'lib/ui/widgets/acn_cards.dart',              # 服务器 · APRSNETCN（无 PageShell，标题取自 arb）
+    'lib/ui/scenes/settings/feature_page.dart',           # 功能启用（自选模块 + 精简模式）
+    'lib/ui/scenes/agent/translate_page.dart',         # 翻译设置
+    'lib/ui/scenes/settings/theme_page.dart',             # 主题
+    'lib/ui/scenes/backup/backup_page.dart',            # 备份与恢复
+    'lib/ui/scenes/tracker/offline_map_page.dart',       # 离线地图
+    'lib/ui/scenes/backup/sync_cards.dart',             # 服务器 · 云同步（两张卡，没有自己的一页）
 ]
 
 # 没有 SettingsPageShell 的卡片文件：标题 / 副标题直接给 arb 键
 SHELL_FALLBACK = {
-    'lib/acn_cards.dart': (('key', 'acnCardTitle'), ('key', 'acnCardSubtitle')),
-    'lib/sync_cards.dart': (('key', 'syncTitle'), (None, None)),
+    'lib/ui/widgets/acn_cards.dart': (('key', 'acnCardTitle'), ('key', 'acnCardSubtitle')),
+    'lib/ui/scenes/backup/sync_cards.dart': (('key', 'syncTitle'), (None, None)),
 }
 
 # 单页插到哪个分组页之后：两条互联网链路紧跟「服务器」一级页
 INSERT_AFTER = {
-    'lib/aprs_is_cards.dart': 'ConnectionSettingsPage',
-    'lib/acn_cards.dart': 'lib/aprs_is_cards.dart',
-    'lib/sync_cards.dart': 'lib/acn_cards.dart',
+    'lib/ui/widgets/aprs_is_cards.dart': 'ConnectionSettingsPage',
+    'lib/ui/widgets/acn_cards.dart': 'lib/ui/widgets/aprs_is_cards.dart',
+    'lib/ui/scenes/backup/sync_cards.dart': 'lib/ui/widgets/acn_cards.dart',
 }
 
 # 只读常量所在的文件：表格里出现的 k 开头常量要换成真值
-CONST_FILES = ['lib/aprsnetcn.dart', 'lib/net/aprs_base.dart']
+CONST_FILES = ['lib/model/acn.dart', 'lib/domain/radio/aprs/aprs_base.dart']
 
 CONFIG_FILES = [
-    'lib/state.dart',
-    'lib/tnc.dart',
-    'lib/audio.dart',
-    'lib/afsk.dart',
-    'lib/translate.dart',
-    'lib/pkwdwpl.dart',
-    'lib/services.dart',
+    'lib/app/app_container.dart',
+    'lib/model/device/tnc_config.dart',
+    'lib/model/device/audio_config.dart',
+    'lib/domain/radio/afsk_codec.dart',
+    'lib/model/translate.dart',
+    'lib/model/device/pkwdwpl_config.dart',
+    'lib/data/platform/location_service.dart',
 ]
 
 KNOWN = {
@@ -250,16 +250,25 @@ def first_arb(fragment):
 
 # ─────────────────────────── 默认值 ───────────────────────────
 def defaults():
-    """state.dart 顶层 + 各 Config 类构造/字段初始化 → (顶层dict, 嵌套dict)"""
+    """AppContainer + lib/data/repositories + lib/domain 默认值 → (顶层dict, 嵌套dict)"""
     top, nested = {}, {}
 
-    src = io.open(os.path.join(ROOT, 'lib/state.dart'), encoding='utf-8').read()
-    for m in re.finditer(
-            r'^\s{2}(?:final\s+)?(int|double|bool|String)(\?)?\s+(\w+)\s*=\s*([^;/]+);',
-            src, re.M):
-        typ, null, name, val = m.groups()
-        top[name] = {'type': typ + ('?' if null else ''),
-                     'default': val.strip().strip("'\"")}
+    sources = [os.path.join(ROOT, 'lib/app/app_container.dart')]
+    for folder in ('lib/data/repositories', 'lib/domain'):
+        base = os.path.join(ROOT, folder)
+        if os.path.isdir(base):
+            for dp, _dn, fns in os.walk(base):
+                for fn in fns:
+                    if fn.endswith('.dart'):
+                        sources.append(os.path.join(dp, fn))
+    for path in sources:
+        src = io.open(path, encoding='utf-8').read()
+        for m in re.finditer(
+                r'^\s{2}(?:final\s+)?(int|double|bool|String)(\?)?\s+(\w+)\s*=\s*([^;/]+);',
+                src, re.M):
+            typ, null, name, val = m.groups()
+            top.setdefault(name, {'type': typ + ('?' if null else ''),
+                                  'default': val.strip().strip("'\"")})
 
     for rel in CONFIG_FILES:
         path = os.path.join(ROOT, rel)
@@ -788,10 +797,10 @@ def build():
     pages = []
 
     # ── 设置总览（settings_page.dart）──
-    hub_path = os.path.join(ROOT, 'lib/settings_page.dart')
+    hub_path = os.path.join(ROOT, 'lib/ui/scenes/settings/settings_page.dart')
     hub_src = io.open(hub_path, encoding='utf-8').read()
     hub_items = scan_hub(hub_src)
-    pages.append({'file': 'lib/settings_page.dart', 'cls': 'SettingsPage',
+    pages.append({'file': 'lib/ui/scenes/settings/settings_page.dart', 'cls': 'SettingsPage',
                   'title': ('key', 'settings'), 'subtitle': ('key', 'settingsDesc'),
                   'sections': [{'title': (None, None),
                                 'subtitle': (None, None), 'note': None,
@@ -799,7 +808,7 @@ def build():
                                           for h in hub_items]}]})
 
     # ── settings_pages.dart：按 class 切 7 页 ──
-    rel = 'lib/settings_pages.dart'
+    rel = 'lib/ui/scenes/settings/settings_pages.dart'
     src = io.open(os.path.join(ROOT, rel), encoding='utf-8').read()
     lines = src.split('\n')
     starts = []

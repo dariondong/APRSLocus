@@ -1,10 +1,8 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// See LICENSING.md: this file is additionally available under GPL-2.0-or-later.
 
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_ptt_state_machine.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_ptt_state_machine.dart';
 
 class _ScheduledTaskEntry implements IcomLanPttScheduledTask {
   _ScheduledTaskEntry(this.dueTime, this.task);
@@ -117,8 +115,6 @@ Uint8List pttStatusFrame({
       0xfd,
     ]);
 
-/// Answers PTT OFF attempts the way a real radio does: every attempt is
-/// acknowledged and, when the coordinator asks for a readback, reports RX.
 void acknowledgeRelease(
   IcomLanPttStateMachine sm, [
   FakePttScheduler? scheduler,
@@ -384,7 +380,6 @@ void main() {
       expect(actions.sentCivFrames.length, equals(2));
       expect(actions.sentCivFrames[1][6], equals(0x00));
 
-      // The first ACK can still belong to the earlier PTT ON command.
       sm.onCivReceived(ackFrame());
       expect(sm.state, equals(IcomLanPttState.draining));
       expect(sm.isRadioPttOn, isTrue);
@@ -393,7 +388,6 @@ void main() {
       expect(actions.sentCivFrames[2][5], equals(0x00));
       expect(actions.sentCivFrames[2].length, equals(7));
 
-      // If readback still says TX, retry PTT OFF instead of reporting false RX.
       sm.onCivReceived(pttStatusFrame(transmitting: true));
       expect(sm.state, equals(IcomLanPttState.draining));
       expect(sm.isRadioPttOn, isTrue);
@@ -444,11 +438,11 @@ void main() {
       );
 
       expect(sm.beginTransmission(), isTrue);
-      sm.finishTransmission(); // requiresReadback = true
+      sm.finishTransmission();
       expect(actions.sentCivFrames.length, equals(2));
 
       actions.remainingCivFailures = 1;
-      sm.onCivReceived(ackFrame()); // triggers verifyRelease() which throws
+      sm.onCivReceived(ackFrame());
       expect(sm.state, equals(IcomLanPttState.draining));
 
       acknowledgeRelease(sm, scheduler);
@@ -462,13 +456,9 @@ void main() {
 
       expect(sm.beginTransmission(), isTrue);
 
-      // Wrong preamble
       sm.onCivReceived(Uint8List.fromList([0x00, 0xfe, 0xe0, 0xa4, 0xfb, 0xfd]));
-      // Wrong address
       sm.onCivReceived(Uint8List.fromList([0xfe, 0xfe, 0x11, 0xa4, 0xfb, 0xfd]));
-      // Wrong terminator
       sm.onCivReceived(Uint8List.fromList([0xfe, 0xfe, 0xe0, 0xa4, 0xfb, 0x00]));
-      // Too short
       sm.onCivReceived(Uint8List.fromList([0xfe, 0xfe, 0xe0]));
 
       expect(sm.state, equals(IcomLanPttState.txStreaming));

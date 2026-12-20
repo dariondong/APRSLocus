@@ -1,12 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/map_math.dart';
+import 'package:aprslocus/utils/map_math.dart';
 
-/// 地形/等高线图层的回归。
-///
-/// 用户要求「加一些等高线图 / 地形图图层」。这些底图是**国际 WGS-84 瓦片**
-/// （Esri 免 key），最容易错的不是渲染而是：坐标顺序（Esri 是 z/y/x，不是
-/// z/x/y）、坐标系被判成 GCJ 而导致整体偏 500m、以及地图类型分组没归到「地形」。
 void main() {
   const terrain = <MapType>[
     MapType.open_topo,
@@ -42,7 +37,6 @@ void main() {
   });
 
   test('Esri 地形三图源坐标顺序为 z/y/x（写反会取到另一张图）', () {
-    // 取 tx=3, ty=5, z=7：正确模板应得到 .../tile/7/5/3
     const tx = 3, ty = 5, z = 7;
     final expected = <MapType, String>{
       MapType.esri_topo:

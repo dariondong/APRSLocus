@@ -1,17 +1,10 @@
-/// 智能体授权名单（白名单）的解析与命中判断回归测试。
-///
-/// 与黑名单（`blacklist_test.dart`）镜像对称，但方向相反 —— 黑名单"命中就拦"，
-/// 白名单"命中才放"。价值同样全在**边界**上：
-///   * 名单拉不到 / JSON 坏了 → 判为**未知**（调用方按"默认拒绝"处理，绝不自动放行）；
-///   * 条目格式不对（小写呼号、空条目）→ **静默不授权**，不能"看起来在名单里"；
-///   * 只写 `*` 的条目 → 必须作废，否则手滑一下就把智能体对所有人开放；
-///   * 命中判断要大小写不敏感、去掉空白。
 library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/data/sources/agent_allow_store.dart';
 
-import 'package:aprslocus/agent_allow.dart';
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,8 +25,8 @@ void main() {
     test('坏 JSON / 结构不对 → null（调用方按"未知→未授权"处理）', () {
       expect(AgentAllow.parse('{ this is not json'), isNull);
       expect(AgentAllow.parse(''), isNull);
-      expect(AgentAllow.parse('[]'), isNull);                // 顶层不是对象
-      expect(AgentAllow.parse('{"updated":"x"}'), isNull);   // 没有 entries
+      expect(AgentAllow.parse('[]'), isNull);
+      expect(AgentAllow.parse('{"updated":"x"}'), isNull);
     });
 
     test('没有 call 的条目被丢掉', () {

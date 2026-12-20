@@ -3065,7 +3065,8 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get boxNoEventYet => '还没有事件';
   String get boxModeTitle => '页面模式';
-  String get boxModeHint => '自动识别会按盒子配置选择；AI Passport 卡片模式显示卡片专项设置，通用模式保留 APRS-IS / 信标 / 电台设置。';
+  String get boxModeHint =>
+      '自动识别会按盒子配置选择；AI Passport 卡片模式显示卡片专项设置，通用模式保留 APRS-IS / 信标 / 电台设置。';
   String get boxModeLabel => '模式';
   String get boxModeAuto => '自动识别';
   String get boxModeCard => 'AI Passport 卡片模式';
@@ -6921,6 +6922,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notifDisconnected => '未连接';
+
+  @override
+  String notifIcomLanConnected(String name) {
+    return '$name 已连接';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name 未连接';
+  }
 
   @override
   String notifOnline(String n) {
@@ -14964,7 +14975,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get boxNoEventYet => '還沒有事件';
   String get boxModeTitle => '頁面模式';
-  String get boxModeHint => '自動識別會依盒子設定選擇；AI Passport 卡片模式顯示卡片專項設定，通用模式保留 APRS-IS / 信標 / 電台設定。';
+  String get boxModeHint =>
+      '自動識別會依盒子設定選擇；AI Passport 卡片模式顯示卡片專項設定，通用模式保留 APRS-IS / 信標 / 電台設定。';
   String get boxModeLabel => '模式';
   String get boxModeAuto => '自動識別';
   String get boxModeCard => 'AI Passport 卡片模式';
@@ -18828,6 +18840,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get notifDisconnected => '未連線';
+
+  @override
+  String notifIcomLanConnected(String name) {
+    return '$name 已連線';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name 未連線';
+  }
 
   @override
   String notifOnline(String n) {

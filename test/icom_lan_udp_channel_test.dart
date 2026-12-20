@@ -1,13 +1,11 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// See LICENSING.md: this file is additionally available under GPL-2.0-or-later.
 
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/net/icom_lan_rx_session_types.dart';
-import 'package:aprslocus/net/icom_lan_udp_channel.dart';
+import 'package:aprslocus/domain/radio/icom/icom_lan_rx_session_types.dart';
+import 'package:aprslocus/data/radio/icom/icom_lan_udp_channel.dart';
 
 void main() {
   group('IcomLanUdpChannel', () {
@@ -69,8 +67,6 @@ void main() {
     test(
         'bindsToSourceAddressSoRadioTrafficUsesThatInterface (issue #35)',
         () async {
-      // 电台 Wi-Fi 的本地 IPv4 非 0.0.0.0 时，绑定后 socket 的本地地址就是它 ——
-      // 这正是「电台流量走 Wi-Fi、APRS-IS 走移动数据」的底层保证。
       final loopback = InternetAddress.loopbackIPv4;
       final channel = IcomLanUdpChannel(
         role: IcomLanChannelRole.control,
@@ -147,11 +143,9 @@ void main() {
         channel.setRemoteEndpoint(discoveredSource, lockSource: true);
         expect(channel.remoteEndpoint, equals(discoveredSource));
 
-        // Wrong source should be ignored by locked channel
         final wrongSource = Uint8List.fromList([0x41]);
         discoveryTarget.send(wrongSource, loopback, channel.localPort);
 
-        // Locked reply from replySource should be accepted
         final lockedReply = Uint8List.fromList([0x51]);
         replySource.send(lockedReply, loopback, channel.localPort);
 
@@ -164,7 +158,6 @@ void main() {
         expect(receivedPayloads[0], equals(unicastReply));
         expect(receivedPayloads[1], equals(lockedReply));
 
-        // Outbound send to locked endpoint
         final lockedReceivedCompleter = Completer<Uint8List>();
         replySource.listen((event) {
           if (event == RawSocketEvent.read) {
@@ -211,7 +204,6 @@ void main() {
         final ignored = Uint8List.fromList([0x71]);
         sender.send(ignored, loopback, channel.localPort);
 
-        // Allow some time for unconfigured endpoint to ignore it
         await Future<void>.delayed(const Duration(milliseconds: 100));
         expect(acceptedCompleter.isCompleted, isFalse);
 
@@ -261,7 +253,7 @@ void main() {
       await channel.open();
       expect(
         () => channel.send(Uint8List.fromList([1, 2, 3])),
-        throwsStateError, // remote endpoint not configured
+        throwsStateError,
       );
 
       await channel.close();

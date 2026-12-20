@@ -1,15 +1,9 @@
-/// 「新获荣誉」庆祝判定的回归测试。
-///
-/// 这段逻辑的价值全在**边界**上，平时看不出来：
-///   * 没有任何新增 → 不弹（否则每次启动都弹，用户会烦）；
-///   * 一次新增多枚 → 只挑展示顺序最靠前的一枚（不能弹多次）；
-///   * 新增的 key 没有定义 → 跳过（不能弹出一个没有名字/图标的东西）。
 library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:aprslocus/early_member.dart';
+import 'package:aprslocus/ui/scenes/home/honor_widgets.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,8 +22,6 @@ void main() {
     });
 
     test('多枚新增 → 按展示顺序返回全部（逐枚弹，不吞掉）', () {
-      // displayHonorKeys 顺序：kaishan, developer, earlyMember, mostBrain,
-      // firstFix, jadeGift, sower, iSelfReliant
       final out = newHonorsToCelebrate(
         {'sower', 'developer', 'jadeGift'},
         {},
@@ -42,7 +34,6 @@ void main() {
     });
 
     test('本地无记录（已阅读为空）→ 当前拥有的全部都会弹（不区分新老）', () {
-      // 这是刻意的语义：无记录 = 没见过任何荣誉 ⇒ owned − {} = owned。
       final out = newHonorsToCelebrate(
         {'kaishan', 'developer', 'earlyMember', 'sower'},
         <String>{},

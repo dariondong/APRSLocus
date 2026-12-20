@@ -2807,6 +2807,8 @@
   "notifConnected": "接続済み",
   "notifConnecting": "接続中",
   "notifDisconnected": "未接続",
+  "notifIcomLanConnected": "{name} 接続済み",
+  "notifIcomLanDisconnected": "{name} 未接続",
   "notifOnline": "{n} オンライン",
   "notifRx": "受信 {n}",
   "notifBeacon": "ビーコン {v}",

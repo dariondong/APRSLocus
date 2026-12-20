@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:aprslocus/k10.dart';
-import 'package:aprslocus/k10_aprs_cps.dart';
-import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/net/tnc.dart';
-import 'package:aprslocus/net/tnc_io.dart' show TncAutoTransport, TncNativeBluetooth;
+import 'package:aprslocus/data/devices/k10/k10_link.dart';
+import 'package:aprslocus/data/devices/k10/k10_aprs_cps.dart';
+import 'package:aprslocus/model/device/k10_config.dart';
+
+import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_io.dart'
+    show TncAutoTransport, TncNativeBluetooth;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/k10_transport.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
 class _DeferredScanTransport extends K10TestTransport {
   Completer<List<TncDevice>>? pendingScan;

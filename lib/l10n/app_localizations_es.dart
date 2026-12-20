@@ -3216,15 +3216,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get boxNoEventYet => 'Aún no hay eventos';
   String get boxModeTitle => 'Modo de página';
-  String get boxModeHint => 'Automático elige el modo según la configuración del equipo; el modo tarjeta AI Passport muestra sus ajustes propios y el modo genérico conserva los de APRS-IS / baliza / radio.';
+  String get boxModeHint =>
+      'Automático elige el modo según la configuración del equipo; el modo tarjeta AI Passport muestra sus ajustes propios y el modo genérico conserva los de APRS-IS / baliza / radio.';
   String get boxModeLabel => 'Modo';
   String get boxModeAuto => 'Automático';
   String get boxModeCard => 'Modo tarjeta AI Passport';
   String get boxModeGeneric => 'Modo genérico';
   String get boxModeCurrent => 'Modo actual';
-  String get boxAiDesc => 'Tarjeta AI Passport: el teléfono envía los datos y la pantalla muestra radar, posición y estaciones.';
+  String get boxAiDesc =>
+      'Tarjeta AI Passport: el teléfono envía los datos y la pantalla muestra radar, posición y estaciones.';
   String get boxAiSettingsTitle => 'Ajustes de AI Passport';
-  String get boxAiSettingsHint => 'Se guardan en la tarjeta. Toca un elemento para editar; los cambios se aplican al guardar.';
+  String get boxAiSettingsHint =>
+      'Se guardan en la tarjeta. Toca un elemento para editar; los cambios se aplican al guardar.';
   String get boxAiName => 'Nombre del dispositivo';
   String get boxAiSsid => 'SSID';
   String get boxAiBright => 'Brillo de pantalla (20–100)';
@@ -3237,8 +3240,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get boxAiPageEvt => 'Mostrar página Eventos';
   String get boxAiBle => 'Bluetooth';
   String get boxAiRadar => 'Alcance del radar (km, 0 = auto)';
-  String get boxAiRadarTip => '0 ajusta al faro más lejano; 1–500 fija el alcance y las estaciones fuera quedan en el borde.';
-  String get boxAiRadarInvalid => 'Introduce un número entero de 0 a 500 (0 = auto)';
+  String get boxAiRadarTip =>
+      '0 ajusta al faro más lejano; 1–500 fija el alcance y las estaciones fuera quedan en el borde.';
+  String get boxAiRadarInvalid =>
+      'Introduce un número entero de 0 a 500 (0 = auto)';
 
   @override
   String get boxCfgTitle => 'Configuración de la caja';
@@ -7289,6 +7294,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notifDisconnected => 'Sin conexión';
+
+  @override
+  String notifIcomLanConnected(String name) {
+    return '$name conectado';
+  }
+
+  @override
+  String notifIcomLanDisconnected(String name) {
+    return '$name desconectado';
+  }
 
   @override
   String notifOnline(String n) {
@@ -12555,5 +12570,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get onAirShowFriends => 'Mostrar On-Air Friends';
 
   @override
-  String get onAirShowFriendsHint => 'Solo oculta la fila On-Air Friends en el mapa; la escucha y el envío no cambian.';
+  String get onAirShowFriendsHint =>
+      'Solo oculta la fila On-Air Friends en el mapa; la escucha y el envío no cambian.';
 }

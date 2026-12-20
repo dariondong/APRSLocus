@@ -1,16 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:aprslocus/min_version.dart';
-import 'package:aprslocus/version_compare.dart';
 
-/// ─── 官网最低版本（`assets/min_version.json`）───
-///
-/// 这份逻辑的两种错法都很难在真机上发现：
-///   * 该拦的时候不拦（版本号写坏、字段名拼错、JSON 坏掉）—— 编译、analyze、
-///     启动全都正常，只是闸门静静地不落下；
-///   * 不该拦的时候拦（比较方向写反、`blocks` 里漏了 `active`）—— 所有人开不了
-///     应用，而且这一发出去就是事故。
-/// 所以把解析与判定的边界全钉在这里，包括"失败放行"这一条底线。
+import 'package:aprslocus/utils/version_compare.dart';
+import 'package:aprslocus/model/min_version.dart';
+
 void main() {
   group('parse', () {
     test('正常文件：三个字段都读到', () {
@@ -60,7 +53,7 @@ void main() {
 
     test('低于下限要拦', () {
       expect(mv.blocks('2.1.19'), isTrue);
-      expect(mv.blocks('2.1.2'), isTrue);   // 数字段比较，不是字符串比较
+      expect(mv.blocks('2.1.2'), isTrue);
       expect(mv.blocks('2.0.99'), isTrue);
       expect(mv.blocks('1.9.9'), isTrue);
       expect(mv.blocks('v2.1.19'), isTrue);

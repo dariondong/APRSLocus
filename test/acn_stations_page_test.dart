@@ -1,16 +1,10 @@
-// APRSNETCN 的 24 小时台站是分页拉的。
-//
-// 用户报「每次同步只能 2000 人」，根因是这里把 limit 写死成 2000 又只请一次。
-// 这种错编译能过、analyze 全绿，只表现成「地图上少了一大半人」，只能用测试钉住。
-//
-// 用一个本机的小 HTTP 服务当服务器：4500 台，页大小 2000，看它是不是
-// 2000 → 2000 → 500 拿完，而且 offset 一路往后走。
 
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:aprslocus/aprsnetcn.dart';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/data/network/aprsnetcn_client.dart';
 
 const int _total = 4500;
 
@@ -79,7 +73,6 @@ void main() {
 
   test('一页就够时只请一次', () async {
     final client = AcnClient(base: base);
-    // 1 小时窗口里只有 500 台，少于页大小 2000，不该再问第二遍。
     final rows = await client.stations(
       account: 'bg7lzq',
       password: 'pw',

@@ -2,17 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aprslocus/model/backup.dart';
+import 'package:aprslocus/data/sources/backup_store.dart';
 
-import 'package:aprslocus/backup.dart';
 
-/// 备份/恢复的回归测试。
-///
-/// 这套逻辑没有 UI 兜底：导出错了、导入丢了一项，界面上都不会报错，
-/// 只会在用户换机那天发现「少了东西」。所以这里把几件关键约定钉死：
-/// - **只搬白名单里的键**（否则一份伪造的 JSON 能改任意偏好）；
-/// - **值带类型标签**（int/double 在 JSON 里分不清，写回去类型错会让
-///   `getDouble` 直接抛错）；
-/// - **schema 更高要拒绝**（而不是猜着解析）。
+
 void main() {
   group('类型标签编解码', () {
     test('五种偏好类型都能原样往返', () {
@@ -27,8 +21,6 @@ void main() {
     });
 
     test('double 0.0 不会被退化成 int', () {
-      // jsonEncode(0.0) → "0.0"，但如果把值当 num 存成 int，
-      // SharedPreferences.getDouble 会抛类型错误。
       final v = decodeBackupValue(encodeBackupValue(0.0));
       expect(v, isA<double>());
       expect(v, 0.0);
@@ -76,7 +68,6 @@ void main() {
       expect(settings['receiveCountries'], {
         'l': ['TW', 'JP'],
       });
-      // 缓存类键既不在白名单里，也不该出现在任何分组
       expect(settings.containsKey('someCacheFromAnotherFeature'), isFalse);
       expect(settings.containsKey('stations'), isFalse);
       expect(settings.containsKey('transPref_BV2BBB'), isFalse);
@@ -110,7 +101,7 @@ void main() {
 
     test('分组条目数统计与导出内容一致', () {
       final counts = backupCounts(snapshot, {BackupCategory.settings});
-      expect(counts[BackupCategory.settings], 4); // myCall/filterLat/uiScale/receiveCountries
+      expect(counts[BackupCategory.settings], 4);
     });
   });
 
@@ -243,9 +234,7 @@ void main() {
       expect(res.skipped, 0);
       expect(p.getString('myCall'), 'NEW');
       expect(p.getInt('mySsid'), 1);
-      // 关键：写回的是 double，getDouble 才读得出来
       expect(p.getDouble('filterLat'), 0.0);
-      // 未选中的分组不能被碰
       expect(p.getString('stations'), '[{"call":"OLD"}]');
     });
 
@@ -302,7 +291,6 @@ void main() {
       final groups = (jsonDecode(json) as Map)['groups'] as Map;
       expect((groups['settings'] as Map)[kTrackPayloadKey], isA<Map>());
 
-      // 没勾设置（只勾消息）→ 即便传了轨迹也不带
       final json2 = buildBackupJson(
         snapshot: const {'messages': '[]'},
         categories: {BackupCategory.messages},
@@ -339,10 +327,8 @@ void main() {
       }));
       expect(d.trackDays.length, 1);
       expect(d.trackDays.containsKey('2026-09-18'), isTrue);
-      // 载荷不能落进偏好组
       expect(d.groups[BackupCategory.settings]!.containsKey(kTrackPayloadKey),
           isFalse);
-      // 显示条目数把轨迹算进去
       expect(d.countOf(BackupCategory.settings), 1);
       expect(d.displayCountOf(BackupCategory.settings), 2);
     });

@@ -1,20 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:aprslocus/net/tnc.dart';
-import 'package:aprslocus/net/tnc_base.dart';
-// TncAutoTransport / TncNativeUsb 在平台实现文件里（条件导入只对运行时生效，
-// 测试要直接验选路逻辑，所以显式引用 io 实现；Linux 测试主机上正好可用）。
-import 'package:aprslocus/net/tnc_io.dart';
-import 'package:aprslocus/tnc.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
+import 'package:aprslocus/domain/radio/tnc/tnc_base.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_io.dart';
+import 'package:aprslocus/data/devices/tnc_link.dart';
+import 'package:aprslocus/model/device/tnc_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 硬件串口（Android USB-OTG / 桌面串口线速）回归测试
-///
-/// 这一层最容易出的是**选路**与**参数传递**错误，而且两边都不会报错：
-///   * 选错后端 → 蓝牙明明断了却仍往蓝牙发（或反之），表现为「连上了但发不出」；
-///   * 线速没传下去 → 设备用默认 9600，而电台是 38400，一个字节都收不到。
-/// 所以固定住这两类行为。
 class FakeTransport implements TncTransport {
   FakeTransport(this.name);
 
@@ -78,12 +71,10 @@ class FakeTransport implements TncTransport {
     sentBytes += bytes.length;
   }
 
-  /// 模拟链路被动断开（拔线 / 对端消失）
   void fireClosed() => onClosed?.call();
 }
 
 void main() {
-  // 读配置要碰 SharedPreferences（TncLink.load 的回归测试要用）
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('TncDevice：USB 与串口的识别', () {
@@ -129,10 +120,6 @@ void main() {
       expect(TncConfig.fromJson({'serialBaud': 99999999}).serialBaud, 1000000);
     });
 
-    // 只测 JSON 往返是不够的：真正读配置走的是 TncLink.load() → TncConfig._copy()，
-    // 那是一段**手写的逐字段拷贝**，漏一个字段就和「没持久化」完全等价。
-    // 曾经的症状：设了 38400 / 开机默认 9600，链路一个字节都收不到 ——
-    // 台站不上图、网关统计恒为 0，而界面上任何地方都看不出线速变了。
     test('TncLink.load() 也要把 serialBaud 读回来（不是只测 JSON 往返）', () async {
       SharedPreferences.setMockInitialValues({});
       final a = TncLink(transport: FakeTransport('a'));
@@ -143,7 +130,6 @@ void main() {
       await b.load();
       expect(b.config.serialBaud, 38400,
           reason: 'load() 漏字段 = 静默复位成 9600，串口 TNC 会一个字节都收不到');
-      // 顺带钉住同一段拷贝里其它射频参数（都不该被静默复位）
       a.config.path = 'WIDE1-1';
       a.config.initString = 'KISS ON';
       await a.persistConfig();
@@ -221,18 +207,16 @@ void main() {
       await auto.connect(const TncDevice(id: 'AA:BB', kind: 'bluetooth'));
       var closed = 0;
       auto.onClosed = () => closed++;
-      // 切到 USB 时蓝牙被关闭 —— 不应该被当成「链路丢失」
       await auto.connect(const TncDevice(id: '1a86:7523:', kind: 'usb'));
       bt.fireClosed();
       expect(closed, 0);
-      // 活跃的 USB 断开才算
       usb.fireClosed();
       expect(closed, 1);
     });
 
     test('断开时两条都断（用户点的是「断开」，不该留下没人认领的链路）', () async {
       await auto.connect(const TncDevice(id: '1a86:7523:', kind: 'usb'));
-      bt.connected = true; // 假设蓝牙还残留着
+      bt.connected = true;
       await auto.disconnect();
       expect(usb.calls, contains('disconnect'));
       expect(bt.calls, contains('disconnect'));

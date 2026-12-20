@@ -37,7 +37,7 @@ LIB = os.path.join(ROOT, 'lib')
 # 比没有例外更坏（真正的漏网会被它吞掉）。所以额度一旦不再需要就删掉。
 ALLOW = {
     # theme.dart 是这些 getter 的**定义**处，不是使用处
-    'lib/theme.dart': (99, 'getter 定义本身'),
+    'lib/ui/theme/theme.dart': (99, 'getter 定义本身'),
 }
 
 CHROME = ('C.sheetFill', 'C.surfaceFillStrong')
@@ -104,7 +104,7 @@ def import_problems():
                 continue
             path = os.path.join(base, fn)
             rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
-            if rel == 'lib/material.dart':
+            if rel == 'lib/ui/widgets/app_surface.dart':
                 continue  # 定义处
             text = io.open(path, encoding='utf-8').read()
             lines = text.split('\n')
@@ -112,7 +112,24 @@ def import_problems():
                                                  for l in lines)})
             if not used:
                 continue
-            if "import 'material.dart';" in text:
+            target = 'lib/ui/widgets/app_surface.dart'
+            imported = False
+            for m in re.finditer(
+                    r"^\s*(?:import|export)\s+(?:if\s*\([^)]*\)\s+)?['\"]([^'\"]+)['\"]",
+                    text, re.M):
+                uri = m.group(1)
+                if uri.startswith('package:aprslocus/'):
+                    resolved = os.path.normpath(
+                        os.path.join('lib', uri[len('package:aprslocus/'):]))
+                elif uri.startswith('dart:') or uri.startswith('package:'):
+                    continue
+                else:
+                    resolved = os.path.normpath(
+                        os.path.join(os.path.dirname(rel), uri))
+                if resolved.replace(os.sep, '/') == target:
+                    imported = True
+                    break
+            if imported:
                 continue
             out.append((rel, used))
     return out

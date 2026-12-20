@@ -4,7 +4,7 @@
 
 背景（用户反馈）：「公告横幅怎么显示在设置子页？页面退出动画会闪一下」。
 
-根因与修法都在 `lib/app.dart` 的 [_TransitionBackdrop] 顶部写着，这里只钉住
+根因与修法都在 `lib/app/app_root.dart` 的 [_TransitionBackdrop] 顶部写着，这里只钉住
 「**判据不许回到按值判断**」这件事。为什么值得单开一条检查：
 
   * 「值 == 1」在**推入**时是对的（推入的第一帧值就是 0），所以代码看起来没问题、
@@ -47,20 +47,20 @@ def code_only(rel):
 
 def main() -> int:
     errors = []
-    code = code_only('lib/app.dart')
+    code = code_only('lib/app/app_root.dart')
 
     # ── ① 那份「底」必须由**状态监听**驱动 ──
     #
     # 只断言「有 addStatusListener」是不够的？—— 不，正是它区分了「按值」与「按状态」：
     # `reverse()` 不通知值监听器，所以弹出那一刻只有状态监听器会被叫醒。
     if 'addStatusListener(' not in code:
-        errors.append('lib/app.dart 没有给转场动画挂 addStatusListener —— '
+        errors.append('lib/app/app_root.dart 没有给转场动画挂 addStatusListener —— '
                       '`reverse()` 不通知值监听器，弹出那一帧没人叫醒它')
     if 'removeStatusListener(' not in code:
-        errors.append('lib/app.dart 挂了 addStatusListener 却没 removeStatusListener '
+        errors.append('lib/app/app_root.dart 挂了 addStatusListener 却没 removeStatusListener '
                       '—— 路由回收后监听器仍被持有（内存泄漏）')
     if 'widget.animation.status' not in code:
-        errors.append('lib/app.dart 的转场底不是按 status 判断的 —— '
+        errors.append('lib/app/app_root.dart 的转场底不是按 status 判断的 —— '
                       '必须是「转场是否进行中」而不是「值到没到 1」')
 
     # ── ② 不许再用「值到没到 1」当「转场结束」 ──
@@ -81,7 +81,7 @@ def main() -> int:
     ):
         bad = re.search(pat, code)
         if bad:
-            errors.append(f'lib/app.dart 出现「{bad.group(0)}」—— {why}，'
+            errors.append(f'lib/app/app_root.dart 出现「{bad.group(0)}」—— {why}，'
                           '在**弹出**方向都是错的（那一帧值仍然是 1），'
                           '底下那一页会整整透出一帧（公告横幅在设置子页上闪一下）')
 
@@ -92,17 +92,17 @@ def main() -> int:
     # 「什么都不动、一片纯色然后消失」（issue #16 的追加反馈）。
     # 现在它是**包住页面的包装层**，包完再交给平台转场做动画。
     if 'class _TransitionBackdrop extends StatefulWidget' not in code:
-        errors.append('lib/app.dart 里没有 _TransitionBackdrop —— '
+        errors.append('lib/app/app_root.dart 里没有 _TransitionBackdrop —— '
                       '转场期的那份底没了（进/出子页都会透出上一页）')
     if '_TransitionBackdrop(animation: animation, child: child)' not in code:
-        errors.append('lib/app.dart 里的 _TransitionBackdrop 没有把页面当 child 包起来 —— '
+        errors.append('lib/app/app_root.dart 里的 _TransitionBackdrop 没有把页面当 child 包起来 —— '
                       '包在页面子树里才会跟着动画一起动；'
                       '当成转场 Stack 的独立一层会让退出看起来「一片纯色然后消失」')
     if 'required this.child' not in code:
-        errors.append('lib/app.dart 的 _TransitionBackdrop 不收 child —— '
+        errors.append('lib/app/app_root.dart 的 _TransitionBackdrop 不收 child —— '
                       '它必须是一个包装层（见上一条）')
     if 'StackFit.passthrough' not in code:
-        errors.append('lib/app.dart 包页面那层的 Stack 不是 StackFit.passthrough —— '
+        errors.append('lib/app/app_root.dart 包页面那层的 Stack 不是 StackFit.passthrough —— '
                       '`expand` 会强制拉满，对话框 / 底部弹层这类节点会被撑坏')
     # 包装层必须真的**交给平台转场当 child**，否则它只是个没人用的局部变量。
     #
@@ -113,11 +113,11 @@ def main() -> int:
     flat = re.sub(r'\s+', '', code)
     if ('inner.buildTransitions<T>(route,context,animation,secondaryAnimation,backed,)'
             not in flat):
-        errors.append('lib/app.dart 没有把包好的 backed 传给 inner.buildTransitions —— '
+        errors.append('lib/app/app_root.dart 没有把包好的 backed 传给 inner.buildTransitions —— '
                       '平台转场动画的必须是那个包装层，否则它不参与动画，'
                       '退出会变成「一片纯色然后消失」')
     if 'Positioned.fill(\n          child: _TransitionBackdrop(' in code:
-        errors.append('lib/app.dart 又把这份底当成转场 Stack 的独立一层了 —— '
+        errors.append('lib/app/app_root.dart 又把这份底当成转场 Stack 的独立一层了 —— '
                       '那样它不参与动画，退出会变成「一片纯色然后消失」')
 
     # ── ④ 底必须与 `builder` 那份同源 ──
@@ -130,9 +130,9 @@ def main() -> int:
     # 页面底色若不再透明（`pageFill` 变实色），转场期的旧路由根本透不出来，
     # 这份底就成了多余的一层 —— 那时应该**删掉**它，而不是留着白画。
     # 所以把前提也钉住：条件变了要有人回头看这里。
-    th = read('lib/theme.dart')
+    th = read('lib/ui/theme/theme.dart')
     if 'pageFill => hasBackdrop ? Colors.transparent : bg' not in th:
-        errors.append('lib/theme.dart 的 C.pageFill 不再是「有底时透明」—— '
+        errors.append('lib/ui/theme/theme.dart 的 C.pageFill 不再是「有底时透明」—— '
                       '转场底这套机制的前提变了，请连同 app.dart 一起复核'
                       '（若页面已不透明，这份底应删除）')
 

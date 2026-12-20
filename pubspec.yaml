@@ -25,6 +25,9 @@ dependencies:
   sqflite_common_ffi: ^2.3.4
   sqlite3_flutter_libs: ^0.5.30
   flutter_map: ^8.3.1
+  # 依赖注入 + 作用域：provider 承担运行时 DI（AppScope 升级为 provider 树），
+  # 原自研 ServiceContainer 已删除。版本锁 6.1.6（sdk >=3.0.0 <4.0.0）。
+  provider: ^6.1.6
   vector_map_tiles: ^9.0.0-beta.11
   flutter_svg: ^2.3.0
   # 公告横幅要渲染 Markdown（标题/列表/表格/链接）。只用**解析器**，
@@ -43,6 +46,7 @@ dependencies:
   # 不进 apk / ipa）。
   tray_manager: ^0.5.3
   window_manager: ^0.5.2
+  flutter_secure_storage: ^11.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -61,7 +61,7 @@ TINT = re.compile(r'surfaceTint\s*\(\s*(?:const\s+)?(?:Color\(0xFF[0-9A-Fa-f]{6}
 # 所以白底按钮在亮/暗两种模式下都正确。理由不写清楚的话，下一个人只会把它
 # 当噪声删掉。
 ALLOW = {
-    'lib/check_update_page.dart': (
+    'lib/ui/scenes/settings/check_update_page.dart': (
         2, '版本卡是固定彩色渐变，上面两个白底按钮刻意保持白色'),
 }
 

@@ -1,28 +1,64 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:aprslocus/audio.dart';
-import 'package:aprslocus/afsk.dart' show Hdlc;
-import 'package:aprslocus/consent.dart';
-import 'package:aprslocus/device_page.dart';
-import 'package:aprslocus/k10.dart';
-import 'package:aprslocus/k10_aprs_settings.dart';
-import 'package:aprslocus/k10_history_page.dart';
-import 'package:aprslocus/k10_usage_page.dart';
-import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/messages_page.dart';
-import 'package:aprslocus/models.dart';
-import 'package:aprslocus/net/tnc.dart' show TncDevice;
-import 'package:aprslocus/rf_relay.dart';
-import 'package:aprslocus/state.dart';
-import 'package:aprslocus/tnc.dart';
-import 'package:aprslocus/widgets.dart';
+import 'package:aprslocus/data/devices/audio_link.dart';
+import 'package:aprslocus/model/device/audio_config.dart';
+
+
+import 'package:aprslocus/ui/scenes/devices/device_page.dart';
+import 'package:aprslocus/data/devices/k10/k10_link.dart';
+import 'package:aprslocus/model/device/k10_config.dart';
+import 'package:aprslocus/model/device/k10_aprs_config.dart';
+import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
+import 'package:aprslocus/ui/scenes/devices/k10_usage_page.dart';
+
+import 'package:aprslocus/ui/scenes/messages/messages_page.dart';
+import 'package:aprslocus/model/aprs_message.dart';
+import 'package:aprslocus/data/radio/tnc/tnc_link.dart' show TncDevice;
+
+import 'package:aprslocus/domain/repositories/guide_repository.dart';
+import 'package:aprslocus/domain/repositories/link_test_repository.dart';
+import 'package:aprslocus/domain/repositories/k10_repository.dart';
+import 'package:aprslocus/domain/repositories/k10_usage_repository.dart';
+import 'package:aprslocus/domain/repositories/acn_repository.dart';
+import 'package:aprslocus/domain/repositories/audio_device_repository.dart';
+import 'package:aprslocus/domain/repositories/beacon_repository.dart';
+import 'package:aprslocus/domain/repositories/device_links_repository.dart';
+import 'package:aprslocus/domain/repositories/group_repository.dart';
+import 'package:aprslocus/domain/repositories/health_repository.dart';
+import 'package:aprslocus/domain/repositories/ic705_device_repository.dart';
+import 'package:aprslocus/domain/repositories/identity_repository.dart';
+import 'package:aprslocus/domain/repositories/k10_tx_repository.dart';
+import 'package:aprslocus/domain/repositories/link_source_repository.dart';
+import 'package:aprslocus/domain/repositories/location_repository.dart';
+import 'package:aprslocus/domain/repositories/message_repository.dart';
+import 'package:aprslocus/domain/repositories/on_air_repository.dart';
+import 'package:aprslocus/domain/repositories/rig_repository.dart';
+import 'package:aprslocus/domain/repositories/station_detail_repository.dart';
+import 'package:aprslocus/domain/repositories/station_stats_repository.dart';
+import 'package:aprslocus/domain/repositories/system_ui_repository.dart';
+import 'package:aprslocus/domain/repositories/ui_intent_repository.dart';
+import 'package:aprslocus/ui/scenes/devices/device_overview_view_model.dart';
+import 'package:aprslocus/app/app_container.dart';
+import 'package:aprslocus/data/repositories/satellite_settings_repository.dart';
+import 'package:aprslocus/data/sources/preferences_dao.dart';
+import 'package:provider/provider.dart';
+import 'package:aprslocus/data/devices/tnc_link.dart';
+import 'package:aprslocus/model/device/tnc_config.dart';
+import 'package:aprslocus/ui/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
+
 import 'support/k10_transport.dart';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
+import 'package:aprslocus/model/consent.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
+import 'package:aprslocus/domain/radio/rf_relay_controller.dart';
 
 class _Radio extends K10TestTransport {
   _Radio() {
@@ -136,8 +172,28 @@ class _Audio extends AudioLink {
   }
 }
 
-class _State extends AppState {
-  _State(this.k10, this.tnc, this.audio);
+class _State extends AppContainer {
+  _State._(
+    this.k10,
+    this.tnc,
+    this.audio, {
+    required super.packetRepository,
+    required super.preferencesDao,
+    required super.satelliteSettings,
+  }) : super(k10Link: k10, tncLink: tnc, audioLink: audio, skipTimers: true);
+
+  factory _State(K10Link k10, _Tnc tnc, _Audio audio) {
+    final prefs = PreferencesDao(FakeKeyValueStore());
+    return _State._(
+      k10,
+      tnc,
+      audio,
+      packetRepository: InMemoryPacketRepository(),
+      preferencesDao: prefs,
+      satelliteSettings: SatelliteSettingsRepository(prefs),
+    );
+  }
+
   @override
   final K10Link k10;
   @override
@@ -154,22 +210,59 @@ void main() {
     final radio = _Radio();
     final state = _State(K10Link(transport: radio), _Tnc(), _Audio());
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    state.myCall = 'N0CALL';
-    state.mySsid = '7';
-    if (consent) state.debugGrantConsent();
-    state.debugFeedLine('# logresp ${state.myFullCall} verified');
+    state.identityRepository.myCall = 'N0CALL';
+    state.identityRepository.mySsid = '7';
+    if (consent) state.gateRepository.debugGrantConsent();
+    state.wiring.debugFeedLine('# logresp ${state.identityRepository.myFullCall} verified');
     addTearDown(state.dispose);
     return (state, radio);
   }
 
   testWidgets('公共设备页提供折叠中继入口，并可选择所有射频适配器', (tester) async {
     final (state, _) = (await tester.runAsync(() => fresh()))!;
+    final vm = DeviceOverviewViewModel(
+      rfRelay: state.rfRelayAndIgateCoordinator,
+      igate: state.rfRelayAndIgateCoordinator,
+      linkSource: state.linkOrchestrator,
+      links: state.linkOrchestrator,
+      aprsIs: state.linkOrchestrator,
+      acn: state.linkOrchestrator,
+      k10Tx: state.rfRelayAndIgateCoordinator,
+      log: state.logStore,
+      stats: state.stationCoordinator,
+    );
+    addTearDown(vm.dispose);
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: S.localizationsDelegates,
-        supportedLocales: S.supportedLocales,
-        locale: const Locale('en'),
-        home: DeviceOverviewPage(state: state),
+      MultiProvider(
+        providers: [
+          ListenableProvider<GuideRepository>.value(
+              value: state.guideRepository),
+          ListenableProvider<LinkTestRepository>.value(
+              value: state.linkTestRepository),
+          ListenableProvider<LinkSourceRepository>.value(
+              value: state.linkOrchestrator),
+          ListenableProvider<AcnRepository>.value(
+              value: state.linkOrchestrator),
+          ListenableProvider<DeviceLinksRepository>.value(
+              value: state.linkOrchestrator),
+          ListenableProvider<AudioDeviceRepository>.value(
+              value: state.linkOrchestrator),
+          ListenableProvider<Ic705DeviceRepository>.value(
+              value: state.linkOrchestrator),
+          ListenableProvider<K10TxRepository>.value(
+              value: state.rfRelayAndIgateCoordinator),
+          ListenableProvider<HealthRepository>.value(
+              value: state.healthCoordinator),
+          ListenableProvider<LocationRepository>.value(
+              value: state.locationRepository),
+          ListenableProvider<RigRepository>.value(value: state.rigController),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          locale: const Locale('en'),
+          home: DeviceOverviewPage(viewModel: vm),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -183,8 +276,8 @@ void main() {
     final selector = find.byWidgetPredicate(
       (widget) =>
           widget is DropdownButton<String> &&
-          widget.items?.any((item) => item.value == AppState.srcK10) == true &&
-          widget.items?.any((item) => item.value == AppState.srcAudio) == true,
+          widget.items?.any((item) => item.value == AppContainer.srcK10) == true &&
+          widget.items?.any((item) => item.value == AppContainer.srcAudio) == true,
     );
     expect(selector, findsOneWidget);
     await tester.ensureVisible(selector);
@@ -194,69 +287,69 @@ void main() {
   });
 
   test('公共中继在 TNC 与音频使用同一规则，保留原始信息字节', () async {
-    for (final source in [AppState.srcTnc, AppState.srcAudio]) {
+    for (final source in [AppContainer.srcTnc, AppContainer.srcAudio]) {
       final (state, _) = await fresh();
-      state.enabledSources.add(source);
+      state.linkOrchestrator.enabledSources.add(source);
       state.tnc.connected = state.audio.connected = true;
-      state.debugSetLinkUp(source, true);
-      state.setRfRelaySource(source);
-      state.setRfOptions(digi: true);
+      state.linkOrchestrator.debugSetLinkUp(source, true);
+      state.rfRelayAndIgateCoordinator.setRfRelaySource(source);
+      state.rfRelayAndIgateCoordinator.setRfOptions(digi: true);
       final frame = Ax25.encodeUi(
         source: 'N1ABC',
         dest: 'APRS',
         digis: ['WIDE1-1'],
         info: '!test',
       )..addAll([0xff, 0x81]);
-      if (source == AppState.srcTnc) {
-        state.tnc.onRawAprsFrame!(frame);
+      if (source == AppContainer.srcTnc) {
+        state.tnc.debugEmitRawAprsFrame(frame);
       } else {
-        state.audio.onRawAprsFrame!(frame);
+        state.audio.debugEmitRawAprsFrame(frame);
       }
       await Future<void>.delayed(Duration.zero);
-      final frames = source == AppState.srcTnc
+      final frames = source == AppContainer.srcTnc
           ? state.tnc.frames
           : state.audio.frames;
       expect(frames, hasLength(1));
       expect(frames.single.sublist(21), frame.sublist(21));
       expect(Ax25.readAddress(frames.single, 14), ('N0CALL', 7, true));
-      state.tnc.onRawAprsFrame!(frame);
-      state.audio.onRawAprsFrame!(frame);
+      state.tnc.debugEmitRawAprsFrame(frame);
+      state.audio.debugEmitRawAprsFrame(frame);
       expect(frames, hasLength(1));
-      state.adoptDeviceLink(source, false);
-      expect(state.rfDigipeater, isFalse);
+      state.linkOrchestrator.adoptDeviceLink(source, false);
+      expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
     }
   });
 
   test('没有转发授权不启用公共中继', () async {
     final (state, _) = await fresh(consent: false);
-    state.setRfOptions(digi: true);
-    expect(state.rfDigipeater, isFalse);
+    state.rfRelayAndIgateCoordinator.setRfOptions(digi: true);
+    expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
     expect(
-      state.pendingConsent,
+      state.gateRepository.pendingConsent,
       containsAll([ConsentScope.rf, ConsentScope.igate]),
     );
   });
 
   test('待同意时切换链路或断开，旧回调不能重新开启中继', () async {
     final (state, _) = await fresh(consent: false);
-    state.setRfRelaySource(AppState.srcTnc);
-    state.setRfOptions(digi: true);
-    state.setRfRelaySource(AppState.srcAudio);
-    await state.acceptConsent({ConsentScope.rf, ConsentScope.igate});
-    expect(state.rfDigipeater, isFalse);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcTnc);
+    state.rfRelayAndIgateCoordinator.setRfOptions(digi: true);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcAudio);
+    await state.gateRepository.acceptConsent({ConsentScope.rf, ConsentScope.igate});
+    expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
   });
 
   test('本链路断开和撤回授权清除中继与排队状态', () async {
     final (state, _) = await fresh();
-    state.enabledSources.add(AppState.srcTnc);
+    state.linkOrchestrator.enabledSources.add(AppContainer.srcTnc);
     state.tnc.connected = true;
-    state.debugSetLinkUp(AppState.srcTnc, true);
-    state.setRfRelaySource(AppState.srcTnc);
-    state.setRfOptions(digi: true, feedback: true);
-    await state.revokeConsent(ConsentScope.igate);
-    expect(state.rfDigipeater, isFalse);
-    expect(state.rfFeedbackEnabled, isFalse);
-    expect(state.rfForwardCalls, isEmpty);
+    state.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcTnc);
+    state.rfRelayAndIgateCoordinator.setRfOptions(digi: true, feedback: true);
+    await state.gateRepository.revokeConsent(ConsentScope.igate);
+    expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.rfFeedbackEnabled, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.rfForwardCalls, isEmpty);
   });
 
   test('K10 缓存成功读回，手动断开清除授权且重连不恢复', () async {
@@ -265,11 +358,11 @@ void main() {
     await state.k10.connect(k10TestRadio);
     final snapshot = await state.k10.aprsSettings.read();
     expect(state.k10.aprsSettings.lastSnapshot, same(snapshot));
-    state.setK10Mode('app');
-    state.setRfRelaySource(AppState.srcK10);
-    state.armK10Forwarding(true);
-    state.setRfOptions(digi: true, ack: true);
-    state.k10.onRawAprsFrame!(
+    state.rfRelayAndIgateCoordinator.setK10Mode('app');
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
+    state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
+    state.rfRelayAndIgateCoordinator.setRfOptions(digi: true, ack: true);
+    state.k10.debugEmitRawAprsFrame(
       Ax25.encodeUi(
         source: 'N1ABC',
         dest: 'APRS',
@@ -280,24 +373,24 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, hasLength(1));
     await state.k10.disconnect();
-    expect(state.rfDigipeater, isFalse);
-    expect(state.k10ForwardArmed, isFalse);
-    expect(state.rfAutoAck, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.k10ForwardArmed, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.rfAutoAck, isFalse);
     expect(state.k10.aprsSettings.lastSnapshot, isNull);
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
-    expect(state.k10ForwardArmed, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.k10ForwardArmed, isFalse);
   });
 
   Future<void> armK10(_State state) async {
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
-    state.setK10Mode('app');
-    state.setRfRelaySource(AppState.srcK10);
-    state.armK10Forwarding(true);
-    state.setRfOptions(digi: true, ack: true);
-    expect(state.k10ForwardArmed, isTrue);
+    state.rfRelayAndIgateCoordinator.setK10Mode('app');
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
+    state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
+    state.rfRelayAndIgateCoordinator.setRfOptions(digi: true, ack: true);
+    expect(state.rfRelayAndIgateCoordinator.k10ForwardArmed, isTrue);
   }
 
   test('K10 中继等待最近一次原生收包，发射路径和 FCS 正确', () async {
@@ -320,8 +413,8 @@ void main() {
     expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
         'N1ABC>APRS,N0CALL-7*:>DIGI test');
     expect(state.k10.rxNativeFrames, 2);
-    expect(state.rfRelayCounts['tx-accepted'], 1);
-    expect(state.rfRelayStatus, RfStatus.txAccepted);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['tx-accepted'], 1);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayStatus, RfStatus.txAccepted);
   });
 
   test('K10 发射命令前收到新帧会让中继继续等待', () async {
@@ -347,8 +440,8 @@ void main() {
     ));
     await radio.waitForTransmission();
     expect(sinceLastReceive.elapsedMilliseconds, greaterThanOrEqualTo(2000));
-    expect(state.rfRelayCounts['tx-accepted'], 1);
-    expect(state.pendingK10TxCount, 0);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['tx-accepted'], 1);
+    expect(state.k10.aprsSettings.pendingTxCount, 0);
   });
 
   test('K10 等待收发切换的 ACK 不挡住手动短信', () async {
@@ -356,20 +449,21 @@ void main() {
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
-    expect(state.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
-    state.setRfOptions(ack: true);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
+    state.rfRelayAndIgateCoordinator.setRfOptions(ack: true);
     radio.receiveRf(Ax25.encodeUi(
       source: 'N1ABC',
       dest: 'APRS',
       info: ':N0CALL-7 :hello{12345',
     ));
-    expect(state.pendingK10AckCount, 1);
-    state.sendMessage('N2ABC', 'manual message');
+    await Future<void>.delayed(Duration.zero);
+    expect(state.k10.aprsSettings.pendingAckCount, 1);
+    state.messagingCoordinator.sendMessage('N2ABC', 'manual message');
     await radio.waitForTransmission();
     final wire = radio.transmitted.single;
     expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
         startsWith('N0CALL-7>APALOC::N2ABC    :manual message'));
-    expect(state.pendingK10AckCount, 1);
+    expect(state.k10.aprsSettings.pendingAckCount, 1);
   });
 
   test('K10 截断的原生通知只重置收发间隔', () async {
@@ -394,13 +488,13 @@ void main() {
     expect(state.k10.rxFrames, 1);
     await radio.waitForTransmission();
     expect(sinceLastReceive.elapsedMilliseconds, greaterThanOrEqualTo(2000));
-    expect(state.pendingK10TxCount, 0);
-    expect(state.rfRelayCounts['tx-accepted'], 1);
+    expect(state.k10.aprsSettings.pendingTxCount, 0);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['tx-accepted'], 1);
   });
 
   test('K10 本机短信先发 ACK，不被同一帧数字中继抢占', () async {
     final (state, radio) = await fresh();
-    state.mySsid = '5';
+    state.identityRepository.mySsid = '5';
     await armK10(state);
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         digis: ['WIDE1-1'], info: ':N0CALL-7 :hello{12345'));
@@ -409,7 +503,7 @@ void main() {
     expect(Hdlc.checkFcs(wire), isTrue);
     expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
         'N0CALL-7>APALOC::N1ABC    :ack12345');
-    expect(state.rfRelayCounts['ack-accepted'], 1);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['ack-accepted'], 1);
   });
 
   test('K10 限频时暂存尚未发送的 ACK，断开即取消', () async {
@@ -420,9 +514,10 @@ void main() {
     await radio.waitForTransmission();
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         info: ':N0CALL-7 :hello{12345'));
-    expect(state.pendingK10AckCount, 1);
+    await Future<void>.delayed(Duration.zero);
+    expect(state.k10.aprsSettings.pendingAckCount, 1);
     await state.k10.disconnect();
-    expect(state.pendingK10AckCount, 0);
+    expect(state.k10.aprsSettings.pendingAckCount, 0);
     expect(radio.transmitted, hasLength(1));
   });
 
@@ -430,140 +525,142 @@ void main() {
     final (state, radio) = await fresh();
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
-    expect(state.applyK10WorkMode(K10WorkMode.bluetoothTnc), isFalse);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.bluetoothTnc), isFalse);
     await state.k10.aprsSettings.read();
-    expect(state.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
-    expect(state.dataSource, AppState.srcK10);
-    expect(state.dataSourceMsg, AppState.srcK10);
-    expect(state.posTxTargets, [AppState.srcK10]);
-    expect(state.beaconEnabled, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.bluetoothTnc), isTrue);
+    expect(state.linkOrchestrator.dataSource, AppContainer.srcK10);
+    expect(state.linkOrchestrator.dataSourceMsg, AppContainer.srcK10);
+    expect(state.linkOrchestrator.posTxTargets, [AppContainer.srcK10]);
+    expect(state.beaconCoordinator.beaconEnabled, isFalse);
     expect(radio.transmitted, isEmpty);
-    state.sendMessage('N1ABC', 'hello');
+    state.messagingCoordinator.sendMessage('N1ABC', 'hello');
     await Future<void>.delayed(const Duration(milliseconds: 500));
     final frame = radio.transmitted.single;
     expect(Hdlc.checkFcs(frame), isTrue);
     expect(Ax25.decodeToTnc2(frame.sublist(0, frame.length - 2)),
         startsWith('N0CALL-7>APALOC::N1ABC    :hello'));
-    expect(state.k10GlobalTxReady, isTrue);
+    expect(state.rfRelayAndIgateCoordinator.k10GlobalTxReady, isTrue);
     await state.k10.disconnect();
-    expect(state.k10GlobalTxReady, isFalse);
-    expect(state.dataSourceMsg, AppState.srcK10);
-    expect(state.msgLinkUp, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.k10GlobalTxReady, isFalse);
+    expect(state.linkOrchestrator.dataSourceMsg, AppContainer.srcK10);
+    expect(state.linkOrchestrator.msgLinkUp, isFalse);
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
-    expect(state.k10GlobalTxReady, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.k10GlobalTxReady, isFalse);
   });
 
   test('K10 短信向导只接管消息，显示排队、设备接受和对方回执', () async {
     final (state, radio) = await fresh();
-    state.enabledSources.clear();
+    state.linkOrchestrator.enabledSources.clear();
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
-    expect(state.useK10ForMessages(), isFalse);
+    expect(state.rfRelayAndIgateCoordinator.useK10ForMessages(), isFalse);
     await state.k10.aprsSettings.read();
 
-    final positionSource = state.dataSource;
-    expect(state.useK10ForMessages(), isTrue);
-    expect(state.dataSource, positionSource);
-    expect(state.connected, isFalse);
-    expect(state.msgLinkUp, isTrue);
-    expect(state.sendMessage('N1ABC', List.filled(23, '你').join()), 'too-long');
-    expect(state.sendMessage('invalid address', 'hello'), 'bad-format');
-    expect(state.messages, isEmpty);
-    final beforePackets = state.packets.length;
-    expect(state.sendMessage(' n1abc ', 'hello'), isNull);
-    final message = state.messages.single;
+    final positionSource = state.linkOrchestrator.dataSource;
+    expect(state.rfRelayAndIgateCoordinator.useK10ForMessages(), isTrue);
+    expect(state.linkOrchestrator.dataSource, positionSource);
+    expect(state.linkOrchestrator.connected, isFalse);
+    expect(state.linkOrchestrator.msgLinkUp, isTrue);
+    expect(state.messagingCoordinator.sendMessage('N1ABC', List.filled(23, '你').join()), 'too-long');
+    expect(state.messagingCoordinator.sendMessage('invalid address', 'hello'), 'bad-format');
+    expect(state.messagingCoordinator.messages, isEmpty);
+    final beforePackets = state.stationCoordinator.packets.length;
+    expect(state.messagingCoordinator.sendMessage(' n1abc ', 'hello'), isNull);
+    final message = state.messagingCoordinator.messages.single;
     expect(message.k10Tx, K10MessageTx.queued);
-    expect(state.packets.length, beforePackets);
+    expect(state.stationCoordinator.packets.length, beforePackets);
     expect(message.id, matches(r'^\d{5}$'));
-    expect(state.sendMessage('N1ABC', 'next in queue'), isNull);
-    final following = state.messages.first;
+    expect(state.messagingCoordinator.sendMessage('N1ABC', 'next in queue'), isNull);
+    final following = state.messagingCoordinator.messages.first;
     expect(following.id, isNot(message.id));
-    expect(state.packets.length, beforePackets);
+    expect(state.stationCoordinator.packets.length, beforePackets);
     await radio.waitForTransmission();
     expect(state.k10.aprsSettings.txAcceptedCount, 1);
-    expect(state.packets.length, beforePackets + 1);
+    expect(state.stationCoordinator.packets.length, beforePackets + 1);
     expect(message.k10Tx, K10MessageTx.accepted);
     expect(message.acked, isFalse);
     final reply = ':N0CALL-7 :ack${message.id}';
     radio.receiveRf(Ax25.encodeUi(source: 'N2ABC', dest: 'APRS', info: reply));
     expect(message.acked, isFalse);
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS', info: reply));
+    await Future<void>.delayed(Duration.zero);
     expect(message.acked, isTrue);
     expect(following.acked, isFalse);
   });
 
   test('K10 短信和回执使用电台身份，APRS-IS 保留 App 身份', () async {
     final (state, radio) = await fresh();
-    state.myCall = 'N3ABC';
-    state.mySsid = '5';
-    state.acceptOtherSsidMsgs = false;
+    state.identityRepository.myCall = 'N3ABC';
+    state.identityRepository.mySsid = '5';
+    state.messagingCoordinator.acceptOtherSsidMsgs = false;
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
-    expect(state.k10RadioCall, 'N0CALL-7');
-    expect(state.useK10ForMessages(), isTrue);
-    expect(state.msgSendCall, 'N0CALL-7');
-    expect(state.lineForLink(AppState.srcK10, 'N3ABC-5>APRS:>fixture'),
+    expect(state.rfRelayAndIgateCoordinator.k10RadioCall, 'N0CALL-7');
+    expect(state.rfRelayAndIgateCoordinator.useK10ForMessages(), isTrue);
+    expect(state.messagingCoordinator.msgSendCall, 'N0CALL-7');
+    expect(state.linkOrchestrator.lineForLink(AppContainer.srcK10, 'N3ABC-5>APRS:>fixture'),
         'N0CALL-7>APALOC:>fixture');
-    expect(state.lineForLink(AppState.srcAprsIs, 'N3ABC-5>APRS:>fixture'),
+    expect(state.linkOrchestrator.lineForLink(AppContainer.srcAprsIs, 'N3ABC-5>APRS:>fixture'),
         'N3ABC-5>APALOC,TCPIP*:>fixture');
 
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         info: ':N0CALL-8 :different ssid'));
-    expect(state.messages, isEmpty);
+    expect(state.messagingCoordinator.messages, isEmpty);
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         info: ':N0CALL-7 :to the radio'));
-    expect(state.messages.single.to, 'N0CALL-7');
-    expect(state.messages.single.text, 'to the radio');
+    expect(state.messagingCoordinator.messages.single.to, 'N0CALL-7');
+    expect(state.messagingCoordinator.messages.single.text, 'to the radio');
 
-    expect(state.sendMessage('N1ABC', 'hello'), isNull);
-    final sent = state.messages.first;
+    expect(state.messagingCoordinator.sendMessage('N1ABC', 'hello'), isNull);
+    final sent = state.messagingCoordinator.messages.first;
     expect(sent.from, 'N0CALL-7');
     await radio.waitForTransmission();
     final wire = radio.transmitted.single;
     expect(Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
         startsWith('N0CALL-7>APALOC::N1ABC    :hello'));
-    state.debugFeedLine('N1ABC>APRS::N3ABC-5  :ack${sent.id}');
+    state.wiring.debugFeedLine('N1ABC>APRS::N3ABC-5  :ack${sent.id}');
     expect(sent.acked, isFalse);
     state.k10.onTextLine!('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
     expect(sent.acked, isFalse);
-    state.debugFeedLine('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
+    state.wiring.debugFeedLine('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
     expect(sent.acked, isTrue);
-    expect(state.rfMessageFeedback, RfStatus.ack);
+    expect(state.rfRelayAndIgateCoordinator.rfMessageFeedback, RfStatus.ack);
   });
 
   test('发给独立电台呼号的邀请文本不会创建 App 群组', () async {
     final (state, radio) = await fresh();
-    state.myCall = 'N3ABC';
+    state.identityRepository.myCall = 'N3ABC';
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
 
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         info: ':N0CALL-7 :INVITE N1ABC-G1 Fixture'));
-    expect(state.chatGroups, isEmpty);
-    expect(state.messages.single.text, 'INVITE N1ABC-G1 Fixture');
+    expect(state.groupChatCoordinator.chatGroups, isEmpty);
+    expect(state.messagingCoordinator.messages.single.text,
+        'INVITE N1ABC-G1 Fixture');
   });
 
   for (final useGroup in [false, true]) {
     test('K10 ${useGroup ? '群发文本' : '私聊位置'}使用电台呼号', () async {
       final (state, radio) = await fresh();
-      state.myCall = 'N3ABC';
+      state.identityRepository.myCall = 'N3ABC';
       state.k10.config.enabled = true;
       await state.k10.connect(k10TestRadio);
       await state.k10.aprsSettings.read();
-      expect(state.useK10ForMessages(), isTrue);
+      expect(state.rfRelayAndIgateCoordinator.useK10ForMessages(), isTrue);
       if (useGroup) {
-        expect(state.sendGroupMessage('N2ABC-G1', 'fixture', groupId: 'fixture'), 1);
+        expect(state.groupChatCoordinator.sendGroupMessage('N2ABC-G1', 'fixture', groupId: 'fixture'), 1);
       } else {
-        expect(state.sendLocation('N1ABC', 1.25, 2.5), isTrue);
+        expect(state.messagingCoordinator.sendLocation('N1ABC', 1.25, 2.5), isTrue);
       }
       await radio.waitForTransmission();
       final frame = radio.transmitted.single;
       expect(Ax25.decodeToTnc2(frame.sublist(0, frame.length - 2)), startsWith('N0CALL-7>'));
-      expect(state.messages.single.from, 'N0CALL-7');
-      expect(state.messages.single.k10Tx, K10MessageTx.accepted);
+      expect(state.messagingCoordinator.messages.single.from, 'N0CALL-7');
+      expect(state.messagingCoordinator.messages.single.k10Tx, K10MessageTx.accepted);
     });
   }
 
@@ -574,17 +671,27 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(shareEvents, null));
     final (state, _) = (await tester.runAsync(() async {
       final (state, radio) = await fresh();
-      state.mySsid = '5';
+      state.identityRepository.mySsid = '5';
       state.k10.config.enabled = true;
       await state.k10.connect(k10TestRadio);
       await state.k10.aprsSettings.read();
       return (state, radio);
     }))!;
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: S.localizationsDelegates,
-      supportedLocales: S.supportedLocales,
-      locale: const Locale('en'),
-      home: K10GuidePage(state: state),
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ListenableProvider<K10UsageRepository>.value(
+            value: state.rfRelayAndIgateCoordinator),
+        ListenableProvider<K10Repository>.value(
+            value: state.rfRelayAndIgateCoordinator),
+        ListenableProvider<K10TxRepository>.value(
+            value: state.rfRelayAndIgateCoordinator),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: S.localizationsDelegates,
+        supportedLocales: S.supportedLocales,
+        locale: const Locale('en'),
+        home: const K10GuidePage(),
+      ),
     ));
     await tester.pumpAndSettle();
     final s = S.of(tester.element(find.byType(K10GuidePage)));
@@ -617,35 +724,38 @@ void main() {
 
   testWidgets('K10 链路拓扑随连接和收包更新', (tester) async {
     final (state, radio) = (await tester.runAsync(() => fresh()))!;
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: S.localizationsDelegates,
-      supportedLocales: S.supportedLocales,
-      locale: const Locale('en'),
-      home: K10TopologyPage(state: state),
+    await tester.pumpWidget(ListenableProvider<K10UsageRepository>.value(
+      value: state.rfRelayAndIgateCoordinator,
+      child: MaterialApp(
+        localizationsDelegates: S.localizationsDelegates,
+        supportedLocales: S.supportedLocales,
+        locale: const Locale('en'),
+        home: const K10TopologyPage(),
+      ),
     ));
     expect(find.text('K10 Pro link topology'), findsOneWidget);
     expect(find.text('Bluetooth connected'), findsNothing);
 
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
-    state.adoptK10Link(true);
+    state.linkOrchestrator.adoptK10Link(true);
     await tester.pumpAndSettle();
     expect(find.text('Bluetooth connected'), findsOneWidget);
     radio.receiveRf(Ax25.encodeUi(
       source: 'N1ABC', dest: 'APRS', info: '>topology test',
     ));
-    state.reloadUi();
+    state.uiSettingsRepository.reloadUi();
     await tester.pumpAndSettle();
     expect(find.text('Native packets received'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
 
     await state.k10.disconnect();
-    state.adoptK10Link(false);
+    state.linkOrchestrator.adoptK10Link(false);
     await tester.pumpAndSettle();
     expect(find.text('Bluetooth connected'), findsNothing);
 
-    state.igateEnabled = true;
-    state.setRfRelaySource(AppState.srcK10);
+    state.rfRelayAndIgateCoordinator.igateEnabled = true;
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
     await tester.binding.setSurfaceSize(const Size(390, 920));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpAndSettle();
@@ -665,24 +775,65 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     try {
       await tester.pump();
-      state.myCall = 'N0CALL';
-      state.mySsid = '7';
-      state.debugGrantConsent();
-      state.enabledSources.clear();
+      state.identityRepository.myCall = 'N0CALL';
+      state.identityRepository.mySsid = '7';
+      state.gateRepository.debugGrantConsent();
+      state.linkOrchestrator.enabledSources.clear();
       link.config.enabled = true;
-      state.messages.add(AprsMsg('N1ABC', state.myFullCall, 'Hi', DateTime.now()));
+      state.messagingCoordinator.messages.add(AprsMsg('N1ABC', state.identityRepository.myFullCall, 'Hi', DateTime.now()));
       await tester.runAsync(() async {
         await link.connect(k10TestRadio);
         await link.aprsSettings.read();
       });
-      expect(state.useK10ForMessages(), isTrue);
-      expect(state.connected, isFalse);
+      expect(state.rfRelayAndIgateCoordinator.useK10ForMessages(), isTrue);
+      expect(state.linkOrchestrator.connected, isFalse);
 
-      await tester.pumpWidget(MaterialApp(
-        localizationsDelegates: S.localizationsDelegates,
-        supportedLocales: S.supportedLocales,
-        locale: const Locale('en'),
-        home: Scaffold(body: MessagesPage(state: state)),
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ListenableProvider<GuideRepository>.value(value: state.guideRepository),
+          ListenableProvider<MessageRepository>.value(
+            value: state.messagingCoordinator,
+          ),
+          ListenableProvider<GroupRepository>.value(
+            value: state.groupChatCoordinator,
+          ),
+          ListenableProvider<StationStatsRepository>.value(
+            value: state.stationCoordinator,
+          ),
+          ListenableProvider<StationDetailRepository>.value(
+            value: state.stationCoordinator,
+          ),
+          ListenableProvider<IdentityRepository>.value(
+            value: state.identityRepository,
+          ),
+          ListenableProvider<LocationRepository>.value(
+            value: state.locationRepository,
+          ),
+          ListenableProvider<BeaconRepository>.value(
+            value: state.beaconCoordinator,
+          ),
+          ListenableProvider<K10UsageRepository>.value(
+            value: state.rfRelayAndIgateCoordinator,
+          ),
+          ListenableProvider<K10TxRepository>.value(
+            value: state.rfRelayAndIgateCoordinator,
+          ),
+          ListenableProvider<OnAirRepository>.value(
+            value: state.beaconCoordinator,
+          ),
+          InheritedProvider<UiIntentRepository>.value(
+            value: state.uiIntent,
+          ),
+          InheritedProvider<SystemUiRepository>.value(
+            value: state.uiSettingsRepository,
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: S.localizationsDelegates,
+          supportedLocales: S.supportedLocales,
+          locale: const Locale('en'),
+          home: const Scaffold(body: MessagesPage()),
+        ),
       ));
       await tester.pumpAndSettle();
       final composer = find.byWidgetPredicate(
@@ -698,15 +849,15 @@ void main() {
       await tester.tap(send);
       await tester.pump();
       expect(tester.widget<TextField>(composer).controller!.text, draft);
-      expect(state.messages.where((m) => m.sent), isEmpty);
+      expect(state.messagingCoordinator.messages.where((m) => m.sent), isEmpty);
 
       await tester.enterText(composer, 'hello');
       await tester.pump();
       await tester.tap(send);
       await tester.pump();
       expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
-      expect(state.messages.first.text, 'hello');
-      expect(state.messages.first.k10Tx,
+      expect(state.messagingCoordinator.messages.first.text, 'hello');
+      expect(state.messagingCoordinator.messages.first.k10Tx,
           anyOf(K10MessageTx.queued, K10MessageTx.accepted));
       await tester.pump(const Duration(milliseconds: 450));
     } finally {
@@ -718,22 +869,22 @@ void main() {
 
   test('K10 USB 写频保持已连接状态，不计入实时接收或网关', () async {
     final (state, _) = await fresh();
-    state.enabledSources.clear();
+    state.linkOrchestrator.enabledSources.clear();
     state.k10.config.enabled = true;
     const usb = TncDevice(id: '36b7:0001:fixture', kind: 'usb');
 
     await state.k10.connect(usb);
-    state.adoptK10Link(true);
-    expect(state.isUp(AppState.srcK10), isTrue);
-    expect(state.rxActive, isFalse);
-    expect(state.igateRfUp, isFalse);
-    expect(state.rxSourceLabel, '—');
+    state.linkOrchestrator.adoptK10Link(true);
+    expect(state.linkOrchestrator.isUp(AppContainer.srcK10), isTrue);
+    expect(state.linkOrchestrator.rxActive, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.igateRfUp, isFalse);
+    expect(state.linkOrchestrator.rxSourceLabel, '—');
 
     await state.k10.disconnect();
     await state.k10.connect(k10TestRadio);
-    state.adoptK10Link(true);
-    expect(state.rxActive, isTrue);
-    expect(state.igateRfUp, isTrue);
+    state.linkOrchestrator.adoptK10Link(true);
+    expect(state.linkOrchestrator.rxActive, isTrue);
+    expect(state.rfRelayAndIgateCoordinator.igateRfUp, isTrue);
   });
 
   testWidgets('K10 自动重连会继续重试，恢复后可接收且退避重置', (tester) async {
@@ -742,14 +893,15 @@ void main() {
     final state = _State(link, _Tnc(), _Audio());
     try {
       await tester.pump();
-      state.enabledSources.clear();
+      state.linkOrchestrator.enabledSources.clear();
       link.config.enabled = true;
       expect(await link.connect(k10TestRadio), isTrue);
-      state.adoptK10Link(true);
+      state.linkOrchestrator.adoptK10Link(true);
 
       radio.available = false;
       radio.dropConnection();
-      expect(state.isUp(AppState.srcK10), isFalse);
+      await tester.pump();
+      expect(state.linkOrchestrator.isUp(AppContainer.srcK10), isFalse);
       await tester.pump(const Duration(seconds: 7));
       expect(radio.connectionAttempts, 1);
       await tester.pump(const Duration(seconds: 1));
@@ -759,20 +911,21 @@ void main() {
       radio.available = true;
       await tester.pump(const Duration(seconds: 16));
       expect(radio.connectionAttempts, 3);
-      expect(state.isUp(AppState.srcK10), isTrue);
+      expect(state.linkOrchestrator.isUp(AppContainer.srcK10), isTrue);
       radio.receiveRf(Ax25.encodeUi(
         source: 'N1ABC',
         dest: 'APRS',
         info: '>back after reconnect',
       ));
       expect(link.rxNativeFrames, 1);
-      expect(state.packets.first.raw, 'N1ABC>APRS:>back after reconnect');
+      await tester.pump();
+      expect(state.stationCoordinator.packets.first.raw, 'N1ABC>APRS:>back after reconnect');
 
       await tester.pump(const Duration(seconds: 35));
       radio.dropConnection();
       await tester.pump(const Duration(seconds: 8));
       expect(radio.connectionAttempts, 4);
-      expect(state.isUp(AppState.srcK10), isTrue);
+      expect(state.linkOrchestrator.isUp(AppContainer.srcK10), isTrue);
 
       radio.dropConnection();
       link.config.autoReconnect = false;
@@ -790,10 +943,10 @@ void main() {
     final state = _State(link, _Tnc(), _Audio());
     try {
       await tester.pump();
-      state.enabledSources.clear();
+      state.linkOrchestrator.enabledSources.clear();
       link.config.enabled = true;
       expect(await link.connect(k10TestRadio), isTrue);
-      state.adoptK10Link(true);
+      state.linkOrchestrator.adoptK10Link(true);
       radio.dropConnection();
       await tester.pump(const Duration(seconds: 8));
       expect(radio.connectionAttempts, 2);
@@ -817,7 +970,7 @@ void main() {
       await rebooting;
       expect(radio.rebootRequests, 1);
       expect(link.aprsSettings.lastSnapshot, isNull);
-      expect(state.isUp(AppState.srcK10), isFalse);
+      expect(state.linkOrchestrator.isUp(AppContainer.srcK10), isFalse);
 
       await tester.pump(const Duration(seconds: 8));
       expect(radio.connectionAttempts, 3);
@@ -825,7 +978,7 @@ void main() {
       radio.available = true;
       await tester.pump(const Duration(seconds: 16));
       expect(radio.connectionAttempts, 4);
-      expect(state.isUp(AppState.srcK10), isTrue);
+      expect(state.linkOrchestrator.isUp(AppContainer.srcK10), isTrue);
     } finally {
       state.dispose();
     }
@@ -837,10 +990,10 @@ void main() {
     final state = _State(link, _Tnc(), _Audio());
     try {
       await tester.pump();
-      state.enabledSources.clear();
+      state.linkOrchestrator.enabledSources.clear();
       link.config.enabled = true;
       expect(await link.connect(k10TestRadio), isTrue);
-      state.adoptK10Link(true);
+      state.linkOrchestrator.adoptK10Link(true);
       radio.available = false;
       radio.dropConnection();
       for (final delay in [8, 16, 32, 32]) {
@@ -861,10 +1014,10 @@ void main() {
     final state = _State(link, _Tnc(), _Audio());
     try {
       await tester.pump();
-      state.enabledSources.clear();
+      state.linkOrchestrator.enabledSources.clear();
       link.config.enabled = true;
       expect(await link.connect(k10TestRadio), isTrue);
-      state.adoptK10Link(true);
+      state.linkOrchestrator.adoptK10Link(true);
       for (final (delay, attempts) in [(8, 2), (16, 3), (32, 4)]) {
         radio.dropConnection();
         await tester.pump(Duration(seconds: delay - 1));
@@ -879,7 +1032,7 @@ void main() {
       expect(radio.connectionAttempts, 4);
       expect(link.connected, isFalse);
       expect(await link.connect(k10TestRadio), isTrue);
-      state.adoptK10Link(true);
+      state.linkOrchestrator.adoptK10Link(true);
       radio.dropConnection();
       await tester.pump(const Duration(seconds: 8));
       expect(radio.connectionAttempts, 6);
@@ -892,51 +1045,53 @@ void main() {
   test('K10 离线中继预设与双向网关互斥，WIDE1-1 默认', () async {
     final (state, radio) = await fresh();
     await armK10(state);
-    expect(state.applyK10WorkMode(K10WorkMode.offlineDigi), isTrue);
-    expect(state.rfDigipeater, isTrue);
-    expect(state.rfWideLimit, 1);
-    expect(state.igateEnabled, isFalse);
-    expect(state.igateTwoWay, isFalse);
-    expect(state.k10ForwardArmed, isTrue);
-    expect(state.applyK10WorkMode(K10WorkMode.twoWayGate), isTrue);
-    expect(state.igateTwoWay, isTrue);
-    expect(state.rfDigipeater, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.offlineDigi), isTrue);
+    expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isTrue);
+    expect(state.rfRelayAndIgateCoordinator.rfWideLimit, 1);
+    expect(state.rfRelayAndIgateCoordinator.igateEnabled, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.igateTwoWay, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.k10ForwardArmed, isTrue);
+    expect(state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.twoWayGate), isTrue);
+    expect(state.rfRelayAndIgateCoordinator.igateTwoWay, isTrue);
+    expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
     expect(radio.transmitted, isEmpty);
   });
 
   test('K10 消息下行成功后，缓存的发件人位置进入低优先级队列', () async {
     final (state, radio) = await fresh();
     await armK10(state);
-    state.setIgateTwoWay(true);
-    state.k10.onLine!('N1ABC>APRS:>local RF station');
-    state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER:!4807.20N/01130.00E>');
+    state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
+    state.k10.debugEmitLine('N1ABC>APRS:>local RF station');
+    await Future<void>.delayed(Duration.zero);
+    state.wiring.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER:!4807.20N/01130.00E>');
     expect(radio.transmitted, isEmpty);
-    state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
+    state.wiring.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
     await Future<void>.delayed(const Duration(milliseconds: 500));
     expect(radio.transmitted, hasLength(1));
-    expect(state.pendingK10TxCount, 1);
+    expect(state.k10.aprsSettings.pendingTxCount, 1);
     await state.k10.disconnect();
-    expect(state.pendingK10TxCount, 0);
+    expect(state.k10.aprsSettings.pendingTxCount, 0);
   });
 
   test('已在互联网出现的收件人不下行到 K10', () async {
     final (state, radio) = await fresh();
     await armK10(state);
-    state.setIgateTwoWay(true);
-    state.k10.onLine!('N1ABC>APRS:>local RF station');
-    state.debugFeedLine('N1ABC>APRS,TCPIP*,qAC,SERVER:>online');
-    state.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
+    state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
+    state.k10.debugEmitLine('N1ABC>APRS:>local RF station');
+    await Future<void>.delayed(Duration.zero);
+    state.wiring.debugFeedLine('N1ABC>APRS,TCPIP*,qAC,SERVER:>online');
+    state.wiring.debugFeedLine('N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello');
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, isEmpty);
-    expect(state.igateLastReject, 'recipient-not-local-rf-only');
+    expect(state.rfRelayAndIgateCoordinator.igateLastReject, 'recipient-not-local-rf-only');
   });
 
   test('五位消息编号沿原始射频链路 ACK，不走网络或其他电台', () async {
     final (state, _) = await fresh();
-    state.enabledSources.add(AppState.srcTnc);
+    state.linkOrchestrator.enabledSources.add(AppContainer.srcTnc);
     state.tnc.connected = true;
-    state.debugSetLinkUp(AppState.srcTnc, true);
-    state.tnc.onLine!('N1ABC>APRS::N0CALL-7 :hello{12345');
+    state.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
+    state.tnc.debugEmitLine('N1ABC>APRS::N0CALL-7 :hello{12345');
     await Future<void>.delayed(Duration.zero);
     expect(
       Ax25.decodeToTnc2(state.tnc.frames.single),
@@ -947,10 +1102,10 @@ void main() {
 
   test('第三方封装下发的消息也从原射频链路回复完整 ACK', () async {
     final (state, _) = await fresh();
-    state.enabledSources.add(AppState.srcTnc);
+    state.linkOrchestrator.enabledSources.add(AppContainer.srcTnc);
     state.tnc.connected = true;
-    state.debugSetLinkUp(AppState.srcTnc, true);
-    state.tnc.onLine!(
+    state.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
+    state.tnc.debugEmitLine(
       'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :hello{54321',
     );
     await Future<void>.delayed(Duration.zero);
@@ -963,67 +1118,69 @@ void main() {
 
   test('反馈使用公共解包管线接受第三方 ACK 和单向网关 qAr', () async {
     final (state, _) = await fresh();
-    state.setRfOptions(feedback: true);
-    state.noteK10Tx('N0CALL-7>APALOC::N1ABC    :test{12345', kind: 'message');
-    state.debugFeedLine(
+    state.rfRelayAndIgateCoordinator.setRfOptions(feedback: true);
+    state.rfRelayAndIgateCoordinator.noteK10Tx('N0CALL-7>APALOC::N1ABC    :test{12345', kind: 'message');
+    state.wiring.debugFeedLine(
       'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :ack12345',
     );
-    expect(state.rfMessageFeedback, RfStatus.ack);
-    state.noteK10Tx('N0CALL-7>APALOC::N1ABC    :test{54321', kind: 'message');
-    state.debugFeedLine(
+    expect(state.rfRelayAndIgateCoordinator.rfMessageFeedback, RfStatus.ack);
+    state.rfRelayAndIgateCoordinator.noteK10Tx('N0CALL-7>APALOC::N1ABC    :test{54321', kind: 'message');
+    state.wiring.debugFeedLine(
       'N1GATE>APRS:}N1ABC>APRS,TCPIP,N1GATE*::N0CALL-7 :rej54321',
     );
-    expect(state.rfMessageFeedback, RfStatus.rej);
-    state.noteK10Tx('N0CALL-7>APALOC:!test');
-    state.debugFeedLine('N0CALL-7>APALOC,qAr,N1GATE:!test');
-    expect(state.rfFeedback, RfStatus.ingress);
+    expect(state.rfRelayAndIgateCoordinator.rfMessageFeedback, RfStatus.rej);
+    state.rfRelayAndIgateCoordinator.noteK10Tx('N0CALL-7>APALOC:!test');
+    state.wiring.debugFeedLine('N0CALL-7>APALOC,qAr,N1GATE:!test');
+    expect(state.rfRelayAndIgateCoordinator.rfFeedback, RfStatus.ingress);
   });
 
   test('网关下行复用全局开关并按射频链路 heard 列表隔离', () async {
     final (state, _) = await fresh();
-    state.enabledSources.addAll([AppState.srcTnc, AppState.srcAudio]);
+    state.linkOrchestrator.enabledSources.addAll([AppContainer.srcTnc, AppContainer.srcAudio]);
     state.tnc.connected = state.audio.connected = true;
-    state.debugSetLinkUp(AppState.srcTnc, true);
-    state.debugSetLinkUp(AppState.srcAudio, true);
-    state.setRfRelaySource(AppState.srcTnc);
-    state.tnc.onLine!('N1ABC>APRS:>online');
+    state.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
+    state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAudio, true);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcTnc);
+    state.tnc.debugEmitLine('N1ABC>APRS:>online');
+    await Future<void>.delayed(Duration.zero);
     const message = 'N2ABC>APRS,TCPIP*,qAC,SERVER::N1ABC    :hello';
-    state.debugFeedLine(message);
+    state.wiring.debugFeedLine(message);
     expect(state.tnc.frames, isEmpty);
-    state.setIgateTwoWay(true);
-    state.debugFeedLine(message);
+    state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
+    state.wiring.debugFeedLine(message);
     await Future<void>.delayed(Duration.zero);
     expect(state.tnc.frames, hasLength(1));
     expect(
       Ax25.decodeToTnc2(state.tnc.frames.single),
       contains(':}N2ABC>APRS,TCPIP,N0CALL-7*:'),
     );
-    expect(state.igateToRf, 1);
+    expect(state.rfRelayAndIgateCoordinator.igateToRf, 1);
     expect(state.audio.frames, isEmpty);
-    state.setRfRelaySource(AppState.srcAudio);
-    state.debugFeedLine(message);
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcAudio);
+    state.wiring.debugFeedLine(message);
     expect(state.audio.frames, isEmpty);
   });
 
   test('远端合成台站经网络向本地 K10 附近台站发短信和信标', () async {
     final (state, radio) = await fresh();
-    state.myCall = 'N3ABC';
-    state.mySsid = '5';
-    state.debugFeedLine('# logresp ${state.myFullCall} verified');
+    state.identityRepository.myCall = 'N3ABC';
+    state.identityRepository.mySsid = '5';
+    state.wiring.debugFeedLine('# logresp ${state.identityRepository.myFullCall} verified');
     expect(RfRelay.validCall('TOOLONG'), isFalse);
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
-    state.setK10Mode('app');
-    state.setRfRelaySource(AppState.srcK10);
-    state.armK10Forwarding(true);
-    state.setIgateTwoWay(true);
+    state.rfRelayAndIgateCoordinator.setK10Mode('app');
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
+    state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
+    state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
     const message = 'N2ABC-5>APALOC,TCPIP*,qAC,SERVER::N1ABC    :hello';
-    state.debugFeedLine(message);
+    state.wiring.debugFeedLine(message);
     expect(radio.transmitted, isEmpty);
-    state.k10.onLine!('N1ABC>APRS:>local RF station');
-    expect(state.igateHeardCount, 1);
-    state.debugFeedLine(message);
+    state.k10.debugEmitLine('N1ABC>APRS:>local RF station');
+    await Future<void>.delayed(Duration.zero);
+    expect(state.stationCoordinator.igateHeardCount, 1);
+    state.wiring.debugFeedLine(message);
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, hasLength(1));
     expect(
@@ -1031,13 +1188,13 @@ void main() {
         radio.transmitted.single.sublist(0, radio.transmitted.single.length - 2)),
       'N0CALL-7>APALOC:}N2ABC-5>APALOC,TCPIP,N0CALL-7*::N1ABC    :hello',
     );
-    expect(state.rfDigipeater, isFalse);
-    expect(state.igateToRf, 1);
-    state.debugFeedLine('N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>');
+    expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.igateToRf, 1);
+    state.wiring.debugFeedLine('N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>');
     expect(radio.transmitted, hasLength(1));
-    state.setRfOptions(calls: {'N2ABC-5'});
-    expect(state.rfForwardCalls, contains('N2ABC-5'));
-    expect(state.filterString, contains('t/m'));
+    state.rfRelayAndIgateCoordinator.setRfOptions(calls: {'N2ABC-5'});
+    expect(state.rfRelayAndIgateCoordinator.rfForwardCalls, contains('N2ABC-5'));
+    expect(state.mapSettings.filterString, contains('t/m'));
   });
 
   test('远端位置只在听到本地台站并添加合成测试呼号白名单后下发', () async {
@@ -1045,23 +1202,24 @@ void main() {
     state.k10.config.enabled = true;
     await state.k10.connect(k10TestRadio);
     await state.k10.aprsSettings.read();
-    state.setK10Mode('app');
-    state.setRfRelaySource(AppState.srcK10);
-    state.armK10Forwarding(true);
-    state.setIgateTwoWay(true);
+    state.rfRelayAndIgateCoordinator.setK10Mode('app');
+    state.rfRelayAndIgateCoordinator.setRfRelaySource(AppContainer.srcK10);
+    state.rfRelayAndIgateCoordinator.armK10Forwarding(true);
+    state.rfRelayAndIgateCoordinator.setIgateTwoWay(true);
     const position = 'N2ABC-5>APALOC,TCPIP*:!4807.20N/01130.00E>';
-    state.debugFeedLine(position);
+    state.wiring.debugFeedLine(position);
     expect(radio.transmitted, isEmpty);
-    state.k10.onLine!('N1ABC>APRS:>local RF station');
-    state.debugFeedLine(position);
+    state.k10.debugEmitLine('N1ABC>APRS:>local RF station');
+    await Future<void>.delayed(Duration.zero);
+    state.wiring.debugFeedLine(position);
     expect(radio.transmitted, isEmpty);
-    state.setRfOptions(calls: {'N2ABC-5'});
-    state.debugFeedLine(position);
+    state.rfRelayAndIgateCoordinator.setRfOptions(calls: {'N2ABC-5'});
+    state.wiring.debugFeedLine(position);
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(radio.transmitted, hasLength(1));
     expect(Ax25.decodeToTnc2(
         radio.transmitted.single.sublist(0, radio.transmitted.single.length - 2)),
         'N0CALL-7>APALOC:}N2ABC-5>APALOC,TCPIP,N0CALL-7*:!4807.20N/01130.00E>');
-    expect(state.rfDigipeater, isFalse);
+    expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
   });
 }

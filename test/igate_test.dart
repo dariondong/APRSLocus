@@ -1,12 +1,7 @@
-import 'package:aprslocus/igate.dart';
-import 'package:flutter_test/flutter_test.dart';
 
-/// iGate（网关）逻辑回归测试。
-///
-/// 网关的两类错误都不会立刻暴露，但都会造成实际伤害，所以逐条钉死：
-///   ① **环路** —— 把从 APRS-IS 收到的报文再送回 IS，同一条报文在互联网上
-///      无限增殖。判据是 q 构造与 TCPIP*/TCPXX* 路径项。
-///   ② **重复注入** —— 同一帧经不同中继路径多次到达，IS 上出现多条相同报文。
+import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/igate_controller.dart';
+
 void main() {
   group('航点 → TNC2（与 TNC 同一条网关路径）', () {
     test('只发原始坐标与符号，不追加网关备注', () {
@@ -311,15 +306,11 @@ void main() {
     test('长期运行不会无限增长（过期项会被清理）', () {
       final d = GateDedupe();
       final t0 = DateTime(2026, 1, 1);
-      // 时间必须**推进**：若所有条目时间戳相同，就没有任何一条是「过期」的，
-      // 清理自然不会发生（那是测试前提错了，不是实现的问题）
       for (var i = 0; i < 1000; i++) {
         d.accept('key$i',
             window: const Duration(seconds: 1),
             now: t0.add(Duration(seconds: i * 2)));
       }
-      // 断言的是「**有界**」而不是「很小」：清理是按阈值触发的，
-      // 上界就是阈值本身再加一条刚插入的
       expect(d.size, lessThanOrEqualTo(GateDedupe.maxEntries + 1),
           reason: '过期项应被清理，内存占用必须有界（不能随运行时间线性增长）');
     });

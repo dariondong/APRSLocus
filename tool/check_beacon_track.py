@@ -27,6 +27,8 @@ import os
 import re
 import sys
 
+from needle_helpers import lib_text
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -38,8 +40,10 @@ def main() -> int:
     errors = []
 
     def need(rel, needle, why):
-        if needle not in read(rel):
-            errors.append(f'{rel} 里找不到 `{needle}` —— {why}')
+        hay = lib_text() if rel == 'lib/state.dart' else read(rel)
+        if needle not in hay:
+            where = 'lib/ 下（迁移期位置无关）' if rel == 'lib/state.dart' else rel
+            errors.append(f'{where} 里找不到 `{needle}` —— {why}')
 
     def codes_only(text):
         """剔掉整行注释：本仓库的注释会**提到**被禁的名字来解释为什么不用它。"""
@@ -74,12 +78,12 @@ def main() -> int:
                       '它只做 GPS 停更时的兜底，按 1s 轮询白耗电')
 
     # ── ② 落点判据：距离门限 **或** 最大间隔保底 ──
-    pq = read('lib/pos_quality.dart')
+    pq = read('lib/utils/pos_quality.dart')
     for name in ('refWindowSec', 'trackMaxGapSec', 'trackMinMoveM'):
         if f'static const double {name}' not in pq:
-            errors.append(f'lib/pos_quality.dart 缺 `{name}` —— '
+            errors.append(f'lib/utils/pos_quality.dart 缺 `{name}` —— '
                           '落点判据少了参照量（详见该文件注释）')
-    st = codes_only(read('lib/state.dart'))
+    st = codes_only(lib_text())
     need('lib/state.dart', 'PosQuality.trackMaxGapSec',
          '落点判据里没有「最大间隔」那条 —— 慢速轨迹会明显偏疏')
     need('lib/state.dart', 'keepAlive', '保底落点那段被删了')
@@ -95,10 +99,13 @@ def main() -> int:
     # 的懒惰正则，而那个分支有一千多字符（中间还有嵌套的 if），于是它在那段里
     # 找不到 add 就报了假失败 —— 与 check_frame_cost 里那两条「断言必须断言能编译
     # 的字符串」是同一类教训：判据本身要按结构取，不能按长度猜。
-    src = read('lib/state.dart')
-    idx = src.find('if (connected) {')
-    branch = None
-    if idx >= 0:
+    src = lib_text()
+    branches = []
+    start = 0
+    while True:
+        idx = src.find('if (connected) {', start)
+        if idx < 0:
+            break
         depth = 0
         for i in range(idx + len('if (connected)'), len(src)):
             c = src[i]
@@ -107,19 +114,22 @@ def main() -> int:
             elif c == '}':
                 depth -= 1
                 if depth == 0:
-                    branch = src[idx:i]
+                    branches.append(src[idx:i])
                     break
-    if branch is None:
-        errors.append('lib/state.dart 里找不到 `if (connected) {` 分支 —— '
+        start = idx + 1
+    if not branches:
+        errors.append('lib/ 里找不到 `if (connected) {` 分支 —— '
                       '信标是否「真的发出去」的判据无从确认')
-    elif 'beaconMarks.add' not in branch:
-        errors.append('lib/state.dart 的 connected 分支里没有记信标点 —— '
+    elif not any('beaconMarks.add' in b for b in branches):
+        errors.append('lib/ 的 connected 分支里没有记信标点 —— '
                       '未连接时只是本地记录，不该算「发送到服务器的点」')
-    mp = codes_only(read('lib/map_page.dart'))
-    need('lib/map_page.dart', '_BeaconMarkPainter',
+    mp = codes_only(read('lib/ui/scenes/map/map_page.dart'))
+    need('lib/ui/scenes/map/map_page.dart', '_BeaconMarkPainter',
          '地图上没有信标点图层 —— 用户看不到「哪些点发到服务器了」')
-    need('lib/map_page.dart', 'widget.state.beaconMarks',
-         '信标点图层没接上 beaconMarks')
+    call = mp.find('painter: _BeaconMarkPainter(')
+    if call < 0 or 'beaconMarks' not in mp[call:call + 260]:
+        errors.append('lib/ui/scenes/map/map_page.dart 的 `painter: _BeaconMarkPainter(...)` 没接上 beaconMarks —— '
+                      '信标点图层不会画出已发到服务器的点（应把本页 VM State 的 beaconMarks 传给 points）')
 
     # ── ④ 智能信标的距离打点 ──
     need('lib/state.dart', 'int get beaconMinDistNow',
@@ -131,7 +141,7 @@ def main() -> int:
         errors.append('lib/state.dart 的上报判据不是「定时 **或** 距离 **或** 转弯」'
                       '—— 少了某一条，对应的场景就补不到点')
     for field in ("'minDistM': minDistM", "minDistM: ((j['minDistM'] as num?)"):
-        if field not in read('lib/state.dart'):
+        if field not in lib_text():
             errors.append(f'SmartBeaconTier 的 minDistM 没有落盘/读回（缺 `{field}`）—— '
                           '重启后用户的设置会丢')
 
@@ -142,9 +152,9 @@ def main() -> int:
          '没有「自上次上报航向变化了多少度」的计算 —— 转弯打点无从判断')
     # 角度必须**环绕**处理：359° → 1° 是 2°。直接相减会让「几乎没转」判成
     # 「转了大半圈」，于是每个点都触发。（v1.6.174 起这段在 lib/turn_dot.dart）
-    td = codes_only(read('lib/turn_dot.dart'))
+    td = codes_only(read('lib/utils/turn_dot.dart'))
     if 'd = 360.0 - d;' not in td:
-        errors.append('lib/turn_dot.dart 的航向差没有做 180° 环绕折算 —— '
+        errors.append('lib/utils/turn_dot.dart 的航向差没有做 180° 环绕折算 —— '
                       '359°→1° 会被算成 358°，于是每个点都触发转弯打点')
     # 两道闸：低速不算转弯（停着不动航向是噪声）、两次之间留最小间隔（连续弯道防刷屏）
     # ⚠ 这两条必须断言「**被用上**」，不能只断言常量存在 ——
@@ -170,30 +180,31 @@ def main() -> int:
     #   * 重同步上限没接上 → 一个持续快转**之后永久失明**，转向再也补不上点；
     #   * 没把 1Hz 航向喂进去 → 整个功能静默失效（比现在更坏）。
     if 'fold180(course - prev) > allow' not in td:
-        errors.append('lib/turn_dot.dart 没有把「一帧跳太多」用来丢帧 —— '
+        errors.append('lib/utils/turn_dot.dart 没有把「一帧跳太多」用来丢帧 —— '
                       '门的常量在、但没用在判断里')
     if '_drops < maxDrops' not in td:
-        errors.append('lib/turn_dot.dart 连续丢帧没有上限 —— '
+        errors.append('lib/utils/turn_dot.dart 连续丢帧没有上限 —— '
                       '一个持续超过 40°/秒的**真实**转向会让每一帧都超限，'
                       '_last 卡在转向前那一帧上，转弯打点从此**永久失明**')
     if '_ref = last;' not in td:
-        errors.append('lib/turn_dot.dart 的基准航向不是「上一个**可信**航向」—— '
+        errors.append('lib/utils/turn_dot.dart 的基准航向不是「上一个**可信**航向」—— '
                       '发送那一刻的野值会被钉成基准，之后凭空触发一轮补点')
-    feeds = st.count('_turnDot.onCourse(')
-    if feeds < 2:
-        errors.append(f'lib/state.dart 只把航向喂进检测器 {feeds} 处 —— '
+    loc_src = read('lib/data/repositories/location_repository_impl.dart')
+    feeds = loc_src.count('_host.locationTurnDot(')
+    if feeds < 2 or '_turnDot.onCourse(' not in st:
+        errors.append(f'位置仓库只把航向喂进检测器 {feeds} 处 —— '
                       '手机 GPS 与佳明两条路径都要喂，否则那条路径下转弯打点静默失效')
     for field in ("'minTurnDeg': minTurnDeg",
                   "minTurnDeg: ((j['minTurnDeg'] as num?)"):
-        if field not in read('lib/state.dart'):
+        if field not in lib_text():
             errors.append(f'SmartBeaconTier 的 minTurnDeg 没有落盘/读回（缺 `{field}`）')
-    need('lib/settings_pages.dart', 'tnCtrl',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'tnCtrl',
          '设置页没有转弯打点的输入框 —— 功能不可配置')
-    need('lib/settings_pages.dart', 'minTurnDeg: int.tryParse(tnCtrl.text.trim())',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'minTurnDeg: int.tryParse(tnCtrl.text.trim())',
          '设置页读了这个字段却没写回档位')
-    need('lib/settings_pages.dart', 'dsCtrl',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'dsCtrl',
          '设置页没有距离打点的输入框 —— 功能不可配置')
-    need('lib/settings_pages.dart', 'minDistM: int.tryParse(dsCtrl.text.trim())',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'minDistM: int.tryParse(dsCtrl.text.trim())',
          '设置页读了这个字段却没写回档位')
 
     if errors:

@@ -12614,6 +12614,18 @@ abstract class AppLocalizations {
   /// **'未连接'**
   String get notifDisconnected;
 
+  /// No description provided for @notifIcomLanConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 已连接'**
+  String notifIcomLanConnected(String name);
+
+  /// No description provided for @notifIcomLanDisconnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 未连接'**
+  String notifIcomLanDisconnected(String name);
+
   /// No description provided for @notifOnline.
   ///
   /// In zh, this message translates to:

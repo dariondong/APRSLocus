@@ -1,17 +1,10 @@
-/// 历史轨迹导出 GPX 的回归测试。
-///
-/// 用户要求：历史轨迹页能导出 GPX，范围给「一天 / 1 周 / 1 个月 / 1 年 / 自定义」。
-///
-/// 为什么钉在 CI：GPX 是**给别人读的文件**（Strava / Garmin / Google Earth），
-/// 写错了在这里一点报错都没有 —— 编译过、analyze 全绿、应用里也「导出成功」，
-/// 只有导进第三方之后才看得见：时间没带 Z（时区错 8 小时）、海拔补 0（一条贴着
-/// 海平面的线）、断档不断段（凭空多出一条跨越几百公里的直线）。所以把这几条
-/// 意图逐字钉住。
 library;
 
-import 'package:aprslocus/gpx.dart';
-import 'package:aprslocus/track_log.dart';
+
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/export/gpx_codec.dart';
+import 'package:aprslocus/model/track_log.dart';
 
 TrackLogPoint pt(
   int minute, {
@@ -50,7 +43,6 @@ void main() {
         reason: '两天 = 两个 <trk>，加上两个 </trk>');
     expect('<trkseg>'.allMatches(xml).length, 2);
     expect('<trkpt'.allMatches(xml).length, 5);
-    // 写出的顺序按日期升序，与传进来的顺序无关
     expect(xml.indexOf('<name>2026-10-15</name>'),
         lessThan(xml.indexOf('<name>2026-10-16</name>')));
   });
@@ -83,7 +75,6 @@ void main() {
     ]);
     expect(bare.contains('<ele>'), isFalse);
     expect(bare.contains('gpxtpx:hr'), isFalse);
-    // hr 写 0 = 「那一刻没有读数」，也不能写成 0 bpm
     final zero = Gpx.encode([
       DayTrack('2026-10-16', [pt(0, hr: 0)]),
     ]);
@@ -102,9 +93,7 @@ void main() {
     expect(segs.length, 2);
     expect(segs[0].length, 2);
     expect(segs[1].length, 2);
-    // 时间倒着走的相邻点也要断开（改过系统时间 / 换定位源）
     expect(Gpx.segmentsOf([pt(5), pt(1)]).length, 2);
-    // 空列表不炸
     expect(Gpx.segmentsOf(const <TrackLogPoint>[]), isEmpty);
   });
 

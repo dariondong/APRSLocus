@@ -1,16 +1,11 @@
-/// 官网下发的更新渠道清单：解析与兜底的回归测试。
-///
-/// 这条路上错了**不会报错**，只会表现成「更新页少一条渠道」「选了镜像却连不上」
-/// 或者「官网配置写坏以后再也没有更新」—— 所以把解析规则钉在这里，
-/// 顺带把官网那份 `docs/assets/update_channels.json` 与客户端内置兜底对齐：
-/// 两者不一致时，拉不到官网的用户就没有可用的默认渠道。
 library;
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aprslocus/update_channels.dart';
+import 'package:aprslocus/model/update_channel.dart';
+
 
 void main() {
   group('解析', () {
@@ -39,9 +34,7 @@ void main() {
       final cfg = UpdateChannelConfig.parse(text);
       expect(cfg.channels.map((c) => c.id).toList(), ['a', 'b']);
       expect(cfg.resolvedDefault, 'b');
-      // 末尾斜杠去掉，否则拼出来是 //DarionDong
       expect(cfg.channels.first.base, 'https://a.example/api');
-      // 没给 host 就取 URL 的主机名
       expect(cfg.channels.first.displayHost, 'a.example');
       expect(cfg.byId('b')?.name, 'B');
       expect(cfg.byId('nope'), isNull);
@@ -86,10 +79,8 @@ void main() {
       expect(f.existsSync(), isTrue,
           reason: '官网那份渠道清单不在仓库里（docs/assets/）');
       final cfg = UpdateChannelConfig.parse(f.readAsStringSync());
-      // 数量与顺序
       expect(cfg.channels.map((c) => c.id).toList(),
           kFallbackChannels.map((c) => c.id).toList());
-      // 每条的主机名一致：地址改了却忘了改兜底，拉不到官网的用户就连不上
       for (final c in cfg.channels) {
         final fb = kFallbackChannels.firstWhere((x) => x.id == c.id);
         expect(c.base, fb.base, reason: '${c.id} 的地址与内置兜底不一致');

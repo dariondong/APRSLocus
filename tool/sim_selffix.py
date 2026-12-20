@@ -232,14 +232,14 @@ def _reversals(outs, start):
 def check_dart_consts():
     """Dart 与本文常量必须逐项一致，否则这个仿真验的是另一个算法。"""
     path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                        'lib', 'pos_quality.dart')
+                        'lib', 'utils', 'pos_quality.dart')
     src = io.open(path, encoding='utf-8').read()
     bad = []
     for name, val, ty in DART_CONSTS:
         m = re.search(r'static const ' + ty + r' ' + name + r'\s*=\s*([0-9.]+)',
                       src)
         if not m:
-            bad.append(f'{name} 在 lib/pos_quality.dart 里找不到')
+            bad.append(f'{name} 在 lib/utils/pos_quality.dart 里找不到')
             continue
         if abs(float(m.group(1)) - float(val)) > 1e-9:
             bad.append(f'{name}: Dart={m.group(1)} 仿真={val}')

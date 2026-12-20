@@ -1,23 +1,12 @@
-import 'package:aprslocus/group_chat.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:aprslocus/state.dart';
-import 'package:aprslocus/models.dart';
-import 'package:flutter_test/flutter_test.dart';
 
-/// 群聊协议回归测试。
-///
-/// 背景：群聊是 APRS 之上的自订协议（群呼号广播 + 发往群主的私信命令）。
-/// 原实现把协议判定散在四个函数里、各自 startsWith + 按固定长度 substring，
-/// 于是出现一类「只补一处就漏另一处」的 bug。重写后协议解析只剩
-/// [GroupProto.parse] 一个入口，测试就从这里钉行为。
+import 'package:aprslocus/model/chat_group.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/messaging/group_protocol.dart';
+
+import 'helpers/test_app_container.dart';
+
 void main() {
-  // AppState 构造时会异步加载设备库（走 SharedPreferences）：
-  //   ① 需要先初始化测试 binding；
-  //   ② 需要给 SharedPreferences 一个内存实现（否则在测试环境里
-  //      getInstance 会抛 MissingPluginException，而它是**异步**抛出的，
-  //      会随机撞到某个正在跑的用例上，看起来像被测代码失败）。
   TestWidgetsFlutterBinding.ensureInitialized();
-  SharedPreferences.setMockInitialValues({});
 
   group('协议解析（唯一入口）', () {
     test('INVITE：群名含空格也能完整取回（不得按长度切）', () {
@@ -51,8 +40,6 @@ void main() {
     });
 
     test('同一语义只有一种解析结果（防止两处判断漂移）', () {
-      // 「某人加入」无论从群内广播还是从群主视角的确认命令来，
-      // 都必须解析成明确的一种 kind，不能各自为政。
       expect(GroupProto.parse('【JOIN】BA7KSM')?.kind, GroupKind.memberJoined);
       expect(GroupProto.parse('JOIN_CONFIRM BG7LZQ-G1')?.kind,
           GroupKind.joinConfirm);
@@ -69,10 +56,10 @@ void main() {
     test('普通聊天内容绝不能被误判为协议消息', () {
       for (final raw in [
         '你好，今天天气不错',
-        'INVITATION 已收到',      // 前缀相似但不是 INVITE
-        'JOIN',                   // 只有命令无参数
-        '【JOIN】',               // 没有呼号
-        '我 JOIN_CONFIRM 了',     // 出现在句中
+        'INVITATION 已收到',
+        'JOIN',
+        '【JOIN】',
+        '我 JOIN_CONFIRM 了',
         '',
         '   ',
       ]) {
@@ -94,7 +81,6 @@ void main() {
       expect(GroupProto.validateName('a' * GroupProto.maxGroupNameLen), isNull);
       expect(GroupProto.validateName('a' * (GroupProto.maxGroupNameLen + 1)),
           'too-long');
-      // 中文按字符计，不按字节
       expect(GroupProto.validateName('群' * GroupProto.maxGroupNameLen), isNull);
     });
 
@@ -127,22 +113,21 @@ void main() {
 
   group('群聊状态一致性（state 层）', () {
     test('建群：群主立即 joined，被邀请者 pending', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await Future<void>.delayed(Duration.zero);
-      final g = st.createGroup('测试群', {'BA7KSM', 'BD7ABC'});
+      final g = st.groupChatCoordinator.createGroup('测试群', {'BA7KSM', 'BD7ABC'});
       expect(g.memberStatus[g.owner.toUpperCase()], GroupMemberStatus.joined,
           reason: '群主不能是「待确认」，否则自己在收件人里都没有');
       expect(g.memberStatus['BA7KSM'], GroupMemberStatus.pending);
       expect(g.memberStatus['BD7ABC'], GroupMemberStatus.pending);
-      // 收件人只看 joined：群主必须在里面
       expect(g.recipients.contains(g.owner.toUpperCase()), isTrue);
     });
 
     test('群呼号生成：不超过 9 字符且序号递增', () async {
-      final st = AppState();
+      final st = TestAppContainer().container;
       await Future<void>.delayed(Duration.zero);
-      final g1 = st.createGroup('群一', {});
-      final g2 = st.createGroup('群二', {});
+      final g1 = st.groupChatCoordinator.createGroup('群一', {});
+      final g2 = st.groupChatCoordinator.createGroup('群二', {});
       expect(g1.groupCall.length, lessThanOrEqualTo(9));
       expect(g2.groupCall.length, lessThanOrEqualTo(9));
       expect(g1.groupCall, isNot(g2.groupCall));

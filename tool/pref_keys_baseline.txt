@@ -1,0 +1,3 @@
+# 偏好键单一 writer 基线：已知遗留的多 writer 键（只许减不许增）
+# 当前单 writer 精确键基线：260（新增单 writer 键不拦截，新增多 writer 才失败）
+# 每行格式：key|file1,file2

@@ -8,7 +8,7 @@ OSS 渠道由**四处**约定拼成，任何一处漏了都**不会报错**，�
 「更新页少了这个渠道」或「选了这个渠道却 403 —— 看起来像客户端 bug」：
 
   1. 官网那份渠道清单里有它   —— `docs/assets/update_channels.json`（客户端拉这份）
-  2. 客户端的内置兜底与清单一致 —— `lib/update_channels.dart` 的 `kFallbackChannels`
+  2. 客户端的内置兜底与清单一致 —— `lib/model/update_channel.dart` 的 `kFallbackChannels`
      （拉不到官网时用的就是它），且更新页的渠道选择器按清单渲染、不写死任何一条
   3. 发版流水线真的上传了     —— `.github/workflows/build-release.yml` 的 `publish-oss`
      ① 把三个平台的安装包都传上去；② 生成并上传 GitHub 同格式的 releases 索引
@@ -34,10 +34,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-STATE = 'lib/state.dart'
+STATE = 'lib/app/app_container.dart'
 CHANNELS_JSON = 'docs/assets/update_channels.json'
-CHANNELS_DART = 'lib/update_channels.dart'
-UPDATE_PAGE = 'lib/check_update_page.dart'
+CHANNELS_DART = 'lib/model/update_channel.dart'
+UPDATE_PAGE = 'lib/ui/scenes/settings/check_update_page.dart'
 WORKFLOW = '.github/workflows/build-release.yml'
 OSS_TOOL = 'tool/oss_index.py'
 ARB_FILES = ['lib/l10n/app_%s.arb' % l for l in

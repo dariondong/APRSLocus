@@ -25,6 +25,8 @@ import os
 import re
 import sys
 
+from needle_helpers import lib_text
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -36,24 +38,28 @@ def main() -> int:
     errors = []
 
     def need(rel, needle, why):
-        if needle not in read(rel):
-            errors.append(f'{rel} 里找不到 `{needle}` —— {why}')
+        hay = lib_text() if rel == 'lib/state.dart' else read(rel)
+        if needle not in hay:
+            where = 'lib/ 下（迁移期位置无关）' if rel == 'lib/state.dart' else rel
+            errors.append(f'{where} 里找不到 `{needle}` —— {why}')
 
     def forbid(rel, needle, why):
-        if needle in read(rel):
-            errors.append(f'{rel} 里出现了 `{needle}` —— {why}')
+        hay = lib_text() if rel == 'lib/state.dart' else read(rel)
+        if needle in hay:
+            where = 'lib/ 下（迁移期位置无关）' if rel == 'lib/state.dart' else rel
+            errors.append(f'{where} 里出现了 `{needle}` —— {why}')
 
-    state = read('lib/state.dart')
-    map_page = read('lib/map_page.dart')
+    state = lib_text()
+    map_page = read('lib/ui/scenes/map/map_page.dart')
 
     # ═══════════ ① 自己的位置：必须接线完整 ═══════════
 
     # accuracy 从原生接回 Dart（以前原生算了、Dart 侧没读，等于白算）
-    need('lib/services.dart', "(event['accuracy'] as num?)?.toDouble()",
+    need('lib/data/platform/location_service.dart', "(event['accuracy'] as num?)?.toDouble()",
          '原生上报的 accuracy 没被解析（精度信息在传输途中丢掉了）')
-    need('lib/services.dart', "String source, int? satellites)? onFix;",
+    need('lib/data/platform/location_service.dart', 'String source,\n    int? satellites,\n  )?\n  onFix;',
          'onFix 回调签名缺 source / satellites 参数')
-    need('lib/services.dart', "(event['provider'] as String?) ?? ''",
+    need('lib/data/platform/location_service.dart', "(event['provider'] as String?) ?? ''",
          "原生发的 provider 没被解析 —— 上层就分不出「GPS 实测」和「基站/Wi-Fi "
          '粗定位」，用户报的「网络让定位飞来飞去」会原样回来')
     need('lib/state.dart', 'String source,\n',
@@ -65,18 +71,18 @@ def main() -> int:
 
     # 卫星数（用户要求「定位上报里带上识别的卫星数」）：同样要**两条路都接回 Dart**，
     # 与 accuracy / source 是同一类漏接 —— 原生算了、模组发了，Dart 侧没读就白算。
-    need('lib/services.dart', "(event['satellites'] as num?)?.toInt()",
+    need('lib/data/platform/location_service.dart', "(event['satellites'] as num?)?.toInt()",
          '原生上报的 satellites 没被解析（卫星数在传输途中丢掉了）')
     need('android/app/src/main/kotlin/com/aprslocus/aprslocus/LocationService.kt',
          '"satellites" to',
          'Android 侧没有把卫星数发上来（机型 extras 缺失时还要回退 GnssStatus）')
-    need('lib/state.dart', 'if (!lastKnown) mySats = satellites;',
+    need('lib/state.dart', 'if (!lastKnown) _mySats = satellites;',
          '_onFix 没有接住原生给的卫星数（缓存点的颗数不算）')
     need('lib/state.dart', 'satellites: fix.satellites,',
          '外接 GPS 模组 GGA 的卫星数没有传给 _ingestExternalFix')
-    need('lib/state.dart',
-         'if (beaconIncludeSats && (mySats ?? 0) > 0) {\n'
-         '      parts.add(\'SAT=$mySats\');',
+    need('lib/domain/beacon/beacon_coordinator.dart',
+         'if (beaconIncludeSats && (sats ?? 0) > 0) {\n'
+         '      parts.add(\'SAT=$sats\');',
          '信标里没有把卫星数带上 —— 或者写成了「发 SAT=0」（收端会读成「一颗星都没有」）')
 
     # 外置 GPS 接管手机定位：只能「待机」（切原生模式），**不能停服务**。
@@ -86,13 +92,13 @@ def main() -> int:
     # 之后系统随即冻结 Dart 隔离区 —— APRS-IS 连接静默死掉、信标定时器停摆，
     # 而界面上的「已连接」还亮着。这几条断言编译与 analyze 都过得去，错了只会
     # 表现成「后台悄悄不发了」，只能靠 CI 钉住。
-    need('lib/state.dart', 'unawaited(loc.pauseForExternal());',
+    need('lib/state.dart', 'unawaited(_loc.pauseForExternal());',
          '外置 GPS 接管时没有用「待机」—— 停了前台服务就会丢掉后台生存能力')
-    need('lib/state.dart', '? await loc.resumeFromExternal()',
+    need('lib/state.dart', '? await _loc.resumeFromExternal()',
          '外置 GPS 失效后没有把手机采样接回来（服务一直在，不用重启）')
     need('lib/state.dart', 'await startTracking();',
          '外置 GPS 失效后没有兵分两路：服务已经不在了必须真的起一遍')
-    need('lib/services.dart', "'setLocationMode', {'mode': 'keepalive'}",
+    need('lib/data/platform/location_service.dart', "'setLocationMode', {'mode': 'keepalive'}",
          'pauseForExternal 没把原生模式切成 keepalive（就停不了采样）')
     forbid('lib/state.dart', '_phoneGpsPaused = true;\n      loc.stop();',
            '外置 GPS 接管时还在停前台服务 —— 后台连接与信标定时器会静默失效')
@@ -113,15 +119,15 @@ def main() -> int:
     # 2026-11-01：省电模式会把间隔压到不低于 30 秒，所以这里落的是**生效值**
     # （`effectiveGpsIntervalSec`），不再是用户自己选的那一档。判据仍钉着「偏好
     # 里的采样间隔必须交给定位服务」这件事，只是现在多了一层省电换算。
-    need('lib/state.dart', 'loc.samplingMs = effectiveGpsIntervalSec * 1000;',
+    need('lib/state.dart', '_loc.samplingMs = effectiveGpsIntervalSec * 1000;',
          '偏好里的采样间隔没交给定位服务（启动时仍是默认 1 秒）')
     need('lib/state.dart', 'int get effectiveGpsIntervalSec =>',
          '没有 effectiveGpsIntervalSec —— 省电模式对采样间隔的换算没有单一口径')
-    need('lib/state.dart', 'unawaited(loc.setSampling(effectiveGpsIntervalSec * 1000));',
+    need('lib/state.dart', 'unawaited(_loc.setSampling(effectiveGpsIntervalSec * 1000));',
          '改采样档位时没有走生效值（省电模式下不生效）')
-    need('lib/services.dart', "'intervalMs': samplingMs",
+    need('lib/data/platform/location_service.dart', "'intervalMs': samplingMs",
          'startService 没把采样间隔带上 —— 原生侧会退回写死的 1 秒')
-    need('lib/services.dart', "'setSampling', {'intervalMs': ms}",
+    need('lib/data/platform/location_service.dart', "'setSampling', {'intervalMs': ms}",
          '运行中改采样间隔没有通道入口（要重启定位才生效）')
     need('android/app/src/main/kotlin/com/aprslocus/aprslocus/LocationService.kt',
          'LocationManager.GPS_PROVIDER, gpsIntervalMs, 5f',
@@ -129,8 +135,8 @@ def main() -> int:
     need('android/app/src/main/kotlin/com/aprslocus/aprslocus/LocationService.kt',
          'fun setSamplingStatic(ms: Int)',
          '原生侧没有运行中调采样间隔的入口')
-    need('lib/app_widget.dart',
-         'unawaited(widget.state.ensureLocationRunning());',
+    need('lib/ui/scenes/system/app_widget_sync.dart',
+         'unawaited(_vm.ensureLocationRunning());',
          '回到前台没有补一次定位检查 —— 漏掉一次启动就再也恢复不了')
     # 外接 GPS 模块**启用着但早已断流**时，不准再拿它当挡粗点的理由：
     # 室内/纯网络模式下那等于永远没有位置（同一个用户报告的另一半）。
@@ -159,7 +165,7 @@ def main() -> int:
     # 粗点绝不许：进防抖滑窗、推进跳变参照点、写轨迹/历史台账
     need('lib/state.dart', 'final out = (lastKnown || coarse)',
          '粗定位点进了静止防抖滑窗 —— 会把中位数拉跑')
-    need('lib/state.dart', 'if (filterFollow && !coarse) {',
+    need('lib/state.dart', 'if (!coarse) {\n      _host.locationFilterPosition(outLat, outLng);',
          '粗定位点仍在推动 APRS-IS 过滤中心 —— 过滤串按 0.01° 取整，粗点漂移'
          '越过一条边界就会触发一次整链路 reconnect（见 _refreshFilter）')
     # 粗点绝不许自动上报（v1.6.163 用户明确要求「网络定位时不自动发定位包」）
@@ -169,7 +175,7 @@ def main() -> int:
     # 例外是那个用户显式开关」—— 守的还是同一件事：不许**代码**替用户默认把
     # 一个偏几百米的坐标发出去。
     need('lib/state.dart',
-         "      (!myFixCoarse || beaconForceCoarse || locationMode == 'network') &&",
+         "      (!_myFixCoarse() || beaconForceCoarse || _locationMode() == 'network') &&",
          'canAutoBeacon 不再默认排除粗定位 —— 网络定位下会自动发出一个偏几百米'
          '的坐标（收端看到的是一条乱跳的轨迹）。只允许两种**用户显式选择**的例外：'
          "beaconForceCoarse，或纯网络定位模式（locationMode == 'network'）")
@@ -179,7 +185,7 @@ def main() -> int:
     # 纯网络模式例外：位置本来就只能来自网络（用户显式选择），此时走普通倒计时
     # 才是诚实的 —— 它不是「粗点被放行」，而是「没有别的定位可用」。
     need('lib/state.dart',
-         "    if (myFixCoarse && locationMode != 'network') {\n      return beaconForceCoarse\n          ? BeaconPhase.coarseForced\n          : BeaconPhase.coarseFix;\n    }",
+         "    if (_myFixCoarse() && _locationMode() != 'network') {\n      return beaconForceCoarse\n          ? BeaconPhase.coarseForced\n          : BeaconPhase.coarseFix;\n    }",
          'beaconPhase 的粗定位分支没了/被拆散 —— 要么界面继续显示一个不会生效的'
          '倒计时（老毛病），要么强制档与普通倒计时混成一样（看不出发的是粗坐标）')
     need('lib/state.dart', 'coarseFix,', 'BeaconPhase 里没有 coarseFix 枚举项')
@@ -189,30 +195,30 @@ def main() -> int:
     # 这个开关只放开「自动上报」，**绝不许顺手放宽位置质量闸**：
     # 否则地图/轨迹会重新「飞来飞去」（v1.6.163 修的就是它）。
     for probe, why in (
-        ('if (coarse && garmin.on) return;',
+        ('if (coarse && _host.garminOn) return;',
          '粗定位点又允许覆盖佳明给的位置了 —— 会拿基站质心替换手表的位置'),
         ('if (gapSec < _kCoarseHoldSec || jumpKm > _kCoarseJumpKm) {',
          '粗定位的两道闸（GPS 新鲜度 / 自身位移）被绕过 —— 这个开关不该影响它们，'
          '「飞来飞去」会回来'),
-        ('if (filterFollow && !coarse) {',
+        ('if (!coarse) {\n      _host.locationFilterPosition(outLat, outLng);',
          '强制开关放开了「粗点推动 APRS-IS 过滤中心」—— 过滤串按 0.01° 取整，'
          '粗点漂移越过一条边界就会触发一次整链路 reconnect'),
     ):
         need('lib/state.dart', probe, why)
     # 开关本身要落盘 + 进备份：丢了它，换机后自动上报会静默变回「一直不报」，
     # 而用户很可能正是因为设备没有 GPS 才需要它。
-    need('lib/state.dart', "await p.setBool('beaconForceCoarse', beaconForceCoarse);",
+    need('lib/state.dart', "setBool('beaconForceCoarse', beaconForceCoarse);",
          'beaconForceCoarse 没落盘 —— 重启后开关回到默认关，用户以为设置没生效')
-    need('lib/backup.dart', "'beaconForceCoarse'",
+    need('lib/model/backup.dart', "'beaconForceCoarse'",
          'beaconForceCoarse 没进备份白名单 —— 换机后这个选择会丢')
     # ── 开关的**接线**：字段/逻辑对了，但控件没接上照样等于没做 ──
     # 编译、analyze、测试都不会因此失败，用户看到的只是「页面里没这个选项」
     # 或「拨了不动」—— 本仓库已有多次「功能写好了但没接上」的前科。
-    need('lib/settings_pages.dart', 'SettingsSwitch(S.of(context).beaconForceCoarse,',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'SettingsSwitch(\n                  S.of(context).beaconForceCoarse,',
          '信标上报页上没有这个开关 —— 功能等于不存在')
-    need('lib/settings_pages.dart', 'onChanged: st.setBeaconForceCoarse)',
+    need('lib/ui/scenes/settings/settings_pages.dart', 'onChanged: _vm.setBeaconForceCoarse,',
          '开关没接上 setter —— 拨了不会生效（编译全绿，只是没用）')
-    need('lib/settings_pages.dart',
+    need('lib/ui/scenes/settings/settings_pages.dart',
          'if (st.beaconPhase == BeaconPhase.coarseForced)',
          '开着强制且当前就是粗点时没有如实提示 —— 页面上的倒计时与 GPS 正常时'
          '一模一样，用户看不出「正在发一个偏几百米的坐标」')
@@ -238,22 +244,22 @@ def main() -> int:
     need('lib/state.dart', 'bool _pendingSavedPos = false;',
          '「只是上次保存的位置」这一位没了（见 _pendingSavedPos）')
     need('lib/state.dart',
-         "_pendingSavedPos = true;\n        locStatus = '已保存位置';",
+         "_pendingSavedPos = true;\n      _locStatus = '已保存位置';",
          '「已保存位置」没有标记为「本轮尚未定位」—— 上报闸会误开')
     # 模拟位置（手动定位）模式：保存的坐标**就是**用户选定的坐标，不是
     # 「上一次的实时定位」。启动时若照搬上面那套「先关着上报闸」，而 GPS 自动
     # 定位路径又会被 useSimLocation 挡掉，上报闸就永远开不了 —— 界面一直显示
     # 「等待定位」，用户必须再点一次「应用坐标」才恢复（用户报的正是这个）。
     need('lib/state.dart',
-         'if (useSimLocation && savedLat != null && savedLng != null) {\n'
-         '        _pendingSavedPos = false;\n'
-         "        locStatus = '模拟位置';",
+         'if (_useSimLocation && lat != null && lng != null) {\n'
+         '      _pendingSavedPos = false;\n'
+         "      _locStatus = '模拟位置';",
          '启动时没有为模拟位置放行保存的坐标 —— 手动定位必须再点一次'
          '「应用坐标」才会生效（用户报的正是这个）')
     need('lib/state.dart', 'if (!lastKnown) _pendingSavedPos = false;',
          '_onFix 没有在本轮真实定位时打开上报闸（lastKnown 缓存点不算）')
     need('lib/state.dart',
-         'bool get canAutoBeacon => connected &&\n      beaconEnabled &&\n'
+         'bool get canAutoBeacon =>\n      connected &&\n      beaconEnabled &&\n'
          '      myPositionReportable &&',
          'canAutoBeacon 没用 myPositionReportable —— '
          '「上次保存的位置」也会被自动发出')
@@ -271,19 +277,22 @@ def main() -> int:
     forbid('lib/state.dart', 'if (!myHasFix) return;\n    if (!force',
            '手动上报又退回按 myHasFix 放行 —— 上次保存的位置会被发出去')
     # UI 侧：按钮必须与上报闸同源，否则会弹一条假的「已发送」。
-    need('lib/my_panel.dart', 'final fix = state.myPositionReportable;',
+    need('lib/ui/scenes/home/my_panel.dart', 'final fix = st.myPositionReportable;',
          '主页按钮没有按上报闸显示 —— 只有保存位置时会显示「立即上报」'
          '并弹「已发送」，其实什么都没发')
+    need('lib/ui/scenes/home/my_panel_view_model.dart',
+         'myPositionReportable: _location.myPositionReportable,',
+         '主页 VM 没有把上报闸同步进状态 —— 界面与上报闸会漂开')
 
     # ── 连接后手动确认才上报（本次改动）──
     #
     # 用户要求：无论用哪种方式定位，**连上服务器后不要自动上报**，必须由用户
     # 手动点一下正式的「开始上报」按钮、确认坐标有效之后才开始。否则一连上就
     # 抢在用户看清坐标之前把位置发出去。
-    need('lib/state.dart', 'bool beaconArmed = false;',
+    need('lib/state.dart', 'bool _beaconArmed = false;',
          '没有「本次连接已确认开始上报」的闸（beaconArmed）—— '
          '连上后会自动上报，用户要求手动确认后才开始')
-    need('lib/state.dart', '  bool get canAutoBeacon => connected &&\n'
+    need('lib/state.dart', '  bool get canAutoBeacon =>\n      connected &&\n'
          '      beaconEnabled &&\n'
          '      myPositionReportable &&\n'
          '      beaconArmed &&',
@@ -292,16 +301,17 @@ def main() -> int:
     # **计划外**的掉线自愈必须保留确认 —— 用户 2026-10-14：
     # 「如果是计划外断开，可以直接重连」。
     need('lib/state.dart',
-         'void _plannedLinkChange({required bool disconnecting}) {\n'
-         '    _userDisconnected = disconnecting;\n'
-         '    beaconArmed = false;',
+         'void plannedLinkChange({required bool disconnecting}) {\n'
+         '    userDisconnected = disconnecting;\n'
+         '    _onSetBeaconArmed?.call(false);',
          '没有 _plannedLinkChange —— 用户自己点连接/断开时不会作废上报确认，'
          '新连接会继承上一次的确认，又变成「连上就自动上报」')
-    need('lib/state.dart', '    _plannedLinkChange(disconnecting: true);\n'
-         '      _reconnectAttempt = 0; // 手动断开，重置重试计数',
+    need('lib/state.dart', '    if (anyLinkUp) {\n'
+         '      plannedLinkChange(disconnecting: true);\n'
+         '      _reconnectAttempt = 0;',
          'toggleConnect 的断开分支没走 _plannedLinkChange —— 手动断开后确认还留着')
-    need('lib/state.dart', '    _plannedLinkChange(disconnecting: false);\n'
-         '    await _connect();',
+    need('lib/state.dart', '    plannedLinkChange(disconnecting: false);\n'
+         '    await connectAll();',
          'toggleConnect 的连接分支没走 _plannedLinkChange —— 用户自己发起连接'
          '会继承上一次的确认，变成「连上就自动上报」')
     # 老写法：connected 一翻转就复位 —— 计划外的掉线自愈（链路抖动、自动重连、
@@ -316,27 +326,27 @@ def main() -> int:
          '界面会显示一个照走的倒计时，到点却什么都不发')
     need('lib/state.dart', 'void beginReporting() {',
          '没有 beginReporting —— 「开始上报」按钮没有入口')
-    need('lib/state.dart', '  needConfirm,\n  /// 当前是**粗定位',
+    need('lib/state.dart', '  needConfirm,\n  coarseFix,',
          'BeaconPhase 少了 needConfirm 这一档')
     # UI 侧：正式按钮必须真的出现，且与 beaconArmed 同源。
     #
     # 2026-10-24 改：它不再整块取代模式开关（那样首页会有一段时间看不到
     # 自动/单次），而是与开关并排；判据改为一对（连着 + 本次还没确认 + 自动开着）。
-    need('lib/widgets.dart',
+    need('lib/ui/widgets/common_widgets.dart',
          'state.connected && !state.beaconArmed && state.beaconEnabled;',
          'ReportActions 没有「开始上报」按钮 —— 用户无处确认上报')
-    need('lib/widgets.dart',
+    need('lib/ui/widgets/common_widgets.dart',
          'children: [toggle, const SizedBox(width: 6), action],',
          'ReportActions 把模式开关从动作按钮旁边摘掉了 —— 首页又会只剩一个'
          '「立即上报」，想再开自动就得回设置页')
-    need('lib/widgets.dart', 'state.beginReporting();',
+    need('lib/ui/widgets/common_widgets.dart', 'state.beginReporting();',
          '「开始上报」按钮没有调用 beginReporting')
 
     # 静止防抖
     need('lib/state.dart', '_selfFilter.feed(', '静止防抖滤波器没接上')
     need('lib/state.dart', 'final SelfFixFilter _selfFilter',
          '静止防抖滤波器实例没定义')
-    need('lib/pos_quality.dart', 'class SelfFixFilter {',
+    need('lib/utils/pos_quality.dart', 'class SelfFixFilter {',
          'SelfFixFilter 没了（自己的静止防抖靠它）')
 
     # 轨迹抽稀：自己用自适应门限（固定 20m 在步行时太粗、高速时太细）
@@ -344,10 +354,10 @@ def main() -> int:
 
     # 弱信号下的轨迹（用户要求）：卫星少 / 精度差时把点放稀，差到没法用就不记，
     # 等下一次有效定位；开了「强制网络上报」则照记不误。
-    need('lib/pos_quality.dart',
+    need('lib/utils/pos_quality.dart',
          'static bool weakFix({int? sats, required double accuracyM})',
          '弱信号判据（PosQuality.weakFix）没了 —— 卫星弱时轨迹又会堆成一坨')
-    need('lib/state.dart', 'final weakGate = weak && !beaconForceCoarse;',
+    need('lib/state.dart', 'final weakGate = weak && !_host.beaconForceCoarse;',
          '弱信号轨迹门限没接上，或者没尊重「强制网络上报」这个开关')
     need('lib/state.dart', 'PosQuality.weakSkipAccuracyM',
          '精度差到没法用时没有跳过落点（会画出方向都错的轨迹）')
@@ -364,22 +374,31 @@ def main() -> int:
     if n_reset < 3:
         errors.append(f'_resetSelfFix() 只被调用 {n_reset} 次 —— 停止定位 / '
                       f'切模拟位置 / 清空数据三处都要复位（要 ≥3）')
-    i = state.find('void clearAllData() {')
-    if i < 0:
-        errors.append('找不到 clearAllData()')
-    elif 'myTrack.clear();' not in state[i:i + 400]:
+    clear_ok = False
+    _pos = 0
+    while True:
+        i = state.find('void clearAllData() {', _pos)
+        if i < 0:
+            break
+        if 'myTrack.clear();' in state[i:i + 400]:
+            clear_ok = True
+            break
+        _pos = i + 1
+    if not clear_ok:
         errors.append('clearAllData() 没清 myTrack —— 清空数据后自己的轨迹会残留')
 
     # 自己的精度圈（只在数据变化时重绘，不按秒重绘）
-    need('lib/map_page.dart', 'class _MyAccuracyPainter', '自己的精度圈画笔没了')
-    need('lib/map_page.dart', 'painter: _MyAccuracyPainter(',
+    need('lib/ui/scenes/map/map_page.dart', 'class _MyAccuracyPainter', '自己的精度圈画笔没了')
+    need('lib/ui/scenes/map/map_page.dart', 'painter: _MyAccuracyPainter(',
          'precision 圈没挂进地图 Stack')
 
     # locStatus 白名单：所有赋值过的状态串都必须已登记
     # ⚠ 不能只抓 `locStatus = 'xxx';` —— 三元表达式里的字面量会全漏掉
     #   （第一版就是这么写的，结果恰好漏掉了新加的 '静止'）
+    # 2026-12-17：MapState 构造函数命名参数里的 `this.locStatus = '...'` 不是 locStatus 赋值，
+    # 且 `=>` getter 也不该被当成赋值；限制为同一行、非 this./成员的 `locStatus = ...;`（`_locStatus` 私有字段仍照抓）。
     status_vals = set()
-    for m in re.finditer(r'locStatus\s*=\s*([^;]+);', state):
+    for m in re.finditer(r'(?<![A-Za-z0-9.])locStatus\s*=(?!>)\s*([^;\n]+);', state):
         for lit in re.findall(r"'([^']+)'", m.group(1)):
             if lit:
                 status_vals.add(lit)
@@ -387,7 +406,7 @@ def main() -> int:
         if probe not in status_vals:
             errors.append(f'检查器未能从代码里抽到状态串 {probe} —— '
                           '状态白名单检查已失效（它自己就是坏的）')
-    widgets = read('lib/widgets.dart')
+    widgets = read('lib/ui/widgets/common_widgets.dart')
     for v in sorted(status_vals):
         if f"value == '{v}'" not in widgets:
             errors.append(f"locStatus 新增了 '{v}' 但 widgets.dart 的 "
@@ -402,27 +421,29 @@ def main() -> int:
         ('lib/state.dart', 'PosQuality.bodyOf(', '接收侧报文指纹'),
         ('lib/state.dart', 'FixGate(', '接收侧速度门控'),
         ('lib/state.dart', 'FixVerdict.', '接收侧门控判定'),
-        ('lib/pos_quality.dart', 'class FixGate', '接收侧速度门控类'),
-        ('lib/pos_quality.dart', 'coastOf(', '接收侧推测定位'),
-        ('lib/pos_quality.dart', 'ambiguityRadiusM(', '接收侧模糊圈半径'),
-        ('lib/pos_quality.dart', 'smoothForDraw(', '轨迹平滑（每帧重建列表）'),
-        ('lib/pos_quality.dart', 'maxSpeedKmh(', '接收侧速度上限判据'),
-        ('lib/map_page.dart', 'smoothForDraw(', '地图上还在做轨迹平滑'),
-        ('lib/map_page.dart', 'coastOf(', '地图上还在算推测位置'),
-        ('lib/map_page.dart', 'ambiguityRadiusM(', '地图上还在画台站模糊圈'),
-        ('lib/vector_map.dart', 'smoothForDraw(', '矢量地图还在做轨迹平滑'),
+        ('lib/utils/pos_quality.dart', 'class FixGate', '接收侧速度门控类'),
+        ('lib/utils/pos_quality.dart', 'coastOf(', '接收侧推测定位'),
+        ('lib/utils/pos_quality.dart', 'ambiguityRadiusM(', '接收侧模糊圈半径'),
+        ('lib/utils/pos_quality.dart', 'smoothForDraw(', '轨迹平滑（每帧重建列表）'),
+        ('lib/utils/pos_quality.dart', 'maxSpeedKmh(', '接收侧速度上限判据'),
+        ('lib/ui/scenes/map/map_page.dart', 'smoothForDraw(', '地图上还在做轨迹平滑'),
+        ('lib/ui/scenes/map/map_page.dart', 'coastOf(', '地图上还在算推测位置'),
+        ('lib/ui/scenes/map/map_page.dart', 'ambiguityRadiusM(', '地图上还在画台站模糊圈'),
+        ('lib/ui/scenes/map/vector_map.dart', 'smoothForDraw(', '矢量地图还在做轨迹平滑'),
     ]
     for rel, needle, what in RECEIVER_FORBIDDEN:
         forbid(rel, needle,
                f'{what}在 v1.6.147 已撤掉（绘制期开销换不来别人的点更准，'
                f'见 pos_quality.dart 顶部）。要加回来请先说明它能省下多少帧')
     # Station 也不许再挂这两个字段
-    forbid('lib/models.dart', 'DateTime? fixTime;', 'Station.fixTime（接收侧时序）')
-    forbid('lib/models.dart', 'int ambiguity;', 'Station.ambiguity（接收侧模糊度）')
+    forbid('lib/model/station.dart', 'DateTime? fixTime;', 'Station.fixTime（接收侧时序）')
+    forbid('lib/model/station.dart', 'int ambiguity;', 'Station.ambiguity（接收侧模糊度）')
 
     # 接收侧必须仍是「位移 > 20m 记一点」的朴素行为
-    if 'p.lat, p.lng) > 0.02' not in state:
-        errors.append('lib/state.dart 里找不到接收台站的朴素抽稀（位移 > 20m）—— '
+    if ('p.lat, p.lng) > 0.02' not in state and
+            'p.lat, p.lng) > 0.02' not in
+            read('lib/domain/station/station_coordinator.dart')):
+        errors.append('lib/domain/station/station_coordinator.dart 里找不到接收台站的朴素抽稀（位移 > 20m）—— '
                       '要么被改成别的判据了，要么这段被删了')
 
     if errors:

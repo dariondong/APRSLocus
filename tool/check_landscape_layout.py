@@ -28,7 +28,7 @@
      历史上这里先是写死「单列 390」去判「要不要换两列」，加了「锁定中心」那颗之后
      阈值就不再等于真实高度 —— 手算出来的常数迟早会漂。
      判据：按钮尺寸与间距（`MapToolbar.btn` / `MapToolbar.gap`，在
-     `lib/map_toolbar.dart`）是唯一真相，列高由它们算，列数由「窗口尺寸 − 预留」
+     `lib/ui/scenes/map/map_toolbar.dart`）是唯一真相，列高由它们算，列数由「窗口尺寸 − 预留」
      （`MapToolbar.columns(room)`）算；多列必须 `Row(` + `start` 对齐，
      按钮之间的间距必须统一（否则 n-1 道 gap 的算式对不上），列高不许写死。
 
@@ -142,6 +142,22 @@ def read(rel):
     return io.open(os.path.join(ROOT, rel), encoding='utf-8').read()
 
 
+def imports_target(src_rel, text, target_rel):
+    for m in re.finditer(r"^\s*(?:import|export)\s+['\"]([^'\"]+)['\"]", text, re.M):
+        uri = m.group(1)
+        if uri.startswith('package:aprslocus/'):
+            resolved = os.path.normpath(
+                os.path.join('lib', uri[len('package:aprslocus/'):]))
+        elif uri.startswith('dart:') or uri.startswith('package:'):
+            continue
+        else:
+            resolved = os.path.normpath(
+                os.path.join(os.path.dirname(src_rel), uri))
+        if resolved.replace(os.sep, '/') == target_rel:
+            return True
+    return False
+
+
 def code_only(text):
     """剔掉整行注释 —— 注释里会**提到**这些名字来解释「为什么这么做」，
     直接搜全文件会把这些说明文字当成违规（check_frame_cost.py 踩过这个假失败）。"""
@@ -151,9 +167,9 @@ def code_only(text):
 
 def main() -> int:
     errors = []
-    shell = read('lib/shell2.dart')
-    map_page = read('lib/map_page.dart')
-    toolbar = read('lib/map_toolbar.dart')
+    shell = read('lib/ui/scenes/home/home_shell.dart')
+    map_page = read('lib/ui/scenes/map/map_page.dart')
+    toolbar = read('lib/ui/scenes/map/map_toolbar.dart')
     shell_code = code_only(shell)
     map_code = code_only(map_page)
     toolbar_code = code_only(toolbar)
@@ -172,6 +188,7 @@ def main() -> int:
                       '宽度参差不齐（用户报的「好乱 难看」）')
     # 沉浸入口 2026-12-18 起收进右上角「堆叠工具卡」的展开面板（仍是右侧：
     # 用户要它归右，但常驻工具栏只留缩放/定位/锁定，显示类工具都进面板）。
+    # 重构版用 ImmersiveMapPage()（无 state 参数），这里按新签名判。
     i_rt = map_code.find('Widget _rightToolbar()')
     seg_rt = map_code[i_rt:i_rt + 700] if i_rt >= 0 else ''
     if '_stackButton()' not in seg_rt or '_moveRail()' not in seg_rt:
@@ -179,7 +196,7 @@ def main() -> int:
     i_tp = map_code.find('Widget _toolsPanel(')
     i_rt2 = map_code.find('Widget _rightToolbar()', i_tp + 1) if i_tp >= 0 else -1
     seg_tp = map_code[i_tp:i_rt2] if (i_tp >= 0 and i_rt2 > i_tp) else ''
-    if 'ImmersiveMapPage(state: widget.state)' not in seg_tp:
+    if 'ImmersiveMapPage()' not in seg_tp:
         errors.append('沉浸地图入口不在工具面板里 —— 它应该在右侧堆叠卡展开后可见')
     if '_immersiveEntry' in map_code:
         errors.append('左列还留着 `_immersiveEntry` —— 沉浸入口只能有一个位置'
@@ -219,7 +236,7 @@ def main() -> int:
         if 'HitTestBehavior.opaque' not in seg_stack or '_toolsOpen = !_toolsOpen' not in seg_stack:
             errors.append('堆叠卡没有整块可点 / 没切换展开状态')
 
-    # ②b 列高与列数只在 `lib/map_toolbar.dart` 里算（2026-11-12 抽出去的：
+    # ②b 列高与列数只在 `lib/ui/scenes/map/map_toolbar.dart` 里算（2026-11-12 抽出去的：
     # 同一套算式以前在 build 里出现两遍，裁剪线那份漏改就只剩眼睛能发现）
     if 'per * btn + (per - 1) * gap' not in toolbar_code:
         errors.append('工具列列高不是由按钮尺寸与间距（btn / gap）算出来的 —— '
@@ -287,11 +304,12 @@ def main() -> int:
     # ⚠ 必须连 `SingleChildScrollView(child: ` 一起匹配：`MyPanel(state: widget.state)`
     # 是个**子串**，自己写的 `_LocalMyPanel(state: widget.state)` 同样满足它 ——
     # 回归样本（把调用改名）当场抓到这个假通过。
-    if "import 'my_panel.dart';" not in shell:
-        errors.append("shell2 没有 `import 'my_panel.dart';` —— MyPanel 用不了"
+    if not imports_target('lib/ui/scenes/home/home_shell.dart', shell,
+                          'lib/ui/scenes/home/my_panel.dart'):
+        errors.append("shell2 没有导入 my_panel.dart —— MyPanel 用不了"
                       '（这类漏 import 只在 analyze/编译时报 undefined，本机查不出来）')
-    elif 'SingleChildScrollView(child: MyPanel(state: widget.state))' not in shell:
-        errors.append('竖条底部没有用共用的 MyPanel（lib/my_panel.dart）—— 自己再写一份'
+    elif 'SingleChildScrollView(child: MyPanel())' not in shell:
+        errors.append('竖条底部没有用共用的 MyPanel（lib/ui/scenes/home/my_panel.dart）—— 自己再写一份'
                       '「我的位置」必然与 1.0 侧栏那份漂开')
     if 'Widget _navItem(int i, {bool rail = false})' not in shell:
         errors.append('_navItem 没了')
@@ -341,7 +359,7 @@ def main() -> int:
         errors.append(f'只有 {n_safe} 处用了 safeL（顶栏与工作区都要用）')
 
     # ⑥ 面板内的宽度不许按屏幕宽度算（消息页在横屏是被装进 ≤560 的面板里的）
-    msgs = code_only(read('lib/messages_page.dart'))
+    msgs = code_only(read('lib/ui/scenes/messages/messages_page.dart'))
     if 'MediaQuery.of(context).size.width * 0.55' in msgs:
         errors.append('消息气泡仍按屏幕宽度取 0.55 —— 2.0 横屏下面板 ≤560'
                       '（手机常 200~280），桌面上会算成 1056 并被面板的 ClipRect '
@@ -364,8 +382,11 @@ def main() -> int:
             errors.append('统计那一行没用 FittedBox(scaleDown) —— 窄地图区会挤成省略号/溢出')
         if 'TextOverflow.ellipsis' not in seg:
             errors.append('On-Air 状态行没有省略号兜底 —— 长文案会撑破卡片')
-        if 'OnAirPage(state: st)' not in seg:
-            errors.append('信息卡里的 On-Air 行没有入口进 OnAirPage')
+        if 'onAirVisible' not in seg or 'onAirShowCard' not in seg:
+            errors.append('信息卡里的 On-Air 行没有按「On-Air 可见 + 显示开关(onAirShowCard)」'
+                          '判断 —— 关掉「显示 On-Air Friends」后地图仍会显示 On-Air 行')
+        if 'OnAirPage()' not in seg:
+            errors.append('信息卡里的 On-Air 行没有入口进 OnAirPage（重构版签名 OnAirPage()）')
     if 'railBottom' not in map_code:
         errors.append('地图左上那一列没有算出可用底边（railBottom）—— 溢出的高度没处判')
     if 'maxHeight: math.max(96.0, railBottom - topBase)' not in map_code:
@@ -466,7 +487,7 @@ def main() -> int:
         errors.append('群聊操作胶囊没有换行容器（Wrap）—— 窄面板下会被裁掉')
 
     # ⑩ 关于页封面必须铺满（contain 会让 Logo 坐在空白上）
-    about = read('lib/about_page.dart')
+    about = read('lib/ui/scenes/settings/about_page.dart')
     if 'fit: tooWide ?' in about or 'final tooWide' in about:
         errors.append('关于页封面又走了 tooWide/contain 分支 —— 卡片高度上限 300、容器宽到'
                       '600，contain 会在任何 ≥600 宽的屏幕上成立：照片缩成中间一条，'
@@ -483,7 +504,7 @@ def main() -> int:
                           '主体（飞机起落架）切掉')
     # 分享弹层：标题与副标题之间必须有间隙（用户报的「APRSlocus 的下面太挤」）
     a = about.find('S.of(context).shareApp,')
-    b = about.find("'APRSlocus \u00b7 v" + '$' + "{AppState.appVersion}',")
+    b = about.find("'APRSlocus \u00b7 v" + '$' + "{AppInfo.version}',")
     if a < 0 or b < 0 or b < a:
         errors.append('分享弹层的标题/副标题结构变了，检查器自己失效（请更新检查）')
     elif 'SizedBox(' not in about[a:b]:

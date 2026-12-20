@@ -3,7 +3,7 @@
 """注入「黄岩岛隐藏台站」文案（6 语言）。
 
 与 add_agent_memory_l10n.py 同一套路数（arb 真源 + 抽象类 + 6 个 gen-l10n 产物）。
-介绍页是一段内嵌 HTML（见 lib/huangyan_island.dart），正文即这些键。
+介绍页是一段内嵌 HTML（见 lib/ui/scenes/map/huangyan_island.dart），正文即这些键。
 
 用法：python3 tool/add_huangyan_l10n.py
 """

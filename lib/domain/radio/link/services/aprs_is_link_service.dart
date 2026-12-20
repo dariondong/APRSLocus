@@ -1,0 +1,65 @@
+import '../../../../model/log_entry.dart';
+import '../../../device/device_sources.dart';
+import '../../tnc/conn_phase.dart';
+import '../ports/aprs_is_control_port.dart';
+import '../ports/aprs_is_link_port.dart';
+import '../ports/link_environment.dart';
+
+class AprsIsLinkService {
+  AprsIsLinkService({
+    required this.link,
+    required this.controller,
+    required this.env,
+  });
+
+  static const String srcAprsIs = DeviceSources.aprsIs;
+
+  final AprsIsLinkPort link;
+  final AprsIsControlPort controller;
+  final LinkEnvironment env;
+
+  Future<void> connect() async {
+    if (controller.isUp || controller.connecting) return;
+    controller.setConnecting(true);
+    controller.setConnStatus(
+      ConnPhase.connectingServer,
+      arg: '${link.server}:${link.port}',
+    );
+    env.log(LogLevel.info, '连接', '正在连接 ${link.server}:${link.port}…');
+    env.notify();
+    controller.updateNotification();
+    link.callsign = controller.myFullCall;
+    link.filter = controller.filterString;
+    final markText = await controller.installMarkPreview();
+    controller.resetVerified();
+    final ok = await link.connect();
+    controller.setConnecting(false);
+    controller.setLinkUp(srcAprsIs, ok);
+    if (ok) {
+      controller.noteConnected(link.filter);
+      controller.setConnStatus(ConnPhase.online, arg: controller.myCall);
+      env.log(
+        LogLevel.info,
+        '连接',
+        '已连接 · ${controller.myCall} 在线 (过滤: ${controller.filterString})',
+      );
+      if (markText != null &&
+          controller.sendAprs('${controller.myFullCall}>APALOC,TCPIP*:>$markText')) {
+        controller.commitInstallMark(markText);
+      }
+      controller.sendAprs(controller.defaultStatusFrame());
+      controller.flushPendingTx();
+      final customFrame = controller.customStatusFrame();
+      if (customFrame != null) {
+        controller.setCustomStatusLost(!controller.sendAprs(customFrame));
+      }
+    } else {
+      final backoff = [8, 16, 32, 60][controller.reconnectAttempt.clamp(0, 3)];
+      controller.setConnStatus(ConnPhase.retryServer, seconds: backoff);
+      env.log(LogLevel.error, '连接', '连接失败，$backoff 秒后自动重试');
+    }
+    env.notify();
+    controller.updateNotification();
+    controller.scheduleReconnectIfNeeded();
+  }
+}

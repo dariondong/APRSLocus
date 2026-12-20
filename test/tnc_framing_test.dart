@@ -1,9 +1,12 @@
 import 'dart:typed_data';
 
-import 'package:aprslocus/afsk.dart';
-import 'package:aprslocus/kiss.dart';
-import 'package:aprslocus/tnc_framing.dart';
+
+
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aprslocus/domain/radio/afsk_codec.dart';
+import 'package:aprslocus/domain/radio/kiss_codec.dart';
+import 'package:aprslocus/domain/radio/tnc_framing.dart';
 
 List<int> _frame() =>
     Ax25.encodeTnc2('BG7LZQ-9>APRS,WIDE1-1,WIDE2-1:>test 123')!;
@@ -35,8 +38,6 @@ void main() {
       final f = Ax25HdlcFraming();
       final wire = f.encode(_frame());
       expect(wire.first, Hdlc.flag);
-      // 位流末尾不一定落在字节边界上，最后一个字节可能包含 flag 的尾部和
-      // HDLC 空闲填充（1），因此不要求 wire.last == 0x7E。
       final out = f.feed(wire);
       expect(out, hasLength(1));
       expect(Ax25.decodeToTnc2(out.first), 'BG7LZQ-9>APRS,WIDE1-1,WIDE2-1:>test 123');
@@ -82,7 +83,6 @@ void main() {
       final f = Ax25HdlcFraming();
       final a = f.encode(_frame());
       final b = f.encode(_frame());
-      // 去掉 b 的前导 flag，模拟两帧共用一个 flag
       final wire = <int>[...a, ...b.sublist(1)];
       final out = f.feed(wire);
       expect(out.length, greaterThanOrEqualTo(2));
@@ -151,7 +151,7 @@ void main() {
         out.addAll(f.feed(wire.sublist(i, (i + 3).clamp(0, wire.length))));
       }
       expect(out, hasLength(1));
-      wire[6] ^= 0x01; // 破坏 payload，CRC 应拒绝
+      wire[6] ^= 0x01;
       expect(UvK10Framing().feed(wire), isEmpty);
     });
   });
