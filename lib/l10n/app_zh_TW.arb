@@ -5975,5 +5975,7 @@
   "stationTimeRange": "時間範圍",
   "boxProtocolTitle": "BOX 協定文件",
   "boxProtocolHint": "序列埠 / 藍牙行協定：指令、設定鍵、事件與範例",
-  "boxProtocolOpen": "開啟協定文件"
+  "boxProtocolOpen": "開啟協定文件",
+  "propagationLayer": "傳播預測",
+  "propagationGrayline": "灰線"
 }

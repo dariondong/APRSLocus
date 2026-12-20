@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import '../data/repositories/hf_repository_impl.dart';
 import '../data/repositories/satellite_settings_repository.dart';
 import '../domain/agent/agent_tool_context.dart';
 import '../domain/position/location_host.dart';
@@ -19,6 +20,7 @@ import '../domain/repositories/device_links_repository.dart';
 import '../domain/repositories/device_status_repository.dart';
 import '../domain/repositories/gate_repository.dart';
 import '../domain/repositories/guide_repository.dart';
+import '../domain/repositories/hf_repository.dart';
 import '../domain/repositories/health_repository.dart';
 import '../domain/repositories/k10_repository.dart';
 import '../domain/repositories/k10_usage_repository.dart';
@@ -469,6 +471,7 @@ class _AppState extends State<AppRoot> {
       ListenableProvider<PacketTxRepository>.value(
           value: _state.linkOrchestrator),
       Provider<TickerRepository>.value(value: _ticker),
+      Provider<HfRepository>(create: (_) => HfRepositoryImpl()),
       ListenableProvider<AcnRepository>.value(value: _state.linkOrchestrator),
       ListenableProvider<AprsIsRepository>.value(
           value: _state.linkOrchestrator),

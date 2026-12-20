@@ -11924,6 +11924,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get boxProtocolOpen => '打开协议文档';
+
+  @override
+  String get propagationLayer => '传播预测';
+
+  @override
+  String get propagationGrayline => '灰线';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -23872,4 +23878,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get boxProtocolOpen => '開啟協定文件';
+
+  @override
+  String get propagationLayer => '傳播預測';
+
+  @override
+  String get propagationGrayline => '灰線';
 }

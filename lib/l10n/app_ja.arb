@@ -5387,5 +5387,7 @@
   "stationTimeRange": "時間範囲",
   "boxProtocolTitle": "BOX プロトコル文書",
   "boxProtocolHint": "シリアル / Bluetooth 行プロトコル：コマンド、設定キー、イベント、例",
-  "boxProtocolOpen": "プロトコル文書を開く"
+  "boxProtocolOpen": "プロトコル文書を開く",
+  "propagationLayer": "伝播予測",
+  "propagationGrayline": "グレーライン"
 }

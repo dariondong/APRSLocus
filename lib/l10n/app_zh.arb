@@ -6094,5 +6094,7 @@
   "stationTimeRange": "时间范围",
   "boxProtocolTitle": "BOX 协议文档",
   "boxProtocolHint": "串口 / 蓝牙行协议：命令、配置键、事件与示例",
-  "boxProtocolOpen": "打开协议文档"
+  "boxProtocolOpen": "打开协议文档",
+  "propagationLayer": "传播预测",
+  "propagationGrayline": "灰线"
 }

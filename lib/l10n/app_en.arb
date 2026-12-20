@@ -5387,5 +5387,7 @@
   "stationTimeRange": "Time range",
   "boxProtocolTitle": "BOX protocol document",
   "boxProtocolHint": "Serial / Bluetooth line protocol: commands, config keys, events and examples",
-  "boxProtocolOpen": "Open protocol document"
+  "boxProtocolOpen": "Open protocol document",
+  "propagationLayer": "Propagation forecast",
+  "propagationGrayline": "Grayline"
 }

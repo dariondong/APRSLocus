@@ -683,6 +683,9 @@ jobs:
       - name: Test station filter matching
         run: flutter test test/station_filter_test.dart
 
+      - name: Test propagation forecast
+        run: flutter test test/propagation_forecast_test.dart
+
       - name: Test settings page view models
         run: flutter test test/settings_pages_view_models_test.dart
 

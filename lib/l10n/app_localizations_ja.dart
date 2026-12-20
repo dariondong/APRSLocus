@@ -12113,4 +12113,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get boxProtocolOpen => 'プロトコル文書を開く';
+
+  @override
+  String get propagationLayer => '伝播予測';
+
+  @override
+  String get propagationGrayline => 'グレーライン';
 }

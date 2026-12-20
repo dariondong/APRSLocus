@@ -12530,4 +12530,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get boxProtocolOpen => 'Buka dokumen protokol';
+
+  @override
+  String get propagationLayer => 'Prakiraan propagasi';
+
+  @override
+  String get propagationGrayline => 'Garis abu-abu';
 }

@@ -21949,6 +21949,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'打开协议文档'**
   String get boxProtocolOpen;
+
+  /// No description provided for @propagationLayer.
+  ///
+  /// In zh, this message translates to:
+  /// **'传播预测'**
+  String get propagationLayer;
+
+  /// No description provided for @propagationGrayline.
+  ///
+  /// In zh, this message translates to:
+  /// **'灰线'**
+  String get propagationGrayline;
 }
 
 class _AppLocalizationsDelegate

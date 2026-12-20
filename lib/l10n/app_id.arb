@@ -5387,5 +5387,7 @@
   "stationTimeRange": "Rentang waktu",
   "boxProtocolTitle": "Dokumen protokol BOX",
   "boxProtocolHint": "Protokol baris serial / Bluetooth: perintah, kunci konfigurasi, event, dan contoh",
-  "boxProtocolOpen": "Buka dokumen protokol"
+  "boxProtocolOpen": "Buka dokumen protokol",
+  "propagationLayer": "Prakiraan propagasi",
+  "propagationGrayline": "Garis abu-abu"
 }

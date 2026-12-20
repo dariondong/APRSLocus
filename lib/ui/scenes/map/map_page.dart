@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import '../../../domain/beacon/beacon_phase.dart';
 import 'dart:ui' as ui;
@@ -19,6 +20,7 @@ import 'map_links.dart';
 import '../../widgets/common_widgets.dart';
 import 'station_detail.dart';
 import '../../widgets/station_note.dart';
+import 'propagation_overlay.dart';
 import 'tile_map.dart';
 import 'vector_map.dart';
 import 'immersive_page.dart';
@@ -33,13 +35,17 @@ import '../../widgets/app_surface.dart';
 
 import 'onair_page.dart';
 
+import '../../presentation/hf_presentation.dart';
 import '../../presentation/station_presentation.dart';
+import '../../../model/hf_state.dart';
 import '../../../model/satellite.dart';
+import '../../../domain/radio/propagation_forecast.dart';
 import '../../../domain/satellite/orbit.dart';
 import '../../../domain/satellite/satellite_coordinator.dart';
 import '../../../domain/repositories/beacon_repository.dart';
 import '../../../domain/repositories/device_links_repository.dart';
 import '../../../domain/repositories/health_repository.dart';
+import '../../../domain/repositories/hf_repository.dart';
 import '../../../domain/repositories/identity_repository.dart';
 import '../../../domain/repositories/location_repository.dart';
 import '../../../domain/repositories/map_intent_repository.dart';
@@ -152,6 +158,13 @@ class _MapPageViewState extends State<_MapPageView>
   bool _heatEnabled = true;
 
   bool _toolsOpen = false;
+
+  bool _propagationOn = false;
+  DateTime _propBase = DateTime.now();
+  int _propHour = 0;
+  String _propBand = PropagationForecast.defaultBand;
+  Timer? _propTimer;
+  HfRepository? _hfRepo;
 
   int get _followMode => _st.mapFollowMode;
 
@@ -266,6 +279,8 @@ class _MapPageViewState extends State<_MapPageView>
 
   @override
   void dispose() {
+    _stopPropTimer();
+    _hfRepo?.version.removeListener(_onHfVersion);
     _cancelAnim();
     _pulse.dispose();
     _rotCtrl.dispose();
@@ -507,6 +522,10 @@ class _MapPageViewState extends State<_MapPageView>
     }
     final vm = context.watch<MapViewModel>();
     final st = vm.state;
+    final forecast = PropagationForecast(
+      hf: _propagationOn ? _hfRepo?.now : null,
+      bandName: _propBand,
+    );
     _handleViewFocus();
     _handleStrategyJump();
     if (st.pickSeq != _lastPickSeq) {
@@ -607,6 +626,8 @@ class _MapPageViewState extends State<_MapPageView>
                           showTracks: _showTracks,
                           follow: _followMe,
                           showStationLabels: _st.mapLabelsAlways,
+                          propagation: _propagationOn ? forecast : null,
+                          propagationAt: _propagationOn ? _propTime : null,
                           onTap: _handleMapLatLng,
                           onStationTap: (s) {
                             _openDetail(s);
@@ -710,6 +731,26 @@ class _MapPageViewState extends State<_MapPageView>
                   ),
                 ),
               ),
+            if (!_usePluginMap && _propagationOn)
+              IgnorePointer(
+                child: ClipRect(
+                  clipper: _ovClip,
+                  child: CustomPaint(
+                    size: size,
+                    painter: PropagationOverlayPainter(
+                      forecast: forecast,
+                      at: _propTime,
+                      bounds: PropagationBounds.fromCorners([
+                        _pageToLatLng(Offset.zero, size),
+                        _pageToLatLng(Offset(size.width, 0), size),
+                        _pageToLatLng(Offset(0, size.height), size),
+                        _pageToLatLng(Offset(size.width, size.height), size),
+                      ]),
+                      project: (lat, lng) => _toScreen(lat, lng, size),
+                    ),
+                  ),
+                ),
+              ),
             if (!_usePluginMap && _st.satelliteMode && _st.satSelected != null)
               IgnorePointer(
                 child: ClipRect(
@@ -797,9 +838,43 @@ class _MapPageViewState extends State<_MapPageView>
                             62 +
                             MediaQuery.of(context).padding.bottom +
                             widget.bottomInset,
-                        child: ValueListenableBuilder<int>(
-                          valueListenable: vm.tick,
-                          builder: (_, _, _) => _beaconBar(),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_propagationOn)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Center(
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 430,
+                                    ),
+                                    child: _propagationBar(forecast),
+                                  ),
+                                ),
+                              ),
+                            ValueListenableBuilder<int>(
+                              valueListenable: vm.tick,
+                              builder: (_, _, _) => _beaconBar(),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (_propagationOn)
+                      Positioned(
+                        left: 14 + widget.leftInset,
+                        right: 14 + padRight,
+                        bottom:
+                            (roomForBottom
+                                    ? tools.barsBlock
+                                    : 14 + padBottom + widget.bottomInset) +
+                            8,
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 430),
+                            child: _propagationBar(forecast),
+                          ),
                         ),
                       ),
                     if (roomForBottom)
@@ -2180,7 +2255,8 @@ class _MapPageViewState extends State<_MapPageView>
 
   Widget _stackButton() {
     final s = S.of(context);
-    final active = _hiddenTypes.isNotEmpty || _st.mapOnlyOnAir;
+    final active =
+        _hiddenTypes.isNotEmpty || _st.mapOnlyOnAir || _propagationOn;
     return Tooltip(
       message: s.mapTools,
       child: ClickCursor(
@@ -2360,7 +2436,9 @@ class _MapPageViewState extends State<_MapPageView>
                           item(
                             Icons.layers_rounded,
                             s.layerFilter,
-                            _hiddenTypes.isNotEmpty || st.mapOnlyOnAir,
+                            _hiddenTypes.isNotEmpty ||
+                                st.mapOnlyOnAir ||
+                                _propagationOn,
                             C.blue,
                             () => _showLayerMenu(context),
                           ),
@@ -2953,6 +3031,61 @@ class _MapPageViewState extends State<_MapPageView>
               ),
             ),
             Divider(height: 14, color: C.border),
+            GestureDetector(
+              onTap: () {
+                _togglePropagation();
+                setMenuState(() {});
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.waves_rounded,
+                      size: 16,
+                      color: _propagationOn ? C.blue : C.greyLight,
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        S.of(context).propagationLayer,
+                        style: ts(
+                          12,
+                          c: _propagationOn ? C.ink : C.grey,
+                          w: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      width: 40,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: _propagationOn
+                            ? C.blue.withValues(alpha: 0.25)
+                            : C.greyBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Align(
+                        alignment: _propagationOn
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: _propagationOn ? C.blue : C.grey,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Divider(height: 14, color: C.border),
             for (final t in types)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
@@ -3020,6 +3153,293 @@ class _MapPageViewState extends State<_MapPageView>
           ],
         ),
       ),
+    );
+  }
+
+  void _togglePropagation() {
+    if (_propagationOn) {
+      _stopPropTimer();
+      _hfRepo?.version.removeListener(_onHfVersion);
+      _hfRepo = null;
+      setState(() => _propagationOn = false);
+      return;
+    }
+    final repo = context.read<HfRepository>();
+    repo.version.addListener(_onHfVersion);
+    _hfRepo = repo;
+    _propBase = DateTime.now();
+    _propHour = 0;
+    unawaited(repo.load());
+    setState(() => _propagationOn = true);
+  }
+
+  void _onHfVersion() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _stopPropTimer() {
+    _propTimer?.cancel();
+    _propTimer = null;
+  }
+
+  void _togglePropPlay() {
+    if (_propTimer != null) {
+      _stopPropTimer();
+      setState(() {});
+      return;
+    }
+    _propTimer = Timer.periodic(const Duration(milliseconds: 1200), (_) {
+      if (!mounted) return;
+      setState(() {
+        _propHour = _propHour >= 24 ? 0 : _propHour + 1;
+      });
+    });
+    setState(() {});
+  }
+
+  DateTime get _propTime => _propBase.add(Duration(hours: _propHour));
+
+  String get _propClock {
+    final t = _propTime.toLocal();
+    final hh = t.hour.toString().padLeft(2, '0');
+    final mm = t.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
+
+  Widget _propagationBar(PropagationForecast forecast) {
+    final s = S.of(context);
+    return MaterialSurface(
+      radius: 16,
+      blurSigma: C.chipBlur,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
+        decoration: BoxDecoration(
+          color: C.chipFill,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: elev2(),
+          border: Border.all(color: C.blue.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.waves_rounded, size: 15, color: C.blue),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    s.propagationLayer,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(12, w: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(s.hfBand, style: ts(10, c: C.grey)),
+                const SizedBox(width: 4),
+                _propBandMenu(forecast),
+                const SizedBox(width: 2),
+                Tooltip(
+                  message: s.hfPowered,
+                  child: Icon(
+                    Icons.info_outline_rounded,
+                    size: 14,
+                    color: C.grey,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            if (forecast.hasData)
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _propQualityPill(forecast.dayQuality, Icons.wb_sunny_rounded),
+                  _propQualityPill(
+                    forecast.nightQuality,
+                    Icons.nightlight_round,
+                  ),
+                  _propGraylineLegend(),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      s.hfNoData,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(10, c: C.grey),
+                    ),
+                  ),
+                  _propGraylineLegend(),
+                  IconButton(
+                    onPressed: () {
+                      final repo = _hfRepo;
+                      if (repo != null) unawaited(repo.load(force: true));
+                    },
+                    icon: Icon(
+                      Icons.refresh_rounded,
+                      size: 16,
+                      color: C.blue,
+                    ),
+                    padding: const EdgeInsets.all(3),
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+            Row(
+              children: [
+                IconButton(
+                  onPressed: _togglePropPlay,
+                  icon: Icon(
+                    _propTimer == null
+                        ? Icons.play_arrow_rounded
+                        : Icons.pause_rounded,
+                    size: 18,
+                    color: C.blue,
+                  ),
+                  padding: const EdgeInsets.all(3),
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: C.blue,
+                      thumbColor: C.blue,
+                      inactiveTrackColor: C.border,
+                      overlayColor: C.blue.withValues(alpha: 0.12),
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 6,
+                      ),
+                    ),
+                    child: Slider(
+                      value: _propHour.toDouble(),
+                      min: 0,
+                      max: 24,
+                      divisions: 24,
+                      label: '+${_propHour}h',
+                      onChanged: (v) {
+                        _stopPropTimer();
+                        setState(() => _propHour = v.round());
+                      },
+                    ),
+                  ),
+                ),
+                Text(
+                  _propClock,
+                  style: ts(11, c: C.ink, w: FontWeight.w700),
+                ),
+                if (_propHour > 0) ...[
+                  const SizedBox(width: 3),
+                  Text(
+                    '+${_propHour}h',
+                    style: ts(9, c: C.grey, w: FontWeight.w600),
+                  ),
+                ],
+                const SizedBox(width: 4),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _propBandMenu(PropagationForecast forecast) {
+    return PopupMenuButton<String>(
+      initialValue: _propBand,
+      tooltip: S.of(context).hfBand,
+      onSelected: (v) => setState(() => _propBand = v),
+      offset: const Offset(0, 28),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      itemBuilder: (_) => [
+        for (final b in PropagationForecast.bandNames)
+          PopupMenuItem(
+            value: b,
+            height: 36,
+            child: Text(forecast.withBand(b).bandLabel, style: ts(12)),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: C.bgSoft,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              forecast.bandLabel,
+              style: ts(10, c: C.slate, w: FontWeight.w600),
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.arrow_drop_down_rounded, size: 14, color: C.grey),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _propQualityPill(HfQuality q, IconData icon) {
+    final s = S.of(context);
+    final c = hfQualityColor(q);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: c.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: c),
+          const SizedBox(width: 3),
+          Text(
+            hfQualityLabel(q, s),
+            style: ts(10, c: c, w: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _propGraylineLegend() {
+    final s = S.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: C.orange.withValues(alpha: 0.45),
+            border: Border.all(color: C.orange.withValues(alpha: 0.8)),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          s.propagationGrayline,
+          style: ts(10, c: C.orange, w: FontWeight.w600),
+        ),
+      ],
     );
   }
 

@@ -12595,4 +12595,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get boxProtocolOpen => 'Abrir documento del protocolo';
+
+  @override
+  String get propagationLayer => 'Predicción de propagación';
+
+  @override
+  String get propagationGrayline => 'Línea gris';
 }
