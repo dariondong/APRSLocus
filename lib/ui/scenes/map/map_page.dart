@@ -406,10 +406,14 @@ class _MapPageViewState extends State<_MapPageView>
     final cellWorld = StationDensity.cellScreenPx / math.pow(2, zoom);
     final pow2 = math.pow(2, zoom).toDouble();
     final centerPx0 = _proj.latLngToPx(_projBase.$1, _projBase.$2, 0);
-    final left = centerPx0.dx + (-size.width / 2 - _pan.dx) / pow2;
-    final right = centerPx0.dx + (size.width / 2 - _pan.dx) / pow2;
-    final top = centerPx0.dy + (-size.height / 2 - _pan.dy) / pow2;
-    final bottom = centerPx0.dy + (size.height / 2 - _pan.dy) / pow2;
+    final cosR = _rotCos.abs();
+    final sinR = _rotSin.abs();
+    final halfW = (size.width / 2) * cosR + (size.height / 2) * sinR;
+    final halfH = (size.width / 2) * sinR + (size.height / 2) * cosR;
+    final left = centerPx0.dx + (-halfW - _pan.dx) / pow2;
+    final right = centerPx0.dx + (halfW - _pan.dx) / pow2;
+    final top = centerPx0.dy + (-halfH - _pan.dy) / pow2;
+    final bottom = centerPx0.dy + (halfH - _pan.dy) / pow2;
     final grid = StationDensity.specFor(
       left: left,
       top: top,
@@ -485,6 +489,7 @@ class _MapPageViewState extends State<_MapPageView>
   void _onRotTick() {
     final r = _rotTween.evaluate(_rotCtrl);
     if (r == _rot) return;
+    _heatCtrl?.markViewChanged();
     setState(() {
       _rot = r;
       _rotCos = math.cos(r);

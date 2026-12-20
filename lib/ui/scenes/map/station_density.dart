@@ -322,7 +322,7 @@ void paintDensityLayer(
     _paintGrid(canvas, previousImage, previousGrid, 1 - t, worldToScreen);
     if (t > 0) _paintGrid(canvas, image, grid, t, worldToScreen);
   } else {
-    _paintGrid(canvas, image, grid, t <= 0 ? 1 : t, worldToScreen);
+    _paintGrid(canvas, image, grid, t, worldToScreen);
   }
 }
 

@@ -98,8 +98,9 @@ class StationHeatController extends ChangeNotifier {
   Timer? _timer;
   DateTime? _lastViewAt;
 
-  Float32List? _projPts;
-  Object? _projCacheKey;
+  final Map<(double, double), ui.Offset> _projMap = {};
+  Object? _projDataKey;
+  Object? _projTag;
   Float32List? _fieldBuf;
   Float32List? _tmpBuf;
   Uint8List? _rgbaBuf;
@@ -167,7 +168,7 @@ class StationHeatController extends ChangeNotifier {
     _dirty = true;
     if (_timer != null) return;
     if (_inGesture()) {
-      _arm(_gestureWindow);
+      _arm(_powerSave() ? _powerSaveWindow : _gestureWindow);
     } else {
       _arm(_powerSave() ? _powerSaveWindow : _coalesceWindow);
     }
@@ -183,7 +184,7 @@ class StationHeatController extends ChangeNotifier {
     if (_pending || stale) {
       _pending = true;
       _dirty = true;
-      _arm(_gestureWindow);
+      _arm(_powerSave() ? _powerSaveWindow : _gestureWindow);
     }
   }
 
@@ -246,32 +247,28 @@ class StationHeatController extends ChangeNotifier {
     _buildGrid = grid;
     final gen = ++_generation;
     final points = query(req.queryBounds);
-    final cacheKey = Object.hash(
-      req.dataKey,
-      ptsTag,
-      req.queryBounds.south,
-      req.queryBounds.west,
-      req.queryBounds.north,
-      req.queryBounds.east,
-    );
-    Float32List pts;
-    if (_projCacheKey == cacheKey && _projPts != null) {
-      pts = _projPts!;
-    } else {
-      final buf = Float32List(points.length * 2);
-      var n = 0;
-      for (final p in points) {
-        if (!p.lat.isFinite || !p.lng.isFinite) continue;
-        if (p.lat == 0 && p.lng == 0) continue;
-        final o = project(p.lat, p.lng);
-        if (!o.dx.isFinite || !o.dy.isFinite) continue;
-        buf[n++] = o.dx;
-        buf[n++] = o.dy;
-      }
-      pts = n == buf.length ? buf : Float32List.sublistView(buf, 0, n);
-      _projPts = pts;
-      _projCacheKey = cacheKey;
+    if (_projDataKey != req.dataKey || _projTag != ptsTag) {
+      _projMap.clear();
+      _projDataKey = req.dataKey;
+      _projTag = ptsTag;
     }
+    final buf = Float32List(points.length * 2);
+    var n = 0;
+    for (final p in points) {
+      if (!p.lat.isFinite || !p.lng.isFinite) continue;
+      if (p.lat == 0 && p.lng == 0) continue;
+      final key = (p.lat, p.lng);
+      var o = _projMap[key];
+      if (o == null) {
+        o = project(p.lat, p.lng);
+        if (!o.dx.isFinite || !o.dy.isFinite) continue;
+        if (_projMap.length > 500000) _projMap.clear();
+        _projMap[key] = o;
+      }
+      buf[n++] = o.dx;
+      buf[n++] = o.dy;
+    }
+    final pts = n == buf.length ? buf : Float32List.sublistView(buf, 0, n);
     final cols = grid.cols;
     final rows = grid.rows;
     final len = cols * rows;
@@ -300,6 +297,16 @@ class StationHeatController extends ChangeNotifier {
         _buildReq = null;
         _buildTag = null;
         _buildGrid = null;
+        final lastReq = _lastReq;
+        final lastTag = _lastTag;
+        if (lastReq != null &&
+            lastTag != null &&
+            !_matchesBuilt(lastReq, lastTag) &&
+            _timer == null) {
+          _pending = true;
+          _dirty = true;
+          _arm(_powerSave() ? _powerSaveWindow : _coalesceWindow);
+        }
       },
     );
   }
@@ -350,7 +357,7 @@ class StationHeatController extends ChangeNotifier {
       _transition.value = 0;
       _anim.duration = !hadImage
           ? _firstFadeDuration
-          : (sameKind ? _fadeDuration : _panFadeDuration);
+          : (sameKind ? _panFadeDuration : _fadeDuration);
       _anim.forward(from: 0);
     }
     notifyListeners();
@@ -362,7 +369,7 @@ class StationHeatController extends ChangeNotifier {
       if (_timer == null) {
         _arm(
           _inGesture()
-              ? _gestureWindow
+              ? (_powerSave() ? _powerSaveWindow : _gestureWindow)
               : (_powerSave() ? _powerSaveWindow : _coalesceWindow),
         );
       }
@@ -410,8 +417,9 @@ class StationHeatController extends ChangeNotifier {
     _buildReq = null;
     _buildTag = null;
     _buildGrid = null;
-    _projPts = null;
-    _projCacheKey = null;
+    _projMap.clear();
+    _projDataKey = null;
+    _projTag = null;
     _fieldBuf = null;
     _tmpBuf = null;
     _rgbaBuf = null;

@@ -438,6 +438,18 @@ class MapViewModel extends ViewModel<MapState> {
     );
   }
 
+  bool _matchesQuery(
+    Station s,
+    String q,
+    String Function(Station) typeNameOf,
+    String? Function(Station) deviceNameOf,
+  ) =>
+      q.isEmpty ||
+      s.call.toLowerCase().contains(q) ||
+      typeNameOf(s).contains(q) ||
+      s.alias.contains(q) ||
+      (deviceNameOf(s) ?? '').toLowerCase().contains(q);
+
   List<StationPoint> queryStationPoints(
     GeoRect bounds, {
     String query = '',
@@ -450,11 +462,7 @@ class MapViewModel extends ViewModel<MapState> {
       recentHours: _uiSettings.mapRecentHours,
       where: q.isEmpty
           ? null
-          : (s) =>
-              s.call.toLowerCase().contains(q) ||
-              typeNameOf(s).contains(q) ||
-              s.alias.contains(q) ||
-              (deviceNameOf(s) ?? '').toLowerCase().contains(q),
+          : (s) => _matchesQuery(s, q, typeNameOf, deviceNameOf),
     );
   }
 
@@ -485,13 +493,7 @@ class MapViewModel extends ViewModel<MapState> {
     }
     if (q.isNotEmpty) {
       list = list
-          .where(
-            (s) =>
-                s.call.toLowerCase().contains(q) ||
-                typeNameOf(s).contains(q) ||
-                s.alias.contains(q) ||
-                (deviceNameOf(s) ?? '').toLowerCase().contains(q),
-          )
+          .where((s) => _matchesQuery(s, q, typeNameOf, deviceNameOf))
           .toList();
     }
     final hidden = _stats.mapHiddenTypes;
