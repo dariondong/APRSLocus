@@ -1,0 +1,31 @@
+name: Temp Failing Tests
+
+on:
+  push:
+    branches: [2.3.0]
+
+permissions:
+  contents: read
+
+jobs:
+  failing-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Run failing tests verbosely
+        shell: bash
+        run: |
+          for t in test/notify_coalesce_test.dart test/transmit_consent_test.dart test/adv_channels_test.dart test/tx_source_split_test.dart test/agent_tools_test.dart test/rf_relay_state_test.dart; do
+            echo "===== TEST $t ====="
+            flutter test "$t" 2>&1 || echo "===== FAILED $t ====="
+          done
+          exit 0
