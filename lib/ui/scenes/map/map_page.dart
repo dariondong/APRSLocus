@@ -22,6 +22,8 @@ import 'station_detail.dart';
 import '../../widgets/station_note.dart';
 import 'tile_map.dart';
 import 'vector_map.dart';
+import 'station_density.dart';
+import 'station_heat_controller.dart';
 import 'immersive_page.dart';
 import 'strategy_map_page.dart';
 import '../tracker/track_groups_sheet.dart';
@@ -151,6 +153,7 @@ class _MapPageViewState extends State<_MapPageView>
   Offset _pan = Offset.zero;
   bool _showTracks = true;
   bool _heatEnabled = true;
+  StationHeatController? _heatCtrl;
 
   bool _toolsOpen = false;
 
@@ -223,6 +226,10 @@ class _MapPageViewState extends State<_MapPageView>
       vsync: this,
       duration: const Duration(milliseconds: 320),
     )..addListener(_onRotTick);
+    _heatCtrl = StationHeatController(
+      vsync: this,
+      powerSave: () => _st.powerSave || C.perfMode,
+    );
   }
 
   void _syncPulse() {
@@ -268,6 +275,8 @@ class _MapPageViewState extends State<_MapPageView>
   @override
   void dispose() {
     _cancelAnim();
+    _heatCtrl?.dispose();
+    _heatCtrl = null;
     _pulse.dispose();
     _rotCtrl.dispose();
     _hover.dispose();
@@ -323,6 +332,114 @@ class _MapPageViewState extends State<_MapPageView>
       p.dy - c.dy + size.height / 2 + _pan.dy,
     );
     return _rot == 0 ? raw : _spin(raw, size.center(Offset.zero));
+  }
+
+  Offset _worldToScreen(double wx0, double wy0, Size size) {
+    final c = _proj.latLngToPx(_projBase.$1, _projBase.$2, _zoom);
+    final pow2 = math.pow(2, _zoom).toDouble();
+    final p = Offset(
+      wx0 * pow2 - c.dx + size.width / 2 + _pan.dx,
+      wy0 * pow2 - c.dy + size.height / 2 + _pan.dy,
+    );
+    return _rot == 0 ? p : _spin(p, size.center(Offset.zero));
+  }
+
+  List<StationPoint> _heatQuery(GeoRect bounds) => _vm.queryStationPoints(
+        bounds,
+        query: widget.searchQuery,
+        typeNameOf: (s) => s.typeName,
+        deviceNameOf: (s) => s.deviceName,
+      );
+
+  Offset _heatProject(double lat, double lng) {
+    if (_isGcjTile) {
+      final g = Gcj.wgsToGcj(lat, lng);
+      return _proj.latLngToPx(g.$1, g.$2, 0);
+    }
+    return _proj.latLngToPx(lat, lng, 0);
+  }
+
+  GeoRect _heatQueryBounds(DensityGridSpec grid) {
+    final nw = _proj.pxToLatLng(
+      Offset(grid.originX, grid.originY),
+      0,
+    );
+    final se = _proj.pxToLatLng(
+      Offset(grid.originX + grid.worldWidth, grid.originY + grid.worldHeight),
+      0,
+    );
+    var north = nw.$1;
+    var west = nw.$2;
+    var south = se.$1;
+    var east = se.$2;
+    if (_isGcjTile) {
+      final a = Gcj.gcjToWgs(north, west);
+      final b = Gcj.gcjToWgs(south, east);
+      north = a.$1;
+      west = a.$2;
+      south = b.$1;
+      east = b.$2;
+    }
+    double clampD(double v, double lo, double hi) =>
+        v < lo ? lo : (v > hi ? hi : v);
+    north = clampD(north, -85, 85);
+    south = clampD(south, -85, 85);
+    west = clampD(west, -180, 180);
+    east = clampD(east, -180, 180);
+    if (south > north) {
+      final t = south;
+      south = north;
+      north = t;
+    }
+    if (east < west) {
+      final t = east;
+      east = west;
+      west = t;
+    }
+    return GeoRect(south: south, west: west, north: north, east: east);
+  }
+
+  void _ensureHeat(Size size) {
+    final ctrl = _heatCtrl;
+    if (ctrl == null || size.isEmpty) return;
+    final zoom = _zoom;
+    final cellWorld = StationDensity.cellScreenPx / math.pow(2, zoom);
+    final pow2 = math.pow(2, zoom).toDouble();
+    final centerPx0 = _proj.latLngToPx(_projBase.$1, _projBase.$2, 0);
+    final left = centerPx0.dx + (-size.width / 2 - _pan.dx) / pow2;
+    final right = centerPx0.dx + (size.width / 2 - _pan.dx) / pow2;
+    final top = centerPx0.dy + (-size.height / 2 - _pan.dy) / pow2;
+    final bottom = centerPx0.dy + (size.height / 2 - _pan.dy) / pow2;
+    final grid = StationDensity.specFor(
+      left: left,
+      top: top,
+      right: right,
+      bottom: bottom,
+      cell: cellWorld,
+    );
+    final dataKey = Object.hash(
+      _vm.visibleFilterHash(widget.searchQuery),
+      _st.stationsVersion,
+      _isGcjTile,
+      _currentMapType.name,
+    );
+    final req = HeatFrameRequest(
+      dataKey: dataKey,
+      level: _st.heatLevel,
+      zoom: zoom,
+      cellWorld: cellWorld,
+      left: left,
+      top: top,
+      right: right,
+      bottom: bottom,
+      queryBounds: _heatQueryBounds(grid),
+    );
+    ctrl.request(
+      req,
+      query: _heatQuery,
+      project: _heatProject,
+      ptsTag: _isGcjTile,
+    );
   }
 
   Offset _canvasToPage(Offset local, Size size) {
@@ -454,6 +571,7 @@ class _MapPageViewState extends State<_MapPageView>
       duration: const Duration(milliseconds: 380),
     );
     ctrl.addListener(() {
+      _heatCtrl?.markViewChanged();
       final t = Curves.easeOutCubic.transform(ctrl.value);
       final z = _fromZoom + (_toZoom - _fromZoom) * t;
       final wc = Offset.lerp(wc1, wc2, t)!;
@@ -477,6 +595,7 @@ class _MapPageViewState extends State<_MapPageView>
 
   void _setView(double zoom, Offset pan) {
     _cancelAnim();
+    _heatCtrl?.markViewChanged();
     setState(() {
       _zoom = zoom;
       _pan = pan;
@@ -485,6 +604,7 @@ class _MapPageViewState extends State<_MapPageView>
 
   void _panDelta(Offset delta) {
     _cancelAnim();
+    _heatCtrl?.markViewChanged();
     setState(() => _pan += delta);
   }
 
@@ -535,6 +655,11 @@ class _MapPageViewState extends State<_MapPageView>
           _pan = _panFor(st0.myLat!, st0.myLng!, _zoom);
         }
         _syncRot();
+        if (!_usePluginMap && _showHeatmap) {
+          _ensureHeat(size);
+        } else {
+          _heatCtrl?.cancelPending();
+        }
         final vis = _visible;
         final searched = widget.searchQuery.trim().isNotEmpty;
         final double padBottom = MediaQuery.of(context).padding.bottom;
@@ -592,6 +717,12 @@ class _MapPageViewState extends State<_MapPageView>
                           myCall: _st.myFullCall,
                           showHeatmap: _showHeatmap,
                           heatLevel: _st.heatLevel,
+                          heatQuery: _heatQuery,
+                          heatDataKey: Object.hash(
+                            _vm.visibleFilterHash(widget.searchQuery),
+                            _st.stationsVersion,
+                          ),
+                          powerSave: _st.powerSave || C.perfMode,
                           myHasFix: _st.myHasFix,
                           myLat: _st.myLat,
                           myLng: _st.myLng,
@@ -696,17 +827,32 @@ class _MapPageViewState extends State<_MapPageView>
                   ),
                 ),
               ),
-            if (_showHeatmap)
+            if (_showHeatmap && !_usePluginMap)
               IgnorePointer(
                 child: ClipRect(
                   clipper: _ovClip,
-                  child: CustomPaint(
-                    size: size,
-                    painter: _HeatmapPainter(
-                      stations: _visible,
-                      toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                      level: _st.heatLevel,
-                      rot: _rot,
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _heatCtrl!,
+                      builder: (_, __) {
+                        final ctrl = _heatCtrl!;
+                        return CustomPaint(
+                          size: size,
+                          painter: _HeatmapPainter(
+                            image: ctrl.image,
+                            grid: ctrl.grid,
+                            previousImage: ctrl.previousImage,
+                            previousGrid: ctrl.previousGrid,
+                            transition: ctrl.transition.value,
+                            worldToScreen: (wx, wy) =>
+                                _worldToScreen(wx, wy, size),
+                            pan: _pan,
+                            zoom: _zoom,
+                            rot: _rot,
+                            size: size,
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -3772,85 +3918,55 @@ class _SatellitePainter extends CustomPainter {
 }
 
 class _HeatmapPainter extends CustomPainter {
-  final List<Station> stations;
-  final Offset Function(double lat, double lng) toScreen;
-  _HeatmapPainter({
-    required this.stations,
-    required this.toScreen,
-    this.level = 1,
-    this.rot = 0,
-  });
-
+  final ui.Image? image;
+  final DensityGridSpec? grid;
+  final ui.Image? previousImage;
+  final DensityGridSpec? previousGrid;
+  final double transition;
+  final Offset Function(double wx, double wy) worldToScreen;
+  final Offset pan;
+  final double zoom;
   final double rot;
+  final Size size;
 
-  final int level;
-  double get _levelScale => level == 0 ? 0.7 : (level >= 2 ? 1.5 : 1.0);
+  _HeatmapPainter({
+    required this.image,
+    required this.grid,
+    required this.previousImage,
+    required this.previousGrid,
+    required this.transition,
+    required this.worldToScreen,
+    required this.pan,
+    required this.zoom,
+    required this.rot,
+    required this.size,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (stations.isEmpty || size.isEmpty) return;
-    final cell = 28.0 * _levelScale;
-    final cols = (size.width / cell).ceil() + 1;
-    final rows = (size.height / cell).ceil() + 1;
-    final grid = List<int>.filled(cols * rows, 0);
-    for (final s in stations) {
-      final p = toScreen(s.lat, s.lng);
-      if (p.dx < 0 || p.dx > size.width || p.dy < 0 || p.dy > size.height) {
-        continue;
-      }
-      final cx = (p.dx / cell).floor().clamp(0, cols - 1);
-      final cy = (p.dy / cell).floor().clamp(0, rows - 1);
-      grid[cy * cols + cx]++;
-    }
-    var maxC = 0;
-    for (final v in grid) {
-      if (v > maxC) maxC = v;
-    }
-    if (maxC <= 0) return;
-
-    for (var cy = 0; cy < rows; cy++) {
-      for (var cx = 0; cx < cols; cx++) {
-        final c = grid[cy * cols + cx];
-        if (c == 0) continue;
-        final t = c / maxC;
-        final center = Offset(cx * cell + cell / 2, cy * cell + cell / 2);
-        final color = _heatColor(t);
-        final alpha = 0.16 + t * 0.5;
-        final r = cell * 0.9 + t * 6;
-        canvas.drawCircle(
-          center,
-          r,
-          Paint()
-            ..shader = ui.Gradient.radial(
-              center,
-              r,
-              [
-                color.withValues(alpha: alpha),
-                color.withValues(alpha: alpha * 0.55),
-                color.withValues(alpha: 0),
-              ],
-              [0.0, 0.5, 1.0],
-            ),
-        );
-      }
-    }
-  }
-
-  Color _heatColor(double t) {
-    const stops = [
-      Color(0xFF2563EB),
-      Color(0xFF06B6D4),
-      Color(0xFFFACC15),
-      Color(0xFFEF4444),
-    ];
-    final x = t.clamp(0.0, 1.0) * (stops.length - 1);
-    final i = x.floor().clamp(0, stops.length - 2);
-    return Color.lerp(stops[i], stops[i + 1], x - i)!;
+    if (size.isEmpty) return;
+    paintDensityLayer(
+      canvas,
+      image,
+      grid,
+      previousImage,
+      previousGrid,
+      transition,
+      worldToScreen,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _HeatmapPainter old) =>
-      old.stations != stations || old.rot != rot;
+      !identical(old.image, image) ||
+      old.grid != grid ||
+      !identical(old.previousImage, previousImage) ||
+      old.previousGrid != previousGrid ||
+      old.transition != transition ||
+      old.pan != pan ||
+      old.zoom != zoom ||
+      old.rot != rot ||
+      old.size != size;
 }
 
 class _OverlayInsetClipper extends CustomClipper<Rect> {

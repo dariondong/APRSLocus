@@ -424,14 +424,9 @@ class MapViewModel extends ViewModel<MapState> {
     state = next;
   }
 
-  List<Station> visibleStations(
-    String query, {
-    required String Function(Station) typeNameOf,
-    required String? Function(Station) deviceNameOf,
-  }) {
+  int visibleFilterHash(String query) {
     final q = query.trim().toLowerCase();
-    final sv = _stats.stationsVersion;
-    final filterHash = Object.hash(
+    return Object.hash(
       q,
       Object.hashAll(_stats.mapHiddenTypes),
       Object.hashAll(_stats.receiveCountries),
@@ -441,6 +436,36 @@ class MapViewModel extends ViewModel<MapState> {
       _stats.stationFilter.key,
       _uiSettings.mapRecentHours,
     );
+  }
+
+  List<StationPoint> queryStationPoints(
+    GeoRect bounds, {
+    String query = '',
+    required String Function(Station) typeNameOf,
+    required String? Function(Station) deviceNameOf,
+  }) {
+    final q = query.trim().toLowerCase();
+    return _stats.queryStationPoints(
+      bounds: bounds,
+      recentHours: _uiSettings.mapRecentHours,
+      where: q.isEmpty
+          ? null
+          : (s) =>
+              s.call.toLowerCase().contains(q) ||
+              typeNameOf(s).contains(q) ||
+              s.alias.contains(q) ||
+              (deviceNameOf(s) ?? '').toLowerCase().contains(q),
+    );
+  }
+
+  List<Station> visibleStations(
+    String query, {
+    required String Function(Station) typeNameOf,
+    required String? Function(Station) deviceNameOf,
+  }) {
+    final q = query.trim().toLowerCase();
+    final sv = _stats.stationsVersion;
+    final filterHash = visibleFilterHash(query);
     if (sv == _visibleStationsVersion && filterHash == _visibleFilterHash) {
       return _visibleCache;
     }
