@@ -2,6 +2,8 @@ name: Temp All Tests
 
 on:
   workflow_dispatch:
+  push:
+    branches: [2.3.0]
 
 permissions:
   contents: read
