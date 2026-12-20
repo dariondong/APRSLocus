@@ -2,7 +2,16 @@
 
 ## [2.3.0] - 2026-12-20
 
-2.3.0 是一次更新了不少东西的大版本：合入社区重构与底层性能优化，新增传播预测弹出图层、台站筛选增强、状态包间隔等，集中重做了地图/台站/数据包/身份页 UI，并修复了 TNC 强制联网、APRS-IS 状态与地图焦点等问题。**特别感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。**
+2.3.0 汇总了自 2.2.45 以来的更新，更新内容不少：合入社区重构与底层性能优化，新增传播预测弹出图层、台站筛选增强、状态包间隔等，集中重做了地图/台站/数据包/身份页 UI，并修复了 TNC 强制联网、APRS-IS 状态与地图焦点等问题。**特别感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。**
+
+### 自 2.2.45 以来的主要更新
+
+- **底层重构与性能优化**：合入社区 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分）与底层代码优化，显著提升性能；架构迁移同时补齐了大量测试与 CI 约束（感谢 ju1c3rSH、BA7KSM）。
+- **K10 Pro**：支持原厂 8.01.49+ 及 8.02.x 英文固件；新增 USB CDC 写频/信道/接收记录、机身 APRS 历史与自动补录、工作模式预设（蓝牙 TNC / 离线中继 / 短信 ACK / 单向与双向 iGate）、统一射频发射调度与 ACK、使用向导与实时链路拓扑、奥维插件外接 GPS/KISS；连续修复蓝牙初始化、连接无数据、写入超时、历史长信标、重连循环、中继/网关调度、FCS 与前导保护等问题。
+- **APRSlocusBOX**：支持 BLE NUS 串口（FoloToy AI Passport 等无需 USB/SPP）、AI Passport 卡片模式与通用模式、BOX 协议文档入口，并完善盒子相关状态/设置。
+- **地图与界面**：地图 UI 重做（堆叠工具卡、紧凑统计与 On-Air Friends 合并卡、On-Air Friends 显示开关）；新增轻便模式、独立的传播预测弹出图层、台站来源/时间范围筛选、标准状态包发送间隔；重做上报状态条与按钮、数据包筛选面板、台站详情面板、电台身份页与传播预测弹出层；新增 APRS.tv / 外部地图入口与「我的位置」面板入口。
+- **连接与状态**：手动连接 TNC/音频等设备不再触发全局自动重连、不再强制连上 APRS-IS；关闭 APRS-IS 立即取消进行中的连接并清在线状态；当前发射/消息来源不在线时由手动连接的可发射链路自动接管；回到自身焦点会清除他人台站焦点；PHG 设置页提示会覆盖速度/航向字段。
+- **其它修复**：固定信标海拔与定位高度、外部地图 POI 名称、地图选择面板底色、K10 历史/固件识别/蓝牙超时与重连、K10 中继与网关排队、消息发送线路判断等。
 
 ### 新增
 
@@ -26,7 +35,16 @@
 
 ## [2.3.0] - 2026-12-20 (English)
 
-2.3.0 is a big release with plenty of changes: it merges the community refactor and low-level performance work, adds the propagation forecast popup layer, enhanced station filters, status packet interval and more; it also refreshes the map/stations/packets/identity UIs and fixes TNC forced networking, APRS-IS state and map focus issues. **Special thanks to BA7KSM for the low-level code optimizations that significantly improve performance.**
+2.3.0 collects all updates since 2.2.45 and there are plenty of changes: it merges the community refactor and low-level performance work, adds the propagation forecast popup layer, enhanced station filters, status packet interval and more; it also refreshes the map/stations/packets/identity UIs and fixes TNC forced networking, APRS-IS state and map focus issues. **Special thanks to BA7KSM for the low-level code optimizations that significantly improve performance.**
+
+### Highlights since 2.2.45
+
+- **Architecture refactor and performance**: merged the community 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) and low-level optimizations that significantly improve performance; the migration also added extensive tests and CI gates (thanks ju1c3rSH and BA7KSM).
+- **K10 Pro**: support for stock 8.01.49+ and 8.02.x English firmware; USB CDC programming/channels/receive history, on-radio APRS history and automatic backfill, work-mode presets (Bluetooth TNC / offline digipeater / message ACK / one- and two-way iGate), unified RF TX scheduling and ACK, setup guide and live link topology, Ovital-plugin external GPS/KISS; many BLE init, connected-but-no-data, write timeout, long-history beacon, reconnect-loop, relay/gateway scheduling, FCS and preamble fixes.
+- **APRSlocusBOX**: BLE NUS serial support (FoloToy AI Passport and similar, no USB/SPP needed), AI Passport card mode and generic mode, a BOX protocol docs entry, and related box status/settings improvements.
+- **Maps and UI**: map UI redesign (stacked tools card, compact stats + On-Air Friends card, On-Air Friends visibility switch); lightweight mode; standalone propagation forecast popup layer; station source/time-range filters; status packet interval; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page and propagation popup; APRS.tv / external map entries and "My location" panel entries.
+- **Connection and state**: manually connecting TNC/audio links no longer triggers a global auto-reconnect or forces APRS-IS; turning off APRS-IS cancels an in-flight connection and clears online state; when the current position/message source is offline, a manually connected transmittable link takes over; going back to self focus clears another station's focus; the PHG page notes that PHG replaces speed/course fields.
+- **Other fixes**: fixed-beacon altitude and GPS altitude, external map POI label, map chooser background, K10 history/firmware detection/BLE timeout and reconnect, K10 relay and gateway queueing, message route checks, and more.
 
 ### Added
 
