@@ -24,7 +24,7 @@ jobs:
       - name: Run failing tests verbosely
         shell: bash
         run: |
-          for t in test/notify_coalesce_test.dart test/transmit_consent_test.dart test/adv_channels_test.dart test/tx_source_split_test.dart test/agent_tools_test.dart test/rf_relay_state_test.dart; do
+          for t in test/notify_once_test.dart test/notify_coalesce_test.dart test/transmit_consent_test.dart test/adv_channels_test.dart test/tx_source_split_test.dart test/agent_tools_test.dart test/rf_relay_state_test.dart; do
             echo "===== TEST $t ====="
             flutter test "$t" 2>&1 || echo "===== FAILED $t ====="
           done

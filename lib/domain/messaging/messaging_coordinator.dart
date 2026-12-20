@@ -240,7 +240,7 @@ class MessagingCoordinator
   void addNewMessageListener(
     void Function(String src, String text, String? groupId) f,
   ) {
-    _newMessageListeners.add(f);
+    if (!_newMessageListeners.contains(f)) _newMessageListeners.add(f);
   }
 
   @override

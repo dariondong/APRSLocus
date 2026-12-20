@@ -608,6 +608,7 @@ class AppWiring {
     gateRepository = GateRepositoryImpl(
       identity: identityRepository,
       appVersion: appVersion,
+      beaconConsentScopes: () => linkOrchestrator.beaconConsentScopes,
       onToggleConnect: () => linkOrchestrator.toggleConnect(),
       onShutdownForExit: appLifecycleService.shutdownForExit,
       onLog: signals.log,
@@ -744,7 +745,10 @@ class AppWiring {
       linkSignal: linkSignal,
       locationRepository: locationRepository,
       getL10n: () => l10n,
-      onPersist: _sectionPersist(() => linkOrchestrator),
+      onPersist: () {
+        preferencesCoordinator.scheduleSection(linkOrchestrator);
+        preferencesCoordinator.scheduleSection(linkOrchestrator.sourceRouter);
+      },
       onUpdateNotification: signals.updateNotification,
       onReloadUi: uiSettingsRepository.reloadUi,
       onBeforeRxNotify: () => stationCoordinator.bumpStationsVersion(),

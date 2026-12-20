@@ -607,9 +607,11 @@ void main() {
 
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         info: ':N0CALL-8 :different ssid'));
+    await Future<void>.delayed(Duration.zero);
     expect(state.messagingCoordinator.messages, isEmpty);
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         info: ':N0CALL-7 :to the radio'));
+    await Future<void>.delayed(Duration.zero);
     expect(state.messagingCoordinator.messages.single.to, 'N0CALL-7');
     expect(state.messagingCoordinator.messages.single.text, 'to the radio');
 
@@ -623,6 +625,7 @@ void main() {
     state.wiring.debugFeedLine('N1ABC>APRS::N3ABC-5  :ack${sent.id}');
     expect(sent.acked, isFalse);
     state.k10.onTextLine!('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
+    await Future<void>.delayed(Duration.zero);
     expect(sent.acked, isFalse);
     state.wiring.debugFeedLine('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
     expect(sent.acked, isTrue);
@@ -638,6 +641,7 @@ void main() {
 
     radio.receiveRf(Ax25.encodeUi(source: 'N1ABC', dest: 'APRS',
         info: ':N0CALL-7 :INVITE N1ABC-G1 Fixture'));
+    await Future<void>.delayed(Duration.zero);
     expect(state.groupChatCoordinator.chatGroups, isEmpty);
     expect(state.messagingCoordinator.messages.single.text,
         'INVITE N1ABC-G1 Fixture');
@@ -850,6 +854,8 @@ void main() {
       await tester.pump();
       expect(tester.widget<TextField>(composer).controller!.text, draft);
       expect(state.messagingCoordinator.messages.where((m) => m.sent), isEmpty);
+      ScaffoldMessenger.of(tester.element(composer)).removeCurrentSnackBar();
+      await tester.pump();
 
       await tester.enterText(composer, 'hello');
       await tester.pump();
