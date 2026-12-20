@@ -3,6 +3,21 @@ import '../../model/packet.dart';
 import '../../model/station.dart';
 import '../../model/station_filter.dart';
 
+class GeoRect {
+  final double south, west, north, east;
+  const GeoRect({
+    required this.south,
+    required this.west,
+    required this.north,
+    required this.east,
+  });
+}
+
+class StationPoint {
+  final double lat, lng;
+  const StationPoint(this.lat, this.lng);
+}
+
 abstract class StationStatsRepository implements Listenable {
   int get stationsVersion;
   Stream<int> get stationsStream;
@@ -59,4 +74,9 @@ abstract class StationStatsRepository implements Listenable {
   void clearMapHiddenTypes();
   bool get mapOnlyOnAir;
   void setMapOnlyOnAir(bool v);
+  List<StationPoint> queryStationPoints({
+    required GeoRect bounds,
+    int recentHours = 0,
+    bool Function(Station s)? where,
+  });
 }
