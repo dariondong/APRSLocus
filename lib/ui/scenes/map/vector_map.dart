@@ -7,12 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_tile_renderer/vector_tile_renderer.dart' as vtr;
 import '../../theme/theme.dart';
-import '../../../domain/radio/propagation_forecast.dart';
 import '../../../model/station.dart';
 import '../../../model/track_point.dart';
 import '../../widgets/common_widgets.dart';
 import '../../presentation/station_presentation.dart';
-import 'propagation_overlay.dart';
 
 const kVectorStyleLiberty = 'https://tiles.openfreemap.org/styles/liberty';
 const kVectorStylePositron = 'https://tiles.openfreemap.org/styles/positron';
@@ -48,8 +46,6 @@ class VectorMapView extends StatefulWidget {
   final int heatLevel;
 
   final bool showStationLabels;
-  final PropagationForecast? propagation;
-  final DateTime? propagationAt;
   final String styleUrl;
   const VectorMapView({
     super.key,
@@ -76,8 +72,6 @@ class VectorMapView extends StatefulWidget {
     this.showHeatmap = false,
     this.heatLevel = 1,
     this.showStationLabels = false,
-    this.propagation,
-    this.propagationAt,
     this.styleUrl = kVectorStyleLiberty,
   });
 
@@ -306,31 +300,6 @@ class _VectorMapViewState extends State<VectorMapView> {
                               stations: widget.stations,
                               camera: cam,
                               level: widget.heatLevel,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  if (widget.propagation != null &&
-                      widget.propagationAt != null)
-                    Builder(
-                      builder: (ctx) {
-                        final cam = MapCamera.of(ctx);
-                        final b = cam.visibleBounds;
-                        return IgnorePointer(
-                          child: CustomPaint(
-                            size: Size.infinite,
-                            painter: PropagationOverlayPainter(
-                              forecast: widget.propagation!,
-                              at: widget.propagationAt!,
-                              bounds: PropagationBounds(
-                                south: b.south,
-                                north: b.north,
-                                west: b.west,
-                                east: b.east,
-                              ),
-                              project: (lat, lng) =>
-                                  cam.latLngToScreenOffset(LatLng(lat, lng)),
                             ),
                           ),
                         );
