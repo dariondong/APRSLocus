@@ -5560,7 +5560,6 @@ class _MessagesPageState extends State<_MessagesPageView> {
   }
 
   Future<void> _send() async {
-    debugPrint('SEND start text="${_input.text.trim()}" selected=$_selected link=${_vm.state.msgLinkUp} route=${_vm.state.dataSourceMsg}');
     if (_input.text.isEmpty) return;
     final st = _vm.state;
     if (!_checkMessageLink(st)) return;

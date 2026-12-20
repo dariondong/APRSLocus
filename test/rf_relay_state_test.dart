@@ -786,6 +786,9 @@ void main() {
       link.config.enabled = true;
       state.messagingCoordinator.messages.add(AprsMsg('N1ABC', state.identityRepository.myFullCall, 'Hi', DateTime.now()));
       await tester.runAsync(() async {
+        for (var i = 0; i < 300 && !state.gateRepository.initialized; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
         await link.connect(k10TestRadio);
         await link.aprsSettings.read();
       });
