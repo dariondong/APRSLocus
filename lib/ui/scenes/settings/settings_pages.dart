@@ -305,36 +305,54 @@ class _StationIdentityCardState extends State<_StationIdentityCardView> {
     final s = S.of(context);
     return Column(
       children: [
-        InkWell(
-          onTap: () => setState(() => _advOpen = !_advOpen),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: C.border, width: 0.4),
-                bottom: BorderSide(
-                  color: C.border,
-                  width: _advOpen ? 0.4 : 0.0,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+          child: GestureDetector(
+            onTap: () => setState(() => _advOpen = !_advOpen),
+            behavior: HitTestBehavior.opaque,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              decoration: BoxDecoration(
+                color: C.bgSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _advOpen
+                      ? C.purple.withValues(alpha: 0.28)
+                      : C.border,
                 ),
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  _advOpen
-                      ? Icons.expand_less_rounded
-                      : Icons.expand_more_rounded,
-                  size: 18,
-                  color: C.purple,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    s.advancedMenu,
-                    style: ts(12, c: C.purple, w: FontWeight.w700),
+              child: Row(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: C.purple.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      Icons.tune_rounded,
+                      size: 15,
+                      color: C.purple,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      s.advancedMenu,
+                      style: ts(12.5, c: C.ink, w: FontWeight.w700),
+                    ),
+                  ),
+                  Icon(
+                    _advOpen
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 19,
+                    color: C.purple,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -402,39 +420,157 @@ class _StationIdentityCardState extends State<_StationIdentityCardView> {
   Widget build(BuildContext context) {
     return SettingsStateBuilder(
       state: _vm,
-      builder: (context) => SettingsSectionCard(
-        title: S.of(context).stationIdentity,
-        subtitle: S.of(context).settingsStationIdentitySubtitle,
-        icon: Icons.badge_rounded,
-        color: C.blue,
-        children: [
-          SettingsInput(
-            S.of(context).callsign,
-            _call,
-            tip: S.of(context).aprsCallsignHint,
-            onChanged: _vm.setCall,
-          ),
-          _ssidRow(),
-          _defaultBadgeRow(),
-          SettingsInput(
-            S.of(context).callComment,
-            _comment,
-            tip: S.of(context).callCommentHint,
-            hint: S.of(context).callCommentEmpty,
-            onChanged: _vm.setComment,
-          ),
-          if (widget.full) ...[
-            _advancedMenu(context),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
-              child: SettingsActionButton(
-                label: S.of(context).txButton,
-                icon: Icons.campaign_rounded,
-                color: C.purple,
-                onPressed: () => _transmit(context),
-              ),
+      builder: (context) {
+        final card = SettingsSectionCard(
+          title: S.of(context).stationIdentity,
+          subtitle: S.of(context).settingsStationIdentitySubtitle,
+          icon: Icons.badge_rounded,
+          color: C.blue,
+          children: [
+            SettingsInput(
+              S.of(context).callsign,
+              _call,
+              tip: S.of(context).aprsCallsignHint,
+              onChanged: _vm.setCall,
             ),
+            _ssidRow(),
+            _defaultBadgeRow(),
+            SettingsInput(
+              S.of(context).callComment,
+              _comment,
+              tip: S.of(context).callCommentHint,
+              hint: S.of(context).callCommentEmpty,
+              onChanged: _vm.setComment,
+            ),
+            if (widget.full) ...[
+              _advancedMenu(context),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+                child: SettingsActionButton(
+                  label: S.of(context).txButton,
+                  icon: Icons.campaign_rounded,
+                  color: C.purple,
+                  onPressed: () => _transmit(context),
+                ),
+              ),
+            ],
           ],
+        );
+        if (!widget.full) return card;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _identityHero(context),
+            const SizedBox(height: 12),
+            card,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _identityHero(BuildContext context) {
+    final s = S.of(context);
+    final call = st.myFullCall.trim().isEmpty ? '--' : st.myFullCall.trim();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(C.blue.withValues(alpha: 0.16), C.surfaceFill),
+            C.surfaceFill,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: C.blue.withValues(alpha: 0.20)),
+        boxShadow: softShadow(blur: 16, y: 3, alpha: 0.06),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 62,
+            height: 62,
+            decoration: BoxDecoration(
+              color: C.blue.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(color: C.blue.withValues(alpha: 0.22)),
+            ),
+            child: Center(
+              child: AprsSymbolImage(st.mySymbol, '/', size: 34, halo: true),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  call,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(22, w: FontWeight.w800, ls: -0.5),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  symName(s, st.mySymbol),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(11.5, c: C.slate, w: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 5,
+                  children: [
+                    _heroChip(
+                      st.connected
+                          ? Icons.wifi_tethering_rounded
+                          : Icons.wifi_tethering_off_rounded,
+                      st.connected ? s.connected : s.disconnected,
+                      st.connected ? C.green : C.slate,
+                    ),
+                    _heroChip(
+                      Icons.my_location_rounded,
+                      st.myPositionReportable
+                          ? s.myLocation
+                          : s.beaconWaitingFix,
+                      st.myPositionReportable ? C.blue : C.orange,
+                    ),
+                    if (st.hasPhg)
+                      _heroChip(
+                        Icons.cell_tower_rounded,
+                        s.phgTitle,
+                        C.purple,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroChip(IconData icon, String label, Color c) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: c.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: c),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: ts(9.5, c: c, w: FontWeight.w700),
+          ),
         ],
       ),
     );
