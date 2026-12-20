@@ -794,6 +794,7 @@ void main() {
       });
       expect(state.rfRelayAndIgateCoordinator.useK10ForMessages(), isTrue);
       expect(state.linkOrchestrator.connected, isFalse);
+      debugPrint('DBG1 orch=${state.linkOrchestrator.dataSourceMsg} k10=${state.rfRelayAndIgateCoordinator.dataSourceMsg} up=${state.rfRelayAndIgateCoordinator.msgLinkUp} init=${state.gateRepository.initialized}');
 
       await tester.pumpWidget(MultiProvider(
         providers: [
@@ -843,6 +844,7 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
+      debugPrint('DBG2 orch=${state.linkOrchestrator.dataSourceMsg} k10=${state.rfRelayAndIgateCoordinator.dataSourceMsg} up=${state.rfRelayAndIgateCoordinator.msgLinkUp}');
       final composer = find.byWidgetPredicate(
         (widget) => widget is TextField && widget.textInputAction == TextInputAction.send,
       );
