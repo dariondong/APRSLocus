@@ -3084,20 +3084,36 @@ class _MapPageViewState extends State<_MapPageView>
     final on = st.beaconEnabled;
     final label = beaconBarText(context, b);
     final c = beaconBarColor(b);
+    final detailed = st.beaconBarDetailed;
+    final lead = detailed ? 32.0 : 26.0;
+    final Widget leadChild = detailed
+        ? AprsSymbolImage(
+            st.beaconSymbolNow,
+            '/',
+            size: 21,
+            halo: true,
+          )
+        : Icon(
+            on ? Icons.send_rounded : Icons.notifications_off_rounded,
+            size: 15,
+            color: c,
+          );
     return ClickCursor(
       child: GestureDetector(
         onTap: _showMyPanel,
         onLongPress: () => showStationIdentitySheet(context),
         child: MaterialSurface(
-          radius: 12,
+          radius: 20,
           blurSigma: C.chipBlur,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(10, 5, 8, 6),
             decoration: BoxDecoration(
               color: C.chipFill,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(20),
               boxShadow: elev2(),
-              border: Border.all(color: c.withValues(alpha: 0.25)),
+              border: Border.all(
+                color: c.withValues(alpha: on ? 0.30 : 0.16),
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -3105,40 +3121,79 @@ class _MapPageViewState extends State<_MapPageView>
               children: [
                 Row(
                   children: [
-                    if (st.beaconBarDetailed)
-                      Container(
-                        width: 26,
-                        height: 26,
-                        alignment: Alignment.center,
-                        margin: const EdgeInsets.only(right: 8),
-                        decoration: BoxDecoration(
-                          color: c.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: c.withValues(alpha: 0.22)),
-                        ),
-                        child: AprsSymbolImage(
-                          st.beaconSymbolNow,
-                          '/',
-                          size: 18,
-                          halo: true,
-                        ),
+                    SizedBox(
+                      width: lead,
+                      height: lead,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutCubic,
+                              decoration: BoxDecoration(
+                                color: c.withValues(alpha: on ? 0.16 : 0.10),
+                                borderRadius: BorderRadius.circular(
+                                  detailed ? 12 : 9,
+                                ),
+                                border: Border.all(
+                                  color: c.withValues(
+                                    alpha: on ? 0.30 : 0.18,
+                                  ),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: c.withValues(
+                                      alpha: on ? 0.22 : 0.06,
+                                    ),
+                                    blurRadius: on ? 10 : 4,
+                                  ),
+                                ],
+                              ),
+                              child: Center(child: leadChild),
+                            ),
+                          ),
+                          Positioned(
+                            right: -2,
+                            bottom: -2,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutCubic,
+                              width: 11,
+                              height: 11,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: c,
+                                border: Border.all(color: C.white, width: 2),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: c.withValues(
+                                      alpha: on ? 0.55 : 0.25,
+                                    ),
+                                    blurRadius: on ? 7 : 3,
+                                    spreadRadius: on ? 1 : 0,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    Icon(
-                      on ? Icons.send_rounded : Icons.notifications_off_rounded,
-                      size: st.beaconBarDetailed ? 16 : 14,
-                      color: c,
                     ),
-                    SizedBox(width: 6),
+                    SizedBox(width: detailed ? 10 : 8),
                     Expanded(
                       child: Text(
                         label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: ts(
-                          st.beaconBarDetailed ? 12.5 : 11,
+                          detailed ? 13 : 12,
                           c: C.ink,
-                          w: FontWeight.w600,
+                          w: FontWeight.w700,
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {},
@@ -3147,18 +3202,79 @@ class _MapPageViewState extends State<_MapPageView>
                     ),
                   ],
                 ),
-                if (st.beaconBarDetailed)
+                if (detailed)
                   ValueListenableBuilder<int>(
                     valueListenable: vm.tick,
-                    builder: (_, _, _) => Padding(
-                      padding: const EdgeInsets.only(top: 5, left: 2),
-                      child: Text(
-                        _beaconCriteriaLine(vm, st),
-                        style: ts(10.5, c: C.slate, h: 1.3, w: FontWeight.w600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                    builder: (_, _, _) {
+                      final counting =
+                          b.beaconPhase == BeaconPhase.counting ||
+                              b.beaconPhase == BeaconPhase.coarseForced;
+                      final interval = b.beaconIntervalNow;
+                      final double? progress = counting && interval > 0
+                          ? (1 - b.beaconSecondsLeft / interval)
+                                .clamp(0.0, 1.0)
+                                .toDouble()
+                          : null;
+                      return Padding(
+                        padding: EdgeInsets.only(top: 5, left: lead + 10),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.tune_rounded,
+                              size: 11,
+                              color: c.withValues(alpha: 0.9),
+                            ),
+                            const SizedBox(width: 3),
+                            Expanded(
+                              child: Text(
+                                _beaconCriteriaLine(vm, st),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ts(
+                                  10.5,
+                                  c: C.slate,
+                                  h: 1.3,
+                                  w: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (progress != null) ...[
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 34,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: SizedBox(
+                                    height: 3,
+                                    child: Stack(
+                                      children: [
+                                        Positioned.fill(
+                                          child: ColoredBox(
+                                            color: c.withValues(alpha: 0.16),
+                                          ),
+                                        ),
+                                        Positioned.fill(
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: FractionallySizedBox(
+                                              widthFactor: progress <= 0.02
+                                                  ? 0.02
+                                                  : progress,
+                                              heightFactor: 1,
+                                              child: ColoredBox(color: c),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 if (st.audioLevelVisible)
                   Padding(
@@ -3224,7 +3340,7 @@ class _MapPageViewState extends State<_MapPageView>
       }
     }
 
-    return parts.join('  ·  ');
+    return parts.join(' · ');
   }
 
   static String _fmtDistM(double m) {

@@ -823,9 +823,9 @@ class _ReportActionsView extends StatelessWidget {
   const _ReportActionsView({required this.onDark});
 
   static const double _h = kChipControlHeight;
-  static const double _r = 9;
-  static const double _icon = 14;
+  static const double _icon = 13;
   static const double _font = 11;
+  static const double _tagFont = 10;
 
   Future<void> _toggle(BuildContext context, ReportActionsViewModel state) async {
     final r = await state.toggleAutoReport();
@@ -864,6 +864,44 @@ class _ReportActionsView extends StatelessWidget {
     );
   }
 
+  Widget _segment(
+    String label, {
+    required bool active,
+    required Color activeBg,
+    required Color activeFg,
+    required Color inactiveFg,
+  }) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      height: _h - 4,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      decoration: BoxDecoration(
+        color: active ? activeBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: active
+            ? [
+                BoxShadow(
+                  color: activeBg.withValues(alpha: 0.32),
+                  blurRadius: 7,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        style: ts(
+          _tagFont,
+          c: active ? activeFg : inactiveFg,
+          w: active ? FontWeight.w800 : FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -874,44 +912,49 @@ class _ReportActionsView extends StatelessWidget {
         state.connected && !state.beaconArmed && state.beaconEnabled;
     final ready = state.myPositionReportable;
 
-    final toggleFg = on ? Colors.white : (onDark ? Colors.white : C.slate);
-    final toggleBg = on
-        ? C.green
-        : (onDark ? Colors.white.withValues(alpha: 0.16) : C.greyBg);
-    final toggle = ClickCursor(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _toggle(context, state),
-        child: Tooltip(
-          message: s.reportToggleHint,
-          child: Semantics(
-            button: true,
-            label: on ? s.reportAutoStop : s.reportAutoStart,
-            child: Container(
+    final inactiveFg =
+        onDark ? Colors.white.withValues(alpha: 0.72) : C.slate;
+    final toggle = Tooltip(
+      message: s.reportToggleHint,
+      child: Semantics(
+        button: true,
+        label: on ? s.reportAutoStop : s.reportAutoStart,
+        child: ClickCursor(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _toggle(context, state),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
               height: _h,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              alignment: Alignment.center,
+              padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: toggleBg,
-                borderRadius: BorderRadius.circular(_r),
+                color: onDark
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : C.greyBg,
+                borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: on ? C.green : (onDark ? Colors.white30 : C.grey),
+                  color: onDark
+                      ? Colors.white.withValues(alpha: 0.20)
+                      : C.border,
                 ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    on
-                        ? Icons.pause_circle_filled_rounded
-                        : Icons.play_circle_fill_rounded,
-                    size: _icon,
-                    color: toggleFg,
+                  _segment(
+                    s.reportTagAuto,
+                    active: on,
+                    activeBg: C.green,
+                    activeFg: Colors.white,
+                    inactiveFg: inactiveFg,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    on ? s.reportTagAuto : s.reportTagOnce,
-                    style: ts(_font, c: toggleFg, w: FontWeight.w700),
+                  _segment(
+                    s.reportTagOnce,
+                    active: !on,
+                    activeBg: C.slate,
+                    activeFg: C.white,
+                    inactiveFg: inactiveFg,
                   ),
                 ],
               ),
@@ -921,28 +964,62 @@ class _ReportActionsView extends StatelessWidget {
       ),
     );
 
-    final now = ClickCursor(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _reportNow(context, state),
-        child: Container(
-          height: _h,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: onDark ? Colors.white : C.blue,
-            borderRadius: BorderRadius.circular(_r),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.send_rounded,
-                  size: _icon, color: onDark ? C.blue : Colors.white),
-              const SizedBox(width: 4),
-              Text(s.reportNow,
-                  style: ts(_font,
-                      c: onDark ? C.blue : Colors.white, w: FontWeight.w700)),
-            ],
+    final nowShadow = [
+      BoxShadow(
+        color: (onDark ? Colors.white : C.blue)
+            .withValues(alpha: onDark ? 0.22 : 0.30),
+        blurRadius: 8,
+        offset: const Offset(0, 2),
+      ),
+    ];
+    final nowDeco = onDark
+        ? BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: nowShadow,
+          )
+        : BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [C.blue, C.blueDark],
+            ),
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: nowShadow,
+          );
+    final now = Tooltip(
+      message: s.reportNow,
+      child: Semantics(
+        button: true,
+        label: s.reportNow,
+        child: ClickCursor(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _reportNow(context, state),
+            child: Container(
+              height: _h,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: nowDeco,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.send_rounded,
+                    size: _icon,
+                    color: onDark ? C.blue : Colors.white,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    s.reportNow,
+                    style: ts(
+                      _font,
+                      c: onDark ? C.blue : Colors.white,
+                      w: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -964,20 +1041,31 @@ class _ReportActionsView extends StatelessWidget {
               ),
               label: Text(
                 ready ? s.reportStartNow : s.beaconWaitingFix,
-                style: ts(_font,
-                    w: FontWeight.w700, c: ready ? Colors.white : C.slate),
+                style: ts(
+                  _font,
+                  w: FontWeight.w800,
+                  c: ready
+                      ? Colors.white
+                      : (onDark
+                          ? Colors.white.withValues(alpha: 0.86)
+                          : C.slate),
+                ),
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: ready ? C.green : C.greyBg,
-                foregroundColor: ready ? Colors.white : C.slate,
+                backgroundColor: ready
+                    ? C.green
+                    : (onDark
+                        ? Colors.white.withValues(alpha: 0.16)
+                        : C.greyBg),
+                foregroundColor: ready
+                    ? Colors.white
+                    : (onDark ? Colors.white : C.slate),
                 disabledBackgroundColor: C.greyBg,
                 disabledForegroundColor: C.slate,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 11),
                 minimumSize: const Size(0, _h),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(_r),
-                ),
+                shape: const StadiumBorder(),
               ),
             ),
           )

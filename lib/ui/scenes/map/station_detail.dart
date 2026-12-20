@@ -102,11 +102,11 @@ class _StationDetailViewState extends State<_StationDetailView> {
       analog.add(
         Container(
           constraints: const BoxConstraints(minWidth: 92),
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
           decoration: BoxDecoration(
-            color: C.bgSoft,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: C.blue.withValues(alpha: 0.2)),
+            color: C.bgSoft.withValues(alpha: 0.8),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: C.border.withValues(alpha: 0.7)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -116,15 +116,17 @@ class _StationDetailViewState extends State<_StationDetailView> {
                 t.analogName(i),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: ts(10, c: C.slate, w: FontWeight.w600),
+                style: ts(9.5, c: C.slate, w: FontWeight.w600),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_telNum(value),
-                      style: ts(14, c: C.ink, w: FontWeight.w800)),
+                  Text(
+                    _telNum(value),
+                    style: ts(15, c: C.ink, w: FontWeight.w800),
+                  ),
                   if (unit.isNotEmpty) ...[
                     const SizedBox(width: 3),
                     Text(unit, style: ts(9, c: C.grey)),
@@ -148,9 +150,11 @@ class _StationDetailViewState extends State<_StationDetailView> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(
             color: on ? C.greenBg : C.bgSoft,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(
-              color: on ? C.green.withValues(alpha: 0.3) : C.border,
+              color: on
+                  ? C.green.withValues(alpha: 0.28)
+                  : C.border.withValues(alpha: 0.7),
             ),
           ),
           child: Row(
@@ -182,44 +186,35 @@ class _StationDetailViewState extends State<_StationDetailView> {
     }
 
     final timeText = t.at == null ? '' : _telTime(t.at!);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      decoration: BoxDecoration(
-        color: C.surfaceFill,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: C.blue.withValues(alpha: 0.25)),
+    return _sectionCard(
+      icon: Icons.sensors_rounded,
+      color: C.blue,
+      title: l.aprsTelemetry,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (t.sequence.isNotEmpty)
+            Text('T#${t.sequence}', style: mono(9.5, c: C.slate)),
+          if (t.sequence.isNotEmpty && timeText.isNotEmpty)
+            const SizedBox(width: 6),
+          if (timeText.isNotEmpty) Text(timeText, style: ts(9, c: C.grey)),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.sensors_rounded, size: 18, color: C.blue),
-              const SizedBox(width: 6),
-              Text(l.aprsTelemetry,
-                  style: ts(12, c: C.blue, w: FontWeight.w800)),
-              const Spacer(),
-              if (t.sequence.isNotEmpty)
-                Text('T#${t.sequence}', style: mono(9.5, c: C.slate)),
-              if (timeText.isNotEmpty) ...[
-                const SizedBox(width: 6),
-                Text(timeText, style: ts(9, c: C.grey)),
-              ],
-            ],
-          ),
-          if (t.project.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text('${l.telemetryProject}: ${t.project}',
-                style: ts(10, c: C.slate)),
-          ],
+          if (t.project.isNotEmpty)
+            Text(
+              '${l.telemetryProject}: ${t.project}',
+              style: ts(10, c: C.slate),
+            ),
           if (!t.hasData) ...[
-            const SizedBox(height: 6),
+            if (t.project.isNotEmpty) const SizedBox(height: 6),
             Text(l.telemetryWaiting, style: ts(10.5, c: C.grey)),
           ],
           if (t.hasData) ...[
             if (analog.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              if (t.project.isNotEmpty) const SizedBox(height: 10),
               Wrap(spacing: 6, runSpacing: 6, children: analog),
             ],
             if (bits.isNotEmpty) ...[
@@ -262,22 +257,13 @@ class _StationDetailViewState extends State<_StationDetailView> {
       10800: S.of(context).range3h,
       0: S.of(context).rangeAll,
     };
-    return SoftCard(
-      padding: const EdgeInsets.all(14),
+    return _sectionCard(
+      icon: Icons.show_chart_rounded,
+      color: C.blue,
+      title: S.of(context).telemetryTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.show_chart_rounded, size: 16, color: C.blue),
-              SizedBox(width: 6),
-              Text(
-                S.of(context).telemetryTitle,
-                style: ts(12, w: FontWeight.w700),
-              ),
-            ],
-          ),
-          SizedBox(height: 8),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -285,24 +271,25 @@ class _StationDetailViewState extends State<_StationDetailView> {
               for (final (sec, label) in _telOptions)
                 GestureDetector(
                   onTap: () => vm.setTrendRangeSec(sec),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 4,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
                       color: telSec == sec ? C.blue : C.bgSoft,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(999),
                       border: Border.all(
                         color: telSec == sec
                             ? C.blue
-                            : C.border.withValues(alpha: 0.6),
+                            : C.border.withValues(alpha: 0.7),
                       ),
                     ),
                     child: Text(
                       labelOf[sec] ?? label,
                       style: ts(
-                        9,
+                        9.5,
                         c: telSec == sec ? Colors.white : C.slate,
                         w: FontWeight.w700,
                       ),
@@ -311,7 +298,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
                 ),
             ],
           ),
-          SizedBox(height: 2),
+          const SizedBox(height: 2),
           if (speed.isNotEmpty) ...[
             _trendSubtitle(S.of(context).speedLabel, C.blue, 'km/h'),
             SizedBox(
@@ -326,7 +313,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
               ),
             ),
           ],
-          if (speed.isNotEmpty && alt.isNotEmpty) SizedBox(height: 10),
+          if (speed.isNotEmpty && alt.isNotEmpty) const SizedBox(height: 10),
           if (alt.isNotEmpty) ...[
             _trendSubtitle(S.of(context).altitude, C.purple, 'm'),
             SizedBox(
@@ -360,19 +347,38 @@ class _StationDetailViewState extends State<_StationDetailView> {
     ),
   );
 
-  Widget _noteLine(String label, Widget value) {
+  Widget _noteBlock(
+    IconData icon,
+    Color color,
+    String label,
+    Widget value,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 62,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Text(label, style: ts(10, c: C.greyLight)),
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(icon, size: 14, color: color),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: ts(9.5, c: C.grey, w: FontWeight.w600, ls: 0.4),
+              ),
+              const SizedBox(height: 2),
+              value,
+            ],
           ),
         ),
-        const SizedBox(width: 8),
-        Expanded(child: value),
       ],
     );
   }
@@ -381,27 +387,696 @@ class _StationDetailViewState extends State<_StationDetailView> {
     final note = (s.comment ?? '').trim();
     final status = (s.statusText ?? '').trim();
     if (note.isEmpty && status.isEmpty) return null;
-    return SoftCard(
+    final l = S.of(context);
+    return Container(
       padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: C.surfaceFill,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: C.border.withValues(alpha: 0.65)),
+        boxShadow: softShadow(blur: 16, y: 4, alpha: 0.05),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (note.isNotEmpty)
-            _noteLine(
-              S.of(context).callComment,
+            _noteBlock(
+              Icons.notes_rounded,
+              C.blue,
+              l.callComment,
               StationNote(note, style: ts(12, c: C.slate)),
             ),
-          if (note.isNotEmpty && status.isNotEmpty) const SizedBox(height: 8),
+          if (note.isNotEmpty && status.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Container(
+                height: 1,
+                color: C.border.withValues(alpha: 0.7),
+              ),
+            ),
           if (status.isNotEmpty)
-            _noteLine(
-              S.of(context).txPartStatus,
-              StationNote(
-                status,
-                style: ts(12, c: C.purple),
-                icon: Icons.campaign_rounded,
+            _noteBlock(
+              Icons.campaign_rounded,
+              C.purple,
+              l.txPartStatus,
+              StationNote(status, style: ts(12, c: C.purple)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionCard({
+    required IconData icon,
+    required Color color,
+    required String title,
+    Widget? trailing,
+    required Widget child,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
+      decoration: BoxDecoration(
+        color: C.surfaceFill,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: C.border.withValues(alpha: 0.65)),
+        boxShadow: softShadow(blur: 16, y: 4, alpha: 0.05),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 15, color: color),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(12.5, c: C.ink, w: FontWeight.w700),
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing,
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _heroCard(Station s, {required Widget child}) {
+    final sc = statusColor(s.effectiveStatus);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(sc.withValues(alpha: 0.14), C.surfaceFill),
+            C.surfaceFill,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: sc.withValues(alpha: 0.18)),
+        boxShadow: softShadow(blur: 18, y: 6, alpha: 0.05),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _heroIcon(IconData icon) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: C.white.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.border.withValues(alpha: 0.7)),
+      ),
+      child: Icon(icon, size: 19, color: C.slate),
+    );
+  }
+
+  Widget _composer(StationDetailViewModel vm, Station s) {
+    final l = S.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: C.controlFill,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: C.border.withValues(alpha: 0.75)),
+            ),
+            child: TextField(
+              controller: _msg,
+              style: ts(13),
+              decoration: InputDecoration(
+                hintText: l.sendMessageTo(s.call),
+                hintStyle: ts(13, c: C.grey),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        GestureDetector(
+          onTap: () => _sendMessage(vm),
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [C.blue, C.blueDark],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: elev2(),
+            ),
+            child: const Icon(
+              Icons.send_rounded,
+              color: Colors.white,
+              size: 18,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _sendMessage(StationDetailViewModel vm) {
+    if (_msg.text.isEmpty) return;
+    vm.sendMessage(_msg.text);
+    _msg.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(S.of(context).messageSent),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _metricsCard(Station s, double? distKm, double? bearingDeg) {
+    final l = S.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
+      decoration: BoxDecoration(
+        color: C.surfaceFill,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: C.border.withValues(alpha: 0.65)),
+        boxShadow: softShadow(blur: 16, y: 4, alpha: 0.05),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _metricCell(
+                  l.speedLabel,
+                  s.speedStr,
+                  Icons.speed_rounded,
+                  C.blue,
+                ),
+              ),
+              _metricDivider(),
+              Expanded(
+                child: _metricCell(
+                  l.altitude,
+                  s.altStr,
+                  Icons.height_rounded,
+                  C.purple,
+                ),
+              ),
+              _metricDivider(),
+              Expanded(
+                child: _metricCell(
+                  l.courseLabel,
+                  s.course != null ? '${s.course!.toStringAsFixed(0)}°' : '--',
+                  Icons.navigation_rounded,
+                  C.cyan,
+                ),
+              ),
+            ],
+          ),
+          if (distKm != null && bearingDeg != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: C.blueBg,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.near_me_rounded, size: 15, color: C.blue),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        l.distanceBearing(
+                          distKm.toStringAsFixed(1),
+                          bearingDeg.toStringAsFixed(0),
+                        ),
+                        style: ts(11.5, c: C.blue, w: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _metricDivider() => Container(
+        width: 1,
+        height: 38,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        color: C.border.withValues(alpha: 0.7),
+      );
+
+  Widget _metricCell(String label, String value, IconData icon, Color color) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 13, color: color),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(9.5, c: C.slate, w: FontWeight.w600, ls: 0.3),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: ts(16, c: color, w: FontWeight.w800, ls: -0.2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionsCard(StationDetailViewModel vm, StationDetailState state) {
+    final s = state.station;
+    final l = S.of(context);
+    final actions = <(IconData, String, VoidCallback)>[
+      (
+        Icons.content_copy_rounded,
+        l.copyCoords,
+        () {
+          Clipboard.setData(ClipboardData(text: s.posStr));
+          _toast(l.copiedCoordsValue(s.posStr));
+        }
+      ),
+      (
+        Icons.grid_4x4_rounded,
+        l.copyGrid,
+        () {
+          Clipboard.setData(ClipboardData(text: s.grid));
+          _toast(l.copiedGridValue(s.grid));
+        }
+      ),
+      (
+        Icons.map_rounded,
+        l.openInMap,
+        () {
+          vm.focusOnMap();
+          Navigator.pop(context);
+        }
+      ),
+      (
+        Icons.navigation_rounded,
+        l.navigate,
+        () {
+          _openNavigation(s);
+        }
+      ),
+      (
+        Icons.explore_rounded,
+        l.openInOvital,
+        () {
+          _openOvital(s);
+        }
+      ),
+      (
+        Icons.badge_rounded,
+        l.lookupQrz,
+        () {
+          _openUrl('https://www.qrz.com/db/${s.baseCall}');
+        }
+      ),
+      (
+        Icons.public_rounded,
+        l.lookupAprsFi,
+        () {
+          _openUrl('https://aprs.fi/info/a/${s.call}');
+        }
+      ),
+      (
+        Icons.travel_explore_rounded,
+        l.aprsTv,
+        () {
+          _showAprsTvSheet(s);
+        }
+      ),
+      (
+        Icons.map_rounded,
+        l.viewOnOtherMaps,
+        () {
+          openOnOtherMaps(
+            context,
+            label: s.call,
+            lat: s.lat,
+            lng: s.lng,
+          );
+        }
+      ),
+    ];
+    return _sectionCard(
+      icon: Icons.grid_view_rounded,
+      color: C.blue,
+      title: l.stationActions,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final cols = (c.maxWidth / 78).floor().clamp(3, 6).toInt();
+          final w = (c.maxWidth - (cols - 1) * 8) / cols;
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final a in actions) _actionTile(a.$1, a.$2, a.$3, w),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _actionTile(
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+    double width,
+  ) {
+    return SizedBox(
+      width: width,
+      height: 82,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+          decoration: BoxDecoration(
+            color: C.bgSoft.withValues(alpha: 0.8),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: C.border.withValues(alpha: 0.7)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: C.blue.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 15, color: C.blue),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: ts(10, c: C.slate, w: FontWeight.w600, h: 1.15),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _relatedCard(List<Station> related) {
+    return _sectionCard(
+      icon: Icons.link_rounded,
+      color: C.cyan,
+      title: '${S.of(context).relatedStations} (${related.length})',
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final r in related)
+            GestureDetector(
+              onTap: () {
+                Navigator.pop(context);
+                showModalBottomSheet(
+                  context: context,
+                  backgroundColor: Colors.transparent,
+                  isScrollControlled: true,
+                  builder: (_) => StationDetail(station: r),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: C.cyanBg,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: C.cyan.withValues(alpha: 0.25)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: r.status == St.offline ? C.grey : C.green,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(r.call, style: ts(11, c: C.cyan, w: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _weatherCard(String wx) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(C.cyan.withValues(alpha: 0.08), C.surfaceFill),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: C.cyan.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: C.cyan.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(Icons.cloud_rounded, size: 17, color: C.cyan),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              S.of(context).weatherDataValue(wx),
+              style: ts(12, c: C.cyan, w: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _baseInfoCard(
+    BuildContext context,
+    Station s,
+    StationDetailState state,
+    String? satText,
+  ) {
+    return _sectionCard(
+      icon: Icons.info_outline_rounded,
+      color: C.blue,
+      title: S.of(context).stationDetail,
+      child: Column(
+        children: [
+          KV(S.of(context).grid, s.grid, icon: Icons.grid_4x4_rounded),
+          const SizedBox(height: 9),
+          if (satText != null) ...[
+            KV(
+              S.of(context).satSatellite,
+              satText,
+              icon: Icons.satellite_alt_rounded,
+            ),
+            const SizedBox(height: 9),
+          ],
+          KV(
+            S.of(context).latitude,
+            fmtLat(s.lat, state.coordFmt),
+            icon: Icons.explore_rounded,
+          ),
+          const SizedBox(height: 9),
+          KV(
+            S.of(context).longitude,
+            fmtLng(s.lng, state.coordFmt),
+            icon: Icons.explore_rounded,
+          ),
+          const SizedBox(height: 9),
+          KV(
+            S.of(context).lastSeen,
+            localizedLastSeen(context, s),
+            icon: Icons.access_time_rounded,
+          ),
+          const SizedBox(height: 9),
+          KV(
+            S.of(context).symbolLabel,
+            '${s.symbol}  ${localizedAprsSymbolName(context, s.symbol)}',
+            icon: Icons.tag_rounded,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pathCard(StationDetailViewModel vm, Station s) {
+    return _sectionCard(
+      icon: Icons.route_rounded,
+      color: C.orange,
+      title: S.of(context).forwardingPath,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 2,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: _buildPathHops(vm, _pathHops(s.path!)),
+          ),
+          const SizedBox(height: 8),
+          Text(S.of(context).digipeaterTapHint, style: ts(9, c: C.greyLight)),
+        ],
+      ),
+    );
+  }
+
+  Widget _entryRows(Map<String, String> entries) {
+    final list = entries.entries.toList();
+    return Column(
+      children: [
+        for (var i = 0; i < list.length; i++) ...[
+          if (i > 0) const SizedBox(height: 9),
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: Text(
+                  list[i].key,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(11, c: C.slate),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 3,
+                child: Text(
+                  list[i].value,
+                  textAlign: TextAlign.right,
+                  style: ts(11.5, c: C.ink, w: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _copyButton(VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: 30,
+        height: 30,
+        child: Icon(Icons.copy_rounded, size: 16, color: C.grey),
+      ),
+    );
+  }
+
+  Widget _fmoCard(Station s) {
+    final l = S.of(context);
+    return _sectionCard(
+      icon: Icons.radio_rounded,
+      color: C.green,
+      title: l.fmoInfo,
+      trailing: _copyButton(() {
+        final txt = s.fmo!.entries
+            .map((e) => '${e.key}: ${e.value}')
+            .join('\n');
+        Clipboard.setData(ClipboardData(text: txt));
+        _toast(l.copiedFmoInfo);
+      }),
+      child: _entryRows(s.fmo!),
+    );
+  }
+
+  Widget _aprslocusCard(Station s) {
+    final l = S.of(context);
+    return _sectionCard(
+      icon: Icons.terminal_rounded,
+      color: C.blue,
+      title: l.aprslocusInfo,
+      trailing: _copyButton(() {
+        final txt = (s.aprslocus ?? _aprslocusFromComment(s))
+            .entries
+            .map((e) => '${e.key}: ${e.value}')
+            .join('\n');
+        Clipboard.setData(ClipboardData(text: txt));
+        _toast(l.copiedAprslocusInfo);
+      }),
+      child: _entryRows(_aprslocusEntries(s)),
+    );
+  }
+
+  Widget _trackCard(Station s) {
+    return _sectionCard(
+      icon: Icons.route_rounded,
+      color: s.color,
+      title: S.of(context).trackPoints(s.track.length),
+      child: Container(
+        height: 96,
+        width: double.infinity,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: C.bgSoft.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: CustomPaint(painter: _TrackPainter(s.track, s.color)),
       ),
     );
   }
@@ -417,56 +1092,65 @@ class _StationDetailViewState extends State<_StationDetailView> {
     final related = state.relatedStations;
     final distKm = state.distanceKm;
     final bearingDeg = state.bearingDeg;
+    final satText = satInfo == null
+        ? null
+        : '${satInfo.name} · ${satInfo.label}';
 
     return FractionallySizedBox(
       heightFactor: 0.92,
       child: SafeArea(
         child: MaterialSurface(
-          radius: 24,
+          radius: 28,
           topOnly: true,
           child: Container(
             decoration: BoxDecoration(
               color: C.sheetFill,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  margin: const EdgeInsets.only(top: 10),
-                  width: 40,
-                  height: 4,
+                  margin: const EdgeInsets.only(top: 10, bottom: 2),
+                  width: 42,
+                  height: 4.5,
                   decoration: BoxDecoration(
                     color: C.greyLight,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 26),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            SymbolBadge(s, size: 56),
-                            SizedBox(width: 14),
+                        _heroCard(
+                          s,
+                          child: Row(
+                            children: [
+                              SymbolBadge(s, size: 60),
+                              const SizedBox(width: 14),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Wrap(
-                                    spacing: 8,
-                                    runSpacing: 4,
+                                    spacing: 6,
+                                    runSpacing: 6,
                                     crossAxisAlignment:
                                         WrapCrossAlignment.center,
                                     children: [
                                       Text(
                                         s.call,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: ts(
-                                          20,
+                                          22,
                                           w: FontWeight.w800,
-                                          ls: -0.4,
+                                          ls: -0.5,
                                         ),
                                       ),
                                       StatusBadge(s.effectiveStatus),
@@ -474,24 +1158,28 @@ class _StationDetailViewState extends State<_StationDetailView> {
                                           remote: s.remote),
                                     ],
                                   ),
-                                  SizedBox(height: 3),
+                                  const SizedBox(height: 5),
                                   Text(
                                     localizedAprsSymbolName(context, s.symbol),
-                                    style: ts(12, c: C.slate),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: ts(
+                                      11.5,
+                                      c: C.slate,
+                                      w: FontWeight.w500,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                             PopupMenuButton<String>(
-                              icon: Icon(
-                                Icons.more_vert_rounded,
-                                color: C.grey,
-                              ),
                               tooltip: S.of(context).stationActions,
+                              padding: EdgeInsets.zero,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(16),
                               ),
                               onSelected: (v) => _onStationAction(vm, state, v),
+                              child: _heroIcon(Icons.more_horiz),
                               itemBuilder: (ctx) => [
                                 PopupMenuItem(
                                   value: 'fav',
@@ -588,193 +1276,31 @@ class _StationDetailViewState extends State<_StationDetailView> {
                                 ),
                               ],
                             ),
-                            IconButton(
-                              icon: Icon(Icons.close_rounded, color: C.grey),
-                              onPressed: () => Navigator.pop(context),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _msg,
-                                style: ts(13),
-                                decoration: InputDecoration(
-                                  hintText: S.of(context).sendMessageTo(s.call),
-                                  hintStyle: ts(13, c: C.grey),
-                                  filled: true,
-                                  fillColor: C.bgSoft,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 8),
-                            GestureDetector(
-                              onTap: () {
-                                if (_msg.text.isNotEmpty) {
-                                  vm.sendMessage(_msg.text);
-                                  _msg.clear();
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(S.of(context).messageSent),
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                }
-                              },
-                              child: Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: C.blue,
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: elev2(),
-                                ),
-                                child: const Icon(
-                                  Icons.send_rounded,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
+                            const SizedBox(width: 6),
+                            Tooltip(
+                              message: S.of(context).close,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () => Navigator.pop(context),
+                                child: _heroIcon(Icons.close_rounded),
                               ),
                             ),
                           ],
                         ),
+                        ),
+                        const SizedBox(height: 14),
+                        _composer(vm, s),
                         _honorRow(s.call),
                         if (isHuangyanCall(s.call)) ...[
                           const SizedBox(height: 14),
                           const HuangyanIntroCard(),
                         ],
                         if (related.isNotEmpty) ...[
-                          SizedBox(height: 14),
-                          SoftCard(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.link_rounded,
-                                      size: 15,
-                                      color: C.cyan,
-                                    ),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      '${S.of(context).relatedStations} (${related.length})',
-                                      style: ts(
-                                        12,
-                                        c: C.cyan,
-                                        w: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: [
-                                    for (final r in related)
-                                      GestureDetector(
-                                        onTap: () {
-                                          Navigator.pop(context);
-                                          showModalBottomSheet(
-                                            context: context,
-                                            backgroundColor: Colors.transparent,
-                                            isScrollControlled: true,
-                                            builder: (_) =>
-                                                StationDetail(station: r),
-                                          );
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: C.cyanBg,
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                            border: Border.all(
-                                              color: C.cyan.withValues(
-                                                alpha: 0.3,
-                                              ),
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Container(
-                                                width: 7,
-                                                height: 7,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: r.status == St.offline
-                                                      ? C.grey
-                                                      : C.green,
-                                                ),
-                                              ),
-                                              SizedBox(width: 5),
-                                              Text(
-                                                r.call,
-                                                style: ts(
-                                                  11,
-                                                  c: C.cyan,
-                                                  w: FontWeight.w700,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
+                          const SizedBox(height: 14),
+                          _relatedCard(related),
                         ],
-                        SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _metric(
-                                S.of(context).speedLabel,
-                                s.speedStr,
-                                Icons.speed_rounded,
-                                C.blue,
-                              ),
-                            ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: _metric(
-                                S.of(context).altitude,
-                                s.altStr,
-                                Icons.height_rounded,
-                                C.purple,
-                              ),
-                            ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: _metric(
-                                S.of(context).courseLabel,
-                                s.course != null
-                                    ? '${s.course!.toStringAsFixed(0)}°'
-                                    : '--',
-                                Icons.navigation_rounded,
-                                C.cyan,
-                              ),
-                            ),
-                          ],
-                        ),
+                        const SizedBox(height: 14),
+                        _metricsCard(s, distKm, bearingDeg),
                         if (AprsPhg.decode(s.comment ?? '') case final phg?) ...[
                           const SizedBox(height: 12),
                           _phgCard(S.of(context), phg),
@@ -784,460 +1310,75 @@ class _StationDetailViewState extends State<_StationDetailView> {
                           _onAirCard(air),
                         ],
                         const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _action(
-                              Icons.content_copy_rounded,
-                              S.of(context).copyCoords,
-                              () {
-                                Clipboard.setData(ClipboardData(text: s.posStr));
-                                _toast(S.of(context).copiedCoordsValue(s.posStr));
-                              },
-                            ),
-                            _action(
-                              Icons.grid_4x4_rounded,
-                              S.of(context).copyGrid,
-                              () {
-                                Clipboard.setData(ClipboardData(text: s.grid));
-                                _toast(S.of(context).copiedGridValue(s.grid));
-                              },
-                            ),
-                            _action(
-                              Icons.map_rounded,
-                              S.of(context).openInMap,
-                              () {
-                                vm.focusOnMap();
-                                Navigator.pop(context);
-                              },
-                            ),
-                            _action(
-                              Icons.navigation_rounded,
-                              S.of(context).navigate,
-                              () {
-                                _openNavigation(s);
-                              },
-                            ),
-                            _action(
-                              Icons.explore_rounded,
-                              S.of(context).openInOvital,
-                              () => _openOvital(s),
-                            ),
-                            _action(
-                              Icons.badge_rounded,
-                              S.of(context).lookupQrz,
-                              () => _openUrl(
-                                'https://www.qrz.com/db/${s.baseCall}',
-                              ),
-                            ),
-                            _action(
-                              Icons.public_rounded,
-                              S.of(context).lookupAprsFi,
-                              () => _openUrl(
-                                'https://aprs.fi/info/a/${s.call}',
-                              ),
-                            ),
-                            _action(
-                              Icons.travel_explore_rounded,
-                              S.of(context).aprsTv,
-                              () => _showAprsTvSheet(s),
-                            ),
-                            _action(
-                              Icons.map_rounded,
-                              S.of(context).viewOnOtherMaps,
-                              () => openOnOtherMaps(
-                                context,
-                                label: s.call,
-                                lat: s.lat,
-                                lng: s.lng,
-                              ),
-                            ),
-                          ],
-                        ),
+                        _actionsCard(vm, state),
                         if (_textCard(context, s) != null) ...[
-                          SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           _textCard(context, s)!,
                         ],
                         if (_deviceCard(context, s) != null) ...[
-                          SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           _deviceCard(context, s)!,
                         ],
-                        if (distKm != null && bearingDeg != null) ...[
-                          SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: C.blueBg,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: C.blue.withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.navigation_rounded,
-                                  color: C.blue,
-                                  size: 18,
-                                ),
-                                SizedBox(width: 8),
-                                Text(
-                                  S.of(context).distanceBearing(
-                                    distKm.toStringAsFixed(1),
-                                    bearingDeg.toStringAsFixed(0),
-                                  ),
-                                  style: ts(12, c: C.blue, w: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                         if (s.wx != null) ...[
-                          SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: C.cyanBg,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: C.cyan.withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.cloud_rounded,
-                                  color: C.cyan,
-                                  size: 20,
-                                ),
-                                SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    S.of(context).weatherDataValue(s.wx!),
-                                    style: ts(12, c: C.cyan, w: FontWeight.w600),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          const SizedBox(height: 12),
+                          _weatherCard(s.wx!),
                         ],
                         if (telemetry != null) ...[
                           SizedBox(height: 12),
                           _aprsTelemetryCard(telemetry),
                         ],
-                        SizedBox(height: 16),
-                        SoftCard(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            children: [
-                              KV(
-                                S.of(context).grid,
-                                s.grid,
-                                icon: Icons.grid_4x4_rounded,
-                              ),
-                              SizedBox(height: 8),
-                              if (satInfo != null) ...[
-                                KV(
-                                  S.of(context).satSatellite,
-                                  '${satInfo.name} · ${satInfo.label}',
-                                  icon: Icons.satellite_alt_rounded,
-                                ),
-                                SizedBox(height: 8),
-                              ],
-                              KV(
-                                S.of(context).latitude,
-                                fmtLat(s.lat, state.coordFmt),
-                                icon: Icons.explore_rounded,
-                              ),
-                              SizedBox(height: 8),
-                              KV(
-                                S.of(context).longitude,
-                                fmtLng(s.lng, state.coordFmt),
-                                icon: Icons.explore_rounded,
-                              ),
-                              SizedBox(height: 8),
-                              KV(
-                                S.of(context).lastSeen,
-                                localizedLastSeen(context, s),
-                                icon: Icons.access_time_rounded,
-                              ),
-                              SizedBox(height: 8),
-                              KV(
-                                S.of(context).symbolLabel,
-                                '${s.symbol}  ${localizedAprsSymbolName(context, s.symbol)}',
-                                icon: Icons.tag_rounded,
-                              ),
-                            ],
-                          ),
-                        ),
+                        const SizedBox(height: 12),
+                        _baseInfoCard(context, s, state, satText),
                         if (s.path != null && s.path!.isNotEmpty) ...[
-                          SizedBox(height: 14),
-                          SoftCard(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.route_rounded,
-                                      size: 14,
-                                      color: C.orange,
-                                    ),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      S.of(context).forwardingPath,
-                                      style: ts(
-                                        12,
-                                        c: C.orange,
-                                        w: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: 10),
-                                Wrap(
-                                  spacing: 2,
-                                  runSpacing: 8,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children:
-                                      _buildPathHops(vm, _pathHops(s.path!)),
-                                ),
-                                SizedBox(height: 6),
-                                Text(
-                                  S.of(context).digipeaterTapHint,
-                                  style: ts(9, c: C.greyLight),
-                                ),
-                              ],
-                            ),
-                          ),
+                          const SizedBox(height: 12),
+                          _pathCard(vm, s),
                         ],
-                        SizedBox(height: 14),
                         if (s.fmo != null && s.fmo!.isNotEmpty) ...[
-                          SoftCard(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 26,
-                                      height: 26,
-                                      decoration: BoxDecoration(
-                                        color: C.greenBg,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Icon(
-                                        Icons.radio_rounded,
-                                        color: C.green,
-                                        size: 15,
-                                      ),
-                                    ),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      S.of(context).fmoInfo,
-                                      style: ts(
-                                        13,
-                                        c: C.green,
-                                        w: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Spacer(),
-                                    GestureDetector(
-                                      onTap: () {
-                                        final txt = s.fmo!.entries
-                                            .map((e) => '${e.key}: ${e.value}')
-                                            .join('\n');
-                                        Clipboard.setData(
-                                          ClipboardData(text: txt),
-                                        );
-                                        _toast(S.of(context).copiedFmoInfo);
-                                      },
-                                      child: Icon(
-                                        Icons.copy_rounded,
-                                        color: C.grey,
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: 10),
-                                ...s.fmo!.entries.map(
-                                  (e) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 6),
-                                    child: Row(
-                                      children: [
-                                        Text(e.key, style: ts(11, c: C.slate)),
-                                        SizedBox(width: 12),
-                                        Expanded(
-                                          child: Text(
-                                            e.value,
-                                            textAlign: TextAlign.right,
-                                            style: ts(
-                                              11,
-                                              c: C.ink,
-                                              w: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(height: 14),
+                          const SizedBox(height: 12),
+                          _fmoCard(s),
                         ],
                         if (s.isAprslocusStation) ...[
-                          SoftCard(
-                            padding: const EdgeInsets.all(14),
+                          const SizedBox(height: 12),
+                          _aprslocusCard(s),
+                        ],
+                        const SizedBox(height: 12),
+                        _trackCard(s),
+                        if (s.telemetry.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _trendChartCard(vm, state),
+                        ],
+                        if (pkt.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _sectionCard(
+                            icon: Icons.receipt_long_rounded,
+                            color: C.indigo,
+                            title: S.of(context).recentPackets,
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 26,
-                                      height: 26,
-                                      decoration: BoxDecoration(
-                                        color: C.blueBg,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Icon(
-                                        Icons.terminal_rounded,
-                                        color: C.blue,
-                                        size: 15,
+                                for (var i = 0; i < pkt.length; i++) ...[
+                                  if (i > 0) const SizedBox(height: 6),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 9,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: C.bgSoft.withValues(alpha: 0.8),
+                                      borderRadius: BorderRadius.circular(11),
+                                      border: Border.all(
+                                        color: C.border.withValues(alpha: 0.6),
                                       ),
                                     ),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      S.of(context).aprslocusInfo,
-                                      style: ts(
-                                        13,
-                                        c: C.blue,
-                                        w: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Spacer(),
-                                    GestureDetector(
-                                      onTap: () {
-                                        final txt =
-                                            (s.aprslocus ??
-                                                    _aprslocusFromComment(s))
-                                                .entries
-                                                .map(
-                                                  (e) => '${e.key}: ${e.value}',
-                                                )
-                                                .join('\n');
-                                        Clipboard.setData(
-                                          ClipboardData(text: txt),
-                                        );
-                                        _toast(S.of(context).copiedAprslocusInfo);
-                                      },
-                                      child: Icon(
-                                        Icons.copy_rounded,
-                                        color: C.grey,
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: 10),
-                                ..._aprslocusEntries(s).entries.map(
-                                  (e) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 6),
-                                    child: Row(
-                                      children: [
-                                        Text(e.key, style: ts(11, c: C.slate)),
-                                        SizedBox(width: 12),
-                                        Expanded(
-                                          child: Text(
-                                            e.value,
-                                            textAlign: TextAlign.right,
-                                            style: ts(
-                                              11,
-                                              c: C.ink,
-                                              w: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                    child: Text(
+                                      pkt[i].raw,
+                                      style: mono(10, c: C.slate),
                                     ),
                                   ),
-                                ),
+                                ],
                               ],
                             ),
                           ),
-                          SizedBox(height: 14),
-                        ],
-                        SoftCard(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.route_rounded,
-                                    size: 16,
-                                    color: C.slate,
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    S.of(context).trackPoints(s.track.length),
-                                    style: ts(12, c: C.slate, w: FontWeight.w600),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 10),
-                              SizedBox(
-                                height: 90,
-                                width: double.infinity,
-                                child: CustomPaint(
-                                  painter: _TrackPainter(s.track, s.color),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (s.telemetry.isNotEmpty) ...[
-                          SizedBox(height: 14),
-                          _trendChartCard(vm, state),
-                        ],
-                        SizedBox(height: 14),
-                        if (pkt.isNotEmpty) ...[
-                          Text(
-                            S.of(context).recentPackets,
-                            style: ts(13, w: FontWeight.w600),
-                          ),
-                          SizedBox(height: 8),
-                          ...pkt.map(
-                            (p) => Container(
-                              margin: const EdgeInsets.only(bottom: 6),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: C.bgSoft,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                p.raw,
-                                style: mono(10, c: C.slate),
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: 8),
                         ],
                       ],
                     ),
@@ -1262,58 +1403,24 @@ class _StationDetailViewState extends State<_StationDetailView> {
     final name = s.deviceName;
     final clsKey = s.deviceClassKey;
     final clsLabel = clsKey == null ? '' : s.deviceClassLabel(context);
-    return SoftCard(
-      padding: const EdgeInsets.all(14),
+    final l = S.of(context);
+    return _sectionCard(
+      icon: Icons.devices_rounded,
+      color: C.indigo,
+      title: l.deviceInfoTitle,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.devices_rounded, size: 14, color: C.indigo),
-              SizedBox(width: 6),
-              Text(
-                S.of(context).deviceInfoTitle,
-                style: ts(12, c: C.indigo, w: FontWeight.w700),
-              ),
-            ],
-          ),
-          SizedBox(height: 10),
-          if (showCall && !isSelf)
-            ...[KV(S.of(context).deviceToCall, toCall, icon: Icons.tag_rounded), SizedBox(height: 8)],
-          if (name != null) ...[KV(S.of(context).deviceModel, name, icon: Icons.router_rounded), SizedBox(height: 8)],
+          if (showCall && !isSelf) ...[
+            KV(l.deviceToCall, toCall, icon: Icons.tag_rounded),
+            if (name != null || clsLabel.isNotEmpty) const SizedBox(height: 9),
+          ],
+          if (name != null) ...[
+            KV(l.deviceModel, name, icon: Icons.router_rounded),
+            if (clsLabel.isNotEmpty) const SizedBox(height: 9),
+          ],
           if (clsLabel.isNotEmpty)
-            KV(S.of(context).deviceClass, clsLabel, icon: Icons.category_rounded),
+            KV(l.deviceClass, clsLabel, icon: Icons.category_rounded),
         ],
-      ),
-    );
-  }
-
-  Widget _action(IconData icon, String label, VoidCallback onTap) {
-    final w = (MediaQuery.of(context).size.width - 64) / 4;
-    return SizedBox(
-      width: w.clamp(70.0, 110.0),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: C.bgSoft,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: C.border),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, size: 16, color: C.blue),
-              SizedBox(height: 3),
-              Text(
-                label,
-                style: ts(10, c: C.slate, w: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -1324,50 +1431,68 @@ class _StationDetailViewState extends State<_StationDetailView> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => MaterialSurface(
-        radius: 24,
+        radius: 28,
         topOnly: true,
         child: Container(
           decoration: BoxDecoration(
             color: C.sheetFill,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(28),
+            ),
           ),
           child: SafeArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  margin: const EdgeInsets.only(top: 10),
-                  width: 40,
-                  height: 4,
+                  margin: const EdgeInsets.only(top: 10, bottom: 2),
+                  width: 42,
+                  height: 4.5,
                   decoration: BoxDecoration(
                     color: C.greyLight,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.travel_explore_rounded,
-                        size: 18,
-                        color: C.blue,
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: C.blue.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(
+                          Icons.travel_explore_rounded,
+                          size: 18,
+                          color: C.blue,
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(loc.aprsTv, style: T.h3),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          s.call,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: ts(12, c: C.grey, w: FontWeight.w600),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              loc.aprsTv,
+                              style: ts(15, w: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              s.call,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ts(11, c: C.grey, w: FontWeight.w600),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 _aprsTvOption(
                   ctx,
                   icon: Icons.article_rounded,
@@ -1571,16 +1696,13 @@ class _StationDetailViewState extends State<_StationDetailView> {
                     decoration: BoxDecoration(
                       color: h.color.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: h.color.withValues(alpha: 0.5)),
+                      border: Border.all(color: h.color.withValues(alpha: 0.32)),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(h.icon, size: 14, color: h.color),
+                      Icon(h.icon, size: 13, color: h.color),
                       const SizedBox(width: 5),
                       Text(h.labelOf(honorLangOf(context)),
-                          style: TextStyle(
-                              fontSize: 11,
-                              color: h.color,
-                              fontWeight: FontWeight.w700)),
+                          style: ts(10.5, c: h.color, w: FontWeight.w700)),
                     ]),
                   ),
                 ),
@@ -1612,31 +1734,47 @@ class _StationDetailViewState extends State<_StationDetailView> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => MaterialSurface(
-        radius: 18,
+        radius: 28,
         topOnly: true,
         child: Container(
           decoration: BoxDecoration(
             color: C.sheetFill,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(28),
+            ),
           ),
           child: SafeArea(
             top: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 8),
                 Container(
-                  width: 36,
-                  height: 4,
+                  margin: const EdgeInsets.only(top: 10, bottom: 2),
+                  width: 42,
+                  height: 4.5,
                   decoration: BoxDecoration(
-                    color: C.border,
-                    borderRadius: BorderRadius.circular(2),
+                    color: C.greyLight,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
                   child: Row(
                     children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: C.cyan.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(
+                          Icons.share_location_rounded,
+                          size: 17,
+                          color: C.cyan,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           loc.shareStationPick,
@@ -1648,23 +1786,65 @@ class _StationDetailViewState extends State<_StationDetailView> {
                 ),
                 if (partners.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                     child: Text(loc.noConversations, style: ts(12, c: C.grey)),
                   )
                 else
                   Flexible(
                     child: ListView(
                       shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                       children: [
                         for (final p in partners)
-                          ListTile(
-                            dense: true,
-                            leading: Icon(Icons.person_rounded,
-                                size: 18, color: C.blue),
-                            title: Text(p, style: ts(13, w: FontWeight.w600)),
-                            onTap: () => Navigator.pop(ctx, p),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () => Navigator.pop(ctx, p),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: C.bgSoft.withValues(alpha: 0.8),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: C.border.withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 30,
+                                      height: 30,
+                                      decoration: BoxDecoration(
+                                        color: C.blue.withValues(alpha: 0.10),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(
+                                        Icons.person_rounded,
+                                        size: 16,
+                                        color: C.blue,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        p,
+                                        style: ts(13, w: FontWeight.w600),
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 18,
+                                      color: C.grey,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                        const SizedBox(height: 6),
                       ],
                     ),
                   ),
@@ -1789,8 +1969,8 @@ class _StationDetailViewState extends State<_StationDetailView> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Icon(
-              Icons.arrow_forward_rounded,
-              size: 12,
+              Icons.chevron_right_rounded,
+              size: 14,
               color: C.greyLight,
             ),
           ),
@@ -1802,11 +1982,11 @@ class _StationDetailViewState extends State<_StationDetailView> {
           GestureDetector(
             onTap: () => _jumpToHop(vm, hop.call),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: C.orangeBg,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: C.orange.withValues(alpha: 0.35)),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: C.orange.withValues(alpha: 0.28)),
               ),
               child: Text(
                 hop.call,
@@ -1818,10 +1998,10 @@ class _StationDetailViewState extends State<_StationDetailView> {
       } else {
         widgets.add(
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(
               color: C.greyBg,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               hop.call,
@@ -1852,24 +2032,40 @@ class _StationDetailViewState extends State<_StationDetailView> {
   Widget _onAirCard(OnAirInfo air) {
     final l = S.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: C.green.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: C.green.withValues(alpha: 0.30)),
+        color: Color.alphaBlend(C.green.withValues(alpha: 0.08), C.surfaceFill),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: C.green.withValues(alpha: 0.22)),
       ),
       child: Row(
         children: [
-          Icon(Icons.radio_rounded, size: 16, color: C.green),
-          const SizedBox(width: 8),
-          Text(l.onAirFreq, style: ts(11, c: C.slate, w: FontWeight.w600)),
-          const SizedBox(width: 8),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: C.green.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(Icons.podcasts_rounded, size: 17, color: C.green),
+          ),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              air.label,
-              style: ts(12, c: C.green, w: FontWeight.w700),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.onAirFreq,
+                  style: ts(9.5, c: C.slate, w: FontWeight.w600, ls: 0.3),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  air.label,
+                  style: ts(12.5, c: C.green, w: FontWeight.w700),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
         ],
@@ -1878,68 +2074,81 @@ class _StationDetailViewState extends State<_StationDetailView> {
   }
 
   Widget _phgCard(S l, ({int watts, int heightM, int gainDb, String dir}) phg) {
+    final cells = <(String, String)>[
+      (l.phgPower, '${phg.watts} W'),
+      (l.phgHeight, '${phg.heightM} m'),
+      (l.phgGain, '${phg.gainDb} dB'),
+      (l.phgDirection, phg.dir == '360°' ? l.phgOmni : phg.dir),
+    ];
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: C.orangeBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: C.orange.withValues(alpha: 0.25)),
+        color: Color.alphaBlend(C.orange.withValues(alpha: 0.07), C.surfaceFill),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: C.orange.withValues(alpha: 0.22)),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.bolt_rounded, size: 15, color: C.orange),
-          const SizedBox(width: 6),
-          Text(l.phgTitle,
-              style: ts(12, c: C.orange, w: FontWeight.w800, ls: 0.3)),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: _phgCell(l.phgPower, '${phg.watts} W')),
-          Expanded(child: _phgCell(l.phgHeight, '${phg.heightM} m')),
-          Expanded(child: _phgCell(l.phgGain, '${phg.gainDb} dB')),
-          Expanded(
-            child: _phgCell(
-              l.phgDirection,
-              phg.dir == '360°' ? l.phgOmni : phg.dir,
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: C.orange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.bolt_rounded, size: 15, color: C.orange),
+              ),
+              const SizedBox(width: 9),
+              Text(
+                l.phgTitle,
+                style: ts(12.5, c: C.orange, w: FontWeight.w700),
+              ),
+            ],
           ),
-        ]),
-      ]),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, c) {
+              final cols = c.maxWidth >= 330 ? 4 : 2;
+              final w = (c.maxWidth - (cols - 1) * 8) / cols;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 10,
+                children: [
+                  for (final cell in cells)
+                    SizedBox(
+                      width: w,
+                      child: _phgCell(cell.$1, cell.$2),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 
   Widget _phgCell(String label, String value) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: ts(9, c: C.slate, ls: 0.2)),
-          const SizedBox(height: 2),
-          Text(value,
-              style: ts(13, c: C.orange, w: FontWeight.w700),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
-        ],
-      );
-
-  Widget _metric(String label, String value, IconData icon, Color c) {
-    return SoftCard(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Column(
-        children: [
-          Icon(icon, color: c, size: 18),
-          SizedBox(height: 6),
-          Text(
-            value,
-            style: ts(13, c: c, w: FontWeight.w700),
-          ),
           Text(
             label,
-            style: ts(9, c: C.grey, w: FontWeight.w600, ls: 0.8),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ts(9.5, c: C.slate, w: FontWeight.w600, ls: 0.2),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ts(13.5, c: C.orange, w: FontWeight.w800),
           ),
         ],
-      ),
-    );
-  }
+      );
 }
 
 class _TrackPainter extends CustomPainter {

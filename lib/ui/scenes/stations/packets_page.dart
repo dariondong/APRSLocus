@@ -92,6 +92,9 @@ class _PacketsViewState extends State<_PacketsView> {
     );
   }
 
+  bool get _hasActiveFilter =>
+      _filter != 'all' || _source != 'all' || _search.text.trim().isNotEmpty;
+
   void _togglePause(PacketsState st) {
     setState(() {
       _paused = !_paused;
@@ -272,134 +275,9 @@ class _PacketsViewState extends State<_PacketsView> {
                 ],
               ),
               SizedBox(height: 14),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    FilterChip2(
-                      label: S.of(context).all,
-                      selected: _filter == 'all',
-                      color: C.slate,
-                      onTap: () => setState(() => _filter = 'all'),
-                    ),
-                    SizedBox(width: 6),
-                    FilterChip2(
-                      label: S.of(context).position,
-                      selected: _filter == 'position',
-                      color: C.green,
-                      onTap: () => setState(() => _filter = 'position'),
-                    ),
-                    SizedBox(width: 6),
-                    FilterChip2(
-                      label: S.of(context).message,
-                      selected: _filter == 'message',
-                      color: C.blue,
-                      onTap: () => setState(() => _filter = 'message'),
-                    ),
-                    SizedBox(width: 6),
-                    FilterChip2(
-                      label: S.of(context).weather,
-                      selected: _filter == 'weather',
-                      color: C.yellow,
-                      onTap: () => setState(() => _filter = 'weather'),
-                    ),
-                    SizedBox(width: 6),
-                    FilterChip2(
-                      label: S.of(context).statusType,
-                      selected: _filter == 'status',
-                      color: C.purple,
-                      onTap: () => setState(() => _filter = 'status'),
-                    ),
-                    SizedBox(width: 6),
-                    FilterChip2(
-                      label: S.of(context).objectType,
-                      selected: _filter == 'object',
-                      color: C.cyan,
-                      onTap: () => setState(() => _filter = 'object'),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 10),
-              Row(
-                children: [
-                  _sourceMenu(context, S.of(context)),
-                  const Spacer(),
-                  Text(
-                    '${list.length}/${st.packets.length}',
-                    style: ts(10, c: C.grey),
-                  ),
-                ],
-              ),
-              SizedBox(height: 10),
-              TextField(
-                controller: _search,
-                focusNode: _searchFocus,
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (v) {
-                  context.read<PacketsViewModel>().rememberSearch(v);
-                },
-                textInputAction: TextInputAction.search,
-                style: ts(13),
-                decoration: InputDecoration(
-                  hintText: S.of(context).searchPacket,
-                  hintStyle: ts(12, c: C.greyLight),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    size: 18,
-                    color: C.grey,
-                  ),
-                  suffixIconConstraints:
-                      const BoxConstraints(minWidth: 0, minHeight: 0),
-                  suffixIcon: (st.searchHistory.isEmpty &&
-                          _search.text.isEmpty)
-                      ? null
-                      : Padding(
-                          padding: const EdgeInsets.only(right: 10),
-                          child:
-                              Row(mainAxisSize: MainAxisSize.min, children: [
-                            HistoryButton(
-                              entries: st.searchHistory,
-                              title: S.of(context).searchHistoryTitle,
-                              onPick: (v) => setState(() => _search.text = v),
-                              onDelete: (v) => context
-                                  .read<PacketsViewModel>()
-                                  .forgetSearch(v),
-                              onClear: () => context
-                                  .read<PacketsViewModel>()
-                                  .clearSearchHistory(),
-                            ),
-                            if (_search.text.isNotEmpty)
-                              GestureDetector(
-                                onTap: () {
-                                  _search.clear();
-                                  setState(() {});
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 6),
-                                  child: Icon(
-                                    Icons.close_rounded,
-                                    size: 16,
-                                    color: C.grey,
-                                  ),
-                                ),
-                              ),
-                          ]),
-                        ),
-                  filled: true,
-                  fillColor: C.surfaceFill,
-                  isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: C.border),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                ),
-              ),
+              _filterPanel(context, st, list),
               if (_paused) ...[
+                const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8, left: 2),
                   child: Row(children: [
@@ -428,7 +306,7 @@ class _PacketsViewState extends State<_PacketsView> {
                 child: list.isEmpty
                     ? Center(
                         child: Text(
-                          _filter != 'all' || _search.text.isNotEmpty
+                          _hasActiveFilter
                               ? S.of(context).noMatchingPackets
                               : S.of(context).noPackets,
                           style: ts(13, c: C.grey),
@@ -523,8 +401,178 @@ class _PacketsViewState extends State<_PacketsView> {
     }
   }
 
+  Widget _filterPanel(BuildContext context, PacketsState st, List<Packet> list) {
+    final s = S.of(context);
+    return SizedBox(
+      width: double.infinity,
+      child: SoftCard(
+        padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+        radius: 18,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _searchField(context, s, st),
+            const SizedBox(height: 8),
+            _typeChips(s),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    heightFactor: 1,
+                    child: _sourceMenu(context, s),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _countPill(st, list),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _searchField(BuildContext context, S s, PacketsState st) {
+    final hasText = _search.text.isNotEmpty;
+    return TextField(
+      controller: _search,
+      focusNode: _searchFocus,
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (v) {
+        context.read<PacketsViewModel>().rememberSearch(v);
+      },
+      textInputAction: TextInputAction.search,
+      style: ts(13),
+      decoration: InputDecoration(
+        hintText: s.searchPacket,
+        hintStyle: ts(12, c: C.greyLight),
+        prefixIcon: Icon(Icons.search_rounded, size: 18, color: C.grey),
+        prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 0),
+        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+        suffixIcon: (st.searchHistory.isEmpty && !hasText)
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (st.searchHistory.isNotEmpty)
+                      HistoryButton(
+                        entries: st.searchHistory,
+                        title: s.searchHistoryTitle,
+                        onPick: (v) => setState(() => _search.text = v),
+                        onDelete: (v) => context
+                            .read<PacketsViewModel>()
+                            .forgetSearch(v),
+                        onClear: () => context
+                            .read<PacketsViewModel>()
+                            .clearSearchHistory(),
+                        iconSize: 17,
+                      ),
+                    if (hasText)
+                      _SearchClearButton(
+                        tooltip: s.clear,
+                        onTap: () {
+                          _search.clear();
+                          setState(() {});
+                        },
+                      ),
+                  ],
+                ),
+              ),
+        filled: true,
+        fillColor: C.bgSoft,
+        isDense: true,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: C.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide:
+              BorderSide(color: C.blue.withValues(alpha: 0.45), width: 1.2),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+      ),
+    );
+  }
+
+  Widget _typeChips(S s) {
+    Widget chip(String value, String label, IconData icon, Color color) {
+      return _TypeFilterChip(
+        label: label,
+        icon: icon,
+        selected: _filter == value,
+        color: color,
+        onTap: () => setState(() => _filter = value),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          chip('all', s.all, Icons.grid_view_rounded, C.slate),
+          const SizedBox(width: 6),
+          chip('position', s.position, Icons.my_location_rounded, C.green),
+          const SizedBox(width: 6),
+          chip('message', s.message, Icons.chat_bubble_outline_rounded, C.blue),
+          const SizedBox(width: 6),
+          chip('weather', s.weather, Icons.cloud_outlined, C.yellow),
+          const SizedBox(width: 6),
+          chip('status', s.statusType, Icons.flag_rounded, C.purple),
+          const SizedBox(width: 6),
+          chip('object', s.objectType, Icons.category_rounded, C.cyan),
+        ],
+      ),
+    );
+  }
+
+  Widget _countPill(PacketsState st, List<Packet> list) {
+    final active = _hasActiveFilter;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      decoration: BoxDecoration(
+        color: active ? C.blue.withValues(alpha: 0.10) : C.bgSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: active ? C.blue.withValues(alpha: 0.30) : C.border,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (active) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: C.blue,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            '${list.length}/${st.packets.length}',
+            style: ts(11, c: active ? C.blue : C.slate, w: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _sourceMenu(BuildContext context, S l) {
     final label = _source == 'all' ? l.all : _sn(context, _source);
+    final active = _source != 'all';
+    final color = active ? _sc(_source) : C.slate;
     return PopupMenuButton<String>(
       tooltip: l.packetSource,
       initialValue: _source,
@@ -555,18 +603,39 @@ class _PacketsViewState extends State<_PacketsView> {
           ),
       ],
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: C.controlFill,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: C.border),
+          color: active ? color.withValues(alpha: 0.10) : C.bgSoft,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: active ? color.withValues(alpha: 0.30) : C.border,
+          ),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.filter_alt_outlined, size: 14, color: C.slate),
-          const SizedBox(width: 5),
-          Text('${l.packetSource} · $label',
-              style: ts(11, c: C.slate, w: FontWeight.w600)),
-          Icon(Icons.arrow_drop_down_rounded, size: 16, color: C.grey),
+          if (active)
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color,
+              ),
+            )
+          else
+            Icon(Icons.filter_alt_outlined, size: 14, color: C.slate),
+          const SizedBox(width: 6),
+          Text(l.packetSource, style: ts(10.5, c: C.grey, w: FontWeight.w600)),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              style: ts(11, c: color, w: FontWeight.w700),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 2),
+          Icon(Icons.expand_more_rounded, size: 15, color: C.grey),
         ]),
       ),
     );
@@ -808,4 +877,86 @@ class _FadeInOnceState extends State<_FadeInOnce> {
         curve: Curves.easeOut,
         child: widget.child,
       );
+}
+
+class _TypeFilterChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _TypeFilterChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClickCursor(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? color.withValues(alpha: 0.13) : C.bgSoft,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? color.withValues(alpha: 0.32) : C.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: selected ? color : C.grey),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: ts(
+                  11.5,
+                  c: selected ? color : C.slate,
+                  w: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchClearButton extends StatelessWidget {
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _SearchClearButton({required this.tooltip, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: 26,
+          height: 26,
+          margin: const EdgeInsets.only(left: 4),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: C.white,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(Icons.close_rounded, size: 14, color: C.slate),
+        ),
+      ),
+    );
+  }
 }
