@@ -8830,6 +8830,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Daya, tinggi antena, dan gain berbagi satu ekstensi PHG: mengisi salah satunya akan mengodekan dan mengirim ketiganya (standar menetapkannya sebagai satu bidang tetap 7 byte). Daya memakai tingkat terbesar yang tidak melebihi nilai sebenarnya: 25 W dilaporkan 25, begitu juga 30 W, karena melaporkan berlebih membesarkan lingkaran jangkauan Anda. Tinggi antena diukur di atas permukaan tanah rata-rata - berbeda dari ketinggian /A= yang dikirim otomatis di atas.';
 
   @override
+  String get beaconPhgOverrideHint =>
+      'Jika PHG diatur, kecepatan dan arah (azimut) pada paket posisi digantikan oleh PHG dan tidak ditampilkan.';
+
+  @override
   String get phgTitle => 'Antena PHG';
 
   @override

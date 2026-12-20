@@ -373,6 +373,10 @@ class _StationIdentityCardState extends State<_StationIdentityCardView> {
             ),
             if (st.phgPreview.isNotEmpty)
               SettingsHint(s.beaconPhgPreview(st.phgPreview), color: C.purple),
+            SettingsHint(
+              s.beaconPhgOverrideHint,
+              color: st.phgPreview.isEmpty ? C.grey : C.orange,
+            ),
             SettingsInput(
               s.aprsStatus,
               _status,

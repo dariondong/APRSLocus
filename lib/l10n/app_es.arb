@@ -3715,6 +3715,7 @@
     }
   },
   "beaconPhgTip": "Potencia, altura de antena y ganancia comparten una extension PHG: al rellenar cualquiera se codifican y envian las tres (la norma lo define como un campo fijo de 7 bytes). La potencia toma el escalon mayor que no supere el valor real: 25 W informa 25, y 30 W tambien, porque sobreinformar infla tu circulo de cobertura. La altura de antena se mide sobre el terreno medio local, una magnitud distinta de la altitud /A= que se envia automaticamente arriba.",
+  "beaconPhgOverrideHint": "Al configurar PHG, la velocidad y el rumbo (azimut) del paquete de posición se sustituyen por PHG y no se muestran.",
   "phgTitle": "Antena PHG",
   "phgPower": "Potencia",
   "phgHeight": "Altura",

@@ -8821,6 +8821,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Power, antenna height and gain share one PHG data extension: filling any of them encodes and sends all of them (the spec defines it as a single fixed 7-byte field). Power takes the largest step not exceeding the real value: 25 W reports 25, and so does 30 W, because over-reporting inflates your coverage circle. Antenna height is measured above average local terrain - a different quantity from the /A= altitude sent automatically above.';
 
   @override
+  String get beaconPhgOverrideHint =>
+      'With PHG set, speed and course (bearing) in the position packet are replaced by PHG and will not be shown.';
+
+  @override
   String get phgTitle => 'PHG antenna';
 
   @override

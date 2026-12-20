@@ -8411,6 +8411,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '功率 / 天线高度 / 增益同属一个 PHG 字段，填一项就一起发出。功率按实际值取最大档，不要虚报。';
 
   @override
+  String get beaconPhgOverrideHint =>
+      '设置 PHG 后，位置报文中的速度、航向（方位角）会被 PHG 替代，无法显示。';
+
+
+
+  @override
   String get phgTitle => 'PHG 天线信息';
 
   @override
@@ -20355,6 +20361,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get beaconPhgTip =>
       '功率 / 天線高度 / 增益同屬一個 PHG 資料擴充，填了任一項就一起編碼送出（規範裡它是固定的 7 位元組欄位）。功率取不超過實際值的最大檔：25 W 報 25、30 W 也只報 25 —— 寫大了等於虛報覆蓋範圍。天線高度是「高於當地平均地面」，與上面自動傳送的 /A= 海拔是兩個不同的量。';
+
+  @override
+  String get beaconPhgOverrideHint =>
+      '設定 PHG 後，位置報文中的速度、航向（方位角）會被 PHG 取代，無法顯示。';
 
   @override
   String get phgTitle => 'PHG 天線資訊';

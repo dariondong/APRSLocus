@@ -4408,6 +4408,7 @@
     }
   },
   "beaconPhgTip": "功率 / 天线高度 / 增益同属一个 PHG 字段，填一项就一起发出。功率按实际值取最大档，不要虚报。",
+  "beaconPhgOverrideHint": "设置 PHG 后，位置报文中的速度、航向（方位角）会被 PHG 替代，无法显示。",
   "phgTitle": "PHG 天线信息",
   "phgPower": "功率",
   "phgHeight": "天线高度",

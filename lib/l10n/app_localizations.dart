@@ -15356,6 +15356,12 @@ abstract class AppLocalizations {
   /// **'功率 / 天线高度 / 增益同属一个 PHG 字段，填一项就一起发出。功率按实际值取最大档，不要虚报。'**
   String get beaconPhgTip;
 
+  /// No description provided for @beaconPhgOverrideHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置 PHG 后，位置报文中的速度、航向（方位角）会被 PHG 替代，无法显示。'**
+  String get beaconPhgOverrideHint;
+
   /// No description provided for @phgTitle.
   ///
   /// In zh, this message translates to:
