@@ -478,7 +478,7 @@ Windows 的 COM 口是**独占设备**：一个程序打开后，另一个程序
 - [OpenFreeMap](https://openfreemap.org) — 免费矢量瓦片底图
 - **BD3QID (nimenhagg)** — 国际化（i18n）及 Icom 电台 Wi-Fi / 以太网直连（IC-705 / IC-9700 / IC-7610 / IC-905 LAN / CI-V）贡献
 - **BA4UAX** — 繁体中文翻译
-- **BA7KSM** — 翻译
+- **BA7KSM** — 翻译、底层代码优化（大幅提升性能）
 - **imThree** — Bug 提交与反馈
 - **清零（BG2HCB）** — 设置页代码优化
 - **测试成员**：BG7PGW、BG7LMW、BG7OSL、BD3QID

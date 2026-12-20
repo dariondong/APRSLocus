@@ -2,6 +2,8 @@
 
 ## [2.3.0] - 2026-12-20
 
+2.3.0 是一次更新了不少东西的大版本：合入社区重构与底层性能优化，新增传播预测弹出图层、台站筛选增强、状态包间隔等，集中重做了地图/台站/数据包/身份页 UI，并修复了 TNC 强制联网、APRS-IS 状态与地图焦点等问题。**特别感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。**
+
 ### 新增
 
 - **独立的传播预测弹出图层（#102）**：地图图层面板打开「传播预测」后以独立弹出面板显示，可拖动/缩放地图，不污染主地图；内置 0–24 小时时间条、播放/暂停、波段选择、昼夜质量与灰线图例、无数据刷新和来源说明；按太阳高度角计算昼夜/灰线，并结合 hamqsl 波段昼夜条件估算传播质量。
@@ -18,7 +20,13 @@
 - **PHG 设置提示**：PHG 设置区明确提示设置后会替代位置报文中的速度、航向（方位角）字段。
 - **合并架构重构**：合入 ju1c3rSH 的 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分），并补齐对应测试与 CI。
 
+### 致谢
+
+- **BA7KSM**：感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。
+
 ## [2.3.0] - 2026-12-20 (English)
+
+2.3.0 is a big release with plenty of changes: it merges the community refactor and low-level performance work, adds the propagation forecast popup layer, enhanced station filters, status packet interval and more; it also refreshes the map/stations/packets/identity UIs and fixes TNC forced networking, APRS-IS state and map focus issues. **Special thanks to BA7KSM for the low-level code optimizations that significantly improve performance.**
 
 ### Added
 
@@ -35,6 +43,10 @@
 - **Back to self focus**: locating to self or switching to self-follow clears another station's focus marker and selection.
 - **PHG hint**: the PHG section now notes that setting PHG replaces speed and course (bearing) fields in position packets.
 - **Architecture merge**: merged ju1c3rSH's 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) with matching tests and CI.
+
+### Acknowledgements
+
+- **BA7KSM**: thanks to BA7KSM for the low-level code optimizations that significantly improve app performance.
 
 ## [2.2.62] - 2026-12-18
 

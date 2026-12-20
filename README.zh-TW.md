@@ -467,7 +467,7 @@ Windows 的 COM 埠是**獨占裝置**：一個程式開啟後，另一個程式
 - [OpenFreeMap](https://openfreemap.org) — 免費矢量瓦片底圖
 - **BD3QID** — 國際化（i18n）貢獻
 - **BA4UAX** — 繁體中文翻譯
-- **BA7KSM** — 翻譯
+- **BA7KSM** — 翻譯、底層程式碼最佳化（大幅提升效能）
 - **imThree** — Bug 提交與反饋
 - **清零（BG2HCB）** — 設置頁代碼優化
 - **測試成員**：BG7PGW、BG7LMW、BG7OSL、BD3QID
