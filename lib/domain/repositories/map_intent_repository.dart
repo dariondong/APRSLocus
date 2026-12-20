@@ -12,6 +12,7 @@ abstract class MapIntentRepository implements Listenable {
   int get sheetExpandSeq;
   int get tabJumpSeq;
   int get tabJumpIndex;
+  void clearMapFocus();
   void startPick();
   void finishPick();
   void requestTab(int index);

@@ -38,6 +38,13 @@ class FakeMapIntentRepository extends ChangeNotifier
   final List<int> tabRequests = <int>[];
 
   @override
+  void clearMapFocus() {
+    if (mapFocus == null) return;
+    mapFocus = null;
+    notifyListeners();
+  }
+
+  @override
   void startPick() {
     startPickCalls++;
     pickMode = true;

@@ -11,5 +11,7 @@ abstract interface class AprsIsLinkPort {
 
   Future<bool> connect();
 
+  void disconnect();
+
   bool send(String raw);
 }

@@ -370,6 +370,9 @@ jobs:
       - name: Test K10 link service
         run: flutter test test/k10_link_service_test.dart
 
+      - name: Test multi-source links
+        run: flutter test test/multi_source_test.dart
+
       - name: Test link registry
         run: flutter test test/link_registry_test.dart
 

@@ -39,6 +39,14 @@ class UiIntentController
   }
 
   @override
+  void clearMapFocus() {
+    if (mapFocus == null) return;
+    mapFocus = null;
+    notifyListeners();
+    onChanged?.call();
+  }
+
+  @override
   void openStrategyMap([String groupCall = '']) {
     strategyJumpGroupCall = groupCall.toUpperCase();
     strategyJumpSeq++;

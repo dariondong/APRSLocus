@@ -75,6 +75,39 @@ void main() {
     });
   });
 
+  group('手动连接设备链路', () {
+    test('当前发射来源不在线时，手动连 TNC 自动接管发射', () async {
+      final st = await fresh();
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
+      st.linkOrchestrator.adoptDeviceLink(AppContainer.srcTnc, true);
+      expect(st.linkOrchestrator.dataSource, AppContainer.srcTnc);
+      expect(st.linkOrchestrator.dataSourceMsg, AppContainer.srcTnc);
+      expect(st.linkOrchestrator.connected, isTrue);
+    });
+
+    test('TNC 断开且 APRS-IS 在线时回落到 APRS-IS', () async {
+      final st = await fresh();
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+      st.linkOrchestrator.adoptDeviceLink(AppContainer.srcTnc, true);
+      expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
+      st.linkOrchestrator.adoptDeviceLink(AppContainer.srcTnc, false);
+      expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
+      expect(st.linkOrchestrator.connected, isTrue);
+    });
+
+    test('关闭 APRS-IS 来源会清掉它的在线状态并切到 TNC', () async {
+      final st = await fresh();
+      await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+      st.linkOrchestrator.tnc.connected = true;
+      st.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
+      expect(st.linkOrchestrator.isUp(AppContainer.srcAprsIs), isFalse);
+      expect(st.linkOrchestrator.dataSource, AppContainer.srcTnc);
+      expect(st.linkOrchestrator.connected, isTrue);
+    });
+  });
+
   group('网关开关', () {
     test('默认关闭；双向默认也关闭（会真实发射，必须显式同意）', () async {
       final st = await fresh();

@@ -19,6 +19,7 @@ class AprsIsLinkService {
   final LinkEnvironment env;
 
   Future<void> connect() async {
+    if (!controller.sourceEnabled) return;
     if (controller.isUp || controller.connecting) return;
     controller.setConnecting(true);
     controller.setConnStatus(
@@ -34,6 +35,15 @@ class AprsIsLinkService {
     controller.resetVerified();
     final ok = await link.connect();
     controller.setConnecting(false);
+    if (ok && !controller.sourceEnabled) {
+      link.disconnect();
+      controller.setLinkUp(srcAprsIs, false);
+      controller.setConnStatus(ConnPhase.manual);
+      env.log(LogLevel.info, '连接', 'APRS-IS 来源已关闭，取消本次连接');
+      env.notify();
+      controller.updateNotification();
+      return;
+    }
     controller.setLinkUp(srcAprsIs, ok);
     if (ok) {
       controller.noteConnected(link.filter);
@@ -60,6 +70,6 @@ class AprsIsLinkService {
     }
     env.notify();
     controller.updateNotification();
-    controller.scheduleReconnectIfNeeded();
+    if (controller.sourceEnabled) controller.scheduleReconnectIfNeeded();
   }
 }

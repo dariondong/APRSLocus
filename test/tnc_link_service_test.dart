@@ -78,8 +78,10 @@ class _Controller implements TncLinkControlPort {
   int reconnectIfNeededCalls = 0;
   int notifCalls = 0;
 
+  bool sourceEnabled = true;
+
   @override
-  bool isSourceEnabled(String src) => src == DeviceSources.tnc;
+  bool isSourceEnabled(String src) => sourceEnabled && src == DeviceSources.tnc;
 
   @override
   void setLinkUp(String src, bool value) => up[src] = value;
@@ -149,6 +151,27 @@ void main() {
     expect(c.reconnectIfNeededCalls, 1);
     expect(env.logs.any((l) => l.$1 == LogLevel.warn && l.$3.contains('射频信标')),
         isTrue);
+  });
+
+  test('手动连接（来源尚未启用）成功后不触发全局重连', () async {
+    final d = _Device();
+    final c = _Controller()..sourceEnabled = false;
+    final env = FakeLinkEnvironment();
+    final s = TncLinkService(
+      device: d,
+      controller: c,
+      env: LinkEnvironment(
+        l10n: env.l10n,
+        log: env.log,
+        persist: env.persist,
+        notify: env.notify,
+        notifyRx: env.notifyRx,
+        reloadUi: env.reloadUi,
+      ),
+    );
+    await s.connect();
+    expect(c.up[DeviceSources.tnc], isTrue);
+    expect(c.reconnectIfNeededCalls, 0);
   });
 
   test('connect 失败：进入 retryTnc 并记录错误退避日志', () async {

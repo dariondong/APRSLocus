@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aprslocus/domain/device/device_sources.dart';
 import 'package:aprslocus/domain/radio/link/ports/aprs_is_control_port.dart';
 import 'package:aprslocus/domain/radio/link/ports/aprs_is_link_port.dart';
@@ -20,9 +22,40 @@ class _Link implements AprsIsLinkPort {
   String callsign = '';
 
   bool connectResult = true;
+  int disconnectCalls = 0;
 
   @override
   Future<bool> connect() async => connectResult;
+
+  @override
+  void disconnect() => disconnectCalls++;
+
+  @override
+  bool send(String raw) => true;
+}
+
+class _BlockingLink implements AprsIsLinkPort {
+  @override
+  String server = 'rotate.aprs2.net';
+  @override
+  int port = 14580;
+  @override
+  String filter = '';
+  @override
+  String callsign = '';
+
+  final started = Completer<void>();
+  final finish = Completer<bool>();
+  int disconnectCalls = 0;
+
+  @override
+  Future<bool> connect() {
+    started.complete();
+    return finish.future;
+  }
+
+  @override
+  void disconnect() => disconnectCalls++;
 
   @override
   bool send(String raw) => true;
@@ -33,6 +66,8 @@ class _Controller implements AprsIsControlPort {
   bool isUp = false;
   @override
   bool connecting = false;
+  @override
+  bool sourceEnabled = true;
   @override
   String myCall = 'BG7LZQ';
   @override
@@ -151,5 +186,54 @@ void main() {
     expect(env.logs.last.$1, LogLevel.error);
     expect(env.logs.last.$3, contains('60 秒后自动重试'));
     expect(c.reconnectCalls, 1);
+  });
+
+  test('连接期间来源被关闭：取消连接、不置在线、不排重连', () async {
+    final link = _BlockingLink();
+    final c = _Controller();
+    final env = FakeLinkEnvironment();
+    final s = AprsIsLinkService(
+      link: link,
+      controller: c,
+      env: LinkEnvironment(
+        l10n: env.l10n,
+        log: env.log,
+        persist: env.persist,
+        notify: env.notify,
+        notifyRx: env.notifyRx,
+        reloadUi: env.reloadUi,
+      ),
+    );
+    final running = s.connect();
+    await link.started.future;
+    c.sourceEnabled = false;
+    link.finish.complete(true);
+    await running;
+    expect(link.disconnectCalls, 1);
+    expect(c.up[DeviceSources.aprsIs], isFalse);
+    expect(c.lastPhase, ConnPhase.manual);
+    expect(c.reconnectCalls, 0);
+  });
+
+  test('来源已关闭时不会发起连接', () async {
+    final link = _BlockingLink();
+    final c = _Controller()..sourceEnabled = false;
+    final env = FakeLinkEnvironment();
+    final s = AprsIsLinkService(
+      link: link,
+      controller: c,
+      env: LinkEnvironment(
+        l10n: env.l10n,
+        log: env.log,
+        persist: env.persist,
+        notify: env.notify,
+        notifyRx: env.notifyRx,
+        reloadUi: env.reloadUi,
+      ),
+    );
+    await s.connect();
+    expect(link.started.isCompleted, isFalse);
+    expect(c.up[DeviceSources.aprsIs], isNot(isTrue));
+    expect(c.reconnectCalls, 0);
   });
 }

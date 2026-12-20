@@ -799,6 +799,9 @@ class _AprsIsLinkAdapter implements AprsIsLinkPort {
   Future<bool> connect() => link.connect();
 
   @override
+  void disconnect() => link.disconnect();
+
+  @override
   bool send(String raw) => link.send(raw);
 }
 
@@ -812,6 +815,9 @@ class _AprsIsControllerAdapter implements AprsIsControlPort {
 
   @override
   bool get connecting => owner.connecting;
+
+  @override
+  bool get sourceEnabled => owner.aprsIsOn;
 
   @override
   String get myCall => owner.myCall;

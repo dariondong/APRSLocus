@@ -753,7 +753,8 @@ class LinkOrchestrator
       aprs.disconnectedEvents.listen((_) {
         if (_disposed) return;
         _setLinkUp(srcAprsIs, false);
-        final manual = userDisconnected;
+        final sourceOff = !aprsIsOn;
+        final manual = userDisconnected || sourceOff;
         setConnStatus(
           manual ? ConnPhase.manual : ConnPhase.linkLostServer,
           seconds: 8,
@@ -761,11 +762,13 @@ class LinkOrchestrator
         _log(
           manual ? LogLevel.info : LogLevel.warn,
           '连接',
-          manual ? '已手动断开连接' : '连接意外断开，8 秒后自动重连',
+          userDisconnected
+              ? '已手动断开连接'
+              : (sourceOff ? 'APRS-IS 来源已关闭，断开连接' : '连接意外断开，8 秒后自动重连'),
         );
         _notify();
         _updateNotification();
-        if (!userDisconnected) _scheduleReconnect();
+        if (!manual) _scheduleReconnect();
       }),
     );
 
@@ -1388,7 +1391,22 @@ class LinkOrchestrator
   void adoptDeviceLink(String src, bool up) {
     final s0 = normalizeSrc(src);
     if (!up) _onRfSessionEnded?.call(s0);
-    if (up) ensureSourceEnabled(s0);
+    if (up) {
+      ensureSourceEnabled(s0);
+      if (canTransmit(s0) && s0 != srcK10) {
+        if (!isUp(dataSource)) _sourceRouter.setTxSource(s0);
+        if (!isUp(dataSourceMsg)) _sourceRouter.setTxMsgSource(s0);
+      }
+    } else {
+      if (dataSource == s0) {
+        final alt = _firstUpTxSource(exclude: s0);
+        if (alt != null) _sourceRouter.setTxSource(alt);
+      }
+      if (dataSourceMsg == s0) {
+        final alt = _firstUpTxSource(exclude: s0);
+        if (alt != null) _sourceRouter.setTxMsgSource(alt);
+      }
+    }
     _setLinkUp(s0, up);
     _notify();
     _updateNotification();
@@ -1984,8 +2002,8 @@ class LinkOrchestrator
 
   Future<void> _reconcileSources() async {
     final wasActive = anyLinkUp || _connectingAll;
-    if (!aprsIsOn && isUp(srcAprsIs)) {
-      aprs.disconnect();
+    if (!aprsIsOn) {
+      if (isUp(srcAprsIs) || aprs.connected) aprs.disconnect();
       _setLinkUp(srcAprsIs, false);
     }
     if (!tncOn && isUp(srcTnc)) await tnc.disconnect(manual: false);

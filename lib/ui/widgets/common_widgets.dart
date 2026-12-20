@@ -823,9 +823,9 @@ class _ReportActionsView extends StatelessWidget {
   const _ReportActionsView({required this.onDark});
 
   static const double _h = kChipControlHeight;
-  static const double _icon = 13;
+  static const double _icon = 12;
   static const double _font = 11;
-  static const double _tagFont = 10;
+  static const double _tagFont = 9.5;
 
   Future<void> _toggle(BuildContext context, ReportActionsViewModel state) async {
     final r = await state.toggleAutoReport();
@@ -876,7 +876,7 @@ class _ReportActionsView extends StatelessWidget {
       curve: Curves.easeOutCubic,
       height: _h - 4,
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: active ? activeBg : Colors.transparent,
         borderRadius: BorderRadius.circular(999),
@@ -967,9 +967,9 @@ class _ReportActionsView extends StatelessWidget {
     final nowShadow = [
       BoxShadow(
         color: (onDark ? Colors.white : C.blue)
-            .withValues(alpha: onDark ? 0.22 : 0.30),
-        blurRadius: 8,
-        offset: const Offset(0, 2),
+            .withValues(alpha: onDark ? 0.18 : 0.22),
+        blurRadius: 6,
+        offset: const Offset(0, 1),
       ),
     ];
     final nowDeco = onDark
@@ -979,11 +979,7 @@ class _ReportActionsView extends StatelessWidget {
             boxShadow: nowShadow,
           )
         : BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [C.blue, C.blueDark],
-            ),
+            color: C.blue,
             borderRadius: BorderRadius.circular(999),
             boxShadow: nowShadow,
           );
@@ -998,7 +994,7 @@ class _ReportActionsView extends StatelessWidget {
             onTap: () => _reportNow(context, state),
             child: Container(
               height: _h,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 7),
               decoration: nowDeco,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1008,7 +1004,7 @@ class _ReportActionsView extends StatelessWidget {
                     size: _icon,
                     color: onDark ? C.blue : Colors.white,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 3),
                   Text(
                     s.reportNow,
                     style: ts(
@@ -1062,7 +1058,7 @@ class _ReportActionsView extends StatelessWidget {
                     : (onDark ? Colors.white : C.slate),
                 disabledBackgroundColor: C.greyBg,
                 disabledForegroundColor: C.slate,
-                padding: const EdgeInsets.symmetric(horizontal: 11),
+                padding: const EdgeInsets.symmetric(horizontal: 9),
                 minimumSize: const Size(0, _h),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: const StadiumBorder(),

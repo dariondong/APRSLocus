@@ -99,7 +99,7 @@ class AudioLinkService {
     }
     env.notify();
     controller.updateNotification();
-    controller.scheduleReconnectIfNeeded();
+    if (controller.isSourceEnabled(srcAudio)) controller.scheduleReconnectIfNeeded();
   }
 
   Future<void> load() => device.load();

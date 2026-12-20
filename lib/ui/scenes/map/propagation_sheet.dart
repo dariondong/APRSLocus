@@ -178,50 +178,55 @@ class _PropagationSheetState extends State<PropagationSheet> {
     final forecast = PropagationForecast(hf: hf, bandName: _band);
     final screen = MediaQuery.sizeOf(context);
     final at = _at;
+    final double mapH = (screen.height * 0.36).clamp(170.0, 300.0);
     return SafeArea(
       top: false,
-      child: SizedBox(
-        height: screen.height < 600 ? screen.height * 0.94 : screen.height * 0.86,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: screen.height * 0.94),
         child: MaterialSurface(
           radius: 20,
           topOnly: true,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               _header(s, forecast),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: LayoutBuilder(
-                      builder: (context, c) {
-                        final mapSize = c.biggest;
-                        return TileMapView(
-                          centerLat: _projBase.$1,
-                          centerLng: _projBase.$2,
-                          zoom: _zoom,
-                          pan: _pan,
-                          onPan: _panDelta,
-                          onViewChanged: _setView,
-                          onZoomRequest: _zoomRequest,
-                          onTap: (_) {},
-                          mapType: widget.mapType,
-                          cacheEnabled: widget.cacheEnabled,
-                          offlineOnly: widget.offlineOnly,
-                          overlay: IgnorePointer(
-                            child: CustomPaint(
-                              size: mapSize,
-                              painter: PropagationOverlayPainter(
-                                forecast: forecast,
-                                at: at,
-                                bounds: _bounds(mapSize),
-                                project: (lat, lng) =>
-                                    _toScreen(lat, lng, mapSize),
+              Flexible(
+                child: SizedBox(
+                  height: mapH,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: LayoutBuilder(
+                        builder: (context, c) {
+                          final mapSize = c.biggest;
+                          return TileMapView(
+                            centerLat: _projBase.$1,
+                            centerLng: _projBase.$2,
+                            zoom: _zoom,
+                            pan: _pan,
+                            onPan: _panDelta,
+                            onViewChanged: _setView,
+                            onZoomRequest: _zoomRequest,
+                            onTap: (_) {},
+                            mapType: widget.mapType,
+                            cacheEnabled: widget.cacheEnabled,
+                            offlineOnly: widget.offlineOnly,
+                            overlay: IgnorePointer(
+                              child: CustomPaint(
+                                size: mapSize,
+                                painter: PropagationOverlayPainter(
+                                  forecast: forecast,
+                                  at: at,
+                                  bounds: _bounds(mapSize),
+                                  project: (lat, lng) =>
+                                      _toScreen(lat, lng, mapSize),
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -236,28 +241,32 @@ class _PropagationSheetState extends State<PropagationSheet> {
 
   Widget _header(S s, PropagationForecast forecast) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 4),
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 2),
       child: Row(
         children: [
-          Icon(Icons.waves_rounded, size: 18, color: C.blue),
-          const SizedBox(width: 8),
-          Text(
-            s.propagationLayer,
-            style: ts(15, w: FontWeight.w800),
+          Icon(Icons.waves_rounded, size: 16, color: C.blue),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              s.propagationLayer,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ts(14, w: FontWeight.w800),
+            ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 6),
           _bandMenu(s, forecast),
-          const Spacer(),
+          const SizedBox(width: 4),
           Tooltip(
             message: s.hfPowered,
-            child: Icon(Icons.info_outline_rounded, size: 15, color: C.grey),
+            child: Icon(Icons.info_outline_rounded, size: 13, color: C.grey),
           ),
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
-            icon: Icon(Icons.close_rounded, size: 20, color: C.slate),
+            icon: Icon(Icons.close_rounded, size: 18, color: C.slate),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
           ),
         ],
       ),
@@ -280,10 +289,10 @@ class _PropagationSheetState extends State<PropagationSheet> {
           ),
       ],
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
         decoration: BoxDecoration(
           color: C.bgSoft,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(7),
           border: Border.all(color: C.border),
         ),
         child: Row(
@@ -291,10 +300,10 @@ class _PropagationSheetState extends State<PropagationSheet> {
           children: [
             Text(
               forecast.bandLabel,
-              style: ts(11, c: C.slate, w: FontWeight.w600),
+              style: ts(10.5, c: C.slate, w: FontWeight.w600),
             ),
-            const SizedBox(width: 2),
-            Icon(Icons.arrow_drop_down_rounded, size: 15, color: C.grey),
+            const SizedBox(width: 1),
+            Icon(Icons.arrow_drop_down_rounded, size: 14, color: C.grey),
           ],
         ),
       ),
@@ -306,7 +315,7 @@ class _PropagationSheetState extends State<PropagationSheet> {
     final hh = local.hour.toString().padLeft(2, '0');
     final mm = local.minute.toString().padLeft(2, '0');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,12 +328,12 @@ class _PropagationSheetState extends State<PropagationSheet> {
                   _timer == null
                       ? Icons.play_arrow_rounded
                       : Icons.pause_rounded,
-                  size: 22,
+                  size: 18,
                   color: C.blue,
                 ),
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
               ),
               Expanded(
                 child: SliderTheme(
@@ -335,7 +344,10 @@ class _PropagationSheetState extends State<PropagationSheet> {
                     overlayColor: C.blue.withValues(alpha: 0.12),
                     trackHeight: 3,
                     thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 6,
+                      enabledThumbRadius: 5.5,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 11,
                     ),
                   ),
                   child: Slider(
@@ -353,25 +365,25 @@ class _PropagationSheetState extends State<PropagationSheet> {
               ),
               Text(
                 '$hh:$mm',
-                style: ts(12, c: C.ink, w: FontWeight.w700),
+                style: ts(11, c: C.ink, w: FontWeight.w700),
               ),
               if (_hour > 0) ...[
-                const SizedBox(width: 3),
+                const SizedBox(width: 2),
                 Text(
                   '+${_hour}h',
-                  style: ts(9.5, c: C.grey, w: FontWeight.w600),
+                  style: ts(9, c: C.grey, w: FontWeight.w600),
                 ),
               ],
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
             ],
           ),
           Row(
             children: [
               if (forecast.hasData) ...[
                 _qualityPill(s, forecast.dayQuality, Icons.wb_sunny_rounded),
-                const SizedBox(width: 6),
+                const SizedBox(width: 4),
                 _qualityPill(s, forecast.nightQuality, Icons.nightlight_round),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 _graylineLegend(s),
               ] else ...[
                 Expanded(
@@ -379,7 +391,7 @@ class _PropagationSheetState extends State<PropagationSheet> {
                     s.hfNoData,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ts(10, c: C.orange),
+                    style: ts(9.5, c: C.orange),
                   ),
                 ),
                 _graylineLegend(s),
@@ -388,20 +400,20 @@ class _PropagationSheetState extends State<PropagationSheet> {
                     final repo = _hf;
                     if (repo != null) unawaited(repo.load(force: true));
                   },
-                  icon: Icon(Icons.refresh_rounded, size: 17, color: C.blue),
+                  icon: Icon(Icons.refresh_rounded, size: 15, color: C.blue),
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                 ),
               ],
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             s.hfPowered,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: ts(8.5, c: C.greyLight),
+            style: ts(8, c: C.grey),
           ),
         ],
       ),
@@ -411,20 +423,20 @@ class _PropagationSheetState extends State<PropagationSheet> {
   Widget _qualityPill(S s, HfQuality q, IconData icon) {
     final c = hfQualityColor(q);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
       decoration: BoxDecoration(
         color: c.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(color: c.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 11, color: c),
-          const SizedBox(width: 3),
+          Icon(icon, size: 10, color: c),
+          const SizedBox(width: 2),
           Text(
             hfQualityLabel(q, s),
-            style: ts(10, c: c, w: FontWeight.w700),
+            style: ts(9.5, c: c, w: FontWeight.w700),
           ),
         ],
       ),
@@ -436,18 +448,18 @@ class _PropagationSheetState extends State<PropagationSheet> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 9,
-          height: 9,
+          width: 7,
+          height: 7,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: C.orange.withValues(alpha: 0.45),
             border: Border.all(color: C.orange.withValues(alpha: 0.8)),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 3),
         Text(
           s.propagationGrayline,
-          style: ts(10, c: C.orange, w: FontWeight.w600),
+          style: ts(9.5, c: C.orange, w: FontWeight.w600),
         ),
       ],
     );

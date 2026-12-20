@@ -110,6 +110,6 @@ class NmeaGpsLinkService {
     }
     env.notify();
     controller.updateNotification();
-    controller.scheduleReconnectIfNeeded();
+    if (controller.isSourceEnabled(srcNmeaGps)) controller.scheduleReconnectIfNeeded();
   }
 }

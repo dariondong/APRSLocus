@@ -82,7 +82,7 @@ class PkwdwplLinkService {
     }
     env.notify();
     controller.updateNotification();
-    controller.scheduleReconnectIfNeeded();
+    if (controller.isSourceEnabled(srcPkwdwpl)) controller.scheduleReconnectIfNeeded();
   }
 
   Future<void> load() => device.load();

@@ -5,6 +5,8 @@ abstract interface class AprsIsControlPort {
 
   bool get connecting;
 
+  bool get sourceEnabled;
+
   String get myCall;
 
   String get myFullCall;

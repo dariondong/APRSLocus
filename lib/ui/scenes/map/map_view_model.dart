@@ -490,6 +490,8 @@ class MapViewModel extends ViewModel<MapState> {
 
   void setMapFollowMode(int v) => _uiSettings.setMapFollowMode(v);
 
+  void clearMapFocus() => _intent.clearMapFocus();
+
   void setMapCenterCoord(bool v) => _uiSettings.setMapCenterCoord(v);
 
   void setApplyFilterToMap(bool v) {

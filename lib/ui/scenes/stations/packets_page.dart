@@ -223,83 +223,14 @@ class _PacketsViewState extends State<_PacketsView> {
                 guideId: 'packets',
                 margin: EdgeInsets.zero,
               ),
+              const SizedBox(height: 8),
+              _consoleHeader(st, list),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Text(
-                    S.of(context).packetConsole,
-                    style: ts(15, w: FontWeight.w800),
-                  ),
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: st.connected ? C.green : C.greyLight,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      '${st.connected ? S.of(context).connected : S.of(context).disconnected}'
-                      ' · ${S.of(context).packetStats(st.packetsPerMin, st.packetsRx, st.packetsTx)}',
-                      style: ts(10.5, c: C.grey),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  RoundIconBtn(
-                    _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                    color: _paused ? C.orange : C.slate,
-                    tooltip: _paused
-                        ? S.of(context).packetResume
-                        : S.of(context).packetLive,
-                    onTap: () => _togglePause(st),
-                  ),
-                  const SizedBox(width: 4),
-                  RoundIconBtn(
-                    Icons.copy_all_rounded,
-                    color: C.slate,
-                    tooltip: S.of(context).packetCopyFiltered,
-                    onTap: () => _copyFiltered(list),
-                  ),
-                  const SizedBox(width: 4),
-                  RoundIconBtn(
-                    _raw ? Icons.code_rounded : Icons.view_list_rounded,
-                    color: _raw ? C.blue : C.slate,
-                    tooltip:
-                        _raw ? S.of(context).rawMode : S.of(context).parsedMode,
-                    onTap: () => setState(() => _raw = !_raw),
-                  ),
-                ],
-              ),
-              SizedBox(height: 14),
               _filterPanel(context, st, list),
+              const SizedBox(height: 6),
               if (_paused) ...[
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8, left: 2),
-                  child: Row(children: [
-                    Icon(Icons.pause_circle_outline_rounded,
-                        size: 14, color: C.orange),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        (st.packets.length - _frozenTotal).clamp(0, 999) > 0
-                            ? '${S.of(context).packetPaused} · '
-                                '${st.packets.length - _frozenTotal}'
-                            : S.of(context).packetPaused,
-                        style: ts(11, c: C.orange, w: FontWeight.w600),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => _togglePause(st),
-                      child: Text(S.of(context).packetResume,
-                          style: ts(11, c: C.blue, w: FontWeight.w600)),
-                    ),
-                  ]),
-                ),
+                _pausedBanner(st),
+                const SizedBox(height: 6),
               ],
 
               Expanded(
@@ -325,17 +256,17 @@ class _PacketsViewState extends State<_PacketsView> {
                       style: mono(11),
                       decoration: InputDecoration(
                         hintText: S.of(context).manualInject,
-                        hintStyle: ts(12, c: C.grey),
+                        hintStyle: ts(11.5, c: C.grey),
                         filled: true,
                         fillColor: C.surfaceFill,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(color: C.border),
                         ),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
+                          horizontal: 12,
+                          vertical: 8,
                         ),
                       ),
                       onChanged: (_) => setState(() {}),
@@ -356,6 +287,112 @@ class _PacketsViewState extends State<_PacketsView> {
             ],
           ),
         );
+  }
+
+  Widget _consoleHeader(PacketsState st, List<Packet> list) {
+    final s = S.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final raw = constraints.maxWidth - 190;
+        final titleMax = raw < 60 ? 60.0 : (raw > 240 ? 240.0 : raw);
+        return Row(
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: titleMax),
+              child: Text(
+                s.packetConsole,
+                style: ts(14, w: FontWeight.w800),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: st.connected ? C.green : C.greyLight,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                '${st.connected ? s.connected : s.disconnected}'
+                ' · ${s.packetStats(st.packetsPerMin, st.packetsRx, st.packetsTx)}',
+                style: ts(10, c: C.grey),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 4),
+            RoundIconBtn(
+              _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              color: _paused ? C.orange : C.slate,
+              tooltip: _paused ? s.packetResume : s.packetLive,
+              onTap: () => _togglePause(st),
+            ),
+            const SizedBox(width: 4),
+            RoundIconBtn(
+              Icons.copy_all_rounded,
+              color: C.slate,
+              tooltip: s.packetCopyFiltered,
+              onTap: () => _copyFiltered(list),
+            ),
+            const SizedBox(width: 4),
+            RoundIconBtn(
+              _raw ? Icons.code_rounded : Icons.view_list_rounded,
+              color: _raw ? C.blue : C.slate,
+              tooltip: _raw ? s.rawMode : s.parsedMode,
+              onTap: () => setState(() => _raw = !_raw),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _pausedBanner(PacketsState st) {
+    final s = S.of(context);
+    final extra = st.packets.length - _frozenTotal;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: C.orangeBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: C.orange.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.pause_circle_outline_rounded, size: 13, color: C.orange),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              extra.clamp(0, 999) > 0
+                  ? '${s.packetPaused} · $extra'
+                  : s.packetPaused,
+              style: ts(10.5, c: C.orange, w: FontWeight.w600),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          TextButton(
+            onPressed: () => _togglePause(st),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 26),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+              foregroundColor: C.blue,
+            ),
+            child: Text(
+              s.packetResume,
+              style: ts(10.5, c: C.blue, w: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _injectHint(PacketsState st, S l) {
@@ -403,33 +440,36 @@ class _PacketsViewState extends State<_PacketsView> {
 
   Widget _filterPanel(BuildContext context, PacketsState st, List<Packet> list) {
     final s = S.of(context);
-    return SizedBox(
+    return Container(
       width: double.infinity,
-      child: SoftCard(
-        padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-        radius: 18,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _searchField(context, s, st),
-            const SizedBox(height: 8),
-            _typeChips(s),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    heightFactor: 1,
-                    child: _sourceMenu(context, s),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _countPill(st, list),
-              ],
-            ),
-          ],
-        ),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+      decoration: BoxDecoration(
+        color: C.bgSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: _searchField(context, s, st)),
+              const SizedBox(width: 6),
+              _countPill(st, list),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(child: _typeChips(s)),
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 130),
+                child: _sourceMenu(context, s),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -444,17 +484,17 @@ class _PacketsViewState extends State<_PacketsView> {
         context.read<PacketsViewModel>().rememberSearch(v);
       },
       textInputAction: TextInputAction.search,
-      style: ts(13),
+      style: ts(12.5),
       decoration: InputDecoration(
         hintText: s.searchPacket,
-        hintStyle: ts(12, c: C.greyLight),
-        prefixIcon: Icon(Icons.search_rounded, size: 18, color: C.grey),
-        prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 0),
+        hintStyle: ts(11.5, c: C.greyLight),
+        prefixIcon: Icon(Icons.search_rounded, size: 16, color: C.grey),
+        prefixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 0),
         suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         suffixIcon: (st.searchHistory.isEmpty && !hasText)
             ? null
             : Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -469,7 +509,7 @@ class _PacketsViewState extends State<_PacketsView> {
                         onClear: () => context
                             .read<PacketsViewModel>()
                             .clearSearchHistory(),
-                        iconSize: 17,
+                        iconSize: 15,
                       ),
                     if (hasText)
                       _SearchClearButton(
@@ -483,22 +523,22 @@ class _PacketsViewState extends State<_PacketsView> {
                 ),
               ),
         filled: true,
-        fillColor: C.bgSoft,
+        fillColor: C.white,
         isDense: true,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: C.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           borderSide:
-              BorderSide(color: C.blue.withValues(alpha: 0.45), width: 1.2),
+              BorderSide(color: C.blue.withValues(alpha: 0.45), width: 1.1),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
       ),
     );
   }
@@ -520,15 +560,15 @@ class _PacketsViewState extends State<_PacketsView> {
         mainAxisSize: MainAxisSize.min,
         children: [
           chip('all', s.all, Icons.grid_view_rounded, C.slate),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           chip('position', s.position, Icons.my_location_rounded, C.green),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           chip('message', s.message, Icons.chat_bubble_outline_rounded, C.blue),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           chip('weather', s.weather, Icons.cloud_outlined, C.yellow),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           chip('status', s.statusType, Icons.flag_rounded, C.purple),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           chip('object', s.objectType, Icons.category_rounded, C.cyan),
         ],
       ),
@@ -538,12 +578,12 @@ class _PacketsViewState extends State<_PacketsView> {
   Widget _countPill(PacketsState st, List<Packet> list) {
     final active = _hasActiveFilter;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: active ? C.blue.withValues(alpha: 0.10) : C.bgSoft,
-        borderRadius: BorderRadius.circular(12),
+        color: active ? C.blue.withValues(alpha: 0.10) : C.white,
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: active ? C.blue.withValues(alpha: 0.30) : C.border,
+          color: active ? C.blue.withValues(alpha: 0.28) : C.border,
         ),
       ),
       child: Row(
@@ -551,14 +591,14 @@ class _PacketsViewState extends State<_PacketsView> {
         children: [
           if (active) ...[
             Container(
-              width: 6,
-              height: 6,
+              width: 5,
+              height: 5,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: C.blue,
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
           ],
           Text(
             '${list.length}/${st.packets.length}',
@@ -603,39 +643,37 @@ class _PacketsViewState extends State<_PacketsView> {
           ),
       ],
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? color.withValues(alpha: 0.10) : C.bgSoft,
-          borderRadius: BorderRadius.circular(12),
+          color: active ? color.withValues(alpha: 0.10) : C.white,
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: active ? color.withValues(alpha: 0.30) : C.border,
+            color: active ? color.withValues(alpha: 0.28) : C.border,
           ),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (active)
             Container(
-              width: 7,
-              height: 7,
+              width: 6,
+              height: 6,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: color,
               ),
             )
           else
-            Icon(Icons.filter_alt_outlined, size: 14, color: C.slate),
-          const SizedBox(width: 6),
-          Text(l.packetSource, style: ts(10.5, c: C.grey, w: FontWeight.w600)),
+            Icon(Icons.filter_alt_outlined, size: 13, color: C.slate),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
               label,
-              style: ts(11, c: color, w: FontWeight.w700),
+              style: ts(11, c: color, w: FontWeight.w600),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 2),
-          Icon(Icons.expand_more_rounded, size: 15, color: C.grey),
+          const SizedBox(width: 1),
+          Icon(Icons.expand_more_rounded, size: 14, color: C.grey),
         ]),
       ),
     );
@@ -901,25 +939,25 @@ class _TypeFilterChip extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: const Duration(milliseconds: 140),
           curve: Curves.easeOut,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: 0.13) : C.bgSoft,
-            borderRadius: BorderRadius.circular(12),
+            color: selected ? color.withValues(alpha: 0.14) : C.white,
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected ? color.withValues(alpha: 0.32) : C.border,
+              color: selected ? color.withValues(alpha: 0.30) : C.border,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 14, color: selected ? color : C.grey),
-              const SizedBox(width: 5),
+              Icon(icon, size: 13, color: selected ? color : C.grey),
+              const SizedBox(width: 4),
               Text(
                 label,
                 style: ts(
-                  11.5,
+                  11,
                   c: selected ? color : C.slate,
                   w: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
@@ -946,15 +984,15 @@ class _SearchClearButton extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          width: 26,
-          height: 26,
-          margin: const EdgeInsets.only(left: 4),
+          width: 22,
+          height: 22,
+          margin: const EdgeInsets.only(left: 2),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: C.white,
+            color: C.bgSoft,
             shape: BoxShape.circle,
           ),
-          child: Icon(Icons.close_rounded, size: 14, color: C.slate),
+          child: Icon(Icons.close_rounded, size: 12, color: C.slate),
         ),
       ),
     );

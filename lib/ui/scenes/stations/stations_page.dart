@@ -125,8 +125,6 @@ class _StationsViewState extends State<_StationsView> {
     final vm = context.watch<StationsViewModel>();
     final st = vm.state;
     final list = _list(vm);
-    final landscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
     return Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -136,126 +134,9 @@ class _StationsViewState extends State<_StationsView> {
                 guideId: 'stations',
                 margin: EdgeInsets.zero,
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _searchCtrl,
-                onChanged: (_) {
-                  _searchDebounce?.cancel();
-                  _searchDebounce = Timer(
-                    const Duration(milliseconds: 300),
-                    () {
-                      if (mounted) setState(() {});
-                    },
-                  );
-                },
-                style: ts(13),
-                decoration: InputDecoration(
-                  hintText: S.of(context).searchHint,
-                  hintStyle: ts(13, c: C.grey),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    size: 18,
-                    color: C.grey,
-                  ),
-                  suffixIcon: _searchCtrl.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            Icons.close_rounded,
-                            size: 16,
-                            color: C.grey,
-                          ),
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: C.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: C.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: C.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: C.blue, width: 1.5),
-                  ),
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                ),
-              ),
-              SizedBox(height: 10),
-              Row(
-                children: [
-                  _modeToggle(),
-                  const Spacer(),
-                ],
-              ),
-              SizedBox(height: 10),
-              if (!_statsMode)
-                Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: C.surfaceFill,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: C.border),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!landscape) ...[
-                      Row(
-                        children: [
-                          _statMini(
-                            S.of(context).online,
-                            '${st.online}',
-                            C.green,
-                          ),
-                          _statMini(
-                            S.of(context).moving,
-                            '${st.moving}',
-                            C.blue,
-                          ),
-                          _statMini(
-                            S.of(context).stationary,
-                            '${st.stoppedCount}',
-                            C.yellow,
-                          ),
-                          _statMini(
-                            S.of(context).totalStations,
-                            '${st.stations.length}',
-                            C.slate,
-                          ),
-                          Spacer(),
-                          _sortMenu(),
-                        ],
-                      ),
-                      SizedBox(height: 6),
-                    ],
-                    if (landscape)
-                      Row(
-                        children: [
-                          Expanded(child: _chipBar(context)),
-                          const SizedBox(width: 8),
-                          _sortMenu(),
-                        ],
-                      )
-                    else
-                      _chipBar(context),
-                  ],
-                ),
-              ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
+              _filterPanel(context, st),
+              const SizedBox(height: 8),
               Expanded(
                 child: _statsMode
                     ? const StationStatsPanel()
@@ -266,12 +147,124 @@ class _StationsViewState extends State<_StationsView> {
         );
   }
 
-  Widget _modeToggle() {
+  Widget _filterPanel(BuildContext context, StationsState st) {
+    final s = S.of(context);
     return Container(
-      padding: const EdgeInsets.all(3),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
       decoration: BoxDecoration(
         color: C.bgSoft,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.border),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _searchField(context),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _modeToggle(),
+              const SizedBox(width: 8),
+              if (!_statsMode)
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _statMini(s.online, '${st.online}', C.green),
+                        _statMini(s.moving, '${st.moving}', C.blue),
+                        _statMini(
+                          s.stationary,
+                          '${st.stoppedCount}',
+                          C.yellow,
+                        ),
+                        _statMini(
+                          s.totalStations,
+                          '${st.stations.length}',
+                          C.slate,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                const Spacer(),
+              if (!_statsMode) ...[
+                const SizedBox(width: 4),
+                _sortMenu(),
+              ],
+            ],
+          ),
+          if (!_statsMode) ...[
+            const SizedBox(height: 6),
+            _chipBar(context),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _searchField(BuildContext context) {
+    final s = S.of(context);
+    return TextField(
+      controller: _searchCtrl,
+      onChanged: (_) {
+        _searchDebounce?.cancel();
+        _searchDebounce = Timer(
+          const Duration(milliseconds: 300),
+          () {
+            if (mounted) setState(() {});
+          },
+        );
+      },
+      style: ts(12.5),
+      decoration: InputDecoration(
+        hintText: s.searchHint,
+        hintStyle: ts(12, c: C.greyLight),
+        prefixIcon: Icon(Icons.search_rounded, size: 16, color: C.grey),
+        prefixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 0),
+        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+        suffixIcon: _searchCtrl.text.isNotEmpty
+            ? IconButton(
+                icon: Icon(Icons.close_rounded, size: 15, color: C.grey),
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                onPressed: () {
+                  _searchCtrl.clear();
+                  setState(() {});
+                },
+              )
+            : null,
+        filled: true,
+        fillColor: C.white,
+        isDense: true,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: C.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: C.blue.withValues(alpha: 0.45)),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+      ),
+    );
+  }
+
+  Widget _modeToggle() {
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: C.white,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: C.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -292,14 +285,14 @@ class _StationsViewState extends State<_StationsView> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: sel ? C.blue : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(7),
         ),
         child: Text(
           label,
-          style: ts(12, c: sel ? Colors.white : C.slate, w: FontWeight.w600),
+          style: ts(11, c: sel ? Colors.white : C.slate, w: FontWeight.w600),
         ),
       ),
     );
@@ -450,22 +443,25 @@ class _StationsViewState extends State<_StationsView> {
   }
 
   Widget _statMini(String label, String value, Color c) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 5,
-            height: 5,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: c),
-          ),
-          const SizedBox(width: 3),
-          Text(
-            value,
-            style: ts(11, c: c, w: FontWeight.w700),
-          ),
-        ],
+    return Tooltip(
+      message: label,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: c),
+            ),
+            const SizedBox(width: 3),
+            Text(
+              value,
+              style: ts(10.5, c: c, w: FontWeight.w700),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -528,84 +524,112 @@ class _StationsViewState extends State<_StationsView> {
     return null;
   }
 
-  Widget _divider() => Container(width: 1, height: 14, color: C.border);
+  Widget _divider() => Container(width: 1, height: 11, color: C.border);
 
   Widget _chipBar(BuildContext context) {
-    Widget chip(String label, bool selected, Color c, VoidCallback onTap) =>
-        _miniChip(label, selected, c, onTap);
-    Widget status(String label, String key, Color c) => chip(
+    final s = S.of(context);
+    Widget chip(
+      String label,
+      bool selected,
+      Color c,
+      VoidCallback onTap,
+      IconData icon,
+    ) =>
+        _miniChip(label, selected, c, onTap, icon: icon);
+    Widget status(String label, String key, Color c, IconData icon) => chip(
           label,
           _f.status == key,
           c,
           () => _setFilter(
             _f.copyWith(status: _f.status == key ? 'all' : key),
           ),
+          icon,
         );
-    Widget typeC(String label, String key, Color c) => chip(
+    Widget typeC(String label, String key, Color c, IconData icon) => chip(
           label,
           _f.type == key,
           c,
           () => _setFilter(_f.copyWith(type: _f.type == key ? 'all' : key)),
+          icon,
         );
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          chip(S.of(context).all, _nothingFiltered, C.slate, _clearAll),
+          chip(
+            s.all,
+            _nothingFiltered,
+            C.slate,
+            _clearAll,
+            Icons.grid_view_rounded,
+          ),
           const SizedBox(width: 4),
           chip(
-            S.of(context).favoriteStations,
+            s.favoriteStations,
             _f.favoriteOnly,
             C.orange,
             () => _setFilter(_f.copyWith(favoriteOnly: !_f.favoriteOnly)),
+            Icons.star_rounded,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           _divider(),
-          const SizedBox(width: 8),
-          status(S.of(context).online, 'online', C.green),
-          const SizedBox(width: 4),
-          status(S.of(context).moving, 'moving', C.blue),
-          const SizedBox(width: 4),
-          status(S.of(context).stationary, 'stopped', C.yellow),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
+          status(s.online, 'online', C.green, Icons.wifi_rounded),
+          const SizedBox(width: 3),
+          status(s.moving, 'moving', C.blue, Icons.directions_run_rounded),
+          const SizedBox(width: 3),
+          status(
+            s.stationary,
+            'stopped',
+            C.yellow,
+            Icons.pause_circle_outline_rounded,
+          ),
+          const SizedBox(width: 6),
           _divider(),
-          const SizedBox(width: 8),
-          typeC(S.of(context).mobile, 'mobile', C.blue),
-          const SizedBox(width: 4),
-          typeC(S.of(context).fixed, 'fixed', C.green),
-          const SizedBox(width: 4),
-          typeC(S.of(context).infrastructure, 'infra', C.orange),
-          const SizedBox(width: 4),
-          typeC(S.of(context).weather, 'wx', C.cyan),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
+          typeC(s.mobile, 'mobile', C.blue, Icons.directions_car_rounded),
+          const SizedBox(width: 3),
+          typeC(s.fixed, 'fixed', C.green, Icons.home_work_rounded),
+          const SizedBox(width: 3),
+          typeC(
+            s.infrastructure,
+            'infra',
+            C.orange,
+            Icons.cell_tower_rounded,
+          ),
+          const SizedBox(width: 3),
+          typeC(s.weather, 'wx', C.cyan, Icons.cloud_outlined),
+          const SizedBox(width: 6),
           _divider(),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           chip(
-            S.of(context).aprslocusOnly,
+            s.aprslocusOnly,
             _f.app == 'aprslocus',
             C.purple,
             () => _setFilter(
               _f.copyWith(app: _f.app == 'aprslocus' ? 'all' : 'aprslocus'),
             ),
+            Icons.auto_awesome_rounded,
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 3),
           chip(
-            S.of(context).issStation,
+            s.issStation,
             _f.status == 'iss',
             C.cyan,
             () => _setFilter(
               _f.copyWith(status: _f.status == 'iss' ? 'all' : 'iss'),
             ),
+            Icons.satellite_alt_rounded,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           _divider(),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           _sourceEntryChip(context),
-          const SizedBox(width: 4),
+          const SizedBox(width: 3),
           _rangeEntryChip(context),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           _divider(),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           _deviceEntryChip(context),
         ],
       ),
@@ -618,7 +642,13 @@ class _StationsViewState extends State<_StationsView> {
     final label = active
         ? (_f.model != 'all' ? _f.model : DeviceClassNames.labelOf(_f.dev, zh))
         : S.of(context).deviceFilter;
-    return _miniChip(label, active, C.indigo, () => _openDeviceSheet(context));
+    return _miniChip(
+      label,
+      active,
+      C.indigo,
+      () => _openDeviceSheet(context),
+      icon: Icons.memory_rounded,
+    );
   }
 
   Future<void> _openDeviceSheet(BuildContext context) async {
@@ -823,14 +853,26 @@ class _StationsViewState extends State<_StationsView> {
     final s = S.of(context);
     final active = _f.source != 'all';
     final label = active ? _sourceLabel(s, _f.source) : s.stationSourceFilter;
-    return _miniChip(label, active, C.cyan, () => _openSourceSheet(context));
+    return _miniChip(
+      label,
+      active,
+      C.cyan,
+      () => _openSourceSheet(context),
+      icon: Icons.alt_route_rounded,
+    );
   }
 
   Widget _rangeEntryChip(BuildContext context) {
     final s = S.of(context);
     final active = _f.range != 'all';
     final label = active ? _rangeLabel(s, _f.range) : s.stationTimeRange;
-    return _miniChip(label, active, C.orange, () => _openRangeSheet(context));
+    return _miniChip(
+      label,
+      active,
+      C.orange,
+      () => _openRangeSheet(context),
+      icon: Icons.schedule_rounded,
+    );
   }
 
   Future<void> _openSourceSheet(BuildContext context) async {
@@ -1012,25 +1054,41 @@ class _StationsViewState extends State<_StationsView> {
     );
   }
 
-  Widget _miniChip(String label, bool selected, Color c, VoidCallback onTap) {
+  Widget _miniChip(
+    String label,
+    bool selected,
+    Color c,
+    VoidCallback onTap, {
+    IconData? icon,
+  }) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
         decoration: BoxDecoration(
           color: selected ? c.withValues(alpha: 0.12) : C.bgSoft,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: selected ? c.withValues(alpha: 0.3) : C.border,
+            color: selected ? c.withValues(alpha: 0.28) : C.border,
           ),
         ),
-        child: Text(
-          label,
-          style: ts(
-            10,
-            c: selected ? c : C.slate,
-            w: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 11, color: selected ? c : C.grey),
+              const SizedBox(width: 3),
+            ],
+            Text(
+              label,
+              style: ts(
+                10,
+                c: selected ? c : C.slate,
+                w: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1050,19 +1108,20 @@ class _StationsViewState extends State<_StationsView> {
       offset: const Offset(0, 28),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
         decoration: BoxDecoration(
-          color: C.bgSoft,
-          borderRadius: BorderRadius.circular(8),
+          color: C.white,
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(color: C.border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.sort_rounded, size: 14, color: C.grey),
-            SizedBox(width: 3),
-            Text(labels[_sort] ?? s.sortCall, style: ts(10, c: C.slate)),
+            Icon(Icons.sort_rounded, size: 12, color: C.grey),
             SizedBox(width: 2),
-            Icon(Icons.arrow_drop_down_rounded, size: 14, color: C.grey),
+            Text(labels[_sort] ?? s.sortCall, style: ts(9.5, c: C.slate)),
+            SizedBox(width: 1),
+            Icon(Icons.arrow_drop_down_rounded, size: 13, color: C.grey),
           ],
         ),
       ),

@@ -452,4 +452,21 @@ void main() {
     expect(h.vm.state, same(before));
     h.dispose();
   });
+
+  test('clearMapFocus 清除他人台站焦点并同步到状态', () {
+    final focus = _station('BA3RZL');
+    final h = _Harness(setup: (h) {
+      h.intent
+        ..mapFocus = focus
+        ..mapFocusSeq = 4
+        ..publish();
+    });
+    expect(h.vm.state.mapFocus, same(focus));
+    final before = h.notifications;
+    h.vm.clearMapFocus();
+    expect(h.vm.state.mapFocus, isNull);
+    expect(h.intent.mapFocus, isNull);
+    expect(h.notifications, greaterThan(before));
+    h.dispose();
+  });
 }

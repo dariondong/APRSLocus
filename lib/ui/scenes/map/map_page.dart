@@ -2530,6 +2530,8 @@ class _MapPageViewState extends State<_MapPageView>
   }
 
   void _locateMe() {
+    _vm.clearMapFocus();
+    if (_selected != null) setState(() => _selected = null);
     if (_usePluginMap) {
       _pluginAction('myLoc');
       return;
@@ -2544,6 +2546,10 @@ class _MapPageViewState extends State<_MapPageView>
   void _cycleFollowMode() {
     final st = _st;
     final next = (_followMode + 1) % 3;
+    if (next > 0) {
+      _vm.clearMapFocus();
+      if (_selected != null) setState(() => _selected = null);
+    }
     if (next > 0 && st.myHasFix && st.myLat != null && st.myLng != null) {
       _setView(_zoom, _panFor(st.myLat!, st.myLng!, _zoom));
     }
@@ -2573,7 +2579,7 @@ class _MapPageViewState extends State<_MapPageView>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      constraints: const BoxConstraints(maxWidth: 760),
+      constraints: const BoxConstraints(maxWidth: 540),
       builder: (_) => PropagationSheet(
         centerLat: center.$1,
         centerLng: center.$2,
@@ -3085,17 +3091,17 @@ class _MapPageViewState extends State<_MapPageView>
     final label = beaconBarText(context, b);
     final c = beaconBarColor(b);
     final detailed = st.beaconBarDetailed;
-    final lead = detailed ? 32.0 : 26.0;
+    const double lead = 26;
     final Widget leadChild = detailed
         ? AprsSymbolImage(
             st.beaconSymbolNow,
             '/',
-            size: 21,
+            size: 19,
             halo: true,
           )
         : Icon(
             on ? Icons.send_rounded : Icons.notifications_off_rounded,
-            size: 15,
+            size: 14,
             color: c,
           );
     return ClickCursor(
@@ -3103,17 +3109,15 @@ class _MapPageViewState extends State<_MapPageView>
         onTap: _showMyPanel,
         onLongPress: () => showStationIdentitySheet(context),
         child: MaterialSurface(
-          radius: 20,
+          radius: 14,
           blurSigma: C.chipBlur,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(10, 5, 8, 6),
+            padding: const EdgeInsets.fromLTRB(10, 3, 8, 4),
             decoration: BoxDecoration(
               color: C.chipFill,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: elev2(),
-              border: Border.all(
-                color: c.withValues(alpha: on ? 0.30 : 0.16),
-              ),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: elev1(),
+              border: Border.all(color: C.border.withValues(alpha: 0.7)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -3129,71 +3133,51 @@ class _MapPageViewState extends State<_MapPageView>
                         children: [
                           Positioned.fill(
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 240),
+                              duration: const Duration(milliseconds: 200),
                               curve: Curves.easeOutCubic,
                               decoration: BoxDecoration(
-                                color: c.withValues(alpha: on ? 0.16 : 0.10),
-                                borderRadius: BorderRadius.circular(
-                                  detailed ? 12 : 9,
-                                ),
+                                color: c.withValues(alpha: on ? 0.14 : 0.08),
+                                borderRadius: BorderRadius.circular(9),
                                 border: Border.all(
                                   color: c.withValues(
-                                    alpha: on ? 0.30 : 0.18,
+                                    alpha: on ? 0.24 : 0.12,
                                   ),
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: c.withValues(
-                                      alpha: on ? 0.22 : 0.06,
-                                    ),
-                                    blurRadius: on ? 10 : 4,
-                                  ),
-                                ],
                               ),
                               child: Center(child: leadChild),
                             ),
                           ),
                           Positioned(
-                            right: -2,
-                            bottom: -2,
+                            right: -1,
+                            bottom: -1,
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 240),
-                              curve: Curves.easeOutCubic,
-                              width: 11,
-                              height: 11,
+                              duration: const Duration(milliseconds: 200),
+                              width: 8,
+                              height: 8,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: c,
-                                border: Border.all(color: C.white, width: 2),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: c.withValues(
-                                      alpha: on ? 0.55 : 0.25,
-                                    ),
-                                    blurRadius: on ? 7 : 3,
-                                    spreadRadius: on ? 1 : 0,
-                                  ),
-                                ],
+                                border: Border.all(color: C.white, width: 1.5),
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    SizedBox(width: detailed ? 10 : 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ts(
-                          detailed ? 13 : 12,
+                          detailed ? 12.5 : 12,
                           c: C.ink,
                           w: FontWeight.w700,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {},
@@ -3216,13 +3200,13 @@ class _MapPageViewState extends State<_MapPageView>
                                 .toDouble()
                           : null;
                       return Padding(
-                        padding: EdgeInsets.only(top: 5, left: lead + 10),
+                        padding: EdgeInsets.only(top: 2, left: lead + 8),
                         child: Row(
                           children: [
                             Icon(
                               Icons.tune_rounded,
-                              size: 11,
-                              color: c.withValues(alpha: 0.9),
+                              size: 10,
+                              color: c.withValues(alpha: 0.8),
                             ),
                             const SizedBox(width: 3),
                             Expanded(
@@ -3231,26 +3215,26 @@ class _MapPageViewState extends State<_MapPageView>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: ts(
-                                  10.5,
+                                  10,
                                   c: C.slate,
-                                  h: 1.3,
+                                  h: 1.25,
                                   w: FontWeight.w600,
                                 ),
                               ),
                             ),
                             if (progress != null) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 6),
                               SizedBox(
-                                width: 34,
+                                width: 22,
                                 child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(999),
+                                  borderRadius: BorderRadius.circular(2),
                                   child: SizedBox(
-                                    height: 3,
+                                    height: 2,
                                     child: Stack(
                                       children: [
                                         Positioned.fill(
                                           child: ColoredBox(
-                                            color: c.withValues(alpha: 0.16),
+                                            color: c.withValues(alpha: 0.14),
                                           ),
                                         ),
                                         Positioned.fill(
@@ -3278,7 +3262,7 @@ class _MapPageViewState extends State<_MapPageView>
                   ),
                 if (st.audioLevelVisible)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: 4),
                     child: AudioLevelStrip(level: vm.links.audio.levelNotifier),
                   ),
               ],

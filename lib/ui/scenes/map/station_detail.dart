@@ -101,11 +101,11 @@ class _StationDetailViewState extends State<_StationDetailView> {
       final changed = (value - raw).abs() > 0.0001;
       analog.add(
         Container(
-          constraints: const BoxConstraints(minWidth: 92),
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+          constraints: const BoxConstraints(minWidth: 78),
+          padding: const EdgeInsets.fromLTRB(8, 5, 8, 6),
           decoration: BoxDecoration(
             color: C.bgSoft.withValues(alpha: 0.8),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(color: C.border.withValues(alpha: 0.7)),
           ),
           child: Column(
@@ -116,25 +116,25 @@ class _StationDetailViewState extends State<_StationDetailView> {
                 t.analogName(i),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: ts(9.5, c: C.slate, w: FontWeight.w600),
+                style: ts(9, c: C.slate, w: FontWeight.w600),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     _telNum(value),
-                    style: ts(15, c: C.ink, w: FontWeight.w800),
+                    style: ts(13.5, c: C.ink, w: FontWeight.w800),
                   ),
                   if (unit.isNotEmpty) ...[
-                    const SizedBox(width: 3),
-                    Text(unit, style: ts(9, c: C.grey)),
+                    const SizedBox(width: 2),
+                    Text(unit, style: ts(8.5, c: C.grey)),
                   ],
                 ],
               ),
               if (changed)
-                Text('raw ${_telNum(raw)}', style: ts(8.5, c: C.grey)),
+                Text('raw ${_telNum(raw)}', style: ts(8, c: C.grey)),
             ],
           ),
         ),
@@ -147,10 +147,10 @@ class _StationDetailViewState extends State<_StationDetailView> {
       final label = t.bitLabel(i);
       bits.add(
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           decoration: BoxDecoration(
             color: on ? C.greenBg : C.bgSoft,
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(7),
             border: Border.all(
               color: on
                   ? C.green.withValues(alpha: 0.28)
@@ -164,19 +164,19 @@ class _StationDetailViewState extends State<_StationDetailView> {
                 on
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
-                size: 13,
+                size: 12,
                 color: on ? C.green : C.grey,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 3),
               Text(
                 t.bitName(i),
-                style: ts(10, c: on ? C.green : C.slate, w: FontWeight.w600),
+                style: ts(9.5, c: on ? C.green : C.slate, w: FontWeight.w600),
               ),
               if (label.isNotEmpty) ...[
-                const SizedBox(width: 4),
+                const SizedBox(width: 3),
                 Text(
                   on ? label : l.tncSwitchOff,
-                  style: ts(9, c: on ? C.green : C.grey),
+                  style: ts(8.5, c: on ? C.green : C.grey),
                 ),
               ],
             ],
@@ -194,10 +194,10 @@ class _StationDetailViewState extends State<_StationDetailView> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (t.sequence.isNotEmpty)
-            Text('T#${t.sequence}', style: mono(9.5, c: C.slate)),
+            Text('T#${t.sequence}', style: mono(9, c: C.slate)),
           if (t.sequence.isNotEmpty && timeText.isNotEmpty)
-            const SizedBox(width: 6),
-          if (timeText.isNotEmpty) Text(timeText, style: ts(9, c: C.grey)),
+            const SizedBox(width: 5),
+          if (timeText.isNotEmpty) Text(timeText, style: ts(8.5, c: C.grey)),
         ],
       ),
       child: Column(
@@ -206,24 +206,24 @@ class _StationDetailViewState extends State<_StationDetailView> {
           if (t.project.isNotEmpty)
             Text(
               '${l.telemetryProject}: ${t.project}',
-              style: ts(10, c: C.slate),
+              style: ts(9.5, c: C.slate),
             ),
           if (!t.hasData) ...[
-            if (t.project.isNotEmpty) const SizedBox(height: 6),
-            Text(l.telemetryWaiting, style: ts(10.5, c: C.grey)),
+            if (t.project.isNotEmpty) const SizedBox(height: 5),
+            Text(l.telemetryWaiting, style: ts(10, c: C.grey)),
           ],
           if (t.hasData) ...[
             if (analog.isNotEmpty) ...[
-              if (t.project.isNotEmpty) const SizedBox(height: 10),
-              Wrap(spacing: 6, runSpacing: 6, children: analog),
+              if (t.project.isNotEmpty) const SizedBox(height: 6),
+              Wrap(spacing: 5, runSpacing: 5, children: analog),
             ],
             if (bits.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: bits),
+              const SizedBox(height: 6),
+              Wrap(spacing: 5, runSpacing: 5, children: bits),
             ],
             if (!t.hasMeta) ...[
-              const SizedBox(height: 6),
-              Text(l.telemetryRawOnly, style: ts(9.5, c: C.grey)),
+              const SizedBox(height: 5),
+              Text(l.telemetryRawOnly, style: ts(9, c: C.grey)),
             ],
           ],
         ],
@@ -274,8 +274,8 @@ class _StationDetailViewState extends State<_StationDetailView> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
+                      horizontal: 8,
+                      vertical: 3,
                     ),
                     decoration: BoxDecoration(
                       color: telSec == sec ? C.blue : C.bgSoft,
@@ -289,7 +289,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
                     child: Text(
                       labelOf[sec] ?? label,
                       style: ts(
-                        9.5,
+                        9,
                         c: telSec == sec ? Colors.white : C.slate,
                         w: FontWeight.w700,
                       ),
@@ -298,11 +298,11 @@ class _StationDetailViewState extends State<_StationDetailView> {
                 ),
             ],
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           if (speed.isNotEmpty) ...[
             _trendSubtitle(S.of(context).speedLabel, C.blue, 'km/h'),
             SizedBox(
-              height: 84,
+              height: 66,
               width: double.infinity,
               child: CustomPaint(
                 painter: _TrendPainter(
@@ -313,11 +313,11 @@ class _StationDetailViewState extends State<_StationDetailView> {
               ),
             ),
           ],
-          if (speed.isNotEmpty && alt.isNotEmpty) const SizedBox(height: 10),
+          if (speed.isNotEmpty && alt.isNotEmpty) const SizedBox(height: 6),
           if (alt.isNotEmpty) ...[
             _trendSubtitle(S.of(context).altitude, C.purple, 'm'),
             SizedBox(
-              height: 84,
+              height: 66,
               width: double.infinity,
               child: CustomPaint(
                 painter: _TrendPainter(data: alt, color: C.purple),
@@ -330,18 +330,18 @@ class _StationDetailViewState extends State<_StationDetailView> {
   }
 
   Widget _trendSubtitle(String title, Color c, String unit) => Padding(
-    padding: const EdgeInsets.only(top: 8, bottom: 2),
+    padding: const EdgeInsets.only(top: 5, bottom: 0),
     child: Row(
       children: [
         Container(
-          width: 8,
-          height: 8,
+          width: 6,
+          height: 6,
           decoration: BoxDecoration(color: c, shape: BoxShape.circle),
         ),
-        SizedBox(width: 5),
+        const SizedBox(width: 4),
         Text(
           '$title ($unit)',
-          style: ts(10, c: C.slate, w: FontWeight.w600),
+          style: ts(9.5, c: C.slate, w: FontWeight.w600),
         ),
       ],
     ),
@@ -357,24 +357,24 @@ class _StationDetailViewState extends State<_StationDetailView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 28,
-          height: 28,
+          width: 24,
+          height: 24,
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, size: 14, color: color),
+          child: Icon(icon, size: 12, color: color),
         ),
-        const SizedBox(width: 9),
+        const SizedBox(width: 7),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 label,
-                style: ts(9.5, c: C.grey, w: FontWeight.w600, ls: 0.4),
+                style: ts(9, c: C.grey, w: FontWeight.w600, ls: 0.3),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 1),
               value,
             ],
           ),
@@ -389,12 +389,12 @@ class _StationDetailViewState extends State<_StationDetailView> {
     if (note.isEmpty && status.isEmpty) return null;
     final l = S.of(context);
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: C.surfaceFill,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: C.border.withValues(alpha: 0.65)),
-        boxShadow: softShadow(blur: 16, y: 4, alpha: 0.05),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.border.withValues(alpha: 0.6)),
+        boxShadow: softShadow(blur: 10, y: 2, alpha: 0.04),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,11 +404,11 @@ class _StationDetailViewState extends State<_StationDetailView> {
               Icons.notes_rounded,
               C.blue,
               l.callComment,
-              StationNote(note, style: ts(12, c: C.slate)),
+              StationNote(note, style: ts(11.5, c: C.slate)),
             ),
           if (note.isNotEmpty && status.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(vertical: 7),
               child: Container(
                 height: 1,
                 color: C.border.withValues(alpha: 0.7),
@@ -419,7 +419,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
               Icons.campaign_rounded,
               C.purple,
               l.txPartStatus,
-              StationNote(status, style: ts(12, c: C.purple)),
+              StationNote(status, style: ts(11.5, c: C.purple)),
             ),
         ],
       ),
@@ -434,12 +434,12 @@ class _StationDetailViewState extends State<_StationDetailView> {
     required Widget child,
   }) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
+      padding: const EdgeInsets.fromLTRB(11, 8, 11, 10),
       decoration: BoxDecoration(
         color: C.surfaceFill,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: C.border.withValues(alpha: 0.65)),
-        boxShadow: softShadow(blur: 16, y: 4, alpha: 0.05),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.border.withValues(alpha: 0.6)),
+        boxShadow: softShadow(blur: 10, y: 2, alpha: 0.04),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,30 +447,30 @@ class _StationDetailViewState extends State<_StationDetailView> {
           Row(
             children: [
               Container(
-                width: 30,
-                height: 30,
+                width: 24,
+                height: 24,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(7),
                 ),
-                child: Icon(icon, size: 15, color: color),
+                child: Icon(icon, size: 13, color: color),
               ),
-              const SizedBox(width: 9),
+              const SizedBox(width: 7),
               Expanded(
                 child: Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(12.5, c: C.ink, w: FontWeight.w700),
+                  style: ts(12, c: C.ink, w: FontWeight.w700),
                 ),
               ),
               if (trailing != null) ...[
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 trailing,
               ],
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           child,
         ],
       ),
@@ -480,7 +480,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
   Widget _heroCard(Station s, {required Widget child}) {
     final sc = statusColor(s.effectiveStatus);
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -490,9 +490,9 @@ class _StationDetailViewState extends State<_StationDetailView> {
             C.surfaceFill,
           ],
         ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: sc.withValues(alpha: 0.18)),
-        boxShadow: softShadow(blur: 18, y: 6, alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: sc.withValues(alpha: 0.16)),
+        boxShadow: softShadow(blur: 12, y: 2, alpha: 0.04),
       ),
       child: child,
     );
@@ -500,14 +500,14 @@ class _StationDetailViewState extends State<_StationDetailView> {
 
   Widget _heroIcon(IconData icon) {
     return Container(
-      width: 40,
-      height: 40,
+      width: 34,
+      height: 34,
       decoration: BoxDecoration(
         color: C.white.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: C.border.withValues(alpha: 0.7)),
       ),
-      child: Icon(icon, size: 19, color: C.slate),
+      child: Icon(icon, size: 16, color: C.slate),
     );
   }
 
@@ -517,44 +517,44 @@ class _StationDetailViewState extends State<_StationDetailView> {
       children: [
         Expanded(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: C.controlFill,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: C.border.withValues(alpha: 0.75)),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: C.border.withValues(alpha: 0.7)),
             ),
             child: TextField(
               controller: _msg,
-              style: ts(13),
+              style: ts(12.5),
               decoration: InputDecoration(
                 hintText: l.sendMessageTo(s.call),
-                hintStyle: ts(13, c: C.grey),
+                hintStyle: ts(12.5, c: C.grey),
                 border: InputBorder.none,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(vertical: 9),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         GestureDetector(
           onTap: () => _sendMessage(vm),
           child: Container(
-            width: 42,
-            height: 42,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [C.blue, C.blueDark],
               ),
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: elev2(),
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: softShadow(blur: 10, y: 2, alpha: 0.10),
             ),
             child: const Icon(
               Icons.send_rounded,
               color: Colors.white,
-              size: 18,
+              size: 16,
             ),
           ),
         ),
@@ -577,12 +577,12 @@ class _StationDetailViewState extends State<_StationDetailView> {
   Widget _metricsCard(Station s, double? distKm, double? bearingDeg) {
     final l = S.of(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
+      padding: const EdgeInsets.fromLTRB(4, 9, 4, 8),
       decoration: BoxDecoration(
         color: C.surfaceFill,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: C.border.withValues(alpha: 0.65)),
-        boxShadow: softShadow(blur: 16, y: 4, alpha: 0.05),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.border.withValues(alpha: 0.6)),
+        boxShadow: softShadow(blur: 10, y: 2, alpha: 0.04),
       ),
       child: Column(
         children: [
@@ -618,24 +618,24 @@ class _StationDetailViewState extends State<_StationDetailView> {
           ),
           if (distKm != null && bearingDeg != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+              padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
                   color: C.blueBg,
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.near_me_rounded, size: 15, color: C.blue),
-                    const SizedBox(width: 7),
+                    Icon(Icons.near_me_rounded, size: 13, color: C.blue),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         l.distanceBearing(
                           distKm.toStringAsFixed(1),
                           bearingDeg.toStringAsFixed(0),
                         ),
-                        style: ts(11.5, c: C.blue, w: FontWeight.w700),
+                        style: ts(10.5, c: C.blue, w: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -649,38 +649,38 @@ class _StationDetailViewState extends State<_StationDetailView> {
 
   Widget _metricDivider() => Container(
         width: 1,
-        height: 38,
-        margin: const EdgeInsets.symmetric(horizontal: 2),
-        color: C.border.withValues(alpha: 0.7),
+        height: 28,
+        margin: const EdgeInsets.symmetric(horizontal: 1),
+        color: C.border.withValues(alpha: 0.6),
       );
 
   Widget _metricCell(String label, String value, IconData icon, Color color) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 13, color: color),
-              const SizedBox(width: 4),
+              Icon(icon, size: 11, color: color),
+              const SizedBox(width: 3),
               Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(9.5, c: C.slate, w: FontWeight.w600, ls: 0.3),
+                  style: ts(9, c: C.slate, w: FontWeight.w600, ls: 0.2),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: ts(16, c: color, w: FontWeight.w800, ls: -0.2),
+              style: ts(15, c: color, w: FontWeight.w800, ls: -0.2),
             ),
           ),
         ],
@@ -770,11 +770,11 @@ class _StationDetailViewState extends State<_StationDetailView> {
       title: l.stationActions,
       child: LayoutBuilder(
         builder: (context, c) {
-          final cols = (c.maxWidth / 78).floor().clamp(3, 6).toInt();
-          final w = (c.maxWidth - (cols - 1) * 8) / cols;
+          final cols = (c.maxWidth / 60).floor().clamp(3, 8).toInt();
+          final w = (c.maxWidth - (cols - 1) * 6) / cols;
           return Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             children: [
               for (final a in actions) _actionTile(a.$1, a.$2, a.$3, w),
             ],
@@ -792,35 +792,35 @@ class _StationDetailViewState extends State<_StationDetailView> {
   ) {
     return SizedBox(
       width: width,
-      height: 82,
+      height: 64,
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
           decoration: BoxDecoration(
             color: C.bgSoft.withValues(alpha: 0.8),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: C.border.withValues(alpha: 0.7)),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: C.border.withValues(alpha: 0.6)),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 28,
-                height: 28,
+                width: 22,
+                height: 22,
                 decoration: BoxDecoration(
                   color: C.blue.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(7),
                 ),
-                child: Icon(icon, size: 15, color: C.blue),
+                child: Icon(icon, size: 12, color: C.blue),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 3),
               Text(
                 label,
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: ts(10, c: C.slate, w: FontWeight.w600, h: 1.15),
+                style: ts(9.5, c: C.slate, w: FontWeight.w600, h: 1.15),
               ),
             ],
           ),
@@ -835,8 +835,8 @@ class _StationDetailViewState extends State<_StationDetailView> {
       color: C.cyan,
       title: '${S.of(context).relatedStations} (${related.length})',
       child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
+        spacing: 5,
+        runSpacing: 5,
         children: [
           for (final r in related)
             GestureDetector(
@@ -851,27 +851,30 @@ class _StationDetailViewState extends State<_StationDetailView> {
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
+                  horizontal: 8,
+                  vertical: 4,
                 ),
                 decoration: BoxDecoration(
                   color: C.cyanBg,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: C.cyan.withValues(alpha: 0.25)),
+                  border: Border.all(color: C.cyan.withValues(alpha: 0.22)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 6,
-                      height: 6,
+                      width: 5,
+                      height: 5,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: r.status == St.offline ? C.grey : C.green,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(r.call, style: ts(11, c: C.cyan, w: FontWeight.w700)),
+                    const SizedBox(width: 5),
+                    Text(
+                      r.call,
+                      style: ts(10.5, c: C.cyan, w: FontWeight.w700),
+                    ),
                   ],
                 ),
               ),
@@ -883,28 +886,28 @@ class _StationDetailViewState extends State<_StationDetailView> {
 
   Widget _weatherCard(String wx) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
         color: Color.alphaBlend(C.cyan.withValues(alpha: 0.08), C.surfaceFill),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: C.cyan.withValues(alpha: 0.22)),
       ),
       child: Row(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 26,
+            height: 26,
             decoration: BoxDecoration(
               color: C.cyan.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(Icons.cloud_rounded, size: 17, color: C.cyan),
+            child: Icon(Icons.cloud_rounded, size: 14, color: C.cyan),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               S.of(context).weatherDataValue(wx),
-              style: ts(12, c: C.cyan, w: FontWeight.w600),
+              style: ts(11.5, c: C.cyan, w: FontWeight.w600),
             ),
           ),
         ],
@@ -925,33 +928,33 @@ class _StationDetailViewState extends State<_StationDetailView> {
       child: Column(
         children: [
           KV(S.of(context).grid, s.grid, icon: Icons.grid_4x4_rounded),
-          const SizedBox(height: 9),
+          const SizedBox(height: 6),
           if (satText != null) ...[
             KV(
               S.of(context).satSatellite,
               satText,
               icon: Icons.satellite_alt_rounded,
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: 6),
           ],
           KV(
             S.of(context).latitude,
             fmtLat(s.lat, state.coordFmt),
             icon: Icons.explore_rounded,
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 6),
           KV(
             S.of(context).longitude,
             fmtLng(s.lng, state.coordFmt),
             icon: Icons.explore_rounded,
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 6),
           KV(
             S.of(context).lastSeen,
             localizedLastSeen(context, s),
             icon: Icons.access_time_rounded,
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 6),
           KV(
             S.of(context).symbolLabel,
             '${s.symbol}  ${localizedAprsSymbolName(context, s.symbol)}',
@@ -972,12 +975,15 @@ class _StationDetailViewState extends State<_StationDetailView> {
         children: [
           Wrap(
             spacing: 2,
-            runSpacing: 8,
+            runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: _buildPathHops(vm, _pathHops(s.path!)),
           ),
-          const SizedBox(height: 8),
-          Text(S.of(context).digipeaterTapHint, style: ts(9, c: C.greyLight)),
+          const SizedBox(height: 6),
+          Text(
+            S.of(context).digipeaterTapHint,
+            style: ts(8.5, c: C.greyLight),
+          ),
         ],
       ),
     );
@@ -988,7 +994,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
     return Column(
       children: [
         for (var i = 0; i < list.length; i++) ...[
-          if (i > 0) const SizedBox(height: 9),
+          if (i > 0) const SizedBox(height: 6),
           Row(
             children: [
               Expanded(
@@ -997,16 +1003,16 @@ class _StationDetailViewState extends State<_StationDetailView> {
                   list[i].key,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(11, c: C.slate),
+                  style: ts(10.5, c: C.slate),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 flex: 3,
                 child: Text(
                   list[i].value,
                   textAlign: TextAlign.right,
-                  style: ts(11.5, c: C.ink, w: FontWeight.w600),
+                  style: ts(11, c: C.ink, w: FontWeight.w600),
                 ),
               ),
             ],
@@ -1021,9 +1027,9 @@ class _StationDetailViewState extends State<_StationDetailView> {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        width: 30,
-        height: 30,
-        child: Icon(Icons.copy_rounded, size: 16, color: C.grey),
+        width: 26,
+        height: 26,
+        child: Icon(Icons.copy_rounded, size: 14, color: C.grey),
       ),
     );
   }
@@ -1069,12 +1075,12 @@ class _StationDetailViewState extends State<_StationDetailView> {
       color: s.color,
       title: S.of(context).trackPoints(s.track.length),
       child: Container(
-        height: 96,
+        height: 74,
         width: double.infinity,
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: C.bgSoft.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: CustomPaint(painter: _TrackPainter(s.track, s.color)),
       ),
@@ -1100,22 +1106,22 @@ class _StationDetailViewState extends State<_StationDetailView> {
       heightFactor: 0.92,
       child: SafeArea(
         child: MaterialSurface(
-          radius: 28,
+          radius: 22,
           topOnly: true,
           child: Container(
             decoration: BoxDecoration(
               color: C.sheetFill,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
+                top: Radius.circular(22),
               ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  margin: const EdgeInsets.only(top: 10, bottom: 2),
-                  width: 42,
-                  height: 4.5,
+                  margin: const EdgeInsets.only(top: 7, bottom: 1),
+                  width: 38,
+                  height: 4,
                   decoration: BoxDecoration(
                     color: C.greyLight,
                     borderRadius: BorderRadius.circular(999),
@@ -1123,7 +1129,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 26),
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -1131,15 +1137,15 @@ class _StationDetailViewState extends State<_StationDetailView> {
                           s,
                           child: Row(
                             children: [
-                              SymbolBadge(s, size: 60),
-                              const SizedBox(width: 14),
+                              SymbolBadge(s, size: 48),
+                              const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
+                                    spacing: 5,
+                                    runSpacing: 3,
                                     crossAxisAlignment:
                                         WrapCrossAlignment.center,
                                     children: [
@@ -1148,26 +1154,36 @@ class _StationDetailViewState extends State<_StationDetailView> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: ts(
-                                          22,
+                                          19,
                                           w: FontWeight.w800,
-                                          ls: -0.5,
+                                          ls: -0.4,
                                         ),
                                       ),
                                       StatusBadge(s.effectiveStatus),
-                                      SourceBadge(s.heardVia,
-                                          remote: s.remote),
                                     ],
                                   ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    localizedAprsSymbolName(context, s.symbol),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: ts(
-                                      11.5,
-                                      c: C.slate,
-                                      w: FontWeight.w500,
-                                    ),
+                                  const SizedBox(height: 3),
+                                  Row(
+                                    children: [
+                                      SourceBadge(s.heardVia,
+                                          remote: s.remote),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          localizedAprsSymbolName(
+                                            context,
+                                            s.symbol,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: ts(
+                                            10.5,
+                                            c: C.slate,
+                                            w: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -1276,7 +1292,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
                                 ),
                               ],
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 4),
                             Tooltip(
                               message: S.of(context).close,
                               child: InkWell(
@@ -1288,67 +1304,67 @@ class _StationDetailViewState extends State<_StationDetailView> {
                           ],
                         ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 8),
                         _composer(vm, s),
                         _honorRow(s.call),
                         if (isHuangyanCall(s.call)) ...[
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 8),
                           const HuangyanIntroCard(),
                         ],
                         if (related.isNotEmpty) ...[
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 8),
                           _relatedCard(related),
                         ],
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 8),
                         _metricsCard(s, distKm, bearingDeg),
                         if (AprsPhg.decode(s.comment ?? '') case final phg?) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _phgCard(S.of(context), phg),
                         ],
                         if (OnAirInfo.decode(s.comment ?? '') case final air?) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _onAirCard(air),
                         ],
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         _actionsCard(vm, state),
                         if (_textCard(context, s) != null) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _textCard(context, s)!,
                         ],
                         if (_deviceCard(context, s) != null) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _deviceCard(context, s)!,
                         ],
                         if (s.wx != null) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _weatherCard(s.wx!),
                         ],
                         if (telemetry != null) ...[
-                          SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _aprsTelemetryCard(telemetry),
                         ],
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         _baseInfoCard(context, s, state, satText),
                         if (s.path != null && s.path!.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _pathCard(vm, s),
                         ],
                         if (s.fmo != null && s.fmo!.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _fmoCard(s),
                         ],
                         if (s.isAprslocusStation) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _aprslocusCard(s),
                         ],
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         _trackCard(s),
                         if (s.telemetry.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _trendChartCard(vm, state),
                         ],
                         if (pkt.isNotEmpty) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           _sectionCard(
                             icon: Icons.receipt_long_rounded,
                             color: C.indigo,
@@ -1412,11 +1428,11 @@ class _StationDetailViewState extends State<_StationDetailView> {
         children: [
           if (showCall && !isSelf) ...[
             KV(l.deviceToCall, toCall, icon: Icons.tag_rounded),
-            if (name != null || clsLabel.isNotEmpty) const SizedBox(height: 9),
+            if (name != null || clsLabel.isNotEmpty) const SizedBox(height: 6),
           ],
           if (name != null) ...[
             KV(l.deviceModel, name, icon: Icons.router_rounded),
-            if (clsLabel.isNotEmpty) const SizedBox(height: 9),
+            if (clsLabel.isNotEmpty) const SizedBox(height: 6),
           ],
           if (clsLabel.isNotEmpty)
             KV(l.deviceClass, clsLabel, icon: Icons.category_rounded),
@@ -1431,13 +1447,13 @@ class _StationDetailViewState extends State<_StationDetailView> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => MaterialSurface(
-        radius: 28,
+        radius: 22,
         topOnly: true,
         child: Container(
           decoration: BoxDecoration(
             color: C.sheetFill,
             borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
+              top: Radius.circular(22),
             ),
           ),
           child: SafeArea(
@@ -1445,46 +1461,46 @@ class _StationDetailViewState extends State<_StationDetailView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  margin: const EdgeInsets.only(top: 10, bottom: 2),
-                  width: 42,
-                  height: 4.5,
+                  margin: const EdgeInsets.only(top: 7, bottom: 1),
+                  width: 38,
+                  height: 4,
                   decoration: BoxDecoration(
                     color: C.greyLight,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+                  padding: const EdgeInsets.fromLTRB(16, 9, 16, 4),
                   child: Row(
                     children: [
                       Container(
-                        width: 34,
-                        height: 34,
+                        width: 28,
+                        height: 28,
                         decoration: BoxDecoration(
                           color: C.blue.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: BorderRadius.circular(9),
                         ),
                         child: Icon(
                           Icons.travel_explore_rounded,
-                          size: 18,
+                          size: 14,
                           color: C.blue,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               loc.aprsTv,
-                              style: ts(15, w: FontWeight.w800),
+                              style: ts(13.5, w: FontWeight.w800),
                             ),
                             const SizedBox(height: 1),
                             Text(
                               s.call,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: ts(11, c: C.grey, w: FontWeight.w600),
+                              style: ts(10.5, c: C.grey, w: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -1492,7 +1508,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 _aprsTvOption(
                   ctx,
                   icon: Icons.article_rounded,
@@ -1505,7 +1521,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
                   label: loc.aprsTvMap,
                   url: 'https://aprs.tv/?call=${s.call}',
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
               ],
             ),
           ),
@@ -1526,35 +1542,35 @@ class _StationDetailViewState extends State<_StationDetailView> {
         _openUrl(url);
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         child: Row(
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 28,
+              height: 28,
               decoration: BoxDecoration(
                 color: C.blueBg,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(icon, size: 18, color: C.blue),
+              child: Icon(icon, size: 14, color: C.blue),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 9),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: ts(13, w: FontWeight.w700)),
+                  Text(label, style: ts(12, w: FontWeight.w700)),
                   const SizedBox(height: 1),
                   Text(
                     url.replaceFirst('https://', ''),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ts(10, c: C.grey),
+                    style: ts(9.5, c: C.grey),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.open_in_new_rounded, size: 16, color: C.grey),
+            Icon(Icons.open_in_new_rounded, size: 14, color: C.grey),
           ],
         ),
       ),
@@ -1677,10 +1693,10 @@ class _StationDetailViewState extends State<_StationDetailView> {
         final honors = honorsOf(call);
         if (honors.isEmpty) return const SizedBox.shrink();
         return Padding(
-          padding: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.only(top: 8),
           child: Wrap(
-            spacing: 8,
-            runSpacing: 6,
+            spacing: 6,
+            runSpacing: 4,
             children: [
               for (final h in honors)
                 GestureDetector(
@@ -1692,17 +1708,17 @@ class _StationDetailViewState extends State<_StationDetailView> {
                             showAchievements: false)));
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: h.color.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: h.color.withValues(alpha: 0.32)),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(h.icon, size: 13, color: h.color),
-                      const SizedBox(width: 5),
+                      Icon(h.icon, size: 12, color: h.color),
+                      const SizedBox(width: 4),
                       Text(h.labelOf(honorLangOf(context)),
-                          style: ts(10.5, c: h.color, w: FontWeight.w700)),
+                          style: ts(10, c: h.color, w: FontWeight.w700)),
                     ]),
                   ),
                 ),
@@ -1734,13 +1750,13 @@ class _StationDetailViewState extends State<_StationDetailView> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => MaterialSurface(
-        radius: 28,
+        radius: 22,
         topOnly: true,
         child: Container(
           decoration: BoxDecoration(
             color: C.sheetFill,
             borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
+              top: Radius.circular(22),
             ),
           ),
           child: SafeArea(
@@ -1749,36 +1765,36 @@ class _StationDetailViewState extends State<_StationDetailView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  margin: const EdgeInsets.only(top: 10, bottom: 2),
-                  width: 42,
-                  height: 4.5,
+                  margin: const EdgeInsets.only(top: 7, bottom: 1),
+                  width: 38,
+                  height: 4,
                   decoration: BoxDecoration(
                     color: C.greyLight,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+                  padding: const EdgeInsets.fromLTRB(16, 9, 16, 4),
                   child: Row(
                     children: [
                       Container(
-                        width: 34,
-                        height: 34,
+                        width: 28,
+                        height: 28,
                         decoration: BoxDecoration(
                           color: C.cyan.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: BorderRadius.circular(9),
                         ),
                         child: Icon(
                           Icons.share_location_rounded,
-                          size: 17,
+                          size: 14,
                           color: C.cyan,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           loc.shareStationPick,
-                          style: ts(14, w: FontWeight.w800),
+                          style: ts(13, w: FontWeight.w800),
                         ),
                       ),
                     ],
@@ -1786,58 +1802,58 @@ class _StationDetailViewState extends State<_StationDetailView> {
                 ),
                 if (partners.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                    child: Text(loc.noConversations, style: ts(12, c: C.grey)),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
+                    child: Text(loc.noConversations, style: ts(11.5, c: C.grey)),
                   )
                 else
                   Flexible(
                     child: ListView(
                       shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
                       children: [
                         for (final p in partners)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.only(bottom: 4),
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(10),
                               onTap: () => Navigator.pop(ctx, p),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 12,
+                                  horizontal: 10,
+                                  vertical: 8,
                                 ),
                                 decoration: BoxDecoration(
                                   color: C.bgSoft.withValues(alpha: 0.8),
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
-                                    color: C.border.withValues(alpha: 0.7),
+                                    color: C.border.withValues(alpha: 0.6),
                                   ),
                                 ),
                                 child: Row(
                                   children: [
                                     Container(
-                                      width: 30,
-                                      height: 30,
+                                      width: 24,
+                                      height: 24,
                                       decoration: BoxDecoration(
                                         color: C.blue.withValues(alpha: 0.10),
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Icon(
                                         Icons.person_rounded,
-                                        size: 16,
+                                        size: 13,
                                         color: C.blue,
                                       ),
                                     ),
-                                    const SizedBox(width: 10),
+                                    const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
                                         p,
-                                        style: ts(13, w: FontWeight.w600),
+                                        style: ts(12, w: FontWeight.w600),
                                       ),
                                     ),
                                     Icon(
                                       Icons.chevron_right_rounded,
-                                      size: 18,
+                                      size: 16,
                                       color: C.grey,
                                     ),
                                   ],
@@ -1967,10 +1983,10 @@ class _StationDetailViewState extends State<_StationDetailView> {
       if (i > 0) {
         widgets.add(
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 1),
             child: Icon(
               Icons.chevron_right_rounded,
-              size: 14,
+              size: 12,
               color: C.greyLight,
             ),
           ),
@@ -1982,7 +1998,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
           GestureDetector(
             onTap: () => _jumpToHop(vm, hop.call),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: C.orangeBg,
                 borderRadius: BorderRadius.circular(999),
@@ -1990,7 +2006,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
               ),
               child: Text(
                 hop.call,
-                style: ts(11, c: C.orange, w: FontWeight.w700),
+                style: ts(10.5, c: C.orange, w: FontWeight.w700),
               ),
             ),
           ),
@@ -1998,14 +2014,14 @@ class _StationDetailViewState extends State<_StationDetailView> {
       } else {
         widgets.add(
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: C.greyBg,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               hop.call,
-              style: ts(10, c: C.grey, w: FontWeight.w500),
+              style: ts(9.5, c: C.grey, w: FontWeight.w500),
             ),
           ),
         );
@@ -2032,36 +2048,36 @@ class _StationDetailViewState extends State<_StationDetailView> {
   Widget _onAirCard(OnAirInfo air) {
     final l = S.of(context);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
         color: Color.alphaBlend(C.green.withValues(alpha: 0.08), C.surfaceFill),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: C.green.withValues(alpha: 0.22)),
       ),
       child: Row(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 26,
+            height: 26,
             decoration: BoxDecoration(
               color: C.green.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(Icons.podcasts_rounded, size: 17, color: C.green),
+            child: Icon(Icons.podcasts_rounded, size: 14, color: C.green),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   l.onAirFreq,
-                  style: ts(9.5, c: C.slate, w: FontWeight.w600, ls: 0.3),
+                  style: ts(9, c: C.slate, w: FontWeight.w600, ls: 0.3),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
                   air.label,
-                  style: ts(12.5, c: C.green, w: FontWeight.w700),
+                  style: ts(11.5, c: C.green, w: FontWeight.w700),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -2081,10 +2097,10 @@ class _StationDetailViewState extends State<_StationDetailView> {
       (l.phgDirection, phg.dir == '360°' ? l.phgOmni : phg.dir),
     ];
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Color.alphaBlend(C.orange.withValues(alpha: 0.07), C.surfaceFill),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: C.orange.withValues(alpha: 0.22)),
       ),
       child: Column(
@@ -2093,29 +2109,29 @@ class _StationDetailViewState extends State<_StationDetailView> {
           Row(
             children: [
               Container(
-                width: 30,
-                height: 30,
+                width: 24,
+                height: 24,
                 decoration: BoxDecoration(
                   color: C.orange.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(7),
                 ),
-                child: Icon(Icons.bolt_rounded, size: 15, color: C.orange),
+                child: Icon(Icons.bolt_rounded, size: 13, color: C.orange),
               ),
-              const SizedBox(width: 9),
+              const SizedBox(width: 7),
               Text(
                 l.phgTitle,
-                style: ts(12.5, c: C.orange, w: FontWeight.w700),
+                style: ts(11.5, c: C.orange, w: FontWeight.w700),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           LayoutBuilder(
             builder: (context, c) {
-              final cols = c.maxWidth >= 330 ? 4 : 2;
-              final w = (c.maxWidth - (cols - 1) * 8) / cols;
+              final cols = c.maxWidth >= 300 ? 4 : 2;
+              final w = (c.maxWidth - (cols - 1) * 6) / cols;
               return Wrap(
-                spacing: 8,
-                runSpacing: 10,
+                spacing: 6,
+                runSpacing: 7,
                 children: [
                   for (final cell in cells)
                     SizedBox(
@@ -2138,14 +2154,14 @@ class _StationDetailViewState extends State<_StationDetailView> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: ts(9.5, c: C.slate, w: FontWeight.w600, ls: 0.2),
+            style: ts(9, c: C.slate, w: FontWeight.w600, ls: 0.2),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: ts(13.5, c: C.orange, w: FontWeight.w800),
+            style: ts(12.5, c: C.orange, w: FontWeight.w800),
           ),
         ],
       );

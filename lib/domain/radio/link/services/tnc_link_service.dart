@@ -108,7 +108,7 @@ class TncLinkService {
     }
     env.notify();
     controller.updateNotification();
-    controller.scheduleReconnectIfNeeded();
+    if (controller.isSourceEnabled(srcTnc)) controller.scheduleReconnectIfNeeded();
   }
 
   Future<void> load() => device.load();
