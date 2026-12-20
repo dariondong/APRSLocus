@@ -624,7 +624,7 @@ void main() {
         startsWith('N0CALL-7>APALOC::N1ABC    :hello'));
     state.wiring.debugFeedLine('N1ABC>APRS::N3ABC-5  :ack${sent.id}');
     expect(sent.acked, isFalse);
-    state.k10.onTextLine!('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
+    state.k10.debugEmitTextLine('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
     await Future<void>.delayed(Duration.zero);
     expect(sent.acked, isFalse);
     state.wiring.debugFeedLine('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
@@ -855,7 +855,7 @@ void main() {
       expect(tester.widget<TextField>(composer).controller!.text, draft);
       expect(state.messagingCoordinator.messages.where((m) => m.sent), isEmpty);
       ScaffoldMessenger.of(tester.element(composer)).removeCurrentSnackBar();
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       await tester.enterText(composer, 'hello');
       await tester.pump();

@@ -380,6 +380,8 @@ class K10Link with ChangeNotifier implements K10LinkContract {
   @visibleForTesting
   void debugEmitRawAprsFrame(List<int> frame) => _emitRawAprsFrame(frame);
 
+  void debugEmitTextLine(String line) => _emitTextLine(line);
+
   void _emitLine(String line) {
     if (!_disposed && !_linesController.isClosed) {
       _linesController.add(line);
