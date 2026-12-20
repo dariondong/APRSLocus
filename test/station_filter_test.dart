@@ -50,6 +50,8 @@ Station _mk(
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('接收范围（未选国家 = 不限制）', () {
     test('未选择任何国家时，所有台站可见', () {
       final st = TestAppContainer().container;
