@@ -1,5 +1,41 @@
 # 更新日志
 
+## [2.3.0] - 2026-12-20
+
+### 新增
+
+- **独立的传播预测弹出图层（#102）**：地图图层面板打开「传播预测」后以独立弹出面板显示，可拖动/缩放地图，不污染主地图；内置 0–24 小时时间条、播放/暂停、波段选择、昼夜质量与灰线图例、无数据刷新和来源说明；按太阳高度角计算昼夜/灰线，并结合 hamqsl 波段昼夜条件估算传播质量。
+- **台站筛选增强（#115）**：台站页筛选面板支持数据来源（APRS-IS / TNC / 音频 / ACN / K10 / PKWDWPL）与时间范围（全部 / 10m / 30m / 1h / 3h），可与状态、类型、设备、收藏组合使用。
+- **标准状态包发送间隔（#104）**：电台页高级设置可选择状态包周期上报间隔（0 / 30 / 60 / 300 / 600 秒；0 为停止周期上报），不影响启动时的注册状态包。
+- **BOX 协议文档入口（#103）**：设备页新增「BOX 协议文档」卡片，可直接打开 `docs/box-protocol.md`。
+- **界面升级**：新增台站页紧凑筛选面板；重做上报状态条与上报操作按钮、数据包筛选面板、台站详情面板、电台身份页（身份预览头部与高级设置卡片）、传播预测弹出层；台站详情恢复舒展的卡片、信息格与操作区。
+
+### 修复
+
+- **连 TNC 不再强制上网**：手动连接 TNC/音频等设备链路成功后不再触发全局自动重连，避免自动连上 APRS-IS；当前发射/消息来源不在线时，手动连上的可发射链路会自动接管，断开时回落在线的来源。
+- **关闭 APRS-IS 后正确离线**：关闭来源会取消进行中的连接、清掉在线状态且不再排重连；关闭来源产生的断开事件不再显示成意外掉线或自动重连。
+- **回到自身焦点**：点「定位到我」或切到跟随自身时，清除他人台站的焦点标记和选中态。
+- **PHG 设置提示**：PHG 设置区明确提示设置后会替代位置报文中的速度、航向（方位角）字段。
+- **合并架构重构**：合入 ju1c3rSH 的 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分），并补齐对应测试与 CI。
+
+## [2.3.0] - 2026-12-20 (English)
+
+### Added
+
+- **Standalone propagation forecast popup layer (#102)**: open "Propagation forecast" from the map layers panel to show a draggable/zoomable forecast map in its own popup without tinting the main map; includes a 0–24 h time bar, play/pause, band picker, day/night quality and grayline legends, refresh-on-no-data and data-source note; day/night and grayline are derived from solar elevation and combined with hamqsl day/night band conditions.
+- **Station filters (#115)**: the stations filter panel now supports source (APRS-IS / TNC / audio / ACN / K10 / PKWDWPL) and time range (all / 10m / 30m / 1h / 3h), combinable with status, type, device and favorites.
+- **Status packet interval (#104)**: the radio advanced settings can choose the periodic status packet interval (0 / 30 / 60 / 300 / 600 s; 0 stops periodic status uploads) without affecting the startup registration status packet.
+- **BOX protocol docs entry (#103)**: a "BOX protocol docs" card on the device page opens `docs/box-protocol.md`.
+- **UI refresh**: new compact stations filter panel; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page (identity preview header and advanced-settings card), and propagation popup; station details regain roomier cards, info tiles and action grid.
+
+### Fixed
+
+- **TNC no longer forces an internet connection**: manually connecting TNC/audio device links no longer triggers a global auto-reconnect that also connects APRS-IS; when the current position/message source is offline, the manually connected transmittable link takes over, and falls back to an online source on disconnect.
+- **Turning off APRS-IS now goes offline correctly**: disabling the source cancels an in-flight connection, clears the online state and stops scheduling reconnects; disconnect events from disabling the source are no longer shown as accidental drops or auto-retries.
+- **Back to self focus**: locating to self or switching to self-follow clears another station's focus marker and selection.
+- **PHG hint**: the PHG section now notes that setting PHG replaces speed and course (bearing) fields in position packets.
+- **Architecture merge**: merged ju1c3rSH's 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) with matching tests and CI.
+
 ## [2.2.62] - 2026-12-18
 
 ### 新增
