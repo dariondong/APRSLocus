@@ -1,5 +1,59 @@
 # 更新日志
 
+## [2.3.1] - 2026-12-21
+
+2.3.1 是 2.3.0 的修复版：集中修复音频测试/连接后的卡顿、重启音频闪退或连不上，并合入台站热力图重构。2.2.45 以来的完整更新也继续列在下方，方便从旧版本直接升级。
+
+### 修复
+
+- **音频重启闪退 / 连不上**：原生采集与播放线程改为按会话代数收尾；停止/重启时先等待旧线程退出，由线程自身释放 AudioRecord / AudioTrack，避免主线程与 read()/write() 并发释放导致原生崩溃；旧采集线程不会再误清新链路的 running，也不会补发 captureClosed 让新连接被误判为断开。
+- **音频卡顿**：诊断里的音频采集测试若临时连上采集，结束后自动断开恢复原状态，不再留下隐藏采集；播放初始化失败会恢复采集与音量；AudioRecord.read 返回 0 时休眠防止 CPU 空转；PCM 状态通知只在解出帧时触发；停止发射立即结束等待。
+- **音频发射停止**：停止发射时完成播放等待并清理队列，避免停止后仍卡在等待。
+
+### 新增 / 改进
+
+- **台站热力图重构（#122）**：热力图改为热扩散密度场，重写密度计算、热力控制器与矢量底图绘制，聚合热力分布更平滑。
+
+### 自 2.2.45 以来的主要更新
+
+- **底层重构与性能优化**：合入社区 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分）与底层代码优化，显著提升性能；架构迁移同时补齐了大量测试与 CI 约束（感谢 ju1c3rSH、BA7KSM）。
+- **K10 Pro**：支持原厂 8.01.49+ 及 8.02.x 英文固件；新增 USB CDC 写频/信道/接收记录、机身 APRS 历史与自动补录、工作模式预设（蓝牙 TNC / 离线中继 / 短信 ACK / 单向与双向 iGate）、统一射频发射调度与 ACK、使用向导与实时链路拓扑、奥维插件外接 GPS/KISS；连续修复蓝牙初始化、连接无数据、写入超时、历史长信标、重连循环、中继/网关调度、FCS 与前导保护等问题。
+- **APRSlocusBOX**：支持 BLE NUS 串口（FoloToy AI Passport 等无需 USB/SPP）、AI Passport 卡片模式与通用模式、BOX 协议文档入口，并完善盒子相关状态/设置。
+- **地图与界面**：地图 UI 重做（堆叠工具卡、紧凑统计与 On-Air Friends 合并卡、On-Air Friends 显示开关）；新增轻便模式、独立的传播预测弹出图层、台站来源/时间范围筛选、标准状态包发送间隔；重做上报状态条与按钮、数据包筛选面板、台站详情面板、电台身份页与传播预测弹出层；新增 APRS.tv / 外部地图入口与「我的位置」面板入口。
+- **连接与状态**：手动连接 TNC/音频等设备不再触发全局自动重连、不再强制连上 APRS-IS；关闭 APRS-IS 立即取消进行中的连接并清在线状态；当前发射/消息来源不在线时由手动连接的可发射链路自动接管；回到自身焦点会清除他人台站焦点；PHG 设置页提示会覆盖速度/航向字段。
+- **其它修复**：固定信标海拔与定位高度、外部地图 POI 名称、地图选择面板底色、K10 历史/固件识别/蓝牙超时与重连、K10 中继与网关排队、消息发送线路判断等。
+
+### 致谢
+
+- **BA7KSM**：感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。
+
+## [2.3.1] - 2026-12-21 (English)
+
+2.3.1 is a bug-fix release for 2.3.0: it fixes audio lag after tests/connections, crashes or failures when restarting audio, and includes the station heatmap refactor. The full list of updates since 2.2.45 is kept below for users upgrading directly from older versions.
+
+### Fixed
+
+- **Audio restart crashes / connection failures**: native capture and playback threads are now finalized per session generation; stop/restart waits for the old thread to exit and lets it release its own AudioRecord / AudioTrack, avoiding native crashes from releasing while read()/write() is still running; an old capture thread can no longer clear the new link's running flag or emit a stale captureClosed that disconnects the new session.
+- **Audio lag**: the diagnostics audio-capture test now disconnects a capture it connected temporarily instead of leaving a hidden capture behind; failed playback initialization restores capture and volume; a zero-length AudioRecord.read no longer spins the CPU; PCM state notifications only fire when frames are decoded; stop-TX no longer waits for a stale playback.
+- **Stop TX**: stop now completes the playback wait and clears the queue, so transmission is not left hanging.
+
+### Added / Improved
+
+- **Station heatmap refactor (#122)**: the heatmap is now a heat-diffusion density field with rewritten density calculation, heat controller and vector-map rendering for smoother aggregated heat display.
+
+### Highlights since 2.2.45
+
+- **Architecture refactor and performance**: merged the community 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) and low-level optimizations that significantly improve performance; the migration also added extensive tests and CI gates (thanks ju1c3rSH and BA7KSM).
+- **K10 Pro**: support for stock 8.01.49+ and 8.02.x English firmware; USB CDC programming/channels/receive history, on-radio APRS history and automatic backfill, work-mode presets (Bluetooth TNC / offline digipeater / message ACK / one- and two-way iGate), unified RF TX scheduling and ACK, setup guide and live link topology, Ovital-plugin external GPS/KISS; many BLE init, connected-but-no-data, write timeout, long-history beacon, reconnect-loop, relay/gateway scheduling, FCS and preamble fixes.
+- **APRSlocusBOX**: BLE NUS serial support (FoloToy AI Passport and similar, no USB/SPP needed), AI Passport card mode and generic mode, a BOX protocol docs entry, and related box status/settings improvements.
+- **Maps and UI**: map UI redesign (stacked tools card, compact stats + On-Air Friends card, On-Air Friends visibility switch); lightweight mode; standalone propagation forecast popup layer; station source/time-range filters; status packet interval; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page and propagation popup; APRS.tv / external map entries and "My location" panel entries.
+- **Connection and state**: manually connecting TNC/audio links no longer triggers a global auto-reconnect or forces APRS-IS; turning off APRS-IS cancels an in-flight connection and clears online state; when the current position/message source is offline, a manually connected transmittable link takes over; going back to self focus clears another station's focus; the PHG page notes that PHG replaces speed/course fields.
+- **Other fixes**: fixed-beacon altitude and GPS altitude, external map POI label, map chooser background, K10 history/firmware detection/BLE timeout and reconnect, K10 relay and gateway queueing, message route checks, and more.
+
+### Acknowledgements
+
+- **BA7KSM**: thanks to BA7KSM for the low-level code optimizations that significantly improve app performance.
+
 ## [2.3.0] - 2026-12-20
 
 2.3.0 汇总了自 2.2.45 以来的更新，更新内容不少：合入社区重构与底层性能优化，新增传播预测弹出图层、台站筛选增强、状态包间隔等，集中重做了地图/台站/数据包/身份页 UI，并修复了 TNC 强制联网、APRS-IS 状态与地图焦点等问题。**特别感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。**
