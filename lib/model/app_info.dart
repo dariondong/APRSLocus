@@ -1,5 +1,5 @@
 class AppInfo {
   AppInfo._();
 
-  static const String version = '2.3.1';
+  static const String version = '2.3.2';
 }
