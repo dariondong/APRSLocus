@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import io.flutter.plugin.common.EventChannel
@@ -104,6 +105,9 @@ class AudioManager(private val activity: Activity) {
 
     /** 上一次 stopCapture 时还没退出的读线程；下一次 startCapture 前先等它收尾。 */
     @Volatile private var lastCaptureThread: Thread? = null
+
+    /** 发射结束恢复接收的时刻；之前的采样属于发射尾音，直接丢弃。 */
+    @Volatile private var resumedAt = 0L
 
     // ─── 设备能力 ───
 
@@ -227,40 +231,58 @@ class AudioManager(private val activity: Activity) {
         val gen = ++captureGen
         running.set(true)
         capturePaused.set(false)
+        resumedAt = 0L
         emitState("captureStarted:$sourceName")
         recordThread = Thread {
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val buf = ByteArray(READ_SAMPLES * 2)
+            var badReads = 0
+            var readError: String? = null
             try {
                 rec.startRecording()
                 while (running.get() && gen == captureGen) {
-                    // 发射暂停期间不碰 read()：stop() 之后 read() 会立刻返回 0，
-                    // 继续读就变成忙等（吃满一个核）
-                    if (capturePaused.get()) {
-                        Thread.sleep(20)
-                        continue
+                    readError = null
+                    val n = try {
+                        rec.read(buf, 0, buf.size)
+                    } catch (e: Exception) {
+                        readError = e.message ?: e.javaClass.simpleName
+                        -1
                     }
-                    val n = rec.read(buf, 0, buf.size)
                     if (n > 0) {
-                        if (!capturePaused.get()) {
+                        badReads = 0
+                        val paused = capturePaused.get()
+                        val inTail = SystemClock.elapsedRealtime() < resumedAt
+                        if (!paused && !inTail) {
                             emitPcm(if (n == buf.size) buf.copyOf() else buf.copyOf(n))
                         }
-                    } else if (n < 0) {
-                        // 负数可能是「发射暂停时 stop() 的副作用」：此时不是故障
-                        if (capturePaused.get() || !running.get() || gen != captureGen) {
+                    } else {
+                        if (!running.get() || gen != captureGen) break
+                        if (capturePaused.get()) {
+                            badReads = 0
                             Thread.sleep(20)
                             continue
                         }
-                        emitError("AudioRecord.read 返回 $n")
-                        break
-                    } else {
-                        // 0 不是「已断开」，但也不能空转：停一下，否则吃满一个核
-                        Thread.sleep(5)
+                        if (n == 0) {
+                            Thread.sleep(5)
+                            continue
+                        }
+                        badReads++
+                        if (badReads >= 25) {
+                            emitError(
+                                readError?.let { "采集异常：$it" }
+                                    ?: "AudioRecord.read 返回 $n"
+                            )
+                            break
+                        }
+                        Thread.sleep(25)
                     }
                 }
+            } catch (e: InterruptedException) {
+                if (running.get() && gen == captureGen) {
+                    emitError("采集线程被中断")
+                }
             } catch (e: Exception) {
-                // 同上：暂停/停止期间的异常属预期，不要上报成链路中断
-                if (running.get() && !capturePaused.get() && gen == captureGen) {
+                if (running.get() && gen == captureGen) {
                     emitError("采集异常：${e.message}")
                 }
             } finally {
@@ -284,6 +306,7 @@ class AudioManager(private val activity: Activity) {
         captureGen++
         running.set(false)
         capturePaused.set(false)
+        resumedAt = 0L
         val rec = record
         val t = recordThread
         record = null
@@ -364,38 +387,28 @@ class AudioManager(private val activity: Activity) {
     }
 
     /**
-     * 发射开始：先把标志置上再 stop()，让读线程立刻安静下来。
-     * 停不掉也不拦发射（大不了还是「边录边放」，即当前行为）。
+     * 发射开始：只置暂停标志，不 stop/resume AudioRecord。
+     *
+     * 旧实现在这里 stop()、发射后再 startRecording()，有些机型 stop/start
+     * 之间会返回一次负数 read，旧读线程把它当成采集故障，链路就断一下再重连。
+     * 现在读线程继续 read() 并丢弃数据：既不会因为 pause 溢出缓冲区，也彻底
+     * 避开了 stop/start 的失败与瞬时错误；同时仍然不把发射期间的声音交给解调器。
      */
     private fun pauseCapture() {
         if (!running.get() || record == null) return
         capturePaused.set(true)
-        try {
-            record?.stop()
-        } catch (e: Exception) {
-            Log.w(TAG, "发射前暂停采集失败（忽略，继续发射）：${e.message}")
-        }
     }
 
     /**
-     * 发射结束：恢复采集。
+     * 发射结束：恢复把采样交给解调器。
      *
-     * 恢复失败是**真故障**（接下来收不到任何东西），所以报错并关闭采集流，
-     * 让上层走「采集被系统中断 → 自动重连」这条已有路径，而不是安静地
-     * 变成只能发不能收。
+     * 采集线程本身从未停止过，所以这里没有 startRecording() 可失败；只要把
+     * 暂停标志清掉。resumedAt 之后保留一小段丢弃窗口，把发射尾音冲掉，避免
+     * 把自己的报文/回声当外来报文解出来。
      */
     private fun resumeCapture() {
-        if (!capturePaused.getAndSet(false)) return
-        if (!running.get()) return
-        val rec = record ?: return
-        try {
-            rec.startRecording()
-        } catch (e: Exception) {
-            Log.e(TAG, "发射后恢复采集失败：${e.message}")
-            emitError("发射后恢复采集失败：${e.message}")
-            running.set(false)
-            val t = recordThread
-            if (t == null || !t.isAlive) emitState("captureClosed")
+        if (capturePaused.getAndSet(false)) {
+            resumedAt = SystemClock.elapsedRealtime()
         }
     }
 

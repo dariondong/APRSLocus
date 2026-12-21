@@ -208,4 +208,30 @@ void main() {
     expect(link.connected, isTrue);
     await link.disconnect();
   });
+
+  test('实时接收走后台解调 isolate 并能解出一帧', () async {
+    final t = _FakeTransport();
+    final link = AudioLink(transport: t);
+    final lines = <String>[];
+    final sub = link.lines.listen(lines.add);
+    try {
+      expect(await link.connect(), isTrue);
+      final frame = Ax25.encodeTnc2(line)!;
+      final pcm = AfskModulator(link.config.afsk).modulate(frame);
+      final bytes = Uint8List.view(
+        pcm.buffer,
+        pcm.offsetInBytes,
+        pcm.lengthInBytes,
+      );
+      t.onPcm?.call(bytes);
+      for (var i = 0; i < 160 && link.rxFrames == 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(link.rxFrames, 1);
+      expect(lines, isNotEmpty);
+    } finally {
+      await sub.cancel();
+      await link.dispose();
+    }
+  }, timeout: const Timeout(Duration(minutes: 1)));
 }

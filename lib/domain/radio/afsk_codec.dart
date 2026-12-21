@@ -320,9 +320,15 @@ class AfskDemodulator {
     return out;
   }
 
+  Int16List? _scratch;
+
   List<Uint8List> feedBytes(Uint8List bytes) {
     final n = bytes.length >> 1;
-    final s = Int16List(n);
+    var s = _scratch;
+    if (s == null || s.length != n) {
+      s = Int16List(n);
+      _scratch = s;
+    }
     for (var i = 0; i < n; i++) {
       var v = bytes[i * 2] | (bytes[i * 2 + 1] << 8);
       if (v >= 0x8000) v -= 0x10000;

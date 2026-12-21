@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../radio/audio/audio_link.dart';
 import '../radio/audio/audio_export.dart';
 import '../radio/audio/audio_file.dart';
+import '../radio/audio/live_demod.dart';
 import '../radio/icom/icom_lan_link.dart';
 import '../../utils/wav.dart';
 import '../../domain/radio/afsk_codec.dart';
@@ -72,7 +73,7 @@ class AudioLink with ChangeNotifier implements AudioLinkContract {
   DateTime? lastRxAt;
   DateTime? lastTxAt;
 
-  int get badFrames => _demod.badFrameCount;
+  int get badFrames => _liveBadFrames;
 
   int droppedDuringTx = 0;
 
@@ -163,25 +164,58 @@ class AudioLink with ChangeNotifier implements AudioLinkContract {
   late AfskModulator _mod;
   late AfskDemodulator _demod;
 
+  LiveDemodSession? _liveDemod;
+  bool _liveDemodOffloadTried = false;
+  int _liveDemodEpoch = 0;
+  double _liveLevel = 0;
+  double _livePeak = 0;
+  bool _liveSynced = false;
+  int _liveBadFrames = 0;
+
   void _rebuildModem() {
     _mod = AfskModulator(config.afsk);
     _demod = AfskDemodulator(config.afsk);
+    _resetLiveDemod();
   }
 
-  double get level => _demod.level;
+  void _resetLiveDemod() {
+    _liveDemodEpoch++;
+    _liveDemod?.dispose();
+    _liveDemod = null;
+    _liveDemodOffloadTried = false;
+    _liveLevel = 0;
+    _livePeak = 0;
+    _liveSynced = false;
+    _liveBadFrames = 0;
+  }
 
-  double get peak => _demod.peak;
+  void _disposeLiveDemod() {
+    _liveDemodEpoch++;
+    _liveDemod?.dispose();
+    _liveDemod = null;
+    _liveDemodOffloadTried = true;
+  }
 
-  bool get synced => _demod.synced;
+  void _resetLiveMetrics() {
+    _liveLevel = 0;
+    _livePeak = 0;
+    _liveSynced = false;
+  }
 
-  bool get channelBusy => connected && (_demod.level > 0.18 && _demod.synced);
+  double get level => _liveLevel;
+
+  double get peak => _livePeak;
+
+  bool get synced => _liveSynced;
+
+  bool get channelBusy => connected && (_liveLevel > 0.18 && _liveSynced);
 
   void _pushLevel() {
     if (_disposed || _levelNotifierDisposed) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - _levelAt < 60) return;
     _levelAt = now;
-    levelNotifier.value = level.clamp(0.0, 1.0);
+    levelNotifier.value = _liveLevel.clamp(0.0, 1.0);
   }
 
   bool get transmitting => _txActive;
@@ -370,15 +404,71 @@ class AudioLink with ChangeNotifier implements AudioLinkContract {
 
 
   void _onPcm(Uint8List bytes) {
-    if (_disposed) return;
-    if (bytes.isEmpty) return;
+    if (_disposed || bytes.isEmpty) return;
     rxBytes += bytes.length;
     if (_txActive) {
       droppedDuringTx += bytes.length;
       return;
     }
+    final worker = _liveDemod ?? _startLiveDemod(bytes.length);
+    if (worker != null) {
+      worker.feed(bytes);
+      return;
+    }
     final frames = _demod.feedBytes(bytes);
+    _liveLevel = _demod.level;
+    _livePeak = _demod.peak;
+    _liveSynced = _demod.synced;
+    _liveBadFrames = _demod.badFrameCount;
     _pushLevel();
+    _consumeFrames(frames);
+  }
+
+  LiveDemodSession? _startLiveDemod(int length) {
+    if (_liveDemodOffloadTried || length < 256) {
+      return null;
+    }
+    _liveDemodOffloadTried = true;
+    final epoch = _liveDemodEpoch;
+    final session = startLiveDemod(
+      config.afsk,
+      (r) {
+        if (_disposed || epoch != _liveDemodEpoch) return;
+        _onLiveDemodResult(r);
+      },
+      (e) {
+        if (_disposed || epoch != _liveDemodEpoch) return;
+        _onLiveDemodError(e);
+      },
+    );
+    if (session == null) return null;
+    _liveDemod = session;
+    return session;
+  }
+
+  void _onLiveDemodResult(LiveDemodResult result) {
+    if (_disposed || !connected) return;
+    _liveLevel = result.level;
+    _livePeak = result.peak;
+    _liveSynced = result.synced;
+    _liveBadFrames = result.badFrames;
+    _pushLevel();
+    if (_txActive) return;
+    _consumeFrames(result.frames);
+  }
+
+  void _onLiveDemodError(Object error) {
+    if (_disposed) return;
+    _liveDemod = null;
+    _liveDemodOffloadTried = true;
+    _demod.reset();
+    _resetLiveMetrics();
+    _log('后台解调不可用，切回主线程：$error');
+    _notifyState();
+  }
+
+  void _consumeFrames(List<Uint8List> frames) {
+    if (_txActive) return;
     for (final f in frames) {
       final tnc2 = Ax25.decodeToTnc2(f);
       if (tnc2 == null) {
@@ -539,6 +629,8 @@ class AudioLink with ChangeNotifier implements AudioLinkContract {
       _txActive = false;
       _playing = false;
       _demod.reset();
+      _liveDemod?.reset();
+      _resetLiveMetrics();
       _notifyState();
     } finally {
       if (hookKeyed) await pttHook?.afterTx();
@@ -579,6 +671,7 @@ class AudioLink with ChangeNotifier implements AudioLinkContract {
   Future<void> _disposeBody() async {
     if (_disposed) return;
     _disposed = true;
+    _disposeLiveDemod();
     onLine = null;
     onRawAprsFrame = null;
     onClosed = null;
