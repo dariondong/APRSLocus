@@ -9300,6 +9300,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get packetSrcK10 => 'K10';
 
   @override
+  String get packetSrcK10History => 'K10 历史补录';
+
+  @override
   String get packetSrcPkwdwpl => 'Kenwood';
 
   @override
@@ -21254,6 +21257,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get packetSrcK10 => 'K10';
+
+  @override
+  String get packetSrcK10History => 'K10 歷史補錄';
 
   @override
   String get packetSrcPkwdwpl => 'Kenwood';

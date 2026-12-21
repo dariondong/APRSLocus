@@ -4947,6 +4947,7 @@
   "packetSrcTnc": "TNC",
   "packetSrcAudio": "声卡",
   "packetSrcK10": "K10",
+  "packetSrcK10History": "K10 历史补录",
   "packetSrcPkwdwpl": "Kenwood",
   "audioTxAmplitude": "输出幅度（0.05~1.0）",
   "audioTxAmplitudeTip": "发射波形幅度。削顶会毁掉频谱，过低对端收不到。默认 0.6，接电台先试 0.5~0.7。",

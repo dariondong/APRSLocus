@@ -9803,6 +9803,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get packetSrcK10 => 'K10';
 
   @override
+  String get packetSrcK10History => 'Historial K10';
+
+  @override
   String get packetSrcPkwdwpl => 'Kenwood';
 
   @override

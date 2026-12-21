@@ -1,15 +1,64 @@
+import 'package:aprslocus/domain/device/device_sources.dart';
+import 'package:aprslocus/domain/repositories/guide_repository.dart';
+import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/model/packet.dart';
 import 'package:aprslocus/model/station.dart';
+import 'package:aprslocus/ui/scenes/stations/packets_page.dart';
 import 'package:aprslocus/ui/scenes/stations/packets_view_model.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 import 'support/fakes/fake_aprs_is_repository.dart';
+import 'support/fakes/fake_guide_repository.dart';
 import 'support/fakes/fake_k10_tx_repository.dart';
 import 'support/fakes/fake_packet_tx_repository.dart';
 import 'support/fakes/fake_station_stats_repository.dart';
 import 'support/fakes/fake_tnc_device_repository.dart';
 
 void main() {
+  testWidgets('数据包显示 K10 历史补录来源', (tester) async {
+    final stats = FakeStationStatsRepository()
+      ..packets = [
+        Packet(
+          'N1ABC>APRS:!4512.00N/12015.00E>fixture',
+          'N1ABC', 'APRS', 'position',
+          DateTime.now().subtract(const Duration(minutes: 3)),
+          source: DeviceSources.k10History,
+        ),
+      ];
+    final guide = FakeGuideRepository();
+    final aprsIs = FakeAprsIsRepository();
+    final k10Tx = FakeK10TxRepository();
+    final tnc = FakeTncDeviceRepository();
+    final packetTx = FakePacketTxRepository();
+    final vm = PacketsViewModel(
+      stats: stats, aprsIs: aprsIs, k10Tx: k10Tx, tnc: tnc, packetTx: packetTx,
+    );
+    addTearDown(() {
+      vm.dispose();
+      guide.dispose();
+      stats.dispose();
+      aprsIs.dispose();
+      k10Tx.dispose();
+      tnc.dispose();
+      packetTx.dispose();
+    });
+    await tester.pumpWidget(ListenableProvider<GuideRepository>.value(
+      value: guide,
+      child: MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: PacketsPage(viewModel: vm)),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('K10 历史补录'), findsOneWidget);
+    expect(find.text('N1ABC'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('initial sync snapshots all packet page repositories', () {
     final stats = FakeStationStatsRepository();
     final aprsIs = FakeAprsIsRepository();

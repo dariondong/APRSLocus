@@ -1233,6 +1233,13 @@ class AppWiring {
         source: ev.source,
       );
     });
+    _k10RecoveredReportsSub = linkOrchestrator.k10.recoveredReports
+        .asyncMap<void>((reports) async {
+          if (!_disposed) {
+            await stationCoordinator.mergeK10HistoryReports(reports);
+          }
+        })
+        .listen(null);
     final stationDirectoryPort = StationDirectoryAdapter(
       stationList: () => stationCoordinator.stations,
       onBumpStationsVersion: stationCoordinator.bumpStationsVersion,
@@ -1613,10 +1620,13 @@ class AppWiring {
   }
 
   StreamSubscription<InboundAprsLine>? _inboundLinesSub;
+  StreamSubscription<void>? _k10RecoveredReportsSub;
 
   void _detachCallbacks() {
     unawaited(_inboundLinesSub?.cancel());
     _inboundLinesSub = null;
+    unawaited(_k10RecoveredReportsSub?.cancel());
+    _k10RecoveredReportsSub = null;
     locationRepository.loc.onFix = null;
     locationRepository.loc.onStatus = null;
     notificationCoordinator.unbindLocToggleConnect();

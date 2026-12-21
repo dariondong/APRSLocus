@@ -173,6 +173,8 @@ class _PacketsViewState extends State<_PacketsView> {
         return l.packetSrcPkwdwpl;
       case DeviceSources.k10:
         return l.packetSrcK10;
+      case DeviceSources.k10History:
+        return l.packetSrcK10History;
       case DeviceSources.acn:
         return l.packetSrcAcn;
       default:
@@ -191,6 +193,7 @@ class _PacketsViewState extends State<_PacketsView> {
       case DeviceSources.pkwdwpl:
         return C.purple;
       case DeviceSources.k10:
+      case DeviceSources.k10History:
         return C.orange;
       case DeviceSources.acn:
         return C.cyan;
@@ -625,6 +628,7 @@ class _PacketsViewState extends State<_PacketsView> {
           DeviceSources.audio,
           DeviceSources.pkwdwpl,
           DeviceSources.k10,
+          DeviceSources.k10History,
           DeviceSources.acn,
           'local',
         ])

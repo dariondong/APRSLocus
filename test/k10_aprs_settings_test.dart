@@ -21,9 +21,15 @@ import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
 import 'package:aprslocus/model/aprs_symbol_meta.dart';
 import 'package:aprslocus/domain/device/k10_rf_blocker.dart';
 import 'package:aprslocus/domain/device/k10_work_mode.dart';
+import 'package:aprslocus/domain/station/station_filter_matcher.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:aprslocus/ui/widgets/settings_widgets.dart';
 import 'package:aprslocus/app/app_container.dart';
+import 'package:aprslocus/data/sources/preferences_dao.dart';
+import 'package:aprslocus/model/parsed_position.dart';
+import 'package:aprslocus/model/station_filter.dart';
+import 'package:aprslocus/model/packet.dart';
+import 'package:aprslocus/domain/device/device_sources.dart';
 import 'package:aprslocus/domain/repositories/k10_repository.dart';
 import 'package:aprslocus/ui/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +39,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/k10_transport.dart';
+import 'helpers/test_app_container.dart';
+import 'support/fakes/fake_key_value_store.dart';
 import 'package:aprslocus/domain/radio/afsk_codec.dart';
 import 'package:aprslocus/domain/radio/kiss_codec.dart';
 
@@ -79,6 +87,17 @@ class _CpsRadio extends K10TestTransport implements TncFrameWriteAcks {
     page[20] = ring == K10HistoryRing.reports ? 0 : 2;
     page.setAll(24, Ax25.encodeTnc2(line)!);
     historyPages[ring.address + slot * K10HistoryRing.slotSize] = page;
+  }
+
+  void receivePosition(String line) {
+    final frame = Ax25.encodeTnc2(line)!;
+    final body = Uint8List(136);
+    ByteData.sublistView(body)
+      ..setUint16(0, 0x02E1, Endian.little)
+      ..setUint16(2, 132, Endian.little)
+      ..setUint16(4, frame.length, Endian.little);
+    body.setAll(8, frame);
+    onBytes!(wrapK10TestFrame(body));
   }
 
   Uint8List _unpackUsb(Uint8List wire) {
@@ -565,6 +584,155 @@ void main() {
     expect(offline.history.map((entry) => entry.key),
         orderedEquals(link.history.map((entry) => entry.key)));
   }, timeout: const Timeout(Duration(minutes: 1)));
+
+  testWidgets('K10 自动回连补全地图和数据包，实时与历史报文去重', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio(version: '8.01.53');
+    final link = K10Link(transport: radio);
+    final packetStore = InMemoryPacketRepository();
+    final state = AppContainer(
+      k10Link: link,
+      preferencesDao: PreferencesDao(FakeKeyValueStore()),
+      packetRepository: packetStore,
+      skipTimers: true,
+    );
+    try {
+      await tester.pump(const Duration(milliseconds: 200));
+      final stations = state.stationCoordinator;
+      final latestLine = 'N1ABC>APRS:!4518.00N/12015.00E>live';
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      DateTime recordedAt(int seconds) =>
+          DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+      Iterable<String> calls() => stations.stations.map((s) => s.call);
+
+      Future<void> finishHistory() async {
+        await tester.pump();
+        expect(link.historyBusy, isTrue);
+        for (var cycle = 0; cycle < 260 && link.historyBusy; cycle++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(link.historyBusy, isFalse);
+        expect(link.historyFailure, isNull);
+      }
+
+      link.config.enabled = true;
+      await link.connect(k10TestRadio);
+      state.linkOrchestrator.adoptK10Link(true);
+      stations.upsertStation(
+        'N1ABC',
+        const ParsedPos(lat: 45.1, lng: 120.25),
+        heardAt: recordedAt(now - 180),
+        via: AppContainer.srcK10,
+      );
+      stations.upsertStation(
+        'N2ABC',
+        const ParsedPos(lat: 44.9, lng: 120),
+        heardAt: recordedAt(now - 790),
+      );
+      radio.receivePosition(latestLine);
+      await tester.pump();
+      final live = stations.stations.singleWhere((s) => s.call == 'N1ABC');
+      final liveTime = live.lastHeard;
+      expect(live.lat, closeTo(45.3, .00001));
+      expect(link.rxNativeFrames, 1);
+      final packetsBefore = stations.packets.length;
+      final livePacket = stations.packets.singleWhere((p) => p.raw == latestLine);
+      final liveCount = stations.packetsRx;
+      final gateBefore = state.rfRelayAndIgateCoordinator.igateRfSeen;
+
+      radio
+        ..addHistory(K10HistoryRing.reports, 0,
+            liveTime.millisecondsSinceEpoch ~/ 1000, latestLine)
+        ..addHistory(K10HistoryRing.reports, 1, now - 120,
+            'N1ABC>APRS:!4512.00N/12015.00E>missed')
+        ..addHistory(K10HistoryRing.reports, 2, now - 720,
+            'N2ABC>APRS:!4500.00N/12000.00E>backfilled')
+        ..addHistory(K10HistoryRing.reports, 3, now - 1200,
+            'N3ABC>APRS:!4500.00N/12000.00E>outside window')
+        ..addHistory(K10HistoryRing.reports, 4, now + 120,
+            'N4ABC>APRS:!4500.00N/12000.00E>future')
+        ..addHistory(K10HistoryRing.reports, 5, 0,
+            'N5ABC>APRS:!4500.00N/12000.00E>unknown time')
+        ..addHistory(K10HistoryRing.reports, 6, now - 60,
+            'N6ABC>APRS:>status')
+        ..addHistory(K10HistoryRing.reports, 7, now - 45,
+            'N8ABC>APRS:!4524.00N/12000.00E>first position  ')
+        ..addHistory(K10HistoryRing.inbox, 0, now - 60,
+            'N7ABC>APRS:!4500.00N/12000.00E>not a report');
+      final manual = link.syncHistory(ring: K10HistoryRing.reports);
+      await finishHistory();
+      await manual;
+      expect(link.history, hasLength(8));
+      expect(calls(), unorderedEquals(['N1ABC', 'N2ABC']));
+      expect(stations.packets, hasLength(packetsBefore));
+
+      link.config.historyWindow = K10HistoryWindow.quarterHour;
+      radio.connected = false;
+      radio.onClosed!();
+      await tester.pump();
+      expect(link.connected, isFalse);
+      await tester.pump(const Duration(seconds: 8));
+      expect(link.connected, isTrue);
+      await finishHistory();
+
+      expect(calls(), unorderedEquals(['N1ABC', 'N2ABC', 'N8ABC']));
+      final recovered = stations.stations.singleWhere((s) => s.call == 'N2ABC');
+      final added = stations.stations.singleWhere((s) => s.call == 'N8ABC');
+      expect(added.lat, closeTo(45.4, .00001));
+      expect(added.lastHeard, recordedAt(now - 45));
+      expect(recovered.heardVia, AppContainer.srcK10);
+      expect(recovered.lat, closeTo(45, .00001));
+      expect(recovered.lastHeard, recordedAt(now - 720));
+      expect(const StationFilter(range: '10m').matches(recovered), isFalse);
+      expect(const StationFilter(range: '30m').matches(recovered), isTrue);
+      expect(live.lastHeard, liveTime);
+      expect(live.lat, closeTo(45.3, .00001));
+      expect(live.track.map((point) => point.time), [
+        recordedAt(now - 180), recordedAt(now - 120), liveTime,
+      ]);
+      expect(live.track[1].lat, closeTo(45.2, .00001));
+      final imported = stations.packets
+          .where((p) => p.source == DeviceSources.k10History)
+          .toList();
+      expect(imported.map((p) => p.src), ['N8ABC', 'N6ABC', 'N1ABC', 'N2ABC']);
+      expect(imported.first.time, recordedAt(now - 45));
+      expect(imported.first.raw, 'N8ABC>APRS:!4524.00N/12000.00E>first position  ');
+      expect(imported[1].type, 'status');
+      expect(stations.packets.where((p) => p.raw == latestLine), hasLength(1));
+      expect(stations.packets.first, same(livePacket));
+      expect(stations.packetsRx, liveCount);
+      expect(await packetStore.count(), packetsBefore + 4);
+
+      final first = imported.first;
+      stations.pushPacket(Packet(
+        first.raw.trimRight(), first.src, first.dest, first.type,
+        first.time.add(const Duration(milliseconds: 500)),
+        source: DeviceSources.k10,
+      ));
+      expect(stations.packets.where((p) => p.raw == first.raw), [first]);
+      expect(stations.packetsRx, liveCount + 1);
+
+      stations.packets.removeWhere((p) => p.source == DeviceSources.k10History);
+      await link.disconnect();
+      await link.connect();
+      state.linkOrchestrator.adoptK10Link(true);
+      await finishHistory();
+      expect(live.track, hasLength(3));
+      expect(recovered.track, hasLength(2));
+      expect(added.track, hasLength(1));
+      expect(link.rxNativeFrames, 1);
+      expect(stations.packets, hasLength(packetsBefore));
+      expect(await packetStore.count(), packetsBefore + 4);
+      await stations.initPacketHistory();
+      expect(stations.packets, hasLength(packetsBefore + 4));
+      expect(stations.packets[1].time, first.time);
+      expect(state.rfRelayAndIgateCoordinator.igateRfSeen, gateBefore);
+      expect(radio.transmitted, isEmpty);
+    } finally {
+      state.dispose();
+      await tester.pump(const Duration(seconds: 12));
+    }
+  });
 
   testWidgets('K10 历史桌面双栏可离线看短信和信标坐标', (tester) async {
     const malformedReport = 'N3ABC>APRS:!49  .12N/072  .34W>odd spacing';
