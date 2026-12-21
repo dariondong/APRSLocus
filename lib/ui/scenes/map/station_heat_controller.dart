@@ -19,6 +19,7 @@ class HeatFrameRequest {
   final double cellWorld;
   final double left, top, right, bottom;
   final GeoRect queryBounds;
+  final double worldWidth;
 
   const HeatFrameRequest({
     required this.dataKey,
@@ -30,6 +31,7 @@ class HeatFrameRequest {
     required this.right,
     required this.bottom,
     required this.queryBounds,
+    this.worldWidth = 0,
   });
 }
 
@@ -288,6 +290,7 @@ class StationHeatController extends ChangeNotifier {
       field: _fieldBuf,
       tmp: _tmpBuf,
       rgba: _rgbaBuf,
+      worldWidth: req.worldWidth,
     );
     densityImageFromRgba(rgba, cols, rows).then(
       (img) => _onImageDecoded(img, gen, req, ptsTag, grid),

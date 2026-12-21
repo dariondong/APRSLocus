@@ -264,11 +264,16 @@ class _VectorMapViewState extends State<VectorMapView>
 
   List<StationPoint> _fallbackHeatQuery(GeoRect b) {
     final out = <StationPoint>[];
+    final wrap = b.west > b.east;
     for (final s in widget.stations) {
       if (!s.lat.isFinite || !s.lng.isFinite) continue;
       if (s.lat == 0 && s.lng == 0) continue;
       if (s.lat < b.south || s.lat > b.north) continue;
-      if (s.lng < b.west || s.lng > b.east) continue;
+      if (wrap
+          ? (s.lng < b.west && s.lng > b.east)
+          : (s.lng < b.west || s.lng > b.east)) {
+        continue;
+      }
       out.add(StationPoint(s.lat, s.lng));
     }
     return out;
@@ -286,8 +291,10 @@ class _VectorMapViewState extends State<VectorMapView>
     _heatCamInit = true;
     _lastHeatZoom = zoom;
     _lastHeatCenter = center;
-    final nw = MapProj.latLngToPx(bounds.north, bounds.west, 0);
-    final se = MapProj.latLngToPx(bounds.south, bounds.east, 0);
+    final westRaw = bounds.longitudeCenter - bounds.longitudeWidth / 2;
+    final eastRaw = bounds.longitudeCenter + bounds.longitudeWidth / 2;
+    final nw = MapProj.latLngToPx(bounds.north, westRaw, 0);
+    final se = MapProj.latLngToPx(bounds.south, eastRaw, 0);
     final cellWorld = StationDensity.cellScreenPx / math.pow(2, zoom);
     final grid = StationDensity.specFor(
       left: nw.dx,
@@ -304,22 +311,10 @@ class _VectorMapViewState extends State<VectorMapView>
       Offset(grid.originX + grid.worldWidth, grid.originY + grid.worldHeight),
       0,
     );
-    double clampD(double v, double lo, double hi) =>
-        v < lo ? lo : (v > hi ? hi : v);
-    var north = clampD(a.$1, -85, 85);
-    var west = clampD(a.$2, -180, 180);
-    var south = clampD(b.$1, -85, 85);
-    var east = clampD(b.$2, -180, 180);
-    if (south > north) {
-      final t = south;
-      south = north;
-      north = t;
-    }
-    if (east < west) {
-      final t = east;
-      east = west;
-      west = t;
-    }
+    double clampLat(double v) => v < -85 ? -85 : (v > 85 ? 85 : v);
+    final north = clampLat(a.$1);
+    final south = clampLat(b.$1);
+    final r = wrapLongitudeRange(a.$2, b.$2);
     final dataKey = Object.hash(
       widget.heatDataKey ?? identityHashCode(widget.stations),
       widget.stationsVersion,
@@ -334,7 +329,8 @@ class _VectorMapViewState extends State<VectorMapView>
       top: nw.dy,
       right: se.dx,
       bottom: se.dy,
-      queryBounds: GeoRect(south: south, west: west, north: north, east: east),
+      queryBounds: GeoRect(south: south, west: r.west, north: north, east: r.east),
+      worldWidth: worldWidthAtZoom(0),
     );
     _heatCtrl.request(
       req,
@@ -517,7 +513,6 @@ class _VectorMapViewState extends State<VectorMapView>
   Marker _stationMarker(Station s, {required bool labels}) {
     final selected = s.call == widget.selectedCall;
     return Marker(
-      key: ValueKey(s.call),
       point: LatLng(s.lat, s.lng),
       width: 70,
       height: 52,
@@ -585,11 +580,9 @@ class _VectorMapViewState extends State<VectorMapView>
     _lastMarkerZoom = zoom;
     _lastSelectedCall = widget.selectedCall;
     _lastShowStationLabels = widget.showStationLabels;
-    final bounds = _mapReady ? _map.camera.visibleBounds : null;
     final vis = widget.stations
         .where((s) =>
             s.call != widget.myCall && s.lat != 0 && s.lng != 0)
-        .where((s) => _inBounds(s, bounds))
         .toList();
     final labels =
         widget.showStationLabels || vis.length <= 60 || zoom >= 13;
@@ -597,18 +590,6 @@ class _VectorMapViewState extends State<VectorMapView>
     _markersCache = result;
     return result;
   }
-
-  bool _inBounds(Station s, LatLngBounds? b) {
-    if (b == null) return true;
-    final padLat = (b.north - b.south) * 0.2 + 0.002;
-    final padLng = (b.east - b.west) * 0.2 + 0.002;
-    return s.lat >= b.south - padLat &&
-        s.lat <= b.north + padLat &&
-        s.lng >= b.west - padLng &&
-        s.lng <= b.east + padLng;
-  }
-
-
 }
 
 class _VectorHeatmapPainter extends CustomPainter {
