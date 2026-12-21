@@ -390,7 +390,7 @@ class AudioLink with ChangeNotifier implements AudioLinkContract {
       _emitRawAprsFrame(List<int>.of(f));
       _emitLine(tnc2);
     }
-    _notifyState();
+    if (frames.isNotEmpty) _notifyState();
   }
 
 
@@ -559,6 +559,9 @@ class AudioLink with ChangeNotifier implements AudioLinkContract {
     _txQueue.clear();
     await _t.stopPlayback();
     if (_disposed) return;
+    final done = _playDone;
+    _playDone = null;
+    if (done != null && !done.isCompleted) done.complete();
     _txActive = false;
     _playing = false;
     _notifyState();

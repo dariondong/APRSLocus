@@ -91,6 +91,20 @@ class AudioManager(private val activity: Activity) {
     /** 发射期间是否已申请音频焦点 */
     private var focusHeld = false
 
+    /**
+     * 采集/播放会话代数。
+     *
+     * 重启链路时旧线程可能还卡在 read()/write() 或事件仍在主线程队列里；
+     * 代数一变，旧线程的收尾就不会再改 running、不会再发 captureClosed/playDone，
+     * 也不会再碰新会话的音量/采集状态。
+     */
+    @Volatile private var captureGen = 0
+
+    @Volatile private var playGen = 0
+
+    /** 上一次 stopCapture 时还没退出的读线程；下一次 startCapture 前先等它收尾。 */
+    @Volatile private var lastCaptureThread: Thread? = null
+
     // ─── 设备能力 ───
 
     fun isSupported(): Boolean {
@@ -171,6 +185,15 @@ class AudioManager(private val activity: Activity) {
             return false
         }
         if (running.get()) return true
+        val oldThread = lastCaptureThread ?: recordThread
+        if (oldThread != null && oldThread.isAlive) {
+            try { oldThread.join(700) } catch (_: InterruptedException) {}
+        }
+        if (oldThread != null && oldThread.isAlive) {
+            emitError("上一轮音频采集还在停止，请稍后重试")
+            return false
+        }
+        lastCaptureThread = null
 
         val minBuf = AudioRecord.getMinBufferSize(
             sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
@@ -201,14 +224,16 @@ class AudioManager(private val activity: Activity) {
             return false
         }
         record = rec
+        val gen = ++captureGen
         running.set(true)
+        capturePaused.set(false)
         emitState("captureStarted:$sourceName")
         recordThread = Thread {
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val buf = ByteArray(READ_SAMPLES * 2)
             try {
                 rec.startRecording()
-                while (running.get()) {
+                while (running.get() && gen == captureGen) {
                     // 发射暂停期间不碰 read()：stop() 之后 read() 会立刻返回 0，
                     // 继续读就变成忙等（吃满一个核）
                     if (capturePaused.get()) {
@@ -217,43 +242,65 @@ class AudioManager(private val activity: Activity) {
                     }
                     val n = rec.read(buf, 0, buf.size)
                     if (n > 0) {
-                        emitPcm(if (n == buf.size) buf.copyOf() else buf.copyOf(n))
+                        if (!capturePaused.get()) {
+                            emitPcm(if (n == buf.size) buf.copyOf() else buf.copyOf(n))
+                        }
                     } else if (n < 0) {
                         // 负数可能是「发射暂停时 stop() 的副作用」：此时不是故障
-                        if (capturePaused.get() || !running.get()) {
+                        if (capturePaused.get() || !running.get() || gen != captureGen) {
                             Thread.sleep(20)
                             continue
                         }
                         emitError("AudioRecord.read 返回 $n")
                         break
+                    } else {
+                        // 0 不是「已断开」，但也不能空转：停一下，否则吃满一个核
+                        Thread.sleep(5)
                     }
                 }
             } catch (e: Exception) {
                 // 同上：暂停/停止期间的异常属预期，不要上报成链路中断
-                if (running.get() && !capturePaused.get()) {
+                if (running.get() && !capturePaused.get() && gen == captureGen) {
                     emitError("采集异常：${e.message}")
                 }
             } finally {
-                running.set(false)
-                emitState("captureClosed")
+                try { rec.release() } catch (_: Exception) {}
+                if (lastCaptureThread === Thread.currentThread()) lastCaptureThread = null
+                // 只有「当前会话」的结束才通知上层；重启时 stopCapture 已经
+                // 把代数加一，旧线程收尾不会让新链路被误判为断开。
+                if (gen == captureGen) {
+                    running.set(false)
+                    capturePaused.set(false)
+                    if (record === rec) record = null
+                    if (recordThread === Thread.currentThread()) recordThread = null
+                    emitState("captureClosed")
+                }
             }
         }.also { it.name = "afsk-audio-rx"; it.start() }
         return true
     }
 
     fun stopCapture() {
+        captureGen++
         running.set(false)
         capturePaused.set(false)
-        try {
-            record?.stop()
-        } catch (_: Exception) {
-        }
-        try {
-            record?.release()
-        } catch (_: Exception) {
-        }
+        val rec = record
+        val t = recordThread
         record = null
         recordThread = null
+        try { rec?.stop() } catch (_: Exception) {}
+        if (t != null && t !== Thread.currentThread()) {
+            try { t.join(700) } catch (_: InterruptedException) {}
+        }
+        if (t == null) {
+            try { rec?.release() } catch (_: Exception) {}
+        } else if (t.isAlive) {
+            // 线程还没退出：由它 finally 里释放 rec，避免主线程和 read()
+            // 并发 release() 造成原生崩溃；下一次 startCapture 前会先等它。
+            lastCaptureThread = t
+        } else if (lastCaptureThread === t) {
+            lastCaptureThread = null
+        }
     }
 
     // ─── 发射期间的系统准备（音量 / 焦点 / 半双工） ───
@@ -347,7 +394,8 @@ class AudioManager(private val activity: Activity) {
             Log.e(TAG, "发射后恢复采集失败：${e.message}")
             emitError("发射后恢复采集失败：${e.message}")
             running.set(false)
-            emitState("captureClosed")
+            val t = recordThread
+            if (t == null || !t.isAlive) emitState("captureClosed")
         }
     }
 
@@ -383,6 +431,7 @@ class AudioManager(private val activity: Activity) {
     fun play(data: ByteArray, sampleRate: Int): Boolean {
         if (data.isEmpty()) return true
         stopPlayback()
+        val gen = ++playGen
         try {
             // 先做系统侧准备（音量/焦点/半双工），任何一步失败都不拦播放
             raiseOutput()
@@ -392,6 +441,8 @@ class AudioManager(private val activity: Activity) {
             )
             if (minBuf <= 0) {
                 emitError("播放采样率 $sampleRate Hz 不受支持")
+                resumeCapture()
+                restoreOutput()
                 return false
             }
             val size = maxOf(minBuf, data.size)
@@ -418,6 +469,8 @@ class AudioManager(private val activity: Activity) {
             if (t.state != AudioTrack.STATE_INITIALIZED) {
                 try { t.release() } catch (_: Exception) {}
                 emitError("AudioTrack 初始化失败")
+                resumeCapture()
+                restoreOutput()
                 return false
             }
             // 显式绑到当前已连接的外接输出（有线 / Type-C / 蓝牙）。
@@ -439,7 +492,7 @@ class AudioManager(private val activity: Activity) {
                 try {
                     t.play()
                     var off = 0
-                    while (off < data.size) {
+                    while (off < data.size && gen == playGen) {
                         val n = t.write(data, off, data.size - off)
                         if (n <= 0) break
                         off += n
@@ -447,7 +500,7 @@ class AudioManager(private val activity: Activity) {
                     // 等播放头走完（写完成 ≠ 播完），再释放
                     val frames = data.size / 2
                     var guard = 0
-                    while (t.playbackHeadPosition < frames && guard < 2000) {
+                    while (gen == playGen && t.playbackHeadPosition < frames && guard < 2000) {
                         Thread.sleep(10)
                         guard++
                     }
@@ -455,34 +508,45 @@ class AudioManager(private val activity: Activity) {
                 } finally {
                     try { t.stop() } catch (_: Exception) {}
                     try { t.release() } catch (_: Exception) {}
-                    if (track === t) track = null
-                    // 半双工收尾：恢复采集与音量后再告诉上层「播完了」
-                    resumeCapture()
-                    restoreOutput()
-                    emitState("playDone")
+                    // 旧会话（被 stopPlayback 或新一次 play 顶掉）不再动
+                    // 新会话的采集/音量，也不补发 playDone 以免提前结束新发射。
+                    if (gen == playGen) {
+                        if (track === t) track = null
+                        if (playThread === Thread.currentThread()) playThread = null
+                        // 半双工收尾：恢复采集与音量后再告诉上层「播完了」
+                        resumeCapture()
+                        restoreOutput()
+                        emitState("playDone")
+                    }
                 }
             }.also { it.name = "afsk-audio-tx"; it.start() }
             return true
         } catch (e: Exception) {
             emitError("播放失败：${e.message}")
-            resumeCapture()
-            restoreOutput()
+            if (gen == playGen) {
+                resumeCapture()
+                restoreOutput()
+            }
             return false
         }
     }
 
     fun stopPlayback() {
-        try {
-            track?.pause()
-            track?.flush()
-        } catch (_: Exception) {
-        }
-        try {
-            track?.release()
-        } catch (_: Exception) {
-        }
-        track = null
+        playGen++
+        val t = playThread
+        val tr = track
         playThread = null
+        track = null
+        try { tr?.pause() } catch (_: Exception) {}
+        try { tr?.flush() } catch (_: Exception) {}
+        if (t != null && t !== Thread.currentThread()) {
+            try { t.join(700) } catch (_: InterruptedException) {}
+        }
+        if (t == null) {
+            // 没有播放线程（创建后没来得及启动）：由这里释放
+            try { tr?.stop() } catch (_: Exception) {}
+            try { tr?.release() } catch (_: Exception) {}
+        }
         // 用户中途停止发射 / 断开链路：同样要把采集与音量还给系统
         resumeCapture()
         restoreOutput()

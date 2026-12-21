@@ -7,6 +7,9 @@ import 'package:aprslocus/data/devices/audio_link.dart';
 import 'package:aprslocus/model/device/audio_config.dart';
 
 import 'package:aprslocus/data/radio/audio/audio_link.dart';
+import 'package:aprslocus/data/platform/link_diag.dart';
+import 'package:aprslocus/l10n/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/domain/radio/afsk_codec.dart';
 import 'package:aprslocus/domain/radio/kiss_codec.dart';
@@ -170,5 +173,39 @@ void main() {
     final (bytes, err) = await link.encodeWavBytes('缺尖括号和冒号');
     expect(bytes, isNull);
     expect(err, 'bad-format');
+  });
+
+  test('诊断音频采集测试结束会恢复原连接状态', () async {
+    final t = _FakeTransport();
+    final link = AudioLink(transport: t);
+    final l = lookupAppLocalizations(const Locale('en'));
+    Future<void>.delayed(const Duration(milliseconds: 20), () {
+      t.onPcm?.call(Uint8List.fromList([1, 2, 3, 4]));
+    });
+    final res = await LinkDiag.audioCapture(
+      l,
+      link,
+      window: const Duration(milliseconds: 80),
+    );
+    expect(res.ok, isTrue);
+    expect(link.connected, isFalse);
+  });
+
+  test('诊断音频采集测试不会断开原本已连接的链路', () async {
+    final t = _FakeTransport();
+    final link = AudioLink(transport: t);
+    final l = lookupAppLocalizations(const Locale('en'));
+    expect(await link.connect(), isTrue);
+    Future<void>.delayed(const Duration(milliseconds: 20), () {
+      t.onPcm?.call(Uint8List.fromList([1, 2, 3, 4]));
+    });
+    final res = await LinkDiag.audioCapture(
+      l,
+      link,
+      window: const Duration(milliseconds: 80),
+    );
+    expect(res.ok, isTrue);
+    expect(link.connected, isTrue);
+    await link.disconnect();
   });
 }

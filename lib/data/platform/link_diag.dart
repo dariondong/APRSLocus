@@ -124,6 +124,7 @@ class LinkDiag {
       prev?.call(d);
     };
     final wasConnected = audio.connected;
+    var connectedForTest = false;
     try {
       if (!wasConnected) {
         final ok = await audio.connect();
@@ -131,10 +132,14 @@ class LinkDiag {
           return DiagItem(
               l.diagCapture, l.diagCaptureFailed(audio.lastError), ok: false);
         }
+        connectedForTest = true;
       }
       await Future.delayed(window);
     } finally {
       audio.transport.onPcm = prev;
+      if (connectedForTest) {
+        await audio.disconnect(manual: false);
+      }
     }
     if (bytes <= 0) {
       return DiagItem(l.diagCapture, l.diagCaptureNoData, ok: false);
