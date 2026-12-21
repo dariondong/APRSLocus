@@ -627,7 +627,7 @@ jobs:
       - name: Test map toolbar layout
         run: flutter test test/map_toolbar_test.dart
 
-      # 地图手势与世界副本：pan 取模归一、跨日期变更线经度区间、热力图包装 splat。
+      # 地图世界副本：副本区间、跨日期变更线经度区间、热力图包装 splat。
       - name: Test map world wrap
         run: flutter test test/map_world_wrap_test.dart
 

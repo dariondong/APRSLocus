@@ -580,15 +580,30 @@ class _VectorMapViewState extends State<VectorMapView>
     _lastMarkerZoom = zoom;
     _lastSelectedCall = widget.selectedCall;
     _lastShowStationLabels = widget.showStationLabels;
+    final bounds = _mapReady ? _map.camera.visibleBounds : null;
     final vis = widget.stations
         .where((s) =>
             s.call != widget.myCall && s.lat != 0 && s.lng != 0)
+        .where((s) => _inViewport(s, bounds))
         .toList();
     final labels =
         widget.showStationLabels || vis.length <= 60 || zoom >= 13;
     final result = vis.map((s) => _stationMarker(s, labels: labels)).toList();
     _markersCache = result;
     return result;
+  }
+
+  /// World-safe visibility check: compares longitude distance to the camera
+  /// center instead of raw `s.lng` against wrapped bounds, so stations near
+  /// the antimeridian keep their visible copies.
+  bool _inViewport(Station s, LatLngBounds? b) {
+    if (b == null) return true;
+    final padLat = (b.north - b.south) * 0.2 + 0.002;
+    final padLng = b.longitudeWidth * 0.2 + 0.002;
+    if (s.lat < b.south - padLat || s.lat > b.north + padLat) return false;
+    final raw = (s.lng - b.longitudeCenter) % 360;
+    final dist = raw > 180 ? 360 - raw : raw;
+    return dist <= b.longitudeWidth / 2 + padLng;
   }
 }
 

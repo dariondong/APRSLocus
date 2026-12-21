@@ -81,6 +81,7 @@ class StationHeatController extends ChangeNotifier {
   Object? _builtPtsTag;
   int? _builtZoomBucket;
   double _builtZoom = 0;
+  double _builtWorldWidth = 0;
 
   HeatFrameRequest? _lastReq;
   StationHeatQuery? _lastQuery;
@@ -90,6 +91,7 @@ class StationHeatController extends ChangeNotifier {
   HeatFrameRequest? _buildReq;
   Object? _buildTag;
   DensityGridSpec? _buildGrid;
+  double _buildWorldWidth = 0;
 
   bool _building = false;
   bool _pending = false;
@@ -124,6 +126,7 @@ class StationHeatController extends ChangeNotifier {
     if (_builtDataKey != req.dataKey) return false;
     if (_builtLevel != req.level) return false;
     if (_builtPtsTag != ptsTag) return false;
+    if (_builtWorldWidth != req.worldWidth) return false;
     if (_builtZoomBucket != (req.zoom * 2).round()) return false;
     if ((_builtZoom - req.zoom).abs() > 0.25) return false;
     return _grid!.covers(req.left, req.top, req.right, req.bottom);
@@ -135,6 +138,7 @@ class StationHeatController extends ChangeNotifier {
     if (b.dataKey != req.dataKey) return false;
     if (b.level != req.level) return false;
     if (_buildTag != ptsTag) return false;
+    if (_buildWorldWidth != req.worldWidth) return false;
     if ((b.zoom * 2).round() != (req.zoom * 2).round()) return false;
     if ((b.zoom - req.zoom).abs() > 0.25) return false;
     final g = _buildGrid;
@@ -247,6 +251,7 @@ class StationHeatController extends ChangeNotifier {
     _buildReq = req;
     _buildTag = ptsTag;
     _buildGrid = grid;
+    _buildWorldWidth = req.worldWidth;
     final gen = ++_generation;
     final points = query(req.queryBounds);
     if (_projDataKey != req.dataKey || _projTag != ptsTag) {
@@ -300,6 +305,7 @@ class StationHeatController extends ChangeNotifier {
         _buildReq = null;
         _buildTag = null;
         _buildGrid = null;
+        _buildWorldWidth = 0;
         final lastReq = _lastReq;
         final lastTag = _lastTag;
         if (lastReq != null &&
@@ -329,11 +335,13 @@ class StationHeatController extends ChangeNotifier {
     _buildReq = null;
     _buildTag = null;
     _buildGrid = null;
+    _buildWorldWidth = 0;
     final oldImg = _image;
     final oldGrid = _grid;
     final sameKind = _builtDataKey == req.dataKey &&
         _builtLevel == req.level &&
         _builtPtsTag == ptsTag &&
+        _builtWorldWidth == req.worldWidth &&
         _builtZoomBucket == (req.zoom * 2).round();
     final hadImage = oldImg != null;
     if (_previousImage != null) {
@@ -348,6 +356,7 @@ class StationHeatController extends ChangeNotifier {
     _builtPtsTag = ptsTag;
     _builtZoomBucket = (req.zoom * 2).round();
     _builtZoom = req.zoom;
+    _builtWorldWidth = req.worldWidth;
     if (_powerSave()) {
       if (oldImg != null) oldImg.dispose();
       if (_anim.isAnimating) _anim.stop();

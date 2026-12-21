@@ -133,23 +133,23 @@ class StationDensity {
     final cell = grid.cell;
     final ox = grid.originX;
     final oy = grid.originY;
-    final worldW = grid.worldWidth;
-    final worldH = grid.worldHeight;
+    final gridW = grid.worldWidth;
+    final gridH = grid.worldHeight;
     final copies = worldWidth > 0;
     final n = pts.length ~/ 2;
     for (var p = 0; p < n; p++) {
       final x = pts[p * 2];
       final y = pts[p * 2 + 1];
       if (!x.isFinite || !y.isFinite) continue;
-      if (y < oy || y >= oy + worldH) continue;
+      if (y < oy || y >= oy + gridH) continue;
       int k0;
       int k1;
       if (copies) {
         k0 = ((ox - x) / worldWidth).ceil();
-        k1 = ((ox + worldW - x) / worldWidth).floor();
+        k1 = ((ox + gridW - x) / worldWidth).floor();
         if (k0 > k1) continue;
       } else {
-        if (x < ox || x >= ox + worldW) continue;
+        if (x < ox || x >= ox + gridW) continue;
         k0 = 0;
         k1 = 0;
       }

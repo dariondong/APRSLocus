@@ -342,8 +342,7 @@ class _MapPageViewState extends State<_MapPageView>
   }
 
   Offset _toScreen(double lat, double lng, Size size) {
-    final w = _worldOffset(lat, lng);
-    final raw = Offset(w.dx + size.width / 2, w.dy + size.height / 2);
+    final raw = _toCanvas(lat, lng, size);
     return _rot == 0 ? raw : _spin(raw, size.center(Offset.zero));
   }
 
@@ -1051,7 +1050,8 @@ class _MapPageViewState extends State<_MapPageView>
         _pan.dx.round() * 1009 +
         _pan.dy.round() +
         (_rot * 1000).round() * 4000037 +
-        (_isSat ? 1 : 0) * 2000003;
+        (_isSat ? 1 : 0) * 2000003 +
+        _currentMapType.index * 7919;
     final selHash = _selected?.call ?? '';
     if (widget.frozen &&
         _markerCache != null &&
@@ -1334,21 +1334,26 @@ class _MapPageViewState extends State<_MapPageView>
     final p = _toCanvas(_st.myLat!, _st.myLng!, canvas);
     final x0 = p.dx;
     final y = p.dy;
+    if (y < -80 || y > canvas.height + 80) return const SizedBox.shrink();
     final worldW = _wrapWorld ? _worldWidthPx : 0.0;
     final (k0, k1) = worldW > 0
         ? worldCopyRange(x0, -80, canvas.width + 80, worldW)
         : (0, 0);
+    if (worldW <= 0 && (x0 < -80 || x0 > canvas.width + 80)) {
+      return const SizedBox.shrink();
+    }
     return Stack(
       clipBehavior: Clip.none,
       children: [
         for (var k = k0; k <= k1; k++)
-          _myMarkerAt(Offset(x0 + k * worldW, y)),
+          _myMarkerAt(Offset(x0 + k * worldW, y), k),
       ],
     );
   }
 
-  Widget _myMarkerAt(Offset pos) {
+  Widget _myMarkerAt(Offset pos, int copy) {
     return Positioned(
+      key: ValueKey('me@$copy'),
       left: pos.dx - 40,
       top: pos.dy - 40,
       child: GestureDetector(
