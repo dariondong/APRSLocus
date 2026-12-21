@@ -76,6 +76,22 @@ void main() {
   });
 
   group('手动连接设备链路', () {
+    test('音频链路通过协调器连接时走真实 AudioLink（错误信息不丢）', () async {
+      final st = await fresh();
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAudio, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
+      await st.linkOrchestrator.connectAll();
+      expect(st.linkOrchestrator.audio.lastError, isNotEmpty);
+    });
+
+    test('TNC 链路通过协调器连接时走真实 TncLink（错误信息不丢）', () async {
+      final st = await fresh();
+      await st.linkOrchestrator.toggleSource(AppContainer.srcTnc, true);
+      await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
+      await st.linkOrchestrator.connectAll();
+      expect(st.linkOrchestrator.tnc.lastError, isNotEmpty);
+    });
+
     test('当前发射来源不在线时，手动连 TNC 自动接管发射', () async {
       final st = await fresh();
       st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);

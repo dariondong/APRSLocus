@@ -112,6 +112,8 @@ class AudioNative implements AudioTransport {
             onClosed?.call();
           } else if (st == 'playing') {
             _playing = true;
+          } else if (st == 'error') {
+            onStatus?.call(event['message']?.toString() ?? 'error');
           } else if (st.isNotEmpty) {
             onStatus?.call(st);
           } else if (event['message'] != null) {

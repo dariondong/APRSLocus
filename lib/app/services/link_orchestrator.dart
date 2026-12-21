@@ -344,7 +344,7 @@ class LinkOrchestrator
     _nmeaGpsService =
         nmeaGpsService ??
         NmeaGpsLinkService(
-          device: _NmeaGpsDeviceAdapter(nmeaGps),
+          device: _NmeaGpsDeviceAdapter(this.nmeaGps),
           controller: _NmeaGpsControllerPort(this),
           env: LinkEnvironment(
             l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
@@ -357,7 +357,7 @@ class LinkOrchestrator
           fixes: _ExternalFixPortAdapter(this),
         );
     _boxService = BoxLinkService(
-      device: _BoxDeviceAdapter(box),
+      device: _BoxDeviceAdapter(this.box),
       control: _BoxLinkControlAdapter(this),
       controller: _NmeaGpsControllerPort(this),
       env: LinkEnvironment(
@@ -370,7 +370,7 @@ class LinkOrchestrator
       ),
     );
     _pkwdwplService = PkwdwplLinkService(
-      device: _PkwdwplDeviceAdapter(pkwdwpl),
+      device: _PkwdwplDeviceAdapter(this.pkwdwpl),
       controller: _PkwdwplControllerAdapter(this),
       env: LinkEnvironment(
         l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
@@ -383,7 +383,7 @@ class LinkOrchestrator
       waypoints: _WaypointSinkAdapter(this),
     );
     _tncService = TncLinkService(
-      device: _TncDeviceAdapter(tnc),
+      device: _TncDeviceAdapter(this.tnc),
       controller: _TncControllerAdapter(this),
       clock: _clock,
       env: LinkEnvironment(
@@ -396,7 +396,7 @@ class LinkOrchestrator
       ),
     );
     _audioService = AudioLinkService(
-      device: _AudioDeviceAdapter(audio),
+      device: _AudioDeviceAdapter(this.audio),
       controller: _AudioControllerAdapter(this),
       env: LinkEnvironment(
         l10n: () => _getL10n?.call() ?? L10nService.resolve(''),
