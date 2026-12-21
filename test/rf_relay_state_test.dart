@@ -9,7 +9,6 @@ import 'package:aprslocus/ui/scenes/devices/device_page.dart';
 import 'package:aprslocus/data/devices/k10/k10_link.dart';
 import 'package:aprslocus/model/device/k10_config.dart';
 import 'package:aprslocus/model/device/k10_aprs_config.dart';
-import 'package:aprslocus/ui/scenes/devices/k10_history_page.dart';
 import 'package:aprslocus/ui/scenes/devices/k10_usage_page.dart';
 
 import 'package:aprslocus/ui/scenes/messages/messages_page.dart';
@@ -17,9 +16,15 @@ import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/data/radio/tnc/tnc_link.dart' show TncDevice;
 
 import 'package:aprslocus/domain/repositories/guide_repository.dart';
+import 'package:aprslocus/domain/repositories/gate_repository.dart';
+import 'package:aprslocus/ui/scenes/system/consent_page.dart';
 import 'package:aprslocus/domain/repositories/link_test_repository.dart';
 import 'package:aprslocus/domain/repositories/k10_repository.dart';
 import 'package:aprslocus/domain/repositories/k10_usage_repository.dart';
+import 'package:aprslocus/domain/repositories/k10_setup_repository.dart';
+import 'package:aprslocus/domain/device/k10_setup.dart';
+import 'package:aprslocus/domain/device/k10_work_mode.dart';
+import 'package:aprslocus/domain/radio/k10/k10_aprs_types.dart';
 import 'package:aprslocus/domain/repositories/acn_repository.dart';
 import 'package:aprslocus/domain/repositories/audio_device_repository.dart';
 import 'package:aprslocus/domain/repositories/beacon_repository.dart';
@@ -47,7 +52,6 @@ import 'package:aprslocus/data/devices/tnc_link.dart';
 import 'package:aprslocus/model/device/tnc_config.dart';
 import 'package:aprslocus/ui/widgets/common_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -61,7 +65,7 @@ import 'package:aprslocus/domain/radio/kiss_codec.dart';
 import 'package:aprslocus/domain/radio/rf_relay_controller.dart';
 
 class _Radio extends K10TestTransport {
-  _Radio() {
+  _Radio({this.version = '8.01.49'}) {
     data = K10AprsConfig(Uint8List(256)).edit({
       K10AprsField.localCall: 'N0CALL',
       K10AprsField.localSsid: '7',
@@ -73,7 +77,7 @@ class _Radio extends K10TestTransport {
       final command = request.getUint16(0, Endian.little);
       late Uint8List response;
       if (command == 0x02BC) {
-        response = Uint8List(56)..setAll(4, '8.01.49'.codeUnits);
+        response = Uint8List(56)..setAll(4, version.codeUnits);
       } else if (command == 0x02C3) {
         final address = request.getUint32(4, Endian.little);
         final offset = address - K10AprsConfig.address;
@@ -85,13 +89,14 @@ class _Radio extends K10TestTransport {
       } else if (command == 0x02C5) {
         final address = request.getUint32(4, Endian.little);
         final offset = address - K10AprsConfig.address;
-        data.setRange(offset, offset + 128, wire, 20);
+        writes++;
+        if (acceptWrites) data.setRange(offset, offset + 128, wire, 20);
         response = Uint8List(8);
         ByteData.sublistView(response).setUint32(4, address, Endian.little);
       } else if (command == 0x05DD) {
         rebootRequests++;
         available = false;
-        onTxAck!(wire.length);
+        if (echoRestartAck) onTxAck!(wire.length);
         return;
       } else {
         response = Uint8List(8);
@@ -114,6 +119,10 @@ class _Radio extends K10TestTransport {
     };
   }
 
+  final String version;
+  int writes = 0;
+  bool acceptWrites = true;
+  bool echoRestartAck = true;
   late final Uint8List data;
   final transmitted = <List<int>>[];
   final _firstTransmission = Completer<void>();
@@ -121,6 +130,10 @@ class _Radio extends K10TestTransport {
   int connectionAttempts = 0;
   int rebootRequests = 0;
   bool available = true;
+  List<TncDevice> scanResults = const [k10TestRadio];
+
+  @override
+  Future<List<TncDevice>> listDevices() async => scanResults;
 
   @override
   Future<String?> connect(TncDevice device) async {
@@ -206,8 +219,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<(_State, _Radio)> fresh({bool consent = true}) async {
-    final radio = _Radio();
+  Future<(_State, _Radio)> fresh({bool consent = true, String version = '8.01.49'}) async {
+    final radio = _Radio(version: version);
     final state = _State(K10Link(transport: radio), _Tnc(), _Audio());
     await Future<void>.delayed(const Duration(milliseconds: 30));
     state.identityRepository.myCall = 'N0CALL';
@@ -668,28 +681,331 @@ void main() {
     });
   }
 
-  testWidgets('K10 向导展示分开的身份并按用途导航', (tester) async {
-    const shareEvents = MethodChannel('com.aprslocus/share_in_events');
-    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(shareEvents, (_) async => null);
-    addTearDown(() => messenger.setMockMethodCallHandler(shareEvents, null));
-    final (state, _) = (await tester.runAsync(() async {
-      final (state, radio) = await fresh();
-      state.identityRepository.mySsid = '5';
+  for (final version in ['8.01.49', '8.01.53', '8.02.49']) {
+    test('向导 $version 预检八种模式，不发送射频或写入', () async {
+      final (state, radio) = await fresh(version: version);
+      state.locationRepository.setMyPosition(1.25, -2.5, alt: 64);
+      state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
       state.k10.config.enabled = true;
       await state.k10.connect(k10TestRadio);
-      await state.k10.aprsSettings.read();
-      return (state, radio);
-    }))!;
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        ListenableProvider<K10UsageRepository>.value(
-            value: state.rfRelayAndIgateCoordinator),
-        ListenableProvider<K10Repository>.value(
-            value: state.rfRelayAndIgateCoordinator),
-        ListenableProvider<K10TxRepository>.value(
-            value: state.rfRelayAndIgateCoordinator),
-      ],
+      final setup = state.rfRelayAndIgateCoordinator;
+      await setup.readK10SetupRadio();
+      for (final mode in K10WorkMode.guided) {
+        final plan = setup.planK10Setup(K10SetupRequest(
+          mode, source: K10BeaconSource.fixed,
+          latitude: '1.25', longitude: '-2.5', altitude: '64',
+        ));
+        expect(plan.request.mode, mode);
+        if (mode == K10WorkMode.radio) {
+          expect(plan.changes, containsPair(K10AprsField.source, '1'));
+          expect(plan.changes, containsPair(K10AprsField.altitude, '64'));
+          expect(plan.changes, containsPair(K10AprsField.interval, '300'));
+          expect(plan.requiresRestart, isTrue);
+        } else {
+          expect(plan.changes, isEmpty);
+        }
+      }
+      expect(radio.writes, 0);
+      expect(radio.transmitted, isEmpty);
+    });
+  }
+
+  test('只接收时无需读台，保留其他设备的中继和消息路由', () async {
+    final (state, radio) = await fresh();
+    final setup = state.rfRelayAndIgateCoordinator;
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    setup.setRfRelaySource(AppContainer.srcTnc);
+    setup.rfDigipeater = true;
+    state.linkOrchestrator.dataSourceMsg = AppContainer.srcTnc;
+    final plan = setup.planK10Setup(const K10SetupRequest(K10WorkMode.receive));
+    expect(plan.snapshot, isNull);
+    await setup.applyK10Setup(plan, active: () => true, progress: (_) {});
+    expect(setup.k10WorkMode, K10WorkMode.receive);
+    expect(setup.rfRelaySource, AppContainer.srcTnc);
+    expect(setup.rfDigipeater, isTrue);
+    expect(state.linkOrchestrator.dataSourceMsg, AppContainer.srcTnc);
+    expect(radio.writes, 0);
+  });
+
+  test('需授权时先阻止写入，快照或电台连接改变后须重新确认', () async {
+    final (state, radio) = await fresh(consent: false);
+    final setup = state.rfRelayAndIgateCoordinator;
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await setup.readK10SetupRadio();
+    final request = const K10SetupRequest(K10WorkMode.radio);
+    final plan = setup.planK10Setup(request);
+    expect(setup.approveK10Setup(plan, () {}), isFalse);
+    await expectLater(
+      setup.applyK10Setup(plan, active: () => true, progress: (_) {}),
+      throwsA(isA<K10SetupError>().having(
+        (error) => error.problem, 'problem', K10SetupProblem.consent,
+      )),
+    );
+    state.gateRepository.debugGrantConsent();
+    await state.k10.disconnect();
+    await state.k10.connect(k10TestRadio);
+    await expectLater(
+      setup.applyK10Setup(plan, active: () => true, progress: (_) {}),
+      throwsA(isA<K10SetupError>().having(
+        (error) => error.problem, 'problem', K10SetupProblem.stale,
+      )),
+    );
+    expect(radio.writes, 0);
+  });
+
+  test('未修改的电台读回保留短信路由，外部改动使旧确认失效', () async {
+    final (state, radio) = await fresh();
+    final setup = state.rfRelayAndIgateCoordinator;
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await setup.readK10SetupRadio();
+    const request = K10SetupRequest(K10WorkMode.messages);
+    final before = setup.planK10Setup(request);
+    await setup.applyK10Setup(before, active: () => true, progress: (_) {});
+    expect(setup.k10GlobalTxReady, isTrue);
+    await setup.readK10SetupRadio();
+    expect(state.k10.aprsSettings.lastSnapshot, same(before.snapshot));
+    expect(setup.k10GlobalTxReady, isTrue);
+
+    final confirmed = setup.planK10Setup(request);
+    radio.data[K10AprsField.interval.offset] = 90;
+    await expectLater(
+      setup.applyK10Setup(confirmed, active: () => true, progress: (_) {}),
+      throwsA(isA<K10SetupError>().having(
+        (error) => error.problem, 'problem', K10SetupProblem.stale,
+      )),
+    );
+    expect(setup.k10GlobalTxReady, isFalse);
+    expect(setup.planK10Setup(request).changes, {K10AprsField.interval: '0'});
+    expect(radio.writes, 0);
+  });
+
+  test('APRS-IS 回连后须重新验证，脱机网关不继承旧登录', () async {
+    final (state, _) = await fresh();
+    final setup = state.rfRelayAndIgateCoordinator;
+    state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+    expect(setup.k10SetupNetworkReady, isTrue);
+    state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, false);
+    state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+    expect(setup.k10SetupNetworkReady, isFalse);
+    state.wiring.debugFeedLine('# logresp ${state.identityRepository.myFullCall} verified');
+    expect(setup.k10SetupNetworkReady, isTrue);
+  });
+
+  test('网关向导先展示联网告知，暂不启用网络来源或断开电台', () async {
+    final (state, _) = await fresh();
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    state.linkOrchestrator.adoptK10Link(true);
+    state.linkOrchestrator.aprs.server = '127.0.0.1';
+    state.linkOrchestrator.enabledSources.remove(AppContainer.srcAprsIs);
+    state.gateRepository.dataNoticeAccepted = false;
+    await state.rfRelayAndIgateCoordinator.connectK10SetupNetwork();
+    expect(state.gateRepository.pendingDataNotice, isTrue);
+    expect(state.linkOrchestrator.aprsIsOn, isFalse);
+    expect(state.k10.connected, isTrue);
+    state.gateRepository.declineDataNotice();
+    expect(state.gateRepository.pendingDataNotice, isFalse);
+  });
+
+  test('未验证的网关、无有效定位和不合法的信标高度均在预检拦截', () async {
+    final (state, radio) = await fresh();
+    final setup = state.rfRelayAndIgateCoordinator;
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await setup.readK10SetupRadio();
+    expect(
+      () => setup.planK10Setup(const K10SetupRequest(K10WorkMode.twoWayGate)),
+      throwsA(isA<K10SetupError>().having(
+        (error) => error.problem, 'problem', K10SetupProblem.network,
+      )),
+    );
+    expect(
+      () => setup.planK10Setup(const K10SetupRequest(K10WorkMode.appBeacon)),
+      throwsA(isA<K10SetupError>().having(
+        (error) => error.problem, 'problem', K10SetupProblem.position,
+      )),
+    );
+    expect(
+      () => setup.planK10Setup(const K10SetupRequest(
+        K10WorkMode.radio,
+        source: K10BeaconSource.fixed,
+        latitude: '1.25',
+        longitude: '-2.50',
+        altitude: 'invalid',
+      )),
+      throwsA(isA<K10AprsInputError>().having(
+        (error) => error.field, 'field', K10AprsField.altitude,
+      )),
+    );
+    expect(radio.writes, 0);
+  });
+
+  test('按模式启用中继与网关，离开时取消相应的 K10 App 角色', () async {
+    final (state, radio) = await fresh();
+    final setup = state.rfRelayAndIgateCoordinator;
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await setup.readK10SetupRadio();
+    state.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+    setup.setRfRelaySource(AppContainer.srcTnc);
+    setup.setRfOptions(calls: {'N1ABC'}, wideLimit: 2);
+    for (final mode in [
+      K10WorkMode.offlineDigi, K10WorkMode.offlineAck,
+      K10WorkMode.receiveGate, K10WorkMode.twoWayGate, K10WorkMode.receive,
+    ]) {
+      final plan = setup.planK10Setup(K10SetupRequest(mode));
+      await setup.applyK10Setup(plan, active: () => true, progress: (_) {});
+      expect(setup.k10WorkMode, mode);
+      expect(setup.k10ForwardArmed, mode.forwardsRf);
+      expect(setup.rfDigipeater, mode == K10WorkMode.offlineDigi);
+      expect(setup.igateEnabled, mode.isGate);
+      expect(setup.igateTwoWay, mode == K10WorkMode.twoWayGate);
+      expect(setup.rfForwardCalls, {'N1ABC'});
+      expect(setup.rfWideLimit, 2);
+    }
+    expect(radio.transmitted, isEmpty);
+    expect(radio.rebootRequests, 0);
+  });
+
+  for (final outcome in [
+    'ok', 'ok-auto', 'ok-explicit', 'reject-write', 'verify', 'timeout', 'cancel', 'restart',
+  ]) {
+    testWidgets('固定信标保存和回连：$outcome', (tester) async {
+      final autoReconnect = outcome == 'ok-auto' || outcome == 'ok-explicit';
+      final radio = _Radio(version: '8.01.53');
+      final state = _State(K10Link(transport: radio), _Tnc(), _Audio());
+      try {
+        await tester.pump();
+        state.gateRepository.debugGrantConsent();
+        state.k10.config
+          ..enabled = true
+          ..autoReconnect = autoReconnect;
+        await state.k10.connect(k10TestRadio);
+        state.linkOrchestrator.adoptK10Link(true);
+        final reading = state.k10.aprsSettings.read();
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        await reading;
+        if (outcome == 'ok-explicit') state.linkOrchestrator.userDisconnected = true;
+        final setup = state.rfRelayAndIgateCoordinator;
+        setup.setRfRelaySource(AppContainer.srcK10);
+        setup.setRfOptions(calls: {'N1ABC'}, wideLimit: 2);
+        radio.acceptWrites = outcome != 'reject-write';
+        radio.echoRestartAck = outcome != 'restart';
+        final plan = setup.planK10Setup(const K10SetupRequest(
+          K10WorkMode.radio, source: K10BeaconSource.fixed,
+          latitude: '1.25', longitude: '-2.5', altitude: '64',
+        ));
+        final steps = <K10SetupStep>[];
+        Object? failed;
+        var active = true;
+        final applying = setup.applyK10Setup(
+          plan, active: () => active, progress: steps.add,
+        ).catchError((Object error) {
+          failed = error;
+        });
+        for (var i = 0; i < 16; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        if (outcome == 'reject-write') {
+          expect(radio.rebootRequests, 0);
+        } else {
+          expect(radio.rebootRequests, 1);
+          expect(setup.k10WorkMode, isNot(K10WorkMode.radio));
+        }
+        if (outcome == 'verify') {
+          radio.data[K10AprsField.altitude.offset] = 32;
+        }
+        if (outcome == 'cancel') active = false;
+        if (outcome == 'verify' || outcome.startsWith('ok')) radio.available = true;
+        for (var i = 0; i < (outcome == 'timeout' ? 126 : 15); i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+        expect(setup.k10SetupBusy, isFalse);
+        await applying;
+        expect(radio.transmitted, isEmpty);
+        expect(state.k10.config.autoReconnect, autoReconnect);
+        if (outcome.startsWith('ok')) {
+          expect(failed, isNull);
+          expect(steps, [
+          K10SetupStep.verifying,
+            K10SetupStep.saving, K10SetupStep.restarting,
+            K10SetupStep.reconnecting, K10SetupStep.verifying,
+            K10SetupStep.applying,
+          ]);
+          expect(radio.connectionAttempts, 2);
+          expect(state.k10.aprsSettings.lastSnapshot?.config.value(K10AprsField.altitude), '64');
+          expect(setup.k10WorkMode, K10WorkMode.radio);
+          expect(setup.rfForwardCalls, {'N1ABC'});
+          expect(setup.rfWideLimit, 2);
+          expect(setup.planK10Setup(plan.request).requiresRestart, isFalse);
+        } else {
+          expect(setup.k10WorkMode, isNot(K10WorkMode.radio));
+          if (outcome == 'reject-write') {
+            expect(failed, K10AprsFailure.uncertain);
+          } else {
+            final expected = switch (outcome) {
+              'verify' => K10SetupProblem.verify,
+              'timeout' => K10SetupProblem.reconnect,
+              'cancel' => K10SetupProblem.cancelled,
+              _ => K10SetupProblem.restart,
+            };
+            expect(failed, isA<K10SetupError>().having(
+              (error) => error.problem, 'problem', expected,
+            ));
+          }
+        }
+      } finally {
+        state.dispose();
+      }
+    });
+  }
+
+  test('App 位置模式默认手动，启用定时后也不会立刻发射', () async {
+    final (state, radio) = await fresh();
+    final setup = state.rfRelayAndIgateCoordinator;
+    state.locationRepository.setMyPosition(1.25, -2.5, alt: 64);
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await setup.readK10SetupRadio();
+    for (final automatic in [false, true]) {
+      final plan = setup.planK10Setup(K10SetupRequest(
+        K10WorkMode.appBeacon, automatic: automatic, interval: '60',
+      ));
+      await setup.applyK10Setup(plan, active: () => true, progress: (_) {});
+      expect(state.k10.autoBeaconEnabled, automatic);
+      expect(radio.transmitted, isEmpty);
+    }
+    await setup.sendK10SetupBeacon();
+    expect(radio.transmitted, hasLength(1));
+  });
+
+  test('App 发射模式关闭原生定时器，只有 ACK 模式改原生自动回复', () {
+    final config = K10AprsConfig(Uint8List(256)).edit({
+      K10AprsField.interval: '300',
+      K10AprsField.preamble: '300',
+      K10AprsField.autoReply: '1',
+    });
+    for (final mode in K10WorkMode.guided.where((mode) => mode.appTransmits)) {
+      final edits = K10SetupRequest(mode).radioChanges(config).values;
+      expect(edits[K10AprsField.interval], '0');
+      expect(edits[K10AprsField.autoReply],
+          mode == K10WorkMode.offlineAck ? '0' : null);
+    }
+  });
+
+  testWidgets('向导搜索任意蓝牙名称，连接后隐藏其他设备', (tester) async {
+    final (state, radio) = (await tester.runAsync(() => fresh()))!;
+    radio.scanResults = const [
+      TncDevice(id: '02:00:00:00:00:01', name: 'K8 test radio', kind: 'ble'),
+      TncDevice(id: '02:00:00:00:00:02', name: 'Fixture peripheral', kind: 'ble'),
+    ];
+    await tester.pumpWidget(ListenableProvider<K10SetupRepository>.value(
+      value: state.rfRelayAndIgateCoordinator,
       child: MaterialApp(
         localizationsDelegates: S.localizationsDelegates,
         supportedLocales: S.supportedLocales,
@@ -699,31 +1015,102 @@ void main() {
     ));
     await tester.pumpAndSettle();
     final s = S.of(tester.element(find.byType(K10GuidePage)));
+    final search = find.widgetWithText(OutlinedButton, s.search);
+    await tester.ensureVisible(search);
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    final target = find.text('K8 test radio');
+    expect(find.text('Fixture peripheral'), findsOneWidget);
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    expect(state.k10.device?.name, 'K8 test radio');
+    expect(state.k10.connected, isTrue);
+    expect(find.text('Fixture peripheral'), findsNothing);
+    expect(search, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('K10 向导原地确认并启用短信，保留不同的 App 呼号', (tester) async {
+    final (state, radio) = (await tester.runAsync(() async {
+      final (state, radio) = await fresh(consent: false);
+      state.identityRepository.mySsid = '5';
+      state.k10.config.enabled = true;
+      await state.k10.connect(k10TestRadio);
+      await state.k10.aprsSettings.read();
+      return (state, radio);
+    }))!;
+    await tester.binding.setSurfaceSize(const Size(390, 850));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ListenableProvider<K10SetupRepository>.value(value: state.rfRelayAndIgateCoordinator),
+        ListenableProvider<GateRepository>.value(value: state.gateRepository),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: S.localizationsDelegates,
+        supportedLocales: S.supportedLocales,
+        locale: const Locale('en'),
+        home: const K10GuidePage(fromMessages: true),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final s = S.of(tester.element(find.byType(K10GuidePage)));
+    expect(find.text(s.k10SetupPreview), findsOneWidget);
     expect(find.text('N0CALL-5 / N0CALL-7'), findsOneWidget);
     expect(find.text(s.k10GuideSeparateCalls), findsOneWidget);
-    final enable = find.widgetWithText(FilledButton, s.k10SmsEnable);
-    expect(tester.widget<FilledButton>(enable).onPressed, isNotNull);
-    for (final (title, detail) in [
-      (s.k10GuideBeaconTitle, s.k10GuideBeaconApp),
-      (s.k10HistoryTitle, s.k10GuideHistoryHint),
-      (s.rfRelayTitle, s.k10GuideGateHint),
-    ]) {
-      final heading = find.text(title).first;
-      final instructions = find.text(detail);
-      expect(instructions.hitTestable(), findsNothing);
-      await tester.ensureVisible(heading);
-      await tester.tap(heading.hitTestable());
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(instructions);
-      expect(instructions.hitTestable(), findsOneWidget);
-    }
-    final history = find.widgetWithText(OutlinedButton, s.k10HistoryTitle);
-    await tester.ensureVisible(history);
-    await tester.tap(history.hitTestable());
+    final configure = find.widgetWithText(FilledButton, s.k10SetupConfigure);
+    await tester.ensureVisible(configure);
+    await tester.tap(configure);
     await tester.pumpAndSettle();
-    expect(find.byType(K10HistoryPage), findsOneWidget);
+    expect(find.text(s.k10SetupNoWrite), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, s.cancel));
+    await tester.pumpAndSettle();
+    expect(state.linkOrchestrator.dataSourceMsg, isNot(AppContainer.srcK10));
+
+    await tester.ensureVisible(configure);
+    await tester.tap(configure);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, s.confirm));
+    await tester.pumpAndSettle();
+    expect(find.byType(ConsentPage), findsOneWidget);
+    expect(state.gateRepository.pendingConsent, {ConsentScope.rf});
+    expect(state.linkOrchestrator.dataSourceMsg, isNot(AppContainer.srcK10));
+    expect(radio.writes, 0);
+    for (final label in [s.consentAgree, s.consentScopeRf]) {
+      final row = find.text(label);
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pump();
+    }
+    await tester.tap(find.widgetWithText(FilledButton, s.consentAccept));
+    await tester.pumpAndSettle();
+    expect(find.byType(ConsentPage), findsNothing);
+    expect(find.text(s.k10SetupApplied), findsOneWidget);
+    expect(find.text(s.k10SetupLive), findsOneWidget);
+    expect(state.linkOrchestrator.dataSourceMsg, AppContainer.srcK10);
+    expect(state.linkOrchestrator.dataSource, isNot(AppContainer.srcK10));
+    expect(radio.writes, 0);
+    expect(radio.rebootRequests, 0);
+    expect(radio.transmitted, isEmpty);
     expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
+
+    await tester.pumpWidget(ListenableProvider<K10UsageRepository>.value(
+      value: state.rfRelayAndIgateCoordinator,
+      child: MaterialApp(
+        localizationsDelegates: S.localizationsDelegates,
+        supportedLocales: S.supportedLocales,
+        locale: const Locale('en'),
+        home: const K10TopologyPage(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text(s.k10SetupMessages), findsOneWidget);
+    expect(find.text(s.k10SetupLive), findsOneWidget);
+    await state.k10.disconnect();
+    await tester.pumpAndSettle();
+    expect(find.text(s.k10SetupMessages), findsOneWidget);
+    expect(find.text(s.offlineStatusPaused), findsOneWidget);
   });
 
   testWidgets('K10 链路拓扑随连接和收包更新', (tester) async {

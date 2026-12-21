@@ -180,7 +180,7 @@ class LinkOrchestrator
     void Function(String v)? onSetAprsStatusText,
     String Function()? getFilterString,
     bool Function()? getDataNoticeAccepted,
-    VoidCallback? onRequestDataNotice,
+    void Function({VoidCallback? then})? onRequestDataNotice,
     bool Function()? getInstallMarkSent,
     VoidCallback? onMarkInstallSent,
     bool Function(Set<ConsentScope> want, {VoidCallback? then})?
@@ -549,7 +549,7 @@ class LinkOrchestrator
   final void Function(String v)? _onSetAprsStatusText;
   final String Function()? _getFilterString;
   final bool Function()? _getDataNoticeAccepted;
-  final VoidCallback? _onRequestDataNotice;
+  final void Function({VoidCallback? then})? _onRequestDataNotice;
   final bool Function()? _getInstallMarkSent;
   final VoidCallback? _onMarkInstallSent;
   final bool Function(Set<ConsentScope> want, {VoidCallback? then})?
@@ -1976,6 +1976,20 @@ class LinkOrchestrator
 
   Future<void> connectAprsIs() async {
     await _aprsIsService.connect();
+  }
+
+  Future<void> connectAprsIsFromGuide() async {
+    if (_disposed || _resetting || _blacklistHit != null || _versionBlocked) return;
+    if (aprs.server.trim().isEmpty && (aprs.wsUrl?.trim().isEmpty ?? true)) {
+      markConnectNoServer();
+      return;
+    }
+    if (!_dataNoticeAccepted) {
+      _onRequestDataNotice?.call(then: () => unawaited(connectAprsIsFromGuide()));
+      return;
+    }
+    ensureSourceEnabled(srcAprsIs);
+    await connectAprsIs();
   }
 
   Future<void> _connectAcn() => _acnService.connect();

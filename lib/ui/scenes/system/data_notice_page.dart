@@ -8,10 +8,12 @@ import 'data_notice_view_model.dart';
 
 class DataNoticePage extends StatelessWidget {
   final DataNoticeViewModel? viewModel;
+  final VoidCallback? onFinished;
 
   const DataNoticePage({
     super.key,
     this.viewModel,
+    this.onFinished,
   });
 
   @override
@@ -20,18 +22,20 @@ class DataNoticePage extends StatelessWidget {
     if (vm != null) {
       return ChangeNotifierProvider<DataNoticeViewModel>.value(
         value: vm,
-        child: const _DataNoticeView(),
+        child: _DataNoticeView(onFinished: onFinished),
       );
     }
     return ChangeNotifierProvider<DataNoticeViewModel>(
       create: (ctx) => DataNoticeViewModel(gate: ctx.read<GateRepository>()),
-      child: const _DataNoticeView(),
+      child: _DataNoticeView(onFinished: onFinished),
     );
   }
 }
 
 class _DataNoticeView extends StatelessWidget {
-  const _DataNoticeView();
+  const _DataNoticeView({this.onFinished});
+
+  final VoidCallback? onFinished;
 
   @override
   Widget build(BuildContext context) {
@@ -81,14 +85,20 @@ class _DataNoticeView extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: vm.decline,
+                      onPressed: () {
+                        vm.decline();
+                        onFinished?.call();
+                      },
                       child: Text(s.dataNoticeDecline),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
-                      onPressed: vm.accept,
+                      onPressed: () {
+                        vm.accept();
+                        onFinished?.call();
+                      },
                       style: FilledButton.styleFrom(backgroundColor: C.blue),
                       child: Text(s.dataNoticeAccept),
                     ),

@@ -456,6 +456,8 @@ class _K10InteropViewState extends State<_K10InteropView> {
         K10WorkMode.offlineAck => _zh ? '离线短信 ACK' : 'Offline message ACK',
         K10WorkMode.receiveGate => _zh ? '单向 iGate' : 'Receive-only iGate',
         K10WorkMode.twoWayGate => _zh ? '双向 iGate' : 'Two-way iGate',
+        K10WorkMode.receive || K10WorkMode.messages || K10WorkMode.appBeacon =>
+          k10SetupModeLabel(S.of(context), mode),
       };
 
   Future<void> _readForPreset() async {
@@ -519,7 +521,11 @@ class _K10InteropViewState extends State<_K10InteropView> {
         SettingsChoice<K10WorkMode>(
           _zh ? '工作模式预设' : 'Work mode preset',
           value: mode,
-          options: K10WorkMode.values,
+          options: [
+            for (final option in K10WorkMode.values)
+              if (option == mode || !option.requiresWizard)
+                option,
+          ],
           labelOf: _modeLabel,
           onChanged: _vm.selectMode,
         ),
@@ -551,7 +557,7 @@ class _K10InteropViewState extends State<_K10InteropView> {
         SettingsActionButton(
           label: _zh ? '应用工作模式' : 'Apply work mode',
           icon: Icons.check_circle_outline,
-          onPressed: blockers.isEmpty && !st.reading
+          onPressed: blockers.isEmpty && !st.reading && !mode.requiresWizard
               ? () => unawaited(_applyPreset(mode))
               : null,
         ),

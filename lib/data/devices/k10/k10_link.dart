@@ -81,6 +81,8 @@ class K10Link with ChangeNotifier implements K10LinkContract {
       _connectedId != null &&
       _connectedId == _pausedBleHistoryPeer;
 
+  int get connectionSession => _connectionSession;
+
   Future<void> loadHistory() => _historyLoad ??= _loadHistory();
 
   Future<void> resetHistory() async {

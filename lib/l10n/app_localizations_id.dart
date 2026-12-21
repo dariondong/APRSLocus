@@ -3198,33 +3198,81 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get boxNoEventYet => 'Belum ada peristiwa';
+
+  @override
   String get boxModeTitle => 'Mode halaman';
+
+  @override
   String get boxModeHint =>
       'Otomatis memilih mode dari konfigurasi kotak; mode kartu AI Passport menampilkan setelan kartu, sedangkan mode umum mempertahankan setelan APRS-IS / beacon / radio.';
+
+  @override
   String get boxModeLabel => 'Mode';
+
+  @override
   String get boxModeAuto => 'Otomatis';
+
+  @override
   String get boxModeCard => 'Mode kartu AI Passport';
+
+  @override
   String get boxModeGeneric => 'Mode umum';
+
+  @override
   String get boxModeCurrent => 'Mode saat ini';
+
+  @override
   String get boxAiDesc =>
       'Kartu AI Passport: ponsel mengirim data, layar menampilkan radar, posisi, dan stasiun.';
+
+  @override
   String get boxAiSettingsTitle => 'Setelan AI Passport';
+
+  @override
   String get boxAiSettingsHint =>
       'Tersimpan di kartu. Ketuk item untuk mengubah; perubahan langsung berlaku setelah disimpan.';
+
+  @override
   String get boxAiName => 'Nama perangkat';
+
+  @override
   String get boxAiSsid => 'SSID';
+
+  @override
   String get boxAiBright => 'Kecerahan layar (20–100)';
+
+  @override
   String get boxAiDim => 'Redup otomatis (dtk, 0 = mati)';
+
+  @override
   String get boxAiDimPct => 'Tingkat redup (0–40)';
+
+  @override
   String get boxAiSleep => 'Tidur otomatis (dtk, 0 = mati)';
+
+  @override
   String get boxAiBeep => 'Bunyi tombol';
+
+  @override
   String get boxAiBeepVol => 'Volume bunyi (0–100)';
+
+  @override
   String get boxAiPageNear => 'Tampilkan halaman Sekitar';
+
+  @override
   String get boxAiPageEvt => 'Tampilkan halaman Peristiwa';
+
+  @override
   String get boxAiBle => 'Bluetooth';
+
+  @override
   String get boxAiRadar => 'Jangkauan radar (km, 0 = otomatis)';
+
+  @override
   String get boxAiRadarTip =>
       '0 menyesuaikan stasiun terjauh; 1–500 menetapkan jangkauan tetap dan stasiun di luar tampil di tepi.';
+
+  @override
   String get boxAiRadarInvalid =>
       'Masukkan bilangan bulat 0–500 (0 = otomatis)';
 
@@ -12540,4 +12588,138 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get propagationGrayline => 'Garis abu-abu';
+
+  @override
+  String get k10SetupChoose => 'Apa yang ingin Anda lakukan dengan radio?';
+
+  @override
+  String get k10SetupReceive => 'Lihat stasiun sekitar';
+
+  @override
+  String get k10SetupMessages => 'Kirim pesan radio dari ponsel';
+
+  @override
+  String get k10SetupRadioBeacon => 'Biarkan radio mengirim posisi';
+
+  @override
+  String get k10SetupAppBeacon => 'Kirim posisi dari aplikasi';
+
+  @override
+  String get k10SetupDigi => 'Teruskan paket tanpa internet';
+
+  @override
+  String get k10SetupAck => 'Kirim tanda terima pesan radio otomatis';
+
+  @override
+  String get k10SetupReceiveGate => 'Gateway satu arah · Radio ke internet';
+
+  @override
+  String get k10SetupTwoWay => 'Gateway dua arah · Termasuk pesan lokal';
+
+  @override
+  String get k10SetupUsb => 'Pemrograman USB dan riwayat';
+
+  @override
+  String get k10SetupConfigure => 'Siapkan mode ini';
+
+  @override
+  String get k10SetupReview => 'Tinjau perubahan konfigurasi';
+
+  @override
+  String k10SetupTakeover(String source) {
+    return 'Sumber radio untuk penerusan dan gateway akan beralih dari $source ke K10 Pro.';
+  }
+
+  @override
+  String get k10SetupRestartHint =>
+      'Radio akan diminta memulai ulang. Biarkan menyala hingga Bluetooth tersambung kembali dan aplikasi memverifikasi pengaturan.';
+
+  @override
+  String get k10SetupNoWrite =>
+      'Hanya pengaturan aplikasi yang diperlukan. Radio dapat tetap tersambung.';
+
+  @override
+  String get k10SetupConnectionHint =>
+      'Aktifkan Bluetooth radio dan tutup aplikasi pabrikan jika terhubung. Cari dan pilih radio dengan nama saat ini.';
+
+  @override
+  String get k10SetupBluetoothPermission =>
+      'Izinkan APRSLocus mencari dan menyambungkan perangkat Bluetooth.';
+
+  @override
+  String get k10SetupNetworkHint =>
+      'Mode ini memerlukan login APRS-IS terverifikasi. Isi server dan kredensial di pengaturan koneksi, lalu sambungkan dan tunggu verifikasi.';
+
+  @override
+  String get k10SetupWaiting =>
+      'Menunggu Bluetooth tersambung kembali setelah radio dimulai ulang…';
+
+  @override
+  String get k10SetupVerifying => 'Membaca ulang pengaturan radio…';
+
+  @override
+  String get k10SetupReconnectFailed =>
+      'Pengaturan disimpan. Bluetooth belum tersambung dalam batas waktu. Sambungkan dan baca ulang saat radio kembali ke layar utama.';
+
+  @override
+  String get k10SetupVerifyFailed =>
+      'Mulai ulang diminta. Pengaturan belum terverifikasi. Buka kembali pemrograman pada radio dan baca lagi.';
+
+  @override
+  String get k10SetupConsent =>
+      'Selesaikan persetujuan yang diperlukan sebelum menerapkan mode ini.';
+
+  @override
+  String get k10SetupIdentity => 'Tanda panggil dan SSID radio';
+
+  @override
+  String get k10SetupIdentityHint =>
+      'Kosongkan untuk menggunakan nilai radio tersimpan. Masukkan tanda panggil terpisah dari SSID (0 hingga 15).';
+
+  @override
+  String get k10SetupUseStoredFix => 'Gunakan posisi tetap tersimpan di radio';
+
+  @override
+  String get k10SetupApplied =>
+      'Mode diterapkan. Buka topologi untuk melihat koneksi dan jumlah paket.';
+
+  @override
+  String get k10SetupLive => 'Rute terkonfigurasi';
+
+  @override
+  String get k10SetupPreview => 'Pratinjau rute';
+
+  @override
+  String get k10SetupManual => 'Kirim secara manual';
+
+  @override
+  String get k10SetupSendBeacon => 'Kirim satu suar posisi';
+
+  @override
+  String get k10SetupAppBeaconHint =>
+      'Kirim posisi aplikasi saat ini melalui radio. Kirim sekali atau aktifkan pewaktu aplikasi. Pewaktu suar radio akan dinonaktifkan.';
+
+  @override
+  String get k10SetupDigiHint =>
+      'Teruskan paket yang memenuhi aturan pada frekuensi APRS yang sama. Stasiun pengirim perlu jalur seperti WIDE1-1. Biarkan Bluetooth tersambung.';
+
+  @override
+  String get k10SetupAckHint =>
+      'Aplikasi mengirim ACK lewat radio untuk pesan ber-ID yang ditujukan ke tanda panggil lengkap radio. Balasan otomatis radio dinonaktifkan.';
+
+  @override
+  String get k10SetupReceiveGateHint =>
+      'Unggah paket yang memenuhi aturan dari radio melalui koneksi APRS-IS terverifikasi.';
+
+  @override
+  String get k10SetupTwoWayHint =>
+      'Unggah paket radio yang memenuhi aturan. Pesan internet dapat dikirim lewat radio ke stasiun lokal yang baru terdengar sesuai aturan gateway.';
+
+  @override
+  String get k10SetupReplacesRoles =>
+      'Ini mengalihkan tugas K10 Pro dan memulihkan rute aplikasi yang sebelumnya diambil alih.';
+
+  @override
+  String get k10SetupGateShared =>
+      'Tautan radio lain yang terhubung juga dapat mengunggah sesuai aturan gateway aplikasi.';
 }
