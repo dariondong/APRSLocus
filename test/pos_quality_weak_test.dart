@@ -46,6 +46,36 @@ void main() {
     expect(f.still, isTrue);
   });
 
+  test('加速度计明确静止时，速度毛刺下也判静止', () {
+    final f = SelfFixFilter();
+    for (var i = 0; i < 6; i++) {
+      final lat = 30.0 + (i.isEven ? 0 : 0.0015);
+      final lng = 114.0 + (i.isEven ? 0 : 0.0015);
+      f.feed(lat, lng, 8, 10, sensorMoving: false);
+    }
+    expect(f.still, isTrue);
+  });
+
+  test('加速度计说静止但 GPS 速度明显很高时，不误判静止', () {
+    final f = SelfFixFilter();
+    for (var i = 0; i < 6; i++) {
+      final lat = 30.0 + (i.isEven ? 0 : 0.0015);
+      final lng = 114.0 + (i.isEven ? 0 : 0.0015);
+      f.feed(lat, lng, 50, 10, sensorMoving: false);
+    }
+    expect(f.still, isFalse);
+  });
+
+  test('传感器没有采样时不把 unknown 当静止', () {
+    final f = SelfFixFilter();
+    for (var i = 0; i < 6; i++) {
+      final lat = 30.0 + (i.isEven ? 0 : 0.0015);
+      final lng = 114.0 + (i.isEven ? 0 : 0.0015);
+      f.feed(lat, lng, 8, 10, sensorMoving: null);
+    }
+    expect(f.still, isFalse);
+  });
+
   test('加速度计说在动时，低速也不会误判静止', () {
     final f = SelfFixFilter();
     for (var i = 0; i < 5; i++) {

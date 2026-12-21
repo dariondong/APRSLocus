@@ -54,6 +54,8 @@ class SelfFixFilter {
   static const double trackAccuracyLimitM = 100.0;
   static const double deadbandM = 12.0;
   static const double stillMaxStepM = 15.0;
+  static const double sensorEnterMaxSpeedKmh = 20.0;
+  static const double sensorKeepMaxSpeedKmh = 40.0;
 
   final List<(double, double)> _win = [];
   int _stillRun = 0;
@@ -78,19 +80,23 @@ class SelfFixFilter {
     final full = _win.length >= window;
     final drift = full ? _driftM() : double.infinity;
     final sensorMovingNow = sensorMoving == true;
+    final sensorStill = sensorMoving == false;
     final lowSpeedEnter = speedKmh < stillSpeedKmh && !sensorMovingNow;
     final lowSpeedKeep = speedKmh < keepSpeedKmh && !sensorMovingNow;
     final enterOk =
         (drift < tol * driftEnter &&
             speedKmh < stillSpeedKmh &&
             !sensorMovingNow) ||
-        lowSpeedEnter;
+        lowSpeedEnter ||
+        (sensorStill && speedKmh < sensorEnterMaxSpeedKmh);
     final keepOk =
         (drift < tol * driftKeep && speedKmh < keepSpeedKmh) ||
-        lowSpeedKeep;
+        lowSpeedKeep ||
+        (sensorStill && speedKmh < sensorKeepMaxSpeedKmh);
+    final speedExit = sensorStill ? sensorKeepMaxSpeedKmh : moveSpeedKmh;
 
     if (_still) {
-      if (speedKmh >= moveSpeedKmh || sensorMovingNow) {
+      if (speedKmh >= speedExit || sensorMovingNow) {
         _still = false;
         _stillRun = 0;
         _exitRun = 0;

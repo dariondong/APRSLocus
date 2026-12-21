@@ -120,6 +120,7 @@ class LocationRepositoryImpl extends ChangeNotifier
   final GpsAdaptiveSampling _gpsAdaptiveSampler = GpsAdaptiveSampling();
   final SelfFixFilter _selfFilter = SelfFixFilter();
   bool _hadLiveFix = false;
+  bool _motionLease = false;
   double? _lastFixLat, _lastFixLng;
   DateTime? _lastFixTime;
   double? _pendingFixLat;
@@ -253,6 +254,18 @@ class LocationRepositoryImpl extends ChangeNotifier
   @override
   void onLocationStatus(String s) => _onStatus(s);
 
+  void _holdMotion() {
+    if (_motionLease) return;
+    _motionLease = true;
+    unawaited(MotionService.instance.acquire(motion: _host.needMotion));
+  }
+
+  void _releaseMotion() {
+    if (!_motionLease) return;
+    _motionLease = false;
+    unawaited(MotionService.instance.release());
+  }
+
   void _resetSelfFix() {
     _selfFilter.reset();
     _hadLiveFix = false;
@@ -331,7 +344,10 @@ class LocationRepositoryImpl extends ChangeNotifier
   void setUseSimLocation(bool v) {
     _useSimLocation = v;
     if (v) {
-      unawaited(MotionService.instance.stop());
+      _releaseMotion();
+      if (_host.crashDetectEnabled) {
+        unawaited(MotionService.instance.start(motion: true));
+      }
       unawaited(startTracking());
       if (_myLat == null || _myLng == null) {
         setMyPosition(39.9042, 116.4074);
@@ -553,7 +569,7 @@ class LocationRepositoryImpl extends ChangeNotifier
     } else {
       _host.locationLog(LogLevel.info, '定位', '定位服务已启动');
       _verifyServiceUp();
-      unawaited(MotionService.instance.start(motion: _host.needMotion));
+      _holdMotion();
       unawaited(
         MotionService.instance.refresh().then((_) {
           if (!_disposed && !_host.isDisposed) _host.locationSyncSteps();
@@ -587,10 +603,9 @@ class LocationRepositoryImpl extends ChangeNotifier
   @override
   void stopTracking() {
     _loc.stop();
+    _releaseMotion();
     if (_host.crashDetectEnabled) {
       unawaited(MotionService.instance.start(motion: true));
-    } else {
-      unawaited(MotionService.instance.stop());
     }
     _myHasFix = false;
     _resetSelfFix();
@@ -728,7 +743,7 @@ class LocationRepositoryImpl extends ChangeNotifier
             lng,
             speed * 3.6,
             accuracy,
-            sensorMoving: motion.moving,
+            sensorMoving: motion.available ? motion.moving : null,
           );
     final outLat = out.$1;
     final outLng = out.$2;
@@ -935,6 +950,7 @@ class LocationRepositoryImpl extends ChangeNotifier
 
   @override
   void disposeLocation() {
+    _releaseMotion();
     _loc.onFix = null;
     _loc.onStatus = null;
   }
