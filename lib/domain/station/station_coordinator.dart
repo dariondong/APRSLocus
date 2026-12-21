@@ -11,6 +11,7 @@ import '../../model/aprs_message.dart';
 import '../../model/aprs_telemetry.dart';
 import '../../model/chat_group.dart';
 import '../../model/log_entry.dart';
+import '../../model/onair.dart';
 import '../../model/packet.dart';
 import '../../model/parsed_position.dart';
 import '../../model/station.dart';
@@ -29,6 +30,7 @@ import '../repositories/station_detail_repository.dart';
 import '../repositories/station_stats_repository.dart';
 import '../repositories/subscription_repository.dart';
 import '../repositories/ui_intent_repository.dart';
+import 'station_filter_matcher.dart';
 import '../services/acn_port.dart';
 import '../services/station_event_sink.dart';
 import '../services/clock.dart';
@@ -825,6 +827,50 @@ class StationCoordinator
           s.isAprslocusStation;
     }
     return false;
+  }
+
+  @override
+  List<StationPoint> queryStationPoints({
+    required GeoRect bounds,
+    int recentHours = 0,
+    bool Function(Station s)? where,
+  }) {
+    final out = <StationPoint>[];
+    final recent = recentHours > 0;
+    final cutoff = recent
+        ? DateTime.now().subtract(Duration(hours: recentHours))
+        : null;
+    final me = _identity.myFullCall.toUpperCase();
+    final hidden = mapHiddenTypes;
+    final filter = stationFilter;
+    final useFilter = applyFilterToMap && !filter.isEmpty;
+    final wrap = bounds.west > bounds.east;
+    for (final s in stations) {
+      final lat = s.lat;
+      final lng = s.lng;
+      if (!lat.isFinite || !lng.isFinite) continue;
+      if (lat == 0 && lng == 0) continue;
+      if (lat < bounds.south || lat > bounds.north) continue;
+      if (wrap
+          ? (lng < bounds.west && lng > bounds.east)
+          : (lng < bounds.west || lng > bounds.east)) {
+        continue;
+      }
+      if (!stationAllowedFor(s)) continue;
+      if (recent) {
+        final keep = s.favorite ||
+            s.manual ||
+            s.call.toUpperCase() == me ||
+            !s.lastHeard.isBefore(cutoff!);
+        if (!keep) continue;
+      }
+      if (hidden.isNotEmpty && hidden.contains(s.typeGroup)) continue;
+      if (mapOnlyOnAir && OnAirInfo.decode(s.comment) == null) continue;
+      if (useFilter && !filter.matches(s)) continue;
+      if (where != null && !where(s)) continue;
+      out.add(StationPoint(lat, lng));
+    }
+    return out;
   }
 
   void toggleMapHiddenType(TypeGroup g) {

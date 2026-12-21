@@ -281,6 +281,14 @@ class FakeStationStatsRepository extends ChangeNotifier
   }
 
   @override
+  List<StationPoint> queryStationPoints({
+    required GeoRect bounds,
+    int recentHours = 0,
+    bool Function(Station s)? where,
+  }) =>
+      const <StationPoint>[];
+
+  @override
   void dispose() {
     _stationsController.close();
     super.dispose();

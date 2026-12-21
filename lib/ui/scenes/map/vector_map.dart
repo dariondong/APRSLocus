@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -7,10 +9,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_tile_renderer/vector_tile_renderer.dart' as vtr;
 import '../../theme/theme.dart';
+import '../../../domain/repositories/station_stats_repository.dart';
 import '../../../model/station.dart';
 import '../../../model/track_point.dart';
+import '../../../utils/map_math.dart';
 import '../../widgets/common_widgets.dart';
 import '../../presentation/station_presentation.dart';
+import 'station_density.dart';
+import 'station_heat_controller.dart';
 
 const kVectorStyleLiberty = 'https://tiles.openfreemap.org/styles/liberty';
 const kVectorStylePositron = 'https://tiles.openfreemap.org/styles/positron';
@@ -45,6 +51,10 @@ class VectorMapView extends StatefulWidget {
 
   final int heatLevel;
 
+  final List<StationPoint> Function(GeoRect bounds)? heatQuery;
+  final Object? heatDataKey;
+  final bool powerSave;
+
   final bool showStationLabels;
   final String styleUrl;
   const VectorMapView({
@@ -71,6 +81,9 @@ class VectorMapView extends StatefulWidget {
     this.follow = false,
     this.showHeatmap = false,
     this.heatLevel = 1,
+    this.heatQuery,
+    this.heatDataKey,
+    this.powerSave = false,
     this.showStationLabels = false,
     this.styleUrl = kVectorStyleLiberty,
   });
@@ -79,8 +92,13 @@ class VectorMapView extends StatefulWidget {
   State<VectorMapView> createState() => _VectorMapViewState();
 }
 
-class _VectorMapViewState extends State<VectorMapView> {
+class _VectorMapViewState extends State<VectorMapView>
+    with SingleTickerProviderStateMixin {
   final MapController _map = MapController();
+  late final StationHeatController _heatCtrl;
+  double? _lastHeatZoom;
+  LatLng? _lastHeatCenter;
+  bool _heatCamInit = false;
   Style? _style;
   String? _styleError;
   int _lastFocusSeq = -1;
@@ -107,6 +125,7 @@ class _VectorMapViewState extends State<VectorMapView> {
       _focusOn(widget.focusLat!, widget.focusLng!);
     }
     if (widget.actionSeq != old.actionSeq) _handleAction();
+    if (old.showHeatmap && !widget.showHeatmap) _heatCtrl.cancelPending();
     final myMoved = widget.myLat != old.myLat || widget.myLng != old.myLng;
     if (widget.follow &&
         (myMoved || !old.follow) &&
@@ -180,6 +199,10 @@ class _VectorMapViewState extends State<VectorMapView> {
   @override
   void initState() {
     super.initState();
+    _heatCtrl = StationHeatController(
+      vsync: this,
+      powerSave: () => widget.powerSave || C.perfMode,
+    );
     _loadStyle(widget.styleUrl);
   }
 
@@ -234,8 +257,91 @@ class _VectorMapViewState extends State<VectorMapView> {
 
   @override
   void dispose() {
+    _heatCtrl.dispose();
     _map.dispose();
     super.dispose();
+  }
+
+  List<StationPoint> _fallbackHeatQuery(GeoRect b) {
+    final out = <StationPoint>[];
+    for (final s in widget.stations) {
+      if (!s.lat.isFinite || !s.lng.isFinite) continue;
+      if (s.lat == 0 && s.lng == 0) continue;
+      if (s.lat < b.south || s.lat > b.north) continue;
+      if (s.lng < b.west || s.lng > b.east) continue;
+      out.add(StationPoint(s.lat, s.lng));
+    }
+    return out;
+  }
+
+  void _heatEnsure(MapCamera cam, LatLngBounds bounds) {
+    final zoom = cam.zoom;
+    final center = cam.center;
+    if (_heatCamInit) {
+      final moved = _lastHeatZoom != zoom ||
+          _lastHeatCenter?.latitude != center.latitude ||
+          _lastHeatCenter?.longitude != center.longitude;
+      if (moved) _heatCtrl.markViewChanged();
+    }
+    _heatCamInit = true;
+    _lastHeatZoom = zoom;
+    _lastHeatCenter = center;
+    final nw = MapProj.latLngToPx(bounds.north, bounds.west, 0);
+    final se = MapProj.latLngToPx(bounds.south, bounds.east, 0);
+    final cellWorld = StationDensity.cellScreenPx / math.pow(2, zoom);
+    final grid = StationDensity.specFor(
+      left: nw.dx,
+      top: nw.dy,
+      right: se.dx,
+      bottom: se.dy,
+      cell: cellWorld,
+    );
+    final a = MapProj.pxToLatLng(
+      Offset(grid.originX, grid.originY),
+      0,
+    );
+    final b = MapProj.pxToLatLng(
+      Offset(grid.originX + grid.worldWidth, grid.originY + grid.worldHeight),
+      0,
+    );
+    double clampD(double v, double lo, double hi) =>
+        v < lo ? lo : (v > hi ? hi : v);
+    var north = clampD(a.$1, -85, 85);
+    var west = clampD(a.$2, -180, 180);
+    var south = clampD(b.$1, -85, 85);
+    var east = clampD(b.$2, -180, 180);
+    if (south > north) {
+      final t = south;
+      south = north;
+      north = t;
+    }
+    if (east < west) {
+      final t = east;
+      east = west;
+      west = t;
+    }
+    final dataKey = Object.hash(
+      widget.heatDataKey ?? identityHashCode(widget.stations),
+      widget.stationsVersion,
+      'vector',
+    );
+    final req = HeatFrameRequest(
+      dataKey: dataKey,
+      level: widget.heatLevel,
+      zoom: zoom,
+      cellWorld: cellWorld,
+      left: nw.dx,
+      top: nw.dy,
+      right: se.dx,
+      bottom: se.dy,
+      queryBounds: GeoRect(south: south, west: west, north: north, east: east),
+    );
+    _heatCtrl.request(
+      req,
+      query: widget.heatQuery ?? _fallbackHeatQuery,
+      project: (lat, lng) => MapProj.latLngToPx(lat, lng, 0),
+      ptsTag: 0,
+    );
   }
 
   @override
@@ -288,18 +394,33 @@ class _VectorMapViewState extends State<VectorMapView> {
                     PolylineLayer(
                       polylines: _trackPolylines,
                     ),
-                  if (widget.myHasFix && widget.myLat != null && widget.myLng != null)
-                    if (widget.showHeatmap)
+                  if (widget.showHeatmap)
                     Builder(
                       builder: (ctx) {
                         final cam = MapCamera.of(ctx);
+                        final bounds = cam.visibleBounds;
+                        if (bounds != null) _heatEnsure(cam, bounds);
                         return IgnorePointer(
-                          child: CustomPaint(
-                            size: Size.infinite,
-                            painter: _VectorHeatmapPainter(
-                              stations: widget.stations,
-                              camera: cam,
-                              level: widget.heatLevel,
+                          child: RepaintBoundary(
+                            child: AnimatedBuilder(
+                              animation: _heatCtrl,
+                              builder: (_, __) {
+                                final ctrl = _heatCtrl;
+                                if (ctrl.image == null || ctrl.grid == null) {
+                                  return const SizedBox.shrink();
+                                }
+                                return CustomPaint(
+                                  size: Size.infinite,
+                                  painter: _VectorHeatmapPainter(
+                                    image: ctrl.image,
+                                    grid: ctrl.grid,
+                                    previousImage: ctrl.previousImage,
+                                    previousGrid: ctrl.previousGrid,
+                                    transition: ctrl.transition.value,
+                                    camera: cam,
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         );
@@ -491,41 +612,48 @@ class _VectorMapViewState extends State<VectorMapView> {
 }
 
 class _VectorHeatmapPainter extends CustomPainter {
-  final List<Station> stations;
+  final ui.Image? image;
+  final DensityGridSpec? grid;
+  final ui.Image? previousImage;
+  final DensityGridSpec? previousGrid;
+  final double transition;
   final MapCamera camera;
-  final int level;
 
-  const _VectorHeatmapPainter(
-      {required this.stations, required this.camera, this.level = 1});
+  const _VectorHeatmapPainter({
+    required this.image,
+    required this.grid,
+    required this.previousImage,
+    required this.previousGrid,
+    required this.transition,
+    required this.camera,
+  });
+
+  Offset _worldToScreen(double wx, double wy) {
+    final ll = MapProj.pxToLatLng(Offset(wx, wy), 0);
+    return camera.latLngToScreenOffset(LatLng(ll.$1, ll.$2));
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final radius =
-        46.0 * (level == 0 ? 0.7 : (level >= 2 ? 1.5 : 1.0));
-    final paint = Paint()..blendMode = BlendMode.plus;
-    for (final s in stations) {
-      if (s.lat == 0 && s.lng == 0) continue;
-      final p = camera.latLngToScreenOffset(LatLng(s.lat, s.lng));
-      if (p.dx < -radius ||
-          p.dy < -radius ||
-          p.dx > size.width + radius ||
-          p.dy > size.height + radius) {
-        continue;
-      }
-      paint.shader = RadialGradient(
-        colors: [
-          C.orange.withValues(alpha: 0.30),
-          C.orange.withValues(alpha: 0.0),
-        ],
-      ).createShader(Rect.fromCircle(center: p, radius: radius));
-      canvas.drawCircle(p, radius, paint);
-    }
+    if (size.isEmpty) return;
+    paintDensityLayer(
+      canvas,
+      image,
+      grid,
+      previousImage,
+      previousGrid,
+      transition,
+      _worldToScreen,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _VectorHeatmapPainter old) =>
-      !identical(old.stations, stations) ||
-      old.level != level ||
+      !identical(old.image, image) ||
+      old.grid != grid ||
+      !identical(old.previousImage, previousImage) ||
+      old.previousGrid != previousGrid ||
+      old.transition != transition ||
       old.camera.zoom != camera.zoom ||
       old.camera.center != camera.center;
 }
