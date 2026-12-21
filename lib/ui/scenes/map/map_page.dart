@@ -1592,6 +1592,28 @@ class _MapPageViewState extends State<_MapPageView>
                         ),
                       ),
                       SizedBox(height: 14),
+                      if (st.useSimLocation || st.myFixCoarse) ...[
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              vm.useGpsLocation();
+                            },
+                            icon: const Icon(Icons.gps_fixed_rounded, size: 16),
+                            label: Text(S.of(context).startGps),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: C.green,
+                              side: BorderSide(
+                                color: C.green.withValues(alpha: 0.5),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              textStyle: ts(12, w: FontWeight.w600),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       Row(
                         children: [
                           Expanded(

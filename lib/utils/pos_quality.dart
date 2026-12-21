@@ -77,11 +77,20 @@ class SelfFixFilter {
 
     final full = _win.length >= window;
     final drift = full ? _driftM() : double.infinity;
-    final enterOk = drift < tol * driftEnter && speedKmh < stillSpeedKmh;
-    final keepOk = drift < tol * driftKeep && speedKmh < keepSpeedKmh;
+    final sensorMovingNow = sensorMoving == true;
+    final lowSpeedEnter = speedKmh < stillSpeedKmh && !sensorMovingNow;
+    final lowSpeedKeep = speedKmh < keepSpeedKmh && !sensorMovingNow;
+    final enterOk =
+        (drift < tol * driftEnter &&
+            speedKmh < stillSpeedKmh &&
+            !sensorMovingNow) ||
+        lowSpeedEnter;
+    final keepOk =
+        (drift < tol * driftKeep && speedKmh < keepSpeedKmh) ||
+        lowSpeedKeep;
 
     if (_still) {
-      if (speedKmh >= moveSpeedKmh || sensorMoving == true) {
+      if (speedKmh >= moveSpeedKmh || sensorMovingNow) {
         _still = false;
         _stillRun = 0;
         _exitRun = 0;

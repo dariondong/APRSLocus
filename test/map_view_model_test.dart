@@ -469,4 +469,19 @@ void main() {
     expect(h.notifications, greaterThan(before));
     h.dispose();
   });
+
+  test('模拟位置状态下可切回手机 GPS 并同步状态', () {
+    final h = _Harness(setup: (h) {
+      h.location
+        ..useSimLocation = true
+        ..locationMode = 'network';
+    });
+    expect(h.vm.state.useSimLocation, isTrue);
+    h.vm.useGpsLocation();
+    expect(h.location.useSimLocation, isFalse);
+    expect(h.vm.state.useSimLocation, isFalse);
+    expect(h.location.locationMode, 'gps');
+    expect(h.location.ensureLocationRunningCalls, 1);
+    h.dispose();
+  });
 }

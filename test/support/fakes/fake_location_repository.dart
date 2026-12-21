@@ -67,6 +67,25 @@ class FakeLocationRepository extends ChangeNotifier
   }
 
   @override
+  void setUseSimLocation(bool v) {
+    useSimLocation = v;
+    notifyListeners();
+  }
+
+  int ensureLocationRunningCalls = 0;
+
+  @override
+  Future<void> ensureLocationRunning() async {
+    ensureLocationRunningCalls++;
+  }
+
+  @override
+  void setLocationMode(String v) {
+    locationMode = v;
+    notifyListeners();
+  }
+
+  @override
   String locStatus = '未定位';
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/repositories/beacon_repository.dart';
@@ -44,8 +46,10 @@ class MapState {
   final List<TrackPt> myTrack;
   final String myGrid;
   final bool myPositionReportable;
+  final bool myFixCoarse;
   final String locStatus;
   final String locationMode;
+  final bool useSimLocation;
   final String myCall;
   final String myFullCall;
   final String beaconSymbolNow;
@@ -104,8 +108,10 @@ class MapState {
     this.myTrack = const <TrackPt>[],
     this.myGrid = '--',
     this.myPositionReportable = false,
+    this.myFixCoarse = false,
     this.locStatus = '',
     this.locationMode = 'gps',
+    this.useSimLocation = false,
     this.myCall = '',
     this.myFullCall = '',
     this.beaconSymbolNow = '',
@@ -168,7 +174,9 @@ class MapState {
           listEquals(other.myTrack, myTrack) &&
           other.myGrid == myGrid &&
           other.myPositionReportable == myPositionReportable &&
+          other.myFixCoarse == myFixCoarse &&
           other.locStatus == locStatus &&
+          other.useSimLocation == useSimLocation &&
           other.locationMode == locationMode &&
           other.myCall == myCall &&
           other.myFullCall == myFullCall &&
@@ -229,7 +237,9 @@ class MapState {
         Object.hashAll(myTrack),
         myGrid,
         myPositionReportable,
+        myFixCoarse,
         locStatus,
+        useSimLocation,
         locationMode,
         myCall,
         myFullCall,
@@ -379,8 +389,10 @@ class MapViewModel extends ViewModel<MapState> {
       myTrack: List<TrackPt>.unmodifiable(_location.myTrack),
       myGrid: _location.myGrid,
       myPositionReportable: _location.myPositionReportable,
+      myFixCoarse: _location.myFixCoarse,
       locStatus: _location.locStatus,
       locationMode: _location.locationMode,
+      useSimLocation: _location.useSimLocation,
       myCall: _identity.myCall,
       myFullCall: _identity.myFullCall,
       beaconSymbolNow: _identity.beaconSymbolNow,
@@ -550,6 +562,18 @@ class MapViewModel extends ViewModel<MapState> {
   void markStartChecklistSeen() => _uiSettings.markGuideSeen('startChecklist');
 
   void setMyPosition(double lat, double lng) => _location.setMyPosition(lat, lng);
+
+  void setUseSimLocation(bool v) => _location.setUseSimLocation(v);
+
+  void useGpsLocation() {
+    if (_location.useSimLocation) {
+      _location.setUseSimLocation(false);
+    }
+    if (_location.locationMode != 'gps') {
+      _location.setLocationMode('gps');
+    }
+    unawaited(_location.ensureLocationRunning());
+  }
 
   void sendBeacon() => _beacon.sendBeacon();
 
