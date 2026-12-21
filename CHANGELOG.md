@@ -1,5 +1,61 @@
 # 更新日志
 
+## [2.3.4] - 2026-12-22
+
+2.3.4 修复静止时定位打点漂移导致的历史轨迹暴增、假里程与假最高速度，并在「我的位置」面板补上切回 GPS 的按钮；同时包含 2.3.3 的音频修复与 2.3.x 全部更新。
+
+### 修复
+
+- **静止定位疯狂漂移**：静止判定此前除了要求 GPS 速度低于 1.5 km/h，还要求 5 点窗口内漂移足够小；静态时 GPS 位置抖动几十到几百米，窗口漂移会一直超标，于是界面一直显示「已定位」并持续写历史轨迹、累计里程，出现一天几千个轨迹点、几百公里假里程和 200~300 km/h 的假最高速度。现在只要 GPS 速度低于 1.5 km/h（保持静止 2.5 km/h）就直接进入/保持静止，输出窗口位置中位数，不写历史轨迹也不累计里程；速度达到 5 km/h 或加速度计判定在移动时立即退出静止。
+- **「我的位置」面板缺少切回 GPS 的按钮**：在模拟位置或网络粗定位（±300m）时，面板现在显示「开启 GPS 定位」按钮；点击后退出模拟位置、把定位模式切到 GPS 并启动定位。
+- 已经写入的历史轨迹不会自动消失；可在「历史轨迹」里删除今天/昨天那张卡片后重新记录。
+
+### 已包含
+
+- **2.3.3 音频修复**：音频采集不再随发射 pause/resume 启停，瞬时读取错误不再直接断链；实时 AFSK 解调移至后台 isolate，降低音频连接时 UI 线程负载。
+- **2.3.2/2.3.1 修复**：音频/TNC/航点/外接 GPS/盒子经协调器的连接恢复正常；音频重启竞态、诊断测试遗留连接等问题已修复；包含台站热力图重构（#122）。
+
+### 自 2.2.45 以来的主要更新
+
+- **底层重构与性能优化**：合入社区 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分）与底层代码优化，显著提升性能；架构迁移同时补齐了大量测试与 CI 约束（感谢 ju1c3rSH、BA7KSM）。
+- **K10 Pro**：支持原厂 8.01.49+ 及 8.02.x 英文固件；新增 USB CDC 写频/信道/接收记录、机身 APRS 历史与自动补录、工作模式预设（蓝牙 TNC / 离线中继 / 短信 ACK / 单向与双向 iGate）、统一射频发射调度与 ACK、使用向导与实时链路拓扑、奥维插件外接 GPS/KISS；连续修复蓝牙初始化、连接无数据、写入超时、历史长信标、重连循环、中继/网关调度、FCS 与前导保护等问题。
+- **APRSlocusBOX**：支持 BLE NUS 串口（FoloToy AI Passport 等无需 USB/SPP）、AI Passport 卡片模式与通用模式、BOX 协议文档入口，并完善盒子相关状态/设置。
+- **地图与界面**：地图 UI 重做（堆叠工具卡、紧凑统计与 On-Air Friends 合并卡、On-Air Friends 显示开关）；新增轻便模式、独立的传播预测弹出图层、台站来源/时间范围筛选、标准状态包发送间隔；重做上报状态条与按钮、数据包筛选面板、台站详情面板、电台身份页与传播预测弹出层；新增 APRS.tv / 外部地图入口与「我的位置」面板入口。
+- **连接与状态**：手动连接 TNC/音频等设备不再触发全局自动重连、不再强制连上 APRS-IS；关闭 APRS-IS 立即取消进行中的连接并清在线状态；当前发射/消息来源不在线时由手动连接的可发射链路自动接管；回到自身焦点会清除他人台站焦点；PHG 设置页提示会覆盖速度/航向字段。
+- **其它修复**：固定信标海拔与定位高度、外部地图 POI 名称、地图选择面板底色、K10 历史/固件识别/蓝牙超时与重连、K10 中继与网关排队、消息发送线路判断等。
+
+### 致谢
+
+- **BA7KSM**：感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。
+
+## [2.3.4] - 2026-12-22 (English)
+
+2.3.4 fixes stationary location tracking drift that caused runaway history tracks, fake mileage and fake max speeds, and adds a "Start GPS" button to the My Position panel. It also includes the 2.3.3 audio fixes and all 2.3.x updates.
+
+### Fixed
+
+- **Runaway drift while stationary**: the stationary check previously required both GPS speed below 1.5 km/h and small drift across a 5-point window; static GPS position jitter of tens to hundreds of metres kept the drift above the limit, so the app stayed "located" and kept writing history points and mileage, producing thousands of points, hundreds of fake kilometres and fake 200–300 km/h max speeds in a day. It now enters/keeps the stationary state whenever GPS speed is below 1.5 km/h (2.5 km/h to keep it), outputs the window median and writes no history points or mileage; speed reaching 5 km/h or the accelerometer reporting movement immediately leaves the stationary state.
+- **Missing GPS switch in the My Position panel**: when in simulated location or network coarse location (±300 m), the panel now shows a "Start GPS" button; tapping it exits simulated location, switches the location mode to GPS and starts locating.
+- History points already written are not removed automatically; delete today's/yesterday's card in History Tracks and record again.
+
+### Included
+
+- **2.3.3 audio fixes**: capture no longer stops/restarts on TX pause, transient read errors no longer drop the link, and live AFSK demodulation runs in a background isolate to reduce UI-thread load while audio is connected.
+- **2.3.2 / 2.3.1 fixes**: orchestrator-driven audio/TNC/PKWDWPL/external GPS/box connections work again; audio restart race and diagnostics test leftovers are fixed; includes the station heatmap refactor (#122).
+
+### Highlights since 2.2.45
+
+- **Architecture refactor and performance**: merged the community 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) and low-level optimizations that significantly improve performance; the migration also added extensive tests and CI gates (thanks ju1c3rSH and BA7KSM).
+- **K10 Pro**: support for stock 8.01.49+ and 8.02.x English firmware; USB CDC programming/channels/receive history, on-radio APRS history and automatic backfill, work-mode presets (Bluetooth TNC / offline digipeater / message ACK / one- and two-way iGate), unified RF TX scheduling and ACK, setup guide and live link topology, Ovital-plugin external GPS/KISS; many BLE init, connected-but-no-data, write timeout, long-history beacon, reconnect-loop, relay/gateway scheduling, FCS and preamble fixes.
+- **APRSlocusBOX**: BLE NUS serial support (FoloToy AI Passport and similar, no USB/SPP needed), AI Passport card mode and generic mode, a BOX protocol docs entry, and related box status/settings improvements.
+- **Maps and UI**: map UI redesign (stacked tools card, compact stats + On-Air Friends card, On-Air Friends visibility switch); lightweight mode; standalone propagation forecast popup layer; station source/time-range filters; status packet interval; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page and propagation popup; APRS.tv / external map entries and "My location" panel entries.
+- **Connection and state**: manually connecting TNC/audio links no longer triggers a global auto-reconnect or forces APRS-IS; turning off APRS-IS cancels an in-flight connection and clears online state; when the current position/message source is offline, a manually connected transmittable link takes over; going back to self focus clears another station's focus; the PHG page notes that PHG replaces speed/course fields.
+- **Other fixes**: fixed-beacon altitude and GPS altitude, external map POI label, map chooser background, K10 history/firmware detection/BLE timeout and reconnect, K10 relay and gateway queueing, message route checks, and more.
+
+### Acknowledgements
+
+- **BA7KSM**: thanks to BA7KSM for the low-level code optimizations that significantly improve app performance.
+
 ## [2.3.3] - 2026-12-21
 
 2.3.3 修复音频链路连接后的时断时续与卡顿：采集不再在发射时反复 stop/start，瞬时读取错误不再直接判定断线；实时 AFSK 解调移出 UI 线程。并完整包含 2.3.2 的连接修复、2.3.1 的音频稳定修复与热力图重构。
