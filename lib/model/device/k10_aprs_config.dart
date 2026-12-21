@@ -69,6 +69,14 @@ class K10AprsInputError implements Exception {
 }
 
 class K10AprsChannel {
+  static const legacyMaxTxSelection = 7;
+  static const lastFrequencyPreset = 8;
+  static const txChannelA = 9;
+  static const txChannelB = 10;
+
+  static int maxTxSelection(bool supportsChannelAB) =>
+      supportsChannelAB ? txChannelB : legacyMaxTxSelection;
+
   K10AprsChannel(this.number, Uint8List bytes)
     : _bytes = Uint8List.fromList(bytes);
 
@@ -86,9 +94,11 @@ class K10AprsChannel {
     required bool receive,
     required int ptt,
     required int preset,
+    bool supportsChannelAB = false,
   }) {
     if ((ptt != this.ptt && (ptt < 0 || ptt > 2)) ||
-        (preset != this.preset && (preset < 0 || preset > 7))) {
+        (preset != this.preset &&
+            (preset < 0 || preset > maxTxSelection(supportsChannelAB)))) {
       throw ArgumentError('Invalid APRS channel selection');
     }
     final bytes = copyBytes()

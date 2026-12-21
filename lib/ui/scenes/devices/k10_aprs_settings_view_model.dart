@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/radio/k10/k10_aprs_types.dart';
 import '../../../domain/repositories/k10_aprs_settings_repository.dart';
 import '../../../model/device/k10_aprs_config.dart';
 import '../../view_models/view_model.dart';
@@ -127,6 +128,9 @@ class K10AprsSettingsState {
   bool get editable => canEdit && !channelChanged;
 
   bool get channelEditable => canEdit && changes.isEmpty;
+
+  bool get supportsAprsTxChannelAB =>
+      k10SupportsAprsTxChannelAB(snapshotVersion);
 
   bool get canSave => editable && changes.isNotEmpty;
 

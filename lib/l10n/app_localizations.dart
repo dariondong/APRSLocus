@@ -6347,8 +6347,14 @@ abstract class AppLocalizations {
   /// No description provided for @k10ChannelTxPreset.
   ///
   /// In zh, this message translates to:
-  /// **'APRS 发射预设'**
+  /// **'APRS 发射信道'**
   String get k10ChannelTxPreset;
+
+  /// No description provided for @k10ChannelCorresponding.
+  ///
+  /// In zh, this message translates to:
+  /// **'对应信道 {channel}'**
+  String k10ChannelCorresponding(String channel);
 
   /// No description provided for @k10ChannelCurrent.
   ///

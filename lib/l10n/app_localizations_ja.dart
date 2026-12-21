@@ -3415,7 +3415,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10ChannelPtt => 'PTT ビーコン（BOT 押下 / EOT 解放）';
 
   @override
-  String get k10ChannelTxPreset => 'APRS 送信プリセット';
+  String get k10ChannelTxPreset => 'APRS 送信チャンネル';
+
+  @override
+  String k10ChannelCorresponding(String channel) {
+    return '対応チャンネル $channel';
+  }
 
   @override
   String get k10ChannelCurrent => '現在のチャンネル';

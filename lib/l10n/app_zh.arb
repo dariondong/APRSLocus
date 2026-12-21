@@ -1684,7 +1684,13 @@
   "k10ChannelNumber": "机身信道编号（1–999）",
   "k10ChannelRx": "本信道接收 APRS",
   "k10ChannelPtt": "PTT 信标（BOT 按下 / EOT 松开）",
-  "k10ChannelTxPreset": "APRS 发射预设",
+  "k10ChannelTxPreset": "APRS 发射信道",
+  "k10ChannelCorresponding": "对应信道 {channel}",
+  "@k10ChannelCorresponding": {
+    "placeholders": {
+      "channel": {"type": "String"}
+    }
+  },
   "k10ChannelCurrent": "当前信道",
   "k10AprsFinishDraft": "当前只能编辑一组设置。请保存当前修改，或将修改项恢复原值。",
   "k10ChannelEmpty": "这个存储信道为空。请输入一个已保存的机身信道编号。",

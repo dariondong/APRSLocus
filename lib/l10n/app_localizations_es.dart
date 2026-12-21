@@ -3548,7 +3548,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10ChannelPtt => 'Baliza PTT (BOT al pulsar / EOT al soltar)';
 
   @override
-  String get k10ChannelTxPreset => 'Preajuste de transmisión APRS';
+  String get k10ChannelTxPreset => 'Canal de transmisión APRS';
+
+  @override
+  String k10ChannelCorresponding(String channel) {
+    return 'Canal correspondiente $channel';
+  }
 
   @override
   String get k10ChannelCurrent => 'Canal actual';

@@ -3362,7 +3362,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10ChannelPtt => 'PTT 信标（BOT 按下 / EOT 松开）';
 
   @override
-  String get k10ChannelTxPreset => 'APRS 发射预设';
+  String get k10ChannelTxPreset => 'APRS 发射信道';
+
+  @override
+  String k10ChannelCorresponding(String channel) {
+    return '对应信道 $channel';
+  }
 
   @override
   String get k10ChannelCurrent => '当前信道';
@@ -15306,7 +15311,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10ChannelPtt => 'PTT 信標（BOT 按下 / EOT 放開）';
 
   @override
-  String get k10ChannelTxPreset => 'APRS 發射預設';
+  String get k10ChannelTxPreset => 'APRS 發射信道';
+
+  @override
+  String k10ChannelCorresponding(String channel) {
+    return '對應信道 $channel';
+  }
 
   @override
   String get k10ChannelCurrent => '目前信道';

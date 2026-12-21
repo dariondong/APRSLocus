@@ -36,6 +36,13 @@ bool k10FirmwareSupported(String version) {
   return patch != null && (match[1] == '02' || patch >= 49);
 }
 
+bool k10SupportsAprsTxChannelAB(String version) {
+  final match = _k10FirmwareVersion.firstMatch(version);
+  if (match == null) return false;
+  final patch = int.tryParse(match[2]!);
+  return patch != null && patch >= (match[1] == '01' ? 53 : 18);
+}
+
 class K10AprsSnapshot {
   const K10AprsSnapshot({
     required String peer,
@@ -59,4 +66,5 @@ class K10AprsSnapshot {
   bool get supportsReboot => writable;
   bool get supportsTx => writable && !usb;
   bool get supportsUsbChannels => writable && usb;
+  bool get supportsAprsTxChannelAB => k10SupportsAprsTxChannelAB(version);
 }

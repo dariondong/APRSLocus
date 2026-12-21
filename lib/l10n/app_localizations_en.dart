@@ -3532,7 +3532,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get k10ChannelPtt => 'PTT beacon (BOT press / EOT release)';
 
   @override
-  String get k10ChannelTxPreset => 'APRS transmit preset';
+  String get k10ChannelTxPreset => 'APRS transmit channel';
+
+  @override
+  String k10ChannelCorresponding(String channel) {
+    return 'Corresponding channel $channel';
+  }
 
   @override
   String get k10ChannelCurrent => 'Current channel';

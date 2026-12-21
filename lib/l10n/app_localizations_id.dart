@@ -3530,7 +3530,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10ChannelPtt => 'Suar PTT (BOT saat ditekan / EOT saat dilepas)';
 
   @override
-  String get k10ChannelTxPreset => 'Prasetel pemancaran APRS';
+  String get k10ChannelTxPreset => 'Saluran pemancaran APRS';
+
+  @override
+  String k10ChannelCorresponding(String channel) {
+    return 'Saluran terkait $channel';
+  }
 
   @override
   String get k10ChannelCurrent => 'Kanal saat ini';
