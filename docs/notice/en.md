@@ -1,9 +1,9 @@
-# 🕯️ SK BH6RJD · 73 For You
+# 🥟 Happy Winter Solstice
 
-In memory of BH6RJD.
+It's the winter solstice today — enjoy a warm bowl of dumplings or tangyuan. 73!
 
-**SK BH6RJD 73 For You**
-**DE BG7LZQ With APRSlocus Developerments**
+**APRSlocus team**
+22 December 2026
 
 ---
 

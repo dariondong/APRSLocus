@@ -73,22 +73,22 @@ PAGES = [
 # ⚠ 换一期公告时这里必须一起改，否则会出现「正文是新的、标题还是上一期」。
 HEAD = {
     'zh': {
-        'kicker': '🔄 项目公告',
-        'title': 'APRSlocus 转由团队维护',
-        'en': 'Team-maintained · Dec 2026',
-        'sub': '你手上的版本可以继续用；团队接手之后，仍会有小更新推上来。',
+        'kicker': '🥟 冬至',
+        'title': '冬至快乐',
+        'en': 'Winter Solstice · Dec 2026',
+        'sub': '今日冬至，记得吃一碗热饺子或汤圆。73！',
     },
     'zh_TW': {
-        'kicker': '🔄 專案公告',
-        'title': 'APRSlocus 轉由團隊維護',
-        'en': 'Team-maintained · Dec 2026',
-        'sub': '你手上的版本可以繼續用；團隊接手之後，仍會有小更新推上來。',
+        'kicker': '🥟 冬至',
+        'title': '冬至快樂',
+        'en': 'Winter Solstice · Dec 2026',
+        'sub': '今日冬至，記得吃一碗熱餃子或湯圓。73！',
     },
     'en': {
-        'kicker': '🔄 Project notice',
-        'title': 'APRSlocus is now maintained by the team',
-        'en': 'Team-maintained · Dec 2026',
-        'sub': 'Your current build keeps working, and the team will still ship small updates.',
+        'kicker': '🥟 Winter Solstice',
+        'title': 'Happy Winter Solstice',
+        'en': 'Winter Solstice · Dec 2026',
+        'sub': "It's the winter solstice — enjoy a warm bowl of dumplings or tangyuan. 73!",
     },
 }
 

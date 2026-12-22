@@ -1,9 +1,9 @@
-# 🕯️ SK BH6RJD · 73 For You
+# 🥟 冬至快樂
 
-謹此悼念 BH6RJD。
+今日冬至，記得吃一碗熱餃子或湯圓。73！
 
-**SK BH6RJD 73 For You**
-**DE BG7LZQ With APRSlocus Developerments**
+**APRSlocus 團隊**
+2026 年 12 月 22 日
 
 ---
 
