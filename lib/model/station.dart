@@ -72,13 +72,15 @@ class Station {
 
   static int onlineWindowSec = 300;
 
-  St get effectiveStatus {
-    final d = DateTime.now().difference(lastHeard);
+  St effectiveStatusAt(DateTime now) {
+    final d = now.difference(lastHeard);
     if (d.inSeconds >= onlineWindowSec) return St.offline;
     if (status == St.moving) return St.moving;
     if (status == St.stopped) return St.stopped;
     return St.online;
   }
+
+  St get effectiveStatus => effectiveStatusAt(DateTime.now());
 
   bool get isIss {
     final c = baseCall.toUpperCase();
