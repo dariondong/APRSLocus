@@ -977,7 +977,7 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
   }
 
   bool _showLinkBanner(HomeShellState st) =>
-      st.hasSources && !st.connected && !st.connecting && !st.readOnlyMode;
+      st.hasInternet && !st.connected && !st.connecting && !st.readOnlyMode;
 
   String _linkReason(HomeShellState st) {
     final s = S.of(context);
