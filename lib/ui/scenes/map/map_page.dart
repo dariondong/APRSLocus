@@ -2339,7 +2339,11 @@ class _MapPageViewState extends State<_MapPageView>
   }
 
   Widget _mapTypeGroup(String group, Color color, VoidCallback onClose) {
-    final types = MapType.values.where((t) => t.group == group).toList();
+    final custom = context.read<MapSettingsRepository?>()?.customMap;
+    final types = [
+      ...MapType.builtIn.where((t) => t.group == group),
+      if (custom != null && custom.mapType.group == group) custom.mapType,
+    ];
     if (types.isEmpty) return const SizedBox.shrink();
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -2365,6 +2369,8 @@ class _MapPageViewState extends State<_MapPageView>
                     ? S.of(context).terrainGroup
                     : group == '天地图'
                     ? S.of(context).tiandituGroup
+                    : group == 'custom'
+                    ? S.of(context).customMapTitle
                     : S.of(context).otherType,
                 style: ts(10, c: color, w: FontWeight.w700),
               ),
@@ -2393,14 +2399,20 @@ class _MapPageViewState extends State<_MapPageView>
                     color: _currentMapType == t ? C.blue : C.grey,
                   ),
                   SizedBox(width: 10),
-                  Text(
-                    localizedMapTypeLabel(context, t.name),
-                    style: ts(
-                      13,
-                      c: _currentMapType == t ? C.blue : C.ink,
-                      w: _currentMapType == t
-                          ? FontWeight.w700
-                          : FontWeight.w500,
+                  Expanded(
+                    child: Text(
+                      t == custom?.mapType
+                          ? custom!.name
+                          : localizedMapTypeLabel(context, t.name),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(
+                        13,
+                        c: _currentMapType == t ? C.blue : C.ink,
+                        w: _currentMapType == t
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -2817,7 +2829,9 @@ class _MapPageViewState extends State<_MapPageView>
         centerLat: center.$1,
         centerLng: center.$2,
         zoom: _zoom,
-        mapType: mapType.canDownloadOffline ? mapType : MapType.gaode,
+        mapType: mapType.canDownloadOffline || mapType.isCustom
+            ? mapType
+            : MapType.gaode,
         cacheEnabled: _st.tileCacheOn,
         offlineOnly: _st.offlineOnly,
       ),
@@ -3012,6 +3026,7 @@ class _MapPageViewState extends State<_MapPageView>
                           _mapTypeGroup('地形', C.green, () => entry.remove()),
                           _mapTypeGroup('天地图', C.cyan, () => entry.remove()),
                           _mapTypeGroup('其他', C.slate, () => entry.remove()),
+                          _mapTypeGroup('custom', C.blue, () => entry.remove()),
                         ],
                       ),
                     ),

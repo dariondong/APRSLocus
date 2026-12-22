@@ -1,3 +1,4 @@
+import 'package:aprslocus/model/custom_map_source.dart';
 import 'package:aprslocus/domain/repositories/adif_export_repository.dart';
 import 'package:aprslocus/domain/repositories/app_theme_repository.dart';
 import 'package:aprslocus/domain/repositories/map_settings_repository.dart';
@@ -118,6 +119,15 @@ class _FakeThemeRepo extends ChangeNotifier implements AppThemeRepository {
 
 class _FakeMapSettingsRepo extends ChangeNotifier
     implements MapSettingsRepository {
+  @override
+  CustomMapSource? customMap;
+
+  @override
+  void setCustomMap(CustomMapSource? source) {
+    customMap = source;
+    if (source != null) setMapType(source.mapType.name);
+  }
+
   @override
   String mapType = 'gaode';
 

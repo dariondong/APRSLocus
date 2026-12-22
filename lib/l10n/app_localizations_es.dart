@@ -700,6 +700,90 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mapType => 'Tipo de mapa';
 
   @override
+  String get customMapTitle => 'Mapa personalizado';
+
+  @override
+  String get customMapEdit => 'Configurar mapa personalizado';
+
+  @override
+  String get customMapName => 'Nombre del mapa';
+
+  @override
+  String get customMapService =>
+      'Dirección del servidor (para rutas relativas)';
+
+  @override
+  String get customMapTemplate => 'Plantilla de URL de teselas';
+
+  @override
+  String get customMapTemplateHint =>
+      'Introduce la URL completa o la dirección del servidor y la ruta. Se admiten variables de Ovital.';
+
+  @override
+  String get customMapServerParts => 'Lista o rango de subdominios (opcional)';
+
+  @override
+  String get customMapProjection => 'Proyección y coordenadas';
+
+  @override
+  String get customMapMercator => 'Mercator global (WGS84)';
+
+  @override
+  String get customMapChinaMercator => 'Mercator de China (GCJ-02)';
+
+  @override
+  String get customMapGeographic => 'Latitud y longitud (WGS84)';
+
+  @override
+  String get customMapTileSize => 'Tamaño de tesela';
+
+  @override
+  String get customMapMaxZoom => 'Zoom máximo de la fuente';
+
+  @override
+  String get customMapScanQr => 'Escanear código QR';
+
+  @override
+  String get customMapQrImage => 'Abrir imagen con QR';
+
+  @override
+  String get customMapPasteQr => 'Pegar contenido del QR';
+
+  @override
+  String get customMapScanHint =>
+      'Apunta la cámara al QR de un mapa compartido en Ovital.';
+
+  @override
+  String get customMapInvalidQr =>
+      'No se pudo importar este QR. Usa el QR de un mapa en línea personalizado compartido desde Ovital.';
+
+  @override
+  String get customMapUnreadableQrImage =>
+      'No se pudo leer un QR en esta imagen. Selecciona un PNG o JPG nítido de hasta 16 MB.';
+
+  @override
+  String get customMapCameraError =>
+      'No se pudo abrir la cámara. Revisa los permisos o vuelve y elige una imagen con QR.';
+
+  @override
+  String get customMapInvalidName => 'Introduce un nombre para el mapa.';
+
+  @override
+  String get customMapInvalidTemplate =>
+      'Introduce una URL HTTP(S) válida con variables para el zoom, la columna y la fila.';
+
+  @override
+  String get customMapInvalidServerParts =>
+      'Comprueba la lista o el rango de subdominios, por ejemplo a-c o 1-4.';
+
+  @override
+  String get customMapInvalidZoom =>
+      'Mercator admite niveles de 0 a 24. Latitud y longitud admite de 1 a 24.';
+
+  @override
+  String get customMapDeleteTitle => '¿Eliminar este mapa personalizado?';
+
+  @override
   String get unit => 'Unidad';
 
   @override

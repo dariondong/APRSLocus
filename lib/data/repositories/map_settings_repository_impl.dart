@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import '../../model/custom_map_source.dart';
+import '../../utils/map_math.dart';
 import '../../domain/repositories/map_settings_repository.dart';
 import '../../domain/contracts/persistable_section.dart';
 import '../../domain/contracts/pref_reader.dart';
@@ -50,6 +54,7 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   }
 
   String _mapType = 'gaode';
+  CustomMapSource? _customMap;
   bool _tileCacheOn = true;
   bool _offlineOnly = false;
   bool _trackLogOn = false;
@@ -59,11 +64,27 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   bool filterFollow = true;
 
   @override
-  String get mapType => _mapType;
+  String get mapType {
+    final type = mapTypeByName(_mapType);
+    return _validMapType(type) ? _mapType : 'gaode';
+  }
+
+  bool _validMapType(MapType type) => !type.isCustom || type == _customMap?.mapType;
 
   @override
   void setMapType(String t) {
+    if (!_validMapType(mapTypeByName(t))) return;
     _mapType = t;
+    notifyListeners();
+  }
+
+  @override
+  CustomMapSource? get customMap => _customMap;
+
+  @override
+  void setCustomMap(CustomMapSource? source) {
+    _customMap = source;
+    _mapType = source?.mapType.name ?? mapType;
     notifyListeners();
   }
 
@@ -115,6 +136,7 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   Set<String> get prefKeys => const {
         'trackLogOn',
         'mapType',
+        'customMapJson',
         'tileCacheOn',
         'offlineOnly',
         'filterLat',
@@ -127,6 +149,14 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   Future<void> load(PrefReader prefs) async {
     _trackLogOn = prefs.getBool('trackLogOn') ?? _trackLogOn;
     _mapType = prefs.getString('mapType') ?? _mapType;
+    final savedSource = prefs.getString('customMapJson');
+    try {
+      _customMap = savedSource == null
+          ? null
+          : CustomMapSource.fromJson(jsonDecode(savedSource));
+    } on FormatException {
+      _customMap = null;
+    }
     _tileCacheOn = prefs.getBool('tileCacheOn') ?? _tileCacheOn;
     _offlineOnly = prefs.getBool('offlineOnly') ?? _offlineOnly;
     filterLat = prefs.getDouble('filterLat') ?? filterLat;
@@ -138,7 +168,13 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   @override
   Future<void> save(PrefWriter writer) async {
     await writer.setBool('trackLogOn', _trackLogOn);
-    await writer.setString('mapType', _mapType);
+    final custom = _customMap;
+    if (custom == null) {
+      await writer.remove('customMapJson');
+    } else {
+      await writer.setString('customMapJson', jsonEncode(custom.toJson()));
+    }
+    await writer.setString('mapType', mapType);
     await writer.setBool('tileCacheOn', _tileCacheOn);
     await writer.setBool('offlineOnly', _offlineOnly);
     await writer.setDouble('filterLat', filterLat);
@@ -154,6 +190,7 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
 
   void reset() {
     _mapType = 'gaode';
+    _customMap = null;
     _tileCacheOn = true;
     _offlineOnly = false;
     _trackLogOn = false;

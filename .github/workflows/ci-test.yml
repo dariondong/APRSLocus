@@ -840,6 +840,9 @@ jobs:
       - name: Test map settings repository ports
         run: flutter test test/map_settings_repository_test.dart
 
+      - name: Test custom maps and QR import
+        run: flutter test test/custom_map_test.dart
+
       # 主题端口解耦：ThemePage 改从 AppThemeRepository provider 读写深色模式、
       # 应用并持久化主题；漏注册会抛 ProviderNotFoundException，所以用 fake 驱动验证。
       - name: Test app theme repository ports

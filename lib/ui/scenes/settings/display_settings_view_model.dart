@@ -9,6 +9,7 @@ import '../../../domain/repositories/notice_repository.dart';
 import '../../../domain/repositories/system_ui_repository.dart';
 import '../../../domain/repositories/ui_settings_repository.dart';
 import '../../../domain/result.dart';
+import '../../../model/custom_map_source.dart';
 import '../../view_models/command.dart';
 import '../../view_models/view_model.dart';
 
@@ -28,6 +29,7 @@ class DisplaySettingsState {
   final String coordFormat;
   final String coordDatum;
   final String mapType;
+  final CustomMapSource? customMap;
   final bool mapCenterCoord;
   final bool onAirShowCard;
   final bool mapLabelsAlways;
@@ -50,6 +52,7 @@ class DisplaySettingsState {
     this.coordFormat = 'dec',
     this.coordDatum = 'wgs84',
     this.mapType = 'gaode',
+    this.customMap,
     this.mapCenterCoord = false,
     this.onAirShowCard = true,
     this.mapLabelsAlways = false,
@@ -76,6 +79,7 @@ class DisplaySettingsState {
           other.coordFormat == coordFormat &&
           other.coordDatum == coordDatum &&
           other.mapType == mapType &&
+          other.customMap == customMap &&
           other.mapCenterCoord == mapCenterCoord &&
           other.onAirShowCard == onAirShowCard &&
           other.mapLabelsAlways == mapLabelsAlways &&
@@ -99,6 +103,7 @@ class DisplaySettingsState {
         coordFormat,
         coordDatum,
         mapType,
+        customMap,
         mapCenterCoord,
         onAirShowCard,
         mapLabelsAlways,
@@ -171,6 +176,7 @@ class DisplaySettingsViewModel extends ViewModel<DisplaySettingsState> {
       coordFormat: _ui.coordFormat,
       coordDatum: _ui.coordDatum,
       mapType: _mapSettings.mapType,
+      customMap: _mapSettings.customMap,
       mapCenterCoord: _ui.mapCenterCoord,
       onAirShowCard: _ui.onAirShowCard,
       mapLabelsAlways: _ui.mapLabelsAlways,
@@ -253,6 +259,8 @@ class DisplaySettingsViewModel extends ViewModel<DisplaySettingsState> {
     _mapSettings.setMapType(v);
     _sync();
   }
+
+  void setCustomMap(CustomMapSource? source) => _mapSettings.setCustomMap(source);
 
   void setMapCenterCoord(bool v) {
     _ui.setMapCenterCoord(v);

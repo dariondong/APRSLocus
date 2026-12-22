@@ -917,7 +917,7 @@ final Map<String, AgentToolSpec> _byName = {
 };
 
 final List<String> _mapTypeNames =
-    MapType.values.map((e) => e.name).toList(growable: false);
+    MapType.builtIn.map((e) => e.name).toList(growable: false);
 
 const Map<String, int> _screens = {
   'map': 0,

@@ -4,8 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../theme/theme.dart';
+import '../../../domain/repositories/map_settings_repository.dart';
+import '../../../model/custom_map_source.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/map_math.dart';
 
@@ -166,7 +169,14 @@ class _TileMapViewState extends State<TileMapView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        final z = widget.zoom.round().clamp(0, 19);
+        final custom = widget.mapType.isCustom
+            ? context.select<MapSettingsRepository?, CustomMapSource?>(
+                (repo) => repo?.customMap?.mapType == widget.mapType
+                    ? repo?.customMap : null,
+              )
+            : null;
+        final displayLevel = widget.zoom.round().clamp(0, 19);
+        final z = custom?.tileLevel(displayLevel) ?? displayLevel;
         final dpr = MediaQuery.of(context).devicePixelRatio;
         final hd = dpr > 1.01 && supportsHd(widget.mapType);
         final proj = projectionFor(widget.mapType);
@@ -186,14 +196,19 @@ class _TileMapViewState extends State<TileMapView> {
         final wrap = !isBaiduMapType(widget.mapType);
         for (var tx = tx0; tx <= tx1; tx++) {
           for (var ty = ty0; ty <= ty1; ty++) {
+            if (widget.mapType.isCustom &&
+                (custom == null || ty < 0 || ty >= custom.rowsAt(z))) {
+              continue;
+            }
             final wx = wrap ? ((tx % n + n) % n) : tx;
             tiles.add(Positioned(
-              key: ValueKey('t$z-$tx-$ty-${widget.mapType.name}'),
+              key: ValueKey('t$z-$tx-$ty-${custom?.cacheSource ?? widget.mapType.name}'),
               left: tx * tilePx - left,
               top: ty * tilePx - top,
               child: _Tile(
                   tx: wx, ty: ty, z: z, scale: scale,
                   mapType: widget.mapType,
+                  customMap: custom,
                   hd: hd,
                   cacheEnabled: widget.cacheEnabled,
                   offlineOnly: widget.offlineOnly,
@@ -215,17 +230,20 @@ class _TileMapViewState extends State<TileMapView> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CustomPaint(
-                    size: size,
-                    painter: _FallbackPainter(
-                      zoom: widget.zoom,
-                      pan: widget.pan,
-                      centerLat: widget.centerLat,
-                      centerLng: widget.centerLng,
-                      proj: proj,
-                      gcj: isGcjMapType(widget.mapType),
+                  if (widget.mapType.isCustom)
+                    ColoredBox(color: C.mapBg)
+                  else
+                    CustomPaint(
+                      size: size,
+                      painter: _FallbackPainter(
+                        zoom: widget.zoom,
+                        pan: widget.pan,
+                        centerLat: widget.centerLat,
+                        centerLng: widget.centerLng,
+                        proj: proj,
+                        gcj: isGcjMapType(widget.mapType),
+                      ),
                     ),
-                  ),
                   ...tiles,
                   if (widget.overlay != null) widget.overlay!,
                 ],
@@ -376,6 +394,7 @@ class _Tile extends StatefulWidget {
   final int tx, ty, z;
   final double scale;
   final MapType mapType;
+  final CustomMapSource? customMap;
 
   final bool hd;
 
@@ -391,6 +410,7 @@ class _Tile extends StatefulWidget {
     required this.z,
     required this.scale,
     this.mapType = MapType.gaode,
+    this.customMap,
     this.hd = false,
     this.cacheEnabled = true,
     this.offlineOnly = false,
@@ -438,7 +458,7 @@ class _TileState extends State<_Tile> {
       return;
     }
     if (widget.hd) {
-      final lo = TileMem.get(widget.mapType.name, widget.z, widget.tx, widget.ty);
+      final lo = TileMem.get(_baseSource, widget.z, widget.tx, widget.ty);
       if (lo != null) {
         _bytes = lo;
         _upSteps = 0;
@@ -476,7 +496,7 @@ class _TileState extends State<_Tile> {
           ? TileMem.get(hdSourceName(widget.mapType), cur.z, cur.x, cur.y)
           : null;
       if (hi != null) return (bytes: hi, upSteps: steps, quad: me.quadIn(cur));
-      final lo = TileMem.get(widget.mapType.name, cur.z, cur.x, cur.y);
+      final lo = TileMem.get(_baseSource, cur.z, cur.x, cur.y);
       if (lo != null) return (bytes: lo, upSteps: steps, quad: me.quadIn(cur));
       cur = cur.parent;
     }
@@ -498,7 +518,7 @@ class _TileState extends State<_Tile> {
           final b = (widget.hd
                   ? TileMem.get(hdSourceName(widget.mapType), cz, x, y)
                   : null) ??
-              TileMem.get(widget.mapType.name, cz, x, y);
+              TileMem.get(_baseSource, cz, x, y);
           if (b == null) {
             complete = false;
             break;
@@ -515,6 +535,7 @@ class _TileState extends State<_Tile> {
   void didUpdateWidget(covariant _Tile old) {
     super.didUpdateWidget(old);
     if (old.mapType != widget.mapType ||
+        old.customMap?.cacheSource != widget.customMap?.cacheSource ||
         old.hd != widget.hd ||
         old.offlineOnly != widget.offlineOnly ||
         old.cacheEnabled != widget.cacheEnabled ||
@@ -536,7 +557,9 @@ class _TileState extends State<_Tile> {
     }
   }
 
-  bool _sameDatum(MapType other) => sameDatum(widget.mapType, other);
+  bool _sameDatum(MapType other) =>
+      !widget.mapType.isCustom && !other.isCustom &&
+      sameDatum(widget.mapType, other);
 
   List<MapType> get _onlineCandidates => <MapType>[
         widget.mapType,
@@ -552,8 +575,9 @@ class _TileState extends State<_Tile> {
 
   double get _px => 256.0 * widget.scale;
 
-  String get _src =>
-      widget.hd ? hdSourceName(widget.mapType) : widget.mapType.name;
+  String get _baseSource => widget.customMap?.cacheSource ?? widget.mapType.name;
+
+  String get _src => widget.hd ? hdSourceName(widget.mapType) : _baseSource;
 
   void _setBytes(Uint8List? b, {int upSteps = 0, (int, int) quad = (0, 0)}) {
     if (!mounted) return;
@@ -594,7 +618,11 @@ class _TileState extends State<_Tile> {
   Widget _tileImage() => _tileImageBytes(_bytes!, _upSteps, _quad);
 
   Widget _imgBytes(Uint8List bytes, double size) => Image(
-        image: ResizeImage(MemoryImage(bytes), width: 256, allowUpscaling: true),
+        image: ResizeImage(
+          MemoryImage(bytes),
+          width: widget.customMap?.tileSize ?? 256,
+          allowUpscaling: true,
+        ),
         width: size,
         height: size,
         fit: BoxFit.fill,
@@ -613,10 +641,10 @@ class _TileState extends State<_Tile> {
       }
       if (widget.hd) {
         final lo = await TileCache.get(
-            widget.mapType.name, widget.z, widget.tx, widget.ty);
+            _baseSource, widget.z, widget.tx, widget.ty);
         if (lo != null) {
           TileMem.put(
-              widget.mapType.name, widget.z, widget.tx, widget.ty, lo);
+              _baseSource, widget.z, widget.tx, widget.ty, lo);
           return _setBytes(lo);
         }
       }
@@ -625,22 +653,26 @@ class _TileState extends State<_Tile> {
     if (!widget.offlineOnly) {
       for (final t in _onlineCandidates) {
         final isHd = widget.hd && t == widget.mapType;
-        final url = tileUrl(t, widget.tx, widget.ty, widget.z, hd: isHd);
+        final custom = widget.customMap;
+        final url = custom == null
+            ? tileUrl(t, widget.tx, widget.ty, widget.z, hd: isHd)
+            : custom.tileUri(widget.tx, widget.ty, widget.z)?.toString() ?? '';
         if (url.isEmpty) continue;
+        final key = custom?.cacheSource ?? (isHd ? hdSourceName(t) : t.name);
         try {
           final bytes = await httpGetBytes(
             Uri.parse(url),
-            headers: tileHeaders,
+            headers: custom == null ? tileHeaders : const {},
             timeout: const Duration(seconds: 15),
           );
           if (!looksLikeImage(bytes)) continue;
           TileMem.put(
-              isHd ? hdSourceName(t) : t.name, widget.z, widget.tx, widget.ty,
+              key, widget.z, widget.tx, widget.ty,
               bytes);
           if (widget.cacheEnabled && !_triedWrite) {
             _triedWrite = true;
             unawaited(TileCache.put(
-                isHd ? hdSourceName(t) : t.name,
+                key,
                 widget.z,
                 widget.tx,
                 widget.ty,
@@ -660,7 +692,7 @@ class _TileState extends State<_Tile> {
     if (TileCache.available) {
       if (widget.hd) {
         final lo = await TileCache.get(
-            widget.mapType.name, widget.z, widget.tx, widget.ty);
+            _baseSource, widget.z, widget.tx, widget.ty);
         if (lo != null) return _setBytes(lo);
       }
       for (final t in MapType.values) {
@@ -692,9 +724,9 @@ class _TileState extends State<_Tile> {
           return (bytes: hi, upSteps: steps, quad: me.quadIn(cur));
         }
       }
-      final hit = TileMem.get(widget.mapType.name, cur.z, cur.x, cur.y) ??
+      final hit = TileMem.get(_baseSource, cur.z, cur.x, cur.y) ??
           (TileCache.available
-              ? await TileCache.get(widget.mapType.name, cur.z, cur.x, cur.y)
+              ? await TileCache.get(_baseSource, cur.z, cur.x, cur.y)
               : null);
       if (hit != null) {
         return (bytes: hit, upSteps: steps, quad: me.quadIn(cur));

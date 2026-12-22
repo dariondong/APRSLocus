@@ -80,8 +80,27 @@ class BaiduProjection implements MapProjection {
   }
 }
 
-MapProjection projectionFor(MapType t) =>
-    isBaiduMapType(t) ? const BaiduProjection() : const WebMercatorProjection();
+class GeographicProjection implements MapProjection {
+  const GeographicProjection();
+
+  @override
+  Offset latLngToPx(double lat, double lng, num zoom) {
+    final width = worldWidthAtZoom(zoom);
+    return Offset((lng + 180) * width / 360, (90 - lat) * width / 360);
+  }
+
+  @override
+  (double, double) pxToLatLng(Offset px, num zoom) {
+    final width = worldWidthAtZoom(zoom);
+    return (90 - px.dy * 360 / width, px.dx * 360 / width - 180);
+  }
+}
+
+MapProjection projectionFor(MapType t) => switch (t) {
+  MapType.baidu || MapType.baidu_sat => const BaiduProjection(),
+  MapType.customGeographic => const GeographicProjection(),
+  _ => const WebMercatorProjection(),
+};
 
 double worldWidthAtZoom(num zoom) => 256 * math.pow(2, zoom).toDouble();
 
@@ -254,7 +273,8 @@ bool isGcjMapType(MapType t) =>
     t == MapType.gaode ||
     t == MapType.gaode_sat ||
     t == MapType.tencent ||
-    t == MapType.tencent_sat;
+    t == MapType.tencent_sat ||
+    t == MapType.customGcj;
 
 bool isSatelliteMapType(MapType t) {
   final n = t.name;
@@ -390,6 +410,9 @@ String tileUrl(MapType t, int tx, int ty, int z, {bool hd = false}) {
           sat: t == MapType.baidu_sat);
     case MapType.vector:
     case MapType.vector_positron:
+    case MapType.customMercator:
+    case MapType.customGcj:
+    case MapType.customGeographic:
       return '';
   }
 }
@@ -416,14 +439,20 @@ enum MapType {
   tianditu_img('天地图 影像', group: '天地图'),
   tianditu_ter('天地图 地形', group: '天地图'),
   esri_street('Esri 街道', group: '其他'),
-  esri_sat('Esri 影像', group: '其他');
+  esri_sat('Esri 影像', group: '其他'),
+  customMercator('', group: 'custom'),
+  customGcj('', group: 'custom'),
+  customGeographic('', group: 'custom');
 
   const MapType(this.label, {this.group = '高德'});
   final String label;
   final String group;
 
+  bool get isCustom => group == 'custom';
+  static Iterable<MapType> get builtIn => values.where((type) => !type.isCustom);
+
   bool get canDownloadOffline =>
-      this != MapType.vector && this != MapType.vector_positron;
+      !isCustom && this != MapType.vector && this != MapType.vector_positron;
 }
 
 MapType mapTypeByName(String name) => MapType.values.firstWhere(
