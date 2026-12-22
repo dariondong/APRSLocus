@@ -627,6 +627,10 @@ jobs:
       - name: Test map toolbar layout
         run: flutter test test/map_toolbar_test.dart
 
+      # 地图世界副本：副本区间、跨日期变更线经度区间、热力图包装 splat。
+      - name: Test map world wrap
+        run: flutter test test/map_world_wrap_test.dart
+
       # 官网下发的更新渠道清单：坏数据要退回内置那份，且内置那份必须与官网
       # docs/assets/update_channels.json 逐条对齐（对不上时拉不到官网就没渠道）。
       - name: Test update channels

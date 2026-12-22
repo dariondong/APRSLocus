@@ -112,50 +112,70 @@ class StationDensity {
     );
   }
 
-  static Float32List splat(Float32List pts, DensityGridSpec grid) {
+  static Float32List splat(
+    Float32List pts,
+    DensityGridSpec grid, {
+    double worldWidth = 0,
+  }) {
     final out = Float32List(grid.cols * grid.rows);
-    _splatInto(pts, grid, out);
+    _splatInto(pts, grid, out, worldWidth: worldWidth);
     return out;
   }
 
   static void _splatInto(
     Float32List pts,
     DensityGridSpec grid,
-    Float32List out,
-  ) {
+    Float32List out, {
+    double worldWidth = 0,
+  }) {
     final cols = grid.cols;
     final rows = grid.rows;
     final cell = grid.cell;
     final ox = grid.originX;
     final oy = grid.originY;
-    final worldW = grid.worldWidth;
-    final worldH = grid.worldHeight;
+    final gridW = grid.worldWidth;
+    final gridH = grid.worldHeight;
+    final copies = worldWidth > 0;
     final n = pts.length ~/ 2;
     for (var p = 0; p < n; p++) {
       final x = pts[p * 2];
       final y = pts[p * 2 + 1];
       if (!x.isFinite || !y.isFinite) continue;
-      if (x < ox || y < oy || x >= ox + worldW || y >= oy + worldH) continue;
-      final fx = (x - ox) / cell - 0.5;
-      final fy = (y - oy) / cell - 0.5;
-      final ix = fx.floor();
-      final iy = fy.floor();
-      final tx = fx - ix;
-      final ty = fy - iy;
-      if (ix >= 0 && ix < cols) {
-        if (iy >= 0 && iy < rows) {
-          out[iy * cols + ix] += (1 - tx) * (1 - ty);
-        }
-        if (iy + 1 >= 0 && iy + 1 < rows) {
-          out[(iy + 1) * cols + ix] += (1 - tx) * ty;
-        }
+      if (y < oy || y >= oy + gridH) continue;
+      int k0;
+      int k1;
+      if (copies) {
+        k0 = ((ox - x) / worldWidth).ceil();
+        k1 = ((ox + gridW - x) / worldWidth).floor();
+        if (k0 > k1) continue;
+      } else {
+        if (x < ox || x >= ox + gridW) continue;
+        k0 = 0;
+        k1 = 0;
       }
-      if (ix + 1 >= 0 && ix + 1 < cols) {
-        if (iy >= 0 && iy < rows) {
-          out[iy * cols + ix + 1] += tx * (1 - ty);
+      for (var k = k0; k <= k1; k++) {
+        final px = copies ? x + k * worldWidth : x;
+        final fx = (px - ox) / cell - 0.5;
+        final fy = (y - oy) / cell - 0.5;
+        final ix = fx.floor();
+        final iy = fy.floor();
+        final tx = fx - ix;
+        final ty = fy - iy;
+        if (ix >= 0 && ix < cols) {
+          if (iy >= 0 && iy < rows) {
+            out[iy * cols + ix] += (1 - tx) * (1 - ty);
+          }
+          if (iy + 1 >= 0 && iy + 1 < rows) {
+            out[(iy + 1) * cols + ix] += (1 - tx) * ty;
+          }
         }
-        if (iy + 1 >= 0 && iy + 1 < rows) {
-          out[(iy + 1) * cols + ix + 1] += tx * ty;
+        if (ix + 1 >= 0 && ix + 1 < cols) {
+          if (iy >= 0 && iy < rows) {
+            out[iy * cols + ix + 1] += tx * (1 - ty);
+          }
+          if (iy + 1 >= 0 && iy + 1 < rows) {
+            out[(iy + 1) * cols + ix + 1] += tx * ty;
+          }
         }
       }
     }
@@ -246,6 +266,7 @@ class StationDensity {
     Float32List? field,
     Float32List? tmp,
     Uint8List? rgba,
+    double worldWidth = 0,
   }) {
     final len = grid.cols * grid.rows;
     final Float32List f;
@@ -255,7 +276,7 @@ class StationDensity {
     } else {
       f = Float32List(len);
     }
-    _splatInto(pts, grid, f);
+    _splatInto(pts, grid, f, worldWidth: worldWidth);
     blur(f, grid.cols, grid.rows, blurWidth, tmp: tmp);
     return colorize(f, grid.cols, grid.rows, lut, out: rgba);
   }

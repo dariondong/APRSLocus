@@ -289,6 +289,10 @@ class _MapPageViewState extends State<_MapPageView>
 
   bool get _isGcjTile => !_usePluginMap && isGcjMapType(_currentMapType);
 
+  bool get _wrapWorld => !isBaiduMapType(_currentMapType);
+
+  double get _worldWidthPx => worldWidthAtZoom(_zoom);
+
   (double, double) get _projBase =>
       _isGcjTile ? _gcjBase : (_baseLat, _baseLng);
 
@@ -322,15 +326,23 @@ class _MapPageViewState extends State<_MapPageView>
     );
   }
 
-  Offset _toScreen(double lat, double lng, Size size) {
+  Offset _worldOffset(double lat, double lng) {
     final g = _toTileCoord(lat, lng);
     final b = _projBase;
     final c = _proj.latLngToPx(b.$1, b.$2, _zoom);
     final p = _proj.latLngToPx(g.$1, g.$2, _zoom);
-    final raw = Offset(
-      p.dx - c.dx + size.width / 2 + _pan.dx,
-      p.dy - c.dy + size.height / 2 + _pan.dy,
-    );
+    return Offset(p.dx - c.dx + _pan.dx, p.dy - c.dy + _pan.dy);
+  }
+
+  /// Position in the unrotated canvas space of the map child (the
+  /// `TileMapView` itself, sized `diag x diag` while heading-up is active).
+  Offset _toCanvas(double lat, double lng, Size childSize) {
+    final w = _worldOffset(lat, lng);
+    return Offset(w.dx + childSize.width / 2, w.dy + childSize.height / 2);
+  }
+
+  Offset _toScreen(double lat, double lng, Size size) {
+    final raw = _toCanvas(lat, lng, size);
     return _rot == 0 ? raw : _spin(raw, size.center(Offset.zero));
   }
 
@@ -372,29 +384,28 @@ class _MapPageViewState extends State<_MapPageView>
     var west = nw.$2;
     var south = se.$1;
     var east = se.$2;
+    final span = east - west;
     if (_isGcjTile) {
-      final a = Gcj.gcjToWgs(north, west);
-      final b = Gcj.gcjToWgs(south, east);
+      final a = Gcj.gcjToWgs(north, wrapLng(west));
+      final b = Gcj.gcjToWgs(south, wrapLng(east));
       north = a.$1;
       west = a.$2;
       south = b.$1;
       east = b.$2;
     }
-    double clampD(double v, double lo, double hi) =>
-        v < lo ? lo : (v > hi ? hi : v);
-    north = clampD(north, -85, 85);
-    south = clampD(south, -85, 85);
-    west = clampD(west, -180, 180);
-    east = clampD(east, -180, 180);
-    if (south > north) {
-      final t = south;
-      south = north;
-      north = t;
-    }
-    if (east < west) {
-      final t = east;
-      east = west;
-      west = t;
+    double clampLat(double v) => v < -85 ? -85 : (v > 85 ? 85 : v);
+    north = clampLat(north);
+    south = clampLat(south);
+    if (_wrapWorld) {
+      final r = wrapLongitudeRange(
+        span >= 360 ? -180 : west,
+        span >= 360 ? 180 : east,
+      );
+      west = r.west;
+      east = r.east;
+    } else {
+      west = west.clamp(-180.0, 180.0).toDouble();
+      east = east.clamp(-180.0, 180.0).toDouble();
     }
     return GeoRect(south: south, west: west, north: north, east: east);
   }
@@ -437,6 +448,7 @@ class _MapPageViewState extends State<_MapPageView>
       right: right,
       bottom: bottom,
       queryBounds: _heatQueryBounds(grid),
+      worldWidth: _wrapWorld ? worldWidthAtZoom(0) : 0,
     );
     ctrl.request(
       req,
@@ -765,6 +777,7 @@ class _MapPageViewState extends State<_MapPageView>
                             mapType: _currentMapType,
                             cacheEnabled: _st.tileCacheOn,
                             offlineOnly: _st.offlineOnly,
+                            overlay: _markerOverlay(),
                           ),
                         ),
                 ),
@@ -879,8 +892,6 @@ class _MapPageViewState extends State<_MapPageView>
                   ),
                 ),
               ),
-            if (!_usePluginMap && _st.myHasFix) _myMarker(size),
-            if (!_usePluginMap && !_showHeatmap) ..._stationMarkers(size),
             Positioned(
               top: topBase,
               left: 14 + widget.leftInset,
@@ -1010,7 +1021,6 @@ class _MapPageViewState extends State<_MapPageView>
   }
 
   List<Widget>? _markerCache;
-  DateTime _markerCacheTime = DateTime.fromMillisecondsSinceEpoch(0);
   Size? _markerCacheSize;
   int _markerViewHash = 0;
   String? _markerSelHash;
@@ -1018,14 +1028,30 @@ class _MapPageViewState extends State<_MapPageView>
   bool _forceMarkerRebuild = false;
   bool _markerLabelsAlways = false;
 
+  Widget _markerOverlay() {
+    return LayoutBuilder(
+      builder: (ctx, constraints) {
+        final canvas = constraints.biggest;
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            if (_st.myHasFix) _myMarker(canvas),
+            if (!_showHeatmap) ..._stationMarkers(canvas),
+          ],
+        );
+      },
+    );
+  }
+
   List<Widget> _stationMarkers(Size size) {
-    final now = DateTime.now();
     final viewHash =
         (_zoom * 64).round() * 1000003 +
         _pan.dx.round() * 1009 +
         _pan.dy.round() +
         (_rot * 1000).round() * 4000037 +
-        (_isSat ? 1 : 0) * 2000003;
+        (_isSat ? 1 : 0) * 2000003 +
+        _currentMapType.index * 7919;
     final selHash = _selected?.call ?? '';
     if (widget.frozen &&
         _markerCache != null &&
@@ -1042,16 +1068,14 @@ class _MapPageViewState extends State<_MapPageView>
     final labelsAlways = _st.mapLabelsAlways;
     final labelsAlwaysChanged = labelsAlways != _markerLabelsAlways;
     final sizeChanged = _markerCacheSize != size;
-    final elapsed = now.difference(_markerCacheTime).inMilliseconds;
     final fresh =
         _markerCache != null &&
         !force &&
         !visChanged &&
         !viewChanged &&
         !labelsAlwaysChanged &&
-        (sizeChanged ? elapsed < 150 : true);
+        !sizeChanged;
     if (fresh) return _markerCache!;
-    _markerCacheTime = now;
     _markerCacheSize = size;
     _markerViewHash = viewHash;
     _markerSelHash = selHash;
@@ -1080,34 +1104,46 @@ class _MapPageViewState extends State<_MapPageView>
     }
     final showLabels =
         _st.mapLabelsAlways || stations.length <= 60 || _zoom >= 13;
-    return stations
-        .where((s) {
-          final p = _toScreen(s.lat, s.lng, size);
-          return p.dx >= -60 &&
-              p.dx <= size.width + 60 &&
-              p.dy >= -60 &&
-              p.dy <= size.height + 60;
-        })
-        .map((s) {
-          final pos = _toScreen(s.lat, s.lng, size);
-          final sel = _selected?.call == s.call;
-          final chipLeft =
-              (pos.dx - 98).clamp(6.0, math.max(6.0, size.width - 202.0)) -
-              (pos.dx - 28);
-          final chipTop = pos.dy > size.height - 150 ? -78.0 : 34.0;
-          final pulsing = s.effectiveStatus == St.moving || sel;
-          final dx = pos.dx - 28;
-          final dy = pos.dy - 28;
-          return Positioned(
-            key: ValueKey(s.call),
-            left: dx,
-            top: dy,
-            child: GestureDetector(
-              onTapDown: (_) => setState(() => _selected = s),
-              onDoubleTap: () => _openDetail(s),
-              onTap: () => setState(() => _selected = s),
-              onLongPress: () => _showQuickMessage(s),
-              behavior: HitTestBehavior.translucent,
+    final worldW = _wrapWorld ? _worldWidthPx : 0.0;
+    const margin = 60.0;
+    final out = <Widget>[];
+    for (final s in stations) {
+      final p = _toCanvas(s.lat, s.lng, size);
+      final y = p.dy;
+      if (y < -margin || y > size.height + margin) continue;
+      final x0 = p.dx;
+      final int k0;
+      final int k1;
+      if (worldW > 0) {
+        final r = worldCopyRange(x0, -margin, size.width + margin, worldW);
+        k0 = r.$1;
+        k1 = r.$2;
+      } else {
+        if (x0 < -margin || x0 > size.width + margin) continue;
+        k0 = 0;
+        k1 = 0;
+      }
+      for (var k = k0; k <= k1; k++) {
+        final pos = Offset(x0 + k * worldW, y);
+        final sel = _selected?.call == s.call;
+        final chipLeft =
+            (pos.dx - 98).clamp(6.0, math.max(6.0, size.width - 202.0)) -
+            (pos.dx - 28);
+        final chipTop = pos.dy > size.height - 150 ? -78.0 : 34.0;
+        final pulsing = s.effectiveStatus == St.moving || sel;
+        final dx = pos.dx - 28;
+        final dy = pos.dy - 28;
+        out.add(Positioned(
+          key: ValueKey('${s.call}@$k'),
+          left: dx,
+          top: dy,
+          child: GestureDetector(
+            onDoubleTap: () => _openDetail(s),
+            onTap: () => setState(() => _selected = s),
+            onLongPress: () => _showQuickMessage(s),
+            behavior: HitTestBehavior.translucent,
+            child: Transform.rotate(
+              angle: _rot == 0 ? 0 : -_rot,
               child: RepaintBoundary(
                 child: SizedBox(
                   width: 56,
@@ -1158,9 +1194,11 @@ class _MapPageViewState extends State<_MapPageView>
                 ),
               ),
             ),
-          );
-        })
-        .toList();
+          ),
+        ));
+      }
+    }
+    return out;
   }
 
   Widget _callLabel(Station s) {
@@ -1292,18 +1330,41 @@ class _MapPageViewState extends State<_MapPageView>
     );
   }
 
-  Widget _myMarker(Size size) {
-    final pos = _toScreen(_st.myLat!, _st.myLng!, size);
+  Widget _myMarker(Size canvas) {
+    final p = _toCanvas(_st.myLat!, _st.myLng!, canvas);
+    final x0 = p.dx;
+    final y = p.dy;
+    if (y < -80 || y > canvas.height + 80) return const SizedBox.shrink();
+    final worldW = _wrapWorld ? _worldWidthPx : 0.0;
+    final (k0, k1) = worldW > 0
+        ? worldCopyRange(x0, -80, canvas.width + 80, worldW)
+        : (0, 0);
+    if (worldW <= 0 && (x0 < -80 || x0 > canvas.width + 80)) {
+      return const SizedBox.shrink();
+    }
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (var k = k0; k <= k1; k++)
+          _myMarkerAt(Offset(x0 + k * worldW, y), k),
+      ],
+    );
+  }
+
+  Widget _myMarkerAt(Offset pos, int copy) {
     return Positioned(
+      key: ValueKey('me@$copy'),
       left: pos.dx - 40,
       top: pos.dy - 40,
       child: GestureDetector(
         onTap: _showMyPanel,
         behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          width: 80,
-          height: 80,
-          child: AnimatedBuilder(
+        child: Transform.rotate(
+          angle: _rot == 0 ? 0 : -_rot,
+          child: SizedBox(
+            width: 80,
+            height: 80,
+            child: AnimatedBuilder(
             animation: _pulse,
             builder: (_, _) {
               final v = _pulse.value;
@@ -1369,6 +1430,7 @@ class _MapPageViewState extends State<_MapPageView>
             },
           ),
         ),
+      ),
       ),
     );
   }
