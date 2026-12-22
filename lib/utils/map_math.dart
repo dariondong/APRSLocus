@@ -83,10 +83,8 @@ class BaiduProjection implements MapProjection {
 MapProjection projectionFor(MapType t) =>
     isBaiduMapType(t) ? const BaiduProjection() : const WebMercatorProjection();
 
-/// World width in pixels at [zoom] for the WebMercator tile grid.
 double worldWidthAtZoom(num zoom) => 256 * math.pow(2, zoom).toDouble();
 
-/// Copy indices `k` such that `x + k * worldWidth` lies in `[left, right]`.
 (int, int) worldCopyRange(
     double x, double left, double right, double worldWidth) {
   final k0 = ((left - x) / worldWidth).ceil();
@@ -94,9 +92,6 @@ double worldWidthAtZoom(num zoom) => 256 * math.pow(2, zoom).toDouble();
   return (k0, k1);
 }
 
-/// Converts an unwrapped longitude interval into the canonical
-/// `west > east` dateline-crossing form, or the full world when it spans
-/// at least 360 degrees.
 ({double west, double east}) wrapLongitudeRange(double west, double east) {
   if (east - west >= 360) return (west: -180, east: 180);
   return (west: wrapLng(west), east: wrapLng(east));

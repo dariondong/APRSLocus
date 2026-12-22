@@ -8,13 +8,10 @@ import 'package:aprslocus/utils/map_math.dart';
 void main() {
   test('worldCopyRange finds the wrapped copy across the seam', () {
     const w = 1024.0;
-    // canonical copy sits far left; copy k=1 lands at 24 inside [-60, 200].
     expect(worldCopyRange(-1000, -60, 200, w), (1, 1));
     expect(worldCopyRange(100, -60, 200, w), (0, 0));
-    // off screen to the right: empty range
     final off = worldCopyRange(500, -60, 200, w);
     expect(off.$1 > off.$2, isTrue);
-    // viewport wider than one world sees k = -1, 0, 1
     expect(worldCopyRange(0, -1200, 1200, w), (-1, 1));
   });
 
@@ -56,7 +53,6 @@ void main() {
         originY: 0,
         cell: 1,
       );
-      // canonical x = 0; worldWidth 256 puts its copy at x = 256 inside grid.
       final pts = Float32List.fromList([0, 2]);
       final wrapped = StationDensity.splat(pts, grid, worldWidth: 256);
       expect(wrapped[1 * 4 + 1], closeTo(0.25, 1e-6));

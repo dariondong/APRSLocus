@@ -593,9 +593,6 @@ class _VectorMapViewState extends State<VectorMapView>
     return result;
   }
 
-  /// World-safe visibility check: compares longitude distance to the camera
-  /// center instead of raw `s.lng` against wrapped bounds, so stations near
-  /// the antimeridian keep their visible copies.
   bool _inViewport(Station s, LatLngBounds? b) {
     if (b == null) return true;
     final padLat = (b.north - b.south) * 0.2 + 0.002;

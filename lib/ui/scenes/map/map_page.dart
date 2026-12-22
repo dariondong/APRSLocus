@@ -334,8 +334,6 @@ class _MapPageViewState extends State<_MapPageView>
     return Offset(p.dx - c.dx + _pan.dx, p.dy - c.dy + _pan.dy);
   }
 
-  /// Position in the unrotated canvas space of the map child (the
-  /// `TileMapView` itself, sized `diag x diag` while heading-up is active).
   Offset _toCanvas(double lat, double lng, Size childSize) {
     final w = _worldOffset(lat, lng);
     return Offset(w.dx + childSize.width / 2, w.dy + childSize.height / 2);
