@@ -12666,6 +12666,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get k10SetupChoose => 'What do you want to do with the radio?';
 
   @override
+  String get k10SetupAllFeatures =>
+      'All features · Messages, digipeater and beacon';
+
+  @override
+  String get k10SetupFirstSteps =>
+      'Enable Bluetooth on the radio and connect to the K10 Pro. Put both radios on the same APRS frequency. Apply the setup, review the changes and wait for Bluetooth to reconnect if needed. Send a test message to the other station’s full callsign, then check Link topology for packets, the TX queue and acknowledgements.';
+
+  @override
+  String get k10SetupHowItWorks => 'How each feature works';
+
+  @override
+  String get k10TopoReady => 'Ready';
+
+  @override
+  String get k10SetupAllFeaturesHint =>
+      'Use radio messaging, automatic acknowledgements, digipeating, and manual position beacons together. Digipeating follows the existing path rules. Scheduled beacons and two-way iGate are optional.';
+
+  @override
   String get k10SetupReceive => 'See nearby stations';
 
   @override

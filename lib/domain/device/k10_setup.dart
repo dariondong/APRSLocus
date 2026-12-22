@@ -22,6 +22,7 @@ class K10SetupRequest {
     this.source = K10BeaconSource.gps,
     this.interval = '300',
     this.automatic = false,
+    this.withIgate = false,
     this.call = '',
     this.ssid = '',
     this.latitude = '',
@@ -33,6 +34,7 @@ class K10SetupRequest {
   final K10BeaconSource source;
   final String interval;
   final bool automatic;
+  final bool withIgate;
   final String call;
   final String ssid;
   final String latitude;
@@ -45,7 +47,11 @@ class K10SetupRequest {
       mode == K10WorkMode.receiveGate;
   bool get needsPosition =>
       mode == K10WorkMode.appBeacon ||
+      (mode == K10WorkMode.allFeatures && automatic) ||
       (mode == K10WorkMode.radio && source == K10BeaconSource.phone);
+  bool get usesIgate => mode.isGate || (mode == K10WorkMode.allFeatures && withIgate);
+  bool get twoWayIgate =>
+      mode == K10WorkMode.twoWayGate || (mode == K10WorkMode.allFeatures && withIgate);
 
   K10SetupRadioChanges radioChanges(K10AprsConfig before) {
     final edits = <K10AprsField, String>{
@@ -54,7 +60,7 @@ class K10SetupRequest {
       if (mode.appTransmits) K10AprsField.interval: '0',
       if (mode.appTransmits && !K10AprsTx.validPreamble(before))
         K10AprsField.preamble: '300',
-      if (mode == K10WorkMode.offlineAck) K10AprsField.autoReply: '0',
+      if (mode.repliesToMessages) K10AprsField.autoReply: '0',
       if (mode == K10WorkMode.radio) ...{
         K10AprsField.source: source.value,
         K10AprsField.interval: interval,

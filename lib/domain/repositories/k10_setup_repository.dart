@@ -15,9 +15,12 @@ abstract class K10SetupRepository implements K10DeviceRepository {
   K10WorkMode get k10TopologyMode;
   K10BeaconSource? get k10TopologyBeaconSource;
   bool get k10TopologyModeActive;
+  bool get igateEnabled;
+  bool get igateActive;
   bool get k10SetupNetworkReady;
   bool get k10SetupNetworkConnected;
   bool get k10SetupPositionReady;
+  bool get k10SetupBeaconReady;
   bool get k10SetupBusy;
   Future<void> connectK10SetupNetwork();
   Future<bool> locateForK10Setup();

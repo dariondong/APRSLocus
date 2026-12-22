@@ -456,7 +456,8 @@ class _K10InteropViewState extends State<_K10InteropView> {
         K10WorkMode.offlineAck => _zh ? '离线短信 ACK' : 'Offline message ACK',
         K10WorkMode.receiveGate => _zh ? '单向 iGate' : 'Receive-only iGate',
         K10WorkMode.twoWayGate => _zh ? '双向 iGate' : 'Two-way iGate',
-        K10WorkMode.receive || K10WorkMode.messages || K10WorkMode.appBeacon =>
+        K10WorkMode.receive || K10WorkMode.messages || K10WorkMode.appBeacon ||
+        K10WorkMode.allFeatures =>
           k10SetupModeLabel(S.of(context), mode),
       };
 

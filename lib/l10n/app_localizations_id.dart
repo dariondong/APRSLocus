@@ -12684,6 +12684,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get k10SetupChoose => 'Apa yang ingin Anda lakukan dengan radio?';
 
   @override
+  String get k10SetupAllFeatures =>
+      'Semua fungsi · Pesan, repeater, dan beacon';
+
+  @override
+  String get k10SetupFirstSteps =>
+      'Aktifkan Bluetooth pada radio dan sambungkan K10 Pro. Gunakan frekuensi APRS yang sama pada kedua radio. Tinjau perubahan, terapkan konfigurasi, lalu tunggu sambungan ulang jika diperlukan. Kirim pesan uji ke tanda panggilan lengkap stasiun lain dan lihat paket, antrean, serta balasan di topologi tautan.';
+
+  @override
+  String get k10SetupHowItWorks => 'Cara memakai tiap fungsi';
+
+  @override
+  String get k10TopoReady => 'Siap';
+
+  @override
+  String get k10SetupAllFeaturesHint =>
+      'Gunakan pesan radio, balasan otomatis, pengulang digital, dan beacon posisi manual secara bersamaan. Pengulangan mengikuti aturan jalur yang berlaku. Beacon terjadwal dan iGate dua arah dapat diaktifkan terpisah.';
+
+  @override
   String get k10SetupReceive => 'Lihat stasiun sekitar';
 
   @override
