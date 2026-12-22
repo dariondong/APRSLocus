@@ -78,6 +78,7 @@ EXCLUDE = {
     'syncToken': '云同步的登录令牌（只属于这台设备）',
     'syncPassword': '云同步的口令（换令牌用，用完即清，不进备份）',
     'passcode': 'APRS-IS 登录 passcode（只存安全存储，不进明文备份）',
+    'customMapJson': '自定义地图地址可能包含内网地址或瓦片密钥',
     'aprsPassword': 'APRS-IS 账号口令（只存安全存储，不进明文备份）',
     'acnPasscode': 'APRSNETCN 登录 passcode（只存安全存储，不进明文备份）',
     'acnPassword': 'APRSNETCN 账号口令（只存安全存储，不进明文备份）',

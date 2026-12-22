@@ -689,6 +689,83 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mapType => '地图类型';
 
   @override
+  String get customMapTitle => '自定义地图';
+
+  @override
+  String get customMapEdit => '配置自定义地图';
+
+  @override
+  String get customMapName => '图源名称';
+
+  @override
+  String get customMapService => '服务地址（填相对路径时用）';
+
+  @override
+  String get customMapTemplate => '瓦片 URL 模板';
+
+  @override
+  String get customMapTemplateHint => '填写完整 URL，或填写服务地址和瓦片路径。支持奥维占位符。';
+
+  @override
+  String get customMapServerParts => '子域列表或范围（可选）';
+
+  @override
+  String get customMapProjection => '投影与坐标';
+
+  @override
+  String get customMapMercator => '全球墨卡托（WGS84）';
+
+  @override
+  String get customMapChinaMercator => '中国墨卡托（GCJ-02）';
+
+  @override
+  String get customMapGeographic => '经纬度（WGS84）';
+
+  @override
+  String get customMapTileSize => '瓦片尺寸';
+
+  @override
+  String get customMapMaxZoom => '图源最大缩放级别';
+
+  @override
+  String get customMapScanQr => '扫描二维码';
+
+  @override
+  String get customMapQrImage => '打开二维码图片';
+
+  @override
+  String get customMapPasteQr => '粘贴二维码内容';
+
+  @override
+  String get customMapScanHint => '将相机对准奥维分享的图源二维码。';
+
+  @override
+  String get customMapInvalidQr => '无法导入此二维码。请使用奥维分享的在线自定义地图二维码。';
+
+  @override
+  String get customMapUnreadableQrImage =>
+      '未能从图片读取二维码。请选择清晰的 PNG 或 JPG 图片（最多 16 MB）。';
+
+  @override
+  String get customMapCameraError => '无法打开相机。请检查相机权限，或返回并选择二维码图片。';
+
+  @override
+  String get customMapInvalidName => '请输入图源名称。';
+
+  @override
+  String get customMapInvalidTemplate =>
+      '请输入有效的 HTTP(S) 瓦片地址，并包含缩放级别、列号和行号占位符。';
+
+  @override
+  String get customMapInvalidServerParts => '请检查子域列表或范围，例如 a-c 或 1-4。';
+
+  @override
+  String get customMapInvalidZoom => '墨卡托支持 0–24 级，经纬度支持 1–24 级。';
+
+  @override
+  String get customMapDeleteTitle => '删除这个自定义地图？';
+
+  @override
   String get unit => '单位';
 
   @override
@@ -12842,6 +12919,83 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mapType => '地圖類型';
+
+  @override
+  String get customMapTitle => '自訂地圖';
+
+  @override
+  String get customMapEdit => '設定自訂地圖';
+
+  @override
+  String get customMapName => '圖源名稱';
+
+  @override
+  String get customMapService => '服務位址（填相對路徑時使用）';
+
+  @override
+  String get customMapTemplate => '圖磚 URL 範本';
+
+  @override
+  String get customMapTemplateHint => '填寫完整 URL，或填寫服務位址和圖磚路徑。支援奧維預留位置。';
+
+  @override
+  String get customMapServerParts => '子網域清單或範圍（選填）';
+
+  @override
+  String get customMapProjection => '投影與座標';
+
+  @override
+  String get customMapMercator => '全球麥卡托（WGS84）';
+
+  @override
+  String get customMapChinaMercator => '中國麥卡托（GCJ-02）';
+
+  @override
+  String get customMapGeographic => '經緯度（WGS84）';
+
+  @override
+  String get customMapTileSize => '圖磚尺寸';
+
+  @override
+  String get customMapMaxZoom => '圖源最大縮放等級';
+
+  @override
+  String get customMapScanQr => '掃描 QR 碼';
+
+  @override
+  String get customMapQrImage => '開啟 QR 碼圖片';
+
+  @override
+  String get customMapPasteQr => '貼上 QR 碼內容';
+
+  @override
+  String get customMapScanHint => '將相機對準奧維分享的圖源 QR 碼。';
+
+  @override
+  String get customMapInvalidQr => '無法匯入此 QR 碼。請使用奧維分享的線上自訂地圖 QR 碼。';
+
+  @override
+  String get customMapUnreadableQrImage =>
+      '無法從圖片讀取 QR 碼。請選取清晰的 PNG 或 JPG 圖片（最多 16 MB）。';
+
+  @override
+  String get customMapCameraError => '無法開啟相機。請檢查相機權限，或返回並選取 QR 碼圖片。';
+
+  @override
+  String get customMapInvalidName => '請輸入圖源名稱。';
+
+  @override
+  String get customMapInvalidTemplate =>
+      '請輸入有效的 HTTP(S) 圖磚位址，並包含縮放等級、欄號和列號預留位置。';
+
+  @override
+  String get customMapInvalidServerParts => '請檢查子網域清單或範圍，例如 a-c 或 1-4。';
+
+  @override
+  String get customMapInvalidZoom => '麥卡托支援 0–24 級，經緯度支援 1–24 級。';
+
+  @override
+  String get customMapDeleteTitle => '刪除這個自訂地圖？';
 
   @override
   String get unit => '單位';

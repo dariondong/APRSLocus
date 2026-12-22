@@ -692,6 +692,87 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mapType => '地図の種類';
 
   @override
+  String get customMapTitle => 'カスタム地図';
+
+  @override
+  String get customMapEdit => 'カスタム地図を設定';
+
+  @override
+  String get customMapName => '地図名';
+
+  @override
+  String get customMapService => 'サーバーアドレス（相対パス用）';
+
+  @override
+  String get customMapTemplate => 'タイル URL テンプレート';
+
+  @override
+  String get customMapTemplateHint =>
+      '完全な URL、またはサーバーアドレスとタイルパスを入力します。Ovital のプレースホルダーに対応します。';
+
+  @override
+  String get customMapServerParts => 'サブドメインの一覧または範囲（任意）';
+
+  @override
+  String get customMapProjection => '投影法と座標';
+
+  @override
+  String get customMapMercator => '全球メルカトル（WGS84）';
+
+  @override
+  String get customMapChinaMercator => '中国メルカトル（GCJ-02）';
+
+  @override
+  String get customMapGeographic => '緯度・経度（WGS84）';
+
+  @override
+  String get customMapTileSize => 'タイルサイズ';
+
+  @override
+  String get customMapMaxZoom => '地図ソースの最大ズーム';
+
+  @override
+  String get customMapScanQr => 'QR コードをスキャン';
+
+  @override
+  String get customMapQrImage => 'QR コード画像を開く';
+
+  @override
+  String get customMapPasteQr => 'QR コードの内容を貼り付け';
+
+  @override
+  String get customMapScanHint => '奥維（Ovital）の地図共有 QR コードにカメラを向けてください。';
+
+  @override
+  String get customMapInvalidQr =>
+      'この QR コードは読み込めません。Ovital で共有したオンラインのカスタム地図 QR コードを使用してください。';
+
+  @override
+  String get customMapUnreadableQrImage =>
+      '画像から QR コードを読み取れませんでした。16 MB 以下の鮮明な PNG または JPG 画像を選択してください。';
+
+  @override
+  String get customMapCameraError =>
+      'カメラを開けません。カメラの権限を確認するか、戻って QR コード画像を選択してください。';
+
+  @override
+  String get customMapInvalidName => '地図名を入力してください。';
+
+  @override
+  String get customMapInvalidTemplate =>
+      'ズーム、列、行のプレースホルダーを含む有効な HTTP(S) URL を入力してください。';
+
+  @override
+  String get customMapInvalidServerParts =>
+      'サブドメインの一覧または範囲を確認してください（例 a-c、1-4）。';
+
+  @override
+  String get customMapInvalidZoom => 'メルカトルは 0～24、緯度・経度は 1～24 に対応します。';
+
+  @override
+  String get customMapDeleteTitle => 'このカスタム地図を削除しますか？';
+
+  @override
   String get unit => '単位';
 
   @override

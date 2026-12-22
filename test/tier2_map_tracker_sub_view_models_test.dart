@@ -1,3 +1,4 @@
+import 'package:aprslocus/model/custom_map_source.dart';
 import 'dart:async';
 
 import 'package:aprslocus/data/repositories/subscription_repository_impl.dart';
@@ -53,6 +54,15 @@ class _FakeLocationPickerRepository extends ChangeNotifier
 
 class _FakeMapSettingsRepository extends ChangeNotifier
     implements MapSettingsRepository {
+  @override
+  CustomMapSource? customMap;
+
+  @override
+  void setCustomMap(CustomMapSource? source) {
+    customMap = source;
+    if (source != null) setMapType(source.mapType.name);
+  }
+
   @override
   String mapType = 'gaode';
 

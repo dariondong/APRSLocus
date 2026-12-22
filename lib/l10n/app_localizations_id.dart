@@ -699,6 +699,89 @@ class AppLocalizationsId extends AppLocalizations {
   String get mapType => 'Jenis peta';
 
   @override
+  String get customMapTitle => 'Peta kustom';
+
+  @override
+  String get customMapEdit => 'Atur peta kustom';
+
+  @override
+  String get customMapName => 'Nama peta';
+
+  @override
+  String get customMapService => 'Alamat server (untuk jalur relatif)';
+
+  @override
+  String get customMapTemplate => 'Templat URL ubin';
+
+  @override
+  String get customMapTemplateHint =>
+      'Masukkan URL lengkap atau alamat server dan jalur ubin. Placeholder Ovital didukung.';
+
+  @override
+  String get customMapServerParts => 'Daftar atau rentang subdomain (opsional)';
+
+  @override
+  String get customMapProjection => 'Proyeksi dan koordinat';
+
+  @override
+  String get customMapMercator => 'Mercator global (WGS84)';
+
+  @override
+  String get customMapChinaMercator => 'Mercator Tiongkok (GCJ-02)';
+
+  @override
+  String get customMapGeographic => 'Lintang dan bujur (WGS84)';
+
+  @override
+  String get customMapTileSize => 'Ukuran ubin';
+
+  @override
+  String get customMapMaxZoom => 'Zoom maksimum sumber';
+
+  @override
+  String get customMapScanQr => 'Pindai kode QR';
+
+  @override
+  String get customMapQrImage => 'Buka gambar kode QR';
+
+  @override
+  String get customMapPasteQr => 'Tempel teks kode QR';
+
+  @override
+  String get customMapScanHint =>
+      'Arahkan kamera ke kode QR peta yang dibagikan dari Ovital.';
+
+  @override
+  String get customMapInvalidQr =>
+      'Kode QR ini tidak dapat diimpor. Gunakan kode QR peta daring kustom yang dibagikan dari Ovital.';
+
+  @override
+  String get customMapUnreadableQrImage =>
+      'Kode QR tidak terbaca. Pilih gambar PNG atau JPG yang jelas dengan ukuran hingga 16 MB.';
+
+  @override
+  String get customMapCameraError =>
+      'Kamera tidak dapat dibuka. Periksa izin kamera atau kembali dan pilih gambar kode QR.';
+
+  @override
+  String get customMapInvalidName => 'Masukkan nama peta.';
+
+  @override
+  String get customMapInvalidTemplate =>
+      'Masukkan URL HTTP(S) valid dengan placeholder untuk zoom, kolom, dan baris.';
+
+  @override
+  String get customMapInvalidServerParts =>
+      'Periksa daftar atau rentang subdomain, misalnya a-c atau 1-4.';
+
+  @override
+  String get customMapInvalidZoom =>
+      'Mercator mendukung level 0–24. Lintang dan bujur mendukung 1–24.';
+
+  @override
+  String get customMapDeleteTitle => 'Hapus peta kustom ini?';
+
+  @override
   String get unit => 'Satuan';
 
   @override

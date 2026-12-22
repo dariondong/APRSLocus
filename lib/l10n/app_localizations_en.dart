@@ -699,6 +699,89 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapType => 'Map type';
 
   @override
+  String get customMapTitle => 'Custom map';
+
+  @override
+  String get customMapEdit => 'Configure custom map';
+
+  @override
+  String get customMapName => 'Map name';
+
+  @override
+  String get customMapService => 'Server address (for relative paths)';
+
+  @override
+  String get customMapTemplate => 'Tile URL template';
+
+  @override
+  String get customMapTemplateHint =>
+      'Enter a full URL or a server address and tile path. Ovital placeholders are supported.';
+
+  @override
+  String get customMapServerParts => 'Subdomain list or range (optional)';
+
+  @override
+  String get customMapProjection => 'Projection and coordinates';
+
+  @override
+  String get customMapMercator => 'Global Mercator (WGS84)';
+
+  @override
+  String get customMapChinaMercator => 'China Mercator (GCJ-02)';
+
+  @override
+  String get customMapGeographic => 'Latitude and longitude (WGS84)';
+
+  @override
+  String get customMapTileSize => 'Tile size';
+
+  @override
+  String get customMapMaxZoom => 'Maximum source zoom';
+
+  @override
+  String get customMapScanQr => 'Scan QR code';
+
+  @override
+  String get customMapQrImage => 'Open QR code image';
+
+  @override
+  String get customMapPasteQr => 'Paste QR code text';
+
+  @override
+  String get customMapScanHint =>
+      'Point the camera at an Ovital map-sharing QR code.';
+
+  @override
+  String get customMapInvalidQr =>
+      'This QR code could not be imported. Use an online custom map QR code shared from Ovital.';
+
+  @override
+  String get customMapUnreadableQrImage =>
+      'Could not read a QR code from this image. Select a clear PNG or JPG image up to 16 MB.';
+
+  @override
+  String get customMapCameraError =>
+      'Could not open the camera. Check camera permissions or go back and select a QR code image.';
+
+  @override
+  String get customMapInvalidName => 'Enter a map name.';
+
+  @override
+  String get customMapInvalidTemplate =>
+      'Enter a valid HTTP(S) URL with placeholders for zoom, column, and row.';
+
+  @override
+  String get customMapInvalidServerParts =>
+      'Check the subdomain list or range, such as a-c or 1-4.';
+
+  @override
+  String get customMapInvalidZoom =>
+      'Mercator supports levels 0–24. Latitude and longitude supports 1–24.';
+
+  @override
+  String get customMapDeleteTitle => 'Delete this custom map?';
+
+  @override
   String get unit => 'Unit';
 
   @override

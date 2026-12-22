@@ -82,6 +82,7 @@ import '../../../data/sources/agent_service.dart';
 import '../../../model/consent.dart';
 import '../../../model/notice.dart';
 import '../../../data/sources/notice_store.dart';
+import 'custom_map_source_editor.dart';
 
 StationSettingsViewModel _createStationSettingsViewModel(BuildContext ctx) =>
     StationSettingsViewModel(
@@ -4705,9 +4706,11 @@ class _DisplaySettingsPageState extends State<_DisplaySettingsPageView> {
 
   Widget _mapTypeSelector() {
     final groups = <String>[];
-    for (final t in MapType.values) {
+    for (final t in MapType.builtIn) {
       if (!groups.contains(t.group)) groups.add(t.group);
     }
+    final custom = st.customMap;
+    final s = S.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -4719,7 +4722,7 @@ class _DisplaySettingsPageState extends State<_DisplaySettingsPageView> {
           Text(S.of(context).mapType, style: ts(12, c: C.slate)),
           SizedBox(height: 8),
           for (final group in groups) ...[
-            if (MapType.values.any((t) => t.group == group)) ...[
+            if (MapType.builtIn.any((t) => t.group == group)) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 4),
                 child: Text(
@@ -4737,7 +4740,7 @@ class _DisplaySettingsPageState extends State<_DisplaySettingsPageView> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final t in MapType.values.where((t) => t.group == group))
+                  for (final t in MapType.builtIn.where((t) => t.group == group))
                     GestureDetector(
                       onTap: () => _vm.setMapType(t.name),
                       child: AnimatedContainer(
@@ -4768,6 +4771,32 @@ class _DisplaySettingsPageState extends State<_DisplaySettingsPageView> {
               const SizedBox(height: 4),
             ],
           ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (custom != null)
+                ChoiceChip(
+                  label: Text(custom.name, overflow: TextOverflow.ellipsis),
+                  selected: st.mapType == custom.mapType.name,
+                  onSelected: (_) => _vm.setMapType(custom.mapType.name),
+                ),
+              OutlinedButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => CustomMapSourceEditor(
+                    source: custom,
+                    onSave: (source) {
+                      if (mounted) _vm.setCustomMap(source);
+                    },
+                  ),
+                ),
+                icon: const Icon(Icons.add_location_alt_outlined),
+                label: Text(s.customMapEdit),
+              ),
+            ],
+          ),
         ],
       ),
     );

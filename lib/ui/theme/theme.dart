@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../model/theme.dart';
@@ -34,9 +33,9 @@ double uiMaterialBlurOf(UiMaterial m) {
 }
 
 String? get _uiFont {
-  if (Platform.isWindows) return 'Segoe UI';
-  if (Platform.isLinux) return 'Noto Sans';
-  if (Platform.isMacOS) return null;
+  if (defaultTargetPlatform == TargetPlatform.windows) return 'Segoe UI';
+  if (defaultTargetPlatform == TargetPlatform.linux) return 'Noto Sans';
+  if (defaultTargetPlatform == TargetPlatform.macOS) return null;
   return 'Roboto';
 }
 

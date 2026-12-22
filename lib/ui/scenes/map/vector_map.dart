@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_tile_renderer/vector_tile_renderer.dart' as vtr;
 import '../../theme/theme.dart';
@@ -17,6 +15,9 @@ import '../../widgets/common_widgets.dart';
 import '../../presentation/station_presentation.dart';
 import 'station_density.dart';
 import 'station_heat_controller.dart';
+import 'vector_map_cache_web.dart'
+    if (dart.library.io) 'package:path_provider/path_provider.dart'
+    as map_cache;
 
 const kVectorStyleLiberty = 'https://tiles.openfreemap.org/styles/liberty';
 const kVectorStylePositron = 'https://tiles.openfreemap.org/styles/positron';
@@ -384,7 +385,7 @@ class _VectorMapViewState extends State<VectorMapView>
                     theme: style.theme,
                     sprites: style.sprites,
                     tileProviders: style.providers,
-                    cacheFolder: getApplicationSupportDirectory,
+                    cacheFolder: map_cache.getApplicationSupportDirectory,
                   ),
                   if (_trackPolylines.isNotEmpty)
                     PolylineLayer(

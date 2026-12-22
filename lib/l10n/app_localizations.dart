@@ -1431,6 +1431,156 @@ abstract class AppLocalizations {
   /// **'地图类型'**
   String get mapType;
 
+  /// No description provided for @customMapTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义地图'**
+  String get customMapTitle;
+
+  /// No description provided for @customMapEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置自定义地图'**
+  String get customMapEdit;
+
+  /// No description provided for @customMapName.
+  ///
+  /// In zh, this message translates to:
+  /// **'图源名称'**
+  String get customMapName;
+
+  /// No description provided for @customMapService.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务地址（填相对路径时用）'**
+  String get customMapService;
+
+  /// No description provided for @customMapTemplate.
+  ///
+  /// In zh, this message translates to:
+  /// **'瓦片 URL 模板'**
+  String get customMapTemplate;
+
+  /// No description provided for @customMapTemplateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'填写完整 URL，或填写服务地址和瓦片路径。支持奥维占位符。'**
+  String get customMapTemplateHint;
+
+  /// No description provided for @customMapServerParts.
+  ///
+  /// In zh, this message translates to:
+  /// **'子域列表或范围（可选）'**
+  String get customMapServerParts;
+
+  /// No description provided for @customMapProjection.
+  ///
+  /// In zh, this message translates to:
+  /// **'投影与坐标'**
+  String get customMapProjection;
+
+  /// No description provided for @customMapMercator.
+  ///
+  /// In zh, this message translates to:
+  /// **'全球墨卡托（WGS84）'**
+  String get customMapMercator;
+
+  /// No description provided for @customMapChinaMercator.
+  ///
+  /// In zh, this message translates to:
+  /// **'中国墨卡托（GCJ-02）'**
+  String get customMapChinaMercator;
+
+  /// No description provided for @customMapGeographic.
+  ///
+  /// In zh, this message translates to:
+  /// **'经纬度（WGS84）'**
+  String get customMapGeographic;
+
+  /// No description provided for @customMapTileSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'瓦片尺寸'**
+  String get customMapTileSize;
+
+  /// No description provided for @customMapMaxZoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'图源最大缩放级别'**
+  String get customMapMaxZoom;
+
+  /// No description provided for @customMapScanQr.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描二维码'**
+  String get customMapScanQr;
+
+  /// No description provided for @customMapQrImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开二维码图片'**
+  String get customMapQrImage;
+
+  /// No description provided for @customMapPasteQr.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴二维码内容'**
+  String get customMapPasteQr;
+
+  /// No description provided for @customMapScanHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'将相机对准奥维分享的图源二维码。'**
+  String get customMapScanHint;
+
+  /// No description provided for @customMapInvalidQr.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法导入此二维码。请使用奥维分享的在线自定义地图二维码。'**
+  String get customMapInvalidQr;
+
+  /// No description provided for @customMapUnreadableQrImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能从图片读取二维码。请选择清晰的 PNG 或 JPG 图片（最多 16 MB）。'**
+  String get customMapUnreadableQrImage;
+
+  /// No description provided for @customMapCameraError.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开相机。请检查相机权限，或返回并选择二维码图片。'**
+  String get customMapCameraError;
+
+  /// No description provided for @customMapInvalidName.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入图源名称。'**
+  String get customMapInvalidName;
+
+  /// No description provided for @customMapInvalidTemplate.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效的 HTTP(S) 瓦片地址，并包含缩放级别、列号和行号占位符。'**
+  String get customMapInvalidTemplate;
+
+  /// No description provided for @customMapInvalidServerParts.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查子域列表或范围，例如 a-c 或 1-4。'**
+  String get customMapInvalidServerParts;
+
+  /// No description provided for @customMapInvalidZoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'墨卡托支持 0–24 级，经纬度支持 1–24 级。'**
+  String get customMapInvalidZoom;
+
+  /// No description provided for @customMapDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除这个自定义地图？'**
+  String get customMapDeleteTitle;
+
   /// No description provided for @unit.
   ///
   /// In zh, this message translates to:

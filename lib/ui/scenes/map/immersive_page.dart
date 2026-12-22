@@ -192,6 +192,7 @@ class _ImmersiveMapViewState extends State<_ImmersiveMapView>
   Future<void> _pickMapType() async {
     final vm = _vm;
     final st = vm.state;
+    final custom = context.read<MapSettingsRepository?>()?.customMap;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -211,7 +212,10 @@ class _ImmersiveMapViewState extends State<_ImmersiveMapView>
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final t in MapType.values)
+                for (final t in [
+                  ...MapType.builtIn,
+                  if (custom != null) custom.mapType,
+                ])
                   GestureDetector(
                     onTap: () {
                       vm.setMapType(t.name);
@@ -226,7 +230,8 @@ class _ImmersiveMapViewState extends State<_ImmersiveMapView>
                         border: Border.all(
                             color: st.mapType == t.name ? C.blue : C.border),
                       ),
-                      child: Text(t.label,
+                      child: Text(t == custom?.mapType ? custom!.name : t.label,
+                          overflow: TextOverflow.ellipsis,
                           style: ts(12,
                               c: st.mapType == t.name ? Colors.white : C.slate,
                               w: FontWeight.w600)),

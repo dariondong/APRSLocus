@@ -1,3 +1,4 @@
+import 'package:aprslocus/model/custom_map_source.dart';
 import 'package:aprslocus/domain/repositories/guide_repository.dart';
 import 'package:aprslocus/domain/repositories/map_settings_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
@@ -12,6 +13,15 @@ import 'support/fakes/fake_guide_repository.dart';
 
 class FakeMapSettingsRepository extends ChangeNotifier
     implements MapSettingsRepository {
+  @override
+  CustomMapSource? customMap;
+
+  @override
+  void setCustomMap(CustomMapSource? source) {
+    customMap = source;
+    if (source != null) setMapType(source.mapType.name);
+  }
+
   int setTrackLogOnCalls = 0;
   bool? lastTrackLogOn;
 
