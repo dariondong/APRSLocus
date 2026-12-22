@@ -436,7 +436,6 @@ void main() {
     expect(vm.state.downloadingTag, isNull);
 
     dlNotifier.dispose();
-    logs.dispose();
   });
 
   testWidgets('CheckUpdatePage 接收 viewModel 渲染最新版本卡片', (tester) async {
@@ -459,7 +458,6 @@ void main() {
       ),
     );
     addTearDown(vm.dispose);
-    addTearDown(logs.dispose);
 
     await tester.pumpWidget(_app(CheckUpdatePage(viewModel: vm)));
     await tester.pump();
