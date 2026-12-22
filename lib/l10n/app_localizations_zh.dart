@@ -12235,6 +12235,12 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get gpsDebugPrivacy => "仅记录在本机内存，不会上传，也不写入数据库；关闭开关后停止记录，清空记录或退出应用后清除。记录包含经纬度、精度、速度、卫星数等，复制或分享前请确认接收方。";
 
+  @override
+  String get beaconIncludePressure => "气压";
+
+  @override
+  String get beaconPressureHint => "安卓气压计读数（hPa）。开启后信标备注追加 BARO=1013.2hPa；没有气压计或还没读到就不发。";
+
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -24493,5 +24499,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get gpsDebugPrivacy => "僅記錄在本機記憶體，不會上傳，也不寫入資料庫；關閉開關後停止記錄，清除記錄或退出應用程式後清除。記錄包含經緯度、精度、速度、衛星數等，複製或分享前請確認接收方。";
+
+  @override
+  String get beaconIncludePressure => "氣壓";
+
+  @override
+  String get beaconPressureHint => "Android 氣壓計讀數（hPa）。開啟後信標備註追加 BARO=1013.2hPa；沒有氣壓計或還沒讀到就不發。";
 
 }

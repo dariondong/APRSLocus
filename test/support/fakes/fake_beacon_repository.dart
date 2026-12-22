@@ -84,6 +84,9 @@ class FakeBeaconRepository extends ChangeNotifier
   bool beaconIncludeSats = false;
 
   @override
+  bool beaconIncludePressure = true;
+
+  @override
   bool beaconIncludeDeskLoad = false;
 
   @override
@@ -264,6 +267,12 @@ class FakeBeaconRepository extends ChangeNotifier
   @override
   void setBeaconIncludeSats(bool v) {
     beaconIncludeSats = v;
+    notifyListeners();
+  }
+
+  @override
+  void setBeaconIncludePressure(bool v) {
+    beaconIncludePressure = v;
     notifyListeners();
   }
 

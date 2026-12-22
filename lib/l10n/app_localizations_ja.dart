@@ -12433,4 +12433,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get gpsDebugPrivacy => "この端末のメモリ内にのみ記録し、アップロードやデータベースへの保存は行いません。スイッチを切ると記録を停止し、ログを消去するかアプリを終了すると削除されます。緯度経度・精度・速度・衛星数などを含むため、コピーや共有の前に受け取り先をご確認ください。";
 
+  @override
+  String get beaconIncludePressure => "気圧";
+
+  @override
+  String get beaconPressureHint => "Android の気圧計の読み（hPa）。オンにするとビーコン備考に BARO=1013.2hPa を追加します。気圧計がない、または未取得なら送りません。";
+
 }

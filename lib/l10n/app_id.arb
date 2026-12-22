@@ -5471,5 +5471,7 @@
   "gpsDebugOff": "Perekaman nonaktif; nyalakan sakelar di atas untuk memulai.",
   "gpsDebugCheck": "Periksa layanan lokasi",
   "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
-  "gpsDebugPrivacy": "Hanya disimpan di memori perangkat ini; tidak pernah diunggah atau ditulis ke basis data. Mematikan sakelar menghentikan perekaman; menghapus catatan atau keluar dari aplikasi akan menghapusnya. Berisi lintang/bujur, akurasi, kecepatan, dan satelit; periksa penerimanya sebelum menyalin atau membagikan."
+  "gpsDebugPrivacy": "Hanya disimpan di memori perangkat ini; tidak pernah diunggah atau ditulis ke basis data. Mematikan sakelar menghentikan perekaman; menghapus catatan atau keluar dari aplikasi akan menghapusnya. Berisi lintang/bujur, akurasi, kecepatan, dan satelit; periksa penerimanya sebelum menyalin atau membagikan.",
+  "beaconIncludePressure": "Tekanan",
+  "beaconPressureHint": "Pembacaan barometer Android (hPa). Saat aktif, komentar beacon menambahkan BARO=1013.2hPa; tanpa sensor atau pembacaan tidak dikirim."
 }

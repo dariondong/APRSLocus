@@ -68,6 +68,7 @@ const List<BackupGroupSpec> kBackupGroups = [
     'crashSensitivity',
     'beaconIncludeSteps',
     'beaconIncludeSats',
+    'beaconIncludePressure',
     'beaconIncludeDeskLoad',
     'acceptOtherSsidMsgs',
     'msgResend',

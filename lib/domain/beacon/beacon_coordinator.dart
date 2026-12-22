@@ -53,6 +53,7 @@ class BeaconCoordinator
     required double? Function() myCourse,
     required int? Function() myHr,
     required int? Function() mySats,
+    required double? Function() myPressure,
     required String Function() myGrid,
     required String Function() myCall,
     required String Function() myFullCall,
@@ -123,6 +124,7 @@ class BeaconCoordinator
         myCourse,
         myHr,
         mySats,
+        myPressure,
         myGrid,
         myCall,
         myFullCall,
@@ -194,6 +196,7 @@ class BeaconCoordinator
     this._myCourse,
     this._myHr,
     this._mySats,
+    this._myPressure,
     this._myGrid,
     this._myCall,
     this._myFullCall,
@@ -266,6 +269,7 @@ class BeaconCoordinator
   final double? Function() _myCourse;
   final int? Function() _myHr;
   final int? Function() _mySats;
+  final double? Function() _myPressure;
   final String Function() _myGrid;
   final String Function() _myCall;
   final String Function() _myFullCall;
@@ -448,6 +452,8 @@ class BeaconCoordinator
   bool beaconIncludeSteps = false;
   @override
   bool beaconIncludeSats = false;
+
+  bool beaconIncludePressure = true;
   @override
   bool beaconIncludeDeskLoad = false;
 
@@ -850,6 +856,13 @@ class BeaconCoordinator
   @override
   void setBeaconIncludeSats(bool v) {
     beaconIncludeSats = v;
+    _onPersist();
+    _notifyAll();
+  }
+
+  @override
+  void setBeaconIncludePressure(bool v) {
+    beaconIncludePressure = v;
     _onPersist();
     _notifyAll();
   }
@@ -1380,6 +1393,15 @@ class BeaconCoordinator
     if (beaconIncludeSats && (sats ?? 0) > 0) {
       parts.add('SAT=$sats');
     }
+    if (beaconIncludePressure) {
+      final pressure = _myPressure();
+      if (pressure != null &&
+          pressure.isFinite &&
+          pressure >= 300 &&
+          pressure <= 1100) {
+        parts.add('BARO=${pressure.toStringAsFixed(1)}hPa');
+      }
+    }
     if (beaconIncludeDeskLoad) {
       final u = _desktopMetrics?.call();
       final cpu = u?.cpu;
@@ -1416,6 +1438,7 @@ class BeaconCoordinator
         'networkSymbol',
         'beaconIncludeSteps',
         'beaconIncludeSats',
+        'beaconIncludePressure',
         'beaconIncludeDeskLoad',
         'beaconAmbiguity',
         'beaconIncludeTripMileage',
@@ -1467,6 +1490,8 @@ class BeaconCoordinator
     beaconIncludeSteps =
         p.getBool('beaconIncludeSteps') ?? beaconIncludeSteps;
     beaconIncludeSats = p.getBool('beaconIncludeSats') ?? beaconIncludeSats;
+    beaconIncludePressure =
+        p.getBool('beaconIncludePressure') ?? beaconIncludePressure;
     beaconIncludeDeskLoad =
         p.getBool('beaconIncludeDeskLoad') ?? beaconIncludeDeskLoad;
     beaconAmbiguity =
@@ -1526,6 +1551,7 @@ class BeaconCoordinator
     await w.setString('networkSymbol', networkSymbol);
     await w.setBool('beaconIncludeSteps', beaconIncludeSteps);
     await w.setBool('beaconIncludeSats', beaconIncludeSats);
+    await w.setBool('beaconIncludePressure', beaconIncludePressure);
     await w.setBool('beaconIncludeDeskLoad', beaconIncludeDeskLoad);
     await w.setInt('beaconAmbiguity', beaconAmbiguity);
     await w.setBool('beaconIncludeTripMileage', beaconIncludeTripMileage);
@@ -1564,6 +1590,7 @@ class BeaconCoordinator
     networkSymbol = '';
     beaconIncludeSteps = false;
     beaconIncludeSats = false;
+    beaconIncludePressure = true;
     beaconIncludeDeskLoad = false;
     beaconAmbiguity = 0;
     beaconIncludeTripMileage = false;

@@ -22567,6 +22567,18 @@ abstract class AppLocalizations {
   /// **'仅记录在本机内存，不会上传，也不写入数据库；关闭开关后停止记录，清空记录或退出应用后清除。记录包含经纬度、精度、速度、卫星数等，复制或分享前请确认接收方。'**
   String get gpsDebugPrivacy;
 
+  /// No description provided for @beaconIncludePressure.
+  ///
+  /// In zh, this message translates to:
+  /// **'气压'**
+  String get beaconIncludePressure;
+
+  /// No description provided for @beaconPressureHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'安卓气压计读数（hPa）。开启后信标备注追加 BARO=1013.2hPa；没有气压计或还没读到就不发。'**
+  String get beaconPressureHint;
+
 }
 
 class _AppLocalizationsDelegate

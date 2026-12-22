@@ -46,6 +46,8 @@ abstract class BeaconRepository implements Listenable {
   void setBeaconIncludeBattery(bool v);
   bool get beaconIncludeSats;
   void setBeaconIncludeSats(bool v);
+  bool get beaconIncludePressure;
+  void setBeaconIncludePressure(bool v);
   bool get beaconIncludeDeskLoad;
   void setBeaconIncludeDeskLoad(bool v);
   bool get beaconIncludeTotalMileage;

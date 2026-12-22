@@ -425,6 +425,7 @@ class _BeaconHarness {
           myCourse: () => null,
           myHr: () => null,
           mySats: () => null,
+          myPressure: () => null,
           myGrid: () => 'OM89',
           myCall: () => 'BG7LZG-9',
           myFullCall: () => 'BG7LZG-9',

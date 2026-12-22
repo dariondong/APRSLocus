@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 
 import 'package:aprslocus/app/app_container.dart';
+import 'package:aprslocus/data/platform/motion_service.dart';
+import 'package:aprslocus/model/motion_sample.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aprslocus/domain/radio/aprs_position_parser.dart';
 import 'package:aprslocus/utils/aprs_format.dart';
@@ -518,6 +520,75 @@ void main() {
             reason: 'mySats=$v 时发 SAT=0，收端会读成「一颗星都没有」');
         st.dispose();
       }
+    });
+  });
+
+  group('信标带上安卓气压计（BARO=...hPa）', () {
+    AppContainer base() => TestAppContainer().container
+      ..identityRepository.myCall = 'BG7LZQ'
+      ..identityRepository.mySsid = '2'
+      ..identityRepository.mySymbol = 'b'
+      ..locationRepository.myLat = 39.9075
+      ..locationRepository.myLng = 116.3972
+      ..locationRepository.myHasFix = true
+      ..locationRepository.debugSetFreshFix()
+      ..beaconCoordinator.beaconIncludeBattery = false
+      ..beaconCoordinator.beaconIncludeSpeed = false
+      ..beaconCoordinator.beaconIncludeCourse = false
+      ..identityRepository.myComment = ''
+      ..gateRepository.debugGrantConsent();
+
+    String posRaw(AppContainer st) {
+      final hits = st.stationCoordinator.packets.where((p) => p.type == 'position');
+      return hits.isEmpty ? '' : hits.first.raw;
+    }
+
+    test('开着 + 有读数：BARO=1013.2hPa 拼在备注里', () {
+      MotionService.instance.sample = const MotionSample(
+        available: false,
+        moving: false,
+        hasCompass: false,
+        heading: -1,
+        accel: 0,
+        pressure: 1013.2,
+        hasPressure: true,
+      );
+      final st = base();
+      st.beaconCoordinator.sendBeacon();
+      expect(posRaw(st), endsWith('BARO=1013.2hPa'));
+      st.dispose();
+      MotionService.instance.sample = MotionSample.unknown;
+    });
+
+    test('开关关着不发；没有读数（-1）也不发', () {
+      MotionService.instance.sample = const MotionSample(
+        available: false,
+        moving: false,
+        hasCompass: false,
+        heading: -1,
+        accel: 0,
+        pressure: 1013.2,
+        hasPressure: true,
+      );
+      final off = base()..beaconCoordinator.beaconIncludePressure = false;
+      off.beaconCoordinator.sendBeacon();
+      expect(posRaw(off).contains('BARO='), isFalse);
+      off.dispose();
+
+      MotionService.instance.sample = const MotionSample(
+        available: false,
+        moving: false,
+        hasCompass: false,
+        heading: -1,
+        accel: 0,
+        pressure: -1,
+        hasPressure: false,
+      );
+      final none = base();
+      none.beaconCoordinator.sendBeacon();
+      expect(posRaw(none).contains('BARO='), isFalse);
+      none.dispose();
+      MotionService.instance.sample = MotionSample.unknown;
     });
   });
 

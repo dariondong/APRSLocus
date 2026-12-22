@@ -18,6 +18,8 @@ class MotionSample {
   final bool stepsPermission;
 
   final bool hasSteps;
+  final double pressure;
+  final bool hasPressure;
 
   const MotionSample({
     required this.available,
@@ -30,6 +32,8 @@ class MotionSample {
     this.steps = -1,
     this.hasSteps = false,
     this.stepsPermission = false,
+    this.pressure = -1,
+    this.hasPressure = false,
     this.crashSeq = 0,
     this.hasCrashSensor = false,
     this.impactPending = false,
@@ -56,6 +60,8 @@ class MotionSample {
     steps: -1,
     hasSteps: false,
     stepsPermission: false,
+    pressure: -1,
+    hasPressure: false,
     crashSeq: 0,
     hasCrashSensor: false,
     impactPending: false,

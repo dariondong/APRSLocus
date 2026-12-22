@@ -5471,5 +5471,7 @@
   "gpsDebugOff": "Recording is off; turn on the switch above to start.",
   "gpsDebugCheck": "Check location service",
   "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
-  "gpsDebugPrivacy": "Stored only in this device's memory; never uploaded or written to a database. Turning the switch off stops recording; clearing the log or quitting the app removes it. Entries include latitude/longitude, accuracy, speed and satellites, so check who receives them before copying or sharing."
+  "gpsDebugPrivacy": "Stored only in this device's memory; never uploaded or written to a database. Turning the switch off stops recording; clearing the log or quitting the app removes it. Entries include latitude/longitude, accuracy, speed and satellites, so check who receives them before copying or sharing.",
+  "beaconIncludePressure": "Pressure",
+  "beaconPressureHint": "Android barometer reading (hPa). When on, the beacon comment appends BARO=1013.2hPa; nothing is sent without a sensor or a reading."
 }

@@ -154,6 +154,13 @@ class MotionManager(context: Context) : SensorEventListener {
      */
     private val stepCounter: Sensor? = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
 
+    /**
+     * 气压计（TYPE_PRESSURE，单位 hPa）。与「在不在动」无关，单独读取：
+     * 只要定位在跑就注册，信标备注按需附带 BARO=xxxx.xhPa。没有该传感器的机型
+     * 保持 -1，上层据此不发 0。
+     */
+    private val pressureSensor: Sensor? = sm.getDefaultSensor(Sensor.TYPE_PRESSURE)
+
     private var registered = false
 
     // ── 缓存的状态 ──
@@ -161,6 +168,7 @@ class MotionManager(context: Context) : SensorEventListener {
     private var accelEnergy = 0.0          // 线性加速度平方的指数平均
     private var heading = -1.0             // 磁北航向（度）；<0 不可用
     private var steps = -1L                // 开机以来累计步数；<0 表示读不到（无传感器/无权限）
+    private var pressureHpa = -1.0          // 最近一次气压读数（hPa）；<0 表示没有读数
 
     // ── 碰撞 / 摔倒（issue #26 / #32）──
     private var wantMotion = true          // 上层是否要「在不在动 / 航向」（与计步分开）
@@ -249,6 +257,14 @@ class MotionManager(context: Context) : SensorEventListener {
         // 注册失败（旧系统无权限模型、个别 ROM 限制）不影响其它传感器。
         try {
             stepCounter?.let {
+                sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+                ok = true
+            }
+        } catch (_: Exception) {
+        }
+        // 气压计：与传感器辅助无关，只要定位在跑就读取；低频即可。
+        try {
+            pressureSensor?.let {
                 sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
                 ok = true
             }
@@ -378,6 +394,7 @@ class MotionManager(context: Context) : SensorEventListener {
         impactPeakG = 0.0
         impactKind = ""
         freefallStartMs = 0L
+        pressureHpa = -1.0
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -424,6 +441,11 @@ class MotionManager(context: Context) : SensorEventListener {
                 magVec[2] = v[2]
                 hasMag = true
             }
+
+            Sensor.TYPE_PRESSURE -> {
+                val p = if (event.values.isNotEmpty()) event.values[0].toDouble() else -1.0
+                if (p.isFinite() && p > 0.0) pressureHpa = p
+            }
         }
     }
 
@@ -458,6 +480,8 @@ class MotionManager(context: Context) : SensorEventListener {
             // 「有但没授权」在界面上要给出不同的指引。
             "steps" to steps,
             "hasSteps" to (stepCounter != null),
+            "pressure" to pressureHpa,
+            "hasPressure" to (pressureSensor != null),
             // 权限单独报（见 stepsPermission 的说明）：-1 的读数有三种原因
             // （无传感器 / 没权限 / 还没收到事件），上层要能把它们分开说。
             "stepsPermission" to stepsPermission(),

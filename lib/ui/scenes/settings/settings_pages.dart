@@ -2091,6 +2091,11 @@ class _BeaconSettingsPageState extends State<_BeaconSettingsPageView> {
                         value: st.beaconIncludeSats,
                         onChanged: _vm.setBeaconIncludeSats,
                       ),
+                      SettingsMiniSwitch(
+                        S.of(context).beaconIncludePressure,
+                        value: st.beaconIncludePressure,
+                        onChanged: _vm.setBeaconIncludePressure,
+                      ),
                       if (DesktopMetrics.supported)
                         SettingsMiniSwitch(
                           S.of(context).beaconIncludeLoad,
@@ -2100,6 +2105,7 @@ class _BeaconSettingsPageState extends State<_BeaconSettingsPageView> {
                     ],
                   ),
                 ),
+                SettingsHint(S.of(context).beaconPressureHint, color: C.grey),
                 SettingsRow2(
                   S.of(context).stepsTodayLabel,
                   switch (st.stepsStatus) {

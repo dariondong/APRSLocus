@@ -97,6 +97,7 @@ class BeaconSettingsState {
   final bool beaconIncludeTotalMileage;
   final bool beaconIncludeSteps;
   final bool beaconIncludeSats;
+  final bool beaconIncludePressure;
   final bool beaconIncludeDeskLoad;
   final int beaconsSent;
   final String nextBeaconIn;
@@ -143,6 +144,7 @@ class BeaconSettingsState {
     this.beaconIncludeTotalMileage = false,
     this.beaconIncludeSteps = false,
     this.beaconIncludeSats = false,
+    this.beaconIncludePressure = true,
     this.beaconIncludeDeskLoad = false,
     this.beaconsSent = 0,
     this.nextBeaconIn = '--',
@@ -193,6 +195,7 @@ class BeaconSettingsState {
           other.beaconIncludeTotalMileage == beaconIncludeTotalMileage &&
           other.beaconIncludeSteps == beaconIncludeSteps &&
           other.beaconIncludeSats == beaconIncludeSats &&
+          other.beaconIncludePressure == beaconIncludePressure &&
           other.beaconIncludeDeskLoad == beaconIncludeDeskLoad &&
           other.beaconsSent == beaconsSent &&
           other.nextBeaconIn == nextBeaconIn &&
@@ -240,6 +243,7 @@ class BeaconSettingsState {
         beaconIncludeTotalMileage,
         beaconIncludeSteps,
         beaconIncludeSats,
+        beaconIncludePressure,
         beaconIncludeDeskLoad,
         beaconsSent,
         nextBeaconIn,
@@ -350,6 +354,7 @@ class BeaconSettingsViewModel extends ViewModel<BeaconSettingsState> {
       beaconIncludeTotalMileage: _beacon.beaconIncludeTotalMileage,
       beaconIncludeSteps: _sport.beaconIncludeSteps,
       beaconIncludeSats: _beacon.beaconIncludeSats,
+      beaconIncludePressure: _beacon.beaconIncludePressure,
       beaconIncludeDeskLoad: _beacon.beaconIncludeDeskLoad,
       beaconsSent: _beacon.beaconsSent,
       nextBeaconIn: _beacon.nextBeaconIn,
@@ -493,6 +498,11 @@ class BeaconSettingsViewModel extends ViewModel<BeaconSettingsState> {
 
   void setBeaconIncludeSats(bool v) {
     _beacon.setBeaconIncludeSats(v);
+    _sync();
+  }
+
+  void setBeaconIncludePressure(bool v) {
+    _beacon.setBeaconIncludePressure(v);
     _sync();
   }
 

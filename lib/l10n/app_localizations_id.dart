@@ -12858,4 +12858,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get gpsDebugPrivacy => "Hanya disimpan di memori perangkat ini; tidak pernah diunggah atau ditulis ke basis data. Mematikan sakelar menghentikan perekaman; menghapus catatan atau keluar dari aplikasi akan menghapusnya. Berisi lintang/bujur, akurasi, kecepatan, dan satelit; periksa penerimanya sebelum menyalin atau membagikan.";
 
+  @override
+  String get beaconIncludePressure => "Tekanan";
+
+  @override
+  String get beaconPressureHint => "Pembacaan barometer Android (hPa). Saat aktif, komentar beacon menambahkan BARO=1013.2hPa; tanpa sensor atau pembacaan tidak dikirim.";
+
 }

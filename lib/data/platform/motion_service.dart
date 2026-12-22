@@ -90,6 +90,8 @@ class MotionService {
         steps: (r['steps'] as num?)?.toInt() ?? -1,
         hasSteps: r['hasSteps'] == true,
         stepsPermission: r['stepsPermission'] == true,
+        pressure: (r['pressure'] as num?)?.toDouble() ?? -1,
+        hasPressure: r['hasPressure'] == true,
         crashSeq: (r['crashSeq'] as num?)?.toInt() ?? 0,
         hasCrashSensor: r['hasCrashSensor'] == true,
         impactPending: r['impactPending'] == true,
@@ -98,6 +100,12 @@ class MotionService {
       );
     } catch (_) {}
     return sample;
+  }
+
+  double? get pressureHpa {
+    final s = sample;
+    if (!s.hasPressure || !s.pressure.isFinite || s.pressure <= 0) return null;
+    return s.pressure;
   }
 
   Future<void> setSensitivity(String value) async {

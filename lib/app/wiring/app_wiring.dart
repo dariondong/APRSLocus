@@ -933,6 +933,7 @@ class AppWiring {
       myCourse: () => locationRepository.myCourse,
       myHr: () => healthCoordinator.myHr,
       mySats: () => locationRepository.mySats,
+      myPressure: () => MotionService.instance.pressureHpa,
       myGrid: () => locationRepository.myGrid,
       myCall: () => identityRepository.myCall,
       myFullCall: () => identityRepository.myFullCall,

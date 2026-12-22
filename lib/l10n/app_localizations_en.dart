@@ -12840,4 +12840,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get gpsDebugPrivacy => "Stored only in this device's memory; never uploaded or written to a database. Turning the switch off stops recording; clearing the log or quitting the app removes it. Entries include latitude/longitude, accuracy, speed and satellites, so check who receives them before copying or sharing.";
 
+  @override
+  String get beaconIncludePressure => "Pressure";
+
+  @override
+  String get beaconPressureHint => "Android barometer reading (hPa). When on, the beacon comment appends BARO=1013.2hPa; nothing is sent without a sensor or a reading.";
+
 }

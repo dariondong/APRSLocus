@@ -6059,5 +6059,7 @@
   "gpsDebugOff": "記錄已關閉；開啟上方開關後開始記錄。",
   "gpsDebugCheck": "檢查定位服務",
   "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
-  "gpsDebugPrivacy": "僅記錄在本機記憶體，不會上傳，也不寫入資料庫；關閉開關後停止記錄，清除記錄或退出應用程式後清除。記錄包含經緯度、精度、速度、衛星數等，複製或分享前請確認接收方。"
+  "gpsDebugPrivacy": "僅記錄在本機記憶體，不會上傳，也不寫入資料庫；關閉開關後停止記錄，清除記錄或退出應用程式後清除。記錄包含經緯度、精度、速度、衛星數等，複製或分享前請確認接收方。",
+  "beaconIncludePressure": "氣壓",
+  "beaconPressureHint": "Android 氣壓計讀數（hPa）。開啟後信標備註追加 BARO=1013.2hPa；沒有氣壓計或還沒讀到就不發。"
 }
