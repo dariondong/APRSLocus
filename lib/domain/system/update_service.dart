@@ -170,16 +170,24 @@ class UpdateService implements PersistableSection {
     if (_detached || text == null || text.trim().isEmpty) return;
     strongNoticeAt = now;
     _strongNoticeFetched = true;
+    final parsed = StrongNotice.parseAll(text, _locale());
     _log(
       LogLevel.info,
       '强提醒',
-      '拉到一份，本次可用 ${StrongNotice.parseAll(text, _locale()).where((e) => e.worthShowing(strongNoticeSeenIds)).length} 条',
+      '拉到一份，本次可用 ${parsed.where((e) => e.worthShowing(strongNoticeSeenIds)).length} 条',
     );
+    if (parsed.isEmpty) {
+      if (strongNoticeJson.isNotEmpty) {
+        strongNoticeJson = '';
+        _persist();
+        _changed();
+      }
+      return;
+    }
     if (strongNoticeJson == text) {
       _persist();
       return;
     }
-    if (StrongNotice.parseAll(text, _locale()).isEmpty) return;
     strongNoticeJson = text;
     _persist();
     _changed();

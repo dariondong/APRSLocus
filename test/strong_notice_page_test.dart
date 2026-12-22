@@ -52,4 +52,26 @@ void main() {
     expect(persisted, 1);
     expect(changed, 1);
   });
+
+  test('远端清空强提醒后清除本地缓存', () async {
+    var payload =
+        '{"items":[{"id":"old","title":"Old title","body":"Old body"}]}';
+    var persisted = 0;
+    var changed = 0;
+    final service = UpdateService(
+      onChanged: () => changed++,
+      onPersist: () => persisted++,
+      fetchStrongNotice: ({required userAgent}) async => payload,
+    );
+    await service.refreshStrongNotice(force: true);
+    expect(service.strongNoticeJson, isNotEmpty);
+    expect(service.strongNoticeNow, isNotNull);
+
+    payload = '{"items":[]}';
+    await service.refreshStrongNotice(force: true);
+    expect(service.strongNoticeJson, isEmpty);
+    expect(service.strongNoticeNow, isNull);
+    expect(persisted, greaterThan(0));
+    expect(changed, greaterThan(0));
+  });
 }
