@@ -2,7 +2,7 @@
 
 ## [2.3.5] - 2026-12-22
 
-2.3.5 让加速度计真正参与静止判定：传感器明确把设备判为静止时，即使 GPS 位置/速度抖动，也进入并保持静止，不再记录漂移轨迹。
+2.3.5 让加速度计真正参与静止判定：传感器明确把设备判为静止时，即使 GPS 位置/速度抖动，也进入并保持静止，不再记录漂移轨迹；并合入 PR #125 的 K10 原厂 APRS 发射信道 A/B 适配。
 
 ### 修复
 
@@ -10,6 +10,10 @@
 - **现在传感器参与静止判定**：传感器明确静止时，GPS 速度低于 20 km/h 即可进入静止，低于 40 km/h 保持静止；速度达到 40 km/h 或传感器说在动立即退出；传感器不可用或关闭「传感器辅助定位」时，回退到低速与漂移判定，不会把 unknown 当静止。静止期间输出窗口位置中位数、不写历史轨迹、不累计里程。
 - **传感器监听租约修复**：定位改用 MotionService 的 acquire/release 租约；打开卫星罗盘等页面再退出时，不会把定位依赖的加速度计监听一起停掉。停止定位/切模拟位置会释放租约，碰撞检测仍保持监听。
 - 已写入的历史轨迹不会自动消失，可在「历史轨迹」里删除今天/昨天卡片后重新记录。
+
+### 新增 / 改进
+
+- **K10 原厂 APRS 发射信道 A/B（#125，感谢 guanzi008）**：USB 写频的「存储信道 APRS」增加对应信道 A、B。中文版原厂 8.01.53 起、英文版原厂 8.02.18 起启用，设备编码分别为 9 和 10；8.01.49 保持现有信道选择映射；保存复用原有信道整组读回校验与重启流程。
 
 ### 已包含
 
@@ -32,7 +36,7 @@
 
 ## [2.3.5] - 2026-12-22 (English)
 
-2.3.5 makes the accelerometer actually participate in stationary detection: when the sensor clearly reports the device as stationary, the app enters/keeps the stationary state even if GPS position/speed jitters, and stops recording drifting track points.
+2.3.5 makes the accelerometer actually participate in stationary detection: when the sensor clearly reports the device as stationary, the app enters/keeps the stationary state even if GPS position/speed jitters, and stops recording drifting track points; it also includes PR #125's K10 stock APRS TX channel A/B support.
 
 ### Fixed
 
@@ -40,6 +44,10 @@
 - **Sensor now participates in stationary detection**: when the sensor explicitly reports stationary, GPS speed below 20 km/h can enter the stationary state and below 40 km/h keeps it; speed reaching 40 km/h or the sensor reporting movement leaves immediately; when the sensor is unavailable or Sensor-assisted positioning is off, the filter falls back to low-speed and drift checks and does not treat unknown as stationary. While stationary, the window median is output and no history points or mileage are written.
 - **Motion listener lease fix**: location now uses MotionService acquire/release leases, so leaving pages such as the satellite compass no longer stops the accelerometer listener that location relies on. Stopping location/switching to simulated location releases the lease; crash detection keeps listening.
 - Existing history points are not removed automatically; delete today's/yesterday's card in History Tracks and record again.
+
+### Added / Improved
+
+- **K10 stock APRS TX channel A/B (#125, thanks guanzi008)**: USB programming's "Stored channel APRS" now supports channels A and B. Enabled for stock Chinese firmware 8.01.53+ and English firmware 8.02.18+, with device codes 9 and 10; 8.01.49 keeps the existing channel-selection mapping; saving reuses the existing channel read-back verification and reboot flow.
 
 ### Included
 
