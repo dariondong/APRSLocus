@@ -291,6 +291,16 @@ class _MapPageViewState extends State<_MapPageView>
     }
   }
 
+  List<Station>? _frozenStations;
+
+  @override
+  void didUpdateWidget(covariant _MapPageView old) {
+    super.didUpdateWidget(old);
+    if (old.frozen && !widget.frozen) {
+      _frozenStations = null;
+    }
+  }
+
   @override
   void dispose() {
     _cancelAnim();
@@ -722,7 +732,8 @@ class _MapPageViewState extends State<_MapPageView>
                           styleUrl: vectorStyleUrlFor(_currentMapType.name),
                           stationsVersion: _st.stationsVersion,
                           myCall: _st.myFullCall,
-                          showHeatmap: _showHeatmap,
+                          heatEnabled: _heatEnabled,
+                          heatZoom: _heatZoom,
                           heatLevel: _st.heatLevel,
                           heatQuery: _heatQuery,
                           heatDataKey: Object.hash(
@@ -1013,6 +1024,13 @@ class _MapPageViewState extends State<_MapPageView>
 
   Widget _markerOverlay() {
     final selected = _selected;
+    final List<Station> markerStations;
+    if (widget.frozen) {
+      markerStations = _frozenStations ??= _visible;
+    } else {
+      _frozenStations = null;
+      markerStations = _visible;
+    }
     return LayoutBuilder(
       builder: (ctx, constraints) {
         final canvas = constraints.biggest;
@@ -1025,10 +1043,11 @@ class _MapPageViewState extends State<_MapPageView>
                 child: StationMarkerLayer(
                   viewport: _viewport,
                   mapType: _currentMapType,
-                  stations: _visible,
+                  stations: markerStations,
                   selectedCall: selected?.call,
                   showLabelsAlways: _st.mapLabelsAlways,
                   isSatellite: _isSat,
+                  frozen: widget.frozen,
                   pulse: _pulse,
                   onTap: (s) => setState(() {
                     _selected = s;

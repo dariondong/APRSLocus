@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:aprslocus/model/station.dart';
 import 'package:aprslocus/ui/scenes/map/map_viewport.dart';
 import 'package:aprslocus/ui/scenes/map/station_marker_index.dart';
+import 'package:aprslocus/ui/scenes/map/vector_map.dart';
 import 'package:aprslocus/utils/coord.dart';
 import 'package:aprslocus/utils/map_math.dart';
 
@@ -147,5 +148,78 @@ void main() {
     for (final p in placed) {
       expect(p.position.dx, inInclusiveRange(-60, 860));
     }
+  });
+
+  test('in-place lastHeard update refreshes limit ordering', () {
+    final now = DateTime(2026, 12, 22, 12);
+    final stations = [
+      _station(
+        'S1',
+        MapTransform.baseLat,
+        MapTransform.baseLng,
+        lastHeard: now.subtract(const Duration(minutes: 1)),
+      ),
+      _station(
+        'S2',
+        MapTransform.baseLat + 0.001,
+        MapTransform.baseLng,
+        lastHeard: now.subtract(const Duration(minutes: 2)),
+      ),
+      _station(
+        'OLD',
+        MapTransform.baseLat + 0.002,
+        MapTransform.baseLng,
+        lastHeard: now.subtract(const Duration(hours: 3)),
+      ),
+    ];
+    final index = StationMarkerIndex()..sync(stations, MapType.osm);
+    final transform = MapTransform(
+      viewport: MapViewport(zoom: 11, pan: Offset.zero),
+      mapType: MapType.osm,
+      size: const Size(1200, 700),
+    );
+    expect(
+      index.queryViewport(transform, limit: 2).map((p) => p.station.call).toSet(),
+      {'S1', 'S2'},
+    );
+
+    stations[2].lastHeard = now.add(const Duration(seconds: 10));
+    expect(index.needsSync(stations, MapType.osm), isTrue);
+    index.sync(stations, MapType.osm);
+    expect(index.needsSync(stations, MapType.osm), isFalse);
+    expect(
+      index.queryViewport(transform, limit: 2).map((p) => p.station.call).toSet(),
+      {'OLD', 'S1'},
+    );
+  });
+
+  test('shouldShowVectorHeatmap tracks vector camera zoom', () {
+    expect(
+      shouldShowVectorHeatmap(
+        heatEnabled: true,
+        cameraZoom: 9.0,
+        heatZoom: 9.0,
+        stationCount: 10,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldShowVectorHeatmap(
+        heatEnabled: true,
+        cameraZoom: 10.0,
+        heatZoom: 9.0,
+        stationCount: 100,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldShowVectorHeatmap(
+        heatEnabled: false,
+        cameraZoom: 8.0,
+        heatZoom: 9.0,
+        stationCount: 100,
+      ),
+      isFalse,
+    );
   });
 }

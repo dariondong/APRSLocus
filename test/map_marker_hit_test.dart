@@ -118,4 +118,140 @@ void main() {
       viewport.dispose();
     },
   );
+
+  testWidgets(
+    'tapping two stations 34px apart within 60ms does not trigger double tap',
+    (tester) async {
+      final viewport = MapViewportController(
+        MapViewport(zoom: 11, pan: Offset.zero),
+      );
+      final pulse = AlwaysStoppedAnimation<double>(0);
+      final transform = MapTransform(
+        viewport: viewport.value,
+        mapType: MapType.osm,
+        size: const Size(400, 400),
+      );
+      final (latB, lngB) = transform.screenToLatLng(
+        const Offset(234, 200),
+        preferGcjDatum: false,
+      );
+      final a = _station('STA', MapTransform.baseLat, MapTransform.baseLng);
+      final b = _station('STB', latB, lngB);
+      final taps = <String>[];
+      final doubleTaps = <String>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 400,
+                height: 400,
+                child: StationMarkerLayer(
+                  viewport: viewport,
+                  mapType: MapType.osm,
+                  stations: [a, b],
+                  selectedCall: null,
+                  showLabelsAlways: false,
+                  isSatellite: false,
+                  pulse: pulse,
+                  onTap: (s) => taps.add(s.call),
+                  onDoubleTap: (s) => doubleTaps.add(s.call),
+                  onLongPress: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final box = tester.getRect(find.byType(StationMarkerLayer));
+      final posA = box.center;
+      final posB = box.center + const Offset(34, 0);
+
+      await tester.tapAt(posA);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(posB);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(taps, ['STA', 'STB']);
+      expect(doubleTaps, isEmpty);
+
+      viewport.dispose();
+    },
+  );
+
+  testWidgets(
+    'frozen layer ignores station updates, follows pan, and refreshes on unfreeze',
+    (tester) async {
+      final viewport = MapViewportController(
+        MapViewport(zoom: 11, pan: Offset.zero),
+      );
+      final pulse = AlwaysStoppedAnimation<double>(0);
+      final oldStation = _station(
+        'OLD',
+        MapTransform.baseLat,
+        MapTransform.baseLng,
+      );
+      final newStation = _station(
+        'NEW',
+        MapTransform.baseLat,
+        MapTransform.baseLng,
+      );
+      final taps = <String>[];
+
+      Widget buildLayer({
+        required List<Station> stations,
+        required bool frozen,
+      }) => MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              height: 400,
+              child: StationMarkerLayer(
+                viewport: viewport,
+                mapType: MapType.osm,
+                stations: stations,
+                selectedCall: null,
+                showLabelsAlways: false,
+                isSatellite: false,
+                frozen: frozen,
+                pulse: pulse,
+                onTap: (s) => taps.add(s.call),
+                onDoubleTap: (_) {},
+                onLongPress: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildLayer(stations: [oldStation], frozen: true));
+      await tester.pump();
+
+      await tester.pumpWidget(buildLayer(stations: [newStation], frozen: true));
+      await tester.pump();
+
+      final box = tester.getRect(find.byType(StationMarkerLayer));
+      await tester.tapAt(box.center);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(taps, ['OLD']);
+
+      viewport.panBy(const Offset(60, 0));
+      await tester.pump();
+      await tester.tapAt(box.center + const Offset(60, 0));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(taps, ['OLD', 'OLD']);
+
+      await tester.pumpWidget(buildLayer(stations: [newStation], frozen: false));
+      await tester.pump();
+      await tester.tapAt(box.center + const Offset(60, 0));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(taps, ['OLD', 'OLD', 'NEW']);
+
+      viewport.dispose();
+    },
+  );
 }

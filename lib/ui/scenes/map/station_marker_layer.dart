@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -86,6 +87,7 @@ class StationMarkerLayer extends StatefulWidget {
   final String? selectedCall;
   final bool showLabelsAlways;
   final bool isSatellite;
+  final bool frozen;
   final Animation<double> pulse;
   final ValueChanged<Station> onTap;
   final ValueChanged<Station> onDoubleTap;
@@ -99,6 +101,7 @@ class StationMarkerLayer extends StatefulWidget {
     required this.selectedCall,
     required this.showLabelsAlways,
     required this.isSatellite,
+    this.frozen = false,
     required this.pulse,
     required this.onTap,
     required this.onDoubleTap,
@@ -110,13 +113,15 @@ class StationMarkerLayer extends StatefulWidget {
 }
 
 class _StationMarkerLayerState extends State<StationMarkerLayer> {
+  static const Duration _kDoubleTapWindow = Duration(milliseconds: 320);
+
   final StationMarkerIndex _index = StationMarkerIndex();
   final _PlacedStationStore _placed = _PlacedStationStore();
   final _LabelPainterCache _labelCache = _LabelPainterCache();
   late Listenable _repaint;
 
-  Offset _tapDownPos = Offset.zero;
-  Offset _doubleTapDownPos = Offset.zero;
+  Timer? _doubleTapTimer;
+  String? _lastTapCall;
 
   @override
   void initState() {
@@ -141,8 +146,15 @@ class _StationMarkerLayerState extends State<StationMarkerLayer> {
     }
   }
 
+  void _clearPendingTap() {
+    _doubleTapTimer?.cancel();
+    _doubleTapTimer = null;
+    _lastTapCall = null;
+  }
+
   @override
   void dispose() {
+    _clearPendingTap();
     _labelCache.dispose();
     super.dispose();
   }
@@ -156,17 +168,21 @@ class _StationMarkerLayerState extends State<StationMarkerLayer> {
       hitTestStation: (pos) => _hitTest(pos) != null,
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
-        onTapDown: (d) => _tapDownPos = d.localPosition,
-        onTap: () {
-          final s = _hitTest(_tapDownPos);
-          if (s != null) widget.onTap(s);
-        },
-        onDoubleTapDown: (d) => _doubleTapDownPos = d.localPosition,
-        onDoubleTap: () {
-          final s = _hitTest(_doubleTapDownPos);
-          if (s != null) widget.onDoubleTap(s);
+        onTapUp: (d) {
+          final s = _hitTest(d.localPosition);
+          if (s == null) return;
+          if (_lastTapCall == s.call) {
+            _clearPendingTap();
+            widget.onDoubleTap(s);
+            return;
+          }
+          _clearPendingTap();
+          _lastTapCall = s.call;
+          _doubleTapTimer = Timer(_kDoubleTapWindow, _clearPendingTap);
+          widget.onTap(s);
         },
         onLongPressStart: (d) {
+          _clearPendingTap();
           final s = _hitTest(d.localPosition);
           if (s != null) widget.onLongPress(s);
         },
@@ -182,6 +198,7 @@ class _StationMarkerLayerState extends State<StationMarkerLayer> {
             selectedCall: widget.selectedCall,
             showLabelsAlways: widget.showLabelsAlways,
             isSatellite: widget.isSatellite,
+            frozen: widget.frozen,
             pulse: widget.pulse,
             repaint: _repaint,
           ),
@@ -230,6 +247,7 @@ class StationMarkerPainter extends CustomPainter {
   final String? selectedCall;
   final bool showLabelsAlways;
   final bool isSatellite;
+  final bool frozen;
   final Animation<double> pulse;
 
   StationMarkerPainter({
@@ -242,6 +260,7 @@ class StationMarkerPainter extends CustomPainter {
     required this.selectedCall,
     required this.showLabelsAlways,
     required this.isSatellite,
+    this.frozen = false,
     required this.pulse,
     required Listenable repaint,
   }) : super(repaint: repaint);
@@ -249,7 +268,9 @@ class StationMarkerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final vp = viewport.value;
-    index.sync(stations, mapType);
+    if (!frozen || !index.hasData) {
+      index.sync(stations, mapType);
+    }
     final transform = MapTransform(
       viewport: vp,
       mapType: mapType,
@@ -347,14 +368,20 @@ class StationMarkerPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant StationMarkerPainter old) =>
-      !identical(old.stations, stations) ||
-      old.mapType != mapType ||
-      old.selectedCall != selectedCall ||
-      old.showLabelsAlways != showLabelsAlways ||
-      old.isSatellite != isSatellite ||
-      !identical(old.viewport, viewport) ||
-      !identical(old.pulse, pulse);
+  bool shouldRepaint(covariant StationMarkerPainter old) {
+    if (old.frozen != frozen) return true;
+    if (old.mapType != mapType ||
+        old.selectedCall != selectedCall ||
+        old.showLabelsAlways != showLabelsAlways ||
+        old.isSatellite != isSatellite ||
+        !identical(old.viewport, viewport) ||
+        !identical(old.pulse, pulse)) {
+      return true;
+    }
+    if (frozen) return false;
+    return !identical(old.stations, stations) ||
+        index.needsSync(stations, mapType);
+  }
 }
 
 class _StationHitTarget extends SingleChildRenderObjectWidget {
