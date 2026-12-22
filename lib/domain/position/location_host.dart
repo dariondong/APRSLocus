@@ -7,6 +7,7 @@ abstract class LocationHost {
   bool get garminOn;
   bool get garminFresh;
   bool get sensorAssist;
+  bool get gpsDebug;
   bool get needMotion;
   bool get crashDetectEnabled;
   bool get beaconForceCoarse;

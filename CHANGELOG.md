@@ -1,5 +1,65 @@
 # 更新日志
 
+## [2.3.7] - 2026-12-22
+
+2.3.7 在高级设置加入 GPS 调试详细记录：开启后记录原始定位、状态变化与筛选判定，支持复制和系统分享导出，用于排查定位漂移、无定位、粗定位与跳变问题。记录仅保存在本机内存、默认关闭、不上传，并明确提示隐私风险。
+
+### 新增
+
+- **GPS 调试详细记录（设置 → 高级 → GPS 调试）**：记录每条原始定位（来源、经纬度、精度、卫星数、速度、航向、海拔、缓存标记）、定位服务状态与启动/停止、粗定位忽略、跳变待确认/确认、静止/移动筛选结果、轨迹写入等；显示当前定位状态、最近定位时间、累计原始/采用/忽略/轨迹数量，并可手动检查定位服务。
+- **导出与分享**：记录页支持复制全部、分享到系统（文本文件，可用于发送给开发者分析）；导出内容包含应用版本、当时定位状态和全部记录。
+- **隐私**：记录只存本机内存，不上传、不写入数据库；关闭开关停止记录，清空记录或退出应用后清除。页面、高级设置与隐私影响评估均声明记录包含精确位置，复制或分享前需确认接收方。开关默认关闭，且不进入备份。
+- **公告**：撤下旧的强提醒公告，公告改为冬至问候。
+
+### 已包含
+
+- **2.3.6**：合入 K10/地图 PR #123（一键配置向导与拓扑）、#124（历史报告补录）、#126（地图手势与台站回环）、#127（短信回执与发射超时）。
+- **2.3.5**：传感器参与静止判定、低速漂移抑制与 MotionService 租约修复。
+- **2.3.4 / 2.3.3 / 2.3.2 / 2.3.1**：低速判静止、音频采集与后台解调修复、设备连接竞态与热力图重构。
+
+### 自 2.2.45 以来的主要更新
+
+- **底层重构与性能优化**：合入社区 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分）与底层代码优化，显著提升性能；架构迁移同时补齐了大量测试与 CI 约束（感谢 ju1c3rSH、BA7KSM）。
+- **K10 Pro**：支持原厂 8.01.49+ 及 8.02.x 英文固件；新增 USB CDC 写频/信道/接收记录、机身 APRS 历史与自动补录、工作模式预设（蓝牙 TNC / 离线中继 / 短信 ACK / 单向与双向 iGate）、统一射频发射调度与 ACK、使用向导与实时链路拓扑、奥维插件外接 GPS/KISS；连续修复蓝牙初始化、连接无数据、写入超时、历史长信标、重连循环、中继/网关调度、FCS 与前导保护等问题。
+- **APRSlocusBOX**：支持 BLE NUS 串口（FoloToy AI Passport 等无需 USB/SPP）、AI Passport 卡片模式与通用模式、BOX 协议文档入口，并完善盒子相关状态/设置。
+- **地图与界面**：地图 UI 重做（堆叠工具卡、紧凑统计与 On-Air Friends 合并卡、On-Air Friends 显示开关）；新增轻便模式、独立的传播预测弹出图层、台站来源/时间范围筛选、标准状态包发送间隔；重做上报状态条与按钮、数据包筛选面板、台站详情面板、电台身份页与传播预测弹出层；新增 APRS.tv / 外部地图入口与「我的位置」面板入口。
+- **连接与状态**：手动连接 TNC/音频等设备不再触发全局自动重连、不再强制连上 APRS-IS；关闭 APRS-IS 立即取消进行中的连接并清在线状态；当前发射/消息来源不在线时由手动连接的可发射链路自动接管；回到自身焦点会清除他人台站焦点；PHG 设置页提示会覆盖速度/航向字段。
+- **其它修复**：固定信标海拔与定位高度、外部地图 POI 名称、地图选择面板底色、K10 历史/固件识别/蓝牙超时与重连、K10 中继与网关排队、消息发送线路判断等。
+
+### 致谢
+
+- **BA7KSM**：感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。
+
+## [2.3.7] - 2026-12-22 (English)
+
+2.3.7 adds detailed GPS debugging under Advanced: when enabled, it records raw fixes, status changes and filter decisions, with copy and system-share export for diagnosing drift, missing fixes, coarse fixes and jumps. Records stay in device memory only, are off by default, are never uploaded, and carry an explicit privacy notice.
+
+### Added
+
+- **Detailed GPS debugging (Settings → Advanced → GPS debugging)**: records every raw fix (source, latitude/longitude, accuracy, satellites, speed, course, altitude, cached flag), location service status and start/stop, coarse-fix skips, jump pending/confirmation, stationary/moving filter results and track writes; shows current status, last fix time, raw/accepted/ignored/track counts, and lets you check the location service.
+- **Export and sharing**: copy all entries or share a text file to the system share sheet for analysis; the export includes app version, current status and all entries.
+- **Privacy**: records live only in device memory; they are never uploaded or written to a database. Turning the switch off stops recording; clearing the log or quitting the app removes them. The page, Advanced settings and the privacy impact assessment state that entries contain precise location data and that the recipient should be checked before copying or sharing. The switch is off by default and is excluded from backups.
+- **Announcement**: the old strong notice was removed and the notice now shows a winter solstice greeting.
+
+### Included
+
+- **2.3.6**: K10 and map PRs #123 (setup wizard/topology), #124 (history report backfill), #126 (map gestures/station wrapping) and #127 (SMS ACK/TX timeout).
+- **2.3.5**: sensor-assisted stationary detection, low-speed drift suppression and MotionService lease fixes.
+- **2.3.4 / 2.3.3 / 2.3.2 / 2.3.1**: low-speed stationary detection, audio capture/background demodulation fixes, device-connect races and heatmap refactor.
+
+### Highlights since 2.2.45
+
+- **Architecture refactor and performance**: merged the community 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) and low-level optimizations that significantly improve performance; the migration also added extensive tests and CI gates (thanks ju1c3rSH and BA7KSM).
+- **K10 Pro**: support for stock 8.01.49+ and 8.02.x English firmware; USB CDC programming/channels/receive history, on-radio APRS history and automatic backfill, work-mode presets (Bluetooth TNC / offline digipeater / message ACK / one- and two-way iGate), unified RF TX scheduling and ACK, setup guide and live link topology, Ovital-plugin external GPS/KISS; many BLE init, connected-but-no-data, write timeout, long-history beacon, reconnect-loop, relay/gateway scheduling, FCS and preamble fixes.
+- **APRSlocusBOX**: BLE NUS serial support (FoloToy AI Passport and similar, no USB/SPP needed), AI Passport card mode and generic mode, a BOX protocol docs entry, and related box status/settings improvements.
+- **Maps and UI**: map UI redesign (stacked tools card, compact stats + On-Air Friends card, On-Air Friends visibility switch); lightweight mode; standalone propagation forecast popup layer; station source/time-range filters; status packet interval; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page and propagation popup; APRS.tv / external map entries and "My location" panel entries.
+- **Connection and state**: manually connecting TNC/audio links no longer triggers a global auto-reconnect or forces APRS-IS; turning off APRS-IS cancels an in-flight connection and clears online state; when the current position/message source is offline, a manually connected transmittable link takes over; going back to self focus clears another station's focus; the PHG page notes that PHG replaces speed/course fields.
+- **Other fixes**: fixed-beacon altitude and GPS altitude, external map POI label, map chooser background, K10 history/firmware detection/BLE timeout and reconnect, K10 relay and gateway queueing, message route checks, and more.
+
+### Acknowledgements
+
+- **BA7KSM**: thanks to BA7KSM for the low-level code optimizations that significantly improve app performance.
+
 ## [2.3.6] - 2026-12-22
 
 2.3.6 合入 K10 与地图修复 PR #123/#124/#126/#127，并包含 2.3.5 的传感器静止判定与音频修复。

@@ -22,6 +22,7 @@ class FakeLocationHost implements LocationHost {
 
   @override
   bool sensorAssist = false;
+  bool gpsDebug = false;
 
   @override
   bool needMotion = false;

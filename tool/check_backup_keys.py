@@ -72,6 +72,9 @@ EXCLUDE = {
     'strongNoticeJson': '官网强提醒的本地副本（可再生）',
     'strongNoticeAt': '强提醒副本的拉取时间戳',
     'strongNoticeSeen': '已经弹过的强提醒（跟着这台设备走）',
+    # GPS 调试记录开关只属于这次本机排查，换机恢复调试态没有意义，也不该
+    # 把“悄悄记录详细定位”的状态带到新设备；靠备份带过去反而违背默认关闭。
+    'gpsDebugOn': 'GPS 调试记录开关（仅本机排查用，默认关闭，不进备份）',
     'syncToken': '云同步的登录令牌（只属于这台设备）',
     'syncPassword': '云同步的口令（换令牌用，用完即清，不进备份）',
     'passcode': 'APRS-IS 登录 passcode（只存安全存储，不进明文备份）',

@@ -73,6 +73,9 @@ class AppLocationHostAdapter implements LocationHost {
   bool get sensorAssist => uiSettingsRepository.sensorAssist;
 
   @override
+  bool get gpsDebug => uiSettingsRepository.gpsDebugOn;
+
+  @override
   bool get needMotion => sensorAssist || crashDetectEnabled;
 
   @override

@@ -22327,6 +22327,96 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'其他已连接的射频设备也可沿用项目的上行网关规则。'**
   String get k10SetupGateShared;
+  /// No description provided for @gpsDebug.
+  ///
+  /// In zh, this message translates to:
+  /// **'GPS 调试'**
+  String get gpsDebug;
+
+  /// No description provided for @gpsDebugDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录原始定位与筛选过程，排查定位漂移、无定位等问题'**
+  String get gpsDebugDesc;
+
+  /// No description provided for @gpsDebugRecord.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录详细数据'**
+  String get gpsDebugRecord;
+
+  /// No description provided for @gpsDebugHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后记录每条原始定位、状态变化，以及粗定位、跳变、静止判定结果；最多保留 2000 条，仅本次运行有效，可复制导出。'**
+  String get gpsDebugHint;
+
+  /// No description provided for @gpsDebugOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开 GPS 调试记录'**
+  String get gpsDebugOpen;
+
+  /// No description provided for @gpsDebugTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'GPS 调试记录'**
+  String get gpsDebugTitle;
+
+  /// No description provided for @gpsDebugLive.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前定位状态'**
+  String get gpsDebugLive;
+
+  /// No description provided for @gpsDebugService.
+  ///
+  /// In zh, this message translates to:
+  /// **'定位服务'**
+  String get gpsDebugService;
+
+  /// No description provided for @gpsDebugRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行中'**
+  String get gpsDebugRunning;
+
+  /// No description provided for @gpsDebugStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'未运行'**
+  String get gpsDebugStopped;
+
+  /// No description provided for @gpsDebugCounts.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始 {raw} · 采用 {accepted} · 忽略 {ignored} · 轨迹 {track}'**
+  String gpsDebugCounts(String raw, String accepted, String ignored, String track);
+
+  /// No description provided for @gpsDebugEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无记录。打开上方开关并等待定位，或切换前后台、检查定位服务后重试。'**
+  String get gpsDebugEmpty;
+
+  /// No description provided for @gpsDebugOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录已关闭；打开上方开关后开始记录。'**
+  String get gpsDebugOff;
+
+  /// No description provided for @gpsDebugCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查定位服务'**
+  String get gpsDebugCheck;
+
+  /// No description provided for @gpsDebugPrivacy.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅记录在本机内存，不会上传，也不写入数据库；关闭开关后停止记录，清空记录或退出应用后清除。记录包含经纬度、精度、速度、卫星数等，复制或分享前请确认接收方。'**
+  String get gpsDebugPrivacy;
+
 }
 
 class _AppLocalizationsDelegate

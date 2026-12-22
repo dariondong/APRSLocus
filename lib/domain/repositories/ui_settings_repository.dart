@@ -5,6 +5,8 @@ abstract class UiSettingsRepository implements Listenable {
   void setLowBatteryAsk(bool v);
   bool get sensorAssist;
   void setSensorAssist(bool v);
+  bool get gpsDebugOn;
+  void setGpsDebugOn(bool v);
   int get autoStartMode;
   void setAutoStartMode(int v);
   String get themeColor;

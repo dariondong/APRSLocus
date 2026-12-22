@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/position/gps_debug_log.dart';
 import '../../../domain/repositories/aprs_is_repository.dart';
 import '../../../domain/repositories/app_lifecycle_repository.dart';
 import '../../../domain/repositories/gate_repository.dart';
@@ -13,6 +14,7 @@ import '../../view_models/view_model.dart';
 class AdvancedSettingsState {
   final bool devMode;
   final bool labLandscape;
+  final bool gpsDebugOn;
   final bool agentAllowed;
   final int packetsRx;
   final int packetsTx;
@@ -23,6 +25,7 @@ class AdvancedSettingsState {
   const AdvancedSettingsState({
     this.devMode = false,
     this.labLandscape = false,
+    this.gpsDebugOn = false,
     this.agentAllowed = false,
     this.packetsRx = 0,
     this.packetsTx = 0,
@@ -37,6 +40,7 @@ class AdvancedSettingsState {
       other is AdvancedSettingsState &&
           other.devMode == devMode &&
           other.labLandscape == labLandscape &&
+          other.gpsDebugOn == gpsDebugOn &&
           other.agentAllowed == agentAllowed &&
           other.packetsRx == packetsRx &&
           other.packetsTx == packetsTx &&
@@ -48,6 +52,7 @@ class AdvancedSettingsState {
   int get hashCode => Object.hash(
         devMode,
         labLandscape,
+        gpsDebugOn,
         agentAllowed,
         packetsRx,
         packetsTx,
@@ -99,6 +104,7 @@ class AdvancedSettingsViewModel extends ViewModel<AdvancedSettingsState> {
     final next = AdvancedSettingsState(
       devMode: _ui.devMode,
       labLandscape: _ui.labLandscape,
+      gpsDebugOn: _ui.gpsDebugOn,
       agentAllowed: _gate.agentAllowed,
       packetsRx: _stats.packetsRx,
       packetsTx: _stats.packetsTx,
@@ -122,6 +128,15 @@ class AdvancedSettingsViewModel extends ViewModel<AdvancedSettingsState> {
 
   void setAgentEnabled(bool v) {
     _gate.setAgentEnabled(v);
+    _sync();
+  }
+
+  void setGpsDebugOn(bool v) {
+    if (v && !_ui.gpsDebugOn) {
+      GpsDebugLog.instance.clear();
+      GpsDebugLog.instance.add('开启 GPS 调试记录');
+    }
+    _ui.setGpsDebugOn(v);
     _sync();
   }
 

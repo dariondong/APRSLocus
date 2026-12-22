@@ -5430,5 +5430,21 @@
   "k10SetupReceiveGateHint": "無線機で受信した対象パケットを検証済みの APRS-IS 接続でアップロードします。",
   "k10SetupTwoWayHint": "対象の無線パケットをアップロードします。既存のゲートウェイルールを満たすインターネットのメッセージを、最近受信した近隣局に送信できます。",
   "k10SetupReplacesRoles": "K10 Pro を選んだ用途に切り替え、以前に引き継いだアプリの経路を元に戻します。",
-  "k10SetupGateShared": "接続中の他の無線リンクも既存のゲートウェイルールに従ってアップロードできます。"
+  "k10SetupGateShared": "接続中の他の無線リンクも既存のゲートウェイルールに従ってアップロードできます。",
+  "gpsDebug": "GPS デバッグ",
+  "gpsDebugDesc": "生の測位とフィルタ判定を記録し、位置ずれや測位不能の調査に使います",
+  "gpsDebugRecord": "詳細データを記録",
+  "gpsDebugHint": "オンにすると、各生測位・状態変化・粗位置・ジャンプ・静止判定の結果を記録します。最大 2,000 件、今回の起動中のみ有効で、コピーして書き出せます。",
+  "gpsDebugOpen": "GPS デバッグ記録を開く",
+  "gpsDebugTitle": "GPS デバッグ記録",
+  "gpsDebugLive": "現在の測位状態",
+  "gpsDebugService": "測位サービス",
+  "gpsDebugRunning": "実行中",
+  "gpsDebugStopped": "停止中",
+  "gpsDebugCounts": "生 {raw} · 採用 {accepted} · 除外 {ignored} · 軌跡 {track}",
+  "gpsDebugEmpty": "記録はまだありません。上のスイッチを入れて測位を待つか、アプリの切り替えや測位サービスの確認をお試しください。",
+  "gpsDebugOff": "記録はオフです。上のスイッチを入れると開始します。",
+  "gpsDebugCheck": "測位サービスを確認",
+  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "gpsDebugPrivacy": "この端末のメモリ内にのみ記録し、アップロードやデータベースへの保存は行いません。スイッチを切ると記録を停止し、ログを消去するかアプリを終了すると削除されます。緯度経度・精度・速度・衛星数などを含むため、コピーや共有の前に受け取り先をご確認ください。"
 }

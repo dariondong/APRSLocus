@@ -6018,5 +6018,21 @@
   "k10SetupReceiveGateHint": "透過已驗證的 APRS-IS 連線上傳電台收到的合規封包。閘道不會從網際網路向電台下發。",
   "k10SetupTwoWayHint": "上傳合規射頻封包，只把符合現有閘道規則的網際網路簡訊發給近期在本地聽到的電臺。",
   "k10SetupReplacesRoles": "套用後會結束先前由 K10 Pro 負責的 App 簡訊、信標、中繼或閘道任務，並恢復它暫時接管的 App 路線。",
-  "k10SetupGateShared": "其他已連線的射頻裝置也可沿用上行閘道規則。"
+  "k10SetupGateShared": "其他已連線的射頻裝置也可沿用上行閘道規則。",
+  "gpsDebug": "GPS 偵錯",
+  "gpsDebugDesc": "記錄原始定位與篩選過程，排查定位漂移、無定位等問題",
+  "gpsDebugRecord": "記錄詳細資料",
+  "gpsDebugHint": "開啟後記錄每筆原始定位、狀態變化，以及粗定位、跳變、靜止判定結果；最多保留 2000 筆，僅本次執行有效，可複製匯出。",
+  "gpsDebugOpen": "開啟 GPS 偵錯記錄",
+  "gpsDebugTitle": "GPS 偵錯記錄",
+  "gpsDebugLive": "目前定位狀態",
+  "gpsDebugService": "定位服務",
+  "gpsDebugRunning": "執行中",
+  "gpsDebugStopped": "未執行",
+  "gpsDebugCounts": "原始 {raw} · 採用 {accepted} · 忽略 {ignored} · 軌跡 {track}",
+  "gpsDebugEmpty": "暫無記錄。開啟上方開關並等待定位，或切換前後台、檢查定位服務後重試。",
+  "gpsDebugOff": "記錄已關閉；開啟上方開關後開始記錄。",
+  "gpsDebugCheck": "檢查定位服務",
+  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "gpsDebugPrivacy": "僅記錄在本機記憶體，不會上傳，也不寫入資料庫；關閉開關後停止記錄，清除記錄或退出應用程式後清除。記錄包含經緯度、精度、速度、衛星數等，複製或分享前請確認接收方。"
 }

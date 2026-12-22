@@ -438,6 +438,17 @@ class UiSettingsRepositoryImpl
   }
 
   @override
+  bool get gpsDebugOn => _gpsDebugOn;
+  bool _gpsDebugOn = false;
+
+  @override
+  void setGpsDebugOn(bool v) {
+    if (_gpsDebugOn == v) return;
+    _gpsDebugOn = v;
+    _emitChanged();
+  }
+
+  @override
   void setThemeColor(String hex) {
     final v = hex.trim().replaceAll('#', '').toUpperCase();
     themeColor = v;
@@ -517,6 +528,7 @@ class UiSettingsRepositoryImpl
     'miniItems',
     'miniStyle',
     'sensorAssist',
+    'gpsDebugOn',
     'themeColor',
     'heatLevel',
     'mapLabelsAlways',
@@ -575,6 +587,7 @@ class UiSettingsRepositoryImpl
     final miniSt = prefs.getString('miniStyle');
     if (miniSt != null && kMiniStyles.contains(miniSt)) miniStyle = miniSt;
     sensorAssist = prefs.getBool('sensorAssist') ?? sensorAssist;
+    _gpsDebugOn = prefs.getBool('gpsDebugOn') ?? _gpsDebugOn;
     themeColor = prefs.getString('themeColor') ?? themeColor;
     heatLevel = (prefs.getInt('heatLevel') ?? heatLevel).clamp(0, 2);
     mapLabelsAlways = prefs.getBool('mapLabelsAlways') ?? mapLabelsAlways;
@@ -607,6 +620,7 @@ class UiSettingsRepositoryImpl
     await writer.setStringList('miniItems', miniItems);
     await writer.setString('miniStyle', miniStyle);
     await writer.setBool('sensorAssist', sensorAssist);
+    await writer.setBool('gpsDebugOn', _gpsDebugOn);
     await writer.setString('themeColor', themeColor);
     await writer.setInt('heatLevel', heatLevel);
     await writer.setBool('mapLabelsAlways', mapLabelsAlways);
@@ -635,6 +649,7 @@ class UiSettingsRepositoryImpl
     miniItems = <String>['speed', 'beaconIn'];
     miniStyle = 'standard';
     sensorAssist = true;
+    _gpsDebugOn = false;
     themeColor = '';
     heatLevel = 1;
     mapLabelsAlways = false;

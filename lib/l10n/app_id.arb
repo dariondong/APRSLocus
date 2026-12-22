@@ -5430,5 +5430,21 @@
   "k10SetupReceiveGateHint": "Unggah paket yang memenuhi aturan dari radio melalui koneksi APRS-IS terverifikasi.",
   "k10SetupTwoWayHint": "Unggah paket radio yang memenuhi aturan. Pesan internet dapat dikirim lewat radio ke stasiun lokal yang baru terdengar sesuai aturan gateway.",
   "k10SetupReplacesRoles": "Ini mengalihkan tugas K10 Pro dan memulihkan rute aplikasi yang sebelumnya diambil alih.",
-  "k10SetupGateShared": "Tautan radio lain yang terhubung juga dapat mengunggah sesuai aturan gateway aplikasi."
+  "k10SetupGateShared": "Tautan radio lain yang terhubung juga dapat mengunggah sesuai aturan gateway aplikasi.",
+  "gpsDebug": "Debug GPS",
+  "gpsDebugDesc": "Merekam posisi mentah dan keputusan filter untuk mendiagnosis pergeseran atau tidak ada sinyal",
+  "gpsDebugRecord": "Rekam data terperinci",
+  "gpsDebugHint": "Saat aktif, merekam setiap posisi mentah, perubahan status, serta keputusan posisi kasar, lompatan, dan diam; menyimpan hingga 2.000 entri selama sesi ini dan siap disalin atau diekspor.",
+  "gpsDebugOpen": "Buka catatan debug GPS",
+  "gpsDebugTitle": "Catatan debug GPS",
+  "gpsDebugLive": "Status lokasi saat ini",
+  "gpsDebugService": "Layanan lokasi",
+  "gpsDebugRunning": "Berjalan",
+  "gpsDebugStopped": "Tidak berjalan",
+  "gpsDebugCounts": "Mentah {raw} · Diterima {accepted} · Diabaikan {ignored} · Track {track}",
+  "gpsDebugEmpty": "Belum ada catatan. Nyalakan sakelar di atas dan tunggu posisi, atau coba berpindah aplikasi dan periksa layanan lokasi.",
+  "gpsDebugOff": "Perekaman nonaktif; nyalakan sakelar di atas untuk memulai.",
+  "gpsDebugCheck": "Periksa layanan lokasi",
+  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "gpsDebugPrivacy": "Hanya disimpan di memori perangkat ini; tidak pernah diunggah atau ditulis ke basis data. Mematikan sakelar menghentikan perekaman; menghapus catatan atau keluar dari aplikasi akan menghapusnya. Berisi lintang/bujur, akurasi, kecepatan, dan satelit; periksa penerimanya sebelum menyalin atau membagikan."
 }

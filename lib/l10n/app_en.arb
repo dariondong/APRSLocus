@@ -5430,5 +5430,21 @@
   "k10SetupReceiveGateHint": "Upload eligible packets received by the radio through a verified APRS-IS connection.",
   "k10SetupTwoWayHint": "Upload eligible radio packets. Internet messages may go over RF to recently heard local stations under the existing gateway rules.",
   "k10SetupReplacesRoles": "This switches the K10 Pro to the selected task and restores any app routes it previously took over.",
-  "k10SetupGateShared": "Other connected radio links can also upload under the app’s gateway rules."
+  "k10SetupGateShared": "Other connected radio links can also upload under the app’s gateway rules.",
+  "gpsDebug": "GPS debugging",
+  "gpsDebugDesc": "Record raw fixes and filter decisions to diagnose drift or missing fixes",
+  "gpsDebugRecord": "Record detailed data",
+  "gpsDebugHint": "When on, records every raw fix, status change, coarse-fix, jump and stationary decision; keeps up to 2,000 entries for this run, ready to copy and export.",
+  "gpsDebugOpen": "Open GPS debug log",
+  "gpsDebugTitle": "GPS debug log",
+  "gpsDebugLive": "Current location status",
+  "gpsDebugService": "Location service",
+  "gpsDebugRunning": "Running",
+  "gpsDebugStopped": "Not running",
+  "gpsDebugCounts": "Raw {raw} · Accepted {accepted} · Ignored {ignored} · Track {track}",
+  "gpsDebugEmpty": "No entries yet. Turn on the switch above and wait for a fix, or try switching apps/foreground and checking the location service.",
+  "gpsDebugOff": "Recording is off; turn on the switch above to start.",
+  "gpsDebugCheck": "Check location service",
+  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "gpsDebugPrivacy": "Stored only in this device's memory; never uploaded or written to a database. Turning the switch off stops recording; clearing the log or quitting the app removes it. Entries include latitude/longitude, accuracy, speed and satellites, so check who receives them before copying or sharing."
 }

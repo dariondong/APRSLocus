@@ -12712,4 +12712,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get k10SetupGateShared =>
       'Other connected radio links can also upload under the app’s gateway rules.';
+  @override
+  String get gpsDebug => "GPS debugging";
+
+  @override
+  String get gpsDebugDesc => "Record raw fixes and filter decisions to diagnose drift or missing fixes";
+
+  @override
+  String get gpsDebugRecord => "Record detailed data";
+
+  @override
+  String get gpsDebugHint => "When on, records every raw fix, status change, coarse-fix, jump and stationary decision; keeps up to 2,000 entries for this run, ready to copy and export.";
+
+  @override
+  String get gpsDebugOpen => "Open GPS debug log";
+
+  @override
+  String get gpsDebugTitle => "GPS debug log";
+
+  @override
+  String get gpsDebugLive => "Current location status";
+
+  @override
+  String get gpsDebugService => "Location service";
+
+  @override
+  String get gpsDebugRunning => "Running";
+
+  @override
+  String get gpsDebugStopped => "Not running";
+
+  @override
+  String gpsDebugCounts(String raw, String accepted, String ignored, String track) => "Raw $raw · Accepted $accepted · Ignored $ignored · Track $track";
+
+  @override
+  String get gpsDebugEmpty => "No entries yet. Turn on the switch above and wait for a fix, or try switching apps/foreground and checking the location service.";
+
+  @override
+  String get gpsDebugOff => "Recording is off; turn on the switch above to start.";
+
+  @override
+  String get gpsDebugCheck => "Check location service";
+
+  @override
+  String get gpsDebugPrivacy => "Stored only in this device's memory; never uploaded or written to a database. Turning the switch off stops recording; clearing the log or quitting the app removes it. Entries include latitude/longitude, accuracy, speed and satellites, so check who receives them before copying or sharing.";
+
 }

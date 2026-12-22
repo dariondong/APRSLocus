@@ -6149,5 +6149,21 @@
     }
   },
   "k10SetupReplacesRoles": "应用后会结束之前由 K10 Pro 承担的 App 短信、信标、中继或网关任务，并恢复它临时接管的 App 路线。",
-  "k10SetupGateShared": "其他已连接的射频设备也可沿用项目的上行网关规则。"
+  "k10SetupGateShared": "其他已连接的射频设备也可沿用项目的上行网关规则。",
+  "gpsDebug": "GPS 调试",
+  "gpsDebugDesc": "记录原始定位与筛选过程，排查定位漂移、无定位等问题",
+  "gpsDebugRecord": "记录详细数据",
+  "gpsDebugHint": "开启后记录每条原始定位、状态变化，以及粗定位、跳变、静止判定结果；最多保留 2000 条，仅本次运行有效，可复制导出。",
+  "gpsDebugOpen": "打开 GPS 调试记录",
+  "gpsDebugTitle": "GPS 调试记录",
+  "gpsDebugLive": "当前定位状态",
+  "gpsDebugService": "定位服务",
+  "gpsDebugRunning": "运行中",
+  "gpsDebugStopped": "未运行",
+  "gpsDebugCounts": "原始 {raw} · 采用 {accepted} · 忽略 {ignored} · 轨迹 {track}",
+  "gpsDebugEmpty": "暂无记录。打开上方开关并等待定位，或切换前后台、检查定位服务后重试。",
+  "gpsDebugOff": "记录已关闭；打开上方开关后开始记录。",
+  "gpsDebugCheck": "检查定位服务",
+  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "gpsDebugPrivacy": "仅记录在本机内存，不会上传，也不写入数据库；关闭开关后停止记录，清空记录或退出应用后清除。记录包含经纬度、精度、速度、卫星数等，复制或分享前请确认接收方。"
 }

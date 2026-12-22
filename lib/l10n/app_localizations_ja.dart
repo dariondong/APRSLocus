@@ -12307,4 +12307,49 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get k10SetupGateShared => '接続中の他の無線リンクも既存のゲートウェイルールに従ってアップロードできます。';
+  @override
+  String get gpsDebug => "GPS デバッグ";
+
+  @override
+  String get gpsDebugDesc => "生の測位とフィルタ判定を記録し、位置ずれや測位不能の調査に使います";
+
+  @override
+  String get gpsDebugRecord => "詳細データを記録";
+
+  @override
+  String get gpsDebugHint => "オンにすると、各生測位・状態変化・粗位置・ジャンプ・静止判定の結果を記録します。最大 2,000 件、今回の起動中のみ有効で、コピーして書き出せます。";
+
+  @override
+  String get gpsDebugOpen => "GPS デバッグ記録を開く";
+
+  @override
+  String get gpsDebugTitle => "GPS デバッグ記録";
+
+  @override
+  String get gpsDebugLive => "現在の測位状態";
+
+  @override
+  String get gpsDebugService => "測位サービス";
+
+  @override
+  String get gpsDebugRunning => "実行中";
+
+  @override
+  String get gpsDebugStopped => "停止中";
+
+  @override
+  String gpsDebugCounts(String raw, String accepted, String ignored, String track) => "生 $raw · 採用 $accepted · 除外 $ignored · 軌跡 $track";
+
+  @override
+  String get gpsDebugEmpty => "記録はまだありません。上のスイッチを入れて測位を待つか、アプリの切り替えや測位サービスの確認をお試しください。";
+
+  @override
+  String get gpsDebugOff => "記録はオフです。上のスイッチを入れると開始します。";
+
+  @override
+  String get gpsDebugCheck => "測位サービスを確認";
+
+  @override
+  String get gpsDebugPrivacy => "この端末のメモリ内にのみ記録し、アップロードやデータベースへの保存は行いません。スイッチを切ると記録を停止し、ログを消去するかアプリを終了すると削除されます。緯度経度・精度・速度・衛星数などを含むため、コピーや共有の前に受け取り先をご確認ください。";
+
 }

@@ -1,5 +1,6 @@
 import 'package:aprslocus/domain/beacon/smart_beacon_tier.dart';
 import 'package:aprslocus/domain/health/steps_status.dart';
+import 'package:aprslocus/domain/position/gps_debug_log.dart';
 import 'package:aprslocus/domain/result.dart';
 import 'package:aprslocus/model/consent.dart';
 import 'package:aprslocus/ui/scenes/settings/advanced_settings_view_model.dart';
@@ -654,13 +655,32 @@ void main() {
       vm.dispose();
     });
 
+    test('GPS debug toggle clears old records and logs enable', () {
+      GpsDebugLog.instance.clear();
+      GpsDebugLog.instance.add('old', raw: true);
+      final vm = build();
+      vm.setGpsDebugOn(true);
+      expect(ui.gpsDebugOn, isTrue);
+      expect(vm.state.gpsDebugOn, isTrue);
+      expect(GpsDebugLog.instance.rawCount, 0);
+      expect(
+        GpsDebugLog.instance.entries.map((e) => e.message),
+        contains('开启 GPS 调试记录'),
+      );
+      GpsDebugLog.instance.clear();
+      vm.dispose();
+    });
+
     test('delegates toggles, packet tools and resets', () {
       final vm = build();
       vm.setDevMode(false);
       vm.setLabLandscape(false);
+      vm.setGpsDebugOn(true);
       vm.setAgentEnabled(false);
       expect(ui.devMode, isFalse);
       expect(ui.labLandscape, isFalse);
+      expect(ui.gpsDebugOn, isTrue);
+      expect(vm.state.gpsDebugOn, isTrue);
       expect(gate.setAgentEnabledCalls, 1);
       expect(vm.injectRawPacket('raw'), 'ok');
       expect(packetTx.injected, ['raw']);

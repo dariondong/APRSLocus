@@ -12113,6 +12113,51 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get k10SetupGateShared => '其他已连接的射频设备也可沿用项目的上行网关规则。';
+  @override
+  String get gpsDebug => "GPS 调试";
+
+  @override
+  String get gpsDebugDesc => "记录原始定位与筛选过程，排查定位漂移、无定位等问题";
+
+  @override
+  String get gpsDebugRecord => "记录详细数据";
+
+  @override
+  String get gpsDebugHint => "开启后记录每条原始定位、状态变化，以及粗定位、跳变、静止判定结果；最多保留 2000 条，仅本次运行有效，可复制导出。";
+
+  @override
+  String get gpsDebugOpen => "打开 GPS 调试记录";
+
+  @override
+  String get gpsDebugTitle => "GPS 调试记录";
+
+  @override
+  String get gpsDebugLive => "当前定位状态";
+
+  @override
+  String get gpsDebugService => "定位服务";
+
+  @override
+  String get gpsDebugRunning => "运行中";
+
+  @override
+  String get gpsDebugStopped => "未运行";
+
+  @override
+  String gpsDebugCounts(String raw, String accepted, String ignored, String track) => "原始 $raw · 采用 $accepted · 忽略 $ignored · 轨迹 $track";
+
+  @override
+  String get gpsDebugEmpty => "暂无记录。打开上方开关并等待定位，或切换前后台、检查定位服务后重试。";
+
+  @override
+  String get gpsDebugOff => "记录已关闭；打开上方开关后开始记录。";
+
+  @override
+  String get gpsDebugCheck => "检查定位服务";
+
+  @override
+  String get gpsDebugPrivacy => "仅记录在本机内存，不会上传，也不写入数据库；关闭开关后停止记录，清空记录或退出应用后清除。记录包含经纬度、精度、速度、卫星数等，复制或分享前请确认接收方。";
+
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -24250,4 +24295,49 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10SetupGateShared => '其他已連線的射頻裝置也可沿用上行閘道規則。';
+  @override
+  String get gpsDebug => "GPS 偵錯";
+
+  @override
+  String get gpsDebugDesc => "記錄原始定位與篩選過程，排查定位漂移、無定位等問題";
+
+  @override
+  String get gpsDebugRecord => "記錄詳細資料";
+
+  @override
+  String get gpsDebugHint => "開啟後記錄每筆原始定位、狀態變化，以及粗定位、跳變、靜止判定結果；最多保留 2000 筆，僅本次執行有效，可複製匯出。";
+
+  @override
+  String get gpsDebugOpen => "開啟 GPS 偵錯記錄";
+
+  @override
+  String get gpsDebugTitle => "GPS 偵錯記錄";
+
+  @override
+  String get gpsDebugLive => "目前定位狀態";
+
+  @override
+  String get gpsDebugService => "定位服務";
+
+  @override
+  String get gpsDebugRunning => "執行中";
+
+  @override
+  String get gpsDebugStopped => "未執行";
+
+  @override
+  String gpsDebugCounts(String raw, String accepted, String ignored, String track) => "原始 $raw · 採用 $accepted · 忽略 $ignored · 軌跡 $track";
+
+  @override
+  String get gpsDebugEmpty => "暫無記錄。開啟上方開關並等待定位，或切換前後台、檢查定位服務後重試。";
+
+  @override
+  String get gpsDebugOff => "記錄已關閉；開啟上方開關後開始記錄。";
+
+  @override
+  String get gpsDebugCheck => "檢查定位服務";
+
+  @override
+  String get gpsDebugPrivacy => "僅記錄在本機記憶體，不會上傳，也不寫入資料庫；關閉開關後停止記錄，清除記錄或退出應用程式後清除。記錄包含經緯度、精度、速度、衛星數等，複製或分享前請確認接收方。";
+
 }

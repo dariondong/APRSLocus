@@ -57,6 +57,7 @@ import '../../widgets/settings_widgets.dart';
 import '../devices/garmin_page.dart';
 import '../../widgets/hr_card.dart';
 import '../system/log_page.dart';
+import '../system/gps_debug_page.dart';
 import '../map/tile_map.dart';
 import '../../../model/device/audio_config.dart';
 import '../devices/audio_page.dart';
@@ -5513,6 +5514,7 @@ class _AdvancedSettingsPageState extends State<_AdvancedSettingsPageView> {
   static const String _devCode = '134679';
 
   bool _labOpen = false;
+  bool _gpsOpen = false;
   bool _devOpen = false;
 
   bool _devUnlocked = false;
@@ -5855,7 +5857,11 @@ class _AdvancedSettingsPageState extends State<_AdvancedSettingsPageView> {
         icon: Icons.tune_rounded,
         color: C.slate,
         initialSection: widget.initialSection,
-        sections: [S.of(context).advancedCat, S.of(context).devDesc],
+        sections: [
+          S.of(context).advancedCat,
+          S.of(context).gpsDebug,
+          S.of(context).devDesc,
+        ],
         body: Column(
           children: [
             SettingsFold(
@@ -5893,6 +5899,34 @@ class _AdvancedSettingsPageState extends State<_AdvancedSettingsPageView> {
                     MaterialPageRoute(
                       builder: (_) => const AgentSettingsPage(),
                     ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            SettingsFold(
+              title: S.of(context).gpsDebug,
+              subtitle: S.of(context).gpsDebugDesc,
+              icon: Icons.gps_fixed_rounded,
+              color: C.green,
+              open: _gpsOpen,
+              onToggle: () => setState(() => _gpsOpen = !_gpsOpen),
+              children: [
+                SettingsSwitch(
+                  S.of(context).gpsDebugRecord,
+                  value: st.gpsDebugOn,
+                  color: C.green,
+                  onChanged: _vm.setGpsDebugOn,
+                ),
+                SettingsHint(S.of(context).gpsDebugHint),
+                SettingsHint(S.of(context).gpsDebugPrivacy),
+                SettingsNavRow(
+                  title: S.of(context).gpsDebugOpen,
+                  subtitle: S.of(context).gpsDebugDesc,
+                  icon: Icons.article_rounded,
+                  color: C.green,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const GpsDebugPage()),
                   ),
                 ),
               ],

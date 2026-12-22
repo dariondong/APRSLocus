@@ -12798,4 +12798,49 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get k10SetupGateShared =>
       'Otros enlaces de radio conectados también pueden subir paquetes según las reglas de la pasarela.';
+  @override
+  String get gpsDebug => "Depuración GPS";
+
+  @override
+  String get gpsDebugDesc => "Registra posiciones brutas y decisiones del filtro para diagnosticar deriva o falta de señal";
+
+  @override
+  String get gpsDebugRecord => "Registrar datos detallados";
+
+  @override
+  String get gpsDebugHint => "Al activarse, registra cada posición bruta, cambio de estado y decisión de posición aproximada, salto o reposo; conserva hasta 2.000 entradas en esta ejecución, listas para copiar y exportar.";
+
+  @override
+  String get gpsDebugOpen => "Abrir registro de depuración GPS";
+
+  @override
+  String get gpsDebugTitle => "Registro de depuración GPS";
+
+  @override
+  String get gpsDebugLive => "Estado de ubicación actual";
+
+  @override
+  String get gpsDebugService => "Servicio de ubicación";
+
+  @override
+  String get gpsDebugRunning => "En ejecución";
+
+  @override
+  String get gpsDebugStopped => "Detenido";
+
+  @override
+  String gpsDebugCounts(String raw, String accepted, String ignored, String track) => "Bruto $raw · Aceptados $accepted · Ignorados $ignored · Traza $track";
+
+  @override
+  String get gpsDebugEmpty => "Aún no hay registros. Activa el interruptor de arriba y espera una posición, o prueba cambiar de app y revisar el servicio.";
+
+  @override
+  String get gpsDebugOff => "La grabación está desactivada; activa el interruptor de arriba para empezar.";
+
+  @override
+  String get gpsDebugCheck => "Comprobar servicio de ubicación";
+
+  @override
+  String get gpsDebugPrivacy => "Se guarda solo en la memoria de este dispositivo; nunca se sube ni se escribe en una base de datos. Al desactivar el interruptor se detiene la grabación; borrar el registro o salir de la app lo elimina. Incluye latitud/longitud, precisión, velocidad y satélites; comprueba quién lo recibe antes de copiarlo o compartirlo.";
+
 }

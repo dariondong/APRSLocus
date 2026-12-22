@@ -12730,4 +12730,49 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get k10SetupGateShared =>
       'Tautan radio lain yang terhubung juga dapat mengunggah sesuai aturan gateway aplikasi.';
+  @override
+  String get gpsDebug => "Debug GPS";
+
+  @override
+  String get gpsDebugDesc => "Merekam posisi mentah dan keputusan filter untuk mendiagnosis pergeseran atau tidak ada sinyal";
+
+  @override
+  String get gpsDebugRecord => "Rekam data terperinci";
+
+  @override
+  String get gpsDebugHint => "Saat aktif, merekam setiap posisi mentah, perubahan status, serta keputusan posisi kasar, lompatan, dan diam; menyimpan hingga 2.000 entri selama sesi ini dan siap disalin atau diekspor.";
+
+  @override
+  String get gpsDebugOpen => "Buka catatan debug GPS";
+
+  @override
+  String get gpsDebugTitle => "Catatan debug GPS";
+
+  @override
+  String get gpsDebugLive => "Status lokasi saat ini";
+
+  @override
+  String get gpsDebugService => "Layanan lokasi";
+
+  @override
+  String get gpsDebugRunning => "Berjalan";
+
+  @override
+  String get gpsDebugStopped => "Tidak berjalan";
+
+  @override
+  String gpsDebugCounts(String raw, String accepted, String ignored, String track) => "Mentah $raw · Diterima $accepted · Diabaikan $ignored · Track $track";
+
+  @override
+  String get gpsDebugEmpty => "Belum ada catatan. Nyalakan sakelar di atas dan tunggu posisi, atau coba berpindah aplikasi dan periksa layanan lokasi.";
+
+  @override
+  String get gpsDebugOff => "Perekaman nonaktif; nyalakan sakelar di atas untuk memulai.";
+
+  @override
+  String get gpsDebugCheck => "Periksa layanan lokasi";
+
+  @override
+  String get gpsDebugPrivacy => "Hanya disimpan di memori perangkat ini; tidak pernah diunggah atau ditulis ke basis data. Mematikan sakelar menghentikan perekaman; menghapus catatan atau keluar dari aplikasi akan menghapusnya. Berisi lintang/bujur, akurasi, kecepatan, dan satelit; periksa penerimanya sebelum menyalin atau membagikan.";
+
 }

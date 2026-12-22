@@ -5430,5 +5430,21 @@
   "k10SetupReceiveGateHint": "Sube paquetes aptos recibidos por radio mediante una conexión APRS-IS verificada.",
   "k10SetupTwoWayHint": "Sube paquetes aptos. Según las reglas de la pasarela, los mensajes de Internet pueden enviarse por radio a estaciones locales oídas recientemente.",
   "k10SetupReplacesRoles": "Esto cambia la tarea del K10 Pro y restaura las rutas que había asumido en la app.",
-  "k10SetupGateShared": "Otros enlaces de radio conectados también pueden subir paquetes según las reglas de la pasarela."
+  "k10SetupGateShared": "Otros enlaces de radio conectados también pueden subir paquetes según las reglas de la pasarela.",
+  "gpsDebug": "Depuración GPS",
+  "gpsDebugDesc": "Registra posiciones brutas y decisiones del filtro para diagnosticar deriva o falta de señal",
+  "gpsDebugRecord": "Registrar datos detallados",
+  "gpsDebugHint": "Al activarse, registra cada posición bruta, cambio de estado y decisión de posición aproximada, salto o reposo; conserva hasta 2.000 entradas en esta ejecución, listas para copiar y exportar.",
+  "gpsDebugOpen": "Abrir registro de depuración GPS",
+  "gpsDebugTitle": "Registro de depuración GPS",
+  "gpsDebugLive": "Estado de ubicación actual",
+  "gpsDebugService": "Servicio de ubicación",
+  "gpsDebugRunning": "En ejecución",
+  "gpsDebugStopped": "Detenido",
+  "gpsDebugCounts": "Bruto {raw} · Aceptados {accepted} · Ignorados {ignored} · Traza {track}",
+  "gpsDebugEmpty": "Aún no hay registros. Activa el interruptor de arriba y espera una posición, o prueba cambiar de app y revisar el servicio.",
+  "gpsDebugOff": "La grabación está desactivada; activa el interruptor de arriba para empezar.",
+  "gpsDebugCheck": "Comprobar servicio de ubicación",
+  "@gpsDebugCounts": {"placeholders": {"raw": {"type": "String"}, "accepted": {"type": "String"}, "ignored": {"type": "String"}, "track": {"type": "String"}}},
+  "gpsDebugPrivacy": "Se guarda solo en la memoria de este dispositivo; nunca se sube ni se escribe en una base de datos. Al desactivar el interruptor se detiene la grabación; borrar el registro o salir de la app lo elimina. Incluye latitud/longitud, precisión, velocidad y satélites; comprueba quién lo recibe antes de copiarlo o compartirlo."
 }

@@ -242,6 +242,9 @@ class _FakeLocationHost implements LocationHost {
   bool isDisposed = false;
 
   @override
+  bool gpsDebug = false;
+
+  @override
   bool nmeaGpsFresh = false;
 
   @override

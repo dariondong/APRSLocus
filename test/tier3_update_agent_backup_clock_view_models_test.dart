@@ -281,6 +281,13 @@ class _FakeAgentHost implements AgentHost {
 }
 
 class _FakeBackupRepository implements BackupRepository {
+  @override
+  Future<bool> shareTextFile(
+    String filename,
+    String content, {
+    String mimeType = 'text/plain',
+  }) async => false;
+
   int persistCalls = 0;
   int flushCalls = 0;
   int reloadCalls = 0;

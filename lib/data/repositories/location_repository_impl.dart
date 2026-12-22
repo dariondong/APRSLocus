@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart'
     show ChangeNotifier, defaultTargetPlatform, kIsWeb, TargetPlatform;
 
+import '../../domain/position/gps_debug_log.dart';
 import '../../domain/position/location_host.dart';
 import '../../domain/position/position_source_now.dart';
 import '../../domain/repositories/location_repository.dart';
@@ -245,9 +246,27 @@ class LocationRepositoryImpl extends ChangeNotifier
     _notify();
   }
 
+  void _gpsDbg(
+    String message, {
+    bool raw = false,
+    bool accepted = false,
+    bool ignored = false,
+    bool track = false,
+  }) {
+    if (!_host.gpsDebug) return;
+    GpsDebugLog.instance.add(
+      message,
+      raw: raw,
+      accepted: accepted,
+      ignored: ignored,
+      track: track,
+    );
+  }
+
   void _onStatus(String s) {
     if (_disposed || _host.isDisposed) return;
     _locStatus = s;
+    _gpsDbg('状态：$s');
     _notify();
   }
 
@@ -554,17 +573,23 @@ class LocationRepositoryImpl extends ChangeNotifier
   Future<bool> startTracking() async {
     if (_disposed || _host.isDisposed) return false;
     if (_useSimLocation) {
+      _gpsDbg('启动定位：当前为模拟位置，不读取手机 GPS');
       final alive = await _loc.startKeepAlive();
       if (_disposed || _host.isDisposed) return true;
       _locStatus = alive ? '模拟位置 · 后台保活' : '模拟位置';
       _notify();
       return true;
     }
+    _gpsDbg(
+      '启动定位：模式=$locationMode 间隔=${effectiveGpsIntervalSec}s '
+      '自适应=$gpsAdaptive 外置接管=$extGpsStandby',
+    );
     final ok = await _loc.start();
     if (_disposed || _host.isDisposed) return ok;
     if (!ok) {
       _locStatus = '定位失败';
       _host.locationLog(LogLevel.error, '定位', '定位启动失败');
+      _gpsDbg('定位启动失败（模式=$locationMode）', ignored: true);
       _notify();
     } else {
       _host.locationLog(LogLevel.info, '定位', '定位服务已启动');
@@ -602,6 +627,7 @@ class LocationRepositoryImpl extends ChangeNotifier
 
   @override
   void stopTracking() {
+    _gpsDbg('停止定位（模式=$locationMode）');
     _loc.stop();
     _releaseMotion();
     if (_host.crashDetectEnabled) {
@@ -616,6 +642,9 @@ class LocationRepositoryImpl extends ChangeNotifier
 
   @override
   Future<void> ensureLocationRunning() async {
+    _gpsDbg(
+      '检查定位：running=${_loc.running} 模式=$locationMode 状态=$_locStatus',
+    );
     if (_host.isDisposed || !_host.locationReady) return;
     if (_useSimLocation) return;
     if (_phoneGpsPaused) return;
@@ -653,9 +682,25 @@ class LocationRepositoryImpl extends ChangeNotifier
     int? satellites,
   ) async {
     if (_disposed || _host.isDisposed) return;
-    if (_useSimLocation) return;
-    if (nmeaGpsSupplying) return;
     if (_host.garminOn && _host.garminFresh) return;
+    _gpsDbg(
+      '原始 #${GpsDebugLog.instance.rawCount + 1} 来源=$source '
+      'lat=${lat.toStringAsFixed(6)} lng=${lng.toStringAsFixed(6)} '
+      '精度=±${accuracy.toStringAsFixed(0)}m 卫星=${satellites ?? '-'} '
+      '速度=${(speed * 3.6).toStringAsFixed(1)}km/h '
+      '航向=${bearing >= 0 ? bearing.toStringAsFixed(0) : '-'} '
+      '海拔=${alt == null ? '-' : alt.toStringAsFixed(0)}m '
+      '缓存=$lastKnown',
+      raw: true,
+    );
+    if (_useSimLocation) {
+      _gpsDbg('跳过：当前为模拟位置', ignored: true);
+      return;
+    }
+    if (nmeaGpsSupplying) {
+      _gpsDbg('跳过：外接 NMEA GPS 正在供位', ignored: true);
+      return;
+    }
 
     final coarse = !lastKnown && (source == 'network' || source == 'passive');
     if (coarse && _host.garminOn) return;
@@ -672,6 +717,10 @@ class LocationRepositoryImpl extends ChangeNotifier
           '定位',
           '忽略粗定位点（来源 $source）：'
               '距上次 GPS ${gapSec}s / 位移 ${jumpKm.toStringAsFixed(2)}km',
+        );
+        _gpsDbg(
+          '忽略粗定位（来源=$source）：距上次 GPS ${gapSec}s / 位移 ${jumpKm.toStringAsFixed(2)}km',
+          ignored: true,
         );
         _notify();
         return;
@@ -712,6 +761,11 @@ class LocationRepositoryImpl extends ChangeNotifier
             '疑似跳变，暂不记录：距上次可信位置 ${dKm.toStringAsFixed(1)}km'
                 '（第 $_pendingFixCount 次，连续 $_kFixConfirmNeed 次一致才接受）',
           );
+          _gpsDbg(
+            '疑似跳变（第 $_pendingFixCount 次）：距上次可信位置 ${dKm.toStringAsFixed(1)}km，'
+            '间隔 ${gapSec}s，暂不采用',
+            ignored: true,
+          );
           _notify();
           return;
         }
@@ -719,6 +773,10 @@ class LocationRepositoryImpl extends ChangeNotifier
           LogLevel.info,
           '定位',
           '位置确认已变化（${_pendingFixCount} 次一致）：轨迹从新位置重新开始',
+        );
+        _gpsDbg(
+          '跳变确认（${_pendingFixCount} 次一致）：距上次可信位置 ${dKm.toStringAsFixed(1)}km，'
+          '轨迹重新开始',
         );
         _myTrack.clear();
         _pendingFixLat = null;
@@ -733,6 +791,7 @@ class LocationRepositoryImpl extends ChangeNotifier
 
     if (lastKnown && _hadLiveFix) {
       _host.locationLog(LogLevel.debug, '定位', '已有实时定位，忽略系统缓存位置');
+      _gpsDbg('忽略系统缓存位置（已有实时定位）', ignored: true);
       return;
     }
 
@@ -786,6 +845,7 @@ class LocationRepositoryImpl extends ChangeNotifier
     final last = _myTrack.isEmpty ? null : _myTrack.last;
     final weak = PosQuality.weakFix(sats: satellites, accuracyM: accuracy);
     final weakGate = weak && !_host.beaconForceCoarse;
+    var trackAdded = false;
     if (!lastKnown &&
         !coarse &&
         !still &&
@@ -818,9 +878,24 @@ class LocationRepositoryImpl extends ChangeNotifier
           accuracy,
           _host.myHr,
         );
+        trackAdded = true;
+        _gpsDbg(
+          '轨迹 +1：距上点 ${movedM.isFinite ? '${movedM.toStringAsFixed(1)}m' : '首点'} / '
+          '间隔 ${gapSec.isFinite ? '${gapSec.toStringAsFixed(0)}s' : '首点'}',
+          track: true,
+        );
         if (last != null) _host.locationMileage(movedM / 1000.0);
       }
     }
+    _gpsDbg(
+      '采用 ${outLat.toStringAsFixed(6)}, ${outLng.toStringAsFixed(6)} '
+      '${coarse ? '粗定位' : still ? '静止' : '移动'} '
+      '原始速度=${(speed * 3.6).toStringAsFixed(1)}km/h '
+      '精度=±${accuracy.toStringAsFixed(0)}m 卫星=${satellites ?? '-'} '
+      '传感器=${motion.available ? (motion.moving ? '在动' : '静止') : '不可用'} '
+      '轨迹=${trackAdded ? '+1' : '否'}',
+      accepted: true,
+    );
     if (!coarse) {
       _host.locationFilterPosition(outLat, outLng);
     }

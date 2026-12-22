@@ -1,10 +1,21 @@
 import 'package:aprslocus/domain/repositories/backup_repository.dart';
 
 class FakeBackupRepository implements BackupRepository {
+  int shareCalls = 0;
   int persistNowCalls = 0;
   int flushCalls = 0;
   int reloadCalls = 0;
   Future<void> Function()? onReload;
+
+  @override
+  Future<bool> shareTextFile(
+    String filename,
+    String content, {
+    String mimeType = 'text/plain',
+  }) async {
+    shareCalls++;
+    return true;
+  }
 
   @override
   Future<void> persistNow() async {

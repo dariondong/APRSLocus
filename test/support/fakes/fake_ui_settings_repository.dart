@@ -26,6 +26,16 @@ class FakeUiSettingsRepository extends ChangeNotifier
   }
 
   @override
+  bool gpsDebugOn = false;
+
+  @override
+  void setGpsDebugOn(bool v) {
+    gpsDebugOn = v;
+    calls.add('setGpsDebugOn:$v');
+    notifyListeners();
+  }
+
+  @override
   int autoStartMode = 0;
 
   @override
