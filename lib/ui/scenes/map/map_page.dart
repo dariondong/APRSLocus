@@ -21,6 +21,7 @@ import '../../widgets/common_widgets.dart';
 import 'station_detail.dart';
 import '../../widgets/station_note.dart';
 import 'tile_map.dart';
+import 'map_viewport.dart';
 import 'vector_map.dart';
 import 'station_density.dart';
 import 'station_heat_controller.dart';
@@ -149,8 +150,12 @@ class _MapPageViewState extends State<_MapPageView>
 
   MapState get _st => _vm.state;
 
-  double _zoom = 11.0;
-  Offset _pan = Offset.zero;
+  late final MapViewportController _viewport;
+  late final Listenable _heatRepaint;
+  bool _lastShowHeatmap = false;
+  bool _lastRotated = false;
+  double get _zoom => _viewport.value.zoom;
+  Offset get _pan => _viewport.value.pan;
   bool _showTracks = true;
   bool _heatEnabled = true;
   StationHeatController? _heatCtrl;
@@ -163,9 +168,9 @@ class _MapPageViewState extends State<_MapPageView>
 
   late final AnimationController _rotCtrl;
   Tween<double> _rotTween = Tween<double>(begin: 0, end: 0);
-  double _rot = 0;
-  double _rotCos = 1;
-  double _rotSin = 0;
+  double get _rot => _viewport.value.rot;
+  double get _rotCos => _viewport.value.rotCos;
+  double get _rotSin => _viewport.value.rotSin;
 
   double _rotWant = 0;
 
@@ -218,6 +223,9 @@ class _MapPageViewState extends State<_MapPageView>
   @override
   void initState() {
     super.initState();
+    _viewport = MapViewportController(
+      MapViewport(zoom: 11.0, pan: Offset.zero),
+    );
     _pulse = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
@@ -230,6 +238,22 @@ class _MapPageViewState extends State<_MapPageView>
       vsync: this,
       powerSave: () => _st.powerSave || C.perfMode,
     );
+    _heatRepaint = Listenable.merge([_heatCtrl!, _viewport]);
+    _viewport.addListener(_onViewportChanged);
+  }
+
+  void _onViewportChanged() {
+    if (!mounted) return;
+    if (!_usePluginMap && _showHeatmap && !_lastSize.isEmpty) {
+      _ensureHeat(_lastSize);
+    }
+    final nextHeat = _showHeatmap;
+    final nextRot = _rot != 0;
+    if (nextHeat != _lastShowHeatmap || nextRot != _lastRotated) {
+      _lastShowHeatmap = nextHeat;
+      _lastRotated = nextRot;
+      setState(() {});
+    }
   }
 
   void _syncPulse() {
@@ -241,9 +265,13 @@ class _MapPageViewState extends State<_MapPageView>
       return;
     }
     final sel = _selected?.call;
+    final now = DateTime.now();
     var moving = 0;
     for (final s in _visible) {
-      if (s.effectiveStatus == St.moving) moving++;
+      if (s.effectiveStatusAt(now) == St.moving) {
+        moving++;
+        if (moving > 12) break;
+      }
     }
     final desktop =
         !kIsWeb &&
@@ -275,8 +303,10 @@ class _MapPageViewState extends State<_MapPageView>
   @override
   void dispose() {
     _cancelAnim();
+    _viewport.removeListener(_onViewportChanged);
     _heatCtrl?.dispose();
     _heatCtrl = null;
+    _viewport.dispose();
     _pulse.dispose();
     _rotCtrl.dispose();
     _hover.dispose();
@@ -500,24 +530,24 @@ class _MapPageViewState extends State<_MapPageView>
     final r = _rotTween.evaluate(_rotCtrl);
     if (r == _rot) return;
     _heatCtrl?.markViewChanged();
-    setState(() {
-      _rot = r;
-      _rotCos = math.cos(r);
-      _rotSin = math.sin(r);
-    });
+    _viewport.setRotation(r);
   }
 
   Widget _mapCanvas(Size size, Widget child) {
     if (_rot == 0 || _diag <= 0) return child;
     return ClipRect(
-      child: Transform.rotate(
-        angle: _rot,
+      child: ValueListenableBuilder<MapViewport>(
+        valueListenable: _viewport,
         child: OverflowBox(
           minWidth: _diag,
           maxWidth: _diag,
           minHeight: _diag,
           maxHeight: _diag,
           child: SizedBox(width: _diag, height: _diag, child: child),
+        ),
+        builder: (_, vp, inner) => Transform.rotate(
+          angle: vp.rot,
+          child: inner,
         ),
       ),
     );
@@ -591,10 +621,7 @@ class _MapPageViewState extends State<_MapPageView>
       final z = _fromZoom + (_toZoom - _fromZoom) * t;
       final wc = Offset.lerp(wc1, wc2, t)!;
       final c = _proj.latLngToPx(_projBase.$1, _projBase.$2, z);
-      setState(() {
-        _zoom = z;
-        _pan = c - wc * math.pow(2, z - ref).toDouble();
-      });
+      _viewport.setView(z, c - wc * math.pow(2, z - ref).toDouble());
     });
     ctrl.addStatusListener((s) {
       if (s == AnimationStatus.completed && _viewAnim == ctrl) {
@@ -611,16 +638,13 @@ class _MapPageViewState extends State<_MapPageView>
   void _setView(double zoom, Offset pan) {
     _cancelAnim();
     _heatCtrl?.markViewChanged();
-    setState(() {
-      _zoom = zoom;
-      _pan = pan;
-    });
+    _viewport.setView(zoom, pan);
   }
 
   void _panDelta(Offset delta) {
     _cancelAnim();
     _heatCtrl?.markViewChanged();
-    setState(() => _pan += delta);
+    _viewport.panBy(delta);
   }
 
   Offset _panForCenter(double newZoom) {
@@ -667,9 +691,21 @@ class _MapPageViewState extends State<_MapPageView>
             st0.myHasFix &&
             st0.myLat != null &&
             st0.myLng != null) {
-          _pan = _panFor(st0.myLat!, st0.myLng!, _zoom);
+          final target = _panFor(st0.myLat!, st0.myLng!, _zoom);
+          if (target != _pan) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || !_followMe) return;
+              final cur = _st;
+              if (!cur.myHasFix || cur.myLat == null || cur.myLng == null) {
+                return;
+              }
+              _viewport.setPan(_panFor(cur.myLat!, cur.myLng!, _zoom));
+            });
+          }
         }
         _syncRot();
+        _lastShowHeatmap = _showHeatmap;
+        _lastRotated = _rot != 0;
         if (!_usePluginMap && _showHeatmap) {
           _ensureHeat(size);
         } else {
@@ -768,6 +804,7 @@ class _MapPageViewState extends State<_MapPageView>
                             centerLng: _projBase.$2,
                             zoom: _zoom,
                             pan: _pan,
+                            viewport: _viewport,
                             onPan: _panDelta,
                             onViewChanged: _setView,
                             onZoomRequest: (z, p) => _animateTo(z, p),
@@ -790,8 +827,8 @@ class _MapPageViewState extends State<_MapPageView>
                     painter: _TrackOverlayPainter(
                       points: _st.myTrack,
                       color: C.blue,
-                      toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                      rot: _rot,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -805,8 +842,8 @@ class _MapPageViewState extends State<_MapPageView>
                     painter: _BeaconMarkPainter(
                       points: _st.beaconMarks,
                       color: C.orange,
-                      toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                      rot: _rot,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -822,8 +859,8 @@ class _MapPageViewState extends State<_MapPageView>
                     painter: _TrackOverlayPainter(
                       points: _selected!.track,
                       color: _selected!.color,
-                      toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                      rot: _rot,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -838,7 +875,8 @@ class _MapPageViewState extends State<_MapPageView>
                       lat: _st.myLat!,
                       lng: _st.myLng!,
                       accuracyM: _st.myAccuracy,
-                      toScreen: (lat, lng) => _toScreen(lat, lng, size),
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -848,27 +886,14 @@ class _MapPageViewState extends State<_MapPageView>
                 child: ClipRect(
                   clipper: _ovClip,
                   child: RepaintBoundary(
-                    child: AnimatedBuilder(
-                      animation: _heatCtrl!,
-                      builder: (_, __) {
-                        final ctrl = _heatCtrl!;
-                        return CustomPaint(
-                          size: size,
-                          painter: _HeatmapPainter(
-                            image: ctrl.image,
-                            grid: ctrl.grid,
-                            previousImage: ctrl.previousImage,
-                            previousGrid: ctrl.previousGrid,
-                            transition: ctrl.transition.value,
-                            worldToScreen: (wx, wy) =>
-                                _worldToScreen(wx, wy, size),
-                            pan: _pan,
-                            zoom: _zoom,
-                            rot: _rot,
-                            size: size,
-                          ),
-                        );
-                      },
+                    child: CustomPaint(
+                      size: size,
+                      painter: _HeatmapPainter(
+                        ctrl: _heatCtrl!,
+                        viewport: _viewport,
+                        mapType: _currentMapType,
+                        repaint: _heatRepaint,
+                      ),
                     ),
                   ),
                 ),
@@ -877,15 +902,13 @@ class _MapPageViewState extends State<_MapPageView>
               IgnorePointer(
                 child: ClipRect(
                   clipper: _ovClip,
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: vm.tick,
-                    builder: (_, _, _) => CustomPaint(
-                      size: size,
-                      painter: _SatellitePainter(
-                        tle: _st.satSelected!,
-                        now: DateTime.now(),
-                        toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                      ),
+                  child: CustomPaint(
+                    size: size,
+                    painter: _SatellitePainter(
+                      tle: _st.satSelected!,
+                      tick: vm.tick,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -922,7 +945,17 @@ class _MapPageViewState extends State<_MapPageView>
                 ),
               ),
             ),
-            if (!_usePluginMap) _focusMarker(size),
+            if (!_usePluginMap)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ValueListenableBuilder<MapViewport>(
+                    valueListenable: _viewport,
+                    builder: (_, _, _) => Stack(
+                      children: [_focusMarker(size)],
+                    ),
+                  ),
+                ),
+              ),
             Positioned.fill(
               child: BackdropGroup(
                 child: Stack(
@@ -971,13 +1004,18 @@ class _MapPageViewState extends State<_MapPageView>
                             14 +
                             MediaQuery.of(context).padding.bottom +
                             widget.bottomInset,
-                        child: ValueListenableBuilder<Offset?>(
-                          valueListenable: _hover,
-                          builder: (_, hp, _) => _bottomControls(hp),
+                        child: ListenableBuilder(
+                          listenable: Listenable.merge([_hover, _viewport]),
+                          builder: (_, _) => _bottomControls(_hover.value),
                         ),
                       ),
                     if (_st.mapCenterCoord)
-                      Positioned.fill(child: _centerCoord(size)),
+                      Positioned.fill(
+                        child: ValueListenableBuilder<MapViewport>(
+                          valueListenable: _viewport,
+                          builder: (_, _, _) => _centerCoord(size),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -996,11 +1034,10 @@ class _MapPageViewState extends State<_MapPageView>
       _didInitView = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        setState(() => _selected = focus);
         _cancelAnim();
+        _viewport.setView(14.0, _panFor(focus.lat, focus.lng, 14.0));
         setState(() {
-          _zoom = 14.0;
-          _pan = _panFor(focus.lat, focus.lng, 14.0);
+          _selected = focus;
           _vm.setMapFollowMode(0);
         });
       });
@@ -1030,13 +1067,16 @@ class _MapPageViewState extends State<_MapPageView>
     return LayoutBuilder(
       builder: (ctx, constraints) {
         final canvas = constraints.biggest;
-        return Stack(
-          fit: StackFit.expand,
-          clipBehavior: Clip.none,
-          children: [
-            if (_st.myHasFix) _myMarker(canvas),
-            if (!_showHeatmap) ..._stationMarkers(canvas),
-          ],
+        return ValueListenableBuilder<MapViewport>(
+          valueListenable: _viewport,
+          builder: (_, _, _) => Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              if (_st.myHasFix) _myMarker(canvas),
+              if (!_showHeatmap) ..._stationMarkers(canvas),
+            ],
+          ),
         );
       },
     );
@@ -3781,19 +3821,23 @@ class _PulseRing extends StatelessWidget {
 class _BeaconMarkPainter extends CustomPainter {
   final List<TrackPt> points;
   final Color color;
-  final Offset Function(double lat, double lng) toScreen;
+  final MapViewportController viewport;
+  final MapType mapType;
 
-  final double rot;
-
-  const _BeaconMarkPainter({
+  _BeaconMarkPainter({
     required this.points,
     required this.color,
-    required this.toScreen,
-    this.rot = 0,
-  });
+    required this.viewport,
+    required this.mapType,
+  }) : super(repaint: viewport);
 
   @override
   void paint(Canvas canvas, Size size) {
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
     final fill = Paint()..color = color;
     final edge = Paint()
       ..color = Colors.white
@@ -3801,7 +3845,7 @@ class _BeaconMarkPainter extends CustomPainter {
       ..strokeWidth = 1.2;
     const r = 4.0;
     for (final p in points) {
-      final o = toScreen(p.lat, p.lng);
+      final o = t.latLngToScreen(p.lat, p.lng);
       if (o.dx < -20 || o.dx > size.width + 20) continue;
       if (o.dy < -20 || o.dy > size.height + 20) continue;
       final path = Path()
@@ -3817,26 +3861,33 @@ class _BeaconMarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BeaconMarkPainter old) =>
-      !identical(old.points, points) || old.color != color || old.rot != rot;
+      !identical(old.points, points) ||
+      old.color != color ||
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _TrackOverlayPainter extends CustomPainter {
   final List<TrackPt> points;
   final Color color;
-  final Offset Function(double lat, double lng) toScreen;
-
-  final double rot;
+  final MapViewportController viewport;
+  final MapType mapType;
 
   _TrackOverlayPainter({
     required this.points,
     required this.color,
-    required this.toScreen,
-    this.rot = 0,
-  });
+    required this.viewport,
+    required this.mapType,
+  }) : super(repaint: viewport);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
     final outline = Paint()
       ..color = Colors.white.withValues(alpha: 0.7)
       ..strokeWidth = 5
@@ -3853,7 +3904,7 @@ class _TrackOverlayPainter extends CustomPainter {
     final path = Path();
     bool first = true;
     for (final p in points) {
-      final pos = toScreen(p.lat, p.lng);
+      final pos = t.latLngToScreen(p.lat, p.lng);
       if (first) {
         path.moveTo(pos.dx, pos.dy);
         first = false;
@@ -3866,30 +3917,35 @@ class _TrackOverlayPainter extends CustomPainter {
 
     final dot = Paint()..color = color.withValues(alpha: 0.5);
     for (int i = 0; i < points.length; i += 5) {
-      final pos = toScreen(points[i].lat, points[i].lng);
+      final pos = t.latLngToScreen(points[i].lat, points[i].lng);
       canvas.drawCircle(pos, 2.2, dot);
     }
-    final start = toScreen(points.first.lat, points.first.lng);
-    final end = toScreen(points.last.lat, points.last.lng);
+    final start = t.latLngToScreen(points.first.lat, points.first.lng);
+    final end = t.latLngToScreen(points.last.lat, points.last.lng);
     canvas.drawCircle(start, 3, Paint()..color = C.greyLight);
     canvas.drawCircle(end, 4.5, Paint()..color = color);
   }
 
   @override
   bool shouldRepaint(covariant _TrackOverlayPainter old) =>
-      old.points != points || old.color != color || old.rot != rot;
+      old.points != points ||
+      old.color != color ||
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _MyAccuracyPainter extends CustomPainter {
   final double lat, lng, accuracyM;
-  final Offset Function(double lat, double lng) toScreen;
+  final MapViewportController viewport;
+  final MapType mapType;
 
   _MyAccuracyPainter({
     required this.lat,
     required this.lng,
     required this.accuracyM,
-    required this.toScreen,
-  });
+    required this.viewport,
+    required this.mapType,
+  }) : super(repaint: viewport);
 
   static final Path _unitDash = () {
     final p = Path();
@@ -3909,8 +3965,13 @@ class _MyAccuracyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final c = toScreen(lat, lng);
-    final p2 = toScreen(lat + 0.001, lng);
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
+    final c = t.latLngToScreen(lat, lng);
+    final p2 = t.latLngToScreen(lat + 0.001, lng);
     final pxPerM = (p2 - c).distance.clamp(0.01, 1e6) / 111.32;
     final r = accuracyM * pxPerM;
     if (r < 4 || r > size.longestSide * 1.5) return;
@@ -3932,30 +3993,38 @@ class _MyAccuracyPainter extends CustomPainter {
       old.lat != lat ||
       old.lng != lng ||
       old.accuracyM != accuracyM ||
-      old.toScreen != toScreen;
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _SatellitePainter extends CustomPainter {
   final Tle tle;
-  final DateTime now;
-  final Offset Function(double lat, double lng) toScreen;
+  final Listenable tick;
+  final MapViewportController viewport;
+  final MapType mapType;
 
-  const _SatellitePainter({
+  _SatellitePainter({
     required this.tle,
-    required this.now,
-    required this.toScreen,
-  });
+    required this.tick,
+    required this.viewport,
+    required this.mapType,
+  }) : super(repaint: Listenable.merge([tick, viewport]));
 
   @override
   void paint(Canvas canvas, Size size) {
-    final utc = now.toUtc();
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
+    final utc = DateTime.now().toUtc();
 
     final path = Path();
     var has = false;
     var prev = Offset.zero;
     for (var m = -45; m <= 45; m++) {
       final p = subPoint(tle, utc.add(Duration(minutes: m)));
-      final o = toScreen(p.lat, p.lng);
+      final o = t.latLngToScreen(p.lat, p.lng);
       if (!has) {
         path.moveTo(o.dx, o.dy);
         has = true;
@@ -3975,15 +4044,15 @@ class _SatellitePainter extends CustomPainter {
     );
 
     final sub = subPoint(tle, utc);
-    final center = toScreen(sub.lat, sub.lng);
+    final center = t.latLngToScreen(sub.lat, sub.lng);
 
     const earthR = 6378.137;
     final radDeg = math.acos(earthR / (earthR + sub.altKm)) * 180 / math.pi;
     final cosLat = math.cos(sub.lat * math.pi / 180).abs().clamp(0.15, 1.0);
     final dLat = radDeg.clamp(-80.0, 80.0);
     final dLng = (radDeg / cosLat).clamp(-60.0, 60.0);
-    final vEdge = toScreen((sub.lat + dLat).clamp(-89.0, 89.0), sub.lng);
-    final hEdge = toScreen(sub.lat, sub.lng + dLng);
+    final vEdge = t.latLngToScreen((sub.lat + dLat).clamp(-89.0, 89.0), sub.lng);
+    final hEdge = t.latLngToScreen(sub.lat, sub.lng + dLng);
     final dy = (vEdge - center).distance;
     final dx = (hEdge - center).distance;
     if (dx.isFinite && dy.isFinite && dx > 1 && dy > 1) {
@@ -4027,59 +4096,48 @@ class _SatellitePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SatellitePainter old) =>
-      old.now != now || old.tle != tle;
+      old.tle != tle ||
+      old.tick != tick ||
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _HeatmapPainter extends CustomPainter {
-  final ui.Image? image;
-  final DensityGridSpec? grid;
-  final ui.Image? previousImage;
-  final DensityGridSpec? previousGrid;
-  final double transition;
-  final Offset Function(double wx, double wy) worldToScreen;
-  final Offset pan;
-  final double zoom;
-  final double rot;
-  final Size size;
+  final StationHeatController ctrl;
+  final MapViewportController viewport;
+  final MapType mapType;
 
   _HeatmapPainter({
-    required this.image,
-    required this.grid,
-    required this.previousImage,
-    required this.previousGrid,
-    required this.transition,
-    required this.worldToScreen,
-    required this.pan,
-    required this.zoom,
-    required this.rot,
-    required this.size,
-  });
+    required this.ctrl,
+    required this.viewport,
+    required this.mapType,
+    required Listenable repaint,
+  }) : super(repaint: repaint);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
     paintDensityLayer(
       canvas,
-      image,
-      grid,
-      previousImage,
-      previousGrid,
-      transition,
-      worldToScreen,
+      ctrl.image,
+      ctrl.grid,
+      ctrl.previousImage,
+      ctrl.previousGrid,
+      ctrl.transition.value,
+      t.world0ToScreen,
     );
   }
 
   @override
   bool shouldRepaint(covariant _HeatmapPainter old) =>
-      !identical(old.image, image) ||
-      old.grid != grid ||
-      !identical(old.previousImage, previousImage) ||
-      old.previousGrid != previousGrid ||
-      old.transition != transition ||
-      old.pan != pan ||
-      old.zoom != zoom ||
-      old.rot != rot ||
-      old.size != size;
+      old.ctrl != ctrl ||
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _OverlayInsetClipper extends CustomClipper<Rect> {
