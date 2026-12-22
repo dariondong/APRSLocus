@@ -607,6 +607,9 @@ class _K10AprsSettingsViewState extends State<_K10AprsSettingsView> {
     final channel = st.channel;
     final draft = st.channelDraft;
     final canSelectChannel = st.channelEditable && !st.channelChanged;
+    final maxTxSelection = K10AprsChannel.maxTxSelection(
+      st.supportsAprsTxChannelAB,
+    );
     return _section(
       section: _AprsSection.channel,
       title: s.k10ChannelAprs,
@@ -665,13 +668,21 @@ class _K10AprsSettingsViewState extends State<_K10AprsSettingsView> {
               s.k10ChannelTxPreset,
               value: draft.preset,
               options: [
-                for (var index = 0; index <= 7; index++) index,
-                if (draft.preset > 7) draft.preset,
+                for (var index = 0; index <= maxTxSelection; index++) index,
+                if (draft.preset > maxTxSelection) draft.preset,
               ],
               labelOf: (value) => switch (value) {
                 0 => s.k10ChannelCurrent,
-                > 7 => '#$value',
-                _ => '$value → ${s.k10AprsPreset} ${value + 1}',
+                >= 1 && <= K10AprsChannel.lastFrequencyPreset
+                    when st.supportsAprsTxChannelAB =>
+                  '${s.k10AprsPreset} $value',
+                >= 1 && <= K10AprsChannel.legacyMaxTxSelection =>
+                  '$value → ${s.k10AprsPreset} ${value + 1}',
+                K10AprsChannel.txChannelA when st.supportsAprsTxChannelAB =>
+                  s.k10ChannelCorresponding('A'),
+                K10AprsChannel.txChannelB when st.supportsAprsTxChannelAB =>
+                  s.k10ChannelCorresponding('B'),
+                _ => '#$value',
               },
               onChanged: (value) => _vm.updateChannelDraft(preset: value),
             ),

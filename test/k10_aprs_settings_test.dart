@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:aprslocus/data/devices/k10/k10_link.dart';
+import 'package:aprslocus/domain/radio/k10/k10_aprs_types.dart'
+    show k10SupportsAprsTxChannelAB;
 import 'package:aprslocus/model/device/k10_config.dart';
 import 'package:aprslocus/data/devices/k10/k10_aprs_cps.dart';
 import 'package:aprslocus/model/device/k10_history.dart';
@@ -721,6 +723,12 @@ void main() {
     ByteData.sublistView(radio.channelData).setUint32(0, 43312500, Endian.little);
     await tapVisible(channelRead);
     expect(find.text('CH 1'), findsOneWidget);
+    final selector = tester.widget<SettingsChoice<int>>(
+      find.widgetWithText(SettingsChoice<int>, strings.k10ChannelTxPreset),
+    );
+    expect(selector.options, List<int>.generate(8, (index) => index));
+    expect(selector.labelOf(1), '1 → ${strings.k10AprsPreset} 2');
+    expect(selector.labelOf(7), '7 → ${strings.k10AprsPreset} 8');
 
     await tapVisible(find.text(strings.k10AprsBeacon));
     final latitude = find.byKey(
@@ -754,6 +762,141 @@ void main() {
     expect(link.connected, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
     state.dispose();
+  });
+
+  test('APRS 对应信道 A/B 按原厂中英文版本分别启用', () {
+    const expected = {
+      '8.01.49': false,
+      '8.01.52': false,
+      '8.01.53': true,
+      'v8.01.54': true,
+      '8.02.16': false,
+      '8.02.17': false,
+      '8.02.18': true,
+      '8.02.19': true,
+      '8.03.53': false,
+      '': false,
+    };
+    for (final entry in expected.entries) {
+      expect(k10SupportsAprsTxChannelAB(entry.key), entry.value, reason: entry.key);
+    }
+  });
+
+  for (final (version, supportsAB) in [
+    ('8.01.49', false),
+    ('8.01.53', true),
+    ('8.02.16', false),
+    ('8.02.18', true),
+  ]) {
+    testWidgets('USB $version 校验 APRS 发射信道并只写选择字节', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final radio = _CpsRadio(version: version, usb: true)
+        ..attributes[0] = 5
+        ..channelData.fillRange(0, 64, 0xA5)
+        ..channelData[0x08] = 0
+        ..channelData[0x09] = 0
+        ..channelData[0x3D] = 0;
+      ByteData.sublistView(radio.channelData).setUint32(0, 43312500, Endian.little);
+      final link = K10Link(transport: radio);
+      addTearDown(link.dispose);
+      await link.connect(const TncDevice(id: '36b7:0001:fixture', kind: 'usb'));
+      final reading = link.aprsSettings.read();
+      await _pumpRadio(tester);
+      final snapshot = await reading;
+      expect(snapshot.supportsAprsTxChannelAB, supportsAB);
+
+      final original = Uint8List.fromList(radio.channelData);
+      final readingChannel = link.aprsSettings.readUsbChannel(snapshot, 1);
+      await _pumpRadio(tester);
+      var channel = await readingChannel;
+      for (final selection in [
+        if (!supportsAB) K10AprsChannel.legacyMaxTxSelection,
+        K10AprsChannel.lastFrequencyPreset,
+        K10AprsChannel.txChannelA,
+        K10AprsChannel.txChannelB,
+      ]) {
+        final save = link.aprsSettings.saveUsbChannel(
+          snapshot,
+          channel,
+          receive: channel.receive,
+          ptt: channel.ptt,
+          preset: selection,
+        );
+        if (!supportsAB && selection > K10AprsChannel.legacyMaxTxSelection) {
+          final rejected = expectLater(
+            save,
+            selection == K10AprsChannel.lastFrequencyPreset
+                ? throwsArgumentError
+                : throwsA(K10AprsFailure.unsupported),
+          );
+          await _pumpRadio(tester);
+          await rejected;
+          expect(radio.channelData[0x09], K10AprsChannel.legacyMaxTxSelection);
+          expect(radio.writes, [0]);
+          continue;
+        }
+        await _pumpRadio(tester);
+        expect(await save, isTrue);
+        expect(
+          radio.channelData,
+          Uint8List.fromList(original)..[0x09] = selection,
+        );
+        final verify = link.aprsSettings.readUsbChannel(snapshot, 1);
+        await _pumpRadio(tester);
+        channel = await verify;
+        expect(channel.preset, selection);
+      }
+      expect(radio.writes, List<int>.filled(supportsAB ? 3 : 1, 0));
+    });
+  }
+
+  testWidgets('USB 8.01.53 信道页显示 A/B 并保存后重启', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final radio = _CpsRadio(version: '8.01.53', usb: true)
+      ..attributes[0] = 5
+      ..channelData[0x09] = K10AprsChannel.txChannelA;
+    ByteData.sublistView(radio.channelData).setUint32(0, 43312500, Endian.little);
+    final link = K10Link(transport: radio);
+    final state = _SettingsState(link);
+    addTearDown(state.dispose);
+    await link.connect(const TncDevice(id: '36b7:0001:fixture', kind: 'usb'));
+    await tester.pumpWidget(_settingsApp(
+      ListenableProvider<K10AprsSettingsRepository>.value(
+        value: state, child: const K10AprsSettingsPage(),
+      ),
+    ));
+    final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
+    Future<void> tapVisible(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await _pumpRadio(tester);
+    }
+
+    await tapVisible(find.text(strings.k10AprsRead).first);
+    await tapVisible(find.text(strings.k10ChannelAprs));
+    await tapVisible(find.text(strings.k10AprsRead).last);
+    final selector = tester.widget<SettingsChoice<int>>(
+      find.widgetWithText(SettingsChoice<int>, strings.k10ChannelTxPreset),
+    );
+    expect(selector.value, K10AprsChannel.txChannelA);
+    expect(selector.options, List<int>.generate(11, (index) => index));
+    expect(
+      selector.labelOf(K10AprsChannel.txChannelA),
+      strings.k10ChannelCorresponding('A'),
+    );
+    expect(
+      selector.labelOf(K10AprsChannel.txChannelB),
+      strings.k10ChannelCorresponding('B'),
+    );
+    selector.onChanged(K10AprsChannel.txChannelB);
+    await tester.pumpAndSettle();
+    await tapVisible(find.text(strings.k10AprsWriteAndReboot).at(1));
+    expect(radio.writes, [0]);
+    expect(radio.channelData[0x09], K10AprsChannel.txChannelB);
+    expect(radio.commands.last, 0x05DD);
+    expect(link.connected, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   test('数字半球按原厂固件回落为北纬东经，原始配置保持不变', () {

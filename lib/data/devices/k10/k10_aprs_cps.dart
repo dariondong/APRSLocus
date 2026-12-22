@@ -490,7 +490,19 @@ class K10AprsCps implements K10AprsCpsContract {
     if (!_sameBytes(current.copyBytes(), channel.copyBytes())) {
       throw K10AprsFailure.conflict;
     }
-    final desired = channel.edit(receive: receive, ptt: ptt, preset: preset);
+    final supportsChannelAB = snapshot.supportsAprsTxChannelAB;
+    if (!supportsChannelAB &&
+        preset != channel.preset &&
+        (preset == K10AprsChannel.txChannelA ||
+            preset == K10AprsChannel.txChannelB)) {
+      throw K10AprsFailure.unsupported;
+    }
+    final desired = channel.edit(
+      receive: receive,
+      ptt: ptt,
+      preset: preset,
+      supportsChannelAB: supportsChannelAB,
+    );
     if (_sameBytes(desired, current.copyBytes())) return false;
     final address = (channel.number - 1) * 64;
     try {
