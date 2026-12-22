@@ -1157,6 +1157,9 @@ jobs:
       - name: Test map station index
         run: flutter test test/map_station_index_test.dart
 
+      - name: Test map marker hit test
+        run: flutter test test/map_marker_hit_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

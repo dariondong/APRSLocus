@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import '../../../domain/beacon/beacon_phase.dart';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
@@ -22,6 +21,7 @@ import 'station_detail.dart';
 import '../../widgets/station_note.dart';
 import 'tile_map.dart';
 import 'map_viewport.dart';
+import 'station_marker_layer.dart';
 import 'vector_map.dart';
 import 'station_density.dart';
 import 'station_heat_controller.dart';
@@ -260,7 +260,6 @@ class _MapPageViewState extends State<_MapPageView>
     if (_st.powerSave || C.perfMode) {
       if (_pulse.isAnimating) {
         _pulse.stop();
-        _forceMarkerRebuild = true;
       }
       return;
     }
@@ -282,7 +281,6 @@ class _MapPageViewState extends State<_MapPageView>
     if (moving > 12) {
       if (_pulse.isAnimating) {
         _pulse.stop();
-        _forceMarkerRebuild = true;
       }
       return;
     }
@@ -290,14 +288,7 @@ class _MapPageViewState extends State<_MapPageView>
       _pulse.repeat();
     } else if (!need && _pulse.isAnimating) {
       _pulse.stop();
-      _forceMarkerRebuild = true;
     }
-  }
-
-  @override
-  void didUpdateWidget(covariant _MapPageView old) {
-    super.didUpdateWidget(old);
-    if (old.frozen && !widget.frozen) _forceMarkerRebuild = true;
   }
 
   @override
@@ -326,19 +317,6 @@ class _MapPageViewState extends State<_MapPageView>
   (double, double) get _projBase =>
       _isGcjTile ? _gcjBase : (_baseLat, _baseLng);
 
-  final Map<String, (double, double)> _gcjCache = {};
-
-  (double, double) _toTileCoord(double lat, double lng) {
-    if (!_isGcjTile) return (lat, lng);
-    final key = '${lat.toStringAsFixed(6)}|${lng.toStringAsFixed(6)}';
-    final v = _gcjCache[key];
-    if (v != null) return v;
-    if (_gcjCache.length > 3000) _gcjCache.clear();
-    final r = Gcj.wgsToGcj(lat, lng);
-    _gcjCache[key] = r;
-    return r;
-  }
-
   MapProjection get _proj => projectionFor(_currentMapType);
 
   static double _nearest(double target, double ref) {
@@ -356,33 +334,17 @@ class _MapPageViewState extends State<_MapPageView>
     );
   }
 
-  Offset _worldOffset(double lat, double lng) {
-    final g = _toTileCoord(lat, lng);
-    final b = _projBase;
-    final c = _proj.latLngToPx(b.$1, b.$2, _zoom);
-    final p = _proj.latLngToPx(g.$1, g.$2, _zoom);
-    return Offset(p.dx - c.dx + _pan.dx, p.dy - c.dy + _pan.dy);
-  }
+  MapTransform _transformFor(Size size) => MapTransform(
+    viewport: _viewport.value,
+    mapType: _currentMapType,
+    size: size,
+  );
 
-  Offset _toCanvas(double lat, double lng, Size childSize) {
-    final w = _worldOffset(lat, lng);
-    return Offset(w.dx + childSize.width / 2, w.dy + childSize.height / 2);
-  }
+  Offset _toCanvas(double lat, double lng, Size childSize) =>
+      _transformFor(childSize).latLngToCanvas(lat, lng);
 
-  Offset _toScreen(double lat, double lng, Size size) {
-    final raw = _toCanvas(lat, lng, size);
-    return _rot == 0 ? raw : _spin(raw, size.center(Offset.zero));
-  }
-
-  Offset _worldToScreen(double wx0, double wy0, Size size) {
-    final c = _proj.latLngToPx(_projBase.$1, _projBase.$2, _zoom);
-    final pow2 = math.pow(2, _zoom).toDouble();
-    final p = Offset(
-      wx0 * pow2 - c.dx + size.width / 2 + _pan.dx,
-      wy0 * pow2 - c.dy + size.height / 2 + _pan.dy,
-    );
-    return _rot == 0 ? p : _spin(p, size.center(Offset.zero));
-  }
+  Offset _toScreen(double lat, double lng, Size size) =>
+      _transformFor(size).latLngToScreen(lat, lng);
 
   List<StationPoint> _heatQuery(GeoRect bounds) => _vm.queryStationPoints(
         bounds,
@@ -569,13 +531,8 @@ class _MapPageViewState extends State<_MapPageView>
     return (g.$1, wrapLng(g.$2));
   }
 
-  Offset _panFor(double lat, double lng, double zoom) {
-    final g = _toTileCoord(lat, lng);
-    final b = _projBase;
-    final c = _proj.latLngToPx(b.$1, b.$2, zoom);
-    final p = _proj.latLngToPx(g.$1, g.$2, zoom);
-    return c - p;
-  }
+  Offset _panFor(double lat, double lng, double zoom) =>
+      MapTransform.panFor(lat, lng, zoom, _currentMapType);
 
   String get _scaleText {
     const pxLen = 120.0;
@@ -736,7 +693,6 @@ class _MapPageViewState extends State<_MapPageView>
         if (widget.frozen) {
           if (_pulse.isAnimating) {
             _pulse.stop();
-            _forceMarkerRebuild = true;
           }
         } else {
           _syncPulse();
@@ -1055,217 +1011,107 @@ class _MapPageViewState extends State<_MapPageView>
     return false;
   }
 
-  List<Widget>? _markerCache;
-  Size? _markerCacheSize;
-  int _markerViewHash = 0;
-  String? _markerSelHash;
-  List<Station>? _markerVisibleList;
-  bool _forceMarkerRebuild = false;
-  bool _markerLabelsAlways = false;
-
   Widget _markerOverlay() {
+    final selected = _selected;
     return LayoutBuilder(
       builder: (ctx, constraints) {
         final canvas = constraints.biggest;
-        return ValueListenableBuilder<MapViewport>(
-          valueListenable: _viewport,
-          builder: (_, _, _) => Stack(
-            fit: StackFit.expand,
-            clipBehavior: Clip.none,
-            children: [
-              if (_st.myHasFix) _myMarker(canvas),
-              if (!_showHeatmap) ..._stationMarkers(canvas),
-            ],
-          ),
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            if (!_showHeatmap)
+              RepaintBoundary(
+                child: StationMarkerLayer(
+                  viewport: _viewport,
+                  mapType: _currentMapType,
+                  stations: _visible,
+                  selectedCall: selected?.call,
+                  showLabelsAlways: _st.mapLabelsAlways,
+                  isSatellite: _isSat,
+                  pulse: _pulse,
+                  onTap: (s) => setState(() {
+                    _selected = s;
+                    _syncPulse();
+                  }),
+                  onDoubleTap: _openDetail,
+                  onLongPress: _showQuickMessage,
+                ),
+              ),
+            if (_st.myHasFix)
+              ValueListenableBuilder<MapViewport>(
+                valueListenable: _viewport,
+                builder: (_, _, _) => _myMarker(canvas),
+              ),
+            if (!_showHeatmap && selected != null)
+              ValueListenableBuilder<MapViewport>(
+                valueListenable: _viewport,
+                builder: (_, _, _) => _selectedInfoOverlay(canvas, selected),
+              ),
+          ],
         );
       },
     );
   }
 
-  List<Widget> _stationMarkers(Size size) {
-    final viewHash =
-        (_zoom * 64).round() * 1000003 +
-        _pan.dx.round() * 1009 +
-        _pan.dy.round() +
-        (_rot * 1000).round() * 4000037 +
-        (_isSat ? 1 : 0) * 2000003 +
-        _currentMapType.index * 7919;
-    final selHash = _selected?.call ?? '';
-    if (widget.frozen &&
-        _markerCache != null &&
-        viewHash == _markerViewHash &&
-        selHash == _markerSelHash) {
-      return _markerCache!;
+  Widget _selectedInfoOverlay(Size size, Station s) {
+    final t = _transformFor(size);
+    final p = t.latLngToCanvas(s.lat, s.lng);
+    final y = p.dy;
+    const margin = 60.0;
+    if (y < -margin || y > size.height + margin) return const SizedBox.shrink();
+    final x0 = p.dx;
+    final worldW = t.wrapWorld ? t.worldWidthPx : 0.0;
+    final int k0;
+    final int k1;
+    if (worldW > 0) {
+      final r = worldCopyRange(x0, -margin, size.width + margin, worldW);
+      k0 = r.$1;
+      k1 = r.$2;
+      if (k0 > k1) return const SizedBox.shrink();
+    } else {
+      if (x0 < -margin || x0 > size.width + margin) {
+        return const SizedBox.shrink();
+      }
+      k0 = 0;
+      k1 = 0;
     }
-    final vis = _visible;
-    final visChanged = !identical(vis, _markerVisibleList);
-    final viewChanged =
-        viewHash != _markerViewHash || selHash != _markerSelHash;
-    final force = _forceMarkerRebuild;
-    _forceMarkerRebuild = false;
-    final labelsAlways = _st.mapLabelsAlways;
-    final labelsAlwaysChanged = labelsAlways != _markerLabelsAlways;
-    final sizeChanged = _markerCacheSize != size;
-    final fresh =
-        _markerCache != null &&
-        !force &&
-        !visChanged &&
-        !viewChanged &&
-        !labelsAlwaysChanged &&
-        !sizeChanged;
-    if (fresh) return _markerCache!;
-    _markerCacheSize = size;
-    _markerViewHash = viewHash;
-    _markerSelHash = selHash;
-    _markerVisibleList = vis;
-    _markerLabelsAlways = labelsAlways;
-    _markerCache = _buildMarkers(size);
-    return _markerCache!;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (var k = k0; k <= k1; k++)
+          _selectedInfoAt(s, Offset(x0 + k * worldW, y), size, k),
+      ],
+    );
   }
 
-  List<Widget> _buildMarkers(Size size) {
-    var stations = _visible;
-    const maxMarkers = 900;
-    if (stations.length > maxMarkers) {
-      final keep = <Station>{if (_selected != null) _selected!};
-      for (final s in stations) {
-        if (keep.length >= maxMarkers) break;
-        if (s.favorite) keep.add(s);
-      }
-      final rest = [...stations]
-        ..sort((a, b) => b.lastHeard.compareTo(a.lastHeard));
-      for (final s in rest) {
-        if (keep.length >= maxMarkers) break;
-        keep.add(s);
-      }
-      stations = keep.toList();
-    }
-    final showLabels =
-        _st.mapLabelsAlways || stations.length <= 60 || _zoom >= 13;
-    final worldW = _wrapWorld ? _worldWidthPx : 0.0;
-    const margin = 60.0;
-    final out = <Widget>[];
-    for (final s in stations) {
-      final p = _toCanvas(s.lat, s.lng, size);
-      final y = p.dy;
-      if (y < -margin || y > size.height + margin) continue;
-      final x0 = p.dx;
-      final int k0;
-      final int k1;
-      if (worldW > 0) {
-        final r = worldCopyRange(x0, -margin, size.width + margin, worldW);
-        k0 = r.$1;
-        k1 = r.$2;
-      } else {
-        if (x0 < -margin || x0 > size.width + margin) continue;
-        k0 = 0;
-        k1 = 0;
-      }
-      for (var k = k0; k <= k1; k++) {
-        final pos = Offset(x0 + k * worldW, y);
-        final sel = _selected?.call == s.call;
-        final chipLeft =
-            (pos.dx - 98).clamp(6.0, math.max(6.0, size.width - 202.0)) -
-            (pos.dx - 28);
-        final chipTop = pos.dy > size.height - 150 ? -78.0 : 34.0;
-        final pulsing = s.effectiveStatus == St.moving || sel;
-        final dx = pos.dx - 28;
-        final dy = pos.dy - 28;
-        out.add(Positioned(
-          key: ValueKey('${s.call}@$k'),
-          left: dx,
-          top: dy,
-          child: GestureDetector(
-            onDoubleTap: () => _openDetail(s),
-            onTap: () => setState(() => _selected = s),
-            onLongPress: () => _showQuickMessage(s),
-            behavior: HitTestBehavior.translucent,
-            child: Transform.rotate(
-              angle: _rot == 0 ? 0 : -_rot,
-              child: RepaintBoundary(
-                child: SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.none,
-                    children: [
-                      if (pulsing)
-                        RepaintBoundary(
-                          child: _PulseRing(
-                            color: s.color,
-                            sel: sel,
-                            anim: _pulse,
-                          ),
-                        ),
-                      SizedBox(
-                        width: 56,
-                        height: 56,
-                        child: Center(
-                          child: AprsSymbolImage(
-                            s.symbol,
-                            s.symbolTable,
-                            size: sel ? 30 : 24,
-                            grayscale: s.effectiveStatus == St.offline,
-                            halo: _isSat,
-                          ),
-                        ),
-                      ),
-                      if (!sel && showLabels)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: 40,
-                          child: _callLabel(s),
-                        ),
-                      if (sel)
-                        Positioned(
-                          top: chipTop,
-                          left: chipLeft,
-                          child: GestureDetector(
-                            onTap: () => _openDetail(s),
-                            child: _infoWindow(s),
-                          ),
-                        ),
-                    ],
-                  ),
+  Widget _selectedInfoAt(Station s, Offset pos, Size size, int copy) {
+    final chipLeft =
+        (pos.dx - 98).clamp(6.0, math.max(6.0, size.width - 202.0)) -
+        (pos.dx - 28);
+    final chipTop = pos.dy > size.height - 150 ? -78.0 : 34.0;
+    return Positioned(
+      key: ValueKey('sel-${s.call}@$copy'),
+      left: pos.dx - 28,
+      top: pos.dy - 28,
+      child: Transform.rotate(
+        angle: _rot == 0 ? 0 : -_rot,
+        child: SizedBox(
+          width: 56,
+          height: 56,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                top: chipTop,
+                left: chipLeft,
+                child: GestureDetector(
+                  onTap: () => _openDetail(s),
+                  child: _infoWindow(s),
                 ),
               ),
-            ),
-          ),
-        ));
-      }
-    }
-    return out;
-  }
-
-  Widget _callLabel(Station s) {
-    final sat = _isSat;
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        constraints: const BoxConstraints(maxWidth: 120),
-        decoration: BoxDecoration(
-          color: sat
-              ? const Color(0xD9101418)
-              : Colors.white.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: sat
-                ? Colors.white.withValues(alpha: 0.28)
-                : s.color.withValues(alpha: 0.5),
-          ),
-        ),
-        child: Text(
-          s.call,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: ts(
-            9,
-            c: sat ? Colors.white : s.color,
-            w: FontWeight.w700,
-            h: 1.0,
+            ],
           ),
         ),
       ),
@@ -3780,42 +3626,6 @@ class _MapPageViewState extends State<_MapPageView>
       boxShadow: [BoxShadow(color: c.withValues(alpha: 0.5), blurRadius: 4)],
     ),
   );
-}
-
-class _PulseRing extends StatelessWidget {
-  final Color color;
-  final bool sel;
-  final Animation<double> anim;
-  const _PulseRing({
-    required this.color,
-    required this.sel,
-    required this.anim,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: anim,
-      builder: (_, _) {
-        final a = anim.value;
-        if (a <= 0) return const SizedBox.shrink();
-        return Transform.scale(
-          scale: 1 + a * 0.9,
-          child: Container(
-            width: sel ? 32 : 24,
-            height: sel ? 32 : 24,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: color.withValues(alpha: (1 - a) * 0.5),
-                width: 2,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
 }
 
 class _BeaconMarkPainter extends CustomPainter {
