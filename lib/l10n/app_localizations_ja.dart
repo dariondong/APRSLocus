@@ -9497,6 +9497,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get packetSrcK10 => 'K10';
 
   @override
+  String get packetSrcK10History => 'K10 履歴補完';
+
+  @override
   String get packetSrcPkwdwpl => 'Kenwood';
 
   @override

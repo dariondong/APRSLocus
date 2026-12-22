@@ -9805,6 +9805,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get packetSrcK10 => 'K10';
 
   @override
+  String get packetSrcK10History => 'Riwayat K10';
+
+  @override
   String get packetSrcPkwdwpl => 'Kenwood';
 
   @override

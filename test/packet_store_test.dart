@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../lib/data/sources/sqlite_packet_dao.dart';
+import '../lib/domain/device/device_sources.dart';
 import '../lib/model/packet.dart';
 
 void main() {
@@ -15,14 +16,15 @@ void main() {
     try {
       final store = SqlitePacketDao(path: path);
       await store.init();
+      final baseTime = DateTime.now();
       for (var i = 0; i < 3; i++) {
         await store.insert(Packet(
           'RAW$i>APRS:!test$i',
           'RAW$i',
           'APRS',
           'position',
-          DateTime.now().subtract(Duration(seconds: 2 - i)),
-          source: 'tnc',
+          baseTime.subtract(Duration(seconds: 2 - i)),
+          source: i == 0 ? DeviceSources.k10History : DeviceSources.tnc,
           info: 'i=$i',
         ));
       }
@@ -37,6 +39,11 @@ void main() {
       final reopened = SqlitePacketDao(path: path);
       await reopened.init();
       expect(await reopened.count(), 3);
+      final recovered = (await reopened.recent()).last;
+      expect(recovered.source, DeviceSources.k10History);
+      expect(recovered.raw, 'RAW0>APRS:!test0');
+      expect(recovered.time.millisecondsSinceEpoch,
+          baseTime.millisecondsSinceEpoch - 2000);
       await reopened.prune(keepDays: 99999, maxRows: 1);
       expect(await reopened.count(), 1);
       await reopened.clear();

@@ -17066,6 +17066,12 @@ abstract class AppLocalizations {
   /// **'K10'**
   String get packetSrcK10;
 
+  /// No description provided for @packetSrcK10History.
+  ///
+  /// In zh, this message translates to:
+  /// **'K10 历史补录'**
+  String get packetSrcK10History;
+
   /// No description provided for @packetSrcPkwdwpl.
   ///
   /// In zh, this message translates to:

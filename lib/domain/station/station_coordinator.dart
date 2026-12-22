@@ -6,10 +6,12 @@ import 'package:flutter/foundation.dart';
 import '../contracts/key_value_store.dart';
 import '../contracts/persistable_section.dart';
 import '../contracts/packet_repository.dart';
+import '../device/device_sources.dart';
 import '../../model/acn.dart';
 import '../../model/aprs_message.dart';
 import '../../model/aprs_telemetry.dart';
 import '../../model/chat_group.dart';
+import '../../model/device/k10_history.dart';
 import '../../model/log_entry.dart';
 import '../../model/onair.dart';
 import '../../model/packet.dart';
@@ -1314,9 +1316,10 @@ class StationCoordinator
           .toSet();
       final add = rows
           .where((p) => !seen.contains('${p.time.millisecondsSinceEpoch}|${p.raw}'))
-          .toList()
+          .toList();
+      packets
+        ..addAll(add)
         ..sort((a, b) => b.time.compareTo(a.time));
-      packets.addAll(add);
       packetHistoryLoaded = add.length;
       if (packets.length > maxPackets) {
         packets.removeRange(maxPackets, packets.length);
@@ -1330,17 +1333,59 @@ class StationCoordinator
 
   void pushPacket(Packet p) {
     if (_detached) return;
-    packets.insert(0, p);
-    final repo = _packetRepository;
-    if (repo != null) unawaited(repo.insert(p));
-    packetsRx++;
-    _events.noteSubscriptions(p);
-    _events.bumpAchievement('worldListener');
-    _rxTimes.add(DateTime.now());
-    final now = DateTime.now();
-    _rxTimes.removeWhere((t) => now.difference(t).inSeconds > 60);
-    if (packets.length > maxPackets) packets.removeLast();
+    final recovered = p.source == DeviceSources.k10History;
+    final oldestMatch = p.time.subtract(_k10PacketMatchWindow);
+    final duplicate = packets
+        .takeWhile((other) => !other.time.isBefore(oldestMatch))
+        .any((other) => _matchesRecoveredPacket(p, other));
+    if (!duplicate) {
+      final next = packets.indexWhere((other) => !other.time.isAfter(p.time));
+      packets.insert(next < 0 ? packets.length : next, p);
+      final repo = _packetRepository;
+      if (repo != null) unawaited(repo.insert(p));
+      if (packets.length > maxPackets) packets.removeLast();
+    }
+    if (!recovered) {
+      packetsRx++;
+      _events.noteSubscriptions(p);
+      _events.bumpAchievement('worldListener');
+      final now = DateTime.now();
+      _rxTimes.add(now);
+      _rxTimes.removeWhere((t) => now.difference(t).inSeconds > 60);
+    } else if (duplicate) {
+      return;
+    }
     _notifyRx();
+  }
+
+  static const _k10PacketMatchWindow = Duration(seconds: 2);
+
+  static bool _matchesRecoveredPacket(Packet packet, Packet other) {
+    final recovered = packet.source == DeviceSources.k10History;
+    final otherRecovered = other.source == DeviceSources.k10History;
+    if ((!recovered && !otherRecovered) ||
+        packet.raw.trim() != other.raw.trim()) {
+      return false;
+    }
+    final difference = packet.time.difference(other.time).abs();
+    return recovered && otherRecovered
+        ? difference == Duration.zero
+        : difference <= _k10PacketMatchWindow;
+  }
+
+  Future<bool> _hasStoredRecoveredPacket(Packet packet) async {
+    final repo = _packetRepository;
+    if (repo == null || !repo.available) return false;
+    try {
+      final stored = await repo.between(
+        packet.time.subtract(_k10PacketMatchWindow),
+        packet.time.add(_k10PacketMatchWindow),
+      );
+      return stored.any((other) => _matchesRecoveredPacket(packet, other));
+    } catch (e) {
+      _log(LogLevel.warn, '数据包历史', '查重失败：$e');
+      return false;
+    }
   }
 
   void clearPackets() {
@@ -1492,10 +1537,7 @@ class StationCoordinator
             fromServer: fromAcn,
             via: fromAcn ? _srcAcn : source,
           );
-          info =
-              '${p.lat.toStringAsFixed(4)}, ${p.lng.toStringAsFixed(4)}'
-              '${p.speed != null ? ' · ${p.speed!.toStringAsFixed(0)}km/h' : ''}'
-              '${path.isNotEmpty ? ' · [via $path]' : ''}';
+          info = _positionPacketInfo(p, path);
         } else {
           info = '位置包(未解析: 压缩格式或异常)';
           _log(LogLevel.debug, '解析', '位置包解析失败: $src ${_trunc(body)}');
@@ -1527,6 +1569,71 @@ class StationCoordinator
       body.startsWith('@') ||
       body.startsWith("'") ||
       body.startsWith('`');
+
+  static String _positionPacketInfo(ParsedPos position, String path) =>
+      '${position.lat.toStringAsFixed(4)}, ${position.lng.toStringAsFixed(4)}'
+      '${position.speed != null ? ' · ${position.speed!.toStringAsFixed(0)}km/h' : ''}'
+      '${path.isNotEmpty ? ' · [via $path]' : ''}';
+
+  Future<void> mergeK10HistoryReports(List<K10HistoryEntry> entries) async {
+    if (_detached) return;
+    final reports = entries
+        .where((entry) =>
+            entry.ring == K10HistoryRing.reports && entry.time != null)
+        .toList()
+      ..sort((a, b) => a.seconds.compareTo(b.seconds));
+    final candidates = <Packet>[];
+    for (final entry in reports) {
+      final header = unwrapThirdParty(splitTnc2Header(entry.line));
+      if (header.src.isEmpty) continue;
+      final heardAt = entry.time!;
+      final position = _isPositionBody(header.body)
+          ? parseAprsPosition(header.body, dest: header.toCall)
+          : null;
+      var info = header.body;
+      if (position != null &&
+          position.lat.isFinite &&
+          position.lng.isFinite &&
+          position.lat.abs() <= 90 &&
+          position.lng.abs() <= 180) {
+        upsertStation(
+          header.src,
+          position,
+          raw: entry.line,
+          path: header.path.isEmpty ? null : header.path,
+          toCall: header.toCall,
+          via: DeviceSources.k10,
+          heardAt: heardAt,
+        );
+        info = _positionPacketInfo(position, header.path);
+      }
+      final packet = Packet(
+        entry.line,
+        header.src,
+        'APRS',
+        packetType(header.body),
+        heardAt,
+        info: info.length > 80 ? info.substring(0, 80) : info,
+        source: DeviceSources.k10History,
+      );
+      if (!packets.any((other) => _matchesRecoveredPacket(packet, other))) {
+        candidates.add(packet);
+      }
+    }
+    if (candidates.isEmpty) return;
+    final repo = _packetRepository;
+    if (repo != null && !repo.available) {
+      try {
+        await repo.init();
+      } catch (e) {
+        _log(LogLevel.warn, '数据包历史', '打开失败：$e');
+      }
+    }
+    final stored = await Future.wait(candidates.map(_hasStoredRecoveredPacket));
+    for (var i = 0; i < candidates.length; i++) {
+      if (!stored[i]) pushPacket(candidates[i]);
+    }
+  }
 
   static String packetType(String body) {
     if (body.startsWith(':')) return 'message';
@@ -1672,6 +1779,7 @@ class StationCoordinator
     String? toCall,
     bool fromServer = false,
     String? via,
+    DateTime? heardAt,
   }) {
     if (_detached || isStationIgnored(call)) return;
     final idx = stations.indexWhere((s) => s.call == call);
@@ -1695,6 +1803,15 @@ class StationCoordinator
           return;
         }
       }
+    }
+    if (heardAt != null &&
+        idx >= 0 &&
+        !heardAt.isAfter(stations[idx].lastHeard)) {
+      if (_insertHistoricalTrackPoint(stations[idx], p, heardAt)) {
+        bumpStationsVersion();
+        _notifyRx();
+      }
+      return;
     }
     final isFmo =
         (raw?.contains('APFMO') ?? false) ||
@@ -1744,6 +1861,7 @@ class StationCoordinator
     final cachedAp = _apStatusCache[call];
     if (cachedAp != null) apInfo = {...?apInfo, ...cachedAp};
     final now = DateTime.now();
+    final positionTime = heardAt ?? now;
     if (idx >= 0) {
       final s = stations[idx];
       final moved =
@@ -1757,7 +1875,7 @@ class StationCoordinator
           now.difference(s.lastHeard).inSeconds >= Station.onlineWindowSec;
       s.lat = p.lat;
       s.lng = p.lng;
-      s.lastHeard = now;
+      s.lastHeard = positionTime;
       s.symbolTable = symbolTable;
       s.symbol = symbol;
       if (path != null) s.path = path;
@@ -1774,20 +1892,21 @@ class StationCoordinator
       }
       if (s.track.isEmpty ||
           haversine(s.track.last.lat, s.track.last.lng, p.lat, p.lng) > 0.02) {
-        s.track = [...s.track, TrackPt(p.lat, p.lng, now)];
+        s.track = [...s.track, TrackPt(p.lat, p.lng, positionTime)];
         if (s.track.length > maxTrackPts) {
           s.track = s.track.sublist(s.track.length - maxTrackPts);
         }
       }
       s.telemetry = [
         ...s.telemetry,
-        TelemetryPt(now, speed: p.speed, alt: p.alt),
+        TelemetryPt(positionTime, speed: p.speed, alt: p.alt),
       ];
       if (s.telemetry.length > 200) {
         s.telemetry = s.telemetry.sublist(s.telemetry.length - 200);
       }
       stations[idx] = s;
       if (moved ||
+          heardAt != null ||
           wasOffline ||
           s.status != oldStatus ||
           s.symbol != oldSym ||
@@ -1806,6 +1925,10 @@ class StationCoordinator
             victim = i;
           }
         }
+        if (heardAt != null &&
+            (victim < 0 || !heardAt.isAfter(stations[victim].lastHeard))) {
+          return;
+        }
         if (victim >= 0) stations.removeAt(victim);
       }
       bumpStationsVersion();
@@ -1820,10 +1943,10 @@ class StationCoordinator
           speed: p.speed,
           course: p.course,
           comment: comment ?? '在线',
-          lastHeard: now,
+          lastHeard: positionTime,
           status: St.online,
-          track: [TrackPt(p.lat, p.lng, now)],
-          telemetry: [TelemetryPt(now, speed: p.speed, alt: p.alt)],
+          track: [TrackPt(p.lat, p.lng, positionTime)],
+          telemetry: [TelemetryPt(positionTime, speed: p.speed, alt: p.alt)],
           fmo: fmoInfo,
           aprslocus: apInfo,
           path: path,
@@ -1840,6 +1963,31 @@ class StationCoordinator
       _stationsDirty = false;
       _scheduleStationsSave();
     }
+  }
+
+  bool _insertHistoricalTrackPoint(Station station, ParsedPos p, DateTime time) {
+    final track = station.track;
+    final next = track.indexWhere((point) => !point.time.isBefore(time));
+    final index = next < 0 ? track.length : next;
+    if (index == 0 && track.length >= maxTrackPts) return false;
+    if (index > 0 &&
+        haversine(track[index - 1].lat, track[index - 1].lng, p.lat, p.lng) <=
+            0.02) {
+      return false;
+    }
+    final nearbyInTime = track.skip(index).takeWhile(
+      (point) => point.time.difference(time) <= const Duration(seconds: 2),
+    );
+    if (nearbyInTime.any((point) =>
+        (point.lat - p.lat).abs() < 1e-6 &&
+        (point.lng - p.lng).abs() < 1e-6)) {
+      return false;
+    }
+    final merged = [...track]..insert(index, TrackPt(p.lat, p.lng, time));
+    station.track = merged.length > maxTrackPts
+        ? merged.sublist(merged.length - maxTrackPts)
+        : merged;
+    return true;
   }
 
   static String? _cleanFmoComment(String? c) {

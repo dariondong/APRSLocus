@@ -176,6 +176,17 @@ class K10Link with ChangeNotifier implements K10LinkContract {
       _log('APRS history: $error');
     }
     if (records.isEmpty) return;
+    if (recent != null &&
+        !_disposed &&
+        session == _connectionSession &&
+        config.historyWindow != K10HistoryWindow.off) {
+      final reports = records.where(
+        (entry) => entry.ring == K10HistoryRing.reports,
+      );
+      if (reports.isNotEmpty) {
+        _recoveredReportsController.add(List.unmodifiable(reports));
+      }
+    }
     try {
       final merged = {
         for (final entry in [..._history, ...records]) entry.key: entry,
@@ -387,12 +398,16 @@ class K10Link with ChangeNotifier implements K10LinkContract {
       StreamController<void>.broadcast();
   final StreamController<void> _sessionEndedController =
       StreamController<void>.broadcast();
+  final StreamController<List<K10HistoryEntry>> _recoveredReportsController =
+      StreamController<List<K10HistoryEntry>>.broadcast();
 
   Stream<String> get lines => _linesController.stream;
   Stream<String> get textLines => _textLinesController.stream;
   Stream<List<int>> get rawAprsFrames => _rawAprsFramesController.stream;
   Stream<void> get closedEvents => _closedController.stream;
   Stream<void> get sessionEndedEvents => _sessionEndedController.stream;
+  Stream<List<K10HistoryEntry>> get recoveredReports =>
+      _recoveredReportsController.stream;
 
   void _notifyState() {
     onStateChanged?.call();
@@ -691,6 +706,7 @@ class K10Link with ChangeNotifier implements K10LinkContract {
     unawaited(_rawAprsFramesController.close());
     unawaited(_closedController.close());
     unawaited(_sessionEndedController.close());
+    unawaited(_recoveredReportsController.close());
     super.dispose();
   }
 }
