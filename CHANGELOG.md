@@ -1,5 +1,67 @@
 # 更新日志
 
+## [2.3.8] - 2026-12-22
+
+2.3.8 合入奥维自定义地图与二维码导入（#129，感谢 guanzi008），支持关闭全部互联网来源进入全离线模式，移除下载安装包签名校验，并新增安卓气压计读取与信标 BARO 附带。
+
+### 新增 / 改进
+
+- **奥维自定义地图与二维码导入（#129，感谢 guanzi008）**：支持奥维自定义地图源与二维码导入，扩展地图图源能力。
+- **全离线模式**：设置 → 连接 → 互联网链接里的 APRS-IS / APRSNETCN 可以全部关闭，不再强制至少保留一个数据来源；关闭后首页连接按钮、服务器连接横幅、“我的位置”面板的连接按钮和设置页连接卡都隐藏，状态显示离线；重启后保持零来源，不自动重新启用 APRS-IS。只保留射频来源时也不显示 APRS-IS 服务器连接横幅。
+- **安卓气压计与信标附带**：读取 Android `TYPE_PRESSURE`（hPa）；设置 → 信标内容新增“气压”开关（默认开启），开启后位置信标备注追加 `BARO=1013.2hPa`。没有气压计或没有有效读数时不发，不写 `BARO=0`。
+- **移除下载安装包签名校验**：更新页下载完成后不再校对本机签名，安装前也不再拦截；系统安装器自身的系统级签名校验仍然生效。更新页的签名状态、校验失败弹窗与相关安装前校验已移除。
+
+### 已包含
+
+- **2.3.7**：高级设置新增 GPS 调试详细记录与分享导出（仅本机内存、默认关闭、不上传）。
+- **2.3.6**：合入 K10/地图 PR #123（一键配置向导与拓扑）、#124（历史报告补录）、#126（地图手势与台站回环）、#127（短信回执与发射超时）。
+- **2.3.5**：传感器参与静止判定、低速漂移抑制与 MotionService 租约修复。
+- **2.3.4 / 2.3.3 / 2.3.2 / 2.3.1**：低速判静止、音频采集与后台解调修复、设备连接竞态与热力图重构。
+
+### 自 2.2.45 以来的主要更新
+
+- **底层重构与性能优化**：合入社区 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分）与底层代码优化，显著提升性能；架构迁移同时补齐了大量测试与 CI 约束（感谢 ju1c3rSH、BA7KSM）。
+- **K10 Pro**：支持原厂 8.01.49+ 及 8.02.x 英文固件；新增 USB CDC 写频/信道/接收记录、机身 APRS 历史与自动补录、工作模式预设（蓝牙 TNC / 离线中继 / 短信 ACK / 单向与双向 iGate）、统一射频发射调度与 ACK、使用向导与实时链路拓扑、奥维插件外接 GPS/KISS；连续修复蓝牙初始化、连接无数据、写入超时、历史长信标、重连循环、中继/网关调度、FCS 与前导保护等问题。
+- **APRSlocusBOX**：支持 BLE NUS 串口（FoloToy AI Passport 等无需 USB/SPP）、AI Passport 卡片模式与通用模式、BOX 协议文档入口，并完善盒子相关状态/设置。
+- **地图与界面**：地图 UI 重做（堆叠工具卡、紧凑统计与 On-Air Friends 合并卡、On-Air Friends 显示开关）；新增轻便模式、独立的传播预测弹出图层、台站来源/时间范围筛选、标准状态包发送间隔；重做上报状态条与按钮、数据包筛选面板、台站详情面板、电台身份页与传播预测弹出层；新增 APRS.tv / 外部地图入口与「我的位置」面板入口。
+- **连接与状态**：手动连接 TNC/音频等设备不再触发全局自动重连、不再强制连上 APRS-IS；关闭 APRS-IS 立即取消进行中的连接并清在线状态；当前发射/消息来源不在线时由手动连接的可发射链路自动接管；回到自身焦点会清除他人台站焦点；PHG 设置页提示会覆盖速度/航向字段。
+- **其它修复**：固定信标海拔与定位高度、外部地图 POI 名称、地图选择面板底色、K10 历史/固件识别/蓝牙超时与重连、K10 中继与网关排队、消息发送线路判断等。
+
+### 致谢
+
+- **BA7KSM**：感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。
+
+## [2.3.8] - 2026-12-22 (English)
+
+2.3.8 adds Ovital custom map sources and QR import (#129, thanks guanzi008), allows turning off every internet source for a full-offline mode, removes download-package signature verification, and adds Android barometer readings plus BARO in beacons.
+
+### Added / Improved
+
+- **Ovital custom maps and QR import (#129, thanks guanzi008)**: supports Ovital custom map sources and QR import for map sources.
+- **Full-offline mode**: APRS-IS and APRSNETCN under Settings → Connection → Internet links can now all be disabled; no data source is forced to stay on. With no sources, the home connect button, server link banner, My Position panel connect button and settings connection card are hidden, and the status shows offline. Zero sources persist across restart instead of re-enabling APRS-IS. With only RF sources enabled, the APRS-IS server banner is also hidden.
+- **Android barometer and beacon field**: reads Android `TYPE_PRESSURE` (hPa); Settings → Beacon content gains a Pressure switch (on by default) that appends `BARO=1013.2hPa` to position beacons. Without a sensor or a valid reading nothing is sent, never `BARO=0`.
+- **Removed download-package signature verification**: after download the update page no longer compares the local signing certificate, and installation is not blocked by that check; the system installer's own signature check still applies. The update page signature status, mismatch dialog and pre-install checks are removed.
+
+### Included
+
+- **2.3.7**: detailed GPS debugging and share export under Advanced (in-memory only, off by default, never uploaded).
+- **2.3.6**: K10/map PRs #123 (setup wizard/topology), #124 (history report backfill), #126 (map gestures/station wrapping) and #127 (SMS ACK/TX timeout).
+- **2.3.5**: sensor-assisted stationary detection, low-speed drift suppression and MotionService lease fixes.
+- **2.3.4 / 2.3.3 / 2.3.2 / 2.3.1**: low-speed stationary detection, audio capture/background demodulation fixes, device-connect races and heatmap refactor.
+
+### Highlights since 2.2.45
+
+- **Architecture refactor and performance**: merged the community 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) and low-level optimizations that significantly improve performance; the migration also added extensive tests and CI gates (thanks ju1c3rSH and BA7KSM).
+- **K10 Pro**: support for stock 8.01.49+ and 8.02.x English firmware; USB CDC programming/channels/receive history, on-radio APRS history and automatic backfill, work-mode presets (Bluetooth TNC / offline digipeater / message ACK / one- and two-way iGate), unified RF TX scheduling and ACK, setup guide and live link topology, Ovital-plugin external GPS/KISS; many BLE init, connected-but-no-data, write timeout, long-history beacon, reconnect-loop, relay/gateway scheduling, FCS and preamble fixes.
+- **APRSlocusBOX**: BLE NUS serial support (FoloToy AI Passport and similar, no USB/SPP needed), AI Passport card mode and generic mode, a BOX protocol docs entry, and related box status/settings improvements.
+- **Maps and UI**: map UI redesign (stacked tools card, compact stats + On-Air Friends card, On-Air Friends visibility switch); lightweight mode; standalone propagation forecast popup layer; station source/time-range filters; status packet interval; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page and propagation popup; APRS.tv / external map entries and "My location" panel entries.
+- **Connection and state**: manually connecting TNC/audio links no longer triggers a global auto-reconnect or forces APRS-IS; turning off APRS-IS cancels an in-flight connection and clears online state; when the current position/message source is offline, a manually connected transmittable link takes over; going back to self focus clears another station's focus; the PHG page notes that PHG replaces speed/course fields.
+- **Other fixes**: fixed-beacon altitude and GPS altitude, external map POI label, map chooser background, K10 history/firmware detection/BLE timeout and reconnect, K10 relay and gateway queueing, message route checks, and more.
+
+### Acknowledgements
+
+- **BA7KSM**: thanks to BA7KSM for the low-level code optimizations that significantly improve app performance.
+
 ## [2.3.7] - 2026-12-22
 
 2.3.7 在高级设置加入 GPS 调试详细记录：开启后记录原始定位、状态变化与筛选判定，支持复制和系统分享导出，用于排查定位漂移、无定位、粗定位与跳变问题。记录仅保存在本机内存、默认关闭、不上传，并明确提示隐私风险。
