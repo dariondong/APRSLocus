@@ -15,6 +15,7 @@ import '../../widgets/common_widgets.dart';
 import '../../presentation/station_presentation.dart';
 import 'station_density.dart';
 import 'station_heat_controller.dart';
+import 'station_marker_index.dart';
 import 'vector_map_cache_web.dart'
     if (dart.library.io) 'package:path_provider/path_provider.dart'
     as map_cache;
@@ -424,9 +425,10 @@ class _VectorMapViewState extends State<VectorMapView>
                       },
                     ),
                   MarkerLayer(markers: [_myMarker()]),
-                  MarkerLayer(
-                    markers: _buildStationMarkers(),
-                  ),
+                  if (!widget.showHeatmap)
+                    MarkerLayer(
+                      markers: _buildStationMarkers(),
+                    ),
                 ],
               ),
       ),
@@ -582,11 +584,14 @@ class _VectorMapViewState extends State<VectorMapView>
     _lastSelectedCall = widget.selectedCall;
     _lastShowStationLabels = widget.showStationLabels;
     final bounds = _mapReady ? _map.camera.visibleBounds : null;
-    final vis = widget.stations
-        .where((s) =>
-            s.call != widget.myCall && s.lat != 0 && s.lng != 0)
-        .where((s) => _inViewport(s, bounds))
-        .toList();
+    final vis = capVisibleStations(
+      widget.stations
+          .where((s) =>
+              s.call != widget.myCall && s.lat != 0 && s.lng != 0)
+          .where((s) => _inViewport(s, bounds)),
+      selectedCall: widget.selectedCall,
+      limit: 900,
+    );
     final labels =
         widget.showStationLabels || vis.length <= 60 || zoom >= 13;
     final result = vis.map((s) => _stationMarker(s, labels: labels)).toList();
