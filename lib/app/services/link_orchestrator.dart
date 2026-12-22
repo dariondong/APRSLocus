@@ -208,6 +208,7 @@ class LinkOrchestrator
     void Function(String raw)? onNoteRfTx,
     void Function(String preview, {required String kind, required String info})?
     onNoteK10Tx,
+    bool Function(String raw)? hasK10PacketReceipt,
     void Function(String event)? onRecordRfRelay,
     int Function()? getRfEpoch,
     VoidCallback? onClearK10Acks,
@@ -279,6 +280,7 @@ class LinkOrchestrator
        _onRfSessionEnded = onRfSessionEnded,
        _onNoteRfTx = onNoteRfTx,
        _onNoteK10Tx = onNoteK10Tx,
+       _hasK10PacketReceipt = hasK10PacketReceipt,
        _onRecordRfRelay = onRecordRfRelay,
        _getRfEpoch = getRfEpoch,
        _onClearK10Acks = onClearK10Acks,
@@ -586,6 +588,7 @@ class LinkOrchestrator
     required String info,
   })?
   _onNoteK10Tx;
+  final bool Function(String raw)? _hasK10PacketReceipt;
   final void Function(String event)? _onRecordRfRelay;
   final int Function()? _getRfEpoch;
   final VoidCallback? _onClearK10Acks;
@@ -1768,6 +1771,8 @@ class LinkOrchestrator
     try {
       final packet = K10AprsTx.raw(snapshot.config, info);
       final position = RfRelay.position(packet.preview);
+      bool alreadyAcknowledged() =>
+          _hasK10PacketReceipt?.call(packet.preview) ?? false;
       final epoch = _rfEpoch;
       final future = k10.aprsSettings.scheduleTransmit(
         snapshot,
@@ -1782,6 +1787,7 @@ class LinkOrchestrator
         allowed: () =>
             k10GlobalTxReady &&
             _rfEpoch == epoch &&
+            !alreadyAcknowledged() &&
             (position
                 ? dataSource == srcK10
                 : (dataSource == srcK10 || dataSourceMsg == srcK10)),
@@ -1805,9 +1811,23 @@ class LinkOrchestrator
             })
             .catchError((Object error) {
               if (_disposed) return;
+              if (error == K10AprsFailure.txCancelled && alreadyAcknowledged()) {
+                onK10Result?.call(true);
+                return;
+              }
+              final l = _getL10n?.call() ?? L10nService.resolve('');
+              if (error == K10AprsFailure.txUncertain && alreadyAcknowledged()) {
+                onK10Result?.call(true);
+                _onNoteK10Tx?.call(
+                  packet.preview,
+                  kind: 'message',
+                  info: l.k10RfAck,
+                );
+                _onRecordRfRelay?.call('tx-accepted');
+                return;
+              }
               onK10Result?.call(false);
               _onRecordRfRelay?.call('tx-error');
-              final l = _getL10n?.call() ?? L10nService.resolve('');
               _log(LogLevel.warn, 'K10', '${l.k10RfTxUnconfirmed}: $error');
             }),
       );

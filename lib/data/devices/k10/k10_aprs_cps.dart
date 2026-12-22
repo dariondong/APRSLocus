@@ -325,6 +325,8 @@ class K10AprsCps implements K10AprsCpsContract {
     _lastSnapshot = null;
     final version = await _hello(session);
     final raw = await _readConfig(session);
+    _ensureSession(session);
+    _txUncertain = false;
     return _lastSnapshot = K10AprsSnapshot(
       peer: session.peer,
       generation: session.generation,
@@ -598,7 +600,17 @@ class K10AprsCps implements K10AprsCpsContract {
       } on K10AprsFailure catch (error) {
         if (error == K10AprsFailure.timeout ||
             error == K10AprsFailure.transport) {
-          if (session.generation == _generation) _txUncertain = true;
+          if (isCurrent(snapshot)) {
+            _txUncertain = true;
+            try {
+              final version = await _hello(session);
+              if (version == snapshot.version && isCurrent(snapshot)) {
+                _txUncertain = false;
+              }
+            } on K10AprsFailure {
+              _txUncertain = isCurrent(snapshot);
+            }
+          }
           throw K10AprsFailure.txUncertain;
         }
         rethrow;
@@ -662,7 +674,7 @@ class K10AprsCps implements K10AprsCpsContract {
       timeout,
       onTimeout: () => throw K10AprsFailure.timeout,
     );
-    final reply = wholeFrameWriteAcks?.call() == true
+    var reply = wholeFrameWriteAcks?.call() == true
         ? Future.wait<Uint8List>([
             result.future,
             _expectWriteAck(frame.length, wholeFrame: true).then((_) {
@@ -673,6 +685,12 @@ class K10AprsCps implements K10AprsCpsContract {
             }),
           ], eagerError: true).then((results) => results.first)
         : awaitReply();
+    if (response == 0x02DE) {
+      reply = reply.onError<K10AprsFailure>((error, stack) {
+        if (result.isCompleted) return result.future;
+        Error.throwWithStackTrace(error, stack);
+      });
+    }
     try {
       _sendClock
         ..reset()

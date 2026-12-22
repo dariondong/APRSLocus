@@ -276,6 +276,7 @@ class K10Link with ChangeNotifier implements K10LinkContract {
         lifetime: const Duration(seconds: 15),
         allowed: () => _autoBeacon == snapshot && allowed() && positionReady(),
       );
+      _clearAutoBeaconFailure(snapshot);
       onSent?.call(built);
     } on K10AprsFailure catch (error) {
       if (_autoBeacon != snapshot) return;
@@ -283,7 +284,7 @@ class K10Link with ChangeNotifier implements K10LinkContract {
         return;
       }
       _log('APRS TX: ${error.name}');
-      stopAutoBeacon(failure: error);
+      _handleAutoBeaconTxFailure(snapshot, error);
     } on K10AprsInputError catch (error) {
       _log('APRS TX: ${error.field.name}');
       stopAutoBeacon(failure: K10AprsFailure.txInvalid);
@@ -307,18 +308,40 @@ class K10Link with ChangeNotifier implements K10LinkContract {
         lifetime: const Duration(seconds: 15),
         allowed: () => _autoBeacon == snapshot && allowed(),
       );
+      _clearAutoBeaconFailure(snapshot);
       return true;
     } on K10AprsFailure catch (error) {
       if (error == K10AprsFailure.txCancelled || error == K10AprsFailure.busy) {
         return false;
       }
       _log('APRS TX: ${error.name}');
-      stopAutoBeacon(failure: error);
+      _handleAutoBeaconTxFailure(snapshot, error);
       rethrow;
     } on FormatException {
       stopAutoBeacon(failure: K10AprsFailure.txInvalid);
       rethrow;
     }
+  }
+
+  void _handleAutoBeaconTxFailure(
+    K10AprsSnapshot snapshot,
+    K10AprsFailure failure,
+  ) {
+    if (_autoBeacon != snapshot) return;
+    if (failure == K10AprsFailure.txUncertain &&
+        !aprsSettings.txUncertain &&
+        aprsSettings.isCurrent(snapshot)) {
+      _autoBeaconFailure = failure;
+      _notifyState();
+    } else {
+      stopAutoBeacon(failure: failure);
+    }
+  }
+
+  void _clearAutoBeaconFailure(K10AprsSnapshot snapshot) {
+    if (_autoBeacon != snapshot || _autoBeaconFailure == null) return;
+    _autoBeaconFailure = null;
+    _notifyState();
   }
 
   final K10Config config = K10Config();

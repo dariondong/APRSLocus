@@ -1294,19 +1294,130 @@ void main() {
     );
     expect(radio.transmitted, isEmpty);
     final answer = radio.onSend!;
+    var deliverLateReply = false;
     radio.dropTxReply = true;
     radio.onSend = (bytes) {
+      if (deliverLateReply) {
+        deliverLateReply = false;
+        final late = Uint8List(8);
+        ByteData.sublistView(late)
+          ..setUint16(0, 0x02DE, Endian.little)
+          ..setUint16(2, 4, Endian.little);
+        radio.onBytes!(wrapK10TestFrame(late));
+      }
       answer(bytes);
-      if (radio.commands.last == 0x02DD) radio.onTxFailed!('write-failed');
+      if (radio.commands.last == 0x02DD) {
+        deliverLateReply = true;
+        radio.onTxFailed!('write-failed');
+      }
     };
     await expectLater(
       cps.transmit(snapshot, frame, allowed: () => true),
       throwsA(K10AprsFailure.txUncertain),
     );
+    expect(radio.transmitted, hasLength(1));
+    expect(cps.txUncertain, isFalse);
+    expect(cps.lastSnapshot, same(snapshot));
+    radio.dropTxReply = false;
+    radio.onSend = answer;
+    final next = K10AprsTx.message(snapshot.config, 'N1ABC', 'next').bytes;
+    radio.txResult = 1;
     await expectLater(
-      cps.transmit(snapshot, frame, allowed: () => true),
-      throwsA(K10AprsFailure.txUncertain),
+      cps.transmit(snapshot, next, allowed: () => true),
+      throwsA(K10AprsFailure.txRejected),
     );
+    expect(radio.transmitted, hasLength(2));
+    expect(radio.transmitted.last, endsWith(':next'));
+    expect(cps.txAcceptedCount, 0);
+  });
+
+  test('同链路检查失败保持阻止发射，重新读取成功后恢复', () async {
+    final radio = _CpsRadio()..data.setAll(0, txConfig().copyBytes());
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    await link.connect(k10TestRadio);
+    final cps = link.aprsSettings;
+    final snapshot = await cps.read();
+    final frame = K10AprsTx.message(snapshot.config, 'N1ABC', 'test').bytes;
+    final answer = radio.onSend!;
+    var submitted = false;
+    radio.dropTxReply = true;
+    radio.onSend = (bytes) {
+      final command = ByteData.sublistView(bytes, 4).getUint16(0, Endian.little);
+      if (submitted && command == 0x02BC) {
+        radio.onTxFailed!('write-failed');
+        return;
+      }
+      answer(bytes);
+      if (command == 0x02DD) {
+        submitted = true;
+        radio.onTxFailed!('write-failed');
+      }
+    };
+    await expectLater(cps.transmit(snapshot, frame, allowed: () => true),
+        throwsA(K10AprsFailure.txUncertain));
+    expect(cps.txUncertain, isTrue);
+    await expectLater(cps.transmit(snapshot, frame, allowed: () => true),
+        throwsA(K10AprsFailure.txUncertain));
+    expect(radio.transmitted, hasLength(1));
+    expect(link.connected, isTrue);
+    radio.onSend = answer;
+    await cps.read();
+    expect(cps.txUncertain, isFalse);
+  });
+
+  test('收到电台发射应答时，漏掉 BLE 写回调也能确认结果', () async {
+    final radio = _CpsRadio(wholeFrameWriteAcks: true)
+      ..data.setAll(0, txConfig().copyBytes());
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    final answer = radio.onSend!;
+    radio.onSend = (bytes) {
+      final command = ByteData.sublistView(bytes, 4).getUint16(0, Endian.little);
+      if (command == 0x02DD) {
+        answer(bytes);
+        radio.onTxFailed!('missing-write-callback');
+      } else {
+        radio.onTxAck!(bytes.length);
+        answer(bytes);
+      }
+    };
+    await link.connect(k10TestRadio);
+    final cps = link.aprsSettings;
+    final snapshot = await cps.read();
+    final frame = K10AprsTx.message(snapshot.config, 'N1ABC', 'fixture').bytes;
+    await cps.transmit(snapshot, frame, allowed: () => true);
+    expect(cps.txAcceptedCount, 1);
+    expect(cps.txUncertain, isFalse);
+    expect(radio.transmitted, hasLength(1));
+  });
+
+  test('自动信标同链路检查恢复后保持定时，旧信标不重发', () async {
+    final radio = _CpsRadio()..data.setAll(0, txConfig().copyBytes());
+    final link = K10Link(transport: radio);
+    addTearDown(link.dispose);
+    await link.connect(k10TestRadio);
+    final snapshot = await link.aprsSettings.read();
+    final originalSend = radio.onSend!;
+    radio.dropTxReply = true;
+    radio.onSend = (bytes) {
+      originalSend(bytes);
+      if (radio.commands.last == 0x02DD) radio.onTxFailed!('write-failed');
+    };
+    final start = DateTime(2026);
+    expect(link.armAutoBeacon(snapshot, start), isTrue);
+    Future<void> tick(int second) => link.tickAutoBeacon(
+      start.add(Duration(seconds: second)),
+      intervalSeconds: 30,
+      allowed: () => true,
+      positionReady: () => true,
+      packet: (config) => K10AprsTx.beacon(config, 24, 118, ambiguity: 0),
+    );
+    await tick(60);
+    expect(link.autoBeaconEnabled, isTrue);
+    expect(link.autoBeaconFailure, K10AprsFailure.txUncertain);
+    expect(link.aprsSettings.txUncertain, isFalse);
+    await tick(61);
     expect(radio.transmitted, hasLength(1));
   });
 

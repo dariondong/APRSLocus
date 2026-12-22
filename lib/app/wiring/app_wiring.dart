@@ -802,6 +802,8 @@ class AppWiring {
       onNoteRfTx: (raw) => rfRelayAndIgateCoordinator.noteRfTx(raw),
       onNoteK10Tx: (preview, {required kind, required info}) =>
           rfRelayAndIgateCoordinator.noteK10Tx(preview, kind: kind, info: info),
+      hasK10PacketReceipt: (raw) =>
+          rfRelayAndIgateCoordinator.hasK10PacketReceipt(raw),
       onRecordRfRelay: (ev) => rfRelayAndIgateCoordinator.recordRfRelay(ev),
       getRfEpoch: () => rfRelayAndIgateCoordinator.rfEpoch,
       onClearK10Acks: () => rfRelayAndIgateCoordinator.clearK10Acks(),

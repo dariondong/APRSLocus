@@ -6653,7 +6653,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10TxUncertain.
   ///
   /// In zh, this message translates to:
-  /// **'未确认电台是否发射，不会重试。请检查电台后重新连接蓝牙。'**
+  /// **'本次发射未收到电台应答。短信的送达状态以对方回执为准。'**
   String get k10TxUncertain;
 
   /// No description provided for @k10TxCancelled.
@@ -21713,7 +21713,7 @@ abstract class AppLocalizations {
   /// No description provided for @rfBlockUncertain.
   ///
   /// In zh, this message translates to:
-  /// **'上次发射结果不确定，重连后再试'**
+  /// **'电台发射应答超时，重新读取电台 APRS 设置以检查链路。'**
   String get rfBlockUncertain;
 
   /// No description provided for @clockMode.

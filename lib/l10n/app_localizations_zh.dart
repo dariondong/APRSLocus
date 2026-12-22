@@ -3521,7 +3521,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10TxRejected => '电台拒绝发射。请检查发射信道、电量和机身设置。';
 
   @override
-  String get k10TxUncertain => '未确认电台是否发射，不会重试。请检查电台后重新连接蓝牙。';
+  String get k10TxUncertain => '本次发射未收到电台应答。短信的送达状态以对方回执为准。';
 
   @override
   String get k10TxCancelled => '发射已取消。';
@@ -11811,7 +11811,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rfBlockCall => '请配置有效的电台呼号和 SSID';
 
   @override
-  String get rfBlockUncertain => '上次发射结果不确定，重连后再试';
+  String get rfBlockUncertain => '电台发射应答超时，重新读取电台 APRS 设置以检查链路。';
 
   @override
   String get clockMode => '时钟模式';
@@ -15470,7 +15470,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10TxRejected => '電台拒絕發射。請檢查發射頻道、電量和機身設定。';
 
   @override
-  String get k10TxUncertain => '未確認電台是否已發射，不會重試。請檢查電台後重新連線藍牙。';
+  String get k10TxUncertain => '本次發射未收到電台應答。簡訊的送達狀態以對方回執為準。';
 
   @override
   String get k10TxCancelled => '發射已取消。';
@@ -23774,7 +23774,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get rfBlockCall => '請設定有效的電台呼號與 SSID';
 
   @override
-  String get rfBlockUncertain => '上次發射結果不確定，重連後再試';
+  String get rfBlockUncertain => '電台發射應答逾時，重新讀取電台 APRS 設定以檢查鏈路。';
 
   @override
   String get clockMode => '時鐘模式';

@@ -61,7 +61,7 @@ import 'package:aprslocus/domain/radio/kiss_codec.dart';
 import 'package:aprslocus/domain/radio/rf_relay_controller.dart';
 
 class _Radio extends K10TestTransport {
-  _Radio() {
+  _Radio({this.version = '8.01.49'}) {
     data = K10AprsConfig(Uint8List(256)).edit({
       K10AprsField.localCall: 'N0CALL',
       K10AprsField.localSsid: '7',
@@ -73,7 +73,7 @@ class _Radio extends K10TestTransport {
       final command = request.getUint16(0, Endian.little);
       late Uint8List response;
       if (command == 0x02BC) {
-        response = Uint8List(56)..setAll(4, '8.01.49'.codeUnits);
+        response = Uint8List(56)..setAll(4, version.codeUnits);
       } else if (command == 0x02C3) {
         final address = request.getUint32(4, Endian.little);
         final offset = address - K10AprsConfig.address;
@@ -104,6 +104,7 @@ class _Radio extends K10TestTransport {
             ),
           );
           if (!_firstTransmission.isCompleted) _firstTransmission.complete();
+          if (dropTxReply) return;
         }
       }
       ByteData.sublistView(response)
@@ -114,6 +115,8 @@ class _Radio extends K10TestTransport {
     };
   }
 
+  final String version;
+  bool dropTxReply = false;
   late final Uint8List data;
   final transmitted = <List<int>>[];
   final _firstTransmission = Completer<void>();
@@ -624,13 +627,124 @@ void main() {
         startsWith('N0CALL-7>APALOC::N1ABC    :hello'));
     state.wiring.debugFeedLine('N1ABC>APRS::N3ABC-5  :ack${sent.id}');
     expect(sent.acked, isFalse);
-    state.k10.debugEmitTextLine('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
+    final rfCount = state.rfRelayAndIgateCoordinator.igateRfSeen;
+    for (final wrong in [
+      'N2ABC>APRS::N0CALL-7 :ack${sent.id}',
+      'N1ABC>APRS::N0CALL-8 :ack${sent.id}',
+      'N1ABC>APRS::N0CALL-7 :ackWRONG',
+    ]) {
+      radio.onBytes!(wrapK10TestFrame(wrong.codeUnits));
+    }
     await Future<void>.delayed(Duration.zero);
     expect(sent.acked, isFalse);
-    state.wiring.debugFeedLine('N1ABC>APRS::N0CALL-7 :ack${sent.id}');
+    radio.onBytes!(wrapK10TestFrame(
+      'N1ABC>APRS::N0CALL-7 :ACK${sent.id}}'.codeUnits,
+    ));
+    await Future<void>.delayed(Duration.zero);
     expect(sent.acked, isTrue);
+    expect(sent.k10Tx, K10MessageTx.accepted);
+    expect(state.rfRelayAndIgateCoordinator.igateRfSeen, rfCount);
     expect(state.rfRelayAndIgateCoordinator.rfMessageFeedback, RfStatus.ack);
+    state.rfRelayAndIgateCoordinator.noteRfTx(
+      'N0CALL-7>APALOC::N2ABC    :next{NEXT',
+    );
+    radio.onBytes!(wrapK10TestFrame(
+      'N1ABC>APRS::N0CALL-7 :ack${sent.id}'.codeUnits,
+    ));
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      state.rfRelayAndIgateCoordinator.rfMessageFeedback,
+      RfStatus.waitingAck,
+    );
+    final networkMessage = AprsMsg(
+      'N3ABC-5', 'N1ABC', 'network fixture', DateTime.now(),
+      sent: true, id: 'IN001',
+    );
+    state.messagingCoordinator.messages.add(networkMessage);
+    const networkAck = 'N1ABC>APRS::N3ABC-5  :ackIN001';
+    radio.onBytes!(wrapK10TestFrame(networkAck.codeUnits));
+    await Future<void>.delayed(Duration.zero);
+    expect(networkMessage.acked, isFalse);
+    state.wiring.debugFeedLine(networkAck);
+    expect(networkMessage.acked, isTrue);
   });
+
+  test('K10 短信排队重发时收到回执，取消还未发送的重发', () async {
+    final (state, radio) = await fresh();
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    final relay = state.rfRelayAndIgateCoordinator;
+    final messaging = state.messagingCoordinator;
+    expect(relay.useK10ForMessages(), isTrue);
+    expect(messaging.sendMessage('N1ABC', 'fixture'), isNull);
+    final sent = messaging.messages.single;
+    await radio.waitForTransmission();
+    expect(messaging.resendMessage(sent), isTrue);
+    expect(state.k10.aprsSettings.pendingTxCount, 1);
+    radio.receiveRf(Ax25.encodeUi(
+      source: 'N1ABC', dest: 'APRS', info: ':N0CALL-7 :ack${sent.id}',
+    ));
+    for (var attempt = 0;
+        attempt < 20 && state.k10.aprsSettings.pendingTxCount != 0;
+        attempt++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(sent.acked, isTrue);
+    expect(sent.k10Tx, K10MessageTx.accepted);
+    expect(state.k10.aprsSettings.pendingTxCount, 0);
+    expect(radio.transmitted, hasLength(1));
+    expect(relay.rfRelayCounts['tx-error'], isNull);
+  });
+
+  for (final version in ['8.01.49', '8.01.53']) {
+    testWidgets('K10 $version 空口 ACK 先到且蓝牙应答丢失，保留确认并恢复发射', (tester) async {
+      final radio = _Radio(version: version)..dropTxReply = true;
+      final state = _State(K10Link(transport: radio), _Tnc(), _Audio());
+      try {
+        await tester.pump();
+        state.identityRepository.myCall = 'N3ABC';
+        state.identityRepository.mySsid = '5';
+        state.gateRepository.debugGrantConsent();
+        state.k10.config.enabled = true;
+        await state.k10.connect(k10TestRadio);
+        final reading = state.k10.aprsSettings.read();
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        final snapshot = await reading;
+        final rf = state.rfRelayAndIgateCoordinator;
+        expect(rf.useK10ForMessages(), isTrue);
+        expect(state.messagingCoordinator.sendMessage('N1ABC', 'fixture'), isNull);
+        final sent = state.messagingCoordinator.messages.single;
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+          if (radio.transmitted.isNotEmpty) break;
+        }
+        expect(radio.transmitted, hasLength(1));
+        radio.receiveRf(Ax25.encodeUi(
+          source: 'N1ABC', dest: 'APRS', info: ':N0CALL-7 :ack${sent.id}',
+        ));
+        await tester.pump();
+        expect(sent.acked, isTrue);
+        expect(sent.k10Tx, K10MessageTx.accepted);
+        await tester.pump(const Duration(seconds: 10));
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        expect(sent.k10Tx, K10MessageTx.accepted);
+        expect(rf.rfMessageFeedback, RfStatus.ack);
+        expect(rf.k10GlobalTxReady, isTrue);
+        expect(state.k10.aprsSettings.lastSnapshot, same(snapshot));
+        expect(rf.rfRelayCounts['tx-accepted'], 1);
+        expect(rf.rfRelayCounts['tx-error'], isNull);
+        expect(radio.connectionAttempts, 1);
+        expect(radio.transmitted, hasLength(1));
+      } finally {
+        state.dispose();
+      }
+    });
+  }
 
   test('发给独立电台呼号的邀请文本不会创建 App 群组', () async {
     final (state, radio) = await fresh();
