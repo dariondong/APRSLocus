@@ -38,6 +38,7 @@ class MyPanelState {
   final bool pkwdwplOn;
   final int pkwdwplRxFrames;
   final bool readOnlyMode;
+  final bool hasSources;
 
   const MyPanelState({
     this.myCall = '',
@@ -67,6 +68,7 @@ class MyPanelState {
     this.pkwdwplOn = false,
     this.pkwdwplRxFrames = 0,
     this.readOnlyMode = false,
+    this.hasSources = true,
   });
 
   @override
@@ -99,7 +101,8 @@ class MyPanelState {
           other.txSourceUp == txSourceUp &&
           other.pkwdwplOn == pkwdwplOn &&
           other.pkwdwplRxFrames == pkwdwplRxFrames &&
-          other.readOnlyMode == readOnlyMode;
+          other.readOnlyMode == readOnlyMode &&
+          other.hasSources == hasSources;
 
   @override
   int get hashCode => Object.hashAll(<Object?>[
@@ -130,6 +133,7 @@ class MyPanelState {
         pkwdwplOn,
         pkwdwplRxFrames,
         readOnlyMode,
+        hasSources,
       ]);
 }
 
@@ -201,6 +205,7 @@ class MyPanelViewModel extends ViewModel<MyPanelState> {
       pkwdwplOn: _links.pkwdwplOn,
       pkwdwplRxFrames: _links.pkwdwpl.rxFrames,
       readOnlyMode: _linkSource.readOnlyMode,
+      hasSources: _linkSource.enabledSources.isNotEmpty,
     );
     if (next == state) return;
     state = next;

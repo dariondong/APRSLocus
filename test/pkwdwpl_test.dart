@@ -394,11 +394,12 @@ void main() {
       expect(st.linkOrchestrator.txSourceUp, isTrue);
     });
 
-    test('保留「最后一条来源不可取消」的守卫（这个是对的）', () async {
+    test('允许关闭最后一条来源进入全离线', () async {
       final st = await fresh();
       await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
-      expect(st.linkOrchestrator.aprsIsOn, isTrue);
-      expect(st.linkOrchestrator.enabledSources.length, 1);
+      expect(st.linkOrchestrator.aprsIsOn, isFalse);
+      expect(st.linkOrchestrator.enabledSources, isEmpty);
+      expect(st.linkOrchestrator.readOnlyMode, isTrue);
     });
 
 

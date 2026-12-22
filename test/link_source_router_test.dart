@@ -221,7 +221,7 @@ void main() {
     });
   });
 
-  test('至少保留一个源，移除当前源时两条来源各自回退', () async {
+  test('可以关闭最后一条来源进入零来源离线状态', () async {
     final rec = _FakeReconcile();
     final r = buildRouter(status: status, env: env, reconcile: rec);
     await r.toggleSource(LinkSourceRouter.srcTnc, true);
@@ -235,7 +235,9 @@ void main() {
     expect(r.dataSourceMsg, LinkSourceRouter.srcAprsIs);
 
     await r.toggleSource(LinkSourceRouter.srcAprsIs, false);
-    expect(r.enabledSources, contains(LinkSourceRouter.srcAprsIs));
+    expect(r.enabledSources, isEmpty);
+    expect(r.readOnlyMode, isTrue);
+    expect(r.posTxTargets, isEmpty);
     expect(rec.reconcileCalls, greaterThan(0));
   });
 
@@ -274,6 +276,16 @@ void main() {
     expect(r.pathFor(LinkSourceRouter.srcTnc), 'N0CALL,WIDE1-1');
     expect(r.lineForLink(LinkSourceRouter.srcTnc, 'BG7LZQ-9>APALOC:>hi'),
         'BG7LZQ-9>N0CALL,WIDE1-1:>hi');
+  });
+
+  test('显式保存的空 enabledSources 可恢复为零来源', () async {
+    final r = buildRouter(status: status, env: env);
+    await r.load(PreferencesDao(FakeKeyValueStore({
+      'enabledSources': <String>[],
+      'dataSource': LinkSourceRouter.srcAprsIs,
+    })));
+    expect(r.enabledSources, isEmpty);
+    expect(r.readOnlyMode, isTrue);
   });
 
   test('load 归一化与旧键回退', () async {

@@ -1986,10 +1986,6 @@ Future<AgentToolOutcome> executeAgentTool(
         if (!valid.contains(src)) {
           return _err('source must be one of ${valid.join(', ')}.');
         }
-        if (!on && st.enabledSources.length <= 1 &&
-            st.enabledSources.contains(src)) {
-          return _err('At least one data source must stay enabled.');
-        }
         await st.toggleSource(src, on);
         return AgentToolOutcome(
           '$src source ${on ? 'enabled' : 'disabled'}.',

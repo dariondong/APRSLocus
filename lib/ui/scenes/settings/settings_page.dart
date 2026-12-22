@@ -1229,6 +1229,7 @@ class _SettingsPageState extends State<_SettingsView> {
   }
 
   Widget _connBanner() {
+    if (!st.hasSources) return const SizedBox.shrink();
     final col = st.connected
         ? C.green
         : st.connecting

@@ -892,6 +892,7 @@ class _HomePageViewState extends State<_HomePageView> {
 
   Widget _connBanner(HomePageViewModel vm) {
     final st = vm.state;
+    if (!st.hasSources) return const SizedBox.shrink();
     final compact = _compact;
     if (st.connected && st.passcodeInvalid) {
       return _bannerCard(

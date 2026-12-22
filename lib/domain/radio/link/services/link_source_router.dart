@@ -127,6 +127,7 @@ class LinkSourceRouter implements PersistableSection {
   bool posTxHas(String src) => posTxTargets.contains(src);
 
   List<String> get posTxTargets {
+    if (enabledSources.isEmpty) return const <String>[];
     if (dataSource == srcK10) return [srcK10];
     if (advChannels) {
       return <String>[
@@ -279,22 +280,22 @@ class LinkSourceRouter implements PersistableSection {
       _notePosTxLink(s0);
     } else {
       if (!enabledSources.contains(s0)) return;
-      if (enabledSources.length <= 1) {
-        env.log(LogLevel.warn, '连接', '至少要保留一个数据来源');
-        return;
-      }
       enabledSources.remove(s0);
       if (dataSource == s0) {
-        dataSource = enabledSources.firstWhere(
-          canTransmit,
-          orElse: () => dataSource,
-        );
+        dataSource = enabledSources.isEmpty
+            ? srcAprsIs
+            : enabledSources.firstWhere(
+                canTransmit,
+                orElse: () => dataSource,
+              );
       }
       if (dataSourceMsg == s0) {
-        dataSourceMsg = enabledSources.firstWhere(
-          canTransmit,
-          orElse: () => dataSourceMsg,
-        );
+        dataSourceMsg = enabledSources.isEmpty
+            ? srcAprsIs
+            : enabledSources.firstWhere(
+                canTransmit,
+                orElse: () => dataSourceMsg,
+              );
       }
       if (posTxExtra.contains(s0)) {
         posTxExtra = [...posTxExtra]..remove(s0);
@@ -368,7 +369,7 @@ class LinkSourceRouter implements PersistableSection {
     }
     final savedSrcs = p.getStringList('enabledSources');
     enabledSources.clear();
-    if (savedSrcs != null && savedSrcs.isNotEmpty) {
+    if (savedSrcs != null) {
       for (final v in savedSrcs) {
         final n = normalizeSrc(v);
         if (n != srcK10) enabledSources.add(n);
@@ -378,7 +379,6 @@ class LinkSourceRouter implements PersistableSection {
     }
     final legacyAcnOn = p.getBool('acnOn') ?? false;
     if (legacyAcnOn) enabledSources.add(srcAcn);
-    if (enabledSources.isEmpty) enabledSources.add(srcAprsIs);
     if (!enabledSources.contains(dataSource)) {
       dataSource = enabledSources.firstWhere(
         canTransmit,

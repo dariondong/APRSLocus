@@ -1948,6 +1948,7 @@ class LinkOrchestrator
 
   @override
   Future<void> toggleConnect() async {
+    if (enabledSources.isEmpty) return;
     if (anyLinkUp) {
       plannedLinkChange(disconnecting: true);
       _reconnectAttempt = 0;
@@ -1978,7 +1979,7 @@ class LinkOrchestrator
   }
 
   Future<void> connectAll({bool autoRetry = false}) async {
-    if (_connectingAll) return;
+    if (_connectingAll || enabledSources.isEmpty) return;
     _connectingAll = true;
     try {
       if (aprsIsOn && !isUp(srcAprsIs)) await connectAprsIs();

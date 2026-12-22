@@ -82,6 +82,7 @@ class HomePageState {
   final bool usingAudio;
   final bool txSourceUp;
   final bool rxActive;
+  final bool hasSources;
   final bool isIcomLanTx;
   final String rxSourceLabel;
   final bool pkwdwplOn;
@@ -115,6 +116,7 @@ class HomePageState {
     this.usingAudio = false,
     this.txSourceUp = false,
     this.rxActive = false,
+    this.hasSources = true,
     this.isIcomLanTx = false,
     this.rxSourceLabel = '',
     this.pkwdwplOn = false,
@@ -154,6 +156,7 @@ class HomePageState {
           other.usingAudio == usingAudio &&
           other.txSourceUp == txSourceUp &&
           other.rxActive == rxActive &&
+          other.hasSources == hasSources &&
           other.isIcomLanTx == isIcomLanTx &&
           other.rxSourceLabel == rxSourceLabel &&
           other.pkwdwplOn == pkwdwplOn &&
@@ -188,6 +191,7 @@ class HomePageState {
         usingAudio,
         txSourceUp,
         rxActive,
+        hasSources,
         isIcomLanTx,
         rxSourceLabel,
         pkwdwplOn,
@@ -344,6 +348,7 @@ class HomePageViewModel extends ViewModel<HomePageState> {
       usingAudio: _linkSource.usingAudio,
       txSourceUp: _linkSource.txSourceUp,
       rxActive: _linkSource.rxActive,
+      hasSources: _linkSource.enabledSources.isNotEmpty,
       isIcomLanTx: _linkSource.isIcomLanTx,
       rxSourceLabel: _linkSource.rxSourceLabel,
       pkwdwplOn: _deviceLinks.pkwdwplOn,

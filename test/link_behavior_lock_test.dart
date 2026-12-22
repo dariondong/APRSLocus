@@ -193,7 +193,7 @@ void main() {
   });
 
   group('来源切换与回退', () {
-    test('至少保留一个源；移除当前源时两条来源各自回退', () async {
+    test('允许关闭最后一条来源；移除当前源时两条来源各自回退', () async {
       final h = _LockHarness();
       try {
         await h.links.toggleSource(AppContainer.srcTnc, true);
@@ -208,7 +208,8 @@ void main() {
         expect(h.links.dataSourceMsg, AppContainer.srcAprsIs);
 
         await h.links.toggleSource(AppContainer.srcAprsIs, false);
-        expect(h.links.enabledSources, contains(AppContainer.srcAprsIs));
+        expect(h.links.enabledSources, isEmpty);
+        expect(h.links.readOnlyMode, isTrue);
       } finally {
         h.dispose();
       }

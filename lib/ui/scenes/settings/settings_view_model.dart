@@ -25,6 +25,7 @@ class SettingsState {
   final bool tncOn;
   final bool audioOn;
   final bool pkwdwplOn;
+  final bool hasSources;
   final bool connected;
   final bool connecting;
   final String connInfo;
@@ -41,6 +42,7 @@ class SettingsState {
     this.tncOn = false,
     this.audioOn = false,
     this.pkwdwplOn = false,
+    this.hasSources = true,
     this.connected = false,
     this.connecting = false,
     this.connInfo = '',
@@ -64,6 +66,7 @@ class SettingsState {
           other.tncOn == tncOn &&
           other.audioOn == audioOn &&
           other.pkwdwplOn == pkwdwplOn &&
+          other.hasSources == hasSources &&
           other.connected == connected &&
           other.connecting == connecting &&
           other.connInfo == connInfo;
@@ -81,6 +84,7 @@ class SettingsState {
         tncOn,
         audioOn,
         pkwdwplOn,
+        hasSources,
         connected,
         connecting,
         connInfo,
@@ -155,6 +159,7 @@ class SettingsViewModel extends ViewModel<SettingsState> {
       tncOn: _deviceLinks.tncOn,
       audioOn: _deviceLinks.audioOn,
       pkwdwplOn: _deviceLinks.pkwdwplOn,
+      hasSources: _linkSource.enabledSources.isNotEmpty,
       connected: _aprsIs.connected,
       connecting: _linkSource.connecting,
       connInfo: _aprsIs.connInfo,

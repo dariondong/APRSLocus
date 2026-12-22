@@ -250,14 +250,18 @@ class _MyPanelView extends StatelessWidget {
               ),
             SizedBox(height: 10),
           ],
-          if (st.readOnlyMode)
+          if (st.readOnlyMode || !st.hasSources)
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: null,
                     icon: const Icon(Icons.download_rounded, size: 16),
-                    label: Text(S.of(context).pkwdwplRxOnly),
+                    label: Text(
+                      st.hasSources
+                          ? S.of(context).pkwdwplRxOnly
+                          : S.of(context).offline,
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: C.grey,
                       side: BorderSide(color: C.greyLight.withValues(alpha: 0.5)),
@@ -317,51 +321,56 @@ class _MyPanelView extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: vm.toggleConnect,
-                  icon: Icon(
-                    st.connected
-                        ? Icons.stop_circle_outlined
-                        : (st.isIcomLanTx
-                            ? Icons.wifi_tethering_rounded
-                            : Icons.wifi_rounded),
-                    size: 15,
-                  ),
-                  label: Text(
-                    st.connected
-                        ? S.of(context).disconnect
-                        : st.connecting
-                        ? S.of(context).connecting
-                        : st.isIcomLanTx
-                        ? '连接 ${st.icomLanModelId}'
-                        : st.usingAudio
-                        ? S.of(context).audioCaptureStart
-                        : st.usingTnc
-                        ? S.of(context).tncConnectAction
-                        : S.of(context).connectAprsIs,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: st.connected ? C.red : C.blue,
-                    side: BorderSide(
-                      color: (st.connected ? C.red : C.blue)
-                          .withValues(alpha: 0.5),
+          if (st.hasSources) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: vm.toggleConnect,
+                    icon: Icon(
+                      st.connected
+                          ? Icons.stop_circle_outlined
+                          : (st.isIcomLanTx
+                                ? Icons.wifi_tethering_rounded
+                                : Icons.wifi_rounded),
+                      size: 15,
                     ),
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 12),
-                    textStyle: ts(13, w: FontWeight.w700),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    label: Text(
+                      st.connected
+                          ? S.of(context).disconnect
+                          : st.connecting
+                          ? S.of(context).connecting
+                          : st.isIcomLanTx
+                          ? '连接 ${st.icomLanModelId}'
+                          : st.usingAudio
+                          ? S.of(context).audioCaptureStart
+                          : st.usingTnc
+                          ? S.of(context).tncConnectAction
+                          : S.of(context).connectAprsIs,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: st.connected ? C.red : C.blue,
+                      side: BorderSide(
+                        color: (st.connected ? C.red : C.blue).withValues(
+                          alpha: 0.5,
+                        ),
+                      ),
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      textStyle: ts(13, w: FontWeight.w700),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -36,11 +36,12 @@ void main() {
       expect(st.linkOrchestrator.dataSource, AppContainer.srcAprsIs);
     });
 
-    test('不能把最后一条来源关掉（否则应用什么都不收）', () async {
+    test('可以关掉最后一条来源，进入全离线', () async {
       final st = await fresh();
       await st.linkOrchestrator.toggleSource(AppContainer.srcAprsIs, false);
-      expect(st.linkOrchestrator.enabledSources, {AppContainer.srcAprsIs},
-          reason: '最后一条必须保留，且要有日志说明原因');
+      expect(st.linkOrchestrator.enabledSources, isEmpty);
+      expect(st.linkOrchestrator.readOnlyMode, isTrue);
+      expect(st.linkOrchestrator.aprsIsOn, isFalse);
     });
 
     test('关掉发射来源时，发射自动改到还启用的那条', () async {

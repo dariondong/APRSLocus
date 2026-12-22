@@ -554,7 +554,7 @@ void main() {
       expect(st.linkOrchestrator.aprs.port, 14580);
     });
 
-    test('set_connection_source 启停来源；不允许关掉最后一个', () async {
+    test('set_connection_source 启停来源；可以关掉最后一个进入离线', () async {
       final st = TestAppContainer().container;
       await run(st, 'set_connection_source', {'source': 'tnc', 'enabled': true});
       expect(st.linkOrchestrator.tncOn, isTrue);
@@ -565,8 +565,9 @@ void main() {
 
       final last = await run(st, 'set_connection_source',
           {'source': 'tnc', 'enabled': false});
-      expect(last.text, contains('At least one'));
-      expect(st.linkOrchestrator.tncOn, isTrue);
+      expect(last.text, contains('disabled'));
+      expect(st.linkOrchestrator.tncOn, isFalse);
+      expect(st.linkOrchestrator.enabledSources, isEmpty);
 
       final bogus = await run(st, 'set_connection_source',
           {'source': 'bogus', 'enabled': true});

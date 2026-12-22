@@ -964,7 +964,7 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
           const PowerSaveHint(dense: true),
           _statusPill(st),
           const SizedBox(width: 6),
-          _connBtn(st),
+          if (st.hasSources) _connBtn(st),
           const SizedBox(width: 6),
           _quickPanelBtn(st),
           const SizedBox(width: 6),
@@ -977,7 +977,7 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
   }
 
   bool _showLinkBanner(HomeShellState st) =>
-      !st.connected && !st.connecting && !st.readOnlyMode;
+      st.hasSources && !st.connected && !st.connecting && !st.readOnlyMode;
 
   String _linkReason(HomeShellState st) {
     final s = S.of(context);
@@ -1117,8 +1117,9 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
     final s = S.of(context);
     final source = _sourceLabel(st);
     final (state, color) = _linkState(st);
+    final label = st.hasSources ? '$source · $state' : state;
     return Tooltip(
-      message: '${_linkDetail(st)}\n${s.linkTapForSettings}',
+      message: '${st.hasSources ? _linkDetail(st) : s.offline}\n${s.linkTapForSettings}',
       child: ClickCursor(
         child: GestureDetector(
           onTap: () => Navigator.push(
@@ -1144,7 +1145,7 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
-                    '$source · $state',
+                    label,
                     style: ts(11, c: color, w: FontWeight.w700),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1171,6 +1172,7 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
 
   (String, Color) _linkState(HomeShellState st) {
     final s = S.of(context);
+    if (!st.hasSources) return (s.offline, C.slate);
     if (st.readOnlyMode) return (s.pkwdwplRxOnly, C.cyan);
     if (st.connecting) return (s.connecting, C.blue);
     if (st.connected) return (s.connected, C.green);

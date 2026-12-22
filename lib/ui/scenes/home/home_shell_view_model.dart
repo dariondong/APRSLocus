@@ -56,6 +56,7 @@ class HomeShellState {
   final bool connected;
   final bool connecting;
   final bool readOnlyMode;
+  final bool hasSources;
   final String dataSource;
   final bool isIcomLanTx;
   final String aprsServer;
@@ -83,6 +84,7 @@ class HomeShellState {
     this.connected = false,
     this.connecting = false,
     this.readOnlyMode = false,
+    this.hasSources = true,
     this.dataSource = 'aprsis',
     this.isIcomLanTx = false,
     this.aprsServer = '',
@@ -114,6 +116,7 @@ class HomeShellState {
           other.connected == connected &&
           other.connecting == connecting &&
           other.readOnlyMode == readOnlyMode &&
+          other.hasSources == hasSources &&
           other.dataSource == dataSource &&
           other.isIcomLanTx == isIcomLanTx &&
           other.aprsServer == aprsServer &&
@@ -142,6 +145,7 @@ class HomeShellState {
         connected,
         connecting,
         readOnlyMode,
+        hasSources,
         dataSource,
         isIcomLanTx,
         aprsServer,
@@ -274,6 +278,7 @@ class HomeShellViewModel extends ViewModel<HomeShellState> {
       connected: _linkSource.connected || _aprsIs.connected,
       connecting: _linkSource.connecting,
       readOnlyMode: _linkSource.readOnlyMode,
+      hasSources: _linkSource.enabledSources.isNotEmpty,
       dataSource: _linkSource.dataSource,
       isIcomLanTx: _linkSource.isIcomLanTx,
       aprsServer: _aprsIs.aprs.server,
