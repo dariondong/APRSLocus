@@ -25,6 +25,7 @@ import '../services/station_directory.dart';
 import '../services/strategy_port.dart';
 import '../services/transport_service.dart';
 import 'group_protocol.dart';
+import 'aprs_ack.dart';
 import 'strategy_codec.dart';
 import '../contracts/pref_reader.dart';
 import '../contracts/pref_writer.dart';
@@ -893,7 +894,9 @@ class MessagingCoordinator
       _noteK10MessageTx(message, accepted);
 
   void _noteK10MessageTx(AprsMsg message, bool accepted) {
-    message.k10Tx = accepted ? K10MessageTx.accepted : K10MessageTx.unconfirmed;
+    message.k10Tx = accepted || message.acked
+        ? K10MessageTx.accepted
+        : K10MessageTx.unconfirmed;
     saveMessages();
     _changed();
   }
@@ -1145,18 +1148,12 @@ class MessagingCoordinator
         acceptOtherSsidMsgs &&
         baseCall(to) == baseCall(appCall);
     final toRadio = to == radioCall;
-    final ackedId = text.startsWith('ack') ? text.substring(3).trim() : null;
+    final ack = parseAprsAck(body);
+    final ackedId = ack?.accepted == true ? ack!.id : null;
     final radioAck = !acceptK10Ack || ackedId == null
         ? null
         : messages
-              .where(
-                (m) =>
-                    m.sent &&
-                    m.k10Tx != null &&
-                    m.id == ackedId &&
-                    m.to.toUpperCase() == src.toUpperCase() &&
-                    m.from.toUpperCase() == to,
-              )
+              .where((m) => m.matchesK10Ack(src, to, ackedId))
               .firstOrNull;
     String? groupId;
     if (!toApp && !toRadio && radioAck == null) {
@@ -1174,6 +1171,7 @@ class MessagingCoordinator
     if (ackedId != null) {
       if (radioAck != null) {
         radioAck.acked = true;
+        radioAck.k10Tx = K10MessageTx.accepted;
       } else if (addressedToApp) {
         for (final m in messages) {
           if (m.sent && m.k10Tx == null && m.id == ackedId) m.acked = true;

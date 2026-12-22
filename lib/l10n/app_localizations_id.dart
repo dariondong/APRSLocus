@@ -3697,7 +3697,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10TxUncertain =>
-      'Transmisi tidak dapat dikonfirmasi dan tidak akan dicoba ulang. Periksa radio dan sambungkan kembali Bluetooth.';
+      'Radio tidak mengonfirmasi pengiriman ini. Lihat ACK penerima untuk memastikan pesan diterima.';
 
   @override
   String get k10TxCancelled => 'Transmisi dibatalkan.';
@@ -12410,7 +12410,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get rfBlockUncertain =>
-      'Hasil pancar terakhir tidak pasti; sambungkan ulang';
+      'Respons pancar radio habis waktu. Baca ulang pengaturan APRS radio untuk memeriksa sambungan.';
 
   @override
   String get clockMode => 'Mode jam';

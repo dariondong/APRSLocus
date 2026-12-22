@@ -23,6 +23,13 @@ class AprsMsg {
 
   bool get translated => sentAs != null && sentAs!.isNotEmpty && sentAs != text;
 
+  bool matchesK10Ack(String sender, String recipient, String messageId) =>
+      sent &&
+      k10Tx != null &&
+      id == messageId &&
+      to.toUpperCase() == sender.toUpperCase() &&
+      from.toUpperCase() == recipient.toUpperCase();
+
   AprsMsg(
     this.from,
     this.to,

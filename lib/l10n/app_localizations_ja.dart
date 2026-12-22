@@ -3578,8 +3578,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10TxRejected => '無線機が送信を拒否しました。送信チャンネル、電池残量、設定を確認してください。';
 
   @override
-  String get k10TxUncertain =>
-      '送信を確認できなかったため、再試行しません。無線機を確認して Bluetooth を再接続してください。';
+  String get k10TxUncertain => '無線機から送信の応答がありません。メッセージの送達は相手局の ACK で確認できます。';
 
   @override
   String get k10TxCancelled => '送信を取り消しました。';
@@ -11993,7 +11992,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rfBlockCall => '無線機に有効なコールサインと SSID を設定してください';
 
   @override
-  String get rfBlockUncertain => '前回送信結果が不明。再接続して再試行';
+  String get rfBlockUncertain =>
+      '無線機の送信応答がタイムアウトしました。APRS 設定を再読み込みして接続を確認してください。';
 
   @override
   String get clockMode => 'クロックモード';

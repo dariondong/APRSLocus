@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import '../../domain/contracts/persistable_section.dart';
 import '../../data/devices/audio_link.dart';
 import '../../domain/radio/k10/k10_aprs_tx.dart';
+import '../../domain/messaging/aprs_ack.dart';
 import '../../domain/radio/k10/k10_aprs_types.dart';
 import '../../data/devices/k10/k10_link.dart';
 import '../../data/devices/tnc_link.dart';
@@ -971,13 +972,14 @@ class RfRelayAndIgateCoordinator
         _rfAckAt == null ||
         now.difference(_rfAckAt!).inMinutes >= 5 ||
         src != _rfAckPeer ||
-        (!rf && source != DeviceSources.aprsIs)) {
+        (!rf && source != DeviceSources.aprsIs && source != DeviceSources.k10)) {
       return;
     }
-    final body = normalized.substring(colon + 1);
-    final prefix = ':${(_rfAckLocal ?? local).padRight(9)}:';
-    if (body == '${prefix}ack$_rfAckId' || body == '${prefix}rej$_rfAckId') {
-      rfMessageFeedback = body.contains(':ack') ? RfStatus.ack : RfStatus.rej;
+    final ack = parseAprsAck(normalized.substring(colon + 1));
+    if (ack != null &&
+        ack.id == _rfAckId &&
+        ack.recipient == (_rfAckLocal ?? local)) {
+      rfMessageFeedback = ack.accepted ? RfStatus.ack : RfStatus.rej;
       _rfAckId = null;
       _notify();
     }
@@ -990,13 +992,36 @@ class RfRelayAndIgateCoordinator
     required bool rf,
     required String source,
   }) {
+    final canAcknowledgeK10 =
+        rf || source == DeviceSources.aprsIs || source == DeviceSources.k10;
+    if (!rf && source == DeviceSources.k10) {
+      final ack = parseAprsAck(body);
+      if (ack != null &&
+          (!ack.accepted ||
+              _findK10Message(src, ack.recipient, ack.id) == null)) {
+        return null;
+      }
+    }
     final parsed = _onParseIncomingMessage?.call(
       src,
       body,
       radioCall: rf && source == DeviceSources.k10 ? k10RadioCall : null,
-      acceptK10Ack: rf || source == DeviceSources.aprsIs,
+      acceptK10Ack: canAcknowledgeK10,
     );
-    if (parsed == null) return null;
+    if (parsed == null) {
+      if (rfFeedbackEnabled && canAcknowledgeK10 && _rfAckId == null) {
+        final ack = parseAprsAck(body);
+        if (ack != null &&
+            ack.accepted &&
+            _hasK10Receipt(src, ack.recipient, ack.id)) {
+          _rfAckPeer = src.toUpperCase();
+          _rfAckLocal = ack.recipient;
+          rfMessageFeedback = RfStatus.ack;
+          _notify();
+        }
+      }
+      return null;
+    }
     final info = parsed.$1;
     _log(LogLevel.info, '消息', '收到 $src：${_trunc(info)}');
     if (_isAppInBackground?.call() ?? false) {
@@ -1910,9 +1935,31 @@ class RfRelayAndIgateCoordinator
         _rfAckLocal = RfRelay.source(line);
         _rfAckId = message.group(2);
         _rfAckAt = now;
-        rfMessageFeedback = RfStatus.waitingAck;
+        if (_hasK10Receipt(_rfAckPeer!, _rfAckLocal ?? _call, _rfAckId!)) {
+          rfMessageFeedback = RfStatus.ack;
+          _rfAckId = null;
+        } else {
+          rfMessageFeedback = RfStatus.waitingAck;
+        }
       }
     }
+  }
+
+  AprsMsg? _findK10Message(String peer, String from, String id) => _messages
+      ?.call()
+      .where((m) => m.matchesK10Ack(peer, from, id))
+      .firstOrNull;
+
+  bool _hasK10Receipt(String peer, String from, String id) =>
+      _findK10Message(peer, from, id)?.acked ?? false;
+
+  bool hasK10PacketReceipt(String line) {
+    final colon = line.indexOf(':');
+    final from = RfRelay.source(line);
+    if (colon < 0 || from == null) return false;
+    final message = _rfAckMsgRe.firstMatch(line.substring(colon + 1));
+    return message != null &&
+        _hasK10Receipt(message[1]!.trim(), from, message[2]!);
   }
 
   bool get _k10BackgroundTxClear {

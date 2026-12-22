@@ -3699,7 +3699,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10TxUncertain =>
-      'Transmission could not be confirmed and will not be retried. Check the radio and reconnect Bluetooth.';
+      'The radio did not confirm this transmission. Check the recipient’s ACK for message delivery.';
 
   @override
   String get k10TxCancelled => 'Transmission cancelled.';
@@ -12391,7 +12391,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rfBlockUncertain =>
-      'Last TX result is uncertain; reconnect and retry';
+      'The radio’s transmit response timed out. Read the radio APRS settings again to check the link.';
 
   @override
   String get clockMode => 'Clock mode';
