@@ -1098,7 +1098,7 @@ class RfRelayAndIgateCoordinator
             source,
             enabled,
             ack: true,
-            dedupe: const Duration(seconds: 15),
+            dedupeWindow: const Duration(seconds: 15),
           );
         }
       }
@@ -1171,6 +1171,7 @@ class RfRelayAndIgateCoordinator
             rfWideLimit == limit &&
             (source != DeviceSources.k10 || _k10ForwardArmed) &&
             _consent(ConsentScope.igate),
+        dedupeWindow: null,
       );
     }
   }
@@ -1252,11 +1253,11 @@ class RfRelayAndIgateCoordinator
     String key,
     String source,
     bool Function() enabled, {
+    required Duration? dedupeWindow,
     bool gate = false,
     bool ack = false,
     K10TxPriority? priority,
     VoidCallback? onAccepted,
-    Duration dedupe = const Duration(seconds: 60),
   }) {
     final now = _clock.now();
     if (!_rfSourceReady(source) || !enabled()) {
@@ -1280,7 +1281,8 @@ class RfRelayAndIgateCoordinator
       }
     }
     final dedupeKey = '$source:$key';
-    if (!_rfRelayDedupe.accept(dedupeKey, window: dedupe)) {
+    if (dedupeWindow != null &&
+        !_rfRelayDedupe.accept(dedupeKey, window: dedupeWindow)) {
       _recordRfRelay('duplicate');
       return;
     }
@@ -1352,7 +1354,7 @@ class RfRelayAndIgateCoordinator
         if (e == K10AprsFailure.txCancelled ||
             e == K10AprsFailure.busy ||
             e == K10AprsFailure.conflict) {
-          _rfRelayDedupe.forget(dedupeKey);
+          if (dedupeWindow != null) _rfRelayDedupe.forget(dedupeKey);
           _recordRfRelay(
             e == K10AprsFailure.busy ? 'queue-full' : 'tx-cancelled',
           );
@@ -1472,7 +1474,7 @@ class RfRelayAndIgateCoordinator
       priority: position
           ? K10TxPriority.gatePosition
           : K10TxPriority.gateMessage,
-      dedupe: position
+      dedupeWindow: position
           ? const Duration(minutes: 5)
           : const Duration(seconds: 60),
       onAccepted: !position && target != null && source == DeviceSources.k10

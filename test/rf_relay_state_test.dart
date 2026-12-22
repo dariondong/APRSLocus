@@ -309,7 +309,8 @@ void main() {
 
   test('公共中继在 TNC 与音频使用同一规则，保留原始信息字节', () async {
     for (final source in [AppContainer.srcTnc, AppContainer.srcAudio]) {
-      final (state, _) = await fresh();
+      final clock = FakeClock();
+      final (state, _) = await fresh(clock: clock);
       state.linkOrchestrator.enabledSources.add(source);
       state.tnc.connected = state.audio.connected = true;
       state.linkOrchestrator.debugSetLinkUp(source, true);
@@ -321,11 +322,14 @@ void main() {
         digis: ['WIDE1-1'],
         info: '!test',
       )..addAll([0xff, 0x81]);
-      if (source == AppContainer.srcTnc) {
-        state.tnc.debugEmitRawAprsFrame(frame);
-      } else {
-        state.audio.debugEmitRawAprsFrame(frame);
+      void receive(List<int> bytes) {
+        if (source == AppContainer.srcTnc) {
+          state.tnc.debugEmitRawAprsFrame(bytes);
+        } else {
+          state.audio.debugEmitRawAprsFrame(bytes);
+        }
       }
+      receive(frame);
       await Future<void>.delayed(Duration.zero);
       final frames = source == AppContainer.srcTnc
           ? state.tnc.frames
@@ -335,7 +339,24 @@ void main() {
       expect(Ax25.readAddress(frames.single, 14), ('N0CALL', 7, true));
       state.tnc.debugEmitRawAprsFrame(frame);
       state.audio.debugEmitRawAprsFrame(frame);
+      await Future<void>.delayed(Duration.zero);
       expect(frames, hasLength(1));
+
+      clock.advance(const Duration(seconds: 16));
+      receive(frame);
+      await Future<void>.delayed(Duration.zero);
+      expect(frames, hasLength(2));
+      expect(frames.last, frames.first);
+
+      clock.advance(const Duration(seconds: 16));
+      receive(frames.last);
+      await Future<void>.delayed(Duration.zero);
+      expect(frames, hasLength(2));
+      expect(
+        state.rfRelayAndIgateCoordinator.rfRelayLastDecision,
+        'path-or-frame-rejected',
+      );
+
       state.linkOrchestrator.adoptDeviceLink(source, false);
       expect(state.rfRelayAndIgateCoordinator.rfDigipeater, isFalse);
     }
@@ -462,6 +483,32 @@ void main() {
     await radio.waitForTransmission();
     expect(sinceLastReceive.elapsedMilliseconds, greaterThanOrEqualTo(2000));
     expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['tx-accepted'], 1);
+    expect(state.k10.aprsSettings.pendingTxCount, 0);
+  });
+
+  test('K10 已转发的原始报文再次收到后可排队中继', () async {
+    final (state, radio) = await fresh();
+    await armK10(state);
+    final frame = Ax25.encodeUi(
+      source: 'N1ABC',
+      dest: 'APRS',
+      digis: ['WIDE1-1'],
+      info: '>relay fixture',
+    );
+    radio.receiveRf(frame);
+    await radio.waitForTransmission();
+    expect(
+      state.rfRelayAndIgateCoordinator.rfRelayCounts['tx-accepted'],
+      1,
+    );
+    expect(state.k10.aprsSettings.pendingTxCount, 0);
+
+    radio.receiveRf(frame);
+    await Future<void>.delayed(Duration.zero);
+    expect(state.k10.aprsSettings.pendingTxCount, 1);
+    expect(state.rfRelayAndIgateCoordinator.rfRelayCounts['duplicate'], isNull);
+
+    await state.k10.disconnect();
     expect(state.k10.aprsSettings.pendingTxCount, 0);
   });
 
