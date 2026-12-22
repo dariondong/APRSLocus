@@ -702,6 +702,26 @@ class AppLocalizationsId extends AppLocalizations {
   String get customMapTitle => 'Peta kustom';
 
   @override
+  String get customMapLibrary => 'Kelola peta kustom';
+
+  @override
+  String get customMapImportImages => 'Impor beberapa gambar QR';
+
+  @override
+  String get customMapLibraryEmpty =>
+      'Tambahkan sumber, pindai kode, atau pilih gambar QR.';
+
+  @override
+  String customMapSkippedImages(int count) {
+    return 'Melewati $count gambar yang tidak terbaca.';
+  }
+
+  @override
+  String customMapImportedCount(int count) {
+    return 'Menambahkan $count sumber peta.';
+  }
+
+  @override
   String get customMapEdit => 'Atur peta kustom';
 
   @override

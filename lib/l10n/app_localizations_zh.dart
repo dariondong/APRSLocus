@@ -692,6 +692,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customMapTitle => '自定义地图';
 
   @override
+  String get customMapLibrary => '管理自定义地图';
+
+  @override
+  String get customMapImportImages => '批量导入二维码图片';
+
+  @override
+  String get customMapLibraryEmpty => '还没有自定义图源。可添加图源、扫码或批量选择图片。';
+
+  @override
+  String customMapSkippedImages(int count) {
+    return '跳过了 $count 张无法识别的图片。';
+  }
+
+  @override
+  String customMapImportedCount(int count) {
+    return '新增了 $count 个图源。';
+  }
+
+  @override
   String get customMapEdit => '配置自定义地图';
 
   @override
@@ -12928,6 +12947,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get customMapTitle => '自訂地圖';
+
+  @override
+  String get customMapLibrary => '管理自訂地圖';
+
+  @override
+  String get customMapImportImages => '批次匯入 QR 碼圖片';
+
+  @override
+  String get customMapLibraryEmpty => '尚無自訂圖源。可新增圖源、掃描或批次選取圖片。';
+
+  @override
+  String customMapSkippedImages(int count) {
+    return '已略過 $count 張無法辨識的圖片。';
+  }
+
+  @override
+  String customMapImportedCount(int count) {
+    return '已新增 $count 個圖源。';
+  }
 
   @override
   String get customMapEdit => '設定自訂地圖';

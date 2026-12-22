@@ -102,6 +102,14 @@ class CustomMapSource {
   final String cacheId;
 
   String get cacheSource => 'custom_$cacheId';
+  bool sameDefinition(CustomMapSource other) =>
+      name == other.name &&
+      template == other.template &&
+      projection == other.projection &&
+      serverParts.join(',') == other.serverParts.join(',') &&
+      tileSize == other.tileSize &&
+      maxZoom == other.maxZoom;
+
   String get ovitalTemplate =>
       template.replaceAllMapped(_placeholder, (match) => '{\$${match[1]}}');
 

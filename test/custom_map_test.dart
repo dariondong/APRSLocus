@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -8,8 +9,12 @@ import 'package:aprslocus/l10n/app_localizations.dart';
 import 'package:aprslocus/model/custom_map_source.dart';
 import 'package:aprslocus/model/ovital_map_import.dart';
 import 'package:aprslocus/ui/scenes/map/tile_map.dart';
+import 'package:aprslocus/ui/scenes/settings/custom_map_library_page.dart';
 import 'package:aprslocus/ui/scenes/settings/custom_map_source_editor.dart';
+import 'package:aprslocus/ui/scenes/settings/map_qr_camera.dart';
 import 'package:aprslocus/ui/scenes/settings/map_qr_image.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +40,29 @@ String _qr({
 
   return 'ovobj?t=37&id=493&mt=1&na=${field(name)}'
       '&hn=${field(host)}&ul=${field(url)}$extra';
+}
+
+Future<Uint8List> _qrPng(String text) async {
+  final matrix = QRCodeWriter().encode(text, BarcodeFormat.qrCode, 384, 384);
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..drawColor(Colors.white, BlendMode.src);
+  final paint = Paint()..color = Colors.black;
+  for (var y = 0; y < matrix.height; y++) {
+    for (var x = 0; x < matrix.width; x++) {
+      if (matrix.get(x, y)) {
+        canvas.drawRect(Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1), paint);
+      }
+    }
+  }
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(matrix.width, matrix.height);
+  try {
+    final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+    return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+  } finally {
+    image.dispose();
+    picture.dispose();
+  }
 }
 
 class _TileRequests extends HttpOverrides {
@@ -206,7 +234,7 @@ void main() {
       final first = MapSettingsRepositoryImpl();
       final saved = FakeKeyValueStore();
       final source = importOvitalMap(_qr());
-      first.setCustomMap(source);
+      first.saveCustomMaps([source]);
       await first.save(saved);
       first.dispose();
 
@@ -222,7 +250,7 @@ void main() {
       restored.setMapType(MapType.customGcj.name);
       expect(restored.mapType, MapType.gaode.name);
       restored.setMapType(source.mapType.name);
-      restored.setCustomMap(null);
+      restored.removeCustomMap(source.cacheId);
       expect(restored.mapType, MapType.gaode.name);
       await restored.save(saved);
       expect(saved.containsKey('customMapJson'), isFalse);
@@ -235,30 +263,218 @@ void main() {
     },
   );
 
-  test('decodes a PNG into the same QR import flow', () async {
-    final qr = _qr(extra: '&po=0&ml=23&oy=1');
-    final matrix = QRCodeWriter().encode(qr, BarcodeFormat.qrCode, 384, 384);
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..drawColor(Colors.white, BlendMode.src);
-    final paint = Paint()..color = Colors.black;
-    for (var y = 0; y < matrix.height; y++) {
-      for (var x = 0; x < matrix.width; x++) {
-        if (matrix.get(x, y)) {
-          canvas.drawRect(
-            Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1),
-            paint,
-          );
+  test('migrates the previous source and saves and switches a batch', () async {
+    final old = importOvitalMap(_qr(name: 'Original'));
+    final saved = FakeKeyValueStore({
+      'mapType': old.mapType.name,
+      'customMapJson': jsonEncode(old.toJson()),
+    });
+    final repo = MapSettingsRepositoryImpl();
+    addTearDown(repo.dispose);
+    await repo.load(saved);
+    expect(repo.customMap?.cacheId, old.cacheId);
+    expect(repo.customMaps.map((source) => source.name), ['Original']);
+
+    final other = importOvitalMap(
+      _qr(name: 'Second', host: 'tiles2.example.org'),
+    );
+    final third = importOvitalMap(_qr(name: 'Third'));
+    repo.saveCustomMaps([other, third, importOvitalMap(_qr(name: 'Original'))]);
+    expect(repo.customMaps.map((source) => source.name), [
+      'Original',
+      'Second',
+      'Third',
+    ]);
+    expect(repo.customMap?.cacheId, old.cacheId);
+    repo.selectCustomMap(other.cacheId);
+    expect(repo.mapType, old.mapType.name);
+    expect(repo.customMap?.cacheId, other.cacheId);
+
+    final edited = importOvitalMap(_qr(name: 'Edited', extra: '&pn=1'));
+    repo.saveCustomMaps([edited], replaceId: other.cacheId);
+    expect(repo.mapType, MapType.customGcj.name);
+    expect(repo.customMap?.cacheId, edited.cacheId);
+    repo.removeCustomMap(third.cacheId);
+    await repo.save(saved);
+
+    final restored = MapSettingsRepositoryImpl();
+    addTearDown(restored.dispose);
+    await restored.load(saved);
+    expect(restored.customMaps.map((source) => source.name), [
+      'Original',
+      'Edited',
+    ]);
+    expect(restored.customMap?.cacheId, edited.cacheId);
+    restored.removeCustomMap(edited.cacheId);
+    expect(restored.mapType, MapType.gaode.name);
+    expect(restored.customMaps.single.cacheId, old.cacheId);
+  });
+
+  test(
+    'camera luminance frames use the same QR decoder with padded rows',
+    () async {
+      final payload = _qr();
+      final matrix = QRCodeWriter().encode(
+        payload,
+        BarcodeFormat.qrCode,
+        384,
+        384,
+      );
+      final stride = matrix.width + 16;
+      final gray = Uint8List(stride * matrix.height);
+      for (var y = 0; y < matrix.height; y++) {
+        for (var x = 0; x < matrix.width; x++) {
+          gray[y * stride + x] = matrix.get(x, y) ? 0 : 255;
         }
       }
-    }
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(matrix.width, matrix.height);
-    final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    picture.dispose();
-    final text = await readMapQrImage(png!.buffer.asUint8List());
+      expect(
+        await readMapQrFrame(
+          gray,
+          matrix.width,
+          matrix.height,
+          rowStride: stride,
+          pixelStride: 1,
+        ),
+        payload,
+      );
+    },
+  );
+
+  testWidgets('the library switches between sources with the same projection', (
+    tester,
+  ) async {
+    final first = importOvitalMap(_qr(name: 'First map'));
+    final second = importOvitalMap(_qr(name: 'Second map'));
+    final repo = MapSettingsRepositoryImpl()..saveCustomMaps([first, second]);
+    addTearDown(repo.dispose);
+    await tester.pumpWidget(
+      ListenableProvider<MapSettingsRepository>.value(
+        value: repo,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const CustomMapLibraryPage(),
+        ),
+      ),
+    );
+    expect(find.text('First map'), findsOneWidget);
+    expect(find.text('Second map'), findsOneWidget);
+    await tester.tap(find.text('Second map'));
+    await tester.pumpAndSettle();
+    expect(repo.customMap?.cacheId, second.cacheId);
+    expect(repo.mapType, first.mapType.name);
+    expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('decodes a PNG into the same QR import flow', () async {
+    final qr = _qr(extra: '&po=0&ml=23&oy=1');
+    final text = await readMapQrImage(await _qrPng(qr));
     expect(text, qr);
     expect(importOvitalMap(text).name, '示例图层');
+  });
+
+  testWidgets(
+    'batch import previews valid maps, skips invalid images and keeps the selection',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('aprslocus-map-batch-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final paths = (await tester.runAsync(() async {
+        final first = File('${dir.path}/first.png');
+        final second = File('${dir.path}/second.png');
+        final invalid = File('${dir.path}/invalid.png');
+        await first.writeAsBytes(await _qrPng(_qr(name: 'Imported first')));
+        await second.writeAsBytes(await _qrPng(_qr(name: 'Imported second')));
+        await invalid.writeAsString('This file contains no QR image.');
+        return [first.path, invalid.path, second.path];
+      }))!;
+      const picker = MethodChannel('plugins.flutter.io/file_selector');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(picker, (call) async {
+        expect(call.method, 'openFile');
+        expect(call.arguments['multiple'], true);
+        return paths;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(picker, null));
+      final original = importOvitalMap(_qr(name: 'Existing source'));
+      final repo = MapSettingsRepositoryImpl()..saveCustomMaps([original]);
+      addTearDown(repo.dispose);
+      await tester.pumpWidget(
+        ListenableProvider<MapSettingsRepository>.value(
+          value: repo,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: const CustomMapLibraryPage(),
+          ),
+        ),
+      );
+      final strings = AppLocalizations.of(
+        tester.element(find.byType(CustomMapLibraryPage)),
+      );
+      await tester.tap(find.text(strings.customMapImportImages));
+      final confirmation = find.byType(AlertDialog);
+      for (var i = 0; i < 60 && confirmation.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(confirmation, findsOneWidget);
+      expect(find.text('Imported first'), findsOneWidget);
+      expect(find.text('Imported second'), findsOneWidget);
+      expect(find.text(strings.customMapSkippedImages(1)), findsOneWidget);
+      expect(repo.customMaps, [original]);
+      await tester.tap(find.text(strings.save));
+      await tester.pumpAndSettle();
+      expect(repo.customMaps.map((source) => source.name), [
+        'Existing source',
+        'Imported first',
+        'Imported second',
+      ]);
+      expect(repo.customMap?.cacheId, original.cacheId);
+    },
+  );
+
+  testWidgets('closing the macOS scanner during startup releases the camera', (
+    tester,
+  ) async {
+    const channel = MethodChannel('camera_macos');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final opening = Completer<Map<String, Object?>>();
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'initialize') return opening.future;
+      if (call.method == 'destroy') return true;
+      throw UnimplementedError(call.method);
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const MapQrCamera(),
+        ),
+      );
+      await tester.pump();
+      expect(calls, ['initialize']);
+      await tester.pumpWidget(const SizedBox.shrink());
+      opening.complete({
+        'textureId': 42,
+        'size': {'width': 640.0, 'height': 480.0},
+      });
+      await tester.pumpAndSettle();
+      expect(calls, ['initialize', 'destroy']);
+      expect(tester.takeException(), isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('paste fills the editor, and saving activates the source', (
@@ -290,7 +506,9 @@ void main() {
                 context: context,
                 builder: (_) => CustomMapSourceEditor(
                   source: null,
-                  onSave: repo.setCustomMap,
+                  onSave: (source) {
+                    if (source != null) repo.saveCustomMaps([source]);
+                  },
                 ),
               ),
               child: const Text('Configure map'),
@@ -324,7 +542,7 @@ void main() {
         template: r'/tile/{$z-1}/{$x/2}/{$y/2}.png',
         tileSize: 512,
       );
-      repo.setCustomMap(source);
+      repo.saveCustomMaps([source]);
       await HttpOverrides.runWithHttpOverrides(
         () => tester.pumpWidget(
           ListenableProvider<MapSettingsRepository>.value(
@@ -357,6 +575,17 @@ void main() {
         '/tile/3/3/4.png',
         '/tile/3/4/3.png',
         '/tile/3/4/4.png',
+      });
+      final second = importOvitalMap(
+        _qr(name: 'Second host', host: 'other.example.org'),
+      );
+      repo.saveCustomMaps([second]);
+      http.client.requests.clear();
+      repo.selectCustomMap(second.cacheId);
+      await tester.pump();
+      expect(repo.mapType, source.mapType.name);
+      expect(http.client.requests.map((uri) => uri.host).toSet(), {
+        'other.example.org',
       });
       await tester.pumpWidget(const SizedBox.shrink());
     },

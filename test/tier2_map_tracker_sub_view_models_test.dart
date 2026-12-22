@@ -1,9 +1,8 @@
-import 'package:aprslocus/model/custom_map_source.dart';
+import 'package:aprslocus/data/repositories/map_settings_repository_impl.dart';
 import 'dart:async';
 
 import 'package:aprslocus/data/repositories/subscription_repository_impl.dart';
 import 'package:aprslocus/domain/repositories/location_picker_repository.dart';
-import 'package:aprslocus/domain/repositories/map_settings_repository.dart';
 import 'package:aprslocus/domain/repositories/position_repository.dart';
 import 'package:aprslocus/domain/result.dart';
 import 'package:aprslocus/domain/services/subscription_host.dart';
@@ -52,19 +51,8 @@ class _FakeLocationPickerRepository extends ChangeNotifier
   double? myLng;
 }
 
-class _FakeMapSettingsRepository extends ChangeNotifier
-    implements MapSettingsRepository {
-  @override
-  CustomMapSource? customMap;
-
-  @override
-  void setCustomMap(CustomMapSource? source) {
-    customMap = source;
-    if (source != null) setMapType(source.mapType.name);
-  }
-
-  @override
-  String mapType = 'gaode';
+class _FakeMapSettingsRepository extends MapSettingsRepositoryImpl {
+  set mapType(String value) => loadMapType(value);
 
   @override
   void setMapType(String t) {

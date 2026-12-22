@@ -1437,6 +1437,36 @@ abstract class AppLocalizations {
   /// **'自定义地图'**
   String get customMapTitle;
 
+  /// No description provided for @customMapLibrary.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理自定义地图'**
+  String get customMapLibrary;
+
+  /// No description provided for @customMapImportImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'批量导入二维码图片'**
+  String get customMapImportImages;
+
+  /// No description provided for @customMapLibraryEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有自定义图源。可添加图源、扫码或批量选择图片。'**
+  String get customMapLibraryEmpty;
+
+  /// No description provided for @customMapSkippedImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过了 {count} 张无法识别的图片。'**
+  String customMapSkippedImages(int count);
+
+  /// No description provided for @customMapImportedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增了 {count} 个图源。'**
+  String customMapImportedCount(int count);
+
   /// No description provided for @customMapEdit.
   ///
   /// In zh, this message translates to:

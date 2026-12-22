@@ -192,7 +192,20 @@ class _ImmersiveMapViewState extends State<_ImmersiveMapView>
   Future<void> _pickMapType() async {
     final vm = _vm;
     final st = vm.state;
-    final custom = context.read<MapSettingsRepository?>()?.customMap;
+    final settings = context.read<MapSettingsRepository?>();
+    final choices = [
+      for (final type in MapType.builtIn)
+        (type, type.label, null, st.mapType == type.name),
+      if (settings != null)
+        for (final source in settings.customMaps)
+          (
+            source.mapType,
+            source.name,
+            source.cacheId,
+            st.mapType == source.mapType.name &&
+                settings.customMap?.cacheId == source.cacheId,
+          ),
+    ];
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -208,36 +221,46 @@ class _ImmersiveMapViewState extends State<_ImmersiveMapView>
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(S.of(ctx).mapType, style: ts(16, w: FontWeight.w800)),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in [
-                  ...MapType.builtIn,
-                  if (custom != null) custom.mapType,
-                ])
-                  GestureDetector(
-                    onTap: () {
-                      vm.setMapType(t.name);
-                      Navigator.pop(ctx);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: st.mapType == t.name ? C.blue : C.bgSoft,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: st.mapType == t.name ? C.blue : C.border),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (type, label, id, active) in choices)
+                      GestureDetector(
+                        onTap: () {
+                          if (id == null) {
+                            vm.setMapType(type.name);
+                          } else {
+                            settings?.selectCustomMap(id);
+                          }
+                          Navigator.pop(ctx);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: active ? C.blue : C.bgSoft,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: active ? C.blue : C.border),
+                          ),
+                          child: Text(
+                            label,
+                            overflow: TextOverflow.ellipsis,
+                            style: ts(
+                              12,
+                              c: active ? Colors.white : C.slate,
+                              w: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
-                      child: Text(t == custom?.mapType ? custom!.name : t.label,
-                          overflow: TextOverflow.ellipsis,
-                          style: ts(12,
-                              c: st.mapType == t.name ? Colors.white : C.slate,
-                              w: FontWeight.w600)),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ]),
         ),

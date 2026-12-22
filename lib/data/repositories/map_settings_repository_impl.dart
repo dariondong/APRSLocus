@@ -54,7 +54,8 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   }
 
   String _mapType = 'gaode';
-  CustomMapSource? _customMap;
+  List<CustomMapSource> _customMaps = const [];
+  String? _selectedCustomId;
   bool _tileCacheOn = true;
   bool _offlineOnly = false;
   bool _trackLogOn = false;
@@ -66,10 +67,10 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   @override
   String get mapType {
     final type = mapTypeByName(_mapType);
-    return _validMapType(type) ? _mapType : 'gaode';
+    return type.isCustom ? customMap?.mapType.name ?? 'gaode' : _mapType;
   }
 
-  bool _validMapType(MapType type) => !type.isCustom || type == _customMap?.mapType;
+  bool _validMapType(MapType type) => !type.isCustom || type == customMap?.mapType;
 
   @override
   void setMapType(String t) {
@@ -79,12 +80,58 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   }
 
   @override
-  CustomMapSource? get customMap => _customMap;
+  CustomMapSource? get customMap =>
+      _customMaps.where((source) => source.cacheId == _selectedCustomId).firstOrNull;
 
   @override
-  void setCustomMap(CustomMapSource? source) {
-    _customMap = source;
-    _mapType = source?.mapType.name ?? mapType;
+  List<CustomMapSource> get customMaps => _customMaps;
+
+  @override
+  void saveCustomMaps(List<CustomMapSource> sources, {String? replaceId}) {
+    final next = List<CustomMapSource>.of(_customMaps);
+    if (replaceId != null) {
+      final index = next.indexWhere((source) => source.cacheId == replaceId);
+      if (index < 0 || sources.length != 1) return;
+      final incoming = sources.single;
+      if (next[index].sameDefinition(incoming)) return;
+      next[index] = incoming;
+      if (_selectedCustomId == replaceId) {
+        _selectedCustomId = incoming.cacheId;
+        if (mapTypeByName(_mapType).isCustom) _mapType = incoming.mapType.name;
+      }
+    } else {
+      for (final incoming in sources) {
+        if (next.any((existing) => existing.sameDefinition(incoming))) continue;
+        next.add(incoming);
+      }
+      if (next.length == _customMaps.length) return;
+      if (_customMaps.isEmpty) {
+        _selectedCustomId = next.first.cacheId;
+        _mapType = next.first.mapType.name;
+      }
+    }
+    _customMaps = List.unmodifiable(next);
+    notifyListeners();
+  }
+
+  @override
+  void selectCustomMap(String id) {
+    final source = _customMaps.where((entry) => entry.cacheId == id).firstOrNull;
+    if (source == null) return;
+    _selectedCustomId = source.cacheId;
+    _mapType = source.mapType.name;
+    notifyListeners();
+  }
+
+  @override
+  void removeCustomMap(String id) {
+    final next = _customMaps.where((source) => source.cacheId != id).toList();
+    if (next.length == _customMaps.length) return;
+    _customMaps = List.unmodifiable(next);
+    if (_selectedCustomId == id) {
+      _selectedCustomId = null;
+      _mapType = mapType;
+    }
     notifyListeners();
   }
 
@@ -150,12 +197,25 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
     _trackLogOn = prefs.getBool('trackLogOn') ?? _trackLogOn;
     _mapType = prefs.getString('mapType') ?? _mapType;
     final savedSource = prefs.getString('customMapJson');
+    _customMaps = const [];
+    _selectedCustomId = null;
     try {
-      _customMap = savedSource == null
-          ? null
-          : CustomMapSource.fromJson(jsonDecode(savedSource));
+      final saved = savedSource == null ? null : jsonDecode(savedSource);
+      if (saved is Map<String, dynamic> && saved['sources'] is List) {
+        final decoded = (saved['sources'] as List)
+            .map(CustomMapSource.fromJson)
+            .whereType<CustomMapSource>();
+        _customMaps = List.unmodifiable({
+          for (final source in decoded) source.cacheId: source,
+        }.values);
+        final selection = saved['selected'];
+        if (selection is String) _selectedCustomId = selection;
+      } else if (CustomMapSource.fromJson(saved) case final source?) {
+        _customMaps = List.unmodifiable([source]);
+        _selectedCustomId = source.cacheId;
+      }
     } on FormatException {
-      _customMap = null;
+      _customMaps = const [];
     }
     _tileCacheOn = prefs.getBool('tileCacheOn') ?? _tileCacheOn;
     _offlineOnly = prefs.getBool('offlineOnly') ?? _offlineOnly;
@@ -168,11 +228,13 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
   @override
   Future<void> save(PrefWriter writer) async {
     await writer.setBool('trackLogOn', _trackLogOn);
-    final custom = _customMap;
-    if (custom == null) {
+    if (_customMaps.isEmpty) {
       await writer.remove('customMapJson');
     } else {
-      await writer.setString('customMapJson', jsonEncode(custom.toJson()));
+      await writer.setString('customMapJson', jsonEncode({
+        'sources': _customMaps.map((source) => source.toJson()).toList(),
+        'selected': _selectedCustomId,
+      }));
     }
     await writer.setString('mapType', mapType);
     await writer.setBool('tileCacheOn', _tileCacheOn);
@@ -190,7 +252,8 @@ class MapSettingsRepositoryImpl extends ChangeNotifier
 
   void reset() {
     _mapType = 'gaode';
-    _customMap = null;
+    _customMaps = const [];
+    _selectedCustomId = null;
     _tileCacheOn = true;
     _offlineOnly = false;
     _trackLogOn = false;

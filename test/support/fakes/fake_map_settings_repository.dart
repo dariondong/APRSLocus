@@ -1,23 +1,10 @@
-import 'package:aprslocus/model/custom_map_source.dart';
-import 'package:aprslocus/domain/repositories/map_settings_repository.dart';
-import 'package:flutter/foundation.dart';
+import 'package:aprslocus/data/repositories/map_settings_repository_impl.dart';
 
-class FakeMapSettingsRepository extends ChangeNotifier
-    implements MapSettingsRepository {
-  @override
-  CustomMapSource? customMap;
-
-  @override
-  void setCustomMap(CustomMapSource? source) {
-    customMap = source;
-    if (source != null) setMapType(source.mapType.name);
-  }
-
+class FakeMapSettingsRepository extends MapSettingsRepositoryImpl {
   int setMapTypeCalls = 0;
   String? lastMapType;
 
-  @override
-  String mapType = 'gaode';
+  set mapType(String value) => loadMapType(value);
 
   @override
   bool tileCacheOn = true;
