@@ -1,8 +1,70 @@
 # 更新日志
 
+## [2.3.6] - 2026-12-22
+
+2.3.6 合入 K10 与地图修复 PR #123/#124/#126/#127，并包含 2.3.5 的传感器静止判定与音频修复。
+
+### 新增 / 修复
+
+- **K10 一键配置向导与运行拓扑（#123，感谢 guanzi008）**：新增一键配置向导和运行拓扑视图，补齐 K10 设置与工作模式的联动。
+- **K10 历史报告补录（#124，感谢 guanzi008）**：将 K10 历史报告补录到地图和数据包。
+- **K10 短信回执与发射超时（#127，感谢 guanzi008）**：保留短信回执，并恢复发射超时状态机。
+- **地图手势与台站回环（#126，感谢 ju1c3rSH）**：修复在台站 Widget 处拖动地图手势被忽略、台站在地图回环不可见的问题，并收紧缓存键、矢量可见性过滤与热力图请求匹配。
+
+### 已包含
+
+- **2.3.5**：传感器真正参与静止判定，静态 GPS 抖动不再写入历史轨迹；MotionService 租约修复。
+- **2.3.4**：低速直接判静止；「我的位置」面板在模拟位置/网络粗定位时显示「开启 GPS 定位」按钮。
+- **2.3.3**：音频采集不再随发射启停、后台 AFSK 解调、音频重启/卡顿修复。
+- **2.3.2 / 2.3.1**：音频/TNC 等设备经协调器连接、重启竞态修复；台站热力图重构（#122）。
+
+### 自 2.2.45 以来的主要更新
+
+- **底层重构与性能优化**：合入社区 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分）与底层代码优化，显著提升性能；架构迁移同时补齐了大量测试与 CI 约束（感谢 ju1c3rSH、BA7KSM）。
+- **K10 Pro**：支持原厂 8.01.49+ 及 8.02.x 英文固件；新增 USB CDC 写频/信道/接收记录、机身 APRS 历史与自动补录、工作模式预设（蓝牙 TNC / 离线中继 / 短信 ACK / 单向与双向 iGate）、统一射频发射调度与 ACK、使用向导与实时链路拓扑、奥维插件外接 GPS/KISS；连续修复蓝牙初始化、连接无数据、写入超时、历史长信标、重连循环、中继/网关调度、FCS 与前导保护等问题。
+- **APRSlocusBOX**：支持 BLE NUS 串口（FoloToy AI Passport 等无需 USB/SPP）、AI Passport 卡片模式与通用模式、BOX 协议文档入口，并完善盒子相关状态/设置。
+- **地图与界面**：地图 UI 重做（堆叠工具卡、紧凑统计与 On-Air Friends 合并卡、On-Air Friends 显示开关）；新增轻便模式、独立的传播预测弹出图层、台站来源/时间范围筛选、标准状态包发送间隔；重做上报状态条与按钮、数据包筛选面板、台站详情面板、电台身份页与传播预测弹出层；新增 APRS.tv / 外部地图入口与「我的位置」面板入口。
+- **连接与状态**：手动连接 TNC/音频等设备不再触发全局自动重连、不再强制连上 APRS-IS；关闭 APRS-IS 立即取消进行中的连接并清在线状态；当前发射/消息来源不在线时由手动连接的可发射链路自动接管；回到自身焦点会清除他人台站焦点；PHG 设置页提示会覆盖速度/航向字段。
+- **其它修复**：固定信标海拔与定位高度、外部地图 POI 名称、地图选择面板底色、K10 历史/固件识别/蓝牙超时与重连、K10 中继与网关排队、消息发送线路判断等。
+
+### 致谢
+
+- **BA7KSM**：感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。
+
+## [2.3.6] - 2026-12-22 (English)
+
+2.3.6 includes the K10 and map PRs #123/#124/#126/#127, along with the 2.3.5 sensor-based stationary detection and audio fixes.
+
+### Added / Fixed
+
+- **K10 setup wizard and runtime topology (#123, thanks guanzi008)**: adds a one-click setup wizard and runtime topology view, with K10 settings/work-mode wiring.
+- **K10 history report backfill (#124, thanks guanzi008)**: backfills K10 history reports into the map and packets.
+- **K10 SMS ACK and TX timeout (#127, thanks guanzi008)**: keeps SMS receipts and restores the TX timeout state machine.
+- **Map gestures and station wrapping (#126, thanks ju1c3rSH)**: fixes map dragging at station widgets and invisible station map copies, and tightens cache keys, vector visibility filtering and heatmap request matching.
+
+### Included
+
+- **2.3.5**: the accelerometer now participates in stationary detection and static GPS jitter no longer writes history points; MotionService lease fix.
+- **2.3.4**: low speed enters the stationary state directly; the My Position panel shows a "Start GPS" button for simulated location or network coarse location.
+- **2.3.3**: capture no longer stops/restarts on TX, background AFSK demodulation, audio restart/lag fixes.
+- **2.3.2 / 2.3.1**: orchestrator-driven audio/TNC connections and restart race fixes; station heatmap refactor (#122).
+
+### Highlights since 2.2.45
+
+- **Architecture refactor and performance**: merged the community 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) and low-level optimizations that significantly improve performance; the migration also added extensive tests and CI gates (thanks ju1c3rSH and BA7KSM).
+- **K10 Pro**: support for stock 8.01.49+ and 8.02.x English firmware; USB CDC programming/channels/receive history, on-radio APRS history and automatic backfill, work-mode presets (Bluetooth TNC / offline digipeater / message ACK / one- and two-way iGate), unified RF TX scheduling and ACK, setup guide and live link topology, Ovital-plugin external GPS/KISS; many BLE init, connected-but-no-data, write timeout, long-history beacon, reconnect-loop, relay/gateway scheduling, FCS and preamble fixes.
+- **APRSlocusBOX**: BLE NUS serial support (FoloToy AI Passport and similar, no USB/SPP needed), AI Passport card mode and generic mode, a BOX protocol docs entry, and related box status/settings improvements.
+- **Maps and UI**: map UI redesign (stacked tools card, compact stats + On-Air Friends card, On-Air Friends visibility switch); lightweight mode; standalone propagation forecast popup layer; station source/time-range filters; status packet interval; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page and propagation popup; APRS.tv / external map entries and "My location" panel entries.
+- **Connection and state**: manually connecting TNC/audio links no longer triggers a global auto-reconnect or forces APRS-IS; turning off APRS-IS cancels an in-flight connection and clears online state; when the current position/message source is offline, a manually connected transmittable link takes over; going back to self focus clears another station's focus; the PHG page notes that PHG replaces speed/course fields.
+- **Other fixes**: fixed-beacon altitude and GPS altitude, external map POI label, map chooser background, K10 history/firmware detection/BLE timeout and reconnect, K10 relay and gateway queueing, message route checks, and more.
+
+### Acknowledgements
+
+- **BA7KSM**: thanks to BA7KSM for the low-level code optimizations that significantly improve app performance.
+
 ## [2.3.5] - 2026-12-22
 
-2.3.5 让加速度计真正参与静止判定：传感器明确把设备判为静止时，即使 GPS 位置/速度抖动，也进入并保持静止，不再记录漂移轨迹；并合入 PR #123/#124/#125/#126/#127 的 K10 与地图修复。
+2.3.5 让加速度计真正参与静止判定：传感器明确把设备判为静止时，即使 GPS 位置/速度抖动，也进入并保持静止，不再记录漂移轨迹；并合入 PR #125 的 K10 原厂 APRS 发射信道 A/B 适配。
 
 ### 修复
 
@@ -14,10 +76,6 @@
 ### 新增 / 改进
 
 - **K10 原厂 APRS 发射信道 A/B（#125，感谢 guanzi008）**：USB 写频的「存储信道 APRS」增加对应信道 A、B。中文版原厂 8.01.53 起、英文版原厂 8.02.18 起启用，设备编码分别为 9 和 10；8.01.49 保持现有信道选择映射；保存复用原有信道整组读回校验与重启流程。
-- **K10 一键配置向导与运行拓扑（#123，感谢 guanzi008）**：新增一键配置向导和运行拓扑视图，补齐 K10 设置与工作模式的联动。
-- **K10 历史报告补录（#124，感谢 guanzi008）**：将 K10 历史报告补录到地图和数据包。
-- **K10 短信回执与发射超时（#127，感谢 guanzi008）**：保留短信回执，并恢复发射超时状态机。
-- **地图手势与台站回环（#126，感谢 ju1c3rSH）**：修复在台站 Widget 处拖动地图手势被忽略、台站在地图回环不可见的问题，并收紧缓存键、矢量可见性过滤与热力图请求匹配。
 
 ### 已包含
 
@@ -40,7 +98,7 @@
 
 ## [2.3.5] - 2026-12-22 (English)
 
-2.3.5 makes the accelerometer actually participate in stationary detection: when the sensor clearly reports the device as stationary, the app enters/keeps the stationary state even if GPS position/speed jitters, and stops recording drifting track points; it also includes PR #123/#124/#125/#126/#127 K10 and map fixes.
+2.3.5 makes the accelerometer actually participate in stationary detection: when the sensor clearly reports the device as stationary, the app enters/keeps the stationary state even if GPS position/speed jitters, and stops recording drifting track points; it also includes PR #125's K10 stock APRS TX channel A/B support.
 
 ### Fixed
 
@@ -52,10 +110,6 @@
 ### Added / Improved
 
 - **K10 stock APRS TX channel A/B (#125, thanks guanzi008)**: USB programming's "Stored channel APRS" now supports channels A and B. Enabled for stock Chinese firmware 8.01.53+ and English firmware 8.02.18+, with device codes 9 and 10; 8.01.49 keeps the existing channel-selection mapping; saving reuses the existing channel read-back verification and reboot flow.
-- **K10 setup wizard and runtime topology (#123, thanks guanzi008)**: adds a one-click setup wizard and runtime topology view, with K10 settings/work-mode wiring.
-- **K10 history report backfill (#124, thanks guanzi008)**: backfills K10 history reports into the map and packets.
-- **K10 SMS ACK and TX timeout (#127, thanks guanzi008)**: keeps SMS receipts and restores the TX timeout state machine.
-- **Map gestures and station wrapping (#126, thanks ju1c3rSH)**: fixes map dragging at station widgets and invisible station map copies, and tightens cache keys, vector visibility filtering and heatmap request matching.
 
 ### Included
 
