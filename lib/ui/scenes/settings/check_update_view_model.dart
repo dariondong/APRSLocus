@@ -3,12 +3,10 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/repositories/log_repository.dart';
 import '../../../domain/result.dart';
 import '../../../domain/services/update_downloader_host.dart';
 import '../../../domain/system/update_service.dart';
 import '../../../model/app_info.dart';
-import '../../../model/log_entry.dart';
 import '../../../model/update_channel.dart';
 import '../../../utils/update_notes.dart';
 import '../../../utils/version_compare.dart';
@@ -117,7 +115,6 @@ class CheckUpdateState {
   final bool dlError;
   final UpdatePkgItem? pkg;
   final List<UpdatePkgItem> localPackages;
-  final String? signatureStatus;
   final String updateChannelId;
   final String updateChannelName;
   final String updateChannelIcon;
@@ -139,7 +136,6 @@ class CheckUpdateState {
     this.dlError = false,
     this.pkg,
     this.localPackages = const <UpdatePkgItem>[],
-    this.signatureStatus,
     this.updateChannelId = kFallbackChannelId,
     this.updateChannelName = '',
     this.updateChannelIcon = '',
@@ -181,7 +177,6 @@ class CheckUpdateState {
           other.dlError == dlError &&
           other.pkg == pkg &&
           listEquals(other.localPackages, localPackages) &&
-          other.signatureStatus == signatureStatus &&
           other.updateChannelId == updateChannelId &&
           other.updateChannelName == updateChannelName &&
           other.updateChannelIcon == updateChannelIcon &&
@@ -204,7 +199,6 @@ class CheckUpdateState {
         dlError,
         pkg,
         Object.hashAll(localPackages),
-        signatureStatus,
         updateChannelId,
         updateChannelName,
         updateChannelIcon,
@@ -219,7 +213,6 @@ typedef ReleasesFetcher = Future<({int statusCode, String body})> Function(
 typedef UpdatePackagesScanner = Future<List<UpdatePkgItem>> Function(
   String savedPkgPath,
 );
-typedef UpdateSignatureVerifier = Future<String> Function(UpdatePkgItem pkg);
 typedef UpdateDownloadStarter = Future<void> Function({
   required String url,
   required String fileName,
@@ -231,11 +224,9 @@ typedef UpdatePackageRemover = Future<void> Function(UpdatePkgItem pkg);
 class CheckUpdateViewModel extends ViewModel<CheckUpdateState> {
   CheckUpdateViewModel({
     required UpdateService service,
-    required LogRepository logs,
     required UpdateDownloaderHost downloadHost,
     ReleasesFetcher? fetchReleases,
     UpdatePackagesScanner? scanPackages,
-    UpdateSignatureVerifier? verifySignature,
     Listenable? downloadListenable,
     UpdateDownloadSnapshot Function()? readDownload,
     void Function(UpdateDownloaderHost host)? bindDownloadHost,
@@ -246,11 +237,9 @@ class CheckUpdateViewModel extends ViewModel<CheckUpdateState> {
     VoidCallback? onDownloadCompleted,
   }) : this._(
           service,
-          logs,
           downloadHost,
           fetchReleases,
           scanPackages,
-          verifySignature,
           downloadListenable,
           readDownload,
           bindDownloadHost,
@@ -263,11 +252,9 @@ class CheckUpdateViewModel extends ViewModel<CheckUpdateState> {
 
   CheckUpdateViewModel._(
     this._service,
-    this._logs,
     this._downloadHost,
     this._fetchReleases,
     this._scanPackages,
-    this._verifySignature,
     this._downloadListenable,
     this._readDownload,
     void Function(UpdateDownloaderHost host)? bindDownloadHost,
@@ -299,11 +286,9 @@ class CheckUpdateViewModel extends ViewModel<CheckUpdateState> {
   static const String _repoName = 'APRSLocus';
 
   final UpdateService _service;
-  final LogRepository _logs;
   final UpdateDownloaderHost _downloadHost;
   final ReleasesFetcher? _fetchReleases;
   final UpdatePackagesScanner? _scanPackages;
-  final UpdateSignatureVerifier? _verifySignature;
   final Listenable? _downloadListenable;
   final UpdateDownloadSnapshot Function()? _readDownload;
   final UpdateDownloadStarter? _startDownload;
@@ -325,8 +310,6 @@ class CheckUpdateViewModel extends ViewModel<CheckUpdateState> {
   List<UpdatePkgItem> _localPackages = const <UpdatePkgItem>[];
   UpdatePkgItem? _pkg;
   int _doneSeqSeen = 0;
-  String? _sig;
-  String? _sigFor;
   bool _disposed = false;
 
   Future<void> _refreshChannels() async {
@@ -372,7 +355,6 @@ class CheckUpdateViewModel extends ViewModel<CheckUpdateState> {
       dlError: snap.error != null,
       pkg: _pkg,
       localPackages: List<UpdatePkgItem>.unmodifiable(_localPackages),
-      signatureStatus: _sig,
       updateChannelId: _service.updateChannelId,
       updateChannelName: _service.updateChannelName,
       updateChannelIcon: _service.updateChannelNow?.icon ?? '',
@@ -425,39 +407,6 @@ class CheckUpdateViewModel extends ViewModel<CheckUpdateState> {
     );
   }
 
-  Future<void> recheckSignature() async {
-    _sigFor = null;
-    _sig = null;
-    await checkSignature();
-  }
-
-  Future<void> checkSignature() async {
-    final p = _pkg;
-    final verifier = _verifySignature;
-    if (p == null || verifier == null) {
-      if (_sig != null) {
-        _sig = null;
-        _sync();
-      }
-      return;
-    }
-    if (_sigFor == p.name && _sig != null && _sig != 'checking') return;
-    final name = p.name;
-    _sigFor = name;
-    _sig = 'checking';
-    _sync();
-    final result = await verifier(p);
-    if (_disposed) return;
-    _logs.logLine(
-      result == 'ok' ? LogLevel.info : LogLevel.warn,
-      '更新校验',
-      result == 'ok' ? '签名与本机一致' : '签名没对上：$result',
-    );
-    if (_pkg?.name != name) return;
-    _sig = result;
-    _sync();
-  }
-
   Future<void> deletePackage(UpdatePkgItem p) async {
     await _removePackage?.call(p);
     if (_disposed) return;
@@ -495,7 +444,6 @@ class CheckUpdateViewModel extends ViewModel<CheckUpdateState> {
     _localPackages = list;
     _pkg = list.isEmpty ? null : list.first;
     _sync();
-    unawaited(checkSignature());
     return const Ok<void>(null);
   }
 

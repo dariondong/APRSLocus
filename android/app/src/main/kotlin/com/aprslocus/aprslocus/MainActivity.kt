@@ -4,9 +4,7 @@ import android.Manifest
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
-import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -21,7 +19,6 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.security.MessageDigest
 
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "com.aprslocus/location"
@@ -767,20 +764,6 @@ class MainActivity : FlutterActivity() {
                         result.success(ok)
                     }
                 }
-                // 安装包的身份：包名 / 版本号 / 签名摘要。不安装，只读。
-                "apkInfo" -> {
-                    val path = call.argument<String>("path")
-                    if (path == null) {
-                        result.error("NO_PATH", "缺少安装包路径", null)
-                    } else {
-                        Thread {
-                            val info = apkInfoOf(path)
-                            runOnUiThread { result.success(info) }
-                        }.start()
-                    }
-                }
-                // 本应用自己的身份（包名 / 版本号 / 签名摘要）：校验下载包时拿它比。
-                "ownSignature" -> result.success(ownInfo())
                 // 把下载好的包复制进系统「下载」目录（用户要求能自己找到）。
                 "copyToDownloads" -> {
                     val path = call.argument<String>("path")
@@ -813,7 +796,7 @@ class MainActivity : FlutterActivity() {
                         result.success(deleteDownload(name))
                     }
                 }
-                // 从「下载」里取包未安装：先校签名，再交给系统安装器。
+                // 从「下载」里取包未安装：先复制到缓存，再交给系统安装器。
                 "installApkFromDownloads" -> {
                     val name = call.argument<String>("name")
                     if (name == null) {
@@ -829,26 +812,6 @@ class MainActivity : FlutterActivity() {
                                     result.success(if (launchInstall(f)) "ok" else "failed")
                                 }
                             }
-                        }.start()
-                    }
-                }
-                // 校一下「下载」里那个包的签名（不安装、不留副本）。
-                "verifyDownloads" -> {
-                    val name = call.argument<String>("name")
-                    if (name == null) {
-                        result.error("NO_NAME", "缺少安装包名", null)
-                    } else {
-                        Thread {
-                            val prep = prepareDownloadsApk(name)
-                            val f = prep.file
-                            val status = if (f == null) {
-                                prep.error ?: "failed"
-                            } else {
-                                // 只是看一眼：临时副本立刻删掉
-                                if (!f.delete()) f.deleteOnExit()
-                                "ok"
-                            }
-                            runOnUiThread { result.success(status) }
                         }.start()
                     }
                 }
@@ -1786,11 +1749,11 @@ class MainActivity : FlutterActivity() {
     }
 
     /// 一次「从下载目录取包」的准备结果：要么给出可直接安装的本地文件，
-    /// 要么给出失败原因（`no-file` / `sig-mismatch` / `failed`）。
+    /// 要么给出失败原因（`no-file` / `failed`）。
     private class ApkPrep(val file: File?, val error: String?)
 
     /// 从系统「下载」目录取一个安装包：复制到 cacheDir/update（应用自己可读）
-    /// → 校验证书与本机一致 → 交给系统安装器。
+    /// → 交给系统安装器。
     ///
     /// 为什么不在下载目录里直接装：Android 10 起应用拿不到公共下载目录的
     /// 文件路径（scoped storage），FileProvider 也就读不到它；而从 MediaStore
@@ -1798,24 +1761,12 @@ class MainActivity : FlutterActivity() {
     /// 复制一份到 cache 是最稳的一条路，二十几 MB 拷一次不到一秒。
     private fun prepareDownloadsApk(name: String): ApkPrep {
         val safe = name.replace('/', '_').replace('\\', '_')
-        val mine = ownSignature() ?: return ApkPrep(null, "failed")
         val dir = File(cacheDir, "update")
         if (!dir.exists() && !dir.mkdirs()) return ApkPrep(null, "failed")
         // 只留一份：上一次没装完的副本在这里清掉
         dir.listFiles()?.forEach { if (it.isFile) it.delete() }
         val target = File(dir, safe)
         if (!copyDownloadsTo(safe, target)) return ApkPrep(null, "no-file")
-        val info = apkInfoOf(target.absolutePath)
-        if (info == null) {
-            target.delete()
-            return ApkPrep(null, "failed")
-        }
-        val sig = info["sig"] as? String
-        val pkg = info["package"] as? String
-        if (sig == null || sig != mine || pkg != packageName) {
-            target.delete()
-            return ApkPrep(null, "sig-mismatch")
-        }
         return ApkPrep(target, null)
     }
 
@@ -1922,109 +1873,6 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) {
         }
         return ok
-    }
-
-    /// 本应用的签名摘要（SHA-256，多个签名按字典序用逗号连）。
-    private fun ownSignature(): String? = ownInfo()?.get("sig") as? String
-
-    /// 本应用的包名 / 版本号 / 签名摘要。
-    @Suppress("DEPRECATION")
-    private fun ownInfo(): Map<String, Any?>? {
-        return try {
-            val info = packageManager.getPackageInfo(packageName, signatureFlags())
-            val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                info.longVersionCode
-            } else {
-                info.versionCode.toLong()
-            }
-            mapOf(
-                "sig" to signatureDigestOf(info),
-                "package" to info.packageName,
-                "versionCode" to code
-            )
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun signatureFlags(): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES
-        } else {
-            @Suppress("DEPRECATION")
-            PackageManager.GET_SIGNATURES
-        }
-
-    /// 一个包（已安装的、或磁盘上的 apk）到底用哪张证书签的。
-    @Suppress("DEPRECATION")
-    private fun signatureDigestOf(info: PackageInfo): String? {
-        val sigs: List<Signature> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val si = info.signingInfo ?: return null
-            si.apkContentsSigners?.toList() ?: return null
-        } else {
-            info.signatures?.toList() ?: return null
-        }
-        if (sigs.isEmpty()) return null
-        return sigs.map { sha256Hex(it.toByteArray()) }.sorted().joinToString(",")
-    }
-
-    private fun sha256Hex(data: ByteArray): String {
-        return hex(MessageDigest.getInstance("SHA-256").digest(data))
-    }
-
-    private fun hex(d: ByteArray): String {
-        val sb = StringBuilder(d.size * 2)
-        for (b in d) {
-            val v = b.toInt() and 0xFF
-            if (v < 16) sb.append('0')
-            sb.append(Integer.toHexString(v))
-        }
-        return sb.toString()
-    }
-
-    /// 一个文件的 SHA-256。联网校验拿它跟仓库里那份资产的 digest 比——
-    /// 签名只说明「同一个证书签的」，摘要才说明「就是这一次发布的那个文件」。
-    private fun sha256OfFile(f: File): String? {
-        return try {
-            val md = MessageDigest.getInstance("SHA-256")
-            f.inputStream().use { ins ->
-                val buf = ByteArray(1 shl 16)
-                while (true) {
-                    val n = ins.read(buf)
-                    if (n <= 0) break
-                    md.update(buf, 0, n)
-                }
-            }
-            hex(md.digest())
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    /// 读一个 apk 的包名 / 版本号 / 签名摘要（不安装）。
-    @Suppress("DEPRECATION")
-    private fun apkInfoOf(path: String): Map<String, Any?>? {
-        return try {
-            val f = File(path)
-            if (!f.exists()) return null
-            val info = packageManager.getPackageArchiveInfo(f.absolutePath, signatureFlags())
-                ?: return null
-            val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                info.longVersionCode
-            } else {
-                info.versionCode.toLong()
-            }
-            mapOf(
-                "sig" to signatureDigestOf(info),
-                "package" to info.packageName,
-                "versionCode" to code,
-                "versionName" to info.versionName,
-                "size" to f.length(),
-                "sha256" to sha256OfFile(f)
-            )
-        } catch (_: Exception) {
-            null
-        }
     }
 
     override fun onDestroy() {

@@ -12,7 +12,6 @@ import '../../../data/network/pinned_http.dart';
 import '../../../data/platform/device_abi.dart';
 import '../../../data/platform/update_downloader.dart';
 import '../../../data/platform/update_installer.dart';
-import '../../../domain/repositories/log_repository.dart';
 import '../../../domain/services/update_downloader_host.dart';
 import '../../../domain/system/update_service.dart';
 import '../../../model/app_info.dart';
@@ -22,7 +21,6 @@ import '../../theme/theme.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/settings_widgets.dart';
-import '../backup/backup_page.dart';
 import 'check_update_view_model.dart';
 
 class _ReleaseInfo {
@@ -212,23 +210,6 @@ class CheckUpdatePage extends StatelessWidget {
     return list;
   }
 
-  static Future<String> _verifySignature(UpdatePkgItem p) async {
-    if (!UpdateInstaller.isAndroid) return 'unreadable';
-    final path = p.path;
-    if (path != null && path.isNotEmpty) {
-      return switch (await UpdateInstaller.verify(path)) {
-        ApkTrust.ok => 'ok',
-        ApkTrust.mismatch => 'mismatch',
-        ApkTrust.unknown || ApkTrust.skip => 'unreadable',
-      };
-    }
-    return switch (await UpdateInstaller.verifyDownloads(p.name)) {
-      'ok' => 'ok',
-      'sig-mismatch' => 'mismatch',
-      _ => 'unreadable',
-    };
-  }
-
   static Future<void> _removePackage(UpdatePkgItem p) async {
     if (UpdateInstaller.isAndroid) {
       await UpdateInstaller.remove(p.name);
@@ -257,11 +238,9 @@ class CheckUpdatePage extends StatelessWidget {
     return ChangeNotifierProvider<CheckUpdateViewModel>(
       create: (ctx) => CheckUpdateViewModel(
         service: ctx.read<UpdateService>(),
-        logs: ctx.read<LogRepository>(),
         downloadHost: ctx.read<UpdateDownloaderHost>(),
         fetchReleases: _fetchReleases,
         scanPackages: _scanPackages,
-        verifySignature: _verifySignature,
         downloadListenable: dl,
         readDownload: () => UpdateDownloadSnapshot(
           running: dl.running,
@@ -477,38 +456,6 @@ class _CheckUpdateViewState extends State<_CheckUpdateView>
   }
 
   void _showInstallDialog(UpdatePkgItem p) {
-    if (_vm.state.signatureStatus == 'mismatch') {
-      final s = S.of(context);
-      showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: C.white,
-          title: Text(s.updateSigMismatchTitle,
-              style: ts(15, w: FontWeight.w700)),
-          content: Text(s.updateSigMismatchHelp, style: ts(13, h: 1.5)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(s.cancel),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: C.blue),
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const BackupPage(),
-                  ),
-                );
-              },
-              child: Text(s.updateSigGoBackup),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -598,12 +545,6 @@ class _CheckUpdateViewState extends State<_CheckUpdateView>
       }
       final path = p.path;
       if (path != null) {
-        final trust = await UpdateInstaller.verify(path);
-        if (!mounted) return;
-        if (trust != ApkTrust.ok) {
-          _showSnack(S.of(context).updatePkgSigBad);
-          return;
-        }
         final ok = await UpdateInstaller.installPath(path);
         if (!mounted) return;
         if (!ok) _showSnack(S.of(context).cannotLaunchInstaller);
@@ -614,9 +555,6 @@ class _CheckUpdateViewState extends State<_CheckUpdateView>
       switch (r) {
         case 'ok':
           return;
-        case 'sig-mismatch':
-          _showSnack(S.of(context).updatePkgSigBad);
-          break;
         case 'no-file':
           _showSnack(S.of(context).updatePkgNoFile);
           break;
@@ -1486,33 +1424,12 @@ class _CheckUpdateViewState extends State<_CheckUpdateView>
     );
   }
 
-  IconData _sigIcon(String? sig) => switch (sig) {
-        'ok' => Icons.verified_user_outlined,
-        'mismatch' => Icons.gpp_bad_outlined,
-        'checking' => Icons.hourglass_empty_rounded,
-        _ => Icons.help_outline_rounded,
-      };
-
-  Color _sigColor(String? sig) => switch (sig) {
-        'ok' => C.green,
-        'mismatch' => C.red,
-        _ => C.grey,
-      };
-
-  String _sigLabel(String? sig) => switch (sig) {
-        'ok' => S.of(context).updatePkgSigOk,
-        'mismatch' => S.of(context).updatePkgSigMismatch,
-        'checking' => S.of(context).updatePkgSigChecking,
-        _ => S.of(context).updatePkgSigUnchecked,
-      };
-
   Widget _downloadedCard(
     CheckUpdateViewModel vm,
     CheckUpdateState st,
     bool isWin,
   ) {
     final p = st.pkg!;
-    final sig = st.signatureStatus;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: cardDeco(),
@@ -1568,36 +1485,6 @@ class _CheckUpdateViewState extends State<_CheckUpdateView>
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (!isWin) ...[
-            const SizedBox(height: 8),
-            InkWell(
-              onTap: sig == 'checking'
-                  ? null
-                  : () => unawaited(vm.recheckSignature()),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  children: [
-                    if (sig == 'checking')
-                      const SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: CircularProgressIndicator(strokeWidth: 1.6),
-                      )
-                    else
-                      Icon(_sigIcon(sig), size: 13, color: _sigColor(sig)),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        _sigLabel(sig),
-                        style: ts(11, c: _sigColor(sig)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
           const SizedBox(height: 12),
           if (!isWin)
             Row(

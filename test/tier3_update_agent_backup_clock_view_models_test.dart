@@ -34,7 +34,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes/fake_gate_repository.dart';
 import 'support/fakes/fake_guide_repository.dart';
-import 'support/fakes/fake_log_repository.dart';
 
 class _FakeDownloaderHost implements UpdateDownloaderHost {
   @override
@@ -60,12 +59,6 @@ class _FakeDownloaderHost implements UpdateDownloaderHost {
 
   @override
   String downloadedBytes(String got, String total) => '$got/$total';
-
-  @override
-  String get updatePkgSigBad => 'Bad sig';
-
-  @override
-  String get updatePkgSigUnknown => 'Unknown sig';
 
   @override
   String get downloadComplete => 'Complete';
@@ -378,7 +371,6 @@ void main() {
 
   test('CheckUpdateViewModel 检查版本、下载通知与包管理', () async {
     final service = UpdateService();
-    final logs = FakeLogRepository();
     final host = _FakeDownloaderHost();
     final dlNotifier = ChangeNotifier();
     var running = false;
@@ -388,7 +380,6 @@ void main() {
 
     final vm = CheckUpdateViewModel(
       service: service,
-      logs: logs,
       downloadHost: host,
       downloadListenable: dlNotifier,
       readDownload: () => UpdateDownloadSnapshot(
@@ -418,7 +409,6 @@ void main() {
       scanPackages: (_) async => const <UpdatePkgItem>[
         UpdatePkgItem('APRSLocus_99.0.0.apk', 1024, '/tmp/a.apk'),
       ],
-      verifySignature: (_) async => 'ok',
       removePackage: (p) async => deleted.add(p.name),
     );
 
@@ -428,7 +418,6 @@ void main() {
     expect(vm.state.latest?.tagName, '99.0.0');
     expect(vm.state.isNewer, isTrue);
     expect(vm.state.pkg?.name, 'APRSLocus_99.0.0.apk');
-    expect(vm.state.signatureStatus, 'ok');
     expect(vm.state.alreadyDownloadedLatest, isTrue);
 
     vm.setUpdatePkgAction('delete');
@@ -452,11 +441,9 @@ void main() {
 
   testWidgets('CheckUpdatePage 接收 viewModel 渲染最新版本卡片', (tester) async {
     final service = UpdateService();
-    final logs = FakeLogRepository();
     final host = _FakeDownloaderHost();
     final vm = CheckUpdateViewModel(
       service: service,
-      logs: logs,
       downloadHost: host,
       fetchReleases: (_) async => (
         statusCode: 200,

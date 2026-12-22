@@ -121,23 +121,6 @@ class UpdateDownloader extends ChangeNotifier {
       path = file.path;
 
       if (defaultTargetPlatform == TargetPlatform.android) {
-        final trust = await UpdateInstaller.verify(file.path);
-        if (trust != ApkTrust.ok) {
-          try {
-            if (await file.exists()) await file.delete();
-          } catch (_) {}
-          path = null;
-          publicPath = null;
-          publicName = null;
-          tag = null;
-          error = trust == ApkTrust.mismatch
-              ? (_host?.updatePkgSigBad ?? 'signature mismatch')
-              : (_host?.updatePkgSigUnknown ?? 'cannot verify');
-          statusText = error!;
-          _notify();
-          _notifyBar();
-          return;
-        }
         final pub = await UpdateInstaller.publish(file.path, fileName);
         if (pub != null && pub.startsWith('Download/')) {
           publicPath = pub;

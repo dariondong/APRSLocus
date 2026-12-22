@@ -2,8 +2,6 @@ abstract class UpdateDownloaderHost {
   String get connectingEllipsis;
   String downloadHttpError(int status);
   String downloadedBytes(String got, String total);
-  String get updatePkgSigBad;
-  String get updatePkgSigUnknown;
   String get downloadComplete;
   String get downloadFailed;
   String get downloadCanceled;

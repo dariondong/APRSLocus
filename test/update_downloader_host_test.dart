@@ -22,8 +22,6 @@ void main() {
     expect(host.connectingEllipsis, isNotEmpty);
     expect(host.downloadHttpError(404), l.downloadHttpError(404));
     expect(host.downloadedBytes('1 KB', '2 KB'), l.downloadedBytes('1 KB', '2 KB'));
-    expect(host.updatePkgSigBad, l.updatePkgSigBad);
-    expect(host.updatePkgSigUnknown, l.updatePkgSigUnknown);
     expect(host.downloadComplete, l.downloadComplete);
     expect(host.downloadComplete, isNotEmpty);
     expect(host.downloadFailed, l.downloadFailed);

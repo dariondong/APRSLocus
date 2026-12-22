@@ -17,12 +17,6 @@ class AppUpdateDownloaderHost implements UpdateDownloaderHost {
       _state.wiring.l10n.downloadedBytes(got, total);
 
   @override
-  String get updatePkgSigBad => _state.wiring.l10n.updatePkgSigBad;
-
-  @override
-  String get updatePkgSigUnknown => _state.wiring.l10n.updatePkgSigUnknown;
-
-  @override
   String get downloadComplete => _state.wiring.l10n.downloadComplete;
 
   @override
