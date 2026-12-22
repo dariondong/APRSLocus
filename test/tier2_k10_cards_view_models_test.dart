@@ -393,45 +393,15 @@ Widget _app(Widget home) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('K10GuideViewModel 同步引导状态、处理读台错误与切入短信链路', () async {
-    final link = K10Link(transport: _FakeK10Transport());
-    addTearDown(link.dispose);
-    final repo = _FakeK10UsageRepository(link);
-    final vm = K10GuideViewModel(repo: repo);
-
-    expect(vm.state.blockers, <String>['link']);
-    expect(vm.state.ready, isFalse);
-
-    await vm.readRadioCommand.execute();
-    expect(vm.state.readError, K10GuideReadError.disconnected);
-
-    expect(vm.useK10ForMessages(), isTrue);
-    expect(repo.useK10Calls, 1);
-    expect(vm.state.ready, isTrue);
-
-    vm.dispose();
-    repo.myFullCall = 'LATER-1';
-    repo.publish();
-    expect(vm.state.myFullCall, 'BG7LZG-9');
-
-    repo.dispose();
-  });
-
-  testWidgets('K10GuidePage 与 K10TopologyPage 接收 viewModel 渲染并响应变化', (
+  testWidgets('K10TopologyPage 接收 viewModel 渲染并响应变化', (
     tester,
   ) async {
     final link = K10Link(transport: _FakeK10Transport());
     addTearDown(link.dispose);
     final repo = _FakeK10UsageRepository(link);
-    final guideVm = K10GuideViewModel(repo: repo);
     final topoVm = K10TopologyViewModel(repo: repo);
-    addTearDown(guideVm.dispose);
     addTearDown(topoVm.dispose);
     addTearDown(repo.dispose);
-
-    await tester.pumpWidget(_app(K10GuidePage(viewModel: guideVm)));
-    await tester.pump();
-    expect(find.byType(K10GuidePage), findsOneWidget);
 
     final msg = AprsMsg('BG7LZG-9', 'N1ABC', 'hi', DateTime.now())
       ..k10Tx = K10MessageTx.accepted;

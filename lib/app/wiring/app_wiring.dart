@@ -772,7 +772,7 @@ class AppWiring {
       onSetAprsStatusText: identityRepository.setAprsStatusText,
       getFilterString: () => mapSettings.filterString,
       getDataNoticeAccepted: () => gateRepository.dataNoticeAccepted,
-      onRequestDataNotice: () => gateRepository.requestDataNotice(),
+      onRequestDataNotice: ({then}) => gateRepository.requestDataNotice(then: then),
       getInstallMarkSent: () => identityRepository.installMarkSent,
       onMarkInstallSent: () => identityRepository.markInstallSent(),
       onEnsureConsent: (want, {then}) =>
@@ -829,6 +829,8 @@ class AppWiring {
       hasConsent: (s) => gateRepository.hasConsent(s),
       onEnsureRfConsent: ([then]) => linkOrchestrator.ensureRfConsent(then),
       onEnsureIgateConsent: ([then]) => gateRepository.ensureIgateConsent(then),
+      onConnectK10SetupNetwork: linkOrchestrator.connectAprsIsFromGuide,
+      onLocateForK10Setup: locationRepository.startTracking,
       isPasscodeInvalid: () => linkOrchestrator.passcodeInvalid,
       onSetPasscodeInvalid: (v) => linkOrchestrator.passcodeInvalid = v,
       isUp: (s) => linkOrchestrator.isUp(s),

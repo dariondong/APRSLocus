@@ -5803,29 +5803,149 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'还没有事件'**
   String get boxNoEventYet;
+
+  /// No description provided for @boxModeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'页面模式'**
   String get boxModeTitle;
+
+  /// No description provided for @boxModeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动识别会按盒子配置选择；AI Passport 卡片模式显示卡片专项设置，通用模式保留 APRS-IS / 信标 / 电台设置。'**
   String get boxModeHint;
+
+  /// No description provided for @boxModeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'模式'**
   String get boxModeLabel;
+
+  /// No description provided for @boxModeAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动识别'**
   String get boxModeAuto;
+
+  /// No description provided for @boxModeCard.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI Passport 卡片模式'**
   String get boxModeCard;
+
+  /// No description provided for @boxModeGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'通用模式'**
   String get boxModeGeneric;
+
+  /// No description provided for @boxModeCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前模式'**
   String get boxModeCurrent;
+
+  /// No description provided for @boxAiDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI Passport 卡片：手机推送数据，屏幕显示雷达、位置与台站'**
   String get boxAiDesc;
+
+  /// No description provided for @boxAiSettingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI Passport 专项设置'**
   String get boxAiSettingsTitle;
+
+  /// No description provided for @boxAiSettingsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置保存在卡片上；点一项修改，保存后立即生效。'**
   String get boxAiSettingsHint;
+
+  /// No description provided for @boxAiName.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备名称'**
   String get boxAiName;
+
+  /// No description provided for @boxAiSsid.
+  ///
+  /// In zh, this message translates to:
+  /// **'SSID'**
   String get boxAiSsid;
+
+  /// No description provided for @boxAiBright.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏幕亮度（20–100）'**
   String get boxAiBright;
+
+  /// No description provided for @boxAiDim.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动变暗（秒，0=关）'**
   String get boxAiDim;
+
+  /// No description provided for @boxAiDimPct.
+  ///
+  /// In zh, this message translates to:
+  /// **'变暗亮度（0–40）'**
   String get boxAiDimPct;
+
+  /// No description provided for @boxAiSleep.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动息屏（秒，0=关）'**
   String get boxAiSleep;
+
+  /// No description provided for @boxAiBeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'按键提示音'**
   String get boxAiBeep;
+
+  /// No description provided for @boxAiBeepVol.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示音音量（0–100）'**
   String get boxAiBeepVol;
+
+  /// No description provided for @boxAiPageNear.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示附近页'**
   String get boxAiPageNear;
+
+  /// No description provided for @boxAiPageEvt.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示事件页'**
   String get boxAiPageEvt;
+
+  /// No description provided for @boxAiBle.
+  ///
+  /// In zh, this message translates to:
+  /// **'蓝牙'**
   String get boxAiBle;
+
+  /// No description provided for @boxAiRadar.
+  ///
+  /// In zh, this message translates to:
+  /// **'雷达量程（km，0=自动）'**
   String get boxAiRadar;
+
+  /// No description provided for @boxAiRadarTip.
+  ///
+  /// In zh, this message translates to:
+  /// **'0 = 按最远台站自动选档；1–500 = 固定公里数，超出的台站贴在罗盘边缘。'**
   String get boxAiRadarTip;
+
+  /// No description provided for @boxAiRadarInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 0–500 的整数（0 = 自动）'**
   String get boxAiRadarInvalid;
 
   /// No description provided for @boxCfgTitle.
@@ -21973,6 +22093,234 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'灰线'**
   String get propagationGrayline;
+
+  /// No description provided for @k10SetupChoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'想用电台做什么？'**
+  String get k10SetupChoose;
+
+  /// No description provided for @k10SetupReceive.
+  ///
+  /// In zh, this message translates to:
+  /// **'看附近台站'**
+  String get k10SetupReceive;
+
+  /// No description provided for @k10SetupMessages.
+  ///
+  /// In zh, this message translates to:
+  /// **'用手机发电台短信'**
+  String get k10SetupMessages;
+
+  /// No description provided for @k10SetupRadioBeacon.
+  ///
+  /// In zh, this message translates to:
+  /// **'让电台自动发位置'**
+  String get k10SetupRadioBeacon;
+
+  /// No description provided for @k10SetupAppBeacon.
+  ///
+  /// In zh, this message translates to:
+  /// **'让 App 发位置'**
+  String get k10SetupAppBeacon;
+
+  /// No description provided for @k10SetupDigi.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线数字中继'**
+  String get k10SetupDigi;
+
+  /// No description provided for @k10SetupAck.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动给电台短信回执'**
+  String get k10SetupAck;
+
+  /// No description provided for @k10SetupReceiveGate.
+  ///
+  /// In zh, this message translates to:
+  /// **'单向网关 · 电台到互联网'**
+  String get k10SetupReceiveGate;
+
+  /// No description provided for @k10SetupTwoWay.
+  ///
+  /// In zh, this message translates to:
+  /// **'双向网关 · 含本地短信下行'**
+  String get k10SetupTwoWay;
+
+  /// No description provided for @k10SetupUsb.
+  ///
+  /// In zh, this message translates to:
+  /// **'USB 写频和历史记录'**
+  String get k10SetupUsb;
+
+  /// No description provided for @k10SetupConfigure.
+  ///
+  /// In zh, this message translates to:
+  /// **'一键配置'**
+  String get k10SetupConfigure;
+
+  /// No description provided for @k10SetupReview.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认配置变更'**
+  String get k10SetupReview;
+
+  /// No description provided for @k10SetupTakeover.
+  ///
+  /// In zh, this message translates to:
+  /// **'中继和网关的共用射频来源将从 {source} 切换到 K10 Pro。'**
+  String k10SetupTakeover(String source);
+
+  /// No description provided for @k10SetupRestartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存后会请求电台重启。请保持电台开机，等蓝牙重新连上并读回校验。'**
+  String get k10SetupRestartHint;
+
+  /// No description provided for @k10SetupNoWrite.
+  ///
+  /// In zh, this message translates to:
+  /// **'这次只应用 App 配置，电台无需写入或重启。'**
+  String get k10SetupNoWrite;
+
+  /// No description provided for @k10SetupConnectionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开电台蓝牙，关闭正在占用连接的原厂 App。点搜索并选中你的电台，名称以电台当前设置为准。'**
+  String get k10SetupConnectionHint;
+
+  /// No description provided for @k10SetupBluetoothPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'请允许 APRSLocus 搜索和连接蓝牙设备。'**
+  String get k10SetupBluetoothPermission;
+
+  /// No description provided for @k10SetupNetworkHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要已验证的 APRS-IS 登录。请先在连接设置中填写服务器和登录信息，连接后等待验证。'**
+  String get k10SetupNetworkHint;
+
+  /// No description provided for @k10SetupWaiting.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台正在重启，等待蓝牙回连…'**
+  String get k10SetupWaiting;
+
+  /// No description provided for @k10SetupVerifying.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取电台，确认配置…'**
+  String get k10SetupVerifying;
+
+  /// No description provided for @k10SetupReconnectFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置已写入，等待回连超时。电台回到主屏后请重新连接并读取确认。'**
+  String get k10SetupReconnectFailed;
+
+  /// No description provided for @k10SetupVerifyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已请求重启，但读回的设置无法确认。请重新进入电台写频页面并读取。'**
+  String get k10SetupVerifyFailed;
+
+  /// No description provided for @k10SetupConsent.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先完成该模式需要的授权，再重新配置。'**
+  String get k10SetupConsent;
+
+  /// No description provided for @k10SetupIdentity.
+  ///
+  /// In zh, this message translates to:
+  /// **'电台呼号和 SSID'**
+  String get k10SetupIdentity;
+
+  /// No description provided for @k10SetupIdentityHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空沿用电台已保存的值。填写时，呼号和 SSID 分开，SSID 为 0 至 15。'**
+  String get k10SetupIdentityHint;
+
+  /// No description provided for @k10SetupUseStoredFix.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用电台已保存的固定位置'**
+  String get k10SetupUseStoredFix;
+
+  /// No description provided for @k10SetupApplied.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置已应用。可在链路拓扑查看连接和收发计数。'**
+  String get k10SetupApplied;
+
+  /// No description provided for @k10SetupLive.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前配置的路线'**
+  String get k10SetupLive;
+
+  /// No description provided for @k10SetupPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'路线预览'**
+  String get k10SetupPreview;
+
+  /// No description provided for @k10SetupManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'只在手动点击时发送'**
+  String get k10SetupManual;
+
+  /// No description provided for @k10SetupSendBeacon.
+  ///
+  /// In zh, this message translates to:
+  /// **'发一次位置信标'**
+  String get k10SetupSendBeacon;
+
+  /// No description provided for @k10SetupAppBeaconHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'用 App 当前定位经蓝牙让电台发射。可手动发一次，也可以开启 App 定时。配置会关闭电台自己的定时信标。'**
+  String get k10SetupAppBeaconHint;
+
+  /// No description provided for @k10SetupDigiHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在同一 APRS 频率转发符合中继规则的报文。发送台使用 WIDE1-1 等可中继路径，App 和电台保持蓝牙连接。'**
+  String get k10SetupDigiHint;
+
+  /// No description provided for @k10SetupAckHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'有编号的短信发到电台的完整呼号时，App 让电台回 ACK。配置会关闭电台自带的自动回复。'**
+  String get k10SetupAckHint;
+
+  /// No description provided for @k10SetupReceiveGateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'通过已验证的 APRS-IS 连接上传电台收到的合规报文。网关不会从互联网向电台下发。'**
+  String get k10SetupReceiveGateHint;
+
+  /// No description provided for @k10SetupTwoWayHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传合规射频报文，只把符合现有网关规则的互联网短信发给近期在本地听到的台站。'**
+  String get k10SetupTwoWayHint;
+
+  /// No description provided for @k10SetupReplacesRoles.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用后会结束之前由 K10 Pro 承担的 App 短信、信标、中继或网关任务，并恢复它临时接管的 App 路线。'**
+  String get k10SetupReplacesRoles;
+
+  /// No description provided for @k10SetupGateShared.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他已连接的射频设备也可沿用项目的上行网关规则。'**
+  String get k10SetupGateShared;
 }
 
 class _AppLocalizationsDelegate

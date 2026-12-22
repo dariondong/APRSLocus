@@ -319,22 +319,44 @@ class K10AprsCps implements K10AprsCpsContract {
     pending.result.complete(body);
   }
 
-  Future<K10AprsSnapshot> read() => _run((session) async {
+  void _invalidateSnapshot() {
     cancelScheduled();
     if (_lastSnapshot != null) onSnapshotInvalidated?.call();
     _lastSnapshot = null;
-    final version = await _hello(session);
-    final raw = await _readConfig(session);
-    _ensureSession(session);
-    _txUncertain = false;
-    return _lastSnapshot = K10AprsSnapshot(
-      peer: session.peer,
-      generation: session.generation,
-      version: version,
-      config: K10AprsConfig(raw),
-      usb: session.usb,
-    );
-  });
+  }
+
+  Future<K10AprsSnapshot> read({bool reuseUnchanged = false}) =>
+      _run((session) async {
+        final previous = _lastSnapshot;
+        if (!reuseUnchanged) _invalidateSnapshot();
+        try {
+          final version = await _hello(session);
+          final raw = await _readConfig(session);
+          _ensureSession(session);
+          if (reuseUnchanged &&
+              previous != null &&
+              identical(_lastSnapshot, previous) &&
+              isCurrent(previous) &&
+              version == previous.version &&
+              _sameBytes(raw, previous.config.copyBytes())) {
+            return previous;
+          }
+          if (reuseUnchanged) _invalidateSnapshot();
+          _txUncertain = false;
+          return _lastSnapshot = K10AprsSnapshot(
+            peer: session.peer,
+            generation: session.generation,
+            version: version,
+            config: K10AprsConfig(raw),
+            usb: session.usb,
+          );
+        } on K10AprsFailure {
+          if (reuseUnchanged && identical(_lastSnapshot, previous)) {
+            _invalidateSnapshot();
+          }
+          rethrow;
+        }
+      });
 
   Future<K10AprsSnapshot> save(
     K10AprsSnapshot snapshot,
@@ -344,9 +366,7 @@ class K10AprsCps implements K10AprsCpsContract {
     final edited = snapshot.config.edit(changes).copyBytes();
     if (_sameBytes(original, edited)) return snapshot;
     return _run((session) async {
-      cancelScheduled();
-      if (_lastSnapshot != null) onSnapshotInvalidated?.call();
-      _lastSnapshot = null;
+      _invalidateSnapshot();
       await _checkSnapshot(session, snapshot);
       final current = await _readConfig(session);
       final desired = Uint8List.fromList(current);

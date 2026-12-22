@@ -3201,33 +3201,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get boxNoEventYet => 'No events yet';
+
+  @override
   String get boxModeTitle => 'Page mode';
+
+  @override
   String get boxModeHint =>
       'Auto picks the mode from the box config. AI Passport card mode shows the card settings; Generic mode keeps the APRS-IS / beacon / radio settings.';
+
+  @override
   String get boxModeLabel => 'Mode';
+
+  @override
   String get boxModeAuto => 'Auto';
+
+  @override
   String get boxModeCard => 'AI Passport card mode';
+
+  @override
   String get boxModeGeneric => 'Generic mode';
+
+  @override
   String get boxModeCurrent => 'Current mode';
+
+  @override
   String get boxAiDesc =>
       'AI Passport card: your phone feeds it data; the screen shows radar, position and stations.';
+
+  @override
   String get boxAiSettingsTitle => 'AI Passport settings';
+
+  @override
   String get boxAiSettingsHint =>
       'Settings are stored on the card. Tap an item to edit; changes take effect immediately.';
+
+  @override
   String get boxAiName => 'Device name';
+
+  @override
   String get boxAiSsid => 'SSID';
+
+  @override
   String get boxAiBright => 'Screen brightness (20–100)';
+
+  @override
   String get boxAiDim => 'Auto dim (s, 0 = off)';
+
+  @override
   String get boxAiDimPct => 'Dim level (0–40)';
+
+  @override
   String get boxAiSleep => 'Auto sleep (s, 0 = off)';
+
+  @override
   String get boxAiBeep => 'Button beep';
+
+  @override
   String get boxAiBeepVol => 'Beep volume (0–100)';
+
+  @override
   String get boxAiPageNear => 'Show Nearby page';
+
+  @override
   String get boxAiPageEvt => 'Show Events page';
+
+  @override
   String get boxAiBle => 'Bluetooth';
+
+  @override
   String get boxAiRadar => 'Radar range (km, 0 = auto)';
+
+  @override
   String get boxAiRadarTip =>
       '0 auto-fits the farthest station; 1–500 sets a fixed range, and stations beyond it sit on the compass rim.';
+
+  @override
   String get boxAiRadarInvalid =>
       'Enter a whole number from 0 to 500 (0 = auto)';
 
@@ -12527,4 +12575,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get propagationGrayline => 'Grayline';
+
+  @override
+  String get k10SetupChoose => 'What do you want to do with the radio?';
+
+  @override
+  String get k10SetupReceive => 'See nearby stations';
+
+  @override
+  String get k10SetupMessages => 'Send radio messages from the phone';
+
+  @override
+  String get k10SetupRadioBeacon => 'Let the radio send its position';
+
+  @override
+  String get k10SetupAppBeacon => 'Send a position from the app';
+
+  @override
+  String get k10SetupDigi => 'Repeat packets offline';
+
+  @override
+  String get k10SetupAck => 'Acknowledge radio messages automatically';
+
+  @override
+  String get k10SetupReceiveGate => 'One-way gateway · Radio to Internet';
+
+  @override
+  String get k10SetupTwoWay => 'Two-way gateway · Includes local messages';
+
+  @override
+  String get k10SetupUsb => 'USB programming and history';
+
+  @override
+  String get k10SetupConfigure => 'Set up this mode';
+
+  @override
+  String get k10SetupReview => 'Review configuration changes';
+
+  @override
+  String k10SetupTakeover(String source) {
+    return 'The shared radio source for repeating and gateways will switch from $source to K10 Pro.';
+  }
+
+  @override
+  String get k10SetupRestartHint =>
+      'The radio will be asked to restart. Leave it powered on while Bluetooth reconnects and the app verifies the settings.';
+
+  @override
+  String get k10SetupNoWrite =>
+      'Only app settings are needed. The radio can stay online.';
+
+  @override
+  String get k10SetupConnectionHint =>
+      'Turn on Bluetooth on the radio and close the manufacturer app if connected. Search and select your radio by its current name.';
+
+  @override
+  String get k10SetupBluetoothPermission =>
+      'Allow APRSLocus to scan for and connect to Bluetooth devices.';
+
+  @override
+  String get k10SetupNetworkHint =>
+      'This mode needs a verified APRS-IS login. Enter your server and login in connection settings, then connect and wait for verification.';
+
+  @override
+  String get k10SetupWaiting =>
+      'Waiting for Bluetooth to reconnect after the radio restarts…';
+
+  @override
+  String get k10SetupVerifying => 'Reading back the radio settings…';
+
+  @override
+  String get k10SetupReconnectFailed =>
+      'Settings were saved. Bluetooth did not return in time. Reconnect and read them when the radio is back at its home screen.';
+
+  @override
+  String get k10SetupVerifyFailed =>
+      'Restart was requested. The settings could not be verified. Reopen programming on the radio and read them again.';
+
+  @override
+  String get k10SetupConsent =>
+      'Complete the consent prompts for this mode before applying it.';
+
+  @override
+  String get k10SetupIdentity => 'Radio callsign and SSID';
+
+  @override
+  String get k10SetupIdentityHint =>
+      'Leave blank to use the saved radio values. Enter the callsign separately from the SSID (0 to 15).';
+
+  @override
+  String get k10SetupUseStoredFix => 'Use the radio’s saved fixed position';
+
+  @override
+  String get k10SetupApplied =>
+      'Mode applied. Open link topology to see the connection and packet counts.';
+
+  @override
+  String get k10SetupLive => 'Configured route';
+
+  @override
+  String get k10SetupPreview => 'Route preview';
+
+  @override
+  String get k10SetupManual => 'Send manually';
+
+  @override
+  String get k10SetupSendBeacon => 'Send one position beacon';
+
+  @override
+  String get k10SetupAppBeaconHint =>
+      'Send the app’s current position through the radio. Send once manually or turn on the app timer. This setting turns off the radio’s own beacon timer.';
+
+  @override
+  String get k10SetupDigiHint =>
+      'Repeat eligible packets on the same APRS frequency. The sending station needs a relay path such as WIDE1-1. Keep Bluetooth connected.';
+
+  @override
+  String get k10SetupAckHint =>
+      'The app sends an ACK through the radio for message IDs addressed to the full radio callsign. This turns off the radio’s built-in auto-reply.';
+
+  @override
+  String get k10SetupReceiveGateHint =>
+      'Upload eligible packets received by the radio through a verified APRS-IS connection.';
+
+  @override
+  String get k10SetupTwoWayHint =>
+      'Upload eligible radio packets. Internet messages may go over RF to recently heard local stations under the existing gateway rules.';
+
+  @override
+  String get k10SetupReplacesRoles =>
+      'This switches the K10 Pro to the selected task and restores any app routes it previously took over.';
+
+  @override
+  String get k10SetupGateShared =>
+      'Other connected radio links can also upload under the app’s gateway rules.';
 }

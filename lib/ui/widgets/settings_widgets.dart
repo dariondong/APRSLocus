@@ -248,7 +248,7 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
           ),
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: C.slate),
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
           actions: [
             if (hasSec)

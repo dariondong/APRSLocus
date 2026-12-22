@@ -3105,30 +3105,78 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get boxNoEventYet => 'イベントはまだありません';
+
+  @override
   String get boxModeTitle => 'ページモード';
+
+  @override
   String get boxModeHint =>
       '自動はボックスの設定から判別します。AI Passport カードモードはカード専用設定、汎用モードは APRS-IS / ビーコン / 無線機の設定を表示します。';
+
+  @override
   String get boxModeLabel => 'モード';
+
+  @override
   String get boxModeAuto => '自動';
+
+  @override
   String get boxModeCard => 'AI Passport カードモード';
+
+  @override
   String get boxModeGeneric => '汎用モード';
+
+  @override
   String get boxModeCurrent => '現在のモード';
+
+  @override
   String get boxAiDesc => 'AI Passport カード：スマートフォンがデータを送り、画面にレーダー・位置・局を表示します';
+
+  @override
   String get boxAiSettingsTitle => 'AI Passport 専用設定';
+
+  @override
   String get boxAiSettingsHint => '設定はカードに保存されます。項目をタップして編集し、保存するとすぐ反映されます。';
+
+  @override
   String get boxAiName => 'デバイス名';
+
+  @override
   String get boxAiSsid => 'SSID';
+
+  @override
   String get boxAiBright => '画面の明るさ（20–100）';
+
+  @override
   String get boxAiDim => '自動減光（秒、0=オフ）';
+
+  @override
   String get boxAiDimPct => '減光時の明るさ（0–40）';
+
+  @override
   String get boxAiSleep => '自動スリープ（秒、0=オフ）';
+
+  @override
   String get boxAiBeep => 'ボタン音';
+
+  @override
   String get boxAiBeepVol => 'ボタン音の音量（0–100）';
+
+  @override
   String get boxAiPageNear => '近隣ページを表示';
+
+  @override
   String get boxAiPageEvt => 'イベントページを表示';
+
+  @override
   String get boxAiBle => 'Bluetooth';
+
+  @override
   String get boxAiRadar => 'レーダー距離（km、0=自動）';
+
+  @override
   String get boxAiRadarTip => '0 = 最遠局に合わせて自動選択、1–500 = 固定 km（範囲外の局はコンパスの縁に表示）';
+
+  @override
   String get boxAiRadarInvalid => '0〜500 の整数を入力してください（0 = 自動）';
 
   @override
@@ -12117,8 +12165,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get boxProtocolTitle => 'BOX プロトコル文書';
 
   @override
-  String get boxProtocolHint =>
-      'シリアル / Bluetooth 行プロトコル：コマンド、設定キー、イベント、例';
+  String get boxProtocolHint => 'シリアル / Bluetooth 行プロトコル：コマンド、設定キー、イベント、例';
 
   @override
   String get boxProtocolOpen => 'プロトコル文書を開く';
@@ -12128,4 +12175,133 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get propagationGrayline => 'グレーライン';
+
+  @override
+  String get k10SetupChoose => '無線機で何をしますか？';
+
+  @override
+  String get k10SetupReceive => '近くの局を見る';
+
+  @override
+  String get k10SetupMessages => 'スマホから無線メッセージを送る';
+
+  @override
+  String get k10SetupRadioBeacon => '無線機から位置を自動送信する';
+
+  @override
+  String get k10SetupAppBeacon => 'アプリから位置を送信する';
+
+  @override
+  String get k10SetupDigi => 'オフラインでパケットを中継する';
+
+  @override
+  String get k10SetupAck => '無線メッセージに自動応答する';
+
+  @override
+  String get k10SetupReceiveGate => '一方向ゲートウェイ · 無線からインターネットへ';
+
+  @override
+  String get k10SetupTwoWay => '双方向ゲートウェイ · 近隣局への配信あり';
+
+  @override
+  String get k10SetupUsb => 'USB 設定と履歴';
+
+  @override
+  String get k10SetupConfigure => 'このモードを設定';
+
+  @override
+  String get k10SetupReview => '設定変更を確認';
+
+  @override
+  String k10SetupTakeover(String source) {
+    return '中継とゲートウェイで共用する無線機を $source から K10 Pro に切り替えます。';
+  }
+
+  @override
+  String get k10SetupRestartHint =>
+      '無線機を再起動します。Bluetooth が再接続され、設定の確認が終わるまで電源を入れておいてください。';
+
+  @override
+  String get k10SetupNoWrite => 'アプリ側の設定だけを適用します。無線機は接続したままで構いません。';
+
+  @override
+  String get k10SetupConnectionHint =>
+      '無線機の Bluetooth をオンにし、接続中ならメーカーアプリを閉じます。検索して現在の名前で無線機を選択してください。';
+
+  @override
+  String get k10SetupBluetoothPermission =>
+      'APRSLocus に Bluetooth デバイスの検索と接続を許可してください。';
+
+  @override
+  String get k10SetupNetworkHint =>
+      '検証済みの APRS-IS ログインが必要です。接続設定にサーバーとログイン情報を入力して接続し、検証を待ちます。';
+
+  @override
+  String get k10SetupWaiting => '無線機の再起動後に Bluetooth が再接続されるのを待っています…';
+
+  @override
+  String get k10SetupVerifying => '無線機の設定を再読み込みしています…';
+
+  @override
+  String get k10SetupReconnectFailed =>
+      '設定を書き込みましたが、Bluetooth の再接続がタイムアウトしました。無線機がホーム画面に戻ったら再接続して確認してください。';
+
+  @override
+  String get k10SetupVerifyFailed =>
+      '再起動を要求しましたが設定を確認できませんでした。無線機の設定モードを開き直して再度読み込んでください。';
+
+  @override
+  String get k10SetupConsent => '必要な利用同意を完了してから設定を適用してください。';
+
+  @override
+  String get k10SetupIdentity => '無線機のコールサインと SSID';
+
+  @override
+  String get k10SetupIdentityHint =>
+      '空欄にすると無線機に保存されている値を使います。コールサインと SSID（0〜15）は別々に入力してください。';
+
+  @override
+  String get k10SetupUseStoredFix => '無線機に保存済みの固定位置を使う';
+
+  @override
+  String get k10SetupApplied => '設定を適用しました。リンク構成で接続状態とパケット数を確認できます。';
+
+  @override
+  String get k10SetupLive => '設定済みの経路';
+
+  @override
+  String get k10SetupPreview => '経路プレビュー';
+
+  @override
+  String get k10SetupManual => '手動で送信';
+
+  @override
+  String get k10SetupSendBeacon => '位置ビーコンを 1 回送信';
+
+  @override
+  String get k10SetupAppBeaconHint =>
+      'アプリの現在地を無線機から送信します。手動送信かアプリのタイマーを選べます。無線機側のビーコンタイマーはオフになります。';
+
+  @override
+  String get k10SetupDigiHint =>
+      '同じ APRS 周波数で中継対象のパケットを再送します。送信局には WIDE1-1 などの経路が必要です。Bluetooth 接続を維持してください。';
+
+  @override
+  String get k10SetupAckHint =>
+      '無線機の完全なコールサイン宛ての ID 付きメッセージに ACK を返します。無線機内蔵の自動返信はオフになります。';
+
+  @override
+  String get k10SetupReceiveGateHint =>
+      '無線機で受信した対象パケットを検証済みの APRS-IS 接続でアップロードします。';
+
+  @override
+  String get k10SetupTwoWayHint =>
+      '対象の無線パケットをアップロードします。既存のゲートウェイルールを満たすインターネットのメッセージを、最近受信した近隣局に送信できます。';
+
+  @override
+  String get k10SetupReplacesRoles =>
+      'K10 Pro を選んだ用途に切り替え、以前に引き継いだアプリの経路を元に戻します。';
+
+  @override
+  String get k10SetupGateShared => '接続中の他の無線リンクも既存のゲートウェイルールに従ってアップロードできます。';
 }

@@ -207,6 +207,7 @@ const List<BackupGroupSpec> kBackupGroups = [
     'igateEnabled',
     'igateTwoWay',
     'igateAllowOwn',
+    'k10IgateNeedsRadioIdentity',
     'quickTexts',
     'myLat',
     'myLng',

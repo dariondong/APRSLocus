@@ -87,6 +87,7 @@ class GateRepositoryImpl
 
   @override
   bool pendingDataNotice = false;
+  VoidCallback? _dataNoticeThen;
 
   final ConsentStore consent = ConsentStore();
 
@@ -161,18 +162,26 @@ class GateRepositoryImpl
   void acceptDataNotice() {
     dataNoticeAccepted = true;
     pendingDataNotice = false;
+    final then = _dataNoticeThen;
+    _dataNoticeThen = null;
     _emitChanged(persist: true);
-    unawaited(_onToggleConnect());
+    if (then == null) {
+      unawaited(_onToggleConnect());
+    } else {
+      then();
+    }
   }
 
   @override
   void declineDataNotice() {
     pendingDataNotice = false;
+    _dataNoticeThen = null;
     _emitChanged();
   }
 
-  void requestDataNotice() {
+  void requestDataNotice({VoidCallback? then}) {
     pendingDataNotice = true;
+    _dataNoticeThen = then;
     _emitChanged();
   }
 
@@ -232,6 +241,7 @@ class GateRepositoryImpl
 
   void clearPendingGates() {
     pendingDataNotice = false;
+    _dataNoticeThen = null;
     pendingConsent = {};
     _consentThen = null;
     pendingAgentNotice = false;
@@ -422,6 +432,7 @@ class GateRepositoryImpl
     oobeDone = false;
     dataNoticeAccepted = false;
     pendingDataNotice = false;
+    _dataNoticeThen = null;
     consent.reset();
     pendingConsent = {};
     _consentThen = null;

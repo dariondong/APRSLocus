@@ -3064,30 +3064,78 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get boxNoEventYet => '还没有事件';
+
+  @override
   String get boxModeTitle => '页面模式';
+
+  @override
   String get boxModeHint =>
       '自动识别会按盒子配置选择；AI Passport 卡片模式显示卡片专项设置，通用模式保留 APRS-IS / 信标 / 电台设置。';
+
+  @override
   String get boxModeLabel => '模式';
+
+  @override
   String get boxModeAuto => '自动识别';
+
+  @override
   String get boxModeCard => 'AI Passport 卡片模式';
+
+  @override
   String get boxModeGeneric => '通用模式';
+
+  @override
   String get boxModeCurrent => '当前模式';
+
+  @override
   String get boxAiDesc => 'AI Passport 卡片：手机推送数据，屏幕显示雷达、位置与台站';
+
+  @override
   String get boxAiSettingsTitle => 'AI Passport 专项设置';
+
+  @override
   String get boxAiSettingsHint => '配置保存在卡片上；点一项修改，保存后立即生效。';
+
+  @override
   String get boxAiName => '设备名称';
+
+  @override
   String get boxAiSsid => 'SSID';
+
+  @override
   String get boxAiBright => '屏幕亮度（20–100）';
+
+  @override
   String get boxAiDim => '自动变暗（秒，0=关）';
+
+  @override
   String get boxAiDimPct => '变暗亮度（0–40）';
+
+  @override
   String get boxAiSleep => '自动息屏（秒，0=关）';
+
+  @override
   String get boxAiBeep => '按键提示音';
+
+  @override
   String get boxAiBeepVol => '提示音音量（0–100）';
+
+  @override
   String get boxAiPageNear => '显示附近页';
+
+  @override
   String get boxAiPageEvt => '显示事件页';
+
+  @override
   String get boxAiBle => '蓝牙';
+
+  @override
   String get boxAiRadar => '雷达量程（km，0=自动）';
+
+  @override
   String get boxAiRadarTip => '0 = 按最远台站自动选档；1–500 = 固定公里数，超出的台站贴在罗盘边缘。';
+
+  @override
   String get boxAiRadarInvalid => '请输入 0–500 的整数（0 = 自动）';
 
   @override
@@ -8419,8 +8467,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get beaconPhgOverrideHint =>
       '设置 PHG 后，位置报文中的速度、航向（方位角）会被 PHG 替代，无法显示。';
 
-
-
   @override
   String get phgTitle => 'PHG 天线信息';
 
@@ -11941,6 +11987,129 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get propagationGrayline => '灰线';
+
+  @override
+  String get k10SetupChoose => '想用电台做什么？';
+
+  @override
+  String get k10SetupReceive => '看附近台站';
+
+  @override
+  String get k10SetupMessages => '用手机发电台短信';
+
+  @override
+  String get k10SetupRadioBeacon => '让电台自动发位置';
+
+  @override
+  String get k10SetupAppBeacon => '让 App 发位置';
+
+  @override
+  String get k10SetupDigi => '离线数字中继';
+
+  @override
+  String get k10SetupAck => '自动给电台短信回执';
+
+  @override
+  String get k10SetupReceiveGate => '单向网关 · 电台到互联网';
+
+  @override
+  String get k10SetupTwoWay => '双向网关 · 含本地短信下行';
+
+  @override
+  String get k10SetupUsb => 'USB 写频和历史记录';
+
+  @override
+  String get k10SetupConfigure => '一键配置';
+
+  @override
+  String get k10SetupReview => '确认配置变更';
+
+  @override
+  String k10SetupTakeover(String source) {
+    return '中继和网关的共用射频来源将从 $source 切换到 K10 Pro。';
+  }
+
+  @override
+  String get k10SetupRestartHint => '保存后会请求电台重启。请保持电台开机，等蓝牙重新连上并读回校验。';
+
+  @override
+  String get k10SetupNoWrite => '这次只应用 App 配置，电台无需写入或重启。';
+
+  @override
+  String get k10SetupConnectionHint =>
+      '打开电台蓝牙，关闭正在占用连接的原厂 App。点搜索并选中你的电台，名称以电台当前设置为准。';
+
+  @override
+  String get k10SetupBluetoothPermission => '请允许 APRSLocus 搜索和连接蓝牙设备。';
+
+  @override
+  String get k10SetupNetworkHint =>
+      '需要已验证的 APRS-IS 登录。请先在连接设置中填写服务器和登录信息，连接后等待验证。';
+
+  @override
+  String get k10SetupWaiting => '电台正在重启，等待蓝牙回连…';
+
+  @override
+  String get k10SetupVerifying => '重新读取电台，确认配置…';
+
+  @override
+  String get k10SetupReconnectFailed => '设置已写入，等待回连超时。电台回到主屏后请重新连接并读取确认。';
+
+  @override
+  String get k10SetupVerifyFailed => '已请求重启，但读回的设置无法确认。请重新进入电台写频页面并读取。';
+
+  @override
+  String get k10SetupConsent => '请先完成该模式需要的授权，再重新配置。';
+
+  @override
+  String get k10SetupIdentity => '电台呼号和 SSID';
+
+  @override
+  String get k10SetupIdentityHint =>
+      '留空沿用电台已保存的值。填写时，呼号和 SSID 分开，SSID 为 0 至 15。';
+
+  @override
+  String get k10SetupUseStoredFix => '使用电台已保存的固定位置';
+
+  @override
+  String get k10SetupApplied => '配置已应用。可在链路拓扑查看连接和收发计数。';
+
+  @override
+  String get k10SetupLive => '当前配置的路线';
+
+  @override
+  String get k10SetupPreview => '路线预览';
+
+  @override
+  String get k10SetupManual => '只在手动点击时发送';
+
+  @override
+  String get k10SetupSendBeacon => '发一次位置信标';
+
+  @override
+  String get k10SetupAppBeaconHint =>
+      '用 App 当前定位经蓝牙让电台发射。可手动发一次，也可以开启 App 定时。配置会关闭电台自己的定时信标。';
+
+  @override
+  String get k10SetupDigiHint =>
+      '在同一 APRS 频率转发符合中继规则的报文。发送台使用 WIDE1-1 等可中继路径，App 和电台保持蓝牙连接。';
+
+  @override
+  String get k10SetupAckHint => '有编号的短信发到电台的完整呼号时，App 让电台回 ACK。配置会关闭电台自带的自动回复。';
+
+  @override
+  String get k10SetupReceiveGateHint =>
+      '通过已验证的 APRS-IS 连接上传电台收到的合规报文。网关不会从互联网向电台下发。';
+
+  @override
+  String get k10SetupTwoWayHint => '上传合规射频报文，只把符合现有网关规则的互联网短信发给近期在本地听到的台站。';
+
+  @override
+  String get k10SetupReplacesRoles =>
+      '应用后会结束之前由 K10 Pro 承担的 App 短信、信标、中继或网关任务，并恢复它临时接管的 App 路线。';
+
+  @override
+  String get k10SetupGateShared => '其他已连接的射频设备也可沿用项目的上行网关规则。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -15012,30 +15181,78 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get boxNoEventYet => '還沒有事件';
+
+  @override
   String get boxModeTitle => '頁面模式';
+
+  @override
   String get boxModeHint =>
       '自動識別會依盒子設定選擇；AI Passport 卡片模式顯示卡片專項設定，通用模式保留 APRS-IS / 信標 / 電台設定。';
+
+  @override
   String get boxModeLabel => '模式';
+
+  @override
   String get boxModeAuto => '自動識別';
+
+  @override
   String get boxModeCard => 'AI Passport 卡片模式';
+
+  @override
   String get boxModeGeneric => '通用模式';
+
+  @override
   String get boxModeCurrent => '目前模式';
+
+  @override
   String get boxAiDesc => 'AI Passport 卡片：手機推送資料，螢幕顯示雷達、位置與台站';
+
+  @override
   String get boxAiSettingsTitle => 'AI Passport 專項設定';
+
+  @override
   String get boxAiSettingsHint => '設定儲存在卡片上；點一項修改，儲存後立即生效。';
+
+  @override
   String get boxAiName => '裝置名稱';
+
+  @override
   String get boxAiSsid => 'SSID';
+
+  @override
   String get boxAiBright => '螢幕亮度（20–100）';
+
+  @override
   String get boxAiDim => '自動變暗（秒，0=關）';
+
+  @override
   String get boxAiDimPct => '變暗亮度（0–40）';
+
+  @override
   String get boxAiSleep => '自動熄屏（秒，0=關）';
+
+  @override
   String get boxAiBeep => '按鍵提示音';
+
+  @override
   String get boxAiBeepVol => '提示音音量（0–100）';
+
+  @override
   String get boxAiPageNear => '顯示附近頁';
+
+  @override
   String get boxAiPageEvt => '顯示事件頁';
+
+  @override
   String get boxAiBle => '藍牙';
+
+  @override
   String get boxAiRadar => '雷達量程（km，0=自動）';
+
+  @override
   String get boxAiRadarTip => '0 = 依最遠台站自動選檔；1–500 = 固定公里數，超出的台站貼在羅盤邊緣。';
+
+  @override
   String get boxAiRadarInvalid => '請輸入 0–500 的整數（0 = 自動）';
 
   @override
@@ -23904,4 +24121,127 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get propagationGrayline => '灰線';
+
+  @override
+  String get k10SetupChoose => '想用電台做什麼？';
+
+  @override
+  String get k10SetupReceive => '看附近電臺';
+
+  @override
+  String get k10SetupMessages => '用手機發電台簡訊';
+
+  @override
+  String get k10SetupRadioBeacon => '讓電台自動發送位置';
+
+  @override
+  String get k10SetupAppBeacon => '讓 App 發送位置';
+
+  @override
+  String get k10SetupDigi => '離線數位中繼';
+
+  @override
+  String get k10SetupAck => '自動回覆電台簡訊回執';
+
+  @override
+  String get k10SetupReceiveGate => '單向閘道 · 電台到網際網路';
+
+  @override
+  String get k10SetupTwoWay => '雙向閘道 · 含本地簡訊下行';
+
+  @override
+  String get k10SetupUsb => 'USB 寫頻與歷史記錄';
+
+  @override
+  String get k10SetupConfigure => '一鍵配置';
+
+  @override
+  String get k10SetupReview => '確認配置變更';
+
+  @override
+  String k10SetupTakeover(String source) {
+    return '中繼與閘道的共用射頻來源將從 $source 切換到 K10 Pro。';
+  }
+
+  @override
+  String get k10SetupRestartHint => '儲存後會要求電台重新啟動。請保持開機，等待藍牙重新連線並讀回驗證。';
+
+  @override
+  String get k10SetupNoWrite => '這次只套用 App 配置，電台無需寫入或重新啟動。';
+
+  @override
+  String get k10SetupConnectionHint =>
+      '開啟電台藍牙，關閉正在使用連線的原廠 App。點搜尋並選取你的電台，名稱以電台目前設定為準。';
+
+  @override
+  String get k10SetupBluetoothPermission => '請允許 APRSLocus 搜尋並連接藍牙裝置。';
+
+  @override
+  String get k10SetupNetworkHint =>
+      '需要已驗證的 APRS-IS 登入。請先在連線設定填寫伺服器與登入資料，並等待驗證。';
+
+  @override
+  String get k10SetupWaiting => '電台正在重新啟動，等待藍牙回連…';
+
+  @override
+  String get k10SetupVerifying => '重新讀取電台，確認配置…';
+
+  @override
+  String get k10SetupReconnectFailed => '設定已寫入，等待回連逾時。電台回到主畫面後請重新連線並讀取確認。';
+
+  @override
+  String get k10SetupVerifyFailed => '已要求重新啟動，但無法確認讀回的設定。請重新進入電台寫頻頁面並讀取。';
+
+  @override
+  String get k10SetupConsent => '請先完成此模式所需的授權，再重新配置。';
+
+  @override
+  String get k10SetupIdentity => '電台呼號和 SSID';
+
+  @override
+  String get k10SetupIdentityHint =>
+      '留空沿用電台已儲存的值。填寫時，請分開輸入呼號與 SSID，SSID 為 0 至 15。';
+
+  @override
+  String get k10SetupUseStoredFix => '使用電台已儲存的固定位置';
+
+  @override
+  String get k10SetupApplied => '配置已套用。可在連線拓撲查看連線及收發計數。';
+
+  @override
+  String get k10SetupLive => '目前配置的路線';
+
+  @override
+  String get k10SetupPreview => '路線預覽';
+
+  @override
+  String get k10SetupManual => '只在手動點擊時發送';
+
+  @override
+  String get k10SetupSendBeacon => '發送一次位置信標';
+
+  @override
+  String get k10SetupAppBeaconHint =>
+      '用 App 目前定位透過藍牙讓電台發射。可手動發送一次，也可開啟 App 定時。配置會關閉電台自己的定時信標。';
+
+  @override
+  String get k10SetupDigiHint =>
+      '在同一 APRS 頻率轉發符合中繼規則的封包。傳送台使用 WIDE1-1 等中繼路徑，App 與電台保持藍牙連線。';
+
+  @override
+  String get k10SetupAckHint => '有編號的簡訊寄到電台的完整呼號時，App 讓電台回 ACK。配置會關閉電台內建的自動回覆。';
+
+  @override
+  String get k10SetupReceiveGateHint =>
+      '透過已驗證的 APRS-IS 連線上傳電台收到的合規封包。閘道不會從網際網路向電台下發。';
+
+  @override
+  String get k10SetupTwoWayHint => '上傳合規射頻封包，只把符合現有閘道規則的網際網路簡訊發給近期在本地聽到的電臺。';
+
+  @override
+  String get k10SetupReplacesRoles =>
+      '套用後會結束先前由 K10 Pro 負責的 App 簡訊、信標、中繼或閘道任務，並恢復它暫時接管的 App 路線。';
+
+  @override
+  String get k10SetupGateShared => '其他已連線的射頻裝置也可沿用上行閘道規則。';
 }

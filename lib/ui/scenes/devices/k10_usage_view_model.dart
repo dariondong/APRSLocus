@@ -1,163 +1,140 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/device/device_sources.dart';
 import '../../../domain/device/k10_work_mode.dart';
+import '../../../domain/device/k10_setup.dart';
+import '../../../domain/repositories/k10_setup_repository.dart';
 import '../../../domain/repositories/k10_usage_repository.dart';
-import '../../../domain/result.dart';
 import '../../../model/aprs_message.dart';
-import '../../view_models/command.dart';
 import '../../view_models/view_model.dart';
+import 'k10_device_view_model.dart';
 
-enum K10GuideReadError {
-  busy,
-  disconnected,
-  protected,
-  unsupported,
-  commError,
-  connectFailed,
-}
-
-class K10GuideState {
-  final bool connected;
-  final bool receivingAprs;
-  final bool usingUsb;
-  final bool hasSnapshot;
-  final String? k10RadioCall;
-  final String k10Mode;
-  final String myFullCall;
-  final List<String> blockers;
-  final bool ready;
-  final bool aprsSettingsBusy;
-  final bool reading;
-  final K10GuideReadError? readError;
-
-  const K10GuideState({
-    this.connected = false,
-    this.receivingAprs = false,
-    this.usingUsb = false,
-    this.hasSnapshot = false,
-    this.k10RadioCall,
-    this.k10Mode = 'radio',
-    this.myFullCall = '',
-    this.blockers = const <String>[],
-    this.ready = false,
-    this.aprsSettingsBusy = false,
-    this.reading = false,
-    this.readError,
-  });
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is K10GuideState &&
-          other.connected == connected &&
-          other.receivingAprs == receivingAprs &&
-          other.usingUsb == usingUsb &&
-          other.hasSnapshot == hasSnapshot &&
-          other.k10RadioCall == k10RadioCall &&
-          other.k10Mode == k10Mode &&
-          other.myFullCall == myFullCall &&
-          listEquals(other.blockers, blockers) &&
-          other.ready == ready &&
-          other.aprsSettingsBusy == aprsSettingsBusy &&
-          other.reading == reading &&
-          other.readError == readError;
-
-  @override
-  int get hashCode => Object.hash(
-        connected,
-        receivingAprs,
-        usingUsb,
-        hasSnapshot,
-        k10RadioCall,
-        k10Mode,
-        myFullCall,
-        Object.hashAll(blockers),
-        ready,
-        aprsSettingsBusy,
-        reading,
-        readError,
-      );
-}
-
-class K10GuideViewModel extends ViewModel<K10GuideState> {
-  K10GuideViewModel({required K10UsageRepository repo}) : this._(repo);
-
-  K10GuideViewModel._(this._repo) : super(const K10GuideState()) {
-    readRadioCommand = Command0<void>(_readRadio);
-    _repo.addListener(_sync);
-    readRadioCommand.addListener(_sync);
-    _sync();
+class K10GuideViewModel extends ChangeNotifier {
+  K10GuideViewModel({required this.repo}) {
+    applied = repo.k10TopologyModeActive;
+    device = K10DeviceViewModel(repo: repo);
+    device.addListener(_update);
+    repo.addListener(_update);
+    repo.k10.addListener(_update);
   }
 
-  final K10UsageRepository _repo;
-  late final Command0<void> readRadioCommand;
-  K10GuideReadError? _readError;
+  final K10SetupRepository repo;
+  late final K10DeviceViewModel device;
   bool _disposed = false;
+  bool working = false;
+  bool applied = false;
+  K10SetupStep? step;
+  Object? error;
+  K10SetupPlan? _approvedPlan;
 
-  void _sync() {
-    if (_disposed) return;
-    final link = _repo.k10;
-    final next = K10GuideState(
-      connected: link.connected,
-      receivingAprs: link.receivingAprs,
-      usingUsb: link.usingUsb,
-      hasSnapshot: link.aprsSettings.lastSnapshot != null,
-      k10RadioCall: _repo.k10RadioCall,
-      k10Mode: _repo.k10Mode,
-      myFullCall: _repo.myFullCall,
-      blockers: List<String>.unmodifiable(
-        _repo.k10PresetBlockers(K10WorkMode.bluetoothTnc),
-      ),
-      ready: _repo.dataSourceMsg == DeviceSources.k10 && _repo.msgLinkUp,
-      aprsSettingsBusy: link.aprsSettings.busy,
-      reading: readRadioCommand.running,
-      readError: _readError,
-    );
-    if (next == state) return;
-    state = next;
+  bool get busy => working || repo.k10SetupBusy;
+  bool get hasSnapshot {
+    final cps = repo.k10.aprsSettings;
+    final snapshot = cps.lastSnapshot;
+    return snapshot != null && cps.isCurrent(snapshot);
   }
 
-  Future<Result<void>> _readRadio() async {
-    _readError = null;
-    _sync();
+  void _update() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void clearResult() {
+    _approvedPlan = null;
+    applied = false;
+    error = null;
+    _update();
+  }
+
+  Future<T?> _run<T>(Future<T> Function() operation) async {
+    if (_disposed || busy) return null;
+    working = true;
+    error = null;
+    _update();
     try {
-      await _repo.k10.aprsSettings.read();
-      if (_disposed) return const Ok<void>(null);
-      _sync();
-      return const Ok<void>(null);
-    } on Enum catch (failure) {
-      if (_disposed) return const Ok<void>(null);
-      _readError = switch (failure.name) {
-        'busy' => K10GuideReadError.busy,
-        'disconnected' => K10GuideReadError.disconnected,
-        'protected' => K10GuideReadError.protected,
-        'unsupported' => K10GuideReadError.unsupported,
-        _ when _repo.k10.usingUsb => K10GuideReadError.connectFailed,
-        _ => K10GuideReadError.commError,
-      };
-      _sync();
-      return Ok<void>(null);
+      return await operation();
+    } on Exception catch (failure) {
+      error = failure;
+      return null;
+    } finally {
+      working = false;
+      step = null;
+      _update();
     }
   }
 
-  bool useK10ForMessages() {
-    final ok = _repo.useK10ForMessages();
-    _sync();
-    return ok;
+  Future<void> readRadio() => _run(repo.readK10SetupRadio);
+
+  Future<K10SetupPlan?> prepare(
+    K10WorkMode mode,
+    K10SetupRequest Function() request,
+  ) {
+    clearResult();
+    return _run<K10SetupPlan?>(() async {
+      if (K10SetupRequest(mode).readsRadio) await repo.readK10SetupRadio();
+      return _disposed ? null : repo.planK10Setup(request());
+    });
   }
+
+  Future<void> connectInternet() => _run(repo.connectK10SetupNetwork);
+
+  Future<void> locate() => _run(() async {
+    if (!await repo.locateForK10Setup()) {
+      throw const K10SetupError(K10SetupProblem.position);
+    }
+  });
+
+  Future<bool> sendBeacon() async =>
+      await _run(() async {
+        await repo.sendK10SetupBeacon();
+        return true;
+      }) ??
+      false;
+
+  Future<void> apply(K10SetupPlan plan) async {
+    _approvedPlan = plan;
+    await _continue(plan);
+  }
+
+  Future<void> _continue(K10SetupPlan plan) => _run(() async {
+    bool active() => !_disposed && identical(_approvedPlan, plan);
+    if (!active()) return;
+    var approving = true;
+    final approved = repo.approveK10Setup(plan, () {
+      if (!approving && active()) unawaited(_continue(plan));
+    });
+    approving = false;
+    if (!approved || !active()) return;
+    await repo.applyK10Setup(
+      plan,
+      active: active,
+      progress: (value) {
+        step = value;
+        _update();
+      },
+    );
+    if (active()) applied = true;
+    _approvedPlan = null;
+  });
 
   @override
   void dispose() {
     _disposed = true;
-    _repo.removeListener(_sync);
-    readRadioCommand.removeListener(_sync);
-    readRadioCommand.dispose();
+    repo.k10.removeListener(_update);
+    repo.removeListener(_update);
+    device.removeListener(_update);
+    device.dispose();
     super.dispose();
   }
 }
 
 class K10TopologyState {
+  final K10WorkMode mode;
+  final bool modeActive;
+  final K10BeaconSource? beaconSource;
+  final bool autoBeacon;
+  final bool networkReady;
   final bool connected;
   final bool connecting;
   final bool receivingAprs;
@@ -177,6 +154,11 @@ class K10TopologyState {
   final K10MessageTx? lastK10MessageTx;
 
   const K10TopologyState({
+    this.mode = K10WorkMode.custom,
+    this.modeActive = false,
+    this.beaconSource,
+    this.autoBeacon = false,
+    this.networkReady = false,
     this.connected = false,
     this.connecting = false,
     this.receivingAprs = false,
@@ -200,6 +182,11 @@ class K10TopologyState {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is K10TopologyState &&
+          other.mode == mode &&
+          other.modeActive == modeActive &&
+          other.beaconSource == beaconSource &&
+          other.autoBeacon == autoBeacon &&
+          other.networkReady == networkReady &&
           other.connected == connected &&
           other.connecting == connecting &&
           other.receivingAprs == receivingAprs &&
@@ -219,25 +206,30 @@ class K10TopologyState {
           other.lastK10MessageTx == lastK10MessageTx;
 
   @override
-  int get hashCode => Object.hash(
-        connected,
-        connecting,
-        receivingAprs,
-        usingUsb,
-        active,
-        gate,
-        igateActive,
-        igateTwoWay,
-        transmitting,
-        pendingTxCount,
-        txAcceptedCount,
-        rxFrames,
-        rxNativeFrames,
-        lastRxAt,
-        lastK10Message,
-        lastK10MessageAcked,
-        lastK10MessageTx,
-      );
+  int get hashCode => Object.hashAll([
+    mode,
+    modeActive,
+    beaconSource,
+    autoBeacon,
+    networkReady,
+    connected,
+    connecting,
+    receivingAprs,
+    usingUsb,
+    active,
+    gate,
+    igateActive,
+    igateTwoWay,
+    transmitting,
+    pendingTxCount,
+    txAcceptedCount,
+    rxFrames,
+    rxNativeFrames,
+    lastRxAt,
+    lastK10Message,
+    lastK10MessageAcked,
+    lastK10MessageTx,
+  ]);
 }
 
 class K10TopologyViewModel extends ViewModel<K10TopologyState> {
@@ -245,6 +237,7 @@ class K10TopologyViewModel extends ViewModel<K10TopologyState> {
 
   K10TopologyViewModel._(this._repo) : super(const K10TopologyState()) {
     _repo.addListener(_sync);
+    _repo.k10.addListener(_sync);
     _sync();
   }
 
@@ -256,7 +249,15 @@ class K10TopologyViewModel extends ViewModel<K10TopologyState> {
     final link = _repo.k10;
     final cps = link.aprsSettings;
     final message = _repo.messages.where((m) => m.k10Tx != null).firstOrNull;
+    final setup = _repo is K10SetupRepository
+        ? _repo as K10SetupRepository
+        : null;
     final next = K10TopologyState(
+      mode: setup?.k10TopologyMode ?? K10WorkMode.custom,
+      modeActive: setup?.k10TopologyModeActive ?? false,
+      beaconSource: setup?.k10TopologyBeaconSource,
+      autoBeacon: link.autoBeaconEnabled,
+      networkReady: setup?.k10SetupNetworkReady ?? false,
       connected: link.connected,
       connecting: link.connecting,
       receivingAprs: link.receivingAprs,
@@ -283,6 +284,7 @@ class K10TopologyViewModel extends ViewModel<K10TopologyState> {
   void dispose() {
     _disposed = true;
     _repo.removeListener(_sync);
+    _repo.k10.removeListener(_sync);
     super.dispose();
   }
 }
