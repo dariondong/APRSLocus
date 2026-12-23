@@ -82,7 +82,7 @@ import '../../../data/sources/agent_service.dart';
 import '../../../model/consent.dart';
 import '../../../model/notice.dart';
 import '../../../data/sources/notice_store.dart';
-import 'custom_map_source_editor.dart';
+import 'custom_map_library_page.dart';
 
 StationSettingsViewModel _createStationSettingsViewModel(BuildContext ctx) =>
     StationSettingsViewModel(
@@ -4789,17 +4789,13 @@ class _DisplaySettingsPageState extends State<_DisplaySettingsPageView> {
                   onSelected: (_) => _vm.setMapType(custom.mapType.name),
                 ),
               OutlinedButton.icon(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => CustomMapSourceEditor(
-                    source: custom,
-                    onSave: (source) {
-                      if (mounted) _vm.setCustomMap(source);
-                    },
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const CustomMapLibraryPage(),
                   ),
                 ),
                 icon: const Icon(Icons.add_location_alt_outlined),
-                label: Text(s.customMapEdit),
+                label: Text(s.customMapLibrary),
               ),
             ],
           ),

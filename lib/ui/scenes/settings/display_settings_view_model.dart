@@ -260,8 +260,6 @@ class DisplaySettingsViewModel extends ViewModel<DisplaySettingsState> {
     _sync();
   }
 
-  void setCustomMap(CustomMapSource? source) => _mapSettings.setCustomMap(source);
-
   void setMapCenterCoord(bool v) {
     _ui.setMapCenterCoord(v);
     _sync();

@@ -695,6 +695,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get customMapTitle => 'カスタム地図';
 
   @override
+  String get customMapLibrary => 'カスタム地図を管理';
+
+  @override
+  String get customMapImportImages => 'QR コード画像を一括取り込み';
+
+  @override
+  String get customMapLibraryEmpty => '地図を追加するか、QR コードを読み取るか、画像を選択してください。';
+
+  @override
+  String customMapSkippedImages(int count) {
+    return '読み取れない画像 $count 枚をスキップしました。';
+  }
+
+  @override
+  String customMapImportedCount(int count) {
+    return '地図ソースを $count 件追加しました。';
+  }
+
+  @override
   String get customMapEdit => 'カスタム地図を設定';
 
   @override

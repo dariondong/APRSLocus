@@ -2339,10 +2339,19 @@ class _MapPageViewState extends State<_MapPageView>
   }
 
   Widget _mapTypeGroup(String group, Color color, VoidCallback onClose) {
-    final custom = context.read<MapSettingsRepository?>()?.customMap;
+    final settings = context.read<MapSettingsRepository?>();
     final types = [
-      ...MapType.builtIn.where((t) => t.group == group),
-      if (custom != null && custom.mapType.group == group) custom.mapType,
+      for (final type in MapType.builtIn.where((type) => type.group == group))
+        (type, localizedMapTypeLabel(context, type.name), null, _currentMapType == type),
+      if (group == 'custom' && settings != null)
+        for (final source in settings.customMaps)
+          (
+            source.mapType,
+            source.name,
+            source.cacheId,
+            _currentMapType == source.mapType &&
+                settings.customMap?.cacheId == source.cacheId,
+          ),
     ];
     if (types.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -2377,39 +2386,41 @@ class _MapPageViewState extends State<_MapPageView>
             ],
           ),
         ),
-        for (final t in types)
+        for (final (type, label, id, selected) in types)
           GestureDetector(
             onTap: () {
-              _vm.setMapType(t.name);
+              if (id == null) {
+                _vm.setMapType(type.name);
+              } else {
+                settings?.selectCustomMap(id);
+              }
               onClose();
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: _currentMapType == t ? C.blueBg : Colors.transparent,
+                color: selected ? C.blueBg : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
                   Icon(
-                    _currentMapType == t
+                    selected
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
                     size: 16,
-                    color: _currentMapType == t ? C.blue : C.grey,
+                    color: selected ? C.blue : C.grey,
                   ),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      t == custom?.mapType
-                          ? custom!.name
-                          : localizedMapTypeLabel(context, t.name),
+                      label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: ts(
                         13,
-                        c: _currentMapType == t ? C.blue : C.ink,
-                        w: _currentMapType == t
+                        c: selected ? C.blue : C.ink,
+                        w: selected
                             ? FontWeight.w700
                             : FontWeight.w500,
                       ),

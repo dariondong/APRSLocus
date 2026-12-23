@@ -6,7 +6,10 @@ abstract class MapSettingsRepository implements Listenable {
   String get mapType;
   void setMapType(String t);
   CustomMapSource? get customMap;
-  void setCustomMap(CustomMapSource? source);
+  List<CustomMapSource> get customMaps;
+  void saveCustomMaps(List<CustomMapSource> sources, {String? replaceId});
+  void selectCustomMap(String id);
+  void removeCustomMap(String id);
   bool get tileCacheOn;
   void setTileCacheOn(bool v);
   bool get offlineOnly;

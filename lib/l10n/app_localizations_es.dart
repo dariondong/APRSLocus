@@ -703,6 +703,26 @@ class AppLocalizationsEs extends AppLocalizations {
   String get customMapTitle => 'Mapa personalizado';
 
   @override
+  String get customMapLibrary => 'Gestionar mapas personalizados';
+
+  @override
+  String get customMapImportImages => 'Importar imágenes QR en lote';
+
+  @override
+  String get customMapLibraryEmpty =>
+      'Añade una fuente, escanea un código o elige imágenes QR.';
+
+  @override
+  String customMapSkippedImages(int count) {
+    return 'Se omitieron $count imágenes ilegibles.';
+  }
+
+  @override
+  String customMapImportedCount(int count) {
+    return 'Se añadieron $count fuentes de mapas.';
+  }
+
+  @override
   String get customMapEdit => 'Configurar mapa personalizado';
 
   @override

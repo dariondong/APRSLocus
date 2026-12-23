@@ -1,12 +1,11 @@
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../model/custom_map_source.dart';
 import '../../../model/ovital_map_import.dart';
+import 'map_qr_camera.dart';
 import 'map_qr_image.dart';
 
 class CustomMapSourceEditor extends StatefulWidget {
@@ -97,7 +96,7 @@ class _CustomMapSourceEditorState extends State<CustomMapSourceEditor> {
 
   Future<void> _scan() async {
     final source = await Navigator.of(context).push<CustomMapSource>(
-      MaterialPageRoute(builder: (_) => const _MapQrCamera()),
+      MaterialPageRoute(builder: (_) => const MapQrCamera()),
     );
     if (mounted && source != null) setState(() => _fill(source));
   }
@@ -109,18 +108,10 @@ class _CustomMapSourceEditorState extends State<CustomMapSourceEditor> {
     });
     try {
       final file = await openFile(
-        acceptedTypeGroups: [
-          XTypeGroup(
-            label: _s.customMapQrImage,
-            extensions: const ['png', 'jpg', 'jpeg'],
-            mimeTypes: const ['image/png', 'image/jpeg'],
-            uniformTypeIdentifiers: const ['public.png', 'public.jpeg'],
-          ),
-        ],
+        acceptedTypeGroups: [mapQrImageTypes(_s.customMapQrImage)],
       );
       if (file == null || !mounted) return;
-      if (await file.length() > 16 * 1024 * 1024) throw const FormatException();
-      final text = await readMapQrImage(await file.readAsBytes());
+      final text = await readMapQrFile(file);
       if (mounted) _importText(text);
     } catch (_) {
       if (mounted) setState(() => _error = _s.customMapUnreadableQrImage);
@@ -176,14 +167,6 @@ class _CustomMapSourceEditorState extends State<CustomMapSourceEditor> {
     CustomMapProjection.geographic => _s.customMapGeographic,
   };
 
-  bool get _hasCameraScanner =>
-      kIsWeb ||
-      const {
-        TargetPlatform.android,
-        TargetPlatform.iOS,
-        TargetPlatform.macOS,
-      }.contains(defaultTargetPlatform);
-
   @override
   Widget build(BuildContext context) {
     final s = _s;
@@ -215,27 +198,28 @@ class _CustomMapSourceEditorState extends State<CustomMapSourceEditor> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                if (_hasCameraScanner)
+            if (widget.source == null)
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (MapQrCamera.supported)
+                    OutlinedButton.icon(
+                      onPressed: _importingImage ? null : _scan,
+                      icon: const Icon(Icons.qr_code_scanner),
+                      label: Text(s.customMapScanQr),
+                    ),
                   OutlinedButton.icon(
-                    onPressed: _importingImage ? null : _scan,
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: Text(s.customMapScanQr),
+                    onPressed: _importingImage ? null : _openImage,
+                    icon: const Icon(Icons.image_outlined),
+                    label: Text(s.customMapQrImage),
                   ),
-                OutlinedButton.icon(
-                  onPressed: _importingImage ? null : _openImage,
-                  icon: const Icon(Icons.image_outlined),
-                  label: Text(s.customMapQrImage),
-                ),
-                TextButton(
-                  onPressed: _importingImage ? null : _paste,
-                  child: Text(s.customMapPasteQr),
-                ),
-              ],
-            ),
+                  TextButton(
+                    onPressed: _importingImage ? null : _paste,
+                    child: Text(s.customMapPasteQr),
+                  ),
+                ],
+              ),
             if (_importingImage) const LinearProgressIndicator(),
             const SizedBox(height: 12),
             TextField(
@@ -324,71 +308,6 @@ class _CustomMapSourceEditorState extends State<CustomMapSourceEditor> {
           child: Text(s.save),
         ),
       ],
-    );
-  }
-}
-
-class _MapQrCamera extends StatefulWidget {
-  const _MapQrCamera();
-
-  @override
-  State<_MapQrCamera> createState() => _MapQrCameraState();
-}
-
-class _MapQrCameraState extends State<_MapQrCamera> {
-  bool _done = false;
-  bool _hasInvalidCode = false;
-
-  void _detect(BarcodeCapture capture) {
-    if (!mounted || _done) return;
-    for (final code in capture.barcodes) {
-      final text = code.rawValue;
-      if (code.format != BarcodeFormat.qrCode || text == null) continue;
-      try {
-        final source = importOvitalMap(text);
-        if (ModalRoute.of(context)?.isCurrent != true) return;
-        _done = true;
-        Navigator.of(context).pop(source);
-        return;
-      } on CustomMapError {
-        if (!_hasInvalidCode) setState(() => _hasInvalidCode = true);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.customMapScanQr)),
-      body: Column(
-        children: [
-          Expanded(
-            child: MobileScanner(
-              onDetect: _detect,
-              errorBuilder: (context, error) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    s.customMapCameraError,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                _hasInvalidCode ? s.customMapInvalidQr : s.customMapScanHint,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

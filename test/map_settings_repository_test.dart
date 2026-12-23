@@ -1,4 +1,4 @@
-import 'package:aprslocus/model/custom_map_source.dart';
+import 'package:aprslocus/data/repositories/map_settings_repository_impl.dart';
 import 'package:aprslocus/domain/repositories/guide_repository.dart';
 import 'package:aprslocus/domain/repositories/map_settings_repository.dart';
 import 'package:aprslocus/l10n/app_localizations.dart';
@@ -11,22 +11,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes/fake_guide_repository.dart';
 
-class FakeMapSettingsRepository extends ChangeNotifier
-    implements MapSettingsRepository {
-  @override
-  CustomMapSource? customMap;
-
-  @override
-  void setCustomMap(CustomMapSource? source) {
-    customMap = source;
-    if (source != null) setMapType(source.mapType.name);
-  }
-
+class FakeMapSettingsRepository extends MapSettingsRepositoryImpl {
   int setTrackLogOnCalls = 0;
   bool? lastTrackLogOn;
 
-  @override
-  String mapType = 'gaode';
+  set mapType(String value) => loadMapType(value);
 
   @override
   void setMapType(String t) {
