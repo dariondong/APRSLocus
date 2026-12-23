@@ -68,7 +68,7 @@ class MainApplication {
         Provider<PreferencesDao>.value(value: preferencesDao),
         Provider<PacketDao>.value(value: packetDao),
         Provider<PacketRepository>.value(value: packetRepository),
-        Provider<DeviceDirectory>.value(value: deviceDirectory),
+        InheritedProvider<DeviceDirectory>.value(value: deviceDirectory),
       ];
 
   Future<void> bootstrap() {
