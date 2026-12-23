@@ -16,6 +16,7 @@ import '../../../model/station.dart';
 import '../../../model/aprs_message.dart';
 import '../../../model/chat_group.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 import '../../../utils/coord.dart';
 import '../map/tile_map.dart';
 import '../../widgets/app_surface.dart';
@@ -96,6 +97,7 @@ class _TrackerViewState extends State<_TrackerView>
 
   String? _followCall;
   final FocusNode _sheetFocus = FocusNode();
+  final _scroll = SmoothScrollController();
 
   bool _keepFitAll = false;
   DateTime _lastAutoFit = DateTime.fromMillisecondsSinceEpoch(0);
@@ -119,6 +121,7 @@ class _TrackerViewState extends State<_TrackerView>
   void dispose() {
     _panCtrl.dispose();
     _sheetFocus.dispose();
+    _scroll.dispose();
     _vm.restoreOrientation();
     super.dispose();
   }
@@ -475,6 +478,7 @@ class _TrackerViewState extends State<_TrackerView>
                   const Divider(height: 1),
                   Expanded(
                     child: ListView.builder(
+                      controller: _scroll,
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       itemCount: members.length,
                       itemBuilder: (_, i) => _memberTile(members[i]),

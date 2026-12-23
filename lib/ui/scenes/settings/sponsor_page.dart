@@ -9,6 +9,7 @@ import '../../widgets/common_widgets.dart';
 import '../home/honor_widgets.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/settings_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 
 const String kSponsorsUrl = 'https://aprslocus.theez.top/sponsors.json';
 
@@ -40,6 +41,14 @@ class SponsorPage extends StatefulWidget {
 }
 
 class _SponsorPageState extends State<SponsorPage> {
+  final _scroll = SmoothScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   List<SponsorItem> _sponsors = [
     (
       kind: 'group',
@@ -338,6 +347,7 @@ class _SponsorPageState extends State<SponsorPage> {
         ),
       ),
       body: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
         children: [
           Center(child: AppLogo(size: 76)),

@@ -23,6 +23,7 @@ import '../../theme/theme_icons.dart';
 import '../../theme/theme_text.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 import '../../widgets/notice_banner.dart';
 import '../../widgets/weather_widget.dart';
 import '../devices/garmin_page.dart';
@@ -150,6 +151,8 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
   Timer? _bubbleTimer;
   HomeShellViewModel? _vm;
   StreamSubscription<HomeShellEvent>? _eventSub;
+  final _railPanelScroll = SmoothScrollController();
+  final _railNavScroll = SmoothScrollController();
 
   static const List<(String, String)> _slots = [
     ('navMap', 'map_rounded'),
@@ -191,6 +194,8 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
   @override
   void dispose() {
     _anim.dispose();
+    _railPanelScroll.dispose();
+    _railNavScroll.dispose();
     _bubbleTimer?.cancel();
     _eventSub?.cancel();
     _vm?.removeListener(_onState);
@@ -809,10 +814,16 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
               const SizedBox(height: 8),
               ...nav,
               const SizedBox(height: 10),
-              Expanded(child: SingleChildScrollView(child: MyPanel())),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: _railPanelScroll,
+                  child: MyPanel(),
+                ),
+              ),
             ],
           )
         : SingleChildScrollView(
+            controller: _railNavScroll,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

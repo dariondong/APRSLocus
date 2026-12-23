@@ -6,6 +6,7 @@ import '../../../domain/repositories/log_repository.dart';
 import '../../theme/theme.dart';
 import '../../widgets/guide.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 import '../../widgets/app_surface.dart';
 import '../../presentation/log_presentation.dart';
 import 'log_view_model.dart';
@@ -25,6 +26,7 @@ class LogPage extends StatefulWidget {
 class _LogPageState extends State<LogPage> {
   late final LogViewModel _vm;
   late final bool _ownsVm;
+  final _scroll = SmoothScrollController();
 
   @override
   void initState() {
@@ -37,6 +39,7 @@ class _LogPageState extends State<LogPage> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     if (_ownsVm) _vm.dispose();
     super.dispose();
   }
@@ -104,6 +107,7 @@ class _LogPageState extends State<LogPage> {
                         ),
                       )
                     : ListView.separated(
+                        controller: _scroll,
                         padding: const EdgeInsets.all(12),
                         itemCount: logs.length,
                         separatorBuilder: (_, _) => SizedBox(height: 6),

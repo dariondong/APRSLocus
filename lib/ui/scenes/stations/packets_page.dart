@@ -17,6 +17,7 @@ import '../../../domain/repositories/packet_tx_repository.dart';
 import '../../../domain/repositories/station_stats_repository.dart';
 import '../../../domain/repositories/tnc_device_repository.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 import '../map/station_detail.dart';
 import 'packets_view_model.dart';
 
@@ -63,7 +64,7 @@ class _PacketsViewState extends State<_PacketsView> {
   List<Packet>? _frozen;
   int _frozenTotal = 0;
 
-  final _scroll = ScrollController();
+  final _scroll = SmoothScrollController();
 
   bool _raw = false;
   final _tx = TextEditingController();
