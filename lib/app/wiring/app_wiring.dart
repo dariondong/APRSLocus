@@ -80,13 +80,16 @@ import '../../data/devices/audio_link.dart';
 import '../../model/device/audio_config.dart';
 import '../../model/device/box_config.dart';
 import '../../data/sources/packet_dao_factory.dart';
+import '../../data/sources/message_dao_factory.dart';
 import '../../data/sources/credential_store.dart';
 import '../../data/sources/flutter_secure_key_value_store.dart';
 import '../../data/sources/preferences_dao.dart';
 import '../../domain/contracts/key_value_store.dart';
 import '../../data/contracts/secure_key_value_store.dart';
 import '../../domain/contracts/packet_repository.dart';
+import '../../domain/contracts/message_storage_repository.dart';
 import '../../data/repositories/packet_repository_impl.dart';
+import '../../data/repositories/message_storage_repository_impl.dart';
 import '../../data/repositories/satellite_settings_repository.dart';
 import '../../data/sources/pref_write_cache.dart';
 import '../../domain/navigation/ui_intent_controller.dart';
@@ -548,6 +551,7 @@ class AppWiring {
 
   AppWiring({
     PacketRepository? packetRepository,
+    MessageStorageRepository? messageStorageRepository,
     PreferencesDao? preferencesDao,
     SecureKeyValueStore? secureKeyValueStore,
     SatelliteSettingsRepository? satelliteSettings,
@@ -560,6 +564,10 @@ class AppWiring {
   }) : _ownsPacketRepository = packetRepository == null,
        packetRepository =
            packetRepository ?? PacketRepositoryImpl(createPacketDao()),
+       _ownsMessageStorage = messageStorageRepository == null,
+       messageStorageRepository =
+           messageStorageRepository ??
+           MessageStorageRepositoryImpl(createMessageDao()),
        preferencesDao = preferencesDao ?? PreferencesDao(),
        _clock = clock ?? const SystemClock(),
        _timers = timers ?? const SystemTimerFactory(),
@@ -1269,6 +1277,7 @@ class AppWiring {
       ),
       stations: stationDirectoryPort,
       store: storePort,
+      messageStorage: messageStorageRepository,
       k10RadioCall: () => rfRelayAndIgateCoordinator.k10RadioCall,
       clock: _clock,
       timers: _timers,
@@ -1287,6 +1296,7 @@ class AppWiring {
       ),
       strings: GroupChatStringsAdapter(l10n: () => l10n),
       store: storePort,
+      messageStorage: messageStorageRepository,
     );
     strategyCoordinator = StrategyCoordinator(
       identity: identityRepository,
@@ -1339,7 +1349,7 @@ class AppWiring {
         baseCall: () => myBaseCall,
         fullCall: () => identityRepository.myFullCall,
         currentMessages: () => messagingCoordinator.messages,
-        saveMessagesNow: messagingCoordinator.saveMessagesNow,
+        saveMessagesNow: messagingCoordinator.syncMessagesToStorage,
       ),
       appVersion: appVersion,
       clock: _clock,
@@ -1580,7 +1590,16 @@ class AppWiring {
     if (_ownsPacketRepository) {
       try {
         await packetRepository.close();
-      } catch (_) {}
+      } catch (e) {
+        signals.log(LogLevel.warn, '数据包历史', '关闭失败：$e');
+      }
+    }
+    if (_ownsMessageStorage) {
+      try {
+        await messageStorageRepository.close();
+      } catch (e) {
+        signals.log(LogLevel.warn, '消息存储', '关闭失败：$e');
+      }
     }
     await TrackLogStore.instance.flush();
     await persistFuture;
@@ -1682,6 +1701,7 @@ class AppWiring {
       groupChatCoordinator.detach();
       strategyCoordinator.detach();
       if (_ownsPacketRepository) unawaited(packetRepository.close());
+      if (_ownsMessageStorage) unawaited(messageStorageRepository.close());
       rfRelayAndIgateCoordinator.clearRfSession();
       _cancelTimers();
       _detachCallbacks();
@@ -1844,6 +1864,8 @@ class AppWiring {
 
   final PacketRepository packetRepository;
   final bool _ownsPacketRepository;
+  final MessageStorageRepository messageStorageRepository;
+  final bool _ownsMessageStorage;
 
   String _acnError(Object e) {
     if (e is HttpStatusError) {
@@ -1858,9 +1880,9 @@ class AppWiring {
 
   Future<void> flushForBackup() async {
     await preferencesCoordinator.persistNow();
-    await messagingCoordinator.saveMessagesNow();
+    await messagingCoordinator.saveMessagesNow(forBackup: true);
     await stationCoordinator.saveStationsNow();
-    await groupChatCoordinator.saveGroupsNow();
+    await groupChatCoordinator.saveGroupsNow(forBackup: true);
   }
 
   Future<void> reloadFromPrefs() async {
@@ -1869,6 +1891,8 @@ class AppWiring {
     stationCoordinator.stations.clear();
     stationCoordinator.clearTelemetry();
     await _restorePreferences();
+    await messagingCoordinator.restoreMessagesFromStore(preferencesDao);
+    await groupChatCoordinator.restoreGroupsFromStore(preferencesDao);
     messagingCoordinator.recalcUnread();
     stationCoordinator.bumpStationsVersion();
     signals.notify();

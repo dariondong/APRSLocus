@@ -1160,6 +1160,9 @@ jobs:
       - name: Test map marker hit test
         run: flutter test test/map_marker_hit_test.dart
 
+      - name: Test sqlite message and group storage
+        run: flutter test test/sqlite_message_dao_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

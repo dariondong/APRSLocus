@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../contracts/message_storage_repository.dart';
 import '../contracts/persistable_section.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
@@ -21,6 +22,8 @@ import 'group_protocol.dart';
 import '../contracts/pref_reader.dart';
 import '../contracts/pref_writer.dart';
 
+String _encodeGroupsJson(List<Map<String, dynamic>> rows) => jsonEncode(rows);
+
 class GroupChatCoordinator
     with ChangeNotifier
     implements GroupChatPort, GroupRepository, PersistableSection {
@@ -31,12 +34,14 @@ class GroupChatCoordinator
     required GroupChatEventSink events,
     required GroupChatStrings strings,
     required CoordinatorStore store,
+    MessageStorageRepository? messageStorage,
   }) : _identity = identity,
        _transport = transport,
        _messageTx = messageTx,
        _events = events,
        _strings = strings,
-       _store = store;
+       _store = store,
+       _messageStorage = messageStorage;
 
   final IdentityRepository _identity;
   final TransportService _transport;
@@ -44,6 +49,8 @@ class GroupChatCoordinator
   final GroupChatEventSink _events;
   final GroupChatStrings _strings;
   final CoordinatorStore _store;
+  final MessageStorageRepository? _messageStorage;
+  String? groupStorageError;
 
   static final RegExp _baseSuffixRe = RegExp(r'-\w+$');
   static final RegExp _groupSsidRe = RegExp(r'-G(\d+)$');
@@ -106,22 +113,121 @@ class GroupChatCoordinator
   @override
   Set<String> get prefKeys => const {'chatGroups'};
 
-  @override
-  Future<void> load(PrefReader p) async {
+  bool get _useGroupDb =>
+      _messageStorage != null && _messageStorage.available;
+
+  void _persistUpsertGroup(ChatGroup g) {
+    if (_useGroupDb) {
+      _messageStorage!.enqueueUpsertGroup(g);
+      _groupsChanged();
+    } else {
+      saveChatGroups();
+    }
+  }
+
+  void _persistDeleteGroup(String groupId) {
+    if (_useGroupDb) {
+      _messageStorage!.enqueueDeleteGroup(groupId);
+      _groupsChanged();
+    } else {
+      saveChatGroups();
+    }
+  }
+
+  Future<void> clearGroupStorage() async {
+    final storage = _messageStorage;
+    if (storage != null && storage.available) {
+      await storage.clearGroups();
+    }
+  }
+
+  bool _decodeGroupsJson(String groupsJson) {
+    try {
+      final list = jsonDecode(groupsJson) as List;
+      final parsed = list
+          .map((j) => ChatGroup.fromJson(j as Map<String, dynamic>))
+          .toList();
+      chatGroups
+        ..clear()
+        ..addAll(parsed);
+      return true;
+    } catch (e) {
+      groupStorageError = '$e';
+      return false;
+    }
+  }
+
+  Future<void> restoreGroupsFromStore(PrefReader p) async {
+    final storage = _messageStorage;
+    if (storage != null && !storage.available) {
+      try {
+        await storage.init();
+      } catch (e) {
+        groupStorageError = '$e';
+      }
+    }
+    if (_useGroupDb) {
+      final groupsJson = p.getString('chatGroups');
+      if (groupsJson != null && groupsJson.isNotEmpty) {
+        if (_decodeGroupsJson(groupsJson)) {
+          await storage!.replaceGroups(List<ChatGroup>.of(chatGroups));
+          final store = await _store.openStore();
+          await store?.remove('chatGroups');
+        }
+      } else {
+        final stored = await storage!.loadGroups();
+        chatGroups
+          ..clear()
+          ..addAll(stored);
+      }
+      return;
+    }
     final groupsJson = p.getString('chatGroups');
     if (groupsJson != null && groupsJson.isNotEmpty) {
+      _decodeGroupsJson(groupsJson);
+    }
+  }
+
+  @override
+  Future<void> load(PrefReader p) async {
+    final storage = _messageStorage;
+    if (storage != null && !storage.available) {
       try {
-        final list = jsonDecode(groupsJson) as List;
-        chatGroups.clear();
-        chatGroups.addAll(
-          list.map((j) => ChatGroup.fromJson(j as Map<String, dynamic>)),
-        );
-      } catch (_) {}
+        await storage.init();
+      } catch (e) {
+        groupStorageError = '$e';
+      }
+    }
+    if (_useGroupDb) {
+      final stored = await storage!.loadGroups();
+      if (stored.isNotEmpty) {
+        chatGroups
+          ..clear()
+          ..addAll(stored);
+      } else {
+        final groupsJson = p.getString('chatGroups');
+        if (groupsJson != null && groupsJson.isNotEmpty) {
+          if (_decodeGroupsJson(groupsJson)) {
+            await storage.replaceGroups(List<ChatGroup>.of(chatGroups));
+            final store = await _store.openStore();
+            await store?.remove('chatGroups');
+          }
+        }
+      }
+      return;
+    }
+    final groupsJson = p.getString('chatGroups');
+    if (groupsJson != null && groupsJson.isNotEmpty) {
+      _decodeGroupsJson(groupsJson);
     }
   }
 
   @override
   Future<void> save(PrefWriter p) async {
+    if (_useGroupDb) {
+      await _messageStorage!.flush();
+      return;
+    }
     final groupsJson = jsonEncode(chatGroups.map((g) => g.toJson()).toList());
     await p.setString('chatGroups', groupsJson);
   }
@@ -159,7 +265,7 @@ class GroupChatCoordinator
       g.memberStatus[who] = GroupMemberStatus.pending;
     }
     chatGroups.add(g);
-    saveChatGroups();
+    _persistUpsertGroup(g);
     _transport.bumpAchievement('gather');
     _log(LogLevel.info, '群聊', '创建群组 ${g.name} ($gc)');
     _changed();
@@ -209,7 +315,7 @@ class GroupChatCoordinator
         .firstOrNull;
     if (g != null) {
       g.memberStatus[_identity.myCall.toUpperCase()] = GroupMemberStatus.joined;
-      saveChatGroups();
+      _persistUpsertGroup(g);
       addGroupSystemMessage(
         g.id,
         _strings.grpSysJoined(_identity.myCall.toUpperCase()),
@@ -234,7 +340,7 @@ class GroupChatCoordinator
     if (g != null) {
       g.memberStatus[_identity.myCall.toUpperCase()] = GroupMemberStatus.left;
       g.activeMembers.remove(_identity.myCall.toUpperCase());
-      saveChatGroups();
+      _persistUpsertGroup(g);
       addGroupSystemMessage(
         g.id,
         _strings.grpSysLeft(_identity.myCall.toUpperCase()),
@@ -268,7 +374,7 @@ class GroupChatCoordinator
         g.activeMembers.remove(who);
       }
     }
-    saveChatGroups();
+    _persistUpsertGroup(g);
     _changed();
   }
 
@@ -293,14 +399,14 @@ class GroupChatCoordinator
       g.memberStatus[me] = GroupMemberStatus.left;
       g.activeMembers.remove(me);
     }
-    saveChatGroups();
+    _persistUpsertGroup(g);
     _changed();
     return g.name;
   }
 
   void deleteGroup(String groupId) {
     chatGroups.removeWhere((g) => g.id == groupId);
-    saveChatGroups();
+    _persistDeleteGroup(groupId);
     _changed();
   }
 
@@ -339,7 +445,11 @@ class GroupChatCoordinator
     }
     _transport.bumpAchievement('sendMsg');
     _messageTx.messages.insert(0, message);
-    _saveMessagesNow();
+    if (_useGroupDb) {
+      _messageStorage!.enqueueInsertMessage(message, maxMessages: 500);
+    } else {
+      _saveMessagesNow();
+    }
     if (k10Queued) {
       _changed();
       return 1;
@@ -369,20 +479,22 @@ class GroupChatCoordinator
     final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
     if (g == null) return;
     final list = _messageTx.messages;
-    list.insert(
-      0,
-      AprsMsg(
-        '系统',
-        g.groupCall,
-        text,
-        DateTime.now(),
-        groupId: groupId,
-        system: true,
-        type: type,
-      ),
+    final sysMsg = AprsMsg(
+      '系统',
+      g.groupCall,
+      text,
+      DateTime.now(),
+      groupId: groupId,
+      system: true,
+      type: type,
     );
+    list.insert(0, sysMsg);
     if (list.length > 500) list.removeLast();
-    _saveMessagesNow();
+    if (_useGroupDb) {
+      _messageStorage!.enqueueInsertMessage(sysMsg, maxMessages: 500);
+    } else {
+      _saveMessagesNow();
+    }
     _changed();
   }
 
@@ -403,7 +515,7 @@ class GroupChatCoordinator
           g.activeMembers.remove(who);
           g.memberStatus[who] = GroupMemberStatus.left;
         }
-        saveChatGroups();
+        _persistUpsertGroup(g);
         _log(LogLevel.info, '群聊', '${g.name}：$who ${joined ? '加入' : '离开'}');
         addGroupSystemMessage(
           groupId,
@@ -447,7 +559,7 @@ class GroupChatCoordinator
       );
       g.memberStatus[from.toUpperCase()] = GroupMemberStatus.joined;
       g.memberStatus[_identity.myCall.toUpperCase()] = GroupMemberStatus.joined;
-      saveChatGroups();
+      _persistUpsertGroup(g);
     }
     _log(LogLevel.info, '群聊', '收到 $from 的邀请：${g.name}');
     if (isNew) {
@@ -472,7 +584,7 @@ class GroupChatCoordinator
       g.memberStatus[who] = GroupMemberStatus.joined;
       g.activeMembers.add(who);
       if (!changed) return;
-      saveChatGroups();
+      _persistUpsertGroup(g);
       _log(LogLevel.info, '群聊', '${g.name}：$from 确认加入');
       addGroupSystemMessage(g.id, '$from 加入了群聊');
       _emitGroupEvent(groupCall, '$from 已加入群组');
@@ -487,7 +599,7 @@ class GroupChatCoordinator
         .firstOrNull;
     if (g != null && g.isOwner(_identity.myCall)) {
       g.memberStatus[from.toUpperCase()] = GroupMemberStatus.declined;
-      saveChatGroups();
+      _persistUpsertGroup(g);
       _log(LogLevel.info, '群聊', '${g.name}：$from 拒绝加入');
       addGroupSystemMessage(g.id, '$from 拒绝了邀请');
       _emitGroupEvent(groupCall, '$from 拒绝了邀请');
@@ -503,7 +615,7 @@ class GroupChatCoordinator
     if (g != null && g.isOwner(_identity.myCall)) {
       g.memberStatus[from.toUpperCase()] = GroupMemberStatus.left;
       g.activeMembers.remove(from.toUpperCase());
-      saveChatGroups();
+      _persistUpsertGroup(g);
       _log(LogLevel.info, '群聊', '${g.name}：$from 离开');
       addGroupSystemMessage(g.id, '$from 离开了群聊');
       _emitGroupEvent(groupCall, '$from 已退出群组');
@@ -521,7 +633,7 @@ class GroupChatCoordinator
         from.toUpperCase(),
         () => GroupMemberStatus.pending,
       );
-      saveChatGroups();
+      _persistUpsertGroup(g);
       _log(LogLevel.info, '群聊', '${g.name}：$from 申请加入');
       addGroupSystemMessage(g.id, '$from 申请加入群聊');
       _changed();
@@ -532,7 +644,7 @@ class GroupChatCoordinator
     final g = chatGroups.where((g) => g.id == groupId).firstOrNull;
     if (g != null && !g.isOwner(src)) {
       g.activeMembers.add(src.toUpperCase());
-      saveChatGroups();
+      _persistUpsertGroup(g);
     }
   }
 
@@ -541,18 +653,31 @@ class GroupChatCoordinator
     _groupsChanged();
   }
 
-  Future<void> saveGroupsNow() async {
+  Future<void> saveGroupsNow({bool forBackup = false}) async {
     if (_detached) return;
     try {
+      if (_useGroupDb) {
+        await _messageStorage!.flush();
+        if (!forBackup) return;
+      }
       final store = await _store.openStore();
       if (_detached || store == null) return;
-      final json = jsonEncode(chatGroups.map((g) => g.toJson()).toList());
+      final rows = chatGroups.map((g) => g.toJson()).toList(growable: false);
+      final json = await compute(_encodeGroupsJson, rows);
       await store.setString('chatGroups', json);
-    } catch (_) {}
+    } catch (e) {
+      groupStorageError = '$e';
+    }
   }
 
   @override
   void saveGroupNow() {
+    if (_useGroupDb) {
+      unawaited(_messageStorage!.replaceGroups(List<ChatGroup>.of(chatGroups)));
+      _groupsChanged();
+      _changed();
+      return;
+    }
     saveChatGroups();
     _changed();
   }
