@@ -48,6 +48,9 @@ import '../../../model/onair.dart';
 import '../../../model/translate.dart';
 import '../../../data/sources/translate_service.dart';
 
+enum _ChatCreateAction { conversation, broadcast, group }
+enum _ChatSendAction { frequencyInvite, location }
+
 class MessagesPage extends StatelessWidget {
   final bool isActive;
   final MessagesViewModel? viewModel;
@@ -154,7 +157,8 @@ class _MessagesPageState extends State<_MessagesPageView> {
   final Set<String> _groupRecipients = {};
   final _input = TextEditingController();
   final _inputFocus = FocusNode();
-  bool _composing = false;
+  (String, Color)? _sendFeedback;
+  Timer? _sendFeedbackTimer;
   final _scroll = ScrollController();
   final _scrollGroup = ScrollController();
   final _scrollChat = ScrollController();
@@ -192,22 +196,9 @@ class _MessagesPageState extends State<_MessagesPageView> {
   );
 
   @override
-  void initState() {
-    super.initState();
-    _inputFocus.addListener(_onFocusChange);
-    _composing = _input.text.isNotEmpty;
-  }
-
-  void _onFocusChange() {
-    if (!mounted) return;
-    final want = _inputFocus.hasFocus || _input.text.isNotEmpty;
-    if (want != _composing) setState(() => _composing = want);
-  }
-
-  @override
   void dispose() {
+    _sendFeedbackTimer?.cancel();
     _input.dispose();
-    _inputFocus.removeListener(_onFocusChange);
     _inputFocus.dispose();
     _scroll.dispose();
     _scrollGroup.dispose();
@@ -381,6 +372,17 @@ class _MessagesPageState extends State<_MessagesPageView> {
                                   compact: _compactPane),
                             ],
                           ),
+                          if (st.dataSourceMsg == DeviceSources.k10 &&
+                              _selectedGroupId == null)
+                            _k10RouteStatus(st),
+                          if (_sendFeedback case (final message, final color))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(message, style: ts(12, c: color)),
+                              ),
+                            ),
                           const SizedBox(height: 14),
                           Expanded(
                             child: narrow
@@ -527,199 +529,118 @@ class _MessagesPageState extends State<_MessagesPageView> {
     );
   }
 
-  Widget _moreButton(MessagesState st, {required bool canLocate}) {
-    return GestureDetector(
-      onTap: () => _showMoreSheet(st, canLocate: canLocate),
-      child: Tooltip(
-        message: S.of(context).chatMore,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: C.bgSoft,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: C.border),
-          ),
-          child: Icon(Icons.add_rounded, size: 22, color: C.slate),
-        ),
-      ),
-    );
-  }
-
-  Widget _sendButton() {
-    return Tooltip(
-      message: S.of(context).send,
-      child: GestureDetector(
-        onTap: _send,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: C.blue,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: elev2(),
-          ),
-          child: const Icon(
-            Icons.send_rounded,
-            color: Colors.white,
-            size: 18,
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showChatCreateSheet(MessagesState st) {
+  Widget _chatActions() {
     final s = S.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => MaterialSurface(
-        radius: 20,
-        topOnly: true,
-        child: Material(
-          color: C.sheetFill,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          clipBehavior: Clip.antiAlias,
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 8),
-                Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: C.grey.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(s.chatNew,
-                        style: ts(15, w: FontWeight.w800)),
-                  ),
-                ),
-                ListTile(
-                  leading: Icon(Icons.add_comment_rounded, color: C.blue),
-                  title: Text(s.newConversation,
-                      style: ts(13.5, w: FontWeight.w600)),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _showAddConversationDialog(st);
-                  },
-                ),
-                ListTile(
-                  leading: Icon(Icons.campaign_rounded, color: C.purple),
-                  title: Text(s.broadcastShort,
-                      style: ts(13.5, w: FontWeight.w600)),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _showBroadcastDialog(st);
-                  },
-                ),
-                ListTile(
-                  leading: Icon(Icons.group_add_rounded, color: C.orange),
-                  title: Text(s.newGroup,
-                      style: ts(13.5, w: FontWeight.w600)),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    if (!st.groupChatAllowed) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(s.tncGroupDisabled),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    } else {
-                      _showCreateGroupDialog(st);
-                    }
-                  },
-                ),
-                const SizedBox(height: 6),
-              ],
+    final recipient = _selected;
+    return PopupMenuButton<_ChatSendAction>(
+      tooltip: s.chatMore,
+      position: PopupMenuPosition.under,
+      icon: const Icon(Icons.more_horiz_rounded),
+      onSelected: (action) {
+        if (_selected != recipient || _selectedGroupId != null) return;
+        switch (action) {
+          case _ChatSendAction.frequencyInvite:
+            _showQsyInviteSheet();
+          case _ChatSendAction.location:
+            _pickLocationAndSend();
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: _ChatSendAction.frequencyInvite,
+          child: Text(s.onAirQso),
+        ),
+        PopupMenuItem(
+          value: _ChatSendAction.location,
+          child: Text(s.sendLocation),
+        ),
+      ],
+    );
+  }
+
+  Widget _sendButton() => ValueListenableBuilder<TextEditingValue>(
+    valueListenable: _input,
+    builder: (context, draft, _) {
+      final enabled = draft.text.trim().isNotEmpty;
+      return Tooltip(
+        message: S.of(context).send,
+        child: GestureDetector(
+          onTap: enabled ? _send : null,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: enabled ? C.blue : C.bgSoft,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: enabled ? elev2() : null,
+            ),
+            child: Icon(
+              Icons.send_rounded,
+              color: enabled ? Colors.white : C.grey,
+              size: 18,
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 
-  void _showMoreSheet(MessagesState st, {required bool canLocate}) {
+  Widget _chatCreateButton() {
     final s = S.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (ctx) => MaterialSurface(
-        radius: 18,
-        topOnly: true,
-        child: Container(
-          decoration: BoxDecoration(
-            color: C.sheetFill,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: 8),
-                Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: C.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                ListTile(
-                  leading: Icon(Icons.record_voice_over_rounded,
-                      color: canLocate ? C.green : C.grey),
-                  title: Text(s.onAirQso, style: ts(13, w: FontWeight.w600)),
-                  enabled: canLocate,
-                  onTap: canLocate
-                      ? () {
-                          Navigator.pop(ctx);
-                          _showQsyInviteSheet(st);
-                        }
-                      : null,
-                ),
-                ListTile(
-                  leading: Icon(Icons.place_rounded,
-                      color: canLocate ? C.blue : C.grey),
-                  title: Text(s.sendLocation, style: ts(13, w: FontWeight.w600)),
-                  enabled: canLocate,
-                  onTap: canLocate
-                      ? () {
-                          Navigator.pop(ctx);
-                          _pickLocationAndSend(st);
-                        }
-                      : null,
-                ),
-                const SizedBox(height: 6),
-              ],
-            ),
-          ),
+    return PopupMenuButton<_ChatCreateAction>(
+      tooltip: s.chatNew,
+      position: PopupMenuPosition.under,
+      padding: EdgeInsets.zero,
+      onSelected: (action) {
+        final st = _vm.state;
+        switch (action) {
+          case _ChatCreateAction.conversation:
+            _showAddConversationDialog(st);
+          case _ChatCreateAction.broadcast:
+            _showBroadcastDialog(st);
+          case _ChatCreateAction.group:
+            if (st.groupChatAllowed) {
+              _showCreateGroupDialog(st);
+            } else {
+              _snack(s.tncGroupDisabled, C.orange);
+            }
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: _ChatCreateAction.conversation,
+          child: Text(s.newConversation),
         ),
+        PopupMenuItem(
+          value: _ChatCreateAction.broadcast,
+          child: Text(s.broadcastShort),
+        ),
+        PopupMenuItem(
+          value: _ChatCreateAction.group,
+          child: Text(s.newGroup),
+        ),
+      ],
+      child: Container(
+        height: 26,
+        width: 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: C.blueBg,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(Icons.add_rounded, size: 15, color: C.blue),
       ),
     );
   }
 
   void _toast(String m) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(m), behavior: SnackBarBehavior.floating),
-    );
+    _snack(m, C.blue);
   }
 
-  Future<void> _showQsyInviteSheet(MessagesState st) async {
+  Future<void> _showQsyInviteSheet() async {
     final s = S.of(context);
+    final recipient = _selected;
+    final route = _vm.state.dataSourceMsg;
     final ctrl = TextEditingController(
       text: _vm.state.onAirFreq.isNotEmpty ? _vm.state.onAirFreq : '',
     );
@@ -755,7 +676,7 @@ class _MessagesPageState extends State<_MessagesPageView> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${s.onAirQso} · $_selected',
+                    Text('${s.onAirQso} · $recipient',
                         style: ts(13, w: FontWeight.w700)),
                     const SizedBox(height: 10),
                     TextField(
@@ -864,11 +785,12 @@ class _MessagesPageState extends State<_MessagesPageView> {
     );
     ctrl.dispose();
     if (text == null || text.isEmpty || !mounted) return;
+    if (!_samePrivateRoute(recipient, route)) return;
     if (!_vm.state.msgLinkUp) {
       _toast(S.of(context).onAirQsoNoLink);
       return;
     }
-    if (!_submitPrivateMessage(_vm.state, _selected, text)) return;
+    if (!_submitPrivateMessage(_vm.state, recipient, text)) return;
     _toast(_vm.state.dataSourceMsg == DeviceSources.k10
         ? s.k10SmsQueued
         : s.onAirQsoSent);
@@ -1020,20 +942,22 @@ class _MessagesPageState extends State<_MessagesPageView> {
     _snack(S.of(context).navigationUnavailable, C.red);
   }
 
-  Future<void> _pickLocationAndSend(MessagesState st) async {
-    if (_selected.isEmpty) return;
-    if (!_vm.state.connected) {
-      _snack(S.of(context).chatNeedConnect, C.red);
-      return;
-    }
+  Future<void> _pickLocationAndSend() async {
+    final recipient = _selected;
+    final st = _vm.state;
+    if (recipient.isEmpty || !_checkMessageLink(st)) return;
     final r = await Navigator.of(context).push<((double, double), String?)>(
       MaterialPageRoute(
-        builder: (_) => LocationPickerPage(call: _selected),
+        builder: (_) => LocationPickerPage(call: recipient),
       ),
     );
     if (r == null || !mounted) return;
+    if (!_samePrivateRoute(recipient, st.dataSourceMsg) ||
+        !_checkMessageLink(_vm.state)) {
+      return;
+    }
     final (ll, station) = r;
-    if (!_vm.sendLocation(_selected, ll.$1, ll.$2, asStation: station)) {
+    if (!_vm.sendLocation(recipient, ll.$1, ll.$2, asStation: station)) {
       _snack(S.of(context).needFixToSendLocation, C.red);
       return;
     }
@@ -1156,12 +1080,35 @@ class _MessagesPageState extends State<_MessagesPageView> {
     );
   }
 
+  Widget _k10RouteStatus(MessagesState st) {
+    final s = S.of(context);
+    return Row(
+      children: [
+        Flexible(
+          child: TextButton.icon(
+            icon: const Icon(Icons.radio_rounded, size: 16),
+            label: Text(s.k10SmsRoute),
+            onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
+              builder: (_) => const K10GuidePage(fromMessages: true),
+            )),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            st.msgLinkUp ? s.k10SmsReady : s.k10SmsSetupHint,
+            style: ts(11, c: st.msgLinkUp ? C.slate : C.orange),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _inputBar(MessagesState st) {
     final inGroupChat = _selectedGroupId != null;
     final group = inGroupChat
         ? st.chatGroups.where((g) => g.id == _selectedGroupId).firstOrNull
         : null;
-    final canLocate = !inGroupChat && _selected.isNotEmpty;
     final limit = st.msgLenLimit;
     final k10 = st.dataSourceMsg == DeviceSources.k10;
     final hintText = inGroupChat
@@ -1183,22 +1130,7 @@ class _MessagesPageState extends State<_MessagesPageView> {
       radioByteLimit: k10 ? st.k10MessageByteLimit : null,
     );
 
-    final tncBanner = !inGroupChat && k10
-        ? Material(
-            type: MaterialType.transparency,
-            child: ListTile(
-              dense: true,
-              leading: const Icon(Icons.radio_rounded),
-              title: Text(S.of(context).k10SmsRoute),
-              subtitle: Text(st.msgLinkUp
-                  ? S.of(context).k10SmsReady : S.of(context).k10SmsSetupHint),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-                builder: (_) => const K10GuidePage(fromMessages: true),
-              )),
-            ),
-          )
-        : limit > 0
+    final tncBanner = (!k10 || inGroupChat) && limit > 0
         ? Container(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
             decoration: BoxDecoration(
@@ -1265,12 +1197,10 @@ class _MessagesPageState extends State<_MessagesPageView> {
                     ),
                   ),
                   onSubmitted: (_) => _send(),
-                  onTap: _onFocusChange,
                   onChanged: (v) {
                     if (_outPreview != null && v.trim() != _outPreviewSrc) {
                       _clearOutPreview();
                     }
-                    _onFocusChange();
                   },
                 ),
               ),
@@ -1279,9 +1209,7 @@ class _MessagesPageState extends State<_MessagesPageView> {
                 _translateBtnSmall(st),
                 const SizedBox(width: 8),
               ],
-              _composing
-                  ? _sendButton()
-                  : _moreButton(st, canLocate: canLocate),
+              _sendButton(),
             ],
           ),
         ),
@@ -1733,13 +1661,7 @@ class _MessagesPageState extends State<_MessagesPageView> {
             _toggleManage,
           ),
         if (hasConvs) const SizedBox(width: 6),
-        _iconBtn(
-          Icons.add_rounded,
-          S.of(context).chatNew,
-          C.blue,
-          C.blueBg,
-          () => _showChatCreateSheet(st),
-        ),
+        _chatCreateButton(),
       ],
     );
   }
@@ -2656,6 +2578,7 @@ class _MessagesPageState extends State<_MessagesPageView> {
                           _partnerGrid(st, _selected),
                           style: mono(10, c: C.grey),
                         ),
+                      _chatActions(),
                     ],
                   ),
                 ),
@@ -5285,8 +5208,10 @@ class _MessagesPageState extends State<_MessagesPageView> {
       text: text,
     );
     if (r.fit == MsgFit.overServerLimit) {
-      _snack(l.msgBlockedTooLong, C.red);
-      _snack(l.msgOverServerLimit(r.packetBytes, -r.bytesLeft), C.red);
+      _snack(
+        '${l.msgBlockedTooLong}\n${l.msgOverServerLimit(r.packetBytes, -r.bytesLeft)}',
+        C.red,
+      );
       return false;
     }
     if (r.fit == MsgFit.overSpec) {
@@ -5314,13 +5239,11 @@ class _MessagesPageState extends State<_MessagesPageView> {
 
   void _snack(String text, Color color) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        backgroundColor: color,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    _sendFeedbackTimer?.cancel();
+    setState(() => _sendFeedback = (text, color));
+    _sendFeedbackTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _sendFeedback = null);
+    });
   }
 
   bool _checkMessageLink(MessagesState state) {
@@ -5332,11 +5255,24 @@ class _MessagesPageState extends State<_MessagesPageView> {
     return false;
   }
 
+  bool _samePrivateRoute(String recipient, String route) {
+    if (_selectedGroupId != null || _selected != recipient) return false;
+    if (_vm.state.dataSourceMsg == route) return true;
+    _snack(S.of(context).k10SmsRouteChanged, C.orange);
+    return false;
+  }
+
   bool _submitPrivateMessage(MessagesState state, String to, String text,
       {String? sentAs}) {
     if (!_checkMessageLink(state)) return false;
     final error = _vm.sendMessage(to, text, sentAs: sentAs);
-    if (error == null) return true;
+    if (error == null) {
+      if (_sendFeedback != null) {
+        _sendFeedbackTimer?.cancel();
+        setState(() => _sendFeedback = null);
+      }
+      return true;
+    }
     final s = S.of(context);
     _snack(switch (error) {
       'too-long' => _vm.state.dataSourceMsg == DeviceSources.k10
@@ -5611,13 +5547,7 @@ class _MessagesPageState extends State<_MessagesPageView> {
             .text;
       } on TranslateException catch (e) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(explainTranslateError(S.of(context), e)),
-            backgroundColor: C.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        _snack(explainTranslateError(S.of(context), e), C.red);
         return;
       }
     }

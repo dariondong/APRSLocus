@@ -22256,6 +22256,36 @@ abstract class AppLocalizations {
   /// **'想用电台做什么？'**
   String get k10SetupChoose;
 
+  /// No description provided for @k10SetupAllFeatures.
+  ///
+  /// In zh, this message translates to:
+  /// **'全功能 · 短信、中继与信标'**
+  String get k10SetupAllFeatures;
+
+  /// No description provided for @k10SetupFirstSteps.
+  ///
+  /// In zh, this message translates to:
+  /// **'先开机身蓝牙并连接 K10 Pro，再让两台电台使用同一 APRS 频率。点「一键配置」，确认预览并等蓝牙回连。到消息页用对方完整呼号试发一条短信，再用链路拓扑查看收包、待发和回执。'**
+  String get k10SetupFirstSteps;
+
+  /// No description provided for @k10SetupHowItWorks.
+  ///
+  /// In zh, this message translates to:
+  /// **'每项功能怎么用'**
+  String get k10SetupHowItWorks;
+
+  /// No description provided for @k10TopoReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'可用'**
+  String get k10TopoReady;
+
+  /// No description provided for @k10SetupAllFeaturesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机收发电台短信、自动回复回执、数字中继和手动发送位置信标可同时使用。同频中继按现有路径规则转发。定时发信标和双向网关可另外开启。'**
+  String get k10SetupAllFeaturesHint;
+
   /// No description provided for @k10SetupReceive.
   ///
   /// In zh, this message translates to:

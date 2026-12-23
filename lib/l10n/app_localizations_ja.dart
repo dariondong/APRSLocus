@@ -12264,6 +12264,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10SetupChoose => '無線機で何をしますか？';
 
   @override
+  String get k10SetupAllFeatures => '全機能 · メッセージ・中継・ビーコン';
+
+  @override
+  String get k10SetupFirstSteps =>
+      '無線機の Bluetooth をオンにして K10 Pro に接続し、両方の無線機を同じ APRS 周波数に設定します。設定のプレビューを確認して適用し、必要に応じて再接続を待ちます。相手の完全なコールサインにテストメッセージを送り、リンク構成で受信、送信待ち、応答を確認します。';
+
+  @override
+  String get k10SetupHowItWorks => '各機能の使い方';
+
+  @override
+  String get k10TopoReady => '使用可能';
+
+  @override
+  String get k10SetupAllFeaturesHint =>
+      '無線メッセージの送受信、自動応答、デジピーター、手動の位置ビーコンを併用できます。中継には現在のパス設定が適用されます。定期ビーコンと双方向 iGate は個別に有効にできます。';
+
+  @override
   String get k10SetupReceive => '近くの局を見る';
 
   @override

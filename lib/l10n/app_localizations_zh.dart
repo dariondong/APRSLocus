@@ -12072,6 +12072,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10SetupChoose => '想用电台做什么？';
 
   @override
+  String get k10SetupAllFeatures => '全功能 · 短信、中继与信标';
+
+  @override
+  String get k10SetupFirstSteps =>
+      '先开机身蓝牙并连接 K10 Pro，再让两台电台使用同一 APRS 频率。点「一键配置」，确认预览并等蓝牙回连。到消息页用对方完整呼号试发一条短信，再用链路拓扑查看收包、待发和回执。';
+
+  @override
+  String get k10SetupHowItWorks => '每项功能怎么用';
+
+  @override
+  String get k10TopoReady => '可用';
+
+  @override
+  String get k10SetupAllFeaturesHint =>
+      '手机收发电台短信、自动回复回执、数字中继和手动发送位置信标可同时使用。同频中继按现有路径规则转发。定时发信标和双向网关可另外开启。';
+
+  @override
   String get k10SetupReceive => '看附近台站';
 
   @override
@@ -24335,6 +24352,23 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10SetupChoose => '想用電台做什麼？';
+
+  @override
+  String get k10SetupAllFeatures => '全功能 · 簡訊、中繼與信標';
+
+  @override
+  String get k10SetupFirstSteps =>
+      '先開啟機身藍牙並連線 K10 Pro，再讓兩台電台使用相同 APRS 頻率。點選「一鍵設定」，確認預覽並等待藍牙重新連線。到訊息頁用對方完整呼號試傳簡訊，再從鏈路拓撲查看收包、待傳和回執。';
+
+  @override
+  String get k10SetupHowItWorks => '各項功能的用法';
+
+  @override
+  String get k10TopoReady => '可用';
+
+  @override
+  String get k10SetupAllFeaturesHint =>
+      '手機可同時收發電台簡訊、自動回覆回執、數位中繼及手動傳送位置信標。同頻中繼依現有路徑規則轉送。定時信標和雙向閘道可另外開啟。';
 
   @override
   String get k10SetupReceive => '看附近電臺';

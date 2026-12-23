@@ -101,6 +101,7 @@ String k10SetupModeLabel(S s, K10WorkMode mode) => switch (mode) {
   K10WorkMode.offlineAck => s.k10SetupAck,
   K10WorkMode.receiveGate => s.k10SetupReceiveGate,
   K10WorkMode.twoWayGate => s.k10SetupTwoWay,
+  K10WorkMode.allFeatures => s.k10SetupAllFeatures,
   _ => s.k10TopoTitle,
 };
 
@@ -162,15 +163,18 @@ String _setupError(S s, Object error) => switch (error) {
 };
 
 class _K10GuideViewState extends State<_K10GuideView> {
-  late K10WorkMode _mode = widget.fromMessages
+  late K10WorkMode _mode = widget.fromMessages &&
+          !_vm.repo.k10TopologyMode.sendsMessages
       ? K10WorkMode.messages
       : K10WorkMode.guided.contains(_vm.repo.k10TopologyMode)
       ? _vm.repo.k10TopologyMode
       : K10WorkMode.receive;
   K10BeaconSource? _selectedSource;
   late bool _automatic =
-      _vm.repo.k10WorkMode == K10WorkMode.appBeacon &&
+      _vm.repo.k10WorkMode.sendsAppBeacon &&
       _vm.repo.k10.autoBeaconEnabled;
+  late bool _withIgate =
+      _vm.repo.k10WorkMode == K10WorkMode.allFeatures && _vm.repo.igateEnabled;
   late bool _usb = !widget.fromMessages && _vm.repo.k10.usingUsb;
   bool _identityExpanded = false;
   bool _confirming = false;
@@ -262,6 +266,7 @@ class _K10GuideViewState extends State<_K10GuideView> {
     K10WorkMode.offlineAck => s.k10SetupAckHint,
     K10WorkMode.receiveGate => s.k10SetupReceiveGateHint,
     K10WorkMode.twoWayGate => s.k10SetupTwoWayHint,
+    K10WorkMode.allFeatures => s.k10SetupAllFeaturesHint,
     _ => '',
   };
 
@@ -291,6 +296,7 @@ class _K10GuideViewState extends State<_K10GuideView> {
             ? _draft(_radioInterval, _savedRadioInterval)
             : _draft(_appInterval, vm.repo.k10AutoIntervalSec.toString()),
         automatic: _automatic,
+        withIgate: _withIgate,
         call: _call.text,
         ssid: _ssid.text,
         latitude: _draft(_lat, _savedFixed(K10AprsField.latitude)),
@@ -316,7 +322,7 @@ class _K10GuideViewState extends State<_K10GuideView> {
             ),
             const SizedBox(height: 8),
             Text(_modeHint(s, plan.request.mode)),
-            if (plan.request.mode == K10WorkMode.appBeacon)
+            if (plan.request.mode.sendsAppBeacon)
               Text(
                 plan.request.automatic
                     ? '${s.k10TxAuto} · ${plan.request.interval} s'
@@ -331,7 +337,10 @@ class _K10GuideViewState extends State<_K10GuideView> {
                 }),
               ),
             if (plan.replacesK10Roles) Text(s.k10SetupReplacesRoles),
-            if (plan.request.mode.isGate) Text(s.k10SetupGateShared),
+            if (plan.request.mode == K10WorkMode.allFeatures &&
+                plan.request.usesIgate)
+              Text(s.k10SetupTwoWayHint),
+            if (plan.request.usesIgate) Text(s.k10SetupGateShared),
             if (plan.changes.isNotEmpty) ...[
               const SizedBox(height: 12),
               for (final entry in plan.changes.entries)
@@ -556,7 +565,16 @@ class _K10GuideViewState extends State<_K10GuideView> {
             ),
           ],
         ],
-        if (_mode == K10WorkMode.appBeacon)
+        if (_mode == K10WorkMode.allFeatures) ...[
+          SettingsSwitch(
+            s.k10SetupTwoWay,
+            value: _withIgate,
+            enabled: !vm.busy,
+            onChanged: (value) => _change(() => _withIgate = value),
+          ),
+          SettingsHint(s.k10SetupTwoWayHint),
+        ],
+        if (_mode.sendsAppBeacon)
           SettingsSwitch(
             s.k10TxAuto,
             value: _automatic,
@@ -564,7 +582,7 @@ class _K10GuideViewState extends State<_K10GuideView> {
             onChanged: (value) => _change(() => _automatic = value),
           ),
         if (_mode == K10WorkMode.radio ||
-            (_mode == K10WorkMode.appBeacon && _automatic))
+            (_mode.sendsAppBeacon && _automatic))
           _field(
             _mode == K10WorkMode.radio
                 ? '${s.k10AprsInterval} (s)'
@@ -639,7 +657,12 @@ class _K10GuideViewState extends State<_K10GuideView> {
     final s = S.of(context);
     final vm = context.watch<K10GuideViewModel>();
     final link = vm.repo.k10;
-    final request = K10SetupRequest(_mode, source: _source);
+    final request = K10SetupRequest(
+      _mode,
+      source: _source,
+      automatic: _automatic,
+      withIgate: _withIgate,
+    );
     final radioCall = vm.repo.k10RadioCall;
     final ready =
         vm.applied &&
@@ -650,7 +673,7 @@ class _K10GuideViewState extends State<_K10GuideView> {
         !vm.busy &&
         !_confirming &&
         link.receivingAprs &&
-        (!_mode.isGate || vm.repo.k10SetupNetworkReady) &&
+        (!request.usesIgate || vm.repo.k10SetupNetworkReady) &&
         (!request.needsPosition || vm.repo.k10SetupPositionReady);
     return PopScope(
       canPop: !vm.busy && !vm.device.state.busy,
@@ -679,6 +702,8 @@ class _K10GuideViewState extends State<_K10GuideView> {
                   }),
                 ),
                 SettingsHint(_usb ? s.k10UsbHint : _modeHint(s, _mode)),
+                if (!_usb && _mode == K10WorkMode.allFeatures)
+                  const _K10CombinedHelp(),
                 _K10ModeDiagram(
                   mode: _mode,
                   source: _source,
@@ -687,7 +712,16 @@ class _K10GuideViewState extends State<_K10GuideView> {
                   connected: link.connected,
                   liveRf: link.receivingAprs,
                   networkReady: vm.repo.k10SetupNetworkReady,
+                  withIgate: request.usesIgate,
+                  gatewayActive: vm.repo.igateActive,
+                  gatewayTwoWay: request.twoWayIgate,
+                  rxFrames: link.rxNativeFrames,
+                  txFrames: link.aprsSettings.txAcceptedCount,
                 ),
+                if (ready && _mode == K10WorkMode.allFeatures) ...[
+                  SettingsRow2(s.k10TopoRx, '${link.rxNativeFrames}'),
+                  SettingsRow2(s.k10TopoTx, '${link.aprsSettings.txAcceptedCount}'),
+                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -708,7 +742,7 @@ class _K10GuideViewState extends State<_K10GuideView> {
                     if (radioCall != vm.repo.myFullCall.toUpperCase())
                       SettingsHint(s.k10GuideSeparateCalls),
                   ],
-                  if (_mode.isGate && !vm.repo.k10SetupNetworkReady) ...[
+                  if (request.usesIgate && !vm.repo.k10SetupNetworkReady) ...[
                     SettingsHint(s.k10SetupNetworkHint),
                     if (!vm.repo.k10SetupNetworkReady &&
                         !vm.repo.k10SetupNetworkConnected)
@@ -720,7 +754,7 @@ class _K10GuideViewState extends State<_K10GuideView> {
                         ),
                       ),
                   ],
-                  if (request.needsPosition &&
+                  if ((request.needsPosition || _mode.sendsAppBeacon) &&
                       !vm.repo.k10SetupPositionReady) ...[
                     SettingsHint(s.k10AprsNoFix, color: C.orange),
                     Padding(
@@ -735,7 +769,7 @@ class _K10GuideViewState extends State<_K10GuideView> {
                   if (vm.error case final error?)
                     SettingsHint(_setupError(s, error), color: C.orange),
                   if (ready) SettingsHint(s.k10SetupApplied, color: C.green),
-                  if (ready && _mode == K10WorkMode.messages)
+                  if (ready && _mode.sendsMessages)
                     SettingsHint(s.k10GuideTestHint),
                   if (vm.busy)
                     Padding(
@@ -773,7 +807,7 @@ class _K10GuideViewState extends State<_K10GuideView> {
                             child: Text(s.k10AprsRead),
                           ),
                         if (ready &&
-                            _mode == K10WorkMode.messages &&
+                            _mode.sendsMessages &&
                             (widget.fromMessages ||
                                 widget.messagesBuilder != null))
                           OutlinedButton(
@@ -788,9 +822,11 @@ class _K10GuideViewState extends State<_K10GuideView> {
                                   },
                             child: Text(s.message),
                           ),
-                        if (ready && _mode == K10WorkMode.appBeacon)
+                        if (ready && _mode.sendsAppBeacon)
                           OutlinedButton(
-                            onPressed: vm.busy || !vm.repo.k10SetupPositionReady
+                            onPressed: vm.busy ||
+                                    !vm.repo.k10SetupBeaconReady ||
+                                    !vm.repo.k10SetupPositionReady
                                 ? null
                                 : () async {
                                     if (await vm.sendBeacon() && mounted) {
@@ -854,6 +890,41 @@ class _K10GuideViewState extends State<_K10GuideView> {
   }
 }
 
+class _K10CombinedHelp extends StatelessWidget {
+  const _K10CombinedHelp();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsHint(s.k10SetupFirstSteps),
+        Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
+            title: Text(s.k10SetupHowItWorks),
+            children: [
+              for (final (title, description) in [
+                (s.k10SetupMessages, s.k10GuideTestHint),
+                (s.k10SetupAck, s.k10SetupAckHint),
+                (s.k10SetupDigi, s.k10SetupDigiHint),
+                (s.k10SetupAppBeacon, s.k10SetupAppBeaconHint),
+                (s.k10SetupTwoWay, s.k10SetupTwoWayHint),
+              ])
+                ListTile(
+                  dense: true,
+                  title: Text(title),
+                  subtitle: Text(description),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _K10ModeDiagram extends StatelessWidget {
   const _K10ModeDiagram({
     required this.mode,
@@ -864,6 +935,12 @@ class _K10ModeDiagram extends StatelessWidget {
     required this.connected,
     required this.liveRf,
     required this.networkReady,
+    this.withIgate = false,
+    this.gatewayActive = false,
+    this.gatewayTwoWay = false,
+    this.rxFrames = 0,
+    this.txFrames = 0,
+    this.igateFrames = (0, 0),
   });
 
   final K10WorkMode mode;
@@ -874,6 +951,12 @@ class _K10ModeDiagram extends StatelessWidget {
   final bool connected;
   final bool liveRf;
   final bool networkReady;
+  final bool withIgate;
+  final bool gatewayActive;
+  final bool gatewayTwoWay;
+  final int rxFrames;
+  final int txFrames;
+  final (int, int) igateFrames;
 
   @override
   Widget build(BuildContext context) {
@@ -911,6 +994,10 @@ class _K10ModeDiagram extends StatelessWidget {
               [rf, radio, app],
               [app, radio, rf],
             ],
+            K10WorkMode.allFeatures => [
+              [rf, radio, app],
+              if (withIgate) [app, internet],
+            ],
             K10WorkMode.receiveGate || K10WorkMode.twoWayGate => [
               [rf, radio, app, internet],
             ],
@@ -919,7 +1006,7 @@ class _K10ModeDiagram extends StatelessWidget {
             ],
           };
     final both =
-        usb || mode == K10WorkMode.messages || mode == K10WorkMode.twoWayGate;
+        usb || mode.sendsMessages || mode == K10WorkMode.twoWayGate;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       child: Column(
@@ -941,14 +1028,16 @@ class _K10ModeDiagram extends StatelessWidget {
                     if (i > 0)
                       Padding(
                         padding: const EdgeInsets.only(top: 9),
-                        child: Icon(
-                          both
-                              ? Icons.swap_horiz_rounded
-                              : Icons.arrow_forward_rounded,
-                          size: 18,
-                          color: active && online && row[i - 1].$3
-                              ? C.blue
-                              : C.grey,
+                        child: _pathArrow(
+                          mode == K10WorkMode.allFeatures && index == 1
+                              ? gatewayTwoWay
+                              : both,
+                          ready: active && online && row[i - 1].$3 &&
+                              (mode != K10WorkMode.allFeatures ||
+                                  index == 0 || gatewayActive),
+                          frames: mode == K10WorkMode.allFeatures && index == 1
+                              ? igateFrames
+                              : (rxFrames, txFrames),
                         ),
                       ),
                     Expanded(
@@ -1004,6 +1093,17 @@ class _K10ModeDiagram extends StatelessWidget {
       ),
     );
   }
+
+  Widget _pathArrow(bool both, {required bool ready, required (int, int) frames}) =>
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: Icon(
+          both ? Icons.swap_horiz_rounded : Icons.arrow_forward_rounded,
+          key: ValueKey((ready, ready ? frames : (0, 0))),
+          size: 18,
+          color: ready ? C.blue : C.grey,
+        ),
+      );
 }
 
 class K10TopologyPage extends StatelessWidget {
@@ -1105,6 +1205,38 @@ class _K10TopologyView extends StatelessWidget {
     );
   }
 
+  List<Widget> _combinedStatus(S s, K10TopologyState st) {
+    Widget status(String label, String detail, bool ready) =>
+        SettingsRow2(label, detail, valueColor: ready ? C.green : C.slate);
+    final gatewayReady = st.gate && st.receivingAprs && st.igateActive;
+    return [
+      status(s.k10SetupMessages, st.active ? s.k10SmsReady : s.offlineStatusPaused,
+          st.active),
+      status(s.k10SetupAck, st.autoAck ? s.k10TopoReady : s.offlineStatusPaused,
+          st.autoAck),
+      status(s.k10SetupDigi, st.digipeating ? s.k10TopoReady : s.offlineStatusPaused,
+          st.digipeating),
+      status(
+        s.k10GuideBeaconTitle,
+        !st.beaconReady
+            ? s.offlineStatusPaused
+            : !st.positionReady
+            ? s.k10AprsNoFix
+            : st.autoBeacon ? s.k10TxAuto : s.k10SetupManual,
+        st.beaconReady && st.positionReady,
+      ),
+      status(
+        st.gate && !st.igateTwoWay ? s.k10SetupReceiveGate : s.k10SetupTwoWay,
+        !st.gate
+            ? s.k10AprsOff
+            : gatewayReady
+            ? s.connected
+            : s.offlineStatusPaused,
+        gatewayReady,
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1123,6 +1255,7 @@ class _K10TopologyView extends StatelessWidget {
         ? s.k10TopoUsb
         : (st.receivingAprs ? s.k10TopoBle : s.disconnected);
     final message = st.lastK10Message;
+    final combined = st.mode == K10WorkMode.allFeatures;
     return SettingsPageShell(
       title: s.k10TopoTitle,
       icon: Icons.account_tree_outlined,
@@ -1146,12 +1279,23 @@ class _K10TopologyView extends StatelessWidget {
                       st.usingUsb ||
                       (st.modeActive &&
                           st.receivingAprs &&
-                          (!st.mode.isGate || st.igateActive)),
+                          (!st.mode.isGate || st.igateActive)) ||
+                      (combined && st.receivingAprs &&
+                          (st.active || st.digipeating || st.autoAck ||
+                              st.beaconReady || (st.gate && st.igateActive))),
                   connected: st.connected,
                   liveRf: st.receivingAprs,
                   networkReady: st.networkReady,
+                  withIgate: st.gate,
+                  gatewayActive: st.igateActive,
+                  gatewayTwoWay: st.igateTwoWay,
+                  rxFrames: st.rxNativeFrames,
+                  txFrames: st.txAcceptedCount,
+                  igateFrames: (st.igateDownloaded, st.igateUploaded),
                 ),
-                if (st.mode == K10WorkMode.appBeacon &&
+                if (combined && !st.usingUsb)
+                  ..._combinedStatus(s, st)
+                else if (st.mode.sendsAppBeacon &&
                     st.modeActive &&
                     !st.usingUsb)
                   SettingsHint(st.autoBeacon ? s.k10TxAuto : s.k10SetupManual),

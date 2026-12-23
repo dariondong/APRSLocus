@@ -12750,6 +12750,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get k10SetupChoose => '¿Qué deseas hacer con la radio?';
 
   @override
+  String get k10SetupAllFeatures =>
+      'Todas las funciones · Mensajes, repetidor y balizas';
+
+  @override
+  String get k10SetupFirstSteps =>
+      'Activa Bluetooth en la radio y conecta el K10 Pro. Pon ambas radios en la misma frecuencia APRS. Aplica la configuración tras revisar los cambios y espera la reconexión si hace falta. Envía un mensaje de prueba al indicativo completo de la otra estación y revisa paquetes, cola y acuses en la topología.';
+
+  @override
+  String get k10SetupHowItWorks => 'Cómo funciona cada opción';
+
+  @override
+  String get k10TopoReady => 'Disponible';
+
+  @override
+  String get k10SetupAllFeaturesHint =>
+      'Usa a la vez mensajes por radio, acuses automáticos, repetición digital y balizas manuales de posición. La repetición sigue las reglas de ruta existentes. Las balizas periódicas y la pasarela bidireccional son opcionales.';
+
+  @override
   String get k10SetupReceive => 'Ver estaciones cercanas';
 
   @override

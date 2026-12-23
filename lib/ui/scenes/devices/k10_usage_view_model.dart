@@ -5,9 +5,12 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/device/device_sources.dart';
 import '../../../domain/device/k10_work_mode.dart';
 import '../../../domain/device/k10_setup.dart';
+import '../../../domain/repositories/igate_repository.dart';
 import '../../../domain/repositories/k10_setup_repository.dart';
 import '../../../domain/repositories/k10_usage_repository.dart';
+import '../../../domain/repositories/rf_relay_repository.dart';
 import '../../../model/aprs_message.dart';
+import '../../../model/device/k10_aprs_config.dart';
 import '../../view_models/view_model.dart';
 import 'k10_device_view_model.dart';
 
@@ -143,6 +146,12 @@ class K10TopologyState {
   final bool gate;
   final bool igateActive;
   final bool igateTwoWay;
+  final bool digipeating;
+  final bool autoAck;
+  final bool beaconReady;
+  final bool positionReady;
+  final int igateUploaded;
+  final int igateDownloaded;
   final bool transmitting;
   final int pendingTxCount;
   final int txAcceptedCount;
@@ -167,6 +176,12 @@ class K10TopologyState {
     this.gate = false,
     this.igateActive = false,
     this.igateTwoWay = false,
+    this.digipeating = false,
+    this.autoAck = false,
+    this.beaconReady = false,
+    this.positionReady = false,
+    this.igateUploaded = 0,
+    this.igateDownloaded = 0,
     this.transmitting = false,
     this.pendingTxCount = 0,
     this.txAcceptedCount = 0,
@@ -195,6 +210,12 @@ class K10TopologyState {
           other.gate == gate &&
           other.igateActive == igateActive &&
           other.igateTwoWay == igateTwoWay &&
+          other.digipeating == digipeating &&
+          other.autoAck == autoAck &&
+          other.beaconReady == beaconReady &&
+          other.positionReady == positionReady &&
+          other.igateUploaded == igateUploaded &&
+          other.igateDownloaded == igateDownloaded &&
           other.transmitting == transmitting &&
           other.pendingTxCount == pendingTxCount &&
           other.txAcceptedCount == txAcceptedCount &&
@@ -220,6 +241,12 @@ class K10TopologyState {
     gate,
     igateActive,
     igateTwoWay,
+    digipeating,
+    autoAck,
+    beaconReady,
+    positionReady,
+    igateUploaded,
+    igateDownloaded,
     transmitting,
     pendingTxCount,
     txAcceptedCount,
@@ -252,6 +279,11 @@ class K10TopologyViewModel extends ViewModel<K10TopologyState> {
     final setup = _repo is K10SetupRepository
         ? _repo as K10SetupRepository
         : null;
+    final relay = _repo is RfRelayRepository ? _repo as RfRelayRepository : null;
+    final gate = _repo is IgateRepository ? _repo as IgateRepository : null;
+    final relaying = relay != null &&
+        relay.rfRelaySource == DeviceSources.k10 &&
+        relay.rfRelayReady;
     final next = K10TopologyState(
       mode: setup?.k10TopologyMode ?? K10WorkMode.custom,
       modeActive: setup?.k10TopologyModeActive ?? false,
@@ -266,6 +298,13 @@ class K10TopologyViewModel extends ViewModel<K10TopologyState> {
       gate: _repo.igateEnabled && _repo.rfRelaySource == DeviceSources.k10,
       igateActive: _repo.igateActive,
       igateTwoWay: _repo.igateTwoWay,
+      digipeating: relaying && relay.rfDigipeater,
+      autoAck: relaying && relay.rfAutoAck &&
+          cps.lastSnapshot?.config.value(K10AprsField.autoReply) == '0',
+      beaconReady: setup?.k10SetupBeaconReady ?? false,
+      positionReady: setup?.k10SetupPositionReady ?? false,
+      igateUploaded: gate?.igateGated ?? 0,
+      igateDownloaded: gate?.igateToRf ?? 0,
       transmitting: cps.transmitting,
       pendingTxCount: cps.pendingTxCount,
       txAcceptedCount: cps.txAcceptedCount,
