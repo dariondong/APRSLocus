@@ -6431,7 +6431,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10AprsModeHint.
   ///
   /// In zh, this message translates to:
-  /// **'在机身主屏依次按 MENU、下键、2 进入蓝牙写频，再读取。握手会同步电台时钟。'**
+  /// **'连接电台后，点击「读取电台」加载当前 APRS 设置。'**
   String get k10AprsModeHint;
 
   /// No description provided for @k10AprsConnect.
@@ -6461,7 +6461,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10AprsCommError.
   ///
   /// In zh, this message translates to:
-  /// **'电台没有返回有效应答。确认机身在蓝牙写频页，然后重新读取。'**
+  /// **'电台未返回有效应答。请检查连接后重新读取。'**
   String get k10AprsCommError;
 
   /// No description provided for @k10AprsUnsupportedFirmware.
@@ -6485,7 +6485,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10AprsEmpty.
   ///
   /// In zh, this message translates to:
-  /// **'读回的 APRS 配置为空。请退出并重新进入机身蓝牙写频页再试。'**
+  /// **'电台返回的 APRS 配置为空。请确认连接的是目标电台，再读取一次。'**
   String get k10AprsEmpty;
 
   /// No description provided for @k10AprsConflict.
@@ -21557,7 +21557,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10GuideReadHint.
   ///
   /// In zh, this message translates to:
-  /// **'机身按 MENU、下键和 2 进入蓝牙写频。使用数据线时选择 USB 写频，再读取电台。'**
+  /// **'先开启电台蓝牙，再在 App 中连接电台并点击「读取电台」。使用数据线时，在电台上选择 USB 写频。'**
   String get k10GuideReadHint;
 
   /// No description provided for @k10GuideCallCompare.
@@ -22439,7 +22439,7 @@ abstract class AppLocalizations {
   /// No description provided for @k10SetupVerifyFailed.
   ///
   /// In zh, this message translates to:
-  /// **'已请求重启，但读回的设置无法确认。请重新进入电台写频页面并读取。'**
+  /// **'已请求电台重启，但未能确认设置。请确认蓝牙已连接，再点击「读取电台」。'**
   String get k10SetupVerifyFailed;
 
   /// No description provided for @k10SetupConsent.

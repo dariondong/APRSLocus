@@ -3393,7 +3393,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10AprsSettings => '电台 APRS 设置';
 
   @override
-  String get k10AprsModeHint => '在机身主屏依次按 MENU、下键、2 进入蓝牙写频，再读取。握手会同步电台时钟。';
+  String get k10AprsModeHint => '连接电台后，点击「读取电台」加载当前 APRS 设置。';
 
   @override
   String get k10AprsConnect => '先在设备页连接电台。';
@@ -3408,7 +3408,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10AprsWorking => '电台正在处理上一项操作。';
 
   @override
-  String get k10AprsCommError => '电台没有返回有效应答。确认机身在蓝牙写频页，然后重新读取。';
+  String get k10AprsCommError => '电台未返回有效应答。请检查连接后重新读取。';
 
   @override
   String get k10AprsUnsupportedFirmware => '当前电台固件或参数版本尚未适配。';
@@ -3420,7 +3420,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10AprsProtected => '电台启用了编程密码，请使用支持认证的写频软件。';
 
   @override
-  String get k10AprsEmpty => '读回的 APRS 配置为空。请退出并重新进入机身蓝牙写频页再试。';
+  String get k10AprsEmpty => '电台返回的 APRS 配置为空。请确认连接的是目标电台，再读取一次。';
 
   @override
   String get k10AprsConflict => '电台或设置已变化。请重新读取后再编辑。';
@@ -11712,7 +11712,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10GuidePrepare => '准备通过电台发短信';
 
   @override
-  String get k10GuideReadHint => '机身按 MENU、下键和 2 进入蓝牙写频。使用数据线时选择 USB 写频，再读取电台。';
+  String get k10GuideReadHint =>
+      '先开启电台蓝牙，再在 App 中连接电台并点击「读取电台」。使用数据线时，在电台上选择 USB 写频。';
 
   @override
   String get k10GuideCallCompare => '呼号（App / 电台）';
@@ -12172,7 +12173,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get k10SetupReconnectFailed => '设置已写入，等待回连超时。电台回到主屏后请重新连接并读取确认。';
 
   @override
-  String get k10SetupVerifyFailed => '已请求重启，但读回的设置无法确认。请重新进入电台写频页面并读取。';
+  String get k10SetupVerifyFailed => '已请求电台重启，但未能确认设置。请确认蓝牙已连接，再点击「读取电台」。';
 
   @override
   String get k10SetupConsent => '请先完成该模式需要的授权，再重新配置。';
@@ -15678,7 +15679,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10AprsSettings => '電台 APRS 設定';
 
   @override
-  String get k10AprsModeHint => '在機身主畫面依序按 MENU、向下、2 進入藍牙寫頻，再讀取。交握會同步電台時鐘。';
+  String get k10AprsModeHint => '連線後，點選「讀取電台」載入目前的 APRS 設定。';
 
   @override
   String get k10AprsConnect => '先在裝置頁連線電台。';
@@ -15693,7 +15694,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10AprsWorking => '電台正在處理上一項操作。';
 
   @override
-  String get k10AprsCommError => '電台未回傳有效回應。確認機身在藍牙寫頻頁，再重新讀取。';
+  String get k10AprsCommError => '電台未回傳有效回應。請檢查連線後重新讀取。';
 
   @override
   String get k10AprsUnsupportedFirmware => '目前的電台韌體或參數版本尚未支援。';
@@ -15705,7 +15706,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10AprsProtected => '電台已啟用寫頻密碼，請使用支援驗證的寫頻軟體。';
 
   @override
-  String get k10AprsEmpty => '讀回的 APRS 設定為空。請退出並重新進入機身藍牙寫頻頁再試。';
+  String get k10AprsEmpty => '電台回傳的 APRS 設定為空。請確認已連線至目標電台，再讀取一次。';
 
   @override
   String get k10AprsConflict => '電台或設定已變更。請重新讀取後再編輯。';
@@ -24013,7 +24014,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get k10GuideReadHint =>
-      '在電台按 MENU、下鍵和 2 進入藍牙寫頻。使用資料線時選擇 USB 寫頻，再讀取電台。';
+      '先開啟電台藍牙，再在 App 中連線並點選「讀取電台」。使用資料線時，在電台上選擇 USB 寫頻。';
 
   @override
   String get k10GuideCallCompare => '呼號（App / 電台）';
@@ -24473,7 +24474,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get k10SetupReconnectFailed => '設定已寫入，等待回連逾時。電台回到主畫面後請重新連線並讀取確認。';
 
   @override
-  String get k10SetupVerifyFailed => '已要求重新啟動，但無法確認讀回的設定。請重新進入電台寫頻頁面並讀取。';
+  String get k10SetupVerifyFailed => '已要求電台重新啟動，但未能確認設定。請確認藍牙已連線，再點選「讀取電台」。';
 
   @override
   String get k10SetupConsent => '請先完成此模式所需的授權，再重新配置。';

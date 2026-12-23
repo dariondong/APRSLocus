@@ -3441,8 +3441,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10AprsSettings => '無線機の APRS 設定';
 
   @override
-  String get k10AprsModeHint =>
-      '無線機のホーム画面で MENU、下、2 の順に押して Bluetooth 書き込みモードを開きます。接続時に無線機の時計が同期されます。';
+  String get k10AprsModeHint => '接続後、「無線機から読み取る」をタップして現在の APRS 設定を読み込みます。';
 
   @override
   String get k10AprsConnect => '先にデバイス画面で無線機を接続してください。';
@@ -3457,8 +3456,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get k10AprsWorking => '無線機の前の処理が進行中です。';
 
   @override
-  String get k10AprsCommError =>
-      '無線機から有効な応答がありません。Bluetooth 書き込み画面を開き、再度読み取ってください。';
+  String get k10AprsCommError => '無線機から有効な応答がありませんでした。接続を確認して再度読み取ってください。';
 
   @override
   String get k10AprsUnsupportedFirmware => 'この無線機のファームウェアまたは設定バージョンは未対応です。';
@@ -3471,7 +3469,8 @@ class AppLocalizationsJa extends AppLocalizations {
       '無線機に書き込みパスワードが設定されています。認証に対応した書き込みソフトを使用してください。';
 
   @override
-  String get k10AprsEmpty => '無線機から空の APRS 設定が返されました。Bluetooth 書き込みを開き直してください。';
+  String get k10AprsEmpty =>
+      '無線機から空の APRS 設定が返されました。対象の無線機に接続していることを確認し、再度読み取ってください。';
 
   @override
   String get k10AprsConflict => '無線機または設定が変わりました。再度読み取ってから編集してください。';
@@ -11895,7 +11894,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get k10GuideReadHint =>
-      '無線機の MENU、下、2 の順に押して Bluetooth 書き込みモードに入ります。データケーブルでは USB 書き込みを選び、無線機を読み取ります。';
+      '無線機の Bluetooth をオンにし、アプリで接続して「無線機から読み取る」をタップします。データケーブルを使う場合は、無線機を USB 書き込みモードにします。';
 
   @override
   String get k10GuideCallCompare => 'コールサイン（アプリ / 無線機）';
@@ -12368,7 +12367,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get k10SetupVerifyFailed =>
-      '再起動を要求しましたが設定を確認できませんでした。無線機の設定モードを開き直して再度読み込んでください。';
+      '無線機に再起動を要求しましたが、設定を確認できませんでした。Bluetooth 接続を確認して「無線機から読み取る」をタップしてください。';
 
   @override
   String get k10SetupConsent => '必要な利用同意を完了してから設定を適用してください。';
