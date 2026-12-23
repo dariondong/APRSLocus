@@ -1,5 +1,71 @@
 # 更新日志
 
+## [2.3.9] - 2026-12-23
+
+2.3.9 合入 #128、#130–#140 一批性能与存储改造：台站、轨迹、短信与群聊迁入 SQLite 增量存储，APRS 解析与备份/热力图等重活移到后台线程，地图台站索引和方向渲染继续优化，同时补齐 K10 向导/拓扑、信标实际结果与 K10 身份、K10 指引文案和无心率提示修复。
+
+### 新增 / 改进
+
+- **台站索引与渲染（#133、#128、#131）**：台站呼号索引与数据包环形缓冲，地图视口更新隔离、台站标记 canvas 渲染，多图源与二维码扫描优化。
+- **SQLite 增量存储（#134、#137、#138）**：台站、轨迹、短信与群聊元数据迁入 SQLite 增量落库；保留原有备份/云同步契约与首启迁移，退出前统一刷盘。
+- **后台线程（#136、#139、#128）**：APRS 拆行/解析与收包合批移出主线程，备份/云同步/ADIF 导出/大规模热力图后台执行；Android 通信与解析更顺滑。
+- **K10（#130、#135、#140）**：完善使用向导、动态拓扑与手机短信布局；信标按实际发送结果显示，位置线路使用 K10 时按电台身份提交；移除固定机身按键指引，修正读取/写频排查文案。
+- **信标与界面**：地图、消息、卫星页的手动信标提示区分实际结果；没有心率时不再显示「未附带心率」；#132 修复 DeviceDirectory 的 Provider 继承。
+- **架构细节**：设备目录 Provider 修复、APRS 批量合入与通知合并、台站/消息/轨迹存储初始化与恢复顺序整理。
+
+### 已包含
+
+- **2.3.8**：奥维自定义地图与二维码导入（#129）、全离线模式、安卓气压计 `BARO=1013.2hPa`、移除下载安装包签名校验。
+- **2.3.7**：高级设置 GPS 调试详细记录与分享导出。
+- **2.3.6**：K10/地图 PR #123、#124、#126、#127。
+- **2.3.5 及更早**：传感器静止判定、音频修复、低速判静止与热力图重构。
+
+### 自 2.2.45 以来的主要更新
+
+- **底层重构与性能优化**：合入社区 2.3.0 分层架构（services / wiring / adapters、MVVM / coordinator / repository 拆分）与底层代码优化，显著提升性能；架构迁移同时补齐了大量测试与 CI 约束（感谢 ju1c3rSH、BA7KSM）。
+- **K10 Pro**：支持原厂 8.01.49+ 及 8.02.x 英文固件；新增 USB CDC 写频/信道/接收记录、机身 APRS 历史与自动补录、工作模式预设（蓝牙 TNC / 离线中继 / 短信 ACK / 单向与双向 iGate）、统一射频发射调度与 ACK、使用向导与实时链路拓扑、奥维插件外接 GPS/KISS；连续修复蓝牙初始化、连接无数据、写入超时、历史长信标、重连循环、中继/网关调度、FCS 与前导保护等问题。
+- **APRSlocusBOX**：支持 BLE NUS 串口（FoloToy AI Passport 等无需 USB/SPP）、AI Passport 卡片模式与通用模式、BOX 协议文档入口，并完善盒子相关状态/设置。
+- **地图与界面**：地图 UI 重做（堆叠工具卡、紧凑统计与 On-Air Friends 合并卡、On-Air Friends 显示开关）；新增轻便模式、独立的传播预测弹出图层、台站来源/时间范围筛选、标准状态包发送间隔；重做上报状态条与按钮、数据包筛选面板、台站详情面板、电台身份页与传播预测弹出层；新增 APRS.tv / 外部地图入口与「我的位置」面板入口。
+- **连接与状态**：手动连接 TNC/音频等设备不再触发全局自动重连、不再强制连上 APRS-IS；关闭 APRS-IS 立即取消进行中的连接并清在线状态；当前发射/消息来源不在线时由手动连接的可发射链路自动接管；回到自身焦点会清除他人台站焦点；PHG 设置页提示会覆盖速度/航向字段。
+- **其它修复**：固定信标海拔与定位高度、外部地图 POI 名称、地图选择面板底色、K10 历史/固件识别/蓝牙超时与重连、K10 中继与网关排队、消息发送线路判断等。
+
+### 致谢
+
+- **BA7KSM**：感谢 BA7KSM 的底层代码优化，大幅提升了应用性能。
+
+## [2.3.9] - 2026-12-23 (English)
+
+2.3.9 merges #128 and #130–#140: stations, tracks, messages and chat metadata move to incremental SQLite storage; APRS parsing and heavy backup/heatmap work move off the main thread; station indexing and map rendering are further optimized; and K10 setup/topology, actual beacon results with K10 identity, K10 guidance text and the no-heart-rate prompt fix are included.
+
+### Added / Improved
+
+- **Station indexing and rendering (#133, #128, #131)**: call-sign index and packet ring buffer; isolated map viewport updates and canvas station markers; multiple map sources and lighter QR scanning.
+- **Incremental SQLite storage (#134, #137, #138)**: stations, tracks, messages and chat metadata persist incrementally in SQLite, keeping backup/cloud-sync contracts and first-run migration, with a final flush on exit.
+- **Background work (#136, #139, #128)**: APRS line splitting/parsing and batched ingest move off the main thread; backup, cloud sync, ADIF export and large heatmaps run in the background.
+- **K10 (#130, #135, #140)**: setup wizard, live topology and phone SMS layout improvements; beacons report actual send outcomes and use the radio identity when the position link is K10; fixed key-sequence guidance removed and read/programming troubleshooting text corrected.
+- **Beacon and UI**: manual beacon prompts distinguish actual results; no more "no heart rate" text when no heart rate device is present; #132 fixes DeviceDirectory provider inheritance.
+- **Architecture**: provider fix, merged APRS batch notifications, station/message/track storage startup ordering.
+
+### Included
+
+- **2.3.8**: Ovital custom maps and QR import (#129), full-offline mode, Android barometer `BARO=1013.2hPa`, removal of download-package signature verification.
+- **2.3.7**: detailed GPS debugging and share export under Advanced.
+- **2.3.6**: K10/map PRs #123, #124, #126 and #127.
+- **2.3.5 and earlier**: sensor-assisted stationary detection, audio fixes, low-speed stationary detection and heatmap refactor.
+
+### Highlights since 2.2.45
+
+- **Architecture refactor and performance**: merged the community 2.3.0 layered architecture (services / wiring / adapters, MVVM / coordinator / repository split) and low-level optimizations that significantly improve performance; the migration also added extensive tests and CI gates (thanks ju1c3rSH and BA7KSM).
+- **K10 Pro**: support for stock 8.01.49+ and 8.02.x English firmware; USB CDC programming/channels/receive history, on-radio APRS history and automatic backfill, work-mode presets (Bluetooth TNC / offline digipeater / message ACK / one- and two-way iGate), unified RF TX scheduling and ACK, setup guide and live link topology, Ovital-plugin external GPS/KISS; many BLE init, connected-but-no-data, write timeout, long-history beacon, reconnect-loop, relay/gateway scheduling, FCS and preamble fixes.
+- **APRSlocusBOX**: BLE NUS serial support (FoloToy AI Passport and similar, no USB/SPP needed), AI Passport card mode and generic mode, a BOX protocol docs entry, and related box status/settings improvements.
+- **Maps and UI**: map UI redesign (stacked tools card, compact stats + On-Air Friends card, On-Air Friends visibility switch); lightweight mode; standalone propagation forecast popup layer; station source/time-range filters; status packet interval; redesigned report status bar/actions, packets filter panel, station detail panel, radio identity page and propagation popup; APRS.tv / external map entries and "My location" panel entries.
+- **Connection and state**: manually connecting TNC/audio links no longer triggers a global auto-reconnect or forces APRS-IS; turning off APRS-IS cancels an in-flight connection and clears online state; when the current position/message source is offline, a manually connected transmittable link takes over; going back to self focus clears another station's focus; the PHG page notes that PHG replaces speed/course fields.
+- **Other fixes**: fixed-beacon altitude and GPS altitude, external map POI label, map chooser background, K10 history/firmware detection/BLE timeout and reconnect, K10 relay and gateway queueing, message route checks, and more.
+
+### Acknowledgements
+
+- **BA7KSM**: thanks to BA7KSM for the low-level code optimizations that significantly improve app performance.
+
 ## [2.3.8] - 2026-12-22
 
 2.3.8 合入奥维自定义地图与二维码导入（#129，感谢 guanzi008），支持关闭全部互联网来源进入全离线模式，移除下载安装包签名校验，并新增安卓气压计读取与信标 BARO 附带。
