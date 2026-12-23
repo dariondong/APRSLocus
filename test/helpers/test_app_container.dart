@@ -1,4 +1,5 @@
 import 'package:aprslocus/app/app_container.dart';
+import 'package:aprslocus/data/devices/tnc_link.dart';
 import 'package:aprslocus/domain/contracts/key_value_store.dart';
 import 'package:aprslocus/domain/contracts/packet_repository.dart';
 import 'package:aprslocus/data/repositories/satellite_settings_repository.dart';
@@ -8,6 +9,16 @@ import 'package:aprslocus/model/packet.dart';
 
 import '../support/fakes/fake_key_value_store.dart';
 import '../support/fakes/fake_secure_key_value_store.dart';
+
+class AcceptingTestTncLink extends TncLink {
+  final sent = <String>[];
+
+  @override
+  String? sendTnc2(String tnc2) {
+    sent.add(tnc2);
+    return null;
+  }
+}
 
 class InMemoryPacketRepository implements PacketRepository {
   final List<Packet> _items = <Packet>[];
@@ -72,6 +83,7 @@ class TestAppContainer {
     KeyValueStore? store,
     FakeSecureKeyValueStore? secureStore,
     PacketRepository? packetRepository,
+    TncLink? tncLink,
     bool skipTimers = true,
   }) {
     final kv = store ?? FakeKeyValueStore();
@@ -85,6 +97,7 @@ class TestAppContainer {
       secureKeyValueStore: secure,
       satelliteSettings: satSettings,
       skipTimers: skipTimers,
+      tncLink: tncLink,
     );
     return TestAppContainer._(
       store: kv,

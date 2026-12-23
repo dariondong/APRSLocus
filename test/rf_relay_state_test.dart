@@ -617,6 +617,29 @@ void main() {
     expect(state.rfRelayAndIgateCoordinator.k10GlobalTxReady, isFalse);
   });
 
+  test('位置线路选 K10 时，用电台身份发信标并带已开启的心率', () async {
+    final (state, radio) = await fresh();
+    state.identityRepository.mySsid = '5';
+    state.locationRepository.setMyPosition(1.25, -2.5);
+    state.healthCoordinator.recordExternalHr(82);
+    state.k10.config.enabled = true;
+    await state.k10.connect(k10TestRadio);
+    await state.k10.aprsSettings.read();
+    expect(
+      state.rfRelayAndIgateCoordinator.applyK10WorkMode(K10WorkMode.bluetoothTnc),
+      isTrue,
+    );
+
+    final result = state.beaconCoordinator.sendBeacon();
+    expect(result.status, BeaconSendStatus.queued);
+    expect(result.heartRate, 82);
+    await radio.waitForTransmission();
+    final wire = radio.transmitted.single;
+    final line = Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2));
+    expect(line, startsWith('N0CALL-7>APALOC:!'));
+    expect(line, contains('HR=82'));
+  });
+
   test('K10 短信向导只接管消息，显示排队、设备接受和对方回执', () async {
     final (state, radio) = await fresh();
     state.linkOrchestrator.enabledSources.clear();
@@ -1239,6 +1262,7 @@ void main() {
       )),
     );
     state.locationRepository.setMyPosition(1.25, -2.5, alt: 64);
+    state.healthCoordinator.recordExternalHr(79);
     final plan = setup.planK10Setup(request);
     await setup.applyK10Setup(plan, active: () => true, progress: (_) {});
     state.linkOrchestrator.posTxExtra = [AppContainer.srcK10];
@@ -1252,6 +1276,11 @@ void main() {
     setup.tickK10Beacon();
     await radio.waitForTransmission();
     expect(radio.transmitted, hasLength(1));
+    final wire = radio.transmitted.single;
+    expect(
+      Ax25.decodeToTnc2(wire.sublist(0, wire.length - 2)),
+      contains('HR=79'),
+    );
   });
 
   test('关闭再开启网关只取消旧下行，保留普通电台短信', () async {

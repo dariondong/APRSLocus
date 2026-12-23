@@ -3601,6 +3601,9 @@
     }
   },
   "beaconNotConnected": "未連線",
+  "beaconSendRejected": "位置信標傳送失敗",
+  "beaconRecordedLocally": "位置信標已記錄於本機 · 網格 {grid}",
+  "beaconQueuedForRadio": "位置信標已排隊等待電台發射 · 網格 {grid}",
   "beaconWaitingFix": "等待定位",
   "beaconNeedConfirm": "待確認上報",
   "reportStartNow": "開始上報",

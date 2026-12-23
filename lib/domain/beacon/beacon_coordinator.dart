@@ -83,7 +83,7 @@ class BeaconCoordinator
     required bool Function() consentSatisfied,
     required bool Function({VoidCallback? then}) ensureBeaconConsent,
     required bool Function([VoidCallback? then]) ensureRfConsent,
-    required void Function(String raw) sendRaw,
+    required bool Function(String raw) sendRaw,
     required String? Function(String src, String raw) sendVia,
     required void Function(Packet packet) pushPacket,
     required void Function() markLastTxNow,
@@ -299,7 +299,7 @@ class BeaconCoordinator
   final bool Function() _consentSatisfied;
   final bool Function({VoidCallback? then}) _ensureBeaconConsent;
   final bool Function([VoidCallback? then]) _ensureRfConsent;
-  final void Function(String raw) _sendRaw;
+  final bool Function(String raw) _sendRaw;
   final String? Function(String src, String raw) _sendVia;
   final void Function(Packet packet) _pushPacket;
   final void Function() _markLastTxNow;
@@ -1054,12 +1054,13 @@ class BeaconCoordinator
 
   @override
   String get beaconAttachedDetail {
-    final l = _l10n();
+    final hr = beaconHeartRate;
+    return hr == null ? '' : _l10n().beaconAttachedHr('$hr bpm');
+  }
+
+  int? get beaconHeartRate {
     final hr = myHr;
-    if (beaconIncludeHr && hr != null && hr > 0) {
-      return l.beaconAttachedHr('$hr bpm');
-    }
-    return '';
+    return beaconIncludeHr && hr != null && hr > 0 ? hr : null;
   }
 
   @override
@@ -1204,40 +1205,52 @@ class BeaconCoordinator
   }
 
   @override
-  void sendBeacon() {
-    _sendBeaconNow(force: true);
-  }
+  BeaconSendResult sendBeacon() => _sendBeaconNow(force: true);
 
   void sendBeaconNow({bool force = false}) => _sendBeaconNow(force: force);
 
-  void _sendBeaconNow({bool force = false}) {
-    if (!myPositionReportable) return;
-    if (!force && !beaconEnabled) return;
+  BeaconSendResult _sendBeaconNow({bool force = false}) {
+    if (!myPositionReportable) {
+      return const BeaconSendResult(BeaconSendStatus.waitingFix);
+    }
+    if (!force && !beaconEnabled) {
+      return const BeaconSendResult(BeaconSendStatus.rejected);
+    }
     if (!_consentSatisfied()) {
       _ensureBeaconConsent();
-      return;
+      return const BeaconSendResult(BeaconSendStatus.consentRequired);
     }
     final lat = myLat!;
     final lng = myLng!;
     final now = _clock.now();
+    final grid = myGrid;
+    final heartRate = beaconHeartRate;
     final raw = AprsFmt.position(
       myFullCall,
       lat,
       lng,
       beaconSymbolNow,
       ambiguity: beaconAmbiguity,
-      comment: _beaconComment(),
+      comment: _beaconComment(heartRate),
       path: _txPath(),
     );
     if (_usingK10()) {
-      if (_sendVia(DeviceSources.k10, raw) == null) {
-        _lastBeacon = now;
-        _lastBeaconLat = lat;
-        _lastBeaconLng = lng;
-        _turnDot.markSent();
-      }
+      final accepted = _sendVia(DeviceSources.k10, raw) == null;
+      if (accepted) _markBeaconAttempt(now, lat, lng);
       _notifyAll();
-      return;
+      return accepted
+          ? BeaconSendResult(
+              BeaconSendStatus.queued,
+              grid: grid,
+              heartRate: heartRate,
+            )
+          : const BeaconSendResult(BeaconSendStatus.rejected);
+    }
+    final online = connected;
+    if (online && !_sendRaw(raw)) {
+      _markBeaconAttempt(now, lat, lng);
+      _notifyAll();
+      return const BeaconSendResult(BeaconSendStatus.rejected);
     }
     _pushPacket(
       Packet(
@@ -1250,8 +1263,7 @@ class BeaconCoordinator
         info: '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)} · 手动上报',
       ),
     );
-    if (connected) {
-      _sendRaw(raw);
+    if (online) {
       _markLastTxNow();
       _onK10FollowBeacon();
       final mark = TrackPt(lat, lng, now);
@@ -1277,10 +1289,7 @@ class BeaconCoordinator
       _setConnStatus(ConnPhase.demoBeacon);
     }
     beaconsSent++;
-    _lastBeacon = now;
-    _lastBeaconLat = lat;
-    _lastBeaconLng = lng;
-    _turnDot.markSent();
+    _markBeaconAttempt(now, lat, lng);
     _onBumpAchievement?.call('sendCoord');
     final mySpeed = _mySpeed();
     _log(
@@ -1288,10 +1297,24 @@ class BeaconCoordinator
       '信标',
       '已上报位置 网格 $myGrid'
           '${mySpeed != null && mySpeed > 0 ? ' ${mySpeed.toStringAsFixed(0)}km/h' : ''}'
-          '${connected ? ' · 已发送' : ' · 未连接，仅本地记录'}',
+          '${online ? ' · 已发送' : ' · 未连接，仅本地记录'}',
     );
     _notifyAll();
     _onUpdateNotification();
+    return online
+        ? BeaconSendResult(
+            BeaconSendStatus.submitted,
+            grid: grid,
+            heartRate: heartRate,
+          )
+        : BeaconSendResult(BeaconSendStatus.recordedLocally, grid: grid);
+  }
+
+  void _markBeaconAttempt(DateTime at, double latitude, double longitude) {
+    _lastBeacon = at;
+    _lastBeaconLat = latitude;
+    _lastBeaconLng = longitude;
+    _turnDot.markSent();
   }
 
   void clearBeaconMarks() {
@@ -1328,9 +1351,9 @@ class BeaconCoordinator
     return k >= 100 ? '${k.round()}km' : '${k.toStringAsFixed(1)}km';
   }
 
-  String buildBeaconComment() => _beaconComment();
+  String buildBeaconComment() => _beaconComment(beaconHeartRate);
 
-  String _beaconComment() {
+  String _beaconComment(int? heartRate) {
     final ext = StringBuffer();
     final myCourse = _myCourse();
     final mySpeed = _mySpeed();
@@ -1376,8 +1399,8 @@ class BeaconCoordinator
     if (beaconIncludeBattery && batt >= 0) {
       parts.add('Bat:$batt%');
     }
-    if (beaconIncludeHr && myHr != null && myHr! > 0) {
-      parts.add('HR=$myHr');
+    if (heartRate != null) {
+      parts.add('HR=$heartRate');
     }
     if (beaconIncludeTripMileage) {
       parts.add('TRV:${_fmtMileageField(tripMileageKm)}');

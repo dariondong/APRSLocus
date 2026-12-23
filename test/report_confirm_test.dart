@@ -9,17 +9,22 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<AppContainer> connectedFresh() async {
-    final st = TestAppContainer().container;
+  Future<AppContainer> connectedFresh({AcceptingTestTncLink? tnc}) async {
+    final st = TestAppContainer(tncLink: tnc).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
+    final source = tnc == null ? AppContainer.srcAprsIs : AppContainer.srcTnc;
+    if (tnc != null) {
+      tnc.config.rfBeacon = true;
+      st.linkOrchestrator.enabledSources.add(source);
+    }
     st.beaconCoordinator.beaconEnabled = true;
-    st.linkOrchestrator.dataSource = AppContainer.srcAprsIs;
+    st.linkOrchestrator.dataSource = source;
     st.locationRepository.myHasFix = true;
     st.locationRepository.myLat = 39.9075;
     st.locationRepository.myLng = 116.3972;
     st.locationRepository.debugSetFreshFix();
-    st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
-    st.linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
+    st.linkOrchestrator.debugSetLinkUp(source, true);
+    st.linkOrchestrator.debugSetLinkUp(source, true);
     st.gateRepository.debugGrantConsent();
     return st;
   }
@@ -99,7 +104,8 @@ void main() {
     });
 
     test('自动上报没开时：「开始上报」只发一次，不打开自动上报', () async {
-      final st = await connectedFresh();
+      final tnc = AcceptingTestTncLink();
+      final st = await connectedFresh(tnc: tnc);
       st.beaconCoordinator.beaconEnabled = false;
       final before = st.beaconCoordinator.beaconsSent;
 
@@ -109,6 +115,7 @@ void main() {
           reason: '用户要求：待确认上报点一下只发报一次，不能顺手把自动上报打开');
       expect(st.beaconCoordinator.beaconArmed, isFalse, reason: '没进自动流程，就不该留下「已放行」的确认');
       expect(st.beaconCoordinator.beaconsSent, before + 1, reason: '这一下要真的发出去一次');
+      expect(tnc.sent, hasLength(1));
       expect(st.beaconCoordinator.beaconPhase, BeaconPhase.off);
 
       st.dispose();
@@ -116,7 +123,8 @@ void main() {
 
     test('手动「立即上报」不受连接闸影响：但按钮门槛是同一条 myPositionReportable',
         () async {
-      final st = await connectedFresh();
+      final tnc = AcceptingTestTncLink();
+      final st = await connectedFresh(tnc: tnc);
       expect(st.beaconCoordinator.beaconArmed, isFalse);
 
       expect(st.locationRepository.myPositionReportable, isTrue);
@@ -124,6 +132,7 @@ void main() {
       st.beaconCoordinator.sendBeacon();
       expect(st.beaconCoordinator.beaconsSent, before + 1,
           reason: '手动上报是用户显式动作，不该被连接确认闸挡住');
+      expect(tnc.sent, hasLength(1));
 
       st.dispose();
     });

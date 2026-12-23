@@ -575,7 +575,7 @@ class MapViewModel extends ViewModel<MapState> {
     unawaited(_location.ensureLocationRunning());
   }
 
-  void sendBeacon() => _beacon.sendBeacon();
+  BeaconSendResult sendBeacon() => _beacon.sendBeacon();
 
   String? sendMessage(String to, String text) => _detail.sendMessage(to, text);
 

@@ -10,10 +10,12 @@ import 'package:aprslocus/domain/repositories/station_detail_repository.dart';
 import 'package:aprslocus/domain/repositories/station_stats_repository.dart';
 import 'package:aprslocus/domain/repositories/system_ui_repository.dart';
 import 'package:aprslocus/domain/repositories/ui_intent_repository.dart';
+import 'package:aprslocus/l10n/app_localizations_zh.dart';
 import 'package:aprslocus/model/aprs_message.dart';
 import 'package:aprslocus/model/chat_group.dart';
 import 'package:aprslocus/model/station.dart';
 import 'package:aprslocus/ui/scenes/messages/messages_view_model.dart';
+import 'package:aprslocus/ui/widgets/common_widgets.dart' show beaconSendMessage;
 import 'package:aprslocus/utils/coord_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -87,6 +89,25 @@ AprsMsg _msg(String from, String to, String text, {DateTime? time}) =>
     AprsMsg(from, to, text, time ?? DateTime(2026));
 
 void main() {
+  test('位置信标没有附加心率时只显示网格', () {
+    final s = AppLocalizationsZh();
+    const grid = 'AA00aa';
+    expect(
+      beaconSendMessage(
+        s,
+        const BeaconSendResult(BeaconSendStatus.submitted, grid: grid),
+      ),
+      s.positionBeacon(grid),
+    );
+    expect(
+      beaconSendMessage(
+        s,
+        const BeaconSendResult(BeaconSendStatus.rejected),
+      ),
+      s.beaconSendRejected,
+    );
+  });
+
   test('初始同步暴露仓库快照', () {
     final d = _Deps();
     d.identity.myCall = 'BG7LZG';

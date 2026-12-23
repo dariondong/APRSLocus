@@ -154,13 +154,14 @@ class PacketTxService implements TxActivityPort {
     onK10Result: onK10Result,
   );
 
-  void sendRaw(String raw) {
+  bool sendRaw(String raw) {
+    var accepted = false;
     for (final src in router.posTxTargets) {
-      if (sendVia(src, router.lineForLink(src, raw)) == null &&
-          src != DeviceSources.k10) {
-        journal.bumpPacketsTx();
-      }
+      if (sendVia(src, router.lineForLink(src, raw)) != null) continue;
+      accepted = true;
+      if (src != DeviceSources.k10) journal.bumpPacketsTx();
     }
+    return accepted;
   }
 
   void markTx() => _lastTx = clock.now();

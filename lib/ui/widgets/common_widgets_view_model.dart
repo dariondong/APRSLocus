@@ -78,7 +78,7 @@ class ReportActionsViewModel extends ViewModel<ReportActionsState> {
     };
   }
 
-  void sendBeacon() => _beacon.sendBeacon();
+  BeaconSendResult sendBeacon() => _beacon.sendBeacon();
 
   void beginReporting() {
     _beacon.beginReporting();

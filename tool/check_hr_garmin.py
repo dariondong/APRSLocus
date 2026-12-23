@@ -203,7 +203,11 @@ def main() -> int:
         if 'myHr =' not in _blk:
             errors.append('_onBleHrChanged 里没有把读数同步到 myHr —— '
                           '设置页会显示已连接/有读数，而主屏幕心率胶囊与信标 HR= 都拿不到值')
-    need('lib/state.dart', "'HR=$myHr'", '信标备注里没有 HR=nn（需求：信标附带心率）')
+    beacon = 'lib/domain/beacon/beacon_coordinator.dart'
+    need(beacon, 'return beaconIncludeHr && hr != null && hr > 0 ? hr : null;',
+         '附带心率需同时满足用户开关和有效读数')
+    need(beacon, "if (heartRate != null) {\n      parts.add('HR=$heartRate');",
+         '信标备注里没有附带有效的心率读数')
     if 'HR=0' in strip_code(lib_text()):
         errors.append('lib/ 里出现了 HR=0 —— 没有读数时应该**不发** HR，'
                       '发 0 会被收端读成「心率 0」而不是「没测」')
@@ -369,15 +373,19 @@ def main() -> int:
     if st.count('AprsFmt.position(') != 1:
         errors.append('lib/ 里组位置包的地方不止一处 —— 手动/自动上报会分叉，'
                       '备注与 HR= 可能只在其中一条上')
-    need('lib/state.dart', 'void sendBeacon() {\n    _sendBeaconNow(force: true);',
+    need(beacon, 'BeaconSendResult sendBeacon() => _sendBeaconNow(force: true);',
          '手动上报没有走 _sendBeaconNow(force: true) —— 与自动上报不是同一条路径')
-    need('lib/state.dart', 'comment: _beaconComment(),',
+    need(beacon, 'comment: _beaconComment(heartRate),',
          '组包时没有带上 _beaconComment() —— 备注与 HR= 会丢')
     # 手动上报的提示必须说清「带了什么」（用户看不出时就会来问）
     need('lib/state.dart', 'String get beaconAttachedDetail',
          '缺少「实际附带内容」的拼装 —— 手动上报后用户无法确认心率高没带上')
-    need('lib/ui/scenes/map/map_page.dart', 'st.beaconAttachedDetail',
-         '手动上报的提示没有列出实际附带的内容')
+    need('lib/ui/scenes/map/map_page.dart', 'final result = vm.sendBeacon();',
+         '手动上报没有读取实际发射结果')
+    need('lib/ui/scenes/map/map_page.dart', 'beaconSendMessage(S.of(context), result)',
+         '手动上报的提示没有使用实际发射结果')
+    need('lib/ui/widgets/common_widgets.dart', 'final heartRate = result.heartRate;',
+         '发射提示没有读取报文附带的心率')
 
     # 佳明在供数据时要**说明心率来自佳明**（用户原话：「如果链接了佳明就提示从
     # 佳明追踪获取」）—— 心率有两个来源（BLE 胸带 / 佳明点），不写清楚用户不知道

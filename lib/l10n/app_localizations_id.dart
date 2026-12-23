@@ -7378,6 +7378,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get beaconNotConnected => 'Belum tersambung';
 
   @override
+  String get beaconSendRejected => 'Beacon posisi gagal dikirim';
+
+  @override
+  String beaconRecordedLocally(String grid) {
+    return 'Beacon posisi dicatat di perangkat · Grid $grid';
+  }
+
+  @override
+  String beaconQueuedForRadio(String grid) {
+    return 'Beacon posisi menunggu transmisi radio · Grid $grid';
+  }
+
+  @override
   String get beaconWaitingFix => 'Menunggu posisi';
 
   @override

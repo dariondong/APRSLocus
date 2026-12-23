@@ -7,6 +7,7 @@ import 'package:aprslocus/data/platform/motion_service.dart';
 import 'package:aprslocus/model/motion_sample.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aprslocus/domain/radio/aprs_position_parser.dart';
+import 'package:aprslocus/domain/repositories/beacon_repository.dart';
 import 'package:aprslocus/utils/aprs_format.dart';
 
 import 'helpers/test_app_container.dart';
@@ -23,6 +24,25 @@ void main() {
     st.gateRepository.debugGrantConsent();
     return st;
   }
+
+  test('手动信标区分本地记录与链路拒绝', () {
+    final st = TestAppContainer().container
+      ..identityRepository.myCall = 'N0CALL'
+      ..locationRepository.setMyPosition(1.25, -2.5);
+    addTearDown(st.dispose);
+    st.gateRepository.debugGrantConsent();
+    st.linkOrchestrator.connected = false;
+
+    final offline = st.beaconCoordinator.sendBeacon();
+    expect(offline.status, BeaconSendStatus.recordedLocally);
+    expect(st.beaconCoordinator.beaconAttachedDetail, isEmpty);
+    expect(st.stationCoordinator.packets.single.raw, isNot(contains('HR=')));
+
+    st.linkOrchestrator.connected = true;
+    final rejected = st.beaconCoordinator.sendBeacon();
+    expect(rejected.status, BeaconSendStatus.rejected);
+    expect(st.beaconCoordinator.beaconsSent, 1);
+  });
 
   group('信标报文格式（第三方兼容性）', () {
     test('注释必须紧跟符号，中间不得有空格', () {
@@ -281,7 +301,7 @@ void main() {
       st.dispose();
     });
 
-    test('发位置报文 → 仍然说「位置已上报」（两档没混）', () {
+    test('只把连接标志设为在线时，位置发射失败不报成功', () {
       final st = TestAppContainer().container
         ..uiSettingsRepository.setLocale('zh')
         ..identityRepository.myCall = 'BG7LZG'
@@ -292,9 +312,11 @@ void main() {
         ..locationRepository.debugSetFreshFix()
         ..gateRepository.debugGrantConsent()
         ..linkOrchestrator.debugSetLinkUp(AppContainer.srcAprsIs, true);
-      st.beaconCoordinator.sendBeacon();
-      expect(st.linkOrchestrator.connInfo, contains('位置'));
-      expect(st.linkOrchestrator.connInfo, isNot(contains('状态报文')));
+      expect(
+        st.beaconCoordinator.sendBeacon().status,
+        BeaconSendStatus.rejected,
+      );
+      expect(st.linkOrchestrator.connInfo, isNot(contains('位置已上报')));
 
       st.dispose();
     });

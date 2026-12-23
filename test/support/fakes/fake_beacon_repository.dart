@@ -156,9 +156,10 @@ class FakeBeaconRepository extends ChangeNotifier
   }
 
   @override
-  void sendBeacon() {
+  BeaconSendResult sendBeacon() {
     sendBeaconCalls++;
     notifyListeners();
+    return const BeaconSendResult(BeaconSendStatus.submitted);
   }
 
   @override

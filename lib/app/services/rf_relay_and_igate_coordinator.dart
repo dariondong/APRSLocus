@@ -130,6 +130,7 @@ class RfRelayAndIgateCoordinator
     double? Function()? myLng,
     double? Function()? myAlt,
     double? Function()? beaconAltOverrideM,
+    int? Function()? beaconHeartRate,
     bool Function()? isMyFixCoarse,
     bool Function()? isBeaconForceCoarse,
     String Function()? locationMode,
@@ -212,6 +213,7 @@ class RfRelayAndIgateCoordinator
        _myLng = myLng,
        _myAlt = myAlt,
        _beaconAltOverrideM = beaconAltOverrideM,
+       _beaconHeartRate = beaconHeartRate,
        _isMyFixCoarse = isMyFixCoarse,
        _isBeaconForceCoarse = isBeaconForceCoarse,
        _locationMode = locationMode,
@@ -314,6 +316,7 @@ class RfRelayAndIgateCoordinator
   final double? Function()? _myLng;
   final double? Function()? _myAlt;
   final double? Function()? _beaconAltOverrideM;
+  final int? Function()? _beaconHeartRate;
   final bool Function()? _isMyFixCoarse;
   final bool Function()? _isBeaconForceCoarse;
   final String Function()? _locationMode;
@@ -2224,9 +2227,7 @@ class RfRelayAndIgateCoordinator
     }
     final cps = k10.aprsSettings;
     final snapshot = cps.lastSnapshot!;
-    final packet = K10AprsTx.beacon(
-      snapshot.config, myLat!, myLng!, ambiguity: beaconAmbiguity,
-    );
+    final packet = _buildK10PositionBeacon(snapshot.config);
     await cps.scheduleTransmit(
       snapshot,
       packet.bytes,
@@ -2499,12 +2500,7 @@ class RfRelayAndIgateCoordinator
         intervalSeconds: k10AutoIntervalSec,
         allowed: () => k10On && canK10Transmit && !k10ScheduledByApp,
         positionReady: _k10PositionReadyNow,
-        packet: (config) => K10AprsTx.beacon(
-          config,
-          myLat!,
-          myLng!,
-          ambiguity: beaconAmbiguity,
-        ),
+        packet: _buildK10PositionBeacon,
         onSent: (packet) => noteK10Tx(packet.preview),
       ),
     );
@@ -2523,12 +2519,7 @@ class RfRelayAndIgateCoordinator
     if (snapshot == null) return;
     final K10AprsPacket packet;
     try {
-      packet = K10AprsTx.beacon(
-        snapshot.config,
-        myLat!,
-        myLng!,
-        ambiguity: beaconAmbiguity,
-      );
+      packet = _buildK10PositionBeacon(snapshot.config);
     } on FormatException {
       k10.stopAutoBeacon(failure: K10AprsFailure.txInvalid);
       return;
@@ -2548,6 +2539,14 @@ class RfRelayAndIgateCoordinator
       } catch (_) {}
     }());
   }
+
+  K10AprsPacket _buildK10PositionBeacon(K10AprsConfig config) => K10AprsTx.beacon(
+    config,
+    myLat!,
+    myLng!,
+    ambiguity: beaconAmbiguity,
+    heartRate: _beaconHeartRate?.call(),
+  );
 
   void wireK10() {
     k10.onRawAprsFrame = (frame) => digiFrame(frame, DeviceSources.k10);

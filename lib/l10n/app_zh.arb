@@ -3650,6 +3650,11 @@
     }
   },
   "beaconNotConnected": "未连接",
+  "beaconSendRejected": "位置信标发送失败",
+  "beaconRecordedLocally": "位置信标已在本机记录 · 网格 {grid}",
+  "@beaconRecordedLocally": {"placeholders": {"grid": {"type": "String"}}},
+  "beaconQueuedForRadio": "位置信标已排队等待电台发射 · 网格 {grid}",
+  "@beaconQueuedForRadio": {"placeholders": {"grid": {"type": "String"}}},
   "beaconWaitingFix": "等待定位",
   "beaconNeedConfirm": "待确认上报",
   "reportStartNow": "开始上报",

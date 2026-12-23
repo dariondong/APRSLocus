@@ -7152,6 +7152,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get beaconNotConnected => '未接続';
 
   @override
+  String get beaconSendRejected => '位置ビーコンを送信できませんでした';
+
+  @override
+  String beaconRecordedLocally(String grid) {
+    return '位置ビーコンを端末に記録しました · グリッド $grid';
+  }
+
+  @override
+  String beaconQueuedForRadio(String grid) {
+    return '位置ビーコンは無線送信待ちです · グリッド $grid';
+  }
+
+  @override
   String get beaconWaitingFix => '測位を待機中';
 
   @override

@@ -1,13 +1,16 @@
 import 'package:flutter/foundation.dart';
 import '../beacon/beacon_phase.dart';
+import '../beacon/beacon_send_result.dart';
 import '../beacon/smart_beacon_tier.dart';
 import '../../model/track_point.dart';
+
+export '../beacon/beacon_send_result.dart';
 
 abstract class BeaconRepository implements Listenable {
   Future<AutoReportResult> toggleAutoReport();
   bool get myPositionReportable;
   bool get connected;
-  void sendBeacon();
+  BeaconSendResult sendBeacon();
   void beginReporting();
   String get myGrid;
   String get beaconAttachedDetail;
