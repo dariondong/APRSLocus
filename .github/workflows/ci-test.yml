@@ -1169,6 +1169,12 @@ jobs:
       - name: Test async track log store
         run: flutter test test/track_log_store_async_test.dart
 
+      - name: Test APRS line parser and ingest queue
+        run: flutter test test/aprs_line_parser_test.dart
+
+      - name: Test APRS ingest worker and socket isolate
+        run: flutter test test/aprs_ingest_worker_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

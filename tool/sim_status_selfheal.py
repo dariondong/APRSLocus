@@ -94,8 +94,8 @@ def _dart_marker_check():
 
     need = [
         (base, '连接器 send 回传成败', 'bool send(String raw);'),
-        (io_, 'io: 未连接返回 false', 'if (!connected || sock == null) return false;'),
-        (io_, 'io: 写失败收掉连接', '_handleGone();'),
+        (io_, 'io: 未连接返回 false', 'if (!connected || port == null) return false;'),
+        (io_, 'io: 写失败收掉连接', 'handleGone(gen);'),
         (web, 'web: 未连接返回 false', 'if (!connected || _ch == null) return false;'),
         (state, '丢帧标记字段', 'bool _customStatusLost = false;'),
         (state, '保活自愈分支', 'final lost = _customStatusLost;'),
