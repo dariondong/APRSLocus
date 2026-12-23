@@ -1175,6 +1175,9 @@ jobs:
       - name: Test APRS ingest worker and socket isolate
         run: flutter test test/aprs_ingest_worker_test.dart
 
+      - name: Test sqlite track log store
+        run: flutter test test/sqlite_track_log_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

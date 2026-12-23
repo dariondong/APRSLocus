@@ -120,6 +120,7 @@ class MainApplication {
       }
       await packetRepository.close();
       await stationStorageRepository.close();
+      await TrackLogStore.instance.close();
       state?.dispose();
       _state = null;
     } finally {
