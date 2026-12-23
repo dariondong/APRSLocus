@@ -12,6 +12,7 @@ void main() {
       if (await dir.exists()) await dir.delete(recursive: true);
     });
     final store = TrackLogStore.forDirectory(dir);
+    await store.ensureInit();
     store.record(lat: 39.9000, lng: 116.4000, speedKmh: 10, alt: 50);
     store.record(lat: 39.9050, lng: 116.4050, speedKmh: 20, alt: 55);
 
@@ -51,6 +52,7 @@ void main() {
       if (await dir.exists()) await dir.delete(recursive: true);
     });
     final store = TrackLogStore.forDirectory(dir);
+    await store.ensureInit();
     for (var i = 0; i < 200; i++) {
       store.record(
         lat: 39.9 + i * 0.001,
