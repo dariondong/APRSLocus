@@ -703,7 +703,9 @@ class _SatelliteShellViewState extends State<_SatelliteShellView> {
     _toast(
       context,
       ok
-          ? s.positionBeaconDetail(st.myGrid, st.beaconAttachedDetail)
+          ? (st.beaconAttachedDetail.isEmpty
+              ? s.positionBeacon(st.myGrid)
+              : s.positionBeaconDetail(st.myGrid, st.beaconAttachedDetail))
           : s.beaconWaitingFix,
     );
   }

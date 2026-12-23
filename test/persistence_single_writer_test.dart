@@ -118,4 +118,14 @@ void main() {
     expect(c.beaconCoordinator.beaconIncludeSteps, isTrue);
     b.dispose();
   });
+
+  test('没有心率读数时位置信标不显示未附带心率', () async {
+    final t = TestAppContainer(store: FakeKeyValueStore());
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final c = t.container;
+    expect(c.beaconCoordinator.beaconAttachedDetail, isEmpty);
+    c.healthCoordinator.recordExternalHr(72);
+    expect(c.beaconCoordinator.beaconAttachedDetail, contains('72'));
+    t.dispose();
+  });
 }

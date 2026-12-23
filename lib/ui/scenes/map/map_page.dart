@@ -1590,12 +1590,16 @@ class _MapPageViewState extends State<_MapPageView>
                                   SnackBar(
                                     content: Text(
                                       st.myPositionReportable
-                                          ? S
-                                                .of(context)
-                                                .positionBeaconDetail(
-                                                  st.myGrid,
-                                                  st.beaconAttachedDetail,
-                                                )
+                                          ? (st.beaconAttachedDetail.isEmpty
+                                                ? S
+                                                      .of(context)
+                                                      .positionBeacon(st.myGrid)
+                                                : S
+                                                      .of(context)
+                                                      .positionBeaconDetail(
+                                                        st.myGrid,
+                                                        st.beaconAttachedDetail,
+                                                      ))
                                           : S.of(context).beaconWaitingFix,
                                     ),
                                     behavior: SnackBarBehavior.floating,

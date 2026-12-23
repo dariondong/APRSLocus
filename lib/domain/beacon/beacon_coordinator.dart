@@ -1059,7 +1059,7 @@ class BeaconCoordinator
     if (beaconIncludeHr && hr != null && hr > 0) {
       return l.beaconAttachedHr('$hr bpm');
     }
-    return l.beaconAttachedNone;
+    return '';
   }
 
   @override

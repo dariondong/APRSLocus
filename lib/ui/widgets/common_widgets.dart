@@ -848,7 +848,10 @@ class _ReportActionsView extends StatelessWidget {
           ? s.beaconWaitingFix
           : (!connected
               ? s.beaconNotConnected
-              : s.positionBeaconDetail(state.myGrid, state.beaconAttachedDetail)),
+              : (state.beaconAttachedDetail.isEmpty
+                  ? s.positionBeacon(state.myGrid)
+                  : s.positionBeaconDetail(
+                      state.myGrid, state.beaconAttachedDetail))),
     );
   }
 

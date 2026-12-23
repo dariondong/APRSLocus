@@ -1579,8 +1579,10 @@ class _MessagesPageState extends State<_MessagesPageView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(cur.myPositionReportable
-              ? S.of(context).positionBeaconDetail(
-                  cur.myGrid, cur.beaconAttachedDetail)
+              ? (cur.beaconAttachedDetail.isEmpty
+                  ? S.of(context).positionBeacon(cur.myGrid)
+                  : S.of(context).positionBeaconDetail(
+                      cur.myGrid, cur.beaconAttachedDetail))
               : S.of(context).beaconWaitingFix),
           behavior: SnackBarBehavior.floating,
         ),
