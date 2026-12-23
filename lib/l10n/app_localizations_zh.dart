@@ -7044,6 +7044,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get beaconNotConnected => '未连接';
 
   @override
+  String get beaconSendRejected => '位置信标发送失败';
+
+  @override
+  String beaconRecordedLocally(String grid) {
+    return '位置信标已在本机记录 · 网格 $grid';
+  }
+
+  @override
+  String beaconQueuedForRadio(String grid) {
+    return '位置信标已排队等待电台发射 · 网格 $grid';
+  }
+
+  @override
   String get beaconWaitingFix => '等待定位';
 
   @override
@@ -19334,6 +19347,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get beaconNotConnected => '未連線';
+
+  @override
+  String get beaconSendRejected => '位置信標傳送失敗';
+
+  @override
+  String beaconRecordedLocally(String grid) {
+    return '位置信標已記錄於本機 · 網格 $grid';
+  }
+
+  @override
+  String beaconQueuedForRadio(String grid) {
+    return '位置信標已排隊等待電台發射 · 網格 $grid';
+  }
 
   @override
   String get beaconWaitingFix => '等待定位';

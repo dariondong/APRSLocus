@@ -83,6 +83,7 @@ class K10AprsTx {
     double latitude,
     double longitude, {
     required int ambiguity,
+    int? heartRate,
   }) {
     if (!latitude.isFinite ||
         !longitude.isFinite ||
@@ -97,9 +98,16 @@ class K10AprsTx {
     final code = symbol.$1;
     final lat = AprsFmt.blur(_coordinate(latitude, 2, 'N', 'S'), ambiguity);
     final lng = AprsFmt.blur(_coordinate(longitude, 3, 'E', 'W'), ambiguity);
-    return _packet(
+    final packet = _packet(
       config,
       '!$lat${code[0]}$lng${code[1]}${config.value(K10AprsField.comment)}',
+    );
+    if (heartRate == null || heartRate <= 0) return packet;
+    final attachment = ' HR=$heartRate';
+    if (packet.bytes.length + attachment.length > maxFrameLength) return packet;
+    return (
+      bytes: Uint8List.fromList([...packet.bytes, ...attachment.codeUnits]),
+      preview: '${packet.preview}$attachment',
     );
   }
 

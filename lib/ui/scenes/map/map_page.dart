@@ -1585,22 +1585,11 @@ class _MapPageViewState extends State<_MapPageView>
                             child: OutlinedButton.icon(
                               onPressed: () {
                                 Navigator.pop(context);
-                                vm.sendBeacon();
+                                final result = vm.sendBeacon();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      st.myPositionReportable
-                                          ? (st.beaconAttachedDetail.isEmpty
-                                                ? S
-                                                      .of(context)
-                                                      .positionBeacon(st.myGrid)
-                                                : S
-                                                      .of(context)
-                                                      .positionBeaconDetail(
-                                                        st.myGrid,
-                                                        st.beaconAttachedDetail,
-                                                      ))
-                                          : S.of(context).beaconWaitingFix,
+                                      beaconSendMessage(S.of(context), result),
                                     ),
                                     behavior: SnackBarBehavior.floating,
                                   ),

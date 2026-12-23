@@ -283,7 +283,7 @@ class SatelliteShellViewModel extends ViewModel<SatelliteShellState> {
 
   Future<void> rigSetFreq(int hz) => _rig.rigSetFreq(hz);
 
-  void sendBeacon() => _beacon.sendBeacon();
+  BeaconSendResult sendBeacon() => _beacon.sendBeacon();
 
   @override
   void dispose() {

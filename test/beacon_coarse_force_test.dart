@@ -9,9 +9,13 @@ void main() {
 
   Future<AppContainer> armed() async {
     SharedPreferences.setMockInitialValues({});
-    final st = TestAppContainer().container;
+    final tnc = AcceptingTestTncLink()..config.rfBeacon = true;
+    final st = TestAppContainer(tncLink: tnc).container;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     st.beaconCoordinator.beaconEnabled = true;
+    st.linkOrchestrator.enabledSources.add(AppContainer.srcTnc);
+    st.linkOrchestrator.dataSource = AppContainer.srcTnc;
+    st.linkOrchestrator.debugSetLinkUp(AppContainer.srcTnc, true);
     st.linkOrchestrator.connected = true;
     st.beaconCoordinator.beaconArmed = true;
     st.locationRepository.myHasFix = true;

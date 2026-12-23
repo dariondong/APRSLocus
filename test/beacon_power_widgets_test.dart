@@ -20,7 +20,8 @@ class FakeBeaconRepository extends ChangeNotifier
   bool connected = false;
 
   @override
-  void sendBeacon() {}
+  BeaconSendResult sendBeacon() =>
+      const BeaconSendResult(BeaconSendStatus.submitted);
 
   @override
   void beginReporting() {}

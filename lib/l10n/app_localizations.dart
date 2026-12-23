@@ -12866,6 +12866,24 @@ abstract class AppLocalizations {
   /// **'未连接'**
   String get beaconNotConnected;
 
+  /// No description provided for @beaconSendRejected.
+  ///
+  /// In zh, this message translates to:
+  /// **'位置信标发送失败'**
+  String get beaconSendRejected;
+
+  /// No description provided for @beaconRecordedLocally.
+  ///
+  /// In zh, this message translates to:
+  /// **'位置信标已在本机记录 · 网格 {grid}'**
+  String beaconRecordedLocally(String grid);
+
+  /// No description provided for @beaconQueuedForRadio.
+  ///
+  /// In zh, this message translates to:
+  /// **'位置信标已排队等待电台发射 · 网格 {grid}'**
+  String beaconQueuedForRadio(String grid);
+
   /// No description provided for @beaconWaitingFix.
   ///
   /// In zh, this message translates to:

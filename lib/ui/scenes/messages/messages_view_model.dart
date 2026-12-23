@@ -342,9 +342,10 @@ class MessagesViewModel extends ViewModel<MessagesState> {
 
   void openStrategyMap(String groupCall) => _intent.openStrategyMap(groupCall);
 
-  void sendBeacon() {
-    _beacon.sendBeacon();
+  BeaconSendResult sendBeacon() {
+    final result = _beacon.sendBeacon();
     _sync();
+    return result;
   }
 
   void addManualStation(String call) {

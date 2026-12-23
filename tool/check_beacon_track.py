@@ -9,7 +9,7 @@
   2. **落点判据**：`state.dart` 里那条「距离够了 **或** 隔了最大间隔且确实挪了」
      的保底。少了后半句，慢速轨迹会明显偏疏（速度越低越疏），而这正是用户
      最想看清细节的时候。
-  3. **信标点**（`beaconMarks`）：只在真的发出去（connected）时才记、清空数据时
+  3. **信标点**（`beaconMarks`）：只在链路接受报文后才记、清空数据时
      要一起清、地图上要有独立图层。少任何一条的表现分别是「标了没发出去的点」、
      「清空后剩一串孤点」、「功能等于不存在」—— 都不会报错。
   4. **智能信标的距离打点**：档位要有 `minDistM`、要落盘、触发条件要
@@ -94,20 +94,27 @@ def main() -> int:
          '没有单独存「已上报的点」—— 地图上就标不出来')
     need('lib/state.dart', 'beaconMarks.clear()',
          '清空数据时没清信标标记 —— 会剩一串没有轨迹穿过的孤点')
-    # 只记「真的发出去」的点：`if (connected) { ... }` 这个分支里必须有
+    # 只记链路接受的点：`if (online) { ... }` 这个分支里必须有
     # beaconMarks.add。**必须按大括号配对取整块**：第一版用了个「最多 800 字符」
     # 的懒惰正则，而那个分支有一千多字符（中间还有嵌套的 if），于是它在那段里
     # 找不到 add 就报了假失败 —— 与 check_frame_cost 里那两条「断言必须断言能编译
     # 的字符串」是同一类教训：判据本身要按结构取，不能按长度猜。
-    src = lib_text()
+    beacon = 'lib/domain/beacon/beacon_coordinator.dart'
+    need(beacon, 'final online = connected;\n'
+         '    if (online && !_sendRaw(raw)) {\n'
+         '      _markBeaconAttempt(now, lat, lng);\n'
+         '      _notifyAll();\n'
+         '      return const BeaconSendResult(BeaconSendStatus.rejected);',
+         '发送失败时必须在添加信标点前返回')
+    src = codes_only(read(beacon))
     branches = []
     start = 0
     while True:
-        idx = src.find('if (connected) {', start)
+        idx = src.find('if (online) {', start)
         if idx < 0:
             break
         depth = 0
-        for i in range(idx + len('if (connected)'), len(src)):
+        for i in range(idx + len('if (online)'), len(src)):
             c = src[i]
             if c == '{':
                 depth += 1
@@ -118,10 +125,10 @@ def main() -> int:
                     break
         start = idx + 1
     if not branches:
-        errors.append('lib/ 里找不到 `if (connected) {` 分支 —— '
+        errors.append('信标协调器里找不到 `if (online) {` 分支 —— '
                       '信标是否「真的发出去」的判据无从确认')
     elif not any('beaconMarks.add' in b for b in branches):
-        errors.append('lib/ 的 connected 分支里没有记信标点 —— '
+        errors.append('信标协调器的 online 分支里没有记信标点 —— '
                       '未连接时只是本地记录，不该算「发送到服务器的点」')
     mp = codes_only(read('lib/ui/scenes/map/map_page.dart'))
     need('lib/ui/scenes/map/map_page.dart', '_BeaconMarkPainter',

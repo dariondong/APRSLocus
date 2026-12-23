@@ -698,16 +698,8 @@ class _SatelliteShellViewState extends State<_SatelliteShellView> {
       _toast(context, s.beaconNotConnected);
       return;
     }
-    final ok = st.myPositionReportable;
-    _vm.sendBeacon();
-    _toast(
-      context,
-      ok
-          ? (st.beaconAttachedDetail.isEmpty
-              ? s.positionBeacon(st.myGrid)
-              : s.positionBeaconDetail(st.myGrid, st.beaconAttachedDetail))
-          : s.beaconWaitingFix,
-    );
+    final result = _vm.sendBeacon();
+    _toast(context, beaconSendMessage(s, result));
   }
 
   void _openSettings(BuildContext context) {

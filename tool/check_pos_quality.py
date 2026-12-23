@@ -263,10 +263,16 @@ def main() -> int:
          '      myPositionReportable &&',
          'canAutoBeacon 没用 myPositionReportable —— '
          '「上次保存的位置」也会被自动发出')
-    need('lib/state.dart',
-         'if (!myPositionReportable) return;\n    if (!force && !beaconEnabled) return;',
+    beacon = 'lib/domain/beacon/beacon_coordinator.dart'
+    need(beacon,
+         'BeaconSendResult _sendBeaconNow({bool force = false}) {\n'
+         '    if (!myPositionReportable) {\n'
+         '      return const BeaconSendResult(BeaconSendStatus.waitingFix);',
          '手动「立即上报」没有过 myPositionReportable —— 会发出一个错位置'
          '（这正是用户报的「定位没开却报出错误位置」）')
+    need(beacon, 'if (!force && !beaconEnabled) {\n'
+         '      return const BeaconSendResult(BeaconSendStatus.rejected);',
+         '自动上报关闭时需要在组包前返回')
     need('lib/state.dart',
          'if (!myPositionReportable) return BeaconPhase.waitingFix;',
          'beaconPhase 没有把「还没本轮定位」报成等待定位 —— '

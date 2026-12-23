@@ -3013,6 +3013,9 @@
     }
   },
   "beaconNotConnected": "Not connected",
+  "beaconSendRejected": "Position beacon could not be sent",
+  "beaconRecordedLocally": "Position beacon recorded locally · Grid {grid}",
+  "beaconQueuedForRadio": "Position beacon queued for radio transmission · Grid {grid}",
   "beaconWaitingFix": "Waiting for fix",
   "beaconNeedConfirm": "Confirm to report",
   "reportStartNow": "Start reporting",

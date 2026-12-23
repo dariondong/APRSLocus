@@ -1739,7 +1739,7 @@ class LinkOrchestrator
   String? sendRawMsg(String raw, {void Function(bool)? onK10Result}) =>
       _packetTx.sendRawMsg(raw, onK10Result: onK10Result);
 
-  void sendRaw(String raw) => _packetTx.sendRaw(raw);
+  bool sendRaw(String raw) => _packetTx.sendRaw(raw);
 
   String? sendVia(String src, String raw, {void Function(bool)? onK10Result}) =>
       _packetTx.sendVia(src, raw, onK10Result: onK10Result);

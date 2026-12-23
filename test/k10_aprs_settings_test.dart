@@ -1265,6 +1265,20 @@ void main() {
     );
   });
 
+  test('K10 心率超过帧预算时仍保留可发送的位置信标', () {
+    final config = txConfig({
+      K10AprsField.path: 'N1ABC,N2ABC,N3ABC,N4ABC,N5ABC,N6ABC',
+      K10AprsField.comment: List.filled(48, 'X').join(),
+    });
+    final plain = K10AprsTx.beacon(config, 1.25, -2.5, ambiguity: 0);
+    final withHeartRate = K10AprsTx.beacon(
+      config, 1.25, -2.5, ambiguity: 0, heartRate: 82,
+    );
+    expect(plain.bytes, hasLength(K10AprsTx.maxFrameLength));
+    expect(withHeartRate.bytes, plain.bytes);
+    expect(withHeartRate.preview, plain.preview);
+  });
+
   test('K10 裸帧上限126，所有CPS发射检查前导并追加一次FCS', () async {
     final radio = _CpsRadio()
       ..data.setAll(0, txConfig().copyBytes());

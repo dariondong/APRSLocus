@@ -8,6 +8,7 @@ import 'package:aprslocus/data/radio/tnc/tnc_link.dart';
 import 'package:aprslocus/data/repositories/location_repository_impl.dart';
 import 'package:aprslocus/data/sources/preferences_dao.dart';
 import 'package:aprslocus/domain/beacon/beacon_coordinator.dart';
+import 'package:aprslocus/domain/beacon/beacon_send_result.dart';
 import 'package:aprslocus/domain/messaging/group_protocol.dart';
 import 'package:aprslocus/domain/messaging/messaging_coordinator.dart';
 import 'package:aprslocus/domain/position/location_host.dart';
@@ -423,7 +424,7 @@ class _BeaconHarness {
           mySpeed: () => speed,
           myFixCoarse: () => false,
           myCourse: () => null,
-          myHr: () => null,
+          myHr: () => heartRate,
           mySats: () => null,
           myPressure: () => null,
           myGrid: () => 'OM89',
@@ -455,7 +456,10 @@ class _BeaconHarness {
           consentSatisfied: () => true,
           ensureBeaconConsent: ({then}) => true,
           ensureRfConsent: ([then]) => true,
-          sendRaw: (raw) => sent.add(raw),
+          sendRaw: (raw) {
+            sent.add(raw);
+            return acceptsSend;
+          },
           sendVia: (src, raw) {
             sent.add(raw);
             return null;
@@ -496,6 +500,8 @@ class _BeaconHarness {
   double lat = 39.9;
   double lng = 116.4;
   double speed = 0;
+  int? heartRate;
+  bool acceptsSend = true;
 }
 
 void main() {
@@ -874,6 +880,43 @@ void main() {
   });
 
   group('BeaconCoordinator auto beacon timer', () {
+    test('发射被拒绝后自动信标按配置周期再尝试', () {
+      final clock = FakeClock();
+      final timers = FakeTimerFactory(clock);
+      final h = _BeaconHarness(clock, timers)..acceptsSend = false;
+      addTearDown(h.coordinator.dispose);
+      h.coordinator.setBeaconEnabled(true);
+      h.coordinator.setBeaconInterval(10);
+      h.coordinator.beaconArmed = true;
+      h.coordinator.startTimers();
+      timers.advance(const Duration(seconds: 10));
+      expect(h.sent, hasLength(1));
+      expect(h.coordinator.beaconsSent, isZero);
+      timers.advance(const Duration(seconds: 9));
+      expect(h.sent, hasLength(1));
+      timers.advance(const Duration(seconds: 1));
+      expect(h.sent, hasLength(2));
+    });
+
+    test('已提交的位置报文和发射结果使用同一个心率读数', () {
+      final clock = FakeClock();
+      final h = _BeaconHarness(clock, FakeTimerFactory(clock))
+        ..lat = 1.25
+        ..lng = -2.5
+        ..heartRate = 82;
+      addTearDown(h.coordinator.dispose);
+      final submitted = h.coordinator.sendBeacon();
+      expect(submitted.status, BeaconSendStatus.submitted);
+      expect(submitted.heartRate, 82);
+      expect(h.sent.single, contains('HR=82'));
+
+      h.coordinator.setBeaconIncludeHr(false);
+      final withoutHeartRate = h.coordinator.sendBeacon();
+      expect(withoutHeartRate.status, BeaconSendStatus.submitted);
+      expect(withoutHeartRate.heartRate, isNull);
+      expect(h.sent.last, isNot(contains('HR=')));
+    });
+
     test('到点只发一次并重装；暂停取消；恢复到期补发', () {
       final clock = FakeClock();
       final timers = FakeTimerFactory(clock);

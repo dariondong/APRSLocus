@@ -7424,6 +7424,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get beaconNotConnected => 'Sin conexión';
 
   @override
+  String get beaconSendRejected => 'No se pudo enviar la baliza de posición';
+
+  @override
+  String beaconRecordedLocally(String grid) {
+    return 'Baliza de posición guardada localmente · Cuadrícula $grid';
+  }
+
+  @override
+  String beaconQueuedForRadio(String grid) {
+    return 'Baliza de posición en cola para transmitir por radio · Cuadrícula $grid';
+  }
+
+  @override
   String get beaconWaitingFix => 'Esperando posición';
 
   @override

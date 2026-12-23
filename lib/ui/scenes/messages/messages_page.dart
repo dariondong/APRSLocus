@@ -368,7 +368,7 @@ class _MessagesPageState extends State<_MessagesPageView> {
                               const SizedBox(width: 10),
                               _recvButton(context, st),
                               const SizedBox(width: 8),
-                              _sendBeaconButton(context, st,
+                              _sendBeaconButton(context,
                                   compact: _compactPane),
                             ],
                           ),
@@ -1570,22 +1570,17 @@ class _MessagesPageState extends State<_MessagesPageView> {
     );
   }
 
-  Widget _sendBeaconButton(BuildContext context, MessagesState st,
+  Widget _sendBeaconButton(BuildContext context,
       {required bool compact}) {
     final label = S.of(context).sendPositionBeacon;
     void send() {
-      _vm.sendBeacon();
-      final cur = _vm.state;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(cur.myPositionReportable
-              ? (cur.beaconAttachedDetail.isEmpty
-                  ? S.of(context).positionBeacon(cur.myGrid)
-                  : S.of(context).positionBeaconDetail(
-                      cur.myGrid, cur.beaconAttachedDetail))
-              : S.of(context).beaconWaitingFix),
-          behavior: SnackBarBehavior.floating,
-        ),
+      final outcome = _vm.sendBeacon();
+      _snack(
+        beaconSendMessage(S.of(context), outcome),
+        outcome.status == BeaconSendStatus.submitted ||
+                outcome.status == BeaconSendStatus.queued
+            ? C.blue
+            : C.orange,
       );
     }
 

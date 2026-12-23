@@ -24,6 +24,23 @@ import 'common_widgets_view_model.dart';
 
 typedef S = AppLocalizations;
 
+String beaconSendMessage(S s, BeaconSendResult result) {
+  final heartRate = result.heartRate;
+  final attachment = heartRate == null ? null : s.beaconAttachedHr('$heartRate bpm');
+  return switch (result.status) {
+    BeaconSendStatus.waitingFix => s.beaconWaitingFix,
+    BeaconSendStatus.consentRequired => s.beaconNeedConfirm,
+    BeaconSendStatus.rejected => s.beaconSendRejected,
+    BeaconSendStatus.recordedLocally => s.beaconRecordedLocally(result.grid),
+    BeaconSendStatus.queued => attachment == null
+        ? s.beaconQueuedForRadio(result.grid)
+        : '${s.beaconQueuedForRadio(result.grid)} · $attachment',
+    BeaconSendStatus.submitted => attachment == null
+        ? s.positionBeacon(result.grid)
+        : s.positionBeaconDetail(result.grid, attachment),
+  };
+}
+
 double sysBottomInset(BuildContext context) {
   final mq = MediaQuery.of(context);
   final pad = mq.padding.bottom;
@@ -838,21 +855,8 @@ class _ReportActionsView extends StatelessWidget {
   }
 
   void _reportNow(BuildContext context, ReportActionsViewModel state) {
-    final s = S.of(context);
-    final reportable = state.myPositionReportable;
-    final connected = state.connected;
-    state.sendBeacon();
-    _toast(
-      context,
-      !reportable
-          ? s.beaconWaitingFix
-          : (!connected
-              ? s.beaconNotConnected
-              : (state.beaconAttachedDetail.isEmpty
-                  ? s.positionBeacon(state.myGrid)
-                  : s.positionBeaconDetail(
-                      state.myGrid, state.beaconAttachedDetail))),
-    );
+    final result = state.sendBeacon();
+    _toast(context, beaconSendMessage(S.of(context), result));
   }
 
   void _startReporting(BuildContext context, ReportActionsViewModel state) {
