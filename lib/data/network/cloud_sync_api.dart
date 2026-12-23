@@ -1,7 +1,38 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
+
 import '../../model/cloud_sync.dart';
 import 'http_send.dart';
+
+const int kSyncJsonOffloadBytes = 32 * 1024;
+const int kSyncJsonOffloadItems = 64;
+
+String _encodeSyncJsonTask(Object body) => jsonEncode(body);
+
+Map<String, dynamic> _decodeSyncMapTask(String text) {
+  final data = jsonDecode(text);
+  if (data is Map<String, dynamic>) return data;
+  if (data is Map) return Map<String, dynamic>.from(data);
+  return {};
+}
+
+bool _validateJsonTask(String text) {
+  try {
+    jsonDecode(text);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+bool _validateJsonObjectTask(String text) {
+  try {
+    return jsonDecode(text) is Map;
+  } catch (_) {
+    return false;
+  }
+}
 
 class SyncLogin {
   final String token;
@@ -50,17 +81,27 @@ class SyncApi {
     String method,
     String path, {
     Object? body,
+    String? rawBody,
+    bool offloadEncode = false,
     Map<String, String>? query,
     Duration timeout = const Duration(seconds: 30),
   }) async {
     if (base.isEmpty) throw const SyncException('no-server');
+    String? encodedBody;
+    if (rawBody != null) {
+      encodedBody = rawBody;
+    } else if (body != null) {
+      encodedBody = offloadEncode
+          ? await compute(_encodeSyncJsonTask, body)
+          : jsonEncode(body);
+    }
     String text;
     try {
       text = await httpSend(
         method,
         _uri(path, query),
         headers: _headers,
-        body: body == null ? null : jsonEncode(body),
+        body: encodedBody,
         timeout: timeout,
       );
     } on HttpStatusError catch (error) {
@@ -70,8 +111,9 @@ class SyncApi {
     }
     if (text.trim().isEmpty) return {};
     try {
-      final data = jsonDecode(text);
-      return data is Map<String, dynamic> ? data : {};
+      return text.length >= kSyncJsonOffloadBytes
+          ? await compute(_decodeSyncMapTask, text)
+          : _decodeSyncMapTask(text);
     } catch (error) {
       throw SyncException('bad-response', '$error');
     }
@@ -128,8 +170,12 @@ class SyncApi {
 
   Future<int> pushMessages(List<Map<String, dynamic>> items) async {
     if (items.isEmpty) return 0;
-    final data = await _call('POST', '/api/v1/sync/messages',
-        body: {'items': items});
+    final data = await _call(
+      'POST',
+      '/api/v1/sync/messages',
+      body: {'items': items},
+      offloadEncode: items.length >= kSyncJsonOffloadItems,
+    );
     return (data['added'] as num?)?.toInt() ?? 0;
   }
 
@@ -155,8 +201,12 @@ class SyncApi {
   }
 
   Future<int> pushTrack(String day, List<Map<String, dynamic>> points) async {
-    final data = await _call('PUT', '/api/v1/sync/tracks/$day',
-        body: {'points': points});
+    final data = await _call(
+      'PUT',
+      '/api/v1/sync/tracks/$day',
+      body: {'points': points},
+      offloadEncode: points.length >= kSyncJsonOffloadItems,
+    );
     return (data['points'] as num?)?.toInt() ?? 0;
   }
 
@@ -193,16 +243,16 @@ class SyncApi {
   }
 
   Future<String> pushBackup(String text, String label) async {
-    Object? doc;
-    try {
-      doc = jsonDecode(text);
-    } catch (_) {
+    final valid = text.length >= kSyncJsonOffloadBytes
+        ? await compute(_validateJsonTask, text)
+        : _validateJsonTask(text);
+    if (!valid) {
       throw const SyncException('bad-backup');
     }
     final data = await _call(
       'PUT',
       '/api/v1/sync/backup',
-      body: doc,
+      rawBody: text,
       query: {'label': label},
       timeout: const Duration(seconds: 60),
     );
@@ -213,6 +263,29 @@ class SyncApi {
   Future<Map<String, dynamic>> pullBackup(String id) =>
       _call('GET', '/api/v1/sync/backup/$id',
           timeout: const Duration(seconds: 60));
+
+  Future<String> pullBackupJson(String id) async {
+    if (base.isEmpty) throw const SyncException('no-server');
+    String text;
+    try {
+      text = await httpSend(
+        'GET',
+        _uri('/api/v1/sync/backup/$id'),
+        headers: _headers,
+        timeout: const Duration(seconds: 60),
+      );
+    } on HttpStatusError catch (error) {
+      throw SyncException(_codeOf(error), error.body);
+    } catch (error) {
+      throw SyncException('network', '$error');
+    }
+    if (text.trim().isEmpty) return '{}';
+    final valid = text.length >= kSyncJsonOffloadBytes
+        ? await compute(_validateJsonObjectTask, text)
+        : _validateJsonObjectTask(text);
+    if (!valid) throw const SyncException('bad-response');
+    return text;
+  }
 
   Future<int> clearAll() async {
     final data = await _call('DELETE', '/api/v1/sync');

@@ -116,7 +116,7 @@ typedef BackupJsonBuilder = Future<String> Function(
 });
 typedef BackupFileSaver = Future<String?> Function(String json);
 typedef BackupFilePicker = Future<BackupPickOutcome> Function();
-typedef BackupParser = BackupData Function(String content);
+typedef BackupParser = FutureOr<BackupData> Function(String content);
 typedef BackupApplier = Future<BackupImportOutcome> Function(
   BackupData data,
   Set<BackupCategory> cats,
@@ -203,6 +203,8 @@ class BackupViewModel extends ViewModel<BackupState> {
   Map<BackupCategory, int> _counts = const <BackupCategory, int>{};
   BackupData? _data;
   String _dataName = '';
+  bool _parsing = false;
+  int _parseSeq = 0;
   bool _disposed = false;
 
   void _syncState() {
@@ -215,7 +217,8 @@ class BackupViewModel extends ViewModel<BackupState> {
           importCommand.running ||
           cloudUploadCommand.running ||
           fetchCloudBackupsCommand.running ||
-          downloadCloudBackupCommand.running,
+          downloadCloudBackupCommand.running ||
+          _parsing,
       lastPath: _lastPath,
       withThemeImages: _withThemeImages,
       trackDayCount: _trackDayCount,
@@ -263,22 +266,33 @@ class BackupViewModel extends ViewModel<BackupState> {
     _syncState();
   }
 
-  BackupErrorCode? loadBackupContent(String name, String content) {
+  Future<BackupErrorCode?> loadBackupContent(String name, String content) async {
+    if (_disposed) return null;
     final parse = _parseBackup;
     if (parse == null) return BackupErrorCode.notBackup;
+    final seq = ++_parseSeq;
+    _parsing = true;
+    _syncState();
     try {
-      final parsed = parse(content);
+      final parsed = await parse(content);
+      if (_disposed || seq != _parseSeq) return null;
       _data = parsed;
       _dataName = name;
       _impCats
         ..clear()
         ..addAll(parsed.categories);
-      _syncState();
       return null;
     } on BackupException catch (e) {
+      if (_disposed || seq != _parseSeq) return null;
       return e.code;
     } catch (_) {
+      if (_disposed || seq != _parseSeq) return null;
       return BackupErrorCode.notBackup;
+    } finally {
+      if (!_disposed && seq == _parseSeq) {
+        _parsing = false;
+        _syncState();
+      }
     }
   }
 
@@ -438,6 +452,7 @@ class BackupViewModel extends ViewModel<BackupState> {
   @override
   void dispose() {
     _disposed = true;
+    _parseSeq++;
     _sync.removeListener(_syncState);
     exportCommand.removeListener(_syncState);
     pickFileCommand.removeListener(_syncState);

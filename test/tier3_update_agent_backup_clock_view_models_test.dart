@@ -597,7 +597,7 @@ void main() {
     expect(repo.flushCalls, 1);
     expect(vm.state.lastPath, '/tmp/backup.json');
 
-    expect(vm.loadBackupContent('file.json', '{}'), isNull);
+    expect(await vm.loadBackupContent('file.json', '{}'), isNull);
     expect(vm.state.data, isNotNull);
 
     await vm.importCommand.execute();

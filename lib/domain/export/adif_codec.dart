@@ -1,11 +1,39 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
+
 import '../../model/adif.dart';
+
+class _AdifEncodeArgs {
+  final List<AdifRecord> records;
+  final AdifOptions options;
+  final String programId;
+  final String programVersion;
+  final DateTime? created;
+
+  const _AdifEncodeArgs({
+    required this.records,
+    required this.options,
+    required this.programId,
+    required this.programVersion,
+    this.created,
+  });
+}
+
+String _encodeAdifTask(_AdifEncodeArgs a) => Adif.encode(
+      a.records,
+      options: a.options,
+      programId: a.programId,
+      programVersion: a.programVersion,
+      created: a.created,
+    );
 
 class Adif {
   Adif._();
 
   static const version = '3.1.4';
+
+  static const int asyncThreshold = 200;
 
   static const modeChoices = <String?>['PKT', 'FM', 'DATA', null];
 
@@ -53,6 +81,36 @@ class Adif {
       b.write(record(r, options));
     }
     return b.toString();
+  }
+
+  static Future<String> encodeAsync(
+    List<AdifRecord> records, {
+    AdifOptions options = const AdifOptions(),
+    String programId = 'APRSlocus',
+    String programVersion = '',
+    DateTime? created,
+  }) {
+    if (records.length < asyncThreshold) {
+      return Future<String>.value(
+        encode(
+          records,
+          options: options,
+          programId: programId,
+          programVersion: programVersion,
+          created: created,
+        ),
+      );
+    }
+    return compute(
+      _encodeAdifTask,
+      _AdifEncodeArgs(
+        records: records,
+        options: options,
+        programId: programId,
+        programVersion: programVersion,
+        created: created,
+      ),
+    );
   }
 
   static String record(AdifRecord r, AdifOptions options) {

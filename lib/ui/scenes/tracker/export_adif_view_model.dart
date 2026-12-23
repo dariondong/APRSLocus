@@ -326,11 +326,12 @@ class ExportAdifViewModel extends ViewModel<ExportAdifState> {
     }
     _repo.setAdifOptions(_opts);
 
-    final text = Adif.encode(
+    final text = await Adif.encodeAsync(
       records,
       options: _opts,
       programVersion: AppInfo.version,
     );
+    if (_disposed) return const Ok<ExportAdifOutcome>(ExportAdifOutcome.failed());
     final saver = _saveFile;
     final path =
         saver == null ? null : await saver(Adif.fileName(DateTime.now()), text);

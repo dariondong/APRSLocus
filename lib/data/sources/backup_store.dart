@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../model/backup.dart';
@@ -42,6 +43,58 @@ String buildBackupJson({
   };
   return const JsonEncoder.withIndent('  ').convert(out);
 }
+
+class _BackupBuildArgs {
+  final Map<String, Object?> snapshot;
+  final Set<BackupCategory> categories;
+  final String appVersion;
+  final String platform;
+  final DateTime? now;
+  final Map<String, Object?> trackDays;
+
+  const _BackupBuildArgs({
+    required this.snapshot,
+    required this.categories,
+    required this.appVersion,
+    required this.platform,
+    this.now,
+    this.trackDays = const {},
+  });
+}
+
+String _buildBackupJsonTask(_BackupBuildArgs a) => buildBackupJson(
+      snapshot: a.snapshot,
+      categories: a.categories,
+      appVersion: a.appVersion,
+      platform: a.platform,
+      now: a.now,
+      trackDays: a.trackDays,
+    );
+
+BackupData _parseBackupJsonTask(String text) => parseBackupJson(text);
+
+Future<String> buildBackupJsonAsync({
+  required Map<String, Object?> snapshot,
+  required Set<BackupCategory> categories,
+  required String appVersion,
+  required String platform,
+  DateTime? now,
+  Map<String, Object?> trackDays = const {},
+}) =>
+    compute(
+      _buildBackupJsonTask,
+      _BackupBuildArgs(
+        snapshot: snapshot,
+        categories: categories,
+        appVersion: appVersion,
+        platform: platform,
+        now: now,
+        trackDays: trackDays,
+      ),
+    );
+
+Future<BackupData> parseBackupJsonAsync(String text) =>
+    compute(_parseBackupJsonTask, text);
 
 Map<String, Object?> backupGroupValues(
   BackupCategory id,

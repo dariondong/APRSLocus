@@ -773,6 +773,9 @@ jobs:
       - name: Test backup & restore
         run: flutter test test/backup_test.dart
 
+      - name: Test background offload (backup, ADIF, cloud sync, heatmap)
+        run: flutter test test/background_offload_test.dart
+
       # 智能体工具层：模型与 AppState 之间唯一的写入通道。权限闸门、参数越界
       # 校验、字符串数字兼容、`_val` 的 null 归一 —— 这几条错了都不会编译失败、
       # analyze 也全绿，只会让智能体「悄悄改错设置」或「拿 NULL 去搜台站」。
