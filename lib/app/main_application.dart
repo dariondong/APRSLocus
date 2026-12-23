@@ -94,6 +94,7 @@ class MainApplication {
         Provider<StationDao>.value(value: stationDao),
         Provider<StationStorageRepository>.value(
           value: stationStorageRepository,
+        ),
         Provider<MessageDao>.value(value: messageDao),
         Provider<MessageStorageRepository>.value(
           value: messageStorageRepository,

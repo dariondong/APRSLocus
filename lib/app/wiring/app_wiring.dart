@@ -1629,8 +1629,12 @@ class AppWiring {
         await stationStorageRepository.close();
       } catch (e) {
         signals.log(LogLevel.warn, '台站存储', '关闭失败：$e');
+      }
+    }
     if (_ownsMessageStorage) {
+      try {
         await messageStorageRepository.close();
+      } catch (e) {
         signals.log(LogLevel.warn, '消息存储', '关闭失败：$e');
       }
     }
