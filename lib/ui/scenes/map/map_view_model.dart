@@ -489,35 +489,32 @@ class MapViewModel extends ViewModel<MapState> {
     if (sv == _visibleStationsVersion && filterHash == _visibleFilterHash) {
       return _visibleCache;
     }
-    var list = _stats.stations;
-    list = list.where(_stats.stationAllowedFor).toList();
     final recentH = _uiSettings.mapRecentHours;
-    if (recentH > 0) {
-      final cutoff = DateTime.now().subtract(Duration(hours: recentH));
-      final me = _identity.myFullCall.toUpperCase();
-      list = list
-          .where((s) =>
-              s.favorite ||
-              s.manual ||
-              s.call.toUpperCase() == me ||
-              !s.lastHeard.isBefore(cutoff))
-          .toList();
-    }
-    if (q.isNotEmpty) {
-      list = list
-          .where((s) => _matchesQuery(s, q, typeNameOf, deviceNameOf))
-          .toList();
-    }
+    final cutoff = recentH > 0
+        ? DateTime.now().subtract(Duration(hours: recentH))
+        : null;
+    final me = cutoff != null ? _identity.myFullCall.toUpperCase() : '';
     final hidden = _stats.mapHiddenTypes;
-    if (hidden.isNotEmpty) {
-      list = list.where((s) => !hidden.contains(s.typeGroup)).toList();
-    }
-    if (_stats.mapOnlyOnAir) {
-      list = list.where((s) => OnAirInfo.decode(s.comment) != null).toList();
-    }
+    final hasHidden = hidden.isNotEmpty;
+    final onlyOnAir = _stats.mapOnlyOnAir;
     final filter = _stats.stationFilter;
-    if (_stats.applyFilterToMap && !filter.isEmpty) {
-      list = list.where(filter.matches).toList();
+    final applyFilter = _stats.applyFilterToMap && !filter.isEmpty;
+    final hasQuery = q.isNotEmpty;
+    final list = <Station>[];
+    for (final s in _stats.stations) {
+      if (!_stats.stationAllowedFor(s)) continue;
+      if (cutoff != null &&
+          !s.favorite &&
+          !s.manual &&
+          s.call.toUpperCase() != me &&
+          s.lastHeard.isBefore(cutoff)) {
+        continue;
+      }
+      if (hasHidden && hidden.contains(s.typeGroup)) continue;
+      if (applyFilter && !filter.matches(s)) continue;
+      if (onlyOnAir && OnAirInfo.decode(s.comment) == null) continue;
+      if (hasQuery && !_matchesQuery(s, q, typeNameOf, deviceNameOf)) continue;
+      list.add(s);
     }
     _visibleStationsVersion = sv;
     _visibleFilterHash = filterHash;
