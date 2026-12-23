@@ -80,13 +80,16 @@ import '../../data/devices/audio_link.dart';
 import '../../model/device/audio_config.dart';
 import '../../model/device/box_config.dart';
 import '../../data/sources/packet_dao_factory.dart';
+import '../../data/sources/station_dao_factory.dart';
 import '../../data/sources/credential_store.dart';
 import '../../data/sources/flutter_secure_key_value_store.dart';
 import '../../data/sources/preferences_dao.dart';
 import '../../domain/contracts/key_value_store.dart';
 import '../../data/contracts/secure_key_value_store.dart';
 import '../../domain/contracts/packet_repository.dart';
+import '../../domain/contracts/station_storage_repository.dart';
 import '../../data/repositories/packet_repository_impl.dart';
+import '../../data/repositories/station_storage_repository_impl.dart';
 import '../../data/repositories/satellite_settings_repository.dart';
 import '../../data/sources/pref_write_cache.dart';
 import '../../domain/navigation/ui_intent_controller.dart';
@@ -548,6 +551,7 @@ class AppWiring {
 
   AppWiring({
     PacketRepository? packetRepository,
+    StationStorageRepository? stationStorageRepository,
     PreferencesDao? preferencesDao,
     SecureKeyValueStore? secureKeyValueStore,
     SatelliteSettingsRepository? satelliteSettings,
@@ -560,6 +564,10 @@ class AppWiring {
   }) : _ownsPacketRepository = packetRepository == null,
        packetRepository =
            packetRepository ?? PacketRepositoryImpl(createPacketDao()),
+       _ownsStationStorage = stationStorageRepository == null,
+       stationStorageRepository =
+           stationStorageRepository ??
+           StationStorageRepositoryImpl(createStationDao()),
        preferencesDao = preferencesDao ?? PreferencesDao(),
        _clock = clock ?? const SystemClock(),
        _timers = timers ?? const SystemTimerFactory(),
@@ -1216,6 +1224,7 @@ class AppWiring {
         },
       ),
       packetRepository: packetRepository,
+      stationStorage: stationStorageRepository,
       subscriptions: subscriptionRepository,
       clock: _clock,
       timers: _timers,
@@ -1580,7 +1589,16 @@ class AppWiring {
     if (_ownsPacketRepository) {
       try {
         await packetRepository.close();
-      } catch (_) {}
+      } catch (e) {
+        signals.log(LogLevel.warn, '数据包历史', '关闭失败：$e');
+      }
+    }
+    if (_ownsStationStorage) {
+      try {
+        await stationStorageRepository.close();
+      } catch (e) {
+        signals.log(LogLevel.warn, '台站存储', '关闭失败：$e');
+      }
     }
     await TrackLogStore.instance.flush();
     await persistFuture;
@@ -1682,6 +1700,7 @@ class AppWiring {
       groupChatCoordinator.detach();
       strategyCoordinator.detach();
       if (_ownsPacketRepository) unawaited(packetRepository.close());
+      if (_ownsStationStorage) unawaited(stationStorageRepository.close());
       rfRelayAndIgateCoordinator.clearRfSession();
       _cancelTimers();
       _detachCallbacks();
@@ -1844,6 +1863,8 @@ class AppWiring {
 
   final PacketRepository packetRepository;
   final bool _ownsPacketRepository;
+  final StationStorageRepository stationStorageRepository;
+  final bool _ownsStationStorage;
 
   String _acnError(Object e) {
     if (e is HttpStatusError) {
@@ -1859,7 +1880,7 @@ class AppWiring {
   Future<void> flushForBackup() async {
     await preferencesCoordinator.persistNow();
     await messagingCoordinator.saveMessagesNow();
-    await stationCoordinator.saveStationsNow();
+    await stationCoordinator.saveStationsNow(forBackup: true);
     await groupChatCoordinator.saveGroupsNow();
   }
 
@@ -1868,10 +1889,17 @@ class AppWiring {
     groupChatCoordinator.clearLoadedContent();
     stationCoordinator.stations.clear();
     stationCoordinator.clearTelemetry();
-    await _restorePreferences();
+    await preferencesCoordinator.loadAll();
+    locationRepository.applyLoadedSampling();
+    appThemeRepository.applySavedTheme();
+    gateRepository.markInitialized();
+    uiSettingsRepository.applyOrientation();
+    await stationCoordinator.restoreStationsFromStore(preferencesDao);
     messagingCoordinator.recalcUnread();
     stationCoordinator.bumpStationsVersion();
     signals.notify();
+    if (rigController.rigLocalOn) unawaited(rigController.startRigDaemon());
+    unawaited(_runStartupRechecks());
   }
 
   @visibleForTesting

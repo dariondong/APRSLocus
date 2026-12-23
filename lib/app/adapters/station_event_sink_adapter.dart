@@ -92,6 +92,10 @@ class StationEventSinkAdapter implements StationEventSink {
       compute(StationCoordinator.parseSavedStations, json);
 
   @override
+  Future<String> encodeStations(List<Map<String, Object?>> rows) =>
+      compute(StationCoordinator.encodeSavedStations, rows);
+
+  @override
   bool get isDisposed => disposed();
 
   @override

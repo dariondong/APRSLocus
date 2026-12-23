@@ -1,0 +1,21 @@
+import '../../model/station.dart';
+
+abstract class StationDao {
+  bool get available;
+
+  Future<void> init();
+
+  Future<List<Station>> loadAll();
+
+  void enqueueUpsert(Station station);
+
+  void enqueueDelete(String call);
+
+  Future<void> replaceAll(List<Station> stations);
+
+  Future<void> flush();
+
+  Future<void> clear();
+
+  Future<void> close();
+}

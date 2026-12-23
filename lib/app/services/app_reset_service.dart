@@ -277,6 +277,11 @@ Future<void> factoryReset() async {
     await TrackLogStore.instance.clearAll();
   } catch (_) {}
   try {
+    await stationCoordinator.clearStationStorage();
+  } catch (e) {
+    log(LogLevel.warn, '台站存储', '清空失败：$e');
+  }
+  try {
     await TileCache.clear();
     TileMem.clear();
   } catch (_) {}

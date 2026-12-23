@@ -1163,6 +1163,12 @@ jobs:
       - name: Run station index consistency tests
         run: flutter test test/station_index_consistency_test.dart
 
+      - name: Test sqlite station storage
+        run: flutter test test/sqlite_station_dao_test.dart
+
+      - name: Test async track log store
+        run: flutter test test/track_log_store_async_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

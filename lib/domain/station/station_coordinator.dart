@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../contracts/key_value_store.dart';
 import '../contracts/persistable_section.dart';
 import '../contracts/packet_repository.dart';
+import '../contracts/station_storage_repository.dart';
 import '../device/device_sources.dart';
 import '../../model/acn.dart';
 import '../../model/aprs_message.dart';
@@ -57,6 +58,7 @@ class StationCoordinator
     required StationGatePort gate,
     required AcnPort acn,
     PacketRepository? packetRepository,
+    StationStorageRepository? stationStorage,
     SubscriptionRepository? subscriptions,
     Clock? clock,
     TimerFactory? timers,
@@ -68,6 +70,7 @@ class StationCoordinator
         gate,
         acn,
         packetRepository,
+        stationStorage,
         subscriptions,
         clock ?? const SystemClock(),
         timers ?? const SystemTimerFactory(),
@@ -80,6 +83,7 @@ class StationCoordinator
     this._gate,
     this._acn,
     this._packetRepository,
+    this._stationStorage,
     this._subscriptions,
     this._clock,
     this._timers,
@@ -91,6 +95,7 @@ class StationCoordinator
   final StationGatePort _gate;
   final AcnPort _acn;
   final PacketRepository? _packetRepository;
+  final StationStorageRepository? _stationStorage;
   final SubscriptionRepository? _subscriptions;
   final Clock _clock;
   final TimerFactory _timers;
@@ -383,6 +388,7 @@ class StationCoordinator
   DateTime _heardCacheAt = DateTime.fromMillisecondsSinceEpoch(0);
   bool _stationsDirty = false;
   String? packetHistoryError;
+  String? stationStorageError;
   int packetHistoryLoaded = 0;
   int stationsVersion = 0;
   final StreamController<int> _stationsCtrl =
@@ -959,10 +965,16 @@ class StationCoordinator
       final canRemove = stations.length - keepers;
       if (needRemove > 0 && canRemove > 0) {
         final doRemove = needRemove < canRemove ? needRemove : canRemove;
-        stations.removeRange(stations.length - doRemove, stations.length);
+        final start = stations.length - doRemove;
+        final removed = [
+          for (var i = start; i < stations.length; i++) stations[i].call,
+        ];
+        stations.removeRange(start, stations.length);
+        _persistDeleteNow(removed);
+      } else if (!_useStationDb) {
+        saveStations();
       }
       bumpStationsVersion();
-      saveStations();
     }
     _persist();
     _changed();
@@ -1014,7 +1026,7 @@ class StationCoordinator
     final calls = doomed.map((s) => s.call).toSet();
     stations.removeWhere((s) => calls.contains(s.call));
     bumpStationsVersion();
-    saveStations();
+    _persistDeleteNow(calls);
     _changed();
     return calls.length;
   }
@@ -1040,7 +1052,7 @@ class StationCoordinator
       stations[idx].favorite = !stations[idx].favorite;
       bumpStationsVersion();
       _changed();
-      saveStations();
+      _persistUpsertNow(stations[idx]);
     }
   }
 
@@ -1053,7 +1065,7 @@ class StationCoordinator
       stations[idx].favorite = on;
       bumpStationsVersion();
       _changed();
-      saveStations();
+      _persistUpsertNow(stations[idx]);
       return;
     }
     if (on) addManualStation(c);
@@ -1067,26 +1079,25 @@ class StationCoordinator
       stations[idx].favorite = true;
       bumpStationsVersion();
       _changed();
-      saveStations();
+      _persistUpsertNow(stations[idx]);
       return true;
     }
-    stations.add(
-      Station(
-        call: c,
-        symbol: '/',
-        lat: 0,
-        lng: 0,
-        lastHeard: DateTime.now(),
-        status: St.offline,
-        comment: '手动添加',
-        manual: true,
-        favorite: true,
-      ),
+    final created = Station(
+      call: c,
+      symbol: '/',
+      lat: 0,
+      lng: 0,
+      lastHeard: DateTime.now(),
+      status: St.offline,
+      comment: '手动添加',
+      manual: true,
+      favorite: true,
     );
+    stations.add(created);
     checkStationAchievement();
     bumpStationsVersion();
     _changed();
-    saveStations();
+    _persistUpsertNow(created);
     return true;
   }
 
@@ -1143,36 +1154,37 @@ class StationCoordinator
           }
         }
         if (moved || wasOffline) bumpStationsVersion();
+        if (_useStationDb) _stationStorage!.enqueueUpsert(s);
         continue;
       }
       if (stations.length >= maxStations) break;
       final speed = r.speed;
-      stations.add(
-        Station(
-          call: r.call,
-          symbol: r.symbol.isEmpty ? '/' : r.symbol,
-          symbolTable: r.symbolTable.isEmpty ? '/' : r.symbolTable,
-          lat: r.lat,
-          lng: r.lng,
-          alt: r.alt,
-          speed: speed,
-          course: r.course,
-          comment: r.comment.isEmpty ? null : r.comment,
-          lastHeard: r.lastSeen,
-          status: speed == null
-              ? St.online
-              : (speed > 1.0 ? St.moving : St.stopped),
-          track: [TrackPt(r.lat, r.lng, r.lastSeen)],
-          remote: true,
-        ),
+      final created = Station(
+        call: r.call,
+        symbol: r.symbol.isEmpty ? '/' : r.symbol,
+        symbolTable: r.symbolTable.isEmpty ? '/' : r.symbolTable,
+        lat: r.lat,
+        lng: r.lng,
+        alt: r.alt,
+        speed: speed,
+        course: r.course,
+        comment: r.comment.isEmpty ? null : r.comment,
+        lastHeard: r.lastSeen,
+        status: speed == null
+            ? St.online
+            : (speed > 1.0 ? St.moving : St.stopped),
+        track: [TrackPt(r.lat, r.lng, r.lastSeen)],
+        remote: true,
       );
+      stations.add(created);
+      if (_useStationDb) _stationStorage!.enqueueUpsert(created);
       added++;
     }
     if (added > 0) {
       checkStationAchievement();
       bumpStationsVersion();
       _changed();
-      saveStations();
+      if (!_useStationDb) saveStations();
     }
     return added;
   }
@@ -1214,49 +1226,67 @@ class StationCoordinator
     return result;
   }
 
+  bool get _useStationDb =>
+      _stationStorage != null && _stationStorage.available;
+
+  void _persistUpsert(Station s) {
+    if (_useStationDb) {
+      _stationStorage!.enqueueUpsert(s);
+    } else {
+      _scheduleStationsSave();
+    }
+  }
+
+  void _persistUpsertNow(Station s) {
+    if (_useStationDb) {
+      _stationStorage!.enqueueUpsert(s);
+    } else {
+      saveStations();
+    }
+  }
+
+  void _persistDeleteNow(Iterable<String> calls) {
+    if (_useStationDb) {
+      for (final call in calls) {
+        _stationStorage!.enqueueDelete(call);
+      }
+    } else {
+      saveStations();
+    }
+  }
+
   void saveStations() {
     if (_detached) return;
+    if (_useStationDb) {
+      if (stations.isEmpty) {
+        unawaited(_stationStorage!.clear());
+      } else {
+        unawaited(_stationStorage!.replaceAll(List<Station>.of(stations)));
+      }
+      return;
+    }
     unawaited(saveStationsNow());
   }
 
-  Future<void> saveStationsNow() async {
+  Future<void> saveStationsNow({bool forBackup = false}) async {
     try {
+      if (_useStationDb) {
+        await _stationStorage!.flush();
+        _stationsDirty = false;
+        if (!forBackup) return;
+      }
       final p = await _events.openStore();
       if (p == null) return;
-      final json = stations
-          .map(
-            (s) => {
-              'call': s.call,
-              'symbol': s.symbol,
-              'lat': s.lat,
-              'lng': s.lng,
-              'lastHeard': s.lastHeard.millisecondsSinceEpoch,
-              'status': s.status.index,
-              'comment': s.comment,
-              'favorite': s.favorite,
-              'manual': s.manual,
-              if (s.remote) 'remote': true,
-              if (s.heardVia != null) 'via': s.heardVia,
-              if (s.path != null) 'path': s.path,
-              if (s.toCall != null && s.toCall!.isNotEmpty) 'toCall': s.toCall,
-              if (s.fmo != null) 'fmo': s.fmo,
-              if (s.aprslocus != null) 'aprslocus': s.aprslocus,
-            },
-          )
-          .toList();
-      await p.setString('stations', jsonEncode(json));
-    } catch (_) {}
+      final rows = stations.map(stationToMap).toList(growable: false);
+      final encoded = await _events.encodeStations(rows);
+      await p.setString('stations', encoded);
+      _stationsDirty = false;
+    } catch (e) {
+      stationStorageError = '$e';
+    }
   }
 
-  Future<void> loadStations(KeyValueStore p) async {
-    final json = p.getString('stations');
-    if (json == null || json.isEmpty) return;
-    List<Station> parsed;
-    try {
-      parsed = await _events.decodeStations(json);
-    } catch (_) {
-      return;
-    }
+  void _mergeLoadedStations(List<Station> parsed) {
     for (final saved in parsed) {
       final idx = stations.indexOfCall(saved.call);
       if (idx >= 0) {
@@ -1268,6 +1298,7 @@ class StationCoordinator
         s.path = saved.path;
         if (saved.toCall != null) s.toCall = saved.toCall;
         s.aprslocus = saved.aprslocus;
+        if (saved.fmo != null) s.fmo = saved.fmo;
       } else {
         final sym = saved.symbol;
         final special = receiveOthers &&
@@ -1288,6 +1319,78 @@ class StationCoordinator
     checkStationAchievement();
   }
 
+  Future<void> clearStationStorage() async {
+    final storage = _stationStorage;
+    if (storage != null && storage.available) {
+      await storage.clear();
+    }
+  }
+
+  Future<void> restoreStationsFromStore(KeyValueStore p) async {
+    final json = p.getString('stations');
+    await loadStations(p, preferPrefs: json != null && json.isNotEmpty);
+  }
+
+  Future<void> loadStations(
+    KeyValueStore p, {
+    bool preferPrefs = false,
+  }) async {
+    final storage = _stationStorage;
+    if (storage != null && !storage.available) {
+      try {
+        await storage.init();
+      } catch (e) {
+        stationStorageError = '$e';
+        _log(LogLevel.warn, '台站存储', '打开失败：$e');
+      }
+    }
+    if (_useStationDb) {
+      if (preferPrefs) {
+        final json = p.getString('stations');
+        if (json == null || json.isEmpty) return;
+        List<Station> parsed;
+        try {
+          parsed = await _events.decodeStations(json);
+        } catch (e) {
+          stationStorageError = '$e';
+          return;
+        }
+        _mergeLoadedStations(parsed);
+        await storage!.replaceAll(List<Station>.of(stations));
+        await p.remove('stations');
+        return;
+      }
+      final stored = await storage!.loadAll();
+      if (stored.isNotEmpty) {
+        _mergeLoadedStations(stored);
+        return;
+      }
+      final json = p.getString('stations');
+      if (json == null || json.isEmpty) return;
+      List<Station> parsed;
+      try {
+        parsed = await _events.decodeStations(json);
+      } catch (e) {
+        stationStorageError = '$e';
+        return;
+      }
+      _mergeLoadedStations(parsed);
+      await storage.replaceAll(List<Station>.of(stations));
+      await p.remove('stations');
+      return;
+    }
+    final json = p.getString('stations');
+    if (json == null || json.isEmpty) return;
+    List<Station> parsed;
+    try {
+      parsed = await _events.decodeStations(json);
+    } catch (e) {
+      stationStorageError = '$e';
+      return;
+    }
+    _mergeLoadedStations(parsed);
+  }
+
   Future<void> loadStationsSoon(KeyValueStore p) async {
     await Future<void>.delayed(const Duration(milliseconds: 80));
     if (_events.isDisposed) return;
@@ -1298,6 +1401,7 @@ class StationCoordinator
   }
 
   void _scheduleStationsSave() {
+    if (_useStationDb) return;
     final now = DateTime.now();
     if (_lastStationsSave == null ||
         now.difference(_lastStationsSave!).inSeconds >= 10) {
@@ -1420,7 +1524,11 @@ class StationCoordinator
   void clearStations() {
     stations.clear();
     bumpStationsVersion();
-    saveStations();
+    if (_useStationDb) {
+      unawaited(_stationStorage!.clear());
+    } else {
+      saveStations();
+    }
     _changed();
   }
 
@@ -1514,6 +1622,7 @@ class StationCoordinator
           if (si >= 0) {
             stations[si].statusText = stText;
             _stationsDirty = true;
+            _persistUpsert(stations[si]);
           }
         }
         _mergeApStatus(src, body, stationIndex: si);
@@ -1740,6 +1849,7 @@ class StationCoordinator
     final idx = stationIndex ?? stations.indexOfCall(call);
     if (idx >= 0) {
       stations[idx].aprslocus = {...?stations[idx].aprslocus, ...info};
+      _persistUpsert(stations[idx]);
     }
   }
 
@@ -1790,6 +1900,7 @@ class StationCoordinator
     if (info['地区'] != null) s.comment = info['地区'];
     stations[idx] = s;
     bumpStationsVersion();
+    _persistUpsert(s);
     _notifyRx();
   }
 
@@ -1936,6 +2047,7 @@ class StationCoordinator
         bumpStationsVersion();
       }
       _stationsDirty = true;
+      _persistUpsert(s);
     } else {
       if (stations.length >= maxStations) {
         var victim = -1;
@@ -1951,39 +2063,43 @@ class StationCoordinator
             (victim < 0 || !heardAt.isAfter(stations[victim].lastHeard))) {
           return;
         }
-        if (victim >= 0) stations.removeAt(victim);
+        if (victim >= 0) {
+          final evictedCall = stations[victim].call;
+          stations.removeAt(victim);
+          if (_useStationDb) _stationStorage!.enqueueDelete(evictedCall);
+        }
       }
       bumpStationsVersion();
-      stations.add(
-        Station(
-          call: call,
-          symbol: symbol,
-          symbolTable: symbolTable,
-          lat: p.lat,
-          lng: p.lng,
-          alt: p.alt,
-          speed: p.speed,
-          course: p.course,
-          comment: comment ?? '在线',
-          lastHeard: positionTime,
-          status: St.online,
-          track: [TrackPt(p.lat, p.lng, positionTime)],
-          telemetry: [TelemetryPt(positionTime, speed: p.speed, alt: p.alt)],
-          fmo: fmoInfo,
-          aprslocus: apInfo,
-          path: path,
-          toCall: toCall,
-          remote: fromServer,
-          heardVia: via,
-        ),
+      final created = Station(
+        call: call,
+        symbol: symbol,
+        symbolTable: symbolTable,
+        lat: p.lat,
+        lng: p.lng,
+        alt: p.alt,
+        speed: p.speed,
+        course: p.course,
+        comment: comment ?? '在线',
+        lastHeard: positionTime,
+        status: St.online,
+        track: [TrackPt(p.lat, p.lng, positionTime)],
+        telemetry: [TelemetryPt(positionTime, speed: p.speed, alt: p.alt)],
+        fmo: fmoInfo,
+        aprslocus: apInfo,
+        path: path,
+        toCall: toCall,
+        remote: fromServer,
+        heardVia: via,
       );
+      stations.add(created);
       checkStationAchievement();
       _stationsDirty = true;
+      _persistUpsert(created);
     }
     _notifyRx();
     if (_stationsDirty) {
       _stationsDirty = false;
-      _scheduleStationsSave();
+      if (!_useStationDb) _scheduleStationsSave();
     }
   }
 
@@ -2111,16 +2227,40 @@ class StationCoordinator
     return _stoppedCount;
   }
 
+  static Map<String, Object?> stationToMap(Station s) => {
+        'call': s.call,
+        'symbol': s.symbol,
+        if (s.symbolTable != '/') 'symbolTable': s.symbolTable,
+        'lat': s.lat,
+        'lng': s.lng,
+        'lastHeard': s.lastHeard.millisecondsSinceEpoch,
+        'status': s.status.index,
+        'comment': s.comment,
+        'favorite': s.favorite,
+        'manual': s.manual,
+        if (s.remote) 'remote': true,
+        if (s.heardVia != null) 'via': s.heardVia,
+        if (s.path != null) 'path': s.path,
+        if (s.toCall != null && s.toCall!.isNotEmpty) 'toCall': s.toCall,
+        if (s.fmo != null) 'fmo': s.fmo,
+        if (s.aprslocus != null) 'aprslocus': s.aprslocus,
+      };
+
+  static String encodeSavedStations(List<Map<String, Object?>> rows) =>
+      jsonEncode(rows);
+
   static List<Station> parseSavedStations(String json) {
     final out = <Station>[];
     final list = jsonDecode(json) as List;
     for (final j in list) {
       final m = j as Map<String, dynamic>;
       final apMap = m['aprslocus'];
+      final fmoMap = m['fmo'];
       final toCall = m['toCall'] as String?;
       out.add(Station(
         call: m['call'] as String,
         symbol: m['symbol'] as String? ?? '/',
+        symbolTable: m['symbolTable'] as String? ?? '/',
         lat: (m['lat'] as num?)?.toDouble() ?? 0,
         lng: (m['lng'] as num?)?.toDouble() ?? 0,
         lastHeard: DateTime.fromMillisecondsSinceEpoch(
@@ -2134,6 +2274,9 @@ class StationCoordinator
         heardVia: m['via'] as String?,
         path: m['path'] as String?,
         toCall: (toCall != null && toCall.isNotEmpty) ? toCall : null,
+        fmo: fmoMap is Map
+            ? fmoMap.map((k, v) => MapEntry(k.toString(), v.toString()))
+            : null,
         aprslocus: apMap is Map
             ? apMap.map((k, v) => MapEntry(k.toString(), v.toString()))
             : null,
