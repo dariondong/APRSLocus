@@ -2,10 +2,98 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
 import '../../model/track_log.dart';
 import '../../utils/geo.dart';
+
+final RegExp _trackDayRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+String _trackBasename(String path) {
+  var s = path.replaceAll('\\', '/');
+  final i = s.lastIndexOf('/');
+  if (i >= 0) s = s.substring(i + 1);
+  return s.endsWith('.json') ? s.substring(0, s.length - 5) : s;
+}
+
+Future<void> _writeDayTmpTask(
+  (String day, List<TrackLogPoint> points, String tmpPath) args,
+) async {
+  final encoded = jsonEncode(DayTrack(args.$1, args.$2).toJson());
+  await File(args.$3).writeAsString(encoded, flush: true);
+}
+
+Future<DayTrack?> _readDayTask(String path) async {
+  final f = File(path);
+  if (!await f.exists()) return null;
+  return DayTrack.fromJson(jsonDecode(await f.readAsString()));
+}
+
+Future<List<DayTrack>> _loadAllDaysTask(String dirPath) async {
+  final d = Directory(dirPath);
+  if (!await d.exists()) return const [];
+  final out = <DayTrack>[];
+  await for (final e in d.list()) {
+    if (e is! File || !e.path.endsWith('.json')) continue;
+    try {
+      final raw = jsonDecode(await e.readAsString());
+      final day = DayTrack.fromJson(raw);
+      if (day != null) out.add(day);
+    } on FormatException {
+      continue;
+    } on FileSystemException {
+      continue;
+    }
+  }
+  out.sort((a, b) => b.day.compareTo(a.day));
+  return out;
+}
+
+Future<Map<String, Object?>> _exportRawDaysTask(String dirPath) async {
+  final d = Directory(dirPath);
+  if (!await d.exists()) return <String, Object?>{};
+  final out = <String, Object?>{};
+  await for (final e in d.list()) {
+    if (e is! File || !e.path.endsWith('.json')) continue;
+    final day = _trackBasename(e.path);
+    try {
+      final raw = jsonDecode(await e.readAsString());
+      if (raw is Map) out[day] = raw;
+    } on FormatException {
+      continue;
+    } on FileSystemException {
+      continue;
+    }
+  }
+  return out;
+}
+
+Future<int> _importRawDaysTask(
+  (String dirPath, Map<String, Object?> raw) args,
+) async {
+  final d = Directory(args.$1);
+  if (!await d.exists()) await d.create(recursive: true);
+  var written = 0;
+  for (final entry in args.$2.entries) {
+    final day = entry.key;
+    if (!_trackDayRe.hasMatch(day)) continue;
+    final value = entry.value;
+    if (value is! Map) continue;
+    final dayTrack = DayTrack.fromJson(value);
+    if (dayTrack == null || dayTrack.points.isEmpty) continue;
+    final targetPath = '${d.path}${Platform.pathSeparator}$day.json';
+    final tmp = File('$targetPath.importtmp');
+    try {
+      await tmp.writeAsString(jsonEncode(dayTrack.toJson()), flush: true);
+      await tmp.rename(targetPath);
+      written++;
+    } on FileSystemException {
+      continue;
+    }
+  }
+  return written;
+}
 
 class _TrackFlushRequest {
   _TrackFlushRequest(this.day, this.generation);
@@ -17,15 +105,18 @@ class _TrackFlushRequest {
 
 class TrackLogStore {
   TrackLogStore._();
+  @visibleForTesting
+  TrackLogStore.forDirectory(Directory dir) : _dir = dir;
   static final TrackLogStore instance = TrackLogStore._();
 
   static const Duration _flushInterval = Duration(seconds: 8);
 
   static const int maxPointsPerDay = 40000;
 
-  static final RegExp _dayRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+  static final RegExp _dayRe = _trackDayRe;
 
   Directory? _dir;
+  String? lastError;
   bool get available => _dir != null;
 
   DayTrack? _today;
@@ -53,10 +144,10 @@ class TrackLogStore {
     final f = _fileFor(dayKey(DateTime.now()));
     if (f == null) return;
     try {
-      if (!await f.exists()) return;
-      final day = DayTrack.fromJson(jsonDecode(await f.readAsString()));
+      final day = await compute(_readDayTask, f.path);
       if (day != null && day.points.isNotEmpty) _today = day;
-    } catch (_) {
+    } catch (e) {
+      lastError = '$e';
     }
   }
 
@@ -155,18 +246,28 @@ class TrackLogStore {
     if (generation != _generation) return;
     final f = _fileFor(day.day);
     if (f == null) return;
+    final tmp = File('${f.path}.tmp');
+    final snapshot = List<TrackLogPoint>.of(day.points);
     try {
-      final tmp = File('${f.path}.tmp');
-      await tmp.writeAsString(jsonEncode(day.toJson()), flush: true);
+      await compute(_writeDayTmpTask, (day.day, snapshot, tmp.path));
       if (generation != _generation) {
         try {
           if (await tmp.exists()) await tmp.delete();
-        } catch (_) {}
+        } catch (e) {
+          lastError = '$e';
+        }
         return;
       }
       await tmp.rename(f.path);
       _lastFlush = DateTime.now();
-    } catch (_) {}
+    } catch (e) {
+      lastError = '$e';
+      try {
+        if (await tmp.exists()) await tmp.delete();
+      } catch (delErr) {
+        lastError = '$delErr';
+      }
+    }
   }
 
   Future<List<DayTrack>> loadAll() async {
@@ -176,21 +277,12 @@ class TrackLogStore {
       final t = _today;
       return t == null || t.isEmpty ? const [] : [t];
     }
-    final out = <DayTrack>[];
     try {
-      if (!await d.exists()) return const [];
-      await for (final e in d.list()) {
-        if (e is! File || !e.path.endsWith('.json')) continue;
-        try {
-          final raw = jsonDecode(await e.readAsString());
-          final day = DayTrack.fromJson(raw);
-          if (day != null) out.add(day);
-        } catch (_) {
-        }
-      }
-    } catch (_) {}
-    out.sort((a, b) => b.day.compareTo(a.day));
-    return out;
+      return await compute(_loadAllDaysTask, d.path);
+    } catch (e) {
+      lastError = '$e';
+      return const [];
+    }
   }
 
   Future<Set<String>> dayKeys() async {
@@ -223,53 +315,29 @@ class TrackLogStore {
 
   Future<Map<String, Object?>> exportRawDays() async {
     await flush();
-    final out = <String, Object?>{};
     final d = _dir;
     if (d == null) {
       final t = _today;
-      if (t != null && !t.isEmpty) out[t.day] = t.toJson();
-      return out;
+      if (t != null && !t.isEmpty) return {t.day: t.toJson()};
+      return <String, Object?>{};
     }
     try {
-      if (!await d.exists()) return out;
-      await for (final e in d.list()) {
-        if (e is! File || !e.path.endsWith('.json')) continue;
-        final day = _basename(e.path);
-        try {
-          final raw = jsonDecode(await e.readAsString());
-          if (raw is Map) out[day] = raw;
-        } catch (_) {
-        }
-      }
-    } catch (_) {}
-    return out;
+      return await compute(_exportRawDaysTask, d.path);
+    } catch (e) {
+      lastError = '$e';
+      return <String, Object?>{};
+    }
   }
 
   Future<int> importRawDays(Map<String, Object?> raw) async {
     final d = _dir;
     if (d == null || raw.isEmpty) return 0;
+    int written;
     try {
-      if (!await d.exists()) await d.create(recursive: true);
-    } catch (_) {
+      written = await compute(_importRawDaysTask, (d.path, raw));
+    } catch (e) {
+      lastError = '$e';
       return 0;
-    }
-    var written = 0;
-    for (final entry in raw.entries) {
-      final day = entry.key;
-      if (!_dayRe.hasMatch(day)) continue;
-      final value = entry.value;
-      if (value is! Map) continue;
-      final dayTrack = DayTrack.fromJson(value);
-      if (dayTrack == null || dayTrack.points.isEmpty) continue;
-      final f = _fileFor(day);
-      if (f == null) continue;
-      try {
-        final tmp = File('${f.path}.importtmp');
-        await tmp.writeAsString(jsonEncode(dayTrack.toJson()), flush: true);
-        await tmp.rename(f.path);
-        written++;
-      } catch (_) {
-      }
     }
     await _loadToday();
     return written;
@@ -282,9 +350,9 @@ class TrackLogStore {
     final f = _fileFor(day);
     if (f == null) return null;
     try {
-      if (!await f.exists()) return null;
-      return DayTrack.fromJson(jsonDecode(await f.readAsString()));
-    } catch (_) {
+      return await compute(_readDayTask, f.path);
+    } catch (e) {
+      lastError = '$e';
       return null;
     }
   }
@@ -292,7 +360,9 @@ class TrackLogStore {
   Future<int> mergeDayPoints(
       String day, List<Map<String, dynamic>> incoming) async {
     if (!available || !_dayRe.hasMatch(day) || incoming.isEmpty) return 0;
+    final generation = _generation;
     final local = (await loadDay(day))?.points ?? const <TrackLogPoint>[];
+    if (generation != _generation) return 0;
     final fresh = <TrackLogPoint>[];
     for (final raw in incoming) {
       final point = TrackLogPoint.fromJson(raw);
@@ -333,15 +403,25 @@ class TrackLogStore {
 
     final merged = DayTrack(day, out);
     final f = _fileFor(day);
-    if (f == null) return 0;
+    if (f == null || generation != _generation) return 0;
+    final tmp = File('${f.path}.synctmp');
     try {
-      final tmp = File('${f.path}.synctmp');
-      await tmp.writeAsString(jsonEncode(merged.toJson()), flush: true);
+      await compute(_writeDayTmpTask, (day, out, tmp.path));
+      if (generation != _generation) {
+        if (await tmp.exists()) await tmp.delete();
+        return 0;
+      }
       await tmp.rename(f.path);
-    } catch (_) {
+    } catch (e) {
+      lastError = '$e';
+      try {
+        if (await tmp.exists()) await tmp.delete();
+      } catch (delErr) {
+        lastError = '$delErr';
+      }
       return 0;
     }
-    if (_today?.day == day) _today = merged;
+    if (generation == _generation && _today?.day == day) _today = merged;
     return added;
   }
 
@@ -350,12 +430,7 @@ class TrackLogStore {
     return haversine(a.lat, a.lng, b.lat, b.lng) * 1000 <= 50;
   }
 
-  static String _basename(String path) {
-    var s = path.replaceAll('\\', '/');
-    final i = s.lastIndexOf('/');
-    if (i >= 0) s = s.substring(i + 1);
-    return s.endsWith('.json') ? s.substring(0, s.length - 5) : s;
-  }
+  static String _basename(String path) => _trackBasename(path);
 
   Future<void> clearAll() async {
     _today = null;

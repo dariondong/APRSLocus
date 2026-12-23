@@ -28,6 +28,8 @@ abstract class StationEventSink {
 
   Future<List<Station>> decodeStations(String json);
 
+  Future<String> encodeStations(List<Map<String, Object?>> rows);
+
   bool get isDisposed;
 
   void onHeardObserved(String line, String call, String? source);
