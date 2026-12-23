@@ -302,24 +302,31 @@ class _OobePageState extends State<_OobeView> {
     setState(() => _restoring = true);
     final content = await _pickBackupText(s);
     if (!mounted) return;
-    setState(() => _restoring = false);
-    if (content == null) return;
+    if (content == null) {
+      setState(() => _restoring = false);
+      return;
+    }
     BackupData data;
     try {
-      data = parseBackupJson(content);
+      data = await parseBackupJsonAsync(content);
     } on BackupException catch (e) {
+      if (!mounted) return;
+      setState(() => _restoring = false);
       _toast(_restoreErrText(s, e.code));
       return;
     } catch (_) {
+      if (!mounted) return;
+      setState(() => _restoring = false);
       _toast(s.backupErrRead);
       return;
     }
+    if (!mounted) return;
     final cats = data.categories.toSet();
     if (cats.isEmpty) {
+      setState(() => _restoring = false);
       _toast(s.backupErrEmpty);
       return;
     }
-    setState(() => _restoring = true);
     BackupApplyResult? res;
     var days = 0;
     try {

@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../domain/repositories/station_stats_repository.dart';
 import 'station_density.dart';
+import 'station_heat_worker.dart';
 
 typedef StationHeatQuery = List<StationPoint> Function(GeoRect bounds);
 typedef StationHeatProject = ui.Offset Function(double lat, double lng);
@@ -36,6 +37,9 @@ class HeatFrameRequest {
 }
 
 class StationHeatController extends ChangeNotifier {
+  static const int offloadPointsThreshold = 2000;
+  static const int offloadCellsThreshold = 40000;
+
   StationHeatController({
     required TickerProvider vsync,
     required bool Function() powerSave,
@@ -279,6 +283,15 @@ class StationHeatController extends ChangeNotifier {
     final cols = grid.cols;
     final rows = grid.rows;
     final len = cols * rows;
+    final blurWidth = StationDensity.blurWidthForLevel(req.level);
+    final offload = (pts.length ~/ 2) >= offloadPointsThreshold ||
+        len >= offloadCellsThreshold;
+    if (offload) {
+      unawaited(
+        _buildOffloaded(pts, grid, blurWidth, req.worldWidth, gen, req, ptsTag),
+      );
+      return;
+    }
     if (_fieldBuf == null || _fieldBuf!.length != len) {
       _fieldBuf = Float32List(len);
     }
@@ -291,7 +304,7 @@ class StationHeatController extends ChangeNotifier {
     final rgba = StationDensity.buildRgba(
       pts,
       grid,
-      StationDensity.blurWidthForLevel(req.level),
+      blurWidth,
       field: _fieldBuf,
       tmp: _tmpBuf,
       rgba: _rgbaBuf,
@@ -299,25 +312,51 @@ class StationHeatController extends ChangeNotifier {
     );
     densityImageFromRgba(rgba, cols, rows).then(
       (img) => _onImageDecoded(img, gen, req, ptsTag, grid),
-      onError: (Object _, StackTrace __) {
-        if (_disposed || gen != _generation) return;
-        _building = false;
-        _buildReq = null;
-        _buildTag = null;
-        _buildGrid = null;
-        _buildWorldWidth = 0;
-        final lastReq = _lastReq;
-        final lastTag = _lastTag;
-        if (lastReq != null &&
-            lastTag != null &&
-            !_matchesBuilt(lastReq, lastTag) &&
-            _timer == null) {
-          _pending = true;
-          _dirty = true;
-          _arm(_powerSave() ? _powerSaveWindow : _coalesceWindow);
-        }
-      },
+      onError: (Object _, StackTrace __) => _onBuildFailed(gen),
     );
+  }
+
+  Future<void> _buildOffloaded(
+    Float32List pts,
+    DensityGridSpec grid,
+    int blurWidth,
+    double worldWidth,
+    int gen,
+    HeatFrameRequest req,
+    Object ptsTag,
+  ) async {
+    try {
+      final rgba = await buildDensityRgbaAsync(
+        pts,
+        grid,
+        blurWidth,
+        worldWidth: worldWidth,
+      );
+      if (_disposed || gen != _generation) return;
+      final img = await densityImageFromRgba(rgba, grid.cols, grid.rows);
+      _onImageDecoded(img, gen, req, ptsTag, grid);
+    } catch (_) {
+      _onBuildFailed(gen);
+    }
+  }
+
+  void _onBuildFailed(int gen) {
+    if (_disposed || gen != _generation) return;
+    _building = false;
+    _buildReq = null;
+    _buildTag = null;
+    _buildGrid = null;
+    _buildWorldWidth = 0;
+    final lastReq = _lastReq;
+    final lastTag = _lastTag;
+    if (lastReq != null &&
+        lastTag != null &&
+        !_matchesBuilt(lastReq, lastTag) &&
+        _timer == null) {
+      _pending = true;
+      _dirty = true;
+      _arm(_powerSave() ? _powerSaveWindow : _coalesceWindow);
+    }
   }
 
   void _onImageDecoded(

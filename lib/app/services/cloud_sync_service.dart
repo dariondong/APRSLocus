@@ -501,8 +501,7 @@ class CloudSyncService extends ChangeNotifier
   Future<String> syncDownloadBackup(String id) async {
     if (syncToken.isEmpty) return 'need-login';
     try {
-      final doc = await syncApi.pullBackup(id);
-      return jsonEncode(doc);
+      return await syncApi.pullBackupJson(id);
     } on SyncException catch (error) {
       return 'error:${error.code}';
     } catch (_) {

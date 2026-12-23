@@ -62,7 +62,7 @@ class BackupPage extends StatelessWidget {
         trackDays = const <String, Object?>{};
       }
     }
-    return buildBackupJson(
+    return buildBackupJsonAsync(
       snapshot: snap,
       categories: categories,
       appVersion: AppInfo.version,
@@ -127,7 +127,7 @@ class BackupPage extends StatelessWidget {
         saveFile: (json) =>
             backup_io.saveBackupFile(backupFileName(DateTime.now()), json),
         pickFile: _pickFile,
-        parseBackup: parseBackupJson,
+        parseBackup: parseBackupJsonAsync,
         applySelectedBackup: _applyBackup,
       ),
       child: const _BackupView(),
@@ -232,7 +232,7 @@ class _BackupViewState extends State<_BackupView> {
     final outcome = res.value;
     switch (outcome.status) {
       case BackupPickStatus.ok:
-        _loadPicked(s, vm, outcome.name, outcome.content);
+        await _loadPicked(s, vm, outcome.name, outcome.content);
       case BackupPickStatus.cancelled:
         return;
       case BackupPickStatus.tooLarge:
@@ -259,16 +259,17 @@ class _BackupViewState extends State<_BackupView> {
       _toast(s.backupPasteEmpty);
       return;
     }
-    _loadPicked(s, vm, 'clipboard', t);
+    await _loadPicked(s, vm, 'clipboard', t);
   }
 
-  void _loadPicked(
+  Future<void> _loadPicked(
     S s,
     BackupViewModel vm,
     String name,
     String content,
-  ) {
-    final err = vm.loadBackupContent(name, content);
+  ) async {
+    final err = await vm.loadBackupContent(name, content);
+    if (!mounted) return;
     if (err != null) {
       _toast(_errText(s, err));
     }
@@ -534,7 +535,7 @@ class _BackupViewState extends State<_BackupView> {
       _toast('${s.backupCloudFailed}（${text.substring(6)}）');
       return;
     }
-    _loadPicked(s, vm, 'cloud:$pick', text);
+    await _loadPicked(s, vm, 'cloud:$pick', text);
   }
 
   String _cloudLabel(Map<String, dynamic> row) {
