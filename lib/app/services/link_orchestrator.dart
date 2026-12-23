@@ -107,6 +107,7 @@ import '../../domain/services/clock.dart';
 import '../../domain/services/l10n_service.dart';
 import '../../domain/services/transport_service.dart';
 import '../../domain/station/station_coordinator.dart';
+import '../../domain/radio/aprs/aprs_line_parser.dart';
 import '../../domain/radio/aprs_position_parser.dart';
 import '../../domain/radio/input_history.dart';
 import '../../domain/radio/link_events.dart';
@@ -409,6 +410,10 @@ class LinkOrchestrator
         reloadUi: reloadUi,
       ),
     );
+    this.aprs.sourceTag = srcAprsIs;
+    this.aprs.fromAcn = false;
+    this.acnLink.sourceTag = srcAcn;
+    this.acnLink.fromAcn = true;
     _acnService = AcnLinkService(
       link: _AcnLinkAdapter(this.acnLink),
       controller: _AcnControllerAdapter(this),
@@ -597,6 +602,8 @@ class LinkOrchestrator
 
   final StreamController<InboundAprsLine> _inboundLinesController =
       StreamController<InboundAprsLine>.broadcast();
+  final StreamController<List<ParsedAprsLine>> _inboundParsedBatchesController =
+      StreamController<List<ParsedAprsLine>>.broadcast();
   final StreamController<InboundAx25Frame> _inboundRawFramesController =
       StreamController<InboundAx25Frame>.broadcast();
   final StreamController<PkwdwplFix> _inboundWaypointsController =
@@ -605,6 +612,8 @@ class LinkOrchestrator
       StreamController<String>.broadcast();
 
   Stream<InboundAprsLine> get inboundLines => _inboundLinesController.stream;
+  Stream<List<ParsedAprsLine>> get inboundParsedBatches =>
+      _inboundParsedBatchesController.stream;
   Stream<InboundAx25Frame> get inboundRawFrames =>
       _inboundRawFramesController.stream;
   Stream<PkwdwplFix> get inboundWaypoints => _inboundWaypointsController.stream;
@@ -743,15 +752,29 @@ class LinkOrchestrator
   String? k10PreviousMsg;
   List<String>? k10PreviousExtras;
 
+  void syncIgnoredStations(Set<String> calls) {
+    aprs.setIgnoredCalls(calls);
+    acnLink.setIgnoredCalls(calls);
+  }
+
   void _bindStreamsAndListeners() {
-    _subs.add(
-      aprs.lines.listen((l) {
-        if (_disposed || _inboundLinesController.isClosed) return;
-        _inboundLinesController.add(
-          InboundAprsLine(line: l, source: srcAprsIs, rf: false),
-        );
-      }),
-    );
+    if (aprs.emitsParsedBatches) {
+      _subs.add(
+        aprs.parsedBatches.listen((batch) {
+          if (_disposed || _inboundParsedBatchesController.isClosed) return;
+          _inboundParsedBatchesController.add(batch);
+        }),
+      );
+    } else {
+      _subs.add(
+        aprs.lines.listen((l) {
+          if (_disposed || _inboundLinesController.isClosed) return;
+          _inboundLinesController.add(
+            InboundAprsLine(line: l, source: srcAprsIs, rf: false),
+          );
+        }),
+      );
+    }
     _subs.add(
       aprs.disconnectedEvents.listen((_) {
         if (_disposed) return;
@@ -775,14 +798,23 @@ class LinkOrchestrator
       }),
     );
 
-    _subs.add(
-      acnLink.lines.listen((l) {
-        if (_disposed || _inboundLinesController.isClosed) return;
-        _inboundLinesController.add(
-          InboundAprsLine(line: l, source: srcAcn, rf: false, fromAcn: true),
-        );
-      }),
-    );
+    if (acnLink.emitsParsedBatches) {
+      _subs.add(
+        acnLink.parsedBatches.listen((batch) {
+          if (_disposed || _inboundParsedBatchesController.isClosed) return;
+          _inboundParsedBatchesController.add(batch);
+        }),
+      );
+    } else {
+      _subs.add(
+        acnLink.lines.listen((l) {
+          if (_disposed || _inboundLinesController.isClosed) return;
+          _inboundLinesController.add(
+            InboundAprsLine(line: l, source: srcAcn, rf: false, fromAcn: true),
+          );
+        }),
+      );
+    }
     _subs.add(
       acnLink.disconnectedEvents.listen((_) {
         if (_disposed) return;
@@ -2413,6 +2445,7 @@ class LinkOrchestrator
     AprsDevice.instance.removeListener(_onAprsDeviceChanged);
     audio.pttHook = null;
     unawaited(_inboundLinesController.close());
+    unawaited(_inboundParsedBatchesController.close());
     unawaited(_inboundRawFramesController.close());
     unawaited(_inboundWaypointsController.close());
     unawaited(_sessionEndedController.close());

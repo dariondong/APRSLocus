@@ -1,7 +1,23 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
+
 import '../../model/acn.dart';
 import 'http_send.dart';
+
+({int rawCount, List<AcnStation> stations}) _decodeAcnPageTask(String body) {
+  final map = jsonDecode(body);
+  final rows = (map is Map) ? map['stations'] : null;
+  if (rows is! List) {
+    return (rawCount: 0, stations: const <AcnStation>[]);
+  }
+  final out = <AcnStation>[];
+  for (final row in rows) {
+    final s = AcnStation.fromJson(row);
+    if (s != null) out.add(s);
+  }
+  return (rawCount: rows.length, stations: out);
+}
 
 class AcnClient {
   AcnClient({required this.base});
@@ -51,34 +67,30 @@ class AcnClient {
     int hours = 24,
   }) async {
     if (!_tokenOk(account)) await login(account, password);
-    final rows = await _get(account, password, hours);
-    final out = <AcnStation>[];
-    for (final row in rows) {
-      final s = AcnStation.fromJson(row);
-      if (s != null) out.add(s);
-    }
-    return out;
+    return _get(account, password, hours);
   }
 
   static const int _pageLimit = 2000;
 
   static const int _maxPages = 20;
 
-  Future<List<Object?>> _get(
+  Future<List<AcnStation>> _get(
     String account,
     String password,
     int hours,
   ) async {
-    final all = <Object?>[];
+    final all = <AcnStation>[];
+    var offset = 0;
     for (var page = 0; page < _maxPages; page++) {
-      final rows = await _getPage(account, password, hours, all.length);
-      all.addAll(rows);
-      if (rows.length < _pageLimit) break;
+      final result = await _getPage(account, password, hours, offset);
+      all.addAll(result.stations);
+      offset += result.rawCount;
+      if (result.rawCount < _pageLimit) break;
     }
     return all;
   }
 
-  Future<List<Object?>> _getPage(
+  Future<({int rawCount, List<AcnStation> stations})> _getPage(
     String account,
     String password,
     int hours,
@@ -105,8 +117,6 @@ class AcnClient {
       await login(account, password);
       body = await call();
     }
-    final map = jsonDecode(body);
-    final rows = (map is Map) ? map['stations'] : null;
-    return rows is List ? rows : const <Object?>[];
+    return compute(_decodeAcnPageTask, body);
   }
 }

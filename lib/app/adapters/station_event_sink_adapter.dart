@@ -25,6 +25,7 @@ class StationEventSinkAdapter implements StationEventSink {
     required this.disposed,
     required this.recordHeard,
     required this.activeHeardSet,
+    this.onIgnoredStationsChanged,
   });
 
   final AppCallbacks callbacks;
@@ -37,6 +38,7 @@ class StationEventSinkAdapter implements StationEventSink {
   final bool Function() disposed;
   final void Function(String line, String call, String? source) recordHeard;
   final Set<String> Function() activeHeardSet;
+  final void Function(List<String> stations)? onIgnoredStationsChanged;
 
   @override
   void onChanged() => onStationsChanged();
@@ -77,6 +79,7 @@ class StationEventSinkAdapter implements StationEventSink {
 
   @override
   void saveIgnoredStations(List<String> stations) {
+    onIgnoredStationsChanged?.call(stations);
     unawaited(
       preferencesDao
           .setStringList('ignoredStations', stations)

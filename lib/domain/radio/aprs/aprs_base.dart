@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'aprs_line_parser.dart';
+
 abstract class AprsConnector with ChangeNotifier {
   bool connected = false;
   String server = '';
@@ -14,8 +16,15 @@ abstract class AprsConnector with ChangeNotifier {
   String password = '';
 
   String filter = 'r/39.90/116.40/300';
+  String sourceTag = 'aprsis';
+  bool fromAcn = false;
+  int droppedCount = 0;
 
   bool get supportsAccountLogin => false;
+
+  bool get emitsParsedBatches => false;
+
+  void setIgnoredCalls(Set<String> calls) {}
 
   String get authSegment {
     if (!supportsAccountLogin) return '';
@@ -29,11 +38,16 @@ abstract class AprsConnector with ChangeNotifier {
 
   final StreamController<String> _linesController =
       StreamController<String>.broadcast();
+  final StreamController<List<ParsedAprsLine>> _parsedBatchesController =
+      StreamController<List<ParsedAprsLine>>.broadcast();
   final StreamController<void> _disconnectedController =
       StreamController<void>.broadcast();
 
   Stream<String> get lines => _linesController.stream;
+  Stream<List<ParsedAprsLine>> get parsedBatches =>
+      _parsedBatchesController.stream;
   Stream<void> get disconnectedEvents => _disconnectedController.stream;
+  bool get hasLineListeners => _linesController.hasListener || onLine != null;
 
   bool _disposed = false;
 
@@ -43,6 +57,19 @@ abstract class AprsConnector with ChangeNotifier {
       _linesController.add(line);
     }
     onLine?.call(line);
+  }
+
+  @protected
+  void emitParsedBatch(List<ParsedAprsLine> batch) {
+    if (_disposed || batch.isEmpty) return;
+    if (!_parsedBatchesController.isClosed) {
+      _parsedBatchesController.add(batch);
+    }
+    if (hasLineListeners) {
+      for (final item in batch) {
+        emitLine(item.raw);
+      }
+    }
   }
 
   @protected
@@ -70,6 +97,7 @@ abstract class AprsConnector with ChangeNotifier {
     onLine = null;
     onDisconnected = null;
     unawaited(_linesController.close());
+    unawaited(_parsedBatchesController.close());
     unawaited(_disconnectedController.close());
     super.dispose();
   }

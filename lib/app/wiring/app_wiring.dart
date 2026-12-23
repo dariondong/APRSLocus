@@ -57,6 +57,7 @@ import '../../domain/beacon/beacon_coordinator.dart';
 import '../services/box_telemetry_coordinator.dart';
 import '../services/health_and_safety_coordinator.dart';
 import '../../domain/radio/aprs/aprs_base.dart';
+import '../../domain/radio/aprs/aprs_line_parser.dart';
 import '../../domain/radio/link_events.dart';
 import '../../domain/radio/link/ports/link_environment.dart';
 import '../../domain/radio/link/services/input_history_store.dart';
@@ -452,6 +453,7 @@ class AppWiring {
       );
   Future<void> _restorePreferences() async {
     await preferencesCoordinator.loadAll();
+    linkOrchestrator.syncIgnoredStations(stationCoordinator.ignoredStations);
     locationRepository.applyLoadedSampling();
     appThemeRepository.applySavedTheme();
     gateRepository.markInitialized();
@@ -1199,6 +1201,8 @@ class AppWiring {
         disposed: () => _disposed,
         recordHeard: _recordHeard,
         activeHeardSet: () => _heard.active(),
+        onIgnoredStationsChanged: (list) =>
+            linkOrchestrator.syncIgnoredStations(list.toSet()),
       ),
       gate: rfRelayAndIgateCoordinator,
       acn: AcnPortAdapter(
@@ -1237,6 +1241,21 @@ class AppWiring {
         rf: ev.rf,
         source: ev.source,
       );
+    });
+    _inboundParsedBatchesSub = linkOrchestrator.inboundParsedBatches.listen((
+      batch,
+    ) {
+      if (_disposed) return;
+      stationCoordinator.applyParsedBatch(batch);
+      for (final item in batch) {
+        if (!item.fromAcn && item.isServerLine) {
+          rfRelayAndIgateCoordinator.handleServerLine(
+            item.raw,
+            rf: item.rf,
+            source: item.source,
+          );
+        }
+      }
     });
     _k10RecoveredReportsSub = linkOrchestrator.k10.recoveredReports
         .asyncMap<void>((reports) async {
@@ -1625,11 +1644,14 @@ class AppWiring {
   }
 
   StreamSubscription<InboundAprsLine>? _inboundLinesSub;
+  StreamSubscription<List<ParsedAprsLine>>? _inboundParsedBatchesSub;
   StreamSubscription<void>? _k10RecoveredReportsSub;
 
   void _detachCallbacks() {
     unawaited(_inboundLinesSub?.cancel());
     _inboundLinesSub = null;
+    unawaited(_inboundParsedBatchesSub?.cancel());
+    _inboundParsedBatchesSub = null;
     unawaited(_k10RecoveredReportsSub?.cancel());
     _k10RecoveredReportsSub = null;
     locationRepository.loc.onFix = null;
@@ -1643,6 +1665,8 @@ class AppWiring {
   }
 
   Future<void> _disposeConnections() async {
+    linkOrchestrator.aprs.dispose();
+    linkOrchestrator.acnLink.dispose();
     linkOrchestrator.tnc.dispose();
     linkOrchestrator.box.dispose();
     linkOrchestrator.pkwdwpl.dispose();

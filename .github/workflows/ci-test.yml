@@ -1160,6 +1160,12 @@ jobs:
       - name: Test map marker hit test
         run: flutter test test/map_marker_hit_test.dart
 
+      - name: Test APRS line parser and ingest queue
+        run: flutter test test/aprs_line_parser_test.dart
+
+      - name: Test APRS ingest worker and socket isolate
+        run: flutter test test/aprs_ingest_worker_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

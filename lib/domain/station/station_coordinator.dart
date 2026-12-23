@@ -22,8 +22,8 @@ import '../../model/telemetry_point.dart';
 import '../../model/track_point.dart';
 import '../../utils/coord_format.dart';
 import '../../utils/geo.dart';
+import '../radio/aprs/aprs_line_parser.dart';
 import '../radio/aprs_position_parser.dart';
-import '../radio/aprs_telemetry_parser.dart';
 import '../repositories/group_repository.dart';
 import '../repositories/identity_repository.dart';
 import '../repositories/message_repository.dart';
@@ -281,33 +281,6 @@ class StationCoordinator
     'HK': '香港',
     'MO': '澳门',
   };
-
-  static final RegExp _pathSepRe = RegExp(r'[, ]');
-  static final RegExp _aprsLocusVerRe = RegExp(
-    r'APRSLOCUS(?:\s+CONNECT)?\s*v?(\d[\d.]*)',
-    caseSensitive: false,
-  );
-  static final RegExp _aprsLocusPlatformRe = RegExp(
-    r'APRSLOCUS(?:\s+CONNECT)?\s*v?[\d.]+\s+(Win|Mac|iOS|Android|Linux|Web|Fuchsia)',
-    caseSensitive: false,
-  );
-  static final RegExp _aprsLocusBatRe =
-      RegExp(r'Bat:(\d+)%', caseSensitive: false);
-  static final RegExp _fmoOnlineRe = RegExp(r'(\d+)/(\d+)');
-  static final RegExp _fmoVerRe = RegExp(r'FMO-V(\d)');
-  static final RegExp _cnRe = RegExp(r',CN,([^,]+)');
-  static final RegExp _ipRe = RegExp(r'\d{1,3}(?:\.\d{1,3}){3}');
-  static final RegExp _fmoPortRe = RegExp(r'P(\d+)');
-  static final RegExp _fmoRangeRe = RegExp(
-    r'[FR](\d{2,4})\s*KM',
-    caseSensitive: false,
-  );
-  static final RegExp _fmoRangeCnRe = RegExp(r'接收范围[：:]\s*(\d{2,4})');
-  static final RegExp _fmoUsersRe = RegExp(r'U(\d+)/(\d+)');
-  static final RegExp _lineBreaksRe = RegExp(r'[\r\n]+');
-  static final RegExp _telemetryMetaRe =
-      RegExp(r'^(PARM|UNIT|EQNS|BITS)[.,]', caseSensitive: false);
-  static final RegExp _statusTimeRe = RegExp(r'^\d{6}[zZhH/]');
 
   static final RegExp _callRe = RegExp(
     r'^(?:\d{1}[A-Z]{1,2}|[A-Z]{1,2}\d{1,2})[A-Z]{1,3}$',
@@ -611,25 +584,6 @@ class StationCoordinator
       }
     }
     if (oldestKey != null) _telemetry.remove(oldestKey);
-  }
-
-  bool _applyTelemetryMeta(String body) {
-    if (!body.startsWith(':')) return false;
-    final rest = body.substring(1);
-    final colon = rest.indexOf(':');
-    if (colon < 0) return false;
-    final to = rest.substring(0, colon).trim().toUpperCase();
-    final text = rest.substring(colon + 1).trim();
-    if (to.isEmpty) return false;
-    if (!_telemetryMetaRe.hasMatch(text)) {
-      return false;
-    }
-    final t = _telemetry.putIfAbsent(to, () => AprsTelemetry(to));
-    t.applyMetadata(text);
-    _trimTelemetry();
-    _log(LogLevel.info, '遥测', '收到 $to 的遥测定义：${text.split(',').first}');
-    _changed();
-    return true;
   }
 
   int get rxPerMin => _rxTimes.length;
@@ -1331,7 +1285,7 @@ class StationCoordinator
     }
   }
 
-  void pushPacket(Packet p) {
+  void pushPacket(Packet p, {bool deferNotify = false}) {
     if (_detached) return;
     final recovered = p.source == DeviceSources.k10History;
     final oldestMatch = p.time.subtract(_k10PacketMatchWindow);
@@ -1355,7 +1309,7 @@ class StationCoordinator
     } else if (duplicate) {
       return;
     }
-    _notifyRx();
+    if (!deferNotify) _notifyRx();
   }
 
   static const _k10PacketMatchWindow = Duration(seconds: 2);
@@ -1442,133 +1396,181 @@ class StationCoordinator
     bool fromAcn = false,
   }) {
     if (_detached) return;
-    _rxSource = source;
-    if (fromAcn && _isMainMirror(line)) return;
-    if (fromAcn && !line.startsWith('#')) _acn.bumpAcnRx();
-    if (!fromAcn) _noteMainLine(line);
-    if (!fromAcn) {
-      if (rf) {
-        _gate.gateRfToIs(line, source: source);
-      } else if (source == _srcAprsIs) {
-        _gate.observeInternetForGate(line);
-        _gate.gateIsToRf(line);
-      }
-    }
-    try {
-      if (line.startsWith('#')) {
-        if (fromAcn) {
-          _acn.noteAcnServerLine(line);
-          return;
-        }
-        _gate.handleServerLine(line, rf: rf, source: source);
-        return;
-      }
-      final outer = splitTnc2Header(line);
-      final hdr = unwrapThirdParty(outer);
-      if (hdr.src.isEmpty) return;
-      final src = hdr.src;
-      final body = hdr.body;
-      final path = hdr.path;
-      final toCall = hdr.toCall;
-      final relay = hdr.relay;
-      if (!fromAcn) {
-        _gate.observeRf(line, '${hdr.src}>${outer.toCall}:${hdr.body}',
-            rf: rf, source: source);
-      }
-      if (rf) _noteHeard(line, source);
-      final type = packetType(body);
-      var info = body;
-      if (path.isNotEmpty &&
-          path.toUpperCase() != 'APRS' &&
-          path.toUpperCase() != 'TCPIP*') {
-        info = '$info  ·  [via $path]';
-      }
+    applyParsedBatch([
+      parseAprsLine(
+        line,
+        rf: rf,
+        source: source,
+        fromAcn: fromAcn,
+      ),
+    ]);
+  }
 
-      if (body.startsWith('>')) {
-        int? si;
-        final stText = _statusTextOf(body);
-        if (stText != null) {
-          si = stations.indexWhere((s) => s.call == src);
-          if (si >= 0) {
-            stations[si].statusText = stText;
-            _stationsDirty = true;
+  void applyParsedBatch(List<ParsedAprsLine> batch) {
+    if (_detached || batch.isEmpty) return;
+    var versionDirty = false;
+    var rxDirty = false;
+    var changedDirty = false;
+    var saveDirty = false;
+
+    for (final item in batch) {
+      if (_detached) break;
+      final line = item.raw;
+      final rf = item.rf;
+      final source = item.source;
+      final fromAcn = item.fromAcn;
+      _rxSource = source;
+      if (fromAcn && _isMainMirror(line)) continue;
+      if (fromAcn && !item.isServerLine) _acn.bumpAcnRx();
+      if (!fromAcn) _noteMainLine(line);
+      if (!fromAcn) {
+        if (rf) {
+          _gate.gateRfToIs(line, source: source);
+        } else if (source == _srcAprsIs) {
+          _gate.observeInternetForGate(line);
+          _gate.gateIsToRf(line);
+        }
+      }
+      try {
+        if (item.isServerLine) {
+          if (fromAcn) {
+            _acn.noteAcnServerLine(line);
+            continue;
+          }
+          _gate.handleServerLine(line, rf: rf, source: source);
+          continue;
+        }
+        if (item.src.isEmpty) continue;
+        final src = item.src;
+        final body = item.body;
+        final path = item.path;
+        final toCall = item.toCall;
+        final relay = item.relay;
+        if (!fromAcn) {
+          _gate.observeRf(line, '$src>${item.outerToCall}:$body',
+              rf: rf, source: source);
+        }
+        if (rf) _noteHeard(line, source);
+        final type = item.type;
+        var info = body;
+        if (path.isNotEmpty &&
+            path.toUpperCase() != 'APRS' &&
+            path.toUpperCase() != 'TCPIP*') {
+          info = '$info  ·  [via $path]';
+        }
+
+        if (body.startsWith('>')) {
+          int? si;
+          final stText = item.statusText;
+          if (stText != null) {
+            si = stations.indexWhere((s) => s.call == src);
+            if (si >= 0) {
+              stations[si].statusText = stText;
+              _stationsDirty = true;
+            }
+          }
+          final apInfo = item.apStatus;
+          if (apInfo != null) {
+            _applyApStatus(src, apInfo, stationIndex: si);
           }
         }
-        _mergeApStatus(src, body, stationIndex: si);
-      }
 
-      if (body.startsWith('>') && line.contains('APFMO')) {
-        final fmo = _parseFmoStatus(body);
+        final fmo = item.fmoStatus;
         if (fmo != null) {
-          _upsertFmoStatus(src, fmo);
+          if (_applyFmoStatus(src, fmo)) {
+            versionDirty = true;
+            rxDirty = true;
+          }
           info = fmo.entries.map((e) => '${e.key}:${e.value}').join(' · ');
         }
-      }
 
-      if (body.startsWith('T#')) {
-        final t = parseTelemetryReport(body, call: src);
+        final t = item.telemetry;
         if (t != null) {
           final cur = _telemetry.putIfAbsent(src.toUpperCase(), () => t);
           if (!identical(cur, t)) cur.copyReport(t);
           _trimTelemetry();
           info = '遥测 T#${t.sequence}';
-          _changed();
+          changedDirty = true;
         }
-      }
 
-      final telemetryMeta = body.startsWith(':') && _applyTelemetryMeta(body);
-      if (telemetryMeta) info = '遥测定义';
+        final meta = item.telemetryMeta;
+        final telemetryMeta = meta != null && _applyParsedTelemetryMeta(meta);
+        if (telemetryMeta) {
+          info = '遥测定义';
+          changedDirty = true;
+        }
 
-      if (!telemetryMeta && body.startsWith(':')) {
-        final replaced = _gate.handleIncomingMessage(src, body,
-            rf: rf, source: source);
-        if (replaced != null) info = replaced;
-      }
+        if (!telemetryMeta && body.startsWith(':')) {
+          final replaced = _gate.handleIncomingMessage(src, body,
+              rf: rf, source: source);
+          if (replaced != null) info = replaced;
+        }
 
-      if (_isPositionBody(body)) {
-        final p = parseAprsPosition(body, dest: toCall);
-        if (p != null) {
-          upsertStation(
+        if (item.isPositionBody) {
+          final p = item.position;
+          if (p != null) {
+            final res = _applyUpsertStation(
+              src,
+              p,
+              raw: line,
+              path: path.isEmpty ? null : path,
+              toCall: toCall,
+              fromServer: fromAcn,
+              via: fromAcn ? _srcAcn : source,
+              preParsedFmo: item.isFmo,
+              preParsedAprsLocus: item.isAprslocus,
+              preCleanedComment: item.cleanedComment,
+              preParsedFmoInfo: item.fmoPosInfo,
+              preParsedApInfo: item.apPosInfo,
+            );
+            if (res.bumpedVersion) versionDirty = true;
+            if (res.notifyRx) rxDirty = true;
+            if (res.saveNeeded) saveDirty = true;
+            info = _positionPacketInfo(p, path);
+          } else {
+            info = '位置包(未解析: 压缩格式或异常)';
+            _log(LogLevel.debug, '解析', '位置包解析失败: $src ${_trunc(body)}');
+          }
+        }
+
+        if (relay.isNotEmpty) info = '$info  ·  [转递 $relay]';
+
+        pushPacket(
+          Packet(
+            line.trim(),
             src,
-            p,
-            raw: line,
-            path: path.isEmpty ? null : path,
-            toCall: toCall,
-            fromServer: fromAcn,
-            via: fromAcn ? _srcAcn : source,
-          );
-          info = _positionPacketInfo(p, path);
-        } else {
-          info = '位置包(未解析: 压缩格式或异常)';
-          _log(LogLevel.debug, '解析', '位置包解析失败: $src ${_trunc(body)}');
-        }
+            'APRS',
+            type,
+            DateTime.fromMillisecondsSinceEpoch(item.receivedAtMs),
+            source: _rxSource,
+            info: info.length > 80 ? info.substring(0, 80) : info,
+          ),
+          deferNotify: true,
+        );
+        rxDirty = true;
+      } catch (e) {
+        _log(LogLevel.debug, '解析', '数据包处理异常: $e');
       }
+    }
 
-      if (relay.isNotEmpty) info = '$info  ·  [转递 $relay]';
-
-      pushPacket(
-        Packet(
-          line.trim(),
-          src,
-          'APRS',
-          type,
-          DateTime.now(),
-          source: _rxSource,
-          info: info.length > 80 ? info.substring(0, 80) : info,
-        ),
-      );
-    } catch (e) {
-      _log(LogLevel.debug, '解析', '数据包处理异常: $e');
+    if (versionDirty) bumpStationsVersion();
+    if (changedDirty) _changed();
+    if (rxDirty) _notifyRx();
+    if (saveDirty || _stationsDirty) {
+      _stationsDirty = false;
+      _scheduleStationsSave();
     }
   }
 
-  static bool _isPositionBody(String body) =>
-      body.startsWith('!') ||
-      body.startsWith('=') ||
-      body.startsWith('/') ||
-      body.startsWith('@') ||
-      body.startsWith("'") ||
-      body.startsWith('`');
+  bool _applyParsedTelemetryMeta(({String to, String text}) meta) {
+    final t = _telemetry.putIfAbsent(meta.to, () => AprsTelemetry(meta.to));
+    t.applyMetadata(meta.text);
+    _trimTelemetry();
+    _log(LogLevel.info, '遥测', '收到 ${meta.to} 的遥测定义：${meta.text.split(',').first}');
+    return true;
+  }
+
+  static bool _isPositionBody(String body) => isAprsPositionBody(body);
 
   static String _positionPacketInfo(ParsedPos position, String path) =>
       '${position.lat.toStringAsFixed(4)}, ${position.lng.toStringAsFixed(4)}'
@@ -1635,85 +1637,19 @@ class StationCoordinator
     }
   }
 
-  static String packetType(String body) {
-    if (body.startsWith(':')) return 'message';
-    if (body.startsWith('_')) return 'weather';
-    if (body.startsWith('>')) return 'status';
-    if (body.startsWith('T#')) return 'telemetry';
-    if (body.startsWith(';')) return 'object';
-    return 'position';
-  }
-
-  static String? _statusTextOf(String body) {
-    var t = body.substring(1);
-    if (_statusTimeRe.hasMatch(t)) t = t.substring(7);
-    t = t.trim();
-    if (t.isEmpty) return null;
-    return t.replaceAll(_lineBreaksRe, ' ').trim();
-  }
+  static String packetType(String body) => aprsPacketType(body);
 
   static ({String src, String body, String path, String toCall})
-      splitTnc2Header(String line) {
-    final sep = line.indexOf('>');
-    final bodySep = line.indexOf(':');
-    if (sep <= 0 || bodySep < sep) {
-      return (src: '', body: '', path: '', toCall: '');
-    }
-    final src = line.substring(0, sep).trim();
-    final body = line.substring(bodySep + 1);
-    var path = '';
-    var toCall = '';
-    if (bodySep > sep + 1) {
-      path = line.substring(sep + 1, bodySep).trim();
-      final first = path.split(_pathSepRe).first.trim().toUpperCase();
-      if (first.isNotEmpty &&
-          first != 'APRS' &&
-          first != 'TCPIP*' &&
-          first != 'BEACON' &&
-          first != 'MAIL') {
-        toCall = first;
-      }
-    }
-    return (src: src, body: body, path: path, toCall: toCall);
-  }
-
-  static const int _maxThirdPartyDepth = 3;
+      splitTnc2Header(String line) => splitAprsTnc2Header(line);
 
   static ({String src, String body, String path, String toCall, String relay})
       unwrapThirdParty(
     ({String src, String body, String path, String toCall}) outer,
-  ) {
-    var h = outer;
-    var relay = '';
-    for (var depth = 0; depth < _maxThirdPartyDepth; depth++) {
-      if (!h.body.startsWith('}')) break;
-      final inner = splitTnc2Header(h.body.substring(1).trim());
-      if (inner.src.isEmpty || inner.body.isEmpty) break;
-      relay = relay.isEmpty ? h.src : relay;
-      h = inner;
-    }
-    return (
-      src: h.src,
-      body: h.body,
-      path: h.path,
-      toCall: h.toCall,
-      relay: relay,
-    );
-  }
+  ) =>
+          unwrapAprsThirdParty(outer);
 
-  void _mergeApStatus(String call, String body, {int? stationIndex}) {
-    final up = body.toUpperCase();
-    if (!up.contains('APRSLOCUS') && !up.contains('APOLOCUS')) return;
-    final info = <String, String>{'软件': 'APRSlocus'};
-    final vm = _aprsLocusVerRe.firstMatch(body);
-    if (vm != null) info['版本'] = 'v${vm.group(1)}';
-    final pm = _aprsLocusPlatformRe.firstMatch(body);
-    if (pm != null) {
-      final raw = pm.group(1)!;
-      info['平台'] = raw.toLowerCase() == 'ios'
-          ? 'iOS'
-          : raw[0].toUpperCase() + raw.substring(1).toLowerCase();
-    }
+  void _applyApStatus(String call, Map<String, String> info,
+      {int? stationIndex}) {
     _apStatusCache[call] = info;
     final idx = stationIndex ?? stations.indexWhere((s) => s.call == call);
     if (idx >= 0) {
@@ -1721,54 +1657,18 @@ class StationCoordinator
     }
   }
 
-  Map<String, String>? _parseFmoStatus(String body) {
-    final text = body.substring(1).trim();
-    if (text.isEmpty) return null;
-    final parts = text.split(',').map((e) => e.trim()).toList();
-    final info = <String, String>{};
-    if (parts.isNotEmpty && parts[0].isNotEmpty) info['地区'] = parts[0];
-    if (parts.length > 1 && parts[1].isNotEmpty) info['状态'] = parts[1];
-    if (parts.length > 2 && parts[2].isNotEmpty) {
-      final m = _fmoOnlineRe.firstMatch(parts[2]);
-      if (m != null) {
-        info['在线'] = m.group(1)!;
-        info['峰值'] = m.group(2)!;
-      }
-    }
-    if (parts.length > 3 && parts[3].isNotEmpty) info['描述'] = parts[3];
-    return info;
-  }
-
-  void _parseFmoPosInfo(String comment, Map<String, String> info) {
-    final vm = _fmoVerRe.firstMatch(comment);
-    if (vm != null) info['版本'] = 'FMO-V${vm.group(1)}';
-    final cn = _cnRe.firstMatch(comment);
-    if (cn != null) info['地区'] = cn.group(1)!.trim();
-    final ip = _ipRe.firstMatch(comment);
-    if (ip != null) {
-      final pm = _fmoPortRe.firstMatch(comment);
-      info['服务器'] = pm != null ? '${ip.group(0)}:${pm.group(1)}' : ip.group(0)!;
-    }
-    final rng =
-        _fmoRangeRe.firstMatch(comment) ?? _fmoRangeCnRe.firstMatch(comment);
-    if (rng != null) info['接收范围'] = '${rng.group(1)}km';
-    final um = _fmoUsersRe.firstMatch(comment);
-    if (um != null) info['用户'] = '${um.group(1)}/${um.group(2)}';
-  }
-
-  void _upsertFmoStatus(String call, Map<String, String> info) {
+  bool _applyFmoStatus(String call, Map<String, String> info) {
     final idx = stations.indexWhere((s) => s.call == call);
     if (idx < 0) {
       _pendingFmo[call] = info;
-      return;
+      return false;
     }
     final s = stations[idx];
     s.lastHeard = DateTime.now();
     s.fmo = {...?s.fmo, ...info};
     if (info['地区'] != null) s.comment = info['地区'];
     stations[idx] = s;
-    bumpStationsVersion();
-    _notifyRx();
+    return true;
   }
 
   void upsertStation(
@@ -1781,7 +1681,42 @@ class StationCoordinator
     String? via,
     DateTime? heardAt,
   }) {
-    if (_detached || isStationIgnored(call)) return;
+    final res = _applyUpsertStation(
+      call,
+      p,
+      raw: raw,
+      path: path,
+      toCall: toCall,
+      fromServer: fromServer,
+      via: via,
+      heardAt: heardAt,
+    );
+    if (res.bumpedVersion) bumpStationsVersion();
+    if (res.notifyRx) _notifyRx();
+    if (res.saveNeeded) {
+      _stationsDirty = false;
+      _scheduleStationsSave();
+    }
+  }
+
+  ({bool bumpedVersion, bool notifyRx, bool saveNeeded}) _applyUpsertStation(
+    String call,
+    ParsedPos p, {
+    String? raw,
+    String? path,
+    String? toCall,
+    bool fromServer = false,
+    String? via,
+    DateTime? heardAt,
+    bool? preParsedFmo,
+    bool? preParsedAprsLocus,
+    String? preCleanedComment,
+    Map<String, String>? preParsedFmoInfo,
+    Map<String, String>? preParsedApInfo,
+  }) {
+    if (_detached || isStationIgnored(call)) {
+      return (bumpedVersion: false, notifyRx: false, saveNeeded: false);
+    }
     final idx = stations.indexWhere((s) => s.call == call);
     final rawUp = raw?.toUpperCase() ?? '';
     if (receiveCountries.isNotEmpty) {
@@ -1800,7 +1735,7 @@ class StationCoordinator
         if (idx >= 0 &&
             (stations[idx].favorite || stations[idx].manual)) {
         } else {
-          return;
+          return (bumpedVersion: false, notifyRx: false, saveNeeded: false);
         }
       }
     }
@@ -1808,48 +1743,28 @@ class StationCoordinator
         idx >= 0 &&
         !heardAt.isAfter(stations[idx].lastHeard)) {
       if (_insertHistoricalTrackPoint(stations[idx], p, heardAt)) {
-        bumpStationsVersion();
-        _notifyRx();
+        return (bumpedVersion: true, notifyRx: true, saveNeeded: false);
       }
-      return;
+      return (bumpedVersion: false, notifyRx: false, saveNeeded: false);
     }
-    final isFmo =
-        (raw?.contains('APFMO') ?? false) ||
-        p.symbol == 'i' ||
-        (p.comment?.contains('FMO') ?? false) ||
-        (p.comment?.contains('CERT:') ?? false) ||
-        (p.comment?.contains('STATION') ?? false);
+    final isFmo = preParsedFmo ?? detectFmoPosition(raw: raw, p: p);
     final isAprslocus =
-        rawUp.contains('APALOC') ||
-        rawUp.contains('APOLOCUS') ||
-        rawUp.contains('APRSLOCUS') ||
-        (p.comment?.toUpperCase().contains('APRSLOCUS') ?? false) ||
-        (p.comment?.toUpperCase().contains('APOLOCUS') ?? false);
+        preParsedAprsLocus ?? detectAprsLocusPosition(rawUp: rawUp, p: p);
     final symbol = p.symbol;
     final symbolTable = p.symbolTable;
-    final comment = isFmo ? _cleanFmoComment(p.comment) : p.comment;
+    final comment = preCleanedComment ??
+        (isFmo ? cleanFmoComment(p.comment) : p.comment);
     Map<String, String>? apInfo;
-    if (isAprslocus && p.comment != null) {
-      apInfo = <String, String>{};
-      final vm = _aprsLocusVerRe.firstMatch(p.comment!);
-      if (vm != null) apInfo['版本'] = 'v${vm.group(1)}';
-      apInfo['软件'] = 'APRSlocus';
-      final pm = _aprsLocusPlatformRe.firstMatch(p.comment!);
-      if (pm != null) {
-        final raw = pm.group(1)!;
-        apInfo['平台'] = raw.toLowerCase() == 'ios'
-            ? 'iOS'
-            : raw[0].toUpperCase() + raw.substring(1).toLowerCase();
-      }
-      if (p.alt != null) apInfo['高度'] = '${p.alt!.toStringAsFixed(0)}m';
-      if (p.speed != null) apInfo['速度'] = '${p.speed!.toStringAsFixed(0)}km/h';
-      final bm = _aprsLocusBatRe.firstMatch(p.comment!);
-      if (bm != null) apInfo['电量'] = '${bm.group(1)}%';
+    if (preParsedApInfo != null) {
+      apInfo = Map<String, String>.of(preParsedApInfo);
+    } else if (isAprslocus && p.comment != null) {
+      apInfo = parseAprsLocusPosInfo(p.comment!, p);
     }
     Map<String, String>? fmoInfo;
     if (isFmo && p.comment != null) {
-      fmoInfo = <String, String>{};
-      _parseFmoPosInfo(p.comment!, fmoInfo);
+      fmoInfo = preParsedFmoInfo != null
+          ? Map<String, String>.of(preParsedFmoInfo)
+          : parseFmoPosInfo(p.comment!);
       final pending = _pendingFmo.remove(call);
       if (pending != null) fmoInfo.addAll(pending);
       if (fmoInfo.isEmpty) fmoInfo['类型'] = 'FMO';
@@ -1862,6 +1777,7 @@ class StationCoordinator
     if (cachedAp != null) apInfo = {...?apInfo, ...cachedAp};
     final now = DateTime.now();
     final positionTime = heardAt ?? now;
+    var bumped = false;
     if (idx >= 0) {
       final s = stations[idx];
       final moved =
@@ -1911,7 +1827,7 @@ class StationCoordinator
           s.status != oldStatus ||
           s.symbol != oldSym ||
           s.symbolTable != oldSymT) {
-        bumpStationsVersion();
+        bumped = true;
       }
       _stationsDirty = true;
     } else {
@@ -1927,11 +1843,11 @@ class StationCoordinator
         }
         if (heardAt != null &&
             (victim < 0 || !heardAt.isAfter(stations[victim].lastHeard))) {
-          return;
+          return (bumpedVersion: false, notifyRx: false, saveNeeded: false);
         }
         if (victim >= 0) stations.removeAt(victim);
       }
-      bumpStationsVersion();
+      bumped = true;
       stations.add(
         Station(
           call: call,
@@ -1958,11 +1874,7 @@ class StationCoordinator
       checkStationAchievement();
       _stationsDirty = true;
     }
-    _notifyRx();
-    if (_stationsDirty) {
-      _stationsDirty = false;
-      _scheduleStationsSave();
-    }
+    return (bumpedVersion: bumped, notifyRx: true, saveNeeded: _stationsDirty);
   }
 
   bool _insertHistoricalTrackPoint(Station station, ParsedPos p, DateTime time) {
@@ -1988,16 +1900,6 @@ class StationCoordinator
         ? merged.sublist(merged.length - maxTrackPts)
         : merged;
     return true;
-  }
-
-  static String? _cleanFmoComment(String? c) {
-    if (c == null) return null;
-    final cn = _cnRe.firstMatch(c);
-    if (cn != null) {
-      final region = cn.group(1)!.trim();
-      if (region.isNotEmpty) return region;
-    }
-    return 'FMO 台站';
   }
 
   String? _trunc(String? c) {
