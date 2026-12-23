@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -32,6 +33,8 @@ import '../repositories/station_detail_repository.dart';
 import '../repositories/station_stats_repository.dart';
 import '../repositories/subscription_repository.dart';
 import '../repositories/ui_intent_repository.dart';
+import 'indexed_station_list.dart';
+import 'packet_ring_list.dart';
 import 'station_filter_matcher.dart';
 import '../services/acn_port.dart';
 import '../services/station_event_sink.dart';
@@ -353,12 +356,12 @@ class StationCoordinator
     return ok;
   }
 
-  final List<Station> stations = [];
-  final List<Packet> packets = [];
+  final IndexedStationList stations = IndexedStationList();
+  final PacketRingList packets = PacketRingList();
   final Map<String, AprsTelemetry> _telemetry = {};
   int packetsRx = 0;
   int packetsTx = 0;
-  final List<DateTime> _rxTimes = [];
+  final ListQueue<DateTime> _rxTimes = ListQueue<DateTime>();
   final List<String> receiveCountries = [];
   bool receiveOthers = false;
   final Map<String, bool> _matchCache = {};
@@ -632,11 +635,17 @@ class StationCoordinator
     return true;
   }
 
+  void _pruneRxTimes(DateTime now) {
+    while (_rxTimes.isNotEmpty &&
+        now.difference(_rxTimes.first).inSeconds > 60) {
+      _rxTimes.removeFirst();
+    }
+  }
+
   int get rxPerMin => _rxTimes.length;
 
   int get packetsPerMin {
-    final now = DateTime.now();
-    _rxTimes.removeWhere((t) => now.difference(t).inSeconds > 60);
+    _pruneRxTimes(DateTime.now());
     return _rxTimes.length;
   }
 
@@ -813,7 +822,7 @@ class StationCoordinator
   void clearMatchCache() => _matchCache.clear();
 
   bool stationAllowed(String call) {
-    final idx = stations.indexWhere((s) => s.call == call);
+    final idx = stations.indexOfCall(call);
     if (idx < 0) return _matchReceiveFilter(call) || receiveOthers;
     return stationAllowedFor(stations[idx]);
   }
@@ -1026,7 +1035,7 @@ class StationCoordinator
   }
 
   void toggleFavorite(String call) {
-    final idx = stations.indexWhere((s) => s.call == call);
+    final idx = stations.indexOfCall(call);
     if (idx >= 0) {
       stations[idx].favorite = !stations[idx].favorite;
       bumpStationsVersion();
@@ -1038,7 +1047,7 @@ class StationCoordinator
   void setFavorite(String call, bool on) {
     final c = call.trim().toUpperCase();
     if (c.isEmpty) return;
-    final idx = stations.indexWhere((s) => s.call == c);
+    final idx = stations.indexOfCall(c);
     if (idx >= 0) {
       if (stations[idx].favorite == on) return;
       stations[idx].favorite = on;
@@ -1053,7 +1062,7 @@ class StationCoordinator
   bool addManualStation(String call) {
     final c = call.trim().toUpperCase();
     if (c.isEmpty) return false;
-    final idx = stations.indexWhere((s) => s.call == c);
+    final idx = stations.indexOfCall(c);
     if (idx >= 0) {
       stations[idx].favorite = true;
       bumpStationsVersion();
@@ -1108,7 +1117,7 @@ class StationCoordinator
       if (isStationIgnored(r.call)) continue;
       if (!_matchReceiveFilter(r.call)) continue;
       if (mine.isNotEmpty && r.call == mine) continue;
-      final idx = stations.indexWhere((s) => s.call == r.call);
+      final idx = stations.indexOfCall(r.call);
       if (idx >= 0) {
         final s = stations[idx];
         if (!r.lastSeen.isAfter(s.lastHeard)) continue;
@@ -1249,7 +1258,7 @@ class StationCoordinator
       return;
     }
     for (final saved in parsed) {
-      final idx = stations.indexWhere((s) => s.call == saved.call);
+      final idx = stations.indexOfCall(saved.call);
       if (idx >= 0) {
         final s = stations[idx];
         s.favorite = saved.favorite;
@@ -1339,8 +1348,21 @@ class StationCoordinator
         .takeWhile((other) => !other.time.isBefore(oldestMatch))
         .any((other) => _matchesRecoveredPacket(p, other));
     if (!duplicate) {
-      final next = packets.indexWhere((other) => !other.time.isAfter(p.time));
-      packets.insert(next < 0 ? packets.length : next, p);
+      if (packets.isEmpty || !packets.first.time.isAfter(p.time)) {
+        packets.insert(0, p);
+      } else {
+        var lo = 1;
+        var hi = packets.length;
+        while (lo < hi) {
+          final mid = (lo + hi) >> 1;
+          if (packets[mid].time.isAfter(p.time)) {
+            lo = mid + 1;
+          } else {
+            hi = mid;
+          }
+        }
+        packets.insert(lo, p);
+      }
       final repo = _packetRepository;
       if (repo != null) unawaited(repo.insert(p));
       if (packets.length > maxPackets) packets.removeLast();
@@ -1351,7 +1373,7 @@ class StationCoordinator
       _events.bumpAchievement('worldListener');
       final now = DateTime.now();
       _rxTimes.add(now);
-      _rxTimes.removeWhere((t) => now.difference(t).inSeconds > 60);
+      _pruneRxTimes(now);
     } else if (duplicate) {
       return;
     }
@@ -1488,7 +1510,7 @@ class StationCoordinator
         int? si;
         final stText = _statusTextOf(body);
         if (stText != null) {
-          si = stations.indexWhere((s) => s.call == src);
+          si = stations.indexOfCall(src);
           if (si >= 0) {
             stations[si].statusText = stText;
             _stationsDirty = true;
@@ -1715,7 +1737,7 @@ class StationCoordinator
           : raw[0].toUpperCase() + raw.substring(1).toLowerCase();
     }
     _apStatusCache[call] = info;
-    final idx = stationIndex ?? stations.indexWhere((s) => s.call == call);
+    final idx = stationIndex ?? stations.indexOfCall(call);
     if (idx >= 0) {
       stations[idx].aprslocus = {...?stations[idx].aprslocus, ...info};
     }
@@ -1757,7 +1779,7 @@ class StationCoordinator
   }
 
   void _upsertFmoStatus(String call, Map<String, String> info) {
-    final idx = stations.indexWhere((s) => s.call == call);
+    final idx = stations.indexOfCall(call);
     if (idx < 0) {
       _pendingFmo[call] = info;
       return;
@@ -1782,7 +1804,7 @@ class StationCoordinator
     DateTime? heardAt,
   }) {
     if (_detached || isStationIgnored(call)) return;
-    final idx = stations.indexWhere((s) => s.call == call);
+    final idx = stations.indexOfCall(call);
     final rawUp = raw?.toUpperCase() ?? '';
     if (receiveCountries.isNotEmpty) {
       final matched = _matchReceiveFilter(call);

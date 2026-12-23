@@ -340,6 +340,40 @@ void main() {
     expect(second, isEmpty);
   });
 
+  test('stationsFor invalidates distance cache when my fix or huangyan changes', () {
+    final h = _Harness();
+    addTearDown(h.dispose);
+
+    final south = _station('SOUTH', lat: 20.0, lng: 113.0);
+    final north = _station('NORTH', lat: 40.0, lng: 113.0);
+    final extra = _station('BS7H', lat: 15.0, lng: 117.7, comment: 'huangyan');
+    h.stats
+      ..stations = [south, north]
+      ..myHasFix = true
+      ..myLat = 20.1
+      ..myLng = 113.0
+      ..notifyListeners();
+    h.vm.setSort('distance');
+
+    expect(
+      h.vm.stationsFor('', matchesQuery: _match).map((s) => s.call),
+      ['SOUTH', 'NORTH'],
+    );
+
+    h.stats
+      ..myLat = 39.9
+      ..notifyListeners();
+    expect(
+      h.vm.stationsFor('', matchesQuery: _match).map((s) => s.call),
+      ['NORTH', 'SOUTH'],
+    );
+
+    expect(
+      h.vm.stationsFor('', huangyan: extra, matchesQuery: _match).map((s) => s.call),
+      ['NORTH', 'SOUTH', 'BS7H'],
+    );
+  });
+
   test('dispose stops repository and stream updates', () async {
     final h = _Harness();
     addTearDown(() {

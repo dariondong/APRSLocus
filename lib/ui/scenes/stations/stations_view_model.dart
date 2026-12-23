@@ -156,20 +156,26 @@ class StationsViewModel extends ViewModel<StationsState> {
     final st = state;
     final q = query.trim().toLowerCase();
     final timeFiltered = st.stationFilter.range != 'all';
+    final distanceKey = st.stationSort == 'distance' && st.hasMyStation
+        ? '${st.myLat},${st.myLng}'
+        : '';
     final key =
-        '${st.stationsVersion}|${st.stationFilter.key}|${st.stationSort}|$q|${st.receiveCountries.join(',')}|${st.receiveOthers}';
+        '${st.stationsVersion}|${st.stationFilter.key}|${st.stationSort}|$q|${st.receiveCountries.join(',')}|${st.receiveOthers}|${huangyan?.call ?? ''}|${huangyan?.comment ?? ''}|$distanceKey';
     if (!timeFiltered &&
         key == _cacheKey &&
         st.stationsVersion == _cacheVersion) {
       return _cacheList;
     }
-    var s = List<Station>.from(st.stations);
-    s = s.where(_stats.stationAllowedFor).toList();
-    if (q.isNotEmpty) {
-      s = s.where((station) => matchesQuery(station, q)).toList();
-    }
     final f = st.stationFilter;
-    if (!f.isEmpty) s = s.where(f.matches).toList();
+    final hasFilter = !f.isEmpty;
+    final hasQuery = q.isNotEmpty;
+    var s = <Station>[];
+    for (final station in st.stations) {
+      if (!_stats.stationAllowedFor(station)) continue;
+      if (hasFilter && !f.matches(station)) continue;
+      if (hasQuery && !matchesQuery(station, q)) continue;
+      s.add(station);
+    }
     if (huangyan != null) s.add(huangyan);
     switch (st.stationSort) {
       case 'recent':
@@ -177,11 +183,12 @@ class StationsViewModel extends ViewModel<StationsState> {
         break;
       case 'distance':
         if (st.hasMyStation) {
-          s.sort(
-            (a, b) => a
-                .distKm(st.myLat!, st.myLng!)
-                .compareTo(b.distKm(st.myLat!, st.myLng!)),
-          );
+          final lat = st.myLat!;
+          final lng = st.myLng!;
+          final keyed = <(Station, double)>[
+            for (final station in s) (station, station.distKm(lat, lng)),
+          ]..sort((a, b) => a.$2.compareTo(b.$2));
+          s = [for (final entry in keyed) entry.$1];
         }
         break;
       case 'status':
