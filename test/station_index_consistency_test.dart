@@ -86,6 +86,8 @@ class _Events implements StationEventSink {
   @override
   Future<List<Station>> decodeStations(String json) async => const [];
   @override
+  Future<String> encodeStations(List<Map<String, Object?>> rows) async => '[]';
+  @override
   void onHeardObserved(String line, String call, String? source) {}
   @override
   Set<String> activeHeard() => const {};
