@@ -64,6 +64,7 @@ void main() {
 
     expect(await store.loadAll(), isEmpty);
     final leftovers = await dir.list().toList();
-    expect(leftovers, isEmpty);
+    expect(leftovers.where((e) => e.path.endsWith('.json')), isEmpty,
+        reason: '不能留下可被重新读回的旧 JSON；SQLite 库文件本身可以保留');
   });
 }
