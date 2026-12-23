@@ -3555,7 +3555,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10AprsModeHint =>
-      'On the radio home screen, press MENU, Down, then 2 to enter Bluetooth programming. The connection handshake syncs the radio clock.';
+      'Once connected, tap “Read from radio” to load the current APRS settings.';
 
   @override
   String get k10AprsConnect => 'Connect the radio on the device page first.';
@@ -3571,7 +3571,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10AprsCommError =>
-      'No valid reply from the radio. Open Bluetooth programming on the radio and read again.';
+      'The radio did not return a valid response. Check the connection and read again.';
 
   @override
   String get k10AprsUnsupportedFirmware =>
@@ -3587,7 +3587,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10AprsEmpty =>
-      'The radio returned an empty APRS configuration. Reopen Bluetooth programming on the radio and try again.';
+      'The radio returned an empty APRS configuration. Confirm that you are connected to the intended radio, then read again.';
 
   @override
   String get k10AprsConflict =>
@@ -12295,7 +12295,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10GuideReadHint =>
-      'On the radio, press MENU, Down, then 2 for Bluetooth programming. Choose USB programming for a data cable, then read the radio.';
+      'Turn on Bluetooth on the radio, then connect in the app and tap “Read from radio”. If you use a data cable, enter USB programming mode on the radio.';
 
   @override
   String get k10GuideCallCompare => 'Callsign (app / radio)';
@@ -12787,7 +12787,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get k10SetupVerifyFailed =>
-      'Restart was requested. The settings could not be verified. Reopen programming on the radio and read them again.';
+      'A radio restart was requested, but the settings could not be verified. Check the Bluetooth connection and tap “Read from radio”.';
 
   @override
   String get k10SetupConsent =>

@@ -3570,7 +3570,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10AprsModeHint =>
-      'En la pantalla inicial de la radio pulsa MENU, Abajo y 2 para entrar en la programación por Bluetooth. La conexión sincroniza el reloj de la radio.';
+      'Una vez conectada la radio, pulsa «Leer de la radio» para cargar sus ajustes APRS actuales.';
 
   @override
   String get k10AprsConnect =>
@@ -3588,7 +3588,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10AprsCommError =>
-      'No hubo una respuesta válida. Abre la programación por Bluetooth en la radio y vuelve a leer.';
+      'La radio no devolvió una respuesta válida. Comprueba la conexión y vuelve a leer.';
 
   @override
   String get k10AprsUnsupportedFirmware =>
@@ -3604,7 +3604,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10AprsEmpty =>
-      'La radio devolvió una configuración APRS vacía. Abre de nuevo la programación por Bluetooth y vuelve a intentarlo.';
+      'La radio devolvió una configuración APRS vacía. Comprueba que estás conectado a la radio correcta y vuelve a leer.';
 
   @override
   String get k10AprsConflict =>
@@ -12376,7 +12376,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10GuideReadHint =>
-      'En la radio, pulsa MENU, Abajo y 2 para programar por Bluetooth. Si usas un cable de datos, elige la programación USB y lee la radio.';
+      'Activa Bluetooth en la radio, conéctala desde la app y pulsa «Leer de la radio». Si usas un cable de datos, activa el modo de programación USB en la radio.';
 
   @override
   String get k10GuideCallCompare => 'Indicativo (aplicación / radio)';
@@ -12873,7 +12873,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get k10SetupVerifyFailed =>
-      'Se solicitó reiniciar. No se pudieron verificar los ajustes. Vuelve a abrir la programación en la radio y léelos de nuevo.';
+      'Se solicitó reiniciar la radio, pero no se pudieron verificar los ajustes. Comprueba la conexión Bluetooth y pulsa «Leer de la radio».';
 
   @override
   String get k10SetupConsent =>

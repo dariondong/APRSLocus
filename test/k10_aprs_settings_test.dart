@@ -1667,6 +1667,9 @@ void main() {
     await tester.pumpAndSettle();
     final strings = S.of(tester.element(find.byType(K10AprsSettingsPage)));
     final picker = find.byKey(const ValueKey(K10AprsField.symbol));
+    expect(strings.k10AprsModeHint, contains(strings.k10AprsRead));
+    expect(strings.k10AprsModeHint, isNot(contains('MENU')));
+    expect(find.text(strings.k10AprsModeHint), findsOneWidget);
     await tester.tap(find.text(strings.k10AprsRead));
     await _pumpRadio(tester);
     expect(find.byType(TextFormField), findsNothing);

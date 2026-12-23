@@ -3552,7 +3552,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10AprsModeHint =>
-      'Di layar utama radio, tekan MENU, Bawah, lalu 2 untuk masuk ke mode pemrograman Bluetooth. Jabat tangan menyinkronkan jam radio.';
+      'Setelah tersambung, ketuk “Baca dari radio” untuk memuat pengaturan APRS saat ini.';
 
   @override
   String get k10AprsConnect =>
@@ -3569,7 +3569,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10AprsCommError =>
-      'Tidak ada respons radio yang valid. Buka pemrograman Bluetooth pada radio, lalu baca lagi.';
+      'Radio tidak memberikan respons yang valid. Periksa sambungan lalu baca ulang.';
 
   @override
   String get k10AprsUnsupportedFirmware =>
@@ -3585,7 +3585,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10AprsEmpty =>
-      'Radio mengembalikan konfigurasi APRS kosong. Buka ulang pemrograman Bluetooth dan coba lagi.';
+      'Radio mengembalikan konfigurasi APRS kosong. Pastikan radio yang tersambung adalah radio yang ingin dibaca, lalu baca ulang.';
 
   @override
   String get k10AprsConflict =>
@@ -12314,7 +12314,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10GuideReadHint =>
-      'Di radio, tekan MENU, Bawah, lalu 2 untuk pemrograman Bluetooth. Jika memakai kabel data, pilih pemrograman USB lalu baca radio.';
+      'Aktifkan Bluetooth pada radio, sambungkan dari aplikasi, lalu ketuk “Baca dari radio”. Jika memakai kabel data, pilih mode pemrograman USB pada radio.';
 
   @override
   String get k10GuideCallCompare => 'Tanda panggil (aplikasi / radio)';
@@ -12805,7 +12805,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get k10SetupVerifyFailed =>
-      'Mulai ulang diminta. Pengaturan belum terverifikasi. Buka kembali pemrograman pada radio dan baca lagi.';
+      'Radio diminta memulai ulang, tetapi pengaturannya belum dapat diverifikasi. Periksa sambungan Bluetooth dan ketuk “Baca dari radio”.';
 
   @override
   String get k10SetupConsent =>
