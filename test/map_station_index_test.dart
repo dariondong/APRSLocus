@@ -28,7 +28,7 @@ Station _station(
 }
 
 void main() {
-  test('projectWorld0 scaled by 2^z matches WebMercator and Baidu projections', () {
+  test('projectWorld0 scaled by 2^z matches WebMercator, Baidu and custom projections', () {
     const coords = [
       (39.9042, 116.4074),
       (31.2304, 121.4737),
@@ -36,7 +36,14 @@ void main() {
       (-33.8688, 151.2093),
     ];
     const zooms = [3.0, 9.0, 11.5, 16.0];
-    for (final mapType in [MapType.osm, MapType.gaode, MapType.baidu]) {
+    for (final mapType in [
+      MapType.osm,
+      MapType.gaode,
+      MapType.baidu,
+      MapType.customMercator,
+      MapType.customGcj,
+      MapType.customGeographic,
+    ]) {
       final proj = projectionFor(mapType);
       final isGcj = isGcjMapType(mapType);
       for (final (lat, lng) in coords) {
