@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../data/cache/tile_cache.dart';
@@ -138,6 +140,16 @@ void clearAllData() {
   stationCoordinator.saveStations();
   messagingCoordinator.saveMessages();
   groupChatCoordinator.saveChatGroups();
+  unawaited(
+    messagingCoordinator.clearMessageStorage().catchError((Object e) {
+      log(LogLevel.warn, '消息存储', '清空失败：$e');
+    }),
+  );
+  unawaited(
+    groupChatCoordinator.clearGroupStorage().catchError((Object e) {
+      log(LogLevel.warn, '群聊存储', '清空失败：$e');
+    }),
+  );
   logStore.clearLogs();
   notify();
 }
@@ -278,8 +290,10 @@ Future<void> factoryReset() async {
   } catch (_) {}
   try {
     await stationCoordinator.clearStationStorage();
+    await messagingCoordinator.clearMessageStorage();
+    await groupChatCoordinator.clearGroupStorage();
   } catch (e) {
-    log(LogLevel.warn, '台站存储', '清空失败：$e');
+    log(LogLevel.warn, '存储', '清空失败：$e');
   }
   try {
     await TileCache.clear();

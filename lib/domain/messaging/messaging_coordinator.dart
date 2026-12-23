@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../contracts/message_storage_repository.dart';
 import '../contracts/persistable_section.dart';
 import '../../model/aprs_message.dart';
 import '../../model/chat_group.dart';
@@ -29,6 +30,8 @@ import 'aprs_ack.dart';
 import 'strategy_codec.dart';
 import '../contracts/pref_reader.dart';
 import '../contracts/pref_writer.dart';
+
+String _encodeMessagesJson(List<Map<String, dynamic>> rows) => jsonEncode(rows);
 
 class MsgResend {
   MsgResend(this.id, this.raw, this.to, this.dueAt, {DateTime? startedAt})
@@ -61,6 +64,7 @@ class MessagingCoordinator
     required MessagingHost host,
     required StationDirectory stations,
     required CoordinatorStore store,
+    MessageStorageRepository? messageStorage,
     String? Function()? k10RadioCall,
     Clock? clock,
     TimerFactory? timers,
@@ -70,6 +74,7 @@ class MessagingCoordinator
        _host = host,
        _stationDirectory = stations,
        _store = store,
+       _messageStorage = messageStorage,
        _k10RadioCall = k10RadioCall,
        _clock = clock ?? const SystemClock(),
        _timers = timers ?? const SystemTimerFactory();
@@ -81,6 +86,8 @@ class MessagingCoordinator
   final MessagingHost _host;
   final StationDirectory _stationDirectory;
   final CoordinatorStore _store;
+  final MessageStorageRepository? _messageStorage;
+  String? messageStorageError;
   final Clock _clock;
   final TimerFactory _timers;
   TimerHandle? _resendTimer;
@@ -312,10 +319,102 @@ class MessagingCoordinator
     'groupReadAt',
   };
 
+  bool get _useMessageDb =>
+      _messageStorage != null && _messageStorage.available;
+
+  void _persistInsertMessage(AprsMsg message) {
+    if (_useMessageDb) {
+      _messageStorage!.enqueueInsertMessage(message, maxMessages: _maxMessages);
+    } else {
+      saveMessages();
+    }
+  }
+
+  void _persistUpdateMessage(AprsMsg message) {
+    if (_useMessageDb) {
+      _messageStorage!.enqueueUpdateMessage(message);
+    } else {
+      saveMessages();
+    }
+  }
+
+  Future<void> clearMessageStorage() async {
+    final storage = _messageStorage;
+    if (storage != null && storage.available) {
+      await storage.clearMessages();
+    }
+  }
+
+  Future<void> syncMessagesToStorage() async {
+    if (_useMessageDb) {
+      await _messageStorage!.replaceMessages(List<AprsMsg>.of(messages));
+    }
+    await saveMessagesNow();
+  }
+
+  Future<void> restoreMessagesFromStore(PrefReader p) async {
+    final storage = _messageStorage;
+    if (storage != null && !storage.available) {
+      try {
+        await storage.init();
+      } catch (e) {
+        messageStorageError = '$e';
+      }
+    }
+    _loadReadMaps(p);
+    if (_useMessageDb) {
+      final msgsJson = p.getString('messages');
+      if (msgsJson != null && msgsJson.isNotEmpty) {
+        if (_decodeMessagesJson(msgsJson)) {
+          await storage!.replaceMessages(List<AprsMsg>.of(messages));
+          final store = await _store.openStore();
+          await store?.remove('messages');
+        }
+      } else {
+        final stored = await storage!.loadMessages();
+        messages
+          ..clear()
+          ..addAll(stored);
+      }
+      _recalcUnread();
+      return;
+    }
+    loadMessages(p);
+    _recalcUnread();
+  }
+
   @override
   Future<void> load(PrefReader p) async {
     loadSettings(p);
     loadQuickTexts(p);
+    final storage = _messageStorage;
+    if (storage != null && !storage.available) {
+      try {
+        await storage.init();
+      } catch (e) {
+        messageStorageError = '$e';
+      }
+    }
+    if (_useMessageDb) {
+      _loadReadMaps(p);
+      final stored = await storage!.loadMessages();
+      if (stored.isNotEmpty) {
+        messages
+          ..clear()
+          ..addAll(stored);
+      } else {
+        final msgsJson = p.getString('messages');
+        if (msgsJson != null && msgsJson.isNotEmpty) {
+          if (_decodeMessagesJson(msgsJson)) {
+            await storage.replaceMessages(List<AprsMsg>.of(messages));
+            final store = await _store.openStore();
+            await store?.remove('messages');
+          }
+        }
+      }
+      _recalcUnread();
+      return;
+    }
     loadMessages(p);
     _recalcUnread();
   }
@@ -348,17 +447,23 @@ class MessagingCoordinator
     }
   }
 
-  void loadMessages(PrefReader p) {
-    final msgsJson = p.getString('messages');
-    if (msgsJson != null && msgsJson.isNotEmpty) {
-      try {
-        final list = jsonDecode(msgsJson) as List;
-        messages.clear();
-        messages.addAll(
-          list.map((j) => AprsMsg.fromJson(j as Map<String, dynamic>)),
-        );
-      } catch (_) {}
+  bool _decodeMessagesJson(String msgsJson) {
+    try {
+      final list = jsonDecode(msgsJson) as List;
+      final parsed = list
+          .map((j) => AprsMsg.fromJson(j as Map<String, dynamic>))
+          .toList();
+      messages
+        ..clear()
+        ..addAll(parsed);
+      return true;
+    } catch (e) {
+      messageStorageError = '$e';
+      return false;
     }
+  }
+
+  void _loadReadMaps(PrefReader p) {
     final readJson = p.getString('readAt');
     if (readJson != null && readJson.isNotEmpty) {
       try {
@@ -367,7 +472,9 @@ class MessagingCoordinator
         map.forEach((k, v) {
           _readAt[k] = DateTime.fromMillisecondsSinceEpoch(v as int);
         });
-      } catch (_) {}
+      } catch (e) {
+        messageStorageError = '$e';
+      }
     }
     final groupReadJson = p.getString('groupReadAt');
     if (groupReadJson != null && groupReadJson.isNotEmpty) {
@@ -377,8 +484,18 @@ class MessagingCoordinator
         map.forEach((k, v) {
           _groupReadAt[k] = DateTime.fromMillisecondsSinceEpoch(v as int);
         });
-      } catch (_) {}
+      } catch (e) {
+        messageStorageError = '$e';
+      }
     }
+  }
+
+  void loadMessages(PrefReader p) {
+    final msgsJson = p.getString('messages');
+    if (msgsJson != null && msgsJson.isNotEmpty) {
+      _decodeMessagesJson(msgsJson);
+    }
+    _loadReadMaps(p);
   }
 
   @override
@@ -388,6 +505,10 @@ class MessagingCoordinator
     await p.setInt('msgResendGapSec', msgResendGapSec);
     await p.setInt('msgResendTimes', msgResendTimes);
     await p.setStringList('quickTexts', quickTexts);
+    if (_useMessageDb) {
+      await _messageStorage!.flush();
+      return;
+    }
     final msgsJson = jsonEncode(messages.map((m) => m.toJson()).toList());
     await p.setString('messages', msgsJson);
   }
@@ -430,14 +551,20 @@ class MessagingCoordinator
     unawaited(saveMessagesNow());
   }
 
-  Future<void> saveMessagesNow() async {
+  Future<void> saveMessagesNow({bool forBackup = false}) async {
     if (!_host.canSaveMessages) return;
     try {
+      if (_useMessageDb) {
+        await _messageStorage!.flush();
+      }
       final store = await _store.openStore();
       if (_detached || store == null) return;
-      final json = jsonEncode(messages.map((m) => m.toJson()).toList());
-      await store.setString('messages', json);
-      if (_detached) return;
+      if (forBackup || !_useMessageDb) {
+        final rows = messages.map((m) => m.toJson()).toList(growable: false);
+        final json = await compute(_encodeMessagesJson, rows);
+        await store.setString('messages', json);
+        if (_detached) return;
+      }
       final readJson = jsonEncode(
         _readAt.map((k, v) => MapEntry(k, v.millisecondsSinceEpoch)),
       );
@@ -447,7 +574,9 @@ class MessagingCoordinator
         _groupReadAt.map((k, v) => MapEntry(k, v.millisecondsSinceEpoch)),
       );
       await store.setString('groupReadAt', groupReadJson);
-    } catch (_) {}
+    } catch (e) {
+      messageStorageError = '$e';
+    }
   }
 
   bool addQuickText(String raw) {
@@ -473,6 +602,9 @@ class MessagingCoordinator
     messages.clear();
     unreadMessages = 0;
     _readAt.clear();
+    if (_useMessageDb) {
+      unawaited(_messageStorage!.clearMessages());
+    }
     saveMessages();
     _changed();
   }
@@ -503,6 +635,9 @@ class MessagingCoordinator
     _readAt.remove(target);
     _clearContactFlags({target});
     _recalcUnread();
+    if (_useMessageDb) {
+      unawaited(_messageStorage!.replaceMessages(List<AprsMsg>.of(messages)));
+    }
     saveMessages();
     _changed();
     _log(LogLevel.info, '消息', '已删除与 $target 的聊天记录');
@@ -513,6 +648,9 @@ class MessagingCoordinator
     messages.removeWhere((m) => m.groupId == groupId);
     _groupReadAt.remove(groupId);
     _recalcUnread();
+    if (_useMessageDb) {
+      unawaited(_messageStorage!.deleteGroupMessages(groupId));
+    }
     saveMessages();
     _changed();
     _log(LogLevel.info, '消息', '已清空群聊聊天记录');
@@ -536,6 +674,9 @@ class MessagingCoordinator
     }
     _clearContactFlags(cs);
     _recalcUnread();
+    if (_useMessageDb) {
+      unawaited(_messageStorage!.replaceMessages(List<AprsMsg>.of(messages)));
+    }
     saveMessages();
     _changed();
     _log(LogLevel.info, '消息', '已删除 ${cs.length} 个单聊、${gs.length} 个群聊的聊天记录');
@@ -774,10 +915,10 @@ class MessagingCoordinator
     for (final m in messages) {
       if (m.id == id && m.sent) {
         m.tries += 1;
-        break;
+        _persistUpdateMessage(m);
+        return;
       }
     }
-    saveMessages();
   }
 
   void tickMsgResend(DateTime now) {
@@ -864,7 +1005,7 @@ class MessagingCoordinator
         return false;
       }
       m.k10Tx = K10MessageTx.queued;
-      saveMessages();
+      _persistUpdateMessage(m);
       _changed();
       return true;
     }
@@ -883,7 +1024,7 @@ class MessagingCoordinator
       );
       _rescheduleResendTimer();
     }
-    saveMessages();
+    _persistUpdateMessage(m);
     _log(LogLevel.info, '消息', '手动重发给 ${m.to}（编号 ${m.id}）');
     _changed();
     return true;
@@ -897,7 +1038,7 @@ class MessagingCoordinator
     message.k10Tx = accepted || message.acked
         ? K10MessageTx.accepted
         : K10MessageTx.unconfirmed;
-    saveMessages();
+    _persistUpdateMessage(message);
     _changed();
   }
 
@@ -975,7 +1116,7 @@ class MessagingCoordinator
       if (error != null) return error;
     }
     messages.insert(0, message);
-    saveMessages();
+    _persistInsertMessage(message);
     if (k10Queued) {
       _changed();
       return null;
@@ -1058,7 +1199,7 @@ class MessagingCoordinator
     }
     messages.insert(0, message);
     if (messages.length > _maxMessages) messages.removeLast();
-    saveMessages();
+    _persistInsertMessage(message);
     if (!k10Queued) _transport.bumpPacketsTx();
     _bump('sendMsg');
     if (!k10Queued && _transport.msgLinkUp) {
@@ -1091,22 +1232,20 @@ class MessagingCoordinator
   ) {
     final st = _stationFromLabel(frame.label);
     final msg = _host.msgLocation;
-    messages.insert(
-      0,
-      AprsMsg(
-        src,
-        addressee,
-        st ?? msg,
-        DateTime.now(),
-        type: 'location',
-        lat: frame.lat,
-        lng: frame.lng,
-        stationCall: st,
-      ),
+    final inserted = AprsMsg(
+      src,
+      addressee,
+      st ?? msg,
+      DateTime.now(),
+      type: 'location',
+      lat: frame.lat,
+      lng: frame.lng,
+      stationCall: st,
     );
+    messages.insert(0, inserted);
     if (messages.length > _maxMessages) messages.removeLast();
     _recalcUnread();
-    saveMessages();
+    _persistInsertMessage(inserted);
     _bump('receiveMsg');
     _emitMessage(src, msg, null);
     _changed();
@@ -1172,16 +1311,19 @@ class MessagingCoordinator
       if (radioAck != null) {
         radioAck.acked = true;
         radioAck.k10Tx = K10MessageTx.accepted;
+        _persistUpdateMessage(radioAck);
       } else if (addressedToApp) {
         for (final m in messages) {
-          if (m.sent && m.k10Tx == null && m.id == ackedId) m.acked = true;
+          if (m.sent && m.k10Tx == null && m.id == ackedId) {
+            m.acked = true;
+            _persistUpdateMessage(m);
+          }
         }
         _msgResend.remove(ackedId);
         _msgResendStopped.remove(ackedId);
         _rescheduleResendTimer();
         if (!_detached) _strategy.acknowledgeStrategy(ackedId, src);
       }
-      saveMessages();
       _changed();
       return null;
     }
@@ -1246,7 +1388,7 @@ class MessagingCoordinator
       if (!_detached) _groupChat.noteGroupSender(groupId, src);
     }
     _recalcUnread();
-    saveMessages();
+    _persistInsertMessage(msg);
     _bump('receiveMsg');
     _emitMessage(src, text, groupId);
     return (text, ackId);

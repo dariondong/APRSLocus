@@ -74,6 +74,7 @@ import '../model/device/audio_config.dart';
 import '../model/device/box_config.dart';
 import '../data/sources/packet_dao_factory.dart';
 import '../data/sources/station_dao_factory.dart';
+import '../data/sources/message_dao_factory.dart';
 import '../data/sources/credential_store.dart';
 import '../data/sources/flutter_secure_key_value_store.dart';
 import '../data/sources/preferences_dao.dart';
@@ -83,6 +84,8 @@ import '../domain/contracts/packet_repository.dart';
 import '../domain/contracts/station_storage_repository.dart';
 import '../data/repositories/packet_repository_impl.dart';
 import '../data/repositories/station_storage_repository_impl.dart';
+import '../domain/contracts/message_storage_repository.dart';
+import '../data/repositories/message_storage_repository_impl.dart';
 import '../data/repositories/satellite_settings_repository.dart';
 import '../data/sources/pref_write_cache.dart';
 import '../domain/navigation/ui_intent_controller.dart';
@@ -143,6 +146,7 @@ class AppContainer {
   AppContainer({
     PacketRepository? packetRepository,
     StationStorageRepository? stationStorageRepository,
+    MessageStorageRepository? messageStorageRepository,
     PreferencesDao? preferencesDao,
     SecureKeyValueStore? secureKeyValueStore,
     SatelliteSettingsRepository? satelliteSettings,
@@ -156,6 +160,7 @@ class AppContainer {
     wiring = AppWiring(
       packetRepository: packetRepository,
       stationStorageRepository: stationStorageRepository,
+      messageStorageRepository: messageStorageRepository,
       preferencesDao: preferencesDao,
       secureKeyValueStore: secureKeyValueStore,
       satelliteSettings: satelliteSettings,

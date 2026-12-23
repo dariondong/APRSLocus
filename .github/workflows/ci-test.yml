@@ -1178,6 +1178,9 @@ jobs:
       - name: Test sqlite track log store
         run: flutter test test/sqlite_track_log_test.dart
 
+      - name: Test sqlite message and group storage
+        run: flutter test test/sqlite_message_dao_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |
