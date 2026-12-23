@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import '../../../domain/beacon/beacon_phase.dart';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
@@ -21,6 +20,8 @@ import '../../widgets/common_widgets.dart';
 import 'station_detail.dart';
 import '../../widgets/station_note.dart';
 import 'tile_map.dart';
+import 'map_viewport.dart';
+import 'station_marker_layer.dart';
 import 'vector_map.dart';
 import 'station_density.dart';
 import 'station_heat_controller.dart';
@@ -149,8 +150,12 @@ class _MapPageViewState extends State<_MapPageView>
 
   MapState get _st => _vm.state;
 
-  double _zoom = 11.0;
-  Offset _pan = Offset.zero;
+  late final MapViewportController _viewport;
+  late final Listenable _heatRepaint;
+  bool _lastShowHeatmap = false;
+  bool _lastRotated = false;
+  double get _zoom => _viewport.value.zoom;
+  Offset get _pan => _viewport.value.pan;
   bool _showTracks = true;
   bool _heatEnabled = true;
   StationHeatController? _heatCtrl;
@@ -163,9 +168,9 @@ class _MapPageViewState extends State<_MapPageView>
 
   late final AnimationController _rotCtrl;
   Tween<double> _rotTween = Tween<double>(begin: 0, end: 0);
-  double _rot = 0;
-  double _rotCos = 1;
-  double _rotSin = 0;
+  double get _rot => _viewport.value.rot;
+  double get _rotCos => _viewport.value.rotCos;
+  double get _rotSin => _viewport.value.rotSin;
 
   double _rotWant = 0;
 
@@ -218,6 +223,9 @@ class _MapPageViewState extends State<_MapPageView>
   @override
   void initState() {
     super.initState();
+    _viewport = MapViewportController(
+      MapViewport(zoom: 11.0, pan: Offset.zero),
+    );
     _pulse = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
@@ -230,20 +238,39 @@ class _MapPageViewState extends State<_MapPageView>
       vsync: this,
       powerSave: () => _st.powerSave || C.perfMode,
     );
+    _heatRepaint = Listenable.merge([_heatCtrl!, _viewport]);
+    _viewport.addListener(_onViewportChanged);
+  }
+
+  void _onViewportChanged() {
+    if (!mounted) return;
+    if (!_usePluginMap && _showHeatmap && !_lastSize.isEmpty) {
+      _ensureHeat(_lastSize);
+    }
+    final nextHeat = _showHeatmap;
+    final nextRot = _rot != 0;
+    if (nextHeat != _lastShowHeatmap || nextRot != _lastRotated) {
+      _lastShowHeatmap = nextHeat;
+      _lastRotated = nextRot;
+      setState(() {});
+    }
   }
 
   void _syncPulse() {
     if (_st.powerSave || C.perfMode) {
       if (_pulse.isAnimating) {
         _pulse.stop();
-        _forceMarkerRebuild = true;
       }
       return;
     }
     final sel = _selected?.call;
+    final now = DateTime.now();
     var moving = 0;
     for (final s in _visible) {
-      if (s.effectiveStatus == St.moving) moving++;
+      if (s.effectiveStatusAt(now) == St.moving) {
+        moving++;
+        if (moving > 12) break;
+      }
     }
     final desktop =
         !kIsWeb &&
@@ -254,7 +281,6 @@ class _MapPageViewState extends State<_MapPageView>
     if (moving > 12) {
       if (_pulse.isAnimating) {
         _pulse.stop();
-        _forceMarkerRebuild = true;
       }
       return;
     }
@@ -262,21 +288,26 @@ class _MapPageViewState extends State<_MapPageView>
       _pulse.repeat();
     } else if (!need && _pulse.isAnimating) {
       _pulse.stop();
-      _forceMarkerRebuild = true;
     }
   }
+
+  List<Station>? _frozenStations;
 
   @override
   void didUpdateWidget(covariant _MapPageView old) {
     super.didUpdateWidget(old);
-    if (old.frozen && !widget.frozen) _forceMarkerRebuild = true;
+    if (old.frozen && !widget.frozen) {
+      _frozenStations = null;
+    }
   }
 
   @override
   void dispose() {
     _cancelAnim();
+    _viewport.removeListener(_onViewportChanged);
     _heatCtrl?.dispose();
     _heatCtrl = null;
+    _viewport.dispose();
     _pulse.dispose();
     _rotCtrl.dispose();
     _hover.dispose();
@@ -296,19 +327,6 @@ class _MapPageViewState extends State<_MapPageView>
   (double, double) get _projBase =>
       _isGcjTile ? _gcjBase : (_baseLat, _baseLng);
 
-  final Map<String, (double, double)> _gcjCache = {};
-
-  (double, double) _toTileCoord(double lat, double lng) {
-    if (!_isGcjTile) return (lat, lng);
-    final key = '${lat.toStringAsFixed(6)}|${lng.toStringAsFixed(6)}';
-    final v = _gcjCache[key];
-    if (v != null) return v;
-    if (_gcjCache.length > 3000) _gcjCache.clear();
-    final r = Gcj.wgsToGcj(lat, lng);
-    _gcjCache[key] = r;
-    return r;
-  }
-
   MapProjection get _proj => projectionFor(_currentMapType);
 
   static double _nearest(double target, double ref) {
@@ -326,33 +344,17 @@ class _MapPageViewState extends State<_MapPageView>
     );
   }
 
-  Offset _worldOffset(double lat, double lng) {
-    final g = _toTileCoord(lat, lng);
-    final b = _projBase;
-    final c = _proj.latLngToPx(b.$1, b.$2, _zoom);
-    final p = _proj.latLngToPx(g.$1, g.$2, _zoom);
-    return Offset(p.dx - c.dx + _pan.dx, p.dy - c.dy + _pan.dy);
-  }
+  MapTransform _transformFor(Size size) => MapTransform(
+    viewport: _viewport.value,
+    mapType: _currentMapType,
+    size: size,
+  );
 
-  Offset _toCanvas(double lat, double lng, Size childSize) {
-    final w = _worldOffset(lat, lng);
-    return Offset(w.dx + childSize.width / 2, w.dy + childSize.height / 2);
-  }
+  Offset _toCanvas(double lat, double lng, Size childSize) =>
+      _transformFor(childSize).latLngToCanvas(lat, lng);
 
-  Offset _toScreen(double lat, double lng, Size size) {
-    final raw = _toCanvas(lat, lng, size);
-    return _rot == 0 ? raw : _spin(raw, size.center(Offset.zero));
-  }
-
-  Offset _worldToScreen(double wx0, double wy0, Size size) {
-    final c = _proj.latLngToPx(_projBase.$1, _projBase.$2, _zoom);
-    final pow2 = math.pow(2, _zoom).toDouble();
-    final p = Offset(
-      wx0 * pow2 - c.dx + size.width / 2 + _pan.dx,
-      wy0 * pow2 - c.dy + size.height / 2 + _pan.dy,
-    );
-    return _rot == 0 ? p : _spin(p, size.center(Offset.zero));
-  }
+  Offset _toScreen(double lat, double lng, Size size) =>
+      _transformFor(size).latLngToScreen(lat, lng);
 
   List<StationPoint> _heatQuery(GeoRect bounds) => _vm.queryStationPoints(
         bounds,
@@ -500,24 +502,24 @@ class _MapPageViewState extends State<_MapPageView>
     final r = _rotTween.evaluate(_rotCtrl);
     if (r == _rot) return;
     _heatCtrl?.markViewChanged();
-    setState(() {
-      _rot = r;
-      _rotCos = math.cos(r);
-      _rotSin = math.sin(r);
-    });
+    _viewport.setRotation(r);
   }
 
   Widget _mapCanvas(Size size, Widget child) {
     if (_rot == 0 || _diag <= 0) return child;
     return ClipRect(
-      child: Transform.rotate(
-        angle: _rot,
+      child: ValueListenableBuilder<MapViewport>(
+        valueListenable: _viewport,
         child: OverflowBox(
           minWidth: _diag,
           maxWidth: _diag,
           minHeight: _diag,
           maxHeight: _diag,
           child: SizedBox(width: _diag, height: _diag, child: child),
+        ),
+        builder: (_, vp, inner) => Transform.rotate(
+          angle: vp.rot,
+          child: inner,
         ),
       ),
     );
@@ -539,13 +541,8 @@ class _MapPageViewState extends State<_MapPageView>
     return (g.$1, wrapLng(g.$2));
   }
 
-  Offset _panFor(double lat, double lng, double zoom) {
-    final g = _toTileCoord(lat, lng);
-    final b = _projBase;
-    final c = _proj.latLngToPx(b.$1, b.$2, zoom);
-    final p = _proj.latLngToPx(g.$1, g.$2, zoom);
-    return c - p;
-  }
+  Offset _panFor(double lat, double lng, double zoom) =>
+      MapTransform.panFor(lat, lng, zoom, _currentMapType);
 
   String get _scaleText {
     const pxLen = 120.0;
@@ -591,10 +588,7 @@ class _MapPageViewState extends State<_MapPageView>
       final z = _fromZoom + (_toZoom - _fromZoom) * t;
       final wc = Offset.lerp(wc1, wc2, t)!;
       final c = _proj.latLngToPx(_projBase.$1, _projBase.$2, z);
-      setState(() {
-        _zoom = z;
-        _pan = c - wc * math.pow(2, z - ref).toDouble();
-      });
+      _viewport.setView(z, c - wc * math.pow(2, z - ref).toDouble());
     });
     ctrl.addStatusListener((s) {
       if (s == AnimationStatus.completed && _viewAnim == ctrl) {
@@ -611,16 +605,13 @@ class _MapPageViewState extends State<_MapPageView>
   void _setView(double zoom, Offset pan) {
     _cancelAnim();
     _heatCtrl?.markViewChanged();
-    setState(() {
-      _zoom = zoom;
-      _pan = pan;
-    });
+    _viewport.setView(zoom, pan);
   }
 
   void _panDelta(Offset delta) {
     _cancelAnim();
     _heatCtrl?.markViewChanged();
-    setState(() => _pan += delta);
+    _viewport.panBy(delta);
   }
 
   Offset _panForCenter(double newZoom) {
@@ -667,9 +658,21 @@ class _MapPageViewState extends State<_MapPageView>
             st0.myHasFix &&
             st0.myLat != null &&
             st0.myLng != null) {
-          _pan = _panFor(st0.myLat!, st0.myLng!, _zoom);
+          final target = _panFor(st0.myLat!, st0.myLng!, _zoom);
+          if (target != _pan) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || !_followMe) return;
+              final cur = _st;
+              if (!cur.myHasFix || cur.myLat == null || cur.myLng == null) {
+                return;
+              }
+              _viewport.setPan(_panFor(cur.myLat!, cur.myLng!, _zoom));
+            });
+          }
         }
         _syncRot();
+        _lastShowHeatmap = _showHeatmap;
+        _lastRotated = _rot != 0;
         if (!_usePluginMap && _showHeatmap) {
           _ensureHeat(size);
         } else {
@@ -700,7 +703,6 @@ class _MapPageViewState extends State<_MapPageView>
         if (widget.frozen) {
           if (_pulse.isAnimating) {
             _pulse.stop();
-            _forceMarkerRebuild = true;
           }
         } else {
           _syncPulse();
@@ -730,7 +732,8 @@ class _MapPageViewState extends State<_MapPageView>
                           styleUrl: vectorStyleUrlFor(_currentMapType.name),
                           stationsVersion: _st.stationsVersion,
                           myCall: _st.myFullCall,
-                          showHeatmap: _showHeatmap,
+                          heatEnabled: _heatEnabled,
+                          heatZoom: _heatZoom,
                           heatLevel: _st.heatLevel,
                           heatQuery: _heatQuery,
                           heatDataKey: Object.hash(
@@ -768,6 +771,7 @@ class _MapPageViewState extends State<_MapPageView>
                             centerLng: _projBase.$2,
                             zoom: _zoom,
                             pan: _pan,
+                            viewport: _viewport,
                             onPan: _panDelta,
                             onViewChanged: _setView,
                             onZoomRequest: (z, p) => _animateTo(z, p),
@@ -790,8 +794,8 @@ class _MapPageViewState extends State<_MapPageView>
                     painter: _TrackOverlayPainter(
                       points: _st.myTrack,
                       color: C.blue,
-                      toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                      rot: _rot,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -805,8 +809,8 @@ class _MapPageViewState extends State<_MapPageView>
                     painter: _BeaconMarkPainter(
                       points: _st.beaconMarks,
                       color: C.orange,
-                      toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                      rot: _rot,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -822,8 +826,8 @@ class _MapPageViewState extends State<_MapPageView>
                     painter: _TrackOverlayPainter(
                       points: _selected!.track,
                       color: _selected!.color,
-                      toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                      rot: _rot,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -838,7 +842,8 @@ class _MapPageViewState extends State<_MapPageView>
                       lat: _st.myLat!,
                       lng: _st.myLng!,
                       accuracyM: _st.myAccuracy,
-                      toScreen: (lat, lng) => _toScreen(lat, lng, size),
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -848,27 +853,14 @@ class _MapPageViewState extends State<_MapPageView>
                 child: ClipRect(
                   clipper: _ovClip,
                   child: RepaintBoundary(
-                    child: AnimatedBuilder(
-                      animation: _heatCtrl!,
-                      builder: (_, __) {
-                        final ctrl = _heatCtrl!;
-                        return CustomPaint(
-                          size: size,
-                          painter: _HeatmapPainter(
-                            image: ctrl.image,
-                            grid: ctrl.grid,
-                            previousImage: ctrl.previousImage,
-                            previousGrid: ctrl.previousGrid,
-                            transition: ctrl.transition.value,
-                            worldToScreen: (wx, wy) =>
-                                _worldToScreen(wx, wy, size),
-                            pan: _pan,
-                            zoom: _zoom,
-                            rot: _rot,
-                            size: size,
-                          ),
-                        );
-                      },
+                    child: CustomPaint(
+                      size: size,
+                      painter: _HeatmapPainter(
+                        ctrl: _heatCtrl!,
+                        viewport: _viewport,
+                        mapType: _currentMapType,
+                        repaint: _heatRepaint,
+                      ),
                     ),
                   ),
                 ),
@@ -877,15 +869,13 @@ class _MapPageViewState extends State<_MapPageView>
               IgnorePointer(
                 child: ClipRect(
                   clipper: _ovClip,
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: vm.tick,
-                    builder: (_, _, _) => CustomPaint(
-                      size: size,
-                      painter: _SatellitePainter(
-                        tle: _st.satSelected!,
-                        now: DateTime.now(),
-                        toScreen: (lat, lng) => _toScreen(lat, lng, size),
-                      ),
+                  child: CustomPaint(
+                    size: size,
+                    painter: _SatellitePainter(
+                      tle: _st.satSelected!,
+                      tick: vm.tick,
+                      viewport: _viewport,
+                      mapType: _currentMapType,
                     ),
                   ),
                 ),
@@ -922,7 +912,17 @@ class _MapPageViewState extends State<_MapPageView>
                 ),
               ),
             ),
-            if (!_usePluginMap) _focusMarker(size),
+            if (!_usePluginMap)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ValueListenableBuilder<MapViewport>(
+                    valueListenable: _viewport,
+                    builder: (_, _, _) => Stack(
+                      children: [_focusMarker(size)],
+                    ),
+                  ),
+                ),
+              ),
             Positioned.fill(
               child: BackdropGroup(
                 child: Stack(
@@ -971,13 +971,18 @@ class _MapPageViewState extends State<_MapPageView>
                             14 +
                             MediaQuery.of(context).padding.bottom +
                             widget.bottomInset,
-                        child: ValueListenableBuilder<Offset?>(
-                          valueListenable: _hover,
-                          builder: (_, hp, _) => _bottomControls(hp),
+                        child: ListenableBuilder(
+                          listenable: Listenable.merge([_hover, _viewport]),
+                          builder: (_, _) => _bottomControls(_hover.value),
                         ),
                       ),
                     if (_st.mapCenterCoord)
-                      Positioned.fill(child: _centerCoord(size)),
+                      Positioned.fill(
+                        child: ValueListenableBuilder<MapViewport>(
+                          valueListenable: _viewport,
+                          builder: (_, _, _) => _centerCoord(size),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -996,11 +1001,10 @@ class _MapPageViewState extends State<_MapPageView>
       _didInitView = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        setState(() => _selected = focus);
         _cancelAnim();
+        _viewport.setView(14.0, _panFor(focus.lat, focus.lng, 14.0));
         setState(() {
-          _zoom = 14.0;
-          _pan = _panFor(focus.lat, focus.lng, 14.0);
+          _selected = focus;
           _vm.setMapFollowMode(0);
         });
       });
@@ -1018,15 +1022,15 @@ class _MapPageViewState extends State<_MapPageView>
     return false;
   }
 
-  List<Widget>? _markerCache;
-  Size? _markerCacheSize;
-  int _markerViewHash = 0;
-  String? _markerSelHash;
-  List<Station>? _markerVisibleList;
-  bool _forceMarkerRebuild = false;
-  bool _markerLabelsAlways = false;
-
   Widget _markerOverlay() {
+    final selected = _selected;
+    final List<Station> markerStations;
+    if (widget.frozen) {
+      markerStations = _frozenStations ??= _visible;
+    } else {
+      _frozenStations = null;
+      markerStations = _visible;
+    }
     return LayoutBuilder(
       builder: (ctx, constraints) {
         final canvas = constraints.biggest;
@@ -1034,198 +1038,99 @@ class _MapPageViewState extends State<_MapPageView>
           fit: StackFit.expand,
           clipBehavior: Clip.none,
           children: [
-            if (_st.myHasFix) _myMarker(canvas),
-            if (!_showHeatmap) ..._stationMarkers(canvas),
+            if (!_showHeatmap)
+              RepaintBoundary(
+                child: StationMarkerLayer(
+                  viewport: _viewport,
+                  mapType: _currentMapType,
+                  stations: markerStations,
+                  selectedCall: selected?.call,
+                  showLabelsAlways: _st.mapLabelsAlways,
+                  isSatellite: _isSat,
+                  frozen: widget.frozen,
+                  pulse: _pulse,
+                  onTap: (s) => setState(() {
+                    _selected = s;
+                    _syncPulse();
+                  }),
+                  onDoubleTap: _openDetail,
+                  onLongPress: _showQuickMessage,
+                ),
+              ),
+            if (_st.myHasFix)
+              ValueListenableBuilder<MapViewport>(
+                valueListenable: _viewport,
+                builder: (_, _, _) => _myMarker(canvas),
+              ),
+            if (!_showHeatmap && selected != null)
+              ValueListenableBuilder<MapViewport>(
+                valueListenable: _viewport,
+                builder: (_, _, _) => _selectedInfoOverlay(canvas, selected),
+              ),
           ],
         );
       },
     );
   }
 
-  List<Widget> _stationMarkers(Size size) {
-    final viewHash =
-        (_zoom * 64).round() * 1000003 +
-        _pan.dx.round() * 1009 +
-        _pan.dy.round() +
-        (_rot * 1000).round() * 4000037 +
-        (_isSat ? 1 : 0) * 2000003 +
-        _currentMapType.index * 7919;
-    final selHash = _selected?.call ?? '';
-    if (widget.frozen &&
-        _markerCache != null &&
-        viewHash == _markerViewHash &&
-        selHash == _markerSelHash) {
-      return _markerCache!;
+  Widget _selectedInfoOverlay(Size size, Station s) {
+    final t = _transformFor(size);
+    final p = t.latLngToCanvas(s.lat, s.lng);
+    final y = p.dy;
+    const margin = 60.0;
+    if (y < -margin || y > size.height + margin) return const SizedBox.shrink();
+    final x0 = p.dx;
+    final worldW = t.wrapWorld ? t.worldWidthPx : 0.0;
+    final int k0;
+    final int k1;
+    if (worldW > 0) {
+      final r = worldCopyRange(x0, -margin, size.width + margin, worldW);
+      k0 = r.$1;
+      k1 = r.$2;
+      if (k0 > k1) return const SizedBox.shrink();
+    } else {
+      if (x0 < -margin || x0 > size.width + margin) {
+        return const SizedBox.shrink();
+      }
+      k0 = 0;
+      k1 = 0;
     }
-    final vis = _visible;
-    final visChanged = !identical(vis, _markerVisibleList);
-    final viewChanged =
-        viewHash != _markerViewHash || selHash != _markerSelHash;
-    final force = _forceMarkerRebuild;
-    _forceMarkerRebuild = false;
-    final labelsAlways = _st.mapLabelsAlways;
-    final labelsAlwaysChanged = labelsAlways != _markerLabelsAlways;
-    final sizeChanged = _markerCacheSize != size;
-    final fresh =
-        _markerCache != null &&
-        !force &&
-        !visChanged &&
-        !viewChanged &&
-        !labelsAlwaysChanged &&
-        !sizeChanged;
-    if (fresh) return _markerCache!;
-    _markerCacheSize = size;
-    _markerViewHash = viewHash;
-    _markerSelHash = selHash;
-    _markerVisibleList = vis;
-    _markerLabelsAlways = labelsAlways;
-    _markerCache = _buildMarkers(size);
-    return _markerCache!;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (var k = k0; k <= k1; k++)
+          _selectedInfoAt(s, Offset(x0 + k * worldW, y), size, k),
+      ],
+    );
   }
 
-  List<Widget> _buildMarkers(Size size) {
-    var stations = _visible;
-    const maxMarkers = 900;
-    if (stations.length > maxMarkers) {
-      final keep = <Station>{if (_selected != null) _selected!};
-      for (final s in stations) {
-        if (keep.length >= maxMarkers) break;
-        if (s.favorite) keep.add(s);
-      }
-      final rest = [...stations]
-        ..sort((a, b) => b.lastHeard.compareTo(a.lastHeard));
-      for (final s in rest) {
-        if (keep.length >= maxMarkers) break;
-        keep.add(s);
-      }
-      stations = keep.toList();
-    }
-    final showLabels =
-        _st.mapLabelsAlways || stations.length <= 60 || _zoom >= 13;
-    final worldW = _wrapWorld ? _worldWidthPx : 0.0;
-    const margin = 60.0;
-    final out = <Widget>[];
-    for (final s in stations) {
-      final p = _toCanvas(s.lat, s.lng, size);
-      final y = p.dy;
-      if (y < -margin || y > size.height + margin) continue;
-      final x0 = p.dx;
-      final int k0;
-      final int k1;
-      if (worldW > 0) {
-        final r = worldCopyRange(x0, -margin, size.width + margin, worldW);
-        k0 = r.$1;
-        k1 = r.$2;
-      } else {
-        if (x0 < -margin || x0 > size.width + margin) continue;
-        k0 = 0;
-        k1 = 0;
-      }
-      for (var k = k0; k <= k1; k++) {
-        final pos = Offset(x0 + k * worldW, y);
-        final sel = _selected?.call == s.call;
-        final chipLeft =
-            (pos.dx - 98).clamp(6.0, math.max(6.0, size.width - 202.0)) -
-            (pos.dx - 28);
-        final chipTop = pos.dy > size.height - 150 ? -78.0 : 34.0;
-        final pulsing = s.effectiveStatus == St.moving || sel;
-        final dx = pos.dx - 28;
-        final dy = pos.dy - 28;
-        out.add(Positioned(
-          key: ValueKey('${s.call}@$k'),
-          left: dx,
-          top: dy,
-          child: GestureDetector(
-            onDoubleTap: () => _openDetail(s),
-            onTap: () => setState(() => _selected = s),
-            onLongPress: () => _showQuickMessage(s),
-            behavior: HitTestBehavior.translucent,
-            child: Transform.rotate(
-              angle: _rot == 0 ? 0 : -_rot,
-              child: RepaintBoundary(
-                child: SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.none,
-                    children: [
-                      if (pulsing)
-                        RepaintBoundary(
-                          child: _PulseRing(
-                            color: s.color,
-                            sel: sel,
-                            anim: _pulse,
-                          ),
-                        ),
-                      SizedBox(
-                        width: 56,
-                        height: 56,
-                        child: Center(
-                          child: AprsSymbolImage(
-                            s.symbol,
-                            s.symbolTable,
-                            size: sel ? 30 : 24,
-                            grayscale: s.effectiveStatus == St.offline,
-                            halo: _isSat,
-                          ),
-                        ),
-                      ),
-                      if (!sel && showLabels)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: 40,
-                          child: _callLabel(s),
-                        ),
-                      if (sel)
-                        Positioned(
-                          top: chipTop,
-                          left: chipLeft,
-                          child: GestureDetector(
-                            onTap: () => _openDetail(s),
-                            child: _infoWindow(s),
-                          ),
-                        ),
-                    ],
-                  ),
+  Widget _selectedInfoAt(Station s, Offset pos, Size size, int copy) {
+    final chipLeft =
+        (pos.dx - 98).clamp(6.0, math.max(6.0, size.width - 202.0)) -
+        (pos.dx - 28);
+    final chipTop = pos.dy > size.height - 150 ? -78.0 : 34.0;
+    return Positioned(
+      key: ValueKey('sel-${s.call}@$copy'),
+      left: pos.dx - 28,
+      top: pos.dy - 28,
+      child: Transform.rotate(
+        angle: _rot == 0 ? 0 : -_rot,
+        child: SizedBox(
+          width: 56,
+          height: 56,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                top: chipTop,
+                left: chipLeft,
+                child: GestureDetector(
+                  onTap: () => _openDetail(s),
+                  child: _infoWindow(s),
                 ),
               ),
-            ),
-          ),
-        ));
-      }
-    }
-    return out;
-  }
-
-  Widget _callLabel(Station s) {
-    final sat = _isSat;
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        constraints: const BoxConstraints(maxWidth: 120),
-        decoration: BoxDecoration(
-          color: sat
-              ? const Color(0xD9101418)
-              : Colors.white.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: sat
-                ? Colors.white.withValues(alpha: 0.28)
-                : s.color.withValues(alpha: 0.5),
-          ),
-        ),
-        child: Text(
-          s.call,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: ts(
-            9,
-            c: sat ? Colors.white : s.color,
-            w: FontWeight.w700,
-            h: 1.0,
+            ],
           ),
         ),
       ),
@@ -3742,58 +3647,26 @@ class _MapPageViewState extends State<_MapPageView>
   );
 }
 
-class _PulseRing extends StatelessWidget {
-  final Color color;
-  final bool sel;
-  final Animation<double> anim;
-  const _PulseRing({
-    required this.color,
-    required this.sel,
-    required this.anim,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: anim,
-      builder: (_, _) {
-        final a = anim.value;
-        if (a <= 0) return const SizedBox.shrink();
-        return Transform.scale(
-          scale: 1 + a * 0.9,
-          child: Container(
-            width: sel ? 32 : 24,
-            height: sel ? 32 : 24,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: color.withValues(alpha: (1 - a) * 0.5),
-                width: 2,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
 class _BeaconMarkPainter extends CustomPainter {
   final List<TrackPt> points;
   final Color color;
-  final Offset Function(double lat, double lng) toScreen;
+  final MapViewportController viewport;
+  final MapType mapType;
 
-  final double rot;
-
-  const _BeaconMarkPainter({
+  _BeaconMarkPainter({
     required this.points,
     required this.color,
-    required this.toScreen,
-    this.rot = 0,
-  });
+    required this.viewport,
+    required this.mapType,
+  }) : super(repaint: viewport);
 
   @override
   void paint(Canvas canvas, Size size) {
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
     final fill = Paint()..color = color;
     final edge = Paint()
       ..color = Colors.white
@@ -3801,7 +3674,7 @@ class _BeaconMarkPainter extends CustomPainter {
       ..strokeWidth = 1.2;
     const r = 4.0;
     for (final p in points) {
-      final o = toScreen(p.lat, p.lng);
+      final o = t.latLngToScreen(p.lat, p.lng);
       if (o.dx < -20 || o.dx > size.width + 20) continue;
       if (o.dy < -20 || o.dy > size.height + 20) continue;
       final path = Path()
@@ -3817,26 +3690,33 @@ class _BeaconMarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BeaconMarkPainter old) =>
-      !identical(old.points, points) || old.color != color || old.rot != rot;
+      !identical(old.points, points) ||
+      old.color != color ||
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _TrackOverlayPainter extends CustomPainter {
   final List<TrackPt> points;
   final Color color;
-  final Offset Function(double lat, double lng) toScreen;
-
-  final double rot;
+  final MapViewportController viewport;
+  final MapType mapType;
 
   _TrackOverlayPainter({
     required this.points,
     required this.color,
-    required this.toScreen,
-    this.rot = 0,
-  });
+    required this.viewport,
+    required this.mapType,
+  }) : super(repaint: viewport);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
     final outline = Paint()
       ..color = Colors.white.withValues(alpha: 0.7)
       ..strokeWidth = 5
@@ -3853,7 +3733,7 @@ class _TrackOverlayPainter extends CustomPainter {
     final path = Path();
     bool first = true;
     for (final p in points) {
-      final pos = toScreen(p.lat, p.lng);
+      final pos = t.latLngToScreen(p.lat, p.lng);
       if (first) {
         path.moveTo(pos.dx, pos.dy);
         first = false;
@@ -3866,30 +3746,35 @@ class _TrackOverlayPainter extends CustomPainter {
 
     final dot = Paint()..color = color.withValues(alpha: 0.5);
     for (int i = 0; i < points.length; i += 5) {
-      final pos = toScreen(points[i].lat, points[i].lng);
+      final pos = t.latLngToScreen(points[i].lat, points[i].lng);
       canvas.drawCircle(pos, 2.2, dot);
     }
-    final start = toScreen(points.first.lat, points.first.lng);
-    final end = toScreen(points.last.lat, points.last.lng);
+    final start = t.latLngToScreen(points.first.lat, points.first.lng);
+    final end = t.latLngToScreen(points.last.lat, points.last.lng);
     canvas.drawCircle(start, 3, Paint()..color = C.greyLight);
     canvas.drawCircle(end, 4.5, Paint()..color = color);
   }
 
   @override
   bool shouldRepaint(covariant _TrackOverlayPainter old) =>
-      old.points != points || old.color != color || old.rot != rot;
+      old.points != points ||
+      old.color != color ||
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _MyAccuracyPainter extends CustomPainter {
   final double lat, lng, accuracyM;
-  final Offset Function(double lat, double lng) toScreen;
+  final MapViewportController viewport;
+  final MapType mapType;
 
   _MyAccuracyPainter({
     required this.lat,
     required this.lng,
     required this.accuracyM,
-    required this.toScreen,
-  });
+    required this.viewport,
+    required this.mapType,
+  }) : super(repaint: viewport);
 
   static final Path _unitDash = () {
     final p = Path();
@@ -3909,8 +3794,13 @@ class _MyAccuracyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final c = toScreen(lat, lng);
-    final p2 = toScreen(lat + 0.001, lng);
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
+    final c = t.latLngToScreen(lat, lng);
+    final p2 = t.latLngToScreen(lat + 0.001, lng);
     final pxPerM = (p2 - c).distance.clamp(0.01, 1e6) / 111.32;
     final r = accuracyM * pxPerM;
     if (r < 4 || r > size.longestSide * 1.5) return;
@@ -3932,30 +3822,38 @@ class _MyAccuracyPainter extends CustomPainter {
       old.lat != lat ||
       old.lng != lng ||
       old.accuracyM != accuracyM ||
-      old.toScreen != toScreen;
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _SatellitePainter extends CustomPainter {
   final Tle tle;
-  final DateTime now;
-  final Offset Function(double lat, double lng) toScreen;
+  final Listenable tick;
+  final MapViewportController viewport;
+  final MapType mapType;
 
-  const _SatellitePainter({
+  _SatellitePainter({
     required this.tle,
-    required this.now,
-    required this.toScreen,
-  });
+    required this.tick,
+    required this.viewport,
+    required this.mapType,
+  }) : super(repaint: Listenable.merge([tick, viewport]));
 
   @override
   void paint(Canvas canvas, Size size) {
-    final utc = now.toUtc();
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
+    final utc = DateTime.now().toUtc();
 
     final path = Path();
     var has = false;
     var prev = Offset.zero;
     for (var m = -45; m <= 45; m++) {
       final p = subPoint(tle, utc.add(Duration(minutes: m)));
-      final o = toScreen(p.lat, p.lng);
+      final o = t.latLngToScreen(p.lat, p.lng);
       if (!has) {
         path.moveTo(o.dx, o.dy);
         has = true;
@@ -3975,15 +3873,15 @@ class _SatellitePainter extends CustomPainter {
     );
 
     final sub = subPoint(tle, utc);
-    final center = toScreen(sub.lat, sub.lng);
+    final center = t.latLngToScreen(sub.lat, sub.lng);
 
     const earthR = 6378.137;
     final radDeg = math.acos(earthR / (earthR + sub.altKm)) * 180 / math.pi;
     final cosLat = math.cos(sub.lat * math.pi / 180).abs().clamp(0.15, 1.0);
     final dLat = radDeg.clamp(-80.0, 80.0);
     final dLng = (radDeg / cosLat).clamp(-60.0, 60.0);
-    final vEdge = toScreen((sub.lat + dLat).clamp(-89.0, 89.0), sub.lng);
-    final hEdge = toScreen(sub.lat, sub.lng + dLng);
+    final vEdge = t.latLngToScreen((sub.lat + dLat).clamp(-89.0, 89.0), sub.lng);
+    final hEdge = t.latLngToScreen(sub.lat, sub.lng + dLng);
     final dy = (vEdge - center).distance;
     final dx = (hEdge - center).distance;
     if (dx.isFinite && dy.isFinite && dx > 1 && dy > 1) {
@@ -4027,59 +3925,48 @@ class _SatellitePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SatellitePainter old) =>
-      old.now != now || old.tle != tle;
+      old.tle != tle ||
+      old.tick != tick ||
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _HeatmapPainter extends CustomPainter {
-  final ui.Image? image;
-  final DensityGridSpec? grid;
-  final ui.Image? previousImage;
-  final DensityGridSpec? previousGrid;
-  final double transition;
-  final Offset Function(double wx, double wy) worldToScreen;
-  final Offset pan;
-  final double zoom;
-  final double rot;
-  final Size size;
+  final StationHeatController ctrl;
+  final MapViewportController viewport;
+  final MapType mapType;
 
   _HeatmapPainter({
-    required this.image,
-    required this.grid,
-    required this.previousImage,
-    required this.previousGrid,
-    required this.transition,
-    required this.worldToScreen,
-    required this.pan,
-    required this.zoom,
-    required this.rot,
-    required this.size,
-  });
+    required this.ctrl,
+    required this.viewport,
+    required this.mapType,
+    required Listenable repaint,
+  }) : super(repaint: repaint);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+    final t = MapTransform(
+      viewport: viewport.value,
+      mapType: mapType,
+      size: size,
+    );
     paintDensityLayer(
       canvas,
-      image,
-      grid,
-      previousImage,
-      previousGrid,
-      transition,
-      worldToScreen,
+      ctrl.image,
+      ctrl.grid,
+      ctrl.previousImage,
+      ctrl.previousGrid,
+      ctrl.transition.value,
+      t.world0ToScreen,
     );
   }
 
   @override
   bool shouldRepaint(covariant _HeatmapPainter old) =>
-      !identical(old.image, image) ||
-      old.grid != grid ||
-      !identical(old.previousImage, previousImage) ||
-      old.previousGrid != previousGrid ||
-      old.transition != transition ||
-      old.pan != pan ||
-      old.zoom != zoom ||
-      old.rot != rot ||
-      old.size != size;
+      old.ctrl != ctrl ||
+      old.viewport != viewport ||
+      old.mapType != mapType;
 }
 
 class _OverlayInsetClipper extends CustomClipper<Rect> {

@@ -15,12 +15,20 @@ import '../../widgets/common_widgets.dart';
 import '../../presentation/station_presentation.dart';
 import 'station_density.dart';
 import 'station_heat_controller.dart';
+import 'station_marker_index.dart';
 import 'vector_map_cache_web.dart'
     if (dart.library.io) 'package:path_provider/path_provider.dart'
     as map_cache;
 
 const kVectorStyleLiberty = 'https://tiles.openfreemap.org/styles/liberty';
 const kVectorStylePositron = 'https://tiles.openfreemap.org/styles/positron';
+
+bool shouldShowVectorHeatmap({
+  required bool heatEnabled,
+  required double cameraZoom,
+  required double heatZoom,
+  required int stationCount,
+}) => heatEnabled && cameraZoom <= heatZoom && stationCount >= 10;
 
 String vectorStyleUrlFor(String mapType) {
   if (mapType == 'vector_positron') return kVectorStylePositron;
@@ -48,7 +56,9 @@ class VectorMapView extends StatefulWidget {
 
   final bool follow;
 
-  final bool showHeatmap;
+  final bool heatEnabled;
+
+  final double heatZoom;
 
   final int heatLevel;
 
@@ -80,7 +90,8 @@ class VectorMapView extends StatefulWidget {
     this.action = '',
     this.showTracks = true,
     this.follow = false,
-    this.showHeatmap = false,
+    this.heatEnabled = true,
+    this.heatZoom = 9.0,
     this.heatLevel = 1,
     this.heatQuery,
     this.heatDataKey,
@@ -126,7 +137,7 @@ class _VectorMapViewState extends State<VectorMapView>
       _focusOn(widget.focusLat!, widget.focusLng!);
     }
     if (widget.actionSeq != old.actionSeq) _handleAction();
-    if (old.showHeatmap && !widget.showHeatmap) _heatCtrl.cancelPending();
+    if (old.heatEnabled && !widget.heatEnabled) _heatCtrl.cancelPending();
     final myMoved = widget.myLat != old.myLat || widget.myLng != old.myLng;
     if (widget.follow &&
         (myMoved || !old.follow) &&
@@ -391,41 +402,62 @@ class _VectorMapViewState extends State<VectorMapView>
                     PolylineLayer(
                       polylines: _trackPolylines,
                     ),
-                  if (widget.showHeatmap)
-                    Builder(
-                      builder: (ctx) {
-                        final cam = MapCamera.of(ctx);
-                        final bounds = cam.visibleBounds;
-                        if (bounds != null) _heatEnsure(cam, bounds);
-                        return IgnorePointer(
-                          child: RepaintBoundary(
-                            child: AnimatedBuilder(
-                              animation: _heatCtrl,
-                              builder: (_, __) {
-                                final ctrl = _heatCtrl;
-                                if (ctrl.image == null || ctrl.grid == null) {
-                                  return const SizedBox.shrink();
-                                }
-                                return CustomPaint(
-                                  size: Size.infinite,
-                                  painter: _VectorHeatmapPainter(
-                                    image: ctrl.image,
-                                    grid: ctrl.grid,
-                                    previousImage: ctrl.previousImage,
-                                    previousGrid: ctrl.previousGrid,
-                                    transition: ctrl.transition.value,
-                                    camera: cam,
-                                  ),
-                                );
-                              },
-                            ),
+                  Builder(
+                    builder: (ctx) {
+                      final cam = MapCamera.of(ctx);
+                      final showHeat = shouldShowVectorHeatmap(
+                        heatEnabled: widget.heatEnabled,
+                        cameraZoom: cam.zoom,
+                        heatZoom: widget.heatZoom,
+                        stationCount: widget.stations.length,
+                      );
+                      if (!showHeat) {
+                        _heatCtrl.cancelPending();
+                        return const SizedBox.shrink();
+                      }
+                      final bounds = cam.visibleBounds;
+                      if (bounds != null) _heatEnsure(cam, bounds);
+                      return IgnorePointer(
+                        child: RepaintBoundary(
+                          child: AnimatedBuilder(
+                            animation: _heatCtrl,
+                            builder: (_, __) {
+                              final ctrl = _heatCtrl;
+                              if (ctrl.image == null || ctrl.grid == null) {
+                                return const SizedBox.shrink();
+                              }
+                              return CustomPaint(
+                                size: Size.infinite,
+                                painter: _VectorHeatmapPainter(
+                                  image: ctrl.image,
+                                  grid: ctrl.grid,
+                                  previousImage: ctrl.previousImage,
+                                  previousGrid: ctrl.previousGrid,
+                                  transition: ctrl.transition.value,
+                                  camera: cam,
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      );
+                    },
+                  ),
                   MarkerLayer(markers: [_myMarker()]),
-                  MarkerLayer(
-                    markers: _buildStationMarkers(),
+                  Builder(
+                    builder: (ctx) {
+                      final cam = MapCamera.of(ctx);
+                      final showHeat = shouldShowVectorHeatmap(
+                        heatEnabled: widget.heatEnabled,
+                        cameraZoom: cam.zoom,
+                        heatZoom: widget.heatZoom,
+                        stationCount: widget.stations.length,
+                      );
+                      if (showHeat) return const SizedBox.shrink();
+                      return MarkerLayer(
+                        markers: _buildStationMarkers(cam),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -561,13 +593,19 @@ class _VectorMapViewState extends State<VectorMapView>
     );
   }
 
-  List<Marker> _buildStationMarkers() {
-    final zoom = _mapReady ? _map.camera.zoom : 11.0;
-    final center = _mapReady ? _map.camera.center : null;
-    final moved = center != null &&
-        (_lastMarkerCenter == null ||
-            (center.latitude - _lastMarkerCenter!.latitude).abs() > 0.0005 ||
-            (center.longitude - _lastMarkerCenter!.longitude).abs() > 0.0005);
+  List<Marker> _buildStationMarkers(MapCamera cam) {
+    final zoom = cam.zoom;
+    final center = cam.center;
+    final bounds = cam.visibleBounds;
+    final latStep = bounds == null
+        ? 0.0005
+        : math.max(0.0002, (bounds.north - bounds.south) * 0.05);
+    final lngStep = bounds == null
+        ? 0.0005
+        : math.max(0.0002, bounds.longitudeWidth * 0.05);
+    final moved = _lastMarkerCenter == null ||
+        (center.latitude - _lastMarkerCenter!.latitude).abs() > latStep ||
+        (center.longitude - _lastMarkerCenter!.longitude).abs() > lngStep;
     if (widget.stationsVersion == _lastMarkersVersion &&
         (zoom - _lastMarkerZoom).abs() < 0.5 &&
         widget.selectedCall == _lastSelectedCall &&
@@ -581,12 +619,14 @@ class _VectorMapViewState extends State<VectorMapView>
     _lastMarkerZoom = zoom;
     _lastSelectedCall = widget.selectedCall;
     _lastShowStationLabels = widget.showStationLabels;
-    final bounds = _mapReady ? _map.camera.visibleBounds : null;
-    final vis = widget.stations
-        .where((s) =>
-            s.call != widget.myCall && s.lat != 0 && s.lng != 0)
-        .where((s) => _inViewport(s, bounds))
-        .toList();
+    final vis = capVisibleStations(
+      widget.stations
+          .where((s) =>
+              s.call != widget.myCall && s.lat != 0 && s.lng != 0)
+          .where((s) => _inViewport(s, bounds)),
+      selectedCall: widget.selectedCall,
+      limit: 900,
+    );
     final labels =
         widget.showStationLabels || vis.length <= 60 || zoom >= 13;
     final result = vis.map((s) => _stationMarker(s, labels: labels)).toList();

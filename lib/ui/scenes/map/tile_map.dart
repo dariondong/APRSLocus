@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +12,7 @@ import '../../../domain/repositories/map_settings_repository.dart';
 import '../../../model/custom_map_source.dart';
 import '../../../utils/coord.dart';
 import '../../../utils/map_math.dart';
+import 'map_viewport.dart';
 
 import '../../../data/network/http_send.dart';
 import '../../../data/cache/tile_cache.dart';
@@ -19,8 +21,9 @@ export '../../../utils/map_math.dart';
 
 class TileMapView extends StatefulWidget {
   final double centerLat, centerLng;
-  final double zoom;
-  final Offset pan;
+  final double _zoom;
+  final Offset _pan;
+  final ValueListenable<MapViewport>? viewport;
   final ValueChanged<Offset> onPan;
   final void Function(double zoom, Offset pan) onViewChanged;
   final void Function(double zoom, Offset pan) onZoomRequest;
@@ -33,12 +36,17 @@ class TileMapView extends StatefulWidget {
 
   final bool offlineOnly;
 
+  double get zoom => viewport?.value.zoom ?? _zoom;
+
+  Offset get pan => viewport?.value.pan ?? _pan;
+
   const TileMapView({
     super.key,
     required this.centerLat,
     required this.centerLng,
-    required this.zoom,
-    required this.pan,
+    required double zoom,
+    required Offset pan,
+    this.viewport,
     required this.onPan,
     required this.onViewChanged,
     required this.onZoomRequest,
@@ -49,15 +57,18 @@ class TileMapView extends StatefulWidget {
     this.mapType = MapType.gaode,
     this.cacheEnabled = true,
     this.offlineOnly = false,
-  });
+  }) : _zoom = zoom,
+       _pan = pan;
 
   @override
   State<TileMapView> createState() => _TileMapViewState();
 }
 
 class _TileMapViewState extends State<TileMapView> {
+  static const Duration _kGestureWindow = Duration(milliseconds: 120);
   bool _gesturing = false;
   Timer? _gestureTimer;
+  DateTime _lastGestureAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   void dispose() {
@@ -68,10 +79,19 @@ class _TileMapViewState extends State<TileMapView> {
 
   void _markGesturing() {
     _gesturing = true;
-    _gestureTimer?.cancel();
-    _gestureTimer = Timer(const Duration(milliseconds: 120), () {
-      if (mounted) setState(() => _gesturing = false);
-    });
+    _lastGestureAt = DateTime.now();
+    _gestureTimer ??= Timer(_kGestureWindow, _onGestureTimer);
+  }
+
+  void _onGestureTimer() {
+    _gestureTimer = null;
+    if (!mounted) return;
+    final rem = _kGestureWindow - DateTime.now().difference(_lastGestureAt);
+    if (rem > Duration.zero) {
+      _gestureTimer = Timer(rem, _onGestureTimer);
+      return;
+    }
+    setState(() => _gesturing = false);
   }
 
   Offset _lastFocal = Offset.zero;
@@ -164,59 +184,98 @@ class _TileMapViewState extends State<TileMapView> {
     widget.onZoomRequest(newZoom, _panForFocus(e.localPosition, newZoom, size));
   }
 
+  Widget _buildTileStack(
+    BuildContext context,
+    Size size,
+    double dpr,
+    CustomMapSource? custom,
+    Widget? overlayChild,
+  ) {
+    final zoom = widget.zoom;
+    final pan = widget.pan;
+    final displayLevel = zoom.round().clamp(0, 19);
+    final z = custom?.tileLevel(displayLevel) ?? displayLevel;
+    final hd = dpr > 1.01 && supportsHd(widget.mapType);
+    final proj = projectionFor(widget.mapType);
+    final centerPx = proj.latLngToPx(widget.centerLat, widget.centerLng, zoom);
+    final left = centerPx.dx - pan.dx - size.width / 2;
+    final top = centerPx.dy - pan.dy - size.height / 2;
+    final scale = math.pow(2, zoom - z).toDouble();
+    final tilePx = 256.0 * scale;
+    final tx0 = (left / tilePx).floor();
+    final tx1 = ((left + size.width) / tilePx).floor();
+    final ty0 = (top / tilePx).floor();
+    final ty1 = ((top + size.height) / tilePx).floor();
+
+    final tiles = <Widget>[];
+    final n = 1 << z;
+    final wrap = !isBaiduMapType(widget.mapType);
+    for (var tx = tx0; tx <= tx1; tx++) {
+      for (var ty = ty0; ty <= ty1; ty++) {
+        if (widget.mapType.isCustom &&
+            (custom == null || ty < 0 || ty >= custom.rowsAt(z))) {
+          continue;
+        }
+        final wx = wrap ? ((tx % n + n) % n) : tx;
+        tiles.add(Positioned(
+          key: ValueKey('t$z-$tx-$ty-${custom?.cacheSource ?? widget.mapType.name}'),
+          left: tx * tilePx - left,
+          top: ty * tilePx - top,
+          child: _Tile(
+            tx: wx,
+            ty: ty,
+            z: z,
+            scale: scale,
+            mapType: widget.mapType,
+            customMap: custom,
+            hd: hd,
+            cacheEnabled: widget.cacheEnabled,
+            offlineOnly: widget.offlineOnly,
+            deferLoad: _gesturing,
+          ),
+        ));
+      }
+    }
+
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (widget.mapType.isCustom)
+            ColoredBox(color: C.mapBg)
+          else
+            CustomPaint(
+              size: size,
+              painter: _FallbackPainter(
+                zoom: zoom,
+                pan: pan,
+                centerLat: widget.centerLat,
+                centerLng: widget.centerLng,
+                proj: proj,
+                gcj: isGcjMapType(widget.mapType),
+              ),
+            ),
+          ...tiles,
+          if (overlayChild != null) overlayChild,
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final dpr = MediaQuery.of(context).devicePixelRatio;
+    final vp = widget.viewport;
+    final custom = widget.mapType.isCustom
+        ? context.select<MapSettingsRepository?, CustomMapSource?>(
+            (repo) => repo?.customMap?.mapType == widget.mapType
+                ? repo?.customMap
+                : null,
+          )
+        : null;
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        final custom = widget.mapType.isCustom
-            ? context.select<MapSettingsRepository?, CustomMapSource?>(
-                (repo) => repo?.customMap?.mapType == widget.mapType
-                    ? repo?.customMap : null,
-              )
-            : null;
-        final displayLevel = widget.zoom.round().clamp(0, 19);
-        final z = custom?.tileLevel(displayLevel) ?? displayLevel;
-        final dpr = MediaQuery.of(context).devicePixelRatio;
-        final hd = dpr > 1.01 && supportsHd(widget.mapType);
-        final proj = projectionFor(widget.mapType);
-        final centerPx =
-            proj.latLngToPx(widget.centerLat, widget.centerLng, widget.zoom);
-        final left = centerPx.dx - widget.pan.dx - size.width / 2;
-        final top = centerPx.dy - widget.pan.dy - size.height / 2;
-        final scale = math.pow(2, widget.zoom - z).toDouble();
-        final tilePx = 256.0 * scale;
-        final tx0 = (left / tilePx).floor();
-        final tx1 = ((left + size.width) / tilePx).floor();
-        final ty0 = (top / tilePx).floor();
-        final ty1 = ((top + size.height) / tilePx).floor();
-
-        final tiles = <Widget>[];
-        final n = 1 << z;
-        final wrap = !isBaiduMapType(widget.mapType);
-        for (var tx = tx0; tx <= tx1; tx++) {
-          for (var ty = ty0; ty <= ty1; ty++) {
-            if (widget.mapType.isCustom &&
-                (custom == null || ty < 0 || ty >= custom.rowsAt(z))) {
-              continue;
-            }
-            final wx = wrap ? ((tx % n + n) % n) : tx;
-            tiles.add(Positioned(
-              key: ValueKey('t$z-$tx-$ty-${custom?.cacheSource ?? widget.mapType.name}'),
-              left: tx * tilePx - left,
-              top: ty * tilePx - top,
-              child: _Tile(
-                  tx: wx, ty: ty, z: z, scale: scale,
-                  mapType: widget.mapType,
-                  customMap: custom,
-                  hd: hd,
-                  cacheEnabled: widget.cacheEnabled,
-                  offlineOnly: widget.offlineOnly,
-                  deferLoad: _gesturing),
-            ));
-          }
-        }
-
         return Listener(
           onPointerSignal: (e) {
             if (e is PointerScrollEvent) _handleScroll(e, size);
@@ -226,29 +285,14 @@ class _TileMapViewState extends State<TileMapView> {
             onScaleUpdate: (d) => _handleScaleUpdate(d, size),
             onTapUp: (d) => _handleTapUp(d, size),
             behavior: HitTestBehavior.opaque,
-            child: ClipRect(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (widget.mapType.isCustom)
-                    ColoredBox(color: C.mapBg)
-                  else
-                    CustomPaint(
-                      size: size,
-                      painter: _FallbackPainter(
-                        zoom: widget.zoom,
-                        pan: widget.pan,
-                        centerLat: widget.centerLat,
-                        centerLng: widget.centerLng,
-                        proj: proj,
-                        gcj: isGcjMapType(widget.mapType),
-                      ),
-                    ),
-                  ...tiles,
-                  if (widget.overlay != null) widget.overlay!,
-                ],
-              ),
-            ),
+            child: vp != null
+                ? AnimatedBuilder(
+                    animation: vp,
+                    child: widget.overlay,
+                    builder: (ctx, overlayChild) =>
+                        _buildTileStack(ctx, size, dpr, custom, overlayChild),
+                  )
+                : _buildTileStack(context, size, dpr, custom, widget.overlay),
           ),
         );
       },
@@ -257,6 +301,19 @@ class _TileMapViewState extends State<TileMapView> {
 }
 
 class _FallbackPainter extends CustomPainter {
+  static int? _cachedLabelColor;
+  static List<({double lat, double lng, TextPainter tp})> _cachedLabels =
+      const [];
+
+  static const List<({String text, double lat, double lng, double size})>
+      _labelDefs = [
+    (text: '北京城区', lat: 39.9087, lng: 116.3975, size: 13.0),
+    (text: '海淀', lat: 39.96, lng: 116.30, size: 10.0),
+    (text: '朝阳', lat: 39.92, lng: 116.44, size: 10.0),
+    (text: '西城', lat: 39.91, lng: 116.37, size: 10.0),
+    (text: '东城', lat: 39.91, lng: 116.41, size: 10.0),
+  ];
+
   final double zoom;
   final Offset pan;
   final double centerLat, centerLng;
@@ -274,8 +331,7 @@ class _FallbackPainter extends CustomPainter {
   (double, double) _tc(double lat, double lng) =>
       gcj ? Gcj.wgsToGcj(lat, lng) : (lat, lng);
 
-  Offset _s(double lat, double lng) {
-    final c = proj.latLngToPx(centerLat, centerLng, zoom);
+  Offset _s(double lat, double lng, Offset c) {
     final p = proj.latLngToPx(lat, lng, zoom);
     return Offset(
       p.dx - c.dx + pan.dx,
@@ -283,13 +339,34 @@ class _FallbackPainter extends CustomPainter {
     );
   }
 
+  List<({double lat, double lng, TextPainter tp})> _labels() {
+    final color = C.slate.withValues(alpha: 0.7);
+    final key = color.toARGB32();
+    if (_cachedLabelColor == key) return _cachedLabels;
+    final built = <({double lat, double lng, TextPainter tp})>[];
+    for (final def in _labelDefs) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: def.text,
+          style: ts(def.size, c: color, w: FontWeight.w600),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      built.add((lat: def.lat, lng: def.lng, tp: tp));
+    }
+    _cachedLabelColor = key;
+    _cachedLabels = built;
+    return built;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
         Rect.fromLTWH(0, 0, size.width, size.height), Paint()..color = C.mapBg);
 
+    final cPx = proj.latLngToPx(centerLat, centerLng, zoom);
     final gp = Paint()..color = C.mapGrid..strokeWidth = 0.5;
-    double sp = 60.0;
+    const sp = 60.0;
     final ox = pan.dx % sp;
     final oy = pan.dy % sp;
     for (double x = ox; x < size.width; x += sp) {
@@ -300,9 +377,9 @@ class _FallbackPainter extends CustomPainter {
     }
 
     final ring = _tc(39.9087, 116.3975);
-    final rc = _s(ring.$1, ring.$2);
-    final dLng = (_s(ring.$1, ring.$2 + 0.01).dx - rc.dx) / 0.01;
-    final dLat = (_s(ring.$1 + 0.01, ring.$2).dy - rc.dy) / 0.01;
+    final rc = _s(ring.$1, ring.$2, cPx);
+    final dLng = (_s(ring.$1, ring.$2 + 0.01, cPx).dx - rc.dx) / 0.01;
+    final dLat = (_s(ring.$1 + 0.01, ring.$2, cPx).dy - rc.dy) / 0.01;
     final road = Paint()
       ..color = C.mapGridStrong.withValues(alpha: 0.7)
       ..style = PaintingStyle.stroke
@@ -326,8 +403,8 @@ class _FallbackPainter extends CustomPainter {
 
     void roadLine(double lat1, double lng1, double lat2, double lng2,
         {bool major = false}) {
-      final p1 = _s(lat1, lng1);
-      final p2 = _s(lat2, lng2);
+      final p1 = _s(lat1, lng1, cPx);
+      final p2 = _s(lat2, lng2, cPx);
       canvas.drawLine(p1, p2, major ? road : roadLight);
     }
 
@@ -351,12 +428,12 @@ class _FallbackPainter extends CustomPainter {
 
     final water = Paint()..color = C.water;
     final lake = _tc(39.999, 116.266);
-    final lp = _s(lake.$1, lake.$2);
+    final lp = _s(lake.$1, lake.$2, cPx);
     canvas.drawOval(
         Rect.fromCenter(center: lp, width: 0.02 * dLng, height: 0.012 * dLat),
         water);
     final river = _tc(39.90, 116.44);
-    final rp = _s(river.$1, river.$2);
+    final rp = _s(river.$1, river.$2, cPx);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
@@ -366,28 +443,20 @@ class _FallbackPainter extends CustomPainter {
       water,
     );
 
-    final tp = TextPainter(textDirection: TextDirection.ltr);
-    void label(String text, double lat, double lng, {double size = 10}) {
-      final t = _tc(lat, lng);
-      final p = _s(t.$1, t.$2);
-      tp.text = TextSpan(
-        text: text,
-        style: ts(size, c: C.slate.withValues(alpha: 0.7), w: FontWeight.w600),
-      );
-      tp.layout();
-      tp.paint(canvas, p - Offset(tp.width / 2, tp.height / 2));
+    for (final item in _labels()) {
+      final t = _tc(item.lat, item.lng);
+      final p = _s(t.$1, t.$2, cPx);
+      item.tp.paint(canvas, p - Offset(item.tp.width / 2, item.tp.height / 2));
     }
-
-    label('北京城区', 39.9087, 116.3975, size: 13);
-    label('海淀', 39.96, 116.30);
-    label('朝阳', 39.92, 116.44);
-    label('西城', 39.91, 116.37);
-    label('东城', 39.91, 116.41);
   }
 
   @override
   bool shouldRepaint(covariant _FallbackPainter old) =>
-      old.zoom != zoom || old.pan != pan;
+      old.zoom != zoom ||
+      old.pan != pan ||
+      old.gcj != gcj ||
+      old.centerLat != centerLat ||
+      old.centerLng != centerLng;
 }
 
 class _Tile extends StatefulWidget {
@@ -627,7 +696,7 @@ class _TileState extends State<_Tile> {
         height: size,
         fit: BoxFit.fill,
         gaplessPlayback: true,
-        filterQuality: FilterQuality.high,
+        filterQuality: FilterQuality.medium,
       );
 
   Future<void> _resolve() async {

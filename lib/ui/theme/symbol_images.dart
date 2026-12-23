@@ -1,12 +1,19 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show VoidCallback;
+import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable, VoidCallback;
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../model/aprs_symbol_meta.dart';
 
+class _SymbolImageUpdates extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
+
 class AprsSymbolImages {
   AprsSymbolImages._();
+
+  static final _SymbolImageUpdates _updates = _SymbolImageUpdates();
+  static Listenable get updates => _updates;
 
   static final Map<String, ui.Image> _cache = <String, ui.Image>{};
   static final Set<String> _loading = <String>{};
@@ -33,6 +40,7 @@ class AprsSymbolImages {
         codec.dispose();
         _cache[path] = frame.image;
         _loading.remove(path);
+        _updates.notify();
         onReady?.call();
       }).catchError((Object _) {
         _loading.remove(path);

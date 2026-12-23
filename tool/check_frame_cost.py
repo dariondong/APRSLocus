@@ -81,13 +81,19 @@ def main() -> int:
     need('lib/ui/scenes/map/map_page.dart', '_pulse.stop();',
          '冻结时没有停脉冲动画 —— 那是地图这边唯一的每帧重绘来源')
 
-    # ② 冻结必须仍然跟随视图变化（否则拖地图时标记僵在原地）
-    need('lib/ui/scenes/map/map_page.dart', 'viewHash == _markerViewHash',
-         '冻结期间不再跟随视图变化 —— 拖地图会看到标记不动')
+    # ② 冻结必须保留台站快照，且仍然跟随视图变化（否则拖地图时标记僵在原地）
+    need('lib/ui/scenes/map/map_page.dart', '_frozenStations',
+         '冻结期间未保留台站快照 —— 面板开着时台站数据更新仍会触发排序与投影')
+    need('lib/ui/scenes/map/map_page.dart', 'viewport: _viewport',
+         '台站层未绑定视口控制器 —— 冻结期间拖动地图会看到标记不动')
+    need('lib/ui/scenes/map/station_marker_layer.dart', 'widget.viewport,',
+         'StationMarkerLayer 未监听 viewport —— 拖动/缩放地图时标记不会跟随')
 
     # ③ 解冻补一次重建
     need('lib/ui/scenes/map/map_page.dart', 'if (old.frozen && !widget.frozen)',
-         '解冻时没有补一次标记重建（会短暂显示冻结前的旧标记）')
+         '解冻时没有清理冻结快照并补刷标记')
+    need('lib/ui/scenes/map/station_marker_layer.dart', 'old.frozen != frozen',
+         '解冻时 StationMarkerPainter 未触发重绘刷新')
 
     # ④ 磨砂背后必须有内容：不许把地图隐藏掉
     for bad in ('Offstage(', 'Visibility(', 'SizedBox.shrink()'):
