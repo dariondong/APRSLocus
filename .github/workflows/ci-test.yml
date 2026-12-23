@@ -1160,6 +1160,9 @@ jobs:
       - name: Test map marker hit test
         run: flutter test test/map_marker_hit_test.dart
 
+      - name: Test sqlite track log store
+        run: flutter test test/sqlite_track_log_test.dart
+
       - name: Analyze (tolerate known vector_map false positive)
         shell: bash
         run: |

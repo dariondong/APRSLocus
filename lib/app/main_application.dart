@@ -103,6 +103,7 @@ class MainApplication {
         await state.appLifecycleService.shutdownForExit();
       }
       await packetRepository.close();
+      await TrackLogStore.instance.close();
       state?.dispose();
       _state = null;
     } finally {
