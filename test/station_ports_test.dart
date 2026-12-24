@@ -98,7 +98,8 @@ class _FakeEvents implements StationEventSink {
   void noteSubscriptions(Packet packet) => subscribed.add(packet);
 
   @override
-  void bumpAchievement(String key) => achievements.add(key);
+  void bumpAchievement(String key, {int by = 1}) =>
+      achievements.add(by == 1 ? key : '$key:$by');
 
   @override
   void onStationAchievement(int count) => stationAchievements.add(count);

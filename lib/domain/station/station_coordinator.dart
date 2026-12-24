@@ -1222,12 +1222,12 @@ class StationCoordinator
     unawaited(saveStationsNow());
   }
 
-  Future<void> saveStationsNow({bool forBackup = false}) async {
+  Future<void> saveStationsNow() async {
     try {
       if (_useStationDb) {
         await _stationStorage!.flush();
         _stationsDirty = false;
-        if (!forBackup) return;
+        return;
       }
       final p = await _events.openStore();
       if (p == null) return;
@@ -1238,6 +1238,12 @@ class StationCoordinator
     } catch (e) {
       stationStorageError = '$e';
     }
+  }
+
+  Future<String?> encodeBackupStations() async {
+    if (!_useStationDb || stations.isEmpty) return null;
+    final rows = stations.map(stationToMap).toList(growable: false);
+    return _events.encodeStations(rows);
   }
 
   void _mergeLoadedStations(List<Station> parsed) {
@@ -1317,6 +1323,9 @@ class StationCoordinator
       final stored = await storage!.loadAll();
       if (stored.isNotEmpty) {
         _mergeLoadedStations(stored);
+        if (p.containsKey('stations')) {
+          await p.remove('stations');
+        }
         return;
       }
       final json = p.getString('stations');
@@ -1398,7 +1407,11 @@ class StationCoordinator
     }
   }
 
-  void pushPacket(Packet p, {bool deferNotify = false}) {
+  void pushPacket(
+    Packet p, {
+    bool deferNotify = false,
+    bool deferAchievement = false,
+  }) {
     if (_detached) return;
     final recovered = p.source == DeviceSources.k10History;
     final oldestMatch = p.time.subtract(_k10PacketMatchWindow);
@@ -1428,7 +1441,9 @@ class StationCoordinator
     if (!recovered) {
       packetsRx++;
       _events.noteSubscriptions(p);
-      _events.bumpAchievement('worldListener');
+      if (!deferAchievement) {
+        _events.bumpAchievement('worldListener');
+      }
       final now = DateTime.now();
       _rxTimes.add(now);
       _pruneRxTimes(now);
@@ -1542,6 +1557,7 @@ class StationCoordinator
     var rxDirty = false;
     var changedDirty = false;
     var saveDirty = false;
+    var worldPackets = 0;
 
     for (final item in batch) {
       if (_detached) break;
@@ -1677,11 +1693,17 @@ class StationCoordinator
             info: info.length > 80 ? info.substring(0, 80) : info,
           ),
           deferNotify: true,
+          deferAchievement: true,
         );
+        worldPackets++;
         rxDirty = true;
       } catch (e) {
         _log(LogLevel.debug, '解析', '数据包处理异常: $e');
       }
+    }
+
+    if (worldPackets > 0) {
+      _events.bumpAchievement('worldListener', by: worldPackets);
     }
 
     if (versionDirty) bumpStationsVersion();

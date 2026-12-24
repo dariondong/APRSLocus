@@ -563,9 +563,9 @@ class _HomeShell2ViewState extends State<_HomeShell2View>
     _contentCache = IndexedStack(
       index: index,
       children: [
-        StationsPage(),
+        StationsPage(isActive: _tab <= 1),
         MessagesPage(isActive: _tab == 2),
-        PacketsPage(),
+        PacketsPage(isActive: _tab == 3),
         SettingsPage(isActive: _tab == 4),
       ],
     );

@@ -66,9 +66,10 @@ class TileMapView extends StatefulWidget {
 
 class _TileMapViewState extends State<TileMapView> {
   static const Duration _kGestureWindow = Duration(milliseconds: 120);
+  static const Duration _kZoomGestureWindow = Duration(milliseconds: 420);
   bool _gesturing = false;
   Timer? _gestureTimer;
-  DateTime _lastGestureAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _gestureUntil = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   void dispose() {
@@ -77,16 +78,17 @@ class _TileMapViewState extends State<TileMapView> {
     super.dispose();
   }
 
-  void _markGesturing() {
+  void _markGesturing([Duration window = _kGestureWindow]) {
     _gesturing = true;
-    _lastGestureAt = DateTime.now();
-    _gestureTimer ??= Timer(_kGestureWindow, _onGestureTimer);
+    final until = DateTime.now().add(window);
+    if (until.isAfter(_gestureUntil)) _gestureUntil = until;
+    _gestureTimer ??= Timer(window, _onGestureTimer);
   }
 
   void _onGestureTimer() {
     _gestureTimer = null;
     if (!mounted) return;
-    final rem = _kGestureWindow - DateTime.now().difference(_lastGestureAt);
+    final rem = _gestureUntil.difference(DateTime.now());
     if (rem > Duration.zero) {
       _gestureTimer = Timer(rem, _onGestureTimer);
       return;
@@ -122,6 +124,7 @@ class _TileMapViewState extends State<TileMapView> {
     final newZoom =
         (widget.zoom + 1).clamp(widget.minZoom, widget.maxZoom).toDouble();
     if ((newZoom - widget.zoom).abs() < 0.001) return;
+    _markGesturing(_kZoomGestureWindow);
     widget.onZoomRequest(newZoom, _panForFocus(d.localPosition, newZoom, size));
   }
 
@@ -181,6 +184,7 @@ class _TileMapViewState extends State<TileMapView> {
         .clamp(widget.minZoom, widget.maxZoom)
         .toDouble();
     if ((newZoom - widget.zoom).abs() < 0.001) return;
+    _markGesturing(_kZoomGestureWindow);
     widget.onZoomRequest(newZoom, _panForFocus(e.localPosition, newZoom, size));
   }
 

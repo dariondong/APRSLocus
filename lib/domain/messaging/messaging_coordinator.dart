@@ -402,6 +402,10 @@ class MessagingCoordinator
         messages
           ..clear()
           ..addAll(stored);
+        if (p.containsKey('messages')) {
+          final store = await _store.openStore();
+          await store?.remove('messages');
+        }
       } else {
         final msgsJson = p.getString('messages');
         if (msgsJson != null && msgsJson.isNotEmpty) {
@@ -551,7 +555,7 @@ class MessagingCoordinator
     unawaited(saveMessagesNow());
   }
 
-  Future<void> saveMessagesNow({bool forBackup = false}) async {
+  Future<void> saveMessagesNow() async {
     if (!_host.canSaveMessages) return;
     try {
       if (_useMessageDb) {
@@ -559,7 +563,7 @@ class MessagingCoordinator
       }
       final store = await _store.openStore();
       if (_detached || store == null) return;
-      if (forBackup || !_useMessageDb) {
+      if (!_useMessageDb) {
         final rows = messages.map((m) => m.toJson()).toList(growable: false);
         final json = await compute(_encodeMessagesJson, rows);
         await store.setString('messages', json);
@@ -577,6 +581,12 @@ class MessagingCoordinator
     } catch (e) {
       messageStorageError = '$e';
     }
+  }
+
+  Future<String?> encodeBackupMessages() async {
+    if (!_useMessageDb || messages.isEmpty) return null;
+    final rows = messages.map((m) => m.toJson()).toList(growable: false);
+    return compute(_encodeMessagesJson, rows);
   }
 
   bool addQuickText(String raw) {

@@ -107,7 +107,6 @@ class StationHeatController extends ChangeNotifier {
   DateTime? _lastViewAt;
 
   final Map<(double, double), ui.Offset> _projMap = {};
-  Object? _projDataKey;
   Object? _projTag;
   Float32List? _fieldBuf;
   Float32List? _tmpBuf;
@@ -258,9 +257,8 @@ class StationHeatController extends ChangeNotifier {
     _buildWorldWidth = req.worldWidth;
     final gen = ++_generation;
     final points = query(req.queryBounds);
-    if (_projDataKey != req.dataKey || _projTag != ptsTag) {
+    if (_projTag != ptsTag) {
       _projMap.clear();
-      _projDataKey = req.dataKey;
       _projTag = ptsTag;
     }
     final buf = Float32List(points.length * 2);
@@ -469,7 +467,6 @@ class StationHeatController extends ChangeNotifier {
     _buildTag = null;
     _buildGrid = null;
     _projMap.clear();
-    _projDataKey = null;
     _projTag = null;
     _fieldBuf = null;
     _tmpBuf = null;

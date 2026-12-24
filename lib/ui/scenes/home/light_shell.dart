@@ -68,9 +68,9 @@ class _LightShellViewState extends State<_LightShellView> {
           topInset: 0,
           bottomInset: 0,
         ),
-        StationsPage(),
+        StationsPage(isActive: _tab == 1),
         MessagesPage(isActive: _tab == 2),
-        PacketsPage(),
+        PacketsPage(isActive: _tab == 3),
         SettingsPage(isActive: _tab == 4),
       ],
     );

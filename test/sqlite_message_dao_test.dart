@@ -341,26 +341,58 @@ void main() {
     expect((await storage.loadMessages()).length, 2);
     expect((await storage.loadGroups()).length, 2);
 
-    await mc.saveMessagesNow(forBackup: true);
-    await gc.saveGroupsNow(forBackup: true);
-    expect(store.containsKey('messages'), isTrue);
-    expect(store.containsKey('chatGroups'), isTrue);
-    final msgBackup = store.getString('messages')!;
-    final grpBackup = store.getString('chatGroups')!;
+    final msgBackup = await mc.encodeBackupMessages();
+    final grpBackup = await gc.encodeBackupGroups();
+    expect(msgBackup, isNotNull);
+    expect(grpBackup, isNotNull);
+    expect(store.containsKey('messages'), isFalse);
+    expect(store.containsKey('chatGroups'), isFalse);
 
     await mc.clearMessageStorage();
     await gc.clearGroupStorage();
     expect(await storage.loadMessages(), isEmpty);
     expect(await storage.loadGroups(), isEmpty);
 
-    await store.setString('messages', msgBackup);
-    await store.setString('chatGroups', grpBackup);
+    await store.setString('messages', msgBackup!);
+    await store.setString('chatGroups', grpBackup!);
     await mc.restoreMessagesFromStore(store);
     await gc.restoreGroupsFromStore(store);
     expect(store.containsKey('messages'), isFalse);
     expect(store.containsKey('chatGroups'), isFalse);
     expect(mc.messages.length, 2);
     expect(gc.chatGroups.length, 2);
+
+    await store.setString('messages', msgBackup);
+    await store.setString('chatGroups', grpBackup);
+    final mc2 = MessagingCoordinator(
+      identity: identity,
+      transport: transport,
+      rfRelay: _RfRelay(),
+      events: _MsgEvents(),
+      host: _MsgHost(),
+      stations: _StationDir(),
+      store: coordStore,
+      messageStorage: storage,
+    );
+    final gc2 = GroupChatCoordinator(
+      identity: identity,
+      transport: transport,
+      messageTx: mc2,
+      events: _GrpEvents(),
+      strings: _GrpStrings(),
+      store: coordStore,
+      messageStorage: storage,
+    );
+    mc2.bindGroupChat(gc2);
+    mc2.bindStrategy(_Strategy());
+    await mc2.load(store);
+    await gc2.load(store);
+    expect(store.containsKey('messages'), isFalse);
+    expect(store.containsKey('chatGroups'), isFalse);
+    expect(mc2.messages.length, 2);
+    expect(gc2.chatGroups.length, 2);
+    gc2.dispose();
+    mc2.dispose();
 
     gc.dispose();
     mc.dispose();

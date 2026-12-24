@@ -1601,6 +1601,7 @@ class AppWiring {
     messagingCoordinator.clearPendingTx();
     linkOrchestrator.k10.stopAutoBeacon();
     final persistFuture = preferencesCoordinator.persistNow();
+    final achFuture = AchievementCenter.instance.flush();
     final stationsFuture = stationCoordinator.stationsDirty
         ? stationCoordinator.saveStationsNow()
         : null;
@@ -1640,6 +1641,7 @@ class AppWiring {
     }
     await TrackLogStore.instance.flush();
     await persistFuture;
+    await achFuture;
     if (stationsFuture != null) await stationsFuture;
     await Future.delayed(const Duration(milliseconds: 400));
   }
@@ -1749,6 +1751,7 @@ class AppWiring {
       _cancelTimers();
       _detachCallbacks();
       unawaited(preferencesCoordinator.persistNow());
+      unawaited(AchievementCenter.instance.flush());
       messagingCoordinator.clearMsgResendState();
       messagingCoordinator.clearPendingTx();
       locationRepository.loc.stop();
@@ -1925,9 +1928,33 @@ class AppWiring {
 
   Future<void> flushForBackup() async {
     await preferencesCoordinator.persistNow();
-    await messagingCoordinator.saveMessagesNow(forBackup: true);
-    await stationCoordinator.saveStationsNow(forBackup: true);
-    await groupChatCoordinator.saveGroupsNow(forBackup: true);
+    await AchievementCenter.instance.flush();
+    await messagingCoordinator.saveMessagesNow();
+    await stationCoordinator.saveStationsNow();
+    await groupChatCoordinator.saveGroupsNow();
+  }
+
+  Set<String> dbBackupKeys() => {
+    if (stationStorageRepository.available &&
+        stationCoordinator.stations.isNotEmpty)
+      'stations',
+    if (messageStorageRepository.available &&
+        messagingCoordinator.messages.isNotEmpty)
+      'messages',
+    if (messageStorageRepository.available &&
+        groupChatCoordinator.chatGroups.isNotEmpty)
+      'chatGroups',
+  };
+
+  Future<Map<String, Object?>> dbBackupEntries() async {
+    final out = <String, Object?>{};
+    final stations = await stationCoordinator.encodeBackupStations();
+    if (stations != null) out['stations'] = stations;
+    final messages = await messagingCoordinator.encodeBackupMessages();
+    if (messages != null) out['messages'] = messages;
+    final groups = await groupChatCoordinator.encodeBackupGroups();
+    if (groups != null) out['chatGroups'] = groups;
+    return out;
   }
 
   Future<void> reloadFromPrefs() async {

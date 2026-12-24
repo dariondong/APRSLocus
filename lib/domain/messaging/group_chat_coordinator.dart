@@ -204,6 +204,10 @@ class GroupChatCoordinator
         chatGroups
           ..clear()
           ..addAll(stored);
+        if (p.containsKey('chatGroups')) {
+          final store = await _store.openStore();
+          await store?.remove('chatGroups');
+        }
       } else {
         final groupsJson = p.getString('chatGroups');
         if (groupsJson != null && groupsJson.isNotEmpty) {
@@ -653,12 +657,12 @@ class GroupChatCoordinator
     _groupsChanged();
   }
 
-  Future<void> saveGroupsNow({bool forBackup = false}) async {
+  Future<void> saveGroupsNow() async {
     if (_detached) return;
     try {
       if (_useGroupDb) {
         await _messageStorage!.flush();
-        if (!forBackup) return;
+        return;
       }
       final store = await _store.openStore();
       if (_detached || store == null) return;
@@ -668,6 +672,12 @@ class GroupChatCoordinator
     } catch (e) {
       groupStorageError = '$e';
     }
+  }
+
+  Future<String?> encodeBackupGroups() async {
+    if (!_useGroupDb || chatGroups.isEmpty) return null;
+    final rows = chatGroups.map((g) => g.toJson()).toList(growable: false);
+    return compute(_encodeGroupsJson, rows);
   }
 
   @override

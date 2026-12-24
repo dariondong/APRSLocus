@@ -6,5 +6,7 @@ abstract class BackupRepository {
   });
   Future<void> persistNow();
   Future<void> flushForBackup();
+  Set<String> dbBackupKeys();
+  Future<Map<String, Object?>> dbBackupEntries();
   Future<void> reloadFromPrefs();
 }
