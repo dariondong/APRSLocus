@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-15",
+  "updated": "2026-12-24",
   "links": [
     {
       "name": {
@@ -28,6 +28,20 @@
       },
       "url": "https://aprs.tv",
       "logo": "https://aprs.tv/pwa-icons/apple-touch-icon.png"
+    },
+    {
+      "name": {
+        "zh": "APRS.CN",
+        "zh-TW": "APRS.CN",
+        "en": "APRS.CN"
+      },
+      "desc": {
+        "zh": "实时电台地图",
+        "zh-TW": "即時電台地圖",
+        "en": "Live radio map"
+      },
+      "url": "https://aprs.cn",
+      "logo": "https://aprs.cn/brand.svg"
     },
     {
       "name": {
