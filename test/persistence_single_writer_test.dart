@@ -119,6 +119,24 @@ void main() {
     b.dispose();
   });
 
+  test('气压开关默认关闭，旧版本偏好迁移只关闭一次', () async {
+    final store = FakeKeyValueStore({
+      'beaconIncludePressure': true,
+      'prefsVersion': 1,
+    });
+    final a = TestAppContainer(store: store);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(a.container.beaconCoordinator.beaconIncludePressure, isFalse);
+    a.container.beaconCoordinator.beaconIncludePressure = true;
+    await a.container.preferencesCoordinator.persistNow();
+    a.dispose();
+
+    final b = TestAppContainer(store: store);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(b.container.beaconCoordinator.beaconIncludePressure, isTrue);
+    b.dispose();
+  });
+
   test('没有心率读数时位置信标不显示未附带心率', () async {
     final t = TestAppContainer(store: FakeKeyValueStore());
     await Future<void>.delayed(const Duration(milliseconds: 20));

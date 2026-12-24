@@ -30,6 +30,10 @@ import 'smart_beacon_tier.dart';
 import '../contracts/pref_reader.dart';
 import '../contracts/pref_writer.dart';
 
+Future<void> disableBeaconPressureByDefault(KeyValueStore prefs) async {
+  await prefs.setBool('beaconIncludePressure', false);
+}
+
 class BeaconCoordinator
     with ChangeNotifier
     implements

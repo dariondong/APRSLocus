@@ -457,6 +457,14 @@ class AppWiring {
         enabled: () => beaconCoordinator.beaconIncludeDeskLoad,
         timers: _timers,
       );
+  static Future<void> _noopPrefsMigration(PreferencesDao prefs) async {}
+
+  static Future<void> _disablePressureByDefaultMigration(
+    PreferencesDao prefs,
+  ) async {
+    await disableBeaconPressureByDefault(prefs);
+  }
+
   Future<void> _restorePreferences() async {
     await preferencesCoordinator.loadAll();
     linkOrchestrator.syncIgnoredStations(stationCoordinator.ignoredStations);
@@ -689,6 +697,11 @@ class AppWiring {
       sections: [identityRepository, uiSettingsRepository, gateRepository],
       onLog: signals.log,
       canPersist: () => !_disposed && !_resetting,
+      currentVersion: 2,
+      migrations: [
+        _noopPrefsMigration,
+        _disablePressureByDefaultMigration,
+      ],
     );
     rigController = RigControllerImpl(
       rigLink: createRigLink(),
