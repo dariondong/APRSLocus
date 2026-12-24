@@ -95,6 +95,21 @@ class BleTncManager(
             UUID.fromString("6e400003-b5a3-f393-e0a9-e50e24dcca9e")
         private const val BOX_NAME = "APRSlocusBOX"
 
+        /** BF_Writer 类 K 头蓝牙写频器：模块把 BLE 透传到电台 K 头 UART（38400 8N1）。
+         *  FF00 服务里 FF02(写) → FF01(indicate) 是数据通道；AE01/AE02 是模块的 BLE 回环
+         *  （写什么回显什么，不到电台）；AE10 是模块 UART 波特率（u32 小端，上电为 0、
+         *  掉电归零），必须写 38400，模块才会开始转发。 */
+        private val KHEAD_SERVICE: UUID =
+            UUID.fromString("0000ff00-0000-1000-8000-00805f9b34fb")
+        private val KHEAD_WRITE_CHAR: UUID =
+            UUID.fromString("0000ff02-0000-1000-8000-00805f9b34fb")
+        private val KHEAD_NOTIFY_CHAR: UUID =
+            UUID.fromString("0000ff01-0000-1000-8000-00805f9b34fb")
+        private val KHEAD_BAUD_CHAR: UUID =
+            UUID.fromString("0000ae10-0000-1000-8000-00805f9b34fb")
+        private val KHEAD_BAUD_38400 = byteArrayOf(0x00, 0x96.toByte(), 0x00, 0x00)
+        private const val KHEAD_BAUD_WAIT_MS = 300L
+
         /** 扫描时长：BLE 广播通常几百毫秒一轮，6 秒足够发现附近电台。 */
         private const val SCAN_MS = 6000L
         /** 连接超时（发现服务 + 订阅完成才算成功）。 */
@@ -478,6 +493,61 @@ class BleTncManager(
                 disconnect()
                 return@dispatchGattCallback
             }
+            // BF_Writer 类 K 头蓝牙写频器（FF00：FF02 写 / FF01 indicate，AE10 写波特率）。
+            // 通用逻辑按「第一个可通知 + 第一个可写」会选到 1800/2a00 与回环对 AE01/AE02，
+            // 连上也无数据；因此四者齐全（svc FF00、FF02 可写、FF01 可通知、AE10 可写）
+            // 才走本分支，否则留给下面的通用逻辑。
+            val kheadService = g.getService(KHEAD_SERVICE)
+            val kheadWrite = kheadService?.getCharacteristic(KHEAD_WRITE_CHAR)?.takeIf {
+                it.properties and (BluetoothGattCharacteristic.PROPERTY_WRITE or
+                    BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
+            }
+            val kheadNotify = kheadService?.getCharacteristic(KHEAD_NOTIFY_CHAR)?.takeIf {
+                it.properties and (BluetoothGattCharacteristic.PROPERTY_NOTIFY or
+                    BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0
+            }
+            val kheadBaud = kheadService?.getCharacteristic(KHEAD_BAUD_CHAR)?.takeIf {
+                it.properties and (BluetoothGattCharacteristic.PROPERTY_WRITE or
+                    BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
+            }
+            if (kheadService != null && kheadWrite != null &&
+                kheadNotify != null && kheadBaud != null) {
+                txChar = kheadNotify
+                writeChar = kheadWrite
+                try {
+                    // FF01 是 indication，CCCD 必须写 ENABLE_INDICATION_VALUE。
+                    g.setCharacteristicNotification(kheadNotify, true)
+                    kheadNotify.getDescriptor(CCCD)?.let { d ->
+                        val value = BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            g.writeDescriptor(d, value)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            d.value = value
+                            @Suppress("DEPRECATION")
+                            g.writeDescriptor(d)
+                        }
+                    }
+                    // 把模块 UART 波特率写成 38400：不写 AE10，模块不转发任何数据。
+                    // onCharacteristicWrite 收到 AE10 回调会提前 finishConnect，下方看门狗兜底。
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        g.writeCharacteristic(kheadBaud, KHEAD_BAUD_38400,
+                            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        kheadBaud.value = KHEAD_BAUD_38400
+                        kheadBaud.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                        @Suppress("DEPRECATION")
+                        g.writeCharacteristic(kheadBaud)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        g.requestMtu(517)
+                    }
+                } catch (_: SecurityException) {
+                }
+                main.postDelayed({ if (pendingConnect != null) finishConnect() }, KHEAD_BAUD_WAIT_MS)
+                return@dispatchGattCallback
+            }
             // 优先 FFE1；退而求其次分别找「可通知」和「可写」特征。
             var notify: BluetoothGattCharacteristic? = null
             var write: BluetoothGattCharacteristic? = null
@@ -574,6 +644,11 @@ class BleTncManager(
         ) {
             main.post {
                 if (g == null || g !== gatt) return@post
+                if (!k10Only && ch?.uuid == KHEAD_BAUD_CHAR) {
+                    // K 头适配器 AE10（模块 UART 波特率）写完成：可提前判连接成功
+                    if (pendingConnect != null) finishConnect()
+                    return@post
+                }
                 if (k10Only && (ch?.uuid != K10_WRITE_CHAR || ch.service?.uuid != K10_SERVICE)) {
                     return@post
                 }
