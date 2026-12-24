@@ -453,7 +453,7 @@ class BeaconCoordinator
   @override
   bool beaconIncludeSats = false;
 
-  bool beaconIncludePressure = true;
+  bool beaconIncludePressure = false;
   @override
   bool beaconIncludeDeskLoad = false;
 
@@ -1613,7 +1613,7 @@ class BeaconCoordinator
     networkSymbol = '';
     beaconIncludeSteps = false;
     beaconIncludeSats = false;
-    beaconIncludePressure = true;
+    beaconIncludePressure = false;
     beaconIncludeDeskLoad = false;
     beaconAmbiguity = 0;
     beaconIncludeTripMileage = false;

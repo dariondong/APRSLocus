@@ -84,7 +84,7 @@ class FakeBeaconRepository extends ChangeNotifier
   bool beaconIncludeSats = false;
 
   @override
-  bool beaconIncludePressure = true;
+  bool beaconIncludePressure = false;
 
   @override
   bool beaconIncludeDeskLoad = false;

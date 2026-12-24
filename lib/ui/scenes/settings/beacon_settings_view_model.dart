@@ -144,7 +144,7 @@ class BeaconSettingsState {
     this.beaconIncludeTotalMileage = false,
     this.beaconIncludeSteps = false,
     this.beaconIncludeSats = false,
-    this.beaconIncludePressure = true,
+    this.beaconIncludePressure = false,
     this.beaconIncludeDeskLoad = false,
     this.beaconsSent = 0,
     this.nextBeaconIn = '--',

@@ -565,7 +565,7 @@ void main() {
       return hits.isEmpty ? '' : hits.first.raw;
     }
 
-    test('开着 + 有读数：BARO=1013.2hPa 拼在备注里', () {
+    test('默认关闭；开着 + 有读数：BARO=1013.2hPa 拼在备注里', () {
       MotionService.instance.sample = const MotionSample(
         available: false,
         moving: false,
@@ -576,6 +576,8 @@ void main() {
         hasPressure: true,
       );
       final st = base();
+      expect(st.beaconCoordinator.beaconIncludePressure, isFalse);
+      st.beaconCoordinator.beaconIncludePressure = true;
       st.beaconCoordinator.sendBeacon();
       expect(posRaw(st), endsWith('BARO=1013.2hPa'));
       st.dispose();
@@ -592,7 +594,8 @@ void main() {
         pressure: 1013.2,
         hasPressure: true,
       );
-      final off = base()..beaconCoordinator.beaconIncludePressure = false;
+      final off = base();
+      expect(off.beaconCoordinator.beaconIncludePressure, isFalse);
       off.beaconCoordinator.sendBeacon();
       expect(posRaw(off).contains('BARO='), isFalse);
       off.dispose();
@@ -606,7 +609,7 @@ void main() {
         pressure: -1,
         hasPressure: false,
       );
-      final none = base();
+      final none = base()..beaconCoordinator.beaconIncludePressure = true;
       none.beaconCoordinator.sendBeacon();
       expect(posRaw(none).contains('BARO='), isFalse);
       none.dispose();
