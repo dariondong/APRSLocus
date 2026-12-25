@@ -850,7 +850,7 @@ def main():
     chk('css 缓存版本全站一致（style.css %s）' % ','.join(sorted(css_pins)),
         list(css_pins) == ['8'] and 'style.css?v=8' in read('docs/index.html'))
     chk('js 缓存版本全站一致（main.js %s）' % ','.join(sorted(js_pins)),
-        list(js_pins) == ['8'])
+        list(js_pins) == ['9'])
     # 只挂独立页的 theme.css 也必须跟 style.css 同名版本
     STANDALONE = ("docs/promo.html", "docs/card.html", "docs/badge.html",
                   "docs/member-card.html", "docs/memorial.html", "docs/terms.html",

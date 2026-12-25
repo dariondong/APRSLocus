@@ -62,6 +62,7 @@
 <link rel="stylesheet" href="../css/nav.css?v=2">
 <link rel="stylesheet" href="../css/features.css?v=5">
 <link rel="stylesheet" href="../css/ui2.css?v=1">
+<link rel="stylesheet" href="../css/splash.css?v=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
 </head>
 <body>
@@ -69,10 +70,113 @@
 
 <!-- ═══════════ 進入動畫：啟動遮罩 ═══════════ -->
 <div class="preloader" id="preloader" aria-hidden="true">
-  <div class="pre-inner">
-    <div class="pre-radar"><i></i><img class="pre-logo" src="../assets/logo.png" alt=""></div>
-    <div class="pre-brand">APRSlocus</div>
-    <div class="pre-bar"><i></i></div>
+  <div class="stage" id="stage">
+    <div class="aurora"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="ripple" id="ripple"></div>
+
+    <div class="logo-wrap" id="logoWrap">
+      <svg id="logo" viewBox="0 0 240 240" role="img" aria-label="深蓝渐变圆角图标，浅蓝外环与灰色同心圆，左右各有一个白色节点" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+      <linearGradient id="cardGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#07387f"/>
+      <stop offset=".52" stop-color="#042b69"/>
+      <stop offset="1" stop-color="#011c4d"/>
+      </linearGradient>
+      <radialGradient id="cardSheen" cx="18%" cy="0%" r="90%">
+      <stop offset="0" stop-color="#6b9bea" stop-opacity=".14"/>
+      <stop offset=".5" stop-color="#3264aa" stop-opacity=".035"/>
+      <stop offset="1" stop-color="#10284f" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="coreAura">
+      <stop offset="0" stop-color="#a7c8ff" stop-opacity=".52"/>
+      <stop offset=".25" stop-color="#6fa5ff" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#437ddb" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="nodeAura">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".72"/>
+      <stop offset=".18" stop-color="#d6e7ff" stop-opacity=".46"/>
+      <stop offset=".48" stop-color="#83b4ff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#5d97f2" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="sweepGradient" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d8e8ff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#d8e8ff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#d8e8ff" stop-opacity="0"/>
+      </linearGradient>
+      <clipPath id="cardClip">
+      <rect x="10" y="10" width="220" height="220" rx="52"/>
+      </clipPath>
+      <filter id="ringGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="trailGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="1.8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="headGlow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      </defs>
+      
+      <g id="card">
+      <rect x="10" y="10" width="220" height="220" rx="52" fill="url(#cardGradient)"/>
+      <rect x="10" y="10" width="220" height="220" rx="52" fill="url(#cardSheen)"/>
+      <rect x="10.5" y="10.5" width="219" height="219" rx="51.5" fill="none" stroke="#a5c2f2" stroke-opacity=".12" stroke-width="1"/>
+      <path d="M 62 11 H 178" stroke="#e0ebff" stroke-opacity=".09" stroke-width="1" stroke-linecap="round"/>
+      </g>
+      
+      <g clip-path="url(#cardClip)">
+      <circle id="coreAuraCircle" cx="120" cy="120" r="66" fill="url(#coreAura)" opacity="0"/>
+      
+      <g id="ringGlowLayer" fill="none" stroke="#9dbff4" filter="url(#ringGlow)">
+      <circle id="ring1Glow" cx="120" cy="120" r="36.25" stroke-width="5.5"/>
+      <circle id="ring2Glow" cx="120" cy="120" r="56.25" stroke-width="4.8"/>
+      </g>
+      
+      <g id="ringBaseLayer" fill="none" stroke="#c6d0df">
+      <circle id="ring1" cx="120" cy="120" r="36.25" stroke-width="7.5" stroke-linecap="round"/>
+      <circle id="ring2" cx="120" cy="120" r="56.25" stroke-width="6.25" stroke-linecap="round"/>
+      </g>
+      
+      <circle id="core" cx="120" cy="120" r="21.25" fill="#c6d0df" opacity="0"/>
+      
+      <g id="outerRing" fill="none" stroke="#d6e5ff" stroke-width="5" stroke-linecap="round">
+      <path id="outerLeft" d=""/>
+      <path id="outerRight" d=""/>
+      <circle id="outerFull" cx="120" cy="120" r="75" opacity="0"/>
+      </g>
+      
+      <g id="trails" fill="none" stroke="#8bb8ff" stroke-linecap="round" filter="url(#trailGlow)" opacity="0">
+      <g id="trailRight"></g>
+      <g id="trailLeft"></g>
+      </g>
+      
+      <g id="ringHeads" fill="#d7e7ff" filter="url(#headGlow)">
+      <circle id="head1" r="3.2" opacity="0"/>
+      <circle id="head2" r="2.8" opacity="0"/>
+      </g>
+      
+      <g id="nodeGlows" opacity="0">
+      <circle id="nodeGlowRight" r="27" fill="url(#nodeAura)"/>
+      <circle id="nodeGlowLeft" r="27" fill="url(#nodeAura)"/>
+      </g>
+      
+      <g id="nodes" fill="#fff" opacity="0">
+      <circle id="nodeRight" r="5.75"/>
+      <circle id="nodeLeft" r="5.75"/>
+      </g>
+      
+      <path id="sweep" d="M -110 -60 H -48 L -188 300 H -250 Z" fill="url(#sweepGradient)" opacity="0"/>
+      </g>
+      </svg>
+    </div>
+
+    <div class="opening" id="opening"></div>
+    <div class="grain"></div>
   </div>
 </div>
 <noscript><style>.preloader{display:none}.hero-copy>*,.planet-canvas{opacity:1!important;transform:none!important}</style></noscript>
@@ -2731,7 +2835,9 @@ html{overflow-x:hidden}
   <svg class="backtop-arrow" viewBox="0 0 24 24"><path d="M12 5l7 7-1.4 1.4L13 8.8V20h-2V8.8l-4.6 4.6L5 12l7-7z"/></svg>
 </a>
 
-<script src="../js/main.js?v=8"></script>
+<script src="../js/splash.js?v=1"></script>
+
+<script src="../js/main.js?v=9"></script>
 <script src="../js/planet-3d.js?v=27"></script>
 <script src="../js/motion.js?v=1"></script>
 <script src="../js/nav.js?v=1"></script>

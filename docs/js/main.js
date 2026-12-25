@@ -4,18 +4,16 @@
 
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ── 进入动画：加载后淡出启动遮罩，触发 Hero 依次入场 ── */
+  /* ── 进入动画：由 js/splash.js 播放；结束后隐藏遮罩并给 body 加 loaded，触发 Hero 入场 ── */
   const preloader = document.getElementById("preloader");
-  const finishEnter = () => {
-    if (preloader) preloader.classList.add("hide");
-    document.body.classList.add("loaded");
-  };
-  if (prefersReduced) {
-    finishEnter();
-  } else {
-    // load 完成后稍等片刻，让雷达转几圈再淡出；超时兜底防止卡住
-    window.addEventListener("load", () => setTimeout(finishEnter, 420), { once: true });
-    setTimeout(finishEnter, 3200);
+  if (preloader) {
+    // 兜底：splash.js 没加载或异常时，也不能让遮罩永远挡住页面。
+    window.setTimeout(() => {
+      if (!preloader.classList.contains("hide")) {
+        preloader.classList.add("hide");
+        document.body.classList.add("loaded");
+      }
+    }, 8000);
   }
 
   /* ── 导航栏：滚动收缩 + 移动端菜单 ── */
