@@ -35,6 +35,7 @@ import 'chat_translate_ui.dart';
 
 import '../agent/translate_page.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 
 import '../../../utils/msg_limit.dart';
 import '../../widgets/msg_len_counter.dart';
@@ -159,9 +160,9 @@ class _MessagesPageState extends State<_MessagesPageView> {
   final _inputFocus = FocusNode();
   (String, Color)? _sendFeedback;
   Timer? _sendFeedbackTimer;
-  final _scroll = ScrollController();
-  final _scrollGroup = ScrollController();
-  final _scrollChat = ScrollController();
+  final _scroll = SmoothScrollController();
+  final _scrollGroup = SmoothScrollController();
+  final _scrollChat = SmoothScrollController();
   final _manualAddCtrl = TextEditingController();
 
   bool _manageMode = false;
@@ -1383,6 +1384,7 @@ class _MessagesPageState extends State<_MessagesPageView> {
                     ),
                   )
                 : ListView.builder(
+                    controller: _scroll,
                     itemCount: groups.length + people.length,
                     itemBuilder: (_, i) {
                       if (i < groups.length) {

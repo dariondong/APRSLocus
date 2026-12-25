@@ -29,6 +29,7 @@ import 'guide_center_page.dart';
 import '../devices/tnc_page.dart';
 import 'settings_view_model.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 import '../../widgets/settings_widgets.dart';
 import 'about_page.dart';
 import 'check_update_page.dart';
@@ -97,10 +98,12 @@ class _SettingsPageState extends State<_SettingsView> {
   bool _noticeLoading = false;
 
   final TextEditingController _search = TextEditingController();
+  final _scroll = SmoothScrollController();
   String _q = '';
 
   @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -153,17 +156,17 @@ class _SettingsPageState extends State<_SettingsView> {
             if (e.matches(query)) results.add(e);
           }
         }
-        return Padding(
+        return SingleChildScrollView(
+          controller: _scroll,
           padding: const EdgeInsets.all(20),
-          child: SingleChildScrollView(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: StaggerColumn(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  play: widget.isActive,
-                  children: [
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: StaggerColumn(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                play: widget.isActive,
+                children: [
                 Row(
                   children: [
                     Flexible(
@@ -222,8 +225,7 @@ class _SettingsPageState extends State<_SettingsView> {
                 ),
               ),
             ),
-          ),
-        );
+          );
       },
     );
   }

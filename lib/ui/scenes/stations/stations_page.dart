@@ -14,6 +14,7 @@ import '../../../domain/repositories/ticker_repository.dart';
 import '../../../data/sources/device_registry.dart';
 import '../../../model/device/device_info.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 import '../map/station_detail.dart';
 import '../../widgets/station_note.dart';
 import '../../widgets/stats_panel.dart';
@@ -74,11 +75,13 @@ class _StationsViewState extends State<_StationsView> {
 
   String get _sort => context.read<StationsViewModel>().state.stationSort;
   final _searchCtrl = TextEditingController();
+  final _scroll = SmoothScrollController();
   Timer? _searchDebounce;
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    _scroll.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -121,6 +124,7 @@ class _StationsViewState extends State<_StationsView> {
 
   Widget _stationList(StationsState st, List<Station> list) =>
       ListView.separated(
+        controller: _scroll,
         itemCount: list.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) => _tile(st, list[i], i),

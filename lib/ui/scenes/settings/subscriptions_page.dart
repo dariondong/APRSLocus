@@ -7,6 +7,7 @@ import '../../../model/subscriptions.dart';
 import '../../theme/theme.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 import 'subscriptions_view_model.dart';
 
 class SubscriptionsPage extends StatelessWidget {
@@ -44,6 +45,7 @@ class _SubscriptionsView extends StatefulWidget {
 
 class _SubscriptionsViewState extends State<_SubscriptionsView> {
   final _input = TextEditingController();
+  final _scroll = SmoothScrollController();
   SubKind _kind = SubKind.station;
   bool _asSource = true;
   bool _asPath = false;
@@ -84,6 +86,7 @@ class _SubscriptionsViewState extends State<_SubscriptionsView> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _input.dispose();
     super.dispose();
   }
@@ -367,6 +370,7 @@ class _SubscriptionsViewState extends State<_SubscriptionsView> {
         ),
       ),
       body: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [
           Text(s.subsLead,

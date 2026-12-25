@@ -17,6 +17,7 @@ import '../../presentation/station_presentation.dart';
 import '../../theme/theme.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 import '../../widgets/station_note.dart';
 import '../home/honor_wall_page.dart';
 import '../home/honor_widgets.dart';
@@ -62,6 +63,7 @@ class _StationDetailView extends StatefulWidget {
 
 class _StationDetailViewState extends State<_StationDetailView> {
   final _msg = TextEditingController();
+  final _scroll = SmoothScrollController();
 
   static const _telOptions = <(int, String)>[
     (600, '10m'),
@@ -73,6 +75,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _msg.dispose();
     super.dispose();
   }
@@ -1178,6 +1181,7 @@ class _StationDetailViewState extends State<_StationDetailView> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
+                    controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(14, 8, 14, 22),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

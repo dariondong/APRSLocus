@@ -17,6 +17,7 @@ import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/markdown_view.dart';
 import '../../widgets/settings_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 import 'agent_ui_view_model.dart';
 
 class _AgentServiceAdapter implements AgentServicePort {
@@ -851,7 +852,7 @@ class _AgentOverlayViewState extends State<_AgentOverlayView> {
   AgentToolCall? _pendingCall;
   Completer<AgentConfirmResult>? _pendingCompleter;
   bool _clearPending = false;
-  final ScrollController _scroll = ScrollController();
+  final ScrollController _scroll = SmoothScrollController();
   bool _scrollScheduled = false;
   final TextEditingController _controller = TextEditingController();
   String _lastStream = '';

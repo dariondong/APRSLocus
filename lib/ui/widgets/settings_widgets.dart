@@ -6,6 +6,7 @@ import '../theme/theme.dart';
 import '../theme/theme_backdrop.dart';
 import 'entrance.dart';
 import 'common_widgets.dart';
+import 'smooth_scroll_controller.dart';
 import '../../utils/ssid.dart';
 import 'app_surface.dart';
 import 'guide.dart';
@@ -87,7 +88,14 @@ class SettingsPageShell extends StatefulWidget {
 
 class _SettingsPageShellState extends State<SettingsPageShell> {
   final GlobalKey _bodyKey = GlobalKey();
+  final _scroll = SmoothScrollController();
   String? _activeSection;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -293,6 +301,7 @@ class _SettingsPageShellState extends State<SettingsPageShell> {
         ),
       ),
       body: SingleChildScrollView(
+        controller: _scroll,
         padding: EdgeInsets.fromLTRB(
           16,
           12,

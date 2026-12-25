@@ -13,6 +13,7 @@ import '../../../model/app_info.dart';
 import '../../theme/theme.dart';
 import '../../widgets/app_surface.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/smooth_scroll_controller.dart';
 
 class GpsDebugPage extends StatefulWidget {
   const GpsDebugPage({super.key});
@@ -23,6 +24,7 @@ class GpsDebugPage extends StatefulWidget {
 
 class _GpsDebugPageState extends State<GpsDebugPage> {
   Timer? _ticker;
+  final _scroll = SmoothScrollController();
 
   @override
   void initState() {
@@ -34,6 +36,7 @@ class _GpsDebugPageState extends State<GpsDebugPage> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _ticker?.cancel();
     super.dispose();
   }
@@ -185,6 +188,7 @@ class _GpsDebugPageState extends State<GpsDebugPage> {
             ),
           ),
           body: ListView.builder(
+            controller: _scroll,
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             itemCount: 1 + entries.length,
             itemBuilder: (context, i) {
