@@ -18,22 +18,13 @@
 .preloader .stage {
   position: relative;
   isolation: isolate;
-  width: min(100vw, 430px);
-  height: 100svh;
-  max-height: 920px;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background:
     radial-gradient(ellipse 90% 55% at 50% 44%, rgba(13, 47, 103, .54) 0%, rgba(5, 20, 48, .28) 46%, transparent 74%),
     radial-gradient(ellipse 90% 55% at 4% 0%, rgba(14, 49, 105, .28), transparent 68%),
     linear-gradient(165deg, #030b1d 0%, #020713 46%, #01040c 100%);
-  box-shadow: 0 40px 120px rgba(0, 0, 0, .52);
-}
-@media (min-width: 560px) and (min-height: 700px) {
-  .preloader .stage {
-    height: min(92svh, 880px);
-    border: 1px solid rgba(154, 184, 235, .12);
-    border-radius: 34px;
-  }
 }
 
 .preloader .aurora {
@@ -103,7 +94,7 @@
   position: absolute;
   left: 50%;
   top: 47%;
-  width: 52%;
+  width: min(52vmin, 250px);
   aspect-ratio: 1;
   border: 1px solid rgba(132, 174, 241, .5);
   border-radius: 50%;
